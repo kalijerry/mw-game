@@ -247,4 +247,7 @@ pub struct FluidRecipeDef {
     /// 换产清洗毫秒数；非零表示这条配方会在设备里留残料，换别的同类配方后开它要多洗这么久。
     #[serde(default)]
     pub flush_ms: u32,
+    /// 要和别的机器拉开距离、中间隔土堤才能开工。
+    #[serde(default)]
+    pub standoff: bool,
 }

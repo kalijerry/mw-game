@@ -44,6 +44,30 @@ impl Machine {
         }
     }
 
+    /// 给机器设要拉开距离的配方。
+    pub fn with_standoff(
+        mut self,
+        recipes: std::sync::Arc<std::collections::BTreeSet<u32>>,
+    ) -> Self {
+        self.standoff = recipes;
+        self
+    }
+
+    /// 有没有要拉开距离的配方。
+    pub fn has_standoff(&self) -> bool {
+        !self.standoff.is_empty()
+    }
+
+    /// 隔离区是否挤着别的机器，由宿主按摆法设定；只拦之后开工的批次。
+    pub fn set_crowded(&mut self, crowded: bool) {
+        self.crowded = crowded;
+    }
+
+    /// 见 [`Machine::set_crowded`]。
+    pub fn crowded(&self) -> bool {
+        self.crowded
+    }
+
     /// Connect source recipes to the world's gate, for the block at `pos`.
     pub fn set_gate(&mut self, gate: Gate, pos: BlockPos) {
         self.gate = Some(GateRef { gate, pos });
