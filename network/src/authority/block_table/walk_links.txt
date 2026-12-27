@@ -631,6 +631,7 @@ link	base:creative_source	c00003ff
 link	base:crop_breeder_t3	c00003ff
 link	base:crop_stick	c00003ff
 link	base:crop_synth_t4	c00003ff
+link	base:crucible_furnace	c00003ff
 link	base:crusher	3ff
 link	base:crusher_t2	3ff
 link	base:crusher_t3	3ff
@@ -991,6 +992,7 @@ link	base:glass_temperer_t4	3ff
 link	base:glass_white	80000000
 link	base:glass_yellow	80000000
 link	base:glassy_rock	c0000000
+link	base:glazed_brick_wall	c00003ff
 link	base:grain_mill	c00003ff
 link	base:grand_turbine_controller_t6	c00003ff
 link	base:grand_turbine_controller_t6_lit	c00003ff
@@ -1297,6 +1299,8 @@ link	base:plasma_vaporizer	c00003ff
 link	base:plate_brick	c00003ff
 link	base:plate_casing	c00003ff
 link	base:player_sensor	cf000000
+link	base:polished_limestone	c00003ff
+link	base:polished_stone	c00003ff
 link	base:pool_core_controller_t6	c00003ff
 link	base:pool_core_controller_t6_lit	c00003ff
 link	base:pool_core_controller_t6_ready	c00003ff

@@ -162,6 +162,11 @@ fn wheel(key: &str) -> Option<Value> {
             ["CCC", "C C", "CFC"],
             json!({"C": "cobble", "F": "furnace"}),
         ),
+        "crucible_furnace" => (["K K", "KFK", "KKK"], json!({"K": "clay", "F": "furnace"})),
+        "grindstone" => (
+            [" C ", "CSC", "P P"],
+            json!({"C": "cobble", "S": "stick", "P": "plank"}),
+        ),
         "lime_pit" => (["C C", "C C", "CCC"], json!({"C": "cobble"})),
         "sieve" => (["S S", "FFF", "S S"], json!({"S": "stick", "F": "fiber"})),
         "grain_mill" => (

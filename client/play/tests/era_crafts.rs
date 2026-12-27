@@ -135,3 +135,60 @@ fn slaked_lime_tans_and_glazes_better() {
     );
     assert_eq!(got, [4]);
 }
+
+#[test]
+fn the_crucible_makes_three_bronzes_and_casts_gears() {
+    for (inputs, out, n) in [
+        ([("copper_ingot", 6), ("ingot_tin", 2)], "ingot_bronze", 8),
+        (
+            [("copper_ingot", 6), ("ingot_lead", 2)],
+            "ingot_leaded_bronze",
+            8,
+        ),
+        (
+            [("copper_ingot", 8), ("realgar", 2)],
+            "ingot_arsenic_copper",
+            8,
+        ),
+        ([("ore_lead", 4), ("charcoal", 2)], "ingot_lead", 4),
+    ] {
+        let got = run("base:crucible_furnace", &inputs, 30.0, &[out]);
+        assert_eq!(got, [n], "{out}");
+    }
+    let got = run(
+        "base:crucible_furnace",
+        &[("ingot_leaded_bronze", 4)],
+        30.0,
+        &["gear_bronze"],
+    );
+    assert_eq!(got, [6]);
+}
+
+#[test]
+fn arsenic_copper_forges_more_plate_and_realgar_comes_out_of_ore() {
+    let got = run(
+        "base:anvil",
+        &[("ingot_arsenic_copper", 4)],
+        30.0,
+        &["plate_bronze"],
+    );
+    assert_eq!(got, [6]);
+    let got = run(
+        "base:sieve",
+        &[("copper_ore", 8)],
+        20.0,
+        &["copper_dust", "realgar"],
+    );
+    assert_eq!(got, [8, 2]);
+}
+
+#[test]
+fn the_grindstone_polishes_stone() {
+    let got = run(
+        "base:grindstone",
+        &[("stone", 4)],
+        20.0,
+        &["polished_stone"],
+    );
+    assert_eq!(got, [4]);
+}

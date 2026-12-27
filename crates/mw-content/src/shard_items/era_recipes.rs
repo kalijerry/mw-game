@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
+mod bronze;
 mod early;
 mod lime;
 pub(super) use lime::wall;

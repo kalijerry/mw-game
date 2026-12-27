@@ -86,6 +86,7 @@ fn station_rows() -> Vec<Made> {
         rows.push(open);
     }
     rows.extend(super::lime::station_rows());
+    rows.extend(super::bronze::station_rows());
     rows
 }
 

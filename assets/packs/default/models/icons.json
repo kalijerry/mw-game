@@ -4999,6 +4999,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:ingot_arsenic_copper",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:ingot_brass",
       "texture": "item/copper_ingot"
     },
@@ -5028,6 +5032,10 @@
     },
     {
       "key": "base:ingot_lead",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:ingot_leaded_bronze",
       "texture": "item/copper_ingot"
     },
     {
@@ -7453,6 +7461,10 @@
     {
       "key": "base:raw_silicon",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:realgar",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:realm_ground_1",

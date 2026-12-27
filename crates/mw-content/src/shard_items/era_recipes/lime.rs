@@ -81,7 +81,7 @@ const SHAPED: &[Shape] = &[(
     ("arrow_flint", 8),
 )];
 
-/// 灰浆建材：它们是机器壳表里的方块，配方按壳配方编号。
+/// 灰浆建材和磨光石材：它们是机器壳表里的方块，配方按壳配方编号。
 const WALLS: &[Shape] = &[
     (
         "lime_plaster_wall",
@@ -106,6 +106,24 @@ const WALLS: &[Shape] = &[
         &["SMS", "M M", "SMS"],
         &[("S", "stone"), ("M", "lime_mortar")],
         ("lime_floor_tile", 8),
+    ),
+    (
+        "glazed_brick_wall",
+        &["BBB", "BMB", "BBB"],
+        &[("B", "glazed_brick"), ("M", "lime_mortar")],
+        ("glazed_brick_wall", 8),
+    ),
+    (
+        "polished_stone",
+        &["SSS", "S S", "SSS"],
+        &[("S", "stone")],
+        ("polished_stone", 6),
+    ),
+    (
+        "polished_limestone",
+        &["SSS", "S S", "SSS"],
+        &[("S", "limestone")],
+        ("polished_limestone", 6),
     ),
 ];
 
