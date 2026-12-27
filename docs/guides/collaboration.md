@@ -52,7 +52,7 @@ CI 没有优先级队列。急修、提速和修复类 PR 每次推送后运行 
 
 ## 合并与同步主干
 
-- 落后主干不用同步。合并走 `python3 -B tools/premerge.py PR号 --merge`，只有它报冲突时才同步主干。改动攒齐一次推：每推一次整套检查重跑，并发名额紧。主干开了合并队列时它把 PR 送进队列，见 [CONTRIBUTING.md](../../CONTRIBUTING.md) 第 4 节。
+- 落后主干不用同步。合并走 `python3 -B tools/premerge.py PR号 --merge`，只有它报冲突时才同步主干；名称表 `names-zh.json` 冲突时运行 `python3 -B tools/merge_names.py`。改动攒齐一次推：每推一次整套检查重跑，并发名额紧。主干开了合并队列时它把 PR 送进队列，见 [CONTRIBUTING.md](../../CONTRIBUTING.md) 第 4 节。
 - 新增或改名必过检查时，工作流要同时支持 `merge_group` 事件、PR 上不按路径过滤，否则队列会一直等它。
 - PR 上的“基本检查”只查改到的包和直接依赖者；更远的依赖者编不过由主干合入后的检查发现。没开队列时拿不准可加 `--full`。
 - 集成测试和玩法测试只在 RC 上跑：合并前在本机跑 `python3 -B tools/ci/local.py`，它只挑和改动有关的几个，不要整包跑。
