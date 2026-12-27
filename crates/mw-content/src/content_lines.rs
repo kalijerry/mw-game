@@ -103,7 +103,10 @@ impl LineParts {
                 "grinder" => 3,
                 _ => return Err(ContentError(format!("未知的机床种类 {}", t.kind))),
             };
-            self.tools.push((block(&t.block)?, kind));
+            // 只装了旧方块的宿主没有这些机床，跳过。
+            if let Ok(id) = block(&t.block) {
+                self.tools.push((id, kind));
+            }
         }
         Ok(())
     }
