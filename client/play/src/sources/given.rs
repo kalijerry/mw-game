@@ -10,6 +10,13 @@ macro_rules! given {
 }
 
 given! {
+    "ruin_trace" Structure "ruin_chest";
+    "ruin_scrap_gear" Structure "ruin_chest";
+    "ruin_scrap_motor" Structure "ruin_chest";
+    "ruin_scrap_board" Structure "ruin_chest";
+    "ruin_scrap_coil" Structure "ruin_chest";
+    "ruin_scrap_valve" Structure "ruin_chest";
+    "ruin_scrap_casing" Structure "ruin_chest";
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world"; "dirt" World "world";
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "wet_sponge" Interact "sponge";

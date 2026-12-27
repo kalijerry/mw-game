@@ -71,7 +71,7 @@ pub use station_book::station_book;
 pub fn append_region_items(catalog: &mut Catalog) -> Result<(), DataError> {
     catalog.append(
         include_str!("../data/region_items.json"),
-        r#"{"recipes":[]}"#,
+        include_str!("../data/ruin_seals.json"),
     )
 }
 

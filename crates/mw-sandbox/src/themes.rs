@@ -34,6 +34,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "enchant"
     "mainline"
     "omni"
+    "ruins"
     "swords"
     "hoes"
     "wooden_shield"

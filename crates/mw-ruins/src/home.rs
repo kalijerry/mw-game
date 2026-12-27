@@ -168,6 +168,7 @@ const LOOT: [Table; 4] = [
         ("stick", 2, 8, 5000),
         ("berry", 2, 5, 6000),
         ("copper_ingot", 1, 3, 4000),
+        ("ruin_trace", 1, 1, 10000),
     ],
     &[
         ("copper_ingot", 3, 8, 10000),
@@ -175,6 +176,8 @@ const LOOT: [Table; 4] = [
         ("roast_meat", 2, 4, 6000),
         ("iron_ingot", 1, 3, 4000),
         ("copper_pick", 1, 1, 1500),
+        ("ruin_scrap_gear", 1, 1, 10000),
+        ("ruin_scrap_motor", 1, 1, 10000),
     ],
     &[
         ("iron_ingot", 2, 6, 10000),
@@ -183,6 +186,8 @@ const LOOT: [Table; 4] = [
         ("glass", 3, 8, 4000),
         ("iron_shovel", 1, 1, 1500),
         ("bucket", 1, 1, 2000),
+        ("ruin_scrap_board", 1, 1, 10000),
+        ("ruin_scrap_coil", 1, 1, 10000),
     ],
     &[
         ("iron_ingot", 6, 12, 10000),
@@ -191,6 +196,8 @@ const LOOT: [Table; 4] = [
         ("iron_axe", 1, 1, 2500),
         ("frame_pack", 1, 1, 2000),
         ("roast_meat", 3, 6, 6000),
+        ("ruin_scrap_valve", 1, 1, 10000),
+        ("ruin_scrap_casing", 1, 1, 10000),
     ],
 ];
 
