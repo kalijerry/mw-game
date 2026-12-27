@@ -1,13 +1,15 @@
 # 工厂：加工（light:fac_factory）
 
-共 87 个任务。本文件由任务数据生成，不要手改。
+共 91 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | light:fac_line | 粉碎熔炼线 |  | 放置 crusher ×1；放置 熔炉 ×1；放置 漏斗 ×2 | 铁锭 ×6 |
+| light:fac_smelter | 多方块冶炼炉（可选） | light:fac_furnace3 | 放置 smelter_controller_t1 或 smelter_controller_t2 或 smelter_controller_t3 或 smelter_controller_t4 ×1；放置 smelter_chamber ×3 | iron_plate ×8 |
 | light:fac_line_stock | 成批铁锭铜锭 | light:fac_line | 持有 铁锭 ×64；持有 铜锭 ×64 | 齿轮 ×4 |
 | light:fac_furnace_bank | 熔炉排 | light:fac_line | 放置 熔炉 ×6 | 经验 8 |
 | light:fac_sand | 玻璃 | light:fac_line | 持有 玻璃 ×32 | 经验 8 |
+| light:fac_drill_rig | 拼出批量钻机（可选） | light:fac_bulk_drill | 放置 bulk_drill_t1 或 bulk_drill_t2 或 bulk_drill_t3 ×1；放置 drill_power ×1；放置 drill_shaker ×1 | 齿轮 ×8 |
 | light:fac_crusher2 | 粉碎机 T2 | light:fac_line_stock | 持有 crusher_t2 ×1 | 经验 11 |
 | light:fac_furnace2 | 熔炉 T2 | light:fac_line_stock | 持有 furnace_t2 ×1 | 经验 11 |
 | light:fac_press | 两台冲压机 | light:fac_line_stock | 放置 press ×2 | iron_plate ×4 |
@@ -16,6 +18,7 @@
 | light:fac_kiln | 土窑（可选） | light:fac_line_stock | 放置 土窑 ×1 | 经验 11 |
 | light:fac_grain | 磨坊（可选） | light:fac_line_stock | 持有 磨坊 ×1 | 经验 11 |
 | light:fac_drying | 晾晒架（可选） | light:fac_line_stock | 持有 drying_rack ×1 | 经验 11 |
+| light:fac_magazine | 车床配刀库（可选） | light:fac_lathe_up | 放置 lathe_t5 ×1；放置 tool_magazine ×1 | plate_aluminum ×4 |
 | light:fac_t2_ingots | 铅锭和银锭 | light:fac_furnace2 | 持有 ingot_lead ×16；持有 ingot_silver ×8 | plate_lead ×4 |
 | light:fac_chromium | 铬锭（可选） | light:fac_furnace2 | 持有 ingot_chromium ×8 | powder_chromium ×4 |
 | light:fac_uranium | 铀锭（可选） | light:fac_furnace2 | 持有 ingot_uranium ×8 | powder_uranium ×4 |
@@ -23,6 +26,7 @@
 | light:fac_planks | 成批木板（可选） | light:fac_sawmill | 持有 木板 ×192 | 经验 14 |
 | light:fac_bricks | 成批砖（可选） | light:fac_kiln | 持有 brick ×64 | 经验 14 |
 | light:fac_fed_press | 自动压板位 | light:fac_press | 放置 储物箱 ×1；放置 漏斗 ×1；放置 press ×1 | 齿轮 ×4 |
+| light:fac_scrap_line | 废料分选线（可选） | light:fac_recycler | 放置 recycler_t5 ×1；放置 scrap_conveyor ×1；放置 scrap_sorter ×1 | 齿轮 ×8 |
 | light:fac_furnace3 | 熔炉 T3（可选） | light:fac_t2_ingots | 持有 furnace_t3 ×1 | 经验 17 |
 | light:fac_press_up | 压板机 T2 | light:fac_plate_stock | 持有 press_t2 ×1 | 经验 17 |
 | light:fac_lathe | 车床 | light:fac_plate_stock | 持有 lathe_t1 ×1 | 铜锭 ×4 |

@@ -1,10 +1,11 @@
 # 工厂：物流（light:fac_logistics）
 
-共 72 个任务。本文件由任务数据生成，不要手改。
+共 74 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | light:log_buffered_line | 带缓冲的产线 |  | 放置 储物箱 ×2；放置 漏斗 ×4 | iron_plate ×4 |
+| light:log_compartment | 分格储罐（可选） | light:log_mass_tank | 放置 compartment_tank_controller_t1 或 compartment_tank_controller_t2 或 compartment_tank_controller_t3 或 compartment_tank_controller_t4 ×1；放置 port_fluid_in_t1 ×1 | plate_steel ×4 |
 | light:log_chest3 | 金属箱 | light:log_buffered_line | 持有 chest_copper 或 chest_iron ×1 | 铁锭 ×4 |
 | light:log_vacuum | 吸物箱（可选） | light:log_buffered_line | 持有 chest_vacuum ×1 | plate_aluminum ×4 |
 | light:log_display | 展示箱（可选） | light:log_buffered_line | 持有 chest_display ×1 | 经验 8 |
@@ -12,6 +13,7 @@
 | light:log_conveyor | 传送带线 | light:log_buffered_line | 放置 传送带 ×16；放置 储物箱 ×2 | 铁锭 ×4 |
 | light:log_rail | 铺轨道 | light:log_buffered_line | 放置 铁轨 ×32 | 铁锭 ×5 |
 | light:log_supply_chest | 供应储物箱 | light:log_buffered_line | 交付 储物箱 ×8 | 铁锭 ×16 |
+| light:log_highbay | 立体仓库（可选） | light:log_push_up | 放置 warehouse_desk_t4 ×1；放置 stacker_crane_t4 ×1；放置 high_rack_t4 ×4 | iron_plate ×8 |
 | light:log_chest_big | 大储物箱（可选） | light:log_chest3 | 持有 chest_t2 或 chest_t3 ×1 | plate_steel ×4 |
 | light:log_blast | 防爆柜和防爆罐（可选） | light:log_chest3 | 持有 chest_blast ×1；持有 tank_blast ×1 | 经验 11 |
 | light:log_drawer_wall | 抽屉墙 | light:log_chest3 | 放置 drawer_1 ×8 | 铁锭 ×4 |
