@@ -2,12 +2,12 @@
 
 IRON_RULES = """
 hand_bellows | crate wood
-iron_bloom | dust steel
+iron_bloom | plate iron
 wrought_iron | plate steel
 case_iron | plate coal
 pig_iron | plate slate
 glass_melt | flask amber
 blown_flask | flask glass
-ash_glaze | dust teal
+ash_glaze | flask teal
 seed_oil | flask gold
 """

@@ -240,7 +240,7 @@
     },
     {
       "key": "base:ash_glaze",
-      "texture": "item/iron_dust"
+      "texture": "item/parcel"
     },
     {
       "key": "base:ash_plant",
@@ -5156,7 +5156,7 @@
     },
     {
       "key": "base:iron_bloom",
-      "texture": "item/iron_dust"
+      "texture": "item/plate"
     },
     {
       "key": "base:iron_boots",
