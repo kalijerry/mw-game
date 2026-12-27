@@ -2,7 +2,7 @@
 
 use serde_json::{json, Map, Value};
 
-use super::balance::PROVISIONAL_PREFIX;
+use super::super::balance::PROVISIONAL_PREFIX;
 
 /// 工具胚用坏了整件消失，和定义了耐久的物品一样不能堆叠。其他物品原样返回。
 pub(super) fn frame_item(key: &str, mut item: Value) -> Value {
