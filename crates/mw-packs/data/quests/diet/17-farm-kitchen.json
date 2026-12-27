@@ -1370,6 +1370,101 @@
           "count": 8
         }
       ]
+    },
+    {
+      "id": "farm:smoked_meat",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "熏一块肉",
+        "en": "Smoked meat"
+      },
+      "desc": {
+        "zh": "生肉进灶台，用土烤炉熏烘；吃了近战更有力。",
+        "en": "Smoke raw meat in the oven at the stove; it sharpens melee."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "farm:oven"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "smoked_meat",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "farm:salted_fish",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "腌一坛鱼",
+        "en": "Salted fish"
+      },
+      "desc": {
+        "zh": "发酵坛加一份盐腌鱼，和熏是两套器具、两种加成；交一批腌鱼入库。",
+        "en": "Salt fish in the fermenting jar, a different tool and buff; hand a batch in."
+      },
+      "pos": [
+        4,
+        8
+      ],
+      "requires": [
+        "farm:ferment_jar"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "salted_fish",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 2
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "farm:dried_berry",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "烘浆果干",
+        "en": "Dried berries"
+      },
+      "desc": {
+        "zh": "两份浆果烘成一份果干，零食也能带上长途。",
+        "en": "Two berries dry into one snack for the road."
+      },
+      "pos": [
+        5,
+        4
+      ],
+      "requires": [
+        "farm:oven"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "dried_berry",
+          "count": 4
+        }
+      ],
+      "optional": true
     }
   ]
 }
