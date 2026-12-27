@@ -133,7 +133,7 @@ impl LoadingScene {
                 }
             }
             LoadStep::PrepareShaders => {
-                if let Some(p) = self.prepared.as_ref() {
+                if let Some(p) = self.prepared.as_mut() {
                     let Some(building) = self.building.take() else {
                         self.building = Some(shaders::Shaders::begin(
                             self.shell.gpu.as_mut(),
@@ -143,7 +143,25 @@ impl LoadingScene {
                         )?);
                         return Ok(None);
                     };
-                    if !building.ready() {
+                    let ready = building.ready();
+                    // 趁渲染器在后台构建，给实际窗口装上这套图标与皮肤，不模拟一帧游玩。
+                    if let Some(icons) = p.icons.take() {
+                        let ui = &mut self.vui.as_mut().expect("vui ready").ui;
+                        let ctx = self.shell.gui.egui_ctx();
+                        crate::probe::timed("load.ui", || {
+                            ui.prepare_assets(ctx, || icons);
+                        });
+                        self.warm.glyphs = super::warm::HudGlyphs::new(
+                            ctx,
+                            self.overlay.as_ref().expect("overlay ready"),
+                            ui,
+                            p.game.is_pure_base_mainline(),
+                            self.scale,
+                        );
+                    } else if !ready {
+                        self.warm.glyphs.step(self.shell.gui.egui_ctx());
+                    }
+                    if !ready {
                         self.building = Some(building);
                         return Ok(None);
                     }
@@ -180,8 +198,19 @@ impl LoadingScene {
                     }
                     self.coord.on_chunk_progress(r.done, r.total);
                     if enter {
+                        if let (Some(prepared), Some(gpu)) =
+                            (p.grid.take(), self.shell.gpu.as_wgpu_mut())
+                        {
+                            crate::probe::timed("load.grid.install", || {
+                                crate::voxel_grid::warm(gpu, &p.game, prepared);
+                            });
+                        }
                         self.coord.finish_ready(self.coord.active_id().unwrap_or(0));
                         return Ok(Some(LoadingOutcome::Ready));
+                    }
+                    // 复用渲染器时着色器可能立刻就绪。只借没有网格上传和卸载的空帧继续预排。
+                    if update.meshes.is_empty() && removed.is_empty() {
+                        self.warm.glyphs.step(self.shell.gui.egui_ctx());
                     }
                 }
             }

@@ -28,10 +28,23 @@ impl BlockIcons {
     pub fn load() -> Result<Self, String> {
         let dir = crate::voxel_pack::pack_dir().ok_or("找不到材质包目录")?;
         let read = |f: &str| std::fs::read_to_string(dir.join(f)).map_err(|e| format!("{f}：{e}"));
+        Self::from_pack(
+            crate::voxel_pack::load_stack()?,
+            Templates::parse(&read("models/templates.json")?)?,
+            &read("blocks.json")?,
+        )
+    }
+
+    /// 接手同一局读模型时已解码的包；后续图标仍然按需绘制。
+    pub(crate) fn from_pack(
+        stack: PackStack,
+        templates: Templates,
+        blocks: &str,
+    ) -> Result<Self, String> {
         Ok(Self {
-            stack: crate::voxel_pack::load_stack()?,
-            templates: Templates::parse(&read("models/templates.json")?)?,
-            table: serde_json::from_str(&read("blocks.json")?).map_err(|e| e.to_string())?,
+            stack,
+            templates,
+            table: serde_json::from_str(blocks).map_err(|e| e.to_string())?,
         })
     }
 
@@ -74,6 +87,24 @@ impl BlockIcons {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn icons_from_world_loading_match_the_standalone_pack() {
+        let (_, warnings, icons) = crate::voxel_pack::models_and_icons();
+        assert!(warnings.is_empty(), "{warnings:?}");
+        let from_world = icons.unwrap();
+        let direct = BlockIcons::load().unwrap();
+        for name in [
+            "base:stone",
+            "base:grass",
+            "base:bloom_gold",
+            "base:air_shower",
+        ] {
+            let expected = direct.draw(name).unwrap();
+            assert_eq!(from_world.draw(name).unwrap(), expected, "{name}");
+        }
+        assert!(from_world.draw("base:no_such_block").is_none());
+    }
 
     #[test]
     fn every_block_of_the_pack_gets_an_icon() {
