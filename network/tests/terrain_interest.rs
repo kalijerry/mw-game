@@ -111,11 +111,9 @@ async fn authenticated_travel_coalesces_then_preserves_edits() -> Result<()> {
         .fetch_scene(Mode::Tcp, OpId(1), pos, None, &reg, None)
         .await?;
     let palette = Palette::register(&mut Registry::new()).unwrap();
-    assert!(view
-        .scene()
-        .chunk
-        .iter()
-        .eq(WorldGen::standard(123, palette).chunk(pos).iter()));
+    let mut expected = WorldGen::standard(123, palette);
+    mw_worldgen::abundance::mount(&mut expected);
+    assert!(view.scene().chunk.iter().eq(expected.chunk(pos).iter()));
     let read = ChunkPos::new(0, 0, 4);
     client.prepare_chunk(Mode::Tcp, read).await?;
     let cmd = |x, z| AuthorityCommand::PlaceBlock {

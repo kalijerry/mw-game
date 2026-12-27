@@ -5,6 +5,7 @@
 //! 通过 [`mw_world::ChunkSource`] 接入体素世界，生成器本身不依赖图形或运行框架。
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub mod abundance;
 pub mod access;
 pub mod biome;
 pub mod cave_aquifer;
