@@ -1,4 +1,4 @@
-//! 随地形出力的电力分片：水车数周围的水。
+//! 随地形出力的电力分片：水车数周围的水，地热井数周围的熔岩。
 #![cfg(feature = "factory")]
 
 mod power_support;
@@ -106,4 +106,27 @@ fn waterwheel_charges_a_battery_over_a_cable() {
     // 十秒，每秒 12 单位，存入 120 单位。
     let stored = ind.storage_status(at(5)).unwrap().stored;
     assert_eq!(stored, 120_000);
+}
+
+#[test]
+fn geothermal_well_follows_the_lava_beside_it() {
+    let reg = blocks();
+    let block = "base:geothermal_well_t1";
+    let (mut ind, mut w) = wheel_with_water(&reg, block, 8);
+    assert_eq!(output(&ind, 5), 0, "水不是热源");
+    let mut step = |w: &mut World, cell: BlockPos, name: &str| {
+        put(&reg, w, cell, name);
+        let events = w.drain_events();
+        ind.apply(w, &events);
+        ind.tick(0.1);
+        output(&ind, 5)
+    };
+    assert_eq!(step(&mut w, BlockPos::new(4, 1, 1), "base:lava"), 10);
+    assert_eq!(step(&mut w, BlockPos::new(6, 1, 1), "base:lava_flow1"), 20);
+    assert_eq!(step(&mut w, BlockPos::new(5, 1, 0), "base:lava"), 30);
+    assert_eq!(
+        step(&mut w, BlockPos::new(5, 1, 2), "base:lava"),
+        30,
+        "封顶 30"
+    );
 }
