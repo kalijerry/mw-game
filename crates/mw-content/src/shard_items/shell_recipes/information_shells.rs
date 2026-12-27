@@ -8,10 +8,15 @@ use std::collections::BTreeSet;
 
 use serde_json::{json, Value};
 
-use super::balance::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
+use super::super::balance::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
 
 const TIER: u8 = 5;
-const PARTS: [&str; 4] = ["casing_t5", "control_board_t5", "drive_t5", "plate_titanium"];
+const PARTS: [&str; 4] = [
+    "casing_t5",
+    "control_board_t5",
+    "drive_t5",
+    "plate_titanium",
+];
 
 /// `key` 是五档主要机器且组件齐全时给出它的装配配方。`mapped` 是有行为映射的方块。
 pub(super) fn information_machine(
