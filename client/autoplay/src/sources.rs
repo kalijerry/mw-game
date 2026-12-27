@@ -14,6 +14,7 @@ fn dig_secs(name: &str) -> f64 {
         n if n.starts_with("log") => 5.0,
         "grass_tuft" | "tall_grass" | "fern" | "dry_tuft" | "snow_tuft" => 3.0,
         "ore_coal" | "ore_copper" | "ore_iron" => 10.0,
+        "vault_ore_resonite" => 25.0,
         n if n.starts_with("ore_") => 18.0,
         _ => 60.0,
     }
@@ -46,15 +47,18 @@ fn is_wild(name: &str) -> bool {
         "specialty_red_crystal",
         "specialty_resin_vine",
     ];
-    const NON_HOME_WILD: [&str; 6] = [
+    // 两种共振晶矿随库网玩法包生成在主世界地下，没装这个包时方块不掉东西给任何配方用。
+    const VAULT_WILD: [&str; 2] = ["vault_ore_resonite", "vault_ore_resonite_charged"];
+    const NON_HOME_WILD: [&str; 4] = [
         "ore_tungsten",
-        "vault_ore_resonite",
-        "vault_ore_resonite_charged",
         "far_uranium",
         "far_tungsten",
         "stellar_particle",
     ];
     let n = name.trim_start_matches("base:");
+    if VAULT_WILD.contains(&n) {
+        return true;
+    }
     if NON_HOME_WILD.contains(&n)
         || n.starts_with("vault_ore_")
         || n.starts_with("far_")
