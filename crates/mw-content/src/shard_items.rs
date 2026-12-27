@@ -18,6 +18,7 @@ mod alum_recipes;
 mod armor_part_recipes;
 mod balance;
 mod battery_recipes;
+mod bee_combs;
 mod building_recipes;
 mod car_recipes;
 mod cell_recipes;
