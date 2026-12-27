@@ -4,33 +4,35 @@ use crate::bot::{Bot, Stuck};
 use crate::know::Way;
 
 /// 发下去的东西：线上的机器、管子、电缆电源和两样矿料。
-const KIT: [(&str, u32); 15] = [
+const KIT: [(&str, u32); 17] = [
     ("water_pump_t1", 1),
     ("mixer_t2", 1),
     ("chem_controller_t5", 1),
     ("electrolyzer_t1", 1),
     ("air_separator_t2", 1),
     ("foundry_controller_t5", 2),
-    ("tungsten_reducer_t5", 1),
     ("fluid_pipe", 4),
     ("cable", 4),
     ("cable_t2", 4),
     ("cable_t5", 4),
     ("creative_source", 4),
     ("tungsten_concentrate", 8),
+    ("annealing_furnace", 1),
+    ("w_forged", 4),
+    ("cable_t3", 4),
     ("powder_sulfur", 8),
     ("iron_pick", 1),
 ];
 
-/// 要几份钨粉。钨粉到钨锭现在要走很长的一串工序，这条线只验到还原炉。
+/// 要几块钨板。
 const WANT: u32 = 4;
 
 impl Bot {
-    /// 发料，做出钨粉，返回件数。
+    /// 发料，做出钨板，返回件数。
     pub(super) fn run_tungsten(&mut self) -> Result<u32, Stuck> {
         self.stock(&KIT)?;
-        self.get("powder_tungsten", WANT)?;
-        Ok(self.have("powder_tungsten"))
+        self.get("plate_tungsten", WANT)?;
+        Ok(self.have("plate_tungsten"))
     }
 }
 

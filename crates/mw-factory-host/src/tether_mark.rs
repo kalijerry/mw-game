@@ -29,6 +29,8 @@ pub struct TetherMark {
     pub total_ms: u32,
     /// 每台爬升器这一班走了多少毫秒，前一半上行后一半下行；在地面为 `None`。
     pub cars: [Option<u32>; MAX_CLIMBERS],
+    /// 下行带着货的车，按位记。
+    pub down: u8,
     /// 线上的车是不是在走。
     pub moving: bool,
 }
@@ -59,9 +61,9 @@ impl TetherMark {
         (1..lanes).map(move |k| f64::from(segments * k / lanes * u32::from(SEGMENT_TALL)))
     }
 
-    /// 走了 `gone` 毫秒的那台车是不是上行装着货舱。
-    pub fn loaded(&self, gone: u32) -> bool {
-        gone > 0 && gone < self.total_ms
+    /// 走了 `gone` 毫秒的第 `car` 台车挂没挂货舱：上行装着，下行看带没带货。
+    pub fn loaded(&self, car: usize, gone: u32) -> bool {
+        (gone > 0 && gone < self.total_ms) || (gone >= self.total_ms && self.down >> car & 1 == 1)
     }
 
     /// 走了 `gone` 毫秒的那台车离 `base` 多高，格。
@@ -97,6 +99,9 @@ impl FactoryState {
                 core: v.core,
                 total_ms: ms(v.one_way_ms),
                 cars: v.cars.map(|c| c.map(|r| ms(r.ms))),
+                down: v.cars.iter().enumerate().fold(0, |bits, (n, c)| {
+                    bits | u8::from(c.is_some_and(|r| r.back.is_some())) << n
+                }),
                 moving: v.stall.is_none(),
             })
             .collect()
@@ -118,6 +123,7 @@ mod tests {
             core: false,
             total_ms: 1_000,
             cars: [Some(0), Some(1_000), None],
+            down: 0b10,
             moving: true,
         };
         assert_eq!(mark.cable(), [576., 608.]);
@@ -125,7 +131,8 @@ mod tests {
         let later = mark.after(500).cars;
         assert_eq!(later, [Some(500), Some(1_500), None]);
         assert_eq!((mark.height(500), mark.height(1_500)), (304., 304.));
-        assert!(mark.loaded(500) && !mark.loaded(1_500));
+        assert!(mark.loaded(0, 500) && !mark.loaded(0, 1_500));
+        assert!(mark.loaded(1, 1_500));
         assert_eq!(mark.height(mark.after(9_000).cars[0].unwrap_or(0)), 0.);
     }
 }

@@ -248,3 +248,40 @@ fn simple_mining_stops_at_the_deep_layers_without_backfill() {
     assert!(fx.is(STOPE, "base:ore_iron"));
     assert_eq!(fx.ind.conveyor.mine_lack(AT), None);
 }
+
+/// 装一台设备和带它的水车，水车除设备那一面外浸在水里。
+fn driven_gear(fx: &mut Fx, name: &str, at: BlockPos, wheel: BlockPos) {
+    fx.put(at, name);
+    fx.put(wheel, "base:waterwheel_t1");
+    for [dx, dy, dz] in [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]] {
+        let side = wheel.offset([dx, dy, dz]);
+        if fx.world.block(side) == Some(AIR) {
+            fx.put(side, "base:water");
+        }
+    }
+}
+
+/// 井下破碎机配上提升机，深部挖到同一格用的时间更短。
+#[test]
+fn a_crusher_beside_a_hoist_reaches_deep_ore_sooner() {
+    let steps = [false, true].map(|crusher| {
+        let mut fx = deep_world();
+        fx.put(STOPE, "base:ore_iron");
+        let fan = (BlockPos::new(8, 20, 7), BlockPos::new(8, 20, 6));
+        driven_gear(&mut fx, "base:mine_fan", fan.0, fan.1);
+        let hoist = (BlockPos::new(7, 20, 7), BlockPos::new(6, 20, 7));
+        driven_gear(&mut fx, "base:mine_hoist", hoist.0, hoist.1);
+        if crusher {
+            let at = (BlockPos::new(9, 20, 7), BlockPos::new(10, 20, 7));
+            driven_gear(&mut fx, "base:mine_crusher", at.0, at.1);
+        }
+        fx.settle();
+        let mut steps = 0;
+        while fx.is(STOPE, "base:ore_iron") && steps < 3000 {
+            fx.run(10);
+            steps += 10;
+        }
+        steps
+    });
+    assert!(steps[1] < steps[0] && steps[0] < 3000, "{steps:?}");
+}

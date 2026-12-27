@@ -1,0 +1,32 @@
+flywheel_t2 1 1 1
+#
+
+salt_heat_store_t3 1 1 1
+#
+
+waste_disposer_t3 1 1 1
+#
+
+flare_t3 1 1 1
+#
+
+generator_rare_earth_t3 1 1 1
+#
+
+research_bench_t5 1 1 1
+#
+
+research_bench_t6 1 1 1
+#
+
+research_bench_t7 1 1 1
+#
+
+water_mill 1 1 1
+#
+
+tidal_turbine_t2 1 1 1
+#
+
+heat_recovery_t2 1 1 1
+#

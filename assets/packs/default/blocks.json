@@ -18248,7 +18248,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "flare_t3"
     },
     "base:flip_bonder_t6": {
       "emission": 0.35,
@@ -18861,7 +18862,8 @@
         "side": "tech_pearl_machine_battery_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "flywheel_t2"
     },
     "base:forge_furnace_t3": {
       "emission": 0.35,
@@ -20253,7 +20255,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "generator_rare_earth_t3"
     },
     "base:generator_t2": {
       "emission": 0.35,
@@ -21698,7 +21701,8 @@
         "side": "tech_brass_port_heat_amber_t2",
         "up": "tech_brass_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "heat_recovery_t2"
     },
     "base:heat_treat_t3": {
       "emission": 0.35,
@@ -31741,7 +31745,8 @@
             ]
           }
         ]
-      }
+      },
+      "rig": "research_bench_t5"
     },
     "base:research_bench_t6": {
       "emission": 0.35,
@@ -31788,7 +31793,8 @@
             ]
           }
         ]
-      }
+      },
+      "rig": "research_bench_t6"
     },
     "base:research_bench_t7": {
       "emission": 0.35,
@@ -31835,7 +31841,8 @@
             ]
           }
         ]
-      }
+      },
+      "rig": "research_bench_t7"
     },
     "base:research_desk": {
       "emission": 0.35,
@@ -33744,7 +33751,8 @@
         "side": "tech_pearl_machine_battery_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "salt_heat_store_t3"
     },
     "base:salt_pan": {
       "emission": 0.35,
@@ -52592,7 +52600,8 @@
         "side": "tech_hull_port_turbine_teal_t2",
         "up": "tech_hull_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tidal_turbine_t2"
     },
     "base:tier_plaque": {
       "emission": 0.35,
@@ -57621,7 +57630,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "waste_disposer_t3"
     },
     "base:water": {
       "animation": "water",
@@ -57748,7 +57758,8 @@
         "side": "tech_stone_carved_ring_steel",
         "up": "tech_stone_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "water_mill"
     },
     "base:water_press_t4": {
       "emission": 0.35,

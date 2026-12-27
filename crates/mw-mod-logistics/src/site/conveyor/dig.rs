@@ -1,7 +1,7 @@
 //! 采石机下挖：只挖天然地表和矿石，别人搭的东西原样留着。
 //!
 //! 明采段下面是深部（分层和限产规则见 [`mw_mine`]），只取金属矿，井口旁在转的扇风机、
-//! 水泵和提升机决定挖多快。深部默认按房柱法采，留矿柱；身后传送带送来的两样东西改变挖法，
+//! 水泵、提升机和井下破碎机决定挖多快。深部默认按房柱法采，留矿柱；身后传送带送来的两样东西改变挖法，
 //! 采石机一次只拿一个：
 //! - 充填料：连矿柱一起采，每取一块用一份充填料把空位填成石头；
 //! - 爆破药包：快一倍，每取一块用一包。明采段每四格丢一格；深部是分段采法，连矿柱一起炸，
@@ -203,6 +203,7 @@ impl Conveyor {
                 fan: true,
                 pump: true,
                 hoist: true,
+                crusher: false,
             };
         }
         driven_near(set, at)
@@ -221,6 +222,7 @@ fn driven_near(set: &RunSet, at: BlockPos) -> Services {
             Some(0) => found.fan = true,
             Some(1) => found.pump = true,
             Some(2) => found.hoist = true,
+            Some(3) => found.crusher = true,
             _ => {}
         }
     }
