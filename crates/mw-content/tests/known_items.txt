@@ -110,7 +110,6 @@ beam_splitter
 beam_turntable
 bed
 bee_drone
-bee_princess
 bee_queen
 beeswax
 bench_linked
@@ -549,13 +548,6 @@ cream
 creative_source
 creature_archive
 crop_breeder_t3
-crop_ore_copper
-crop_ore_gold
-crop_ore_iron
-crop_ore_lead
-crop_ore_nickel
-crop_ore_tin
-crop_ore_zinc
 crop_seed_blaze
 crop_seed_decay
 crop_seed_flow
@@ -2210,13 +2202,6 @@ seed_hops
 seed_leek
 seed_maize
 seed_melon
-seed_ore_copper
-seed_ore_gold
-seed_ore_iron
-seed_ore_lead
-seed_ore_nickel
-seed_ore_tin
-seed_ore_zinc
 seed_peanut
 seed_potato
 seed_pumpkin
@@ -2275,7 +2260,6 @@ silk_thread
 silt
 sim_pod_t4
 sink
-skep
 slag
 slag_rock
 slag_stack
@@ -2407,7 +2391,6 @@ stove_hub
 strain_culture
 strain_enzyme
 strain_leach
-strain_template
 strain_yeast
 strap
 straw
@@ -2482,7 +2465,6 @@ tool_basket
 tool_carry_hook
 tool_cleaver
 tool_config_copy
-tool_genome_scanner
 tool_grafter
 tool_hive_locator
 tool_hive_scoop
@@ -2879,7 +2861,6 @@ wild_garden
 wild_giant_tree
 wild_grape_vine
 wild_herb_patch
-wild_hive
 wild_hive_deep
 wild_hive_frost
 wild_hive_marsh

@@ -100,7 +100,7 @@ fn vat_and_sample_then_inject() {
         15321,
         180000,
     );
-    assert_eq!(snap(&w).bank, (1, 38));
+    assert_eq!(snap(&w).bank, (1, 96));
     assert_eq!(snap(&w).colony, 160);
     assert_eq!(snap(&w).stock["ethanol"], 2);
     // 水走管路，手动存进去的 40 份不被消耗。

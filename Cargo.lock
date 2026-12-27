@@ -1701,6 +1701,7 @@ dependencies = [
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
+ "mw-content",
  "mw-crops",
  "mw-fauna",
  "mw-genome",
