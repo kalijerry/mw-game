@@ -155,11 +155,9 @@ bloom_pink
 flower_red
 flower_violet
 bloom_white
-blowtorch
 blueprint_assembly_line
 blueprint_beam
 blueprint_blank
-blueprint_book
 blueprint_catalyst_forge
 blueprint_chem
 blueprint_compartment_tank
@@ -169,9 +167,7 @@ blueprint_foundry
 blueprint_ore_complex
 blueprint_particle_array
 blueprint_resolver
-blueprint_scanner
 blueprint_server_room
-blueprint_sheet
 blueprint_smelter
 blueprint_star_forge
 blueprint_tower
@@ -213,7 +209,6 @@ bronze_axe
 bronze_bell
 bronze_pick
 bronze_shovel
-brush_paint
 bucket
 bucket_crude_oil
 bucket_hydrogen
@@ -262,7 +257,6 @@ cactus
 cactus_flower
 campfire
 candle
-canister_copper
 capsule_homing
 capsule_t2
 capsule_t3
@@ -351,7 +345,6 @@ centrifuge_t4
 ceramic_tile
 chaff_burner
 chair
-chalk
 chamber_oxidizer_port_t3
 charcoal
 tnt
@@ -384,7 +377,6 @@ chimney
 chip_g2
 chip_g3
 chip_g4
-chisel
 chitin
 chocolate
 circuit
@@ -984,7 +976,6 @@ fertilizer_rich
 fiber
 field_bedroll
 field_surveyor
-filament
 file
 film_coater_t5
 filter_card
@@ -1052,7 +1043,6 @@ fission_steam_port_t3
 fleece
 flip_bonder_t6
 floodlight
-floodlight_fuel
 floor_grate
 flour_barley
 flour_maize
@@ -1078,8 +1068,6 @@ fluid_pipe_t4
 fluid_pipe_t5
 fluid_pipe_t6
 fluid_pipe_t7
-fluorescent_panel
-fluorescent_tube
 former_t1
 former_t2
 former_t3
@@ -1168,7 +1156,6 @@ glass
 glass_pigmented
 glassy_rock
 glider
-glow_brush
 glow_fern
 glue
 grand_turbine_controller_t6
@@ -1402,7 +1389,6 @@ kitchen_counter
 kitchen_floor
 labeler
 ladder_wood
-lamp_bulb
 lamp_post
 lantern
 lathe_t1
@@ -1436,7 +1422,6 @@ leaves_resin
 leaves_steam
 leaves_violet
 lens
-letter
 lever
 life_altar_base
 life_altar_core_t1
@@ -1501,7 +1486,6 @@ machine_hull_t6
 machine_hull_t7
 machine_mover
 mailbox
-mantle
 map_frame
 marble
 mass_tank_t0
@@ -1627,7 +1611,6 @@ paint_green
 paint_orange
 paint_purple
 paint_red
-paint_uv
 paint_white
 paint_yellow
 paper
@@ -2111,7 +2094,6 @@ sawdust
 sawmill_t1
 scaffold
 scarecrow
-scraper
 scrubber
 sea_grass
 seed_bag_wild
@@ -2256,7 +2238,6 @@ spike_stake
 spinner
 sponge
 spore_bulb
-spray_can
 stability_press
 stabilizer_brick
 stable_core
