@@ -2749,6 +2749,7 @@ ui.site.act.infuse_cement = 注谐水泥
 ui.site.act.infuse_ingot_stainless = 注谐不锈钢锭
 ui.site.act.infuse_infused_steel_ingot = 注谐灌质钢锭
 ui.site.act.infuse_decay_steel_ingot = 注谐蚀钢锭
+ui.site.act.infuse_charm_magnet = 注谐吸附护符
 ui.site.act.infuse_catalyst = 注谐催化剂
 ui.site.title.altar = 仪式祭台
 ui.site.row.arm_power = 供电：{v}
