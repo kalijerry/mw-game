@@ -97,6 +97,14 @@
    "max_output": 810,
    "priority": 1,
    "free": "constant"
+  },
+  {
+   "block": "base:omni_instrument",
+   "tier": 7,
+   "width": 1,
+   "max_output": 21870,
+   "priority": 1,
+   "free": "constant"
   }
  ],
  "diodes": [
