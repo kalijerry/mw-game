@@ -16,12 +16,7 @@ pub struct Outcome {
 
 /// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
 const WORKS: [(&str, &str, &str, &str); 3] = [
-    (
-        "chip_shop",
-        "信息",
-        "芯片车间出裸片（作弊发料）",
-        "氧气送不进厂房，见 #5074",
-    ),
+    ("chip_shop", "信息", "芯片车间出裸片（作弊发料）", ""),
     (
         "particle_collector",
         "智能",

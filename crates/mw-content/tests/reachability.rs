@@ -56,8 +56,16 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "raw_rubber",
         "refining_slag",
         "chloride_residue",
+        // 铀富集线：化工控制器、离心机和铸造控制器按流体配方产出。
+        "yellowcake",
+        "depleted_uranium",
+        "uranium_pellet",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
+        // 耐火窑按流体配方产出，整条链另见 mw-mod-machine 的 steam_steel。
+        "silica_brick",
+        "magnesia",
+        "magnesia_brick",
         // 单晶叶片线的中间料：铸造厂与化工控制器按流体配方产出。
         "nickel_master_alloy",
         "superalloy_ingot",
