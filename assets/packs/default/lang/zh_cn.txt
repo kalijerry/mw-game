@@ -2164,6 +2164,7 @@ ui.source.fishing = 拿钓鱼竿钓
 ui.source.mob = 击败敌对生物
 ui.source.scoop = 用空桶舀起
 ui.source.casting = 砂床浇铸
+ui.source.light_craft = 轻量版世界里合成
 ui.source.sponge = 海绵吸水后得到
 ui.source.ruin_chest = 地下遗迹的宝箱
 ui.source.hut_chest = 边境世界小屋的箱子
