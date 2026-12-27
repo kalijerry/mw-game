@@ -55,6 +55,7 @@ mod launch_stack_items;
 mod textile_mill_items;
 pub use endgame_warp_parts::GATE_PIECES;
 pub mod endgame_warp_recipes;
+mod endgame_warp_sectors;
 mod endgame_works;
 pub mod extraction;
 mod extraction_items;

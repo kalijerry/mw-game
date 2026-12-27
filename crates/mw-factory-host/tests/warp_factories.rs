@@ -1,4 +1,4 @@
-//! 跃迁门四段要的厂房成品，生存里沿整厂工序都做得出来。
+//! 跃迁门扇区件要的厂房成品，生存里沿整厂工序都做得出来。
 
 use std::collections::BTreeSet;
 
@@ -23,7 +23,7 @@ const GOODS: [&str; 14] = [
 ];
 
 #[test]
-fn warp_segment_factory_goods_are_producible() {
+fn warp_sector_factory_goods_are_producible() {
     let (items, mut recipes) = mw_content::endgame_items().unwrap();
     // `made` 记整厂工序出过的料；有的中间料只在厂里流转，物品表里没有。
     // 石灰石和铝土矿是世界里直接挖的。

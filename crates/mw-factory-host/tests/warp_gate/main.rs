@@ -1,19 +1,20 @@
 //! 跃迁门与终局勋章宿主集成测试：单机与服务端共用 `FactoryState`。
 //!
 //! 验证：
-//! 1. 跃迁门核心、4 分段与补齐配方 ID 唯一且从 `endgame_items()` 可装配；
-//! 2. 放入 `warp_gate_core` 后自动吸取 4 分段与星核燃料，四档电网被拒、五档供电走完验收、试点火和充能后激活；
+//! 1. 跃迁门核心、扇区件与补齐配方 ID 唯一且从 `endgame_items()` 可装配；
+//! 2. 放入 `warp_gate_core` 后自动吸取扇区件与星核燃料，四档电网被拒、五档供电走完吊装、单独试、合环点火后激活；
 //! 3. 激活后幂等发出一次 `FactoryVictory` 事件，并自动授予 `Medal::WarpGate`；
-//! 4. 带不动能源段验收、充能中途断电的情形见 `outages`；
+//! 4. 带不动供能段单独试、充能中途断电的情形见 `outages`；
 //! 5. 存读档后通关状态、勋章与超大 64 位 `Coord` 坐标完整保留，不再重复触发通关事件。
 
 mod outages;
+mod sectors;
 
 use mw_factory_host::{FactoryState, Medal};
 use mw_machine::{Machine, SiteKind, SiteSpec};
 use mw_mod_endgame_site::{
-    aid_offset, EndgameView, WarpGateBlocked, WarpSegment, WarpStep, WARP_FUEL_REQUIRED,
-    WARP_POWER_TIER,
+    aid_offset, chiller_offset, EndgameView, Sector, Side, WarpGateBlocked, WarpStep,
+    WARP_FUEL_REQUIRED, WARP_POWER_TIER,
 };
 use mw_mod_logistics::site::Containers;
 use mw_power::SourceKind;
@@ -97,10 +98,18 @@ impl Rig {
         }
     }
 
-    /// 四个方位都摆上同一种工装。
-    fn ring(&mut self, name: &str) {
-        for side in WarpSegment::ALL {
-            self.put(O.offset(aid_offset(side)), name);
+    /// 四个方位都摆上吊机和冷源车。
+    fn ring(&mut self) {
+        for side in Side::ALL {
+            self.put(O.offset(aid_offset(side)), "gate_crane");
+            self.put(O.offset(chiller_offset(side)), "gate_chiller");
+        }
+    }
+
+    /// 十二件甲档扇区件，每种四件。
+    fn load_sectors(&mut self) {
+        for sector in high_sectors() {
+            self.load_input(sector.item_key(), 4);
         }
     }
 
@@ -122,15 +131,18 @@ impl Rig {
     }
 }
 
+fn high_sectors() -> impl Iterator<Item = Sector> {
+    Sector::all().filter(|s| s.item_key().ends_with("_a"))
+}
+
 #[test]
 fn warp_gate_items_and_gap_recipes_exist_in_endgame_catalog() {
     let (items, recipes) = mw_content::endgame_items().unwrap();
     for key in [
         "warp_gate_core",
-        "warp_seg_structure",
-        "warp_seg_power",
-        "warp_seg_control",
-        "warp_seg_assembly",
+        "warp_sector_bearing_a",
+        "warp_sector_power_m",
+        "warp_sector_control_b",
         "medal_warp_gate",
         "bulk_packer",
         "bulk_capsule_t5",
@@ -163,7 +175,7 @@ fn warp_gate_activates_on_tier_five_grid_and_is_idempotent_across_save_load() {
         r.put(O, "warp_gate_core");
         r.put(CABLE, "cable_t4");
         r.source(4, 2_000);
-        r.ring("gate_crane");
+        r.ring();
         r.flush(single);
         assert!(
             r.state.warp_gates.reading(O).is_some(),
@@ -171,13 +183,12 @@ fn warp_gate_activates_on_tier_five_grid_and_is_idempotent_across_save_load() {
             r.world.block(O),
             r.reg.lookup("base:warp_gate_core")
         );
-        for seg in WarpSegment::ALL {
-            r.load_input(seg.item_key(), 1);
-        }
+        r.load_sectors();
         r.load_input("star_core_fuel", WARP_FUEL_REQUIRED as u32);
         r.run(2_000);
         let low = r.state.warp_gates.reading(O).unwrap();
-        assert_eq!(low.segments_mask, 0b1111);
+        // 三个方位的承力段先进工位，别的件等承力段试完。
+        assert_eq!((low.ring.open(), low.ring.passed), (3, 0));
         assert_eq!(low.fuel, WARP_FUEL_REQUIRED);
         assert_eq!(
             low.blocked,
@@ -188,21 +199,15 @@ fn warp_gate_activates_on_tier_five_grid_and_is_idempotent_across_save_load() {
         );
         assert!(r.state.factory_victory().is_none());
 
-        // 升至五档电网：吊装 120 秒、验收 80 秒、试点火 15 秒，走到校准时吊机换成冷源车。
+        // 升至五档电网：照放入顺序合环约 290 秒（电不够时开得少些），试点火 15 秒，四级充能 48 秒。
         r.put(CABLE, "cable_t5");
-        r.source(5, 2_000);
+        r.source(5, 4_000);
         r.flush(single);
-        r.run(216_000);
-        let cold = r.state.warp_gates.reading(O).unwrap();
-        let need = Some(WarpGateBlocked::NoChiller(WarpSegment::Structure));
-        assert_eq!(cold.blocked, need, "{cold:?}");
-        r.ring("gate_chiller");
-        r.flush(single);
-        // 校准 60 秒、充能 60 秒。
-        r.run(118_000);
+        r.run(356_000);
         let last = r.state.warp_gates.reading(O).unwrap();
+        assert_eq!(last.ring.passed, 0xFFF, "{last:?}");
         assert_eq!(last.step, Some(WarpStep::Charge(4)), "{last:?}");
-        r.run(5_000);
+        r.run(14_000);
         let done = r.state.warp_gates.reading(O).unwrap();
         assert!(done.activated_at_ms.is_some(), "{done:?}");
         assert_eq!(r.state.endgame_view(O), Some(EndgameView::WarpGate(done)));
@@ -250,10 +255,8 @@ fn far_coord_warp_gate_round_trips_without_truncation() {
     r.world.drain_events();
     r.put(far, "warp_gate_core");
     r.flush(false);
-    assert!(r
-        .state
-        .warp_gates
-        .install_segment(far, WarpSegment::Structure));
+    let bearing = Sector::from_item_key("warp_sector_bearing_a").unwrap();
+    assert_eq!(r.state.warp_gates.place_sector(far, bearing), Some(Ok(0)));
     assert!(r.state.warp_gates.add_fuel(far, 7));
     let bytes = r.state.warp_gates.save();
 
@@ -266,33 +269,5 @@ fn far_coord_warp_gate_round_trips_without_truncation() {
         &mut restored.chests,
     );
     let view = restored.state.warp_gates.reading(far).unwrap();
-    assert_eq!((view.segments_mask, view.fuel), (0b0001, 7));
-}
-
-#[test]
-fn every_warp_segment_needs_tier_seven_parts_or_stellar_parts() {
-    let (items, recipes) = mw_content::endgame_items().unwrap();
-    for key in [
-        "warp_seg_structure",
-        "warp_seg_power",
-        "warp_seg_control",
-        "warp_seg_assembly",
-    ] {
-        let id = items.id(key).unwrap();
-        for recipe in recipes.all().iter().filter(|r| r.output.item == id) {
-            let used: Vec<&str> = recipe
-                .ingredients()
-                .iter()
-                .map(|s| items.get(s.item).key.as_str())
-                .collect();
-            // 返工料本身就是一段，只换一件星熔件。
-            let rework = used.iter().any(|k| k.ends_with("_rework"));
-            assert!(
-                rework || used.iter().any(|k| k.ends_with("_t7")),
-                "{key}: {used:?}"
-            );
-            let stellar = used.iter().any(|k| k.starts_with("stellar_"));
-            assert!(stellar, "{key}: {used:?}");
-        }
-    }
+    assert_eq!((view.ring.open(), view.fuel), (1, 7));
 }
