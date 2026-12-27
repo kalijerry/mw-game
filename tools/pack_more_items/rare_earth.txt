@@ -1,0 +1,12 @@
+rare_earth_concentrate
+light_earth_mix
+heavy_earth_mix
+oxide_neodymium
+oxide_cerium
+oxide_dysprosium
+oxide_yttrium
+magnet_blank
+magnet_rare_earth
+motor_rare_earth
+refrigerant_cylinder
+hard_iron_ingot
