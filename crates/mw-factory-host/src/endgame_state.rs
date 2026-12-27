@@ -86,6 +86,7 @@ impl FactoryState {
             self.press_lines.load(b)
         });
         self.press_lines.relink(&mut self.industry.shop.factory);
+        self.load_extraction(store);
         load_domain(store, RIGS, "组件机器状态", |b| {
             self.rigs.load(&mut self.industry.shop.factory, b)
         });
@@ -114,6 +115,7 @@ impl FactoryState {
             }
         }
         self.save_gravity(store, failed);
+        self.save_extraction(store, failed);
         self.save_warp_gate(store, failed);
     }
 }

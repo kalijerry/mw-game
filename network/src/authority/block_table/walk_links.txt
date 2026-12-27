@@ -956,6 +956,7 @@ link	base:exp_lamp_on	c00003ff
 link	base:exp_locker	c00003ff
 link	base:exp_pump	c00003ff
 link	base:exp_sluice	3ff
+link	base:extraction_head	c00003ff
 link	base:farm_frame	c00003ff
 link	base:farm_manager_t2	c00003ff
 link	base:farmland	c0000000
@@ -1726,6 +1727,7 @@ link	base:server_room_controller_t2	c00003ff
 link	base:server_room_controller_t3	c00003ff
 link	base:server_room_controller_t4	c00003ff
 link	base:server_room_controller_t5	c00003ff
+link	base:settler_stage	c00003ff
 link	base:sewing_table	3ff
 link	base:shaft_workshop	3ff
 link	base:shaking_table_t2	3ff

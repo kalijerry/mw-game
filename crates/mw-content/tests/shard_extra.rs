@@ -183,6 +183,8 @@ const CUBES: &[&str] = &[
     "flare_t3",
     "waste_disposer_t3",
     "generator_rare_earth_t3",
+    "extraction_head",
+    "settler_stage",
 ];
 
 #[test]
@@ -197,7 +199,7 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     // 能转向的各多三个朝向：大型设备里只有终端和天仪控制器是一格不转向的，终局方块里有致密压缩机、
     // 燃料合成机、冷却机、三档钻机和三型熔炉炉膛。头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
     let turning = { whole.iter() }
-        // 合同的三种台子、稀土发电机、精密空调、防静电地板、火炬、废料处理炉和制冷设备是整格方块，没有造型，也不转向。
+        // 合同的三种台子、稀土发电机、精密空调、防静电地板、火炬、废料处理炉、制冷设备和萃取线是整格方块，没有造型，也不转向。
         .filter(|k| {
             !k.starts_with("plant_terminal_")
                 && **k != "gyro_forge_controller"

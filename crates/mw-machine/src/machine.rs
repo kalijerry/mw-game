@@ -101,6 +101,8 @@ pub struct Machine {
     pub(crate) paused: bool,
     /// 旁边缺配套，见 [`Machine::set_unserved`]；不入档，宿主按自己的状态设定。
     pub(crate) unserved: bool,
+    /// 暂时开不了的工序（按出料认），见 [`Machine::set_withheld`]；不入档。
+    pub(crate) withheld: Vec<Vec<ItemId>>,
     /// 照到工位上的激光，见 [`Machine::set_beam`]；不入档，宿主按光路设定。
     pub(crate) beam: Option<Beam>,
     /// 被调度控制器停着；不入档，由控制器按自己的状态设定。
@@ -166,6 +168,7 @@ impl Machine {
             signal_open: None,
             paused: false,
             unserved: false,
+            withheld: Vec::new(),
             beam: None,
             held: false,
             bulk: 1,
@@ -204,6 +207,11 @@ impl Machine {
         Ok(())
     }
 
+    /// 正在下的单用哪条配方；没下单为 `None`。
+    pub fn ordered(&self) -> Option<&Recipe> {
+        self.order.as_ref().map(|o| &*o.recipe)
+    }
+
     /// Stops new batches. Batches already started still finish.
     pub fn cancel_order(&mut self) {
         self.order = None;
@@ -223,6 +231,9 @@ impl Machine {
             .as_ref()
             .filter(|o| o.remaining > 0)
             .ok_or(Block::NoOrder)?;
+        if self.is_withheld(&order.recipe) {
+            return Err(Block::Unserved);
+        }
         if order.recipe.min_tier > self.tier {
             return Err(Block::TierTooLow);
         }
