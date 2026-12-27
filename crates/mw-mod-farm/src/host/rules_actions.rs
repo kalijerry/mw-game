@@ -11,6 +11,7 @@ use mw_world::BlockPos;
 impl FarmHost {
     /// 开垦：撤销旧状态再开垦，水源缓存与读数清掉。
     pub fn till(&mut self, pos: BlockPos, now: u64) {
+        self.history.remove(&pos);
         self.book.cache.remove(&pos);
         self.site.forget(pos);
         let _ = self.run(now, format!("untill {}", cell_arg(pos)));
@@ -55,7 +56,9 @@ impl FarmHost {
     /// 收获：调用前须已 [`Self::refresh`] 到此刻。模块按此刻水源和降雨结算，
     /// 余量入仓后立刻取出。成功时返回收获物件数（至少 1）。
     pub fn harvest(&mut self, pos: BlockPos, now: u64) -> Option<u32> {
-        let produce = self.crop_at(pos)?.produce;
+        let crop = self.crop_at(pos)?;
+        let produce = crop.produce;
+        let resistance = self.traits_at(pos)?.resist;
         let ripe = self
             .cell(pos)
             .is_some_and(|c| c.state == Some(PlotState::Mature));
@@ -67,7 +70,11 @@ impl FarmHost {
         if stock > 0 {
             let _ = self.farm.run(now, &format!("take {produce} {stock}"));
         }
-        Some((stock as u32).max(1) + bonus)
+        let last = self.history.get(&pos).copied();
+        let repeat = last.filter(|(id, _)| *id == crop.id).map_or(0, |(_, n)| n);
+        self.history.insert(pos, (crop.id, (repeat + 1).min(3)));
+        let count = mw_crops::field_yield(stock as u32, resistance, repeat, last.is_some());
+        Some(count + bonus)
     }
 
     /// 堆肥：种着作物且养分不满时补四分之一。返回是否用掉了一份。
@@ -101,6 +108,7 @@ impl FarmHost {
     /// 拆除耕地：撤销耕地。返回该格原本有植株（上方的作物方块要一并移除并掉种子）。
     pub fn break_farmland(&mut self, pos: BlockPos, now: u64) -> Option<bool> {
         let cell = self.cell(pos)?;
+        self.history.remove(&pos);
         let _ = self.run(now, format!("untill {}", cell_arg(pos)));
         self.book.cache.remove(&pos);
         self.site.forget(pos);
