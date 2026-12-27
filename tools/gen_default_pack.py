@@ -126,6 +126,9 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "warp_seg_structure", "warp_seg_power", "warp_seg_control", "warp_seg_assembly", "medal_warp_gate",
               "carbon_black", "anode_block", "anode_butt", "raw_rubber", "rubber_gasket", "tube_bulb", "tube_filament", "tube_unaged",
               "washed_coal", "fireclay", "grog", "green_fireclay_brick", "green_silica_brick", "silica_brick", "magnesia", "magnesia_brick",
+              "optical_batch", "optical_blank", "ground_blank", "polishing_powder", "polish_slurry", "polished_flat", "fine_blank", "checked_flat", "lens_scrap",
+              "film_hr_gas", "film_hr_crystal", "film_hr_diode", "film_split_gas", "film_split_crystal", "film_split_diode", "lens_ar", "litho_objective",
+              "gas_tube", "ti_sapphire", "diode_chip", "resonator_gas", "resonator_crystal", "resonator_diode",
               "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element")
 
 

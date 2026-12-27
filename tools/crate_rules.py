@@ -74,6 +74,7 @@ CRATES = {
     "mw-maptile": ("crates/mw-maptile", {"mw-coord", "mw-map"}),
     "mw-migrate": ("crates/mw-migrate", {"mw-coord", "mw-save"}),
     "mw-motion": ("crates/mw-motion", set()),
+    "mw-optics": ("crates/mw-optics", {"mw-coord"}),
     "mw-optrace": ("crates/mw-optrace", set()),
     "mw-omni": ("crates/mw-omni", set()),
     "mw-oredist": ("crates/mw-oredist", {"mw-fluidfield", "mw-worldgen", "serde", "serde_json"}),

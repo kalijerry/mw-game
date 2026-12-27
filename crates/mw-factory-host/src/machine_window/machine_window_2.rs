@@ -69,7 +69,10 @@ impl FactoryState {
             Some(Diagnosis::TankOccupied(f)) => (WindowState::Idle, 13, Some(fluid(f)), vec![]),
             Some(Diagnosis::Switched) => (WindowState::Idle, self.switched(pos), None, vec![]),
             Some(Diagnosis::Unserved) => {
-                let (code, part) = self.unserved_reason(pos);
+                let (code, part) = match self.beam_reason(pos) {
+                    Some(code) => (code, None),
+                    None => self.unserved_reason(pos),
+                };
                 (WindowState::Idle, code, part, vec![])
             }
         };

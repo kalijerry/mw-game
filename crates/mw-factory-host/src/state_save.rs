@@ -44,6 +44,7 @@ impl FactoryState {
             self.storage.load(b)
         });
         self.load_endgame(store);
+        self.load_optics(store);
         self.load_outage(store);
         self.load_meters(store);
         self.load_pumped(store);
@@ -104,6 +105,7 @@ impl FactoryState {
             failed.push(format!("{STORAGE}：{e}"));
         }
         self.save_endgame(store, &mut failed);
+        self.save_optics(store, &mut failed);
         self.save_outage(store, &mut failed);
         self.save_meters(store, &mut failed);
         self.save_pumped(store, &mut failed);

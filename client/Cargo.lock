@@ -2858,6 +2858,7 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-optics",
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
@@ -3172,6 +3173,13 @@ dependencies = [
 [[package]]
 name = "mw-omni"
 version = "0.2.0"
+
+[[package]]
+name = "mw-optics"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-optrace"

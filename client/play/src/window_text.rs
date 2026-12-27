@@ -54,6 +54,9 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         28 => output("play.factory.rig.no_stage", item(&w.reason_item)),
         29 => crate::i18n::tr("play.factory.block.forge_hatch"),
         30 => crate::i18n::tr("play.factory.source.no_heat"),
+        31 => crate::i18n::tr("play.factory.beam.dark"),
+        32 => crate::i18n::tr("play.factory.beam.weak"),
+        33 => crate::i18n::tr("play.factory.beam.scattered"),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
 }

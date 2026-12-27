@@ -75,6 +75,8 @@ pub struct FactoryState {
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
     pub rigs: mw_mod_machine::RigSite,
+    /// 激光光路：照到哪个工位、精度多少。
+    pub(crate) optics: mw_mod_machine::OpticsSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
     /// 电网计量表的时段累计。
@@ -220,6 +222,7 @@ impl FactoryState {
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 star_forges,
+                optics: mw_mod_machine::OpticsSite::new(registry),
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),
                 sites: None,
