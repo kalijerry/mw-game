@@ -1979,6 +1979,7 @@ play.factory.priority.s3 = 优先级调节器：三档（电源最后出力，�
 ui.list.title.filter = 筛管
 play.factory.block.no_recipe = 没有配方：放入原料或选择配方
 play.factory.block.sink_empty = 没有东西可处理：把废气、废液或废料送进来
+play.factory.block.crowded = 离别的机器太近：拉开 4 格以上，或中间垒土堤
 play.factory.idle_plain = 空闲
 play.factory.block.forge_hatch = 熔炉的料口：控制器自己取放，进度看控制器
 play.factory.block.tier_low = 机器等级太低

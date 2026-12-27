@@ -1,6 +1,6 @@
 # 牧场与渔场（light:farm_animals）
 
-共 15 个任务。本文件由任务数据生成，不要手改。
+共 16 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -9,7 +9,8 @@
 | light:l_fodder | 备饲料 | light:l_pen | 持有 饲料 ×64 | 桶 ×4 |
 | light:l_fleece | 剪毛纺线 | light:l_pen | 放置 spinner ×1；机器产出 yarn ×48 | iron_plate ×8 |
 | light:l_traps | 自动捕鱼 | light:l_rod | 放置 fish_trap ×4 | 桶 ×4 |
-| light:l_sim_pod | 生物模拟舱（可选） | light:l_rod | 放置 sim_pod_t4 ×1；机器产出 hide ×8 | culture_medium ×8 |
+| light:l_sim_pod | 生物模拟舱（可选） | light:l_needle | 放置 sim_pod_t4 ×1；机器产出 hide ×8 | culture_medium ×8 |
+| light:l_needle | 采样针（可选） | light:l_rod | 持有 tool_sampling_needle ×1 | culture_medium ×4 |
 | light:l_dairy | 奶和蛋 | light:l_fodder | 持有 牛奶 ×16；持有 鸡蛋 ×16 | 绒毛 ×4 |
 | light:l_meat | 肉类供应 | light:l_fodder | 持有 raw_meat ×16 | 绒毛 ×4 |
 | light:l_cloth | 织成布 | light:l_fleece | 放置 loom ×1；持有 cloth ×32 | 铁锭 ×4 |

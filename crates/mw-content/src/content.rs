@@ -60,6 +60,8 @@ pub struct Content {
     storages: Vec<(BlockId, StorageKind)>,
     pub(crate) machines: Vec<(BlockId, MachineKind)>,
     pub(crate) warmups: Vec<(BlockId, u64)>,
+    /// 机器方块里要拉开距离的配方。
+    pub(crate) standoffs: Vec<(BlockId, std::collections::BTreeSet<u32>)>,
     /// 机器方块的换产清洗表。
     pub(crate) flushes: Vec<(BlockId, std::collections::BTreeMap<u32, u64>)>,
     pub(crate) bulks: Vec<(BlockId, u32)>,
