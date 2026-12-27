@@ -1,0 +1,99 @@
+//! 默认任务书核对：全部包都开时没有断链、成环和完不成的任务，仓库里的任务表是新的。
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+
+use mw_packs::quests::{default_layers, Book, Known};
+use mw_play::source_book;
+
+/// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
+const MOBS: &[&str] = &[];
+const DIMENSIONS: &[&str] = &["base:far"];
+const SIGNALS: &[&str] = &[];
+
+struct Game {
+    items: BTreeSet<String>,
+    obtainable: BTreeSet<String>,
+}
+
+impl Game {
+    fn load() -> Self {
+        let (items, recipes) = mw_play::default_items().expect("默认物品表");
+        let sources = source_book(&items, &recipes);
+        let raw: BTreeSet<&str> = mw_content::survival::RAW.split_whitespace().collect();
+        let made: BTreeSet<_> = recipes.all().iter().map(|r| r.output.item).collect();
+        let mut game = Game {
+            items: BTreeSet::new(),
+            obtainable: BTreeSet::new(),
+        };
+        for id in items.ids() {
+            let key = items.get(id).key.clone();
+            if made.contains(&id) || raw.contains(key.as_str()) || !sources.of(&key).is_empty() {
+                game.obtainable.insert(key.clone());
+            }
+            game.items.insert(key);
+        }
+        game
+    }
+}
+
+impl Known for Game {
+    fn item(&self, k: &str) -> bool {
+        self.items.contains(k)
+    }
+    fn obtainable(&self, k: &str) -> bool {
+        self.obtainable.contains(k)
+    }
+    fn mob(&self, k: &str) -> bool {
+        MOBS.contains(&k)
+    }
+    fn dimension(&self, k: &str) -> bool {
+        DIMENSIONS.contains(&k)
+    }
+    fn signal(&self, k: &str) -> bool {
+        SIGNALS.contains(&k)
+    }
+}
+
+#[test]
+fn default_quests_are_completable_and_listed() {
+    let layers = default_layers(|_| true).expect("章节文件读得出");
+    let mut ids = BTreeSet::new();
+    for layer in &layers {
+        assert!(
+            !layer.drop_defaults && layer.remove.is_empty(),
+            "默认层只增不删"
+        );
+        for q in &layer.quests {
+            assert!(ids.insert(q.id.clone()), "任务标识重复：{}", q.id);
+        }
+    }
+    let (book, mut problems) = Book::build(&layers);
+    problems.extend(book.audit(&Game::load()));
+    assert!(problems.is_empty(), "{problems:#?}");
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let lang = std::fs::read_to_string(root.join("assets/packs/default/lang/zh_cn.txt"))
+        .expect("中文语言表");
+    let names: BTreeMap<&str, &str> = (lang.lines())
+        .filter_map(|l| l.strip_prefix("item.")?.split_once(" = "))
+        .collect();
+    let name = |k: &str| names.get(k).copied().unwrap_or(k).to_owned();
+    let dir = root.join("docs/design/quests");
+    let write = std::env::var_os("MW_WRITE_QUESTS").is_some();
+    for (chapter, count) in book.chapters().iter().zip(book.counts()) {
+        println!("{} {}：{} 个任务", count.group, count.id, count.quests);
+        let file = dir.join(format!("{}.md", chapter.id.replace(':', "-")));
+        let table = book.table(chapter, &name);
+        if write {
+            std::fs::create_dir_all(&dir).expect("建任务表目录");
+            std::fs::write(&file, &table).expect("写任务表");
+        }
+        let saved = std::fs::read_to_string(&file).unwrap_or_default();
+        assert_eq!(
+            saved.replace("\r\n", "\n"),
+            table,
+            "任务表过期，带 MW_WRITE_QUESTS=1 重跑本测试"
+        );
+    }
+}

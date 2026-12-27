@@ -26,6 +26,20 @@ fn upsert<T>(list: &mut Vec<T>, item: T, id: impl Fn(&T) -> &str) {
 }
 
 impl Layer {
+    /// 读打包在一起的多个章节文件：`[[包, 文件名, 文件内容], …]`。出错时说清是哪个文件。
+    pub fn from_bundle(text: &str) -> Result<Vec<(String, Self)>, String> {
+        let files: Vec<(String, String, serde_json::Value)> =
+            serde_json::from_str(text).map_err(|e| e.to_string())?;
+        files
+            .into_iter()
+            .map(|(pack, file, value)| {
+                let layer =
+                    serde_json::from_value(value).map_err(|e| format!("{pack}/{file}：{e}"))?;
+                Ok((pack, layer))
+            })
+            .collect()
+    }
+
     /// 读一个章节文件。认不出的字段按写错处理。
     pub fn from_json(text: &str) -> Result<Self, String> {
         serde_json::from_str(text).map_err(|e| e.to_string())

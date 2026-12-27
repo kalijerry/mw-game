@@ -7,12 +7,17 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod audit;
 mod book;
+mod graph;
+mod index;
 mod layer;
 mod model;
 mod progress;
 mod rewards;
+mod table;
 
+pub use audit::{ChapterCount, Known};
 pub use book::{Book, Problem};
 pub use layer::Layer;
 pub use model::{Chapter, Keys, Quest, Reward, Stack, Task, Text};

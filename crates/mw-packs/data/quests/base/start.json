@@ -1,0 +1,204 @@
+{
+  "chapters": [
+    {
+      "id": "base:start",
+      "title": {
+        "zh": "立足",
+        "en": "Foothold"
+      },
+      "group": {
+        "zh": "底座",
+        "en": "Base"
+      },
+      "icon": "workbench",
+      "order": 0
+    }
+  ],
+  "quests": [
+    {
+      "id": "base:workbench",
+      "chapter": "base:start",
+      "title": {
+        "zh": "工作台",
+        "en": "Workbench"
+      },
+      "desc": {
+        "zh": "大部分东西从这里做出来。",
+        "en": "Most things are made here."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "workbench"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:wooden_pick",
+      "chapter": "base:start",
+      "title": {
+        "zh": "木镐",
+        "en": "Wooden pick"
+      },
+      "desc": {
+        "zh": "开采石头的起点。",
+        "en": "The way into stone."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "base:workbench"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "wooden_pick"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:chest",
+      "chapter": "base:start",
+      "title": {
+        "zh": "储物箱",
+        "en": "Chest"
+      },
+      "desc": {
+        "zh": "给矿料和半成品留个固定的地方。",
+        "en": "A fixed place for ore and parts."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "base:workbench"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "chest"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:furnace",
+      "chapter": "base:start",
+      "title": {
+        "zh": "熔炉",
+        "en": "Furnace"
+      },
+      "desc": {
+        "zh": "熔炉解开金属。",
+        "en": "A furnace opens up metals."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "base:wooden_pick"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "furnace"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "base:copper_pick",
+      "chapter": "base:start",
+      "title": {
+        "zh": "铜镐",
+        "en": "Copper pick"
+      },
+      "desc": {
+        "zh": "铜镐能开采铁矿。",
+        "en": "A copper pick reaches iron ore."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "base:furnace"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "copper_pick"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:iron",
+      "chapter": "base:start",
+      "title": {
+        "zh": "铁锭",
+        "en": "Iron"
+      },
+      "desc": {
+        "zh": "铁是第一条产线的主料。",
+        "en": "Iron carries the first production line."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "base:copper_pick"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "iron_ingot",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    }
+  ]
+}
