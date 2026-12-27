@@ -70,6 +70,7 @@ impl AuthorityState {
             campfires: Default::default(),
             armor_ench: Default::default(),
             casting: Default::default(),
+            omni: Default::default(),
             area: Default::default(),
             sculpt: Default::default(),
             news: Default::default(),
