@@ -12,7 +12,17 @@ use std::borrow::Cow;
 type Rows = Vec<(Cow<'static, str>, SiteValue)>;
 
 const FRAMES: [&str; 6] = ["life", "yield", "mutate", "stable", "humid", "climate"];
-const MODULES: [&str; 4] = ["mutate", "stable", "pollinate", "sieve"];
+const MODULES: [&str; 9] = [
+    "mutate",
+    "stable",
+    "pollinate",
+    "sieve",
+    "yield",
+    "life",
+    "temp",
+    "humid",
+    "loop",
+];
 
 pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let (_, views) = sim.snapshot::<ApiarySnapshot>()?;
@@ -97,6 +107,9 @@ fn page(v: &HusbandrySnapshot) -> SitePage {
                     "apiary",
                     format!("module remove {m}"),
                 ));
+                if m == "yield" {
+                    actions.push(put("apiary_module_yield"));
+                }
             } else {
                 actions.push(put(&format!("apiary_module_{m}")));
             }
