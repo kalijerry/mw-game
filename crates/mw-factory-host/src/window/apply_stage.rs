@@ -10,6 +10,11 @@ impl FactoryState {
         let mut done = Vec::with_capacity(stage.ops().len());
         for a in stage.ops() {
             let op = &a.op;
+            if op.kind == Kind::Haul {
+                self.apply_move(at(op.pos), &op.item)?;
+                done.push(1);
+                continue;
+            }
             if op.kind == Kind::Upgrade {
                 // 只记下“这格马上换方块”，方块由宿主写进世界。
                 self.industry.keep_on_swap(at(op.pos));
@@ -119,7 +124,7 @@ impl FactoryState {
                     let key = op.item.strip_prefix("base:").unwrap_or(&op.item);
                     Some(self.industry.add_fuel(at(op.pos), key, op.n))
                 }
-                Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade => {
+                Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade | Kind::Haul => {
                     unreachable!("选配方、使用与设置已在上面处理")
                 }
             }

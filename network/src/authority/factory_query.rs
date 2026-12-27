@@ -119,6 +119,9 @@ pub(super) fn answer(
             data: Some(data),
         });
     }
+    if let Some(host) = &st.factory {
+        host.note_viewer(pos, player.0, st.world.now_ms());
+    }
     let mut found = match &st.factory {
         Some(host) => MachineSnapshot {
             revision: host.rev(),

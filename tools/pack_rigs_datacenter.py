@@ -49,5 +49,6 @@ def switch():
 
 RIGS = {"dc_bench": bench, "dc_rack": rack, "dc_tower": tower, "dc_switch": switch}
 # 换代的装配台和机柜沿用同一副骨架。
-BLOCKS = {**{f"{k}_t6": k for k in RIGS}, "dc_bench_optical": "dc_bench", "dc_rack_optical": "dc_rack"}
+BLOCKS = {**{f"{k}_t6": k for k in RIGS}, "dc_bench_optical": "dc_bench", "dc_rack_optical": "dc_rack",
+          "dc_rack_neural": "dc_rack", "dc_rack_predictive": "dc_rack"}
 CELLS = "shape"
