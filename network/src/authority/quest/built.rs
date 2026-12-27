@@ -54,7 +54,7 @@ pub(super) fn sample(st: &mut AuthorityState, dim: &str, now: u64) {
             let seen = &mut st.quest.made.built().shipped;
             let had = seen.insert((spot.clone(), key.clone()), total);
             // 读数从载入时的零起算；变小说明换了一座，只记底数。
-            let new = total.checked_sub(had.unwrap_or(0)).unwrap_or(0);
+            let new = total.saturating_sub(had.unwrap_or(0));
             if new > 0 {
                 let n = u32::try_from(new).unwrap_or(u32::MAX);
                 let key = key.strip_prefix("base:").unwrap_or(&key);
