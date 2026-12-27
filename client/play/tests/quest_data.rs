@@ -50,6 +50,8 @@ struct Game {
     /// 机器配方做得出的物品和流体，`made:` 和 `made_fluid:` 计数只认这些。
     machined: BTreeSet<String>,
     piped: BTreeSet<String>,
+    /// 机器配方里的（产物，用料）搭配，`made:<产物>/<用料>` 只认这些。
+    routes: BTreeSet<(String, String)>,
     handmade: BTreeSet<String>,
 }
 
@@ -70,6 +72,13 @@ impl Game {
             piped: (book.fluids().iter())
                 .flat_map(|r| r.fluids_out.iter().map(|(k, _)| k.clone()))
                 .collect(),
+            routes: (book.fluids().iter())
+                .flat_map(|r| {
+                    let outs = r.items_out.iter().chain(&r.fluids_out);
+                    let ins = r.items_in.iter().chain(&r.fluids_in);
+                    outs.flat_map(move |o| ins.clone().map(|i| (o.0.clone(), i.0.clone())))
+                })
+                .collect(),
             handmade: (recipes.all().iter())
                 .filter(|r| r.is_grid() || r.station == "hand")
                 .map(|r| items.get(r.output.item).key.clone())
@@ -81,6 +90,16 @@ impl Game {
                 .filter(|r| r.station != "hand" && r.station != "workbench")
                 .map(|r| items.get(r.output.item).key.clone()),
         );
+        for r in recipes.all() {
+            if r.station == "hand" || r.station == "workbench" {
+                continue;
+            }
+            let out = items.get(r.output.item).key.clone();
+            for used in r.ingredients() {
+                let used = items.get(used.item).key.clone();
+                game.routes.insert((out.clone(), used));
+            }
+        }
         for id in items.ids() {
             let key = items.get(id).key.clone();
             if made.contains(&id)
@@ -113,7 +132,14 @@ impl Known for Game {
         DIMENSIONS.contains(&k)
     }
     fn signal(&self, k: &str) -> bool {
-        let of = |prefix, set: &BTreeSet<String>| k.strip_prefix(prefix).map(|v| set.contains(v));
+        let of = |prefix, set: &BTreeSet<String>| {
+            k.strip_prefix(prefix).map(|v| match v.split_once('/') {
+                Some((out, used)) => {
+                    set.contains(out) && self.routes.contains(&(out.to_owned(), used.to_owned()))
+                }
+                None => set.contains(v),
+            })
+        };
         of("made:", &self.machined)
             .or_else(|| of("made_fluid:", &self.piped))
             .unwrap_or_else(|| signals::reported(k))

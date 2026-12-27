@@ -26,7 +26,7 @@ fn run(hall: &mut Hall, at: BlockPos, input: (&str, u32), fluid: Option<(&str, u
     let fluid = fluid.map(|(key, ml)| (hall.state.industry.shop.fluid_id(key).unwrap(), ml));
     let load = |m: &mut Machine| {
         if let Some((id, ml)) = fluid {
-            m.tanks_in[0].write().unwrap().fill(id, ml);
+            m.tanks_in[0].write().unwrap().fill(id, ml).unwrap();
         }
         m.input.insert(item, input.1)
     };

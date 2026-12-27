@@ -40,6 +40,7 @@ impl PlayerInv {
             }
         }
         self.add_work_modules(reg, &mut out);
+        self.add_field_gear(reg, &mut out);
         self.add_armor_effects(reg, &mut out);
         out
     }

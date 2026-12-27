@@ -7,7 +7,7 @@ use mw_mod_plant::Module;
 pub fn is_plant_piece(block: &str) -> bool {
     let name = block.strip_prefix("base:").unwrap_or(block);
     let name = name.split(':').next().unwrap_or(name);
-    let device = |p: &&Plant| p.steps.iter().any(|s| s.block == name);
+    let device = |p: &&Plant| p.all_steps().any(|s| s.block == name);
     PLANTS.iter().any(device)
         || shared::MODULES.iter().any(|(m, _)| *m == name)
         || crate::rigs::has_page(name)
@@ -21,7 +21,7 @@ pub(crate) fn halls_for(name: &str) -> impl Iterator<Item = &'static str> + '_ {
                 .iter()
                 .any(|m| matches!(m, Module::Stage(n) if *n == name))
     };
-    let halls = PLANTS.iter().filter(move |p| p.steps.iter().any(uses));
+    let halls = PLANTS.iter().filter(move |p| p.all_steps().any(uses));
     halls.map(|p| p.terminal)
 }
 
@@ -39,7 +39,7 @@ pub struct PlantStep {
 pub fn plant_steps() -> impl Iterator<Item = PlantStep> {
     PLANTS
         .iter()
-        .flat_map(|p| p.steps)
+        .flat_map(|p| p.all_steps())
         .filter(|s| !s.outputs.is_empty())
         .map(|s| PlantStep {
             block: s.block,
@@ -61,7 +61,7 @@ pub fn plant_names() -> impl Iterator<Item = &'static str> {
 /// 这种厂房有没有哪道工序产出这种货，名字不带 `base:`。
 pub fn plant_makes(name: &str, key: &str) -> bool {
     let steps = PLANTS.iter().filter(|p| p.name == name);
-    let mut made = steps.flat_map(|p| p.steps);
+    let mut made = steps.flat_map(|p| p.all_steps());
     made.any(|s| {
         let out = s.outputs.iter().chain(s.fluids_out);
         out.clone().any(|&(k, _)| k == key)
