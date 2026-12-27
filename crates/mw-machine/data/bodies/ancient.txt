@@ -31,7 +31,7 @@ sieve_t2 1 1 1
 shaking_table_t2 1 1 1
 #
 
-jig_t3 2 2 2
+jig_t2 2 2 2
 ##
 ##
 
@@ -45,7 +45,7 @@ flotation_t3 3 2 2
 ###
 ###
 
-roaster_t3 2 2 2
+roaster_t2 2 2 2
 ##
 ##
 
