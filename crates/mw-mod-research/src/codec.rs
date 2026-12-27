@@ -57,6 +57,7 @@ pub(crate) fn save_state(sys: &ResearchSystem) -> Vec<u8> {
 }
 
 pub(crate) fn restore_state(
+    current: &ResearchSystem,
     expected_version: u32,
     version: u32,
     bytes: &[u8],
@@ -118,7 +119,7 @@ pub(crate) fn restore_state(
         return Err("研究存档存在多余字节".into());
     }
 
-    Ok(ResearchSystem {
+    let mut restored = ResearchSystem {
         now_ms,
         graph_text,
         graph,
@@ -131,5 +132,13 @@ pub(crate) fn restore_state(
         finished: Vec::new(),
         terminals,
         dirty: dirty_flag == 1,
-    })
+    };
+    // 研究表跟着游戏更新：存档里的表过时了就换成现在的，保留还认得的进度。
+    let stale = !current.graph_text.is_empty()
+        && !restored.graph_text.starts_with(crate::commands::CUSTOM)
+        && current.graph_text != restored.graph_text;
+    if stale {
+        restored.adopt(current.graph_text.clone(), current.graph.clone());
+    }
+    Ok(restored)
 }
