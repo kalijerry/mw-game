@@ -1,0 +1,7 @@
+# 站段发射总装的各件
+payload_fairing | capsule snow
+avionics_raw | frame leaf
+avionics_bay | frame teal
+avionics_fault | frame copper
+upper_turbopump | coil steel
+launch_slot | plate gold grid
