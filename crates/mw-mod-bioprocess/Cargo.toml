@@ -9,3 +9,6 @@ publish.workspace = true
 mw-bioprocess.workspace = true
 mw-runtime.workspace = true
 mw-world.workspace = true
+
+[package.metadata.code-map]
+domain = "工业与机器"

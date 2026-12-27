@@ -380,6 +380,52 @@
 - `bio_seeder`、`bio_perfusion`、`bio_inspector`、`bio_bonder`：支架接种、灌流培养、成熟检测、电极接合。
 - 神经检测台（`pcb_tester_neural`）：电路板厂的检测工位换上图像检测处理器，更省电。
 - 中间料：菌种（`industrial_strain`）、粗酶（`crude_enzyme`）、酶制剂（`enzyme_prep`）、生物塑料（`bioplastic_resin`）、凝胶支架（`gel_scaffold`）、接种支架、生组织和成熟组织、电极阵列（`electrode_array`）、神经组织（`neural_tissue`）、三种处理器（`processor_schedule` `processor_vision` `processor_predict`）。
+## 37 纳米碳厂
+
+智能时代的厂。进料是镍或铁催化剂（装配机用氧化铝和金属粉做）、轻气、乙烯、铜箔、盐酸和塑料板。催化剂决定长出来的是什么：镍床快，出短管，只能做导电填料；铁床慢，出长管阵列，能纺长丝；铜箔上长石墨烯。尾气里的氢和洗出来的废酸从流体出口出去，催化金属洗回成金属粉。厂房要排风。设备和料登记在 `crates/mw-content/src/nanocarbon_items.rs`，工序在 `crates/mw-factory-host/src/plants/nano.rs`。数值都是暂定。
+
+用处：石墨烯片在装配机上做裂变散热片和电池电芯，导电填料做六档电缆，长丝做预浸料。
+
+- 纳米碳厂终端（`plant_terminal_nano`）：围合厂房的终端，排风达标就开工。
+- 短管流化沉积炉（`nano_cvd_short_t6`）：厂房内设备，镍催化剂上通轻气长短纳米管。
+- 长管阵列沉积炉（`nano_cvd_long_t6`）：厂房内设备，铁催化剂上通乙烯长长管阵列，慢三倍。
+- 石墨烯沉积炉（`nano_cvd_graphene_t6`）：厂房内设备，铜箔上通轻气长单层石墨烯。
+- 短管酸洗槽（`nano_wash_short_t6`）：厂房内设备，盐酸洗掉催化剂，回收镍粉。
+- 长管酸洗槽（`nano_wash_long_t6`）：厂房内设备，酸洗长管，回收铁粉。
+- 铜箔蚀刻槽（`nano_etch_t6`）：厂房内设备，蚀掉铜箔取下石墨烯，回收铜粉。
+- 导电填料分散机（`nano_disperser_t6`）：厂房内设备，短管分散进塑料做导电填料。
+- 纳米管纺丝机（`nano_spinner_t6`）：厂房内设备，长管纺成长丝。
+
+厂内流转的料：镍催化剂床（`nano_catalyst_ni`）、铁催化剂床（`nano_catalyst_fe`）、带渣短纳米管（`cnt_short_soot`）、带渣纳米管阵列（`cnt_forest`）、铜箔石墨烯（`graphene_foil`）、短纳米管（`nanotube_short`）、长纳米管（`nanotube_long`）、石墨烯片（`graphene_sheet`）、导电填料（`conductive_filler`）、纳米管长丝（`nanotube_filament`）。
+
+## 38 复合材料厂
+
+智能时代的厂，把碳纤维束做成承力件。铺层分两种：单向铺层省料省工，只能做梁；多向铺层做板。热压罐分梁炉、板炉和混装炉，混装不用攒料，每件费电更多。洁净度决定检测良率，缺陷件可以补层降级当板用。厂房要洁净。
+
+布局规则：标“长件工位”的设备要排在同一条直线上（同一高度，并且同一排或同一列），长件不掉头。台数最多的那条线照常干活，不在线上的停着，终端报“长件工位没排成直线”。规则在 `crates/mw-mod-plant`。
+
+用处：胶接台出载具机翼、螺旋桨和火箭贮箱，都比原做法省料；磨出的短纤做玻纤板。飞机厂和火箭厂原有的做法不变。设备和料登记在 `crates/mw-content/src/composite_items.rs`。数值都是暂定。
+
+- 复合材料厂终端（`plant_terminal_composite`）：围合厂房的终端，洁净达标就开工。
+- 预浸机（`comp_prepreg_t6`）：厂房内设备，碳纤维束浸环氧树脂成预浸料。
+- 单向铺层机（`comp_layup_uni_t6`）：长件工位，沿一个方向铺层，只能做梁。
+- 多向铺层机（`comp_layup_quasi_t6`）：厂房内设备，多方向铺层做板，费料费工。
+- 真空袋台（`comp_vacuum_table`）：铺层机旁的真空袋台模块。
+- 长件热压罐（`comp_autoclave_beam_t6`）：长件工位，整炉固化梁。
+- 板件热压罐（`comp_autoclave_panel_t6`）：厂房内设备，整炉固化板。
+- 混装热压罐（`comp_autoclave_mixed_t6`）：长件工位，梁板同炉，每件费电更多。
+- 热压罐气源站（`comp_pressure_station`）：热压罐旁的加压站模块。
+- 长梁脱模台（`comp_trim_beam_t6`）：长件工位，梁脱模修边，出边角料。
+- 板件脱模台（`comp_trim_panel_t6`）：厂房内设备，板脱模修边，边角料更多。
+- 长梁超声检测架（`comp_ndt_beam_t6`）：长件工位，超声检测梁，不洁净时开工废品多。
+- 板件超声水槽（`comp_ndt_panel_t6`）：厂房内设备，超声检测板。
+- 复合材料修补台（`comp_repair_t6`）：厂房内设备，缺陷件补层后降级当板用。
+- 短纤粉碎机（`comp_chopper_t6`）：厂房内设备，边角料磨成短纤。
+- 机翼胶接架（`comp_wing_bond_t6`）：厂房内设备，梁和板胶接成载具机翼。
+- 桨叶胶接模（`comp_blade_bond_t6`）：厂房内设备，两根梁胶接成螺旋桨。
+- 贮箱胶接工装（`comp_tank_bond_t6`）：厂房内设备，板、梁和铝板胶接成火箭贮箱。
+
+厂内流转的料：碳纤维预浸料（`prepreg`）、装袋梁坯（`bagged_beam`）、装袋板坯（`bagged_panel`）、固化梁坯（`cured_beam`）、固化板坯（`cured_panel`）、待检梁（`trimmed_beam`）、待检板（`trimmed_panel`）、复合材料承力梁（`composite_beam`）、复合材料蒙皮板（`composite_panel`）、带缺陷层压件（`flawed_laminate`）、复合材料边角料（`composite_offcut`）、磨碎短纤（`chopped_fiber`）。
 ## 束流大厅
 
 粒子束给几样现有用途各开一条更好的路。设备登记在 `crates/mw-content/src/beam_items.rs`，规则在 `mw-beam`（束流怎么算）和 `mw-mod-beam`（沿方块追线），四种终端的工序在 `crates/mw-factory-host/src/plants/beam.rs`。数值都是暂定。
