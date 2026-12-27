@@ -104,21 +104,21 @@
       "name": "循环冷却水",
       "chain": "补水软化 → 水池 → 泵 → 换热 → 冷却塔 → 排污",
       "quests": {"step": 4, "process": 6, "line": 3, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5207
     },
     {
       "name": "制冷循环",
       "chain": "压缩 → 冷凝 → 节流 → 蒸发，冷媒充注和回收",
       "quests": {"step": 4, "process": 7, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5207
     },
     {
       "name": "冷量用户",
       "chain": "盐水冷冻、热锭急冷、反应控温、冷库",
       "quests": {"step": 6, "process": 8, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5207
     },
     {
@@ -141,6 +141,48 @@
       "quests": {"step": 4, "process": 8, "line": 5, "plant": 1},
       "state": "没有",
       "issue": 5208
+    },
+    {
+      "name": "敏感元件与仪表",
+      "chain": "热电偶、压力膜盒、孔板 → 表头 → 标定",
+      "quests": {"step": 6, "process": 6, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5277
+    },
+    {
+      "name": "继电逻辑与调节",
+      "chain": "继电器组 → 定时、计数 → 比例积分调节器 → 调节阀",
+      "quests": {"step": 5, "process": 6, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5277
+    },
+    {
+      "name": "控制室与连锁",
+      "chain": "仪表盘 → 记录仪 → 报警分级 → 安全联锁 → 自动开停车",
+      "quests": {"step": 4, "process": 4, "line": 7, "plant": 1},
+      "state": "没有",
+      "issue": 5277
+    },
+    {
+      "name": "催化炼制",
+      "chain": "催化裂化 → 重整 → 烷基化 → 调和，催化剂烧焦再生",
+      "quests": {"step": 4, "process": 7, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5280
+    },
+    {
+      "name": "特种钢精炼",
+      "chain": "氩氧脱碳 → 真空脱气 → 连铸 → 控轧 → 热处理",
+      "quests": {"step": 4, "process": 7, "line": 4, "plant": 1},
+      "state": "没有",
+      "issue": 5280
+    },
+    {
+      "name": "合成气与氯平衡",
+      "chain": "变换 → 脱碳 → 甲烷化或制醇；氯、碱、盐酸互相消纳",
+      "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5280
     }
   ]
 }

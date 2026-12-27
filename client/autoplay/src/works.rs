@@ -8,11 +8,13 @@ use crate::bot::{Bot, Stuck};
 use mw_play::{HallPrint, HALL_PRINTS};
 use mw_world::BlockPos;
 mod forge;
+mod light_omni;
 mod outside;
 mod particle;
 mod report;
 mod supply;
 mod survey;
+mod tungsten;
 
 /// 一次开工最多等多久，游戏秒。
 const RAISE_LIMIT: f32 = 2400.0;

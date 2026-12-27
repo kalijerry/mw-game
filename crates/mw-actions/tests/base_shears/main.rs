@@ -31,6 +31,29 @@ fn main_hand_shears_yields_intact_plant_exclusively_even_on_last_durability() {
 }
 
 #[test]
+fn a_grafting_knife_always_takes_the_trees_own_sapling() {
+    // `[0, 70, 3]` 处空手拆树叶按概率什么也不掉。
+    let pos = [0, 70, 3];
+    for (block, sapling) in [(LEAVES, "sapling_oak"), (LEAVES_BIRCH, "sapling_birch")] {
+        let mut r = Rig::new(true, pos, block);
+        let knife = ItemStack::new(r.items.id("tool_grafter").unwrap(), 1);
+        r.join(pos, Some(knife), None, false);
+        r.run_break(pos, 0).unwrap();
+        assert_eq!(r.ground_count(sapling), 1, "{sapling}");
+    }
+}
+
+#[test]
+fn grafting_sometimes_adds_a_native_sapling_from_the_same_spot_every_time() {
+    let reg = kit::reg(true);
+    let hits = (0..400).filter(|&x| mw_sandbox::mapping::graft_native(&reg, [x, 70, 3]).is_some());
+    let hits: Vec<_> = hits.collect();
+    assert!((5..50).contains(&hits.len()), "{}", hits.len());
+    let again = mw_sandbox::mapping::graft_native(&reg, [hits[0], 70, 3]);
+    assert_eq!(again, Some("sapling"));
+}
+
+#[test]
 fn bare_hand_non_shears_and_offhand_shears_clear_and_drop_bonus_only() {
     for mode in ["bare", "axe", "iron_pick", "offhand_shears"] {
         for (pos, block, intact, expect_fiber, expect_bonus) in [

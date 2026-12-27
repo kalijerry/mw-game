@@ -1,0 +1,116 @@
+{
+  "name": "大工程与协作",
+  "kind": "支线",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "各厂做完就停在自己的库房里，没有需要几座厂一起交货的工程"
+  ],
+  "blocks": [
+    {
+      "name": "合同与规格",
+      "chain": "看图纸 → 拆成分项 → 定规格 → 送样 → 签批次",
+      "quests": {"step": 6, "process": 6, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5267
+    },
+    {
+      "name": "联合交付",
+      "chain": "多厂分项 → 成套装箱 → 码头或货场交货 → 验收",
+      "quests": {"step": 4, "process": 6, "line": 8, "plant": 0},
+      "state": "没有",
+      "issue": 5267
+    },
+    {
+      "name": "区域建设项目",
+      "chain": "跨海大桥、港口扩建、远方电站、矿区铁路分期交付",
+      "quests": {"step": 4, "process": 4, "line": 10, "plant": 4},
+      "state": "没有",
+      "issue": 5267
+    },
+    {
+      "name": "分级供热",
+      "chain": "高压汽 → 背压机 → 中低压汽 → 热水 → 凝水回收",
+      "quests": {"step": 4, "process": 6, "line": 6, "plant": 0},
+      "state": "没有",
+      "issue": 5268
+    },
+    {
+      "name": "压缩气体与副产气",
+      "chain": "集中空压站、氮气、氢气、煤气柜 → 稳压 → 分配",
+      "quests": {"step": 4, "process": 6, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5268
+    },
+    {
+      "name": "园区平衡",
+      "chain": "用能账 → 互供协议 → 调峰 → 检修轮换",
+      "quests": {"step": 4, "process": 4, "line": 8, "plant": 2},
+      "state": "没有",
+      "issue": 5268
+    },
+    {
+      "name": "线路与车辆",
+      "chain": "路基 → 标准轨 → 道岔 → 机车 → 五种货车",
+      "quests": {"step": 6, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5269
+    },
+    {
+      "name": "装卸与编组",
+      "chain": "矿石漏斗、翻车机、罐车鹤管、集装箱吊 → 编组场",
+      "quests": {"step": 5, "process": 6, "line": 7, "plant": 1},
+      "state": "没有",
+      "issue": 5269
+    },
+    {
+      "name": "信号与运行图",
+      "chain": "闭塞分区 → 联锁 → 时刻表 → 单线会让 → 复线",
+      "quests": {"step": 5, "process": 5, "line": 8, "plant": 1},
+      "state": "没有",
+      "issue": 5269
+    },
+    {
+      "name": "海上综合平台",
+      "chain": "导管架 → 上部模块 → 浮运 → 安装 → 投产",
+      "quests": {"step": 3, "process": 5, "line": 8, "plant": 3},
+      "state": "没有",
+      "issue": 5270
+    },
+    {
+      "name": "磁浮干线",
+      "chain": "轨道梁 → 悬浮磁体 → 列车 → 分段通车 → 全线调度",
+      "quests": {"step": 3, "process": 5, "line": 8, "plant": 3},
+      "state": "没有",
+      "issue": 5270
+    },
+    {
+      "name": "深空望远镜阵",
+      "chain": "镜面 → 桁架 → 冷却 → 组阵 → 校准 → 观测课题",
+      "quests": {"step": 4, "process": 5, "line": 8, "plant": 2},
+      "state": "没有",
+      "issue": 5270
+    },
+    {
+      "name": "闭环生保",
+      "chain": "供氧 → 除碳 → 水回收 → 种植舱 → 应急储备",
+      "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5271
+    },
+    {
+      "name": "就地取材",
+      "chain": "当地矿石和冰 → 建材、燃料、金属 → 自扩建",
+      "quests": {"step": 4, "process": 7, "line": 5, "plant": 1},
+      "state": "没有",
+      "issue": 5271
+    },
+    {
+      "name": "供应线与分工",
+      "chain": "补给窗口 → 往返配载 → 前哨专精 → 前哨互供",
+      "quests": {"step": 4, "process": 4, "line": 9, "plant": 1},
+      "state": "没有",
+      "issue": 5271
+    }
+  ]
+}

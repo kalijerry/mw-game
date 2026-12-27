@@ -107,9 +107,25 @@
    "block": "base:geothermal_well_t1",
    "tier": 1,
    "width": 1,
-   "max_output": 30,
+   "max_output": 60,
    "priority": 1,
    "free": "heat:10/1"
+  },
+  {
+   "block": "base:tidal_turbine_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 40,
+   "priority": 1,
+   "free": "tide:4/1@62"
+  },
+  {
+   "block": "base:heat_recovery_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 40,
+   "priority": 1,
+   "free": "recover"
   },
   {
    "block": "base:hand_crank_t0",
@@ -310,7 +326,8 @@
    "tier": 7,
    "capacity": 81000,
    "meter": true
-  }
+  },
+  {"block":"base:star_forge_energy_port_t7","tier":7,"capacity":21870}
  ],
  "fluid_generators": [
   {
@@ -433,7 +450,8 @@
     "fluid": "water",
     "permille": 500
    }
-  }
+  },
+  {"block":"base:hot_medium_generator","tier":6,"width":1,"max_output":7290,"priority":3,"tank_ml":20000,"fuels":{"resolver_medium_hot":12000}}
  ],
  "heat_sources": ["base:lava", "base:lava_flow1", "base:lava_flow2", "base:lava_flow3", "base:lava_flow4", "base:lava_flow5", "base:lava_flow6", "base:lava_flow7"],
  "liquids": [

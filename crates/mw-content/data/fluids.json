@@ -49,6 +49,10 @@
   "molten_stainless",
   "molten_crude_stainless",
   "desalted_crude",
+  "well_fluid",
+  "lifted_fluid",
+  "flooded_fluid",
+  "fractured_fluid",
   "diesel",
   "nitrogen",
   "quartz_slurry",
@@ -149,5 +153,6 @@
   "converter_gas",
   "phosphoric_acid",
   "persulfate_liquor",
-  "hydrogen_peroxide"
+  "hydrogen_peroxide",
+  "poisoned_catalyst_t7"
 ]
