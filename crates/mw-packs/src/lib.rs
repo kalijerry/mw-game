@@ -20,6 +20,7 @@ pub mod camera;
 mod combat;
 #[cfg(feature = "blocks")]
 pub mod command_post;
+pub mod edition;
 #[cfg(feature = "endgame")]
 mod endgame;
 /// 废城探险固定地图：生成阶段与站点类型，供宿主接线（受独立 `expedition` 特性门控）。
@@ -78,6 +79,7 @@ pub mod vehicle;
 mod worldext;
 
 pub use builtin::builtin;
+pub use edition::Edition;
 pub use gate::{LabView, PlaceRules, TeamView};
 pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 #[cfg(feature = "logistics")]
