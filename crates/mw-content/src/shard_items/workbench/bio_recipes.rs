@@ -6,6 +6,30 @@ use super::super::set_recipes::{rows_to_recipes, Row};
 
 const ROWS: &[Row] = &[
     (
+        "tool_grafter",
+        1,
+        &["I ", " S"],
+        &[("I", "iron_ingot"), ("S", "stick")],
+    ),
+    (
+        "feed_mix",
+        2,
+        &["FGF"],
+        &[("F", "fiber"), ("G", "produce_maize")],
+    ),
+    (
+        "feeder_t1",
+        1,
+        &["P P", "PBP", "III"],
+        &[("P", "plank"), ("B", "bucket"), ("I", "iron_plate")],
+    ),
+    (
+        "collector_t1",
+        1,
+        &["P P", "IHI", "III"],
+        &[("P", "plank"), ("H", "bucket"), ("I", "iron_ingot")],
+    ),
+    (
         "fish_trap",
         1,
         &["SRS", "R R", "SRS"],

@@ -23,6 +23,10 @@ pub(super) struct VoyageHost {
     /// 主维度世界时钟，每次推进时记下：换进外域处理命令时读不到主维度。
     pub(super) world_ms: u64,
     pub(super) last_step: u64,
+    /// 外域里各玩家的防护额度。只在内存里：重开服务器按满额算。
+    pub(super) gauges: BTreeMap<u64, mw_voyage::protect::Gauge>,
+    /// 取过电的能量簇。同样只在内存里：重开服务器按满储能算。
+    pub(super) clusters: BTreeMap<[mw_coord::Coord; 3], mw_voyage::reef::Charge>,
 }
 
 impl VoyageHost {

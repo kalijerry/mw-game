@@ -13,6 +13,8 @@ pub const CONSOLE: &str = "base:voyage_console";
 pub const CONSOLE_NEAR: &str = "base:voyage_console_near";
 /// 三级远行舱控制台，去深外域。
 pub const CONSOLE_DEEP: &str = "base:voyage_console_deep";
+/// 浮礁远行舱控制台。
+pub const CONSOLE_REEF: &str = "base:voyage_console_reef";
 /// 燃料罐。
 pub const TANK: &str = "base:voyage_tank";
 /// 舱体。
@@ -59,8 +61,25 @@ pub fn missing(
     gaps
 }
 
-/// 凑 `need` 份燃料：焦炭每个 2 份、煤每个 1 份，先用焦炭。返回 (焦炭, 煤)，不够返回 `None`。
-pub fn pay(need: u64, coke: u32, coal: u32) -> Option<(u32, u32)> {
+/// 出发和发射时认的燃料键；[`pay`] 的库存和账单都按这个顺序。
+pub const FUELS: [&str; 3] = ["fuel_cell", "coke", "coal"];
+
+/// 一支航段燃料顶多少份：正好是一个空载航段。
+pub const CELL_UNITS: u64 = 40;
+
+/// 凑 `need` 份燃料。整支的航段燃料先用，零头烧焦炭（2 份）和煤（1 份）；
+/// 零头凑不齐时多用一支航段燃料。返回各种燃料扣几个（顺序同 [`FUELS`]），不够返回 `None`。
+pub fn pay(need: u64, [cells, coke, coal]: [u32; 3]) -> Option<[u32; 3]> {
+    let whole = u64::from(cells).min(need / CELL_UNITS) as u32;
+    let rest = need - u64::from(whole) * CELL_UNITS;
+    match pay_solid(rest, coke, coal) {
+        Some((coke, coal)) => Some([whole, coke, coal]),
+        None => (cells > whole).then(|| [whole + 1, 0, 0]),
+    }
+}
+
+/// 只用焦炭和煤凑，先用焦炭。返回 (焦炭, 煤)。
+fn pay_solid(need: u64, coke: u32, coal: u32) -> Option<(u32, u32)> {
     let use_coke = u64::from(coke).min(need / 2);
     let mut rest = need - use_coke * 2;
     let use_coal = u64::from(coal).min(rest);
@@ -93,7 +112,7 @@ impl FuelTier {
     pub fn of_item(item_key: &str) -> Option<Self> {
         match strip_base_prefix(item_key) {
             "coal" | "coke" => Some(Self::Standard),
-            "high_energy_fuel" => Some(Self::HighEnergy),
+            "high_energy_fuel" | "fuel_cell" => Some(Self::HighEnergy),
             "star_core_fuel" => Some(Self::StarCore),
             _ => None,
         }
@@ -115,12 +134,14 @@ impl FuelTier {
 /// - `coal`：1 份（[`FuelTier::Standard`]）
 /// - `coke`：2 份（[`FuelTier::Standard`]）
 /// - `high_energy_fuel`：8 份（[`FuelTier::HighEnergy`]）
+/// - `fuel_cell`：[`CELL_UNITS`] 份（[`FuelTier::HighEnergy`]）
 /// - `star_core_fuel`：32 份（[`FuelTier::StarCore`]）
 pub fn fuel_value_units(item_key: &str) -> Option<u64> {
     match strip_base_prefix(item_key) {
         "coal" => Some(1),
         "coke" => Some(2),
         "high_energy_fuel" => Some(8),
+        "fuel_cell" => Some(CELL_UNITS),
         "star_core_fuel" => Some(32),
         _ => None,
     }
@@ -165,10 +186,20 @@ mod tests {
 
     #[test]
     fn coke_first_then_coal() {
-        assert_eq!(pay(160, 100, 0), Some((80, 0)));
-        assert_eq!(pay(160, 10, 200), Some((10, 140)));
-        assert_eq!(pay(5, 3, 0), Some((3, 0)));
-        assert_eq!(pay(160, 79, 1), None);
+        assert_eq!(pay(160, [0, 100, 0]), Some([0, 80, 0]));
+        assert_eq!(pay(160, [0, 10, 200]), Some([0, 10, 140]));
+        assert_eq!(pay(5, [0, 3, 0]), Some([0, 3, 0]));
+        assert_eq!(pay(160, [0, 79, 1]), None);
+    }
+
+    /// 整支先用；载货的零头烧焦炭，焦炭和煤不够时多用一支。
+    #[test]
+    fn cells_cover_whole_segments_first() {
+        assert_eq!(pay(160, [9, 100, 0]), Some([4, 0, 0]));
+        assert_eq!(pay(160, [1, 60, 0]), Some([1, 60, 0]));
+        assert_eq!(pay(140, [9, 100, 0]), Some([3, 10, 0]));
+        assert_eq!(pay(140, [4, 0, 0]), Some([4, 0, 0]));
+        assert_eq!(pay(160, [3, 0, 0]), None);
     }
 
     #[test]

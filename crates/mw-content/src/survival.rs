@@ -16,7 +16,7 @@ pub const VAULT_RAW: &str = "vault_ore_resonite vault_ore_resonite_charged";
 pub const FAR_RAW: &str = "ore_tungsten";
 
 /// 近外域和深外域矿石：须先坐对应舱级的远行舱抵达。
-pub const OUTER_RAW: &str = "ore_silver ore_titanium ore_iridium";
+pub const OUTER_RAW: &str = "ore_silver ore_titanium ore_iridium ore_reef_crystal ore_reef_slag";
 
 /// 终局站点产物：由微粒收集器产出，不走常规配方表。
 pub const SITE_RAW: &str = "stellar_particle";
@@ -47,6 +47,7 @@ pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_
                        flower_red flower_blue bloom_gold bloom_white stellar_particle";
 
 /// 从 [`RAW`] 和水出发，连同流体配方能拿到的全部物品键。
+/// 工业满桶由化工控制器灌装，随流体配方推导。创造存储盘与发射回收件不作为原料。
 /// `allowed` 限定能用的工位（手工和工作台总是准许）。
 ///
 /// `items` 里缺某样原料时报错。

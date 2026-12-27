@@ -26,6 +26,7 @@ fn shells_are_appended_after_existing_blocks_without_moving_old_ids() {
     let ids = register_shell_blocks(&mut reg).unwrap();
     // 机器壳表里旧表没有的每个方块，加两个整体模型的整板外观方块（只给网格当贴图）。
     let mut want: BTreeSet<String> = shell_blocks().unwrap().into_iter().map(|s| s.id).collect();
+    want.insert("base:ore_clay".to_owned()); // 旧世界兼容方块。
     want.extend([PLATE_BLOCK, PLATE_BRICK_BLOCK].map(str::to_owned));
     want.retain(|name| !before.contains(name));
     let added: BTreeSet<String> = ids

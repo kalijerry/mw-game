@@ -1,0 +1,876 @@
+{
+ "chapters": [
+  {
+   "id": "machine:chem_plastic",
+   "title": {
+    "zh": "裂解与塑料",
+    "en": "Cracking and plastics"
+   },
+   "group": {
+    "zh": "化工",
+    "en": "Chemistry"
+   },
+   "icon": "sheet_polyethylene",
+   "order": 113
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:pl_crack",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "石脑油裂解",
+    "en": "Crack naphtha"
+   },
+   "desc": {
+    "zh": "石脑油加水在化工控制器里裂解。裂解气是三种塑料的共同源头。",
+    "en": "Crack naphtha with water in a chemical controller. Cracked gas is where all the plastics begin."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:cracked_gas",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:pl_chill",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "冷箱降温",
+    "en": "Cold box"
+   },
+   "desc": {
+    "zh": "裂解气要先用液氮降温，塔才分得开。液氮来自空分。",
+    "en": "Cracked gas needs liquid nitrogen chilling before a tower can split it."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:cold_cracked_gas",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_crack"
+   ]
+  },
+  {
+   "id": "machine:pl_ethylene",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "分出乙烯",
+    "en": "Ethylene"
+   },
+   "desc": {
+    "zh": "分馏塔把冷裂解气分成乙烯、丙烯、轻气和氢。乙烯做聚乙烯。",
+    "en": "The tower splits cold gas into ethylene, propylene, light gas and hydrogen."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:ethylene",
+     "count": 8000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe_sealed_t0",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:pl_chill"
+   ]
+  },
+  {
+   "id": "machine:pl_propylene",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "分出丙烯",
+    "en": "Propylene"
+   },
+   "desc": {
+    "zh": "同一座塔出的丙烯做聚丙烯，也做异丙苯和环氧。",
+    "en": "Propylene from the same tower feeds polypropylene, cumene and epoxy."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:propylene",
+     "count": 6000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_chill"
+   ]
+  },
+  {
+   "id": "machine:pl_pe",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "聚合乙烯",
+    "en": "Polyethylene"
+   },
+   "desc": {
+    "zh": "乙烯加少量氢聚合成聚乙烯熔体，趁热浇铸。",
+    "en": "Ethylene with a little hydrogen becomes polyethylene melt, cast while hot."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:polyethylene_melt",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_ethylene"
+   ]
+  },
+  {
+   "id": "machine:pl_sheet",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "绝缘片",
+    "en": "Insulating sheet"
+   },
+   "desc": {
+    "zh": "浇出的聚乙烯片包电缆，三到六档电缆一次出两根。",
+    "en": "Sheets insulate cable so tiers three to six come out two at a time."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sheet_polyethylene",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:pl_pe"
+   ]
+  },
+  {
+   "id": "machine:pl_sheet_supply",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "绝缘片备货",
+    "en": "Sheet stock"
+   },
+   "desc": {
+    "zh": "电缆用量大，绝缘片值得常备。交一批，过一阵可以再交。",
+    "en": "Cable eats sheets fast, so keep a stock. Repeats after a while."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "sheet_polyethylene",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:pl_sheet"
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:pl_pp",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "聚合丙烯",
+    "en": "Polypropylene"
+   },
+   "desc": {
+    "zh": "丙烯聚合成聚丙烯熔体，耐酸碱，适合做管。",
+    "en": "Propylene becomes polypropylene melt, resistant to acid and alkali."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:polypropylene_melt",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_propylene"
+   ]
+  },
+  {
+   "id": "machine:pl_tube",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "耐蚀管",
+    "en": "Resistant tube"
+   },
+   "desc": {
+    "zh": "聚丙烯管代替铜板和铁板升级三、四档流体管。",
+    "en": "Tubes replace copper and iron plate when upgrading fluid pipes to tiers three and four."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:tube_polypropylene",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fluid_pipe_t2",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_pp"
+   ]
+  },
+  {
+   "id": "machine:pl_tube_supply",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "耐蚀管备货",
+    "en": "Tube stock"
+   },
+   "desc": {
+    "zh": "化工厂越铺越大，管材要常备。交一批。",
+    "en": "A growing chemical plant keeps needing pipe. Hand in a batch."
+   },
+   "pos": [
+    5,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "tube_polypropylene",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:pl_tube"
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:pl_pc",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "聚碳酸酯",
+    "en": "Polycarbonate"
+   },
+   "desc": {
+    "zh": "双酚和氧聚合出透明的聚碳酸酯熔体，双酚来自树脂那一章。",
+    "en": "Bisphenol and oxygen make clear polycarbonate. Bisphenol comes from the resin chapter."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:polycarbonate_melt",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:pl_propylene"
+   ]
+  },
+  {
+   "id": "machine:pl_pane",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "透明板",
+    "en": "Clear panel"
+   },
+   "desc": {
+    "zh": "透明板代替玻璃做三种观察窗，一次出得多。",
+    "en": "Panels replace glass in three kinds of window and yield more."
+   },
+   "pos": [
+    4,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:pane_polycarbonate",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_pc"
+   ]
+  },
+  {
+   "id": "machine:pl_window",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "装观察窗",
+    "en": "Fit windows"
+   },
+   "desc": {
+    "zh": "给厂房装一排观察窗，里面的设备一眼能看到。",
+    "en": "Fit a row of windows so the machines inside can be seen at a glance."
+   },
+   "pos": [
+    5,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "shell_window",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "requires": [
+    "machine:pl_pane"
+   ]
+  },
+  {
+   "id": "machine:pl_mild",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "浅度裂解",
+    "en": "Mild cracking"
+   },
+   "desc": {
+    "zh": "少加水、轻裂解，丙烯多乙烯少。缺聚丙烯和环氧时选它。",
+    "en": "Less water cracks gently: more propylene, less ethylene. Pick it for polypropylene and epoxy."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:cracked_gas_mild",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_crack"
+   ]
+  },
+  {
+   "id": "machine:pl_deep",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "深度裂解",
+    "en": "Deep cracking"
+   },
+   "desc": {
+    "zh": "多加水、多耗电的深裂解，出的主要是乙烯和氢。缺聚乙烯时选它。",
+    "en": "More water and power cracks deep, mostly into ethylene and hydrogen."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:cracked_gas_deep",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:pl_crack"
+   ]
+  },
+  {
+   "id": "machine:pl_ldpe",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "低密度牌号",
+    "en": "Low density grade"
+   },
+   "desc": {
+    "zh": "乙烯不加氢、高能耗聚合，得到柔软的低密度料。",
+    "en": "Ethylene polymerised without hydrogen at high power gives a soft grade."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:ldpe_melt",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_pe"
+   ]
+  },
+  {
+   "id": "machine:pl_film",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "吹膜",
+    "en": "Film"
+   },
+   "desc": {
+    "zh": "低密度料浇成薄膜，一份熔体出两张。",
+    "en": "Cast the soft grade into film, two per pour."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:film_polyethylene",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe_sealed_t0",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_ldpe"
+   ]
+  },
+  {
+   "id": "machine:pl_seal",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "薄膜密封圈",
+    "en": "Film seals"
+   },
+   "desc": {
+    "zh": "薄膜压密封圈比手工用树脂省料。交一批给管网。",
+    "en": "Film presses into seal rings far cheaper than resin. Hand in a batch."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "part_seal_ring",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe_t3",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_film"
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:pl_hdpe",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "高密度牌号",
+    "en": "High density grade"
+   },
+   "desc": {
+    "zh": "多通氢、慢慢聚合，得到硬而耐压的高密度料。",
+    "en": "More hydrogen and more time give a stiff, pressure resistant grade."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hdpe_melt",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_pe"
+   ]
+  },
+  {
+   "id": "machine:pl_pipe",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "高密度管材",
+    "en": "Dense pipe"
+   },
+   "desc": {
+    "zh": "高密度管升级五档流体管、做储罐，省下铜板和钢板。",
+    "en": "Dense pipe upgrades tier five fluid pipe and builds tanks without copper or steel plate."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:pipe_polyethylene",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tank_t1",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "machine:pl_hdpe"
+   ]
+  },
+  {
+   "id": "machine:pl_tank",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "塑料储罐",
+    "en": "Plastic tank"
+   },
+   "desc": {
+    "zh": "用高密度管给一档罐扩容成二档。",
+    "en": "Grow a tier one tank into tier two with dense pipe."
+   },
+   "pos": [
+    7,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:tank_t2",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fluid_pipe_t3",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_pipe"
+   ]
+  },
+  {
+   "id": "machine:pl_copolymer",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "抗冲共聚",
+    "en": "Impact copolymer"
+   },
+   "desc": {
+    "zh": "丙烯掺两成半乙烯共聚，韧性够做外壳。",
+    "en": "Propylene with a quarter ethylene makes a tough grade for housings."
+   },
+   "pos": [
+    5,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:copolymer_melt",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:pl_pp",
+    "machine:pl_ethylene"
+   ]
+  },
+  {
+   "id": "machine:pl_shell",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "共聚外壳",
+    "en": "Copolymer housing"
+   },
+   "desc": {
+    "zh": "外壳代替钢板做三级箱，也做背包电池。",
+    "en": "Housings replace steel plate in tier three chests and build battery packs."
+   },
+   "pos": [
+    6,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:shell_copolymer",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "chest_t2",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "machine:pl_copolymer"
+   ]
+  },
+  {
+   "id": "machine:pl_chest",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "塑壳箱",
+    "en": "Plastic chest"
+   },
+   "desc": {
+    "zh": "不用钢板做三级箱，仓库扩容跟得上塑料产线。",
+    "en": "Make tier three chests without steel plate."
+   },
+   "pos": [
+    7,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:chest_t3",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:pl_shell"
+   ]
+  },
+  {
+   "id": "machine:pl_battery",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "轻壳电池",
+    "en": "Light battery"
+   },
+   "desc": {
+    "zh": "动力服的二级电池改用塑料外壳。",
+    "en": "Give the powered suit a tier two battery in a plastic housing."
+   },
+   "pos": [
+    7,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:suit_battery_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:pl_shell"
+   ]
+  },
+  {
+   "id": "machine:pl_recycle",
+   "chapter": "machine:chem_plastic",
+   "title": {
+    "zh": "废塑回炉",
+    "en": "Recycle plastics"
+   },
+   "desc": {
+    "zh": "多出来的片、管、膜和浇铸边角都能热解回石脑油。勾选记下你给产线接上了回炉。",
+    "en": "Spare sheet, tube, film and casting scrap pyrolyse back into naphtha. Tick once your line does it."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "check"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:pl_sheet",
+    "machine:pl_tube"
+   ]
+  }
+ ]
+}

@@ -2,14 +2,13 @@
 
 use super::shell_recipes::shell_tier;
 
-/// 不给合成配方的壳：创造电源只在创造物品栏里；矿石、黏土和地热热源是世界里长出来的，
+/// 不给合成配方的壳：创造电源只在创造物品栏里；矿石和地热热源是世界里长出来的，
 /// 用铁板造不出铀矿；红热和降温的钢坯是炼钢时才有的样子。
-pub const NOT_CRAFTED: [&str; 12] = [
+pub const NOT_CRAFTED: [&str; 11] = [
     "creative_source",
     "ore_uranium",
     "ore_bauxite",
     "ore_chromium",
-    "ore_clay",
     "geothermal_vent",
     "hot_steel",
     "cooling_steel",

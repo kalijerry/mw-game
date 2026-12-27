@@ -1,5 +1,4 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
-//!
 //! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
 use std::collections::BTreeSet;
@@ -21,6 +20,7 @@ mod building_recipes;
 mod car_recipes;
 mod cell_recipes;
 mod charge_recipes;
+mod chem;
 mod chip_board_recipes;
 mod comb_recipes;
 mod component_recipes;
@@ -36,12 +36,14 @@ mod fuel_recipes;
 mod gear_parts;
 mod groups;
 mod hand_recipes;
+mod iron_age_recipes;
 mod lab_recipes;
 mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
-mod polymer_recipes;
+mod plain_recipes;
+mod platinum_recipes;
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
@@ -55,6 +57,7 @@ mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
 mod station_recipes;
+mod suit_recipes;
 mod tool_recipes;
 mod workbench;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
@@ -122,9 +125,7 @@ pub fn item_key(id: &str) -> &str {
 }
 
 /// 读取 `groups` 中的分片，把 `item` 条目追加为物品行，把能解析的配方追加为配方行。
-///
-/// `known` 是追加前已登记的物品表，用来判断配方引用是否可解析。条目接在 `catalog` 尾部，
-/// 顺序为分组顺序、组内条目顺序，已有编号不变。物品键与已有物品重复时返回错误。
+/// `known` 是追加前已登记的物品表，用来判断配方引用是否可解析。条目接在 `catalog` 尾部，顺序为分组顺序、组内条目顺序，已有编号不变。物品键与已有物品重复时返回错误。
 pub fn append_shard_items(
     catalog: &mut Catalog,
     known: &ItemRegistry,
@@ -160,7 +161,8 @@ pub fn append_shard_items(
     for (alias, target) in SHARD_ALIASES {
         catalog.alias(alias, target);
     }
-    let items: Vec<Value> = rows
+    retired::legacy_aliases(catalog, &is_known);
+    let mut items: Vec<Value> = rows
         .iter()
         .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))
         .map(|(key, e)| {
@@ -178,7 +180,6 @@ pub fn append_shard_items(
         .collect();
     report.items_added = items.len();
     // 机器壳方块的放置物品，接在分片物品之后；物品表里已有同名物品则不重复追加。
-    let mut items = items;
     let mut shell_keys = BTreeSet::new();
     let mut new_shells = Vec::new();
     for shell in shell_blocks()? {
@@ -254,23 +255,12 @@ pub fn append_shard_items(
     recipes.extend(chip_board_recipes::chip_board_recipes(&all_known));
     report.component_recipes = append(&mut recipes, component_recipes(&all_known));
     report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
-    recipes.extend(drawer_recipes::drawer_recipes(&all_known));
-    recipes.extend(lab_recipes::lab_recipes(&all_known));
-    recipes.extend(controller_recipes::controller_recipes(&all_known));
-    recipes.extend(building_recipes::building_recipes(&all_known));
-    recipes.extend(set_recipes::set_recipes(&all_known));
-    recipes.extend(workbench::workbench_recipes(&all_known));
-    recipes.extend(refinery_recipes::refinery_recipes(&all_known));
-    recipes.extend(cell_recipes::cell_recipes(&all_known));
-    recipes.extend(station_recipes::station_recipes(&all_known));
-    recipes.extend(car_recipes::car_recipes(&all_known));
-    recipes.extend(alum_recipes::alum_recipes(&all_known));
-    recipes.extend(polymer_recipes::polymer_recipes(&all_known));
-    recipes.extend(era_recipes::era_recipes(&all_known));
-    recipes.extend(forging_recipes::forging_recipes(&all_known));
-    recipes.extend(gear_parts::recipes(&all_known));
+    let harvest = |k: &str| all_known(k) || known.id(k).is_some(); // 小麦由农耕包登记
+    recipes.extend(plain_recipes::plain_recipes(&all_known, &harvest));
+    recipes.extend(chem::recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
+    platinum_recipes::apply(&mut recipes, &all_known);
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

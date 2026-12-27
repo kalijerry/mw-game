@@ -797,9 +797,9 @@
    "tier": 3,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
+   "input_cap": 64,
    "output_cap": 0,
-   "tanks_in": [],
+   "tanks_in": [4000, 4000],
    "tanks_out": [
     16000
    ]
@@ -6365,6 +6365,187 @@
    "source": true
   },
   {
+   "key": "lift_natural",
+   "station": "pump_rig_t3",
+   "inputs": [],
+   "outputs": [
+    [
+     "well_fluid",
+     2000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80,
+   "source": true
+  },
+  {
+   "key": "lift_gas",
+   "station": "pump_rig_t3",
+   "inputs": [
+    [
+     "light_gas",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "lifted_fluid",
+     2000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 160,
+   "source": true
+  },
+  {
+   "key": "lift_water",
+   "station": "pump_rig_t3",
+   "inputs": [
+    [
+     "water",
+     800
+    ]
+   ],
+   "outputs": [
+    [
+     "flooded_fluid",
+     2000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "lift_fracture",
+   "station": "pump_rig_t3",
+   "items": [
+    [
+     "powder_quartz",
+     2
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     800
+    ]
+   ],
+   "outputs": [
+    [
+     "fractured_fluid",
+     2000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 320,
+   "source": true
+  },
+  {
+   "key": "separate_well",
+   "station": "tower_t2",
+   "inputs": [
+    [
+     "well_fluid",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "crude_oil",
+     850
+    ],
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "waste_water",
+     50
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "separate_lifted",
+   "station": "tower_t2",
+   "inputs": [
+    [
+     "lifted_fluid",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "crude_oil",
+     850
+    ],
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "waste_water",
+     50
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "separate_flooded",
+   "station": "tower_t2",
+   "inputs": [
+    [
+     "flooded_fluid",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "crude_oil",
+     600
+    ],
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "waste_water",
+     300
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "separate_fractured",
+   "station": "tower_t2",
+   "inputs": [
+    [
+     "fractured_fluid",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "crude_oil",
+     800
+    ],
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "waste_water",
+     100
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
    "key": "leach_tungsten",
    "station": "chem_controller",
    "min_tier": 5,
@@ -6452,6 +6633,19 @@
    "time_ms": 4000,
    "energy": 960
   },
+  {"key": "strip_anode_slime", "station": "chem_controller", "items": [["anode_slime", 4]], "inputs": [["sulfuric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["slime_residue", 2], ["powder_silver", 1]], "time_ms": 8000, "energy": 160},
+  {"key": "leach_platinum_palladium", "station": "chem_controller", "items": [["slime_residue", 4]], "inputs": [["hydrochloric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["powder_platinum", 2], ["powder_palladium", 2], ["pgm_insoluble", 2]], "time_ms": 8000, "energy": 160},
+  {"key": "distil_osmium_ruthenium", "station": "chem_controller", "items": [["pgm_insoluble", 2]], "inputs": [["nitric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["powder_osmium", 1], ["powder_ruthenium", 1], ["rhodium_iridium_residue", 2]], "time_ms": 8000, "energy": 160},
+  {"key": "part_rhodium_iridium", "station": "chem_controller", "items": [["rhodium_iridium_residue", 2]], "inputs": [["hydrochloric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["powder_rhodium", 1], ["powder_iridium", 1]], "time_ms": 8000, "energy": 160},
+  {"key": "digest_heavy_sand", "station": "chem_controller", "items": [["heavy_sand", 4]], "inputs": [["sulfuric_acid", 1000]], "outputs": [["spent_acid", 1000]], "item_outputs": [["rare_earth_concentrate", 2]], "time_ms": 8000, "energy": 160},
+  {"key": "refine_copper_slime", "station": "electrolyzer_t3", "items": [["copper_ingot", 8]], "inputs": [["water", 1000]], "outputs": [], "item_outputs": [["copper_cathode", 8], ["anode_slime", 1]], "time_ms": 8000, "energy": 160},
+  {"key": "melt_copper_cathode", "station": "melter_t2", "items": [["copper_cathode", 1]], "inputs": [], "outputs": [["molten_copper", 100]], "time_ms": 2000, "energy": 80},
+  {"key": "sinter_magnet_blank", "station": "electrolyzer_t3", "items": [["oxide_neodymium", 4], ["oxide_dysprosium", 1], ["iron_ingot", 8]], "inputs": [], "outputs": [["oxygen", 400]], "item_outputs": [["magnet_blank", 8]], "time_ms": 8000, "energy": 320},
+  {"key": "extract_solvent", "station": "chem_controller", "inputs": [["naphtha", 500]], "outputs": [["solvent", 400]], "time_ms": 8000, "energy": 160},
+  {"key": "recover_solvent_t2", "station": "tower_t2", "inputs": [["waste_solvent", 1000]], "outputs": [["solvent", 600]], "time_ms": 8000, "energy": 160},
+  {"key": "recover_solvent_t3", "station": "tower_t3", "inputs": [["waste_solvent", 1000]], "outputs": [["solvent", 700]], "time_ms": 8000, "energy": 160},
+  {"key": "recover_solvent_t4", "station": "tower_t4", "inputs": [["waste_solvent", 1000]], "outputs": [["solvent", 800]], "time_ms": 8000, "energy": 160},
+  {"key": "recover_solvent_t5", "station": "tower_t5", "inputs": [["waste_solvent", 1000]], "outputs": [["solvent", 900]], "time_ms": 8000, "energy": 160},
   {
    "key": "warp_truss",
    "station": "foundry_controller_t3",

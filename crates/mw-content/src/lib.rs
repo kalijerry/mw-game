@@ -9,6 +9,7 @@
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 mod aircraft_items;
+mod beam_items;
 pub mod catalog;
 mod cement_items;
 mod chem_extra;
@@ -17,6 +18,7 @@ mod content;
 mod content_bus;
 mod content_cooler;
 mod content_fluid_gen;
+mod content_lent;
 mod content_lines;
 mod content_recipes;
 mod content_shell;
@@ -47,6 +49,7 @@ mod photovoltaic_items;
 mod power_shard;
 pub mod precision;
 mod press_line_items;
+mod rare_earth_items;
 mod rig_stage_items;
 mod robot_items;
 mod rocket_items;
@@ -57,6 +60,7 @@ pub mod shard_extra;
 mod shard_extra_gear;
 mod shard_extra_textile;
 pub mod shard_items;
+mod steam_water_items;
 // 设计清单的验收用。
 pub use shard_items::retired_keys;
 pub mod shard_names;

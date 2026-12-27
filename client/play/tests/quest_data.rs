@@ -33,7 +33,14 @@ const MOBS: &[&str] = &[
     "fauna_ostrich",
     "fauna_peacock",
 ];
-const DIMENSIONS: &[&str] = &["base:far", "base:cinder_rift", "base:void_sanctum"];
+const DIMENSIONS: &[&str] = &[
+    "base:near",
+    "base:far",
+    "base:deep",
+    "base:reef",
+    "base:cinder_rift",
+    "base:void_sanctum",
+];
 mod quest_signals;
 use quest_signals as signals;
 
@@ -145,7 +152,7 @@ fn map_only_signals_are_refused() {
 }
 
 /// 底座层里要靠工业玩法包的物品才做得完的章节；标识前缀。
-const NEEDS_PACKS: &[&str] = &["base:armor_", "base:build_"];
+const NEEDS_PACKS: &[&str] = &["base:armor_", "base:build_", "base:outer_"];
 
 /// 不开任何玩法包时，其余底座任务自己就要做得完。
 #[test]

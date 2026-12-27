@@ -1,6 +1,6 @@
 //! 全厂统筹上报任务书：总单做完、最慢的一环断了货自动补产。工厂归全服，在线的每支队伍都记。
 
-use super::gate::everyone;
+use super::watch::signal_online;
 use super::AuthorityState;
 use anyhow::Result;
 
@@ -17,7 +17,8 @@ pub(super) fn progress(st: &mut AuthorityState) -> Result<()> {
         orders += o;
         boosts += b;
     }
-    everyone(st, &[(ORDER, orders), (BOOST, boosts)]);
+    signal_online(st, ORDER, orders);
+    signal_online(st, BOOST, boosts);
     Ok(())
 }
 

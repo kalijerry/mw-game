@@ -22,7 +22,7 @@ const PREFIXES: [&str; 6] = [
 const NOT_WIRED: [&str; 1] = ["bio-misc-later"];
 
 /// 已接入的工具类后期分组；其余工具类分组（含首版）尚未接线。
-const TOOLS_WIRED: [&str; 31] = [
+const TOOLS_WIRED: [&str; 32] = [
     "tools-animated-doors-later",
     "tools-area-builder-later",
     "tools-base-turrets-later",
@@ -54,6 +54,7 @@ const TOOLS_WIRED: [&str; 31] = [
     "tools-tool-material-traits-later",
     "tools-trophies-later",
     "tools-utility-blocks-later",
+    "tools-accessory-slots",
 ];
 
 fn wired(group: &str) -> bool {
