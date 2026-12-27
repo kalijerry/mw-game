@@ -82,6 +82,7 @@ given! {
     "cinder_shard" Mob "mob"; "rift_dust" Mob "mob"; "deep_crystal" World "world";
     "raw_fish" Interact "fishing";
     "herb_extract" Plant "still";
+    "resonance_crystal" Interact "infusion"; "harmony_alloy_ingot" Interact "infusion";
     "sulfur" Plant "copperworks";
     "plate_plastic" Plant "refinery";
     "cement" Plant "cement";

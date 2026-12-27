@@ -2186,6 +2186,7 @@ ui.source.sampling = Attack a creature with a sampling needle
 ui.source.wild_hive = Taken from wild hives or out of an apiary
 ui.source.culture_vat = Byproduct of vat leaching
 ui.source.still = Still
+ui.source.cauldron = Brewing cauldron
 ui.source.infusion = Infusion table
 ui.source.copperworks = Copperworks process
 ui.source.refinery = Refinery process
