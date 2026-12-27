@@ -192,3 +192,9 @@ fn the_mill_polishes_stone() {
     );
     assert_eq!(got, [4]);
 }
+
+#[test]
+fn the_mill_grinds_ore_for_a_quarter_more_metal() {
+    let got = run("base:grain_mill", &[("iron_ore", 8)], 30.0, &["iron_dust"]);
+    assert_eq!(got, [10]);
+}

@@ -43,6 +43,7 @@ impl FactoryState {
         load_domain(store, STORAGE, "储能阵列状态", |b| {
             self.storage.load(b)
         });
+        self.load_works(store);
         self.load_endgame(store);
         self.load_optics(store);
         self.load_outage(store);
@@ -104,6 +105,7 @@ impl FactoryState {
         if let Err(e) = store.write_state(STORAGE, &array) {
             failed.push(format!("{STORAGE}：{e}"));
         }
+        self.save_works(store, &mut failed);
         self.save_endgame(store, &mut failed);
         self.save_optics(store, &mut failed);
         self.save_outage(store, &mut failed);

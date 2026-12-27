@@ -38,6 +38,8 @@ mod domains;
 mod drive;
 mod drive_chests;
 mod endgame_drain;
+mod endgame_drills;
+mod endgame_gravity;
 mod endgame_state;
 mod endgame_victory;
 pub use mw_mod_endgame_site::{FactoryVictory, Medal};
@@ -122,6 +124,7 @@ mod vacuum;
 mod valve;
 mod window;
 mod window_codec;
+mod works;
 mod world_pump;
 
 pub use arrow_spec::{arrow_item, parse_arrow};

@@ -2259,7 +2259,9 @@
 "base:cell_t3_empty",
 "base:battery_pack_t1",
 "base:battery_pack_t2",
-"base:capacitor_pack_t3"
+"base:capacitor_pack_t3",
+"base:flywheel_t2",
+"base:salt_heat_store_t3"
 ],
 "power-energy-storage-later": [
 "base:structure_shell_t0",
@@ -2383,6 +2385,9 @@
 ],
 "power-kinetic-renewables": [
 "base:wind_hub",
+"base:wind_turbine_wood",
+"base:wind_turbine_metal",
+"base:wind_turbine_composite",
 "base:waterwheel_t0",
 "base:waterwheel_t1",
 "base:geothermal_well_t1",

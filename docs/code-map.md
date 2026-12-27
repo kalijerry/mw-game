@@ -137,7 +137,7 @@
 | `mw-mod-player` | 玩家域接线模块（背包段）：两套背包、模式、选中格、权威位姿与个人重生点 | [src/lib.rs](../crates/mw-mod-player/src/lib.rs) | kalijerry |
 | `mw-mod-vitals` | 体征域：每个玩家的生命、氧气、死亡序号与自然回复计时 | [src/lib.rs](../crates/mw-mod-vitals/src/lib.rs) | kalijerry |
 | `mw-mod-waypoints` | 路标接线：每个玩家一本路标簿，规则取自 `mw_items::tools_map_waypoints`，单机与服务端共用 | [src/lib.rs](../crates/mw-mod-waypoints/src/lib.rs) | kalijerry |
-| `mw-omni` | 万象仪的能力规则：带在身上能飞、不掉饱食、不摔伤，空中失去后缓降到地面 | [src/lib.rs](../crates/mw-omni/src/lib.rs) | kalijerry |
+| `mw-omni` | 万象仪的能力规则：带在身上能飞、不掉饱食、不摔伤，空中失去后缓降到地面；插入核心解锁复制样本和随身打开库网（见 `Record`） | [src/lib.rs](../crates/mw-omni/src/lib.rs) | kalijerry |
 | `mw-player` | 第一人称玩家手感：固定步长移动、体素碰撞、射线、挖掘、放置和快捷栏 | [src/lib.rs](../crates/mw-player/src/lib.rs) | kalijerry |
 | `mw-vitals` | 玩家生命值、氧气和伤害规则：整数点数、整数毫秒，不依赖任何包 | [src/lib.rs](../crates/mw-vitals/src/lib.rs) | kalijerry |
 | `mw-voyage` | 远行：生存里去外域采矿并运回家的规则 | [src/lib.rs](../crates/mw-voyage/src/lib.rs) | kalijerry |
@@ -195,6 +195,7 @@
 | `mw-mod-reactor` | 游戏中的五行五列棋盘、富集燃料设备和环形机组 | [src/lib.rs](../crates/mw-mod-reactor/src/lib.rs) | kalijerry |
 | `mw-mod-seaport` | 港口的接线模块：在世界里认出码头调度台和岸桥，配成航线 | [src/lib.rs](../crates/mw-mod-seaport/src/lib.rs) | kalijerry |
 | `mw-mod-thermal` | 锅炉、汽轮机、燃料与可再生发电接线模块 | [src/lib.rs](../crates/mw-mod-thermal/src/lib.rs) | kalijerry |
+| `mw-optics` | 激光光路：从激光器沿直线追到工位，算每个工位拿到的光强和精度 | [src/lib.rs](../crates/mw-optics/src/lib.rs) |  |
 | `mw-plant-hall` | 厂房条件与洁净度模型，见 `docs/design/industry-core/circuits.md` 第 2 节 | [src/lib.rs](../crates/mw-plant-hall/src/lib.rs) | kalijerry |
 | `mw-plant-line` | 整厂聚合运算：同一厂房里同型号同配方的设备合成工位组整体推进 | [src/lib.rs](../crates/mw-plant-line/src/lib.rs) | kalijerry |
 | `mw-plant-parts` | 组件拼成的设备：几种独立方块挨着放就算一组，没有哪一块代表整台 | [src/lib.rs](../crates/mw-plant-parts/src/lib.rs) | kalijerry |
@@ -203,7 +204,8 @@
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |
 | `mw-thermal` | 发电、流体预算和日照的整数计算 | [src/lib.rs](../crates/mw-thermal/src/lib.rs) | kalijerry |
-| `mw-yield` | 精密产品的良率：一批里出多少合格品，只由开工时的加工条件决定，不掷随机数 | [src/lib.rs](../crates/mw-yield/src/lib.rs) |  |
+| `mw-works` | 全厂统筹的规则：统筹台把一张总单拆到同一张库网里的各座厂房，再盯着最慢的一环补产 | [src/lib.rs](../crates/mw-works/src/lib.rs) |  |
+| `mw-yield` | 精密产品的良率：一批里出多少合格品，只由开工时的加工条件决定，不掷随机数 | [src/lib.rs](../crates/mw-yield/src/lib.rs) | kalijerry |
 
 ## 电力
 

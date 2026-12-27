@@ -1116,6 +1116,11 @@
      "type": "place",
      "block": "centrifuge_t1",
      "count": 2
+    },
+    {
+     "type": "signal",
+     "key": "made:beeswax",
+     "count": 64
     }
    ],
    "rewards": [
@@ -1568,6 +1573,11 @@
      "type": "place",
      "block": "vault_port_in",
      "count": 3
+    },
+    {
+     "type": "signal",
+     "key": "made:beeswax",
+     "count": 512
     }
    ],
    "rewards": [
@@ -1616,6 +1626,74 @@
     2,
     12
    ]
+  },
+  {
+   "id": "light:b_spec_take",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "好蜂王离箱",
+    "en": "Take the queen out"
+   },
+   "desc": {
+    "zh": "在蜂场页面把性状好的蜂王或雄蜂取进背包，留着开新箱配种。",
+    "en": "Use the apiary page to take a good queen or drone into your bag for a new breeding box."
+   },
+   "pos": [
+    5,
+    7
+   ],
+   "requires": [
+    "light:b_breed_kit"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "bee:specimen_take",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "comb_field",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:b_spec_put",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "换箱配种",
+    "en": "Move it and breed"
+   },
+   "desc": {
+    "zh": "把取出的蜂放进另一只蜂箱，让两支好品系的性状凑到一起。",
+    "en": "Put that bee into another box to bring two good lines together."
+   },
+   "pos": [
+    6,
+    8
+   ],
+   "requires": [
+    "light:b_spec_take"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "bee:specimen_put",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "comb_wax",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }

@@ -403,6 +403,48 @@
           "count": 8
         }
       ]
+    },
+    {
+      "id": "machine:brick_boiler",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "砖砌大锅炉",
+        "en": "Brick boiler"
+      },
+      "desc": {
+        "zh": "小锅炉喂不饱更多汽轮机时，砌一座三乘三的大锅炉，火箱和水箱分开放。",
+        "en": "When a small boiler cannot keep up, build a three by three boiler with separate fireboxes and water tanks."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "boiler_brick_controller_t2"
+        },
+        {
+          "type": "place",
+          "block": "boiler_firebox_t2",
+          "count": 3
+        },
+        {
+          "type": "place",
+          "block": "boiler_water_tank_t2",
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
+        }
+      ],
+      "requires": [
+        "machine:steam_buffer"
+      ]
     }
   ]
 }
