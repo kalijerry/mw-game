@@ -75,6 +75,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         // 熄焦、烧结也是流体配方，见同一个测试。
         "hot_coke",
         "sinter",
+        "dried_fireclay_brick",
         // 单晶叶片线的中间料：铸造厂与化工控制器按流体配方产出。
         "nickel_master_alloy",
         "superalloy_ingot",
