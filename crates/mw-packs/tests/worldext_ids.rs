@@ -32,6 +32,9 @@ const PLACEMENT: [&str; 19] = [
     "outcrop_silver",
 ];
 
+/// 区域表里当矿床露头的两种，随区域名单先登记，不在追加段里。
+const FROM_REGIONS: [&str; 2] = ["outcrop_titanium", "outcrop_iridium"];
+
 fn id(g: &Generators, name: &str) -> u32 {
     g.blocks()
         .lookup(&format!("base:{name}"))
@@ -43,7 +46,9 @@ fn id(g: &Generators, name: &str) -> u32 {
 fn placement_blocks_follow_the_terrain_blocks_in_order() {
     let g = Generators::new(5).unwrap();
     let first = id(&g, "landmark_arch") + 1;
-    for (i, n) in PLACEMENT.iter().enumerate() {
+    let appended = PLACEMENT.iter().filter(|n| !FROM_REGIONS.contains(n));
+    for (i, n) in appended.enumerate() {
+        assert!(id(&g, n) >= first, "{n}");
         assert_eq!(id(&g, n), first + i as u32, "{n}");
     }
 }
@@ -63,6 +68,10 @@ fn generators_and_the_worldext_pack_agree_on_names_and_order() {
         .filter_map(|n| g.blocks().lookup(n).map(|b| (n, b.0)))
         .collect();
     assert_eq!(shared.len(), 6);
+    let shared: Vec<_> = shared
+        .into_iter()
+        .filter(|(n, _)| !FROM_REGIONS.iter().any(|r| **n == format!("base:{r}")))
+        .collect();
     assert!(
         shared.windows(2).all(|w| w[0].1 < w[1].1),
         "共有方块顺序不一致"
