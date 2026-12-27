@@ -26,6 +26,10 @@ pub const SITE_RAW: &str = "stellar_particle";
 /// 六、七档控制板另有不用芯片的配方，当外部供料反而会绕开钨和铂。
 pub const PLANT_CHIPS: &str = "ic_g2";
 
+/// 只有厂房工序做得出、机器壳又要用的非芯片部件，核对可达性时同样当外部供料；
+/// 做法走得通由 `mw-factory-host` 的厂房测试核对。
+pub const PLANT_PARTS: &str = "transformer_unit";
+
 /// 发电设备出的流体不在配方表里：`(要摆的方块, 要的流体, 出的流体)`。
 /// 点着一代聚变环、接上等离子涡轮，热等离子进涡轮，冷却等离子从涡轮出口接走。
 pub const PLASMA_STEP: (&[&str], &[&str], &[&str]) = (

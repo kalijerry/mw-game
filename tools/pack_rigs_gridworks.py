@@ -1,7 +1,7 @@
 """Stations of the grid hardware works: clay mill, scrap mill, porcelain press, drying and firing kilns, glazer and
 high voltage test bench. One block is about a metre."""
 from pack_rig_kit import box, drum, group, slide, curve
-from pack_rigs_additive import blender, made, press, recovery
+from pack_rigs_additive import blender, made, press, recovery, sieve
 from pack_rigs_ceramic import kiln
 from pack_rigs_chip import RUN, console
 
@@ -28,7 +28,10 @@ def hipot():
 
 MAKERS = {"porcelain_mill_t4": blender, "porcelain_crusher_t4": recovery("steel"),
           "porcelain_press_t4": press(3, 4, 3, "steel"), "porcelain_dryer_t4": kiln(4, 3, 3, "bright"),
-          "porcelain_glazer_t4": glazer, "porcelain_kiln_t4": kiln(5, 4, 3, "copper"), "hipot_bench_t4": hipot}
+          "porcelain_glazer_t4": glazer, "porcelain_kiln_t4": kiln(5, 4, 3, "copper"), "hipot_bench_t4": hipot,
+          "xfmr_oil_purifier_t4": recovery("copper"), "xfmr_oil_filter_t4": sieve("copper"),
+          "xfmr_tank_welder_t4": press(4, 3, 3, "gray"), "xfmr_stacker_t4": press(3, 4, 3, "white"),
+          "xfmr_dryer_t4": kiln(5, 4, 3, "white"), "xfmr_filler_t4": recovery("bright"), "xfmr_test_bench_t4": hipot}
 RIGS = dict(MAKERS)
 BLOCKS = {name: name for name in MAKERS}
 CELLS = "shape"

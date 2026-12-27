@@ -150,8 +150,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         )
         // 生物档案由采样针从活物身上取。
         .chain(["bird", "hoofed", "predator", "shore", "beast"].map(|g| format!("archive_{g}")))
-        // 绝缘子是机器壳里唯一改由厂房工序产出的。
-        .chain(["insulator".to_owned()])
+        // 绝缘子和变压器芯体改由厂房工序产出。
+        .chain(["insulator", "transformer_unit"].map(str::to_owned))
         // 各厂的中间料和成品由厂房工序产出。
         .chain(mw_content::whole_machines::goods_keys().map(str::to_owned))
         // 热锭是冷却器的输入，目前没有产出途径（待设计），同样只统计数量。

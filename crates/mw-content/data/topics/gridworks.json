@@ -1,3 +1,25 @@
 {
-  "given": [["insulator", "Plant", "gridworks"]]
+  "names": {
+    "transformer_oil": "变压器油",
+    "transformer_oil_used": "脏变压器油"
+  },
+  "fluids": [
+    "transformer_oil",
+    "transformer_oil_used"
+  ],
+  "flare": [
+    "transformer_oil_used"
+  ],
+  "given": [
+    [
+      "insulator",
+      "Plant",
+      "gridworks"
+    ],
+    [
+      "transformer_unit",
+      "Plant",
+      "gridworks"
+    ]
+  ]
 }

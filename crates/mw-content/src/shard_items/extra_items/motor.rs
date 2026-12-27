@@ -18,6 +18,8 @@ pub(super) const ITEMS: &[(&str, &str, u32)] = &[
     ("motor_core", "电机铁芯", 0x74_7C_8C),
     ("motor_core_thin", "低损耗铁芯", 0x8C_96_AA),
     ("transformer_core", "变压器铁芯", 0x5C_6C_94),
+    // 电网器材厂的出厂件，四、五档变压器用。
+    ("transformer_unit", "试验合格变压器芯体", 0x50_80_60),
     ("insulating_varnish", "绝缘漆", 0xA8_6A_2C),
     ("heat_varnish", "耐热绝缘漆", 0x8C_3C_24),
     ("silicone_varnish", "有机硅绝缘漆", 0xD0_C8_A0),

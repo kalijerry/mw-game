@@ -62,7 +62,10 @@ fn primal_alloy_is_reachable_from_raw_resources() {
         one("specialty_red_crystal", 1),
     );
     // 成品芯片出自封装厂的工序，芯片链另有测试核对。
-    for chip in mw_content::survival::PLANT_CHIPS.split_whitespace() {
+    for chip in mw_content::survival::PLANT_CHIPS
+        .split_whitespace()
+        .chain([mw_content::survival::PLANT_PARTS])
+    {
         add(&mut recipes, "hand", vec![], one(chip, 1));
     }
     add(

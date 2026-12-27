@@ -49,7 +49,16 @@ impl Bot {
 
     /// 在窗口里把背包的 `key` 放进原料格。右键放不进去的厂房进料口走这里。
     pub(crate) fn insert(&mut self, at: BlockPos, key: &str, n: u32) -> Result<(), Stuck> {
-        self.order(at, INSERT, key, n)
+        let before = self.have(key);
+        self.order(at, INSERT, key, n)?;
+        // 背包下一轮同步才到。不等它减掉，下一次投料会把这次扣的数算成自己放进去的。
+        for _ in 0..200 {
+            if self.have(key) != before {
+                break;
+            }
+            self.tick(FrameInput::default());
+        }
+        Ok(())
     }
 
     /// 在窗口里点成品取走；多方块控制器蹲下右键不给快捷取件，走这里。
