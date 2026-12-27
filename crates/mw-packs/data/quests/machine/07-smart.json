@@ -32,15 +32,15 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "foundry_controller_t5",
-          "count": 1
+          "type": "place",
+          "block": "foundry_controller_t5"
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 20
+          "type": "item",
+          "item": "ore_tungsten",
+          "count": 16
         }
       ]
     },
@@ -68,8 +68,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 20
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 16
         }
       ]
     },
@@ -100,8 +101,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 20
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 32
         }
       ]
     },
@@ -125,6 +127,10 @@
       ],
       "tasks": [
         {
+          "type": "place",
+          "block": "chem_controller_t5"
+        },
+        {
           "type": "have",
           "item": "tungsten_oxide",
           "count": 32
@@ -132,8 +138,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 20
+          "type": "item",
+          "item": "ore_tungsten",
+          "count": 16
         }
       ]
     },
@@ -165,8 +172,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 20
+          "type": "item",
+          "item": "ore_tungsten",
+          "count": 32
         }
       ]
     },
@@ -239,8 +247,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 20
+          "type": "item",
+          "item": "casing_t5",
+          "count": 2
         }
       ]
     },
@@ -271,8 +280,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 40
+          "type": "item",
+          "item": "circuit",
+          "count": 16
         }
       ]
     },
@@ -296,7 +306,7 @@
       ],
       "tasks": [
         {
-          "type": "have",
+          "type": "submit",
           "item": "plate_tungsten",
           "count": 256
         }
@@ -329,15 +339,15 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "component_line_controller_t6",
-          "count": 1
+          "type": "place",
+          "block": "component_line_controller_t6"
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 40
+          "type": "item",
+          "item": "control_board_t5",
+          "count": 4
         }
       ]
     },
@@ -368,8 +378,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 40
+          "type": "item",
+          "item": "rod_tungsten",
+          "count": 8
         }
       ]
     },
