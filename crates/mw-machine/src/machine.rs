@@ -99,6 +99,8 @@ pub struct Machine {
     pub(crate) signal_open: Option<bool>,
     /// Set by the host's switch, never saved: the host derives it from its own state.
     pub(crate) paused: bool,
+    /// 无线遥控停机，不入档，宿主按自己的状态设定。
+    pub(crate) remote_off: bool,
     /// 旁边缺配套，见 [`Machine::set_unserved`]；不入档，宿主按自己的状态设定。
     pub(crate) unserved: bool,
     /// 照到工位上的激光，见 [`Machine::set_beam`]；不入档，宿主按光路设定。
@@ -175,6 +177,7 @@ impl Machine {
             valve_open: false,
             signal_open: None,
             paused: false,
+            remote_off: false,
             unserved: false,
             beam: None,
             held: false,

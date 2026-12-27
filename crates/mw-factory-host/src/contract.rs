@@ -121,6 +121,11 @@ impl FactoryState {
         self.contracts.site.site_view(pos)
     }
 
+    /// 在 `pos` 处的台子能乘建成的干线到哪。
+    pub fn contract_ride(&self, pos: BlockPos) -> Option<BlockPos> {
+        self.contracts.site.ride(pos).map(|r| r.1)
+    }
+
     /// 按下合同台页面上的按钮；不是这类按钮或按不了时返回假。
     pub(crate) fn press_contract(&mut self, p: BlockPos, key: &str) -> bool {
         self.contracts.site.press(p, key)

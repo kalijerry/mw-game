@@ -35,6 +35,8 @@ given! {
     "warp_seg_control_rework" Interact "gate_rework"; "warp_seg_assembly_rework" Interact "gate_rework";
     "mine_rail_crate" Plant "contract"; "harbor_crate" Plant "contract";
     "remote_station_crate" Plant "contract"; "sea_bridge_crate" Plant "contract";
+    "offshore_platform_crate" Plant "contract"; "maglev_trunk_crate" Plant "contract";
+    "sky_array_crate" Plant "contract";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
     "leach_residue" Plant "culture_vat";
@@ -46,6 +48,10 @@ given! {
     "rocket_carrier" Plant "rocket";
     "conductive_filler" Plant "nano"; "graphene_sheet" Plant "nano"; "nanotube_filament" Plant "nano";
     "chopped_fiber" Plant "composite"; "flawed_laminate" Plant "composite";
+    "wood_chip" Plant "paper"; "mech_pulp" Plant "paper"; "brown_stock" Plant "paper"; "kraft_pulp" Plant "paper";
+    "bleached_pulp" Plant "paper"; "insulation_stock" Plant "paper"; "board_stock" Plant "paper"; "wet_web" Plant "paper";
+    "pressed_web" Plant "paper"; "lime_mud" Plant "paper"; "green_smelt" Plant "paper"; "filter_paper" Plant "paper";
+    "insulation_paper" Plant "paper"; "kraft_board" Plant "paper"; "drawing_paper" Plant "paper"; "printed_label" Plant "paper";
     "turbine_rotor_superalloy_worn" Plant "turbine"; "turbine_rotor_blisk_worn" Plant "turbine";
     "welded_member" Plant "welding"; "sound_plate" Plant "welding"; "pressure_weld" Plant "welding";
     "sound_pipe" Plant "welding";
@@ -70,6 +76,7 @@ given! {
     "specialty_reef_crystal" World "world"; "specialty_reef_slag" World "world";
     "specialty_reef_tundra" World "world";
     "ore_fluorite" World "world";
+    "ore_apatite" World "world";
     "ore_chunk_iron" Plant "drill_rig"; "ore_chunk_copper" Plant "drill_rig";
     "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
     "cooled_basalt" World "world";

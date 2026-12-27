@@ -37,6 +37,7 @@ CRATES = {
         "serde_json",
     }),
     "mw-contract": ("crates/mw-contract", {"serde", "serde_json"}),
+    "mw-megaproject": ("crates/mw-megaproject", {"mw-contract", "serde", "serde_json"}),
     "mw-controller": ("crates/mw-controller", {"mw-coord", "mw-filter", "mw-logistics", "mw-program", "mw-world"}),
     "mw-coord": ("crates/mw-coord", set()),
     "mw-core": ("crates/mw-core", set()),
@@ -171,6 +172,7 @@ CRATES = {
     "mw-worldgen": ("crates/mw-worldgen", {"mw-fluidfield", "mw-world"}),
     "mw-millrace": ("crates/mw-millrace", {"mw-coord"}),
     "mw-process-window": ("crates/mw-process-window", {"mw-yield"}),
+    "mw-radio": ("crates/mw-radio", {"mw-coord"}),
     "mw-yield": ("crates/mw-yield", set()),
     "mw-zone": ("crates/mw-zone", set()),
 }

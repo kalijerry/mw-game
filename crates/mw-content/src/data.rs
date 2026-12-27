@@ -23,6 +23,12 @@ pub struct Tier1 {
     /// 衬砌水渠方块。
     #[serde(default)]
     pub lined_races: Vec<String>,
+    /// 蓄水池方块。
+    #[serde(default)]
+    pub reservoirs: Vec<String>,
+    /// 枯水规则；不写就没有枯水。
+    #[serde(default)]
+    pub drought: Option<DroughtDef>,
     #[serde(default)]
     pub fluid_generators: Vec<FluidGeneratorDef>,
     #[serde(default)]
@@ -276,4 +282,13 @@ pub struct FluidRecipeDef {
     /// 四面挨着铸造厂控制器时借它的热，工时缩到四分之三。
     #[serde(default)]
     pub heat_linked: bool,
+}
+
+/// 水渠的枯水规则（数值暂定）；`percent` 写 100 等于关掉。
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+pub struct DroughtDef {
+    pub after_minutes: u64,
+    pub pond_minutes: u64,
+    pub max_ponds: u64,
+    pub percent: u64,
 }

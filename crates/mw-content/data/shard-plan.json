@@ -1234,6 +1234,7 @@
 "base:anvil",
 "base:earth_race",
 "base:lined_race",
+"base:reservoir",
 "base:overshot_wheel",
 "base:trip_hammer",
 "base:water_mill",
@@ -1688,6 +1689,7 @@
 "industry-ore-later": [
 "base:ore_bauxite",
 "base:ore_fluorite",
+"base:ore_apatite",
 "base:ore_chromium",
 "material:aluminum",
 "material:titanium",

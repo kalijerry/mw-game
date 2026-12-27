@@ -19,6 +19,7 @@ mod physics;
 mod pull;
 mod push;
 mod query;
+mod ride;
 mod riding;
 #[cfg(test)]
 mod stand;
@@ -37,6 +38,7 @@ pub(in crate::authority) use physics::sample_frame;
 pub(crate) use push::{PushReceiver, Subscribe, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST};
 pub(super) use query::Query;
 use query::Report;
+pub(in crate::authority) use ride::ride_after;
 pub use stats::MoveRejectCounts;
 use std::sync::Arc;
 

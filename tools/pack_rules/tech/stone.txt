@@ -2,5 +2,6 @@ water_mill | stone carved ring steel
 animal_capstan | stone carved ring steel
 earth_race | stone carved ring steel
 lined_race | stone carved ring steel
+reservoir | stone carved ring steel
 overshot_wheel | stone carved ring steel
 trip_hammer | stone carved ring steel

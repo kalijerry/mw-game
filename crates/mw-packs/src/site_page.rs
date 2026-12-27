@@ -1,7 +1,5 @@
 //! 站点页内容：宿主无关地描述“这座站点现在怎样、能按哪些按钮”。
-//!
-//! 只给稳定键和数值，文字由客户端本地化；按钮是一条站点命令（操作名与参数）。
-//! 新增一种站点时在 [`describe_site`] 里登记自己的描述函数。
+//! 只给稳定键和数值，文字由客户端本地化；按钮是一条站点命令。新站点在 [`describe_site`] 登记。
 
 #[cfg(feature = "magic")]
 mod altar;
@@ -71,6 +69,8 @@ mod plant;
 mod planter;
 #[cfg(feature = "blocks")]
 mod puzzle;
+#[cfg(all(feature = "machine", feature = "powerplant"))]
+mod radio;
 #[cfg(feature = "plant")]
 mod rail;
 #[cfg(feature = "magic")]
@@ -88,7 +88,7 @@ mod works;
 #[cfg(feature = "plant")]
 pub use antimatter::antimatter_page;
 #[cfg(feature = "plant")]
-pub use bay::bay_page;
+pub use bay::{bay_page, tether_page};
 #[cfg(feature = "plant")]
 pub use beamline::beam_page;
 pub use blocks::has_site_page;
@@ -96,7 +96,7 @@ pub use buttons::{parse_draw, parse_put, parse_take};
 #[cfg(feature = "plant")]
 pub use compute::compute_page;
 #[cfg(feature = "plant")]
-pub use contract::{contract_page, contract_site_page};
+pub use contract::{contract_page, contract_site_page, with_ride};
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
@@ -111,6 +111,8 @@ pub use part::part_page;
 pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
+#[cfg(all(feature = "machine", feature = "powerplant"))]
+pub use radio::{radio_antenna_page, radio_console_page, radio_terminal_page, RadioStation};
 #[cfg(feature = "plant")]
 pub use rail::rail_page;
 #[cfg(feature = "powerplant")]

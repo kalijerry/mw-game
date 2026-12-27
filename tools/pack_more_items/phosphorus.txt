@@ -1,0 +1,7 @@
+ore_apatite
+apatite_powder
+apatite_concentrate
+dry_apatite
+ferrophosphorus
+sodium_phosphate
+flame_retardant

@@ -40,7 +40,7 @@ impl Core {
     pub fn new(layout: Layout) -> Self {
         let life = layout
             .cells
-            .map(|row| row.map(|c| if c == Cell::Rod { ROD_LIFE_HALF_MS } else { 0 }));
+            .map(|row| row.map(|c| if c.wears() { ROD_LIFE_HALF_MS } else { 0 }));
         Self {
             layout,
             life,
@@ -68,15 +68,15 @@ impl Core {
         if row >= ROWS || col >= COLS {
             return;
         }
-        let was_rod = self.layout.cells[row][col] == Cell::Rod;
+        let changed = self.layout.cells[row][col] != cell;
         // 缓存块重放或换成别的方块后重新可用。
         if cell != Cell::Coolant || self.layout.cells[row][col] != Cell::Coolant || fresh {
             self.spent_coolant &= !bit(row, col);
         }
         self.layout.cells[row][col] = cell;
-        if cell != Cell::Rod {
+        if !cell.wears() {
             self.life[row][col] = 0;
-        } else if !was_rod || fresh {
+        } else if changed || fresh {
             self.life[row][col] = ROD_LIFE_HALF_MS;
         }
         // 加固板数量变了，堆壳容量与四条温度线跟着变：把热量夹回容量，模式追到新的线上。
@@ -92,7 +92,7 @@ impl Core {
     pub fn take_spent(&mut self, row: usize, col: usize) -> bool {
         if row >= ROWS
             || col >= COLS
-            || self.layout.cells[row][col] != Cell::Rod
+            || !self.layout.cells[row][col].is_rod()
             || self.life[row][col] != 0
         {
             return false;
