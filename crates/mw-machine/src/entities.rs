@@ -63,6 +63,8 @@ pub struct BlockEntities {
     warmups: BTreeMap<BlockId, u64>,
     /// 机器方块的换产清洗表；没登记的机器换配方不用洗。
     flushes: BTreeMap<BlockId, std::sync::Arc<BTreeMap<u32, u64>>>,
+    /// 机器方块里要拉开距离的配方。
+    standoffs: BTreeMap<BlockId, std::sync::Arc<std::collections::BTreeSet<u32>>>,
     pub(crate) bodies: crate::bodies::Bodies,
     /// 机器方块一批并几份配方；没登记的是一份。
     bulks: BTreeMap<BlockId, u32>,
@@ -100,6 +102,11 @@ impl BlockEntities {
     /// 给机器方块设换产清洗表（配方号到清洗毫秒数）。
     pub fn set_flush(&mut self, block: BlockId, flush: BTreeMap<u32, u64>) {
         self.flushes.insert(block, std::sync::Arc::new(flush));
+    }
+
+    /// 给机器方块设要拉开距离的配方。
+    pub fn set_standoff(&mut self, block: BlockId, recipes: std::collections::BTreeSet<u32>) {
+        self.standoffs.insert(block, std::sync::Arc::new(recipes));
     }
 
     /// 给机器方块设一批并几份配方，新放下和读回的机器都按它开工。
@@ -254,6 +261,7 @@ impl BlockEntities {
                 .with_tanks(&kind.tanks_in, &kind.tanks_out)
                 .with_warmup(self.warmups.get(&base).copied().unwrap_or(0))
                 .with_flush(self.flushes.get(&base).cloned().unwrap_or_default())
+                .with_standoff(self.standoffs.get(&base).cloned().unwrap_or_default())
                 .with_world_input(world_input)
                 .with_controlled(controlled);
                 machine.world_blocked = world_input.is_some();

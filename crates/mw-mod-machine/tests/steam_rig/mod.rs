@@ -18,6 +18,11 @@ pub fn place(device: &str) -> Workshop {
 
 /// 同 [`place`]，蒸汽机里灌指定的汽。
 pub fn place_fuelled(device: &str, fuel: &str) -> Workshop {
+    place_engine(device, "base:steam_engine_t1", fuel)
+}
+
+/// 同 [`place_fuelled`]，蒸汽机换成指定的一档。
+pub fn place_engine(device: &str, engine: &str, fuel: &str) -> Workshop {
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
     register_shell_blocks(&mut reg).unwrap();
@@ -28,7 +33,7 @@ pub fn place_fuelled(device: &str, fuel: &str) -> Workshop {
     world.insert_chunk(BlockPos::new(0, 1, 1).chunk(), Chunk::filled(AIR));
     world.drain_events();
     for (pos, name) in [
-        (ENGINE, "base:steam_engine_t1"),
+        (ENGINE, engine),
         (BlockPos::new(1, 1, 1), "base:drive_shaft"),
         (SPOT, device),
     ] {

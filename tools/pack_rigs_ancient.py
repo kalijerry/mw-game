@@ -117,7 +117,7 @@ def shaking_table_t2():
     return rig((1, 1, 1), group(still), moving(riffles, jerk), moving(wheel("z", (1.5, 9, 0), 2.5, (3.5, 4.8), "cast", "bright", spokes=4, sides=10), spin("z", (1.5, 9, 0), 500)))
 
 
-def jig_t3():
+def jig_t2():
     """Two water boxes side by side whose pistons pulse out of step, with a screw lifting the heavies."""
     still = [box(1, 0, 3, 31, 4, 29, "graphite"), *trough(2, 4, 4, 16, 18, 24, "green_rivet"), *trough(16, 4, 4, 30, 18, 24, "green_rivet"),
              box(3, 5, 5, 15, 15, 23, "water"), box(17, 5, 5, 29, 15, 23, "water"), box(2, 18, 25, 30, 24, 29, "steel_rivet"), box(4, 24, 25, 6, 30, 29, "steel_rivet"), box(26, 24, 25, 28, 30, 29, "steel_rivet"),
@@ -143,7 +143,7 @@ def flotation_t3():
     return rig((3, 2, 2), group(still), group(froth, when=RUN), *stir)
 
 
-def roaster_t3():
+def roaster_t2():
     """A brick hearth drum turning slowly over its fire, with a stack at one end."""
     at = (0, 16, 16)
     still = [box(2, 0, 6, 30, 7, 26, "brick"), box(3, 7, 7, 7, 11, 25, "cast"), box(21, 7, 7, 25, 11, 25, "cast"), box(26, 7, 8, 32, 22, 24, "brick"),
@@ -156,5 +156,5 @@ def roaster_t3():
 
 ICONS = True  # items show the rig itself rather than the shared shell and emblem
 RIGS = {make.__name__: make for make in (bone_bench, tanning_vat, lime_pit, lime_kiln, bloomery, crucible_furnace, wheel_blast, shaft_workshop,
-                                          sieve, sieve_t2, shaking_table_t2, jig_t3, flotation_t3, roaster_t3)}
+                                          sieve, sieve_t2, shaking_table_t2, jig_t2, flotation_t3, roaster_t2)}
 BLOCKS = {name: name for name in RIGS}
