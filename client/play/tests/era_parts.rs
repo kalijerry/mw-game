@@ -150,24 +150,16 @@ fn the_hot_line_starts_from_ore_and_the_main_line_does_not_need_it() {
         "long_heavy_nuclide",
         "nuclide_shards",
     ];
-    const NEEDS: [&str; 10] = [
-        "heavy_target_thin",
-        "heavy_target_medium",
-        "heavy_target_thick",
-        "light_ion_ampoule",
-        "neutron_capsule",
-        "heavy_target_station",
-        "nuclide_splitter",
-        "nuclide_latch",
-        "nuclide_fixer",
-        "transfer_tube_t7",
-    ];
+    const NEEDS: &str =
+        "heavy_target_thin heavy_target_medium heavy_target_thick light_ion_ampoule \
+        neutron_capsule heavy_target_station nuclide_splitter nuclide_latch \
+        nuclide_fixer transfer_tube_t7";
     let mut steps = steps(true);
     let all = steps.len();
     steps.retain(|(_, _, out, _)| !out.iter().any(|k| MADE.contains(&k.as_str())));
     assert!(all > steps.len(), "热线产物没登记来源");
     let have = reached(&steps);
-    let short: Vec<_> = NEEDS.iter().filter(|k| !have.contains(**k)).collect();
+    let short: Vec<_> = NEEDS.split(' ').filter(|k| !have.contains(k)).collect();
     assert!(short.is_empty(), "热线开不了工，做不出：{short:?}");
     let lost = lost(&steps);
     assert!(lost.is_empty(), "主线必经的料只能靠热线拿到：{lost:?}");

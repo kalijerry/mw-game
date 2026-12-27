@@ -127,10 +127,7 @@ fn every_state_row_and_button_has_words() {
     let mut magnet = field(0);
     magnet.field = true;
     all.push(furnace_reading(magnet, None, None));
-    for lang in [
-        include_str!("../../../../../../assets/packs/default/lang/zh_cn.txt"),
-        include_str!("../../../../../../assets/packs/default/lang/en_us.txt"),
-    ] {
+    for lang in [mw_core::i18n::BUILTIN_ZH_CN, mw_core::i18n::BUILTIN_EN_US] {
         let has = |key: String| {
             let line = format!("{key} = ");
             assert!(lang.lines().any(|l| l.starts_with(&line)), "缺 {line}");
