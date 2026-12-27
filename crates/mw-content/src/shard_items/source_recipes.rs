@@ -14,6 +14,7 @@ use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 mod orbital;
 mod specialty;
+mod specialty_mix;
 
 /// 基础熔炉的工位名。
 const HEARTH: &str = "furnace";
@@ -106,5 +107,6 @@ pub fn source_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     base.chain(ores)
         .chain(orbital::recipes(exists))
         .chain(specialty::recipes(exists))
+        .chain(specialty_mix::recipes(exists))
         .collect()
 }
