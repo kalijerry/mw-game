@@ -179,6 +179,20 @@
       "quests": {"step": 0, "process": 4, "line": 3, "plant": 1},
       "state": "没有",
       "issue": 5438
+    },
+    {
+      "name": "扇区组件批产",
+      "chain": "各厂专用线 → 分级 → 选配 → 预拼成承力、供能、控制三种扇区",
+      "quests": {"step": 0, "process": 6, "line": 12, "plant": 2},
+      "state": "没有",
+      "issue": 5450
+    },
+    {
+      "name": "分区吊装与试车",
+      "chain": "堆场 → 挪吊机和冷源 → 装扇区 → 单独试 → 合环",
+      "quests": {"step": 0, "process": 6, "line": 7, "plant": 1},
+      "state": "没有",
+      "issue": 5450
     }
   ]
 }
