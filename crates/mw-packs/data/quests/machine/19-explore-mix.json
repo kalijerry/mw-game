@@ -1,0 +1,831 @@
+{
+ "chapters": [
+  {
+   "id": "machine:mix",
+   "title": {
+    "zh": "特产组合",
+    "en": "Specialty blends"
+   },
+   "group": {
+    "zh": "探险",
+    "en": "Exploration"
+   },
+   "icon": "specialty_blue_flax",
+   "order": 192
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:mix_wire",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "漆包线",
+    "en": "Enamelled wire"
+   },
+   "desc": {
+    "zh": "蓝麻裹线、赤丹皮上漆，装配机里两份铜锭出六根线。",
+    "en": "Flax wraps and bark varnish: six wires from two ingots."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_blue_flax",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "specialty_tannin_bark",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_board",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "树脂基板",
+    "en": "Resin boards"
+   },
+   "desc": {
+    "zh": "松脂做基板、磁砂做铁芯，一次装出四块电路。",
+    "en": "Resin base and magnetic sand core make four circuits at once."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_resin_knot",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "specialty_magnet_weed",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_seal",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "藤胶密封",
+    "en": "Vine seals"
+   },
+   "desc": {
+    "zh": "树脂藤配赤丹皮，密封圈翻倍出。",
+    "en": "Resin vine with tannin doubles seal rings."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_resin_vine",
+     "count": 24
+    },
+    {
+     "type": "have",
+     "item": "specialty_tannin_bark",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "part_seal_ring",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_sheet",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "瓜胶胶板",
+    "en": "Gourd rubber"
+   },
+   "desc": {
+    "zh": "胶乳瓜掺泥炭就是胶板，不用先做生胶。",
+    "en": "Latex gourds and peat make rubber sheet without raw rubber."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_latex_gourd",
+     "count": 48
+    },
+    {
+     "type": "have",
+     "item": "specialty_peat_clod",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_rubber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_cloth",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "蜡布",
+    "en": "Waxed cloth"
+   },
+   "desc": {
+    "zh": "蓝麻浸蜡直接成布，省掉纺纱和织机。",
+    "en": "Waxed flax becomes cloth, skipping spinner and loom."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_blue_flax",
+     "count": 48
+    },
+    {
+     "type": "have",
+     "item": "specialty_wax_berry",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_reagent",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "油炭浮选剂",
+    "en": "Oil reagent"
+   },
+   "desc": {
+    "zh": "油穗吸进泥炭，浮选药剂不用硫磺。",
+    "en": "Oil spikes on peat give flotation reagent without sulfur."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_oil_spike",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "specialty_peat_clod",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flotation_reagent",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_glass",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "碱盐玻璃",
+    "en": "Flux glass"
+   },
+   "desc": {
+    "zh": "盐蓬和雪盐花做助熔剂，一份沙出两块玻璃。",
+    "en": "Saltbush and snow salt flux two glass from each sand."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_saltbush",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "specialty_snow_salt",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_plate",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "润滑压板",
+    "en": "Greased plates"
+   },
+   "desc": {
+    "zh": "油和蜡润着辊子，铁锭多压出一半板。",
+    "en": "Oil and wax on the rollers: half again as many plates."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_oil_spike",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "specialty_wax_berry",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_gear",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "砂型齿轮",
+    "en": "Sand-cast gears"
+   },
+   "desc": {
+    "zh": "磁砂配泥炭做砂型，六锭出四个齿轮。",
+    "en": "Magnetic sand and peat moulds: four gears from six ingots."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_magnet_weed",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "specialty_peat_clod",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_smelt",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "泥炭助熔",
+    "en": "Peat smelting"
+   },
+   "desc": {
+    "zh": "盐蓬灰去渣、泥炭还原，四矿出六锭。",
+    "en": "Saltbush ash and peat: six ingots from four ore."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_saltbush",
+     "count": 48
+    },
+    {
+     "type": "have",
+     "item": "specialty_peat_clod",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_shaft",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "桦脂轴",
+    "en": "Birch shafts"
+   },
+   "desc": {
+    "zh": "桦皮缠、松脂粘，一锭铁出八根传动轴。",
+    "en": "Bound in birch and resin, one ingot yields eight shafts."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_birch_curl",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "specialty_resin_knot",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "drive_shaft",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_torch",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "桦蜡火把",
+    "en": "Bark torches"
+   },
+   "desc": {
+    "zh": "蜡果和桦皮卷扎火把，远征不用带煤。",
+    "en": "Wax berries and bark make torches without coal."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_wax_berry",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "specialty_birch_curl",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_rope",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "石楠水柳绳",
+    "en": "Marsh rope"
+   },
+   "desc": {
+    "zh": "石楠和水柳条搓绳，远征营地随采随用。",
+    "en": "Heather and willow twist into rope at camp."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_heather",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "specialty_water_willow",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rope",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_compost",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "花菌浓肥",
+    "en": "Flower compost"
+   },
+   "desc": {
+    "zh": "霜苔、金叶菌、蜜盏花堆在一起，浓肥出得多。",
+    "en": "Frost moss, gilt fungus and nectar cups compost richly."
+   },
+   "pos": [
+    6,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_frost_moss",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "specialty_gilt_fungus",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "specialty_nectar_cup",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer_rich",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_signal",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "赤晶信号线",
+    "en": "Crystal signal wire"
+   },
+   "desc": {
+    "zh": "赤晶掺进铜里，两锭抽出十二段信号线。",
+    "en": "Red crystal in copper draws twelve signal wires."
+   },
+   "pos": [
+    8,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_red_crystal",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "specialty_magnet_weed",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "signal_wire",
+     "count": 24
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_outpost_north",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "北方据点",
+    "en": "Northern outpost"
+   },
+   "desc": {
+    "zh": "松脂、蓝麻、桦皮在寒地建一处中转，送第一批线板过去。",
+    "en": "Ship a first batch of wire and boards north."
+   },
+   "pos": [
+    0,
+    8
+   ],
+   "requires": [
+    "machine:mix_board",
+    "machine:mix_shaft"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "circuit",
+     "count": 64
+    },
+    {
+     "type": "submit",
+     "item": "drive_shaft",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_outpost_wet",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "水乡据点",
+    "en": "Wetland outpost"
+   },
+   "desc": {
+    "zh": "泥炭和胶乳在水边加工，交一批胶板和浮选剂。",
+    "en": "Deliver rubber sheet and reagent from the wetland."
+   },
+   "pos": [
+    3,
+    8
+   ],
+   "requires": [
+    "machine:mix_sheet",
+    "machine:mix_reagent"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "plate_rubber",
+     "count": 32
+    },
+    {
+     "type": "submit",
+     "item": "flotation_reagent",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "part_seal_ring",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_outpost_dry",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "旱地据点",
+    "en": "Dryland outpost"
+   },
+   "desc": {
+    "zh": "盐蓬就地熔铁烧玻璃，成品运回厂里。",
+    "en": "Smelt and fire on the spot, then haul it home."
+   },
+   "pos": [
+    6,
+    8
+   ],
+   "requires": [
+    "machine:mix_glass",
+    "machine:mix_smelt"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "glass",
+     "count": 128
+    },
+    {
+     "type": "submit",
+     "item": "iron_ingot",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_expedition",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "远征补给",
+    "en": "Expedition kit"
+   },
+   "desc": {
+    "zh": "出远门前备齐绳、火把和蜡布。",
+    "en": "Rope, torches and cloth before a long trip."
+   },
+   "pos": [
+    9,
+    8
+   ],
+   "requires": [
+    "machine:mix_rope",
+    "machine:mix_torch",
+    "machine:mix_cloth"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "rope",
+     "count": 32
+    },
+    {
+     "type": "submit",
+     "item": "torch",
+     "count": 128
+    },
+    {
+     "type": "submit",
+     "item": "cloth",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:mix_supply_parts",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "零件班车",
+    "en": "Parts run"
+   },
+   "desc": {
+    "zh": "各据点的线材和齿轮定期发回主厂。",
+    "en": "Regular runs of wire and gears to the main works."
+   },
+   "pos": [
+    0,
+    10
+   ],
+   "requires": [
+    "machine:mix_wire",
+    "machine:mix_gear"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "wire",
+     "count": 128
+    },
+    {
+     "type": "submit",
+     "item": "gear",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t1",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:mix_supply_frame",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "板材班车",
+    "en": "Plate run"
+   },
+   "desc": {
+    "zh": "铁板和密封圈按批回运。",
+    "en": "Plates and seals back in batches."
+   },
+   "pos": [
+    3,
+    10
+   ],
+   "requires": [
+    "machine:mix_plate",
+    "machine:mix_seal"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "iron_plate",
+     "count": 128
+    },
+    {
+     "type": "submit",
+     "item": "part_seal_ring",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "drive_shaft",
+     "count": 64
+    }
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:mix_supply_farm",
+   "chapter": "machine:mix",
+   "title": {
+    "zh": "农地班车",
+    "en": "Field run"
+   },
+   "desc": {
+    "zh": "浓肥和信号线送到农地。",
+    "en": "Compost and signal wire for the fields."
+   },
+   "pos": [
+    6,
+    10
+   ],
+   "requires": [
+    "machine:mix_compost",
+    "machine:mix_signal"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fertilizer_rich",
+     "count": 32
+    },
+    {
+     "type": "submit",
+     "item": "signal_wire",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 64
+    }
+   ],
+   "repeat_ms": 3600000
+  }
+ ]
+}
