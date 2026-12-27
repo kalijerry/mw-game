@@ -17330,6 +17330,16 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:extraction_head": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:extractor_casing_t6": {
       "faces": {
         "all": "tech_hull_shell_glow_t6"
@@ -33833,6 +33843,16 @@
         "front": "tech_hull_control_lines_glow_t5",
         "side": "tech_hull_control_lines_glow_t5",
         "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
+    "base:settler_stage": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
