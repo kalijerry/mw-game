@@ -1,7 +1,7 @@
-//! 简并料链：从熔炼舱的炉灰一路做到超导缆，超导缆进跃迁门能源段。
+//! 简并料链：从熔炼舱的炉灰一路做到超导缆，超导缆做储能塔的稳定器和七档能量口。
 
 #[test]
-fn ash_goes_all_the_way_to_the_gate_power_segment() {
+fn ash_goes_all_the_way_to_the_vault_parts() {
     let (items, recipes) = mw_content::endgame_items().unwrap();
     let key = |id| items.get(id).key.as_str();
     // 每一步恰好一条做法，且吃到上一步的产物。
@@ -9,7 +9,8 @@ fn ash_goes_all_the_way_to_the_gate_power_segment() {
         ("compressed_ash", "star_forge_ash", "dense_compressor"),
         ("degenerate_matter", "compressed_ash", "assembler"),
         ("superconductor_t7", "degenerate_matter", "assembler"),
-        ("warp_seg_power", "superconductor_t7", "assembler"),
+        ("vault_stabilizer", "superconductor_t7", "assembler"),
+        ("vault_port_t7", "superconductor_t7", "assembler"),
     ];
     for (made, from, station) in chain {
         let ways: Vec<_> = (recipes.all().iter())

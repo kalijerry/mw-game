@@ -150,8 +150,8 @@
         "en": "Superconductor"
       },
       "desc": {
-        "zh": "能源段要八根超导缆，两份简并料正好绕出来。",
-        "en": "The power segment takes eight, exactly two units of degenerate matter."
+        "zh": "超导缆用来做储能塔的稳定器和七档能量口。",
+        "en": "Superconductor builds the vault tower stabilizers and its tier 7 port."
       },
       "pos": [
         6,

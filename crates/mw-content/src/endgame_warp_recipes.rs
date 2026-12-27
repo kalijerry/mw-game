@@ -60,7 +60,6 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
             ("drive_t7", 2),
             ("stellar_alloy_ingot", 2),
             ("copper_busbar", 32),
-            ("superconductor_t7", 8),
             ("battery_pack_t2", 4),
             ("solar_panel_t3", 4),
             ("plate_rubber", 32),

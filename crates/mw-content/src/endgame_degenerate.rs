@@ -1,5 +1,5 @@
 //! 简并料链（暂定数值）：熔炼舱把煤致密核烧成炉灰，压缩机压实，装约束环成简并料，再绕七档超导缆。
-//! 超导缆进跃迁门能源段。熔炼舱那一步在 `mw-mod-endgame-site` 的熔炼表里。
+//! 超导缆做储能塔的稳定器和七档能量口；不进跃迁门，免得通关必须建熔星炉。熔炼舱那一步在 `mw-mod-endgame-site` 的熔炼表里。
 
 use crate::shard_items::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
 use serde_json::{json, Value};
@@ -20,7 +20,7 @@ type Step = (
     u64,
     &'static [(&'static str, u64)],
 );
-const STEPS: [Step; 4] = [
+const STEPS: [Step; 6] = [
     (
         "dense_compressor",
         "compressed_ash",
@@ -48,6 +48,18 @@ const STEPS: [Step; 4] = [
             ("stellar_alloy_ingot", 1),
             ("catalyst_alloy_wire", 4),
         ],
+    ),
+    (
+        "assembler",
+        "vault_stabilizer",
+        1,
+        &[("casing_t7", 2), ("superconductor_t7", 2)],
+    ),
+    (
+        "assembler",
+        "vault_port_t7",
+        1,
+        &[("casing_t7", 1), ("drive_t7", 1), ("superconductor_t7", 4)],
     ),
 ];
 
