@@ -86,7 +86,7 @@ fn rite_chapter_is_complete_and_listed() {
         .unwrap();
     let quests: Vec<_> = book.quests().filter(|q| q.chapter == chapter.id).collect();
     assert_eq!(quests.len(), 39);
-    let lang = include_str!("../../../assets/packs/default/lang/zh_cn.txt");
+    let lang = mw_core::i18n::BUILTIN_ZH_CN;
     let names: std::collections::BTreeMap<_, _> = lang
         .lines()
         .filter_map(|l| l.strip_prefix("item.")?.split_once(" = "))

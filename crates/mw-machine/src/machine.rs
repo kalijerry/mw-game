@@ -1,6 +1,7 @@
 use crate::bulk::scaled;
 use crate::gate::GateRef;
 use crate::inventory::Inventory;
+use crate::recipe::Product;
 use crate::recipe::{FluidId, ItemId, Mode, Recipe};
 use mw_logistics::client::Shared;
 use mw_logistics::store::Tank;
@@ -104,7 +105,7 @@ pub struct Machine {
     /// 旁边缺配套，见 [`Machine::set_unserved`]；不入档，宿主按自己的状态设定。
     pub(crate) unserved: bool,
     /// 暂时开不了的工序（按出料认），见 [`Machine::set_withheld`]；不入档。
-    pub(crate) withheld: Vec<Vec<ItemId>>,
+    pub(crate) withheld: Vec<Product>,
     /// 照到工位上的激光，见 [`Machine::set_beam`]；不入档，宿主按光路设定。
     pub(crate) beam: Option<Beam>,
     /// 被调度控制器停着；不入档，由控制器按自己的状态设定。

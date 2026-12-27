@@ -64,6 +64,7 @@ mod tests {
         crate::content_shell::COKE_CHEM_JSON,
         crate::content_shell::TIMBER_CHEM_JSON,
         crate::content_shell::OPTICS_CHEM_JSON,
+        crate::content_shell::SERVER_CHEM_JSON,
         crate::content_shell::COLD_CHEM_JSON,
         crate::content_shell::EXTRACTION_CHEM_JSON,
         crate::content_shell::STEAM_WATER_JSON,

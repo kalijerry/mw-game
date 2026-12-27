@@ -1,0 +1,14 @@
+board_press 1 1 1
+#
+
+dimm_line 1 1 1
+#
+
+psu_bench 1 1 1
+#
+
+coldplate_furnace 1 1 1
+#
+
+mainboard_line 1 1 1
+#
