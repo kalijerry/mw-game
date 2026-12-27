@@ -82,6 +82,9 @@ pub struct FluidGeneratorDef {
 pub struct ReagentDef {
     pub fluid: String,
     pub permille: u64,
+    /// A product only: drop what the tank cannot take instead of stopping.
+    #[serde(default)]
+    pub vent: bool,
 }
 
 /// A block that joins cables of `high_tier` and the tier below.

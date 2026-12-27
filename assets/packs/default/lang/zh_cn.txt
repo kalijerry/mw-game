@@ -2894,6 +2894,7 @@ play.fluid.residue_k2 = 残液 K2
 play.fluid.residue_k3 = 残液 K3
 play.fluid.residue_k4 = 残液 K4
 play.fluid.steam = 蒸汽
+play.fluid.exhaust_gas = 燃气废气
 play.fluid.sulfur_solution = 硫溶液
 play.fluid.warm_water = 温水
 play.fluid.waste_solvent = 废溶剂
