@@ -13,6 +13,12 @@ impl Wildlife {
         self.actors.book().get(id).copied()
     }
 
+    /// 某个编号的种类名；台账里没有时为空。
+    pub(in crate::authority) fn kind_name(&self, id: u64) -> Option<String> {
+        let kind = self.actor_record(id)?.kind;
+        self.actors.names().name(kind).map(str::to_owned)
+    }
+
     /// 台账里某个编号是不是指定种类。
     pub(in crate::authority) fn is_kind(&self, id: u64, kind: &str) -> bool {
         let handle = self.actors.names().handle(kind);

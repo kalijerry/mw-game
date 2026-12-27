@@ -81,7 +81,8 @@ pub(super) fn execute_command(
         }
     }
     // 只有在写入前确定不执行，且把结论封存在原操作号下，才允许查询返回 NotExecuted。
-    match cmd {
+    let watch = super::quest::watch::before(st, player, cmd);
+    let done = match cmd {
         AuthorityCommand::PlaceBlock { .. } => {
             super::exec_place::run_place(st, ticket, (player, op, digest), cmd, now)
         }
@@ -174,7 +175,11 @@ pub(super) fn execute_command(
         | AuthorityCommand::Container { .. } => {
             super::exec_act::run_act(st, ticket, (player, op, digest), cmd, now)
         }
+    };
+    if done.is_ok() {
+        super::quest::watch::after(st, player, watch);
     }
+    done
 }
 
 /// 放置 `base:air` 即旧客户端的挖掘：转成不核对区块修订的 Break，命中面取 +y。
