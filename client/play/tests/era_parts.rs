@@ -132,6 +132,21 @@ fn no_main_line_part_needs_a_side_line() {
 
 /// 反复推演，返回做不出的主材料、核心部件和跃迁门。
 fn lost(steps: &[Step]) -> Vec<String> {
+    let have = reach(steps);
+    let mut lost: Vec<String> = (ERAS.iter())
+        .flat_map(|(era, keys)| keys.iter().map(move |k| (*era, *k)))
+        .filter(|(_, k)| !have.contains(*k))
+        .map(|(era, k)| format!("{era}：{k}"))
+        .collect();
+    let parts = PARTS
+        .iter()
+        .flat_map(|p| (1..=7).map(move |t| format!("{p}_t{t}")));
+    lost.extend(parts.filter(|k| !have.contains(k)));
+    lost
+}
+
+/// 反复推演，返回做得出的全部物品。
+fn reach(steps: &[Step]) -> BTreeSet<String> {
     let mut have = BTreeSet::<&str>::new();
     let mut fluids = BTreeSet::from(["water"]);
     loop {
@@ -148,16 +163,31 @@ fn lost(steps: &[Step]) -> Vec<String> {
             break;
         }
     }
-    let mut lost: Vec<String> = (ERAS.iter())
-        .flat_map(|(era, keys)| keys.iter().map(move |k| (*era, *k)))
-        .filter(|(_, k)| !have.contains(k))
-        .map(|(era, k)| format!("{era}：{k}"))
-        .collect();
-    let parts = PARTS
-        .iter()
-        .flat_map(|p| (1..=7).map(move |t| format!("{p}_t{t}")));
-    lost.extend(parts.filter(|k| !have.contains(k.as_str())));
-    lost
+    have.into_iter().map(str::to_owned).collect()
+}
+
+#[test]
+fn every_contract_item_is_made_on_the_main_line() {
+    let have = reach(&steps(false));
+    // 货格里报的是正式物品键；清单里写别名，这项货就永远交不齐。
+    let items = mw_play::default_items().unwrap().0;
+    let mut missing = BTreeSet::new();
+    for contract in mw_factory_host::builtin_book().unwrap().contracts() {
+        for lot in contract.phases.iter().flat_map(|p| &p.lots) {
+            let wanted = lot.specs.iter().flat_map(|s| s.items.keys());
+            missing.extend(
+                wanted
+                    .chain(lot.swap.keys())
+                    .filter(|k| {
+                        let real = items.id(k).map(|id| items.get(id).key.as_str());
+                        real != Some(k.as_str())
+                            || (!have.contains(*k) && !lot.swap.contains_key(*k))
+                    })
+                    .cloned(),
+            );
+        }
+    }
+    assert!(missing.is_empty(), "合同要的货主线做不出来：{missing:?}");
 }
 
 #[test]

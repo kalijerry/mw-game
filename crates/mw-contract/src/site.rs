@@ -12,7 +12,9 @@ fn gap_sq(a: Pos, b: Pos) -> u128 {
 /// 这个位置够不够格当 `rule` 的工地。
 pub(crate) fn fits(rule: &SiteRule, office: Pos, at: Pos, water: bool) -> bool {
     let need = u128::from(rule.distance);
-    gap_sq(office, at) >= need * need && (water || !rule.water)
+    gap_sq(office, at) >= need * need
+        && (water || !rule.water)
+        && rule.altitude.is_none_or(|y| at[1] >= y)
 }
 
 /// 朝向 `turn`（0 北、1 东、2 南、3 西）下，台子右、背方向的偏移换成世界偏移。
@@ -89,5 +91,23 @@ impl Board {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_highland_site_refuses_low_ground_however_far() {
+        let rule = SiteRule {
+            distance: 16,
+            water: false,
+            altitude: Some(90),
+            crate_item: "crate".to_owned(),
+        };
+        assert!(!fits(&rule, [0, 64, 0], [500, 89, 0], false));
+        assert!(fits(&rule, [0, 64, 0], [500, 90, 0], false));
+        assert!(!fits(&rule, [0, 64, 0], [15, 200, 0], false));
     }
 }

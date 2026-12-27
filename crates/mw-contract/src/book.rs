@@ -75,6 +75,9 @@ pub struct SiteRule {
     /// 工地台旁边要有水。
     #[serde(default)]
     pub water: bool,
+    /// 工地台至少要在这个高度（高原选址）。
+    #[serde(default)]
+    pub altitude: Option<i64>,
     /// 成套箱的物品键。
     pub crate_item: String,
 }

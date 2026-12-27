@@ -89,7 +89,7 @@ pub use docks::DockSpot;
 pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_LABEL_LOOKS};
 pub use mw_filter::SCRIPT_PREFIX;
 pub use mw_logistics::tag_look::TagLook;
-pub use mw_mod_contract::SIGNALS as CONTRACT_SIGNALS;
+pub use mw_mod_contract::{builtin_book, SIGNALS as CONTRACT_SIGNALS};
 pub use mw_mod_contract::{
     Kind as ContractKind, LotView, OfficeState, OfficeView as ContractView, Sample, SiteState,
     SiteView as ContractSiteView,

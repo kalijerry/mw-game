@@ -127,6 +127,9 @@ pub fn contract_page(view: &OfficeView) -> SitePage {
         if rule.water {
             page.key("contract_water", "contract_water_needed".to_owned());
         }
+        if let Some(y) = rule.altitude {
+            page.text("contract_altitude".into(), y.to_string());
+        }
         page.text(
             format!("contract_need:{}", rule.crate_item),
             view.crates.to_string(),
