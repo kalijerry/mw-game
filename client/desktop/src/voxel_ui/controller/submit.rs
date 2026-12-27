@@ -1,9 +1,6 @@
 //! 在排入任何操作前核对完整程序、设备名和名额。
 use super::{tr, tr_args, Names, Panel, Program, NAME, PROGRAM};
-use mw_program::to_luau;
-
-// 与控制器规则 MAX_LABELLED 对齐，桌面入口不直接依赖控制器运行时。
-const MAX_LABELLED: usize = 128;
+use mw_program::{to_luau, MAX_LABELLED};
 
 impl Panel {
     pub(super) fn name_error(&self) -> Option<String> {
