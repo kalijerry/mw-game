@@ -40,6 +40,18 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 - 各已完成里程碑的游戏时间与墙钟时间分布（P50 / P99 / 最大值）；
 - 卡死/失败阶段分布与逐条失败坐标明细（64 位 `Coord`）。
 
+## 给一个时代加里程碑
+
+默认模式的里程碑表在 `client/autoplay/src/goals.rs`，`--mode factory` 的在 `goals_factory.rs`。一步一行：
+
+```rust
+goal("蒸汽", "黄铜锭", &[("ingot_brass", 4)], 60),
+```
+
+依次是时代、里程碑名、要拿到手的物品键和数量、游戏内分钟时限。怎么做出来不用写：来源表从方块掉落和配方里自动翻。
+加完用 `--from 里程碑名 --until 里程碑名` 单独验这一步；做不出时报告的“结果”一栏写着缺什么。
+整座厂的产物代玩还建不出来（#4997）。
+
 ## 明细表入库
 
 批跑的单种子 JSON 汇成表，写到 `docs/design/content/volume/autoplay/`（时代、里程碑、做成率、游戏内用时、死亡、
