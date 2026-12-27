@@ -122,10 +122,7 @@ impl VoxelGame {
                 let Some(cell) = cell else {
                     return note(notes, "play.build.no_target");
                 };
-                if self.build.corners.len() >= 2 {
-                    self.build.corners.clear();
-                }
-                self.build.corners.push(cell);
+                self.mark_corner(cell);
                 note(notes, "play.build.corner");
             }
             BuildCommand::Clear => {
@@ -164,6 +161,14 @@ impl VoxelGame {
         let area = self.selected()?;
         self.build.corners.clear();
         Some(area)
+    }
+
+    /// 记一个角；已有两个角时重新开始。
+    pub(crate) fn mark_corner(&mut self, cell: BlockPos) {
+        if self.build.corners.len() >= 2 {
+            self.build.corners.clear();
+        }
+        self.build.corners.push(cell);
     }
 
     pub(crate) fn selected(&self) -> Option<(BlockPos, BlockPos)> {
