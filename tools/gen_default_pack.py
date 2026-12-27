@@ -139,6 +139,8 @@ MORE_ITEMS += ("anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium
                "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot", "retted_fiber", "fine_yarn", "canvas", "filter_cloth", "insulating_tape", "drive_belt", "bleached_cloth", "well_bit_soft", "well_bit_medium", "well_bit_hard", "well_mud_light", "well_mud_heavy", "well_casing", "well_gauge", "ferrosilicon", "ingot_silicon_steel", "silicon_steel_hot", "silicon_sheet_thick", "silicon_sheet_thin", "silicon_sheet_motor", "silicon_sheet_motor_thin", "silicon_sheet_oriented", "stator_lamination", "rotor_lamination", "stator_lamination_thin", "rotor_lamination_thin", "silicon_scrap", "motor_core", "motor_core_thin", "transformer_core", "insulating_varnish", "heat_varnish", "silicone_varnish", "enameled_copper", "enameled_aluminum", "coil_copper", "coil_aluminum", "winding_untested_copper", "winding_untested_aluminum", "winding_copper", "winding_aluminum", "winding_heat", "winding_silicone", "motor_bearing", "motor_raw", "motor_constant", "motor_hoist", "motor_speed", "lifting_magnet")
 
 
+MORE_ITEMS += ("zircon_sand", "sponge_zirconium", "zircaloy_tube", "hafnium_ingot", "nuclear_graphite", "borax", "boron_carbide")  # 裂变堆芯材料
+
 def shard_item_keys():
     """Keys of every shard item entry; a data dependency only."""
     keys = []

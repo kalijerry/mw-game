@@ -1051,6 +1051,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:borax",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:boron_carbide",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:boule_glass",
       "texture": "item/copper_ingot"
     },
@@ -5063,6 +5071,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:hafnium_ingot",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:hammer",
       "texture": "item/parcel"
     },
@@ -6609,6 +6621,10 @@
     {
       "key": "base:node_tuner_regen",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:nuclear_graphite",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:nut",
@@ -10007,6 +10023,10 @@
       "texture": "item/spice_herb"
     },
     {
+      "key": "base:sponge_zirconium",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:spore_bulb",
       "texture": "item/spore_bulb"
     },
@@ -12373,6 +12393,14 @@
     {
       "key": "base:zinc_ore",
       "texture": "item/zinc_ore"
+    },
+    {
+      "key": "base:zircaloy_tube",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:zircon_sand",
+      "texture": "item/iron_dust"
     }
   ]
 }

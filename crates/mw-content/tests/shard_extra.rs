@@ -149,6 +149,11 @@ fn no_key_collides_with_industry_shards_or_each_other() {
 }
 
 const CUBES: &[&str] = &[
+    "fission_fuel_rod_zr",
+    "fission_graphite",
+    "fission_control_boron",
+    "fission_control_hafnium",
+    "fission_shield",
     "contract_desk",
     "contract_bench",
     "contract_site",

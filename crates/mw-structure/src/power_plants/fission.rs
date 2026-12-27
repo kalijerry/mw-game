@@ -28,6 +28,16 @@ pub const SINK_BLOCK: &str = "base:fission_heat_sink";
 pub const PLATING_BLOCK: &str = "base:fission_plating";
 /// 冷却剂缓存块方块：放进堆芯井的一格，应急吸热一次。
 pub const COOLANT_CELL_BLOCK: &str = "base:fission_coolant_cell";
+/// 锆包壳燃料棒方块。
+pub const ZIRC_ROD_BLOCK: &str = "base:fission_fuel_rod_zr";
+/// 核级石墨慢化块方块。
+pub const GRAPHITE_BLOCK: &str = "base:fission_graphite";
+/// 碳化硼控制棒方块。
+pub const BORON_CONTROL_BLOCK: &str = "base:fission_control_boron";
+/// 铪控制棒方块。
+pub const HAFNIUM_CONTROL_BLOCK: &str = "base:fission_control_hafnium";
+/// 含硼屏蔽块方块。
+pub const SHIELD_BLOCK: &str = "base:fission_shield";
 /// 堆芯蒸汽口方块：把散热片带不走的热烧成蒸汽。
 pub const STEAM_PORT_BLOCK: &str = "base:fission_steam_port_t3";
 /// 进水口相对控制器的位置，设备朝北。
@@ -44,6 +54,11 @@ pub(super) fn block_names() -> Vec<String> {
             SINK_BLOCK,
             PLATING_BLOCK,
             COOLANT_CELL_BLOCK,
+            ZIRC_ROD_BLOCK,
+            GRAPHITE_BLOCK,
+            BORON_CONTROL_BLOCK,
+            HAFNIUM_CONTROL_BLOCK,
+            SHIELD_BLOCK,
             STEAM_PORT_BLOCK,
             FLUID_IN_BLOCK,
         ]
