@@ -67,6 +67,7 @@ pub struct PowerBlocks {
     /// Feeds already running, by position: (machine id, grid source).
     /// Blocks that count as flowing liquid.
     liquids: BTreeSet<BlockId>,
+    races: race::Races,
     heat: BTreeSet<BlockId>,
     /// Natural steam vents, read by geothermal wells.
     vents: BTreeSet<BlockId>,
@@ -87,6 +88,7 @@ mod drive;
 mod free;
 mod fuel;
 mod harness;
+mod race;
 mod site;
 mod site_terminal;
 pub use site_terminal::{SiteKind, SiteSpec};

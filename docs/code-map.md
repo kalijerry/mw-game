@@ -191,6 +191,7 @@
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |
 | `mw-mod-antimatter` | 世界里的打靶点和磁阱 | [src/lib.rs](../crates/mw-mod-antimatter/src/lib.rs) |  |
+| `mw-millrace` | 水渠送水：给一张水渠格子表，算每架轮子分到多少水、落多深 | [src/lib.rs](../crates/mw-millrace/src/lib.rs) |  |
 | `mw-mod-beam` | 世界里的束线：认出离子源、管道、磁铁和终端，沿着方块追一遍，告诉宿主哪些终端收得到束 | [src/lib.rs](../crates/mw-mod-beam/src/lib.rs) | kalijerry |
 | `mw-mod-bioprocess` | 神经机架的算力出口：认出世界里的汇聚交换机柜和神经机架，按布局规则给库网算力 | [src/lib.rs](../crates/mw-mod-bioprocess/src/lib.rs) |  |
 | `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) | kalijerry |

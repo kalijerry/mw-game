@@ -15,6 +15,7 @@ use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 mod bronze;
 mod early;
 use super::iron_age_recipes;
+use super::waterwork_recipes;
 mod lime;
 mod water_mill;
 pub(super) use lime::wall;
@@ -180,7 +181,8 @@ const ROWS: &[Row] = &[
 ];
 
 fn usable(exists: &impl Fn(&str) -> bool) -> impl Iterator<Item = &'static Row> + '_ {
-    ROWS.iter().chain(iron_age_recipes::IRON).filter(move |r| {
+    let rows = ROWS.iter().chain(iron_age_recipes::IRON);
+    rows.chain(waterwork_recipes::TRIP).filter(move |r| {
         r.inputs.iter().all(|(k, _)| exists(k))
             && exists(r.main.0)
             && r.side.is_none_or(|(k, _)| exists(k))

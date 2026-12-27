@@ -15520,6 +15520,16 @@
       },
       "model": "faces"
     },
+    "base:earth_race": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:electrolyzer_t1": {
       "faces": {
         "down": "electrolyzer_t1_top",
@@ -23039,6 +23049,16 @@
       },
       "model": "faces"
     },
+    "base:lined_race": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:liquefier_t2": {
       "emission": 0.35,
       "faces": {
@@ -24232,6 +24252,16 @@
     "base:outcrop_uranium": {
       "faces": {
         "all": "ore_uranium"
+      },
+      "model": "faces"
+    },
+    "base:overshot_wheel": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
       },
       "model": "faces"
     },
@@ -50409,6 +50439,16 @@
       },
       "model": "faces",
       "rig": "trim_tester"
+    },
+    "base:trip_hammer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
     },
     "base:trophy_plaque": {
       "faces": {
