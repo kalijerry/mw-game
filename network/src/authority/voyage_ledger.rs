@@ -4,14 +4,18 @@
 use super::handoff_hook::Part;
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, ensure, Result};
+use mw_coord::Coord;
 use mw_save::StateStore;
 use mw_voyage::freight::PERIOD_MS;
+use mw_voyage::outpost::{Interior, Outpost};
 use mw_voyage::station::Station;
 use std::collections::BTreeMap;
 
 /// 日志域名，也是存档域名。
 pub(super) const DOMAIN: &str = "authority-voyage";
 pub(super) type Stations = BTreeMap<String, Station>;
+/// 一座前哨：维度名和控制台位置。
+pub(super) type SiteKey = (String, [Coord; 3]);
 
 /// 全部维度的远行站点和货运时钟。
 #[derive(Default)]
@@ -26,7 +30,11 @@ pub(super) struct VoyageHost {
     /// 外域里各玩家的防护额度。只在内存里：重开服务器按满额算。
     pub(super) gauges: BTreeMap<u64, mw_voyage::protect::Gauge>,
     /// 取过电的能量簇。同样只在内存里：重开服务器按满储能算。
-    pub(super) clusters: BTreeMap<[mw_coord::Coord; 3], mw_voyage::reef::Charge>,
+    pub(super) clusters: BTreeMap<[Coord; 3], mw_voyage::reef::Charge>,
+    /// 各前哨的生保账，随账存盘。
+    pub(super) outposts: BTreeMap<SiteKey, Outpost>,
+    /// 上一秒查到的气密舱室，只在内存里；还能庇护人的才留着。
+    pub(super) rooms: BTreeMap<SiteKey, Interior>,
 }
 
 impl VoyageHost {
@@ -41,7 +49,7 @@ impl VoyageHost {
     pub(super) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
         // 没用过远行的服务器不多写一个域。
         if self.rev > 0 {
-            let bytes = encode(self.rev, self.clock(), &self.stations);
+            let bytes = encode(self.rev, self.clock(), &self.stations, &self.outposts)?;
             store.write_state(DOMAIN, &bytes)?;
         }
         Ok(())
@@ -69,23 +77,26 @@ impl VoyageHost {
             let station = Station::decode(take(len)?).map_err(|e| anyhow!(e))?;
             stations.insert(dim, station);
         }
+        let len = u32::from_le_bytes(take(4)?.try_into()?) as usize;
+        let outposts: Vec<(SiteKey, Outpost)> = serde_json::from_slice(take(len)?)?;
         ensure!(rest.is_empty(), "{DOMAIN} 记录长度不对");
         // 存档点之后靠日志找回的账可能比存下的时钟新：时钟不能落在账的后面。
         let booked = stations.values().map(|s| s.freight.next_ms);
         let booked = booked.map(|t| t.saturating_sub(PERIOD_MS)).max();
         self.base_ms = self.base_ms.max(clock).max(booked.unwrap_or(0));
         (self.rev, self.stations) = (rev, stations);
+        self.outposts = outposts.into_iter().collect();
         Ok(())
     }
 
     /// 换成 `next` 的日志部分。写进日志之后调 [`Self::apply`]。
-    pub(super) fn part(&self, next: &Stations) -> Part {
-        Part {
+    pub(super) fn part(&self, next: &Stations) -> Result<Part> {
+        Ok(Part {
             name: DOMAIN.to_owned(),
             pre: self.rev,
             post: self.rev + 1,
-            stage: encode(self.rev + 1, self.clock(), next),
-        }
+            stage: encode(self.rev + 1, self.clock(), next, &self.outposts)?,
+        })
     }
 
     pub(super) fn apply(&mut self, next: Stations) {
@@ -94,7 +105,12 @@ impl VoyageHost {
     }
 }
 
-fn encode(rev: u64, clock: u64, stations: &Stations) -> Vec<u8> {
+fn encode(
+    rev: u64,
+    clock: u64,
+    stations: &Stations,
+    outposts: &BTreeMap<SiteKey, Outpost>,
+) -> Result<Vec<u8>> {
     let mut out = Vec::new();
     out.extend(rev.to_le_bytes());
     out.extend(clock.to_le_bytes());
@@ -106,7 +122,10 @@ fn encode(rev: u64, clock: u64, stations: &Stations) -> Vec<u8> {
         out.extend((bytes.len() as u32).to_le_bytes());
         out.extend(bytes);
     }
-    out
+    let sites = serde_json::to_vec(&outposts.iter().collect::<Vec<_>>())?;
+    out.extend((sites.len() as u32).to_le_bytes());
+    out.extend(sites);
+    Ok(out)
 }
 
 /// 重放日志里的整份账。

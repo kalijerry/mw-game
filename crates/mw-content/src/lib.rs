@@ -87,6 +87,7 @@ mod steelworks_items;
 pub mod survival;
 mod topics;
 mod waterworks_items;
+mod welding_items;
 pub mod whole_machines;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};

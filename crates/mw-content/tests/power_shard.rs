@@ -11,6 +11,7 @@ fn table_holds_fuel_generators_and_transformers() {
         [
             "bus",
             "cables",
+            "converters",
             "diodes",
             "earth_races",
             "fluid_generators",

@@ -39,6 +39,7 @@ mod step;
 #[cfg(test)]
 mod survival_tests;
 mod water;
+mod welding;
 
 use list::PLANTS;
 pub(crate) use lookup::{halls_for, plant_name};
@@ -141,6 +142,9 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             }
             if step.long {
                 out.long.insert(out.devices.len());
+            }
+            if step.isolated {
+                out.isolated.insert(out.devices.len());
             }
             match step.zone {
                 Zone::Plain => {}

@@ -1,0 +1,15 @@
+{
+ "fluid_recipes": [
+  {"key": "sic_synthesis", "station": "chem_controller", "min_tier": 3, "items": [["powder_silicon", 4], ["graphite_powder", 4]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["sic_powder", 8]], "time_ms": 16000, "energy": 960},
+  {"key": "sic_growth", "station": "foundry_controller_t3", "min_tier": 4, "items": [["sic_powder", 8]], "inputs": [["nitrogen", 2000]], "outputs": [], "item_outputs": [["sic_boule", 1]], "time_ms": 128000, "energy": 30720},
+  {"key": "sic_slicing", "station": "chem_controller", "min_tier": 4, "items": [["sic_boule", 1]], "inputs": [["water", 1000]], "outputs": [], "item_outputs": [["sic_wafer", 8], ["sic_kerf", 4]], "time_ms": 32000, "energy": 1920},
+  {"key": "sic_kerf_recovery", "station": "chem_controller", "min_tier": 4, "items": [["sic_kerf", 4]], "inputs": [["water", 500]], "outputs": [], "item_outputs": [["sic_powder", 2]], "time_ms": 8000, "energy": 480},
+  {"key": "sic_epitaxy", "station": "chem_controller", "min_tier": 4, "items": [["sic_wafer", 8]], "inputs": [["hydrogen", 1000]], "outputs": [], "item_outputs": [["sic_epi_wafer", 8]], "time_ms": 32000, "energy": 3840},
+  {"key": "sic_implant", "station": "chem_controller", "min_tier": 5, "items": [["sic_epi_wafer", 8]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["sic_die", 8]], "time_ms": 16000, "energy": 3840},
+  {"key": "sic_metallise", "station": "foundry_controller_t3", "min_tier": 5, "items": [["sic_die", 8], ["ingot_silver", 1]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["sic_die_metal", 8]], "time_ms": 16000, "energy": 1920},
+  {"key": "sic_press_pack", "station": "foundry_controller_t3", "min_tier": 5, "items": [["sic_die_metal", 8], ["copper_plate", 4]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["sic_module_blank", 8]], "time_ms": 16000, "energy": 1920},
+  {"key": "sic_burn_in", "station": "chem_controller", "min_tier": 5, "items": [["sic_module_blank", 8]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["power_module_sic", 8]], "time_ms": 64000, "energy": 15360},
+  {"key": "si_power_module", "station": "foundry_controller_t3", "min_tier": 3, "items": [["slice_silicon", 4], ["copper_plate", 4], ["ingot_silver", 1]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["power_module_si", 8]], "time_ms": 32000, "energy": 1920},
+  {"key": "recover_power_scrap", "station": "foundry_controller_t3", "min_tier": 3, "items": [["power_scrap", 4]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["copper_ingot", 3], ["ingot_silver", 1]], "time_ms": 8000, "energy": 480}
+ ]
+}

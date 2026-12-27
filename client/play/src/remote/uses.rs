@@ -21,6 +21,7 @@ fn voyage_block(name: &str) -> bool {
         || name == mw_voyage::structures::CARGO_CONSOLE
         || Ship::of_console(name).is_some()
         || mw_voyage::reef::is_cluster(name)
+        || name == mw_voyage::outpost::CONSOLE
 }
 
 impl VoxelGame {
