@@ -34,7 +34,7 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("oxide_praseodymium", "氧化镨", 0x80_b0_70),
     ("oxide_samarium", "氧化钐", 0xe0_c8_b8),
     ("oriented_compact", "取向磁坯", 0x68_68_74),
-    ("magnet_samarium", "钐钴磁钢", 0x78_70_60),
+    ("magnet_samarium", "钐铁磁钢", 0x78_70_60),
     ("magnetic_bearing", "磁悬浮轴承", 0x90_a8_c0),
 ];
 
@@ -96,7 +96,7 @@ const RECIPES: &[Row] = &[
         "assemble_samarium_magnet",
         "assembler",
         ("magnet_samarium", 1),
-        &[("oxide_samarium", 1), ("powder_cobalt", 2)],
+        &[("oxide_samarium", 1), ("iron_dust", 2)],
         4000,
     ),
     (
@@ -131,7 +131,7 @@ pub(super) const NEEDED_BY: &[(&str, &str, u32)] = &[
     ("wafer_stepper_t5", "powder_ruthenium", 4),
     ("wafer_saw_t6", "powder_osmium", 4),
     ("stacker_crane_t4", "motor_rare_earth", 2),
-    ("stacker_crane_t4", "magnetic_bearing", 2),
+    ("wafer_saw_t6", "magnetic_bearing", 2),
 ];
 
 /// 给已生成的设备配方补上 [`NEEDED_BY`] 的料，再接上本文件的固体工序。

@@ -176,7 +176,7 @@ fn fine_fractions_feed_oriented_and_samarium_magnets() {
     );
     step(
         "base:assembler_t2",
-        &[("oxide_samarium", 1), ("powder_cobalt", 2)],
+        &[("oxide_samarium", 1), ("iron_dust", 2)],
         None,
         &[("magnet_samarium", 1)],
     );
