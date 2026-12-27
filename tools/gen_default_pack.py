@@ -55,6 +55,7 @@ from pack_icons32 import drawn32
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
 from pack_icons_native import conduit_icons, native_icons
+import pack_ruin_icons
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
@@ -107,7 +108,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide",
               "nickel_master_alloy", "superalloy_ingot", "wax_pattern", "ceramic_shell", "cast_blade", "gating_scrap", "turbine_blade",
               "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound", "gypsum",
-              "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "basalt_dust",
+              "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "quartz_crucible", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "high_level_waste", "vitrified_waste", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
               "works_link_card", "works_solver", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
               "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",
@@ -124,7 +125,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               *("orb_" + k for k in "ring hub hub_ship datum bus grid grid_ship voltage stack air air_ship pressure isolator lab lab_ship blank rack battery power_ship flask ice ice_ship seed crucible crystal_ship crystal preform spool fiber_ship fiber charge ampoule alloy_ship alloy gauge reference".split()),
               "clump_chart_a", "clump_chart_b", "clump_chart_c", "clump_chart_d", "survey_probe", "drill_bit_heavy", "vehicle_drone_used", "rocket_survey", "rocket_miner_a", "rocket_miner_b", "rocket_miner_c", "rocket_miner_d", "rocket_miner_a_heavy", "rocket_miner_b_heavy", "rocket_miner_c_heavy", "rocket_miner_d_heavy",
                "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
-              "server_node", "server_node_optical",
+              "server_node", "server_node_optical", "nano_catalyst_ni", "nano_catalyst_fe", "cnt_short_soot", "cnt_forest", "graphene_foil", "nanotube_short", "nanotube_long", "graphene_sheet", "conductive_filler", "nanotube_filament", "prepreg", "bagged_beam", "bagged_panel", "cured_beam", "cured_panel", "trimmed_beam", "trimmed_panel", "composite_beam", "composite_panel", "flawed_laminate", "composite_offcut", "chopped_fiber",
               "warp_seg_structure", "warp_seg_power", "warp_seg_control", "warp_seg_assembly", "medal_warp_gate",
               "tungsten_platinum_powder", "tungsten_platinum_green", "tungsten_platinum_billet", "tungsten_platinum_shell",
               "ceramic_green", "ceramic_substrate", "rotor_blank", "rotor_ground",
@@ -222,19 +223,18 @@ def generate(out, size=16, repaint=None):
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tubes}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **mainline_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
-    drawn.update({name: icon_tiles[name] for name in FLAT_ICONS})
-    drawn.update(hand_icons())
+    drawn.update({name: icon_tiles[name] for name in FLAT_ICONS} | hand_icons())
     drawn.update(table_icons(["omni_instrument", *("omni_core_" + k for k in "factory magic kitchen apiary expedition voyage village".split())], TILE))  # theme items with their own look
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
         native.update(conduit_icons(icon_tiles))
-    native.update(vehicle_kit_icons(size))
+    native.update(vehicle_kit_icons(size) | pack_ruin_icons.icons(size))
     native.update(food_icons(size, shard_item_keys()))  # foods: outlined, saturated, any size
     for name in native:
         drawn.pop(name, None)
     hand_drawn = set(drawn) | set(native) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
-    drawn.update(fallback_icons(registered_items(), hand_drawn, size))
+    drawn.update(fallback_icons(registered_items(), hand_drawn | pack_ruin_icons.theme_keys().intersection(shard_item_keys()), size))
     skins = [mob_tiles, creature_tiles, player_tiles, villager_tiles, gear_tiles]  # they ride the icon table, so the client finds them by key
     worn = {name: img for tiles in skins for name, img in tiles(size).items()}
     if size > TILE and not repaint:

@@ -79,3 +79,46 @@ fn generated_chests_have_loot_and_deeper_layers_pay_more_iron() {
     }
     assert!(home_chest_loot(2026, &Flat, [ax, s + 10, az]).is_empty());
 }
+
+#[test]
+fn each_floor_supplies_two_sets_and_saws_respect_the_seals() {
+    use mw_ruins::world_deep_ruins::{cut_door, DoorError};
+    let (p, r) = first_ruin(2026);
+    let a = p.anchor;
+    let expected: [&[&str]; 4] = [
+        &["ruin_trace"],
+        &["ruin_scrap_gear", "ruin_scrap_motor"],
+        &["ruin_scrap_board", "ruin_scrap_coil"],
+        &["ruin_scrap_valve", "ruin_scrap_casing"],
+    ];
+    let mut counts = [0; 4];
+    for depth in 1..=24 {
+        for x in a.x - 9..=a.x + 9 {
+            for z in a.z - 9..=a.z + 9 {
+                let y = a.surface - depth;
+                if home_block_at(&p, &r, x, y, z) != Some(RuinBlock::Chest) {
+                    continue;
+                }
+                let floor = [9, 14, 19, 24].iter().position(|&d| depth <= d).unwrap();
+                counts[floor] += 1;
+                let loot = home_chest_loot(2026, &Flat, [x, y, z]);
+                for &item in expected[floor] {
+                    assert!(loot.iter().any(|s| s.item == item && s.count == 1));
+                }
+            }
+        }
+    }
+    assert_eq!(counts, [2; 4]);
+    for level in 1..=3 {
+        let door = format!("base:ruin_door_t{level}");
+        for tier in 1..=3 {
+            let saw = format!("tool_rock_saw_t{tier}");
+            let want = if tier >= level {
+                Ok(())
+            } else {
+                Err(DoorError::NeedLevel(level))
+            };
+            assert_eq!(cut_door(&saw, &door), Some(want));
+        }
+    }
+}

@@ -262,11 +262,16 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
 #[test]
 fn whole_machine_goods_and_key_late_lines_are_registered() {
     let (items, _) = mw_content::default_items().unwrap();
-    let goods: Vec<&str> = mw_content::whole_machines::goods_keys().collect();
-    // 轨道站 16 件舱段相关物品、6 件补给、12 件实验用料和产物、2 件标定成品。
-    let orbital = goods.iter().filter(|k| k.starts_with("orb_")).count();
-    assert_eq!(orbital, 16 + 6 + 12 + 2);
-    assert_eq!(goods.len() - orbital, 101, "其他厂内中间料和成品");
+    let (orbital, goods): (Vec<_>, Vec<_>) =
+        mw_content::whole_machines::goods_keys().partition(|k| k.starts_with("orb_"));
+    // 四组舱段各 4 件、两组补给各 3 件、三组实验各 4 件、两件标定成品。
+    assert_eq!(orbital.len(), 4 * 4 + 2 * 3 + 3 * 4 + 2);
+
+    assert_eq!(
+        goods.len(),
+        123,
+        "whole_machines 厂内中间料/成品总数应为 123"
+    );
     for key in [
         "server_node",
         "rocket_sounding",
@@ -279,6 +284,7 @@ fn whole_machine_goods_and_key_late_lines_are_registered() {
     }
     let missing: Vec<_> = goods
         .into_iter()
+        .chain(orbital)
         .filter(|k| items.id(k).is_none())
         .collect();
     assert!(missing.is_empty(), "default_items 缺少厂内料：{missing:?}");

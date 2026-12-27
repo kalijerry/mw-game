@@ -40,7 +40,7 @@ pub(super) const PLANT: Plant = Plant {
     steps: &[
         Step {
             block: "crystal_puller_t5",
-            inputs: &[("polysilicon", 2)],
+            inputs: &[("polysilicon", 2), ("quartz_crucible", 1)],
             fluids_in: &[("hydrogen", 100)],
             outputs: &[("boule_silicon", 1)],
             ms: 12_000,

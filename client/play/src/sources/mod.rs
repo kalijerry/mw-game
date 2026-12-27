@@ -131,7 +131,7 @@ fn themes(b: &mut Book<'_>) {
             h if h.starts_with("铭刻台") => b.add(item, Way::Interact, &[], "inscribe"),
             // 剪刀采集和钓鱼在掉落表里登记过；作物类由种植表给出。
             // 合成方式还没定的件不算有来历。
-            "" | "世界里用剪刀采集" | "钓鱼" => {}
+            "地下遗迹宝箱" | "" | "世界里用剪刀采集" | "钓鱼" => {}
             h if h.contains("合成方式另定") => {}
             other if other.starts_with("农田与饲养") => {}
             // 没收进语言表的说明原样显示。
