@@ -405,6 +405,7 @@
     "light_gas": 1800,
     "fuel_oil": 3600,
     "diesel": 4500,
+    "gasoline": 5100,
     "light_oil": 3000,
     "plant_oil": 1500,
     "biogas": 900
@@ -424,6 +425,7 @@
     "light_gas": 1800,
     "fuel_oil": 3600,
     "diesel": 4500,
+    "gasoline": 5100,
     "light_oil": 3000,
     "plant_oil": 1500,
     "biogas": 900
