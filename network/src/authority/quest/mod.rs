@@ -31,6 +31,8 @@ pub(in crate::authority) struct QuestHost {
     /// 合并好的默认层，等世界目录确定后接上自定义层。
     defaults: Vec<Layer>,
     book: Book,
+    /// 本版本的终局任务；完成它算通关。
+    goal: Option<String>,
     /// 书内容的版本号，界面据此决定要不要重取整本书。
     revision: u64,
     /// 交接日志的单调修订号。
@@ -52,6 +54,7 @@ impl Default for QuestHost {
     fn default() -> Self {
         Self {
             defaults: Vec::new(),
+            goal: None,
             book: Book::build(&[]).0,
             revision: 0,
             rev: 0,
@@ -75,6 +78,7 @@ impl QuestHost {
         }
         let mut host = Self {
             defaults,
+            goal: edition.settings().goal.clone(),
             ..Self::default()
         };
         host.load(store)?;
