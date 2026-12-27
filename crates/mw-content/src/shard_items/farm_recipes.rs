@@ -77,6 +77,14 @@ const ROWS: &[Row] = &[
         12_000,
     ),
     row(
+        "season_plank",
+        "drying_rack",
+        ("plank", 4),
+        ("dry_lumber", 4),
+        None,
+        90_000,
+    ),
+    row(
         "dry_herb",
         "drying_rack",
         ("produce_herb", 1),
