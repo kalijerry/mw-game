@@ -1937,6 +1937,10 @@ name = "mw-motion"
 version = "0.2.0"
 
 [[package]]
+name = "mw-omni"
+version = "0.2.0"
+
+[[package]]
 name = "mw-optrace"
 version = "0.2.0"
 

@@ -3115,6 +3115,7 @@ dependencies = [
  "mw-mod-voxel-sim",
  "mw-mod-waypoints",
  "mw-motion",
+ "mw-omni",
  "mw-optrace",
  "mw-pack-host",
  "mw-packs",
@@ -3157,6 +3158,10 @@ dependencies = [
  "tokio-rustls",
  "webpki-roots",
 ]
+
+[[package]]
+name = "mw-omni"
+version = "0.2.0"
 
 [[package]]
 name = "mw-optrace"
@@ -3334,6 +3339,7 @@ dependencies = [
  "mw-mod-vitals",
  "mw-mod-voxel-sim",
  "mw-motion",
+ "mw-omni",
  "mw-pack-host",
  "mw-packs",
  "mw-passengers",

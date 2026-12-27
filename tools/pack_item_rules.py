@@ -266,6 +266,7 @@ sigil_compress | plaque violet rune_b
 sigil_light | plaque violet rune_c
 sigil_grow | plaque violet rune_d
 sigil_water|rune_blank | plaque violet rune_e
+omni_instrument | plaque violet ~star
 vehicle_drone|glider | emblem teal fan
 vehicle_.*|reef_hopper|station_shuttle|rover_part_chassis|rover_part_cargo_box | cart amber
 rover_part_wheel | ring coal
