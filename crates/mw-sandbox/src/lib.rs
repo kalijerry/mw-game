@@ -56,6 +56,15 @@ pub fn append_tool_tail(catalog: &mut Catalog) -> Result<(), DataError> {
     Ok(())
 }
 
+/// 地区包在装配分片前需要遗迹材料，纯底座则在工具之后追加，保留旧编号。
+pub fn append_ruins(catalog: &mut Catalog) -> Result<(), DataError> {
+    if !catalog.has_item("ruin_trace") {
+        let data = include_str!("../data/themes/ruins.json");
+        catalog.append(data, data)?;
+    }
+    Ok(())
+}
+
 /// 只装入基础沙盒，不读取其他玩法包的声明。
 pub fn builtin() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let mut catalog = Catalog::default();

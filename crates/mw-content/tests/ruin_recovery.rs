@@ -47,6 +47,7 @@ fn one_site_pays_for_the_saws_and_the_alternative_recipes() {
         "ruin_relay",
         "tool_rock_saw_t3",
         "ruin_pump",
+        "ruin_pump",
         "ruin_pattern",
         "gear",
         "signal_lamp",
