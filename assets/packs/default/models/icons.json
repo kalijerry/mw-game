@@ -7999,6 +7999,10 @@
       "texture": "item/ruin_door_t3"
     },
     {
+      "key": "base:ruin_drive",
+      "texture": "item/ruin_drive"
+    },
+    {
       "key": "base:ruin_floor",
       "texture": "item/ruin_floor"
     },
@@ -8011,8 +8015,20 @@
       "texture": "item/ruin_marker"
     },
     {
+      "key": "base:ruin_pattern",
+      "texture": "item/ruin_pattern"
+    },
+    {
       "key": "base:ruin_pillar",
       "texture": "item/ruin_pillar"
+    },
+    {
+      "key": "base:ruin_pump",
+      "texture": "item/ruin_pump"
+    },
+    {
+      "key": "base:ruin_relay",
+      "texture": "item/ruin_relay"
     },
     {
       "key": "base:ruin_scrap_board",
@@ -8045,6 +8061,10 @@
     {
       "key": "base:ruin_stair",
       "texture": "item/ruin_stair"
+    },
+    {
+      "key": "base:ruin_trace",
+      "texture": "item/ruin_trace"
     },
     {
       "key": "base:rune_blank",

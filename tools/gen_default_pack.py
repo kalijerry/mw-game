@@ -55,6 +55,7 @@ from pack_icons32 import drawn32
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
 from pack_icons_native import conduit_icons, native_icons
+import pack_ruin_icons
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
@@ -214,12 +215,15 @@ def generate(out, size=16, repaint=None):
     if size > TILE:  # a turned arm texture is only clean with room to rotate
         native.update(conduit_icons(icon_tiles))
     native.update(vehicle_kit_icons(size))
+    native.update(pack_ruin_icons.icons(size))
     native.update(food_icons(size, shard_item_keys()))  # foods: outlined, saturated, any size
     for name in native:
         drawn.pop(name, None)
     hand_drawn = set(drawn) | set(native) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
-    drawn.update(fallback_icons(registered_items(), hand_drawn, size))
+    # 遗迹分片物品移入底座后仍在下方按原造型表绘制。
+    preserved = pack_ruin_icons.theme_keys().intersection(shard_item_keys())
+    drawn.update(fallback_icons(registered_items(), hand_drawn | preserved, size))
     skins = [mob_tiles, creature_tiles, player_tiles, villager_tiles, gear_tiles]  # they ride the icon table, so the client finds them by key
     worn = {name: img for tiles in skins for name, img in tiles(size).items()}
     if size > TILE and not repaint:
