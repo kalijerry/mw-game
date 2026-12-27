@@ -74,9 +74,24 @@ impl VoxelGame {
     /// 同一次比较统计改动数。首次载入没有旧画面，返回 None。
     pub(crate) fn remote_changes(&mut self, pos: ChunkPos, new: &Chunk) -> Option<usize> {
         let old = self.dim.streamer.world().chunk(pos)?;
+        if old.is_empty() {
+            return Some(new.non_air());
+        }
         let id = |name| self.registry.lookup(name);
         let (plain, lit) = (id(CHARGE_BLOCK), id(CHARGE_LIT_BLOCK));
+        // 整块清空且没有炸药时，超过碎屑上限只需读调色板计数。
+        if new.is_empty()
+            && old.non_air() > 16
+            && !old.present().any(|id| Some(id) == plain || Some(id) == lit)
+        {
+            return Some(old.non_air());
+        }
         let origin = pos.origin();
+        let at = |i| {
+            let local = LocalPos::from_index(i);
+            let p = origin.offset([local.x, local.y, local.z].map(i32::from));
+            [p.x, p.y, p.z]
+        };
         let (mut fired, mut unlit, mut broken) = (Vec::new(), Vec::new(), Vec::new());
         let mut count = 0;
         old.differences(new, |i, before, after| {
@@ -84,16 +99,13 @@ impl VoxelGame {
             if after != AIR {
                 return;
             }
-            let local = LocalPos::from_index(i);
-            let p = origin.offset([local.x, local.y, local.z].map(i32::from));
-            let at = [p.x, p.y, p.z];
             if Some(before) == lit {
-                fired.push(at);
+                fired.push(at(i));
             } else if Some(before) == plain {
-                unlit.push(at);
+                unlit.push(at(i));
             } else if broken.len() <= 16 {
                 // 第 17 格只用来判断整批都不播碎屑。
-                broken.push((at, before));
+                broken.push((at(i), before));
             }
         });
         let blasted = !fired.is_empty() || unlit.len() > 1;
