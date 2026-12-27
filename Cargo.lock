@@ -2012,6 +2012,8 @@ dependencies = [
  "mw-vault",
  "mw-vehicle-plan",
  "mw-world",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

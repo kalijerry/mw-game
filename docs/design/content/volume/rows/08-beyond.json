@@ -1,0 +1,62 @@
+{
+  "name": "超越",
+  "kind": "时代",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "全时代只有约 28 种新做法",
+    "跃迁门可以绕过本时代",
+    "巨构产物去处少"
+  ],
+  "blocks": [
+    {
+      "name": "七档部件与外壳",
+      "chain": "铂系合金 → 精锻 → 涂层 → 七档机壳和执行件",
+      "quests": {"step": 6, "process": 10, "line": 12, "plant": 4},
+      "state": "部分",
+      "issue": 4812
+    },
+    {
+      "name": "原初合金与催化前体",
+      "chain": "前体合成 → 催化锻造 → 残液再生 → 原初合金",
+      "quests": {"step": 6, "process": 10, "line": 18, "plant": 7},
+      "state": "部分",
+      "issue": 4797
+    },
+    {
+      "name": "熔星炉与星熔合金",
+      "chain": "点火 → 稳定燃烧 → 取星熔料 → 淬炼 → 成型",
+      "quests": {"step": 6, "process": 9, "line": 16, "plant": 9},
+      "state": "部分",
+      "issue": 4797
+    },
+    {
+      "name": "解析炉与样本",
+      "chain": "各区域样本 → 解析 → 重构稀缺料，产量换算力和电",
+      "quests": {"step": 7, "process": 10, "line": 16, "plant": 7},
+      "state": "部分",
+      "issue": 4880
+    },
+    {
+      "name": "简并料与引力加工",
+      "chain": "熔星炉灰 → 分级压缩 → 约束环 → 简并料 → 七档超导",
+      "quests": {"step": 6, "process": 9, "line": 15, "plant": 7},
+      "state": "没有",
+      "issue": 4880
+    },
+    {
+      "name": "全厂统筹",
+      "chain": "跨维度供料 → 一张总单拆到各厂 → 瓶颈自动补产",
+      "quests": {"step": 7, "process": 8, "line": 14, "plant": 6},
+      "state": "没有",
+      "issue": 4880
+    },
+    {
+      "name": "跃迁门",
+      "chain": "十九座大厂各交一段 → 总装 → 联调 → 点火",
+      "quests": {"step": 12, "process": 14, "line": 24, "plant": 15},
+      "state": "部分",
+      "issue": 4798
+    }
+  ]
+}
