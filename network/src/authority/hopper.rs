@@ -9,8 +9,11 @@ use mw_coord::{coord, Coord};
 use mw_fleet::{pocketed, Mouth, Trade};
 use mw_mod_containers::crafter::CRAFTER_SLOTS;
 use mw_mod_containers::dock::{dock, DOCK_SLOTS};
-use mw_mod_containers::hopper::{craft_stage, hopper_stage, HOPPER_PERIOD_MS, HOPPER_SLOTS};
+use mw_mod_containers::hopper::{
+    craft_stage, hopper_stage_with_output, HOPPER_PERIOD_MS, HOPPER_SLOTS,
+};
 use mw_mod_containers::ContainersStage;
+use mw_mod_factory::FactoryStage;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockPos, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
@@ -71,19 +74,22 @@ impl AuthorityState {
                 self.chests.catch_up([x, y, z - 1], at);
                 self.chests.catch_up([x, y, z + 1], at);
             }
-            let stage = self.automation_stage(at, crafter, &stops, &docks)?;
+            let (stage, output) = self.automation_stage(at, crafter, &stops, &docks)?;
             let Some(part) = self.chest_part(&stage) else {
                 continue;
             };
             let op = self.chests.rev() + 1;
             let who = (PlayerId(HOPPER_WRITER), OpId(op), at, Digest(0));
-            self.log_parts(
-                Ledger::Server,
-                who,
-                mw_journal::Handoff::None,
-                vec![part],
-                &[],
-            )?;
+            let mut parts = vec![part];
+            parts.extend(self.factory_part(&output));
+            let logged =
+                self.log_parts(Ledger::Server, who, mw_journal::Handoff::None, parts, &[])?;
+            if let Some(host) = self.factory.as_mut() {
+                if let Err(error) = host.commit(&output) {
+                    self.void_logged(logged, who.0, who.1, at);
+                    return Err(error);
+                }
+            }
             self.chests.commit(stage, at);
         }
         Ok(())
@@ -96,20 +102,26 @@ impl AuthorityState {
         crafter: Option<[Coord; 3]>,
         stops: &BTreeMap<u64, std::collections::BTreeSet<[Coord; 3]>>,
         docks: &[([Coord; 3], [Coord; 3])],
-    ) -> Result<ContainersStage> {
+    ) -> Result<(ContainersStage, FactoryStage)> {
         let names = self.block_names_near()?;
         let name = |at| names(at);
         let state = &self.chests.containers;
-        Ok(match crafter {
+        let mut output = FactoryStage::default();
+        let stage = match crafter {
             None => {
                 let held = |pos| stops.get(&at).is_some_and(|s| s.contains(&pos));
-                hopper_stage(state, name, held, docks)
+                hopper_stage_with_output(state, name, held, docks, &mut |pos, fits| {
+                    self.factory
+                        .as_ref()?
+                        .stage_output(pos, state.items(), &mut output, fits)
+                })
             }
             Some(pos) => match self.chests.sim.recipes() {
                 Some(recipes) => craft_stage(state, name, &[pos], recipes),
                 None => ContainersStage::default(),
             },
-        })
+        };
+        Ok((stage, output))
     }
 
     /// 地上或载具上某一格的方块名；区块没加载时没有。

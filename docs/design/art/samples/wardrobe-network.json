@@ -1,0 +1,119 @@
+{
+  "v": 1,
+  "wearer": "17",
+  "observer": "23",
+  "initial_join": "8",
+  "wearer_look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"},
+  "observer_look": {"pack": "builtin", "id": "smith", "version": "1"},
+  "views_order": ["甲看甲", "乙看甲", "甲看乙"],
+  "cases": [
+    {
+      "case": "同包",
+      "installed_by_observer": [{"pack": "field_kit", "id": "trail", "version": "1.0.0"}],
+      "steps": [
+        {"action": "甲试穿但未分享", "event": null, "views": ["trail", "smith", "smith"], "reason": "仅本地试穿"},
+        {
+          "action": "甲允许分享",
+          "request": {"v": 1, "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "event": {"v": 1, "player": "17", "join": "8", "seq": "1", "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "views": ["trail", "trail", "smith"], "reason": "生效层匹配"
+        },
+        {
+          "action": "甲改穿内置款",
+          "request": {"v": 1, "look": {"pack": "builtin", "id": "ranger", "version": "1"}},
+          "event": {"v": 1, "player": "17", "join": "8", "seq": "2", "look": {"pack": "builtin", "id": "ranger", "version": "1"}},
+          "views": ["ranger", "ranger", "smith"], "reason": "清掉旧配饰"
+        },
+        {
+          "action": "甲撤销",
+          "request": {"v": 1, "look": null},
+          "event": {"v": 1, "player": "17", "join": "8", "seq": "3", "look": null},
+          "views": ["ranger", "smith", "smith"], "reason": "撤销不改变本机穿戴"
+        }
+      ]
+    },
+    {
+      "case": "缺包",
+      "installed_by_observer": [{"pack": "camp", "id": "trail", "version": "1.0.0"}],
+      "steps": [
+        {
+          "action": "甲允许分享",
+          "request": {"v": 1, "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "event": {"v": 1, "player": "17", "join": "8", "seq": "1", "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "views": ["trail", "smith", "smith"], "reason": "乙缺包，同名造型不能替代"
+        }
+      ]
+    },
+    {
+      "case": "版本不符",
+      "installed_by_observer": [{"pack": "field_kit", "id": "trail", "version": "1.0.1"}],
+      "steps": [
+        {
+          "action": "甲允许分享",
+          "request": {"v": 1, "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "event": {"v": 1, "player": "17", "join": "8", "seq": "1", "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "views": ["trail", "smith", "smith"], "reason": "乙的包版本不同"
+        }
+      ]
+    },
+    {
+      "case": "拒绝展示",
+      "installed_by_observer": [{"pack": "field_kit", "id": "trail", "version": "1.0.0"}],
+      "steps": [
+        {
+          "action": "甲允许分享",
+          "request": {"v": 1, "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "event": {"v": 1, "player": "17", "join": "8", "seq": "1", "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "views": ["trail", "trail", "smith"], "reason": "乙起初允许"
+        },
+        {"action": "乙屏蔽甲", "event": null, "views": ["trail", "smith", "smith"], "reason": "乙本地立即清除自制外观和关节历史"},
+        {
+          "action": "乙解除屏蔽后收到当前快照",
+          "snapshot": [{"v": 1, "player": "17", "join": "8", "seq": "1", "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}}],
+          "event": null, "views": ["trail", "trail", "smith"], "reason": "完整快照恢复同序号选择"
+        }
+      ]
+    },
+    {
+      "case": "伪造身份",
+      "installed_by_observer": [{"pack": "field_kit", "id": "trail", "version": "1.0.0"}],
+      "steps": [
+        {
+          "action": "甲冒充乙发布选择",
+          "request": {"v": 1, "player": "23", "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "event": null, "views": ["trail", "smith", "smith"], "reason": "上行不允许指定身份，双方状态不变"
+        },
+        {
+          "action": "甲发来路径",
+          "request": {"v": 1, "look": {"pack": "field_kit", "id": "../trail", "version": "1.0.0"}},
+          "event": null, "views": ["trail", "smith", "smith"], "reason": "非法标识，查表前拒绝"
+        }
+      ]
+    },
+    {
+      "case": "重连",
+      "installed_by_observer": [{"pack": "field_kit", "id": "trail", "version": "1.0.0"}],
+      "steps": [
+        {
+          "action": "甲允许分享",
+          "request": {"v": 1, "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "event": {"v": 1, "player": "17", "join": "8", "seq": "1", "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "views": ["trail", "trail", "smith"], "reason": "首次加入"
+        },
+        {"action": "甲离开", "leave": "8", "event": null, "views": [null, null, null], "reason": "场内不再有甲，甲也看不到乙"},
+        {"action": "甲重连", "join": "9", "event": null, "views": ["trail", "smith", "smith"], "reason": "未重新发布，本机保留选择"},
+        {
+          "action": "旧更新迟到",
+          "delayed": {"v": 1, "player": "17", "join": "8", "seq": "2", "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "event": null, "views": ["trail", "smith", "smith"], "reason": "加入代号已失效"
+        },
+        {
+          "action": "甲重新允许分享",
+          "request": {"v": 1, "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "event": {"v": 1, "player": "17", "join": "9", "seq": "1", "look": {"pack": "field_kit", "id": "trail", "version": "1.0.0"}},
+          "views": ["trail", "trail", "smith"], "reason": "只应用新加入的选择"
+        }
+      ]
+    }
+  ]
+}

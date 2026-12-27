@@ -1,4 +1,4 @@
-//! 石器时代的闷炭、鞣皮和劈骨：工位不接电，只放料就按默认配方出货。
+//! 石器和青铜时代的闷炭、鞣皮、劈骨、石灰和筛砾：工位不接电，只放料就按默认配方出货。
 #![cfg(feature = "factory")]
 
 use mw_play::Industry;
@@ -90,4 +90,105 @@ fn every_leather_and_bone_part_has_a_recipe() {
             "{key} 做不出来"
         );
     }
+}
+
+#[test]
+fn limestone_burns_slakes_and_mixes_into_mortar() {
+    let got = run(
+        "base:lime_kiln",
+        &[("limestone", 4), ("charcoal", 2)],
+        30.0,
+        &["quicklime"],
+    );
+    assert_eq!(got, [6]);
+    let got = run("base:lime_pit", &[("quicklime", 4)], 20.0, &["slaked_lime"]);
+    assert_eq!(got, [4]);
+    let got = run(
+        "base:lime_pit",
+        &[("slaked_lime", 2), ("sand", 4)],
+        20.0,
+        &["lime_mortar"],
+    );
+    assert_eq!(got, [6]);
+}
+
+#[test]
+fn the_sieve_splits_gravel_into_sand_and_flint() {
+    let got = run("base:sieve", &[("gravel", 8)], 20.0, &["sand", "flint"]);
+    assert_eq!(got, [6, 2]);
+}
+
+#[test]
+fn slaked_lime_tans_and_glazes_better() {
+    let got = run(
+        "base:tanning_vat",
+        &[("hide", 4), ("slaked_lime", 2)],
+        40.0,
+        &["tanned_leather"],
+    );
+    assert_eq!(got, [8]);
+    let got = run(
+        "base:earth_kiln",
+        &[("brick", 4), ("slaked_lime", 1)],
+        20.0,
+        &["glazed_brick"],
+    );
+    assert_eq!(got, [4]);
+}
+
+#[test]
+fn the_crucible_makes_three_bronzes_and_casts_gears() {
+    for (inputs, out, n) in [
+        ([("copper_ingot", 6), ("ingot_tin", 2)], "ingot_bronze", 8),
+        (
+            [("copper_ingot", 6), ("ingot_lead", 2)],
+            "ingot_leaded_bronze",
+            8,
+        ),
+        (
+            [("copper_ingot", 8), ("realgar", 2)],
+            "ingot_arsenic_copper",
+            8,
+        ),
+        ([("ore_lead", 4), ("charcoal", 2)], "ingot_lead", 4),
+    ] {
+        let got = run("base:crucible_furnace", &inputs, 30.0, &[out]);
+        assert_eq!(got, [n], "{out}");
+    }
+    let got = run(
+        "base:crucible_furnace",
+        &[("ingot_leaded_bronze", 4)],
+        30.0,
+        &["gear_bronze"],
+    );
+    assert_eq!(got, [6]);
+}
+
+#[test]
+fn arsenic_copper_forges_more_plate_and_realgar_comes_out_of_ore() {
+    let got = run(
+        "base:anvil",
+        &[("ingot_arsenic_copper", 4)],
+        30.0,
+        &["plate_bronze"],
+    );
+    assert_eq!(got, [6]);
+    let got = run(
+        "base:sieve",
+        &[("copper_ore", 8)],
+        20.0,
+        &["copper_dust", "realgar"],
+    );
+    assert_eq!(got, [8, 2]);
+}
+
+#[test]
+fn the_grindstone_polishes_stone() {
+    let got = run(
+        "base:grindstone",
+        &[("stone", 4)],
+        20.0,
+        &["polished_stone"],
+    );
+    assert_eq!(got, [4]);
 }

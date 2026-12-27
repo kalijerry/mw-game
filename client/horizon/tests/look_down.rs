@@ -19,6 +19,7 @@ fn land(top: f32, color: [u8; 3]) -> Cell {
         top,
         color,
         water: None,
+        tree: None,
     }
 }
 
@@ -78,7 +79,9 @@ fn middle(r: &mut Renderer, height: f32, target: Vec3) -> Vec<[u8; 3]> {
         fov: 70.,
         far: 0.,
     };
-    let path = std::env::temp_dir().join(format!("mw-look-down-{}.png", std::process::id()));
+    // 两项测试同时跑，各写各的截图。
+    let own = (std::process::id(), std::thread::current().id());
+    let path = std::env::temp_dir().join(format!("mw-look-down-{own:?}.png"));
     let ctx = egui::Context::default();
     let output = ctx.run_ui(Default::default(), |_| {});
     r.draw(&frame, &ctx, output, Some(&path)).expect("绘制");
