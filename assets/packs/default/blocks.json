@@ -16393,6 +16393,16 @@
       },
       "model": "faces"
     },
+    "base:flare_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:flip_bonder_t6": {
       "emission": 0.35,
       "faces": {
@@ -52848,6 +52858,16 @@
       },
       "model": "faces",
       "rig": "flotation_bank"
+    },
+    "base:waste_disposer_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:water": {
       "animation": "water",

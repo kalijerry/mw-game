@@ -723,6 +723,7 @@ link	base:dining_table	3ff
 link	base:dirt	c0000000
 link	base:disenchant_basin	c0000000
 link	base:dispatch_cluster	c00003ff
+link	base:dispatch_controller	c00003ff
 link	base:dispatch_relay	c00003ff
 link	base:dispatch_signal_in	c00003ff
 link	base:dispatch_signal_out	c00003ff
@@ -879,6 +880,7 @@ link	base:fission_plating	c00003ff
 link	base:fission_rod_port	c00003ff
 link	base:fission_signal_port_t3	c00003ff
 link	base:fission_steam_port_t3	c00003ff
+link	base:flare_t3	c00003ff
 link	base:flip_bonder_t6	3ff
 link	base:floodlight	3ff
 link	base:floor_grate	c00003ff
@@ -1117,6 +1119,7 @@ link	base:longhaul_port_item	c00003ff
 link	base:loom	3ff
 link	base:map_frame	3ff
 link	base:marble	c00003ff
+link	base:mask_writer_t5	3ff
 link	base:mass_tank_t0	c00003ff
 link	base:mass_tank_t1	c00003ff
 link	base:mass_tank_t2	c00003ff
@@ -1935,6 +1938,7 @@ link	base:washer_t1	3ff
 link	base:washer_t2	3ff
 link	base:washer_t3	3ff
 link	base:washer_t4	3ff
+link	base:waste_disposer_t3	c00003ff
 link	base:water_aerator_t4	3ff
 link	base:water_evaporator_t4	3ff
 link	base:water_filter_t4	3ff

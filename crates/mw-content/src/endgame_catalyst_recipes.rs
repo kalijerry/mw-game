@@ -70,6 +70,7 @@ pub(crate) const CATALYST_RECIPES: &[(&str, u64, crate::endgame_forge_recipes::I
             ("catalyst_forge_coil_t6", 1),
             ("catalyst_alloy_ingot", 8),
             ("control_board_t6", 2),
+            ("polyimide_film", 4),
         ],
     ),
     (

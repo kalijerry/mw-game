@@ -3795,6 +3795,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:epoxy_resin",
+      "texture": "item/epoxy_resin"
+    },
+    {
       "key": "base:essence_cell_t1",
       "texture": "item/parcel"
     },
@@ -4417,6 +4421,14 @@
     {
       "key": "base:glass_blue",
       "texture": "item/glass_blue"
+    },
+    {
+      "key": "base:glass_fiber",
+      "texture": "item/glass_fiber"
+    },
+    {
+      "key": "base:glass_fiber_sheet",
+      "texture": "item/glass_fiber_sheet"
     },
     {
       "key": "base:glass_gob",
@@ -6255,6 +6267,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:pane_polycarbonate",
+      "texture": "item/pane_polycarbonate"
+    },
+    {
       "key": "base:panel_array",
       "texture": "item/parcel"
     },
@@ -6941,6 +6957,10 @@
     {
       "key": "base:pollen_cluster",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:polyimide_film",
+      "texture": "item/polyimide_film"
     },
     {
       "key": "base:polysilicon",
@@ -8483,6 +8503,10 @@
       "texture": "item/sheet_glass_yellow"
     },
     {
+      "key": "base:sheet_polyethylene",
+      "texture": "item/sheet_polyethylene"
+    },
+    {
       "key": "base:shield_bronze",
       "texture": "item/parcel"
     },
@@ -9489,6 +9513,10 @@
     {
       "key": "base:tube_platinum",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:tube_polypropylene",
+      "texture": "item/tube_polypropylene"
     },
     {
       "key": "base:tube_resin",
