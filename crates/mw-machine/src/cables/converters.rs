@@ -4,6 +4,7 @@
 //! 滤波组贴着变流柜（或换流站）才算给它滤波。
 
 use super::skeleton::{chunk_span, CableIndex};
+use super::BusRun;
 use super::CableMap;
 use crate::Factory;
 use mw_power::convert::{demand_permille, harmonic_capacity, Converter, LoadClass};
@@ -161,6 +162,21 @@ fn root(parent: &mut [usize], mut n: usize) -> usize {
 }
 
 impl CableMap {
+    /// Turn the length derating of alternating busbars off or back on.
+    pub fn set_flat_busbars(&mut self, flat: bool) {
+        self.layout = None;
+        self.flat_busbars = flat;
+    }
+
+    pub(super) fn ac_rule(&self) -> Option<mw_power::convert::AcRule> {
+        (!self.flat_busbars).then(Default::default)
+    }
+
+    /// The derated busbar run at `pos`, if that run is too long for its rating.
+    pub fn long_bus_run(&self, pos: BlockPos) -> Option<BusRun> {
+        self.bus.long_run(pos, self.ac_rule()?)
+    }
+
     /// Register a converter cabinet, a harmonic filter or a load that cabinets help.
     pub fn register_converter(&mut self, block: BlockId, kind: ConverterBlock) {
         self.layout = None;

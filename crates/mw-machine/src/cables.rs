@@ -170,21 +170,6 @@ impl CableMap {
         self.kinds.contains_key(&block)
     }
 
-    /// Turn the length derating of alternating busbars off or back on.
-    pub fn set_flat_busbars(&mut self, flat: bool) {
-        self.layout = None;
-        self.flat_busbars = flat;
-    }
-
-    fn ac_rule(&self) -> Option<mw_power::convert::AcRule> {
-        (!self.flat_busbars).then(Default::default)
-    }
-
-    /// The derated busbar run at `pos`, if that run is too long for its rating.
-    pub fn long_bus_run(&self, pos: BlockPos) -> Option<BusRun> {
-        self.bus.long_run(pos, self.ac_rule()?)
-    }
-
     /// Register a transformer block joining `high_tier` to the tier below it.
     pub fn register_transformer(&mut self, block: BlockId, high_tier: u8) {
         self.layout = None;
