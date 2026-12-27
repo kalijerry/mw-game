@@ -23,6 +23,7 @@ mod car_recipes;
 mod cell_recipes;
 mod charge_recipes;
 mod chip_board_recipes;
+mod coke_recipes;
 mod comb_recipes;
 mod component_recipes;
 mod controller_recipes;
@@ -262,10 +263,21 @@ pub fn append_shard_items(
     recipes.extend(set_recipes::set_recipes(&all_known));
     recipes.extend(workbench::workbench_recipes(&all_known));
     recipes.extend(refinery_recipes::refinery_recipes(&all_known));
-    recipes.extend(cell_recipes::cell_recipes(&all_known));
-    recipes.extend(station_recipes::station_recipes(&all_known));
-    recipes.extend(car_recipes::car_recipes(&all_known));
-    recipes.extend(alum_recipes::alum_recipes(&all_known));
+    recipes.extend(
+        [
+            cell_recipes::cell_recipes(&all_known),
+            station_recipes::station_recipes(&all_known),
+        ]
+        .concat(),
+    );
+    recipes.extend(
+        [
+            car_recipes::car_recipes(&all_known),
+            alum_recipes::alum_recipes(&all_known),
+        ]
+        .concat(),
+    );
+    recipes.extend(coke_recipes::coke_recipes(&all_known));
     recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
     recipes.extend(gear_parts::recipes(&all_known));

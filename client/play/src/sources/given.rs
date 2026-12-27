@@ -15,6 +15,8 @@ given! {
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";
     "medal_warp_gate" Interact "warp_gate";
+    "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
+    "soot" Plant "smelter";
     "leach_residue" Plant "culture_vat";
     "copper_busbar" Plant "copperworks"; "profile_aluminum" Plant "alumworks";
     "substrate_glass" Plant "glassworks"; "server_node" Plant "datacenter";

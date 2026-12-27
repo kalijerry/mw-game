@@ -1,0 +1,49 @@
+//! 蒸汽时代的焦化与炼钢设备（数量暂定）：方块、物品和装配配方。工序在 `data/coke_chem.json`。
+//!
+//! 每种炉子用哪种耐火砖砌，决定要先做出什么：焦炉和高炉用黏土砖，热风炉用硅砖，转炉用镁砖。
+//! 炉衬砌进炉体后不磨损。
+
+use crate::whole_machines::{Entry, Topic};
+
+/// 编号、名字和配料。
+const MACHINES: [Entry; 8] = [
+    ("coke_oven", "焦炉", &[("firebrick", 24), ("iron_plate", 8)]),
+    (
+        "gas_boiler",
+        "煤气锅炉",
+        &[("firebrick", 8), ("plate_brass", 8), ("pipe", 4)],
+    ),
+    ("tunnel_kiln", "耐火窑", &[("brick", 24), ("iron_plate", 8)]),
+    (
+        "hot_stove",
+        "热风炉",
+        &[("silica_brick", 24), ("plate_brass", 8), ("pipe", 4)],
+    ),
+    (
+        "iron_blast_furnace",
+        "炼铁高炉",
+        &[("firebrick", 48), ("iron_plate", 16), ("pipe", 8)],
+    ),
+    (
+        "desulfur_ladle",
+        "脱硫铁水包",
+        &[("firebrick", 16), ("iron_plate", 8)],
+    ),
+    (
+        "steel_converter",
+        "转炉",
+        &[
+            ("magnesia_brick", 24),
+            ("plate_brass", 16),
+            ("gear_brass", 4),
+        ],
+    ),
+    ("ingot_mould", "铸锭台", &[("brick", 8), ("iron_plate", 8)]),
+];
+
+/// 登记用的一份，列在 [`crate::whole_machines`] 的总表里。
+pub(crate) const TOPIC: Topic = Topic {
+    machines: &MACHINES,
+    goods: &[],
+    uses: &[],
+};

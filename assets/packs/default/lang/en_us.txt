@@ -2175,6 +2175,7 @@ ui.source.fruit = Drops from fruit tree leaves
 ui.source.sap_tap = Tapped and boiled from a maple trunk
 ui.source.apiary = Apiary, then centrifuge
 ui.source.livestock = Raise livestock
+ui.source.smelter = Multiblock smelter
 ui.source.steelworks = Steelworks process
 ui.source.drill_rig = Excavation platform output
 ui.source.wild_hive = Taken from wild hives or out of an apiary

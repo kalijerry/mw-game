@@ -69,7 +69,8 @@ def eras(items, steps, sources):
             if need is None:
                 continue
             for key in step.out:
-                era = FIXED.get(key, max(need, tier(key)))
+                # 键名里的档号可以比时代多（八档库层），统计时归到最后一个时代。
+                era = min(FIXED.get(key, max(need, tier(key))), len(ERAS) - 1)
                 if key in items and have.get(key, 99) > era:
                     have[key], changed = era, True
             for key in step.out_fluids:
