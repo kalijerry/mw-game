@@ -31,6 +31,7 @@ pub mod goals_factory;
 pub mod goals_light;
 pub mod hands;
 mod head_start;
+mod hunt;
 pub mod know;
 mod ledge;
 mod link;
