@@ -13,7 +13,7 @@ pub struct Works {
     out: BlockPos,
 }
 
-/// `shift` 里的设备往南错开这么多格。
+/// `shift` 里的设备往南错开这么多格；`row` 里的 `gap` 空出一格。
 pub fn raise(
     terminal: &str,
     row: &[&str],
@@ -33,6 +33,10 @@ pub fn raise(
     hall.world.drain_events();
     let (mut x, mut deep, mut high) = (3, 0, 0);
     for name in row {
+        if *name == "gap" {
+            x += 1;
+            continue;
+        }
         let hull = hulls().iter().find(|h| h.block == *name).unwrap();
         let [w, h, d] = hull.size;
         let south = if *name == shift.0 { shift.1 } else { 0 };

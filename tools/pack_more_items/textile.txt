@@ -5,3 +5,5 @@ filter_cloth
 insulating_tape
 drive_belt
 bleached_cloth
+carded_sliver
+ply_yarn

@@ -1,0 +1,119 @@
+use super::super::super::life_tick_tests::{host, P, SPOT};
+use super::super::super::terrain::TerrainModule;
+use super::*;
+use crate::authority::hash_ticket;
+use mw_mod_diet::Intensity;
+use mw_mod_player::PlayerRead;
+use mw_runtime::{ModuleSet, WorldConfig};
+use mw_world::{Chunk, ChunkPos, LocalPos, NameTable};
+use std::sync::Arc;
+
+const DIM: &str = "base:near";
+const SITE: [i64; 3] = [2, 0, 2];
+
+/// 石头地上一个 3×3×2 的气密小间，控制台嵌在地板里；屋外一排日照板和设备。
+fn chunk(names: &NameTable, hole: bool) -> Chunk {
+    let mut chunk = Chunk::default();
+    let mut put = |x: u8, y: u8, z: u8, name: &str| {
+        let id = names.names().iter().position(|n| n == name).unwrap();
+        chunk.set(LocalPos::new(x, y, z), BlockId(id as u32));
+    };
+    for x in 0..16 {
+        for z in 0..16 {
+            put(x, 0, z, "base:stone");
+        }
+    }
+    for x in 1..=5 {
+        for z in 1..=5 {
+            put(x, 3, z, "base:stone");
+            if x == 1 || x == 5 || z == 1 || z == 5 {
+                put(x, 1, z, "base:stone");
+                put(x, 2, z, "base:stone");
+            }
+        }
+    }
+    if hole {
+        put(3, 3, 3, "base:air");
+    }
+    put(2, 0, 2, CONSOLE);
+    let outside = outpost::blocks().filter(|b| *b != CONSOLE && *b != outpost::SOLAR);
+    for (z, block) in (0..).zip(outside) {
+        put(7, 1, z, block);
+    }
+    for z in 0..4 {
+        put(8, 1, z, outpost::SOLAR);
+    }
+    chunk
+}
+
+/// 站在外域小间里的玩家。
+fn inside(hole: bool) -> AuthorityState {
+    let mut st = host(Intensity::Standard, 20);
+    let mut catalog = mw_items::Catalog::default();
+    mw_sandbox::append_items(&mut catalog).unwrap();
+    mw_sandbox::append_tool_tail(&mut catalog).unwrap();
+    let (all, recipes) = catalog.build().unwrap();
+    st.players = crate::authority::players::Players::new(Arc::new(all), Arc::new(recipes));
+    st.admit_player(P, None, SPOT, 0);
+    st.players.give(P, "coal", 1, 0).unwrap();
+    let mut all_names: Vec<String> = vec!["base:air".into(), "base:stone".into()];
+    all_names.extend(outpost::blocks().map(String::from));
+    let names = NameTable::from_names(all_names.clone());
+    st.block_names = all_names;
+    let mut set = ModuleSet::new();
+    let home = (ChunkPos::new(0, 0, 0), chunk(&names, hole));
+    set.add(TerrainModule::new(names, [home].into()));
+    let world = set.build(WorldConfig::default()).unwrap();
+    let id = DimensionId::parse(DIM).unwrap();
+    st.add_extra_dim_for_test(id.clone(), world, Default::default());
+    st.dims.mount(id.clone());
+    st.dims.switch(P, id.clone()).unwrap();
+    st.players.change_dimension(P, DIM, Some(SPOT));
+    let ticket = hash_ticket(&[P.0 as u8; 32]);
+    st.grants
+        .grant(ticket, P, 1, ChunkPos::new(0, 0, 0))
+        .unwrap();
+    st.stand_for_test(P, SPOT);
+    st
+}
+
+fn open(st: &mut AuthorityState, op: u64) {
+    let who = (P, OpId(op), 0, Digest(0));
+    let id = DimensionId::parse(DIM).unwrap();
+    st.in_dim(&id, |st| use_console(st, who, SITE))
+        .unwrap()
+        .unwrap();
+}
+
+fn run(st: &mut AuthorityState, secs: u64) {
+    for _ in 0..secs {
+        st.step_outposts().unwrap();
+        st.tick_protection(P, 1000, 0).unwrap();
+    }
+}
+
+fn dried(st: &AuthorityState) -> u32 {
+    let snap = st.players.snap(P, Some(SPOT));
+    let id = snap.registry().id("dried_berry").unwrap();
+    snap.core(P.0).unwrap().active().inv.count(id)
+}
+
+/// 气密的前哨里不耗防护额度，种植舱攒下的口粮能取成浆果干。
+#[test]
+fn a_sealed_outpost_shelters_and_feeds() {
+    let mut st = inside(false);
+    open(&mut st, 1);
+    run(&mut st, 900);
+    assert!(!st.dims.current(P).dim.is_main(), "没有防护服也住得下");
+    open(&mut st, 2);
+    assert!(dried(&st) > 0);
+}
+
+/// 屋顶漏了就没有庇护，额度耗尽被送回本土。
+#[test]
+fn a_leaking_room_does_not_shelter() {
+    let mut st = inside(true);
+    open(&mut st, 1);
+    run(&mut st, 201);
+    assert!(st.dims.current(P).dim.is_main());
+}

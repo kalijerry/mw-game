@@ -159,7 +159,7 @@ fn rough_ore_goes_through_sieve_then_wash_and_table_or_jig() {
     );
     assert_eq!(table, [8, 1]);
     let jig = batch(
-        "base:jig_t3",
+        "base:jig_t2",
         &[("sized_copper", 5)],
         &["concentrate_copper", "powder_gold"],
     );
@@ -169,7 +169,7 @@ fn rough_ore_goes_through_sieve_then_wash_and_table_or_jig() {
 #[test]
 fn roasting_gives_sulfur_and_one_more_ingot() {
     let roasted = batch(
-        "base:roaster_t3",
+        "base:roaster_t2",
         &[("concentrate_lead", 4)],
         &["roasted_lead", "powder_sulfur"],
     );
@@ -201,4 +201,14 @@ fn every_route_recipe_is_registered() {
         .filter(|&id| !recipes.all().iter().any(|have| have.id == id))
         .collect();
     assert_eq!(missing, Vec::<&str>::new());
+}
+
+#[test]
+fn a_different_reagent_floats_a_different_metal() {
+    let zinc = batch(
+        "base:flotation_t3",
+        &[("washed_lead", 8), ("reagent_activator", 1)],
+        &["concentrate_zinc", "powder_silver"],
+    );
+    assert_eq!(zinc, [5, 1]);
 }

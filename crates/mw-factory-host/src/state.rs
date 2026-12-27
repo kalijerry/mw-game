@@ -51,6 +51,7 @@ pub struct FactoryState {
     pub(crate) works: crate::works::WorksSite,
     pub(crate) datacenters: crate::datacenter::DataCenters,
     pub(crate) beams: crate::beam::BeamLines,
+    pub(crate) antimatter: mw_mod_antimatter::AntimatterSite,
     pub(crate) neural_racks: crate::bioprocess::NeuralRacks,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
@@ -84,12 +85,15 @@ pub struct FactoryState {
     pub warp_gates: mw_mod_endgame_site::WarpGateSite,
     /// 引力压机。
     pub gravity: mw_mod_endgame_site::GravitySite,
+    /// 重核热线。
+    pub hot_line: mw_mod_decay::DecaySite,
     /// 压板线：排成线的压板机整批压。
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
     pub rigs: mw_mod_machine::RigSite,
     /// 激光光路：照到哪个工位、精度多少。
     pub(crate) optics: mw_mod_machine::OpticsSite,
+    pub(crate) standoff: mw_mod_machine::StandoffSite,
     /// 冷量网络：冷管、冷站和用冷的机器。
     pub cold: mw_mod_cold::ColdSite,
     /// 断电记录仪。
@@ -151,6 +155,7 @@ impl FactoryState {
         industry.register_remote_use();
         industry.register_switch_use();
         industry.register_diode_use();
+        industry.register_river_use();
         industry.register_priority_use(registry);
         industry.register_creative_use();
         industry.bind_blocks(registry);
@@ -197,6 +202,7 @@ impl FactoryState {
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
         let pumped = PumpedSite::install(&mut industry.shop.factory, registry);
         let river = RiverSite::install(&mut industry.shop.factory, registry);
+        industry.river_gauges = river.gauges();
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
         let catalog = crate::plants::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
@@ -208,6 +214,7 @@ impl FactoryState {
         let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         let gravity = crate::endgame_gravity::install(&mut industry, registry);
+        let hot_line = crate::endgame_hot_line::install(&mut industry, registry);
         let warp_gates = crate::endgame_victory::install_warp_gates(&mut industry, registry);
         Ok((
             Self {
@@ -229,6 +236,7 @@ impl FactoryState {
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),
                 beams: crate::beam::BeamLines::new(registry),
+                antimatter: crate::antimatter::site(registry),
                 neural_racks: crate::bioprocess::NeuralRacks::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
                 console_alarm: crate::console_alarm::ConsoleAlarm::new(registry),
@@ -245,11 +253,13 @@ impl FactoryState {
                 drills,
                 warp_gates,
                 gravity,
+                hot_line,
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 cold: mw_mod_cold::ColdSite::new(registry),
                 star_forges,
                 optics: mw_mod_machine::OpticsSite::new(registry),
+                standoff: mw_mod_machine::StandoffSite::new(registry),
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),
                 sites: None,

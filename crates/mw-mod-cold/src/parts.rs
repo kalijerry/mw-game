@@ -40,6 +40,17 @@ pub enum ColdKind {
         /// 要多少冷却水冷量。
         water: u64,
     },
+    /// 超导电缆的一格：分足冷量时载流大，否则退回普通电阻。
+    Cable {
+        /// 要哪一档。
+        grade: Grade,
+        /// 每秒要多少。
+        demand: u64,
+        /// 保冷时每秒过多少电。
+        cold: u64,
+        /// 失冷时每秒过多少电。
+        warm: u64,
+    },
     /// 用冷的机器。
     User {
         /// 要哪一档。
@@ -64,7 +75,7 @@ const fn user(grade: Grade, demand: u64, priority: u8) -> ColdKind {
 }
 
 /// 全部方块（不带 `base:`）和用途。
-pub const CATALOG: [(&str, ColdKind); 19] = [
+pub const CATALOG: [(&str, ColdKind); 22] = [
     (
         "cooling_water_pipe",
         pipe(Line::Water, Bore::Small, Wrap::Bare),
@@ -121,4 +132,24 @@ pub const CATALOG: [(&str, ColdKind); 19] = [
         },
     ),
     ("sc_magnet", user(Grade::Helium, 100, 0)),
+    (
+        "nitrogen_liquefier_t6",
+        ColdKind::Chiller {
+            grade: Grade::Nitrogen,
+            capacity: 2_000,
+            water: 1_200,
+        },
+    ),
+    // 液氮段省冷、载流低；液氦段载流高一倍、冷站贵。失冷时都只剩六档电缆的九分之一。
+    ("sc_cable_ln2_t6", cable(Grade::Nitrogen, 20, 54_000)),
+    ("sc_cable_lhe_t6", cable(Grade::Helium, 20, 108_000)),
 ];
+
+const fn cable(grade: Grade, demand: u64, cold: u64) -> ColdKind {
+    ColdKind::Cable {
+        grade,
+        demand,
+        cold,
+        warm: 3_000,
+    }
+}

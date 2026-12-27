@@ -54,7 +54,8 @@ fn machines_left_without_a_picture_are_counted() {
     assert_eq!(full.undrawn_machines(), 0);
     // 旧资源文件夹里没有造型：占几格的都算缺，一格的照旧画方块、不算。
     let bare = client(&Models::default());
-    let large = hulls().iter().filter(|h| h.size != [1, 1, 1]).count();
+    // 接触网那样只画得高、只占主格的不算。
+    let large = hulls().iter().filter(|h| !h.cells().is_empty()).count();
     assert!(large > 50);
     assert_eq!(bare.undrawn_machines(), large);
 }

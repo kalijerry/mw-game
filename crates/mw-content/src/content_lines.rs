@@ -3,21 +3,25 @@
 //! gearboxes, which carry rotation rather than power, are registered here too.
 
 use crate::content::ContentError;
-use crate::data::{BathDef, BathPartDef, CableDef, HotMachineDef, MotorDef};
-use mw_machine::Factory;
+use crate::data::{BathDef, BathPartDef, CableDef, HotMachineDef, MotorDef, ToolDef};
 use mw_machine::Part;
+use mw_machine::{ConverterBlock, Factory};
+use mw_power::convert::{Converter, LoadClass};
 use mw_world::BlockId;
 
 #[derive(Default)]
 pub(crate) struct LineParts {
     switches: Vec<BlockId>,
     pub(crate) diodes: Vec<BlockId>,
+    breakers: Vec<BlockId>,
     meters: Vec<BlockId>,
     shafts: Vec<BlockId>,
     gearboxes: Vec<BlockId>,
+    converters: Vec<(BlockId, ConverterBlock)>,
     motors: Vec<(BlockId, u32, u8)>,
     baths: Vec<(BlockId, bool)>,
     bath_parts: Vec<(BlockId, Part)>,
+    tools: Vec<(BlockId, u8)>,
     hot: Vec<(BlockId, u8)>,
 }
 
@@ -26,6 +30,9 @@ impl LineParts {
     pub(crate) fn cable(&mut self, def: &CableDef, block: BlockId) {
         if def.switch {
             self.switches.push(block);
+        }
+        if def.breaker {
+            self.breakers.push(block);
         }
         if def.meter {
             self.meters.push(block);
@@ -46,6 +53,39 @@ impl LineParts {
             self.gearboxes.push(block(name)?);
         }
         Ok(())
+    }
+
+    /// Note a converter cabinet or harmonic filter from the data file.
+    pub(crate) fn converter(&mut self, kind: &str, block: BlockId) -> Result<(), ContentError> {
+        let kind = match kind {
+            "rectifier_silicon" => ConverterBlock::Cabinet(Converter::RectifierSilicon),
+            "rectifier_carbide" => ConverterBlock::Cabinet(Converter::RectifierCarbide),
+            "drive" => ConverterBlock::Cabinet(Converter::Drive),
+            "filter" => ConverterBlock::Filter,
+            other => return Err(ContentError(format!("unknown converter kind {other}"))),
+        };
+        self.converters.push((block, kind));
+        Ok(())
+    }
+
+    /// Note a machine that converter cabinets help, judged by the station it works as.
+    pub(crate) fn load(&mut self, station: &str, block: BlockId) {
+        const MOTORS: [&str; 6] = [
+            "water_pump",
+            "pump_rig",
+            "mixer",
+            "centrifuge",
+            "air_separator",
+            "crusher",
+        ];
+        let class = if station.starts_with("electrolyzer") {
+            LoadClass::Electrolysis
+        } else if MOTORS.iter().any(|m| station.starts_with(m)) {
+            LoadClass::Motor
+        } else {
+            return;
+        };
+        self.converters.push((block, ConverterBlock::Load(class)));
     }
 
     /// Note the single-machine motors and the machines too hot for some of them.
@@ -88,7 +128,32 @@ impl LineParts {
         Ok(())
     }
 
+    /// Note the machine tools.
+    pub(crate) fn tooling(
+        &mut self,
+        tools: &[ToolDef],
+        block: &dyn Fn(&str) -> Result<BlockId, ContentError>,
+    ) -> Result<(), ContentError> {
+        for t in tools {
+            let kind = match t.kind.as_str() {
+                "lathe" => 0,
+                "mill" => 1,
+                "drill" => 2,
+                "grinder" => 3,
+                _ => return Err(ContentError(format!("未知的机床种类 {}", t.kind))),
+            };
+            // 只装了旧方块的宿主没有这些机床，跳过。
+            if let Ok(id) = block(&t.block) {
+                self.tools.push((id, kind));
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn install(&self, factory: &mut Factory) {
+        for &(b, kind) in &self.tools {
+            factory.cables.register_machine_tool(b, kind, kind != 0);
+        }
         for &(b, seal) in &self.baths {
             factory.cables.register_bath(b, seal);
         }
@@ -97,6 +162,9 @@ impl LineParts {
         }
         for &b in &self.switches {
             factory.cables.register_switch(b);
+        }
+        for &b in &self.breakers {
+            factory.cables.register_breaker(b);
         }
         for &b in &self.diodes {
             factory.cables.register_diode(b);
@@ -109,6 +177,9 @@ impl LineParts {
         }
         for &b in &self.gearboxes {
             factory.cables.register_gearbox(b);
+        }
+        for &(b, kind) in &self.converters {
+            factory.cables.register_converter(b, kind);
         }
         for &(b, pct, class) in &self.motors {
             factory.cables.register_motor_unit(b, pct, class);

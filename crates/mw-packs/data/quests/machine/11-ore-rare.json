@@ -438,6 +438,173 @@
    ],
    "repeat_ms": 3600000,
    "optional": true
+  },
+  {
+   "id": "machine:rare_fraction",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "轻稀土细分",
+    "en": "Finer light fractions"
+   },
+   "desc": {
+    "zh": "化工控制器多花一倍溶剂和时间，从轻稀土里再分出镨和钐。",
+    "en": "With twice the solvent and time, the chemical controller also pulls praseodymium and samarium from the light mix."
+   },
+   "pos": [
+    2,
+    -3
+   ],
+   "requires": [
+    "machine:rare_groups"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:oxide_samarium",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_orient",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "取向压型",
+    "en": "Oriented pressing"
+   },
+   "desc": {
+    "zh": "压力机把四块磁钢毛坯和一份氧化镨压成六块取向磁坯，同样的料多出一半磁钢。",
+    "en": "The press turns four blanks and praseodymium oxide into six oriented compacts, half again as many magnets."
+   },
+   "pos": [
+    4,
+    -2
+   ],
+   "requires": [
+    "machine:rare_fraction",
+    "machine:rare_blank"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:oriented_compact",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_magnetize",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "批量充磁",
+    "en": "Magnetise in volume"
+   },
+   "desc": {
+    "zh": "装配机给取向磁坯充磁，不再绕线。累计做出六十四块稀土磁钢。",
+    "en": "The assembler magnetises compacts without winding wire. Make 64 rare earth magnets."
+   },
+   "pos": [
+    5,
+    -2
+   ],
+   "requires": [
+    "machine:rare_orient",
+    "machine:rare_magnet"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:magnet_rare_earth",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "casing_t3",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_samarium",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "钐铁磁钢",
+    "en": "Samarium iron magnets"
+   },
+   "desc": {
+    "zh": "氧化钐配铁粉装成钐铁磁钢，给磁悬浮轴承用。",
+    "en": "Samarium oxide and iron dust make samarium iron magnets for magnetic bearings."
+   },
+   "pos": [
+    3,
+    -3
+   ],
+   "requires": [
+    "machine:rare_fraction"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:magnet_samarium",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_dust",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_bearing",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "磁悬浮轴承",
+    "en": "Magnetic bearings"
+   },
+   "desc": {
+    "zh": "两块钐铁磁钢配铁棒装一套轴承。六档晶圆切割机的高速主轴要它。",
+    "en": "Two samarium magnets and iron rods make a bearing, needed by the tier 6 wafer saw spindle."
+   },
+   "pos": [
+    4,
+    -3
+   ],
+   "requires": [
+    "machine:rare_samarium"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:magnetic_bearing",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_rod",
+     "count": 16
+    }
+   ]
   }
  ]
 }

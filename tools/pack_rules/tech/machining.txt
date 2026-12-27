@@ -1,0 +1,3 @@
+mill_g1|mill_g2 | hull machine press steel
+drill_g1|drill_g2 | hull machine press steel
+grinder_g1|grinder_g2 | hull machine press steel

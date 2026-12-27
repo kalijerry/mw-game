@@ -9,6 +9,7 @@ use mw_power::{rated_power, Link, LinkKind, Power, MAX_TIER};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::BTreeMap;
 mod links;
+pub use links::BusRun;
 
 /// The longest straight run of plain bus blocks between two relays.
 pub const MAX_SPAN: usize = 64;
@@ -22,6 +23,12 @@ pub enum BusBlock {
     Terminal { tier: u8 },
     /// One end of a remote link, joined to its partner by [`Bus::pair`].
     Remote,
+    /// A direct-current line: joins only other direct-current lines, keeps its capacity at any
+    /// length, and needs no relays.
+    Direct { capacity: Power },
+    /// A converter station of `tier`: the only way between a grid segment and a direct-current
+    /// line, and it needs a harmonic filter beside it. Limit is rated power times 8.
+    Station { tier: u8 },
     /// A charging port. Two ports face to face are joined like a remote link, but by the
     /// host that sees them meet, and without upkeep.
     Dock,
@@ -54,6 +61,10 @@ impl Bus {
         self.at.keys().copied()
     }
 
+    fn is_direct(&self, pos: BlockPos) -> bool {
+        matches!(self.at.get(&pos), Some(BusBlock::Direct { .. }))
+    }
+
     pub(super) fn touches(&self, pos: BlockPos) -> bool {
         self.at.contains_key(&pos)
             || Face::ALL
@@ -66,6 +77,7 @@ impl Bus {
             .iter()
             .filter_map(|(&p, &b)| match b {
                 BusBlock::Line { capacity, relay } => Some((p, (capacity, relay))),
+                BusBlock::Direct { capacity } => Some((p, (capacity, true))),
                 _ => None,
             })
             .collect()

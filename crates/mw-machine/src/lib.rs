@@ -34,8 +34,10 @@
 
 mod batches;
 mod bodies;
+mod breaker;
 mod bulk;
 mod cables;
+mod combined_cycle;
 mod cooling;
 mod diagnosis;
 mod dismantle;
@@ -101,8 +103,8 @@ pub mod wind;
 mod world_input;
 
 pub use cables::{
-    BusBlock, CableKind, CableMap, GridHealth, Network, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY,
-    REMOTE_UPKEEP, TIER_CAPACITY,
+    BusBlock, BusRun, CableKind, CableMap, ConverterBlock, GridHealth, Network, DOCK_CAPACITY,
+    MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
 };
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use diagnosis::{Diagnosis, Resource, Shortfall};
@@ -120,6 +122,7 @@ pub use inventory::Inventory;
 pub use machine::{Batch, Beam, Block, Machine};
 pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
 pub use motors::{MotorsSave, MOTORS_DOMAIN};
+pub use mw_millrace::Drought;
 pub use mw_plating::{Fault, Part, Rack};
 pub use persist::{MachinesSave, MACHINES_DOMAIN};
 pub use persist_line::{LineStatesSave, LINE_STATES_DOMAIN};
@@ -130,7 +133,9 @@ pub use plant::{
     DistrictStats, OrderSelector, ParallelStats, Plant, ProductionCursor, ProductionDelta,
     ProductionMirror, ProductionOverview, ProductionRow, RegionalFreight,
 };
-pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, SiteKind, SiteSpec, StorageKind};
+pub use power_blocks::{
+    FuelSpec, GeneratorKind, PowerBlocks, RaceBlock, SiteKind, SiteSpec, StorageKind,
+};
 pub use power_view::{GeneratorView, SourceStall, StorageView, Trend};
 pub use probe::MachineProbe;
 pub use produced::Produced;

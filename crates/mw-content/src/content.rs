@@ -49,7 +49,8 @@ pub struct Content {
     pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
     /// 水渠方块和它是否衬砌。
-    pub(crate) races: Vec<(BlockId, bool)>,
+    pub(crate) races: Vec<(BlockId, mw_machine::RaceBlock)>,
+    pub(crate) drought: Option<mw_machine::Drought>,
     pub(crate) heat_sources: Vec<BlockId>,
     /// Natural steam vents, when the block table has them.
     pub(crate) vents: Vec<BlockId>,
@@ -60,6 +61,8 @@ pub struct Content {
     storages: Vec<(BlockId, StorageKind)>,
     pub(crate) machines: Vec<(BlockId, MachineKind)>,
     pub(crate) warmups: Vec<(BlockId, u64)>,
+    /// 机器方块里要拉开距离的配方。
+    pub(crate) standoffs: Vec<(BlockId, std::collections::BTreeSet<u32>)>,
     /// 机器方块的换产清洗表。
     pub(crate) flushes: Vec<(BlockId, std::collections::BTreeMap<u32, u64>)>,
     pub(crate) bulks: Vec<(BlockId, u32)>,

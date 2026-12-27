@@ -147,3 +147,16 @@ fn both_entries_and_any_step_agree_and_water_survives_reload() {
     assert_eq!(again.state.river.readout(GAUGE).unwrap().water, water);
     assert!(again.state.river.load(&bytes[..3]).is_err());
 }
+
+#[test]
+fn right_clicking_the_gauge_reports_the_level() {
+    let mut site = Site::open(true, None);
+    site.build(4);
+    assert!(site.state.industry.usable(GAUGE));
+    assert!(site.state.industry.use_block(GAUGE));
+    // 开局半满：第三档。
+    assert_eq!(
+        site.state.industry.take_notice(),
+        Some("play.factory.river.level2")
+    );
+}

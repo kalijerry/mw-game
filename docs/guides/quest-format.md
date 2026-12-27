@@ -123,7 +123,8 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `gate:segment_hoisted`、`gate:segment_checked`、`gate:trial`、`gate:calibrated`、`gate:ignited`、`gate:voyage`：跃迁门每吊上一段、每验收过一段、每次试点火成功、十二扇区校准完、点亮、每趟远航回港各记一次。
 - `works:order_done`：统筹台做完一张玩家下的总单记一次；自动补的备货和供料单不算。
 - `works:bottleneck`：一张总单里最慢的半成品断货、统筹台开始替它备货时记一次，每张单至多一次。
-- `supply:landed`：一颗物料胶囊送到拆包器记一次。以上几样归全服，在线的每支队伍各记一份。
+- `supply:landed`：一颗物料胶囊送到拆包器记一次。
+- `hot_line:shot`、`hot_line:thick`、`hot_line:long`：重核靶站打完一块靶、打完一块冷却足够的厚靶、打满 72 秒各记一次；`hot_line:split`、`hot_line:latched`、`hot_line:fixed`：分离、锁存放行、稳定化各做完一批记一次。以上几样归全服，在线的每支队伍各记一份。
 - `magic:rite_grow`、`magic:rite_calm`、`magic:rite_wet`、`magic:rite_refill`、`magic:rite_harvest`、`magic:rite_tempo`、`magic:rite_echo`：环境祭台成功施一次对应仪式记一次，记给按按钮的人的队伍。`rite_wet` 是引水仪式。
 - `gear:install/<名>`：把部件装进重劈刀胚、鹤嘴锄胚或穿着的护甲胚记一次。名是类别 `mattock_blade`、`cleaver_blade`、`plate`、`lining`、`fastener`、`mod`，或部件物品名（如 `armor_mod_step`）。拿回早先装好的不算。
 - `village:traded`：和村民成交一次记一次。只算某一张货单时用 `village:traded/<货单标识>`，标识见 `crates/mw-village/data/offers.json`。

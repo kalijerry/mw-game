@@ -9,6 +9,7 @@ use mw_world::BlockPos;
 
 /// 首字节标记。
 const TAG: u8 = b'E';
+const LINE_TAG: u8 = b'L';
 
 /// 机器自带的一个小储罐。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -114,5 +115,65 @@ impl FactoryState {
             charge_rate: s.charge_rate,
             discharge_rate: s.discharge_rate,
         })
+    }
+}
+
+/// 长交流母线还能带多少。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LineCard {
+    /// 连通的节数。
+    pub length: u64,
+    /// 现在的可用容量，单位每秒。
+    pub capacity: u64,
+    /// 额定容量。
+    pub rated: u64,
+}
+
+impl LineCard {
+    /// 这段字节是不是母线内容。
+    pub fn is_line(bytes: &[u8]) -> bool {
+        bytes.first() == Some(&LINE_TAG)
+    }
+
+    /// 编码为规范小端字节。
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = vec![LINE_TAG];
+        let values = [self.length, self.capacity, self.rated];
+        out.extend(values.iter().flat_map(|v| v.to_le_bytes()));
+        out
+    }
+
+    /// 解码并拒绝错误标记与长度不符。
+    pub fn decode(bytes: &[u8]) -> Result<Self, String> {
+        if !Self::is_line(bytes) || bytes.len() != 25 {
+            return Err("不是母线内容".into());
+        }
+        let at = |i: usize| {
+            let mut v = [0; 8];
+            v.copy_from_slice(&bytes[1 + i * 8..9 + i * 8]);
+            u64::from_le_bytes(v)
+        };
+        Ok(Self {
+            length: at(0),
+            capacity: at(1),
+            rated: at(2),
+        })
+    }
+}
+
+impl FactoryState {
+    /// `pos` 处过长而降容的母线；没有降容为 `None`。
+    pub fn line_card(&self, pos: BlockPos) -> Option<LineCard> {
+        let run = self.industry.shop.factory.cables.long_bus_run(pos)?;
+        Some(LineCard {
+            length: run.length as u64,
+            capacity: run.capacity,
+            rated: run.rated,
+        })
+    }
+
+    /// 按版本规则开关长母线降容。
+    pub fn set_flat_busbars(&mut self, flat: bool) {
+        self.industry.shop.factory.cables.set_flat_busbars(flat);
     }
 }

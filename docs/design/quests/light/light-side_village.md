@@ -1,6 +1,6 @@
 # 村庄与营建（light:side_village）
 
-共 59 个任务。本文件由任务数据生成，不要手改。
+共 61 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -13,6 +13,7 @@
 | light:d_control | 村务开关 | light:d_street、light:iron | 放置 wireless_lever ×1；放置 定时器 ×1 | 信号线 ×16 |
 | light:s_settled | 村里住下四户 | light:g_homes | village:settled ×4 | 木板 ×32；经验 20 |
 | light:s_first_trade | 第一笔成交 | light:g_neighbour | village:traded ×1 | bread ×8 |
+| light:gap_dye_vat | 染色缸（可选） | light:g_palette | 放置 dye_vat ×1 | 植物纤维 ×16 |
 | light:g_window | 开窗 | light:g_door、light:furnace | 放置 玻璃 或 玻璃板 ×12 | 细沙 ×16 |
 | light:g_stairs | 屋顶与台阶 | light:g_door | 放置 木楼梯 或 碎石楼梯 或 木台阶 或 碎石台阶 或 石台阶 ×24 | 木板 ×32 |
 | light:g_fence | 围院子 | light:g_door | 放置 木栅栏 ×24；放置 木栅栏门 ×2 | 木棒 ×32 |
@@ -23,6 +24,7 @@
 | light:d_post | 指挥台 | light:g_homes、light:press | 放置 command_post ×1 | 木板 ×64 |
 | light:d_tape | 量一块地 | light:d_control | 持有 measure_tape ×1 | 火把 ×16 |
 | light:s_farmer | 和农人做买卖 | light:s_first_trade、light:g_farmer | village:traded/farmer_wheat ×4 | 小麦种子 ×16 |
+| light:gap_paint | 刷一面彩墙（可选） | light:g_palette、light:fac_chem | 放置 paint_white 或 paint_black 或 paint_red 或 paint_orange 或 paint_yellow 或 paint_green 或 paint_blue 或 paint_purple ×32 | 经验 10 |
 | light:g_furnish | 起居 | light:g_window、light:g_stairs | 放置 桌子 ×1；放置 椅子 或 木凳 ×4 | 木棒 ×16 |
 | light:g_access | 上下通路 | light:g_fence | 放置 木梯 ×8；放置 木活板门 ×2 | 木板 ×16 |
 | light:g_streetlamp | 路灯 | light:g_fence、light:iron | 放置 灯笼 ×8；放置 木栅栏 ×8 | 火把 ×32 |

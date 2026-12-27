@@ -167,36 +167,64 @@
       "name": "催化炼制",
       "chain": "催化裂化 → 重整 → 烷基化 → 调和，催化剂烧焦再生",
       "quests": {"step": 4, "process": 7, "line": 5, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5280
     },
     {
       "name": "特种钢精炼",
       "chain": "氩氧脱碳 → 真空脱气 → 连铸 → 控轧 → 热处理",
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5280
     },
     {
       "name": "合成气与氯平衡",
       "chain": "变换 → 脱碳 → 甲烷化或制醇；氯、碱、盐酸互相消纳",
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5280
     },
     {
       "name": "焊材与焊法",
       "chain": "药皮焊条 → 手工电弧 → 埋弧、气保焊 → 预热和焊后热处理",
       "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "补齐",
       "issue": 5314
     },
     {
       "name": "探伤与返修",
       "chain": "着色、超声、射线 → 评级 → 刨开补焊 → 复检",
       "quests": {"step": 3, "process": 8, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "补齐",
       "issue": 5314
+    },
+    {
+      "name": "高压器材制造",
+      "chain": "瓷土制坯、上釉、烧成 → 耐压试验；油浸变压器 → 真空注油 → 滤油；铁塔角钢 → 冲孔 → 镀锌",
+      "quests": {"step": 0, "process": 6, "line": 3, "plant": 1},
+      "state": "没有",
+      "issue": 5432
+    },
+    {
+      "name": "送变电成片施工",
+      "chain": "选线 → 立塔 → 放线 → 变电站装配 → 分段投运",
+      "quests": {"step": 0, "process": 4, "line": 3, "plant": 1},
+      "state": "没有",
+      "issue": 5432
+    },
+    {
+      "name": "锻件与热处理",
+      "chain": "下料 → 加热 → 开坯、模锻 → 切边 → 淬火、回火、渗碳",
+      "quests": {"step": 0, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5433
+    },
+    {
+      "name": "部件加工与总装",
+      "chain": "箱体铸件、齿轮副、轴、密封 → 选配 → 跑合试验 → 总装线",
+      "quests": {"step": 0, "process": 8, "line": 5, "plant": 1},
+      "state": "没有",
+      "issue": 5433
     }
   ]
 }

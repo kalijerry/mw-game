@@ -144,6 +144,22 @@
    "free": "recover"
   },
   {
+   "block": "base:hrsg_double_t3",
+   "tier": 3,
+   "width": 1,
+   "max_output": 200,
+   "priority": 1,
+   "free": "hrsg:2"
+  },
+  {
+   "block": "base:hrsg_triple_t4",
+   "tier": 4,
+   "width": 1,
+   "max_output": 500,
+   "priority": 1,
+   "free": "hrsg:3"
+  },
+  {
    "block": "base:hand_crank_t0",
    "tier": 0,
    "width": 1,
@@ -198,7 +214,7 @@
   {"block": "base:tunnel_kiln", "class": 2},
   {"block": "base:gas_boiler", "class": 2},
   {"block": "base:annealing_furnace", "class": 2},
-  {"block": "base:roaster_t3", "class": 2},
+  {"block": "base:roaster_t2", "class": 2},
   {"block": "base:hot_stove", "class": 3},
   {"block": "base:iron_blast_furnace", "class": 3},
   {"block": "base:desulfur_ladle", "class": 3},
@@ -237,6 +253,8 @@
   }
  ],
  "cables": [
+  {"block": "base:sc_cable_ln2_t6", "tier": 6, "capacity": 3000},
+  {"block": "base:sc_cable_lhe_t6", "tier": 6, "capacity": 3000},
   {
    "block": "base:energy_port_t1_w1",
    "tier": 1,
@@ -359,6 +377,12 @@
    "switch": true
   },
   {
+   "block": "base:zone_breaker",
+   "tier": 7,
+   "capacity": 81000,
+   "breaker": true
+  },
+  {
    "block": "base:grid_meter",
    "tier": 7,
    "capacity": 81000,
@@ -381,6 +405,8 @@
     "light_gas": 1800,
     "fuel_oil": 3600,
     "diesel": 4500,
+    "gasoline": 5100,
+    "methanol": 2200,
     "light_oil": 3000,
     "plant_oil": 1500,
     "biogas": 900
@@ -400,6 +426,8 @@
     "light_gas": 1800,
     "fuel_oil": 3600,
     "diesel": 4500,
+    "gasoline": 5100,
+    "methanol": 2200,
     "light_oil": 3000,
     "plant_oil": 1500,
     "biogas": 900
@@ -493,6 +521,8 @@
  "heat_sources": ["base:lava", "base:lava_flow1", "base:lava_flow2", "base:lava_flow3", "base:lava_flow4", "base:lava_flow5", "base:lava_flow6", "base:lava_flow7"],
  "earth_races": ["base:earth_race"],
  "lined_races": ["base:lined_race"],
+"reservoirs": ["base:reservoir"],
+"drought": {"after_minutes": 40, "pond_minutes": 5, "max_ponds": 12, "percent": 50},
  "liquids": [
   "base:water",
   "base:water_flow1",
@@ -503,7 +533,16 @@
   "base:water_flow6",
   "base:water_flow7"
  ],
- "bus": [
+ "converters": [
+    {"block": "base:rectifier_si", "kind": "rectifier_silicon"},
+    {"block": "base:rectifier_sic", "kind": "rectifier_carbide"},
+    {"block": "base:frequency_drive", "kind": "drive"},
+    {"block": "base:harmonic_filter", "kind": "filter"}
+  ],
+  "bus": [
+    {"block": "base:dc_line", "kind": "direct", "capacity": 30000},
+    {"block": "base:converter_station_t3", "kind": "station", "tier": 3},
+    {"block": "base:converter_station_t5", "kind": "station", "tier": 5},
   {
    "block": "base:busbar_t4",
    "kind": "line",

@@ -1,0 +1,4 @@
+# 催化炼制的物品。
+cracking_catalyst | dust amber
+hot_cracking_catalyst | dust copper
+coked_cracking_catalyst | dust basalt

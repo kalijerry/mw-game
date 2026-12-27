@@ -130,23 +130,40 @@ fn no_main_line_part_needs_a_side_line() {
     assert!(lost.is_empty(), "主线必经的料只能靠支线拿到：{lost:?}");
 }
 
-/// 反复推演，返回做不出的主材料、核心部件和跃迁门。
-fn lost(steps: &[Step]) -> Vec<String> {
-    let have = reach(steps);
-    let mut lost: Vec<String> = (ERAS.iter())
-        .flat_map(|(era, keys)| keys.iter().map(move |k| (*era, *k)))
-        .filter(|(_, k)| !have.contains(*k))
-        .map(|(era, k)| format!("{era}：{k}"))
-        .collect();
-    let parts = PARTS
-        .iter()
-        .flat_map(|p| (1..=7).map(move |t| format!("{p}_t{t}")));
-    lost.extend(parts.filter(|k| !have.contains(k)));
-    lost
+/// 重核热线吃的料和设备都从矿石来，不靠它自己的产物；主线部件也不靠它。
+#[test]
+fn the_hot_line_starts_from_ore_and_the_main_line_does_not_need_it() {
+    const MADE: [&str; 4] = [
+        "heavy_target_spent",
+        "island_nuclide",
+        "long_heavy_nuclide",
+        "nuclide_shards",
+    ];
+    const NEEDS: [&str; 10] = [
+        "heavy_target_thin",
+        "heavy_target_medium",
+        "heavy_target_thick",
+        "light_ion_ampoule",
+        "neutron_capsule",
+        "heavy_target_station",
+        "nuclide_splitter",
+        "nuclide_latch",
+        "nuclide_fixer",
+        "transfer_tube_t7",
+    ];
+    let mut steps = steps(true);
+    let all = steps.len();
+    steps.retain(|(_, _, out, _)| !out.iter().any(|k| MADE.contains(&k.as_str())));
+    assert!(all > steps.len(), "热线产物没登记来源");
+    let have = reached(&steps);
+    let short: Vec<_> = NEEDS.iter().filter(|k| !have.contains(**k)).collect();
+    assert!(short.is_empty(), "热线开不了工，做不出：{short:?}");
+    let lost = lost(&steps);
+    assert!(lost.is_empty(), "主线必经的料只能靠热线拿到：{lost:?}");
 }
 
 /// 反复推演，返回做得出的全部物品。
-fn reach(steps: &[Step]) -> BTreeSet<String> {
+fn reached(steps: &[Step]) -> BTreeSet<&str> {
     let mut have = BTreeSet::<&str>::new();
     let mut fluids = BTreeSet::from(["water"]);
     loop {
@@ -163,12 +180,28 @@ fn reach(steps: &[Step]) -> BTreeSet<String> {
             break;
         }
     }
-    have.into_iter().map(str::to_owned).collect()
+    have
+}
+
+/// 做不出的主材料、核心部件和跃迁门。
+fn lost(steps: &[Step]) -> Vec<String> {
+    let have = reached(steps);
+    let mut lost: Vec<String> = (ERAS.iter())
+        .flat_map(|(era, keys)| keys.iter().map(move |k| (*era, *k)))
+        .filter(|(_, k)| !have.contains(k))
+        .map(|(era, k)| format!("{era}：{k}"))
+        .collect();
+    let parts = PARTS
+        .iter()
+        .flat_map(|p| (1..=7).map(move |t| format!("{p}_t{t}")));
+    lost.extend(parts.filter(|k| !have.contains(k.as_str())));
+    lost
 }
 
 #[test]
 fn every_contract_item_is_made_on_the_main_line() {
-    let have = reach(&steps(false));
+    let main_line = steps(false);
+    let have = reached(&main_line);
     // 货格里报的是正式物品键；清单里写别名，这项货就永远交不齐。
     let items = mw_play::default_items().unwrap().0;
     let mut missing = BTreeSet::new();
@@ -181,7 +214,7 @@ fn every_contract_item_is_made_on_the_main_line() {
                     .filter(|k| {
                         let real = items.id(k).map(|id| items.get(id).key.as_str());
                         real != Some(k.as_str())
-                            || (!have.contains(*k) && !lot.swap.contains_key(*k))
+                            || (!have.contains(k.as_str()) && !lot.swap.contains_key(*k))
                     })
                     .cloned(),
             );

@@ -68,7 +68,7 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
 // 水车和风车在工作台上做：第一台装配机要靠它们带动。
 const HAND_STATIONS: &str =
     "waterwheel_t0 waterwheel_t1 wind_hub wind_turbine_wood wind_turbine_metal wind_turbine_composite earth_kiln grain_mill anvil tanning_vat bone_bench bloomery wheel_blast shaft_workshop lime_kiln lime_pit sieve crucible_furnace water_mill animal_capstan overshot_wheel trip_hammer";
-const WALLS: &str = "lime_plaster_wall mortar_brick_wall mortar_cobble_wall lime_floor_tile polished_stone polished_limestone glazed_brick_wall earth_race lined_race";
+const WALLS: &str = "lime_plaster_wall mortar_brick_wall mortar_cobble_wall lime_floor_tile polished_stone polished_limestone glazed_brick_wall earth_race lined_race reservoir";
 
 #[test]
 fn recipe_split_follows_machine_families() {
@@ -190,7 +190,7 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
     // 终局包的两台配方机器、微粒收集器与三档批量钻机（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
-        "plasma_tank plasma_condenser plasma_vaporizer catalyst_tank catalyst_drain_valve star_forge_final_bay dense_compressor star_fuel_synthesizer particle_collector warp_gate_core gravity_press dense_core_unsealer star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3 research_bench_t5 research_bench_t6 research_bench_t7"
+        "plasma_tank plasma_condenser plasma_vaporizer catalyst_tank catalyst_drain_valve star_forge_final_bay dense_compressor star_fuel_synthesizer particle_collector warp_gate_core gravity_press heavy_target_station nuclide_splitter nuclide_latch nuclide_fixer dense_core_unsealer star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3 research_bench_t5 research_bench_t6 research_bench_t7"
             .split(' ')
             .map(String::from),
     );
@@ -201,7 +201,7 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
     want_mapped.insert("hot_medium_cooler".into()); // 以上是解析炉的口与配套
     want_mapped.insert("flotation_t3".into()); // 矿石精选的浮选机
-    let rough = "sieve_t2 shaking_table_t2 jig_t3 roaster_t3 steam_hammer_t3";
+    let rough = "sieve_t2 shaking_table_t2 jig_t2 roaster_t2 steam_hammer_t2";
     want_mapped.extend(rough.split(' ').map(String::from));
     want_mapped.insert("catalyst_brewer".into());
     want_mapped.insert("catalyst_regenerator".into());
