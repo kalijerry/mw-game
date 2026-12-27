@@ -14,14 +14,48 @@ const ERAS: &[(&str, &[&str])] = &[
     ("电气", &["ingot_aluminum", "vacuum_tube", "circuit"]),
     ("信息", &["ingot_titanium", "boule_silicon", "ic_g2"]),
     ("智能", &["ingot_tungsten", "ic_g3"]),
-    ("超越", &["ingot_platinum", "stellar_alloy_ingot"]),
+    (
+        "超越",
+        &["ingot_platinum", "stellar_alloy_ingot", "warp_gate_core"],
+    ),
+];
+/// 支线（魔法、养蜂、农牧、探险）的物品和设备前缀。支线不是通关必做，去掉它们主线仍要做得出。
+const SIDE: &[&str] = &[
+    "infusion_",
+    "brew_",
+    "ritual_",
+    "harmony_",
+    "inscri",
+    "potion_",
+    "charm_",
+    "resonance_crystal",
+    "bee_",
+    "comb_",
+    "wild_hive",
+    "apiary",
+    "pollen",
+    "hive_",
+    "produce_",
+    "syrup_",
+    "culture_",
+    "vault_growth",
+    "rift_",
+    "cinder_",
+    "sanctum_",
+    "specialty_",
+    "reef_",
+    "ruin_",
+    "volcanic_glass",
+    "cooled_basalt",
+    "deep_crystal",
 ];
 const PARTS: [&str; 4] = ["casing", "control_board", "drive", "actuator"];
 
 /// 一道工序：要的物品（含设备）、要的流体、出的物品、出的流体。
 type Step = (Vec<String>, Vec<String>, Vec<String>, Vec<String>);
 
-fn steps() -> Vec<Step> {
+/// `side` 为假时不算种养来源。
+fn steps(side: bool) -> Vec<Step> {
     let (items, recipes) = mw_play::default_items().unwrap();
     let sources = mw_play::source_book(&items, &recipes);
     let stations = mw_play::station_book().unwrap();
@@ -30,7 +64,8 @@ fn steps() -> Vec<Step> {
     for id in items.ids() {
         let key = &items.get(id).key;
         // 箱子和怪物掉的不算，只认挖得到、种得出、做得成的。
-        let earned = |w: Way| !matches!(w, Way::Structure | Way::Mob);
+        let earned =
+            |w: Way| !matches!(w, Way::Structure | Way::Mob) && (side || !matches!(w, Way::Farm));
         for s in sources.of(key).iter().filter(|s| earned(s.way)) {
             all.push((s.needs.clone(), vec![], vec![key.clone()], vec![]));
         }
@@ -69,12 +104,31 @@ fn steps() -> Vec<Step> {
 
 #[test]
 fn every_era_makes_its_own_parts_from_the_ground_up() {
-    let steps = steps();
+    let lost = lost(&steps(true));
+    assert!(lost.is_empty(), "从矿石做不出来：{lost:?}");
+}
+
+#[test]
+fn no_main_line_part_needs_a_side_line() {
+    let mut steps = steps(false);
+    let of_side = |k: &String| SIDE.iter().any(|p| k.starts_with(p));
+    let all = steps.len();
+    steps.retain(|(need, _, out, _)| !need.iter().chain(out).any(of_side));
+    assert!(
+        all - steps.len() > 100,
+        "支线前缀对不上，这条测试没有筛掉东西"
+    );
+    let lost = lost(&steps);
+    assert!(lost.is_empty(), "主线必经的料只能靠支线拿到：{lost:?}");
+}
+
+/// 反复推演，返回做不出的主材料、核心部件和跃迁门。
+fn lost(steps: &[Step]) -> Vec<String> {
     let mut have = BTreeSet::<&str>::new();
     let mut fluids = BTreeSet::from(["water"]);
     loop {
         let before = (have.len(), fluids.len());
-        for (need, pour, out, drain) in &steps {
+        for (need, pour, out, drain) in steps {
             if need.iter().all(|k| have.contains(k.as_str()))
                 && pour.iter().all(|k| fluids.contains(k.as_str()))
             {
@@ -95,5 +149,5 @@ fn every_era_makes_its_own_parts_from_the_ground_up() {
         .iter()
         .flat_map(|p| (1..=7).map(move |t| format!("{p}_t{t}")));
     lost.extend(parts.filter(|k| !have.contains(k.as_str())));
-    assert!(lost.is_empty(), "从矿石做不出来：{lost:?}");
+    lost
 }
