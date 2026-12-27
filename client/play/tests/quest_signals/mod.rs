@@ -2,6 +2,11 @@
 
 const SIGNALS: &[&str] = &[
     "vault:order_done",
+    "gate:segment_checked",
+    "gate:trial",
+    "works:order_done",
+    "works:bottleneck",
+    "supply:landed",
     "magic:rite_grow",
     "magic:rite_calm",
     "magic:rite_refill",

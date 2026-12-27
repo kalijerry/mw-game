@@ -183,15 +183,25 @@ impl VaultNet {
         self.keeps.list[i].short = placed == Some(false);
     }
 
-    /// 调度控制器的补单：在终端认得出的格子里找一台在线终端，把现存加在途补到目标。
+    /// `at` 所在网络里各条常备规则的物品、目标和上次是不是一件也做不出。
+    pub(crate) fn keeps_at(&self, at: BlockPos) -> impl Iterator<Item = (Key, u64, bool)> + '_ {
+        let mine = self
+            .keeps
+            .list
+            .iter()
+            .filter(move |k| self.same_net(at, k.term));
+        mine.map(|k| (k.key, k.target, k.short))
+    }
+
+    /// 调度控制器和统筹台的补单，返回缺的这些有没有在做（或本来就不缺）：在终端认得出的格子里找一台在线终端，把现存加在途补到目标。
     pub(crate) fn top_up(
         &mut self,
         want: &mw_factory_host::Restock,
         items: &ItemRegistry,
         factory: Option<&FactoryState>,
-    ) {
+    ) -> bool {
         let Some(&term) = want.cells.iter().find(|&&c| self.site().online(c)) else {
-            return;
+            return false;
         };
         let topped = &mut self.topped;
         self.orders.list.retain(|o| {
@@ -199,9 +209,11 @@ impl VaultNet {
             !(done && topped.remove(&o.id))
         });
         let id = self.orders.next_id;
-        if self.order_up_to(term, want.item, want.target, items, factory) == Some(true) {
+        let placed = self.order_up_to(term, want.item, want.target, items, factory);
+        if placed == Some(true) {
             self.topped.insert(id);
         }
+        placed != Some(false)
     }
 
     /// 现存加在途不到 `target` 就下差额；料不够时一半再一半地下。
