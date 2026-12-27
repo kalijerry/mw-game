@@ -83,6 +83,10 @@ pub struct Catalog {
     pub dusty: BTreeSet<usize>,
     /// 粉尘工序要避开的工序：熔炼、热压、窑炉和精加工。
     pub hot: BTreeSet<usize>,
+    /// 一开工就震地的锻压工序。
+    pub shaking: BTreeSet<usize>,
+    /// 要离 `shaking` 够远的精密工序。
+    pub sensitive: BTreeSet<usize>,
     /// 快洗工位按所用水质能达到的洁净度上限。
     pub rinse_limits: BTreeMap<String, u8>,
 }

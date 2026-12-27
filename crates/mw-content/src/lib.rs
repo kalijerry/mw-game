@@ -61,6 +61,7 @@ mod fluids;
 mod gate_items;
 mod gather_items;
 mod giant_items;
+mod driveline_items;
 mod gridworks_items;
 mod instrument_items;
 pub mod logistics_blocks;
