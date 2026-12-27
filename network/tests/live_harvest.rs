@@ -147,6 +147,7 @@ fn make_save(dir: &Path, cells: &[((u8, u8, u8), &str)]) -> Result<Registry> {
     let mut blocks = Registry::new();
     let palette = mw_worldgen::Palette::register(&mut blocks).map_err(|e| anyhow::anyhow!(e))?;
     mw_sandbox::blocks::register_basic_blocks(&mut blocks).map_err(|e| anyhow::anyhow!(e))?;
+    mw_sandbox::deposit::register_placed_ores(&mut blocks).map_err(|e| anyhow::anyhow!(e))?;
     let meta = WorldMeta {
         spawn: Some([0, 0, 0]),
         ..WorldMeta::default()
@@ -242,5 +243,34 @@ async fn server_matches_harvest_table_and_blocks_face_bypass() -> Result<()> {
     assert_eq!(r.block((0, 1, 2)).await?, AIR);
     assert_eq!(r.drop_sum("snow_layer").await?, 0);
     assert_eq!(r.drop_count().await?, 6);
+    Ok(())
+}
+
+/// 手放的铁矿能放能挖，掉的还是铁矿石，不带本区伴生（高度 1 属于富矿层）。
+#[tokio::test]
+async fn hand_placed_ore_comes_back_without_by_product() -> Result<()> {
+    let mut r = Rig::open(&[((1, 1, 0), "base:dirt")]).await?;
+    give(&r.client, 10, "iron_ore", 1).await?;
+    give(&r.client, 11, "copper_pick", 1).await?;
+    let at = (2, 1, 0);
+    let op = r.next();
+    r.client
+        .submit_command(
+            Mode::Tcp,
+            op,
+            &AuthorityCommand::PlaceBlock {
+                pos: [2, 1, 0],
+                block: "base:ore_iron".into(),
+            },
+        )
+        .await?;
+    let placed = find(&r.blocks, "base:ore_iron:placed")?;
+    assert_eq!(r.block(at).await?, placed);
+    assert_eq!(r.count("iron_ore")?, 0);
+    r.select(1).await?;
+    r.dig([2, 1, 0], 2).await?;
+    assert_eq!(r.block(at).await?, AIR);
+    assert_eq!(r.drop_sum("iron_ore").await?, 1);
+    assert_eq!(r.drop_count().await?, 1);
     Ok(())
 }

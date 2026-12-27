@@ -21,6 +21,7 @@ impl VaultNet {
         if let Err(e) = self.load_ports(store, items) {
             failed.push(format!("{PORTS_DOMAIN}：{e}"));
         }
+        self.load_supply(store, items, &mut failed);
         self.load_signals(store, items, &mut failed);
         self.load_pockets(store, &mut failed);
         self.suspects.mark_all();

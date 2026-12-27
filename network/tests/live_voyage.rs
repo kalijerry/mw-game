@@ -4,6 +4,7 @@ use anyhow::Result;
 use mw_coord::Coord;
 use mw_network::Mode;
 use mw_session::OpId;
+use mw_voyage::capsule::{Ship, CONSOLE_DEEP, CONSOLE_NEAR, CONSOLE_REEF};
 
 #[allow(dead_code)]
 mod voyage_support;
@@ -46,5 +47,39 @@ async fn a_capsule_launches_on_the_server_and_the_beacon_brings_the_player_back(
         (again[0] - 2.5).abs() <= 2.0 && (again[2] - 0.5).abs() <= 2.0,
         "落回信标旁：{again:?}"
     );
+    Ok(())
+}
+
+/// 一级舱去近外域、三级舱去深外域、浮礁舱去浮礁带，扣各自航段的燃料，都能返航。
+#[tokio::test]
+async fn the_other_capsules_fly_there_and_back() -> Result<()> {
+    for ship in [
+        Ship::of_console(CONSOLE_NEAR).unwrap(),
+        Ship::of_console(CONSOLE_DEEP).unwrap(),
+        Ship::of_console(CONSOLE_REEF).unwrap(),
+    ] {
+        let home = tempfile::tempdir()?;
+        make_save_with(&home.path().join("save"), ship.console, false)?;
+        let Rig { c, home: _home, .. } = serve(home).await?;
+        let start = join(&c).await?;
+        c.submit_server_command(Mode::Tcp, OpId(1), "/give coke 128")
+            .await?;
+        assert!(right_click(&c, 2, AT).await, "{} 起航", ship.region);
+        let away = join(&c).await?;
+        let left = 128 - ship.fuel().div_ceil(2) as u32;
+        assert_eq!(count(&c, "coke").await?, left, "{}", ship.region);
+        let beacon_y = away[1].floor() as Coord;
+        // 信标在落点右边两格：浮礁带的落点不在出生那一列。
+        let (x, z) = (away[0].floor() as Coord + 2, away[2].floor() as Coord);
+        let mut back = false;
+        for (op, dy) in (10..).zip([0, -1, 1, -2, 2, -3, 3]) {
+            if right_click(&c, op, [x, beacon_y + dy, z]).await {
+                back = true;
+                break;
+            }
+        }
+        assert!(back, "{} 返航，落点 {away:?}", ship.region);
+        assert_eq!(join(&c).await?, start);
+    }
     Ok(())
 }

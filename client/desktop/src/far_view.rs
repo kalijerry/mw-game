@@ -2,8 +2,8 @@
 
 use crate::block_colors::BlockColors;
 use mw_graphics::Renderer;
-use mw_horizon::{Bed, Cell as Spot, Feed, Field, Horizon, CELL, ID, REACH};
-use mw_play::{FarTerrain, VoxelGame};
+use mw_horizon::{Bed, Cell as Spot, Feed, Field, Horizon, Tree, CELL, ID, REACH};
+use mw_play::{Canopy, FarTerrain, VoxelGame};
 use mw_world::{coord, Coord};
 use std::cell::{Cell, RefCell};
 use std::sync::mpsc::{channel, sync_channel, Receiver, Sender};
@@ -51,6 +51,18 @@ fn colors(game: &VoxelGame) -> BlockColors {
     BlockColors::from_tiles(&blocks, &tiles)
 }
 
+/// 远景里的一棵树。树干偏在哪边由位置定，免得一排排对齐。
+fn shape(tree: Canopy, color: [u8; 3], [x, z]: [Coord; 2]) -> Tree {
+    let mixed = (x.wrapping_mul(0x1f35_1f35) ^ z.wrapping_mul(0x5f35_6495)) >> 9;
+    Tree {
+        rise: tree.rise.clamp(1, 63) as u8,
+        thick: tree.thick.clamp(1, 15) as u8,
+        pointed: tree.pointed,
+        nudge: [mixed & 1 == 1, mixed & 2 == 2],
+        color,
+    }
+}
+
 /// 后台线程：收中心点，算好一张远景发回来。发送端丢掉后自己退出。
 fn worker(
     terrain: FarTerrain,
@@ -82,43 +94,37 @@ fn worker(
                         let color = colors.get(name).unwrap_or([128; 3]);
                         color.map(|v| (u16::from(v) * shade / 100) as u8)
                     };
+                    // 小村的平地上没有树。
                     if let Some(y) = hamlets.ground_at(x, z) {
                         return Spot {
                             top: (y + 1) as f32,
                             color: paint("base:grass", 100),
                             water: None,
+                            tree: None,
                         };
                     }
-                    let half = i64::from(CELL) / 2;
-                    let corner = (x - half, z - half);
-                    let canopy = (!hamlets.touches(corner.0, corner.1, CELL.into()))
-                        .then(|| terrain.canopy(corner.0, corner.1, CELL.into()))
-                        .flatten();
-                    match canopy {
+                    let size = i64::from(CELL);
+                    let tree = (!hamlets.touches(x, z, size))
+                        .then(|| terrain.far_tree(x, z, size))
+                        .flatten()
                         // 树叶贴图镂空，远看比平均色暗一些。
-                        Some((y, name)) => Spot {
-                            top: (y + 1) as f32,
-                            color: paint(name, 92),
-                            water: None,
-                        },
-                        None => {
-                            let (y, name) = terrain.column(x, z);
-                            let water = name.ends_with("water").then(|| {
-                                let (bed, name, tone) = terrain.under_water(x, z);
-                                Bed {
-                                    depth: (y - bed).clamp(0, 255) as u8,
-                                    color: paint(name, 100),
-                                    tone,
-                                }
-                            });
-                            // 水面比真的略低，和近处重叠的一圈由真水盖住。
-                            let above = if water.is_some() { 0.7 } else { 1. };
-                            Spot {
-                                top: y as f32 + above,
-                                color: paint(name, 100),
-                                water,
-                            }
+                        .map(|(tree, leaves)| shape(tree, paint(leaves, 92), [x, z]));
+                    let (y, name) = terrain.column(x, z);
+                    let water = name.ends_with("water").then(|| {
+                        let (bed, name, tone) = terrain.under_water(x, z);
+                        Bed {
+                            depth: (y - bed).clamp(0, 255) as u8,
+                            color: paint(name, 100),
+                            tone,
                         }
+                    });
+                    // 水面比真的略低，和近处重叠的一圈由真水盖住。
+                    let above = if water.is_some() { 0.7 } else { 1. };
+                    Spot {
+                        top: y as f32 + above,
+                        color: paint(name, 100),
+                        water,
+                        tree,
                     }
                 }) else {
                     continue;

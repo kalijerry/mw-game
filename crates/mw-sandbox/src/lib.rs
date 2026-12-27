@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod assay;
 pub mod bed;
 pub mod blocks;
 pub mod bucket;
@@ -10,6 +11,7 @@ pub mod casting_bed;
 pub mod charge;
 pub mod construction;
 pub mod crafter;
+pub mod deposit;
 pub mod doors;
 pub mod enchant;
 pub mod fishing;

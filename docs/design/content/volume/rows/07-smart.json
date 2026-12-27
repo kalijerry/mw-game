@@ -66,6 +66,111 @@
       "quests": {"step": 6, "process": 10, "line": 14, "plant": 6},
       "state": "部分",
       "issue": 4817
+    },
+    {
+      "name": "离子源与加速段",
+      "chain": "离子源 → 直线段 → 环形段 → 引出",
+      "quests": {"step": 5, "process": 8, "line": 4, "plant": 1},
+      "state": "没有",
+      "issue": 5214
+    },
+    {
+      "name": "磁铁与束线",
+      "chain": "二极、四极磁铁 → 真空管道 → 调束 → 分束",
+      "quests": {"step": 4, "process": 6, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5214
+    },
+    {
+      "name": "束流终端",
+      "chain": "离子注入、同步光曝光、中子照相、同位素生产",
+      "quests": {"step": 6, "process": 8, "line": 8, "plant": 1},
+      "state": "没有",
+      "issue": 5214
+    },
+    {
+      "name": "纳米碳",
+      "chain": "催化剂 → 气相沉积 → 剥离或纺丝 → 酸洗提纯 → 分级",
+      "quests": {"step": 5, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5215
+    },
+    {
+      "name": "铺层与固化",
+      "chain": "预浸料 → 铺层设计 → 真空袋 → 热压罐 → 脱模",
+      "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5215
+    },
+    {
+      "name": "结构件与检测",
+      "chain": "承力件、导热件、导电件 → 超声检测 → 修补",
+      "quests": {"step": 5, "process": 5, "line": 4, "plant": 1},
+      "state": "没有",
+      "issue": 5215
+    },
+    {
+      "name": "无菌发酵与提取",
+      "chain": "灭菌 → 接种 → 分批或连续发酵 → 离心 → 层析",
+      "quests": {"step": 5, "process": 8, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5216
+    },
+    {
+      "name": "细胞支架与组织",
+      "chain": "凝胶支架 → 接种 → 灌流培养 → 成熟检测",
+      "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5216
+    },
+    {
+      "name": "神经处理器",
+      "chain": "电极阵列 → 接合 → 训练 → 装进机架 → 供养循环",
+      "quests": {"step": 6, "process": 6, "line": 7, "plant": 1},
+      "state": "没有",
+      "issue": 5216
+    },
+    {
+      "name": "氦与低温",
+      "chain": "天然气提氦 → 纯化 → 液化 → 储运 → 回收再液化",
+      "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5217
+    },
+    {
+      "name": "超导带材",
+      "chain": "金属基带 → 缓冲层 → 稀土钡铜氧沉积 → 充氧 → 分切",
+      "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5217
+    },
+    {
+      "name": "超导设备",
+      "chain": "保冷电缆 → 限流器 → 磁体 → 磁悬浮和储能",
+      "quests": {"step": 6, "process": 5, "line": 7, "plant": 1},
+      "state": "没有",
+      "issue": 5217
+    },
+    {
+      "name": "金属粉末",
+      "chain": "熔炼 → 气雾化 → 筛分 → 除氧 → 混粉",
+      "quests": {"step": 4, "process": 6, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5218
+    },
+    {
+      "name": "打印与后处理",
+      "chain": "切片 → 打印 → 去支撑 → 热等静压 → 精加工",
+      "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5218
+    },
+    {
+      "name": "检测与零件重设计",
+      "chain": "断层扫描 → 缺陷分档 → 合并零件 → 重做装配",
+      "quests": {"step": 5, "process": 4, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5218
     }
   ]
 }

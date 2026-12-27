@@ -26,7 +26,7 @@ pub enum TroughUse {
 /// 牧场的宿主状态：规则系统与待重新检查的区块。可克隆，服务端核对阶段在副本上试算。
 #[derive(Clone)]
 pub struct HusbandryHost {
-    sys: HusbandrySystem,
+    pub(super) sys: HusbandrySystem,
     dirty: BTreeSet<ChunkPos>,
 }
 

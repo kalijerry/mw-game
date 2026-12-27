@@ -15,6 +15,7 @@ pub(crate) use super::service::optrace::OPTRACE_REQUEST;
 pub use super::ship_codec::{decode_ships, encode_ships, MAX_SHIPS};
 pub use super::vault_query::VaultSnapshot;
 
+pub use super::face_codec::{decode_faces, encode_faces, MAX_FACES};
 pub use mw_actions::chain::ChainRules;
 pub use mw_mainline::{MainlineHudSnapshot, MainlineVictorySummary};
 pub use mw_packs::quests::{Command as QuestCommand, Snapshot as QuestSnapshot};

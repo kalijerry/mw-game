@@ -154,15 +154,29 @@ fn wheel(key: &str) -> Option<Value> {
             ["PSP", "SGS", "PLP"],
             json!({"P": "plank", "S": "stick", "G": "gear", "L": "linkage"}),
         ),
+        k if k.starts_with("wind_turbine_") => (
+            [" B ", " H ", "B B"],
+            json!({"B": k.replace("wind_turbine", "blade"), "H": "wind_hub"}),
+        ),
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),
         "bone_bench" => (["CCC", "L L", "L L"], json!({"C": "cobble", "L": "log"})),
+        "lime_kiln" => (
+            ["CCC", "C C", "CFC"],
+            json!({"C": "cobble", "F": "furnace"}),
+        ),
+        "crucible_furnace" => (["K K", "KFK", "KKK"], json!({"K": "clay", "F": "furnace"})),
+        "lime_pit" => (["C C", "C C", "CCC"], json!({"C": "cobble"})),
+        "sieve" => (["S S", "FFF", "S S"], json!({"S": "stick", "F": "fiber"})),
         "grain_mill" => (
             ["SSS", "CCC", "PLP"],
             json!({"S": "stick", "C": "cobble", "P": "plank", "L": "log"}),
         ),
-        _ => return None,
+        _ => match super::iron_age_recipes::station(key) {
+            Some(parts) => parts,
+            None => return super::era_recipes::wall(key),
+        },
     };
     Some(
         json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "workbench",
@@ -171,7 +185,15 @@ fn wheel(key: &str) -> Option<Value> {
 }
 
 /// 由水车、风车带动的一档加工机：用联动件和传动轴，不用继电器和电缆。
-const SHAFT_DRIVEN: &[&str] = &["washer_t1", "alloyer_t1"];
+const SHAFT_DRIVEN: &[&str] = &[
+    "washer_t1",
+    "alloyer_t1",
+    "sieve_t2",
+    "shaking_table_t2",
+    "jig_t3",
+    "steam_hammer_t3",
+    "roaster_t3",
+];
 
 /// 只有这些是电气设备。其余蒸汽时代及以前的机器一律经传动轴，配方里不要电缆。
 const ELECTRIC: &[&str] = &[

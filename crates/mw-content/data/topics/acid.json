@@ -1,0 +1,5 @@
+{
+  "names": { "gypsum": "石膏" },
+  "dump_fluids": ["phosphoric_acid", "persulfate_liquor", "hydrogen_peroxide"],
+  "dump_items": ["gypsum"]
+}

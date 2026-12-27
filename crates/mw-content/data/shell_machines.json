@@ -355,6 +355,51 @@
    "output_cap": 64
   },
   {
+   "block": "base:sieve_t2",
+   "station": "sieve_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:shaking_table_t2",
+   "station": "shaking_table_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:jig_t3",
+   "station": "jig_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:steam_hammer_t3",
+   "station": "steam_hammer_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:roaster_t3",
+   "station": "roaster_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
    "block": "base:flotation_t3",
    "station": "flotation_t3",
    "tier": 3,
@@ -990,6 +1035,24 @@
    "output_cap": 0
   },
   {
+   "block": "base:gravity_press",
+   "station": "gravity_press",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:dense_core_unsealer",
+   "station": "dense_core_unsealer",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 10000000
+  },
+  {
    "block": "base:bulk_drill_t1",
    "station": "bulk_drill",
    "tier": 5,
@@ -1504,6 +1567,42 @@
    "output_cap": 64
   },
   {
+   "block": "base:lime_kiln",
+   "station": "lime_kiln",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:lime_pit",
+   "station": "lime_pit",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:sieve",
+   "station": "sieve",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:crucible_furnace",
+   "station": "crucible_furnace",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
    "block": "base:tanning_vat",
    "station": "tanning_vat",
    "tier": 0,
@@ -1516,6 +1615,33 @@
    "block": "base:bone_bench",
    "station": "bone_bench",
    "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:bloomery",
+   "station": "bloomery",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:wheel_blast",
+   "station": "wheel_blast",
+   "tier": 1,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:shaft_workshop",
+   "station": "shaft_workshop",
+   "tier": 1,
    "slots": 1,
    "width": 1,
    "input_cap": 64,
@@ -1666,6 +1792,81 @@
    ],
    "time_ms": 4000,
    "energy": 160
+  },
+  {
+   "key": "press_peanut_oil",
+   "station": "centrifuge_t2",
+   "inputs": [],
+   "outputs": [
+    [
+     "plant_oil",
+     500
+    ]
+   ],
+   "items": [
+    [
+     "produce_peanut",
+     4
+    ]
+   ],
+   "item_outputs": [
+    [
+     "fiber",
+     2
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "press_sunseed_oil",
+   "station": "centrifuge_t2",
+   "inputs": [],
+   "outputs": [
+    [
+     "plant_oil",
+     500
+    ]
+   ],
+   "items": [
+    [
+     "produce_sunseed",
+     4
+    ]
+   ],
+   "item_outputs": [
+    [
+     "fiber",
+     2
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "pulp_sawdust",
+   "station": "centrifuge_t2",
+   "inputs": [
+    [
+     "water",
+     250
+    ]
+   ],
+   "outputs": [],
+   "items": [
+    [
+     "sawdust",
+     4
+    ]
+   ],
+   "item_outputs": [
+    [
+     "wood_pulp",
+     2
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
   },
   {
    "key": "spin_comb_oil",
@@ -1861,6 +2062,9 @@
    ],
    "time_ms": 1000,
    "energy": 40
-  }
+  },
+  {"key": "extract_earth_groups", "station": "centrifuge_t2", "items": [["rare_earth_concentrate", 4]], "inputs": [["solvent", 1000]], "outputs": [["waste_solvent", 1000]], "item_outputs": [["light_earth_mix", 2], ["heavy_earth_mix", 1]], "time_ms": 8000, "energy": 160},
+  {"key": "extract_light_earths", "station": "centrifuge_t2", "items": [["light_earth_mix", 4]], "inputs": [["solvent", 1000]], "outputs": [["waste_solvent", 1000]], "item_outputs": [["oxide_neodymium", 2], ["oxide_cerium", 2]], "time_ms": 8000, "energy": 160},
+  {"key": "extract_heavy_earths", "station": "centrifuge_t2", "items": [["heavy_earth_mix", 2]], "inputs": [["solvent", 1000]], "outputs": [["waste_solvent", 1000]], "item_outputs": [["oxide_dysprosium", 1], ["oxide_yttrium", 1]], "time_ms": 8000, "energy": 160}
  ]
 }

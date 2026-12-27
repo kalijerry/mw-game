@@ -77,9 +77,17 @@ pub(super) fn recover_before(
     let mut out = Replayed::default();
     let mut clocks = super::drop_replay::Clocks::default();
     let records = || records.iter().take_while(|r| r.seq < before);
+    // 只使用真实心跳，不按停服时长补造记录。下一条将超过接口补算窗口时，
+    // 先在最近心跳处结算；相邻记录本身就断档过久仍沿用单次补算上限。
+    let (mut anchor, mut beat) = (0, 0);
     for rec in records() {
+        if beat > anchor && rec.now_ms.saturating_sub(anchor) > mw_vault_host::PORT_CATCH_UP_MS {
+            st.replay_port_beat(beat)?;
+            anchor = beat;
+        }
         match rec.kind {
-            Kind::Fault | Kind::Tick => {}
+            Kind::Fault => {}
+            Kind::Tick => beat = rec.now_ms,
             _ if voided.contains(&rec.seq) => out.voided += 1,
             Kind::Sealed => {
                 let (_, digest, _) = split_output(&rec.output)?;
@@ -92,6 +100,7 @@ pub(super) fn recover_before(
                 out.sealed += 1;
             }
             Kind::Applied => {
+                anchor = anchor.max(rec.now_ms);
                 super::web_step::collect(st, rec)?;
                 // 记录是在这个游戏时刻作用于工厂的：先把工厂推进到那一刻，再重做。
                 let status = st
@@ -205,6 +214,8 @@ fn redo(
             super::hand_use::omni::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::voyage_ledger::DOMAIN {
             super::voyage_ledger::redo(st, &d.stage, d.post_rev)?;
+        } else if d.name == super::supply::DOMAIN {
+            super::supply::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::quest::DOMAIN {
             super::quest::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::mainline::ledger::DOMAIN {

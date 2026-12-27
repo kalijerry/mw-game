@@ -3,13 +3,18 @@
 //! 书 = 底座与各玩法包默认层 → 版本层 → 世界目录里的 `quests.json`。进度按队伍记在 `quest_state`
 //! 域；事件带来的计数随安全边界落盘，领奖和交付同背包改动写进同一条交接日志。
 
+mod built;
 mod command;
 mod custom;
+mod gate;
+mod gear;
 mod journal;
+pub(in crate::authority) mod made;
 pub(in crate::authority) mod orders;
 mod step;
 pub(in crate::authority) mod sync;
 pub(in crate::authority) mod watch;
+mod works;
 
 pub(in crate::authority) use journal::{current_rev, redo, DOMAIN};
 pub(in crate::authority) use step::step;
@@ -49,6 +54,8 @@ pub(in crate::authority) struct QuestHost {
     teams: BTreeMap<PlayerId, u64>,
     /// 本进程内下过、还没做完的库网订单：(维度, 订单号) 到下单人。
     orders: BTreeMap<(String, u64), PlayerId>,
+    /// 机器产量的读数和归属。
+    made: made::Made,
 }
 
 impl Default for QuestHost {
@@ -66,6 +73,7 @@ impl Default for QuestHost {
             next_step_ms: 0,
             teams: BTreeMap::new(),
             orders: BTreeMap::new(),
+            made: Default::default(),
         }
     }
 }
@@ -84,6 +92,7 @@ impl QuestHost {
             ..Self::default()
         };
         host.load(store)?;
+        host.made.load(store)?;
         Ok(host)
     }
 

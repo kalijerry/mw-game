@@ -5,6 +5,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod basin;
+pub mod breeder;
 mod codec;
 pub mod dry_store;
 pub mod enriched;

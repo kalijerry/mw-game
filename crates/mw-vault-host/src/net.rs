@@ -32,8 +32,12 @@ pub struct VaultNet {
     pub(crate) pending: Vec<crate::disks::Pending>,
     /// 装配台和供料口里的工艺卡。
     pub(crate) providers: Providers,
+    /// 当前内容包暂停装配的成品。只约束新计划，不改存档里的卡和订单。
+    pub(crate) paused_assemblies: std::collections::BTreeSet<Key>,
     pub(crate) orders: order::Orders,
     pub(crate) keeps: crate::keep::Keeps,
+    /// 跨维度供料记在这张网上的事。
+    pub(crate) supply: crate::supply::Supply,
     /// 导入口和导出口的设置与节拍。
     pub(crate) ports: crate::ports::Ports,
     /// 库存信号口指定的物品与强度。
@@ -84,8 +88,10 @@ impl VaultNet {
             network: Network::new(blocks),
             pending: Vec::new(),
             providers: Providers::default(),
+            paused_assemblies: Default::default(),
             orders: Default::default(),
             keeps: Default::default(),
+            supply: Default::default(),
             ports: Default::default(),
             signals: Default::default(),
             topped: Default::default(),
@@ -172,6 +178,7 @@ impl VaultNet {
         if let Err(e) = store.write_state(PORTS_DOMAIN, &self.ports.save(items)) {
             failed.push(format!("{PORTS_DOMAIN}：{e}"));
         }
+        self.save_supply(store, items, &mut failed);
         self.save_signals(store, items, &mut failed);
         self.save_pockets(store, &mut failed);
         if let Err(e) = store.write_state(CUTS_DOMAIN, &self.network.save_cuts()) {
