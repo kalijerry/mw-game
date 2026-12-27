@@ -3223,6 +3223,8 @@ dependencies = [
  "mw-runtime",
  "mw-vault",
  "mw-world",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

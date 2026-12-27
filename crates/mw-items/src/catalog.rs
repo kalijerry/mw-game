@@ -117,6 +117,8 @@ impl Catalog {
     }
 }
 
+mod overrides;
+
 // 先验证两份声明，再按最终插入位置和分段长度移动条目，无需复制注册表。
 fn plan<T>(
     old: &[T],

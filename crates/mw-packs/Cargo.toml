@@ -46,6 +46,8 @@ all = ["farm", "husbandry", "combat", "factory", "vault", "extras", "blocks", "e
 
 [dependencies]
 mw-items.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 mw-physics.workspace = true
 mw-content = { workspace = true, optional = true }
 mw-machine = { workspace = true, optional = true }

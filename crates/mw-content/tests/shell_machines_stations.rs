@@ -39,7 +39,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
             ],
             12,
         ),
-        (vec!["furnace_t2", "furnace_t3"], 13),
+        (vec!["furnace_t2", "furnace_t3"], 14),
     ] {
         for b in blocks {
             assert_eq!(c.recipes_for(id(b)).len(), want, "{b}");
