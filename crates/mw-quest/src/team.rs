@@ -81,6 +81,23 @@ impl Progress {
         }
     }
 
+    /// 和 `old` 不一样的任务记录，宿主写日志只记这一份。
+    pub fn changed_from(&self, old: &Progress) -> Progress {
+        let entries = self.entries.iter();
+        Progress {
+            entries: (entries.filter(|(id, e)| old.entries.get(*id) != Some(e)))
+                .map(|(id, e)| (id.clone(), e.clone()))
+                .collect(),
+        }
+    }
+
+    /// 把 [`Progress::changed_from`] 记下的记录写回去。
+    pub fn apply(&mut self, changes: &Progress) {
+        for (id, entry) in &changes.entries {
+            self.entries.insert(id.clone(), entry.clone());
+        }
+    }
+
     /// 执行一个玩家操作；`held` 查操作者背包里某物品的数量。
     pub fn execute(
         &mut self,
