@@ -32,6 +32,9 @@ pub enum FreeModel {
     Heat { num: u32, den: u32 },
     /// Gusts from [`crate::wind::wind_permille`], nothing without an open sky.
     Wind,
+    /// Full output while a draught animal stands close by, nothing otherwise. The
+    /// host says where the animals are, see [`crate::PowerBlocks::refresh_harness`].
+    Harness,
     /// Always the generator's maximum, day and night, sky or not (creative sources).
     Constant,
 }
@@ -54,7 +57,10 @@ impl FreeModel {
         match self {
             FreeModel::Sun => sun_permille(ms),
             FreeModel::Wind => crate::wind::wind_permille(ms),
-            FreeModel::Flow { .. } | FreeModel::Heat { .. } | FreeModel::Constant => 0,
+            FreeModel::Flow { .. }
+            | FreeModel::Heat { .. }
+            | FreeModel::Harness
+            | FreeModel::Constant => 0,
         }
     }
 }

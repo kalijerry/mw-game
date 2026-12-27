@@ -25,9 +25,10 @@ impl Content {
         for &(b, tier) in &self.transformers {
             factory.cables.register_transformer(b, tier);
         }
-        // 水车和风轮没接线时直接带动挨着的一台机器。
+        // 水车、风轮和畜力转盘没接线时直接带动挨着的一台机器。
         for (b, k) in &self.generators {
-            if matches!(k.free, Some(FreeModel::Flow { .. } | FreeModel::Wind)) {
+            use FreeModel::{Flow, Harness, Wind};
+            if matches!(k.free, Some(Flow { .. } | Wind | Harness)) {
                 factory.cables.register_direct_drive(*b);
             }
         }
@@ -120,6 +121,7 @@ pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, Conten
     Ok(Some(match text.split_once(':') {
         None if text == "sun" => FreeModel::Sun,
         None if text == "wind" => FreeModel::Wind,
+        None if text == "harness" => FreeModel::Harness,
         None if text == "constant" => FreeModel::Constant,
         Some(("flow", rest)) => {
             let (num, den) = per_cell(text, rest)?;

@@ -158,6 +158,11 @@ impl FactoryHost {
         self.state.report_weather(raining, at);
     }
 
+    /// 报告牲口所在的格子：畜力转盘按它决定转不转。
+    pub(in crate::authority) fn report_animals(&mut self, animals: &[mw_world::BlockPos]) {
+        self.state.report_animals(animals);
+    }
+
     /// 报告各地气候：蜂箱的突变条件按所在地区算。
     pub(in crate::authority) fn report_climate(
         &mut self,
