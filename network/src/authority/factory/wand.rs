@@ -235,6 +235,12 @@ impl FactoryHost {
         mw_packs::arm_card(self.state.sites.as_ref()?.sim(), pos)
     }
 
+    /// `pos` 处节点上装着的实物件；不是节点为空。
+    pub(in crate::authority) fn installed_modules(&self, pos: [Coord; 3]) -> Vec<String> {
+        let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+        self.state.industry.installed_modules(at)
+    }
+
     /// 站点上可记任务的累计数：按按钮时看仪式次数，放材料时（`button` 为空）看工程单。
     pub(in crate::authority) fn quest_tally(
         &self,
