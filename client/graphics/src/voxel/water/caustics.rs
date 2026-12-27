@@ -2,6 +2,7 @@
 //! 着色器拿两份错开、互相拉扯着用，看着就在动，见 `shaders/top/water_caustic.wgsl`。
 use super::waves::Dice;
 use std::f32::consts::TAU;
+use std::sync::OnceLock;
 use wgpu::util::{DeviceExt, TextureDataOrder};
 use wgpu::*;
 
@@ -97,8 +98,14 @@ pub(super) fn texture(device: &Device, queue: &Queue) -> TextureView {
         usage: TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
     };
+    // 固定种子的光斑图只算一次。切换画质或更换设备时只重传像素。
+    static PIXELS: OnceLock<Vec<u8>> = OnceLock::new();
+    let pixels = PIXELS.get_or_init(|| {
+        mw_trace::zone!("load.caustics");
+        bytes()
+    });
     device
-        .create_texture_with_data(queue, &label, TextureDataOrder::LayerMajor, &bytes())
+        .create_texture_with_data(queue, &label, TextureDataOrder::LayerMajor, pixels)
         .create_view(&Default::default())
 }
 
