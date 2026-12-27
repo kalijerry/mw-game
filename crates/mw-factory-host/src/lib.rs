@@ -51,6 +51,7 @@ mod label_spec;
 mod lone;
 mod machine_window;
 mod meter_log;
+mod modules;
 mod monitor;
 mod motion;
 mod outage;

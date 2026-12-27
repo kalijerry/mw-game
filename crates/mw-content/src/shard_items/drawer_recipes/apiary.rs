@@ -21,6 +21,41 @@ const MODULES: [(&str, &str); 4] = [
     ("apiary_module_sieve", "copper_ingot"),
 ];
 
+/// 工业蜂场、实验室三台部件和刻录用的空数据卡。木蜂箱与终端的配方在工作台那张表里。
+const MACHINES: [(&str, &[(&str, usize)]); 5] = [
+    (
+        "apiary_industrial_t3",
+        &[
+            ("apiary_wood", 1),
+            ("iron_ingot", 4),
+            ("control_board_t1", 1),
+            ("glass", 2),
+        ],
+    ),
+    (
+        "mutagen_chamber_t4",
+        &[
+            ("iron_ingot", 4),
+            ("glass", 2),
+            ("control_board_t1", 1),
+            ("mutagen", 1),
+        ],
+    ),
+    (
+        "template_writer_t4",
+        &[
+            ("iron_ingot", 4),
+            ("control_board_t1", 2),
+            ("wire_copper", 2),
+        ],
+    ),
+    (
+        "growth_vat_t5",
+        &[("iron_ingot", 4), ("glass", 4), ("control_board_t1", 1)],
+    ),
+    ("data_card", &[("wire_copper", 2), ("glass", 1)]),
+];
+
 fn row(out: &str, inputs: Vec<&str>) -> Value {
     json!({"id": format!("{PROVISIONAL_PREFIX}{out}"), "station": "workbench",
         "shapeless": inputs, "output": {"item": out, "count": 1}})
@@ -42,9 +77,16 @@ pub(super) fn apiary_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         "mutagen",
         vec!["pollen_cluster", "pollen_cluster", "beeswax"],
     );
+    let machines = MACHINES.iter().map(|(out, parts)| {
+        let inputs = parts
+            .iter()
+            .flat_map(|&(item, n)| std::iter::repeat_n(item, n));
+        (*out, inputs.collect())
+    });
     frames
         .chain(modules)
         .chain([mutagen])
+        .chain(machines)
         .filter(|(out, inputs)| exists(out) && inputs.iter().all(|k| exists(k)))
         .map(|(out, inputs)| row(out, inputs))
         .collect()

@@ -1,4 +1,4 @@
-//! 半导体厂和封装厂端到端：沙进厂出裸片，裸片和铜板进厂出成品芯片，中间的每一样都留在厂里。
+//! 半导体厂和封装厂端到端：多晶硅进厂出裸片，裸片和铜板进厂出成品芯片，中间的每一样都留在厂里。
 
 mod clean_hall;
 mod hall_kit;
@@ -8,10 +8,10 @@ use hall_kit::Hall;
 use mw_machine::Machine;
 use mw_world::BlockPos;
 
-/// 6 沙拉 2 根晶锭（氢 200）；切成 8 片；洗 2 批（水 400）；掺杂 4 批；镀膜 2 批（氧 200）；
+/// 4 份多晶硅拉 2 根晶锭（氢 200）；切成 8 片；洗 2 批（水 400）；掺杂 4 批；镀膜 2 批（氧 200）；
 /// 曝光 8 批（水 800）；刻蚀 8 批（氢 400），全程满洁净时每批 8 枚，共 64 枚。
 #[test]
-fn sand_becomes_chips() {
+fn polysilicon_becomes_chips() {
     let mut hall = Hall::open(None);
     let devices = [
         "crystal_puller_t5+wafer_saw_t5+wafer_cleaner_t5+wafer_cleaner_t5+plant_control+plant_power",
@@ -29,7 +29,7 @@ fn sand_becomes_chips() {
     hall.run(120_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!((view.devices, view.cleanliness), (11, 100), "{view:?}");
-    load(&mut hall, &[("sand", 6)], &fluids);
+    load(&mut hall, &[("polysilicon", 4)], &fluids);
     hall.run(240_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(hall.output(out, "chip_g2"), 64, "{view:?}");

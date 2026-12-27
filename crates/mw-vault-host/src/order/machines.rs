@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::order::{FINISHED_KEPT, JOB};
 use crate::VaultNet;
 use mw_factory_host::FactoryState as Factory;
 use mw_items::{ItemId, ItemRegistry};
@@ -10,6 +11,7 @@ use mw_power::Wait;
 use mw_vault::card::{Amount, MachineId};
 use mw_vault::dispatch::Endpoints;
 use mw_vault::engine::Stall;
+use mw_vault::job::State;
 use mw_vault::media::Medium;
 use mw_vault::vault::Stock;
 use mw_vault_site::Providers;
@@ -148,6 +150,16 @@ impl Endpoints for Machines<'_> {
 }
 
 impl VaultNet {
+    /// 下一张订单会用的号；下单前后比较就知道刚下的是哪张。
+    pub fn next_order_id(&self) -> u64 {
+        self.orders.next_id
+    }
+
+    /// 取走做完的订单号。
+    pub fn take_finished_orders(&mut self) -> Vec<u64> {
+        std::mem::take(&mut self.orders.finished)
+    }
+
     /// 全部订单按游戏时间走一步：推进引擎、送料收料、把放不下的再试一次。
     pub fn tick_orders(
         &mut self,
@@ -185,13 +197,19 @@ impl VaultNet {
             if waiting {
                 continue;
             }
+            let running = o.engine.job(JOB).is_some_and(|j| j.state == State::Running);
             o.engine.advance(o.engine.now_ms() + dt_ms, &mut stock);
             let mine: BTreeSet<MachineId> = o.dispatch.holding(&o.engine).collect();
             let others = busy.difference(&mine).copied().collect();
             let mut ends = Machines::new(factory.as_deref_mut(), world, &providers, items, others);
             o.dispatch.tick(&mut o.engine, &mut ends, &mut stock);
             busy.extend(o.dispatch.holding(&o.engine));
+            if running && o.engine.job(JOB).is_none_or(|j| j.state == State::Done) {
+                orders.finished.push(o.id);
+            }
         }
+        let extra = orders.finished.len().saturating_sub(FINISHED_KEPT);
+        orders.finished.drain(..extra);
         self.orders = orders;
     }
 }

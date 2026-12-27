@@ -18,6 +18,7 @@ pub mod brk;
 pub(crate) mod chain_craft;
 mod commit;
 mod cursor;
+mod deposit;
 pub mod disposal;
 mod fill_grid;
 pub(crate) mod inv;

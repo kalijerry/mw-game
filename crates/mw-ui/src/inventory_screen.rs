@@ -9,7 +9,7 @@ use crate::action::UiAction;
 use crate::diet_panel::DietView;
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
-use crate::inventory_layout::layout_with_diet;
+use crate::inventory_layout::{layout_with_diet, Bag};
 use crate::slots::{Region, SlotEvent, SlotPanel, Target};
 use crate::ui_audio::UiSound;
 use crate::Data;
@@ -23,7 +23,9 @@ pub struct InventoryScreen {
     rect: Cell<Rect>,
     size: (f32, f32),
     pub(crate) dim: usize,
-    key: (usize, usize, bool, bool),
+    key: (usize, usize, bool, bool, Bag),
+    /// 正在改设置的那件背包升级。
+    config: Option<usize>,
     title: &'static str,
     /// 是否显示饮食营养标签（生存随身背包为真，创造与工作台为假）。
     show_diet: bool,
@@ -45,14 +47,15 @@ impl InventoryScreen {
     pub fn new(size: (f32, f32), dim: usize) -> Self {
         let dim = dim.clamp(2, 3);
         let show_diet = dim == 2;
-        let l = layout_with_diet(size, dim, PLAYER_SLOTS, 0, show_diet, false);
+        let l = layout_with_diet(size, dim, PLAYER_SLOTS, 0, show_diet, false, Bag::default());
         Self {
             panel: SlotPanel::new(l.slots),
             focus: None,
             rect: Cell::new(l.rect),
             size,
             dim,
-            key: (PLAYER_SLOTS, 0, show_diet, false),
+            key: (PLAYER_SLOTS, 0, show_diet, false, Bag::default()),
+            config: None,
             title: if dim == 2 {
                 "ui.inv.personal"
             } else {
@@ -96,9 +99,10 @@ impl InventoryScreen {
             player.pack_slots(reg),
             self.show_diet,
             self.diet_open,
+            Bag::of(reg, player, self.config),
         );
         if key != self.key {
-            let l = layout_with_diet(self.size, self.dim, key.0, key.1, key.2, key.3);
+            let l = layout_with_diet(self.size, self.dim, key.0, key.1, key.2, key.3, key.4);
             self.panel.slots = l.slots;
             self.rect.set(l.rect);
             self.key = key;
@@ -117,6 +121,7 @@ impl InventoryScreen {
             player.pack_slots(reg),
             self.show_diet,
             self.diet_open,
+            Bag::of(reg, player, self.config),
         )
     }
 
@@ -147,6 +152,9 @@ impl InventoryScreen {
                     return vec![];
                 }
             }
+        }
+        if self.open_settings(ev, data.items, player) {
+            return vec![];
         }
         if let Some(actions) = self.nav_event(ev, data, player) {
             return actions;
@@ -195,6 +203,28 @@ impl InventoryScreen {
         actions
     }
 
+    /// 空手右键装着的升级：打开或收起它的设置，只改界面，不记操作。
+    fn open_settings(&mut self, ev: &UiEvent, reg: &ItemRegistry, player: &PlayerInv) -> bool {
+        let right = matches!(
+            ev,
+            UiEvent::Press {
+                button: Button::Right,
+                ..
+            }
+        );
+        let at = self.panel.hit().filter(|t| t.region == Region::PackUpgrade);
+        let Some(t) = at.filter(|_| right && player.cursor.0.is_none()) else {
+            return false;
+        };
+        if t.index >= player.pack_upgrades(reg).len() {
+            return false;
+        }
+        self.config = (self.config != Some(t.index)).then_some(t.index);
+        self.sounds.push(UiSound::Toggle(self.config.is_some()));
+        self.relayout(reg, player);
+        true
+    }
+
     /// 关闭时把合成格和指针上的物品还给背包，放不下的丢出。
     pub fn close(&mut self, reg: &ItemRegistry, player: &mut PlayerInv) -> Vec<UiAction> {
         self.ghost = None;
@@ -223,6 +253,7 @@ impl InventoryScreen {
     }
 }
 
+mod bag;
 mod ctx;
 mod draw;
 mod figure;

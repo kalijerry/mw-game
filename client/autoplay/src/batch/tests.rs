@@ -38,6 +38,8 @@ fn seed_json_roundtrip_preserves_large_coords_and_escapes() {
                 done: true,
                 stuck: None,
                 stuck_pos: None,
+                deaths: 0,
+                pulled: 0,
             }],
         }],
     );
@@ -73,6 +75,8 @@ fn summarize_aggregates_rates_timings_stuck_points_and_gate() {
         done: true,
         stuck: None,
         stuck_pos: None,
+        deaths: 0,
+        pulled: 0,
     };
     let s1 = build_seed_result(
         2026,

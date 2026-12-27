@@ -49,6 +49,12 @@ copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
 silicon_brick | ingot slate
+titanium_sand | dust slate
+titanium_sponge | lump steel
+magnesium | ingot pearl
+magnesium_chloride | dust pearl
+raw_silicon | lump slate
+polysilicon | lump glass
 aero_skin | plaque steel
 fuselage_section | plaque steel grid
 fuselage_painted | plaque slate grid

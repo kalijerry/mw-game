@@ -61,7 +61,7 @@ fn write_stage(out: &mut String, st: &StageMetric) {
     push_opt_str(out, st.stuck.as_deref());
     out.push_str(",\"stuck_pos\":");
     push_opt_pos(out, st.stuck_pos);
-    out.push('}');
+    let _ = write!(out, ",\"deaths\":{},\"pulled\":{}}}", st.deaths, st.pulled);
 }
 
 fn write_attempt(out: &mut String, att: &AttemptOutcome) {

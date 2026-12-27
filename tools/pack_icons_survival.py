@@ -96,6 +96,40 @@ def frame_pack():
     return img
 
 
+# 背包升级：同一块扣带牌，牌面符号各不相同。字母表示颜色。
+_UPGRADE_GLYPHS = {
+    "pickup": ("leaf", ("GGGGGG", ".GGGG.", "..GG..", "..GG..", "......", "G.GG.G")),
+    "magnet": ("rose", ("RR..RR", "RR..RR", "RR..RR", "RR..RR", "RRRRRR", ".RRRR.")),
+    "feed": ("amber", ("..W...", ".AAAA.", "AAAAAA", "AAAAAA", "AAAAAA", ".AAAA.")),
+    "refill": ("sky", ("..BB..", ".BBBB.", "BBBBBB", "..BB..", "......", "BBBBBB")),
+    "deposit": ("violet", ("..VV..", "VVVVVV", ".VVVV.", "..VV..", "V....V", "VVVVVV")),
+    "compact": ("pearl", ("PP..PP", "PPPPPP", ".PPPP.", ".PPPP.", "PPPPPP", "PP..PP")),
+}
+_GLYPH_COLORS = {
+    "leaf": (150, 214, 130), "rose": (232, 110, 96), "amber": (240, 178, 72),
+    "sky": (122, 172, 236), "violet": (184, 150, 232), "pearl": (216, 218, 224),
+}
+
+
+def upgrade_icon(name):
+    img = new_tile()
+    for y in range(2, 14):
+        for x in range(2, 14):
+            if (x, y) in ((2, 2), (13, 2), (2, 13), (13, 13)):
+                continue
+            rim = x in (2, 13) or y in (2, 13)
+            img.putpixel((x, y), BARK[0] if rim else STEEL[1] if y < 4 else STEEL[0])
+    for x in (6, 7, 8, 9):
+        img.putpixel((x, 1), BARK[3])
+    color, rows = _UPGRADE_GLYPHS[name]
+    rgb = _GLYPH_COLORS[color] + (255,)
+    for y, row in enumerate(rows):
+        for x, mark in enumerate(row):
+            if mark != ".":
+                img.putpixel((5 + x, 5 + y), rgb)
+    return img
+
+
 def segment(arm):
     img = new_tile()
     for i in range(2, 14):
@@ -157,6 +191,7 @@ def survival_icons(t):
         **conduit_icons(t),
         "fiber": fiber(), "strap": strap(), "bulk_core": bulk_core(), "pouch": pouch(),
         "leather_pack": leather_pack(), "frame_pack": frame_pack(),
+        **{f"pack_up_{n}": upgrade_icon(n) for n in _UPGRADE_GLYPHS},
         "assembler": iso_cube(t["assembler_top"], t["assembler_front"], t["assembler_side"]),
         "warehouse": iso_cube(t["warehouse_top"], t["warehouse_front"], t["warehouse_side"]),
         "cable": segment(t["cable_t0_arm"]), "pipe": segment(t["pipe_t0_arm"]),
