@@ -1,0 +1,719 @@
+{
+  "chapters": [
+    {
+      "id": "base:armor",
+      "title": {
+        "zh": "护甲",
+        "en": "Armour"
+      },
+      "group": {
+        "zh": "底座",
+        "en": "Base"
+      },
+      "icon": "armor_chest",
+      "order": 21
+    }
+  ],
+  "quests": [
+    {
+      "id": "base:armor_frame",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "护甲胚",
+        "en": "Armour frame"
+      },
+      "desc": {
+        "zh": "胚本身不防护，甲片、衬里、扣件装齐才算一件护甲。部件装上后不拆。",
+        "en": "A bare frame protects nothing until plate, lining and fastener are fitted. Parts stay in."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "armor_chest",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:armor_frames_all",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "四件胚",
+        "en": "All four frames"
+      },
+      "desc": {
+        "zh": "四个部位各自装配，可以混搭材料。",
+        "en": "Each slot is built on its own, so materials can mix."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "base:armor_frame"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "armor_head",
+          "count": 1
+        },
+        {
+          "type": "craft",
+          "item": "armor_legs",
+          "count": 1
+        },
+        {
+          "type": "craft",
+          "item": "armor_feet",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:armor_lining",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "衬里",
+        "en": "Linings"
+      },
+      "desc": {
+        "zh": "衬里定耐久。皮革衬最省，布衬更耐用。",
+        "en": "The lining sets durability. Leather is cheapest, cloth lasts longer."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "base:armor_frame"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "lining_leather",
+            "lining_cloth"
+          ],
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:armor_fastener",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "素扣件",
+        "en": "Plain fasteners"
+      },
+      "desc": {
+        "zh": "先用铁扣装齐能穿的第一套。",
+        "en": "Iron fasteners get the first suit wearable."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "base:armor_frame"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "fastener_plain",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:armor_leather",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "皮甲片",
+        "en": "Leather plates"
+      },
+      "desc": {
+        "zh": "防护低，但每件加移速。跑图和采集时穿。",
+        "en": "Weak, but each piece adds speed. Wear it for travel and gathering."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "base:armor_lining",
+        "base:armor_fastener"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "plate_chest_leather",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:armor_mesh",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "丝网衬里",
+        "en": "Wire-mesh lining"
+      },
+      "desc": {
+        "zh": "耐久最高的衬里，值得装在要长期用的甲上。",
+        "en": "The longest-lasting lining. Put it in the suit you intend to keep."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "base:armor_lining"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "lining_wire_mesh",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:armor_bronze",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "青铜甲片",
+        "en": "Bronze plates"
+      },
+      "desc": {
+        "zh": "抗击退，适合在高处和熔岩边近战。",
+        "en": "Resists knockback: good for fighting near drops and lava."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "base:armor_leather"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "plate_chest_bronze",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:armor_steel",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "钢甲片",
+        "en": "Steel plates"
+      },
+      "desc": {
+        "zh": "防护和韧性最高，重装下深层用。",
+        "en": "The highest defence and toughness, for deep runs."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "base:armor_bronze"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "plate_chest_steel",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "base:armor_titanium",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "钛甲片",
+        "en": "Titanium plates"
+      },
+      "desc": {
+        "zh": "比钢略软，但不拖脚步还加一点移速。",
+        "en": "A little softer than steel, but light and slightly faster."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "base:armor_steel"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "plate_chest_titanium",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "base:armor_f_bronze",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "青铜扣件",
+        "en": "Bronze fasteners"
+      },
+      "desc": {
+        "zh": "额外抗击退。",
+        "en": "Extra knockback resistance."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "base:armor_fastener"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "fastener_bronze",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:armor_f_steel",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "钢扣件",
+        "en": "Steel fasteners"
+      },
+      "desc": {
+        "zh": "额外韧性，对付单下重击。",
+        "en": "Extra toughness against heavy single hits."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "base:armor_f_bronze"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "fastener_steel",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "base:armor_f_titanium",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "钛扣件",
+        "en": "Titanium fasteners"
+      },
+      "desc": {
+        "zh": "耐久多四分之一，少修几次。",
+        "en": "A quarter more durability, fewer repairs."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "base:armor_f_steel"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "fastener_titanium",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "base:armor_step",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "助跳改装",
+        "en": "Step mod"
+      },
+      "desc": {
+        "zh": "走上一格高差不用起跳。",
+        "en": "Walk up full blocks without jumping."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "base:armor_frames_all"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "armor_mod_step",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:armor_fireproof",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "防火改装",
+        "en": "Fireproof mod"
+      },
+      "desc": {
+        "zh": "熔岩区和冶炼间的保险。",
+        "en": "Insurance for lava and smelting halls."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "requires": [
+        "base:armor_frames_all"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "armor_mod_fireproof",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:armor_featherfall",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "缓降改装",
+        "en": "Featherfall mod"
+      },
+      "desc": {
+        "zh": "高处作业摔落伤害减半。",
+        "en": "Halves fall damage for work at height."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "requires": [
+        "base:armor_frames_all"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "armor_mod_featherfall",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:armor_breath",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "换气改装",
+        "en": "Breathing mod"
+      },
+      "desc": {
+        "zh": "水下多撑一阵，捞矿和修船坞用。",
+        "en": "Longer under water, for seabed ore and dockwork."
+      },
+      "pos": [
+        5,
+        3
+      ],
+      "requires": [
+        "base:armor_frames_all"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "armor_mod_breath",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:armor_set",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "整套同材",
+        "en": "Matched set"
+      },
+      "desc": {
+        "zh": "四件甲片同一种材料，挨打时耐久掉得更慢。选一种配齐。",
+        "en": "Four matching plates wear more slowly. Pick one material."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "base:armor_leather"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "plate_head_bronze",
+            "plate_head_steel",
+            "plate_head_titanium",
+            "plate_head_leather"
+          ],
+          "count": 2
+        },
+        {
+          "type": "craft",
+          "item": [
+            "plate_legs_bronze",
+            "plate_legs_steel",
+            "plate_legs_titanium",
+            "plate_legs_leather"
+          ],
+          "count": 3
+        },
+        {
+          "type": "craft",
+          "item": [
+            "plate_feet_bronze",
+            "plate_feet_steel",
+            "plate_feet_titanium",
+            "plate_feet_leather"
+          ],
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "base:armor_spares",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "修补备件",
+        "en": "Spare plates"
+      },
+      "desc": {
+        "zh": "拿同材料的甲片点穿着的护甲可以修补，远行前备一叠。",
+        "en": "A matching plate mends a worn piece. Pack a stack before long trips."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "base:armor_set"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "plate_chest_leather",
+            "plate_chest_bronze",
+            "plate_chest_steel",
+            "plate_chest_titanium"
+          ],
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "base:armor_full_steel",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "全钢重装",
+        "en": "Full steel"
+      },
+      "desc": {
+        "zh": "四个部位的钢甲片一次配齐。",
+        "en": "Plates for every slot in steel."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "base:armor_steel",
+        "base:armor_set"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "plate_head_steel",
+          "count": 2
+        },
+        {
+          "type": "craft",
+          "item": "plate_chest_steel",
+          "count": 4
+        },
+        {
+          "type": "craft",
+          "item": "plate_legs_steel",
+          "count": 3
+        },
+        {
+          "type": "craft",
+          "item": "plate_feet_steel",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ]
+    },
+    {
+      "id": "base:armor_outfit",
+      "chapter": "base:armor",
+      "title": {
+        "zh": "全队配装",
+        "en": "Kit the crew"
+      },
+      "desc": {
+        "zh": "交一批胸甲片给队伍装备库，够每人一套换装。",
+        "en": "Deliver a stock of chest plates so everyone has a spare suit."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "base:armor_spares"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": [
+            "plate_chest_steel",
+            "plate_chest_titanium"
+          ],
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        }
+      ]
+    }
+  ]
+}
