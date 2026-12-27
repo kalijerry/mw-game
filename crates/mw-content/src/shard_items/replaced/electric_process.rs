@@ -117,5 +117,8 @@ pub fn electric_byproducts(exists: &impl Fn(&str) -> bool) -> Vec<(String, Strin
     let recipe = format!("{PROVISIONAL_PREFIX}age_tubes");
     let found = exists("tube_bulb").then(|| (recipe, "tube_bulb".to_string(), 1));
     let turned = super::machining::byproducts(exists);
+    let turned = turned
+        .into_iter()
+        .chain(super::driveworks::byproducts(exists));
     found.into_iter().chain(turned).collect()
 }

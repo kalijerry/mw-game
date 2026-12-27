@@ -40,6 +40,8 @@ const RECOVERY_LOSS: &[(&str, &str, u64, u64)] = &[
     ("crusher", "copper_plate", 4, 3),
     ("crusher", "wire", 2, 2),
     ("crusher", "gear_titanium", 1, 2),
+    ("crusher", "wire_tungsten", 1, 1),
+    ("crusher", "rod_tungsten", 1, 1),
 ];
 
 /// 把分片里的一条配方转成 [`Converted`]；不能接入时返回原因。

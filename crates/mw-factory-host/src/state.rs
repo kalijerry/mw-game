@@ -221,7 +221,9 @@ impl FactoryState {
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
         let launch = crate::launch::Launch::new(registry, industry.items());
         let rail = crate::railway::Rail::new(registry, &industry);
-        let extraction = mw_mod_machine::ExtractionSite::new(registry, industry.items())?;
+        let extraction = mw_mod_machine::ExtractionSite::new(registry, industry.items(), |key| {
+            industry.shop.fluid_id(key)
+        })?;
         let tether = crate::tether::Tether::new(registry, industry.items());
         let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);

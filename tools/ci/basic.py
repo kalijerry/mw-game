@@ -30,11 +30,16 @@ SERVER_SMOKE = ["cargo", "test", "--locked", "-p", "mw-network", "--lib", "--", 
 
 # 内容改动会让别处的料断了来源、配方装不上、行走表或任务质量对不上，只有下面这些集成测试看得出来，
 # 主干上反复因此变红。都是秒级的，改到内容时在 PR 上跑。
-RECIPE_PATHS = ("crates/mw-content/", "crates/mw-packs/data/")
+RECIPE_PATHS = ("crates/mw-content/", "crates/mw-packs/data/", "crates/mw-packs/src/",
+                "crates/mw-factory-host/src/plants/", "client/play/tests/recipe_gain/")
 RECIPE_SMOKE = ["cargo", "test", "--locked", "-p", "mw-play", "--test", "ingredient_sources",
-                "--test", "magic_recipes", "--test", "walk_shapes", "--test", "quest_data"]
+                "--test", "magic_recipes", "--test", "walk_shapes", "--test", "quest_data",
+                "--test", "recipe_gain"]
 CONTENT_SMOKE = [("mw-content", ["reachability", "era_materials"]),
                  ("mw-mod-machine", ["part_recast", "shell_parallel"])]
+
+# 工作区里特性会合并，某个特性单独开时缺 cfg 查不出来（两次弄坏过主干）。改到这些包时按特性逐个只做编译检查。
+EACH_FEATURE = ("mw-packs",)
 
 # 单元测试的时间主要花在生成地形上。只给这两个包开优化：全部开优化时 CI 编译慢好几分钟，得不偿失。
 HOT = [arg for name in ("mw-world", "mw-worldgen")
@@ -108,8 +113,8 @@ def server_smoke(changed, known, names):
 
 def extra_checks(changed, known, names, workspace, step):
     """改到的包之外还要跑的测试。返回 [(包名, 命令)]；只改数据文件时“要查的包”是空的，靠它让 CI 仍然装工具链。"""
-    if step != "test":
-        return []
+    if step == "lint":
+        return feature_checks(changed, known) if workspace == "root" else []
     if not any(f.startswith(RECIPE_PATHS) for f in changed):
         return []
     if workspace == "client":
@@ -119,6 +124,19 @@ def extra_checks(changed, known, names, workspace, step):
                         *[arg for test in tests for arg in ("--test", test)]])
                 for name, tests in CONTENT_SMOKE]
     return []
+
+
+def feature_checks(changed, known, root=ROOT):
+    """改到 EACH_FEATURE 里的包时：不开特性一次，再每个特性单独一次。返回 [(包名, 命令)]。"""
+    found = []
+    for name in EACH_FEATURE:
+        folder = known.get(name, (None,))[0]
+        if not folder or not any(f.startswith(folder + "/") and f.endswith((".rs", "Cargo.toml")) for f in changed):
+            continue
+        features = tomllib.loads((root / folder / "Cargo.toml").read_text(encoding="utf-8")).get("features", {})
+        found += [(name, ["cargo", "check", "--locked", "-p", name, "--no-default-features", "--features", one])
+                  for one in ["", *sorted(features.keys() - {"default"})]]
+    return found
 
 
 def queue_commands(changed, known, workspace, step):

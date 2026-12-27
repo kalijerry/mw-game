@@ -4,7 +4,7 @@
 //! frequency and save/reload point yields identical industrial state.
 
 use crate::machine::{Beam, Block, Machine};
-use crate::recipe::{ItemId, Recipe};
+use crate::recipe::{Product, Recipe};
 use crate::world_input::WorldInput;
 
 /// 升温期间每毫秒增加的半毫秒热度（冷到满耗时等于 `warmup_ms`；暂定待平衡）。
@@ -124,18 +124,17 @@ impl Machine {
     }
 
     /// 这些出料的工序现在不许开新批次（下了单也算缺配套），别的工序照常；在做的批次不受影响。
-    pub fn set_withheld(&mut self, outputs: Vec<Vec<ItemId>>) {
-        self.withheld = outputs;
+    pub fn set_withheld(&mut self, products: Vec<Product>) {
+        self.withheld = products;
     }
 
     /// [`Machine::set_withheld`] 给的那份。
-    pub fn withheld(&self) -> &[Vec<ItemId>] {
+    pub fn withheld(&self) -> &[Product] {
         &self.withheld
     }
 
     pub(crate) fn is_withheld(&self, recipe: &Recipe) -> bool {
-        let same = |w: &Vec<ItemId>| w.iter().copied().eq(recipe.outputs.iter().map(|o| o.0));
-        self.withheld.iter().any(same)
+        self.withheld.iter().any(|p| p.matches(recipe))
     }
 
     /// 照到这台机器上的激光；`None` 是不靠激光的机器或还没解过光路。只影响之后开工的批次。

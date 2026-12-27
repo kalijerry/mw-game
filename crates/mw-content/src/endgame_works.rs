@@ -52,7 +52,11 @@ const STEPS: [(&str, u64, Inputs); 13] = [
     (
         "launch_rail",
         1,
-        &[("actuator_t6", 1), ("catalyst_alloy_wire", 4)],
+        &[
+            ("actuator_t6", 1),
+            ("catalyst_alloy_wire", 4),
+            ("linear_motor", 2),
+        ],
     ),
     (
         "catch_ring",

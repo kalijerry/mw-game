@@ -14,6 +14,21 @@ pub struct FluidIo {
     pub source: bool,
 }
 
+/// 一道工序的出料，用来指认它：出料物品加每批的流体出料。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Product {
+    pub items: Vec<ItemId>,
+    pub fluids: Vec<(FluidId, u32)>,
+}
+
+impl Product {
+    /// `recipe` 出的是不是正好这些。
+    pub fn matches(&self, recipe: &Recipe) -> bool {
+        let items = recipe.outputs.iter().map(|o| o.0);
+        self.items.iter().copied().eq(items) && self.fluids == recipe.fluids.outputs
+    }
+}
+
 /// One selectable speed. The player picks a mode; it affects new batches only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Mode {

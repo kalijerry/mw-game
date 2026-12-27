@@ -1,0 +1,17 @@
+hot_billet
+forging_die
+forging_steel
+forging_flash
+shaft_tempered
+gear_blank
+gear_carburized
+gear_ground
+gear_tempered
+gear_hobbed
+housing_cast
+housing_faced
+housing_machined
+guide_rail
+gearbox_t4
+coupling_t4
+brake_t4

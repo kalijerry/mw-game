@@ -17,6 +17,10 @@ pub(super) struct Tool {
 
 pub(super) type Tooling = Marks<Tool>;
 
+/// 平面磨床和模锻机的种类号：磨床挨着锻压会受振。
+const GRINDER: u8 = 3;
+const PRESS: u8 = 5;
+
 const AROUND: [Face; 4] = [Face::PosX, Face::NegX, Face::PosZ, Face::NegZ];
 
 impl CableMap {
@@ -38,6 +42,7 @@ impl Factory {
             };
             let mut layout = Layout::default();
             for next in AROUND.iter().filter_map(|&f| at.get(&home.neighbor(f))) {
+                layout.shaken |= tool.kind == GRINDER && next.kind == PRESS;
                 if next.kind == tool.kind {
                     layout.grouped = true;
                 } else {
