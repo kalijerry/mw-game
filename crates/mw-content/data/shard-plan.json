@@ -4077,6 +4077,8 @@
 "base:buffer_chest_t2",
 "base:buffer_chest_t3",
 "base:transfer_retriever",
+"base:transfer_node_near",
+"base:transfer_node_even",
 "base:transfer_node_fluid"
 ],
 "magic-misc": [
