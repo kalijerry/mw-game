@@ -199,3 +199,11 @@ impl Collector {
         self.progress = progress;
     }
 }
+
+/// 解析批次的星痕副产物。连续解析相邻升序样本多得一枚，重复同级只给基础份额。
+pub fn star_marks(previous: u8, current: u8) -> u64 {
+    if !(1..=7).contains(&current) {
+        return 0;
+    }
+    1 + u64::from(previous > 0 && current == previous.saturating_add(1))
+}

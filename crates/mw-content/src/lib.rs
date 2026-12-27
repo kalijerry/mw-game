@@ -62,6 +62,7 @@ pub mod precision;
 mod press_line_items;
 mod railway_items;
 mod rare_earth_items;
+mod resolver_atlas;
 mod rig_stage_items;
 mod robot_items;
 mod rocket_items;
