@@ -1,0 +1,1 @@
+ui.source.case_inspection = 箱体焊接机档位不够时探伤不过的箱体

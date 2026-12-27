@@ -1,0 +1,318 @@
+{
+ "chapters": [
+  {
+   "id": "machine:information_driveworks",
+   "title": {
+    "zh": "信息时代：精密总装",
+    "en": "Information era: precision assembly"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "run_in_bench_t4",
+   "order": 76
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:case_welder",
+   "chapter": "machine:information_driveworks",
+   "title": {
+    "zh": "装箱体焊接机",
+    "en": "Case welder"
+   },
+   "desc": {
+    "zh": "钛板加焊料焊成箱体，焊完要过探伤。",
+    "en": "Weld titanium casings and inspect them."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "machine:casing_t4"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "case_welder_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:welded_case",
+   "chapter": "machine:information_driveworks",
+   "title": {
+    "zh": "焊出合格箱体",
+    "en": "Welded casings"
+   },
+   "desc": {
+    "zh": "四档焊机八件里七件过探伤，剩下的补一根钛杆重焊。",
+    "en": "Seven in eight pass; repair the rest."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:case_welder"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "welded_case_t5",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_titanium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:casing_t5",
+   "chapter": "machine:information_driveworks",
+   "title": {
+    "zh": "五档机壳",
+    "en": "Tier 5 casings"
+   },
+   "desc": {
+    "zh": "焊接箱体省钛但要探伤；整铸不用焊，钛水要四倍。",
+    "en": "Welded saves titanium, cast saves work."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:welded_case"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "casing_t5",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:sorted_gearset",
+   "chapter": "machine:information_driveworks",
+   "title": {
+    "zh": "分组选配齿轮副",
+    "en": "Sorted gear pairs"
+   },
+   "desc": {
+    "zh": "卡规分好组，磨齿齿轮一件不废地配成对。",
+    "en": "Sort by gauge to pair every gear."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [
+    "machine:gear_ground"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gearset_matched",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limit_gauge",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:gearbox_t5",
+   "chapter": "machine:information_driveworks",
+   "title": {
+    "zh": "精密减速箱",
+    "en": "Precision gearbox"
+   },
+   "desc": {
+    "zh": "选配过的齿轮副装进加工好的箱体。",
+    "en": "Matched pairs in a machined housing."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "machine:sorted_gearset",
+    "machine:gearbox"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gearbox_t5",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ball_bearing",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:drive_blank_t5",
+   "chapter": "machine:information_driveworks",
+   "title": {
+    "zh": "装五档驱动件",
+    "en": "Assemble drives"
+   },
+   "desc": {
+    "zh": "四档驱动件换上精密减速箱和调速电机，还要跑合才能用。",
+    "en": "Assemble, then run them in."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:gearbox_t5",
+    "machine:drive_t4"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "drive_blank_t5",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "lubricating_grease",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:run_in_bench",
+   "chapter": "machine:information_driveworks",
+   "title": {
+    "zh": "装跑合试验台",
+    "en": "Run-in bench"
+   },
+   "desc": {
+    "zh": "总装好的驱动件上台跑合，按台子的精度分级。",
+    "en": "The bench grades each drive."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:drive_blank_t5"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "run_in_bench_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:drive_t5_prime",
+   "chapter": "machine:information_driveworks",
+   "title": {
+    "zh": "挑出优级件",
+    "en": "Prime drives"
+   },
+   "desc": {
+    "zh": "优级件做六档驱动件省四分之一的电，也能当普通件用。",
+    "en": "Prime drives save power downstream."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "machine:run_in_bench"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "drive_t5_prime",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear_ground",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:actuator_t5",
+   "chapter": "machine:information_driveworks",
+   "title": {
+    "zh": "总装五档执行件",
+    "en": "Tier 5 actuators"
+   },
+   "desc": {
+    "zh": "丝杠、导轨、调质轴加限位，在组件线上一批四件。",
+    "en": "Screws, rails, shafts and limits."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "requires": [
+    "machine:actuator_t4"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "actuator_t5",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "guide_rail",
+     "count": 8
+    }
+   ]
+  }
+ ]
+}

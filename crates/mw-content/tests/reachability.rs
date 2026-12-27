@@ -111,6 +111,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "ceramic_shell",
         "cast_blade",
         "gating_scrap",
+        // 焊缝探伤挑出的箱体，重焊一次。
+        "flawed_case_t5",
         "turbine_blade",
         // 光模块线的中间料。
         "fiber_preform",

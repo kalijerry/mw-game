@@ -1,0 +1,1 @@
+ui.source.case_inspection = Casings that fail inspection on the lower-tier welder

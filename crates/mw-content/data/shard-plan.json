@@ -1281,7 +1281,11 @@
 "industry-electric-driveworks": [
 "base:forge_furnace_t3",
 "base:die_press_t3",
-"base:heat_treat_t3"
+"base:heat_treat_t3",
+"base:case_welder_t4",
+"base:case_welder_t5",
+"base:run_in_bench_t4",
+"base:run_in_bench_t5"
 ],
 "industry-steam-machining": [
 "base:mill_g1",
