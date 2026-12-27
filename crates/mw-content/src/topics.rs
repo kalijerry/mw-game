@@ -36,6 +36,8 @@ pub(crate) struct Topic {
     pub fluids: Vec<String>,
     /// 新流体配方，写法同 `air_chem.json` 里的 `fluid_recipes`。
     pub fluid_recipes: Vec<serde_json::Value>,
+    /// 主题自带的设备，写法同 `air_chem.json` 里的 `machines`。
+    pub machines: Vec<serde_json::Value>,
     /// 配方表之外由世界、工厂和站点直接给的料：`[物品键, 大类, 说明的语言条目后缀]`。
     pub given: Vec<(String, String, String)>,
 }
@@ -82,7 +84,8 @@ fn merge(files: &[(&str, &str)]) -> Result<Topic, String> {
             .chain(topic.dump_items.iter().map(|key| ("废料处理", key)))
             .map(|(kind, key)| (kind, key.clone()))
             .chain(topic.fluids.iter().map(|key| ("流体", key.clone())))
-            .chain((topic.fluid_recipes.iter()).map(|r| ("流体配方", r["key"].to_string())));
+            .chain((topic.fluid_recipes.iter()).map(|r| ("流体配方", r["key"].to_string())))
+            .chain((topic.machines.iter()).map(|m| ("设备", m["block"].to_string())));
         for (kind, key) in keys {
             if let Some(first) = seen.insert((kind, key.clone()), *file) {
                 return Err(format!("{kind}键 {key} 重复：{first} 与 {file}"));
@@ -95,6 +98,7 @@ fn merge(files: &[(&str, &str)]) -> Result<Topic, String> {
                 ));
             }
         }
+        all.machines.extend(topic.machines);
         all.given.extend(topic.given);
         all.names.extend(topic.names);
         all.retired.extend(topic.retired);
