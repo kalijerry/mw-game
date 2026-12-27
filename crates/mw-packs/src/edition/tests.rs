@@ -12,7 +12,10 @@ fn ids_and_manifest_round_trip() {
     }
     assert_eq!(Edition::of_packs(["machine"]), Edition::Full);
     let light: Vec<_> = Edition::Light.manifest().into_iter().collect();
-    assert!(resolve_packs(ENGINE_VERSION, &light).is_ok());
+    assert!(
+        resolve_packs(ENGINE_VERSION, &light).is_err(),
+        "离开工业包开不了"
+    );
 }
 
 #[test]

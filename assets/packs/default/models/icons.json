@@ -5571,6 +5571,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:omni_instrument",
+      "texture": "item/omni_instrument"
+    },
+    {
       "key": "base:ore_chunk_clump_a",
       "texture": "item/iron_ore"
     },
@@ -8945,6 +8949,14 @@
     {
       "key": "base:tube_zinc",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:tungsten_concentrate",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:tungsten_oxide",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:turbine_rotor_iron",

@@ -75,5 +75,5 @@ pub(crate) fn package_campus(scene: &mut Scene<'_>) -> Result<()> {
 
 /// 搭好一整座厂区并开工。进场位置写在场景清单里。
 fn campus(scene: &mut Scene<'_>, slug: &str) -> Result<()> {
-    mw_showcase::campus::stage(scene, slug).map(drop)
+    mw_showcase::campus::stage_at(scene, slug, crate::hosted::origin()).map(drop)
 }

@@ -3,8 +3,7 @@
 //! 与 `mw-machine` 的冷却器规则一致：开始一块时才扣冷却液，并为暖水预留位置，完成时暖水入罐。
 //! 机器壳是普通工场机器，所以冷却液、暖水可接流体管，热锭与冷却后的锭可接物品管。
 
-use crate::content::{Content, ContentError, CHEM1_JSON};
-use crate::data::Tier1;
+use crate::content::{Content, ContentError};
 use crate::shard_items::{cooler_balance, cooler_timing, HOT_INGOTS};
 use mw_items::ItemRegistry;
 use mw_machine::{FluidIo, Mode, Recipe};
@@ -13,10 +12,9 @@ use mw_world::BlockId;
 /// 冷却器机器壳的工位键。
 pub(crate) const COOLER_STATION: &str = "cooler_t2";
 
-/// 化工表里的流体编号（按键）；冷却液与暖水追加在化工表末尾。
+/// 流体编号（按键，从 1 起），清单见 `data/fluids.json`。
 pub fn chem_fluid_id(key: &str) -> Option<u32> {
-    let d: Tier1 = serde_json::from_str(CHEM1_JSON).ok()?;
-    d.fluids.iter().position(|f| f == key).map(|i| i as u32 + 1)
+    crate::fluids::id_in(crate::fluids::keys().ok()?, key).ok()
 }
 
 impl Content {

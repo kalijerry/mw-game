@@ -152,6 +152,8 @@ impl VoxelGame {
             workers,
             admin: Admin::new(0, spawn.into()),
             life: Life::new(),
+            omni_carried: false,
+            omni_cushion: Default::default(),
             env,
             times: Default::default(),
             attack_cooldown_ms: 0,

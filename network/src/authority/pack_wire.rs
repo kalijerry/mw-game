@@ -205,4 +205,6 @@ pub(super) fn open(
 }
 
 #[cfg(test)]
+mod light_tests;
+#[cfg(test)]
 mod tests;

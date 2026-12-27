@@ -493,7 +493,6 @@ former_t1 gear_stainless 1
 former_t1 gear_steel 1
 former_t1 gear_tin 1
 former_t1 gear_titanium 1
-former_t1 gear_tungsten 1
 former_t1 gear_uranium 1
 former_t1 gear_zinc 1
 former_t1 iron_tube 2
@@ -628,7 +627,6 @@ lathe_t1 rod_stainless 1
 lathe_t1 rod_steel 1
 lathe_t1 rod_tin 1
 lathe_t1 rod_titanium 1
-lathe_t1 rod_tungsten 1
 lathe_t1 rod_uranium 1
 lathe_t1 rod_zinc 1
 lathe_t1 solar_crystal_slice 1
@@ -655,7 +653,6 @@ press plate_stainless 1
 press plate_steel 1
 press plate_tin 1
 press plate_titanium 1
-press plate_tungsten 1
 press plate_uranium 1
 press plate_zinc 1
 press slice_glass 1
