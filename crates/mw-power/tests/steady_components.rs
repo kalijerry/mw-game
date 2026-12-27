@@ -209,3 +209,52 @@ fn incremental_flow_matches_full_dispatch_through_edits_and_settlement() {
         }
     }
 }
+
+/// 同一分配器可以实时切换优化。切换时连同整网答案一起丢掉旧的申请下标和分区记录。
+#[test]
+fn switching_component_reuse_discards_the_whole_snapshot_and_its_indices() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
+
+    #[derive(Default)]
+    struct Switch {
+        enabled: AtomicBool,
+        calls: AtomicUsize,
+    }
+
+    impl Allocator for Switch {
+        fn supports_scheduled_flow(&self) -> bool {
+            true
+        }
+        fn supports_ranked_trees(&self) -> bool {
+            true
+        }
+        fn supports_component_windows(&self) -> bool {
+            self.enabled.load(Relaxed)
+        }
+        fn allocate(&self, input: &AllocInput) -> Allocation {
+            self.calls.fetch_add(1, Relaxed);
+            FlowAllocator.allocate(input)
+        }
+    }
+
+    let grid = factories(4);
+    let req = [load(0, 1, 0, 1, 7)];
+    for start in [true, false] {
+        let allocator = Switch::default();
+        let mut plan = SteadyFlow::default();
+        let mut calls = 0;
+        for (enabled, loads) in [
+            (start, req.as_slice()),
+            (!start, &[]),
+            (start, &req),
+            (!start, &req),
+            (start, &[]),
+        ] {
+            allocator.enabled.store(enabled, Relaxed);
+            let result = plan.allocate(&grid, &allocator, loads, &Serial);
+            assert_eq!(result, grid.dispatch(loads));
+            calls += usize::from(!enabled);
+            assert_eq!(allocator.calls.load(Relaxed), calls);
+        }
+    }
+}

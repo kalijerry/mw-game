@@ -98,20 +98,22 @@ impl SteadyFlow {
     ) -> Allocation {
         let layout = grid.layout_token();
         fill_supply(grid, &mut self.supply_scratch);
+        // 分区记录里的申请下标只对应同时生成的快照。切换求解方式时整份作废。
+        let partitioned = allocator.supports_component_windows() && !grid.spec().links.is_empty();
+        if self
+            .whole
+            .as_ref()
+            .is_some_and(|w| !w.layout.ptr_eq(&layout) || w.partition.is_some() != partitioned)
+        {
+            self.whole = None;
+        }
         if let Some(last) = &self.whole {
-            if last.layout.ptr_eq(&layout)
-                && last.supply == self.supply_scratch
-                && last.loads == loads
-            {
+            if last.supply == self.supply_scratch && last.loads == loads {
                 return last.flows.clone();
             }
         }
-        let mut whole = self
-            .whole
-            .take()
-            .filter(|w| w.layout.ptr_eq(&layout))
-            .unwrap_or_default();
-        let flows = if allocator.supports_component_windows() && !grid.spec().links.is_empty() {
+        let mut whole = self.whole.take().unwrap_or_default();
+        let flows = if partitioned {
             let partition = whole
                 .partition
                 .get_or_insert_with(|| Box::new(Partition::new(grid)));
