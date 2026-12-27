@@ -1,7 +1,7 @@
 //! 把程序写成固定写法的 Luau。[`crate::from_luau`] 认的就是这里写出的形式。
 
 use crate::text::quote;
-use crate::{Program, Stmt, Test};
+use crate::{Check, Program, Stmt, Test};
 
 fn labels(list: &[String]) -> String {
     match list {
@@ -10,6 +10,33 @@ fn labels(list: &[String]) -> String {
             let inner: Vec<String> = many.iter().map(|l| quote(l)).collect();
             format!("{{ {} }}", inner.join(", "))
         }
+    }
+}
+
+fn compare(test: Test) -> &'static str {
+    match test {
+        Test::Less => "<",
+        Test::AtLeast => ">=",
+    }
+}
+
+fn condition(check: &Check) -> String {
+    match check {
+        Check::Stock {
+            labels: l,
+            filter,
+            test,
+            n,
+        } => format!(
+            "count({}, {}) {} {n}",
+            labels(l),
+            quote(&filter.encode()),
+            compare(*test)
+        ),
+        Check::Stalled { labels: l, why } => {
+            format!("stalled({}, {})", labels(l), quote(why.words().1))
+        }
+        Check::Signal { test, level } => format!("signal() {} {level}", compare(*test)),
     }
 }
 
@@ -35,17 +62,18 @@ fn body(stmts: &[Stmt], depth: usize, out: &mut String) {
                 let (from, to) = (labels(&m.from), labels(&m.to));
                 out.push_str(&format!("{pad}move({from}, {to}{options})\n"));
             }
+            Stmt::Switch { labels: l, on } => {
+                let call = if *on { "start" } else { "stop" };
+                out.push_str(&format!("{pad}{call}({})\n", labels(l)));
+            }
+            Stmt::Restock { item, upto } => {
+                let item = quote(&item.encode());
+                out.push_str(&format!("{pad}restock({item}, {upto})\n"));
+            }
+            Stmt::Feed(l) => out.push_str(&format!("{pad}feed({})\n", labels(l))),
+            Stmt::Emit(level) => out.push_str(&format!("{pad}emit({level})\n")),
             Stmt::If(i) => {
-                let test = match i.test {
-                    Test::Less => "<",
-                    Test::AtLeast => ">=",
-                };
-                out.push_str(&format!(
-                    "{pad}if count({}, {}) {test} {} then\n",
-                    labels(&i.labels),
-                    quote(&i.filter.encode()),
-                    i.n
-                ));
+                out.push_str(&format!("{pad}if {} then\n", condition(&i.check)));
                 body(&i.then, depth + 1, out);
                 if !i.other.is_empty() {
                     out.push_str(&format!("{pad}else\n"));

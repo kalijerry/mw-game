@@ -84,6 +84,21 @@ fn wired_entries(kind: &str) -> Vec<String> {
         .collect()
 }
 
+/// 已接入的 item 条目一共写了多少条配方。
+fn wired_recipes() -> usize {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/shards");
+    let ids: BTreeSet<String> = wired_entries("item").into_iter().collect();
+    load_dir(&dir)
+        .unwrap()
+        .iter()
+        .filter(|s| wired(s.group.as_str()))
+        .filter(|s| INDUSTRY_GROUPS.iter().any(|g| g.name == s.group))
+        .flat_map(|s| s.entries.iter())
+        .filter(|e| e.kind == "item" && ids.contains(&e.id))
+        .filter_map(|e| e.fields.get("recipes")?.as_array().map(Vec::len))
+        .sum()
+}
+
 #[test]
 fn group_table_matches_every_industry_directory() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/shards");
@@ -170,10 +185,11 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.logistics_items_added, logistics);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
-    // 徒手配方 30 条（#1427），野生植物的绳、胶、移栽铲、刮刀 4 条，洒水壶、取巢勺和土壤探针各 1 条。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
-    // 压板机 24、拉丝机 21，共 251 条，均有暂定平衡表里的工位。
-    // 钨板、钨齿轮、钨杆不走压板机、成型机和车床，改由铸造厂热成形，少 3 条。
-    assert_eq!(r.recipes_added, 37 + 140 + 42 + 24 + 24 + 21 - 3);
+    // 分片里写的配方一条不落：不是接进来就是按原因记为跳过；钨的板、齿轮、杆改由铸造厂热成形，不接。
+    // 总数直接读分片，加配方不用改这里；删了哪条由 known_recipes.txt 核对。
+    let skipped: usize = r.recipes_skipped.values().sum();
+    assert_eq!(r.recipes_added + skipped + 3, wired_recipes());
+    assert!(r.recipes_added > 0);
     // 每个新机器壳一条配方，创造电源、天然矿石和炼钢中间态不给。走工作台的是哪些，见 shell_machines 测试。
     // 其余各类配方有没有少，由 known_recipes.txt 核对。
     assert_eq!(
@@ -182,16 +198,6 @@ fn report_counts_match_independent_tallies() {
     );
     // 工位无暂定平衡：三代晶片各 1 条。
     assert_eq!(r.recipes_skipped.get("工位无暂定平衡").copied(), Some(3));
-    // 其余被跳过的：8 条带 outputs_milli 等附加字段加洁净车间 3 条，1 条格式不符。
-    // 后期分组只有一条配方挂在 item 条目上：industry-ore-later 的 grinding_ball（钢板 1 换 4 个，
-    // 带 suggested、duration 等附加字段），所以附加字段一类再加 1。
-    // 生物类后期分组的 102 条配方（蜂巢离心 17、菜肴 30+30+25 条）都带 unit、machine 等附加字段，同样跳过。
-    // 生物类首期分组的 85 条配方（培育 8、菜肴 30+30+10、其余 7）同样带附加字段，跳过。
-    // 引用归属玩法包键的配方只有 bio-cls-machine-later 的两条（液化机、晒架），都先因工位无平衡而跳过，“未登记物品”计数不变。
-    assert_eq!(
-        r.recipes_skipped.get("带附加规则字段").copied(),
-        Some(8 + 3 + 1 + 102 + 85)
-    );
     assert_eq!(r.recipes_skipped.get("配方格式不符").copied(), Some(1));
     c.build().unwrap();
 }

@@ -4,11 +4,11 @@
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
-| machine:first_cable | 铺网 |  | 放置 energy_port_t1_w1 或 energy_port_t1_w2 或 energy_port_t1_w4 ×8 | 经验 10 |
-| machine:transformer | 升档输电 | machine:first_cable | 放置 transformer_t1 或 transformer_t2 或 transformer_t3 或 transformer_t4 或 transformer_t5 或 transformer_t6 或 transformer_t7 ×1 | 经验 20 |
+| machine:first_cable | 铺网 |  | 放置 energy_port_t1_w1 或 energy_port_t1_w2 或 energy_port_t1_w4 ×8 | copper_plate ×8 |
+| machine:transformer | 升档输电 | machine:first_cable | 放置 transformer_t1 或 transformer_t2 或 transformer_t3 或 transformer_t4 或 transformer_t5 或 transformer_t6 或 transformer_t7 ×1 | copper_plate ×8 |
 | machine:meter | 量一量 | machine:first_cable | 放置 grid_meter ×1 | 经验 10 |
-| machine:switch | 分区开关 | machine:transformer | 放置 grid_switch ×1 | 经验 15 |
-| machine:outage | 断电记录 | machine:meter | 放置 outage_recorder ×1 | 经验 10 |
+| machine:switch | 分区开关 | machine:transformer | 放置 grid_switch ×1 | copper_plate ×8 |
+| machine:outage | 断电记录 | machine:meter | 放置 outage_recorder ×1 | iron_plate ×4 |
 | machine:alarm | 告警（可选） | machine:outage | 放置 alarm_lamp 或 alarm_horn ×1 | 经验 5 |
 | machine:diode | 单向阀 | machine:switch | 放置 grid_diode ×1 | 经验 15 |
 | machine:priority | 出力次序 | machine:switch | 放置 charge_priority_controller ×1 | 经验 15 |

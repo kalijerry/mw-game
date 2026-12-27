@@ -56,6 +56,11 @@ impl Ui {
             Screen::Providers(s) => s.draw(data.items, out),
             Screen::Order(s) => s.draw(data.items, out),
             Screen::Menu(s) => s.draw(out),
+            Screen::Quests => {
+                if let Some(s) = &self.quests {
+                    s.draw(data.items, out);
+                }
+            }
             Screen::Quick(s) => s.draw(out),
         }
     }

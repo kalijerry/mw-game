@@ -140,6 +140,7 @@ fn a_fifth_tier_casing_is_clad_in_titanium_under_nitrogen() {
 fn a_sixth_tier_casing_is_sintered_with_tungsten_powder() {
     let (mut shop, spot) = powered("base:foundry_controller_t3", 3);
     let nitrogen = shop.fluid_id("nitrogen").unwrap();
+    let plasma = shop.fluid_id("cooled_plasma").unwrap();
     let base = shop.items().id("casing_t5").unwrap().0;
     let powder = shop.items().id("powder_tungsten").unwrap().0;
     let out = shop.items().id("casing_t6").unwrap().0;
@@ -152,6 +153,7 @@ fn a_sixth_tier_casing_is_sintered_with_tungsten_powder() {
     shop.set_recipe_choice(spot, Some(want)).unwrap();
     shop.with_machine(spot, |m| {
         m.tanks_in[0].write().unwrap().fill(nitrogen, 2000).unwrap();
+        m.tanks_in[1].write().unwrap().fill(plasma, 200).unwrap();
         ItemIo::insert(m, base, 1);
         ItemIo::insert(m, powder, 8)
     })
