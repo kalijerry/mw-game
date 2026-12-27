@@ -33,6 +33,18 @@ impl World {
         self.chunks.iter().map(|(pos, c)| (*pos, c.clone()))
     }
 
+    /// 一次取齐指定区块的共享句柄。相邻网格同批取样时，可在派发期间复用。
+    pub fn share_chunk(&self, pos: ChunkPos) -> Option<SharedChunk> {
+        Some(SharedChunk {
+            pos,
+            chunk: Arc::clone(self.chunks.get(&pos)?),
+            light: self.light.get(&pos).cloned(),
+            light_revision: self.light_revision(pos),
+            lit: self.lit.get(&pos).cloned(),
+            cuts: self.cuts.get(&pos).cloned(),
+        })
+    }
+
     /// 以 `center` 为中心、每轴 `reach` 个区块范围内已加载区块的共享句柄。只复制指针。
     pub fn share_around(&self, center: ChunkPos, reach: i32) -> Vec<SharedChunk> {
         let mut out = Vec::new();
@@ -40,15 +52,8 @@ impl World {
             for dz in -reach..=reach {
                 for dx in -reach..=reach {
                     let pos = center.offset([dx, dy, dz]);
-                    if let Some(chunk) = self.chunks.get(&pos) {
-                        out.push(SharedChunk {
-                            pos,
-                            chunk: Arc::clone(chunk),
-                            light: self.light.get(&pos).cloned(),
-                            light_revision: self.light_revision(pos),
-                            lit: self.lit.get(&pos).cloned(),
-                            cuts: self.cuts.get(&pos).cloned(),
-                        });
+                    if let Some(part) = self.share_chunk(pos) {
+                        out.push(part);
                     }
                 }
             }
