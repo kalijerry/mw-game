@@ -93,6 +93,7 @@ impl Machine {
             || self.held
             || self.world_blocked
             || self.cold_permille == 0
+            || matches!(self.rack, Some(Err(_)))
             || (self.controlled && !self.effective_open())
     }
 

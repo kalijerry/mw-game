@@ -43,6 +43,9 @@ mod tests {
         let cold = parse(COLD_CHEM_JSON);
         chem.machines.extend(cold.machines);
         chem.fluid_recipes.extend(cold.fluid_recipes);
+        let timber = parse(crate::content_shell::TIMBER_CHEM_JSON);
+        chem.machines.extend(timber.machines);
+        chem.fluid_recipes.extend(timber.fluid_recipes);
         let water = parse(STEAM_WATER_JSON);
         chem.machines.extend(water.machines);
         chem.fluid_recipes.extend(water.fluid_recipes);

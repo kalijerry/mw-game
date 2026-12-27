@@ -11,6 +11,7 @@ use serde_json::Value;
 mod electric_items;
 mod motor;
 mod photonic;
+mod plating;
 mod superalloy;
 mod well_items;
 

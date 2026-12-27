@@ -11,6 +11,7 @@ mod hauling;
 mod insulation;
 mod motor;
 mod photomask;
+mod plating;
 mod stainless;
 mod vault_ordering;
 mod vault_silicon;
@@ -34,5 +35,6 @@ pub(super) fn apply(
     stainless::refine_stainless(catalog, exists)?;
     well_drilling::add_drilling(catalog, exists)?;
     motor::wind_motors(catalog, exists)?;
+    plating::smelt_sludge(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }

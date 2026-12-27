@@ -23,6 +23,8 @@ pub const ACID_CHEM_JSON: &str = include_str!("../data/acid_chem.json");
 
 /// 焦化、耐火材料和蒸汽炼钢的设备与配方。
 pub const COKE_CHEM_JSON: &str = include_str!("../data/coke_chem.json");
+/// 木材深加工的设备与工序。
+pub const TIMBER_CHEM_JSON: &str = include_str!("../data/timber_chem.json");
 /// 冷却水与制冷的机器和工序。
 pub const COLD_CHEM_JSON: &str = include_str!("../data/cold_chem.json");
 
@@ -179,6 +181,10 @@ impl Content {
             serde_json::from_str(STEAM_WATER_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(water.machines);
         d.fluid_recipes.extend(water.fluid_recipes);
+        let timber: Tier1 =
+            serde_json::from_str(TIMBER_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.machines.extend(timber.machines);
+        d.fluid_recipes.extend(timber.fluid_recipes);
         // 追加到旧工序之后，保留既有流体配方编号。
         let buckets: Tier1 =
             serde_json::from_str(BUCKET_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
