@@ -41,6 +41,8 @@ pub(super) fn have_with_plants(items: &ItemRegistry, recipes: &RecipeRegistry) -
     let mut raw: BTreeSet<&str> = mw_content::survival::RAW.split_whitespace().collect();
     // 尾砂是洗矿副产，不在单产物配方表里，当外部供料（重砂从它淘出来）。
     raw.insert("tailings");
+    // 工艺图纸由时代工程结给，不在配方表里；工程要的货够不够得到由客户端 era_parts 查。
+    raw.extend(["era_plan_info", "era_plan_smart", "era_plan_beyond"]);
     // 白桦树皮卷在世界里采，灰釉（瓷绝缘子用）从它烧出来。
     raw.insert("specialty_birch_curl");
     let stations = mw_content::station_book().unwrap();
