@@ -12,6 +12,9 @@
   {"key": "mount_memory", "station": "dimm_line", "items": [["mlb_4", 1], ["ic_g2", 4], ["smd_cap", 4]], "inputs": [], "outputs": [], "item_outputs": [["memory_stick", 4]], "time_ms": 16000, "energy": 320},
   {"key": "build_psu", "station": "psu_bench", "items": [["mlb_4", 1], ["power_module_si", 2], ["smd_choke", 2], ["smd_cap", 4]], "inputs": [], "outputs": [], "item_outputs": [["psu_module", 1]], "time_ms": 16000, "energy": 320},
   {"key": "braze_cold_plate", "station": "coldplate_furnace", "items": [["copper_plate", 2], ["tube_copper", 2]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["cold_plate", 1]], "time_ms": 24000, "energy": 480},
-  {"key": "build_mainboard", "station": "mainboard_line", "items": [["mlb_8", 1], ["ic_g3", 2], ["control_board_t5", 1], ["smd_cap", 4]], "inputs": [], "outputs": [], "item_outputs": [["server_mainboard", 1]], "time_ms": 24000, "energy": 480}
+  {"key": "build_mainboard", "station": "mainboard_line", "items": [["mlb_8", 1], ["ic_g2", 4], ["control_board_t5", 1], ["smd_cap", 4]], "inputs": [], "outputs": [], "item_outputs": [["server_mainboard", 1]], "time_ms": 24000, "energy": 480}
+,
+  {"key": "rework_server", "station": "mainboard_line", "items": [["server_reject", 1], ["memory_stick", 1]], "inputs": [], "outputs": [], "item_outputs": [["server_bare", 1]], "time_ms": 16000, "energy": 320},
+  {"key": "strip_server_reject", "station": "dimm_line", "items": [["server_reject", 1]], "inputs": [], "outputs": [], "item_outputs": [["ic_g2", 4], ["copper_plate", 2]], "time_ms": 16000, "energy": 320}
  ]
 }

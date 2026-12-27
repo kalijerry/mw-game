@@ -14,7 +14,8 @@ const WATER: BlockPos = BlockPos::new(1, 2, 4);
 /// 返回外壳最远一格。
 fn build(hall: &mut Hall, hvac: bool) -> BlockPos {
     let devices = [
-        "dc_bench_t6+plant_control+plant_power+plant_loader",
+        "dc_bench_t5+plant_control+plant_power+plant_loader",
+        "dc_burnin_t5+plant_control+plant_power+plant_pump",
         "dc_rack_t6+dc_rack_t6+plant_control+plant_power+plant_pump",
         "dc_tower_t6+plant_control+plant_power",
         "dc_switch_t6",
@@ -63,18 +64,21 @@ fn servers_are_built_racked_cooled_and_counted_as_compute() {
     assert!(view.formed && view.missing.is_empty(), "{view:?}");
     assert!(hall.state.hall_compute().values().all(|c| c.1 == 0));
     for (key, n) in [
-        ("server_mainboard", 4),
-        ("memory_stick", 16),
-        ("psu_module", 8),
-        ("cold_plate", 8),
-        ("plate_steel", 8),
+        ("server_mainboard", 8),
+        ("memory_stick", 32),
+        ("psu_module", 16),
+        ("cold_plate", 16),
+        ("plate_steel", 16),
     ] {
         let id = hall.item(key);
         let put = |m: &mut Machine| m.input.insert(id, n);
         assert_eq!(hall.state.industry.with_machine(IN, put), Some(n));
     }
+    // 先是老化架用掉一箱冷却水，出机后两台机柜再要一箱。
     fill_water(&mut hall, 8_000);
-    hall.run(60_000);
+    hall.run(200_000);
+    fill_water(&mut hall, 8_000);
+    hall.run(100_000);
     let sources = hall.state.hall_compute();
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(sources.len(), 1, "{view:?}");

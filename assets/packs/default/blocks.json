@@ -12706,6 +12706,17 @@
       "model": "faces",
       "rig": "dc_bench"
     },
+    "base:dc_bench_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_bench"
+    },
     "base:dc_bench_t6": {
       "emission": 0.35,
       "faces": {
@@ -12716,6 +12727,17 @@
       },
       "model": "faces",
       "rig": "dc_bench"
+    },
+    "base:dc_burnin_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_burnin"
     },
     "base:dc_line": {
       "emission": 0.35,

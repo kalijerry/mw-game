@@ -9895,6 +9895,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:server_bare",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:server_mainboard",
       "texture": "item/parcel"
     },
@@ -9905,6 +9909,10 @@
     {
       "key": "base:server_node_optical",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:server_reject",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:servo_motor",

@@ -1,5 +1,5 @@
 //! 服务器的部件与整机（信息时代，数量暂定）：机器和中间料。工序在 `data/server_chem.json`，
-//! 整机装配在厂房的服务器装配台（`mw_factory_host` 的数据中心）。
+//! 整机装配和老化分级在厂房里（`mw_factory_host` 的数据中心），不合格整机在这里换件或拆解。
 //!
 //! 三条支路可以同时开工：压多层板，做内存和电源模块，钎焊冷板。三路在主板和整机处汇流。
 
@@ -35,13 +35,15 @@ const MACHINES: [Entry; 5] = [
 ];
 
 /// 厂内流转的料：编号、名字、颜色。
-const GOODS: [Good; 6] = [
+const GOODS: [Good; 8] = [
     ("mlb_4", "四层线路板", 0x2f_8f_5a),
     ("mlb_8", "八层线路板", 0x1f_6f_4a),
     ("memory_stick", "内存条", 0x3c_7a_50),
     ("psu_module", "电源模块", 0x8a_8f_96),
     ("cold_plate", "液冷冷板", 0xc0_7a_48),
     ("server_mainboard", "服务器主板", 0x27_5c_40),
+    ("server_bare", "待老化服务器", 0x6a_72_7c),
+    ("server_reject", "老化不合格整机", 0x7a_4a_40),
 ];
 
 /// 登记用的一份，列在 [`crate::whole_machines`] 的总表里。
