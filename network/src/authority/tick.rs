@@ -8,7 +8,7 @@
 //!   `cur_dim == main()`）；`mainline::step_mainline`（仅主维度推进全局时钟 `world_ms`）。
 //! - **宿主全局（跨维度单次）**：`step_forces`（全局玩家受力队列）、`step_armor_enchants`（遍历
 //!   在线玩家并通过 `in_dim` 分发）、`tick_life`（全局体征/饮食/钓鱼/敌怪命中）、`step_campfires`
-//!   （全局篝火列表按 `in_dim` 分发）、`step_freight`（跨维度货运回主维度箱子）、`step_web`、
+//!   （全局篝火列表按 `in_dim` 分发）、`step_freight`（跨维度货运回主维度箱子）、`step_supply`（库网间的物料胶囊）、`step_web`、
 //!   `beat_journal`。
 
 use super::dim_route::{refresh_extra, tick_extra};
@@ -53,6 +53,8 @@ pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
         .and_then(|()| st.tick_life())
         .and_then(|()| st.step_campfires())
         .and_then(|()| st.step_freight())
+        .and_then(|()| st.step_supply())
+        .and_then(|()| super::quest::step(st))
         .and_then(|()| st.step_web())
         .and_then(|()| st.beat_journal())
         .and_then(|()| refresh_publications(st).map(|_| ()))

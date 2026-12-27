@@ -1,0 +1,1604 @@
+{
+  "chapters": [
+    {
+      "id": "machine:industry_research",
+      "title": {
+        "zh": "工业研究",
+        "en": "Industrial research"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "research_bench_t5",
+      "order": 71
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:ir_rack",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "算力机柜",
+        "en": "Compute rack"
+      },
+      "desc": {
+        "zh": "研究吃的是机房多出来的算力，机柜上能看到当前课题。",
+        "en": "Research spends spare compute. The rack shows the current topic."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "compute_rack",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "circuit",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_bench5",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "五档研究台",
+        "en": "Tier 5 bench"
+      },
+      "desc": {
+        "zh": "样品放进台子就开题，台子档位决定能开哪一层。",
+        "en": "A sample on the bench opens a topic. The bench tier sets which layer it can open."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:ir_rack"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "research_bench_t5",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_room",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "研究用机房",
+        "en": "Research server room"
+      },
+      "desc": {
+        "zh": "算力越多出结果越快。机房吃电，扩之前先看电网。",
+        "en": "More compute finishes sooner. The room draws power, so check the grid first."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:ir_rack"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "server_room_controller_t5",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "cable_t1",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_sample",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "第一份样品",
+        "en": "First sample"
+      },
+      "desc": {
+        "zh": "样品就是这条做法的产物，用老办法先做出来。",
+        "en": "The sample is the product of the method itself, made the old way first."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:ir_bench5"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_titanium",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "powder_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_choose",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "先研究哪条",
+        "en": "Pick a branch"
+      },
+      "desc": {
+        "zh": "缺钛走成型，缺不锈钢走熔炼，缺控制板走金线。记下你的第一条。",
+        "en": "Short on titanium, stainless or control boards? Note which branch you take first."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "machine:ir_sample",
+        "machine:ir_room"
+      ],
+      "tasks": [
+        {
+          "type": "check"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "circuit",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_bench6",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "六档研究台",
+        "en": "Tier 6 bench"
+      },
+      "desc": {
+        "zh": "钨这一层的算力是上一层的好几倍，先扩机房再换台。",
+        "en": "The tungsten layer costs several times more compute. Grow the room first."
+      },
+      "pos": [
+        8,
+        4
+      ],
+      "requires": [
+        "machine:ir_choose"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "research_bench_t6",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "powder_tungsten",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_sample6",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "钨层样品",
+        "en": "Tungsten sample"
+      },
+      "desc": {
+        "zh": "六档课题要六档产物开题。",
+        "en": "Tier 6 topics open from tier 6 products."
+      },
+      "pos": [
+        10,
+        4
+      ],
+      "requires": [
+        "machine:ir_bench6"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_tungsten",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "ingot_tungsten",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_bench7",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "铂粉备料",
+        "en": "Platinum powder stock"
+      },
+      "desc": {
+        "zh": "最后一层的课题只解锁铂的做法，先把铂粉攒够再开题。",
+        "en": "The last layer only covers platinum. Stock powder before opening topics."
+      },
+      "pos": [
+        12,
+        6
+      ],
+      "requires": [
+        "machine:ir_sample6"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "powder_platinum",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "circuit",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_sample7",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "铂层样品",
+        "en": "Platinum sample"
+      },
+      "desc": {
+        "zh": "铂最贵，省一步比提速更值。",
+        "en": "Platinum is scarce, so saving material beats saving time."
+      },
+      "pos": [
+        14,
+        6
+      ],
+      "requires": [
+        "machine:ir_bench7"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_platinum",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "powder_platinum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_board_lab",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "控制板的芯片",
+        "en": "Chips for the boards"
+      },
+      "desc": {
+        "zh": "金线控制板仍要成品芯片，先把芯片的来路接稳。",
+        "en": "The gold-wire board still needs finished chips. Secure that supply first."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "machine:ir_choose"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ic_g2",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "wire_electrum",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_plate",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "粉末直接压板",
+        "en": "Powder to plate"
+      },
+      "desc": {
+        "zh": "跳过熔锭，粉碎线的产物直接进压机。",
+        "en": "Skip the ingot: crusher output goes straight to the press."
+      },
+      "pos": [
+        8,
+        -4
+      ],
+      "requires": [
+        "machine:ir_choose"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_stainless",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "powder_stainless",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_wire",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "整锭拉丝",
+        "en": "Ingot to wire"
+      },
+      "desc": {
+        "zh": "省掉压板这一步，一锭两根线。",
+        "en": "No plate step, two wires per ingot."
+      },
+      "pos": [
+        10,
+        -4
+      ],
+      "requires": [
+        "machine:ir_p_plate"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "wire_titanium",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "ingot_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_rod",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "粉末挤杆",
+        "en": "Powder to rod"
+      },
+      "desc": {
+        "zh": "一份粉出两根杆，杆用得多的厂先换。",
+        "en": "Two rods per powder. Switch rod-heavy plants first."
+      },
+      "pos": [
+        12,
+        -4
+      ],
+      "requires": [
+        "machine:ir_p_wire"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "rod_titanium",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "powder_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_gear",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "叠板齿轮",
+        "en": "Laminated gear"
+      },
+      "desc": {
+        "zh": "用三张板换一个齿轮，锭少板多时合算。",
+        "en": "Three plates per gear. Worth it when plates pile up."
+      },
+      "pos": [
+        14,
+        -4
+      ],
+      "requires": [
+        "machine:ir_p_rod"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "gear_titanium",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_tube",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "卷板成管",
+        "en": "Rolled tube"
+      },
+      "desc": {
+        "zh": "两张板卷一根管，给结构件和中继塔备料。",
+        "en": "Two plates roll into a tube for shells and relays."
+      },
+      "pos": [
+        16,
+        -4
+      ],
+      "requires": [
+        "machine:ir_p_gear",
+        "machine:ir_bench6"
+      ],
+      "need": 1,
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tube_titanium",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_melt",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "不锈钢快炼",
+        "en": "Fast stainless melt"
+      },
+      "desc": {
+        "zh": "合金炉一批出得更多，前提是铬供得上。",
+        "en": "Bigger alloy batches, if chromium keeps up."
+      },
+      "pos": [
+        8,
+        -2
+      ],
+      "requires": [
+        "machine:ir_choose"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ingot_stainless",
+          "count": 10
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "ingot_nickel",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_slag",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "炉渣回铬",
+        "en": "Chromium from slag"
+      },
+      "desc": {
+        "zh": "堆着的炉渣变回铬锭，快炼线缺铬时接上。",
+        "en": "Turns stockpiled slag back into chromium for the melt."
+      },
+      "pos": [
+        10,
+        -2
+      ],
+      "requires": [
+        "machine:ir_p_melt"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ingot_chromium",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "ingot_nickel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_gold",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "尾砂回金",
+        "en": "Gold from tailings"
+      },
+      "desc": {
+        "zh": "选矿尾砂不再只是占地方。",
+        "en": "Ore tailings stop being dead storage."
+      },
+      "pos": [
+        12,
+        -2
+      ],
+      "requires": [
+        "machine:ir_p_slag"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ingot_gold",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "wire_electrum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_fuel",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "冷却棒高回收",
+        "en": "Better rod recovery"
+      },
+      "desc": {
+        "zh": "冷却完的燃料棒能收回更多铀杆。",
+        "en": "Cooled fuel rods give back more uranium."
+      },
+      "pos": [
+        14,
+        -2
+      ],
+      "requires": [
+        "machine:ir_p_gold",
+        "machine:ir_bench6"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "rod_uranium",
+          "count": 14
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "plate_stainless",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_solar",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "薄切电池片",
+        "en": "Thin wafer cut"
+      },
+      "desc": {
+        "zh": "一根硅锭切八片，光伏扩建前先换。",
+        "en": "Eight slices per boule. Switch before expanding solar."
+      },
+      "pos": [
+        8,
+        3
+      ],
+      "requires": [
+        "machine:ir_choose"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "solar_crystal_slice",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "boule_silicon",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_p_amber",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "琥珀金直拉丝",
+        "en": "Electrum wire"
+      },
+      "desc": {
+        "zh": "金线控制板和金芯电缆都从这里走。",
+        "en": "Feeds both the gold-wire board and the gold-core cable."
+      },
+      "pos": [
+        8,
+        2
+      ],
+      "requires": [
+        "machine:ir_choose"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "wire_electrum",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        },
+        {
+          "type": "item",
+          "item": "ingot_electrum",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_ti",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "钛型材线",
+        "en": "Titanium stock line"
+      },
+      "desc": {
+        "zh": "板、丝、杆、齿按下游用量配机器，别让一种堵住其余。",
+        "en": "Size plate, wire, rod and gear to demand so none backs up the rest."
+      },
+      "pos": [
+        18,
+        -4
+      ],
+      "requires": [
+        "machine:ir_p_gear"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "gear_titanium",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        },
+        {
+          "type": "item",
+          "item": "circuit",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_ss",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "不锈钢型材线",
+        "en": "Stainless stock line"
+      },
+      "desc": {
+        "zh": "机柜和机房控制器吃的就是这些。",
+        "en": "Racks and room controllers live on these."
+      },
+      "pos": [
+        10,
+        -6
+      ],
+      "requires": [
+        "machine:ir_p_plate"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "rod_stainless",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        },
+        {
+          "type": "item",
+          "item": "cable_t1",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_melt",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "合金闭环",
+        "en": "Closed alloy loop"
+      },
+      "desc": {
+        "zh": "快炼加回铬，让炉渣不外流。",
+        "en": "Fast melt plus slag recovery, nothing leaves the loop."
+      },
+      "pos": [
+        12,
+        -3
+      ],
+      "requires": [
+        "machine:ir_p_slag"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "ingot_stainless",
+          "count": 128
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        },
+        {
+          "type": "item",
+          "item": "ingot_chromium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_board",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "控制板供料线",
+        "en": "Board supply line"
+      },
+      "desc": {
+        "zh": "金丝、钛板、芯片三路同时到装配机。",
+        "en": "Gold wire, titanium plate and chips arrive together."
+      },
+      "pos": [
+        10,
+        1
+      ],
+      "requires": [
+        "machine:ir_board_lab",
+        "machine:ir_p_amber"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "control_board_t5",
+          "count": 48
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        },
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_cable",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "金芯电缆线",
+        "en": "Gold-core cable line"
+      },
+      "desc": {
+        "zh": "扩电网前换掉老电缆配方。",
+        "en": "Switch before the next grid expansion."
+      },
+      "pos": [
+        12,
+        1
+      ],
+      "requires": [
+        "machine:ir_l_board"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "cable_t5",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        },
+        {
+          "type": "item",
+          "item": "circuit",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_act",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "省料执行件线",
+        "en": "Lean actuator line"
+      },
+      "desc": {
+        "zh": "组件线换研究做法，杆和齿的需求跟着降。",
+        "en": "The component line switches and rod demand drops."
+      },
+      "pos": [
+        20,
+        -4
+      ],
+      "requires": [
+        "machine:ir_l_ti"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "actuator_t5",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        },
+        {
+          "type": "item",
+          "item": "rod_titanium",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_solar",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "轻量光伏扩建",
+        "en": "Light solar expansion"
+      },
+      "desc": {
+        "zh": "支架换成不锈钢杆，钛留给别处。",
+        "en": "Stainless rods carry the panels, titanium goes elsewhere."
+      },
+      "pos": [
+        10,
+        3
+      ],
+      "requires": [
+        "machine:ir_p_solar",
+        "machine:ir_l_ss"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "solar_panel_t5",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_rack",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "机柜扩列",
+        "en": "Rack rows"
+      },
+      "desc": {
+        "zh": "钢架机柜便宜，算力就能铺开。",
+        "en": "Cheap steel-framed racks let compute spread."
+      },
+      "pos": [
+        12,
+        -6
+      ],
+      "requires": [
+        "machine:ir_l_ss"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "compute_rack",
+          "count": 12
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_cell",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "储能阵列线",
+        "en": "Storage cell line"
+      },
+      "desc": {
+        "zh": "不锈钢板顶替一部分钛板。",
+        "en": "Stainless stands in for part of the titanium."
+      },
+      "pos": [
+        14,
+        -6
+      ],
+      "requires": [
+        "machine:ir_l_ss"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "array_cell_t5",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_station",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "母线端站线",
+        "en": "Bus station line"
+      },
+      "desc": {
+        "zh": "跨厂区送电前先备齐端站。",
+        "en": "Stock stations before wiring sites together."
+      },
+      "pos": [
+        16,
+        -6
+      ],
+      "requires": [
+        "machine:ir_l_cell"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "busbar_terminal_t5",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_fuel",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "燃料组件线",
+        "en": "Fuel assembly line"
+      },
+      "desc": {
+        "zh": "不走裂变的话可以跳过这条。",
+        "en": "Skip if you do not run fission."
+      },
+      "pos": [
+        14,
+        -3
+      ],
+      "requires": [
+        "machine:ir_l_melt"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "fission_fuel_rod",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_w",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "钨型材线",
+        "en": "Tungsten stock line"
+      },
+      "desc": {
+        "zh": "钨硬而慢，机器数量要比钛线多。",
+        "en": "Tungsten is slow, so build wider than the titanium line."
+      },
+      "pos": [
+        12,
+        4
+      ],
+      "requires": [
+        "machine:ir_sample6"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "gear_tungsten",
+          "count": 48
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        },
+        {
+          "type": "item",
+          "item": "powder_tungsten",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_cable6",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "钨芯电缆线",
+        "en": "Tungsten-core cable line"
+      },
+      "desc": {
+        "zh": "钨丝和电路两路供料先排稳。",
+        "en": "Keep tungsten wire and circuit feeds steady."
+      },
+      "pos": [
+        14,
+        4
+      ],
+      "requires": [
+        "machine:ir_l_w",
+        "machine:ir_l_cable"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "cable_t6",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_bus6",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "母线与中继省钨",
+        "en": "Lean bus hardware"
+      },
+      "desc": {
+        "zh": "输电件一次备足，后面扩厂不再回头。",
+        "en": "Stock transmission parts once for later expansion."
+      },
+      "pos": [
+        14,
+        3
+      ],
+      "requires": [
+        "machine:ir_l_w"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "busbar_relay_t6",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_ctrl6",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "厂房控制器省钨",
+        "en": "Lean plant controllers"
+      },
+      "desc": {
+        "zh": "要建哪座厂就先做哪种控制器。",
+        "en": "Build the controller for the plant you want next."
+      },
+      "pos": [
+        14,
+        5
+      ],
+      "requires": [
+        "machine:ir_l_w"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "chem_controller_t6",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_pt",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "铂型材线",
+        "en": "Platinum stock line"
+      },
+      "desc": {
+        "zh": "产量不必大，关键是不浪费。",
+        "en": "Volume matters less than waste."
+      },
+      "pos": [
+        16,
+        6
+      ],
+      "requires": [
+        "machine:ir_sample7"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "gear_platinum",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        },
+        {
+          "type": "item",
+          "item": "powder_platinum",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_cable7",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "铂线供料线",
+        "en": "Platinum wire supply"
+      },
+      "desc": {
+        "zh": "超越档电缆吃铂线最多，拉丝做法研究完先上量。",
+        "en": "Top-tier cable eats the most wire. Scale up once drawing is researched."
+      },
+      "pos": [
+        18,
+        6
+      ],
+      "requires": [
+        "machine:ir_l_pt",
+        "machine:ir_l_cable6"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "wire_platinum",
+          "count": 128
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_l_act7",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "铂执行件线",
+        "en": "Platinum actuator line"
+      },
+      "desc": {
+        "zh": "终局工程件都要它。",
+        "en": "Endgame parts all need it."
+      },
+      "pos": [
+        18,
+        7
+      ],
+      "requires": [
+        "machine:ir_l_pt"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "actuator_t7",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_f_ti",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "钛材分厂",
+        "en": "Titanium works"
+      },
+      "desc": {
+        "zh": "研究过的做法全部上量，当作后面几层的料仓。",
+        "en": "Run every researched method at scale to feed later layers."
+      },
+      "pos": [
+        22,
+        -4
+      ],
+      "requires": [
+        "machine:ir_l_ti",
+        "machine:ir_l_act"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_titanium",
+          "count": 256
+        },
+        {
+          "type": "submit",
+          "item": "rod_titanium",
+          "count": 256
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 600
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_f_lab",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "研究园区",
+        "en": "Research campus"
+      },
+      "desc": {
+        "zh": "多座机房并着供算力，台子按层分开。",
+        "en": "Several rooms feed compute, one bench per layer."
+      },
+      "pos": [
+        16,
+        0
+      ],
+      "requires": [
+        "machine:ir_l_rack",
+        "machine:ir_bench6"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "server_room_controller_t5",
+          "count": 4
+        },
+        {
+          "type": "place",
+          "block": "compute_rack",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 600
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_f_w",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "钨材厂",
+        "en": "Tungsten works"
+      },
+      "desc": {
+        "zh": "钨的研究做法全部接进同一套供料。",
+        "en": "Wire every tungsten method into one feed."
+      },
+      "pos": [
+        18,
+        4
+      ],
+      "requires": [
+        "machine:ir_l_cable6",
+        "machine:ir_l_bus6"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_tungsten",
+          "count": 256
+        },
+        {
+          "type": "submit",
+          "item": "cable_t6",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 600
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_f_pt",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "铂材厂",
+        "en": "Platinum works"
+      },
+      "desc": {
+        "zh": "回收和省料做法都开着，铂才够用。",
+        "en": "Keep recovery and lean methods on or platinum runs out."
+      },
+      "pos": [
+        20,
+        6
+      ],
+      "requires": [
+        "machine:ir_l_cable7",
+        "machine:ir_l_act7"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_platinum",
+          "count": 128
+        },
+        {
+          "type": "submit",
+          "item": "actuator_t7",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 600
+        }
+      ]
+    },
+    {
+      "id": "machine:ir_f_top",
+      "chapter": "machine:industry_research",
+      "title": {
+        "zh": "超越装备厂",
+        "en": "Summit hardware"
+      },
+      "desc": {
+        "zh": "装配线和组件线控制器一起下线。",
+        "en": "Assembly line and component line controllers roll out together."
+      },
+      "pos": [
+        22,
+        6
+      ],
+      "requires": [
+        "machine:ir_f_pt"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "assembly_line_controller_t7",
+          "count": 2
+        },
+        {
+          "type": "submit",
+          "item": "component_line_controller_t7",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 600
+        }
+      ]
+    }
+  ]
+}

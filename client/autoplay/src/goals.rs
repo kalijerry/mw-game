@@ -54,10 +54,11 @@ pub const GOALS: &[Goal] = &[
     goal("蒸汽", "组装机", &[("assembler", 1)], 30),
     goal("蒸汽", "合金炉", &[("alloyer_t1", 1)], 60),
     goal("蒸汽", "黄铜锭", &[("ingot_brass", 4)], 60),
-    goal("蒸汽", "发电机", &[("generator", 1)], 60),
-    goal("蒸汽", "一档电缆", &[("cable_t1", 2)], 40),
+    goal("蒸汽", "耐火生坯", &[("green_fireclay_brick", 4)], 60),
+    goal("电气", "发电机", &[("generator", 1)], 60),
+    goal("电气", "一档电缆", &[("cable_t1", 2)], 40),
     goal(
-        "蒸汽",
+        "电气",
         "熔化机和铸造机",
         &[("melter_t2", 1), ("caster_t2", 1)],
         90,
@@ -68,4 +69,6 @@ pub const GOALS: &[Goal] = &[
     goal("电气", "电解机", &[("electrolyzer_t3", 1)], 180),
     goal("电气", "铝板", &[("plate_aluminum", 4)], 180),
     goal("电气", "电池", &[("battery", 1)], 180),
+    goal("电气", "橡胶板", &[("plate_rubber", 4)], 180),
+    goal("电气", "真空管", &[("vacuum_tube", 2)], 120),
 ];

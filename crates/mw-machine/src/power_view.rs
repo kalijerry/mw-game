@@ -20,6 +20,8 @@ pub enum SourceStall {
     Lull,
     /// No flowing liquid beside a water wheel.
     NoFlow,
+    /// No lava beside a geothermal well.
+    NoHeat,
     /// The tank is empty.
     NoFuel,
 }
@@ -93,6 +95,7 @@ impl PowerBlocks {
         let stall = match kind.free {
             _ if available > 0 && (kind.fuel.is_none() || fuel > 0) => None,
             Some(FreeModel::Flow { .. }) => Some(SourceStall::NoFlow),
+            Some(FreeModel::Heat { .. } | FreeModel::Recover) => Some(SourceStall::NoHeat),
             Some(f) if f.uses_sky() && self.covered(pos) => Some(SourceStall::Covered),
             Some(_) => Some(SourceStall::Lull),
             None => kind.fuel.as_ref().map(|_| SourceStall::NoFuel),

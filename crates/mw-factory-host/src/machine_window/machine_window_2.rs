@@ -149,6 +149,7 @@ impl FactoryState {
             pumped,
             faces,
             tanks: ind.side_tanks(pos),
+            page: Vec::new(),
         })
     }
 }

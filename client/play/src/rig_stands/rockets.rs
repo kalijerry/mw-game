@@ -7,6 +7,17 @@ use mw_scene::voxel::rig::{crowd::Stand, Look, Placed};
 
 /// 各型号的造型，先后同型号序号。
 const ROCKETS: [&str; 3] = ["rocket_sounding", "rocket_carrier", "rocket_reusable"];
+/// 勘测火箭的序号；排在它后面的都是采矿火箭。
+const SURVEY: u8 = 3;
+
+/// 勘测火箭和探空火箭一个样，采矿火箭用运载火箭的造型。
+fn look(kind: u8) -> &'static str {
+    match kind {
+        SURVEY => ROCKETS[0],
+        k if k > SURVEY => ROCKETS[1],
+        k => ROCKETS[usize::from(k)],
+    }
+}
 /// 落回来的助推级：腿伸开、熏黑了。
 const BOOSTER: &str = "rocket_booster_down";
 const CRAWLER: &str = "rocket_crawler";
@@ -61,7 +72,7 @@ fn stands(
         }
     };
     let level = Quat::IDENTITY;
-    let rocket = ROCKETS.get(usize::from(mark.kind)).copied();
+    let rocket = Some(look(mark.kind));
     let ground = DVec3::new(place.x, y as f64, place.z);
     let height = place.y - y as f64 - ROCKET_BASE;
     match mark.act {

@@ -4,17 +4,22 @@
 //! - 交互：喂饲料、繁殖与取产出经现有 `Use` 命令的 [`plan::plan_use`] 钩子；
 //!   拆饲槽与围栏经现有 `Break` 命令，破坏规格由 [`specs`] 补进方块规则表，提交后 [`plan::settle`] 通知宿主。
 //! - 推进：模拟线程每刻调 [`step`]，把世界毫秒时钟交给宿主；生物的绑定与出生经生物宿主。
+//!   打光了的野外群每隔一段游戏时间在白天、离人远处补回来。
 //! - 与单机不同：产出不掉在饲槽上方，留在畜栏里，点饲槽直接入包（背包放不下则整条操作被拒）；
 //!   拆饲槽时畜栏里没取走的产出随之丢弃；开始繁殖与创造模式喂料没有背包变化，
 //!   以“原地重写饲槽方块”作为世界写入，让回执与日志照常；
 //!   宿主状态只在安全边界落盘，崩溃后按日志重放的只有方块与背包。
 
+mod auto;
+#[cfg(test)]
+mod auto_tests;
 #[cfg(test)]
 mod crowd_bench;
 mod graze;
 mod hive;
 pub(in crate::authority) mod hunt;
 pub(in crate::authority) mod plan;
+pub(in crate::authority) mod sample;
 mod specs;
 mod step;
 pub(in crate::authority) mod tend;

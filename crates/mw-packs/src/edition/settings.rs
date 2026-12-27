@@ -1,0 +1,40 @@
+//! 版本里除配方和任务以外的设置：终局目标和规则开关。
+
+use std::sync::OnceLock;
+
+use serde::Deserialize;
+
+/// 一个版本的 `edition.json`。没写的项取默认值，也就是完整版的行为；不认识的键报错。
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Settings {
+    /// 终局任务的标识：完成它算通关。`None` 表示沿用玩法自己的通关条件。
+    pub goal: Option<String>,
+    /// 规则开关。
+    pub rules: Rules,
+}
+
+/// 按版本开关的规则。要加一项时在这里加字段，默认值必须等于现在完整版的行为。
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Rules {
+    /// 按住键的连锁挖掘；数值见 `mw_actions::chain::ChainRules::ON`。
+    pub chain_mining: bool,
+}
+
+pub(super) const LIGHT_JSON: &str = include_str!("../../data/editions/light/edition.json");
+
+pub(super) fn parse(json: &str) -> Result<Settings, serde_json::Error> {
+    serde_json::from_str(json)
+}
+
+pub(super) fn full() -> &'static Settings {
+    static FULL: OnceLock<Settings> = OnceLock::new();
+    FULL.get_or_init(Settings::default)
+}
+
+pub(super) fn light() -> &'static Settings {
+    static LIGHT: OnceLock<Settings> = OnceLock::new();
+    // 写错的文件由本包测试拦下，这里不会走到默认值。
+    LIGHT.get_or_init(|| parse(LIGHT_JSON).unwrap_or_default())
+}

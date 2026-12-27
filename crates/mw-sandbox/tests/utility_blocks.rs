@@ -47,10 +47,10 @@ fn utility_blocks_skip_already_registered_anvil() {
 #[test]
 fn utility_items_follow_shield_and_dedup_anvil() {
     let (items, recipes) = mw_sandbox::builtin().unwrap();
-    assert_eq!(items.id("shield_wood"), Some(ItemId(297)));
-    assert_eq!(items.id("blast_furnace"), Some(ItemId(298)));
-    assert_eq!(items.id("smoker"), Some(ItemId(299)));
-    assert_eq!(items.id("anvil"), Some(ItemId(300)));
+    assert_eq!(items.id("shield_wood"), Some(ItemId(320)));
+    assert_eq!(items.id("blast_furnace"), Some(ItemId(321)));
+    assert_eq!(items.id("smoker"), Some(ItemId(322)));
+    assert_eq!(items.id("anvil"), Some(ItemId(323)));
 
     for key in ["blast_furnace", "smoker", "anvil"] {
         let id = items.id(key).unwrap();

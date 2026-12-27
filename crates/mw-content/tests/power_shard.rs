@@ -1,5 +1,5 @@
 //! 电力分片燃料发电机与变压器：缺失的分片方块被跳过而不是报错，数值表含燃料发电机与一至七级变压器。
-use mw_content::{default_items, Content, CHEM1_JSON, POWER_SHARD_JSON};
+use mw_content::{default_items, Content, POWER_SHARD_JSON};
 use mw_world::Registry;
 
 #[test]
@@ -14,12 +14,13 @@ fn table_holds_fuel_generators_and_transformers() {
             "diodes",
             "fluid_generators",
             "fluid_recipes",
-            "fluids",
             "gearboxes",
             "generators",
+            "heat_sources",
             "liquids",
             "machines",
             "shafts",
+            "storages",
             "transformers"
         ]
     );
@@ -62,8 +63,16 @@ fn table_holds_fuel_generators_and_transformers() {
             "base:waterwheel_t0",
             "base:waterwheel_t1",
             "base:wind_hub",
+            "base:generator_rare_earth_t3",
+            "base:wind_turbine_wood",
+            "base:wind_turbine_metal",
+            "base:wind_turbine_composite",
+            "base:geothermal_well_t1",
+            "base:tidal_turbine_t2",
+            "base:heat_recovery_t2",
             "base:hand_crank_t0",
-            "base:creative_source"
+            "base:creative_source",
+            "base:omni_instrument"
         ]
     );
 }
@@ -75,11 +84,8 @@ fn a_world_without_shard_blocks_loads_nothing_and_does_not_fail() {
 }
 
 #[test]
-fn fluid_ids_match_the_chemistry_content() {
-    // 烧流体发电机按位置取流体编号，列表与化工内容不同就会烧错流体。
+fn the_table_lists_the_fluid_burning_generators() {
     let power: serde_json::Value = serde_json::from_str(POWER_SHARD_JSON).unwrap();
-    let chem: serde_json::Value = serde_json::from_str(CHEM1_JSON).unwrap();
-    assert_eq!(power["fluids"], chem["fluids"]);
     let gens = power["fluid_generators"].as_array().unwrap();
     let blocks: Vec<_> = gens.iter().map(|g| g["block"].as_str().unwrap()).collect();
     assert_eq!(

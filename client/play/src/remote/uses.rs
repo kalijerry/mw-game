@@ -20,6 +20,7 @@ fn voyage_block(name: &str) -> bool {
     name == BEACON
         || name == mw_voyage::structures::CARGO_CONSOLE
         || Ship::of_console(name).is_some()
+        || mw_voyage::reef::is_cluster(name)
 }
 
 impl VoxelGame {
@@ -45,6 +46,12 @@ impl VoxelGame {
         let Some(id) = self.block(at) else {
             return false;
         };
+        #[cfg(feature = "factory")]
+        if self.registry.lookup(mw_packs::GRINDSTONE) == Some(id) {
+            // 手摇一次只送一次主手使用。服务端核对手里那一格并一次性返回全部产物。
+            self.push_remote_use(RemoteCmd::ToolUse { pos: c.to_array() });
+            return true;
+        }
         let door = DoorIds::lookup(&*self.registry).and_then(|d| d.pair(at, id));
         let cmd = if let Some((lower, ..)) = door {
             RemoteCmd::Door {

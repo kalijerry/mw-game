@@ -39,7 +39,7 @@ impl Worker {
                     code,
                     Some(RequestError::Busy | RequestError::Timeout | RequestError::Rejected)
                 ) {
-                    self.chunk_diag.mark_failed(pos, &format!("{err:#}"));
+                    self.chunk_diag.mark_error(pos, &err);
                 }
                 self.invalidate_scene(pos);
                 self.record_chunk_cooldown(pos, code);
@@ -61,13 +61,21 @@ impl Worker {
         }
     }
 
+    /// 主线程上的预测可能与后台视图不同。取整块让同版本的权威地形也能重新交付，
+    /// 仍由主线程按回执合并在途预测。共用撤销屏障，旧请求不能覆盖新结果。
+    pub(super) fn refetch_batch(&mut self, chunks: &[ChunkPos]) {
+        self.stop_fetching(chunks);
+        if let Some(fetcher) = &self.fetcher {
+            for &pos in chunks {
+                let _ = fetcher.ask.send(Ask::Urgent(pos));
+            }
+        }
+    }
+
     /// 马上重取整块。交给后台，下一条命令不必等它；没有后台任务（测试直接驱动）时原地取。
     pub(super) async fn refetch_now(&mut self, pos: ChunkPos) {
         if self.fetcher.is_some() {
-            self.stop_fetching(&[pos]);
-            if let Some(fetcher) = &self.fetcher {
-                let _ = fetcher.ask.send(Ask::Urgent(pos));
-            }
+            self.refetch_batch(&[pos]);
             return;
         }
         self.fetch_chunk(pos, true).await;

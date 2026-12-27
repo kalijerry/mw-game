@@ -201,8 +201,8 @@ impl Bot {
             return false;
         }
         let h = self.game.hunger_view();
-        let low =
-            h.max > 0 && (h.bar <= 14 || (self.health > 0 && self.health < 14 && h.bar < h.max));
+        let low = h.max > 0
+            && (h.bar <= 14 || (self.health > 0 && self.health < 20 && h.bar < HEAL_FOOD));
         let Some((key, _, eat_ms)) = low.then(|| self.best_food()).flatten() else {
             return false;
         };
@@ -230,6 +230,9 @@ impl Bot {
 }
 
 /// 血量偏低或赤手空拳时应先避战。
+/// 饱食度不低于这个数才会自然回血。
+const HEAL_FOOD: u8 = 18;
+
 fn should_flee(health: u32, armed: bool) -> bool {
     health < 8 || !armed
 }

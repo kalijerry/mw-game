@@ -1,4 +1,4 @@
-//! 由代码直接给出的额外物品：冷却器的热锭、混合机的混合粉、机房的算力单元。
+//! 由代码直接给出的额外物品：冷却器的热锭、混合机的混合粉、机房的算力单元、扩充的蜂巢、钨处理线的中间料。
 //!
 //! 它们没有对应的分片条目，所以不从分片读，而是在这里追加到物品表尾部；物品表里已有同名物品则不重复追加。
 
@@ -6,7 +6,15 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use super::{cooler::hot_item_rows, mix_recipes::mix_item_rows, ShardReport};
+mod electric_items;
+mod photonic;
+mod superalloy;
+
+use super::chem::item_rows as chem_item_rows;
+use super::{
+    cooler::hot_item_rows, mix_recipes::mix_item_rows, platinum_recipes,
+    refine_items::push_refine_items, ShardReport,
+};
 
 /// 追加热锭与混合粉物品行，并记入 `report`。`shell_keys` 是已追加物品键的集合，用来避免重复。
 pub(super) fn push_extra_items(
@@ -15,7 +23,11 @@ pub(super) fn push_extra_items(
     is_known: &impl Fn(&str) -> bool,
     report: &mut ShardReport,
 ) {
-    for (rows, hot) in [(hot_item_rows(), true), (mix_item_rows(), false)] {
+    for (rows, hot) in [
+        (hot_item_rows(), true),
+        (mix_item_rows(), false),
+        (chem_item_rows(), false),
+    ] {
         for row in rows {
             let key = row["key"].as_str().unwrap_or_default().to_owned();
             if is_known(&key) || !shell_keys.insert(key) {
@@ -27,6 +39,34 @@ pub(super) fn push_extra_items(
             } else {
                 report.mix_items_added += 1;
             }
+        }
+    }
+    for row in platinum_recipes::item_rows()
+        .into_iter()
+        .chain(super::workbench::acid_recipes::acid_item_rows())
+        .chain(super::bee_combs::comb_item_rows())
+        .chain(super::workbench::coke_recipes::item_rows())
+        .chain(super::lab_recipes::sample_item_rows())
+        .chain(superalloy::superalloy_item_rows())
+        .chain(photonic::photonic_item_rows())
+    {
+        let key = row["key"].as_str().unwrap_or_default().to_owned();
+        if !is_known(&key) && shell_keys.insert(key) {
+            items.push(row);
+        }
+    }
+    push_refine_items(items, shell_keys, is_known);
+    electric_items::push_electric_items(items, shell_keys, is_known);
+    // 钨处理线的两种中间料。
+    for (key, name, color) in [
+        ("tungsten_concentrate", "钨精矿", 0x5A_5F_55),
+        ("tungsten_oxide", "钨氧粉", 0xC9_B4_3C),
+    ] {
+        if !is_known(key) && shell_keys.insert(key.to_owned()) {
+            items.push(
+                serde_json::json!({"key": key, "name": name, "category": "material",
+                "max_stack": super::DEFAULT_STACK, "color": color}),
+            );
         }
     }
     // 机房控制器的产出记号；宿主每次推进后取走交给研究台，玩家手里一般见不到。

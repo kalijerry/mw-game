@@ -5,6 +5,7 @@ use common::*;
 use mw_items::transfer::{click_left, click_right, collect_to_cursor, drag, quick_move_within};
 use mw_items::{player::HOTBAR, PlayerInv};
 use mw_mod_player::{InvKind, Mode, Op, PlayerCore};
+use mw_runtime::ResKey;
 
 fn seeded() -> (mw_mod_player::PlayersState, PlayerInv) {
     let mut st = state_with(&[]);
@@ -217,4 +218,61 @@ fn armor_slots_section_quick_move_and_damage_op_work() {
     run(&mut st, &intent(7, inv(InvKind::QuickMove, 0, 0, 0))).unwrap();
     run(&mut st, &intent(7, Op::DamageArmor { raw_damage: 20 })).unwrap();
     assert_eq!(st.core(7).unwrap().survival.armor.get(0), None);
+}
+
+#[test]
+fn taking_uses_the_held_stack_first() {
+    let (mut st, _) = seeded();
+    let take = |count| Op::Take {
+        key: ResKey::plain("log".to_string()),
+        count,
+    };
+    let at = |st: &mw_mod_player::PlayersState, i: usize| {
+        st.core(7)
+            .unwrap()
+            .survival
+            .inv
+            .get(i)
+            .map_or(0, |s| s.count)
+    };
+    // 手上是第 0 格的 60 个，后面第 1 格还有 10 个同种。
+    run(&mut st, &intent(7, take(1))).unwrap();
+    assert_eq!((at(&st, 0), at(&st, 1)), (59, 10));
+    // 手上不够的部分再从别处扣。
+    run(&mut st, &intent(7, take(62))).unwrap();
+    assert_eq!((at(&st, 0), at(&st, 1)), (0, 7));
+}
+
+#[test]
+fn removing_a_core_cannot_make_a_legacy_expedition_stack_unsavable() {
+    use mw_items::expand::STRAP_SLOTS;
+    use mw_items::ItemRegistry;
+    use mw_mod_player::PlayersState;
+    use std::sync::Arc;
+
+    let items = r#"{"items":[
+        {"key":"pack_expedition","name":"远行背囊","category":"tool","max_stack":1,
+         "expand":{"kind":"pack","slots":24}},
+        {"key":"core","name":"增容核","category":"tool","max_stack":1,
+         "expand":{"kind":"core","factor":2}}
+    ]}"#;
+    let r = Arc::new(ItemRegistry::from_json(items).unwrap());
+    let core = stack(&r, "core", 1);
+    let op = intent(7, inv(InvKind::Section, STRAP_SLOTS as u16, 2, 0));
+    for n in [128, 64] {
+        let mut st = PlayersState::new(r.clone());
+        let mut player = PlayerCore::new(pose());
+        let packs = stack(&r, "pack_expedition", n);
+        player.survival.upgrades.set(STRAP_SLOTS, Some(core));
+        player.survival.inv.set(1, Some(packs));
+        assert!(player.survival.sync(&r).is_empty());
+        st.insert(7, player, 0);
+        let allowed = n <= 64;
+        assert_eq!(run(&mut st, &op).is_ok(), allowed);
+        let p = &st.core(7).unwrap().survival;
+        assert_eq!(p.upgrades.get(STRAP_SLOTS), (!allowed).then_some(core));
+        assert_eq!(p.cursor.held(), allowed.then_some(core));
+        assert_eq!(p.inv.get(1), Some(packs));
+        assert_eq!(p.stack_factor(&r), if allowed { 1 } else { 2 });
+    }
 }

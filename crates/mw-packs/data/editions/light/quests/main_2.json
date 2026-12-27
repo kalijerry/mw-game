@@ -1,0 +1,958 @@
+{
+ "chapters": [
+  {
+   "id": "light:seven_branches",
+   "title": {
+    "zh": "第二章：七条支线",
+    "en": "Chapter 2: Seven branches"
+   },
+   "group": {
+    "zh": "主线",
+    "en": "Main line"
+   },
+   "icon": "omni_core_factory",
+   "order": 1
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:way_factory",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "工厂：钢和铝",
+    "en": "Factory: steel and aluminium"
+   },
+   "desc": {
+    "zh": "钢做机壳，铝做四档件。两样都有单机做法，不必先盖厂房。",
+    "en": "Steel for casings, aluminium for tier 4 parts. Both have a single-machine route, no plant needed."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "ingot_steel",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "ingot_aluminum",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "light:way_factory_move",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "四档部件",
+    "en": "Tier 4 parts"
+   },
+   "desc": {
+    "zh": "执行件和大型抽水机组，匠造核心各要几件，交给自动下单最省事。",
+    "en": "Actuators and large pump units. The factory core wants several of each, so leave them to auto-ordering."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "light:way_factory"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "actuator_t4",
+     "count": 2
+    },
+    {
+     "type": "have",
+     "item": "pump_unit_large_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_brass",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:way_factory_board",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "五档控制板",
+    "en": "Tier 5 control board"
+   },
+   "desc": {
+    "zh": "工厂支线最长的一条料。钛多备些，后面的机壳也要。",
+    "en": "The longest chain on this branch. Stock extra titanium for the casings that follow."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "light:way_factory_move"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "control_board_t5"
+    },
+    {
+     "type": "have",
+     "item": "ingot_titanium",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "light:core_factory",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "匠造核心",
+    "en": "Factory core"
+   },
+   "desc": {
+    "zh": "四档执行件、大型抽水机组、五档控制板和电池组，都能写成样板下单。样板留着，要再做一件时直接下单。",
+    "en": "Tier 4 actuators, large pumps, tier 5 boards and battery packs, all fit for templates. Keep the templates and the next one is a single order."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "light:way_factory_board"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "omni_core_factory"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "id": "light:way_magic",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "魔法：研究台",
+    "en": "Magic: research desk"
+   },
+   "desc": {
+    "zh": "从拆解东西得谐质开始，工具、护符和祭坛都在后面。",
+    "en": "It starts with breaking things down for essence. Tools, charms and altars follow."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "research_desk"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:way_magic_cluster",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "一矿三粉",
+    "en": "Three dust per ore"
+   },
+   "desc": {
+    "zh": "富集台把矿石变成矿晶，再粉碎得三份粉，比粉碎机直接磨多一份。",
+    "en": "An enrichment table turns ore into clusters that crush into three dust, one more than the crusher alone."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "light:way_magic"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "ore_cluster_iron",
+      "ore_cluster_copper"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:way_magic_alloy",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "谐合金",
+    "en": "Harmony alloy"
+   },
+   "desc": {
+    "zh": "注谐台上用钢锭和共鸣水晶做。",
+    "en": "Made on the infusion table from steel and resonance crystals."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "light:way_magic_cluster"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "harmony_alloy_ingot"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resonance_crystal",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:core_magic",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "谐术核心",
+    "en": "Magic core"
+   },
+   "desc": {
+    "zh": "谐合金和共鸣水晶之外，还要铁矿晶、药草精和四枚速度符文。符文也能装进生质祭坛加快灌注，可以多做几枚。",
+    "en": "Beyond alloy and crystals it takes iron clusters, herb extract and four speed runes. Runes also fit a life altar and speed up infusing, so make a few spare."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "light:way_magic_alloy"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "omni_core_magic"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "id": "light:way_kitchen",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "厨房：灶台",
+    "en": "Kitchen: stove"
+   },
+   "desc": {
+    "zh": "好菜给的增益比烤肉久得多，下矿和打首领都用得上。",
+    "en": "Good dishes last far longer than roast meat. Handy for mining and bosses."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "requires": [
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "stove_hub"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:way_kitchen_soup",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "第一道像样的菜",
+    "en": "A proper dish"
+   },
+   "desc": {
+    "zh": "种什么就先做什么，汤和糖都算。",
+    "en": "Cook whatever you grow first. Soup or sweets both count."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "light:way_kitchen"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_soup_pumpkin",
+      "dish_sweet_nut"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:way_kitchen_feast",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "备一桌宴席",
+    "en": "Lay on a feast"
+   },
+   "desc": {
+    "zh": "蛋糕、夹饼和酒走三条不同的料，正好让田和畜栏都转起来。",
+    "en": "Cake, burgers and wine draw on different crops, which gets fields and pens all running."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "light:way_kitchen_soup"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "dish_cake_choc"
+    },
+    {
+     "type": "have",
+     "item": "dish_burger_meat_cheese"
+    },
+    {
+     "type": "have",
+     "item": "dish_brew_grape"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "honey",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:core_kitchen",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "丰宴核心",
+    "en": "Kitchen core"
+   },
+   "desc": {
+    "zh": "五样菜各来几份：蛋糕、夹饼、葡萄酒、南瓜汤、坚果糖。田、畜栏和果树都要有。",
+    "en": "A few servings each of cake, burgers, grape wine, pumpkin soup and candied nuts. You need fields, pens and fruit trees."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "light:way_kitchen_feast"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "omni_core_kitchen"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "id": "light:way_apiary",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "蜂场：取巢勺",
+    "en": "Apiary: hive scoop"
+   },
+   "desc": {
+    "zh": "带着它去找野蜂巢，连蜂一起搬回家。",
+    "en": "Carry it to a wild hive and bring the bees home."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "requires": [
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tool_hive_scoop"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:way_apiary_box",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "木制蜂箱",
+    "en": "Wooden hive"
+   },
+   "desc": {
+    "zh": "先放两箱，一箱产蜜，一箱留着配新蜂种。",
+    "en": "Start with two: one for honey, one for breeding."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "light:way_apiary"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "apiary_wood",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "honey",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:way_apiary_breed",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "新蜂种",
+    "en": "New breeds"
+   },
+   "desc": {
+    "zh": "杂交出的蜂种出蜡、丝和琥珀，挑一种先稳住。",
+    "en": "Crossbreeds give wax, silk or amber. Settle one of them first."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "light:way_apiary_box"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "comb_wax",
+      "comb_silk",
+      "comb_amber"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:core_apiary",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "蜂群核心",
+    "en": "Apiary core"
+   },
+   "desc": {
+    "zh": "蜡质、蚕丝、琥珀三种蜂巢和一批蜂蜜。三种蜂各养一箱，比轮流换快得多。",
+    "en": "Wax, silk and amber comb plus a batch of honey. One hive per breed beats swapping them around."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "light:way_apiary_breed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "omni_core_apiary"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "id": "light:way_expedition",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "探险：深晶",
+    "en": "Expedition: deep crystal"
+   },
+   "desc": {
+    "zh": "主世界深层的矿，铁镐能挖。镐、剑、甲都能用它换一档。",
+    "en": "Found deep in the home world and mined with iron. It upgrades pick, sword and armour."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "requires": [
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "deep_crystal",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "light:way_expedition_armor",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "深晶甲",
+    "en": "Crystal armour"
+   },
+   "desc": {
+    "zh": "进炽裂隙前至少穿上胸甲。",
+    "en": "Wear at least the chestplate before entering the Cinder Rift."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "light:way_expedition"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "crystal_chestplate"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:way_expedition_rift",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "炽裂隙",
+    "en": "The Cinder Rift"
+   },
+   "desc": {
+    "zh": "裂隙里的炽核守卫会掉碎片和裂隙尘。",
+    "en": "Cinder guardians in the rift drop shards and rift dust."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "light:way_expedition_armor"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cinder_shard",
+     "count": 2
+    },
+    {
+     "type": "have",
+     "item": "rift_dust",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ]
+  },
+  {
+   "id": "light:core_expedition",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "探秘核心",
+    "en": "Expedition core"
+   },
+   "desc": {
+    "zh": "两把圣所钥匙、一件深晶胸甲，加上守卫掉的碎片和裂隙尘。要多打几轮守卫。",
+    "en": "Two sanctum keys, a crystal chestplate, and shards and dust from the guardians. Expect several rounds."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "light:way_expedition_rift"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "omni_core_expedition"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "id": "light:way_voyage",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "远行：控制台",
+    "en": "Voyage: console"
+   },
+   "desc": {
+    "zh": "装上舱体和燃料罐就能飞去外域。",
+    "en": "Add hull and fuel tanks and it flies to the outer lands."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "requires": [
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "voyage_console"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:way_voyage_far",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "到外域去",
+    "en": "Reach the outer lands"
+   },
+   "desc": {
+    "zh": "那里有钨，离家很远，带够回程的燃料。",
+    "en": "Tungsten is there and home is far, so pack fuel for the return."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "light:way_voyage"
+   ],
+   "tasks": [
+    {
+     "type": "visit",
+     "dimension": "base:far"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:way_voyage_cargo",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "货运控制台",
+    "en": "Cargo console"
+   },
+   "desc": {
+    "zh": "钻机挖，货运舱自己往家送，不用再亲自跑。",
+    "en": "Drills dig and cargo pods fly home, so you can stop making the trip."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "light:way_voyage_far"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "voyage_cargo_console"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ]
+  },
+  {
+   "id": "light:core_voyage",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "远航核心",
+    "en": "Voyage core"
+   },
+   "desc": {
+    "zh": "货运控制台、钨锭和两样野外特产。钨让货舱往家送，红晶长在赤砂漠，树脂藤长在蒸林。",
+    "en": "A cargo console, tungsten and two wild specialties. Let the pods haul the tungsten and pick red crystal in the red sands and resin vine in steam forest."
+   },
+   "pos": [
+    3,
+    5
+   ],
+   "requires": [
+    "light:way_voyage_cargo"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "omni_core_voyage"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "id": "light:way_village",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "村庄：邀请函",
+    "en": "Village: an invite"
+   },
+   "desc": {
+    "zh": "对着空地用，村民就在那里住下，之后能跟他买卖。",
+    "en": "Use it on open ground. A villager settles there and starts trading."
+   },
+   "pos": [
+    0,
+    6
+   ],
+   "requires": [
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "village_invite"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bread",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:way_village_street",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "一条像样的街",
+    "en": "A proper street"
+   },
+   "desc": {
+    "zh": "楼梯和灯笼先备一批，村子和自己的家都用得上。",
+    "en": "Stock stairs and lanterns for the village and your own base."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "light:way_village"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "stone_stairs",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "lantern",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "dye_red",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:way_village_dye",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "上色",
+    "en": "A splash of colour"
+   },
+   "desc": {
+    "zh": "紫色染料来自紫花，营建核心正好要一批。",
+    "en": "It comes from violet flowers, and the village core wants a batch."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "requires": [
+    "light:way_village_street"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "dye_violet",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stone_stairs",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:core_village",
+   "chapter": "light:seven_branches",
+   "title": {
+    "zh": "营建核心",
+    "en": "Village core"
+   },
+   "desc": {
+    "zh": "四张邀请函、面包、石楼梯、灯笼和紫染料。都不难，量大，适合挂着让库网做。",
+    "en": "Four invites, bread, stone stairs, lanterns and violet dye. Nothing hard, just plenty of it, so let the vault do it."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "requires": [
+    "light:way_village_dye"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "omni_core_village"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ]
+  }
+ ]
+}

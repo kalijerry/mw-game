@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::{hash_bits, BlockRegistry, Coord};
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 34] = [
+pub const RENAMED: [(&str, &str, bool); 41] = [
     ("base:lantern_hanging", "lantern", false),
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
@@ -17,6 +17,13 @@ pub const RENAMED: [(&str, &str, bool); 34] = [
     ("base:sapling_pine", "sapling_pine", false),
     ("base:sapling_steam", "sapling_steam", false),
     ("base:sapling_resin", "sapling_resin", false),
+    ("base:sapling_nut", "sapling_nut", false),
+    ("base:sapling_citrus", "sapling_citrus", false),
+    ("base:sapling_maple", "sapling_maple", false),
+    ("base:sapling_giant", "sapling_giant", false),
+    ("base:sapling_fruit", "sapling_fruit", false),
+    ("base:sapling_frost", "sapling_frost", false),
+    ("base:sapling_palm", "sapling_palm", false),
     ("base:planks", "plank", true),
     // 物品管和流体管一档在方块表里叫 t0，物品沿用旧名。
     ("base:pipe_t0", "pipe", true),
@@ -55,9 +62,8 @@ pub const RENAMED: [(&str, &str, bool); 34] = [
 ///
 /// 各地貌带的地表只是换了外观的泥土，挖下来都归成泥土：走几个地方就攒十来种只差颜色的土，
 /// 一种占一格，背包很快就满。
-pub const DROP_OVERRIDES: [(&str, &str); 16] = [
+pub const DROP_OVERRIDES: [(&str, &str); 15] = [
     ("base:stone", "cobble"),
-    ("base:specialty_red_crystal", "red_crystal"),
     ("base:biome_surface_lavender", "dirt"),
     ("base:biome_surface_blossom", "dirt"),
     ("base:biome_surface_redwood", "dirt"),
@@ -109,6 +115,8 @@ pub fn is_no_drop(block: &str) -> bool {
     NO_DROP_BLOCKS.contains(&block)
 }
 
+pub use crate::mapping_trees::{graft_sapling, LEAF_FRUIT, LEAF_SAPLINGS, SHEARS_HARVEST};
+
 /// 能藏着野生麦种的草。
 pub const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
 
@@ -125,21 +133,9 @@ pub const WILD_SEEDS: [&str; 32] = [
     "seed_cotton", "seed_sunseed", "seed_herb", "seed_shroom",
 ];
 
-/// `(树叶, 能掉的树苗)`。
-pub const LEAF_SAPLINGS: [(&str, &str); 9] = [
-    ("base:leaves", "sapling_oak"),
-    ("base:leaves_violet", "sapling_oak"),
-    ("base:leaves_rain", "sapling_oak"),
-    ("base:leaves_birch", "sapling_birch"),
-    ("base:leaves_golden", "sapling_birch"),
-    ("base:leaves_pine", "sapling_pine"),
-    ("base:leaves_redwood", "sapling_pine"),
-    ("base:leaves_steam", "sapling_steam"),
-    ("base:leaves_resin", "sapling_resin"),
-];
-
 /// 拆 `pos` 处的方块时在固定掉落之外再给的物品名。
 ///
+/// 深处的金属矿另带一份本区伴生，见 [`crate::deposit`]。
 /// 约八分之一的草丛藏着一粒种子，是农耕的第一份种子来源：一半是小麦，另一半在
 /// 其他露天作物里按坐标挑一种。由坐标决定，
 /// 单机与服务端一致，重放不变；草本身放不回去，刷不出第二粒。
@@ -149,12 +145,19 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<
     if is_no_drop(block) {
         return None;
     }
+    if let Some(extra) = crate::deposit::rich_extra(block, pos) {
+        return items.id(extra).map(|_| extra);
+    }
     const SEED: &str = "seed_wheat";
     let (item, mask) = if SEED_GRASS.contains(&block) {
         (SEED, 7)
     } else {
         let leaf = LEAF_SAPLINGS.iter().find(|(l, _)| *l == block)?;
-        (leaf.1, 15)
+        match LEAF_FRUIT.iter().find(|(l, _)| *l == block) {
+            // 果树叶四分之一有东西掉下来，多半是果子。
+            Some(_) => (leaf.1, 3),
+            None => (leaf.1, 15),
+        }
     };
     items.id(item)?;
     let mixed = pos.iter().fold(0x9e37_79b9_7f4a_7c15_u64, |h, &v| {
@@ -162,6 +165,11 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<
     });
     if (mixed >> 32) & mask != 0 {
         return None;
+    }
+    if let Some((_, fruit)) = LEAF_FRUIT.iter().find(|(l, _)| *l == block) {
+        if (mixed >> 48) & 3 != 0 {
+            return items.id(fruit).map(|_| *fruit);
+        }
     }
     // 掉不掉由上面几位决定，掉哪种取更高的位。
     if item == SEED && (mixed >> 48) & 1 == 1 {
@@ -175,6 +183,9 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<
 ///
 /// 先查 [`RENAMED`]，再查 [`crate::mapping_ores`]，否则取 `base:` 后的名字（去掉 `_ready`、`_lit` 发光后缀）；物品表里没有该物品则返回 `None`。
 pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
+    let block = block
+        .strip_suffix(crate::deposit::PLACED_SUFFIX)
+        .unwrap_or(block);
     if !block.starts_with("base:") && items.id(block).is_some() {
         return Some(block.to_owned());
     }
@@ -202,21 +213,6 @@ pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
         .filter(|b| items.id(b).is_some())
         .map(str::to_owned)
 }
-
-/// 需主手剪刀才能完整回收的原植物（与普通清理掉落互斥）。
-pub const SHEARS_HARVEST: [&str; 11] = [
-    "base:leaves",
-    "base:leaves_violet",
-    "base:leaves_rain",
-    "base:leaves_birch",
-    "base:leaves_golden",
-    "base:leaves_pine",
-    "base:leaves_redwood",
-    "base:leaves_steam",
-    "base:leaves_resin",
-    "base:grass_tuft",
-    "base:tall_grass",
-];
 
 /// 判断方块是否属于剪刀完整回收的原植物。
 pub fn is_shears_harvest(block: &str) -> bool {

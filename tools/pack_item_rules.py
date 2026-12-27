@@ -4,18 +4,25 @@ Read top down, the first full match wins, so names that a wide pattern would tak
 gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to a word such as
 `speed`. Signs come from `pack_glyphs`."""
 
-RULES = """
+from pack_item_rules_wide import COKE_RULES, WIDE_RULES
+
+RULES = COKE_RULES + """
 shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass
 electrode_slurry | dust violet
+carbon_black | dust ~coal
+rubber_gasket | ring ~coal
+tube_bulb|potion_bottle | flask glass
+tube_filament | coil ~copper
+tube_unaged | flask ~steel
 wet_coil | coil water
 electrode_coil | coil violet
 pressed_coil | coil slate
 electrode_strip | plate violet
-cell_core | coil amber
+heating_element|cell_core | coil amber
 green_cell | cell slate
-body_panel | plate slate
+stainless_strip|annealed_strip|body_panel | plate slate
 pcb_laminate | plate amber
 pcb_drilled | plate copper
 pcb_etched | plate teal
@@ -27,7 +34,7 @@ furnace_burden | dust amber
 hot_slab | plaque amber ~heat
 body_frame | plaque slate
 body_wet | plaque water
-body_painted | plaque amber
+raw_rubber|body_painted | plaque amber
 lye | dust snow
 alum_liquor | dust bronze
 alum_hydroxide | dust pearl
@@ -36,13 +43,12 @@ foil_aluminum | plaque ~steel
 profile_aluminum | rod ~steel
 cement_feed | dust bronze
 raw_meal | dust pearl
-hot_meal | dust bronze
-calcined_meal | dust bronze
+hot_meal|calcined_meal | dust bronze
 clinker_hot | dust bronze
 clinker | dust glass
 cement | dust pearl
 copper_charge | sack bronze
-copper_matte | lump slate
+ferronickel|copper_matte | lump slate
 blister_copper | lump copper
 copper_anode | plate copper
 copper_cathode | plate amber
@@ -50,6 +56,12 @@ copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
 silicon_brick | ingot slate
+refining_slag|titanium_sand | dust slate
+titanium_sponge | lump steel
+magnesium | ingot pearl
+magnesium_chloride|chloride_residue | dust pearl
+ferrochrome|anode_butt|raw_silicon | lump slate
+polysilicon | lump glass
 aero_skin | plaque steel
 fuselage_section | plaque steel grid
 fuselage_painted | plaque slate grid
@@ -82,19 +94,25 @@ display_panel_fine | plaque teal
 rocket_tank | ingot pearl
 rocket_tank_printed | ingot slate
 rocket_engine_raw | lump bronze
-rocket_engine | lump copper
+rocket_engine|red_mud | lump copper
 rocket_stage | ingot glass
 rocket_booster | ingot snow
-rocket_booster_used | ingot bronze
+rocket_booster_used|drill_bit_heavy | ingot bronze
 collector_satellite | plaque violet grid
 propellant_can | sack water
-rocket_sounding | plaque amber
+rocket_(sounding|survey) | plaque amber
+(clump_chart|rocket_miner)_a(_heavy)? | plaque bronze grid
+(clump_chart|rocket_miner)_b(_heavy)? | plaque pearl grid
+(clump_chart|rocket_miner)_c(_heavy)? | plaque slate grid
+(clump_chart|rocket_miner)_d(_heavy)? | plaque water grid
+survey_probe | plaque teal
+vehicle_drone_used | emblem slate fan
 rocket_carrier | plaque pearl
 rocket_reusable | plaque slate
 server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
-glass_batch | sack slate
+glass_batch|flotation_reagent | sack slate
 glass_gob | lump amber
 glass_ribbon | plaque water
 glass_sheet | plate water
@@ -115,9 +133,9 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
-.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat | dust ~slate
-(ingot|boule)_.*|.*_ingot | ingot ~steel
-slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
+gating_scrap|optical_scrap|.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
+ceramic_shell|fiber_preform|optical_fiber|(ingot|boule)_.*|.*_ingot|nickel_master_alloy | ingot ~steel
+wax_pattern|cast_blade|turbine_blade|waveguide_.*|laser_source|optical_module|slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen
 wire_.*|.*_wire|superconductor_.*|filament | coil ~copper
 tube_.*|.*_tube|pack_hose|pipe_sight|pipe_plug | tube ~steel
@@ -129,7 +147,7 @@ ruin_scrap_valve|part_valve | plaque iron valve
 ruin_scrap_casing|casing|machine_hull | crate ~steel
 drive|drive_unit | plaque amber gear
 actuator | plaque teal press
-ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag | lump ~slate
+ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag|washed_.* | lump ~slate
 mat_backfill_binder|decay_pellet_spent | dust slate
 decay_pellet|grinding_ball|stellar_particle|catalyst|catalyst_precursor|mat_insulating_foam | pellets ~teal
 red_crystal|mat_red_crystal|star_mark_crystal|resonance_crystal|warp_shard|gate_.*crystal|mat_reef_crystal|harvest_reef_crystal|part_freq_crystal | crystal ~violet
@@ -159,7 +177,6 @@ cookware_(clay_pot|ferment_jar) | pot copper
 cookware_board | plate wood
 cookware_pan | dial iron flame
 cookware_.*|mortar_pestle | pot slate
-potion_bottle | flask glass
 (potion|brew_base|brew)_heat | flask crystal
 (potion|brew_base)_(breath|swift) | flask water
 (potion|brew_base)_(carry|hardy) | flask copper
@@ -180,7 +197,7 @@ cloth.*|.*cloth|lining_.*|mantle|work_jacket_cloth|insulation_layer|adapter_insu
 rope|yarn|silk_thread|thread_.* | coil ~snow
 paper|letter|survey_scroll|label_paper | paper copper lines
 firewood|part_barrel_stave|handle_.*|wand_shaft_.* | rod ~wood
-coke|plastic_scrap|stable_core|tool_shard | lump ~coal
+anode_block|coke|plastic_scrap|stable_core|tool_shard | lump ~coal
 .*brick|liner|stabilizer_brick | bricks ~copper
 blueprint_book|blueprint_scanner | book water crane
 blueprint.* | sheet water ~home
@@ -195,6 +212,10 @@ research_log|route_ledger|.*_log | book violet lines
 .*medal.* | medal gold
 dense_atlas_stamp_.* | medal copper
 dense_frame | plaque ~steel bars
+star_forge_ash | dust violet
+compressed_ash | block ~coal
+confinement_ring | ring water
+degenerate_matter | orb ~violet
 dense_block | block ~violet
 dense_matrix | orb ~teal
 dense_core_.*|primal_.*core|mat_frost_core|star_core_fuel|star_fuel_feedstock|life_orb | orb ~violet
@@ -216,6 +237,8 @@ wafer_blank | dial slate wafer
 wafer_clean | dial water wafer
 wafer_doped | dial crystal wafer
 wafer_filmed | dial teal wafer
+mask_blank | dial slate wafer
+photomask | dial violet wafer
 lead_frame | plaque copper grid
 ic | card gold chip
 ic_mounted | card copper chip
@@ -266,28 +289,12 @@ sigil_compress | plaque violet rune_b
 sigil_light | plaque violet rune_c
 sigil_grow | plaque violet rune_d
 sigil_water|rune_blank | plaque violet rune_e
-vehicle_drone|glider | emblem teal fan
-vehicle_.*|reef_hopper|station_shuttle|rover_part_chassis|rover_part_cargo_box | cart amber
-rover_part_wheel | ring coal
-repair_.*|.*_kit|.*kit_.* | crate amber
-apiary_module_.* | plaque gold ~bee
-(greenhouse|farm)_.* | plaque leaf ~leaf
-route_.* | plaque violet ~arrow_right
-cover_.*|part_cover_core | plaque teal ~swap
-chest_upgrade | plaque wood level_up
-.*(upgrade|expander).* | plaque ~amber ~level_up
-module_.*|mod_.*|armor_mod_.*|node_.* | plaque violet ~star
-link_tab_.*|part_link_tab|area_link|relay_binder|dispatch_tap | plaque teal ~link
-.*(shield).* | plaque ~steel shield
-.*(antenna|signal).* | plaque teal dish
-.*(gauge|gauge_window|meter).* | dial teal gauge
-.*(liner|frame|cover|slide|facade|camo|jacket).* | plaque ~steel bars
-part_.*|suit_.*|adapter_.* | plaque amber gear
-mat_.*|harvest_.*|refined_specialty.* | ingot ~violet
-trough | crate wood
-pen_fence | emblem wood bars
-temp_platform | plate violet
-ritual_trigger | plaque violet target
-drawer_convert | crate wood
-leather | cloth copper
-"""
+omni_instrument | plaque violet ~star
+omni_core_factory | crystal bronze gear
+omni_core_magic | crystal violet star
+omni_core_kitchen | crystal coral pot
+omni_core_apiary | crystal amber bee
+omni_core_expedition | crystal teal eye
+omni_core_voyage | crystal water orbit
+omni_core_village | crystal leaf home
+""" + WIDE_RULES

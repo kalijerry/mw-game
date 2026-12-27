@@ -13,6 +13,7 @@ plant_terminal_wafer|wafer_stepper | hull machine wafer glow
 wafer_saw | pearl machine saw steel
 plant_terminal_steel | hull machine heat copper
 plant_terminal_copper | hull machine chip copper
+generator_rare_earth_t3 | hull machine wind copper
 plant_terminal_water | hull machine chip steel
 plant_terminal_cement | hull machine chip amber
 water_settler | hull port drop water
@@ -160,6 +161,7 @@ refinery_paint_mixer | hull control flame amber
 crystal_puller | hull machine crystal teal
 wafer_cleaner | hull port drop water
 wafer_implanter | hull control beam crystal
+mask_writer | hull control beam violet
 film_coater | hull port filter violet
 wafer_etcher | hull control orbit glow
 plant_terminal_pack | hull machine chip violet

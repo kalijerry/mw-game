@@ -1,0 +1,389 @@
+{
+ "chapters": [
+  {
+   "id": "culture:gene_lab",
+   "title": {
+    "zh": "基因实验室",
+    "en": "Gene lab"
+   },
+   "group": {
+    "zh": "蜜蜂与基因",
+    "en": "Bees and genes"
+   },
+   "icon": "gene_bank_t2",
+   "order": 43
+  }
+ ],
+ "quests": [
+  {
+   "id": "culture:lab_terminal",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "基因实验室终端",
+    "en": "Gene lab terminal"
+   },
+   "desc": {
+    "zh": "基因库、采样、注入都从这一个终端操作。",
+    "en": "Gene bank, sampling and injection all run from this terminal."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "gene_bank_t2",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_spin"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "data_card",
+     "count": 4
+    }
+   ],
+   "pos": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "culture:lab_sampler",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "取样器",
+    "en": "Sampler"
+   },
+   "desc": {
+    "zh": "取样毁掉个体，只换一个性状进库。先拿多余的后代下手。",
+    "en": "Sampling destroys the bee for one trait. Spend surplus offspring first."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sampler_t2",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:lab_terminal"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
+    }
+   ],
+   "pos": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "culture:lab_cards",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "数据卡",
+    "en": "Data cards"
+   },
+   "desc": {
+    "zh": "每次记录耗一张卡，备一叠。",
+    "en": "Each record consumes a card."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "data_card",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "culture:lab_terminal"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ],
+   "pos": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": "culture:lab_injector",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "注入器",
+    "en": "Injector"
+   },
+   "desc": {
+    "zh": "把库里的性状写进活蜂，比连配几十代快。",
+    "en": "Writes a banked trait into a live bee, far quicker than breeding for it."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "injector_t2",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:lab_sampler",
+    "culture:lab_cards"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "pos": [
+    2,
+    0
+   ]
+  },
+  {
+   "id": "culture:lab_acclimator",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "驯化舱",
+    "en": "Acclimator"
+   },
+   "desc": {
+    "zh": "改的是耐受范围不是品系，跨气候养蜂靠它。",
+    "en": "Widens tolerance without changing species."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "acclimator_t3",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:lab_terminal"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "data_card",
+     "count": 4
+    }
+   ],
+   "pos": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "culture:lab_accl_agent",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "驯化剂",
+    "en": "Acclimation agents"
+   },
+   "desc": {
+    "zh": "耐温、耐湿各一种，按目标气候备。",
+    "en": "One for temperature, one for humidity."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "acclimation_temp",
+     "count": 4
+    },
+    {
+     "type": "craft",
+     "item": "acclimation_humid",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "culture:lab_acclimator"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
+    }
+   ],
+   "pos": [
+    2,
+    1
+   ]
+  },
+  {
+   "id": "culture:lab_incubator",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "孵化器",
+    "en": "Incubator"
+   },
+   "desc": {
+    "zh": "菌种在这里扩繁，不必每次手工再做。",
+    "en": "Multiplies strains so you need not rebuild them."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "incubator_t2",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:lab_terminal"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ],
+   "pos": [
+    1,
+    3
+   ]
+  },
+  {
+   "id": "culture:lab_chamber",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "诱变腔",
+    "en": "Mutagen chamber"
+   },
+   "desc": {
+    "zh": "贴着终端摆才接得上。结果带随机，适合碰运气出性状。",
+    "en": "Must sit against the terminal. Random results."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "mutagen_chamber_t4",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:lab_injector"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "pos": [
+    3,
+    0
+   ]
+  },
+  {
+   "id": "culture:lab_writer",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "模板写入台",
+    "en": "Template writer"
+   },
+   "desc": {
+    "zh": "把一整套性状存成模板，之后照着复制。",
+    "en": "Saves a full trait set as a template to reproduce."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "template_writer_t4",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:lab_injector"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "data_card",
+     "count": 4
+    }
+   ],
+   "pos": [
+    3,
+    1
+   ]
+  },
+  {
+   "id": "culture:lab_vat",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "培育缸",
+    "en": "Growth vat"
+   },
+   "desc": {
+    "zh": "按模板直接长出个体，量产蜂场从此不靠配种。",
+    "en": "Grows bees from a template; bulk yards no longer need breeding."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "growth_vat_t5",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:lab_writer"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
+    }
+   ],
+   "pos": [
+    4,
+    0
+   ]
+  },
+  {
+   "id": "culture:lab_mutagen_stock",
+   "chapter": "culture:gene_lab",
+   "title": {
+    "zh": "诱变剂常备",
+    "en": "Mutagen reserve"
+   },
+   "desc": {
+    "zh": "诱变腔和增变模块共用，异变蜂是稳定来源。",
+    "en": "Shared by chamber and mutation module; mutant bees supply it."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "mutagen",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "culture:lab_chamber",
+    "husbandry:bee_mutant"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ],
+   "pos": [
+    4,
+    1
+   ]
+  }
+ ]
+}

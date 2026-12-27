@@ -37,7 +37,11 @@ pub struct Model {
     pub cans: u64,
     /// 从点火到返回舱落地多久，毫秒。
     pub mission_ms: u64,
-    /// 返回舱带回什么。
+    /// 货分几批回来，至少 1。第一批在 `mission_ms` 落地，之后每批晚 `batch_gap_ms`。
+    pub batches: u8,
+    /// 两批之间隔多久，毫秒。
+    pub batch_gap_ms: u64,
+    /// 每一批带回什么。
     pub gains: Vec<(u32, u64)>,
     /// 飞回发射台的助推级；一次性火箭为 `None`。
     pub booster: Option<u32>,

@@ -1,0 +1,1470 @@
+{
+  "chapters": [
+    {
+      "id": "farm:kitchen",
+      "title": {
+        "zh": "厨房",
+        "en": "Kitchen"
+      },
+      "group": {
+        "zh": "农牧与厨房",
+        "en": "Farm and kitchen"
+      },
+      "icon": "stove_hub",
+      "order": 0
+    }
+  ],
+  "quests": [
+    {
+      "id": "farm:stove",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "灶台",
+        "en": "Stove"
+      },
+      "desc": {
+        "zh": "所有菜都从灶台出。炊具装上去决定能做哪几类。",
+        "en": "Every dish comes off the stove. The cookware in it decides which kinds."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "stove_hub",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "farm:board",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "刀板",
+        "en": "Cutting board"
+      },
+      "desc": {
+        "zh": "切配是多数菜的前道，也用来磨面。",
+        "en": "Cutting comes first for most dishes, and it mills flour."
+      },
+      "pos": [
+        1,
+        -4
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cookware_board",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 4
+        }
+      ],
+      "requires": [
+        "farm:stove"
+      ]
+    },
+    {
+      "id": "farm:flour",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "磨面",
+        "en": "Milling"
+      },
+      "desc": {
+        "zh": "五种谷子都能磨，面粉是烤、蒸、面、派的共同原料。",
+        "en": "Any of five grains will mill; flour feeds baking, steaming, noodles and pies."
+      },
+      "pos": [
+        2,
+        -4
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "flour_wheat",
+            "flour_rye",
+            "flour_rice",
+            "flour_maize",
+            "flour_barley"
+          ],
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sugar",
+          "count": 2
+        }
+      ],
+      "requires": [
+        "farm:board"
+      ]
+    },
+    {
+      "id": "farm:pan",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "铁锅",
+        "en": "Pan"
+      },
+      "desc": {
+        "zh": "煎和炒，出菜快，原料一两样就够。",
+        "en": "Frying: quick, one or two ingredients."
+      },
+      "pos": [
+        1,
+        -2
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cookware_pan",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 2
+        }
+      ],
+      "requires": [
+        "farm:stove"
+      ]
+    },
+    {
+      "id": "farm:clay_pot",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "陶锅",
+        "en": "Clay pot"
+      },
+      "desc": {
+        "zh": "汤、粥、炖、煮饮都靠它。",
+        "en": "Soups, porridge, stews and infusions all need it."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cookware_clay_pot",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sugar",
+          "count": 2
+        }
+      ],
+      "requires": [
+        "farm:stove"
+      ]
+    },
+    {
+      "id": "farm:oven",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "土烤炉",
+        "en": "Earth oven"
+      },
+      "desc": {
+        "zh": "面食和甜点的入口。",
+        "en": "The way into breads and sweets."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cookware_earth_oven",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:stove"
+      ]
+    },
+    {
+      "id": "farm:juicer",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "压榨器",
+        "en": "Juicer"
+      },
+      "desc": {
+        "zh": "榨汁，也榨奶油和豆腐。",
+        "en": "Presses drinks, cream and tofu."
+      },
+      "pos": [
+        1,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cookware_juicer",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sugar",
+          "count": 4
+        }
+      ],
+      "requires": [
+        "farm:stove"
+      ]
+    },
+    {
+      "id": "farm:ferment_jar",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "发酵坛",
+        "en": "Ferment jar"
+      },
+      "desc": {
+        "zh": "慢，但腌菜、酱、酒和奶酪只有这一条路。",
+        "en": "Slow, and the only road to pickles, pastes, brews and cheese."
+      },
+      "pos": [
+        1,
+        6
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cookware_ferment_jar",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 4
+        }
+      ],
+      "requires": [
+        "farm:stove"
+      ]
+    },
+    {
+      "id": "farm:tofu",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "豆腐",
+        "en": "Tofu"
+      },
+      "desc": {
+        "zh": "不养牲畜时用它顶肉。",
+        "en": "Stands in for meat if you keep no animals."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tofu",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 2
+        }
+      ],
+      "requires": [
+        "farm:juicer"
+      ]
+    },
+    {
+      "id": "farm:butter",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "黄油",
+        "en": "Butter"
+      },
+      "desc": {
+        "zh": "奶先出奶油再出黄油，蛋糕和饼干都要。",
+        "en": "Milk to cream to butter; cakes and cookies need it."
+      },
+      "pos": [
+        3,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "butter",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sugar",
+          "count": 4
+        }
+      ],
+      "requires": [
+        "farm:juicer",
+        "farm:board"
+      ]
+    },
+    {
+      "id": "farm:cheese",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "奶酪",
+        "en": "Cheese"
+      },
+      "desc": {
+        "zh": "两份奶一份奶酪，薄饼和蛋糕用。",
+        "en": "Two milk make one cheese, for flatbreads and cakes."
+      },
+      "pos": [
+        2,
+        6
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cheese",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 2
+        }
+      ],
+      "requires": [
+        "farm:ferment_jar"
+      ]
+    },
+    {
+      "id": "farm:fry",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "煎菜",
+        "en": "Fried"
+      },
+      "desc": {
+        "zh": "最省事的热食，肉蛋鱼豆都能下锅；接着学两样料的小炒。",
+        "en": "The cheapest hot food; meat, egg, fish or tofu all fry. Stir-fry comes next."
+      },
+      "pos": [
+        2,
+        -2
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_fry_bean_egg",
+            "dish_fry_bean_meat",
+            "dish_fry_chili_egg",
+            "dish_fry_chili_meat",
+            "dish_fry_egg",
+            "dish_fry_fish",
+            "dish_fry_fish_tomato",
+            "dish_fry_meat",
+            "dish_fry_potato_egg",
+            "dish_fry_potato_meat",
+            "dish_fry_tofu",
+            "dish_fry_tofu_chili",
+            "dish_fry_tomato_egg",
+            "dish_fry_tomato_meat"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 2
+        }
+      ],
+      "requires": [
+        "farm:pan"
+      ]
+    },
+    {
+      "id": "farm:stirfry",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "小炒",
+        "en": "Stir-fry"
+      },
+      "desc": {
+        "zh": "两样料配一锅，荤素两组营养一次补上。",
+        "en": "Two ingredients in one pan cover two food groups."
+      },
+      "pos": [
+        3,
+        -2
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_stirfry_egg_tomato",
+            "dish_stirfry_fish_leek",
+            "dish_stirfry_meat_cabbage",
+            "dish_stirfry_meat_chili",
+            "dish_stirfry_tofu_bean"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:fry",
+        "farm:board"
+      ]
+    },
+    {
+      "id": "farm:soup",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "汤",
+        "en": "Soup"
+      },
+      "desc": {
+        "zh": "菜园产物的直接去处。",
+        "en": "Where garden produce goes first."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_soup_bamboo",
+            "dish_soup_cactus",
+            "dish_soup_potato",
+            "dish_soup_pumpkin",
+            "dish_soup_shroom",
+            "dish_soup_tomato"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 2
+        }
+      ],
+      "requires": [
+        "farm:clay_pot",
+        "farm:board"
+      ]
+    },
+    {
+      "id": "farm:stew",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "炖菜",
+        "en": "Stew"
+      },
+      "desc": {
+        "zh": "交一批炖菜当下矿干粮：肉或蛋配一样菜，吃前先备够。",
+        "en": "Hand in a batch of stew for the mine: meat or egg with a vegetable."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": [
+            "dish_stew_bean_egg",
+            "dish_stew_bean_meat",
+            "dish_stew_berry_egg",
+            "dish_stew_berry_meat",
+            "dish_stew_cabbage_egg",
+            "dish_stew_cabbage_meat",
+            "dish_stew_carrot_egg",
+            "dish_stew_carrot_meat",
+            "dish_stew_chili_egg",
+            "dish_stew_chili_meat",
+            "dish_stew_melon_egg",
+            "dish_stew_melon_meat",
+            "dish_stew_potato_egg",
+            "dish_stew_potato_meat",
+            "dish_stew_pumpkin_egg",
+            "dish_stew_pumpkin_meat",
+            "dish_stew_tomato_egg",
+            "dish_stew_tomato_meat"
+          ],
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 2
+        }
+      ],
+      "requires": [
+        "farm:soup"
+      ]
+    },
+    {
+      "id": "farm:noodle",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "面",
+        "en": "Noodles"
+      },
+      "desc": {
+        "zh": "面粉加陶锅，主食里回报最稳的一类。",
+        "en": "Flour in the clay pot, a dependable staple."
+      },
+      "pos": [
+        4,
+        -1
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_noodle_rye_tomato",
+            "dish_noodle_wheat",
+            "dish_noodle_wheat_egg",
+            "dish_noodle_wheat_meat"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 2
+        }
+      ],
+      "requires": [
+        "farm:flour",
+        "farm:clay_pot"
+      ]
+    },
+    {
+      "id": "farm:rice",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "饭",
+        "en": "Rice dishes"
+      },
+      "desc": {
+        "zh": "稻米配鱼、肉、蛋或豆下锅，一份同时补主食和蛋白。",
+        "en": "Rice with fish, meat, egg or bean covers staple and protein at once."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_rice_bean",
+            "dish_rice_egg_leek",
+            "dish_rice_fish",
+            "dish_rice_meat"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:clay_pot",
+        "farm:pan"
+      ]
+    },
+    {
+      "id": "farm:infuse",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "冲饮",
+        "en": "Infusions"
+      },
+      "desc": {
+        "zh": "茶、咖啡、可可，原料要先烘干。",
+        "en": "Tea, coffee or cocoa; dry the leaves first."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_infuse_cocoa",
+            "dish_infuse_coffee",
+            "dish_infuse_coffee_milk",
+            "dish_infuse_coffee_sweet",
+            "dish_infuse_tea",
+            "dish_infuse_tea_milk"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:clay_pot"
+      ]
+    },
+    {
+      "id": "farm:bake",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "烤饼",
+        "en": "Flat cakes"
+      },
+      "desc": {
+        "zh": "隔一阵交一批烤饼当施工队口粮，一样面粉就能做。",
+        "en": "Supply flat cakes to the work crew every so often; flour alone will do."
+      },
+      "pos": [
+        3,
+        -4
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": [
+            "dish_bake_maize",
+            "dish_bake_maize_berry",
+            "dish_bake_maize_carrot",
+            "dish_bake_maize_egg",
+            "dish_bake_maize_milk",
+            "dish_bake_maize_pumpkin",
+            "dish_bake_rice",
+            "dish_bake_rice_berry",
+            "dish_bake_rice_carrot",
+            "dish_bake_rice_egg",
+            "dish_bake_rice_milk",
+            "dish_bake_rice_pumpkin",
+            "dish_bake_rye",
+            "dish_bake_rye_berry",
+            "dish_bake_rye_carrot",
+            "dish_bake_rye_egg",
+            "dish_bake_rye_milk",
+            "dish_bake_rye_pumpkin",
+            "dish_bake_wheat",
+            "dish_bake_wheat_berry",
+            "dish_bake_wheat_carrot",
+            "dish_bake_wheat_egg",
+            "dish_bake_wheat_milk",
+            "dish_bake_wheat_pumpkin"
+          ],
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sugar",
+          "count": 2
+        }
+      ],
+      "requires": [
+        "farm:flour",
+        "farm:oven"
+      ],
+      "repeat_ms": 1800000
+    },
+    {
+      "id": "farm:cake",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "蛋糕",
+        "en": "Cake"
+      },
+      "desc": {
+        "zh": "交一个蛋糕开庆功宴：蛋、奶制品、面粉三条线在这里汇合。",
+        "en": "Hand in a cake for the feast: eggs, dairy and flour meet here."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": [
+            "dish_cake_berry",
+            "dish_cake_cheese",
+            "dish_cake_choc",
+            "dish_cake_plain"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ],
+      "requires": [
+        "farm:oven",
+        "farm:butter"
+      ]
+    },
+    {
+      "id": "farm:pie",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "派",
+        "en": "Pie"
+      },
+      "desc": {
+        "zh": "面粉配南瓜、浆果或果子做馅，烤炉和果园在这里碰头。",
+        "en": "Flour around pumpkin, berry or fruit: the oven meets the orchard."
+      },
+      "pos": [
+        4,
+        -4
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_pie_maize_pumpkin",
+            "dish_pie_wheat_berry",
+            "dish_pie_wheat_fruit",
+            "dish_pie_wheat_pumpkin"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:bake",
+        "farm:board"
+      ]
+    },
+    {
+      "id": "farm:skewer",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "烤串",
+        "en": "Skewers"
+      },
+      "desc": {
+        "zh": "不用面粉，肉、鱼、豆腐配料直接上烤炉，适合出门带着。",
+        "en": "No flour needed: meat, fish or tofu straight in the oven, easy to carry."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_skewer_fish_citrus",
+            "dish_skewer_meat_chili",
+            "dish_skewer_meat_shroom",
+            "dish_skewer_tofu_leek"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:oven",
+        "farm:board"
+      ]
+    },
+    {
+      "id": "farm:steam",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "蒸食",
+        "en": "Steamed"
+      },
+      "desc": {
+        "zh": "要蒸笼。馒头和包子。",
+        "en": "Needs a steamer. Buns, plain or filled."
+      },
+      "pos": [
+        5,
+        -3
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_steam_rice_bean",
+            "dish_steam_wheat",
+            "dish_steam_wheat_bamboo",
+            "dish_steam_wheat_meat"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:flour"
+      ]
+    },
+    {
+      "id": "farm:frozen",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "冻品",
+        "en": "Frozen"
+      },
+      "desc": {
+        "zh": "冰盒配上离心霜晶蜂巢得到的冰屑做奶冻，是甜点线的尽头。",
+        "en": "An icebox plus ice shards spun from frost comb; the far end of the dessert line."
+      },
+      "pos": [
+        5,
+        5
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_frozen_berry",
+            "dish_frozen_choc",
+            "dish_frozen_citrus",
+            "dish_frozen_plain"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:juicer"
+      ]
+    },
+    {
+      "id": "farm:drink",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "果饮",
+        "en": "Drinks"
+      },
+      "desc": {
+        "zh": "浆果、瓜菜榨成饮品，兑奶更顶饱，用来消化菜园余货。",
+        "en": "Press berries and produce, add milk if you like; a use for the garden surplus."
+      },
+      "pos": [
+        2,
+        5
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_drink_berry",
+            "dish_drink_berry_milk",
+            "dish_drink_carrot",
+            "dish_drink_carrot_milk",
+            "dish_drink_melon",
+            "dish_drink_melon_milk",
+            "dish_drink_pumpkin",
+            "dish_drink_pumpkin_milk",
+            "dish_drink_tomato",
+            "dish_drink_tomato_milk"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:juicer"
+      ]
+    },
+    {
+      "id": "farm:paste",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "酱",
+        "en": "Paste"
+      },
+      "desc": {
+        "zh": "富余产物换成能久放的调味菜。",
+        "en": "Turn a surplus into something that keeps."
+      },
+      "pos": [
+        2,
+        8
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_paste_bean",
+            "dish_paste_berry",
+            "dish_paste_cabbage",
+            "dish_paste_carrot",
+            "dish_paste_chili",
+            "dish_paste_melon",
+            "dish_paste_pumpkin",
+            "dish_paste_tomato"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:ferment_jar",
+        "farm:board"
+      ]
+    },
+    {
+      "id": "farm:pickle",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "腌菜",
+        "en": "Pickles"
+      },
+      "desc": {
+        "zh": "用盐腌住富余的蔬菜，能久放；盐要用陶锅从沙里煮出来。",
+        "en": "Salt down spare vegetables to keep them; boil the salt out of sand in a clay pot."
+      },
+      "pos": [
+        3,
+        8
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_pickle_cabbage",
+            "dish_pickle_carrot",
+            "dish_pickle_chili",
+            "dish_pickle_cucumber"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:paste"
+      ]
+    },
+    {
+      "id": "farm:brew",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "酿酒",
+        "en": "Brews"
+      },
+      "desc": {
+        "zh": "葡萄、啤酒花、蜂蜜各一条料路。",
+        "en": "Grape, hops or honey each open a route."
+      },
+      "pos": [
+        3,
+        6
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_brew_barley",
+            "dish_brew_berry",
+            "dish_brew_grape",
+            "dish_brew_honey",
+            "dish_brew_hops"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:ferment_jar"
+      ]
+    },
+    {
+      "id": "farm:salad",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "凉菜",
+        "en": "Salad"
+      },
+      "desc": {
+        "zh": "不点火，刀板就能出。",
+        "en": "No heat, just the board."
+      },
+      "pos": [
+        2,
+        -5
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_salad_bean_potato",
+            "dish_salad_berry_fruit",
+            "dish_salad_carrot_leek",
+            "dish_salad_citrus_nut",
+            "dish_salad_tomato_cabbage"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:board"
+      ]
+    },
+    {
+      "id": "farm:sweet",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "蜜饯与糖",
+        "en": "Sweets"
+      },
+      "desc": {
+        "zh": "浆果、瓜果和坚果加糖做成蜜饯，是果园余货的长存办法。",
+        "en": "Sugar turns berries, fruit and nuts into keeping sweets for the orchard surplus."
+      },
+      "pos": [
+        4,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_sweet_berry",
+            "dish_sweet_citrus",
+            "dish_sweet_fruit",
+            "dish_sweet_grape",
+            "dish_sweet_melon",
+            "dish_sweet_nut",
+            "dish_sweet_pumpkin"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:clay_pot",
+        "farm:oven"
+      ]
+    },
+    {
+      "id": "farm:flatbread",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "薄饼",
+        "en": "Flatbread"
+      },
+      "desc": {
+        "zh": "奶酪或肉铺在饼上。",
+        "en": "Cheese or meat on bread."
+      },
+      "pos": [
+        4,
+        6
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "dish_flatbread_cheese",
+            "dish_flatbread_meat",
+            "dish_flatbread_shroom"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ],
+      "requires": [
+        "farm:cheese",
+        "farm:oven"
+      ]
+    },
+    {
+      "id": "farm:burger",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "夹饼",
+        "en": "Burger"
+      },
+      "desc": {
+        "zh": "要饼、要菜、要肉三线供料，长时间施工的干粮。",
+        "en": "Bread, greens and protein together: rations for long builds."
+      },
+      "pos": [
+        5,
+        -1
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": [
+            "dish_burger_egg",
+            "dish_burger_meat",
+            "dish_burger_meat_cheese",
+            "dish_burger_tofu"
+          ],
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ],
+      "requires": [
+        "farm:bake",
+        "farm:pan"
+      ]
+    },
+    {
+      "id": "farm:dining_table",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "开饭桌",
+        "en": "Dining table"
+      },
+      "desc": {
+        "zh": "在灶台旁摆一张餐桌，厨房像个吃饭的地方了，接着备储物。",
+        "en": "Set a table by the stove, then see to storage."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "farm:stove"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "dining_table",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "farm:cabinet",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "橱柜",
+        "en": "Cabinet"
+      },
+      "desc": {
+        "zh": "摆一个橱柜收调料和备料，后面做酱和腌菜时用得上。",
+        "en": "A cabinet for seasonings and prepped goods before pastes and pickles."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "requires": [
+        "farm:dining_table"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "cabinet",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "farm:drying_rack",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "晾晒架",
+        "en": "Drying rack"
+      },
+      "desc": {
+        "zh": "架起晾晒架把香草、辣椒晒成调味料，菜的味道靠它。",
+        "en": "Dry herbs and chili into seasoning on the rack."
+      },
+      "pos": [
+        0,
+        -2
+      ],
+      "requires": [
+        "farm:stove"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "drying_rack",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "farm:composter",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "堆肥桶",
+        "en": "Composter"
+      },
+      "desc": {
+        "zh": "摆个堆肥桶处理菜叶和坏料，肥料回到田里。",
+        "en": "Put scraps in a composter and send the fertiliser back to the fields."
+      },
+      "pos": [
+        0,
+        6
+      ],
+      "requires": [
+        "farm:cabinet"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "composter",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "farm:smoked_meat",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "熏一块肉",
+        "en": "Smoked meat"
+      },
+      "desc": {
+        "zh": "生肉进灶台，用土烤炉熏烘；吃了近战更有力。",
+        "en": "Smoke raw meat in the oven at the stove; it sharpens melee."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "farm:oven"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "smoked_meat",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "farm:salted_fish",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "腌一坛鱼",
+        "en": "Salted fish"
+      },
+      "desc": {
+        "zh": "发酵坛加一份盐腌鱼，和熏是两套器具、两种加成；交一批腌鱼入库。",
+        "en": "Salt fish in the fermenting jar, a different tool and buff; hand a batch in."
+      },
+      "pos": [
+        4,
+        8
+      ],
+      "requires": [
+        "farm:ferment_jar"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "salted_fish",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 2
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "farm:dried_berry",
+      "chapter": "farm:kitchen",
+      "title": {
+        "zh": "烘浆果干",
+        "en": "Dried berries"
+      },
+      "desc": {
+        "zh": "两份浆果烘成一份果干，零食也能带上长途。",
+        "en": "Two berries dry into one snack for the road."
+      },
+      "pos": [
+        5,
+        4
+      ],
+      "requires": [
+        "farm:oven"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "dried_berry",
+          "count": 4
+        }
+      ],
+      "optional": true
+    }
+  ]
+}

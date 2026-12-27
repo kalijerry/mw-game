@@ -446,6 +446,258 @@
     ],
     "writes_to": "in_game_map"
    }
+  },
+  {
+   "id": "base:sieve_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "machine": "sieve"
+   }
+  },
+  {
+   "id": "base:shaking_table_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "machine": "shaking_table"
+   }
+  },
+  {
+   "id": "base:jig_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "machine": "jig"
+   }
+  },
+  {
+   "id": "base:steam_hammer_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "machine": "steam_hammer"
+   }
+  },
+  {
+   "id": "base:roaster_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "machine": "roaster"
+   }
+  },
+  {
+   "id": "base:sized_iron",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:sized_copper",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:sized_tin",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:sized_zinc",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:sized_lead",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:roasted_copper",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:roasted_lead",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:roasted_zinc",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:roasted_nickel",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:granulated_slag",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+ {
+   "id": "base:flotation_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "machine": "flotation"
+   }
+  },
+  {
+   "id": "base:washed_iron",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:concentrate_iron",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:washed_copper",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:concentrate_copper",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:washed_tin",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:concentrate_tin",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:washed_zinc",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:concentrate_zinc",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:washed_nickel",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:concentrate_nickel",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:washed_lead",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:concentrate_lead",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:washed_silver",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:concentrate_silver",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:washed_gold",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:concentrate_gold",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:flotation_reagent",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:nickel_matte",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:red_mud",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:heavy_sand",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:powder_vanadium",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:powder_cobalt",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:powder_gallium",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
+  },
+  {
+   "id": "base:powder_germanium",
+   "kind": "item",
+   "tier": 1,
+   "fields": {}
   }
  ]
 }

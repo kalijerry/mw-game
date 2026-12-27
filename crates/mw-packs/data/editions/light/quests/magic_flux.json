@@ -1,0 +1,1162 @@
+{
+ "chapters": [
+  {
+   "id": "light:magic_flux",
+   "title": {
+    "zh": "能量与祭坛",
+    "en": "Power and altar"
+   },
+   "group": {
+    "zh": "魔法",
+    "en": "Magic"
+   },
+   "icon": "life_altar_core_t1",
+   "order": 22
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:f_reactor",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "生质供给",
+    "en": "Biomass supply"
+   },
+   "desc": {
+    "zh": "反应釜把有机废料化成生质，贴着的祭坛核心自己来取。",
+    "en": "The reactor turns organic waste into biomass; an adjacent altar draws it."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "requires": [
+    "light:m_table"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "life_reactor"
+    },
+    {
+     "type": "have",
+     "item": "organic_waste",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "light:f_altar",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "祭坛立起",
+    "en": "Altar raised"
+   },
+   "desc": {
+    "zh": "核心贴着反应釜放，灌注和刻印都花这里的生质。",
+    "en": "Place the core beside the reactor; rites and sigils spend the biomass."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "light:f_reactor"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "life_reactor"
+    },
+    {
+     "type": "place",
+     "block": "life_altar_core_t1"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "light:f_g_chaff",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "秸秆炉",
+    "en": "Chaff burner"
+   },
+   "desc": {
+    "zh": "秸秆炉烧大田剩下的秸秆发电，接上电缆给电网供电。",
+    "en": "Burns field chaff to generate power; cable it to the grid."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "requires": [
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "chaff_burner"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_g_leaf",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "落叶炉",
+    "en": "Leaf burner"
+   },
+   "desc": {
+    "zh": "落叶炉烧树场的树叶发电，接上电缆给电网供电。",
+    "en": "Burns tree farm leaves to generate power; cable it to the grid."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "requires": [
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "leaf_burner"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_g_compost",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "腐料炉",
+    "en": "Compost burner"
+   },
+   "desc": {
+    "zh": "烧腐料，一件出的能量比树叶多。",
+    "en": "Burns rot; more energy per item than leaves."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "requires": [
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "compost_burner"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_g_ash",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "灰渣炉",
+    "en": "Ash burner"
+   },
+   "desc": {
+    "zh": "吃灰渣，接在烧东西的炉子后面。",
+    "en": "Uses ash left by other burners."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "ash_burner"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_g_slag",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "熔渣堆",
+    "en": "Slag stack"
+   },
+   "desc": {
+    "zh": "放熔渣，接在冶炼区后面。",
+    "en": "Uses slag from smelting."
+   },
+   "pos": [
+    0,
+    6
+   ],
+   "requires": [
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "slag_stack"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_g_decay",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "衰谐堆",
+    "en": "Decay stack"
+   },
+   "desc": {
+    "zh": "靠衰变慢慢出力，不用常添料。",
+    "en": "Slow decay power with little upkeep."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "decay_stack"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_g_thermal",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "温差桩",
+    "en": "Thermal pile"
+   },
+   "desc": {
+    "zh": "摆在冷热两侧之间出力，不吃物品。",
+    "en": "Draws on a temperature difference, no items needed."
+   },
+   "pos": [
+    0,
+    7
+   ],
+   "requires": [
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "thermal_pile"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_rune_speed",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "灌注速度符文",
+    "en": "Infusing speed runes"
+   },
+   "desc": {
+    "zh": "石英在核心上灌成速度符文，灌注更快。",
+    "en": "Quartz becomes a speed rune that hastens rites."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "light:f_altar"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "life_altar_rune_speed",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rune_blank",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:f_rune_cap",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "灌注容量符文",
+    "en": "Infusing capacity runes"
+   },
+   "desc": {
+    "zh": "空白符文灌成容量符文，核心存得更多。",
+    "en": "Blank runes become capacity runes."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "light:f_altar"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "life_altar_rune_capacity",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rune_blank",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:f_rune_orb",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "宝珠符文",
+    "en": "Orb runes"
+   },
+   "desc": {
+    "zh": "加大储质宝珠的容量，便携施术用。",
+    "en": "Enlarges orb storage for rites on the move."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "light:f_altar"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "life_altar_rune_orb",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rune_blank",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:f_blank",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "灌注空白符文",
+    "en": "Blank runes by rite"
+   },
+   "desc": {
+    "zh": "石头直接在核心上灌成空白符文，比手搓省料。",
+    "en": "Turns stone into blank runes on the core."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "light:f_altar",
+    "light:w_marks"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "rune_blank",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "organic_waste",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_core2",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "二级核心",
+    "en": "Second core"
+   },
+   "desc": {
+    "zh": "在核心上灌出二级核心，周围一圈能认符文。",
+    "en": "Infused on the core; reads the ring of runes around it."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "light:f_rune_speed",
+    "light:f_rune_cap"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "life_altar_core_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:f_core3",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "三级核心",
+    "en": "Third core"
+   },
+   "desc": {
+    "zh": "四个方向再多认一格符文位。",
+    "en": "Reads four further rune seats."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "requires": [
+    "light:f_core2",
+    "light:m_alloy_stock"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "life_altar_core_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "organic_waste",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_portable",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "便携祭坛",
+    "en": "Portable altar"
+   },
+   "desc": {
+    "zh": "带着走的灌注台，远征时现做符文。",
+    "en": "Infuse runes while away from home."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "light:f_core2",
+    "light:l_cloth"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "life_altar_portable"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:f_bank",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "发生区成形",
+    "en": "Generator field"
+   },
+   "desc": {
+    "zh": "配着农场和树场的废料供给，撑得起区域装置。",
+    "en": "Feed it farm and tree waste; it powers area devices."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "light:f_g_chaff",
+    "light:f_g_leaf",
+    "light:f_g_compost",
+    "light:f_g_ash",
+    "light:f_g_slag",
+    "light:f_g_decay",
+    "light:f_g_thermal"
+   ],
+   "need": 1,
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "chaff_burner",
+      "leaf_burner",
+      "compost_burner",
+      "ash_burner",
+      "slag_stack",
+      "decay_stack",
+      "thermal_pile"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:f_beam",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "隔空送能",
+    "en": "Beam power"
+   },
+   "desc": {
+    "zh": "中继一段最长十二格，不铺管就能送到远处。",
+    "en": "Each relay spans up to twelve blocks without pipes."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "light:f_g_chaff",
+    "light:f_g_leaf",
+    "light:f_g_compost",
+    "light:f_g_ash",
+    "light:f_g_slag",
+    "light:f_g_decay",
+    "light:f_g_thermal"
+   ],
+   "need": 1,
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_relay",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:f_optics",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "光路改造",
+    "en": "Shaping beams"
+   },
+   "desc": {
+    "zh": "分流、探测、转向和远射透镜，让一路光管几处。",
+    "en": "Split, detect, rotate or lengthen beams to serve several places."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "requires": [
+    "light:f_beam"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "beam_splitter",
+      "beam_detector",
+      "beam_turntable"
+     ],
+     "count": 2
+    },
+    {
+     "type": "craft",
+     "item": "beam_lens_long",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_lattice",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "元胞阵发电",
+    "en": "Lattice power"
+   },
+   "desc": {
+    "zh": "活格按生长规则存亡，活满五代才出力，要摆出能长久的图案。",
+    "en": "Cells live by growth rules and produce after five generations."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "light:f_g_chaff",
+    "light:f_g_leaf",
+    "light:f_g_compost",
+    "light:f_g_ash",
+    "light:f_g_slag",
+    "light:f_g_decay",
+    "light:f_g_thermal"
+   ],
+   "need": 1,
+   "tasks": [
+    {
+     "type": "place",
+     "block": "lattice_core"
+    },
+    {
+     "type": "craft",
+     "item": "lattice_cell",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "light:a_plant",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "区域种植",
+    "en": "Area planting"
+   },
+   "desc": {
+    "zh": "区域种植机成片自动种收，给厨房和发生器持续供料。",
+    "en": "Plants and harvests in bulk, keeping kitchens and burners supplied."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "requires": [
+    "light:f_bank",
+    "light:f_beam"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "area_planter"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_wheat",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:a_plant_use",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "区域种植开工",
+    "en": "Area planting at work"
+   },
+   "desc": {
+    "zh": "种植装置看着田，你只管来收料。",
+    "en": "Let it farm while you do other work."
+   },
+   "pos": [
+    3,
+    7
+   ],
+   "requires": [
+    "light:a_plant",
+    "light:p_fields"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "produce_wheat",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_wheat",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:a_grow",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "区域催长",
+    "en": "Area growth"
+   },
+   "desc": {
+    "zh": "花生质催长一片作物。",
+    "en": "Spends biomass to speed an area of crops."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "light:f_bank",
+    "light:f_beam"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "area_grower"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_coffee",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:a_grow_use",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "区域催长开工",
+    "en": "Area growth at work"
+   },
+   "desc": {
+    "zh": "经济作物催长后供酒水和甜食。",
+    "en": "Speed cash crops for drinks and sweets."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "light:a_grow",
+    "light:p_cash"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "produce_coffee",
+      "produce_tea",
+      "produce_cocoa",
+      "produce_grape"
+     ],
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_grape",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:a_place",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "区域放置",
+    "en": "Area placing"
+   },
+   "desc": {
+    "zh": "区域放置机按范围成片铺方块，接下来用它铺地面和街道。",
+    "en": "Lays blocks over a set area; use it next for floors and streets."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "requires": [
+    "light:f_bank",
+    "light:f_beam"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "area_placer"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:a_place_use",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "区域放置开工",
+    "en": "Area placing at work"
+   },
+   "desc": {
+    "zh": "让区域放置机干活：铺出一段三十二级的街道台阶。",
+    "en": "Put the placer to work and lay thirty-two street stairs."
+   },
+   "pos": [
+    3,
+    8
+   ],
+   "requires": [
+    "light:a_place",
+    "light:f_bank"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "stone_stairs",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "organic_waste",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:a_level",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "区域整地",
+    "en": "Area levelling"
+   },
+   "desc": {
+    "zh": "区域整地机把一片地面整平，盖厂房和铺农田前先用它。",
+    "en": "Flattens a whole area before you lay out workshops or fields."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "light:f_bank",
+    "light:f_beam"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "area_leveler"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:a_level_use",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "区域整地开工",
+    "en": "Area levelling at work"
+   },
+   "desc": {
+    "zh": "给村庄和厂房清出地基。",
+    "en": "Clear foundations for buildings."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "light:a_level",
+    "light:f_bank"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dirt",
+      "cobble"
+     ],
+     "count": 256
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "organic_waste",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:f_depot",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "集中供料",
+    "en": "Central supply"
+   },
+   "desc": {
+    "zh": "工程仓给区域装置供料，村庄建造整地铺路用得上。",
+    "en": "The depot supplies area devices, handy for village building."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "requires": [
+    "light:a_plant"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "work_depot"
+    },
+    {
+     "type": "place",
+     "block": [
+      "area_placer",
+      "area_leveler"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:f_estate",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "自动庄园",
+    "en": "Automated estate"
+   },
+   "desc": {
+    "zh": "种植与催长接在一起，成批收作物供给厨房。",
+    "en": "Plant and grow together and harvest in bulk for the kitchen."
+   },
+   "pos": [
+    3,
+    9
+   ],
+   "requires": [
+    "light:a_plant",
+    "light:p_green"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "area_planter"
+    },
+    {
+     "type": "place",
+     "block": "area_grower"
+    },
+    {
+     "type": "have",
+     "item": [
+      "produce_wheat",
+      "produce_carrot",
+      "produce_potato",
+      "produce_rice"
+     ],
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_rice",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:a_beam_signal",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "光束接信号",
+    "en": "Beams into circuits"
+   },
+   "desc": {
+    "zh": "探测器按流过的量出信号，转台每来一个脉冲换个方向，用信号线接起来。",
+    "en": "Detectors emit signals and turntables rotate on pulses; wire them together."
+   },
+   "requires": [
+    "light:more_power"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_detector",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "beam_turntable",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "signal_wire",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    0,
+    11
+   ]
+  },
+  {
+   "id": "light:f_g_blaze",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "谐能发电机",
+    "en": "Blaze generator"
+   },
+   "desc": {
+    "zh": "谐能发电机只烧热谐质，发出的电直接供给电网。",
+    "en": "The blaze generator burns hot essence only and feeds its power to the grid."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "requires": [
+    "light:f_reactor"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "essence_generator",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ],
+   "optional": true
+  }
+ ]
+}

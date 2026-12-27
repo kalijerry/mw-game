@@ -1,6 +1,8 @@
 //! 分阶段真实世界源可达性校验：禁止把库网、远外域与终局站点产物直接偷渡进本土起点。
 //!
 //! 核对顺序：
+//! 芯片按 `PLANT_CHIPS` 当外部供料。
+//!
 //! 1. 本土（`HOME_RAW`）：能做出铝/钛/硅、铂副产、五档组件、铸造控制器、`order_terminal_t1` 与远行舱原料；
 //!    此时库网成品、钨及六/七档组件仍不可达。
 //! 2. 本土 + 库网（`VAULT_RAW`）：库网自动存储与合成终端可达；钨及六/七档组件仍不可达。
@@ -9,7 +11,7 @@
 
 use std::collections::BTreeSet;
 
-use mw_content::survival::{reachable_from, FAR_RAW, HOME_RAW, SITE_RAW, VAULT_RAW};
+use mw_content::survival::{reachable_from, FAR_RAW, HOME_RAW, PLANT_CHIPS, SITE_RAW, VAULT_RAW};
 use mw_items::{ItemRegistry, RecipeRegistry};
 
 fn words<'a>(groups: &[&'a str]) -> Vec<&'a str> {
@@ -18,6 +20,17 @@ fn words<'a>(groups: &[&'a str]) -> Vec<&'a str> {
 
 fn reach(items: &ItemRegistry, recipes: &RecipeRegistry, groups: &[&str]) -> BTreeSet<String> {
     reachable_from(items, recipes, words(groups), |_| true).unwrap()
+}
+
+#[test]
+fn tier5_boards_cannot_be_made_without_chips() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let all = [HOME_RAW, VAULT_RAW, FAR_RAW, SITE_RAW];
+    assert_none(
+        &reach(&items, &recipes, &all),
+        &["control_board_t5", "control_board_t6", "control_board_t7"],
+        "没有芯片",
+    );
 }
 
 fn assert_all(have: &BTreeSet<String>, keys: &[&str], stage: &str) {
@@ -37,7 +50,7 @@ fn assert_none(have: &BTreeSet<String>, keys: &[&str], stage: &str) {
 #[test]
 fn home_stage_reaches_tier5_and_voyage_inputs_without_smuggling() {
     let (items, recipes) = mw_content::default_items().unwrap();
-    let home = reach(&items, &recipes, &[HOME_RAW]);
+    let home = reach(&items, &recipes, &[HOME_RAW, PLANT_CHIPS]);
     assert_all(
         &home,
         &[
@@ -84,7 +97,19 @@ fn home_stage_reaches_tier5_and_voyage_inputs_without_smuggling() {
 #[test]
 fn vault_stage_unlocks_vault_network_but_not_far_tungsten() {
     let (items, recipes) = mw_content::default_items().unwrap();
-    let have = reach(&items, &recipes, &[HOME_RAW, VAULT_RAW]);
+    // 成品芯片由封装厂的厂房工序出，配方表里没有，这里当原料给；自动下单的部件要用它。
+    let have = reach(&items, &recipes, &[HOME_RAW, VAULT_RAW, PLANT_CHIPS]);
+    let without_chip = reach(&items, &recipes, &[HOME_RAW, VAULT_RAW]);
+    assert_all(
+        &without_chip,
+        &["vault_term", "vault_term_craft", "vault_disk_4"],
+        "没有封装厂时的存取",
+    );
+    assert_none(
+        &without_chip,
+        &["vault_term_card", "vault_assembler", "vault_port_feed"],
+        "没有封装厂时的自动下单",
+    );
     assert_all(
         &have,
         &[
@@ -94,7 +119,11 @@ fn vault_stage_unlocks_vault_network_but_not_far_tungsten() {
             "vault_term",
             "vault_term_craft",
             "vault_disk_4",
+            "vault_term_card",
             "vault_assembler",
+            "vault_port_feed",
+            "vault_rcard_asm",
+            "vault_rcard_proc",
             "order_terminal_t1",
         ],
         "库网阶段",
@@ -118,7 +147,11 @@ fn vault_stage_unlocks_vault_network_but_not_far_tungsten() {
 #[test]
 fn far_stage_unlocks_tungsten_and_collector_before_stellar_particles() {
     let (items, recipes) = mw_content::default_items().unwrap();
-    let have = reach(&items, &recipes, &[HOME_RAW, VAULT_RAW, FAR_RAW]);
+    let have = reach(
+        &items,
+        &recipes,
+        &[HOME_RAW, VAULT_RAW, FAR_RAW, PLANT_CHIPS],
+    );
     assert_all(
         &have,
         &[
@@ -141,7 +174,7 @@ fn far_stage_unlocks_tungsten_and_collector_before_stellar_particles() {
 
     // 微粒收集器只依赖五档组件，可在远外域阶段之前造出，故 SITE_RAW 有真实前置设备。
     let (end_items, end_recipes) = mw_content::endgame_items().unwrap();
-    let end_home = reach(&end_items, &end_recipes, &[HOME_RAW]);
+    let end_home = reach(&end_items, &end_recipes, &[HOME_RAW, PLANT_CHIPS]);
     assert!(
         end_home.contains("particle_collector"),
         "微粒收集器前置应可达"
@@ -151,7 +184,11 @@ fn far_stage_unlocks_tungsten_and_collector_before_stellar_particles() {
 #[test]
 fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
     let (items, recipes) = mw_content::default_items().unwrap();
-    let have = reach(&items, &recipes, &[HOME_RAW, VAULT_RAW, FAR_RAW, SITE_RAW]);
+    let have = reach(
+        &items,
+        &recipes,
+        &[HOME_RAW, VAULT_RAW, FAR_RAW, SITE_RAW, PLANT_CHIPS],
+    );
     assert_all(
         &have,
         &["casing_t7", "control_board_t7", "drive_t7", "actuator_t7"],
@@ -162,7 +199,7 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
     for (fluid, stations) in [
         (
             "molten_titanium",
-            &["electrolyzer_t4", "melter_t2", "foundry_controller_t3"][..],
+            &["melter_t2", "foundry_controller_t3"][..],
         ),
         (
             "nitrogen",
@@ -189,11 +226,8 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
         ("casing_t5", "foundry_controller_t3"),
         ("casing_t6", "foundry_controller_t3"),
         ("casing_t7", "foundry_controller_t3"),
-        ("control_board_t5", "foundry_controller_t3"),
-        ("control_board_t6", "foundry_controller_t3"),
         ("control_board_t7", "foundry_controller_t3"),
         ("drive_t5", "electrolyzer_t3"),
-        ("drive_t6", "foundry_controller_t3"),
         ("drive_t7", "foundry_controller_t3"),
     ] {
         assert!(
@@ -201,6 +235,17 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
                 .iter()
                 .any(|r| { r.station == station && r.items_out.iter().any(|(k, _)| k == out) }),
             "{out} 缺少 {station} 流体配方"
+        );
+    }
+    // 六档控制板和驱动件在组件线上总装（`assembly_t6`）。
+    for piece in ["control_board_t6", "drive_t6"] {
+        let id = items.id(piece).unwrap();
+        assert!(
+            recipes
+                .makers(id)
+                .iter()
+                .any(|r| r.station == "component_line_controller_t6"),
+            "{piece} 缺少组件线配方"
         );
     }
     for tier in 4..=7u8 {
@@ -218,7 +263,7 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
 fn whole_machine_goods_and_key_late_lines_are_registered() {
     let (items, _) = mw_content::default_items().unwrap();
     let goods: Vec<&str> = mw_content::whole_machines::goods_keys().collect();
-    assert_eq!(goods.len(), 59, "whole_machines 厂内中间料/成品总数应为 59");
+    assert_eq!(goods.len(), 76, "whole_machines 厂内中间料/成品总数应为 76");
     for key in [
         "server_node",
         "rocket_sounding",

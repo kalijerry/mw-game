@@ -122,18 +122,29 @@ impl Audit {
             for h in [0.05, 0.35, 0.7, 0.95] {
                 let p = Vec3::new(cell.x as f32 + 0.5, cell.y as f32 + h, cell.z as f32 + 0.5);
                 let dir = (p - eye).normalize_or_zero();
-                if let Some(hit) = self.game.pick_far(eye, dir, 5.0) {
-                    let hit_cell = BlockPos::new(hit[0], hit[1], hit[2]);
-                    if hit_cell == at || self.game.machine_home(hit_cell) == at {
-                        return Some(p);
-                    }
+                if self.hits_firmly(at, eye, dir) {
+                    return Some(p);
                 }
             }
         }
         None
     }
 
-    fn window_open(&self) -> bool {
+    /// 准星稍偏一点仍点得中这台机器。视线正好擦着形状边缘时，实际朝向的舍入误差就会让它落空。
+    fn hits_firmly(&self, at: BlockPos, eye: Vec3, dir: Vec3) -> bool {
+        const OFF: f32 = 0.005;
+        [Vec3::ZERO, Vec3::Y, Vec3::NEG_Y, Vec3::Z, Vec3::NEG_Z]
+            .iter()
+            .all(|&side| {
+                let hit = self.game.pick_far(eye, dir + side * OFF, 5.0);
+                hit.is_some_and(|h| {
+                    let cell = BlockPos::new(h[0], h[1], h[2]);
+                    cell == at || self.game.machine_home(cell) == at
+                })
+            })
+    }
+
+    pub(super) fn window_open(&self) -> bool {
         !matches!(self.vui.ui.ui.screen, Screen::Hud) || self.vui.ui.ui.site_open()
     }
 

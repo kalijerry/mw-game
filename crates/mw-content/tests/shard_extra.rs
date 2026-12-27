@@ -44,17 +44,20 @@ const MAGIC: [(&str, usize, usize); 23] = [
     ("magic-life-essence-altar", 5, 13),
     ("magic-life-essence-gear", 30, 0),
     ("magic-misc", 9, 18),
-    ("magic-ritual-circles-1", 14, 7),
+    ("magic-ritual-circles-1", 31, 7),
     ("magic-ritual-circles-2", 5, 12),
     ("magic-wand-industrial-assembly", 15, 2),
 ];
 
+/// 要登记的条目；停用的只留在分片里。
 fn keys(groups: &[mw_content::shard_items::ShardGroup], kind: &str) -> Vec<String> {
+    let retired: BTreeSet<String> = mw_content::retired_keys().collect();
     groups
         .iter()
         .flat_map(|g| mw_content::shard::load_shard(g.json).unwrap().entries)
         .filter(|e| e.kind == kind)
         .map(|e| item_key(&e.id).to_owned())
+        .filter(|k| !retired.contains(k))
         .collect()
 }
 
@@ -85,28 +88,33 @@ fn items_and_placement_items_are_appended_with_chinese_names() {
     let before = known.len();
     let e = append_extra_items(&mut c, &known, ENDGAME_GROUPS).unwrap();
     let m = append_extra_items(&mut c, &known, MAGIC_GROUPS).unwrap();
-    // 终局 item 98 = 33+21+8+13+11+12，block 149 = 32+45+41+31。
-    // 魔法 23 组：item 180 = 各组 item 之和（组间无重复），block 129 = 各组 block 之和，其中 essence_pot、infusion_pedestal_center、infusion_pedestal_side 3 个由玩法模块声明，跳过。
-    // 故放置物品 129 - 3 = 126，跳过数为 3。
+    // 终局 item 98 = 33+21+8+13+11+12，block 143 = 32+45+41+31，再减去停用的 6 个。
+    // 魔法 23 组：item 197 = 各组 item 之和（组间无重复），block 129 = 各组 block 之和，其中 essence_pot、infusion_pedestal_center、infusion_pedestal_side 3 个由玩法模块声明，跳过。
+    // 故放置物品 129 - 3 = 126，跳过数为 3。停用的 18 个（见 shard_items/retired.rs）不再登记。
     assert_eq!(
         (e.items_added, e.placement_items_added, e.skipped),
-        (98, 149, 0)
+        (98, 143, 0)
     );
     assert_eq!(
         (m.items_added, m.placement_items_added, m.skipped),
-        (180, 126, 3)
+        (181, 124, 3)
     );
     let (reg, _) = c.build().unwrap();
-    assert_eq!(reg.len(), before + 98 + 149 + 180 + 126);
+    assert_eq!(reg.len(), before + 98 + 143 + 181 + 124);
     // 顺序：同表内先全部 item，再全部放置物品，保持分组内条目顺序。
     let mut expect = keys(ENDGAME_GROUPS, "item");
     expect.extend(keys(ENDGAME_GROUPS, "block"));
-    expect.extend(keys(MAGIC_GROUPS, "item"));
+    let retired: BTreeSet<String> = mw_content::shard_items::retired_keys().collect();
+    expect.extend(
+        keys(MAGIC_GROUPS, "item")
+            .into_iter()
+            .filter(|k| !retired.contains(k)),
+    );
     // 玩法模块声明的 3 个方块不登记，也没有放置物品。
     expect.extend(
         keys(MAGIC_GROUPS, "block")
             .into_iter()
-            .filter(|k| !DECLARED_BY_MODULE.contains(&k.as_str())),
+            .filter(|k| !DECLARED_BY_MODULE.contains(&k.as_str()) && !retired.contains(k)),
     );
     for (i, key) in expect.iter().enumerate() {
         assert_eq!(reg.id(key).unwrap().0 as usize, before + i, "{key}");
@@ -135,10 +143,16 @@ fn no_key_collides_with_industry_shards_or_each_other() {
             }
         }
     }
-    assert_eq!(all.len(), 98 + 149 + 180 + 129);
+    assert_eq!(all.len(), 98 + 143 + 181 + 127);
 }
 
-const CUBES: [&str; 2] = ["plant_hvac", "plant_esd_floor"];
+const CUBES: [&str; 5] = [
+    "plant_hvac",
+    "plant_esd_floor",
+    "flare_t3",
+    "waste_disposer_t3",
+    "generator_rare_earth_t3",
+];
 
 #[test]
 fn blocks_register_after_existing_ones_and_skip_known() {
@@ -146,13 +160,13 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     let base = reg.len();
     let first = register_extra_blocks(&mut reg, ENDGAME_GROUPS).unwrap();
     let second = register_extra_blocks(&mut reg, MAGIC_GROUPS).unwrap();
-    // 156 个终局方块（含跃迁门核心 warp_gate_core），加整件放下的大型设备；后者的数量从总表数，加设备不用改这里。
+    // 156 个终局方块（含跃迁门核心、四种引力加工设备、统筹台和厂务口），加整件放下的大型设备；后者的数量从总表数，加设备不用改这里。
     let whole: Vec<_> = mw_content::whole_machines::machine_keys().collect();
-    assert_eq!((first.len(), second.len()), (156 + whole.len(), 126));
+    assert_eq!((first.len(), second.len()), (156 + whole.len(), 124));
     // 能转向的各多三个朝向：大型设备里只有终端和天仪控制器是一格不转向的，终局方块里有致密压缩机、
     // 燃料合成机、冷却机、三档钻机和三型熔炉炉膛。头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
     let turning = { whole.iter() }
-        // 精密空调和防静电地板是机房外壳上的整格方块，没有造型，也不转向。
+        // 稀土发电机、精密空调、防静电地板、火炬和废料处理炉是整格方块，没有造型，也不转向。
         .filter(|k| {
             !k.starts_with("plant_terminal_")
                 && **k != "gyro_forge_controller"
@@ -161,7 +175,7 @@ fn blocks_register_after_existing_ones_and_skip_known() {
         .count();
     assert_eq!(
         reg.len(),
-        base + 156 + whole.len() + 126 + (turning + 9) * 3 + (7 * 7 * 4 - 1)
+        base + 156 + whole.len() + 124 + (turning + 9) * 3 + (7 * 7 * 4 - 1)
     );
     let blocks = extra_blocks(ENDGAME_GROUPS).unwrap();
     assert_eq!(reg.lookup(&blocks[0].id).unwrap().0 as usize, base);

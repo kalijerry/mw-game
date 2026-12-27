@@ -16,15 +16,20 @@ pub fn quiet_zones(sim: &World) -> Vec<([Coord; 3], u32)> {
         .collect()
 }
 
-/// 润泽仪式正在保湿的区域：（中心，半径）。农田宿主每步取一次。
+/// 润泽仪式与生质灌溉装置正在保湿的区域。农田宿主每步取一次。
 pub fn wet_zones(sim: &World) -> Vec<([Coord; 3], u32)> {
-    let Some((_, views)) = sim.snapshot::<SiteViews<AltarView>>() else {
-        return Vec::new();
-    };
-    views
-        .iter()
+    sim.snapshot::<SiteViews<AltarView>>()
+        .into_iter()
+        .flat_map(|(_, views)| views.iter())
         .filter(|(_, v)| v.wet_left_ms > 0)
         .map(|(p, v)| ([p.x, p.y, p.z], v.wet_radius))
+        .chain(
+            sim.snapshot::<SiteViews<mw_mod_magic::CoreView>>()
+                .into_iter()
+                .flat_map(|(_, cores)| cores.iter())
+                .filter(|(_, core)| core.irrigating)
+                .map(|(p, _)| ([p.x, p.y, p.z], 3)),
+        )
         .collect()
 }
 

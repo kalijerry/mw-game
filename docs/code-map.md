@@ -9,7 +9,7 @@
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
 | `mw-actions` | 编排层：把一个玩家操作拆给若干领域，核对后一次性应用 | [src/lib.rs](../crates/mw-actions/src/lib.rs) | kalijerry |
-| `mw-agent` | 无窗口代理宿主：不开窗口与图形设备，按固定步长推进 `mw-play` 一局游戏，通过 JSON 命令协议（标准输入输出脚本回放或遥测探针扩展）供自动化与 AI 代理驱动 | [src/lib.rs](../client/agent/src/lib.rs) |  |
+| `mw-agent` | 无窗口代理宿主：不开窗口与图形设备，按固定步长推进 `mw-play` 一局游戏，通过 JSON 命令协议（标准输入输出脚本回放或遥测探针扩展）供自动化与 AI 代理驱动 | [src/lib.rs](../client/agent/src/lib.rs) | kalijerry |
 | `mw-android` | 安卓入口：把安装包里的资源解到应用自己的目录，再启动客户端 | [src/lib.rs](../client/android/src/lib.rs) | kalijerry |
 | `mw-autoplay` | 自动玩家：不开窗口，像真人一样用键鼠输入和背包点选把一局生存从空手往后推，记下每一步花的游戏时间、点击次数、等待和卡住的原因 | [src/lib.rs](../client/autoplay/src/lib.rs) | kalijerry |
 | `mw-desktop` | 客户端程序本体：窗口、标题界面和游戏局 | [src/lib.rs](../client/desktop/src/lib.rs) | kalijerry |
@@ -35,7 +35,7 @@
 | `mw-net` | 客户端联机会话门面：在独立后台线程运行异步网络协议，对外暴露非阻塞轮询接口 | [src/lib.rs](../client/net/src/lib.rs) | kalijerry |
 | `mw-net-glue` | 游戏层（`mw-play`）和会话层（`mw-net`）之间的换算 | [src/lib.rs](../client/glue/src/lib.rs) | kalijerry |
 | `mw-network` | 加密联机：探测、公共区块和玩家场景同步 | [src/lib.rs](../network/src/lib.rs) | kalijerry |
-| `mw-optrace` | 联机操作追踪：一次操作从按键到画面生效的每一步时刻 | [src/lib.rs](../crates/mw-optrace/src/lib.rs) | kalijerry |
+| `mw-optrace` | 联机操作追踪：一次操作从按键到画面生效的每一步时刻 | [src/lib.rs](../crates/mw-optrace/src/lib.rs) |  |
 | `mw-player-db` | 把联机玩家分片存进本地嵌入式数据库，每世界一库（#1238） | [src/lib.rs](../crates/mw-player-db/src/lib.rs) | kalijerry |
 | `mw-player-store` | 联机权威端的单维玩家检查点 | [src/lib.rs](../crates/mw-player-store/src/lib.rs) | kalijerry |
 | `mw-portmap` | 请家用路由器把一个端口转给本机（UPnP IGD 或 NAT-PMP），关服时撤掉 | [src/lib.rs](../crates/mw-portmap/src/lib.rs) | kalijerry |
@@ -51,17 +51,17 @@
 | --- | --- | --- | --- |
 | `mw-chronicle` | 基地变更年表 | [src/lib.rs](../crates/mw-chronicle/src/lib.rs) | kalijerry |
 | `mw-coord` | 世界格子坐标的统一类型、水平上限和读写格式 | [src/lib.rs](../crates/mw-coord/src/lib.rs) | kalijerry |
-| `mw-expedition` | 废城探险的规则库与第一张固定地图（#1879 第一块） | [src/lib.rs](../crates/mw-expedition/src/lib.rs) | kalijerry |
+| `mw-expedition` | 废城探险的规则库与第一张固定地图（#1879 第一块与 Wave 3 规则扩展） | [src/lib.rs](../crates/mw-expedition/src/lib.rs) | kalijerry |
 | `mw-fluidfield` | 地下流体田：每块田的种类、初始储量和基础产率，产率随储量衰减，停抽后缓慢恢复 | [src/lib.rs](../crates/mw-fluidfield/src/lib.rs) | kalijerry |
 | `mw-hamlet` | 自然生成的小村：三间小屋围着一口井，立在一小块整平的草地上 | [src/lib.rs](../crates/mw-hamlet/src/lib.rs) |  |
-| `mw-mainline` | 底座四幕主线纯规则库：常量、4×5 裂隙门校验、圣所定位与门座、界核守卫首领战及通关账本 | [src/lib.rs](../crates/mw-mainline/src/lib.rs) |  |
+| `mw-mainline` | 底座四幕主线纯规则库：常量、4×5 裂隙门校验、圣所定位与门座、界核守卫首领战及通关账本 | [src/lib.rs](../crates/mw-mainline/src/lib.rs) | kalijerry |
 | `mw-map` | 俯视地图：按列记住地表、渲染成小地图与全屏地图的像素，并提供聊天坐标解析和只读叠加标记投影 | [src/lib.rs](../crates/mw-map/src/lib.rs) | kalijerry |
 | `mw-map-world` | 把体素世界换成地图列数据 | [src/lib.rs](../crates/mw-map-world/src/lib.rs) | kalijerry |
 | `mw-maptile` | 网页地图用的列数据瓦片 | [src/lib.rs](../crates/mw-maptile/src/lib.rs) | kalijerry |
 | `mw-mod-blocks` | 方块状态与形状接线：把 `mw_items` 里门、活板、栅栏门、布帘等规则模块接到方块表 | [src/lib.rs](../crates/mw-mod-blocks/src/lib.rs) | kalijerry |
 | `mw-mod-chronicle` | 基地年表与只读外部通道 | [src/lib.rs](../crates/mw-mod-chronicle/src/lib.rs) | kalijerry |
 | `mw-mod-environment` | 环境域：时间与天气的唯一写者，状态域 `base:environment` v1 | [src/lib.rs](../crates/mw-mod-environment/src/lib.rs) | kalijerry |
-| `mw-mod-expedition` | 废城探险的接线模块：安全站登记台、泵站控制台、维修间物资柜三种站点 | [src/lib.rs](../crates/mw-mod-expedition/src/lib.rs) | kalijerry |
+| `mw-mod-expedition` | 废城探险的接线模块：安全站登记台、泵站控制台、维修间物资柜三种站点 | [src/lib.rs](../crates/mw-mod-expedition/src/lib.rs) |  |
 | `mw-mod-fluidfield` | 地下流体田与抽取设备 | [src/lib.rs](../crates/mw-mod-fluidfield/src/lib.rs) | kalijerry |
 | `mw-mod-survey` | 勘探图层接线 | [src/lib.rs](../crates/mw-mod-survey/src/lib.rs) | kalijerry |
 | `mw-mod-terrain` | 地形域：唯一写格子的规则 | [src/lib.rs](../crates/mw-mod-terrain/src/lib.rs) | kalijerry |
@@ -112,7 +112,7 @@
 | `mw-chat` | 聊天框与斜杠命令：消息记录、输入行编辑、命令解析和补全 | [src/lib.rs](../client/chat/src/lib.rs) | kalijerry |
 | `mw-cheats` | 创造和调试指令的语法、取值范围与规则，单机与服务端共用 | [src/lib.rs](../crates/mw-cheats/src/lib.rs) | kalijerry |
 | `mw-hudlayout` | 界面层叠与遮挡框架：给屏幕上所有界面元素定统一的层级，并在摆放时避开彼此 | [src/lib.rs](../client/hudlayout/src/lib.rs) | kalijerry |
-| `mw-inspector` | 引擎调试器窗口：看时间线录制、找卡顿原因、对比两份录制、看两次运行从哪一刻起不一样 | [src/main.rs](../client/inspector/src/main.rs) | kalijerry |
+| `mw-inspector` | 引擎调试器窗口：看时间线录制、找卡顿原因、对比两份录制、看两次运行从哪一刻起不一样 | [src/main.rs](../client/inspector/src/main.rs) |  |
 | `mw-keymap` | 按键动作登记表与冲突规则 | [src/lib.rs](../crates/mw-keymap/src/lib.rs) | kalijerry |
 | `mw-mod-camera` | 监控探头与监控屏：各是一格一个站点的接线模块，规则与设置文本都在这里，单机与服务端共用 | [src/lib.rs](../crates/mw-mod-camera/src/lib.rs) | kalijerry |
 | `mw-ui` | 与渲染器无关的游戏界面 | [src/lib.rs](../crates/mw-ui/src/lib.rs) | kalijerry |
@@ -127,7 +127,7 @@
 | `mw-combat` | 整数战斗规则 | [src/lib.rs](../crates/mw-combat/src/lib.rs) | kalijerry |
 | `mw-diet` | 饮食与本地厨房的确定性规则 | [src/lib.rs](../crates/mw-diet/src/lib.rs) | kalijerry |
 | `mw-enchant` | 铭刻附魔纯规则库：词条目录、词条共鸣、环境共鸣阵扫描、确定性三路线预览、融合/拓印/祛魔计划校验、`ench.v1` 二进制编解码与只读外部加值钩子 | [src/lib.rs](../crates/mw-enchant/src/lib.rs) | HOTXIANG |
-| `mw-fauna` | 野生动物表与出没规则：有哪些野生动物、体型步速、打倒掉什么、住在哪些生态、哪一列区块刷一群 | [src/lib.rs](../crates/mw-fauna/src/lib.rs) |  |
+| `mw-fauna` | 野生动物表与出没规则：有哪些野生动物、体型步速、打倒掉什么、住在哪些生态、哪一列区块刷一群 | [src/lib.rs](../crates/mw-fauna/src/lib.rs) | kalijerry |
 | `mw-gear` | 组装工具的无图形核心：材料、部件、性能公式、损坏与修复、浇铸记账 | [src/lib.rs](../crates/mw-gear/src/lib.rs) | kalijerry |
 | `mw-individual` | 带基因组的个体物品：种子、幼体、样本载体共用的附加数据约定 | [src/lib.rs](../crates/mw-individual/src/lib.rs) | kalijerry |
 | `mw-mod-actors` | 基础生物域接线模块：编号、名称映射、位姿、停放桶、移动余数与推进时刻 | [src/lib.rs](../crates/mw-mod-actors/src/lib.rs) | kalijerry |
@@ -137,10 +137,11 @@
 | `mw-mod-player` | 玩家域接线模块（背包段）：两套背包、模式、选中格、权威位姿与个人重生点 | [src/lib.rs](../crates/mw-mod-player/src/lib.rs) | kalijerry |
 | `mw-mod-vitals` | 体征域：每个玩家的生命、氧气、死亡序号与自然回复计时 | [src/lib.rs](../crates/mw-mod-vitals/src/lib.rs) | kalijerry |
 | `mw-mod-waypoints` | 路标接线：每个玩家一本路标簿，规则取自 `mw_items::tools_map_waypoints`，单机与服务端共用 | [src/lib.rs](../crates/mw-mod-waypoints/src/lib.rs) | kalijerry |
+| `mw-omni` | 万象仪的能力规则：带在身上能飞、不掉饱食、不摔伤，空中失去后缓降到地面；插入核心解锁复制样本和随身打开库网（见 `Record`） | [src/lib.rs](../crates/mw-omni/src/lib.rs) | kalijerry |
 | `mw-player` | 第一人称玩家手感：固定步长移动、体素碰撞、射线、挖掘、放置和快捷栏 | [src/lib.rs](../crates/mw-player/src/lib.rs) | kalijerry |
 | `mw-vitals` | 玩家生命值、氧气和伤害规则：整数点数、整数毫秒，不依赖任何包 | [src/lib.rs](../crates/mw-vitals/src/lib.rs) | kalijerry |
 | `mw-voyage` | 远行：生存里去外域采矿并运回家的规则 | [src/lib.rs](../crates/mw-voyage/src/lib.rs) | kalijerry |
-| `mw-weapon-training` | 独立训练局按游戏时刻处理观察点名、炮手确认、逐口放行和翻牌记账 | [src/lib.rs](../crates/mw-weapon-training/src/lib.rs) |  |
+| `mw-weapon-training` | 独立训练局按游戏时刻处理观察点名、炮手确认、逐口放行和翻牌记账 | [src/lib.rs](../crates/mw-weapon-training/src/lib.rs) | kalijerry |
 | `mw-wear` | 工具与装备的耐久磨损 | [src/lib.rs](../crates/mw-wear/src/lib.rs) | kalijerry |
 
 ## 物品、建造与内容
@@ -161,6 +162,7 @@
 | `mw-mod-research` | 研究解锁图与能级成长接线模块 | [src/lib.rs](../crates/mw-mod-research/src/lib.rs) | kalijerry |
 | `mw-mod-structure` | 多方块结构识别与内容分片认领接线模块 | [src/lib.rs](../crates/mw-mod-structure/src/lib.rs) | kalijerry |
 | `mw-payload` | 方块实体与物品之间搬运内容的接口：箱子拆下来带着里面的东西，放下去再还原 | [src/lib.rs](../crates/mw-payload/src/lib.rs) | kalijerry |
+| `mw-quest` | 任务书规则：章节文件格式、默认与自定义的叠加合并，以及团队进度账本 | [src/lib.rs](../crates/mw-quest/src/lib.rs) | kalijerry |
 | `mw-research` | 研究解锁：首次物品可达性和整数产出条件 | [src/lib.rs](../crates/mw-research/src/lib.rs) | kalijerry |
 | `mw-sandbox` | 基础沙盒的内容 | [src/lib.rs](../crates/mw-sandbox/src/lib.rs) | kalijerry |
 | `mw-sculpt` | 无头体素雕刻规则库：选区、几何、模式、遮罩、剪贴板、历史撤销与笔刷会话 | [src/lib.rs](../crates/mw-sculpt/src/lib.rs) |  |
@@ -173,14 +175,18 @@
 
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
+| `mw-beam` | 束流：一条束线由直线注入段和可选的储存环组成，算出到终端还剩多少束、能量多高，以及哪种终端用得上 | [src/lib.rs](../crates/mw-beam/src/lib.rs) |  |
+| `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) | kalijerry |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
 | `mw-high-bay` | 立体仓库：货架格、入库台、出库台，一台堆垛机在巷道里一趟一趟地存取 | [src/lib.rs](../crates/mw-high-bay/src/lib.rs) | kalijerry |
+| `mw-tether` | 轨道升降机规则：缆绳分段试验、爬升器班次和会车、沿线供能（还没接进游戏） | [src/lib.rs](../crates/mw-tether/src/lib.rs) | kalijerry |
 | `mw-industry` | 单压机、单装配机的确定性工业参考模型 | [src/lib.rs](../crates/mw-industry/src/lib.rs) | kalijerry |
 | `mw-launch` | 发射场的规则：火箭由转运车送上发射台，加注、倒计时、升空，返回舱和助推级按时回来 | [src/lib.rs](../crates/mw-launch/src/lib.rs) | kalijerry |
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |
+| `mw-mod-beam` | 世界里的束线：认出离子源、管道、磁铁和终端，沿着方块追一遍，告诉宿主哪些终端收得到束 | [src/lib.rs](../crates/mw-mod-beam/src/lib.rs) |  |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |
@@ -189,7 +195,7 @@
 | `mw-mod-launch` | 发射场的接线模块：在世界里认出发射台、塔架、转运坞和发射控制台，配成一套 | [src/lib.rs](../crates/mw-mod-launch/src/lib.rs) | kalijerry |
 | `mw-mod-machine` | 加工机器、熔炉与冷却架接线模块 | [src/lib.rs](../crates/mw-mod-machine/src/lib.rs) | kalijerry |
 | `mw-mod-plant` | 巨型工厂厂房的接线模块：在世界里认出厂房终端，成形后按游戏时间运转整厂 | [src/lib.rs](../crates/mw-mod-plant/src/lib.rs) | kalijerry |
-| `mw-mod-powerplant` | 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、等离子涡轮、聚变环，以及厂房尺寸的池式大堆芯与整机汽轮机组 | [src/lib.rs](../crates/mw-mod-powerplant/src/lib.rs) | kalijerry |
+| `mw-mod-powerplant` | 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、等离子涡轮、聚变环、燃料电池，以及厂房尺寸的池式大堆芯与整机汽轮机组 | [src/lib.rs](../crates/mw-mod-powerplant/src/lib.rs) | kalijerry |
 | `mw-mod-reactor` | 游戏中的五行五列棋盘、富集燃料设备和环形机组 | [src/lib.rs](../crates/mw-mod-reactor/src/lib.rs) | kalijerry |
 | `mw-mod-seaport` | 港口的接线模块：在世界里认出码头调度台和岸桥，配成航线 | [src/lib.rs](../crates/mw-mod-seaport/src/lib.rs) | kalijerry |
 | `mw-mod-thermal` | 锅炉、汽轮机、燃料与可再生发电接线模块 | [src/lib.rs](../crates/mw-mod-thermal/src/lib.rs) | kalijerry |
@@ -201,6 +207,8 @@
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |
 | `mw-thermal` | 发电、流体预算和日照的整数计算 | [src/lib.rs](../crates/mw-thermal/src/lib.rs) | kalijerry |
+| `mw-works` | 全厂统筹的规则：统筹台把一张总单拆到同一张库网里的各座厂房，再盯着最慢的一环补产 | [src/lib.rs](../crates/mw-works/src/lib.rs) | kalijerry |
+| `mw-yield` | 精密产品的良率：一批里出多少合格品，只由开工时的加工条件决定，不掷随机数 | [src/lib.rs](../crates/mw-yield/src/lib.rs) | kalijerry |
 
 ## 电力
 
@@ -258,13 +266,13 @@
 | `mw-fleet` | 车队：把世界里相连的方块变成载具，停稳后再放回去 | [src/lib.rs](../crates/mw-fleet/src/lib.rs) |  |
 | `mw-forge-ring` | 熔星炉外面能走人的大环：摆在哪、怎么转、铺什么方块 | [src/lib.rs](../crates/mw-forge-ring/src/lib.rs) | kalijerry |
 | `mw-mod-blast` | 爆炸域：引信、连锁和冲击波，状态域 `base:blast` v1 | [src/lib.rs](../crates/mw-mod-blast/src/lib.rs) | kalijerry |
-| `mw-mod-voxel-sim` | 物理域：流体与下落、支撑的待查队列、到期时刻和欠时，状态域 `base:voxel_sim` v1 | [src/lib.rs](../crates/mw-mod-voxel-sim/src/lib.rs) |  |
+| `mw-mod-voxel-sim` | 物理域：流体与下落、支撑的待查队列、到期时刻和欠时，状态域 `base:voxel_sim` v1 | [src/lib.rs](../crates/mw-mod-voxel-sim/src/lib.rs) | kalijerry |
 | `mw-motion` | 会动的空间：给定游戏时间，直接算出它在哪、转到哪、有多快 | [src/lib.rs](../crates/mw-motion/src/lib.rs) | kalijerry |
 | `mw-passengers` | 生物和没人开的小载具在会动的空间里：踏上甲板、站在上面、滑动、离开 | [src/lib.rs](../crates/mw-passengers/src/lib.rs) |  |
 | `mw-physics` | 底座统一物理规则库：多星球重力场、固定时间步、参考系惯性项与共享契约类型 | [src/lib.rs](../crates/mw-physics/src/lib.rs) | HOTXIANG |
 | `mw-ring` | 环面坐标：把一座竖直大环的整张表皮摊平成两个方向都首尾相接的方格地 | [src/lib.rs](../crates/mw-ring/src/lib.rs) | kalijerry |
 | `mw-space` | 附着空间：主世界之外、自带一套静止方块格子的空间，例如能走上去的大环和载具 | [src/lib.rs](../crates/mw-space/src/lib.rs) | kalijerry |
-| `mw-space-fall` | 附着空间（轨道大环、旋转居住舱、方块载具）重力方块真实物理下落纯规则库 | [src/lib.rs](../crates/mw-space-fall/src/lib.rs) |  |
+| `mw-space-fall` | 附着空间（轨道大环、旋转居住舱、方块载具）重力方块真实物理下落纯规则库 | [src/lib.rs](../crates/mw-space-fall/src/lib.rs) | kalijerry |
 | `mw-space-store` | 附着空间里的方块：存放、成批搬运和存档 | [src/lib.rs](../crates/mw-space-store/src/lib.rs) | kalijerry |
 | `mw-space-walk` | 人在附着空间里：看到什么方块、跟着谁走、怎么上下、被撞到怎么让开 | [src/lib.rs](../crates/mw-space-walk/src/lib.rs) |  |
 | `mw-vehicle` | 方块拼成的载具：把一堆方块当成一个有重量、重心、浮力和升力的整体来推进 | [src/lib.rs](../crates/mw-vehicle/src/lib.rs) |  |
@@ -276,11 +284,11 @@
 | --- | --- | --- | --- |
 | `mw-bench` | 无图形模拟部件的回放与基准约定 | [src/lib.rs](../crates/mw-bench/src/lib.rs) | kalijerry |
 | `mw-crashdump` | 崩溃时的内存转储（minidump），仅用于本地调试 | [src/lib.rs](../crates/mw-crashdump/src/lib.rs) | kalijerry |
-| `mw-mcp` | MCP（模型上下文协议）服务：把游戏内探针的遥测数据与代理控制工具交给 AI | [src/lib.rs](../apps/mw-mcp/src/lib.rs) |  |
+| `mw-mcp` | MCP（模型上下文协议）服务：把游戏内探针的遥测数据与代理控制工具交给 AI | [src/lib.rs](../apps/mw-mcp/src/lib.rs) | kalijerry |
 | `mw-playtest` | 真实玩家试玩系统的纯数据契约包 | [src/lib.rs](../crates/mw-playtest/src/lib.rs) |  |
 | `mw-rehearsal` | 离线预演：把工厂拍成一份只读快照，在另一处用**同一套工业规则**往后推演 | [src/lib.rs](../crates/mw-rehearsal/src/lib.rs) | kalijerry |
 | `mw-rehearsal-web` | 浏览器里的离线预演：C 接口，不需要 `wasm-bindgen`，接线见 `web/rehearsal-worker.js` | [src/lib.rs](../apps/mw-rehearsal-web/src/lib.rs) | kalijerry |
-| `mw-sampler` | 进程内采样器：按固定频率记下正在占用处理器的线程的调用栈 | [src/lib.rs](../crates/mw-sampler/src/lib.rs) | kalijerry |
+| `mw-sampler` | 进程内采样器：按固定频率记下正在占用处理器的线程的调用栈 | [src/lib.rs](../crates/mw-sampler/src/lib.rs) |  |
 | `mw-seed-preview` | 浏览器里的种子预览：编成 WebAssembly，按世界种子返回俯视地图瓦片 | [src/lib.rs](../apps/mw-seed-preview/src/lib.rs) | kalijerry |
 | `mw-stack` | 抓取当前线程的调用栈地址，写成与机器无关的“模块＋偏移” | [src/lib.rs](../crates/mw-stack/src/lib.rs) | kalijerry |
 | `mw-symbolize` | 把崩溃报告、采样结果或一串地址还原成函数和行号 | [src/main.rs](../apps/mw-symbolize/src/main.rs) | kalijerry |

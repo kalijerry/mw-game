@@ -4,7 +4,10 @@ mod blocks_save;
 mod choices;
 mod diagnose;
 mod haste;
+mod overview;
+mod precision;
 mod regions;
+mod researched;
 mod share;
 pub use haste::HasteZone;
 use mw_content::default_items;
@@ -14,6 +17,7 @@ use mw_machine::ItemId;
 use mw_machine::{Factory, Machine, Plant, Recipe};
 use mw_power::{FlowAllocator, Grid, GridSpec};
 use mw_world::{BlockPos, BlockRegistry};
+pub use overview::{MachineOverview, MachineStall};
 mod set_recipe_choice;
 
 /// 一个机器一次最多自动排的批数。
@@ -26,6 +30,7 @@ pub struct Workshop {
     content: Content,
     chem: Content,
     choices: std::sync::Arc<choices::Choices>,
+    research: researched::Research,
     selector: std::sync::Arc<mw_machine::OrderSelector>,
     items: ItemRegistry,
     pub(crate) pages: mw_machine::BlockPages,
@@ -64,7 +69,9 @@ impl Workshop {
         power.install(&mut factory);
         crate::glow::alias_glow_blocks(&mut factory, blocks);
         factory.register_bodies(blocks);
-        let defaults = auto_marks::default_ids(&items, recipes)?;
+        let research = researched::Research::new(recipes);
+        let mut defaults = auto_marks::default_ids(&items, recipes)?;
+        defaults.retain(|id| !research.all().contains(id));
         let choices = choices::Choices::new(
             [
                 &mut content,
@@ -75,15 +82,21 @@ impl Workshop {
             ],
             &defaults,
             &auto_marks::manual_ids(recipes),
+            &research.all(),
         );
+        let choices = choices.graded(precision::Precision::new(
+            &items,
+            mw_content::precision::GRADED,
+        ));
         let choices = share::shared(choices);
-        let picker = choices.clone();
+        let selector = researched::selector(&choices, &research);
         Ok(Self {
             factory,
             content,
             chem,
             choices,
-            selector: std::sync::Arc::new(move |_, machine| picker.order(machine)),
+            research,
+            selector,
             items,
             pages: Default::default(),
             haste: Default::default(),
@@ -189,7 +202,8 @@ impl Workshop {
 
     /// 该位置机器所在方块能跑的全部配方，按配方表顺序。没有机器时为空。
     pub fn recipes_at(&self, pos: BlockPos) -> Vec<Recipe> {
-        self.read_machine(pos, |m| self.choices.recipes(m).to_vec())
+        let open = self.research.open();
+        self.read_machine(pos, |m| self.choices.recipes(m, open).cloned().collect())
             .unwrap_or_default()
     }
 
@@ -200,8 +214,10 @@ impl Workshop {
 
     /// 该位置的机器放进 `item` 时自动会做的配方（默认配方）。没有机器或不能加工该料为 `None`。
     pub fn default_recipe_at(&self, pos: BlockPos, item: u32) -> Option<u32> {
-        self.read_machine(pos, |m| self.choices.default_for(m, item))
-            .flatten()
+        self.read_machine(pos, |m| {
+            self.choices.default_for(m, item, self.research.open())
+        })
+        .flatten()
     }
 }
 

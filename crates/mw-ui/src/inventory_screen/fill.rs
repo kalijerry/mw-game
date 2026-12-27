@@ -76,7 +76,7 @@ fn find_chain_craftable(
     if deficits.is_empty() {
         return Vec::new();
     }
-    let avail = available_counts(snap);
+    let avail = available_counts(data.items, snap);
     let mut out = Vec::new();
     for d in deficits {
         let can = data.recipes.makers(d.item).into_iter().any(|sub| {

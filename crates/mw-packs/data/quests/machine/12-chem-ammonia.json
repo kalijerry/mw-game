@@ -1,0 +1,868 @@
+{
+ "chapters": [
+  {
+   "id": "machine:chem_ammonia",
+   "title": {
+    "zh": "合成氨与硝化",
+    "en": "Ammonia and nitration"
+   },
+   "group": {
+    "zh": "化工",
+    "en": "Chemistry"
+   },
+   "icon": "fertilizer",
+   "order": 111
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:hydrogen_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "制氢",
+    "en": "Hydrogen"
+   },
+   "desc": {
+    "zh": "合成氨三份氢配一份氮。电解水直接出氢和氧，没电富余时也可用轻气重整。",
+    "en": "Ammonia takes three parts hydrogen to one nitrogen. Split water, or reform light gas to save power."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "electrolyzer_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:nitrogen_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "分离空气",
+    "en": "Split air"
+   },
+   "desc": {
+    "zh": "空分机不耗料，出氮和氧。氮去合成氨，氧去烧硫和氧化氨。",
+    "en": "The air separator needs no feed. Nitrogen goes to synthesis, oxygen to sulfur and ammonia oxidation."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "air_separator_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:first_fertilizer",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "第一批肥料",
+    "en": "First fertilizer"
+   },
+   "desc": {
+    "zh": "氨配硝酸一批出八份肥料，配硫酸出六份但少一道氧化。",
+    "en": "Ammonia with nitric acid gives 8 fertilizer; with sulfuric acid 6, but skips the oxidation step."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:hydrogen_supply",
+    "machine:nitrogen_supply",
+    "machine:contact_catalyst"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fertilizer",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nitration",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "混酸硝化",
+    "en": "Nitration"
+   },
+   "desc": {
+    "zh": "硝酸加硫酸硝化煤粉得硝化中间体。出来的废酸要用石灰石中和，不处理会堵住出口。",
+    "en": "Mixed acid nitrates coal dust. Neutralize the spent acid with limestone or the output backs up."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:first_fertilizer"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "nitro_compound",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:nitro_blasting",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "硝化炸药",
+    "en": "Nitrated blasting charge"
+   },
+   "desc": {
+    "zh": "硝化中间体配沙在工作台做炸药，一次八个，适合开大坑。",
+    "en": "Nitro compound and sand craft eight charges at once, for large excavations."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:nitration"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "tnt",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ]
+  },
+  {
+   "id": "machine:fertilizer_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "长期供肥",
+    "en": "Fertilizer order"
+   },
+   "desc": {
+    "zh": "成片农场要肥料不断。定期交一批，检查氢、氮和催化剂哪样先断。",
+    "en": "Large farms need steady fertilizer. Ship batches and watch which of hydrogen, nitrogen or catalyst runs out."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:first_fertilizer"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fertilizer",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ]
+  },
+  {
+   "id": "machine:nitro_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "长期交硝化料",
+    "en": "Nitro order"
+   },
+   "desc": {
+    "zh": "硝化线稳定后定期交货，废酸和石灰石要一起跟上。",
+    "en": "Once nitration runs steadily, ship batches; limestone for the spent acid has to keep pace."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:nitration"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "nitro_compound",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:make_hydrogen",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "攒氢",
+    "en": "Collect hydrogen"
+   },
+   "desc": {
+    "zh": "合成氨要大量的氢。电解水、盐水电解和轻气重整都算。",
+    "en": "Ammonia eats a lot of hydrogen. Water splitting, brine cells and light gas reforming all count."
+   },
+   "pos": [
+    1,
+    -1
+   ],
+   "requires": [
+    "machine:hydrogen_supply"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrogen",
+     "count": 12000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:make_nitrogen",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "攒氮",
+    "en": "Collect nitrogen"
+   },
+   "desc": {
+    "zh": "空分机出的气里大部分是氮，氧的那一路也要接走，否则停机。",
+    "en": "Air separation yields mostly nitrogen. Drain the oxygen outlet too or the unit stops."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:nitrogen_supply"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:nitrogen",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:make_ammonia",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "合成氨",
+    "en": "Synthesize ammonia"
+   },
+   "desc": {
+    "zh": "三份氢一份氮加催化剂出两份氨，去处是肥料和硝酸。",
+    "en": "Three hydrogen, one nitrogen and a catalyst give two ammonia, feeding fertilizer and nitric acid."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:make_hydrogen",
+    "machine:make_nitrogen",
+    "machine:contact_catalyst"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:ammonia",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:make_nitric",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "氨氧化",
+    "en": "Oxidize ammonia"
+   },
+   "desc": {
+    "zh": "氨和氧一比一加催化剂出硝酸，和硫酸混合后做硝化。",
+    "en": "Ammonia and oxygen over a catalyst make nitric acid; mixed with sulfuric acid it nitrates."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:make_ammonia"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:nitric_acid",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:ammonia_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "氨不断线",
+    "en": "Keep ammonia flowing"
+   },
+   "desc": {
+    "zh": "氨同时供肥料和硝酸。氢最容易不够，先扩制氢。",
+    "en": "Ammonia serves both fertilizer and nitric acid. Hydrogen usually runs short first."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "machine:make_ammonia"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:ammonia",
+     "count": 32000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nitric_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "硝酸备货",
+    "en": "Nitric acid stock"
+   },
+   "desc": {
+    "zh": "肥料和硝化都从硝酸罐取料，保持罐里有存量。",
+    "en": "Fertilizer and nitration both draw from the nitric acid tank; keep it stocked."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "machine:make_nitric"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:nitric_acid",
+     "count": 32000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:coke_gasify",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "焦炭造气",
+    "en": "Gasify coke"
+   },
+   "desc": {
+    "zh": "焦炭通水和氧出煤气化气。这条制氢路省电，用焦炭换掉大排电解槽。",
+    "en": "Coke with water and oxygen makes syngas. This hydrogen route trades coke for rows of electrolyzers."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "machine:reactor",
+    "machine:nitrogen_supply"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:syngas",
+     "count": 6000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:water_shift",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "变换",
+    "en": "Water-gas shift"
+   },
+   "desc": {
+    "zh": "气化气再加水做变换，多出一截氢，同时带出要脱掉的碳气。",
+    "en": "Adding water shifts syngas toward hydrogen and leaves carbon gas to be scrubbed out."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "machine:coke_gasify"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:shifted_gas",
+     "count": 8000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:decarbonation",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "碱洗脱碳",
+    "en": "Lye scrubbing"
+   },
+   "desc": {
+    "zh": "变换气过碱块脱碳，留下氢气和纯碱。碱从盐水电解来，两条线从此互相牵着。",
+    "en": "Lye scrubs the shifted gas, leaving hydrogen and soda ash. The lye ties this route to brine cells."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "machine:water_shift",
+    "machine:first_lye"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:soda_ash",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "lye",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:soda_glass",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "纯碱熔玻璃",
+    "en": "Soda glass"
+   },
+   "desc": {
+    "zh": "纯碱给沙子助熔，装配机一份碱四份沙出六块玻璃，脱碳的副产有了去处。",
+    "en": "Soda ash fluxes sand: an assembler turns one ash and four sand into six glass."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "machine:decarbonation"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:glass",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sand",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:coal_hydrogen_scale",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "煤制氢上量",
+    "en": "Coal hydrogen at scale"
+   },
+   "desc": {
+    "zh": "造气、变换、脱碳各开一台接力，焦炭、氧和碱哪样断了整条都停。",
+    "en": "Run one controller per step; if coke, oxygen or lye runs short, the whole train stops."
+   },
+   "pos": [
+    5,
+    4
+   ],
+   "requires": [
+    "machine:decarbonation"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:syngas",
+     "count": 48000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "lye",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:pressure_loop",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "升压合成回路",
+    "en": "Pressure synthesis loop"
+   },
+   "desc": {
+    "zh": "四档控制器不放催化剂也能合成氨，更快但更费电。催化剂紧还是电紧，自己选。",
+    "en": "A tier 4 controller makes ammonia with no catalyst, faster but hungrier. Choose what you can spare."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:make_ammonia"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "chem_controller_t4",
+      "chem_controller_t5",
+      "chem_controller_t6"
+     ]
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:ammonia",
+     "count": 16000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:absorption_tower",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "硝酸吸收塔",
+    "en": "Absorption tower"
+   },
+   "desc": {
+    "zh": "四档控制器手动选吸收塔做法，同样的硝酸少用四分之一的氨，但要备足氧。",
+    "en": "A tier 4 controller can be set to tower absorption: a quarter less ammonia per batch, oxygen kept full."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:make_nitric"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "chem_controller_t4",
+      "chem_controller_t5",
+      "chem_controller_t6"
+     ]
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:nitric_acid",
+     "count": 16000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rocket_oxidizer",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "远行氧化剂",
+    "en": "Voyage oxidizer"
+   },
+   "desc": {
+    "zh": "浓硝酸加氧配成远行燃料用的氧化剂，出远门前备好。",
+    "en": "Nitric acid and oxygen make the oxidizer that voyage fuel needs; stock it before leaving."
+   },
+   "pos": [
+    5,
+    3
+   ],
+   "requires": [
+    "machine:make_nitric"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:oxidizer",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:bone_acid",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "骨粉制磷酸",
+    "en": "Phosphoric acid from bone"
+   },
+   "desc": {
+    "zh": "骨粉加硫酸和水出磷酸，同时副产石膏。石膏没接走机器会停，做墙或送处理炉。",
+    "en": "Bone meal, sulfuric acid and water give phosphoric acid and gypsum. Take the gypsum away or the reactor stops."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "requires": [
+    "machine:make_nitric"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:phosphoric_acid",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bone_meal",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:compound_fertilizer",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "氨磷复合肥",
+    "en": "Compound fertilizer"
+   },
+   "desc": {
+    "zh": "磷酸通氨出浓肥，田里和温室比单一肥料顶用。",
+    "en": "Ammonia and phosphoric acid make rich fertilizer for fields and greenhouses."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "machine:bone_acid"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:fertilizer_rich",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:gypsum_wall",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "石膏抹墙",
+    "en": "Gypsum plaster"
+   },
+   "desc": {
+    "zh": "装配机用石膏配木板出白灰墙，不用先化熟石灰。",
+    "en": "An assembler turns gypsum and planks into plaster wall without slaking lime."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "machine:bone_acid"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:lime_plaster_wall",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rich_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "浓肥供货",
+    "en": "Rich fertilizer stock"
+   },
+   "desc": {
+    "zh": "复合肥线稳定后定期交货。",
+    "en": "Once the compound line is steady, deliver regularly."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "machine:compound_fertilizer"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fertilizer_rich",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bone_meal",
+     "count": 16
+    }
+   ]
+  }
+ ]
+}

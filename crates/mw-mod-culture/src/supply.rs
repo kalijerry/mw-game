@@ -7,12 +7,21 @@ use mw_runtime::sites::world_link::Stocked;
 pub(super) const STRAIN_PREFIX: &str = "strain_";
 /// 由管路供给、不用放入的原料。
 pub(super) const PIPED: &str = "water";
-/// 做好就出货的成品。
-const SHIPPED: [&str; 2] = ["cheese", "vinegar"];
+/// 做好就出货的成品：厨房料、固氮菌的肥料、浸矿菌的细粉和浸出渣。
+const SHIPPED: [&str; 6] = [
+    "cheese",
+    "vinegar",
+    "fertilizer",
+    "fines_copper",
+    "fines_nickel",
+    "leach_residue",
+];
 /// 页面按钮每次放入的件数。
 pub const SUPPLY_BATCH: u32 = 4;
 /// 可以放进仓库的固体耗材。
-pub const SUPPLY_ITEMS: [&str; 7] = [
+pub const SUPPLY_ITEMS: [&str; 10] = [
+    "mutagen",
+    "data_card",
     "honey",
     "fruit_puree",
     "biomass",
@@ -20,6 +29,7 @@ pub const SUPPLY_ITEMS: [&str; 7] = [
     "acclimation_temp",
     "sawdust",
     "milk",
+    "tailings",
 ];
 
 impl CultureView {
@@ -30,7 +40,7 @@ impl CultureView {
 }
 
 impl Stocked for CultureView {
-    // 给厨房用的成品进出货盘；其余产物留在站点里给实验和后续菌种用。
+    // 厂外要用的成品进出货盘；其余产物留在站点里给实验和后续菌种用。
     fn stock(&self) -> Vec<(String, u64)> {
         SHIPPED
             .iter()

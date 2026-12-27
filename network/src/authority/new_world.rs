@@ -5,7 +5,7 @@ use super::block_table;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_pack_host::{profile_packs, ACTIVE_KEY};
 use mw_packs::expedition::EXPEDITION_PRESET;
-use mw_packs::BlockStage;
+use mw_packs::{BlockStage, Edition};
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::{resolve_packs, PackPlan, SavedPacks, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY};
 use mw_sandbox::opening::{NEAR_ORES, STARTER_ORES};
@@ -38,6 +38,8 @@ pub struct NewWorldSpec {
     pub packs: Option<Vec<String>>,
     /// 是否创建为创造模式世界；默认 `false`（生存模式）。
     pub creative: bool,
+    /// 完整版或轻量版，建好后不能改。轻量版要求启用工业玩法包。
+    pub edition: Edition,
 }
 
 impl NewWorldSpec {
@@ -49,6 +51,7 @@ impl NewWorldSpec {
             profile: WorldProfile::stable(),
             packs: None,
             creative: false,
+            edition: Edition::Full,
         }
     }
 
@@ -60,6 +63,7 @@ impl NewWorldSpec {
             profile: WorldProfile::stable(),
             packs: None,
             creative: false,
+            edition: Edition::Full,
         }
     }
 }
@@ -68,7 +72,7 @@ impl NewWorldSpec {
 const NOT_IN_GAME: [&str; 2] = ["culture", "research"];
 
 /// 要启用的玩法包按依赖排好。要了没编进来的包时报错。
-pub(super) fn pack_plan(wanted: Option<&[String]>) -> Result<PackPlan> {
+pub(super) fn pack_plan(wanted: Option<&[String]>, edition: Edition) -> Result<PackPlan> {
     let all = mw_packs::builtin().manifests();
     if let Some(missing) = wanted
         .into_iter()
@@ -83,6 +87,7 @@ pub(super) fn pack_plan(wanted: Option<&[String]>) -> Result<PackPlan> {
             Some(ids) => ids.iter().any(|id| id == m.id),
             None => !NOT_IN_GAME.contains(&m.id),
         })
+        .chain(edition.manifest())
         .collect::<Vec<_>>();
     let plan =
         resolve_packs(ENGINE_VERSION, &manifests).map_err(|e| anyhow!("pack plan: {e:?}"))?;
@@ -120,6 +125,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     mw_sandbox::enchant::register_enchant_blocks(&mut blocks)?;
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut blocks)?;
     mw_sandbox::utility_blocks::register_utility_blocks(&mut blocks)?;
+    mw_sandbox::omni::register_omni_block(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {
         if let Some(def) = extra.def(BlockId(index as u32)) {
@@ -128,6 +134,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
             }
         }
     }
+    mw_sandbox::deposit::register_placed_ores(&mut blocks)?;
     Ok(blocks)
 }
 
@@ -192,7 +199,7 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
         "{} already holds a world",
         dir.display()
     );
-    let plan = pack_plan(spec.packs.as_deref())?;
+    let plan = pack_plan(spec.packs.as_deref(), spec.edition)?;
     let blocks = block_registry(&plan).map_err(anyhow::Error::msg)?;
     if spec.preset == EXPEDITION_PRESET {
         for name in mw_packs::expedition::STAGE_BLOCKS {

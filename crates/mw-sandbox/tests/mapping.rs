@@ -163,6 +163,20 @@ fn shears_harvest_plants_have_bidirectional_mappings_and_species_saplings() {
         {"key":"sapling_pine","name":"s","category":"material","max_stack":64,"color":1},
         {"key":"sapling_steam","name":"s","category":"material","max_stack":64,"color":1},
         {"key":"sapling_resin","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"sapling_nut","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"leaves_nut","name":"s","category":"block","max_stack":64,"color":1},
+        {"key":"sapling_citrus","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"leaves_citrus","name":"s","category":"block","max_stack":64,"color":1},
+        {"key":"sapling_maple","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"leaves_maple","name":"s","category":"block","max_stack":64,"color":1},
+        {"key":"sapling_giant","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"leaves_giant","name":"s","category":"block","max_stack":64,"color":1},
+        {"key":"sapling_fruit","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"leaves_fruit","name":"s","category":"block","max_stack":64,"color":1},
+        {"key":"sapling_frost","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"leaves_frost","name":"s","category":"block","max_stack":64,"color":1},
+        {"key":"sapling_palm","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"leaves_palm","name":"s","category":"block","max_stack":64,"color":1},
         {"key":"leaves_resin","name":"s","category":"block","max_stack":64,"color":1},
         {"key":"seed_wheat","name":"s","category":"material","max_stack":64,"color":1}
     ]}"#;
@@ -238,4 +252,47 @@ fn namespaced_custom_block_and_item_map_directly() {
         block_for_item(&blocks, "demo:beacon").as_deref(),
         Some("demo:beacon")
     );
+}
+
+#[test]
+fn fruit_leaves_drop_both_the_fruit_and_the_sapling() {
+    use mw_sandbox::mapping::{bonus_drop, LEAF_FRUIT};
+    let mut catalog = mw_items::Catalog::default();
+    mw_sandbox::append_items(&mut catalog).unwrap();
+    let mut keys: Vec<String> = Vec::new();
+    for (_, fruit) in LEAF_FRUIT {
+        keys.push(fruit.to_owned());
+        keys.push(format!(
+            "sapling_{}",
+            fruit.strip_prefix("wild_").unwrap_or(fruit)
+        ));
+    }
+    let extra: Vec<String> = keys
+        .iter()
+        .map(|k| {
+            format!(
+                r#"{{"key":"{k}","name":"{k}","category":"material","max_stack":64,"color":1}}"#
+            )
+        })
+        .collect();
+    let extra = format!(r#"{{"items":[{}]}}"#, extra.join(","));
+    catalog.append(&extra, r#"{"recipes":[]}"#).unwrap();
+    let (items, _) = catalog.build().unwrap();
+    for (leaves, fruit) in LEAF_FRUIT {
+        let drops: std::collections::BTreeSet<_> = (0..400)
+            .filter_map(|x| bonus_drop(&items, leaves, [x.into(), 70.into(), 3.into()]))
+            .collect();
+        assert!(drops.contains(fruit), "{leaves} 不掉 {fruit}");
+        assert_eq!(drops.len(), 2, "{leaves}: {drops:?}");
+    }
+}
+
+/// 地貌带特产采下来就是它自己，加工成别的料由机器配方做。
+#[test]
+fn wild_specialties_drop_themselves() {
+    let (items, _) = mw_sandbox::builtin().unwrap();
+    for name in ["red_crystal", "resin_vine", "frost_moss"] {
+        let item = format!("specialty_{name}");
+        assert_eq!(drop_for_block(&items, &format!("base:{item}")), Some(item));
+    }
 }

@@ -44,9 +44,14 @@ pub struct FactoryState {
     /// 发射场。
     pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
+    /// 全厂统筹。
+    pub(crate) works: crate::works::WorksSite,
     pub(crate) datacenters: crate::datacenter::DataCenters,
+    pub(crate) beams: crate::beam::BeamLines,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
+    /// 控制台的停工信号。
+    pub(crate) console_alarm: crate::console_alarm::ConsoleAlarm,
     /// 厂房墙上的压差指示灯。
     pub(crate) gauges: crate::gauges::Gauges,
     /// 储能阵列。
@@ -59,6 +64,8 @@ pub struct FactoryState {
     pub(crate) compute: crate::compute::ComputeRooms,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
+    /// 储能塔信号口。
+    pub(crate) vault_signals: mw_mod_endgame_site::VaultSignals,
     /// 恒星熔炉。
     pub star_forges: mw_mod_endgame_site::StarForgeSite,
     /// 天体解析炉。
@@ -69,6 +76,8 @@ pub struct FactoryState {
     pub drills: DrillSite,
     /// 跃迁门与终局勋章追踪。
     pub warp_gates: mw_mod_endgame_site::WarpGateSite,
+    /// 引力压机。
+    pub gravity: mw_mod_endgame_site::GravitySite,
     /// 压板线：排成线的压板机整批压。
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
@@ -184,8 +193,9 @@ impl FactoryState {
         let catalyst_forges =
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
         let launch = crate::launch::Launch::new(registry, industry.items());
-        let drills = crate::endgame_state::install_drills(&mut industry, registry);
+        let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
+        let gravity = crate::endgame_gravity::install(&mut industry, registry);
         let warp_gates = crate::endgame_victory::install_warp_gates(&mut industry, registry);
         Ok((
             Self {
@@ -201,19 +211,24 @@ impl FactoryState {
                 plant,
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
+                works: crate::works::WorksSite::new(registry),
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),
+                beams: crate::beam::BeamLines::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
+                console_alarm: crate::console_alarm::ConsoleAlarm::new(registry),
                 gauges: crate::gauges::Gauges::new(registry),
                 storage: StorageSite::new(registry),
                 pumped,
                 endgame,
                 compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
+                vault_signals: mw_mod_endgame_site::VaultSignals::new(registry),
                 resolvers,
                 catalyst_forges,
                 drills,
                 warp_gates,
+                gravity,
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 star_forges,

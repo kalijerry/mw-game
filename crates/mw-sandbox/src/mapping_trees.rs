@@ -1,0 +1,56 @@
+//! 树叶掉什么：树苗和果子的对照表。
+
+/// `(树叶, 能掉的树苗)`。
+pub const LEAF_SAPLINGS: [(&str, &str); 16] = [
+    ("base:leaves", "sapling_oak"),
+    ("base:leaves_violet", "sapling_oak"),
+    ("base:leaves_rain", "sapling_oak"),
+    ("base:leaves_birch", "sapling_birch"),
+    ("base:leaves_golden", "sapling_birch"),
+    ("base:leaves_pine", "sapling_pine"),
+    ("base:leaves_redwood", "sapling_pine"),
+    ("base:leaves_steam", "sapling_steam"),
+    ("base:leaves_resin", "sapling_resin"),
+    ("base:leaves_nut", "sapling_nut"),
+    ("base:leaves_citrus", "sapling_citrus"),
+    ("base:leaves_maple", "sapling_maple"),
+    ("base:leaves_giant", "sapling_giant"),
+    ("base:leaves_fruit", "sapling_fruit"),
+    ("base:leaves_frost", "sapling_frost"),
+    ("base:leaves_palm", "sapling_palm"),
+];
+
+/// `(树叶, 上面结的果)`：拆树叶时果子比树苗常见。
+pub const LEAF_FRUIT: [(&str, &str); 3] = [
+    ("base:leaves_nut", "nut"),
+    ("base:leaves_citrus", "citrus"),
+    ("base:leaves_fruit", "wild_fruit"),
+];
+
+/// 需主手剪刀才能完整回收的原植物（与普通清理掉落互斥）。
+pub const SHEARS_HARVEST: [&str; 18] = [
+    "base:leaves",
+    "base:leaves_violet",
+    "base:leaves_rain",
+    "base:leaves_birch",
+    "base:leaves_golden",
+    "base:leaves_pine",
+    "base:leaves_redwood",
+    "base:leaves_steam",
+    "base:leaves_resin",
+    "base:leaves_nut",
+    "base:leaves_citrus",
+    "base:leaves_maple",
+    "base:leaves_giant",
+    "base:leaves_fruit",
+    "base:leaves_frost",
+    "base:leaves_palm",
+    "base:grass_tuft",
+    "base:tall_grass",
+];
+
+/// 嫁接刀从树叶上取苗：必出这棵树的树苗。不是树叶或物品表里没有树苗时返回 `None`。
+pub fn graft_sapling(items: &mw_items::ItemRegistry, block: &str) -> Option<&'static str> {
+    let (_, sapling) = LEAF_SAPLINGS.iter().find(|(leaf, _)| *leaf == block)?;
+    items.id(sapling).map(|_| *sapling)
+}

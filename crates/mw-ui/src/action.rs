@@ -24,6 +24,10 @@ pub enum UiAction {
     ToggleLab(usize, bool),
     /// 实验页点了“跑性能测试”。
     LabBench,
+    /// 任务书里的领取、交付或勾选，宿主交给服务端。
+    Quest(mw_quest::Command),
+    /// 追踪的任务变了，已写进设置，宿主落盘。
+    QuestTracked,
     /// 设置页点了“性能测试…”：宿主保存并离开当前界面，换到性能测试页。
     OpenPerfTest,
     /// 玩家在标签页点了应用。游戏把它写进标签表并给手持打标机对准的线路打标。
@@ -132,6 +136,14 @@ pub enum UiAction {
     },
     /// 磁盘驱动器窗口：把手持的盘插进这个空盘位。
     DriveInsert {
+        slot: usize,
+    },
+    /// 磁盘驱动器窗口：这个盘位里的盘换下一档优先级。
+    DrivePriority {
+        slot: usize,
+    },
+    /// 磁盘驱动器窗口：这个盘位里的盘指定或解除指定种类。
+    DrivePartition {
         slot: usize,
     },
     /// 通用机柜窗口：点了这个插槽（插手上的部件，或拆下来，由外壳决定）。

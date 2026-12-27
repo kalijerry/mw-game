@@ -100,7 +100,7 @@ fn device(view: &FarmDeviceView) -> SitePage {
         "pond" | "large_pond" | "trap" if view.pending > 0 => {
             Some(format!("fish_raw ×{}", view.pending))
         }
-        "sap_tap" if view.pending >= 4 => Some(format!("resin ×{}", view.pending / 4)),
+        "sap_tap" if view.pending >= 4 => Some(format!("syrup_maple ×{}", view.pending / 4)),
         "nursery" if view.pending > 0 => Some(format!("sapling ×{}", view.pending)),
         _ => None,
     };
@@ -139,8 +139,9 @@ fn manager(view: &FarmManagerView) -> SitePage {
         ),
     ];
     let mut actions = vec![
-        at("add_crop".into(), "module", "add crop".into()),
-        at("add_tree".into(), "module", "add tree".into()),
+        // 装模块走工厂的放入命令（扣背包），装满后不再给按钮。
+        act("put:farm_module_crop_t2:1", "", "", String::new()),
+        act("put:farm_module_tree_t2:1", "", "", String::new()),
         at("remove_module".into(), "module", "remove".into()),
         at("fertilize".into(), "supply", "4 0".into()),
         at("irrigate".into(), "supply", "0 1000".into()),

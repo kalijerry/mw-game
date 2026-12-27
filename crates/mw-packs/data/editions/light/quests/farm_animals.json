@@ -1,0 +1,594 @@
+{
+ "chapters": [
+  {
+   "id": "light:farm_animals",
+   "title": {
+    "zh": "牧场与渔场",
+    "en": "Pens and ponds"
+   },
+   "group": {
+    "zh": "农牧厨房",
+    "en": "Farm and kitchen"
+   },
+   "icon": "trough",
+   "order": 31
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:l_pen",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "围栏圈养",
+    "en": "Penning stock"
+   },
+   "desc": {
+    "zh": "围出畜栏放饲槽，牲畜只站草地。",
+    "en": "Fence a pen with a trough, on grass."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "light:p_start"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "pen_fence",
+     "count": 16
+    },
+    {
+     "type": "place",
+     "block": "trough"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:l_fodder",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "备饲料",
+    "en": "Stocking fodder"
+   },
+   "desc": {
+    "zh": "草纤维就能做，喂牲畜和鱼塘都要。",
+    "en": "Made from fibre; animals and ponds eat it."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "light:l_pen"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fodder",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bucket",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:l_dairy",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "奶和蛋",
+    "en": "Milk and eggs"
+   },
+   "desc": {
+    "zh": "点心、炖菜和黄油奶酪的来源。",
+    "en": "For baking, stews, butter and cheese."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "light:l_fodder"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "milk",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "egg",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fleece",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:l_meat",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "肉类供应",
+    "en": "Meat supply"
+   },
+   "desc": {
+    "zh": "炖菜和肉串的主料。",
+    "en": "The heart of stews and skewers."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "light:l_fodder"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "raw_meat",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fleece",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:l_fleece",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "剪毛纺线",
+    "en": "Fleece to yarn"
+   },
+   "desc": {
+    "zh": "绒毛、棉絮或草纤维放进纺车纺成纱，接上漏斗就能一直纺。",
+    "en": "Fleece, cotton or grass fiber spins into yarn; add hoppers and it keeps going."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "light:l_pen"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "spinner"
+    },
+    {
+     "type": "signal",
+     "key": "made:yarn",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:l_cloth",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "织成布",
+    "en": "Weaving cloth"
+   },
+   "desc": {
+    "zh": "布给缝纫台、村庄装饰和改装件用。",
+    "en": "Cloth goes into workwear, decoration and gear mods."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "light:l_fleece"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "loom"
+    },
+    {
+     "type": "have",
+     "item": "cloth",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:l_rod",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "下钩",
+    "en": "Gone fishing"
+   },
+   "desc": {
+    "zh": "钓来的鱼在刀板上处理后能入菜。",
+    "en": "Clean your catch on the board before cooking."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [
+    "light:p_start"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fishing_rod"
+    },
+    {
+     "type": "have",
+     "item": "raw_fish",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rope",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:l_traps",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "自动捕鱼",
+    "en": "Passive fishing"
+   },
+   "desc": {
+    "zh": "鱼篓挨着水放，人不在也进鱼。",
+    "en": "Traps beside water catch while you are away."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "light:l_rod"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "fish_trap",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bucket",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:l_pond",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "挖塘养鱼",
+    "en": "Fish pond"
+   },
+   "desc": {
+    "zh": "塘控制器正下方要是整片水面，大塘需要更大的水面。",
+    "en": "The controller needs water below; the large pond needs more."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "light:l_traps",
+    "light:l_fodder"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "fish_pond_t1",
+      "fish_pond_t3"
+     ]
+    },
+    {
+     "type": "have",
+     "item": [
+      "raw_fish",
+      "fish_raw"
+     ],
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bucket",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:l_ranch",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "牧场全产",
+    "en": "Full ranch"
+   },
+   "desc": {
+    "zh": "四样一起供得上，厨房就不断料。",
+    "en": "All four keep the kitchen supplied."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "light:l_dairy",
+    "light:l_meat",
+    "light:l_fleece"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "milk",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "egg",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "raw_meat",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "yarn",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fleece",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:l_supply",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "常备：牧场供货",
+    "en": "Supply: ranch"
+   },
+   "desc": {
+    "zh": "可重复。交奶蛋肉换饲料。",
+    "en": "Repeatable. Trade produce for fodder."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "light:l_dairy"
+   ],
+   "optional": true,
+   "repeat_ms": 1200000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "milk",
+      "egg",
+      "raw_meat"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:l_auto",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "牧场入网",
+    "en": "Ranch into storage"
+   },
+   "desc": {
+    "zh": "牧场产物收进库网，厨房和织机随取。",
+    "en": "Ranch goods go into the network."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "light:l_ranch"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_in"
+    },
+    {
+     "type": "place",
+     "block": "chest"
+    },
+    {
+     "type": "have",
+     "item": [
+      "milk",
+      "egg",
+      "raw_meat",
+      "yarn"
+     ],
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fleece",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:l_weave_line",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "纺织连线",
+    "en": "Spin and weave line"
+   },
+   "desc": {
+    "zh": "纺车出的纱直接接进织机，白布成批供装备和村庄用。",
+    "en": "Feed the spinner straight into the loom for cloth in bulk, for gear and the village."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "light:l_fleece"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:cloth",
+     "count": 64
+    },
+    {
+     "type": "place",
+     "block": "loom"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_cotton",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:l_tanning",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "鞣制生皮",
+    "en": "Tanning hides"
+   },
+   "desc": {
+    "zh": "生皮配熟石灰或草木灰进鞣缸，出熟皮做背包和护具。",
+    "en": "Hides with slaked lime or plant ash go in the tanning vat, for leather to craft packs and armor."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "light:l_meat"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:tanned_leather",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "slaked_lime",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:l_sim_pod",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "生物模拟舱",
+    "en": "Simulation pod"
+   },
+   "desc": {
+    "zh": "模拟舱里放蹄类档案和培养基，开机就出皮；想换别的产物就换别的档案。",
+    "en": "Load a hoofed archive and culture medium to make hides; other archives give other goods."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "light:l_rod"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sim_pod_t4",
+     "count": 1
+    },
+    {
+     "type": "signal",
+     "key": "made:hide",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 8
+    }
+   ],
+   "optional": true
+  }
+ ]
+}

@@ -24,6 +24,11 @@ const RUSH: u32 = 3;
 /// 赶工最长持续多久。通常远没到就铺完了。
 const RUSH_FOR: Duration = Duration::from_secs(4);
 
+/// 后台有空时，一帧派发的任务最多放大到基数的几倍。再多的话，收结果和上传会把这一帧拖长。
+const SPARE: usize = 3;
+/// 每个工作线程一帧最多分到几个。线程少的机器多派也做不完，只会拖慢主线程，所以不放大。
+const PER_WORKER: usize = 4;
+
 /// 最近的帧间隔和各种任务的平均耗时。
 #[derive(Default)]
 pub(super) struct Depth {
@@ -78,6 +83,14 @@ impl Depth {
     pub(super) fn per_frame(&self, base: usize) -> usize {
         let scaled = self.frame.as_nanos() * base as u128 / BASE_FRAME.as_nanos();
         usize::try_from(scaled).unwrap_or(base).max(base) * self.haste() as usize
+    }
+
+    /// 一帧派发多少个这种任务。平常是 [`Depth::per_frame`]；在途的不够工作线程做一帧时把缺口补上，
+    /// 最多到基数的 [`SPARE`] 倍，不随帧长再放大。`limit` 是在途上限，`flying` 是还没收回的。
+    pub(super) fn batch(&self, base: usize, threads: usize, limit: usize, flying: usize) -> usize {
+        let usual = self.per_frame(base);
+        let most = (base * SPARE).min(threads * PER_WORKER).max(usual);
+        limit.saturating_sub(flying).clamp(usual, most)
     }
 
     /// 主线程一帧花多久：同样按帧长放宽，占一帧的比例不变。
@@ -139,6 +152,24 @@ mod tests {
         assert_eq!(depth.per_frame(24), 24 * RUSH as usize);
         depth.tick(start + RUSH_FOR, &ns);
         assert_eq!(depth.per_frame(24), 24);
+    }
+
+    #[test]
+    fn idle_workers_get_more_per_frame_but_not_without_bound() {
+        let (mut depth, start) = (Depth::default(), Instant::now());
+        assert_eq!(depth.batch(24, 23, 512, 0), 72, "全闲着");
+        assert_eq!(depth.batch(24, 23, 512, 470), 42, "只补缺口");
+        assert_eq!(depth.batch(24, 23, 512, 512), 24, "够做一帧时照旧");
+        assert_eq!(depth.batch(24, 3, 512, 0), 24, "线程少时照旧");
+        depth.frame = Duration::from_millis(32);
+        assert_eq!(depth.batch(24, 23, 512, 0), 96, "帧已经长了就不再放大");
+        depth.frame = Duration::ZERO;
+        depth.rush(start);
+        assert_eq!(
+            depth.batch(24, 23, 512, 0),
+            24 * RUSH as usize,
+            "不和赶工叠加"
+        );
     }
 
     #[test]

@@ -18,12 +18,24 @@ pub(crate) struct Opts {
     pub(crate) aggregate_dir: Option<PathBuf>,
     pub(crate) gate: BatchGate,
     pub(crate) loud: bool,
+    /// `--know-all`：直接读载入的世界找矿、树和动物。
+    pub(crate) know_all: bool,
+    /// `--peaceful`：和平难度开局。
+    pub(crate) peaceful: bool,
     /// `--mode factory` 时走工业八时代里程碑表。
     pub(crate) factory: bool,
     /// `--mode base` 时走纯底座（零玩法包）四幕主线试玩。
     pub(crate) base: bool,
+    /// `--edition light` 时开轻量版世界，走轻量版里程碑表。
+    pub(crate) light: bool,
     /// 从 `--save` 目录里的检查点续跑。
     pub(crate) resume: bool,
+    /// 成品开局：前面里程碑的东西直接发下来，从这个里程碑做起。
+    pub(crate) from: Option<String>,
+    /// 最多按几倍速跑；不给就能多快就多快。
+    pub(crate) rate: Option<f64>,
+    /// 在超平坦世界里照这张厂房图纸建一座厂。
+    pub(crate) works: Option<String>,
 }
 
 fn flag_val<'a>(args: &'a [String], name: &str) -> Result<Option<&'a str>, String> {
@@ -47,6 +59,16 @@ fn parse_rate(args: &[String], name: &str, default: f64) -> Result<f64, String> 
         return Err(format!("{name} 须在 0.0..=1.0 范围内：{raw}"));
     }
     Ok(v)
+}
+
+fn parse_speed(args: &[String]) -> Result<Option<f64>, String> {
+    let Some(raw) = flag_val(args, "--rate")? else {
+        return Ok(None);
+    };
+    match raw.parse::<f64>() {
+        Ok(v) if v.is_finite() && v >= 0.1 => Ok(Some(v)),
+        _ => Err(format!("--rate 要是不小于 0.1 的倍数：{raw}")),
+    }
 }
 
 pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
@@ -75,6 +97,14 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
         Some("base") => (false, true),
         Some(other) => return Err(format!("未知 --mode：{other}（支持：factory、base）")),
     };
+    let light = match flag_val(args, "--edition")? {
+        None | Some("full") => false,
+        Some("light") => true,
+        Some(other) => return Err(format!("未知 --edition：{other}（支持：full、light）")),
+    };
+    if light && (factory || base) {
+        return Err("--edition light 不能和 --mode 一起用".to_owned());
+    }
     let resume = args.iter().any(|a| a == "--resume");
     let save = flag_val(args, "--save")?.map(PathBuf::from);
     if resume && save.is_none() {
@@ -86,7 +116,11 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
     Ok(Opts {
         factory,
         base,
+        light,
         resume,
+        from: flag_val(args, "--from")?.map(str::to_owned),
+        rate: parse_speed(args)?,
+        works: flag_val(args, "--works")?.map(str::to_owned),
         seed,
         seeds,
         retries,
@@ -99,6 +133,8 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
         aggregate_dir: flag_val(args, "--aggregate-dir")?.map(PathBuf::from),
         gate,
         loud: args.iter().any(|a| a == "--loud"),
+        know_all: args.iter().any(|a| a == "--know-all"),
+        peaceful: args.iter().any(|a| a == "--peaceful"),
     })
 }
 
@@ -231,6 +267,15 @@ mod tests {
         assert!(opts.base && !opts.factory);
         assert_eq!(super::super::default_target(&opts), "通关");
         assert!(parse_opts(&argv(&["--mode", "base", "--seeds", "42,43"])).is_err());
+    }
+
+    #[test]
+    fn light_edition_has_its_own_target_and_excludes_modes() {
+        let opts = parse_opts(&argv(&["--edition", "light", "--seeds", "default"])).unwrap();
+        assert!(opts.light);
+        assert_eq!(super::super::default_target(&opts), "第一次自动下单");
+        assert!(parse_opts(&argv(&["--edition", "light", "--mode", "factory"])).is_err());
+        assert!(parse_opts(&argv(&["--edition", "other"])).is_err());
     }
 
     #[test]

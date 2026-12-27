@@ -54,6 +54,39 @@ fn early_machines_use_linkages_instead_of_relays() {
     }
 }
 
+/// 蒸汽时代及以前没有电缆：那时的机器经传动轴，电缆只进电气设备。
+#[test]
+fn nothing_up_to_the_steam_age_is_built_from_cable_except_electrics() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let wired = |out: &str| {
+        let makers = recipes.makers(items.id(out).unwrap());
+        assert!(!makers.is_empty(), "{out} 没有配方");
+        makers.iter().any(|r| {
+            r.ingredients()
+                .iter()
+                .any(|s| items.get(s.item).key.starts_with("cable"))
+        })
+    };
+    for k in [
+        "water_pump_t0",
+        "boiler_small_t0",
+        "boiler_brick_controller_t2",
+        "steam_engine_t0",
+        "steam_engine_t1",
+        "steam_engine_t2",
+        "press_t2",
+        "crusher_t2",
+        "crusher_t3",
+        "furnace_t2",
+        "assembler_t3",
+    ] {
+        assert!(!wired(k), "{k} 不该要电缆");
+    }
+    for k in ["generator_t2", "transformer_t2"] {
+        assert!(wired(k), "{k} 是电气设备，应当要电缆");
+    }
+}
+
 /// 机器壳用自己时代的金属：早的不能要后面的料，晚的不能还用铁。
 #[test]
 fn shells_are_built_from_the_metal_of_their_era() {
@@ -194,6 +227,45 @@ fn stone_era_earth_kiln_and_grain_mill_work_without_power_or_metal() {
     }
     let known = |k: &str| items.id(k).is_some();
     let sides = mw_content::shard_items::era_byproducts(&known);
-    assert_eq!(sides.len(), 4, "默认物品表里的四类谷物应各副产 1 份麸皮");
-    assert!(sides.iter().all(|(_, k, n)| k == "bran" && *n == 1));
+    // 只数手动磨坊的；水力作坊等后续工位按自己的批量出麸皮。
+    let bran: Vec<_> = sides
+        .iter()
+        .filter(|(id, k, _)| k == "bran" && id.contains("era_mill_"))
+        .collect();
+    assert_eq!(bran.len(), 4, "默认物品表里的四类谷物应各副产 1 份麸皮");
+    assert!(bran.iter().all(|(.., n)| *n == 1));
+}
+
+/// 整件放下的六、七档厂房设备用本时代的料：没有钨就一台也造不出来。
+#[test]
+fn late_plant_equipment_needs_the_metal_of_its_era() {
+    let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
+    let late: Vec<&str> = mw_content::whole_machines::machine_keys()
+        .filter(|k| k.ends_with("_t6") || k.ends_with("_t7"))
+        .collect();
+    assert!(!late.is_empty());
+    let reach = |skip: &str| {
+        use mw_content::survival::{PLANT_CHIPS, RAW};
+        // 成品芯片出自封装厂工序，这里当外部供料。
+        let raw = RAW.split_whitespace().chain(PLANT_CHIPS.split_whitespace());
+        mw_content::survival::reachable_from(&items, &recipes, raw.filter(|k| *k != skip), |_| true)
+            .unwrap()
+    };
+    let (all, no_tungsten) = (reach(""), reach("ore_tungsten"));
+    for k in late {
+        assert!(all.contains(k), "{k} 从矿石做不出来");
+        assert!(!no_tungsten.contains(k), "{k} 不用钨就能造");
+    }
+}
+
+/// 装配机每种料最多收 64 件，超过的配方永远开不了工。
+#[test]
+fn assembler_recipes_fit_in_the_input_buffer() {
+    let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
+    for r in recipes.all().iter().filter(|r| r.station == "assembler") {
+        for s in r.ingredients() {
+            let key = &items.get(s.item).key;
+            assert!(s.count <= 64, "{} 要 {} 个 {key}", r.id, s.count);
+        }
+    }
 }

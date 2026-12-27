@@ -54,6 +54,32 @@ fn decode(path: &Path) -> Result<Image, String> {
     Image::new(info.width, info.height, px).ok_or_else(|| err("图像尺寸不符".into()))
 }
 
+/// 预览只读实际引用的颜色贴图，按正式读包的顺序优先取当前精度档。
+/// 名字来自玩家包的图标表，只允许 block 或 item 目录下的单个文件。
+pub fn preview_tile(dir: &Path, size: Option<u32>, key: &str) -> Result<Option<Image>, String> {
+    let (folder, stem) = key
+        .strip_prefix("item/")
+        .map_or(("block", key), |name| ("item", name));
+    if matches!(stem, "" | "." | "..") || stem.contains(['/', '\\', ':']) {
+        return Err(format!("models/icons.json · texture 无效的贴图名 {key}"));
+    }
+    let rel = format!("textures/{folder}/{stem}.png");
+    let tuned = size.map(|s| dir.join(format!("sizes/{s}")).join(&rel));
+    for path in tuned.into_iter().chain([dir.join(rel)]) {
+        let err = |e: std::io::Error| format!("{} · {e}", path.display());
+        let real = match path.canonicalize() {
+            Ok(real) => real,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(err(e)),
+        };
+        if !real.starts_with(dir.canonicalize().map_err(err)?) || !real.is_file() {
+            return Err(format!("{} 须为包目录内的贴图文件", path.display()));
+        }
+        return decode(&real).map(Some);
+    }
+    Ok(None)
+}
+
 fn pngs_named(dir: &Path, prefix: &str) -> HashMap<String, Image> {
     let Ok(entries) = fs::read_dir(dir) else {
         return HashMap::new();
@@ -156,6 +182,8 @@ impl PackStack {
     }
 
     pub fn block(&self, name: &str) -> Option<&BlockLook> {
+        // 手放的矿和天然的长得一样。
+        let name = name.strip_suffix(":placed").unwrap_or(name);
         self.packs.iter().rev().find_map(|p| p.blocks.get(name))
     }
 

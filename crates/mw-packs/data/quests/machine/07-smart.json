@@ -1,0 +1,420 @@
+{
+  "chapters": [
+    {
+      "id": "machine:smart",
+      "title": {
+        "zh": "智能时代",
+        "en": "Smart era"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "casing_t6",
+      "order": 70
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:smart_foundry",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "五档铸造厂",
+        "en": "Tier 5 foundry"
+      },
+      "desc": {
+        "zh": "钨的还原、烧结和浇铸都在五档以上的铸造厂里做。它同时要氢、氮和电，先想好三样从哪来。",
+        "en": "Reduction, sintering and casting of tungsten all run in a tier 5 foundry or better. It needs hydrogen, nitrogen and power, so plan all three."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "foundry_controller_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ore_tungsten",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:tungsten_ore",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "远域的钨",
+        "en": "Tungsten from afar"
+      },
+      "desc": {
+        "zh": "钨矿只在远外域，货运舱的周期决定整条线的上限。",
+        "en": "Tungsten ore only exists in the far region. The freight pod cycle caps the whole line."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ore_tungsten",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:tungsten_concentrate",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "钨精矿",
+        "en": "Tungsten concentrate"
+      },
+      "desc": {
+        "zh": "矿石先碎成精矿，熔炉烧不出钨。",
+        "en": "Crush the ore into concentrate first. A furnace cannot smelt tungsten."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:tungsten_ore"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tungsten_concentrate",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:tungsten_oxide",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "硫液浸出",
+        "en": "Sulfur leach"
+      },
+      "desc": {
+        "zh": "化工控制器用硫溶液把精矿浸成钨氧粉。废水要有去处，堵住就停线。",
+        "en": "A chemical controller leaches the concentrate into oxide with sulfur solution. Give the waste water somewhere to go or the line stops."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:tungsten_concentrate"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "chem_controller_t5"
+        },
+        {
+          "type": "have",
+          "item": "tungsten_oxide",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ore_tungsten",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:tungsten_reduction",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "氢还原",
+        "en": "Hydrogen reduction"
+      },
+      "desc": {
+        "zh": "还原是全线吃氢最多的一步，电解机的台数按它配。",
+        "en": "Reduction is the biggest hydrogen sink on the line. Size the electrolyzers for it."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:smart_foundry",
+        "machine:tungsten_oxide"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "powder_tungsten",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ore_tungsten",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:tungsten_sinter",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "氮气烧结",
+        "en": "Nitrogen sintering"
+      },
+      "desc": {
+        "zh": "钨粉在氮气里烧成锭。一份矿出一份锭，损耗只在时间和电上。",
+        "en": "Sinter the powder into ingots under nitrogen. One ore still gives one ingot; the cost is time and power."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:tungsten_reduction"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ingot_tungsten",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "machine:tungsten_forming",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "熔铸成形",
+        "en": "Cast forming"
+      },
+      "desc": {
+        "zh": "压板机和车床做不动钨，板、杆、齿轮都熔化后浇铸。按下一步要用的比例分配铸次。",
+        "en": "Presses and lathes cannot work tungsten. Melt it and cast plates, rods and gears, splitting the casts by what you need next."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:tungsten_sinter"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_tungsten",
+          "count": 16
+        },
+        {
+          "type": "have",
+          "item": "rod_tungsten",
+          "count": 8
+        },
+        {
+          "type": "have",
+          "item": "gear_tungsten",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "casing_t5",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:casing_t6",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "六档机壳",
+        "en": "Tier 6 casing"
+      },
+      "desc": {
+        "zh": "钨线的第一个大用户。六档设备都从它开始。",
+        "en": "The first big consumer of the tungsten line. Every tier 6 machine starts here."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "machine:tungsten_forming"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "casing_t6",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "circuit",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:tungsten_bulk",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "钨线扩产",
+        "en": "Scale up tungsten"
+      },
+      "desc": {
+        "zh": "一座六档厂房设备要几十块钨板。多开铸造厂，让还原和烧结各占一座，别让一座来回换配方。",
+        "en": "One tier 6 plant machine takes dozens of plates. Run more foundries, one each for reduction and sintering, instead of swapping recipes."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "machine:tungsten_forming"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_tungsten",
+          "count": 256
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 60
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:component_line_t6",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "六档组件线",
+        "en": "Tier 6 component line"
+      },
+      "desc": {
+        "zh": "六档控制板和驱动件只能在这条线上总装，单台装配机和铸造厂都不接。",
+        "en": "Tier 6 boards and drives are only assembled here. Neither an assembler nor a foundry takes them."
+      },
+      "pos": [
+        7,
+        0
+      ],
+      "requires": [
+        "machine:casing_t6"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "component_line_controller_t6"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "control_board_t5",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:control_board_t6",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "六档控制板",
+        "en": "Tier 6 control board"
+      },
+      "desc": {
+        "zh": "五样料一起下线：五档控制板、电路、钨板、钨丝和钨管。缺一样整线停，备料按最慢的那支线排。",
+        "en": "Five inputs go in together: tier 5 boards, circuits, tungsten plates, wire and tubes. One shortage stops the line, so buffer for the slowest feed."
+      },
+      "pos": [
+        8,
+        0
+      ],
+      "requires": [
+        "machine:component_line_t6"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "control_board_t6",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_tungsten",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:drive_t6",
+      "chapter": "machine:smart",
+      "title": {
+        "zh": "六档驱动件",
+        "en": "Tier 6 drive"
+      },
+      "desc": {
+        "zh": "驱动件吃齿轮和杆，和控制板抢钨。两条线怎么分料由你定。",
+        "en": "Drives eat gears and rods and compete with boards for tungsten. You decide the split."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "machine:component_line_t6"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "drive_t6",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 40
+        }
+      ]
+    }
+  ]
+}

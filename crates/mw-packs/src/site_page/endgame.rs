@@ -1,10 +1,9 @@
-//! 储能塔与解析炉的页面：状态放第一行，缺什么直接写出来。
+//! 终局设备的页面：状态放第一行，缺什么直接写出来。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_endgame_site::{
     Blocked, CatalystReading, CatalystWait, EndgameView, Node, ResolverReading, TowerReading,
-    TowerStatus, WarpGateBlocked, WarpGateReading, BATCH_STEPS, FED_STEPS, FULL_STEPS,
-    WARP_FUEL_REQUIRED, WARP_GATE_CORE,
+    TowerStatus, BATCH_STEPS, FED_STEPS, FULL_STEPS, GRAVITY_PRESS, WARP_GATE_CORE,
 };
 
 const TOWER_CORE: &str = "base:vault_core";
@@ -18,12 +17,13 @@ pub(super) fn is_block(block: &str) -> bool {
         CATALYST_CONTROLLER,
         GYRO_CONTROLLER,
         WARP_GATE_CORE,
+        GRAVITY_PRESS,
     ]
     .contains(&block)
         || block.starts_with(RESOLVER_CONTROLLER)
 }
 
-fn page(kind: &'static str, state: &'static str) -> SitePage {
+pub(super) fn page(kind: &'static str, state: &'static str) -> SitePage {
     SitePage {
         kind: kind.into(),
         rows: vec![("endgame_state".into(), SiteValue::Key(state.into()))],
@@ -31,8 +31,12 @@ fn page(kind: &'static str, state: &'static str) -> SitePage {
     }
 }
 
-fn text(page: &mut SitePage, key: &'static str, value: String) {
+pub(super) fn text(page: &mut SitePage, key: &'static str, value: String) {
     page.rows.push((key.into(), SiteValue::Text(value)));
+}
+
+pub(super) fn item(page: &mut SitePage, key: &'static str, value: &str) {
+    page.rows.push((key.into(), SiteValue::Item(value.into())));
 }
 
 fn tower(t: &TowerReading) -> SitePage {
@@ -134,47 +138,14 @@ fn milestones(p: &mut SitePage, r: &CatalystReading) {
     }
 }
 
-fn warp_gate(r: &WarpGateReading) -> SitePage {
-    let state = match r.blocked {
-        Some(WarpGateBlocked::AlreadyActivated) => "warp_activated",
-        Some(WarpGateBlocked::MissingSegments(_)) => "warp_missing_segments",
-        Some(WarpGateBlocked::Fuel { .. }) => "warp_missing_fuel",
-        Some(WarpGateBlocked::PowerTier { .. }) => "warp_power_tier",
-        Some(WarpGateBlocked::Unpowered) => "warp_unpowered",
-        None => "running",
-    };
-    let mut p = page("warp_gate", state);
-    text(
-        &mut p,
-        "warp_segments",
-        format!("{} / 4", (r.segments_mask & 0b1111).count_ones()),
-    );
-    text(
-        &mut p,
-        "warp_fuel",
-        format!("{} / {}", r.fuel, WARP_FUEL_REQUIRED),
-    );
-    let pct = if r.charge_target_ms == 0 {
-        0
-    } else {
-        (r.charge_ms.saturating_mul(100) / r.charge_target_ms).min(100)
-    };
-    text(&mut p, "warp_charge", format!("{pct}%"));
-    text(
-        &mut p,
-        "endgame_medals",
-        format!("{} / 7", r.medals_mask.count_ones()),
-    );
-    p
-}
-
 /// 终局设备页面。
 pub fn endgame_page(view: &EndgameView) -> SitePage {
     match view {
         EndgameView::Tower(t) => tower(t),
         EndgameView::Resolver(r) => resolver(r),
         EndgameView::Catalyst(r) => catalyst(r),
-        EndgameView::WarpGate(r) => warp_gate(r),
+        EndgameView::WarpGate(r) => super::warp_gate::page(r),
+        EndgameView::Gravity(r) => super::gravity::page(r),
     }
 }
 
@@ -201,26 +172,5 @@ mod tests {
         assert!(is_block("base:resolver_controller_t5"));
         assert!(is_block(WARP_GATE_CORE));
         assert!(!is_block("base:resolver_shell_t5"));
-    }
-
-    #[test]
-    fn warp_gate_page_reports_segments_fuel_charge_and_medals() {
-        let p = warp_gate(&WarpGateReading {
-            segments_mask: 0b0111,
-            fuel: 10,
-            charge_ms: 5_000,
-            charge_target_ms: 10_000,
-            activated_at_ms: None,
-            blocked: Some(WarpGateBlocked::MissingSegments(0b1000)),
-            grid_tier: 5,
-            powered: false,
-            medals_mask: 0b0010_0011,
-        });
-        assert_eq!(p.kind, "warp_gate");
-        assert_eq!(p.rows[0].1, SiteValue::Key("warp_missing_segments".into()));
-        assert_eq!(p.rows[1].1, SiteValue::Text("3 / 4".into()));
-        assert_eq!(p.rows[2].1, SiteValue::Text("10 / 10".into()));
-        assert_eq!(p.rows[3].1, SiteValue::Text("50%".into()));
-        assert_eq!(p.rows[4].1, SiteValue::Text("3 / 7".into()));
     }
 }

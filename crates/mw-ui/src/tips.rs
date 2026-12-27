@@ -101,7 +101,7 @@ pub fn item_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
         crate::i18n::item_def_name(def),
         mw_core::names::standard_name(&def.key),
     ];
-    if let Some(armor) = &def.armor {
+    if let Some(armor) = def.armor.filter(|a| a.defense > 0) {
         lines.push(crate::i18n::tr_args(
             "ui.tips.armor_defense",
             &[("defense", &armor.defense.to_string())],
@@ -172,7 +172,30 @@ pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
             &[("cur", &cur.to_string()), ("max", &max.to_string())],
         ));
     }
-    for module in reg.work_modules(stack) {
+    let parts = reg
+        .modular_armor(stack)
+        .map(|w| w.parts())
+        .unwrap_or_default();
+    if reg
+        .modular_armor(stack)
+        .is_some_and(|w| w.guard().is_none())
+    {
+        lines.push(crate::i18n::tr("ui.tips.armor_assemble"));
+    } else if let Some(spec) = reg.armor_spec(stack).filter(|_| !parts.is_empty()) {
+        lines.push(crate::i18n::tr_args(
+            "ui.tips.armor_defense",
+            &[("defense", &spec.defense.to_string())],
+        ));
+    }
+    let tool = reg.modular_tool(stack);
+    if tool.is_some_and(|t| t.blade.is_none()) {
+        lines.push(crate::i18n::tr("ui.tips.tool_assemble"));
+    }
+    let tool_parts = tool.map(|t| t.parts()).unwrap_or_default();
+    for module in (parts.into_iter())
+        .chain(tool_parts)
+        .chain(reg.work_modules(stack))
+    {
         if let Some(id) = reg.id(&module) {
             lines.push(crate::i18n::tr_args(
                 "ui.tips.module",

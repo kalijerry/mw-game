@@ -35,6 +35,8 @@ pub struct Sense {
     pub clues: BTreeMap<BlockId, Vec<[Coord; 2]>>,
     /// 走过的地方：32 格见方一块，地面记作第 9 层，地下按 16 格一层。
     pub been: BTreeSet<[Coord; 3]>,
+    /// 全知模式：载入了的方块都算知道，埋在地下的矿也算，不再靠眼睛看。
+    pub all: bool,
     frame: u32,
 }
 
@@ -92,6 +94,7 @@ impl Sense {
             trips: BTreeMap::new(),
             clues: BTreeMap::new(),
             been: BTreeSet::new(),
+            all: false,
             frame: 0,
         }
     }
@@ -110,10 +113,10 @@ impl Sense {
             eye.z as Coord,
         ));
         self.been.insert(patch(p.body.pos.as_vec3()));
-        let mut left = 6;
-        'scan: for r in 0i32..=4 {
+        let (mut left, far, deep) = if self.all { (48, 6, 3) } else { (6, 4, 2) };
+        'scan: for r in 0i32..=far {
             for x in -r..=r {
-                for y in -r.min(2)..=r.min(2) {
+                for y in -r.min(deep)..=r.min(deep) {
                     for z in -r..=r {
                         let c = [home[0] + coord(x), home[1] + coord(y), home[2] + coord(z)];
                         if x.abs().max(z.abs()).max(y.abs()) != r || self.hidden.contains_key(&c) {
@@ -160,7 +163,13 @@ impl Sense {
                     let Some(b) = game.block(p).filter(|b| self.wanted.contains(b)) else {
                         continue;
                     };
-                    if open_side(game, p).is_some() {
+                    let ore = self.ores.contains(&b);
+                    if self.all {
+                        // 别的东西还是要露在外面的：埋在土里的土谁也用不着专门去挖。
+                        if ore || open_side(game, p).is_some() {
+                            note(&mut self.seen, game, p);
+                        }
+                    } else if open_side(game, p).is_some() {
                         if self.ores.contains(&b) {
                             veins.push(p)
                         } else {

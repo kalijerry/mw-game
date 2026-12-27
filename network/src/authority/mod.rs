@@ -184,6 +184,7 @@ mod policy_log;
 mod pool;
 mod presence;
 mod publish;
+mod quest;
 pub use mw_wire::{
     wire_feet, Aboard, ArmorList, DigList, DigMark, FrameStamp, HandUse, HeldList, LiftDir,
     MotionMode, MotionState, MoveMeta, PathStep, PlayerMove, PlayerPath, PlayerPose, Presence,
@@ -207,6 +208,7 @@ mod srv_cmd_forceload;
 mod srv_cmd_parse;
 mod stage;
 mod state;
+mod supply;
 mod terrain;
 mod tick;
 mod tool_use;
@@ -245,7 +247,6 @@ pub(crate) use death_query::DEATH_REQUEST;
 pub use death_query::{DeathNotice, DEATH_NOTICE_LEN};
 pub(crate) use decks_query::DECKS_REQUEST;
 pub use decks_query::{DeckChange, DeckList, DeckPatch, DeckRing, MAX_DECK_BYTES};
-pub use face_codec::{decode_faces, encode_faces, MAX_FACES};
 mod exports;
 pub use exports::*;
 pub(crate) use factory_query::FACTORY_REQUEST;
@@ -276,7 +277,6 @@ pub use mw_vault_host::{
     VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR,
 };
 pub use new_world::{create_expedition_world, create_world, create_world_with, NewWorldSpec};
-pub use news::{News, Seen};
 pub use pack_wire::{block_definitions, physics_registry as pack_physics_registry};
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Refusal, RefuseRule, Spawn};

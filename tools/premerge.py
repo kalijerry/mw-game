@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """合并 PR：检查全绿、没有冲突就合。
 
+主干开了合并队列时只送进队列并等它合入（tools/ci/queue_merge.py），下面的预检和 --full 不适用。
+
 用法：python3 -B tools/premerge.py PR号 [--merge] [--full]
 
 默认做完整预检：把 PR 合到此刻主干，在本机跑结构检查、废弃旧名检查、受影响工作区编译和着色器校验；
@@ -21,7 +23,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 import basic  # noqa: E402
 import crossing  # noqa: E402
 import premerge_lock  # noqa: E402
+import queue_merge  # noqa: E402
 import quick_merge  # noqa: E402
+import yield_gate  # noqa: E402
 from quick_merge import RETIRED, not_green, split_red, unchecked  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -184,6 +188,13 @@ def main():
     if pull["state"] != "open":
         print("PR 不在打开状态")
         return 2
+    wait = yield_gate.blocked(api, repo, args.number, pull)
+    if wait:
+        print(wait)
+        return 2
+    # 排队由托管端做，不占本机的队列锁。
+    if queue_merge.enabled(api, repo):
+        return queue_merge.queue(api, run, repo, args.number, pull, args.merge, args.known_red)
     with premerge_lock.queue_lock(SHARED_GIT, args.number, args.merge):
         if not (args.full or FULL_BY_DEFAULT):
             return quick_merge.quick(api, run, repo, args.number, pull, args.merge, args.known_red)
@@ -198,9 +209,10 @@ def main():
                 print("按别处已知的红放行：" + "、".join(red))
             if waiting:
                 print("检查没有全部通过：" + "、".join(waiting))
+                print(quick_merge.PUSH_HINT)
                 return 2
             if not combine(main_sha, head):
-                print("和最新主干有冲突，先同步主干")
+                print(quick_merge.CONFLICT)
                 return 2
             since = seen or git("merge-base", main_sha, head)
             moved = git("diff", "--name-only", since, main_sha).splitlines()
@@ -241,6 +253,11 @@ def main():
                 return 2
             print("主干一直在动，最后一轮之后未再前进，继续合入")
 
+        # 预检跑得久，合之前再看一次有没有人要先走。
+        wait = yield_gate.blocked(api, repo, args.number, pull)
+        if wait:
+            print(wait)
+            return 2
         return quick_merge.finish(run, repo, args.number, head, args.merge)
 
 

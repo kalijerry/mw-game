@@ -32,9 +32,11 @@ const PARTS: [&str; 16] = [
 ];
 
 fn add(recipes: &mut RecipeRegistry, station: &str, inputs: Vec<ItemStack>, output: ItemStack) {
+    // 同一种产物可以有几种炼法，标识按登记顺序区分。
+    let nth = recipes.all().len();
     recipes
         .add(Recipe {
-            id: format!("site_{station}_{}", output.item.0),
+            id: format!("site_{station}_{}_{nth}", output.item.0),
             station: station.to_owned(),
             kind: Kind::Process {
                 inputs,
@@ -59,12 +61,24 @@ fn primal_alloy_is_reachable_from_raw_resources() {
         vec![],
         one("specialty_red_crystal", 1),
     );
+    // 成品芯片出自封装厂的工序，芯片链另有测试核对。
+    for chip in mw_content::survival::PLANT_CHIPS.split_whitespace() {
+        add(&mut recipes, "hand", vec![], one(chip, 1));
+    }
     add(
         &mut recipes,
         "particle_collector",
         vec![],
         one("stellar_particle", 1),
     );
+    // 浇铸出的物品（耐热膜）在流体配方里，整链由 `polymer_chain` 测试管。
+    for r in mw_content::station_book().unwrap().fluids() {
+        for (key, n) in &r.items_out {
+            if key == "polyimide_film" {
+                add(&mut recipes, &r.station, vec![], one(key, *n));
+            }
+        }
+    }
     for (from, to) in STAR_FORGE_SMELT {
         if from == "catalyst_alloy_ingot" {
             add(

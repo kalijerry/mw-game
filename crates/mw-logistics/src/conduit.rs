@@ -156,6 +156,12 @@ pub enum Part {
     SmallDriver,
     /// `base:transfer_node`: sits on a chest and hands out packets to the pipe network around it.
     TransferNode,
+    /// Sits on a container and fetches more of the kinds it holds.
+    Retriever,
+    /// Transfer node that always serves the nearest destination that takes the cargo.
+    NearNode,
+    /// Transfer node that serves the destination holding the fewest of the item.
+    EvenNode,
     /// `base:route_node`: sits on a container and takes part in a routed network.
     RouteNode,
     /// `base:route_desk_block`: a route node that is always a desk and lists what the network can supply.
@@ -164,14 +170,25 @@ pub enum Part {
 
 impl Part {
     /// Every drive part.
-    pub const ALL: [Part; 6] = [
+    pub const ALL: [Part; 9] = [
         Part::HandCrank,
         Part::ClockworkBox,
         Part::SmallDriver,
         Part::TransferNode,
         Part::RouteNode,
         Part::RouteDesk,
+        Part::Retriever,
+        Part::NearNode,
+        Part::EvenNode,
     ];
+
+    /// Whether the part is a transfer node: it moves one packet per interval.
+    pub fn is_transfer(self) -> bool {
+        matches!(
+            self,
+            Part::TransferNode | Part::Retriever | Part::NearNode | Part::EvenNode
+        )
+    }
 
     /// Whether the part is a node of a routed network.
     pub fn is_route(self) -> bool {
@@ -187,6 +204,9 @@ impl Part {
             Part::TransferNode => "base:transfer_node",
             Part::RouteNode => "base:route_node",
             Part::RouteDesk => "base:route_desk_block",
+            Part::Retriever => "base:transfer_retriever",
+            Part::NearNode => "base:transfer_node_near",
+            Part::EvenNode => "base:transfer_node_even",
         }
     }
 }

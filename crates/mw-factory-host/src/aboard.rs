@@ -26,7 +26,7 @@ const GROUNDED: [&str; 7] = [
 ];
 
 /// 名字里带这些的在别处记着自己的流体或设置，搬走就清空：热力设备、库网接口、直插件和信号芯片等。
-const OWN_BOOKS: [&str; 22] = [
+const OWN_BOOKS: [&str; 24] = [
     "boiler",
     "steam_superheater",
     "steam_valve",
@@ -37,6 +37,8 @@ const OWN_BOOKS: [&str; 22] = [
     "pump_unit",
     "turbine_unit",
     "transfer_node",
+    "transfer_node_near",
+    "transfer_node_even",
     "inline_",
     "route_",
     "freq_chest",
@@ -73,7 +75,7 @@ impl FactoryState {
     /// 管子、管边的驱动件和储罐。
     fn pipes_ride(&self, block: BlockId) -> bool {
         let pipes = self.conduits.blocks();
-        let drive = |p: Part| !p.is_route() && p != Part::TransferNode;
+        let drive = |p: Part| !p.is_route() && !p.is_transfer();
         self.tanks.is_tank_block(block)
             || pipes.get(block).is_some_and(|(f, _)| f != Family::Cable)
             || pipes.part(block).is_some_and(drive)

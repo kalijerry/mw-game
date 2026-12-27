@@ -1,7 +1,9 @@
 //! 装配配方表之外的物品来源：全部取自游戏实际用的掉落、生成、种植和箱子数据。
 
 mod drops;
+mod garden;
 mod given;
+mod infusion;
 mod kitchen;
 mod loot;
 
@@ -27,6 +29,8 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     loot::add(&mut b);
     kitchen::add(&mut b);
     plants(&mut b);
+    infusion::add(&mut b);
+    garden::add(&mut b);
     themes(&mut b);
     byproducts(&mut b, recipes);
     // 上面已经给出具体来历的，不再重复登记笼统的那条。
@@ -35,6 +39,20 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
             b.add(item, way, &[], suffix);
         }
     }
+    b.add(
+        "rocket_booster_used",
+        Way::Plant,
+        &[
+            "launch_pad_t6",
+            "launch_tower_t6",
+            "launch_desk_t6",
+            "crawler_dock_t6",
+            "rocket_reusable",
+            "propellant_can",
+        ],
+        "booster",
+    );
+    raw(&mut b);
     for id in items.ids() {
         let key = &items.get(id).key;
         if mw_mod_containers::fuel_burn_ms(key).is_some() {
@@ -88,12 +106,37 @@ fn themes(b: &mut Book<'_>) {
             "在终境圣所击败界核守卫获得" => {
                 b.add(item, Way::Mob, &[], "sanctum_warden")
             }
+            "轻量版：组装机合成终极核心" => {
+                b.add(item, Way::Interact, &[], "omni_core")
+            }
+            "轻量版：工作台上任意五件终极核心合成" => {
+                b.add(item, Way::Interact, &[], "omni_instrument")
+            }
+            "轻量版世界里合成" => b.add(item, Way::Interact, &[], "light_craft"),
             h if h.starts_with("铭刻台") => b.add(item, Way::Interact, &[], "inscribe"),
             // 剪刀采集和钓鱼在掉落表里登记过；作物类由种植表给出。
+            // 合成方式还没定的件不算有来历。
             "" | "世界里用剪刀采集" | "钓鱼" => {}
+            h if h.contains("合成方式另定") => {}
             other if other.starts_with("农田与饲养") => {}
             // 没收进语言表的说明原样显示。
             other => b.out.add(item, Way::Interact, &[], other),
+        }
+    }
+}
+
+/// 可达性测试认定的世界原料，上面都没登记的在这里补，两边不会对不上。
+fn raw(b: &mut Book<'_>) {
+    use mw_content::survival::{FAR_RAW, HOME_RAW, VAULT_RAW};
+    for (list, suffix) in [
+        (HOME_RAW, "world"),
+        (VAULT_RAW, "world"),
+        (FAR_RAW, "outer"),
+    ] {
+        for item in list.split_whitespace() {
+            if b.out.of(item).iter().all(|s| s.way == Way::Structure) {
+                b.add(item, Way::World, &[], suffix);
+            }
         }
     }
 }
@@ -117,12 +160,13 @@ fn plants(b: &mut Book<'_>) {
 fn byproducts(b: &mut Book<'_>, recipes: &RecipeRegistry) {
     use mw_content::shard_items::{
         comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
-        ore_grade_byproducts, recycle_byproducts,
+        ore_grade_byproducts, ore_route_byproducts, recycle_byproducts,
     };
     let exists = |k: &str| b.items.id(k).is_some();
     let all = [
         ore_byproducts(),
         ore_grade_byproducts(),
+        ore_route_byproducts(),
         farm_byproducts(&exists),
         era_byproducts(&exists),
         mix_byproducts(&exists),

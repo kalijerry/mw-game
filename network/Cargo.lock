@@ -895,6 +895,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-beam"
+version = "0.2.0"
+
+[[package]]
 name = "mw-behavior"
 version = "0.2.0"
 dependencies = [
@@ -1138,6 +1142,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-beam",
  "mw-camera",
  "mw-circuit",
  "mw-controller",
@@ -1146,6 +1151,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-mod-beam",
  "mw-mod-camera",
  "mw-mod-datacenter",
  "mw-mod-endgame-site",
@@ -1170,6 +1176,7 @@ dependencies = [
  "mw-save",
  "mw-script",
  "mw-vehicle-plan",
+ "mw-works",
  "mw-world",
  "mw-worldgen",
 ]
@@ -1342,6 +1349,7 @@ name = "mw-mainline"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+ "mw-gear",
  "serde",
  "serde_json",
 ]
@@ -1386,6 +1394,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-beam"
+version = "0.2.0"
+dependencies = [
+ "mw-beam",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-blast"
 version = "0.2.0"
 dependencies = [
@@ -1424,6 +1441,7 @@ version = "0.2.0"
 dependencies = [
  "mw-behavior",
  "mw-combat",
+ "mw-gear",
  "mw-runtime",
 ]
 
@@ -1615,6 +1633,7 @@ dependencies = [
  "mw-runtime",
  "mw-structure",
  "mw-world",
+ "mw-yield",
 ]
 
 [[package]]
@@ -1639,6 +1658,7 @@ dependencies = [
  "mw-power",
  "mw-runtime",
  "mw-world",
+ "mw-yield",
 ]
 
 [[package]]
@@ -1666,6 +1686,7 @@ dependencies = [
 name = "mw-mod-powerplant"
 version = "0.2.0"
 dependencies = [
+ "mw-gridstore",
  "mw-machine",
  "mw-power",
  "mw-reactor",
@@ -1822,6 +1843,7 @@ dependencies = [
  "mw-mod-voxel-sim",
  "mw-mod-waypoints",
  "mw-motion",
+ "mw-omni",
  "mw-optrace",
  "mw-pack-host",
  "mw-packs",
@@ -1853,6 +1875,7 @@ dependencies = [
  "mw-village",
  "mw-voyage",
  "mw-wire",
+ "mw-works",
  "mw-world",
  "mw-worldgen",
  "quinn",
@@ -1866,6 +1889,10 @@ dependencies = [
  "tokio-rustls",
  "webpki-roots",
 ]
+
+[[package]]
+name = "mw-omni"
+version = "0.2.0"
 
 [[package]]
 name = "mw-optrace"
@@ -1892,6 +1919,7 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-beam",
  "mw-command",
  "mw-content",
  "mw-crew",
@@ -1899,6 +1927,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-magic",
+ "mw-mod-beam",
  "mw-mod-blocks",
  "mw-mod-camera",
  "mw-mod-claims",
@@ -1929,9 +1958,13 @@ dependencies = [
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-physics",
+ "mw-quest",
  "mw-runtime",
  "mw-vault",
+ "mw-works",
  "mw-world",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2044,6 +2077,15 @@ name = "mw-program"
 version = "0.2.0"
 dependencies = [
  "mw-filter",
+]
+
+[[package]]
+name = "mw-quest"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2301,6 +2343,7 @@ dependencies = [
  "mw-save",
  "mw-vault",
  "mw-vault-site",
+ "mw-works",
  "mw-world",
  "serde_json",
 ]
@@ -2350,6 +2393,7 @@ dependencies = [
  "mw-gates",
  "mw-items",
  "mw-oredist",
+ "mw-ruins",
  "mw-world",
  "mw-worldgen",
 ]
@@ -2370,6 +2414,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-works"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-world"
 version = "0.2.0"
 dependencies = [
@@ -2383,6 +2435,10 @@ dependencies = [
  "mw-fluidfield",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-yield"
+version = "0.2.0"
 
 [[package]]
 name = "mw-zone"

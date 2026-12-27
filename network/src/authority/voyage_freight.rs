@@ -30,8 +30,8 @@ pub(super) fn open_port(
 ) -> Result<()> {
     let player = who.0;
     let dim = st.cur_dim.clone();
-    let Some(ship) = SHIPS.into_iter().find(|s| s.dimension == dim.as_str()) else {
-        return refuse(st, player, "货运发射台要搭在外域".into());
+    let Some(ship) = Ship::of_dimension(dim.as_str()).filter(|s| s.ore.is_some()) else {
+        return refuse(st, player, "货运发射台要搭在能采矿的外域".into());
     };
     let at = BlockPos::new(console[0], console[1], console[2]);
     let span = [-REACH, REACH].map(|d| at.offset([d, d, d]).chunk());
@@ -87,7 +87,10 @@ fn is_block(st: &AuthorityState, at: BlockPos, name: &str) -> bool {
 
 /// 控制台周围搭好的钻机数。
 fn count_drills(st: &AuthorityState, at: BlockPos, ship: Ship) -> u32 {
-    let metal = ship.ore.strip_prefix("ore_").unwrap_or(ship.ore);
+    let Some(ore) = ship.ore else {
+        return 0;
+    };
+    let metal = ore.strip_prefix("ore_").unwrap_or(ore);
     let outcrop = format!("base:outcrop_{metal}");
     let mut n = 0;
     for x in -REACH..=REACH {
@@ -122,6 +125,7 @@ impl AuthorityState {
         let mut next = self.voyage.stations.clone();
         let before = self.home_chests();
         let mut chests = before.clone();
+        let mut landed = 0u32;
         for ship in SHIPS {
             let Some(station) = next.get_mut(ship.dimension) else {
                 continue;
@@ -138,11 +142,11 @@ impl AuthorityState {
                 continue;
             }
             let items = self.chests.items().clone();
-            station.freight.advance(now, ship.segments(), |need| {
-                pay(&mut chests, items.id("coke"), items.id("coal"), need)
+            station.freight.advance(now, ship.segments, |need| {
+                pay(&mut chests, capsule::FUELS.map(|k| items.id(k)), need)
             });
-            if let Some(ore) = items.id(ship.ore) {
-                station
+            if let Some(ore) = ship.ore.and_then(|o| items.id(o)) {
+                landed += station
                     .freight
                     .deliver(now, |cargo| store(&mut chests, ore, cargo));
             }
@@ -176,6 +180,9 @@ impl AuthorityState {
         self.log_parts(Ledger::Server, who, mw_journal::Handoff::None, parts, &[])?;
         self.chests.commit(stage, world_ms);
         self.voyage.apply(next);
+        if landed > 0 {
+            super::quest::watch::signal_online(self, "voyage:cargo_landed", landed);
+        }
         Ok(())
     }
 
@@ -196,20 +203,15 @@ impl AuthorityState {
     }
 }
 
-fn pay(
-    chests: &mut [([Coord; 3], Chest)],
-    coke: Option<ItemId>,
-    coal: Option<ItemId>,
-    need: u64,
-) -> bool {
-    let count = |chests: &[([Coord; 3], Chest)], item: Option<ItemId>| {
-        item.map_or(0, |i| chests.iter().map(|c| c.1.count_of(i.0)).sum())
-    };
-    let Some((a, b)) = capsule::pay(need, count(chests, coke), count(chests, coal)) else {
+fn pay(chests: &mut [([Coord; 3], Chest)], fuels: [Option<ItemId>; 3], need: u64) -> bool {
+    let count =
+        |item: Option<ItemId>| item.map_or(0, |i| chests.iter().map(|c| c.1.count_of(i.0)).sum());
+    let Some(bill) = capsule::pay(need, fuels.map(count)) else {
         return false;
     };
-    take(chests, coke, a);
-    take(chests, coal, b);
+    for (item, n) in fuels.into_iter().zip(bill) {
+        take(chests, item, n);
+    }
     true
 }
 

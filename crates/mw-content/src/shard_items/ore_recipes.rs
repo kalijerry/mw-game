@@ -9,6 +9,9 @@
 //! 一条配方可有第二产出（尾砂、炉渣）。物品配方只有一个产出，第二产出由 [`ore_byproducts`]
 //! 给出，装配机器时并入机器配方。编号带 `shardm_ore_` 前缀。
 
+mod route;
+pub use route::{ore_route_byproducts, ore_route_recipes};
+
 use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
@@ -59,6 +62,15 @@ const RECIPES: &[OreRecipe] = &[
         input: ("copper_dust", 3),
         main: ("powder_copper", 2),
         side: Some(("tailings", 1)),
+        time_ms: 3000,
+    },
+    // 选钛：海砂里淘出钛砂。
+    OreRecipe {
+        tail: "wash_titanium_sand",
+        station: "washer_t1",
+        input: ("sand", 4),
+        main: ("titanium_sand", 1),
+        side: Some(("tailings", 3)),
         time_ms: 3000,
     },
     // 分离：4 份尾砂补收 1 份主产物（旧表的粉）。

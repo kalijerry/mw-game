@@ -15,6 +15,13 @@ impl AuthorityState {
     pub(in crate::authority) fn step_husbandry(&mut self) -> Result<()> {
         let now = self.world.now_ms();
         let sim = self.sim_range();
+        let day = !self.wildlife.is_night();
+        let online = self.online_feet();
+        let people = online
+            .into_iter()
+            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+            .map(|(_, feet)| feet)
+            .collect();
         let Some(pens) = self.dim.husbandry.as_mut() else {
             return Ok(());
         };
@@ -41,11 +48,17 @@ impl AuthorityState {
             wildlife: &mut self.dim.wildlife,
             land: pens.land.clone(),
             pending_drops: Vec::new(),
+            day,
+            people,
         };
         pens.host
             .step_in(time.to, &events, time, &mut world, sim.as_ref());
+        let near = pens.seen.iter().copied();
+        let near = near.filter(|&c| sim.as_ref().is_none_or(|r| r.contains(c)));
+        pens.host.restock(time, near, &mut world);
         let drops = world.pending_drops;
         pens.last_ms = time.to;
+        self.tend_pens()?;
         for (pos, item, count) in drops {
             if let Some(idx) = table_index(self, &ResKey::plain(item)) {
                 self.land_spoil_as(writers::HUSBANDRY, pos, (idx, count))?;

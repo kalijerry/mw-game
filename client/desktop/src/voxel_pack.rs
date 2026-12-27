@@ -1,5 +1,6 @@
 //! 体素局用的材质包：找目录、读三维模型、生成纹理数组。
 
+use crate::block_icons::BlockIcons;
 use mw_graphics::voxel::{compose, pack_load, textures::TileSet};
 use mw_scene::voxel::{cross::cross_bounds, models::Models, parts_spec::Templates};
 use std::{
@@ -161,6 +162,21 @@ fn declares_modern(manifest: &str) -> bool {
 
 /// 读资源包的三维模型。读不出来时用空表，方块照旧画成整格，问题写进日志。
 pub fn models() -> (Models, Vec<String>) {
+    read_models(|_, _, _| {})
+}
+
+/// 只在加载局内界面时保留花草取样用的包。模型提前失败时，图标仍按原来的独立路径读。
+pub(crate) fn models_and_icons() -> (Models, Vec<String>, Result<BlockIcons, String>) {
+    let mut icons = None;
+    let (models, log) = read_models(|stack, templates, blocks| {
+        icons = Some(crate::probe::timed("load.block_icons", || {
+            BlockIcons::from_pack(stack, templates, blocks)
+        }));
+    });
+    (models, log, icons.unwrap_or_else(BlockIcons::load))
+}
+
+fn read_models(keep: impl FnOnce(pack_load::PackStack, Templates, &str)) -> (Models, Vec<String>) {
     let built = pack_dir()
         .ok_or_else(|| "找不到材质包目录".to_string())
         .and_then(|dir| {
@@ -169,7 +185,9 @@ pub fn models() -> (Models, Vec<String>) {
             let blocks = read("blocks.json")?;
             let mut models = Models::from_pack(&templates, &blocks, &mw_play::conduit_group)?;
             models.add_finishes(&blocks)?;
-            add_crosses(&mut models, &blocks, &load_stack()?)?;
+            let stack = load_stack()?;
+            add_crosses(&mut models, &blocks, &stack)?;
+            keep(stack, templates, &blocks);
             // Item icons are optional: without the manifest drops show the missing tile.
             if let Ok(icons) = read("models/icons.json") {
                 models.add_icons(&icons)?;
@@ -181,7 +199,7 @@ pub fn models() -> (Models, Vec<String>) {
             }
             let mut warnings = load_entity_models(&dir, &mut models);
             for layer in stack_dirs() {
-                load_wardrobe(&layer, &mut models, &mut warnings);
+                load_wardrobe(&layer, &mut models.figures, &mut warnings);
             }
             Ok((models, warnings))
         });
@@ -214,7 +232,11 @@ pub(super) fn load_entity_models(dir: &Path, models: &mut Models) -> Vec<String>
 }
 
 /// 衣橱是独立的纯数据叠层，不需要把下层的方块表和整套人物重新打包。
-fn load_wardrobe(dir: &Path, models: &mut Models, warnings: &mut Vec<String>) {
+pub(crate) fn load_wardrobe(
+    dir: &Path,
+    figures: &mut mw_scene::voxel::figure::FigureBook,
+    warnings: &mut Vec<String>,
+) {
     use mw_scene::voxel::figure::wardrobe::MAX_WARDROBE_BYTES;
     use std::io::{ErrorKind, Read};
     let path = dir.join("models/wardrobe.json");
@@ -232,8 +254,7 @@ fn load_wardrobe(dir: &Path, models: &mut Models, warnings: &mut Vec<String>) {
     });
     match read {
         Ok(_) => warnings.extend(
-            models
-                .figures
+            figures
                 .add_wardrobe(&text)
                 .into_iter()
                 .map(|e| format!("{}：{e}", path.display())),

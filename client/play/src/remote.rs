@@ -1,6 +1,7 @@
 //! 远程联机模式入口：跳过本地存档与地形生成，注入外部区块来源与远端权威更新。
 
 mod attack;
+mod bag;
 pub(crate) mod boat;
 mod bucket;
 #[cfg(feature = "factory")]
@@ -22,6 +23,7 @@ mod hive;
 mod inv;
 mod mainline;
 mod mine;
+mod omni;
 mod open;
 pub(crate) mod parked;
 mod wand;
@@ -117,6 +119,7 @@ impl VoxelGame {
         cfg.threads = workers.budget().chunks;
         let mut edits = Edits::default();
         edits.custom = custom::Custom::gather(&effective.packs, custom_blocks);
+        let edition = effective.edition;
         let host = Host::remote(&registry, effective)?;
         let dim = DimensionInstance::remote(
             &registry,
@@ -152,6 +155,8 @@ impl VoxelGame {
             workers,
             admin: Admin::new(0, spawn.into()),
             life: Life::new(),
+            omni_carried: false,
+            omni_cushion: Default::default(),
             env,
             times: Default::default(),
             attack_cooldown_ms: 0,
@@ -170,6 +175,7 @@ impl VoxelGame {
             feed: Default::default(),
             block_tiles: Default::default(),
             fx: Default::default(),
+            chain: crate::actions::chain::ChainState::for_edition(edition),
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             mainline: Default::default(),
             expedition: Default::default(),

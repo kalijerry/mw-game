@@ -1,4 +1,4 @@
-//! 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、等离子涡轮、聚变环，
+//! 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、等离子涡轮、聚变环、燃料电池，
 //! 以及厂房尺寸的池式大堆芯与整机汽轮机组。
 //!
 //! 设备的结构由 `mw-structure` 的 [`mw_structure::power_plants`] 蓝图识别，成形后这里负责运转：
@@ -10,7 +10,7 @@
 //! - 存档按控制器位置记设备状态与发电缓冲，区块晚到也能接手。
 //!
 //! 本模块只依赖底座与规则库：`mw-machine`、`mw-power`、`mw-structure`、`mw-world`，
-//! 以及各设备的规则库 `mw-reactor`、`mw-thermal`。不引用其他接线模块，也不引用宿主。
+//! 以及各设备的规则库 `mw-reactor`、`mw-thermal`、`mw-gridstore`。不引用其他接线模块，也不引用宿主。
 //! 宿主（`mw-factory-host`）把结构识别的结果以闭包交给 [`PowerPlantSite::apply`]。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
@@ -19,11 +19,13 @@ mod appearance;
 mod balance;
 mod basin;
 mod boiler;
+mod breeder;
 mod client;
 mod device;
 mod dry_store;
 mod enriched;
 mod fission;
+mod fuel_cell;
 mod fusion;
 mod grand_turbine;
 mod incinerator;
@@ -50,6 +52,7 @@ pub use client::BUFFER_SECONDS;
 pub use device::{Device, Ids, Run, Supply, BEAT_MS, FLUID_KEYS, ITEM_KEYS};
 pub use enriched::EnrichedReactor;
 pub use fission::FissionCore;
+pub use fuel_cell::FuelCellPlant;
 pub use fusion::FusionRing;
 pub use grand_turbine::GrandTurbine;
 pub use incinerator::Incinerator;

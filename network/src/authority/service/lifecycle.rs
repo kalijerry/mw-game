@@ -47,6 +47,11 @@ impl AuthorityService {
         rx.recv().context("authority stopped")?
     }
 
+    /// 换上连锁挖掘规则。和客户端用的要一致，否则画面上的“将挖 N 格”对不上。
+    pub fn set_chain_rules(&self, rules: mw_actions::chain::ChainRules) -> Result<()> {
+        self.control(SimRequest::ChainRules(rules))
+    }
+
     /// 停住或继续按真实时间算的规则（在场租约、限速窗口）。
     ///
     /// 世界推进由宿主调用 [`Self::tick`] 决定，暂停时宿主自己不要再调；请求照常受理。

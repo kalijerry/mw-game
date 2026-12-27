@@ -26,7 +26,7 @@ pub enum TroughUse {
 /// 牧场的宿主状态：规则系统与待重新检查的区块。可克隆，服务端核对阶段在副本上试算。
 #[derive(Clone)]
 pub struct HusbandryHost {
-    sys: HusbandrySystem,
+    pub(super) sys: HusbandrySystem,
     dirty: BTreeSet<ChunkPos>,
 }
 
@@ -186,6 +186,20 @@ impl HusbandryHost {
         host: &mut dyn PastureHost,
     ) -> bool {
         self.step_in(now, events, time, host, None)
+    }
+
+    /// 跨过 [`crate::RESTOCK_EVERY_MS`] 的整数倍时，给 `loaded` 里打光了的区块列补一群。
+    /// 一步跨过几个周期只补一次。
+    pub fn restock(
+        &self,
+        time: Interval,
+        loaded: impl Iterator<Item = ChunkPos>,
+        host: &mut dyn PastureHost,
+    ) {
+        let pass = time.to / crate::RESTOCK_EVERY_MS;
+        if pass > time.from / crate::RESTOCK_EVERY_MS {
+            self.sys.restock_herds(pass, loaded, host);
+        }
     }
 
     /// 仅推进 `sim` 范围内（`None` 时全部）的牧场与野生牲畜生成；范围外保留脏标记，重新进入后继续。

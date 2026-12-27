@@ -2,7 +2,8 @@
 //!
 //! 两者均无需电力（能级 0、功率 0），靠手工或水力/畜力驱动，只用石器时代原料在工作台制作。
 //! - 土窑：由黏土（及沙）烧制砖与陶器、釉陶砖、瓷砖；
-//! - 磨坊：把谷物磨成粉并副产 1/4 份麸皮（4 份谷物出 4 份粉和 1 份麸皮），也可磨咖啡豆和可可豆。
+//! - 磨坊：把谷物磨成粉并副产 1/4 份麸皮（4 份谷物出 4 份粉和 1 份麸皮），也可磨咖啡豆和可可豆，
+//!   以及把圆石磨成砾石再磨成细沙、把骨头磨成骨粉。
 //!
 //! 物品配方只有一个产出，麸皮由 [`era_byproducts`] 并入机器配方；编号带 `shardm_era_` 前缀。
 //! 已有 `shardm_source_brick_furnace` 等已合配方保持不动。
@@ -11,13 +12,20 @@ use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
+mod bronze;
+mod early;
+use super::iron_age_recipes;
+mod lime;
+mod water_mill;
+pub(super) use lime::wall;
+
 /// 土窑工位名。
 pub const EARTH_KILN_STATION: &str = "earth_kiln";
 /// 磨坊工位名。
 pub const GRAIN_MILL_STATION: &str = "grain_mill";
 
 /// 一条暂定配方：编号后缀、工位、输入列表、主产出、第二产出、工时（毫秒）。
-struct Row {
+pub(super) struct Row {
     tag: &'static str,
     station: &'static str,
     inputs: &'static [(&'static str, u32)],
@@ -26,7 +34,7 @@ struct Row {
     ms: u64,
 }
 
-const fn row(
+pub(super) const fn row(
     tag: &'static str,
     station: &'static str,
     inputs: &'static [(&'static str, u32)],
@@ -144,10 +152,35 @@ const ROWS: &[Row] = &[
         None,
         2_000,
     ),
+    // 磨坊：石料一路磨细，骨头磨粉比徒手多出一份。漏斗能喂料接成品。
+    row(
+        "mill_bone",
+        GRAIN_MILL_STATION,
+        &[("bone", 1)],
+        ("bone_meal", 3),
+        None,
+        3_000,
+    ),
+    row(
+        "mill_cobble",
+        GRAIN_MILL_STATION,
+        &[("cobble", 1)],
+        ("gravel", 1),
+        None,
+        3_000,
+    ),
+    row(
+        "mill_gravel",
+        GRAIN_MILL_STATION,
+        &[("gravel", 1)],
+        ("sand", 1),
+        None,
+        3_000,
+    ),
 ];
 
 fn usable(exists: &impl Fn(&str) -> bool) -> impl Iterator<Item = &'static Row> + '_ {
-    ROWS.iter().filter(move |r| {
+    ROWS.iter().chain(iron_age_recipes::IRON).filter(move |r| {
         r.inputs.iter().all(|(k, _)| exists(k))
             && exists(r.main.0)
             && r.side.is_none_or(|(k, _)| exists(k))
@@ -177,6 +210,8 @@ pub fn era_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
                 "energy": energy_for(b, r.ms),
             }))
         })
+        .chain(early::recipes(exists))
+        .chain(iron_age_recipes::bellows(exists))
         .collect()
 }
 
@@ -202,5 +237,6 @@ pub fn clay_jar_recipe(exists: &impl Fn(&str) -> bool) -> Option<Value> {
 pub fn era_byproducts(exists: &impl Fn(&str) -> bool) -> Vec<(String, String, u32)> {
     usable(exists)
         .filter_map(|r| r.side.map(|(k, n)| (id(r), k.to_owned(), n)))
+        .chain(early::byproducts(exists))
         .collect()
 }

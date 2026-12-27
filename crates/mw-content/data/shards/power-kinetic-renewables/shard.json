@@ -17,6 +17,33 @@
    }
   },
   {
+   "id": "base:wind_turbine_wood",
+   "kind": "block",
+   "fields": {
+    "blade": "base:blade_wood",
+    "rated_units_s": 8
+   },
+   "tier": 0
+  },
+  {
+   "id": "base:wind_turbine_metal",
+   "kind": "block",
+   "fields": {
+    "blade": "base:blade_metal",
+    "rated_units_s": 30
+   },
+   "tier": 1
+  },
+  {
+   "id": "base:wind_turbine_composite",
+   "kind": "block",
+   "fields": {
+    "blade": "base:blade_composite",
+    "rated_units_s": 72
+   },
+   "tier": 2
+  },
+ {
    "id": "base:waterwheel_t0",
    "kind": "block",
    "fields": {
@@ -47,6 +74,24 @@
    "tier": 1
   },
   {
+   "id": "base:tidal_turbine_t2",
+   "kind": "block",
+   "fields": {
+    "output_units_s": 40,
+    "needs": "sea_level_water"
+   },
+   "tier": 2
+  },
+  {
+   "id": "base:heat_recovery_t2",
+   "kind": "block",
+   "fields": {
+    "recovers_permille": 250,
+    "needs": "running_machine"
+   },
+   "tier": 2
+  },
+  {
    "id": "base:blade_wood",
    "kind": "item",
    "fields": {
@@ -61,7 +106,7 @@
    "kind": "item",
    "fields": {
     "component": "blade",
-    "rated_units_s": 24,
+    "rated_units_s": 30,
     "clearance_radius": 6
    },
    "tier": 1

@@ -45,6 +45,11 @@ impl VoxelGame {
         let Some(id) = self.block(at) else {
             return ask;
         };
+        // 快速投料也会单独询问这里。砂轮只接收手摇指令，没有机器窗口。
+        #[cfg(feature = "factory")]
+        if self.registry.lookup(mw_packs::GRINDSTONE) == Some(id) {
+            return ask;
+        }
         if self
             .dim
             .simulation
@@ -92,6 +97,12 @@ impl VoxelGame {
             let _ = id;
             false
         }
+    }
+
+    /// 这一格右键是直接拨动而不是开窗，即使服务端说得出它的读数：目前只有创造电源。
+    pub fn switches_on_use(&self, at: BlockPos) -> bool {
+        let source = self.registry.lookup("base:creative_source");
+        source.is_some() && self.block(at) == source
     }
 
     /// 这一格是不是储罐；工厂包没编进来时永远不是。

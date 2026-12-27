@@ -9,12 +9,16 @@
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 mod aircraft_items;
+mod beam_items;
 pub mod catalog;
 mod cement_items;
+mod chem_extra;
+mod coke_items;
 mod content;
 mod content_bus;
 mod content_cooler;
 mod content_fluid_gen;
+mod content_lent;
 mod content_lines;
 mod content_recipes;
 mod content_shell;
@@ -25,17 +29,27 @@ mod data;
 mod datacenter_items;
 mod defaults;
 mod display_items;
+mod disposal;
+mod disposal_items;
 mod endgame_catalyst_recipes;
+mod endgame_degenerate;
 pub mod endgame_forge_recipes;
 pub mod endgame_recipes;
 mod endgame_resolver_recipes;
 mod endgame_scale;
+mod endgame_vault_parts;
+mod endgame_warp_parts;
 pub mod endgame_warp_recipes;
+mod endgame_works;
+mod fluids;
 mod giant_items;
 pub mod logistics_blocks;
+mod orbital_items;
 mod photovoltaic_items;
 mod power_shard;
+pub mod precision;
 mod press_line_items;
+mod rare_earth_items;
 mod rig_stage_items;
 mod robot_items;
 mod rocket_items;
@@ -43,14 +57,17 @@ pub mod shard;
 pub mod shard_alias;
 pub mod shard_blocks;
 pub mod shard_extra;
+mod shard_extra_gear;
 mod shard_extra_textile;
 pub mod shard_items;
+mod steam_water_items;
 // 设计清单的验收用。
 pub use shard_items::retired_keys;
 pub mod shard_names;
 mod station_book;
 mod steelworks_items;
 pub mod survival;
+mod topics;
 mod waterworks_items;
 pub mod whole_machines;
 
@@ -109,6 +126,8 @@ pub fn endgame_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let mut catalog = catalog_base()?;
     shard_items::append_shard_items(&mut catalog, &known, shard_items::INDUSTRY_GROUPS)?;
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
+    // 跃迁门分段吃各大厂的成品。
+    whole_machines::append_goods(&mut catalog)?;
     endgame_recipes::append_endgame_recipes(&mut catalog)?;
     catalog.build()
 }

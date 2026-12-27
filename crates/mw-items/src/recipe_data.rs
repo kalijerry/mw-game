@@ -33,7 +33,9 @@ pub(crate) struct Entry {
     output: Amount,
     shape: Option<Vec<String>>,
     key: Option<HashMap<char, String>>,
-    shapeless: Option<Vec<String>>,
+    pub(crate) shapeless: Option<Vec<String>>,
+    /// 从无序配料里任选几件，见 [`crate::Catalog::apply_overrides`] 的 `add`。
+    pub(crate) choose: Option<usize>,
     inputs: Option<Vec<Amount>>,
     #[serde(default)]
     time_ms: u32,
@@ -68,6 +70,12 @@ fn stack(items: &ItemRegistry, id: &str, a: &Amount) -> Result<ItemStack, DataEr
 }
 
 pub(crate) fn build(items: &ItemRegistry, e: Entry) -> Result<Recipe, DataError> {
+    if e.choose.is_some() {
+        return Err(DataError(format!(
+            "配方 {} 的 choose 只能写在版本差异的 add 里",
+            e.id
+        )));
+    }
     let output = stack(items, &e.id, &e.output)?;
     let kind = match (e.shape, e.shapeless, e.inputs) {
         (Some(rows), None, None) => shaped(items, &e.id, &rows, e.key.unwrap_or_default())?,

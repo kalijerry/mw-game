@@ -1,0 +1,401 @@
+{
+  "chapters": [
+    {
+      "id": "machine:power_renewable",
+      "title": {
+        "zh": "可再生能源",
+        "en": "Renewables"
+      },
+      "group": {
+        "zh": "电力",
+        "en": "Power"
+      },
+      "icon": "wind_hub",
+      "order": 130
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:hand_crank",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "手摇应急",
+        "en": "Hand crank"
+      },
+      "desc": {
+        "zh": "手摇只够顶一台小机器。适合停电时把链条上的第一台机器拉起来，不适合常开。",
+        "en": "A crank carries one small machine. Use it to restart the first link of a dead line, not as a supply."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "hand_crank_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:waterwheel",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "水车",
+        "en": "Water wheel"
+      },
+      "desc": {
+        "zh": "出力只看旁边的流水，昼夜和天气都不管。可以不接线缆，贴着机器或经传动轴直接带动它。",
+        "en": "Output follows the flowing water beside it, day or night. Without cable it can drive one machine directly or through shafts."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:hand_crank"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "waterwheel_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:metal_waterwheel",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "金属水车",
+        "en": "Metal water wheel"
+      },
+      "desc": {
+        "zh": "出力是木水车的三倍多，直接传动时还能带二档机器。水位好的地点值得先换它。",
+        "en": "Over three times the wooden wheel, and its direct drive reaches tier 2 machines. Upgrade your best water sites first."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:waterwheel"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "waterwheel_t1"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:wind",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "风机",
+        "en": "Wind hub"
+      },
+      "desc": {
+        "zh": "峰值高于水车，但风按五分钟一段变化，无风段不到峰值一半。要么留余量，要么配储能。",
+        "en": "Higher peak than a wheel, but wind changes every five minutes and calm windows give under half. Keep margin or add storage."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:waterwheel"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wind_hub"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "machine:solar",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "光伏",
+        "en": "Solar panel"
+      },
+      "desc": {
+        "zh": "跟着太阳走，夜里归零，需要露天。白天的富余要么充进储能，要么只喂可以停的生产线。",
+        "en": "Follows the sun, needs open sky and gives nothing at night. Bank the surplus or feed only lines that may pause."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:wind"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "solar_panel_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:geothermal",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "地热井",
+        "en": "Geothermal well"
+      },
+      "desc": {
+        "zh": "旁边每格熔岩出 10 单位，三格封顶 30。昼夜风雨都不影响，代价是要把熔岩引过去。",
+        "en": "Each lava cell beside it gives 10, capped at 30 with three. Steady through night and calm, but you have to bring the lava to it."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:metal_waterwheel"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "geothermal_well_t1"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "machine:water_pump",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "取水机",
+        "en": "Water pump"
+      },
+      "desc": {
+        "zh": "放在水面旁持续出水，省掉提桶。锅炉和电解都吃水，取水跟不上时整条链会一起停。",
+        "en": "Draws water from a water surface with no buckets. Boilers and electrolysis both drink it, so size pumps to the whole chain."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:hand_crank"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "water_pump_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:solar_still",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "日照蒸馏器",
+        "en": "Solar still"
+      },
+      "desc": {
+        "zh": "白天白送蒸馏水，量小但不耗电。需要纯水的工序可以靠它慢慢囤。",
+        "en": "Free distilled water by day. Slow but needs no power, good for stocking a tank ahead of demand."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:water_pump"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "solar_still_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "machine:first_blades",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "削一副叶片",
+        "en": "First blades"
+      },
+      "desc": {
+        "zh": "木板和木棍就能做木叶片。三片叶片加一台风机，拼成装叶片的风机。",
+        "en": "Planks and sticks make wooden blades. Three blades and a wind turbine hub build a fitted turbine."
+      },
+      "pos": [
+        0,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "blade_wood"
+          ],
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 12
+        }
+      ],
+      "requires": [
+        "machine:wind"
+      ]
+    },
+    {
+      "id": "machine:wood_turbine",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "低压风机",
+        "en": "Low voltage turbine"
+      },
+      "desc": {
+        "zh": "木叶片风机能级最低，出力不大，但能直接接最低一档的线，省一台变压器。",
+        "en": "The wooden turbine is weak but sits at the lowest tier, so it feeds the first cables without a transformer."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wind_turbine_wood"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 4
+        }
+      ],
+      "requires": [
+        "machine:first_blades"
+      ]
+    },
+    {
+      "id": "machine:composite_turbine",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "复合叶片风机",
+        "en": "Composite turbine"
+      },
+      "desc": {
+        "zh": "铝板叶片让风机升到二档，满风出力是原来风机的三倍，适合接中压电网。",
+        "en": "Aluminium blades take the turbine to tier two with three times the output of the plain hub, for a medium voltage grid."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wind_turbine_composite"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:wood_turbine",
+        "machine:solar"
+      ]
+    },
+    {
+      "id": "machine:solar_t3",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "高能级光伏",
+        "en": "Higher tier solar"
+      },
+      "desc": {
+        "zh": "三级光伏板出力是二级的四倍，只能接同档线缆，白天给高压机器直接供电。",
+        "en": "A tier three panel gives four times a tier two one and needs cable of its own tier."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "solar_panel_t3"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:solar"
+      ]
+    }
+  ]
+}

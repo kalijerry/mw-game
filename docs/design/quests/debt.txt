@@ -1,0 +1,16 @@
+# 已合入但还不合任务质量标准的章节和任务，一行一个标识。
+# 标准见 docs/guides/quest-format.md 的“质量标准”。改好就划掉，新任务不许往里加；总表的“合格任务”不计这些。
+# 和 base:hunt 都是打游荡者
+base:patrol
+# 物流：和底座的漏斗任务条件相同
+logistics:pipes_hopper
+# 轻量版工厂支线
+# 蜜蜂与基因
+# 化工
+# 魔法
+# 升档
+endgame:control_t7
+endgame:drive_t7
+machine:ir_l_cable6
+machine:a_bronze
+machine:ir_p_melt

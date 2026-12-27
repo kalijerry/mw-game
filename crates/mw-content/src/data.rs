@@ -5,9 +5,6 @@ use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
 pub struct Tier1 {
-    /// Fluid keys. A fluid's id is its position here plus one.
-    #[serde(default)]
-    pub fluids: Vec<String>,
     #[serde(default)]
     pub fluid_recipes: Vec<FluidRecipeDef>,
     #[serde(default)]
@@ -17,6 +14,9 @@ pub struct Tier1 {
     /// Blocks that count as flowing liquid for terrain-driven generators.
     #[serde(default)]
     pub liquids: Vec<String>,
+    /// Blocks a geothermal well draws heat from.
+    #[serde(default)]
+    pub heat_sources: Vec<String>,
     #[serde(default)]
     pub fluid_generators: Vec<FluidGeneratorDef>,
     #[serde(default)]
@@ -72,6 +72,9 @@ pub struct FluidGeneratorDef {
     /// Size of the output tank in millilitres; needed with `product`.
     #[serde(default)]
     pub out_ml: u32,
+    /// Turns drive shafts and never feeds a cable (steam engines).
+    #[serde(default)]
+    pub shaft: bool,
 }
 
 /// A fluid taken or made per millilitre of fuel, in thousandths of a millilitre.
@@ -79,6 +82,9 @@ pub struct FluidGeneratorDef {
 pub struct ReagentDef {
     pub fluid: String,
     pub permille: u64,
+    /// A product only: drop what the tank cannot take instead of stopping.
+    #[serde(default)]
+    pub vent: bool,
 }
 
 /// A block that joins cables of `high_tier` and the tier below.
@@ -175,6 +181,9 @@ pub struct MachineDef {
 pub struct FluidRecipeDef {
     pub key: String,
     pub station: String,
+    /// 最低设备档位；同工位低于此档的机器不接这条配方。
+    #[serde(default)]
+    pub min_tier: u8,
     pub inputs: Vec<(String, u32)>,
     pub outputs: Vec<(String, u32)>,
     /// Items the batch also takes (a boiler's fuel), by item key.

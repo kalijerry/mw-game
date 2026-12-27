@@ -16,6 +16,12 @@ impl Content {
         self.liquids
             .iter()
             .for_each(|&b| factory.power.register_liquid(b));
+        for &b in &self.heat_sources {
+            factory.power.register_heat(b);
+        }
+        for &b in &self.vents {
+            factory.power.register_vent(b);
+        }
         for &(b, mu) in &self.manual {
             factory.power.register_manual(b, mu);
         }
@@ -36,6 +42,9 @@ impl Content {
                 .power
                 .register_fluid_generator(*b, k.clone(), f.clone());
         }
+        for &b in &self.shaft_engines {
+            factory.cables.register_shaft_engine(b);
+        }
     }
 
     pub(crate) fn add_fluid_generators(
@@ -44,6 +53,7 @@ impl Content {
         block: &dyn Fn(&str) -> Result<BlockId, ContentError>,
         fluid: &dyn Fn(&str) -> Result<u32, ContentError>,
     ) -> Result<(), ContentError> {
+        self.vents.extend(block("base:geothermal_vent").ok());
         for g in defs {
             let mut values = Vec::new();
             for (key, per_ml) in &g.fuels {
@@ -67,6 +77,7 @@ impl Content {
                 buffer: g.max_output * BUFFER_SECONDS * MILLI,
                 oxidizer: reagent(&g.oxidizer)?,
                 product: reagent(&g.product)?,
+                vent: g.product.as_ref().is_some_and(|p| p.vent),
             };
             let mut tanks_in = vec![g.tank_ml];
             if g.oxidizer.is_some() {
@@ -87,31 +98,53 @@ impl Content {
                 },
             };
             self.machines.push((id, machine));
+            if g.shaft {
+                self.shaft_engines.push(id);
+            }
             self.fluid_generators.push((id, kind, fuel));
         }
         Ok(())
     }
 }
 
-/// `flow:N/D` as units per liquid cell.
-fn flow_model(text: &str) -> Result<FreeModel, ContentError> {
-    let parsed = text.strip_prefix("flow:").and_then(|r| r.split_once('/'));
+/// `N/D` as units per neighbouring cell.
+fn per_cell(text: &str, rest: &str) -> Result<(u32, u32), ContentError> {
+    let parsed = rest.split_once('/');
     match parsed.map(|(n, d)| (n.parse::<u32>(), d.parse::<u32>())) {
-        Some((Ok(num), Ok(den))) if den > 0 => Ok(FreeModel::Flow { num, den }),
-        _ => Err(ContentError(format!("bad flow model {text}"))),
+        Some((Ok(num), Ok(den))) if den > 0 => Ok((num, den)),
+        _ => Err(ContentError(format!("bad free model {text}"))),
     }
 }
 
-/// A generator's `free` field: none, `sun`, `wind`, `constant`, or `flow:N/D`.
+/// A generator's `free` field: none, `sun`, `wind`, `constant`, `recover`, `flow:N/D`,
+/// `heat:N/D` or `tide:N/D@sea_level`.
 pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, ContentError> {
-    match text {
-        None => Ok(None),
-        Some("sun") => Ok(Some(FreeModel::Sun)),
-        Some("wind") => Ok(Some(FreeModel::Wind)),
-        Some("constant") => Ok(Some(FreeModel::Constant)),
-        Some(other) if other.starts_with("flow:") => flow_model(other).map(Some),
-        Some(other) => Err(ContentError(format!("unknown free model {other}"))),
-    }
+    let Some(text) = text else {
+        return Ok(None);
+    };
+    Ok(Some(match text.split_once(':') {
+        None if text == "sun" => FreeModel::Sun,
+        None if text == "wind" => FreeModel::Wind,
+        None if text == "constant" => FreeModel::Constant,
+        None if text == "recover" => FreeModel::Recover,
+        Some(("tide", rest)) => {
+            let (share, sea) = rest
+                .split_once('@')
+                .and_then(|(s, y)| Some((s, y.parse::<i32>().ok()?)))
+                .ok_or_else(|| ContentError(format!("bad free model {text}")))?;
+            let (num, den) = per_cell(text, share)?;
+            FreeModel::Tide { sea, num, den }
+        }
+        Some(("flow", rest)) => {
+            let (num, den) = per_cell(text, rest)?;
+            FreeModel::Flow { num, den }
+        }
+        Some(("heat", rest)) => {
+            let (num, den) = per_cell(text, rest)?;
+            FreeModel::Heat { num, den }
+        }
+        _ => return Err(ContentError(format!("unknown free model {text}"))),
+    }))
 }
 
 /// Parse a machine's optional `world_input` field (`water_surface` or `daylight`).

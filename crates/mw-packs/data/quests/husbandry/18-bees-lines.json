@@ -1,0 +1,1640 @@
+{
+ "chapters": [
+  {
+   "id": "husbandry:bee_lines",
+   "title": {
+    "zh": "蜂种血统",
+    "en": "Bee lines"
+   },
+   "group": {
+    "zh": "蜜蜂与基因",
+    "en": "Bees and genes"
+   },
+   "icon": "bee_queen",
+   "order": 40
+  }
+ ],
+ "quests": [
+  {
+   "id": "husbandry:bee_first_hive",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "第一只蜂箱",
+    "en": "First hive"
+   },
+   "desc": {
+    "zh": "木蜂箱读所在地的气候和四格内的方块，选址就决定了能配出什么。",
+    "en": "The wooden apiary reads local climate and nearby blocks, so where you put it decides what you can breed."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_wood",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
+    }
+   ],
+   "pos": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_first_queen",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "蜂王到手",
+    "en": "A queen in hand"
+   },
+   "desc": {
+    "zh": "野蜂巢每种地形给一对蜂王和雄蜂，走得越远起点越多。",
+    "en": "Each kind of wild hive gives a queen and drone; travel widens your starting stock."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "bee_queen",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "bee_drone",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_hive"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "pos": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_first_spin",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "离心第一批蜂巢",
+    "en": "First spin"
+   },
+   "desc": {
+    "zh": "蜂巢本身没用途，离心机把它变成料。产线的瓶颈通常先出在这里。",
+    "en": "Combs are useless until spun; the centrifuge is usually the first bottleneck."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "centrifuge_t1",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "honey",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_queen"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
+    }
+   ],
+   "pos": [
+    2,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_hive_frame",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "挑一副蜂框",
+    "en": "Pick a frame"
+   },
+   "desc": {
+    "zh": "增产、延寿、增变、稳定各有取舍：追新品系装增变，量产装增产。任选一副。",
+    "en": "Yield, life, mutation and stability each trade off. Any one frame will do."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "hive_frame_yield",
+      "hive_frame_life",
+      "hive_frame_mutate",
+      "hive_frame_stable"
+     ],
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_hive"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ],
+   "pos": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_field",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "原野蜂",
+    "en": "Field Bees"
+   },
+   "desc": {
+    "zh": "野蜂巢里直接收到。喜温度 2、湿度 1。产原野蜂巢。它是后面多条血统的起点，留一只纯种别急着杂交。",
+    "en": "Comes straight from a wild hive. Prefers temperature 2, humidity 1. Makes comb field. Several lines start here, so keep a pure one back."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_field",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_queen"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
+    }
+   ],
+   "pos": [
+    2,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_shade",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "林荫蜂",
+    "en": "Shade Bees"
+   },
+   "desc": {
+    "zh": "野蜂巢里直接收到。喜温度 1、湿度 2。产林荫蜂巢。离心得蜂胶。它是后面多条血统的起点，留一只纯种别急着杂交。",
+    "en": "Comes straight from a wild hive. Prefers temperature 1, humidity 2. Makes comb shade. Spins into propolis. Several lines start here, so keep a pure one back."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_shade",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_queen"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
+    }
+   ],
+   "pos": [
+    2,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_nectar",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "花蜜蜂",
+    "en": "Nectar Bees"
+   },
+   "desc": {
+    "zh": "原野蜂配林荫蜂，每代 15% 出花蜜蜂，前提是湿度不低于 1。喜温度 3、湿度 1。产花蜜蜂巢、蜂胶。离心得蜂蜜。",
+    "en": "Cross field bees with shade bees: 15% per generation, needs humidity 1 or higher. Prefers temperature 3, humidity 1. Makes comb nectar, propolis. Spins into honey."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_nectar",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_field",
+    "husbandry:bee_shade"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "pos": [
+    3,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_dew",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "晨露蜂",
+    "en": "Dew Bees"
+   },
+   "desc": {
+    "zh": "林荫蜂配霜晶蜂，每代 9% 出晨露蜂。喜温度 1、湿度 2。产晨露蜂巢。离心得王浆。",
+    "en": "Cross shade bees with frost bees: 9% per generation. Prefers temperature 1, humidity 2. Makes comb dew. Spins into royal jelly."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_dew",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_shade",
+    "husbandry:bee_frost"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
+    }
+   ],
+   "pos": [
+    3,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_frost",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "霜晶蜂",
+    "en": "Frost Bees"
+   },
+   "desc": {
+    "zh": "野蜂巢里直接收到。喜温度 0、湿度 1。产霜晶蜂巢。它是后面多条血统的起点，留一只纯种别急着杂交。",
+    "en": "Comes straight from a wild hive. Prefers temperature 0, humidity 1. Makes comb frost. Several lines start here, so keep a pure one back."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_frost",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_queen"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ],
+   "pos": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_marsh",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "沼泽蜂",
+    "en": "Marsh Bees"
+   },
+   "desc": {
+    "zh": "野蜂巢里直接收到。喜温度 2、湿度 2。产沼泽蜂巢。它是后面多条血统的起点，留一只纯种别急着杂交。",
+    "en": "Comes straight from a wild hive. Prefers temperature 2, humidity 2. Makes comb marsh. Several lines start here, so keep a pure one back."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_marsh",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_queen"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
+    }
+   ],
+   "pos": [
+    2,
+    4
+   ]
+  },
+  {
+   "id": "husbandry:bee_deep",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "洞穴蜂",
+    "en": "Deep Bees"
+   },
+   "desc": {
+    "zh": "野蜂巢里直接收到。喜温度 1、湿度 1。产洞穴蜂巢、蜂胶。它是后面多条血统的起点，留一只纯种别急着杂交。",
+    "en": "Comes straight from a wild hive. Prefers temperature 1, humidity 1. Makes comb deep, propolis. Several lines start here, so keep a pure one back."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_deep",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_queen"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
+    }
+   ],
+   "pos": [
+    2,
+    5
+   ]
+  },
+  {
+   "id": "husbandry:bee_sugar",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "甜蜜蜂",
+    "en": "Sugar Bees"
+   },
+   "desc": {
+    "zh": "原野蜂配花蜜蜂，每代 12% 出甜蜜蜂，前提是湿度不低于 1。喜温度 3、湿度 1。产甜蜜蜂巢。",
+    "en": "Cross field bees with nectar bees: 12% per generation, needs humidity 1 or higher. Prefers temperature 3, humidity 1. Makes comb sugar."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_sugar",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_field",
+    "husbandry:bee_nectar"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "pos": [
+    4,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_milk",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "乳白蜂",
+    "en": "Milk Bees"
+   },
+   "desc": {
+    "zh": "林荫蜂配花蜜蜂，每代 10% 出乳白蜂，前提是湿度不低于 2。喜温度 1、湿度 2。产乳白蜂巢。",
+    "en": "Cross shade bees with nectar bees: 10% per generation, needs humidity 2 or higher. Prefers temperature 1, humidity 2. Makes comb milk."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_milk",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_shade",
+    "husbandry:bee_nectar"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
+    }
+   ],
+   "pos": [
+    4,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_wax",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "蜡质蜂",
+    "en": "Wax Bees"
+   },
+   "desc": {
+    "zh": "甜蜜蜂配乳白蜂，每代 9% 出蜡质蜂。喜温度 2、湿度 1。产蜡质蜂巢。",
+    "en": "Cross sugar bees with milk bees: 9% per generation. Prefers temperature 2, humidity 1. Makes comb wax."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_wax",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_sugar",
+    "husbandry:bee_milk"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ],
+   "pos": [
+    5,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_fruit",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "果香蜂",
+    "en": "Fruit Bees"
+   },
+   "desc": {
+    "zh": "甜蜜蜂配林荫蜂，每代 9% 出果香蜂，前提是蜂箱四格内摆果树叶。喜温度 2、湿度 1。产果香蜂巢。",
+    "en": "Cross sugar bees with shade bees: 9% per generation, needs fruit leaves within four blocks. Prefers temperature 2, humidity 1. Makes comb fruit."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_fruit",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_sugar",
+    "husbandry:bee_shade"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
+    }
+   ],
+   "pos": [
+    5,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_seed",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "谷籽蜂",
+    "en": "Seed Bees"
+   },
+   "desc": {
+    "zh": "甜蜜蜂配原野蜂，每代 9% 出谷籽蜂，前提是蜂箱四格内摆作物架。喜温度 2、湿度 0。产谷籽蜂巢。",
+    "en": "Cross sugar bees with field bees: 9% per generation, needs a crop stick within four blocks. Prefers temperature 2, humidity 0. Makes comb seed."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_seed",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_sugar",
+    "husbandry:bee_field"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
+    }
+   ],
+   "pos": [
+    5,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_compost",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "腐熟蜂",
+    "en": "Compost Bees"
+   },
+   "desc": {
+    "zh": "乳白蜂配原野蜂，每代 8% 出腐熟蜂，前提是蜂箱四格内摆堆肥桶。喜温度 3、湿度 1。产腐熟蜂巢。",
+    "en": "Cross milk bees with field bees: 8% per generation, needs a composter within four blocks. Prefers temperature 3, humidity 1. Makes comb compost."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_compost",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_milk",
+    "husbandry:bee_field"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "pos": [
+    5,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_bone",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "骨质蜂",
+    "en": "Bone Bees"
+   },
+   "desc": {
+    "zh": "乳白蜂配腐熟蜂，每代 7% 出骨质蜂。喜温度 1、湿度 0。产骨质蜂巢。",
+    "en": "Cross milk bees with compost bees: 7% per generation. Prefers temperature 1, humidity 0. Makes comb bone."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_bone",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_milk",
+    "husbandry:bee_compost"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
+    }
+   ],
+   "pos": [
+    6,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_oil",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "油润蜂",
+    "en": "Oil Bees"
+   },
+   "desc": {
+    "zh": "谷籽蜂配果香蜂，每代 7% 出油润蜂。喜温度 2、湿度 1。产油润蜂巢。",
+    "en": "Cross seed bees with fruit bees: 7% per generation. Prefers temperature 2, humidity 1. Makes comb oil."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_oil",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_seed",
+    "husbandry:bee_fruit"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ],
+   "pos": [
+    6,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_ferment",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "酒香蜂",
+    "en": "Ferment Bees"
+   },
+   "desc": {
+    "zh": "果香蜂配甜蜜蜂，每代 7% 出酒香蜂，前提是蜂箱贴着乙醇入口并供液。喜温度 3、湿度 2。产酒香蜂巢。",
+    "en": "Cross fruit bees with sugar bees: 7% per generation, needs an ethanol inlet against the hive. Prefers temperature 3, humidity 2. Makes comb ferment."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ferment",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_fruit",
+    "husbandry:bee_sugar"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
+    }
+   ],
+   "pos": [
+    6,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_amber",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "琥珀蜂",
+    "en": "Amber Bees"
+   },
+   "desc": {
+    "zh": "蜡质蜂配林荫蜂，每代 7% 出琥珀蜂，前提是蜂箱四格内摆树脂原木。喜温度 3、湿度 2。产琥珀蜂巢。",
+    "en": "Cross wax bees with shade bees: 7% per generation, needs resin logs within four blocks. Prefers temperature 3, humidity 2. Makes comb amber."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_amber",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_wax",
+    "husbandry:bee_shade"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
+    }
+   ],
+   "pos": [
+    6,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_silk",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "蚕丝蜂",
+    "en": "Silk Bees"
+   },
+   "desc": {
+    "zh": "蜡质蜂配腐熟蜂，每代 6% 出蚕丝蜂。喜温度 2、湿度 1。产蚕丝蜂巢。",
+    "en": "Cross wax bees with compost bees: 6% per generation. Prefers temperature 2, humidity 1. Makes comb silk."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_silk",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_wax",
+    "husbandry:bee_compost"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "pos": [
+    6,
+    4
+   ]
+  },
+  {
+   "id": "husbandry:bee_dye_red",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "赤彩蜂",
+    "en": "Dye Red Bees"
+   },
+   "desc": {
+    "zh": "果香蜂配谷籽蜂，每代 5% 出赤彩蜂，前提是蜂箱四格内摆赤色花。喜温度 2、湿度 1。产赤彩蜂巢。",
+    "en": "Cross fruit bees with seed bees: 5% per generation, needs red flowers within four blocks. Prefers temperature 2, humidity 1. Makes comb dye red."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_dye_red",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_fruit",
+    "husbandry:bee_seed"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
+    }
+   ],
+   "pos": [
+    6,
+    5
+   ]
+  },
+  {
+   "id": "husbandry:bee_tinter",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "调色蜂",
+    "en": "Tinter Bees"
+   },
+   "desc": {
+    "zh": "驯养蜂配赤彩蜂，每代 6% 出调色蜂。喜温度 2、湿度 1。产调色蜂巢。离心得红色染料。离心后交 16 个红色染料。",
+    "en": "Cross tended bees with dye red bees: 6% per generation. Prefers temperature 2, humidity 1. Makes comb tinter. Spins into red dye. Spin and hand in 16 red dye."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "dye_red",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "husbandry:bee_cultured",
+    "husbandry:bee_dye_red"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ],
+   "pos": [
+    7,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_flax",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "纤丝蜂",
+    "en": "Flaxen Bees"
+   },
+   "desc": {
+    "zh": "驯养蜂配蚕丝蜂，每代 7% 出纤丝蜂。喜温度 2、湿度 1。产纤丝蜂巢。离心得植物纤维。",
+    "en": "Cross tended bees with silk bees: 7% per generation. Prefers temperature 2, humidity 1. Makes comb flax. Spins into plant fiber."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_flax",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_cultured",
+    "husbandry:bee_silk"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
+    }
+   ],
+   "pos": [
+    7,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_downy",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "绒羽蜂",
+    "en": "Downy Bees"
+   },
+   "desc": {
+    "zh": "纤丝蜂配原野蜂，每代 7% 出绒羽蜂。喜温度 2、湿度 1。产绒羽蜂巢。离心得羽毛。",
+    "en": "Cross flaxen bees with field bees: 7% per generation. Prefers temperature 2, humidity 1. Makes comb downy. Spins into feather."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_downy",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_flax",
+    "husbandry:bee_field"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
+    }
+   ],
+   "pos": [
+    8,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_fleecy",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "绵绒蜂",
+    "en": "Fleecy Bees"
+   },
+   "desc": {
+    "zh": "绒羽蜂配乳白蜂，每代 6% 出绵绒蜂。喜温度 1、湿度 1。产绵绒蜂巢。离心得绒毛。离心后交 8 个绒毛。",
+    "en": "Cross downy bees with milk bees: 6% per generation. Prefers temperature 1, humidity 1. Makes comb fleecy. Spins into fleece. Spin and hand in 8 fleece."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fleece",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "husbandry:bee_downy",
+    "husbandry:bee_milk"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "pos": [
+    9,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_bolls",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "棉铃蜂",
+    "en": "Cottonboll Bees"
+   },
+   "desc": {
+    "zh": "纤丝蜂配谷籽蜂，每代 6% 出棉铃蜂。喜温度 3、湿度 1。产棉铃蜂巢。离心得棉絮。离心后交 16 个棉絮。",
+    "en": "Cross flaxen bees with seed bees: 6% per generation. Prefers temperature 3, humidity 1. Makes comb bolls. Spins into produce cotton. Spin and hand in 16 produce cotton."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "produce_cotton",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "husbandry:bee_flax",
+    "husbandry:bee_seed"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
+    }
+   ],
+   "pos": [
+    8,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_pulp",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "纸浆蜂",
+    "en": "Pulpwing Bees"
+   },
+   "desc": {
+    "zh": "纤丝蜂配琥珀蜂，每代 6% 出纸浆蜂，前提是蜂箱四格内摆树脂原木。喜温度 2、湿度 1。产纸浆蜂巢。离心得纸。离心后交 16 个纸。",
+    "en": "Cross flaxen bees with amber bees: 6% per generation, needs resin logs within four blocks. Prefers temperature 2, humidity 1. Makes comb pulp. Spins into paper. Spin and hand in 16 paper."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "paper",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "husbandry:bee_flax",
+    "husbandry:bee_amber"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ],
+   "pos": [
+    8,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_gluey",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "胶黏蜂",
+    "en": "Gluey Bees"
+   },
+   "desc": {
+    "zh": "琥珀蜂配骨质蜂，每代 7% 出胶黏蜂。喜温度 2、湿度 2。产胶黏蜂巢。离心得粘合胶。",
+    "en": "Cross amber bees with bone bees: 7% per generation. Prefers temperature 2, humidity 2. Makes comb gluey. Spins into glue."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_gluey",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_amber",
+    "husbandry:bee_bone"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
+    }
+   ],
+   "pos": [
+    7,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_caustic",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "碱露蜂",
+    "en": "Lyedew Bees"
+   },
+   "desc": {
+    "zh": "余烬蜂配沃土蜂，每代 5% 出碱露蜂。喜温度 2、湿度 1。产碱露蜂巢。离心得碱块。",
+    "en": "Cross cinder bees with loamkin bees: 5% per generation. Prefers temperature 2, humidity 1. Makes comb caustic. Spins into lye."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_caustic",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_cinder",
+    "husbandry:bee_humus"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
+    }
+   ],
+   "pos": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_herbal",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "药草蜂",
+    "en": "Herbwing Bees"
+   },
+   "desc": {
+    "zh": "沃土蜂配花蜜蜂，每代 7% 出药草蜂，前提是蜂箱四格内摆黄色花。喜温度 2、湿度 2。产药草蜂巢。离心得香草叶。离心后交 16 个香草叶。",
+    "en": "Cross loamkin bees with nectar bees: 7% per generation, needs yellow flowers within four blocks. Prefers temperature 2, humidity 2. Makes comb herbal. Spins into produce herb. Spin and hand in 16 produce herb."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "produce_herb",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "husbandry:bee_humus",
+    "husbandry:bee_nectar"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "pos": [
+    4,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_berried",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "浆果蜂",
+    "en": "Berrywing Bees"
+   },
+   "desc": {
+    "zh": "沃土蜂配果香蜂，每代 7% 出浆果蜂，前提是蜂箱四格内摆果树叶。喜温度 2、湿度 1。产浆果蜂巢。离心得浆果。离心后交 24 个浆果。",
+    "en": "Cross loamkin bees with fruit bees: 7% per generation, needs fruit leaves within four blocks. Prefers temperature 2, humidity 1. Makes comb berried. Spins into berry. Spin and hand in 24 berry."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "berry",
+     "count": 24
+    }
+   ],
+   "requires": [
+    "husbandry:bee_humus",
+    "husbandry:bee_fruit"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
+    }
+   ],
+   "pos": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "husbandry:bee_sporing",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "菌丝蜂",
+    "en": "Sporewing Bees"
+   },
+   "desc": {
+    "zh": "沃土蜂配洞穴蜂，每代 7% 出菌丝蜂。喜温度 1、湿度 2。产菌丝蜂巢。离心得菇。离心后交 24 个菇。",
+    "en": "Cross loamkin bees with deep bees: 7% per generation. Prefers temperature 1, humidity 2. Makes comb sporing. Spins into produce shroom. Spin and hand in 24 produce shroom."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "produce_shroom",
+     "count": 24
+    }
+   ],
+   "requires": [
+    "husbandry:bee_humus",
+    "husbandry:bee_deep"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ],
+   "pos": [
+    3,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_nectarine",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "蜜糖蜂",
+    "en": "Honeyed Bees"
+   },
+   "desc": {
+    "zh": "花蜜蜂配驯养蜂，每代 9% 出蜜糖蜂。喜温度 2、湿度 1。产蜜糖蜂巢。离心得蜂蜜。",
+    "en": "Cross nectar bees with tended bees: 9% per generation. Prefers temperature 2, humidity 1. Makes comb nectarine. Spins into honey."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_nectarine",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_nectar",
+    "husbandry:bee_cultured"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
+    }
+   ],
+   "pos": [
+    4,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_pollener",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "花粉蜂",
+    "en": "Pollener Bees"
+   },
+   "desc": {
+    "zh": "蜜糖蜂配谷籽蜂，每代 8% 出花粉蜂，前提是蜂箱四格内摆赤色花。喜温度 2、湿度 1。产花粉蜂巢。离心得花粉团。",
+    "en": "Cross honeyed bees with seed bees: 8% per generation, needs red flowers within four blocks. Prefers temperature 2, humidity 1. Makes comb pollener. Spins into pollen cluster."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_pollener",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_nectarine",
+    "husbandry:bee_seed"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
+    }
+   ],
+   "pos": [
+    6,
+    7
+   ]
+  },
+  {
+   "id": "husbandry:bee_resinous",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "蜂胶蜂",
+    "en": "Resinous Bees"
+   },
+   "desc": {
+    "zh": "蜜糖蜂配琥珀蜂，每代 7% 出蜂胶蜂，前提是蜂箱四格内摆树脂原木。喜温度 2、湿度 1。产蜂胶蜂巢。离心得蜂胶。",
+    "en": "Cross honeyed bees with amber bees: 7% per generation, needs resin logs within four blocks. Prefers temperature 2, humidity 1. Makes comb resinous. Spins into propolis."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_resinous",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_nectarine",
+    "husbandry:bee_amber"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "pos": [
+    7,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_sovereign",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "王台蜂",
+    "en": "Sovereign Bees"
+   },
+   "desc": {
+    "zh": "蜜糖蜂配晨露蜂，每代 4% 出王台蜂。喜温度 2、湿度 1。产王台蜂巢。离心得王浆。",
+    "en": "Cross honeyed bees with dew bees: 4% per generation. Prefers temperature 2, humidity 1. Makes comb sovereign. Spins into royal jelly."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_sovereign",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_nectarine",
+    "husbandry:bee_dew"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
+    }
+   ],
+   "pos": [
+    5,
+    4
+   ]
+  },
+  {
+   "id": "husbandry:bee_snowy",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "积雪蜂",
+    "en": "Snowdrift Bees"
+   },
+   "desc": {
+    "zh": "霜晶蜂配驯养蜂，每代 8% 出积雪蜂。喜温度 1、湿度 1。产积雪蜂巢。离心得雪块。离心后交 24 个雪块。",
+    "en": "Cross frost bees with tended bees: 8% per generation. Prefers temperature 1, humidity 1. Makes comb snowy. Spins into snow block. Spin and hand in 24 snow block."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "snow",
+     "count": 24
+    }
+   ],
+   "requires": [
+    "husbandry:bee_frost",
+    "husbandry:bee_cultured"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ],
+   "pos": [
+    3,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_glacier",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "冰晶蜂",
+    "en": "Glacial Bees"
+   },
+   "desc": {
+    "zh": "积雪蜂配晶石蜂，每代 6% 出冰晶蜂。喜温度 1、湿度 1。产冰晶蜂巢。离心得冰屑。离心后交 32 个冰屑。",
+    "en": "Cross snowdrift bees with crystalline bees: 6% per generation. Prefers temperature 1, humidity 1. Makes comb glacier. Spins into ice shard. Spin and hand in 32 ice shard."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ice_shard",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "husbandry:bee_snowy",
+    "husbandry:bee_crystal"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
+    }
+   ],
+   "pos": [
+    4,
+    4
+   ]
+  },
+  {
+   "id": "husbandry:bee_boggy",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "泥炭蜂",
+    "en": "Peatwing Bees"
+   },
+   "desc": {
+    "zh": "沼泽蜂配沃土蜂，每代 8% 出泥炭蜂。喜温度 2、湿度 2。产泥炭蜂巢。离心得泥炭。离心后交 24 个泥炭。",
+    "en": "Cross marsh bees with loamkin bees: 8% per generation. Prefers temperature 2, humidity 2. Makes comb boggy. Spins into peat. Spin and hand in 24 peat."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "peat",
+     "count": 24
+    }
+   ],
+   "requires": [
+    "husbandry:bee_marsh",
+    "husbandry:bee_humus"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
+    }
+   ],
+   "pos": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "husbandry:bee_nutrient",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "养基蜂",
+    "en": "Broodmedium Bees"
+   },
+   "desc": {
+    "zh": "沃土蜂配菌丝蜂，每代 6% 出养基蜂。喜温度 2、湿度 2。产养基蜂巢。离心得培养基。离心后交 16 个培养基。",
+    "en": "Cross loamkin bees with sporewing bees: 6% per generation. Prefers temperature 2, humidity 2. Makes comb nutrient. Spins into culture medium. Spin and hand in 16 culture medium."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "culture_medium",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "husbandry:bee_humus",
+    "husbandry:bee_sporing"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "pos": [
+    4,
+    5
+   ]
+  },
+  {
+   "id": "husbandry:bee_mutant",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "异变蜂",
+    "en": "Mutant Bees"
+   },
+   "desc": {
+    "zh": "养基蜂配铀光息蜂，每代 3% 出异变蜂，前提是蜂箱四格内摆铀矿石。喜温度 2、湿度 1。产异变蜂巢。离心得诱变剂。",
+    "en": "Cross broodmedium bees with uraniumbreath bees: 3% per generation, needs uranium ore within four blocks. Prefers temperature 2, humidity 1. Makes comb mutant. Spins into mutagen."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_mutant",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_nutrient",
+    "husbandry:bee_ore_uranium"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
+    }
+   ],
+   "pos": [
+    5,
+    5
+   ]
+  },
+  {
+   "id": "husbandry:bee_dye_set",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "六色染料蜂",
+    "en": "Six dye lines"
+   },
+   "desc": {
+    "zh": "染料蜂靠花色区分，一只蜂箱换花就能换品系。凑齐六种颜色的染料巢。",
+    "en": "Dye bees differ by the flowers around the hive. Collect six colors of dye comb."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_dye_red",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_yellow",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_blue",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_green",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_violet",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_white",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:bee_dye_red"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ],
+   "pos": [
+    7,
+    4
+   ]
+  },
+  {
+   "id": "husbandry:bee_dye_all",
+   "chapter": "husbandry:bee_lines",
+   "title": {
+    "zh": "十四色齐全",
+    "en": "All fourteen colors"
+   },
+   "desc": {
+    "zh": "后半段的颜色要拿前面的染料蜂做亲本，留好每一代。",
+    "en": "The later colors breed from earlier dye bees, so keep every line."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_dye_azure",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_black",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_blue",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_cyan",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_green",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_lime",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_magenta",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_orange",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_red",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_rose",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_teal",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_violet",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_white",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "comb_dye_yellow",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:bee_dye_set"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
+    }
+   ],
+   "pos": [
+    8,
+    3
+   ]
+  }
+ ]
+}

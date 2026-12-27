@@ -1,0 +1,91 @@
+{
+  "name": "矿物处理与副产",
+  "kind": "支线",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "品位只分贫富两级，富矿按高度算，矿区按坐标分三种",
+    "任务数低于目标：同一工序换矿种不另写",
+    "钒钴镓锗各只有一道用途，等电气和智能时代的线接上",
+    "铂族任务 11/36、稀土 13/31：现有工序只撑得起这些，还缺溶剂萃取分级、废催化剂回收铂族、磁钢取向充磁和磁悬浮部件（#4862）"
+  ],
+  "blocks": [
+    {
+      "name": "多级选矿",
+      "chain": "碎 → 洗 → 浮选、磁选、热离心三选一 → 精粉，走哪条得不同副产",
+      "quests": {"step": 10, "process": 18, "line": 12, "plant": 2},
+      "state": "能做出",
+      "issue": 5029
+    },
+    {
+      "name": "每种矿的伴生",
+      "chain": "每种矿带两到三样伴生，后面的工序真的要用",
+      "quests": {"step": 10, "process": 16, "line": 8, "plant": 0},
+      "state": "能做出",
+      "issue": 5029
+    },
+    {
+      "name": "铂族分离",
+      "chain": "铜电解阳极泥 → 酸溶 → 沉钯铂 → 蒸锇钌 → 分铑铱",
+      "quests": {"step": 6, "process": 14, "line": 12, "plant": 4},
+      "state": "能做出",
+      "issue": 4862
+    },
+    {
+      "name": "稀土与强磁",
+      "chain": "重砂 → 酸解 → 萃取分组 → 单一氧化物 → 磁钢 → 高效电机",
+      "quests": {"step": 6, "process": 12, "line": 10, "plant": 3},
+      "state": "能做出",
+      "issue": 4862
+    },
+    {
+      "name": "冶炼渣回收",
+      "chain": "钢渣提钒、镍锍提钴、赤泥提镓、烟尘提锌",
+      "quests": {"step": 8, "process": 10, "line": 8, "plant": 1},
+      "state": "能做出",
+      "issue": 5029
+    },
+    {
+      "name": "开拓与支护",
+      "chain": "探孔 → 竖井 → 平巷 → 支护 → 采区划分",
+      "quests": {"step": 6, "process": 7, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5276
+    },
+    {
+      "name": "提升、通风与排水",
+      "chain": "罐笼和箕斗 → 主扇 → 分风 → 水泵 → 水仓",
+      "quests": {"step": 5, "process": 6, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5276
+    },
+    {
+      "name": "采矿方法与充填",
+      "chain": "房柱、分段、充填三种采法 → 矿石溜井 → 井下破碎 → 尾砂回填",
+      "quests": {"step": 5, "process": 6, "line": 8, "plant": 1},
+      "state": "没有",
+      "issue": 5276
+    },
+    {
+      "name": "多级逆流萃取",
+      "chain": "料液 → 萃取 → 洗涤 → 反萃 → 溶剂再生，级数可配",
+      "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5279
+    },
+    {
+      "name": "二次资源回收",
+      "chain": "废催化剂、废电路板、废磁钢 → 富集 → 溶解 → 分离",
+      "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5279
+    },
+    {
+      "name": "磁钢与磁悬浮部件",
+      "chain": "速凝 → 氢碎 → 取向压型 → 烧结 → 充磁 → 磁轴承、直线电机",
+      "quests": {"step": 4, "process": 7, "line": 6, "plant": 1},
+      "state": "没有",
+      "issue": 5279
+    }
+  ]
+}

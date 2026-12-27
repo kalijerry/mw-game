@@ -217,9 +217,10 @@ fn partial_blocks_collide_where_they_are_drawn_and_the_server_agrees() {
         let Some(seen) = selection_boxes(&world, reg, pos) else {
             panic!("{}：不满一格却没有点选盒子", def.name);
         };
-        // 开着的门让开，不用登记。
+        // 开着的门让开，脚手架能从里面爬，都不用登记。
         if walk.is_empty() {
-            assert!(def.name.ends_with("_open"), "{}", def.name);
+            let passable = def.name.ends_with("_open") || def.name == "base:scaffold";
+            assert!(passable, "{}", def.name);
             continue;
         }
         let expected: Vec<Aabb> = match is_barrier(&def.name) {

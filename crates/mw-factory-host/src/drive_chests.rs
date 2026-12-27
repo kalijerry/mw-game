@@ -37,6 +37,7 @@ impl FactoryState {
         self.structures
             .apply_filtered(world, device_events, machine_events);
         self.alarms.apply(world, device_events);
+        self.console_alarm.apply(world, device_events);
         self.gauges.apply(world, device_events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, device_events);
@@ -56,6 +57,7 @@ impl FactoryState {
         self.warp_gates
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.warp_gates.relink(&self.industry.shop.factory);
+        self.apply_gravity(world, device_events);
         self.hold_drills();
         self.compute.apply(world, device_events);
         self.drain_compute();
@@ -63,7 +65,9 @@ impl FactoryState {
         out.extend(self.plant_events(world, device_events));
         out.extend(self.seaport.apply(world, device_events));
         out.extend(self.highbay.apply(world, device_events));
+        out.extend(self.works.apply(world, device_events));
         self.datacenters.apply(device_events);
+        self.beams.apply(device_events);
         out.extend(self.launch.apply(world, device_events));
         let mut chests = WithTrays {
             chests,

@@ -22,6 +22,7 @@ pub const ITEM_KEYS: &[&str] = &[
     "turbine_rotor_steel",
     "turbine_rotor_titanium",
     "turbine_rotor_refractory",
+    "turbine_rotor_superalloy",
     "fission_rod_fresh",
     "fission_rod_spent",
     "fission_rod_cooled",
@@ -49,6 +50,8 @@ pub const FLUID_KEYS: &[&str] = &[
     "cooled_plasma",
     "fusion_feed_a",
     "fusion_feed_b",
+    "hydrogen",
+    "oxygen",
 ];
 
 impl Ids {
@@ -60,6 +63,7 @@ impl Ids {
         Self {
             items: ITEM_KEYS
                 .iter()
+                .chain(crate::breeder::keys())
                 .filter_map(|k| Some((*k, item(k)?)))
                 .collect(),
             fluids: FLUID_KEYS

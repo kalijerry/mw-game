@@ -1,0 +1,32 @@
+{
+  "name": "建筑与载具",
+  "kind": "支线",
+  "written": 19,
+  "measured": "未测",
+  "gaps": [
+    "载具任务 30/31；里程和运货计数没有在实机驾驶里逐条代玩过"
+  ],
+  "blocks": [
+    {
+      "name": "建材",
+      "chain": "石、砖、混凝土、玻璃、照明和涂装",
+      "quests": {"step": 12, "process": 5, "line": 2, "plant": 0},
+      "state": "能做出",
+      "issue": 4874
+    },
+    {
+      "name": "陆上与水上载具",
+      "chain": "底盘 → 动力 → 载货 → 车上装机器",
+      "quests": {"step": 8, "process": 6, "line": 3, "plant": 1},
+      "state": "能做出",
+      "issue": 4874
+    },
+    {
+      "name": "空中与远航",
+      "chain": "飞艇 → 飞机 → 大船 → 机动基地",
+      "quests": {"step": 5, "process": 4, "line": 3, "plant": 1},
+      "state": "能做出",
+      "issue": 4874
+    }
+  ]
+}

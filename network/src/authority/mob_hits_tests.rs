@@ -179,3 +179,23 @@ fn mob_hit_emits_hurt_line_in_status_skips_invuln_and_clears_on_respawn() {
     let hurt_lines: Vec<&str> = again.lines().filter(|l| l.starts_with("hurt ")).collect();
     assert_eq!(hurt_lines, vec!["hurt 2 mob 2 -5000 2770 0 1 1000 5000 0"]);
 }
+
+#[test]
+fn peaceful_discards_pending_hits_even_when_switched_back_before_next_tick() {
+    use super::srv_cmd::extra::run_difficulty;
+    use mw_cheats::Difficulty;
+    let mut st = armed(20);
+    hit(&mut st, 1100, 3);
+    run_difficulty(&mut st, Some(Difficulty::Peaceful)).unwrap();
+    run_difficulty(&mut st, Some(Difficulty::Easy)).unwrap();
+    run(&mut st, 1000, 1000);
+    assert_eq!(health(&st), 20);
+    run_difficulty(&mut st, Some(Difficulty::Peaceful)).unwrap();
+    hit(&mut st, 2100, 3);
+    run(&mut st, 1000, 1000);
+    assert_eq!(health(&st), 20);
+    run_difficulty(&mut st, Some(Difficulty::Hard)).unwrap();
+    hit(&mut st, 3100, 4);
+    run(&mut st, 1000, 1000);
+    assert_eq!(health(&st), 16);
+}

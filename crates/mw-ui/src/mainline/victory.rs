@@ -70,6 +70,13 @@ impl MainlineVictoryFlow {
         self.stage = Stage::Summary(VictoryOverlay::new(size, data));
     }
 
+    /// 打开版本终局任务的通关结算面板。
+    pub fn open_edition_summary(&mut self, size: (f32, f32), at_ms: u64) {
+        self.size = size;
+        let data = super::build_edition_victory_summary(at_ms);
+        self.stage = Stage::Summary(VictoryOverlay::new(size, data));
+    }
+
     /// 当前打开的结算浮层所属路线（若已关闭或为直接打开的致谢页则返回 `None`）。
     pub fn active_track(&self) -> Option<VictoryTrack> {
         match &self.stage {

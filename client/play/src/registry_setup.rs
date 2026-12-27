@@ -1,6 +1,6 @@
 //! 方块表与物品/配方表的按包装配：默认特性下保持原有顺序，关闭特性时只装底座沙盒。
 
-use crate::pack::GameplayPack;
+use crate::pack::{GameplayPack, PackConfig};
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 use mw_scene::voxel::models::Models;
 use mw_world::{BlockId, BlockRegistry, Registry};
@@ -10,7 +10,22 @@ use mw_worldgen::Palette;
 pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let (cfg, _, _) =
         crate::pack_manifest::prepare_pack_config(Default::default()).map_err(DataError)?;
-    build_catalog(cfg.enable_factory, cfg.enable_vault, &cfg.packs, &[])
+    build_catalog(&cfg, &[])
+}
+
+/// 指定版本、全部玩法包都开时的物品与配方表，给数据核对用。
+pub fn edition_items(
+    edition: mw_packs::Edition,
+) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let (mut cfg, _, _) =
+        crate::pack_manifest::prepare_pack_config(Default::default()).map_err(DataError)?;
+    cfg.edition = edition;
+    build_catalog(&cfg, &[])
+}
+
+/// 不启用任何玩法包时的物品与配方表：默认任务书的底座层按它核对。
+pub fn base_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    build_catalog(&PackConfig::sandbox_only(), &[])
 }
 
 /// 配方查询用的机器等级与流体配方。
@@ -21,32 +36,27 @@ pub fn station_book() -> Result<mw_items::StationBook, String> {
 
 /// 按运行期开关和额外玩法包装配物品与配方表。`order` 是存档记下的物品顺序。
 pub(crate) fn build_catalog(
-    enable_factory: bool,
-    enable_vault: bool,
-    packs: &[Box<dyn GameplayPack>],
+    cfg: &PackConfig,
     order: &[String],
 ) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
-    catalog_in_order(enable_factory, enable_vault, packs, order, |_| false)
+    catalog_in_order(cfg, order, |_| false)
 }
 
 /// 联机局的物品表：自定义包的物品和服务端一样接在全部内置物品之后，创造物品栏按序号取物。
 pub(crate) fn build_remote_catalog(
-    enable_factory: bool,
-    enable_vault: bool,
-    packs: &[Box<dyn GameplayPack>],
+    cfg: &PackConfig,
 ) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
-    let last = crate::remote::custom::is_custom;
-    catalog_in_order(enable_factory, enable_vault, packs, &[], last)
+    catalog_in_order(cfg, &[], crate::remote::custom::is_custom)
 }
 
 /// `last` 认出的包等内置物品都登记完再追加。
 fn catalog_in_order(
-    enable_factory: bool,
-    enable_vault: bool,
-    packs: &[Box<dyn GameplayPack>],
+    cfg: &PackConfig,
     order: &[String],
     last: fn(&dyn GameplayPack) -> bool,
 ) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let (enable_factory, enable_vault, packs) = (cfg.enable_factory, cfg.enable_vault, &cfg.packs);
+    let enabled = cfg.enabled_ids();
     // 工业分片物品与机器配方接在全部旧物品之后，旧编号不变；分片配方引用的物品以此前的表为准。
     #[cfg(feature = "factory")]
     let plan = enable_factory.then(|| factory_plan(enable_factory, enable_vault));
@@ -65,6 +75,8 @@ fn catalog_in_order(
                 mw_voyage::blocks::append_items(catalog)?;
             }
             mw_sandbox::append_tool_tail(catalog)?;
+            // 版本的配方差异打在全部内置内容之上，和服务端同一个位置。
+            cfg.edition.apply(catalog, |p| enabled.contains(&p))?;
             let mut late = packs.iter().filter(|p| last(p.as_ref()));
             late.try_for_each(|p| p.register_items(catalog))
         },
@@ -199,6 +211,8 @@ pub(crate) fn build_noting(
     mw_sandbox::enchant::register_enchant_blocks(&mut registry)?;
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut registry)?;
     mw_sandbox::utility_blocks::register_utility_blocks(&mut registry)?;
+    mw_sandbox::omni::register_omni_block(&mut registry)?;
+    mw_sandbox::deposit::register_placed_ores(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
     }

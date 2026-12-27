@@ -48,12 +48,16 @@ pub enum Action {
     LookPanel,
     /// 快捷栏第 n 格，0 至 8。
     Slot(u8),
+    /// 按住再挖就连锁，默认 `` ` ``。
+    ChainMine,
     /// 打开聊天。
     Chat,
     /// 打开聊天并输入 `/`。
     Command,
     /// 打开全屏地图。
     Map,
+    /// 打开任务书，默认 F4。
+    Quests,
     /// 攻击 / 挖掘，默认鼠标左键。
     Attack,
     /// 使用 / 放置，默认鼠标右键。
@@ -113,7 +117,7 @@ pub enum Action {
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 72] = [
+pub const ACTIONS: [(Action, &str, &str); 74] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -141,9 +145,11 @@ pub const ACTIONS: [(Action, &str, &str); 72] = [
     (Action::Slot(6), "key.action.slot_7", "Digit7"),
     (Action::Slot(7), "key.action.slot_8", "Digit8"),
     (Action::Slot(8), "key.action.slot_9", "Digit9"),
+    (Action::ChainMine, "key.action.chain_mine", "Backquote"),
     (Action::Chat, "key.action.chat", "KeyT"),
     (Action::Command, "key.action.command", "Slash"),
     (Action::Map, "key.action.map", "KeyM"),
+    (Action::Quests, "key.action.quests", "F4"),
     (Action::Attack, "key.action.attack", "MouseLeft"),
     (Action::Use, "key.action.use", "MouseRight"),
     (Action::Screenshot, "key.action.screenshot", "F2"),

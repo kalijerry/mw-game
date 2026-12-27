@@ -6,12 +6,14 @@ use crate::balance::RODS_PER_ASSEMBLY;
 use crate::device::{Beat, Device, Ids, Run, Supply, BEAT_MS};
 use crate::ports::{Ports, Role};
 use crate::status::Stall;
+use mw_reactor::breeder::Cycle;
 use mw_reactor::dry_store::DryStore as Rules;
 
 /// 干式贮存场的状态。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DryStore {
     store: Rules,
+    cycle: Cycle,
     beat: Beat,
 }
 
@@ -24,7 +26,16 @@ impl DryStore {
     /// 读回 [`Device::save`] 的字节。
     pub fn restore(bytes: &[u8]) -> Option<Self> {
         let (wait, store) = bytes.split_first_chunk::<8>()?;
+        // 旧存档在拍期后直接跟版本 1 的贮存场。版本 2 先记录独立的盐循环。
+        let (cycle, store) = match store {
+            [2, len, rest @ ..] => {
+                let (data, store) = rest.split_at_checked(usize::from(*len))?;
+                (Cycle::decode(data).ok()?, store)
+            }
+            _ => (Cycle::default(), store),
+        };
         Some(Self {
+            cycle,
             beat: Beat::from_wait(u64::from_le_bytes(*wait))?,
             store: Rules::decode(store).ok()?,
         })
@@ -54,11 +65,12 @@ impl DryStore {
 impl Device for DryStore {
     fn run(&mut self, r: Run<'_>) -> Supply {
         for _ in 0..self.beat.pass(r.dt_ms) {
+            crate::breeder::tick(&mut self.cycle, &r);
             self.hand_out(&r);
             self.take_in(&r);
             self.store.advance(BEAT_MS);
         }
-        Supply::Free(self.store.power())
+        Supply::Free(self.store.power() + crate::breeder::power(&self.cycle, &r))
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
@@ -66,6 +78,9 @@ impl Device for DryStore {
     }
 
     fn stall(&self, _ports: &Ports, _ids: &Ids) -> Option<Stall> {
+        if self.cycle.blocked() {
+            return Some(Stall::OutputBlocked);
+        }
         Some(match self.store.aged() {
             0 => Stall::NoFuel,
             _ => Stall::OutputBlocked,
@@ -74,6 +89,11 @@ impl Device for DryStore {
 
     fn save(&self) -> Vec<u8> {
         let mut out = self.beat.wait_ms().to_le_bytes().to_vec();
+        if self.cycle != Cycle::default() {
+            let data = self.cycle.encode();
+            out.extend([2, data.len() as u8]);
+            out.extend(data);
+        }
         out.extend(self.store.encode());
         out
     }

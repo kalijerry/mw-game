@@ -44,6 +44,18 @@ pub(in crate::authority) fn open(
 }
 
 impl ClaimsServer {
+    /// 这一格所在地块归哪个队。
+    pub(in crate::authority) fn owner_at(&self, pos: mw_world::BlockPos) -> Option<u64> {
+        self.state.team_at(pos).map(u64::from)
+    }
+
+    /// 玩家所在队伍的编号；没入队为空。
+    pub(in crate::authority) fn team_of(&self, player: PlayerId) -> Option<u64> {
+        let all = self.state.memberships();
+        let mine = all.iter().find(|(p, _)| *p == player.0)?;
+        Some(u64::from(mine.1))
+    }
+
     /// 写 `claims_state` 域。
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
         store.write_state(STATE_DOMAIN, &self.state.save())?;

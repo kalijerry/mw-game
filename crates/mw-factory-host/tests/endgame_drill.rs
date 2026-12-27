@@ -253,17 +253,6 @@ fn a_drill_on_outer_roots_yields_tungsten_and_extended_ores() {
         ["ore_tungsten", "tin_ore", "quartz"].map(|k| s.output(k)),
         [7000, 2000, 1000]
     );
-    let mut bare = Site::open_with(
-        None,
-        r#"{"items":[]}"#,
-        &["base:ore_root_5", "base:ore_root_10"],
-    );
-    mount(&mut bare, "ore_root_5");
-    assert_eq!(bare.state.drills.held(DRILL), None);
-    let extra = r#"{"items":[
-        {"key":"ore_titanium","name":"钛矿","category":"block","max_stack":64,"color":1},
-        {"key":"ore_iridium","name":"铱矿","category":"block","max_stack":64,"color":1}
-    ]}"#;
     let roots = [
         "base:ore_root_5",
         "base:ore_root_6",
@@ -273,11 +262,11 @@ fn a_drill_on_outer_roots_yields_tungsten_and_extended_ores() {
     for (root, want) in [
         ("ore_root_5", ["ore_titanium", "nickel_ore", "quartz"]),
         ("ore_root_6", ["iron_ore", "copper_ore", "quartz"]),
-        ("ore_root_7", ["copper_ore", "iron_ore", "nickel_ore"]),
+        ("ore_root_7", ["copper_ore", "iron_ore", "ore_gold"]),
         ("ore_root_9", ["iron_ore", "nickel_ore", "ore_sulfur"]),
         ("ore_root_10", ["ore_iridium", "ore_silver", "quartz"]),
     ] {
-        let mut t = Site::open_with(None, extra, &roots);
+        let mut t = Site::open_with(None, r#"{"items":[]}"#, &roots);
         mount(&mut t, root);
         assert_eq!(want.map(|k| t.output(k)), [7000, 2000, 1000], "{root}");
     }

@@ -5,7 +5,7 @@ use crate::survival::Survival;
 use mw_player::FrameInput;
 
 impl VoxelGame {
-    /// 返回这次右键是否已经用在野生蜂巢上，是的话顺手拿掉本帧的放置。手持取巢勺时交给农活那条线。
+    /// 返回这次右键是否已经用在野生蜂巢或蜂巢定位器上，是的话顺手拿掉本帧的放置。手持取巢勺时交给农活那条线。
     pub(crate) fn pick_remote_hive(
         &mut self,
         input: &FrameInput,
@@ -13,6 +13,9 @@ impl VoxelGame {
         survival: Option<&Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> bool {
+        if self.use_hive_locator(input.use_pressed, out.action, survival, notices) {
+            return true;
+        }
         #[cfg(feature = "husbandry")]
         {
             use mw_world::{BlockPos, BlockRegistry};

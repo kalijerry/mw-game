@@ -25,11 +25,15 @@ pub mod flow;
 pub mod food;
 /// 合成格：随身 2×2 与工作台 3×3 的摆放与配方匹配。
 pub mod grid;
+mod grid_tool;
 /// 固定格数的物品容器，背包、箱子等共用。
 pub mod inventory;
 pub mod item;
 /// 配方查询：缺料计算、制作与用途列表、物品搜索。
 pub mod lookup;
+mod modular_armor;
+mod modular_tool;
+pub mod pack_upgrades;
 pub mod payload;
 /// 零依赖中文名称拼音匹配（全拼、首字母、前缀与多音字词组读音）。
 pub mod pinyin;
@@ -97,6 +101,8 @@ pub use food::Food;
 pub use grid::Grid;
 pub use inventory::Inventory;
 pub use item::{Category, DataError, ItemDef, ItemId, ItemRegistry, ItemStack};
+pub use modular_armor::ARMOR_PARTS_KEY;
+pub use modular_tool::TOOL_PARTS_KEY;
 pub use pinyin::{match_name, match_name_or_key, name_matches, NameMatch};
 pub use player::PlayerInv;
 pub use recipe::{Kind, Recipe, RecipeRegistry};

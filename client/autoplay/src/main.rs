@@ -3,10 +3,12 @@
 //! 保留参数：`--seed N`、`--out 报告.md`、`--until 里程碑`、`--need 里程碑`、`--plan 物品`、`--save 目录`、`--loud`。
 //! 新增参数：`--seeds default|s1,s2,...`、`--retries N`、`--min-pass-rate R`、`--min-first-try-rate R`、
 //! `--json-out 文件.json`、`--aggregate-dir 目录`。
+//! `--rate N` 限定最多 N 倍速（默认不限）；`--know-all` 直接读世界数据找料。
 //! `--mode factory` 走工业八时代里程碑；`--mode base` 走纯底座（零玩法包）四幕主线试玩；`--resume` 配合 `--save` 从检查点续跑。
 
 mod cli;
 mod tree;
+mod works_run;
 
 use cli::{
     emit_summary, load_checkpoint, parse_opts, run_aggregate, store_checkpoint, with_temp_dir,
@@ -17,15 +19,19 @@ use mw_autoplay::batch::{build_seed_result, from_diary, AttemptOutcome};
 use mw_autoplay::bot::Bot;
 use mw_autoplay::goals::GOALS;
 use mw_autoplay::goals_factory::{needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
+use mw_autoplay::goals_light::{LIGHT_GOALS, LIGHT_ORDER_GOAL};
 use mw_stream::StreamConfig;
 use std::path::Path;
 use std::time::Instant;
+use works_run::run_works;
 
 fn default_target(opts: &Opts) -> &str {
     let fallback = if opts.factory {
         FACTORY_ENDGAME_GOAL
     } else if opts.base {
         "通关"
+    } else if opts.light {
+        LIGHT_ORDER_GOAL
     } else {
         "铁粉"
     };
@@ -43,7 +49,10 @@ fn main() -> Result<(), String> {
     }
     if opts.plan.is_some() {
         let item = opts.plan.as_deref().unwrap();
-        return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item));
+        return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item, opts.light));
+    }
+    if let Some(names) = &opts.works {
+        return run_works(&opts, names);
     }
     if let Some(seeds) = &opts.seeds {
         if opts.save.is_some() {
@@ -54,13 +63,17 @@ fn main() -> Result<(), String> {
     run_single(&opts)
 }
 
-fn run_plan(dir: &Path, seed: i64, item: &str) -> Result<(), String> {
+fn run_plan(dir: &Path, seed: i64, item: &str, light: bool) -> Result<(), String> {
     let cfg = StreamConfig {
         radius_h: 5,
         radius_v: 3,
         ..StreamConfig::default()
     };
-    let bot = Bot::spawn(dir, seed, cfg)?;
+    let bot = if light {
+        Bot::spawn_light(dir, seed, cfg)?
+    } else {
+        Bot::spawn(dir, seed, cfg)?
+    };
     tree::plan(&bot, item, 0);
     Ok(())
 }
@@ -78,13 +91,20 @@ fn run_attempt(
     };
     let mut bot = if opts.base {
         Bot::spawn_base(dir, seed, cfg)?
+    } else if opts.light {
+        Bot::spawn_light(dir, seed, cfg)?
     } else {
         Bot::spawn(dir, seed, cfg)?
     };
     bot.diary.loud = opts.loud;
+    bot.set_rate(opts.rate);
+    bot.sense.all = opts.know_all;
+    if opts.peaceful {
+        bot.peaceful()?;
+    }
     let target = default_target(opts);
     let run_clock = Instant::now();
-    let start_idx = if opts.resume { load_checkpoint(dir) } else { 0 };
+    let mut start_idx = if opts.resume { load_checkpoint(dir) } else { 0 };
     if opts.base {
         mw_autoplay::base_play::run(
             &mut bot,
@@ -109,8 +129,15 @@ fn run_attempt(
         );
         return Ok((outcome, report));
     }
-    let goals = if opts.factory { FACTORY_GOALS } else { GOALS };
-    if start_idx > 0 {
+    let goals = match (opts.factory, opts.light) {
+        (true, _) => FACTORY_GOALS,
+        (_, true) => LIGHT_GOALS,
+        _ => GOALS,
+    };
+    if let Some(from) = opts.from.as_deref().filter(|_| start_idx == 0) {
+        start_idx = bot.start_from(goals, from)?;
+    }
+    if start_idx > 0 && opts.from.is_none() {
         eprintln!("从检查点续跑：跳过已完成的前 {start_idx} 个里程碑");
     }
     for (idx, g) in goals.iter().enumerate().skip(start_idx) {
@@ -140,6 +167,13 @@ fn run_attempt(
                     stuck_pos = Some([c.x, c.y, c.z]);
                     break;
                 }
+            }
+        }
+        if stuck.is_none() && opts.light && g.name == LIGHT_ORDER_GOAL {
+            if let Err(e) = bot.run_first_order() {
+                let c = bot.cell();
+                stuck = Some(e);
+                stuck_pos = Some([c.x, c.y, c.z]);
             }
         }
         if stuck.is_none() && opts.factory && g.name == FACTORY_ENDGAME_GOAL {

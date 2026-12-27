@@ -6,7 +6,18 @@ mod legacy_support;
 
 use legacy_support::{assert_nothing_lost, core_catalog, declared_items, recipe_signature};
 use mw_content::default_items;
-use mw_items::{ItemRegistry, RecipeRegistry};
+use mw_items::{ItemRegistry, Recipe, RecipeRegistry};
+
+/// 自动下单的三样部件后来排到芯片之后（`replaced/vault_ordering.rs`），整表对照时两边都不算，
+/// 末尾单独核对：旧配方的料一字不差，只多一枚芯片。
+const GATED: [&str; 3] = ["vault_term_card", "vault_assembler", "vault_port_feed"];
+
+/// 四档电缆换成带橡胶绝缘的配方（`replaced/insulation.rs`），同样整表对照时不算、末尾单独核对。
+const INSULATED: &str = "asm_cable_t4";
+
+fn gated(r: &Recipe) -> bool {
+    r.id == INSULATED || GATED.contains(&r.id.as_str())
+}
 
 #[test]
 fn default_pack_retains_every_item_recipe_and_reverse_index() {
@@ -23,6 +34,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let (core_items, core_recipes) = core_catalog();
     let is_new_item = |k: &str| core_items.id(k).is_some() && original.id(k).is_none();
     let is_new_recipe = |id: &str| core_recipes.get(id).is_some() && old_recipes.get(id).is_none();
+    // 有意撤下的旧配方：电缆改成要黄铜板（电气时代才做得出）。
+    let retired = |id: &str| matches!(id, "cable" | "asm_cable");
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);
@@ -65,7 +78,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .makers(expected_id)
             .into_iter()
             // 后加的配方只是多一个来源。
-            .filter(|r| !is_new_recipe(&r.id))
+            .filter(|r| !is_new_recipe(&r.id) && !gated(r))
             // 分片配方（冶炼线、与旧表重复而改作别名的物品）只是给旧物品多一些来源，旧来源一条不少。
             .filter(|r| !r.id.starts_with("shardm_") && !r.id.starts_with("shard_"))
             .map(|r| recipe_signature(&items, r))
@@ -73,6 +86,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let old_makers: Vec<_> = old_recipes
             .makers(id)
             .into_iter()
+            .filter(|r| !gated(r) && !retired(&r.id))
             .map(|r| recipe_signature(&original, r))
             .collect();
         assert_eq!(makers, old_makers, "产出 {}", old.key);
@@ -81,13 +95,17 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .into_iter()
             // 机器壳的暂定配方和后加的配方只是新增用途，旧物品的旧用途一项不少。
             .filter(|r| {
-                !r.id.starts_with("shardm_") && !r.id.starts_with("shard_") && !is_new_recipe(&r.id)
+                !r.id.starts_with("shardm_")
+                    && !r.id.starts_with("shard_")
+                    && !is_new_recipe(&r.id)
+                    && !gated(r)
             })
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_uses: Vec<_> = old_recipes
             .uses(id)
             .into_iter()
+            .filter(|r| !gated(r) && !retired(&r.id))
             .map(|r| recipe_signature(&original, r))
             .collect();
         assert_eq!(uses, old_uses, "使用 {}", old.key);
@@ -129,14 +147,30 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         .all()
         .iter()
         .filter(|r| {
-            !is_new_recipe(&r.id) && !r.id.starts_with("shard_") && !r.id.starts_with("shardm_")
+            !is_new_recipe(&r.id)
+                && !r.id.starts_with("shard_")
+                && !r.id.starts_with("shardm_")
+                && !gated(r)
         })
         .map(|r| recipe_signature(&items, r))
         .collect();
     let old_sigs: Vec<_> = old_recipes
         .all()
         .iter()
+        .filter(|r| !gated(r) && !retired(&r.id))
         .map(|r| recipe_signature(&original, r))
         .collect();
     assert_eq!(cur_without_added, old_sigs);
+
+    for id in GATED {
+        let mut now = recipe_signature(&items, recipes.get(id).unwrap());
+        assert_eq!(now.2.pop().flatten().as_deref(), Some("ic_g2"), "{id}");
+        let old = recipe_signature(&original, old_recipes.get(id).unwrap());
+        assert_eq!(now, old, "{id}");
+    }
+    assert!(recipes.get(INSULATED).is_none());
+    let mut now = recipe_signature(&items, recipes.get("shardm_cable_t4").unwrap());
+    assert_eq!(now.2.pop().flatten().as_deref(), Some("plate_rubber:1"));
+    let old = recipe_signature(&original, old_recipes.get(INSULATED).unwrap());
+    assert_eq!((now.1, now.2, now.3, now.4), (old.1, old.2, old.3, old.4));
 }

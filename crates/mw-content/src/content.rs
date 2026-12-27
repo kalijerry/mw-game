@@ -48,8 +48,13 @@ pub struct Content {
     lines: LineParts,
     pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
+    pub(crate) heat_sources: Vec<BlockId>,
+    /// Natural steam vents, when the block table has them.
+    pub(crate) vents: Vec<BlockId>,
     pub(crate) manual: Vec<(BlockId, u64)>,
     pub(crate) fluid_generators: Vec<(BlockId, GeneratorKind, FluidFuel)>,
+    /// Fluid generators that drive shafts instead of feeding cables.
+    pub(crate) shaft_engines: Vec<BlockId>,
     storages: Vec<(BlockId, StorageKind)>,
     pub(crate) machines: Vec<(BlockId, MachineKind)>,
     pub(crate) warmups: Vec<(BlockId, u64)>,
@@ -57,7 +62,7 @@ pub struct Content {
     pub(crate) world_inputs: Vec<(BlockId, mw_machine::WorldInput)>,
     pub(crate) controlled: Vec<BlockId>,
     pub(crate) recipes: BTreeMap<BlockId, Vec<Recipe>>,
-    fluids: Vec<String>,
+    fluids: &'static [String],
     pub(crate) skipped: Vec<String>,
     pub(crate) unmade: Vec<String>,
 }
@@ -89,10 +94,7 @@ impl Content {
 
     /// Fluid id for a key, if this content defines it.
     pub fn fluid_id(&self, key: &str) -> Option<u32> {
-        self.fluids
-            .iter()
-            .position(|f| f == key)
-            .map(|i| i as u32 + 1)
+        crate::fluids::id_in(self.fluids, key).ok()
     }
 
     pub fn from_json(

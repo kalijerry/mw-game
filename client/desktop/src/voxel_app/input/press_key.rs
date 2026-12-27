@@ -62,6 +62,17 @@ impl Play {
         }
     }
 
+    /// 任务书键：游玩中打开，开着时再按一次关上。
+    fn toggle_quests(&mut self) {
+        if self.vui.ui.quests_open() {
+            if !self.vui.ui.typing() {
+                self.vui.ui.close_quests();
+            }
+        } else if self.locked && !self.vui.ui.open() {
+            self.vui.ui.open_quests();
+        }
+    }
+
     fn cycle_outfit(&mut self) {
         let (id, name) = self.moving.cycle_outfit(&self.game);
         let binding = self.vui.ui.ui.settings.keys.key(mw_ui::Action::CameraView);
@@ -146,6 +157,7 @@ impl Play {
             }
             Key::KeyQ => self.throw_key(),
             Key::KeyR => self.open_interact(),
+            Key::F4 => self.toggle_quests(),
             Key::KeyV => self.open_wheel(),
             Key::KeyP => self.open_palette(),
             Key::KeyN | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),

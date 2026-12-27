@@ -13,12 +13,18 @@ use serde_json::{json, Value};
 const TOPICS: &[Topic] = &[
     crate::aircraft_items::TOPIC,
     crate::cement_items::TOPIC,
+    crate::coke_items::TOPIC,
+    crate::steam_water_items::TOPIC,
     crate::copperworks_items::TOPIC,
     crate::datacenter_items::TOPIC,
+    crate::beam_items::TOPIC,
     crate::display_items::TOPIC,
+    crate::disposal_items::TOPIC,
     crate::giant_items::TOPIC,
+    crate::orbital_items::TOPIC,
     crate::photovoltaic_items::TOPIC,
     crate::press_line_items::TOPIC,
+    crate::rare_earth_items::TOPIC,
     crate::rig_stage_items::TOPIC,
     crate::robot_items::TOPIC,
     crate::rocket_items::TOPIC,
@@ -52,7 +58,7 @@ const USE_MS: u64 = 4_000;
 /// 装配工位。
 const STATION: &str = "assembler";
 
-/// 一台大型设备：方块名（不带 `base:`）、中文名、配料。
+/// 一台大型设备：方块名（不带 `base:`）、中文名、配料。件数为零的配料不写进配方。
 pub(crate) type Entry = (&'static str, &'static str, &'static [(&'static str, u32)]);
 
 fn machines() -> impl Iterator<Item = &'static Entry> {
@@ -122,7 +128,7 @@ fn recipe(id: &str, made: (&str, u32), inputs: &[(&str, u32)], time_ms: u64) -> 
         "id": format!("{PROVISIONAL_PREFIX}line_{id}"),
         "station": STATION,
         "output": {"item": made.0, "count": made.1},
-        "inputs": inputs.iter().map(|(k, n)| json!({"item": k, "count": n})).collect::<Vec<_>>(),
+        "inputs": inputs.iter().filter(|(_, n)| *n > 0).map(|(k, n)| json!({"item": k, "count": n})).collect::<Vec<_>>(),
         "time_ms": time_ms,
         "energy": time_ms / STEP_MS,
     })
@@ -134,5 +140,53 @@ pub(crate) const fn parts(plates: u32, gears: u32, boards: u32) -> [(&'static st
         ("plate_titanium", plates),
         ("gear_titanium", gears),
         ("control_board_t5", boards),
+    ]
+}
+
+/// 装配机每种料最多收这么多件，超过的配方永远开不了工。
+const MOST: u32 = 64;
+
+/// 六档设备的配料：四分之一的板和齿轮换成钨，控制板用六档。
+pub(crate) const fn parts_t6(plates: u32, gears: u32, boards: u32) -> [(&'static str, u32); 6] {
+    high_parts(
+        ["plate_tungsten", "gear_tungsten", "control_board_t6"],
+        plates,
+        gears,
+        boards,
+    )
+}
+
+/// 七档设备的配料：同六档的分法，换成铂和七档控制板。
+pub(crate) const fn parts_t7(plates: u32, gears: u32, boards: u32) -> [(&'static str, u32); 6] {
+    high_parts(
+        ["plate_platinum", "gear_platinum", "control_board_t7"],
+        plates,
+        gears,
+        boards,
+    )
+}
+
+/// 本档金属占四分之一（向上取整），其余仍是钛；钛板装不下的部分改用铝板。
+const fn high_parts(
+    [plate, gear, board]: [&'static str; 3],
+    plates: u32,
+    gears: u32,
+    boards: u32,
+) -> [(&'static str, u32); 6] {
+    let (own_plates, own_gears) = (plates.div_ceil(4), gears.div_ceil(4));
+    let rest = plates - own_plates;
+    let titanium = if rest > MOST { MOST } else { rest };
+    let overflow = if rest - titanium > MOST {
+        MOST
+    } else {
+        rest - titanium
+    };
+    [
+        (plate, own_plates),
+        (gear, own_gears),
+        (board, boards),
+        ("plate_titanium", titanium),
+        ("gear_titanium", gears - own_gears),
+        ("plate_aluminum", overflow),
     ]
 }

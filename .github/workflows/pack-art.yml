@@ -1,38 +1,17 @@
 name: 材质包一致性
-# 贴图脚本要用 Pillow 和 numpy，“命名与结构”没装，那里会跳过材质包测试。这里只在相关文件改动时跑。
+# 贴图脚本要用 Pillow 和 numpy，“命名与结构”没装，那里会跳过材质包测试。
+# 材质问题不会让游戏编译不过或启动失败（缺贴图画成缺失贴图，包读不出就画整格方块），内部测试阶段不在 PR 上跑：
+# 只在打 RC 和正式版标签时跑，需要时手动启动。
 # 失败时在仓库根目录依次运行 tools/gen_default_pack.py 和 tools/gen_modern_pack.py，提交结果。
 on:
-  pull_request:
-    paths: &watched
-      - '**/workflows/pack-art.yml'
-      - 'assets/packs/**'
-      - 'tools/gen_default_pack.py'
-      - 'tools/gen_modern_pack.py'
-      - 'tools/gen_rigs.py'
-      - 'tools/build_camera_atlas.py'
-      - 'tools/check_pack.py'
-      - 'tools/check_surfaces.py'
-      - 'tools/check_icons.py'
-      - 'tools/check_templates.py'
-      - 'tools/check_ui_env.py'
-      - 'tools/pack_*.py'
-      - 'tools/test_pack*.py'
-      - 'tools/test_modern_pack.py'
-      - 'tools/test_rigs.py'
-      - 'tools/test_camera_atlas.py'
-      - 'crates/*/data/*.json'
-      - 'crates/*/data/themes/**'
-      - 'crates/*/data/shards/**'
+  workflow_dispatch:
   push:
-    branches: [main]
-    paths: *watched
+    tags: ['v*']
 permissions:
   contents: read
-concurrency:
-  group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ github.workflow }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  packs:
+  passed:
+    name: 材质包检查通过
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

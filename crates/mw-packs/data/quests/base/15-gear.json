@@ -1,0 +1,538 @@
+{
+ "chapters": [
+  {
+   "id": "base:gear",
+   "title": {
+    "zh": "装备与铭刻",
+    "en": "Gear and inscription"
+   },
+   "group": {
+    "zh": "底座",
+    "en": "Base"
+   },
+   "icon": "iron_sword",
+   "order": 60
+  }
+ ],
+ "quests": [
+  {
+   "id": "base:sword",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "第一把剑",
+    "en": "First blade"
+   },
+   "desc": {
+    "zh": "近战伤害按材质走，出门前先有一把。",
+    "en": "Melee damage follows the material; carry one before leaving."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "wooden_sword",
+      "stone_sword",
+      "copper_sword",
+      "iron_sword"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:patrol",
+   "optional": true,
+   "chapter": "base:gear",
+   "title": {
+    "zh": "清理营地周边",
+    "en": "Clear the camp"
+   },
+   "desc": {
+    "zh": "打掉游荡者练手，也让夜里干活安全些。",
+    "en": "Practice on wanderers and make night work safer."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "base:sword"
+   ],
+   "tasks": [
+    {
+     "type": "kill",
+     "mob": "mob_wanderer",
+     "count": 10
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "roast_meat",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "id": "base:bow",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "弓与箭",
+    "en": "Bow and arrows"
+   },
+   "desc": {
+    "zh": "拉开距离打，箭要另备，出门前先做一组。",
+    "en": "Fight at range; arrows are separate, so stock a set."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "base:sword"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "bow"
+    },
+    {
+     "type": "craft",
+     "item": [
+      "arrow_flint",
+      "arrow_bronze",
+      "arrow_steel"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "arrow_flint",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:crossbow",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "弩",
+    "en": "Crossbow"
+   },
+   "desc": {
+    "zh": "要铁，换来单发更狠，对付硬目标。",
+    "en": "Costs iron, hits harder per shot on tough targets."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "base:bow"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "crossbow"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "arrow_flint",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:first_armor",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "一套护甲",
+    "en": "An armor set"
+   },
+   "desc": {
+    "zh": "下矿前穿上，纤维便宜，铜和铁更耐打。",
+    "en": "Wear a set underground: fiber is cheap, copper and iron take more."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "base:sword"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "fiber_helmet",
+      "copper_helmet",
+      "iron_helmet"
+     ]
+    },
+    {
+     "type": "craft",
+     "item": [
+      "fiber_chestplate",
+      "copper_chestplate",
+      "iron_chestplate"
+     ]
+    },
+    {
+     "type": "craft",
+     "item": [
+      "fiber_leggings",
+      "copper_leggings",
+      "iron_leggings"
+     ]
+    },
+    {
+     "type": "craft",
+     "item": [
+      "fiber_boots",
+      "copper_boots",
+      "iron_boots"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:heavy_armor",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "重铁胸甲",
+    "en": "Heavy iron chest"
+   },
+   "desc": {
+    "zh": "多花铁块换防护，进裂隙前可以考虑。",
+    "en": "Spend iron blocks for protection before the rift."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "base:first_armor"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "heavy_iron_chestplate"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:pouch",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "布袋",
+    "en": "Pouch"
+   },
+   "desc": {
+    "zh": "第一级扩容，跑图和下矿少回家几趟。",
+    "en": "The first capacity upgrade means fewer trips home."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "pouch"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:strap",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "扩容背带",
+    "en": "Strap"
+   },
+   "desc": {
+    "zh": "纤维加铁的小扩容，和背包一起用。",
+    "en": "A small extra from fiber and iron alongside a pack."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "base:pouch"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "strap"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:leather_pack",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "皮背包",
+    "en": "Leather pack"
+   },
+   "desc": {
+    "zh": "远行前换上，带得下沿途样本和口粮。",
+    "en": "Swap before long trips to carry samples and food."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "base:pouch"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "leather_pack"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "id": "base:frame_pack",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "加固背包",
+    "en": "Frame pack"
+   },
+   "desc": {
+    "zh": "要齿轮和铁，装得最多，长期远征用。",
+    "en": "Gears and iron buy the largest pack for long expeditions."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "base:leather_pack"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "frame_pack"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 25
+    }
+   ]
+  },
+  {
+   "id": "base:inscribe",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "摆铭刻台",
+    "en": "Inscription table"
+   },
+   "desc": {
+    "zh": "花经验给装备刻词条，摆下就能用。",
+    "en": "Place it and spend experience to inscribe gear."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "inscription_table"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "blank_scroll",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "base:scroll",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "空白卷轴",
+    "en": "Blank scrolls"
+   },
+   "desc": {
+    "zh": "把词条拓下来带走，留给下一件装备。",
+    "en": "Copy an inscription off to use on the next piece."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "base:inscribe"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "blank_scroll",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:shelf",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "摆典籍书架",
+    "en": "Archive shelves"
+   },
+   "desc": {
+    "zh": "围着铭刻台摆成共鸣阵，影响铭刻结果。",
+    "en": "Ring the table to form a resonance array that shapes results."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "base:inscribe"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "archive_shelf",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:fusion",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "重铸融合台",
+    "en": "Fusion forge"
+   },
+   "desc": {
+    "zh": "合并两份词条，好词条不用随旧装备丢掉。",
+    "en": "Merge two inscriptions so good ones outlive old gear."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "base:scroll"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "fusion_forge"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:basin",
+   "chapter": "base:gear",
+   "title": {
+    "zh": "祛魔解刻台",
+    "en": "Disenchant basin"
+   },
+   "desc": {
+    "zh": "洗掉不想要的词条，腾出位置重刻。",
+    "en": "Strip unwanted inscriptions to make room for better ones."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "requires": [
+    "base:scroll"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "disenchant_basin"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "optional": true
+  }
+ ]
+}

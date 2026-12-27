@@ -44,6 +44,9 @@ impl Bot {
     }
 
     fn dig_through(&mut self, at: BlockPos) -> Result<(), Stuck> {
+        if self.in_built(at) {
+            return Err(format!("{at:?} 是厂房的一部分，不挖"));
+        }
         for _ in 0..8 {
             let Some(point) = self.sight_on(at) else {
                 let dir = (mid(at) - self.eye()).normalize_or_zero();
@@ -123,6 +126,13 @@ impl Bot {
         Err(format!("挖了 {:.0} 秒没挖开 {}", secs + 1.5, self.name(at)))
     }
 
+    /// `p` 在不在建好的厂房里。
+    pub(crate) fn in_built(&self, p: BlockPos) -> bool {
+        self.built.is_some_and(|[a, b]| {
+            (a.x..=b.x).contains(&p.x) && (a.y..=b.y).contains(&p.y) && (a.z..=b.z).contains(&p.z)
+        })
+    }
+
     /// 走到够得着 `at` 的地方。
     pub fn reach(&mut self, at: BlockPos) -> Result<(), Stuck> {
         let c = mid(at);
@@ -159,6 +169,7 @@ impl Bot {
                 self.kit();
             }
             self.tidy()?;
+            self.forage();
             // 镐挖着挖着会断，断了先补一把。
             let need = self
                 .game
@@ -178,6 +189,10 @@ impl Bot {
                 self.search(block)?;
                 continue;
             };
+            if self.by_lava(at) {
+                self.sense.barred.insert([at.x, at.y, at.z]);
+                continue;
+            }
             let had = self.have(item);
             let done = self.reach(at).and_then(|()| self.break_cell(at));
             if let Err(e) = done {
@@ -216,7 +231,7 @@ impl Bot {
                 self.best_tool(r.kind)
                     .is_some_and(|(_, t)| t.tier >= r.min_tier)
             });
-            if !armed || (crate::path::mid(at) - from).length() > 6.0 {
+            if !armed || self.by_lava(at) || (crate::path::mid(at) - from).length() > 6.0 {
                 return;
             }
             let had = self.have(item);

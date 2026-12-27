@@ -114,6 +114,8 @@ pub struct PackConfig {
     pub enable_diet: bool,
     /// 是否在清单里带上勘测包（经 `mw-packs::survey` 接入，开关用于与服务端清单一致）。
     pub enable_survey: bool,
+    /// 本局是完整版还是轻量版；联机局取自服务端下发的清单。
+    pub edition: mw_packs::Edition,
     /// 宿主额外挂载的玩法包。有清单的按依赖计划执行，无清单的随后按传入顺序执行。
     pub packs: Vec<Box<dyn GameplayPack>>,
 }
@@ -132,6 +134,7 @@ impl Default for PackConfig {
             enable_claims: true,
             enable_diet: true,
             enable_survey: true,
+            edition: Default::default(),
             packs: Vec::new(),
         }
     }

@@ -1,0 +1,69 @@
+{
+  "name": "青铜",
+  "kind": "时代",
+  "written": 0,
+  "measured": "4/8 个种子做到青铜锭，各里程碑中位用时合计约 16 分钟",
+  "gaps": [
+    "没有蓄水和窑体工序",
+    "磨坊能磨铜铁矿了；水力石磨做了，畜力还没做",
+    "三种青铜的硬度差别还没落到工具上"
+  ],
+  "blocks": [
+    {
+      "name": "铜锡冶炼",
+      "chain": "露头 → 手选 → 熔炼 → 铜锡配比",
+      "quests": {"step": 15, "process": 6, "line": 0, "plant": 0},
+      "state": "能做出",
+      "issue": 4788
+    },
+    {
+      "name": "砂床浇铸",
+      "chain": "木模 → 翻砂 → 浇铸 → 清砂 → 回炉边角",
+      "quests": {"step": 20, "process": 8, "line": 2, "plant": 0},
+      "state": "能做出",
+      "issue": 4788
+    },
+    {
+      "name": "合金选择",
+      "chain": "锡青铜、铅青铜、砷铜各有长处：硬、好铸、好锻",
+      "quests": {"step": 15, "process": 6, "line": 2, "plant": 0},
+      "state": "能做出",
+      "issue": 4875
+    },
+    {
+      "name": "陶与灰浆",
+      "chain": "石灰岩 → 石灰窑 → 熟石灰 → 灰浆 → 蓄水和窑体",
+      "quests": {"step": 12, "process": 5, "line": 2, "plant": 0},
+      "state": "能做出",
+      "issue": 4875
+    },
+    {
+      "name": "畜力与石磨",
+      "chain": "牲口或水流 → 转轴 → 石磨 → 筛分粮食和矿",
+      "quests": {"step": 18, "process": 7, "line": 2, "plant": 0},
+      "state": "部分",
+      "issue": 4875
+    },
+    {
+      "name": "水渠与蓄水",
+      "chain": "引水口 → 灰浆衬砌水渠 → 蓄水池 → 闸门",
+      "quests": {"step": 6, "process": 6, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5272
+    },
+    {
+      "name": "水轮作坊",
+      "chain": "下射、上射两种水轮 → 分动 → 锻锤、磨、锯、鼓风",
+      "quests": {"step": 5, "process": 6, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5272
+    },
+    {
+      "name": "畜力与提水",
+      "chain": "绞盘 → 提水、碾磨、打谷 → 换班",
+      "quests": {"step": 5, "process": 5, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5272
+    }
+  ]
+}

@@ -30,6 +30,7 @@ impl Play {
         let focused = window.has_focus();
         window.request_redraw();
         let now = Instant::now();
+        crate::trace::entered();
         let mut play = Self {
             window,
             gui,
@@ -84,9 +85,12 @@ impl Play {
             lan: Default::default(),
             _relay_tunnel: None,
             entry_commands: Vec::new(),
+            #[cfg(feature = "trials")]
+            tour: None,
             peers: Default::default(),
             last_loaded_sync: now,
             remote_inv: Default::default(),
+            quest_link: Default::default(),
             thread_auto,
             command: Default::default(),
         };

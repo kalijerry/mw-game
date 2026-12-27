@@ -20,6 +20,8 @@ const MAIN: u16 = 5;
 const TRINKET: u16 = 6;
 /// 护甲槽：只能点选，不能拖放。
 const ARMOR: u16 = 7;
+/// 背包上的升级格：只能点选，不能拖放。
+const PACK_UPGRADE: u16 = 8;
 
 fn part(p: &mut PlayerInv, sec: u16) -> &mut Inventory {
     match sec {
@@ -66,6 +68,10 @@ pub(crate) fn guarded(
     let before = p.clone();
     let factor = p.stack_factor(reg);
     let done = f(p).and_then(|()| {
+        let next = p.stack_factor(reg);
+        if next < factor && !p.counts_fit(reg, next) {
+            return Err(Reject::Invalid("请先拆开超过卸核后上限的物品堆"));
+        }
         if p.fit(reg).is_empty() {
             Ok(())
         } else {
@@ -88,6 +94,9 @@ pub(crate) fn run(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(
     }
     if op.slot2 == ARMOR {
         return click_armor(reg, p, op);
+    }
+    if op.slot2 == PACK_UPGRADE {
+        return click_upgrade(reg, p, op);
     }
     if op.slot2 > GRID {
         return Err(Reject::Invalid("未知选区"));
@@ -122,6 +131,16 @@ fn click_armor(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), 
         _ => return Err(Reject::Invalid("未知按键")),
     }
     Ok(())
+}
+
+fn click_upgrade(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
+    let i = usize::from(op.slot);
+    let done = match op.button {
+        0 | 1 => p.click_upgrade(reg, i),
+        2 => p.take_upgrade(reg, i),
+        _ => return Err(Reject::Invalid("未知按键")),
+    };
+    done.then_some(()).ok_or(Reject::Invalid("升级装取不了"))
 }
 
 fn click(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {

@@ -49,14 +49,17 @@ impl AuthorityState {
             .into_iter()
             .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .collect();
+        let peaceful = self.srv_world.peaceful();
         let passive: BTreeSet<PlayerId> = players
             .iter()
             .map(|&(id, _)| id)
             .filter(|id| {
-                self.players
-                    .state
-                    .core(id.0)
-                    .is_some_and(|c| c.mode == Mode::Creative)
+                peaceful
+                    || self
+                        .players
+                        .state
+                        .core(id.0)
+                        .is_some_and(|c| c.mode == Mode::Creative)
             })
             .collect();
         let sites = self.factory.as_ref().and_then(|f| f.state().sites.as_ref());
@@ -80,7 +83,10 @@ impl AuthorityState {
             sky_penalty(view.sky_light_penalty, view.is_night),
             &players,
             now,
-            sim.as_ref(),
+            BattleScope {
+                sim: sim.as_ref(),
+                peaceful,
+            },
         );
         combat.trail.record(now, &self.dim.wildlife);
         let circuit = &self.dim.circuit;
@@ -93,13 +99,11 @@ impl AuthorityState {
                 continue;
             }
             if let Some(pos_mm) = self.wildlife.actor_record(id).map(|r| r.pose.pos_mm) {
+                spoils.push((pos_mm, suffocate::spoils_of(&self.wildlife, id, loot)));
                 self.wildlife.kill(id);
-                if loot > 0 {
-                    spoils.push((pos_mm, loot, 0));
-                }
             }
         }
-        self.land_suffocation_spoils(spoils)?;
+        self.land_mob_spoils(spoils)?;
         self.land_block_edits(edits);
         self.step_arrows(dt)?;
         let told = self.combat.as_mut().map(|c| std::mem::take(&mut c.told));
@@ -138,18 +142,32 @@ pub(super) fn advance(
     players: &[(PlayerId, [f64; 3])],
     now: u64,
 ) {
-    let _ = advance_in(combat, wildlife, terrain, penalty, players, now, None);
+    let _ = advance_in(
+        combat,
+        wildlife,
+        terrain,
+        penalty,
+        players,
+        now,
+        BattleScope::default(),
+    );
+}
+
+#[derive(Default)]
+struct BattleScope<'a> {
+    sim: Option<&'a mw_world::sim_range::SimRange>,
+    peaceful: bool,
 }
 
 /// 带模拟距离过滤的战斗推进：超距敌怪保持可见并暂停追击、攻击与闲逛，仅在范围内刷怪与窒息。
-pub(super) fn advance_in(
+fn advance_in(
     combat: &mut CombatServer,
     wildlife: &mut Wildlife,
     terrain: &TerrainSnapshot,
     penalty: u8,
     players: &[(PlayerId, [f64; 3])],
     now: u64,
-    sim: Option<&mw_world::sim_range::SimRange>,
+    BattleScope { sim, peaceful }: BattleScope<'_>,
 ) -> Vec<SuffocationSpoil> {
     let dt = now.saturating_sub(combat.last_ms);
     combat.last_ms = now;
@@ -159,14 +177,14 @@ pub(super) fn advance_in(
             combat.host.adopt(now, id, kind, &pose);
         }
     }
+    let ground = ServerGround {
+        terrain,
+        flags: &combat.flags,
+        hulls: &combat.hulls,
+        penalty,
+    };
     if players.is_empty() {
         combat.host.sync_gone(now, &wildlife.live_ids());
-        let ground = ServerGround {
-            terrain,
-            flags: &combat.flags,
-            hulls: &combat.hulls,
-            penalty,
-        };
         let mobs: Vec<_> = wildlife
             .active_of_any(&MOB_KINDS)
             .into_iter()
@@ -178,12 +196,6 @@ pub(super) fn advance_in(
         super::hound::sync_down(&combat.host, wildlife, now);
         return suffocate::settle(&mut combat.host, wildlife, &ground, now, dt, sim);
     }
-    let ground = ServerGround {
-        terrain,
-        flags: &combat.flags,
-        hulls: &combat.hulls,
-        penalty,
-    };
     // 刷怪对象按序号在在线玩家里轮流，只有一名玩家时与单机一致。
     // 名额只统计本轮目标玩家 64 格内的活跃敌怪；已满的玩家跳过，避免堵住远处玩家。
     let active_mobs = wildlife.active_of_any(&MOB_KINDS);
@@ -202,14 +214,19 @@ pub(super) fn advance_in(
             let spawn_chunk = mw_world::BlockPos::new(x, y, z).chunk();
             if sim.is_none_or(|range| range.contains(spawn_chunk)) {
                 let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
-                let id = wildlife.spawn_with(plan.kind, pos_mm, plan.residency);
+                // 仍消耗本轮序号和间隔，避免卡在同一只敌怪，挡住后面的中立生物。
+                let id = if peaceful && crate::authority::combat::is_hostile(plan.kind) {
+                    None
+                } else {
+                    wildlife.spawn_with(plan.kind, pos_mm, plan.residency)
+                };
                 combat.host.finish_spawn(&plan, id, now);
             }
         }
         break;
     }
     combat.host.sync_gone(now, &wildlife.live_ids());
-    // 创造模式的玩家不是目标：敌怪不会锁定或追赶。
+    // 和平难度下的所有玩家以及创造玩家都不会被锁定或追赶。
     let targets: Vec<Target> = players
         .iter()
         .filter(|(id, _)| !combat.passive.contains(id))

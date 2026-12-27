@@ -57,7 +57,7 @@ pub use crate::physics_api::PhysicsProgress;
 pub use crate::pick::Pick;
 pub use crate::player_host::{PlayerHost, PlayerLoadError};
 pub use crate::registry_setup::{
-    build_physics_with, default_blocks, default_items, physics_registry,
+    base_items, build_physics_with, default_blocks, default_items, edition_items, physics_registry,
 };
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, RemoteEnchant, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
@@ -74,6 +74,7 @@ pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]
 pub use crate::tag_plates::TagPlate;
 pub use mw_actions::base::locks as lock_ops;
+pub use mw_actions::chain::ChainRules;
 pub use mw_actions::enchant::{
     catalyst_item, station_block, EnchantOp, EnchantOutcome, EnchantStation, ResonanceSummary,
     RouteOffer,
@@ -98,6 +99,7 @@ pub use mw_world::{
     DEFAULT_SPAWN_LOAD_RADIUS, DEFAULT_TICKET_VERTICAL_RADIUS, DEFAULT_WORLD_TICKET_LIMIT,
 };
 pub use mw_worldgen::seed_from_text;
+pub use mw_worldgen::trees::Canopy;
 pub use mw_worldgen::vista::{View as VistaView, Vista};
 pub use mw_worldgen::FLAT_PRESET;
 #[cfg(feature = "factory")]
@@ -130,8 +132,8 @@ pub use {
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,
     mw_packs::{
-        gap_cell, parse_put, parse_station_core, parse_station_valve, parse_take, SiteAction,
-        SitePage, SiteValue, LAB_TERMINAL_BLOCK, SCRAM_ALL, SWITCH_OFF, SWITCH_ON,
+        gap_cell, parse_draw, parse_put, parse_station_core, parse_station_valve, parse_take,
+        SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK, SCRAM_ALL, SWITCH_OFF, SWITCH_ON,
     },
 };
 #[cfg(feature = "vault")]
@@ -149,3 +151,5 @@ pub use {
 #[cfg(feature = "factory")]
 pub use crate::sources::{source_book, with_sources, GIVEN_SOURCES};
 pub use mw_packs::lamps::Fixture as ControlledFixture;
+pub use mw_packs::quests;
+pub use mw_packs::Edition;

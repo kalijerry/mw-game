@@ -1,0 +1,174 @@
+{
+  "name": "信息",
+  "kind": "时代",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "钛和硅都是一步电解",
+    "芯片可以绕过",
+    "核燃料棒不含铀"
+  ],
+  "blocks": [
+    {
+      "name": "钛",
+      "chain": "钛砂 → 氯化 → 精馏 → 镁还原 → 真空蒸馏 → 熔铸，氯和镁循环",
+      "quests": {"step": 6, "process": 12, "line": 12, "plant": 3},
+      "state": "部分",
+      "issue": 4802
+    },
+    {
+      "name": "硅到单晶",
+      "chain": "石英 → 工业硅 → 氯硅烷 → 精馏 → 多晶 → 拉单晶",
+      "quests": {"step": 6, "process": 12, "line": 12, "plant": 3},
+      "state": "部分",
+      "issue": 4804
+    },
+    {
+      "name": "光刻与芯片",
+      "chain": "掩模 → 涂胶 → 曝光 → 蚀刻 → 掺杂 → 切割 → 封装测试，良率看洁净度和套刻",
+      "quests": {"step": 14, "process": 22, "line": 24, "plant": 6},
+      "state": "部分",
+      "issue": 4806
+    },
+    {
+      "name": "电路板与贴片",
+      "chain": "覆铜板 → 钻孔 → 电镀 → 蚀刻 → 阻焊 → 贴片 → 回流焊",
+      "quests": {"step": 13, "process": 18, "line": 18, "plant": 4},
+      "state": "部分",
+      "issue": 4878
+    },
+    {
+      "name": "洁净车间与超纯水",
+      "chain": "软化 → 反渗透 → 离子交换 → 超纯水；新风 → 过滤 → 洁净度分级",
+      "quests": {"step": 9, "process": 11, "line": 14, "plant": 3},
+      "state": "部分",
+      "issue": 4878
+    },
+    {
+      "name": "库网与下单",
+      "chain": "终端 → 导入导出 → 模板 → 自动下单 → 算力分配",
+      "quests": {"step": 16, "process": 14, "line": 14, "plant": 3},
+      "state": "能做出",
+      "issue": 4808
+    },
+    {
+      "name": "裂变与核燃料",
+      "chain": "铀矿 → 黄饼 → 转化 → 富集 → 芯块 → 燃料棒 → 后处理",
+      "quests": {"step": 11, "process": 16, "line": 19, "plant": 5},
+      "state": "部分",
+      "issue": 4807
+    },
+    {
+      "name": "聚变点火",
+      "chain": "重水 → 氘；锂增殖 → 氚；约束 → 点火 → 取热",
+      "quests": {"step": 8, "process": 10, "line": 14, "plant": 3},
+      "state": "部分",
+      "issue": 4800
+    },
+    {
+      "name": "光学件",
+      "chain": "配料熔炼 → 退火 → 铣磨 → 抛光 → 镀膜 → 检面形",
+      "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5209
+    },
+    {
+      "name": "激光器",
+      "chain": "气体、晶体、半导体三种增益介质 → 谐振腔 → 泵浦 → 调试",
+      "quests": {"step": 5, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5209
+    },
+    {
+      "name": "激光加工与测量",
+      "chain": "光路布置 → 切割、焊接、打标 → 干涉测量",
+      "quests": {"step": 6, "process": 8, "line": 6, "plant": 1},
+      "state": "没有",
+      "issue": 5209
+    },
+    {
+      "name": "砷化镓与射频器件",
+      "chain": "提镓提砷 → 长晶 → 切片 → 外延 → 射频管芯 → 封装",
+      "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5210
+    },
+    {
+      "name": "天线与波导",
+      "chain": "波导件 → 天线阵 → 馈线 → 调谐",
+      "quests": {"step": 4, "process": 5, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5210
+    },
+    {
+      "name": "通信与雷达",
+      "chain": "视距链路 → 中继塔 → 频道规划 → 遥测、遥控、地形雷达",
+      "quests": {"step": 8, "process": 6, "line": 6, "plant": 1},
+      "state": "没有",
+      "issue": 5210
+    },
+    {
+      "name": "功率器件",
+      "chain": "碳化硅或硅厚片 → 离子注入 → 厚金属 → 压接封装 → 老化",
+      "quests": {"step": 4, "process": 7, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5211
+    },
+    {
+      "name": "变流设备",
+      "chain": "整流柜、逆变柜、变频器、滤波电抗和电容",
+      "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5211
+    },
+    {
+      "name": "直流输电与并网",
+      "chain": "换流站 → 直流线路 → 受端站 → 无功和谐波补偿",
+      "quests": {"step": 4, "process": 5, "line": 8, "plant": 1},
+      "state": "没有",
+      "issue": 5211
+    },
+    {
+      "name": "试产与工艺窗口",
+      "chain": "首件 → 量测 → 调参 → 定窗口 → 固化成数字工艺卡",
+      "quests": {"step": 6, "process": 8, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5212
+    },
+    {
+      "name": "数据采集与下发",
+      "chain": "传感器 → 数据线 → 工艺库 → 下发到机台",
+      "quests": {"step": 5, "process": 6, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5212
+    },
+    {
+      "name": "换型与追溯",
+      "chain": "换型准备 → 批次记录 → 找出瓶颈工位 → 调整窗口",
+      "quests": {"step": 4, "process": 5, "line": 7, "plant": 1},
+      "state": "没有",
+      "issue": 5212
+    },
+    {
+      "name": "锆与铪",
+      "chain": "锆砂 → 氯化 → 萃取分离 → 还原 → 海绵锆 → 包壳管；铪另走",
+      "quests": {"step": 4, "process": 9, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5213
+    },
+    {
+      "name": "核级石墨与含硼料",
+      "chain": "石油焦 → 成型 → 焙烧 → 石墨化 → 提纯；硼砂 → 碳化硼",
+      "quests": {"step": 4, "process": 7, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5213
+    },
+    {
+      "name": "堆芯材料设计",
+      "chain": "包壳、慢化剂、控制棒、屏蔽四类材料配不同堆型",
+      "quests": {"step": 6, "process": 4, "line": 4, "plant": 1},
+      "state": "没有",
+      "issue": 5213
+    }
+  ]
+}

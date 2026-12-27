@@ -20,14 +20,30 @@ impl VoxelGame {
             1.0
         };
         let meals = self.nutrition().buffs;
-        self.player.cfg.mine_scale = meals.mine_factor();
+        let dig = survival.map_or(1000, |s| s.inv.loadout(s.items).dig_efficiency(1000));
+        self.player.cfg.mine_scale = meals.mine_factor() * dig as f32 / 1000.0;
         self.player.cfg.gear_scale = survival
             .map_or(1.0, |s| s.inv.loadout(s.items).speed(1000) as f32 / 1000.0)
             * eat_scale
             * meals.speed_factor();
+        let stock = mw_player::PlayerConfig::default().step_height;
+        self.player.cfg.step_height = match survival {
+            Some(s) if s.inv.armor_steps_up(s.items) => 1.05,
+            _ => stock,
+        };
         self.player.cfg.glide = survival
             .and_then(|s| s.inv.held().map(|h| s.items.get(h.item).key == "glider"))
             .and_then(|held| held.then_some(GLIDE));
+        let stock = mw_player::PlayerConfig::default();
+        let firm = survival.is_some_and(|s| s.inv.loadout(s.items).sure_footed());
+        let plain = mw_player::SurfaceFeel {
+            accel: 1.0,
+            friction: 1.0,
+            speed: 1.0,
+        };
+        self.player.cfg.ice = if firm { plain } else { stock.ice };
+        self.player.cfg.mud = if firm { plain } else { stock.mud };
+        self.omni_effects(survival);
         #[cfg(feature = "factory")]
         if survival.is_some_and(|s| s.inv.loadout(s.items).shielded()) {
             self.life.shield.get_or_insert_with(Default::default);

@@ -16,12 +16,15 @@ pub use book::{
     EXTRA_COOKWARE, MIN_FEAST_DISHES,
 };
 use mw_diet::menu::menu;
+pub use mw_diet::{is_splash, SPLASH_RADIUS};
 mod kitchen_site;
 mod kitchen_station;
 pub use kitchen_site::{KitchenSite, KitchenSitesModule};
 pub use kitchen_station::{
-    cookware, kind_of, parts, KitchenSnapshot, KitchenView, KITCHEN_SITES_ID, PREPS, STOVE_BLOCK,
+    cookware, kind_of, parts, prep_inputs, KitchenSnapshot, KitchenView, KITCHEN_SITES_ID, PREPS,
+    STOVE_BLOCK,
 };
+pub use mw_diet::preserved_index;
 mod player;
 mod player_potion;
 pub use player::{category, level_key, level_of, Nutrition, PlayerDiet};
@@ -39,7 +42,7 @@ use mw_runtime::{BuildError, Builder, Module};
 pub use model::{DietSnapshot, DishCooked, MealEaten, PlayerDietView};
 pub use mw_diet::{
     default_saturation_milli, Activity, Buffs, Category, DietRules, ExhaustionRates, HungerStatus,
-    Intensity, RegenMode, ZeroEffect, EXHAUSTION_STEP, INITIAL_SATURATION, MAX_FOOD,
+    Intensity, RegenMode, Ward, ZeroEffect, EXHAUSTION_STEP, INITIAL_SATURATION, MAX_FOOD,
     MAX_SATURATION, MILLI,
 };
 pub use system::DietSystem;

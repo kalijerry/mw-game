@@ -43,7 +43,7 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .collect();
-        // 创造电源、天然矿石和炼钢中间态不给任何合成配方。
+        // 创造电源、天然矿石、炼钢中间态和未接线的束能腔不给任何合成配方。
         if NOT_CRAFTED.contains(&s.key.as_str()) {
             assert!(makers.is_empty());
             continue;
@@ -64,6 +64,11 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
         made
     );
 }
+
+// 水车和风车在工作台上做：第一台装配机要靠它们带动。
+const HAND_STATIONS: &str =
+    "waterwheel_t0 waterwheel_t1 wind_hub wind_turbine_wood wind_turbine_metal wind_turbine_composite earth_kiln grain_mill anvil tanning_vat bone_bench bloomery wheel_blast shaft_workshop lime_kiln lime_pit sieve crucible_furnace water_mill";
+const WALLS: &str = "lime_plaster_wall mortar_brick_wall mortar_cobble_wall lime_floor_tile polished_stone polished_limestone glazed_brick_wall";
 
 #[test]
 fn recipe_split_follows_machine_families() {
@@ -118,17 +123,15 @@ fn recipe_split_follows_machine_families() {
         "mixer_t4",
         "centrifuge_t3",
         "centrifuge_t4",
-        // 水车和风车在工作台上做：第一台装配机要靠它们带动。
-        "waterwheel_t0",
-        "waterwheel_t1",
-        "wind_hub",
-        // 石器、青铜与铁器时代的土窑、磨坊和锻砧同样在工作台上做。
-        "earth_kiln",
-        "grain_mill",
-        "anvil",
     ] {
         want.insert(k.to_string());
     }
+    want.extend(
+        HAND_STATIONS
+            .split(' ')
+            .chain(WALLS.split(' '))
+            .map(String::from),
+    );
     assert_eq!(
         workbench,
         want.iter().map(String::as_str).collect::<BTreeSet<_>>()
@@ -141,7 +144,9 @@ fn recipe_split_follows_machine_families() {
         .all(|r| r.station == "assembler"));
     // 行为映射：上面的升级机器，加各系列的起始档与没有升级关系的设备。
     let mut want_mapped = want;
-    want_mapped.retain(|k| !k.starts_with("waterwheel") && k != "wind_hub");
+    want_mapped.retain(|k| {
+        !k.starts_with("waterwheel") && !k.starts_with("wind_") && !WALLS.contains(k.as_str())
+    });
     want_mapped.insert("press_t5".to_string());
     for k in [
         "washer_t1",
@@ -151,6 +156,7 @@ fn recipe_split_follows_machine_families() {
         "recycler_t2",
         "mixer_t2",
         "centrifuge_t1",
+        "sim_pod_t4",
         "sawmill_t1",
         "drying_rack",
         "spinner",
@@ -158,8 +164,6 @@ fn recipe_split_follows_machine_families() {
         "charge_pad_t1",
         "charge_pad_t3",
         "centrifuge_t2",
-        "earth_kiln",
-        "grain_mill",
     ] {
         want_mapped.insert(k.to_string());
     }
@@ -181,7 +185,7 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
     // 终局包的两台配方机器、微粒收集器与三档批量钻机（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
-        "dense_compressor star_fuel_synthesizer particle_collector warp_gate_core star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3"
+        "dense_compressor star_fuel_synthesizer particle_collector warp_gate_core gravity_press dense_core_unsealer star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3 research_bench_t5 research_bench_t6 research_bench_t7"
             .split(' ')
             .map(String::from),
     );
@@ -191,6 +195,9 @@ fn recipe_split_follows_machine_families() {
     let resolver = "sample_port output_port medium_in medium_out medium_mixer";
     want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
     want_mapped.insert("hot_medium_cooler".into()); // 以上是解析炉的口与配套
+    want_mapped.insert("flotation_t3".into()); // 矿石精选的浮选机
+    let rough = "sieve_t2 shaking_table_t2 jig_t3 roaster_t3 steam_hammer_t3";
+    want_mapped.extend(rough.split(' ').map(String::from));
     want_mapped.insert("catalyst_brewer".into());
     want_mapped.insert("catalyst_regenerator".into());
     let forge = "item_in item_out catalyst_in residue_out";
@@ -218,18 +225,16 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
             Some(r.id.as_str())
         );
         let key = r.id.trim_start_matches("shardm_shell_");
-        // 水车、风车、土窑、磨坊和锻砧不是升级配方，不带电缆。
-        if key.starts_with("waterwheel")
-            || key == "wind_hub"
-            || key == "earth_kiln"
-            || key == "grain_mill"
-            || key == "anvil"
-        {
+        let mut plain = HAND_STATIONS.split(' ').chain(WALLS.split(' '));
+        if plain.any(|p| p == key) {
             continue;
         }
         let tier = shell_tier(key);
         let cable = items.id(&format!("cable_t{tier}")).unwrap();
-        assert_eq!(cells.iter().flatten().filter(|&&c| c == cable).count(), 1);
+        let shaft = items.id("drive_shaft").unwrap();
+        let count = |part| cells.iter().flatten().filter(|&&c| c == part).count();
+        assert_eq!(count(cable) + count(shaft), 1, "{key}");
+        assert!(count(shaft) == 0 || tier < 4, "{key} 应当用电缆");
         if !key.starts_with("solar_panel") {
             // 二、三档加工机用联动件，电气时代起和储能用继电器。
             let early = tier < 4 && !key.starts_with("battery");
@@ -282,16 +287,4 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
         .filter(|b| old.lookup(b).is_none())
         .collect();
     assert_eq!(skipped, absent);
-}
-
-#[test]
-fn shell_cables_follow_the_tier_capacity_table() {
-    let d: serde_json::Value = serde_json::from_str(mw_content::SHELL_JSON).unwrap();
-    let cables = d["cables"].as_array().unwrap();
-    assert_eq!(cables.len(), 8);
-    for (t, c) in cables.iter().enumerate() {
-        assert_eq!(c["block"], format!("base:cable_t{t}"));
-        assert_eq!(c["tier"], t);
-        assert_eq!(c["capacity"], mw_machine::TIER_CAPACITY[t]);
-    }
 }

@@ -162,7 +162,7 @@ pub fn set_blocks(s: &mut Session, req: &Value) -> Value {
 /// 列出全部内置功能试玩场景。
 pub fn trials() -> Value {
     let mut list = Vec::new();
-    for g in mw_trials::GROUPS {
+    for g in mw_trials::categories() {
         for t in g.trials {
             let items: Vec<Value> = t
                 .items

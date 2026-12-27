@@ -1,6 +1,7 @@
 //! `mw-net` 与 `mw-play` 联合集成测试：验证真实服务端握手、区块同步、
 //! 放置/破坏方块、断线重连后 `Outbox::resume()` 幂等重试及在线玩家列表查询。
 
+mod chunk_diag;
 mod traffic_check;
 
 use glam::Vec3;
@@ -113,6 +114,7 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 }
                 SessionEvent::VaultContents { pos, .. } => format!("VaultContents({pos:?})"),
                 SessionEvent::VaultQueryFailed { pos, .. } => format!("VaultQueryFailed({pos:?})"),
+                SessionEvent::Quests(_) | SessionEvent::QuestFailed(_) => "Quest".into(),
                 SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
                 SessionEvent::CommandErr { op, error, .. } => {
                     format!("CommandErr({op:?}, {error})")

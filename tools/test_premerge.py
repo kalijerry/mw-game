@@ -210,9 +210,12 @@ class PremergeLockTest(unittest.TestCase):
                     return {"state": "open"}
                 if "check-runs" in path:
                     return {"check_runs": [check("names", "success")]}
+                if path.startswith("issues?"):
+                    return []
                 raise AssertionError(f"unexpected api call: {path}")
 
             with mock.patch.object(premerge, "SHARED_GIT", Path(folder) / ".git"), \
+                    mock.patch.object(premerge.queue_merge, "enabled", return_value=False), \
                     mock.patch.object(premerge, "MAX_ROUNDS", 2), \
                     mock.patch.object(premerge, "repo_name", return_value="owner/repo"), \
                     mock.patch.object(premerge, "api", side_effect=fake_api), \
@@ -243,6 +246,7 @@ class PremergeLockTest(unittest.TestCase):
 
         pull = {"state": "open", "head": {"sha": "abc"}, "mergeable": True}
         with mock.patch.object(premerge, "FULL_BY_DEFAULT", False), \
+                mock.patch.object(premerge.queue_merge, "enabled", return_value=False), \
                 mock.patch.object(premerge, "repo_name", return_value="owner/repo"), \
                 mock.patch.object(premerge, "api", return_value=pull), \
                 mock.patch.object(premerge_lock, "queue_lock", side_effect=fake_lock), \

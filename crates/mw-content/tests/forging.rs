@@ -28,7 +28,9 @@ fn anvil_is_crafted_from_iron_ingots_without_steam_machines() {
     for (i, c) in cells.iter().enumerate() {
         grid.cells.set(i, c.map(|item| ItemStack::new(item, 1)));
     }
-    let made = grid.craft_once(&recipes).expect("7 块铁锭应能合成锻砧");
+    let made = grid
+        .craft_once(&items, &recipes)
+        .expect("7 块铁锭应能合成锻砧");
     assert_eq!(items.get(made.item).key, "anvil");
 }
 
@@ -48,7 +50,7 @@ fn forging_recipes_produce_existing_plates_and_rods_at_hand_tool_ratios() {
     let forged: Vec<_> = recipes
         .all()
         .iter()
-        .filter(|r| r.station == ANVIL_STATION)
+        .filter(|r| r.station == ANVIL_STATION && r.id.starts_with("shardm_forge_"))
         .collect();
     assert_eq!(forged.len(), 22, "11 种金属应各有一条锻板和一条锻杆配方");
 
@@ -124,7 +126,9 @@ fn anvil_forging_is_loaded_by_shell_content_and_feeds_downstream_recipes() {
     assert!(reg.is_usable(anvil_id), "锻砧应可右键交互");
     let content = Content::load_shell(&items, &recipes, &reg).unwrap();
     let list = content.recipes_for(anvil_id);
-    assert_eq!(list.len(), 22);
+    // 另有一条砷铜打板（好锻，出得多），不在上面 11 种金属的锻打表里。
+    // 铁器再加挤渣、两种淬火、制锭、精炼、压玻璃和组灯。
+    assert_eq!(list.len(), 22 + 1 + 7);
     assert!(list.iter().all(|r| r.modes[0].power == 0));
 
     // 锻打产出的铁板、铜板确实被已有机器配方（如装配机联动件）消费。

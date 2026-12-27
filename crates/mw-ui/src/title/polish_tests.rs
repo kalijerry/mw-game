@@ -16,6 +16,7 @@ fn sample_worlds(n: usize) -> Vec<WorldEntry> {
             slug: format!("world-{i}"),
             display_name: format!("世界 {i}"),
             seed: Some(i as i64),
+            light: false,
             health: WorldHealthBadge::Healthy,
             backup_count: 1,
             backups: vec!["b1".into()],
@@ -140,7 +141,7 @@ fn title_renders_semantic_toasts_and_fits_four_target_viewports() {
             .cmds
             .iter()
             .any(|c| matches!(c, DrawCmd::Text { text, .. } if text == "测试错误提示")));
-        for i in 0..6 {
+        for i in 0..super::ITEMS.len() {
             let r = t.row(i);
             assert!(
                 r.x >= 0.0 && r.right() <= size.0,

@@ -78,28 +78,19 @@
       "id": "leach",
       "optimal_temp": 3,
       "recipe": {
-        "inputs": [
-          [
-            "tailings",
-            4
-          ],
-          [
-            "water",
-            2
-          ]
-        ],
-        "outputs": [
-          [
-            "metal_dust",
-            8000
-          ],
-          [
-            "leach_residue",
-            2000
-          ]
-        ],
+        "inputs": [["tailings", 8], ["water", 2]],
+        "outputs": [["fines_copper", 8000], ["fines_nickel", 4000], ["leach_residue", 4000]],
         "partial": "tailings",
-        "duration_ms": 300000
+        "duration_ms": 180000
+      }
+    },
+    {
+      "id": "fixer",
+      "optimal_temp": 2,
+      "recipe": {
+        "inputs": [["biomass", 2], ["water", 4]],
+        "outputs": [["fertilizer", 3000]],
+        "duration_ms": 240000
       }
     },
     {

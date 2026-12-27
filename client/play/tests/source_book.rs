@@ -60,3 +60,62 @@ fn sources_come_from_real_tables() {
     println!("没有任何来源：{} / {}", none.len(), items.ids().count());
     println!("{none:?}");
 }
+
+/// 世界里挖得到的矿都有来历。漏登记一种，查询栏查不到它，体量统计也会把整条链算成拿不到。
+#[test]
+fn every_world_ore_has_a_source() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    use mw_world::BlockRegistry;
+    let mut blocks = mw_world::Registry::new();
+    mw_worldgen::Palette::register(&mut blocks).unwrap();
+    let dug: std::collections::BTreeSet<String> = (0..blocks.len())
+        .filter_map(|i| blocks.def(mw_world::BlockId(i as _)))
+        .filter(|d| d.name.split([':', '_']).any(|w| w == "ore"))
+        .filter_map(|d| mw_sandbox::mapping::drop_for_block(&items, &d.name))
+        .collect();
+    let extended = mw_worldgen::palette_ore::EXTENDED_ORE_NAMES
+        .iter()
+        .filter_map(|n| mw_sandbox::mapping::drop_for_block(&items, &format!("base:ore_{n}")));
+    let dug: std::collections::BTreeSet<String> = dug.into_iter().chain(extended).collect();
+    let raw = mw_content::survival::RAW.split_whitespace();
+    let lost: Vec<&str> = dug
+        .iter()
+        .map(String::as_str)
+        .chain(raw)
+        .filter(|k| {
+            book.of(k).is_empty() && items.id(k).is_some_and(|i| recipes.makers(i).is_empty())
+        })
+        .collect();
+    assert!(
+        dug.contains("ore_bauxite"),
+        "矿石名单不该漏掉铝土矿：{dug:?}"
+    );
+    assert!(lost.is_empty(), "这些矿没有来历：{lost:?}");
+}
+
+#[test]
+fn infusion_products_are_listed() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    for r in mw_mod_magic::INFUSION_RECIPES {
+        assert!(items.id(r.id).is_some(), "{} 没登记", r.id);
+        let listed = book
+            .of(r.id)
+            .iter()
+            .any(|s| s.way == Way::Interact && s.needs.iter().any(|n| n == "infusion_table_t1"));
+        assert!(listed, "{} 查不到注谐来源（缺料会让它不登记）", r.id);
+    }
+}
+
+#[test]
+fn reusable_launch_returns_a_booster_to_the_dock() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    assert!(book.of("rocket_booster_used").iter().any(|s| {
+        s.way == Way::Plant
+            && ["rocket_reusable", "propellant_can", "crawler_dock_t6"]
+                .iter()
+                .all(|key| s.needs.iter().any(|need| need == *key))
+    }));
+}

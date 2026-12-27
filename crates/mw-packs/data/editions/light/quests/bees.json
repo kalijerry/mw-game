@@ -1,0 +1,1699 @@
+{
+ "chapters": [
+  {
+   "id": "light:bees",
+   "title": {
+    "zh": "蜂场",
+    "en": "Apiary"
+   },
+   "group": {
+    "zh": "蜂场",
+    "en": "Bees"
+   },
+   "icon": "apiary_wood",
+   "order": 40
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:b_start",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "第一批蜂巢",
+    "en": "First combs"
+   },
+   "desc": {
+    "zh": "用取巢勺从野生蜂巢舀蜂。放进蜂箱就产蜂巢。",
+    "en": "Scoop bees from a wild hive. Boxed bees make comb."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "requires": [
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_field",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:b_yard",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "开场养蜂",
+    "en": "Starting a yard"
+   },
+   "desc": {
+    "zh": "取巢勺舀一次得一王三雄，巢还在，十五分钟后能再舀；空手右键只得一王一雄，巢就没了。多开几箱杂交机会更多。",
+    "en": "A scoop takes a queen and three drones and the hive recovers in fifteen minutes; bare hands destroy it for one pair."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "light:b_start"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_wood",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "comb_field",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:b_spin",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "离心出料",
+    "en": "Spinning combs"
+   },
+   "desc": {
+    "zh": "所有蜂巢都过离心机变原料。",
+    "en": "Every comb goes through the centrifuge."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "light:b_yard"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "centrifuge_t1"
+    },
+    {
+     "type": "have",
+     "item": [
+      "comb_field",
+      "comb_frost",
+      "comb_marsh",
+      "comb_deep",
+      "comb_sugar",
+      "comb_milk",
+      "comb_wax",
+      "comb_fruit",
+      "comb_seed",
+      "comb_compost",
+      "comb_bone",
+      "comb_oil",
+      "comb_ferment",
+      "comb_amber",
+      "comb_silk",
+      "comb_dye_red",
+      "comb_dye_blue"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "light:b_honey",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "蜂蜜与花粉",
+    "en": "Honey and pollen"
+   },
+   "desc": {
+    "zh": "蜂蜜进厨房和菌种，花粉做诱变剂。",
+    "en": "Honey for kitchen and cultures; pollen for mutagen."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "requires": [
+    "light:b_yard"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "honey",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "pollen_cluster",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:b_wax",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "攒蜂蜡",
+    "en": "Saving wax"
+   },
+   "desc": {
+    "zh": "蜂框和模块的主料，来自蜡质蜂巢。",
+    "en": "Frames and modules are built from wax."
+   },
+   "pos": [
+    3,
+    5
+   ],
+   "requires": [
+    "light:b_spin"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "beeswax",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_breed_kit",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "育种器具",
+    "en": "Breeding kit"
+   },
+   "desc": {
+    "zh": "增变蜂框和模块提高突变机会，单独开育种箱。",
+    "en": "Mutation gear raises the odds; keep separate breeding boxes."
+   },
+   "pos": [
+    4,
+    5
+   ],
+   "requires": [
+    "light:b_wax",
+    "light:b_honey"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hive_frame_mutate",
+     "count": 2
+    },
+    {
+     "type": "have",
+     "item": "apiary_module_mutate"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:b_supply",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "常备：蜂巢供货",
+    "en": "Supply: combs"
+   },
+   "desc": {
+    "zh": "可重复。任意蜂巢换木板，接着开箱。",
+    "en": "Repeatable. Trade combs for planks and add boxes."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "requires": [
+    "light:b_spin"
+   ],
+   "optional": true,
+   "repeat_ms": 1200000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "comb_field",
+      "comb_frost",
+      "comb_marsh",
+      "comb_deep",
+      "comb_sugar",
+      "comb_milk",
+      "comb_wax",
+      "comb_fruit",
+      "comb_seed",
+      "comb_compost",
+      "comb_bone",
+      "comb_oil",
+      "comb_ferment",
+      "comb_amber",
+      "comb_silk",
+      "comb_dye_red",
+      "comb_dye_blue"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "light:b_supply_honey",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "常备：蜂蜜供货",
+    "en": "Supply: honey"
+   },
+   "desc": {
+    "zh": "可重复。交蜜换蜂蜡。",
+    "en": "Repeatable. Trade honey for wax."
+   },
+   "pos": [
+    3,
+    7
+   ],
+   "requires": [
+    "light:b_honey"
+   ],
+   "optional": true,
+   "repeat_ms": 1200000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "honey",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_fr_life",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "延寿蜂框",
+    "en": "Longevity frame"
+   },
+   "desc": {
+    "zh": "蜂王活得更久，少换王。",
+    "en": "Queens last longer."
+   },
+   "pos": [
+    4,
+    6
+   ],
+   "requires": [
+    "light:b_wax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hive_frame_life"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:b_fr_yield",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "增产蜂框",
+    "en": "Yield frame"
+   },
+   "desc": {
+    "zh": "产巢更多，量产箱用。",
+    "en": "More comb from production boxes."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "light:b_wax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hive_frame_yield"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_fr_stable",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "稳定蜂框",
+    "en": "Stable frame"
+   },
+   "desc": {
+    "zh": "性状少跑，保种用。",
+    "en": "Keeps a strain true."
+   },
+   "pos": [
+    4,
+    7
+   ],
+   "requires": [
+    "light:b_wax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hive_frame_stable"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_fr_climate",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "调温蜂框",
+    "en": "Climate frame"
+   },
+   "desc": {
+    "zh": "温度不合的蜂也能养。",
+    "en": "Keeps bees outside their temperature."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "requires": [
+    "light:b_wax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hive_frame_climate"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_fr_humid",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "调湿蜂框",
+    "en": "Humidity frame"
+   },
+   "desc": {
+    "zh": "湿度不合的蜂也能养。",
+    "en": "Keeps bees outside their humidity."
+   },
+   "pos": [
+    4,
+    8
+   ],
+   "requires": [
+    "light:b_wax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hive_frame_humid"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_md_stable",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "稳定模块",
+    "en": "Stability module"
+   },
+   "desc": {
+    "zh": "装在量产箱上保持性状。",
+    "en": "Holds traits in production boxes."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "light:b_wax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "apiary_module_stable"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:b_md_sieve",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "筛粉模块",
+    "en": "Sieve module"
+   },
+   "desc": {
+    "zh": "多收花粉，供诱变剂。",
+    "en": "Collects pollen for mutagen."
+   },
+   "pos": [
+    4,
+    9
+   ],
+   "requires": [
+    "light:b_wax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "apiary_module_sieve"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_md_pollinate",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "授粉模块",
+    "en": "Pollination module"
+   },
+   "desc": {
+    "zh": "授粉模块让蜂箱给旁边农田授粉，蜂场可以挨着大田建。",
+    "en": "Lets an apiary pollinate the fields beside it, so put bees next to crops."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "light:b_wax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "apiary_module_pollinate"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:b_sugar",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "甜蜜品系",
+    "en": "Sugar line"
+   },
+   "desc": {
+    "zh": "原野蜂与林荫蜂先杂出花蜜蜂，再与原野蜂杂交，要湿润。离心出熬菜做糕点的糖。",
+    "en": "Meadow and shade give nectar bees; cross them with meadow in humidity. Spins into sugar for the kitchen."
+   },
+   "pos": [
+    5,
+    5
+   ],
+   "requires": [
+    "light:b_spin",
+    "light:b_breed_kit"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_sugar",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "sugar",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:b_milk",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "乳白品系",
+    "en": "Milk line"
+   },
+   "desc": {
+    "zh": "林荫蜂与花蜜蜂杂交，要很湿润。",
+    "en": "Shade crossed with nectar, very humid."
+   },
+   "pos": [
+    5,
+    6
+   ],
+   "requires": [
+    "light:b_spin",
+    "light:b_breed_kit"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_milk",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:b_seed",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "谷籽品系",
+    "en": "Seed line"
+   },
+   "desc": {
+    "zh": "甜蜜配原野，旁边立作物架。离心出野生种子袋，补菜园种子。",
+    "en": "Sugar with meadow beside crop sticks. Spins into wild seed bags for the beds."
+   },
+   "pos": [
+    6,
+    5
+   ],
+   "requires": [
+    "light:b_sugar"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_seed",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "seed_bag_wild",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:b_compost",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "腐熟品系",
+    "en": "Compost line"
+   },
+   "desc": {
+    "zh": "乳白配原野，旁边放堆肥桶。离心出肥料，供大田和温室。",
+    "en": "Milk with meadow beside a composter. Spins into fertiliser for fields."
+   },
+   "pos": [
+    6,
+    6
+   ],
+   "requires": [
+    "light:b_milk"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_compost",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "fertilizer",
+     "count": 48
+    },
+    {
+     "type": "place",
+     "block": "composter",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:b_bone",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "骨质品系",
+    "en": "Bone line"
+   },
+   "desc": {
+    "zh": "乳白配腐熟。离心出骨粉，催田和做培养基。",
+    "en": "Milk crossed with compost. Spins into bone meal for fields and cultures."
+   },
+   "pos": [
+    7,
+    6
+   ],
+   "requires": [
+    "light:b_compost"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_bone",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "bone_meal",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_fruit",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "果香品系",
+    "en": "Fruit line"
+   },
+   "desc": {
+    "zh": "甜蜜配林荫，旁边放果树叶。离心出果泥，做菌种和驯化剂。",
+    "en": "Sugar with shade near fruit leaves. Spins into puree for cultures."
+   },
+   "pos": [
+    6,
+    4
+   ],
+   "requires": [
+    "light:b_sugar"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_fruit",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "fruit_puree",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:b_red",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "赤彩品系",
+    "en": "Red line"
+   },
+   "desc": {
+    "zh": "果香配谷籽，旁边种红花。离心出红染料。",
+    "en": "Fruit with seed beside red flowers. Spins into red dye."
+   },
+   "pos": [
+    7,
+    5
+   ],
+   "requires": [
+    "light:b_seed",
+    "light:b_fruit"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_dye_red",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "dye_red",
+     "count": 48
+    },
+    {
+     "type": "place",
+     "block": "flower_red",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flower_red",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_blue",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "蓝彩品系",
+    "en": "Blue line"
+   },
+   "desc": {
+    "zh": "果香配谷籽，旁边种蓝花。离心出蓝染料。",
+    "en": "Fruit with seed beside blue flowers. Spins into blue dye."
+   },
+   "pos": [
+    7,
+    4
+   ],
+   "requires": [
+    "light:b_seed",
+    "light:b_fruit"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_dye_blue",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "dye_blue",
+     "count": 48
+    },
+    {
+     "type": "place",
+     "block": "flower_blue",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flower_blue",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_frost",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "霜晶品系",
+    "en": "Frost line"
+   },
+   "desc": {
+    "zh": "寒地野蜂巢里舀出来的蜂，不用杂交。离心出冰晶，做冻品。",
+    "en": "Scooped from cold hives; no breeding. Spins into ice shards for frozen treats."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "light:b_spin"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_frost",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "ice_shard",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_marsh",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "沼泽品系",
+    "en": "Marsh line"
+   },
+   "desc": {
+    "zh": "湿地野蜂，不用杂交。离心出泥炭。",
+    "en": "Scooped from marsh hives. Spins into peat."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "light:b_spin"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_marsh",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "peat",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_deep",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "洞穴品系",
+    "en": "Deep line"
+   },
+   "desc": {
+    "zh": "深层野蜂，不用杂交。离心出菇，做汤和薄饼。",
+    "en": "Scooped from deep hives. Spins into mushrooms for soup and flatbread."
+   },
+   "pos": [
+    3,
+    8
+   ],
+   "requires": [
+    "light:b_spin"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_deep",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "produce_shroom",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_auto_comb",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "蜂巢入网",
+    "en": "Combs into storage"
+   },
+   "desc": {
+    "zh": "蜂巢倒进箱子，导入口收进库网。",
+    "en": "Drop combs in a chest and import them."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "light:b_spin"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_in"
+    },
+    {
+     "type": "place",
+     "block": "chest"
+    },
+    {
+     "type": "have",
+     "item": [
+      "comb_field",
+      "comb_frost",
+      "comb_marsh",
+      "comb_deep",
+      "comb_sugar",
+      "comb_milk",
+      "comb_wax",
+      "comb_fruit",
+      "comb_seed",
+      "comb_compost",
+      "comb_bone",
+      "comb_oil",
+      "comb_ferment",
+      "comb_amber",
+      "comb_silk",
+      "comb_dye_red",
+      "comb_dye_blue"
+     ],
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:b_auto_spin",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "离心供料",
+    "en": "Feeding the centrifuges"
+   },
+   "desc": {
+    "zh": "导出口把指定蜂巢补到料箱，离心机旁备料不断。",
+    "en": "An export port keeps the feed chest stocked."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "light:b_auto_comb"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_out"
+    },
+    {
+     "type": "place",
+     "block": "chest"
+    },
+    {
+     "type": "place",
+     "block": "centrifuge_t1",
+     "count": 2
+    },
+    {
+     "type": "signal",
+     "key": "made:beeswax",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:b_wax_up",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "蜡质成系",
+    "en": "Wax line"
+   },
+   "desc": {
+    "zh": "甜蜜配乳白。琥珀和蚕丝从它分出。",
+    "en": "Sugar crossed with milk; amber and silk branch from it."
+   },
+   "pos": [
+    6,
+    7
+   ],
+   "requires": [
+    "light:b_sugar"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_wax",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:b_oil",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "产油蜂",
+    "en": "Oil bees"
+   },
+   "desc": {
+    "zh": "功能蜂之一，谷籽配果香。",
+    "en": "A working strain: seed crossed with fruit."
+   },
+   "pos": [
+    7,
+    7
+   ],
+   "requires": [
+    "light:b_seed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_oil",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:b_amber",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "树脂蜂",
+    "en": "Resin bees"
+   },
+   "desc": {
+    "zh": "功能蜂之一，蜡质配林荫，旁边放树脂原木。",
+    "en": "Wax crossed with shade, beside resin logs."
+   },
+   "pos": [
+    7,
+    8
+   ],
+   "requires": [
+    "light:b_wax_up",
+    "light:p_woods"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_amber",
+     "count": 16
+    },
+    {
+     "type": "place",
+     "block": "log_resin",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:b_silk",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "吐丝蜂",
+    "en": "Silk bees"
+   },
+   "desc": {
+    "zh": "功能蜂之一，蜡质配腐熟。",
+    "en": "Wax crossed with compost."
+   },
+   "pos": [
+    7,
+    9
+   ],
+   "requires": [
+    "light:b_wax_up",
+    "light:b_seed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_silk",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:b_ferment",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "酒香蜂",
+    "en": "Ferment bees"
+   },
+   "desc": {
+    "zh": "要在乙醇液体旁杂交，给酒水添料。",
+    "en": "Bred near ethanol; supports your brews."
+   },
+   "pos": [
+    7,
+    3
+   ],
+   "requires": [
+    "light:b_seed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ferment",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_yard_big",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "成片蜂场",
+    "en": "A full apiary"
+   },
+   "desc": {
+    "zh": "按品系分区，多台离心机跟得上。",
+    "en": "Group boxes by strain and add centrifuges."
+   },
+   "pos": [
+    8,
+    7
+   ],
+   "requires": [
+    "light:b_oil",
+    "light:b_amber"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_wood",
+     "count": 16
+    },
+    {
+     "type": "place",
+     "block": "centrifuge_t1",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:b_core",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "三种功能蜂",
+    "en": "Three working strains"
+   },
+   "desc": {
+    "zh": "油、树脂，再加丝或任一染料，三条功能线同时供货。",
+    "en": "Oil, resin and silk or dye, all flowing at once."
+   },
+   "pos": [
+    8,
+    8
+   ],
+   "requires": [
+    "light:b_oil",
+    "light:b_amber",
+    "light:b_silk"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_oil",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "comb_amber",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": [
+      "comb_silk",
+      "comb_dye_red",
+      "comb_dye_blue"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:b_prep",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "核心备料：蜂群",
+    "en": "Core supplies: bees"
+   },
+   "desc": {
+    "zh": "蜂群核心要的料一次备齐。",
+    "en": "Everything the apiary core asks for."
+   },
+   "pos": [
+    9,
+    8
+   ],
+   "requires": [
+    "light:b_core",
+    "light:b_wax_up"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_wax",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "comb_silk",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "comb_amber",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "honey",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "comb_field",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_o_amber",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "树脂出料",
+    "en": "Resin output"
+   },
+   "desc": {
+    "zh": "树脂，建材和装备用。",
+    "en": "Resin for building and gear."
+   },
+   "pos": [
+    8,
+    9
+   ],
+   "requires": [
+    "light:b_amber"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "resin",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "comb_amber",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_o_silk",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "丝线出料",
+    "en": "Silk output"
+   },
+   "desc": {
+    "zh": "丝线，做绳和织物。",
+    "en": "Silk thread for cord and fabric."
+   },
+   "pos": [
+    8,
+    10
+   ],
+   "requires": [
+    "light:b_silk"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "silk_thread",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "comb_silk",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_o_wax",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "蜂蜡出料",
+    "en": "Wax output"
+   },
+   "desc": {
+    "zh": "交四十八份蜂蜡，说明蜡质蜂能稳定出料。",
+    "en": "Hand in 48 beeswax to show your wax bees keep producing."
+   },
+   "pos": [
+    7,
+    10
+   ],
+   "requires": [
+    "light:b_wax_up"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "beeswax",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "comb_wax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:b_auto_all",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "全线无人看管",
+    "en": "An unattended line"
+   },
+   "desc": {
+    "zh": "蜂场、离心、入库连成一条，日常只在终端看存量。",
+    "en": "Apiary, centrifuges and storage run as one line."
+   },
+   "pos": [
+    9,
+    0
+   ],
+   "requires": [
+    "light:b_auto_spin",
+    "light:b_core"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_wood",
+     "count": 24
+    },
+    {
+     "type": "place",
+     "block": "centrifuge_t1",
+     "count": 4
+    },
+    {
+     "type": "place",
+     "block": "vault_port_in",
+     "count": 3
+    },
+    {
+     "type": "signal",
+     "key": "made:beeswax",
+     "count": 512
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:b_field_side",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "蜂箱挨着田",
+    "en": "Hives beside the field"
+   },
+   "desc": {
+    "zh": "把蜂箱摆在作物架旁，装上授粉模块，一边产巢一边照看农田。",
+    "en": "Set hives by the crop sticks with pollination modules to serve both."
+   },
+   "requires": [
+    "light:b_md_pollinate"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_wood",
+     "count": 2
+    },
+    {
+     "type": "place",
+     "block": "crop_stick",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 4
+    }
+   ],
+   "optional": true,
+   "pos": [
+    2,
+    12
+   ]
+  },
+  {
+   "id": "light:b_spec_take",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "好蜂王离箱",
+    "en": "Take the queen out"
+   },
+   "desc": {
+    "zh": "在蜂场页面把性状好的蜂王或雄蜂取进背包，留着开新箱配种。",
+    "en": "Use the apiary page to take a good queen or drone into your bag for a new breeding box."
+   },
+   "pos": [
+    5,
+    7
+   ],
+   "requires": [
+    "light:b_breed_kit"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "bee:specimen_take",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "comb_field",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:b_spec_put",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "换箱配种",
+    "en": "Move it and breed"
+   },
+   "desc": {
+    "zh": "把取出的蜂放进另一只蜂箱，让两支好品系的性状凑到一起。",
+    "en": "Put that bee into another box to bring two good lines together."
+   },
+   "pos": [
+    6,
+    8
+   ],
+   "requires": [
+    "light:b_spec_take"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "bee:specimen_put",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "comb_wax",
+     "count": 8
+    }
+   ],
+   "optional": true
+  }
+ ]
+}

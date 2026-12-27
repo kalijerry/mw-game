@@ -1,7 +1,5 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
-//!
-//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。
-//! 配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
+//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
 use std::collections::BTreeSet;
 
@@ -17,10 +15,12 @@ mod alloy_recipes;
 mod alum_recipes;
 mod balance;
 mod battery_recipes;
+mod bee_combs;
 mod building_recipes;
 mod car_recipes;
 mod cell_recipes;
 mod charge_recipes;
+mod chem;
 mod chip_board_recipes;
 mod comb_recipes;
 mod component_recipes;
@@ -33,24 +33,31 @@ mod extra_items;
 mod farm_recipes;
 mod forging_recipes;
 mod fuel_recipes;
+mod gear_parts;
 mod groups;
 mod hand_recipes;
+mod iron_age_recipes;
 mod lab_recipes;
 mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
+mod plain_recipes;
+mod platinum_recipes;
 mod recycle_recipes;
+mod refine_items;
 mod refinery_recipes;
-mod replaced;
+pub(crate) mod replaced;
 mod report;
-mod retired;
+mod research_recipes;
+pub(crate) mod retired;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
 mod station_recipes;
+mod suit_recipes;
 mod tool_recipes;
 mod workbench;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
@@ -78,16 +85,18 @@ pub use forging_recipes::{
 };
 pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
+pub use lab_recipes::sample_byproducts;
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_grade_recipes::{
     ore_grade_byproducts, ore_grade_recipes, CoreMetalPath, CORE_METAL_PATHS,
     GRADE_MULTIPLIERS_Q10, ORE_BASE_MICRO, ORE_BLAST_CAP_MICRO,
 };
-pub use ore_recipes::{ore_byproducts, ore_recipes};
+pub use ore_recipes::{ore_byproducts, ore_recipes, ore_route_byproducts, ore_route_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
-pub use retired::retired_keys;
+pub use research_recipes::research_recipe_ids;
+pub use retired::{is_retired, retired_keys};
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;
@@ -116,9 +125,7 @@ pub fn item_key(id: &str) -> &str {
 }
 
 /// 读取 `groups` 中的分片，把 `item` 条目追加为物品行，把能解析的配方追加为配方行。
-///
-/// `known` 是追加前已登记的物品表，用来判断配方引用是否可解析。条目接在 `catalog` 尾部，
-/// 顺序为分组顺序、组内条目顺序，已有编号不变。物品键与已有物品重复时返回错误。
+/// `known` 是追加前已登记的物品表，用来判断配方引用是否可解析。条目接在 `catalog` 尾部，顺序为分组顺序、组内条目顺序，已有编号不变。物品键与已有物品重复时返回错误。
 pub fn append_shard_items(
     catalog: &mut Catalog,
     known: &ItemRegistry,
@@ -138,7 +145,7 @@ pub fn append_shard_items(
                     report.aliased += 1;
                     rows.push((item_key(&e.id).to_owned(), e));
                 }
-                "item" if retired::is_retired(item_key(&e.id)) => {}
+                "item" if is_retired(item_key(&e.id)) => {}
                 "item" => rows.push((item_key(&e.id).to_owned(), e)),
                 "material" => report.materials_skipped += 1,
                 "block" => report.blocks_skipped += 1,
@@ -154,8 +161,8 @@ pub fn append_shard_items(
     for (alias, target) in SHARD_ALIASES {
         catalog.alias(alias, target);
     }
-
-    let items: Vec<Value> = rows
+    retired::legacy_aliases(catalog, &is_known);
+    let mut items: Vec<Value> = rows
         .iter()
         .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))
         .map(|(key, e)| {
@@ -168,12 +175,11 @@ pub fn append_shard_items(
             if let Some(food) = dish_food(key) {
                 item["food"] = food;
             }
-            item
+            gear_parts::frame_item(key, item)
         })
         .collect();
     report.items_added = items.len();
     // 机器壳方块的放置物品，接在分片物品之后；物品表里已有同名物品则不重复追加。
-    let mut items = items;
     let mut shell_keys = BTreeSet::new();
     let mut new_shells = Vec::new();
     for shell in shell_blocks()? {
@@ -198,7 +204,6 @@ pub fn append_shard_items(
                           "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}));
         report.logistics_items_added += 1;
     }
-
     // 热锭物品（冷却器的输入）与混合粉物品（混合机的产出），同样不重复追加。
     extra_items::push_extra_items(&mut items, &mut shell_keys, &is_known, &mut report);
 
@@ -216,6 +221,10 @@ pub fn append_shard_items(
                     continue;
                 }
             };
+            // 钨件只能在五档铸造厂热成形（`shell_chem.json`），压板机和车床做不了。
+            if ["plate_tungsten", "gear_tungsten", "rod_tungsten"].contains(&out.0.as_str()) {
+                continue;
+            }
             let sig = (station.clone(), inputs.clone(), out.clone(), time, energy);
             if !seen.insert(sig) {
                 *report.recipes_skipped.entry("重复配方").or_default() += 1;
@@ -233,7 +242,7 @@ pub fn append_shard_items(
     let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
     report.ore_recipes = append(&mut recipes, ore_recipes(&all_known));
-    recipes.extend(ore_grade_recipes(&all_known));
+    recipes.extend([ore_grade_recipes(&all_known), ore_route_recipes(&all_known)].concat());
     recipes.extend([source_recipes(&all_known), fuel_recipes(&all_known)].concat());
     recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
     report.alloy_recipes = append(&mut recipes, alloy_recipes(&all_known));
@@ -246,26 +255,18 @@ pub fn append_shard_items(
     recipes.extend(chip_board_recipes::chip_board_recipes(&all_known));
     report.component_recipes = append(&mut recipes, component_recipes(&all_known));
     report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
-    recipes.extend(drawer_recipes::drawer_recipes(&all_known));
-    recipes.extend(lab_recipes::lab_recipes(&all_known));
-    recipes.extend(controller_recipes::controller_recipes(&all_known));
-    recipes.extend(building_recipes::building_recipes(&all_known));
-    recipes.extend(set_recipes::set_recipes(&all_known));
-    recipes.extend(workbench::workbench_recipes(&all_known));
-    recipes.extend(refinery_recipes::refinery_recipes(&all_known));
-    recipes.extend(cell_recipes::cell_recipes(&all_known));
-    recipes.extend(station_recipes::station_recipes(&all_known));
-    recipes.extend(car_recipes::car_recipes(&all_known));
-    recipes.extend(alum_recipes::alum_recipes(&all_known));
-    recipes.extend(era_recipes::era_recipes(&all_known));
-    recipes.extend(forging_recipes::forging_recipes(&all_known));
+    let harvest = |k: &str| all_known(k) || known.id(k).is_some(); // 小麦由农耕包登记
+    recipes.extend(plain_recipes::plain_recipes(&all_known, &harvest));
+    recipes.extend(chem::recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
+    platinum_recipes::apply(&mut recipes, &all_known);
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
     )?;
-    replaced::apply(catalog, &all_known).map(|()| report)
+    replaced::apply(catalog, &all_known)?;
+    research_recipes::append(catalog, &all_known).map(|()| report)
 }
 
 /// 把一组配方接在后面，返回这组有几条。

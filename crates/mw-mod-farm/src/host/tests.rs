@@ -120,3 +120,10 @@ fn compost_restores_the_nutrient_a_crop_has_used() {
     assert_eq!(host.cell(POS).unwrap().nutrient, (before + 25).min(100));
     assert!(!host.feed(BlockPos::new(9, 0, 9), 60_000), "空地不耗堆肥");
 }
+
+#[test]
+fn infused_hoes_till() {
+    for hoe in ["infused_hoe_t2", "infused_hoe_t3"] {
+        assert_eq!(use_kind("base:dirt", Some(hoe)), Some(UseKind::Till));
+    }
+}

@@ -2,15 +2,27 @@
 
 use super::*;
 
+/// 标准档以上要体素网格：高档起追踪倒影，标准档的爆炸画面也用它。运行中换档仍走网格的重建入口。
+fn needs_grid(tier: Tier) -> bool {
+    crate::blast_view::shown_at(tier)
+}
+
 impl LoadingScene {
     pub(super) fn start_worker_if_waiting(&mut self) {
         if !self.coord.mark_first_frame_drawn() {
             return;
         }
         if let Some(job) = self.pending_job.take() {
+            let tier = shaders::startup_tier(
+                self.tier,
+                self.settings.shaders,
+                crate::fast_raster::enabled(),
+            );
+            let prepare_grid = needs_grid(tier) && self.shell.gpu.as_wgpu_mut().is_some();
             self.rx = Some(spawn_worker(
                 self.job_id,
                 job,
+                prepare_grid,
                 self.cancel.clone(),
                 self.created_slot.clone(),
             ));
@@ -86,4 +98,16 @@ impl LoadingScene {
         self.shell.window.request_redraw();
         Ok(None)
     }
+}
+
+#[test]
+fn tiers_that_use_the_grid_preload_materials() {
+    let tiers = [
+        Tier::Baseline,
+        Tier::Low,
+        Tier::Medium,
+        Tier::High,
+        Tier::Top,
+    ];
+    assert_eq!(tiers.map(needs_grid), [false, false, true, true, true]);
 }

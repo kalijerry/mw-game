@@ -14,6 +14,8 @@ pub(super) struct ServerWorldState {
     pub(super) teleport_revision: u64,
     /// 正在替别的玩家执行指令：日志记在对方名下，不带发令人的回执。
     pub(super) on_behalf: bool,
+    /// 进程内布景正在跑：这期间载入的区块不按驻留上限淘汰（见 `stage`）。
+    pub(super) staging: bool,
     /// 踢出、封禁和白名单命令回执的修订号。
     pub(super) admin_revision: u64,
     /// 网页控制台的权威线程一侧；没开网页控制台时为空。
@@ -28,6 +30,24 @@ pub(super) struct ServerWorldState {
     pub(super) difficulty: mw_cheats::Difficulty,
     /// 难度变更修订号。
     pub(super) difficulty_revision: u64,
+    /// 连锁挖掘规则：按本局版本开关，开服的一侧可以换。不进存档。
+    pub(super) chain: mw_actions::chain::ChainRules,
+}
+
+impl ServerWorldState {
+    /// 所有维度共用本局的难度。其余难度沿用原有生成与战斗规则。
+    pub(super) fn peaceful(&self) -> bool {
+        self.difficulty == mw_cheats::Difficulty::Peaceful
+    }
+
+    /// 新开一局：版本带的规则开关按装配计划认。
+    pub(super) fn for_plan(plan: &mw_runtime::PackPlan) -> Self {
+        let edition = mw_packs::Edition::of_packs(plan.ordered.iter().map(|m| m.id));
+        Self {
+            chain: mw_actions::chain::ChainRules::switched(edition.settings().rules.chain_mining),
+            ..Self::default()
+        }
+    }
 }
 
 pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {

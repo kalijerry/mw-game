@@ -39,27 +39,56 @@ const ITEMS: [(&str, &str, &str, u32, u32); 6] = [
     ("medal_warp_gate", "跃迁门勋章", "material", 1, 0xF5_D0_61),
 ];
 
-/// 跃迁门核心与 4 个模块化分段配方（五档装配线 + 星际微粒/星核燃料，单人与代玩可达）。
+/// 跃迁门核心与 4 个模块化分段配方（分段吃七档部件、星熔合金和四件组件，见 `endgame_warp_parts`）。
 pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
     (
         "warp_seg_structure",
         1,
-        &[("plate_steel", 8), ("plate_aluminum", 4), ("glass", 4)],
+        &[
+            ("casing_t7", 2),
+            ("stellar_alloy_ingot", 4),
+            ("warp_truss", 1),
+            ("warp_footing", 1),
+            ("warp_ring_rail", 1),
+            ("warp_window", 1),
+        ],
     ),
     (
         "warp_seg_power",
         1,
-        &[("wire", 8), ("battery_t2", 1), ("star_core_fuel", 2)],
+        &[
+            ("drive_t7", 2),
+            ("stellar_alloy_ingot", 2),
+            ("warp_bus", 1),
+            ("warp_reserve", 1),
+            ("warp_trickle", 1),
+            ("warp_fuel_gland", 1),
+        ],
     ),
     (
         "warp_seg_control",
         1,
-        &[("control_board_t5", 2), ("casing_t5", 2), ("quartz", 4)],
+        &[
+            ("control_board_t7", 2),
+            ("stellar_alloy_ingot", 2),
+            ("warp_logic", 1),
+            ("warp_field_board", 1),
+            ("warp_console", 1),
+            ("warp_solver", 1),
+        ],
     ),
     (
         "warp_seg_assembly",
         1,
-        &[("actuator_t5", 2), ("drive_t5", 2), ("casing_t5", 2)],
+        &[
+            ("actuator_t7", 2),
+            ("casing_t7", 1),
+            ("stellar_alloy_ingot", 2),
+            ("warp_aligner", 1),
+            ("warp_rigger", 1),
+            ("warp_hauler", 1),
+            ("warp_pusher", 1),
+        ],
     ),
     (
         "warp_gate_core",
@@ -77,31 +106,14 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
 const GAP_RECIPES: &[(&str, &str, u64, Inputs)] = &[
     (
         "assembler",
-        "bulk_packer",
+        "dense_core_unsealer",
         1,
         &[
             ("casing_t5", 4),
-            ("control_board_t5", 2),
+            ("control_board_t5", 1),
             ("actuator_t5", 2),
+            ("drive_t5", 1),
         ],
-    ),
-    (
-        "assembler",
-        "bulk_capsule_t5",
-        4,
-        &[("plate_steel", 4), ("plate_aluminum", 2)],
-    ),
-    (
-        "assembler",
-        "bulk_capsule_t6",
-        2,
-        &[("bulk_capsule_t5", 2), ("plate_tungsten", 2)],
-    ),
-    (
-        "assembler",
-        "bulk_capsule_t7",
-        2,
-        &[("bulk_capsule_t6", 2), ("catalyst_alloy_plate", 2)],
     ),
     (
         "assembler",
@@ -172,6 +184,7 @@ pub(crate) fn item_rows() -> Vec<Value> {
                 "color": color,
             })
         })
+        .chain(crate::endgame_warp_parts::item_rows())
         .collect()
 }
 
@@ -195,6 +208,7 @@ pub(crate) fn recipes() -> Vec<Value> {
             })
         })
         .collect();
+    out.extend(crate::endgame_warp_parts::recipes());
     let gap_ms = assembled_cost(6).time_ms;
     out.extend(GAP_RECIPES.iter().map(|&(station, made, count, inputs)| {
         let inputs: Vec<Value> = inputs

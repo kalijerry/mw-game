@@ -66,6 +66,7 @@ pub use mw_network::authority::{Carried, DraftNames, GearOp};
 pub use mw_network::authority::{
     PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp, MAX_ORDER_QTY, VAULT_CURSOR,
 };
+pub use mw_network::authority::{QuestCommand, QuestSnapshot};
 pub use mw_network::authority::{
     RemoteCabinet, RemoteCard, RemoteDisk, RemoteNamed, RemotePage, RemoteProvider,
 };
@@ -78,6 +79,7 @@ mod session_events;
 mod session_life;
 mod session_move;
 mod session_open;
+mod session_quest;
 mod session_trace;
 mod session_vehicle;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
@@ -153,9 +155,7 @@ impl NetSession {
         radius_h: u32,
         radius_v: u32,
     ) -> optrace::chunks::ChunkCapture {
-        let traffic = self.traffic.get().map(Arc::as_ref);
-        self.chunk_diag
-            .snapshot_with(center, radius_h, radius_v, &self.flow, traffic)
+        self.chunk_diag.snapshot(center, radius_h, radius_v)
     }
 
     /// 进服握手同步的服务端模拟距离上限（水平半径，区块）；未收到握手前为 `None`。

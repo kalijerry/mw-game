@@ -26,8 +26,17 @@ pub enum FreeModel {
     /// units each, up to the generator's maximum. Liquids are the blocks given to
     /// [`crate::PowerBlocks::register_liquid`].
     Flow { num: u32, den: u32 },
+    /// Output from the hot blocks (lava) in the 3x3x3 cells around it, `num / den`
+    /// units each, up to the generator's maximum. Hot blocks are the ones given to
+    /// [`crate::PowerBlocks::register_heat`].
+    Heat { num: u32, den: u32 },
     /// Gusts from [`crate::wind::wind_permille`], nothing without an open sky.
     Wind,
+    /// Tidal current: the water around it sets the peak, game time the share of it
+    /// (see [`crate::tide::tide_permille`]). Works only near sea level `sea`.
+    Tide { sea: i32, num: u32, den: u32 },
+    /// Waste heat: a quarter of the power drawn by the running machines on its six faces.
+    Recover,
     /// Always the generator's maximum, day and night, sky or not (creative sources).
     Constant,
 }
@@ -50,7 +59,11 @@ impl FreeModel {
         match self {
             FreeModel::Sun => sun_permille(ms),
             FreeModel::Wind => crate::wind::wind_permille(ms),
-            FreeModel::Flow { .. } | FreeModel::Constant => 0,
+            FreeModel::Flow { .. }
+            | FreeModel::Heat { .. }
+            | FreeModel::Tide { .. }
+            | FreeModel::Recover
+            | FreeModel::Constant => 0,
         }
     }
 }

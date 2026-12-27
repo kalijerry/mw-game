@@ -11,6 +11,7 @@ use super::{farm, husbandry};
 use anyhow::Result;
 use mw_items::{Catalog, ItemRegistry, RecipeRegistry};
 use mw_packs::server::ServerPacks;
+use mw_packs::Edition;
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
 use mw_world::{BlockRegistry, Registry};
 use std::sync::Arc;
@@ -89,6 +90,9 @@ pub(super) fn build_ordered(
                     mw_voyage::blocks::append_items(catalog)?;
                 }
                 mw_sandbox::append_tool_tail(catalog)?;
+                // 版本的配方差异打在全部内置内容之上。
+                let ids = plan.ordered.iter().map(|m| m.id);
+                Edition::of_packs(ids).apply(catalog, |pack| plan.contains(pack))?;
                 // 自定义包接在全部内置内容之后。
                 custom.append_items(catalog)
             },
@@ -137,6 +141,7 @@ pub(super) struct Hosts {
     pub economy: Option<super::economy::EconomyServer>,
     pub waypoints: Option<super::waypoints::WaypointsServer>,
     pub claims: Option<super::claims::ClaimsServer>,
+    pub quest: super::quest::QuestHost,
 }
 
 /// 装配各包宿主并建好方块规则表：宿主接线时把各包方块的破坏规格补进表里。
@@ -185,6 +190,7 @@ pub(super) fn open(
     let economy = super::economy::open(plan, store, seed)?;
     let waypoints = super::waypoints::open(store)?;
     let claims = super::claims::open(plan, store)?;
+    let quest = super::quest::QuestHost::open(plan, store)?;
     Ok((
         Hosts {
             farm,
@@ -192,10 +198,21 @@ pub(super) fn open(
             economy,
             waypoints,
             claims,
+            quest,
         },
         Arc::new(table),
     ))
 }
 
+#[cfg(test)]
+mod light_lines_tests;
+#[cfg(test)]
+mod light_machines_tests;
+#[cfg(test)]
+mod light_quests_tests;
+#[cfg(test)]
+mod light_tests;
+#[cfg(test)]
+mod omni_tests;
 #[cfg(test)]
 mod tests;

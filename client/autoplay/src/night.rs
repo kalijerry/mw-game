@@ -62,7 +62,7 @@ impl Bot {
     /// `at` 处是否仍是可睡的床或篝火。
     fn is_sleep_spot(&self, at: BlockPos) -> bool {
         let name = self.name(at);
-        let key = name.rsplit(':').next().unwrap_or(name);
+        let key = crate::rigs::strip_ns(name);
         key == "bed" || key == "bed_head" || key == "campfire" || key.starts_with("campfire_")
     }
 
@@ -285,9 +285,7 @@ impl Bot {
                 lack.extend(self.get(k, 1).err());
             }
         }
-        if self.best_food().is_none() && self.items.id("berry").is_some() {
-            let _ = self.get("berry", 1);
-        }
+        self.forage();
         for e in lack {
             self.diary.note(format!("家当没备齐：{e}"));
         }

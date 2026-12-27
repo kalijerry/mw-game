@@ -5,6 +5,7 @@
 //! 抽出的货不直接进目的地：它成为一包在途货，按路径和管档在管里走（见 `node_flight`），
 //! 到点才进目的地；途中占着目的地的限量额度，到点放不下的退回源箱。
 
+use super::node_pick::Pick;
 use super::node_run::{Dest, NodeRun};
 use super::*;
 use mw_logistics::conduit::Part;
@@ -13,13 +14,15 @@ use mw_logistics::Blocked;
 use mw_machine::Dropped;
 use mw_power::{LoadReq, Power as Watts, PowerClient};
 
-pub(super) const NODE_VERSION: u8 = 1;
+pub(super) const NODE_VERSION: u8 = 2;
 
 /// 节点的可存设置与进度。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct NodeCfg {
     pub kits: u8,
     pub ptr: u32,
+    /// 就近和均衡节点里一件没收下的目的地（按序号的位），先绕开它们。
+    pub shy: u64,
     /// 下一次抽取的时间；0 表示还没排过，新建时按当前时间排。
     pub next_ms: u64,
 }
@@ -118,7 +121,7 @@ impl Pipes {
     fn node_cells(&self) -> Vec<BlockPos> {
         self.parts
             .iter()
-            .filter(|(_, p)| **p == Part::TransferNode)
+            .filter(|(_, p)| p.is_transfer())
             .map(|(&c, _)| c)
             .collect()
     }
@@ -145,7 +148,7 @@ impl Pipes {
 
     /// 这一格是不是传输节点。
     pub fn is_node(&self, cell: BlockPos) -> bool {
-        self.parts.get(&cell) == Some(&Part::TransferNode)
+        self.parts.get(&cell).is_some_and(|p| p.is_transfer())
     }
 
     /// 一个节点装的提速件数。
@@ -238,9 +241,14 @@ impl Pipes {
             }
             if !dests.is_empty() {
                 cfg.ptr %= dests.len() as u32;
+                cfg.shy = 0;
             }
+            let part = self.parts.get(&cell).copied();
+            let fetches = part == Some(Part::Retriever);
             runs.push(NodeRun {
                 pos: cell,
+                home: fetches.then_some(found.source),
+                pick: Pick::of(part),
                 source,
                 dests,
                 cfg,
@@ -250,7 +258,7 @@ impl Pipes {
             });
         }
         self.node_cfg
-            .retain(|c, _| self.parts.get(c) == Some(&Part::TransferNode));
+            .retain(|c, _| self.parts.get(c).is_some_and(|p| p.is_transfer()));
         self.nodes.write().unwrap_or_else(|e| e.into_inner()).runs = runs;
         self.settle_flights()
     }

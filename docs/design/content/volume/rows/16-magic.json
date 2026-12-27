@@ -1,0 +1,56 @@
+{
+  "name": "魔法",
+  "kind": "支线",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "约 200 件素材、装备拿不到",
+    "生命精华已有 41 个任务，宝珠只绑定所在核心，跨核心共享及装备绑定未接入",
+    "蚀的扩散限于同一截母木的四格苗床",
+    "反哺工业的路线少"
+  ],
+  "blocks": [
+    {
+      "name": "团队研究与谐质",
+      "chain": "采样 → 分析 → 拼研究 → 解锁",
+      "quests": {"step": 22, "process": 16, "line": 8, "plant": 0},
+      "state": "能做出",
+      "issue": 4870
+    },
+    {
+      "name": "熬釜药剂",
+      "chain": "基料 → 熬煮 → 增效或延时 → 灌装",
+      "quests": {"step": 14, "process": 12, "line": 4, "plant": 0},
+      "state": "部分",
+      "issue": 4870
+    },
+    {
+      "name": "仪式与法阵",
+      "chain": "画阵 → 摆供品 → 稳定 → 召来或改造",
+      "quests": {"step": 16, "process": 14, "line": 8, "plant": 1},
+      "state": "部分",
+      "issue": 4870
+    },
+    {
+      "name": "生命精华",
+      "chain": "祭坛升级 → 精华网 → 绑定工具和护甲",
+      "quests": {"step": 16, "process": 16, "line": 8, "plant": 1},
+      "state": "能做出",
+      "issue": 4870
+    },
+    {
+      "name": "蚀与净化",
+      "chain": "蚀区风险 → 蚀钢 → 净化 → 稳定装置",
+      "quests": {"step": 14, "process": 12, "line": 6, "plant": 1},
+      "state": "补齐",
+      "issue": 4870
+    },
+    {
+      "name": "魔法与工业互通",
+      "chain": "谐质转电、注谐催化、魔法增矿，各换一道工业工序",
+      "quests": {"step": 18, "process": 20, "line": 11, "plant": 2},
+      "state": "部分",
+      "issue": 4870
+    }
+  ]
+}

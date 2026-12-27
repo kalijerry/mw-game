@@ -58,6 +58,7 @@ pub(super) struct AuthorityState {
     pub(super) armor_ench: super::command_enchant::armor::ArmorHost,
     pub(super) campfires: super::hand_use::campfire::Campfires,
     pub(super) casting: super::hand_use::casting::CastingHost,
+    pub(super) omni: super::hand_use::omni::OmniHost,
     pub(super) area: super::area::AreaLog,
     pub(super) sculpt: super::sculpt::SculptHost,
     pub(super) srv_world: ServerWorldState,
@@ -79,8 +80,10 @@ pub(super) struct AuthorityState {
     pub(super) maker: Option<dim_new::Maker>,
     /// 额外维度定义里的出生点。
     pub(super) voyage: super::voyage_ledger::VoyageHost,
+    pub(super) supply: super::supply::SupplyHost,
     /// 底座四幕主线权威状态（全局单份，不随额外维度切换而换出）。
     pub(super) mainline: super::mainline::MainlineHost,
+    pub(super) quest: super::quest::QuestHost,
     pub(super) dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dwell: mw_world::DwellTracker,

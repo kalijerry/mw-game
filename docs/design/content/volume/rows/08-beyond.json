@@ -1,0 +1,167 @@
+{
+  "name": "超越",
+  "kind": "时代",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "全时代只有约 28 种新做法",
+    "跃迁门可以绕过本时代",
+    "巨构产物去处少"
+  ],
+  "blocks": [
+    {
+      "name": "七档部件与外壳",
+      "chain": "铂系合金 → 精锻 → 涂层 → 七档机壳和执行件",
+      "quests": {"step": 6, "process": 10, "line": 12, "plant": 4},
+      "state": "部分",
+      "issue": 4812
+    },
+    {
+      "name": "原初合金与催化前体",
+      "chain": "前体合成 → 催化锻造 → 残液再生 → 原初合金",
+      "quests": {"step": 6, "process": 10, "line": 18, "plant": 7},
+      "state": "部分",
+      "issue": 4797
+    },
+    {
+      "name": "熔星炉与星熔合金",
+      "chain": "点火 → 稳定燃烧 → 取星熔料 → 淬炼 → 成型",
+      "quests": {"step": 6, "process": 9, "line": 16, "plant": 9},
+      "state": "部分",
+      "issue": 4797
+    },
+    {
+      "name": "解析炉与样本",
+      "chain": "各区域样本 → 解析 → 重构稀缺料，产量换算力和电",
+      "quests": {"step": 7, "process": 10, "line": 16, "plant": 7},
+      "state": "部分",
+      "issue": 4880
+    },
+    {
+      "name": "简并料与引力加工",
+      "chain": "熔星炉灰 → 压实 → 引力压机三级加压（锚桩约束、失稳退料）→ 三级简并料 → 线圈、致密晶块、场缓冲器",
+      "quests": {"step": 6, "process": 9, "line": 15, "plant": 7},
+      "state": "部分",
+      "issue": 4880
+    },
+    {
+      "name": "全厂统筹",
+      "chain": "厂务口接库网 → 一张总单拆到各厂 → 瓶颈自动补产和备货 → 物料胶囊跨维度供料",
+      "quests": {"step": 7, "process": 8, "line": 14, "plant": 6},
+      "state": "部分",
+      "issue": 5028
+    },
+    {
+      "name": "跃迁门",
+      "chain": "各大厂各交一件组件 → 四段总装 → 逐段验收 → 试点火 → 五级充能",
+      "quests": {"step": 12, "process": 14, "line": 24, "plant": 15},
+      "state": "部分",
+      "issue": 4798
+    },
+    {
+      "name": "缆绳与锚点",
+      "chain": "长丝 → 编缆 → 分段拉力试验 → 地面锚点 → 配重",
+      "quests": {"step": 5, "process": 7, "line": 4, "plant": 1},
+      "state": "没有",
+      "issue": 5219
+    },
+    {
+      "name": "爬升器与供能",
+      "chain": "爬升器 → 沿线供能 → 上下行会车 → 检修班次",
+      "quests": {"step": 4, "process": 5, "line": 6, "plant": 1},
+      "state": "没有",
+      "issue": 5219
+    },
+    {
+      "name": "轨道船坞",
+      "chain": "转运仓 → 失重装配 → 大件下行 → 深空出港",
+      "quests": {"step": 6, "process": 6, "line": 9, "plant": 2},
+      "state": "没有",
+      "issue": 5219
+    },
+    {
+      "name": "产生与捕获",
+      "chain": "打靶 → 分离 → 减速 → 捕获 → 合并批次",
+      "quests": {"step": 5, "process": 7, "line": 5, "plant": 1},
+      "state": "没有",
+      "issue": 5220
+    },
+    {
+      "name": "储存与转运",
+      "chain": "磁阱 → 后备供电 → 转运瓶 → 分装",
+      "quests": {"step": 5, "process": 5, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5220
+    },
+    {
+      "name": "用途",
+      "chain": "催化聚变、深空推进、极硬材料加工",
+      "quests": {"step": 5, "process": 5, "line": 6, "plant": 1},
+      "state": "没有",
+      "issue": 5220
+    },
+    {
+      "name": "靶材与轰击",
+      "chain": "提纯靶材 → 溅射成靶 → 束流轰击 → 反冲分离",
+      "quests": {"step": 5, "process": 8, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5221
+    },
+    {
+      "name": "抢时加工",
+      "chain": "快速化学分离 → 冷冻锁存 → 分级配送 → 稳定化",
+      "quests": {"step": 5, "process": 7, "line": 7, "plant": 0},
+      "state": "没有",
+      "issue": 5221
+    },
+    {
+      "name": "稳定岛材料",
+      "chain": "稳定核素 → 合金化 → 超重屏蔽和配重 → 七档部件",
+      "quests": {"step": 5, "process": 6, "line": 6, "plant": 1},
+      "state": "没有",
+      "issue": 5221
+    },
+    {
+      "name": "量子芯片",
+      "chain": "超纯衬底 → 超导薄膜 → 微结 → 冷筛 → 配对封装",
+      "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5222
+    },
+    {
+      "name": "稀释制冷与控制线",
+      "chain": "氦三富集 → 稀释制冷 → 控制线布线 → 标定",
+      "quests": {"step": 4, "process": 6, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5222
+    },
+    {
+      "name": "纠错与作业",
+      "chain": "物理位 → 逻辑位 → 作业排队 → 材料、路线、排产三类题",
+      "quests": {"step": 6, "process": 5, "line": 8, "plant": 1},
+      "state": "没有",
+      "issue": 5222
+    },
+    {
+      "name": "七档部件专用工序",
+      "chain": "钨铂外壳、精密执行件、星熔合金件，每件一条专用工艺",
+      "quests": {"step": 4, "process": 8, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5282
+    },
+    {
+      "name": "分段制造与验收",
+      "chain": "十九座厂各出一段 → 预拼 → 检测 → 大件运输 → 吊装",
+      "quests": {"step": 4, "process": 6, "line": 10, "plant": 2},
+      "state": "没有",
+      "issue": 5282
+    },
+    {
+      "name": "联调与点火",
+      "chain": "分环充能 → 场形校准 → 空载试跑 → 首航",
+      "quests": {"step": 4, "process": 4, "line": 7, "plant": 2},
+      "state": "没有",
+      "issue": 5282
+    }
+  ]
+}

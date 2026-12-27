@@ -1,0 +1,95 @@
+{
+ "name": "电力",
+ "kind": "支线",
+ "written": 37,
+ "measured": "未测",
+ "gaps": [
+  "黑启动没有专门机制，分区只靠开关、单向阀和出力优先级",
+  "气象传感器、坝体、放射源仓等登记件还没接",
+  "裂变进阶共 30 个任务，盐循环在贮存场内部结算，未接外部盐管",
+  "可再生、联合循环、电网、储能四块任务还差一半多，缺的部分要靠新工序和产线补"
+ ],
+ "blocks": [
+  {
+   "name": "可再生能源",
+   "chain": "水轮、风机、光伏、地热各看地形和天气",
+   "quests": {
+    "step": 10,
+    "process": 10,
+    "line": 5,
+    "plant": 1
+   },
+   "state": "部分",
+   "issue": 4867
+  },
+  {
+   "name": "锅炉、燃机与联合循环",
+   "chain": "燃料选择 → 燃机 → 余热锅炉 → 汽轮机",
+   "quests": {
+    "step": 9,
+    "process": 9,
+    "line": 7,
+    "plant": 2
+   },
+   "state": "部分",
+   "issue": 4867
+  },
+  {
+   "name": "电网与继保",
+   "chain": "分区 → 开关 → 单向 → 甩负荷次序 → 黑启动",
+   "quests": {
+    "step": 9,
+    "process": 8,
+    "line": 6,
+    "plant": 1
+   },
+   "state": "部分",
+   "issue": 4867
+  },
+  {
+   "name": "储能",
+   "chain": "电池、飞轮、熔盐、燃料电池，各管不同时长",
+   "quests": {
+    "step": 8,
+    "process": 8,
+    "line": 5,
+    "plant": 2
+   },
+   "state": "部分",
+   "issue": 4867
+  },
+  {
+   "name": "裂变进阶",
+   "chain": "熔盐燃料 → 增殖 → 在线后处理 → 余热利用",
+   "quests": {
+    "step": 9,
+    "process": 10,
+    "line": 7,
+    "plant": 4
+   },
+   "state": "能做出",
+   "issue": 4867
+  },
+    {
+      "name": "流域与梯级水库",
+      "chain": "坝址 → 蓄水 → 梯级电站 → 泄洪和生态流量 → 丰枯调度",
+      "quests": {"step": 5, "process": 6, "line": 5, "plant": 1},
+      "state": "没有",
+      "issue": 5281
+    },
+    {
+      "name": "联合循环",
+      "chain": "燃机 → 双压、三压余热锅炉 → 汽轮机 → 抽汽供热",
+      "quests": {"step": 3, "process": 6, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5281
+    },
+    {
+      "name": "黑启动与分区恢复",
+      "chain": "自启动机组 → 厂用电 → 逐区送电 → 并网同期",
+      "quests": {"step": 4, "process": 5, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5281
+    }
+  ]
+}

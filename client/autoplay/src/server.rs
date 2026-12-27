@@ -1,7 +1,8 @@
 //! 代玩和服务打交道的动作：开局、发命令等回执、重新取容器内容、请求重生。
 
 use crate::bot::{Bot, Stuck, DT};
-use crate::link::Link;
+use crate::link::{Link, Start};
+use mw_net::VaultOp;
 use mw_net_glue::window_cmd;
 use mw_play::{Action, FrameOutput};
 use mw_player::FrameInput;
@@ -16,28 +17,28 @@ impl Bot {
     /// 用默认玩法包在空目录 `dir` 里新开一局生存，等脚下的地形载入。世界由进程内服务开，
     /// 动作和读取都走联机那条路。
     pub fn spawn(dir: &Path, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
-        Self::spawn_mode(dir, seed, cfg, false)
+        Self::spawn_mode(dir, seed, cfg, Start::Full)
+    }
+
+    /// 在空目录 `dir` 里新开一局轻量版生存。
+    pub fn spawn_light(dir: &Path, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
+        Self::spawn_mode(dir, seed, cfg, Start::Light)
     }
 
     /// 用纯底座（`packs: Some(vec![])`，零可选玩法包）在空目录 `dir` 里新开一局生存。
     pub fn spawn_base(dir: &Path, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
-        Self::spawn_mode(dir, seed, cfg, true)
+        Self::spawn_mode(dir, seed, cfg, Start::Base)
     }
 
-    fn spawn_mode(
-        dir: &Path,
-        seed: i64,
-        cfg: StreamConfig,
-        pure_base: bool,
-    ) -> Result<Self, String> {
-        let (link, game) = Link::open_mode(dir, seed, cfg, pure_base)?;
+    fn spawn_mode(dir: &Path, seed: i64, cfg: StreamConfig, start: Start) -> Result<Self, String> {
+        let (link, game) = Link::open_mode(dir, seed, cfg, start)?;
         let mut bot = Self::start(game, Box::new(link));
         // 等服务端放人进场。
         for _ in 0..3000 {
             if bot.game.remote_ready() {
                 bot.wait(1.0);
                 bot.diary = Default::default();
-                if pure_base {
+                if start == Start::Base {
                     bot.request_mainline();
                 }
                 return Ok(bot);
@@ -45,6 +46,11 @@ impl Bot {
             bot.raw_frame(&FrameInput::default(), DT);
         }
         Err("进程内服务一直没放人进场".into())
+    }
+
+    /// 限定最多按几倍速跑；`None` 能多快就多快。
+    pub fn set_rate(&mut self, rate: Option<f64>) {
+        self.link.rate = rate;
     }
 
     /// 触发后台拉取一轮 `MWM2` 只读主线进度快照。
@@ -182,6 +188,32 @@ impl Bot {
         self.frames_until(|l| l.net.outcomes.contains_key(&key));
         let outcome = self.link.net.outcomes.remove(&key);
         outcome.unwrap_or_else(|| Err("机器命令没有回执".into()))
+    }
+
+    /// 对 `at` 处的库网方块做一个操作并等回执，拒绝时带上服务端的原因。
+    pub(crate) fn vault_order(&mut self, at: BlockPos, op: VaultOp) -> Result<(), Stuck> {
+        // 服务端只认够得着、看得见的目标。
+        self.face(at)?;
+        self.wait(0.5);
+        self.await_server();
+        let what = format!("{op:?}");
+        let key = self.link.net.vault_op([at.x, at.y, at.z], op);
+        let key = key.ok_or("会话已经断开")?;
+        self.frames_until(|l| l.net.outcomes.contains_key(&key));
+        let outcome = self.link.net.outcomes.remove(&key);
+        for _ in 0..12 {
+            self.tick(FrameInput::default());
+        }
+        match outcome {
+            Some(Ok(())) => Ok(()),
+            Some(Err(e)) => Err(format!("库网操作被拒 {what}：{e}")),
+            None => Err(format!("库网操作没有回执 {what}")),
+        }
+    }
+
+    /// 本机玩家各任务完成过几轮。
+    pub(crate) fn quest_rounds(&mut self, ids: &[&str]) -> Result<Vec<u32>, Stuck> {
+        self.link.net.quest_rounds(ids)
     }
 
     /// 重生：请服务端办，等回执和落点。

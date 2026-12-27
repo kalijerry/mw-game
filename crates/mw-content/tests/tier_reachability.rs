@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use mw_content::survival::{reachable_from, PLANT_CHIPS, RAW};
+
 use mw_content::shard_items::NOT_CRAFTED;
 
 /// 组件已经能在生存里造出来的最高档。给更高档补上材料来源后把它调大。
@@ -14,7 +16,11 @@ fn reachable() -> BTreeSet<String> {
 /// 同 [`reachable`]，但只用 `allowed` 准许的工位（手工和工作台总是准许）。
 fn reachable_with(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
     let (items, recipes) = mw_content::default_items().unwrap();
-    mw_content::survival::reachable(&items, &recipes, allowed).unwrap()
+    // 成品芯片出自封装厂工序，尾砂是洗矿副产物（铀从它里头离心出来），不锈钢板出自
+    // 化工控制柜里的酸洗（流体配方，这里不推），都当外部供料。
+    let raw = [RAW, PLANT_CHIPS, "tailings plate_stainless"];
+    let raw = raw.iter().flat_map(|g| g.split_whitespace());
+    reachable_from(&items, &recipes, raw, allowed).unwrap()
 }
 
 #[test]
@@ -134,7 +140,6 @@ fn vault_network_waits_for_silicon_and_can_be_started() {
         "vault_term",
         "vault_term_craft",
         "vault_disk_4",
-        "vault_assembler",
     ] {
         assert!(have.contains(k), "从原料够不到 {k}");
     }

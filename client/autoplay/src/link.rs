@@ -16,8 +16,17 @@ const USE: u8 = 5;
 const BOX_EVERY: u32 = 20;
 /// 离开着的容器超过这么远就当窗口关了。
 const BOX_REACH: f32 = 8.0;
-/// 关闭虚拟时钟时一帧至少占的墙钟时间；开启虚拟时钟后改为轻量让步。
-const FRAME: Duration = Duration::from_millis(16);
+
+/// 新世界按哪种内容开。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Start {
+    /// 默认玩法包的完整版。
+    Full,
+    /// 轻量版。
+    Light,
+    /// 纯底座，不带任何可选玩法包。
+    Base,
+}
 
 /// 接着的服务。
 pub(crate) struct Link {
@@ -32,6 +41,8 @@ pub(crate) struct Link {
     opening_beds: u64,
     /// 还没推进服务端世界的空帧数。
     idle: u32,
+    /// 最多按几倍速跑；`None` 能多快就多快。服务端按虚拟时钟核对速度，快慢不影响判定。
+    pub(crate) rate: Option<f64>,
     /// 上一帧做完的时刻。
     last: Instant,
 }
@@ -44,27 +55,29 @@ impl Link {
         seed: i64,
         cfg: StreamConfig,
     ) -> Result<(Self, VoxelGame), String> {
-        Self::open_mode(dir, seed, cfg, false)
+        Self::open_mode(dir, seed, cfg, Start::Full)
     }
 
-    /// 按指定模式建好新世界并交给进程内服务开；`pure_base = true` 时传入 `packs: Some(vec![])`。
+    /// 按指定开局建好新世界并交给进程内服务开。
     pub(crate) fn open_mode(
         dir: &Path,
         seed: i64,
         cfg: StreamConfig,
-        pure_base: bool,
+        start: Start,
     ) -> Result<(Self, VoxelGame), String> {
         // 目录里已有世界就接着玩，没有才建。
         if !dir.join("world.txt").exists() {
             let mut spec = NewWorldSpec::new(seed);
-            if pure_base {
-                spec.packs = Some(Vec::new());
+            match start {
+                Start::Full => {}
+                Start::Light => spec.edition = mw_packs::Edition::Light,
+                Start::Base => spec.packs = Some(Vec::new()),
             }
             mw_local_host::create(dir, &spec)?;
         }
         let (mut net, game) = Headless::open(dir, cfg, false)?;
         net.enable_virtual_clock();
-        if pure_base {
+        if start == Start::Base {
             net.request_mainline();
         }
         let link = Self {
@@ -75,6 +88,7 @@ impl Link {
             opening: None,
             opening_beds: 0,
             idle: 0,
+            rate: None,
             last: Instant::now(),
         };
         Ok((link, game))
@@ -124,10 +138,12 @@ impl Link {
                 }
             }
         }
-        if self.net.virtual_clock_enabled() {
-            std::thread::yield_now();
-        } else {
-            std::thread::sleep(FRAME.saturating_sub(self.last.elapsed()));
+        match self.rate {
+            Some(rate) => {
+                let frame = Duration::from_secs_f64(f64::from(dt) / rate);
+                std::thread::sleep(frame.saturating_sub(self.last.elapsed()));
+            }
+            None => std::thread::yield_now(),
         }
         self.last = Instant::now();
         self.net.lost.clone().map_or(Ok(()), Err)
@@ -159,11 +175,10 @@ impl Link {
             let at = BlockPos::new(pos[0], pos[1], pos[2]);
             if self.boxed != Some(at) {
                 // 迟到的回话，人已经走了。
-            } else if game.is_furnace_block(at) {
-                game.install_remote_furnace(at, &data)?;
-            } else {
-                let (_, data) = LockWindow::window(&data)?;
-                game.install_remote_chest(at, data)?;
+            } else if let Err(e) = install(game, at, &data) {
+                // 问的时候还是容器，回话到手时本机那格已经不是了（遗物箱取空、被拆）。
+                eprintln!("容器内容装不进，当作窗口关了：{e}");
+                self.boxed = None;
             }
         }
         let Some(at) = self.opening else {
@@ -200,6 +215,15 @@ impl Link {
     pub(crate) fn save(&self) -> Result<(), String> {
         self.net.save(&self.dir)
     }
+}
+
+/// 把服务端回的箱子或熔炉内容装进本机那一格。
+fn install(game: &mut VoxelGame, at: BlockPos, data: &[u8]) -> Result<(), String> {
+    if game.is_furnace_block(at) {
+        return game.install_remote_furnace(at, data);
+    }
+    let (_, data) = LockWindow::window(data)?;
+    game.install_remote_chest(at, data)
 }
 
 /// 从 `machine` 或 `replaced` 取出 `pos` 处最新的一份回话，并清掉 `replaced` 中同坐标全部旧条目。

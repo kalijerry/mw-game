@@ -12,7 +12,7 @@ husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat"]
 fluidfield = ["dep:mw-mod-fluidfield"]
 logistics = ["dep:mw-mod-logistics", "dep:mw-content"]
-machine = ["dep:mw-mod-endgame-site", "dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content"]
+machine = ["dep:mw-works", "dep:mw-mod-endgame-site", "dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content"]
 power = ["dep:mw-mod-power"]
 structure = ["dep:mw-mod-structure"]
 vault = ["dep:mw-mod-vault", "dep:mw-vault"]
@@ -38,14 +38,17 @@ survey = ["dep:mw-mod-survey"]
 waypoints = ["dep:mw-mod-waypoints"]
 thermal = ["dep:mw-mod-thermal"]
 worldext = ["dep:mw-mod-worldext", "dep:mw-content"]
-plant = ["dep:mw-mod-plant", "dep:mw-mod-launch", "dep:mw-mod-seaport", "dep:mw-mod-highbay", "dep:mw-mod-datacenter"]
+plant = ["dep:mw-mod-plant", "dep:mw-mod-launch", "dep:mw-mod-seaport", "dep:mw-mod-highbay", "dep:mw-beam", "dep:mw-mod-beam", "dep:mw-mod-datacenter"]
 powerplant = ["dep:mw-mod-powerplant"]
 factory = ["fluidfield", "logistics", "machine", "plant", "power", "powerplant", "structure"]
 extras = ["automation", "chronicle", "claims", "culture", "diet", "drops", "economy", "endgame", "gates", "gear", "gridstore", "magic", "reactor", "research", "settle", "survey", "thermal", "waypoints", "worldext"]
 all = ["farm", "husbandry", "combat", "factory", "vault", "extras", "blocks", "expedition", "area"]
 
 [dependencies]
+mw-quest = { path = "../mw-quest" }
 mw-items.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 mw-physics.workspace = true
 mw-content = { workspace = true, optional = true }
 mw-machine = { workspace = true, optional = true }
@@ -53,6 +56,7 @@ mw-vault = { workspace = true, optional = true }
 mw-runtime.workspace = true
 mw-world.workspace = true
 mw-mod-farm = { workspace = true, optional = true }
+mw-works = { workspace = true, optional = true }
 mw-mod-endgame-site = { path = "../mw-mod-endgame-site", optional = true }
 mw-mod-fluidfield = { workspace = true, optional = true }
 mw-mod-logistics = { workspace = true, optional = true }
@@ -61,6 +65,8 @@ mw-mod-plant = { path = "../mw-mod-plant", optional = true }
 mw-mod-launch = { path = "../mw-mod-launch", optional = true }
 mw-mod-seaport = { path = "../mw-mod-seaport", optional = true }
 mw-mod-datacenter = { path = "../mw-mod-datacenter", optional = true }
+mw-beam = { path = "../mw-beam", optional = true }
+mw-mod-beam = { workspace = true, optional = true }
 mw-mod-highbay = { path = "../mw-mod-highbay", optional = true }
 mw-mod-powerplant = { workspace = true, optional = true }
 mw-mod-power = { workspace = true, optional = true }

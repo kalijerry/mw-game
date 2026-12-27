@@ -21,17 +21,23 @@ pub(in crate::voxel_app::loading) struct ContinueHooks<'a> {
     pub open_one: &'a OpenOneFn<'a>,
 }
 
-pub(super) fn run_continue(job_id: u64, cancel: &AtomicBool, tx: &Sender<WorkerMsg>) {
+pub(super) fn run_continue(
+    job_id: u64,
+    prepare_grid: bool,
+    cancel: &AtomicBool,
+    tx: &Sender<WorkerMsg>,
+) {
     let hooks = ContinueHooks {
         scan: &storage::continue_candidates,
         open_one: &|dir, cancel, on_phase| {
             prepare_one(
-                job_id,
+                prepare_grid,
                 Some(dir),
                 fresh_seed(),
                 mw_play::WorldProfile::stable(),
                 false,
                 None,
+                mw_play::Edition::default(),
                 None,
                 cancel,
                 on_phase,

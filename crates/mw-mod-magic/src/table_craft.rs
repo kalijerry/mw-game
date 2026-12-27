@@ -3,12 +3,15 @@
 //! 第一件放上去的是主材；之后的副材按放入顺序占副底座 1、5、2、6、3、7、4、8，
 //! 所以连着放两件相同的就成一对。稳定度按 `mw-magic::stability` 计算。配方是暂定值，待平衡。
 
+use crate::{infusion_gear, infusion_industry};
 use mw_magic::{stability, Essence, Spectrum, MAX_SIDE};
 
 /// 一条注谐配方。
 pub struct InfusionRecipe {
     /// 产物（不带 `base:`），也是 `infuse` 命令的参数。
     pub id: &'static str,
+    /// 一次出几件产物。
+    pub count: u32,
     /// 主材。
     pub main: &'static str,
     /// 副材与件数。
@@ -23,6 +26,7 @@ pub struct InfusionRecipe {
 pub const INFUSION_RECIPES: &[InfusionRecipe] = &[
     InfusionRecipe {
         id: "resonance_crystal",
+        count: 1,
         main: "quartz",
         sides: &[("glass", 2)],
         stability: 50,
@@ -30,6 +34,7 @@ pub const INFUSION_RECIPES: &[InfusionRecipe] = &[
     },
     InfusionRecipe {
         id: "harmony_alloy_ingot",
+        count: 1,
         main: "ingot_steel",
         sides: &[("resonance_crystal", 2), ("glass", 2)],
         stability: 60,
@@ -37,6 +42,7 @@ pub const INFUSION_RECIPES: &[InfusionRecipe] = &[
     },
     InfusionRecipe {
         id: "charm_reach",
+        count: 1,
         main: "resonance_crystal",
         sides: &[("rod_bronze", 2)],
         stability: 50,
@@ -44,11 +50,28 @@ pub const INFUSION_RECIPES: &[InfusionRecipe] = &[
     },
     InfusionRecipe {
         id: "charm_nourish",
+        count: 1,
         main: "resonance_crystal",
         sides: &[("herb_extract", 2)],
         stability: 50,
         need: &[(Essence::Tough, 8), (Essence::Flow, 8)],
     },
+    InfusionRecipe {
+        id: "charm_magnet",
+        count: 1,
+        main: "resonance_crystal",
+        sides: &[("iron_ingot", 2)],
+        stability: 50,
+        need: &[(Essence::Tough, 8), (Essence::Flow, 8)],
+    },
+    infusion_industry::STEEL,
+    infusion_industry::SILICON,
+    infusion_industry::PLASTIC,
+    infusion_industry::CEMENT,
+    infusion_industry::STAINLESS,
+    infusion_industry::CATALYST,
+    infusion_gear::INFUSED_STEEL,
+    infusion_gear::DECAY_STEEL,
 ];
 
 /// 台上最多放几件：主材加八个副底座。
@@ -159,7 +182,11 @@ impl Bench {
         let Some(p) = self.product.take() else {
             return false;
         };
-        *self.out.entry(p.to_owned()).or_default() += 1;
+        let count = INFUSION_RECIPES
+            .iter()
+            .find(|r| r.id == p)
+            .map_or(1, |r| r.count);
+        *self.out.entry(p.to_owned()).or_default() += count;
         true
     }
 

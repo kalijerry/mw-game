@@ -1,0 +1,145 @@
+//! 任务书宿主：规则与账本在 `mw-quest`，默认章节来自玩法包，这里做装载、存档和记账接线。
+//!
+//! 书 = 底座与各玩法包默认层 → 版本层 → 世界目录里的 `quests.json`。进度按队伍记在 `quest_state`
+//! 域；事件带来的计数随安全边界落盘，领奖和交付同背包改动写进同一条交接日志。
+
+mod built;
+mod command;
+mod custom;
+mod gate;
+mod gear;
+mod journal;
+pub(in crate::authority) mod made;
+pub(in crate::authority) mod orders;
+mod step;
+pub(in crate::authority) mod sync;
+pub(in crate::authority) mod watch;
+mod works;
+
+pub(in crate::authority) use journal::{current_rev, redo, DOMAIN};
+pub(in crate::authority) use step::step;
+
+use super::state::AuthorityState;
+use anyhow::{anyhow, Result};
+use mw_packs::quests::{default_layers, Book, Layer, Ledger};
+use mw_packs::Edition;
+use mw_runtime::{PackPlan, StateStore};
+use mw_session::PlayerId;
+use std::collections::BTreeMap;
+
+/// 队伍键的最高位，避免和单人玩家编号撞上。
+const TEAM_BIT: u64 = 1 << 63;
+
+/// 权威服务端持有的任务书。
+pub(in crate::authority) struct QuestHost {
+    /// 合并好的默认层；改自定义层时在它上面重新合书。
+    defaults: Vec<Layer>,
+    /// 世界自定义层和它的文件。
+    custom: custom::Custom,
+    book: Book,
+    /// 本版本的终局任务；完成它算通关。
+    goal: Option<String>,
+    /// 书内容的版本号，界面据此决定要不要重取整本书。
+    revision: u64,
+    /// 交接日志的单调修订号。
+    rev: u64,
+    ledger: Ledger,
+    /// 本次开服前累计的任务书时钟。
+    base_ms: u64,
+    /// 主世界最近一拍的游戏毫秒。
+    world_ms: u64,
+    /// 下一次巡查背包与位置的时钟。
+    next_step_ms: u64,
+    /// 本进程内见过的玩家所在队，换队时才合并进度。
+    teams: BTreeMap<PlayerId, u64>,
+    /// 本进程内下过、还没做完的库网订单：(维度, 订单号) 到下单人。
+    orders: BTreeMap<(String, u64), PlayerId>,
+    /// 机器产量的读数和归属。
+    made: made::Made,
+}
+
+impl Default for QuestHost {
+    fn default() -> Self {
+        Self {
+            defaults: Vec::new(),
+            goal: None,
+            custom: Default::default(),
+            book: Book::build(&[]).0,
+            revision: 0,
+            rev: 0,
+            ledger: Ledger::default(),
+            base_ms: 0,
+            world_ms: 0,
+            next_step_ms: 0,
+            teams: BTreeMap::new(),
+            orders: BTreeMap::new(),
+            made: Default::default(),
+        }
+    }
+}
+
+impl QuestHost {
+    /// 按本局玩法包装默认层，并读回进度。
+    pub(in crate::authority) fn open(plan: &PackPlan, store: &mut dyn StateStore) -> Result<Self> {
+        let mut defaults = default_layers(|pack| plan.contains(pack)).map_err(|e| anyhow!(e))?;
+        let edition = Edition::of_packs(plan.ordered.iter().map(|p| p.id));
+        for text in edition.quest_layers() {
+            defaults.push(Layer::from_json(text).map_err(|e| anyhow!(e.to_string()))?);
+        }
+        let mut host = Self {
+            defaults,
+            goal: edition.settings().goal.clone(),
+            ..Self::default()
+        };
+        host.load(store)?;
+        host.made.load(store)?;
+        Ok(host)
+    }
+
+    /// 任务书时钟：跨重启单调，只随游戏时间走。
+    fn clock(&self) -> u64 {
+        self.base_ms.saturating_add(self.world_ms)
+    }
+}
+
+/// 只有房主和管理员能改任务书。
+fn can_edit(st: &AuthorityState, player: PlayerId) -> bool {
+    st.grants.host().is_some_and(|(id, _)| id == player) || st.grants.is_admin(player)
+}
+
+/// 玩家现在记进度用的键；刚入队时把单独做过的并进队伍。
+fn team_key(st: &mut AuthorityState, player: PlayerId) -> u64 {
+    let team = st.claims.as_ref().and_then(|c| c.team_of(player));
+    let key = team.map_or(player.0, |t| TEAM_BIT | t);
+    if st.quest.teams.insert(player, key) != Some(key) {
+        st.quest.ledger.join(player.0, key);
+    }
+    key
+}
+
+#[cfg(test)]
+impl AuthorityState {
+    /// 测试用：玩家 1 在线，任务书里每个信号各有一条要 1 次的任务。
+    pub(in crate::authority) fn quests_for_test(&mut self, signals: &[&str]) {
+        let quests: Vec<_> = (signals.iter())
+            .map(|key| {
+                serde_json::json!({
+                    "id": key, "chapter": "test:all", "title": key, "pos": [0, 0],
+                    "tasks": [{"type": "signal", "key": key, "count": 1}],
+                })
+            })
+            .collect();
+        let chapter = serde_json::json!({"id": "test:all", "title": "test"});
+        let book = serde_json::json!({"chapters": [chapter], "quests": quests}).to_string();
+        let (book, problems) = Book::build(&[Layer::from_json(&book).unwrap()]);
+        assert!(problems.is_empty());
+        self.quest.book = book;
+        self.active_players.insert(PlayerId(1), 0);
+    }
+
+    /// 测试用：玩家 1 完成了这条任务没有。
+    pub(in crate::authority) fn quest_done_for_test(&mut self, id: &str) -> bool {
+        let team = team_key(self, PlayerId(1));
+        self.quest.ledger.team_mut(team).rounds(id) > 0
+    }
+}

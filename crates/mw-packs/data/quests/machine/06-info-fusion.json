@@ -1,0 +1,365 @@
+{
+  "chapters": [
+    {
+      "id": "machine:info_fusion",
+      "title": {
+        "zh": "聚变点火",
+        "en": "Fusion ignition"
+      },
+      "group": {
+        "zh": "信息时代",
+        "en": "Information age"
+      },
+      "icon": "fusion_ring_controller_t5",
+      "order": 163
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:feed_b",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "乙聚变料",
+        "en": "Second feed"
+      },
+      "desc": {
+        "zh": "黏土电解出锂卤水，化工控制器里通氢得到乙聚变料。甲料则由重水再电解一次得到，两条线要一样粗。",
+        "en": "Clay yields lithium brine, which a chemical controller turns into the second feed. The first feed is heavy water electrolysed again."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [
+        "machine:ti_plate"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "chem_controller_t2",
+            "chem_controller_t3",
+            "chem_controller_t4",
+            "chem_controller_t5"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "clay",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:magnets",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "约束磁体",
+        "en": "Confinement magnets"
+      },
+      "desc": {
+        "zh": "环的四个磁体位要放齐同级磁体，少一个就不开工。",
+        "en": "All four magnet seats need a magnet of the ring's grade."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "requires": [
+        "machine:ti_drive",
+        "machine:tester"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "fusion_magnet_t5",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:segments",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "环体段",
+        "en": "Ring segments"
+      },
+      "desc": {
+        "zh": "环体段是全时代最大的一笔钛和控制板开销，开订单之前先看库存。",
+        "en": "Ring segments are the biggest titanium and board bill of the age."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:magnets"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "fusion_ring_segment_t5",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ring",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "聚变环",
+        "en": "The ring"
+      },
+      "desc": {
+        "zh": "一代环要先从电网充满两百万单位启动能量，之后每秒耗两千维持。成形前就把供电和储能想好。",
+        "en": "The first ring needs 2,000,000 units to start and 2,000 a second to hold. Plan supply before you form it."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:segments"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "fusion_ring_controller_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ports",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "料口与等离子口",
+        "en": "Ports"
+      },
+      "desc": {
+        "zh": "甲乙两种聚变料各接一个入口，热等离子从出口走。接反或只接一种，环只会充能不出东西。",
+        "en": "Each feed gets its own inlet. With one missing the ring charges and produces nothing."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:ring"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "fusion_fuel_port_t5",
+          "count": 2
+        },
+        {
+          "type": "place",
+          "block": "fusion_plasma_port_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pipe",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:prime",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "启动储能",
+        "en": "Starting reserve"
+      },
+      "desc": {
+        "zh": "启动那一下靠储能阵列垫着，别让全厂跟着欠电。",
+        "en": "Let a storage array carry the start so the rest of the base does not brown out."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:ring"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "storage_array_controller"
+        },
+        {
+          "type": "have",
+          "item": "array_cell_t5",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:plasma_turbine",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "等离子涡轮",
+        "en": "Plasma turbine"
+      },
+      "desc": {
+        "zh": "热等离子进涡轮发电，环的维持功率由它反哺；冷却等离子从涡轮出口收起来，那是下一个时代的料。",
+        "en": "Hot plasma drives the turbine that sustains the ring. Keep the cooled plasma: the next age needs it."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:ports"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "plasma_turbine_controller_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pipe",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:turbine_shell",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "涡轮外壳",
+        "en": "Turbine casing"
+      },
+      "desc": {
+        "zh": "控制器外面要用外壳围起来才成形。",
+        "en": "The controller needs its casing to form."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:plasma_turbine"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "plasma_turbine_casing_t5",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:energy_out",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "出力口",
+        "en": "Power ports"
+      },
+      "desc": {
+        "zh": "环的能量口收电，涡轮的能量口送电。口和电缆的宽度决定能过多少。",
+        "en": "The ring draws through energy ports and the turbine feeds through them. Width limits throughput."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "machine:plasma_turbine"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "energy_port_t5_w1",
+            "energy_port_t5_w2",
+            "energy_port_t5_w4"
+          ],
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t5",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:cable5",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "五档电缆",
+        "en": "Tier five cable"
+      },
+      "desc": {
+        "zh": "聚变区用电大，电缆按全长备料。",
+        "en": "The fusion site is power hungry; stock cable for the whole run."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "machine:ti_plate"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cable_t5",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}

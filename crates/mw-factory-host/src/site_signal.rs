@@ -66,9 +66,23 @@ impl SiteHost {
 
 impl FactoryState {
     pub(crate) fn site_ports(&self) -> Ports {
-        self.sites
+        let mut ports = self
+            .sites
             .as_ref()
-            .map_or_else(Ports::new, SiteHost::signal_ports)
+            .map_or_else(Ports::new, SiteHost::signal_ports);
+        self.console_alarm.ports(&mut ports);
+        let factory = &self.industry.shop.factory;
+        for (pos, level) in self.vault_signals.levels(&self.vault_towers, factory) {
+            ports.insert(pos, (ALL, 0, level));
+        }
+        ports
+    }
+
+    /// `pos` 处储能塔信号口送出的强度，没有信号口时是空。
+    pub fn vault_signal_level(&self, pos: BlockPos) -> Option<u8> {
+        let factory = &self.industry.shop.factory;
+        let mut all = self.vault_signals.levels(&self.vault_towers, factory);
+        all.find(|&(p, _)| p == pos).map(|(_, level)| level)
     }
 
     /// 电路给 `pos` 某面的读数如果归某个站点，交给它并返回真。

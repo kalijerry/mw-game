@@ -24,6 +24,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod blocks;
+mod supply;
 mod vault_apply;
 mod web;
 pub(in crate::authority) use vault_apply::current_rev;
@@ -46,6 +47,17 @@ pub(in crate::authority) const VAULT_JOURNAL: &str = "base:authority-vault";
 const REV_STATE: &str = "authority-vault-rev";
 
 impl FactoryHost {
+    /// 下一张库网订单的号；没有库网时为零。
+    pub(in crate::authority) fn vault_next_order(&self) -> u64 {
+        self.vault.as_ref().map_or(0, |v| v.net.next_order_id())
+    }
+
+    /// 取走做完的库网订单号。
+    pub(in crate::authority) fn take_finished_orders(&mut self) -> Vec<u64> {
+        let vault = self.vault.as_mut();
+        vault.map_or_else(Vec::new, |v| v.net.take_finished_orders())
+    }
+
     /// 装配计划带库网包时建库网。存档域读不出就不装配，免得下次存档把原数据写成空的。
     pub(super) fn open_vault(
         &mut self,
@@ -60,6 +72,12 @@ impl FactoryHost {
         // 与工厂同一张物品表另取一份，编号一致。
         let items = tables.items.fresh();
         let mut net = VaultNet::new(registry);
+        // 旧档的装配卡自带产物，暂停工作台配方后也要阻止新订单继续消耗三档箱子。
+        if let Some(id) = items.id("pack_linked") {
+            if tables.recipes.makers(id).is_empty() {
+                net.suspend_assembly(id);
+            }
+        }
         let mut failed = net.load_state(store, &items);
         let rev = match store.read_state(REV_STATE) {
             Ok(None) => 0,

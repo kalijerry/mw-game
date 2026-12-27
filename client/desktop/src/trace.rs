@@ -5,7 +5,7 @@
 mod away;
 mod net;
 
-pub use away::{begin, hidden, waited};
+pub use away::{begin, entered, hidden, waited};
 
 use mw_graphics::{MemoryProbe, Renderer};
 use mw_net::Traffic;
@@ -37,12 +37,13 @@ pub fn stop() {
     trace::set_recording(false);
 }
 
-/// 每帧展示后调用一次。
-pub fn frame() {
+/// 每帧展示后调用一次。返回这一帧主动等待的纳秒数。
+pub fn frame() -> u64 {
     let idle = away::take();
     if let Some(mut flight) = FLIGHT.get().and_then(|f| f.lock().ok()) {
         flight.frame(trace::frame().map(|ns| ns.saturating_sub(idle)));
     }
+    idle
 }
 
 /// 内存、显存和区块数每隔这么久取一次样。

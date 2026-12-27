@@ -1,0 +1,188 @@
+{
+  "name": "电气",
+  "kind": "时代",
+  "written": 0,
+  "measured": "从成品开局跑 4 个种子，1 个做过二级发电机，其余停在备料",
+  "gaps": [
+    "铝一步从黏土电解",
+    "石油产物只有几处要",
+    "没有本时代的电子元件"
+  ],
+  "blocks": [
+    {
+      "name": "发电与配电",
+      "chain": "发电机 → 升压 → 电缆 → 降压 → 分回路和保险",
+      "quests": {"step": 14, "process": 14, "line": 12, "plant": 2},
+      "state": "部分",
+      "issue": 4789
+    },
+    {
+      "name": "铝",
+      "chain": "铝土矿 → 碱溶 → 沉淀 → 煅烧 → 熔盐电解，赤泥另走",
+      "quests": {"step": 8, "process": 14, "line": 10, "plant": 2},
+      "state": "部分",
+      "issue": 4837
+    },
+    {
+      "name": "橡胶与绝缘",
+      "chain": "胶汁或石油 → 生胶 → 硫化 → 电缆包覆和密封件",
+      "quests": {"step": 12, "process": 16, "line": 10, "plant": 1},
+      "state": "部分",
+      "issue": 4838
+    },
+    {
+      "name": "真空管",
+      "chain": "玻壳 → 灯丝 → 抽真空 → 封装 → 老化筛选",
+      "quests": {"step": 12, "process": 16, "line": 12, "plant": 1},
+      "state": "部分",
+      "issue": 4839
+    },
+    {
+      "name": "石油进主线",
+      "chain": "钻采 → 脱盐 → 常压分馏 → 裂解 → 燃料和化工原料",
+      "quests": {"step": 11, "process": 18, "line": 19, "plant": 4},
+      "state": "部分",
+      "issue": 4877
+    },
+    {
+      "name": "过滤、信号与集中看管",
+      "chain": "过滤 → 信号联锁 → 全厂停工原因一处看完",
+      "quests": {"step": 14, "process": 14, "line": 14, "plant": 3},
+      "state": "部分",
+      "issue": 4840
+    },
+    {
+      "name": "不锈钢与电热合金",
+      "chain": "铬铁和镍铁 → 精炼脱碳 → 不锈钢；镍铬丝 → 电炉升温",
+      "quests": {"step": 15, "process": 20, "line": 16, "plant": 2},
+      "state": "部分",
+      "issue": 4877
+    },
+    {
+      "name": "硅钢与铁芯",
+      "chain": "硅铁合金 → 热轧 → 冷轧 → 退火取向 → 冲片 → 叠装",
+      "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5205
+    },
+    {
+      "name": "绕组与绝缘",
+      "chain": "铜线或铝线 → 漆包 → 绕线 → 浸漆 → 烘干 → 匝间测试",
+      "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5205
+    },
+    {
+      "name": "电机与电磁设备",
+      "chain": "定转子装配 → 平衡 → 试车 → 单机驱动、磁选、电磁吊",
+      "quests": {"step": 6, "process": 6, "line": 5, "plant": 1},
+      "state": "没有",
+      "issue": 5205
+    },
+    {
+      "name": "前处理",
+      "chain": "脱脂 → 酸洗 → 水洗 → 活化",
+      "quests": {"step": 4, "process": 6, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5206
+    },
+    {
+      "name": "镀层与氧化",
+      "chain": "镀锌、镀镍、镀铬、铝阳极氧化 → 封孔 → 检测厚度",
+      "quests": {"step": 6, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5206
+    },
+    {
+      "name": "漂洗与含铬废水",
+      "chain": "逆流漂洗 → 离子回收 → 还原 → 沉淀 → 压滤",
+      "quests": {"step": 3, "process": 7, "line": 3, "plant": 1},
+      "state": "没有",
+      "issue": 5206
+    },
+    {
+      "name": "循环冷却水",
+      "chain": "补水软化 → 水池 → 泵 → 换热 → 冷却塔 → 排污",
+      "quests": {"step": 4, "process": 6, "line": 3, "plant": 1},
+      "state": "没有",
+      "issue": 5207
+    },
+    {
+      "name": "制冷循环",
+      "chain": "压缩 → 冷凝 → 节流 → 蒸发，冷媒充注和回收",
+      "quests": {"step": 4, "process": 7, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5207
+    },
+    {
+      "name": "冷量用户",
+      "chain": "盐水冷冻、热锭急冷、反应控温、冷库",
+      "quests": {"step": 6, "process": 8, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5207
+    },
+    {
+      "name": "勘探与钻井",
+      "chain": "物探 → 选井位 → 配泥浆 → 换钻头 → 下套管 → 固井",
+      "quests": {"step": 6, "process": 8, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5208
+    },
+    {
+      "name": "采油与增产",
+      "chain": "自喷 → 抽油 → 注水、气举、压裂 → 封井",
+      "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5208
+    },
+    {
+      "name": "分离与集输",
+      "chain": "油气水三相分离 → 脱水 → 伴生气处理 → 管道外输",
+      "quests": {"step": 4, "process": 8, "line": 5, "plant": 1},
+      "state": "没有",
+      "issue": 5208
+    },
+    {
+      "name": "敏感元件与仪表",
+      "chain": "热电偶、压力膜盒、孔板 → 表头 → 标定",
+      "quests": {"step": 6, "process": 6, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5277
+    },
+    {
+      "name": "继电逻辑与调节",
+      "chain": "继电器组 → 定时、计数 → 比例积分调节器 → 调节阀",
+      "quests": {"step": 5, "process": 6, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5277
+    },
+    {
+      "name": "控制室与连锁",
+      "chain": "仪表盘 → 记录仪 → 报警分级 → 安全联锁 → 自动开停车",
+      "quests": {"step": 4, "process": 4, "line": 7, "plant": 1},
+      "state": "没有",
+      "issue": 5277
+    },
+    {
+      "name": "催化炼制",
+      "chain": "催化裂化 → 重整 → 烷基化 → 调和，催化剂烧焦再生",
+      "quests": {"step": 4, "process": 7, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5280
+    },
+    {
+      "name": "特种钢精炼",
+      "chain": "氩氧脱碳 → 真空脱气 → 连铸 → 控轧 → 热处理",
+      "quests": {"step": 4, "process": 7, "line": 4, "plant": 1},
+      "state": "没有",
+      "issue": 5280
+    },
+    {
+      "name": "合成气与氯平衡",
+      "chain": "变换 → 脱碳 → 甲烷化或制醇；氯、碱、盐酸互相消纳",
+      "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5280
+    }
+  ]
+}

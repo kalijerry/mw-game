@@ -52,6 +52,20 @@ def freight_tiles():
             "voyage_cargo_console": console, "voyage_rail": rail, "voyage_pod": pod}
 
 
+def reef_tiles():
+    """The three energy clusters of the reefs."""
+    out = {}
+    for name, ramp, seed in (("crystal", GLOW, 915), ("slag", AMBER, 916), ("tundra", STEEL, 917)):
+        cluster = _plate(STEEL, seed, 0.2)
+        for y in range(TILE):
+            for x in range(TILE):
+                d = abs(x - 7.5) + abs(y - 7.5) * 0.7
+                if d < 6:
+                    cluster.putpixel((x, y), ramp[4] if d < 2 else ramp[2 + int(d) % 2])
+        out[f"energy_cluster_{name}"] = cluster
+    return out
+
+
 def voyage_tiles():
     pad = _plate(STEEL, 901, 0.35)
     for i in range(2, TILE - 2):  # hazard marks along the diagonals
@@ -85,7 +99,18 @@ def voyage_tiles():
             d = abs(x - 7.5) + abs(y - 7.5)
             if d < 7:
                 beacon.putpixel((x, y), GLOW[4] if d < 3 else GLOW[2 + int(d) % 2])
-    return {"voyage_pad": pad, "voyage_console": console, "voyage_tank": tank, "voyage_hull": hull,
+    near, deep = console.copy(), console.copy()
+    for x in range(3, 13):  # a coloured band tells the three consoles apart
+        near.putpixel((x, 2), GLOW[4])
+        deep.putpixel((x, 2), AMBER[4])
+        deep.putpixel((x, 10), AMBER[4])
+    reef = console.copy()
+    for x in range(3, 13):
+        reef.putpixel((x, 2), COPPER[4])
+        reef.putpixel((x, 10), GLOW[4])
+    return {"voyage_console_near": near, "voyage_console_deep": deep, "voyage_console_reef": reef,
+            **reef_tiles(),
+            "voyage_pad": pad, "voyage_console": console, "voyage_tank": tank, "voyage_hull": hull,
             "voyage_nose": nose, "voyage_beacon": beacon, **freight_tiles()}
 
 

@@ -1,0 +1,18 @@
+# 按主题登记新内容
+
+每个主题一个文件 `<主题>.json`（小写英文加下划线），只写自己的。没有的字段不用写。新增文件不用改任何代码。
+
+```json
+{
+  "names": { "物品键": "中文名" },
+  "retired": ["不再登记成物品的键"],
+  "unbuilt": ["停用且连方块也不登记的键"],
+  "flare": ["火炬烧掉的气体或油类"],
+  "dump_fluids": ["处理炉处理的废液"],
+  "dump_items": ["处理炉处理的固体"],
+  "fluids": ["新流体键"],
+  "fluid_recipes": [{ "key": "配方名", "station": "工位", "inputs": [["water", 1000]], "outputs": [["steam", 1000]], "time_ms": 4000, "energy": 0 }]
+}
+```
+
+键不带 `base:` 前缀。新条目不要再往 `data/names-zh.json`、`data/disposal.json`、`data/fluids.json` 和 `src/shard_items/retired.rs` 里加；改、删已有条目仍在原处改。同一个键登记两次（两个主题之间，或和主表之间）会在读取和单元测试里报错。

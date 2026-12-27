@@ -11,6 +11,7 @@ mw-core = { workspace = true, features = ["client-i18n"] }
 mw-filter.workspace = true
 mw-items.workspace = true
 mw-keymap.workspace = true
+mw-quest = { path = "../mw-quest" }
 serde.workspace = true
 serde_json.workspace = true
 

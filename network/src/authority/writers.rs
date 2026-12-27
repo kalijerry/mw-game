@@ -34,6 +34,10 @@ pub(super) const HUSBANDRY: u64 = u64::MAX - 12;
 pub(super) const CASTING: u64 = u64::MAX - 13;
 /// 底座主线（炽隙安全返程门与晶柱掩码同步）。
 pub(super) const MAINLINE: u64 = u64::MAX - 14;
+/// 万象仪的核心与复制。
+pub(super) const OMNI: u64 = u64::MAX - 15;
+/// 库网之间的物料胶囊。
+pub(super) const SUPPLY: u64 = u64::MAX - 16;
 
 #[cfg(test)]
 mod tests {
@@ -55,6 +59,8 @@ mod tests {
             super::HUSBANDRY,
             super::CASTING,
             super::MAINLINE,
+            super::OMNI,
+            super::SUPPLY,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

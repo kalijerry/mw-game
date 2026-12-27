@@ -12,6 +12,7 @@ use std::{
 };
 
 /// 带朝向的放置：服务端按被点击的方块、命中面和放置环境选状态族变体（楼梯、台阶、朝向方块）。
+/// 预测挖掘（目标是空气）时带着它，表示按住了连锁键。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RemoteClick {
     /// 被点击方块的世界坐标；放置位置是它 `face` 面的相邻格。

@@ -2,9 +2,18 @@
 
 use mw_items::{Catalog, DataError};
 
+mod cable;
+mod core_fuel;
+mod electric_process;
+pub(crate) use electric_process::electric_byproducts;
 mod generator;
 mod hauling;
+mod insulation;
+mod photomask;
+mod stainless;
+mod vault_ordering;
 mod vault_silicon;
+mod wafer_scrap;
 
 /// 逐组替换。缺新材料的组保持原样，所以只装部分内容时仍做得出来。
 pub(super) fn apply(
@@ -12,6 +21,14 @@ pub(super) fn apply(
     exists: &impl Fn(&str) -> bool,
 ) -> Result<(), DataError> {
     vault_silicon::press_from_boules(catalog, exists)?;
+    vault_ordering::wait_for_chips(catalog, exists)?;
+    core_fuel::fill_with_uranium(catalog, exists)?;
+    photomask::coat_blanks(catalog, exists)?;
+    wafer_scrap::crush_fines(catalog, exists)?;
     generator::wait_for_brass(catalog, exists)?;
+    cable::wait_for_brass(catalog, exists)?;
+    insulation::wait_for_rubber(catalog, exists)?;
+    electric_process::split_steps(catalog, exists)?;
+    stainless::refine_stainless(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }

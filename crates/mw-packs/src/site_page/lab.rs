@@ -146,13 +146,14 @@ pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
             ),
         ],
         actions: vec![
-            act("power_on", "power", "32 64"),
+            act("power_on", "power", "32 200"),
             act("power_off", "power", "0 0"),
             act("nutrient_on", "nutrient", "true"),
             act("nutrient_off", "nutrient", "false"),
         ],
     };
     page.actions.extend(supplies);
+    super::lab_parts::describe(view, &mut page);
     let specimen = view.specimen();
     let sex = match &specimen {
         Some((true, _)) => "queen",

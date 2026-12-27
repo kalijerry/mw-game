@@ -20,6 +20,10 @@ pub mod camera;
 mod combat;
 #[cfg(feature = "blocks")]
 pub mod command_post;
+pub mod edition;
+/// 从原料出发推算做得出什么，给宿主的可达性测试用。
+#[cfg(feature = "machine")]
+pub use mw_content::survival;
 #[cfg(feature = "endgame")]
 mod endgame;
 /// 废城探险固定地图：生成阶段与站点类型，供宿主接线（受独立 `expedition` 特性门控）。
@@ -48,6 +52,8 @@ mod magic;
 #[cfg(feature = "magic")]
 pub mod magic_progress;
 mod physics;
+/// 任务书的默认章节与规则类型。
+pub mod quests;
 #[cfg(feature = "magic")]
 mod quiet;
 #[cfg(feature = "blocks")]
@@ -78,12 +84,13 @@ pub mod vehicle;
 mod worldext;
 
 pub use builtin::builtin;
+pub use edition::Edition;
 pub use gate::{LabView, PlaceRules, TeamView};
 pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 #[cfg(feature = "logistics")]
 pub use logistics::{register_drawer_blocks, register_frequency_chest};
 #[cfg(feature = "machine")]
-pub use machine::register_machine_bodies;
+pub use machine::{grindstone_products, register_machine_bodies, GRINDSTONE};
 #[cfg(feature = "magic")]
 pub use magic_progress::{
     magic_victory_snapshot, magic_warp_view, verify_base_spectra_no_arbitrage,
@@ -93,13 +100,18 @@ pub use magic_progress::{
 #[cfg(feature = "blocks")]
 pub use mw_mod_blocks::puzzles::site::{PuzzleView, PUZZLE_ID};
 #[cfg(feature = "culture")]
-pub use mw_mod_culture::{CultureView, CULTURE_ID as LAB_ID};
+pub use mw_mod_culture::{
+    CultureView, Part as LabPart, CULTURE_ID as LAB_ID, PART_BLOCKS as LAB_PARTS,
+};
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。
 #[cfg(feature = "farm")]
 pub use mw_mod_farm::{
     FarmDeviceView, FarmManagerView, GreenhouseView, DEVICE_PROBES, FARM_DEVICES_ID,
     FARM_MANAGER_ID, FRAME_BLOCK, GREENHOUSE_STATION_ID,
 };
+/// 谐木苗床。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::garden::{Garden, GARDEN_ID};
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
     AltarView, BeamView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID,
@@ -175,16 +187,20 @@ pub use physics::{apply_pack_physics, PackPhysics};
 #[cfg(feature = "magic")]
 pub use quiet::{bounty_zones, quiet_zones, wet_zones};
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
+#[cfg(all(feature = "machine", feature = "powerplant"))]
+pub use site_page::add_machine_rows;
 #[cfg(feature = "machine")]
 pub use site_page::endgame_page;
 #[cfg(feature = "plant")]
 pub use site_page::{
-    bay_page, compute_page, dock_page, gap_cell, launch_page, lone_page, piece_page, plant_page,
-    SWITCH_OFF, SWITCH_ON,
+    bay_page, beam_page, compute_page, dock_page, gap_cell, launch_page, lone_page, piece_page,
+    plant_page, SWITCH_OFF, SWITCH_ON,
 };
+#[cfg(feature = "machine")]
+pub use site_page::{depot_page, works_page};
 pub use site_page::{
-    describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
-    SiteValue,
+    describe_site, has_site_page, parse_draw, parse_put, parse_take, site_action, SiteAction,
+    SitePage, SiteValue,
 };
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_core, parse_station_valve, part_page, station_page, SCRAM_ALL};

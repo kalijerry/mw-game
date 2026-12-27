@@ -39,6 +39,11 @@ pub trait PastureHost {
     fn wild_ground(&self, pos: PenPos) -> bool {
         self.cell(pos) == Some(Cell::Grass)
     }
+    /// 打光了的群能不能在 `pos` 补回来：宿主按昼夜和离人远近决定。默认不补。
+    fn restock_spot(&self, pos: PenPos) -> bool {
+        let _ = pos;
+        false
+    }
     /// 当前活动的、未被牧场之外归属的生物。已绑定的编号由牧场自行排除。
     fn strays(&self) -> Vec<Stray>;
     /// 生成一只新生物，成功返回编号。

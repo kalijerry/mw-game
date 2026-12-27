@@ -11,6 +11,8 @@ mod apiary;
 mod bay;
 #[cfg(feature = "magic")]
 mod beam;
+#[cfg(feature = "plant")]
+mod beamline;
 mod blocks;
 #[cfg(feature = "magic")]
 mod charger;
@@ -25,7 +27,11 @@ mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
 #[cfg(feature = "magic")]
+mod garden;
+#[cfg(feature = "magic")]
 mod generator;
+#[cfg(feature = "machine")]
+mod gravity;
 #[cfg(feature = "farm")]
 mod greenhouse;
 #[cfg(feature = "research")]
@@ -36,6 +42,8 @@ mod infusion;
 mod kitchen;
 #[cfg(feature = "culture")]
 mod lab;
+#[cfg(feature = "culture")]
+mod lab_parts;
 #[cfg(feature = "magic")]
 mod lattice;
 #[cfg(feature = "plant")]
@@ -46,6 +54,8 @@ mod life;
 mod magic;
 #[cfg(feature = "magic")]
 mod magic_net;
+#[cfg(all(feature = "machine", feature = "powerplant"))]
+mod overview;
 #[cfg(feature = "powerplant")]
 mod part;
 #[cfg(feature = "plant")]
@@ -62,10 +72,16 @@ mod research;
 mod station;
 #[cfg(feature = "magic")]
 mod textile;
+#[cfg(feature = "machine")]
+mod warp_gate;
 mod wire;
+#[cfg(feature = "machine")]
+mod works;
 
 #[cfg(feature = "plant")]
 pub use bay::bay_page;
+#[cfg(feature = "plant")]
+pub use beamline::beam_page;
 pub use blocks::has_site_page;
 #[cfg(feature = "plant")]
 pub use compute::compute_page;
@@ -75,6 +91,8 @@ pub use dock::dock_page;
 pub use endgame::endgame_page;
 #[cfg(feature = "plant")]
 pub use launch::launch_page;
+#[cfg(all(feature = "machine", feature = "powerplant"))]
+pub use overview::add_machine_rows;
 #[cfg(feature = "powerplant")]
 pub use part::part_page;
 #[cfg(feature = "plant")]
@@ -83,6 +101,8 @@ pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
 pub use plant::{gap_cell, plant_page};
 #[cfg(feature = "powerplant")]
 pub use station::{parse_station_core, parse_station_valve, station_page, SCRAM_ALL};
+#[cfg(feature = "machine")]
+pub use works::{depot_page, works_page};
 
 use mw_runtime::{Coord, World};
 use std::borrow::Cow;
@@ -127,16 +147,34 @@ pub struct SitePage {
 /// 取出按钮的键前缀，后接 `物品名:件数`。客户端据此发工厂的取出命令，不走站点命令。
 pub const TAKE_PREFIX: &str = "take:";
 
+/// 取回按钮的键前缀，后接 `物品名:件数`：把机器里还没用掉的料拿回来，客户端据此发工厂的取回命令。
+pub const DRAW_PREFIX: &str = "draw:";
+
+fn moves(verb: &str, item: &str, n: u32) -> SiteAction {
+    SiteAction {
+        key: format!("{verb}{item}:{n}").into(),
+        target: "".into(),
+        op: "".into(),
+        args: "".into(),
+    }
+}
+
 impl SitePage {
+    /// 列一个放入按钮，一次放 `n` 件。
+    pub(crate) fn add_put(&mut self, item: &str, n: u32) {
+        self.actions.push(moves("put:", item, n));
+    }
+
+    /// 把机器里还没用掉的料列到页面上，每种一个取回按钮。
+    pub fn add_held(&mut self, held: &[(String, u32)]) {
+        let rows = held.iter().map(|(item, n)| moves(DRAW_PREFIX, item, *n));
+        self.actions.extend(rows);
+    }
+
     /// 把出货盘的内容列到页面上，每种一个取出按钮。
     pub fn add_stock(&mut self, stock: &[(String, u32)]) {
         for (item, n) in stock {
-            self.actions.push(SiteAction {
-                key: format!("{TAKE_PREFIX}{item}:{n}").into(),
-                target: "".into(),
-                op: "".into(),
-                args: "".into(),
-            });
+            self.actions.push(moves(TAKE_PREFIX, item, *n));
         }
     }
 }
@@ -150,6 +188,12 @@ pub fn parse_put(key: &str) -> Option<(&str, u32)> {
 /// 解开取出按钮的键。
 pub fn parse_take(key: &str) -> Option<(&str, u32)> {
     let (item, n) = key.strip_prefix(TAKE_PREFIX)?.rsplit_once(':')?;
+    Some((item, n.parse().ok()?))
+}
+
+/// 解开取回按钮的键。
+pub fn parse_draw(key: &str) -> Option<(&str, u32)> {
+    let (item, n) = key.strip_prefix(DRAW_PREFIX)?.rsplit_once(':')?;
     Some((item, n.parse().ok()?))
 }
 
@@ -181,6 +225,10 @@ pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = generator::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = garden::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

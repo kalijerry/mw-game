@@ -117,5 +117,8 @@ fn gauges(part: PlantPart, plant: &Plant, ids: &Ids) -> Vec<(Gauge, u64)> {
             let held = u64::from(ports.fluid_in(Role::FluidIn, fluid("water")));
             vec![(Gauge::WaterHeld, held)]
         }
+        PlantPart::CellStack | PlantPart::CellStackHigh => {
+            vec![(Gauge::Output, plant.meter.rate())]
+        }
     }
 }

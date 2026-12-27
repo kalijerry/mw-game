@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod assay;
 pub mod bed;
 pub mod blocks;
 pub mod bucket;
@@ -10,6 +11,7 @@ pub mod casting_bed;
 pub mod charge;
 pub mod construction;
 pub mod crafter;
+pub mod deposit;
 pub mod doors;
 pub mod enchant;
 pub mod fishing;
@@ -20,6 +22,8 @@ pub mod layout_card;
 pub mod mainline_blocks;
 pub mod mapping;
 pub mod mapping_ores;
+mod mapping_trees;
+pub mod omni;
 pub mod opening;
 pub mod rail;
 mod signal_names;

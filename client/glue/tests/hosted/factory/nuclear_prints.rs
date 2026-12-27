@@ -112,7 +112,9 @@ fn switchyard_pauses_when_short_and_finishes_when_restocked() {
     let total: u32 = need.values().sum();
     // 故意扣留第一种材料，确认缺料时停下等料。
     let (&held_item, &held_count) = need.iter().next().unwrap();
-    let mut slot = 0;
+    // 工程仓第一格放施工机器人。
+    fill(b, depot, mw_crew::BUILDER_ITEM, 1);
+    let mut slot = 1;
     let mut put = |b: &mut Stepper, item, mut left: u32| {
         let key = b.items.get(item).key.clone();
         while left > 0 {

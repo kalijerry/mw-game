@@ -22,6 +22,7 @@ mod loose;
 mod loose_more_tests;
 #[cfg(test)]
 mod loose_tests;
+mod odometer;
 mod relic;
 mod ring_edit;
 #[cfg(test)]
@@ -33,6 +34,7 @@ mod store;
 mod strays;
 #[cfg(test)]
 mod tests;
+mod travel;
 mod work;
 mod works;
 mod yard;
@@ -85,6 +87,8 @@ pub(super) struct Decks {
     /// 日志或存档里已经有的环。
     logged: BTreeSet<SpaceKey>,
     ledger: SaveLedger,
+    /// 里程与运货记账，见 `travel`。
+    pub(super) travel: travel::Log,
     /// 车队；第一次用到时才建，见 [`Decks::ready`]。
     pub(super) yard: Option<yard::Yard>,
     /// 每次方块变化加一，日志重放据此判断一条记录算没算进存档。

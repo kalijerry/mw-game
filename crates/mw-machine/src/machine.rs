@@ -90,6 +90,8 @@ pub struct Machine {
     pub(crate) paused: bool,
     /// 旁边缺配套，见 [`Machine::set_unserved`]；不入档，宿主按自己的状态设定。
     pub(crate) unserved: bool,
+    /// 被调度控制器停着；不入档，由控制器按自己的状态设定。
+    pub(crate) held: bool,
     /// 一批最多并成几份配方，见 [`Machine::set_bulk`]；不入档，宿主按自己的状态设定。
     pub(crate) bulk: u32,
     /// 见 [`Machine::set_haste`]。
@@ -134,6 +136,7 @@ impl Machine {
             signal_open: None,
             paused: false,
             unserved: false,
+            held: false,
             bulk: 1,
             haste_pct: 0,
         }

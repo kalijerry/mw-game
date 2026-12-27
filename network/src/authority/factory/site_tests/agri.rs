@@ -122,14 +122,14 @@ fn farm_device_tray_protects_full_bag_and_serializes_concurrent_takes() {
     ]);
     let revs = BTreeMap::from([([0, 0, 0], 1)]);
     let host = st.factory.as_mut().unwrap();
-    // 汁嘴每 10 分钟出 1/4 份树液，40 分钟凑满 1 件 resin。
+    // 汁嘴每 10 分钟出 1/4 份树液，40 分钟凑满 1 件枫糖浆。
     host.step(&snap, &revs, 2_400_000).unwrap();
     let at = [TERMINAL.x, TERMINAL.y, TERMINAL.z];
     let page = mw_packs::SitePage::decode(&host.window_data(at).unwrap()).unwrap();
-    assert!(page.actions.iter().any(|a| a.key == "take:resin:1"));
+    assert!(page.actions.iter().any(|a| a.key == "take:syrup_maple:1"));
     assert_eq!(
         host.state_mut().site_tray(TERMINAL),
-        vec![("resin".into(), 1)]
+        vec![("syrup_maple".into(), 1)]
     );
 
     let p1 = PlayerId(11);
@@ -155,13 +155,13 @@ fn farm_device_tray_protects_full_bag_and_serializes_concurrent_takes() {
         &mut st,
         &t1,
         (p1, OpId(1), Digest(1)),
-        &take_cmd(TERMINAL, "resin", 1, 0),
+        &take_cmd(TERMINAL, "syrup_maple", 1, 0),
         10,
     );
     assert!(denied.is_err(), "满包必须拒绝取出");
     assert_eq!(
         st.factory.as_mut().unwrap().state_mut().site_tray(TERMINAL),
-        vec![("resin".into(), 1)],
+        vec![("syrup_maple".into(), 1)],
         "满包失败不能吞物"
     );
 
@@ -176,7 +176,7 @@ fn farm_device_tray_protects_full_bag_and_serializes_concurrent_takes() {
         &mut st,
         &t1,
         (p1, OpId(2), Digest(2)),
-        &take_cmd(TERMINAL, "resin", 1, 0),
+        &take_cmd(TERMINAL, "syrup_maple", 1, 0),
         20,
     );
     assert!(first.is_ok(), "玩家 1 应成功取走: {first:?}");
@@ -185,12 +185,14 @@ fn farm_device_tray_protects_full_bag_and_serializes_concurrent_takes() {
         &mut st,
         &t2,
         (p2, OpId(1), Digest(3)),
-        &take_cmd(TERMINAL, "resin", 1, 0),
+        &take_cmd(TERMINAL, "syrup_maple", 1, 0),
         21,
     );
     assert!(second.is_err(), "玩家 2 争抢已空出货盘必须被拒");
-    let resin = st.players.registry().id("resin").unwrap();
-    let c1 = st.players.core(p1).unwrap().active().inv.count(resin);
-    let c2 = st.players.core(p2).unwrap().active().inv.count(resin);
+    let syrup = st.players.registry().id("syrup_maple").unwrap();
+    let c1 = st.players.core(p1).unwrap().active().inv.count(syrup);
+    let c2 = st.players.core(p2).unwrap().active().inv.count(syrup);
     assert_eq!((c1, c2), (1, 0));
 }
+
+mod hopper;

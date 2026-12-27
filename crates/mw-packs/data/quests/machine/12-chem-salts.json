@@ -1,0 +1,1186 @@
+{
+ "chapters": [
+  {
+   "id": "machine:chem_salts",
+   "title": {
+    "zh": "酸碱盐",
+    "en": "Acids, alkali and salt"
+   },
+   "group": {
+    "zh": "化工",
+    "en": "Chemistry"
+   },
+   "icon": "lye",
+   "order": 110
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:salt_cell",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "盐水电解槽",
+    "en": "Brine cell"
+   },
+   "desc": {
+    "zh": "三档电解槽管蒸盐、溶盐和电解盐水。氯和氢从流体口走，先想好各接到哪里。",
+    "en": "The tier 3 electrolyzer evaporates, dissolves and electrolyzes salt. Plan where chlorine and hydrogen go."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "electrolyzer_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:sea_salt",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "蒸水取盐",
+    "en": "Salt from water"
+   },
+   "desc": {
+    "zh": "电解槽蒸干水得到盐，顺带出氯化镁。盐溶回水里就是盐水。",
+    "en": "Evaporating water gives salt and some magnesium chloride. Dissolved again, the salt becomes brine."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:salt_cell"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "salt",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "machine:first_lye",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "盐水出碱",
+    "en": "Lye from brine"
+   },
+   "desc": {
+    "zh": "电解盐水一次得氯、氢和碱块。氯和氢合成氯化氢，再溶水就是盐酸。",
+    "en": "Electrolyzing brine yields chlorine, hydrogen and lye. The two gases make hydrogen chloride, then acid."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:sea_salt"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:lye",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:magnesium_salt",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "别扔氯化镁",
+    "en": "Keep the magnesium chloride"
+   },
+   "desc": {
+    "zh": "晒盐的副产可以电解回收镁和氯，钛的还原要用镁。",
+    "en": "The by-product electrolyzes back into magnesium and chlorine; titanium reduction needs that magnesium."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:sea_salt"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "magnesium_chloride",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "machine:brine_hall",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "电解槽成排",
+    "en": "A row of cells"
+   },
+   "desc": {
+    "zh": "一台槽溶盐和电解轮着做供不上。多放几台，溶盐和电解分开。",
+    "en": "One cell cannot alternate fast enough. Add more and split dissolving from electrolysis."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:first_lye"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:brine",
+     "count": 32000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:lye_supply",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "长期交碱",
+    "en": "Standing lye order"
+   },
+   "desc": {
+    "zh": "碱稳定产出后定期交一批，顺便看出哪一级在断料。",
+    "en": "Ship lye in batches once it flows; a late batch shows which stage is starved."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:brine_hall"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "lye",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ]
+  },
+  {
+   "id": "machine:reactor",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "化工控制器",
+    "en": "Chemical controller"
+   },
+   "desc": {
+    "zh": "酸和氨都在它上面做：料走流体口，固体料放物品槽。",
+    "en": "Acids and ammonia are made here: fluids through ports, solids through the item slot."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "chem_controller_t2",
+      "chem_controller_t3",
+      "chem_controller_t4",
+      "chem_controller_t5",
+      "chem_controller_t6"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:sulfur_feed",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "备硫",
+    "en": "Sulfur supply"
+   },
+   "desc": {
+    "zh": "硫矿石、硫块、硫粉都能加氧烧成二氧化硫。硫块是铜厂的副产，硫粉和硫块比直接烧矿石省氧省时。",
+    "en": "Sulfur ore, sulfur or sulfur dust burn in oxygen to sulfur dioxide. Sulfur, a copper by-product, and its dust are cheaper to burn than ore."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:reactor"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "powder_sulfur",
+      "sulfur",
+      "ore_sulfur"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "machine:contact_catalyst",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "催化剂",
+    "en": "Catalyst"
+   },
+   "desc": {
+    "zh": "接触法制硫酸和合成氨都耗催化剂，一批反应用掉一个。",
+    "en": "Contact sulfuric acid and ammonia synthesis each use up one catalyst per batch."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "machine:reactor"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "catalyst",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:acid_etching",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "硫酸蚀刻线",
+    "en": "Acid etching"
+   },
+   "desc": {
+    "zh": "电路板厂的蚀刻线吃硫酸。先把二氧化硫、水和催化剂接成硫酸。",
+    "en": "The board plant's etcher drinks sulfuric acid. Turn sulfur dioxide, water and catalyst into it first."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:sulfur_feed",
+    "machine:contact_catalyst"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "pcb_etcher_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:acid_copper",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "硫酸铜电解",
+    "en": "Acid copper cells"
+   },
+   "desc": {
+    "zh": "四档铜电解槽要持续进硫酸，和蚀刻线抢同一套酸。",
+    "en": "The tier 4 copper cell needs a steady acid feed, competing with the etcher for the same supply."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "machine:sulfur_feed",
+    "machine:contact_catalyst"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "copper_cell_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:make_brine",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "第一槽盐水",
+    "en": "First brine"
+   },
+   "desc": {
+    "zh": "一份盐加一千毫升水溶成一千毫升盐水，接下来进同档电解槽。",
+    "en": "One salt and 1000 mL water give 1000 mL brine, ready for an electrolyzer of the same tier."
+   },
+   "pos": [
+    1,
+    -1
+   ],
+   "requires": [
+    "machine:sea_salt"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:brine",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:make_chlorine",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "收住氯气",
+    "en": "Catch the chlorine"
+   },
+   "desc": {
+    "zh": "盐水电解出等量的氯和氢。两个出口都要有去处，任一满了整槽停机。",
+    "en": "Brine splits into equal chlorine and hydrogen. Both outlets need somewhere to go or the cell stops."
+   },
+   "pos": [
+    2,
+    -1
+   ],
+   "requires": [
+    "machine:make_brine"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:chlorine",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:make_hcl_gas",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "合成氯化氢",
+    "en": "Burn to hydrogen chloride"
+   },
+   "desc": {
+    "zh": "氯和氢一比一进化工控制器。盐水电解的两股气正好配平。",
+    "en": "Chlorine and hydrogen go one to one into the chemical controller; brine electrolysis supplies both evenly."
+   },
+   "pos": [
+    3,
+    -1
+   ],
+   "requires": [
+    "machine:make_chlorine",
+    "machine:reactor"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrogen_chloride",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:make_hcl",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "盐酸",
+    "en": "Hydrochloric acid"
+   },
+   "desc": {
+    "zh": "氯化氢溶进等量的水得盐酸，是浸出金属的酸。",
+    "en": "Hydrogen chloride dissolved in equal water gives hydrochloric acid, the leaching acid for metals."
+   },
+   "pos": [
+    4,
+    -1
+   ],
+   "requires": [
+    "machine:make_hcl_gas"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrochloric_acid",
+     "count": 8000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:make_so2",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "烧硫",
+    "en": "Burn sulfur"
+   },
+   "desc": {
+    "zh": "硫料加氧烧成二氧化硫。氧从空分机或电解水来。",
+    "en": "Sulfur feed burns in oxygen to sulfur dioxide; oxygen comes from air separation or water splitting."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "machine:sulfur_feed"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:sulfur_dioxide",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:make_sulfuric",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "接触法出酸",
+    "en": "Contact acid"
+   },
+   "desc": {
+    "zh": "二氧化硫四份、水两份加一个催化剂出硫酸四份。蚀刻和铜电解都等它。",
+    "en": "Four parts sulfur dioxide, two water and one catalyst give four parts acid for etching and copper cells."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "machine:make_so2",
+    "machine:contact_catalyst"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:sulfuric_acid",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:sulfuric_supply",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "硫酸不断线",
+    "en": "Keep the acid coming"
+   },
+   "desc": {
+    "zh": "蚀刻、铜电解和硝化一起抢酸时，硫、氧、水和催化剂哪样先断就补哪样。",
+    "en": "When etching, copper and nitration share acid, watch which of sulfur, oxygen, water or catalyst runs out."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "machine:make_sulfuric"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:sulfuric_acid",
+     "count": 64000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sulfur",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:magnesium_recovery",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "电解回收镁",
+    "en": "Recover magnesium"
+   },
+   "desc": {
+    "zh": "四份氯化镁电解回三份镁和一些氯气，镁拿去还原钛，氯回到氯线。",
+    "en": "Four magnesium chloride give back three magnesium and some chlorine for titanium and the chlorine line."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:magnesium_salt"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:magnesium",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ]
+  },
+  {
+   "id": "machine:catalyst_supply",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "催化剂备货",
+    "en": "Catalyst stock"
+   },
+   "desc": {
+    "zh": "制酸和合成氨每批都吃催化剂，让装配机定期补货。",
+    "en": "Acid and ammonia batches each eat a catalyst; have assemblers restock them."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "machine:contact_catalyst"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:catalyst",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:ammonia_soda",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "氨碱法出纯碱",
+    "en": "Ammonia-soda ash"
+   },
+   "desc": {
+    "zh": "盐水通氨再加石灰石，出纯碱和母液，全程不冒氯气。母液加生石灰能把大部分氨要回来，用管子接回去。",
+    "en": "Ammoniated brine and limestone give soda ash with no chlorine. Quicklime wins most ammonia back from the liquor; pipe it round."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "requires": [
+    "machine:make_brine",
+    "machine:make_ammonia"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:ammonium_liquor",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:lime_milk",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "化石灰乳",
+    "en": "Milk of lime"
+   },
+   "desc": {
+    "zh": "熟石灰兑水化成石灰乳，下一步用它把纯碱翻成烧碱。",
+    "en": "Slaked lime in water makes milk of lime, which turns soda ash into lye."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "machine:ammonia_soda"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:lime_milk",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "slaked_lime",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:causticize",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "苛化法制碱",
+    "en": "Causticized lye"
+   },
+   "desc": {
+    "zh": "纯碱加石灰乳出碱块。只缺碱、不想要氯的时候走这条，缺氯时还走电解。",
+    "en": "Soda ash and lime milk give lye. Use it when you need lye but no chlorine; electrolyze when you want chlorine."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "machine:lime_milk"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:lime_milk",
+     "count": 8000
+    },
+    {
+     "type": "signal",
+     "key": "made:lye",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quicklime",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:soda_stock",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "纯碱备货",
+    "en": "Soda ash stock"
+   },
+   "desc": {
+    "zh": "玻璃和苛化都吃纯碱，定期交一批到仓里。",
+    "en": "Glass and causticizing both eat soda ash; stock it regularly."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "machine:ammonia_soda"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "soda_ash",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:dichloroethane",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "氯气接乙烯",
+    "en": "Chlorine meets ethylene"
+   },
+   "desc": {
+    "zh": "电解多出来的氯接上乙烯，反应成二氯乙烷。氯有了去处，电解槽就不会被它憋停。",
+    "en": "Surplus chlorine joins ethylene as dichloroethane, so the electrolyzer no longer stalls on it."
+   },
+   "pos": [
+    0,
+    7
+   ],
+   "requires": [
+    "machine:make_chlorine",
+    "machine:reactor"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:dichloroethane",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:vinyl_crack",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "裂解出氯乙烯",
+    "en": "Crack to vinyl"
+   },
+   "desc": {
+    "zh": "精馏塔把二氯乙烷拆成氯乙烯和氯化氢。氯化氢也得接走：做盐酸，或送硅线。",
+    "en": "A tower cracks it into vinyl chloride and hydrogen chloride. Route the latter to acid or silicon."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "requires": [
+    "machine:dichloroethane"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tower_controller_t3"
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:vinyl_chloride",
+     "count": 1000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:vinyl_plate",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "浇塑料板",
+    "en": "Vinyl sheet"
+   },
+   "desc": {
+    "zh": "浇铸机把氯乙烯做成塑料板，电子件和整车线都要它。",
+    "en": "The caster turns vinyl chloride into plastic plate for electronics and vehicles."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "requires": [
+    "machine:vinyl_crack"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:plate_plastic",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_plastic",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:vinyl_supply",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "塑料板供货",
+    "en": "Plate supply"
+   },
+   "desc": {
+    "zh": "氯一直在出，就一直浇板、定期交货。",
+    "en": "While chlorine keeps coming, keep casting and deliver plate."
+   },
+   "pos": [
+    3,
+    7
+   ],
+   "requires": [
+    "machine:vinyl_plate"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "plate_plastic",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:two_pass",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "两转两吸：转化",
+    "en": "Double contact"
+   },
+   "desc": {
+    "zh": "四档控制器少投一成二氧化硫先出转化气，不放催化剂。",
+    "en": "A tier 4 controller takes a tenth less sulfur dioxide and makes converter gas, with no catalyst."
+   },
+   "pos": [
+    0,
+    8
+   ],
+   "requires": [
+    "machine:make_sulfuric"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "chem_controller_t4",
+      "chem_controller_t5",
+      "chem_controller_t6"
+     ]
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:converter_gas",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sulfur",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:double_absorption",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "两转两吸：吸收",
+    "en": "Second absorption"
+   },
+   "desc": {
+    "zh": "精馏塔吸收转化气出硫酸，没转化的二氧化硫从另一个口回到控制器。两个口都得接管，一个满了就停。",
+    "en": "A tower absorbs the gas into acid and returns unconverted sulfur dioxide. Pipe both outlets or it stops."
+   },
+   "pos": [
+    1,
+    8
+   ],
+   "requires": [
+    "machine:two_pass"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tower_controller_t3"
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:converter_gas",
+     "count": 16000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:persulfate",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "电解过硫酸",
+    "en": "Persulfate cell"
+   },
+   "desc": {
+    "zh": "四档电解槽把硫酸电解成过硫酸液，另一个口出氢。两个口都要有去处。",
+    "en": "A tier 4 cell turns sulfuric acid into persulfate liquor and hydrogen. Both outlets need somewhere to go."
+   },
+   "pos": [
+    0,
+    9
+   ],
+   "requires": [
+    "machine:sulfuric_supply"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "electrolyzer_t4"
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:persulfate_liquor",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sulfur",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:peroxide",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "水解出双氧水",
+    "en": "Hydrogen peroxide"
+   },
+   "desc": {
+    "zh": "精馏塔把过硫酸液拆成双氧水和硫酸。硫酸接回电解槽，差的那两成用接触法补。",
+    "en": "A tower splits the liquor into peroxide and acid. Pipe the acid back and top up the missing fifth."
+   },
+   "pos": [
+    1,
+    9
+   ],
+   "requires": [
+    "machine:persulfate"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tower_controller_t3"
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrogen_peroxide",
+     "count": 800
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:tailings_leach",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "尾砂浸铜",
+    "en": "Leach the tailings"
+   },
+   "desc": {
+    "zh": "洗矿堆下的尾砂加硫酸和双氧水还能浸出铜粉，废酸另外处理。",
+    "en": "Washer tailings give up more copper to acid and peroxide. Deal with the spent acid."
+   },
+   "pos": [
+    2,
+    9
+   ],
+   "requires": [
+    "machine:peroxide"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrogen_peroxide",
+     "count": 4000
+    },
+    {
+     "type": "signal",
+     "key": "made:powder_copper",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:peroxide_scale",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "双氧水扩产",
+    "en": "Peroxide at scale"
+   },
+   "desc": {
+    "zh": "浸矿和氧化剂都要双氧水，多开几组电解槽和塔的循环。",
+    "en": "Leaching and oxidizer both want peroxide; run more cell and tower loops."
+   },
+   "pos": [
+    2,
+    10
+   ],
+   "requires": [
+    "machine:peroxide"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrogen_peroxide",
+     "count": 16000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  }
+ ]
+}

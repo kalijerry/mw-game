@@ -120,8 +120,8 @@ impl ChunkTracker {
             let Some(pos) = victim else {
                 break;
             };
+            // 只淘汰本地计时缓存。上层有独立的保留策略，真正卸载才发 Removed。
             self.entries.remove(&pos);
-            self.push_event(StreamDiagEvent::Removed(pos));
         }
     }
 

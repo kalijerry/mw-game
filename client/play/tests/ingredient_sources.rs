@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 
 use mw_content::shard_items::{
     comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
-    ore_grade_byproducts, recycle_byproducts,
+    ore_grade_byproducts, ore_route_byproducts, recycle_byproducts,
 };
 use mw_items::{ItemRegistry, ItemStack, Kind, Recipe, RecipeRegistry};
 use mw_play::GIVEN_SOURCES;
@@ -44,6 +44,7 @@ fn add_byproducts(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
     let all = [
         ore_byproducts(),
         ore_grade_byproducts(),
+        ore_route_byproducts(),
         farm_byproducts(&exists),
         era_byproducts(&exists),
         mix_byproducts(&exists),
@@ -73,6 +74,21 @@ fn enriched(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
         let input = vec![ItemStack::new(id(ore), 1)];
         let out = ItemStack::new(id(cluster), 1);
         add(recipes, format!("enrich_{i}"), "hand", input, out);
+    }
+}
+
+/// 浇铸、铸造控制器这类流体配方出的物品，单产物配方表里没有：按同样的工位和进料补成配方。
+/// 流体本身出不出得来由各自的整链测试管。
+fn poured(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
+    let book = mw_content::station_book().unwrap();
+    for (i, r) in book.fluids().iter().enumerate() {
+        let stack = |(k, n): &(String, u32)| Some(ItemStack::new(items.id(k)?, *n));
+        let inputs: Option<Vec<_>> = r.items_in.iter().map(stack).collect();
+        let Some(inputs) = inputs else { continue };
+        for (j, out) in r.items_out.iter().filter_map(stack).enumerate() {
+            let id = format!("poured_{i}_{j}");
+            add(recipes, id, &r.station, inputs.clone(), out);
+        }
     }
 }
 
@@ -130,6 +146,7 @@ fn every_ingredient_has_a_source() {
     add_byproducts(&items, &mut recipes);
     enriched(&items, &mut recipes);
     given(&items, &mut recipes);
+    poured(&items, &mut recipes);
     let found = blocking(&items, &mut recipes);
     let listed: BTreeSet<String> = MISSING.iter().map(|m| m.0.to_owned()).collect();
     let new: Vec<_> = found.difference(&listed).collect();

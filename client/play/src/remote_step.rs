@@ -117,6 +117,9 @@ impl VoxelGame {
         if area {
             out.action = None;
         }
+        if self.use_measure_tape(&input, out.target, survival.as_deref(), &mut notes) {
+            out.action = None;
+        }
         let fire = self.pick_remote_fire(out.action, survival.as_deref())
             || self.pick_remote_wand(input.use_pressed, out.target, survival.as_deref());
         let hive = self.pick_remote_hive(&input, &mut out, survival.as_deref(), &mut notes);
@@ -136,6 +139,7 @@ impl VoxelGame {
             _ => false,
         };
         let used = used || rang;
+        let used = used || self.pick_remote_deposit(&input, out.target, survival.as_deref());
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         let used = used || self.pick_remote_kit(out.action, survival.as_deref());
@@ -168,6 +172,7 @@ impl VoxelGame {
             .flatten();
         #[cfg(feature = "factory")]
         let used = used || cover.is_some();
+        let used = used || self.pick_remote_omni(&input, &out, survival.as_deref());
         let used = used || self.pick_custom_use(&input, &out);
         if !used {
             ask = self.pick_remote_window(out.action);
@@ -177,9 +182,7 @@ impl VoxelGame {
                 self.pick_remote_rod(&input, &out, survival.as_deref());
             }
             #[cfg(feature = "vault")]
-            if input.use_pressed && crate::vault_pocket::holds_pocket(survival.as_deref()) {
-                self.ask_pocket(&mut ask, &mut notes);
-            }
+            self.ask_carried_vault(&input, &out, survival.as_deref(), &mut ask, &mut notes);
             let ms = (dt.max(0.) * 1000.) as u32;
             self.tick_remote_eating(&input, survival.as_deref(), ms);
         }

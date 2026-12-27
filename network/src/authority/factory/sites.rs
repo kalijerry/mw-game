@@ -49,11 +49,16 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_climate::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
         sites.watch_fluid::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
         sites.watch_specimens::<mw_packs::CultureView>(mw_packs::LAB_ID);
-        sites.watch_stock::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
+        sites.watch_port_stock::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
         sites.watch_stock::<mw_packs::FarmManagerView>(mw_packs::FARM_MANAGER_ID);
         sites.watch_stock::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
         sites.watch_fluid::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
         sites.watch_stock::<mw_packs::CultureView>(mw_packs::LAB_ID);
+        sites.watch_world::<mw_packs::CultureView>(
+            mw_packs::LAB_ID,
+            &mw_packs::LAB_PARTS,
+            registry,
+        );
         sites.watch_stock::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
         sites.watch_generation::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
         sites.watch_needs::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
@@ -63,6 +68,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_stock::<mw_packs::BeamView>(mw_packs::BEAM_ID);
         sites.watch_generation::<mw_packs::LatticeView>(mw_packs::LATTICE_ID);
         sites.watch_power::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
+        sites.watch_stock::<mw_packs::Garden>(mw_packs::GARDEN_ID);
         sites.watch_stock::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
         sites.watch_fed_by_chest::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
         sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
@@ -159,5 +165,36 @@ impl FactoryHost {
         at: std::sync::Arc<dyn Fn(mw_world::BlockPos) -> (u8, u8) + Send + Sync>,
     ) {
         self.state.report_climate(at);
+    }
+}
+
+impl FactoryHost {
+    /// 漏斗只预留一件放得下的成品；与窗口手取共用库存核对和日志格式。
+    pub(in crate::authority) fn stage_output(
+        &self,
+        pos: [Coord; 3],
+        items: &mw_items::ItemRegistry,
+        stage: &mut mw_mod_factory::FactoryStage,
+        fits: &dyn Fn(mw_items::ItemStack) -> bool,
+    ) -> Option<mw_items::ItemStack> {
+        use mw_mod_factory::{apply_in, FactoryOp, Kind, Plan};
+        let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+        let tray = self.state.port_tray(&self.mirror, at);
+        for (item, _) in tray {
+            let Some(id) = items.id(&item) else { continue };
+            let one = mw_items::ItemStack::new(id, 1);
+            if fits(one) {
+                let op = FactoryOp {
+                    kind: Kind::Take,
+                    pos,
+                    item,
+                    n: 1,
+                };
+                if apply_in(&self.view(), stage, &Plan { op }).is_ok() {
+                    return Some(one);
+                }
+            }
+        }
+        None
     }
 }

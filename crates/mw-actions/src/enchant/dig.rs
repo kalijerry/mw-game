@@ -41,6 +41,11 @@ impl DigTuning {
         self.burns
     }
 
+    /// 这一格工具要扣的耐久。
+    pub fn wear(&self) -> u32 {
+        self.wear
+    }
+
     /// 贪婪诅咒每次动作多耗的饱食。
     pub fn exhaustion(&self) -> u32 {
         match self.tool.greed_xp_bonus_permille {
@@ -140,7 +145,7 @@ pub fn plan_dig(
     }
     let reg = views.player.registry();
     let stack = views.held(player)?;
-    reg.get(stack.item).tool?;
+    reg.tool_spec(stack)?;
     let (tool, unstable, active, data) =
         tool_enchant_state(reg, stack, state.tool.unstable_suspended);
     // 不稳定诅咒：耐久掉到两成以下停用，修回一半才恢复。

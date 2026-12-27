@@ -16,6 +16,7 @@ pub(crate) fn world_tool_kind(kind: ItemTool) -> WorldTool {
         ItemTool::Axe => WorldTool::Axe,
         ItemTool::Shovel => WorldTool::Shovel,
         ItemTool::Shears => WorldTool::Shears,
+        ItemTool::Mattock => WorldTool::Mattock,
     }
 }
 
@@ -28,7 +29,7 @@ pub(crate) fn same_kind(have: ItemTool, need: WorldTool) -> bool {
 /// 权威手持物对应的挖掘工具参数；空手或手持非工具返回 `None`。
 pub(crate) fn held_mining_tool(views: &BaseViews<'_>, player: u64) -> Option<MiningTool> {
     let reg = views.player.registry();
-    let spec = views.held(player).and_then(|s| reg.get(s.item).tool)?;
+    let spec = views.held(player).and_then(|s| reg.tool_spec(s))?;
     Some(MiningTool {
         kind: world_tool_kind(spec.kind),
         tier: spec.tier,
@@ -105,9 +106,12 @@ pub(crate) fn held_block(
     let stack = views.held_in(player, hand).ok_or(Reject::Missing)?;
     let reg = views.player.registry();
     let name = block_name(&reg.get(stack.item).key);
-    let block = views
-        .terrain
-        .block_id(&name)
+    // 生存里手放的矿另用一个方块，挖它不带伴生。
+    let placed = (!views.creative(player) && mw_sandbox::deposit::is_metal_ore_block(&name))
+        .then(|| format!("{name}{}", mw_sandbox::deposit::PLACED_SUFFIX))
+        .and_then(|n| views.terrain.block_id(&n));
+    let block = placed
+        .or_else(|| views.terrain.block_id(&name))
         .ok_or(Reject::Invalid("手持物不可放置"))?;
     Ok((block, res_key(reg, stack)))
 }

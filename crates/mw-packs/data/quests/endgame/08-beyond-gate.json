@@ -1,0 +1,1013 @@
+{
+  "chapters": [
+    {
+      "id": "endgame:beyond_gate",
+      "title": {
+        "zh": "跃迁门",
+        "en": "Warp gate"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "star_fuel_synthesizer",
+      "order": 84
+    }
+  ],
+  "quests": [
+    {
+      "id": "endgame:fuel_synth",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "燃料合成器",
+        "en": "Fuel synthesizer"
+      },
+      "desc": {
+        "zh": "六档设备，十份燃料点一次门。",
+        "en": "A tier 6 machine. The gate takes ten charges of fuel."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "star_fuel_synthesizer",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sulfur",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:fuel",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "星核燃料",
+        "en": "Star core fuel"
+      },
+      "desc": {
+        "zh": "能源段还要另外吃两份，一起备。",
+        "en": "The power segment eats two more. Make them together."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:fuel_synth"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "star_core_fuel",
+          "count": 12
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:goods_structure",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "结构段备料",
+        "en": "Structure supplies"
+      },
+      "desc": {
+        "zh": "水泥、铝、玻璃三座厂的成品到齐。",
+        "en": "Output from the cement, aluminium and glass plants."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "place",
+          "count": 64,
+          "block": "concrete"
+        },
+        {
+          "type": "have",
+          "item": "profile_aluminum",
+          "count": 32
+        },
+        {
+          "type": "have",
+          "item": "substrate_glass",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:seg_structure",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "结构段",
+        "en": "Structure segment"
+      },
+      "desc": {
+        "zh": "桁段、门座、环轨、观察窗，加七档机壳和星熔合金。",
+        "en": "Truss, footing, rail and viewport around tier 7 casings and stellar alloy."
+      },
+      "pos": [
+        10,
+        2
+      ],
+      "requires": [
+        "endgame:warp_truss",
+        "endgame:warp_footing",
+        "endgame:warp_ring_rail",
+        "endgame:warp_window",
+        "endgame:casing_t7",
+        "endgame:stellar"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_seg_structure",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:goods_power",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "能源段备料",
+        "en": "Power supplies"
+      },
+      "desc": {
+        "zh": "铜、电池、光伏、炼化四座厂。",
+        "en": "The copper, battery, solar and refinery plants."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "copper_busbar",
+          "count": 32
+        },
+        {
+          "type": "have",
+          "item": "battery_pack_t2",
+          "count": 4
+        },
+        {
+          "type": "place",
+          "count": 4,
+          "block": "solar_panel_t3"
+        },
+        {
+          "type": "have",
+          "item": "plate_rubber",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:seg_power",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "能源段",
+        "en": "Power segment"
+      },
+      "desc": {
+        "zh": "母排、电池柜、光伏翼、燃料舱，由七档驱动件带动。",
+        "en": "Busbar, batteries, solar wing and fuel bay, run by tier 7 drives."
+      },
+      "pos": [
+        10,
+        4
+      ],
+      "requires": [
+        "endgame:warp_bus",
+        "endgame:warp_reserve",
+        "endgame:warp_trickle",
+        "endgame:warp_fuel_gland",
+        "endgame:drive_t7",
+        "endgame:stellar"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_seg_power",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:goods_control",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "控制段备料",
+        "en": "Control supplies"
+      },
+      "desc": {
+        "zh": "芯片、控制板、面板、服务器节点。",
+        "en": "Chips, boards, panels and server nodes."
+      },
+      "pos": [
+        0,
+        6
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ic_g4",
+          "count": 8
+        },
+        {
+          "type": "have",
+          "item": "control_board_t5",
+          "count": 8
+        },
+        {
+          "type": "have",
+          "item": "display_panel_fine",
+          "count": 4
+        },
+        {
+          "type": "have",
+          "item": "server_node",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:seg_control",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "控制段",
+        "en": "Control segment"
+      },
+      "desc": {
+        "zh": "电子链最深的一段。",
+        "en": "The deepest electronics chain of the four."
+      },
+      "pos": [
+        10,
+        6
+      ],
+      "requires": [
+        "endgame:warp_logic",
+        "endgame:warp_field_board",
+        "endgame:warp_console",
+        "endgame:warp_solver",
+        "endgame:control_t7",
+        "endgame:stellar"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_seg_control",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:goods_assembly",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "施工段备料",
+        "en": "Assembly supplies"
+      },
+      "desc": {
+        "zh": "机器人和运载火箭是整机，提前排产。",
+        "en": "Robots and carrier rockets are whole machines. Queue them early."
+      },
+      "pos": [
+        0,
+        8
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "robot_builder",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "robot_carrier",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "rocket_carrier",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:seg_assembly",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "施工段",
+        "en": "Assembly segment"
+      },
+      "desc": {
+        "zh": "把门装起来的那一套。",
+        "en": "The crew that puts the gate together."
+      },
+      "pos": [
+        10,
+        8
+      ],
+      "requires": [
+        "endgame:warp_aligner",
+        "endgame:warp_rigger",
+        "endgame:warp_hauler",
+        "endgame:warp_pusher",
+        "endgame:actuator_t7",
+        "endgame:stellar"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_seg_assembly",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:gate_core",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "跃迁门核心",
+        "en": "Gate core"
+      },
+      "desc": {
+        "zh": "放在五档电网上，先接好电再装段。",
+        "en": "Place it on a tier 5 grid and power it before loading."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "endgame:fuel"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "warp_gate_core",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_truss",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "门架桁段",
+        "en": "Gate truss"
+      },
+      "desc": {
+        "zh": "钢板和钢棒在五档铸造厂里用钛液焊成一根，撑住整座门。",
+        "en": "Steel plate and rod welded with molten titanium in a tier 5 foundry. It holds the gate up."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:goods_structure"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "foundry_controller_t5",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "warp_truss",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_footing",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "减振门座",
+        "en": "Gate footing"
+      },
+      "desc": {
+        "zh": "混凝土拌沥青，垫上橡胶，充能时的震动传不到厂房。",
+        "en": "Concrete mixed with bitumen over rubber keeps the shaking out of your halls."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "endgame:goods_structure"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "mixer_t4",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "warp_footing",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sand",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_ring_rail",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "导向环轨",
+        "en": "Guide ring rail"
+      },
+      "desc": {
+        "zh": "铝型材包一层钨，门环沿着它对位。",
+        "en": "Aluminium profile faced with tungsten. The ring lines up along it."
+      },
+      "pos": [
+        6,
+        2
+      ],
+      "requires": [
+        "endgame:goods_structure"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_ring_rail",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_window",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "镀银观察窗",
+        "en": "Silvered viewport"
+      },
+      "desc": {
+        "zh": "基板玻璃在五档浇铸机里镀银，挡住点火时的强光。",
+        "en": "Substrate glass silvered in a tier 5 caster, to block the glare of ignition."
+      },
+      "pos": [
+        8,
+        2
+      ],
+      "requires": [
+        "endgame:goods_structure"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_window",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_bus",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "镀银主母排",
+        "en": "Plated main busbar"
+      },
+      "desc": {
+        "zh": "铜排过一道硫酸镀上银。末级充能要两千的电，普通电缆撑不住。",
+        "en": "Busbars plated with silver in sulfuric acid. The last charge stage draws two thousand."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "endgame:goods_power"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "chem_controller_t5",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "warp_bus",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_reserve",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "起动电池柜",
+        "en": "Starting battery bank"
+      },
+      "desc": {
+        "zh": "四组电池并成一柜，给控制系统垫底。",
+        "en": "Four battery packs in one cabinet keep the controls alive."
+      },
+      "pos": [
+        4,
+        4
+      ],
+      "requires": [
+        "endgame:goods_power"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_reserve",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_trickle",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "常备光伏翼",
+        "en": "Standby solar wing"
+      },
+      "desc": {
+        "zh": "四块三级光伏板拼成一翼，停机时也有电。",
+        "en": "Four tier 3 panels in one wing, so the gate has power when idle."
+      },
+      "pos": [
+        6,
+        4
+      ],
+      "requires": [
+        "endgame:goods_power"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_trickle",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_fuel_gland",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "燃料密封舱",
+        "en": "Sealed fuel bay"
+      },
+      "desc": {
+        "zh": "橡胶层层垫住两份星核燃料，漏一点都点不着。",
+        "en": "Layers of rubber around two charges of star core fuel."
+      },
+      "pos": [
+        8,
+        4
+      ],
+      "requires": [
+        "endgame:goods_power",
+        "endgame:fuel"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_fuel_gland",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_logic",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "主控逻辑柜",
+        "en": "Main logic cabinet"
+      },
+      "desc": {
+        "zh": "八颗四代芯片，封装厂最好的货都在这里。",
+        "en": "Eight fourth-generation chips, the best your packaging plant makes."
+      },
+      "pos": [
+        2,
+        6
+      ],
+      "requires": [
+        "endgame:goods_control"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_logic",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_field_board",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "场控板组",
+        "en": "Field control boards"
+      },
+      "desc": {
+        "zh": "八块五档控制板背上铜板，用熔锡焊成一组。",
+        "en": "Eight tier 5 boards on copper backing, joined with molten solder."
+      },
+      "pos": [
+        4,
+        6
+      ],
+      "requires": [
+        "endgame:goods_control"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_field_board",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_console",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "操作台",
+        "en": "Operator console"
+      },
+      "desc": {
+        "zh": "精细面板拼成的台面，验收和充能都在这里看。",
+        "en": "Fine display panels, for watching the checks and the charge."
+      },
+      "pos": [
+        6,
+        6
+      ],
+      "requires": [
+        "endgame:goods_control"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_console",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_solver",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "浸没解算柜",
+        "en": "Immersed solver rack"
+      },
+      "desc": {
+        "zh": "两台服务器节点泡进轻油，外圈走蒸馏水把热带走。",
+        "en": "Two server nodes sunk in light oil, with a distilled water loop to carry the heat off."
+      },
+      "pos": [
+        8,
+        6
+      ],
+      "requires": [
+        "endgame:goods_control"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_solver",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_aligner",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "对准传感环",
+        "en": "Alignment sensor ring"
+      },
+      "desc": {
+        "zh": "四只传感头围成一圈，盯着门环的偏差。",
+        "en": "Four sensor heads in a ring watch the gate for drift."
+      },
+      "pos": [
+        2,
+        8
+      ],
+      "requires": [
+        "endgame:goods_assembly"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_aligner",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_rigger",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "装校臂组",
+        "en": "Rigging arm set"
+      },
+      "desc": {
+        "zh": "一台施工机器人加八个关节，够得着门顶。",
+        "en": "A builder robot with eight more joints reaches the top of the gate."
+      },
+      "pos": [
+        4,
+        8
+      ],
+      "requires": [
+        "endgame:goods_assembly"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_rigger",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_hauler",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "段件转运台",
+        "en": "Segment carrier"
+      },
+      "desc": {
+        "zh": "搬运机器人换上重载底盘，专门运分段。",
+        "en": "A carrier robot on a heavy deck, just for the segments."
+      },
+      "pos": [
+        6,
+        8
+      ],
+      "requires": [
+        "endgame:goods_assembly"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_hauler",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_pusher",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "就位推进组",
+        "en": "Docking thruster set"
+      },
+      "desc": {
+        "zh": "运载火箭拆成推进组，把门环推到位。",
+        "en": "A carrier rocket turned into thrusters that push the ring home."
+      },
+      "pos": [
+        8,
+        8
+      ],
+      "requires": [
+        "endgame:goods_assembly"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_pusher",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sulfur",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:gate_checks",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "四段验收",
+        "en": "Segment checks"
+      },
+      "desc": {
+        "zh": "装上一段就能先验收一段。能源段要一千五的电，电网够不够在这里就看得出来；断电太久这一段重来。",
+        "en": "Each segment is checked once fitted. The power segment draws 1,500, so a weak grid shows here. A long outage restarts the check."
+      },
+      "pos": [
+        12,
+        4
+      ],
+      "requires": [
+        "endgame:seg_structure",
+        "endgame:seg_power",
+        "endgame:seg_control",
+        "endgame:seg_assembly",
+        "endgame:gate_core"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "gate:segment_checked",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:gate_trial",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "试点火",
+        "en": "Trial ignition"
+      },
+      "desc": {
+        "zh": "装够十份燃料先低功率点一次，不耗燃料。过了就开始五级充能，功率一级比一级高。",
+        "en": "With ten charges of fuel loaded, light it once at low power. It burns nothing. Then five charge stages follow, each hungrier."
+      },
+      "pos": [
+        12,
+        6
+      ],
+      "requires": [
+        "endgame:gate_checks",
+        "endgame:fuel"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "gate:trial",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:ignite",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "点火",
+        "en": "Ignition"
+      },
+      "desc": {
+        "zh": "五级充能一分钟，末级要两千的电。断供就一级级往回掉，来电再接着充。",
+        "en": "Five charge stages in a minute, the last at 2,000. Lose power and it slips back a stage at a time."
+      },
+      "pos": [
+        12,
+        8
+      ],
+      "requires": [
+        "endgame:gate_trial"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "medal_warp_gate",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

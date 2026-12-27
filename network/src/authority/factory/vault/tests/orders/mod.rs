@@ -39,6 +39,9 @@ fn an_assembly_order_waits_for_materials_then_makes_the_goods() {
     line.run(50);
     let list = line.orders();
     assert_eq!(list[0].state, OrderState::Done);
+    // 任务书靠这张清单认出做完的订单，只交出一次。
+    assert_eq!(line.host.take_finished_orders(), vec![list[0].id]);
+    assert!(line.host.take_finished_orders().is_empty());
     assert_eq!((line.stored("stick"), line.stored("plank")), (8, 0));
     line.cancel(list[0].id);
     assert!(line.orders().is_empty(), "结束的订单能清掉");
@@ -167,3 +170,5 @@ fn a_query_can_ask_for_a_plan_without_taking_stock() {
     let back = TerminalView::decode(&factory.vault_view(TERM, Some(ask)).unwrap().encode());
     assert!(back.unwrap().plan.is_some());
 }
+
+mod dispatch;

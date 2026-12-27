@@ -62,8 +62,7 @@ pub fn telemetry_hub() -> Option<Telemetry> {
 /// 每轮完成展示后封存本帧。仅填充快照时不调用，耗时并入下次展示。
 pub fn frame() {
     if let Some(d) = get() {
-        d.hub.frame();
-        crate::trace::frame();
+        d.hub.frame(crate::trace::frame() / 1000);
     }
 }
 

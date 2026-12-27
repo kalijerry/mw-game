@@ -49,6 +49,25 @@ pub fn hunt_yield(species: &str) -> Option<u32> {
     }
 }
 
+/// 采样针从该物种身上取到哪份档案；敌怪统一是游荡怪那一份，取不到的返回 `None`。
+pub fn sample_archive(species: &str) -> Option<&'static str> {
+    if species.starts_with("base:mob_") {
+        return Some("creature_archive");
+    }
+    let group = match species {
+        ANIMAL_FOWL_KIND => "ground_birds",
+        ANIMAL_DAIRY_KIND | ANIMAL_FLEECE_KIND => "hoofed",
+        _ => mw_fauna::animal(species)?.group,
+    };
+    Some(match group {
+        "ground_birds" => "archive_bird",
+        "hoofed" => "archive_hoofed",
+        "predators" => "archive_predator",
+        "shore_small" => "archive_shore",
+        _ => "archive_beast",
+    })
+}
+
 /// 地面方块名称能不能站野生动物。
 pub fn is_natural_ground(block: &str) -> bool {
     mw_fauna::is_natural_ground(block)
@@ -96,7 +115,7 @@ pub const ITEMS_JSON: &str = r#"{
     {"key": "fodder", "name": "饲料", "category": "material", "max_stack": 64, "color": 12497240},
     {"key": "milk", "name": "牛奶", "category": "material", "max_stack": 16, "color": 15790320, "food": {"satiety": 2, "groups": ["dairy"]}},
     {"key": "egg", "name": "鸡蛋", "category": "material", "max_stack": 16, "color": 15918020},
-    {"key": "raw_meat", "name": "生肉", "category": "material", "max_stack": 64, "color": 13131610},
+    {"key": "raw_meat", "name": "生肉", "category": "material", "max_stack": 64, "color": 13131610, "food": {"satiety": 2, "groups": ["meat_egg"]}},
     {"key": "cooked_egg", "name": "煎蛋", "category": "other", "max_stack": 64, "color": 15974222, "food": {"satiety": 4, "groups": ["meat_egg"]}}
   ]
 }"#;

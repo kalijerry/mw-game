@@ -19,6 +19,7 @@ mw-camera = { path = "../mw-camera" }
 mw-mod-camera.workspace = true
 mw-mod-endgame-site.workspace = true
 mw-vehicle-plan.workspace = true
+mw-works.workspace = true
 mw-worldgen.workspace = true
 mw-mod-factory.workspace = true
 mw-mod-fluidfield.workspace = true
@@ -28,6 +29,8 @@ mw-mod-plant = { path = "../mw-mod-plant" }
 mw-mod-launch = { path = "../mw-mod-launch" }
 mw-mod-seaport = { path = "../mw-mod-seaport" }
 mw-mod-datacenter = { path = "../mw-mod-datacenter" }
+mw-beam = { path = "../mw-beam" }
+mw-mod-beam.workspace = true
 mw-mod-highbay = { path = "../mw-mod-highbay" }
 mw-plant-hall = { path = "../mw-plant-hall" }
 mw-plant-line = { path = "../mw-plant-line" }
@@ -46,3 +49,4 @@ mw-script.workspace = true
 [dev-dependencies]
 mw-content.workspace = true
 mw-fluidfield = { path = "../mw-fluidfield" }
+serde_json.workspace = true

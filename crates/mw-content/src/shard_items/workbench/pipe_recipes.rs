@@ -17,23 +17,28 @@ const ROWS: &[Row] = &[
     (
         "pipe_fork",
         2,
-        &[" Q ", "QBQ"],
-        &[("Q", "pipe"), ("B", "plate_brass")],
+        &[" Q ", "QVQ"],
+        &[("Q", "pipe"), ("V", "part_valve")],
     ),
     (
         "pipe_filter",
         2,
-        &["QRQ"],
-        &[("Q", "pipe"), ("R", "iron_rod")],
+        &["QMQ", " R "],
+        &[("Q", "pipe"), ("M", "part_mesh"), ("R", "iron_rod")],
     ),
-    ("pipe_limiter", 2, &["QGQ"], &[("Q", "pipe"), ("G", "gear")]),
+    (
+        "pipe_limiter",
+        2,
+        &["QGQ", " M "],
+        &[("Q", "pipe"), ("G", "gear"), ("M", "part_mesh")],
+    ),
     (
         "pipe_sorter",
         1,
-        &["RBR", "QGQ"],
+        &["RBR", "QVQ"],
         &[
             ("Q", "pipe"),
-            ("G", "gear"),
+            ("V", "part_valve"),
             ("R", "iron_rod"),
             ("B", "plate_brass"),
         ],
@@ -41,8 +46,12 @@ const ROWS: &[Row] = &[
     (
         "pipe_extractor",
         1,
-        &["QB", " G"],
-        &[("Q", "pipe"), ("B", "plate_brass"), ("G", "gear")],
+        &["QB", " H"],
+        &[
+            ("Q", "pipe"),
+            ("B", "plate_brass"),
+            ("H", "part_extract_head"),
+        ],
     ),
     (
         "inline_filter",
@@ -94,8 +103,8 @@ const ROWS: &[Row] = &[
     (
         "clockwork_box",
         1,
-        &["PGP", "GRG", "PGP"],
-        &[("P", "iron_plate"), ("G", "gear"), ("R", "iron_rod")],
+        &["PGP", "GSG", "PGP"],
+        &[("P", "iron_plate"), ("G", "gear"), ("S", "part_spring")],
     ),
     (
         "small_driver",
@@ -111,12 +120,39 @@ const ROWS: &[Row] = &[
     (
         "transfer_node",
         1,
-        &["BQB", " S ", "BGB"],
+        &["BQB", " S ", "BHB"],
         &[
             ("B", "plate_brass"),
             ("Q", "pipe"),
             ("S", "drive_shaft"),
-            ("G", "gear"),
+            ("H", "part_extract_head"),
+        ],
+    ),
+    (
+        "transfer_retriever",
+        1,
+        &["BHB", " S ", "BQB"],
+        &[
+            ("B", "plate_brass"),
+            ("Q", "pipe"),
+            ("S", "drive_shaft"),
+            ("H", "part_extract_head"),
+        ],
+    ),
+    (
+        "transfer_node_near",
+        1,
+        &[" G ", "VNV"],
+        &[("G", "gear"), ("V", "part_valve"), ("N", "transfer_node")],
+    ),
+    (
+        "transfer_node_even",
+        1,
+        &["VMV", " N "],
+        &[
+            ("M", "part_mesh"),
+            ("V", "part_valve"),
+            ("N", "transfer_node"),
         ],
     ),
 ];

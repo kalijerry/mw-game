@@ -1,17 +1,18 @@
-//! 熬釜站点：一锅一个基料加至多 6 点修饰，出药没有失败，随方块独立存档。
+//! 熬釜站点：一锅一个基料加至多 6 点修饰，瓶型按修饰定（见 `brew_product`），随方块独立存档。
 //!
 //! 规则取自 `mw-rites::magic_ritual_circles_1` 的 `Brew`（基料占 2 点，延时 1 点，增强与扩散各 2 点，
 //! 容量 6 点）。规则对象没有只读访问器，站点自己记“基料加修饰清单”，读档时重放，不改规则库。
 //! 站点命令（宿主发 `<操作> x y z <参数>`）：
-//! - `base swift|light|hardy|keen|deft`：放入基料，一锅一个；
+//! - `base swift|light|hardy|keen|deft|breath|heat`：放入基料，一锅一个；
 //! - `add delay|boost|spread`：加修饰，超容量拒绝且不改釜内状态；
-//! - `finish`：出药并清釜，输出 `药剂标识 时长倍数 强度加值 范围(0/1) 瓶数`；药瓶随后进出货盘
-//!   （时长、强度与范围暂不随物品保存）。上一锅的药没出完且基料不同时拒绝；
+//! - `finish`：出药并清釜，输出 `产物标识 时长倍数 强度加值 范围(0/1) 瓶数`；药瓶随后进出货盘
+//!   （时长、强度与范围由瓶型物品体现）。上一锅的药没出完且产物不同时拒绝；
 //! - `store 物品 件数`：玩家交来基料或修饰物品，等同于 `base`、`add`（件数全部放得下才收）；
 //! - `unload 药剂 件数`：宿主把药瓶搬进出货盘。
 //!
 //! 拆除回执 `items:物品标识,…`：釜里已投入的基料与修饰物品，宿主据此退还。
 
+use crate::brew_product::{product, DREGS, PRODUCTS};
 use mw_rites::magic_ritual_circles_1::{Base, Brew};
 use mw_rites::Mod;
 use mw_runtime::sites::world_link::Stocked;
@@ -21,17 +22,21 @@ use std::num::NonZeroU64;
 /// 站点系统与存档域标识。
 pub const BREW_ID: &str = "base:brew_cauldron_site";
 
-const BASES: [(&str, Base); 5] = [
+const BASES: [(&str, Base); 8] = [
     ("swift", Base::Swift),
     ("light", Base::Light),
     ("hardy", Base::Hardy),
     ("keen", Base::Keen),
     ("deft", Base::Deft),
+    ("breath", Base::Breath),
+    ("heat", Base::Heat),
+    ("forage", Base::Forage),
 ];
-const MODS: [(&str, Mod, &str); 3] = [
+const MODS: [(&str, Mod, &str); 4] = [
     ("delay", Mod::Delay, "base:brew_mod_extend"),
     ("boost", Mod::Boost, "base:brew_mod_amplify"),
     ("spread", Mod::Spread, "base:brew_mod_spread"),
+    ("concentrate", Mod::Concentrate, "base:brew_mod_concentrate"),
 ];
 
 /// 熬釜的只读视图。
@@ -43,8 +48,8 @@ pub struct BrewView {
     pub used: u32,
     /// 已加的修饰个数。
     pub mods: usize,
-    /// 还能收几件延时、增强、扩散修饰。
-    pub fits: [u32; 3],
+    /// 还能收几件延时、增强、扩散、浓缩修饰。
+    pub fits: [u32; 4],
     /// 出了药还没搬走的药剂标识与瓶数。
     pub ready: Option<(&'static str, u32)>,
 }
@@ -77,7 +82,7 @@ pub struct BrewCauldron {
     base: Option<usize>,
     mods: Vec<usize>,
     brew: Brew,
-    /// 出了药还没搬走的（基料编号，瓶数）。
+    /// 出了药还没搬走的（[`PRODUCTS`] 序号，瓶数）。
     ready: Option<(usize, u32)>,
 }
 
@@ -179,7 +184,7 @@ impl Site for BrewCauldron {
             ("unload", [item, n]) => {
                 let n: u32 = parse(n)?;
                 match self.ready {
-                    Some((b, have)) if bare(BASES[b].1.potion_id()) == *item && n <= have => {
+                    Some((b, have)) if bare(PRODUCTS[b]) == *item && n <= have => {
                         self.ready = (have > n).then_some((b, have - n));
                         Ok(Vec::new())
                     }
@@ -187,23 +192,23 @@ impl Site for BrewCauldron {
                 }
             }
             ("finish", []) => {
-                let base = self.base;
-                if let (Some(b), Some((old, _))) = (base, self.ready) {
-                    if b != old {
+                let code = self.base.map(|b| product(b, &self.mods));
+                if let (Some(c), Some((old, _))) = (code, self.ready) {
+                    if c != old {
                         return Err("先取走上一锅的药".into());
                     }
                 }
                 let p = self.brew.finish().map_err(|e| e.to_string())?;
+                let id = code.map_or(p.base.potion_id(), |c| PRODUCTS[c]);
+                let bottles = if id == DREGS { 1 } else { p.bottles };
                 let had = self.ready.map_or(0, |r| r.1);
                 *self = Self::rebuild(None, &[])?;
-                self.ready = base.map(|b| (b, had.saturating_add(p.bottles)));
+                self.ready = code.map(|c| (c, had.saturating_add(bottles)));
                 Ok(format!(
-                    "{} {} {} {} {}",
-                    p.base.potion_id(),
+                    "{id} {} {} {} {bottles}",
                     p.duration_mult,
                     p.strength_bonus,
                     u8::from(p.area),
-                    p.bottles
                 )
                 .into_bytes())
             }
@@ -234,8 +239,8 @@ impl Site for BrewCauldron {
             base: self.base.map(|b| BASES[b].1.id()),
             used: self.brew.used(),
             mods: self.mods.len(),
-            fits: [self.fits(0), self.fits(1), self.fits(2)],
-            ready: self.ready.map(|(b, n)| (BASES[b].1.potion_id(), n)),
+            fits: std::array::from_fn(|i| self.fits(i)),
+            ready: self.ready.map(|(c, n)| (PRODUCTS[c], n)),
         }
     }
 
@@ -261,7 +266,7 @@ impl Site for BrewCauldron {
         let count =
             u32::from_le_bytes([tail[1] as u8, tail[2] as u8, tail[3] as u8, tail[4] as u8]);
         if tail[0] != 255 {
-            if tail[0] >= BASES.len() || count == 0 {
+            if tail[0] >= PRODUCTS.len() || count == 0 {
                 return Err("待取药剂记录无效".into());
             }
             out.ready = Some((tail[0], count));

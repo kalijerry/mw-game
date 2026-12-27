@@ -127,10 +127,14 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
     }
     // 工业分片物品已接入默认物品表，目录里标为“已存在”，但分片计划仍列出它们。
     // 机器壳方块同样登记为方块与放置物品。
+    // 停用的方块（如荧光灯）不再登记，分片计划照旧列着。
+    let retired: BTreeSet<String> = mw_content::retired_keys()
+        .map(|k| format!("base:{k}"))
+        .collect();
     let wired: BTreeSet<String> = mw_content::shard_items::INDUSTRY_GROUPS
         .iter()
         .flat_map(|g| load_shard(g.json).unwrap().entries)
-        .filter(|e| e.kind == "item")
+        .filter(|e| e.kind == "item" || retired.contains(&e.id))
         .map(|e| e.id)
         .chain(
             mw_content::shard_blocks::shell_blocks()
@@ -143,7 +147,10 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             mw_content::logistics_blocks::logistics_blocks()
                 .into_iter()
                 // 工厂控制器与线缆由代码直接登记，不在分片计划里。
-                .filter(|b| b.key != "controller" && b.key != "control_cable")
+                .filter(|b| {
+                    !["controller", "control_cable", "dispatch_controller"]
+                        .contains(&b.key.as_str())
+                })
                 .map(|b| b.id),
         )
         // 同频箱已由代码登记方块，资源包补了它的贴图条目。
@@ -175,6 +182,17 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 "base:ore_silver",
                 "base:ore_titanium",
                 "base:ore_iridium",
+                "base:ore_reef_crystal",
+                "base:ore_reef_slag",
+                "base:energy_cluster_crystal",
+                "base:energy_cluster_slag",
+                "base:energy_cluster_tundra",
+                "base:ore_root_5",
+                "base:ore_root_6",
+                "base:ore_root_7",
+                "base:ore_root_8",
+                "base:ore_root_9",
+                "base:ore_root_10",
                 "base:ore_root_11",
                 "base:outcrop_bauxite",
                 "base:outcrop_chromium",
@@ -183,6 +201,10 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 "base:pen_fence",
                 "base:cookware_icebox",
                 "base:cookware_steamer",
+                "base:strain_fixer",
+                "base:strain_cellulose",
+                "base:strain_lactic",
+                "base:strain_acetic",
                 "base:mob_sensor",
                 "base:indicator_lamp",
                 "base:rig_t2",
@@ -197,8 +219,68 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             ]
             .map(str::to_owned),
         )
+        // 删掉的物流件里带方块的几个不再登记，分片计划仍列出它们。
+        .chain(
+            [
+                "base:bench_linked",
+                "base:drawer_trim",
+                "base:freq_barrel",
+                "base:remote_window",
+                "base:route_bridge",
+                "base:transfer_node_fluid",
+            ]
+            .map(str::to_owned),
+        )
+        // 矿石精选路线的浮选机与中间料是目录之后加的。
+        .chain(
+            load_shard(
+                mw_content::shard_items::INDUSTRY_GROUPS
+                    .iter()
+                    .find(|g| g.name == "industry-ore")
+                    .unwrap()
+                    .json,
+            )
+            .unwrap()
+            .entries
+            .into_iter()
+            .map(|e| e.id)
+            .filter(|id| {
+                [
+                    "base:washed_",
+                    "base:concentrate_",
+                    "base:sized_",
+                    "base:roasted_",
+                ]
+                .iter()
+                .any(|p| id.starts_with(p))
+                    || [
+                        "base:sieve_t2",
+                        "base:shaking_table_t2",
+                        "base:jig_t3",
+                        "base:steam_hammer_t3",
+                        "base:roaster_t3",
+                        "base:granulated_slag",
+                        "base:flotation_t3",
+                        "base:flotation_reagent",
+                        "base:nickel_matte",
+                        "base:red_mud",
+                        "base:heavy_sand",
+                        "base:powder_vanadium",
+                        "base:powder_cobalt",
+                        "base:powder_gallium",
+                        "base:powder_germanium",
+                    ]
+                    .contains(&id.as_str())
+            }),
+        )
         .collect();
     assert!(wired.is_subset(&plan_ids));
+    // 停用的键只留在分片数据里。
+    catalog_ids.extend(
+        mw_content::retired_keys()
+            .map(|k| format!("base:{k}"))
+            .filter(|id| plan_ids.contains(id)),
+    );
     catalog_ids.extend(wired);
     assert_eq!(plan_ids, catalog_ids);
 }

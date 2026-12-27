@@ -13,6 +13,12 @@ impl Headless {
         done.map_err(|e| format!("{e:#}"))
     }
 
+    /// 给进程内服务换上连锁挖掘规则；画面那边用 `VoxelGame::set_chain_rules` 设同一份。
+    pub fn set_chain_rules(&self, rules: mw_play::ChainRules) -> Result<(), String> {
+        let set = self.auth.set_chain_rules(rules);
+        set.map_err(|e| format!("{e:#}"))
+    }
+
     /// 向服务端要一次机器内容。
     pub fn query_machine(&mut self, pos: [Coord; 3]) {
         self.machine = None;
@@ -52,5 +58,31 @@ impl Headless {
     /// 只读读取当前底座四幕主线 HUD 状态（供自动代玩与代理检查）。
     pub fn mainline_view<'a>(&self, game: &'a mw_play::VoxelGame) -> &'a mw_play::MainlineHudState {
         game.mainline_hud()
+    }
+
+    /// 本机玩家（所在队）各任务完成过几轮，按 `ids` 的顺序给。会让服务端世界走一拍。
+    pub fn quest_rounds(&self, ids: &[&str]) -> Result<Vec<u32>, String> {
+        let rx = self.auth.quest_snapshot(super::TICKET);
+        let rx = rx.map_err(|e| format!("{e:#}"))?;
+        self.tick()?;
+        let snapshot = rx.blocking_recv().map_err(|e| e.to_string())?;
+        let progress = snapshot.map_err(|e| format!("{e:#}"))?.progress;
+        Ok(ids.iter().map(|id| progress.rounds(id)).collect())
+    }
+}
+
+/// 虚拟时钟下隔多少游戏毫秒取一次画面，和会话在一倍速下的同步间隔相同。
+const VIEW_EVERY_MS: u64 = 250;
+
+impl Headless {
+    /// 虚拟时钟下按游戏时间取生物和背包等画面。会话自己按墙钟每 250 毫秒取一次，世界跑得比
+    /// 墙钟快时，看到的会是好几秒前的：对着早已没了的怪挥剑，背包也是旧的。
+    pub(super) fn sync_views(&self) {
+        let now = self.session.virtual_clock_ms().unwrap_or(0);
+        if now % VIEW_EVERY_MS < self.virtual_tick_ms {
+            let done = self.session.sync_wildlife_now();
+            // 丢了回话也不能把代玩卡死。
+            let _ = done.recv_timeout(std::time::Duration::from_secs(5));
+        }
     }
 }

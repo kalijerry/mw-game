@@ -12,10 +12,13 @@
 //!
 //! 系统发起的吸取动作（吸物箱）在 [`vacuum`]：只用基础四域里的掉落与容器两域。
 //!
+//! 按住键的连锁挖掘在 [`chain`]：选格规则，以及把带出的格子并进一次挖掘。
+//!
 //! 全部函数都是纯函数：不读时钟、不写状态，毫秒数由 [`Request::now_ms`] 传入。
 #![deny(missing_docs)]
 
 pub mod base;
+pub mod chain;
 pub mod enchant;
 pub mod factory;
 pub mod life;

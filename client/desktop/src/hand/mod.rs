@@ -5,14 +5,17 @@
 pub(crate) mod assets;
 mod fixtures;
 mod floodlight;
+pub(crate) mod shelf;
+mod sleeves;
 
-use assets::{Assets, Thing};
+use assets::Thing;
 use glam::{DVec3, Mat3, Mat4, Vec3};
 use mw_graphics::viewmodel::{HandFrame, HandLight, HandVertex, FLAME_IMAGE};
 use mw_graphics::Renderer;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_play::VoxelGame;
 use mw_scene::voxel::held::{self, HandMotion, Quad};
+use shelf::Shelf;
 
 /// 手臂在手里的朝向：从握点向右下方伸回身边。
 fn arm_turn(empty: bool) -> Mat4 {
@@ -29,6 +32,8 @@ fn arm_turn(empty: bool) -> Mat4 {
 /// 这一帧的情况。
 pub struct View<'a> {
     pub held: Option<ItemStack>,
+    /// 自制造型标识（内置款为空）和实际使用的基础外观。
+    pub outfit: (&'a str, mw_scene::voxel::figure::Style),
     pub items: &'a ItemRegistry,
     pub eye: DVec3,
     pub forward: Vec3,
@@ -43,9 +48,10 @@ pub struct View<'a> {
 #[derive(Default)]
 pub struct Hand {
     motion: HandMotion,
+    sleeves: sleeves::Sleeves,
     lights: Vec<mw_graphics::voxel::lighting::LocalLight>,
-    /// 读不出材质包时只提示一次，不画手。
-    assets: Option<Option<Assets>>,
+    /// 后台读的材质包；没读完或读不出来时不画手。
+    assets: Option<Shelf>,
     /// 正在显示的东西：键和它的网格、贴图。
     thing: Option<(u64, Option<Thing>)>,
     /// 手里是弓弩时：物品键和网格现在对应的拉弓进度。
@@ -71,6 +77,21 @@ pub(crate) struct HandStep<'a> {
 }
 
 impl Hand {
+    /// 用加载页上已经开始读的那一份。
+    pub(crate) fn with_shelf(shelf: Shelf) -> Self {
+        Self {
+            assets: Some(shelf),
+            ..Self::default()
+        }
+    }
+
+    /// 材质包已读好的手，离屏截图用。
+    pub(crate) fn loaded() -> Self {
+        let shelf = Shelf::open();
+        shelf.wait();
+        Self::with_shelf(shelf)
+    }
+
     /// 步进手部动画并拼装本帧网格与手持光源 `[x, y, z, emission]`（不碰具体图形后端）。
     pub(crate) fn step_hand(
         &mut self,
@@ -96,6 +117,9 @@ impl Hand {
         let Some((_, thing)) = &self.thing else {
             return (lamp, None);
         };
+        if let Some(assets) = self.assets.as_ref().and_then(Shelf::get) {
+            self.sleeves.sync(assets, &mut self.images, view.outfit);
+        }
         let forward = view.forward.normalize_or(Vec3::NEG_Z);
         let right = forward.cross(view.up).normalize_or(Vec3::X);
         let up = right.cross(forward);
@@ -134,7 +158,7 @@ impl Hand {
             lamp,
             Some(HandStep {
                 vertices: &self.vertices,
-                key: pose.key,
+                key: self.sleeves.image_key(),
                 images: &self.images,
                 view_to_world,
                 light: HandLight {
@@ -172,12 +196,8 @@ impl Hand {
     }
 
     fn load(&mut self, game: &VoxelGame, view: &View<'_>, key: u64) {
-        let assets = self.assets.get_or_insert_with(|| {
-            Assets::load()
-                .map_err(|e| eprintln!("手持模型不可用：{e}"))
-                .ok()
-        });
-        let Some(assets) = assets else { return };
+        let shelf = self.assets.get_or_insert_with(Shelf::open);
+        let Some(assets) = shelf.get() else { return };
         self.launcher = None;
         let thing = view.held.and_then(|stack| {
             let def = view.items.get(stack.item);
@@ -193,7 +213,7 @@ impl Hand {
                 .or_else(|| assets.item(&def.key, def.icon_name()))
         });
         self.images = thing.as_ref().map_or_else(Vec::new, |t| t.images.clone());
-        self.images.extend(assets.arm());
+        self.sleeves = sleeves::Sleeves::default();
         self.thing = Some((key, thing));
         self.sway = Default::default();
     }
@@ -260,19 +280,4 @@ fn push(out: &mut Vec<HandVertex>, quads: &[Quad], place: Mat4, first: u32) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_block_of_the_pack_can_be_held() {
-        let assets = Assets::load().unwrap();
-        let names: Vec<String> = assets.block_names();
-        let missing: Vec<&String> = names.iter().filter(|n| assets.block(n).is_none()).collect();
-        assert!(missing.is_empty(), "{missing:?}");
-    }
-
-    #[test]
-    fn the_arm_has_one_image_per_part() {
-        assert_eq!(Assets::load().unwrap().arm().len(), held::ARM_IMAGES.len());
-    }
-}
+mod tests;

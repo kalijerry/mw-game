@@ -114,10 +114,9 @@ impl Site for FlowerGenerator {
             ("fill", [essence, n]) => {
                 let n: u32 = parse(n)?;
                 let room = DECAY_CAP.saturating_sub(self.items);
-                if self.kind != GeneratorKind::Decay
-                    || Essence::from_key(essence).is_none()
-                    || n > room
-                {
+                let kind = Essence::from_key(essence);
+                let wrong = self.kind.only_essence().is_some_and(|e| kind != Some(e));
+                if !self.kind.eats_essence() || kind.is_none() || wrong || n > room {
                     return Err("收不下这些谐质".into());
                 }
                 self.items += n;
@@ -144,7 +143,7 @@ impl Site for FlowerGenerator {
     fn delay_ms(&self, now: u64) -> Option<NonZeroU64> {
         match self.kind {
             GeneratorKind::Thermal => NonZeroU64::new(LOOK_MS - now % LOOK_MS),
-            GeneratorKind::Decay if self.items < DECAY_CAP => next_second(now),
+            k if k.eats_essence() && self.items < DECAY_CAP => next_second(now),
             _ => None,
         }
     }
@@ -202,7 +201,7 @@ impl Site for FlowerGenerator {
         let item = std::str::from_utf8(item).map_err(|_| BAD)?.to_owned();
         let items = half(0);
         let item_ok = match kind {
-            GeneratorKind::Decay => item.is_empty() && items <= DECAY_CAP,
+            k if k.eats_essence() => item.is_empty() && items <= DECAY_CAP,
             _ if items == 0 => item.is_empty(),
             _ => kind.fuels().contains(&item.as_str()) && items <= GENERATOR_FUEL_CAP,
         };

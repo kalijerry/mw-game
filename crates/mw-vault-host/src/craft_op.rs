@@ -36,6 +36,8 @@ pub enum VaultCraftError {
     UnknownRecipe(String),
     /// 配方不是 2×2/3×3 合成格配方。
     UnsupportedStation(String),
+    /// 配料里有合成手具（物品稳定键）：终端合成会把配料扣光，所以不代做。
+    GridTool(String),
     /// 联合料池原料不足。
     MissingMaterial {
         /// 缺少的物品稳定键。
@@ -132,6 +134,13 @@ pub fn plan_vault_craft(
             .ok_or_else(|| VaultCraftError::UnknownRecipe(rid.clone()))?;
         if !recipe.is_grid() || (recipe.station != "hand" && recipe.station != "workbench") {
             return Err(VaultCraftError::UnsupportedStation(recipe.station.clone()));
+        }
+        if let Some(tool) = recipe
+            .ingredients()
+            .iter()
+            .find(|s| items.is_grid_tool(s.item))
+        {
+            return Err(VaultCraftError::GridTool(items.get(tool.item).key.clone()));
         }
         for ing in recipe.ingredients() {
             let need = ing

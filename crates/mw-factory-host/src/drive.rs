@@ -27,6 +27,7 @@ impl FactoryState {
         self.meter_log.apply(&self.industry.shop.factory, events);
         self.structures.apply(world, events);
         self.alarms.apply(world, events);
+        self.console_alarm.apply(world, events);
         self.gauges.apply(world, events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, events);
@@ -42,6 +43,7 @@ impl FactoryState {
         self.warp_gates
             .apply(&mut self.industry.shop.factory, world, events);
         self.warp_gates.relink(&self.industry.shop.factory);
+        self.apply_gravity(world, events);
         self.hold_drills();
         self.compute.apply(world, events);
         self.drain_compute();
@@ -49,8 +51,10 @@ impl FactoryState {
         out.extend(self.plant_events(world, events));
         out.extend(self.seaport.apply(world, events));
         out.extend(self.highbay.apply(world, events));
+        out.extend(self.works.apply(world, events));
         out.extend(self.launch.apply(world, events));
         self.datacenters.apply(events);
+        self.beams.apply(events);
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),
@@ -80,6 +84,7 @@ impl FactoryState {
         self.powerplants.relink(factory);
         self.storage.apply(factory, seen, events, formed);
         self.vault_towers.apply(factory, seen, events, formed);
+        self.vault_signals.apply(seen, events);
         self.resolvers.apply(factory, seen, events, formed);
         self.resolvers.relink(factory);
         self.catalyst_forges
@@ -114,6 +119,7 @@ impl FactoryState {
         );
         edits.extend(self.camera_block_edits(world));
         edits.extend(self.industry.dig_quarries(world));
+        self.console_alarm.refresh(&self.industry.shop, now);
         let changed = self.industry.covers.take_signal_changes();
         self.alarms.signals_changed(changed);
         edits.extend(self.alarms.edits(world, &self.industry));
@@ -159,6 +165,7 @@ impl FactoryState {
         self.resolvers.relink(&self.industry.shop.factory);
         self.catalyst_forges.relink(&self.industry.shop.factory);
         self.warp_gates.relink(&self.industry.shop.factory);
+        self.gravity.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         self.sync_camera_loads();
         self.sync_site_loads();
@@ -166,6 +173,7 @@ impl FactoryState {
         self.industry.shop.factory.link_motors();
         self.seaport.sync_loads(&mut self.industry.shop.factory);
         self.highbay.sync_loads(&mut self.industry.shop.factory);
+        self.works.sync_loads(&mut self.industry.shop.factory);
         self.launch.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
@@ -177,6 +185,7 @@ impl FactoryState {
         self.plant.advance(dt_ms);
         self.seaport.advance(&mut self.industry, dt_ms);
         self.highbay.advance(&mut self.industry, dt_ms);
+        self.works.settle_power();
         self.launch.advance(&mut self.industry, dt_ms);
         self.drain_compute();
         self.drain_endgame();

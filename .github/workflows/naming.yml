@@ -2,6 +2,7 @@ name: 命名与结构
 on:
   pull_request:
     types: [opened, reopened, synchronize, edited]
+  merge_group:
   push:
     branches: [main]
   # PR 和推送只查改到的文件，全仓库那遍每天一次。
@@ -9,9 +10,10 @@ on:
     - cron: '45 4 * * *'
 permissions:
   contents: read
-# 只对 PR 的重复运行去重；主干每个提交各自跑完。
+# PR 的旧运行直接取消；主干连着合入时只留最新一次排队（查的大多是全仓库结构，改到的文件合入前 PR 已查过）。
+# 每天的全仓库检查单独成组，不被合入顶掉。
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ github.workflow }}
+  group: ${{ github.event_name == 'schedule' && github.run_id || github.ref }}-${{ github.workflow }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   names:
@@ -25,6 +27,9 @@ jobs:
       - name: 并行检查项目命名和本次公开文本
         run: python3 -B tools/check_names.py --jobs "$(nproc)" --event "$GITHUB_EVENT_PATH" ${{ github.event_name == 'schedule' && '--all' || '--base HEAD^1' }}
       - name: 检查工具、语言包、单文件规模、模块边界与文档链接
+        env:
+          # 只有每天的定时检查要求总览里的模块数字对齐；红了由“主干变红提醒”开 Issue。
+          MW_CHECK_OVERVIEW: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: |
           python3 -B -m unittest discover -s tools
           # 这几项只读检查相互独立，任一失败都让整步失败。

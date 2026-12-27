@@ -52,3 +52,25 @@ fn custom_items_come_after_every_builtin_one() {
     want.push("probe:gem".into());
     assert_eq!(keys(&with), want);
 }
+
+/// 轻量版的差异要在服务端的完整玩法包上装得起来，改过的机器配方功率还得是整数。
+#[test]
+fn light_edition_builds_on_every_pack_and_keeps_whole_machine_power() {
+    let mut ordered = mw_packs::builtin().manifests();
+    let (full_items, full) = super::build(&mw_runtime::PackPlan {
+        ordered: ordered.clone(),
+    })
+    .unwrap();
+    ordered.extend(mw_packs::Edition::Light.manifest());
+    let (items, recipes) = super::build(&mw_runtime::PackPlan { ordered }).unwrap();
+    assert_eq!(items.len(), full_items.len(), "版本不增减物品");
+    for r in recipes.all().iter().filter(|r| full.get(&r.id) != Some(r)) {
+        if let mw_items::Kind::Process {
+            time_ms, energy, ..
+        } = r.kind
+        {
+            let whole = time_ms > 0 && u64::from(energy) * 1000 % u64::from(time_ms) == 0;
+            assert!(whole, "配方 {} 功率不是整数", r.id);
+        }
+    }
+}

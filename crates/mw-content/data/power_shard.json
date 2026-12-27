@@ -1,78 +1,4 @@
 {
- "fluids": [
-  "water",
-  "hydrogen",
-  "oxygen",
-  "crude_oil",
-  "light_gas",
-  "naphtha",
-  "light_oil",
-  "heavy_oil",
-  "bitumen",
-  "residue_k1",
-  "residue_k2",
-  "residue_k3",
-  "residue_k4",
-  "coolant",
-  "warm_water",
-  "steam",
-  "enriched_fuel_t1",
-  "enriched_fuel_t2",
-  "enriched_fuel_t3",
-  "enriched_fuel_t4",
-  "hot_plasma",
-  "reactor_coolant",
-  "reactor_booster",
-  "inert_waste_liquid",
-  "fusion_feed_a",
-  "fusion_feed_b",
-  "cooled_plasma",
-  "waste_solvent",
-  "molten_iron",
-  "molten_copper",
-  "molten_tin",
-  "molten_lead",
-  "molten_zinc",
-  "molten_nickel",
-  "molten_chromium",
-  "molten_gold",
-  "molten_silver",
-  "molten_aluminum",
-  "molten_titanium",
-  "molten_tungsten",
-  "molten_platinum",
-  "molten_bronze",
-  "molten_brass",
-  "molten_electrum",
-  "molten_nichrome",
-  "molten_solder",
-  "molten_steel",
-  "molten_stainless",
-  "nitrogen",
-  "quartz_slurry",
-  "clay_slurry",
-  "distilled_water",
-  "sulfur_solution",
-  "fuel_oil",
-  "plant_oil",
-  "ethanol",
-  "fresh_milk",
-  "nutrient",
-  "resolver_medium_gas",
-  "resolver_medium_hot",
-  "hot_blast",
-  "solvent",
-  "catalyst_fluid_t6",
-  "catalyst_residue_t6",
-  "catalyst_fluid_t7",
-  "catalyst_residue_t7",
-  "raw_iron",
-  "raw_steel",
-  "top_gas",
-  "waste_water",
-  "settled_water",
-  "treated_water"
- ],
  "generators": [
   {
    "block": "base:generator_t2",
@@ -152,6 +78,55 @@
    "priority": 1,
    "free": "wind"
   },
+  {"block": "base:generator_rare_earth_t3", "tier": 3, "width": 1, "max_output": 360, "priority": 3, "fuel": {"tank_units": 460800, "items": {"coal": 1100, "charcoal": 880, "log": 330, "log_birch": 330, "log_pine": 330, "log_redwood": 330, "log_steam": 330}}},
+  {
+   "block": "base:wind_turbine_wood",
+   "tier": 0,
+   "width": 1,
+   "max_output": 8,
+   "priority": 1,
+   "free": "wind"
+  },
+  {
+   "block": "base:wind_turbine_metal",
+   "tier": 1,
+   "width": 1,
+   "max_output": 30,
+   "priority": 1,
+   "free": "wind"
+  },
+  {
+   "block": "base:wind_turbine_composite",
+   "tier": 2,
+   "width": 1,
+   "max_output": 72,
+   "priority": 1,
+   "free": "wind"
+  },
+  {
+   "block": "base:geothermal_well_t1",
+   "tier": 1,
+   "width": 1,
+   "max_output": 60,
+   "priority": 1,
+   "free": "heat:10/1"
+  },
+  {
+   "block": "base:tidal_turbine_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 40,
+   "priority": 1,
+   "free": "tide:4/1@62"
+  },
+  {
+   "block": "base:heat_recovery_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 40,
+   "priority": 1,
+   "free": "recover"
+  },
   {
    "block": "base:hand_crank_t0",
    "tier": 0,
@@ -171,7 +146,19 @@
    "max_output": 810,
    "priority": 1,
    "free": "constant"
+  },
+  {
+   "block": "base:omni_instrument",
+   "tier": 7,
+   "width": 1,
+   "max_output": 21870,
+   "priority": 1,
+   "free": "constant"
   }
+ ],
+ "storages": [
+  {"block": "base:flywheel_t2", "tier": 2, "width": 4, "capacity_units": 3600, "leak": 4, "charge": "any", "priority": 2},
+  {"block": "base:salt_heat_store_t3", "tier": 3, "width": 1, "capacity_units": 9000000, "leak": 1, "charge": "any", "priority": 3}
  ],
  "diodes": [
   "base:grid_diode"
@@ -349,9 +336,16 @@
    "max_output": 30,
    "priority": 3,
    "tank_ml": 4000,
+   "out_ml": 4000,
+   "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
+    "coal_gas": 1800,
     "light_gas": 1800,
-    "fuel_oil": 3600
+    "fuel_oil": 3600,
+    "diesel": 4500,
+    "light_oil": 3000,
+    "plant_oil": 1500,
+    "biogas": 900
    }
   },
   {
@@ -361,13 +355,21 @@
    "max_output": 90,
    "priority": 3,
    "tank_ml": 16000,
+   "out_ml": 16000,
+   "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
+    "coal_gas": 1800,
     "light_gas": 1800,
-    "fuel_oil": 3600
+    "fuel_oil": 3600,
+    "diesel": 4500,
+    "light_oil": 3000,
+    "plant_oil": 1500,
+    "biogas": 900
    }
   },
   {
    "block": "base:steam_engine_t0",
+   "shaft": true,
    "tier": 0,
    "width": 1,
    "max_output": 10,
@@ -379,24 +381,28 @@
   },
   {
    "block": "base:steam_engine_t1",
+   "shaft": true,
    "tier": 1,
    "width": 1,
    "max_output": 30,
    "priority": 3,
    "tank_ml": 4000,
    "fuels": {
-    "steam": 250
+    "steam": 250,
+    "hp_steam": 400
    }
   },
   {
    "block": "base:steam_engine_t2",
+   "shaft": true,
    "tier": 2,
    "width": 1,
    "max_output": 90,
    "priority": 3,
    "tank_ml": 16000,
    "fuels": {
-    "steam": 250
+    "steam": 250,
+    "hp_steam": 400
    }
   },
   {
@@ -445,6 +451,7 @@
    }
   }
  ],
+ "heat_sources": ["base:lava", "base:lava_flow1", "base:lava_flow2", "base:lava_flow3", "base:lava_flow4", "base:lava_flow5", "base:lava_flow6", "base:lava_flow7"],
  "liquids": [
   "base:water",
   "base:water_flow1",
@@ -581,6 +588,22 @@
    "input_cap": 64,
    "output_cap": 0,
    "tanks_in": [],
+   "tanks_out": [
+    2000
+   ],
+   "world_input": "daylight"
+  },
+  {
+   "block": "base:solar_boiler_t0",
+   "station": "solar_boiler",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0,
+   "tanks_in": [
+    2000
+   ],
    "tanks_out": [
     2000
    ],
@@ -852,6 +875,8 @@
    "time_ms": 20000,
    "energy": 0
   },
+  {"key": "boil_diesel", "station": "boiler_liquid", "inputs": [["water", 1500], ["diesel", 40]], "outputs": [["steam", 1500]], "time_ms": 25000, "energy": 0},
+  {"key": "recover_exhaust", "station": "boiler_liquid", "inputs": [["water", 600], ["exhaust_gas", 600]], "outputs": [["steam", 600]], "time_ms": 10000, "energy": 0},
   {
    "key": "vent_steam",
    "station": "steam_relief",
@@ -861,6 +886,32 @@
      1000
     ]
    ],
+   "outputs": [],
+   "time_ms": 2000,
+   "energy": 0
+  },
+  {
+   "key": "solar_boil",
+   "station": "solar_boiler",
+   "inputs": [
+    [
+     "water",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     200
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 0
+  },
+  {
+   "key": "vent_oxygen",
+   "station": "steam_relief",
+   "inputs": [["oxygen", 1000]],
    "outputs": [],
    "time_ms": 2000,
    "energy": 0

@@ -1,11 +1,13 @@
 //! 稀疏配方倒排表。任一有物品输入的配方只有首项有货才可能成立。
 //! 每个桶按原表顺序构建；跨桶仍选全局序号最小的可用配方。
+use super::precision::Precision;
 use super::{Content, Machine, Recipe, AUTO_BATCHES};
+use mw_machine::MachineView;
 use mw_world::BlockId;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default, PartialEq, Eq)]
-pub(super) struct Choices(BTreeMap<BlockId, Station>);
+pub(super) struct Choices(BTreeMap<BlockId, Station>, Precision);
 
 #[derive(Default, PartialEq, Eq)]
 struct Station {
@@ -17,15 +19,20 @@ struct Station {
     defaults: BTreeSet<usize>,
     /// 同一种首料里有默认配方时，其余配方不参与自动选择（仍可手动选中）。
     shadowed: BTreeSet<usize>,
+    /// 研究解锁的配方在 `recipes` 里的序号，没研究完成时当它不存在。
+    research: BTreeSet<usize>,
+    /// 原配方序号到同产物研究配方序号：解锁后自动加工改用后者。
+    upgrades: BTreeMap<usize, usize>,
 }
 
 impl Choices {
     /// `defaults` 是默认配方的编号：同一种首料有默认配方时，自动只做默认那条。
-    /// `manual` 里的配方从不自动做。
+    /// `manual` 里的配方从不自动做。`research` 里的配方要研究完成才存在。
     pub(crate) fn new(
         tables: [&mut Content; 5],
         defaults: &BTreeSet<u32>,
         manual: &BTreeSet<u32>,
+        research: &BTreeSet<u32>,
     ) -> Self {
         let mut choices = Self::default();
         for table in tables {
@@ -39,45 +46,66 @@ impl Choices {
                     if manual.contains(&recipe.id) {
                         station.shadowed.insert(rank);
                     }
+                    if research.contains(&recipe.id) {
+                        station.research.insert(rank);
+                    }
                     station.push(recipe);
                 }
             }
         }
         for station in choices.0.values_mut() {
             station.shadow();
+            station.link_upgrades();
         }
         choices
     }
 
+    /// 带上分级产品表。
+    pub(crate) fn graded(mut self, precision: Precision) -> Self {
+        self.1 = precision;
+        self
+    }
+
     /// 机器所在方块上，以 `item` 为首料时自动加工会选的配方：有默认配方取默认，否则取表里第一条。
-    pub(crate) fn default_for(&self, m: &Machine, item: u32) -> Option<u32> {
+    /// `open` 是已研究完成的配方。
+    pub(crate) fn default_for(&self, m: &Machine, item: u32, open: &BTreeSet<u32>) -> Option<u32> {
         let station = self.0.get(&m.recipe_block()?)?;
-        station
+        let rank = *station
             .first
             .get(&item)?
             .iter()
-            .find(|r| !station.shadowed.contains(r))
-            .map(|&r| station.recipes[r].id)
+            .find(|&r| !station.shadowed.contains(r) && !station.locked(*r, open))?;
+        let rank = station
+            .upgrades
+            .get(&rank)
+            .filter(|&&v| !station.locked(v, open))
+            .map_or(rank, |&v| v);
+        Some(station.recipes[rank].id)
     }
 
-    pub(crate) fn order(&self, m: &Machine) -> Option<(Recipe, u64)> {
-        self.0.get(&m.recipe_block()?)?.select(m)
+    pub(crate) fn order(&self, m: &Machine, open: &BTreeSet<u32>) -> Option<(Recipe, u64)> {
+        let (recipe, n) = self.0.get(&m.recipe_block()?)?.select(m, open)?;
+        Some((self.1.apply(recipe, m.tier()), n))
     }
 
     /// 诊断时可考虑的配方：指定的那条可以是任意一条，自动时不含被默认配方盖住的。
-    pub(crate) fn candidates<'a>(&'a self, m: &Machine) -> impl Iterator<Item = &'a Recipe> {
+    pub(crate) fn candidates<'a>(
+        &'a self,
+        m: &Machine,
+        open: &'a BTreeSet<u32>,
+    ) -> impl Iterator<Item = &'a Recipe> {
         let pinned = m.recipe_choice();
         m.recipe_block()
             .and_then(|b| self.0.get(&b))
             .into_iter()
             .flat_map(move |s| {
-                let open = move |rank: &usize, r: &Recipe| {
-                    pinned == Some(r.id) || !s.shadowed.contains(rank)
+                let wanted = move |rank: usize, r: &Recipe| {
+                    !s.locked(rank, open) && (pinned == Some(r.id) || !s.shadowed.contains(&rank))
                 };
                 s.recipes
                     .iter()
                     .enumerate()
-                    .filter(move |(rank, r)| open(rank, r))
+                    .filter(move |(rank, r)| wanted(*rank, r))
                     .map(|(_, r)| r)
             })
     }
@@ -87,18 +115,30 @@ impl Choices {
         self.0.get(&block).is_some_and(|s| !s.recipes.is_empty())
     }
 
-    /// Every recipe the machine's block can run, in table order.
-    pub(crate) fn recipes(&self, m: &Machine) -> &[Recipe] {
+    /// 这台机器现在能跑的全部配方，按配方表顺序。
+    pub(crate) fn recipes<'a>(
+        &'a self,
+        m: &Machine,
+        open: &'a BTreeSet<u32>,
+    ) -> impl Iterator<Item = &'a Recipe> {
         m.recipe_block()
             .and_then(|b| self.0.get(&b))
-            .map_or(&[], |s| &s.recipes)
+            .into_iter()
+            .flat_map(move |s| {
+                s.recipes
+                    .iter()
+                    .enumerate()
+                    .filter(move |(rank, _)| !s.locked(*rank, open))
+                    .map(|(_, r)| r)
+            })
     }
 
-    /// Whether `id` is one of the recipes the machine's block can run.
-    pub(crate) fn offers(&self, m: &Machine, id: u32) -> bool {
+    /// Whether `id` is one of the recipes the machine's block can run now.
+    pub(crate) fn offers(&self, m: &Machine, id: u32, open: &BTreeSet<u32>) -> bool {
         m.recipe_block()
             .and_then(|b| self.0.get(&b))
-            .is_some_and(|s| s.by_id.contains_key(&id))
+            .and_then(|s| Some((s, *s.by_id.get(&id)?)))
+            .is_some_and(|(s, rank)| !s.locked(rank, open))
     }
 }
 
@@ -113,21 +153,43 @@ impl Station {
         self.recipes.push(recipe);
     }
 
-    fn shadow(&mut self) {
-        for bucket in self.first.values() {
-            if let Some(d) = bucket.iter().find(|r| self.defaults.contains(r)) {
-                self.shadowed
-                    .extend(bucket.iter().copied().filter(|r| r != d));
+    fn locked(&self, rank: usize, open: &BTreeSet<u32>) -> bool {
+        self.research.contains(&rank) && !open.contains(&self.recipes[rank].id)
+    }
+
+    fn link_upgrades(&mut self) {
+        let made = |r: &Recipe| r.outputs.first().map(|&(item, _)| item);
+        for &variant in &self.research {
+            let want = made(&self.recipes[variant]);
+            for (rank, recipe) in self.recipes.iter().enumerate() {
+                if !self.research.contains(&rank) && made(recipe) == want {
+                    self.upgrades.insert(rank, variant);
+                }
             }
         }
     }
 
-    fn select(&self, m: &Machine) -> Option<(Recipe, u64)> {
+    fn shadow(&mut self) {
+        for bucket in self.first.values() {
+            if let Some(d) = bucket.iter().find(|r| self.defaults.contains(r)) {
+                self.shadowed.extend(
+                    bucket
+                        .iter()
+                        .copied()
+                        .filter(|r| r != d && !self.research.contains(r)),
+                );
+            }
+        }
+    }
+
+    fn select(&self, m: &Machine, open: &BTreeSet<u32>) -> Option<(Recipe, u64)> {
         // A pinned recipe the block no longer offers falls back to automatic.
-        if let Some(&rank) = m.recipe_choice().and_then(|id| self.by_id.get(&id)) {
-            let recipe = &self.recipes[rank];
-            let n = fit(m, recipe);
-            return (n > 0).then(|| (recipe.clone(), n));
+        let pinned = m.recipe_choice().and_then(|id| self.by_id.get(&id));
+        if let Some(&rank) = pinned.filter(|&&r| !self.locked(r, open)) {
+            return self.upgraded(m, rank, open).or_else(|| {
+                let n = fit(m, &self.recipes[rank]);
+                (n > 0).then(|| (self.recipes[rank].clone(), n))
+            });
         }
         let mut best = usize::MAX;
         let mut count = 0;
@@ -136,7 +198,7 @@ impl Station {
                 if rank >= best {
                     break;
                 }
-                if self.shadowed.contains(&rank) {
+                if self.shadowed.contains(&rank) || self.locked(rank, open) {
                     continue;
                 }
                 let n = fit(m, &self.recipes[rank]);
@@ -153,7 +215,18 @@ impl Station {
                 consider(bucket);
             }
         }
-        self.recipes.get(best).map(|r| (r.clone(), count))
+        let upgraded = self.upgraded(m, best, open);
+        upgraded.or_else(|| self.recipes.get(best).map(|r| (r.clone(), count)))
+    }
+
+    /// 原配方有解锁了的研究做法、料也够时改用研究做法。手动指定原配方时也一样。
+    fn upgraded(&self, m: &Machine, rank: usize, open: &BTreeSet<u32>) -> Option<(Recipe, u64)> {
+        let &variant = self.upgrades.get(&rank)?;
+        if self.locked(variant, open) {
+            return None;
+        }
+        let n = fit(m, &self.recipes[variant]);
+        (n > 0).then(|| (self.recipes[variant].clone(), n))
     }
 }
 
