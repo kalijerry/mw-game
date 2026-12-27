@@ -24,7 +24,8 @@ impl Inventory {
             return Err("数量应为正".into());
         }
         if add {
-            if !r.input(key) || self.stock.get(key).map_or(0, |&v| v).saturating_add(n) > 1_000_000
+            if !(r.input(key) || key == crate::gene::CARD)
+                || self.stock.get(key).map_or(0, |&v| v).saturating_add(n) > 1_000_000
             {
                 return Err("未知耗材或超出输入仓容量".into());
             }

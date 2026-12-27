@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::{hash_bits, BlockRegistry, Coord};
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 34] = [
+pub const RENAMED: [(&str, &str, bool); 41] = [
     ("base:lantern_hanging", "lantern", false),
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
@@ -17,6 +17,13 @@ pub const RENAMED: [(&str, &str, bool); 34] = [
     ("base:sapling_pine", "sapling_pine", false),
     ("base:sapling_steam", "sapling_steam", false),
     ("base:sapling_resin", "sapling_resin", false),
+    ("base:sapling_nut", "sapling_nut", false),
+    ("base:sapling_citrus", "sapling_citrus", false),
+    ("base:sapling_maple", "sapling_maple", false),
+    ("base:sapling_giant", "sapling_giant", false),
+    ("base:sapling_fruit", "sapling_fruit", false),
+    ("base:sapling_frost", "sapling_frost", false),
+    ("base:sapling_palm", "sapling_palm", false),
     ("base:planks", "plank", true),
     // 物品管和流体管一档在方块表里叫 t0，物品沿用旧名。
     ("base:pipe_t0", "pipe", true),
@@ -109,6 +116,8 @@ pub fn is_no_drop(block: &str) -> bool {
     NO_DROP_BLOCKS.contains(&block)
 }
 
+pub use crate::mapping_trees::{LEAF_FRUIT, LEAF_SAPLINGS, SHEARS_HARVEST};
+
 /// 能藏着野生麦种的草。
 pub const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
 
@@ -123,19 +132,6 @@ pub const WILD_SEEDS: [&str; 32] = [
     "seed_glowcap", "seed_cocoa", "seed_peanut", "seed_cucumber",
     "seed_garlic", "seed_leek", "seed_beet", "seed_barley",
     "seed_cotton", "seed_sunseed", "seed_herb", "seed_shroom",
-];
-
-/// `(树叶, 能掉的树苗)`。
-pub const LEAF_SAPLINGS: [(&str, &str); 9] = [
-    ("base:leaves", "sapling_oak"),
-    ("base:leaves_violet", "sapling_oak"),
-    ("base:leaves_rain", "sapling_oak"),
-    ("base:leaves_birch", "sapling_birch"),
-    ("base:leaves_golden", "sapling_birch"),
-    ("base:leaves_pine", "sapling_pine"),
-    ("base:leaves_redwood", "sapling_pine"),
-    ("base:leaves_steam", "sapling_steam"),
-    ("base:leaves_resin", "sapling_resin"),
 ];
 
 /// 拆 `pos` 处的方块时在固定掉落之外再给的物品名。
@@ -154,7 +150,11 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<
         (SEED, 7)
     } else {
         let leaf = LEAF_SAPLINGS.iter().find(|(l, _)| *l == block)?;
-        (leaf.1, 15)
+        match LEAF_FRUIT.iter().find(|(l, _)| *l == block) {
+            // 果树叶四分之一有东西掉下来，多半是果子。
+            Some(_) => (leaf.1, 3),
+            None => (leaf.1, 15),
+        }
     };
     items.id(item)?;
     let mixed = pos.iter().fold(0x9e37_79b9_7f4a_7c15_u64, |h, &v| {
@@ -162,6 +162,11 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<
     });
     if (mixed >> 32) & mask != 0 {
         return None;
+    }
+    if let Some((_, fruit)) = LEAF_FRUIT.iter().find(|(l, _)| *l == block) {
+        if (mixed >> 48) & 3 != 0 {
+            return items.id(fruit).map(|_| *fruit);
+        }
     }
     // 掉不掉由上面几位决定，掉哪种取更高的位。
     if item == SEED && (mixed >> 48) & 1 == 1 {
@@ -202,21 +207,6 @@ pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
         .filter(|b| items.id(b).is_some())
         .map(str::to_owned)
 }
-
-/// 需主手剪刀才能完整回收的原植物（与普通清理掉落互斥）。
-pub const SHEARS_HARVEST: [&str; 11] = [
-    "base:leaves",
-    "base:leaves_violet",
-    "base:leaves_rain",
-    "base:leaves_birch",
-    "base:leaves_golden",
-    "base:leaves_pine",
-    "base:leaves_redwood",
-    "base:leaves_steam",
-    "base:leaves_resin",
-    "base:grass_tuft",
-    "base:tall_grass",
-];
 
 /// 判断方块是否属于剪刀完整回收的原植物。
 pub fn is_shears_harvest(block: &str) -> bool {

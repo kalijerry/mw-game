@@ -68,6 +68,10 @@ pub(super) fn execute_command(
     // 客户端改发 Break 之后可删除这条兼容。
     let converted = legacy_dig(cmd);
     let cmd = converted.as_ref().unwrap_or(cmd);
+    // 连锁挖掘的点中格就是一次 Break，走同一套核对；带出的格子在核对之后并进去。
+    let plain = chain_origin(cmd);
+    let chain = plain.is_some();
+    let cmd = plain.as_ref().unwrap_or(cmd);
     // 盘架、装配台、供料口和机柜里还有东西时不让拆：服务端还不会把它们掉出来。
     if let AuthorityCommand::Break { pos, .. } = cmd {
         if st.factory.as_mut().is_some_and(|f| f.vault_holds(*pos)) {
@@ -81,7 +85,8 @@ pub(super) fn execute_command(
         }
     }
     // 只有在写入前确定不执行，且把结论封存在原操作号下，才允许查询返回 NotExecuted。
-    match cmd {
+    let watch = super::quest::watch::before(st, player, cmd);
+    let done = match cmd {
         AuthorityCommand::PlaceBlock { .. } => {
             super::exec_place::run_place(st, ticket, (player, op, digest), cmd, now)
         }
@@ -168,12 +173,33 @@ pub(super) fn execute_command(
         AuthorityCommand::Enchant(_) => {
             super::exec_enchant::run_enchant_cmd(st, ticket, (player, op, digest), cmd, now)
         }
+        // 上面已经换成了 Break。
+        AuthorityCommand::BreakChain { .. } => bail!("chain break not converted"),
         AuthorityCommand::Break { .. }
         | AuthorityCommand::Use { .. }
         | AuthorityCommand::Pickup { .. }
         | AuthorityCommand::Container { .. } => {
-            super::exec_act::run_act(st, ticket, (player, op, digest), cmd, now)
+            super::exec_act::run_act(st, ticket, (player, op, digest), (cmd, chain), now)
         }
+    };
+    if done.is_ok() {
+        super::quest::watch::after(st, player, watch);
+    }
+    done
+}
+
+fn chain_origin(cmd: &AuthorityCommand) -> Option<AuthorityCommand> {
+    match *cmd {
+        AuthorityCommand::BreakChain {
+            pos,
+            face,
+            expect_chunk_rev,
+        } => Some(AuthorityCommand::Break {
+            pos,
+            face,
+            expect_chunk_rev,
+        }),
+        _ => None,
     }
 }
 

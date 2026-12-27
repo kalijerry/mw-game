@@ -36,6 +36,9 @@ impl Content {
                 .power
                 .register_fluid_generator(*b, k.clone(), f.clone());
         }
+        for &b in &self.shaft_engines {
+            factory.cables.register_shaft_engine(b);
+        }
     }
 
     pub(crate) fn add_fluid_generators(
@@ -87,6 +90,9 @@ impl Content {
                 },
             };
             self.machines.push((id, machine));
+            if g.shaft {
+                self.shaft_engines.push(id);
+            }
             self.fluid_generators.push((id, kind, fuel));
         }
         Ok(())

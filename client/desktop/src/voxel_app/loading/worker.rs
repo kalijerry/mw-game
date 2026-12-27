@@ -24,6 +24,7 @@ pub(in crate::voxel_app) enum WorkerJob {
         profile: mw_play::WorldProfile,
         creative: bool,
         packs: Option<mw_ui::PackSelection>,
+        edition: mw_play::Edition,
         preset: Option<&'static str>,
     },
     OpenWorld {
@@ -156,6 +157,7 @@ fn run_worker(
             profile,
             creative,
             packs,
+            edition,
             preset,
         } => {
             if is_cancelled(&cancel) {
@@ -178,6 +180,7 @@ fn run_worker(
                 profile,
                 creative,
                 packs,
+                edition,
                 preset,
                 &cancel,
                 &mut emit,
@@ -207,6 +210,7 @@ fn run_worker(
                 mw_play::WorldProfile::stable(),
                 false,
                 None,
+                mw_play::Edition::default(),
                 None,
                 &cancel,
                 &mut emit,
@@ -228,6 +232,7 @@ fn run_worker(
                 profile,
                 creative,
                 packs,
+                mw_play::Edition::default(),
                 preset,
                 &cancel,
                 &mut emit,
@@ -246,6 +251,7 @@ pub(super) fn prepare_one(
     profile: mw_play::WorldProfile,
     creative: bool,
     packs: Option<mw_ui::PackSelection>,
+    edition: mw_play::Edition,
     preset: Option<&'static str>,
     cancel: &AtomicBool,
     on_phase: &mut dyn FnMut(LoadingPhase),
@@ -265,7 +271,7 @@ pub(super) fn prepare_one(
     let route = hosting::plan(world.as_deref())?;
     if let Route::Create(dir) = &route {
         on_phase(LoadingPhase::LoadWorld);
-        hosting::create(dir, seed, profile.clone(), creative, packs, preset)?;
+        hosting::create(dir, seed, profile.clone(), creative, packs, edition, preset)?;
     }
     let (game, hosted, notes) = hosting::open_existing(&route, &models, &view_cfg, budget)?;
     if is_cancelled(cancel) {

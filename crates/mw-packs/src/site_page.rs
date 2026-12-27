@@ -36,6 +36,8 @@ mod infusion;
 mod kitchen;
 #[cfg(feature = "culture")]
 mod lab;
+#[cfg(feature = "culture")]
+mod lab_parts;
 #[cfg(feature = "magic")]
 mod lattice;
 #[cfg(feature = "plant")]
