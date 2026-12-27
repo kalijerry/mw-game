@@ -14,21 +14,21 @@
       "name": "钛",
       "chain": "钛砂 → 氯化 → 精馏 → 镁还原 → 真空蒸馏 → 熔铸，氯和镁循环",
       "quests": {"step": 6, "process": 12, "line": 12, "plant": 3},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4802
     },
     {
       "name": "硅到单晶",
       "chain": "石英 → 工业硅 → 氯硅烷 → 精馏 → 多晶 → 拉单晶",
       "quests": {"step": 6, "process": 12, "line": 12, "plant": 3},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4804
     },
     {
       "name": "光刻与芯片",
       "chain": "掩模 → 涂胶 → 曝光 → 蚀刻 → 掺杂 → 切割 → 封装测试，良率看洁净度和套刻",
       "quests": {"step": 14, "process": 22, "line": 24, "plant": 6},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4806
     },
     {
@@ -58,14 +58,14 @@
       "name": "裂变与核燃料",
       "chain": "铀矿 → 黄饼 → 转化 → 富集 → 芯块 → 燃料棒 → 后处理",
       "quests": {"step": 11, "process": 16, "line": 19, "plant": 5},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4807
     },
     {
       "name": "聚变点火",
       "chain": "重水 → 氘；锂增殖 → 氚；约束 → 点火 → 取热",
       "quests": {"step": 8, "process": 10, "line": 14, "plant": 3},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4800
     },
     {
@@ -114,21 +114,21 @@
       "name": "功率器件",
       "chain": "碳化硅或硅厚片 → 离子注入 → 厚金属 → 压接封装 → 老化",
       "quests": {"step": 4, "process": 7, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5211
     },
     {
       "name": "变流设备",
       "chain": "整流柜、逆变柜、变频器、滤波电抗和电容",
       "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5211
     },
     {
       "name": "直流输电与并网",
       "chain": "换流站 → 直流线路 → 受端站 → 无功和谐波补偿",
       "quests": {"step": 4, "process": 5, "line": 8, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5211
     },
     {
@@ -156,21 +156,21 @@
       "name": "锆与铪",
       "chain": "锆砂 → 氯化 → 萃取分离 → 还原 → 海绵锆 → 包壳管；铪另走",
       "quests": {"step": 4, "process": 9, "line": 3, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5213
     },
     {
       "name": "核级石墨与含硼料",
       "chain": "石油焦 → 成型 → 焙烧 → 石墨化 → 提纯；硼砂 → 碳化硼",
       "quests": {"step": 4, "process": 7, "line": 2, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5213
     },
     {
       "name": "堆芯材料设计",
       "chain": "包壳、慢化剂、控制棒、屏蔽四类材料配不同堆型",
       "quests": {"step": 6, "process": 4, "line": 4, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5213
     },
     {
