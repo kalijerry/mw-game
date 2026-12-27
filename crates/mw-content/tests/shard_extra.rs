@@ -85,21 +85,23 @@ fn items_and_placement_items_are_appended_with_chinese_names() {
     let before = known.len();
     let e = append_extra_items(&mut c, &known, ENDGAME_GROUPS).unwrap();
     let m = append_extra_items(&mut c, &known, MAGIC_GROUPS).unwrap();
-    // 终局 item 98 = 33+21+8+13+11+12，block 149 = 32+45+41+31。
+    // 终局 item 81 = 33+21+8+13+11+12 减 17 件未实装的展示物，block 149 = 32+45+41+31。
     // 魔法 23 组：item 180 = 各组 item 之和（组间无重复），block 129 = 各组 block 之和，其中 essence_pot、infusion_pedestal_center、infusion_pedestal_side 3 个由玩法模块声明，跳过。
     // 故放置物品 129 - 3 = 126，跳过数为 3。
     assert_eq!(
         (e.items_added, e.placement_items_added, e.skipped),
-        (98, 149, 0)
+        (81, 149, 0)
     );
     assert_eq!(
         (m.items_added, m.placement_items_added, m.skipped),
         (180, 126, 3)
     );
     let (reg, _) = c.build().unwrap();
-    assert_eq!(reg.len(), before + 98 + 149 + 180 + 126);
+    assert_eq!(reg.len(), before + 81 + 149 + 180 + 126);
     // 顺序：同表内先全部 item，再全部放置物品，保持分组内条目顺序。
     let mut expect = keys(ENDGAME_GROUPS, "item");
+    let retired: BTreeSet<_> = mw_content::retired_keys().collect();
+    expect.retain(|key| !retired.contains(key));
     expect.extend(keys(ENDGAME_GROUPS, "block"));
     expect.extend(keys(MAGIC_GROUPS, "item"));
     // 玩法模块声明的 3 个方块不登记，也没有放置物品。

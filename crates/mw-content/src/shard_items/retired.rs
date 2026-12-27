@@ -220,6 +220,27 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
     UNBUILT.contains(&key)
 }
 
+// 未提供实际操作的终局蓝图、奖杯、勋章与手册。分片仍供设计清单读取。
+const DISPLAY_ONLY: &[&str] = &[
+    "blueprint_resolver",
+    "blueprint_star_forge",
+    "blueprint_catalyst_forge",
+    "blueprint_vault",
+    "blueprint_particle_array",
+    "primal_medal",
+    "medal_resolver",
+    "medal_star_forge",
+    "medal_catalyst_forge",
+    "medal_vault",
+    "medal_particle_array",
+    "endgame_manual",
+    "endgame_trophy_low_burn",
+    "endgame_trophy_zero_waste",
+    "endgame_trophy_full_atlas",
+    "endgame_trophy_tower_full",
+    "endgame_trophy_steady_resolve",
+];
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
@@ -231,6 +252,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(POWER)
             .chain(FARM)
             .chain(DUPLICATES)
+            .chain(DISPLAY_ONLY)
             .chain(UNBUILT)
             .map(|key| (*key).to_owned()),
     )
@@ -249,6 +271,7 @@ pub(super) fn is_retired(key: &str) -> bool {
         || POWER.contains(&key)
         || FARM.contains(&key)
         || DUPLICATES.contains(&key)
+        || DISPLAY_ONLY.contains(&key)
         || UNBUILT.contains(&key)
         || key
             .strip_prefix("crop_")
