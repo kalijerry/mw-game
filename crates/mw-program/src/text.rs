@@ -1,11 +1,11 @@
 //! 把程序写成句式语言。
 
 use crate::sentence::CATEGORIES;
-use crate::{Move, Names, Program, Stmt, Test};
+use crate::{Check, Move, Names, Program, Stmt, Test};
 use mw_filter::{Cond, Join, Mode, Rule};
 
 /// 语句里有特殊含义的词，物品名撞上时要加引号。
-const KEYWORDS: [&str; 17] = [
+const KEYWORDS: [&str; 22] = [
     "非",
     "名称含",
     "代号含",
@@ -23,6 +23,11 @@ const KEYWORDS: [&str; 17] = [
     "只要",
     "不要",
     "里",
+    "信号",
+    "停工",
+    "缺料",
+    "缺电",
+    "堵料",
 ];
 
 pub(crate) fn quote(s: &str) -> String {
@@ -91,26 +96,50 @@ fn moving(m: &Move, names: &dyn Names) -> String {
     out
 }
 
+fn compare(test: Test) -> &'static str {
+    match test {
+        Test::Less => "少于",
+        Test::AtLeast => "至少",
+    }
+}
+
+fn condition(check: &Check, names: &dyn Names) -> String {
+    match check {
+        Check::Stock {
+            labels,
+            filter,
+            test,
+            n,
+        } => {
+            let head = match filter.mode {
+                Mode::White => "",
+                Mode::Black => "不要 ",
+            };
+            let (items, test) = (cards(filter, names), compare(*test));
+            format!("{} 里 {head}{items} {test} {n}", list(labels))
+        }
+        Check::Stalled { labels, why } => format!("{} {}", list(labels), why.words().0),
+        Check::Signal { test, level } => format!("信号 {} {level}", compare(*test)),
+    }
+}
+
 fn body(stmts: &[Stmt], depth: usize, names: &dyn Names, out: &mut String) {
     let pad = "  ".repeat(depth);
     for stmt in stmts {
         match stmt {
             Stmt::Move(m) => out.push_str(&format!("{pad}{}\n", moving(m, names))),
+            Stmt::Switch { labels, on } => {
+                let verb = if *on { "开" } else { "停" };
+                out.push_str(&format!("{pad}{verb} {}\n", list(labels)));
+            }
+            Stmt::Restock { item, upto } => {
+                let item = cards(item, names);
+                out.push_str(&format!("{pad}补单 {item} 到 {upto}\n"));
+            }
+            Stmt::Feed(labels) => out.push_str(&format!("{pad}补料 {}\n", list(labels))),
+            Stmt::Emit(level) => out.push_str(&format!("{pad}发信号 {level}\n")),
             Stmt::If(i) => {
-                let head = match i.filter.mode {
-                    Mode::White => "",
-                    Mode::Black => "不要 ",
-                };
-                let test = match i.test {
-                    Test::Less => "少于",
-                    Test::AtLeast => "至少",
-                };
-                out.push_str(&format!(
-                    "{pad}如果 {} 里 {head}{} {test} {}\n",
-                    list(&i.labels),
-                    cards(&i.filter, names),
-                    i.n
-                ));
+                out.push_str(&format!("{pad}如果 {}\n", condition(&i.check, names)));
                 body(&i.then, depth + 1, names, out);
                 if !i.other.is_empty() {
                     out.push_str(&format!("{pad}否则\n"));
