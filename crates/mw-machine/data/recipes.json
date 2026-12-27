@@ -1519,6 +1519,24 @@
     "item": "mine_hoist",
     "count": 1
    }
+  },
+  {
+   "id": "mine_crusher",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "LSL",
+    "III"
+   ],
+   "key": {
+    "I": "iron_plate",
+    "L": "linkage",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "mine_crusher",
+    "count": 1
+   }
   }
  ]
 }
