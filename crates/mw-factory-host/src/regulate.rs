@@ -191,7 +191,7 @@ impl Industry {
     /// 旁边第一台能调节的机器和它的工艺。
     fn regulated_by(&self, pos: BlockPos) -> Option<(BlockPos, Process)> {
         neighbors(pos).into_iter().find_map(|at| {
-            let block = self.read_machine(at, |m| m.recipe_block())??;
+            let block = self.read_machine(at, |machine| machine.recipe_block())??;
             Some((at, *self.regulators.kinds.get(&block)?))
         })
     }
@@ -215,12 +215,13 @@ impl Industry {
         self.regulators.seen = seen;
         for &at in &self.regulators.applied {
             if !wanted.contains_key(&at) {
-                self.shop.with_machine(at, |m| m.set_regulation(1000, 1000));
+                self.shop
+                    .with_machine(at, |machine| machine.set_regulation(1000, 1000));
             }
         }
         for (&at, &(speed, power)) in &wanted {
             self.shop
-                .with_machine(at, |m| m.set_regulation(speed, power));
+                .with_machine(at, |machine| machine.set_regulation(speed, power));
         }
         self.regulators.applied = wanted.into_keys().collect();
     }
