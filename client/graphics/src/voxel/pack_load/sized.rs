@@ -18,7 +18,7 @@ pub fn load_dir(dir: &Path) -> Result<Pack, String> {
     Ok(Pack {
         manifest: parse_manifest(&text("pack.json")?)?,
         blocks: if dir.join("blocks.json").is_file() {
-            parse_blocks(&text("blocks.json")?)?
+            parse_blocks(&mw_pack_index::blocks_json(dir).map_err(|e| format!("{e}"))?)?
         } else {
             BTreeMap::new()
         },

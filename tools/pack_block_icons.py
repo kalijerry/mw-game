@@ -11,6 +11,7 @@ from pack_iso import iso_cube
 from pack_iso_parts import iso_parts
 from pack_palette import TILE
 from pack_rig_icons import rig_icons
+from pack_tables import read_blocks
 
 
 def _tile(root, name, size):
@@ -47,7 +48,7 @@ def _modeled(root, entry, size):
 
 def block_icons(root, items, skip, size=TILE, props=()):
     """Icons for every block-category item, plus the blocks named in `props` whatever their category."""
-    blocks = json.loads((root / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+    blocks = read_blocks(root)
     out = {}
     keys = [i["key"] for i in items if i["category"] == "block" and i["key"] not in skip]
     for key in [*keys, *props]:

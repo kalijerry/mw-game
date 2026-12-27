@@ -69,6 +69,7 @@ pub struct Content {
     pub(crate) bulks: Vec<(BlockId, u32)>,
     pub(crate) world_inputs: Vec<(BlockId, mw_machine::WorldInput)>,
     pub(crate) controlled: Vec<BlockId>,
+    pub(crate) outfalls: Vec<BlockId>,
     pub(crate) recipes: BTreeMap<BlockId, Vec<Recipe>>,
     fluids: &'static [String],
     pub(crate) skipped: Vec<String>,

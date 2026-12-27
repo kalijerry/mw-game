@@ -15,4 +15,5 @@ mw-ruins.workspace = true
 mw-oredist.workspace = true
 
 [dev-dependencies]
+mw-pack-index = { path = "../mw-pack-index" }
 serde_json.workspace = true

@@ -182,14 +182,14 @@ fn read_models(keep: impl FnOnce(pack_load::PackStack, Templates, &str)) -> (Mod
         .and_then(|dir| {
             let read = |f: &str| fs::read_to_string(dir.join(f)).map_err(|e| format!("{f}：{e}"));
             let templates = Templates::parse(&read("models/templates.json")?)?;
-            let blocks = read("blocks.json")?;
+            let blocks = mw_pack_index::blocks_json(&dir).map_err(|e| format!("{e}"))?;
             let mut models = Models::from_pack(&templates, &blocks, &mw_play::conduit_group)?;
             models.add_finishes(&blocks)?;
             let stack = load_stack()?;
             add_crosses(&mut models, &blocks, &stack)?;
             keep(stack, templates, &blocks);
             // Item icons are optional: without the manifest drops show the missing tile.
-            if let Ok(icons) = read("models/icons.json") {
+            if let Ok(icons) = mw_pack_index::icons_json(&dir) {
                 models.add_icons(&icons)?;
             }
             // 没有造型文件的包照旧画成方块；占几格的机器会缺画面，进世界时提示，见 `VoxelGame::undrawn_machines`。

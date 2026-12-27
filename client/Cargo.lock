@@ -2064,6 +2064,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-power",
+ "mw-saltworks",
  "mw-sandbox",
  "mw-vault",
  "mw-world",
@@ -2176,6 +2177,7 @@ dependencies = [
  "mw-net",
  "mw-net-glue",
  "mw-network",
+ "mw-pack-index",
  "mw-play",
  "mw-player",
  "mw-playtest",
@@ -2278,6 +2280,7 @@ dependencies = [
  "mw-endgame",
  "mw-filter",
  "mw-gridstore",
+ "mw-instrument",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -2299,6 +2302,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-quantum",
  "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
@@ -2398,6 +2402,7 @@ dependencies = [
  "egui-wgpu",
  "glam 0.29.3",
  "libloading",
+ "mw-pack-index",
  "mw-scene",
  "mw-trace",
  "objc2 0.6.5",
@@ -2483,6 +2488,10 @@ dependencies = [
  "serde_json",
  "winit",
 ]
+
+[[package]]
+name = "mw-instrument"
+version = "0.2.0"
 
 [[package]]
 name = "mw-items"
@@ -3072,6 +3081,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-quantum"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-power",
+ "mw-quantum",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-rail"
 version = "0.2.0"
 dependencies = [
@@ -3196,6 +3216,7 @@ dependencies = [
  "mw-net-glue",
  "mw-network",
  "mw-optrace",
+ "mw-pack-index",
  "mw-play",
  "mw-player",
  "mw-runtime",
@@ -3224,6 +3245,7 @@ dependencies = [
  "mw-net",
  "mw-net-glue",
  "mw-network",
+ "mw-pack-index",
  "mw-play",
  "mw-player",
  "mw-ruins",
@@ -3368,6 +3390,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-pack-index"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
@@ -3407,6 +3436,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-quantum",
  "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
@@ -3540,6 +3570,7 @@ dependencies = [
  "mw-motion",
  "mw-omni",
  "mw-pack-host",
+ "mw-pack-index",
  "mw-packs",
  "mw-passengers",
  "mw-physics",
@@ -3628,6 +3659,10 @@ version = "0.2.0"
 dependencies = [
  "mw-filter",
 ]
+
+[[package]]
+name = "mw-quantum"
+version = "0.2.0"
 
 [[package]]
 name = "mw-quest"
@@ -3743,6 +3778,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-saltworks"
+version = "0.2.0"
+
+[[package]]
 name = "mw-sampler"
 version = "0.2.0"
 dependencies = [
@@ -3772,6 +3811,7 @@ name = "mw-scene"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-pack-index",
  "mw-player",
  "mw-world",
  "serde",
@@ -3908,6 +3948,7 @@ name = "mw-stream"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+ "mw-pack-index",
  "mw-scene",
  "mw-trace",
  "mw-world",
@@ -3996,6 +4037,7 @@ dependencies = [
  "mw-items",
  "mw-net-glue",
  "mw-network",
+ "mw-pack-index",
  "mw-packs",
  "mw-play",
  "mw-player",

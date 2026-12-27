@@ -45,6 +45,7 @@ impl Content {
             bulks: vec![],
             world_inputs: vec![],
             controlled: vec![],
+            outfalls: vec![],
             recipes: BTreeMap::new(),
             fluids,
             skipped: vec![],
