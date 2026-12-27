@@ -39,8 +39,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "torch",
+     "count": 8
     }
    ]
   },
@@ -68,8 +69,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "glass",
+     "count": 4
     }
    ]
   },
@@ -102,8 +104,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "culture_medium",
+     "count": 4
     }
    ],
    "requires": [
@@ -134,8 +137,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
     }
    ],
    "requires": [
@@ -166,8 +170,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "tool_sampling_needle",
+     "count": 2
     }
    ],
    "requires": [
@@ -199,8 +204,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
     }
    ],
    "requires": [
@@ -231,8 +237,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "tool_sampling_needle",
+     "count": 2
     }
    ],
    "requires": [
@@ -264,8 +271,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
     }
    ],
    "requires": [
@@ -296,8 +304,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
     }
    ],
    "requires": [
@@ -524,8 +533,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
     }
    ],
    "requires": [
@@ -556,8 +566,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 120
+     "type": "item",
+     "item": "control_board_t1",
+     "count": 2
     }
    ],
    "requires": [
