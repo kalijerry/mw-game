@@ -4,7 +4,7 @@ use super::RemoteCmd;
 use crate::survival::{Mode, Survival};
 use crate::village::{INVITE_ITEM, VILLAGER_KIND};
 use crate::VoxelGame;
-use mw_player::{FrameInput, FrameOutput as PlayerOutput};
+use mw_player::{FrameInput, FrameOutput as PlayerOutput, UseAction};
 use mw_world::Coord;
 
 /// 命令里的操作号，与服务端一致。
@@ -39,7 +39,7 @@ impl VoxelGame {
         }
     }
 
-    /// 对着村民按键是交易或送走；手持邀请函右键方块是请来。返回这次按键是否已有去处。
+    /// 对着村民按键是交易或送走；手持邀请函右键普通方块（或潜行右键）是请来。返回这次按键是否已有去处。
     pub(crate) fn pick_remote_villager(
         &mut self,
         input: &FrameInput,
@@ -68,6 +68,11 @@ impl VoxelGame {
                 .held()
                 .is_some_and(|h| s.items.get(h.item).key == INVITE_ITEM)
         });
+        // 指着能用的方块（机器、箱子）时右键归那个方块：请柬也是配方原料，要能放进组装机。
+        // 潜行右键仍然是请来。
+        if matches!(out.action, Some(UseAction::Use(_))) {
+            return false;
+        }
         let Some(hit) = out.target.filter(|_| input.use_pressed && holding) else {
             return false;
         };

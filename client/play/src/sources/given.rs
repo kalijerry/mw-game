@@ -110,10 +110,12 @@ given! {
     "produce_peanut" Farm "crop"; "produce_sunseed" Farm "crop";
     "egg" Farm "livestock"; "fleece" Farm "livestock"; "raw_meat" Farm "livestock";
     "milk" Farm "livestock"; "berry" Farm "crop"; "bone" Mob "mob";
+    "echo_shard" Mob "echo_shard";
     "cinder_shard" Mob "mob"; "rift_dust" Mob "mob"; "deep_crystal" World "world"; "ore_bauxite" World "world";
     "raw_fish" Interact "fishing";
     "herb_extract" Plant "still";
     "resonance_crystal" Interact "infusion"; "harmony_alloy_ingot" Interact "infusion";
+    "brew_dregs" Interact "cauldron";
     "infused_steel_ingot" Interact "infusion"; "decay_steel_ingot" Interact "infusion";
     "work_hood_t1" Interact "sewing";
     "sulfur" Plant "copperworks";

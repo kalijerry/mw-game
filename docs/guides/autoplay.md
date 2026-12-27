@@ -32,13 +32,15 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 
 `--works chip_shop` 走玩家的入口建一座厂房：把料放进工程仓和箱子，在终端上照图纸开工，飞行机搭完后在墙外摆水泵、蒸馏釜、电解机、发电机和管线，往进料口投料，等出料口出成品。代码在 `client/autoplay/src/works/`，每座厂墙外怎么接写在 `outside.rs` 的 `SPECS` 里。
 
-`--works` 可以用逗号连着跑几项，每项开一个超平坦世界。现在有三项：
+`--works` 可以用逗号连着跑几项，每项开一个超平坦世界。现在有五项：
 
 | 项 | 做到哪一步 |
 | --- | --- |
+| `tungsten_plate` | 发机器、创造电源、钨精矿和硫粉，代玩自己摆泵接管，做出钨板（见下节） |
 | `chip_shop` | 照图纸建成芯片车间，送进蒸馏水、氢气、氧气、多晶硅和掩模基板，取到二档裸片 |
 | `particle_collector` | 摆收集器、接电，取到星际微粒 |
 | `catalyst_forge` | 搭小型催化熔炉、酿催化液、投料，炼出星熔合金 |
+| `light_omni` | 轻量版：下第一张自动合成订单、组装机合七件核心、工作台合万象仪，任务书记下终局 |
 
 出明细表（写进 `docs/design/content/volume/autoplay/`）：
 
@@ -56,6 +58,19 @@ cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --t
 - 水泵只有装在地下水脉上才出水；代玩按世界种子算出水脉位置，玩家要靠勘探。
 - 五档以上的变压器是占地很大的整件，代玩还不会给它留地方，所以没走生存里的供电。
 - 长时间干等时代玩夜里会被怪打死，死亡和用时会因此偏高。
+
+## 流体配方
+
+代玩做流体配方（`client/autoplay/src/fluid/`）时把机器摆成一行：源头在西头，中间接流体管，每台机器身后单独接一列电。投料、取到成品后整行拆掉，罐里剩下的流体不会堵住下一种做法，机器也能接着用。进料流体缺多少，上游几级就按比例多跑几次。
+
+现在不会的：
+
+- 一台机器进两种流体；
+- 从第二个输出罐取流体（要贴泵件）；
+- 零档取水机（要紧挨天然水面），取水一律用抽地下水脉的；
+- 给五档以上的机器接生存里的电（变压器是占地很大的整件），只有发了创造电源时能开。
+
+`--works tungsten_plate` 是这套摆线的验收：浸出、还原、烧结、浇铸四步都走到，料和机器是作弊发的。
 
 ## 多种子验收与工作流
 
@@ -113,6 +128,8 @@ python3 -B tools/playtest/autoplay_table.py /tmp/era --name 06-info --title 信�
 cargo run --release --manifest-path client/Cargo.toml -p mw-autoplay -- \
   --edition light --seed 2026 --out light.md
 ```
+
+`--works light_omni` 补上订单之后到终局的一段（超平坦世界，任务要“持有”的东西和核心直接用料开作弊发）。
 
 里程碑的件数照轻量版第一章主线的持有条件给，`goals_light/tests.rs` 核对订单任务的全部前置都有里程碑覆盖。最后一步摆一排库网、写一张木棍的工艺卡、下单，只认任务书记下的 `light:first_order`，手里拿到东西不算。`--from 里程碑` 在这张表上不能用来直接测最后一步：成品一次发完时背包放不下，有些持有条件记不上。
 

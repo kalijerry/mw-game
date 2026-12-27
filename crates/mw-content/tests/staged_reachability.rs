@@ -266,7 +266,7 @@ fn whole_machine_goods_and_key_late_lines_are_registered() {
     // 轨道站 16 件舱段相关物品、6 件补给、12 件实验用料和产物、2 件标定成品。
     let orbital = goods.iter().filter(|k| k.starts_with("orb_")).count();
     assert_eq!(orbital, 16 + 6 + 12 + 2);
-    assert_eq!(goods.len() - orbital, 76, "其他厂内中间料和成品");
+    assert_eq!(goods.len() - orbital, 78, "其他厂内中间料和成品");
     for key in [
         "server_node",
         "rocket_sounding",

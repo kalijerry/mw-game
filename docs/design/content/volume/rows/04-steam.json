@@ -49,6 +49,27 @@
       "quests": {"step": 8, "process": 10, "line": 5, "plant": 0},
       "state": "能做出",
       "issue": 4876
+    },
+    {
+      "name": "机床与刀具",
+      "chain": "车、铣、钻、磨四类工位 → 刀具 → 冷却润滑",
+      "quests": {"step": 6, "process": 7, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5274
+    },
+    {
+      "name": "量具与公差",
+      "chain": "平台 → 量块 → 卡规 → 公差等级 → 分组装配",
+      "quests": {"step": 4, "process": 6, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5274
+    },
+    {
+      "name": "互换件与标准件",
+      "chain": "轴承、齿轮副、螺纹件、阀门 → 标准件库 → 部件装配",
+      "quests": {"step": 6, "process": 6, "line": 8, "plant": 1},
+      "state": "没有",
+      "issue": 5274
     }
   ]
 }
