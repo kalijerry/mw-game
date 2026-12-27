@@ -1935,6 +1935,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:confinement_ring_t2",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:confinement_ring_t3",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:container_lock",
       "texture": "item/parcel"
     },
@@ -2796,6 +2804,14 @@
     },
     {
       "key": "base:degenerate_matter",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:degenerate_matter_t2",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:degenerate_matter_t3",
       "texture": "item/parcel"
     },
     {

@@ -116,6 +116,17 @@ const GAP_RECIPES: &[(&str, &str, u64, Inputs)] = &[
     ),
     (
         "assembler",
+        "dense_core_unsealer",
+        1,
+        &[
+            ("casing_t5", 4),
+            ("control_board_t5", 1),
+            ("actuator_t5", 2),
+            ("drive_t5", 1),
+        ],
+    ),
+    (
+        "assembler",
         "bulk_capsule_t5",
         4,
         &[("plate_steel", 4), ("plate_aluminum", 2)],

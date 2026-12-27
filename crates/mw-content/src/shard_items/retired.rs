@@ -139,6 +139,17 @@ const POWER: &[&str] = &[
     "descaling_brush",
 ];
 
+/// 超越时代没有对应规则、功能已在别处的方块（#4880）：收支和进度在储能塔与压缩机的窗口里看，
+/// 分流和限流由电网优先级管，充电有充电坞，致密核放普通箱子就行。
+const ENDGAME: &[&str] = &[
+    "vault_panel",
+    "vault_flow_gate",
+    "vault_charge_dock",
+    "dense_overflow_tap",
+    "dense_progress_board",
+    "dense_core_shelf",
+];
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
@@ -148,16 +159,18 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(TOOLING)
             .chain(BIO)
             .chain(POWER)
+            .chain(ENDGAME)
             .map(|key| (*key).to_owned()),
     )
 }
 
-pub(super) fn is_retired(key: &str) -> bool {
+pub(crate) fn is_retired(key: &str) -> bool {
     OTHERS.contains(&key)
         || LOGISTICS.contains(&key)
         || TOOLING.contains(&key)
         || BIO.contains(&key)
         || POWER.contains(&key)
+        || ENDGAME.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

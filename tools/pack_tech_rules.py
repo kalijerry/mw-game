@@ -53,6 +53,9 @@ catalyst_forge_energy_port|culture_vat_port_power|greenhouse_port_power | hull p
 catalyst_forge_coil | hull port coil copper
 catalyst_forge_shell|tower_layer | hull shell bricks teal
 catalyst_forge_controller | hull control flame teal
+gravity_press | hull machine crystal violet
+gravity_anchor.* | hull shell tower violet
+field_buffer | hull machine tank teal
 gyro_forge_controller|warp_gate_core | hull control flame violet
 catalyst_forge_preview_panel | hull machine screen teal
 catalyst_(brewer|regenerator) | hull machine flask teal
@@ -68,10 +71,9 @@ charge_pad | hull pad bolt amber
 heal_pad | hull pad heart crystal
 hazard_plate | hull pad alarm gold
 charge_(dock|priority_controller) | pearl machine plug amber
-vault_charge_dock | hull machine plug violet
 chem_controller | hull control flask teal
 chest_blast|tank_blast | hull machine shield crystal
-chest_display|dense_core_shelf | timber carved shelf gold
+chest_display | timber carved shelf gold
 chest_vacuum | hull machine box_in violet
 pattern_chest|vault_(board|room)_sweep|vault_board_sudoku | hull machine grid violet
 chimney | brass shell bricks copper
@@ -130,8 +132,6 @@ deco_vault_core_model|vault_pedestal | hull pedestal lock violet
 dense_atlas_terminal | hull machine book violet
 dense_compressor | hull machine press violet
 dense_core_unsealer | hull machine key violet
-dense_overflow_tap | hull port level_down violet
-dense_progress_board | hull machine bars violet
 dispatch_signal_in | hull port arrow_in crystal
 dispatch_signal_out | hull port arrow_out crystal
 dispatch_.* | hull machine branch violet
@@ -290,8 +290,6 @@ vault_board_border|vault_layer | hull shell bricks violet
 vault_(board|room)_circuit | hull machine chip violet
 vault_(board|room)_sequence | hull machine lines violet
 vault_core | hull control lock violet
-vault_flow_gate | hull port valve violet
-vault_panel | hull machine screen violet
 vault_shell | hull shell bricks violet
 vault_signal_port | hull port switch violet
 vault_stabilizer | hull machine spiral violet

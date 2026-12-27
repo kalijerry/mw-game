@@ -53,7 +53,10 @@ def table(source, name):
 # `DECLARED_BY_MODULE` in `mw_content::shard_extra`: blocks whose handles the magic module declares, skipped.
 DRILL_KEYS = ("bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3",
               "bulk_furnace_t1", "bulk_furnace_t2", "bulk_furnace_t3")
-WARP_KEYS = ("warp_gate_core",)
+WARP_KEYS = ("warp_gate_core", "gravity_press", "gravity_anchor", "gravity_anchor_t2", "field_buffer")
+# `ENDGAME` in `mw_content::shard_items::retired`: shard entries that are no longer registered.
+RETIRED = {"vault_panel", "vault_flow_gate", "vault_charge_dock",
+           "dense_overflow_tap", "dense_progress_board", "dense_core_shelf"}
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 
@@ -65,7 +68,7 @@ def extra_blocks():
         for group in table(source, name):
             shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
             for e in shard["entries"]:
-                if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE:
+                if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE | RETIRED:
                     out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
                         "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
     for key in (*DRILL_KEYS, *WARP_KEYS, *whole_machines()):  # not in the shards

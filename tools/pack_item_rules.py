@@ -205,7 +205,11 @@ dense_frame | plaque ~steel bars
 star_forge_ash | dust violet
 compressed_ash | block ~coal
 confinement_ring | ring water
+confinement_ring_t2 | ring violet
+confinement_ring_t3 | ring gold
 degenerate_matter | orb ~violet
+degenerate_matter_t2 | orb ~water
+degenerate_matter_t3 | orb ~gold
 dense_block | block ~violet
 dense_matrix | orb ~teal
 dense_core_.*|primal_.*core|mat_frost_core|star_core_fuel|star_fuel_feedstock|life_orb | orb ~violet

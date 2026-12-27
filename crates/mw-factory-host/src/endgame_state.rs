@@ -7,11 +7,11 @@ use crate::domains::{
 use crate::industry::Industry;
 use crate::FactoryState;
 use mw_mod_endgame_site::{
-    CatalystIds, CatalystSite, DrillSite, EndgameView, Node, ResolverIds, ResolverSite,
-    StarForgeIds, StarForgeSite, Vein,
+    CatalystIds, CatalystSite, EndgameView, Node, ResolverIds, ResolverSite, StarForgeIds,
+    StarForgeSite,
 };
 use mw_save::StateStore;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
+use mw_world::{BlockPos, Registry};
 
 /// 解析出宿主编号，把解析炉客户端装进工厂。
 pub(crate) fn install_resolvers(industry: &mut Industry, registry: &Registry) -> ResolverSite {

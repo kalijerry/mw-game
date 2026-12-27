@@ -181,7 +181,7 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
     // 终局包的两台配方机器、微粒收集器与三档批量钻机（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
-        "dense_compressor star_fuel_synthesizer particle_collector warp_gate_core star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3 research_bench_t5 research_bench_t6 research_bench_t7"
+        "dense_compressor star_fuel_synthesizer particle_collector warp_gate_core gravity_press dense_core_unsealer star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3 research_bench_t5 research_bench_t6 research_bench_t7"
             .split(' ')
             .map(String::from),
     );

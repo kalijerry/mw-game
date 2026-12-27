@@ -82,6 +82,7 @@ impl FactoryState {
         self.powerplants.relink(factory);
         self.storage.apply(factory, seen, events, formed);
         self.vault_towers.apply(factory, seen, events, formed);
+        self.vault_signals.apply(seen, events);
         self.resolvers.apply(factory, seen, events, formed);
         self.resolvers.relink(factory);
         self.catalyst_forges

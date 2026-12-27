@@ -656,15 +656,12 @@ dense_core_nickel
 dense_core_quartz
 dense_core_red_crystal
 dense_core_resin
-dense_core_shelf
 dense_core_sulfur
 dense_core_tin
 dense_core_unsealer
 dense_core_zinc
 dense_lattice_ingot
 dense_lattice_plate
-dense_overflow_tap
-dense_progress_board
 desk_bell
 detector_handheld
 detector_t1
@@ -2560,7 +2557,6 @@ vault_ceiling_cracked
 vault_cell_bench
 vault_cell_screen
 vault_cell_shell
-vault_charge_dock
 vault_charger
 vault_circuit_count
 vault_circuit_orch
@@ -2600,7 +2596,6 @@ vault_disk_region_2
 vault_disk_region_3
 vault_floor
 vault_floor_cracked
-vault_flow_gate
 vault_frame
 vault_glass
 vault_glass_lit
@@ -2624,7 +2619,6 @@ vault_ore_resonite
 vault_ore_resonite_charged
 vault_paint_ball
 vault_paint_ball_lit
-vault_panel
 vault_panel_lit_bright
 vault_panel_lit_dark
 vault_part_cell_1

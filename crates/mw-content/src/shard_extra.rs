@@ -13,7 +13,7 @@ use mw_world::{BlockDef, BlockId, BlockRegistry, Registry, TextureLayout};
 use serde_json::{json, Value};
 
 use crate::shard::load_shard;
-use crate::shard_items::{item_key, stack_of, ShardGroup, DEFAULT_COLOR};
+use crate::shard_items::{is_retired, item_key, stack_of, ShardGroup, DEFAULT_COLOR};
 use crate::shard_names::zh_name;
 
 /// 已由玩法模块声明句柄的方块标识（`mw-mod-magic` 的 `MagicModule` 登记），分片里的同名条目跳过，
@@ -67,7 +67,7 @@ fn entries(groups: &[ShardGroup], kind: &str) -> Result<Vec<(String, String)>, D
 pub fn extra_blocks(groups: &[ShardGroup]) -> Result<Vec<ExtraBlock>, DataError> {
     Ok(entries(groups, "block")?
         .into_iter()
-        .filter(|(id, _)| !declared(id))
+        .filter(|(id, _)| !declared(id) && !is_retired(item_key(id)))
         .map(|(id, _)| ExtraBlock {
             key: item_key(&id).to_owned(),
             id,
@@ -96,7 +96,7 @@ pub fn register_extra_blocks(
         }
         ids.push(mw_machine::machine_bodies::register_machine(reg, def)?);
     }
-    // 批量钻机、并行熔炉与跃迁门核心不在分片里，跟着终局分组接在占位方块之后。
+    // 批量钻机、并行熔炉、跃迁门核心和引力加工设备不在分片里，跟着终局分组接在占位方块之后。
     if groups.iter().any(|g| g.name == DRILL_GROUP) {
         use crate::endgame_recipes::{BULK_FURNACE_KEYS, DRILL_KEYS};
         use crate::endgame_warp_recipes::WARP_GATE_CORE_KEY;
@@ -104,6 +104,7 @@ pub fn register_extra_blocks(
             .into_iter()
             .chain(BULK_FURNACE_KEYS)
             .chain([WARP_GATE_CORE_KEY])
+            .chain(crate::endgame_degenerate::GRAVITY_KEYS)
         {
             let id = format!("base:{key}");
             if reg.lookup(&id).is_none() {
@@ -154,6 +155,9 @@ pub fn append_extra_items(
     for (kind, category) in [("item", "material"), ("block", "device")] {
         for (id, fallback) in entries(groups, kind)? {
             let key = item_key(&id);
+            if is_retired(key) {
+                continue;
+            }
             if declared(&id) || known.id(key).is_some() || !taken.insert(key.to_owned()) {
                 report.skipped += 1;
                 continue;

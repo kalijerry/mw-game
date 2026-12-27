@@ -61,6 +61,8 @@ pub struct FactoryState {
     pub(crate) compute: crate::compute::ComputeRooms,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
+    /// 储能塔信号口。
+    pub(crate) vault_signals: mw_mod_endgame_site::VaultSignals,
     /// 恒星熔炉。
     pub star_forges: mw_mod_endgame_site::StarForgeSite,
     /// 天体解析炉。
@@ -216,6 +218,7 @@ impl FactoryState {
                 endgame,
                 compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
+                vault_signals: mw_mod_endgame_site::VaultSignals::new(registry),
                 resolvers,
                 catalyst_forges,
                 drills,
