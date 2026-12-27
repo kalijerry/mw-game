@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{matches_plain, FillError, FillMode, SlotDeficit};
+use super::{matches, FillError, FillMode, SlotDeficit};
 use crate::inventory::Inventory;
 use crate::item::{ItemId, ItemRegistry};
 use crate::player::GRID_SLOTS;
@@ -29,19 +29,28 @@ pub(super) fn compute_max_batches(
     if per_batch.is_empty() {
         return 0;
     }
-    let cap = per_batch
-        .keys()
-        .map(|&item| reg.max_stack(item).max(1))
+    // 合成手具每格只放一把、可反复用，不限制批数；只要求每格都有。
+    let have = |item: &ItemId| avail.get(item).copied().unwrap_or(0);
+    let (tools, goods): (Vec<_>, Vec<_>) = per_batch
+        .iter()
+        .partition(|(&item, _)| reg.is_grid_tool(item));
+    if tools.iter().any(|(item, &need)| have(item) < need) {
+        return 0;
+    }
+    let cap = goods
+        .iter()
+        .map(|(&item, _)| reg.max_stack(item).max(1))
         .min()
         .unwrap_or(1);
-    per_batch
+    goods
         .iter()
-        .map(|(&item, &need)| (avail.get(&item).copied().unwrap_or(0) / need).min(cap))
+        .map(|(item, &need)| (have(item) / need).min(cap))
         .min()
-        .unwrap_or(0)
+        .unwrap_or(1)
 }
 
 fn build_deficits(
+    reg: &ItemRegistry,
     cells: &[(usize, ItemId)],
     per_batch: &BTreeMap<ItemId, u32>,
     avail: &BTreeMap<ItemId, u32>,
@@ -55,10 +64,11 @@ fn build_deficits(
             .get(&item)
             .copied()
             .unwrap_or(1)
-            .saturating_mul(batches);
+            .saturating_mul(per_cell(reg, item, batches));
         let cur = rem.entry(item).or_insert(0);
-        if *cur >= batches {
-            *cur -= batches;
+        let want = per_cell(reg, item, batches);
+        if *cur >= want {
+            *cur -= want;
         } else {
             *cur = 0;
             out.push(SlotDeficit {
@@ -72,7 +82,17 @@ fn build_deficits(
     out
 }
 
+/// 做 `batches` 批时这一格该放几件：手具固定一件。
+fn per_cell(reg: &ItemRegistry, item: ItemId, batches: u32) -> u32 {
+    if reg.is_grid_tool(item) {
+        batches.min(1)
+    } else {
+        batches
+    }
+}
+
 pub(super) fn select_targets(
+    reg: &ItemRegistry,
     grid: &Inventory,
     cells: &[(usize, ItemId)],
     per_batch: &BTreeMap<ItemId, u32>,
@@ -111,12 +131,12 @@ pub(super) fn select_targets(
     }
     if max_n == 0 {
         return Err(FillError::MissingIngredients {
-            deficits: build_deficits(cells, per_batch, avail, 1),
+            deficits: build_deficits(reg, cells, per_batch, avail, 1),
         });
     }
     let n = match mode {
         FillMode::Once => {
-            let cur = existing_full_batches(grid, cells);
+            let cur = existing_full_batches(reg, grid, cells);
             if cur >= 1 && cur < max_n {
                 cur + 1
             } else {
@@ -126,9 +146,10 @@ pub(super) fn select_targets(
         FillMode::MaxBatch => max_n,
         FillMode::TopUpMissing => cells
             .iter()
+            .filter(|&&(_, item)| !reg.is_grid_tool(item))
             .filter_map(|&(gs, item)| {
                 grid.get(gs)
-                    .filter(|s| matches_plain(*s, item))
+                    .filter(|s| matches(reg, *s, item))
                     .map(|s| s.count)
             })
             .max()
@@ -137,7 +158,10 @@ pub(super) fn select_targets(
             .min(max_n),
         FillMode::Partial => unreachable!(),
     };
-    let slots = cells.iter().map(|&(gs, item)| (gs, item, n)).collect();
+    let slots = cells
+        .iter()
+        .map(|&(gs, item)| (gs, item, per_cell(reg, item, n)))
+        .collect();
     Ok(Targets {
         batches: n,
         slots,
@@ -145,7 +169,7 @@ pub(super) fn select_targets(
     })
 }
 
-fn existing_full_batches(grid: &Inventory, cells: &[(usize, ItemId)]) -> u32 {
+fn existing_full_batches(reg: &ItemRegistry, grid: &Inventory, cells: &[(usize, ItemId)]) -> u32 {
     for g in 0..grid.len().min(GRID_SLOTS) {
         if !cells.iter().any(|&(gs, _)| gs == g) && grid.get(g).is_some() {
             return 0;
@@ -153,9 +177,10 @@ fn existing_full_batches(grid: &Inventory, cells: &[(usize, ItemId)]) -> u32 {
     }
     cells
         .iter()
+        .filter(|&&(_, item)| !reg.is_grid_tool(item))
         .map(|&(gs, item)| {
             grid.get(gs)
-                .filter(|s| matches_plain(*s, item))
+                .filter(|s| matches(reg, *s, item))
                 .map_or(0, |s| s.count)
         })
         .min()

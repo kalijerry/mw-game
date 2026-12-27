@@ -34,7 +34,7 @@ fn craft(items: &ItemRegistry, recipes: &RecipeRegistry, recipe: &str) -> ItemSt
     for (i, c) in cells.iter().enumerate() {
         grid.cells.set(i, c.map(|item| ItemStack::new(item, 1)));
     }
-    let out = grid.craft_once(recipes).expect("材料齐全应能合成");
+    let out = grid.craft_once(items, recipes).expect("材料齐全应能合成");
     assert_eq!(
         items.get(out.item).key,
         recipe.trim_start_matches("shardm_shell_")
