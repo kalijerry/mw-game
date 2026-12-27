@@ -184,6 +184,8 @@ pub use physics::{apply_pack_physics, PackPhysics};
 #[cfg(feature = "magic")]
 pub use quiet::{bounty_zones, quiet_zones, wet_zones};
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
+#[cfg(all(feature = "machine", feature = "powerplant"))]
+pub use site_page::add_machine_rows;
 #[cfg(feature = "machine")]
 pub use site_page::endgame_page;
 #[cfg(feature = "plant")]

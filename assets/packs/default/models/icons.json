@@ -5791,6 +5791,34 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:omni_core_apiary",
+      "texture": "item/omni_core_apiary"
+    },
+    {
+      "key": "base:omni_core_expedition",
+      "texture": "item/omni_core_expedition"
+    },
+    {
+      "key": "base:omni_core_factory",
+      "texture": "item/omni_core_factory"
+    },
+    {
+      "key": "base:omni_core_kitchen",
+      "texture": "item/omni_core_kitchen"
+    },
+    {
+      "key": "base:omni_core_magic",
+      "texture": "item/omni_core_magic"
+    },
+    {
+      "key": "base:omni_core_village",
+      "texture": "item/omni_core_village"
+    },
+    {
+      "key": "base:omni_core_voyage",
+      "texture": "item/omni_core_voyage"
+    },
+    {
       "key": "base:omni_instrument",
       "texture": "item/omni_instrument"
     },

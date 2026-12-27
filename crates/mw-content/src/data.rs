@@ -14,6 +14,9 @@ pub struct Tier1 {
     /// Blocks that count as flowing liquid for terrain-driven generators.
     #[serde(default)]
     pub liquids: Vec<String>,
+    /// Blocks a geothermal well draws heat from.
+    #[serde(default)]
+    pub heat_sources: Vec<String>,
     #[serde(default)]
     pub fluid_generators: Vec<FluidGeneratorDef>,
     #[serde(default)]
