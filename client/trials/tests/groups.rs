@@ -16,8 +16,10 @@ fn has(lang: &str, key: &str) -> bool {
 fn every_entry_is_unique_and_named() {
     let mut seen = HashSet::new();
     let mut keys = Vec::new();
-    for group in mw_trials::GROUPS {
+    for group in mw_trials::categories() {
         assert!(!group.trials.is_empty(), "{}", group.id);
+    }
+    for group in mw_trials::GROUPS {
         keys.push(format!("ui.trial.group.{}.name", group.id));
         keys.push(format!("ui.trial.group.{}.desc", group.id));
     }

@@ -234,11 +234,13 @@ impl AuthorityService {
     ) -> Result<R> {
         let (reply, rx) = mpsc::channel();
         let job: Job = Box::new(move |st| {
+            st.srv_world.staging = true;
             let mut scene = Scene {
                 st,
                 pending: BTreeMap::new(),
             };
             let out = work(&mut scene).and_then(|r| scene.land().map(|()| r));
+            scene.st.srv_world.staging = false;
             let _ = reply.send(out);
         });
         ensure!(

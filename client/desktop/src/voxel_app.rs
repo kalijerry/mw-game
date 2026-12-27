@@ -130,6 +130,9 @@ pub(crate) struct Play {
     _relay_tunnel: Option<remote::DirectTunnel>,
     /// 进场后要发给服务端的指令，发完即空。
     entry_commands: Vec<String>,
+    /// 试玩大地图的传送状态；其他世界里没有。
+    #[cfg(feature = "trials")]
+    tour: Option<trial::TourState>,
     remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
     thread_auto: bool,
