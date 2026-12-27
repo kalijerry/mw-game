@@ -39,27 +39,44 @@ const ITEMS: [(&str, &str, &str, u32, u32); 6] = [
     ("medal_warp_gate", "跃迁门勋章", "material", 1, 0xF5_D0_61),
 ];
 
-/// 跃迁门核心与 4 个模块化分段配方（五档装配线 + 星际微粒/星核燃料，单人与代玩可达）。
+/// 跃迁门核心与 4 个模块化分段配方（分段吃七档部件和星熔合金，走完超越时代才能点火）。
 pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
     (
         "warp_seg_structure",
         1,
-        &[("plate_steel", 8), ("plate_aluminum", 4), ("glass", 4)],
+        &[
+            ("casing_t7", 2),
+            ("stellar_alloy_ingot", 4),
+            ("plate_steel", 8),
+        ],
     ),
     (
         "warp_seg_power",
         1,
-        &[("wire", 8), ("battery_t2", 1), ("star_core_fuel", 2)],
+        &[
+            ("drive_t7", 2),
+            ("stellar_alloy_ingot", 2),
+            ("battery_t2", 1),
+            ("star_core_fuel", 2),
+        ],
     ),
     (
         "warp_seg_control",
         1,
-        &[("control_board_t5", 2), ("casing_t5", 2), ("quartz", 4)],
+        &[
+            ("control_board_t7", 2),
+            ("stellar_alloy_ingot", 2),
+            ("quartz", 4),
+        ],
     ),
     (
         "warp_seg_assembly",
         1,
-        &[("actuator_t5", 2), ("drive_t5", 2), ("casing_t5", 2)],
+        &[
+            ("actuator_t7", 2),
+            ("casing_t7", 1),
+            ("stellar_alloy_ingot", 2),
+        ],
     ),
     (
         "warp_gate_core",

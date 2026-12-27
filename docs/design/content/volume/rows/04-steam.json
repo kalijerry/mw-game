@@ -1,0 +1,55 @@
+{
+  "name": "蒸汽",
+  "kind": "时代",
+  "written": 0,
+  "measured": "熔化机和铸造机 0/4 做成；做成的各步中位用时合计约 85 分钟",
+  "gaps": [
+    "发电机混在蒸汽时代",
+    "焦炉没有焦油和煤气两样副产",
+    "炉衬没有分档"
+  ],
+  "blocks": [
+    {
+      "name": "锅炉与传动轴",
+      "chain": "给水 → 锅炉 → 蒸汽机 → 传动轴 → 离合与变速",
+      "quests": {"step": 12, "process": 12, "line": 8, "plant": 1},
+      "state": "部分",
+      "issue": 4789
+    },
+    {
+      "name": "焦炉与炼钢",
+      "chain": "洗煤 → 焦炭、焦油、煤气三样都要接走 → 高炉 → 转炉",
+      "quests": {"step": 10, "process": 14, "line": 8, "plant": 2},
+      "state": "部分",
+      "issue": 4876
+    },
+    {
+      "name": "黄铜与机加工",
+      "chain": "合金炉 → 黄铜 → 车、压、拉、成型四类件",
+      "quests": {"step": 12, "process": 12, "line": 6, "plant": 0},
+      "state": "能做出",
+      "issue": 4788
+    },
+    {
+      "name": "传送带流水线",
+      "chain": "上料 → 分段加工 → 缓冲 → 成品箱，满了自己停",
+      "quests": {"step": 14, "process": 12, "line": 8, "plant": 1},
+      "state": "能做出",
+      "issue": 4788
+    },
+    {
+      "name": "蒸汽选矿",
+      "chain": "蒸汽锤 → 跳汰 → 焙烧脱硫，收硫",
+      "quests": {"step": 9, "process": 10, "line": 5, "plant": 1},
+      "state": "部分",
+      "issue": 4861
+    },
+    {
+      "name": "耐火材料与炉衬",
+      "chain": "耐火黏土 → 熟料 → 成型 → 烧成 → 炉衬分档换炉温",
+      "quests": {"step": 8, "process": 10, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 4876
+    }
+  ]
+}

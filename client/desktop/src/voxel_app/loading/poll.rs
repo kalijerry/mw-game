@@ -4,6 +4,7 @@ use super::state::{remove_incomplete_dir, LoadStep};
 use super::worker::{PreparedWorld, WorkerJob, WorkerMsg};
 use super::{LoadingOutcome, LoadingRequest, LoadingScene};
 use crate::storage;
+use crate::voxel_app::draw::{begin_chunk_diag, sync_chunk_diag};
 use crate::voxel_app::shaders;
 use crate::voxel_app::shell::{App, Launch, Scene, Shell};
 use mw_graphics::voxel::pack::Tier;
@@ -88,10 +89,12 @@ impl LoadingScene {
         None
     }
 
-    fn apply_prepared(&mut self, coord_id: u64, world: PreparedWorld) {
+    fn apply_prepared(&mut self, coord_id: u64, mut world: PreparedWorld) {
         self.rx = None;
         self.settings = world.settings.clone();
         storage::apply_locale(&self.settings.locale);
+        let session = world.hosted.as_ref().map(|h| &h.session);
+        begin_chunk_diag(&mut world.game, session, true);
         self.prepared = Some(world);
         self.coord.on_prepared(coord_id);
     }
@@ -191,11 +194,8 @@ impl LoadingScene {
                     let removed: Vec<[mw_world::Coord; 3]> =
                         update.removed.drain(..).map(|k| k.map(i64::from)).collect();
                     self.shell.gpu.upload_chunks(&removed, &update.meshes);
-                    if p.game.chunk_diag_enabled() && !update.meshes.is_empty() {
-                        let keys: Vec<[mw_world::Coord; 3]> =
-                            update.meshes.iter().map(|m| m.key).collect();
-                        p.game.mark_chunks_uploaded(&keys);
-                    }
+                    let session = p.hosted.as_ref().map(|h| &h.session);
+                    sync_chunk_diag(&mut p.game, session, &update.meshes);
                     self.coord.on_chunk_progress(r.done, r.total);
                     if enter {
                         if let (Some(prepared), Some(gpu)) =

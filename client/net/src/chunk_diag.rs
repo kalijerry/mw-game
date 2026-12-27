@@ -1,19 +1,19 @@
 //! 客户端网络侧区块流水线诊断：记录每个区块的请求、收到、失败原因和停留时长。
 //!
 //! 固定容量（[`MAX_TRACKED`]），默认关闭；关闭时每次打点只有一次宽松原子读。
-//! 打开后热路径不分配字符串，仅在失败时保留原因文本；淘汰采用三桶惰性队列均摊 `O(1)`。
+//! 打开后优先保留玩家身边、失败及在途的记录。导出时读取同一会话里的流量。
 
 mod store;
 
 use mw_optrace::chunks::{ChunkCapture, ChunkStage, ChunkTraffic};
 use mw_world::ChunkPos;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Instant;
 use store::Inner;
 
-/// 最多同时追踪多少个区块（足够覆盖视距拉满的一圈及在途区块）。
-pub const MAX_TRACKED: usize = 4096;
+/// 容量不超过原有文件上限，避免编码时再次无序截断。
+pub const MAX_TRACKED: usize = mw_optrace::chunks::MAX_RECORDS;
 
 const DEFAULT_RADIUS_H: u32 = 8;
 const DEFAULT_RADIUS_V: u32 = 2;
@@ -28,11 +28,42 @@ const fn unpack_radii(packed: u64) -> (u32, u32) {
     ((packed >> 32) as u32, packed as u32)
 }
 
+// 只持有计数器，不延长会话或连接的寿命。后台握手完成前流量表可能尚未就绪。
+struct Counters {
+    flow: Arc<crate::flow::ChunkFlow>,
+    traffic: Arc<OnceLock<Arc<crate::Traffic>>>,
+}
+
+impl Counters {
+    fn read(&self) -> ChunkTraffic {
+        let stats = self.flow.snapshot();
+        let tally = self
+            .traffic
+            .get()
+            .map(|t| t.peek("chunks"))
+            .unwrap_or_default();
+        ChunkTraffic {
+            asked: stats.asked,
+            received: stats.received,
+            unreadable: stats.unreadable,
+            rejected: stats.rejected,
+            busy: stats.busy,
+            failed: stats.failed,
+            queued: stats.queued,
+            flying: stats.flying,
+            cooling: stats.cooling,
+            bytes_received: tally.received,
+            slowest_us: tally.slowest.as_micros() as u64,
+        }
+    }
+}
+
 /// 跨线程共享的客户端区块诊断表。
 pub struct ChunkDiag {
     enabled: AtomicBool,
     radii: AtomicU64,
     inner: Mutex<Inner>,
+    counters: Option<Counters>,
 }
 
 impl Default for ChunkDiag {
@@ -48,6 +79,18 @@ impl ChunkDiag {
             enabled: AtomicBool::new(false),
             radii: AtomicU64::new(pack_radii(DEFAULT_RADIUS_H, DEFAULT_RADIUS_V)),
             inner: Mutex::new(Inner::default()),
+            counters: None,
+        }
+    }
+
+    /// 把快照绑定到这一局实际使用的两张统计表。
+    pub(crate) fn for_session(
+        flow: Arc<crate::flow::ChunkFlow>,
+        traffic: Arc<OnceLock<Arc<crate::Traffic>>>,
+    ) -> Self {
+        Self {
+            counters: Some(Counters { flow, traffic }),
+            ..Self::new()
         }
     }
 
@@ -110,6 +153,17 @@ impl ChunkDiag {
         inner.record(pos, ChunkStage::Failed, Some(reason));
     }
 
+    /// 错误文本可能很长，只有启用诊断时才格式化。
+    #[inline]
+    pub(crate) fn mark_error(&self, pos: ChunkPos, err: &anyhow::Error) {
+        if !self.enabled.load(Ordering::Relaxed) {
+            return;
+        }
+        let reason = format!("{err:#}");
+        let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        inner.record(pos, ChunkStage::Failed, Some(&reason));
+    }
+
     /// 移除单个已卸载、撤销或越界丢弃的区块记录；关闭时立即返回。
     #[inline]
     pub fn remove(&self, pos: ChunkPos) {
@@ -141,6 +195,9 @@ impl ChunkDiag {
         let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         for &(pos, stage) in updates {
             match stage {
+                // 流送层只是报了坐标，可能被去重，也可能在网络回包后才送达。
+                // 只有下载任务实际发出的一批才计为“请求了”。
+                Some(ChunkStage::Requested) => continue,
                 Some(st) => inner.record(pos, st, None),
                 None => inner.remove(pos),
             }
@@ -152,7 +209,7 @@ impl ChunkDiag {
     #[inline]
     pub fn set_center(&self, center: ChunkPos) {
         let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
-        inner.center = center;
+        inner.set_center(center);
     }
 
     /// 获取最近记录的中心区块坐标。
@@ -167,62 +224,25 @@ impl ChunkDiag {
         inner.clear();
     }
 
-    /// 导出以 `center` 为中心的区块诊断快照，合并 `ChunkFlow` 与 `Traffic` 计数。
-    pub(crate) fn snapshot_with(
-        &self,
-        center: ChunkPos,
-        radius_h: u32,
-        radius_v: u32,
-        flow: &crate::flow::ChunkFlow,
-        traffic: Option<&crate::Traffic>,
-    ) -> ChunkCapture {
-        let now = Instant::now();
-        let stats = flow.snapshot();
-        let tally = traffic.map(|t| t.peek("chunks")).unwrap_or_default();
-        let inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
-        let chunks = inner
-            .entries
-            .iter()
-            .map(|(&pos, e)| e.to_record(pos, now))
-            .collect();
-        ChunkCapture {
-            center: [center.x, center.y, center.z],
-            radius_h,
-            radius_v,
-            layer_y: center.y,
-            start_unix_ms: inner.start_unix_ms,
-            span_us: now.saturating_duration_since(inner.started).as_micros() as u64,
-            traffic: ChunkTraffic {
-                asked: stats.asked,
-                received: stats.received,
-                unreadable: stats.unreadable,
-                rejected: stats.rejected,
-                busy: stats.busy,
-                failed: stats.failed,
-                queued: stats.queued,
-                flying: stats.flying,
-                cooling: stats.cooling,
-                bytes_received: tally.received,
-                slowest_us: tally.slowest.as_micros() as u64,
-            },
-            chunks,
-        }
-    }
-
-    /// 导出无流量附加信息的快照（便于单元测试和离线检查）。
+    /// 导出指定视距的快照，独立创建的诊断表没有会话流量。
     pub fn snapshot(&self, center: ChunkPos, radius_h: u32, radius_v: u32) -> ChunkCapture {
-        let flow = crate::flow::ChunkFlow::default();
-        self.snapshot_with(center, radius_h, radius_v, &flow, None)
+        self.capture(Some(center), (radius_h, radius_v))
     }
 
     /// 使用最近记录的中心和实际视距半径导出快照。
     pub fn snapshot_current(&self) -> ChunkCapture {
-        let (radius_h, radius_v) = self.radii();
-        let flow = crate::flow::ChunkFlow::default();
-        let now = Instant::now();
-        let stats = flow.snapshot();
+        self.capture(None, self.radii())
+    }
+
+    fn capture(&self, center: Option<ChunkPos>, (radius_h, radius_v): (u32, u32)) -> ChunkCapture {
+        let traffic = self
+            .counters
+            .as_ref()
+            .map(Counters::read)
+            .unwrap_or_default();
         let inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
-        let center = inner.center;
+        let center = center.unwrap_or(inner.center);
+        let now = Instant::now();
         let chunks = inner
             .entries
             .iter()
@@ -235,19 +255,7 @@ impl ChunkDiag {
             layer_y: center.y,
             start_unix_ms: inner.start_unix_ms,
             span_us: now.saturating_duration_since(inner.started).as_micros() as u64,
-            traffic: ChunkTraffic {
-                asked: stats.asked,
-                received: stats.received,
-                unreadable: stats.unreadable,
-                rejected: stats.rejected,
-                busy: stats.busy,
-                failed: stats.failed,
-                queued: stats.queued,
-                flying: stats.flying,
-                cooling: stats.cooling,
-                bytes_received: 0,
-                slowest_us: 0,
-            },
+            traffic,
             chunks,
         }
     }

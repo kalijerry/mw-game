@@ -16,6 +16,10 @@ fn record_diag(
     error: Option<&anyhow::Error>,
     keep: bool,
 ) {
+    // 关闭时不再为诊断解读错误、检查视距或格式化原因。
+    if !diag.is_enabled() {
+        return;
+    }
     if !keep {
         diag.remove(pos);
         return;
@@ -29,7 +33,7 @@ fn record_diag(
                     diag.remove(pos);
                 }
             }
-            _ => diag.mark_failed(pos, &format!("{err:#}")),
+            _ => diag.mark_error(pos, err),
         },
     }
 }

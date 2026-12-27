@@ -1794,6 +1794,7 @@ dependencies = [
 name = "mw-mod-powerplant"
 version = "0.2.0"
 dependencies = [
+ "mw-gridstore",
  "mw-machine",
  "mw-power",
  "mw-reactor",
@@ -2011,6 +2012,8 @@ dependencies = [
  "mw-vault",
  "mw-vehicle-plan",
  "mw-world",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
