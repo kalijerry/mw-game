@@ -13,6 +13,7 @@ const ROAD: u64 = 100;
 
 fn models() -> Vec<Model> {
     let one = |rocket, booster| Model {
+        cargo: None,
         rocket,
         cans: 8,
         mission_ms: 120_000,
@@ -191,4 +192,67 @@ fn damaged_saves_are_refused() {
         assert!(Launches::load(models(), &bytes[..cut]).is_err());
     }
     assert!(Launches::load(models()[..1].to_vec(), &bytes).is_err());
+}
+
+#[test]
+fn version_one_starts_with_an_empty_orbit() {
+    // 版本、零头、台数、飞行数，旧版没有舱段和批数。
+    let mut bytes = [0; 25];
+    bytes[0] = 1;
+    assert_eq!(
+        Launches::load(models(), &bytes).unwrap(),
+        Launches::new(models())
+    );
+}
+
+#[test]
+fn orbit_waits_through_reload_and_each_supply_batch_is_spent_once() {
+    use mw_launch::Cargo::*;
+    let kinds = [Hub, Grid, Air, Lab, Batteries, Water, Process];
+    let fleet: Vec<_> = kinds
+        .iter()
+        .enumerate()
+        .map(|(index, &cargo)| Model {
+            rocket: 100 + index as u32,
+            cargo: Some(cargo),
+            gains: if cargo == Process {
+                vec![(DUST, 4)]
+            } else {
+                vec![]
+            },
+            ..models().remove(0)
+        })
+        .collect();
+    let mut l = Launches::new(fleet.clone());
+    l.add_pad(PAD);
+    l.set_site(PAD, Some(ROAD), true);
+    l.refill(PAD, TANK);
+    let send = |l: &mut Launches, kind| {
+        assert!(l.roll_out(PAD, kind));
+        l.advance(160_000);
+    };
+    // 两趟核心不能顶替实验舱，三批货排队；只有两批氧。
+    for kind in [100, 100, 101, 102, 104, 105, 106, 106, 106] {
+        send(&mut l, kind);
+    }
+    assert_eq!(bay(&l, DUST), 0);
+    assert_eq!(l.view(PAD).unwrap().flights.len(), 3);
+    let mut back = Launches::load(fleet.clone(), &l.save()).unwrap();
+    send(&mut l, 103);
+    assert!(back.roll_out(PAD, 103));
+    for _ in 0..1000 {
+        back.advance(160);
+    }
+    assert_eq!(l, back);
+    assert_eq!(l.collect(PAD, DUST, 99), 8);
+    assert_eq!(l.view(PAD).unwrap().orbit.power, 1);
+    let mut l = Launches::load(fleet, &l.save()).unwrap();
+    send(&mut l, 105);
+    assert_eq!(l.collect(PAD, DUST, 99), 4);
+    send(&mut l, 106);
+    assert_eq!(bay(&l, DUST), 0);
+    send(&mut l, 104);
+    assert_eq!(l.collect(PAD, DUST, 99), 4);
+    assert_eq!(l.view(PAD).unwrap().orbit.oxygen, 0);
+    assert!(l.view(PAD).unwrap().flights.is_empty());
 }
