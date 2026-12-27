@@ -33,6 +33,8 @@ mw-mod-cold = { path = "../mw-mod-cold" }
 mw-mod-rail = { path = "../mw-mod-rail" }
 mw-mod-datacenter = { path = "../mw-mod-datacenter" }
 mw-beam = { path = "../mw-beam" }
+mw-antimatter.workspace = true
+mw-mod-antimatter.workspace = true
 mw-mod-beam.workspace = true
 mw-mod-bioprocess = { path = "../mw-mod-bioprocess" }
 mw-mod-contract = { path = "../mw-mod-contract" }

@@ -26,6 +26,9 @@ impl FactoryHost {
         if let Some(view) = state.tether_view(at) {
             return Some(mw_packs::tether_page(&view));
         }
+        if let Some(view) = state.antimatter_trap(at) {
+            return Some(mw_packs::antimatter_page(&view));
+        }
         if let Some(all) = state.beam_view(at) {
             return Some(mw_packs::beam_page(&all));
         }

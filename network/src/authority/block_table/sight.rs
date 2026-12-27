@@ -30,6 +30,12 @@ pub(super) fn unregistered_sight(name: &str) -> Aabb {
         "wire",
         "cable",
         "control_cable",
+        "cold_main",
+        "cold_main_lagged",
+        "cold_pipe",
+        "cold_pipe_lagged",
+        "cooling_water_pipe",
+        "cooling_water_main",
         "pipe",
         "fluid_pipe",
         "pipe_sealed",
@@ -44,15 +50,6 @@ pub(super) fn unregistered_sight(name: &str) -> Aabb {
         "vault_line_trunk",
     ]
     .contains(&family)
-        || matches!(
-            family,
-            "cooling_water_pipe"
-                | "cooling_water_main"
-                | "cold_pipe"
-                | "cold_pipe_lagged"
-                | "cold_main"
-                | "cold_main_lagged"
-        )
         || ["vault_line_light_", "vault_line_trunk_"]
             .iter()
             .any(|p| short.starts_with(p));
