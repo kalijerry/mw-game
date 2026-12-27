@@ -1,0 +1,1195 @@
+{
+ "chapters": [
+  {
+   "id": "light:magic_craft",
+   "title": {
+    "zh": "器物、熬釜与仪式",
+    "en": "Tools, brews and rituals"
+   },
+   "group": {
+    "zh": "魔法",
+    "en": "Magic"
+   },
+   "icon": "wand_t1",
+   "order": 21
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:w_marks",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "刻印起步",
+    "en": "First sigils"
+   },
+   "desc": {
+    "zh": "空白符文是刻印的底料。刻印花生质驱动：照明、注水、催长、速采、压缩、水行，按需要做。",
+    "en": "Blank runes become sigils for light, water, growth, haste, compression or swimming."
+   },
+   "pos": [
+    0,
+    8
+   ],
+   "requires": [
+    "light:m_start"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "rune_blank",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": [
+      "sigil_light",
+      "sigil_water",
+      "sigil_grow",
+      "sigil_haste",
+      "sigil_compress",
+      "sigil_swim"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bucket",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_wand",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "组装谐导棒",
+    "en": "Assembling a wand"
+   },
+   "desc": {
+    "zh": "端帽加任意一种棒身，手持去充谐台充能、装棒头。",
+    "en": "Cap plus any shaft; fill it and fit a focus at the charger."
+   },
+   "pos": [
+    0,
+    9
+   ],
+   "requires": [
+    "light:m_table"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "wand_t1"
+    },
+    {
+     "type": "have",
+     "item": "wand_focus_blank"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_charge",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "架起充谐台",
+    "en": "Charger ready"
+   },
+   "desc": {
+    "zh": "从贴着的设备收四种基谐，手持谐导棒来充能，也在这里装棒头。",
+    "en": "Collects the four base essences; fill your wand and fit a focus here."
+   },
+   "pos": [
+    1,
+    9
+   ],
+   "requires": [
+    "light:w_wand",
+    "light:m_bank"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "essence_charger"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:w_wand_up",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "谐导棒升级",
+    "en": "Wand upgrade"
+   },
+   "desc": {
+    "zh": "高级端帽换来更大的容量和强度。",
+    "en": "A higher cap gives capacity and strength."
+   },
+   "pos": [
+    2,
+    9
+   ],
+   "requires": [
+    "light:w_charge",
+    "light:m_alloy_stock"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "wand_t2",
+      "wand_t3"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_bundle",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_sew",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "缝一件工装",
+    "en": "Stitching workwear"
+   },
+   "desc": {
+    "zh": "缝纫台用布缝外套和帽子，高档再加补强板。布从牧场来。",
+    "en": "The sewing table makes jackets and hoods from cloth, which comes from your pens."
+   },
+   "pos": [
+    0,
+    7
+   ],
+   "requires": [
+    "light:m_start",
+    "light:l_cloth"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sewing_table"
+    },
+    {
+     "type": "have",
+     "item": "cloth",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "yarn",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "light:w_cauldron",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "架起熬釜",
+    "en": "Cauldron up"
+   },
+   "desc": {
+    "zh": "熬釜用基料定药效，修饰改时长、强度和扩散。",
+    "en": "The base sets the effect; modifiers change duration, strength and spread."
+   },
+   "pos": [
+    0,
+    10
+   ],
+   "requires": [
+    "light:m_extract"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "brew_cauldron"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_bases",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "四类基料",
+    "en": "A shelf of bases"
+   },
+   "desc": {
+    "zh": "任意基料合计，常备着下矿和赶路用。",
+    "en": "Any bases count; keep them for mining and travel."
+   },
+   "pos": [
+    1,
+    10
+   ],
+   "requires": [
+    "light:w_cauldron"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "brew_base_swift",
+      "brew_base_light",
+      "brew_base_hardy",
+      "brew_base_keen",
+      "brew_base_deft"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_altar",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "摆出法阵",
+    "en": "Laying a circle"
+   },
+   "desc": {
+    "zh": "环境祭台按地上摆出的法阵施仪式，生长仪式能把阵里的作物催长一阶。",
+    "en": "The altar casts over the circle; the growth ritual advances crops inside it."
+   },
+   "pos": [
+    0,
+    6
+   ],
+   "requires": [
+    "light:m_table"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "ritual_altar"
+    },
+    {
+     "type": "place",
+     "block": "ritual_circle_mark",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_supply",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "常备：基料供货",
+    "en": "Supply: brew bases"
+   },
+   "desc": {
+    "zh": "可重复。交基料换草纤维，接着做药草束。",
+    "en": "Repeatable. Trade bases for fibre to make more bundles."
+   },
+   "pos": [
+    2,
+    10
+   ],
+   "requires": [
+    "light:w_bases"
+   ],
+   "optional": true,
+   "repeat_ms": 1200000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "brew_base_swift",
+      "brew_base_light",
+      "brew_base_hardy",
+      "brew_base_keen",
+      "brew_base_deft"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:w_s_light",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "照明刻印",
+    "en": "Light sigil"
+   },
+   "desc": {
+    "zh": "下矿和夜里赶工时照亮，不用沿路插火把。",
+    "en": "Light your way without planting torches."
+   },
+   "pos": [
+    1,
+    8
+   ],
+   "requires": [
+    "light:w_marks"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sigil_light"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rune_blank",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_s_water",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "注水刻印",
+    "en": "Water sigil"
+   },
+   "desc": {
+    "zh": "在田边和工地随手放水，不用来回提桶。",
+    "en": "Place water at fields and sites without buckets."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "requires": [
+    "light:w_marks"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sigil_water"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bucket",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_s_grow",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "催长刻印",
+    "en": "Growth sigil"
+   },
+   "desc": {
+    "zh": "花生质催熟脚下的作物，赶料时用。",
+    "en": "Spend biomass to ripen crops when you are short."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "light:w_marks"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sigil_grow"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bone_meal",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_s_haste",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "速采刻印",
+    "en": "Haste sigil"
+   },
+   "desc": {
+    "zh": "花生质换一段时间挖得更快，开大矿洞时用。",
+    "en": "Mine faster for a while during big digs."
+   },
+   "pos": [
+    1,
+    11
+   ],
+   "requires": [
+    "light:w_marks"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sigil_haste"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rune_blank",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_s_compress",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "压缩刻印",
+    "en": "Compression sigil"
+   },
+   "desc": {
+    "zh": "把背包里的散料压成块，远行腾格子。",
+    "en": "Pack loose items into blocks to free slots."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "light:w_marks"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sigil_compress"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_s_swim",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "水行刻印",
+    "en": "Swim sigil"
+   },
+   "desc": {
+    "zh": "水下移动更快，捞沉没的遗迹和建鱼塘时用。",
+    "en": "Move faster underwater for ruins and ponds."
+   },
+   "pos": [
+    1,
+    12
+   ],
+   "requires": [
+    "light:w_marks"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sigil_swim"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rope",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_fc_mend",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "修补棒头",
+    "en": "Mending focus"
+   },
+   "desc": {
+    "zh": "装上后修理损耗的装备。",
+    "en": "Repairs worn gear."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "requires": [
+    "light:w_charge"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "wand_focus_mend"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:w_fc_grow",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "催长棒头",
+    "en": "Growth focus"
+   },
+   "desc": {
+    "zh": "对田地成片催长。",
+    "en": "Grows a patch of crops."
+   },
+   "pos": [
+    2,
+    11
+   ],
+   "requires": [
+    "light:w_charge"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "wand_focus_grow"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bone_meal",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:w_fc_gather",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "搬运棒头",
+    "en": "Gathering focus"
+   },
+   "desc": {
+    "zh": "把远处掉落物收拢，砍树和清场时省脚程。",
+    "en": "Pulls in drops after felling or clearing."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "requires": [
+    "light:w_charge"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "wand_focus_gather"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:w_shield",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "谐盾护符",
+    "en": "Shield charm"
+   },
+   "desc": {
+    "zh": "挨打时护盾先吸收，脱战后回复。下废城前戴上。",
+    "en": "The shield absorbs hits and recovers out of combat."
+   },
+   "pos": [
+    0,
+    11
+   ],
+   "requires": [
+    "light:m_table"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "charm_shield"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_extract",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_nourish",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "滋养护符",
+    "en": "Nourishing charm"
+   },
+   "desc": {
+    "zh": "饿了自动吃背包里的食物，长工期不用盯饱食。",
+    "en": "Eats from your bag when hungry."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "requires": [
+    "light:m_table",
+    "light:m_extract"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "charm_nourish"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bread",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_reach",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "远伸护符",
+    "en": "Reach charm"
+   },
+   "desc": {
+    "zh": "触达更远，盖高墙和铺屋顶时少搭架子。",
+    "en": "Longer reach for walls and roofs."
+   },
+   "pos": [
+    0,
+    12
+   ],
+   "requires": [
+    "light:m_table"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "charm_reach"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_rod",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_step",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "助跳改装件",
+    "en": "Step mod"
+   },
+   "desc": {
+    "zh": "拿在手里点身上的工装装进去。走上一格台阶不用跳，村里和厂区走动顺手。",
+    "en": "Walk up a block without jumping."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "light:w_sew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "armor_mod_step"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_bundle",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_fire",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "防火改装件",
+    "en": "Fireproof mod"
+   },
+   "desc": {
+    "zh": "拿在手里点身上的工装装进去。减少火焰伤害，进炽裂隙前装。",
+    "en": "Less fire damage before the ember rift."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "light:w_sew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "armor_mod_fireproof"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:w_feather",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "缓降改装件",
+    "en": "Featherfall mod"
+   },
+   "desc": {
+    "zh": "拿在手里点身上的工装装进去。落地伤害减半。",
+    "en": "Halves fall damage."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "light:w_sew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "armor_mod_featherfall"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:w_breath",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "水下呼吸改装件",
+    "en": "Breathing mod"
+   },
+   "desc": {
+    "zh": "拿在手里点身上的工装装进去。在水下待得更久，配水行刻印用。",
+    "en": "Stay under longer; pairs with the swim sigil."
+   },
+   "pos": [
+    1,
+    13
+   ],
+   "requires": [
+    "light:w_sew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "armor_mod_breath"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_b_light",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "轻足基料",
+    "en": "Lightfoot base"
+   },
+   "desc": {
+    "zh": "熬出的药剂喝下后走得快两成，赶路用。",
+    "en": "Its potion makes you move a fifth faster."
+   },
+   "pos": [
+    1,
+    14
+   ],
+   "requires": [
+    "light:w_cauldron"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "brew_base_light",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:w_b_swift",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "速作基料",
+    "en": "Swift base"
+   },
+   "desc": {
+    "zh": "熬出的药剂让挖掘快一成半，开矿用。",
+    "en": "Its potion speeds mining by fifteen percent."
+   },
+   "pos": [
+    1,
+    15
+   ],
+   "requires": [
+    "light:w_cauldron"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "brew_base_swift",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_b_hardy",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "坚韧基料",
+    "en": "Hardy base"
+   },
+   "desc": {
+    "zh": "熬出的药剂回血更快、摔伤更轻，探险用。",
+    "en": "Its potion speeds healing and softens falls."
+   },
+   "pos": [
+    1,
+    16
+   ],
+   "requires": [
+    "light:w_cauldron"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "brew_base_hardy",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_extract",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_extend",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "延时修饰",
+    "en": "Extending"
+   },
+   "desc": {
+    "zh": "药效持续更久，长途出门前加。",
+    "en": "Effects last longer."
+   },
+   "pos": [
+    1,
+    17
+   ],
+   "requires": [
+    "light:w_cauldron"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "brew_mod_extend",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_extract",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_amplify",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "增强修饰",
+    "en": "Amplifying"
+   },
+   "desc": {
+    "zh": "药效更强，短时硬仗前加。",
+    "en": "Effects hit harder."
+   },
+   "pos": [
+    1,
+    18
+   ],
+   "requires": [
+    "light:w_cauldron"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "brew_mod_amplify",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:w_spread",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "扩散修饰",
+    "en": "Spreading"
+   },
+   "desc": {
+    "zh": "身边队友一起生效，组队时用。",
+    "en": "Shares the effect with nearby teammates."
+   },
+   "pos": [
+    1,
+    19
+   ],
+   "requires": [
+    "light:w_cauldron"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "brew_mod_spread",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_extract",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_stasis",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "保鲜储藏",
+    "en": "Stasis storage"
+   },
+   "desc": {
+    "zh": "保鲜箱里的食物不腐，做好的菜放里面。",
+    "en": "Food in the crate does not spoil."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "light:w_altar",
+    "light:k_soup"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "stasis_crate"
+    },
+    {
+     "type": "have",
+     "item": [
+      "dish_soup_pumpkin",
+      "dish_soup_potato",
+      "dish_soup_tomato"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_tomato",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:w_transmute",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "缓转造地",
+    "en": "Slow conversion"
+   },
+   "desc": {
+    "zh": "每十秒转换同层相邻的一个方块，改造地面用。",
+    "en": "Converts one neighbouring block every ten seconds."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "light:w_altar"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "slow_transmuter"
+    },
+    {
+     "type": "have",
+     "item": "dirt",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:w_kit",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "远行药包",
+    "en": "Travel kit"
+   },
+   "desc": {
+    "zh": "药和护符凑成一套，给探险支线用。",
+    "en": "Brews and a charm together, ready for expeditions."
+   },
+   "pos": [
+    2,
+    12
+   ],
+   "requires": [
+    "light:w_bases",
+    "light:w_extend",
+    "light:w_shield"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "brew_base_hardy",
+      "brew_base_keen"
+     ],
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "brew_mod_extend",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": [
+      "charm_shield",
+      "charm_nourish"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bread",
+     "count": 4
+    }
+   ]
+  }
+ ]
+}

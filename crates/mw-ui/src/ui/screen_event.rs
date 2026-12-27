@@ -64,10 +64,15 @@ impl Ui {
                     s.event(&legacy)
                 }
             }
+            Screen::Quests => match &mut self.quests {
+                Some(s) => s.event(&legacy, data.items),
+                None => vec![UiAction::Closed],
+            },
             Screen::Menu(s) => s.event(&legacy),
             Screen::Quick(s) => s.event(&legacy),
         };
         let child_sounds = self.take_screen_sounds();
+        let actions = self.quest_lookup(actions, data);
         self.keep_wheel(&actions);
         self.record_event_sounds(child_sounds, &actions);
         if let Screen::Menu(m) = &self.screen {

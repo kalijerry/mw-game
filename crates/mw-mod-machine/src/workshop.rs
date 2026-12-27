@@ -4,6 +4,7 @@ mod blocks_save;
 mod choices;
 mod diagnose;
 mod haste;
+mod overview;
 mod regions;
 mod researched;
 mod share;
@@ -15,6 +16,7 @@ use mw_machine::ItemId;
 use mw_machine::{Factory, Machine, Plant, Recipe};
 use mw_power::{FlowAllocator, Grid, GridSpec};
 use mw_world::{BlockPos, BlockRegistry};
+pub use overview::{MachineOverview, MachineStall};
 mod set_recipe_choice;
 
 /// 一个机器一次最多自动排的批数。

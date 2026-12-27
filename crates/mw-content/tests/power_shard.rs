@@ -16,6 +16,7 @@ fn table_holds_fuel_generators_and_transformers() {
             "fluid_recipes",
             "gearboxes",
             "generators",
+            "heat_sources",
             "liquids",
             "machines",
             "shafts",
@@ -61,6 +62,7 @@ fn table_holds_fuel_generators_and_transformers() {
             "base:waterwheel_t0",
             "base:waterwheel_t1",
             "base:wind_hub",
+            "base:geothermal_well_t1",
             "base:hand_crank_t0",
             "base:creative_source",
             "base:omni_instrument"
