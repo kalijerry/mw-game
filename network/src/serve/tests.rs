@@ -31,6 +31,7 @@ fn only_ticketed_requests_expose_a_ticket() {
         crate::authority::CARGO_REQUEST,
         crate::authority::DECKS_REQUEST,
         crate::authority::MAINLINE_REQUEST,
+        crate::authority::QUEST_REQUEST,
         crate::authority::DEATH_REQUEST,
         crate::authority::news::NEWS_REQUEST,
         crate::authority::REQUIREMENTS_REQUEST,
