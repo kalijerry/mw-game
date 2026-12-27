@@ -2,8 +2,8 @@
 
 use mw_factory_host::{
     GridHealth, MachineWindow, PowerClass, WindowState, COLD_SHORT, CROWDED_IDLE, NIGHT_IDLE,
-    NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, PIPE_BRANCH_IDLE,
-    PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE,
+    NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SEA_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE,
+    PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE,
 };
 
 /// 停摆原因的文字，`reason` 是 [`MachineWindow::reason`] 的编码。
@@ -66,6 +66,7 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         NO_HEAT_IDLE => crate::i18n::tr("play.factory.source.no_heat"),
         SINK_EMPTY_IDLE => crate::i18n::tr("play.factory.block.sink_empty"),
         NO_SURFACE_IDLE => crate::i18n::tr("play.factory.block.no_surface"),
+        NO_SEA_IDLE => crate::i18n::tr("play.factory.block.no_sea"),
         NIGHT_IDLE => crate::i18n::tr("play.factory.block.night"),
         NO_TIDE_IDLE => crate::i18n::tr("play.factory.source.no_tide"),
         NO_WASTE_IDLE => crate::i18n::tr("play.factory.source.no_waste"),

@@ -1223,6 +1223,10 @@
       "texture": "item/brine_freezer_t4"
     },
     {
+      "key": "base:bromine_retardant",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:bronze_axe",
       "texture": "item/bronze_axe"
     },
@@ -4275,6 +4279,10 @@
       "texture": "item/dry_bush"
     },
     {
+      "key": "base:dry_ice",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:dry_lumber",
       "texture": "item/plate"
     },
@@ -6291,6 +6299,22 @@
       "texture": "item/lever"
     },
     {
+      "key": "base:li_sorbent",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_fouled",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_loaded",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_spent",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:life_orb_t1",
       "texture": "item/parcel"
     },
@@ -6484,6 +6508,10 @@
     },
     {
       "key": "base:magnesium_chloride",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:magnesium_hydroxide",
       "texture": "item/iron_dust"
     },
     {
@@ -9467,6 +9495,10 @@
       "texture": "item/river_intake_t4"
     },
     {
+      "key": "base:ro_cartridge",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:roast_meat",
       "texture": "item/roast_meat"
     },
@@ -11748,6 +11780,10 @@
     },
     {
       "key": "base:turret_upgrade_rate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:twill_cloth",
       "texture": "item/parcel"
     },
     {
