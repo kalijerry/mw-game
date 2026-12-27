@@ -76,6 +76,7 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
         "clockwork_box",
         "small_driver",
         "transfer_node",
+        "transfer_retriever",
     ] {
         out.push(block(key.to_owned(), LogisticsLook::Part));
     }
