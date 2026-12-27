@@ -56,6 +56,27 @@
       "quests": {"step": 7, "process": 12, "line": 12, "plant": 2},
       "state": "没有",
       "issue": 4865
+    },
+    {
+      "name": "有机中间体",
+      "chain": "硝化 → 还原 → 磺化 → 偶合，副产酸循环",
+      "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5278
+    },
+    {
+      "name": "染料、胶粘剂与涂料",
+      "chain": "中间体 → 染料、环氧胶、绝缘漆、防腐漆",
+      "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5278
+    },
+    {
+      "name": "感光材料与工业炸药",
+      "chain": "银盐乳剂 → 胶片 → 冲印；硝铵 → 乳化炸药 → 定向爆破",
+      "quests": {"step": 5, "process": 7, "line": 6, "plant": 1},
+      "state": "没有",
+      "issue": 5278
     }
   ]
 }
