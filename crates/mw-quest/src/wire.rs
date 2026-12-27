@@ -3,7 +3,7 @@
 //! 界面拿到书后用 [`Book::build`] 重建，再用 [`Progress`] 的 `state`、`count`、`rounds`、
 //! `claimable` 查每个任务；追踪哪几条、节点图缩放到哪是界面自己的事，不经服务端。
 
-use crate::{Book, Layer, Progress};
+use crate::{Book, Edit, Layer, Progress};
 use serde::{Deserialize, Serialize};
 
 /// 玩家在任务书里的操作。服务端校验后执行，结果体现在下一份 [`Snapshot`] 里。
@@ -29,6 +29,11 @@ pub enum Command {
         /// 任务标识。
         quest: String,
     },
+    /// 改任务书本身；只有房主和管理员能做。
+    Edit {
+        /// 改什么。
+        edit: Edit,
+    },
 }
 
 /// 服务端发给一名玩家的任务书状态。
@@ -42,6 +47,9 @@ pub struct Snapshot {
     pub book: Option<Layer>,
     /// 玩家所在团队的进度。
     pub progress: Progress,
+    /// 这名玩家能不能编辑任务书。
+    #[serde(default)]
+    pub can_edit: bool,
 }
 
 impl Book {

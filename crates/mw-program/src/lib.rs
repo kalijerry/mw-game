@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 
 mod check;
+mod dispatch;
 mod luau;
 mod recognize;
 mod sentence;
@@ -14,6 +15,7 @@ mod text;
 mod token;
 
 pub use check::validate;
+pub use dispatch::{Check, Stall};
 pub use luau::to_luau;
 pub use recognize::{from_luau, from_saved_luau, validate_for_save};
 pub use sentence::parse_sentence;
@@ -43,14 +45,18 @@ pub struct Program {
 }
 
 impl Program {
-    /// 程序里提到的全部名字，含条件里数库存的。
+    /// 程序里提到的全部名字，含条件里用到的。
     pub fn labels(&self) -> std::collections::BTreeSet<&str> {
         fn walk<'a>(body: &'a [Stmt], out: &mut std::collections::BTreeSet<&'a str>) {
             for stmt in body {
                 match stmt {
                     Stmt::Move(m) => out.extend(m.from.iter().chain(&m.to).map(String::as_str)),
+                    Stmt::Switch { labels, .. } | Stmt::Feed(labels) => {
+                        out.extend(labels.iter().map(String::as_str));
+                    }
+                    Stmt::Restock { .. } | Stmt::Emit(_) => {}
                     Stmt::If(i) => {
-                        out.extend(i.labels.iter().map(String::as_str));
+                        out.extend(i.check.labels().iter().map(String::as_str));
                         walk(&i.then, out);
                         walk(&i.other, out);
                     }
@@ -79,8 +85,26 @@ pub struct Trigger {
 pub enum Stmt {
     /// 搬运物品。
     Move(Move),
-    /// 按库存判断。
+    /// 按条件分支。
     If(If),
+    /// 开或停这些名字的机器，只有调度控制器能用。
+    Switch {
+        /// 机器名字。
+        labels: Vec<String>,
+        /// `true` 开机，`false` 停机。
+        on: bool,
+    },
+    /// 让库网里某种物品的现存加在途补到这么多，只有调度控制器能用。
+    Restock {
+        /// 指一种物品的单条件规则。
+        item: Rule,
+        /// 补到几件。
+        upto: u32,
+    },
+    /// 这些机器缺什么料，就让库网补够一批的量，只有调度控制器能用。
+    Feed(Vec<String>),
+    /// 控制器输出这个强度的信号（0 到 15），只有调度控制器能用。
+    Emit(u8),
 }
 
 /// 从一些名字指向的方块取物品，放进另一些。
@@ -100,24 +124,18 @@ pub struct Move {
     pub upto: Option<u32>,
 }
 
-/// 库存条件。
+/// 条件语句。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct If {
-    /// 数哪些名字里的库存。
-    pub labels: Vec<String>,
-    /// 数哪些物品（件数相加）。
-    pub filter: Rule,
-    /// 比较方式。
-    pub test: Test,
-    /// 比较的件数。
-    pub n: u32,
+    /// 判断什么。
+    pub check: Check,
     /// 条件成立时执行。
     pub then: Vec<Stmt>,
     /// 不成立时执行。
     pub other: Vec<Stmt>,
 }
 
-/// 库存与件数的比较。
+/// 数量或强度的比较。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Test {
     /// 少于。

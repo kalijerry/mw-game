@@ -25,6 +25,7 @@ const SAND: [i32; 3] = [0, 1, 6];
 const COAL: [i32; 3] = [0, 1, 10];
 const OXYGEN: [i32; 3] = [0, 1, 15];
 const WATER: [i32; 3] = [0, 1, 19];
+const ACID: [i32; 3] = [0, 1, 21];
 
 /// 照图纸搭好，墙外接电源。
 fn open(id: &str) -> Hall {
@@ -54,7 +55,11 @@ fn feed(hall: &mut Hall) {
         };
         hall.state.industry.with_machine(at(port), load);
     }
-    for (port, key) in [(OXYGEN, "oxygen"), (WATER, "water")] {
+    for (port, key) in [
+        (OXYGEN, "oxygen"),
+        (WATER, "water"),
+        (ACID, "sulfuric_acid"),
+    ] {
         let fluid = hall.state.industry.shop.fluid_id(key).unwrap();
         let fill = |m: &mut Machine| {
             let mut tank = m.tanks_in[0].write().unwrap();

@@ -145,7 +145,7 @@ pub fn plan_dig(
     }
     let reg = views.player.registry();
     let stack = views.held(player)?;
-    reg.get(stack.item).tool?;
+    reg.tool_spec(stack)?;
     let (tool, unstable, active, data) =
         tool_enchant_state(reg, stack, state.tool.unstable_suspended);
     // 不稳定诅咒：耐久掉到两成以下停用，修回一半才恢复。

@@ -16,7 +16,7 @@ fn craft_once(dim: usize, cells: &[(usize, &str)]) -> (String, u32) {
         let stack = ItemStack::new(items.id(key).unwrap(), 1);
         grid.cells.set(slot, Some(stack));
     }
-    let made = grid.craft_once(&recipes).expect("应匹配并合成配方");
+    let made = grid.craft_once(&items, &recipes).expect("应匹配并合成配方");
     (items.get(made.item).key.clone(), made.count)
 }
 

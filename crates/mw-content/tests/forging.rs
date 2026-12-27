@@ -28,7 +28,9 @@ fn anvil_is_crafted_from_iron_ingots_without_steam_machines() {
     for (i, c) in cells.iter().enumerate() {
         grid.cells.set(i, c.map(|item| ItemStack::new(item, 1)));
     }
-    let made = grid.craft_once(&recipes).expect("7 块铁锭应能合成锻砧");
+    let made = grid
+        .craft_once(&items, &recipes)
+        .expect("7 块铁锭应能合成锻砧");
     assert_eq!(items.get(made.item).key, "anvil");
 }
 

@@ -1,0 +1,615 @@
+{
+ "chapters": [
+  {
+   "id": "base:signal",
+   "title": {
+    "zh": "轨道与信号",
+    "en": "Rails and signals"
+   },
+   "group": {
+    "zh": "底座",
+    "en": "Base"
+   },
+   "icon": "signal_wire",
+   "order": 50
+  }
+ ],
+ "quests": [
+  {
+   "id": "base:rail",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "铺铁轨",
+    "en": "Lay rails"
+   },
+   "desc": {
+    "zh": "矿洞到家铺一条运输线，不用来回背矿。",
+    "en": "Run a line from mine to home and stop hauling on foot."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rail",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "base:cart",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "矿车",
+    "en": "Cart"
+   },
+   "desc": {
+    "zh": "上轨道一趟带人带货，长矿道省大量时间。",
+    "en": "Ride and haul on the line to save the long walk."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "base:rail"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "cart"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:booster",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "加速轨",
+    "en": "Booster rail"
+   },
+   "desc": {
+    "zh": "长线和爬坡段插几节，矿车不会半路停下。",
+    "en": "Space a few on long climbs so the cart never stalls."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "base:rail"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "rail_booster",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:wire",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "信号线",
+    "en": "Signal wire"
+   },
+   "desc": {
+    "zh": "铜做的控制线，和供电无关，自动化从这里起。",
+    "en": "Copper control wiring, separate from power; automation starts here."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "signal_wire",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:switches",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "装拉杆",
+    "en": "Levers"
+   },
+   "desc": {
+    "zh": "拉杆保持开关状态，配按钮和压力板控制机器。",
+    "en": "Levers hold state; with buttons and plates they control machines."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "base:wire"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "lever"
+    },
+    {
+     "type": "craft",
+     "item": "button"
+    },
+    {
+     "type": "craft",
+     "item": "pressure_plate_wood"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stone",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:lamp",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "信号灯",
+    "en": "Signal lamp"
+   },
+   "desc": {
+    "zh": "摆出第一个看得见的输出，接线对不对一眼知道。",
+    "en": "Your first visible output shows at once whether wiring works."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "base:switches"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "signal_lamp"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:indicator",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "指示灯",
+    "en": "Indicator"
+   },
+   "desc": {
+    "zh": "挂在产线旁报状态，堵料停机远远就看得到。",
+    "en": "Shows line status from afar so stalls are obvious."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "base:lamp"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "indicator_lamp"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:colors",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "分色线",
+    "en": "Colored wires"
+   },
+   "desc": {
+    "zh": "不同颜色互不串线，管线密集处靠它分开。",
+    "en": "Colors do not join, which keeps dense runs separate."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "base:wire"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "signal_wire_blue",
+      "signal_wire_green",
+      "signal_wire_yellow"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:inverter",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "反相元件",
+    "en": "Inverter"
+   },
+   "desc": {
+    "zh": "有信号变没信号，做默认常开的回路。",
+    "en": "Inverts a signal for circuits that run until told to stop."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "base:lamp"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "signal_inverter"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "signal_wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:delay",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "延时元件",
+    "en": "Delay"
+   },
+   "desc": {
+    "zh": "错开几台机器的启停顺序，避免抢料。",
+    "en": "Staggers machines so they do not fight over items."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "base:lamp"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "signal_delay"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "signal_wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:gate",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "逻辑元件",
+    "en": "Logic gate"
+   },
+   "desc": {
+    "zh": "两路条件合成一路，比如有料且白天才开工。",
+    "en": "Combines conditions, such as stock present and daytime."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "requires": [
+    "base:inverter"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "signal_gate"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "signal_wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:compare",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "比较元件",
+    "en": "Comparator"
+   },
+   "desc": {
+    "zh": "按读数强弱判断，配合容器读数限制库存。",
+    "en": "Compares signal strength to cap stock from container readings."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "base:inverter"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "signal_compare"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 15
+    }
+   ]
+  },
+  {
+   "id": "base:latch",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "锁存元件",
+    "en": "Latch"
+   },
+   "desc": {
+    "zh": "记住一次触发，库存在临界点时不反复开关。",
+    "en": "Remembers a trigger so lines do not flap at thresholds."
+   },
+   "pos": [
+    5,
+    3
+   ],
+   "requires": [
+    "base:gate"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "signal_latch"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "signal_wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:clock",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "装时钟",
+    "en": "Clock"
+   },
+   "desc": {
+    "zh": "周期脉冲驱动定时动作，摆下后调档位用。",
+    "en": "Place it and pick a period to drive timed actions."
+   },
+   "pos": [
+    4,
+    5
+   ],
+   "requires": [
+    "base:delay"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "clock_block"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "signal_wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:sensors",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "昼夜传感器",
+    "en": "Day and night sensors"
+   },
+   "desc": {
+    "zh": "天亮开工天黑点灯，不用手动拉杆。",
+    "en": "Start work at dawn and light up at dusk by itself."
+   },
+   "pos": [
+    5,
+    4
+   ],
+   "requires": [
+    "base:gate"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "daylight_sensor",
+      "moon_sensor"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 15
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:presence",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "人与生物传感器",
+    "en": "Player and mob sensors"
+   },
+   "desc": {
+    "zh": "做自动门和刷怪警报，回基地不用开门。",
+    "en": "Automatic doors and mob alarms for the base entrance."
+   },
+   "pos": [
+    5,
+    5
+   ],
+   "requires": [
+    "base:gate"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "player_sensor",
+      "mob_sensor"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:target",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "立标靶",
+    "en": "Target"
+   },
+   "desc": {
+    "zh": "箭打中给信号，远距离触发机关。",
+    "en": "Hit it with an arrow to trigger things from range."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "base:wire"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "target_block"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "arrow_flint",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:chip",
+   "chapter": "base:signal",
+   "title": {
+    "zh": "信号芯片",
+    "en": "Signal chip"
+   },
+   "desc": {
+    "zh": "把一套电路收进一格，机房面积紧时用。",
+    "en": "Packs a circuit into one block where space is tight."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "requires": [
+    "base:latch",
+    "base:compare"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "signal_pin"
+    },
+    {
+     "type": "craft",
+     "item": "signal_chip"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ]
+  }
+ ]
+}

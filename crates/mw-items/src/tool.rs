@@ -19,6 +19,8 @@ pub enum ToolKind {
     Shovel,
     /// 剪刀：快速修剪树叶与藤蔓。
     Shears,
+    /// 鹤嘴锄：斧和铲的活都能干。
+    Mattock,
 }
 
 /// 物品的工具规格。
@@ -46,6 +48,9 @@ impl ItemRegistry {
     /// 这件物品能用多少次：挖掘工具看 `tool`，弓弩看 `durability`。
     fn max_durability(&self, stack: ItemStack) -> Option<u32> {
         let def = self.get(stack.item);
+        if let Some(held) = self.modular_tool(stack) {
+            return held.durability();
+        }
         def.tool.map(|t| t.max_durability).or(def.durability)
     }
 
