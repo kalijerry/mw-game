@@ -131,6 +131,138 @@
      "count": 8
     }
    ]
+  },
+  {
+   "id": "machine:string_inv",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "组串小逆变器",
+    "en": "String inverter"
+   },
+   "desc": {
+    "zh": "贴着一块光伏板放，这块板多发百分之六。",
+    "en": "Against a solar panel, it lifts that one panel by six percent."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:cool_water_fit"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "solar_inverter",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t3",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:string_inv_fit",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "一板一台",
+    "en": "One per panel"
+   },
+   "desc": {
+    "zh": "各管各的，拆一台只影响一块板。",
+    "en": "Each minds its own panel; losing one touches no other."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:string_inv"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "solar_inverter",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:station_inv",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "集中逆变站",
+    "en": "Central inverter"
+   },
+   "desc": {
+    "zh": "接在电网上，网里每块板多发百分之十二。",
+    "en": "On the grid, it lifts every panel wired to it by twelve percent."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:string_inv"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "central_inverter",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:station_inv_fit",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "接到电网入口",
+    "en": "Wire it in"
+   },
+   "desc": {
+    "zh": "带得多了要贴风冷或水冷，拆了整片一起掉回去。",
+    "en": "Many panels need coolers beside it; pull it and they all fall back."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:station_inv"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "central_inverter",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "air_radiator",
+     "count": 1
+    }
+   ]
   }
  ]
 }

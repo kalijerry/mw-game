@@ -14,6 +14,7 @@ mw-program.workspace = true
 mw-filter.workspace = true
 mw-mod-research.workspace = true
 mw-gridstore.workspace = true
+mw-instrument = { path = "../mw-instrument" }
 mw-items.workspace = true
 mw-logistics.workspace = true
 mw-machine.workspace = true

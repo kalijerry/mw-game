@@ -1186,6 +1186,7 @@ dependencies = [
  "mw-filter",
  "mw-fluidfield",
  "mw-gridstore",
+ "mw-instrument",
  "mw-items",
  "mw-logistics",
  "mw-machine",

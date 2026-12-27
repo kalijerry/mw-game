@@ -14,6 +14,7 @@ pub mod convert;
 pub mod cooling;
 mod forest;
 mod grid;
+pub mod inverter;
 mod mesh;
 pub mod power_materials;
 pub mod power_misc;
