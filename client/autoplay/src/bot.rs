@@ -50,6 +50,8 @@ pub struct Bot {
     pub deadline: f64,
     /// 正在凑的东西，从外到里。防止做法绕圈。
     pub chasing: Vec<String>,
+    /// 先备了料的做法：做这件东西时只走这一条，免得备的料和做的对不上。
+    pub pinned: BTreeMap<String, crate::know::Way>,
     /// 走着找东西：这种方块看见的块数一变多就停下。
     pub watch: Option<(BlockId, usize)>,
     /// 正在过夜或收尸，不再为这两件事打断自己。
@@ -109,6 +111,7 @@ impl Bot {
             last: None,
             deadline: f64::INFINITY,
             chasing: Vec::new(),
+            pinned: BTreeMap::new(),
             watch: None,
             resting: false,
             kitting: false,
