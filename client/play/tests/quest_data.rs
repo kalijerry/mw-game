@@ -49,7 +49,26 @@ const SIGNALS: &[&str] = &[
     "combat:elite_killed",
     "combat:hound_tamed",
     "expedition:order_done",
+    "route:module",
 ];
+
+/// 按模块分开记的插件：`route:module/<模块名>`。
+const ROUTE_MODULES: [&str; 9] = [
+    "receive",
+    "supply",
+    "maintain",
+    "desk",
+    "extract_t0",
+    "extract_t1",
+    "extract_t2",
+    "sweep",
+    "terminus",
+];
+
+fn module_signal(key: &str) -> bool {
+    key.strip_prefix("route:module/")
+        .is_some_and(|name| ROUTE_MODULES.contains(&name))
+}
 
 /// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
 fn trade_signal(key: &str) -> bool {
@@ -114,7 +133,7 @@ impl Known for Game {
         DIMENSIONS.contains(&k)
     }
     fn signal(&self, k: &str) -> bool {
-        SIGNALS.contains(&k) || trade_signal(k)
+        SIGNALS.contains(&k) || trade_signal(k) || module_signal(k)
     }
 }
 
