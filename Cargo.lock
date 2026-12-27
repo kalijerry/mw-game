@@ -829,6 +829,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-antimatter"
+version = "0.2.0"
+
+[[package]]
 name = "mw-armor"
 version = "0.2.0"
 dependencies = [
@@ -1138,6 +1142,10 @@ dependencies = [
  "mw-world",
  "mw-worldgen",
 ]
+
+[[package]]
+name = "mw-extraction"
+version = "0.2.0"
 
 [[package]]
 name = "mw-factory-host"

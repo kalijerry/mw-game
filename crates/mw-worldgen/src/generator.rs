@@ -66,6 +66,7 @@ impl WorldGen {
                 Box::new(DecorStage),
                 Box::new(CaveFloraStage::default()),
                 Box::new(SpecialtyStage),
+                Box::new(crate::realm::Realm),
                 Box::new(crate::support::SupportStage),
             ],
             columns: ColumnCache::default(),

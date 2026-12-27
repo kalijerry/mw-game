@@ -15,12 +15,12 @@ pub const RATE_T1: u64 = 5;
 /// 二级注谐台每秒供料量。
 pub const RATE_T2: u64 = 10;
 
-/// 注谐台每秒从罐里取用的谐数。三级接存储网络与机械臂全自动运行，说明列没有速率，
-/// 返回 `None`；档位只有 1 至 3。
+/// 注谐台每秒从罐里取用的谐数。三级沿用逐级翻倍的速率。
 pub fn table_rate(tier: u8) -> Option<u64> {
     match tier {
         1 => Some(RATE_T1),
         2 => Some(RATE_T2),
+        3 => Some(2 * RATE_T2),
         _ => None,
     }
 }
@@ -94,7 +94,7 @@ pub struct Feeder {
 }
 
 impl Feeder {
-    /// 按档位建供料器；三级没有速率时返回 `None`。
+    /// 按档位建供料器；档位无效时返回 `None`。
     pub fn for_tier(tier: u8) -> Option<Feeder> {
         table_rate(tier).map(|rate| Feeder {
             rate,
