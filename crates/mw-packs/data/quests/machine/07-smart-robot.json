@@ -170,8 +170,8 @@
     "en": "Joint reducers"
    },
    "desc": {
-    "zh": "和电机配对使用。",
-    "en": "They pair with the motors."
+    "zh": "关节靠它把电机的高转速换成大力矩。每台电机配一个，下一步装成关节。",
+    "en": "A joint trades motor speed for torque here. Fit one per motor, then build the joints."
    },
    "pos": [
     2,
