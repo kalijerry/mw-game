@@ -25,7 +25,9 @@ on:
       - 'tools/test_modern_pack.py'
       - 'tools/test_rigs.py'
       - 'tools/test_camera_atlas.py'
-      - 'crates/*/data/*.json'
+      # 贴图脚本和测试只读这几类数据；改脚本让它读别的数据时在这里和下面的判断里一起加。
+      - 'crates/*/data/*items*.json'
+      - 'crates/mw-fauna/data/*.json'
       - 'crates/*/data/themes/**'
       - 'crates/*/data/shards/**'
 permissions:
@@ -70,7 +72,8 @@ jobs:
                 ':(glob)tools/test_modern_pack.py' \
                 ':(glob)tools/test_rigs.py' \
                 ':(glob)tools/test_camera_atlas.py' \
-                ':(glob)crates/*/data/*.json' \
+                ':(glob)crates/*/data/*items*.json' \
+                ':(glob)crates/mw-fauna/data/*.json' \
                 ':(glob)crates/*/data/themes/**' \
                 ':(glob)crates/*/data/shards/**')
               if [ -n "$files" ]; then echo "packs=1" >> "$GITHUB_OUTPUT"; fi ;;
