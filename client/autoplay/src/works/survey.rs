@@ -21,7 +21,7 @@ impl Bot {
             f.is_some_and(|f| f.fluid == "water")
         };
         let fits = |dx: i64, dz: i64| {
-            let (x, z) = (i64::from(here.x) + dx, i64::from(here.z) + dz);
+            let (x, z) = (here.x + dx, here.z + dz);
             wells
                 .iter()
                 .all(|w| wet(x + i64::from(w[0]), z + i64::from(w[1])))
