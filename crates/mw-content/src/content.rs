@@ -59,7 +59,7 @@ pub struct Content {
     pub(crate) world_inputs: Vec<(BlockId, mw_machine::WorldInput)>,
     pub(crate) controlled: Vec<BlockId>,
     pub(crate) recipes: BTreeMap<BlockId, Vec<Recipe>>,
-    fluids: Vec<String>,
+    fluids: &'static [String],
     pub(crate) skipped: Vec<String>,
     pub(crate) unmade: Vec<String>,
 }
@@ -91,10 +91,7 @@ impl Content {
 
     /// Fluid id for a key, if this content defines it.
     pub fn fluid_id(&self, key: &str) -> Option<u32> {
-        self.fluids
-            .iter()
-            .position(|f| f == key)
-            .map(|i| i as u32 + 1)
+        crate::fluids::id_in(self.fluids, key).ok()
     }
 
     pub fn from_json(

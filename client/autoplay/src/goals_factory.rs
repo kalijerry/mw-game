@@ -110,6 +110,18 @@ pub const FACTORY_GOALS: &[Goal] = &[
     goal("超越", "星核燃料", &[("star_core_fuel", 10)], 360),
     goal(
         "超越",
+        "七档组件",
+        &[
+            ("casing_t7", 3),
+            ("control_board_t7", 2),
+            ("drive_t7", 2),
+            ("actuator_t7", 2),
+        ],
+        360,
+    ),
+    goal("超越", "星熔合金", &[("stellar_alloy_ingot", 10)], 360),
+    goal(
+        "超越",
         "跃迁门四分段",
         &[
             ("warp_seg_structure", 1),

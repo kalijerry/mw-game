@@ -1,4 +1,4 @@
-//! 大型发电设备的结构蓝图（暂定布局，待设计）：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆与聚变环，
+//! 大型发电设备的结构蓝图（暂定布局，待设计）：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、聚变环与燃料电池，
 //! 以及厂房尺寸的池式大堆芯、整机汽轮机组、乏燃料水池与干式贮存场。
 //!
 //! 分片只给出控制器、外壳、端口方块的名字与数值，没有给格子布局，所以各设备的格子布局都是暂定的最小结构，
@@ -17,6 +17,7 @@ mod brick_boiler;
 mod dry_store;
 mod enriched;
 mod fission;
+mod fuel_cell;
 mod fusion;
 mod grand_turbine;
 mod hall;
@@ -38,6 +39,7 @@ pub use fission::{
     FISSION_ROWS, FISSION_STEAM_CELLS, FISSION_WATER_CELL, MODERATOR_BLOCK, PLATING_BLOCK,
     SINK_BLOCK, STEAM_PORT_BLOCK,
 };
+pub use fuel_cell::{fuel_cell_blueprint_json, FUEL_CELL_ID};
 pub use fusion::{
     fusion_blueprint_json, fusion_magnet_blocks, plasma_blueprint_json, FUEL_PORT_BLOCK, FUSION_ID,
     FUSION_MAGNET_CELLS, PLASMA_ID, PLASMA_PORT_BLOCK, TURBINE_CASING_BLOCK,
@@ -132,6 +134,11 @@ pub fn power_plant_blueprints() -> Vec<PlantBlueprint> {
             id: BRICK_BOILER_ID,
             json: brick_boiler_blueprint_json(),
             blocks: brick_boiler::block_names(),
+        },
+        PlantBlueprint {
+            id: FUEL_CELL_ID,
+            json: fuel_cell_blueprint_json(),
+            blocks: fuel_cell::block_names(),
         },
     ]
 }

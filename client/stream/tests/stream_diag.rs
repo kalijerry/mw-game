@@ -110,3 +110,25 @@ fn remote_insert_empty_and_events_track_without_regressing_shown() {
     assert!(events.contains(&StreamDiagEvent::Removed(remote)));
     assert!(s.drain_diag_events().is_empty());
 }
+
+#[test]
+fn evicting_local_timers_never_reports_unloading_to_the_session() {
+    let mut s = make_streamer(32, 6);
+    s.set_diag_enabled(true);
+    let origin = ChunkPos::new(0, 0, 0);
+    for i in 0..6_300 {
+        s.mark_diag_shown(ChunkPos::new(i, 0, 0));
+    }
+    assert_eq!(
+        s.chunk_stage_at(origin).stage,
+        StreamChunkStage::Unrequested
+    );
+    let events = s.drain_diag_events();
+    assert_eq!(events.len(), 6_300);
+    assert!(!events.contains(&StreamDiagEvent::Removed(origin)));
+    // 即便计时缓存已没有这一项，真正撤销时上层仍要收到通知。
+    s.revoke(origin);
+    assert!(s
+        .drain_diag_events()
+        .contains(&StreamDiagEvent::Removed(origin)));
+}

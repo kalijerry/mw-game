@@ -141,11 +141,18 @@ pub fn plot(site: &'static Site, value: f64) {
     }
 }
 
+/// 上一帧结束的时刻，0 表示还没有。
+static LAST: AtomicU64 = AtomicU64::new(0);
+
+/// 从现在起重新计帧：下一次 [`frame`] 只算从这里开始的时间。停在菜单、加载页之后调用。
+pub fn restart_frame() {
+    LAST.store(if recording() { now_ns().max(1) } else { 0 }, Relaxed);
+}
+
 /// 主循环每帧开头调用一次，记下刚过去的一帧，返回它的纳秒数。
 /// 第一次调用、刚打开录制或没在录制时返回 `None`。
 pub fn frame() -> Option<u64> {
     static SITE: Site = Site::new("帧", "", 0);
-    static LAST: AtomicU64 = AtomicU64::new(0);
     static COUNT: AtomicU64 = AtomicU64::new(0);
     if !recording() {
         LAST.store(0, Relaxed);

@@ -11,6 +11,7 @@ macro_rules! given {
 
 given! {
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world";
+    "hide" Mob "mob";
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
@@ -56,5 +57,5 @@ given! {
     "fission_rod_aged" Plant "reactor";
     "fission_rod_cooled" Plant "cooling_pool";
     "stellar_particle" Plant "collector";
-    "catalyst_alloy_ingot" Plant "catalyst";
+    "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst";
 }

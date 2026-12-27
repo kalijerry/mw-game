@@ -26,7 +26,8 @@ pub use capture::{Capture, Kind, Record, SiteInfo, Thread};
 pub use codec::DecodeError;
 pub use flight::Flight;
 pub use recorder::{
-    capture, frame, now_ns, past, plot, recording, set_recording, Span, Track, AVAILABLE,
+    capture, frame, now_ns, past, plot, recording, restart_frame, set_recording, Span, Track,
+    AVAILABLE,
 };
 pub use site::Site;
 

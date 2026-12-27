@@ -5,8 +5,10 @@
 //! 登记册没给出的数值（改装件重复安装、水下停留延长量、扣件特性内容等）不在这里编造。
 
 mod piece;
+mod worn;
 
 pub use piece::{fall_damage, set_bonus_active, wear_with_set_bonus, ArmorPiece, Fireproof};
+pub use worn::{frame_slot, Guard, Worn};
 
 /// 每件护甲的改装槽数。
 pub const MOD_SLOTS: usize = 2;

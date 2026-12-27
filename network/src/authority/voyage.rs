@@ -25,32 +25,33 @@ use mw_world::{BlockPos, BlockRegistry, AIR};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use mw_worldgen::versioning::GeneratorPin;
 
-/// 按区域授权开服且存档分代时，远外域与试验地块总是开着；各自要方块表里有它用到的方块。
+/// 按区域授权开服且存档分代时，远行目的地与试验地块总是开着；各自要方块表里有它用到的方块。
 pub(super) fn open_far(save: &mut ConsistentSave, cfg: &AuthorityConfig) {
     let generational = crate::save_read::is_generational(&cfg.save_dir).unwrap_or(false);
     if !cfg.grants.regional() || !generational {
         return;
     }
     let has = |n: &str| save.blocks.lookup(n).is_some();
-    let far = far_def().filter(|_| has(mw_voyage::capsule::CONSOLE));
+    let ships = capsule::SHIPS.iter().filter(|s| has(s.console));
+    let outer: Vec<DimensionDef> = ships.filter_map(outer_def).collect();
     let shell = mw_ruins::PLOT_SHELL.iter();
     let plot = shell
         .clone()
         .all(|n| has(&format!("base:{n}")))
         .then(mw_ruins::plot_dimension);
-    for def in far.into_iter().chain(plot) {
+    for def in outer.into_iter().chain(plot) {
         if save.dimensions.iter().all(|d| d.id != def.id) {
             save.dimensions.push(def);
         }
     }
 }
 
-/// 远外域的维度定义。
-fn far_def() -> Option<DimensionDef> {
+/// 一个远行目的地的维度定义。
+fn outer_def(ship: &Ship) -> Option<DimensionDef> {
     Some(DimensionDef {
-        id: DimensionId::parse(mw_voyage::FAR_DIMENSION).ok()?,
+        id: DimensionId::parse(ship.dimension).ok()?,
         pin: GeneratorPin {
-            preset: mw_voyage::FAR_PRESET.into(),
+            preset: ship.preset.into(),
             ..GeneratorPin::default()
         },
         spawn: None,
@@ -150,7 +151,7 @@ fn launch(
     }
     let target = DimensionId::parse(ship.dimension).map_err(|e| anyhow!(e))?;
     if !st.dims.is_mounted(&target) {
-        return refuse(st, player, "这个服务器没有开远外域".into());
+        return refuse(st, player, "这个服务器没有开这个外域".into());
     }
 
     let snap = st.players.snap(player, st.player_feet(player));

@@ -82,6 +82,10 @@ let (items, recipes) = catalog.build()?;
 
 两个主题写了同一个方块名或造型名，脚本会报错。用到新的 `rig_*` 贴图时，还要给 `assets/packs/modern` 补上同名贴图。
 
+## 流体
+
+流体键名只写在 [`fluids.json`](../../crates/mw-content/data/fluids.json) 一处，一行一个，新流体加在末尾。各配方表和发电机按键名引用，编号在装载时按清单顺序得出。清单里重名、或配方引用了没登记的键名，`cargo test -p mw-content` 会报出来。
+
 ## 方块与世界生成
 
 1. 先调用 `mw_worldgen::Palette::register(&mut registry)`，保留原地形编号。
