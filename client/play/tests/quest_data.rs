@@ -63,6 +63,9 @@ fn trade_signal(key: &str) -> bool {
 struct Game {
     items: BTreeSet<String>,
     obtainable: BTreeSet<String>,
+    /// 机器配方做得出的物品和流体，`made:` 和 `made_fluid:` 计数只认这些。
+    machined: BTreeSet<String>,
+    piped: BTreeSet<String>,
     handmade: BTreeSet<String>,
 }
 
@@ -79,11 +82,21 @@ impl Game {
         let mut game = Game {
             items: BTreeSet::new(),
             obtainable: BTreeSet::new(),
+            machined: poured.iter().map(|k| (*k).to_owned()).collect(),
+            piped: (book.fluids().iter())
+                .flat_map(|r| r.fluids_out.iter().map(|(k, _)| k.clone()))
+                .collect(),
             handmade: (recipes.all().iter())
                 .filter(|r| r.is_grid() || r.station == "hand")
                 .map(|r| items.get(r.output.item).key.clone())
                 .collect(),
         };
+        // 在手上和熔炉里做的不算机器产出。
+        game.machined.extend(
+            (recipes.all().iter())
+                .filter(|r| r.station != "hand" && r.station != "workbench")
+                .map(|r| items.get(r.output.item).key.clone()),
+        );
         for id in items.ids() {
             let key = items.get(id).key.clone();
             if made.contains(&id)
@@ -116,7 +129,10 @@ impl Known for Game {
         DIMENSIONS.contains(&k)
     }
     fn signal(&self, k: &str) -> bool {
-        SIGNALS.contains(&k) || trade_signal(k)
+        let of = |prefix, set: &BTreeSet<String>| k.strip_prefix(prefix).map(|v| set.contains(v));
+        of("made:", &self.machined)
+            .or_else(|| of("made_fluid:", &self.piped))
+            .unwrap_or_else(|| SIGNALS.contains(&k) || trade_signal(k))
     }
 }
 

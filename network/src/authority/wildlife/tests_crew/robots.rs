@@ -6,7 +6,7 @@ use mw_crew::{BUILDER_ITEM, CARRIER_ITEM, TRUCKS};
 use mw_runtime::PackPlan;
 
 /// 工程仓换成认得工厂成品的那张物品表，和真服务器一样从玩法包装配。
-fn know_factory_goods(st: &mut AuthorityState) {
+pub(super) fn know_factory_goods(st: &mut AuthorityState) {
     let ordered = mw_packs::builtin().manifests();
     let items = pack_wire::build(&PackPlan { ordered }).unwrap().0;
     st.chests = ChestHost::new(Arc::new(items));

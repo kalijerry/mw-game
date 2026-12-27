@@ -115,7 +115,7 @@ pub const ITEMS_JSON: &str = r#"{
     {"key": "fodder", "name": "饲料", "category": "material", "max_stack": 64, "color": 12497240},
     {"key": "milk", "name": "牛奶", "category": "material", "max_stack": 16, "color": 15790320, "food": {"satiety": 2, "groups": ["dairy"]}},
     {"key": "egg", "name": "鸡蛋", "category": "material", "max_stack": 16, "color": 15918020},
-    {"key": "raw_meat", "name": "生肉", "category": "material", "max_stack": 64, "color": 13131610},
+    {"key": "raw_meat", "name": "生肉", "category": "material", "max_stack": 64, "color": 13131610, "food": {"satiety": 2, "groups": ["meat_egg"]}},
     {"key": "cooked_egg", "name": "煎蛋", "category": "other", "max_stack": 64, "color": 15974222, "food": {"satiety": 4, "groups": ["meat_egg"]}}
   ]
 }"#;
