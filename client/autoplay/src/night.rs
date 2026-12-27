@@ -285,9 +285,7 @@ impl Bot {
                 lack.extend(self.get(k, 1).err());
             }
         }
-        if self.best_food().is_none() && self.items.id("berry").is_some() {
-            let _ = self.get("berry", 1);
-        }
+        self.forage();
         for e in lack {
             self.diary.note(format!("家当没备齐：{e}"));
         }

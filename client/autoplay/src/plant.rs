@@ -117,6 +117,9 @@ impl Bot {
                     let _ = self.break_cell(p);
                 }
             }
+            if round >= 1 {
+                self.make_room(round);
+            }
         }
         Err(format!("身边没有地方摆 {item}：{why}"))
     }

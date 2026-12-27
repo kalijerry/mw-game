@@ -57,3 +57,34 @@ fn commands_report_what_the_host_must_move() {
     let saved = serde_json::to_string(&ledger).unwrap();
     assert_eq!(serde_json::from_str::<Ledger>(&saved).unwrap(), ledger);
 }
+
+#[test]
+fn completion_is_announced_once_to_each_member_of_that_team_only() {
+    let (book, problems) = Book::build(&[Layer::from_json(
+        r#"{"chapters":[{"id":"t:c","title":"c"}],"quests":[
+            {"id":"t:goal","chapter":"t:c","title":"g","tasks":[{"type":"check"}]}]}"#,
+    )
+    .unwrap()]);
+    assert!(problems.is_empty());
+    let mut ledger = Ledger::default();
+    assert_eq!(ledger.team_mut(1).announce("t:goal", 10), None);
+    ledger.team_mut(1).check(book.quest("t:goal").unwrap(), 500);
+
+    let team = ledger.team_mut(1);
+    assert_eq!(team.announce("t:goal", 10), Some(500));
+    assert_eq!(team.announce("t:goal", 10), None);
+    assert_eq!(team.announce("t:goal", 11), Some(500), "队友各提示一次");
+    assert_eq!(
+        ledger.team_mut(2).announce("t:goal", 20),
+        None,
+        "别的队不提示"
+    );
+
+    let saved = serde_json::to_string(&ledger).unwrap();
+    let mut loaded: Ledger = serde_json::from_str(&saved).unwrap();
+    assert_eq!(
+        loaded.team_mut(1).announce("t:goal", 10),
+        None,
+        "读档后不重复"
+    );
+}

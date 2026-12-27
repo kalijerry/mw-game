@@ -3,7 +3,7 @@
 //! 供创造、配方、分拣筛管与物流请求器复用；绘制实现见子模块 `draw`。
 
 mod draw;
-pub use draw::draw_item_picker;
+pub use draw::{draw_item_picker, item_at, max_scroll};
 
 use mw_items::ItemId;
 

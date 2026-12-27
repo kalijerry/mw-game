@@ -3,7 +3,7 @@
 use super::team_key;
 use crate::authority::handoff::Ledger as Receipts;
 use crate::authority::state::AuthorityState;
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, ensure, Result};
 use mw_journal::Handoff;
 use mw_mod_player::Op;
 use mw_packs::quests::Command;
@@ -11,6 +11,13 @@ use mw_runtime::action::{ResKey, Stage};
 use mw_session::{Digest, OpId, PlayerId};
 
 pub(super) fn run(st: &mut AuthorityState, player: PlayerId, command: &Command) -> Result<()> {
+    if let Command::Edit { edit } = command {
+        ensure!(
+            super::can_edit(st, player),
+            "only the host or an admin can edit quests"
+        );
+        return st.quest.edit(edit);
+    }
     let team = team_key(st, player);
     let held = super::watch::inventory(st, player);
     let old = st.quest.ledger.team(team);

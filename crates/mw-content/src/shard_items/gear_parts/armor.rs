@@ -5,7 +5,7 @@
 
 use serde_json::{json, Map, Value};
 
-use super::balance::PROVISIONAL_PREFIX;
+use super::super::balance::PROVISIONAL_PREFIX;
 
 /// 护甲胚要带护甲定义才穿得上：装部件之前没有防护。其他物品原样返回。
 pub(super) fn frame_item(key: &str, mut item: Value) -> Value {
