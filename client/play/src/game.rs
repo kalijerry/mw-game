@@ -80,6 +80,7 @@ pub struct VoxelGame {
     pub(crate) feed: crate::world_feed::WorldFeed,
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
     pub(crate) fx: crate::fx_events::FxState,
+    pub(crate) chain: crate::actions::chain::ChainState,
     /// 这个世界钉选的生成器版本与预设。
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     /// 从权威服务端同步的底座四幕主线只读 HUD 状态。

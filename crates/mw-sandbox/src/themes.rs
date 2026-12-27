@@ -40,6 +40,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "blast_furnace"
     "smoker"
     "anvil"
+    "pack_upgrades"
     "hammers"
 };
 
@@ -52,6 +53,15 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
         "blast_furnace" => Some(&["blast_furnace"]),
         "smoker" => Some(&["smoker"]),
         "anvil" => Some(&["anvil"]),
+        // 末尾新增的主题走这里，排在上面几组之后，不挪动它们的编号。
+        "pack_upgrades" => Some(&[
+            "pack_up_pickup",
+            "pack_up_magnet",
+            "pack_up_feed",
+            "pack_up_refill",
+            "pack_up_deposit",
+            "pack_up_compact",
+        ]),
         "hammers" => Some(&["copper_hammer", "iron_hammer"]),
         _ => None,
     }

@@ -4,6 +4,9 @@
 //! enough power (mechanical drive only knows turning or not); see
 //! [`crate::PowerBlocks`]. A shaft passes rotation straight on; only a gearbox
 //! turns it.
+//!
+//! An engine is a line-shaft source: it never feeds a cable, and every machine
+//! its shafts reach shares its output.
 
 use super::skeleton::chunk_span;
 use super::CableMap;
@@ -17,6 +20,8 @@ pub(super) const SHAFT_REACH: u32 = 16;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Part {
     Source,
+    /// A fuelled source that drives everything its shafts reach, never a cable.
+    Engine,
     Shaft,
     Gearbox,
 }
@@ -70,6 +75,11 @@ impl Drives {
         changed
     }
 
+    /// Whether the terminal at `pos` is an engine, which cables pass by.
+    pub(super) fn is_engine(&self, pos: BlockPos) -> bool {
+        self.at.get(&pos) == Some(&Part::Engine)
+    }
+
     /// Join each source that found no cable to the nearest terminal it can turn
     /// that found none either. `loose` are the terminals without a cable. A source
     /// left without a machine helps turn one that already has a drive, so a
@@ -109,7 +119,39 @@ impl Drives {
                 driven.insert(drive);
             }
         }
+        self.couple_engines(loose, bodies, attach);
         driven
+    }
+
+    /// Put each engine and every cableless terminal its shafts reach on one grid
+    /// node. Engines that meet at a machine end up on the same node.
+    fn couple_engines(
+        &self,
+        loose: &BTreeSet<BlockPos>,
+        bodies: &Bodies,
+        attach: &mut BTreeMap<BlockPos, usize>,
+    ) {
+        let engines = self.at.iter().filter(|(_, &p)| p == Part::Engine);
+        for engine in engines.map(|(p, _)| *p).filter(|p| loose.contains(p)) {
+            let Some(&node) = attach.get(&engine) else {
+                continue;
+            };
+            let joined = std::cell::RefCell::new(BTreeSet::new());
+            // Returning `None` keeps the search going past every machine.
+            self.reach(engine, |n| {
+                let n = bodies.home(n).unwrap_or(n);
+                if loose.contains(&n) {
+                    joined.borrow_mut().extend(attach.get(&n).copied());
+                }
+                None
+            });
+            let joined = joined.into_inner();
+            for other in attach.values_mut() {
+                if joined.contains(other) {
+                    *other = node;
+                }
+            }
+        }
     }
 
     /// Every cell outside the drive that rotation from a turning source gets to.
@@ -146,7 +188,7 @@ impl Drives {
                 {
                     let n = pos.neighbor(face);
                     match self.at.get(&n) {
-                        Some(Part::Source) => {}
+                        Some(Part::Source | Part::Engine) => {}
                         Some(Part::Gearbox) if seen.insert(n) => next.push((n, None)),
                         // Crossing shafts stay separate, so shafts are not marked seen.
                         Some(Part::Shaft) => next.push((n, Some(face))),
@@ -189,6 +231,12 @@ impl CableMap {
     pub fn register_direct_drive(&mut self, block: BlockId) {
         self.layout = None;
         self.drives.kinds.insert(block, Part::Source);
+    }
+
+    /// Register an engine that drives machines through shafts and feeds no cable.
+    pub fn register_shaft_engine(&mut self, block: BlockId) {
+        self.layout = None;
+        self.drives.kinds.insert(block, Part::Engine);
     }
 
     /// Let `variant` (another look or facing of `base`) be the same drive part.

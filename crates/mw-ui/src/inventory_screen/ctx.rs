@@ -4,7 +4,7 @@ use mw_items::player::HOTBAR;
 use mw_items::transfer::quick_move_within;
 use mw_items::{Cursor, Inventory, ItemId, ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
 
-use crate::slots::{Containers, Region, Target};
+use crate::slots::{Containers, Region, Target, FILTER_MODE, FILTER_STRIDE, FILTER_SWITCH};
 
 pub(super) struct Ctx<'a> {
     pub(super) reg: &'a ItemRegistry,
@@ -35,7 +35,7 @@ impl Containers for Ctx<'_> {
 
     fn allows(&self, t: Target, item: ItemId) -> bool {
         match t.region {
-            Region::Result => false,
+            Region::Result | Region::PackUpgrade | Region::PackFilter => false,
             Region::Upgrade => self.player.upgrade_allows(self.reg, t.index, item),
             Region::Back => self.player.back_allows(self.reg, item),
             Region::Pack => self.player.pack_allows(self.reg, item),
@@ -53,6 +53,20 @@ impl Containers for Ctx<'_> {
             }
             Region::Armor => {
                 self.player.click_armor(reg, t.index);
+                true
+            }
+            Region::PackUpgrade => {
+                self.player.click_upgrade(reg, t.index);
+                true
+            }
+            Region::PackFilter => {
+                let (at, cell) = (t.index / FILTER_STRIDE, t.index % FILTER_STRIDE);
+                let button = match cell {
+                    FILTER_MODE => 1,
+                    FILTER_SWITCH => 2,
+                    _ => 0,
+                };
+                self.player.config_upgrade(reg, at, cell, button);
                 true
             }
             _ => false,
@@ -93,6 +107,12 @@ impl Containers for Ctx<'_> {
             }
             Region::Trinket => self.player.unequip_trinket(reg, t.index),
             Region::Armor => self.player.unequip_armor(reg, t.index),
+            Region::PackUpgrade => {
+                self.player.take_upgrade(reg, t.index);
+            }
+            Region::PackFilter => {
+                self.click_slot(reg, t);
+            }
             Region::Grid => {
                 if let Some(s) = self.player.grid.get(t.index) {
                     let rest = self.player.inv.insert(reg, s);
