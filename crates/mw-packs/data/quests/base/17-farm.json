@@ -247,12 +247,12 @@
    "id": "base:icebox",
    "chapter": "base:farm",
    "title": {
-    "zh": "摆冰盒",
+    "zh": "装冰盒",
     "en": "Ice box"
    },
    "desc": {
-    "zh": "厨房里存冰保鲜，做更多菜肴前先摆好。",
-    "en": "Keeps ice in the kitchen before you cook more dishes."
+    "zh": "做出冰盒装进灶台，冰品类的菜才做得了。",
+    "en": "Craft an ice box and fit it into the stove to make frozen dishes."
    },
    "pos": [
     2,
@@ -263,8 +263,8 @@
    ],
    "tasks": [
     {
-     "type": "place",
-     "block": "cookware_icebox"
+     "type": "signal",
+     "key": "kitchen:ware/cookware_icebox"
     }
    ],
    "rewards": [
@@ -279,12 +279,12 @@
    "id": "base:steamer",
    "chapter": "base:farm",
    "title": {
-    "zh": "架蒸笼",
+    "zh": "装蒸笼",
     "en": "Steamer"
    },
    "desc": {
-    "zh": "菜肴玩法用的蒸制厨具，和灶台摆在一起。",
-    "en": "Steaming cookware for the dish system; set it by the stove."
+    "zh": "做出蒸笼装进灶台，蒸制的菜才做得了。",
+    "en": "Craft a steamer and fit it into the stove to make steamed dishes."
    },
    "pos": [
     3,
@@ -295,8 +295,8 @@
    ],
    "tasks": [
     {
-     "type": "place",
-     "block": "cookware_steamer"
+     "type": "signal",
+     "key": "kitchen:ware/cookware_steamer"
     }
    ],
    "rewards": [
