@@ -4,6 +4,9 @@
 //! （项目主人 2026-12-24 同意删除重复项，物流件按 #4868 删）。
 //! 分片数据和作物代号（`base:crop_*`）照旧给规则库读。
 
+mod biome;
+use biome::BIOME;
+
 /// 作物条目：玩家拿到和种下的是种子与收获物。
 const CROPS: &[&str] = &[
     "wheat",
@@ -258,20 +261,19 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
     UNBUILT.contains(&key)
 }
 
+/// 各条线的停用名单，加一张表在这里加一行。
+const TABLES: &[&[&str]] = &[
+    OTHERS, LOGISTICS, TOOLING, BIO, POWER, ENDGAME, BIOME, FARM, DUPLICATES, UNBUILT, MAGIC,
+];
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
-    CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
-        OTHERS
+    let crops = CROPS.iter().map(|crop| format!("crop_{crop}"));
+    crops.chain(
+        TABLES
             .iter()
-            .chain(LOGISTICS)
-            .chain(TOOLING)
-            .chain(BIO)
-            .chain(POWER)
-            .chain(ENDGAME)
-            .chain(FARM)
-            .chain(DUPLICATES)
-            .chain(UNBUILT)
-            .chain(MAGIC)
+            .copied()
+            .flatten()
             .map(|key| (*key).to_owned()),
     )
 }
@@ -283,16 +285,7 @@ pub(crate) fn is_retired_logistics(key: &str) -> bool {
 
 /// 这个键停用了没有。
 pub fn is_retired(key: &str) -> bool {
-    OTHERS.contains(&key)
-        || LOGISTICS.contains(&key)
-        || TOOLING.contains(&key)
-        || BIO.contains(&key)
-        || POWER.contains(&key)
-        || ENDGAME.contains(&key)
-        || FARM.contains(&key)
-        || DUPLICATES.contains(&key)
-        || UNBUILT.contains(&key)
-        || MAGIC.contains(&key)
+    TABLES.iter().any(|table| table.contains(&key))
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

@@ -16,7 +16,9 @@ pub(in crate::authority) enum Watch {
     Placed(String),
     Crafted(BTreeMap<String, u32>),
     Attacked(u64, String),
-    Station([Coord; 3], Option<String>, (String, u64)),
+    Station([Coord; 3], Result<String, String>, (String, u64)),
+    /// 成功即算做成的命令。
+    Done(&'static str),
     /// 调度节点改设置前装着的件。
     Modules([Coord; 3], Vec<String>),
 }
@@ -48,7 +50,12 @@ pub(in crate::authority) fn before(
         }
         AuthorityCommand::Factory {
             pos, kind, item, ..
-        } => station(st, *pos, *kind, item),
+        } => match item.strip_prefix(mw_mod_factory::SPECIMEN_REQUEST) {
+            // 搬个体搬不成时命令会被拒绝，成功就是做成了。
+            Some("specimen_take_queen" | "specimen_take_drone") => Watch::Done("bee:specimen_take"),
+            Some("specimen_queen" | "specimen_drone") => Watch::Done("bee:specimen_put"),
+            _ => station(st, *pos, *kind, item),
+        },
         AuthorityCommand::Attack { actor_id, .. } => st
             .wildlife
             .kind_name(*actor_id)
@@ -57,17 +64,21 @@ pub(in crate::authority) fn before(
     }
 }
 
+fn borrowed(what: &Result<String, String>) -> Result<&str, &str> {
+    what.as_ref().map(String::as_str).map_err(String::as_str)
+}
+
 fn station(st: &AuthorityState, pos: [Coord; 3], kind: u8, item: &str) -> Watch {
-    let button = match kind == mw_mod_factory::Kind::Configure.code() {
+    let what = match kind == mw_mod_factory::Kind::Configure.code() {
         true => match item.strip_prefix(mw_factory_host::SITE_SPEC) {
-            Some(button) => Some(button.to_owned()),
+            Some(button) => Ok(button.to_owned()),
             None => return modules(st, pos),
         },
-        false => None,
+        false => Err(item.to_owned()),
     };
     let tally = st.factory.as_ref();
-    let tally = tally.and_then(|f| f.quest_tally(pos, button.as_deref()));
-    tally.map_or(Watch::None, |t| Watch::Station(pos, button, t))
+    let tally = tally.and_then(|f| f.quest_tally(pos, borrowed(&what)));
+    tally.map_or(Watch::None, |t| Watch::Station(pos, what.clone(), t))
 }
 
 fn modules(st: &AuthorityState, pos: [Coord; 3]) -> Watch {
@@ -110,14 +121,15 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
                 }
             }
         }
-        Watch::Station(pos, button, (signal, had)) => {
+        Watch::Station(pos, what, (signal, had)) => {
             // 站点拒绝时命令照样算成功，只能靠累计数有没有变多来认。
             let now = st.factory.as_ref();
-            let now = now.and_then(|f| f.quest_tally(pos, button.as_deref()));
+            let now = now.and_then(|f| f.quest_tally(pos, borrowed(&what)));
             if now.is_some_and(|(_, now)| now > had) {
                 record(st, player, Event::Signal(&signal, 1));
             }
         }
+        Watch::Done(signal) => record(st, player, Event::Signal(signal, 1)),
         Watch::Modules(pos, had) => {
             let now = st.factory.as_ref();
             let now = now.map_or_else(Vec::new, |f| f.installed_modules(pos));

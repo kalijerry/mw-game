@@ -3,6 +3,7 @@
 //! 成不成都发一条只有本人看得到的话，被拒的命令封存为未执行。
 
 pub(super) mod paste;
+pub(super) mod wand;
 
 use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;

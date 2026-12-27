@@ -89,6 +89,7 @@ from pack_fine import finer, hand_rounded, icon_material
 from pack_fine_detail import refine, refine_all
 from pack_surfaces import maps, with_emission, write_maps
 from pack_specialty import specialty_tiles
+from pack_flora_specialty import flora_specialty_tiles
 from pack_frontier_hd import frontier_tiles_hd
 
 
@@ -148,6 +149,7 @@ def block_groups(size):
     legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
     legacy.update(specialty_tiles(size))
+    legacy.update(flora_specialty_tiles(size))
     legacy.update(biome_tiles(size))
     legacy.update(wild_tiles(size))
     if size > TILE:  # terrain above 16 px is sampled finer, not enlarged
