@@ -2278,6 +2278,7 @@ dependencies = [
  "mw-endgame",
  "mw-filter",
  "mw-gridstore",
+ "mw-instrument",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -2482,6 +2483,10 @@ dependencies = [
  "serde_json",
  "winit",
 ]
+
+[[package]]
+name = "mw-instrument"
+version = "0.2.0"
 
 [[package]]
 name = "mw-items"

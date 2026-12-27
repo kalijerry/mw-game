@@ -1185,6 +1185,7 @@ dependencies = [
  "mw-endgame",
  "mw-filter",
  "mw-gridstore",
+ "mw-instrument",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -1332,6 +1333,10 @@ dependencies = [
  "mw-genome",
  "mw-items",
 ]
+
+[[package]]
+name = "mw-instrument"
+version = "0.2.0"
 
 [[package]]
 name = "mw-items"

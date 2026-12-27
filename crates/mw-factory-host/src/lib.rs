@@ -133,6 +133,7 @@ mod spectacle;
 mod state;
 mod state_save;
 mod station_view;
+mod stock_watch;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;

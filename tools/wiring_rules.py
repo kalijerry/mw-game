@@ -176,7 +176,7 @@ WIRING = {
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
         "mw-circuit", "mw-cold", "mw-controller", "mw-endgame", "mw-filter", "mw-program", "mw-script",
-        "mw-camera", "mw-gridstore", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-cold", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
+        "mw-camera", "mw-gridstore", "mw-instrument", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-cold", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
         "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-seaport", "mw-mod-launch", "mw-mod-contract", "mw-mod-highbay", "mw-mod-tether", "mw-mod-rail", "mw-mod-datacenter", "mw-mod-bioprocess", "mw-mod-beam", "mw-beam", "mw-mod-antimatter", "mw-antimatter", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-vehicle-plan", "mw-works", "mw-world", "mw-worldgen", "mw-radio", "mw-mod-decay", "mw-decay",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
