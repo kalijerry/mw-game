@@ -13,6 +13,7 @@ use mw_items::{ItemId, ItemStack};
 use mw_mod_containers::{Chest, ContainersStage, Write};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_voyage::capsule::{self, Ship, SHIPS};
+use mw_voyage::freight::{Ask, LINER};
 use mw_voyage::station::Station;
 use mw_voyage::structures::{drill_layout, port_layout, CARGO_CONSOLE, REACH};
 use mw_world::BlockPos;
@@ -143,8 +144,9 @@ impl AuthorityState {
                 continue;
             }
             let items = self.chests.items().clone();
-            station.freight.advance(now, ship.segments, |need| {
-                pay(&mut chests, capsule::FUELS.map(|k| items.id(k)), need)
+            station.freight.load(now, ship.segments, |ask| match ask {
+                Ask::Fuel(need) => pay(&mut chests, capsule::FUELS.map(|k| items.id(k)), need),
+                Ask::Liner => line(&mut chests, items.id(LINER)),
             });
             if let Some(ore) = ship.ore.and_then(|o| items.id(o)) {
                 landed += station
@@ -214,6 +216,16 @@ fn pay(chests: &mut [([Coord; 3], Chest)], fuels: [Option<ItemId>; 5], need: u64
         take(chests, item, n);
     }
     true
+}
+
+/// 箱子里有内衬就用掉一件。
+fn line(chests: &mut [([Coord; 3], Chest)], liner: Option<ItemId>) -> bool {
+    let held = |i: ItemId| chests.iter().any(|c| c.1.count_of(i.0) > 0);
+    let found = liner.is_some_and(held);
+    if found {
+        take(chests, liner, 1);
+    }
+    found
 }
 
 fn take(chests: &mut [([Coord; 3], Chest)], item: Option<ItemId>, mut n: u32) {

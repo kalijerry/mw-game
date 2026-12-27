@@ -1,4 +1,5 @@
-//! “机器产出”条件：定时读自家机器做完的批次，记成 `made:<物品>` 和 `made_fluid:<流体>` 计数。
+//! “机器产出”条件：定时读自家机器做完的批次，记成 `made:<物品>` 和 `made_fluid:<流体>` 计数，
+//! 并按每样用料另记一份 `made:<物品>/<用料>`，任务可以只认某一种做法。
 //! 整厂出货与多方块成形同一套归属，见 `built`。
 //!
 //! 机器记在最后放置或操作它的玩家名下，跟着那个人的队伍走；没记到人时看所在地块的队伍，
@@ -7,6 +8,7 @@
 use super::{built, team_key, TEAM_BIT};
 use crate::authority::command::AuthorityCommand;
 use crate::authority::state::AuthorityState;
+use mw_factory_host::MachineOutput;
 use mw_packs::quests::{Book, Event};
 use mw_runtime::StateStore;
 use mw_session::PlayerId;
@@ -21,6 +23,40 @@ const PER_STEP: usize = 512;
 /// 放置和操作过、还没认出是不是机器的坐标上限。
 const TOUCHED: usize = 4096;
 
+/// 一批的产出（计数名、件数或毫升）和用料。
+struct Batch {
+    outputs: Vec<(String, u32)>,
+    used: Vec<String>,
+}
+
+fn bare(key: &str) -> &str {
+    key.strip_prefix("base:").unwrap_or(key)
+}
+
+fn batch(machine: &MachineOutput) -> Batch {
+    let items = machine.items.iter().map(|(k, n)| ("made", k, n));
+    let fluids = machine.fluids.iter().map(|(k, n)| ("made_fluid", k, n));
+    Batch {
+        outputs: items
+            .chain(fluids)
+            .map(|(kind, key, n)| (format!("{kind}:{}", bare(key)), *n))
+            .collect(),
+        used: machine.used.iter().map(|k| bare(k).to_owned()).collect(),
+    }
+}
+
+/// 这几批要记的计数。
+fn signals(batch: &Batch, batches: u64) -> Vec<(String, u32)> {
+    let mut out = Vec::new();
+    for (name, n) in &batch.outputs {
+        let total = batches.saturating_mul(u64::from(*n));
+        let total = total.min(u64::from(u32::MAX)) as u32;
+        out.push((name.clone(), total));
+        out.extend(batch.used.iter().map(|u| (format!("{name}/{u}"), total)));
+    }
+    out
+}
+
 /// 维度键名加方块坐标。
 pub(super) type Spot = (String, [mw_coord::Coord; 3]);
 
@@ -30,8 +66,8 @@ pub(in crate::authority) struct Made {
     wanted: bool,
     owners: BTreeMap<Spot, u64>,
     touched: BTreeMap<Spot, u64>,
-    /// 各机器上次读到的完工批次数。
-    seen: BTreeMap<Spot, u64>,
+    /// 各机器上次读到的完工批次数，和那时正在做的批次。
+    seen: BTreeMap<Spot, (u64, Option<Batch>)>,
     /// 各维度下次读的时钟和接着读的位置。
     turns: BTreeMap<String, (u64, Option<BlockPos>)>,
     built: built::Built,
@@ -117,26 +153,17 @@ pub(in crate::authority) fn sample(st: &mut AuthorityState) {
         st.quest.made.claim(&spot);
         let made = &mut st.quest.made;
         // 第一次见到或换了一台机器时只记底数。
-        let had = made.seen.insert(spot.clone(), machine.done);
-        let Some(batches) = had.and_then(|h| machine.done.checked_sub(h)) else {
+        let now_doing = batch(&machine);
+        let kept = machine.running.then(|| batch(&machine));
+        let had = made.seen.insert(spot.clone(), (machine.done, kept));
+        let Some((had, was_doing)) = had else {
             continue;
         };
-        if batches == 0 {
+        let Some(batches) = machine.done.checked_sub(had).filter(|&n| n > 0) else {
             continue;
-        }
-        let items = machine.items.iter().map(|(k, n)| ("made", k, n));
-        let fluids = machine.fluids.iter().map(|(k, n)| ("made_fluid", k, n));
-        let counts: Vec<(String, u32)> = items
-            .chain(fluids)
-            .map(|(kind, key, n)| {
-                let key = key.strip_prefix("base:").unwrap_or(key);
-                let total = batches.saturating_mul(u64::from(*n));
-                (
-                    format!("{kind}:{key}"),
-                    total.min(u64::from(u32::MAX)) as u32,
-                )
-            })
-            .collect();
+        };
+        // 上次读时在做的那批才是刚做完的；那时空着就按现在的。
+        let counts = signals(was_doing.as_ref().unwrap_or(&now_doing), batches);
         if let Some(team) = owner_team(st, &spot, machine.pos) {
             let host = &mut st.quest;
             for (signal, n) in &counts {

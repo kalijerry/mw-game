@@ -2283,6 +2283,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-storage",
@@ -3017,6 +3018,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-rail"
+version = "0.2.0"
+dependencies = [
+ "mw-railway",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-research"
 version = "0.2.0"
 dependencies = [
@@ -3329,6 +3339,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-structure",
@@ -3567,6 +3578,13 @@ dependencies = [
  "mw-graphics",
  "mw-scene",
  "wgpu",
+]
+
+[[package]]
+name = "mw-railway"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
