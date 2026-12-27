@@ -16,6 +16,7 @@ mod bronze;
 mod early;
 use super::iron_age_recipes;
 mod lime;
+mod water_mill;
 pub(super) use lime::wall;
 
 /// 土窑工位名。

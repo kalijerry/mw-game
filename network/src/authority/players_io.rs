@@ -38,7 +38,7 @@ impl AuthorityState {
     }
 
     /// 玩家入场：玩家表、体征表与饮食表一起，缺失按新玩家默认。已在场则不变。
-    pub(super) fn admit_player(
+    pub(in crate::authority) fn admit_player(
         &mut self,
         player: PlayerId,
         stored: Option<PlayerState>,
