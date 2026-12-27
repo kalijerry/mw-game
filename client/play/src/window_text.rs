@@ -57,7 +57,7 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         29 => crate::i18n::tr("play.factory.block.forge_hatch"),
         COLD_SHORT => cold_text(&w.reason_item, "play.factory.cold.stopped"),
         30 => crate::i18n::tr("play.factory.source.no_heat"),
-        31 => crate::i18n::tr("play.factory.source.no_animal"),
+        32 => crate::i18n::tr("play.factory.source.no_animal"),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
 }
