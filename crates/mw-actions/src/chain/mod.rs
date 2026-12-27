@@ -53,9 +53,15 @@ impl ChainRules {
 
 impl Default for ChainRules {
     fn default() -> Self {
+        let Self {
+            limit,
+            hunger_micro,
+            ..
+        } = Self::ON;
         Self {
             enabled: false,
-            ..Self::ON
+            limit,
+            hunger_micro,
         }
     }
 }
