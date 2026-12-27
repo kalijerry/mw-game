@@ -207,7 +207,7 @@ def main():
                 print(quick_merge.PUSH_HINT)
                 return 2
             if not combine(main_sha, head):
-                print("和最新主干有冲突，先同步主干")
+                print(quick_merge.CONFLICT)
                 return 2
             since = seen or git("merge-base", main_sha, head)
             moved = git("diff", "--name-only", since, main_sha).splitlines()

@@ -37,6 +37,8 @@
 {"id": "magic_work_hood_t3", "station": "workbench", "shapeless": ["work_hood_t2", "cloth", "cloth", "plate_steel", "plate_steel"], "output": {"item": "work_hood_t3", "count": 1}},
 {"id": "magic_potion_bottle", "station": "workbench", "shapeless": ["glass", "glass", "glass"], "output": {"item": "potion_bottle", "count": 3}},
 {"id": "magic_brew_base_breath", "station": "workbench", "shapeless": ["herb_extract", "potion_bottle", "cloth"], "output": {"item": "brew_base_breath", "count": 1}},
+{"id": "magic_brew_base_forage", "station": "workbench", "shapeless": ["herb_extract", "potion_bottle", "fiber"], "output": {"item": "brew_base_forage", "count": 1}},
+{"id": "magic_brew_mod_concentrate", "station": "workbench", "shapeless": ["herb_extract", "herb_extract", "resonance_crystal"], "output": {"item": "brew_mod_concentrate", "count": 1}},
 {"id": "magic_brew_base_heat", "station": "workbench", "shapeless": ["herb_extract", "potion_bottle", "coke"], "output": {"item": "brew_base_heat", "count": 1}},
 {"id": "magic_infused_hoe_t2", "station": "workbench", "shapeless": ["infused_steel_ingot", "infused_steel_ingot", "rod_bronze", "rod_bronze"], "output": {"item": "infused_hoe_t2", "count": 1}},
 {"id": "magic_infused_hoe_t3", "station": "workbench", "shapeless": ["infused_hoe_t2", "infused_steel_ingot", "resonance_crystal"], "output": {"item": "infused_hoe_t3", "count": 1}}

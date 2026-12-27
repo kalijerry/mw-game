@@ -125,7 +125,6 @@ fn recipe_split_follows_machine_families() {
         "wind_turbine_wood",
         "wind_turbine_metal",
         "wind_turbine_composite",
-        // 石器、青铜与铁器时代的土窑、磨坊和锻砧同样在工作台上做。
         "earth_kiln",
         "grain_mill",
         "anvil",
@@ -154,6 +153,7 @@ fn recipe_split_follows_machine_families() {
         "recycler_t2",
         "mixer_t2",
         "centrifuge_t1",
+        "sim_pod_t4",
         "sawmill_t1",
         "drying_rack",
         "spinner",

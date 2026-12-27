@@ -14,7 +14,7 @@ mod assess;
 mod census;
 mod nest;
 
-pub use air::{chips_per_batch, Air, Supply, DOOR_DROP_TO, FALL_PER_SECOND, MAX_RISE_MILLI};
+pub use air::{Air, Supply, DOOR_DROP_TO, FALL_PER_SECOND, MAX_RISE_MILLI};
 pub use assess::{evaluate, Assessment, HallType, Missing, Need, Per, Size};
 pub use census::{census, Capability, Census, Points, FILTER_GRADES};
 pub use nest::{depths, inner_minimum, MAX_DEPTH};

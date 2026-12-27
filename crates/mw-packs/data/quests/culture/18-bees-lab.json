@@ -38,8 +38,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "data_card",
+     "count": 4
     }
    ],
    "pos": [
@@ -70,8 +71,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
     }
    ],
    "pos": [
@@ -102,8 +104,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
     }
    ],
    "pos": [
@@ -135,8 +138,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "glass",
+     "count": 8
     }
    ],
    "pos": [
@@ -167,8 +171,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "data_card",
+     "count": 4
     }
    ],
    "pos": [
@@ -204,8 +209,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
     }
    ],
    "pos": [
@@ -236,8 +242,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
     }
    ],
    "pos": [
@@ -268,8 +275,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "glass",
+     "count": 8
     }
    ],
    "pos": [
@@ -300,8 +308,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "data_card",
+     "count": 4
     }
    ],
    "pos": [
@@ -332,8 +341,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 120
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
     }
    ],
    "pos": [
@@ -365,8 +375,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
     }
    ],
    "pos": [

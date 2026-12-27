@@ -1,6 +1,7 @@
 //! 从 `hall` 拆出：`conditions`、`tick`。
 
 use super::*;
+use mw_yield::{grade, Reading, CLEANLINESS};
 
 impl Hall {
     pub(super) fn conditions(
@@ -26,18 +27,25 @@ impl Hall {
             return out;
         }
         for (id, group) in self.line.groups() {
-            let graded = catalog
+            let spec = catalog
                 .devices
                 .iter()
-                .any(|d| d.model == id.model && d.recipe.id == id.recipe && d.graded);
+                .find(|d| d.model == id.model && d.recipe.id == id.recipe);
             let mut outputs = Vec::new();
-            if graded {
-                let Some(chips) = chips_per_batch(self.crew.graded_at(percent)) else {
-                    continue;
-                };
+            if let Some(spec) = spec.filter(|s| s.graded) {
                 outputs = group.nominal_outputs();
                 if let Some(first) = outputs.first_mut() {
-                    first.1 = u64::from(chips);
+                    let cleanliness = Reading {
+                        scale: &CLEANLINESS,
+                        value: u32::from(self.crew.graded_at(percent)),
+                    };
+                    let Some(batch) = grade(first.1 as u32, &[cleanliness]) else {
+                        continue;
+                    };
+                    first.1 = u64::from(batch.good);
+                    if let Some(item) = spec.scrap.filter(|_| batch.scrap > 0) {
+                        outputs.push((Res::Item(item), u64::from(batch.scrap)));
+                    }
                 }
             }
             let made = group.nominal_outputs();
