@@ -42,6 +42,12 @@ pub(super) fn unregistered_sight(name: &str) -> Aabb {
         "pipe_sorter",
         "vault_line_light",
         "vault_line_trunk",
+        "cold_main",
+        "cold_main_lagged",
+        "cold_pipe",
+        "cold_pipe_lagged",
+        "cooling_water_main",
+        "cooling_water_pipe",
     ]
     .contains(&family)
         || ["vault_line_light_", "vault_line_trunk_"]
