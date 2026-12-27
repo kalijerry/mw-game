@@ -37,6 +37,19 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
             b.add(item, way, &[], suffix);
         }
     }
+    b.add(
+        "rocket_booster_used",
+        Way::Plant,
+        &[
+            "launch_pad_t6",
+            "launch_tower_t6",
+            "launch_desk_t6",
+            "crawler_dock_t6",
+            "rocket_reusable",
+            "propellant_can",
+        ],
+        "booster",
+    );
     raw(&mut b);
     for id in items.ids() {
         let key = &items.get(id).key;

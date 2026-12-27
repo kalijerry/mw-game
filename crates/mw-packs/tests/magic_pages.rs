@@ -14,13 +14,16 @@ fn brew_takes_materials_and_hands_out_potions() {
     assert!(pot.view().accepts("brew_mod_extend") > 0);
     pot.edit("store", &["brew_mod_extend", "1"]).unwrap();
     pot.edit("finish", &[]).unwrap();
-    assert_eq!(pot.view().stock(), vec![("potion_swift".to_owned(), 1)]);
+    assert_eq!(
+        pot.view().stock(),
+        vec![("potion_swift_long".to_owned(), 1)]
+    );
     // 别的药没出完时不能换基料出药。
     pot.edit("store", &["brew_base_light", "1"]).unwrap();
     assert!(pot.edit("finish", &[]).is_err());
     let back = BrewCauldron::decode(&pot.encode()).unwrap();
     assert_eq!(back.view().stock(), pot.view().stock());
-    pot.edit("unload", &["potion_swift", "1"]).unwrap();
+    pot.edit("unload", &["potion_swift_long", "1"]).unwrap();
     pot.edit("finish", &[]).unwrap();
     assert_eq!(pot.view().stock(), vec![("potion_light".to_owned(), 1)]);
 }

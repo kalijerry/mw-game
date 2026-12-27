@@ -135,3 +135,27 @@
 
 
 > 纤维、纱、布的条目由农业生物类登记（`base:fiber`、`base:yarn`、`base:cloth`），本类只引用；配方数量（4 份纤维纺 1 卷、6 卷织 1 匹）待与农业类对齐。
+
+## 12. 熬釜瓶型
+
+修饰决定瓶型，规则见熬釜站点。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| `base:potion_light_long` | 长效轻足药剂 | t2 | 延时修饰熬出，时长加倍 | `ritual-circles` |
+| `base:potion_swift_long` | 长效速作药剂 | t2 | 延时修饰熬出，时长加倍 | `ritual-circles` |
+| `base:potion_hardy_long` | 长效坚韧药剂 | t2 | 延时修饰熬出，时长加倍 | `ritual-circles` |
+| `base:potion_breath_long` | 长效水息药剂 | t2 | 延时修饰熬出，时长加倍 | `ritual-circles` |
+| `base:potion_heat_long` | 长效耐热药剂 | t2 | 延时修饰熬出，时长加倍 | `ritual-circles` |
+| `base:potion_forage_long` | 长效采集药剂 | t2 | 延时修饰熬出，时长加倍 | `ritual-circles` |
+| `base:potion_light_splash` | 喷洒轻足药剂 | t2 | 扩散修饰熬出，身边队友一起受益 | `ritual-circles` |
+| `base:potion_swift_splash` | 喷洒速作药剂 | t2 | 扩散修饰熬出，身边队友一起受益 | `ritual-circles` |
+| `base:potion_hardy_splash` | 喷洒坚韧药剂 | t2 | 扩散修饰熬出，身边队友一起受益 | `ritual-circles` |
+| `base:potion_breath_splash` | 喷洒水息药剂 | t2 | 扩散修饰熬出，身边队友一起受益 | `ritual-circles` |
+| `base:potion_heat_splash` | 喷洒耐热药剂 | t2 | 扩散修饰熬出，身边队友一起受益 | `ritual-circles` |
+| `base:potion_forage_splash` | 喷洒采集药剂 | t2 | 扩散修饰熬出，身边队友一起受益 | `ritual-circles` |
+| `base:potion_light_strong` | 强效轻足药剂 | t2 | 增强修饰熬出，增益加五成 | `ritual-circles` |
+| `base:potion_swift_strong` | 强效速作药剂 | t2 | 增强修饰熬出，增益加五成 | `ritual-circles` |
+| `base:potion_hardy_strong` | 强效坚韧药剂 | t2 | 增强修饰熬出，增益加五成 | `ritual-circles` |
+| `base:potion_forage_strong` | 强效采集药剂 | t2 | 增强修饰熬出，增益加五成 | `ritual-circles` |
+| `base:brew_dregs` | 浊液 | t2 | 熬釜投错修饰的废液，可回收 | `ritual-circles` |

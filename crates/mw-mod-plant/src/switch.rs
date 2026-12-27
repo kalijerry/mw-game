@@ -1,5 +1,7 @@
 //! 控制柜的启停开关：关掉的柜子不再带工位，超出其余柜子名额的工位停下，做到一半的料退回厂里。
 
+use std::collections::BTreeSet;
+
 use mw_plant_parts::Module;
 use mw_world::BlockPos;
 
@@ -32,5 +34,21 @@ impl PlantSite {
         let hall = self.halls.values().find(|h| h.pieces.contains_key(&pos))?;
         let control = self.catalog.part(hall.pieces[&pos]) == Some(Part::Module(Module::Control));
         control.then(|| !hall.off.contains(&pos))
+    }
+
+    /// 停住这些位置上的工位（宿主按自己的规则决定，例如束流没送到），别的照常；
+    /// 每次给全量。停下的工位做到一半的料退回厂里，放开后自己接着干。
+    pub fn hold(&mut self, held: &BTreeSet<BlockPos>) {
+        for hall in self.halls.values_mut() {
+            let here: BTreeSet<BlockPos> = held
+                .iter()
+                .copied()
+                .filter(|p| hall.pieces.contains_key(p))
+                .collect();
+            if here != hall.held {
+                hall.held = here;
+                hall.sync_devices(&self.catalog, hall.rigs.ready());
+            }
+        }
     }
 }
