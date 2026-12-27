@@ -19,7 +19,7 @@ fn cloud_sun() -> vec3<f32> {
 }
 
 // 丝状云被揉弯多少格。
-const HAIR_CURL = 420.;
+const HAIR_CURL = 300.;
 
 // 高处的薄云离镜头太近时淡掉，穿过去的一刻不会闪一下。
 fn sheet_near(height: f32, y: f32) -> f32 { return smoothstep(0., 80., abs(height - y)); }
