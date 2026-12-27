@@ -2,7 +2,7 @@
 
 use crate::domains::{
     load_domain, ANTIMATTER, BEAM, BIOPROCESS, CONTRACT, DATACENTER, HIGHBAY, LAUNCH, PLANT_HALLS,
-    POWERPLANTS, RAIL, SEAPORT, SMELTER_IO, STORAGE, THERMAL,
+    POWERPLANTS, RAIL, SEAPORT, SMELTER_IO, STORAGE, TETHER, THERMAL,
 };
 use crate::{residency, structure_shapes, FactoryState};
 use mw_save::StateStore;
@@ -51,6 +51,7 @@ impl FactoryState {
         load_domain(store, CONTRACT, "工程合同状态", |b| {
             self.contracts.load(b)
         });
+        load_domain(store, TETHER, "缆绳状态", |b| self.tether.load(b));
         load_domain(store, STORAGE, "储能阵列状态", |b| {
             self.storage.load(b)
         });
@@ -116,6 +117,9 @@ impl FactoryState {
         }
         if let Err(e) = store.write_state(BIOPROCESS, &self.neural_racks.save()) {
             failed.push(format!("{BIOPROCESS}：{e}"));
+        }
+        if let Err(e) = store.write_state(TETHER, &self.tether.save()) {
+            failed.push(format!("{TETHER}：{e}"));
         }
         if let Err(e) = store.write_state(HIGHBAY, &self.highbay.save()) {
             failed.push(format!("{HIGHBAY}：{e}"));

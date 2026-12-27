@@ -109,6 +109,11 @@ impl Launch {
         Some(view.is_some_and(busy))
     }
 
+    /// 升降机把货送到轨道站。
+    pub(crate) fn supply(&mut self, cargo: mw_mod_launch::Cargo) -> bool {
+        self.site.supply(cargo)
+    }
+
     pub(crate) fn save(&self) -> Vec<u8> {
         self.site.save()
     }

@@ -10859,6 +10859,26 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:tether_anchor_t6",
+      "texture": "item/tether_anchor_t6"
+    },
+    {
+      "key": "base:tether_climber",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:tether_pod_power",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:tether_pod_water",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:tether_segment",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:thorn_shrub",
       "texture": "item/thorn_shrub"
     },

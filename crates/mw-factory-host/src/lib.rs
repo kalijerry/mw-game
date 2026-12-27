@@ -132,6 +132,7 @@ mod station_view;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;
+mod tether;
 mod tool_use;
 mod use_block;
 mod vacuum;
@@ -189,6 +190,7 @@ pub use mw_mod_rail::{
 };
 pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
+pub use mw_mod_tether::{Anchor, AnchorView, Stall as TetherStall};
 pub use output_tally::{MachineOutput, PlantShipment};
 pub use pipe_window::{PipeWindow, STOCK as COVER_STOCK};
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
