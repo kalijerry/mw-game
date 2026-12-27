@@ -714,6 +714,39 @@
       "model": "faces",
       "rig": "annealing_lehr"
     },
+    "base:antimatter_target": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_split_crystal",
+        "side": "tech_hull_port_split_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_target"
+    },
+    "base:antimatter_trap_large": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_beam_crystal",
+        "side": "tech_hull_control_beam_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_trap_large"
+    },
+    "base:antimatter_trap_small": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_beam_crystal",
+        "side": "tech_hull_control_beam_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_trap_small"
+    },
     "base:anvil": {
       "faces": {
         "down": "iron_block",

@@ -148,6 +148,9 @@ link	base:alum_profile_press_t4	3ff
 link	base:animal_capstan	c00003ff
 link	base:annealing_furnace	c00003ff
 link	base:annealing_lehr	3ff
+link	base:antimatter_target	3ff
+link	base:antimatter_trap_large	3ff
+link	base:antimatter_trap_small	3ff
 link	base:anvil	3ff
 link	base:apiary_industrial_t3	c00003ff
 link	base:apiary_wood	c00003ff
