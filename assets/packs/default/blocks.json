@@ -17515,6 +17515,26 @@
       },
       "model": "faces"
     },
+    "base:fission_control_boron": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_press_coal",
+        "side": "tech_hull_control_press_coal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:fission_control_hafnium": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_press_steel",
+        "side": "tech_hull_control_press_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:fission_coolant_cell": {
       "emission": 0.35,
       "faces": {
@@ -17584,6 +17604,26 @@
       },
       "model": "faces"
     },
+    "base:fission_fuel_rod_zr": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_glow",
+        "side": "tech_hull_control_coil_glow",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:fission_graphite": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_coal",
+        "side": "tech_stone_carved_ring_coal",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:fission_heat_exchanger": {
       "emission": 0.35,
       "faces": {
@@ -17627,6 +17667,16 @@
         "down": "tech_hull_top",
         "front": "tech_hull_port_rod_tubegreen",
         "side": "tech_hull_port_rod_tubegreen",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:fission_shield": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_snow_slate",
+        "side": "tech_hull_port_snow_slate",
         "up": "tech_hull_top"
       },
       "model": "faces"

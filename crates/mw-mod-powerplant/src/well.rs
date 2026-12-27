@@ -24,6 +24,11 @@ impl Well {
             (bp::SINK_BLOCK, Cell::Sink),
             (bp::PLATING_BLOCK, Cell::Plating),
             (bp::COOLANT_CELL_BLOCK, Cell::Coolant),
+            (bp::ZIRC_ROD_BLOCK, Cell::ZircRod),
+            (bp::GRAPHITE_BLOCK, Cell::Graphite),
+            (bp::BORON_CONTROL_BLOCK, Cell::ControlBoron),
+            (bp::HAFNIUM_CONTROL_BLOCK, Cell::ControlHafnium),
+            (bp::SHIELD_BLOCK, Cell::Shield),
         ] {
             if let Some(id) = blocks.lookup(name) {
                 map.insert(id, cell);

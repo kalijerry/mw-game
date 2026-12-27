@@ -41,6 +41,7 @@ const TOPICS: &[Topic] = &[
     crate::rare_earth_items::TOPIC,
     crate::rig_stage_items::TOPIC,
     crate::robot_items::TOPIC,
+    crate::reactor_material_items::TOPIC,
     crate::rocket_items::TOPIC,
     crate::steelworks_items::TOPIC,
     crate::timber_items::TOPIC,
