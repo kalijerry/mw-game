@@ -6,14 +6,14 @@
 
 use serde_json::{json, Value};
 
-use super::balance::PROVISIONAL_PREFIX;
+use super::super::balance::PROVISIONAL_PREFIX;
 
 /// 工时（毫秒）与能耗。
 const TIME_MS: u64 = 4000;
 const ENERGY: u64 = 80;
 
 /// 本块新增的物品行。
-const ITEMS: &str = include_str!("../../data/polymer_items.json");
+const ITEMS: &str = include_str!("../../../data/polymer_items.json");
 
 /// 追加到物品表的塑料、树脂物品。
 pub(super) fn polymer_item_rows() -> Vec<Value> {

@@ -1,0 +1,21 @@
+{
+  "names": {
+    "brew_dregs": "浊液",
+    "potion_breath_long": "长效水息药剂",
+    "potion_breath_splash": "喷洒水息药剂",
+    "potion_forage_long": "长效采集药剂",
+    "potion_forage_splash": "喷洒采集药剂",
+    "potion_forage_strong": "强效采集药剂",
+    "potion_hardy_long": "长效坚韧药剂",
+    "potion_hardy_splash": "喷洒坚韧药剂",
+    "potion_hardy_strong": "强效坚韧药剂",
+    "potion_heat_long": "长效耐热药剂",
+    "potion_heat_splash": "喷洒耐热药剂",
+    "potion_light_long": "长效轻足药剂",
+    "potion_light_splash": "喷洒轻足药剂",
+    "potion_light_strong": "强效轻足药剂",
+    "potion_swift_long": "长效速作药剂",
+    "potion_swift_splash": "喷洒速作药剂",
+    "potion_swift_strong": "强效速作药剂"
+  }
+}

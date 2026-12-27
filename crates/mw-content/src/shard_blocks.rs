@@ -54,6 +54,13 @@ pub struct ShellBlock {
 
 /// 读取内置分组里全部机器壳，按登记顺序排列。
 pub fn shell_blocks() -> Result<Vec<ShellBlock>, DataError> {
+    let mut shells = all_shells()?;
+    // 旧世界仍要按原顺序登记黏土壳，只有放置物品退出目录。
+    shells.retain(|s| s.key != "ore_clay");
+    Ok(shells)
+}
+
+fn all_shells() -> Result<Vec<ShellBlock>, DataError> {
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
     for g in INDUSTRY_GROUPS {
@@ -80,7 +87,7 @@ pub fn shell_blocks() -> Result<Vec<ShellBlock>, DataError> {
 /// 表里已有的同名方块跳过，不改动。每个方块各占三个逻辑纹理槽，接在现有最高槽之后，
 /// 资源包可以逐个换贴图；像素相同的贴图由渲染器合并，不多占显存。
 pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
-    let shells = shell_blocks().map_err(|e| e.0)?;
+    let shells = all_shells().map_err(|e| e.0)?;
     let mut slots = reg.texture_slots();
     let mut ids = Vec::new();
     for s in shells {

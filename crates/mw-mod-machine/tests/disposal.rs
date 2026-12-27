@@ -43,6 +43,7 @@ fn flare_burns_gas_and_oil_without_power() {
     burn_fluid("base:flare_t3", "coal_gas");
     burn_fluid("base:flare_t3", "coal_tar");
     burn_fluid("base:flare_t3", "light_oil");
+    burn_fluid("base:flare_t3", "wax_oil");
 }
 
 #[test]
