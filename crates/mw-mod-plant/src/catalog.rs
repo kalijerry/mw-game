@@ -74,6 +74,8 @@ pub struct Catalog {
     pub drains: BTreeSet<Res>,
     /// 做长件的设备，值是 [`Catalog::devices`] 的下标；见 [`crate::lane`]。
     pub long: BTreeSet<usize>,
+    /// 放射线的设备，值是 [`Catalog::devices`] 的下标；见 [`crate::exclusion`]。
+    pub isolated: BTreeSet<usize>,
 }
 
 impl Catalog {

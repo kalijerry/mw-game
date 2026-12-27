@@ -11,6 +11,7 @@
 mod aisle;
 mod catalog;
 mod crew;
+pub mod exclusion;
 mod factory;
 mod hall;
 mod haul;

@@ -35,17 +35,19 @@ mod ship;
 mod silicon;
 mod solar;
 mod steel;
+mod step;
 #[cfg(test)]
 mod survival_tests;
 mod water;
+mod welding;
 
 use list::PLANTS;
 pub(crate) use lookup::{halls_for, plant_name};
 pub use lookup::{is_plant_piece, plant_makes, plant_names, plant_steps, PlantStep};
-use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Res, Span};
 use mw_plant_hall::{HallType, Need};
 use mw_world::{BlockId, BlockRegistry};
+use step::{Goods, Step};
 
 use crate::Industry;
 use std::collections::BTreeSet;
@@ -69,94 +71,6 @@ struct Plant {
     /// 工序。同一座工厂里前道的产物会自动留给后道。
     /// 留空表示厂房只给里面的大型设备提供条件，不碰任何出入口。
     steps: &'static [Step],
-}
-
-/// 料与数量。
-type Goods = &'static [(&'static str, u32)];
-
-/// 一道工序：一种设备方块做一种东西。
-struct Step {
-    /// 设备方块。
-    block: &'static str,
-    /// 配方编号，同一种方块内不重复即可。
-    recipe: u32,
-    /// 设备档位。
-    tier: u8,
-    /// 投料，按件。
-    inputs: Goods,
-    /// 总装哪种载具：图纸编号，以及这道工序用图纸上的哪些东西；编号空着就没有。
-    vehicle: (&'static str, assembly::Uses),
-    /// 投入的流体，按毫升。
-    fluids_in: Goods,
-    /// 产物，按件。
-    outputs: Goods,
-    /// 产出的流体，按毫升。
-    fluids_out: Goods,
-    /// 工时，毫秒。
-    ms: u64,
-    /// 每秒用电。
-    power: u64,
-    /// 首个产物的件数是否按洁净度定。
-    graded: bool,
-    /// 量具的精度档位。
-    precision: Option<u8>,
-    /// 分级设备少出的件数返还成这种废料；空着表示不返还。
-    scrap: &'static str,
-    /// 要挨着哪些配套组件才开工；空着表示这种方块就是整台。
-    modules: &'static [Module],
-    /// 做长件的工位：同一厂房里这些工位要排在一条直线上。
-    long: bool,
-}
-
-/// 按名字查编号；有一个查不到就整行作废。
-fn ids<K>(list: &[(&'static str, u32)], find: impl Fn(&str) -> Option<K>) -> Option<Vec<(K, u32)>> {
-    list.iter().map(|&(key, n)| Some((find(key)?, n))).collect()
-}
-
-impl Step {
-    /// 什么都没填的一行，各厂在它上面改。
-    const EMPTY: Step = Step {
-        block: "",
-        recipe: 1,
-        tier: 1,
-        inputs: &[],
-        vehicle: ("", assembly::Uses::Fittings),
-        fluids_in: &[],
-        outputs: &[],
-        fluids_out: &[],
-        ms: 0,
-        power: 0,
-        graded: false,
-        precision: None,
-        scrap: "",
-        modules: &[],
-        long: false,
-    };
-
-    fn recipe(&self, industry: &Industry) -> Option<Recipe> {
-        let item = |key: &str| industry.items().id(key).map(|i| i.0);
-        let fluid = |key: &str| industry.shop.fluid_id(key);
-        let mut inputs = self.inputs.to_vec();
-        let (plan, uses) = self.vehicle;
-        if !plan.is_empty() {
-            inputs.extend(uses.goods(plan)?);
-        }
-        Some(Recipe {
-            id: self.recipe,
-            min_tier: self.tier,
-            inputs: ids(&inputs, item)?,
-            outputs: ids(self.outputs, item)?,
-            fluids: FluidIo {
-                inputs: ids(self.fluids_in, fluid)?,
-                outputs: ids(self.fluids_out, fluid)?,
-                ..FluidIo::default()
-            },
-            modes: vec![Mode {
-                duration_ms: self.ms,
-                power: self.power,
-            }],
-        })
-    }
 }
 
 /// 厂房类型编号对应的终端方块，不带 `base:`。
@@ -226,6 +140,9 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             }
             if step.long {
                 out.long.insert(out.devices.len());
+            }
+            if step.isolated {
+                out.isolated.insert(out.devices.len());
             }
             out.devices.push(DeviceSpec {
                 hall,
