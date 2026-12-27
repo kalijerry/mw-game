@@ -52,6 +52,7 @@ CRATES = {
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-coord", "mw-endgame", "mw-power"}),
     "mw-expedition": ("crates/mw-expedition", {"mw-world", "mw-worldgen"}),
     "mw-extraction": ("crates/mw-extraction", set()),
+    "mw-heavyhaul": ("crates/mw-heavyhaul", set()),
     "mw-filter": ("crates/mw-filter", set()),
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
     "mw-fauna": ("crates/mw-fauna", {"mw-worldgen", "serde", "serde_json"}),
@@ -167,6 +168,7 @@ CRATES = {
     "mw-world": ("crates/mw-world", {"mw-coord"}),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-fluidfield", "mw-world"}),
     "mw-millrace": ("crates/mw-millrace", {"mw-coord"}),
+    "mw-process-window": ("crates/mw-process-window", {"mw-yield"}),
     "mw-yield": ("crates/mw-yield", set()),
     "mw-zone": ("crates/mw-zone", set()),
 }

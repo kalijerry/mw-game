@@ -68,7 +68,7 @@
 | `mw-mod-worldext` | 世界扩展 | [src/lib.rs](../crates/mw-mod-worldext/src/lib.rs) | kalijerry |
 | `mw-oredist` | 区域资源表、空间分布与采掘产量 | [src/lib.rs](../crates/mw-oredist/src/lib.rs) | kalijerry |
 | `mw-ruins` | 遗迹与浮礁 | [src/lib.rs](../crates/mw-ruins/src/lib.rs) | kalijerry |
-| `mw-sites` | 区块顺序无关的两阶段世界结构生成核心包 | [src/lib.rs](../crates/mw-sites/src/lib.rs) | HOTXIANG |
+| `mw-sites` | 区块顺序无关的两阶段世界结构生成核心包 | [src/lib.rs](../crates/mw-sites/src/lib.rs) |  |
 | `mw-survey` | 玩家勘测图层、知识等级、探测器扫描、勘测卷与只读查询 | [src/lib.rs](../crates/mw-survey/src/lib.rs) | kalijerry |
 | `mw-village` | 村庄经济的规则：村民的行当与岗位、货单、每日限量与价格 | [src/lib.rs](../crates/mw-village/src/lib.rs) | kalijerry |
 | `mw-world` | 体素世界核心：方块注册、区块存储、加载规划、变更事件和网格数据 | [src/lib.rs](../crates/mw-world/src/lib.rs) | kalijerry |
@@ -176,15 +176,16 @@
 
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
-| `mw-antimatter` | 反物质的规则：打靶慢慢攒、磁阱要不断电、转运瓶有时限 | [src/lib.rs](../crates/mw-antimatter/src/lib.rs) |  |
+| `mw-antimatter` | 反物质的规则：打靶慢慢攒、磁阱要不断电、转运瓶有时限 | [src/lib.rs](../crates/mw-antimatter/src/lib.rs) | kalijerry |
 | `mw-beam` | 束流：一条束线由直线注入段和可选的储存环组成，算出到终端还剩多少束、能量多高，以及哪种终端用得上 | [src/lib.rs](../crates/mw-beam/src/lib.rs) | kalijerry |
 | `mw-bioprocess` | 神经机架的布局规则：数据链路、供养回路，以及一组机架合起来给库网多少算力和订单调度路数 | [src/lib.rs](../crates/mw-bioprocess/src/lib.rs) | kalijerry |
 | `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) | kalijerry |
-| `mw-contract` | 工程合同的规则：区域办事处的一张订单，要几座厂的成品按规格、按批次凑齐 | [src/lib.rs](../crates/mw-contract/src/lib.rs) |  |
+| `mw-contract` | 工程合同的规则：区域办事处的一张订单，要几座厂的成品按规格、按批次凑齐 | [src/lib.rs](../crates/mw-contract/src/lib.rs) | kalijerry |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
 | `mw-extraction` | 多级逆流萃取：料液里的几种元素按“级数、相比、酸度”分进有机相和水相 | [src/lib.rs](../crates/mw-extraction/src/lib.rs) | kalijerry |
+| `mw-heavyhaul` | 大件运输的规则：超限件有尺寸和重量，走哪条路、用什么车、怎么吊、拆不拆，都在这里算 | [src/lib.rs](../crates/mw-heavyhaul/src/lib.rs) |  |
 | `mw-high-bay` | 立体仓库：货架格、入库台、出库台，一台堆垛机在巷道里一趟一趟地存取 | [src/lib.rs](../crates/mw-high-bay/src/lib.rs) | kalijerry |
 | `mw-industry` | 单压机、单装配机的确定性工业参考模型 | [src/lib.rs](../crates/mw-industry/src/lib.rs) | kalijerry |
 | `mw-instrument` | 仪表和自动调节的规则：测点读数、三旋钮调节器、联锁 | [src/lib.rs](../crates/mw-instrument/src/lib.rs) | kalijerry |
@@ -192,12 +193,11 @@
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |
 | `mw-millrace` | 水渠送水：给一张水渠格子表，算每架轮子分到多少水、落多深 | [src/lib.rs](../crates/mw-millrace/src/lib.rs) | kalijerry |
-| `mw-mod-antimatter` | 世界里的打靶点和磁阱 | [src/lib.rs](../crates/mw-mod-antimatter/src/lib.rs) |  |
+| `mw-mod-antimatter` | 世界里的打靶点和磁阱 | [src/lib.rs](../crates/mw-mod-antimatter/src/lib.rs) | kalijerry |
 | `mw-mod-beam` | 世界里的束线：认出离子源、管道、磁铁和终端，沿着方块追一遍，告诉宿主哪些终端收得到束 | [src/lib.rs](../crates/mw-mod-beam/src/lib.rs) | kalijerry |
 | `mw-mod-bioprocess` | 神经机架的算力出口：认出世界里的汇聚交换机柜和神经机架，按布局规则给库网算力 | [src/lib.rs](../crates/mw-mod-bioprocess/src/lib.rs) | kalijerry |
 | `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) | kalijerry |
-| `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) |  |
-| `mw-mod-contract` | 工程合同的接线模块：在世界里认出合同台、检测台和工地台 | [src/lib.rs](../crates/mw-mod-contract/src/lib.rs) |  |
+| `mw-mod-contract` | 工程合同的接线模块：在世界里认出合同台、检测台和工地台 | [src/lib.rs](../crates/mw-mod-contract/src/lib.rs) | kalijerry |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |
@@ -207,7 +207,7 @@
 | `mw-mod-machine` | 加工机器、熔炉与冷却架接线模块 | [src/lib.rs](../crates/mw-mod-machine/src/lib.rs) | kalijerry |
 | `mw-mod-plant` | 巨型工厂厂房的接线模块：在世界里认出厂房终端，成形后按游戏时间运转整厂 | [src/lib.rs](../crates/mw-mod-plant/src/lib.rs) | kalijerry |
 | `mw-mod-powerplant` | 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、等离子涡轮、聚变环、燃料电池，以及厂房尺寸的池式大堆芯与整机汽轮机组 | [src/lib.rs](../crates/mw-mod-powerplant/src/lib.rs) | kalijerry |
-| `mw-mod-rail` | 铁路的接线模块：在世界里认出轨道、车站、装卸设备和变电所，交给 `mw-railway` | [src/lib.rs](../crates/mw-mod-rail/src/lib.rs) |  |
+| `mw-mod-rail` | 铁路的接线模块：在世界里认出轨道、车站、装卸设备和变电所，交给 `mw-railway` | [src/lib.rs](../crates/mw-mod-rail/src/lib.rs) | kalijerry |
 | `mw-mod-reactor` | 游戏中的五行五列棋盘、富集燃料设备和环形机组 | [src/lib.rs](../crates/mw-mod-reactor/src/lib.rs) | kalijerry |
 | `mw-mod-seaport` | 港口的接线模块：在世界里认出码头调度台和岸桥，配成航线 | [src/lib.rs](../crates/mw-mod-seaport/src/lib.rs) | kalijerry |
 | `mw-mod-thermal` | 锅炉、汽轮机、燃料与可再生发电接线模块 | [src/lib.rs](../crates/mw-mod-thermal/src/lib.rs) | kalijerry |
@@ -215,10 +215,11 @@
 | `mw-plant-hall` | 厂房条件与洁净度模型，见 `docs/design/industry-core/circuits.md` 第 2 节 | [src/lib.rs](../crates/mw-plant-hall/src/lib.rs) | kalijerry |
 | `mw-plant-line` | 整厂聚合运算：同一厂房里同型号同配方的设备合成工位组整体推进 | [src/lib.rs](../crates/mw-plant-line/src/lib.rs) | kalijerry |
 | `mw-plant-parts` | 组件拼成的设备：几种独立方块挨着放就算一组，没有哪一块代表整台 | [src/lib.rs](../crates/mw-plant-parts/src/lib.rs) | kalijerry |
-| `mw-plating` | 挂具电镀线的摆法和行车排程：只看一条直线上各槽的先后，不碰世界、物品和机器 | [src/lib.rs](../crates/mw-plating/src/lib.rs) |  |
+| `mw-plating` | 挂具电镀线的摆法和行车排程：只看一条直线上各槽的先后，不碰世界、物品和机器 | [src/lib.rs](../crates/mw-plating/src/lib.rs) | kalijerry |
+| `mw-process-window` | 工艺窗口和数字工艺卡：重点配方有三个可调参数，试产找到窗口后固化成卡 | [src/lib.rs](../crates/mw-process-window/src/lib.rs) | kalijerry |
 | `mw-rack` | 通用机柜：把插在机柜里的设备换算成一组汇总数字 | [src/lib.rs](../crates/mw-rack/src/lib.rs) | kalijerry |
 | `mw-rack-site` | 通用机柜在世界里的落点：哪些位置是机柜方块、每格插槽里装了什么、哪几格叠成一柜 | [src/lib.rs](../crates/mw-rack-site/src/lib.rs) | kalijerry |
-| `mw-railway` | 铁路货运：铁轨拓扑、闭塞分区、列车编组、装卸和燃料，按坐标和游戏时间推进 | [src/lib.rs](../crates/mw-railway/src/lib.rs) |  |
+| `mw-railway` | 铁路货运：铁轨拓扑、闭塞分区、列车编组、装卸和燃料，按坐标和游戏时间推进 | [src/lib.rs](../crates/mw-railway/src/lib.rs) | kalijerry |
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |
 | `mw-thermal` | 发电、流体预算和日照的整数计算 | [src/lib.rs](../crates/mw-thermal/src/lib.rs) | kalijerry |

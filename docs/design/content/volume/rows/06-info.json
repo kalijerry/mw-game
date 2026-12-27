@@ -171,6 +171,20 @@
       "quests": {"step": 6, "process": 4, "line": 4, "plant": 1},
       "state": "没有",
       "issue": 5213
+    },
+    {
+      "name": "粉体与成形",
+      "chain": "粉体合成 → 球磨造粒 → 干压、等静压或流延 → 排胶",
+      "quests": {"step": 4, "process": 8, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5373
+    },
+    {
+      "name": "烧结与精加工",
+      "chain": "气氛或热压烧结 → 金刚石磨削 → 检验分级 → 装配",
+      "quests": {"step": 3, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5373
     }
   ]
 }

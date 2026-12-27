@@ -1868,6 +1868,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-antimatter"
+version = "0.2.0"
+
+[[package]]
 name = "mw-armor"
 version = "0.2.0"
 dependencies = [
@@ -2257,6 +2261,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-antimatter",
  "mw-beam",
  "mw-camera",
  "mw-circuit",
@@ -2267,6 +2272,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-mod-antimatter",
  "mw-mod-beam",
  "mw-mod-bioprocess",
  "mw-mod-camera",
@@ -2677,6 +2683,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-antimatter"
+version = "0.2.0"
+dependencies = [
+ "mw-antimatter",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-beam"
 version = "0.2.0"
 dependencies = [
@@ -2971,6 +2986,7 @@ dependencies = [
  "mw-plant-line",
  "mw-plant-parts",
  "mw-power",
+ "mw-process-window",
  "mw-runtime",
  "mw-world",
  "mw-yield",
@@ -3146,6 +3162,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-command",
+ "mw-content",
  "mw-crew",
  "mw-factory-host",
  "mw-items",
@@ -3308,6 +3325,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-magic",
+ "mw-mod-antimatter",
  "mw-mod-beam",
  "mw-mod-blocks",
  "mw-mod-camera",
@@ -3536,6 +3554,13 @@ name = "mw-power-opt"
 version = "0.2.0"
 dependencies = [
  "mw-power",
+]
+
+[[package]]
+name = "mw-process-window"
+version = "0.2.0"
+dependencies = [
+ "mw-yield",
 ]
 
 [[package]]

@@ -37,30 +37,32 @@ impl Hall {
                 .iter()
                 .find(|d| d.model == id.model && d.recipe.id == id.recipe);
             let mut outputs = Vec::new();
-            if let Some(spec) = spec.filter(|s| s.graded) {
+            if let Some(spec) = spec.filter(|s| s.graded || s.window) {
                 outputs = group.nominal_outputs();
                 if let Some(first) = outputs.first_mut() {
-                    let clean = self.crew.graded_at(percent);
-                    let limit = catalog
-                        .rinse_limits
-                        .get(&spec.model)
-                        .copied()
-                        .unwrap_or(100);
-                    let cleanliness = Reading {
-                        scale: &CLEANLINESS,
-                        value: u32::from(clean.min(limit)),
-                    };
-                    let nominal = first.1 as u32;
-                    let batch = if let Some(tier) = spec.precision {
-                        let gauge = Reading {
+                    let mut readings = Vec::new();
+                    if spec.graded {
+                        let clean = self.crew.graded_at(percent);
+                        let limit = catalog
+                            .rinse_limits
+                            .get(&spec.model)
+                            .copied()
+                            .unwrap_or(100);
+                        readings.push(Reading {
+                            scale: &CLEANLINESS,
+                            value: u32::from(clean.min(limit)),
+                        });
+                        readings.extend(spec.precision.map(|tier| Reading {
                             scale: &GAUGE,
                             value: u32::from(tier),
-                        };
-                        grade(nominal, &[cleanliness, gauge])
-                    } else {
-                        grade(nominal, &[cleanliness])
+                        }));
+                    }
+                    if spec.window {
+                        readings.push(self.window_reading(spec));
+                    }
+                    let Some(batch) = grade(first.1 as u32, &readings) else {
+                        continue;
                     };
-                    let Some(batch) = batch else { continue };
                     first.1 = u64::from(batch.good);
                     if let Some(item) = spec.scrap.filter(|_| batch.scrap > 0) {
                         outputs.push((Res::Item(item), u64::from(batch.scrap)));

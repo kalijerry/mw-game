@@ -165,6 +165,12 @@ impl Bot {
                 return Ok(());
             }
         }
+        self.face(at)?;
+        self.take_outputs(at)?;
+        self.settle();
+        if self.window(at).is_none_or(|w| w.outputs.is_empty()) {
+            return Ok(());
+        }
         let free = self.inv.inv.slots().iter().filter(|s| s.is_none()).count();
         Err(format!(
             "{} 的成品取不出来，背包空 {free} 格",
@@ -173,7 +179,7 @@ impl Bot {
     }
 
     /// 走到紧挨着 `at` 的一格。
-    fn beside(&mut self, at: BlockPos) -> Result<(), Stuck> {
+    pub(crate) fn beside(&mut self, at: BlockPos) -> Result<(), Stuck> {
         let near = move |bot: &Bot, p: BlockPos| {
             let d = (p.x - at.x).abs() + (p.z - at.z).abs();
             d == 1 && p.y == at.y && bot.stands(p)

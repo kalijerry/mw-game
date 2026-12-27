@@ -20,7 +20,16 @@ fn endgame_site_layout_and_power_line_are_consistent() {
     );
     assert_eq!(
         EndgamePlan::power_line(),
-        vec!["cable_t5", "transformer_t5", "cable_t2", "generator_t2"]
+        vec![
+            "cable_t5",
+            "transformer_t5",
+            "cable_t4",
+            "transformer_t4",
+            "cable_t3",
+            "transformer_t3",
+            "cable_t2",
+            "generator_t2"
+        ]
     );
 }
 
