@@ -165,6 +165,8 @@
 - `mw-mod-launch` 是发射场的接线模块（见 #2127）：在世界里认出发射台、塔架、转运坞和控制台，按水平距离给每座发射台配齐，说清缺哪一件；货经 `LaunchIo` 进出，电由宿主按需求结算后告知。规则归 `mw-launch`，由 `mw-factory-host` 接入。
 - `mw-mod-datacenter` 是数据中心的算力出口（见 #2129）：认出汇聚交换机柜和服务器机柜，按在跑的机柜数算出给库网的算力；机柜跑不跑由厂房决定，经 `Halls` 查询。由 `mw-factory-host` 接入，单机和服务端把结果交给 `mw-vault-host` 的 `set_hall_compute`。
 - `mw-mod-highbay` 是立体仓库的接线模块（见 #2130）：在世界里认出操作台、堆垛机和高位货架，按巷道几何把货架分给堆垛机；货经 `DeskIo` 进出，电由宿主结算。规则归 `mw-high-bay`，由 `mw-factory-host` 接入，堆垛机的载货台当搬运车画。
+- `mw-contract` 是跨厂工程合同的纯规则：合同清单、分项规格、送样与逐批验收、分期装箱和工地收货，只认坐标、物品键和游戏时间。公开接口是 `Book`（清单，数据在 `crates/mw-content/data/contracts/`）、`Board`（现状与推进）和宿主实现的 `Depot`（交收货物）。要分期验收的大工程接这套接口。
+- `mw-mod-contract` 是合同的接线模块：在世界里认出合同台、检测台和工地台，接电力，转发按钮和存档；货经 `mw-factory-host` 实现的 `Depot` 进出。
 - `mw-mod-plant` 是巨型工厂厂房的接线模块（见 #1531）：按宿主给的方块对照表认出终端、外壳、设备与出入口，串起 `mw-enclosure`、`mw-plant-hall`、`mw-plant-line`，实物经 `HallIo` 进出、电力由宿主结算，按终端位置存内部游程与边界摘要。固体货在口与设备之间走一段才入账，在途车次只由游戏时间决定（`PlantSite::trips`、`carts`），厂内备料有上限，设备只在所属种类的厂房里算数；由 `mw-factory-host` 接入（`src/plants/` 每座工厂一个数据文件，加一座工厂只加一个文件和一行登记），画面数据是它的 `CartMark`，随 `MWG1` 查询一起下发。
 - `mw-mod-powerplant` 是大型多方块发电设备（大型焚烧炉等）的接线模块：结构蓝图在 `mw-structure::power_plants`，成形后这里按游戏时间运转，把每个能量口经 `mw_machine::Factory::set_site_terminals` 登记成电网发电源，口是普通工场机器（管线照常接），存档按控制器位置记设备状态与发电缓冲。不依赖 `mw-runtime` 与其他接线模块，由 `mw-factory-host` 在结构识别之后驱动，本地宿主与服务端共用。
 - `mw-mod-storage` 是储能结构的接线模块：储能阵列（蓝图 `mw-structure::array_blueprint`）与抽水蓄能站（控制器挨着抽水、水轮机组，正上方 64 格内的水作上水库，只读世界）。抽水蓄能的账用 `mw-gridstore::Station`，抽水机组登记为只收免费余电的小储能、水轮机组登记为优先级 2 的电源，存档域 `workshop_pumped`；本地宿主与服务端经 `mw-factory-host::FactoryState` 接入。
