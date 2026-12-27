@@ -81,16 +81,6 @@ impl Bindings {
                 b.to_item.insert(open, id);
             }
         }
-        // 生存里手放的矿拆了掉本名矿石。
-        for name in mw_sandbox::deposit::METAL_ORE_BLOCKS {
-            let base = blocks
-                .lookup(name)
-                .and_then(|id| b.to_item.get(&id).copied());
-            let placed = blocks.lookup(&format!("{name}{}", mw_sandbox::deposit::PLACED_SUFFIX));
-            if let (Some(placed), Some(item)) = (placed, base) {
-                b.to_item.insert(placed, item);
-            }
-        }
         // 谜题导线的朝向变体与通电灯拆了掉本名物品，但不能直接放置。
         for name in mw_mod_blocks::puzzles::state_blocks() {
             let base = mw_mod_blocks::puzzles::state_base(&name).and_then(|n| blocks.lookup(&n));
@@ -114,6 +104,16 @@ impl Bindings {
                 if place {
                     b.to_block.insert(item, block);
                 }
+            }
+        }
+        // 生存里手放的矿拆了掉本名矿石。
+        for name in mw_sandbox::deposit::METAL_ORE_BLOCKS {
+            let base = blocks
+                .lookup(name)
+                .and_then(|id| b.to_item.get(&id).copied());
+            let placed = blocks.lookup(&format!("{name}{}", mw_sandbox::deposit::PLACED_SUFFIX));
+            if let (Some(placed), Some(item)) = (placed, base) {
+                b.to_item.insert(placed, item);
             }
         }
         // 染色线缆不是单独的物品，拆了掉没染色的那种。
