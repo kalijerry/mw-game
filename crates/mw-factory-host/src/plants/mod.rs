@@ -36,8 +36,8 @@ mod survival_tests;
 mod water;
 
 use list::PLANTS;
-pub(crate) use lookup::halls_for;
-pub use lookup::{is_plant_piece, plant_steps, PlantStep};
+pub(crate) use lookup::{halls_for, plant_name};
+pub use lookup::{is_plant_piece, plant_makes, plant_names, plant_steps, PlantStep};
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Res, Span};
 use mw_plant_hall::{HallType, Need};
@@ -152,26 +152,6 @@ impl Step {
 /// 厂房类型编号对应的终端方块，不带 `base:`。
 pub(crate) fn terminal_block(hall: usize) -> Option<&'static str> {
     PLANTS.get(hall).map(|p| p.terminal)
-}
-
-/// 厂房类型编号对应的类型名。
-pub(crate) fn plant_name(hall: usize) -> Option<&'static str> {
-    PLANTS.get(hall).map(|p| p.name)
-}
-
-/// 全部厂房类型名。
-pub fn plant_names() -> impl Iterator<Item = &'static str> {
-    PLANTS.iter().map(|p| p.name)
-}
-
-/// 这种厂房有没有哪道工序产出这种货，名字不带 `base:`。
-pub fn plant_makes(name: &str, key: &str) -> bool {
-    let steps = PLANTS.iter().filter(|p| p.name == name);
-    let mut made = steps.flat_map(|p| p.steps);
-    made.any(|s| {
-        let out = s.outputs.iter().chain(s.fluids_out);
-        out.clone().any(|&(k, _)| k == key)
-    })
 }
 
 /// 方块表里能当厂房外壳的全部方块：墙、门、过滤单元和出入口。
