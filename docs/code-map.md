@@ -215,6 +215,7 @@
 | `mw-plant-hall` | 厂房条件与洁净度模型，见 `docs/design/industry-core/circuits.md` 第 2 节 | [src/lib.rs](../crates/mw-plant-hall/src/lib.rs) | kalijerry |
 | `mw-plant-line` | 整厂聚合运算：同一厂房里同型号同配方的设备合成工位组整体推进 | [src/lib.rs](../crates/mw-plant-line/src/lib.rs) | kalijerry |
 | `mw-plant-parts` | 组件拼成的设备：几种独立方块挨着放就算一组，没有哪一块代表整台 | [src/lib.rs](../crates/mw-plant-parts/src/lib.rs) | kalijerry |
+| `mw-plating` | 挂具电镀线的摆法和行车排程：只看一条直线上各槽的先后，不碰世界、物品和机器 | [src/lib.rs](../crates/mw-plating/src/lib.rs) |  |
 | `mw-rack` | 通用机柜：把插在机柜里的设备换算成一组汇总数字 | [src/lib.rs](../crates/mw-rack/src/lib.rs) | kalijerry |
 | `mw-rack-site` | 通用机柜在世界里的落点：哪些位置是机柜方块、每格插槽里装了什么、哪几格叠成一柜 | [src/lib.rs](../crates/mw-rack-site/src/lib.rs) | kalijerry |
 | `mw-railway` | 铁路货运：铁轨拓扑、闭塞分区、列车编组、装卸和燃料，按坐标和游戏时间推进 | [src/lib.rs](../crates/mw-railway/src/lib.rs) |  |

@@ -26,7 +26,9 @@ impl Machine {
             for &(item, k) in &outputs {
                 self.output.reserve(item, k);
             }
-            let fluid_out = self.take_fluids(&order.recipe);
+            let mut recipe = (*order.recipe).clone();
+            recipe.fluids = self.racked_fluids(&recipe.fluids);
+            let fluid_out = self.take_fluids(&recipe);
             let mut mode = self.hastened(order.recipe.modes[order.mode]);
             mode.duration_ms += self.take_flush(order.recipe.id);
             self.batches.general().push(Batch {
@@ -37,7 +39,7 @@ impl Machine {
                 progress_ms: 0,
                 inputs,
                 outputs,
-                fluid_in: order.recipe.fluids.inputs.clone(),
+                fluid_in: recipe.fluids.inputs.clone(),
                 fluid_out,
             });
             self.next_seq += 1;
