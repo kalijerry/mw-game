@@ -108,7 +108,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide",
               "nickel_master_alloy", "superalloy_ingot", "wax_pattern", "ceramic_shell", "cast_blade", "gating_scrap", "turbine_blade",
               "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound", "gypsum",
-              "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "basalt_dust",
+              "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "quartz_crucible", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
               "works_link_card", "works_solver", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
               "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",
@@ -136,6 +136,8 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
 # 铂族分离与稀土磁钢（单独追加，少和别的主题撞同一行）。
 MORE_ITEMS += ("anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium_residue", "powder_palladium", "powder_rhodium", "powder_iridium", "powder_osmium", "powder_ruthenium",
                "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot")
+# 铁路的机车和货车。
+MORE_ITEMS += ("rail_loco_steam", "rail_loco_diesel", "rail_loco_electric", "rail_wagon_bulk", "rail_wagon_tank", "rail_wagon_cold", "rail_wagon_container", "rail_wagon_long")
 
 
 def shard_item_keys():

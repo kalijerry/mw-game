@@ -79,6 +79,7 @@ fn sweep_hit_only_resets_and_flagging_every_danger_passes() {
         p.edit("cell", &[&i.to_string()]).unwrap();
     }
     assert!(p.solved());
+    assert_eq!(p.stock(), vec![("iron_ingot".to_owned(), 4)]);
     roundtrip(&p);
 }
 
@@ -91,4 +92,29 @@ fn unstarted_boards_and_bad_commands_are_rejected() {
     assert!(Puzzle::decode(&[9]).is_err());
     p.edit("start", &["1"]).unwrap();
     assert!(p.edit("start", &["2"]).is_err(), "开过局不能换种子");
+}
+
+#[test]
+fn sudoku_pays_eight_once_across_reload() {
+    use mw_items::tools_puzzle_vaults_later::sudoku;
+    let mut p = board("sudoku", 7);
+    let Play::Sudoku { given, .. } = p.play().clone() else {
+        panic!("应是数独");
+    };
+    let full = sudoku::puzzle_from_seed(7, sudoku::CELLS);
+    for (i, digit) in full.into_iter().enumerate() {
+        if given[i] == 0 {
+            for _ in 0..digit {
+                p.edit("cell", &[&i.to_string()]).unwrap();
+            }
+        }
+    }
+    p.edit("submit", &[]).unwrap();
+    assert!(p.solved());
+    p.edit("unload", &["iron_ingot", "3"]).unwrap();
+    let mut restored = Puzzle::decode(&p.encode()).unwrap();
+    assert_eq!(restored.stock(), vec![("iron_ingot".to_owned(), 5)]);
+    assert!(restored.edit("submit", &[]).is_err());
+    restored.edit("unload", &["iron_ingot", "5"]).unwrap();
+    assert!(restored.stock().is_empty());
 }
