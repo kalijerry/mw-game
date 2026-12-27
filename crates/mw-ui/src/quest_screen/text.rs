@@ -37,13 +37,40 @@ pub(crate) fn task_label(items: &ItemRegistry, task: &Task) -> String {
             None => ("ui.quest.task.visit", dimension.clone()),
         },
         Task::Signal { key, .. } => match key.split_once(':') {
-            Some(("made", item)) => ("ui.quest.task.made", item_label(items, item)),
-            Some(("made_fluid", fluid)) => ("ui.quest.task.made_fluid", fluid_name(fluid)),
+            Some((kind @ ("made" | "made_fluid"), rest)) => return made_label(items, kind, rest),
             _ => ("ui.quest.task.signal", item_label(items, key)),
         },
         Task::Check {} => return tr("ui.quest.task.check"),
     };
     tr_args(key, &[("what", &what)])
+}
+
+/// 机器产出条件。`rest` 是 `<产物>` 或 `<产物>/<用料>`。
+fn made_label(items: &ItemRegistry, kind: &str, rest: &str) -> String {
+    let (out, with) = match rest.split_once('/') {
+        Some((out, with)) => (out, Some(with)),
+        None => (rest, None),
+    };
+    let what = match kind {
+        "made" => item_label(items, out),
+        _ => fluid_name(out),
+    };
+    let key = match kind {
+        "made" => "ui.quest.task.made",
+        _ => "ui.quest.task.made_fluid",
+    };
+    let label = tr_args(key, &[("what", &what)]);
+    let Some(with) = with else {
+        return label;
+    };
+    let with = match items.id(with) {
+        Some(_) => item_label(items, with),
+        None => fluid_name(with),
+    };
+    tr_args(
+        "ui.quest.task.made_with",
+        &[("task", &label), ("with", &with)],
+    )
 }
 
 /// 条件里能查配方的物品。

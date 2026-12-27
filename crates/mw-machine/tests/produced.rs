@@ -49,6 +49,19 @@ fn the_count_follows_solid_output_through_a_long_tick() {
     let view = f.plant.machine(id);
     let made = view.produced();
     assert_eq!(made.items, [(1, 2)]);
+    assert!(made.running);
     assert_eq!(made.done * 2, u64::from(view.output.count(1)));
     assert!(made.done >= 20);
+}
+
+#[test]
+fn the_reading_names_what_the_batch_takes() {
+    let mut f = Factory::new(plant(1_000));
+    let mut r = recipe(vec![(1, 2)], vec![]);
+    r.inputs = vec![(7, 1)];
+    let mut m = machine(3, 1, 0, 100);
+    m.set_order(r, 5, 0).unwrap();
+    let id = f.plant.add_machine(m);
+    let idle = f.plant.machine(id).produced();
+    assert_eq!((idle.used_items, idle.running), (vec![(7, 1)], false));
 }

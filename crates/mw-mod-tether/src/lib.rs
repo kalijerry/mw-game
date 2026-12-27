@@ -4,15 +4,21 @@
 //! - 锚点的类型在放下时按地点定好：挨着水是海上平台，够高是山顶，其余是平原货场；
 //! - 缆段经 [`AnchorIo`] 从锚点的进货格里取，电由宿主按 [`TetherSite::demands`] 结算后
 //!   用 [`TetherSite::set_power`] 告知；
-//! - 爬升器和运货还没接：要等轨道站。
+//! - 通缆后装上爬升器（[`AnchorIo::take_climber`]），每取到一个货舱（[`Pod`]）跑一班：
+//!   上行耗电，到顶经 [`AnchorIo::deliver`] 交给轨道站，再空车下来。轨道站归宿主。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod climb;
 mod save;
 mod site;
+mod view;
 
+pub use climb::{Pod, POD_KG};
 pub use mw_tether::Anchor;
-pub use site::{AnchorIo, AnchorView, Stall, TetherSite, ANCHOR_POWER, DESIGN_KG, LOWER_MS};
+pub use site::{
+    AnchorIo, AnchorView, Scrapped, Stall, TetherSite, ANCHOR_POWER, DESIGN_KG, LOWER_MS,
+};
 
 /// 玩法包静态清单。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {

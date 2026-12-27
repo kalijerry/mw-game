@@ -79,39 +79,6 @@
    ]
   },
   {
-   "id": "machine:ar_precool",
-   "chapter": "machine:chem_air",
-   "title": {
-    "zh": "预冷",
-    "en": "Precooling"
-   },
-   "desc": {
-    "zh": "压缩空气过水冷却，塔前必经。",
-    "en": "Water precools the air before the tower."
-   },
-   "pos": [
-    2,
-    2
-   ],
-   "tasks": [
-    {
-     "type": "signal",
-     "key": "made_fluid:chilled_air",
-     "count": 8000
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "fluid_pipe_t2",
-     "count": 8
-    }
-   ],
-   "requires": [
-    "machine:ar_compress"
-   ]
-  },
-  {
    "id": "machine:ar_liquid_n",
    "chapter": "machine:chem_air",
    "title": {
@@ -141,7 +108,7 @@
     }
    ],
    "requires": [
-    "machine:ar_precool"
+    "machine:ar_compress"
    ]
   },
   {
@@ -174,40 +141,7 @@
     }
    ],
    "requires": [
-    "machine:ar_precool"
-   ]
-  },
-  {
-   "id": "machine:ar_grind",
-   "chapter": "machine:chem_air",
-   "title": {
-    "zh": "深冷磨胶",
-    "en": "Cryogenic milling"
-   },
-   "desc": {
-    "zh": "液氮把橡胶冻脆了磨成粉。",
-    "en": "Freeze rubber brittle with liquid nitrogen and mill it."
-   },
-   "pos": [
-    4,
-    0
-   ],
-   "tasks": [
-    {
-     "type": "signal",
-     "key": "made:powder_rubber",
-     "count": 16
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "plate_rubber",
-     "count": 8
-    }
-   ],
-   "requires": [
-    "machine:ar_liquid_n"
+    "machine:ar_compress"
    ]
   },
   {
@@ -218,8 +152,8 @@
     "en": "Cold recovery"
    },
    "desc": {
-    "zh": "用一部分液氮反过来预冷进气，不耗水，快一倍。勾选记下你接上了这条回路。",
-    "en": "Feed some liquid nitrogen back to precool: no water, twice as fast. Tick once the loop runs."
+    "zh": "用一部分液氮反过来预冷进气，不耗水，快一倍。",
+    "en": "Pre-cool the intake with some of the liquid nitrogen: no water, twice as fast."
    },
    "pos": [
     4,
@@ -227,7 +161,9 @@
    ],
    "tasks": [
     {
-     "type": "check"
+     "type": "signal",
+     "key": "made_fluid:chilled_air/liquid_nitrogen",
+     "count": 8000
     }
    ],
    "rewards": [
@@ -282,8 +218,8 @@
     "en": "Oxidise with liquid oxygen"
    },
    "desc": {
-    "zh": "异丙苯改用液氧，反应快一倍。勾选记下你换了这道工序。",
-    "en": "Cumene oxidises twice as fast on liquid oxygen. Tick once switched."
+    "zh": "异丙苯改用液氧，反应快一倍。",
+    "en": "Oxidise cumene with liquid oxygen to double the rate."
    },
    "pos": [
     5,
@@ -291,7 +227,9 @@
    ],
    "tasks": [
     {
-     "type": "check"
+     "type": "signal",
+     "key": "made_fluid:cumene_peroxide/liquid_oxygen",
+     "count": 4000
     }
    ],
    "rewards": [
@@ -567,6 +505,72 @@
    ],
    "requires": [
     "machine:ar_xenon"
+   ]
+  },
+  {
+   "id": "machine:ar_krypton_cell",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "氪离子燃料罐",
+    "en": "Krypton fuel cell"
+   },
+   "desc": {
+    "zh": "一支航段燃料灌进氪气，顶两个航段。",
+    "en": "A fuel cell topped with krypton covers two legs."
+   },
+   "pos": [
+    6,
+    4
+   ],
+   "requires": [
+    "machine:ar_heavy"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "ion_cell_krypton",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:ar_xenon_cell",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "氙离子燃料罐",
+    "en": "Xenon fuel cell"
+   },
+   "desc": {
+    "zh": "氙气更难攒，但一罐顶四个航段，远外域往返只带一个。",
+    "en": "Xenon is slow to collect, but one cell covers four legs: a whole far round trip."
+   },
+   "pos": [
+    8,
+    5
+   ],
+   "requires": [
+    "machine:ar_xenon"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "ion_cell_xenon",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 32
+    }
    ]
   }
  ]

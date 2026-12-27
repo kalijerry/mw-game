@@ -143,7 +143,16 @@ fn line_actuator(exists: &impl Fn(&str) -> bool, tier: u8, station: &str) -> Opt
         format!("actuator_t{tier}"),
         format!("actuator_t{}", tier - 1),
     );
-    let need = [(base.as_str(), 4), (rod, 8), (gear, 4)];
+    let mut need = vec![(base.as_str(), 4), (rod, 8), (gear, 4)];
+    // 七档的关节靠渗氮柔轮减速，齿轮换下。
+    if tier == 7 {
+        need = vec![
+            (base.as_str(), 4),
+            (rod, 4),
+            ("flexspline", 4),
+            ("lubricating_grease", 1),
+        ];
+    }
     let ready = exists(&piece) && need.iter().all(|(k, _)| exists(k));
     let id = format!("{PROVISIONAL_PREFIX}line_{piece}");
     ready.then(|| row(id, station, &piece, 4, &need, BATCH_MS))

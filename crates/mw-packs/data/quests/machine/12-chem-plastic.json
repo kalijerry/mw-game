@@ -145,39 +145,6 @@
    ]
   },
   {
-   "id": "machine:pl_pe",
-   "chapter": "machine:chem_plastic",
-   "title": {
-    "zh": "聚合乙烯",
-    "en": "Polyethylene"
-   },
-   "desc": {
-    "zh": "乙烯加少量氢聚合成聚乙烯熔体，趁热浇铸。",
-    "en": "Ethylene with a little hydrogen becomes polyethylene melt, cast while hot."
-   },
-   "pos": [
-    3,
-    2
-   ],
-   "tasks": [
-    {
-     "type": "signal",
-     "key": "made_fluid:polyethylene_melt",
-     "count": 4000
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "iron_plate",
-     "count": 8
-    }
-   ],
-   "requires": [
-    "machine:pl_ethylene"
-   ]
-  },
-  {
    "id": "machine:pl_sheet",
    "chapter": "machine:chem_plastic",
    "title": {
@@ -207,7 +174,7 @@
     }
    ],
    "requires": [
-    "machine:pl_pe"
+    "machine:pl_ethylene"
    ]
   },
   {
@@ -538,7 +505,7 @@
     }
    ],
    "requires": [
-    "machine:pl_pe"
+    "machine:pl_ethylene"
    ]
   },
   {
@@ -638,7 +605,7 @@
     }
    ],
    "requires": [
-    "machine:pl_pe"
+    "machine:pl_ethylene"
    ]
   },
   {
@@ -848,8 +815,8 @@
     "en": "Recycle plastics"
    },
    "desc": {
-    "zh": "多出来的片、管、膜和浇铸边角都能热解回石脑油。勾选记下你给产线接上了回炉。",
-    "en": "Spare sheet, tube, film and casting scrap pyrolyse back into naphtha. Tick once your line does it."
+    "zh": "浇铸边角料热解回石脑油和轻质气，多出来的片、管、膜也能回炉。",
+    "en": "Pyrolyse casting scrap back into naphtha and light gas. Spare sheet, tube and film can go back too."
    },
    "pos": [
     6,
@@ -857,7 +824,9 @@
    ],
    "tasks": [
     {
-     "type": "check"
+     "type": "signal",
+     "key": "made_fluid:naphtha/plastic_scrap",
+     "count": 2000
     }
    ],
    "rewards": [

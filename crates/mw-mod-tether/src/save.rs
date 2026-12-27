@@ -1,13 +1,14 @@
-//! 存档：每个锚点的位置、类型、放下的段数和手上这一段的进度。
+//! 存档：每个锚点的位置、类型、放下的段数和手上这一段的进度，爬升器和在途货舱。
 
 use std::collections::BTreeMap;
 
 use mw_tether::Anchor;
 use mw_world::{put_pos, take_pos, BlockPos};
 
+use crate::climb::{one_way, Haul, Pod};
 use crate::site::{key, State, TetherSite, LOWER_MS};
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 const KINDS: [Anchor; 3] = [Anchor::Sea, Anchor::Plain, Anchor::Mountain];
 
 impl TetherSite {
@@ -21,6 +22,20 @@ impl TetherSite {
             out.push(kind.unwrap_or(1) as u8);
             out.extend(s.cable.lowered().to_le_bytes());
             out.extend(s.running.map_or(u64::MAX, |ms| ms).to_le_bytes());
+            out.push(u8::from(s.climber));
+            let (pod, ms) = match s.haul {
+                None => (0, 0),
+                Some(Haul {
+                    pod: Pod::Power,
+                    ms,
+                }) => (1, ms),
+                Some(Haul {
+                    pod: Pod::Water,
+                    ms,
+                }) => (2, ms),
+            };
+            out.push(pod);
+            out.extend(ms.to_le_bytes());
         }
         out
     }
@@ -54,6 +69,19 @@ fn read(mut r: &[u8]) -> Option<BTreeMap<[mw_world::Coord; 3], State>> {
         (0..lowered).for_each(|_| state.lower_one());
         let running = u64::from_le_bytes(take(&mut r)?);
         state.running = (running != u64::MAX).then_some(running);
+        let [climber, pod] = take(&mut r)?;
+        state.climber = climber != 0;
+        let ms = u64::from_le_bytes(take(&mut r)?);
+        let pod = match pod {
+            0 => None,
+            1 => Some(Pod::Power),
+            2 => Some(Pod::Water),
+            _ => return None,
+        };
+        state.haul = pod.map(|pod| Haul { pod, ms });
+        if ms >= one_way(state.cable.anchor().segments()) * 2 {
+            return None;
+        }
         if state.running.is_some_and(|ms| ms >= LOWER_MS) || out.insert(pos, state).is_some() {
             return None;
         }

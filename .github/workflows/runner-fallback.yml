@@ -1,8 +1,9 @@
 name: 自建机器退回
-# 自建机器掉线（同标签没有任务在跑，等过 10 分钟）或排得太久（30 分钟）时，把基本检查改到托管机器上重跑。定时触发可能晚到，所以每次 PR 推送也查一遍。
+# 自建机器掉线（同标签没有任务在跑，等过 10 分钟）或排得太久（30 分钟）时，把基本检查改到托管机器上重跑。定时触发可能晚到，所以每次合入和进合并队列时也查一遍（不挂在 PR 上，PR 页少一项）。
 on:
-  pull_request:
-    types: [opened, reopened, synchronize]
+  merge_group:
+  push:
+    branches: [main]
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
@@ -15,10 +16,7 @@ concurrency:
 jobs:
   sweep:
     name: 退回排队过久的任务
-    # 复刻仓库来的 PR 拿不到写权限。
-    if: >-
-      ${{ vars.CI_TEMP_RUNNER != 'off' && (github.event_name != 'pull_request'
-      || github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ vars.CI_TEMP_RUNNER != 'off' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

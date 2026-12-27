@@ -1,6 +1,6 @@
 # 树脂与特种聚合物（machine:chem_resin）
 
-共 36 个任务。本文件由任务数据生成，不要手改。
+共 37 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,6 @@
 | machine:rs_dianhydride | 二酐 | machine:rs_xylene | 机器产出 dianhydride 2000 毫升 | iron_plate ×8 |
 | machine:fl_etch | 湿法刻蚀 | machine:fl_acid | 确认 | wire ×16 |
 | machine:fl_gas | 电解出氟 | machine:fl_acid | 机器产出 fluorine 2000 毫升 | wire ×16 |
-| machine:fl_gypsum | 石膏打混凝土 | machine:fl_acid | 放置 concrete ×32 | 细沙 ×32 |
 | machine:rs_peroxide | 过氧化 | machine:rs_cumene | 机器产出 cumene_peroxide 4000 毫升 | wire ×16 |
 | machine:rs_diamine | 二胺 | machine:rs_nitride | 机器产出 diamine 2000 毫升 | wire ×16 |
 | machine:fl_tfe | 四氟乙烯 | machine:fl_gas | 机器产出 tetrafluoroethylene 2000 毫升 | copper_plate ×8 |
@@ -32,7 +31,9 @@
 | machine:fl_tank | 衬里单液库 | machine:fl_sheet | 机器产出 mass_tank_t2 ×1 | iron_plate ×16 |
 | machine:rs_fiber | 拉玻纤 |  | 机器产出 glass_fiber ×64 | 玻璃 ×32 |
 | machine:rs_epoxy | 固化树脂 | machine:rs_epoxy_liquid | 机器产出 epoxy_resin ×16 | 玻璃 ×16 |
+| machine:rs_liner | 轻质货舱内衬 | machine:rs_polyimide、machine:rs_prepreg | 持有 cargo_liner ×4 | coke ×32 |
 | machine:rs_sheet | 玻纤板 | machine:rs_epoxy、machine:rs_fiber | 机器产出 glass_fiber_sheet ×32 | copper_plate ×8 |
+| machine:rs_liner_supply | 内衬备货 | machine:rs_liner | 交付 cargo_liner ×16 | cargo_liner ×4 |
 | machine:rs_prepreg | 预浸料 | machine:rs_epoxy_liquid、machine:rs_fiber | 机器产出 prepreg_glass ×16 | 玻璃 ×16 |
 | machine:rs_heat_epoxy | 耐热环氧 | machine:rs_epoxy、machine:rs_diamine | 机器产出 epoxy_heat_resin ×8 | copper_plate ×8 |
 | machine:rs_pcb_supply | 覆铜板备货 | machine:rs_sheet | 交付 pcb_laminate ×64 | ic_g2 ×4 |

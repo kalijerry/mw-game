@@ -50,6 +50,8 @@ pub struct MachineState {
     pub warm_odd: bool,
     /// 受控阀门的手动开启状态（默认关闭）。
     pub valve_open: bool,
+    /// 反应釜里残料来自哪条配方，见 [`crate::Machine::with_flush`]。
+    pub residue: Option<u32>,
     /// Fluid tank contents, by tank position.
     pub tanks_in: Vec<Option<(FluidId, u32)>>,
     pub tanks_out: Vec<Option<(FluidId, u32)>>,
@@ -115,6 +117,7 @@ impl Machine {
             warm_ms: self.warm_half_ms / crate::machine_heat::HEAT_UP_HALF_PER_MS,
             warm_odd: self.warm_half_ms & 1 != 0,
             valve_open: self.valve_open,
+            residue: self.residue,
             tanks_in: self
                 .tanks_in
                 .iter()
@@ -157,6 +160,7 @@ impl Machine {
             .saturating_mul(crate::machine_heat::HEAT_UP_HALF_PER_MS)
             .saturating_add(u64::from(s.warm_odd));
         self.valve_open = s.valve_open;
+        self.residue = s.residue;
         self.turn = s.turn;
         // Tanks keep the capacity the block kind gave them; contents are refilled.
         for (tank, saved) in self.tanks_in.iter().zip(s.tanks_in) {

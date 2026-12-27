@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::climb::{one_way, Haul, Pod};
 use mw_tether::{Anchor, Cable, Segment};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, World, WorldEvent};
 
@@ -27,15 +28,25 @@ pub(crate) type Pos = [Coord; 3];
 pub trait AnchorIo {
     /// 从锚点的进货格取走一段缆；没有返回 `false`。
     fn take_segment(&mut self, anchor: BlockPos) -> bool;
+    /// 从进货格取走爬升器。
+    fn take_climber(&mut self, anchor: BlockPos) -> bool;
+    /// 从进货格取走一个货舱。
+    fn take_pod(&mut self, anchor: BlockPos) -> Option<Pod>;
+    /// 货舱到了轨道站。
+    fn deliver(&mut self, pod: Pod);
 }
 
-/// 放缆停着的原因。
+/// 停着的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stall {
     /// 进货格里没有缆段。
     NoSegment,
     /// 供电不够。
     Power,
+    /// 缆通了，还没装爬升器。
+    NoClimber,
+    /// 爬升器在地面等货舱。
+    NoPod,
 }
 
 /// 一个锚点的状态。
@@ -53,6 +64,23 @@ pub struct AnchorView {
     pub capacity_kg: u32,
     /// 停着的原因；正在放或已经通缆为 `None`。
     pub stall: Option<Stall>,
+    /// 装了爬升器。
+    pub climber: bool,
+    /// 在途的货舱和离地高度（千分之一）；下行时高度递减。
+    pub haul: Option<(Pod, u32)>,
+}
+
+/// 拆掉的锚点名下还能退回的东西。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Scrapped {
+    /// 锚点位置。
+    pub pos: BlockPos,
+    /// 放下的和手上的缆段数。
+    pub segments: u32,
+    /// 爬升器。
+    pub climber: bool,
+    /// 还没送到的货舱。
+    pub pod: Option<Pod>,
 }
 
 #[derive(Clone, Debug)]
@@ -61,6 +89,8 @@ pub(crate) struct State {
     /// 手上这一段已经放了多久；`None` 表示还没取到缆段。
     pub(crate) running: Option<u64>,
     pub(crate) powered: bool,
+    pub(crate) climber: bool,
+    pub(crate) haul: Option<Haul>,
 }
 
 impl State {
@@ -69,6 +99,8 @@ impl State {
             cable: Cable::new(anchor, DESIGN_KG),
             running: None,
             powered: true,
+            climber: false,
+            haul: None,
         }
     }
 
@@ -111,15 +143,21 @@ impl TetherSite {
         }
     }
 
-    /// 喂世界变化；返回拆掉的锚点和它已经放下的缆段数。
-    pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> Vec<(BlockPos, u32)> {
+    /// 喂世界变化；返回拆掉的锚点名下的东西。
+    pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Scrapped> {
         let mut dropped = Vec::new();
         for event in events {
             if let WorldEvent::BlockChanged { pos, new, .. } = *event {
                 if !self.anchor_blocks.contains(&new) {
                     if let Some(gone) = self.anchors.remove(&key(pos)) {
                         let held = u32::from(gone.running.is_some());
-                        dropped.push((pos, gone.cable.lowered() + held));
+                        let top = one_way(gone.cable.anchor().segments());
+                        dropped.push(Scrapped {
+                            pos,
+                            segments: gone.cable.lowered() + held,
+                            climber: gone.climber,
+                            pod: gone.haul.filter(|h| h.ms < top).map(|h| h.pod),
+                        });
                     }
                 } else if !self.anchors.contains_key(&key(pos)) {
                     let state = State::new(self.site_of(world, pos));
@@ -146,9 +184,10 @@ impl TetherSite {
         }
     }
 
-    /// 还在放缆的锚点每秒要多少电；通缆后不用电。
+    /// 放缆和爬升器上行时每秒要多少电。
     pub fn demands(&self) -> Vec<(BlockPos, u64)> {
-        let need = |s: &State| if s.cable.anchored() { 0 } else { ANCHOR_POWER };
+        let busy = |s: &State| !s.cable.anchored() || s.hauling_up();
+        let need = |s: &State| if busy(s) { ANCHOR_POWER } else { 0 };
         let all = self.anchors.iter();
         all.map(|(p, s)| (at(*p), need(s)))
             .filter(|d| d.1 > 0)
@@ -166,6 +205,10 @@ impl TetherSite {
     pub fn advance(&mut self, ms: u64, io: &mut dyn AnchorIo) {
         for (&p, s) in &mut self.anchors {
             let mut left = ms;
+            if s.cable.anchored() {
+                s.run(at(p), ms, io);
+                continue;
+            }
             while s.powered && !s.cable.anchored() {
                 if s.running.is_none() && !io.take_segment(at(p)) {
                     break;
@@ -188,24 +231,6 @@ impl TetherSite {
 
     /// `pos` 处锚点的状态；不是锚点为 `None`。
     pub fn view(&self, pos: BlockPos) -> Option<AnchorView> {
-        let s = self.anchors.get(&key(pos))?;
-        let anchor = s.cable.anchor();
-        let stall = if s.cable.anchored() {
-            None
-        } else if !s.powered {
-            Some(Stall::Power)
-        } else if s.running.is_none() {
-            Some(Stall::NoSegment)
-        } else {
-            None
-        };
-        Some(AnchorView {
-            anchor,
-            lowered: s.cable.lowered(),
-            segments: anchor.segments(),
-            progress_ms: s.running.unwrap_or(0),
-            capacity_kg: s.cable.capacity_kg(),
-            stall,
-        })
+        self.anchors.get(&key(pos)).map(State::view)
     }
 }

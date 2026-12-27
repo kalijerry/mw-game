@@ -6,6 +6,7 @@ mod given;
 mod infusion;
 mod kitchen;
 mod loot;
+mod orbit;
 
 pub use given::GIVEN_SOURCES;
 
@@ -41,9 +42,24 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     loot::add(&mut b);
     kitchen::add(&mut b);
     plants(&mut b);
+    orbit::add(&mut b);
     infusion::add(&mut b);
     garden::add(&mut b);
     themes(&mut b);
+    for tier in 1..=7 {
+        b.add(
+            &format!("region_sample_t{tier}"),
+            Way::Interact,
+            &[&format!("core_drill_t{tier}")],
+            "region_sample",
+        );
+    }
+    b.add(
+        "star_mark_crystal",
+        Way::Plant,
+        &["resolver_sample_port", "resolver_output_port"],
+        "star_mark",
+    );
     byproducts(&mut b, recipes);
     // 上面已经给出具体来历的，不再重复登记笼统的那条。
     for &(item, way, suffix) in GIVEN_SOURCES {

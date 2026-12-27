@@ -2,7 +2,7 @@
 
 use super::FactoryHost;
 use mw_coord::Coord;
-use mw_factory_host::{CartMark, FactoryState, MachineWindow, RocketMark, ShipMark};
+use mw_factory_host::{CartMark, FactoryState, MachineWindow, RocketMark, ShipMark, TrainMark};
 use mw_packs::SitePage;
 use mw_world::{BlockAccess, BlockPos};
 
@@ -34,6 +34,9 @@ impl FactoryHost {
         }
         if let Some(view) = state.dock_view(at) {
             return Some(mw_packs::dock_page(at, &view, |id| state.item_key(id)));
+        }
+        if let Some(view) = state.rail_view(at) {
+            return Some(mw_packs::rail_page(&view));
         }
         if state.is_launch_part(at) {
             let rocket = |kind| FactoryState::rocket_key(kind).map(str::to_owned);
@@ -80,6 +83,10 @@ impl FactoryHost {
             page.add_held(&window.inputs);
             window.page = page.encode();
         }
+        // 车站自己也是机器，线路页附在机器窗口里。
+        if let Some(view) = self.state.rail_view(at) {
+            window.page = mw_packs::rail_page(&view).encode();
+        }
         Some(window)
     }
 
@@ -108,6 +115,20 @@ impl FactoryHost {
         radius: i32,
     ) -> Vec<ShipMark> {
         self.state.ship_marks(center, radius)
+    }
+
+    /// 铁路上次以来交货换成的任务计数。
+    pub(in crate::authority) fn take_rail_signals(&mut self) -> Vec<(String, u32)> {
+        self.state.take_rail_signals()
+    }
+
+    /// `center` 水平 `radius` 格以内的列车。
+    pub(in crate::authority) fn train_marks(
+        &self,
+        center: [Coord; 3],
+        radius: i32,
+    ) -> Vec<TrainMark> {
+        self.state.train_marks(center, radius)
     }
 
     /// 发射台在 `center` 水平 `radius` 格以内的火箭和转运车。

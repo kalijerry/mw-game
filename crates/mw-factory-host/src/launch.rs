@@ -12,6 +12,7 @@ use crate::camera_power::CameraLoads;
 use crate::{FactoryState, Industry};
 
 mod rockets;
+mod station;
 use rockets::models;
 
 /// 发射场的四种方块。
@@ -108,6 +109,11 @@ impl Launch {
         Some(view.is_some_and(busy))
     }
 
+    /// 升降机把货送到轨道站。
+    pub(crate) fn supply(&mut self, cargo: mw_mod_launch::Cargo) -> bool {
+        self.site.supply(cargo)
+    }
+
     pub(crate) fn save(&self) -> Vec<u8> {
         self.site.save()
     }
@@ -156,7 +162,15 @@ impl FactoryState {
             let held = st.hold && !st.go;
             let entry = match st.phase {
                 Phase::Empty => {
-                    let f = st.flights.iter().min_by_key(|f| f.left)?;
+                    // 余时为零的载荷在等轨道站补给，没有落地倒计时。
+                    let Some(f) = st
+                        .flights
+                        .iter()
+                        .filter(|f| f.left > 0)
+                        .min_by_key(|f| f.left)
+                    else {
+                        continue;
+                    };
                     LaunchHudSummary {
                         phase_key: "desk.space.launch_return",
                         countdown_sec: sec(f.left),

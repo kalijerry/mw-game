@@ -18,13 +18,23 @@ def bench():
     return rig((3, 2, 2), group(legs + top + rail), group(arm, run, when=RUN), group(arm, when=["idle", "fault"]))
 
 
-def rack():
-    """A closed cabinet of blade trays with a coolant riser on each side. 1 x 3 x 2."""
+def rack(front=()):
+    """A closed cabinet of blade trays with a coolant riser on each side; `front` adds panels that tell variants apart. 1 x 3 x 2."""
     body = [box(1, 0, 1, 15, 48, 31, "graphite"), box(0, 0, 0, 16, 2, 32, "steel"), box(0, 46, 0, 16, 48, 32, "steel")]
     trays = [box(2, y, 0.4, 14, y + 2.6, 1, "vent_white") for y in range(4, 44, 4)]
     pipes = [drum("y", (x, 0, 30), 1, (2, 46), tex, sides=8) for x, tex in ((0.9, "cyan"), (15.1, "copper"))]
     on = group([box(12, y + 0.8, 0, 13.4, y + 1.8, 0.4, "cyan", glow=True) for y in range(4, 44, 4)], when=RUN)
-    return rig((1, 3, 2), group(body + trays + pipes), on, lamp(8, 44, 3))
+    return rig((1, 3, 2), group(body + trays + pipes + list(front)), on, lamp(8, 44, 3))
+
+
+def neural_rack():
+    """The same cabinet with a lit culture window over the middle trays."""
+    return rack([box(3, 15, 0, 13, 33, 0.4, "cyan", glow=True), box(3, 23.4, -0.0, 13, 24.6, 0.2, "steel")])
+
+
+def predictive_rack():
+    """The same cabinet with an amber forecast panel near the top."""
+    return rack([box(3, 34, 0, 13, 43, 0.4, "lamp_amber", glow=True)])
 
 
 def tower():
@@ -47,8 +57,9 @@ def switch():
     return rig((1, 2, 1), group(body + ports), links)
 
 
-RIGS = {"dc_bench": bench, "dc_rack": rack, "dc_tower": tower, "dc_switch": switch}
+RIGS = {"dc_bench": bench, "dc_rack": rack, "dc_tower": tower, "dc_switch": switch,
+        "dc_neural_rack": neural_rack, "dc_predictive_rack": predictive_rack}
 # 换代的装配台和机柜沿用同一副骨架。
-BLOCKS = {**{f"{k}_t6": k for k in RIGS}, "dc_bench_optical": "dc_bench", "dc_rack_optical": "dc_rack",
-          "dc_rack_neural": "dc_rack", "dc_rack_predictive": "dc_rack"}
+BLOCKS = {**{f"{k}_t6": k for k in ("dc_bench", "dc_rack", "dc_tower", "dc_switch")}, "dc_bench_optical": "dc_bench", "dc_rack_optical": "dc_rack",
+          "dc_rack_neural": "dc_neural_rack", "dc_rack_predictive": "dc_predictive_rack"}
 CELLS = "shape"
