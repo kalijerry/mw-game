@@ -155,21 +155,21 @@
       "name": "金属粉末",
       "chain": "熔炼 → 气雾化 → 筛分 → 除氧 → 混粉",
       "quests": {"step": 4, "process": 6, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5218
     },
     {
       "name": "打印与后处理",
       "chain": "切片 → 打印 → 去支撑 → 热等静压 → 精加工",
       "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5218
     },
     {
       "name": "检测与零件重设计",
       "chain": "断层扫描 → 缺陷分档 → 合并零件 → 重做装配",
       "quests": {"step": 5, "process": 4, "line": 5, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5218
     }
   ]

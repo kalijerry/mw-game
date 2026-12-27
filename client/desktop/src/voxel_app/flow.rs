@@ -224,6 +224,7 @@ impl Play {
         let mut cubes = mw_scene::scene::cargo_cubes(&marks);
         cubes.extend(super::view::face_cubes(&self.game.face_marks()));
         cubes.extend(crate::cart_cubes::cart_cubes(&self.game.carts()));
+        cubes.extend(crate::train_cubes::train_cubes(&self.game.trains()));
         cubes.extend(crate::tag_plates::tag_cubes(&self.game.tag_plates()));
         cubes
     }
