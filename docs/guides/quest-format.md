@@ -88,9 +88,17 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 
 进度按队伍记在世界里，没入队的玩家各记各的，入队时并进队伍。挖掘、放置、手工合成和近战击败在命令成功时记；持有物品、到达位置和可重复任务的冷却每秒巡查一次。领奖和交付同背包改动一起写进交接日志。
 
-还没接的：工分奖励（领取时不发）、弓箭击败。
+还没接的：工分奖励（领取时不发）。
 
 服务端现在上报的信号（其他键名还不会被记上）：
 
 - `vault:order_done`：玩家在终端下的库网订单做完时记一次。服务重启前下的单不记。
 - `magic:rite_grow`、`magic:rite_calm`、`magic:rite_wet`、`magic:rite_refill`、`magic:rite_harvest`、`magic:rite_tempo`、`magic:rite_echo`：环境祭台成功施一次对应仪式记一次，记给按按钮的人的队伍。`rite_wet` 是引水仪式。
+- `village:traded`：和村民成交一次记一次。只算某一张货单时用 `village:traded/<货单标识>`，标识见 `crates/mw-village/data/offers.json`。
+- `village:settled`：请来一位村民入住记一次。
+- `voyage:cargo_landed`：货运到家按份数记。发射台是全服共有的，到货时在线的每个队伍各记一份。
+- `expedition:order_done`：放入材料后废城的一张工程单（复明或排水）交齐，记给放入最后一批的人的队伍。
+- `combat:elite_killed`：击败带词缀的精英怪（近战或弓弩）。
+- `combat:hound_tamed`：把一只没驯过的工作犬驯熟。
+
+击败类条件（`kill`）近战和弓弩都算。

@@ -5,6 +5,7 @@ use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::death_scatter::table_index;
 use crate::authority::handoff::Ledger;
 use crate::authority::presence::motion;
+use crate::authority::quest::watch as quest;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::authority::{Refusal, RefuseRule};
@@ -252,15 +253,30 @@ impl AuthorityState {
             return Ok(());
         }
         if !MOB_KINDS.iter().any(|k| self.wildlife.is_kind(id, k)) {
-            return self.arrow_hunt(id, rec.pose.pos_mm);
+            let kind = self.wildlife.kind_name(id);
+            self.arrow_hunt(id, rec.pose.pos_mm)?;
+            quest::shot(self, PlayerId(flight.arrow.owner), id, kind);
+            return Ok(());
         }
         let Some(combat) = self.combat.as_mut() else {
             return Ok(());
         };
         combat.host.player_struck(now, flight.arrow.owner);
         match combat.host.arrow_strike(now, id, &rec.pose, &flight.arrow) {
-            (Strike::Killed { loot, powder, .. }, _) => {
+            (
+                Strike::Killed {
+                    loot,
+                    powder,
+                    affixes,
+                },
+                _,
+            ) => {
+                let (owner, kind) = (PlayerId(flight.arrow.owner), self.wildlife.kind_name(id));
                 self.wildlife.kill(id);
+                quest::shot(self, owner, id, kind);
+                if affixes > 0 {
+                    quest::signal(self, owner, "combat:elite_killed", 1);
+                }
                 let at = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
                 for (key, count) in [(BONE_ITEM, loot), (SHOCK_POWDER_ITEM, powder)] {
                     let item = table_index(self, &ResKey::plain(key.to_owned()));
