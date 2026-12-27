@@ -124,7 +124,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
               "clump_chart_a", "clump_chart_b", "clump_chart_c", "clump_chart_d", "survey_probe", "drill_bit_heavy", "vehicle_drone_used", "rocket_survey", "rocket_miner_a", "rocket_miner_b", "rocket_miner_c", "rocket_miner_d", "rocket_miner_a_heavy", "rocket_miner_b_heavy", "rocket_miner_c_heavy", "rocket_miner_d_heavy",
                "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
-              "server_node", "server_node_optical",
+              "server_node", "server_node_optical", "nano_catalyst_ni", "nano_catalyst_fe", "cnt_short_soot", "cnt_forest", "graphene_foil", "nanotube_short", "nanotube_long", "graphene_sheet", "conductive_filler", "nanotube_filament", "prepreg", "bagged_beam", "bagged_panel", "cured_beam", "cured_panel", "trimmed_beam", "trimmed_panel", "composite_beam", "composite_panel", "flawed_laminate", "composite_offcut", "chopped_fiber",
               "warp_seg_structure", "warp_seg_power", "warp_seg_control", "warp_seg_assembly", "medal_warp_gate",
               "tungsten_platinum_powder", "tungsten_platinum_green", "tungsten_platinum_billet", "tungsten_platinum_shell",
               "ceramic_green", "ceramic_substrate", "rotor_blank", "rotor_ground",

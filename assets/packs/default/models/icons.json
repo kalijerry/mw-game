@@ -283,6 +283,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:bagged_beam",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:bagged_panel",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:barrel_expander",
       "texture": "item/parcel"
     },
@@ -1523,6 +1531,10 @@
       "texture": "item/chocolate"
     },
     {
+      "key": "base:chopped_fiber",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:cinder_shard",
       "texture": "item/cinder_shard"
     },
@@ -1629,6 +1641,14 @@
     {
       "key": "base:clump_rock",
       "texture": "item/clump_rock"
+    },
+    {
+      "key": "base:cnt_forest",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:cnt_short_soot",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:coal",
@@ -1991,7 +2011,19 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:composite_beam",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:composite_green",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:composite_offcut",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:composite_panel",
       "texture": "item/parcel"
     },
     {
@@ -2037,6 +2069,10 @@
     {
       "key": "base:concentrate_zinc",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:conductive_filler",
+      "texture": "item/parcel"
     },
     {
       "key": "base:conduit_cover",
@@ -2896,6 +2932,14 @@
     },
     {
       "key": "base:culture_sample",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cured_beam",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:cured_panel",
       "texture": "item/parcel"
     },
     {
@@ -4343,6 +4387,10 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:flawed_laminate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:fleece",
       "texture": "item/parcel"
     },
@@ -4765,6 +4813,14 @@
     {
       "key": "base:granulated_slag",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:graphene_foil",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:graphene_sheet",
+      "texture": "item/parcel"
     },
     {
       "key": "base:graphite_powder",
@@ -6251,8 +6307,28 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:nano_catalyst_fe",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:nano_catalyst_ni",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:nano_vial",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:nanotube_filament",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:nanotube_long",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:nanotube_short",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:naphthalene",
@@ -7637,6 +7713,10 @@
     {
       "key": "base:precision_kit",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:prepreg",
+      "texture": "item/plate"
     },
     {
       "key": "base:prepreg_glass",
@@ -9047,6 +9127,10 @@
       "texture": "item/sheet_polyethylene"
     },
     {
+      "key": "base:sheet_ptfe",
+      "texture": "item/sheet_ptfe"
+    },
+    {
       "key": "base:shell_copolymer",
       "texture": "item/shell_copolymer"
     },
@@ -9979,6 +10063,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:trimmed_beam",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:trimmed_panel",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:trinket_antidote_ring",
       "texture": "item/parcel"
     },
@@ -10297,6 +10389,10 @@
     {
       "key": "base:uranium_pellet",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:uranium_tetrafluoride",
+      "texture": "item/uranium_tetrafluoride"
     },
     {
       "key": "base:vacuum_dust",

@@ -7076,59 +7076,30 @@
    "energy": 640
   },
   {
-   "key": "chloride_uranium",
+   "key": "hydrofluorinate_uranium",
    "station": "chem_controller",
-   "items": [
-    [
-     "yellowcake",
-     4
-    ]
-   ],
-   "inputs": [
-    [
-     "chlorine",
-     400
-    ]
-   ],
-   "outputs": [
-    [
-     "uranium_chloride",
-     400
-    ]
-   ],
+   "items": [["yellowcake", 4]],
+   "inputs": [["hydrofluoric_acid", 400]],
+   "outputs": [],
+   "item_outputs": [["uranium_tetrafluoride", 4]],
    "time_ms": 8000,
    "energy": 640
   },
   {
-   "key": "enrich_uranium",
-   "station": "centrifuge_t2",
-   "inputs": [
-    [
-     "uranium_chloride",
-     400
-    ]
-   ],
-   "outputs": [
-    [
-     "enriched_uranium_chloride",
-     100
-    ]
-   ],
-   "item_outputs": [
-    [
-     "depleted_uranium",
-     3
-    ]
-   ],
-   "time_ms": 16000,
-   "energy": 1600
+   "key": "fluorinate_uranium",
+   "station": "chem_controller",
+   "items": [["uranium_tetrafluoride", 4]],
+   "inputs": [["fluorine", 200]],
+   "outputs": [["uranium_hexafluoride", 400]],
+   "time_ms": 8000,
+   "energy": 640
   },
   {
    "key": "sinter_uranium_pellet",
    "station": "foundry_controller_t3",
    "inputs": [
     [
-     "enriched_uranium_chloride",
+     "enriched_uranium_hexafluoride",
      100
     ],
     [
@@ -7138,7 +7109,7 @@
    ],
    "outputs": [
     [
-     "hydrogen_chloride",
+     "hydrofluoric_acid",
      300
     ]
    ],

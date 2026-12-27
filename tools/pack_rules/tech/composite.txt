@@ -1,0 +1,14 @@
+plant_terminal_nano | hull machine chip violet
+plant_terminal_composite | hull machine chip teal
+nano_cvd_short_t6|nano_cvd_long_t6|nano_cvd_graphene_t6 | hull control flame violet
+nano_wash_short_t6|nano_wash_long_t6|nano_etch_t6 | hull port drop teal
+nano_disperser_t6 | hull control press violet
+nano_spinner_t6 | hull control coil violet
+comp_prepreg_t6 | hull control press teal
+comp_layup_uni_t6|comp_layup_quasi_t6 | hull machine saw violet
+comp_vacuum_table|comp_pressure_station | hull port wind steel
+comp_autoclave_beam_t6|comp_autoclave_panel_t6|comp_autoclave_mixed_t6 | hull control press violet
+comp_trim_beam_t6|comp_trim_panel_t6|comp_chopper_t6 | hull machine saw steel
+comp_ndt_beam_t6|comp_ndt_panel_t6 | hull control screen glow
+comp_repair_t6 | hull control flame amber
+comp_wing_bond_t6|comp_blade_bond_t6|comp_tank_bond_t6 | hull control crane steel
