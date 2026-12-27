@@ -12,7 +12,6 @@
   {"block": "base:dry_quencher", "station": "dry_quencher", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [8000]},
   {"block": "base:gas_scrubber", "station": "gas_scrubber", "tier": 1, "slots": 1, "width": 1, "input_cap": 0, "output_cap": 64, "tanks_in": [4000, 4000], "tanks_out": [4000, 4000]},
   {"block": "base:sinter_machine", "station": "sinter_machine", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
-  {"block": "base:slag_granulator", "station": "slag_granulator", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
   {"block": "base:ingot_mould", "station": "ingot_mould", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []}
  ],
  "fluid_recipes": [
@@ -39,7 +38,6 @@
   {"key": "sinter_ore", "station": "sinter_machine", "items": [["iron_ore", 6], ["limestone", 2], ["coke", 1]], "inputs": [["coal_gas", 200]], "outputs": [], "item_outputs": [["sinter", 8]], "time_ms": 12000, "energy": 240},
   {"key": "sinter_dust", "station": "sinter_machine", "items": [["iron_ore", 5], ["soot", 4], ["limestone", 2], ["coke", 1]], "inputs": [["coal_gas", 200]], "outputs": [], "item_outputs": [["sinter", 8]], "time_ms": 12000, "energy": 240},
   {"key": "smelt_sinter", "station": "iron_blast_furnace", "items": [["sinter", 8], ["coke", 2]], "inputs": [["hot_blast", 1200]], "outputs": [["molten_iron", 750], ["coal_gas", 400]], "item_outputs": [["slag", 2]], "time_ms": 12000, "energy": 240},
-  {"key": "granulate_slag", "station": "slag_granulator", "items": [["slag", 4]], "inputs": [["water", 1000]], "outputs": [["warm_water", 1000]], "item_outputs": [["granulated_slag", 4]], "time_ms": 4000, "energy": 80},
   {"key": "burn_slag_cement", "station": "tunnel_kiln", "items": [["granulated_slag", 3], ["limestone", 1]], "inputs": [["coal_gas", 200]], "outputs": [], "item_outputs": [["cement", 4]], "time_ms": 12000, "energy": 240},
   {"key": "blow_clean_blast", "station": "hot_stove", "inputs": [["clean_coal_gas", 300]], "outputs": [["hot_blast", 1200]], "time_ms": 6000, "energy": 120},
   {"key": "boil_clean_gas", "station": "gas_boiler", "inputs": [["clean_coal_gas", 150], ["water", 1000]], "outputs": [["steam", 1000]], "time_ms": 3000, "energy": 0},

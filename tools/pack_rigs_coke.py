@@ -115,14 +115,6 @@ def sinter_machine():
     return rig((4, 3, 2), group(still), group(bed, when=RUN), *puffs((52, 40, 16), 8, 3, 3, 3, tex="smoke", drift=(3, -2)))
 
 
-def slag_granulator():
-    """A water trough the molten slag runs into and bursts to sand."""
-    still = [box(2, 0, 4, 46, 4, 28, "stone"), box(2, 4, 4, 46, 12, 8, "brick"), box(2, 4, 24, 46, 12, 28, "brick"), box(42, 4, 8, 46, 12, 24, "brick"),
-             box(2, 12, 12, 16, 15, 20, "cast_rivet"), box(2, 4, 12, 6, 12, 20, "steel_rivet")]
-    flow = [box(14, 6, 14, 18, 13, 18, "hot", glow=True)]
-    return rig((3, 1, 2), group(still), group(flow, when=RUN), *puffs((18, 12, 16), 6, 3, 3, 3, tex="puff"))
-
-
 def ingot_mould():
     """A bench of iron moulds filled one after another."""
     still = [box(2, 0, 4, 46, 8, 28, "brick"), box(1, 8, 3, 47, 11, 29, "cast_rivet")]
@@ -133,6 +125,6 @@ def ingot_mould():
 
 RIGS = {name: make for name, make in (("steam_coke_oven", coke_oven), ("gas_boiler", gas_boiler), ("tunnel_kiln", tunnel_kiln), ("hot_stove", hot_stove),
                                       ("iron_blast_furnace", blast_furnace), ("desulfur_ladle", desulfur_ladle), ("steel_converter", converter), ("acid_converter", converter), ("ingot_mould", ingot_mould),
-                                      ("quench_tower", quench_tower), ("dry_quencher", dry_quencher), ("gas_scrubber", gas_scrubber), ("sinter_machine", sinter_machine), ("slag_granulator", slag_granulator))}
+                                      ("quench_tower", quench_tower), ("dry_quencher", dry_quencher), ("gas_scrubber", gas_scrubber), ("sinter_machine", sinter_machine))}
 # 造型名要全主题唯一：钢铁厂已经用了 coke_oven。
 BLOCKS = {name.removeprefix("steam_"): name for name in RIGS}

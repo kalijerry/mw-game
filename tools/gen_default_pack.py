@@ -125,7 +125,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "server_node",
               "warp_seg_structure", "warp_seg_power", "warp_seg_control", "warp_seg_assembly", "medal_warp_gate",
               "carbon_black", "anode_block", "anode_butt", "raw_rubber", "rubber_gasket", "tube_bulb", "tube_filament", "tube_unaged",
-              "washed_coal", "fireclay", "grog", "green_fireclay_brick", "green_silica_brick", "silica_brick", "magnesia", "magnesia_brick", "hot_coke", "sinter", "granulated_slag",
+              "washed_coal", "fireclay", "grog", "green_fireclay_brick", "green_silica_brick", "silica_brick", "magnesia", "magnesia_brick", "hot_coke", "sinter",
               "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element")
 
 

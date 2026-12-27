@@ -1,4 +1,5 @@
-//! 熄焦、煤气净化、烧结和水淬渣：每道新工序吃上一道的产物。数量照 `data/coke_chem.json` 手算（暂定值）。
+//! 熄焦、煤气净化、烧结和矿渣水泥：每道新工序吃上一道的产物。
+//! 水淬渣粒由选矿线的洗矿机出，见 `ore_routes.rs`。数量照 `data/coke_chem.json` 手算（暂定值）。
 
 mod kit;
 mod steam_rig;
@@ -55,12 +56,6 @@ fn sinter_gives_more_iron_and_its_slag_ends_up_as_cement() {
     fill(&mut shop, SPOT, 0, "hot_blast", 1_200);
     run(&mut shop);
     assert_eq!(out_tank(&shop, SPOT, 0), tank("molten_iron", 750));
-
-    let mut shop = place("base:slag_granulator");
-    put(&mut shop, "slag", 4);
-    fill(&mut shop, SPOT, 0, "water", 1_000);
-    run(&mut shop);
-    assert_eq!(made(&shop, "granulated_slag"), 4);
 
     let mut shop = place("base:tunnel_kiln");
     choose(&mut shop, Some("granulated_slag"), "cement");

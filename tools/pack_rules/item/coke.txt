@@ -1,3 +1,2 @@
 hot_coke | lump copper
 sinter | lump bronze
-granulated_slag | dust glass

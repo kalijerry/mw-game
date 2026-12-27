@@ -58,11 +58,10 @@ const ROWS: &[Row] = &[
     ),
 ];
 
-/// 熄焦、烧结和水淬渣的中间料：编号、中文名、颜色。
-const ITEMS: [(&str, &str, u32); 3] = [
+/// 熄焦和烧结的中间料：编号、中文名、颜色。
+const ITEMS: [(&str, &str, u32); 2] = [
     ("hot_coke", "红焦", 0xC2_4A_24),
     ("sinter", "烧结矿", 0x7A_4A_3A),
-    ("granulated_slag", "水淬渣", 0xB8_B4_A8),
 ];
 
 /// 追加到物品表的中间料行，含 [`lining`] 的。

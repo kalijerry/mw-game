@@ -153,7 +153,3 @@ sinter_machine 4 3 2
 
 ####
 ####
-
-slag_granulator 3 1 2
-###
-###
