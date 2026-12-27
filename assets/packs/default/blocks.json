@@ -9896,6 +9896,36 @@
       },
       "model": "faces"
     },
+    "base:contract_bench": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_box_in_amber",
+        "side": "tech_pearl_machine_box_in_amber",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:contract_desk": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_screen_amber",
+        "side": "tech_pearl_machine_screen_amber",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:contract_site": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_screen_amber",
+        "side": "tech_hull_machine_screen_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:control_cable": {
       "arm": "pipe_t0_arm",
       "core": "pipe_t0_core",

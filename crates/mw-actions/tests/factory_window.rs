@@ -158,6 +158,25 @@ fn take_into_a_full_inventory_is_refused_whole() {
 }
 
 #[test]
+fn take_more_than_the_bag_holds_leaves_the_rest_in_the_machine() {
+    let mut w = ready();
+    // 只空一格；手里原有的那堆石头占着第一格。
+    w.fill_inventory(ME, 1, 1);
+    let f = Fake {
+        output: 5000,
+        ..fake()
+    };
+    let had = w.count_in_inv(ME, "stone");
+    let r = req(&mut w, Kind::Take, AHEAD, 5000);
+    let out = run(&w, &f, &r).unwrap();
+    let taken = out.stages.factory.ops()[0].op.n;
+    assert!(taken > 0 && taken < 5000, "{taken}");
+    assert!(out.ledger.check_conservation(&[]).is_ok());
+    mw_mod_player::commit(&mut w.players, out.stages.base.player, r.now_ms);
+    assert_eq!(w.count_in_inv(ME, "stone"), had + i64::from(taken));
+}
+
+#[test]
 fn far_missing_and_stale_requests_are_refused() {
     let mut w = ready();
     let f = fake();

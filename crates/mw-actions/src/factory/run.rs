@@ -137,12 +137,22 @@ fn check_factory(
 ) -> Result<Part, Reject> {
     let mut op = req.action.clone();
     op.item = key_of(&op.item).item;
-    // 放入与加燃料不能超过背包里的现有量。取走由工厂域按输出口库存截断，背包放不下由玩家域整条拒绝。
+    // 放入与加燃料不能超过背包里的现有量。取走先按输出口库存、再按背包空位截断，装不下的
+    // 留在机器里；一件都装不下时不截断，由玩家域整条拒绝。
     if matches!(op.kind, Kind::Insert | Kind::Fuel) {
         let stock = v
             .stock(&Place::Inventory(req.player), &key_of(&op.item))
             .ok_or(Reject::Missing)?;
         op.n = op.n.min(u32::try_from(stock.max(0)).unwrap_or(u32::MAX));
+    }
+    if matches!(op.kind, Kind::Take | Kind::Withdraw) {
+        let stored = v.factory.room(op.kind, op.pos, &op.item).unwrap_or(0);
+        let wanted = op.n.min(stored);
+        if let Some(room) = v.base.room_for(req.player, &key_of(&op.item), wanted) {
+            if room > 0 {
+                op.n = room;
+            }
+        }
     }
     let checked = check_in(
         v.factory,
