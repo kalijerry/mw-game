@@ -36,6 +36,11 @@ class AddOnlyMergeTest(unittest.TestCase):
         merged = resolve(ICON_TABLE, table("a", "z"), table("a", "mine", "z"), table("a", "main", "z"))
         self.assertEqual(merged[ICON_TABLE], table("a", "main", "mine", "z"))
 
+    def test_reexports_without_a_cfg_are_not_mixed_up(self):
+        text = 'mod x;\npub use site_page::{a, b, c};\nfn f() {};\n#[cfg(y)]\npub use site_page::{d, e, f};\n'
+        merged = resolve(PACKS_LIB, text, text, text)[PACKS_LIB]
+        self.assertEqual([merged.count(f"    {n},\n") for n in "abcdef"], [1] * 6)
+
 
 if __name__ == "__main__":
     unittest.main()

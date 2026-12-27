@@ -1223,6 +1223,10 @@
       "texture": "item/brine_freezer_t4"
     },
     {
+      "key": "base:bromine_retardant",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:bronze_axe",
       "texture": "item/bronze_axe"
     },
@@ -3299,6 +3303,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cylinder_liner",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:data_card",
       "texture": "item/circuit"
     },
@@ -4269,6 +4277,10 @@
     {
       "key": "base:dry_bush",
       "texture": "item/dry_bush"
+    },
+    {
+      "key": "base:dry_ice",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:dry_lumber",
@@ -5367,6 +5379,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:ground_piston",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:guide_book",
       "texture": "item/parcel"
     },
@@ -6283,6 +6299,22 @@
       "texture": "item/lever"
     },
     {
+      "key": "base:li_sorbent",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_fouled",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_loaded",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_spent",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:life_orb_t1",
       "texture": "item/parcel"
     },
@@ -6325,6 +6357,10 @@
     {
       "key": "base:limestone",
       "texture": "item/limestone"
+    },
+    {
+      "key": "base:limit_gauge",
+      "texture": "item/plate"
     },
     {
       "key": "base:liner_t1",
@@ -6472,6 +6508,10 @@
     },
     {
       "key": "base:magnesium_chloride",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:magnesium_hydroxide",
       "texture": "item/iron_dust"
     },
     {
@@ -6629,6 +6669,10 @@
     {
       "key": "base:mat_tungsten",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:matched_piston",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:mature_tissue",
@@ -7993,6 +8037,10 @@
     {
       "key": "base:pipeline_slab",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:piston_blank",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:plane_untested",
@@ -9445,6 +9493,10 @@
     {
       "key": "base:river_intake_t4",
       "texture": "item/river_intake_t4"
+    },
+    {
+      "key": "base:ro_cartridge",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:roast_meat",
@@ -11728,6 +11780,10 @@
     },
     {
       "key": "base:turret_upgrade_rate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:twill_cloth",
       "texture": "item/parcel"
     },
     {

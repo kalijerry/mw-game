@@ -30,6 +30,7 @@ impl Machine {
             recipe.fluids = self.racked_fluids(&recipe.fluids);
             let fluid_out = self.take_fluids(&recipe);
             let mut mode = self.hastened(order.recipe.modes[order.mode]);
+            mode.duration_ms = self.warmed(order.recipe.id, mode.duration_ms);
             mode.duration_ms += self.take_flush(order.recipe.id);
             mode.duration_ms += self.take_setup(order.recipe.id);
             self.batches.general().push(Batch {

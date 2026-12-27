@@ -71,6 +71,9 @@ impl FactoryState {
             .as_ref()
             .map_or_else(Ports::new, SiteHost::signal_ports);
         self.console_alarm.ports(&mut ports);
+        for (pos, level) in self.industry.stock.levels() {
+            ports.insert(pos, (ALL, 0, level));
+        }
         let factory = &self.industry.shop.factory;
         for (pos, level) in self.vault_signals.levels(&self.vault_towers, factory) {
             ports.insert(pos, (ALL, 0, level));

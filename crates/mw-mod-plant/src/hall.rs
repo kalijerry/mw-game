@@ -17,6 +17,7 @@ use crate::view::{HallIo, PortKind};
 use mw_plant_parts::Rigs;
 mod conditions;
 mod window;
+pub(crate) use window::window_of;
 
 /// 每个进料口或出料口每秒通过的件数，流体按每百毫升一件折算（暂定）。
 pub(crate) const PORT_RATE: u64 = LOAD;
@@ -63,6 +64,8 @@ pub(crate) struct Hall {
     pub crew: Crew,
     /// 固化在这台终端里的工艺卡。
     pub cards: Library,
+    /// 终端上调参台的状态，不入档。
+    pub bench: Option<crate::bench::Bench>,
     /// 读档后等设备装好再接回的生产状态。
     pub saved_line: Option<Vec<u8>>,
     /// 上一刻实得电力，只用来说明停工原因；还没推进过为 `None`。
@@ -108,6 +111,7 @@ impl Hall {
             aisles: Aisles::default(),
             crew: Crew::default(),
             cards: Library::default(),
+            bench: None,
             saved_line: None,
             power: None,
             stale: false,

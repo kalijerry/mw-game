@@ -96,6 +96,7 @@ pub struct FactoryState {
     /// 激光光路：照到哪个工位、精度多少。
     pub(crate) optics: mw_mod_machine::OpticsSite,
     pub(crate) standoff: mw_mod_machine::StandoffSite,
+    pub(crate) heat_links: mw_mod_machine::HeatLinkSite,
     /// 冷量网络：冷管、冷站和用冷的机器。
     pub cold: mw_mod_cold::ColdSite,
     /// 天线、控制台和远端终端。
@@ -267,6 +268,7 @@ impl FactoryState {
                 star_forges,
                 optics: mw_mod_machine::OpticsSite::new(registry),
                 standoff: mw_mod_machine::StandoffSite::new(registry),
+                heat_links: mw_mod_machine::HeatLinkSite::new(registry),
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),
                 sites: None,

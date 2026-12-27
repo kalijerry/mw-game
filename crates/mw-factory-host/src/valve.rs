@@ -3,7 +3,7 @@
 //! 两者共用一条窗口设置（`mw_mod_factory::valve_item`）和一组读数（现值、默认值、上限）。
 //! 开关型阀门上限记 1：现值 1 开、0 关；默认值 1 表示正由信号控制，手动按不动。
 
-use crate::{FactoryState, NIGHT_IDLE, NO_SURFACE_IDLE};
+use crate::{FactoryState, NIGHT_IDLE, NO_SEA_IDLE, NO_SURFACE_IDLE};
 use mw_machine::{Factory, WorldInput};
 use mw_mod_powerplant::{Kind, PowerPlantSite};
 use mw_world::BlockPos;
@@ -54,6 +54,7 @@ impl FactoryState {
         match lacking {
             Some(WorldInput::WaterSurface) => return NO_SURFACE_IDLE,
             Some(WorldInput::Daylight) => return NIGHT_IDLE,
+            Some(WorldInput::Sea) => return NO_SEA_IDLE,
             None => {}
         }
         match self.industry.shop.factory.valve_state(pos) {

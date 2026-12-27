@@ -8,7 +8,8 @@ use serde_json::{json, Value};
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 /// 本线新增的物品：键、中文名、颜色。
-const ITEMS: [(&str, &str, u32); 9] = [
+const ITEMS: [(&str, &str, u32); 10] = [
+    ("twill_cloth", "斜纹布", 0x5A_6E_8C),
     ("carded_sliver", "梳理条", 0xD8_CC_A8),
     ("ply_yarn", "并捻线", 0xE6_DD_C4),
     ("bleached_cloth", "漂白布", 0xF8_F8_F4),
@@ -40,7 +41,22 @@ type Single = (
     u64,
 );
 
-const SINGLE: [Single; 10] = [
+const SINGLE: [Single; 12] = [
+    // 废布打碎回浆。
+    (
+        "rag_cloth",
+        "crusher",
+        ("cloth", 1),
+        ("wood_pulp", 2),
+        4_000,
+    ),
+    (
+        "rag_filter",
+        "crusher",
+        ("filter_cloth", 1),
+        ("wood_pulp", 2),
+        4_000,
+    ),
     // 晾干梳过的纤维条，纺车出纱翻倍。
     (
         "card",
@@ -128,7 +144,15 @@ fn dyeing<'a>(exists: &'a impl Fn(&str) -> bool) -> impl Iterator<Item = Value> 
 /// 装配机多料配方：标签、产出、投入。
 type Assembled = (&'static str, (&'static str, u32), [(&'static str, u32); 2]);
 
-const ASSEMBLED: [Assembled; 2] = [
+const ASSEMBLED: [Assembled; 4] = [
+    // 斜纹：粗纬细经交织，耐磨。
+    ("twill", ("twill_cloth", 2), [("yarn", 2), ("fine_yarn", 2)]),
+    // 斜纹布打铺盖，不用毛毡。
+    (
+        "twill_bedroll",
+        ("field_bedroll", 1),
+        [("twill_cloth", 4), ("rope", 2)],
+    ),
     ("belt", ("drive_belt", 2), [("canvas", 2), ("yarn", 2)]),
     // 绝缘带缠线：同样的线出两倍电缆，不用黄铜板。
     (

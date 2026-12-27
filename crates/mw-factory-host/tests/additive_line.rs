@@ -35,15 +35,15 @@ const SIEVES: [&str; 5] = [
     "plant_power",
 ];
 
-/// 料给够两个叶片打印批次：热等静压炉一炉要 8 件坯。
+/// 料给够三个叶片打印批次：没调参时一批出 3 件坯，热等静压炉一炉要 8 件。
 fn shop(row: &[&str]) -> Works {
-    let items = [("superalloy_ingot", 32), ("titanium_sponge", 8)];
+    let items = [("superalloy_ingot", 48), ("titanium_sponge", 8)];
     let fluids = [("argon", 6_000), ("argon", 6_000), ("nitrogen", 6_000)];
     raise("plant_terminal_additive", row, &items, &fluids, 0, ("", 0))
 }
 
-/// 32 锭雾化筛分得镍细粉 12，打出 8 件叶片坯，压实扫描后是 8 片燃机叶片；
-/// 8 份海绵钛筛出的粗粉打出 4 个钛齿轮。
+/// 48 锭雾化筛分得镍细粉 18，打三批得 9 件叶片坯（每批 4×7/8 取整为 3），压实扫描一炉是
+/// 8 片燃机叶片；8 份海绵钛筛出的粗粉打一批钛齿轮，出 3 个。
 #[test]
 fn ingots_become_blades_and_spare_gears() {
     let row: Vec<&str> = [&HOT[..], &PRINTERS, &SIEVES].concat();
@@ -56,7 +56,7 @@ fn ingots_become_blades_and_spare_gears() {
         .unwrap();
     assert!(view.formed, "{view:?}");
     assert_eq!(works.made("turbine_blade"), 8, "{view:?}");
-    assert_eq!(works.made("gear_titanium"), 4, "{view:?}");
+    assert_eq!(works.made("gear_titanium"), 3, "{view:?}");
 }
 
 /// 镍粉筛挪到雾化塔旁边：停着并报原因，叶片出不来，钛那条照做。
@@ -73,5 +73,5 @@ fn a_sieve_beside_the_atomiser_stops() {
         .unwrap();
     assert_eq!(view.stall, Some(Stall::Spark), "{view:?}");
     assert_eq!(works.made("turbine_blade"), 0);
-    assert_eq!(works.made("gear_titanium"), 4, "{view:?}");
+    assert_eq!(works.made("gear_titanium"), 3, "{view:?}");
 }
