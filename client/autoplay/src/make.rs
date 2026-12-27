@@ -49,7 +49,10 @@ impl Bot {
     }
 
     fn best_way(&mut self, item: &str, n: u32, depth: u32) -> Result<(), Stuck> {
-        let mut ways: Vec<Way> = self.book.ways(item).to_vec();
+        let mut ways: Vec<Way> = match self.pinned.get(item) {
+            Some(way) => vec![way.clone()],
+            None => self.book.ways(item).to_vec(),
+        };
         ways.retain(|w| self.book.way_cost(&self.items, w).is_finite());
         if ways.is_empty() {
             return Err(format!("{item} 没有任何拿得到的来源"));
