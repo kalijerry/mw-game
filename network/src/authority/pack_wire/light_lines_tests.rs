@@ -1,6 +1,6 @@
 //! 轻量版的魔法、农牧、蜂场和战斗：基础设备不靠二档以上机器，也不吃工业中后段材料。
 
-use mw_content::survival::{reachable_from, HOME_RAW, VAULT_RAW};
+use mw_packs::survival::{reachable_from, HOME_RAW, VAULT_RAW};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use std::collections::BTreeSet;
 

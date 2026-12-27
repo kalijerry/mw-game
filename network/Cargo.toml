@@ -112,5 +112,4 @@ mw-player = { path = "../crates/mw-player" }
 
 [dev-dependencies]
 glam = "0.29"
-mw-content = { path = "../crates/mw-content" }
 mw-trace-model = { path = "../crates/mw-trace-model" }
