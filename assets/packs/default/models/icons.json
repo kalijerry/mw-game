@@ -3011,6 +3011,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:depleted_uranium",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:descaling_brush",
       "texture": "item/parcel"
     },
@@ -4175,6 +4179,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:fireclay",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:firewood",
       "texture": "item/iron_rod"
     },
@@ -4619,6 +4627,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:granulated_slag",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:graphite_powder",
       "texture": "item/iron_dust"
     },
@@ -4636,6 +4648,14 @@
     },
     {
       "key": "base:green_cell",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:green_fireclay_brick",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:green_silica_brick",
       "texture": "item/parcel"
     },
     {
@@ -4665,6 +4685,10 @@
     {
       "key": "base:grinding_ball",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:grog",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:guide_book",
@@ -5536,6 +5560,14 @@
     },
     {
       "key": "base:machine_mover",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:magnesia",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:magnesia_brick",
       "texture": "item/parcel"
     },
     {
@@ -7879,6 +7911,22 @@
       "texture": "item/roast_meat"
     },
     {
+      "key": "base:roasted_copper",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:roasted_lead",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:roasted_nickel",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:roasted_zinc",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:robot_arm",
       "texture": "item/robot_arm"
     },
@@ -8699,6 +8747,10 @@
       "texture": "item/signal_wire_yellow"
     },
     {
+      "key": "base:silica_brick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:silicon_brick",
       "texture": "item/copper_ingot"
     },
@@ -8709,6 +8761,26 @@
     {
       "key": "base:silt",
       "texture": "item/silt"
+    },
+    {
+      "key": "base:sized_copper",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sized_iron",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sized_lead",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sized_tin",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sized_zinc",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:slag",
@@ -9779,6 +9851,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:uranium_pellet",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:vacuum_dust",
       "texture": "item/vacuum_dust"
     },
@@ -10779,6 +10855,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:washed_coal",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:washed_copper",
       "texture": "item/iron_ore"
     },
@@ -11037,6 +11117,10 @@
     {
       "key": "base:yarn",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:yellowcake",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:zinc_ore",

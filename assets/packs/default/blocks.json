@@ -10,6 +10,17 @@
       },
       "model": "faces"
     },
+    "base:acid_converter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "acid_converter"
+    },
     "base:air_autoclave_t5": {
       "emission": 0.35,
       "faces": {
@@ -9036,6 +9047,17 @@
       },
       "model": "faces"
     },
+    "base:coke_oven": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "steam_coke_oven"
+    },
     "base:cold_cabinet_t1": {
       "emission": 0.35,
       "faces": {
@@ -12847,6 +12869,17 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:desulfur_ladle": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "desulfur_ladle"
     },
     "base:die_bonder_t5": {
       "emission": 0.35,
@@ -17938,6 +17971,17 @@
       },
       "model": "faces"
     },
+    "base:gas_boiler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gas_boiler"
+    },
     "base:gas_breakers": {
       "emission": 0.35,
       "faces": {
@@ -19839,6 +19883,17 @@
       },
       "model": "faces"
     },
+    "base:hot_stove": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "hot_stove"
+    },
     "base:ice": {
       "faces": {
         "all": "ice"
@@ -20243,6 +20298,17 @@
         ]
       }
     },
+    "base:ingot_mould": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "ingot_mould"
+    },
     "base:injector_array_t3": {
       "emission": 0.35,
       "faces": {
@@ -20329,9 +20395,30 @@
       },
       "model": "faces"
     },
+    "base:iron_blast_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "iron_blast_furnace"
+    },
     "base:iron_block": {
       "faces": {
         "all": "iron_block"
+      },
+      "model": "faces"
+    },
+    "base:jig_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_wash_water_t3",
+        "side": "tech_pearl_machine_wash_water_t3",
+        "up": "tech_pearl_top_t3"
       },
       "model": "faces"
     },
@@ -28587,6 +28674,16 @@
       "model": "faces",
       "rig": "rk_test_stand"
     },
+    "base:roaster_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_pot_amber_t3",
+        "side": "tech_pearl_machine_pot_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
+    },
     "base:robot_arm": {
       "faces": {
         "all": "iron_block"
@@ -30143,6 +30240,16 @@
       },
       "model": "faces"
     },
+    "base:shaking_table_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_wash_water_t2",
+        "side": "tech_pearl_machine_wash_water_t2",
+        "up": "tech_pearl_top_t2"
+      },
+      "model": "faces"
+    },
     "base:sheet_glass": {
       "faces": {
         "all": "glass"
@@ -30942,10 +31049,20 @@
     "base:sieve": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_carved_bucket_violet",
-        "side": "tech_timber_carved_bucket_violet",
-        "up": "tech_timber_top"
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_wash_water",
+        "side": "tech_pearl_machine_wash_water",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:sieve_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_wash_water_t2",
+        "side": "tech_pearl_machine_wash_water_t2",
+        "up": "tech_pearl_top_t2"
       },
       "model": "faces"
     },
@@ -47408,6 +47525,17 @@
       "model": "faces",
       "rig": "coke_oven"
     },
+    "base:steel_converter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_ore_copper",
+        "side": "tech_hull_control_ore_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "steel_converter"
+    },
     "base:steel_converter_t3": {
       "emission": 0.35,
       "faces": {
@@ -49444,6 +49572,17 @@
       },
       "model": "faces",
       "rig": "truck_final"
+    },
+    "base:tunnel_kiln": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "tunnel_kiln"
     },
     "base:turbine_condensate_outlet_t3": {
       "emission": 0.35,

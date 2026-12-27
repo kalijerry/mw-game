@@ -1,6 +1,6 @@
 # 探险与裂隙（light:side_expedition）
 
-共 50 个任务。本文件由任务数据生成，不要手改。
+共 53 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -37,10 +37,13 @@
 | light:h_bear | 猎熊 | light:h_antler、light:tool_shield | 击败 fauna_brown_bear 或 fauna_black_bear 或 fauna_polar_bear ×1 | 铁锭 ×8；经验 30 |
 | light:pu_refill | 快捷栏补货（可选） | light:strap | 持有 快捷栏补货升级 ×1 | 火把 ×16 |
 | light:x_wood | 采样：林地 | light:e_pack | 持有 疏林草地 或 杉林地表 或 落叶地表 或 白桦林草地 或 花原草地 或 紫穗草地 ×16 | 木棒 ×32 |
+| light:e_cutter | 遗迹切割器 | light:e_ruin_floor | 持有 cut_tool_t1 ×1 | 深晶 ×2；经验 20 |
 | light:e_blast | 开山（可选） | light:e_sulfur | 持有 炸药 ×4 | 细沙 ×16 |
 | light:h_trophy | 猎人的收成 | light:h_hide、light:h_feather、light:h_antler | 交付 hide ×16；交付 feather ×12；交付 antler ×2 | iron_plate ×16；经验 40 |
 | light:pu_deposit | 一键存入（可选） | light:strap | 持有 一键存入升级 ×1 | 火把 ×16 |
+| light:x_sulfur | 离心出硫 | light:x_drill | 机器产出 硫磺 ×16 | 煤块 ×16 |
 | light:x_hives | 请回野蜂巢 | light:e_wildlands | 持有 tool_hive_scoop ×1；持有 原野野蜂巢 或 寒地野蜂巢 或 湿地野蜂巢 或 林荫野蜂巢 或 深层野蜂巢 ×2 | bread ×8 |
+| light:e_rope_ladder | 放下绳梯 | light:e_pack、light:tool_rope | 放置 rope_ladder ×8 | 火把 ×16 |
 | light:eb_crystal | 供货：深晶（可选） | light:tool_crystal_pick | 交付 深晶 ×16 | 铁锭 ×16；经验 10 |
 | light:pu_compact | 自动压缩（可选） | light:strap | 持有 自动压缩升级 ×1 | 火把 ×16 |
 | light:e_rift_frame | 裂隙门框 | light:tool_crystal_sword、light:e_ruin_floor | 放置 裂隙石 ×10；持有 裂隙引燃器 ×1 | 烤鱼 ×16 |
