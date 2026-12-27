@@ -10,6 +10,7 @@ impl VoxelRenderer {
         queue: &Queue,
         eye: Vec3,
     ) {
+        mw_trace::zone!("draw.scene.shadow.casters");
         let near = self.shadow.as_ref().map_or(shadow::RADIUS, |s| s.radius);
         let radii = [near, shadow::FAR.1];
         for (i, (layer, radius)) in self.casters.iter_mut().zip(radii).enumerate() {
@@ -49,6 +50,7 @@ impl VoxelRenderer {
         let Some(shadow) = &self.shadow else {
             return;
         };
+        mw_trace::zone!("draw.scene.shadow.record");
         let targets = [
             (
                 "shadow",

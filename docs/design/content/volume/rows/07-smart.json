@@ -1,0 +1,69 @@
+{
+  "name": "智能",
+  "kind": "时代",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "全时代只有约 115 种新做法",
+    "机器人不造也能整座搭",
+    "进超越没有门槛"
+  ],
+  "blocks": [
+    {
+      "name": "钨",
+      "chain": "黑钨矿 → 碱浸 → 仲钨酸铵 → 氢还原 → 压制 → 垂熔",
+      "quests": {"step": 6, "process": 12, "line": 12, "plant": 4},
+      "state": "部分",
+      "issue": 4813
+    },
+    {
+      "name": "高温合金与单晶叶片",
+      "chain": "镍基母合金 → 真空感应 → 定向凝固 → 涂层 → 燃机叶片",
+      "quests": {"step": 6, "process": 12, "line": 14, "plant": 5},
+      "state": "没有",
+      "issue": 4879
+    },
+    {
+      "name": "装配线总装",
+      "chain": "分装 → 多工位同步供料 → 总装 → 检测返修",
+      "quests": {"step": 8, "process": 12, "line": 20, "plant": 8},
+      "state": "部分",
+      "issue": 4814
+    },
+    {
+      "name": "调度控制器",
+      "chain": "读停工原因 → 下合成单 → 收发信号 → 指挥工程单位",
+      "quests": {"step": 14, "process": 12, "line": 16, "plant": 4},
+      "state": "部分",
+      "issue": 4815
+    },
+    {
+      "name": "机器人与工程单位",
+      "chain": "关节、伺服、视觉分线做 → 总装 → 按图施工",
+      "quests": {"step": 12, "process": 12, "line": 18, "plant": 7},
+      "state": "部分",
+      "issue": 4816
+    },
+    {
+      "name": "光子与存算芯片",
+      "chain": "磷化铟外延 → 激光器 → 光波导 → 光电共封装 → 算力机柜",
+      "quests": {"step": 8, "process": 14, "line": 18, "plant": 6},
+      "state": "没有",
+      "issue": 4879
+    },
+    {
+      "name": "工业研究",
+      "chain": "样品 → 算力 → 分支选题 → 解锁更省或更快的做法",
+      "quests": {"step": 10, "process": 11, "line": 18, "plant": 5},
+      "state": "部分",
+      "issue": 4866
+    },
+    {
+      "name": "轨道站",
+      "chain": "舱段分批发射 → 对接 → 供能供气 → 微重力产线",
+      "quests": {"step": 6, "process": 10, "line": 14, "plant": 6},
+      "state": "部分",
+      "issue": 4817
+    }
+  ]
+}

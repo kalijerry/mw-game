@@ -1,6 +1,6 @@
 //! 原料来源的暂定机器配方（待平衡、待设计）：让每种冶炼与压缩原料都能从世界里拿到。
 //!
-//! - 锡、锌、镍矿石直接出锭；
+//! - 锡、锌、镍矿石直接出锭；铝土矿在混合机溶出后，铝酸钠浆在这里焙烧成氧化铝；
 //! - 铅、金、铬、银矿方块（`base:ore_{lead,gold,chromium,silver}`）现已在 S02 对齐收口；
 //!   暂保留炉渣/尾砂/铅锭离心兼容路径直到 S04/S08 切换；铂族从铜电解阳极泥分离（见 `platinum_recipes`）；
 //! - 金、铅、银的矿石块（富集台的进料）从尾砂、炉渣和铅锭里分出来；
@@ -22,6 +22,8 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("furnace", "nickel_ore", 1, "ingot_nickel", 4000),
     ("furnace_t2", "ore_tungsten", 1, "ingot_tungsten", 8000),
     ("furnace_t2", "slag", 1, "ingot_lead", 4000),
+    // 单机铝线的焙烧：铝酸钠浆烧成氧化铝（前接溶出，后接电解）。
+    ("furnace_t2", "alum_liquor", 2, "alumina", 4000),
     ("centrifuge_t2", "tailings", 4, "ingot_gold", 4000),
     ("separator_t3", "slag", 4, "ingot_chromium", 5000),
     ("separator_t3", "ingot_lead", 4, "ingot_silver", 5000),
