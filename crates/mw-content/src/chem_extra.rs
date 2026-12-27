@@ -1,6 +1,6 @@
 //! 放在单独数据文件里的化工流体配方：和化工表 `shell_chem.json` 用同一批机器与流体清单。
 //!
-//! 配方接在化工表之后编号，已有配方编号不变。新配方写 `data/topics/` 的主题文件，不用改这里。
+//! 配方接在化工表之后编号，已有配方编号不变。新设备、工具和配方写 `data/topics/` 的主题文件，不用改这里。
 
 use serde::Deserialize;
 
@@ -22,7 +22,6 @@ const FILES: &[&str] = &[
     include_str!("../data/plating_chem.json"),
     include_str!("../data/hydromet_chem.json"),
     include_str!("../data/machining_chem.json"),
-    include_str!("../data/driveworks_chem.json"),
 ];
 
 #[derive(Deserialize)]
@@ -57,6 +56,9 @@ pub(crate) fn extra_machines() -> Result<Vec<MachineDef>, serde_json::Error> {
     for text in FILES {
         out.extend(serde_json::from_str::<Extra>(text)?.machines);
     }
+    for machine in &crate::topics::all().machines {
+        out.push(serde_json::from_value(machine.clone())?);
+    }
     Ok(out)
 }
 
@@ -70,6 +72,9 @@ pub(crate) fn shell_chem_def() -> Result<Tier1, serde_json::Error> {
         d.baths.extend(extra.baths);
         d.bath_parts.extend(extra.bath_parts);
         d.tools.extend(extra.tools);
+    }
+    for tool in &crate::topics::all().tools {
+        d.tools.push(serde_json::from_value(tool.clone())?);
     }
     Ok(d)
 }

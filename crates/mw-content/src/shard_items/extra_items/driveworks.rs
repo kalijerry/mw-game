@@ -1,4 +1,4 @@
-//! 锻造、热处理和总装的中间物品。工序在 `data/driveworks_chem.json`，装配在 `replaced/driveworks.rs`。
+//! 锻造、热处理和总装的中间物品。工序在 `data/topics/driveworks.json`，装配在 `replaced/driveworks.rs`。
 
 /// 中间物品：键名、显示名与颜色。
 pub(super) const ITEMS: &[(&str, &str, u32)] = &[

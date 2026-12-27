@@ -1,4 +1,4 @@
-//! 按主题分的内容登记文件 `data/topics/<主题>.json`：新名字、停用键和废料处理名单。
+//! 按主题分的内容登记文件 `data/topics/<主题>.json`：新名字、停用键、废料处理名单、流体和设备。
 //!
 //! 每个主题只写自己的文件，几条线同时加内容时不会改到同一处。格式见
 //! `data/topics/README.md`。读取时并进各主表，同一个键登记两次就报错。
@@ -36,6 +36,10 @@ pub(crate) struct Topic {
     pub fluids: Vec<String>,
     /// 新流体配方，写法同 `air_chem.json` 里的 `fluid_recipes`。
     pub fluid_recipes: Vec<serde_json::Value>,
+    /// 流体配方用的新设备，写法同 `shell_chem.json` 里的 `machines`。
+    pub machines: Vec<serde_json::Value>,
+    /// 设备兼作的工具，写法同 `shell_chem.json` 里的 `tools`。
+    pub tools: Vec<serde_json::Value>,
     /// 配方表之外由世界、工厂和站点直接给的料：`[物品键, 大类, 说明的语言条目后缀]`。
     pub given: Vec<(String, String, String)>,
 }
@@ -82,7 +86,9 @@ fn merge(files: &[(&str, &str)]) -> Result<Topic, String> {
             .chain(topic.dump_items.iter().map(|key| ("废料处理", key)))
             .map(|(kind, key)| (kind, key.clone()))
             .chain(topic.fluids.iter().map(|key| ("流体", key.clone())))
-            .chain((topic.fluid_recipes.iter()).map(|r| ("流体配方", r["key"].to_string())));
+            .chain((topic.fluid_recipes.iter()).map(|r| ("流体配方", r["key"].to_string())))
+            .chain((topic.machines.iter()).map(|m| ("设备", m["block"].to_string())))
+            .chain((topic.tools.iter()).map(|t| ("工具", t["block"].to_string())));
         for (kind, key) in keys {
             if let Some(first) = seen.insert((kind, key.clone()), *file) {
                 return Err(format!("{kind}键 {key} 重复：{first} 与 {file}"));
@@ -104,6 +110,8 @@ fn merge(files: &[(&str, &str)]) -> Result<Topic, String> {
         all.dump_items.extend(topic.dump_items);
         all.fluids.extend(topic.fluids);
         all.fluid_recipes.extend(topic.fluid_recipes);
+        all.machines.extend(topic.machines);
+        all.tools.extend(topic.tools);
     }
     Ok(all)
 }

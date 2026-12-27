@@ -1,6 +1,6 @@
 # 锻造与总装
 
-电气时代四档机壳、驱动件、执行件的做法。工序在 `crates/mw-content/data/driveworks_chem.json`，
+电气时代四档机壳、驱动件、执行件的做法。工序在 `crates/mw-content/data/topics/driveworks.json`，
 装配在 `replaced/driveworks.rs`，布局时间规则在 `mw-tolerance`。
 
 - **锻造**：钢锭在加热炉里烧成热坯。模锻一批十六件、耗一副锻模；水力锻锤不用模，一次一件。

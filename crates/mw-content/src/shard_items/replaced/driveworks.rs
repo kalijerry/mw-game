@@ -1,5 +1,5 @@
 //! 四档机壳、驱动件、执行件的锻造加总装做法，顶掉原来的一步升档。锻造和热处理工序在
-//! `data/driveworks_chem.json`。缺中间物品的精简内容保持原样。
+//! `data/topics/driveworks.json`。缺中间物品的精简内容保持原样。
 
 use mw_items::{Catalog, DataError};
 
