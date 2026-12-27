@@ -207,9 +207,7 @@ impl ServerCommand {
             Self::For { cmd, .. } => cmd.required_perm(),
             Self::Cheat(c) if c.privileged() => CommandPerm::Creative,
             Self::Cheat(_) | Self::Tick(_) | Self::Quests(_) => CommandPerm::Player,
-            Self::Locate(_) | Self::Difficulty(None) => {
-                CommandPerm::Player
-            }
+            Self::Locate(_) | Self::Difficulty(None) => CommandPerm::Player,
             Self::Summon(_) | Self::Difficulty(Some(_)) => CommandPerm::Creative,
             Self::Waypoint(_) | Self::Dock(_) => CommandPerm::Waypoint,
             Self::Claim(_) => CommandPerm::Claim,

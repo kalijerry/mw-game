@@ -22,10 +22,7 @@ async fn up(dir: &std::path::Path, id: &Identity, admin: bool) -> Result<Up> {
 
 async fn ask(u: &Up, command: Option<serde_json::Value>) -> Result<QuestSnapshot> {
     let command: Option<QuestCommand> = command.map(serde_json::from_value).transpose()?;
-    Ok(u.client
-        .quest_sync(Mode::Tcp, 0, command.as_ref())
-        .await?
-        .1)
+    Ok(u.client.quest_sync(Mode::Tcp, 0, command.as_ref()).await?.1)
 }
 
 fn edit(edit: serde_json::Value) -> Option<serde_json::Value> {
@@ -64,7 +61,10 @@ async fn admins_edit_the_book_and_edits_survive_a_restart() -> Result<()> {
     assert!(ask(&u, None).await?.can_edit);
     assert!(ids(&ask(&u, drop).await?).is_empty());
     ask(&u, chapter).await?;
-    assert!(ask(&u, quest(serde_json::json!([]))).await.is_err(), "no tasks");
+    assert!(
+        ask(&u, quest(serde_json::json!([]))).await.is_err(),
+        "no tasks"
+    );
     let after = ask(&u, quest(serde_json::json!([{"type": "check"}]))).await?;
     assert_eq!(ids(&after), ["custom:q"]);
     assert_ne!(after.revision, before.revision);

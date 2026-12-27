@@ -39,7 +39,6 @@ impl Play {
             UiAction::ChainCraft(spec) => self.vui.queue_chain_craft(&self.game, spec),
             UiAction::SaveGame => self.save(),
             UiAction::Quest(_) => self.push_notice(mw_ui::i18n::tr("ui.quest.offline")),
-            UiAction::QuestEdit => {}
             UiAction::QuestTracked => self.save_settings_now(),
             UiAction::LanOpen {
                 name,
