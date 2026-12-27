@@ -3,6 +3,7 @@
 
 mod power_support;
 
+use mw_logistics::store::ItemStore;
 use mw_play::{Conduits, Containers, Industry};
 use mw_world::Registry;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
@@ -135,4 +136,60 @@ fn a_loaded_quarry_carries_on_where_it_stopped() {
         .apply_with_pipes(&fx.world, &mut fx.cond, &mut fx.cont, &events);
     fx.run(100);
     assert!(fx.count("cobble") + fx.count("copper_ore") > dug);
+}
+
+const BELT: BlockPos = BlockPos::new(7, 20, 8);
+
+/// 身后放传送带，由机械臂从箱子里往带上送 `key`。
+fn feed(fx: &mut Fx, key: &str, n: u32) {
+    let item = fx.ind.items().id(key).unwrap().0;
+    let source = BlockPos::new(5, 20, 8);
+    fx.put(source, "base:chest");
+    fx.put(BlockPos::new(6, 20, 8), "base:robot_arm:west");
+    fx.put(BELT, "base:conveyor:west");
+    fx.put(BlockPos::new(6, 20, 9), "base:waterwheel_t1");
+    for (x, y, z) in [(6, 21, 9), (5, 20, 9), (7, 20, 9), (6, 20, 10)] {
+        fx.put(BlockPos::new(x, y, z), "base:water");
+    }
+    fx.settle();
+    let chest = fx.cont.chest_at(&fx.world, source).unwrap();
+    let put = chest
+        .write()
+        .unwrap()
+        .give(mw_logistics::Stack { item, count: n });
+    assert_eq!(put, n);
+}
+
+#[test]
+fn a_charged_quarry_is_faster_and_loses_every_fourth_cell() {
+    let mut fx = Fx::new(true);
+    feed(&mut fx, "mining_charge", 40);
+    fx.run(600);
+    let got = fx.count("cobble") + fx.count("copper_ore");
+    assert!(
+        (17..=20).contains(&got),
+        "24 格天然地层里有几格被炸碎：{got}"
+    );
+}
+
+/// 明采段只有 32 层；垫上充填料才往下挖，挖掉的矿换成石头。
+#[test]
+fn backfill_takes_the_quarry_below_the_open_pit() {
+    for (fed, want) in [(false, 0), (true, 1)] {
+        let mut fx = Fx::new(true);
+        for y in [0, -1, -2] {
+            fx.world
+                .insert_chunk(ChunkPos::new(0, y, 0), Chunk::filled(AIR));
+        }
+        fx.world.drain_events();
+        let deep = BlockPos::new(8, -20, 8);
+        fx.put(deep, "base:ore_iron");
+        if fed {
+            feed(&mut fx, "backfill", 4);
+        }
+        fx.run(1500);
+        assert_eq!(fx.count("iron_ore"), want);
+        let left = if fed { "base:stone" } else { "base:ore_iron" };
+        assert!(fx.is(deep, left));
+    }
 }

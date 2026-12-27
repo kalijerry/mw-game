@@ -1,0 +1,706 @@
+{
+ "chapters": [
+  {
+   "id": "machine:gaas",
+   "title": {
+    "zh": "砷化镓与射频",
+    "en": "Gallium arsenide"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "rf_module",
+   "order": 58
+  },
+  {
+   "id": "machine:antennas",
+   "title": {
+    "zh": "天线与波导",
+    "en": "Antennas"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "antenna_mid",
+   "order": 59
+  },
+  {
+   "id": "machine:radio",
+   "title": {
+    "zh": "无线联络",
+    "en": "Radio links"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "radio_console",
+   "order": 60
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:gaas_leacher",
+   "chapter": "machine:gaas",
+   "title": {
+    "zh": "烟灰里有砷",
+    "en": "Arsenic in the soot"
+   },
+   "desc": {
+    "zh": "铜冶炼的烟灰用水浸，能提出砷；先放下浸出槽。",
+    "en": "Leaching copper smelter soot in water frees its arsenic. Set down a leaching tank."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "soot_leacher",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "soot",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:gaas_oxide",
+   "chapter": "machine:gaas",
+   "title": {
+    "zh": "提一批氧化砷",
+    "en": "Leach the oxide"
+   },
+   "desc": {
+    "zh": "浸出的同时出含砷废液和浸出渣，废液槽满了就停。",
+    "en": "Leaching also gives arsenic liquor and residue; a full liquor tank stops it."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "arsenic_oxide",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:gaas_leacher"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "soot",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:gaas_fixer",
+   "chapter": "machine:gaas",
+   "title": {
+    "zh": "废液单独处理",
+    "en": "Keep arsenic apart"
+   },
+   "desc": {
+    "zh": "含砷液不能进普通废水线，只能在固化槽里用熟石灰固住。",
+    "en": "Arsenic liquor never goes down the ordinary drain: a fixing tank locks it up with slaked lime."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "arsenic_fixer",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:gaas_leacher"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "slaked_lime",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:gaas_cake",
+   "chapter": "machine:gaas",
+   "title": {
+    "zh": "固化成渣",
+    "en": "Fixed for good"
+   },
+   "desc": {
+    "zh": "固化砷渣稳定了才能当固体废料丢。",
+    "en": "Only once fixed into cake may the arsenic be thrown away as solid waste."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "arsenic_cake",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:gaas_fixer"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "slaked_lime",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:gaas_puller",
+   "chapter": "machine:gaas",
+   "title": {
+    "zh": "拉单晶",
+    "en": "Pull a crystal"
+   },
+   "desc": {
+    "zh": "镓粉和氧化砷在氩气里拉成砷化镓单晶。",
+    "en": "Gallium powder and arsenic oxide pull into a gallium arsenide crystal under argon."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gaas_ingot",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:gaas_oxide"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_gallium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:gaas_saw",
+   "chapter": "machine:gaas",
+   "title": {
+    "zh": "切晶片",
+    "en": "Saw wafers"
+   },
+   "desc": {
+    "zh": "线锯带水切片，每块单晶还掉一份边角料。",
+    "en": "The wire saw cuts wet, and every ingot drops one offcut."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gaas_wafer",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:gaas_puller"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_gallium",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:gaas_offcuts",
+   "chapter": "machine:gaas",
+   "title": {
+    "zh": "边角回收镓",
+    "en": "Recover the gallium"
+   },
+   "desc": {
+    "zh": "镓很稀有，边角料回浸出槽加碱能收回来。",
+    "en": "Gallium is scarce; feed offcuts back to the leacher with lye to win it back."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "gaas_offcut",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:gaas_saw"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "lye",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:gaas_epi_layer",
+   "chapter": "machine:gaas",
+   "title": {
+    "zh": "外延层",
+    "en": "Grow the layer"
+   },
+   "desc": {
+    "zh": "晶片上再长一层，才能做射频管子。",
+    "en": "A further layer grown on the wafer is what makes radio transistors."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gaas_epi",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:gaas_saw"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_gallium",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:gaas_die",
+   "chapter": "machine:gaas",
+   "title": {
+    "zh": "射频管芯",
+    "en": "Radio dies"
+   },
+   "desc": {
+    "zh": "同一台外延炉加银做电极，五档炉八颗里坏一颗。",
+    "en": "The same reactor adds silver contacts; a tier five reactor loses one die in eight."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "rf_die",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:gaas_epi_layer"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_silver",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:gaas_module",
+   "chapter": "machine:gaas",
+   "title": {
+    "zh": "射频模块",
+    "en": "Radio modules"
+   },
+   "desc": {
+    "zh": "管芯焊到铝底板上调好，就是各种天线的心脏。",
+    "en": "Dies mounted and tuned on aluminium become the heart of every antenna."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "rf_module",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:gaas_die"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:ant_waveguide",
+   "chapter": "machine:antennas",
+   "title": {
+    "zh": "弯波导",
+    "en": "Bend waveguides"
+   },
+   "desc": {
+    "zh": "高一点的频段要用黄铜波导引着走。",
+    "en": "The higher bands travel inside brass waveguides."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "waveguide",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_brass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:ant_bench",
+   "chapter": "machine:antennas",
+   "title": {
+    "zh": "射频调试台",
+    "en": "The tuning bench"
+   },
+   "desc": {
+    "zh": "模块要在调试台上一只只调。",
+    "en": "Modules are tuned one at a time on the bench."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rf_bench",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:ant_low",
+   "chapter": "machine:antennas",
+   "title": {
+    "zh": "低频鞭状天线",
+    "en": "A low band mast"
+   },
+   "desc": {
+    "zh": "低频传得远、绕得过山丘，但只够看读数。",
+    "en": "Low band reaches far and bends over hills, but carries readings only."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "antenna_low",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:gaas_module"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:ant_mid",
+   "chapter": "machine:antennas",
+   "title": {
+    "zh": "中频天线",
+    "en": "A mid band antenna"
+   },
+   "desc": {
+    "zh": "中频能带启停命令，挡得多了就不行。",
+    "en": "Mid band carries on and off commands but tolerates little in the way."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "antenna_mid",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:ant_low",
+    "machine:ant_waveguide"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "waveguide",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:ant_high",
+   "chapter": "machine:antennas",
+   "title": {
+    "zh": "高频天线",
+    "en": "A high band antenna"
+   },
+   "desc": {
+    "zh": "高频带宽最大、能开地下雷达，但两头必须看得见。",
+    "en": "High band carries the most, ground radar included, but the two ends must see each other."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "antenna_high",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:ant_mid"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "waveguide",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:ant_reflector",
+   "chapter": "machine:antennas",
+   "title": {
+    "zh": "反射面",
+    "en": "Reflector panels"
+   },
+   "desc": {
+    "zh": "铝板压成反射面，大天线靠它聚波。",
+    "en": "Aluminium panels focus the waves of the large antennas."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "reflector_panel",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ant_waveguide"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:ant_dish",
+   "chapter": "machine:antennas",
+   "title": {
+    "zh": "架一面大天线",
+    "en": "Raise a dish"
+   },
+   "desc": {
+    "zh": "大天线每用一端，距离多一半，能少建中继。",
+    "en": "Each dish on a link adds half again to its reach, saving relays."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "dish_low",
+      "dish_mid",
+      "dish_high"
+     ],
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:ant_low",
+    "machine:ant_reflector"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:radio_console_set",
+   "chapter": "machine:radio",
+   "title": {
+    "zh": "主基地控制台",
+    "en": "A console at home"
+   },
+   "desc": {
+    "zh": "控制台紧挨着一座天线，右键看连上的远端。",
+    "en": "Put the console against an antenna and use it to read the linked sites."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "radio_console",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:ant_low"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:radio_terminal_set",
+   "chapter": "machine:radio",
+   "title": {
+    "zh": "远处的终端",
+    "en": "A terminal far away"
+   },
+   "desc": {
+    "zh": "终端挨着远处的天线，报告身边 8 格内的机器。",
+    "en": "A terminal beside a distant antenna reports the machines within eight blocks."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "radio_terminal",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:radio_console_set"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:radio_relay",
+   "chapter": "machine:radio",
+   "title": {
+    "zh": "架起中继",
+    "en": "Build a relay"
+   },
+   "desc": {
+    "zh": "超出距离就在中间加一座同频段天线；离得近的塔要换频道。",
+    "en": "Beyond its reach add another antenna of the band between; close towers need different channels."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "antenna_low",
+      "antenna_mid",
+      "antenna_high"
+     ],
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:radio_terminal_set"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  }
+ ]
+}

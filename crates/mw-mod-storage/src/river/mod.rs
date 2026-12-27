@@ -14,4 +14,4 @@ mod save;
 mod scan;
 mod site;
 
-pub use site::{RiverReadout, RiverSite};
+pub use site::{RiverGauges, RiverReadout, RiverSite};

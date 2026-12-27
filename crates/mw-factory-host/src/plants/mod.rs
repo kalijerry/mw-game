@@ -25,6 +25,7 @@ mod lookup;
 mod nano;
 mod nuclear;
 mod pack;
+mod paper;
 mod pcb;
 mod precision;
 mod refinery;
@@ -44,11 +45,13 @@ mod welding;
 
 use list::PLANTS;
 pub(crate) use lookup::{halls_for, plant_name};
+mod work;
 pub use lookup::{is_plant_piece, plant_makes, plant_names, plant_steps, PlantStep};
 use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Res, Span};
 use mw_plant_hall::{HallType, Need};
 use mw_world::{BlockId, BlockRegistry};
 use step::{Goods, Step, Zone};
+pub(crate) use work::plant_work;
 
 use crate::Industry;
 use std::collections::BTreeSet;

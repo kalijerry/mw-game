@@ -11,6 +11,34 @@ pub enum Cell {
     Plating,
     /// 冷却剂缓存块：占一格，堆壳热到降功率线时一次吸走至多 600 热，之后失效。
     Coolant,
+    /// 锆包壳燃料棒：中子吃得少，同样的热出更多电。
+    ZircRod,
+    /// 核级石墨慢化块：给相邻燃料棒加的电比慢化块多，热也多。
+    Graphite,
+    /// 碳化硼控制棒：压住相邻燃料棒的热，会和燃料棒一样烧完。
+    ControlBoron,
+    /// 铪控制棒：作用同碳化硼，不会烧完。
+    ControlHafnium,
+    /// 含硼屏蔽块：给堆壳加的容量是加固板的两倍。
+    Shield,
+}
+
+/// 不挨别的东西时，不锈钢包壳与锆包壳燃料棒的发电（半单位）。
+pub const STEEL_ROD_POWER: u64 = 20;
+pub const ZIRC_ROD_POWER: u64 = 24;
+/// 控制棒压过的燃料棒，发热不会低于这个数。
+pub const CONTROLLED_HEAT_FLOOR: u64 = 6;
+
+impl Cell {
+    /// 是不是燃料棒。
+    pub fn is_rod(self) -> bool {
+        matches!(self, Self::Rod | Self::ZircRod)
+    }
+
+    /// 会不会随运行烧完。
+    pub fn wears(self) -> bool {
+        self.is_rod() || self == Self::ControlBoron
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -42,24 +70,29 @@ fn neighbors(r: usize, c: usize) -> impl Iterator<Item = (usize, usize)> {
 }
 
 impl Layout {
+    /// 加固容量的份数：加固板一份，含硼屏蔽块两份。
     pub fn plates(&self) -> usize {
         self.cells
             .iter()
             .flatten()
-            .filter(|&&c| c == Cell::Plating)
-            .count()
+            .map(|&c| match c {
+                Cell::Plating => 1,
+                Cell::Shield => 2,
+                _ => 0,
+            })
+            .sum()
     }
     pub fn lines(&self) -> Lines {
         Lines::for_plates(self.plates())
     }
     pub fn live_rods(&self) -> [[bool; COLS]; ROWS] {
-        self.cells.map(|row| row.map(|v| v == Cell::Rod))
+        self.cells.map(|row| row.map(Cell::wears))
     }
 }
 
 pub fn rates(layout: &Layout, live: &[[bool; COLS]; ROWS], mode: Mode) -> Rates {
     let mut res = Rates::default();
-    let active = |x: usize, y: usize| layout.cells[x][y] == Cell::Rod && live[x][y];
+    let active = |x: usize, y: usize| layout.cells[x][y].is_rod() && live[x][y];
     let is_sink = |&(x, y): &(usize, usize)| layout.cells[x][y] == Cell::Sink;
     for r in 0..ROWS {
         for c in 0..COLS {
@@ -70,8 +103,25 @@ pub fn rates(layout: &Layout, live: &[[bool; COLS]; ROWS], mode: Mode) -> Rates 
             let m = neighbors(r, c)
                 .filter(|&(x, y)| layout.cells[x][y] == Cell::Moderator)
                 .count() as u64;
-            res.rod_power[r][c] = 20 + 10 * k + 5 * m;
-            res.rod_heat[r][c] = 12 * (1 + k);
+            let count = |kind| {
+                neighbors(r, c)
+                    .filter(|&(x, y)| layout.cells[x][y] == kind)
+                    .count() as u64
+            };
+            let g = count(Cell::Graphite);
+            let held = count(Cell::ControlHafnium)
+                + neighbors(r, c)
+                    .filter(|&(x, y)| layout.cells[x][y] == Cell::ControlBoron && live[x][y])
+                    .count() as u64;
+            let base = if layout.cells[r][c] == Cell::ZircRod {
+                ZIRC_ROD_POWER
+            } else {
+                STEEL_ROD_POWER
+            };
+            res.rod_power[r][c] = (base + 10 * k + 5 * m + 8 * g).saturating_sub(3 * held);
+            res.rod_heat[r][c] = (12 * (1 + k) + 2 * g)
+                .saturating_sub(6 * held)
+                .max(CONTROLLED_HEAT_FLOOR);
             res.power_x2 += res.rod_power[r][c] * mode.factor();
             let heat = res.rod_heat[r][c] * 12 * mode.factor();
             let sinks = neighbors(r, c).filter(is_sink).count() as u64;

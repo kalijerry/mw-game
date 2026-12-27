@@ -30,6 +30,7 @@ impl Content {
             bus: vec![],
             liquids: vec![],
             races: vec![],
+            drought: None,
             heat_sources: vec![],
             vents: vec![],
             manual: vec![],
@@ -63,6 +64,7 @@ impl Content {
         out.lines.mechanical(&d.shafts, &d.gearboxes, &block)?;
         out.lines.motors(&d.motors, &d.hot_machines, &block)?;
         out.lines.plating(&d.baths, &d.bath_parts, &block)?;
+        out.lines.tooling(&d.tools, &block)?;
         for g in &d.generators {
             let fuel = match &g.fuel {
                 None => None,
@@ -101,11 +103,21 @@ impl Content {
             .iter()
             .map(|n| block(n))
             .collect::<Result<_, _>>()?;
-        for (list, lined) in [(&d.earth_races, false), (&d.lined_races, true)] {
+        for (list, kind) in [
+            (&d.earth_races, mw_machine::RaceBlock::Earth),
+            (&d.lined_races, mw_machine::RaceBlock::Lined),
+            (&d.reservoirs, mw_machine::RaceBlock::Pond),
+        ] {
             for name in list {
-                out.races.push((block(name)?, lined));
+                out.races.push((block(name)?, kind));
             }
         }
+        out.drought = d.drought.map(|r| mw_machine::Drought {
+            after_ms: r.after_minutes * 60_000,
+            pond_ms: r.pond_minutes * 60_000,
+            max_ponds: r.max_ponds,
+            percent: r.percent,
+        });
         for t in &d.transformers {
             out.transformers.push((block(&t.block)?, t.high_tier));
         }
@@ -150,7 +162,9 @@ impl Content {
                 list.extend(machine_recipes(recipes, extra, m.tier)?);
             }
             for (n, r) in d.fluid_recipes.iter().enumerate() {
-                if r.station != m.station
+                // 并行控制器顶几种工位（`also`），那几种的带流体配方也要接。
+                let here = r.station == m.station || m.also.contains(&r.station);
+                if !here
                     || m.tier < r.min_tier
                     || !crate::content_unmade::known(r, items, &mut out.unmade)
                 {

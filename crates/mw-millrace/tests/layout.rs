@@ -1,4 +1,4 @@
-use mw_millrace::{solve, Cell, Pos, Supply, MAX_OUTPUT};
+use mw_millrace::{solve, Cell, Drought, Pos, Supply, MAX_OUTPUT};
 use std::collections::BTreeMap;
 
 fn lined(springs: u8) -> Cell {
@@ -57,4 +57,29 @@ fn a_side_branch_takes_water_from_the_wheel_below() {
     map.insert([1, 1, 1], lined(0));
     let shared = solve(&map)[&[2, 0, 0]];
     assert_eq!(shared.flow * 2, alone.flow);
+}
+
+#[test]
+fn reservoirs_upstream_put_off_the_dry_spell() {
+    let rule = Drought {
+        after_ms: 1_000,
+        pond_ms: 100,
+        max_ponds: 12,
+        percent: 50,
+    };
+    let run = |second: Cell| {
+        let cells = BTreeMap::from([
+            ([0, 1, 0], Cell::Lined { springs: 2 }),
+            ([1, 1, 0], second),
+            ([2, 0, 0], Cell::Wheel),
+        ]);
+        solve(&cells)[&[2, 0, 0]]
+    };
+    let plain = run(Cell::Lined { springs: 0 });
+    let held = run(Cell::Pond { springs: 0 });
+    assert_eq!((plain.ponds, held.ponds), (0, 1));
+    assert_eq!(rule.output(plain, 1_000), plain.output());
+    assert_eq!(rule.output(plain, 1_001), plain.output() / 2);
+    assert_eq!(rule.output(held, 1_100), held.output());
+    assert_eq!(rule.output(held, 1_101), held.output() / 2);
 }
