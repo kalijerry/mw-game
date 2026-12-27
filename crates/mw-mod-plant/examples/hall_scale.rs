@@ -50,6 +50,7 @@ fn catalog() -> Catalog {
             produces: true,
         }],
         devices: vec![DeviceSpec {
+            also: Vec::new(),
             hall: 0,
             model: "etcher".into(),
             recipe: Recipe {

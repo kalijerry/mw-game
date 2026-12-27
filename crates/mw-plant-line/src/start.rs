@@ -1,14 +1,15 @@
 //! 每刻开头：各工位组轮流开工，领料并预留出库空间。
 
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
-use crate::group::{Cohort, DeviceKey, Group, GroupId};
+use crate::group::{Cohort, DeviceKey, GroupId};
 use crate::ledger::{add, take, Res, Stock};
 use crate::line::{Conditions, Line};
 use crate::progress::push;
 
 /// 本刻可开工的组：最小设备坐标、组身份、单批产出。
-type Open = (DeviceKey, GroupId, Vec<(Res, u64)>);
+type Open = (DeviceKey, Reverse<u32>, GroupId, Vec<(Res, u64)>);
 
 impl Line {
     /// 一种货的缓冲上限。
@@ -30,8 +31,9 @@ impl Line {
     }
 
     /// 本刻还能为这个组开几批（只看空闲台数、库存与出库空间）。
-    fn fits(&self, group: &Group, outputs: &[(Res, u64)]) -> u64 {
-        let mut n = group.devices() - group.busy().min(group.devices());
+    fn fits(&self, id: &GroupId, outputs: &[(Res, u64)]) -> u64 {
+        let group = &self.groups[id];
+        let mut n = self.free(id, group);
         for (res, k) in group.inputs() {
             let have = self.ledger.stock.get(&res).copied().unwrap_or(0);
             n = n.min(have / k.max(1));
@@ -72,7 +74,8 @@ impl Line {
                 if self.glut(&outputs) {
                     return None;
                 }
-                Some((*group.devices.first()?, id.clone(), outputs))
+                let first = *group.devices.first()?;
+                Some((first, Reverse(id.recipe), id.clone(), outputs))
             })
             .collect();
         order.sort();
@@ -80,11 +83,11 @@ impl Line {
         loop {
             let mut any = false;
             let rounds = self.whole_rounds(&order);
-            for (i, (_, id, outputs)) in order.iter().enumerate() {
+            for (i, (_, _, id, outputs)) in order.iter().enumerate() {
                 let n = if rounds > 0 {
-                    rounds.min(self.fits(&self.groups[id], outputs))
+                    rounds.min(self.fits(id, outputs))
                 } else {
-                    self.fits(&self.groups[id], outputs).min(1)
+                    self.fits(id, outputs).min(1)
                 };
                 if n > 0 {
                     self.commit(id, outputs, n);
@@ -103,9 +106,13 @@ impl Line {
         let mut need = BTreeMap::<Res, u64>::new();
         let mut space = BTreeMap::<Res, u64>::new();
         let mut rounds = u64::MAX;
-        for (_, id, outputs) in order {
+        for (_, _, id, outputs) in order {
             let group = &self.groups[id];
-            let own = self.fits(group, outputs);
+            // 共用工位的几组抢同一批设备，只能逐批开。
+            if group.setup_ms > 0 {
+                return 0;
+            }
+            let own = self.fits(id, outputs);
             if own == 0 {
                 continue;
             }
@@ -143,6 +150,12 @@ impl Line {
         for &(res, k) in outputs {
             add(&mut self.ledger.reserved, res, k * n);
         }
+        let switched = group.setup_ms > 0
+            && self
+                .last
+                .insert(id.model.clone(), id.recipe)
+                .is_some_and(|last| last != id.recipe);
+        let setup_ms = if switched { group.setup_ms } else { 0 };
         push(
             &mut group.running,
             Cohort {
@@ -150,6 +163,7 @@ impl Line {
                 progress_ms: 0,
                 count: n,
                 outputs: outputs.to_vec(),
+                setup_ms,
             },
         );
     }

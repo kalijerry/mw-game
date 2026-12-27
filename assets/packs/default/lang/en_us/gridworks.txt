@@ -1,2 +1,13 @@
 ui.site.act.print_gridworks_hall = Plan: grid works
 ui.source.gridworks = Grid works
+play.grid.commissioning = Stringing and testing {pct}% ({length} blocks, {towers} towers)
+play.grid.live = Line energized ({length} blocks, {towers} towers)
+play.grid.ring = Two circuits live: either can carry alone
+play.grid.single = Single circuit: one break cuts the far end
+play.grid.no_gantry = No terminal tower straight ahead within 4 blocks
+play.grid.no_switchgear = Switchgear missing behind the bay
+play.grid.no_transformer = Transformer missing behind the switchgear
+play.grid.blocked = Inspection aisle beside the bay is blocked
+play.grid.broken = Line breaks at the tower at {x}, {y}, {z}: span too long, misaligned or needs a corner tower
+play.grid.no_far_bay = No bay beyond the end tower at {x}, {y}, {z}
+play.grid.far_bay = The far bay at {x}, {y}, {z} is not laid out right

@@ -1,5 +1,7 @@
 //! 哪些页面换成控制台版面，以及各自的状态行、多选一、量条和格子件数从哪读。
 
+use super::control_room;
+
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
 pub(in super::super) struct Choice {
     pub(super) caption: &'static str,
@@ -158,6 +160,7 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
     match kind {
         "quantum_cabinet" | "quantum_annealer" => Some(&QUANTUM),
         "gravity_press" => Some(&GRAVITY),
+        "control_room" => Some(&control_room::SPEC),
         "generator" => Some(&GENERATOR),
         "sewing" => Some(&SEWING),
         "enrich" => Some(&ENRICH),

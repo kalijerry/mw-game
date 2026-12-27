@@ -77,6 +77,18 @@ def resist_stripper():
     return rig((4, 3, 2), group(solids), rest, basket, lamp(56, 44, 26))
 
 
-RIGS = {"wafer_gauge": wafer_gauge, "trim_etcher": trim_etcher, "resist_stripper": resist_stripper, "mask_cleaner": mask_cleaner, "burn_in_oven": burn_in_oven, "chip_sorter": chip_sorter}
-BLOCKS = {"wafer_gauge_t5": "wafer_gauge", "trim_etcher_t5": "trim_etcher", "resist_stripper_t5": "resist_stripper", "mask_cleaner_t5": "mask_cleaner", "burn_in_oven_t5": "burn_in_oven", "chip_sorter_t5": "chip_sorter"}
+def layer_etcher():
+    """A low chamber with a loading slot and a row of windows. 3 x 3 x 2."""
+    solids = [
+        *cabinet(0, 0, 4, 48, 14, 30), box(4, 14, 8, 44, 30, 28, "steel"),
+        *[box(8 + 12 * k, 18, 7.4, 17 + 12 * k, 26, 8, "screen", glow=True) for k in range(3)],
+        box(10, 30, 12, 38, 34, 24, "white"),
+    ]
+    glow = group([box(8 + 12 * k, 18, 7.2, 17 + 12 * k, 20, 7.4, "violet", glow=True) for k in range(3)], when=RUN)
+    rest = group([box(36, 34, 20, 44, 40, 26, "bright")])
+    return rig((3, 3, 2), group(solids), rest, glow, lamp(42, 30, 26))
+
+
+RIGS = {"layer_etcher": layer_etcher, "wafer_gauge": wafer_gauge, "trim_etcher": trim_etcher, "resist_stripper": resist_stripper, "mask_cleaner": mask_cleaner, "burn_in_oven": burn_in_oven, "chip_sorter": chip_sorter}
+BLOCKS = {"layer_etcher_t5": "layer_etcher", "wafer_gauge_t5": "wafer_gauge", "trim_etcher_t5": "trim_etcher", "resist_stripper_t5": "resist_stripper", "mask_cleaner_t5": "mask_cleaner", "burn_in_oven_t5": "burn_in_oven", "chip_sorter_t5": "chip_sorter"}
 CELLS = "shape"

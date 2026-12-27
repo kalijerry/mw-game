@@ -14,6 +14,7 @@
 mod group;
 mod ledger;
 mod line;
+mod pool;
 mod progress;
 mod save;
 mod start;

@@ -51,6 +51,7 @@ mw-mod-bioprocess = { path = "../mw-mod-bioprocess" }
 mw-mod-contract = { path = "../mw-mod-contract" }
 mw-mod-utility = { path = "../mw-mod-utility" }
 mw-mod-highbay = { path = "../mw-mod-highbay" }
+mw-mod-gridline = { path = "../mw-mod-gridline" }
 mw-mod-tether = { path = "../mw-mod-tether" }
 mw-plant-hall = { path = "../mw-plant-hall" }
 mw-plant-line = { path = "../mw-plant-line" }
