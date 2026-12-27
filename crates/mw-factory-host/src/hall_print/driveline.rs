@@ -1,5 +1,5 @@
 //! 传动总装厂：热加工在西北角，箱体和总装两个长件工位在南排连成一线；
-//! 齿轮和跑合这两个怕振的工位放在东头，离模锻压力线十格以上。进出料和流体在南墙，接电在东墙。
+//! 齿轮和跑合这两个怕振的工位放在东头，离模锻压力线十格以上。十二个进料口（一口一样料）、出料口和流体口在南墙，接电在东墙。
 
 use super::{HallPrint, PrintCell};
 
@@ -32,14 +32,20 @@ pub(super) const DRIVELINE_HALL: HallPrint = HallPrint {
         ([9, 1, 14], "port_item_in"),
         ([11, 1, 14], "port_item_in"),
         ([13, 1, 14], "port_item_in"),
-        ([15, 1, 14], "port_item_out"),
-        ([17, 1, 14], "port_item_out"),
-        ([19, 1, 14], "port_fluid_in_t4"),
-        ([21, 1, 14], "port_fluid_in_t4"),
-        ([23, 1, 14], "port_fluid_out_t4"),
-        ([25, 1, 14], "port_fluid_out_t4"),
-        ([28, 1, 14], "cleanroom_door"),
-        ([28, 2, 14], "cleanroom_door"),
+        ([15, 1, 14], "port_item_in"),
+        ([17, 1, 14], "port_item_in"),
+        ([19, 1, 14], "port_item_in"),
+        ([21, 1, 14], "port_item_in"),
+        ([23, 1, 14], "port_item_in"),
+        ([25, 1, 14], "port_item_in"),
+        ([27, 1, 14], "port_item_out"),
+        ([29, 1, 14], "port_item_out"),
+        ([31, 1, 14], "port_fluid_in_t4"),
+        ([33, 1, 14], "port_fluid_in_t4"),
+        ([35, 1, 14], "port_fluid_out_t4"),
+        ([37, 1, 14], "port_fluid_out_t4"),
+        ([40, 1, 14], "cleanroom_door"),
+        ([40, 2, 14], "cleanroom_door"),
         ([43, 1, 2], "port_energy_t4"),
         ([43, 1, 4], "port_energy_t4"),
         ([43, 1, 8], "port_energy_t4"),
