@@ -13,6 +13,7 @@ fn every_acid_chain_product_is_reachable_from_world_materials() {
         "ammonia",
         "nitric_acid",
         "spent_acid",
+        "hydrochloric_acid",
     ] {
         assert!(fluids.contains(f), "做不出 {f}");
     }

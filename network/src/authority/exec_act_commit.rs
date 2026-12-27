@@ -224,11 +224,11 @@ pub(super) fn tune(
     views: &BaseViews<'_>,
     player: u64,
     action: &Action,
-    world: DigWorld,
+    world: &DigWorld,
     state: &mut DigState,
 ) -> Option<DigTuning> {
     match action {
-        Action::Break { pos, .. } => plan_dig(views, player, *pos, &world, state),
+        Action::Break { pos, .. } => plan_dig(views, player, *pos, world, state),
         _ => None,
     }
 }

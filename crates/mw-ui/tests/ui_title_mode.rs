@@ -44,6 +44,7 @@ fn create_page_picks_creative_mode_shows_note_and_resets() {
             creative: true,
             flat: false,
             packs: PackSelection::default(),
+            light: false,
         }]
     );
 
@@ -73,13 +74,14 @@ fn keyboard_toggles_creative_mode_on_sandbox_host() {
     let mut t = Title::new((520.0, 340.0), Settings::default(), false)
         .with_available_packs(PackSelection::sandbox_only());
     t.event(&UiEvent::Key(Key::Enter));
-    // 焦点顺序：0=模式，1=世界类型，2=地形，3=创建，4=返回；从 None 连续上移 4 次落到 0。
+    // 焦点顺序：0=版本，1=模式，2=世界类型，3=地形，4=创建，5=返回；从 None 连续上移 4 次落到 1。
     for key in [
         Key::Up,
         Key::Up,
         Key::Up,
         Key::Up,
         Key::Enter,
+        Key::Up,
         Key::Up,
         Key::Up,
     ] {
@@ -93,6 +95,7 @@ fn keyboard_toggles_creative_mode_on_sandbox_host() {
             creative: true,
             flat: false,
             packs: PackSelection::sandbox_only(),
+            light: false,
         }]
     );
 }
@@ -124,4 +127,40 @@ fn creative_mode_combines_with_superflat_and_expedition() {
             ..
         }]
     ));
+}
+
+/// 版本默认完整版；切到轻量版后带上工厂，关掉工厂退回完整版。
+#[test]
+fn edition_defaults_to_full_and_light_keeps_the_factory() {
+    use mw_ui::{Key, PackSelection, Settings, Title, TitleAction, UiEvent};
+    let all = PackSelection {
+        factory: true,
+        vault: true,
+        farm: true,
+        husbandry: true,
+        combat: true,
+    };
+    let mut title = Title::new((640., 480.), Settings::default(), false).with_available_packs(all);
+    title.event(&UiEvent::Key(Key::Enter));
+    let press = |title: &mut Title, key| title.event(&UiEvent::Key(key));
+    let made = |actions: Vec<TitleAction>| match &actions[..] {
+        [TitleAction::CreateWorld { light, packs, .. }] => (*light, packs.factory),
+        other => panic!("expected CreateWorld, got {other:?}"),
+    };
+    // 焦点 0 是版本，4 是工厂开关，9 是创建，10 是返回。
+    let down = |title: &mut Title, times: usize| {
+        for _ in 0..times {
+            title.event(&UiEvent::Key(Key::Down));
+        }
+    };
+    // None → 9（创建）起步，再两步到 0（版本）。
+    down(&mut title, 3);
+    press(&mut title, Key::Enter);
+    down(&mut title, 9);
+    assert_eq!(made(press(&mut title, Key::Enter)), (true, true));
+    // 9 → 4（工厂）。
+    down(&mut title, 6);
+    press(&mut title, Key::Enter);
+    down(&mut title, 5);
+    assert_eq!(made(press(&mut title, Key::Enter)), (false, false));
 }

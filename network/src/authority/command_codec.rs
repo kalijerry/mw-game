@@ -8,6 +8,9 @@ use actor::{actor_cmd, decode_actor};
 use anyhow::{bail, ensure, Context, Result};
 mod decode;
 
+/// 连锁挖掘的命令编号。
+const CHAIN_TAG: u8 = 34;
+
 impl AuthorityCommand {
     /// 编码为规范小端载荷字节。
     pub fn encode(&self) -> Result<Vec<u8>> {
@@ -32,6 +35,17 @@ impl AuthorityCommand {
                 expect_chunk_rev,
             } => {
                 let mut out = vec![2];
+                cells::put(&mut out, *pos);
+                out.push(*face);
+                out.extend_from_slice(&expect_chunk_rev.to_le_bytes());
+                Ok(out)
+            }
+            Self::BreakChain {
+                pos,
+                face,
+                expect_chunk_rev,
+            } => {
+                let mut out = vec![CHAIN_TAG];
                 cells::put(&mut out, *pos);
                 out.push(*face);
                 out.extend_from_slice(&expect_chunk_rev.to_le_bytes());

@@ -37,6 +37,12 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "compute_unit",
         // 硝化中间体：化工控制器按流体配方产出。
         "nitro_compound",
+        // 钛、硅提纯链的中间料：只由流体配方产出，整条链另见 refining_chain。
+        "titanium_sponge",
+        "magnesium",
+        "magnesium_chloride",
+        "raw_silicon",
+        "polysilicon",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。

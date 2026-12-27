@@ -13,6 +13,12 @@ impl Headless {
         done.map_err(|e| format!("{e:#}"))
     }
 
+    /// 给进程内服务换上连锁挖掘规则；画面那边用 `VoxelGame::set_chain_rules` 设同一份。
+    pub fn set_chain_rules(&self, rules: mw_play::ChainRules) -> Result<(), String> {
+        let set = self.auth.set_chain_rules(rules);
+        set.map_err(|e| format!("{e:#}"))
+    }
+
     /// 向服务端要一次机器内容。
     pub fn query_machine(&mut self, pos: [Coord; 3]) {
         self.machine = None;

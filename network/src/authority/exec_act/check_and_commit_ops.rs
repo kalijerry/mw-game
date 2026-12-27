@@ -2,11 +2,13 @@
 
 use super::*;
 
+mod chain;
+
 pub(super) fn check_and_commit(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
     who: (PlayerId, OpId, u64, Digest),
-    cmd: &AuthorityCommand,
+    (cmd, chain): (&AuthorityCommand, bool),
     dug: &mut Option<mw_actions::enchant::DigTuning>,
 ) -> Result<CommandReceipt> {
     if let Some(done) = super::super::voyage::use_block(st, ticket, who, cmd)? {
@@ -26,6 +28,10 @@ pub(super) fn check_and_commit(
         .ok_or_else(|| anyhow!("player missing"))?;
     let mut expect = Vec::new();
     let mut drops = DropsSnap::new(None, st.world.revision(DROPS_ID).unwrap_or(0));
+    let picked = match *cmd {
+        AuthorityCommand::Break { pos, .. } if chain => chain::pick(st, ticket, player, pos),
+        _ => None,
+    };
     // 目标区块、请求动作与需要拷贝的方块范围。
     let (action, chunk, cells) = match *cmd {
         AuthorityCommand::Break {
@@ -122,7 +128,10 @@ pub(super) fn check_and_commit(
             let joined =
                 held.and_then(|h| super::super::line_join::of_use(snapshot, table, &action, h));
             let what = (held, joined);
-            super::super::act_window::around(snapshot, table, &st.chunk_revs, (&cells, feet), what)
+            // 连锁带出的格子不过触达，只要拷进视图。
+            let more = picked.iter().flat_map(|p| p.cells.iter().copied());
+            let all: Vec<_> = cells.iter().copied().chain(more).collect();
+            super::super::act_window::around(snapshot, table, &st.chunk_revs, (&all, feet), what)
         }
     };
     let boxes = st.chests.snap_at(&cells, st.world.now_ms());
@@ -219,7 +228,7 @@ pub(super) fn check_and_commit(
         recipes: st.players.recipes.clone(),
     };
     let tuning =
-        super::super::exec_act_commit::tune(&views, player.0, &req.action, world, &mut dig);
+        super::super::exec_act_commit::tune(&views, player.0, &req.action, &world, &mut dig);
     let mut outcome = match run_base_dig(&views, &req, tuning.as_ref()) {
         Ok(outcome) => outcome,
         Err(r) => {
@@ -236,6 +245,21 @@ pub(super) fn check_and_commit(
     };
     let asked = (&views, &terrain);
     let break_hook = hooks::on_break(st, asked, &req, tuning.as_ref(), &mut outcome)?;
+    // 玩法包接管了点中格时不连锁。
+    let extended = match (&picked, req.action.clone()) {
+        (Some(p), Action::Break { pos, face }) if break_hook.taken.is_none() => {
+            let ask = mw_actions::chain::Request {
+                player: player.0,
+                origin: pos,
+                face,
+                cells: &p.cells,
+                spent: tuning.as_ref().map(|t| t.wear()),
+                world: &world,
+            };
+            mw_actions::chain::extend(&views, ask, &mut dig, &mut outcome.stages)
+        }
+        _ => Vec::new(),
+    };
     super::super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;
     if matches!(req.action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
@@ -248,6 +272,9 @@ pub(super) fn check_and_commit(
         .map_or((None, None), |(lines, fx)| (lines, Some(fx)));
     let parts = (chunk, outcome.stages, outcome.handoff);
     let receipt = commit_stages(st, who, cmd, parts, extra)?;
+    if let Some(p) = &picked {
+        chain::settle(st, player, p, &extended);
+    }
     if let Some(effects) = effects {
         effects.finish(st)?;
     }
