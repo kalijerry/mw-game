@@ -15,3 +15,22 @@ fn every_modelled_machine_has_all_four_facings() {
         .collect();
     assert!(flat.is_empty(), "缺朝向：{flat:?}");
 }
+
+/// 朝哪边摆都要能右键开窗、放料。
+#[test]
+fn a_window_machine_is_usable_whichever_way_it_faces() {
+    let blocks = mw_play::default_blocks().unwrap();
+    let mut dead = Vec::new();
+    for name in mw_content::shell_window_blocks().unwrap() {
+        if !blocks.lookup(&name).is_some_and(|id| blocks.is_usable(id)) {
+            continue;
+        }
+        for facing in ["east", "south", "west"] {
+            let turned = format!("{name}:{facing}");
+            if blocks.lookup(&turned).is_some_and(|id| !blocks.is_usable(id)) {
+                dead.push(turned);
+            }
+        }
+    }
+    assert!(dead.is_empty(), "右键没反应：{dead:?}");
+}
