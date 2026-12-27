@@ -1,6 +1,6 @@
 //! 站点页的事件处理：键盘焦点、滚轮翻页、滚动条拖拽、蓝图控件与按钮命中。
 
-use super::{blueprint, general, power_layout, trade, SiteLayout, SiteScreen, SiteView};
+use super::{blueprint, console, general, power_layout, trade, SiteLayout, SiteScreen, SiteView};
 use crate::action::UiAction;
 use crate::input::{Button, Key, UiEvent};
 use crate::ui_audio::UiSound;
@@ -8,17 +8,27 @@ use crate::ui_audio::UiSound;
 impl SiteScreen {
     fn move_focus(&mut self, delta: isize) {
         let count = self.buttons.len() + 1;
-        let next = match self.focus {
+        let mut next = match self.focus {
             None if delta >= 0 => 0,
             None => count - 1,
             Some(i) => (i as isize + delta).rem_euclid(count as isize) as usize,
         };
+        // 控制台版面另一页的按钮看不见，焦点跳过它们。
+        if matches!(self.view, SiteView::Console(_)) {
+            for _ in 0..count {
+                if self.button_rect(next).w > 0.0 {
+                    break;
+                }
+                next = (next as isize + delta.signum()).rem_euclid(count as isize) as usize;
+            }
+        }
         self.focus = Some(next);
     }
 
     fn scroll(&mut self, by: i64) {
         match &self.view {
             SiteView::Blueprint(v) => blueprint::scroll(self, v.notes.len() + v.items.len(), by),
+            SiteView::Console(_) => {}
             SiteView::General(_) => {
                 let max = self.rows.len().saturating_sub(self.shown) as i64;
                 self.first = (self.first as i64 + by).clamp(0, max) as usize;
@@ -86,6 +96,10 @@ impl SiteScreen {
                         self.sounds.push(sound);
                         return vec![];
                     }
+                }
+                if console::click_tab(self) {
+                    self.sounds.push(UiSound::Click);
+                    return vec![];
                 }
                 let (x, y) = self.pointer;
                 if self.layout_kind() == SiteLayout::General
