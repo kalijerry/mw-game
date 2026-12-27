@@ -1,0 +1,65 @@
+"""完整版内容总表和体量统计的测试。"""
+
+import copy
+import unittest
+
+import volume_stats as stats
+import volume_table as table
+
+
+class TableTest(unittest.TestCase):
+    def test_table_is_fresh_and_large_enough(self):
+        self.assertEqual(table.main(["--check"]), 0)
+
+    def test_bad_rows_are_named(self):
+        row = copy.deepcopy(table.load()[0])
+        self.assertEqual(table.inspect(row), [])
+        row["blocks"][0]["state"] = "差不多"
+        row["blocks"][1]["issue"] = None
+        row["blocks"][2]["quests"].pop("plant")
+        self.assertEqual(len(table.inspect(row)), 3)
+
+    def test_hours_follow_quest_kinds(self):
+        block = {"quests": {"step": 3, "process": 4, "line": 1, "plant": 1}}
+        self.assertEqual(table.quests(block), 9)
+        self.assertEqual(table.hours(block), 1 + 5 + 4 + 10)
+
+
+class StatsTest(unittest.TestCase):
+    TEXT = "\n".join(
+        [
+            "item\tiron_ore\t铁矿\tMaterial",
+            "item\tiron_ingot\t铁锭\tMaterial",
+            "item\tcopper_plate\t铜板\tMaterial",
+            "item\tiron_plate\t铁板\tMaterial",
+            "item\tpress_t3\t冲压机\tDevice",
+            "item\tghost\t拿不到\tMaterial",
+            "source\tiron_ore\tWorld\t",
+            "step\tfurnace\tiron_ore\t\tiron_ingot\t",
+            "step\tworkbench\tiron_ingot\t\tpress_t3\t",
+            "step\tpress_t3\tiron_ingot\t\tiron_plate\t",
+            "step\tpress_t3\tiron_ingot\t\tcopper_plate\t",
+            "step\tpress_t3\tghost\t\tghost\t",
+        ]
+    )
+
+    def test_reachability_and_eras(self):
+        text = self.TEXT.replace("step\tfurnace", "step\thand")
+        data = stats.read(text)
+        have, _ = stats.eras(*data)
+        self.assertEqual(have["iron_ingot"], 2)
+        self.assertEqual(have["iron_plate"], 3)
+        self.assertEqual([row[0] for row in stats.missing(*data)], ["ghost"])
+
+    def test_material_swaps_count_once(self):
+        data = stats.read(self.TEXT.replace("step\tfurnace", "step\thand"))
+        steam = stats.summary(*data)[3]
+        self.assertEqual(steam, [3, 3, 2])
+
+    def test_missing_station_blocks_the_chain(self):
+        have, _ = stats.eras(*stats.read(self.TEXT))
+        self.assertNotIn("iron_ingot", have)
+
+
+if __name__ == "__main__":
+    unittest.main()

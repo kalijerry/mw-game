@@ -1,0 +1,152 @@
+"""统计当前内容体量：生存里拿得到多少物品、有多少道工序，按时代列出，并列出拿不到的物品。
+
+先导出，再统计：
+    cd client && cargo run --locked -p mw-play --features factory --example content_volume > /tmp/volume.tsv
+    python3 -B tools/volume_stats.py /tmp/volume.tsv             # 各时代的物品、工序和新做法
+    python3 -B tools/volume_stats.py /tmp/volume.tsv --missing   # 逐件列出拿不到的物品
+
+时代按配方粗分：取全部投入、工位和产物里最高的一档；主金属按时代表直接指定。
+"新做法"把档位和材料名抹掉后去重，只换材料或档位的配方不重复计。
+"""
+
+from collections import Counter, namedtuple
+from pathlib import Path
+import re
+import sys
+
+ERAS = ("石器", "青铜", "铁器", "蒸汽", "电气", "信息", "智能", "超越")
+HAND = ("hand", "workbench")
+# 主金属和关键原料属于哪个时代（时代表的约定，配方推不出来）。
+FIXED = {
+    "ingot_bronze": 1, "iron_ingot": 2, "ingot_steel": 3, "ingot_brass": 3,
+    "ingot_aluminum": 4, "ingot_titanium": 5, "boule_silicon": 5,
+    "ingot_tungsten": 6, "ingot_platinum": 7,
+}
+# 由地形矿脉或巨构直接给出的原料：来源表没有登记，或登记了但看不出时代。
+WORLD = {
+    "tin_ore": 0, "zinc_ore": 0, "nickel_ore": 0, "ore_tungsten": 6, "stellar_particle": 7,
+    "vault_ore_resonite": 5, "vault_ore_resonite_charged": 5,
+}
+MATERIALS = frozenset(
+    "iron copper bronze steel aluminum titanium tungsten platinum tin zinc nickel gold silver lead "
+    "chrome chromium brass stellar_alloy stellar stainless wood stone leather oak birch spruce pine "
+    "redwood resin red blue green yellow white black orange purple cyan pink gray brown lime magenta "
+    "silicon electrum uranium steam solder nichrome".split()
+)
+Step = namedtuple("Step", "station items fluids out out_fluids")
+
+
+def keys(text):
+    return tuple(k for k in text.split(",") if k)
+
+
+def read(text):
+    """返回（物品键 → 名称与类别，工序，来源）。来源也写成没有工位的工序。"""
+    items, steps, sources = {}, [], []
+    for line in text.splitlines():
+        kind, *cells = line.split("\t")
+        if kind == "item":
+            items[cells[0]] = (cells[1], cells[2])
+        elif kind == "source":
+            sources.append(Step(None, keys(cells[2]), (), (cells[0],), ()))
+        elif kind == "step":
+            station, *rest = cells
+            steps.append(Step(None if station in HAND else station, *map(keys, rest)))
+        else:
+            raise ValueError(f"看不懂的行：{line}")
+    return items, steps, sources
+
+
+def tier(key):
+    found = re.search(r"_t(\d)", key or "")
+    return int(found.group(1)) if found else 0
+
+
+def eras(items, steps, sources):
+    """反复推演到不再变化，返回（物品 → 时代，流体 → 时代）；不在表里的就是拿不到。"""
+    have = {k: v for k, v in WORLD.items() if k in items}
+    fluids = {"water": 0}
+    changed = True
+    while changed:
+        changed = False
+        for step in steps + sources:
+            need = needs(step, have, fluids)
+            if need is None:
+                continue
+            for key in step.out:
+                era = FIXED.get(key, max(need, tier(key)))
+                if key in items and key not in WORLD and have.get(key, 99) > era:
+                    have[key], changed = era, True
+            for key in step.out_fluids:
+                if fluids.get(key, 99) > need:
+                    fluids[key], changed = need, True
+    return have, fluids
+
+
+def needs(step, have, fluids):
+    """这道工序最早能在哪个时代做；缺料时返回 None。"""
+    got = [have.get(k) for k in step.items] + [fluids.get(k) for k in step.fluids]
+    if step.station:
+        got += [have.get(step.station), tier(step.station)]
+    return None if None in got else max(got, default=0)
+
+
+def shape(key):
+    parts = re.sub(r"_t\d+", "_T", key or "手工").split("_")
+    return "_".join("M" if p in MATERIALS else p for p in parts)
+
+
+def template(step):
+    return (
+        shape(step.station),
+        tuple(sorted(map(shape, step.items + step.fluids))),
+        tuple(sorted(map(shape, step.out + step.out_fluids))),
+    )
+
+
+def summary(items, steps, sources):
+    """每个时代一行：（物品，工序，新做法）。新做法算在它最早出现的时代。"""
+    have, fluids = eras(items, steps, sources)
+    count = Counter(have.values())
+    rows = [[count[i], 0, 0] for i in range(len(ERAS))]
+    first = {}
+    for step in steps:
+        need = needs(step, have, fluids)
+        if need is None:
+            continue
+        out = [have[k] for k in step.out if k in have] + [fluids[k] for k in step.out_fluids]
+        era = max(out + [need])
+        rows[era][1] += 1
+        first[template(step)] = min(era, first.get(template(step), 99))
+    for era in first.values():
+        rows[era][2] += 1
+    return rows
+
+
+def missing(items, steps, sources):
+    have, _ = eras(items, steps, sources)
+    return [(key, *items[key]) for key in items if key not in have]
+
+
+def main(argv):
+    if not argv or argv[0].startswith("-"):
+        print(__doc__)
+        return 2
+    data = read(Path(argv[0]).read_text(encoding="utf-8"))
+    lost = missing(*data)
+    if "--missing" in argv:
+        for row in lost:
+            print("\t".join(row))
+        return 0
+    rows = summary(*data)
+    print("| 时代 | 拿得到的物品 | 工序 | 新做法 |\n| --- | ---: | ---: | ---: |")
+    for name, row in zip(ERAS, rows):
+        print(f"| {name} | {row[0]} | {row[1]} | {row[2]} |")
+    total = [sum(r[i] for r in rows) for i in range(3)]
+    print(f"| 合计 | {total[0]} | {total[1]} | {total[2]} |")
+    print(f"\n登记 {len(data[0])} 件，生存里拿不到 {len(lost)} 件。")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
