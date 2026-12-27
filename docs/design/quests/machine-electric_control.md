@@ -1,6 +1,6 @@
 # 电气时代：过滤与看管（machine:electric_control）
 
-共 10 个任务。本文件由任务数据生成，不要手改。
+共 12 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -14,3 +14,5 @@
 | machine:inline_recipe | 按配方放行 | machine:inline_regulator | 放置 inline_recipe_filter ×1 | copper_plate ×8 |
 | machine:cover_switch | 到数就停 | machine:cover_signal | 持有 cover_switch ×1 | 信号线 ×8 |
 | machine:control_hold | 产线联锁 | machine:console_alarm、machine:cover_switch | 交付 plate_aluminum ×96 | plate_rubber ×8 |
+| machine:stock_sensor | 不装面件也能读库存 | machine:cover_signal | 放置 sensor_stock ×1 | 信号线 ×16 |
+| machine:threshold_refill | 补到九成就停 | machine:stock_sensor、machine:cover_switch | 放置 threshold_switch ×1 | 信号线 ×16 |
