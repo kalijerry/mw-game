@@ -22763,7 +22763,8 @@
         "side": "tech_hull_port_link_violet",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_beam_target"
     },
     "base:iso_core_channel": {
       "emission": 0.35,
@@ -22773,7 +22774,8 @@
         "side": "tech_hull_port_ring_teal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_core_channel"
     },
     "base:iso_dispenser": {
       "emission": 0.35,
@@ -22783,7 +22785,8 @@
         "side": "tech_hull_control_press_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_dispenser"
     },
     "base:iso_hot_cell": {
       "emission": 0.35,
@@ -22793,7 +22796,8 @@
         "side": "tech_hull_machine_drop_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_hot_cell"
     },
     "base:iso_hot_cell_heavy": {
       "emission": 0.35,
@@ -22803,7 +22807,8 @@
         "side": "tech_hull_machine_drop_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_hot_cell_heavy"
     },
     "base:iso_manipulator": {
       "emission": 0.35,
@@ -22813,7 +22818,8 @@
         "side": "tech_hull_control_gear_violet",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_manipulator"
     },
     "base:iso_pool": {
       "emission": 0.35,
@@ -22823,7 +22829,8 @@
         "side": "tech_hull_port_drop_frost",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_pool"
     },
     "base:iso_target_press": {
       "emission": 0.35,
@@ -22833,7 +22840,8 @@
         "side": "tech_hull_control_press_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_target_press"
     },
     "base:isolation_pad": {
       "emission": 0.35,
