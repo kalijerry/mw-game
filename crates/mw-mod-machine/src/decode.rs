@@ -154,6 +154,7 @@ fn read_machine(r: &mut Reader<'_>) -> Result<SavedMachine, String> {
             warm_ms: 0,
             warm_odd: false,
             residue: None,
+            crowded: false,
             valve_open: false,
             tanks_in: Vec::new(),
             tanks_out: Vec::new(),

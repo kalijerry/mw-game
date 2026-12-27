@@ -147,6 +147,8 @@ pub const NO_RECIPE_IDLE: u8 = 30;
 pub const NO_HEAT_IDLE: u8 = 37;
 /// 只进不出的处理设备（火炬、废料处理炉、放汽阀）还没有东西送进来。
 pub const SINK_EMPTY_IDLE: u8 = 36;
+/// 危险工序旁边挤着别的机器。
+pub const CROWDED_IDLE: u8 = 38;
 
 #[cfg(test)]
 mod wait_tests;
