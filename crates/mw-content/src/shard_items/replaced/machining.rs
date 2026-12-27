@@ -32,17 +32,72 @@ const ROWS: &[Row] = &[
         ("motor_bearing", 4),
         &[("ball_bearing", 2), ("rod_steel", 1)],
     ),
+    // 配缸：不分组只能试着配，四对里废一对；卡规分好组，成批全能配上。
+    (
+        "fit_piston",
+        "assembler",
+        ("matched_piston", 3),
+        &[("ground_piston", 4), ("cylinder_liner", 4)],
+    ),
+    (
+        "sorted_fit_piston",
+        "assembler",
+        ("matched_piston", 16),
+        &[
+            ("ground_piston", 16),
+            ("cylinder_liner", 16),
+            ("limit_gauge", 1),
+        ],
+    ),
+    // 照标准件装蒸汽机、水泵和机车：板料省，不用齿轮。
+    (
+        "steam_engine_t1_precision",
+        "assembler",
+        ("steam_engine_t1", 1),
+        &[
+            ("iron_plate", 8),
+            ("matched_piston", 2),
+            ("standard_shaft", 2),
+            ("sleeve_bearing", 4),
+            ("standard_flange", 4),
+        ],
+    ),
+    (
+        "water_pump_t1_precision",
+        "assembler",
+        ("water_pump_t1", 1),
+        &[
+            ("iron_plate", 6),
+            ("matched_piston", 1),
+            ("standard_shaft", 1),
+            ("standard_flange", 4),
+        ],
+    ),
+    (
+        "rail_loco_steam_precision",
+        "assembler",
+        ("rail_loco_steam", 1),
+        &[
+            ("plate_brass", 16),
+            ("firebrick", 16),
+            ("matched_piston", 4),
+            ("standard_shaft", 4),
+            ("ball_bearing", 8),
+            ("standard_flange", 8),
+        ],
+    ),
 ];
 
 pub(super) fn add_machining(
     catalog: &mut Catalog,
     exists: &impl Fn(&str) -> bool,
 ) -> Result<(), DataError> {
-    let ready = ROWS
-        .iter()
-        .all(|(_, _, (out, _), inputs)| exists(out) && inputs.iter().all(|(item, _)| exists(item)));
-    if !ready {
-        return Ok(());
+    // 逐条看：轻量内容里没有机车时，其余照接。
+    for row in ROWS {
+        let (_, _, (out, _), inputs) = row;
+        if exists(out) && inputs.iter().all(|(item, _)| exists(item)) {
+            append_rows(catalog, std::slice::from_ref(row))?;
+        }
     }
-    append_rows(catalog, ROWS)
+    Ok(())
 }

@@ -656,6 +656,210 @@
         }
       ],
       "optional": true
+    },
+    {
+      "id": "machine:piston",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "车活塞再磨",
+        "en": "Pistons"
+      },
+      "desc": {
+        "zh": "车床车出活塞坯，磨床磨圆。活塞和缸套要成对才能用。",
+        "en": "Turn, then grind; a piston is only good with its liner."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "machine:grinder_g1"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:ground_piston",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:liner",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "钻缸套",
+        "en": "Cylinder liners"
+      },
+      "desc": {
+        "zh": "钻床把管子镗成缸套，孔径有大有小，要靠配。",
+        "en": "The drill bores pipe into liners of slightly varying size."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:drill_g1"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:cylinder_liner",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pipe",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:limit_gauge",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "做卡规",
+        "en": "Limit gauges"
+      },
+      "desc": {
+        "zh": "量块加钢杆磨成卡规，过端能进、止端进不去。",
+        "en": "Go and no-go ends ground against gauge blocks."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:gauge_block"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:limit_gauge",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:sorted_fit",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "分组配缸",
+        "en": "Sorted fitting"
+      },
+      "desc": {
+        "zh": "硬配四对废一对；先用卡规分组，十六对全能配上。",
+        "en": "Fitting by trial loses one in four; sorting keeps them all."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:piston",
+        "machine:liner",
+        "machine:limit_gauge"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "matched_piston",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:precision_engine",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "标准件装蒸汽机",
+        "en": "Engines from stock parts"
+      },
+      "desc": {
+        "zh": "缸塞副加标准轴和法兰装中型蒸汽机，省板料、不用齿轮。",
+        "en": "Stock parts build an engine with less plate and no gears."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "machine:sorted_fit",
+        "machine:shaft",
+        "machine:flange"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "steam_engine_t1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sleeve_bearing",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:precision_loco",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "标准件装机车",
+        "en": "Locomotive from stock parts"
+      },
+      "desc": {
+        "zh": "机车照标准件装，黄铜板省一半，轴承换成滚动的。",
+        "en": "Half the brass plate, and rolling bearings."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "machine:precision_engine",
+        "machine:ball_bearing"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "rail_loco_steam",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "firebrick",
+          "count": 8
+        }
+      ],
+      "optional": true
     }
   ]
 }
