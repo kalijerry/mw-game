@@ -262,3 +262,17 @@ fn catalyst_alloy_remelts_into_stellar_alloy() {
     let out = machine(&state, at("@hot_out"));
     assert_eq!(out.read().unwrap().output.count(ingot), 4);
 }
+
+#[test]
+fn packed_fuel_runs_the_middle_temperature_band() {
+    let mut state = built(&["molten"]);
+    give(&state, "@fuel_port", "star_fuel_depot", 12);
+    give(&state, "@item_in", "copper_ore", 2);
+    run(&mut state, 2);
+    assert_eq!(state.star_forges.reading(O).unwrap().level, 2);
+    let bytes = state.star_forges.save();
+    state.star_forges.load(&bytes).unwrap();
+    run(&mut state, 20);
+    assert_eq!(poured(&state, "@molten_out", "molten_copper"), 200);
+    assert_eq!(state.star_forges.reading(O).unwrap().level, 1);
+}
