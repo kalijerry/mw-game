@@ -1,6 +1,6 @@
 //! 货运车站的页面：线路号、发车间隔、对面车站、列车和装卸设备；停着时先说缺什么。
 //!
-//! 按钮键就是要发的设置文本（`rline:<号>`、`rslot:<秒>`），客户端原样发给车站。
+//! 按钮键就是要发的设置文本（`rline:`、`rslot:`、`rwait:`、`rpri:` 加数字），客户端原样发给车站。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_rail::{Stall as RailStall, StationView, LOCOS, MAX_LINE, WAGONS};
@@ -57,7 +57,7 @@ fn button(prefix: &str, n: u16) -> SiteAction {
 }
 
 /// 换线路号（前后各一号、前后各十号、停用）和换发车间隔的按钮。
-fn actions(line: u16, slot: u16) -> Vec<SiteAction> {
+fn actions(line: u16, slot: u16, full: bool, priority: bool) -> Vec<SiteAction> {
     let mut lines: Vec<u16> = [-10, -1, 1, 10]
         .into_iter()
         .filter_map(|step| line.checked_add_signed(step))
@@ -69,6 +69,10 @@ fn actions(line: u16, slot: u16) -> Vec<SiteAction> {
     let slots = SLOTS.into_iter().filter(|&s| line > 0 && s != slot);
     let mut out: Vec<SiteAction> = lines.into_iter().map(|n| button(LINE, n)).collect();
     out.extend(slots.map(|s| button(SLOT, s)));
+    if line > 0 {
+        out.push(button("rwait:", u16::from(!full)));
+        out.push(button("rpri:", u16::from(!priority)));
+    }
     out
 }
 
@@ -88,6 +92,15 @@ pub fn rail_page(view: &StationView) -> SitePage {
             s => text(s.to_string()),
         };
         row("rail_slot".into(), slot);
+        if view.full {
+            row("rail_rule".into(), SiteValue::Key("rail_wait_full".into()));
+        }
+        if view.priority {
+            row("rail_rule".into(), SiteValue::Key("rail_priority".into()));
+        }
+        if view.streak > 0 {
+            row("rail_streak".into(), text(view.streak.to_string()));
+        }
     }
     if let Some(p) = view.partner {
         let at = format!("{} {} {}", p[0], p[1], p[2]);
@@ -115,7 +128,7 @@ pub fn rail_page(view: &StationView) -> SitePage {
     SitePage {
         kind: "rail".into(),
         rows,
-        actions: actions(view.line, view.slot),
+        actions: actions(view.line, view.slot, view.full, view.priority),
     }
 }
 
@@ -124,7 +137,7 @@ mod tests {
     use super::*;
 
     fn keys(line: u16, slot: u16) -> Vec<String> {
-        let all = actions(line, slot);
+        let all = actions(line, slot, false, true);
         all.iter().map(|a| a.key.to_string()).collect()
     }
 
@@ -140,7 +153,9 @@ mod tests {
                 "rslot:0",
                 "rslot:30",
                 "rslot:120",
-                "rslot:300"
+                "rslot:300",
+                "rwait:1",
+                "rpri:0"
             ]
         );
     }
