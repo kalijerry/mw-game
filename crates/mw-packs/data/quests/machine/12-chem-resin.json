@@ -1167,6 +1167,8 @@
    "requires": [
     "machine:fl_acid"
    ]
-  }
+  },
+  {"id": "machine:rs_liner", "chapter": "machine:chem_resin", "title": {"zh": "轻质货舱内衬", "en": "Cargo pod liner"}, "desc": {"zh": "发射台旁的箱子里放内衬，每班货运用一件，同样的燃料多装一半矿。", "en": "Keep liners in the launch pad chests: each flight uses one and carries half as much again on the same fuel."}, "pos": [7, 2], "requires": ["machine:rs_polyimide", "machine:rs_prepreg"], "tasks": [{"type": "have", "item": "cargo_liner", "count": 4}], "rewards": [{"type": "item", "item": "coke", "count": 32}]},
+  {"id": "machine:rs_liner_supply", "chapter": "machine:chem_resin", "title": {"zh": "内衬备货", "en": "Liner stock"}, "desc": {"zh": "货运不停内衬就一直在耗，定期备一批。", "en": "Flights keep using liners, so restock them on a schedule."}, "pos": [8, 2], "requires": ["machine:rs_liner"], "tasks": [{"type": "submit", "item": "cargo_liner", "count": 16}], "rewards": [{"type": "item", "item": "cargo_liner", "count": 4}], "repeat_ms": 3600000}
  ]
 }
