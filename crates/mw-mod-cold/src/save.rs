@@ -43,10 +43,10 @@ impl ColdSite {
             };
             pieces.push((pos, part));
             let permille = u16::from_le_bytes(*share);
-            let wanted = match CATALOG[part].1 {
+            let kind = CATALOG[part].1;
+            let wanted = match kind {
                 ColdKind::Chiller { water, .. } => Some((Grade::CoolingWater, water)),
-                ColdKind::User { grade, demand, .. } => Some((grade, demand)),
-                _ => None,
+                _ => crate::solve::wanted(kind).map(|(grade, demand, _)| (grade, demand)),
             };
             if let Some((grade, demand)) = wanted.filter(|_| permille <= 1000) {
                 let short = None;

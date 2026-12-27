@@ -22,6 +22,7 @@ impl PowerBlocks {
                 self.sky.remove(pos);
                 self.tides.remove(&pos);
                 self.recovery.remove(&pos);
+                self.boilers.remove(&pos);
                 self.observed.remove(pos);
                 match t {
                     Terminal::Source(i, _) => grid.retire_source(i),
@@ -53,8 +54,15 @@ impl PowerBlocks {
                 if let (Some(e), Some(fuel)) = (saved, g.fuel.as_ref()) {
                     grid.add_fuel(i, e.min(fuel.tank));
                 }
+                // A boiler keeps its warmth where a generator keeps fuel.
+                if let (Some(e), Some(FreeModel::Hrsg { .. })) = (saved, g.free) {
+                    grid.add_fuel(i, e);
+                }
                 if g.free.is_some_and(FreeModel::uses_sky) {
                     self.sky.add(pos, new);
+                }
+                if matches!(g.free, Some(FreeModel::Hrsg { .. })) {
+                    self.boilers.insert(pos);
                 }
                 if g.free == Some(FreeModel::Recover) {
                     self.recovery.insert(pos);

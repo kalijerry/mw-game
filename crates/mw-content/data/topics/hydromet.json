@@ -1,0 +1,4 @@
+{
+  "names": { "zinc_sulfate": "硫酸锌溶液" },
+  "dump_fluids": ["zinc_sulfate"]
+}

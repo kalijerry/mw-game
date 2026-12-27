@@ -134,21 +134,21 @@
       "name": "氦与低温",
       "chain": "天然气提氦 → 纯化 → 液化 → 储运 → 回收再液化",
       "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5217
     },
     {
       "name": "超导带材",
       "chain": "金属基带 → 缓冲层 → 稀土钡铜氧沉积 → 充氧 → 分切",
       "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5217
     },
     {
       "name": "超导设备",
       "chain": "保冷电缆 → 限流器 → 磁体 → 磁悬浮和储能",
       "quests": {"step": 6, "process": 5, "line": 7, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5217
     },
     {
