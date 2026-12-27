@@ -2,3 +2,5 @@ plant_terminal_gridworks | hull machine chip amber
 porcelain_mill_t4|porcelain_crusher_t4|porcelain_press_t4 | hull machine press amber
 porcelain_dryer_t4|porcelain_kiln_t4 | hull control flame amber
 porcelain_glazer_t4|hipot_bench_t4 | hull port drop slate
+xfmr_oil_purifier_t4|xfmr_oil_filter_t4|xfmr_filler_t4 | hull control flame teal
+xfmr_tank_welder_t4|xfmr_stacker_t4|xfmr_dryer_t4|xfmr_test_bench_t4 | hull machine press amber
