@@ -54,6 +54,7 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &drawing::PACK_STACK,
     &drawing::CHIP_FAB,
     &bio::BIO_SHOP,
+    &textile::TEXTILE_SHOP,
     &additive::ADDITIVE,
     &nano::NANO_SHOP,
     &composite::COMPOSITE_SHOP,
