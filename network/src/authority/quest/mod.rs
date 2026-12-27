@@ -3,6 +3,7 @@
 //! 书 = 底座与各玩法包默认层 → 版本层 → 世界目录里的 `quests.json`。进度按队伍记在 `quest_state`
 //! 域；事件带来的计数随安全边界落盘，领奖和交付同背包改动写进同一条交接日志。
 
+mod built;
 mod command;
 mod custom;
 mod gate;

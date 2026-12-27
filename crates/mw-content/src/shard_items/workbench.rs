@@ -16,6 +16,7 @@ mod logistics_part_recipes;
 mod magic_tool_recipes;
 mod orchard_recipes;
 mod pipe_recipes;
+mod relic_recipes;
 mod rotor_recipes;
 mod storage_recipes;
 mod suit_recipes;
@@ -35,6 +36,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         pipe_recipes::pipe_recipes(exists),
         control_recipes::control_recipes(exists),
         rotor_recipes::rotor_recipes(exists),
+        relic_recipes::relic_recipes(exists),
         converter_recipes::converter_recipes(exists),
         fixture_recipes::fixture_recipes(exists),
         defense_recipes::defense_recipes(exists),

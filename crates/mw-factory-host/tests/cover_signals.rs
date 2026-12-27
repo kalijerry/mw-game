@@ -266,3 +266,26 @@ fn signal_and_switch_survive_a_save_with_the_same_level() {
         s.state.industry.config_of(CHEST)[1..]
     );
 }
+
+#[test]
+fn container_faces_distinguish_space_from_a_single_item() {
+    for step in [50, 250] {
+        let mut s = Site::open();
+        s.set(CHEST, 0, CoverWant::Signal("working"));
+        assert_eq!(s.state.industry.signal_at(CHEST), 0);
+        s.fill_chest(1);
+        s.run(step, 250);
+        assert_eq!(s.state.industry.signal_at(CHEST), 15);
+        s.set(CHEST, 0, CoverWant::Signal("progress"));
+        assert_eq!(s.state.industry.signal_at(CHEST), 14);
+
+        let tank = s.chests.tanks().tank_at(&s.world, TANK).unwrap();
+        tank.write().unwrap().fill(1, 10_000).unwrap();
+        s.set(TANK, 3, CoverWant::Signal("progress"));
+        assert_eq!(s.state.industry.signal_at(TANK), 2);
+        s.set(TANK, 4, CoverWant::Signal("working"));
+        assert_eq!(s.state.industry.signal_at(TANK), 15);
+        s.off(TANK, 4);
+        assert_eq!(s.state.industry.signal_at(TANK), 2);
+    }
+}

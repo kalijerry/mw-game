@@ -1,0 +1,7 @@
+# 变流设备与直流输电。
+rectifier_si | pearl machine battery amber
+rectifier_sic | pearl machine battery frost
+frequency_drive | pearl machine fan teal
+harmonic_filter | pearl machine screen violet
+converter_station | pearl machine link amber
+dc_line | hull port link frost

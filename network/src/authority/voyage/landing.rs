@@ -15,7 +15,15 @@ const SKY: i32 = 128;
 /// 载入当前维度里主世界出生点那一列（连右边两格），返回它的水平坐标。
 fn load_column(st: &mut AuthorityState) -> Result<[Coord; 2]> {
     let spawn = st.spawn.unwrap_or_default().map(|v| v as Coord);
-    let (x, z) = (spawn[0], spawn[2]);
+    let (mut x, mut z) = (spawn[0], spawn[2]);
+    // 浮礁带大半是虚空：挪到最近的那座岛上。
+    if st.cur_dim.as_str() == mw_voyage::reef::DIMENSION {
+        let seed = mw_worldgen::dimension::derive_seed(st.world_seed as i64, &st.cur_dim);
+        let Some((a, b)) = mw_voyage::reef::landing_column(seed, x, z) else {
+            bail!("附近没有浮礁");
+        };
+        (x, z) = (a, b);
+    }
     for y in (0..SKY).step_by(mw_world::CHUNK_SIZE as usize) {
         for dx in [0, 2] {
             st.ensure_resident(BlockPos::new(x + dx, coord(y), z).chunk())?;
