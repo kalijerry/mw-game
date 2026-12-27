@@ -31,6 +31,9 @@ impl Hall {
                 false => Stall::DoorOpen,
             });
         }
+        if !self.sparked.is_empty() {
+            return Some(Stall::Spark);
+        }
         if !self.off_lane.is_empty() {
             return Some(Stall::OffLane);
         }

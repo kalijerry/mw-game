@@ -1,5 +1,4 @@
-//! 按一排设备名摆出一间厂房，接好电和出入口。
-#![allow(dead_code)]
+//! 按内容自动量尺寸的厂房：新厂的整链测试共用。
 
 use crate::hall_kit::Hall;
 use mw_machine::{machine_bodies::hulls, Machine};

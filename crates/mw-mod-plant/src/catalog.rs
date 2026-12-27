@@ -76,6 +76,10 @@ pub struct Catalog {
     pub long: BTreeSet<usize>,
     /// 放射线的设备，值是 [`Catalog::devices`] 的下标；见 [`crate::exclusion`]。
     pub isolated: BTreeSet<usize>,
+    /// 敞开处理金属粉的工序（下标同 `devices`），离热源近了停工。
+    pub dusty: BTreeSet<usize>,
+    /// 熔炼、热压这类热源工序。
+    pub hot: BTreeSet<usize>,
 }
 
 impl Catalog {

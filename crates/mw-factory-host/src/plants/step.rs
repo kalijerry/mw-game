@@ -1,4 +1,4 @@
-//! 一道工序的写法，和按名字装配成配方。
+//! 一道工序的写法和它怎样变成机器配方。各座工厂在各自文件里填这张表。
 
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::Module;
@@ -43,6 +43,16 @@ pub(super) struct Step {
     pub(super) long: bool,
     /// 要和别的工位隔开的工位（放射线）。
     pub(super) isolated: bool,
+    /// 在粉尘分区规则里算哪一类。
+    pub(super) zone: Zone,
+}
+
+/// 粉尘分区：敞开处理金属粉的是 `Dust`，熔炼热压是 `Heat`。
+#[derive(Clone, Copy)]
+pub(super) enum Zone {
+    Plain,
+    Dust,
+    Heat,
 }
 
 /// 按名字查编号；有一个查不到就整行作废。
@@ -69,6 +79,7 @@ impl Step {
         modules: &[],
         long: false,
         isolated: false,
+        zone: Zone::Plain,
     };
 
     pub(super) fn recipe(&self, industry: &Industry) -> Option<Recipe> {
