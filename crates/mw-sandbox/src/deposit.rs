@@ -92,7 +92,10 @@ mod tests {
 
     #[test]
     fn only_deep_metal_ore_carries_the_province_extra() {
-        assert_eq!(rich_extra("base:ore_tin", [0, 31, 0]), Some("powder_sulfur"));
+        assert_eq!(
+            rich_extra("base:ore_tin", [0, 31, 0]),
+            Some("powder_sulfur")
+        );
         assert_eq!(rich_extra("base:ore_tin", [0, 32, 0]), None);
         assert_eq!(rich_extra("base:ore_coal", [0, 8, 0]), None);
         assert_eq!(rich_extra("base:stone", [0, 8, 0]), None);
