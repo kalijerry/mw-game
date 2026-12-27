@@ -3,7 +3,7 @@
 //! 远行舱是用部件搭起来的：3×3 的坪，正中是控制台，头顶舱体和舱鼻，四角两层燃料罐。
 //! 控制台以外的部件不区分朝向。舱级、区域通行和航段燃料沿用 `mw_gates` 的规则。
 
-use mw_gates::world_region_access::{region_clearance, round_trip_fuel};
+pub use crate::ships::{Ship, SHIPS};
 
 /// 发射坪。
 pub const PAD: &str = "base:voyage_pad";
@@ -17,48 +17,6 @@ pub const HULL: &str = "base:voyage_hull";
 pub const NOSE: &str = "base:voyage_nose";
 /// 外域的返航信标：系统放下，挖不掉，右键回家。
 pub const BEACON: &str = "base:voyage_beacon";
-
-/// 一种远行舱。以后加深外域的三级舱，只要在 [`SHIPS`] 里加一行并登记它的控制台。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Ship {
-    /// 控制台方块名。
-    pub console: &'static str,
-    /// 舱级，决定能去通行等级多高的区域。
-    pub level: u8,
-    /// 目的区域名（`mw_gates` 的区域表）。
-    pub region: &'static str,
-    /// 目的维度。
-    pub dimension: &'static str,
-    /// 那里的货运发射台运回来的矿。
-    pub ore: &'static str,
-}
-
-/// 全部舱型。
-pub const SHIPS: [Ship; 1] = [Ship {
-    console: CONSOLE,
-    level: 2,
-    region: "far",
-    dimension: crate::far::FAR_DIMENSION,
-    ore: "ore_tungsten",
-}];
-
-impl Ship {
-    /// 控制台对应的舱型。
-    pub fn of_console(name: &str) -> Option<Ship> {
-        SHIPS.into_iter().find(|s| s.console == name)
-    }
-
-    /// 去这个目的地的航段数，等于目的区域的通行等级。
-    pub fn segments(&self) -> u32 {
-        region_clearance(self.region).map_or(0, |c| u32::from(c.0))
-    }
-
-    /// 往返一趟（不带货）的燃料份数，出发时一次付清，返航不再收。
-    pub fn fuel(&self) -> u64 {
-        let (out, back) = round_trip_fuel(self.segments(), 0);
-        out + back
-    }
-}
 
 /// 部件相对控制台的位置。
 pub fn layout() -> Vec<([i32; 3], &'static str)> {
