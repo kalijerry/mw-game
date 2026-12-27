@@ -1,13 +1,12 @@
 # 特产组合（machine:mix）
 
-共 22 个任务。本文件由任务数据生成，不要手改。
+共 21 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | machine:mix_wire | 漆包线 |  | 持有 蓝麻 ×32；持有 赤丹皮 ×32 | wire ×32 |
 | machine:mix_reagent | 油炭浮选剂 |  | 持有 油穗 ×16；持有 泥炭团 ×16 | flotation_reagent ×12 |
 | machine:mix_shaft | 桦脂轴 |  | 持有 桦皮卷 ×16；持有 松脂瘤 ×16 | 传动轴 ×16 |
-| machine:mix_outpost_north | 北方据点 | machine:mix_board、machine:mix_shaft | 交付 circuit ×64；交付 传动轴 ×64 | iron_plate ×64 |
 | machine:mix_supply_parts | 零件班车 | machine:mix_wire、machine:mix_gear | 交付 wire ×128；交付 齿轮 ×32 | cable_t1 ×16 |
 | machine:mix_board | 树脂基板 |  | 持有 松脂瘤 ×32；持有 磁砂草 ×16 | circuit ×8 |
 | machine:mix_glass | 碱盐玻璃 |  | 持有 盐蓬 ×16；持有 雪盐花 ×16 | 玻璃 ×32 |

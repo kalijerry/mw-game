@@ -1,47 +1,21 @@
 # 已合入但还不合任务质量标准的章节和任务，一行一个标识。
 # 标准见 docs/guides/quest-format.md 的“质量标准”。改好就划掉，新任务不许往里加；总表的“合格任务”不计这些。
 # 和 base:hunt 都是打游荡者
-base:patrol
 # 物流：和底座的漏斗任务条件相同
-logistics:pipes_hopper
 # 轻量版工厂支线
 # 蜜蜂与基因
 # 化工
 # 魔法
 # 升档
-machine:ir_l_cable6
-machine:a_bronze
-machine:ir_p_melt
-farm:gh_compost
-husbandry:bee_pulp
-husbandry:dry_grass
-husbandry:yard_stock_paper
 machine:ar_grind
 machine:ar_precool
-machine:by_iron
-machine:by_nickel_ingot
-machine:cable5
-machine:cycle_dispatch
 machine:fl_gypsum
-machine:hammer_plate
-machine:ir_l_board
-machine:ir_l_cable
-machine:ir_l_ti
-machine:laser_cut_steel
 machine:make_ammonia
-machine:mix_outpost_north
 machine:pl_pe
-machine:route_smelt
 machine:sea_salt
-machine:site_all
-machine:site_vent_well
-machine:slag_gear
-machine:slag_stock
-machine:steam_buffer
 machine:tar_benzene
 machine:tar_dianhydride
 machine:tar_ethylene
 machine:tar_phenol
 machine:waste_disposer
 machine:waste_vacuum
-magic:life_waste
