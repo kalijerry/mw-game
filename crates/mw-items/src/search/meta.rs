@@ -82,6 +82,7 @@ fn derived_tags(def: &ItemDef) -> Vec<String> {
             ToolKind::Axe => "axe",
             ToolKind::Shovel => "shovel",
             ToolKind::Shears => "shears",
+            ToolKind::Mattock => "mattock",
         };
         push_unique(&mut tags, kind);
     }

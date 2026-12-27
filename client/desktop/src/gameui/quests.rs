@@ -12,6 +12,7 @@ fn preview() -> Result<Snapshot, String> {
         player: 0,
         book: Some(Book::build(&layers).0.to_layer()),
         progress: Default::default(),
+        can_edit: false,
     })
 }
 

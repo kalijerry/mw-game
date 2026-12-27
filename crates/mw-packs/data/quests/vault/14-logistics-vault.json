@@ -40,6 +40,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_resonite_dust",
+          "count": 2
         }
       ]
     },
@@ -71,6 +76,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
         }
       ]
     },
@@ -99,6 +109,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 4
         }
       ]
     },
@@ -130,6 +145,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
         }
       ]
     },
@@ -158,6 +178,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 8
         }
       ]
     },
@@ -169,8 +194,8 @@
         "en": "Silicon plate"
       },
       "desc": {
-        "zh": "三种处理器共用。",
-        "en": "Shared by all three processors."
+        "zh": "在压印机上把硅晶锭压成硅板。路径、计数、编排三种处理器都要它，先备够一批再开工。",
+        "en": "Press silicon boules into plates on the stamper. All three processors use them, so stock up before starting."
       },
       "pos": [
         1,
@@ -189,6 +214,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 6
         }
       ]
     },
@@ -200,8 +230,8 @@
         "en": "Path processor"
       },
       "desc": {
-        "zh": "用量最大的一种。",
-        "en": "The one you need most."
+        "zh": "压出路径电路板，再配硅板和导线做成路径处理器。存储组件、终端和端口都要它，是用量最大的一种。",
+        "en": "Stamp a path board, then combine it with silicon and wire. Storage cells, terminals and ports all need it; it is the one you use most."
       },
       "pos": [
         2,
@@ -220,6 +250,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 6
         }
       ]
     },
@@ -252,6 +287,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_resonite",
+          "count": 4
         }
       ]
     },
@@ -284,6 +324,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_resonite_charged",
+          "count": 2
         }
       ]
     },
@@ -312,6 +357,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "sand",
+          "count": 16
         }
       ]
     },
@@ -372,6 +422,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 8
         }
       ]
     },
@@ -403,6 +458,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "fiber",
+          "count": 4
         }
       ]
     },
@@ -466,6 +526,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
         }
       ]
     },
@@ -498,6 +563,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
         }
       ]
     },
@@ -530,6 +600,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_line_light",
+          "count": 8
         }
       ]
     },
@@ -562,6 +637,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_line_light",
+          "count": 8
         }
       ]
     },
@@ -593,6 +673,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_line_light",
+          "count": 8
         }
       ]
     },
@@ -624,6 +709,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_line_light",
+          "count": 8
         }
       ]
     },
@@ -720,6 +810,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 8
         }
       ]
     },
@@ -731,8 +826,8 @@
         "en": "Eight-lane core"
       },
       "desc": {
-        "zh": "订单排队时再上。",
-        "en": "Worth it once jobs queue up."
+        "zh": "订单开始排队时做八路处理核，贴着枢纽核放，一块顶八块一路核，省下机房的面。",
+        "en": "When jobs start to queue, build the eight-lane core and place it against the hub. One does the work of eight single-lane cores and saves hub faces."
       },
       "pos": [
         5,
@@ -763,8 +858,8 @@
         "en": "Fluid disk"
       },
       "desc": {
-        "zh": "流体也能入库。",
-        "en": "Fluids can be stored too."
+        "zh": "用流体组件和存储外壳做流体盘，插进盘架后液体和气体也能记进库存，化工副产不用再堆储罐。",
+        "en": "Combine a fluid cell with a shell. In a rack it stocks liquids and gases, so chemical by-products no longer pile up in tanks."
       },
       "pos": [
         3,
@@ -783,6 +878,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
         }
       ]
     },
@@ -942,6 +1042,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
         }
       ]
     },
@@ -1078,8 +1183,8 @@
         "en": "Higher-tier cells"
       },
       "desc": {
-        "zh": "单品巨库的前置。",
-        "en": "The way into bulk storage."
+        "zh": "做五级存储组件。单品巨库的储量块要用它，打算给主原料建大库时从这里起步。",
+        "en": "Make a tier-five cell. The capacity blocks of the bulk store need it; start here when your main feedstock outgrows disks."
       },
       "pos": [
         7,
@@ -1141,8 +1246,8 @@
         "en": "Bulk fluid store"
       },
       "desc": {
-        "zh": "流体版巨库。",
-        "en": "The bulk store for a fluid."
+        "zh": "给一种主原料流体建单液巨库，上面叠储量块扩容。适合盐水、原油这类消耗大的料。",
+        "en": "Build a bulk store for one heavily used fluid and stack capacity blocks above it. Suits feedstock such as brine or crude oil."
       },
       "pos": [
         8,
