@@ -20,9 +20,9 @@ pub fn step_cascade(
     };
     let next: Vec<Option<usize>> = (0..dams.len()).map(next).collect();
     let mut water = vec![0u64; dams.len()];
-    for i in 0..dams.len() {
+    for (i, w) in water.iter_mut().enumerate() {
         if !next.contains(&Some(i)) {
-            water[i] = inflow_per_s(mean.get(i).copied().unwrap_or(0), second);
+            *w = inflow_per_s(mean.get(i).copied().unwrap_or(0), second);
         }
     }
     let mut out = Vec::with_capacity(dams.len());
