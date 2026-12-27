@@ -32,6 +32,8 @@ impl Play {
         });
         sync_chunk_diag(&mut self.game, self.net.as_ref(), &out.meshes);
         self.on_life(&out, dt);
+        #[cfg(feature = "trials")]
+        self.step_tour(std::time::Duration::from_secs_f32(dt));
         timed("fx", || self.show_fx(&out, dt));
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
