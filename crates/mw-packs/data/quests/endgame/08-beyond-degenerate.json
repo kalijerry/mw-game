@@ -359,8 +359,8 @@
         "en": "Four layers"
       },
       "desc": {
-        "zh": "层数越多存得越多，每层都吃掉下面那一层。",
-        "en": "More layers store more. Each one is built from the one below."
+        "zh": "层数越多存得越多，每层吃掉下面一层，最高能叠到第八层。",
+        "en": "Each layer is built from the one below, up to eight."
       },
       "pos": [
         8,
@@ -383,33 +383,6 @@
           "count": 64
         }
       ]
-    },
-    {
-      "id": "endgame:vault_top",
-      "chapter": "endgame:beyond_vault",
-      "title": {
-        "zh": "顶层",
-        "en": "Top layer"
-      },
-      "desc": {
-        "zh": "第八层是塔的上限，扩到这里就不用再加了。",
-        "en": "Layer eight is the cap of the tower."
-      },
-      "pos": [
-        10,
-        1
-      ],
-      "requires": [
-        "endgame:vault_mid"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "vault_layer_t8",
-          "count": 1
-        }
-      ],
-      "optional": true
     }
   ]
 }
