@@ -1,6 +1,7 @@
-//! 钨板流体线：机器、流体管、电源、精矿和硫粉开作弊发下，代玩自己摆线接管，做出钨板。
+//! 流体线的两项验收：机器、流体管、电源和料开作弊发下，代玩自己摆线接管。
 
 use crate::bot::{Bot, Stuck};
+use crate::know::Way;
 
 /// 发下去的东西：线上的机器、管子、电缆电源和两样矿料。
 const KIT: [(&str, u32); 14] = [
@@ -26,14 +27,52 @@ const WANT: u32 = 4;
 impl Bot {
     /// 发料，做出钨板，返回件数。
     pub(super) fn run_tungsten(&mut self) -> Result<u32, Stuck> {
-        for (item, n) in KIT {
+        self.stock(&KIT)?;
+        self.get("plate_tungsten", WANT)?;
+        Ok(self.have("plate_tungsten"))
+    }
+}
+
+/// 两路流体：熔钛从西边来，氮气从北边来。
+const TWO: [(&str, u32); 11] = [
+    ("foundry_controller_t3", 2),
+    ("air_separator_t2", 1),
+    ("fluid_pipe", 3),
+    ("cable_t3", 3),
+    ("cable_t2", 3),
+    ("creative_source", 3),
+    ("titanium_sponge", 10),
+    ("casing_t4", 1),
+    ("cover_pump_t0", 1),
+    ("iron_pick", 1),
+    ("cable", 3),
+];
+
+impl Bot {
+    /// 发料，照两种流体进料的那条做法做一个五档机壳。
+    pub(super) fn run_two_fluids(&mut self) -> Result<u32, Stuck> {
+        self.stock(&TWO)?;
+        let ways = self.book.ways("casing_t5").to_vec();
+        let needs = |k: &str, w: &Way| w.inputs.iter().any(|(i, _)| i == k);
+        let way = ways
+            .iter()
+            .find(|w| needs("molten_titanium", w) && needs("nitrogen", w))
+            .ok_or("五档机壳没有两路流体的做法")?;
+        self.keep("casing_t4", 1);
+        let done = self.run_fluid(way, 1, 0);
+        self.release("casing_t4", 1);
+        done?;
+        Ok(self.have("casing_t5"))
+    }
+
+    fn stock(&mut self, kit: &[(&str, u32)]) -> Result<(), Stuck> {
+        for &(item, n) in kit {
             if self.items.id(item).is_some() {
                 self.give(item, n)?;
                 // 手里有的就当拿得到，估价才不会把用它的做法划掉。
                 self.book.mark_stocked(&self.items, item);
             }
         }
-        self.get("plate_tungsten", WANT)?;
-        Ok(self.have("plate_tungsten"))
+        Ok(())
     }
 }
