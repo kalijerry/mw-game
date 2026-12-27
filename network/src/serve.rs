@@ -41,6 +41,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::HELM_REQUEST
         || tag == crate::authority::MOTION_REQUEST
         || tag == crate::authority::MAINLINE_REQUEST
+        || tag == crate::authority::QUEST_REQUEST
         || tag == crate::authority::DEATH_REQUEST
         || tag == crate::authority::OPTRACE_REQUEST
         || tag == crate::authority::INSPECT_REQUEST
@@ -243,6 +244,7 @@ impl Handlers {
             a::HELM_REQUEST => live()?.respond_helm(reader).await?,
             a::MOTION_REQUEST => live()?.respond_motion(reader).await?,
             a::MAINLINE_REQUEST => live()?.respond_mainline(reader).await?,
+            a::QUEST_REQUEST => live()?.respond_quest(reader).await?,
             a::DEATH_REQUEST => live()?.respond_death(reader).await?,
             a::OPTRACE_REQUEST => live()?.respond_op_records(reader).await?,
             a::INSPECT_REQUEST => live()?.respond_inspect(reader).await?,

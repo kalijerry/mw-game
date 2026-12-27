@@ -44,6 +44,13 @@ pub(in crate::authority) fn open(
 }
 
 impl ClaimsServer {
+    /// 玩家所在队伍的编号；没入队为空。
+    pub(in crate::authority) fn team_of(&self, player: PlayerId) -> Option<u64> {
+        let all = self.state.memberships();
+        let mine = all.iter().find(|(p, _)| *p == player.0)?;
+        Some(u64::from(mine.1))
+    }
+
     /// 写 `claims_state` 域。
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
         store.write_state(STATE_DOMAIN, &self.state.save())?;

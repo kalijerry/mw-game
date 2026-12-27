@@ -26,6 +26,9 @@ jobs:
       - name: 并行检查项目命名和本次公开文本
         run: python3 -B tools/check_names.py --jobs "$(nproc)" --event "$GITHUB_EVENT_PATH" ${{ github.event_name == 'schedule' && '--all' || '--base HEAD^1' }}
       - name: 检查工具、语言包、单文件规模、模块边界与文档链接
+        env:
+          # 只有每天的定时检查要求总览里的模块数字对齐；红了由“主干变红提醒”开 Issue。
+          MW_CHECK_OVERVIEW: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: |
           python3 -B -m unittest discover -s tools
           # 这几项只读检查相互独立，任一失败都让整步失败。
