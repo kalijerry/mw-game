@@ -1,7 +1,7 @@
 //! 增材车间：气雾化 → 筛分 → 打印 → 热等静压 → 断层扫描。
 //!
 //! 细粉打得精、粗粉打得快；镍合金的旧粉可以回筛（有损耗），也可以掺进粗粉接着用（出坯少）。
-//! 筛粉和掺粉的工位离熔炼、热压设备太近会停机。
+//! 筛粉和掺粉的工位离熔炼、热压设备太近会停机。整体叶轮一次打成，省掉叶片和逐级轮芯的装配。
 
 use super::{Module, Plant, Step, Zone};
 
@@ -24,6 +24,36 @@ const STEP: Step = Step {
     tier: 6,
     modules: WIRED,
     ..Step::EMPTY
+};
+
+/// 筛粉、回收和掺粉：敞开处理粉。
+const SIEVE: Step = Step {
+    ms: 8_000,
+    power: 60,
+    modules: BOXED,
+    zone: Zone::Dust,
+    ..STEP
+};
+const PRINT: Step = Step {
+    power: 120,
+    modules: BOXED,
+    ..STEP
+};
+/// 热等静压：氩气里闭合孔洞。
+const HIP: Step = Step {
+    fluids_in: &[("argon", 1_000)],
+    ms: 64_000,
+    power: 500,
+    modules: PRESSED,
+    zone: Zone::Heat,
+    ..STEP
+};
+/// 断层扫描：按洁净度判件，超差件变成废料。
+const SCAN: Step = Step {
+    ms: 8_000,
+    power: 60,
+    graded: true,
+    ..STEP
 };
 
 pub(super) const PLANT: Plant = Plant {
@@ -73,21 +103,13 @@ pub(super) const PLANT: Plant = Plant {
                 ("am_coarse_ti", 4),
                 ("titanium_sponge", 1),
             ],
-            ms: 8_000,
-            power: 60,
-            modules: BOXED,
-            zone: Zone::Dust,
-            ..STEP
+            ..SIEVE
         },
         Step {
             block: "am_sieve_ni",
             inputs: &[("am_raw_ni", 8)],
             outputs: &[("am_fine_ni", 3), ("am_coarse_ni", 4), ("gating_scrap", 1)],
-            ms: 8_000,
-            power: 60,
-            modules: BOXED,
-            zone: Zone::Dust,
-            ..STEP
+            ..SIEVE
         },
         Step {
             block: "am_sieve_al",
@@ -97,201 +119,154 @@ pub(super) const PLANT: Plant = Plant {
                 ("am_coarse_al", 4),
                 ("ingot_aluminum", 1),
             ],
-            ms: 8_000,
-            power: 60,
-            modules: BOXED,
-            zone: Zone::Dust,
-            ..STEP
+            ..SIEVE
         },
         Step {
             block: "am_recover_ni",
             inputs: &[("am_used_ni", 8)],
             outputs: &[("am_fine_ni", 5), ("gating_scrap", 1)],
-            ms: 8_000,
-            power: 60,
-            modules: BOXED,
-            zone: Zone::Dust,
-            ..STEP
+            ..SIEVE
         },
         Step {
             block: "am_recover_ti",
             inputs: &[("am_used_ti", 8)],
             outputs: &[("am_fine_ti", 2), ("am_coarse_ti", 4)],
-            ms: 8_000,
-            power: 60,
-            modules: BOXED,
-            zone: Zone::Dust,
-            ..STEP
+            ..SIEVE
         },
         Step {
             block: "am_blender_ni",
             inputs: &[("am_used_ni", 4), ("am_coarse_ni", 4)],
             outputs: &[("am_aged_ni", 8)],
-            ms: 8_000,
             power: 40,
-            modules: BOXED,
-            zone: Zone::Dust,
-            ..STEP
+            ..SIEVE
         },
         Step {
             block: "am_print_blade",
             inputs: &[("am_fine_ni", 6)],
             outputs: &[("am_green_blade", 4), ("am_used_ni", 2)],
             ms: 60_000,
-            power: 120,
-            modules: BOXED,
-            ..STEP
+            ..PRINT
         },
         Step {
             block: "am_print_blade_aged",
             inputs: &[("am_aged_ni", 8)],
             outputs: &[("am_green_blade", 3), ("am_used_ni", 2)],
             ms: 48_000,
-            power: 120,
-            modules: BOXED,
-            ..STEP
+            ..PRINT
         },
         Step {
             block: "am_print_injector",
             inputs: &[("am_fine_ni", 8)],
             outputs: &[("am_green_injector", 1), ("am_used_ni", 3)],
             ms: 80_000,
-            power: 120,
-            modules: BOXED,
-            ..STEP
+            ..PRINT
         },
         Step {
             block: "am_print_exchanger",
             inputs: &[("am_fine_al", 6)],
             outputs: &[("am_green_exchanger", 2)],
             ms: 48_000,
-            power: 120,
-            modules: BOXED,
-            ..STEP
+            ..PRINT
         },
         Step {
             block: "am_print_exchanger_fast",
             inputs: &[("am_coarse_al", 9)],
             outputs: &[("am_green_exchanger", 2)],
             ms: 20_000,
-            power: 120,
-            modules: BOXED,
-            ..STEP
+            ..PRINT
         },
         Step {
             block: "am_print_shell",
             inputs: &[("am_fine_ti", 6)],
             outputs: &[("am_green_shell", 4), ("am_used_ti", 2)],
             ms: 48_000,
-            power: 120,
-            modules: BOXED,
-            ..STEP
+            ..PRINT
         },
         Step {
             block: "am_print_shell_fast",
             inputs: &[("am_coarse_ti", 8)],
             outputs: &[("am_green_shell", 4), ("am_used_ti", 2)],
             ms: 24_000,
-            power: 120,
-            modules: BOXED,
-            ..STEP
+            ..PRINT
         },
         Step {
             block: "am_print_gear",
             inputs: &[("am_coarse_ti", 4)],
             outputs: &[("gear_titanium", 4), ("am_used_ti", 1)],
             ms: 16_000,
-            power: 120,
-            modules: BOXED,
-            ..STEP
+            ..PRINT
         },
         Step {
             block: "am_hip_blade",
             inputs: &[("am_green_blade", 8)],
-            fluids_in: &[("argon", 1_000)],
             outputs: &[("am_dense_blade", 8)],
-            ms: 64_000,
-            power: 500,
-            modules: PRESSED,
-            zone: Zone::Heat,
-            ..STEP
+            ..HIP
         },
         Step {
             block: "am_hip_injector",
             inputs: &[("am_green_injector", 2)],
-            fluids_in: &[("argon", 1_000)],
             outputs: &[("am_dense_injector", 2)],
-            ms: 64_000,
-            power: 500,
-            modules: PRESSED,
-            zone: Zone::Heat,
-            ..STEP
+            ..HIP
         },
         Step {
             block: "am_hip_exchanger",
             inputs: &[("am_green_exchanger", 4)],
-            fluids_in: &[("argon", 1_000)],
             outputs: &[("am_dense_exchanger", 4)],
-            ms: 64_000,
-            power: 500,
-            modules: PRESSED,
-            zone: Zone::Heat,
-            ..STEP
+            ..HIP
         },
         Step {
             block: "am_hip_shell",
             inputs: &[("am_green_shell", 8)],
-            fluids_in: &[("argon", 1_000)],
             outputs: &[("am_dense_shell", 8)],
-            ms: 64_000,
-            power: 500,
-            modules: PRESSED,
-            zone: Zone::Heat,
-            ..STEP
+            ..HIP
         },
         Step {
             block: "am_scan_blade",
             inputs: &[("am_dense_blade", 8)],
             outputs: &[("turbine_blade", 8)],
-            ms: 8_000,
-            power: 60,
-            modules: WIRED,
-            graded: true,
             scrap: "gating_scrap",
-            ..STEP
+            ..SCAN
         },
         Step {
             block: "am_scan_injector",
             inputs: &[("am_dense_injector", 2)],
             outputs: &[("am_injector", 2)],
-            ms: 8_000,
-            power: 60,
-            modules: WIRED,
-            graded: true,
             scrap: "gating_scrap",
-            ..STEP
+            ..SCAN
         },
         Step {
             block: "am_scan_exchanger",
             inputs: &[("am_dense_exchanger", 4)],
             outputs: &[("am_exchanger", 4)],
-            ms: 8_000,
-            power: 60,
-            modules: WIRED,
-            graded: true,
             scrap: "ingot_aluminum",
-            ..STEP
+            ..SCAN
         },
         Step {
             block: "am_scan_shell",
             inputs: &[("am_dense_shell", 8)],
             outputs: &[("am_joint_shell", 8)],
-            ms: 8_000,
-            power: 60,
-            modules: WIRED,
-            graded: true,
             scrap: "titanium_sponge",
-            ..STEP
+            ..SCAN
+        },
+        Step {
+            block: "am_print_blisk",
+            inputs: &[("am_fine_ni", 16)],
+            outputs: &[("am_green_blisk", 1), ("am_used_ni", 4)],
+            ms: 120_000,
+            ..PRINT
+        },
+        Step {
+            block: "am_hip_blisk",
+            inputs: &[("am_green_blisk", 1)],
+            outputs: &[("am_dense_blisk", 1)],
+            ..HIP
+        },
+        Step {
+            block: "am_scan_blisk",
+            inputs: &[("am_dense_blisk", 1)],
+            outputs: &[("turbine_rotor_blisk", 1)],
+            scrap: "gating_scrap",
+            ..SCAN
         },
     ],
 };
