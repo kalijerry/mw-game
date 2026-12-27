@@ -20,8 +20,12 @@ const ROWS: &[Row] = &[
     (
         "cover_push_t0",
         2,
-        &["BGB", " I "],
-        &[("B", "plate_brass"), ("G", "gear"), ("I", "iron_ingot")],
+        &["BKB", " I "],
+        &[
+            ("B", "plate_brass"),
+            ("K", "part_cover_core_t0"),
+            ("I", "iron_ingot"),
+        ],
     ),
     (
         "cover_push_t1",
@@ -44,8 +48,12 @@ const ROWS: &[Row] = &[
     (
         "cover_pump_t0",
         2,
-        &["BGB", " Q "],
-        &[("B", "plate_brass"), ("G", "gear"), ("Q", "fluid_pipe")],
+        &["BKB", " Q "],
+        &[
+            ("B", "plate_brass"),
+            ("K", "part_pump_core_t0"),
+            ("Q", "fluid_pipe"),
+        ],
     ),
     (
         "cover_pump_t1",
@@ -68,8 +76,12 @@ const ROWS: &[Row] = &[
     (
         "cover_meter",
         2,
-        &["ACA", " G "],
-        &[("A", "plate_aluminum"), ("C", "circuit"), ("G", "gear")],
+        &["ACA", " K "],
+        &[
+            ("A", "plate_aluminum"),
+            ("C", "circuit"),
+            ("K", "part_cover_core_t0"),
+        ],
     ),
     (
         "cover_signal",
@@ -92,8 +104,13 @@ const ROWS: &[Row] = &[
     (
         "filter_card",
         2,
-        &["WAW", "ACA"],
-        &[("A", "plate_aluminum"), ("C", "circuit"), ("W", "wire")],
+        &["WMW", "ACA"],
+        &[
+            ("A", "plate_aluminum"),
+            ("C", "circuit"),
+            ("W", "wire"),
+            ("M", "part_mesh"),
+        ],
     ),
     (
         "filter_card_wide",
@@ -110,8 +127,13 @@ const ROWS: &[Row] = &[
     (
         "route_node",
         1,
-        &["TCT", "CQC", "TCT"],
-        &[("T", "plate_titanium"), ("C", "circuit"), ("Q", "pipe")],
+        &["THT", "CQC", "TCT"],
+        &[
+            ("T", "plate_titanium"),
+            ("C", "circuit"),
+            ("Q", "pipe"),
+            ("H", "part_route_chip"),
+        ],
     ),
     (
         "route_desk_block",
