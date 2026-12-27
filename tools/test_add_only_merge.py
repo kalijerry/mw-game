@@ -26,6 +26,11 @@ class AddOnlyMergeTest(unittest.TestCase):
         merged = resolve(PACKS_LIB, base, ours, theirs)[PACKS_LIB]
         self.assertIn("    a,\n    b,\n    c,\n    d,\n    e,\n", merged)
 
+    def test_reexports_without_a_cfg_are_not_mixed_up(self):
+        text = 'mod x;\npub use site_page::{a, b, c};\nfn f() {};\n#[cfg(y)]\npub use site_page::{d, e, f};\n'
+        merged = resolve(PACKS_LIB, text, text, text)[PACKS_LIB]
+        self.assertEqual([merged.count(f"    {n},\n") for n in "abcdef"], [1] * 6)
+
 
 if __name__ == "__main__":
     unittest.main()

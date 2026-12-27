@@ -142,18 +142,26 @@ SKIP = "#[rustfmt::skip] // 一行一个、按名排序：几条线同时加页�
 
 
 def _page_key(text, match):
-    """一段再导出靠它上面那行 cfg 认。"""
-    return (text[: match.start()].rstrip("\n").rsplit("\n", 1) + [""])[-1]
+    """一段再导出靠它上面那行 cfg 认；没有 cfg 的记作空串。"""
+    above = text[: match.start()].rstrip("\n").rsplit("\n", 1)[-1]
+    return above if above.startswith("#[cfg") else ""
 
 
 def _names(match):
     return {x.strip() for x in match[1].split(",") if x.strip()}
 
 
+def _page_table(text):
+    """{cfg 行: 名字}。同一个 cfg 下有两段的认不准，不放进来。"""
+    found = [(_page_key(text, m), _names(m)) for m in SITE_PAGES.finditer(text)]
+    keys = [key for key, _ in found]
+    return {key: names for key, names in found if keys.count(key) == 1}
+
+
 def unify_pages(base, ours, theirs):
     """三份里同一个 cfg 下的页面再导出按集合合好，写成一行一个。"""
     texts = (base, ours, theirs)
-    tables = [{_page_key(t, m): _names(m) for m in SITE_PAGES.finditer(t)} for t in texts]
+    tables = [_page_table(t) for t in texts]
     merged = {}
     for key in set(tables[0]) & set(tables[1]) & set(tables[2]):
         b, o, t = (table[key] for table in tables)
