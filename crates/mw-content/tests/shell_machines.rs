@@ -277,9 +277,12 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
             ids(id("crusher"), &t1)
         );
     }
+    // 高档装配机做得了一档的全部，多出来的只能是指明要高档的配方。
+    let book = mw_content::station_book().unwrap();
+    let high_only = |r: &&mw_items::FluidRecipe| r.station == "assembler" && r.min_tier > 1;
     assert_eq!(
         c.recipes_for(id("assembler_t7")).len(),
-        t1.recipes_for(id("assembler")).len()
+        t1.recipes_for(id("assembler")).len() + book.fluids().iter().filter(high_only).count()
     );
     let old = registry(false);
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
