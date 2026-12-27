@@ -125,6 +125,7 @@ mod docks;
 mod domain;
 mod furnaces;
 pub(super) mod layout_card;
+mod life_collector;
 pub(super) mod link;
 mod open;
 mod plant_pages;
