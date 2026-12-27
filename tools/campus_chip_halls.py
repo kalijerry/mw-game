@@ -76,7 +76,7 @@ def fab(s):
     lines(hall, [[STEP[0]] * 3] * 3, -24, -39, CHIP, 2), lines(hall, [[kind] * 3 for kind in STEP], -24, -31, CHIP, 2)
     for left in (-56, 29):
         lines(hall, [[ETCH[0]] * 3] * 2, left, -33, CHIP, 2)
-    hall.feed("west", -66, "sand", 2048), hall.feed("west", -62, "sand", 2048)
+    hall.feed("west", -66, "polysilicon", 2048), hall.feed("west", -62, "polysilicon", 2048)
     hall.feed("west", -58, "mask_blank", 2048)
     for n, fluid in enumerate(("hydrogen", "distilled_water", "oxygen")):
         hall.pour("west", -52 + 4 * n, fluid, SUPPLY)

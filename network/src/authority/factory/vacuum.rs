@@ -99,6 +99,7 @@ impl AuthorityState {
     }
 
     pub(in crate::authority) fn step_vacuum(&mut self) -> Result<()> {
+        self.gather_life_drops();
         let Some(host) = self.dim.factory.as_mut() else {
             return Ok(());
         };
