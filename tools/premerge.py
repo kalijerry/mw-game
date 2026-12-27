@@ -146,7 +146,8 @@ def shader_check():
 
 def examine(names, shaders=False, narrow=None):
     """narrow 是 {工作区: 包}：只编这些，空表示不用编。"""
-    for tool in ("tools/check_structure.py", "tools/check_retired_names.py"):
+    # 语言表这项拦的是两个 PR 各加同一个键：各自都绿，合到一起才重复。
+    for tool in ("tools/check_structure.py", "tools/check_retired_names.py", "tools/check_i18n.py"):
         done = run(sys.executable, "-B", tool, cwd=TREE, check=False)
         if done.returncode:
             print((done.stdout + done.stderr).strip()[-3000:])

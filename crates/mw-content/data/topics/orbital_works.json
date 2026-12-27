@@ -1,0 +1,12 @@
+{
+ "machines": [
+  {"block": "base:stw_ring_welder", "station": "stw_ring_welder", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:stw_leak_chamber", "station": "stw_leak_chamber", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []}
+ ],
+ "fluid_recipes": [
+  {"key": "weld_station_shell", "station": "stw_ring_welder", "items": [["station_panel", 4], ["orb_ring", 2]], "inputs": [["argon", 500]], "outputs": [], "item_outputs": [["welded_shell", 4]], "time_ms": 48000, "energy": 2880},
+  {"key": "test_station_shell", "station": "stw_leak_chamber", "items": [["welded_shell", 4]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["tight_shell", 3], ["leaky_shell", 1]], "time_ms": 32000, "energy": 960},
+  {"key": "sniff_station_leak", "station": "stw_leak_chamber", "items": [["leaky_shell", 1]], "inputs": [["helium", 100]], "outputs": [], "item_outputs": [["marked_shell", 1]], "time_ms": 8000, "energy": 240},
+  {"key": "patch_station_shell", "station": "stw_ring_welder", "items": [["marked_shell", 1], ["rod_titanium", 1]], "inputs": [["argon", 100]], "outputs": [], "item_outputs": [["welded_shell", 1]], "time_ms": 8000, "energy": 480}
+ ]
+}
