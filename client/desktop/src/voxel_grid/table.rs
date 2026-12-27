@@ -11,17 +11,13 @@ use mw_world::{BlockDef, BlockId, BlockRegistry, Shape};
 pub fn average(tiles: &TileSet, layer: usize) -> [u8; 3] {
     let mut sum = [0u64; 3];
     let mut count = 0;
-    for pixel in tiles
-        .layers
-        .get(layer)
-        .into_iter()
-        .flat_map(|l| l.chunks(4))
-    {
+    let rgba = tiles.layers.get(layer).map_or(&[][..], Vec::as_slice);
+    for pixel in rgba.chunks_exact(4) {
         if pixel[3] > 127 {
             count += 1;
-            for (total, &v) in sum.iter_mut().zip(pixel) {
-                *total += u64::from(v);
-            }
+            sum[0] += u64::from(pixel[0]);
+            sum[1] += u64::from(pixel[1]);
+            sum[2] += u64::from(pixel[2]);
         }
     }
     sum.map(|v| (v / count.max(1)) as u8)
@@ -89,10 +85,19 @@ impl Table {
     }
 }
 
-/// 格编码、材质表和形状。材质编号是方块编号加一，0 留给空气。
-pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
+/// 属于一次世界加载的格编码、材质表和形状，不含设备资源。
+pub(crate) struct Prepared {
+    pub(super) table: Table,
+    pub(super) materials: Vec<Material>,
+    pub(super) shapes: Vec<Vec<ShapeBox>>,
+}
+
+/// 材质编号是方块编号加一，0 留给空气。网格固定按 32 像素档取色，不能拿显示档替换。
+pub(crate) fn build(game: &VoxelGame) -> Prepared {
     let blocks = game.tile_blocks();
-    let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
+    let (tiles, _) = crate::probe::timed("grid.tiles", || {
+        crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names())
+    });
     let registry = game.registry();
     let mut table = Table {
         cells: vec![0; registry.len()],
@@ -107,6 +112,8 @@ pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
             .and_then(|i| registry.def(BlockId(i)));
         *cell = def.map_or(0, through);
     }
+    // 先选出顶面或最大盒子的层，多种方块共用同一层时只算一份反射色和金属比例。
+    let mut samples = std::collections::HashMap::new();
     for (name, faces) in &blocks {
         let Some(id) = registry.lookup(name) else {
             continue;
@@ -121,13 +128,9 @@ pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
             continue;
         };
         let at = id.0 as usize;
+        let mut layer = usize::from(faces[2]);
         let mut material = Material {
-            albedo: match def.emission {
-                0 => average(&tiles, usize::from(faces[2])),
-                _ => def.emission_color,
-            },
             emission: def.emission,
-            metal: metal(&tiles, usize::from(faces[2])),
             // 倒影里的玻璃按连成一片画，逐格框出来会比真的密。
             tiles: def.finish.joins.map_or(*faces, |j| [slot(j.tiles[15]); 6]),
             ..Default::default()
@@ -139,17 +142,29 @@ pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
             let boxes = shape_boxes(&def.shape, *faces, slot);
             // 模型的贴图不在方块的六个面上，颜色取最大那个盒子的。
             if let Some(first) = boxes.first() {
-                material.albedo = average(&tiles, usize::from(first.tiles[2]));
-                material.metal = metal(&tiles, usize::from(first.tiles[2]));
+                layer = usize::from(first.tiles[2]);
             }
             table.arms[at] = boxes.iter().any(|b| b.arm.is_some());
             material.shape = Some(next);
             shapes.push(boxes);
         }
+        let (color, metalness) = *samples
+            .entry(layer)
+            .or_insert_with(|| (average(&tiles, layer), metal(&tiles, layer)));
+        material.albedo = if def.emission == 0 {
+            color
+        } else {
+            def.emission_color
+        };
+        material.metal = metalness;
         table.cells[at] = cell(number, 0, 0) | flags;
         materials[usize::from(number)] = material;
     }
-    (table, materials, shapes)
+    Prepared {
+        table,
+        materials,
+        shapes,
+    }
 }
 
 #[cfg(test)]
@@ -183,6 +198,24 @@ mod tests {
             ..stone
         };
         assert_eq!(kind(&glass), None);
+    }
+
+    #[test]
+    fn average_uses_opaque_pixels_and_rounds_down() {
+        let pixels = [
+            [99, 99, 99, 127],
+            [10, 20, 30, 128],
+            [13, 25, 37, 255],
+            [200, 200, 200, 0],
+        ];
+        let tiles = TileSet {
+            size: 2,
+            layers: vec![pixels.concat(), vec![0; 16]],
+            surfaces: vec![],
+        };
+        assert_eq!(average(&tiles, 0), [11, 22, 33]);
+        assert_eq!(average(&tiles, 1), [0; 3]);
+        assert_eq!(average(&tiles, 2), [0; 3]);
     }
 
     #[test]

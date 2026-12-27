@@ -49,6 +49,9 @@ pub(super) struct PreparedWorld {
     pub settings: mw_ui::Settings,
     pub radius_h: i32,
     pub game: VoxelGame,
+    /// 与这次装配共享资源包，取消或丢弃过期任务时一同释放。
+    pub icons: Option<Result<crate::block_icons::BlockIcons, String>>,
+    pub grid: Option<crate::voxel_grid::Prepared>,
     /// 本地宿主开的世界；排在守卫之前，关好了才清理目录。
     pub hosted: Option<Hosted>,
     pub notes: Vec<String>,
@@ -83,13 +86,14 @@ pub(super) enum WorkerMsg {
 pub(super) fn spawn_worker(
     job_id: u64,
     job: WorkerJob,
+    prepare_grid: bool,
     cancel: Arc<AtomicBool>,
     created_slot: Arc<Mutex<Option<PathBuf>>>,
 ) -> Receiver<WorkerMsg> {
     let (tx, rx) = mpsc::channel();
     std::thread::Builder::new()
         .name(format!("mw-load-{job_id}"))
-        .spawn(move || run_worker(job_id, job, cancel, created_slot, tx))
+        .spawn(move || run_worker(job_id, job, prepare_grid, cancel, created_slot, tx))
         .expect("spawn world loading worker");
     rx
 }
@@ -138,6 +142,7 @@ pub(super) fn finish_single(
 fn run_worker(
     job_id: u64,
     job: WorkerJob,
+    prepare_grid: bool,
     cancel: Arc<AtomicBool>,
     created_slot: Arc<Mutex<Option<PathBuf>>>,
     tx: Sender<WorkerMsg>,
@@ -167,7 +172,15 @@ fn run_worker(
                 });
             }
             let res = prepare_one(
-                job_id, target, seed, profile, creative, packs, preset, &cancel, &mut emit,
+                prepare_grid,
+                target,
+                seed,
+                profile,
+                creative,
+                packs,
+                preset,
+                &cancel,
+                &mut emit,
             );
             finish_single(job_id, &cancel, &tx, Some(guard), res);
         }
@@ -188,7 +201,7 @@ fn run_worker(
                 }
             };
             let res = prepare_one(
-                job_id,
+                prepare_grid,
                 Some(dir),
                 fresh_seed(),
                 mw_play::WorldProfile::stable(),
@@ -209,7 +222,7 @@ fn run_worker(
             preset,
         } => {
             let res = prepare_one(
-                job_id,
+                prepare_grid,
                 Some(dir),
                 seed,
                 profile,
@@ -221,13 +234,13 @@ fn run_worker(
             );
             finish_single(job_id, &cancel, &tx, None, res);
         }
-        WorkerJob::Continue => continue_flow::run_continue(job_id, &cancel, &tx),
+        WorkerJob::Continue => continue_flow::run_continue(job_id, prepare_grid, &cancel, &tx),
     }
 }
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn prepare_one(
-    _job_id: u64,
+    prepare_grid: bool,
     world: Option<PathBuf>,
     seed: i64,
     profile: mw_play::WorldProfile,
@@ -242,7 +255,7 @@ pub(super) fn prepare_one(
     }
     on_phase(LoadingPhase::LoadPacks);
     let settings = storage::load_settings().0;
-    let (models, problems) = crate::voxel_pack::models();
+    let (models, problems, icons) = crate::voxel_pack::models_and_icons();
     problems.iter().for_each(|p| eprintln!("{p}"));
     let (budget, view_cfg) = super::super::pacing::requested_view(&settings);
     let radius_h = view_cfg.radius_h;
@@ -255,8 +268,18 @@ pub(super) fn prepare_one(
         hosting::create(dir, seed, profile.clone(), creative, packs, preset)?;
     }
     let (game, hosted, notes) = hosting::open_existing(&route, &models, &view_cfg, budget)?;
+    if is_cancelled(cancel) {
+        return Ok(None);
+    }
+    let grid = prepare_grid.then(|| {
+        crate::probe::timed("load.grid.table", || {
+            crate::voxel_grid::prepare_materials(&game)
+        })
+    });
     Ok(Some(PreparedWorld {
         world: None,
+        icons: Some(icons),
+        grid,
         settings,
         radius_h,
         game,
