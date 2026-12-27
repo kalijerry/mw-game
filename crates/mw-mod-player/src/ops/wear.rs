@@ -2,7 +2,6 @@
 
 use crate::rec::res_key;
 use crate::PlayerCore;
-use mw_items::armor::ArmorStats;
 use mw_items::ItemRegistry;
 use mw_runtime::{Ledger, Place, Reason, Reject};
 
@@ -43,12 +42,12 @@ pub(super) fn damage_armor(
     player: u64,
     raw_damage: u32,
 ) -> Ledger {
-    let wear = ArmorStats::durability_wear(raw_damage);
+    let p = core.active_mut();
+    let wear = p.armor_hit_wear(reg, raw_damage);
     let mut l = Ledger::default();
     if wear == 0 {
         return l;
     }
-    let p = core.active_mut();
     for slot in 0..p.armor.len() {
         let Some(stack) = p.armor.get(slot) else {
             continue;
