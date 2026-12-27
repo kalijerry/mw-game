@@ -793,6 +793,388 @@
           "count": 4
         }
       ]
+    },
+    {
+      "id": "machine:vehicle_land_road_first",
+      "chapter": "machine:vehicle_land",
+      "title": {
+        "zh": "第一次上路",
+        "en": "First drive"
+      },
+      "desc": {
+        "zh": "踩着油门开出去 256 格。原地打转和来回蹭不算，只记新走到的地方。",
+        "en": "Drive 256 blocks under throttle. Circling on the spot does not count, only new ground."
+      },
+      "pos": [
+        10,
+        4
+      ],
+      "requires": [
+        "machine:vehicle_land_wheel"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vehicle:travel_land",
+          "count": 256
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vehicle_wheel",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:vehicle_land_road_long",
+      "chapter": "machine:vehicle_land",
+      "title": {
+        "zh": "长途勘路",
+        "en": "Long haul road"
+      },
+      "desc": {
+        "zh": "累计 4096 格。远处的矿区和村子就靠这样跑出来。",
+        "en": "4096 blocks in total, the way distant deposits and villages get within reach."
+      },
+      "pos": [
+        12,
+        4
+      ],
+      "requires": [
+        "machine:vehicle_land_road_first"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vehicle:travel_land",
+          "count": 4096
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vehicle_engine",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:vehicle_land_sea_first",
+      "chapter": "machine:vehicle_land",
+      "title": {
+        "zh": "离岸",
+        "en": "Cast off"
+      },
+      "desc": {
+        "zh": "在水面上开出 256 格。开口船舱别让水没过边沿。",
+        "en": "Cover 256 blocks on water. Keep the rim above the waterline."
+      },
+      "pos": [
+        10,
+        6
+      ],
+      "requires": [
+        "machine:vehicle_land_propeller"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vehicle:travel_water",
+          "count": 256
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 32
+        },
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:vehicle_land_sea_long",
+      "chapter": "machine:vehicle_land",
+      "title": {
+        "zh": "远航",
+        "en": "Open water"
+      },
+      "desc": {
+        "zh": "水上累计 4096 格，跨过整片海域运货、找岛。",
+        "en": "4096 blocks afloat, crossing whole seas for cargo and islands."
+      },
+      "pos": [
+        12,
+        6
+      ],
+      "requires": [
+        "machine:vehicle_land_sea_first"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vehicle:travel_water",
+          "count": 4096
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vehicle_propeller",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:vehicle_land_haul_first",
+      "chapter": "machine:vehicle_land",
+      "title": {
+        "zh": "第一车货",
+        "en": "First load"
+      },
+      "desc": {
+        "zh": "在地面站台装车，开出 128 格以外，卸进另一个站台。原地倒来倒去不记。",
+        "en": "Load at one platform and unload at another at least 128 blocks away."
+      },
+      "pos": [
+        10,
+        2
+      ],
+      "requires": [
+        "machine:vehicle_land_docks"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vehicle:hauled",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "chest",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:vehicle_land_haul_bulk",
+      "chapter": "machine:vehicle_land",
+      "title": {
+        "zh": "整批运输",
+        "en": "Bulk freight"
+      },
+      "desc": {
+        "zh": "累计运达 1024 件。一次多装几箱、两头各接几个对接口会快很多。",
+        "en": "Deliver 1024 items in all. More chests and more dock pairs speed it up."
+      },
+      "pos": [
+        12,
+        2
+      ],
+      "requires": [
+        "machine:vehicle_land_haul_first"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vehicle:hauled",
+          "count": 1024
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "hopper",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:vehicle_land_contract",
+      "chapter": "machine:vehicle_land",
+      "title": {
+        "zh": "运输合同",
+        "en": "Freight contract"
+      },
+      "desc": {
+        "zh": "长期合同：每运达 512 件结一次账，可以反复接。",
+        "en": "A standing contract paid for every 512 items delivered."
+      },
+      "pos": [
+        14,
+        2
+      ],
+      "requires": [
+        "machine:vehicle_land_haul_bulk"
+      ],
+      "repeat_ms": 1200000,
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vehicle:hauled",
+          "count": 512
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 16
+        },
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:vehicle_air_first_flight",
+      "chapter": "machine:vehicle_air",
+      "title": {
+        "zh": "升空航行",
+        "en": "Up and away"
+      },
+      "desc": {
+        "zh": "离地开出 256 格。贴着地面滑行不算空中。",
+        "en": "Cover 256 blocks clear of the ground."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "machine:vehicle_air_balloon"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vehicle:travel_air",
+          "count": 256
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vehicle_envelope",
+          "count": 32
+        },
+        {
+          "type": "item",
+          "item": "campfire",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:vehicle_air_long_flight",
+      "chapter": "machine:vehicle_air",
+      "title": {
+        "zh": "长途航线",
+        "en": "Long route"
+      },
+      "desc": {
+        "zh": "空中累计 4096 格，山和海都不用绕。",
+        "en": "4096 blocks aloft, straight over hills and seas."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "machine:vehicle_air_first_flight"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vehicle:travel_air",
+          "count": 4096
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vehicle_rotor",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:vehicle_air_route",
+      "chapter": "machine:vehicle_air",
+      "title": {
+        "zh": "定期航班",
+        "en": "Scheduled flights"
+      },
+      "desc": {
+        "zh": "每飞满 2048 格结一次航线酬劳，可以反复接。",
+        "en": "Paid for every 2048 blocks flown, repeatable."
+      },
+      "pos": [
+        10,
+        1
+      ],
+      "requires": [
+        "machine:vehicle_air_long_flight"
+      ],
+      "repeat_ms": 1200000,
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vehicle:travel_air",
+          "count": 2048
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vehicle_fin",
+          "count": 6
+        },
+        {
+          "type": "item",
+          "item": "circuit",
+          "count": 4
+        }
+      ]
     }
   ]
 }

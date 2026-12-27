@@ -5515,6 +5515,10 @@
       "texture": "item/log_steam"
     },
     {
+      "key": "base:lubricating_grease",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:lunch_box",
       "texture": "item/parcel"
     },
@@ -9187,6 +9191,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:streak_plate",
+      "texture": "item/streak_plate"
+    },
+    {
       "key": "base:substrate",
       "texture": "item/circuit"
     },
@@ -9385,6 +9393,10 @@
     {
       "key": "base:tin_ore",
       "texture": "item/tin_ore"
+    },
+    {
+      "key": "base:titanium_cake",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:titanium_sand",
