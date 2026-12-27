@@ -45,6 +45,7 @@ impl Content {
             "liquids",
             "earth_races",
             "lined_races",
+            "reservoirs",
             "heat_sources",
             "diodes",
             "shafts",

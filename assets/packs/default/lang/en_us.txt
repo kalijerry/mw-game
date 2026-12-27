@@ -1469,6 +1469,7 @@ item.water_mill = Water mill
 item.animal_capstan = Animal capstan
 item.earth_race = Earth race
 item.lined_race = Lined race
+item.reservoir = Reservoir
 item.overshot_wheel = Overshot wheel
 item.trip_hammer = Trip hammer
 item.lime_kiln = Lime Kiln

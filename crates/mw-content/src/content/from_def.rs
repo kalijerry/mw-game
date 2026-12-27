@@ -30,6 +30,7 @@ impl Content {
             bus: vec![],
             liquids: vec![],
             races: vec![],
+            drought: None,
             heat_sources: vec![],
             vents: vec![],
             manual: vec![],
@@ -100,11 +101,21 @@ impl Content {
             .iter()
             .map(|n| block(n))
             .collect::<Result<_, _>>()?;
-        for (list, lined) in [(&d.earth_races, false), (&d.lined_races, true)] {
+        for (list, kind) in [
+            (&d.earth_races, mw_machine::RaceBlock::Earth),
+            (&d.lined_races, mw_machine::RaceBlock::Lined),
+            (&d.reservoirs, mw_machine::RaceBlock::Pond),
+        ] {
             for name in list {
-                out.races.push((block(name)?, lined));
+                out.races.push((block(name)?, kind));
             }
         }
+        out.drought = d.drought.map(|r| mw_machine::Drought {
+            after_ms: r.after_minutes * 60_000,
+            pond_ms: r.pond_minutes * 60_000,
+            max_ponds: r.max_ponds,
+            percent: r.percent,
+        });
         for t in &d.transformers {
             out.transformers.push((block(&t.block)?, t.high_tier));
         }

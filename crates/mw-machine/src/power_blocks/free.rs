@@ -17,6 +17,10 @@ pub(super) struct Weather {
 }
 
 impl Weather {
+    pub(super) fn precipitating(&self) -> bool {
+        self.precipitating
+    }
+
     /// Sun output under cloud is two fifths; dry regions stay clear.
     fn dimmed(&self, pos: BlockPos, permille: u64) -> u64 {
         let cloudy = self.precipitating

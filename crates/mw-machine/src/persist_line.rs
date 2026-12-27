@@ -10,6 +10,7 @@ const OPEN_SWITCH: u8 = 0;
 const CREATIVE_TIER: u8 = 1;
 const FLIPPED_DIODE: u8 = 2;
 const CONTROLLER: u8 = 3;
+const RACE_DRY: u8 = 4;
 
 /// Domain for open switches and creative source tiers.
 pub const LINE_STATES_DOMAIN: &str = "line-states";
@@ -46,6 +47,9 @@ impl Persist for LineStatesSave<'_> {
         for (p, v) in self.factory.power.controller_settings() {
             entries.push((p, entry(CONTROLLER, v)));
         }
+        if let Some((p, minutes)) = self.factory.power.race_dry_minutes() {
+            entries.push((p, entry(RACE_DRY, minutes)));
+        }
         encode_entries(&entries)
     }
 
@@ -65,6 +69,7 @@ impl Persist for LineStatesSave<'_> {
                 FLIPPED_DIODE => self.factory.cables.restore_flipped_diode(pos),
                 CREATIVE_TIER => self.factory.restore_creative_tier(pos, tier),
                 CONTROLLER => self.factory.restore_controller(pos, tier),
+                RACE_DRY => self.factory.power.restore_race_dry(tier),
                 _ => return Err("线路状态种类不认识".into()),
             }
         }

@@ -12,6 +12,7 @@ fn table_holds_fuel_generators_and_transformers() {
             "bus",
             "cables",
             "diodes",
+            "drought",
             "earth_races",
             "fluid_generators",
             "fluid_recipes",
@@ -23,6 +24,7 @@ fn table_holds_fuel_generators_and_transformers() {
             "liquids",
             "machines",
             "motors",
+            "reservoirs",
             "shafts",
             "storages",
             "transformers"
