@@ -1,0 +1,127 @@
+//! 试衣间的独立预览会话。切换、重读和离开不改世界，只有应用才提交稳定标识。
+mod catalog;
+mod mannequin;
+mod raster;
+mod ui;
+
+use catalog::Catalog;
+use mannequin::Mannequin;
+use mw_scene::voxel::figure::Style;
+use std::path::PathBuf;
+pub use ui::Window;
+
+/// 预览动作只传给试衣间自己的样板人。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Motion {
+    #[default]
+    Idle,
+    Run,
+    Jump,
+}
+
+/// 一次试穿持有一份目录和一具样板人。绘制后不缓存几何体。
+pub struct Room {
+    catalog: Catalog,
+    selected: String,
+    actor: Mannequin,
+    yaw: f32,
+    zoom: f32,
+}
+
+impl Room {
+    /// 自下而上读取本机包，失效的历史选择退回内置款。
+    pub fn open(layers: &[PathBuf], preferred: &str) -> Result<Self, String> {
+        let catalog = Catalog::read(layers)?;
+        Ok(Self::with_catalog(catalog, preferred))
+    }
+
+    fn with_catalog(catalog: Catalog, preferred: &str) -> Self {
+        let mut room = Self {
+            catalog,
+            selected: Style::default().key().to_owned(),
+            actor: Mannequin::default(),
+            yaw: 0.32,
+            zoom: 1.,
+        };
+        room.select(preferred);
+        room
+    }
+
+    /// 失败保持原目录、选择、机位及动作。
+    pub fn reload(&mut self, layers: &[PathBuf]) -> Result<(), String> {
+        self.replace(Catalog::read(layers)?);
+        Ok(())
+    }
+
+    fn replace(&mut self, catalog: Catalog) {
+        self.catalog = catalog;
+        if !self.ids("").any(|id| id == self.selected) {
+            self.selected = Style::default().key().to_owned();
+        }
+        self.actor = Mannequin::default();
+    }
+
+    /// 按稳定标识搜索，包括内置款。匹配不依赖本机语言。
+    pub fn ids<'a>(&'a self, search: &str) -> impl Iterator<Item = &'a str> + 'a {
+        let query = search.trim().to_ascii_lowercase();
+        Style::ALL
+            .into_iter()
+            .map(|style| -> &'a str { style.key() })
+            .chain(self.catalog.book.outfits().map(|(id, _)| id))
+            .filter(move |id| id.contains(&query))
+    }
+
+    /// 当前试穿的标识。
+    pub fn selected(&self) -> &str {
+        &self.selected
+    }
+
+    /// 仅成功找到的标识可试穿。
+    pub fn select(&mut self, id: &str) -> bool {
+        if !self.ids("").any(|key| key == id) {
+            return false;
+        }
+        if id != self.selected {
+            self.selected = id.to_owned();
+            self.actor = Mannequin::default();
+        }
+        true
+    }
+
+    /// 设置取景角度与镜头倍率。
+    pub fn camera(&mut self, radians: f32, zoom: f32) {
+        if radians.is_finite() && zoom.is_finite() {
+            self.yaw = radians.rem_euclid(std::f32::consts::TAU);
+            self.zoom = zoom.clamp(0.45, 2.);
+        }
+    }
+
+    /// 取一帧着装后的图像。样板人和材质槽与游戏里使用同一份定义。
+    pub fn picture(&mut self, action: Motion, dt: f32) -> egui::ColorImage {
+        let id = self.selected();
+        let style = self.catalog.book.outfit(id).map_or_else(
+            || {
+                Style::ALL
+                    .into_iter()
+                    .find(|s| s.key() == id)
+                    .unwrap_or_default()
+            },
+            |look| look.style,
+        );
+        let (meshes, rise) =
+            self.actor
+                .frame(&self.catalog.book, &self.selected, style, action, dt);
+        raster::draw(
+            &meshes,
+            &self.catalog.tiles[style.key()],
+            self.yaw,
+            self.zoom,
+            rise,
+        )
+    }
+
+    /// 由宿主提交试穿结果。取消时直接丢弃会话。
+    pub fn apply(&self, save: impl FnOnce(&str) -> Result<(), String>) -> Result<(), String> {
+        save(self.selected())
+    }
+}

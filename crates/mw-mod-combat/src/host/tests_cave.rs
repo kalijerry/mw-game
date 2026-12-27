@@ -35,3 +35,38 @@ fn a_player_in_a_dark_cave_gets_cave_spawns_and_light_stops_them() {
         .plan_spawn(5_000, 0, [0.5, 14.0, 0.5], &Cave { light: 0 })
         .is_none());
 }
+
+#[test]
+fn cave_kinds_share_the_cap_and_drop_their_own_material() {
+    use super::{mob_spoils, tests::Flat, MAX_HOSTILE_MOBS, MOB_CRAWLER_KIND, MOB_GLIDER_KIND};
+
+    let cave = Cave { light: 0 };
+    let at = [0.5, 8.0, 0.5];
+    let kinds = [MOB_CRAWLER_KIND, MOB_GLIDER_KIND];
+    let mut seen = [false; 2];
+    for seed in 0..128 {
+        let mut host = open_empty(seed);
+        let surface = host
+            .plan_spawn(5_000, 0, [0.5, 5.0, 0.5], &Flat { light: 0 })
+            .unwrap();
+        assert!(!kinds.contains(&surface.kind));
+        assert!(host
+            .plan_spawn(5_000, MAX_HOSTILE_MOBS, at, &cave)
+            .is_none());
+        let plan = host.plan_spawn(5_000, 0, at, &cave).unwrap();
+        if let Some(i) = kinds.iter().position(|&k| k == plan.kind) {
+            seen[i] = true;
+            let id = seed + 1;
+            host.finish_spawn(&plan, Some(id), 5_000);
+            assert_eq!(host.view().enemies[&id].kind, plan.kind);
+            let pose = super::tests::at(0, 0);
+            let super::Strike::Killed { loot, .. } = host.hurt(5_100, id, &pose, 1_000) else {
+                panic!("洞穴敌怪应能击倒");
+            };
+            let loot = mob_spoils(plan.kind, id, loot);
+            assert_eq!(loot.contains(&("chitin", 1)), i == 0);
+            assert_eq!(loot.contains(&("membrane", 1)), i == 1);
+        }
+    }
+    assert_eq!(seen, [true, true]);
+}

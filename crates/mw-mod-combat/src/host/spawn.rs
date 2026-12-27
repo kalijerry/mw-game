@@ -84,7 +84,8 @@ pub(super) fn plan(
     ];
     // 玩家身在洞里时只在他附近的洞里找落点；否则只在地表刷，怪不会在地面上的人脚下冒出来。
     // 按玩家附近的地面高低往下找，不能直接用玩家脚高，否则会刷进沙里或悬空。
-    let feet = if g.cavern(player) {
+    let cave = g.cavern(player);
+    let feet = if cave {
         standable_feet(g, x, z, py + 4, 8).filter(|&f| g.cavern(f))?
     } else {
         standable_feet(g, x, z, py + 6, 12).filter(|&f| open_above(g, f, SURFACE_OPEN_HEIGHT))?
@@ -99,7 +100,13 @@ pub(super) fn plan(
     } else {
         ARCHER_SPAWN_PERCENT
     };
-    let kind = if judge(seed, &[idx, 20]) % 100 < archers {
+    // 洞穴一半名额留给原有种类，两种洞穴敌怪各占四分之一。
+    let cave_roll = judge(seed, &[idx, 24]) % 4;
+    let kind = if cave && cave_roll == 0 {
+        super::MOB_CRAWLER_KIND
+    } else if cave && cave_roll == 1 {
+        super::MOB_GLIDER_KIND
+    } else if judge(seed, &[idx, 20]) % 100 < archers {
         MOB_ARCHER_KIND
     } else if judge(seed, &[idx, 21]) % 100 < SHOCKER_SPAWN_PERCENT {
         MOB_SHOCKER_KIND

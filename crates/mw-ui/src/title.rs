@@ -50,12 +50,13 @@ use create::CreatePage;
 use manage::WorldManager;
 use trials::TrialsPage;
 
-const ITEMS: [&str; 6] = [
+const ITEMS: [&str; 7] = [
     "ui.title.new_world",
     "ui.title.continue",
     "ui.title.multiplayer",
     "ui.title.manage",
     "ui.title.settings",
+    "ui.title.fitting",
     "ui.title.exit",
 ];
 /// 角落里的致谢按钮排在主菜单各项之后，键盘和手柄焦点按这个序号走到它。
