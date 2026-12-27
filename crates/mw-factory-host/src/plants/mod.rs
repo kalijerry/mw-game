@@ -15,6 +15,7 @@ mod cement;
 #[cfg(test)]
 mod chip_gate_tests;
 mod copper;
+mod beam;
 mod datacenter;
 mod display;
 mod glass;

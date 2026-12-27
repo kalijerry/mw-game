@@ -28,6 +28,8 @@ mw-mod-plant = { path = "../mw-mod-plant" }
 mw-mod-launch = { path = "../mw-mod-launch" }
 mw-mod-seaport = { path = "../mw-mod-seaport" }
 mw-mod-datacenter = { path = "../mw-mod-datacenter" }
+mw-beam = { path = "../mw-beam" }
+mw-mod-beam = { path = "../mw-mod-beam" }
 mw-mod-highbay = { path = "../mw-mod-highbay" }
 mw-plant-hall = { path = "../mw-plant-hall" }
 mw-plant-line = { path = "../mw-plant-line" }

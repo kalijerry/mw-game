@@ -190,7 +190,7 @@ pub use site_page::add_machine_rows;
 pub use site_page::endgame_page;
 #[cfg(feature = "plant")]
 pub use site_page::{
-    bay_page, compute_page, dock_page, gap_cell, launch_page, lone_page, piece_page, plant_page,
+    bay_page, beam_page, compute_page, dock_page, gap_cell, launch_page, lone_page, piece_page, plant_page,
     SWITCH_OFF, SWITCH_ON,
 };
 pub use site_page::{

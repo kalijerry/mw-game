@@ -14,6 +14,7 @@ impl FactoryState {
         let gone = self
             .plant
             .on_events(&mut self.industry.shop.factory, world, events);
+        self.plant.site.hold(self.beams.held());
         let halls = &self.plant.site;
         self.powerplants
             .update_shelter(|pos| halls.qualifies(pos, REACTOR_HALL));

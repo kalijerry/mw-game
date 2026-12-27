@@ -75,5 +75,6 @@ fn each_terminal_takes_its_own_beam() {
     );
     let stored = transport(Particle::Electron, &[Quad, Cavity], Some(&ring(4, 1))).unwrap();
     assert!(Terminal::Lithography.rate(&stored).is_ok());
-    assert_eq!(shared(900, 3), 300);
+    assert_eq!(shared(900, 3), Ok(300));
+    assert_eq!(shared(900, 4), Err(Reject::TooWeak));
 }

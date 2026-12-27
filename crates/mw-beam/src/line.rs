@@ -49,6 +49,14 @@ pub struct Beam {
     pub from_ring: bool,
 }
 
+impl Beam {
+    /// 引出以后再走一段直线到终端：引出处算聚焦过一次，之后照样按间距丢束。
+    pub fn carry(mut self, pieces: &[Piece]) -> Beam {
+        self.intensity = focus(pieces, &mut 0, self.intensity);
+        self
+    }
+}
+
 /// 束线接不通的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fault {

@@ -2,8 +2,8 @@
 
 use crate::{Beam, Particle};
 
-/// 束流低于这个千分比，任何终端都开不了工。
-pub const MIN_INTENSITY: u32 = 500;
+/// 束流（分时以后）低于这个千分比，终端开不了工。
+pub const MIN_INTENSITY: u32 = 300;
 
 /// 束线末端接的装置。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,7 +72,12 @@ impl Terminal {
     }
 }
 
-/// 一条束线分时给 `terminals` 个终端时每个拿到几成。零个按一个算。
-pub fn shared(rate: u32, terminals: u32) -> u32 {
-    rate / terminals.max(1)
+/// 一条束线分时给 `terminals` 个终端时每个拿到几成；不够 [`MIN_INTENSITY`] 就谁也开不了。
+/// 零个按一个算。
+pub fn shared(rate: u32, terminals: u32) -> Result<u32, Reject> {
+    let each = rate / terminals.max(1);
+    if each < MIN_INTENSITY {
+        return Err(Reject::TooWeak);
+    }
+    Ok(each)
 }
