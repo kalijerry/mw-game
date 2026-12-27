@@ -41,19 +41,8 @@ fn standalone_boards_and_the_water_cycle_are_reachable() {
 
     let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
     let mut raw: BTreeSet<_> = RAW.split_whitespace().collect();
-    let standalone = reachable_from(&items, &recipes, raw.iter().copied(), |_| true).unwrap();
-    for key in [
-        "copper_foil",
-        "pcb_laminate",
-        "via_seed",
-        "smd_cap",
-        "pcb_soldered",
-        "smd_rework",
-        "smd_panel",
-        "scrubber",
-    ] {
-        assert!(standalone.contains(key), "{key}");
-    }
+    // 树脂可由树木采集，尾砂是洗矿副产，两者都不在单产物表里。
+    raw.extend(["resin", "tailings"]);
     let have = loop {
         let seeds = raw.iter().copied();
         let have = reachable_from(&items, &recipes, seeds, |_| true).unwrap();
@@ -68,6 +57,43 @@ fn standalone_boards_and_the_water_cycle_are_reachable() {
             break have;
         }
     };
+    // 上游金属和硅料可以来自其他工厂，但不能把板厂中间产物直接送给装配机。
+    let inputs = [
+        "assembler",
+        "crusher",
+        "plate_rubber",
+        "plate_resin",
+        "copper_plate",
+        "rod_titanium",
+        "gear_aluminum",
+        "raw_silicon",
+        "ingot_tin",
+        "circuit",
+        "lye",
+        "powder_sulfur",
+        "iron_rod",
+        "wire",
+        "powder_coal",
+    ];
+    for key in inputs {
+        assert!(have.contains(key), "上游缺少 {key}");
+    }
+    let mut feed: BTreeSet<_> = RAW.split_whitespace().collect();
+    feed.extend(inputs);
+    feed.insert("resin");
+    let standalone = reachable_from(&items, &recipes, feed, |_| true).unwrap();
+    for key in [
+        "copper_foil",
+        "pcb_laminate",
+        "via_seed",
+        "smd_cap",
+        "pcb_soldered",
+        "smd_rework",
+        "smd_panel",
+        "scrubber",
+    ] {
+        assert!(standalone.contains(key), "{key}");
+    }
     for key in [
         "water_up",
         "ion_spent",

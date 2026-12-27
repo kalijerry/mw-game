@@ -12,7 +12,7 @@
 | machine:info_filter_t2 | 膜滤芯 | machine:info_ion_fibre | 持有 filter_t2 ×1 | lye ×2 |
 | machine:info_ion_beads | 离子交换树脂 | machine:info_ion_fibre | 持有 ion_beads ×4 | wire ×2 |
 | machine:soft_column | 软化柱 | machine:water_cabs、machine:info_filter_t1 | 放置 ion_softener ×1 | plate_titanium ×2 |
-| machine:info_filter_t3 | 抛光滤芯 | machine:info_filter_t2、machine:info_ion_beads | 持有 filter_t3 ×1 | gear_aluminum ×2 |
+| machine:info_filter_t3 | 抛光滤芯 | machine:info_filter_t2、machine:info_ion_beads | 机器产出 filter_t3 ×1；持有 ion_beads ×1 | gear_aluminum ×2 |
 | machine:info_scrubber | 新风净化器 | machine:info_filter_t2 | 持有 scrubber ×1 | wire ×2 |
 | machine:info_water_soft | 软化水筒 | machine:soft_column | 持有 water_soft ×16 | wire ×2 |
 | machine:membrane_column | 双架反渗透 | machine:info_water_soft、machine:info_filter_t2 | 放置 ion_membrane ×2 | plate_titanium ×2 |
