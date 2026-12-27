@@ -7,6 +7,7 @@ use crate::device::{Device, Ids};
 use crate::dry_store::DryStore;
 use crate::enriched::EnrichedReactor;
 use crate::fission::FissionCore;
+use crate::fuel_cell::FuelCellPlant;
 use crate::fusion::FusionRing;
 use crate::grand_turbine::GrandTurbine;
 use crate::incinerator::Incinerator;
@@ -56,10 +57,12 @@ pub enum Kind {
     DryStore,
     /// 砖砌锅炉，只出蒸汽。
     BrickBoiler,
+    /// 燃料电池：氢和氧发电，排水。
+    FuelCell,
 }
 
 /// 全部种类，存档标签按此顺序编号。
-pub const ALL: [Kind; 11] = [
+pub const ALL: [Kind; 12] = [
     Kind::Incinerator,
     Kind::Turbine,
     Kind::Fission,
@@ -71,6 +74,7 @@ pub const ALL: [Kind; 11] = [
     Kind::Basin,
     Kind::DryStore,
     Kind::BrickBoiler,
+    Kind::FuelCell,
 ];
 
 impl Kind {
@@ -98,6 +102,7 @@ impl Kind {
             Self::Basin => bp::BASIN_ID,
             Self::DryStore => bp::DRY_STORE_ID,
             Self::BrickBoiler => bp::BRICK_BOILER_ID,
+            Self::FuelCell => bp::FUEL_CELL_ID,
         }
     }
 
@@ -117,6 +122,7 @@ impl Kind {
             Self::Basin => vec![("base:fuel_basin_controller_t6".to_owned(), 6)],
             Self::DryStore => vec![("base:dry_store_controller_t6".to_owned(), 6)],
             Self::BrickBoiler => vec![("base:boiler_brick_controller_t2".to_owned(), 2)],
+            Self::FuelCell => vec![("base:fuel_cell_controller_t3".to_owned(), 3)],
         }
     }
 
@@ -137,7 +143,8 @@ impl Kind {
             | Self::Pool
             | Self::GrandTurbine
             | Self::Basin
-            | Self::BrickBoiler => SourceKind::Fuel,
+            | Self::BrickBoiler
+            | Self::FuelCell => SourceKind::Fuel,
             // 余热不用也会散掉，和风光一样算免费能量。
             Self::DryStore => SourceKind::Free,
         }
@@ -145,6 +152,12 @@ impl Kind {
 
     /// 这种设备还缺哪种部件，按部件编号报第一种；部件齐了或本来不分部件为 `None`。
     pub(crate) fn missing(self, ports: &Ports) -> Option<PlantPart> {
+        // 两代电解质单元共用三格，装了任意一个就够。
+        if self == Self::FuelCell {
+            let stacks = [PlantPart::CellStack, PlantPart::CellStackHigh];
+            let none = stacks.iter().all(|&p| ports.count(Role::Part(p)) == 0);
+            return none.then_some(PlantPart::CellStack);
+        }
         let id = self.blueprint_id();
         PLANT_PARTS
             .into_iter()
@@ -169,6 +182,7 @@ impl Kind {
                 Self::Basin => has(Role::FluidIn) && has(Role::ItemIn) && has(Role::ItemOut),
                 Self::DryStore => has(Role::ItemIn) && has(Role::ItemOut),
                 Self::BrickBoiler => has(Role::ItemIn) && has(Role::FluidIn) && has(Role::FluidOut),
+                Self::FuelCell => ports.count(Role::FluidIn) >= 2 && has(Role::FluidOut),
             }
     }
 
@@ -209,6 +223,7 @@ impl Kind {
             Self::Basin => Box::new(FuelBasin::new()),
             Self::DryStore => Box::new(DryStore::new()),
             Self::BrickBoiler => Box::new(BrickBoiler::new()),
+            Self::FuelCell => Box::new(FuelCellPlant::new()),
         }
     }
 
@@ -226,6 +241,7 @@ impl Kind {
             Self::Basin => Some(Box::new(FuelBasin::restore(bytes)?)),
             Self::DryStore => Some(Box::new(DryStore::restore(bytes)?)),
             Self::BrickBoiler => Some(Box::new(BrickBoiler::restore(bytes)?)),
+            Self::FuelCell => Some(Box::new(FuelCellPlant::restore(bytes)?)),
         }
     }
 

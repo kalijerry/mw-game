@@ -15,7 +15,7 @@ const BRACE: &[&str] = &["PPP", " B ", "PPP"];
 const DRAWER_1: &[&str] = &["PIP", "PBP", "PPP"];
 const DRAWER_2: &[&str] = &["PPP", "IBI", "PPP"];
 const DRAWER_4: &[&str] = &["PIP", "IBI", "PIP"];
-const DRAWER: &[(&str, &str)] = &[("P", "plank"), ("I", "iron_ingot"), ("B", "chest")];
+const DRAWER: &[(&str, &str)] = &[("P", "plank"), ("I", "part_drawer_slide"), ("B", "chest")];
 
 /// 底座加一种板。
 macro_rules! on {
@@ -51,7 +51,7 @@ const ROWS: &[Row] = &[
         "chest_blast",
         1,
         &["PPP", "PBP", "PPP"],
-        on!("chest_t2", "plate_steel"),
+        on!("chest_t2", "part_blast_plate"),
     ),
     (
         "chest_display",
@@ -62,8 +62,13 @@ const ROWS: &[Row] = &[
     (
         "chest_vacuum",
         1,
-        &["PCP", " B "],
-        &[("P", "plate_aluminum"), ("C", "circuit"), ("B", "chest_t2")],
+        &["PCP", " B ", " F "],
+        &[
+            ("P", "plate_aluminum"),
+            ("C", "circuit"),
+            ("B", "chest_t2"),
+            ("F", "part_vacuum_fan"),
+        ],
     ),
     ("tank_t1", 1, WRAP, on!("tank", "copper_plate")),
     ("tank_t2", 1, WRAP, on!("tank_t1", "plate_steel")),
@@ -71,9 +76,18 @@ const ROWS: &[Row] = &[
         "tank_blast",
         1,
         &["PPP", "PBP", "PPP"],
-        on!("tank_t1", "plate_steel"),
+        on!("tank_t1", "part_blast_plate"),
     ),
-    ("mass_tank_t0", 1, BRACE, on!("tank_t2", "plate_steel")),
+    (
+        "mass_tank_t0",
+        1,
+        &["PPP", "KB ", "PPP"],
+        &[
+            ("B", "tank_t2"),
+            ("P", "plate_steel"),
+            ("K", "part_big_cell_core"),
+        ],
+    ),
     ("mass_tank_t1", 1, WRAP, on!("mass_tank_t0", "plate_brass")),
     (
         "mass_tank_t2",

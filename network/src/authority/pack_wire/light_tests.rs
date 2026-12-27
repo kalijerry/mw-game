@@ -1,6 +1,6 @@
 //! 轻量版的可达性：在服务端的完整玩法包上装配轻量版配方，核对各阶段做得出什么。
 
-use mw_content::survival::{reachable_from, HOME_RAW, VAULT_RAW};
+use mw_packs::survival::{reachable_from, HOME_RAW, VAULT_RAW};
 use std::collections::BTreeSet;
 
 /// 轻量版里从本土原料和库网矿出发、只用 `allowed` 准许的工位拿得到的物品键。
