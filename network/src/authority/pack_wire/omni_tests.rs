@@ -16,7 +16,7 @@ const CORES: [&str; 7] = [
 
 /// 配方表之外由世界和站点给的料。
 const SITE_MADE: &str = "resonance_crystal harmony_alloy_ingot herb_extract ore_cluster_iron \
-    deep_crystal cinder_shard rift_stone sanctum_trophy specialty_red_crystal \
+    deep_crystal cinder_shard rift_dust specialty_red_crystal \
     specialty_resin_vine dish_cake_choc dish_burger_meat_cheese dish_brew_grape \
     dish_soup_pumpkin dish_sweet_nut comb_field comb_wax comb_silk comb_amber \
     produce_wheat raw_meat flower_violet ore_lead";
@@ -37,8 +37,7 @@ fn craft(items: &ItemRegistry, recipes: &RecipeRegistry, keys: &[&str]) -> Optio
         grid.cells
             .set(at, Some(ItemStack::new(items.id(key).unwrap(), 1)));
     }
-    grid.preview(recipes)
-        .map(|s| items.get(s.item).key.clone())
+    grid.preview(recipes).map(|s| items.get(s.item).key.clone())
 }
 
 #[test]
@@ -90,6 +89,23 @@ fn every_core_is_reachable_from_raw_materials() {
         };
         assert!((4..=6).contains(&inputs.len()), "{core}");
         assert!(inputs.iter().all(|s| s.count <= 32), "{core}");
+    }
+}
+
+/// 只能拿一次的东西不能当料：核心和万象仪要能做第二件，多人世界里人人都做得出。
+#[test]
+fn nothing_one_off_is_consumed() {
+    let (items, recipes) = build(Edition::Light);
+    for key in CORES.iter().chain(&["omni_instrument"]) {
+        for recipe in recipes.makers(items.id(key).unwrap()) {
+            for stack in recipe.ingredients() {
+                let used = &items.get(stack.item).key;
+                let one_off = used == "sanctum_trophy"
+                    || used.contains("trophy_")
+                    || used.starts_with("medal_");
+                assert!(!one_off, "{key} 用了只能拿一次的 {used}");
+            }
+        }
     }
 }
 

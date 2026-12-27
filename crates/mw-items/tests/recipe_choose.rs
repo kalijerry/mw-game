@@ -5,7 +5,9 @@ use mw_items::Catalog;
 fn catalog() -> Catalog {
     let items: Vec<String> = ["a", "b", "c", "d", "out"]
         .iter()
-        .map(|k| format!(r#"{{"key":"{k}","name":"{k}","category":"tool","max_stack":1,"color":0}}"#))
+        .map(|k| {
+            format!(r#"{{"key":"{k}","name":"{k}","category":"tool","max_stack":1,"color":0}}"#)
+        })
         .collect();
     let items = format!(r#"{{"items":[{}]}}"#, items.join(","));
     let mut catalog = Catalog::default();
@@ -28,10 +30,20 @@ fn every_combination_becomes_a_recipe() {
     let mut made: Vec<Vec<String>> = recipes
         .makers(out)
         .iter()
-        .map(|r| r.ingredients().iter().map(|s| items.get(s.item).key.clone()).collect())
+        .map(|r| {
+            r.ingredients()
+                .iter()
+                .map(|s| items.get(s.item).key.clone())
+                .collect()
+        })
         .collect();
     made.sort();
-    let want = [["a", "b", "c"], ["a", "b", "d"], ["a", "c", "d"], ["b", "c", "d"]];
+    let want = [
+        ["a", "b", "c"],
+        ["a", "b", "d"],
+        ["a", "c", "d"],
+        ["b", "c", "d"],
+    ];
     assert_eq!(made, want.map(|w| w.map(String::from).to_vec()));
     assert!(recipes.get("r.1").is_some());
 }
