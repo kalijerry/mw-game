@@ -183,9 +183,6 @@ link	base:animal_capstan	c00003ff
 link	base:annealing_furnace	c00003ff
 link	base:annealing_lehr	3ff
 link	base:anodize_bath	c00003ff
-link	base:antenna_high	3ff
-link	base:antenna_low	3ff
-link	base:antenna_mid	3ff
 link	base:anvil	3ff
 link	base:apiary_industrial_t3	c00003ff
 link	base:apiary_wood	c00003ff
@@ -207,7 +204,6 @@ link	base:array_cell_t4	c00003ff
 link	base:array_cell_t5	c00003ff
 link	base:array_cell_t6	c00003ff
 link	base:array_cell_t7	c00003ff
-link	base:arsenic_fixer	3ff
 link	base:ash_burner	c00003ff
 link	base:asphalt_road	c00003ff
 link	base:assembler	3ff
@@ -824,9 +820,6 @@ link	base:dining_table	3ff
 link	base:diode_laser	3ff
 link	base:dirt	c0000000
 link	base:disenchant_basin	c0000000
-link	base:dish_high	3ff
-link	base:dish_low	3ff
-link	base:dish_mid	3ff
 link	base:dispatch_cluster	c00003ff
 link	base:dispatch_controller	c00003ff
 link	base:dispatch_relay	c00003ff
@@ -929,7 +922,6 @@ link	base:enriched_reactor_casing_t4	c00003ff
 link	base:enriched_reactor_controller_t4	c00003ff
 link	base:enriched_reactor_controller_t4_lit	c00003ff
 link	base:enriched_reactor_controller_t4_ready	c00003ff
-link	base:epitaxy_reactor	3ff
 link	base:essence_auto_workbench	3ff
 link	base:essence_charger	c00003ff
 link	base:essence_comparator	c00003ff
@@ -1065,8 +1057,6 @@ link	base:fusion_ring_segment_t6_ready	c00003ff
 link	base:fusion_ring_segment_t7	c00003ff
 link	base:fusion_ring_segment_t7_lit	c00003ff
 link	base:fusion_ring_segment_t7_ready	c00003ff
-link	base:gaas_puller	3ff
-link	base:gaas_saw	3ff
 link	base:gas_boiler	3ff
 link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
@@ -1558,8 +1548,6 @@ link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
 link	base:rack_cabinet	c00003ff
 link	base:rack_hoist	c00003ff
-link	base:radio_console	3ff
-link	base:radio_terminal	3ff
 link	base:rail_arm	3ff
 link	base:rail_box_crane	3ff
 link	base:rail_catenary	3ff
@@ -1669,7 +1657,6 @@ link	base:resolver_stab_ring_t1	c00003ff
 link	base:resolver_stab_ring_t2	c00003ff
 link	base:resolver_stab_ring_t3	c00003ff
 link	base:resolver_status_panel	c00003ff
-link	base:rf_bench	3ff
 link	base:rift_stone	c0000000
 link	base:ring_injector	3ff
 link	base:rinse_tank	c00003ff
@@ -1844,7 +1831,6 @@ link	base:solar_panel_t3	3ff
 link	base:solar_panel_t4	3ff
 link	base:solar_panel_t5	3ff
 link	base:solar_still_t0	3ff
-link	base:soot_leacher	3ff
 link	base:source_chamber	c00003ff
 link	base:source_shield_plate	c00003ff
 link	base:spent_rod_cask	c00003ff

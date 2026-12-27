@@ -215,7 +215,7 @@
 | `mw-plant-line` | 整厂聚合运算：同一厂房里同型号同配方的设备合成工位组整体推进 | [src/lib.rs](../crates/mw-plant-line/src/lib.rs) | kalijerry |
 | `mw-plant-parts` | 组件拼成的设备：几种独立方块挨着放就算一组，没有哪一块代表整台 | [src/lib.rs](../crates/mw-plant-parts/src/lib.rs) | kalijerry |
 | `mw-plating` | 挂具电镀线的摆法和行车排程：只看一条直线上各槽的先后，不碰世界、物品和机器 | [src/lib.rs](../crates/mw-plating/src/lib.rs) | kalijerry |
-| `mw-process-window` | 工艺窗口和数字工艺卡：重点配方有三个可调参数，试产找到窗口后固化成卡 | [src/lib.rs](../crates/mw-process-window/src/lib.rs) |  |
+| `mw-process-window` | 工艺窗口和数字工艺卡：重点配方有三个可调参数，试产找到窗口后固化成卡 | [src/lib.rs](../crates/mw-process-window/src/lib.rs) | kalijerry |
 | `mw-rack` | 通用机柜：把插在机柜里的设备换算成一组汇总数字 | [src/lib.rs](../crates/mw-rack/src/lib.rs) | kalijerry |
 | `mw-rack-site` | 通用机柜在世界里的落点：哪些位置是机柜方块、每格插槽里装了什么、哪几格叠成一柜 | [src/lib.rs](../crates/mw-rack-site/src/lib.rs) | kalijerry |
 | `mw-radio` | 无线链路规则：塔和塔之间通不通、能传什么、谁干扰谁 | [src/lib.rs](../crates/mw-radio/src/lib.rs) |  |
