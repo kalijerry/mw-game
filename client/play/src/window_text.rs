@@ -60,6 +60,7 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         32 => crate::i18n::tr("play.factory.beam.dark"),
         33 => crate::i18n::tr("play.factory.beam.weak"),
         34 => crate::i18n::tr("play.factory.beam.scattered"),
+        35 => crate::i18n::tr("play.factory.source.no_animal"),
         NO_HEAT_IDLE => crate::i18n::tr("play.factory.source.no_heat"),
         SINK_EMPTY_IDLE => crate::i18n::tr("play.factory.block.sink_empty"),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
