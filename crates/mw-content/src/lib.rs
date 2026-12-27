@@ -74,8 +74,8 @@ mod shard_extra_gear;
 mod shard_extra_textile;
 pub mod shard_items;
 mod steam_water_items;
-mod timber_items;
 mod tape_items;
+mod timber_items;
 // 设计清单的验收用。
 pub use contract_items::CONTRACT_BOOKS;
 pub use shard_items::retired_keys;
