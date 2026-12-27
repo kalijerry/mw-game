@@ -1980,6 +1980,7 @@ play.factory.priority.s3 = Priority controller: level 3 (sources supply last, ma
 ui.list.title.filter = Filter pipe
 play.factory.block.no_recipe = No recipe: add ingredients or pick one
 play.factory.block.sink_empty = nothing to dispose of: pipe or feed it in
+play.factory.block.crowded = Too close to other machines: keep 4 blocks clear or raise a dirt bank between
 play.factory.idle_plain = Idle
 play.factory.block.forge_hatch = Forge hatch: the controller moves the goods; check it for progress
 play.factory.block.tier_low = Machine tier too low
