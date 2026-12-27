@@ -15,6 +15,7 @@ given! {
     "chitin" Mob "mob"; "membrane" Mob "mob"; "shock_powder" Mob "mob";
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";
+    "wafer_g2" Plant "wafer_stepper_t5"; "wafer_g3" Plant "wafer_stepper_t6"; "wafer_g4" Plant "wafer_stepper_t7";
     "medal_warp_gate" Interact "warp_gate";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
@@ -39,6 +40,7 @@ given! {
     "ore_reef_crystal" World "world"; "ore_reef_slag" World "world";
     "specialty_reef_crystal" World "world"; "specialty_reef_slag" World "world";
     "specialty_reef_tundra" World "world";
+    "ore_fluorite" World "world";
     "ore_chunk_iron" Plant "drill_rig"; "ore_chunk_copper" Plant "drill_rig";
     "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
     "cooled_basalt" World "world";

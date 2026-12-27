@@ -1,0 +1,3 @@
+# 氟化工
+sheet_ptfe | plate snow
+ore_fluorite | lump amber

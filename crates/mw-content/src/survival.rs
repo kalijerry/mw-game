@@ -6,7 +6,7 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 
 /// 本土世界直接采掘或采集到的基础原料（不含库网、远外域与终局站点产物）。
 pub const HOME_RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                            nickel_ore quartz ore_sulfur clay grass ore_bauxite limestone \
+                            nickel_ore quartz ore_sulfur clay grass ore_bauxite ore_fluorite limestone \
                             flower_red flower_blue bloom_gold bloom_white";
 
 /// 库网稀有矿：需启用库网包并在本土地下开采（见 `network/src/authority/service/loader/rare.rs`）。
@@ -43,7 +43,7 @@ pub const PLASMA_STEP: (&[&str], &[&str], &[&str]) = (
 /// 分阶段门禁测试请改用 [`HOME_RAW`] / [`VAULT_RAW`] / [`FAR_RAW`] / [`SITE_RAW`] 配合 [`reachable_from`]。
 pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
                        nickel_ore quartz ore_sulfur ore_tungsten ore_silver ore_titanium ore_iridium \
-                       clay grass ore_bauxite limestone vault_ore_resonite vault_ore_resonite_charged \
+                       clay grass ore_bauxite ore_fluorite limestone vault_ore_resonite vault_ore_resonite_charged \
                        flower_red flower_blue bloom_gold bloom_white stellar_particle";
 
 /// 从 [`RAW`] 和水出发，连同流体配方能拿到的全部物品键。

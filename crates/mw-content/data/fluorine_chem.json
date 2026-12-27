@@ -1,0 +1,10 @@
+{"fluid_recipes": [
+  {"key": "dissolve_fluorite", "station": "chem_controller", "items": [["ore_fluorite", 4]], "inputs": [["sulfuric_acid", 1000]], "outputs": [["hydrofluoric_acid", 1000]], "item_outputs": [["gypsum", 4]], "time_ms": 8000, "energy": 320},
+  {"key": "electrolyse_fluorine", "station": "chem_controller", "inputs": [["hydrofluoric_acid", 1000]], "outputs": [["fluorine", 500]], "time_ms": 8000, "energy": 320},
+  {"key": "fluorinate_ethylene", "station": "chem_controller", "inputs": [["ethylene", 500], ["fluorine", 1000]], "outputs": [["tetrafluoroethylene", 1000]], "time_ms": 8000, "energy": 320},
+  {"key": "polymerize_ptfe", "station": "chem_controller", "inputs": [["tetrafluoroethylene", 1000]], "outputs": [["ptfe_melt", 1000]], "time_ms": 8000, "energy": 240},
+  {"key": "cast_sheet_ptfe", "station": "caster_t2", "inputs": [["ptfe_melt", 250]], "outputs": [], "item_outputs": [["sheet_ptfe", 1]], "time_ms": 4000, "energy": 160},
+  {"key": "wet_etch_g2", "station": "chem_controller", "min_tier": 5, "items": [["wafer_g2", 1]], "inputs": [["hydrofluoric_acid", 100]], "outputs": [], "item_outputs": [["chip_g2", 8]], "time_ms": 16000, "energy": 640},
+  {"key": "wet_etch_g3", "station": "chem_controller", "min_tier": 6, "items": [["wafer_g3", 1]], "inputs": [["hydrofluoric_acid", 100]], "outputs": [], "item_outputs": [["chip_g3", 8]], "time_ms": 16000, "energy": 640},
+  {"key": "wet_etch_g4", "station": "chem_controller", "min_tier": 7, "items": [["wafer_g4", 1]], "inputs": [["hydrofluoric_acid", 100]], "outputs": [], "item_outputs": [["chip_g4", 8]], "time_ms": 16000, "energy": 640}
+]}
