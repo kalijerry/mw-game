@@ -74,6 +74,7 @@ impl Book {
         let mut ways: BTreeMap<String, Vec<Way>> = BTreeMap::new();
         dig_ways(game, items, &mut ways);
         recipe_ways(items, game.recipes(), &mut ways);
+        crate::power::tier::lift_stations(items, game.recipes(), &mut ways);
         cast_ways(&mut ways);
         foundry::ways(&mut ways);
         crate::collector::ways(&mut ways);

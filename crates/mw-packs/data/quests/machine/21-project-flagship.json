@@ -228,6 +228,16 @@
   ]
 },
 {
+  "id": "machine:fl_linear_motor",
+  "chapter": "machine:flagship",
+  "title": {"zh": "直线电机", "en": "Linear motor"},
+  "desc": {"zh": "稀土磁钢铺在导轨上绕满线圈。磁浮悬浮段两种做法都要三十二台。", "en": "Rare earth magnets along a guide rail, wound with wire. Either levitation design needs thirty-two."},
+  "pos": [2, 3],
+  "requires": ["machine:fl_maglev_trunk2"],
+  "tasks": [{"type": "signal", "key": "made:linear_motor", "count": 32}],
+  "rewards": [{"type": "item", "item": "magnet_rare_earth", "count": 8}]
+},
+{
   "id": "machine:fl_maglev_trunk3",
   "chapter": "machine:flagship",
   "title": {

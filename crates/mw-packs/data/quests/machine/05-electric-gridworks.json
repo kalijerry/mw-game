@@ -1,0 +1,299 @@
+{
+ "chapters": [
+  {
+   "id": "machine:electric_gridworks",
+   "title": {
+    "zh": "区域电网器材",
+    "en": "Grid equipment"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "insulator_hv",
+   "order": 170
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:grid_works",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "开电网器材厂",
+    "en": "Open the grid works"
+   },
+   "desc": {
+    "zh": "区域电网要成批的瓷件。这座厂只用钢板、铜线和管子就能建，不等芯片。",
+    "en": "The regional grid needs porcelain by the batch. This hall is built from steel plate, copper wire and pipe, with no chips."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_gridworks"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:grid_body",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "磨瓷泥、压湿坯",
+    "en": "Mill porcelain and press blanks"
+   },
+   "desc": {
+    "zh": "黏土掺沙磨成瓷泥，再压成湿坯。",
+    "en": "Mill clay with sand, then press blanks."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "porcelain_press_t4"
+    },
+    {
+     "type": "submit",
+     "item": "porcelain_green",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clay",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_works"
+   ]
+  },
+  {
+   "id": "machine:grid_dry",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "干燥上釉",
+    "en": "Dry and glaze"
+   },
+   "desc": {
+    "zh": "湿坯先干透再上釉，草木灰釉就够用。",
+    "en": "Dry the blanks, then glaze them with ash glaze."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "porcelain_glazer_t4"
+    },
+    {
+     "type": "submit",
+     "item": "porcelain_glazed",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ash_glaze",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:grid_body"
+   ]
+  },
+  {
+   "id": "machine:grid_fire",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "烧一窑",
+    "en": "Fire a kiln"
+   },
+   "desc": {
+    "zh": "烧成最慢，想快就多立一座窑。",
+    "en": "Firing is the slow step. Add a kiln to go faster."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "porcelain_kiln_t4"
+    },
+    {
+     "type": "submit",
+     "item": "porcelain_fired",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:grid_dry"
+   ]
+  },
+  {
+   "id": "machine:grid_hipot",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "过耐压",
+    "en": "Pass the high-voltage test"
+   },
+   "desc": {
+    "zh": "每 16 件总有 1 件击穿。合格的就是绝缘子。",
+    "en": "One in sixteen breaks down. The rest are insulators."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "hipot_bench_t4"
+    },
+    {
+     "type": "submit",
+     "item": "insulator",
+     "count": 15
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:grid_fire"
+   ]
+  },
+  {
+   "id": "machine:grid_scrap",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "碎瓷回炉",
+    "en": "Recycle the breakage"
+   },
+   "desc": {
+    "zh": "碎瓷掺一点黏土磨回瓷泥，料不丢。",
+    "en": "Mill the shards with a little clay back into porcelain."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "porcelain_crusher_t4"
+    },
+    {
+     "type": "submit",
+     "item": "porcelain_scrap",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clay",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:grid_hipot"
+   ]
+  },
+  {
+   "id": "machine:grid_string",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "胶装户外串",
+    "en": "Assemble outdoor strings"
+   },
+   "desc": {
+    "zh": "户外要更长的爬电距离：在装配机里把几只绝缘子用钢脚和混凝土胶装成串。",
+    "en": "Outdoors needs a longer creepage path: cement several insulators into a string in an assembler."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "insulator_hv",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_steel",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:grid_hipot"
+   ]
+  },
+  {
+   "id": "machine:grid_bushing",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "装瓷套管",
+    "en": "Build porcelain bushings"
+   },
+   "desc": {
+    "zh": "导线穿过变压器箱壁要套管，也在装配机里做。变压器用户外串和套管可以省料。",
+    "en": "A lead needs a bushing to pass through a tank wall, also built in an assembler. Strings and bushings let transformers use less metal."
+   },
+   "pos": [
+    12,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "bushing_hv",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_string"
+   ]
+  }
+ ]
+}

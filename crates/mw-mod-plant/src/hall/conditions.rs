@@ -35,7 +35,7 @@ impl Hall {
             let spec = catalog
                 .devices
                 .iter()
-                .find(|d| d.model == id.model && d.recipe.id == id.recipe);
+                .find(|d| d.model == id.model && d.recipe.id == id.recipe & !TUNED);
             let mut outputs = Vec::new();
             if let Some(spec) = spec.filter(|s| s.graded || s.window) {
                 outputs = group.nominal_outputs();
@@ -58,7 +58,7 @@ impl Hall {
                         }));
                     }
                     if spec.window {
-                        readings.push(self.window_reading(spec));
+                        readings.push(self.window_reading(spec, id.recipe));
                     }
                     let Some(batch) = grade(first.1 as u32, &readings) else {
                         continue;
