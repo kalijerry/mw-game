@@ -1,6 +1,6 @@
 # 铂族分离（machine:ore_platinum）
 
-共 11 个任务。本文件由任务数据生成，不要手改。
+共 13 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -15,3 +15,5 @@
 | machine:pgm_supply | 铂粉长期供货（可选） | machine:pgm_ingot、machine:pgm_part | 交付 powder_platinum ×16 | 经验 60 |
 | machine:pgm_engine_line | 铑进发动机线 | machine:pgm_part | 放置 car_engine_line_t4 ×1 | casing_t4 ×2 |
 | machine:pgm_wafer_saw | 锇进晶圆切割机 | machine:pgm_part | 放置 wafer_saw_t6 ×1 | wire ×32 |
+| machine:pgm_catalyst | 铂催化剂 | machine:pgm_ingot | 机器产出 pt_catalyst ×16 | catalyst ×8 |
+| machine:pgm_reform | 石脑油重整 | machine:pgm_catalyst | 机器产出 spent_pt_catalyst ×8 | catalyst ×8 |

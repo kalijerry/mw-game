@@ -5,12 +5,16 @@
 use super::skeleton::chunk_span;
 use super::CableMap;
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct Switches {
     kinds: BTreeSet<BlockId>,
-    at: BTreeSet<BlockPos>,
+    /// Kinds that also trip on a lasting shortage.
+    breakers: BTreeSet<BlockId>,
+    at: BTreeMap<BlockPos, BlockId>,
+    /// Consecutive short seconds of closed breakers, only where above zero.
+    pub(super) short: BTreeMap<BlockPos, u8>,
     open: BTreeSet<BlockPos>,
 }
 
@@ -33,10 +37,11 @@ impl Switches {
     /// Track one block change. Returns whether a switch appeared or went away.
     pub(super) fn set(&mut self, pos: BlockPos, block: BlockId) -> bool {
         if self.kinds.contains(&block) {
-            self.at.insert(pos)
+            self.at.insert(pos, block).is_none()
         } else {
             self.open.remove(&pos);
-            self.at.remove(&pos)
+            self.short.remove(&pos);
+            self.at.remove(&pos).is_some()
         }
     }
 
@@ -48,6 +53,7 @@ impl Switches {
         let stale: Vec<BlockPos> = self
             .at
             .range(chunk_span(c))
+            .map(|(p, _)| p)
             .chain(self.open.range(chunk_span(c)))
             .copied()
             .filter(|p| p.chunk() == c)
@@ -57,19 +63,23 @@ impl Switches {
             return false;
         }
         let origin = c.origin();
-        let found: BTreeSet<BlockPos> = chunk
+        let found: BTreeMap<BlockPos, BlockId> = chunk
             .iter()
             .filter(|(_, b)| has && self.kinds.contains(b))
-            .map(|(l, _)| origin.offset([l.x.into(), l.y.into(), l.z.into()]))
+            .map(|(l, b)| (origin.offset([l.x.into(), l.y.into(), l.z.into()]), b))
             .collect();
-        let stale: Vec<BlockPos> = stale.into_iter().filter(|p| !found.contains(p)).collect();
+        let stale: Vec<BlockPos> = stale
+            .into_iter()
+            .filter(|p| !found.contains_key(p))
+            .collect();
         let mut changed = !stale.is_empty();
         for p in stale {
             self.at.remove(&p);
             self.open.remove(&p);
+            self.short.remove(&p);
         }
-        for p in found {
-            changed |= self.at.insert(p);
+        for (p, b) in found {
+            changed |= self.at.insert(p, b).is_none();
         }
         changed
     }
@@ -82,9 +92,46 @@ impl CableMap {
         self.switches.kinds.insert(block);
     }
 
+    /// Register a line switch that also trips on a lasting shortage.
+    pub fn register_breaker(&mut self, block: BlockId) {
+        self.register_switch(block);
+        self.switches.breakers.insert(block);
+    }
+
+    pub(crate) fn has_breakers(&self) -> bool {
+        !self.switches.breakers.is_empty()
+    }
+
+    /// Closed breakers in position order.
+    pub(crate) fn closed_breakers(&self) -> Vec<BlockPos> {
+        let s = &self.switches;
+        s.at.iter()
+            .filter(|(p, b)| s.breakers.contains(b) && !s.open.contains(p))
+            .map(|(p, _)| *p)
+            .collect()
+    }
+
+    pub(crate) fn short_seconds(&self, pos: BlockPos) -> u8 {
+        self.switches.short.get(&pos).copied().unwrap_or(0)
+    }
+
+    /// Note how long the grid at a breaker has been short; zero forgets it.
+    pub(crate) fn set_short_seconds(&mut self, pos: BlockPos, n: u8) {
+        if n == 0 {
+            self.switches.short.remove(&pos);
+        } else {
+            self.switches.short.insert(pos, n);
+        }
+    }
+
+    /// Counting breakers, for saving.
+    pub(crate) fn counting_breakers(&self) -> impl Iterator<Item = (BlockPos, u8)> + '_ {
+        self.switches.short.iter().map(|(p, n)| (*p, *n))
+    }
+
     /// Whether a line switch stands at `pos`.
     pub fn is_switch_at(&self, pos: BlockPos) -> bool {
-        self.switches.at.contains(&pos)
+        self.switches.at.contains_key(&pos)
     }
 
     /// Whether the switch at `pos` is open.
@@ -94,10 +141,11 @@ impl CableMap {
 
     /// Flip the switch at `pos`; returns whether it is open now, `None` with no switch there.
     pub(crate) fn toggle_switch(&mut self, pos: BlockPos) -> Option<bool> {
-        if !self.switches.at.contains(&pos) {
+        if !self.switches.at.contains_key(&pos) {
             return None;
         }
         self.layout = None;
+        self.switches.short.remove(&pos);
         let open = !self.switches.open.remove(&pos);
         if open {
             self.switches.open.insert(pos);

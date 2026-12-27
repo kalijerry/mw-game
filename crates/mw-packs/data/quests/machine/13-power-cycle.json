@@ -1,0 +1,315 @@
+{
+ "chapters": [
+  {
+   "id": "machine:cycle_hrsg",
+   "title": {
+    "zh": "联合循环",
+    "en": "Combined cycle"
+   },
+   "group": {
+    "zh": "电力",
+    "en": "Power"
+   },
+   "icon": "hrsg_double_t3",
+   "order": 138
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:cycle_double_build",
+   "chapter": "machine:cycle_hrsg",
+   "title": {
+    "zh": "造双压锅炉",
+    "en": "Build a double boiler"
+   },
+   "desc": {
+    "zh": "发电机的排热还能再出一份电。先造一台双压余热锅炉。",
+    "en": "Generator exhaust can make more power."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hrsg_double_t3",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t2",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:cycle_double_place",
+   "chapter": "machine:cycle_hrsg",
+   "title": {
+    "zh": "贴着发电机",
+    "en": "Against the generator"
+   },
+   "desc": {
+    "zh": "紧挨着正在出力的燃料发电机放下。发电机闲着，锅炉就没电。",
+    "en": "It needs a working fuel generator beside it."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:cycle_double_build"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "hrsg_double_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:cycle_double_line",
+   "chapter": "machine:cycle_hrsg",
+   "title": {
+    "zh": "一机一炉",
+    "en": "One boiler each"
+   },
+   "desc": {
+    "zh": "一台发电机的排热只算给一台锅炉。再交三台铺一排。",
+    "en": "Each exhaust feeds one boiler; ship three more."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:cycle_double_place"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "hrsg_double_t3",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:cycle_feed",
+   "chapter": "machine:cycle_hrsg",
+   "title": {
+    "zh": "燃料跟上",
+    "en": "Keep it burning"
+   },
+   "desc": {
+    "zh": "锅炉要热九十秒才满出力，断料就凉。备一批煤。",
+    "en": "It takes ninety seconds to warm; keep coal flowing."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:cycle_double_line"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "coal",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:cycle_triple_build",
+   "chapter": "machine:cycle_hrsg",
+   "title": {
+    "zh": "造三压锅炉",
+    "en": "Build a triple boiler"
+   },
+   "desc": {
+    "zh": "三压回收更多，热透要四分钟，适合长期满发的机组。",
+    "en": "More output, four minutes to warm: for base load."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:cycle_double_place"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hrsg_triple_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t3",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:cycle_triple_place",
+   "chapter": "machine:cycle_hrsg",
+   "title": {
+    "zh": "长期满发",
+    "en": "Base load"
+   },
+   "desc": {
+    "zh": "放在从不停机的那台发电机旁边。",
+    "en": "Put it beside the generator that never stops."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:cycle_triple_build"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "hrsg_triple_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:cycle_peaking",
+   "chapter": "machine:cycle_hrsg",
+   "title": {
+    "zh": "调峰留双压",
+    "en": "Peakers stay double"
+   },
+   "desc": {
+    "zh": "常启停的机组配双压，热得快。备几只储能接住启停的空档。",
+    "en": "Start-stop sets suit double pressure; buffer the gaps."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:cycle_feed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "battery_t2",
+      "battery_t3"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:cycle_triple_bank",
+   "chapter": "machine:cycle_hrsg",
+   "title": {
+    "zh": "基荷机组",
+    "en": "Base load bank"
+   },
+   "desc": {
+    "zh": "再交两台三压，凑成基荷组。",
+    "en": "Ship two more triples."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "requires": [
+    "machine:cycle_triple_place"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "hrsg_triple_t4",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:cycle_evacuate",
+   "chapter": "machine:cycle_hrsg",
+   "title": {
+    "zh": "送出去",
+    "en": "Take it away"
+   },
+   "desc": {
+    "zh": "出力涨了，线也要换粗。",
+    "en": "More output needs heavier cable."
+   },
+   "pos": [
+    10,
+    1
+   ],
+   "requires": [
+    "machine:cycle_triple_bank",
+    "machine:cycle_peaking"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cable_t3",
+     "count": 96
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t4",
+     "count": 16
+    }
+   ]
+  }
+ ]
+}
