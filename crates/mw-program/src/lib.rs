@@ -15,7 +15,7 @@ mod token;
 
 pub use check::validate;
 pub use luau::to_luau;
-pub use recognize::from_luau;
+pub use recognize::{from_luau, from_saved_luau, validate_for_save};
 pub use sentence::parse_sentence;
 pub use text::print_sentence;
 
@@ -32,6 +32,8 @@ pub const MAX_STATEMENTS: usize = 64;
 pub const MAX_DEPTH: usize = 4;
 /// 一个名字的字符数上限。
 pub const MAX_LABEL: usize = 24;
+/// 每台控制器最多命名的设备数。
+pub const MAX_LABELLED: usize = 128;
 
 /// 一份控制器程序。
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -101,8 +101,10 @@ async fn pure_base_completes_four_acts_and_persists_victory_idempotently() -> Re
         .await?;
     let sentinel = rig.find_actor(guard_spawn, ENTITY_RIFT_SENTINEL).await?;
     rig.select_item(ITEM_CRYSTAL_SWORD).await?;
-    for _ in 0..4 {
-        rig.attack(sentinel.id).await?;
+    for hit in 0..4 {
+        rig.attack(sentinel.id)
+            .await
+            .with_context(|| format!("炽隙守卫第 {} 击，出生点 {guard_spawn:?}", hit + 1))?;
         rig.tick(9)?;
     }
     assert!(rig.count_item(ITEM_CINDER_SHARD).await? >= 1);
@@ -159,7 +161,7 @@ async fn pure_base_completes_four_acts_and_persists_victory_idempotently() -> Re
     rig.tp([2, 65, 0]).await?;
     let warden = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
     rig.select_item(ITEM_CRYSTAL_SWORD).await?;
-    rig.attack(warden.id).await?;
+    rig.attack(warden.id).await.context("晶柱完好时的首击")?;
     assert_eq!(
         rig.hud().await?.0.boss_hp,
         197,
@@ -178,12 +180,20 @@ async fn pure_base_completes_four_acts_and_persists_victory_idempotently() -> Re
         assert_eq!(rig.hud().await?.0.crystals_alive, (3 - idx) as u8);
     }
 
-    for _ in 0..25 {
+    for hit in 1..=25 {
         if !rig.hud().await?.0.boss_active {
             break;
         }
-        rig.tp([2, 65, 0]).await?;
-        rig.attack(warden.id).await?;
+        // 退避和破柱时首领会追击，不能把出生点当作下一击的位置。
+        let pos_mm = helpers::warden_position(&rig, warden.id)
+            .await
+            .with_context(|| format!("破柱后第 {hit} 击定位首领 {}", warden.id))?;
+        let [x, y, z] = pos_mm.map(|v| v.div_euclid(1_000));
+        let approach = [x + 2, y, z];
+        rig.tp(approach).await?;
+        rig.attack(warden.id).await.with_context(|| {
+            format!("破柱后第 {hit} 击，目标毫米 {pos_mm:?}，落点 {approach:?}")
+        })?;
         rig.tp([0, 65, 18]).await?;
         rig.tick(9)?;
     }
@@ -237,7 +247,7 @@ async fn pure_base_completes_four_acts_and_persists_victory_idempotently() -> Re
         .await
         .context("rig2 tp near extra warden")?;
     rig2.select_item(ITEM_CRYSTAL_SWORD).await?;
-    rig2.attack(extra_id).await?;
+    rig2.attack(extra_id).await.context("重启后额外守卫")?;
     assert_eq!(rig2.count_item(ITEM_SANCTUM_TROPHY).await?, 1);
     assert_eq!(rig2.hud().await?.1.map(|s| s.clear_count), Some(1));
     let _ = rig2.save_and_close()?;

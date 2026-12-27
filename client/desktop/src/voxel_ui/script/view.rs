@@ -1,6 +1,6 @@
 //! 筛选脚本窗口的「暮锻曜仪」工控视图层（零裸 `egui::Window` + 首批匹配物品预览行）。
 
-use super::{Panel, MAX_SOURCE};
+use super::Panel;
 use crate::gameui::GameUi;
 use crate::voxel_ui::external_chrome::{
     c32, code_well_frame, console_button, show_console_modal, status_strip, BtnTone,
@@ -41,7 +41,7 @@ impl Panel {
     }
 
     /// 返回是否该关窗。
-    fn draw_body(
+    pub(super) fn draw_body(
         &mut self,
         ui: &mut egui::Ui,
         items: &ItemRegistry,
@@ -53,16 +53,23 @@ impl Panel {
             egui::ScrollArea::vertical()
                 .id_salt("filter_script")
                 .max_height(240.0)
-                .show(ui, |ui| {
-                    ui.add(
-                        egui::TextEdit::multiline(&mut self.text)
-                            .code_editor()
-                            .char_limit(MAX_SOURCE)
-                            .desired_rows(13)
-                            .desired_width(f32::INFINITY),
-                    );
-                });
+                .show(ui, |ui| self.editor(ui));
         });
+        let used = self.text.len();
+        let limit = self.source_limit();
+        let usage = tr_args(
+            "ui.script.bytes",
+            &[("used", &used.to_string()), ("limit", &limit.to_string())],
+        );
+        let meter = if used > limit {
+            usage
+        } else {
+            tr_args(
+                "ui.script.remaining",
+                &[("usage", &usage), ("left", &(limit - used).to_string())],
+            )
+        };
+        ui.add(egui::Label::new(meter).wrap());
         ui.label(
             egui::RichText::new(tr("ui.script.help"))
                 .size(11.5)
@@ -72,7 +79,7 @@ impl Panel {
         ui.add_space(4.0);
         let (ok, status_text) = match self.check(items) {
             Ok(n) => (true, tr_args("ui.script.passes", &[("n", &n.to_string())])),
-            Err(e) => (false, e.clone()),
+            Err(e) => (false, e),
         };
         let sem = if ok {
             tokens.func_logistics
@@ -129,8 +136,12 @@ impl Panel {
 
         ui.add_space(6.0);
         let mut done = false;
-        ui.horizontal(|ui| {
-            let save = console_button(ui, &tr("ui.script.save"), tokens, classic, BtnTone::Primary);
+        ui.horizontal_wrapped(|ui| {
+            let save = ui
+                .add_enabled_ui(ok, |ui| {
+                    console_button(ui, &tr("ui.script.save"), tokens, classic, BtnTone::Primary)
+                })
+                .inner;
             crate::sfx::push_egui_sound(sounds, &save, mw_ui::UiSound::Click);
             if save.clicked() {
                 done = self.save(items);

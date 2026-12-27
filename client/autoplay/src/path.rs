@@ -63,7 +63,7 @@ const FALL_STACK: f32 = 6.0;
 
 /// 按名称兜底判断重力下落方块（兼容未标记 `falling` 的砂砾定义）。
 pub(crate) fn is_falling_name(name: &str) -> bool {
-    let key = name.rsplit(':').next().unwrap_or(name);
+    let key = crate::rigs::strip_ns(name);
     matches!(key, "sand" | "red_sand" | "gravel")
 }
 

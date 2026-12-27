@@ -139,41 +139,62 @@ pub fn inventory(s: &Session) -> Value {
     })
 }
 
+#[derive(Debug)]
+struct BlocksReq {
+    min: [Coord; 3],
+    max: [Coord; 3],
+}
+
+fn parse_blocks(req: &Value) -> Result<BlocksReq, String> {
+    let cell = |name: &str| {
+        req.get(name)
+            .and_then(parse_cell)
+            .ok_or_else(|| format!("{name} 必须是 3 个整数 [x,y,z]"))
+    };
+    let (min, max) = if req.get("center").is_some() {
+        if req.get("min").is_some() || req.get("max").is_some() {
+            return Err("min/max 和 center/radius 不能混用".into());
+        }
+        let c = cell("center")?;
+        let r = match req.get("radius") {
+            None => 4,
+            Some(v) => v.as_i64().ok_or("radius 必须是整数")?,
+        };
+        // 两端都包含，15³ <= 4096 < 17³。
+        if !(0..=7).contains(&r) {
+            return Err("radius 必须在 0..=7 范围内".into());
+        }
+        let mut min = c;
+        let mut max = c;
+        for i in 0..3 {
+            min[i] = c[i].checked_sub(r).ok_or("查询范围超出坐标边界")?;
+            max[i] = c[i].checked_add(r).ok_or("查询范围超出坐标边界")?;
+        }
+        (min, max)
+    } else if req.get("radius").is_some() {
+        return Err("radius 需要提供 center".into());
+    } else {
+        (cell("min")?, cell("max")?)
+    };
+    let mut volume = 1u64;
+    for i in 0..3 {
+        if min[i] > max[i] {
+            return Err("min 不能大于 max".into());
+        }
+        volume = volume.saturating_mul(max[i].abs_diff(min[i]).saturating_add(1));
+    }
+    if volume > MAX_BLOCKS_VOLUME as u64 {
+        return Err(format!("查询体积超过上限 {MAX_BLOCKS_VOLUME}"));
+    }
+    Ok(BlocksReq { min, max })
+}
+
 /// 处理 `agent.blocks`。
 pub fn blocks(s: &Session, req: &Value) -> Value {
-    let (min, max) = if let (Some(c), Some(r)) = (req.get("center"), req.get("radius")) {
-        let Some(c) = parse_cell(c) else {
-            return err("center 必须是 3 个整数 [x,y,z]");
-        };
-        let Some(r) = r.as_i64() else {
-            return err("radius 必须是整数");
-        };
-        if !(0..=8).contains(&r) {
-            return err("radius 必须在 0..=8 范围内");
-        }
-        let r = r as Coord;
-        (
-            [c[0] - r, c[1] - r, c[2] - r],
-            [c[0] + r, c[1] + r, c[2] + r],
-        )
-    } else if let (Some(lo), Some(hi)) = (req.get("min"), req.get("max")) {
-        let (Some(lo), Some(hi)) = (parse_cell(lo), parse_cell(hi)) else {
-            return err("min 和 max 必须是 3 个整数 [x,y,z]");
-        };
-        if lo[0] > hi[0] || lo[1] > hi[1] || lo[2] > hi[2] {
-            return err("min 的每个分量都必须小于等于 max");
-        }
-        (lo, hi)
-    } else {
-        return err("需要提供 min/max 或 center/radius");
+    let BlocksReq { min, max } = match parse_blocks(req) {
+        Ok(bounds) => bounds,
+        Err(message) => return err(&message),
     };
-    let dx = i64::from(delta(max[0], min[0])) + 1;
-    let dy = i64::from(delta(max[1], min[1])) + 1;
-    let dz = i64::from(delta(max[2], min[2])) + 1;
-    let vol = dx.saturating_mul(dy).saturating_mul(dz);
-    if vol > MAX_BLOCKS_VOLUME {
-        return err(&format!("查询体积 {vol} 超过上限 {MAX_BLOCKS_VOLUME}"));
-    }
     let reg = s.game.registry();
     let mut found = Vec::new();
     for x in min[0]..=max[0] {
@@ -195,3 +216,6 @@ pub fn blocks(s: &Session, req: &Value) -> Value {
     }
     json!({"ok": true, "blocks": found})
 }
+
+#[cfg(test)]
+mod block_tests;

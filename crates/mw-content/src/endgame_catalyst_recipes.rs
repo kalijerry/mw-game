@@ -82,4 +82,40 @@ pub(crate) const CATALYST_RECIPES: &[(&str, u64, crate::endgame_forge_recipes::I
         1,
         &[("catalyst_precursor_t6", 1), ("stellar_particle", 1)],
     ),
+    // 合金的装饰件：让催化合金各种形态和原初合金都有去处。
+    (
+        "deco_catalyst_alloy_block",
+        16,
+        &[("stone", 8), ("catalyst_alloy_ingot", 1)],
+    ),
+    (
+        "deco_catalyst_alloy_grate",
+        16,
+        &[("catalyst_alloy_rod", 4)],
+    ),
+    (
+        "deco_catalyst_pipe_frame",
+        16,
+        &[("catalyst_alloy_tube", 1), ("catalyst_alloy_gear", 1)],
+    ),
+    (
+        "deco_catalyst_glow_conduit",
+        16,
+        &[("catalyst_alloy_wire", 2), ("glass", 4)],
+    ),
+    (
+        "deco_catalyst_display_tank",
+        8,
+        &[("glass", 8), ("catalyst_alloy_tiny_dust", 4)],
+    ),
+    (
+        "deco_primal_alloy_grate",
+        16,
+        &[("primal_alloy_ingot", 1), ("iron_plate", 4)],
+    ),
+    (
+        "deco_primal_alloy_pillar",
+        16,
+        &[("primal_alloy_ingot", 1), ("stone", 8)],
+    ),
 ];

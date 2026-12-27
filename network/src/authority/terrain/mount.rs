@@ -56,36 +56,29 @@ fn decode(action: u8, bytes: &[u8], names: usize) -> Result<Chunk, String> {
         return Err("地形载荷长度不符".into());
     }
     let mut r = Reader::new(entries);
+    if n == 1 {
+        return Ok(Chunk::from_single_cell_value(read_id(&mut r, names)?));
+    }
     let mut ids = Vec::with_capacity(n);
     for _ in 0..n {
-        let id = BlockId(r.u32()?);
-        if id.0 as usize >= names {
-            return Err("未知地形方块".into());
-        }
+        let id = read_id(&mut r, names)?;
         if action == COMPACT && ids.contains(&id) {
             return Err("重复地形方块".into());
         }
         ids.push(id);
     }
-    if n == 1 {
-        if ids[0] == mw_world::AIR {
-            return Ok(Chunk::default());
-        }
-        ids.resize(CHUNK_VOLUME, ids[0]);
-    } else if indexed {
-        let mut cells = Vec::with_capacity(CHUNK_VOLUME);
-        let mut seen = [false; SLOTS];
-        for &slot in slots {
-            let slot = usize::from(slot);
-            cells.push(*ids.get(slot).ok_or("地形调色板下标越界")?);
-            seen[slot] = true;
-        }
-        if seen[..n].contains(&false) {
-            return Err("地形调色板含未使用的编号".into());
-        }
-        ids = cells;
+    if indexed {
+        return Chunk::from_indexed_cells(&ids, slots).map_err(String::from);
     }
     Ok(Chunk::from_cells(&ids))
+}
+
+fn read_id(r: &mut Reader<'_>, names: usize) -> Result<BlockId, String> {
+    let id = BlockId(r.u32()?);
+    if id.0 as usize >= names {
+        return Err("未知地形方块".into());
+    }
+    Ok(id)
 }
 
 impl TerrainSystem {

@@ -4,6 +4,7 @@ use super::state::{remove_incomplete_dir, LoadStep};
 use super::worker::{PreparedWorld, WorkerJob, WorkerMsg};
 use super::{LoadingOutcome, LoadingRequest, LoadingScene};
 use crate::storage;
+use crate::voxel_app::draw::{begin_chunk_diag, sync_chunk_diag};
 use crate::voxel_app::shaders;
 use crate::voxel_app::shell::{App, Launch, Scene, Shell};
 use mw_graphics::voxel::pack::Tier;
@@ -88,10 +89,12 @@ impl LoadingScene {
         None
     }
 
-    fn apply_prepared(&mut self, coord_id: u64, world: PreparedWorld) {
+    fn apply_prepared(&mut self, coord_id: u64, mut world: PreparedWorld) {
         self.rx = None;
         self.settings = world.settings.clone();
         storage::apply_locale(&self.settings.locale);
+        let session = world.hosted.as_ref().map(|h| &h.session);
+        begin_chunk_diag(&mut world.game, session, true);
         self.prepared = Some(world);
         self.coord.on_prepared(coord_id);
     }
@@ -133,7 +136,7 @@ impl LoadingScene {
                 }
             }
             LoadStep::PrepareShaders => {
-                if let Some(p) = self.prepared.as_ref() {
+                if let Some(p) = self.prepared.as_mut() {
                     let Some(building) = self.building.take() else {
                         self.building = Some(shaders::Shaders::begin(
                             self.shell.gpu.as_mut(),
@@ -143,13 +146,33 @@ impl LoadingScene {
                         )?);
                         return Ok(None);
                     };
-                    if !building.ready() {
+                    let ready = building.ready();
+                    // 趁渲染器在后台构建，给实际窗口装上这套图标与皮肤，不模拟一帧游玩。
+                    if let Some(icons) = p.icons.take() {
+                        let ui = &mut self.vui.as_mut().expect("vui ready").ui;
+                        let ctx = self.shell.gui.egui_ctx();
+                        crate::probe::timed("load.ui", || {
+                            ui.prepare_assets(ctx, || icons);
+                        });
+                        self.warm.glyphs = super::warm::HudGlyphs::new(
+                            ctx,
+                            self.overlay.as_ref().expect("overlay ready"),
+                            ui,
+                            p.game.is_pure_base_mainline(),
+                            self.scale,
+                        );
+                    } else if !ready {
+                        self.warm.glyphs.step(self.shell.gui.egui_ctx());
+                    }
+                    if !ready {
                         self.building = Some(building);
                         return Ok(None);
                     }
                     let s = building.finish(self.shell.gpu.as_mut(), &p.game)?;
                     self.shell.gpu.fit_fog(p.radius_h);
                     self.shaders = Some(s);
+                    // 排在装贴图后面：文件刚读过，不和它抢硬盘。
+                    self.hand = Some(crate::hand::shelf::Shelf::open());
                     self.coord
                         .advance_step(LoadStep::PrepareChunks, LoadingPhase::PrepareChunks);
                 }
@@ -171,15 +194,23 @@ impl LoadingScene {
                     let removed: Vec<[mw_world::Coord; 3]> =
                         update.removed.drain(..).map(|k| k.map(i64::from)).collect();
                     self.shell.gpu.upload_chunks(&removed, &update.meshes);
-                    if p.game.chunk_diag_enabled() && !update.meshes.is_empty() {
-                        let keys: Vec<[mw_world::Coord; 3]> =
-                            update.meshes.iter().map(|m| m.key).collect();
-                        p.game.mark_chunks_uploaded(&keys);
-                    }
+                    let session = p.hosted.as_ref().map(|h| &h.session);
+                    sync_chunk_diag(&mut p.game, session, &update.meshes);
                     self.coord.on_chunk_progress(r.done, r.total);
                     if enter {
+                        if let (Some(prepared), Some(gpu)) =
+                            (p.grid.take(), self.shell.gpu.as_wgpu_mut())
+                        {
+                            crate::probe::timed("load.grid.install", || {
+                                crate::voxel_grid::warm(gpu, &p.game, prepared);
+                            });
+                        }
                         self.coord.finish_ready(self.coord.active_id().unwrap_or(0));
                         return Ok(Some(LoadingOutcome::Ready));
+                    }
+                    // 复用渲染器时着色器可能立刻就绪。只借没有网格上传和卸载的空帧继续预排。
+                    if update.meshes.is_empty() && removed.is_empty() {
+                        self.warm.glyphs.step(self.shell.gui.egui_ctx());
                     }
                 }
             }

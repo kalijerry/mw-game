@@ -18,14 +18,18 @@ pub fn tool_schemas() -> Value {
         tool(
             "agent.blocks",
             "查询区域方块",
-            "查询指定立方体或半径内（体积上限 4096）的非空气方块。",
+            "查询已载入的非空气方块。任选 min/max 或 center 加可选整数半径（0 到 7，默认 4）。含两端，最多 4096 格。",
             json!({
                 "type": "object",
+                "oneOf": [
+                    {"required": ["min", "max"], "not": {"anyOf": [{"required": ["center"]}, {"required": ["radius"]}]}},
+                    {"required": ["center"], "not": {"anyOf": [{"required": ["min"]}, {"required": ["max"]}]}}
+                ],
                 "properties": {
                     "min": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
                     "max": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
                     "center": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
-                    "radius": {"type": "integer", "minimum": 0, "maximum": 8}
+                    "radius": {"type": "integer", "minimum": 0, "maximum": 7}
                 }
             }),
             true

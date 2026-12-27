@@ -1,6 +1,6 @@
 //! 代理世界与动作命令参数解析（纯函数，无显卡或窗口依赖）。
 
-use mw_world::{coord, delta, Coord};
+use mw_world::Coord;
 use serde_json::Value;
 mod parse_find_ops;
 pub use parse_find_ops::parse_command;
@@ -178,32 +178,51 @@ pub fn parse_wait(req: &Value) -> Result<f32, String> {
 
 /// 解析 `agent.blocks`。
 pub fn parse_blocks(req: &Value) -> Result<BlocksReq, String> {
-    let (min, max) = if let Some(center) = req.get("center") {
-        let c = as_cell(center, "center")?;
-        let r = req
-            .get("radius")
-            .and_then(Value::as_i64)
-            .unwrap_or(4)
-            .clamp(0, 8) as i32;
-        (
-            [c[0] - coord(r), c[1] - coord(r), c[2] - coord(r)],
-            [c[0] + coord(r), c[1] + coord(r), c[2] + coord(r)],
-        )
-    } else {
-        let min = as_cell(req.get("min").ok_or("需要提供 min/max 或 center")?, "min")?;
-        let max = as_cell(req.get("max").ok_or("需要提供 min/max 或 center")?, "max")?;
-        (min, max)
+    let cell = |name: &str| {
+        req.get(name)
+            .and_then(|v| as_cell(v, name).ok())
+            .ok_or_else(|| format!("{name} 必须是 3 个整数 [x,y,z]"))
     };
-    if min[0] > max[0] || min[1] > max[1] || min[2] > max[2] {
-        return Err("min 不能大于 max".into());
+    let (min, max) = if req.get("center").is_some() {
+        if req.get("min").is_some() || req.get("max").is_some() {
+            return Err("min/max 和 center/radius 不能混用".into());
+        }
+        let c = cell("center")?;
+        let r = match req.get("radius") {
+            None => 4,
+            Some(v) => v.as_i64().ok_or("radius 必须是整数")?,
+        };
+        // 两端都包含，15³ <= 4096 < 17³。
+        if !(0..=7).contains(&r) {
+            return Err("radius 必须在 0..=7 范围内".into());
+        }
+        let mut min = c;
+        let mut max = c;
+        for i in 0..3 {
+            min[i] = c[i].checked_sub(r).ok_or("查询范围超出坐标边界")?;
+            max[i] = c[i].checked_add(r).ok_or("查询范围超出坐标边界")?;
+        }
+        (min, max)
+    } else if req.get("radius").is_some() {
+        return Err("radius 需要提供 center".into());
+    } else {
+        (cell("min")?, cell("max")?)
+    };
+    let mut volume = 1u64;
+    for i in 0..3 {
+        if min[i] > max[i] {
+            return Err("min 不能大于 max".into());
+        }
+        volume = volume.saturating_mul(max[i].abs_diff(min[i]).saturating_add(1));
     }
-    let side = |i: usize| i64::from(delta(max[i], min[i])) + 1;
-    let vol = side(0).saturating_mul(side(1)).saturating_mul(side(2));
-    if vol > MAX_BLOCKS_VOLUME {
-        return Err(format!("查询体积 {vol} 超过上限 {MAX_BLOCKS_VOLUME}"));
+    if volume > MAX_BLOCKS_VOLUME as u64 {
+        return Err(format!("查询体积超过上限 {MAX_BLOCKS_VOLUME}"));
     }
     Ok(BlocksReq { min, max })
 }
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod block_tests;

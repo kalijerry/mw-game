@@ -39,7 +39,7 @@ impl Worker {
                     code,
                     Some(RequestError::Busy | RequestError::Timeout | RequestError::Rejected)
                 ) {
-                    self.chunk_diag.mark_failed(pos, &format!("{err:#}"));
+                    self.chunk_diag.mark_error(pos, &err);
                 }
                 self.invalidate_scene(pos);
                 self.record_chunk_cooldown(pos, code);

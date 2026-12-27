@@ -3,7 +3,7 @@
 //! 每台设备是一个工位，自己放、自己拆；要多出屏幕就多摆几台。监控屏和指挥台由玩法包登记，
 //! 用屏幕做它们的配方也写在那一边。
 
-use crate::whole_machines::{parts, Entry, Good, Topic, Use};
+use crate::whole_machines::{parts, parts_t6, Entry, Good, Topic, Use};
 
 /// 编号、名字和配料。末尾那台归汽车厂用，装的是这里出的屏幕。
 const MACHINES: [Entry; 11] = [
@@ -14,9 +14,9 @@ const MACHINES: [Entry; 11] = [
     ("dp_cell_line_t5", "成盒线", &parts(48, 24, 4)),
     ("dp_bonder_t5", "模组贴合机", &parts(24, 12, 3)),
     ("dp_tester_t5", "点亮检测台", &parts(16, 4, 4)),
-    ("dp_evaporator_t6", "发光层蒸镀机", &parts(80, 16, 8)),
-    ("dp_sealer_t6", "薄膜封装线", &parts(48, 16, 6)),
-    ("dp_bonder_t6", "薄屏贴合机", &parts(32, 16, 6)),
+    ("dp_evaporator_t6", "发光层蒸镀机", &parts_t6(80, 16, 8)),
+    ("dp_sealer_t6", "薄膜封装线", &parts_t6(48, 16, 6)),
+    ("dp_bonder_t6", "薄屏贴合机", &parts_t6(32, 16, 6)),
     ("car_dash_line_t5", "数字仪表装配台", &parts(16, 8, 2)),
 ];
 

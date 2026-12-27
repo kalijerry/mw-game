@@ -1,10 +1,10 @@
 //! 联机机器窗口的转发：右键机器先向服务端查询，窗口里的放入、加燃料、取走发成工厂命令，
 //! 命令落定后重新查询，覆盖本机预测。窗口开着时还按固定间隔刷新，进度与状态才会动。
 
-use super::RemoteInv;
+use super::{Feedback, RemoteInv};
 use crate::voxel_app::wire::Wire;
 use crate::voxel_ui::{MachineCmd, VoxelUi};
-use mw_net::{NetSession, SessionCmd};
+use mw_net::{NetSession, PredictionId, SessionCmd};
 use mw_play::Tell;
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::{BlockPos, Coord};
@@ -60,7 +60,14 @@ impl RemoteInv {
 }
 
 /// 每帧在背包操作发完之后调用：登记查询、发窗口命令，并在命令落定后安排刷新。
-pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteInv, dt: f32) {
+pub(super) fn forward(
+    session: &NetSession,
+    vui: &mut VoxelUi,
+    inv: &mut RemoteInv,
+    notices: &mut Vec<String>,
+    dt: f32,
+) {
+    inv.copies.expire(std::time::Instant::now());
     if let Some(pos) = vui.take_machine_request() {
         session.query_machine([pos.x, pos.y, pos.z]);
         inv.machine.awaiting = Some(pos);
@@ -79,13 +86,13 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         };
         if let Some(key) = session.send(cmd) {
             inv.pending.insert(key);
-            inv.tell.insert(key, Tell::Use);
+            inv.tell.insert(key, Feedback::Normal(Tell::Use));
         }
     }
     let cmds = vui.take_machine_cmds();
     if !cmds.is_empty() {
         inv.machine.dirty = true;
-        send_all(session, inv, cmds, Tell::Quiet);
+        send_all(|cmd| session.send(cmd), inv, notices, cmds, Tell::Quiet);
     }
     if !inv.settled() {
         return;
@@ -113,14 +120,21 @@ impl MachineSync {
     }
 }
 
-fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>, tell: Tell) {
+pub(super) fn send_all(
+    mut send: impl FnMut(SessionCmd) -> Option<PredictionId>,
+    inv: &mut RemoteInv,
+    notices: &mut Vec<String>,
+    cmds: Vec<MachineCmd>,
+    tell: Tell,
+) {
     // 放入与加燃料取的是背包里的东西；光标上拿着的那堆服务端还算在光标里，先收回背包。
     if cmds.iter().any(MachineCmd::takes_from_bag) {
-        if let Some(key) = session.send(SessionCmd::GridClear) {
+        if let Some(key) = send(SessionCmd::GridClear) {
             inv.pending.insert(key);
         }
     }
     for c in cmds {
+        let target = inv.copies.prepare(&c);
         let cmd = SessionCmd::Factory {
             pos: c.pos,
             kind: c.kind,
@@ -128,9 +142,15 @@ fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>, te
             count: c.count,
             expect_rev: 0,
         };
-        if let Some(key) = session.send(cmd) {
+        if let Some(key) = send(cmd) {
             inv.pending.insert(key);
-            inv.tell.insert(key, tell);
+            let feedback = target.map_or(Feedback::Normal(tell), Feedback::Config);
+            inv.tell.insert(key, feedback);
+        } else if let Some(target) = target {
+            notices.push(
+                inv.copies
+                    .failed(target, mw_net::CommandFailure::NotSent, None),
+            );
         }
     }
 }
@@ -202,7 +222,13 @@ impl Wire<'_> {
             item: c.item,
             count: c.count,
         });
-        send_all(self.session, self.inv, cmds.collect(), Tell::Fail);
+        send_all(
+            |cmd| self.session.send(cmd),
+            self.inv,
+            self.notices,
+            cmds.collect(),
+            Tell::Fail,
+        );
         true
     }
 

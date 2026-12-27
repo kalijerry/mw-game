@@ -27,6 +27,7 @@ pub mod goals;
 pub mod goals_base;
 pub mod goals_factory;
 pub mod hands;
+mod head_start;
 pub mod know;
 mod link;
 pub mod machine;

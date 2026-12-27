@@ -67,7 +67,9 @@ fn plate(r: &mut Renderer, present: bool) {
     grid.set(CHUNK, &cells);
 }
 
-fn shot(r: &mut Renderer, name: &str) -> Vec<u16> {
+type Pixel = [u8; 3];
+
+fn shot(r: &mut Renderer, name: &str) -> Vec<Pixel> {
     let frame = Frame {
         eye: world(8., 10., -2.),
         forward: Vec3::new(0., -0.7, 0.8).normalize(),
@@ -99,12 +101,16 @@ fn shot(r: &mut Renderer, name: &str) -> Vec<u16> {
     let info = reader.next_frame(&mut pixels).unwrap();
     pixels[..info.buffer_size()]
         .chunks_exact(info.color_type.samples())
-        .map(|p| p[..3].iter().map(|&v| u16::from(v)).sum())
+        .map(|p| [p[0], p[1], p[2]])
         .collect()
 }
 
-fn brighter(lit: &[u16], dark: &[u16]) -> usize {
-    lit.iter().zip(dark).filter(|(a, b)| **a > **b + 45).count()
+fn brighter(lit: &[Pixel], dark: &[Pixel]) -> usize {
+    let sum = |p: &Pixel| p.iter().map(|&v| u16::from(v)).sum::<u16>();
+    lit.iter()
+        .zip(dark)
+        .filter(|(a, b)| sum(a) > sum(b) + 45)
+        .count()
 }
 
 fn place(r: &mut Renderer, x: f64, turn: DQuat) {
@@ -114,7 +120,7 @@ fn place(r: &mut Renderer, x: f64, turn: DQuat) {
     v.place_space(device, CAR, Placement { at, turn }, false);
 }
 
-fn vehicle(r: &mut Renderer, dark: &[u16]) {
+fn vehicle(r: &mut Renderer, dark: &[Pixel]) {
     let mesh = ChunkMesh {
         key: [1, 0, 0],
         revision: 1,
@@ -157,7 +163,7 @@ fn lamp(id: u64, beam: Beam) -> LocalLight {
     }
 }
 
-fn crowded(r: &mut Renderer, dark: &[u16]) {
+fn crowded(r: &mut Renderer, dark: &[Pixel]) {
     let mut lights: Vec<_> = (0..256)
         .map(|i| LocalLight {
             at: world(0.5 + (i % 16) as f64, 3., 0.5 + (i / 16) as f64),
@@ -227,6 +233,17 @@ fn moving_lights_follow_their_sources_and_stop_at_walls() {
     assert!(brighter(&cone, &dark) > 200, "正面没有光斑");
     let away = set(&[spot(Vec3::Y)], "away");
     assert_eq!(brighter(&away, &dark), 0, "背面透光");
+    // 同位置同亮度的第九盏灯触发细分，每处仍应恰好取八盏。
+    let tied: Vec<_> = (0..9)
+        .map(|id| LocalLight {
+            intensity: 2.5,
+            ..lamp(id, Beam::Point)
+        })
+        .collect();
+    let eight = set(&tied[..8], "eight");
+    assert!(brighter(&eight, &dark) > 200);
+    let nine = set(&tied, "nine");
+    assert!(eight == nine, "细分前后地面像素不同");
     let point = set(&[lamp(1, Beam::Point)], "point");
     assert!(brighter(&point, &cone) > 200, "聚光与点光范围相同");
     plate(&mut r, true);

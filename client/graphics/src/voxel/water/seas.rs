@@ -11,6 +11,9 @@ const AROUND: usize = 3;
 const SHARE: [f32; 2] = [0.55, 0.75];
 /// 给着色器的一张方图，每格一个区块列，相机在正中。与 `water_planar.wgsl` 的 `SEA_MAP` 相同。
 const EDGE: usize = 64;
+/// 每格要看两边各 AROUND 列。
+const SPAN: usize = 2 * AROUND + 1;
+const WIDE: usize = EDGE + 2 * AROUND;
 /// 最小的水塘波纹有多大，着色器里没列出高度的水也用它（`water_planar.wgsl` 里有同一个数）。
 pub(super) const STILL: f32 = 0.3;
 
@@ -109,47 +112,91 @@ impl Seas {
         }
         self.made = Some((corner, open.changes));
         self.map.corner = [corner[0] as f32, corner[1] as f32, 0., 0.];
-        // 横竖各加一遍：每格是四周加载了几列、水有多少、各种水色有多少。
-        const WIDE: usize = EDGE + 2 * AROUND;
-        let mut rows = vec![[Sums::default(); EDGE]; WIDE];
-        for (z, row) in rows.iter_mut().enumerate() {
-            let at = |x: usize| {
-                let place = [(corner[0], x), (corner[1], z)].map(|(c, v)| c + v as i32);
-                let column = open.columns.get(&place.map(|v| v - AROUND as i32));
-                column.map_or(Sums::default(), |c| {
-                    let [a, b, d, e] = c.tones;
-                    [1., c.open.clamp(0., 256.) / 256., a, b, d, e]
-                })
-            };
-            let line: [Sums; WIDE] = std::array::from_fn(at);
-            *row = std::array::from_fn(|x| sum(&line[x..=x + 2 * AROUND]));
+        // 先横后竖，都从小到大累加。不能用滑动窗口减去旧值，舍入差会改变水色。
+        let mut rows = open.samples(corner);
+        for row in &mut rows {
+            if row.iter().all(|p| p[0] == 0.) {
+                continue;
+            }
+            // 后面的窗口不再读这一列，原地写回。
+            for x in 0..EDGE {
+                let mut sum = row[x];
+                for p in &row[x + 1..x + SPAN] {
+                    add(&mut sum, p);
+                }
+                row[x] = sum;
+            }
         }
-        for (z, cells) in self.map.cells.iter_mut().enumerate() {
-            for (x, cell) in cells.iter_mut().enumerate() {
-                let near: [Sums; 2 * AROUND + 1] = std::array::from_fn(|k| rows[z + k][x]);
-                let [columns, wet, tones @ ..] = sum(&near);
-                let water = tones.iter().sum::<f32>().max(1e-3);
-                let [_, a, b, c] = tones.map(|t| t / water);
-                *cell = [seaward([columns, wet]), a, b, c].map(|v| (v * 255.).round() as u8);
+        for (cells, band) in self.map.cells.iter_mut().zip(rows.windows(SPAN)) {
+            let mut sums = [[0.; 6]; EDGE];
+            for row in band {
+                for (sum, p) in sums.iter_mut().zip(row) {
+                    add(sum, p);
+                }
+            }
+            for (cell, [columns, wet, a, b, c, d]) in cells.iter_mut().zip(sums) {
+                if columns == 0. {
+                    *cell = [255, 0, 0, 0]; // 没加载的地方当清水。
+                    continue;
+                }
+                let water = (a + b + c + d).max(1e-3);
+                *cell = [seaward([columns, wet]), b / water, c / water, d / water]
+                    .map(|v| (v * 255.).round() as u8);
             }
         }
     }
 }
 
+/// 加载了几列、水有多少、四种水色各有多少。
 type Sums = [f32; 6];
 
-fn sum(parts: &[Sums]) -> Sums {
-    std::array::from_fn(|k| parts.iter().map(|p| p[k]).sum())
+fn add(sum: &mut Sums, p: &Sums) {
+    sum[0] += p[0];
+    sum[1] += p[1];
+    sum[2] += p[2];
+    sum[3] += p[3];
+    sum[4] += p[4];
+    sum[5] += p[5];
 }
 
-/// 四周一共 `columns` 列，水盖住其中 `wet` 列，有几成像海。什么都没加载的地方当清水。
-fn seaward([columns, wet]: [f32; 2]) -> f32 {
-    if columns < 0.5 {
-        return 1.;
+impl Open {
+    fn samples(&self, corner: [i32; 2]) -> Vec<[Sums; WIDE]> {
+        let [left, top] = corner.map(|v| v - AROUND as i32);
+        let mut rows = vec![[[0.; 6]; WIDE]; WIDE];
+        let sample = |column: &Column| {
+            let [a, b, c, d] = column.tones;
+            [1., column.open.clamp(0., 256.) / 256., a, b, c, d]
+        };
+        // 遍历散列表按容量付费。表小直接填已有列，表大时只查图内的列。
+        if self.columns.capacity() <= 2 * WIDE * WIDE {
+            for (&[x, z], column) in &self.columns {
+                let x = x.wrapping_sub(left) as usize;
+                let z = z.wrapping_sub(top) as usize;
+                if x < WIDE && z < WIDE {
+                    rows[z][x] = sample(column);
+                }
+            }
+        } else {
+            for (z, row) in rows.iter_mut().enumerate() {
+                for (x, p) in row.iter_mut().enumerate() {
+                    if let Some(column) = self.columns.get(&[left + x as i32, top + z as i32]) {
+                        *p = sample(column);
+                    }
+                }
+            }
+        }
+        rows
     }
+}
+
+/// 四周一共 `columns` 列，水盖住其中 `wet` 列，有几成像海。
+fn seaward([columns, wet]: [f32; 2]) -> f32 {
     let t = ((wet / columns - SHARE[0]) / (SHARE[1] - SHARE[0])).clamp(0., 1.);
     t * t * (3. - 2. * t)
 }
+
+#[cfg(test)]
+mod equivalent;
 
 #[cfg(test)]
 mod tests {

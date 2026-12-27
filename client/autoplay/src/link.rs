@@ -159,11 +159,10 @@ impl Link {
             let at = BlockPos::new(pos[0], pos[1], pos[2]);
             if self.boxed != Some(at) {
                 // 迟到的回话，人已经走了。
-            } else if game.is_furnace_block(at) {
-                game.install_remote_furnace(at, &data)?;
-            } else {
-                let (_, data) = LockWindow::window(&data)?;
-                game.install_remote_chest(at, data)?;
+            } else if let Err(e) = install(game, at, &data) {
+                // 问的时候还是容器，回话到手时本机那格已经不是了（遗物箱取空、被拆）。
+                eprintln!("容器内容装不进，当作窗口关了：{e}");
+                self.boxed = None;
             }
         }
         let Some(at) = self.opening else {
@@ -200,6 +199,15 @@ impl Link {
     pub(crate) fn save(&self) -> Result<(), String> {
         self.net.save(&self.dir)
     }
+}
+
+/// 把服务端回的箱子或熔炉内容装进本机那一格。
+fn install(game: &mut VoxelGame, at: BlockPos, data: &[u8]) -> Result<(), String> {
+    if game.is_furnace_block(at) {
+        return game.install_remote_furnace(at, data);
+    }
+    let (_, data) = LockWindow::window(data)?;
+    game.install_remote_chest(at, data)
 }
 
 /// 从 `machine` 或 `replaced` 取出 `pos` 处最新的一份回话，并清掉 `replaced` 中同坐标全部旧条目。

@@ -23,13 +23,13 @@ fn is_tiered(key: &str, prefix: &str) -> bool {
 
 /// 判断方块名是否为电缆（`cable` 或 `cable_t0..=cable_t9`）。
 pub(crate) fn is_cable_name(name: &str) -> bool {
-    let key = name.rsplit(':').next().unwrap_or(name);
+    let key = crate::rigs::strip_ns(name);
     key == "cable" || is_tiered(key, "cable_t")
 }
 
 /// 判断方块名是否为固体燃料发电机（`generator` 或 `generator_t0..=generator_t9`）。
 pub(crate) fn is_generator_name(name: &str) -> bool {
-    let key = name.rsplit(':').next().unwrap_or(name);
+    let key = crate::rigs::strip_ns(name);
     key == "generator" || is_tiered(key, "generator_t")
 }
 
@@ -207,7 +207,7 @@ impl Bot {
     fn wired_spot(&mut self, station: &str, depth: u32) -> Result<Option<BlockPos>, Stuck> {
         let cable_item = cable_for_tier(station_tier(station));
         let same_tier = |name: &str| {
-            let key = name.rsplit(':').next().unwrap_or(name);
+            let key = crate::rigs::strip_ns(name);
             key == cable_item || (cable_item == "cable" && key == "cable_t1")
         };
         for _ in 0..4 {

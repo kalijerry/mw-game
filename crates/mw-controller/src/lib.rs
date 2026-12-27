@@ -20,8 +20,8 @@ use std::collections::{BTreeMap, BTreeSet};
 /// 一个容器的共享句柄。
 pub type Store = Shared<dyn ItemStore>;
 
-/// 每个控制器最多连的方块数。
-pub const MAX_LABELLED: usize = 128;
+pub use mw_program::MAX_LABELLED;
+
 /// 一条搬运语句一次最多处理的物品种数。
 pub const MOVE_KINDS: usize = 32;
 
@@ -76,9 +76,15 @@ impl Controller {
     pub fn set_program(
         &mut self,
         program: Program,
-        mut select: impl FnMut(&Rule) -> Vec<u32>,
+        select: impl FnMut(&Rule) -> Vec<u32>,
     ) -> Result<(), Error> {
-        mw_program::validate(&program)?;
+        mw_program::validate_for_save(&program)?;
+        self.install(program, select);
+        Ok(())
+    }
+
+    // 仅接收已验证可回存的程序。读档已完成解析，不再重复分词。
+    fn install(&mut self, program: Program, mut select: impl FnMut(&Rule) -> Vec<u32>) {
         let mut all = Vec::new();
         for t in &program.triggers {
             rules(&t.body, &mut all);
@@ -93,7 +99,6 @@ impl Controller {
             .map(|t| self.clock + u64::from(t.every) * 1000)
             .collect();
         self.program = program;
-        Ok(())
     }
 
     /// 给一个方块起名或改名；`None` 去掉。超过 [`MAX_LABELLED`] 时返回 `false`。

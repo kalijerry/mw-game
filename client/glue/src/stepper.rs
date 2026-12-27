@@ -24,8 +24,9 @@ mod hands;
 
 /// 一帧的客户端时长，和服务端一拍一样长。
 const DT: f32 = 0.05;
-/// 等回话最多这么久（墙钟）。
+/// 等回话最多这么久；下一个是拍数用完后再等的时间（墙钟）。
 const PATIENCE: Duration = Duration::from_secs(60);
+const IN_FLIGHT: Duration = Duration::from_secs(2);
 
 /// 一个接着进程内服务的无画面客户端。
 pub struct Stepper {
@@ -176,7 +177,7 @@ impl Stepper {
 
     /// 一拍一拍地走到 `done`，最多 `max` 拍。返回走了几拍。
     ///
-    /// 拍数里含回话在路上的时间，不要拿它断言耗时；要卡拍数用 [`Self::beats`] 加查询。
+    /// 拍数用完还会只走帧再等一小会儿。不要拿它断言耗时；要卡拍数用 [`Self::beats`] 加查询。
     pub fn beats_until(
         &mut self,
         what: &str,
@@ -188,6 +189,14 @@ impl Stepper {
                 return Ok(spent);
             }
             self.beats(1)?;
+        }
+        // 回话和生物画面（按墙钟隔一阵拉一次）可能还在路上：不推进世界再等一会。
+        let deadline = Instant::now() + IN_FLIGHT;
+        while Instant::now() < deadline {
+            self.frame(FrameInput::default());
+            if done(self) {
+                return Ok(max);
+            }
         }
         Err(format!("{what}: not reached in {max} beats"))
     }

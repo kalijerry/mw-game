@@ -83,6 +83,7 @@ impl Play {
         overlay.sfx.set_focused(focused);
         window.request_redraw();
         let now = Instant::now();
+        crate::trace::entered();
         let mut play = Self {
             window,
             gui,
@@ -103,7 +104,7 @@ impl Play {
             blasts: Default::default(),
             hurt: Default::default(),
             moving: Default::default(),
-            hand: Default::default(),
+            hand: crate::hand::Hand::with_shelf(crate::hand::shelf::Shelf::open()),
             start: now,
             locked: false,
             mouse: Vec2::ZERO,

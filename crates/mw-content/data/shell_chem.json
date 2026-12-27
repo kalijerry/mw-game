@@ -71,7 +71,9 @@
   "top_gas",
   "waste_water",
   "settled_water",
-  "treated_water"
+  "treated_water",
+  "heavy_water",
+  "lithium_brine"
  ],
  "machines": [
   {
@@ -1034,23 +1036,56 @@
    "energy": 2560
   },
   {
-   "key": "reduce_clay_aluminum",
+   "key": "digest_bauxite",
+   "station": "mixer_t2",
+   "items": [
+    [
+     "ore_bauxite",
+     8
+    ],
+    [
+     "lye",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     400
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "alum_liquor",
+     8
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 480
+  },
+  {
+   "key": "reduce_alumina",
    "station": "electrolyzer_t3",
    "items": [
     [
-     "clay",
+     "alumina",
      4
+    ],
+    [
+     "coke",
+     2
     ]
    ],
    "inputs": [],
    "outputs": [
     [
      "molten_aluminum",
-     100
+     300
     ]
    ],
-   "time_ms": 6000,
-   "energy": 480
+   "time_ms": 18000,
+   "energy": 1440
   },
   {
    "key": "reduce_sand_titanium",
@@ -1090,6 +1125,30 @@
    ],
    "time_ms": 8000,
    "energy": 1280
+  },
+  {
+   "key": "leach_lithium_brine",
+   "station": "electrolyzer_t4",
+   "items": [
+    [
+     "clay",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "lithium_brine",
+     500
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
   },
   {
    "key": "split_water_t2",
@@ -5703,6 +5762,64 @@
    ],
    "time_ms": 6000,
    "energy": 120
+  },
+  {
+   "key": "enrich_heavy_water",
+   "station": "electrolyzer_t4",
+   "inputs": [
+    [
+     "distilled_water",
+     4000
+    ]
+   ],
+   "outputs": [
+    [
+     "heavy_water",
+     100
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "split_fusion_feed_a",
+   "station": "electrolyzer_t4",
+   "inputs": [
+    [
+     "heavy_water",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "fusion_feed_a",
+     100
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 320
+  },
+  {
+   "key": "make_fusion_feed_b",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "lithium_brine",
+     500
+    ],
+    [
+     "hydrogen",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "fusion_feed_b",
+     100
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 480
   },
   {
    "key": "brew_nutrient",

@@ -65,7 +65,9 @@ fn a_creature_in_front_of_a_block_wins() {
     b.net.replies.clear();
     b.command(line, |b| !b.net.replies.is_empty()).unwrap();
     assert!(b.net.replies[0].0, "{}", b.net.replies[0].1);
-    b.beats_until("看到生物", 40, |b| {
+    // 走一拍让它进画面就停住世界：多走几拍它自己会走出准星。
+    b.beats(1).unwrap();
+    b.until("看到生物", |b| {
         card(b).is_some_and(|lines| lines[0] == "游荡生物")
     })
     .unwrap();

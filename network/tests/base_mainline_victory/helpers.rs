@@ -67,3 +67,23 @@ pub fn make_grants(spawn: [Coord; 3]) -> Result<AuthorityGrants> {
     );
     Ok(grants)
 }
+
+/// 只认首击时锁定的同一只首领。读取最新视图，不额外推进游戏时间。
+pub async fn warden_position(rig: &super::Rig, id: u64) -> Result<[Coord; 3]> {
+    use anyhow::Context;
+    use mw_mainline::{ENTITY_SANCTUM_WARDEN, VOID_ARENA_CENTER};
+    use mw_network::authority::WildlifeClient;
+
+    let mut view = WildlifeClient::default();
+    let chunks = chunks_around(VOID_ARENA_CENTER, 1);
+    rig.client
+        .fetch_wildlife(mw_network::Mode::Tcp, &mut view, &chunks)
+        .await?;
+    view.view()
+        .context("圣所实体视图未就绪")?
+        .actors
+        .into_iter()
+        .find(|a| a.id == id && a.kind == ENTITY_SANCTUM_WARDEN)
+        .map(|a| a.pos_mm)
+        .context("圣所内找不到原首领")
+}

@@ -52,7 +52,7 @@ impl Bot {
         crate::power::FLAT.iter().any(|d| {
             let p = at.offset(*d);
             let mine = crate::power::FLAT.iter().map(|d| p.offset(*d));
-            self.name(p).ends_with(":wind_hub")
+            crate::rigs::strip_ns(self.name(p)) == "wind_hub"
                 && self.open_sky(p)
                 && mine.filter(|q| *q != at).all(|q| !machine(&q))
         })
@@ -60,7 +60,7 @@ impl Bot {
 
     /// 在 `p` 摆东西会挡住下面哪架风机，或者挨着风机抢走它的动力。
     pub(crate) fn shades(&self, p: BlockPos) -> bool {
-        let hub = |q| self.name(q).ends_with(":wind_hub");
+        let hub = |q| crate::rigs::strip_ns(self.name(q)) == "wind_hub";
         (1..=16).any(|y| hub(p.offset([0, -y, 0])))
             || crate::power::FLAT.iter().any(|d| hub(p.offset(*d)))
     }

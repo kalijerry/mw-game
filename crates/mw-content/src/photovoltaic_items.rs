@@ -2,7 +2,7 @@
 //!
 //! 每台设备是一个工位，自己放、自己拆；要多出组件就多摆几个。
 
-use crate::whole_machines::{parts, Entry, Good, Topic};
+use crate::whole_machines::{parts, parts_t6, Entry, Good, Topic};
 
 /// 编号、名字和配料。
 const MACHINES: [Entry; 9] = [
@@ -12,9 +12,9 @@ const MACHINES: [Entry; 9] = [
     ("pv_diffuser_t5", "扩散炉管组", &parts(32, 4, 2)),
     ("pv_printer_t5", "电极丝印机", &parts(16, 8, 3)),
     ("pv_laminator_t5", "组件层压机", &parts(24, 8, 2)),
-    ("pv_coater_t6", "减反膜镀膜机", &parts(40, 8, 4)),
-    ("pv_printer_t6", "细栅丝印机", &parts(20, 12, 4)),
-    ("pv_laminator_t6", "双玻层压机", &parts(40, 12, 4)),
+    ("pv_coater_t6", "减反膜镀膜机", &parts_t6(40, 8, 4)),
+    ("pv_printer_t6", "细栅丝印机", &parts_t6(20, 12, 4)),
+    ("pv_laminator_t6", "双玻层压机", &parts_t6(40, 12, 4)),
 ];
 
 /// 厂内流转的料：编号、名字、颜色。

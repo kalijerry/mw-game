@@ -127,6 +127,17 @@ impl VoxelRenderer {
             made.fallback = Some(format!("显存装不下材质图，改用内置基础档：{e}"));
             made.set_pack(device, output, &ShaderPack::builtin())?;
         }
+        made.warm_effects(device);
         Ok(made)
+    }
+
+    /// 加载线程在实际启用的档位确定后准备长期资源。换包时也走这里。
+    pub(super) fn warm_effects(&mut self, device: &Device) {
+        if self.layered() {
+            self.heavens.warm(device, &self.queue);
+            self.water.warm(device, &self.queue);
+        } else {
+            self.water.drop_waves();
+        }
     }
 }

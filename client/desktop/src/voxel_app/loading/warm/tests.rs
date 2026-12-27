@@ -22,10 +22,13 @@ fn a_hosted_world_has_ground_before_the_loading_screen_leaves() {
     let session =
         NetSession::connect_local(host.owner_config(), game.registry_arc(), source, wanted);
     let mut warm = Warm::default();
+    session.set_chunk_diag_enabled(true);
+    game.set_chunk_diag_enabled(true);
     // 调试构建很慢，这里不看超时放行，只看脚下区块确实会到。
     let deadline = std::time::Instant::now() + Duration::from_secs(120);
     loop {
         let step = warm.step(&mut game, &session);
+        crate::voxel_app::draw::sync_chunk_diag(&mut game, Some(&session), &step.update.meshes);
         if game.remote_ready() && step.progress.ready {
             assert!(step.enter);
             break;
@@ -36,6 +39,11 @@ fn a_hosted_world_has_ground_before_the_loading_screen_leaves() {
     let feet = game.player().body.pos.floor();
     let under = mw_world::BlockPos::new(feet.x as _, feet.y as _, feet.z as _).chunk();
     assert!(game.is_chunk_meshed(under));
+    let cap = session.chunk_diag().snapshot_current();
+    assert_eq!(cap.radius_h, game.view_distance() as u32);
+    assert_eq!(cap.radius_v, game.vertical_view() as u32);
+    assert!(cap.traffic.received > 0);
+    assert!(cap.chunks.iter().any(|row| row.stage.is_done()));
     assert!(warm.held.iter().any(|a| matches!(a, Applied::Spawned)));
     // 进游戏后照常处理攒下的事件，之后人还得能动、能转头。
     for held in &warm.held {

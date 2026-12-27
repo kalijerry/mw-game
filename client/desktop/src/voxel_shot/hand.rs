@@ -70,7 +70,7 @@ pub fn still(gpu: &mut Renderer, game: &VoxelGame, frame: &Frame<'_>) -> Result<
         draw: draw.unwrap_or(0.),
         ..Input::default()
     };
-    place(&mut Hand::default(), gpu, game, frame, &key, input)
+    place(&mut Hand::loaded(), gpu, game, frame, &key, input)
 }
 
 /// 按脚本逐帧画进 `dir`。`draw` 用当前的手画一张。
@@ -82,7 +82,7 @@ pub fn film(
     mut draw: impl FnMut(&mut Renderer, &Path) -> Result<(), String>,
 ) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let mut hand = Hand::default();
+    let mut hand = Hand::loaded();
     let mut index = 0;
     for (key, seconds, attack, eating) in SCRIPT {
         for _ in 0..(seconds * FPS).round() as u32 {

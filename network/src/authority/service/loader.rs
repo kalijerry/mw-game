@@ -2,16 +2,17 @@
 
 use anyhow::{ensure, Context, Result};
 use mw_save::DirStore;
-use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Coord, Registry, WaterTones};
+use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry, WaterTones};
 use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
 use mw_worldgen::water_tone::chunk_water_tones;
 use mw_worldgen::{decode_overrides, restore_world, Palette, WorldGen};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 mod names;
 mod rare;
+mod tones;
 
 /// 仅在 `"frontier"` 预设下查询小屋宝箱的确定性战利品；默认预设返回空列表。
 #[allow(dead_code)]
@@ -38,13 +39,8 @@ pub(in crate::authority) struct Loader {
     /// 额外维度的存档命名空间；主维度为空。
     slug: Option<String>,
     seed: i64,
-    tones: Mutex<ToneColumns>,
+    tones: tones::ToneColumns,
 }
-
-/// 每列区块（按横向坐标）的气候标记。与高度无关，上下叠着的区块共用一份。
-type ToneColumns = HashMap<(Coord, Coord), Option<WaterTones>>;
-/// 记满这么多列就清空重来，每列一百多字节。
-const MAX_TONE_COLUMNS: usize = 4096;
 
 impl Loader {
     pub(in crate::authority) fn open(dir: PathBuf) -> Result<Self> {
@@ -73,7 +69,7 @@ impl Loader {
                 remap: Vec::new(),
                 slug: def.map(|d| d.id.file_slug()),
                 seed,
-                tones: Mutex::default(),
+                tones: tones::ToneColumns::default(),
             });
         }
         let mut original = Registry::new();
@@ -204,23 +200,14 @@ impl Loader {
             remap,
             slug: def.map(|d| d.id.file_slug()),
             seed,
-            tones: Mutex::default(),
+            tones: tones::ToneColumns::default(),
         })
     }
     /// 这一块的水色与降水标记。一列要算 256 次气候，算过的列记着：
     /// 工作线程载入时先算好，模拟线程发布时直接取。
     pub(in crate::authority) fn tones(&self, p: ChunkPos) -> Option<WaterTones> {
-        let column = (p.x, p.z);
-        if let Some(known) = self.tones.lock().unwrap().get(&column) {
-            return *known;
-        }
-        let made = chunk_water_tones(self.seed, p);
-        let mut tones = self.tones.lock().unwrap();
-        if tones.len() >= MAX_TONE_COLUMNS {
-            tones.clear();
-        }
-        tones.insert(column, made);
-        made
+        self.tones
+            .get_or_sample(p, || chunk_water_tones(self.seed, p))
     }
 
     pub(in crate::authority) fn load(&self, p: ChunkPos) -> Result<Chunk> {

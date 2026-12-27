@@ -34,6 +34,19 @@ pub fn begin(now: Instant, background: bool) {
     }
 }
 
+/// 进世界时调用：之前停在菜单和加载页的时间不算进第一帧，第一帧自己的停顿照常算。
+pub fn entered() {
+    if let Ok(mut last) = LAST.lock() {
+        // 留一个起点：进世界时窗口正最小化，恢复前的时间才扣得掉。
+        *last = Some(Last {
+            at: Instant::now(),
+            away: false,
+        });
+    }
+    take();
+    trace::restart_frame();
+}
+
 /// 窗口看不见、没有画的时候调用。
 pub fn hidden() {
     if let Some(last) = LAST.lock().ok().as_mut().and_then(|l| l.as_mut()) {
@@ -67,5 +80,13 @@ mod tests {
         begin(at(5080), false);
         waited(Duration::from_millis(3));
         assert_eq!(take(), 3_000_000);
+        waited(Duration::from_millis(9));
+        entered();
+        begin(at(90_000), false);
+        assert_eq!(take(), 0, "进世界前的等待清掉，第一帧从头计");
+        entered();
+        hidden();
+        begin(Instant::now() + Duration::from_secs(5), false);
+        assert!(take() >= 5_000_000_000, "最小化着进世界，恢复前不算");
     }
 }
