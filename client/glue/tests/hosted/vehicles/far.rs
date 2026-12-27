@@ -145,8 +145,9 @@ fn a_car_assembles_drives_and_parks_at_the_far_edges() {
 
     for (x, z) in [(EDGE, -EDGE), (-EDGE, EDGE)] {
         let (fwd, aside) = assemble_drive_and_park(&mut b, x, surface_y, z);
+        // 开多远跟每帧实际过了多久有关，原点自己几次跑也差出两成；精度坏了会是不动或乱跳。
         assert!(
-            (fwd - near_fwd).abs() < 2.0,
+            (fwd - near_fwd).abs() < near_fwd * 0.35,
             "({x}, {z}) 行驶距离与原点差异过大：{fwd} vs {near_fwd}"
         );
         assert!(aside.abs() < 0.5, "({x}, {z}) 横向偏移：{aside}");

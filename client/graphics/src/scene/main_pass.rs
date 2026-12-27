@@ -46,7 +46,7 @@ impl Renderer {
                 &sky,
                 fixed.any(),
             );
-            v.paint_heavens(&s.device, encoder);
+            v.paint_heavens(encoder);
             if let Some(day) = v.daylight() {
                 let lit = Lit::by_day(day);
                 s.queue
@@ -62,7 +62,10 @@ impl Renderer {
                 t.mark(encoder, if late { "shade" } else { "clouds" });
             }
             if v.caps().deferred {
-                v.fit_geometry(&s.device, images.render, &images.depth.texture);
+                {
+                    mw_trace::zone!("draw.scene.geometry");
+                    v.fit_geometry(&s.device, images.render, &images.depth.texture);
+                }
                 if let Some(scene) = &images.scene {
                     let read = [&scene.texture, &images.depth.texture];
                     v.prepare_clear(&s.device, read);

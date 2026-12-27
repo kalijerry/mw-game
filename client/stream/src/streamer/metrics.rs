@@ -22,6 +22,7 @@ pub(super) struct StreamMetrics {
     pending: HashMap<ChunkPos, PendingWait>,
     /// 已完成最新一次网格化（含全空区块）的区块集合。
     meshed: HashSet<ChunkPos>,
+    pub(super) reach: super::cover::ReachCache,
 }
 
 impl StreamMetrics {
@@ -42,7 +43,9 @@ impl StreamMetrics {
     }
 
     pub(super) fn on_loaded(&mut self, pos: ChunkPos) {
-        self.meshed.remove(&pos);
+        if self.meshed.remove(&pos) {
+            self.reach.invalidate();
+        }
         if let Some(entry) = self.pending.get_mut(&pos) {
             if !entry.loaded {
                 let us = entry.requested_at.elapsed().as_micros() as u64;
@@ -54,7 +57,9 @@ impl StreamMetrics {
     }
 
     pub(super) fn on_meshed(&mut self, pos: ChunkPos) {
-        self.meshed.insert(pos);
+        if self.meshed.insert(pos) {
+            self.reach.invalidate();
+        }
         if let Some(entry) = self.pending.get_mut(&pos) {
             if !entry.meshed {
                 let us = entry.requested_at.elapsed().as_micros() as u64;
@@ -69,7 +74,9 @@ impl StreamMetrics {
     }
 
     pub(super) fn on_unloaded(&mut self, pos: ChunkPos) {
-        self.meshed.remove(&pos);
+        if self.meshed.remove(&pos) {
+            self.reach.invalidate();
+        }
         self.pending.remove(&pos);
     }
 

@@ -183,10 +183,10 @@ async fn terrain_loaded_later_carries_its_climate() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let dir = tmp.path().join("world");
     let (reg, grants) = make(&dir, true)?;
-    let pos = (-32..=32)
+    let pos = (-32..32)
         .map(|x| ChunkPos::new(x, 1, 1))
-        .find(|&p| chunk_water_tones(123, p).is_some())
-        .expect("这个种子附近全是原色");
+        .find(|&p| chunk_water_tones(123, p) != chunk_water_tones(123, p.offset([1, 0, 0])))
+        .expect("需要两个气候标记不同的相邻列");
     let authority = AuthorityService::open(AuthorityConfig::new(&dir, grants.clone()))?;
     let id = Identity::load_or_create(&tmp.path().join("id"))?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Tcp, &id)
@@ -196,11 +196,17 @@ async fn terrain_loaded_later_carries_its_climate() -> Result<()> {
     let server = tokio::spawn(server.run());
     let at = pos.origin();
     grants.track_position(PLAYER, [at.x as f32 + 1., 17., at.z as f32 + 1.]);
-    client.prepare_chunk(Mode::Tcp, pos).await?;
-    let (_, _, view) = client
-        .fetch_scene(Mode::Tcp, OpId(1), pos, None, &reg, None)
-        .await?;
-    assert_eq!(view.scene().tones, chunk_water_tones(123, pos));
+    // 同一水平列上下两块共享气候，邻列必须各用自己的标记。
+    for (request, p) in [pos, pos.offset([0, 1, 0]), pos.offset([1, 0, 0])]
+        .into_iter()
+        .enumerate()
+    {
+        client.prepare_chunk(Mode::Tcp, p).await?;
+        let (_, _, view) = client
+            .fetch_scene(Mode::Tcp, OpId(request as u64 + 1), p, None, &reg, None)
+            .await?;
+        assert_eq!(view.scene().tones, chunk_water_tones(123, p));
+    }
     server.abort();
     Ok(())
 }

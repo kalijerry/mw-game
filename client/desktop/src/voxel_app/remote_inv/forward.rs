@@ -99,7 +99,7 @@ impl Wire<'_> {
             if let Some(key) = self.session.send_seen(session_cmd(cmd), target) {
                 self.inv.pending.insert(key);
                 if tell != Tell::Quiet {
-                    self.inv.tell.insert(key, tell);
+                    self.inv.tell.insert(key, super::Feedback::Normal(tell));
                 }
             }
         }
@@ -116,7 +116,7 @@ impl Wire<'_> {
             self.inv.look_machine(self.session, self.game, idle, dt);
         }
         #[cfg(feature = "factory")]
-        machine::forward(self.session, self.vui, self.inv, dt);
+        machine::forward(self.session, self.vui, self.inv, self.notices, dt);
         #[cfg(feature = "vault")]
         vault::forward(self.session, self.vui, self.inv, dt);
         // 熔炉窗口开着：本机按同一条规则往前推，量表才走动；隔一阵向服务端要一次，以它为准。

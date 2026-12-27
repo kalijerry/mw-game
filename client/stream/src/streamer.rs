@@ -82,6 +82,9 @@ pub struct ChunkStreamer {
     /// 上次核对步长后改过分环，清空分环也要核对一次。
     lod_changed: bool,
     load_offsets: Vec<[i32; 3]>,
+    offset_cache: motion::OffsetCache,
+    #[cfg(test)]
+    geometry_builds: usize,
     offsets_radii: (i32, i32),
     offsets_lead: [i32; 3],
     load_cursor: usize,
@@ -153,6 +156,9 @@ impl ChunkStreamer {
             initially_tiered,
             lod_changed: false,
             load_offsets,
+            offset_cache: motion::OffsetCache::default(),
+            #[cfg(test)]
+            geometry_builds: 1,
             offsets_radii,
             offsets_lead: [0; 3],
             load_cursor: 0,

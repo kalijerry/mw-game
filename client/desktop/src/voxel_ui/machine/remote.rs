@@ -57,6 +57,11 @@ fn merged(
 }
 
 impl MachineCmd {
+    /// 需要单独跟踪保存回执的工厂设置。
+    pub fn is_configuration(&self) -> bool {
+        self.kind == KIND_CONFIGURE
+    }
+
     /// 命令要从背包里拿东西（放入、加燃料），发之前得先把光标上的物品收回背包。
     pub fn takes_from_bag(&self) -> bool {
         matches!(self.kind, KIND_INSERT | KIND_FUEL)

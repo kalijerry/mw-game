@@ -55,7 +55,7 @@ impl StreamChunkStage {
 pub enum StreamDiagEvent {
     /// 区块推进到指定阶段。
     Stage(ChunkPos, StreamChunkStage),
-    /// 区块已卸载、撤销或被淘汰，移出追踪。
+    /// 区块已卸载或撤销，移出追踪。内部计时缓存的淘汰不影响上层。
     Removed(ChunkPos),
 }
 

@@ -24,6 +24,8 @@ pub(crate) struct Opts {
     pub(crate) base: bool,
     /// 从 `--save` 目录里的检查点续跑。
     pub(crate) resume: bool,
+    /// 成品开局：前面里程碑的东西直接发下来，从这个里程碑做起。
+    pub(crate) from: Option<String>,
 }
 
 fn flag_val<'a>(args: &'a [String], name: &str) -> Result<Option<&'a str>, String> {
@@ -87,6 +89,7 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
         factory,
         base,
         resume,
+        from: flag_val(args, "--from")?.map(str::to_owned),
         seed,
         seeds,
         retries,

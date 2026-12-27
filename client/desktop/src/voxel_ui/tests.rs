@@ -76,6 +76,24 @@ fn sized(mut raw: egui::RawInput) -> egui::RawInput {
     raw
 }
 
+#[test]
+fn preparing_assets_preserves_the_first_key_and_never_reloads_icons() {
+    let mut game = crate::test_world::empty();
+    let mut vui = VoxelUi::new(&game).unwrap();
+    let ctx = egui::Context::default();
+    vui.ui
+        .push_events([mw_ui::UiEvent::Key(mw_ui::Key::Escape)]);
+    vui.ui
+        .prepare_assets(&ctx, || Err("没有方块图标，按物品图标回退".into()));
+    let skin = vui.ui.skin().unwrap();
+    assert!(!vui.ui.paused());
+    assert!(vui.take_actions().is_empty());
+    vui.ui.prepare_assets(&ctx, || panic!("同一局重复读包"));
+    let _ = vui.run(&mut game, &ctx, sized(Default::default()), &|_| {});
+    assert!(vui.ui.paused());
+    assert_eq!(vui.ui.skin().unwrap().revision(), skin.revision());
+}
+
 #[cfg(feature = "factory")]
 fn escape() -> egui::RawInput {
     egui::RawInput {

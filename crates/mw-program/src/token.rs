@@ -19,8 +19,12 @@ pub(crate) struct Tokens {
 
 /// `comment` 是行注释开头；Luau 另外认 `--[[ ]]`。
 pub(crate) fn lex(source: &str, comment: &str) -> Result<Tokens, Error> {
-    if source.len() > MAX_TEXT {
-        return Err(Error::new(0, format!("程序超过 {MAX_TEXT} 字节")));
+    lex_limited(source, comment, MAX_TEXT)
+}
+
+pub(crate) fn lex_limited(source: &str, comment: &str, limit: usize) -> Result<Tokens, Error> {
+    if source.len() > limit {
+        return Err(Error::new(0, format!("程序超过 {limit} 字节")));
     }
     let mut list = Vec::new();
     let mut comments = false;

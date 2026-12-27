@@ -104,9 +104,9 @@ pub struct VoxelUi {
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
     #[cfg(feature = "factory")]
     label_at: Option<BlockPos>,
-    /// 名单窗口对应的分拣管位置和它的出口数；应用时写回这一格。
+    /// 名单窗口对应的位置和打开时的各行规则。
     #[cfg(feature = "factory")]
-    sorter_at: Option<(BlockPos, usize)>,
+    sorter_at: Option<sorter::Target>,
     #[cfg(feature = "factory")]
     form_at: Option<covers::FormTarget>,
     #[cfg(feature = "factory")]

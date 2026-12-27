@@ -5,7 +5,7 @@
 mod away;
 mod net;
 
-pub use away::{begin, hidden, waited};
+pub use away::{begin, entered, hidden, waited};
 
 use mw_graphics::{MemoryProbe, Renderer};
 use mw_net::Traffic;

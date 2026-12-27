@@ -136,3 +136,52 @@ fn a_controller_feeds_a_furnace_and_collects_the_ingots() {
     let got = server.get(at(output)).map_or(0, |c| c.count_of(ingot.0));
     assert_eq!(got, 3, "三块矿烧出三个锭");
 }
+
+#[test]
+fn saved_program_at_source_limit_still_loads_and_rejects_resubmission() {
+    use crate::authority::AuthorityCommand;
+    use mw_save::{ChunkStore, DirStore};
+
+    // 64 行各 63 字节，加首尾 25 字节。首行 19 个三字节字和一个双字节字再加 39。
+    let line = format!("  move(\"{}\", \"{}\")\n", "a".repeat(24), "b".repeat(24));
+    let label = format!("{}éaaaa", "铜".repeat(19));
+    let body = line.repeat(64).replacen(&"a".repeat(24), &label, 1);
+    let source = format!("every(1, function()\n{body}end)\n");
+    assert_eq!(source.len(), 4096);
+    let spec = format!("ctl:program:{source}");
+    let reg = registry();
+    let open = || {
+        let (items, recipes) = pack_wire::build(&plan()).unwrap();
+        let mut host = FactoryHost::open(&reg, items, &recipes, 1, None, 0).unwrap();
+        host.step(&snapshot(), &BTreeMap::from([([0, 0, 0], 1)]), 0)
+            .unwrap();
+        host
+    };
+    let dir = tempfile::tempdir().unwrap();
+    {
+        let mut host = open();
+        let industry = &mut host.state.industry;
+        industry.configure(POS, &spec).unwrap();
+        for x in 0..128 {
+            industry
+                .configure(POS, &format!("ctl:name:{x},0,0:a"))
+                .unwrap();
+        }
+        assert!(industry.configure(POS, "ctl:name:128,0,0:b").is_err());
+        industry.configure(POS, "ctl:name:0,0,0:").unwrap();
+        industry.configure(POS, "ctl:name:128,0,0:b").unwrap();
+        let mut store = DirStore::create(dir.path(), &reg, Default::default()).unwrap();
+        store.begin_batch();
+        industry.save_transit(&mut store).unwrap();
+        store.flush().unwrap();
+    }
+    let mut store = DirStore::open(dir.path(), &reg).unwrap();
+    let mut host = open();
+    let industry = &mut host.state.industry;
+    industry.load_transit(&mut store).unwrap();
+    let loaded = industry.config_of(POS);
+    assert_eq!(loaded[0], spec);
+    assert!(loaded.iter().any(|row| row == "ctl:at:128,0,0:b"));
+    assert!(AuthorityCommand::check_factory_setting(&loaded[0]).is_err());
+    assert_eq!(industry.config_of(POS), loaded);
+}

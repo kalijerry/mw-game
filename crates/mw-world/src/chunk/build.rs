@@ -6,6 +6,63 @@ use crate::coords::CHUNK_VOLUME;
 use std::sync::Arc;
 
 impl Chunk {
+    /// 从空气起逐格写入同一个值。与 filled 不同，保留写入次数和旧空气项。
+    pub fn from_single_cell_value(id: BlockId) -> Self {
+        if id == AIR {
+            return Self::default();
+        }
+        Self::from_parts(
+            vec![AIR, id],
+            vec![0, CHUNK_VOLUME as u32],
+            Some(Arc::new(Cells::Packed(Packed::all_ones()))),
+            CHUNK_VOLUME as u64,
+        )
+    }
+
+    /// 从互异且全部使用的多项调色板和逐格字节下标构建，结果与逐格 set 一致。
+    pub fn from_indexed_cells(ids: &[BlockId], slots: &[u8]) -> Result<Self, &'static str> {
+        const LIMIT: usize = u8::MAX as usize + 1;
+        if !(2..=LIMIT).contains(&ids.len()) || slots.len() != CHUNK_VOLUME {
+            return Err("地形载荷长度不符");
+        }
+        // 未含空气的满表还要补第 257 项，内部下标不能继续用字节。
+        let size = ids.len() + usize::from(!ids.contains(&AIR));
+        let mut data = Packed::new(bits_for(size));
+        let mut palette = Vec::with_capacity(size);
+        palette.push(AIR);
+        let mut counts = vec![0; size];
+        let mut remap = [u16::MAX; LIMIT];
+        for (i, &slot) in slots.iter().enumerate() {
+            let slot = usize::from(slot);
+            let at = &mut remap[slot];
+            if *at == u16::MAX {
+                let id = *ids.get(slot).ok_or("地形调色板下标越界")?;
+                *at = if id == AIR {
+                    0
+                } else {
+                    if palette.contains(&id) {
+                        return Err("重复地形方块");
+                    }
+                    palette.push(id);
+                    (palette.len() - 1) as u16
+                };
+            }
+            counts[usize::from(*at)] += 1;
+            if *at != 0 {
+                data.set(i, usize::from(*at));
+            }
+        }
+        if remap[..ids.len()].contains(&u16::MAX) {
+            return Err("地形调色板含未使用的编号");
+        }
+        if palette.len() != size {
+            return Err("重复地形方块");
+        }
+        let revision = (CHUNK_VOLUME as u32 - counts[0]).into();
+        let data = Some(Arc::new(Cells::Packed(data)));
+        Ok(Self::from_parts(palette, counts, data, revision))
+    }
+
     /// 按线性下标给出的整块方块建一个区块，与从空区块起逐格 [`Chunk::set`] 的结果完全相同
     /// （含调色板次序与修订号），但位宽只定一次，不逐格查调色板。
     ///

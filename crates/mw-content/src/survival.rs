@@ -6,7 +6,7 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 
 /// 本土世界直接采掘或采集到的基础原料（不含库网、远外域与终局站点产物）。
 pub const HOME_RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                            nickel_ore quartz ore_sulfur clay grass \
+                            nickel_ore quartz ore_sulfur clay grass ore_bauxite limestone \
                             flower_red flower_blue bloom_gold bloom_white";
 
 /// 库网稀有矿：需启用库网包并在本土地下开采（见 `network/src/authority/service/loader/rare.rs`）。
@@ -21,7 +21,7 @@ pub const SITE_RAW: &str = "stellar_particle";
 /// 世界里直接挖得到、砍得到的全部原料；另有 `stellar_particle`，由微粒收集器产出、不走配方表。
 /// 分阶段门禁测试请改用 [`HOME_RAW`] / [`VAULT_RAW`] / [`FAR_RAW`] / [`SITE_RAW`] 配合 [`reachable_from`]。
 pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                       nickel_ore quartz ore_sulfur ore_tungsten clay grass \
+                       nickel_ore quartz ore_sulfur ore_tungsten clay grass ore_bauxite limestone \
                        vault_ore_resonite vault_ore_resonite_charged \
                        flower_red flower_blue bloom_gold bloom_white stellar_particle";
 
@@ -45,6 +45,16 @@ pub fn reachable_from<'a>(
     raw: impl IntoIterator<Item = &'a str>,
     allowed: impl Fn(&str) -> bool,
 ) -> Result<BTreeSet<String>, String> {
+    reachable_with_fluids(items, recipes, raw, allowed).map(|(have, _)| have)
+}
+
+/// 同 [`reachable_from`]，另外返回拿得到的流体键。
+pub fn reachable_with_fluids<'a>(
+    items: &ItemRegistry,
+    recipes: &RecipeRegistry,
+    raw: impl IntoIterator<Item = &'a str>,
+    allowed: impl Fn(&str) -> bool,
+) -> Result<(BTreeSet<String>, BTreeSet<String>), String> {
     let book = crate::station_book().map_err(|e| e.to_string())?;
     let mut have = BTreeSet::new();
     for k in raw {
@@ -55,8 +65,10 @@ pub fn reachable_from<'a>(
         let before = (have.len(), fluids.len());
         for r in book.fluids() {
             let has = |k: &str| items.id(k).is_some_and(|i| have.contains(&i));
+            // 多方块控制器的工位名不带档位，任何一档造得出来就行。
+            let station = has(&r.station) || (1..=7).any(|t| has(&format!("{}_t{t}", r.station)));
             if allowed(&r.station)
-                && has(&r.station)
+                && station
                 && r.items_in.iter().all(|(k, _)| has(k))
                 && r.fluids_in.iter().all(|(f, _)| fluids.contains(f.as_str()))
             {
@@ -75,7 +87,8 @@ pub fn reachable_from<'a>(
             break;
         }
     }
-    Ok(have.into_iter().map(|i| items.get(i).key.clone()).collect())
+    let have = have.into_iter().map(|i| items.get(i).key.clone()).collect();
+    Ok((have, fluids.into_iter().map(str::to_owned).collect()))
 }
 
 /// 底座各主题 `sources` 段：`(物品, 从哪来)`，给物品来源查询用。

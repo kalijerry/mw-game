@@ -99,7 +99,8 @@ impl Stage for TerrainStage {
                     top,
                     filler,
                 } = column(ctx, &clay_field, x, z);
-                let strata = Strata::column(ctx, biome, x, z);
+                // 只有普通岩石会读盖层和苔石噪声，同列共用一次采样。
+                let mut strata = None;
                 let deep = DEEP_Y - 2 + below(hash2(ctx.seed, 0x801, x, z), 5) as i64;
                 let frozen = biome == Biome::Tundra && h < SEA_LEVEL;
                 for y in oy..oy + SIZE {
@@ -107,7 +108,9 @@ impl Stage for TerrainStage {
                         _ if y < 0 => p.bedrock,
                         0 => p.bedrock,
                         _ if y < h - 3 && y < deep => p.decor.deep_stone,
-                        _ if y < h - 3 => strata.rock(h - 3 - y, p.stone, p),
+                        _ if y < h - 3 => strata
+                            .get_or_insert_with(|| Strata::column(ctx, biome, x, z))
+                            .rock(h - 3 - y, p.stone, p),
                         _ if y < h => {
                             if clay {
                                 p.decor.clay

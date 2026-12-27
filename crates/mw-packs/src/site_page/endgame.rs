@@ -1,10 +1,10 @@
-//! 储能塔与解析炉的页面：状态放第一行，缺什么直接写出来。
+//! 终局设备的页面：状态放第一行，缺什么直接写出来。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_endgame_site::{
-    Blocked, CatalystReading, CatalystWait, EndgameView, Node, ResolverReading, TowerReading,
-    TowerStatus, WarpGateBlocked, WarpGateReading, BATCH_STEPS, FED_STEPS, FULL_STEPS,
-    WARP_FUEL_REQUIRED, WARP_GATE_CORE,
+    Blocked, CatalystReading, CatalystWait, EndgameView, Medal, Node, ResolverReading,
+    TowerReading, TowerStatus, WarpGateBlocked, WarpGateReading, WarpSegment, BATCH_STEPS,
+    FED_STEPS, FULL_STEPS, WARP_FUEL_REQUIRED, WARP_GATE_CORE,
 };
 
 const TOWER_CORE: &str = "base:vault_core";
@@ -33,6 +33,10 @@ fn page(kind: &'static str, state: &'static str) -> SitePage {
 
 fn text(page: &mut SitePage, key: &'static str, value: String) {
     page.rows.push((key.into(), SiteValue::Text(value)));
+}
+
+fn item(page: &mut SitePage, key: &'static str, value: &str) {
+    page.rows.push((key.into(), SiteValue::Item(value.into())));
 }
 
 fn tower(t: &TowerReading) -> SitePage {
@@ -163,8 +167,23 @@ fn warp_gate(r: &WarpGateReading) -> SitePage {
     text(
         &mut p,
         "endgame_medals",
-        format!("{} / 7", r.medals_mask.count_ones()),
+        format!("{} / {}", r.medals_mask.count_ones(), Medal::ALL.len()),
     );
+    // 逐项列出，玩家看得出缺哪一段、哪一枚。
+    for seg in WarpSegment::ALL {
+        let done = r.segments_mask & seg.bit() != 0;
+        let row = if done {
+            "warp_seg_done"
+        } else {
+            "warp_seg_missing"
+        };
+        item(&mut p, row, seg.item_key());
+    }
+    for medal in Medal::ALL {
+        let done = r.medals_mask & medal.bit() != 0;
+        let row = if done { "medal_done" } else { "medal_missing" };
+        item(&mut p, row, medal.id().trim_start_matches("base:"));
+    }
     p
 }
 
@@ -222,5 +241,22 @@ mod tests {
         assert_eq!(p.rows[2].1, SiteValue::Text("10 / 10".into()));
         assert_eq!(p.rows[3].1, SiteValue::Text("50%".into()));
         assert_eq!(p.rows[4].1, SiteValue::Text("3 / 7".into()));
+        let row = |i: usize| (p.rows[i].0.as_ref(), p.rows[i].1.clone());
+        let named = |k: &str| SiteValue::Item(k.into());
+        assert_eq!(row(5), ("warp_seg_done", named("warp_seg_structure")));
+        assert_eq!(row(8), ("warp_seg_missing", named("warp_seg_assembly")));
+        assert_eq!(row(9), ("medal_done", named("primal_medal")));
+        assert_eq!(row(11), ("medal_missing", named("medal_star_forge")));
+        assert_eq!(p.rows.len(), 5 + 4 + 7);
+        // 每种行在两份语言表里都有行模板，否则窗口只显示语言键。
+        for lang in [
+            include_str!("../../../../assets/packs/default/lang/zh_cn.txt"),
+            include_str!("../../../../assets/packs/default/lang/en_us.txt"),
+        ] {
+            for (key, _) in &p.rows {
+                let line = format!("ui.site.row.{key} = ");
+                assert!(lang.lines().any(|l| l.starts_with(&line)), "缺 {line}");
+            }
+        }
     }
 }

@@ -46,6 +46,14 @@ fn any_equal(cells: u64, bits: u32, wanted: &[usize]) -> bool {
 }
 
 impl Packed {
+    /// 每格下标都是 1，每个字容纳 16 格。
+    pub(super) fn all_ones() -> Self {
+        Self {
+            bits: 1,
+            words: vec![u16::MAX; ROWS],
+        }
+    }
+
     pub(super) fn new(bits: u32) -> Self {
         Self {
             bits,

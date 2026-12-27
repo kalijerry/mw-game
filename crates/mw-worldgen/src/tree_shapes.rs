@@ -60,7 +60,7 @@ impl Shape {
     }
 
     /// 树干高度范围：最小值与取值个数。
-    pub fn trunk(self) -> (i64, u64) {
+    pub const fn trunk(self) -> (i64, u64) {
         match self {
             Shape::Round => (4, 3),
             Shape::Cone => (6, 4),
