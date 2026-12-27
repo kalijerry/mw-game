@@ -98,9 +98,9 @@
       ],
       "tasks": [
         {
-          "type": "have",
+          "type": "submit",
           "item": "rod_uranium",
-          "count": 16
+          "count": 8
         }
       ],
       "rewards": [
@@ -145,39 +145,6 @@
       ]
     },
     {
-      "id": "machine:fuel_load",
-      "chapter": "machine:info_fission",
-      "title": {
-        "zh": "一轮换料",
-        "en": "A full reload"
-      },
-      "desc": {
-        "zh": "交出一轮换料量，检验燃料线跟不跟得上。棒烧完之前就该把下一批放进仓里。",
-        "en": "Hand in a full reload to prove the fuel line keeps up."
-      },
-      "pos": [
-        4,
-        0
-      ],
-      "requires": [
-        "machine:fuel_core"
-      ],
-      "tasks": [
-        {
-          "type": "submit",
-          "item": "fission_fuel_rod",
-          "count": 16
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "rod_uranium",
-          "count": 8
-        }
-      ]
-    },
-    {
       "id": "machine:fuel_pool",
       "chapter": "machine:info_fission",
       "title": {
@@ -212,73 +179,6 @@
       "optional": true
     },
     {
-      "id": "machine:reprocess",
-      "chapter": "machine:info_fission",
-      "title": {
-        "zh": "后处理回收",
-        "en": "Reprocess"
-      },
-      "desc": {
-        "zh": "冷却或陈化过的乏燃料棒离心后能回收铀杆。后处理省矿，但要先给乏燃料留出冷却的地方和时间。",
-        "en": "Cooled or aged spent rods centrifuge back into uranium rods. It saves ore but needs room and time to cool."
-      },
-      "pos": [
-        4,
-        1
-      ],
-      "requires": [
-        "machine:fuel_pool"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "rod_uranium",
-          "count": 64
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "rod_uranium",
-          "count": 4
-        }
-      ],
-      "optional": true
-    },
-    {
-      "id": "machine:u_tailings",
-      "chapter": "machine:info_fission",
-      "title": {
-        "zh": "从尾砂里回收",
-        "en": "Recover from tailings"
-      },
-      "desc": {
-        "zh": "二档离心机吃尾砂直接出铀锭。选矿厂开得大，这条就是白捡的。",
-        "en": "A tier two centrifuge pulls uranium straight out of tailings, free metal if your ore plant is large."
-      },
-      "pos": [
-        1,
-        1
-      ],
-      "requires": [
-        "machine:u_ore"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "centrifuge_t2"
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "powder_uranium",
-          "count": 6
-        }
-      ],
-      "optional": true
-    },
-    {
       "id": "machine:core_shell",
       "chapter": "machine:info_fission",
       "title": {
@@ -291,7 +191,7 @@
       },
       "pos": [
         4,
-        2
+        0
       ],
       "requires": [
         "machine:fuel_core"
@@ -391,11 +291,11 @@
         "en": "Cooled rods wait in casks for reprocessing, part of the pool reactor route."
       },
       "pos": [
-        5,
-        2
+        4,
+        1
       ],
       "requires": [
-        "machine:reprocess"
+        "machine:fuel_pool"
       ],
       "tasks": [
         {
@@ -425,7 +325,7 @@
       },
       "pos": [
         5,
-        3
+        2
       ],
       "requires": [
         "machine:core_shell"

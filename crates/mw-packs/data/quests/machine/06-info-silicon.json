@@ -146,43 +146,6 @@
       "optional": true
     },
     {
-      "id": "machine:si_recycle_place",
-      "chapter": "machine:info_silicon",
-      "title": {
-        "zh": "化工控制器",
-        "en": "Chemical controller"
-      },
-      "desc": {
-        "zh": "氯化氢合成和四氯化硅加氢都在化工控制器上做。一台轮换会让还原炉断料，连续生产要分开。",
-        "en": "Hydrogen chloride and the tetrachloride return both run here. Give each its own for continuous output."
-      },
-      "pos": [
-        2,
-        1
-      ],
-      "requires": [
-        "machine:si_tcs"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": [
-            "chem_controller_t2",
-            "chem_controller_t3",
-            "chem_controller_t4",
-            "chem_controller_t5"
-          ]
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "plate_titanium",
-          "count": 8
-        }
-      ]
-    },
-    {
       "id": "machine:puller",
       "chapter": "machine:info_silicon",
       "title": {
@@ -195,7 +158,7 @@
       },
       "pos": [
         2,
-        2
+        1
       ],
       "requires": [
         "machine:si_tcs"
@@ -234,7 +197,7 @@
       ],
       "tasks": [
         {
-          "type": "have",
+          "type": "submit",
           "item": "boule_silicon",
           "count": 4
         }

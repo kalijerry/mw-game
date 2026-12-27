@@ -1,6 +1,6 @@
 # 库网下单与算力（vault:info_order）
 
-共 16 个任务。本文件由任务数据生成，不要手改。
+共 15 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -19,4 +19,3 @@
 | vault:o_secure | 权限（可选） | vault:o_first | 放置 vault_term_secure ×1；持有 vault_pass_card ×1 | vault_silicon ×4 |
 | vault:o_buffer_up | 高档暂存 | vault:o_buffer | 放置 vault_proc_buffer_t3 或 vault_proc_buffer_t4 ×1 | vault_silicon ×8 |
 | vault:o_speed | 加速卡（可选） | vault:o_restock | 持有 vault_card_speed ×4 | vault_silicon ×4 |
-| vault:o_server | 机房 | vault:o_parallel | 放置 server_room_controller_t5 ×1；放置 compute_rack ×4 | plate_titanium ×16 |

@@ -46,36 +46,6 @@
       ]
     },
     {
-      "id": "machine:mgcl2_seed",
-      "chapter": "machine:info_titanium",
-      "title": {
-        "zh": "第一批氯化镁",
-        "en": "Seed magnesium chloride"
-      },
-      "desc": {
-        "zh": "电解水解厂的副产里有氯化镁，它只用来开环。转起来以后镁和氯都从还原和电解之间回收，不必再靠它。",
-        "en": "The water electrolysis side stream yields magnesium chloride. It only primes the loop; afterwards magnesium and chlorine come back from reduction."
-      },
-      "pos": [
-        0,
-        1
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "magnesium_chloride",
-          "count": 4
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "salt",
-          "count": 4
-        }
-      ]
-    },
-    {
       "id": "machine:mg_cell",
       "chapter": "machine:info_titanium",
       "title": {
@@ -87,11 +57,8 @@
         "en": "Electrolysis returns magnesium to reduction and chlorine to chlorination. Both outlets need somewhere to go or the loop stalls."
       },
       "pos": [
-        1,
-        0
-      ],
-      "requires": [
-        "machine:mgcl2_seed"
+        0,
+        1
       ],
       "tasks": [
         {
@@ -121,7 +88,7 @@
       },
       "pos": [
         1,
-        1
+        0
       ],
       "requires": [
         "machine:ti_sand"
@@ -274,39 +241,6 @@
       ]
     },
     {
-      "id": "machine:ti_rod",
-      "chapter": "machine:info_titanium",
-      "title": {
-        "zh": "钛杆备料",
-        "en": "Stock titanium rod"
-      },
-      "desc": {
-        "zh": "执行件和发电设备吃钛杆。浇铸一份钛液出两根，比车削划算。",
-        "en": "Actuators and power gear take rods. Casting yields two per measure of melt."
-      },
-      "pos": [
-        4,
-        2
-      ],
-      "requires": [
-        "machine:ti_ingot"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "rod_titanium",
-          "count": 32
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "plate_stainless",
-          "count": 8
-        }
-      ]
-    },
-    {
       "id": "machine:ti_casing",
       "chapter": "machine:info_titanium",
       "title": {
@@ -326,8 +260,9 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "casing_t5"
+          "type": "submit",
+          "item": "casing_t5",
+          "count": 4
         }
       ],
       "rewards": [
@@ -355,12 +290,13 @@
       ],
       "requires": [
         "machine:ti_gear",
-        "machine:ti_rod"
+        "machine:ti_ingot"
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "drive_t5"
+          "type": "submit",
+          "item": "drive_t5",
+          "count": 4
         }
       ],
       "rewards": [
@@ -368,38 +304,6 @@
           "type": "item",
           "item": "gear_titanium",
           "count": 4
-        }
-      ]
-    },
-    {
-      "id": "machine:brine",
-      "chapter": "machine:info_titanium",
-      "title": {
-        "zh": "电解盐水",
-        "en": "Brine electrolysis"
-      },
-      "desc": {
-        "zh": "开环以后氯气仍会损耗。盐加水电成盐水，盐水电解给出氯气、氢气和碱，氢气另有硅线和聚变线要用，别排掉。",
-        "en": "Chlorine still leaks from the loop. Brine electrolysis tops it up and gives hydrogen, which silicon and fusion also want."
-      },
-      "pos": [
-        2,
-        1
-      ],
-      "requires": [
-        "machine:mg_cell"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "electrolyzer_t3"
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "cable",
-          "count": 8
         }
       ]
     },
@@ -470,38 +374,6 @@
       ]
     },
     {
-      "id": "machine:component5",
-      "chapter": "machine:info_titanium",
-      "title": {
-        "zh": "组件线",
-        "en": "Component line"
-      },
-      "desc": {
-        "zh": "五档执行件靠组件线控制器成批装。执行件往后每个时代都要，早点让它常备。",
-        "en": "Tier five actuators come off a component line. Later ages keep asking for them."
-      },
-      "pos": [
-        6,
-        1
-      ],
-      "requires": [
-        "machine:ti_drive"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "component_line_controller_t5"
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "rod_titanium",
-          "count": 16
-        }
-      ]
-    },
-    {
       "id": "machine:actuator5",
       "chapter": "machine:info_titanium",
       "title": {
@@ -513,11 +385,11 @@
         "en": "Rods, gears and last tier actuators. Check it is not starving your casing orders."
       },
       "pos": [
-        7,
-        0
+        6,
+        1
       ],
       "requires": [
-        "machine:component5"
+        "machine:ti_drive"
       ],
       "tasks": [
         {

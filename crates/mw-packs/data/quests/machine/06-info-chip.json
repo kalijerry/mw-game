@@ -619,39 +619,6 @@
       ]
     },
     {
-      "id": "machine:board5",
-      "chapter": "machine:info_chips",
-      "title": {
-        "zh": "控制板量产",
-        "en": "Boards in volume"
-      },
-      "desc": {
-        "zh": "一台五档大机器要几十块控制板。到这一步，五档机器可以成排铺开了。",
-        "en": "A large tier five machine takes dozens of boards. Now tier five can spread out."
-      },
-      "pos": [
-        16,
-        0
-      ],
-      "requires": [
-        "machine:tester"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "control_board_t5",
-          "count": 64
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "plate_titanium",
-          "count": 16
-        }
-      ]
-    },
-    {
       "id": "machine:fab_utilities",
       "chapter": "machine:info_chips",
       "title": {

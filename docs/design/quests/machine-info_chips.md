@@ -1,6 +1,6 @@
 # 晶圆、封装与主板（machine:info_chips）
 
-共 25 个任务。本文件由任务数据生成，不要手改。
+共 24 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -28,4 +28,3 @@
 | machine:wafer_buffer | 曝光片缓冲 | machine:die、machine:chips | 持有 wafer_g2 ×64 | wafer_filmed ×8 |
 | machine:chip_order | 芯片验收 | machine:chips | 交付 ic_g2 ×256 | plate_titanium ×16 |
 | machine:tester | 飞针测试 | machine:mounter | 放置 pcb_tester_t5 ×1 | ic_g2 ×8 |
-| machine:board5 | 控制板量产 | machine:tester | 持有 control_board_t5 ×64 | plate_titanium ×16 |

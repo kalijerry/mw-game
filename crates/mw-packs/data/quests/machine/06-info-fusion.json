@@ -16,38 +16,6 @@
   ],
   "quests": [
     {
-      "id": "machine:heavy_water",
-      "chapter": "machine:info_fusion",
-      "title": {
-        "zh": "重水",
-        "en": "Heavy water"
-      },
-      "desc": {
-        "zh": "四档电解槽把蒸馏水一点点提成重水，四千出一百。要量就并排摆，电和蒸馏水都得按这个比例备。",
-        "en": "A tier four electrolyzer concentrates distilled water into heavy water, forty to one. Build several."
-      },
-      "pos": [
-        0,
-        0
-      ],
-      "requires": [
-        "machine:ti_plate"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "electrolyzer_t4"
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "plate_titanium",
-          "count": 8
-        }
-      ]
-    },
-    {
       "id": "machine:feed_b",
       "chapter": "machine:info_fusion",
       "title": {
@@ -59,11 +27,11 @@
         "en": "Clay yields lithium brine, which a chemical controller turns into the second feed. The first feed is heavy water electrolysed again."
       },
       "pos": [
-        1,
+        0,
         0
       ],
       "requires": [
-        "machine:heavy_water"
+        "machine:ti_plate"
       ],
       "tasks": [
         {
@@ -101,7 +69,7 @@
       ],
       "requires": [
         "machine:ti_drive",
-        "machine:board5"
+        "machine:tester"
       ],
       "tasks": [
         {
@@ -131,7 +99,7 @@
       },
       "pos": [
         1,
-        1
+        0
       ],
       "requires": [
         "machine:magnets"
@@ -291,71 +259,6 @@
       ]
     },
     {
-      "id": "machine:cooled",
-      "chapter": "machine:info_fusion",
-      "title": {
-        "zh": "冷却等离子见用",
-        "en": "Plasma put to work"
-      },
-      "desc": {
-        "zh": "六档机壳要在冷却等离子里浇。做出第一个，说明聚变环真的点着了，信息时代到头。",
-        "en": "Tier six casings are poured with cooled plasma. Holding one proves the ring is lit and closes the age."
-      },
-      "pos": [
-        5,
-        0
-      ],
-      "requires": [
-        "machine:plasma_turbine"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "casing_t6"
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "plate_tungsten",
-          "count": 8
-        }
-      ]
-    },
-    {
-      "id": "machine:brine_li",
-      "chapter": "machine:info_fusion",
-      "title": {
-        "zh": "锂卤水",
-        "en": "Lithium brine"
-      },
-      "desc": {
-        "zh": "四档电解槽既提重水又从黏土里出锂卤水，两件事不要抢同一台。",
-        "en": "The same tier four electrolyzer makes heavy water and lithium brine; do not make them share one."
-      },
-      "pos": [
-        1,
-        2
-      ],
-      "requires": [
-        "machine:heavy_water"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "electrolyzer_t4",
-          "count": 2
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "clay",
-          "count": 16
-        }
-      ]
-    },
-    {
       "id": "machine:turbine_shell",
       "chapter": "machine:info_fusion",
       "title": {
@@ -368,7 +271,7 @@
       },
       "pos": [
         5,
-        1
+        0
       ],
       "requires": [
         "machine:plasma_turbine"
@@ -401,7 +304,7 @@
       },
       "pos": [
         5,
-        2
+        1
       ],
       "requires": [
         "machine:plasma_turbine"
@@ -455,39 +358,6 @@
           "type": "item",
           "item": "plate_titanium",
           "count": 8
-        }
-      ]
-    },
-    {
-      "id": "machine:casing6_stock",
-      "chapter": "machine:info_fusion",
-      "title": {
-        "zh": "智能时代备料",
-        "en": "Ready for the next age"
-      },
-      "desc": {
-        "zh": "交出八个六档机壳，说明等离子回路能长期运转，下一个时代可以开工。",
-        "en": "Eight tier six casings show the plasma loop runs steadily. The next age can begin."
-      },
-      "pos": [
-        6,
-        0
-      ],
-      "requires": [
-        "machine:cooled"
-      ],
-      "tasks": [
-        {
-          "type": "submit",
-          "item": "casing_t6",
-          "count": 8
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "plate_tungsten",
-          "count": 16
         }
       ]
     }

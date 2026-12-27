@@ -519,43 +519,6 @@
         }
       ],
       "optional": true
-    },
-    {
-      "id": "vault:o_server",
-      "chapter": "vault:info_order",
-      "title": {
-        "zh": "机房",
-        "en": "Server room"
-      },
-      "desc": {
-        "zh": "机房的机柜给研究提供算力，研究一章的进度靠它。",
-        "en": "Racks in the server room supply compute for research."
-      },
-      "pos": [
-        5,
-        2
-      ],
-      "requires": [
-        "vault:o_parallel"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "server_room_controller_t5"
-        },
-        {
-          "type": "place",
-          "block": "compute_rack",
-          "count": 4
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "plate_titanium",
-          "count": 16
-        }
-      ]
     }
   ]
 }
