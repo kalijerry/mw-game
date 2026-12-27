@@ -12,3 +12,5 @@ ui.regulator.effect.steady = 很稳，快而省电
 ui.regulator.effect.plain = 和不装一样
 ui.regulator.effect.degraded = 抖动大，变慢费电
 ui.regulator.effect.tripped = 联锁停机
+play.factory.panel.run = 控制室：开车
+play.factory.panel.stop = 控制室：停车

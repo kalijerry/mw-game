@@ -4,10 +4,10 @@
 //! 输出格的减少翻成取走命令，交给宿主发给服务端；命令落定后宿主重新查询并覆盖本机内容。
 //! 输入格里取出的东西没有对应命令，下一次刷新会放回去。
 
-use super::adapter::{Adapter, Shape};
+use super::adapter::{Adapter, Cells, Shape};
 use crate::voxel_ui::{title, VoxelUi};
 use mw_items::{Inventory, ItemId, ItemRegistry};
-use mw_machine_ui::{totals, IN_SLOTS, OUT_SLOTS};
+use mw_machine_ui::totals;
 use mw_play::{MachineWindow, VoxelGame};
 use mw_ui::UiAction;
 use mw_world::{BlockPos, BlockRegistry, Coord};
@@ -42,6 +42,8 @@ pub struct MachineCmd {
 pub(in crate::voxel_ui) struct RemoteMachine {
     pub(super) pos: BlockPos,
     win: MachineWindow,
+    /// 开窗时摆下的格数；格位变多要重开一次。
+    cells: Cells,
 }
 
 /// 把窗口里的现状写回内容：输入格与输出格各自合并成 (键, 件数)。
@@ -151,9 +153,19 @@ impl VoxelUi {
             let capacity = self.ui.player().inv.len();
             self.ui.ui.open_machine(&adapter, capacity);
             self.ui.notify(UiAction::Opened);
-            self.remote_machine = Some(RemoteMachine { pos, win });
+            let cells = adapter.cells;
+            self.remote_machine = Some(RemoteMachine { pos, win, cells });
         } else if let Some(m) = self.remote_machine.as_mut().filter(|m| m.pos == pos) {
+            // 存货变多到原来的格子摆不下时，按新格数重开。
+            let cells = m.cells.grown(Cells::of(self.ui.items(), &win));
             m.win = win;
+            if cells != m.cells {
+                m.cells = cells;
+                let name = title(game, pos);
+                let adapter = Adapter::with_cells(self.ui.items(), &m.win, &name, cells);
+                let capacity = self.ui.player().inv.len();
+                self.ui.ui.open_machine(&adapter, capacity);
+            }
         }
         Ok(())
     }
@@ -171,7 +183,8 @@ impl VoxelUi {
             return None;
         }
         let pos = machine.pos;
-        let mut adapter = Adapter::new(self.ui.items(), &machine.win, &title(game, pos))
+        let name = title(game, pos);
+        let mut adapter = Adapter::with_cells(self.ui.items(), &machine.win, &name, machine.cells)
             .with_hall(game.has_hall(pos));
         let ui = &mut self.ui;
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
@@ -231,12 +244,10 @@ impl VoxelUi {
                 m.win.choice = choice;
             }
             if adapter.shape == Shape::Machine {
-                m.win.inputs = merged(self.ui.items(), &adapter.slots, 0..IN_SLOTS);
-                m.win.outputs = merged(
-                    self.ui.items(),
-                    &adapter.slots,
-                    IN_SLOTS..IN_SLOTS + OUT_SLOTS,
-                );
+                let Cells { inputs, outputs } = adapter.cells;
+                m.win.inputs = merged(self.ui.items(), &adapter.slots, 0..inputs);
+                let range = inputs..inputs + outputs;
+                m.win.outputs = merged(self.ui.items(), &adapter.slots, range);
             }
         }
         Some(full)

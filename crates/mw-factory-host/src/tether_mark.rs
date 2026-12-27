@@ -23,6 +23,8 @@ pub struct TetherMark {
     pub climbers: u8,
     /// 装上的会车站数。
     pub stations: u8,
+    /// 缆里穿了导电芯。
+    pub core: bool,
     /// 单程毫秒。
     pub total_ms: u32,
     /// 每台爬升器这一班走了多少毫秒，前一半上行后一半下行；在地面为 `None`。
@@ -92,6 +94,7 @@ impl FactoryState {
                 lowered: v.lowered.min(255) as u8,
                 climbers: v.climbers,
                 stations: v.stations,
+                core: v.core,
                 total_ms: ms(v.one_way_ms),
                 cars: v.cars.map(|c| c.map(|r| ms(r.ms))),
                 moving: v.stall.is_none(),
@@ -112,6 +115,7 @@ mod tests {
             lowered: 2,
             climbers: 2,
             stations: 1,
+            core: false,
             total_ms: 1_000,
             cars: [Some(0), Some(1_000), None],
             moving: true,

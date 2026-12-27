@@ -391,6 +391,7 @@
   {"block":"base:star_forge_energy_port_t7","tier":7,"capacity":21870}
  ],
  "fluid_generators": [
+  {"block":"base:back_pressure_turbine","tier":4,"width":1,"max_output":240,"priority":3,"tank_ml":16000,"out_ml":16000,"product":{"fluid":"steam","permille":1000,"vent":false},"fuels":{"hp_steam":150}},
   {
    "block": "base:gas_generator_t1",
    "tier": 1,

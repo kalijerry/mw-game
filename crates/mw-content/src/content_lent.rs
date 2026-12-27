@@ -23,7 +23,7 @@ pub(crate) fn lent_machines(d: &Tier1) -> Result<Vec<MachineDef>, serde_json::Er
 #[cfg(test)]
 mod tests {
     use super::lent_machines;
-    use crate::content_shell::{ACID_CHEM_JSON, COKE_CHEM_JSON, STEAM_WATER_JSON};
+    use crate::content_shell::{ACID_CHEM_JSON, COKE_CHEM_JSON, COLD_CHEM_JSON, STEAM_WATER_JSON};
     use crate::data::Tier1;
     use crate::{CHEM1_JSON, POWER_SHARD_JSON, SHELL_JSON, TIER1_JSON};
 
@@ -39,6 +39,9 @@ mod tests {
         let coke = parse(COKE_CHEM_JSON);
         chem.machines.extend(coke.machines);
         chem.fluid_recipes.extend(coke.fluid_recipes);
+        let cold = parse(COLD_CHEM_JSON);
+        chem.machines.extend(cold.machines);
+        chem.fluid_recipes.extend(cold.fluid_recipes);
         let timber = parse(crate::content_shell::TIMBER_CHEM_JSON);
         chem.machines.extend(timber.machines);
         chem.fluid_recipes.extend(timber.fluid_recipes);
