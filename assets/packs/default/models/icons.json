@@ -5511,6 +5511,10 @@
       "texture": "item/log_steam"
     },
     {
+      "key": "base:lubricating_grease",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:lunch_box",
       "texture": "item/parcel"
     },
