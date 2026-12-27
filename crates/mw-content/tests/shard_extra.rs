@@ -138,7 +138,24 @@ fn no_key_collides_with_industry_shards_or_each_other() {
     assert_eq!(all.len(), 98 + 149 + 180 + 129);
 }
 
-const CUBES: [&str; 2] = ["plant_hvac", "plant_esd_floor"];
+const CUBES: [&str; 16] = [
+    "plant_hvac",
+    "plant_esd_floor",
+    "via_bath",
+    "via_plater",
+    "via_etch",
+    "smd_feeder",
+    "smd_preheat",
+    "smd_peak",
+    "smd_cool",
+    "ion_softener",
+    "ion_membrane",
+    "ion_exchange",
+    "ion_polish",
+    "rinse_surface",
+    "rinse_ion",
+    "rinse_pure",
+];
 
 #[test]
 fn blocks_register_after_existing_ones_and_skip_known() {

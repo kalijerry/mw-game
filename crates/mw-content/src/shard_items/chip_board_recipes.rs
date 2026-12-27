@@ -11,7 +11,7 @@ const TIER_ABOVE_GENERATION: usize = 3;
 
 /// 芯片控制板配方。要排在不用芯片的配方前面：装配机默认取第一条开得了工的，放了芯片就该用上。
 pub fn chip_board_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
-    [5usize, 7]
+    let mut recipes: Vec<_> = [5usize, 7]
         .into_iter()
         .filter_map(|tier| {
             let chip = format!("ic_g{}", tier - TIER_ABOVE_GENERATION);
@@ -35,5 +35,44 @@ pub fn chip_board_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
                 })
             })
         })
-        .collect()
+        .collect();
+    let data = include_str!("board_process.json");
+    let rows: Vec<Value> = serde_json::from_str(data).expect("电路板与过滤耗材配方");
+    recipes.extend(rows.into_iter().filter(|row| {
+        let output = row["output"]["item"].as_str().unwrap_or_default();
+        let inputs = row["inputs"].as_array().into_iter().flatten();
+        let mut keys = inputs.map(|s| s["item"].as_str().unwrap_or_default());
+        exists(output) && keys.all(exists)
+    }));
+    recipes
+}
+
+/// 电路板和水处理的单机物料。
+pub(super) fn materials() -> impl Iterator<Item = Value> {
+    [
+        ("via_bit", "微孔钻头"),
+        ("via_seed", "沉铜底层"),
+        ("via_copper", "孔壁电镀"),
+        ("via_resist", "抗蚀图膜"),
+        ("via_ink", "阻焊油墨"),
+        ("smd_resistor", "碳膜电阻"),
+        ("smd_cap", "叠层电容"),
+        ("smd_choke", "绕线电感"),
+        ("smd_diode", "硅二极管"),
+        ("smd_tape", "定位料带"),
+        ("smd_loaded", "贴装板"),
+        ("smd_warm", "均温板"),
+        ("smd_hot", "峰温焊板"),
+        ("smd_fault", "虚焊板"),
+        ("smd_stripped", "拆焊底板"),
+        ("smd_rework", "返修板"),
+        ("smd_panel", "控制面板"),
+        ("ion_fibre", "反渗透膜"),
+        ("ion_beads", "离子交换树脂"),
+    ]
+    .into_iter()
+    .map(|(key, name)| {
+        json!({"key": key, "name": name, "category": "material",
+            "max_stack": super::DEFAULT_STACK, "color": 0x47_97_87})
+    })
 }

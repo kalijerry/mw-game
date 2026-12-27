@@ -35,9 +35,11 @@ impl Hall {
             if let Some(spec) = spec.filter(|s| s.graded) {
                 outputs = group.nominal_outputs();
                 if let Some(first) = outputs.first_mut() {
+                    let clean = self.crew.graded_at(percent);
+                    let limit = catalog.rinse_limits.get(&spec.model).copied().unwrap_or(100);
                     let cleanliness = Reading {
                         scale: &CLEANLINESS,
-                        value: u32::from(self.crew.graded_at(percent)),
+                        value: u32::from(clean.min(limit)),
                     };
                     let Some(batch) = grade(first.1 as u32, &[cleanliness]) else {
                         continue;
@@ -66,7 +68,10 @@ impl Hall {
         if let (Some(assessment), Some(formed)) = (&self.assessment, &self.formed) {
             let powered = power >= self.filter_draw() && power > 0;
             let sealed = self.open_doors.is_empty();
-            let supply = assessment.supply(&formed.interior, sealed, powered);
+            let mut supply = assessment.supply(&formed.interior, sealed, powered);
+            // 开门沿用瞬时降级。进货车经过时占用新风，风量不足延长恢复时间。
+            let carts = self.haul.trips.iter().filter(|t| !t.outbound).count() as u64;
+            supply.airflow = supply.airflow.saturating_sub(carts * 20);
             self.air.advance(TICK_MS, supply);
         }
         let floor = Floor {

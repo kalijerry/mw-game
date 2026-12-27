@@ -38,6 +38,9 @@ pub(super) const PLANT: Plant = Plant {
         per: Per::Cells(CELLS_PER_FAN),
     }],
     steps: &[
+        super::precision::SURFACE,
+        super::precision::ION,
+        super::precision::PURE,
         Step {
             block: "crystal_puller_t5",
             inputs: &[("polysilicon", 2)],

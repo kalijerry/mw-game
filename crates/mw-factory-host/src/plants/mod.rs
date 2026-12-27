@@ -23,6 +23,7 @@ mod lookup;
 mod nuclear;
 mod pack;
 mod pcb;
+mod precision;
 mod refinery;
 mod robot;
 mod rocket;
@@ -213,6 +214,9 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 let id = BlockId(id.0 + turn);
                 out.parts.insert(id, part);
                 out.spans.insert(id, Span::of(blocks, id));
+            }
+            if let Some(limit) = precision::water_limit(step.block) {
+                out.rinse_limits.insert(step.block.into(), limit);
             }
             out.devices.push(DeviceSpec {
                 hall,

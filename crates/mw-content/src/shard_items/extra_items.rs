@@ -44,6 +44,12 @@ pub(super) fn push_extra_items(
         }
     }
     push_refine_items(items, shell_keys, is_known);
+    for row in super::chip_board_recipes::materials() {
+        let key = row["key"].as_str().unwrap_or_default();
+        if !is_known(key) && shell_keys.insert(key.to_owned()) {
+            items.push(row);
+        }
+    }
     electric_items::push_electric_items(items, shell_keys, is_known);
     // 钨处理线的两种中间料。
     for (key, name, color) in [
