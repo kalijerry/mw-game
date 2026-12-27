@@ -10,6 +10,8 @@ use mw_world::{coord, BlockAccess, BlockId, BlockPos, WorldEvent};
 
 /// How far from a source a changed block can matter.
 const REACH: i32 = 1;
+/// How far above or below sea level a tidal turbine still works.
+const TIDE_REACH: i32 = 2;
 
 impl PowerBlocks {
     /// Count this block as flowing liquid for [`FreeModel::Flow`] sources.
@@ -20,6 +22,11 @@ impl PowerBlocks {
     /// Count this block as a heat source for [`FreeModel::Heat`] sources.
     pub fn register_heat(&mut self, block: BlockId) {
         self.heat.insert(block);
+    }
+
+    /// Count this block as a natural steam vent: hotter than lava, but it scales up.
+    pub fn register_vent(&mut self, block: BlockId) {
+        self.vents.insert(block);
     }
 
     /// Blocks registered as flowing liquid.
@@ -33,7 +40,7 @@ impl PowerBlocks {
         self.generators.values().any(|g| {
             matches!(
                 g.free,
-                Some(FreeModel::Flow { .. } | FreeModel::Heat { .. })
+                Some(FreeModel::Flow { .. } | FreeModel::Heat { .. } | FreeModel::Tide { .. })
             )
         })
     }
@@ -51,6 +58,7 @@ impl PowerBlocks {
             return;
         }
         let mut changes = Vec::new();
+        let mut tides = Vec::new();
         for (&pos, terminal) in &self.at {
             let Terminal::Source(i, block) = *terminal else {
                 continue;
@@ -73,17 +81,40 @@ impl PowerBlocks {
                 WorldEvent::BlockChanged { pos: p, .. } => near(p),
                 WorldEvent::ChunkUnloaded(_) => false,
             };
-            let (cells, num, den) = match g.free {
-                Some(FreeModel::Flow { num, den }) => (&self.liquids, num, den),
-                Some(FreeModel::Heat { num, den }) => (&self.heat, num, den),
-                _ => continue,
-            };
             if !events.iter().any(touched) {
                 continue;
             }
-            let n = cells_around(world, pos, cells);
-            let out: Power = g.max_output.min(n * u64::from(num) / u64::from(den.max(1)));
-            changes.push((pos, i, out));
+            let count = |cells| cells_around(world, pos, cells);
+            let share = |n: u64, num: u32, den: u32| n * u64::from(num) / u64::from(den.max(1));
+            let out: Power = match g.free {
+                Some(FreeModel::Flow { num, den }) => share(count(&self.liquids), num, den),
+                Some(FreeModel::Heat { num, den }) => {
+                    let lava = share(count(&self.heat), num, den);
+                    let vents = count(&self.vents);
+                    if vents == 0 {
+                        lava.min(g.max_output / 2)
+                    } else {
+                        // 喷气孔的热水会结垢：没有回灌水时只剩六成。
+                        let scaled = if count(&self.liquids) > 0 { 10 } else { 6 };
+                        lava + share(vents * 2, num, den) * scaled / 10
+                    }
+                }
+                Some(FreeModel::Tide { sea, num, den }) => {
+                    let level = (pos.y - coord(sea)).abs() <= coord(TIDE_REACH);
+                    let cap = if level {
+                        share(count(&self.liquids), num, den).min(g.max_output)
+                    } else {
+                        0
+                    };
+                    tides.push((pos, cap));
+                    continue;
+                }
+                _ => continue,
+            };
+            changes.push((pos, i, out.min(g.max_output)));
+        }
+        for (pos, cap) in tides {
+            self.tides.insert(pos, cap);
         }
         for (pos, i, out) in changes {
             let out = self.drive.note(pos, out);

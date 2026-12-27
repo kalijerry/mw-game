@@ -1,0 +1,570 @@
+{
+ "chapters": [
+  {
+   "id": "machine:beam",
+   "title": {
+    "zh": "束流装置",
+    "en": "Accelerator"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "beam_cavity",
+   "order": 75
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:beam_hall",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "束流大厅",
+    "en": "Beam hall"
+   },
+   "desc": {
+    "zh": "芯片掺杂和下一代曝光可以靠粒子束。立起终端、按墙围一座长厂房，先给束线留出整条走廊。",
+    "en": "Beams can dope chips and expose a finer generation. Place the terminal and wall in a long hall, leaving a whole corridor for the line."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_beam"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_source",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "质子源",
+    "en": "Proton source"
+   },
+   "desc": {
+    "zh": "束线从源头开始，一条线只出一种粒子。右键源头能看各终端收没收到束、差在哪。",
+    "en": "A line starts at its source and carries one particle. Use the source to see what each terminal receives and why not."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:beam_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_source_proton"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_pipes",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "铺管道",
+    "en": "Lay pipe"
+   },
+   "desc": {
+    "zh": "真空管道只能直着走，拐弯要靠弯转磁铁。先铺出注入段。",
+    "en": "Pipe only runs straight and turns need a bend magnet. Lay the injector first."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:beam_source"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_pipe",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_cavity",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "加速腔",
+    "en": "Cavities"
+   },
+   "desc": {
+    "zh": "每个腔加十兆电子伏，两格内要同时有泵组和配电柜，缺一样它就只是一截空管。",
+    "en": "Each cavity adds 10 MeV and needs a pump and a power cabinet within two blocks, or it is just pipe."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:beam_pipes"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_cavity",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ic_g3",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_quad",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "聚焦间距",
+    "en": "Focus spacing"
+   },
+   "desc": {
+    "zh": "聚焦磁铁管四段，再往后每段丢束；两块紧挨着也丢。按间距插进去。",
+    "en": "One quad holds the beam for four pieces; beyond that it bleeds, and two back to back bleed too."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:beam_cavity"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_quad",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ic_g3",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_implanter",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "离子注入",
+    "en": "Ion implant"
+   },
+   "desc": {
+    "zh": "注入终端要十到六十兆电子伏的质子，接在束线尽头，一批顶四台注入机。",
+    "en": "The implanter wants protons of 10 to 60 MeV at the end of the line, and does four implanters' work."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "requires": [
+    "machine:beam_quad"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_implanter"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wafer_clean",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_doped",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "第一批掺杂片",
+    "en": "First doped wafers"
+   },
+   "desc": {
+    "zh": "送清洗片和冷却水进厂房，束到了终端才开工。",
+    "en": "Feed clean wafers and coolant; the station starts only when the beam arrives."
+   },
+   "pos": [
+    12,
+    0
+   ],
+   "requires": [
+    "machine:beam_implanter"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "wafer_doped",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wafer_clean",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_junction",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "束流分时",
+    "en": "Share the beam"
+   },
+   "desc": {
+    "zh": "岔口能把一条线分给几个终端，每个按路数平分强度，低于三成谁也开不了。",
+    "en": "A junction splits one line between stations, dividing its intensity. Below 30% nothing runs."
+   },
+   "pos": [
+    14,
+    0
+   ],
+   "requires": [
+    "machine:beam_doped"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_junction"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t5",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_bend",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "弯转磁铁",
+    "en": "Bend magnets"
+   },
+   "desc": {
+    "zh": "四块弯转磁铁加直边围成储存环，岔口直走能绕回来就是环，另一面引出。",
+    "en": "Four bends and their straights make a storage ring. If going straight out of a junction comes back, that is the ring."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:beam_quad"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_bend_t1",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_electron",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "电子枪",
+    "en": "Electron gun"
+   },
+   "desc": {
+    "zh": "同步光要电子束，和质子不能同时跑：换枪，或者单拉一条线。",
+    "en": "Synchrotron light needs electrons, never at the same time as protons: swap the source or build a second line."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "requires": [
+    "machine:beam_bend"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_source_electron"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t5",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_strong",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "更强的磁铁",
+    "en": "Stronger magnets"
+   },
+   "desc": {
+    "zh": "环的能量上限是最弱磁铁乘最短直边。要么把环做大，要么换超导弯转磁铁。",
+    "en": "A ring tops out at its weakest magnet times its shortest straight. Make it bigger or use stronger bends."
+   },
+   "pos": [
+    10,
+    2
+   ],
+   "requires": [
+    "machine:beam_electron"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_bend_t2",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t5",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_litho",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "同步光曝光",
+    "en": "Synchrotron exposure"
+   },
+   "desc": {
+    "zh": "环里的电子到一百兆电子伏，六档就能曝出第四代图形。",
+    "en": "Electrons at 100 MeV in a ring expose fourth-generation patterns at tier six."
+   },
+   "pos": [
+    12,
+    2
+   ],
+   "requires": [
+    "machine:beam_strong"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_lithography"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "photomask",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_fine",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "细一代的晶圆",
+    "en": "Finer wafers"
+   },
+   "desc": {
+    "zh": "镀膜片加掩模版进同步光终端，出的片子给第四代刻蚀机。",
+    "en": "Coated wafers and masks become patterned wafers for the fourth-generation etcher."
+   },
+   "pos": [
+    14,
+    2
+   ],
+   "requires": [
+    "machine:beam_litho"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "wafer_g4",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wafer_filmed",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_isotope",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "同位素靶站",
+    "en": "Isotope target"
+   },
+   "desc": {
+    "zh": "八十到二百兆电子伏的质子能把失效芯块重新活化，衰变电源不用总靠堆里出新的。",
+    "en": "Protons of 80 to 200 MeV reactivate spent decay pellets, so decay power no longer relies on fresh ones."
+   },
+   "pos": [
+    10,
+    4
+   ],
+   "requires": [
+    "machine:beam_junction"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_isotope"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_pellets",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "活化芯块",
+    "en": "Reactivated pellets"
+   },
+   "desc": {
+    "zh": "把失效芯块送回来走一遍靶站，备出一批存着。",
+    "en": "Send spent pellets back through the target and bank a batch."
+   },
+   "pos": [
+    12,
+    4
+   ],
+   "requires": [
+    "machine:beam_isotope"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "decay_pellet",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ic_g3",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_radiography",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "中子照相",
+    "en": "Neutron imaging"
+   },
+   "desc": {
+    "zh": "三百兆电子伏以上的质子打靶出中子，要大环加超导磁铁。叶片坯先照一遍，涂层就不再出废件。",
+    "en": "Above 300 MeV protons yield neutrons, which needs a big ring. Imaged blade blanks coat without losses."
+   },
+   "pos": [
+    14,
+    4
+   ],
+   "requires": [
+    "machine:beam_strong",
+    "machine:beam_isotope"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_radiography"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cast_blade",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:beam_blades",
+   "chapter": "machine:beam",
+   "title": {
+    "zh": "照过的叶片",
+    "en": "Imaged blades"
+   },
+   "desc": {
+    "zh": "叶片坯和氧化铝一起进照相终端，备一批叶片给叶轮。",
+    "en": "Blanks and alumina go through imaging; bank a set of blades for the rotor."
+   },
+   "pos": [
+    16,
+    4
+   ],
+   "requires": [
+    "machine:beam_radiography"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "turbine_blade",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "superalloy_ingot",
+     "count": 8
+    }
+   ]
+  }
+ ]
+}

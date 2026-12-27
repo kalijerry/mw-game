@@ -107,3 +107,15 @@ fn infusion_products_are_listed() {
         assert!(listed, "{} 查不到注谐来源（缺料会让它不登记）", r.id);
     }
 }
+
+#[test]
+fn reusable_launch_returns_a_booster_to_the_dock() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    assert!(book.of("rocket_booster_used").iter().any(|s| {
+        s.way == Way::Plant
+            && ["rocket_reusable", "propellant_can", "crawler_dock_t6"]
+                .iter()
+                .all(|key| s.needs.iter().any(|need| need == *key))
+    }));
+}
