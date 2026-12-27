@@ -110,8 +110,6 @@ MORE_ITEMS = tuple(dict.fromkeys(
     for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")))
 
 
-MORE_ITEMS += ("zircon_sand", "sponge_zirconium", "zircaloy_tube", "hafnium_ingot", "nuclear_graphite", "borax", "boron_carbide")  # 裂变堆芯材料
-
 def shard_item_keys():
     """Keys of every shard item entry; a data dependency only."""
     keys = []
