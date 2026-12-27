@@ -1,0 +1,6 @@
+{
+  "fluid_recipes": [
+    {"key": "press_lithium_target", "station": "chem_controller", "inputs": [["lithium_brine", 500]], "outputs": [], "item_outputs": [["lithium_target", 1]], "time_ms": 8000, "energy": 480},
+    {"key": "breed_tritium", "station": "chem_controller", "items": [["lithium_target", 1]], "inputs": [["hot_plasma", 200]], "outputs": [["fusion_feed_b", 400]], "time_ms": 16000, "energy": 960}
+  ]
+}

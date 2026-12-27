@@ -104,11 +104,11 @@ def registered_items():
 
 
 # Items that the content crates register in code or under another kind.
-MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
+MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot", "rail_loco_steam", "rail_loco_diesel", "rail_loco_electric", "rail_wagon_bulk", "rail_wagon_tank", "rail_wagon_cold", "rail_wagon_container", "rail_wagon_long",
               "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide",
               "nickel_master_alloy", "superalloy_ingot", "wax_pattern", "ceramic_shell", "cast_blade", "gating_scrap", "turbine_blade",
               "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound", "gypsum",
-              "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "quartz_crucible", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "high_level_waste", "vitrified_waste", "basalt_dust",
+              "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "quartz_crucible", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "high_level_waste", "vitrified_waste", "lithium_target", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
               "works_link_card", "works_solver", "mine_rail_crate", "harbor_crate", "remote_station_crate", "sea_bridge_crate", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
               "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",

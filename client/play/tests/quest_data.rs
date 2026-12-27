@@ -142,7 +142,7 @@ impl Known for Game {
         };
         of("made:", &self.machined)
             .or_else(|| of("made_fluid:", &self.piped))
-            .unwrap_or_else(|| signals::reported(k))
+            .unwrap_or_else(|| signals::known(k, [&self.items, &self.piped]))
     }
 }
 

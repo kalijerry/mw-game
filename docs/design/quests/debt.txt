@@ -16,3 +16,5 @@ base:ruins_stock
 base:ruins_water
 machine:am_blades
 machine:am_spare_stock
+machine:rail_double
+machine:rail_network
