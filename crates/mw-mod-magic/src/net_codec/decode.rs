@@ -31,6 +31,13 @@ impl EssenceNet {
             }
             out.tanks.insert(p, t);
         }
+        let orphan = |t: &Tank| {
+            t.share
+                .is_some_and(|p| !out.tanks.get(&p).is_some_and(|r| r.share.is_none()))
+        };
+        if out.tanks.values().any(orphan) {
+            return Err("同频谐罐连着不存在的主罐".into());
+        }
         let pipes = if version > NO_PIPES { r.u32()? } else { 0 };
         for _ in 0..pipes {
             let p = get_pos(&mut r)?;

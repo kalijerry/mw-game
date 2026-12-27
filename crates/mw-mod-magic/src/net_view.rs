@@ -2,6 +2,7 @@
 
 use crate::net::EssenceNet;
 use crate::net_bench::BenchStage;
+use crate::net_link::root;
 use crate::net_pipe::Dir;
 use crate::net_port::PortKind;
 use crate::net_tank::TankKind;
@@ -88,9 +89,10 @@ impl EssenceNet {
                 .tanks
                 .iter()
                 .map(|(p, t)| {
+                    let shared = &self.tanks[&root(&self.tanks, *p)];
                     let view = TankView {
                         kind: t.kind,
-                        held: t.held.clone(),
+                        held: shared.held.clone(),
                     };
                     (*p, view)
                 })

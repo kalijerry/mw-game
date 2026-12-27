@@ -133,3 +133,51 @@ fn pipe_line_at_the_end_of_the_coordinate_range_runs_and_reloads() {
     let back = EssenceNet::default().restore(1, &sys.save()).unwrap();
     assert_eq!(back.view(), sys.view());
 }
+
+#[test]
+fn a_mirror_pair_carries_ten_a_second_across_a_gap() {
+    let mut r = Rig::new();
+    r.ok("place 0 0 0 tank_dense");
+    r.ok("place 1 0 0 pump");
+    r.ok("place 2 0 0 mirror");
+    r.ok("place 30 0 0 mirror");
+    r.ok("place 31 0 0 tank_dense");
+    r.ok("fill 0 0 0 rigid 100");
+    r.run(3_000);
+    assert_eq!((r.tank(0, 0), r.tank(31, 0)), (70, 30));
+    r.ok("dismantle 30 0 0");
+    r.run(3_000);
+    assert_eq!(r.tank(31, 0), 30, "拆掉一面就断");
+}
+
+#[test]
+fn a_mirror_out_of_range_has_no_partner() {
+    let mut r = Rig::new();
+    r.ok("place 0 0 0 tank_dense");
+    r.ok("place 1 0 0 pump");
+    r.ok("place 2 0 0 mirror");
+    r.ok("place 40 0 0 mirror");
+    r.ok("place 41 0 0 tank_dense");
+    r.ok("fill 0 0 0 rigid 100");
+    r.run(3_000);
+    assert_eq!((r.tank(0, 0), r.tank(41, 0)), (100, 0));
+}
+
+#[test]
+fn linked_tanks_share_one_stock_and_hand_it_on() {
+    let mut r = Rig::new();
+    for x in [0, 10, 20, 30] {
+        r.ok(&format!("place {x} 0 0 tank_linked"));
+    }
+    // 第五个超过一组的上限，自成一组。
+    r.ok("place 5 0 0 tank_linked");
+    r.ok("fill 20 0 0 rigid 300");
+    assert_eq!(
+        [0, 10, 20, 30, 5].map(|x| r.tank(x, 0)),
+        [256, 256, 256, 256, 0]
+    );
+    r.ok("dismantle 0 0 0");
+    assert_eq!([10, 20, 30].map(|x| r.tank(x, 0)), [256; 3]);
+    r.ok("drain 30 0 0 rigid 56");
+    assert_eq!(r.tank(10, 0), 200);
+}
