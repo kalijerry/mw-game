@@ -5823,8 +5823,8 @@
       "texture": "item/jacket_reactor_t4"
     },
     {
-      "key": "base:jig_t3",
-      "texture": "item/jig_t3"
+      "key": "base:jig_t2",
+      "texture": "item/jig_t2"
     },
     {
       "key": "base:joint_module",
@@ -8959,8 +8959,8 @@
       "texture": "item/iron_dust"
     },
     {
-      "key": "base:roaster_t3",
-      "texture": "item/roaster_t3"
+      "key": "base:roaster_t2",
+      "texture": "item/roaster_t2"
     },
     {
       "key": "base:robot_arm",

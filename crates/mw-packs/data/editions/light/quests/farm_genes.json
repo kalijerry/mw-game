@@ -585,6 +585,119 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:g_template",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "模板刻录台",
+    "en": "Template writer"
+   },
+   "desc": {
+    "zh": "模板刻录台贴着实验设备摆放，在页面里逐项挑性状，齐了刻到一张数据卡上当模板。",
+    "en": "Put the template writer against a lab device, pick each trait on its page, then burn them onto a data card."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "light:g_sample"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "template_writer_t4",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "data_card",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:g_growth_vat",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "培育槽",
+    "en": "Growth vat"
+   },
+   "desc": {
+    "zh": "培育槽贴着实验设备摆放，有了刻好的模板才能照着培育个体。",
+    "en": "Put the growth vat against a lab device; with a burned template you can grow individuals from it."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "light:g_incubate"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "growth_vat_t5",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:g_strains",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "更多菌种",
+    "en": "More strains"
+   },
+   "desc": {
+    "zh": "纤维素菌、乳酸菌、醋酸菌、浸出菌、固氮菌任意合计，在发酵设备里各有各的原料和产物。",
+    "en": "Any of the cellulose, lactic, acetic, leaching or fixing strains; each has its own feed and product."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "light:g_vat"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "strain_cellulose",
+      "strain_lactic",
+      "strain_acetic",
+      "strain_leach",
+      "strain_fixer"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sawdust",
+     "count": 16
+    }
+   ],
+   "optional": true
   }
  ]
 }

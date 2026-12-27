@@ -11,7 +11,7 @@
     {"key": "couple_red", "station": "chem_controller", "inputs": [["sulfonated_liquor", 500], ["phenol", 250]], "outputs": [], "item_outputs": [["dye_red", 8]], "flush_ms": 12000, "time_ms": 6000, "energy": 240},
     {"key": "couple_orange", "station": "chem_controller", "inputs": [["sulfonated_liquor", 500], ["aniline", 250]], "outputs": [], "item_outputs": [["dye_orange", 8]], "flush_ms": 12000, "time_ms": 6000, "energy": 240},
     {"key": "sulfur_blue", "station": "chem_controller", "items": [["sulfur", 2]], "inputs": [["aniline", 500]], "outputs": [], "item_outputs": [["dye_blue", 8]], "flush_ms": 16000, "time_ms": 8000, "energy": 320},
-    {"key": "emulsion_blasting_charge", "station": "chem_controller", "items": [["nitro_compound", 1]], "inputs": [["solvent", 250]], "outputs": [], "item_outputs": [["tnt", 4]], "time_ms": 8000, "energy": 320},
+    {"key": "emulsion_blasting_charge", "station": "chem_controller", "items": [["nitro_compound", 1]], "inputs": [["solvent", 250]], "outputs": [], "item_outputs": [["tnt", 4]], "standoff": true, "time_ms": 8000, "energy": 320},
     {"key": "grind_paint_base", "station": "chem_controller", "items": [["resin", 2]], "inputs": [["solvent", 500]], "outputs": [["paint_base", 1000]], "time_ms": 8000, "energy": 320},
     {"key": "tint_white", "station": "chem_controller", "items": [["dye_white", 1]], "inputs": [["paint_base", 500]], "outputs": [], "item_outputs": [["paint_white", 8]], "flush_ms": 8000, "time_ms": 4000, "energy": 160},
     {"key": "tint_red", "station": "chem_controller", "items": [["dye_red", 1]], "inputs": [["paint_base", 500]], "outputs": [], "item_outputs": [["paint_red", 8]], "flush_ms": 8000, "time_ms": 4000, "energy": 160},
