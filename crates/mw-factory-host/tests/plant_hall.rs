@@ -57,7 +57,8 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     // 成形检测按游戏时间推进，过一刻后出入口才开容量。
     hall.run(100);
     let rod = hall.item("boule_silicon");
-    let wafer = hall.item("wafer_filmed");
+    // 第二层的料：这间小厂只摆了一台光刻机，没有层间蚀刻机。
+    let wafer = hall.item("wafer_l1_ready");
     let mask = hall.item("photomask");
     let put = |m: &mut mw_machine::Machine| {
         m.input.insert(rod, 2) + m.input.insert(wafer, 4) + m.input.insert(mask, 1)
@@ -88,8 +89,8 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     let from = [1, 2, 3];
     let want = [
         (from, [12, 2, 3], 2, 215),
-        (from, [19, 2, 3], 4, 140),
         (from, [19, 2, 3], 1, 140),
+        (from, [19, 2, 3], 4, 140),
     ];
     assert_eq!(seen, want, "{carts:?}");
     let steps = |c: &mw_factory_host::CartMark| -> i32 {

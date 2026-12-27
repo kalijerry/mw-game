@@ -152,6 +152,8 @@ mod state;
 mod state_save;
 mod station_view;
 mod stock_watch;
+pub use control_room::{ControlRoomView, LoopReading};
+pub use mw_instrument::{Effect, Process};
 pub use regulate::RegulationView;
 mod structure_shapes;
 mod switch_use;
@@ -187,7 +189,7 @@ pub use machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, CROWDED_IDLE,
     NIGHT_IDLE, NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SEA_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE,
     NO_WASTE_IDLE, PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE,
-    SINK_EMPTY_IDLE,
+    SINK_EMPTY_IDLE, UNSTEADY_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;

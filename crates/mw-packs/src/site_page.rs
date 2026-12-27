@@ -24,6 +24,8 @@ mod compute;
 #[cfg(feature = "plant")]
 mod contract;
 #[cfg(feature = "plant")]
+mod control_room;
+#[cfg(feature = "plant")]
 mod dock;
 #[cfg(feature = "machine")]
 mod endgame;
@@ -107,6 +109,8 @@ pub use buttons::{parse_draw, parse_put, parse_take};
 pub use compute::compute_page;
 #[cfg(feature = "plant")]
 pub use contract::{contract_page, contract_site_page, with_ride};
+#[cfg(feature = "plant")]
+pub use control_room::{control_room_page, ControlLoop};
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]

@@ -282,8 +282,9 @@ pub struct FluidRecipeDef {
     /// 要和别的机器拉开距离、中间隔土堤才能开工。
     #[serde(default)]
     pub standoff: bool,
-    /// 四面挨着指定邻居时工时缩到四分之三：多数借铸造厂控制器的热，认哪种邻居见
-    /// `mw-mod-machine` 的 `HeatLinkSite`。
+    /// `true` 只在恒温时做，`false` 只在附近有热源时做（降级做法）。
+    pub steady: Option<bool>,
+    /// 挨着指定邻居时工时缩到四分之三，认哪种见 `HeatLinkSite`。
     #[serde(default)]
     pub heat_linked: bool,
 }

@@ -184,6 +184,40 @@
           "count": 8
         }
       ]
+    },
+    {
+      "id": "machine:two_layers",
+      "chapter": "machine:info_waferlot",
+      "title": {
+        "zh": "一台机走两层",
+        "en": "Two layers, one stepper"
+      },
+      "desc": {
+        "zh": "二代芯片要曝两层。同一台光刻机来回换版，换一次停一会儿；多攒几片再换，或者多摆一台。",
+        "en": "Two exposures share one stepper."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "layer_etcher_t5"
+        },
+        {
+          "type": "have",
+          "item": "wafer_g2",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "mask_blank",
+          "count": 4
+        }
+      ]
     }
   ]
 }
