@@ -516,6 +516,13 @@
    "color": 11897930
   },
   {
+   "key": "vacuum_tube",
+   "name": "真空管",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14277072
+  },
+  {
    "key": "drive_shaft",
    "name": "传动轴",
    "category": "block",
