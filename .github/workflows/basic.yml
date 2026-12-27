@@ -27,13 +27,29 @@ jobs:
       matrix:
         workspace: [root, client, network]
         step: [lint, test]
-    runs-on: ubuntu-24.04
+    # 两个最慢的单元测试放到仓库的自建机器（标签 mw-game）上跑。重跑一次（run_attempt 大于 1）就回到 托管机器：
+    # 自建机器掉线或排满时由 runner-fallback.yml 自动重跑。仓库变量 CI_SELF_HOSTED=off 整个关掉。
+    # 复刻仓库来的 PR 不上自建机器。任务名不随机器变，必过项不受影响。
+    runs-on: >-
+      ${{ matrix.step == 'test' && matrix.workspace != 'root' && github.event_name != 'push' && github.run_attempt == 1
+      && vars.CI_SELF_HOSTED != 'off' && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository) && 'mw-game' || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
           fetch-depth: 2
+          # 自建机器上保留上次的编译产物。
+          clean: ${{ runner.environment != 'self-hosted' }}
+      - name: 清理自建机器的工作区
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: |
+          git clean -ffdxq -e target
+          # 磁盘和别的项目共用：单个编译目录超过 15 GB 就清掉重来。
+          for dir in target client/target network/target; do
+            if [ -d "$dir" ] && [ "$(du -sm "$dir" | cut -f1)" -gt 15360 ]; then rm -rf "$dir"; fi
+          done
       - name: 看要查哪些包
         id: plan
         env:
@@ -58,7 +74,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
           fi
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        if: ${{ steps.plan.outputs.names != '' }}
+        if: ${{ steps.plan.outputs.names != '' && runner.environment != 'self-hosted' }}
         id: deps
         with:
           path: |
@@ -82,6 +98,12 @@ jobs:
           else
             python3 -B tools/ci/basic.py "$WORKSPACE" "$STEP"
           fi
+      - name: 报内存峰值
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        run: |
+          group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
+          if [ -r "$group/memory.peak" ]; then echo "runner 服务启动以来内存峰值 $(($(cat "$group/memory.peak") / 1048576)) MB"; fi
+          du -sh target client/target network/target 2>/dev/null || true
       - name: 写缓存前剔除本地包
         if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
         env:
