@@ -9,6 +9,10 @@ pub use crate::ships::{Ship, SHIPS};
 pub const PAD: &str = "base:voyage_pad";
 /// 二级远行舱控制台：右键起航。
 pub const CONSOLE: &str = "base:voyage_console";
+/// 一级远行舱控制台，去近外域。
+pub const CONSOLE_NEAR: &str = "base:voyage_console_near";
+/// 三级远行舱控制台，去深外域。
+pub const CONSOLE_DEEP: &str = "base:voyage_console_deep";
 /// 燃料罐。
 pub const TANK: &str = "base:voyage_tank";
 /// 舱体。

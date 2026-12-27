@@ -83,6 +83,8 @@ fn packs() -> Vec<PackManifest> {
         "power",
         "fluidfield",
         "blocks",
+        // 施工机器人是工厂成品。
+        "endgame",
     ];
     let all = mw_packs::builtin().manifests().into_iter();
     all.filter(|m| wanted.contains(&m.id)).collect()
@@ -212,11 +214,21 @@ async fn a_client_has_a_kiln_built_from_its_plan() -> Result<()> {
     let block = mw_crew::DEPOT_BLOCK.to_owned();
     let place = AuthorityCommand::PlaceBlock { pos: DEPOT, block };
     send(c, 3, place).await?;
+    // 整座照图搭要工程仓里有施工机器人。
+    give(4, "robot_builder").await?;
+    let robot = AuthorityCommand::Container {
+        pos: DEPOT,
+        kind: 1,
+        slot: 26,
+        count: 1,
+        expect_rev: 0,
+    };
+    send(c, 5, robot).await?;
     let build = AuthorityCommand::Crew {
         post: KILN,
         order: CrewOrder::Build,
     };
-    send(c, 4, build).await?;
+    send(c, 6, build).await?;
     for _ in 0..100 {
         u.auth.tick()?;
     }
@@ -231,7 +243,7 @@ async fn a_client_has_a_kiln_built_from_its_plan() -> Result<()> {
         count,
         expect_rev: 0,
     };
-    for (op, what, n) in [(5, "kiln_brick 40", 40), (7, "kiln_port", 1)] {
+    for (op, what, n) in [(7, "kiln_brick 40", 40), (9, "kiln_port", 1)] {
         give(op, what).await?;
         send(c, op + 1, put(op as u16, n)).await?;
     }
