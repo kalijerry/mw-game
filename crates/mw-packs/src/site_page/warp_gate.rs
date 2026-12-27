@@ -200,7 +200,11 @@ mod tests {
                         SiteValue::Key(k) => format!("ui.site.value.{k} = "),
                         _ => format!("ui.site.row.{key} = "),
                     };
-                    assert!(lang.lines().any(|l| l.starts_with(&line)), "缺 {line}");
+                    let found = lang.lines().find(|l| l.starts_with(&line));
+                    let found = found.unwrap_or_else(|| panic!("缺 {line}"));
+                    // 行标签里没有占位符，值就显示不出来。
+                    let slot = matches!(v, SiteValue::Key(_)) || found.contains("{v}");
+                    assert!(slot, "缺占位符 {found}");
                 }
             }
         }
