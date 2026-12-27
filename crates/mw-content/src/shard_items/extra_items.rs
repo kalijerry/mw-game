@@ -6,7 +6,9 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use super::{cooler::hot_item_rows, mix_recipes::mix_item_rows, ShardReport};
+use super::{
+    cooler::hot_item_rows, mix_recipes::mix_item_rows, refine_items::push_refine_items, ShardReport,
+};
 
 /// 追加热锭与混合粉物品行，并记入 `report`。`shell_keys` 是已追加物品键的集合，用来避免重复。
 pub(super) fn push_extra_items(
@@ -29,6 +31,7 @@ pub(super) fn push_extra_items(
             }
         }
     }
+    push_refine_items(items, shell_keys, is_known);
     // 机房控制器的产出记号；宿主每次推进后取走交给研究台，玩家手里一般见不到。
     let key = "compute_unit".to_owned();
     if !is_known(&key) && shell_keys.insert(key.clone()) {

@@ -1557,7 +1557,13 @@
   "settled_water",
   "treated_water",
   "heavy_water",
-  "lithium_brine"
+  "lithium_brine",
+  "brine",
+  "chlorine",
+  "hydrogen_chloride",
+  "titanium_tetrachloride",
+  "trichlorosilane",
+  "silicon_tetrachloride"
  ],
  "fluid_recipes": [
   {
