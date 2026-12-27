@@ -363,7 +363,7 @@
    "tasks": [
     {
      "type": "signal",
-     "key": "made_fluid:biogas",
+     "key": "made_fluid:biogas/spent_broth",
      "count": 4000
     }
    ],
@@ -495,7 +495,7 @@
    "tasks": [
     {
      "type": "signal",
-     "key": "made:salt",
+     "key": "made:salt/chrom_waste",
      "count": 16
     }
    ],
@@ -528,7 +528,7 @@
    "tasks": [
     {
      "type": "signal",
-     "key": "made_fluid:bisphenol",
+     "key": "made_fluid:bisphenol/enzyme_prep",
      "count": 10800
     }
    ],
@@ -868,39 +868,6 @@
      "type": "item",
      "item": "processor_schedule",
      "count": 2
-    }
-   ]
-  },
-  {
-   "id": "machine:bio_dispatch",
-   "chapter": "machine:bio",
-   "title": {
-    "zh": "省电路的调度控制器",
-    "en": "Leaner dispatch controller"
-   },
-   "desc": {
-    "zh": "两个排产处理器顶两个光模块，光子线没铺开也能做调度控制器。",
-    "en": "Two scheduling processors replace two optical modules in the dispatch controller."
-   },
-   "pos": [
-    32,
-    2
-   ],
-   "requires": [
-    "machine:bio_train"
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": "dispatch_controller",
-     "count": 1
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "control_cable",
-     "count": 16
     }
    ]
   },
