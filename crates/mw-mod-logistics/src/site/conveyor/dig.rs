@@ -9,7 +9,7 @@
 use super::run::RunSet;
 use super::Conveyor;
 use mw_logistics::quarry::{is_deep, offset, DIG_MS};
-use mw_mine::{interval_ms, is_pillar, Services};
+use mw_mine::{interval_ms, is_pillar, lacking, Services};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, AIR};
 use std::collections::BTreeMap;
 
@@ -110,7 +110,7 @@ impl Conveyor {
             .cells
             .iter()
             .filter(|(_, c)| c.digs)
-            .map(|(&p, _)| (p, services(set, p)))
+            .map(|(&p, _)| (p, self.services(set, p)))
             .collect();
         for (&pos, cell) in set.cells.iter_mut().filter(|(_, c)| c.digs) {
             let services = services[&pos];
@@ -132,6 +132,9 @@ impl Conveyor {
                     cell.slots[1] = None;
                 }
                 let blasting = charge.is_some() && cell.slots[1] == charge;
+                if self.simple_mining && is_deep(index) && !filled {
+                    break;
+                }
                 let Some(target) = offset(index).map(|o| pos.offset(o)) else {
                     break;
                 };
@@ -175,8 +178,30 @@ impl Conveyor {
     }
 }
 
+impl Conveyor {
+    /// `at` 处采石机现在缺的东西（扇风机、水泵）；不缺、不是采石机或本版本不分层时为 `None`。
+    pub fn mine_lack(&self, at: BlockPos) -> Option<(bool, bool)> {
+        let set = self.read();
+        let cell = set.cells.get(&at).filter(|c| c.digs)?;
+        let lack = lacking(cell.dug, self.services(&set, at));
+        (lack.0 || lack.1).then_some(lack)
+    }
+
+    /// 本版本不分层时当作设备齐全。
+    fn services(&self, set: &RunSet, at: BlockPos) -> Services {
+        if self.simple_mining {
+            return Services {
+                fan: true,
+                pump: true,
+                hoist: true,
+            };
+        }
+        driven_near(set, at)
+    }
+}
+
 /// 井口 `at` 周围两格内、同层或高一层的设备里在转的那些。
-fn services(set: &RunSet, at: BlockPos) -> Services {
+fn driven_near(set: &RunSet, at: BlockPos) -> Services {
     let mut found = Services::default();
     for p in &set.driven {
         let [dx, dy, dz] = [p.x - at.x, p.y - at.y, p.z - at.z];

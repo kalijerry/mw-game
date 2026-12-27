@@ -1211,10 +1211,12 @@ dependencies = [
  "mw-mod-seaport",
  "mw-mod-storage",
  "mw-mod-structure",
+ "mw-mod-tether",
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
  "mw-program",
+ "mw-radio",
  "mw-runtime",
  "mw-save",
  "mw-script",
@@ -1539,6 +1541,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-megaproject"
+version = "0.2.0"
+dependencies = [
+ "mw-contract",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-migrate"
 version = "0.2.0"
 dependencies = [
@@ -1679,6 +1690,7 @@ version = "0.2.0"
 dependencies = [
  "mw-content",
  "mw-contract",
+ "mw-megaproject",
  "mw-runtime",
  "mw-world",
  "serde",
@@ -1891,6 +1903,7 @@ dependencies = [
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
+ "mw-radio",
  "mw-runtime",
  "mw-structure",
  "mw-world",
@@ -2041,6 +2054,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-tether"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-tether",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-thermal"
 version = "0.2.0"
 dependencies = [
@@ -2185,12 +2207,14 @@ dependencies = [
  "mw-mod-settle",
  "mw-mod-structure",
  "mw-mod-survey",
+ "mw-mod-tether",
  "mw-mod-thermal",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-mod-worldext",
  "mw-physics",
  "mw-quest",
+ "mw-radio",
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",
@@ -2362,6 +2386,13 @@ version = "0.2.0"
 dependencies = [
  "mw-rack",
  "mw-world",
+]
+
+[[package]]
+name = "mw-radio"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]

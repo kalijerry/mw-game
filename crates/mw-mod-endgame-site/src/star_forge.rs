@@ -81,6 +81,23 @@ impl StarForgeSite {
         rows.get(&controller).map(Row::reading)
     }
 
+    /// 推进之前告诉每台熄着的熔炉：旁边有没有外部引燃能量可用。
+    /// `ready` 按控制器位置回答。有的话下次点火不扣燃料。
+    pub fn prime(&mut self, ready: impl Fn(BlockPos) -> bool) {
+        let mut rows = self.forges.rows.write().unwrap_or_else(|e| e.into_inner());
+        for (&pos, row) in rows.iter_mut() {
+            row.primed = !row.lit() && ready(pos);
+        }
+    }
+
+    /// 取走这次推进里用引燃能量点了火的熔炉，按控制器位置排序；宿主据此扣料。
+    pub fn take_sparked(&mut self) -> Vec<BlockPos> {
+        let mut rows = self.forges.rows.write().unwrap_or_else(|e| e.into_inner());
+        rows.iter_mut()
+            .filter_map(|(&pos, row)| std::mem::take(&mut row.sparked).then_some(pos))
+            .collect()
+    }
+
     /// 是否有任一成形恒星熔炉已完成至少一批（供勋章判定）。
     pub fn has_completed_batch(&self) -> bool {
         let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());

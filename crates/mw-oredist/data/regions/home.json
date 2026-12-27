@@ -184,6 +184,10 @@
         [
           "ore_fluorite",
           2
+        ],
+        [
+          "ore_apatite",
+          3
         ]
       ],
       "trace": [

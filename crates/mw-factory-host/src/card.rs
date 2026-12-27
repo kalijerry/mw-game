@@ -10,6 +10,7 @@ use mw_world::BlockPos;
 /// 首字节标记。
 const TAG: u8 = b'E';
 const LINE_TAG: u8 = b'L';
+const QUARRY_TAG: u8 = b'Q';
 
 /// 机器自带的一个小储罐。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -118,6 +119,41 @@ impl FactoryState {
     }
 }
 
+/// 限产中的采石机缺什么。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct QuarryCard {
+    /// 缺通风。
+    pub no_fan: bool,
+    /// 缺排水。
+    pub no_pump: bool,
+}
+
+impl QuarryCard {
+    /// 这段字节是不是采石机内容。
+    pub fn is_quarry(bytes: &[u8]) -> bool {
+        bytes.first() == Some(&QUARRY_TAG)
+    }
+
+    /// 编码为规范字节。
+    pub fn encode(&self) -> Vec<u8> {
+        vec![
+            QUARRY_TAG,
+            u8::from(self.no_fan) | (u8::from(self.no_pump) << 1),
+        ]
+    }
+
+    /// 解码并拒绝错误标记、长度和空的缺项。
+    pub fn decode(bytes: &[u8]) -> Result<Self, String> {
+        match bytes {
+            [QUARRY_TAG, flags @ 1..=3] => Ok(Self {
+                no_fan: flags & 1 != 0,
+                no_pump: flags & 2 != 0,
+            }),
+            _ => Err("不是采石机内容".into()),
+        }
+    }
+}
+
 /// 长交流母线还能带多少。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LineCard {
@@ -169,6 +205,20 @@ impl FactoryState {
             length: run.length as u64,
             capacity: run.capacity,
             rated: run.rated,
+        })
+    }
+
+    /// 按版本规则关掉矿井的分层限产和房柱法。
+    pub fn set_simple_mining(&mut self, simple: bool) {
+        self.industry.conveyor.set_simple_mining(simple);
+    }
+
+    /// `pos` 处因缺设备而限产的采石机；不缺为 `None`。
+    pub fn quarry_card(&self, pos: BlockPos) -> Option<QuarryCard> {
+        let (fan, pump) = self.industry.conveyor.mine_lack(pos)?;
+        Some(QuarryCard {
+            no_fan: fan,
+            no_pump: pump,
         })
     }
 

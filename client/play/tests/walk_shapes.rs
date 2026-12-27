@@ -4,8 +4,8 @@
 //! （权威端不读资源包）。改了默认资源包或代码里的外形后，用
 //! `MW_WRITE_SHAPES=1 cargo test --test walk_shapes` 重写。
 //!
-//! `walk_links.txt` 不随内容 PR 提交、每天重新生成，所以只核对两边都有的条目，
-//! 缺的和多的只提示；`walk_shapes.txt` 仍要逐行一致。
+//! `walk_links.txt` 不随内容 PR 提交、发版前重新生成，平时过期只提示，
+//! 设 `MW_CHECK_WALK_LINKS` 才判红；`walk_shapes.txt` 仍要逐行一致。
 #![cfg(feature = "factory")]
 mod kit;
 mod walk_list_compare;

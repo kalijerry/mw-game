@@ -45,6 +45,8 @@ pub struct Conveyor {
     ground: dig::Ground,
     /// 矿井设备方块和它在 [`GEAR`] 里的下标。
     gear: BTreeMap<BlockId, usize>,
+    /// 版本规则：不分层限产、不用房柱法，深部只在垫了充填料时挖。
+    simple_mining: bool,
     shared: Shared<run::RunSet>,
     item_count: u32,
     dirty: bool,
@@ -61,6 +63,7 @@ impl Conveyor {
             blocks: BTreeMap::new(),
             ground: dig::Ground::default(),
             gear: BTreeMap::new(),
+            simple_mining: false,
             shared,
             item_count: item_count as u32,
             dirty: false,
@@ -84,6 +87,11 @@ impl Conveyor {
                 }
             }
         }
+    }
+
+    /// 按版本规则关掉矿井的分层限产和房柱法。
+    pub fn set_simple_mining(&mut self, simple: bool) {
+        self.simple_mining = simple;
     }
 
     /// 一格传送带或机械臂现在的样子。

@@ -32,9 +32,10 @@ pub fn layer(index: u32) -> u32 {
     index / LAYER
 }
 
-/// 这一层是不是缺了必需的设备。
-pub fn starved(layer: u32, s: Services) -> bool {
-    (layer >= VENT_FROM && !s.fan) || (layer >= DRAIN_FROM && !s.pump)
+/// 挖第 `index` 格缺哪样必需的设备：（通风，排水）。
+pub fn lacking(index: u32, s: Services) -> (bool, bool) {
+    let layer = layer(index);
+    (layer >= VENT_FROM && !s.fan, layer >= DRAIN_FROM && !s.pump)
 }
 
 /// 挖第 `index` 格要多少游戏毫秒，`base` 是地表的间隔。
@@ -44,7 +45,7 @@ pub fn interval_ms(base: u64, index: u32, s: Services) -> u64 {
     if layer >= VENT_FROM && !s.hoist {
         ms += base / 8 * (u64::from((layer - VENT_FROM) / 8) + 1);
     }
-    if starved(layer, s) {
+    if lacking(index, s) != (false, false) {
         ms *= STARVED_FACTOR;
     }
     ms

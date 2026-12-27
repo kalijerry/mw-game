@@ -3,7 +3,7 @@
 //! ## 公开项清单
 //! - 清单与标识：[`MANIFEST`]、[`MACHINE_ID`]
 //! - 模块入口：[`MachineModule`]
-//! - 状态域与现场类型：[`MachineSystem`]、[`Workshop`]、[`HasteZone`]、[`PressLineSite`]、[`RigSite`]、[`RigKind`]、[`OpticsSite`]、[`BeamState`]、[`StandoffSite`]、[`ThermalSite`]
+//! - 状态域与现场类型：[`MachineSystem`]、[`Workshop`]、[`HasteZone`]、[`PressLineSite`]、[`RigSite`]、[`RigKind`]、[`OpticsSite`]、[`RadioSite`]、[`AntennaState`]、[`Remote`]、[`BeamState`]、[`StandoffSite`]、[`ThermalSite`]
 //! - 配置与只读快照：[`AllocStrategy`]、[`RecipeSpec`]、[`MachineSnapshot`]、[`MachineDiag`]、[`FurnaceDiag`]、[`RackDiag`]
 //!
 //! remove_machine 回执为小端件数，原有范围用四字节，超过 u32 上限时扩展为八字节。
@@ -21,6 +21,7 @@ mod encode;
 mod glow;
 mod optics_site;
 mod press_line_site;
+mod radio_site;
 mod rig_site;
 mod standoff_site;
 mod steady;
@@ -30,6 +31,7 @@ mod system_state;
 mod thermal_site;
 pub use optics_site::{BeamState, OpticsSite};
 pub use press_line_site::PressLineSite;
+pub use radio_site::{AntennaState, RadioSite, Remote, RADIO_CONSOLE, RADIO_REACH, RADIO_TERMINAL};
 pub use rig_site::{RigKind, RigSite};
 pub use standoff_site::StandoffSite;
 pub use thermal_site::ThermalSite;

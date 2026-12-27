@@ -101,8 +101,9 @@ impl FactoryHost {
         allowed: impl Fn([Coord; 3]) -> bool,
     ) -> Option<Vec<u8>> {
         let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
-        // 仓库操作台、合同台和工地台本身也是机器（管道靠这个进出货），玩家打开要看的是各自的页面。
+        // 仓库操作台、缆绳锚点、合同台和工地台本身也是机器（管道靠这个进出货），玩家打开要看的是各自的页面。
         let desk = self.state.bay_view(at).is_some()
+            || self.state.tether_view(at).is_some()
             || self.state.contract_view(at).is_some()
             || self.state.contract_site_view(at).is_some();
         let desk = desk.then(|| self.plant_page(at)).flatten();
@@ -119,9 +120,11 @@ impl FactoryHost {
                     .map(|w| w.encode())
             })
             .or_else(|| Some(self.plant_page(at)?.encode()))
+            .or_else(|| self.radio_page(at, &allowed))
             .or_else(|| self.power_page(at, &allowed))
             .or_else(|| Some(self.state.storage_card(at)?.encode()))
             .or_else(|| Some(self.state.line_card(at)?.encode()))
+            .or_else(|| Some(self.state.quarry_card(at)?.encode()))
             .or_else(|| Some(self.works_page(at)?.encode()))
             .or_else(|| Some(self.endgame_page(at)?.encode()))
             .or_else(|| {

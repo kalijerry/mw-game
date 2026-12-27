@@ -49,6 +49,7 @@ pub(crate) enum Content {
     Tank(mw_factory_host::TankWindow),
     Storage(mw_factory_host::StorageCard),
     Line(mw_factory_host::LineCard),
+    Quarry(mw_factory_host::QuarryCard),
     #[cfg(feature = "farm")]
     Farm(mw_mod_farm::host::FarmCard),
 }
@@ -71,6 +72,8 @@ impl VoxelGame {
             || self.tank_here(pos)
             || self.farm_here(block)
             || self.fluid_pipe_here(block)
+            // 采石机也不能右键，深部缺设备时要在准星上说明。
+            || self.registry().def(block).is_some_and(|d| d.name.starts_with("base:quarry"))
             // 母线不能右键，但过长时要在准星上说明。
             || self.registry().def(block).is_some_and(|d| d.name.contains("busbar"));
         if let Some(life) = self.remote_life.as_mut() {
@@ -107,7 +110,9 @@ impl VoxelGame {
 
     /// 装下服务端回的 `pos` 处窗口内容；不是机器也不是储罐就清掉。
     pub fn install_looked_machine(&mut self, pos: BlockPos, data: Option<&[u8]>) {
-        use mw_factory_host::{LineCard, MachineWindow, PipeWindow, StorageCard, TankWindow};
+        use mw_factory_host::{
+            LineCard, MachineWindow, PipeWindow, QuarryCard, StorageCard, TankWindow,
+        };
         let split = data.and_then(|d| PipeWindow::split_covers(d).ok());
         let readout = split.as_ref().and_then(|(lines, _)| readout_of(pos, lines));
         let inner = data.map(|d| split.map_or(d, |(_, inner)| inner));
@@ -124,6 +129,9 @@ impl VoxelGame {
             }
             if LineCard::is_line(d) {
                 return LineCard::decode(d).ok().map(Content::Line);
+            }
+            if QuarryCard::is_quarry(d) {
+                return QuarryCard::decode(d).ok().map(Content::Quarry);
             }
             let machine = MachineWindow::decode(d).ok()?;
             Some(Content::Machine(Box::new(machine)))

@@ -81,6 +81,7 @@ mod power_view;
 mod priority_use;
 mod pump_drive;
 mod pumped_store;
+mod radio_host;
 mod recipe_api;
 mod remote_use;
 mod residency;
@@ -88,12 +89,12 @@ mod rigs;
 mod river_store;
 mod river_use;
 mod rules;
-pub use card::{LineCard, SideTank, StorageCard};
+pub use card::{LineCard, QuarryCard, SideTank, StorageCard};
 pub use docks::DockSpot;
 pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_LABEL_LOOKS};
 pub use mw_filter::SCRIPT_PREFIX;
 pub use mw_logistics::tag_look::TagLook;
-pub use mw_mod_contract::SIGNALS as CONTRACT_SIGNALS;
+pub use mw_mod_contract::{builtin_book, SIGNALS as CONTRACT_SIGNALS};
 pub use mw_mod_contract::{
     Kind as ContractKind, LotView, OfficeState, OfficeView as ContractView, Sample, SiteState,
     SiteView as ContractSiteView,
@@ -135,6 +136,7 @@ mod station_view;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;
+mod tether;
 mod tool_use;
 mod use_block;
 mod vacuum;
@@ -193,6 +195,7 @@ pub use mw_mod_rail::{
 };
 pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
+pub use mw_mod_tether::{Anchor, AnchorView, Stall as TetherStall};
 pub use output_tally::{MachineOutput, PlantShipment};
 pub use pipe_window::{PipeWindow, STOCK as COVER_STOCK};
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
@@ -200,6 +203,7 @@ pub use plants::{is_plant_piece, plant_makes, plant_names, plant_steps, PlantSte
 mod demand_work;
 pub use demand_work::{all_work, Work};
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
+pub use radio_host::{cavity_below, RADIO_BUTTONS};
 pub use rocket_mark::{RocketAct, RocketMark, ROCKET_BASE};
 pub use ship_mark::{ShipMark, ShipPose};
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};

@@ -25,6 +25,7 @@ mod lookup;
 mod nano;
 mod nuclear;
 mod pack;
+mod paper;
 mod pcb;
 mod precision;
 mod refinery;

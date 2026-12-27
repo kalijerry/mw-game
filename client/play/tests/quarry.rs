@@ -220,5 +220,18 @@ fn a_driven_fan_keeps_the_deep_layers_at_full_speed() {
         }
         fx.run(1400);
         assert_eq!(fx.count("iron_ore"), want);
+        let lack = fx.ind.conveyor.mine_lack(AT);
+        assert_eq!(lack.is_some_and(|(no_fan, _)| no_fan), !fan);
     }
+}
+
+/// 轻量版不分层：深部只在垫了充填料时挖，也不报缺设备。
+#[test]
+fn simple_mining_stops_at_the_deep_layers_without_backfill() {
+    let mut fx = deep_world();
+    fx.ind.conveyor.set_simple_mining(true);
+    fx.put(STOPE, "base:ore_iron");
+    fx.run(2000);
+    assert!(fx.is(STOPE, "base:ore_iron"));
+    assert_eq!(fx.ind.conveyor.mine_lack(AT), None);
 }
