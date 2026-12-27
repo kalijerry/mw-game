@@ -1,7 +1,7 @@
 //! 轻量版七件核心和“万象仪”：七选五能合成，每件核心从原料可达。
 
-use mw_packs::survival::{reachable_from, FAR_RAW, HOME_RAW, VAULT_RAW};
 use mw_items::{Grid, ItemRegistry, ItemStack, Kind, RecipeRegistry};
+use mw_packs::survival::{reachable_from, FAR_RAW, HOME_RAW, VAULT_RAW};
 use mw_packs::Edition;
 
 const CORES: [&str; 7] = [
