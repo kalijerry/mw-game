@@ -87,16 +87,59 @@ pub fn injection(well: Spot, stations: &[(Spot, Station)]) -> Injection {
     found
 }
 
-/// 一口井实际拿到的百分数。`water` 表示这口井在用注水开采。
-pub fn percent(base: u32, well: Spot, water: bool, stations: &[(Spot, Station)]) -> u32 {
-    let mut out = base;
-    if !gathered(well, stations) {
-        out = out * LOOSE_PERCENT / 100;
+/// 一口井被打折的原因。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fault {
+    /// 油田上还没有集油站。
+    NoStation,
+    /// 有集油站，但超过 [`SPAN`] 格且泵站没接上。
+    TooFar,
+    /// 注水站贴得太近。
+    TooClose,
+    /// 注水范围里没有注水站。
+    NoInjector,
+}
+
+impl Fault {
+    /// 固定的文字标识，用在窗口内容和语言条目里。
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::NoStation => "no_station",
+            Self::TooFar => "too_far",
+            Self::TooClose => "too_close",
+            Self::NoInjector => "no_injector",
+        }
     }
-    if water && injection(well, stations) != Injection::Good {
-        out = out * DRY_PERCENT / 100;
+}
+
+/// `well` 现在的全部毛病。`water` 表示这口井在用注水开采。
+pub fn faults(well: Spot, water: bool, stations: &[(Spot, Station)]) -> Vec<Fault> {
+    let mut out = Vec::new();
+    if !gathered(well, stations) {
+        let any = stations.iter().any(|s| s.1 == Station::Gathering);
+        out.push(if any { Fault::TooFar } else { Fault::NoStation });
+    }
+    if water {
+        match injection(well, stations) {
+            Injection::Good => {}
+            Injection::Breakthrough => out.push(Fault::TooClose),
+            Injection::Absent => out.push(Fault::NoInjector),
+        }
     }
     out
+}
+
+/// 一口井实际拿到的百分数。
+pub fn percent(base: u32, well: Spot, water: bool, stations: &[(Spot, Station)]) -> u32 {
+    faults(well, water, stations)
+        .iter()
+        .fold(base, |out, fault| {
+            let keep = match fault {
+                Fault::NoStation | Fault::TooFar => LOOSE_PERCENT,
+                Fault::TooClose | Fault::NoInjector => DRY_PERCENT,
+            };
+            out * keep / 100
+        })
 }
 
 #[cfg(test)]

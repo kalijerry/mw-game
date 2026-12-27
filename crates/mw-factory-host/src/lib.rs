@@ -103,6 +103,7 @@ pub use mw_mod_contract::{
     Kind as ContractKind, LotView, OfficeState, OfficeView as ContractView, Sample, SiteState,
     SiteView as ContractSiteView,
 };
+pub use oilfield::OIL_SHORT;
 pub use rules::select_rule;
 mod contract;
 mod datacenter;

@@ -52,10 +52,13 @@ impl Wells {
         if let Ok(ledger) = Ledger::from_bytes(bytes) {
             let mut fresh = Self::new(self.map.seed, self.names.clone());
             fresh.ledger = ledger;
+            fresh.free = self.free;
             *self = fresh;
             return Ok(());
         }
+        let free = self.free;
         *self = self.decode(bytes)?;
+        self.free = free;
         Ok(())
     }
 

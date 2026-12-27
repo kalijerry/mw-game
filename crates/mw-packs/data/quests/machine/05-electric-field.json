@@ -285,8 +285,8 @@
         "en": "Build a gathering station"
       },
       "desc": {
-        "zh": "打好的井要接到集油站才拿足产量，否则靠零散拉油只剩六成。井到集油站 32 格以内直接接上，放下后右键可看说明。",
-        "en": "A drilled well only gives full output when it reaches a gathering station; loose wells give 60%. Within 32 blocks they connect directly."
+        "zh": "完整版里打好的井要接到集油站才拿足产量，否则靠零散拉油只剩六成。井到集油站 32 格以内直接接上，放下后右键可看说明。",
+        "en": "In the full edition a drilled well only gives full output when it reaches a gathering station; loose wells give 60%. Within 32 blocks they connect directly."
       },
       "pos": [
         0,

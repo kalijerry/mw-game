@@ -1,6 +1,8 @@
 //! 地面集输设备的登记：宿主按方块增删告诉账本，随储量一起存档，读档后不靠区块重新认。
 
-use crate::{Station, WellSite, Wells};
+use crate::{Fault, Station, WellSite, Wells};
+use mw_fluidfield::gathering;
+use mw_fluidfield::reservoir::Reservoir;
 use mw_runtime::{Reader, Writer};
 use mw_world::BlockPos;
 
@@ -19,6 +21,23 @@ impl Wells {
     pub fn layout(&self) -> Vec<((i64, i64), Station)> {
         let spots = self.stations.iter();
         spots.map(|(p, &kind)| ((p.x, p.z), kind)).collect()
+    }
+
+    /// 按版本规则关掉集输减产。
+    pub fn set_free_gathering(&mut self, free: bool) {
+        self.free = free;
+    }
+
+    /// `pos` 处打成的井现在为什么减产；不是打成的井或规则关掉时为空。
+    pub fn faults(&self, pos: BlockPos) -> Vec<Fault> {
+        let done = self
+            .field_at(pos)
+            .is_some_and(|f| self.drilled(pos) >= Reservoir::of(&f).depth);
+        if self.free || !done {
+            return Vec::new();
+        }
+        let water = self.watering.contains(&pos);
+        gathering::faults((pos.x, pos.z), water, &self.layout())
     }
 
     pub(crate) fn write_stations(&self, w: &mut Writer) {
@@ -51,6 +70,18 @@ impl WellSite {
     pub fn layout(&self) -> Vec<((i64, i64), Station)> {
         let wells = self.0.read().unwrap_or_else(|e| e.into_inner());
         wells.layout()
+    }
+
+    /// 按版本规则关掉集输减产。
+    pub fn set_free_gathering(&self, free: bool) {
+        let mut wells = self.0.write().unwrap_or_else(|e| e.into_inner());
+        wells.set_free_gathering(free);
+    }
+
+    /// `pos` 处的井现在为什么减产。
+    pub fn faults(&self, pos: BlockPos) -> Vec<Fault> {
+        let wells = self.0.read().unwrap_or_else(|e| e.into_inner());
+        wells.faults(pos)
     }
 
     /// `pos` 处登记的设备。

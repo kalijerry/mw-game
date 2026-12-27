@@ -12,6 +12,18 @@ const BLOCKS: [(&str, Station); 3] = [
     ("base:water_injection_station", Station::Injection),
 ];
 
+/// 运行中但油井减产的原因码；`reason_item` 带逗号分隔的原因标识。
+pub const OIL_SHORT: u8 = 60;
+
+impl crate::FactoryState {
+    /// 按版本规则关掉油田集输减产。
+    pub fn set_free_gathering(&mut self, free: bool) {
+        if let Some(wells) = &self.industry.wells {
+            wells.set_free_gathering(free);
+        }
+    }
+}
+
 impl Industry {
     /// 按注册表认出集输设备；内容里没有的跳过。
     pub(crate) fn bind_stations(&mut self, registry: &dyn BlockRegistry) {
@@ -25,6 +37,13 @@ impl Industry {
                 act: report,
             });
         }
+    }
+
+    /// `pos` 处油井减产的原因标识，逗号分隔；没有减产为 `None`。
+    pub(crate) fn well_shortfall(&self, pos: BlockPos) -> Option<String> {
+        let faults = self.wells.as_ref()?.faults(pos);
+        let ids: Vec<_> = faults.iter().map(|f| f.id()).collect();
+        (!ids.is_empty()).then(|| ids.join(","))
     }
 
     /// 记下设备的增删。
