@@ -94,9 +94,7 @@ rocket_reusable | plaque slate
 server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
-anode_slime|slime_residue|pgm_insoluble|rhodium_iridium_residue | dust violet
-rare_earth_concentrate|light_earth_mix|heavy_earth_mix | dust bronze
-oxide_(neodymium|cerium|dysprosium|yttrium) | dust pearl
+anode_slime|slime_residue|pgm_insoluble|rhodium_iridium_residue|rare_earth_concentrate|.*_earth_mix|oxide_.* | dust violet
 magnet_blank|magnet_rare_earth | plate slate
 motor_rare_earth | coil steel
 glass_batch | sack slate
