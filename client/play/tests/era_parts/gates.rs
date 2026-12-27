@@ -113,26 +113,28 @@ fn the_light_edition_builds_the_same_machines_without_a_plan() {
     assert_eq!(full, inputs(Edition::Light));
 }
 
-/// 轻量版不装绕缆机：电缆仍是原来的三条配方，发电设备也不多要电缆。
+/// 轻量版和空岛版不装绕缆机：电缆仍是原来的三条配方，发电设备也不多要电缆。
 #[test]
-fn the_light_edition_keeps_the_old_cable_and_generators() {
-    let (items, recipes) = mw_play::edition_items(Edition::Light).unwrap();
-    let id = |key: &str| items.id(key).unwrap();
-    assert!(recipes.makers(id("cable_winder")).is_empty());
-    let stations: Vec<&str> = (recipes.makers(id("cable")).into_iter())
-        .map(|r| r.station.as_str())
-        .collect();
-    assert_eq!(stations, ["hand", "assembler", "assembler"]);
-    for (key, part) in [
-        ("hand_crank_t0", "cable_t0"),
-        ("essence_generator", "cable"),
-    ] {
-        for made in recipes.makers(id(key)) {
-            let parts = made.ingredients();
-            assert!(
-                parts.iter().all(|s| s.item != id(part)),
-                "{key} 多要了 {part}"
-            );
+fn the_short_editions_keep_the_old_cable_and_generators() {
+    for edition in [Edition::Light, Edition::Sky] {
+        let (items, recipes) = mw_play::edition_items(edition).unwrap();
+        let id = |key: &str| items.id(key).unwrap();
+        assert!(recipes.makers(id("cable_winder")).is_empty());
+        let stations: Vec<&str> = (recipes.makers(id("cable")).into_iter())
+            .map(|r| r.station.as_str())
+            .collect();
+        assert_eq!(stations, ["hand", "assembler", "assembler"]);
+        for (key, part) in [
+            ("hand_crank_t0", "cable_t0"),
+            ("essence_generator", "cable"),
+        ] {
+            for made in recipes.makers(id(key)) {
+                let parts = made.ingredients();
+                assert!(
+                    parts.iter().all(|s| s.item != id(part)),
+                    "{key} 多要了 {part}"
+                );
+            }
         }
     }
 }
