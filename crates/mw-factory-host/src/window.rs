@@ -122,7 +122,7 @@ impl FactoryRead for FactoryView<'_> {
     fn room(&self, kind: Kind, pos: [Coord; 3], item: &str) -> Option<u32> {
         if matches!(
             kind,
-            Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade
+            Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade | Kind::Haul
         ) {
             return None; // 选配方不看库存，由 `offers` 判断
         }
@@ -145,7 +145,7 @@ impl FactoryRead for FactoryView<'_> {
             Kind::Insert => ind.read_machine(at(pos), |m| m.input.space(id)),
             Kind::Take => ind.read_machine(at(pos), |m| m.output.count(id)),
             Kind::Withdraw => ind.read_machine(at(pos), |m| m.input.count(id)),
-            Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade => None,
+            Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade | Kind::Haul => None,
             Kind::Fuel => {
                 let gen = ind.generator_status(at(pos))?;
                 let each = gen.fuel_items.iter().find(|(i, _)| *i == id)?.1;

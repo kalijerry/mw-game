@@ -1,0 +1,66 @@
+//! 工程合同的接线模块：在世界里认出合同台、检测台和工地台。
+//!
+//! - 签约、收货、检测和建造清单归 `mw-contract`，这里只管哪些方块是什么、旁边有什么；
+//! - 合同台周围 [`BENCH_REACH`] 格以内的检测台归它（最近的那张先认）；
+//! - 工地台周围 [`WATER_REACH`] 格以内有水才算临水；
+//! - 货经 [`Depot`] 进出，电由宿主按 [`ContractSite::demands`] 结算后用 [`ContractSite::set_power`] 告知；
+//! - 见过的方块写进存档，区块没载入时照常运转。
+#![warn(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod events;
+mod site;
+
+pub use mw_contract::{
+    Board, Book, BookError, Brick, Depot, Kind, LotView, OfficeState, OfficeView, Pos, Sample,
+    SiteState, SiteView, Stock,
+};
+pub use site::{ContractSite, BENCH_POWER, BENCH_REACH, DESK_POWER, WATER_REACH};
+
+/// 游戏自带的合同清单，数据在 `mw-content`。
+pub fn builtin_book() -> Result<Book, mw_contract::BookError> {
+    Book::parse(&mw_content::CONTRACT_BOOKS)
+}
+
+/// 任务书认的计数名：[`ContractSite::take_milestones`] 报的每一项前面加 `contract:`。
+pub const SIGNALS: [&str; 28] = [
+    "contract:signed",
+    "contract:sample",
+    "contract:batch",
+    "contract:swap",
+    "contract:crates",
+    "contract:done:spares_steam",
+    "contract:done:rail_boiler",
+    "contract:done:spares_electric",
+    "contract:done:substation",
+    "contract:done:spares_info",
+    "contract:done:server_hall",
+    "contract:done:smart_line",
+    "contract:phase:mine_rail:1",
+    "contract:phase:mine_rail:2",
+    "contract:phase:mine_rail:3",
+    "contract:done:mine_rail",
+    "contract:phase:harbor:1",
+    "contract:phase:harbor:2",
+    "contract:phase:harbor:3",
+    "contract:done:harbor",
+    "contract:phase:remote_station:1",
+    "contract:phase:remote_station:2",
+    "contract:phase:remote_station:3",
+    "contract:done:remote_station",
+    "contract:phase:sea_bridge:1",
+    "contract:phase:sea_bridge:2",
+    "contract:phase:sea_bridge:3",
+    "contract:done:sea_bridge",
+];
+
+/// 玩法包静态清单。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "contract",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["contract"],
+    domains: &["workshop_contract"],
+};

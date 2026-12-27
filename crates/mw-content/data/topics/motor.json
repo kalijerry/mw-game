@@ -1,0 +1,14 @@
+{
+  "names": {
+    "annealing_furnace": "退火炉",
+    "enamel_tower": "漆包塔",
+    "lamination_punch": "冲片机",
+    "magnetic_separator": "磁选机",
+    "motor_test_bench": "电机试车台",
+    "motor_unit": "单机电机",
+    "motor_unit_furnace": "炉旁单机电机",
+    "motor_unit_heat": "耐热单机电机",
+    "motor_unit_low_loss": "低损耗单机电机",
+    "vacuum_impregnator": "真空浸漆罐"
+  }
+}

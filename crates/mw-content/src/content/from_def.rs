@@ -29,6 +29,7 @@ impl Content {
             lines: Default::default(),
             bus: vec![],
             liquids: vec![],
+            races: vec![],
             heat_sources: vec![],
             vents: vec![],
             manual: vec![],
@@ -58,6 +59,7 @@ impl Content {
             out.lines.diodes.push(block(name)?);
         }
         out.lines.mechanical(&d.shafts, &d.gearboxes, &block)?;
+        out.lines.motors(&d.motors, &d.hot_machines, &block)?;
         for g in &d.generators {
             let fuel = match &g.fuel {
                 None => None,
@@ -96,6 +98,11 @@ impl Content {
             .iter()
             .map(|n| block(n))
             .collect::<Result<_, _>>()?;
+        for (list, lined) in [(&d.earth_races, false), (&d.lined_races, true)] {
+            for name in list {
+                out.races.push((block(name)?, lined));
+            }
+        }
         for t in &d.transformers {
             out.transformers.push((block(&t.block)?, t.high_tier));
         }

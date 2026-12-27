@@ -8,6 +8,7 @@ mod codec;
 pub mod fuel;
 pub mod generator;
 pub mod geothermal;
+pub mod hrsg;
 pub mod incinerator;
 pub mod power_fuel_generators;
 pub mod power_kinetic_renewables;

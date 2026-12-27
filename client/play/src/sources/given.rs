@@ -31,6 +31,8 @@ given! {
     "ingot_steel" Plant "steelworks";
     "wafer_g2" Plant "wafer_stepper_t5"; "wafer_g3" Plant "wafer_stepper_t6"; "wafer_g4" Plant "wafer_stepper_t7";
     "medal_warp_gate" Interact "warp_gate";
+    "mine_rail_crate" Plant "contract"; "harbor_crate" Plant "contract";
+    "remote_station_crate" Plant "contract"; "sea_bridge_crate" Plant "contract";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
     "leach_residue" Plant "culture_vat";

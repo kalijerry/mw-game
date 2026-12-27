@@ -1,0 +1,281 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_field",
+      "title": {
+        "zh": "电气时代：油气田",
+        "en": "Electric era: oil field"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "well_casing",
+      "order": 57
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:well_gauge",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "先勘测再开钻",
+        "en": "Survey before drilling"
+      },
+      "desc": {
+        "zh": "装配机做一块井位勘测表，手持右键地面，读出脚下原油储层的深度、压力，和该用的钻头、泥浆。",
+        "en": "Assemble a field gauge and use it on the ground to read depth, pressure, and the bit and mud to use."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:well_gauge",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:well_casing",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "备套管",
+        "en": "Casing"
+      },
+      "desc": {
+        "zh": "每钻一个周期用掉一根套管、一个钻头、一份泥浆和一些水。深井要的套管更多。",
+        "en": "Every drilling cycle uses one casing, one bit, one mud and some water. Deep wells need more."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:well_gauge"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:well_casing",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t4",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:well_mud",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "配轻泥浆",
+        "en": "Light mud"
+      },
+      "desc": {
+        "zh": "黏土粉配成轻泥浆。高压地层用轻浆会井涌，这一周期的料全部白费。",
+        "en": "Mix light mud from clay. On high-pressure ground it kicks and the cycle's supplies are lost."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:well_gauge"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:well_mud_light",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_quartz",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:well_heavy_mud",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "炉渣加重",
+        "en": "Weighted mud"
+      },
+      "desc": {
+        "zh": "轻泥浆掺炉渣配重泥浆，压得住高压地层；低压地层用它会漏失，钻得慢。",
+        "en": "Weight light mud with slag for high pressure; on low pressure it leaks and drills slowly."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:well_mud"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:well_mud_heavy",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 24
+        }
+      ]
+    },
+    {
+      "id": "machine:well_natural",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "第一口自喷井",
+        "en": "First flowing well"
+      },
+      "desc": {
+        "zh": "抽油机手动选钻井配方打到储层，废泥浆排去处理，再改选自喷。压力掉下来自喷就停。",
+        "en": "Drill with the matching recipe, pipe the spent mud to disposal, then pick natural flow. It stops as pressure falls."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "requires": [
+        "machine:well_casing",
+        "machine:well_mud"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:well_fluid",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t4",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:well_water",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "注水稳产",
+        "en": "Water flooding"
+      },
+      "desc": {
+        "zh": "注水让老井继续出油，井口液里水也更多，分离塔的废水要有去处。",
+        "en": "Water keeps an old well producing but adds water; the separator's waste water needs somewhere to go."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:well_natural"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:flooded_fluid",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:well_gas",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "气举",
+        "en": "Gas lift"
+      },
+      "desc": {
+        "zh": "把轻气打回井里举液。气不够就停，增产幅度比注水小，但不添水。",
+        "en": "Inject light gas to lift. Smaller gain than water, but no extra water."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:well_natural"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:lifted_fluid",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_quartz",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:well_fracture",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "压裂",
+        "en": "Fracturing"
+      },
+      "desc": {
+        "zh": "水带石英砂压开地层，出液翻倍，储量也掉得快一倍。",
+        "en": "Water and quartz sand crack the rock: double flow, and the reserve drains twice as fast."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:well_water"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:fractured_fluid",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t4",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}

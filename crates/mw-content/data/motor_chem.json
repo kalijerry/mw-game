@@ -1,0 +1,30 @@
+{
+ "machines": [
+  {"block": "base:annealing_furnace", "station": "annealing_furnace", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:lamination_punch", "station": "lamination_punch", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []},
+  {"block": "base:enamel_tower", "station": "enamel_tower", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []},
+  {"block": "base:vacuum_impregnator", "station": "vacuum_impregnator", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:motor_test_bench", "station": "motor_test_bench", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []},
+  {"block": "base:magnetic_separator", "station": "magnetic_separator", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]}
+ ],
+ "fluid_recipes": [
+  {"key": "cast_silicon_steel", "station": "caster_t2", "items": [["ferrosilicon", 1]], "inputs": [["molten_steel", 400]], "outputs": [], "item_outputs": [["ingot_silicon_steel", 4]], "time_ms": 8000, "energy": 160},
+  {"key": "anneal_silicon_motor", "station": "annealing_furnace", "items": [["silicon_sheet_thick", 4]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["silicon_sheet_motor", 4]], "time_ms": 12000, "energy": 240},
+  {"key": "anneal_silicon_motor_thin", "station": "annealing_furnace", "items": [["silicon_sheet_thin", 4]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["silicon_sheet_motor_thin", 4]], "time_ms": 12000, "energy": 240},
+  {"key": "anneal_silicon_oriented", "station": "annealing_furnace", "items": [["silicon_sheet_thin", 4]], "inputs": [["hydrogen", 1000]], "outputs": [], "item_outputs": [["silicon_sheet_oriented", 4]], "time_ms": 20000, "energy": 400},
+  {"key": "punch_lamination", "station": "lamination_punch", "items": [["silicon_sheet_motor", 4]], "inputs": [], "outputs": [], "item_outputs": [["stator_lamination", 4], ["rotor_lamination", 4], ["silicon_scrap", 1]], "time_ms": 4000, "energy": 80},
+  {"key": "punch_lamination_thin", "station": "lamination_punch", "items": [["silicon_sheet_motor_thin", 8]], "inputs": [], "outputs": [], "item_outputs": [["stator_lamination_thin", 8], ["rotor_lamination_thin", 8], ["silicon_scrap", 2]], "time_ms": 8000, "energy": 160},
+  {"key": "enamel_copper", "station": "enamel_tower", "items": [["wire", 8], ["insulating_varnish", 1]], "inputs": [], "outputs": [], "item_outputs": [["enameled_copper", 8]], "time_ms": 8000, "energy": 160},
+  {"key": "enamel_aluminum", "station": "enamel_tower", "items": [["wire_aluminum", 8], ["insulating_varnish", 1]], "inputs": [], "outputs": [], "item_outputs": [["enameled_aluminum", 8]], "time_ms": 8000, "energy": 160},
+  {"key": "impregnate_copper", "station": "vacuum_impregnator", "items": [["coil_copper", 4], ["insulating_varnish", 1]], "inputs": [], "outputs": [["waste_solvent", 200]], "item_outputs": [["winding_untested_copper", 4]], "time_ms": 12000, "energy": 240},
+  {"key": "impregnate_aluminum", "station": "vacuum_impregnator", "items": [["coil_aluminum", 4], ["insulating_varnish", 1]], "inputs": [], "outputs": [["waste_solvent", 200]], "item_outputs": [["winding_untested_aluminum", 4]], "time_ms": 12000, "energy": 240},
+  {"key": "impregnate_heat", "station": "vacuum_impregnator", "items": [["coil_copper", 4], ["heat_varnish", 1]], "inputs": [], "outputs": [["waste_solvent", 200]], "item_outputs": [["winding_heat", 4]], "time_ms": 16000, "energy": 320},
+  {"key": "impregnate_silicone", "station": "vacuum_impregnator", "items": [["coil_copper", 4], ["silicone_varnish", 1]], "inputs": [], "outputs": [["waste_solvent", 200]], "item_outputs": [["winding_silicone", 4]], "time_ms": 20000, "energy": 400},
+  {"key": "recover_varnish", "station": "vacuum_impregnator", "inputs": [["waste_solvent", 800]], "outputs": [], "item_outputs": [["insulating_varnish", 1]], "time_ms": 8000, "energy": 160},
+  {"key": "test_winding_copper", "station": "motor_test_bench", "items": [["winding_untested_copper", 8]], "inputs": [], "outputs": [], "item_outputs": [["winding_copper", 7], ["wire", 4]], "time_ms": 8000, "energy": 160},
+  {"key": "test_winding_aluminum", "station": "motor_test_bench", "items": [["winding_untested_aluminum", 8]], "inputs": [], "outputs": [], "item_outputs": [["winding_aluminum", 7], ["wire_aluminum", 6]], "time_ms": 8000, "energy": 160},
+  {"key": "balance_motor", "station": "motor_test_bench", "items": [["motor_raw", 1]], "inputs": [], "outputs": [], "item_outputs": [["motor_constant", 1]], "time_ms": 4000, "energy": 80},
+  {"key": "separate_slag", "station": "magnetic_separator", "items": [["slag", 8]], "inputs": [["water", 500]], "outputs": [["waste_water", 500]], "item_outputs": [["iron_dust", 2]], "time_ms": 8000, "energy": 160},
+  {"key": "separate_red_mud", "station": "magnetic_separator", "items": [["red_mud", 4]], "inputs": [["water", 500]], "outputs": [["waste_water", 500]], "item_outputs": [["iron_dust", 3]], "time_ms": 8000, "energy": 160}
+ ]
+}

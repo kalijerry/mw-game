@@ -1,8 +1,9 @@
 """让路：一个被反复撞的 PR 挂上 ci:next，改到同一批文件的内容 PR 先等它合入。
 
-让路对象要没有冲突且检查全绿才挡别人；挂 ci:urgent 的（修主干红）不看这两条。
-挂标签起 30 分钟自动失效。同时挂了几个时只认最早挂的、够条件的那个。急修、提速、修复类不拦，
-让路对象标题里写着“等 #N”的那个 N 也不拦（不然两边互相等）。由 tools/premerge.py 调用。
+同一时间只有一个让路对象，其余挂了标签的按挂的先后排队，轮到时起算 30 分钟，过时自动失效。
+让路对象有冲突或检查失败就先失去让路（修好后按原来的先后回来），检查在跑时照样受保护；
+挂 ci:urgent 的（修主干红）不看这两条。急修、提速、修复类不拦，让路对象标题里写着“等 #N”的那个 N
+也不拦（不然两边互相等）。由 tools/premerge.py 调用。
 """
 
 import re
@@ -13,6 +14,7 @@ from quick_merge import not_green
 
 LABEL = "ci:next"
 LASTS = timedelta(minutes=30)
+FAILED = ("（failure）", "（timed_out）")
 WAITS_ON = re.compile(r"等\s*#(\d+)")
 SHOWN = 3
 
@@ -40,30 +42,45 @@ def labeled_at(api, repo, number):
     """最后一次挂上 ci:next 的时间。"""
     times = [e["created_at"] for e in pages(api, repo, f"issues/{number}/events")
              if e["event"] == "labeled" and e["label"]["name"] == LABEL]
-    return datetime.fromisoformat(max(times).replace("Z", "+00:00")) if times else None
+    return moment(max(times)) if times else None
 
 
-def ready(api, repo, item):
-    """现在就能合，或者是修主干红的。"""
+def moment(text):
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
+def lost(api, repo, item):
+    """这个让路对象现在合不了：有冲突或有检查失败。检查没跑完不算。"""
     if tier(item["title"], [label["name"] for label in item.get("labels", [])]) == URGENT:
-        return True
+        return False
     pull = api(repo, f"pulls/{item['number']}")
     if pull.get("mergeable") is False:
-        return False
+        return True
     runs = api(repo, f"commits/{pull['head']['sha']}/check-runs?per_page=100")["check_runs"]
-    return not not_green(runs)
+    return any(waiting.endswith(FAILED) for waiting in not_green(runs))
+
+
+def labelled(api, repo, state):
+    found = api(repo, f"issues?labels={LABEL.replace(':', '%3A')}&state={state}&sort=updated&per_page=30")
+    return [item for item in found if "pull_request" in item]
 
 
 def holder(api, repo, now):
-    """现在该让谁：(挂上时间, PR 号, 标题)；没有则 None。"""
-    live = []
-    for item in pages(api, repo, f"issues?labels={LABEL.replace(':', '%3A')}&state=open"):
-        if "pull_request" not in item:
+    """现在该让谁：(PR 号, 标题, 失效时间)；没有则 None。"""
+    queue = [(labeled_at(api, repo, item["number"]), item["number"], item) for item in labelled(api, repo, "open")]
+    queue = sorted(entry for entry in queue if entry[0])
+    if not queue:
+        return None
+    # 前一个合掉或过期之后，下一个才开始计时。
+    free = max((moment(item["closed_at"]) for item in labelled(api, repo, "closed")), default=None)
+    for since, number, item in queue:
+        end = max(since, free or since) + LASTS
+        if lost(api, repo, item):
             continue
-        since = labeled_at(api, repo, item["number"])
-        if since and now - since < LASTS and ready(api, repo, item):
-            live.append((since, item["number"], item["title"]))
-    return min(live, default=None)
+        if now < end:
+            return number, item["title"], end
+        free = end
+    return None
 
 
 def blocked(api, repo, number, pull, now=None):
@@ -71,7 +88,7 @@ def blocked(api, repo, number, pull, now=None):
     found = holder(api, repo, now or datetime.now(timezone.utc))
     if not found:
         return None
-    since, first, title = found
+    first, title, end = found
     labels = [label["name"] for label in pull.get("labels", [])]
     if number == first or tier(pull.get("title", ""), labels) != CONTENT:
         return None
@@ -82,4 +99,4 @@ def blocked(api, repo, number, pull, now=None):
         return None
     names = "、".join(shared[:SHOWN]) + (f" 等 {len(shared)} 个文件" if len(shared) > SHOWN else "")
     return (f"让路：#{first} 挂了 {LABEL}，和本 PR 都改了 {names}。"
-            f"等它合入再合；最迟 {since + LASTS:%H:%M} UTC 自动失效。")
+            f"等它合入再合；最迟 {end:%H:%M} UTC 自动失效。")
