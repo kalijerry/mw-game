@@ -46,6 +46,7 @@ pub fn screen_name(ui: &GameUi, overlay: &Overlay) -> &'static str {
         (_, _, Screen::Quick(_)) => "quick",
         (_, _, Screen::Enchant(_)) => "enchant",
         (_, _, Screen::Fleet(_)) => "fleet",
+        (_, _, Screen::Quests) => "quests",
     }
 }
 

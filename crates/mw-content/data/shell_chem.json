@@ -3023,6 +3023,10 @@
     [
      "nitrogen",
      2000
+    ],
+    [
+     "cooled_plasma",
+     200
     ]
    ],
    "outputs": [],

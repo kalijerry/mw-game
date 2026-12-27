@@ -31,6 +31,10 @@ impl Ui {
             Screen::Providers(s) => s.take_sounds(),
             Screen::Order(s) => s.take_sounds(),
             Screen::Menu(s) => s.take_sounds(),
+            Screen::Quests => match &mut self.quests {
+                Some(s) => s.take_sounds(),
+                None => Vec::new(),
+            },
             Screen::Quick(s) => s.take_sounds(),
         }
     }

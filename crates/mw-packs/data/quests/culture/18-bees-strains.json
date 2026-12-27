@@ -1,0 +1,582 @@
+{
+ "chapters": [
+  {
+   "id": "culture:strains",
+   "title": {
+    "zh": "菌种培养",
+    "en": "Strains"
+   },
+   "group": {
+    "zh": "蜜蜂与基因",
+    "en": "Bees and genes"
+   },
+   "icon": "strain_yeast",
+   "order": 44
+  }
+ ],
+ "quests": [
+  {
+   "id": "culture:vat_first",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "培养罐",
+    "en": "Culture vat"
+   },
+   "desc": {
+    "zh": "一罐一种菌，菌种不消耗，换菌就换产物。水走管路，固体料从页面放。",
+    "en": "One strain per vat, never consumed. Water is piped, solids go in by hand."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "ferment_vat",
+      "culture_vat_t3"
+     ],
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_spin"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "culture:strain_yeast",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "酵母菌种",
+    "en": "Yeast"
+   },
+   "desc": {
+    "zh": "果泥加水出乙醇，是最早的燃料和溶剂来源。",
+    "en": "Fruit puree and water into ethanol."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "strain_yeast",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:vat_first"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "pos": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "culture:strain_enzyme",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "酶菌菌种",
+    "en": "Enzyme strain"
+   },
+   "desc": {
+    "zh": "蜂蜜加水出提取液，供后续实验。",
+    "en": "Honey and water into extract."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "strain_enzyme",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:vat_first"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "pos": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": "culture:strain_culture",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "培养菌菌种",
+    "en": "Culture strain"
+   },
+   "desc": {
+    "zh": "生物质加水出培养基，是别的菌种和实验的底料。",
+    "en": "Biomass into culture medium."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "strain_culture",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:vat_first"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "pos": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "culture:strain_cellulose",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "纤维素菌菌种",
+    "en": "Cellulose strain"
+   },
+   "desc": {
+    "zh": "锯末变生物质，伐木的废料有了去处。",
+    "en": "Sawdust becomes biomass."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "strain_cellulose",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:strain_yeast"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "pos": [
+    2,
+    0
+   ]
+  },
+  {
+   "id": "culture:strain_lactic",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "乳酸菌菌种",
+    "en": "Lactic strain"
+   },
+   "desc": {
+    "zh": "鲜奶批量做奶酪，厨房不用一罐罐等。",
+    "en": "Milk into cheese in bulk."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "strain_lactic",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:strain_yeast"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "pos": [
+    2,
+    1
+   ]
+  },
+  {
+   "id": "culture:strain_acetic",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "醋酸菌菌种",
+    "en": "Acetic strain"
+   },
+   "desc": {
+    "zh": "乙醇接着发酵成醋。",
+    "en": "Ethanol on into vinegar."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "strain_acetic",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:strain_yeast"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "pos": [
+    2,
+    2
+   ]
+  },
+  {
+   "id": "culture:strain_leach",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "浸出菌菌种",
+    "en": "Leaching strain"
+   },
+   "desc": {
+    "zh": "尾砂里还能啃出铜和镍，代价是时间。",
+    "en": "Gets copper and nickel out of tailings, slowly."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "strain_leach",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:strain_culture"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "pos": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "culture:strain_fixer",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "固氮菌菌种",
+    "en": "Nitrogen fixer"
+   },
+   "desc": {
+    "zh": "生物质加水直接出肥料。",
+    "en": "Biomass and water into fertilizer."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "strain_fixer",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "culture:strain_culture"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "pos": [
+    2,
+    4
+   ]
+  },
+  {
+   "id": "culture:biomass_feed",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "生物质供应",
+    "en": "Biomass supply"
+   },
+   "desc": {
+    "zh": "手搓只够起步，之后交给纤维素菌。",
+    "en": "Hand-mixing only starts you off; let cellulose take over."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "biomass",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "culture:strain_cellulose"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "pos": [
+    3,
+    0
+   ]
+  },
+  {
+   "id": "culture:medium_stock",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "培养基常备",
+    "en": "Medium reserve"
+   },
+   "desc": {
+    "zh": "实验台缺培养基时会停工，先存一批。",
+    "en": "Lab jobs stall without it."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "culture_medium",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "culture:strain_culture"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "pos": [
+    2,
+    5
+   ]
+  },
+  {
+   "id": "culture:cheese_line",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "奶酪产线",
+    "en": "Cheese line"
+   },
+   "desc": {
+    "zh": "罐里做完自动进出货盘，接走即可。",
+    "en": "Finished cheese lands in the station tray."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cheese",
+     "count": 64
+    }
+   ],
+   "requires": [
+    "culture:strain_lactic"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "pos": [
+    3,
+    1
+   ]
+  },
+  {
+   "id": "culture:vinegar_line",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "酿醋",
+    "en": "Vinegar line"
+   },
+   "desc": {
+    "zh": "和酵母罐串起来，一罐供一罐。",
+    "en": "Chain it behind a yeast vat."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "vinegar",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "culture:strain_acetic"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "pos": [
+    3,
+    2
+   ]
+  },
+  {
+   "id": "culture:leach_line",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "尾砂浸矿",
+    "en": "Leaching tailings"
+   },
+   "desc": {
+    "zh": "选矿线堆积的尾砂全能喂进来。",
+    "en": "Feed it the tailings your ore line piles up."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fines_copper",
+     "count": 16
+    },
+    {
+     "type": "submit",
+     "item": "fines_nickel",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "culture:strain_leach"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 80
+    }
+   ],
+   "pos": [
+    3,
+    3
+   ]
+  },
+  {
+   "id": "culture:leach_residue",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "浸出渣回收",
+    "en": "Residue recovery"
+   },
+   "desc": {
+    "zh": "渣焙成炉渣，再走炉渣分铅的路。",
+    "en": "Roast residue into slag, then recover lead from slag."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "leach_residue",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "slag",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "culture:leach_line"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    4,
+    0
+   ]
+  },
+  {
+   "id": "culture:fixer_line",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "生物肥",
+    "en": "Bio-fertilizer"
+   },
+   "desc": {
+    "zh": "农场吃肥的胃口大，固氮罐可以并排开。",
+    "en": "Farms eat fertilizer; run fixers side by side."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fertilizer",
+     "count": 64
+    }
+   ],
+   "requires": [
+    "culture:strain_fixer"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "pos": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "culture:vat_row",
+   "chapter": "culture:strains",
+   "title": {
+    "zh": "成排培养罐",
+    "en": "A vat hall"
+   },
+   "desc": {
+    "zh": "每罐专养一种菌，省得换来换去。",
+    "en": "One strain per vat saves swapping."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "ferment_vat",
+      "culture_vat_t3"
+     ],
+     "count": 6
+    }
+   ],
+   "requires": [
+    "culture:cheese_line",
+    "culture:leach_line",
+    "culture:fixer_line"
+   ],
+   "need": 1,
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 160
+    }
+   ],
+   "pos": [
+    4,
+    1
+   ]
+  }
+ ]
+}
