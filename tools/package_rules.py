@@ -195,6 +195,7 @@ TEST_ONLY = {
     "mw-magic": {"mw-content", "serde_json"},
     "mw-migrate": {"mw-world"},
     "mw-horizon": {"egui", "mw-scene", "png"},
+    "mw-mod-husbandry": {"mw-content"},
     "mw-mod-worldext": {"serde_json"},
     "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-mod-drops", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-worldgen", "tempfile"},
