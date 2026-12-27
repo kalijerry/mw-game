@@ -1610,8 +1610,6 @@ module_step
 module_survey
 module_tread
 module_yield
-mold_cleaver
-mold_mattock
 mold_press_t5
 moon_sensor
 mortar_pestle
@@ -1697,8 +1695,6 @@ particle_array_output
 particle_array_shell
 particle_collector
 pattern_chest
-pattern_cleaver
-pattern_mattock
 peat
 pedometer
 permafrost
@@ -2463,7 +2459,6 @@ tool_rock_saw_t2
 tool_rock_saw_t3
 tool_sampling_needle
 tool_scraper
-tool_shard
 tool_sickle_t0
 tool_sickle_t1
 tool_sickle_t2

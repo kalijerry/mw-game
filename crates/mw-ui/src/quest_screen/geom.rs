@@ -53,7 +53,7 @@ impl QuestScreen {
         let edit = Rect::new(claim_all.x - 56.0, inner.y, 50.0, 22.0);
         let search_w = (edit.x - canvas.x - 8.0).clamp(60.0, 220.0);
         let search = Rect::new(canvas.x, inner.y, search_w, 22.0);
-        let detail_w = if self.view.selected.is_some() {
+        let detail_w = if self.view.selected.is_some() || self.editor.on {
             (canvas.w * 0.45).clamp(180.0, 280.0).min(canvas.w)
         } else {
             0.0
@@ -80,9 +80,17 @@ impl QuestScreen {
         )
     }
 
+    /// 节点现在画在哪一格：拖着的时候跟着指针。
+    pub(crate) fn place_of(&self, quest: usize) -> [i16; 2] {
+        match self.editor.moving {
+            Some((i, pos)) if i == quest => pos,
+            _ => self.model.quests[quest].pos,
+        }
+    }
+
     /// 任务节点在屏幕上的方块。
     pub(crate) fn node(&self, layout: &Layout, quest: usize) -> Rect {
-        let (x, y) = self.screen(layout, at(self.model.quests[quest].pos));
+        let (x, y) = self.screen(layout, at(self.place_of(quest)));
         let s = NODE * self.view.zoom;
         Rect::new(x - s / 2.0, y - s / 2.0, s, s)
     }

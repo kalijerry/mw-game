@@ -127,6 +127,8 @@ impl Progress {
             Command::Check { quest } => {
                 self.check(find(quest)?, now_ms);
             }
+            // 改书不动进度，由宿主处理。
+            Command::Edit { .. } => {}
         }
         Ok(out)
     }

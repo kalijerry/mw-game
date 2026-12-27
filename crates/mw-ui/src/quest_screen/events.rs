@@ -5,6 +5,7 @@ use mw_quest::Command;
 
 use super::buttons::Act;
 use super::detail::RowHit;
+use super::geom::Layout;
 use super::{Drag, QuestScreen, MAX_TRACKED};
 use crate::action::UiAction;
 use crate::input::{Button, Key, UiEvent};
@@ -15,6 +16,9 @@ const SLOP: f32 = 4.0;
 
 impl QuestScreen {
     pub(crate) fn event(&mut self, ev: &UiEvent, items: &ItemRegistry) -> Vec<UiAction> {
+        if let Some(out) = self.editor_event(ev) {
+            return out;
+        }
         match *ev {
             UiEvent::Move { x, y } => self.moved(x, y),
             UiEvent::Press {
@@ -23,7 +27,7 @@ impl QuestScreen {
             } => return self.press(items),
             UiEvent::Release {
                 button: Button::Left,
-            } => self.release(),
+            } => return self.release(),
             UiEvent::Scroll(d) => self.scroll(items, d),
             UiEvent::Key(Key::Escape) => return self.back(),
             UiEvent::Key(Key::Inventory) if !self.search.focused => return self.close(),
@@ -50,12 +54,20 @@ impl QuestScreen {
     fn moved(&mut self, x: f32, y: f32) {
         self.pointer = (x, y);
         let zoom = self.view.zoom;
-        if let Some(drag) = &mut self.drag {
-            let (dx, dy) = (x - drag.from.0, y - drag.from.1);
-            drag.moved |= dx.abs() > SLOP || dy.abs() > SLOP;
-            if drag.moved {
-                self.view.pan = (drag.pan.0 - dx / zoom, drag.pan.1 - dy / zoom);
+        let Some(drag) = &mut self.drag else {
+            return;
+        };
+        let (dx, dy) = (x - drag.from.0, y - drag.from.1);
+        drag.moved |= dx.abs() > SLOP || dy.abs() > SLOP;
+        if !drag.moved {
+            return;
+        }
+        match drag.node {
+            Some(node) => {
+                let from = drag.from;
+                self.drag_node(node, from);
             }
+            None => self.view.pan = (drag.pan.0 - dx / zoom, drag.pan.1 - dy / zoom),
         }
     }
 
@@ -84,7 +96,11 @@ impl QuestScreen {
         let layout = self.layout();
         let (x, y) = self.pointer;
         if layout.detail.contains(x, y) {
-            let max = self.detail_rows(items, &layout).1;
+            let max = if self.editor.on {
+                self.editor_lines(items, &layout).1
+            } else {
+                self.detail_rows(items, &layout).1
+            };
             self.view.detail_scroll = (self.view.detail_scroll + d as f32 * 24.0).clamp(0.0, max);
         } else if layout.canvas.contains(x, y) {
             self.zoom_at((x, y), -d.clamp(-4, 4));
@@ -105,6 +121,18 @@ impl QuestScreen {
         let layout = self.layout();
         let (x, y) = self.pointer;
         self.search.focused = layout.search.contains(x, y);
+        // 点到面板外面也先收下打着的字。
+        let mut typed = Vec::new();
+        if !layout.detail.contains(x, y) {
+            typed = self.commit_field();
+            self.editor.confirm = None;
+        }
+        typed.extend(self.press_at(items, &layout));
+        typed
+    }
+
+    fn press_at(&mut self, items: &ItemRegistry, layout: &Layout) -> Vec<UiAction> {
+        let (x, y) = self.pointer;
         if self.search.focused {
             return Vec::new();
         }
@@ -121,15 +149,22 @@ impl QuestScreen {
         }
         if self.editable && layout.edit.contains(x, y) {
             self.sounds.push(UiSound::Click);
-            return vec![UiAction::QuestEdit];
+            self.toggle_editing();
+            return Vec::new();
         }
         if layout.detail.contains(x, y) {
-            return self.press_detail(items);
+            return if self.editor.on {
+                self.press_panel(items)
+            } else {
+                self.press_detail(items)
+            };
         }
         if layout.side.contains(x, y) {
             self.press_side();
         } else if layout.canvas.contains(x, y) {
+            let node = self.node_at(layout, self.pointer);
             self.drag = Some(Drag {
+                node: node.filter(|_| self.editor.on && !self.editor.linking),
                 from: (x, y),
                 pan: self.view.pan,
                 moved: false,
@@ -157,22 +192,29 @@ impl QuestScreen {
         }
     }
 
-    /// 在画布上松手：没拖动过就当点了一下。
-    fn release(&mut self) {
+    /// 在画布上松手：没拖动过就当点了一下，拖的是节点就把它放下。
+    fn release(&mut self) -> Vec<UiAction> {
         let Some(drag) = self.drag.take() else {
-            return;
+            return Vec::new();
         };
         if drag.moved {
-            return;
+            return self.drop_node();
         }
+        self.editor.moving = None;
         let layout = self.layout();
         match self.node_at(&layout, self.pointer) {
+            Some(i) if self.editor.linking => return self.link_from(i),
             Some(i) => {
                 self.sounds.push(UiSound::Click);
                 self.select(i);
             }
-            None => self.view.selected = None,
+            None => {
+                self.view.selected = None;
+                self.editor.linking = false;
+                self.view.detail_scroll = 0.0;
+            }
         }
+        Vec::new()
     }
 
     fn press_detail(&mut self, items: &ItemRegistry) -> Vec<UiAction> {

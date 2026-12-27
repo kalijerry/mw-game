@@ -12,10 +12,12 @@ use crate::tool::{Part, Shape, ToolParts};
 use crate::tools_modular_tools_2::MATERIALS;
 
 mod bench;
+mod held;
 
 pub use bench::{
     chest_page, tooltip, PartTip, PatternChest, ShardBag, ShardError, SHARDS_PER_UNIT,
 };
+pub use held::{cleaver_damage, frame_shape, Blade, Held, BLADES};
 
 /// 本组的两种新形状。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

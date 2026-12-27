@@ -9,6 +9,7 @@
 
 mod audit;
 mod book;
+mod edit;
 mod graph;
 mod index;
 mod layer;
@@ -21,6 +22,7 @@ mod wire;
 
 pub use audit::{ChapterCount, Known};
 pub use book::{Book, Problem};
+pub use edit::{edit_book, Edit};
 pub use layer::Layer;
 pub use model::{Chapter, Keys, Quest, Reward, Stack, Task, Text};
 pub use progress::{Event, Progress, QuestState};
