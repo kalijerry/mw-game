@@ -250,7 +250,7 @@ ALLOWED = {
     "pack_player_models": set(),
     "pack_surface_kinds": {"pack_palette"}, "pack_tech_surfaces": {"pack_glyphs", "pack_palette"},
     "pack_surface_ground": {"pack_palette", "pack_surface_kinds"}, "pack_surface_rules": {"pack_surface_ground", "pack_surface_kinds", "pack_tech_surfaces"}, "pack_surfaces": {"pack_handdrawn", "pack_palette", "pack_surface_rules", "pack_tech_blocks"},
-    "pack_item_rules": {"pack_item_rules_wide"}, "pack_item_rules_wide": set(), "pack_item_forms": {"pack_palette"}, "pack_item_forms_soft": {"pack_item_forms", "pack_palette"},
+    "pack_item_rules": {"pack_item_rules_beyond", "pack_item_rules_wide"}, "pack_item_rules_beyond": set(), "pack_item_rules_wide": set(), "pack_item_forms": {"pack_palette"}, "pack_item_forms_soft": {"pack_item_forms", "pack_palette"},
     "pack_item_looks": {"pack_canvas", "pack_compose", "pack_food", "pack_glyphs", "pack_icon_kit", "pack_item_forms", "pack_item_forms_soft", "pack_item_rules", "pack_palette"},
     "gen_modern_pack": {"pack_palette", "pack_hd", "pack_hd_chunky", "pack_hd_materials"},
     "pack_real_kit": set(),

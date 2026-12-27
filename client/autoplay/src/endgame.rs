@@ -190,18 +190,9 @@ impl EndgamePlan {
     /// 规划终局关键设备及其建议摆放位置（相对于 `origin`，均为 64 位 [`Coord`]）。
     pub fn site_layout(origin: BlockPos) -> Vec<(&'static str, BlockPos)> {
         vec![
-            (
-                PARTICLE_COLLECTOR,
-                BlockPos::new(origin.x - 4, origin.y, origin.z),
-            ),
-            (
-                DENSE_COMPRESSOR,
-                BlockPos::new(origin.x, origin.y, origin.z + 4),
-            ),
-            (
-                STAR_FUEL_SYNTHESIZER,
-                BlockPos::new(origin.x + 4, origin.y, origin.z),
-            ),
+            (PARTICLE_COLLECTOR, origin.offset([-4, 0, 0])),
+            (DENSE_COMPRESSOR, origin.offset([0, 0, 4])),
+            (STAR_FUEL_SYNTHESIZER, origin.offset([4, 0, 0])),
             (WARP_GATE_CORE, origin),
         ]
     }
