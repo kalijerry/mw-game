@@ -12,7 +12,7 @@ DOMAINS = {
     "界面与输入": "ui uipaint hudlayout keymap chat audio audio-out camera cheats inspector",
     "玩家、生物与战斗": "player vitals diet combat behavior individual actors creatures fauna armor gear weapon-training wear enchant voyage waypoints omni",
     "物品、建造与内容": "items content sandbox payload construct sculpt casting economy quest board research drops containers showcase trials wiki structure enclosure",
-    "工业与机器": "factory core machine machine-ui industry plant plant-hall plant-line plant-parts thermal reactor powerplant rack rack-site datacenter launch works high-bay highbay seaport sea-lane cold mod-cold contract endgame endgame-grid endgame-site yield beam",
+    "工业与机器": "factory core machine machine-ui industry plant plant-hall plant-line plant-parts thermal reactor powerplant rack rack-site datacenter launch works high-bay highbay seaport sea-lane cold mod-cold contract endgame endgame-grid endgame-site yield beam optics",
     "电力": "power power-opt gridstore storage",
     "物流、库网与自动化": "logistics vault vault-host vault-site pathfind signal circuit controller program script filter steward automation command crew bridge",
     "农牧与魔法": "crops farm husbandry genome culture magic rites",

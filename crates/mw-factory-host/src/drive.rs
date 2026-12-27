@@ -98,6 +98,7 @@ impl FactoryState {
         self.star_forges.relink(factory);
         self.press_lines.apply(factory, world, events);
         self.rigs.apply(factory, world, events);
+        self.optics.apply(factory, world, events);
         self.cold.apply(factory, world, events);
     }
 
