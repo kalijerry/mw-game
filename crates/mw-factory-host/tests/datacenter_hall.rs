@@ -147,7 +147,11 @@ fn accelerator_and_air_cooled_racks_supply_compute() {
     let sources = hall.state.hall_compute();
     let (&switch, _) = sources.iter().next().unwrap();
     let tally = hall.state.switch_view(switch).unwrap();
-    assert_eq!((tally.running, tally.accel, tally.air), (2, 1, 1), "{view:?}");
+    assert_eq!(
+        (tally.running, tally.accel, tally.air),
+        (2, 1, 1),
+        "{view:?}"
+    );
     assert_eq!(tally.units, 6, "{view:?}");
 }
 
