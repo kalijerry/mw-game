@@ -20169,7 +20169,27 @@
       },
       "model": "faces"
     },
+    "base:helium_purifier_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:helium_refrigerator_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:helium_separator_t6": {
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top",
@@ -23665,6 +23685,16 @@
       "render": "cutout",
       "texture": "needle_shrub"
     },
+    "base:nitrogen_liquefier_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:node_core": {
       "emission": 0.35,
       "faces": {
@@ -24111,6 +24141,16 @@
     "base:outcrop_uranium": {
       "faces": {
         "all": "ore_uranium"
+      },
+      "model": "faces"
+    },
+    "base:oxygen_anneal_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -30658,6 +30698,26 @@
       },
       "model": "faces",
       "rig": "saw_table"
+    },
+    "base:sc_cable_lhe_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:sc_cable_ln2_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:sc_magnet": {
       "emission": 0.35,
@@ -49047,6 +49107,16 @@
         "front": "tech_timber_carved_bucket_violet",
         "side": "tech_timber_carved_bucket_violet",
         "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
+    "base:tape_coater_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },

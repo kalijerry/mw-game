@@ -5275,6 +5275,34 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:hts_annealed",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_annealed_high",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_buffered",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_film",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_substrate",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_tape",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_tape_high",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:hull_block",
       "texture": "item/parcel"
     },
@@ -9889,6 +9917,10 @@
     {
       "key": "base:tanned_leather",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:tape_scrap",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:tar_residue",

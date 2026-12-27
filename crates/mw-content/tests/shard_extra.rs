@@ -146,7 +146,7 @@ fn no_key_collides_with_industry_shards_or_each_other() {
     assert_eq!(all.len(), 98 + 143 + 181 + 127);
 }
 
-const CUBES: [&str; 24] = [
+const CUBES: [&str; 31] = [
     "cooling_water_pipe",
     "cooling_water_main",
     "cold_pipe",
@@ -166,6 +166,13 @@ const CUBES: [&str; 24] = [
     "cryo_pipe_vacuum",
     "helium_refrigerator_t6",
     "sc_magnet",
+    "nitrogen_liquefier_t6",
+    "helium_separator_t6",
+    "helium_purifier_t6",
+    "tape_coater_t6",
+    "oxygen_anneal_t6",
+    "sc_cable_ln2_t6",
+    "sc_cable_lhe_t6",
     "plant_hvac",
     "plant_esd_floor",
     "flare_t3",

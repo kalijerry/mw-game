@@ -208,6 +208,8 @@
   }
  ],
  "cables": [
+  {"block": "base:sc_cable_ln2_t6", "tier": 6, "capacity": 3000},
+  {"block": "base:sc_cable_lhe_t6", "tier": 6, "capacity": 3000},
   {
    "block": "base:energy_port_t1_w1",
    "tier": 1,
