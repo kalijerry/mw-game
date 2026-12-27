@@ -109,5 +109,9 @@
   "trichlorosilane",
   "silicon_tetrachloride",
   "hydrochloric_acid",
-  "exhaust_gas"
+  "exhaust_gas",
+  "wax_oil",
+  "tar_oil",
+  "naphthalene_oil",
+  "biogas"
 ]

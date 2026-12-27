@@ -243,6 +243,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:asphalt",
+      "texture": "item/asphalt"
+    },
+    {
       "key": "base:assembler",
       "texture": "item/assembler"
     },
@@ -5895,6 +5899,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:naphthalene",
+      "texture": "item/naphthalene"
+    },
+    {
       "key": "base:needle_shrub",
       "texture": "item/needle_shrub"
     },
@@ -10569,6 +10577,10 @@
     {
       "key": "base:water_sludge",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:waterproof_felt",
+      "texture": "item/waterproof_felt"
     },
     {
       "key": "base:wet_coil",

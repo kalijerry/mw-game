@@ -295,7 +295,10 @@
    "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
     "light_gas": 1800,
-    "fuel_oil": 3600
+    "fuel_oil": 3600,
+    "light_oil": 3000,
+    "plant_oil": 1500,
+    "biogas": 900
    }
   },
   {
@@ -309,7 +312,10 @@
    "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
     "light_gas": 1800,
-    "fuel_oil": 3600
+    "fuel_oil": 3600,
+    "light_oil": 3000,
+    "plant_oil": 1500,
+    "biogas": 900
    }
   },
   {

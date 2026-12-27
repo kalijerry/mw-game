@@ -40,7 +40,7 @@ fn burn_fluid(device: &str, key: &str) {
 #[test]
 fn flare_burns_gas_and_oil_without_power() {
     burn_fluid("base:flare_t3", "light_gas");
-    burn_fluid("base:flare_t3", "light_oil");
+    burn_fluid("base:flare_t3", "wax_oil");
 }
 
 #[test]
