@@ -250,7 +250,9 @@ impl Launches {
                 left: (ms / TICK_MS).max(1),
             });
         };
-        up(false, m.mission_ms);
+        for batch in 0..u64::from(m.batches.max(1)) {
+            up(false, m.mission_ms + batch * m.batch_gap_ms);
+        }
         if m.booster.is_some() {
             up(true, CLIMB_MS + LAND_MS);
         }
