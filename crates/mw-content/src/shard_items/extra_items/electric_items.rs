@@ -20,6 +20,7 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("stainless_strip", "不锈钢热带", 0x70_6A_68),
     ("annealed_strip", "退火钢带", 0x9A_A0_A8),
     ("heating_element", "电热元件", 0xC8_6A_3A),
+    ("lubricating_grease", "润滑脂", 0xB8_96_40),
 ];
 
 /// 追加物品表里还没有的中间物品。

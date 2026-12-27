@@ -72,6 +72,7 @@ impl Topology {
             DeviceKind::Terminal,
             DeviceKind::ExtPort,
             DeviceKind::Signal,
+            DeviceKind::Works,
         ]) {
             let list = lists.entry(touching(term)).or_insert_with_key(|labels| {
                 let all: BTreeSet<BlockPos> = labels

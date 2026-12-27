@@ -13,9 +13,9 @@ const TREE_MS: u64 = 300_000;
 const TREE_LOGS: u64 = 4;
 /// 树苗、它长成后出的原木、收回的树苗物品（只有枫树有自己的树苗物品，其余是普通树苗）。
 const TREES: [(&str, &str, &str); 4] = [
-    ("base:sapling_oak", "base:log", "base:sapling"),
-    ("base:sapling_birch", "base:log_birch", "base:sapling"),
-    ("base:sapling_pine", "base:log_pine", "base:sapling"),
+    ("base:sapling_oak", "base:log", "base:sapling_oak"),
+    ("base:sapling_birch", "base:log_birch", "base:sapling_birch"),
+    ("base:sapling_pine", "base:log_pine", "base:sapling_pine"),
     ("base:sapling_maple", "base:log_maple", "base:sapling_maple"),
 ];
 /// 农区按温和气候结算。

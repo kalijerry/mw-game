@@ -62,10 +62,19 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "uranium_pellet",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
+        // 七档部件的半成品：包铂、烧结和浇注都在化工表里，整条链由 staged_reachability 核对。
+        "tungsten_platinum_powder",
+        "tungsten_platinum_billet",
+        "ceramic_green",
+        "ceramic_substrate",
+        "rotor_blank",
         // 耐火窑按流体配方产出，整条链另见 mw-mod-machine 的 steam_steel。
         "silica_brick",
         "magnesia",
         "magnesia_brick",
+        // 熄焦、烧结也是流体配方，见同一个测试。
+        "hot_coke",
+        "sinter",
         // 单晶叶片线的中间料：铸造厂与化工控制器按流体配方产出。
         "nickel_master_alloy",
         "superalloy_ingot",
