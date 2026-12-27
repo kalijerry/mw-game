@@ -16,7 +16,7 @@ struct Entry {
     replace: bool,
     parts: Vec<Value>,
     #[serde(default)]
-    joints: Vec<JointSpec>,
+    joints: Vec<Value>,
 }
 
 #[derive(Deserialize)]
@@ -48,15 +48,18 @@ fn check_point(xyz: [f32; 3]) -> Result<Vec3, String> {
 }
 
 fn spring(spec: SpringSpec, pivot: Vec3) -> Result<Spring, String> {
-    let tip = check_point(spec.tip)?;
+    let tip = check_point(spec.tip).map_err(|e| format!("spring.tip {e}"))?;
     if pivot.distance(tip) < 0.1 {
-        return Err("弹簧末端和转轴至少相距 0.1 个模型单位".into());
+        return Err("spring.tip 弹簧末端和转轴至少相距 0.1 个模型单位".into());
     }
-    if !(0.5..=10.).contains(&spec.frequency)
-        || !(0.05..=1.).contains(&spec.damping)
-        || !(1.0..=85.).contains(&spec.limit)
-    {
-        return Err("弹簧频率须在 0.5 到 10 赫兹、阻尼比在 0.05 到 1、限角在 1 到 85 度内".into());
+    if !(0.5..=10.).contains(&spec.frequency) {
+        return Err("spring.frequency 频率须在 0.5 到 10 赫兹".into());
+    }
+    if !(0.05..=1.).contains(&spec.damping) {
+        return Err("spring.damping 阻尼比须在 0.05 到 1".into());
+    }
+    if !(1.0..=85.).contains(&spec.limit) {
+        return Err("spring.limit 限角须在 1 到 85 度".into());
     }
     Ok(Spring {
         tip,
@@ -68,16 +71,18 @@ fn spring(spec: SpringSpec, pivot: Vec3) -> Result<Spring, String> {
 
 fn keyframes(input: &[[f32; 4]]) -> Result<Vec<(f32, Quat)>, String> {
     if input.len() > 64 {
-        return Err("每个关节最多 64 个关键帧".into());
+        return Err("keys 每个关节最多 64 个关键帧".into());
     }
     let mut keys = Vec::with_capacity(input.len());
     let mut last = -1.;
-    for &[t, x, y, z] in input {
+    for (idx, &[t, x, y, z]) in input.iter().enumerate() {
         if !(0.0..=60.).contains(&t) || (keys.is_empty() && t != 0.) || t <= last {
-            return Err("关键帧须从 0 秒开始、严格递增且不超过 60 秒".into());
+            return Err(format!(
+                "keys[{idx}][0] 须从 0 秒开始、严格递增且不超过 60 秒"
+            ));
         }
         if ![x, y, z].iter().all(|v| (-360.0..=360.).contains(v)) {
-            return Err("关键帧角度须在 -360 到 360 度内".into());
+            return Err(format!("keys[{idx}] 角度须在 -360 到 360 度内"));
         }
         let q = Quat::from_euler(
             EulerRot::XYZ,
@@ -91,7 +96,7 @@ fn keyframes(input: &[[f32; 4]]) -> Result<Vec<(f32, Quat)>, String> {
     if let [(_, start), .., (_, end)] = keys.as_slice() {
         // 同一姿态可能由符号相反的单位四元数表示。
         if !start.abs_diff_eq(*end, 1e-5) && !start.abs_diff_eq(-*end, 1e-5) {
-            return Err("循环关键帧的首尾旋转须相同".into());
+            return Err("keys 循环关键帧的首尾旋转须相同".into());
         }
     }
     Ok(keys)
@@ -101,7 +106,7 @@ fn anchor(name: &str, names: &BTreeMap<String, usize>) -> Result<Anchor, String>
     bone_from_key(name)
         .map(Anchor::Body)
         .or_else(|| names.get(name).copied().map(Anchor::Joint))
-        .ok_or_else(|| format!("找不到父骨骼 {name}，请先定义父关节"))
+        .ok_or_else(|| format!("parent 找不到父骨骼 {name}，请先定义父关节"))
 }
 
 // 关节只指向更早的关节或人体骨骼，最多沿链回溯 32 次。
@@ -116,7 +121,7 @@ fn body_bone(mut target: Anchor, joints: &[Joint]) -> Bone {
 
 fn joint(spec: &JointSpec, names: &BTreeMap<String, usize>) -> Result<Joint, String> {
     let parent = anchor(&spec.parent, names)?;
-    let pivot = check_point(spec.pivot)?;
+    let pivot = check_point(spec.pivot).map_err(|e| format!("pivot {e}"))?;
     Ok(Joint {
         parent,
         pivot,
@@ -131,23 +136,27 @@ pub(super) fn outfit(value: &Value) -> Result<Outfit, String> {
         || entry.name.chars().count() > 32
         || entry.name.chars().any(char::is_control)
     {
-        return Err("显示名须为 1 至 32 个字符，不能全空白或含控制符".into());
+        return Err("name 显示名须为 1 至 32 个字符，不能全空白或含控制符".into());
     }
-    let style = style_from_key(&entry.style).ok_or("未知的基础外观")?;
-    if !(1..=128).contains(&entry.parts.len()) || entry.joints.len() > 32 {
-        return Err("每套造型须有 1 至 128 个部件，最多 32 个附加关节".into());
+    let style = style_from_key(&entry.style).ok_or("style 未知的基础外观")?;
+    if !(1..=128).contains(&entry.parts.len()) {
+        return Err("parts 须有 1 至 128 个部件".into());
+    }
+    if entry.joints.len() > 32 {
+        return Err("joints 最多 32 个附加关节".into());
     }
 
     let mut names = BTreeMap::new();
     let mut joints = Vec::with_capacity(entry.joints.len());
-    for (idx, spec) in entry.joints.into_iter().enumerate() {
+    for (idx, value) in entry.joints.into_iter().enumerate() {
+        let spec = JointSpec::deserialize(value).map_err(|e| format!("joints[{idx}] {e}"))?;
         if !valid_id(&spec.name)
             || bone_from_key(&spec.name).is_some()
             || names.contains_key(&spec.name)
         {
-            return Err(format!("joints[{idx}] 关节名无效或重复"));
+            return Err(format!("joints[{idx}].name 关节名无效或重复"));
         }
-        joints.push(joint(&spec, &names).map_err(|e| format!("joints[{idx}] {e}"))?);
+        joints.push(joint(&spec, &names).map_err(|e| format!("joints[{idx}].{e}"))?);
         names.insert(spec.name, idx);
     }
 
@@ -164,9 +173,8 @@ pub(super) fn outfit(value: &Value) -> Result<Outfit, String> {
         if part.pivot.is_some() {
             return Err(format!("{label} 的 pivot 请写在对应关节中"));
         }
-        check_point(part.lo)
-            .and_then(|_| check_point(part.hi))
-            .map_err(|e| format!("{label} {e}"))?;
+        check_point(part.lo).map_err(|e| format!("{label}.from {e}"))?;
+        check_point(part.hi).map_err(|e| format!("{label}.to {e}"))?;
         parts.push((target, part));
     }
 

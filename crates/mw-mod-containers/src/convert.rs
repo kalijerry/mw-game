@@ -16,6 +16,47 @@ pub type Pairs = Arc<BTreeMap<ItemId, ItemId>>;
 /// 存档与交接差量里“换算抽屉”的标记位，与每格容量写在同一个字里。
 pub const CONVERT_FLAG: u32 = 1 << 31;
 
+/// 拿在手里右键抽屉柜，切换它收货顺序的工具。
+pub const RANK_TOOL_ITEM: &str = "labeler";
+/// 容量字里收货顺序占的两位：0 普通，1 优先，2 溢出。
+const RANK_SHIFT: u32 = 29;
+/// 容量字里每格容量占的位。
+const CAP_BITS: u32 = (1 << RANK_SHIFT) - 1;
+
+/// 容量字里的每格容量。
+pub fn cap_of_word(word: u32) -> u32 {
+    word & CAP_BITS
+}
+
+/// 容量字里的收货顺序：1 优先，0 普通，-1 溢出。
+pub fn rank_of_word(word: u32) -> i8 {
+    match (word >> RANK_SHIFT) & 3 {
+        1 => 1,
+        2 => -1,
+        _ => 0,
+    }
+}
+
+/// 收货顺序在容量字里的位。
+pub fn rank_bits(rank: i8) -> u32 {
+    match rank.signum() {
+        1 => 1 << RANK_SHIFT,
+        -1 => 2 << RANK_SHIFT,
+        _ => 0,
+    }
+}
+
+/// 打标器点一下以后的顺序：普通 → 优先 → 溢出 → 普通。返回新的容量字和顺序。
+pub fn cycle_rank(word: u32) -> (u32, i8) {
+    let next = match rank_of_word(word) {
+        0 => 1,
+        1 => -1,
+        _ => 0,
+    };
+    let kept = word & (CAP_BITS | CONVERT_FLAG);
+    (kept | rank_bits(next), next)
+}
+
 /// 一种抽屉柜方块的规格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DrawerSpec {

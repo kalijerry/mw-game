@@ -63,6 +63,11 @@ pub(super) fn add(b: &mut Book<'_>) {
         "fishing",
     );
     #[cfg(feature = "combat")]
+    {
+        b.add("chitin", Way::Mob, &[], "crawler");
+        b.add("membrane", Way::Mob, &[], "glider");
+    }
+    #[cfg(feature = "combat")]
     for item in [
         mw_mod_combat::host::BONE_ITEM,
         mw_mod_combat::host::SHOCK_POWDER_ITEM,

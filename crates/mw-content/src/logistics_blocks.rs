@@ -84,6 +84,8 @@ fn world_blocks() -> Vec<LogisticsBlock> {
         "small_driver",
         "transfer_node",
         "transfer_retriever",
+        "transfer_node_near",
+        "transfer_node_even",
     ] {
         out.push(block(key.to_owned(), LogisticsLook::Part));
     }
