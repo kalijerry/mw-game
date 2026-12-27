@@ -20,7 +20,8 @@ impl VoxelGame {
             1.0
         };
         let meals = self.nutrition().buffs;
-        self.player.cfg.mine_scale = meals.mine_factor();
+        let dig = survival.map_or(1000, |s| s.inv.loadout(s.items).dig_efficiency(1000));
+        self.player.cfg.mine_scale = meals.mine_factor() * dig as f32 / 1000.0;
         self.player.cfg.gear_scale = survival
             .map_or(1.0, |s| s.inv.loadout(s.items).speed(1000) as f32 / 1000.0)
             * eat_scale

@@ -101,3 +101,19 @@ fn a_culture_controller_brews_nutrient_from_distilled_water() {
         .unwrap();
     assert_eq!(out, Some((nutrient, 100)));
 }
+
+#[test]
+fn line_and_parallel_controllers_have_recipes_at_every_tier() {
+    for (family, tiers) in [
+        ("culture", 2..=4),
+        ("forming", 2..=6),
+        ("ore_complex", 2..=6),
+        ("component_line", 3..=7),
+    ] {
+        for tier in tiers {
+            let block = format!("base:{family}_controller_t{tier}");
+            let shop = place(&block, tier.min(3));
+            assert!(!shop.recipes_at(SPOT).is_empty(), "{block}");
+        }
+    }
+}
