@@ -10,10 +10,10 @@ use mw_worldgen::palette_ore::{
 
 #[test]
 fn all_ores_clumps_and_outcrops_close_across_world_layers() {
-    let pack = std::fs::read_to_string(concat!(
+    let pack = mw_pack_index::blocks_json(std::path::Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/packs/default/blocks.json"
-    ))
+        "/../../assets/packs/default"
+    )))
     .unwrap();
     let gen = Generators::new(7).unwrap();
     let mut reg = Registry::new();

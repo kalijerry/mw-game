@@ -14,10 +14,10 @@ fn all_outer_blocks_are_registered_and_in_the_default_pack() {
     let (_, p) = palette();
     let names = p.outer.names();
     assert_eq!(names.len(), 45 + 18 + 1); // 外域矿与露头 9 种、矿根 6 种、能量簇 3 种，再加遗迹档案柜
-    let pack = std::fs::read_to_string(concat!(
+    let pack = mw_pack_index::blocks_json(std::path::Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/packs/default/blocks.json"
-    ))
+        "/../../assets/packs/default"
+    )))
     .unwrap();
     for n in names {
         assert!(

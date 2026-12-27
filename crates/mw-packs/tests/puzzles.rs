@@ -56,11 +56,8 @@ fn turn_and_lit_blocks_are_appended_and_old_ids_stay() {
 
 #[test]
 fn every_puzzle_state_has_parts_in_the_default_pack() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/packs/default/blocks.json"
-    );
-    let text = std::fs::read_to_string(path).unwrap();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default");
+    let text = mw_pack_index::blocks_json(std::path::Path::new(path)).unwrap();
     let mut names = state_blocks();
     names.extend(WIRES.iter().map(|k| format!("base:{k}")));
     for n in names {

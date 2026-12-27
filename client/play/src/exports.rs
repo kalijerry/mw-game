@@ -127,8 +127,8 @@ pub use {
         parse_rule, recipe_item, rule_item, switch_item, use_notice_key, valve_item, CameraActor,
         CameraActorKind, CameraScene, CameraView, CameraVolume, GeneratorFuel, GeneratorWindow,
         HallPrint, Industry, MachineWindow, MissingRow, PipeWindow, RailSetting, RecipeRow,
-        RocketAct, RocketMark, TankCell, TankWindow, WindowState, FILTER_PREFIX, HALL_PRINTS,
-        LAUNCH_PREFIX, LIST_PREFIX,
+        RocketAct, RocketMark, TankCell, TankWindow, TetherMark, WindowState, FILTER_PREFIX,
+        HALL_PRINTS, LAUNCH_PREFIX, LIST_PREFIX,
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,
@@ -150,7 +150,7 @@ pub use {
 };
 
 #[cfg(feature = "factory")]
-pub use crate::sources::{source_book, with_sources, GIVEN_SOURCES};
+pub use crate::sources::{given_sources, source_book, with_sources};
 pub use mw_packs::lamps::Fixture as ControlledFixture;
 pub use mw_packs::quests;
 pub use mw_packs::Edition;

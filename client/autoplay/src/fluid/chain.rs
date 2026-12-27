@@ -1,6 +1,6 @@
 //! 把一条流体做法展成接管图：从源头机器一级接一级流到出成品的那台。
 //!
-//! 只读流体配方表，不认识世界和玩家。主线上可以有一级进两种流体，第二种另起一条支线；
+//! 只读流体配方表，不认识世界和玩家。主线上进两种流体的级，第二种各另起一条支线；
 //! 主线和支线内部只从上一级的第一个输出罐取（管子默认只抽那一个），支线末端可以取第二个罐。
 
 use mw_items::FluidRecipe;
@@ -15,6 +15,8 @@ pub(crate) struct Stage {
     pub(crate) product: String,
     /// 跑一次要投的固体料。
     pub(crate) items: Vec<(String, u32)>,
+    /// 这条配方的全部进料名（固体和流体），好在机器上点中它。
+    pub(crate) inputs: Vec<String>,
     /// 跑一次要进多少毫升流体；源头为 0。
     pub(crate) ml_in: u32,
     /// 跑一次出多少（件或毫升）。
@@ -26,23 +28,21 @@ pub(crate) struct Stage {
 pub(crate) struct Plan {
     /// 主线，源头在前，出成品的那台在末尾。
     pub(crate) main: Vec<Stage>,
-    /// 第二种流体的支线，源头在前；末尾那级接进主线第 `join` 级。没有为空。
-    pub(crate) side: Vec<Stage>,
+    /// 第二种流体的支线，按接进主线的先后排。
+    pub(crate) sides: Vec<Side>,
+}
+
+/// 一条支线。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Side {
+    /// 源头在前，末尾那级接进主线。
+    pub(crate) stages: Vec<Stage>,
     /// 接支线的那台跑一次要从支线进多少毫升。
-    pub(crate) side_ml: u32,
+    pub(crate) ml: u32,
     /// 主线上接支线的那一级。
     pub(crate) join: usize,
     /// 支线末级要从它的第几个输出罐取，从 1 起。
-    pub(crate) side_outlet: u8,
-}
-
-/// 展开主线时顺带记下的支线。
-#[derive(Default)]
-struct Branch {
-    side: Vec<Stage>,
-    ml: u32,
-    join: usize,
-    outlet: u8,
+    pub(crate) outlet: u8,
 }
 
 /// 查表要用到的几样东西。
@@ -85,16 +85,9 @@ impl Catalog<'_> {
         let target = target.ok_or_else(|| format!("流体配方表里没有出 {product} 的这条做法"))?;
         let mut used: BTreeSet<String> = busy.iter().cloned().collect();
         used.insert(product.to_owned());
-        let mut branch = None;
-        let main = self.up(target, product, &mut used, Some(&mut branch))?;
-        let branch = branch.unwrap_or_default();
-        Ok(Plan {
-            main,
-            side: branch.side,
-            side_ml: branch.ml,
-            join: branch.join,
-            side_outlet: branch.outlet.max(1),
-        })
+        let mut sides = Vec::new();
+        let main = self.up(target, product, &mut used, Some(&mut sides))?;
+        Ok(Plan { main, sides })
     }
 
     /// 出 1000 毫升要摆的机器和投料加起来有多贵。按跑几次算料：一块铁锭只化出
@@ -117,7 +110,7 @@ impl Catalog<'_> {
         fluid: &str,
         outlets: usize,
         used: &mut BTreeSet<String>,
-        branch: Option<&mut Option<Branch>>,
+        branch: Option<&mut Vec<Side>>,
     ) -> Result<(Vec<Stage>, u8), String> {
         if !used.insert(fluid.to_owned()) {
             return Err(format!("{fluid} 的做法绕成了圈"));
@@ -134,13 +127,13 @@ impl Catalog<'_> {
             .filter(|(m, _)| m.items_in.iter().all(|(k, _)| *k != bucket))
             .filter(|(m, _)| self.price(m).is_finite());
         let mut why = format!("{fluid} 没有拿得到的来源");
-        let mut found: Option<(Vec<Stage>, f64, Option<Branch>, u8)> = None;
+        let mut found: Option<(Vec<Stage>, f64, Vec<Side>, u8)> = None;
         for (m, outlet) in makers {
-            let mut own = None;
+            let mut own = Vec::new();
             let inner = branch.is_some().then_some(&mut own);
             match self.up(m, fluid, used, inner) {
                 Ok(line) => {
-                    let side = own.as_ref().map_or(0.0, |b: &Branch| self.total(&b.side));
+                    let side: f64 = own.iter().map(|b| self.total(&b.stages)).sum();
                     let price = self.total(&line) + side;
                     if found.as_ref().is_none_or(|(_, was, ..)| price < *was) {
                         found = Some((line, price, own, outlet));
@@ -151,19 +144,19 @@ impl Catalog<'_> {
         }
         used.remove(fluid);
         let (line, _, own, outlet) = found.ok_or(why)?;
-        if let Some(slot) = branch {
-            *slot = own;
+        if let Some(sides) = branch {
+            sides.extend(own);
         }
         Ok((line, outlet))
     }
 
-    /// 以 `r` 收尾的直线，源头在前。`branch` 为空表示这条线上不许再分叉。
+    /// 以 `r` 收尾的直线，源头在前。`branch` 为空表示这条线本身是支线，不许再分叉。
     fn up(
         &self,
         r: &FluidRecipe,
         product: &str,
         used: &mut BTreeSet<String>,
-        mut branch: Option<&mut Option<Branch>>,
+        mut branch: Option<&mut Vec<Side>>,
     ) -> Result<Vec<Stage>, String> {
         let mut outs = r.items_out.iter().chain(&r.fluids_out);
         let out = outs.find(|(k, _)| k == product).map_or(0, |(_, n)| *n);
@@ -171,6 +164,12 @@ impl Catalog<'_> {
             machine: (self.machine)(r),
             product: product.to_owned(),
             items: r.items_in.clone(),
+            inputs: r
+                .items_in
+                .iter()
+                .chain(&r.fluids_in)
+                .map(|i| i.0.clone())
+                .collect(),
             ml_in: r.fluids_in.first().map_or(0, |(_, n)| *n),
             out,
         };
@@ -184,17 +183,14 @@ impl Catalog<'_> {
             [_, _] => return Err(format!("{product} 要两种流体进料，这里接不了第二条支线")),
             _ => return Err(format!("{product} 要三种以上流体进料，还不会接")),
         };
-        // 两种进料的这一级占掉分叉名额，上游就只能是直线。
-        let inner = match second {
-            Some(_) => None,
-            None => branch.as_deref_mut(),
-        };
+        // 先展开上游，支线就按接进主线的先后排好。
+        let inner = branch.as_deref_mut();
         let (mut line, _) = self.source(fluid, 1, used, inner)?;
-        if let (Some((other, ml)), Some(slot)) = (second, branch) {
+        if let (Some((other, ml)), Some(sides)) = (second, branch) {
             // 支线末端贴得了泵件，第二个输出罐也取得到。
-            let (side, outlet) = self.source(other, 2, used, None)?;
-            *slot = Some(Branch {
-                side,
+            let (stages, outlet) = self.source(other, 2, used, None)?;
+            sides.push(Side {
+                stages,
                 ml: *ml,
                 join: line.len(),
                 outlet,
