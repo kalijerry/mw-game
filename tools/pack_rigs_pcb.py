@@ -135,5 +135,5 @@ RIGS = {"pcb_foil_mill": foil_mill, "pcb_press": press, "pcb_drill": drill, "pcb
         "pcb_mounter": mounter, "pcb_reflow": reflow, "pcb_tester": tester, "pcb_chip_mounter": chip_mounter, "pcb_flying_probe": flying_probe}
 BLOCKS = {"pcb_foil_mill_t4": "pcb_foil_mill", "pcb_press_t4": "pcb_press", "pcb_drill_t4": "pcb_drill", "pcb_etcher_t4": "pcb_etcher",
           "pcb_printer_t4": "pcb_printer", "pcb_mounter_t4": "pcb_mounter", "pcb_reflow_t4": "pcb_reflow", "pcb_tester_t4": "pcb_tester",
-          "pcb_mounter_t5": "pcb_chip_mounter", "pcb_tester_t5": "pcb_flying_probe"}
+          "pcb_mounter_t5": "pcb_chip_mounter", "pcb_tester_t5": "pcb_flying_probe", "pcb_tester_neural": "pcb_flying_probe"}
 CELLS = "shape"

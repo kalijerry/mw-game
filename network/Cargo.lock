@@ -907,6 +907,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-bioprocess"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-camera"
 version = "0.2.0"
 dependencies = [
@@ -1160,6 +1167,7 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-mod-beam",
+ "mw-mod-bioprocess",
  "mw-mod-camera",
  "mw-mod-cold",
  "mw-mod-datacenter",
@@ -1408,6 +1416,15 @@ name = "mw-mod-beam"
 version = "0.2.0"
 dependencies = [
  "mw-beam",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-bioprocess"
+version = "0.2.0"
+dependencies = [
+ "mw-bioprocess",
  "mw-runtime",
  "mw-world",
 ]
