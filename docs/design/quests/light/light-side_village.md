@@ -24,7 +24,7 @@
 | light:d_post | 指挥台 | light:g_homes、light:press | 放置 command_post ×1 | 木板 ×64 |
 | light:d_tape | 量一块地 | light:d_control | 持有 measure_tape ×1 | 火把 ×16 |
 | light:s_farmer | 和农人做买卖 | light:s_first_trade、light:g_farmer | village:traded/farmer_wheat ×4 | 小麦种子 ×16 |
-| light:gap_paint | 刷一面彩墙（可选） | light:g_palette | 放置 paint_white 或 paint_black 或 paint_red 或 paint_orange 或 paint_yellow 或 paint_green 或 paint_blue 或 paint_purple ×32 | 经验 10 |
+| light:gap_paint | 刷一面彩墙（可选） | light:g_palette、light:fac_chem | 放置 paint_white 或 paint_black 或 paint_red 或 paint_orange 或 paint_yellow 或 paint_green 或 paint_blue 或 paint_purple ×32 | 经验 10 |
 | light:g_furnish | 起居 | light:g_window、light:g_stairs | 放置 桌子 ×1；放置 椅子 或 木凳 ×4 | 木棒 ×16 |
 | light:g_access | 上下通路 | light:g_fence | 放置 木梯 ×8；放置 木活板门 ×2 | 木板 ×16 |
 | light:g_streetlamp | 路灯 | light:g_fence、light:iron | 放置 灯笼 ×8；放置 木栅栏 ×8 | 火把 ×32 |

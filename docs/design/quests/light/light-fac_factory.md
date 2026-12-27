@@ -33,7 +33,7 @@
 | light:fac_fed_press | 自动压板位 | light:fac_press | 放置 储物箱 ×1；放置 漏斗 ×1；放置 press ×1 | 齿轮 ×4 |
 | light:fac_scrap_line | 废料分选线（可选） | light:fac_recycler | 放置 recycler_t5 ×1；放置 scrap_conveyor ×1；放置 scrap_sorter ×1；放置 plant_control ×1；放置 plant_power ×1 | 齿轮 ×8 |
 | light:gap_sieve | 筛分台（可选） | light:fac_line | 放置 筛分台 ×1；机器产出 细沙 ×24 | 经验 10 |
-| light:gap_dispatch | 调度控制器（可选） | light:gap_builder | 放置 dispatch_controller ×1 | circuit ×8 |
+| light:gap_dispatch | 调度控制器（可选） | light:fac_board5、light:fac_tungsten | 放置 dispatch_controller ×1 | circuit ×8 |
 | light:fac_furnace3 | 熔炉 T3（可选） | light:fac_t2_ingots | 持有 furnace_t3 ×1 | 经验 17 |
 | light:fac_press_up | 压板机 T2 | light:fac_plate_stock | 持有 press_t2 ×1 | 经验 17 |
 | light:fac_lathe | 车床 | light:fac_plate_stock | 持有 lathe_t1 ×1 | 铜锭 ×4 |
@@ -41,7 +41,7 @@
 | light:fac_former | 成形机 | light:fac_plate_stock | 持有 former_t1 ×1 | wire ×4 |
 | light:fac_core_battery | 核心用电池包 | light:fac_t2_ingots、light:fac_plate_stock | 持有 battery_pack_t1 ×8 | plate_lead ×4 |
 | light:fac_supply_plates | 供应铁板 | light:fac_plate_stock | 交付 iron_plate ×64 | 铜锭 ×32 |
-| light:gap_mill | 磨盘与光面石（可选） | light:fac_line | 机器产出 磨光石 ×32 | 经验 10 |
+| light:gap_mill | 磨盘与磨光石（可选） | light:fac_line | 机器产出 磨光石 ×32 | 经验 10 |
 | light:gap_catalyst | 催化熔炉（可选） | light:fac_casing_top | structure:formed/catalyst_forge_small ×1 | 经验 30 |
 | light:fac_rod_stock | 杆件备货 | light:fac_lathe | 持有 iron_rod ×32；持有 copper_rod ×16 | 铜锭 ×4 |
 | light:fac_fine_wire | 铁线和锡线 | light:fac_drawer | 机器产出 wire_iron ×16；机器产出 wire_tin ×16 | rod_tin ×4 |
