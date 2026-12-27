@@ -785,8 +785,8 @@
     "en": "Tinter Bees"
    },
    "desc": {
-    "zh": "驯养蜂配赤彩蜂，每代 6% 出调色蜂。喜温度 2、湿度 1。产调色蜂巢。离心得红染料。",
-    "en": "Cross tended bees with dye red bees: 6% per generation. Prefers temperature 2, humidity 1. Makes comb tinter. Spins into dye red."
+    "zh": "驯养蜂配赤彩蜂，每代 6% 出调色蜂。喜温度 2、湿度 1。产调色蜂巢。离心得红色染料。",
+    "en": "Cross tended bees with dye red bees: 6% per generation. Prefers temperature 2, humidity 1. Makes comb tinter. Spins into red dye."
    },
    "tasks": [
     {
@@ -818,8 +818,8 @@
     "en": "Flaxen Bees"
    },
    "desc": {
-    "zh": "驯养蜂配蚕丝蜂，每代 7% 出纤丝蜂。喜温度 2、湿度 1。产纤丝蜂巢。离心得fiber。",
-    "en": "Cross tended bees with silk bees: 7% per generation. Prefers temperature 2, humidity 1. Makes comb flax. Spins into fiber."
+    "zh": "驯养蜂配蚕丝蜂，每代 7% 出纤丝蜂。喜温度 2、湿度 1。产纤丝蜂巢。离心得植物纤维。",
+    "en": "Cross tended bees with silk bees: 7% per generation. Prefers temperature 2, humidity 1. Makes comb flax. Spins into plant fiber."
    },
    "tasks": [
     {
@@ -1280,8 +1280,8 @@
     "en": "Snowdrift Bees"
    },
    "desc": {
-    "zh": "霜晶蜂配驯养蜂，每代 8% 出积雪蜂。喜温度 1、湿度 1。产积雪蜂巢。离心得snow。",
-    "en": "Cross frost bees with tended bees: 8% per generation. Prefers temperature 1, humidity 1. Makes comb snowy. Spins into snow."
+    "zh": "霜晶蜂配驯养蜂，每代 8% 出积雪蜂。喜温度 1、湿度 1。产积雪蜂巢。离心得雪块。",
+    "en": "Cross frost bees with tended bees: 8% per generation. Prefers temperature 1, humidity 1. Makes comb snowy. Spins into snow block."
    },
    "tasks": [
     {

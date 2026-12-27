@@ -89,7 +89,7 @@
     "en": "Stonecore Bees"
    },
    "desc": {
-    "zh": "驯养蜂配洞穴蜂，每代 8% 出岩心蜂。喜温度 2、湿度 1。产岩心蜂巢。离心得gravel。",
+    "zh": "驯养蜂配洞穴蜂，每代 8% 出岩心蜂。喜温度 2、湿度 1。产岩心蜂巢。离心得砾石。",
     "en": "Cross tended bees with deep bees: 8% per generation. Prefers temperature 2, humidity 1. Makes comb stone. Spins into gravel."
    },
    "tasks": [
@@ -155,7 +155,7 @@
     "en": "Aridfield Bees"
    },
    "desc": {
-    "zh": "驯养蜂配骨质蜂，每代 8% 出旱地蜂。喜温度 3、湿度 0。产旱地蜂巢。离心得sand。",
+    "zh": "驯养蜂配骨质蜂，每代 8% 出旱地蜂。喜温度 3、湿度 0。产旱地蜂巢。离心得细沙。",
     "en": "Cross tended bees with bone bees: 8% per generation. Prefers temperature 3, humidity 0. Makes comb arid. Spins into sand."
    },
    "tasks": [
@@ -221,7 +221,7 @@
     "en": "Coalseam Bees"
    },
    "desc": {
-    "zh": "矿脉蜂配琥珀蜂，每代 7% 出煤脉蜂，前提是蜂箱四格内摆煤矿石。喜温度 2、湿度 1。产煤脉蜂巢。离心得coal。",
+    "zh": "矿脉蜂配琥珀蜂，每代 7% 出煤脉蜂，前提是蜂箱四格内摆煤矿石。喜温度 2、湿度 1。产煤脉蜂巢。离心得煤块。",
     "en": "Cross lodekin bees with amber bees: 7% per generation, needs coal ore within four blocks. Prefers temperature 2, humidity 1. Makes comb coalseam. Spins into coal."
    },
    "tasks": [
@@ -254,7 +254,7 @@
     "en": "Brimstone Bees"
    },
    "desc": {
-    "zh": "矿脉蜂配旱地蜂，每代 6% 出硫磺蜂，前提是蜂箱四格内摆硫矿石。喜温度 3、湿度 0。产硫磺蜂巢。离心得sulfur。",
+    "zh": "矿脉蜂配旱地蜂，每代 6% 出硫磺蜂，前提是蜂箱四格内摆硫矿石。喜温度 3、湿度 0。产硫磺蜂巢。离心得硫磺。",
     "en": "Cross lodekin bees with aridfield bees: 6% per generation, needs sulfur ore within four blocks. Prefers temperature 3, humidity 0. Makes comb brimstone. Spins into sulfur."
    },
    "tasks": [
@@ -320,7 +320,7 @@
     "en": "Crystalline Bees"
    },
    "desc": {
-    "zh": "矿脉蜂配霜晶蜂，每代 5% 出晶石蜂，前提是蜂箱四格内摆石英矿石。喜温度 1、湿度 1。产晶石蜂巢。离心得quartz。",
+    "zh": "矿脉蜂配霜晶蜂，每代 5% 出晶石蜂，前提是蜂箱四格内摆石英矿石。喜温度 1、湿度 1。产晶石蜂巢。离心得石英。",
     "en": "Cross lodekin bees with frost bees: 5% per generation, needs quartz ore within four blocks. Prefers temperature 1, humidity 1. Makes comb crystal. Spins into quartz."
    },
    "tasks": [
@@ -353,7 +353,7 @@
     "en": "Kaolin Bees"
    },
    "desc": {
-    "zh": "岩心蜂配沼泽蜂，每代 8% 出陶土蜂。喜温度 2、湿度 2。产陶土蜂巢。离心得clay。",
+    "zh": "岩心蜂配沼泽蜂，每代 8% 出陶土蜂。喜温度 2、湿度 2。产陶土蜂巢。离心得黏土。",
     "en": "Cross stonecore bees with marsh bees: 8% per generation. Prefers temperature 2, humidity 2. Makes comb kaolin. Spins into clay."
    },
    "tasks": [
@@ -386,7 +386,7 @@
     "en": "Limecrust Bees"
    },
    "desc": {
-    "zh": "岩心蜂配林荫蜂，每代 8% 出灰岩蜂。喜温度 2、湿度 1。产灰岩蜂巢。离心得limestone。",
+    "zh": "岩心蜂配林荫蜂，每代 8% 出灰岩蜂。喜温度 2、湿度 1。产灰岩蜂巢。离心得石灰岩。",
     "en": "Cross stonecore bees with shade bees: 8% per generation. Prefers temperature 2, humidity 1. Makes comb chalk. Spins into limestone."
    },
    "tasks": [
@@ -452,7 +452,7 @@
     "en": "Kilnfire Bees"
    },
    "desc": {
-    "zh": "余烬蜂配琥珀蜂，每代 6% 出窑火蜂。喜温度 3、湿度 0。产窑火蜂巢。离心得charcoal。",
+    "zh": "余烬蜂配琥珀蜂，每代 6% 出窑火蜂。喜温度 3、湿度 0。产窑火蜂巢。离心得木炭。",
     "en": "Cross cinder bees with amber bees: 6% per generation. Prefers temperature 3, humidity 0. Makes comb kiln. Spins into charcoal."
    },
    "tasks": [
