@@ -88,3 +88,33 @@ fn override_preserves_partial_shapes_for_pen_fence_and_cables() {
     w.set_block(p.neighbor(mw_world::Face::PosX), red_trunk);
     assert!(t.walk_boxes(&w, p).as_slice().len() > red_solo.len());
 }
+
+#[test]
+fn utility_furnaces_keep_their_recessed_tops_in_server_collision() {
+    let items = mw_sandbox::builtin().unwrap().0;
+    let names = ["base:air", "base:blast_furnace", "base:smoker"].map(String::from);
+    let table = BlockTable::build(&names, &items).unwrap();
+    let mut world = mw_world::World::new();
+    world.insert_chunk(mw_world::ChunkPos::new(0, 0, 0), mw_world::Chunk::default());
+    let p = mw_world::BlockPos::new(4, 4, 4);
+    // 默认造型的顶盖分别从四边缩进 2/16、3/16 格，服务端盒子用 1/32 格。
+    for (name, count, inset, height) in
+        [("base:blast_furnace", 10, 4, 28), ("base:smoker", 9, 6, 26)]
+    {
+        let id = table.id(name).unwrap();
+        world.set_block(p, id);
+        let boxes = table.walk_boxes(&world, p);
+        let solo = boxes.as_slice();
+        assert_eq!(solo.len(), count, "{name}");
+        let lid = Aabb::new([inset, height, inset], [32 - inset, 32, 32 - inset]);
+        assert!(solo.contains(&lid), "{name}");
+        assert!(solo.iter().all(|b| b.max[1] <= height || *b == lid));
+        for face in mw_world::Face::ALL {
+            world.set_block(p.neighbor(face), id);
+        }
+        assert_eq!(table.walk_boxes(&world, p).as_slice(), solo, "{name}");
+        for face in mw_world::Face::ALL {
+            world.set_block(p.neighbor(face), AIR);
+        }
+    }
+}
