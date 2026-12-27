@@ -1,9 +1,10 @@
 //! “机器产出”条件：定时读自家机器做完的批次，记成 `made:<物品>` 和 `made_fluid:<流体>` 计数。
+//! 整厂出货与多方块成形同一套归属，见 `built`。
 //!
 //! 机器记在最后放置或操作它的玩家名下，跟着那个人的队伍走；没记到人时看所在地块的队伍，
 //! 再不然全服只有一队在线就记给它。只读工厂，不改结算。
 
-use super::{team_key, TEAM_BIT};
+use super::{built, team_key, TEAM_BIT};
 use crate::authority::command::AuthorityCommand;
 use crate::authority::state::AuthorityState;
 use mw_packs::quests::{Book, Event};
@@ -21,7 +22,7 @@ const PER_STEP: usize = 512;
 const TOUCHED: usize = 4096;
 
 /// 维度键名加方块坐标。
-type Spot = (String, [mw_coord::Coord; 3]);
+pub(super) type Spot = (String, [mw_coord::Coord; 3]);
 
 #[derive(Default)]
 pub(in crate::authority) struct Made {
@@ -33,13 +34,15 @@ pub(in crate::authority) struct Made {
     seen: BTreeMap<Spot, u64>,
     /// 各维度下次读的时钟和接着读的位置。
     turns: BTreeMap<String, (u64, Option<BlockPos>)>,
+    built: built::Built,
 }
 
 impl Made {
     pub(super) fn watch(&mut self, book: &Book) {
         self.wanted = (book.to_layer().quests.iter())
             .flat_map(|q| &q.tasks)
-            .any(|t| t.key().starts_with("signal made"));
+            .map(|t| t.key())
+            .any(|k| k.starts_with("signal made") || built::watches(&k));
     }
 
     pub(super) fn load(&mut self, store: &mut dyn StateStore) -> anyhow::Result<()> {
@@ -47,7 +50,18 @@ impl Made {
             let list: Vec<(Spot, u64)> = serde_json::from_slice(&bytes)?;
             self.owners = list.into_iter().collect();
         }
-        Ok(())
+        self.built.load(store)
+    }
+
+    /// 这个位置刚被人放过或操作过：归属记给那个人。
+    pub(super) fn claim(&mut self, spot: &Spot) {
+        if let Some(player) = self.touched.remove(spot) {
+            self.owners.insert(spot.clone(), player);
+        }
+    }
+
+    pub(super) fn built(&mut self) -> &mut built::Built {
+        &mut self.built
     }
 
     pub(super) fn save(&self, store: &mut dyn StateStore) -> anyhow::Result<()> {
@@ -55,7 +69,7 @@ impl Made {
             let list: Vec<(&Spot, &u64)> = self.owners.iter().collect();
             store.write_state(OWNERS, &serde_json::to_vec(&list)?)?;
         }
-        Ok(())
+        self.built.save(store)
     }
 }
 
@@ -88,6 +102,7 @@ pub(in crate::authority) fn sample(st: &mut AuthorityState) {
     if now < next {
         return;
     }
+    built::sample(st, &dim, now);
     let Some(factory) = st.factory.as_ref() else {
         return;
     };
@@ -99,10 +114,8 @@ pub(in crate::authority) fn sample(st: &mut AuthorityState) {
         .insert(dim.clone(), (now + EVERY_MS, cursor));
     for machine in read {
         let spot = (dim.clone(), [machine.pos.x, machine.pos.y, machine.pos.z]);
+        st.quest.made.claim(&spot);
         let made = &mut st.quest.made;
-        if let Some(player) = made.touched.remove(&spot) {
-            made.owners.insert(spot.clone(), player);
-        }
         // 第一次见到或换了一台机器时只记底数。
         let had = made.seen.insert(spot.clone(), machine.done);
         let Some(batches) = had.and_then(|h| machine.done.checked_sub(h)) else {
@@ -134,8 +147,8 @@ pub(in crate::authority) fn sample(st: &mut AuthorityState) {
     }
 }
 
-/// 这台机器的产量记给谁；认不出归属时为空。
-fn owner_team(st: &mut AuthorityState, spot: &Spot, pos: BlockPos) -> Option<u64> {
+/// 这个位置的产出记给谁；认不出归属时为空。
+pub(super) fn owner_team(st: &mut AuthorityState, spot: &Spot, pos: BlockPos) -> Option<u64> {
     if let Some(&player) = st.quest.made.owners.get(spot) {
         return Some(team_key(st, PlayerId(player)));
     }

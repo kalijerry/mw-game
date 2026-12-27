@@ -14583,6 +14583,17 @@
       "render": "cutout",
       "texture": "dry_bush"
     },
+    "base:dry_quencher": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dry_quencher"
+    },
     "base:dry_store_controller_t6": {
       "emission": 0.35,
       "faces": {
@@ -14928,6 +14939,24 @@
         "front": "tech_hull_machine_screen_gold",
         "side": "tech_hull_machine_screen_gold",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:energy_cluster_crystal": {
+      "faces": {
+        "all": "energy_cluster_crystal"
+      },
+      "model": "faces"
+    },
+    "base:energy_cluster_slag": {
+      "faces": {
+        "all": "energy_cluster_slag"
+      },
+      "model": "faces"
+    },
+    "base:energy_cluster_tundra": {
+      "faces": {
+        "all": "energy_cluster_tundra"
       },
       "model": "faces"
     },
@@ -18026,6 +18055,17 @@
       },
       "model": "faces",
       "rig": "gas_triple"
+    },
+    "base:gas_scrubber": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gas_scrubber"
     },
     "base:gas_vent": {
       "model": "cross",
@@ -23053,6 +23093,18 @@
       },
       "model": "faces"
     },
+    "base:ore_reef_crystal": {
+      "faces": {
+        "all": "outcrop_reef_crystal"
+      },
+      "model": "faces"
+    },
+    "base:ore_reef_slag": {
+      "faces": {
+        "all": "outcrop_reef_slag"
+      },
+      "model": "faces"
+    },
     "base:ore_root_0": {
       "faces": {
         "all": "ore_root_0"
@@ -26860,6 +26912,17 @@
       },
       "model": "faces",
       "rig": "quay_crane"
+    },
+    "base:quench_tower": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "quench_tower"
     },
     "base:quest_observe_station": {
       "emission": 0.35,
@@ -45783,6 +45846,17 @@
       },
       "render": "cutout"
     },
+    "base:sinter_machine": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sinter_machine"
+    },
     "base:skep": {
       "faces": {
         "down": "skep_side",
@@ -52779,6 +52853,13 @@
     "base:voyage_console_near": {
       "faces": {
         "all": "voyage_console_near"
+      },
+      "model": "faces",
+      "rig": "voyage_console"
+    },
+    "base:voyage_console_reef": {
+      "faces": {
+        "all": "voyage_console_reef"
       },
       "model": "faces",
       "rig": "voyage_console"

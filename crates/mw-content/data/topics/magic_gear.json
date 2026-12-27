@@ -1,0 +1,19 @@
+{
+  "retired": [
+    "module_fell",
+    "module_save",
+    "module_yield",
+    "module_smelt",
+    "module_precise",
+    "module_mend",
+    "module_survey",
+    "charm_sensor",
+    "mortar_pestle",
+    "wand_shaft_wood",
+    "bag_linked"
+  ],
+  "unbuilt": [
+    "merge_table",
+    "lathe_wand"
+  ]
+}

@@ -19,7 +19,7 @@ const WILD: &str = "\
     specialty_reef_tundra specialty_realm_1 specialty_realm_2 specialty_realm_3 \
     specialty_realm_4 specialty_realm_5 specialty_realm_6 \
     ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver ore_titanium \
-    ore_iridium geothermal_vent \
+    ore_iridium ore_reef_crystal ore_reef_slag geothermal_vent \
     hot_steel cooling_steel \
 ";
 
@@ -72,6 +72,9 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "silica_brick",
         "magnesia",
         "magnesia_brick",
+        // 熄焦、烧结也是流体配方，见同一个测试。
+        "hot_coke",
+        "sinter",
         // 单晶叶片线的中间料：铸造厂与化工控制器按流体配方产出。
         "nickel_master_alloy",
         "superalloy_ingot",

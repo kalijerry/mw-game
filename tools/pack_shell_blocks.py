@@ -57,18 +57,19 @@ WARP_KEYS = ("warp_gate_core", "gravity_press", "gravity_anchor", "gravity_ancho
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 
-def retired_magic():
-    """Magic keys removed from the game; their blocks are no longer registered."""
-    source = (CONTENT / "src/shard_items/retired/magic.rs").read_text(encoding="utf-8")
-    body = re.search(r"const MAGIC: &\[&str\] = &\[(.*?)\n\];", source, re.S).group(1)
-    return set(re.findall(r'"([a-z0-9_]+)"', body))
+def unbuilt_topics():
+    """Keys that `data/topics/` retires together with their blocks."""
+    found = set()
+    for path in sorted((CONTENT / "data/topics").glob("*.json")):
+        found.update(json.loads(path.read_text(encoding="utf-8")).get("unbuilt", []))
+    return found
 
 
 def extra_blocks():
     """Placeholder cubes of the endgame and magic tables (registration order: endgame, then magic)."""
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
     out = {}
-    gone = retired("ENDGAME") | retired_magic()
+    gone = retired("ENDGAME") | unbuilt_topics()
     for name, tex in (("ENDGAME_GROUPS", "cooling_rack"), ("MAGIC_GROUPS", "assembler")):
         for group in table(source, name):
             shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
