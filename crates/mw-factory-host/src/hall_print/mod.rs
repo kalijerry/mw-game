@@ -30,12 +30,14 @@ mod nano;
 mod nuclear_aux;
 mod pack;
 mod pack_shop;
+mod paper;
 mod pcb_hall;
 mod pcb_shop;
 mod refinery;
 mod steel;
 mod textile;
 mod warehouse;
+mod welding;
 mod works;
 
 pub use list::HALL_PRINTS;
@@ -270,6 +272,15 @@ mod tests {
             assert!(!layout.contains_key(&print.terminal), "{}", print.id);
             let way_in = |n: &&str| n.contains("door") || *n == "air_shower";
             assert!(layout.values().any(way_in), "{}", print.id);
+        }
+    }
+
+    /// 放在单元测试里：PR 的基本检查只跑单元测试，新厂房漏了图纸要在合入前拦下。
+    #[test]
+    fn every_plant_has_a_print() {
+        for terminal in (0..).map_while(crate::plants::terminal_block) {
+            let drawn = HALL_PRINTS.iter().any(|p| p.terminal_block == terminal);
+            assert!(drawn, "{terminal} 没有厂房图纸");
         }
     }
 }
