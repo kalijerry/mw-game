@@ -84,7 +84,19 @@ fn home_stage_reaches_tier5_and_voyage_inputs_without_smuggling() {
 #[test]
 fn vault_stage_unlocks_vault_network_but_not_far_tungsten() {
     let (items, recipes) = mw_content::default_items().unwrap();
-    let have = reach(&items, &recipes, &[HOME_RAW, VAULT_RAW]);
+    // 成品芯片由封装厂的厂房工序出，配方表里没有，这里当原料给；自动下单的部件要用它。
+    let have = reach(&items, &recipes, &[HOME_RAW, VAULT_RAW, "ic_g2"]);
+    let without_chip = reach(&items, &recipes, &[HOME_RAW, VAULT_RAW]);
+    assert_all(
+        &without_chip,
+        &["vault_term", "vault_term_craft", "vault_disk_4"],
+        "没有封装厂时的存取",
+    );
+    assert_none(
+        &without_chip,
+        &["vault_term_card", "vault_assembler", "vault_port_feed"],
+        "没有封装厂时的自动下单",
+    );
     assert_all(
         &have,
         &[
@@ -94,7 +106,11 @@ fn vault_stage_unlocks_vault_network_but_not_far_tungsten() {
             "vault_term",
             "vault_term_craft",
             "vault_disk_4",
+            "vault_term_card",
             "vault_assembler",
+            "vault_port_feed",
+            "vault_rcard_asm",
+            "vault_rcard_proc",
             "order_terminal_t1",
         ],
         "库网阶段",
