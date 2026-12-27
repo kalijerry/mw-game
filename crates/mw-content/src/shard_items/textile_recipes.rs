@@ -7,6 +7,27 @@ use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
+/// 本线新增的物品：键、中文名、颜色。
+const ITEMS: [(&str, &str, u32); 6] = [
+    ("retted_fiber", "沤制纤维", 0xB0_96_66),
+    ("fine_yarn", "细纱", 0xF2_EF_DE),
+    ("canvas", "帆布", 0xC8_B0_90),
+    ("filter_cloth", "滤布", 0xB9_C8_C2),
+    ("insulating_tape", "绝缘带", 0x43_43_43),
+    ("drive_belt", "传动带", 0x6B_44_2E),
+];
+
+/// 物品行，接在分片物品之后。
+pub(super) fn item_rows() -> Vec<Value> {
+    ITEMS
+        .iter()
+        .map(|&(key, name, color)| {
+            json!({"key": key, "name": name, "category": "material",
+                   "max_stack": super::DEFAULT_STACK, "color": color})
+        })
+        .collect()
+}
+
 /// 单料机器配方：标签、工位、投入、产出、工时（毫秒）。
 type Single = (
     &'static str,
