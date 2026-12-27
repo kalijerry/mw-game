@@ -14,6 +14,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod dig;
+mod probe;
+pub use probe::Survey;
 mod run;
 mod save;
 mod view;
@@ -36,12 +38,15 @@ const KINDS: [(&str, bool, bool); 3] = [
 ];
 
 /// 矿井设备，下标即 [`mw_mine::Services`] 里的顺序。
-const GEAR: [&str; 4] = [
+const GEAR: [&str; 5] = [
     "base:mine_fan",
     "base:mine_pump",
     "base:mine_hoist",
     "base:mine_crusher",
+    "base:mine_probe",
 ];
+/// 探矿钻在 [`GEAR`] 里的下标。
+const PROBE: usize = 4;
 
 /// 世界里所有传送带、机械臂与采石机。
 pub struct Conveyor {

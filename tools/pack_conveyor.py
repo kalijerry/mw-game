@@ -36,6 +36,10 @@ def _gear():
                     ([7, 5, 12], [9, 8, 16], "coal_block"), ([7, 5, 0], [9, 8, 4], "coal_block")]
     hoist = frame + [([2, 13, 6], [14, 15, 10], "planks"), ([5, 9, 5], [11, 13, 11], "iron_block"),
                      ([7, 3, 7], [9, 9, 9], "coal_block"), ([4, 3, 4], [12, 6, 12], "planks")]
+    # A derrick with a thin bit running down through the floor.
+    probe = [([x, 0, z], [x + 2, 12, z + 2], "iron_block") for x in (2, 12) for z in (2, 12)]
+    probe += [([2, 12, 2], [14, 14, 14], "planks"), ([6, 14, 6], [10, 16, 10], "iron_block"),
+              ([7, 0, 7], [9, 12, 9], "coal_block")]
     # Two toothed rolls under a hopper.
     crusher = frame + [([0, 13, 0], [16, 16, 3], "planks"), ([0, 13, 13], [16, 16, 16], "planks"),
                        ([3, 6, 3], [7, 11, 13], "coal_block"), ([9, 6, 3], [13, 11, 13], "coal_block"),
@@ -44,7 +48,8 @@ def _gear():
                    "faces": {"all": "iron_block"},
                    "parts": {"boxes": [{"from": a, "to": b, "faces": {"all": t}} for a, b, t in boxes]}}
             for name, boxes in (("mine_fan", fan), ("mine_pump", pump), ("mine_hoist", hoist),
-                                ("mine_crusher", crusher))}
+                                ("mine_crusher", crusher),
+                                ("mine_probe", probe))}
 
 
 def conveyor_models():

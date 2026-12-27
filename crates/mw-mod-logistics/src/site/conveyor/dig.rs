@@ -37,6 +37,8 @@ const DEEP_ONLY: [(&str, &str); 3] = [
     ("base:ore_silver", "ore_silver"),
     ("base:ore_gold", "ore_gold"),
 ];
+/// 矿根方块 `ore_root_0` 起的个数。
+const ROOTS: u8 = 12;
 /// 充填料与爆破药包的物品键。
 const BACKFILL: &str = "backfill";
 const CHARGE: &str = "mining_charge";
@@ -49,8 +51,10 @@ const REACH: mw_world::Coord = 2;
 #[derive(Default)]
 pub(super) struct Ground {
     open: BTreeMap<BlockId, &'static str>,
-    deep: BTreeMap<BlockId, &'static str>,
+    pub(super) deep: BTreeMap<BlockId, &'static str>,
     fill: Option<BlockId>,
+    /// 各种矿根，只给探矿钻认。
+    pub(super) roots: std::collections::BTreeSet<BlockId>,
 }
 
 impl Ground {
@@ -61,6 +65,9 @@ impl Ground {
             open: GROUND.iter().filter_map(find).collect(),
             deep: ores.chain(&DEEP_ONLY).filter_map(find).collect(),
             fill: registry.lookup("base:stone"),
+            roots: (0..ROOTS)
+                .filter_map(|i| registry.lookup(&format!("base:ore_root_{i}")))
+                .collect(),
         }
     }
 }
