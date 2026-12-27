@@ -42,7 +42,8 @@ fn frontier_and_standard_stages_and_parity() {
     let sites = fr_names.iter().position(|&n| n == "sites").unwrap();
     let sup = fr_names.iter().position(|&n| n == "support").unwrap();
     assert_eq!(sites, spec + 1);
-    assert_eq!(sup, sites + 1);
+    assert_eq!(fr_names[sites + 1], "realm");
+    assert_eq!(sup, sites + 2);
     assert!(!fr_names.contains(&"hamlets"));
 
     // 双端共享的实测站点区块（seed=2026）；锁定 standard 与 frontier 摘要以验证与单机逐位一致。

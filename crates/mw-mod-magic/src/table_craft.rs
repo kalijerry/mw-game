@@ -72,6 +72,14 @@ pub const INFUSION_RECIPES: &[InfusionRecipe] = &[
     infusion_industry::CATALYST,
     infusion_gear::INFUSED_STEEL,
     infusion_gear::DECAY_STEEL,
+    InfusionRecipe {
+        id: "infusion_frame_t1",
+        count: 2,
+        main: "infusion_pattern",
+        sides: &[("rod_bronze", 2)],
+        stability: 50,
+        need: &[(Essence::Cast, 20)],
+    },
 ];
 
 /// 台上最多放几件：主材加八个副底座。
