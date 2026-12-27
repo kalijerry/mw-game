@@ -79,6 +79,14 @@
    "free": "wind"
   },
   {
+   "block": "base:geothermal_well_t1",
+   "tier": 1,
+   "width": 1,
+   "max_output": 30,
+   "priority": 1,
+   "free": "heat:10/1"
+  },
+  {
    "block": "base:hand_crank_t0",
    "tier": 0,
    "width": 1,
@@ -374,6 +382,7 @@
    }
   }
  ],
+ "heat_sources": ["base:lava", "base:lava_flow1", "base:lava_flow2", "base:lava_flow3", "base:lava_flow4", "base:lava_flow5", "base:lava_flow6", "base:lava_flow7"],
  "liquids": [
   "base:water",
   "base:water_flow1",

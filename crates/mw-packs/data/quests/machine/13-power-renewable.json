@@ -168,6 +168,37 @@
       ]
     },
     {
+      "id": "machine:geothermal",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "地热井",
+        "en": "Geothermal well"
+      },
+      "desc": {
+        "zh": "旁边每格熔岩出 10 单位，三格封顶 30。昼夜风雨都不影响，代价是要把熔岩引过去。",
+        "en": "Each lava cell beside it gives 10, capped at 30 with three. Steady through night and calm, but you have to bring the lava to it."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:metal_waterwheel"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "geothermal_well_t1"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
       "id": "machine:water_pump",
       "chapter": "machine:power_renewable",
       "title": {

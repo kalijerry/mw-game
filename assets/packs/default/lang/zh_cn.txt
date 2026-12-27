@@ -1835,6 +1835,7 @@ play.factory.reactor_unsheltered = 限功率四分之一：需要封闭、排风
 play.factory.source.covered = 头顶有东西挡着，上方要一直空到天上
 play.factory.source.lull = 现在没有风或日光
 play.factory.source.no_flow = 旁边没有流动的水
+play.factory.source.no_heat = 旁边没有熔岩
 play.factory.source.no_fuel = 没有燃料
 play.factory.source.unused = 没有机器在用它的电
 play.factory.plant.no_water = 没有水：检查水管和水罐
