@@ -3,7 +3,7 @@
 //! 保留参数：`--seed N`、`--out 报告.md`、`--until 里程碑`、`--need 里程碑`、`--plan 物品`、`--save 目录`、`--loud`。
 //! 新增参数：`--seeds default|s1,s2,...`、`--retries N`、`--min-pass-rate R`、`--min-first-try-rate R`、
 //! `--json-out 文件.json`、`--aggregate-dir 目录`。
-//! `--rate N` 限定最多 N 倍速（默认不限）。
+//! `--rate N` 限定最多 N 倍速（默认不限）；`--know-all` 直接读世界数据找料。
 //! `--mode factory` 走工业八时代里程碑；`--mode base` 走纯底座（零玩法包）四幕主线试玩；`--resume` 配合 `--save` 从检查点续跑。
 
 mod cli;
@@ -98,6 +98,7 @@ fn run_attempt(
     };
     bot.diary.loud = opts.loud;
     bot.set_rate(opts.rate);
+    bot.sense.all = opts.know_all;
     let target = default_target(opts);
     let run_clock = Instant::now();
     let mut start_idx = if opts.resume { load_checkpoint(dir) } else { 0 };

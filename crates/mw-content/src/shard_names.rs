@@ -1,6 +1,6 @@
 //! 工业与电力分片物品、机器壳的中文显示名。
 //!
-//! 名称表 `data/names-zh.json` 以物品键（不含 `base:` 前缀）为键。名称来自内容登记册的条目名，
+//! 名称表 `data/names-zh.json`（新名字写 `data/topics/` 的主题文件）以物品键（不含 `base:` 前缀）为键。名称来自内容登记册的条目名，
 //! 同名的多件物品（材料系列、档位）已加材料或档位限定词，保证显示名彼此不同。
 
 use std::{collections::BTreeMap, sync::OnceLock};
@@ -9,7 +9,18 @@ const NAMES_JSON: &str = include_str!("../data/names-zh.json");
 
 fn table() -> &'static BTreeMap<String, String> {
     static TABLE: OnceLock<BTreeMap<String, String>> = OnceLock::new();
-    TABLE.get_or_init(|| serde_json::from_str(NAMES_JSON).expect("names-zh.json 格式固定"))
+    TABLE.get_or_init(|| {
+        let mut table: BTreeMap<String, String> =
+            serde_json::from_str(NAMES_JSON).expect("names-zh.json 格式固定");
+        for (key, name) in &crate::topics::all().names {
+            let old = table.insert(key.clone(), name.clone());
+            assert!(
+                old.is_none(),
+                "名称键 {key} 在 names-zh.json 和主题文件里重复"
+            );
+        }
+        table
+    })
 }
 
 /// 按物品键查中文显示名；表里没有时返回 `None`，调用方沿用键。
