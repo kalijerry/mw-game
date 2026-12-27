@@ -16,37 +16,6 @@
  ],
  "quests": [
   {
-   "id": "machine:tx_vat",
-   "chapter": "machine:textile",
-   "title": {
-    "zh": "沤麻的槽",
-    "en": "A retting vat"
-   },
-   "desc": {
-    "zh": "纤维在浸制槽里沤过才纺得出细纱，落下的短纤能做纸。",
-    "en": "Fiber is soaked before fine spinning; the short ends make pulp."
-   },
-   "pos": [
-    0,
-    0
-   ],
-   "requires": [],
-   "tasks": [
-    {
-     "type": "place",
-     "block": "tanning_vat",
-     "count": 1
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "fiber",
-     "count": 16
-    }
-   ]
-  },
-  {
    "id": "machine:tx_ret",
    "chapter": "machine:textile",
    "title": {
@@ -60,9 +29,6 @@
    "pos": [
     1,
     0
-   ],
-   "requires": [
-    "machine:tx_vat"
    ],
    "tasks": [
     {
@@ -169,9 +135,6 @@
    "pos": [
     2,
     1
-   ],
-   "requires": [
-    "machine:tx_vat"
    ],
    "tasks": [
     {

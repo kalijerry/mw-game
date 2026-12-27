@@ -7,7 +7,7 @@
 | machine:waste_flare | 副产火炬 | machine:reactor | 放置 flare_t3 ×1 | pipe ×8 |
 | machine:waste_coolant | 惰性废液回收 | machine:reactor | 机器产出 coolant 4000 毫升 | pipe ×8 |
 | machine:waste_coolant_line | 冷却液自给 | machine:waste_coolant | 机器产出 coolant 32000 毫升 | iron_tube ×8 |
-| machine:waste_milk | 鲜奶浓缩 | machine:reactor | 机器产出 nutrient 4000 毫升 | bran ×8 |
+| machine:waste_milk | 鲜奶浓缩 | machine:reactor | 机器产出 nutrient 4000 毫升，用fresh_milk | bran ×8 |
 | machine:waste_coke | 另一条路：焦化 | machine:waste_flare | 持有 coke ×32 | coke ×8 |
 | machine:waste_scrap | 塑料边角 | machine:reactor | 持有 plastic_scrap ×16 | plastic_scrap ×4 |
 | machine:waste_wax | 蜡油出塔 | machine:waste_flare | 机器产出 wax_oil 4000 毫升 | iron_tube ×8 |

@@ -1,13 +1,12 @@
 # 纺织与工业用布（machine:textile）
 
-共 12 个任务。本文件由任务数据生成，不要手改。
+共 11 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
-| machine:tx_vat | 沤麻的槽 |  | 放置 鞣皮缸 ×1 | 植物纤维 ×16 |
-| machine:tx_ret | 第一批熟纤维 | machine:tx_vat | 机器产出 沤制纤维 ×32 | 植物纤维 ×16 |
+| machine:tx_ret | 第一批熟纤维 |  | 机器产出 沤制纤维 ×32 | 植物纤维 ×16 |
 | machine:tx_spin | 纺细纱 | machine:tx_ret | 放置 spinner ×1；机器产出 细纱 ×16 | 沤制纤维 ×8 |
-| machine:tx_filter | 给布上浆 | machine:tx_vat | 机器产出 滤布 ×8 | cloth ×4 |
+| machine:tx_filter | 给布上浆 |  | 机器产出 滤布 ×8 | cloth ×4 |
 | machine:tx_canvas | 密织帆布 | machine:tx_spin | 放置 loom ×1；持有 帆布 ×8 | 细纱 ×8 |
 | machine:tx_separator | 滤布做隔膜 | machine:tx_filter | 机器产出 separator_film ×12 | 滤布 ×4 |
 | machine:tx_tape | 缠线的绝缘带 | machine:tx_spin | 机器产出 绝缘带 ×16 | 细纱 ×8 |
