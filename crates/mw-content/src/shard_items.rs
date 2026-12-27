@@ -1,5 +1,4 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
-//!
 //! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
 use std::collections::BTreeSet;
@@ -36,12 +35,14 @@ mod fuel_recipes;
 mod gear_parts;
 mod groups;
 mod hand_recipes;
+mod iron_age_recipes;
 mod lab_recipes;
 mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod plain_recipes;
+mod platinum_recipes;
 mod polymer_recipes;
 mod recycle_recipes;
 mod refine_items;
@@ -124,9 +125,7 @@ pub fn item_key(id: &str) -> &str {
 }
 
 /// 读取 `groups` 中的分片，把 `item` 条目追加为物品行，把能解析的配方追加为配方行。
-///
-/// `known` 是追加前已登记的物品表，用来判断配方引用是否可解析。条目接在 `catalog` 尾部，
-/// 顺序为分组顺序、组内条目顺序，已有编号不变。物品键与已有物品重复时返回错误。
+/// `known` 是追加前已登记的物品表，用来判断配方引用是否可解析。条目接在 `catalog` 尾部，顺序为分组顺序、组内条目顺序，已有编号不变。物品键与已有物品重复时返回错误。
 pub fn append_shard_items(
     catalog: &mut Catalog,
     known: &ItemRegistry,
@@ -259,6 +258,7 @@ pub fn append_shard_items(
     recipes.extend(plain_recipes::plain_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
+    platinum_recipes::apply(&mut recipes, &all_known);
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

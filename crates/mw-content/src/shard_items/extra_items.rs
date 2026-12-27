@@ -12,7 +12,8 @@ mod superalloy;
 
 use super::polymer_recipes::polymer_item_rows;
 use super::{
-    cooler::hot_item_rows, mix_recipes::mix_item_rows, refine_items::push_refine_items, ShardReport,
+    cooler::hot_item_rows, mix_recipes::mix_item_rows, platinum_recipes,
+    refine_items::push_refine_items, ShardReport,
 };
 
 /// 追加热锭与混合粉物品行，并记入 `report`。`shell_keys` 是已追加物品键的集合，用来避免重复。
@@ -40,8 +41,9 @@ pub(super) fn push_extra_items(
             }
         }
     }
-    for row in super::workbench::acid_recipes::acid_item_rows()
+    for row in platinum_recipes::item_rows()
         .into_iter()
+        .chain(super::workbench::acid_recipes::acid_item_rows())
         .chain(super::bee_combs::comb_item_rows())
         .chain(super::workbench::coke_recipes::item_rows())
         .chain(super::lab_recipes::sample_item_rows())

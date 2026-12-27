@@ -65,3 +65,17 @@ fn clicking_respects_slot_kind_and_round_trips_in_the_player_file() {
     let back = player_from_json(&reg, &player_to_json(&reg, &p)).unwrap();
     assert_eq!(back, p);
 }
+
+#[test]
+fn a_magnet_ring_widens_pickup() {
+    let reg = ItemRegistry::from_json(
+        r#"{"items":[{"key":"base:trinket_magnet_ring_2","name":"吸取戒指","category":"material","max_stack":1}]}"#,
+    )
+    .unwrap();
+    let mut p = PlayerInv::new();
+    assert_eq!(p.max_magnet_radius(&reg, false, [false; 4]), 0);
+    p.inv
+        .set(0, Some(one(&reg, "base:trinket_magnet_ring_2", 1)));
+    assert!(p.wear_trinket(&reg, 0));
+    assert_eq!(p.max_magnet_radius(&reg, false, [false; 4]), 8);
+}

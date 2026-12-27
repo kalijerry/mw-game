@@ -2,7 +2,7 @@
 //!
 //! - 锡、锌、镍矿石直接出锭；铝土矿在混合机溶出后，铝酸钠浆在这里焙烧成氧化铝；
 //! - 铅、金、铬、银矿方块（`base:ore_{lead,gold,chromium,silver}`）现已在 S02 对齐收口；
-//!   暂保留炉渣/尾砂/铅锭离心兼容路径直到 S04/S08 切换；铂（`platinum`）按决策 0014 D5 暂留镍锭阳极泥副产；
+//!   暂保留炉渣/尾砂/铅锭离心兼容路径直到 S04/S08 切换；铂族从铜电解阳极泥分离（见 `platinum_recipes`）；
 //! - 金、铅、银的矿石块（富集台的进料）从尾砂、炉渣和铅锭里分出来；
 //! - 煤、硫、石英、树脂藤经压碎机出粉；石英另可熔成晶锭，树脂粉可压成管料和板料。
 //!
@@ -112,7 +112,6 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("centrifuge_t2", "tailings", 4, "ingot_gold", 4000),
     ("separator_t3", "slag", 4, "ingot_chromium", 5000),
     ("separator_t3", "ingot_lead", 4, "ingot_silver", 5000),
-    ("centrifuge_t2", "ingot_nickel", 8, "ingot_platinum", 8000),
     // 浸矿菌剩下的渣焙成炉渣，接着走炉渣那条回收。
     ("furnace_t2", "leach_residue", 2, "slag", 4000),
     ("crusher", "coal", 1, "powder_coal", 2000),
