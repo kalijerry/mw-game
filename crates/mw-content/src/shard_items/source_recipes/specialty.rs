@@ -20,7 +20,7 @@ const RECIPES: &[(&str, &str, u32, &str, u32)] = &[
     ("tannin_bark", "press", 3, "insulation_layer", 1),
     ("latex_gourd", "centrifuge_t2", 3, "powder_rubber", 2),
     ("wax_berry", "furnace", 3, "candle", 2),
-    ("birch_curl", "former_t1", 4, "insulator", 2),
+    ("birch_curl", "furnace", 4, "ash_glaze", 2),
     ("gilt_fungus", "crusher", 2, "fertilizer_rich", 1),
 ];
 

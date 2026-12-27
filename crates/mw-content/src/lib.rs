@@ -58,6 +58,7 @@ mod extraction_items;
 mod fluids;
 mod gate_items;
 mod giant_items;
+mod gridworks_items;
 pub mod logistics_blocks;
 mod nanocarbon_items;
 mod optics_items;
