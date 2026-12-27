@@ -224,7 +224,7 @@ impl CableMap {
 
     /// Whether `block` turns, passes on or turns rotation.
     pub fn is_drive_part(&self, block: BlockId) -> bool {
-        self.drives.kinds.contains_key(&block)
+        self.drives.kinds.contains_key(&block) || self.motors.is_part(block)
     }
 
     /// Register a source that drives one touching machine without a cable.

@@ -76,6 +76,9 @@ pub struct PlayerConfig {
     pub sand: SurfaceFeel,
     pub mud: SurfaceFeel,
     pub snow: SurfaceFeel,
+    /// 两档路面：只走得快，起步刹车和平地一样。
+    pub road: SurfaceFeel,
+    pub paved_road: SurfaceFeel,
     /// 玩家脚底与支撑面配对时的默认材质参数。
     pub player_material: MaterialDef,
     /// 启动时冻结的只读物理注册表（底座默认材质 + 玩法包声明）。
@@ -166,6 +169,8 @@ impl Default for PlayerConfig {
             sand: feel(0.8, 1.6, 0.85),
             mud: feel(0.7, 2.0, 0.75),
             snow: feel(0.85, 1.2, 0.9),
+            road: feel(1.0, 1.0, 1.25),
+            paved_road: feel(1.0, 1.0, 1.45),
             player_material: MaterialDef {
                 static_friction: 0.98,
                 kinetic_friction: 0.98,
@@ -226,6 +231,8 @@ impl PlayerConfig {
             Surface::Sand => self.sand,
             Surface::Mud => self.mud,
             Surface::Snow => self.snow,
+            Surface::Road => self.road,
+            Surface::PavedRoad => self.paved_road,
         }
     }
 

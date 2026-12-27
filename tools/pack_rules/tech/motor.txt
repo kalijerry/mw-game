@@ -1,0 +1,7 @@
+annealing_furnace | brass machine flame amber
+lamination_punch | hull machine press steel
+enamel_tower | hull machine pipe copper
+vacuum_impregnator | hull shell bucket amber
+motor_test_bench | hull machine needle gold
+magnetic_separator | pearl machine branch water
+motor_unit|motor_unit_low_loss|motor_unit_heat|motor_unit_furnace | hull pedestal gear copper
