@@ -1,6 +1,6 @@
 //! 工厂控制器窗口的「暮锻曜仪」工控视图层（零裸 `egui::Window`）。
 
-use super::{ItemNames, Panel};
+use super::{editor, ItemNames, Panel};
 use crate::gameui::GameUi;
 use crate::voxel_ui::external_chrome::{
     c32, code_well_frame, console_button, segmented_pair, show_console_modal, status_strip, BtnTone,
@@ -70,15 +70,10 @@ impl Panel {
                 .max_height(112.0)
                 .show(ui, |ui| {
                     for d in &mut self.devices {
-                        let empty_warn = d.label.trim().is_empty() && !missing.is_empty();
+                        let empty_warn = d.draft().is_empty() && !missing.is_empty();
                         ui.horizontal(|ui| {
-                            let edit = ui.add(
-                                egui::TextEdit::singleline(&mut d.label)
-                                    .char_limit(mw_program::MAX_LABEL)
-                                    .hint_text(tr("ui.controller.name_hint"))
-                                    .desired_width(156.0),
-                            );
-                            if edit.changed() {
+                            let id = egui::Id::new(("ctl_name", self.generation, self.pos, d.at));
+                            if editor::edit(ui, id, &mut d.label, false) {
                                 self.message = None;
                             }
                             let coord_tag = format!("[{}, {}, {}]", d.at.x, d.at.y, d.at.z);
@@ -138,14 +133,8 @@ impl Panel {
                 .id_salt("controller_program")
                 .max_height(210.0)
                 .show(ui, |ui| {
-                    let edit = ui.add(
-                        egui::TextEdit::multiline(&mut self.text)
-                            .code_editor()
-                            .char_limit(mw_program::MAX_TEXT)
-                            .desired_rows(11)
-                            .desired_width(f32::INFINITY),
-                    );
-                    if edit.changed() {
+                    let id = egui::Id::new(("ctl_text", self.generation, self.pos));
+                    if editor::edit(ui, id, &mut self.text, true) {
                         self.edited(names);
                     }
                 });
@@ -164,6 +153,8 @@ impl Panel {
         ui.add_space(4.0);
         let (sem, status_text) = if let Some(error) = &self.setting_error {
             (tokens.func_danger, error.clone())
+        } else if let Some(error) = self.name_error() {
+            (tokens.func_danger, error)
         } else if let Some(msg) = &self.message {
             let is_err = parsed.is_err() || !missing.is_empty();
             (

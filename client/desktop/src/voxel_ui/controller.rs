@@ -3,6 +3,8 @@
 //! 视图层见 `controller/view.rs`（使用「暮锻曜仪」工控模态外框，彻底移除裸 `egui::Window`，
 //! 同时保留 `Screen::External` 多行编辑原生光标、选区、剪贴板与系统输入法体验）。
 
+mod editor;
+mod submit;
 mod view;
 
 use super::VoxelUi;
@@ -57,7 +59,19 @@ pub(super) struct Device {
     pub(super) at: BlockPos,
     pub(super) block: String,
     pub(super) saved: String,
+    queued: bool,
     pub(super) label: String,
+}
+
+impl Device {
+    // 超大草稿不反复扫描首尾空白，交给名字校验拒绝。
+    fn draft(&self) -> &str {
+        if self.label.len() > mw_program::MAX_TEXT {
+            &self.label
+        } else {
+            self.label.trim()
+        }
+    }
 }
 
 #[derive(Default)]
@@ -65,6 +79,7 @@ pub(super) struct Panel {
     pub(super) pos: Option<BlockPos>,
     /// 正在用 Luau 编辑；否则是句式。
     pub(super) luau: bool,
+    generation: u64,
     pub(super) text: String,
     pub(super) devices: Vec<Device>,
     pub(super) message: Option<String>,
@@ -75,7 +90,13 @@ pub(super) struct Panel {
 }
 
 impl Panel {
-    fn load(&mut self, game: &VoxelGame, names: &dyn Names, config: &[String]) {
+    fn load(
+        &mut self,
+        names: &dyn Names,
+        config: &[String],
+        describe: impl Fn(BlockPos) -> String,
+    ) {
+        self.generation = self.generation.wrapping_add(1);
         self.devices.clear();
         self.text.clear();
         self.message = None;
@@ -87,7 +108,12 @@ impl Panel {
                         self.text = self.print(&p.program, names);
                         self.setting_error = Self::setting(&p.program).err();
                     }
-                    Err(e) => self.message = Some(e.to_string()),
+                    Err(e) => {
+                        // 旧程序可能在规范化后超过当前解析限额，不能用空草稿覆盖。
+                        self.luau = true;
+                        self.text = source.to_owned();
+                        self.message = Some(e.to_string());
+                    }
                 }
             } else if let Some((at, label)) = line.strip_prefix(AT).and_then(|r| r.split_once(':'))
             {
@@ -98,8 +124,9 @@ impl Panel {
                 let at = BlockPos::new(x, y, z);
                 self.devices.push(Device {
                     at,
-                    block: block_name(game, names, at),
+                    block: describe(at),
                     saved: label.to_owned(),
+                    queued: false,
                     label: label.to_owned(),
                 });
             }
@@ -115,6 +142,15 @@ impl Panel {
     }
 
     pub(super) fn parse(&self, names: &dyn Names) -> Result<Program, mw_program::Error> {
+        if self.text.len() > mw_program::MAX_TEXT {
+            return Err(mw_program::Error {
+                line: 0,
+                message: tr_args(
+                    "ui.controller.source_limit",
+                    &[("max", &mw_program::MAX_TEXT.to_string())],
+                ),
+            });
+        }
         let parsed = if self.luau {
             from_luau(&self.text)
         } else {
@@ -130,6 +166,7 @@ impl Panel {
         }
         match self.parse(names) {
             Ok(program) => {
+                self.generation = self.generation.wrapping_add(1);
                 self.luau = luau;
                 self.text = self.print(&program, names);
                 self.setting_error = Self::setting(&program).err();
@@ -144,71 +181,9 @@ impl Panel {
         program
             .labels()
             .into_iter()
-            .filter(|l| !self.devices.iter().any(|d| d.label.trim() == *l))
+            .filter(|l| !self.devices.iter().any(|d| d.draft() == *l))
             .map(str::to_owned)
             .collect()
-    }
-
-    fn setting(program: &Program) -> Result<String, String> {
-        let setting = format!("{PROGRAM}{}", to_luau(program));
-        mw_net::AuthorityCommand::check_factory_setting(&setting).map_err(|e| e.to_string())?;
-        Ok(setting)
-    }
-
-    fn edited(&mut self, names: &dyn Names) {
-        self.message = None;
-        self.setting_error = self.parse(names).ok().and_then(|p| Self::setting(&p).err());
-    }
-
-    /// 改过的名字和整份程序排进发送队列。
-    pub(super) fn save(&mut self, names: &dyn Names) {
-        let program = match self.parse(names) {
-            Ok(program) => program,
-            Err(e) => {
-                self.message = Some(e.to_string());
-                return;
-            }
-        };
-        let setting = match Self::setting(&program) {
-            Ok(setting) => setting,
-            Err(e) => {
-                self.setting_error = Some(e);
-                return;
-            }
-        };
-        self.setting_error = None;
-        let mut changes = Vec::new();
-        for d in &mut self.devices {
-            let label = d.label.trim();
-            if label == d.saved {
-                continue;
-            }
-            if label.chars().count() > mw_program::MAX_LABEL {
-                self.message = Some(format!("设备名最多 {} 个字符", mw_program::MAX_LABEL));
-                return;
-            }
-            let spec = format!("{NAME}{},{},{}:{label}", d.at.x, d.at.y, d.at.z);
-            if let Err(e) = mw_net::AuthorityCommand::check_factory_setting(&spec) {
-                self.message = Some(e.to_string());
-                return;
-            }
-            changes.push((&mut d.saved, label, spec));
-        }
-        for (saved, label, spec) in changes {
-            label.clone_into(saved);
-            self.out.push(spec);
-        }
-        self.out.push(setting);
-        let missing: Vec<_> = program
-            .labels()
-            .into_iter()
-            .filter(|l| !self.devices.iter().any(|d| d.saved == *l))
-            .collect();
-        self.message = Some(if missing.is_empty() {
-            tr("ui.controller.saved")
-        } else {
-            tr_args("ui.controller.missing", &[("names", &missing.join("、"))])
-        });
     }
 }
 
@@ -223,8 +198,9 @@ impl VoxelUi {
     /// 打开控制器窗口；`config` 是这一格现有的设置文本行。
     pub(super) fn show_controller(&mut self, game: &VoxelGame, pos: BlockPos, config: &[String]) {
         self.controller.pos = Some(pos);
+        let names = ItemNames::new(self.ui.items());
         self.controller
-            .load(game, &ItemNames::new(self.ui.items()), config);
+            .load(&names, config, |at| block_name(game, &names, at));
         self.ui.ui.open_external();
         self.ui.notify(UiAction::Opened);
     }
