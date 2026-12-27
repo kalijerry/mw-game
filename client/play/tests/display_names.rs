@@ -41,14 +41,8 @@ fn every_fluid_has_a_name_in_both_languages() {
     assert!(fluids.iter().any(|f| f == "water"));
     assert!(fluids.iter().any(|f| f == "cutting_coolant"));
     for (table, text) in [
-        (
-            "zh_cn",
-            include_str!("../../../assets/packs/default/lang/zh_cn.txt"),
-        ),
-        (
-            "en_us",
-            include_str!("../../../assets/packs/default/lang/en_us.txt"),
-        ),
+        ("zh_cn", mw_core::i18n::BUILTIN_ZH_CN),
+        ("en_us", mw_core::i18n::BUILTIN_EN_US),
     ] {
         let missing: Vec<&String> = fluids
             .iter()

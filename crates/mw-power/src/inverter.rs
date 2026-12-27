@@ -21,9 +21,14 @@ pub const CENTRAL_BONUS: u32 = 120;
 /// 每一份散热能力带得动的板数。
 const PANELS_PER_HEAT: usize = 8;
 
+/// 散热能力 `heat` 带得动的板数。
+pub fn panels_capacity(heat: usize) -> usize {
+    heat.saturating_mul(PANELS_PER_HEAT)
+}
+
 /// 一座逆变站给 `panels` 块板每块多出多少。`heat` 是 [`crate::cooling::heat_capacity`] 的结果。
 pub fn central_bonus(panels: usize, heat: usize) -> u32 {
-    let capacity = heat.saturating_mul(PANELS_PER_HEAT);
+    let capacity = panels_capacity(heat);
     if panels <= capacity {
         CENTRAL_BONUS
     } else {

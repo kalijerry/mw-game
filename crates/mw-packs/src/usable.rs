@@ -6,7 +6,8 @@
 use mw_world::Registry;
 use std::collections::BTreeSet;
 
-pub(crate) fn mark_windows(registry: &mut Registry) -> Result<(), String> {
+/// 装配层收尾：把有窗口的方块（含各朝向）标为可右键使用。
+pub fn mark_windows(registry: &mut Registry) -> Result<(), String> {
     let machines: BTreeSet<String> = mw_content::shell_window_blocks()
         .map_err(|e| e.0)?
         .into_iter()

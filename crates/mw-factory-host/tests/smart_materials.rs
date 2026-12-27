@@ -24,7 +24,7 @@ const NANO: [&str; 14] = [
 ];
 
 /// 镍床 4 份出短管 32，酸洗回收 1 份镍粉，打成填料 32；铁床 4 份出长管 16，纺成 2 根长丝；
-/// 铜箔 12 张长出 12 张石墨烯箔，蚀一批（10 张）得 10 片和铜粉 1。
+/// 铜箔每 4 张一批，12 张长成石墨烯箔，蚀刻一批吃 10 张、出石墨烯 10 片，剩 2 张等下一批。
 #[test]
 fn the_nano_hall_turns_gas_into_filler_filament_and_graphene() {
     let items = [
