@@ -13,6 +13,7 @@ pub(super) fn attach_and_recover(
     host: dim_build::Host<'_>,
     (applied_upto, replay_before): (u64, u64),
 ) -> Result<BTreeMap<mw_worldgen::dimension::DimensionId, DimHandle>> {
+    state.quest.build(save_dir);
     state.maker = Some(dim_new::Maker::new(save_dir, &host));
     let handles = dim_build::attach(state, dimensions, save_dir, host)?;
     // 先重放交接日志，再开放入场。
