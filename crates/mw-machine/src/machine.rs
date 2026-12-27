@@ -49,6 +49,15 @@ pub(crate) struct Order {
     pub(crate) mode: usize,
 }
 
+/// 激光工位拿到的光。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Beam {
+    /// 精度，0 到 100，定这批的合格数。
+    pub quality: u8,
+    /// 耗电是配方基准的百分之多少，随激光种类。
+    pub power_pct: u16,
+}
+
 #[derive(Clone, Debug)]
 pub struct Machine {
     pub(crate) recipe_block: Option<mw_world::BlockId>,
@@ -90,6 +99,8 @@ pub struct Machine {
     pub(crate) paused: bool,
     /// 旁边缺配套，见 [`Machine::set_unserved`]；不入档，宿主按自己的状态设定。
     pub(crate) unserved: bool,
+    /// 照到工位上的激光，见 [`Machine::set_beam`]；不入档，宿主按光路设定。
+    pub(crate) beam: Option<Beam>,
     /// 被调度控制器停着；不入档，由控制器按自己的状态设定。
     pub(crate) held: bool,
     /// 一批最多并成几份配方，见 [`Machine::set_bulk`]；不入档，宿主按自己的状态设定。
@@ -138,6 +149,7 @@ impl Machine {
             signal_open: None,
             paused: false,
             unserved: false,
+            beam: None,
             held: false,
             bulk: 1,
             haste_pct: 0,
