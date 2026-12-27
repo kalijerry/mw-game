@@ -837,8 +837,8 @@
         "en": "Pump cover"
       },
       "desc": {
-        "zh": "流体版的面上输送。",
-        "en": "Face-mounted transfer for fluids."
+        "zh": "把泵件贴在产气机器朝向管道的一面，选推出。电解机的 1 号罐出氢气，空分机的 1 号罐出氮气，两者的 2 号罐都出氧气。两种气体要分管送，管道箭头指向各自的进液口。",
+        "en": "Fit a pump cover to the face touching the pipe and select Push. Tank 1 supplies hydrogen from an electrolyzer or nitrogen from an air separator. Tank 2 supplies oxygen from either machine. Give each gas its own pipe and point its arrow at the receiving inlet."
       },
       "pos": [
         1,
