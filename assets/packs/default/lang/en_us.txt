@@ -1918,7 +1918,6 @@ play.fluid.debind_gas = Debinding Off-Gas
 play.fluid.demag_bittern = Demagnesified Bittern
 play.fluid.lava = Lava
 play.fluid.li_free_bittern = Lithium-Stripped Bittern
-play.fluid.lube_base = Lubricant Base Oil
 play.fluid.sea_concentrate = Desalination Concentrate
 play.fluid.seawater = Seawater
 play.fluid.spent_bittern = Spent Bittern
