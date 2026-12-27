@@ -1540,6 +1540,51 @@
    "output_cap": 64
   },
   {
+   "block": "base:lime_kiln",
+   "station": "lime_kiln",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:lime_pit",
+   "station": "lime_pit",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:sieve",
+   "station": "sieve",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:crucible_furnace",
+   "station": "crucible_furnace",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:grindstone",
+   "station": "grindstone",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
    "block": "base:tanning_vat",
    "station": "tanning_vat",
    "tier": 0,

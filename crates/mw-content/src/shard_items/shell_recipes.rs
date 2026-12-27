@@ -158,11 +158,22 @@ fn wheel(key: &str) -> Option<Value> {
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),
         "bone_bench" => (["CCC", "L L", "L L"], json!({"C": "cobble", "L": "log"})),
+        "lime_kiln" => (
+            ["CCC", "C C", "CFC"],
+            json!({"C": "cobble", "F": "furnace"}),
+        ),
+        "crucible_furnace" => (["K K", "KFK", "KKK"], json!({"K": "clay", "F": "furnace"})),
+        "grindstone" => (
+            [" C ", "CSC", "P P"],
+            json!({"C": "cobble", "S": "stick", "P": "plank"}),
+        ),
+        "lime_pit" => (["C C", "C C", "CCC"], json!({"C": "cobble"})),
+        "sieve" => (["S S", "FFF", "S S"], json!({"S": "stick", "F": "fiber"})),
         "grain_mill" => (
             ["SSS", "CCC", "PLP"],
             json!({"S": "stick", "C": "cobble", "P": "plank", "L": "log"}),
         ),
-        _ => return None,
+        _ => return super::era_recipes::wall(key),
     };
     Some(
         json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "workbench",

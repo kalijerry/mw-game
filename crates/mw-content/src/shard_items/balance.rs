@@ -22,6 +22,16 @@ pub struct StationBalance {
     pub default_ms: u64,
 }
 
+/// 不耗电、徒手或漏斗喂料的早期工位。
+const fn manual(station: &'static str, default_ms: u64) -> StationBalance {
+    StationBalance {
+        station,
+        tier: 0,
+        power: 0,
+        default_ms,
+    }
+}
+
 /// 游戏步长，单位毫秒；能耗按步计。
 pub const STEP_MS: u64 = 50;
 /// 暂定配方的编号前缀，便于后续整体检索和替换。
@@ -165,12 +175,7 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 12_000,
     },
-    StationBalance {
-        station: "drying_rack",
-        tier: 0,
-        power: 0,
-        default_ms: 8_000,
-    },
+    manual("drying_rack", 8_000),
     StationBalance {
         station: "spinner",
         tier: 1,
@@ -190,44 +195,19 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 14,
         default_ms: 7_000,
     },
-    StationBalance {
-        station: "loom",
-        tier: 0,
-        power: 0,
-        default_ms: 4_000,
-    },
+    manual("loom", 4_000),
     // 石器与青铜时代站点：手工或畜力/水力驱动，不耗电。
-    StationBalance {
-        station: "earth_kiln",
-        tier: 0,
-        power: 0,
-        default_ms: 4_000,
-    },
-    StationBalance {
-        station: "tanning_vat",
-        tier: 0,
-        power: 0,
-        default_ms: 12_000,
-    },
-    StationBalance {
-        station: "bone_bench",
-        tier: 0,
-        power: 0,
-        default_ms: 4_000,
-    },
-    StationBalance {
-        station: "grain_mill",
-        tier: 0,
-        power: 0,
-        default_ms: 3_000,
-    },
+    manual("earth_kiln", 4_000),
+    manual("tanning_vat", 12_000),
+    manual("bone_bench", 4_000),
+    manual("lime_kiln", 10_000),
+    manual("lime_pit", 6_000),
+    manual("sieve", 4_000),
+    manual("crucible_furnace", 10_000),
+    manual("grindstone", 3_000),
+    manual("grain_mill", 3_000),
     // 锻砧：铁器时代手工锻打工位，不耗电，耗时暂定（待平衡）。
-    StationBalance {
-        station: "anvil",
-        tier: 0,
-        power: 0,
-        default_ms: 3_000,
-    },
+    manual("anvil", 3_000),
     // 终局机器（分片只给批量与工时，功率全部暂定）：致密压缩机五档、星核燃料合成器六档。
     StationBalance {
         station: "dense_compressor",

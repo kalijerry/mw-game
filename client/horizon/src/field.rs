@@ -12,7 +12,7 @@ pub const REACH: f32 = (SIZE as i32 * CELL / 2) as f32;
 /// 往四面各看多少格来数水面占几成，约等于近处水面看的三个区块。
 const AROUND: usize = 14;
 
-/// 一格远景。
+/// 一个取样点的远景。地面高度在相邻四点之间连成坡。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cell {
     /// 顶面的世界高度。
@@ -21,6 +21,8 @@ pub struct Cell {
     pub color: [u8; 3],
     /// 顶面是水时，水下的样子。
     pub water: Option<Bed>,
+    /// 以这一点为西北角的那一格里的树。
+    pub tree: Option<Tree>,
 }
 
 /// 水面以下。
@@ -46,14 +48,19 @@ fn sampler_threads() -> usize {
 }
 
 mod sampler;
+use crate::tree::Tree;
 pub use sampler::Sampler;
 
 /// 一整片远景。各表都按 `x + z * SIZE` 排列。
 pub struct Field {
-    /// 第 0 格西北角的世界坐标（方块）。
+    /// 第 0 格西北角的世界坐标（方块）。取样点在每格正中。
     pub origin: [i64; 2],
-    /// 每格顶面的世界高度。
-    pub heights: Vec<f32>,
+    /// 每个取样点的实地高度和水面高度，按 [`level_of`] 记；没有水时后一个是 0。
+    pub ground: Vec<[u16; 2]>,
+    /// 每个取样点东南边那一格里的树，压成一个数；没有树是 0。
+    pub trees: Vec<u32>,
+    /// 每格最高的东西有多高，逐级每 2×2 取最大值，用来跳过空处。
+    pub bounds: Vec<Vec<u16>>,
     /// 每格顶面的颜色（显示编码）。a 为 255 是陆地，0 是水面。
     pub colors: Vec<[u8; 4]>,
     /// 水底的颜色，a 是深度。陆地为 0。
@@ -77,6 +84,7 @@ impl Field {
             top: 0.,
             color: [0; 3],
             water: None,
+            tree: None,
         };
         Sampler {
             origins: vec![None; SIZE],
@@ -107,13 +115,24 @@ impl Field {
     }
 
     fn assemble(origin: [i64; 2], cells: impl IntoIterator<Item = Cell>) -> Self {
-        let mut heights = Vec::with_capacity(SIZE * SIZE);
+        let mut ground = Vec::with_capacity(SIZE * SIZE);
+        let mut trees = Vec::with_capacity(SIZE * SIZE);
+        let mut rises = Vec::with_capacity(SIZE * SIZE);
         let mut colors = Vec::with_capacity(SIZE * SIZE);
         let mut beds = Vec::with_capacity(SIZE * SIZE);
         let mut tones = Vec::with_capacity(SIZE * SIZE);
         for cell in cells {
             let [r, g, b] = cell.color;
-            heights.push(cell.top);
+            ground.push(match cell.water {
+                // 水底那一格的顶面比水面低 `depth` 格再多一点，差在水面本来就不满一格。
+                Some(bed) => [
+                    level_of(cell.top - f32::from(bed.depth)),
+                    level_of(cell.top),
+                ],
+                None => [level_of(cell.top), 0],
+            });
+            trees.push(cell.tree.map_or(0, |t| t.pack()));
+            rises.push(cell.tree.map_or(0, |t| t.rise.min(63)));
             colors.push([r, g, b, if cell.water.is_some() { 0 } else { 255 }]);
             beds.push(cell.water.map_or([0; 4], |w| {
                 let [r, g, b] = w.color;
@@ -123,7 +142,9 @@ impl Field {
         }
         Self {
             origin,
-            heights,
+            bounds: pyramid(tallest(&ground, &rises)),
+            ground,
+            trees,
             colors,
             beds,
             waters: waters_around(&tones, SIZE, AROUND),
@@ -170,8 +191,39 @@ fn waters_around(tones: &[Option<u8>], side: usize, around: usize) -> Vec<[u8; 4
     out
 }
 
+/// 高度记成 1/32 格一档，记得下 -512 到 1535 格，再高再低的都按两头算。着色器里由 `metres` 还原。
+pub fn level_of(height: f32) -> u16 {
+    ((height + 512.) * 32.).round() as u16
+}
+
+/// 每格里最高的东西：四角的地面和水面，再加上树。
+fn tallest(ground: &[[u16; 2]], rises: &[u8]) -> Vec<u16> {
+    let high = |x: usize, z: usize| {
+        let [land, water] = ground[z.min(SIZE - 1) * SIZE + x.min(SIZE - 1)];
+        // 坡上取整最多抬高半格。
+        land.saturating_add(16).max(water)
+    };
+    let mut out = Vec::with_capacity(SIZE * SIZE);
+    for z in 0..SIZE {
+        for x in 0..SIZE {
+            let near = high(x, z).max(high(x + 1, z));
+            let near = near.max(high(x, z + 1)).max(high(x + 1, z + 1));
+            out.push(near.saturating_add(u16::from(rises[z * SIZE + x]) * 32));
+        }
+    }
+    out
+}
+
+fn pyramid(finest: Vec<u16>) -> Vec<Vec<u16>> {
+    let mut levels = vec![finest];
+    for level in 1..LEVELS {
+        levels.push(halve(&levels[level as usize - 1], SIZE >> (level - 1)));
+    }
+    levels
+}
+
 /// 下一级：每 2×2 取最大值，保证上层不低于它盖住的任何一格。
-pub fn halve(level: &[f32], side: usize) -> Vec<f32> {
+fn halve(level: &[u16], side: usize) -> Vec<u16> {
     let half = side / 2;
     let mut out = Vec::with_capacity(half * half);
     for z in 0..half {
@@ -190,12 +242,10 @@ mod tests {
 
     #[test]
     fn coarser_levels_never_hide_a_peak() {
-        let level = [
-            1., 2., 3., 9., 0., 0., 0., 0., 5., 0., 0., 0., 0., 0., 0., 7.,
-        ];
+        let level = [1, 2, 3, 9, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 7];
         let next = halve(&level, 4);
-        assert_eq!(next, [2., 9., 5., 7.]);
-        assert_eq!(halve(&next, 2), [9.]);
+        assert_eq!(next, [2, 9, 5, 7]);
+        assert_eq!(halve(&next, 2), [9]);
     }
 
     #[test]

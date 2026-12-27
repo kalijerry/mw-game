@@ -6,7 +6,7 @@ use mw_physics::{frame_accel, frame_sample_for_placed, FrameSample, FIXED_DT};
 use mw_wire::{FrameStamp, MotionMode, MotionState, MoveMeta, MAX_REL_SPEED};
 
 /// 允许的客户端时间戳相对服务端时钟的超前容差（毫秒）。
-const MAX_FUTURE_MS: u64 = 500;
+pub(super) const MAX_FUTURE_MS: u64 = 500;
 /// 冰面或低摩擦甲板上允许的最大合法被动滑移速度上限（格/秒），不放宽普通行走额度。
 pub(super) const MAX_PASSIVE_SPEED: f32 = 64.0;
 /// 判定主动输入时允许的数值零速容差（格/秒）。

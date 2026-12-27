@@ -121,6 +121,10 @@ pub(in crate::authority) fn run(
     player: PlayerId,
     cmd: &SummonCmd,
 ) -> Result<ServerCommandReceipt> {
+    ensure!(
+        !st.srv_world.peaceful() || !crate::authority::combat::is_hostile(&cmd.kind),
+        "和平难度下不能召唤敌对生物"
+    );
     let resolved = resolve_pos(cmd.pos, || {
         st.player_feet(player).context("player position unknown")
     })?;
