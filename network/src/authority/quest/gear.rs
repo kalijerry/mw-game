@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 /// 身上已装进胚的部件和散着的物品各有多少。
 #[derive(Default)]
-pub(super) struct Parts {
+pub(in crate::authority) struct Parts {
     installed: BTreeMap<String, u32>,
     loose: BTreeMap<String, u32>,
 }
