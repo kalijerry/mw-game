@@ -1,6 +1,6 @@
 //! 两种车间布局的差别。
 
-use mw_tolerance::{overhead_ms, Layout, CARRY_MS, SHAKE_MS, SETUP_MS};
+use mw_tolerance::{overhead_ms, Layout, CARRY_MS, SETUP_MS, SHAKE_MS};
 
 const LINE: Layout = Layout {
     shaken: false,
