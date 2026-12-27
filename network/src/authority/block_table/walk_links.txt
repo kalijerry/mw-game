@@ -107,6 +107,7 @@ link	base:acclimator_t3	c00003ff
 link	base:acid_converter	3ff
 link	base:air_autoclave_t5	3ff
 link	base:air_carbonizer_t5	3ff
+link	base:air_cooler_bank_t4	c00003ff
 link	base:air_final_t4	3ff
 link	base:air_gyro_bench_t4	3ff
 link	base:air_joiner_t4	3ff
@@ -144,6 +145,7 @@ link	base:alum_mill_t4	3ff
 link	base:alum_precipitator_t4	3ff
 link	base:alum_press_t4	3ff
 link	base:alum_profile_press_t4	3ff
+link	base:annealing_lehr	3ff
 link	base:anvil	3ff
 link	base:apiary_industrial_t3	c00003ff
 link	base:apiary_wood	c00003ff
@@ -439,6 +441,7 @@ link	base:bounce_pad	3ff
 link	base:breaker_bay	3ff
 link	base:brew_cauldron	c00003ff
 link	base:brick	c00003ff
+link	base:brine_freezer_t4	c00003ff
 link	base:buffer_chest_t0	c00003ff
 link	base:buffer_chest_t1	c00003ff
 link	base:buffer_chest_t2	c00003ff
@@ -560,6 +563,8 @@ link	base:chest_t1	3ff
 link	base:chest_t2	3ff
 link	base:chest_t3	3ff
 link	base:chest_vacuum	c00003ff
+link	base:chiller_brine_t4	c00003ff
+link	base:chiller_water_t4	c00003ff
 link	base:chimney	c00003ff
 link	base:claim_boundary	c00003ff
 link	base:clay	c0000000
@@ -586,10 +591,16 @@ link	base:cloth_yellow	c0000000
 link	base:clump_crust	c0000000
 link	base:clump_rock	c0000000
 link	base:coal_block	c00003ff
+link	base:coating_chamber	3ff
 link	base:cobble	c00003ff
 link	base:cobble_slab:double	c0000000
 link	base:coke_oven	3ff
 link	base:cold_cabinet_t1	c00003ff
+link	base:cold_exchanger_t4	c00003ff
+link	base:cold_main	c00003ff
+link	base:cold_main_lagged	c00003ff
+link	base:cold_pipe	c00003ff
+link	base:cold_pipe_lagged	c00003ff
 link	base:cold_station	3ff
 link	base:collector_t1	c00003ff
 link	base:combustion_chamber_controller_t3	c00003ff
@@ -623,6 +634,9 @@ link	base:cooler_t4	3ff
 link	base:cooling_rack	3ff
 link	base:cooling_steel	c00003ff
 link	base:cooling_tower	c00003ff
+link	base:cooling_tower_wet_t4	c00003ff
+link	base:cooling_water_main	c00003ff
+link	base:cooling_water_pipe	c00003ff
 link	base:copper_anode_furnace_t4	3ff
 link	base:copper_anode_wheel_t4	3ff
 link	base:copper_block	c00003ff
@@ -650,6 +664,7 @@ link	base:crusher_t2	3ff
 link	base:crusher_t3	3ff
 link	base:crusher_t4	3ff
 link	base:crusher_t5	3ff
+link	base:crystal_laser	3ff
 link	base:crystal_puller_t5	3ff
 link	base:culture_controller_t2	c00003ff
 link	base:culture_controller_t3	c00003ff
@@ -736,6 +751,7 @@ link	base:desulfur_ladle	3ff
 link	base:die_bonder_t5	3ff
 link	base:digger_final_t4	3ff
 link	base:dining_table	3ff
+link	base:diode_laser	3ff
 link	base:dirt	c0000000
 link	base:disenchant_basin	c0000000
 link	base:dispatch_cluster	c00003ff
@@ -978,13 +994,14 @@ link	base:gas_boiler	3ff
 link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
 link	base:gas_generator_t2	3ff
+link	base:gas_laser	3ff
 link	base:gas_scrubber	3ff
 link	base:gearbox	3ff
 link	base:gene_bank_t2	c00003ff
 link	base:generator	3ff
 link	base:generator_rare_earth_t3	c00003ff
 link	base:generator_t2	3ff
-link	base:geothermal_vent	c00003ff
+link	base:geothermal_vent	c0000000
 link	base:geothermal_well_t1	c00003ff
 link	base:glass	800003ff
 link	base:glass_batcher_t4	3ff
@@ -1040,6 +1057,7 @@ link	base:hatch_steel	3ff
 link	base:hatch_steel_open	3ff
 link	base:hazard_plate	3ff
 link	base:heal_pad	3ff
+link	base:heat_recovery_t2	c00003ff
 link	base:herb_distillery	c00003ff
 link	base:high_rack_t4	3ff
 link	base:home_anchor	c00003ff
@@ -1087,8 +1105,11 @@ link	base:inline_splitter	c00003ff
 link	base:inscription_table	c0000000
 link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
+link	base:interferometer	3ff
 link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
+link	base:isolation_pad	3ff
+link	base:jacket_reactor_t4	c00003ff
 link	base:jig_t3	c00003ff
 link	base:kiln_brick	c0000000
 link	base:kiln_ctrl_lit	3ff
@@ -1097,6 +1118,9 @@ link	base:kiln_port	c0000000
 link	base:kitchen_counter	3ff
 link	base:kitchen_floor	c00003ff
 link	base:lamp_post	3ff
+link	base:laser_cutter	3ff
+link	base:laser_marker	3ff
+link	base:laser_welder	3ff
 link	base:lathe_t1	3ff
 link	base:lathe_t2	3ff
 link	base:lathe_t3	3ff
@@ -1108,6 +1132,8 @@ link	base:launch_desk_t6	3ff
 link	base:launch_pad_t6	3ff
 link	base:launch_tower_t6	3ff
 link	base:leaf_burner	c00003ff
+link	base:lens_grinder	3ff
+link	base:lens_polisher	3ff
 link	base:lever	f000000
 link	base:lever_on	f000000
 link	base:life_altar_base	c00003ff
@@ -1175,6 +1201,9 @@ link	base:mill_coiler	3ff
 link	base:mill_cooling	3ff
 link	base:mill_furnace	3ff
 link	base:mill_stand	3ff
+link	base:mirror_crystal	3ff
+link	base:mirror_diode	3ff
+link	base:mirror_gas	3ff
 link	base:mixer_t1	3ff
 link	base:mixer_t2	3ff
 link	base:mixer_t3	3ff
@@ -1398,6 +1427,7 @@ link	base:pv_printer_t6	3ff
 link	base:pv_saw_t5	3ff
 link	base:quarry	3ff
 link	base:quay_crane_t4	3ff
+link	base:quench_tank_t4	c00003ff
 link	base:quench_tower	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
@@ -1507,6 +1537,7 @@ link	base:ritual_circle_r3	3ff
 link	base:ritual_circle_r5	3ff
 link	base:ritual_circle_r7	3ff
 link	base:ritual_offering_stand	3ff
+link	base:river_intake_t4	c00003ff
 link	base:rk_booster_line_t7	3ff
 link	base:rk_engine_bench_t6	3ff
 link	base:rk_propellant_rack_t6	3ff
@@ -1674,6 +1705,9 @@ link	base:source_shield_plate	c00003ff
 link	base:spent_rod_cask	c00003ff
 link	base:spike_stake	3ff
 link	base:spinner	3ff
+link	base:splitter_crystal	3ff
+link	base:splitter_diode	3ff
+link	base:splitter_gas	3ff
 link	base:sponge	c00003ff
 link	base:stability_press	c00003ff
 link	base:stack_bonder_t7	3ff
@@ -1752,6 +1786,7 @@ link	base:target_block	f000000
 link	base:template_writer_t4	c00003ff
 link	base:thermal_pile	c00003ff
 link	base:threshold_switch	c00003ff
+link	base:tidal_turbine_t2	c00003ff
 link	base:tier_plaque	c00003ff
 link	base:tile_ceramic	c00003ff
 link	base:timed_arm	c00003ff

@@ -27,12 +27,12 @@ fn table_holds_fuel_generators_and_transformers() {
     // 能量口：一至七级、宽 1、2、4 共 21 个，上限为该级额定功率 10×3^级 乘宽度。
     // 另有线缆支架、分线盒、线路开关与电网计量表四件输电部件，不算口。
     let all = d["cables"].as_array().unwrap();
-    assert_eq!(all.len(), 21 + 4);
+    assert_eq!(all.len(), 21 + 4 + 1);
     let ports: Vec<_> = all
         .iter()
         .filter(|c| c["block"].as_str().unwrap().contains("energy_port"))
         .collect();
-    assert_eq!(ports.len(), 21);
+    assert_eq!(ports.len(), 22); // 另有熔星炉七档能量口
     let p = ports
         .iter()
         .find(|c| c["block"] == "base:energy_port_t3_w2")
@@ -98,7 +98,8 @@ fn the_table_lists_the_fluid_burning_generators() {
             "base:steam_engine_t2",
             "base:enriched_reactor_controller_t4",
             "base:plasma_turbine_controller_t5",
-            "base:fuel_cell_controller_t3"
+            "base:fuel_cell_controller_t3",
+            "base:hot_medium_generator"
         ]
     );
 }

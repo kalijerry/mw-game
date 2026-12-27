@@ -3,7 +3,7 @@
 //! All heat arithmetic uses exact integer half-milliseconds so every tick
 //! frequency and save/reload point yields identical industrial state.
 
-use crate::machine::{Block, Machine};
+use crate::machine::{Beam, Block, Machine};
 use crate::world_input::WorldInput;
 
 /// 升温期间每毫秒增加的半毫秒热度（冷到满耗时等于 `warmup_ms`；暂定待平衡）。
@@ -92,12 +92,14 @@ impl Machine {
             || self.unserved
             || self.held
             || self.world_blocked
+            || self.cold_permille == 0
             || (self.controlled && !self.effective_open())
     }
 
     /// 停着的原因；玩家自己关的优先说。
     pub(crate) fn stopped(&self) -> Block {
-        match self.unserved && !self.paused && !self.held {
+        let starved = self.unserved || self.cold_permille == 0;
+        match starved && !self.paused && !self.held {
             true => Block::Unserved,
             false => Block::Switched,
         }
@@ -106,6 +108,16 @@ impl Machine {
     /// 旁边缺配套就停着，库存和做到一半的进度都留着。
     pub fn set_unserved(&mut self, unserved: bool) {
         self.unserved = unserved;
+    }
+
+    /// 照到这台机器上的激光；`None` 是不靠激光的机器或还没解过光路。只影响之后开工的批次。
+    pub fn set_beam(&mut self, beam: Option<Beam>) {
+        self.beam = beam;
+    }
+
+    /// 见 [`Machine::set_beam`]。
+    pub fn beam(&self) -> Option<Beam> {
+        self.beam
     }
 
     /// 调度控制器停机或放开，库存和进度都留着。与开关件各管各的。

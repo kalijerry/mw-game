@@ -21,6 +21,7 @@ use mw_world::{BlockId, BlockPos, Coord};
 pub(in crate::authority) fn begin(st: &mut AuthorityState) {
     if let Some(pens) = st.husbandry.as_mut() {
         pens.pending = None;
+        pens.signal = None;
     }
 }
 
@@ -147,6 +148,7 @@ pub(in crate::authority) fn plan_use(
     };
     match used {
         TroughUse::Took(items) => {
+            pens.signal = Some("husbandry:collect");
             let ops = items
                 .into_iter()
                 .map(|(item, count)| Op::Give {
@@ -158,7 +160,8 @@ pub(in crate::authority) fn plan_use(
             changes_player = true;
         }
         TroughUse::Idle => bail!("trough has nothing to do"),
-        TroughUse::Fed | TroughUse::Bred => {}
+        TroughUse::Bred => pens.signal = Some("husbandry:bred"),
+        TroughUse::Fed => {}
     }
     if world.wanted_spawn {
         bail!("pasture is mid-birth, retry next tick");
@@ -182,15 +185,23 @@ pub(in crate::authority) fn plan_use(
 }
 
 /// 命令提交成功后：换入草稿，并把拆除同步给宿主。
-pub(in crate::authority) fn settle(st: &mut AuthorityState, broken: Option<Broken>) {
+pub(in crate::authority) fn settle(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    broken: Option<Broken>,
+) {
     let Some(pens) = st.husbandry.as_mut() else {
         return;
     };
+    let signal = pens.signal.take();
     if let Some(draft) = pens.pending.take() {
         pens.host = draft;
     }
     if let Some(Broken { pos }) = broken {
         // 畜栏里没取走的产出随之丢弃；绑定的生物编号留在生物宿主，不再归属任何畜栏。
         let _ = pens.host.break_trough(pos);
+    }
+    if let Some(key) = signal {
+        crate::authority::quest::watch::signal(st, player, key, 1);
     }
 }

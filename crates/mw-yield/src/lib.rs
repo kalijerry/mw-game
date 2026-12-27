@@ -47,6 +47,12 @@ impl Scale {
     }
 }
 
+/// 激光工位的光路精度分档，读数见 `mw_optics`：90 起满产，70 起八分之七，55 起四分之三。
+pub const ALIGNMENT: Scale = Scale {
+    factor: Factor::Precision,
+    steps: &[(90, 1000), (70, 875), (55, 750)],
+};
+
 /// 开工时的一个读数。
 #[derive(Clone, Copy, Debug)]
 pub struct Reading {

@@ -120,4 +120,10 @@ fn greenhouse_work_raises_the_quest_tally_only_when_it_happens() {
     run(&mut host, Kind::Insert, module, 1);
     assert_eq!(put(&host).1, 1);
     assert_eq!(host.quest_tally(at, Ok("unbank")), None);
+    assert_eq!(pressed(&host, "warmer").0, "farm:shift_temp");
+    let warm = pressed(&host, "warmer").1;
+    run(&mut host, Kind::Configure, "site:warmer", 1);
+    assert_eq!(pressed(&host, "warmer").1, warm + 1);
+    assert_eq!(pressed(&host, "fertilize").0, "farm:fertilize");
+    assert_eq!(pressed(&host, "irrigate").0, "farm:water");
 }
