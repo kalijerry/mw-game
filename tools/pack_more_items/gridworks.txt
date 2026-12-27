@@ -6,3 +6,8 @@ porcelain_fired
 porcelain_scrap
 insulator_hv
 bushing_hv
+transformer_tank
+transformer_active_wet
+transformer_active
+transformer_filled
+transformer_unit

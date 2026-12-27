@@ -1,0 +1,12 @@
+{
+  "base:park_pipe": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top",
+      "front": "tech_hull_machine_lines_iron",
+      "side": "tech_hull_machine_lines_iron",
+      "up": "tech_hull_top"
+    },
+    "model": "faces"
+  }
+}

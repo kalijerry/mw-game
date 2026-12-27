@@ -14,7 +14,7 @@ const fn frame(plate: u32, wire: u32, pipe: u32) -> [(&'static str, u32); 3] {
 }
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 8] = [
+const MACHINES: [Entry; 15] = [
     (
         "plant_terminal_gridworks",
         "电网器材厂终端",
@@ -27,10 +27,17 @@ const MACHINES: [Entry; 8] = [
     ("porcelain_glazer_t4", "上釉机", &frame(16, 8, 8)),
     ("porcelain_kiln_t4", "瓷件烧成窑", &frame(32, 16, 16)),
     ("hipot_bench_t4", "耐压试验台", &frame(16, 48, 0)),
+    ("xfmr_oil_purifier_t4", "变压器油精制罐", &frame(24, 8, 16)),
+    ("xfmr_oil_filter_t4", "滤油机", &frame(16, 16, 16)),
+    ("xfmr_tank_welder_t4", "油箱焊接台", &frame(32, 16, 4)),
+    ("xfmr_stacker_t4", "器身装配台", &frame(32, 24, 0)),
+    ("xfmr_dryer_t4", "真空干燥罐", &frame(32, 16, 24)),
+    ("xfmr_filler_t4", "真空注油机", &frame(24, 16, 24)),
+    ("xfmr_test_bench_t4", "变压器试验台", &frame(16, 48, 0)),
 ];
 
 /// 厂内流转的料和成品。
-const GOODS: [Good; 8] = [
+const GOODS: [Good; 12] = [
     ("porcelain_body", "瓷泥", 0xc8_c0_b0),
     ("porcelain_green", "瓷湿坯", 0xb8_ac_9c),
     ("porcelain_dry", "干瓷坯", 0xd8_d0_c0),
@@ -39,10 +46,14 @@ const GOODS: [Good; 8] = [
     ("porcelain_scrap", "碎瓷", 0x98_80_70),
     ("insulator_hv", "户外绝缘子串", 0x70_40_28),
     ("bushing_hv", "瓷套管", 0x84_50_34),
+    ("transformer_tank", "变压器油箱", 0x60_6c_70),
+    ("transformer_active_wet", "受潮器身", 0x8c_74_54),
+    ("transformer_active", "干燥器身", 0xa8_88_5c),
+    ("transformer_filled", "注油变压器芯体", 0x6c_70_48),
 ];
 
-/// 用现成瓷件装变压器的省料做法：免去电路和电缆，金属也省四成左右；原做法保留。
-const USES: [Use; 4] = [
+/// 装配机里的做法：瓷件装成串和套管，试验过的变压器芯体进四、五档变压器的装配（见 `shard_items`）。
+const USES: [Use; 2] = [
     (
         "insulator_string",
         ("insulator_hv", 2),
@@ -52,28 +63,6 @@ const USES: [Use; 4] = [
         "bushing_set",
         ("bushing_hv", 2),
         &[("insulator_hv", 2), ("wire_copper", 8)],
-    ),
-    (
-        "transformer_t4_porcelain",
-        ("transformer_t4", 1),
-        &[
-            ("plate_aluminum", 6),
-            ("gear_aluminum", 3),
-            ("transformer_core", 1),
-            ("winding_copper", 2),
-            ("insulator_hv", 4),
-        ],
-    ),
-    (
-        "transformer_t5_porcelain",
-        ("transformer_t5", 1),
-        &[
-            ("plate_titanium", 7),
-            ("gear_titanium", 4),
-            ("transformer_core", 1),
-            ("winding_copper", 2),
-            ("bushing_hv", 4),
-        ],
     ),
 ];
 

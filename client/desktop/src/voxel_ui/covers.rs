@@ -5,6 +5,7 @@
 use super::VoxelUi;
 
 mod apply;
+mod regulator;
 mod rules;
 
 use mw_items::ItemId;
@@ -19,6 +20,7 @@ pub(super) use rules::CoverRules;
 pub(super) enum FormTarget {
     Cover(CoverTarget),
     Inline(BlockPos, &'static str),
+    Regulator(BlockPos),
 }
 
 const DIRS: [&str; 2] = ["push", "pull"];

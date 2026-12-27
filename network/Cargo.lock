@@ -872,6 +872,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-enchant",
+ "mw-gear",
  "mw-items",
  "mw-mod-containers",
  "mw-mod-diet",
@@ -1190,6 +1191,7 @@ dependencies = [
  "mw-decay",
  "mw-endgame",
  "mw-filter",
+ "mw-fluidfield",
  "mw-gridstore",
  "mw-instrument",
  "mw-isotope",
@@ -1204,6 +1206,7 @@ dependencies = [
  "mw-mod-contract",
  "mw-mod-datacenter",
  "mw-mod-decay",
+ "mw-mod-dense",
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
@@ -1221,6 +1224,7 @@ dependencies = [
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-mod-tether",
+ "mw-mod-utility",
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
@@ -1477,6 +1481,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mine"
+version = "0.2.0"
+
+[[package]]
 name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
@@ -1609,6 +1617,17 @@ name = "mw-mod-decay"
 version = "0.2.0"
 dependencies = [
  "mw-decay",
+ "mw-machine",
+ "mw-power",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-dense"
+version = "0.2.0"
+dependencies = [
+ "mw-endgame",
  "mw-machine",
  "mw-power",
  "mw-runtime",
@@ -1756,6 +1775,7 @@ version = "0.2.0"
 dependencies = [
  "mw-logistics",
  "mw-machine",
+ "mw-mine",
  "mw-pathfind",
  "mw-power",
  "mw-runtime",
@@ -1924,6 +1944,16 @@ version = "0.2.0"
 dependencies = [
  "mw-runtime",
  "mw-tether",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-utility"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-runtime",
+ "mw-utility-net",
  "mw-world",
 ]
 
@@ -2129,6 +2159,7 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-datacenter",
  "mw-mod-decay",
+ "mw-mod-dense",
  "mw-mod-diet",
  "mw-mod-economy",
  "mw-mod-endgame",
@@ -2153,6 +2184,7 @@ dependencies = [
  "mw-mod-structure",
  "mw-mod-survey",
  "mw-mod-tether",
+ "mw-mod-utility",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-physics",
@@ -2559,6 +2591,13 @@ dependencies = [
  "mw-coord",
  "mw-physics",
  "mw-player",
+]
+
+[[package]]
+name = "mw-utility-net"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]

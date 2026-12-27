@@ -69,7 +69,7 @@ impl EssenceNet {
         }
         for port in self.ports.values_mut() {
             if let Some(t) = port.link.and_then(|l| self.terminals.get_mut(&l)) {
-                let at = port.tank;
+                let at = port.tank.map(|p| root(&self.tanks, p));
                 let side = if let Some(tank) = at.and_then(|p| self.tanks.get_mut(&p)) {
                     Some(Side {
                         cap: tank.kind.capacity(),

@@ -22,7 +22,7 @@ impl VoxelGame {
         let p = BlockPos::new(cell.x, cell.y, cell.z);
         let pre_break = self.block(p).map(|b| (p, b));
         // 连锁：只预测点中的格子，带出哪些等服务端的区块更新。
-        if self.chaining() {
+        if self.chaining(survival) {
             let face = target
                 .and_then(|h| crate::game_edit::face_of(h.normal))
                 .unwrap_or(2);

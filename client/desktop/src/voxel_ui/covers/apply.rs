@@ -2,7 +2,9 @@
 
 use super::{tier, FormTarget, MODES, SOURCES};
 use crate::voxel_ui::VoxelUi;
-use mw_play::sorter_api::cover::{cover_item, inline_item, CoverWant, InlineWant};
+use mw_play::sorter_api::cover::{
+    cover_item, inline_item, regulate_item, CoverWant, InlineWant, REGULATE_MAX,
+};
 use mw_ui::i18n::tr;
 use mw_ui::{FormChoice, FormValue};
 use mw_world::BlockPos;
@@ -31,6 +33,10 @@ impl VoxelUi {
             _ => 0,
         };
         match target {
+            FormTarget::Regulator(pos) => {
+                let knob = |i| num(form.values.get(i)).min(u32::from(REGULATE_MAX)) as u8;
+                Ok((*pos, vec![regulate_item([knob(0), knob(1), knob(2)])]))
+            }
             FormTarget::Cover(t) => {
                 if form.remove {
                     return Ok((t.pos, vec![cover_item(t.face, None)]));

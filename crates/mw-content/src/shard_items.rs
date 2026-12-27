@@ -1,6 +1,5 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
 //! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
-
 use crate::logistics_blocks::logistics_blocks;
 use crate::shard::{load_shard, ShardEntry};
 use crate::shard_alias::{canonical_key, is_alias, SHARD_ALIASES};
@@ -9,7 +8,6 @@ use crate::shard_names::zh_name;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
-
 mod alloy_recipes;
 mod alum_recipes;
 mod balance;
@@ -28,6 +26,7 @@ mod controller_recipes;
 mod convert;
 mod cooler;
 mod drawer_recipes;
+mod era_gates;
 mod era_recipes;
 mod extra_items;
 mod farm_recipes;
@@ -271,6 +270,7 @@ pub fn append_shard_items(
     report.shell_recipes = count;
     platinum_recipes::apply(&mut recipes, &all_known);
     mine_recipes::apply(&mut recipes, &all_known);
+    era_gates::apply(&mut recipes, &all_known);
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

@@ -5,6 +5,7 @@ mod hall_kit;
 use hall_kit::Hall;
 use mw_fluidfield::reservoir::{Bit, Mud, Reservoir};
 use mw_machine::Machine;
+use mw_mod_fluidfield::Fault;
 use mw_world::BlockPos;
 
 #[test]
@@ -114,4 +115,44 @@ fn a_rig_drills_to_the_reservoir_then_lifts_with_water() {
         tanks.iter().any(|&(id, ml)| id == flooded && ml > 0),
         "{tanks:?}"
     );
+
+    // 布局好坏：同一口井，没有集输设备时零散拉油、注水没有压头；摆好后拿足。
+    let lift = |hall: &mut Hall| {
+        hall.state.industry.with_machine(at, empty);
+        for _ in 0..4 {
+            let _ = hall.state.industry.with_machine(at, fill);
+            hall.run(2_000);
+        }
+        let tanks = hall.state.industry.read_machine(at, held).unwrap();
+        tanks.iter().find(|t| t.0 == flooded).map_or(0, |t| t.1)
+    };
+    let loose = lift(&mut hall);
+    let window = |hall: &mut Hall| {
+        let industry = &hall.state.industry;
+        industry.wells.as_ref().unwrap().faults(at)
+    };
+    assert_eq!(window(&mut hall), [Fault::NoStation, Fault::NoInjector]);
+    // 轻量版规则：同一口散井不减产。
+    hall.state.set_free_gathering(true);
+    assert!(window(&mut hall).is_empty());
+    assert!(lift(&mut hall) >= loose * 3);
+    hall.state.set_free_gathering(false);
+    let north = mw_world::ChunkPos::new(at.x.div_euclid(16), 0, 1);
+    hall.world
+        .insert_chunk(north, mw_world::Chunk::filled(mw_world::AIR));
+    let gathering = BlockPos::new(at.x, 2, 8);
+    let injector = BlockPos::new(at.x, 2, 20);
+    hall.put(gathering, "oil_gathering_station");
+    hall.put(injector, "water_injection_station");
+    let planned = lift(&mut hall);
+    assert!(planned >= loose * 3, "散井 {loose}，成网 {planned}");
+    assert!(window(&mut hall).is_empty());
+    assert!(hall.state.industry.use_block(injector));
+    assert_eq!(
+        hall.state.industry.take_notice(),
+        Some("ui.site.act.oil_injector_working")
+    );
+    // 拆掉集油站，产量掉回去。
+    hall.put(gathering, "cable_t3");
+    assert!(lift(&mut hall) < planned);
 }

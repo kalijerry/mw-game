@@ -72,8 +72,16 @@ const LIGHT_RECIPES: &[Overrides] = &[
         include_str!("../data/editions/light/recipes/hammer.json"),
     ),
     (
+        "machine",
+        include_str!("../data/editions/light/recipes/dense.json"),
+    ),
+    (
         "endgame",
         include_str!("../data/editions/light/recipes/station.json"),
+    ),
+    (
+        "machine",
+        include_str!("../data/editions/light/recipes/eras.json"),
     ),
 ];
 

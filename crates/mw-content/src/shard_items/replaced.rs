@@ -5,6 +5,7 @@ use mw_items::{Catalog, DataError};
 mod cable;
 mod core_fuel;
 mod driveworks;
+mod driveworks5;
 mod electric_process;
 pub use electric_process::electric_byproducts;
 mod generator;
@@ -40,5 +41,6 @@ pub(super) fn apply(
     plating::smelt_sludge(catalog, exists)?;
     machining::add_machining(catalog, exists)?;
     driveworks::add_driveworks(catalog, exists)?;
+    driveworks5::add_driveworks5(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }

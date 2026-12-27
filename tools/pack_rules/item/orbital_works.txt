@@ -11,3 +11,10 @@ trim_panel | plate amber grid
 trim_scrap | dust amber
 general_bay | capsule leaf
 proven_bay | capsule pearl
+general_kit | frame leaf
+lean_kit | frame amber
+bolted_general | capsule steel
+bolted_lean | capsule violet
+lean_bay | capsule sand
+robot_fastener | frame copper
+robot_wirer | frame water

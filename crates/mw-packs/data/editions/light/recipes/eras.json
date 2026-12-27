@@ -1,0 +1,9 @@
+{
+  "remove": [],
+  "replace": [
+    {"id": "shardm_shell_wafer_stepper_t5", "station": "assembler", "inputs": [{"item": "circuit", "count": 1}, {"item": "cable_t5", "count": 1}, {"item": "plate_titanium", "count": 4}, {"item": "gear_titanium", "count": 2}, {"item": "powder_ruthenium", "count": 4}], "output": {"item": "wafer_stepper_t5", "count": 1}, "time_ms": 9000, "energy": 180},
+    {"id": "shardm_shell_wafer_stepper_t6", "station": "assembler", "inputs": [{"item": "circuit", "count": 2}, {"item": "cable_t6", "count": 1}, {"item": "plate_tungsten", "count": 5}, {"item": "gear_tungsten", "count": 3}], "output": {"item": "wafer_stepper_t6", "count": 1}, "time_ms": 10000, "energy": 200},
+    {"id": "shardm_line_stepper_t6_objective", "station": "assembler", "inputs": [{"item": "circuit", "count": 1}, {"item": "cable_t6", "count": 1}, {"item": "plate_tungsten", "count": 2}, {"item": "gear_tungsten", "count": 1}, {"item": "litho_objective", "count": 1}], "output": {"item": "wafer_stepper_t6", "count": 1}, "time_ms": 4000, "energy": 80},
+    {"id": "shardm_shell_wafer_stepper_t7", "station": "assembler", "inputs": [{"item": "circuit", "count": 2}, {"item": "cable_t7", "count": 1}, {"item": "plate_platinum", "count": 6}, {"item": "gear_platinum", "count": 3}], "output": {"item": "wafer_stepper_t7", "count": 1}, "time_ms": 11000, "energy": 220}
+  ]
+}

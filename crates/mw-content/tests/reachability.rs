@@ -111,6 +111,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "ceramic_shell",
         "cast_blade",
         "gating_scrap",
+        // 焊缝探伤挑出的箱体，重焊一次。
+        "flawed_case_t5",
         "turbine_blade",
         // 光模块线的中间料。
         "fiber_preform",
@@ -152,10 +154,12 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         .chain(["bird", "hoofed", "predator", "shore", "beast"].map(|g| format!("archive_{g}")))
         // #5119：束能腔还没有工场工序，#5171 撤下了配方，物品和编号保留。
         .chain((4..=7).map(|t| format!("beam_controller_t{t}")))
-        // 绝缘子是机器壳里唯一改由厂房工序产出的。
-        .chain(["insulator".to_owned()])
+        // 绝缘子和变压器芯体改由厂房工序产出。
+        .chain(["insulator", "transformer_unit"].map(str::to_owned))
         // 各厂的中间料和成品由厂房工序产出。
         .chain(mw_content::whole_machines::goods_keys().map(str::to_owned))
+        // 工艺图纸由时代工程结给，做不做得到由 mw-play 的 era_parts 核对。
+        .chain(["info", "smart", "beyond"].map(|e| format!("era_plan_{e}")))
         // 热锭是冷却器的输入，目前没有产出途径（待设计），同样只统计数量。
         .chain(
             mw_content::shard_items::HOT_INGOTS

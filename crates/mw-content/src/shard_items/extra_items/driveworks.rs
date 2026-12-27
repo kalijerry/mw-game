@@ -19,4 +19,10 @@ pub(super) const ITEMS: &[(&str, &str, u32)] = &[
     ("gearbox_t4", "减速箱", 0x8C_98_B0),
     ("coupling_t4", "联轴器", 0xA0_94_84),
     ("brake_t4", "制动器", 0x90_60_50),
+    ("welded_case_t5", "焊接钛箱体", 0xA8_B0_C8),
+    ("flawed_case_t5", "探伤不过的箱体", 0x90_78_80),
+    ("gearset_matched", "选配齿轮副", 0xD0_C8_A0),
+    ("gearbox_t5", "精密减速箱", 0x70_88_B8),
+    ("drive_blank_t5", "待跑合驱动件", 0x78_70_80),
+    ("drive_t5_prime", "优级驱动件", 0x60_C0_D0),
 ];

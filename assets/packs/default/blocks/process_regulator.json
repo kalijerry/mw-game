@@ -1,0 +1,12 @@
+{
+  "base:process_regulator": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top",
+      "front": "tech_hull_port_switch_amber",
+      "side": "tech_hull_port_switch_amber",
+      "up": "tech_hull_top"
+    },
+    "model": "faces"
+  }
+}

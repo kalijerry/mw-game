@@ -116,16 +116,6 @@ fn each_drive_tier_has_its_own_process() {
     );
     drive(3, "base:caster_t2", &[("gear_brass", 2)], ("water", 1000));
     drive(
-        5,
-        "base:electrolyzer_t3",
-        &[
-            ("motor_speed", 1),
-            ("gear_titanium", 2),
-            ("rod_titanium", 1),
-        ],
-        ("water", 1000),
-    );
-    drive(
         7,
         foundry,
         &[("rotor_ground", 1), ("gear_platinum", 2)],

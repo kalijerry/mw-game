@@ -18,6 +18,7 @@ machine = [
     "dep:mw-decay",
     "dep:mw-machine",
     "dep:mw-mod-decay",
+    "dep:mw-mod-dense",
     "dep:mw-mod-endgame-site",
     "dep:mw-mod-machine",
     "dep:mw-mod-quantum",
@@ -67,6 +68,7 @@ plant = [
     "dep:mw-mod-rail",
     "dep:mw-mod-seaport",
     "dep:mw-mod-tether",
+    "dep:mw-mod-utility",
     "dep:mw-process-window",
 ]
 powerplant = ["dep:mw-mod-powerplant"]
@@ -141,6 +143,7 @@ mw-mod-antimatter = { workspace = true, optional = true }
 mw-mod-beam = { workspace = true, optional = true }
 mw-decay = { workspace = true, optional = true }
 mw-mod-decay = { workspace = true, optional = true }
+mw-mod-dense = { workspace = true, optional = true }
 mw-mod-quantum = { workspace = true, optional = true }
 mw-mod-contract = { path = "../mw-mod-contract", optional = true }
 mw-mod-highbay = { path = "../mw-mod-highbay", optional = true }
@@ -177,6 +180,7 @@ mw-mod-survey = { workspace = true, optional = true }
 mw-mod-waypoints = { workspace = true, optional = true }
 mw-mod-thermal = { workspace = true, optional = true }
 mw-mod-worldext = { workspace = true, optional = true }
+mw-mod-utility = { path = "../mw-mod-utility", optional = true }
 
 [dev-dependencies]
 mw-core = { path = "../mw-core", features = ["client-i18n"] }

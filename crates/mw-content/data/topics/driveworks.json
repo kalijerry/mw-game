@@ -1,8 +1,13 @@
 {
+  "given": [["flawed_case_t5", "Plant", "case_inspection"]],
   "names": {
     "forge_furnace_t3": "锻造加热炉",
     "die_press_t3": "模锻压力机",
-    "heat_treat_t3": "热处理炉"
+    "heat_treat_t3": "热处理炉",
+    "case_welder_t4": "箱体焊接机",
+    "case_welder_t5": "自动焊接探伤机",
+    "run_in_bench_t4": "跑合试验台",
+    "run_in_bench_t5": "精密跑合台"
   },
   "fluids": [
     "quench_oil",
@@ -14,7 +19,11 @@
   "machines": [
     {"block": "base:forge_furnace_t3", "station": "forge_furnace", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
     {"block": "base:die_press_t3", "station": "die_press", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
-    {"block": "base:heat_treat_t3", "station": "heat_treat", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]}
+    {"block": "base:heat_treat_t3", "station": "heat_treat", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+    {"block": "base:case_welder_t4", "station": "case_welder", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+    {"block": "base:run_in_bench_t4", "station": "run_in_bench", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+    {"block": "base:case_welder_t5", "station": "case_welder", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+    {"block": "base:run_in_bench_t5", "station": "run_in_bench", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []}
   ],
   "tools": [
     {"block": "base:forge_furnace_t3", "kind": "furnace"},
@@ -34,6 +43,9 @@
     {"key": "drill_housing", "station": "drill_tool", "items": [["housing_faced", 1]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["housing_machined", 1]], "time_ms": 4000, "energy": 40},
     {"key": "grind_rail", "station": "surface_grinder", "items": [["forging_steel", 4]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["guide_rail", 4], ["mixed_chips", 1]], "time_ms": 8000, "energy": 80},
     {"key": "make_quench_oil", "station": "chem_controller", "items": [], "inputs": [["heavy_oil", 2000]], "outputs": [["quench_oil", 2000]], "item_outputs": [], "time_ms": 4000, "energy": 40},
-    {"key": "filter_quench_oil", "station": "chem_controller", "items": [["filter_cloth", 1]], "inputs": [["spent_quench_oil", 4000]], "outputs": [["quench_oil", 3600]], "item_outputs": [], "time_ms": 6000, "energy": 60}
+    {"key": "filter_quench_oil", "station": "chem_controller", "items": [["filter_cloth", 1]], "inputs": [["spent_quench_oil", 4000]], "outputs": [["quench_oil", 3600]], "item_outputs": [], "time_ms": 6000, "energy": 60},
+    {"key": "weld_case", "station": "case_welder", "items": [["plate_titanium", 16], ["rod_titanium", 8]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["welded_case_t5", 8]], "time_ms": 24000, "energy": 960},
+    {"key": "run_in_drive", "station": "run_in_bench", "items": [["drive_blank_t5", 8], ["lubricating_grease", 2]], "inputs": [], "outputs": [], "item_outputs": [["drive_t5_prime", 8]], "time_ms": 30000, "energy": 1200},
+    {"key": "shield_casing_t5_cast", "station": "foundry_controller_t3", "items": [["casing_t4", 1]], "inputs": [["molten_titanium", 2000], ["nitrogen", 2000]], "outputs": [], "item_outputs": [["casing_t5", 1]], "time_ms": 16000, "energy": 1920}
   ]
 }

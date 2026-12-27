@@ -15,7 +15,13 @@ pub struct Outcome {
 }
 
 /// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
-const WORKS: [(&str, &str, &str, &str); 12] = [
+const WORKS: [(&str, &str, &str, &str); 13] = [
+    (
+        "rubber_line",
+        "电气",
+        "热解聚乙烯膜得石脑油，硫化出橡胶板（作弊发机器、电源和料）",
+        "",
+    ),
     (
         "aluminum_line",
         "电气",
@@ -101,6 +107,7 @@ impl Bot {
             "step_up_five" => self.run_step_up_five(),
             "steam_line" => self.run_steam(),
             "steel_line" => self.run_steel(),
+            "rubber_line" => self.run_rubber(),
             "aluminum_line" => self.run_aluminum(),
             _ => self.raise_hall(id, seed).and_then(|h| self.run_hall(&h)),
         };

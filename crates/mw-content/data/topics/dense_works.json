@@ -1,0 +1,24 @@
+{
+ "fluid_recipes": [
+  {"key": "classify_iron", "station": "centrifuge_t2", "min_tier": 4, "items": [["iron_dust", 32]], "inputs": [["nitrogen", 400]], "outputs": [], "item_outputs": [["superfine_iron", 28], ["fines_iron", 4]], "time_ms": 6000, "energy": 480},
+  {"key": "classify_copper", "station": "centrifuge_t2", "min_tier": 4, "items": [["copper_dust", 32]], "inputs": [["nitrogen", 400]], "outputs": [], "item_outputs": [["superfine_copper", 28], ["fines_copper", 4]], "time_ms": 6000, "energy": 480},
+  {"key": "classify_tin", "station": "centrifuge_t2", "min_tier": 4, "items": [["powder_tin", 32]], "inputs": [["nitrogen", 400]], "outputs": [], "item_outputs": [["superfine_tin", 28], ["fines_tin", 4]], "time_ms": 6000, "energy": 480},
+  {"key": "classify_zinc", "station": "centrifuge_t2", "min_tier": 4, "items": [["powder_zinc", 32]], "inputs": [["nitrogen", 400]], "outputs": [], "item_outputs": [["superfine_zinc", 28], ["fines_zinc", 4]], "time_ms": 6000, "energy": 480},
+  {"key": "classify_lead", "station": "centrifuge_t2", "min_tier": 4, "items": [["powder_lead", 32]], "inputs": [["nitrogen", 400]], "outputs": [], "item_outputs": [["superfine_lead", 28], ["fines_lead", 4]], "time_ms": 6000, "energy": 480},
+  {"key": "classify_nickel", "station": "centrifuge_t2", "min_tier": 4, "items": [["powder_nickel", 32]], "inputs": [["nitrogen", 400]], "outputs": [], "item_outputs": [["superfine_nickel", 28], ["fines_nickel", 4]], "time_ms": 6000, "energy": 480},
+  {"key": "classify_gold", "station": "centrifuge_t2", "min_tier": 4, "items": [["powder_gold", 32]], "inputs": [["nitrogen", 400]], "outputs": [], "item_outputs": [["superfine_gold", 28], ["fines_gold", 4]], "time_ms": 6000, "energy": 480},
+  {"key": "deoxidize_iron", "station": "annealing_furnace", "items": [["superfine_iron", 28]], "inputs": [["hydrogen", 400]], "outputs": [], "item_outputs": [["clean_iron", 28]], "time_ms": 8000, "energy": 640},
+  {"key": "deoxidize_copper", "station": "annealing_furnace", "items": [["superfine_copper", 28]], "inputs": [["hydrogen", 400]], "outputs": [], "item_outputs": [["clean_copper", 28]], "time_ms": 8000, "energy": 640},
+  {"key": "deoxidize_tin", "station": "annealing_furnace", "items": [["superfine_tin", 28]], "inputs": [["hydrogen", 400]], "outputs": [], "item_outputs": [["clean_tin", 28]], "time_ms": 8000, "energy": 640},
+  {"key": "deoxidize_zinc", "station": "annealing_furnace", "items": [["superfine_zinc", 28]], "inputs": [["hydrogen", 400]], "outputs": [], "item_outputs": [["clean_zinc", 28]], "time_ms": 8000, "energy": 640},
+  {"key": "deoxidize_lead", "station": "annealing_furnace", "items": [["superfine_lead", 28]], "inputs": [["hydrogen", 400]], "outputs": [], "item_outputs": [["clean_lead", 28]], "time_ms": 8000, "energy": 640},
+  {"key": "deoxidize_nickel", "station": "annealing_furnace", "items": [["superfine_nickel", 28]], "inputs": [["hydrogen", 400]], "outputs": [], "item_outputs": [["clean_nickel", 28]], "time_ms": 8000, "energy": 640},
+  {"key": "deoxidize_gold", "station": "annealing_furnace", "items": [["superfine_gold", 28]], "inputs": [["hydrogen", 400]], "outputs": [], "item_outputs": [["clean_gold", 28]], "time_ms": 8000, "energy": 640},
+  {"key": "leach_quartz", "station": "chem_controller", "min_tier": 5, "items": [["powder_quartz", 32]], "inputs": [["hydrochloric_acid", 300]], "outputs": [["spent_acid", 300]], "item_outputs": [["clean_quartz", 28], ["fines_quartz", 4]], "time_ms": 8000, "energy": 640},
+  {"key": "leach_red_crystal", "station": "chem_controller", "min_tier": 5, "items": [["red_crystal", 32]], "inputs": [["hydrochloric_acid", 150]], "outputs": [["spent_acid", 150]], "item_outputs": [["clean_red_crystal", 30]], "time_ms": 6000, "energy": 480},
+  {"key": "elutriate_basalt", "station": "magnetic_separator", "items": [["basalt_dust", 32]], "inputs": [["water", 1000]], "outputs": [["waste_water", 1000]], "item_outputs": [["clean_basalt", 26], ["fines_stone", 6]], "time_ms": 8000, "energy": 320},
+  {"key": "elutriate_sulfur", "station": "centrifuge_t2", "min_tier": 4, "items": [["powder_sulfur", 32]], "inputs": [["water", 500]], "outputs": [["waste_water", 500]], "item_outputs": [["clean_sulfur", 28], ["fines_sulfur", 4]], "time_ms": 6000, "energy": 480},
+  {"key": "deash_coal", "station": "chem_controller", "min_tier": 5, "items": [["powder_coal", 32]], "inputs": [["hydrochloric_acid", 200]], "outputs": [["spent_acid", 200]], "item_outputs": [["clean_coal", 28], ["fines_coal", 4]], "time_ms": 8000, "energy": 640},
+  {"key": "quench_sleeve", "station": "dry_quencher", "items": [["powder_sleeve_hot", 1]], "inputs": [["water", 1000]], "outputs": [["steam", 1000]], "item_outputs": [["powder_sleeve", 1]], "time_ms": 4000, "energy": 80}
+ ]
+}
