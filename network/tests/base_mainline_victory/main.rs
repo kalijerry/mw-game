@@ -253,3 +253,44 @@ async fn pure_base_completes_four_acts_and_persists_victory_idempotently() -> Re
     let _ = rig2.save_and_close()?;
     Ok(())
 }
+
+#[tokio::test]
+async fn peaceful_prevents_story_hostiles_without_trapping_the_player() -> Result<()> {
+    let rig = Rig::create_and_start().await?;
+    let start = rig.join().await?;
+    let portal = [
+        start[0].floor() as Coord + 2,
+        start[1].floor() as Coord,
+        start[2].floor() as Coord,
+    ];
+    rig.srv("/difficulty peaceful").await?;
+    rig.setblock(portal, BLOCK_SANCTUM_PORTAL).await?;
+    let before = rig.client.scope();
+    assert!(rig.use_block(portal, 2).await.is_err());
+    assert_eq!(
+        rig.client.scope().epoch,
+        before.epoch,
+        "没有换到无出口的圣所"
+    );
+    assert!(!rig.hud().await?.0.boss_active);
+    rig.setblock(portal, BLOCK_CINDER_PORTAL).await?;
+    rig.use_block(portal, 2).await?;
+    rig.join().await?;
+    assert_eq!(rig.client.scope().dim.as_str(), CINDER_RIFT_DIM);
+    assert_eq!(rig.block_name_at([4, 41, 0]).await?, BLOCK_CINDER_PORTAL);
+    let seed = derive_seed(SEED, &DimensionId::parse(CINDER_RIFT_DIM).unwrap());
+    let spawn = cinder_citadel_guard_spawns(seed)[0];
+    rig.tp([spawn[0] + 1, spawn[1], spawn[2]]).await?;
+    let mut view = mw_network::authority::WildlifeClient::default();
+    rig.tick(1)?;
+    rig.client
+        .fetch_wildlife(
+            mw_network::Mode::Tcp,
+            &mut view,
+            &helpers::chunks_around(spawn, 1),
+        )
+        .await?;
+    let actors = view.view().context("未收到炽隙生物快照")?.actors;
+    assert!(actors.iter().all(|a| a.kind != ENTITY_RIFT_SENTINEL));
+    Ok(())
+}

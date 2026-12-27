@@ -8,6 +8,7 @@
 
 mod cli;
 mod tree;
+mod works_run;
 
 use cli::{
     emit_summary, load_checkpoint, parse_opts, run_aggregate, store_checkpoint, with_temp_dir,
@@ -22,6 +23,7 @@ use mw_autoplay::goals_light::{LIGHT_GOALS, LIGHT_ORDER_GOAL};
 use mw_stream::StreamConfig;
 use std::path::Path;
 use std::time::Instant;
+use works_run::run_works;
 
 fn default_target(opts: &Opts) -> &str {
     let fallback = if opts.factory {
@@ -48,6 +50,9 @@ fn main() -> Result<(), String> {
     if opts.plan.is_some() {
         let item = opts.plan.as_deref().unwrap();
         return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item, opts.light));
+    }
+    if let Some(names) = &opts.works {
+        return run_works(&opts, names);
     }
     if let Some(seeds) = &opts.seeds {
         if opts.save.is_some() {

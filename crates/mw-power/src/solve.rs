@@ -1,5 +1,6 @@
 //! Component-wise flow solving shared by every allocator strategy.
 
+mod partition;
 mod serve;
 
 use crate::alloc::{AllocInput, Allocation, Wait};
@@ -7,6 +8,8 @@ use crate::route::{Cut, Method, Routes};
 use crate::shared::Pools;
 use crate::supplies::Supplies;
 use crate::types::*;
+pub(crate) use partition::Partition;
+use partition::{Event, History};
 pub(crate) use serve::{serve, serve_at, Ports};
 
 #[derive(Clone, Copy)]
@@ -25,8 +28,34 @@ pub(crate) fn allocate_within(
     method: Method,
     budget: u64,
 ) -> Option<Allocation> {
+    let mut routes = Routes::new(input.spec, input.topo, method);
+    run(input, &mut routes, budget, None, &mut History::default())
+}
+
+/// 同优先级时，先按电源下标，再按储能下标。缓存决策时要给暂时没电的端口留位。
+fn priority(spec: &GridSpec, include: impl Fn(&Supply) -> bool) -> Vec<Supply> {
+    let mut order = Vec::with_capacity(spec.sources.len() + spec.stores.len());
+    order.extend(
+        (0..spec.sources.len())
+            .map(Supply::Source)
+            .chain((0..spec.stores.len()).map(Supply::Store))
+            .filter(include),
+    );
+    order.sort_by_key(|s| match *s {
+        Supply::Source(i) => spec.sources[i].priority,
+        Supply::Store(i) => spec.stores[i].priority,
+    });
+    order
+}
+
+fn run(
+    input: &AllocInput,
+    routes: &mut Routes,
+    budget: u64,
+    ranked: Option<&[Supply]>,
+    history: &mut History,
+) -> Option<Allocation> {
     let (spec, topo) = (input.spec, input.topo);
-    let mut routes = Routes::new(spec, topo, method);
     let capped = |avail: Power, max: Power, port: &Port, ok: bool| {
         if ok {
             avail.min(max).min(port.capacity())
@@ -63,26 +92,25 @@ pub(crate) fn allocate_within(
     let mut source_out = vec![0; sources.len()];
     let mut store_out = vec![0; stores.len()];
     let mut trial = Vec::new();
-    // Stable priority sort preserves source-then-store index order at ties.
-    let mut order = Vec::with_capacity(sources.len() + stores.len());
-    order.extend(
-        (0..sources.len())
-            .filter(|&i| sources[i] != 0)
-            .map(Supply::Source),
-    );
-    order.extend(
-        (0..stores.len())
-            .filter(|&i| stores[i] != 0)
-            .map(Supply::Store),
-    );
-    order.sort_by_key(|s| match *s {
-        Supply::Source(i) => spec.sources[i].priority,
-        Supply::Store(i) => spec.stores[i].priority,
-    });
+    let live = |s: &Supply| match *s {
+        Supply::Source(i) => sources[i] != 0,
+        Supply::Store(i) => stores[i] != 0,
+    };
+    let fresh;
+    let order = match ranked {
+        Some(all) => all,
+        None => {
+            fresh = priority(spec, live);
+            &fresh
+        }
+    };
     // 多端口储能的几个口共用一份放电限额，单端口电网里这张表为空。
     let mut pools = Pools::discharge(input);
     let mut active = Supplies::new(spec.nodes, order.len());
     for (rank, supply) in order.iter().enumerate() {
+        if ranked.is_some() && !live(supply) {
+            continue;
+        }
         let node = match *supply {
             Supply::Source(i) => spec.sources[i].port.node,
             Supply::Store(i) => spec.stores[i].port.node,
@@ -101,6 +129,9 @@ pub(crate) fn allocate_within(
         trial.clear();
         let mut need = load.demand;
         let root = routes.root(load.port.node);
+        if let Some(wait) = history.replay(root, &mut active) {
+            return wait;
+        }
         let (mut failure, mut asked) = (None, false);
         for rank in active.local(root) {
             if need == 0 {
@@ -159,6 +190,7 @@ pub(crate) fn allocate_within(
                         source_out[i] += moved;
                         if exhausted {
                             active.exhaust(root, rank);
+                            history.record(root, Event::Spent(rank));
                         }
                     }
                     Supply::Store(i) => {
@@ -168,6 +200,7 @@ pub(crate) fn allocate_within(
                         let own = pools.take(i, moved);
                         if exhausted && (!own || stores[i] == 0) {
                             active.exhaust(root, rank);
+                            history.record(root, Event::Spent(rank));
                         }
                     }
                 }
@@ -183,8 +216,10 @@ pub(crate) fn allocate_within(
                     active.exhaust(root, rank);
                 }
             });
+            history.record(root, Event::Granted);
             Wait::None
         } else {
+            history.record(root, Event::Denied(failure));
             active.wait(root, failure)
         }
     });
@@ -197,9 +232,13 @@ pub(crate) fn allocate_within(
         if topo.store_status[i] != TermStatus::Ok {
             continue;
         }
+        let root = routes.root(store.port.node);
+        if history.reused(root) {
+            continue;
+        }
         let own = input.store_room[i].min(store.port.capacity());
         let mut want = rooms.cap(i, own, std::iter::empty());
-        for rank in active.local(routes.root(store.port.node)) {
+        for rank in active.local(root) {
             let Supply::Source(s) = order[rank] else {
                 continue;
             };

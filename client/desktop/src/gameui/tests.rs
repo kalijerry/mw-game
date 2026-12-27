@@ -116,20 +116,25 @@ fn other_panels_take_over_and_close_any_open_screen() {
 fn settings_round_trip_and_broken_file_falls_back_with_a_message() {
     let dir = std::env::temp_dir().join(format!("mw-settings-test-{}", std::process::id()));
     std::env::set_var("MW_SAVE_DIR", &dir);
+    // 桌面启动会安装扩展动作，设置文件只保存自定义键位。
+    let mut defaults = Settings::default();
+    crate::extensions::build().install(defaults.keys.keymap_mut());
     let (fresh, problem) = crate::storage::load_settings();
-    assert_eq!((fresh, problem), (Settings::default(), None));
-    let custom = Settings {
+    assert!(fresh.keys.keymap().action("figure:wave").is_some());
+    assert_eq!((fresh, problem), (defaults.clone(), None));
+    let mut custom = Settings {
         sensitivity: 1.5,
         gui_scale: 3.0,
-        ..Settings::default()
+        ..defaults.clone()
     };
+    assert!(custom.keys.keymap_mut().bind("figure:wave", "KeyB"));
     crate::storage::save_settings(&custom).unwrap();
     assert_eq!(crate::storage::load_settings(), (custom, None));
     // 实验版的设置放在子目录里，按实际存档目录写坏文件。
     let broken = crate::storage::directory().unwrap().join("settings.json");
     std::fs::write(broken, "{").unwrap();
     let (fallback, problem) = crate::storage::load_settings();
-    assert_eq!(fallback, Settings::default());
+    assert_eq!(fallback, defaults);
     assert!(problem.is_some());
     // 写不进去（目标名上是个非空目录）时，这次运行里读到的仍是刚改的那份。
     let path = crate::storage::directory().unwrap().join("settings.json");
@@ -137,7 +142,7 @@ fn settings_round_trip_and_broken_file_falls_back_with_a_message() {
     std::fs::create_dir_all(path.join("x")).unwrap();
     let changed = Settings {
         sensitivity: 2.0,
-        ..Settings::default()
+        ..defaults
     };
     assert!(crate::storage::save_settings(&changed).is_err());
     assert_eq!(crate::storage::load_settings(), (changed, None));

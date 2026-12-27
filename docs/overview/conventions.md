@@ -40,7 +40,7 @@ python3 -B -m unittest discover -s tools # 工具自己的测试
 | 每个 PR 和 `main` 推送（另每天定时） | 命名与结构检查、工具测试（`naming.yml`，“命名与结构”） |
 | PR 改了 `Cargo.toml` 或锁文件 | 锁文件与清单一致性检查（`lockfiles.yml`，“锁文件检查”） |
 | PR 改了 Rust 代码、着色器或清单 | 改到的包和直接依赖者的格式、clippy、单元测试（`basic.yml`，“基本检查”） |
-| PR 改了材质包或生成脚本 | 材质包一致性检查（`pack-art.yml`，“材质包一致性”） |
+| 打 RC、正式版标签或手动启动 | 材质包一致性检查（`pack-art.yml`，“材质包一致性”） |
 | `main` 推送代码或清单 | 主干编译（`main-check.yml`，“主干编译”） |
 | 每天定时、`v*` 标签或手动 | 客户端快检（`client-check.yml`，04:05 UTC）、加密连接快检（`network.yml`，04:15 UTC）、工业回放快检（`industrial.yml`，04:25 UTC） |
 | 推 `v*` 标签（含 RC）或手动 | 安卓编译/打包（`android-check.yml`、`android-package.yml`）、四平台回归（`desktop.yml`）、实验版（`lab.yml`）、自动代玩（`autoplay.yml`）、正式发版（`release.yml`） |

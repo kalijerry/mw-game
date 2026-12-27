@@ -7,6 +7,10 @@ fn blend(v: &mut f32, to: f32, k: f32) {
 }
 
 impl State {
+    pub(super) fn bow_raise(&self) -> f32 {
+        (self.draw * 4.).min(1.)
+    }
+
     pub(super) fn hands(&self, q: &mut Pose, t: f32, holding: bool) {
         // 右手：拿着东西时抬到身前。
         if holding {
@@ -21,7 +25,7 @@ impl State {
         // 拉弓：持弓的右臂伸直指向前方，左手扣弦往脸侧收。
         let d = self.draw;
         if d > 1e-3 {
-            let raise = (d * 4.).min(1.);
+            let raise = self.bow_raise();
             blend(&mut q.shoulder[1], 1.57 + q.head[1], raise);
             blend(&mut q.elbow[1], 0., raise);
             blend(&mut q.spread[1], -0.06, raise);

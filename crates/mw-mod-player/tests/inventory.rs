@@ -242,3 +242,37 @@ fn taking_uses_the_held_stack_first() {
     run(&mut st, &intent(7, take(62))).unwrap();
     assert_eq!((at(&st, 0), at(&st, 1)), (0, 7));
 }
+
+#[test]
+fn removing_a_core_cannot_make_a_legacy_expedition_stack_unsavable() {
+    use mw_items::expand::STRAP_SLOTS;
+    use mw_items::ItemRegistry;
+    use mw_mod_player::PlayersState;
+    use std::sync::Arc;
+
+    let items = r#"{"items":[
+        {"key":"pack_expedition","name":"远行背囊","category":"tool","max_stack":1,
+         "expand":{"kind":"pack","slots":24}},
+        {"key":"core","name":"增容核","category":"tool","max_stack":1,
+         "expand":{"kind":"core","factor":2}}
+    ]}"#;
+    let r = Arc::new(ItemRegistry::from_json(items).unwrap());
+    let core = stack(&r, "core", 1);
+    let op = intent(7, inv(InvKind::Section, STRAP_SLOTS as u16, 2, 0));
+    for n in [128, 64] {
+        let mut st = PlayersState::new(r.clone());
+        let mut player = PlayerCore::new(pose());
+        let packs = stack(&r, "pack_expedition", n);
+        player.survival.upgrades.set(STRAP_SLOTS, Some(core));
+        player.survival.inv.set(1, Some(packs));
+        assert!(player.survival.sync(&r).is_empty());
+        st.insert(7, player, 0);
+        let allowed = n <= 64;
+        assert_eq!(run(&mut st, &op).is_ok(), allowed);
+        let p = &st.core(7).unwrap().survival;
+        assert_eq!(p.upgrades.get(STRAP_SLOTS), (!allowed).then_some(core));
+        assert_eq!(p.cursor.held(), allowed.then_some(core));
+        assert_eq!(p.inv.get(1), Some(packs));
+        assert_eq!(p.stack_factor(&r), if allowed { 1 } else { 2 });
+    }
+}
