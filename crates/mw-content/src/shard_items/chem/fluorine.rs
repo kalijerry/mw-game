@@ -1,6 +1,6 @@
 //! 氟化工的物品和去处（待平衡）。流体工序在 `data/fluorine_chem.json`。
 //!
-//! 萤石加硫酸出氢氟酸，副产石膏拿去打混凝土。含氟衬板耐腐蚀：压密封圈、做密封管、给储罐做内衬。
+//! 萤石加硫酸出氢氟酸，副产石膏拿去打混凝土。含氟衬板耐腐蚀：压密封圈、做密封管、给单液库做内衬。
 //! 编号带 `shardm_` 前缀。
 
 use serde_json::{json, Value};
@@ -44,9 +44,9 @@ const ROWS: [Row; 4] = [
         &[("pipe_t4", 8), ("sheet_ptfe", 1)],
     ),
     (
-        "tank_ptfe_t3",
-        ("tank_t3", 1),
-        &[("tank_t2", 1), ("sheet_ptfe", 4)],
+        "mass_tank_ptfe_t2",
+        ("mass_tank_t2", 1),
+        &[("mass_tank_t1", 1), ("sheet_ptfe", 4)],
     ),
 ];
 
