@@ -10,7 +10,7 @@ use crate::track::Rail;
 use crate::train::{Phase, Train, UNIT};
 use crate::Pos;
 
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 
 /// 存档读不回来。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +49,8 @@ impl Railway {
             out.extend(s.line.to_le_bytes());
             out.extend(s.slot.to_le_bytes());
             out.push(u8::from(s.full) | u8::from(s.priority) << 1);
+            out.push(s.takes);
+            out.extend(s.need.to_le_bytes());
         }
         word(&mut out, self.equipment.len() as u64);
         for (at, kind) in &self.equipment {
@@ -102,6 +104,7 @@ fn write_train(out: &mut Vec<u8>, t: &Train) {
         word(out, n);
     }
     mw_coord::put3(out, t.goal);
+    mw_coord::put3(out, t.dest);
     word(out, t.path.len() as u64);
     for &p in &t.path {
         mw_coord::put3(out, p);
@@ -172,11 +175,18 @@ impl Reader<'_> {
             let line = u16::from_le_bytes(self.bytes()?);
             let slot = u16::from_le_bytes(self.bytes()?);
             let flags = self.byte()?;
+            let takes = self.byte()?;
+            let need = u16::from_le_bytes(self.bytes()?);
+            if usize::from(takes) > Wagon::ALL.len() || need > crate::MAX_NEED {
+                return None;
+            }
             let station = Station {
                 line,
                 slot,
                 full: flags & 1 != 0,
                 priority: flags & 2 != 0,
+                takes,
+                need,
                 stall: None,
             };
             out.stations.insert(at, station);
@@ -215,6 +225,7 @@ impl Reader<'_> {
         let (limit, waited, ash) = (self.word()?, self.word()?, self.word()?);
         let (last_departure, streak) = (self.word()?, self.word()?);
         let goal = self.pos()?;
+        let dest = self.pos()?;
         let mut path = Vec::new();
         for _ in 0..self.count()? {
             path.push(self.pos()?);
@@ -243,6 +254,7 @@ impl Reader<'_> {
             last_departure,
             streak,
             halted,
+            dest,
         })
     }
 
