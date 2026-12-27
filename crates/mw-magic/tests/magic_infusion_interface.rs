@@ -31,12 +31,12 @@ fn shard_covers_plan_exactly() {
 fn table_rates_follow_issue_and_data() {
     assert_eq!(table_rate(1), Some(5));
     assert_eq!(table_rate(2), Some(10));
-    assert_eq!(table_rate(3), None, "三级全自动，说明列没有速率");
-    assert!(Feeder::for_tier(3).is_none());
+    assert_eq!(table_rate(3), Some(20));
+    assert!(Feeder::for_tier(4).is_none());
     assert_eq!(entry("base:infusion_table_t1").fields["rate_per_s"], 5);
     assert_eq!(entry("base:infusion_table_t2").fields["rate_per_s"], 10);
     let t3 = entry("base:infusion_table_t3");
-    assert!(!t3.fields.contains_key("rate_per_s"));
+    assert_eq!(t3.fields["rate_per_s"], 20);
     assert_eq!(entry("base:infusion_table_t3").fields["full_auto"], true);
 }
 

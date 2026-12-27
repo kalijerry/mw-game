@@ -211,6 +211,8 @@ mod site_tests;
 #[cfg(test)]
 mod specimen_tests;
 #[cfg(test)]
+mod station_page_all_tests;
+#[cfg(test)]
 mod station_page_tests;
 #[cfg(test)]
 mod tank_tests;
