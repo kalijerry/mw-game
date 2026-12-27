@@ -21,5 +21,6 @@
   {"key": "dehydrate_ethanol", "station": "chem_controller", "inputs": [["ethanol", 1000]], "outputs": [["ethylene", 500]], "time_ms": 6000, "energy": 240},
   {"key": "synth_resin", "station": "foundry_controller_t3", "inputs": [["phenol", 250], ["ethylene", 250]], "outputs": [], "time_ms": 8000, "energy": 320, "item_outputs": [["resin", 8]]},
   {"key": "condense_milk", "station": "chem_controller", "inputs": [["fresh_milk", 1000]], "outputs": [["nutrient", 500]], "time_ms": 6000, "energy": 240},
-  {"key": "regenerate_spent_acid", "station": "chem_controller", "inputs": [["spent_acid", 1000]], "outputs": [["sulfuric_acid", 600]], "time_ms": 10000, "energy": 400}
+  {"key": "regenerate_spent_acid", "station": "chem_controller", "inputs": [["spent_acid", 1000]], "outputs": [["sulfuric_acid", 600]], "time_ms": 10000, "energy": 400},
+  {"key": "carbonize_sawdust", "station": "foundry_controller_t3", "inputs": [], "outputs": [["tar_oil", 250]], "time_ms": 12000, "energy": 360, "items": [["sawdust", 8]], "item_outputs": [["charcoal", 2]]}
 ]}

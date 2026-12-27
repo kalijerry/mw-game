@@ -111,3 +111,11 @@ fn spent_acid_comes_back_as_sulfuric_acid() {
     run(&mut s, CHEM, 2, &[("spent_acid", 1000)], "sulfuric_acid", 1);
     assert_eq!(s.has("sulfuric_acid"), 600);
 }
+
+#[test]
+fn sawdust_carbonizes_into_charcoal_and_wood_tar() {
+    let mut s = Stock::default();
+    s.add("sawdust", 8);
+    run(&mut s, FOUNDRY, 3, &[("sawdust", 8)], "tar_oil", 1);
+    assert_eq!(s.has("charcoal"), 2);
+}
