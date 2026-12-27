@@ -51,7 +51,7 @@ fn main() -> Result<(), String> {
     }
     if opts.plan.is_some() {
         let item = opts.plan.as_deref().unwrap();
-        return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item, opts.light));
+        return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item, opts.light, opts.sky));
     }
     if let Some(names) = &opts.works {
         return run_works(&opts, names);
@@ -65,13 +65,15 @@ fn main() -> Result<(), String> {
     run_single(&opts)
 }
 
-fn run_plan(dir: &Path, seed: i64, item: &str, light: bool) -> Result<(), String> {
+fn run_plan(dir: &Path, seed: i64, item: &str, light: bool, sky: bool) -> Result<(), String> {
     let cfg = StreamConfig {
         radius_h: 5,
         radius_v: 3,
         ..StreamConfig::default()
     };
-    let bot = if light {
+    let bot = if sky {
+        Bot::spawn_sky(dir, seed, cfg)?
+    } else if light {
         Bot::spawn_light(dir, seed, cfg)?
     } else {
         Bot::spawn(dir, seed, cfg)?
@@ -93,6 +95,8 @@ fn run_attempt(
     };
     let mut bot = if opts.base {
         Bot::spawn_base(dir, seed, cfg)?
+    } else if opts.sky {
+        Bot::spawn_sky(dir, seed, cfg)?
     } else if opts.light {
         Bot::spawn_light(dir, seed, cfg)?
     } else {
