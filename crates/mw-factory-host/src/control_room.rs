@@ -5,8 +5,8 @@
 //! 只存“开还是停”；读档后直接停在目标状态，不重放过程。
 
 use crate::block_spots::BlockSpots;
-use crate::{Industry, UseHandler};
-use mw_mod_factory::PANEL_NOTICES;
+use crate::{FactoryState, Industry};
+use mw_instrument::{Effect, Process};
 use mw_world::{BlockPos, BlockRegistry, Coord, World, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -85,11 +85,18 @@ impl Panels {
         held
     }
 
-    fn toggle(&mut self, panel: BlockPos, now_ms: u64) -> bool {
-        let state = self.states.entry(panel).or_default();
-        state.stopped = !state.stopped;
-        state.since = Some(now_ms);
-        state.stopped
+    fn stopped(&self, panel: BlockPos) -> bool {
+        self.states.get(&panel).is_some_and(|s| s.stopped)
+    }
+
+    /// 下令开车或停车；已经是这个状态为 `false`。
+    fn command(&mut self, panel: BlockPos, stopped: bool, now_ms: u64) -> bool {
+        if !self.spots.contains(panel) || self.stopped(panel) == stopped {
+            return false;
+        }
+        let since = Some(now_ms);
+        self.states.insert(panel, Panel { stopped, since });
+        true
     }
 
     pub(crate) fn save(&self) -> Vec<u8> {
@@ -126,16 +133,74 @@ impl Panels {
     }
 }
 
-fn usable(ind: &Industry, pos: BlockPos) -> bool {
-    ind.panels.spots.contains(pos)
+/// 页面按钮键：停车、开车。
+const STOP: &str = "control_room_stop";
+const START: &str = "control_room_start";
+
+/// 面板上一条回路的读数。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LoopReading {
+    /// 机器的工艺。
+    pub process: Process,
+    /// 调节结论；没整定是 `None`。
+    pub effect: Option<Effect>,
+    /// 机器是不是放行着。
+    pub running: bool,
 }
 
-fn act(ind: &mut Industry, pos: BlockPos) -> bool {
-    let now = ind.now_ms();
-    let stopped = ind.panels.toggle(pos, now);
-    ind.set_notice(PANEL_NOTICES[usize::from(stopped)]);
-    true
+/// 一块控制室面板现在看到的东西。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ControlRoomView {
+    /// 下的是停车令。
+    pub stopped: bool,
+    /// 按开车顺序（离面板由近到远）排的回路。
+    pub loops: Vec<LoopReading>,
 }
 
-/// 右键控制室面板切换开车和停车。
-pub(crate) const HANDLER: UseHandler = UseHandler { usable, act };
+impl Industry {
+    /// `pos` 处面板的读数；那里不是控制室面板为 `None`。
+    pub fn control_room_view(&self, pos: BlockPos) -> Option<ControlRoomView> {
+        if !self.panels.spots.contains(pos) {
+            return None;
+        }
+        let loops = self.instrumented();
+        let held = self.panels.held(&loops, self.now_ms());
+        let mut near: Vec<_> = loops
+            .iter()
+            .filter_map(|&(dial, id)| Some((distance(pos, dial)?, dial, id)))
+            .collect();
+        near.sort_unstable();
+        let mut seen = BTreeSet::new();
+        let loops = near
+            .into_iter()
+            .filter(|n| seen.insert(n.2))
+            .filter_map(|(_, dial, id)| {
+                let (process, effect) = self.regulators.reading(dial)?;
+                let tripped = effect == Some(Effect::Tripped);
+                Some(LoopReading {
+                    process,
+                    effect,
+                    running: !tripped && !held.contains(&id),
+                })
+            })
+            .collect();
+        Some(ControlRoomView {
+            stopped: self.panels.stopped(pos),
+            loops,
+        })
+    }
+}
+
+impl FactoryState {
+    pub(crate) fn press_control_room(&mut self, pos: BlockPos, key: &str) -> bool {
+        let now = self.industry.now_ms();
+        matches!(key, STOP | START) && self.industry.panels.command(pos, key == STOP, now)
+    }
+
+    pub(crate) fn control_room_pressable(&self, pos: BlockPos, key: &str) -> bool {
+        let panels = &self.industry.panels;
+        matches!(key, STOP | START)
+            && panels.spots.contains(pos)
+            && panels.stopped(pos) != (key == STOP)
+    }
+}
