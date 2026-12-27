@@ -911,7 +911,7 @@
    "station": "tower_t4",
    "inputs": [
     [
-     "crude_oil",
+     "desalted_crude",
      1000
     ]
    ],
@@ -945,7 +945,7 @@
    "station": "tower_t5",
    "inputs": [
     [
-     "crude_oil",
+     "desalted_crude",
      1000
     ]
    ],
@@ -1109,6 +1109,76 @@
     ]
    ],
    "outputs": [],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "desalt_crude",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "crude_oil",
+     1000
+    ],
+    [
+     "water",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "desalted_crude",
+     1000
+    ],
+    [
+     "waste_water",
+     200
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "desulfurize_light_oil",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "light_oil",
+     500
+    ],
+    [
+     "hydrogen",
+     50
+    ]
+   ],
+   "outputs": [
+    [
+     "diesel",
+     500
+    ]
+   ],
+   "item_outputs": [
+    [
+     "powder_sulfur",
+     1
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "blend_grease",
+   "station": "mixer_t2",
+   "items": [
+    ["clay", 1]
+   ],
+   "inputs": [
+    ["heavy_oil", 500]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    ["lubricating_grease", 2]
+   ],
    "time_ms": 6000,
    "energy": 240
   },
@@ -1350,7 +1420,7 @@
    "items": [
     [
      "magnesium",
-     4
+     5
     ]
    ],
    "inputs": [
@@ -1362,16 +1432,40 @@
    "outputs": [],
    "item_outputs": [
     [
+     "titanium_cake",
+     4
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
+   "key": "vacuum_distill_titanium",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "titanium_cake",
+     4
+    ]
+   ],
+   "inputs": [],
+   "outputs": [],
+   "item_outputs": [
+    [
      "titanium_sponge",
      4
     ],
     [
      "magnesium_chloride",
      4
+    ],
+    [
+     "magnesium",
+     1
     ]
    ],
-   "time_ms": 10000,
-   "energy": 1600
+   "time_ms": 12000,
+   "energy": 1920
   },
   {
    "key": "recover_magnesium",
@@ -3494,6 +3588,10 @@
     [
      "rubber_gasket",
      2
+    ],
+    [
+     "lubricating_grease",
+     1
     ]
    ],
    "inputs": [

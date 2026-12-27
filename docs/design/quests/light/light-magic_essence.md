@@ -1,6 +1,6 @@
 # 谐质与注谐（light:magic_essence）
 
-共 28 个任务。本文件由任务数据生成，不要手改。
+共 30 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -9,6 +9,7 @@
 | light:m_distill | 蒸馏摆位 | light:m_start | 放置 herb_distillery ×1；合成 herb_bundle ×8 | 植物纤维 ×4 |
 | light:m_furnace | 拆解物品 | light:m_start | 放置 essence_furnace ×1；放置 essence_tank ×1 | 石英 ×8 |
 | light:m_inf_waste | 注谐用工业料（可选） | light:m_inf_steel | 持有 infusion_table_t2 ×1；持有 plate_plastic ×16；持有 cement ×32 | resonance_crystal ×4 |
+| light:m_inf_tool | 灌质钢工具（可选） | light:m_inf_steel | 合成 infused_pickaxe_t2 ×1 | rod_bronze ×4 |
 | light:m_extract | 药草精备货 | light:m_distill | 持有 herb_extract ×16 | 石英 ×4 |
 | light:m_bank | 分罐存放 | light:m_furnace | 放置 essence_tank 或 essence_tank_reinforced 或 essence_tank_dense ×6 | iron_plate ×8 |
 | light:m_field | 看清谐场 | light:m_furnace | 放置 essence_field_meter ×1 | 石英 ×8 |
@@ -28,6 +29,7 @@
 | light:m_alloy_stock | 合金成批 | light:m_crystals、light:m_line | 持有 harmony_alloy_ingot ×16 | 石英 ×4 |
 | light:m_supply | 常备：水晶供货（可选） | light:m_crystals | 交付 resonance_crystal ×8 | 石英 ×8 |
 | light:m_auto_crystal | 水晶入网 | light:m_crystals、light:m_arms | 放置 vault_port_in ×1；放置 储物箱 ×1；持有 resonance_crystal ×48 | 石英 ×8 |
+| light:m_pump | 谐质泵（可选） | light:m_line | 放置 essence_pump ×2；放置 essence_pipe ×8 | resonance_crystal ×8 |
 | light:m_auto | 谐质合成 | light:m_store、light:m_alloy_stock | 放置 essence_auto_workbench ×1 | 石英 ×4 |
 | light:m_table2 | 高阶注谐台 | light:m_alloy_stock、light:m_arms | 放置 infusion_table_t2 ×1 | 石英 ×8 |
 | light:m_core | 高稳定度注谐 | light:m_table2、light:m_crystals | 放置 infusion_table_t2 ×1；持有 boule_silicon ×4 | 石英 ×8 |
