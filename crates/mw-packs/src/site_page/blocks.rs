@@ -53,6 +53,7 @@ pub fn has_site_page(block: &str) -> bool {
             || super::dock::is_block(b)
             || super::bay::is_block(b)
             || super::contract::is_block(b)
+            || super::park::is_block(b)
             || super::bay::tether::is_block(b) =>
         {
             true

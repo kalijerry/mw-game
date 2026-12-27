@@ -1,0 +1,12 @@
+{
+  "base:heated_digester": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top",
+      "front": "tech_hull_machine_box_in_bronze",
+      "side": "tech_hull_machine_box_in_bronze",
+      "up": "tech_hull_top"
+    },
+    "model": "faces"
+  }
+}

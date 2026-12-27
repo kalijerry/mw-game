@@ -15,6 +15,8 @@ pub const PLANT_HALLS: &str = "workshop_plant_halls";
 pub const SEAPORT: &str = "workshop_seaport";
 /// 发射场：发射台、配套和天上的飞行。
 pub const LAUNCH: &str = "workshop_launch";
+/// 园区管廊：管子、站和用能账。
+pub const UTILITY: &str = "workshop_utility";
 /// 工程合同：合同进度、台子和待建方块。
 pub const CONTRACT: &str = "workshop_contract";
 /// 立体仓库。

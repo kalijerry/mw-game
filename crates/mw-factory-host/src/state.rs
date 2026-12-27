@@ -44,6 +44,8 @@ pub struct FactoryState {
     /// 发射场。
     pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
+    /// 园区管廊。
+    pub(crate) park: mw_mod_utility::UtilitySite,
     pub(crate) rail: crate::railway::Rail,
     /// 工程合同。
     pub(crate) contracts: crate::contract::Contracts,
@@ -245,6 +247,7 @@ impl FactoryState {
                 highbay: crate::highbay::HighBay::new(registry),
                 rail,
                 contracts: crate::contract::Contracts::new(registry)?,
+                park: mw_mod_utility::UtilitySite::new(registry),
                 tether,
                 works: crate::works::WorksSite::new(registry),
                 launch,

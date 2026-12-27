@@ -105,7 +105,8 @@ impl FactoryHost {
         let desk = self.state.bay_view(at).is_some()
             || self.state.tether_view(at).is_some()
             || self.state.contract_view(at).is_some()
-            || self.state.contract_site_view(at).is_some();
+            || self.state.contract_site_view(at).is_some()
+            || self.state.park_view(at).is_some();
         let desk = desk.then(|| self.plant_page(at)).flatten();
         desk.map(|page| page.encode())
             .or_else(|| self.machine_page(at).map(|w| w.encode()))

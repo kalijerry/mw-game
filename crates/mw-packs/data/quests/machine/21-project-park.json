@@ -1,0 +1,745 @@
+{
+"chapters": [
+{"id": "machine:park", "title": {"zh": "园区管廊", "en": "Utility corridor"}, "group": {"zh": "协作", "en": "Cooperation"}, "icon": "gas_holder", "order": 96}
+],
+"quests": [
+{
+  "id": "machine:pk_inlet",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "管廊进口站",
+    "en": "Corridor inlet"
+  },
+  "desc": {
+    "zh": "各厂不必各烧各的锅炉。用普通管道把富余的蒸汽或煤气灌进进口站，管廊替你送到远处。",
+    "en": "Plants need not each run their own boiler. Pipe spare steam or gas into the inlet and the corridor carries it away."
+  },
+  "pos": [
+    0,
+    0
+  ],
+  "requires": [
+    "machine:co_converter"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "park_inlet"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "plate_steel",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_outlet",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "管廊出口站",
+    "en": "Corridor outlet"
+  },
+  "desc": {
+    "zh": "出口站放在用户旁边，用普通管道接走。一张管廊只走一种流体，混进第二种就整张停送。",
+    "en": "Set the outlet beside the user and pipe out of it. A network carries one fluid; a second one stops it."
+  },
+  "pos": [
+    1,
+    0
+  ],
+  "requires": [
+    "machine:pk_inlet"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "park_outlet"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "pipe",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_pipe",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "铺第一段管廊",
+    "en": "First run"
+  },
+  "desc": {
+    "zh": "支管每秒最多过一千毫升。每一格都有损失，所以供方和用户之间越直越好。",
+    "en": "A branch pipe passes 1000 mL a second and loses a little in every cell, so keep runs straight."
+  },
+  "pos": [
+    2,
+    0
+  ],
+  "requires": [
+    "machine:pk_outlet"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "park_pipe"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "plate_steel",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_lag",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "给蒸汽管保温",
+    "en": "Lag the steam"
+  },
+  "desc": {
+    "zh": "裸管送蒸汽，六十格能漏掉一大截；保温管只漏五分之一，多花些砖。",
+    "en": "A long bare run bleeds steam; lagging cuts the loss to a fifth for some brick."
+  },
+  "pos": [
+    3,
+    0
+  ],
+  "requires": [
+    "machine:pk_pipe"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "park_pipe_lagged"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "brick",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:pk_steam",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "第一口园区蒸汽",
+    "en": "Park steam"
+  },
+  "desc": {
+    "zh": "让一座出口站真的收到蒸汽。窗口里能看到经手量和拿不满的原因。",
+    "en": "Deliver steam to an outlet. Its window shows the amount and why it falls short."
+  },
+  "pos": [
+    4,
+    0
+  ],
+  "requires": [
+    "machine:pk_lag"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "park:steam"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "gear_steel",
+      "count": 8
+    }
+  ]
+},
+{
+  "id": "machine:pk_main",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "干管",
+    "en": "Trunk line"
+  },
+  "desc": {
+    "zh": "几家用户合用一段时换干管，每秒过四千毫升，损失是支管的两倍。",
+    "en": "Where several users share a stretch, use a trunk: four times the flow, twice the loss."
+  },
+  "pos": [
+    5,
+    0
+  ],
+  "requires": [
+    "machine:pk_steam"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "park_main"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "pipe",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_main_lag",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "保温干管",
+    "en": "Lagged trunk"
+  },
+  "desc": {
+    "zh": "长距离的高温干线值得包起来。",
+    "en": "A long hot trunk is worth lagging."
+  },
+  "pos": [
+    6,
+    0
+  ],
+  "requires": [
+    "machine:pk_main"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "park_main_lagged"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "brick",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:pk_priority",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "谁先用",
+    "en": "Who goes first"
+  },
+  "desc": {
+    "zh": "出口站可以换分配顺序。供不够时顺序在前的先拿，原料和燃料之争在这里定。",
+    "en": "Outlets have a supply order. When short, earlier ones are fed first: feedstock or fuel is decided here."
+  },
+  "pos": [
+    5,
+    1
+  ],
+  "requires": [
+    "machine:pk_steam"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "park:priority"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "rod_steel",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_turbine",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "背压汽轮机",
+    "en": "Back-pressure turbine"
+  },
+  "desc": {
+    "zh": "高压汽先过它发一段电，排出的蒸汽接着给烘房和换热站。排汽没处去时它就停。",
+    "en": "High-pressure steam makes power first, then the exhaust feeds dryers and exchangers. It stops if the exhaust backs up."
+  },
+  "pos": [
+    4,
+    2
+  ],
+  "requires": [
+    "machine:pk_steam"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "back_pressure_turbine"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "plate_brass",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_hp",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "高压干线",
+    "en": "High-pressure line"
+  },
+  "desc": {
+    "zh": "把锅炉房的高压汽经管廊送到汽轮机。高压汽漏得最快，短而保温。",
+    "en": "Carry high-pressure steam from the boiler house to the turbine. It leaks fastest: keep it short and lagged."
+  },
+  "pos": [
+    5,
+    2
+  ],
+  "requires": [
+    "machine:pk_turbine"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "park:high_steam"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "gear_brass",
+      "count": 8
+    }
+  ]
+},
+{
+  "id": "machine:pk_exchanger",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "换热站",
+    "en": "Heat exchanger"
+  },
+  "desc": {
+    "zh": "用蒸汽把水加热成热水，凝水退成软水，接回锅炉能省盐。",
+    "en": "Steam heats water; the condensate returns as soft water and saves salt at the boiler."
+  },
+  "pos": [
+    4,
+    3
+  ],
+  "requires": [
+    "machine:pk_turbine"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "heat_station"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "iron_plate",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_hotwater",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "热水出站",
+    "en": "Hot water"
+  },
+  "desc": {
+    "zh": "换出两万毫升热水。低温的热放在园区末端用。",
+    "en": "Make 20 L of hot water. Low-grade heat belongs at the far end of the park."
+  },
+  "pos": [
+    5,
+    3
+  ],
+  "requires": [
+    "machine:pk_exchanger"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "made_fluid:hot_water",
+      "count": 20000
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "salt",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:pk_hotnet",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "热水管网",
+    "en": "Hot water network"
+  },
+  "desc": {
+    "zh": "热水单独走一张管廊，漏得最少。",
+    "en": "Give hot water its own network; it loses the least."
+  },
+  "pos": [
+    6,
+    3
+  ],
+  "requires": [
+    "machine:pk_hotwater"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "park:hot_water"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "pipe",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_digester",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "加温沼气池",
+    "en": "Warmed digester"
+  },
+  "desc": {
+    "zh": "热水保温的沼气池，同样的秸秆出两倍气，耗电减半。",
+    "en": "A warmed digester gets twice the gas from the same straw, at half the power."
+  },
+  "pos": [
+    7,
+    3
+  ],
+  "requires": [
+    "machine:pk_hotnet"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "heated_digester"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "control_board_t4",
+      "count": 1
+    }
+  ]
+},
+{
+  "id": "machine:pk_cure",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "热水养护",
+    "en": "Warm curing"
+  },
+  "desc": {
+    "zh": "烘房没有蒸汽时也能用热水蒸养混凝土，慢一些，用的是本来要放掉的热。",
+    "en": "The dryer can cure concrete with hot water: slower, but with heat you would waste."
+  },
+  "pos": [
+    7,
+    4
+  ],
+  "requires": [
+    "machine:pk_hotnet"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "steam_dryer"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "cement",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_air",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "集中空压站",
+    "en": "Central compressors"
+  },
+  "desc": {
+    "zh": "一座空压站顶几台空分机的压缩段，同样的电多出六成气。",
+    "en": "One station replaces the compressor stages of several units, with more air per unit of power."
+  },
+  "pos": [
+    2,
+    4
+  ],
+  "requires": [
+    "machine:pk_main"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "air_compressor_station"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "plate_steel",
+      "count": 24
+    }
+  ]
+},
+{
+  "id": "machine:pk_airnet",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "压缩空气总管",
+    "en": "Air main"
+  },
+  "desc": {
+    "zh": "压缩空气走管廊送到各车间。它不挑保温，但接头漏得比煤气多。",
+    "en": "Send compressed air down the corridor. Lagging does not help it, and joints leak more than gas."
+  },
+  "pos": [
+    3,
+    4
+  ],
+  "requires": [
+    "machine:pk_air"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "park:air"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "gear_steel",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_gas",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "副产气进管廊",
+    "en": "By-product gas"
+  },
+  "desc": {
+    "zh": "焦炉、高炉、转炉和裂解的气，经管廊送到缺气的厂。气体几乎不漏。",
+    "en": "Gas from ovens, furnaces and crackers can reach the plants that lack it, with hardly any loss."
+  },
+  "pos": [
+    2,
+    5
+  ],
+  "requires": [
+    "machine:pk_pipe"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "park:gas"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "coke",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:pk_holder",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "气柜稳压",
+    "en": "Gas holder"
+  },
+  "desc": {
+    "zh": "供气忽多忽少时用气柜存一手。存量低于四分之一时只供排在最前的用户。",
+    "en": "A holder evens out an uneven supply. Below a quarter it serves only first-order users."
+  },
+  "pos": [
+    3,
+    5
+  ],
+  "requires": [
+    "machine:pk_gas"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "gas_holder"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "plate_steel",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:pk_half",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "半柜气",
+    "en": "Half full"
+  },
+  "desc": {
+    "zh": "把气柜存到一半。有了这半柜底子，上游停炉时原料用户还能撑一阵。",
+    "en": "Fill a holder to half, so first-order users ride out an upstream stop."
+  },
+  "pos": [
+    4,
+    5
+  ],
+  "requires": [
+    "machine:pk_holder"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "park:holder_half"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "tube_steel",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_vent",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "放空去火炬",
+    "en": "Vent to flare"
+  },
+  "desc": {
+    "zh": "气柜高于九成的部分推进它的出口，接到火炬烧掉；不接就留在柜里，上游迟早憋停。",
+    "en": "Above nine tenths a holder pushes gas to its outlet: pipe it to a flare, or upstream will back up."
+  },
+  "pos": [
+    5,
+    5
+  ],
+  "requires": [
+    "machine:pk_half"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "park:vented"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "firebrick",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:pk_coal64",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "省下第一车煤",
+    "en": "A cartload saved"
+  },
+  "desc": {
+    "zh": "用能账上，管廊送到的能量折合六十四块煤。",
+    "en": "The ledger shows the corridor has delivered 64 coal worth of energy."
+  },
+  "pos": [
+    6,
+    6
+  ],
+  "requires": [
+    "machine:pk_steam"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "park:coal_64"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "coal",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:pk_coal512",
+  "chapter": "machine:park",
+  "title": {
+    "zh": "全园联供",
+    "en": "Park-wide supply"
+  },
+  "desc": {
+    "zh": "用能账折合五百一十二块煤。集中供能效率高，锅炉一停全园都停，想想要不要留备用。",
+    "en": "512 coal worth delivered. Central supply is efficient, but one stopped boiler stops the park."
+  },
+  "pos": [
+    7,
+    6
+  ],
+  "requires": [
+    "machine:pk_coal64",
+    "machine:pk_priority"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "park:coal_512"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "plate_brass",
+      "count": 32
+    }
+  ]
+}
+]
+}
