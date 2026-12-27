@@ -13,6 +13,7 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("magnesium_chloride", "氯化镁", 0xE6_E2_D6),
     ("raw_silicon", "工业硅", 0x6E_72_78),
     ("polysilicon", "多晶硅", 0x8E_98_A8),
+    ("quartz_crucible", "石英坩埚", 0xD8_DC_E4),
     ("chloride_residue", "氯化残渣", 0x8A_86_6A),
     ("yellowcake", "铀黄饼", 0xD8_C0_30),
     ("depleted_uranium", "贫铀", 0x55_5E_52),

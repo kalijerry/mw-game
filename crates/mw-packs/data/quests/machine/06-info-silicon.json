@@ -179,6 +179,39 @@
       "optional": true
     },
     {
+      "id": "machine:si_crucible",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "熔几只坩埚",
+        "en": "Fuse crucibles"
+      },
+      "desc": {
+        "zh": "熔硅只能装在石英里，而且坩埚用一次就废。石英粉在铸造控制器里熔成坩埚，拉一根晶锭费一只。",
+        "en": "Molten silicon only sits in quartz, and a crucible lasts one pull. Fuse quartz powder in the foundry controller; each boule costs one."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:si_tcs"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "quartz_crucible",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_quartz",
+          "count": 16
+        }
+      ]
+    },
+    {
       "id": "machine:puller",
       "chapter": "machine:info_silicon",
       "title": {
@@ -226,7 +259,8 @@
         0
       ],
       "requires": [
-        "machine:puller"
+        "machine:puller",
+        "machine:si_crucible"
       ],
       "tasks": [
         {

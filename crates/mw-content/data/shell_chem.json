@@ -1603,12 +1603,36 @@
    "energy": 480
   },
   {
+   "key": "fuse_quartz_crucible",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "powder_quartz",
+     4
+    ]
+   ],
+   "inputs": [],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "quartz_crucible",
+     1
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 960
+  },
+  {
    "key": "grow_silicon",
    "station": "crystal_puller",
    "items": [
     [
      "polysilicon",
      2
+    ],
+    [
+     "quartz_crucible",
+     1
     ]
    ],
    "inputs": [
