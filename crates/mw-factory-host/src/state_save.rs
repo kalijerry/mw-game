@@ -54,6 +54,7 @@ impl FactoryState {
         self.load_outage(store);
         self.load_meters(store);
         self.load_pumped(store);
+        self.load_river(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
@@ -123,6 +124,7 @@ impl FactoryState {
         self.save_outage(store, &mut failed);
         self.save_meters(store, &mut failed);
         self.save_pumped(store, &mut failed);
+        self.save_river(store, &mut failed);
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {
                 failed.push(e);
