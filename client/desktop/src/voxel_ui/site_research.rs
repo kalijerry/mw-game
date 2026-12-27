@@ -20,9 +20,18 @@ fn essences(text: &str) -> String {
     words.join("，")
 }
 
+/// `cultured,sampled` 换成步骤名。
+fn steps(text: &str) -> String {
+    let names = text
+        .split(',')
+        .map(|w| tr(&format!("ui.site.value.milestone_{w}")));
+    names.collect::<Vec<_>>().join("，")
+}
+
 /// 一行的文字。
 pub(super) fn row(key: &str, value: &SiteValue) -> String {
     let value = match value {
+        SiteValue::Text(t) if key == "lab_milestones" => steps(t),
         SiteValue::Text(t) => essences(t),
         SiteValue::Key(k) => tr(&format!("ui.site.value.{k}")),
         SiteValue::Item(k) | SiteValue::Fluid(k) => k.clone(),

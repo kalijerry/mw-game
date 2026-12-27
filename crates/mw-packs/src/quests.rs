@@ -92,7 +92,7 @@ fn seeds(page: &crate::SitePage) -> Option<u64> {
     }
 }
 
-/// 不走按钮、直接放进站点的东西：废城工程单交齐、温室存进种子或装上模块各记一次。
+/// 不走按钮、直接放进站点的东西：废城工程单交齐、温室存进种子或装上模块、灶台装上炊具各记一次。
 /// `item` 是放进去的物品键。
 pub fn hand_tally(
     world: &mw_runtime::World,
@@ -100,6 +100,12 @@ pub fn hand_tally(
     item: &str,
 ) -> Option<(String, u64)> {
     let page = crate::describe_site(world, pos)?;
+    if page.kind == "kitchen" && item.starts_with("cookware_") {
+        let on = page.rows.iter().any(|(row, value)| {
+            row == "kitchen_ware" && matches!(value, crate::SiteValue::Item(k) if k.ends_with(item))
+        });
+        return Some((format!("kitchen:ware/{item}"), u64::from(on)));
+    }
     if page.kind.starts_with("greenhouse_") {
         if !item.contains("greenhouse_module") {
             return Some(("farm:seed_bank".to_owned(), seeds(&page)?));
