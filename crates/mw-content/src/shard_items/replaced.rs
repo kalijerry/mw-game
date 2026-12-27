@@ -4,6 +4,7 @@ use mw_items::{Catalog, DataError};
 
 mod generator;
 mod hauling;
+mod vault_ordering;
 mod vault_silicon;
 
 /// 逐组替换。缺新材料的组保持原样，所以只装部分内容时仍做得出来。
@@ -12,6 +13,7 @@ pub(super) fn apply(
     exists: &impl Fn(&str) -> bool,
 ) -> Result<(), DataError> {
     vault_silicon::press_from_boules(catalog, exists)?;
+    vault_ordering::wait_for_chips(catalog, exists)?;
     generator::wait_for_brass(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }
