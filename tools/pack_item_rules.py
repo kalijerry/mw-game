@@ -59,8 +59,8 @@ silicon_brick | ingot slate
 refining_slag|titanium_sand | dust slate
 titanium_sponge | lump steel
 magnesium | ingot pearl
-magnesium_chloride|chloride_residue|yellowcake | dust pearl
-ferrochrome|anode_butt|raw_silicon|uranium_pellet|depleted_uranium | lump slate
+magnesium_chloride|chloride_residue | dust pearl
+ferrochrome|anode_butt|raw_silicon | lump slate
 polysilicon | lump glass
 aero_skin | plaque steel
 fuselage_section | plaque steel grid
@@ -133,9 +133,9 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
-gating_scrap|.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
-ceramic_shell|(ingot|boule)_.*|.*_ingot|nickel_master_alloy | ingot ~steel
-wax_pattern|cast_blade|turbine_blade|slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
+gating_scrap|optical_scrap|.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
+ceramic_shell|fiber_preform|optical_fiber|(ingot|boule)_.*|.*_ingot|nickel_master_alloy | ingot ~steel
+wax_pattern|cast_blade|turbine_blade|waveguide_.*|laser_source|optical_module|slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen
 wire_.*|.*_wire|superconductor_.*|filament | coil ~copper
 tube_.*|.*_tube|pack_hose|pipe_sight|pipe_plug | tube ~steel

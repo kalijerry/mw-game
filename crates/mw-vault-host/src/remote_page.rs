@@ -29,6 +29,10 @@ pub struct RemoteDisk {
     pub cap: u64,
     /// 是否流体盘。
     pub fluid: bool,
+    /// 优先级。
+    pub priority: i8,
+    /// 指定了几种；没指定为 `None`。
+    pub partition: Option<u32>,
 }
 
 /// 物品登记键与数量。
@@ -170,6 +174,8 @@ impl VaultNet {
                         used: disk.used(),
                         cap: disk.limits.total,
                         fluid: disk.medium == Medium::Fluid,
+                        priority: disk.priority,
+                        partition: disk.whitelist.as_ref().map(|w| w.len() as u32),
                     })
                 })
                 .collect();

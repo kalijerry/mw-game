@@ -1,6 +1,6 @@
 # 合成氨与硝化（machine:chem_ammonia）
 
-共 19 个任务。本文件由任务数据生成，不要手改。
+共 21 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -22,4 +22,6 @@
 | machine:nitric_supply | 硝酸备货（可选） | machine:make_nitric | 机器产出 nitric_acid 32000 毫升 | 石灰岩 ×32 |
 | machine:pressure_loop | 升压合成回路 | machine:make_ammonia | 放置 chem_controller_t4 或 chem_controller_t5 或 chem_controller_t6 ×1；机器产出 ammonia 16000 毫升 | catalyst ×8 |
 | machine:soda_glass | 纯碱熔玻璃 | machine:decarbonation | 机器产出 玻璃 ×48 | 细沙 ×32 |
+| machine:absorption_tower | 硝酸吸收塔 | machine:make_nitric | 放置 chem_controller_t4 或 chem_controller_t5 或 chem_controller_t6 ×1；机器产出 nitric_acid 16000 毫升 | catalyst ×8 |
+| machine:rocket_oxidizer | 远行氧化剂 | machine:make_nitric | 机器产出 oxidizer ×8 | 石灰岩 ×32 |
 | machine:coal_hydrogen_scale | 煤制氢上量（可选） | machine:decarbonation | 机器产出 syngas 48000 毫升 | lye ×8 |

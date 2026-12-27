@@ -263,3 +263,5 @@ fn quests_meet_quality_or_are_in_debt() {
         println!("已经达标或删掉了，可以从 debt.txt 划掉：{paid:?}");
     }
 }
+
+mod quest_controllers;
