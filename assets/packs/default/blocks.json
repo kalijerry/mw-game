@@ -109,6 +109,16 @@
       "model": "faces",
       "rig": "air_prop_mill"
     },
+    "base:air_radiator": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
     "base:air_riveter_t4": {
       "emission": 0.35,
       "faces": {
@@ -56742,6 +56752,16 @@
       },
       "model": "faces",
       "rig": "water_aerator"
+    },
+    "base:water_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_tank_teal",
+        "side": "tech_pearl_machine_tank_teal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
     },
     "base:water_evaporator_t4": {
       "emission": 0.35,
