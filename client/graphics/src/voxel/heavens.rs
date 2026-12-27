@@ -33,7 +33,6 @@ pub(super) struct Heavens {
     panorama: TextureView,
     sampler: Sampler,
     painter: Option<Painter>,
-    painter_failed: bool,
     now: Option<(SkyState, Daylight, EnvironmentPack)>,
     /// 颜色换过了，全景还没重画。
     stale: bool,
@@ -106,7 +105,6 @@ impl Heavens {
                 ..Default::default()
             }),
             painter: None,
-            painter_failed: false,
             now: None,
             stale: true,
         }
@@ -143,6 +141,7 @@ impl Heavens {
             .as_ref()
             .is_some_and(|(old, _, old_env)| near(old, old_env))
         {
+            mw_trace::zone!("draw.scene.daylight");
             self.now = Some((*sky, Daylight::of(sky), *env));
             self.stale = true;
         }
@@ -172,8 +171,23 @@ impl Heavens {
         self.now.as_ref().map(|(_, day, _)| day)
     }
 
-    fn painter(&self, device: &Device, queue: &Queue) -> Painter {
-        let air = Atmosphere::shared();
+    /// 透射率和高次散射只由大气模型决定。天空颜色仍等首帧的太阳方向和天气。
+    pub fn warm(&mut self, device: &Device, queue: &Queue) {
+        if self.painter.is_some() {
+            return;
+        }
+        let air = {
+            mw_trace::zone!("load.atmosphere");
+            Atmosphere::shared()
+        };
+        mw_trace::zone!("load.panorama");
+        match crate::guarded(device, || self.painter(device, queue, air)) {
+            Ok(painter) => self.painter = Some(painter),
+            Err(e) => eprintln!("天空全景不可用，已跳过：{e}"),
+        }
+    }
+
+    fn painter(&self, device: &Device, queue: &Queue, air: &Atmosphere) -> Painter {
         let table = |label, [w, h]: [usize; 2], data: &[Vec3]| {
             let texels: Vec<[f32; 4]> = data.iter().map(|c| c.extend(1.).to_array()).collect();
             let descriptor = TextureDescriptor {
@@ -238,22 +252,12 @@ impl Heavens {
 
 impl VoxelRenderer {
     /// 光变了就重画天空全景。须在 `prepare` 之后、用到天空颜色的通道之前。
-    pub(crate) fn paint_heavens(&mut self, device: &Device, encoder: &mut CommandEncoder) {
+    pub(crate) fn paint_heavens(&mut self, encoder: &mut CommandEncoder) {
         let heavens = &mut self.heavens;
-        if !heavens.stale || heavens.now.is_none() || heavens.painter_failed {
+        if !heavens.stale || heavens.now.is_none() {
             return;
         }
-        if heavens.painter.is_none() {
-            match crate::guarded(device, || heavens.painter(device, &self.queue)) {
-                Ok(painter) => heavens.painter = Some(painter),
-                Err(e) => {
-                    eprintln!("天空全景不可用，已跳过：{e}");
-                    heavens.painter_failed = true;
-                    heavens.stale = false;
-                    return;
-                }
-            }
-        }
+        mw_trace::zone!("draw.scene.panorama");
         let Some(painter) = &heavens.painter else {
             return;
         };
@@ -265,5 +269,24 @@ impl VoxelRenderer {
             LoadOp::Clear(Color::BLACK),
         );
         heavens.stale = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::voxel::{pack::ShaderPack, textures::TileSet};
+
+    #[test]
+    fn panorama_is_prepared_before_the_first_sky_without_choosing_daylight() {
+        let Ok(mut r) = crate::Renderer::offscreen([64; 2], false) else {
+            return;
+        };
+        r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin())
+            .unwrap();
+        assert!(r.voxels().unwrap().0.heavens.painter.is_none());
+        r.set_shader_pack(&ShaderPack::builtin_low()).unwrap();
+        let (v, _) = r.voxels().unwrap();
+        assert!(v.heavens.painter.is_some());
+        assert!(v.heavens.now.is_none());
     }
 }

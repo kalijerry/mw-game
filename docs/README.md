@@ -40,7 +40,7 @@
 | [design/tools/](design/tools/) | 工具、装备与建造 |
 | [design/art/](design/art/) | 美术、资源包与[「暮锻曜仪」界面设计系统](design/art/ui-design-system.md) |
 | [design/web/](design/web/) | 网页控制台与离线结算 |
-| [design/content/](design/content/) | 跨类别的内容框架 |
+| [design/content/](design/content/) | 跨类别的内容框架与[完整版内容体量](design/content/volume/README.md) |
 | [design/principles.md](design/principles.md) | 设计原则 |
 | [design/confirmed-decisions.md](design/confirmed-decisions.md) | 内容清单已确认取舍 |
 

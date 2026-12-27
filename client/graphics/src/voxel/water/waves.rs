@@ -160,18 +160,21 @@ impl Waves {
             usage: TextureUsages::TEXTURE_BINDING | TextureUsages::STORAGE_BINDING,
             view_formats: &[],
         });
-        let module = device.create_shader_module(ShaderModuleDescriptor {
-            label: Some("waves"),
-            source: ShaderSource::Wgsl(include_str!("../shaders/top/waves.wgsl").into()),
-        });
-        let pipeline = device.create_compute_pipeline(&ComputePipelineDescriptor {
-            label: Some("waves"),
-            layout: None,
-            module: &module,
-            entry_point: Some("sum_waves"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
+        let pipeline = {
+            mw_trace::zone!("load.waves.pipeline");
+            let module = device.create_shader_module(ShaderModuleDescriptor {
+                label: Some("waves"),
+                source: ShaderSource::Wgsl(include_str!("../shaders/top/waves.wgsl").into()),
+            });
+            device.create_compute_pipeline(&ComputePipelineDescriptor {
+                label: Some("waves"),
+                layout: None,
+                module: &module,
+                entry_point: Some("sum_waves"),
+                compilation_options: Default::default(),
+                cache: None,
+            })
+        };
         let layout = pipeline.get_bind_group_layout(0);
         let groups = (0..MIPS)
             .map(|mip| {

@@ -86,7 +86,7 @@ pub(super) struct Wet {
     /// 视野里有水时才建，换着色器包时放掉。
     pub live: Option<Water>,
     pub failed: bool,
-    /// 贴图换尺寸时留下的波形，和尺寸无关，重建水面时接着用。
+    /// 同一设备共用的波谱、计算管线和光斑图，和画面尺寸、世界无关。
     waves: Option<Waves>,
     pub liquids: Liquids,
     cells: cells::Cells,
@@ -102,6 +102,25 @@ pub(super) struct Wet {
 }
 
 impl Wet {
+    pub fn warm(&mut self, device: &Device, queue: &Queue) {
+        if self.waves.is_some() {
+            return;
+        }
+        mw_trace::zone!("load.waves");
+        match crate::guarded(device, || Waves::new(device, queue)) {
+            Ok(waves) => self.waves = Some(waves),
+            Err(e) => eprintln!("水面特效不可用，已跳过：{e}"),
+        }
+    }
+
+    /// 保留波形资源。首帧的 aim 和 update 会覆盖原点、液体层、相位和所有坡度图。
+    pub fn forget_world(&mut self) {
+        *self = Self {
+            waves: self.waves.take(),
+            ..Self::default()
+        };
+    }
+
     pub fn drop_waves(&mut self) {
         self.waves = None;
     }
@@ -109,7 +128,6 @@ impl Wet {
 
 /// 水面通道的长期资源。
 pub(super) struct Water {
-    waves: Waves,
     rest: Rest,
     behind: Behind,
     planar: Planar,
@@ -138,9 +156,7 @@ pub(super) fn is_water_occluded(covered: bool, seen_frames: u32, sunk: bool, far
 impl VoxelRenderer {
     /// 放掉水面按绘制尺寸建的贴图，波形留着。
     pub(super) fn release_water(&mut self) {
-        if let Some(water) = self.water.live.take() {
-            self.water.waves = Some(water.waves);
-        }
+        self.water.live = None;
         self.spaces.all.values_mut().for_each(|s| s.water = None);
     }
 
@@ -153,6 +169,7 @@ impl VoxelRenderer {
         view: &View,
         eye: Vec3,
     ) {
+        mw_trace::zone!("draw.scene.water");
         self.find_surface(eye);
         if self.water.failed || !self.any_water() {
             if let Some(water) = &mut self.water.live {
@@ -162,12 +179,18 @@ impl VoxelRenderer {
             }
             return;
         }
+        let Some(waves) = &self.water.waves else {
+            return;
+        };
         let seconds = self.globals_now.eye_time[3];
         let kept = self.water.live.take();
         let mut water = match kept {
             Some(w) if w.fits(self, color, depth) => w,
-            old => match self.build_water(device, color, depth, old) {
-                Ok(w) => w,
+            old => match self.build_water(device, color, depth, old, waves) {
+                Ok(w) => {
+                    self.spaces.all.values_mut().for_each(|s| s.water = None);
+                    w
+                }
                 Err(e) => {
                     eprintln!("水面特效不可用，已跳过：{e}");
                     self.water.failed = true;
@@ -182,17 +205,16 @@ impl VoxelRenderer {
         let idle = is_water_occluded(covered, water.seen_frames, sunk, far);
         water.seen_frames = water.seen_frames.saturating_add(1);
         water.occluded = idle;
-        water
-            .waves
-            .aim(&self.queue, self.origin, self.water.liquids.0);
+        waves.aim(&self.queue, self.origin, self.water.liquids.0);
         if water.rest.due(idle) {
-            water.waves.update(&self.queue, encoder, seconds);
+            mw_trace::zone!("draw.scene.waves");
+            waves.update(&self.queue, encoder, seconds);
         }
         // 关掉水面效果时着色器不用倒影，也就不画。
         let hidden = idle || !self.effects.has(Effects::WATER);
         let planar = &mut water.planar;
         if planar.prepare(self, device, color, (view, eye), hidden) {
-            let maps = (&water.waves, &water.behind, &water.planar);
+            let maps = (waves, &water.behind, &water.planar);
             water.groups = self.water_groups(device, maps, depth, here(self));
             self.spaces.all.values_mut().for_each(|s| s.water = None);
         }
@@ -228,6 +250,25 @@ impl VoxelRenderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn waves_are_prepared_before_the_first_pool_and_reused_across_worlds() {
+        use crate::voxel::{pack::ShaderPack, textures::TileSet};
+        let Ok(mut r) = crate::Renderer::offscreen([64; 2], false) else {
+            return;
+        };
+        let tiles = TileSet::placeholder(4);
+        let built = r.voxel_builder().build(&tiles, &ShaderPack::builtin_low());
+        r.install_voxels(built.unwrap().from_source(1)).unwrap();
+        let (v, _) = r.voxels().unwrap();
+        assert!(v.water.live.is_none(), "还没有水面，先不建倒影");
+        let table = v.water.waves.as_ref().unwrap().table.clone();
+        assert!(r.reuse_voxels(1));
+        let (v, _) = r.voxels().unwrap();
+        assert_eq!(v.water.waves.as_ref().unwrap().table, table);
+        r.set_shader_pack(&ShaderPack::builtin()).unwrap();
+        assert!(r.voxels().unwrap().0.water.waves.is_none());
+    }
 
     #[test]
     fn water_occlusion_respects_warmup_sunk_and_far_sea() {
