@@ -1,0 +1,3 @@
+# 联合循环：两种分压余热锅炉。
+hrsg_double | brass port heat teal
+hrsg_triple | brass port heat violet

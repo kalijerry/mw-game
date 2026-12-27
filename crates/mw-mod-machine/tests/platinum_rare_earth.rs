@@ -33,7 +33,7 @@ fn step(device: &str, put: &[(&str, u32)], fluid: Option<(&str, u32)>, want: &[(
         shop.with_machine(spot, |m| ItemIo::insert(m, id, *n))
             .unwrap();
     }
-    shop.advance(9_000).unwrap();
+    shop.advance(17_000).unwrap();
     for (k, n) in want {
         let id = item(&shop, k);
         let got = shop.read_machine(spot, |m| m.output.count(id)).unwrap();
@@ -130,6 +130,61 @@ fn heavy_sand_ends_in_rare_earth_magnets() {
         &[("magnet_blank", 1), ("wire", 2)],
         None,
         &[("magnet_rare_earth", 1)],
+    );
+}
+
+#[test]
+fn spent_catalyst_returns_part_of_its_platinum() {
+    step(
+        "base:chem_controller_t3",
+        &[("pt_catalyst", 1)],
+        Some(("naphtha", 1000)),
+        &[("spent_pt_catalyst", 1)],
+    );
+    step(
+        "base:chem_controller_t3",
+        &[("spent_pt_catalyst", 8)],
+        Some(("hydrochloric_acid", 500)),
+        &[("powder_platinum", 1)],
+    );
+}
+
+#[test]
+fn fine_fractions_feed_oriented_and_samarium_magnets() {
+    step(
+        "base:chem_controller_t3",
+        &[("light_earth_mix", 8)],
+        Some(("solvent", 2000)),
+        &[
+            ("oxide_neodymium", 4),
+            ("oxide_cerium", 2),
+            ("oxide_praseodymium", 1),
+            ("oxide_samarium", 1),
+        ],
+    );
+    step(
+        "base:press_t2",
+        &[("magnet_blank", 4), ("oxide_praseodymium", 1)],
+        None,
+        &[("oriented_compact", 6)],
+    );
+    step(
+        "base:assembler_t2",
+        &[("oriented_compact", 1)],
+        None,
+        &[("magnet_rare_earth", 1)],
+    );
+    step(
+        "base:assembler_t2",
+        &[("oxide_samarium", 1), ("iron_dust", 2)],
+        None,
+        &[("magnet_samarium", 1)],
+    );
+    step(
+        "base:assembler_t2",
+        &[("magnet_samarium", 2), ("iron_rod", 2)],
+        None,
+        &[("magnetic_bearing", 1)],
     );
 }
 

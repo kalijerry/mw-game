@@ -1,0 +1,9 @@
+# 高温超导带材（#5217）
+hts_substrate
+hts_buffered
+hts_film
+hts_annealed
+hts_annealed_high
+hts_tape
+hts_tape_high
+tape_scrap

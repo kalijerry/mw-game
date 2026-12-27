@@ -1,3 +1,11 @@
 # 冷却水与制冷的两样物品。
 refrigerant_cylinder | flask ~steel
 hard_iron_ingot | ingot iron
+hts_substrate | ingot pearl
+hts_buffered | ingot slate
+hts_film | ingot steel
+hts_annealed | ingot copper
+hts_annealed_high | ingot violet
+hts_tape | ingot glass
+hts_tape_high | ingot crystal
+tape_scrap | lump slate
