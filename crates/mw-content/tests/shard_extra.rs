@@ -97,10 +97,10 @@ fn items_and_placement_items_are_appended_with_chinese_names() {
     );
     assert_eq!(
         (m.items_added, m.placement_items_added, m.skipped),
-        (181, 124, 3)
+        (177, 122, 3)
     );
     let (reg, _) = c.build().unwrap();
-    assert_eq!(reg.len(), before + 98 + 143 + 181 + 124);
+    assert_eq!(reg.len(), before + 98 + 143 + 177 + 122);
     // 顺序：同表内先全部 item，再全部放置物品，保持分组内条目顺序。
     let mut expect = keys(ENDGAME_GROUPS, "item");
     expect.extend(keys(ENDGAME_GROUPS, "block"));
@@ -143,10 +143,13 @@ fn no_key_collides_with_industry_shards_or_each_other() {
             }
         }
     }
-    assert_eq!(all.len(), 98 + 143 + 181 + 127);
+    assert_eq!(all.len(), 98 + 143 + 177 + 125);
 }
 
 const CUBES: &[&str] = &[
+    "contract_desk",
+    "contract_bench",
+    "contract_site",
     "cooling_water_pipe",
     "cooling_water_main",
     "cold_pipe",
@@ -195,11 +198,11 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     let second = register_extra_blocks(&mut reg, MAGIC_GROUPS).unwrap();
     // 156 个终局方块（含跃迁门核心、四种引力加工设备、统筹台和厂务口），加整件放下的大型设备；后者的数量从总表数，加设备不用改这里。
     let whole: Vec<_> = mw_content::whole_machines::machine_keys().collect();
-    assert_eq!((first.len(), second.len()), (156 + whole.len(), 124));
+    assert_eq!((first.len(), second.len()), (156 + whole.len(), 122));
     // 能转向的各多三个朝向：大型设备里只有终端和天仪控制器是一格不转向的，终局方块里有致密压缩机、
     // 燃料合成机、冷却机、三档钻机和三型熔炉炉膛。头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
     let turning = { whole.iter() }
-        // 稀土发电机、精密空调、防静电地板、火炬、废料处理炉和制冷设备是整格方块，没有造型，也不转向。
+        // 合同的三种台子、稀土发电机、精密空调、防静电地板、火炬、废料处理炉和制冷设备是整格方块，没有造型，也不转向。
         .filter(|k| {
             !k.starts_with("plant_terminal_")
                 && **k != "gyro_forge_controller"
@@ -208,7 +211,7 @@ fn blocks_register_after_existing_ones_and_skip_known() {
         .count();
     assert_eq!(
         reg.len(),
-        base + 156 + whole.len() + 124 + (turning + 9) * 3 + (7 * 7 * 4 - 1)
+        base + 156 + whole.len() + 122 + (turning + 9) * 3 + (7 * 7 * 4 - 1)
     );
     let blocks = extra_blocks(ENDGAME_GROUPS).unwrap();
     assert_eq!(reg.lookup(&blocks[0].id).unwrap().0 as usize, base);

@@ -50,40 +50,6 @@
    ]
   },
   {
-   "id": "base:patrol",
-   "optional": true,
-   "chapter": "base:gear",
-   "title": {
-    "zh": "清理营地周边",
-    "en": "Clear the camp"
-   },
-   "desc": {
-    "zh": "打掉游荡者练手，也让夜里干活安全些。",
-    "en": "Practice on wanderers and make night work safer."
-   },
-   "pos": [
-    1,
-    0
-   ],
-   "requires": [
-    "base:sword"
-   ],
-   "tasks": [
-    {
-     "type": "kill",
-     "mob": "mob_wanderer",
-     "count": 10
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "roast_meat",
-     "count": 6
-    }
-   ]
-  },
-  {
    "id": "base:bow",
    "chapter": "base:gear",
    "title": {

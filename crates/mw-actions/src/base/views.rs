@@ -72,6 +72,20 @@ impl BaseViews<'_> {
         }
     }
 
+    /// 玩家背包（含收纳包）还装得下几件 `key`，最多 `count` 件。
+    pub(crate) fn room_for(&self, player: u64, key: &ResKey, count: u32) -> Option<u32> {
+        let reg = self.player.registry();
+        let data = reg.intern_data(key.data.iter().cloned().collect());
+        let stack = ItemStack {
+            item: reg.id(&key.item)?,
+            count,
+            data,
+        };
+        let mut trial = self.player.core(player)?.active().clone();
+        let rest = trial.give(reg, stack).map_or(0, |s| s.count);
+        Some(count.saturating_sub(rest))
+    }
+
     fn inventory_stock(&self, player: u64, key: &ResKey) -> Option<i64> {
         let reg = self.player.registry();
         let inv = self.player.core(player)?.active();

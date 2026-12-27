@@ -14,6 +14,29 @@ pub struct Reservoir {
     pub pressure: u32,
 }
 
+/// 泥浆配方，两种比重。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mud {
+    Light,
+    Heavy,
+}
+
+impl Mud {
+    /// 比重，和地层压力同一刻度。
+    pub fn weight(self) -> u32 {
+        match self {
+            Self::Light => 115,
+            Self::Heavy => 145,
+        }
+    }
+}
+
+/// 漏失超过这个量时进尺减半。
+pub const LOSS_LIMIT: u32 = 20;
+
+/// 用对钻头、泥浆不漏时，一个钻进周期的进尺（米）。
+pub const METRES_PER_CYCLE: u32 = 200;
+
 /// 钻头种类，对应由浅到深的三段地层。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Bit {
@@ -52,6 +75,32 @@ impl Reservoir {
     /// 要下的套管层数：每满一千米多一层，每层各固一次井。
     pub fn casing_strings(&self) -> u32 {
         self.depth / 1000 + 1
+    }
+
+    /// 勘测给出的泥浆建议：轻浆压得住就用轻浆。
+    pub fn advised_mud(&self) -> Mud {
+        if Mud::Light.weight() >= self.mud_window().0 {
+            Mud::Light
+        } else {
+            Mud::Heavy
+        }
+    }
+
+    /// 一个钻进周期能打多少米；0 表示井涌，这一周期的料白费。
+    pub fn advance_per_cycle(&self, mud: Mud, bit: Bit) -> u32 {
+        match self.drill(mud.weight(), bit) {
+            Drilled::Kick => 0,
+            Drilled::Done { lost_mud, .. } => {
+                let mut metres = METRES_PER_CYCLE;
+                if bit != self.bit() {
+                    metres /= 2;
+                }
+                if lost_mud > LOSS_LIMIT {
+                    metres /= 2;
+                }
+                metres
+            }
+        }
     }
 
     /// 按给定泥浆和钻头打这口井的结果。
@@ -143,16 +192,22 @@ pub fn produce(res: &Reservoir, current: u32, base: u32, method: Method, age: u3
     }
 }
 
+/// 注水井含水每升高一档，可用产量的下限百分数。
+pub const WATER_FLOOR: u32 = 40;
+
 /// 抽油机按某种办法从这块田取液时，每周期产量的百分数；0 表示出不了液。
+/// `age` 是这口井用这种办法已经采过的周期数。
 ///
 /// 超出 100 的部分同样从储量里扣，所以增产也让田衰减得更快。
-pub fn lift_percent(res: &Reservoir, current: u32, method: Method) -> u32 {
+/// 注水井含水越来越高，每两个周期可用产量掉一个百分点；压裂过了增产期就低于原产量。
+pub fn lift_percent(res: &Reservoir, current: u32, method: Method, age: u32) -> u32 {
     match method {
         Method::Natural if !res.flows_naturally(current) => 0,
         Method::Natural => 100,
-        Method::Water => 130,
+        Method::Water => 130u32.saturating_sub(age / 2).max(WATER_FLOOR),
         Method::GasLift => 110,
-        Method::Fracture => 200,
+        Method::Fracture if age < FRACTURE_BOOST_CYCLES => 200,
+        Method::Fracture => 70,
     }
 }
 

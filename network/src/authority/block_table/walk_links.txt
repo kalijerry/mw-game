@@ -146,6 +146,7 @@ link	base:alum_precipitator_t4	3ff
 link	base:alum_press_t4	3ff
 link	base:alum_profile_press_t4	3ff
 link	base:animal_capstan	c00003ff
+link	base:annealing_furnace	c00003ff
 link	base:annealing_lehr	3ff
 link	base:anvil	3ff
 link	base:apiary_industrial_t3	c00003ff
@@ -169,6 +170,7 @@ link	base:array_cell_t5	c00003ff
 link	base:array_cell_t6	c00003ff
 link	base:array_cell_t7	c00003ff
 link	base:ash_burner	c00003ff
+link	base:asphalt_road	c00003ff
 link	base:assembler	3ff
 link	base:assembler_t2	3ff
 link	base:assembler_t3	3ff
@@ -649,6 +651,9 @@ link	base:concrete	c00003ff
 link	base:conduit_fluid_press	c00003ff
 link	base:conduit_panel	c00003ff
 link	base:constant_water_tank	c00003ff
+link	base:contract_bench	c00003ff
+link	base:contract_desk	c00003ff
+link	base:contract_site	c00003ff
 link	base:control_console	c00003ff
 link	base:controller	c00003ff
 link	base:conveyor	3ff
@@ -852,10 +857,12 @@ link	base:dye_vat	c00003ff
 link	base:dye_violet	c00003ff
 link	base:dye_yellow	c00003ff
 link	base:earth_kiln	c00003ff
+link	base:earth_race	c00003ff
 link	base:electrolyzer_t1	3ff
 link	base:electrolyzer_t2	3ff
 link	base:electrolyzer_t3	3ff
 link	base:electrolyzer_t4	3ff
+link	base:enamel_tower	c00003ff
 link	base:endgame_overview_screen	c00003ff
 link	base:energy_cluster_crystal	c0000000
 link	base:energy_cluster_slag	c0000000
@@ -1153,6 +1160,7 @@ link	base:kiln_ctrl_ready	3ff
 link	base:kiln_port	c0000000
 link	base:kitchen_counter	3ff
 link	base:kitchen_floor	c00003ff
+link	base:lamination_punch	c00003ff
 link	base:lamp_post	3ff
 link	base:laser_cutter	3ff
 link	base:laser_marker	3ff
@@ -1197,6 +1205,7 @@ link	base:line_casing_t5	c00003ff
 link	base:line_casing_t6	c00003ff
 link	base:line_casing_t7	c00003ff
 link	base:line_segment	c00003ff
+link	base:lined_race	c00003ff
 link	base:liquefier_t2	c00003ff
 link	base:log	c0000000
 link	base:log_birch	c0000000
@@ -1216,6 +1225,7 @@ link	base:longhaul_pipe_item	c00003ff
 link	base:longhaul_port_fluid	c00003ff
 link	base:longhaul_port_item	c00003ff
 link	base:loom	3ff
+link	base:magnetic_separator	c00003ff
 link	base:map_frame	3ff
 link	base:marble	c00003ff
 link	base:mask_writer_t5	3ff
@@ -1246,12 +1256,18 @@ link	base:mixer_t3	3ff
 link	base:mixer_t4	3ff
 link	base:mob_sensor	cf000000
 link	base:mod_bench	3ff
+link	base:modified_road	c00003ff
 link	base:mold_press_t5	3ff
 link	base:monitor_screen	c00003ff
 link	base:moon_sensor	f000000
 link	base:mortar_brick_wall	c00003ff
 link	base:mortar_cobble_wall	c00003ff
 link	base:moss_stone	c0000000
+link	base:motor_test_bench	c00003ff
+link	base:motor_unit	3ff
+link	base:motor_unit_furnace	3ff
+link	base:motor_unit_heat	3ff
+link	base:motor_unit_low_loss	3ff
 link	base:mutagen_chamber_t4	c00003ff
 link	base:mutagen_maker_t3	c00003ff
 link	base:nano_cvd_graphene_t6	3ff
@@ -1310,10 +1326,9 @@ link	base:outage_recorder	c00003ff
 link	base:outcrop_iridium	c0000000
 link	base:outcrop_titanium	c0000000
 link	base:outcrop_tungsten	c0000000
+link	base:overshot_wheel	c00003ff
 link	base:pack_ice	80000000
 link	base:panel	c00003ff
-link	base:parcel_packer	c00003ff
-link	base:parcel_unpacker	c00003ff
 link	base:particle_array_cell	c00003ff
 link	base:particle_array_controller	c00003ff
 link	base:particle_array_energy_port	c00003ff
@@ -1876,6 +1891,7 @@ link	base:transformer_t6	3ff
 link	base:transformer_t7	3ff
 link	base:trellis	3ff
 link	base:trim_tester_t5	3ff
+link	base:trip_hammer	c00003ff
 link	base:trophy_plaque	3ff
 link	base:trophy_plinth	3ff
 link	base:truck_final_t4	3ff
@@ -1896,6 +1912,7 @@ link	base:turbine_unit_t2	c00003ff
 link	base:turret_wall	c00003ff
 link	base:uv_lamp	3ff
 link	base:vacuum_dust	c0000000
+link	base:vacuum_impregnator	c00003ff
 link	base:vacuum_pumps	3ff
 link	base:vault_assembler	c00003ff
 link	base:vault_board_border	c00003ff

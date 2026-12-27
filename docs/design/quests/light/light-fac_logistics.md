@@ -1,6 +1,6 @@
 # 工厂：物流（light:fac_logistics）
 
-共 81 个任务。本文件由任务数据生成，不要手改。
+共 80 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -39,7 +39,6 @@
 | light:log_belt_cell | 带喂冲压位 | light:log_arm | 放置 机械臂 ×1；放置 press ×1；放置 传送带 ×8 | plate_brass ×4 |
 | light:log_crafter | 自动合成器（可选） | light:log_arm | 持有 自动合成器 ×1 | 铁锭 ×4 |
 | light:log_quarry_line | 自动采沙线（可选） | light:log_quarry | 放置 采石机 ×1；放置 传送带 ×8；放置 crusher ×1 | plate_brass ×4 |
-| light:log_packer | 打包与拆包（可选） | light:log_arm | 持有 parcel_packer ×1；持有 parcel_unpacker ×1 | cloth ×4 |
 | light:log_booster | 加速铁轨（可选） | light:log_cart | 持有 加速铁轨 ×8 | 铜锭 ×6 |
 | light:log_dock | 装卸码头（可选） | light:log_cart | 持有 dock_in ×1；持有 dock_out ×1 | circuit ×4 |
 | light:log_net_drawer | 抽屉墙入网 | light:log_drawer_wall | 放置 vault_port_ext ×1；放置 drawer_1 ×1 | 经验 14 |

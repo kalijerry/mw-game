@@ -46,36 +46,6 @@
    ]
   },
   {
-   "id": "farm:gh_compost",
-   "chapter": "farm:greenhouse",
-   "title": {
-    "zh": "堆肥桶",
-    "en": "Composter"
-   },
-   "desc": {
-    "zh": "植物废料堆进桶里变成肥，温室和农区都要吃肥。",
-    "en": "Plant scraps rot into compost that beds and greenhouses use."
-   },
-   "pos": [
-    0,
-    1
-   ],
-   "tasks": [
-    {
-     "type": "place",
-     "block": "composter",
-     "count": 1
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "fiber",
-     "count": 8
-    }
-   ]
-  },
-  {
    "id": "farm:gh_fert",
    "chapter": "farm:greenhouse",
    "title": {
@@ -89,9 +59,6 @@
    "pos": [
     1,
     0
-   ],
-   "requires": [
-    "farm:gh_compost"
    ],
    "tasks": [
     {
