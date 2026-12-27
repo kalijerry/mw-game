@@ -1,0 +1,10 @@
+{
+  "names": {"magnet_scrap": "废磁钢", "board_ash": "电路板灰"},
+  "fluid_recipes": [
+    {"key": "sort_ruin_motors", "station": "chem_controller", "items": [["ruin_scrap_motor", 4]], "inputs": [["water", 500]], "outputs": [["waste_water", 500]], "item_outputs": [["magnet_scrap", 2], ["copper_ingot", 1]], "time_ms": 8000, "energy": 160},
+    {"key": "strip_magnet_motor", "station": "chem_controller", "items": [["motor_rare_earth", 1]], "inputs": [["water", 500]], "outputs": [["waste_water", 500]], "item_outputs": [["magnet_scrap", 1], ["copper_ingot", 1]], "time_ms": 8000, "energy": 160},
+    {"key": "dissolve_magnet_scrap", "station": "chem_controller", "items": [["magnet_scrap", 8]], "inputs": [["hydrochloric_acid", 1000]], "outputs": [["spent_acid", 1000]], "item_outputs": [["light_earth_mix", 3], ["heavy_earth_mix", 1]], "time_ms": 12000, "energy": 240},
+    {"key": "roast_board_scrap", "station": "chem_controller", "items": [["ruin_scrap_board", 4]], "inputs": [["oxygen", 500]], "outputs": [], "item_outputs": [["board_ash", 2]], "time_ms": 8000, "energy": 160},
+    {"key": "leach_board_ash", "station": "chem_controller", "items": [["board_ash", 4]], "inputs": [["nitric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["copper_ingot", 2], ["powder_silver", 1], ["powder_palladium", 1]], "time_ms": 12000, "energy": 240}
+  ]
+}
