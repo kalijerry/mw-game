@@ -22,7 +22,7 @@
 | light:fac_t2_ingots | 铅锭和银锭 | light:fac_furnace2 | 持有 ingot_lead ×16；持有 ingot_silver ×8 | plate_lead ×4 |
 | light:fac_chromium | 铬锭（可选） | light:fac_furnace2 | 持有 ingot_chromium ×8 | powder_chromium ×4 |
 | light:fac_uranium | 铀锭（可选） | light:fac_furnace2 | 持有 ingot_uranium ×8 | powder_uranium ×4 |
-| light:fac_plate_stock | 板线备货 | light:fac_press | 持有 iron_plate ×64；持有 copper_plate ×32；持有 wire ×64 | 铁锭 ×7 |
+| light:fac_plate_stock | 板线备货 | light:fac_press | 机器产出 iron_plate ×64；机器产出 copper_plate ×32；机器产出 wire ×64 | 铁锭 ×7 |
 | light:fac_planks | 成批木板（可选） | light:fac_sawmill | 持有 木板 ×192 | 经验 14 |
 | light:fac_bricks | 成批砖（可选） | light:fac_kiln | 持有 brick ×64 | 经验 14 |
 | light:fac_fed_press | 自动压板位 | light:fac_press | 放置 储物箱 ×1；放置 漏斗 ×1；放置 press ×1 | 齿轮 ×4 |
@@ -35,7 +35,7 @@
 | light:fac_core_battery | 核心用电池包 | light:fac_t2_ingots、light:fac_plate_stock | 持有 battery_pack_t1 ×8 | plate_lead ×4 |
 | light:fac_supply_plates | 供应铁板 | light:fac_plate_stock | 交付 iron_plate ×64 | 铜锭 ×32 |
 | light:fac_rod_stock | 杆件备货 | light:fac_lathe | 持有 iron_rod ×32；持有 copper_rod ×16 | 铜锭 ×4 |
-| light:fac_fine_wire | 铁线和锡线 | light:fac_drawer | 持有 wire_iron ×16；持有 wire_tin ×16 | rod_tin ×4 |
+| light:fac_fine_wire | 铁线和锡线 | light:fac_drawer | 机器产出 wire_iron ×16；机器产出 wire_tin ×16 | rod_tin ×4 |
 | light:fac_gear_stock | 齿轮铁管备货 | light:fac_former | 持有 齿轮 ×32；持有 iron_tube ×16 | 铁锭 ×4 |
 | light:fac_parts_line | 零件线 | light:fac_press、light:fac_drawer、light:fac_former | 放置 press ×1；放置 wire_drawer_t1 ×1；放置 former_t1 ×1 | wire ×4 |
 | light:fac_server_room | 算力机房（可选） | light:fac_casing2 | 放置 server_room_controller_t2 或 server_room_controller_t3 或 server_room_controller_t4 或 server_room_controller_t5 ×1 | circuit ×4 |
@@ -57,7 +57,7 @@
 | light:fac_bronze | 青铜和黄铜 | light:fac_alloyer | 持有 ingot_bronze ×16；持有 ingot_brass ×16 | rod_brass ×4 |
 | light:fac_steel | 钢锭 | light:fac_alloyer | 持有 ingot_steel ×16 | 铁锭 ×4 |
 | light:fac_plastic | 塑料板 | light:fac_alloyer | 持有 plate_plastic ×16 | 经验 30 |
-| light:fac_washed | 洗矿副产 | light:fac_washer | 持有 powder_tin ×16；持有 powder_zinc ×16 | circuit ×4 |
+| light:fac_washed | 洗矿副产 | light:fac_washer | 机器产出 powder_tin ×16；机器产出 powder_zinc ×16 | circuit ×4 |
 | light:fac_centrifuge2 | 离心机 T2 | light:fac_centrifuge、light:fac_casing2 | 持有 centrifuge_t2 ×1 | ingot_nickel ×8 |
 | light:fac_recycler | 回收机 T2 | light:fac_casing2 | 持有 recycler_t2 ×1 | copper_rod ×4 |
 | light:fac_mixer | 混合机 T2 | light:fac_casing2 | 持有 mixer_t2 ×1 | circuit ×4 |
@@ -71,8 +71,8 @@
 | light:fac_alloyer2 | 合金炉 T2 | light:fac_steel | 持有 alloyer_t2 ×1 | 经验 30 |
 | light:fac_gold | 金锭 | light:fac_centrifuge2 | 持有 ingot_gold ×8 | 经验 30 |
 | light:fac_platinum | 铂锭（可选） | light:fac_centrifuge2 | 持有 ingot_platinum ×4 | ingot_nickel ×8 |
-| light:fac_fines | 回收碎粉 | light:fac_recycler | 持有 fines_iron ×16；持有 fines_copper ×16 | iron_rod ×4 |
-| light:fac_mixed | 混料备货 | light:fac_mixer | 持有 mix_silicon_charge ×16；持有 mix_sulfur_coal ×16 | 经验 30 |
+| light:fac_fines | 回收碎粉 | light:fac_recycler | 机器产出 fines_iron ×16；机器产出 fines_copper ×16 | iron_rod ×4 |
+| light:fac_mixed | 混料备货 | light:fac_mixer | 机器产出 mix_silicon_charge ×16；机器产出 mix_sulfur_coal ×16 | 经验 30 |
 | light:fac_foundry | 铸造族控制器 T3（可选） | light:fac_cast_line | 持有 foundry_controller_t3 ×1 | circuit ×4 |
 | light:fac_tower | 三层分馏塔（可选） | light:fac_fluid_cut | 持有 fractionator_t2 ×1 | iron_plate ×8 |
 | light:fac_supply_steel | 供应钢锭 | light:fac_steel | 交付 ingot_steel ×32 | ingot_aluminum ×16 |
