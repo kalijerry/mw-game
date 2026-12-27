@@ -182,6 +182,7 @@
 | `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) | kalijerry |
 | `mw-contract` | 工程合同的规则：区域办事处的一张订单，要几座厂的成品按规格、按批次凑齐 | [src/lib.rs](../crates/mw-contract/src/lib.rs) | kalijerry |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
+| `mw-decay` | 超重核素热线的纯规则：打靶出料、边走边衰变、快速分离、冷冻锁存、稳定化 | [src/lib.rs](../crates/mw-decay/src/lib.rs) |  |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
 | `mw-extraction` | 多级逆流萃取：料液里的几种元素按“级数、相比、酸度”分进有机相和水相 | [src/lib.rs](../crates/mw-extraction/src/lib.rs) | kalijerry |
@@ -201,6 +202,7 @@
 | `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) |  |
 | `mw-mod-contract` | 工程合同的接线模块：在世界里认出合同台、检测台和工地台 | [src/lib.rs](../crates/mw-mod-contract/src/lib.rs) |  |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
+| `mw-mod-decay` | 超重核素热线接进世界和电网：认方块、量转移管、取料出货、申请功率、存读档 | [src/lib.rs](../crates/mw-mod-decay/src/lib.rs) |  |
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |
 | `mw-mod-factory` | 工厂域：窗口里“放入机器、加燃料、取走成品”的意图、核对与暂存差量 | [src/lib.rs](../crates/mw-mod-factory/src/lib.rs) | kalijerry |

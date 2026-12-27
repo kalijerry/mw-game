@@ -1,0 +1,17 @@
+{
+ "fluid_recipes": [
+  {"key": "dissolve_heavy_feed", "station": "chem_controller", "min_tier": 5, "items": [["depleted_uranium", 4]], "inputs": [["nitric_acid", 400]], "outputs": [], "item_outputs": [["heavy_salt", 4]], "time_ms": 8000, "energy": 640},
+  {"key": "reduce_heavy_salt", "station": "foundry_controller_t3", "min_tier": 6, "items": [["heavy_salt", 4]], "inputs": [["hydrogen", 800]], "outputs": [], "item_outputs": [["heavy_feed_pure", 3]], "time_ms": 16000, "energy": 2560},
+  {"key": "sputter_target_thin", "station": "caster_t2", "min_tier": 5, "items": [["heavy_feed_pure", 1], ["target_backing", 1]], "inputs": [["argon", 200]], "outputs": [], "item_outputs": [["heavy_target_thin", 1]], "time_ms": 8000, "energy": 1280},
+  {"key": "sputter_target_medium", "station": "caster_t2", "min_tier": 5, "items": [["heavy_feed_pure", 3], ["target_backing", 1]], "inputs": [["argon", 500]], "outputs": [], "item_outputs": [["heavy_target_medium", 1]], "time_ms": 16000, "energy": 2560},
+  {"key": "sputter_target_thick", "station": "caster_t2", "min_tier": 5, "items": [["heavy_feed_pure", 6], ["target_backing", 2]], "inputs": [["argon", 1000]], "outputs": [], "item_outputs": [["heavy_target_thick", 1]], "time_ms": 32000, "energy": 5120},
+  {"key": "redissolve_spent_target", "station": "chem_controller", "min_tier": 5, "items": [["heavy_target_spent", 4]], "inputs": [["nitric_acid", 400]], "outputs": [["spent_acid", 400]], "item_outputs": [["heavy_salt", 3], ["powder_tungsten", 1]], "time_ms": 8000, "energy": 640},
+  {"key": "fill_light_ion_ampoule", "station": "chem_controller", "min_tier": 5, "items": [["ampoule_shell", 4]], "inputs": [["fusion_feed_a", 400]], "outputs": [], "item_outputs": [["light_ion_ampoule", 4]], "time_ms": 8000, "energy": 640},
+  {"key": "seal_neutron_capsule", "station": "foundry_controller_t3", "min_tier": 5, "items": [["ampoule_shell", 2], ["decay_pellet", 1], ["plate_lead", 2]], "inputs": [["fusion_feed_b", 200]], "outputs": [], "item_outputs": [["neutron_capsule", 2]], "time_ms": 12000, "energy": 1920},
+  {"key": "smelt_superheavy_alloy", "station": "foundry_controller_t3", "min_tier": 6, "items": [["island_nuclide", 2], ["ingot_tungsten", 4]], "inputs": [["molten_platinum", 200]], "outputs": [], "item_outputs": [["superheavy_alloy_ingot", 4]], "time_ms": 20000, "energy": 3200},
+  {"key": "part_nuclide_shards", "station": "chem_controller", "min_tier": 5, "items": [["nuclide_shards", 8]], "inputs": [["hydrochloric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["powder_platinum", 2], ["pgm_insoluble", 1], ["ingot_lead", 2]], "time_ms": 8000, "energy": 640},
+  {"key": "balance_drive_t7", "station": "foundry_controller_t3", "min_tier": 6, "items": [["drive_t6", 4], ["superheavy_weight", 1], ["gear_platinum", 4]], "inputs": [["molten_platinum", 400]], "outputs": [], "item_outputs": [["drive_t7", 4]], "time_ms": 20000, "energy": 3200},
+  {"key": "shield_casing_t7", "station": "foundry_controller_t3", "min_tier": 6, "items": [["casing_t6", 4], ["superheavy_plate", 2], ["tungsten_platinum_shell", 2], ["stellar_particle", 8]], "inputs": [["molten_platinum", 800]], "outputs": [], "item_outputs": [["casing_t7", 4]], "time_ms": 30000, "energy": 4800},
+  {"key": "ballast_warp_footing", "station": "mixer_t2", "min_tier": 4, "items": [["concrete", 24], ["superheavy_weight", 2], ["plate_rubber", 8]], "inputs": [["bitumen", 400]], "outputs": [], "item_outputs": [["warp_footing", 2]], "time_ms": 20000, "energy": 1600}
+ ]
+}

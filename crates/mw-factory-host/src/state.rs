@@ -86,6 +86,8 @@ pub struct FactoryState {
     pub warp_gates: mw_mod_endgame_site::WarpGateSite,
     /// 引力压机。
     pub gravity: mw_mod_endgame_site::GravitySite,
+    /// 重核热线。
+    pub hot_line: mw_mod_decay::DecaySite,
     /// 压板线：排成线的压板机整批压。
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
@@ -214,6 +216,7 @@ impl FactoryState {
         let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         let gravity = crate::endgame_gravity::install(&mut industry, registry);
+        let hot_line = crate::endgame_hot_line::install(&mut industry, registry);
         let warp_gates = crate::endgame_victory::install_warp_gates(&mut industry, registry);
         Ok((
             Self {
@@ -253,6 +256,7 @@ impl FactoryState {
                 drills,
                 warp_gates,
                 gravity,
+                hot_line,
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 cold: mw_mod_cold::ColdSite::new(registry),

@@ -1,0 +1,1341 @@
+{
+  "chapters": [
+    {
+      "id": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "超重元素",
+        "en": "Superheavy elements"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "island_nuclide",
+      "order": 88
+    }
+  ],
+  "quests": [
+    {
+      "id": "endgame:sh_salt",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "重元素盐",
+        "en": "Heavy salts"
+      },
+      "desc": {
+        "zh": "化工厂用硝酸溶开贫铀，得到重元素盐。它是重靶的起点。",
+        "en": "Dissolve depleted uranium in nitric acid at the chemical plant. Every heavy target starts here."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [
+        "machine:beam_source"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:heavy_salt",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "depleted_uranium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_feed",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "高纯靶材锭",
+        "en": "Pure target stock"
+      },
+      "desc": {
+        "zh": "重元素盐在铸造厂里用氢气还原，四份盐出三份锭。",
+        "en": "Reduce the salts with hydrogen in the foundry. Four salts give three ingots."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:sh_salt"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:heavy_feed_pure",
+          "count": 12
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_tungsten",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_backing",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "靶托箔",
+        "en": "Target backing"
+      },
+      "desc": {
+        "zh": "钨板压上铂丝做靶托。薄靶和中靶用一片，厚靶用两片。",
+        "en": "Tungsten sheet laced with platinum wire. Thin and medium targets take one, thick targets two."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:sh_salt"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "target_backing",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire_platinum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_thin",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "溅射薄靶",
+        "en": "Sputtered thin target"
+      },
+      "desc": {
+        "zh": "浇铸机在氩气里把靶材溅到靶托上。薄靶不用冷却块，先拿它试线。",
+        "en": "The caster sputters stock onto backing under argon. Thin targets need no coolers, so test the line with them."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "endgame:sh_feed",
+        "endgame:sh_backing"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:heavy_target_thin",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_shell",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "耐压安瓿壳",
+        "en": "Ampoule shells"
+      },
+      "desc": {
+        "zh": "钛管和玻璃封成小壳，灌轻离子和装中子源都用它。",
+        "en": "Titanium tube and glass make a small shell. Both the light ions and the neutron source go in it."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "endgame:sh_salt"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ampoule_shell",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "tube_titanium",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_ions",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "轻离子安瓿",
+        "en": "Light ion ampoules"
+      },
+      "desc": {
+        "zh": "往安瓿壳里灌聚变料。每打一块重靶用掉一支。",
+        "en": "Fill shells with fusion feed. Each heavy target uses up one."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "requires": [
+        "endgame:sh_shell"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:light_ion_ampoule",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ampoule_shell",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_station",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "重核靶站",
+        "en": "Heavy target station"
+      },
+      "desc": {
+        "zh": "靶站放在质子束的末端，束能要在 200 到 300 之间，再接六档以上电网。",
+        "en": "Put the station at the end of a proton beam of 200 to 300 and give it tier 6 power or better."
+      },
+      "pos": [
+        6,
+        2
+      ],
+      "requires": [
+        "endgame:sh_thin",
+        "endgame:sh_ions"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "heavy_target_station",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "light_ion_ampoule",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_shot",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "第一次打靶",
+        "en": "First shot"
+      },
+      "desc": {
+        "zh": "放进靶和安瓿，打八秒出一批新生重核。它六秒就少一半，没有下一台接着就白打了。",
+        "en": "Load a target and an ampoule. Eight seconds give fresh nuclei, and half are gone in six more."
+      },
+      "pos": [
+        8,
+        2
+      ],
+      "requires": [
+        "endgame:sh_station"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "hot_line:shot",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "heavy_target_thin",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_cooler",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "靶冷却块",
+        "en": "Target coolers"
+      },
+      "desc": {
+        "zh": "围着靶站放一圈，斜角也算。中靶要四块，厚靶要十块，不够时产率减半。",
+        "en": "Set them around the station, corners included. Medium targets need four, thick ones ten, or the yield halves."
+      },
+      "pos": [
+        8,
+        0
+      ],
+      "requires": [
+        "endgame:sh_shot"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "target_cooler",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "heavy_feed_pure",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_medium",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "中靶",
+        "en": "Medium targets"
+      },
+      "desc": {
+        "zh": "三份靶材溅成一块，每秒产出是薄靶的两倍半。",
+        "en": "Three ingots per target, for two and a half times the yield of a thin one."
+      },
+      "pos": [
+        10,
+        0
+      ],
+      "requires": [
+        "endgame:sh_cooler"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:heavy_target_medium",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "heavy_feed_pure",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_thick",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "厚靶",
+        "en": "Thick targets"
+      },
+      "desc": {
+        "zh": "六份靶材一块，产出是薄靶的五倍半，浇铸也要四倍的时间。",
+        "en": "Six ingots each, five and a half times the yield, and four times as long to cast."
+      },
+      "pos": [
+        12,
+        -1
+      ],
+      "requires": [
+        "endgame:sh_medium"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:heavy_target_thick",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "target_backing",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_thick_shot",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "冷却跟得上",
+        "en": "Kept cool"
+      },
+      "desc": {
+        "zh": "给厚靶配齐十块冷却块再打。束线、电缆和转移管要占位置，先想好留哪几格。",
+        "en": "Fire a thick target with all ten coolers in place. Beam, cable and tube need room too, so plan the gaps."
+      },
+      "pos": [
+        14,
+        -1
+      ],
+      "requires": [
+        "endgame:sh_thick"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "hot_line:thick",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "superheavy_alloy_ingot",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_long",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "打满七十二秒",
+        "en": "The long run"
+      },
+      "desc": {
+        "zh": "把打靶时长调到最长。总量多，但先出来的已经往下变了，留下的多是近岛重核和副产。",
+        "en": "Set the longest run. You get more in all, but the early nuclei have decayed into near-island ones and by-products."
+      },
+      "pos": [
+        10,
+        2
+      ],
+      "requires": [
+        "endgame:sh_shot"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "hot_line:long",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "light_ion_ampoule",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_spent",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "废靶重溶",
+        "en": "Spent targets again"
+      },
+      "desc": {
+        "zh": "打过的靶送回化工厂，四块收回三份重元素盐和一份钨粉。",
+        "en": "Send spent targets back to the chemical plant. Four return three salts and a tungsten powder."
+      },
+      "pos": [
+        10,
+        4
+      ],
+      "requires": [
+        "endgame:sh_shot"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "heavy_target_spent",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "heavy_salt",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_splitter",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "快速分离室",
+        "en": "Fast splitter"
+      },
+      "desc": {
+        "zh": "从一批热料里挑出一种核素，别的留在盘里继续变。挑哪种可以随时换。",
+        "en": "It picks one nuclide out of a batch and leaves the rest to decay. Change the pick at any time."
+      },
+      "pos": [
+        8,
+        6
+      ],
+      "requires": [
+        "endgame:sh_station"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "nuclide_splitter",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_platinum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_tube",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "核素转移管",
+        "en": "Transfer tubes"
+      },
+      "desc": {
+        "zh": "靶站、分离室和后面的设备靠它连通。管道越长，路上变掉的越多，所以贴着靶站建。",
+        "en": "Tubes join the station to everything after it. Longer tubes lose more on the way, so build close."
+      },
+      "pos": [
+        6,
+        6
+      ],
+      "requires": [
+        "endgame:sh_station"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "transfer_tube",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_split",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "四秒分离",
+        "en": "Four-second split"
+      },
+      "desc": {
+        "zh": "分离一批要四秒，热料还在变。默认挑新生重核，它稳定化时一份不丢。",
+        "en": "A split takes four seconds and decay goes on. Fresh nuclei are picked by default and lose nothing when fixed."
+      },
+      "pos": [
+        10,
+        6
+      ],
+      "requires": [
+        "endgame:sh_splitter",
+        "endgame:sh_tube",
+        "endgame:sh_shot"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "hot_line:split",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ampoule_shell",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_capsule",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "中子源胶囊",
+        "en": "Neutron capsules"
+      },
+      "desc": {
+        "zh": "衰变芯块包上铅，封进安瓿壳。稳定化一批用一颗。",
+        "en": "Wrap a decay pellet in lead and seal it in shells. Each fixing run uses one."
+      },
+      "pos": [
+        6,
+        8
+      ],
+      "requires": [
+        "endgame:sh_shell"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:neutron_capsule",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_lead",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_fixer",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "稳定化装置",
+        "en": "Nuclide fixer"
+      },
+      "desc": {
+        "zh": "用中子把核素推上稳定岛。放进中子源再送料，等中子源的工夫料也在变。",
+        "en": "Neutrons push nuclei onto the stable island. Load capsules first: the batch decays while it waits."
+      },
+      "pos": [
+        10,
+        8
+      ],
+      "requires": [
+        "endgame:sh_splitter",
+        "endgame:sh_capsule"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "nuclide_fixer",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "neutron_capsule",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_fixed",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "抢在变完之前",
+        "en": "Before it is gone"
+      },
+      "desc": {
+        "zh": "新生重核全留得住，过渡重核留四分之三，近岛重核只留一半。",
+        "en": "Fresh nuclei are all kept, passing ones three in four, near-island ones only half."
+      },
+      "pos": [
+        12,
+        7
+      ],
+      "requires": [
+        "endgame:sh_split",
+        "endgame:sh_fixer"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "hot_line:fixed",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "neutron_capsule",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_island",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "稳定岛核素",
+        "en": "Island nuclide"
+      },
+      "desc": {
+        "zh": "攒够一百份出一件，之后不再衰变，可以进仓库。",
+        "en": "A hundred parts make one item. It no longer decays and can go into storage."
+      },
+      "pos": [
+        14,
+        7
+      ],
+      "requires": [
+        "endgame:sh_fixed"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "island_nuclide",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_tungsten",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_latch",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "冷冻锁存柜",
+        "en": "Cryo latch"
+      },
+      "desc": {
+        "zh": "通着电时衰变慢到二十分之一，能把几批攒到一起。一断电就恢复原速。",
+        "en": "While powered it slows decay twentyfold, so batches can pool. Lose power and it runs at full speed."
+      },
+      "pos": [
+        12,
+        9
+      ],
+      "requires": [
+        "endgame:sh_split"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "nuclide_latch",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_platinum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_latched",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "攒够再放",
+        "en": "Release together"
+      },
+      "desc": {
+        "zh": "锁存柜攒到四百份才放行，几批小料合用一颗中子源。",
+        "en": "The latch holds until it has four hundred parts, so several small batches share one capsule."
+      },
+      "pos": [
+        14,
+        9
+      ],
+      "requires": [
+        "endgame:sh_latch",
+        "endgame:sh_fixer"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "hot_line:latched",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "neutron_capsule",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_fast_tube",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "高速转移管",
+        "en": "Fast transfer tube"
+      },
+      "desc": {
+        "zh": "厂房摆不开时换上高速管，同样的路程在途时间更短，留下的料更多。",
+        "en": "When the hall is too tight to build close, fast tube shortens the trip and saves more of the batch."
+      },
+      "pos": [
+        14,
+        5
+      ],
+      "requires": [
+        "endgame:sh_fixed"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "transfer_tube_t7",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "transfer_tube",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_passing",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "换成慢一点的",
+        "en": "A slower pick"
+      },
+      "desc": {
+        "zh": "分离室改挑过渡重核，打靶调到二十四秒，再分离十批。它二十秒才少一半，适合离得远的设备。",
+        "en": "Pick passing nuclei, set runs to 24 seconds and split ten batches. They halve in twenty seconds and suit distant machines."
+      },
+      "pos": [
+        12,
+        5
+      ],
+      "requires": [
+        "endgame:sh_split",
+        "endgame:sh_long"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "hot_line:split",
+          "count": 10
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "light_ion_ampoule",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_long_nuclide",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "长寿重核",
+        "en": "Long-lived nuclei"
+      },
+      "desc": {
+        "zh": "挑剩的料一路衰变，一部分停在长寿重核。它可以入库，留着做芯块。",
+        "en": "Leftovers decay down the chain and part of them stop here. Store them for pellets."
+      },
+      "pos": [
+        12,
+        11
+      ],
+      "requires": [
+        "endgame:sh_split"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "long_heavy_nuclide",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_pellets",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "副产做芯块",
+        "en": "Pellets from leftovers"
+      },
+      "desc": {
+        "zh": "一份长寿重核配两块钛板，装配出四颗衰变芯块，补上中子源和衰变电源的用量。",
+        "en": "One long-lived nuclide and two titanium plates make four decay pellets for capsules and decay generators."
+      },
+      "pos": [
+        14,
+        11
+      ],
+      "requires": [
+        "endgame:sh_long_nuclide"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:decay_pellet",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_lead",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_shards",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "核碎片",
+        "en": "Nuclide shards"
+      },
+      "desc": {
+        "zh": "裂开的那部分成了碎片。出料口被它占满时靶站会停，要接管道搬走。",
+        "en": "Nuclei that break leave shards. If they fill the output the station stops, so pipe them away."
+      },
+      "pos": [
+        12,
+        13
+      ],
+      "requires": [
+        "endgame:sh_split"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "nuclide_shards",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_lead",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_shard_metal",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "碎片回收",
+        "en": "Metal from shards"
+      },
+      "desc": {
+        "zh": "碎片用盐酸溶开，分出铂粉、铂族残渣和铅，残渣还能接着提铂族。",
+        "en": "Hydrochloric acid parts shards into platinum powder, platinum-group residue and lead."
+      },
+      "pos": [
+        14,
+        13
+      ],
+      "requires": [
+        "endgame:sh_shards"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:pgm_insoluble",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_platinum",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_alloy",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "超重合金",
+        "en": "Superheavy alloy"
+      },
+      "desc": {
+        "zh": "稳定岛核素和钨锭在铂液里熔成合金，两份核素出四锭。",
+        "en": "Melt island nuclide and tungsten in liquid platinum. Two nuclides give four ingots."
+      },
+      "pos": [
+        16,
+        7
+      ],
+      "requires": [
+        "endgame:sh_island"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:superheavy_alloy_ingot",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "island_nuclide",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_plate",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "超重屏蔽板",
+        "en": "Superheavy plate"
+      },
+      "desc": {
+        "zh": "压力机一锭压一块。七档机壳、致密锚桩和护甲内衬都用它。",
+        "en": "The press makes one plate per ingot, for tier 7 casings, dense anchors and suit shielding."
+      },
+      "pos": [
+        18,
+        5
+      ],
+      "requires": [
+        "endgame:sh_alloy"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:superheavy_plate",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "casing_t6",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_weight",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "超重配重块",
+        "en": "Superheavy weight"
+      },
+      "desc": {
+        "zh": "车床一锭车一块，给七档驱动件和跃迁门座配重。",
+        "en": "The lathe turns one weight per ingot, for tier 7 drives and warp gate footings."
+      },
+      "pos": [
+        18,
+        9
+      ],
+      "requires": [
+        "endgame:sh_alloy"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:superheavy_weight",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_platinum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_drive",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "配平的驱动件",
+        "en": "Balanced drives"
+      },
+      "desc": {
+        "zh": "一块配重能配四件七档驱动件，省下原来那条做法的料。",
+        "en": "One weight balances four tier 7 drives and saves the material of the older route."
+      },
+      "pos": [
+        20,
+        9
+      ],
+      "requires": [
+        "endgame:sh_weight",
+        "endgame:drive_t7"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "superheavy_weight",
+          "count": 1
+        },
+        {
+          "type": "signal",
+          "key": "made:drive_t7",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_platinum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_casing",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "带屏蔽的机壳",
+        "en": "Shielded casings"
+      },
+      "desc": {
+        "zh": "两块屏蔽板配上钨铂外壳，一次出四件七档机壳。",
+        "en": "Two plates and tungsten-platinum shells give four tier 7 casings at once."
+      },
+      "pos": [
+        20,
+        5
+      ],
+      "requires": [
+        "endgame:sh_plate",
+        "endgame:casing_t7"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "superheavy_plate",
+          "count": 2
+        },
+        {
+          "type": "signal",
+          "key": "made:casing_t7",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_footing",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "压得住的门座",
+        "en": "Ballasted footings"
+      },
+      "desc": {
+        "zh": "配重块掺进混凝土，一次出两件跃迁门减振门座。",
+        "en": "Cast weights into concrete for two warp gate footings at a time."
+      },
+      "pos": [
+        20,
+        11
+      ],
+      "requires": [
+        "endgame:sh_weight",
+        "endgame:warp_footing"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:warp_footing",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_anchor",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "省下简并料",
+        "en": "Anchors without dense matter"
+      },
+      "desc": {
+        "zh": "致密锚桩也能用四块屏蔽板压重，把简并料留给线圈。",
+        "en": "Four plates can ballast a dense anchor too, which keeps degenerate matter for coils."
+      },
+      "pos": [
+        20,
+        3
+      ],
+      "requires": [
+        "endgame:sh_plate",
+        "endgame:anchor_dense"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:gravity_anchor_t2",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "superheavy_alloy_ingot",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_suit",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "一块板的内衬",
+        "en": "One-plate lining"
+      },
+      "desc": {
+        "zh": "三级屏蔽内衬原来要八块铱，现在一块超重屏蔽板就够。",
+        "en": "Grade 3 suit shielding took eight iridium. One superheavy plate does the same."
+      },
+      "pos": [
+        18,
+        3
+      ],
+      "requires": [
+        "endgame:sh_plate"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:suit_shield_t3",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_full_line",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "厚靶连着稳定化",
+        "en": "Thick line in full"
+      },
+      "desc": {
+        "zh": "冷却、管道、分离和稳定化都跟上，厚靶连打八块，再稳定化十批。",
+        "en": "Cooling, tubes, splitting and fixing all keep up: eight cooled thick targets and ten fixing runs."
+      },
+      "pos": [
+        16,
+        1
+      ],
+      "requires": [
+        "endgame:sh_thick_shot",
+        "endgame:sh_island",
+        "endgame:sh_latched"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "hot_line:thick",
+          "count": 8
+        },
+        {
+          "type": "signal",
+          "key": "hot_line:fixed",
+          "count": 10
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "superheavy_alloy_ingot",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "endgame:sh_supply",
+      "chapter": "endgame:beyond_superheavy",
+      "title": {
+        "zh": "稳定岛供货",
+        "en": "Island supply"
+      },
+      "desc": {
+        "zh": "让线一直开着，每隔一阵交八件稳定岛核素。",
+        "en": "Keep the line running and hand in eight island nuclides each time."
+      },
+      "pos": [
+        16,
+        9
+      ],
+      "requires": [
+        "endgame:sh_full_line"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "island_nuclide",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_tungsten",
+          "count": 32
+        },
+        {
+          "type": "item",
+          "item": "neutron_capsule",
+          "count": 4
+        }
+      ],
+      "repeat_ms": 3600000
+    }
+  ]
+}
