@@ -64,4 +64,5 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &beam::LIGHT,
     &beam::PROTON,
     &isotope::ISOTOPE_HALL,
+    &gridworks::GRIDWORKS_HALL,
 ];

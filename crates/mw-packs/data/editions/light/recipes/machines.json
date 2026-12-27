@@ -1,6 +1,7 @@
 {
   "remove": [],
   "replace": [
+    {"id": "shardm_specialty_birch_curl", "station": "former_t1", "inputs": [{"item": "specialty_birch_curl", "count": 4}], "output": {"item": "insulator", "count": 2}, "time_ms": 4000, "energy": 80},
     {"id": "shardm_shell_shell_t1", "station": "assembler", "inputs": [{"item": "iron_plate", "count": 4}, {"item": "gear", "count": 2}, {"item": "circuit", "count": 1}, {"item": "drive_shaft", "count": 1}], "output": {"item": "shell_t1", "count": 4}, "time_ms": 5000, "energy": 100},
     {"id": "shardm_shell_spent_rod_cask", "station": "assembler", "inputs": [{"item": "plate_titanium", "count": 4}, {"item": "gear_titanium", "count": 2}, {"item": "circuit", "count": 1}, {"item": "cable_t1", "count": 1}], "output": {"item": "spent_rod_cask", "count": 8}, "time_ms": 5000, "energy": 100},
     {"id": "shardm_shell_chem_controller_t2", "station": "assembler", "inputs": [{"item": "casing_t2", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "chem_controller_t2", "count": 1}, "time_ms": 6000, "energy": 120},
@@ -310,6 +311,7 @@
     {"id": "shardm_endgame_gap_catalyst_forge_energy_port_t7", "station": "assembler", "inputs": [{"item": "casing_t7", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "catalyst_forge_energy_port_t7", "count": 1}, "time_ms": 10000, "energy": 200}
   ],
   "add": [
+    {"id": "shardm_shell_insulator", "station": "assembler", "inputs": [{"item": "iron_plate", "count": 4}, {"item": "gear", "count": 2}, {"item": "circuit", "count": 1}, {"item": "drive_shaft", "count": 1}], "output": {"item": "insulator", "count": 1}, "time_ms": 5000, "energy": 100},
     {"id": "light_casing_t2", "station": "assembler", "inputs": [{"item": "iron_plate", "count": 4}, {"item": "iron_rod", "count": 2}], "output": {"item": "casing_t2", "count": 1}, "time_ms": 4000, "energy": 80},
     {"id": "light_drive_t2", "station": "assembler", "inputs": [{"item": "gear_iron", "count": 3}, {"item": "iron_rod", "count": 2}], "output": {"item": "drive_t2", "count": 1}, "time_ms": 4000, "energy": 80},
     {"id": "light_casing_t3", "station": "assembler", "inputs": [{"item": "plate_brass", "count": 4}, {"item": "rod_brass", "count": 2}], "output": {"item": "casing_t3", "count": 1}, "time_ms": 4000, "energy": 80},

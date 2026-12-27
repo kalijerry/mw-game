@@ -10,6 +10,13 @@
   ],
   "blocks": [
     {
+      "name": "高压器材制造",
+      "chain": "瓷土制坯、上釉、烧成 → 耐压试验；油浸变压器 → 真空注油 → 滤油；铁塔角钢 → 冲孔 → 镀锌",
+      "quests": {"step": 6, "process": 3, "line": 3, "plant": 1},
+      "state": "部分",
+      "issue": 5432
+    },
+    {
       "name": "发电与配电",
       "chain": "发电机 → 升压 → 电缆 → 降压 → 分回路和保险",
       "quests": {"step": 14, "process": 14, "line": 12, "plant": 2},

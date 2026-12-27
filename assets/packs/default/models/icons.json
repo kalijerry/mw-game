@@ -6079,6 +6079,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:insulator_outdoor",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:inverter_cabinet",
       "texture": "item/wire"
     },
@@ -8497,6 +8501,34 @@
     {
       "key": "base:polysilicon",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:porcelain_body",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:porcelain_bushing",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:porcelain_dry",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:porcelain_fired",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:porcelain_glazed",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:porcelain_green",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:porcelain_scrap",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:potion_bottle",

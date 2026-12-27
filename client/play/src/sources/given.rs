@@ -70,6 +70,8 @@ given! {
     "cer_bearing" Plant "ceramic"; "cer_seal_ring" Plant "ceramic"; "cer_insert" Plant "ceramic";
     "cer_scrap" Plant "ceramic";
     "cer_ring_chip" Plant "ceramic"; "cer_sheet_offcut" Plant "ceramic"; "diamond_grit" Plant "ceramic";
+    "cer_scrap" Plant "ceramic"; "diamond_grit" Plant "ceramic";
+    "insulator" Plant "gridworks";
     "am_injector" Plant "additive"; "am_exchanger" Plant "additive"; "am_joint_shell" Plant "additive";
     "ion_spent" Plant "plant";
     "fines_silicon" Plant "wafer_fab";

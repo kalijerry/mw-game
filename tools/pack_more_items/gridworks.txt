@@ -1,0 +1,8 @@
+porcelain_body
+porcelain_green
+porcelain_dry
+porcelain_glazed
+porcelain_fired
+porcelain_scrap
+insulator_outdoor
+porcelain_bushing
