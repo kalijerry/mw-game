@@ -16,8 +16,6 @@ const USE: u8 = 5;
 const BOX_EVERY: u32 = 20;
 /// 离开着的容器超过这么远就当窗口关了。
 const BOX_REACH: f32 = 8.0;
-/// 关闭虚拟时钟时一帧至少占的墙钟时间；开启虚拟时钟后改为轻量让步。
-const FRAME: Duration = Duration::from_millis(16);
 
 /// 接着的服务。
 pub(crate) struct Link {
@@ -32,6 +30,8 @@ pub(crate) struct Link {
     opening_beds: u64,
     /// 还没推进服务端世界的空帧数。
     idle: u32,
+    /// 最多按几倍速跑；`None` 能多快就多快。服务端按虚拟时钟核对速度，快慢不影响判定。
+    pub(crate) rate: Option<f64>,
     /// 上一帧做完的时刻。
     last: Instant,
 }
@@ -75,6 +75,7 @@ impl Link {
             opening: None,
             opening_beds: 0,
             idle: 0,
+            rate: None,
             last: Instant::now(),
         };
         Ok((link, game))
@@ -124,10 +125,12 @@ impl Link {
                 }
             }
         }
-        if self.net.virtual_clock_enabled() {
-            std::thread::yield_now();
-        } else {
-            std::thread::sleep(FRAME.saturating_sub(self.last.elapsed()));
+        match self.rate {
+            Some(rate) => {
+                let frame = Duration::from_secs_f64(f64::from(dt) / rate);
+                std::thread::sleep(frame.saturating_sub(self.last.elapsed()));
+            }
+            None => std::thread::yield_now(),
         }
         self.last = Instant::now();
         self.net.lost.clone().map_or(Ok(()), Err)

@@ -46,6 +46,8 @@ pub struct Tally {
     pub dropped: u32,
     /// 死了几次。
     pub deaths: u32,
+    /// 被服务端拉回了几次。
+    pub pulled: u64,
 }
 
 impl Tally {
@@ -66,6 +68,7 @@ impl Tally {
             dug: self.dug - old.dug,
             dropped: self.dropped - old.dropped,
             deaths: self.deaths - old.deaths,
+            pulled: self.pulled - old.pulled,
         }
     }
 }
@@ -164,8 +167,8 @@ impl Diary {
             "# 自动通关记录\n\n种子 {seed}，共 {}。\n\n",
             clock(self.all.total())
         );
-        out += "| 阶段 | 里程碑 | 用时 | 赶路 | 挖掘 | 操作 | 干等 | 战斗 | 点击 | 挖掉 | 腾背包 | 死亡 | 结果 |\n";
-        out += "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n";
+        out += "| 阶段 | 里程碑 | 用时 | 赶路 | 挖掘 | 操作 | 干等 | 战斗 | 点击 | 挖掉 | 腾背包 | 死亡 | 拉回 | 结果 |\n";
+        out += "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n";
         for l in &self.legs {
             let part = |d| clock(l.tally.secs.get(&d).copied().unwrap_or(0.0));
             let outcome = match (&l.stuck, l.stuck_pos) {
@@ -174,7 +177,7 @@ impl Diary {
                 (None, _) => "做到".to_owned(),
             };
             out += &format!(
-                "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
+                "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
                 l.era,
                 l.name,
                 clock(l.tally.total()),
@@ -187,6 +190,7 @@ impl Diary {
                 l.tally.dug,
                 l.tally.dropped,
                 l.tally.deaths,
+                l.tally.pulled,
                 outcome,
             );
         }
