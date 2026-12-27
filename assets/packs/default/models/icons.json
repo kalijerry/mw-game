@@ -9179,6 +9179,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:streak_plate",
+      "texture": "item/streak_plate"
+    },
+    {
       "key": "base:substrate",
       "texture": "item/circuit"
     },
