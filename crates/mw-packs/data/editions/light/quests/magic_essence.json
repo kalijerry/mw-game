@@ -902,6 +902,182 @@
      "count": 8
     }
    ]
+  },
+  {
+   "id": "light:m_inf_steel",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "注谐炼钢拉晶",
+    "en": "Infused steel and silicon"
+   },
+   "desc": {
+    "zh": "注谐台吃焦炭直接出钢锭和硅晶锭，省掉钢厂和拉晶工序。",
+    "en": "The infusion table turns coke into steel and silicon boules without those plants."
+   },
+   "requires": [
+    "light:m_alloy_stock"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "infusion_table_t2",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "ingot_steel",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "boule_silicon",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    0,
+    9
+   ]
+  },
+  {
+   "id": "light:m_inf_waste",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "注谐用工业料",
+    "en": "Infusion for builders"
+   },
+   "desc": {
+    "zh": "塑料板吃催化剂，水泥吃炉渣，工业线的副产有了去处。",
+    "en": "Plastic takes catalyst and cement takes slag, using industrial by-products."
+   },
+   "requires": [
+    "light:m_inf_steel"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "infusion_table_t2",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "plate_plastic",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "cement",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resonance_crystal",
+     "count": 4
+    }
+   ],
+   "optional": true,
+   "pos": [
+    1,
+    9
+   ]
+  },
+  {
+   "id": "light:m_inf_alloys",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "注谐特种料",
+    "en": "Infused special stock"
+   },
+   "desc": {
+    "zh": "不锈钢锭和催化剂也能注谐做出，给高档机器供料。",
+    "en": "Stainless ingots and catalyst can be infused too, feeding later machines."
+   },
+   "requires": [
+    "light:m_inf_steel"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "infusion_table_t2",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "ingot_stainless",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "catalyst",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "harmony_alloy_ingot",
+     "count": 2
+    }
+   ],
+   "optional": true,
+   "pos": [
+    2,
+    9
+   ]
+  },
+  {
+   "id": "light:m_arm_line",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "注谐整线入网",
+    "en": "Infusion line to the vault"
+   },
+   "desc": {
+    "zh": "机械臂从箱子取料摆台，成品经导入口进库网，整条线不用看着。",
+    "en": "An arm loads the table from chests and an import port stores the output."
+   },
+   "requires": [
+    "light:m_line"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "infusion_arm_t2",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "chest",
+     "count": 2
+    },
+    {
+     "type": "place",
+     "block": "vault_port_in",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resonance_crystal",
+     "count": 4
+    }
+   ],
+   "optional": true,
+   "pos": [
+    3,
+    9
+   ]
   }
  ]
 }

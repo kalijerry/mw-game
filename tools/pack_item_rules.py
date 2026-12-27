@@ -92,10 +92,16 @@ rocket_engine_raw | lump bronze
 rocket_engine|nickel_matte|red_mud | lump copper
 rocket_stage | ingot glass
 rocket_booster | ingot snow
-rocket_booster_used | ingot bronze
+rocket_booster_used|drill_bit_heavy | ingot bronze
 collector_satellite | plaque violet grid
 propellant_can | sack water
-rocket_sounding | plaque amber
+rocket_(sounding|survey) | plaque amber
+(clump_chart|rocket_miner)_a(_heavy)? | plaque bronze grid
+(clump_chart|rocket_miner)_b(_heavy)? | plaque pearl grid
+(clump_chart|rocket_miner)_c(_heavy)? | plaque slate grid
+(clump_chart|rocket_miner)_d(_heavy)? | plaque water grid
+survey_probe | plaque teal
+vehicle_drone_used | emblem slate fan
 rocket_carrier | plaque pearl
 rocket_reusable | plaque slate
 server_node | plaque slate grid
@@ -202,6 +208,10 @@ research_log|route_ledger|.*_log | book violet lines
 .*medal.* | medal gold
 dense_atlas_stamp_.* | medal copper
 dense_frame | plaque ~steel bars
+star_forge_ash | dust violet
+compressed_ash | block ~coal
+confinement_ring | ring water
+degenerate_matter | orb ~violet
 dense_block | block ~violet
 dense_matrix | orb ~teal
 dense_core_.*|primal_.*core|mat_frost_core|star_core_fuel|star_fuel_feedstock|life_orb | orb ~violet

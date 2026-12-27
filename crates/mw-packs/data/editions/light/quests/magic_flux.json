@@ -1079,6 +1079,50 @@
      "count": 4
     }
    ]
+  },
+  {
+   "id": "light:a_beam_signal",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "光束接信号",
+    "en": "Beams into circuits"
+   },
+   "desc": {
+    "zh": "探测器按流过的量出信号，转台每来一个脉冲换个方向，用信号线接起来。",
+    "en": "Detectors emit signals and turntables rotate on pulses; wire them together."
+   },
+   "requires": [
+    "light:more_power"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "beam_detector",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "beam_turntable",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "signal_wire",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    0,
+    11
+   ]
   }
  ]
 }
