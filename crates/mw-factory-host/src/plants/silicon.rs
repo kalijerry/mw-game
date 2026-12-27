@@ -1,7 +1,8 @@
 //! 半导体厂：多晶硅拉成硅晶锭，切片、清洗、掺杂、镀膜，再光刻、刻蚀成裸片。数值都是暂定。
 //!
 //! 光刻从信息时代（5 档）起。镀膜以前的几道不分代，光刻机和刻蚀机的档位决定做第几代裸片。
-//! 光刻要掩模版：直写机把图形写到掩模基板上，一张版曝四片就报废。直写慢，一台供几台光刻机。
+//! 光刻要掩模版：直写机把图形写到掩模基板上，一张版曝四片就脏了。脏版进清洗机洗回来，
+//! 八张损一张；直写慢，一台供几台光刻机，不洗就得一直写新的。
 //! 切割机升档换更细的锯线，同一根晶锭多出一两片。
 //! 每行是一个工位的数，都要挨着控制柜和配电柜。清洗、注入、镀膜、刻蚀的工位小，两个才顶得上一台光刻机的节拍。
 
@@ -88,9 +89,31 @@ pub(super) const PLANT: Plant = Plant {
             power: 100,
             ..STEP
         },
-        stepper("wafer_stepper_t5", 5, &[("wafer_g2", 4)]),
-        stepper("wafer_stepper_t6", 6, &[("wafer_g3", 4)]),
-        stepper("wafer_stepper_t7", 7, &[("wafer_g4", 4)]),
+        Step {
+            block: "mask_cleaner_t5",
+            inputs: &[("photomask_dirty", 8)],
+            fluids_in: &[("distilled_water", 200)],
+            fluids_out: &[("waste_water", 200)],
+            outputs: &[("photomask", 7)],
+            ms: 16_000,
+            power: 50,
+            ..STEP
+        },
+        stepper(
+            "wafer_stepper_t5",
+            5,
+            &[("wafer_g2", 4), ("photomask_dirty", 1)],
+        ),
+        stepper(
+            "wafer_stepper_t6",
+            6,
+            &[("wafer_g3", 4), ("photomask_dirty", 1)],
+        ),
+        stepper(
+            "wafer_stepper_t7",
+            7,
+            &[("wafer_g4", 4), ("photomask_dirty", 1)],
+        ),
         etcher("wafer_etcher_t5", 5, &[("wafer_g2", 1)], &[("chip_g2", 8)]),
         etcher("wafer_etcher_t6", 6, &[("wafer_g3", 1)], &[("chip_g3", 8)]),
         etcher("wafer_etcher_t7", 7, &[("wafer_g4", 1)], &[("chip_g4", 8)]),

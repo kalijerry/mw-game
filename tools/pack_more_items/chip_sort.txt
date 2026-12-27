@@ -1,4 +1,5 @@
 # 晶圆厂分选段的芯片。
 ic_burned
+photomask_dirty
 ic_g2_prime
 ic_g2_down
