@@ -1,0 +1,340 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_control",
+      "title": {
+        "zh": "电气时代：过滤与看管",
+        "en": "Electric era: filtering and oversight"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "control_console",
+      "order": 54
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:console",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "一处看全厂",
+        "en": "One place to watch"
+      },
+      "desc": {
+        "zh": "放一台控制台。范围内停着的加工机器按原因列出来，不用挨个去看。",
+        "en": "Place a console. Stopped machines in range are listed by cause, so you need not visit each one."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "control_console",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:console_alarm",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "停工要出声",
+        "en": "Alarm on stall"
+      },
+      "desc": {
+        "zh": "控制台在有要处理的停工时出信号。接一个警报器，离开车间也能知道。",
+        "en": "The console emits a signal when a stall needs you. Wire a siren to hear it from outside."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:console"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "alarm_siren",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ]
+    },
+    {
+      "id": "machine:inline_filter",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "直插过滤",
+        "en": "Inline filter"
+      },
+      "desc": {
+        "zh": "直接夹在两个容器之间，只放名单里的东西过去。",
+        "en": "It sits between two containers and lets only listed items through."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "inline_filter",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:inline_regulator",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "定量放行",
+        "en": "Regulator"
+      },
+      "desc": {
+        "zh": "按每样物品设一次放几个，防止一种料把下游塞满。",
+        "en": "It passes a set count per item so one feed cannot flood the next step."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:inline_filter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "inline_regulator",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:inline_splitter",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "按份分料",
+        "en": "Splitter"
+      },
+      "desc": {
+        "zh": "背面进料，其余面按份数分出去。两台铸造机抢铝时用它定比例。",
+        "en": "Feed the back and it shares output across the other faces, useful when two casters compete."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "requires": [
+        "machine:inline_filter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "inline_splitter",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:inline_recipe",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "按配方放行",
+        "en": "Recipe filter"
+      },
+      "desc": {
+        "zh": "照着配方放料，一条线换产品时不用重写名单。",
+        "en": "It passes what a recipe needs, so a line can change product without a new list."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:inline_regulator"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "inline_recipe_filter",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:cover_readout",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "管上读数",
+        "en": "Readout cover"
+      },
+      "desc": {
+        "zh": "读数件装在管上，现场看到数量，不用开箱。",
+        "en": "A readout cover shows amounts on the pipe without opening a chest."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cover_readout",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:cover_signal",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "管上出信号",
+        "en": "Signal cover"
+      },
+      "desc": {
+        "zh": "信号件读存量、进度或是否在转，把结果送上信号线。",
+        "en": "A signal cover reads stock, progress or activity and puts it on a wire."
+      },
+      "pos": [
+        1,
+        4
+      ],
+      "requires": [
+        "machine:cover_readout"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cover_signal",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "signal_wire",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:cover_switch",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "到数就停",
+        "en": "Switch cover"
+      },
+      "desc": {
+        "zh": "开关件按阈值启停，和信号件配成一个回路。",
+        "en": "A switch cover starts and stops on a threshold and pairs with the signal cover."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "machine:cover_signal"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cover_switch",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "signal_wire",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:control_hold",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "产线联锁",
+        "en": "Interlock"
+      },
+      "desc": {
+        "zh": "停工报警和开关件都接好后交一批铝板，验证整条线能无人值守。",
+        "en": "With alarm and switches wired, deliver plate to prove the line runs unattended."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "requires": [
+        "machine:console_alarm",
+        "machine:cover_switch"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_aluminum",
+          "count": 96
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}

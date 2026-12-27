@@ -17,6 +17,7 @@ mw-rack-site.workspace = true
 mw-save.workspace = true
 mw-vault.workspace = true
 mw-vault-site.workspace = true
+mw-works.workspace = true
 mw-world.workspace = true
 serde_json.workspace = true
 

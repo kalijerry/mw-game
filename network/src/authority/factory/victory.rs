@@ -16,6 +16,11 @@ impl FactoryHost {
     pub(in super::super) fn take_factory_victory_event(&mut self) -> Option<FactoryVictory> {
         self.state.take_factory_victory_event()
     }
+
+    /// 取走跃迁门新验收过的分段数和试点火成功次数。
+    pub(in super::super) fn take_warp_gate_milestones(&mut self) -> (u32, u32) {
+        self.state.take_warp_gate_milestones()
+    }
 }
 
 /// 编码权威工业通关系统通知文本：`factory_victory:<at_ms>:<medals_csv>`。

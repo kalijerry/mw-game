@@ -15,16 +15,16 @@ const BONE_BENCH: &str = "bone_bench";
 const LOGS: [&str; 5] = ["log", "log_birch", "log_pine", "log_redwood", "log_steam"];
 
 /// 一条工位配方：编号后缀、工位、投料、产出、工时（毫秒）、第二产出。
-struct Made {
+pub(super) struct Made {
     tag: String,
     station: &'static str,
     inputs: Vec<(&'static str, u32)>,
     output: (&'static str, u32),
     ms: u64,
-    side: Option<(&'static str, u32)>,
+    pub(super) side: Option<(&'static str, u32)>,
 }
 
-fn made(
+pub(super) fn made(
     tag: impl Into<String>,
     station: &'static str,
     inputs: &[(&'static str, u32)],
@@ -85,6 +85,8 @@ fn station_rows() -> Vec<Made> {
         open.side = Some(("ash_plant", 1));
         rows.push(open);
     }
+    rows.extend(super::lime::station_rows());
+    rows.extend(super::bronze::station_rows());
     rows
 }
 
@@ -94,7 +96,7 @@ const BY_HAND: &[(&str, [&str; 2], &str, u32)] = &[
     ("split_bone", ["bone", "cobble"], "bone_shard", 1),
 ];
 
-fn id(tag: &str) -> String {
+pub(super) fn id(tag: &str) -> String {
     format!("{PROVISIONAL_PREFIX}early_{tag}")
 }
 
@@ -134,6 +136,7 @@ pub(super) fn recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     by_station
         .chain(by_hand)
         .chain(bone_snare(exists))
+        .chain(super::lime::recipes(exists))
         .collect()
 }
 

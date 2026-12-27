@@ -7,7 +7,7 @@ use mw_world::BlockPos;
 const BAUXITE: Cell = [-4, 1, 2];
 const LYE: Cell = [-4, 1, 4];
 const COKE: Cell = [-4, 1, 6];
-/// 西墙外的水罐与东墙外收铝材的双格柜。
+/// 西墙外的水罐与东墙外收铝材和赤泥的四格柜。
 const WATER: Cell = [-4, 1, 8];
 const PRODUCTS: Cell = [89, 1, 30];
 
@@ -37,7 +37,7 @@ pub const SAMPLE: Sample = Sample {
         ([-1, 1, 8], "fluid_pipe_t0"),
         ([87, 1, 30], "pipe_t0"),
         ([88, 1, 30], "pipe_t0"),
-        (PRODUCTS, "drawer_2"),
+        (PRODUCTS, "drawer_4"),
         ([87, 1, 2], "cable_t4"),
         ([88, 1, 2], "cable_t4"),
         ([89, 1, 2], "creative_source"),

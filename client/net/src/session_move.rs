@@ -1,6 +1,6 @@
 //! 会话里和走路有关的部分：记下走过的路，把服务端的回复变成该怎么纠正。
 use crate::trail::{Mark, Trail, Unconfirmed, VirtualClock};
-use crate::{NetSession, PlayerPose, PredictionId, SessionEvent, SessionState};
+use crate::{NetSession, PlayerPose, PredictionId, SessionEvent, SessionState, WorkerMsg};
 use mw_network::authority::{FarLand, MapRules, PullRule};
 use mw_world::{BlockPos, Coord};
 use std::collections::BTreeSet;
@@ -9,12 +9,15 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tokio::sync::{mpsc as tokio_mpsc, oneshot, watch};
 
+mod repair;
+
 pub(crate) type FlushTx = tokio_mpsc::UnboundedSender<oneshot::Sender<()>>;
 pub(crate) type FlushRx = tokio_mpsc::UnboundedReceiver<oneshot::Sender<()>>;
 
 #[derive(Default)]
 struct State {
     trail: Trail,
+    repair: repair::Budget,
     /// 发出去还没有结果的命令。
     asked: BTreeSet<PredictionId>,
     /// 收到本次入场的位置确认后才能按附近的掉落堆发起自动拾取。
@@ -210,6 +213,7 @@ impl NetSession {
         match ev {
             SessionEvent::Spawn { .. } | SessionEvent::SceneClearing => {
                 state.entered = false;
+                state.repair = repair::Budget::default();
                 state.trail.clear();
             }
             SessionEvent::CommandAck { prediction, .. }
@@ -218,6 +222,7 @@ impl NetSession {
             }
             SessionEvent::StateChanged(now) if !matches!(now, SessionState::Connected { .. }) => {
                 state.entered = false;
+                state.repair = repair::Budget::default();
                 state.asked.clear();
             }
             SessionEvent::Presence {
@@ -229,13 +234,25 @@ impl NetSession {
             } => {
                 state.entered = true;
                 let too_fast = matches!(why, Some(p) if p.rule == PullRule::TooFast);
+                let blocked = matches!(why, Some(p) if p.rule == PullRule::Blocked);
+                let target = if blocked {
+                    state.trail.after(settled.0).map(|s| s.pose.feet)
+                } else {
+                    None
+                };
                 *correction = state.trail.hear(*settled, *own, now, !too_fast);
                 if correction.is_some() {
                     if let Some(why) = *why {
                         self.note_pull(why, own.feet);
                     }
                     // 多半是本机那里的方块过时了，马上重取；纯超速拉回不必刷区块。
-                    if !too_fast {
+                    if blocked {
+                        let chunks = state.repair.take(Instant::now(), own.feet, target);
+                        if !chunks.is_empty() {
+                            let serial = self.spawn_serial.load(Ordering::Relaxed);
+                            let _ = self.cmd_tx.send(WorkerMsg::RepairGround(serial, chunks));
+                        }
+                    } else if !too_fast {
                         let [x, y, z] = own.feet.map(|v| v.floor() as Coord);
                         let around = [
                             [0, 0, 0],

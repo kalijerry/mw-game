@@ -12,6 +12,10 @@
 
 `mw-items` 只提供类型、校验、背包和合成能力，没有内容表。`mw-world` 的新注册表保留编号 0 的空气。`mw-worldgen` 的常规地形调色板不安装外部稀有矿种。当前桌面仍选择完整试玩，客户端的玩法开关和界面拆分由 #954 另行跟进。
 
+## 按主题分文件的登记
+
+新的中文名、停用键和废料处理条目写 `crates/mw-content/data/topics/<主题>.json`（格式见同目录 README），不要往 `names-zh.json`、`disposal.json`、`retired.rs` 里加行；新图标规则写 `tools/pack_rules/item/<主题>.txt` 或 `tools/pack_rules/tech/<主题>.txt`。每个主题只改自己的文件，几条线并行时不会撞在一起。
+
 ## 自选物品与配方
 
 例如，在基础沙盒上只接入工厂。
@@ -64,7 +68,7 @@ let (items, recipes) = catalog.build()?;
 1. 写 `crates/mw-content/src/主题_items.rs`：设备的编号、中文名和配料写进 `[Entry; N]` 表，厂内流转的中间料写进 `[Good; N]` 表，最后导出 `TOPIC`。
 2. 在 `crates/mw-content/src/lib.rs` 加一行 `mod`，在 `whole_machines.rs` 的 `TOPICS` 按名字加一行。
 
-方块、物品、配方、玩法包、资源包外观和数量测试都从这张总表读，不用再改 `shard_extra.rs`、`endgame.rs`、`pack_shell_blocks.py`、`pack_registry_order.rs`。图标想用专门的画法，在 `tools/pack_plant_rules.py` 或 `tools/pack_tech_rules.py` 加一行；不写就用通用机壳。
+方块、物品、配方、玩法包、资源包外观和数量测试都从这张总表读，不用再改 `shard_extra.rs`、`endgame.rs`、`pack_shell_blocks.py`、`pack_registry_order.rs`。图标想用专门的画法，在 `tools/pack_rules/tech/<主题>.txt` 加一行；不写就用通用机壳。
 
 ### 加机器造型
 
@@ -78,7 +82,7 @@ let (items, recipes) = catalog.build()?;
    - 会移动的部件不挡人，准星在它停着的位置点得中；只在运转时出现的部件既不挡人也点不中；原地转的滚筒照圆筒挡。
    - 走道净宽至少 `ROOM`（14，即 0.875 格）。圆平台的护栏用 `ring_rail`，梯子口写进 `gates`。
 4. 在仓库根目录跑 `python3 tools/gen_bodies.py` 和 `python3 tools/gen_default_pack.py`，提交新生成的 `crates/mw-machine/data/bodies/主题.txt`、`crates/mw-machine/data/shapes/主题.txt` 和 `assets/packs/default/models/rigs/主题.json`，以及 `blocks.json` 里自己的机器。
-5. 本机跑 `cd tools && python3 -m unittest test_rigs test_pack_deps test_bodies test_pack_surfaces`。这几项在“命名与结构”中因缺 Pillow 跳过，由“材质包一致性”工作流（`pack-art.yml`）固定 `pillow==13.0.0` 执行（`test_bodies` 在其他检查中覆盖）。
+5. 本机跑 `cd tools && python3 -m unittest test_rigs test_pack_deps test_bodies test_pack_surfaces`。这几项在“命名与结构”中因缺 Pillow 跳过，由“材质包一致性”工作流（`pack-art.yml`，只在版本标签和手动启动时跑）固定 `pillow==13.0.0` 执行（`test_bodies` 在其他检查中覆盖）。
 
 两个主题写了同一个方块名或造型名，脚本会报错。用到新的 `rig_*` 贴图时，还要给 `assets/packs/modern` 补上同名贴图。
 

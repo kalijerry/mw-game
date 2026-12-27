@@ -4,11 +4,13 @@ use serde_json::Value;
 
 pub(super) mod acid_recipes;
 mod bio_recipes;
+pub(super) mod coke_recipes;
 mod control_recipes;
 mod defense_recipes;
 mod farm_module_recipes;
 mod fixture_recipes;
 mod flower_recipes;
+mod life_recipes;
 mod logistics_part_recipes;
 mod magic_tool_recipes;
 mod orchard_recipes;
@@ -21,7 +23,8 @@ mod survey_recipes;
 
 /// 魔法器具的料和产物要到魔法分片接入后才齐，单独给 mw-packs 追加。
 pub fn late_magic_recipes(exists: impl Fn(&str) -> bool) -> String {
-    let rows = magic_tool_recipes::magic_tool_recipes(&exists);
+    let mut rows = magic_tool_recipes::magic_tool_recipes(&exists);
+    rows.extend(life_recipes::recipes(&exists));
     serde_json::json!({ "recipes": rows }).to_string()
 }
 
@@ -41,6 +44,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         orchard_recipes::orchard_recipes(exists),
         flower_recipes::flower_recipes(exists),
         acid_recipes::acid_recipes(exists),
+        coke_recipes::coke_recipes(exists),
         farm_module_recipes::farm_module_recipes(exists),
         realm::recipes(exists),
     ]

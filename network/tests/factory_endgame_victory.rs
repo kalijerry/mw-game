@@ -176,7 +176,7 @@ async fn warp_gate_victory_broadcasts_once_and_persists_across_restart() -> Resu
     let up = Up::start(&dir, &id).await?;
     up.ticks(4)?;
 
-    // 将 creative_source 从默认四档切至五档（输出 2430 >= 跃迁门需求 1000）。
+    // 将 creative_source 从默认四档切至五档（输出 2430，够跃迁门末级充能的 2000）。
     up.use_source_once(1).await?;
 
     let mut op = 2u64;
@@ -196,8 +196,8 @@ async fn warp_gate_victory_broadcasts_once_and_persists_across_restart() -> Resu
         op += 1;
     }
 
-    // 推进 16 秒游戏时间（320 × 50ms），覆盖吸收与 10 秒充能。
-    up.ticks(320)?;
+    // 推进 165 秒游戏时间（3,300 × 50ms），覆盖吸收、验收、试点火与充能。
+    up.ticks(3_300)?;
     let notices = up.victory_notices().await?;
     assert_eq!(
         notices.len(),

@@ -107,6 +107,7 @@ mw-ruins = { path = "crates/mw-ruins" }
 mw-fauna = { path = "crates/mw-fauna" }
 mw-oredist = { path = "crates/mw-oredist" }
 mw-coord = { path = "crates/mw-coord" }
+mw-works = { path = "crates/mw-works" }
 mw-world = { path = "crates/mw-world" }
 mw-gates = { path = "crates/mw-gates" }
 mw-chronicle = { path = "crates/mw-chronicle" }

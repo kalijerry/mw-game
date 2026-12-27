@@ -192,6 +192,7 @@ pub(super) fn execute_command(
         }
     };
     if done.is_ok() {
+        super::quest::made::touched(st, player, cmd);
         super::quest::watch::after(st, player, watch);
     }
     done

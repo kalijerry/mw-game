@@ -134,6 +134,12 @@ impl GearOp {
             Self::BulkVoid => {
                 w.u32(9);
             }
+            Self::DiskPriority { bay } => {
+                w.u32(10).u32(u32::from(*bay));
+            }
+            Self::DiskPartition { bay } => {
+                w.u32(11).u32(u32::from(*bay));
+            }
         }
     }
 
@@ -194,6 +200,8 @@ impl GearOp {
             7 => Self::PortFluid,
             8 => Self::PortItem { item: get_str(r)? },
             9 => Self::BulkVoid,
+            10 => Self::DiskPriority { bay: get_card(r)? },
+            11 => Self::DiskPartition { bay: get_card(r)? },
             _ => return Err("未知盘卡操作".into()),
         })
     }

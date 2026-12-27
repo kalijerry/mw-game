@@ -127,6 +127,28 @@ fn roofed_wind_hub_gives_nothing() {
     }
 }
 
+#[test]
+fn turbine_output_and_tier_follow_its_blade() {
+    let reg = blocks();
+    let mut peaks = Vec::new();
+    for name in ["wood", "metal", "composite"] {
+        let mut ind = Industry::new(&reg).unwrap();
+        let block = format!("base:wind_turbine_{name}");
+        let (world, events) = row(&reg, &[(0, block.as_str())]);
+        ind.apply(&world, &events);
+        let mut peak = 0;
+        for _ in 0..200 {
+            ind.tick(300.0);
+            peak = peak.max(hub_output(&ind));
+        }
+        peaks.push(peak);
+    }
+    // 同一段风里，叶片越好出力越高，且不超过各自的额定。
+    assert!(peaks[0] > 0 && peaks[0] <= 8, "{peaks:?}");
+    assert!(peaks[1] > 24 && peaks[1] <= 30, "{peaks:?}");
+    assert!(peaks[2] > 30 && peaks[2] <= 72, "{peaks:?}");
+}
+
 /// 按键名找游戏里的流体编号（编号随流体表增长，不写死）。
 fn fluid_id(ind: &Industry, key: &str) -> u32 {
     (0..400).find(|&i| ind.fluid_key(i) == Some(key)).unwrap()

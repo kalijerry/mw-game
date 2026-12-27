@@ -412,6 +412,8 @@
     32000
    ]
   },
+  {"block": "base:flare_t3", "station": "flare_t3", "tier": 3, "slots": 1, "width": 1, "input_cap": 0, "output_cap": 0, "tanks_in": [8000], "tanks_out": []},
+  {"block": "base:waste_disposer_t3", "station": "waste_disposer_t3", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 0, "tanks_in": [8000], "tanks_out": []},
   {
    "block": "base:melter_t2",
    "station": "melter_t2",
@@ -909,7 +911,7 @@
    "station": "tower_t4",
    "inputs": [
     [
-     "crude_oil",
+     "desalted_crude",
      1000
     ]
    ],
@@ -943,7 +945,7 @@
    "station": "tower_t5",
    "inputs": [
     [
-     "crude_oil",
+     "desalted_crude",
      1000
     ]
    ],
@@ -1029,6 +1031,156 @@
    ],
    "time_ms": 6000,
    "energy": 480
+  },
+  {
+   "key": "melt_crude_stainless",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ferrochrome",
+     1
+    ],
+    [
+     "ferronickel",
+     1
+    ],
+    [
+     "ingot_steel",
+     3
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_crude_stainless",
+     500
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "decarb_stainless",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "molten_crude_stainless",
+     500
+    ],
+    [
+     "oxygen",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "molten_stainless",
+     500
+    ]
+   ],
+   "item_outputs": [
+    [
+     "refining_slag",
+     1
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 320
+  },
+  {
+   "key": "pickle_stainless",
+   "station": "chem_controller",
+   "items": [
+    [
+     "annealed_strip",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "sulfuric_acid",
+     200
+    ]
+   ],
+   "item_outputs": [
+    [
+     "plate_stainless",
+     4
+    ]
+   ],
+   "outputs": [],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "desalt_crude",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "crude_oil",
+     1000
+    ],
+    [
+     "water",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "desalted_crude",
+     1000
+    ],
+    [
+     "waste_water",
+     200
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "desulfurize_light_oil",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "light_oil",
+     500
+    ],
+    [
+     "hydrogen",
+     50
+    ]
+   ],
+   "outputs": [
+    [
+     "diesel",
+     500
+    ]
+   ],
+   "item_outputs": [
+    [
+     "powder_sulfur",
+     1
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "blend_grease",
+   "station": "mixer_t2",
+   "items": [
+    ["clay", 1]
+   ],
+   "inputs": [
+    ["heavy_oil", 500]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    ["lubricating_grease", 2]
+   ],
+   "time_ms": 6000,
+   "energy": 240
   },
   {
    "key": "wash_red_mud",
@@ -1231,12 +1383,36 @@
    ],
    "outputs": [
     [
-     "titanium_tetrachloride",
-     400
+     "crude_titanium_tetrachloride",
+     420
     ]
    ],
    "time_ms": 8000,
    "energy": 960
+  },
+  {
+   "key": "distill_titanium_tetrachloride",
+   "station": "fractionator_t3",
+   "inputs": [
+    [
+     "crude_titanium_tetrachloride",
+     420
+    ]
+   ],
+   "outputs": [
+    [
+     "titanium_tetrachloride",
+     400
+    ]
+   ],
+   "item_outputs": [
+    [
+     "chloride_residue",
+     1
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
   },
   {
    "key": "reduce_titanium",
@@ -1244,7 +1420,7 @@
    "items": [
     [
      "magnesium",
-     4
+     5
     ]
    ],
    "inputs": [
@@ -1256,16 +1432,40 @@
    "outputs": [],
    "item_outputs": [
     [
+     "titanium_cake",
+     4
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
+   "key": "vacuum_distill_titanium",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "titanium_cake",
+     4
+    ]
+   ],
+   "inputs": [],
+   "outputs": [],
+   "item_outputs": [
+    [
      "titanium_sponge",
      4
     ],
     [
      "magnesium_chloride",
      4
+    ],
+    [
+     "magnesium",
+     1
     ]
    ],
-   "time_ms": 10000,
-   "energy": 1600
+   "time_ms": 12000,
+   "energy": 1920
   },
   {
    "key": "recover_magnesium",
@@ -1287,6 +1487,25 @@
     [
      "magnesium",
      3
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 960
+  },
+  {
+   "key": "recover_chloride_residue",
+   "station": "electrolyzer_t3",
+   "items": [
+    [
+     "chloride_residue",
+     8
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "chlorine",
+     200
     ]
    ],
    "time_ms": 8000,
@@ -1372,12 +1591,36 @@
    ],
    "outputs": [
     [
-     "trichlorosilane",
-     100
+     "crude_trichlorosilane",
+     120
     ]
    ],
    "time_ms": 4000,
    "energy": 480
+  },
+  {
+   "key": "distill_trichlorosilane",
+   "station": "fractionator_t3",
+   "inputs": [
+    [
+     "crude_trichlorosilane",
+     240
+    ]
+   ],
+   "outputs": [
+    [
+     "trichlorosilane",
+     200
+    ]
+   ],
+   "item_outputs": [
+    [
+     "chloride_residue",
+     1
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
   },
   {
    "key": "deposit_polysilicon",
@@ -1422,7 +1665,7 @@
    ],
    "outputs": [
     [
-     "trichlorosilane",
+     "crude_trichlorosilane",
      200
     ]
    ],
@@ -3112,6 +3355,10 @@
      1
     ],
     [
+     "tungsten_platinum_shell",
+     1
+    ],
+    [
      "stellar_particle",
      4
     ]
@@ -3119,7 +3366,7 @@
    "inputs": [
     [
      "molten_platinum",
-     800
+     400
     ]
    ],
    "outputs": [],
@@ -3244,6 +3491,10 @@
      1
     ],
     [
+     "ceramic_substrate",
+     1
+    ],
+    [
      "wire_platinum",
      8
     ]
@@ -3251,7 +3502,7 @@
    "inputs": [
     [
      "molten_platinum",
-     200
+     100
     ]
    ],
    "outputs": [],
@@ -3345,6 +3596,10 @@
     [
      "rubber_gasket",
      2
+    ],
+    [
+     "lubricating_grease",
+     1
     ]
    ],
    "inputs": [
@@ -3405,12 +3660,12 @@
      1
     ],
     [
-     "gear_platinum",
-     2
+     "rotor_ground",
+     1
     ],
     [
-     "rod_platinum",
-     1
+     "gear_platinum",
+     2
     ]
    ],
    "inputs": [
@@ -3877,25 +4132,6 @@
    "item_outputs": [
     [
      "ingot_stainless",
-     1
-    ]
-   ],
-   "time_ms": 2000,
-   "energy": 80
-  },
-  {
-   "key": "cast_plate_stainless",
-   "station": "caster_t2",
-   "inputs": [
-    [
-     "molten_stainless",
-     100
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "plate_stainless",
      1
     ]
    ],
@@ -5840,25 +6076,6 @@
    "energy": 80
   },
   {
-   "key": "foundry_cast_plate_stainless",
-   "station": "foundry_controller_t3",
-   "inputs": [
-    [
-     "molten_stainless",
-     100
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "plate_stainless",
-     1
-    ]
-   ],
-   "time_ms": 2000,
-   "energy": 80
-  },
-  {
    "key": "foundry_cast_rod_stainless",
    "station": "foundry_controller_t3",
    "inputs": [
@@ -6234,6 +6451,465 @@
    ],
    "time_ms": 4000,
    "energy": 960
+  },
+  {
+   "key": "warp_truss",
+   "station": "foundry_controller_t3",
+   "min_tier": 5,
+   "items": [
+    [
+     "plate_steel",
+     32
+    ],
+    [
+     "rod_steel",
+     16
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_titanium",
+     800
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "warp_truss",
+     1
+    ]
+   ],
+   "time_ms": 20000,
+   "energy": 3200
+  },
+  {
+   "key": "warp_footing",
+   "station": "mixer_t2",
+   "min_tier": 4,
+   "items": [
+    [
+     "concrete",
+     48
+    ],
+    [
+     "plate_rubber",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "bitumen",
+     400
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "warp_footing",
+     1
+    ]
+   ],
+   "time_ms": 20000,
+   "energy": 1600
+  },
+  {
+   "key": "warp_window",
+   "station": "caster_t2",
+   "min_tier": 5,
+   "items": [
+    [
+     "substrate_glass",
+     16
+    ],
+    [
+     "profile_aluminum",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_silver",
+     400
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "warp_window",
+     1
+    ]
+   ],
+   "time_ms": 20000,
+   "energy": 3200
+  },
+  {
+   "key": "warp_bus",
+   "station": "chem_controller",
+   "min_tier": 5,
+   "items": [
+    [
+     "copper_busbar",
+     32
+    ],
+    [
+     "wire_silver",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "sulfuric_acid",
+     500
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "warp_bus",
+     1
+    ]
+   ],
+   "time_ms": 20000,
+   "energy": 3200
+  },
+  {
+   "key": "warp_field_board",
+   "station": "caster_t2",
+   "min_tier": 5,
+   "items": [
+    [
+     "control_board_t5",
+     8
+    ],
+    [
+     "copper_plate",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_solder",
+     400
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "warp_field_board",
+     1
+    ]
+   ],
+   "time_ms": 20000,
+   "energy": 3200
+  },
+  {
+   "key": "warp_solver",
+   "station": "chem_controller",
+   "min_tier": 5,
+   "items": [
+    [
+     "server_node",
+     2
+    ],
+    [
+     "plate_steel",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "distilled_water",
+     2000
+    ],
+    [
+     "light_oil",
+     500
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "warp_solver",
+     1
+    ]
+   ],
+   "time_ms": 20000,
+   "energy": 3200
+  },
+  {
+   "key": "coat_tungsten_platinum",
+   "station": "caster_t2",
+   "min_tier": 5,
+   "items": [
+    [
+     "powder_tungsten",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_platinum",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "tungsten_platinum_powder",
+     8
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 1280
+  },
+  {
+   "key": "sinter_tungsten_platinum",
+   "station": "foundry_controller_t3",
+   "min_tier": 5,
+   "items": [
+    [
+     "tungsten_platinum_green",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "hydrogen",
+     500
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "tungsten_platinum_billet",
+     1
+    ]
+   ],
+   "time_ms": 12000,
+   "energy": 1920
+  },
+  {
+   "key": "cast_ceramic_green",
+   "station": "mixer_t2",
+   "min_tier": 4,
+   "items": [
+    [
+     "alumina",
+     4
+    ],
+    [
+     "powder_quartz",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ceramic_green",
+     2
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "fire_ceramic_substrate",
+   "station": "foundry_controller_t3",
+   "min_tier": 5,
+   "items": [
+    [
+     "ceramic_green",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "oxygen",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ceramic_substrate",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
+   "key": "cast_rotor_blank",
+   "station": "foundry_controller_t3",
+   "min_tier": 5,
+   "items": [
+    [
+     "rod_platinum",
+     1
+    ],
+    [
+     "powder_tungsten",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "nitrogen",
+     500
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rotor_blank",
+     1
+    ]
+   ],
+   "time_ms": 12000,
+   "energy": 1920
+  },
+  {"key": "alloy_nickel_master", "station": "foundry_controller_t3", "min_tier": 6, "items": [["ingot_nickel", 7], ["ingot_tungsten", 1], ["ingot_titanium", 1]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["nickel_master_alloy", 9]], "time_ms": 12000, "energy": 1920},
+  {"key": "remelt_superalloy", "station": "foundry_controller_t3", "min_tier": 6, "items": [["nickel_master_alloy", 2]], "inputs": [["nitrogen", 1500]], "outputs": [], "item_outputs": [["superalloy_ingot", 2]], "time_ms": 8000, "energy": 1920},
+  {"key": "form_wax_pattern", "station": "chem_controller", "min_tier": 5, "items": [["resin", 2]], "inputs": [["water", 250]], "outputs": [], "item_outputs": [["wax_pattern", 1]], "time_ms": 4000, "energy": 240},
+  {"key": "build_ceramic_shell", "station": "chem_controller", "min_tier": 5, "items": [["wax_pattern", 1], ["alumina", 4]], "inputs": [["water", 500]], "outputs": [], "item_outputs": [["ceramic_shell", 1]], "time_ms": 10000, "energy": 480},
+  {"key": "solidify_blade", "station": "foundry_controller_t3", "min_tier": 6, "items": [["superalloy_ingot", 3], ["ceramic_shell", 1]], "inputs": [["water", 2000]], "outputs": [], "item_outputs": [["cast_blade", 1], ["gating_scrap", 1]], "time_ms": 20000, "energy": 3840},
+  {"key": "remelt_gating_scrap", "station": "foundry_controller_t3", "min_tier": 6, "items": [["gating_scrap", 3]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["superalloy_ingot", 2]], "time_ms": 8000, "energy": 1280},
+  {"key": "coat_blade", "station": "foundry_controller_t3", "min_tier": 5, "items": [["cast_blade", 8], ["alumina", 16]], "inputs": [["nitrogen", 4000]], "outputs": [], "item_outputs": [["turbine_blade", 8]], "time_ms": 32000, "energy": 1920},
+  {"key": "make_fiber_preform", "station": "chem_controller", "min_tier": 5, "items": [["powder_quartz", 4]], "inputs": [["oxygen", 2000]], "outputs": [], "item_outputs": [["fiber_preform", 1]], "time_ms": 8000, "energy": 480},
+  {"key": "draw_optical_fiber", "station": "foundry_controller_t3", "min_tier": 5, "items": [["fiber_preform", 1]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["optical_fiber", 16]], "time_ms": 8000, "energy": 640},
+  {"key": "deposit_waveguide", "station": "chem_controller", "min_tier": 5, "items": [["slice_quartz", 4], ["powder_quartz", 4]], "inputs": [["oxygen", 1000]], "outputs": [], "item_outputs": [["waveguide_blank", 8]], "time_ms": 8000, "energy": 480},
+  {"key": "etch_waveguide", "station": "chem_controller", "min_tier": 5, "items": [["waveguide_blank", 8]], "inputs": [["sulfur_solution", 1000]], "outputs": [], "item_outputs": [["waveguide_chip", 8]], "time_ms": 16000, "energy": 960},
+  {"key": "grow_laser_source", "station": "foundry_controller_t3", "min_tier": 5, "items": [["slice_quartz", 2], ["ingot_platinum", 1], ["ingot_silver", 2]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["laser_source", 8]], "time_ms": 16000, "energy": 1280},
+  {"key": "package_optical_module", "station": "chem_controller", "min_tier": 5, "items": [["waveguide_chip", 8], ["laser_source", 8], ["control_board_t5", 2], ["optical_fiber", 16]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["optical_module", 8]], "time_ms": 32000, "energy": 1920},
+  {"key": "recover_optical_scrap", "station": "chem_controller", "min_tier": 5, "items": [["optical_scrap", 4]], "inputs": [["sulfur_solution", 500]], "outputs": [], "item_outputs": [["ingot_platinum", 1], ["powder_quartz", 2]], "time_ms": 8000, "energy": 480},
+  {
+   "key": "leach_uranium",
+   "station": "chem_controller",
+   "items": [
+    [
+     "powder_uranium",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "nitric_acid",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "uranyl_solution",
+     400
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "precipitate_yellowcake",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "uranyl_solution",
+     400
+    ],
+    [
+     "ammonia",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "yellowcake",
+     4
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "chloride_uranium",
+   "station": "chem_controller",
+   "items": [
+    [
+     "yellowcake",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "chlorine",
+     400
+    ]
+   ],
+   "outputs": [
+    [
+     "uranium_chloride",
+     400
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "enrich_uranium",
+   "station": "centrifuge_t2",
+   "inputs": [
+    [
+     "uranium_chloride",
+     400
+    ]
+   ],
+   "outputs": [
+    [
+     "enriched_uranium_chloride",
+     100
+    ]
+   ],
+   "item_outputs": [
+    [
+     "depleted_uranium",
+     3
+    ]
+   ],
+   "time_ms": 16000,
+   "energy": 1600
+  },
+  {
+   "key": "sinter_uranium_pellet",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "enriched_uranium_chloride",
+     100
+    ],
+    [
+     "hydrogen",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "hydrogen_chloride",
+     300
+    ]
+   ],
+   "item_outputs": [
+    [
+     "uranium_pellet",
+     2
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
   }
  ]
 }
