@@ -27,7 +27,10 @@ fn a_window_machine_is_usable_whichever_way_it_faces() {
         }
         for facing in ["east", "south", "west"] {
             let turned = format!("{name}:{facing}");
-            if blocks.lookup(&turned).is_some_and(|id| !blocks.is_usable(id)) {
+            if blocks
+                .lookup(&turned)
+                .is_some_and(|id| !blocks.is_usable(id))
+            {
                 dead.push(turned);
             }
         }
