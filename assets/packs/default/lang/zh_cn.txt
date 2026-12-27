@@ -4451,5 +4451,6 @@ ui.quest.task.kill = 击败 {what}
 ui.quest.task.visit = 抵达 {what}
 ui.quest.task.signal = 完成 {what}
 ui.quest.task.check = 做完后手动确认
-ui.quest.offline = 任务进度还没接上服务端
+ui.quest.completed = 任务完成：{title}
+ui.quest.failed = 任务书操作没成功
 hud.chain_count = 将挖 {n} 格

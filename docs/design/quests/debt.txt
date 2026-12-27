@@ -26,3 +26,7 @@ machine:first_lye
 machine:salt_cell
 machine:hydrogen_supply
 # 魔法
+# 升档
+endgame:control_t7
+endgame:drive_t7
+machine:ir_l_cable6

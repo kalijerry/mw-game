@@ -143,6 +143,7 @@ impl Play {
             peers: Default::default(),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             remote_inv: Default::default(),
+            quest_link: Default::default(),
             thread_auto: settings.thread_auto,
             command: Default::default(),
         };
