@@ -1,11 +1,11 @@
-//! 酸与硝化线在物品侧的部分（暂定）：硝化中间体，以及拿它配炸药的工作台做法。
+//! 酸与硝化线在物品侧的部分（暂定）：硝化中间体和纯碱，拿硝化中间体配炸药、拿纯碱熔玻璃。
 //! 化工控制器上的流体配方在 `data/acid_chem.json`。
 
 use serde_json::{json, Value};
 
 use super::super::balance::PROVISIONAL_PREFIX;
 
-/// 硝化中间体的物品行。
+/// 硝化中间体的物品行。纯碱沿用玻璃厂已有的物品。
 pub(in crate::shard_items) fn acid_item_rows() -> Vec<Value> {
     vec![
         json!({"key": "nitro_compound", "name": "硝化中间体", "category": "material",
@@ -13,14 +13,27 @@ pub(in crate::shard_items) fn acid_item_rows() -> Vec<Value> {
     ]
 }
 
-/// 硝化中间体配炸药；缺任何一种料或成品时不给。
+/// 装配机熔纯碱玻璃：一批出的玻璃比单烧沙子多（暂定）。
+const SODA_GLASS: u32 = 6;
+
+/// 硝化中间体配炸药、纯碱熔玻璃；缺任何一种料或成品的那条不给。
 pub(super) fn acid_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
-    if !["nitro_compound", "sand", "tnt"].iter().all(|k| exists(k)) {
-        return Vec::new();
+    let all = |keys: &[&str]| keys.iter().all(|k| exists(k));
+    let mut out = Vec::new();
+    if all(&["nitro_compound", "sand", "tnt"]) {
+        out.push(
+            json!({"id": format!("{PROVISIONAL_PREFIX}tnt_nitro"), "station": "workbench",
+            "shape": ["SNS", "NSN", "SNS"], "key": {"S": "sand", "N": "nitro_compound"},
+            "output": {"item": "tnt", "count": 8}}),
+        );
     }
-    vec![
-        json!({"id": format!("{PROVISIONAL_PREFIX}tnt_nitro"), "station": "workbench",
-        "shape": ["SNS", "NSN", "SNS"], "key": {"S": "sand", "N": "nitro_compound"},
-        "output": {"item": "tnt", "count": 8}}),
-    ]
+    if all(&["soda_ash", "sand", "glass"]) {
+        out.push(
+            json!({"id": format!("{PROVISIONAL_PREFIX}soda_glass"), "station": "assembler",
+            "output": {"item": "glass", "count": SODA_GLASS},
+            "inputs": [{"item": "soda_ash", "count": 1}, {"item": "sand", "count": 4}],
+            "time_ms": 4000, "energy": 120}),
+        );
+    }
+    out
 }

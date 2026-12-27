@@ -118,6 +118,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 
 - `made:<物品键>`、`made_fluid:<流体键>`：机器产出，见下一节。
 - `vault:order_done`：玩家在终端下的库网订单做完时记一次。服务重启前下的单不记。
+- `route:module`：往调度节点插进一块模块记一次。只算某一种时用 `route:module/<模块名>`：`receive`、`supply`、`maintain`、`desk`、`extract_t0` 至 `extract_t2`（任一档另记 `extract`）、`sweep`、`terminus`。扩位件不算。
 - `magic:rite_grow`、`magic:rite_calm`、`magic:rite_wet`、`magic:rite_refill`、`magic:rite_harvest`、`magic:rite_tempo`、`magic:rite_echo`：环境祭台成功施一次对应仪式记一次，记给按按钮的人的队伍。`rite_wet` 是引水仪式。
 - `village:traded`：和村民成交一次记一次。只算某一张货单时用 `village:traded/<货单标识>`，标识见 `crates/mw-village/data/offers.json`。
 - `village:settled`：请来一位村民入住记一次。

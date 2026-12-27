@@ -10,9 +10,10 @@ on:
     - cron: '45 4 * * *'
 permissions:
   contents: read
-# 只对 PR 的重复运行去重；主干每个提交各自跑完。
+# PR 的旧运行直接取消；主干连着合入时只留最新一次排队（查的大多是全仓库结构，改到的文件合入前 PR 已查过）。
+# 每天的全仓库检查单独成组，不被合入顶掉。
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ github.workflow }}
+  group: ${{ github.event_name == 'schedule' && github.run_id || github.ref }}-${{ github.workflow }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   names:

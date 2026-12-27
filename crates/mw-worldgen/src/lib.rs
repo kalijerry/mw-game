@@ -71,6 +71,7 @@ pub mod scatter;
 pub mod smooth_noise;
 pub mod spawn;
 pub mod specialty;
+pub mod specialty_wild;
 pub mod stages;
 mod starter;
 mod starter_flora;

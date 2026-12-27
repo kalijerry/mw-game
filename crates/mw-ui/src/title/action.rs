@@ -248,6 +248,8 @@ pub enum TitleAction {
     OpenSaveFolder,
     /// 设置页点了“性能测试…”。
     PerfTest,
+    /// 宿主独立打开本机试衣间，不进入世界。
+    FittingRoom,
     /// 设置改动，随时生效。
     SettingsChanged(Box<Settings>),
     /// 离开设置页，调用方应把设置落盘。

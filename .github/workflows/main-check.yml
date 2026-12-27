@@ -1,11 +1,15 @@
 name: 主干编译
 # 合并前暂时不做本机预检，改由这里在每次合入后把主干整体编一遍（含 64 位坐标）。
-# 不设并发组：排队任务被顶掉会记成取消，提交上显示红叉；定时触发又常常晚几个小时。
+# 连着合入时只留最新一次排队：中间提交记成已取消，编不过时 main_check.py 从上次编过的提交起对半查，不会漏。
+# 定时触发常常晚几个小时，所以仍按每次合入触发。
 on:
   push:
     branches: [main]
     paths: ['**/*.rs', '**/*.wgsl', '**/*.toml', '**/Cargo.lock', 'crates/**', 'client/**', 'network/**', 'assets/**', 'tools/ci/**', '**/workflows/main-check.yml']
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 permissions:
   contents: read
   actions: read

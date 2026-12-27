@@ -17,4 +17,17 @@ pub struct Graded {
 }
 
 /// 全部分级产品。
-pub const GRADED: &[Graded] = &[];
+pub const GRADED: &[Graded] = &[
+    // 热障涂层：五档铸造厂喷坏八分之一，坏件回炉。
+    Graded {
+        product: "turbine_blade",
+        full_tier: 6,
+        scrap: "gating_scrap",
+    },
+    // 光电共封装：对准精度不够就漏光，废件回收铂和石英。
+    Graded {
+        product: "optical_module",
+        full_tier: 6,
+        scrap: "optical_scrap",
+    },
+];

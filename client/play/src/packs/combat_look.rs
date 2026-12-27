@@ -2,7 +2,8 @@
 
 use crate::look_extra::LookLine;
 use crate::packs::combat_data::{
-    HOUND_KIND, MOB_ARCHER_KIND, MOB_BLINKER_KIND, MOB_KINDS, MOB_SHOCKER_KIND,
+    HOUND_KIND, MOB_ARCHER_KIND, MOB_BLINKER_KIND, MOB_CRAWLER_KIND, MOB_GLIDER_KIND, MOB_KINDS,
+    MOB_SHOCKER_KIND,
 };
 use mw_mod_combat::host::CombatHost;
 
@@ -32,16 +33,7 @@ pub(crate) fn look_lines(
     }
     match host.and_then(|h| h.view().enemies.get(&actor_id)) {
         Some(mob) => {
-            let title = crate::i18n::tr(match (kind_name, mob.elite.is_some()) {
-                (MOB_BLINKER_KIND, true) => "play.combat.elite_blinker",
-                (MOB_BLINKER_KIND, false) => "play.combat.blinker",
-                (MOB_SHOCKER_KIND, true) => "play.combat.elite_shocker",
-                (MOB_SHOCKER_KIND, false) => "play.combat.shocker",
-                (MOB_ARCHER_KIND, true) => "play.combat.elite_archer",
-                (MOB_ARCHER_KIND, false) => "play.combat.archer",
-                (_, true) => "play.combat.elite_wanderer",
-                (_, false) => "play.combat.wanderer",
-            });
+            let title = mob_title(kind_name, mob.elite.is_some());
             let (hp_s, max_s) = (mob.fighter.hp.to_string(), mob.fighter.max_hp.to_string());
             vec![
                 LookLine::brief(title),
@@ -51,8 +43,25 @@ pub(crate) fn look_lines(
                 )),
             ]
         }
-        None => vec![LookLine::brief(crate::i18n::tr("play.combat.wanderer"))],
+        None => vec![LookLine::brief(mob_title(kind_name, false))],
     }
+}
+
+fn mob_title(kind: &str, elite: bool) -> String {
+    crate::i18n::tr(match (kind, elite) {
+        (MOB_CRAWLER_KIND, true) => "play.combat.elite_crawler",
+        (MOB_CRAWLER_KIND, false) => "play.combat.crawler",
+        (MOB_GLIDER_KIND, true) => "play.combat.elite_glider",
+        (MOB_GLIDER_KIND, false) => "play.combat.glider",
+        (MOB_BLINKER_KIND, true) => "play.combat.elite_blinker",
+        (MOB_BLINKER_KIND, false) => "play.combat.blinker",
+        (MOB_SHOCKER_KIND, true) => "play.combat.elite_shocker",
+        (MOB_SHOCKER_KIND, false) => "play.combat.shocker",
+        (MOB_ARCHER_KIND, true) => "play.combat.elite_archer",
+        (MOB_ARCHER_KIND, false) => "play.combat.archer",
+        (_, true) => "play.combat.elite_wanderer",
+        (_, false) => "play.combat.wanderer",
+    })
 }
 
 /// 若目标为存活精英敌怪，导出战斗 HUD 所需的只读精英血条数据。
@@ -66,12 +75,7 @@ pub(crate) fn elite_target(
     }
     let mob = host?.view().enemies.get(&actor_id)?;
     let elite = mob.elite.as_ref()?;
-    let name = crate::i18n::tr(match kind_name {
-        MOB_BLINKER_KIND => "play.combat.elite_blinker",
-        MOB_SHOCKER_KIND => "play.combat.elite_shocker",
-        MOB_ARCHER_KIND => "play.combat.elite_archer",
-        _ => "play.combat.elite_wanderer",
-    });
+    let name = mob_title(kind_name, true);
     Some(crate::combat_hud::EliteTargetView {
         name,
         affixes: elite.affixes.iter().map(|a| a.id().to_owned()).collect(),
