@@ -95,6 +95,15 @@ impl AuthorityState {
             item: spec,
             n: 1,
         };
+        // 网页不碰背包：没装维持模块的节点要先在游戏里装一个。
+        let creative = self
+            .players
+            .state
+            .core(player.0)
+            .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative);
+        if old.is_none() && !creative {
+            return Err(anyhow!("not_installed"));
+        }
         if let Some(i) = old {
             // 不带回执：停在拆和装之间时，重发应当继续装完。
             self.web_apply(player, configure(format!("route:del:{i}")), None)?;
