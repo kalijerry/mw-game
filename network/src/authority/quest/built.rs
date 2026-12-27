@@ -1,4 +1,4 @@
-//! 整厂出货记 `plant:output/<厂名>`（件数），多方块头一次成形记 `structure:formed/<蓝图>`。
+//! 整厂出货记 `plant:output/<厂名>`（件数），多方块每次成形记 `structure:formed/<蓝图>`。
 //! 归属与机器产出相同，按终端或控制器的位置认人。
 
 use super::made::{owner_team, Spot};
@@ -13,7 +13,7 @@ const FORMED: &str = "quest_formed";
 
 #[derive(Default)]
 pub(super) struct Built {
-    /// 记过的（位置，蓝图）。拆了重搭同一座不再记。
+    /// 记过、眼下还成形的（位置，蓝图）。
     formed: BTreeSet<(Spot, String)>,
     /// 各终端上次读到的出厂件数。
     shipped: BTreeMap<Spot, u64>,
@@ -61,6 +61,8 @@ pub(super) fn sample(st: &mut AuthorityState, dim: &str, now: u64) {
         let spot = (dim.to_owned(), [at.x, at.y, at.z]);
         st.quest.made.claim(&spot);
         let Some(id) = id else {
+            // 散了就忘掉：任务解锁前搭好的，拆一块装回去还能记上。
+            st.quest.made.built().formed.retain(|(s, _)| *s != spot);
             continue;
         };
         let name = id.strip_prefix("base:").unwrap_or(&id);

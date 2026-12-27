@@ -5,7 +5,7 @@
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | light:fac_line | 粉碎熔炼线 |  | 放置 crusher ×1；放置 熔炉 ×1；放置 漏斗 ×2 | 铁锭 ×6 |
-| light:fac_smelter | 多方块冶炼炉（可选） | light:fac_furnace3 | 放置 smelter_controller_t1 或 smelter_controller_t2 或 smelter_controller_t3 或 smelter_controller_t4 ×1；放置 smelter_chamber ×3；放置 shell_t1 或 shell_t2 或 shell_t3 或 shell_t4 或 shell_t5 或 shell_t6 或 shell_t7 或 shell_window ×16；放置 port_energy_t1 或 port_energy_t2 或 port_energy_t3 或 port_energy_t4 或 port_energy_t5 或 port_energy_t6 或 port_energy_t7 ×1 | iron_plate ×8 |
+| light:fac_smelter | 多方块冶炼炉（可选） | light:fac_furnace3 | structure:formed/smelter ×1 | iron_plate ×8 |
 | light:fac_line_stock | 成批铁锭铜锭 | light:fac_line | 持有 铁锭 ×64；持有 铜锭 ×64 | 齿轮 ×4 |
 | light:fac_furnace_bank | 熔炉排 | light:fac_line | 放置 熔炉 ×6 | 经验 8 |
 | light:fac_sand | 玻璃 | light:fac_line | 持有 玻璃 ×32 | 经验 8 |
