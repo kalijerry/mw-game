@@ -15,6 +15,7 @@ mod mark;
 mod route;
 mod run;
 mod save;
+mod schedule;
 mod site;
 mod station;
 mod stock;
@@ -25,10 +26,9 @@ mod yard;
 pub use mark::TrainMark;
 pub use route::{capacity, RoutePlan};
 pub use save::LoadError;
+pub use schedule::{Delivered, Event, FAST_SLOT, HAUL_DISTANCE, HEAVY_CARS, STREAK};
 pub use site::Railway;
-pub use station::{
-    Delivered, Equipment, Rules, Stall, StationIo, StationView, HAUL_DISTANCE, MAX_LINE, MAX_SLOT,
-};
+pub use station::{Equipment, Rules, Stall, StationIo, StationView, MAX_LINE, MAX_SLOT};
 pub use stock::{Car, Cargo, Loco, Wagon, MAX_CARS};
 pub use track::{Rail, Track};
 

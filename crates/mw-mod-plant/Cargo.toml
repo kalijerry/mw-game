@@ -12,6 +12,7 @@ mw-plant-hall = { path = "../mw-plant-hall" }
 mw-plant-line = { path = "../mw-plant-line" }
 mw-plant-parts = { path = "../mw-plant-parts" }
 mw-power.workspace = true
+mw-process-window = { path = "../mw-process-window" }
 mw-runtime.workspace = true
 mw-world.workspace = true
 mw-yield = { path = "../mw-yield" }

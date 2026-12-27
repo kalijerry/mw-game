@@ -125,3 +125,17 @@ fn ten_thousand_cells_of_track() {
         start.elapsed()
     );
 }
+
+#[test]
+fn trains_that_wait_at_a_loop_are_counted_as_meets() {
+    let mut s = shared(true, false);
+    let mut yard = Yard::default();
+    for [from, _] in s.ends {
+        yard.steam_train(from, BULK, 2);
+        yard.fuel(from);
+        yard.give(from, ORE, 1_000_000);
+    }
+    run(&mut s.r, &mut yard, 1800);
+    let events = s.r.take_delivered().events;
+    assert!(events.get(&mw_railway::Event::Meet).is_some_and(|&n| n > 0));
+}
