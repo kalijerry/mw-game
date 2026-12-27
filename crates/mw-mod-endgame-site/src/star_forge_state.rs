@@ -1,6 +1,6 @@
 //! 单台熔炉状态的存读。
 
-use crate::star_forge_row::{Row, RECIPE};
+use crate::star_forge_row::{recipe, Row};
 use crate::star_forge_save::{Reader, Writer};
 use mw_endgame::star_core::CoreSaved;
 use mw_endgame::star_forge::{Bay, Chamber, Order};
@@ -69,7 +69,7 @@ impl Row {
                 running.push(r.u64()? as u32);
             }
             let order = Some(Order {
-                recipe: RECIPE,
+                recipe: recipe(bay),
                 waiting,
                 running,
                 done: 0,

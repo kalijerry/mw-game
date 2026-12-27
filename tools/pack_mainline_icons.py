@@ -151,6 +151,7 @@ def mainline_icons(tiles):
         "crystal_sword": _sword_icon(),
         "crystal_helmet": _armor_icon(helmet),
         "crystal_chestplate": _armor_icon(chest),
+        "echo_chestplate": _armor_icon(chest),
         "crystal_leggings": _armor_icon(legs),
         "crystal_boots": _armor_icon(boots),
         "rift_stone": iso_cube(tiles["rift_stone"], tiles["rift_stone"]),

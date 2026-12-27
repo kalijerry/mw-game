@@ -3891,6 +3891,22 @@
       "texture": "item/dye_yellow"
     },
     {
+      "key": "base:echo_chestplate",
+      "texture": "item/echo_chestplate"
+    },
+    {
+      "key": "base:echo_pick",
+      "texture": "item/echo_pick"
+    },
+    {
+      "key": "base:echo_plate",
+      "texture": "item/echo_plate"
+    },
+    {
+      "key": "base:echo_shard",
+      "texture": "item/echo_shard"
+    },
+    {
       "key": "base:egg",
       "texture": "item/egg"
     },
@@ -4825,6 +4841,10 @@
     {
       "key": "base:handle_wood",
       "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:hard_iron_ingot",
+      "texture": "item/hard_iron_ingot"
     },
     {
       "key": "base:harmony_alloy_ingot",
@@ -8053,6 +8073,10 @@
     {
       "key": "base:refractory_brick",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:refrigerant_cylinder",
+      "texture": "item/refrigerant_cylinder"
     },
     {
       "key": "base:region_sample_t1",
