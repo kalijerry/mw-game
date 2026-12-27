@@ -19,8 +19,8 @@ const T5: &str = "bulk_capsule_t5";
 const DEPOT: [Coord; 3] = [3, 1, 1];
 const RACK: BlockPos = BlockPos::new(1, 1, 1);
 
-/// 盘架、线、打包器或拆包器、网络核心，旁边一台不断电的电源。
-fn layout(depot: &'static str) -> [(BlockPos, &'static str); 6] {
+/// 盘架、线、打包器或拆包器、网络核心，旁边几台不断电的电源。
+fn layout(depot: &'static str) -> [(BlockPos, &'static str); 9] {
     [
         (RACK, "base:vault_rack"),
         (BlockPos::new(2, 1, 1), "base:vault_line_light"),
@@ -28,6 +28,9 @@ fn layout(depot: &'static str) -> [(BlockPos, &'static str); 6] {
         (BlockPos::new(3, 1, 1), depot),
         (BlockPos::new(4, 1, 1), "base:cable_t5"),
         (BlockPos::new(5, 1, 1), "base:creative_source"),
+        (BlockPos::new(4, 2, 1), "base:creative_source"),
+        (BlockPos::new(4, 1, 2), "base:creative_source"),
+        (BlockPos::new(4, 1, 0), "base:creative_source"),
     ]
 }
 
@@ -157,13 +160,13 @@ fn stocked(dir: &Path) -> AuthorityState {
     let mut st = server(dir, true);
     run(&mut st, 2);
     st.in_dim(&far(), |st| {
-        let goods = give(&[("ingot_iron", 3_000), (T5, 1)]);
+        let goods = give(&[("iron_ingot", 3_000), (T5, 1)]);
         assert!(st.factory.as_mut().unwrap().vault_apply(DEPOT, &goods));
     })
     .unwrap();
     let at = BlockPos::new(DEPOT[0], DEPOT[1], DEPOT[2]);
     let home = st.factory.as_mut().unwrap();
-    home.keep_for_test(at, "ingot_iron", 1_000);
+    home.keep_for_test(at, "iron_ingot", 1_000);
     st
 }
 
@@ -173,15 +176,14 @@ fn a_capsule_feeds_the_other_dimension_and_returns() {
     let main = DimensionId::main();
     let mut st = stocked(dir.path());
     run(&mut st, 10);
-    dbg!(Hands{st:&mut st,failed:None}.berths(), &st.supply.trips);
-    assert_eq!(stock(&mut st, &far(), "ingot_iron"), 2_000);
-    assert_eq!(stock(&mut st, &main, "ingot_iron"), 0);
+    assert_eq!(stock(&mut st, &far(), "iron_ingot"), 2_000);
+    assert_eq!(stock(&mut st, &main, "iron_ingot"), 0);
     run(&mut st, 60);
-    assert_eq!(stock(&mut st, &main, "ingot_iron"), 1_000);
+    assert_eq!(stock(&mut st, &main, "iron_ingot"), 1_000);
     assert_eq!(stock(&mut st, &far(), T5), 0);
     run(&mut st, 65);
     assert_eq!(stock(&mut st, &far(), T5), 1);
-    assert_eq!(stock(&mut st, &far(), "ingot_iron"), 2_000);
+    assert_eq!(stock(&mut st, &far(), "iron_ingot"), 2_000);
     assert!(st.supply.trips.all().is_empty());
 }
 
@@ -202,16 +204,16 @@ fn a_crash_in_flight_loses_and_copies_nothing() {
     after.handoff = log;
     recover(&mut after, 0).unwrap();
     assert_eq!(after.supply.trips.all(), before.supply.trips.all());
-    assert_eq!(stock(&mut after, &far(), "ingot_iron"), 2_000);
+    assert_eq!(stock(&mut after, &far(), "iron_ingot"), 2_000);
     assert_eq!(stock(&mut after, &far(), T5), 0);
     run(&mut after, 180);
-    assert_eq!(stock(&mut after, &main, "ingot_iron"), 1_000);
-    assert_eq!(stock(&mut after, &far(), "ingot_iron"), 2_000);
+    assert_eq!(stock(&mut after, &main, "iron_ingot"), 1_000);
+    assert_eq!(stock(&mut after, &far(), "iron_ingot"), 2_000);
     assert_eq!(stock(&mut after, &far(), T5), 1);
 
     // 正常关服再开：账跟着存档走。
     save(dir.path(), &mut after);
     let mut third = server(dir.path(), false);
     assert_eq!(third.supply.rev, after.supply.rev);
-    assert_eq!(stock(&mut third, &main, "ingot_iron"), 1_000);
+    assert_eq!(stock(&mut third, &main, "iron_ingot"), 1_000);
 }
