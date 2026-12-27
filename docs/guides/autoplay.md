@@ -73,6 +73,17 @@ python3 -B tools/playtest/autoplay_table.py /tmp/era --name 06-info --title 信�
 2026-12-27 在 4 核云端机器上量得：单开一个种子约 28 倍速，4 个并行时各约 17 到 22 倍。耗时主要在模拟本身和
 几个线程之间的往返等待，没有固定的睡眠。报告里“拉回”一列记被服务端改位置的次数。
 
+## 轻量版
+
+`--edition light` 开轻量版世界，走 `client/autoplay/src/goals_light.rs` 的里程碑表，目标是“第一次自动下单”：
+
+```sh
+cargo run --release --manifest-path client/Cargo.toml -p mw-autoplay -- \
+  --edition light --seed 2026 --out light.md
+```
+
+里程碑的件数照轻量版第一章主线的持有条件给，`goals_light/tests.rs` 核对订单任务的全部前置都有里程碑覆盖。最后一步摆一排库网、写一张木棍的工艺卡、下单，只认任务书记下的 `light:first_order`，手里拿到东西不算。`--from 里程碑` 在这张表上不能用来直接测最后一步：成品一次发完时背包放不下，有些持有条件记不上。
+
 ## 它守的规矩
 
 - 只用玩家有的入口：每帧键鼠输入、背包点击、机器窗口上的按钮。不发物品，不传送，不改世界。
