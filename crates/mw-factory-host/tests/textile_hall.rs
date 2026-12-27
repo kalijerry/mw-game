@@ -1,6 +1,8 @@
 //! 纺织车间的摆法：天轴上的机器要排成一条直线，漂白机要离梳棉机远。摆错了出不了帆布。
 
 mod hall_kit;
+/// 这里只借纺织这一座的搭法和料单。
+#[allow(dead_code)]
 mod plant_kit;
 mod print_hall;
 
