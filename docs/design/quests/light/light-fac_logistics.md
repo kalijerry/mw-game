@@ -76,7 +76,7 @@
 | light:log_inline_filter | 直插过滤器（可选） | light:log_filter | 持有 inline_filter ×1 | iron_rod ×4 |
 | light:log_inline_split | 直插分配器（可选） | light:log_fork | 持有 inline_splitter ×1 | 齿轮 ×4 |
 | light:log_inline_reg | 直插调节器（可选） | light:log_filter | 持有 inline_regulator ×1 | plate_brass ×4 |
-| light:route_extract | 抽出模块（可选） | light:route_receive | route:module/extract_t0 ×1 | 齿轮 ×8 |
+| light:route_extract | 抽出模块（可选） | light:route_receive | route:module/extract ×1 | 齿轮 ×8 |
 | light:log_route | 调度节点 | light:log_dispatch、light:log_sorter | 持有 route_node ×2 | plate_titanium ×6 |
 | light:log_freq | 同频箱（可选） | light:log_dispatch | 持有 freq_chest ×2 | wire ×4 |
 | light:log_lock | 容器锁（可选） | light:log_dispatch | 持有 container_lock ×1 | 齿轮 ×4 |

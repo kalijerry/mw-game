@@ -87,6 +87,10 @@ fn module_signals(before: &[String], after: &[String]) -> Vec<String> {
         } else if let Some(name) = item.strip_prefix("route_mod_") {
             out.push("route:module".to_owned());
             out.push(format!("route:module/{name}"));
+            // 抽出模块分档，另记一个不带档位的，任务不挑档。
+            if name.starts_with("extract_t") {
+                out.push("route:module/extract".to_owned());
+            }
         }
     }
     out
@@ -177,6 +181,8 @@ mod tests {
         let want = keys(&["route:module", "route:module/supply"]);
         assert_eq!(module_signals(&had, &now), want);
         assert!(module_signals(&now, &had).is_empty());
+        let extract = module_signals(&[], &keys(&["route_mod_extract_t2"]));
+        assert!(extract.contains(&"route:module/extract".to_owned()));
         assert!(module_signals(&[], &keys(&["route_slot_kit"])).is_empty());
     }
 }
