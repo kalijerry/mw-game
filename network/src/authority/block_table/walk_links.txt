@@ -1656,6 +1656,7 @@ link	base:research_bench_t5	3ff
 link	base:research_bench_t6	3ff
 link	base:research_bench_t7	3ff
 link	base:research_desk	3ff
+link	base:reservoir	c00003ff
 link	base:reservoir_gauge	c00003ff
 link	base:reservoir_intake	c00003ff
 link	base:resolver_compress_ring_t1	c00003ff

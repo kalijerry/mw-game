@@ -54,7 +54,7 @@ pub fn interval_ms(base: u64, index: u32, s: Services) -> u64 {
 pub fn is_pillar(index: u32) -> bool {
     let x = index % SIDE;
     let z = index % LAYER / SIDE;
-    x.is_multiple_of(2) && z.is_multiple_of(2)
+    x % 2 == 0 && z % 2 == 0
 }
 
 #[cfg(test)]

@@ -91,6 +91,7 @@ mod free;
 mod fuel;
 mod harness;
 mod race;
+pub use race::RaceBlock;
 mod site;
 mod site_terminal;
 pub use site_terminal::{SiteKind, SiteSpec};

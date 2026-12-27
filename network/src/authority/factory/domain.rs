@@ -110,6 +110,10 @@ impl FactoryHost {
             .or_else(|| self.machine_page(at).map(|w| w.encode()))
             .or_else(|| self.state.pipe_window(at, self.rev).map(|w| w.encode()))
             .or_else(|| {
+                let fault = self.state.pipe_fault_window(&self.mirror, at, self.rev);
+                fault.map(|w| w.encode())
+            })
+            .or_else(|| {
                 self.state
                     .tank_window_for(&self.mirror, at, self.rev, &allowed)
                     .map(|w| w.encode())

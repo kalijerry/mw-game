@@ -37,7 +37,7 @@ pub const DEVICES: [(&str, Device); 7] = [
 pub const REACH: i64 = 6;
 /// 多少碳压成一块煤。
 pub const CARBON_PER_COAL: u64 = 32;
-/// 多少口粮装成一份浆果干。
+/// 多少口粮装成一份干货（[`crop`]）。
 pub const FOOD_PER_DRIED: u64 = 64;
 
 /// 全部前哨方块名。
@@ -63,6 +63,15 @@ pub fn drift(dimension: &str) -> i64 {
         "base:far" => 2,
         "base:deep" => -3,
         _ => -2,
+    }
+}
+
+/// 各地种植舱的口粮长成什么：近、深外域出浆果干，远外域和浮礁出菇干。
+/// 两样都要，就得在两处各立一座前哨。
+pub fn crop(dimension: &str) -> &'static str {
+    match dimension {
+        "base:far" | "base:reef" => "dried_mushroom",
+        _ => "dried_berry",
     }
 }
 
@@ -130,7 +139,7 @@ fn icy_ground(name: &str) -> bool {
     name.starts_with("regolith") || name == "vacuum_dust" || name == "reef_tundra_soil"
 }
 
-/// 从账里取走成品，返回 (煤, 浆果干) 件数；不够一件的留着。
+/// 从账里取走成品，返回 (煤, 干货) 件数；不够一件的留着。
 pub fn harvest(site: &mut Outpost) -> (u32, u32) {
     let coal = site.carbon / CARBON_PER_COAL;
     let dried = site.food / FOOD_PER_DRIED;
@@ -198,6 +207,13 @@ mod tests {
         assert!(sealed.contains(BlockPos::new(1, 2, 1)));
         assert!(!sealed.contains(BlockPos::new(2, 1, 0)));
         assert!(room_of(true).is_none());
+    }
+
+    #[test]
+    fn the_regions_grow_two_different_crops() {
+        assert_eq!(crop("base:near"), crop("base:deep"));
+        assert_ne!(crop("base:near"), crop("base:far"));
+        assert_eq!(crop("base:far"), crop("base:reef"));
     }
 
     #[test]
