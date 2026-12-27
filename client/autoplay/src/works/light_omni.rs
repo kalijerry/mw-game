@@ -1,7 +1,7 @@
 //! 轻量版收尾实跑：从“第一次自动下单”往后，走完七件核心和万象仪的任务链。
 //!
-//! 作弊的部分：任务要“持有”的东西和核心的直接用料用 `/give` 发，去外域用 `/dim`。
-//! 实做的部分：摆库网下第一张单、组装机合七件核心、工作台合万象仪。
+//! 作弊的部分：任务要“持有”的东西、挖的原料、锭和做料的机器用 `/give` 发，去外域用 `/dim`。
+//! 实做的部分：摆库网下第一张单、做核心的直接用料、组装机合七件核心、工作台合万象仪。
 //! 时间锁在正午，省得夜里的怪打断。做没做成只看任务书记下没有。
 
 use crate::bot::{Bot, Stuck};
@@ -146,9 +146,7 @@ impl Bot {
             }
         }
         for (item, n) in &way.inputs {
-            self.tidy()?;
-            self.give(item, *n)?;
-            self.keep(item, *n);
+            self.stock_direct(item, *n)?;
         }
         self.process("assembler", &way, 1, 0)?;
         for (item, n) in &way.inputs {

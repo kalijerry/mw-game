@@ -1534,7 +1534,6 @@ link	base:plant_terminal_rocket	c00003ff
 link	base:plant_terminal_ship	c00003ff
 link	base:plant_terminal_solar	c00003ff
 link	base:plant_terminal_steel	c00003ff
-link	base:plant_terminal_textile	c00003ff
 link	base:plant_terminal_wafer	c00003ff
 link	base:plant_terminal_water	c00003ff
 link	base:plant_terminal_welding	c00003ff
@@ -2011,12 +2010,6 @@ link	base:target_block	f000000
 link	base:target_cooler	3ff
 link	base:template_writer_t4	c00003ff
 link	base:tether_anchor_t6	3ff
-link	base:textile_bleach_vat_t3	3ff
-link	base:textile_card_t3	3ff
-link	base:textile_doubler_t3	3ff
-link	base:textile_frame_t3	3ff
-link	base:textile_loom_t3	3ff
-link	base:textile_wide_loom_t3	3ff
 link	base:thermal_pile	c00003ff
 link	base:threshold_switch	c00003ff
 link	base:tidal_turbine_t2	c00003ff

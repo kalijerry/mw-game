@@ -4,7 +4,7 @@
 
 **当前进度**（2026-12-25 更新）　项目已走过单条齿轮产线阶段，单人与联机已统一到同一套权威服务（`mw-local-host` + `mw-network`）。现在是一个可玩的方块沙盒底座（含纯底座四幕主线），上面装着工厂、库网、农耕、畜牧、战斗、魔法、废城探险与终局等玩法包，具备原生桌面客户端（默认 `wgpu`，macOS 可选 `Metal`）、进行中的安卓入口、独立服务端、引擎调试器（`mw-inspector`）、自动代玩（`mw-autoplay`）以及每日滚动测试版。尚未发布正式版。
 
-按[决策 0007](docs/decisions/0007-platform-and-dlc.md)，mw-game 是方块沙盒底座，工业工厂是其上的大型玩法包：先搭底座，再做工厂。逐包的实时数量与模块索引见[模块总览](docs/overview/README.md)与[代码地图](docs/code-map.md)；[完成度总表](docs/overview/status.md)保留早期盘点基线，当前进度以代码和跟踪 Issue 为准。
+按[决策 0007](docs/decisions/0007-platform-and-dlc.md)，mw-game 是方块沙盒底座，工业工厂是其上的大型玩法包：先搭底座，再做工厂。模块索引见[模块总览](docs/overview/README.md)，逐包清单运行 `python3 -B tools/code_map.py`；[完成度总表](docs/overview/status.md)保留早期盘点基线，当前进度以代码和跟踪 Issue 为准。
 
 ## 已经具备
 

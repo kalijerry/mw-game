@@ -9,6 +9,7 @@ use mw_play::{HallPrint, HALL_PRINTS};
 use mw_world::BlockPos;
 mod forge;
 mod light_omni;
+mod light_real;
 mod outside;
 mod particle;
 mod report;
