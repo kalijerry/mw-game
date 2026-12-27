@@ -26,6 +26,8 @@ impl Play {
         .then(|| self.look_card(out, expand))
         .flatten();
         self.vui.ui.ui.set_look(card);
+        let corner = self.overlay.corner_rect(self.gui.egui_ctx().content_rect());
+        self.vui.ui.avoid_hud(corner);
     }
 
     /// 钉住的方块（F3+I）在世界里的线框。

@@ -50,13 +50,13 @@ fn copper_refining_slime_ends_in_six_platinum_group_metals() {
         &[("anode_slime", 1), ("copper_cathode", 8)],
     );
     step(
-        "base:mixer_t2",
+        "base:chem_controller_t3",
         &[("anode_slime", 4)],
         Some(("sulfuric_acid", 500)),
         &[("slime_residue", 2), ("powder_silver", 1)],
     );
     step(
-        "base:mixer_t2",
+        "base:chem_controller_t3",
         &[("slime_residue", 4)],
         Some(("hydrochloric_acid", 500)),
         &[
@@ -66,7 +66,7 @@ fn copper_refining_slime_ends_in_six_platinum_group_metals() {
         ],
     );
     step(
-        "base:mixer_t2",
+        "base:chem_controller_t3",
         &[("pgm_insoluble", 2)],
         Some(("nitric_acid", 500)),
         &[
@@ -76,7 +76,7 @@ fn copper_refining_slime_ends_in_six_platinum_group_metals() {
         ],
     );
     step(
-        "base:centrifuge_t2",
+        "base:chem_controller_t3",
         &[("rhodium_iridium_residue", 2)],
         Some(("hydrochloric_acid", 500)),
         &[("powder_rhodium", 1), ("powder_iridium", 1)],
@@ -92,7 +92,7 @@ fn copper_refining_slime_ends_in_six_platinum_group_metals() {
 #[test]
 fn heavy_sand_ends_in_rare_earth_magnets() {
     step(
-        "base:mixer_t2",
+        "base:chem_controller_t3",
         &[("heavy_sand", 4)],
         Some(("sulfuric_acid", 1000)),
         &[("rare_earth_concentrate", 2)],

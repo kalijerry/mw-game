@@ -23,6 +23,7 @@ mod circuit_link;
 mod compute;
 mod configure;
 mod configure_route;
+mod console_alarm;
 mod controllers;
 mod conveyor_run;
 mod core_sample;

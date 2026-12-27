@@ -34,6 +34,7 @@ pub(super) fn push_extra_items(
     }
     for row in platinum_recipes::item_rows()
         .into_iter()
+        .chain(super::workbench::acid_recipes::acid_item_rows())
         .chain(super::bee_combs::comb_item_rows())
     {
         let key = row["key"].as_str().unwrap_or_default().to_owned();

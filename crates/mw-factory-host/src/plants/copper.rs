@@ -81,6 +81,7 @@ pub(super) const PLANT: Plant = Plant {
             modules: &[Module::Control, Module::Power],
             // 一批四块，槽底攒出一份阳极泥（铂族的来源）。
             inputs: &[("copper_anode", 4)],
+            fluids_in: &[("sulfuric_acid", 100)],
             outputs: &[("copper_cathode", 4), ("anode_slime", 1)],
             ms: 32_000,
             power: 60,
