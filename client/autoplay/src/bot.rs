@@ -168,8 +168,10 @@ impl Bot {
         }
         self.held_attack = input.attack_held;
         let before = self.feet();
+        let pulled = self.link.net.corrections;
         let out = self.raw_frame(&input, DT);
         self.diary.pass(f64::from(DT));
+        self.diary.all.pulled += self.link.net.corrections - pulled;
         self.diary.all.steps += f64::from((self.feet() - before).with_y(0.0).length());
         for n in &out.notices {
             self.diary.note(format!("提示：{n}"));
