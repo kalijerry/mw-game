@@ -69,7 +69,7 @@ mod tests {
     #[test]
     fn a_table_of_bare_names_learns_which_way_belts_and_arms_face() {
         let mut names = vec!["base:air".to_owned()];
-        for family in ["conveyor", "robot_arm", "quarry"] {
+        for family in ["conveyor", "robot_arm", "quarry", "cobble_maker"] {
             for suffix in ["", ":east", ":south", ":west"] {
                 names.push(format!("base:{family}{suffix}"));
             }
@@ -81,7 +81,12 @@ mod tests {
         learn_facings(&mut blocks).unwrap();
         let items = mw_sandbox::builtin().unwrap().0;
         let table = super::super::BlockTable::build(&names, &items).unwrap();
-        for family in ["base:conveyor", "base:robot_arm", "base:quarry"] {
+        for family in [
+            "base:conveyor",
+            "base:robot_arm",
+            "base:quarry",
+            "base:cobble_maker",
+        ] {
             let first = blocks.lookup(family).unwrap();
             let turned: std::collections::BTreeSet<_> = (0..4)
                 .map(|i| blocks.variant(first, i).expect(family))

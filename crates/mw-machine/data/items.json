@@ -559,6 +559,13 @@
    "color": 11897930
   },
   {
+   "key": "cobble_maker",
+   "name": "刷石机",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9276813
+  },
+  {
    "key": "mine_fan",
    "name": "扇风机",
    "category": "block",

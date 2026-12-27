@@ -35,12 +35,16 @@ const KINDS: [(&str, bool, bool); 3] = [
     ("base:quarry", true, true),
 ];
 
+/// 刷石机：和采石机一样往前递货，但不用传动，也不往下挖。
+const MAKER: &str = "base:cobble_maker";
 /// 矿井设备，下标即 [`mw_mine::Services`] 里的顺序。
 const GEAR: [&str; 3] = ["base:mine_fan", "base:mine_pump", "base:mine_hoist"];
 
-/// 世界里所有传送带、机械臂与采石机。
+/// 世界里所有传送带、机械臂、采石机与刷石机。
 pub struct Conveyor {
     blocks: BTreeMap<BlockId, (bool, bool, u8)>,
+    /// 刷石机各个朝向的方块。
+    makers: BTreeSet<BlockId>,
     /// 采石机挖得动的方块和挖出的物品键。
     ground: dig::Ground,
     /// 矿井设备方块和它在 [`GEAR`] 里的下标。
@@ -61,6 +65,7 @@ impl Conveyor {
             .add_client(Box::new(run::SharedRuns(shared.clone())));
         Self {
             blocks: BTreeMap::new(),
+            makers: BTreeSet::new(),
             ground: dig::Ground::default(),
             gear: BTreeMap::new(),
             simple_mining: false,
@@ -85,6 +90,15 @@ impl Conveyor {
                 if let Some(id) = registry.variant(first, i) {
                     self.blocks.insert(id, (arm, digs, i));
                 }
+            }
+        }
+        let Some(first) = registry.lookup(MAKER) else {
+            return;
+        };
+        for i in 0..DIRS.len() as u8 {
+            if let Some(id) = registry.variant(first, i) {
+                self.blocks.insert(id, (true, true, i));
+                self.makers.insert(id);
             }
         }
     }
@@ -136,7 +150,13 @@ impl Conveyor {
 
     /// 让一格的记录与方块一致。
     fn place(&mut self, pos: BlockPos, block: BlockId) -> Option<Dropped> {
+        let maker = self.makers.contains(&block);
         let mut set = self.write();
+        if maker {
+            set.makers.insert(pos);
+        } else {
+            set.makers.remove(&pos);
+        }
         match self.gear.get(&block) {
             Some(&kind) => set.gear.insert(pos, kind),
             None => set.gear.remove(&pos),
