@@ -1,6 +1,6 @@
 //! 园区管廊：管子、进出口站、气柜、背压机和热水、压缩空气的设备（数量全部暂定）。
 //!
-//! 管廊怎么分流、损失多少归 `mw-utility-net`，接线归 `mw-mod-utility`，工序在 `data/park.json`，
+//! 管廊怎么分流、损失多少归 `mw-utility-net`，接线归 `mw-mod-utility`，工序在 `data/topics/park.json`，
 //! 背压机的发电数值在 `data/power_shard.json`。
 
 use crate::whole_machines::{Entry, Topic};

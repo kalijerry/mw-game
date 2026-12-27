@@ -31,8 +31,6 @@ pub const EXTRACTION_CHEM_JSON: &str = include_str!("../data/extraction_chem.jso
 /// 化合物半导体与射频的机器和工序。
 pub const RF_CHEM_JSON: &str = include_str!("../data/rf_chem.json");
 
-/// 园区公用工程的设备和工序。
-pub(crate) const PARK_JSON: &str = include_str!("../data/park.json");
 /// 服务器部件的机器和工序。
 pub const SERVER_CHEM_JSON: &str = include_str!("../data/server_chem.json");
 /// 光学与激光的设备与配方。
@@ -206,10 +204,6 @@ impl Content {
         let buckets: Tier1 =
             serde_json::from_str(BUCKET_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.fluid_recipes.extend(buckets.fluid_recipes);
-        let park: Tier1 =
-            serde_json::from_str(PARK_JSON).map_err(|e| ContentError(e.to_string()))?;
-        d.machines.extend(park.machines);
-        d.fluid_recipes.extend(park.fluid_recipes);
         let rf: Tier1 =
             serde_json::from_str(RF_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(rf.machines);

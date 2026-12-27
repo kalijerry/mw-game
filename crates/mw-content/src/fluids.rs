@@ -70,7 +70,6 @@ mod tests {
         crate::content_shell::STEAM_WATER_JSON,
         crate::content_shell::RF_CHEM_JSON,
         crate::content_shell::SMART_JSON,
-        crate::content_shell::PARK_JSON,
         POWER_SHARD_JSON,
     ];
 
