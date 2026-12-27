@@ -180,14 +180,13 @@ impl VoxelGame {
             }
             true
         });
-        for pos in failed {
-            if let Some(block) = edits.replay(pos) {
-                self.dim
-                    .streamer
-                    .world_mut()
-                    .set_block_with(pos, block, &*self.registry);
-                self.dim.streamer.mark_interactive(pos);
-            }
+        let restore: Vec<_> = failed
+            .into_iter()
+            .filter_map(|p| edits.replay(p).map(|block| (p, block)))
+            .collect();
+        for (pos, block) in restore {
+            self.set_block(pos, block);
+            self.dim.streamer.mark_interactive(pos);
         }
     }
 

@@ -64,6 +64,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "uranium_pellet",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
+        // 由封装厂的进给总成检测工位产出。
+        "bench_pass",
         // 七档部件的半成品：包铂、烧结和浇注都在化工表里，整条链由 staged_reachability 核对。
         "tungsten_platinum_powder",
         "tungsten_platinum_billet",

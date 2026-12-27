@@ -22,6 +22,8 @@ pub struct DeviceSpec {
     pub recipe: Recipe,
     /// 首个产出是否按开工时的洁净度定片数。
     pub graded: bool,
+    /// 检测工位的精度档位。未安装量具的工序只看洁净度。
+    pub precision: Option<u8>,
     /// 分级设备没达到满产时，少出的件数换成哪种可回收废料；`None` 表示不返还。
     pub scrap: Option<ItemId>,
     /// 旁边要挨着哪些配套组件才开工；空着表示这一块就是整台。
@@ -70,6 +72,8 @@ pub struct Catalog {
     pub spans: BTreeMap<BlockId, Span>,
     /// 废水一类的产物：厂里没有收它的出料口时直接排掉，不耽误设备；装了出料口就得接走。
     pub drains: BTreeSet<Res>,
+    /// 做长件的设备，值是 [`Catalog::devices`] 的下标；见 [`crate::lane`]。
+    pub long: BTreeSet<usize>,
 }
 
 impl Catalog {
