@@ -36,6 +36,8 @@ impl FactoryState {
         out.extend(self.apply_structures(world, events));
         self.pumped
             .apply(&mut self.industry.shop.factory, world, events, events);
+        self.river
+            .apply(&mut self.industry.shop.factory, world, events, events);
         self.endgame
             .apply(&mut self.industry.shop.factory, world, events);
         self.drills

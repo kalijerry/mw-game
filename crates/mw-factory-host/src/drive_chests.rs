@@ -50,6 +50,12 @@ impl FactoryState {
             device_events,
             machine_events,
         );
+        self.river.apply(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            machine_events,
+        );
         self.endgame
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.drills

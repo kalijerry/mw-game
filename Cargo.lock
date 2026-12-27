@@ -1873,6 +1873,7 @@ dependencies = [
  "mw-gridstore",
  "mw-machine",
  "mw-power",
+ "mw-river",
  "mw-runtime",
  "mw-structure",
  "mw-world",

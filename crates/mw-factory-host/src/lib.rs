@@ -77,6 +77,7 @@ mod recipe_api;
 mod remote_use;
 mod residency;
 mod rigs;
+mod river_store;
 mod rules;
 pub use card::{SideTank, StorageCard};
 pub use docks::DockSpot;

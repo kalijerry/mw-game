@@ -116,7 +116,7 @@ WIRING = {
     "mw-mod-beam": ("crates/mw-mod-beam", {"mw-beam", "mw-runtime", "mw-world"}),
     "mw-mod-datacenter": ("crates/mw-mod-datacenter", {"mw-runtime", "mw-world"}),
     "mw-mod-storage": ("crates/mw-mod-storage", {
-        "mw-gridstore", "mw-machine", "mw-power", "mw-runtime", "mw-structure", "mw-world",
+        "mw-gridstore", "mw-machine", "mw-power", "mw-river", "mw-runtime", "mw-structure", "mw-world",
     }),
     "mw-mod-reactor": ("crates/mw-mod-reactor", {
         "mw-reactor", "mw-runtime",

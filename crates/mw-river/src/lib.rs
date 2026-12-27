@@ -15,6 +15,6 @@ mod cascade;
 mod reservoir;
 mod season;
 
-pub use cascade::{step_cascade, CascadeStep};
+pub use cascade::step_cascade;
 pub use reservoir::{Reservoir, Step};
 pub use season::{inflow_per_s, Season, SEASON_S};
