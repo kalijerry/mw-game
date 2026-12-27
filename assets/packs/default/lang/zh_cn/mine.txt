@@ -1,0 +1,3 @@
+play.quarry.no_fan = 深部缺通风，限产中：井口旁要有在转的扇风机
+play.quarry.no_pump = 深部缺排水，限产中：井口旁要有在转的矿井水泵
+play.quarry.no_fan_no_pump = 深部缺通风和排水，限产中：井口旁要有在转的扇风机和矿井水泵

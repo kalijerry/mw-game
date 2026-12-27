@@ -1,0 +1,11 @@
+[package]
+name = "mw-mine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[package.metadata.code-map]
+domain = "物流、库网与自动化"
