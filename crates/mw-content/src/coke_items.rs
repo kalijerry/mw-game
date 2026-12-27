@@ -7,7 +7,7 @@
 use crate::whole_machines::{Entry, Topic};
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 9] = [
+const MACHINES: [Entry; 14] = [
     ("coke_oven", "焦炉", &[("firebrick", 24), ("iron_plate", 8)]),
     (
         "gas_boiler",
@@ -43,6 +43,31 @@ const MACHINES: [Entry; 9] = [
         "acid_converter",
         "酸性转炉",
         &[("silica_brick", 24), ("iron_plate", 16), ("pipe", 4)],
+    ),
+    (
+        "quench_tower",
+        "湿熄焦塔",
+        &[("brick", 16), ("pipe", 4), ("iron_plate", 8)],
+    ),
+    (
+        "dry_quencher",
+        "干熄焦罐",
+        &[("firebrick", 32), ("plate_brass", 16), ("pipe", 8)],
+    ),
+    (
+        "gas_scrubber",
+        "煤气洗涤塔",
+        &[("plate_brass", 16), ("iron_plate", 8), ("pipe", 8)],
+    ),
+    (
+        "sinter_machine",
+        "烧结机",
+        &[("firebrick", 16), ("iron_plate", 16), ("gear_brass", 4)],
+    ),
+    (
+        "slag_granulator",
+        "水淬渣池",
+        &[("brick", 16), ("iron_plate", 8), ("pipe", 4)],
     ),
     ("ingot_mould", "铸锭台", &[("brick", 8), ("iron_plate", 8)]),
 ];

@@ -1,6 +1,6 @@
 //! 洗煤、研磨球、矿渣混凝土和冶炼烟尘的物品配方（暂定）。焦炉与炼钢的流体工序在 `data/coke_chem.json`。
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 pub(in crate::shard_items) mod lining;
 
@@ -57,6 +57,23 @@ const ROWS: &[Row] = &[
         80,
     ),
 ];
+
+/// 熄焦、烧结和水淬渣的中间料：编号、中文名、颜色。
+const ITEMS: [(&str, &str, u32); 3] = [
+    ("hot_coke", "红焦", 0xC2_4A_24),
+    ("sinter", "烧结矿", 0x7A_4A_3A),
+    ("granulated_slag", "水淬渣", 0xB8_B4_A8),
+];
+
+/// 追加到物品表的中间料行，含 [`lining`] 的。
+pub(in crate::shard_items) fn item_rows() -> Vec<Value> {
+    let mut list = lining::item_rows();
+    list.extend(ITEMS.iter().map(|(key, name, color)| {
+        json!({"key": key, "name": name, "category": "material",
+               "max_stack": crate::shard_items::DEFAULT_STACK, "color": color})
+    }));
+    list
+}
 
 /// 本文件和 [`lining`] 的全部配方；缺任何一种料或成品的那条不给。
 pub(super) fn coke_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {

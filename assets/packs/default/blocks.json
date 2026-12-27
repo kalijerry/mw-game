@@ -14591,6 +14591,17 @@
       "render": "cutout",
       "texture": "dry_bush"
     },
+    "base:dry_quencher": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dry_quencher"
+    },
     "base:dry_store_controller_t6": {
       "emission": 0.35,
       "faces": {
@@ -18014,6 +18025,17 @@
       },
       "model": "faces",
       "rig": "gas_triple"
+    },
+    "base:gas_scrubber": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gas_scrubber"
     },
     "base:gas_vent": {
       "model": "cross",
@@ -26910,6 +26932,17 @@
       },
       "model": "faces",
       "rig": "quay_crane"
+    },
+    "base:quench_tower": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "quench_tower"
     },
     "base:quest_observe_station": {
       "emission": 0.35,
@@ -45793,6 +45826,17 @@
       },
       "render": "cutout"
     },
+    "base:sinter_machine": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sinter_machine"
+    },
     "base:skep": {
       "faces": {
         "down": "skep_side",
@@ -45837,6 +45881,17 @@
           }
         ]
       }
+    },
+    "base:slag_granulator": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "slag_granulator"
     },
     "base:slag_rock": {
       "faces": {
