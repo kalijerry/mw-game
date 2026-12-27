@@ -44,6 +44,7 @@ pub(super) fn layout(line: &[Stage], shapes: &[Vec<[i32; 3]>]) -> Layout {
         boiler: None,
         bulk: Vec::new(),
         linked: false,
+        boosted: false,
     };
     let mut west = 0;
     for (i, (stage, cells)) in line.iter().zip(shapes).enumerate() {

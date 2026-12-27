@@ -202,6 +202,7 @@
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |
 | `mw-mod-factory` | 工厂域：窗口里“放入机器、加燃料、取走成品”的意图、核对与暂存差量 | [src/lib.rs](../crates/mw-mod-factory/src/lib.rs) | kalijerry |
+| `mw-mod-haul` | 大件运输的接线模块：在世界里认出路面、航标、发运场、就位座、胎架和吊机，交给 `mw-heavyhaul` | [src/lib.rs](../crates/mw-mod-haul/src/lib.rs) |  |
 | `mw-mod-highbay` | 立体仓库的接线模块：在世界里认出操作台、堆垛机和货架 | [src/lib.rs](../crates/mw-mod-highbay/src/lib.rs) | kalijerry |
 | `mw-mod-launch` | 发射场的接线模块：在世界里认出发射台、塔架、转运坞和发射控制台，配成一套 | [src/lib.rs](../crates/mw-mod-launch/src/lib.rs) | kalijerry |
 | `mw-mod-machine` | 加工机器、熔炉与冷却架接线模块 | [src/lib.rs](../crates/mw-mod-machine/src/lib.rs) | kalijerry |

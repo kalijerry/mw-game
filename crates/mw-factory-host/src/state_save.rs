@@ -1,8 +1,8 @@
 //! 工厂运行态读写各状态域的总入口；每个域的字节格式归各自的模块。
 
 use crate::domains::{
-    load_domain, BEAM, BIOPROCESS, CONTRACT, DATACENTER, HAUL, HIGHBAY, LAUNCH, PLANT_HALLS,
-    POWERPLANTS, RAIL, SEAPORT, SMELTER_IO, STORAGE, THERMAL,
+    load_domain, ANTIMATTER, BEAM, BIOPROCESS, CONTRACT, DATACENTER, HAUL, HIGHBAY, LAUNCH,
+    PLANT_HALLS, POWERPLANTS, RAIL, SEAPORT, SMELTER_IO, STORAGE, THERMAL,
 };
 use crate::{residency, structure_shapes, FactoryState};
 use mw_save::StateStore;
@@ -37,6 +37,9 @@ impl FactoryState {
         load_domain(store, SEAPORT, "港口状态", |b| self.seaport.load(b));
         load_domain(store, LAUNCH, "发射场状态", |b| self.launch.load(b));
         load_domain(store, BEAM, "束线状态", |b| self.beams.load(b));
+        load_domain(store, ANTIMATTER, "反物质状态", |b| {
+            self.antimatter.load(b)
+        });
         load_domain(store, DATACENTER, "机房状态", |b| {
             self.datacenters.load(b)
         });
@@ -105,6 +108,9 @@ impl FactoryState {
         }
         if let Err(e) = store.write_state(BEAM, &self.beams.save()) {
             failed.push(format!("{BEAM}：{e}"));
+        }
+        if let Err(e) = store.write_state(ANTIMATTER, &self.antimatter.save()) {
+            failed.push(format!("{ANTIMATTER}：{e}"));
         }
         if let Err(e) = store.write_state(DATACENTER, &self.datacenters.save()) {
             failed.push(format!("{DATACENTER}：{e}"));
