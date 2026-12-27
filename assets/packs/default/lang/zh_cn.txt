@@ -2140,6 +2140,7 @@ ui.source.livestock = 养殖牲畜
 ui.source.steelworks = 钢铁厂工序
 ui.source.drill_rig = 采掘平台产出
 ui.source.still = 蒸馏台
+ui.source.cauldron = 熬釜
 ui.source.infusion = 注谐台
 ui.source.copperworks = 铜厂工序
 ui.source.refinery = 炼化厂工序

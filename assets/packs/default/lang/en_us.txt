@@ -2140,6 +2140,7 @@ ui.source.livestock = Raise livestock
 ui.source.steelworks = Steelworks process
 ui.source.drill_rig = Excavation platform output
 ui.source.still = Still
+ui.source.cauldron = Brewing cauldron
 ui.source.infusion = Infusion table
 ui.source.copperworks = Copperworks process
 ui.source.refinery = Refinery process
