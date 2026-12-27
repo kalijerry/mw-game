@@ -2276,6 +2276,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-process-window"
+version = "0.2.0"
+dependencies = [
+ "mw-yield",
+]
+
+[[package]]
 name = "mw-program"
 version = "0.2.0"
 dependencies = [
