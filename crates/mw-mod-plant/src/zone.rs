@@ -28,8 +28,8 @@ pub(crate) fn sparked(
         .into_iter()
         .filter(|p| {
             heat.iter().any(|h| {
-                let dx = (i64::from(p.x) - i64::from(h.x)).abs();
-                let dz = (i64::from(p.z) - i64::from(h.z)).abs();
+                let dx = (p.x - h.x).abs();
+                let dz = (p.z - h.z).abs();
                 dx.max(dz) < CLEARANCE
             })
         })
