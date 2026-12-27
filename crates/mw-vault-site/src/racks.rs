@@ -50,7 +50,12 @@ impl Racks {
 
     /// 就地改一张盘的设置。先从索引里摘下再放回去，优先级和指定名单变了索引才跟着变。
     /// 盘位是空的时什么都不做，返回 `false`。
-    pub fn configure(&mut self, rack: BlockPos, slot: usize, change: impl FnOnce(&mut Disk)) -> bool {
+    pub fn configure(
+        &mut self,
+        rack: BlockPos,
+        slot: usize,
+        change: impl FnOnce(&mut Disk),
+    ) -> bool {
         let Some(mut disk) = self.eject(rack, slot) else {
             return false;
         };

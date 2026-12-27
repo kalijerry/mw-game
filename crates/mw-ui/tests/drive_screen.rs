@@ -118,8 +118,8 @@ fn drive_distinguishes_item_and_fluid_bars_and_warns_above_90_percent() {
                 used: 9_500,
                 cap: 10_000,
                 fluid: false,
-        priority: 0,
-        partition: None,
+                priority: 0,
+                partition: None,
             }),
             Some(DriveDisk {
                 item: 0,

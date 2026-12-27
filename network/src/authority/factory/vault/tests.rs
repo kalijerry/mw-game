@@ -198,11 +198,11 @@ fn sticks(qty: u64) -> VaultOp {
 }
 
 mod bulk_void;
-mod disk_setting;
 mod craft;
 mod crew;
 mod cursor;
 mod datacenter;
+mod disk_setting;
 mod dispatch;
 mod external;
 mod fluid;

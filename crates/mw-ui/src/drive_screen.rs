@@ -9,7 +9,6 @@ mod marks;
 use mw_items::{ItemId, ItemRegistry};
 
 use crate::action::UiAction;
-use marks::{disk_marks, signed};
 use crate::draw::{Align, Color, DrawList, FontStyle, IconKind, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::metal::{
@@ -19,6 +18,7 @@ use crate::theme::*;
 use crate::tokens::FONT_MICRO;
 use crate::ui_audio::UiSound;
 use crate::widgets::tooltip_lines;
+use marks::{disk_marks, signed};
 
 /// 盘位里的一张盘。物品盘按件，流体盘按毫升。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -129,7 +129,8 @@ impl DriveScreen {
             }
             UiEvent::Press { button, .. } => {
                 let (x, y) = self.pointer;
-                let Some(slot) = (0..COLS * ROWS).find(|&i| self.slot_rect(i).contains(x, y)) else {
+                let Some(slot) = (0..COLS * ROWS).find(|&i| self.slot_rect(i).contains(x, y))
+                else {
                     return vec![];
                 };
                 let action = match (self.disks[slot].is_some(), button) {
@@ -261,7 +262,9 @@ impl DriveScreen {
                     &[("level", &signed(d.priority))],
                 );
                 let partition = match d.partition {
-                    Some(n) => crate::i18n::tr_args("ui.drive.tip.only", &[("kinds", &n.to_string())]),
+                    Some(n) => {
+                        crate::i18n::tr_args("ui.drive.tip.only", &[("kinds", &n.to_string())])
+                    }
                     None => crate::i18n::tr("ui.drive.tip.any"),
                 };
                 let hint = crate::i18n::tr("ui.drive.tip.eject");

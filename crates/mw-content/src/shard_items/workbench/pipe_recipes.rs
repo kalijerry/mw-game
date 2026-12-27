@@ -149,7 +149,11 @@ const ROWS: &[Row] = &[
         "transfer_node_even",
         1,
         &["VMV", " N "],
-        &[("M", "part_mesh"), ("V", "part_valve"), ("N", "transfer_node")],
+        &[
+            ("M", "part_mesh"),
+            ("V", "part_valve"),
+            ("N", "transfer_node"),
+        ],
     ),
 ];
 
