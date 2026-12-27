@@ -6,6 +6,7 @@ use super::Overlay;
 use egui::{Color32, FontId, Galley, LayerId, Order, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_hudlayout::{Layer, Shift, Stage};
 use mw_keymap::Scene;
+use mw_ui::i18n::tr_args;
 use mw_ui::scene_hint::{hint_keys, HintKey, SceneHint};
 use mw_ui::{InputPromptMode, Settings};
 use std::sync::Arc;
@@ -26,6 +27,8 @@ pub(crate) struct HintView {
     over_window: bool,
     /// 上一帧的时刻，秒。
     at: f64,
+    /// 按着连锁键时这一下会挖的格数。
+    chain: Option<u32>,
 }
 
 struct Item {
@@ -72,6 +75,28 @@ impl Overlay {
         };
     }
 
+    /// 连锁挖掘的格数，准星旁只写一行字，不画虚影。
+    pub(crate) fn set_chain_count(&mut self, count: Option<u32>) {
+        self.hint.chain = count;
+    }
+
+    fn draw_chain_count(&self, p: &Painter, screen: Rect, pal: &HudPalette) {
+        let Some(n) = self.hint.chain.filter(|_| self.shown) else {
+            return;
+        };
+        let text = tr_args("hud.chain_count", &[("n", &n.to_string())]);
+        let text = p.layout_no_wrap(text, FontId::proportional(13.), pal.text_primary);
+        let at = screen.center() + egui::vec2(super::stage::CROSSHAIR_HALF, 4.);
+        paint_hud_panel(
+            p,
+            Rect::from_min_size(at, text.size() + PAD * 2.),
+            pal,
+            pal.r1,
+            None,
+        );
+        p.galley(at + PAD, text, Color32::WHITE);
+    }
+
     /// 画在快捷栏和各条的上面；放不下的项从后往前省掉。返回占的地方。
     pub(super) fn draw_scene_hint(
         &self,
@@ -79,6 +104,7 @@ impl Overlay {
         stage: &mut Stage,
         pal: &HudPalette,
     ) -> Option<Rect> {
+        self.draw_chain_count(p, from_layout(stage.screen()), pal);
         let h = &self.hint;
         if !self.shown || h.alpha <= 0. || h.keys.is_empty() {
             return None;

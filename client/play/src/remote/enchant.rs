@@ -64,8 +64,10 @@ impl VoxelGame {
     /// 记下主手和护甲上磁引铭刻的拾取半径。
     pub(crate) fn note_remote_magnet(&mut self, survival: Option<&Survival<'_>>) {
         let radius = survival.map_or(0, |s| s.inv.max_magnet_radius(s.items, false, [false; 4]));
+        let bag = survival.map(|s| super::bag::Pickup::of(s.items, s.inv));
         if let Some(edits) = self.remote_edits.as_mut() {
             edits.sync.magnet = f32::from(radius);
+            edits.sync.bag = bag.unwrap_or_default();
         }
     }
 }

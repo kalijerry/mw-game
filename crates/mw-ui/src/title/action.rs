@@ -179,6 +179,8 @@ pub enum TitleAction {
         flat: bool,
         /// 新建世界选定的可选玩法包开关。
         packs: PackSelection,
+        /// 版本是否选了轻量版；`false` 是完整版。轻量版一定启用工厂。
+        light: bool,
     },
     /// 载入最近一次游玩的世界。
     Continue,

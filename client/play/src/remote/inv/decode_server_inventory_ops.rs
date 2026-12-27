@@ -91,8 +91,6 @@ impl Sync {
         let frame = space.map(|id| mw_mod_drops::DropLocation::in_space(dim, id).frame);
         let frame = frame.as_deref().unwrap_or(mw_mod_drops::DEFAULT_FRAME);
         let center = feet + DVec3::new(0., 0.9, 0.);
-        let near = f64::from(NEAR_M.max(self.magnet));
-        let reach = f64::from(mw_actions::reach::PICKUP_REACH.max(self.magnet));
         let start = if limit == usize::MAX {
             0
         } else {
@@ -103,6 +101,12 @@ impl Sync {
             if drop.dim != dim || drop.space_id != space || drop.frame != frame {
                 continue;
             }
+            let Some(pull) = self.bag.pull(drop.drop.item) else {
+                continue;
+            };
+            let magnet = self.magnet.max(pull);
+            let near = f64::from(NEAR_M.max(magnet));
+            let reach = f64::from(mw_actions::reach::PICKUP_REACH.max(magnet));
             let at = DVec3::from_array(drop.local_pos_mm.map(|v| v as f64 / 1_000.));
             if at.distance(center) <= near
                 && at.distance(feet) <= reach

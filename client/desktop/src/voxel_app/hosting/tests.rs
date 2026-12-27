@@ -65,7 +65,16 @@ fn old_worlds_are_refused_and_new_ones_are_created() {
 fn a_new_world_opens_in_the_local_host_twice() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
-    create(&dir, 5, mw_play::WorldProfile::stable(), false, None, None).unwrap();
+    create(
+        &dir,
+        5,
+        mw_play::WorldProfile::stable(),
+        false,
+        None,
+        mw_play::Edition::Full,
+        None,
+    )
+    .unwrap();
     assert_eq!(route(&dir), Route::Hosted(dir.clone()));
     for stamp in [1, 2] {
         let (Hosted { session, host }, _) = enter(&dir);
@@ -106,7 +115,16 @@ fn enter_with_mode(dir: &Path) -> (Hosted, [f64; 3], bool) {
 fn a_creative_world_starts_in_creative_with_cheats_and_persists_switches() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("creative");
-    create(&dir, 5, mw_play::WorldProfile::stable(), true, None, None).unwrap();
+    create(
+        &dir,
+        5,
+        mw_play::WorldProfile::stable(),
+        true,
+        None,
+        mw_play::Edition::Full,
+        None,
+    )
+    .unwrap();
     assert_eq!(route(&dir), Route::Hosted(dir.clone()));
     let (Hosted { session, host }, feet, creative) = enter_with_mode(&dir);
     assert!(creative, "新建创造世界首次入场应为创造模式");

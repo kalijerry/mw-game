@@ -85,6 +85,7 @@ impl Headless {
             virtual_tick_ms,
             inventories: 0,
             beds: 0,
+            corrections: 0,
             vault: None,
             told: Vec::new(),
             replies: Vec::new(),
