@@ -45,7 +45,7 @@ pub(super) fn push_extra_items(
         .into_iter()
         .chain(super::workbench::acid_recipes::acid_item_rows())
         .chain(super::bee_combs::comb_item_rows())
-        .chain(super::workbench::coke_recipes::lining::item_rows())
+        .chain(super::workbench::coke_recipes::item_rows())
         .chain(super::lab_recipes::sample_item_rows())
         .chain(superalloy::superalloy_item_rows())
         .chain(photonic::photonic_item_rows())
