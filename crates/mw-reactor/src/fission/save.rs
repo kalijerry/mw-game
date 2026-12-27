@@ -41,6 +41,11 @@ impl Core {
                     3 => Cell::Sink,
                     4 => Cell::Plating,
                     5 => Cell::Coolant,
+                    6 => Cell::ZircRod,
+                    7 => Cell::Graphite,
+                    8 => Cell::ControlBoron,
+                    9 => Cell::ControlHafnium,
+                    10 => Cell::Shield,
                     _ => return Err(DecodeError::Invalid),
                 };
                 *value = d.word()?;
@@ -48,7 +53,7 @@ impl Core {
                     spent_coolant |= 1 << (r * COLS + c);
                     *value = 0;
                 }
-                if *value > ROD_LIFE_HALF_MS || *cell != Cell::Rod && *value != 0 {
+                if *value > ROD_LIFE_HALF_MS || !cell.wears() && *value != 0 {
                     return Err(DecodeError::Invalid);
                 }
             }

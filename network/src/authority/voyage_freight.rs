@@ -131,6 +131,13 @@ impl AuthorityState {
         let mut landed = 0u32;
         let sites = self.voyage.outposts.clone();
         let mut supplied = 0u32;
+        // 推进剂从本土起航控制台旁的磁阱取。
+        let console = self
+            .voyage
+            .stations
+            .get(DimensionId::main().as_str())
+            .and_then(|s| s.site)
+            .map(|[x, y, z]| BlockPos::new(x, y, z));
         for ship in SHIPS {
             let Some(station) = next.get_mut(ship.dimension) else {
                 continue;
@@ -147,9 +154,13 @@ impl AuthorityState {
                 continue;
             }
             let items = self.chests.items().clone();
+            let factory = &mut self.factory;
             station.freight.load(now, ship.segments, |ask| match ask {
                 Ask::Fuel(need) => pay(&mut chests, capsule::FUELS.map(|k| items.id(k)), need),
                 Ask::Liner => line(&mut chests, items.id(LINER)),
+                Ask::Propellant => console
+                    .zip(factory.as_mut())
+                    .is_some_and(|(at, host)| host.take_freight_propellant(at)),
             });
             if let Some(ore) = ship.ore.and_then(|o| items.id(o)) {
                 let flying = station.freight.pods.len();

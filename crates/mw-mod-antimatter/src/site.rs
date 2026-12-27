@@ -9,6 +9,8 @@ use mw_world::{BlockId, BlockPos, BlockRegistry, WorldEvent};
 const POWER_REACH: u64 = 2;
 /// 磁阱离打靶点最远几格。
 const TRAP_REACH: u64 = 4;
+/// 用反物质的设备离磁阱最远几格。
+const USE_REACH: u64 = 4;
 /// 打靶点收到束时的能量；束流终端保证了这个下限。
 const BEAM_MEV: u32 = 300;
 const TICK: u64 = 1_000;
@@ -172,6 +174,27 @@ impl AntimatterSite {
             capacity: t.size().capacity(),
             reserve_millis: t.reserve_millis(),
         })
+    }
+
+    /// `user` 够得着的磁阱里一共有没有 `units` 份。
+    pub fn has_near(&self, user: BlockPos, units: u64) -> bool {
+        let reachable = self.traps.iter().filter(|(&p, _)| near(p, user, USE_REACH));
+        reachable.map(|(_, t)| t.stored()).sum::<u64>() >= units
+    }
+
+    /// 给 `user` 处的用处取 `units` 份，按位置顺序从够得着的磁阱里拿。
+    /// 不够就一份也不动。
+    pub fn take_near(&mut self, user: BlockPos, units: u64) -> bool {
+        if !self.has_near(user, units) {
+            return false;
+        }
+        let mut left = units;
+        for (&pos, trap) in &mut self.traps {
+            if near(pos, user, USE_REACH) {
+                left -= trap.take(left);
+            }
+        }
+        true
     }
 
     /// 累计排空掉的份数。

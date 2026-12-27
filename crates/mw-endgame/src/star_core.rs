@@ -119,6 +119,16 @@ impl Core {
         Ok(())
     }
 
+    /// 由外部给引燃能量点火，不扣点火费。档位不对时不改变任何状态。
+    pub fn ignite_free(&mut self, level: u8) -> Result<(), IgniteError> {
+        if !(1..=MAX_LEVEL).contains(&level) {
+            return Err(IgniteError::BadLevel);
+        }
+        self.s.lit = true;
+        self.s.level = level;
+        Ok(())
+    }
+
     /// 换档立即生效。熄火时无效，返回 `false`。
     pub fn set_level(&mut self, level: u8) -> bool {
         if !self.s.lit || !(1..=MAX_LEVEL).contains(&level) {

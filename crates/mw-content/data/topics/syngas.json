@@ -1,0 +1,10 @@
+{
+ "names": {"methanol": "甲醇"},
+ "flare": ["methanol"],
+ "fluids": ["methanol"],
+ "fluid_recipes": [
+  {"key": "synthesize_methanol", "station": "chem_controller", "items": [["catalyst", 1]], "inputs": [["syngas", 3000], ["hydrogen", 1000]], "outputs": [["methanol", 1000]], "time_ms": 12000, "energy": 480},
+  {"key": "methanate_syngas", "station": "chem_controller", "items": [["catalyst", 1]], "inputs": [["syngas", 3000], ["hydrogen", 2000]], "outputs": [["light_gas", 1000]], "time_ms": 12000, "energy": 480},
+  {"key": "methanol_to_ethylene", "station": "chem_controller", "items": [["catalyst", 1]], "inputs": [["methanol", 1000]], "outputs": [["ethylene", 400]], "time_ms": 8000, "energy": 640}
+ ]
+}

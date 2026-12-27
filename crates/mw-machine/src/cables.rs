@@ -21,6 +21,7 @@ mod motor;
 mod plating;
 mod skeleton;
 mod switch;
+mod tooling;
 mod transformer;
 
 /// What a cable block carries. A link between two cables takes the weaker values.
@@ -56,6 +57,7 @@ pub struct CableMap {
     drives: drive::Drives,
     motors: motor::Motors,
     plating: plating::Plating,
+    tooling: tooling::Tooling,
     diodes: diode::Diodes,
     meters: meter::Meters,
     bus: bus::Bus,
@@ -241,6 +243,7 @@ impl CableMap {
                     changed |= self.drives.set(pos, new);
                     changed |= self.motors.set(pos, new);
                     changed |= self.plating.set(pos, new);
+                    changed |= self.tooling.set(pos, new);
                     changed |= self.diodes.set(pos, new);
                     changed |= self.bus.set(pos, new);
                     changed |= self.converters.set(pos, new);
@@ -254,6 +257,7 @@ impl CableMap {
                         changed |= self.drives.reconcile(c, chunk);
                         changed |= self.motors.reconcile(c, chunk);
                         changed |= self.plating.reconcile(c, chunk);
+                        changed |= self.tooling.reconcile(c, chunk);
                         changed |= self.diodes.reconcile(c, chunk);
                         changed |= self.bus.reconcile(c, chunk);
                         changed |= self.converters.reconcile(c, chunk);
