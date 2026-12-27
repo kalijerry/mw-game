@@ -47,3 +47,12 @@ fn magic_armor_and_tools_are_obtainable_and_usable() {
         assert!(made(key) || !book.of(key).is_empty(), "{key} 没有来历");
     }
 }
+
+#[test]
+fn the_magnet_charm_is_infused_and_pulls_when_worn() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    assert!(!book.of("charm_magnet").is_empty());
+    let charm = mw_gear::tools_accessory_slots::trinket("base:charm_magnet").unwrap();
+    assert_eq!(charm.value, 3);
+}

@@ -71,6 +71,8 @@ given! {
     "comb_snowy" Farm "apiary"; "comb_sovereign" Farm "apiary"; "comb_sporing" Farm "apiary";
     "comb_stone" Farm "apiary"; "comb_tinter" Farm "apiary";
     "pollen_cluster" Farm "apiary";
+    "creature_archive" Mob "sampling"; "archive_bird" Mob "sampling"; "archive_hoofed" Mob "sampling";
+    "archive_predator" Mob "sampling"; "archive_shore" Mob "sampling"; "archive_beast" Mob "sampling";
     "bee_queen" Farm "wild_hive"; "bee_drone" Farm "wild_hive";
     "produce_chili" Farm "crop"; "produce_cotton" Farm "crop"; "produce_herb" Farm "crop";
     "produce_wheat" Farm "crop"; "produce_barley" Farm "crop"; "produce_rye" Farm "crop";

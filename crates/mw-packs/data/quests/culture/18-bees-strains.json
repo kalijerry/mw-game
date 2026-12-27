@@ -41,8 +41,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
     }
    ],
    "pos": [
@@ -73,8 +74,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "bone_meal",
+     "count": 4
     }
    ],
    "pos": [
@@ -105,8 +107,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "glass",
+     "count": 4
     }
    ],
    "pos": [
@@ -137,8 +140,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "honey",
+     "count": 4
     }
    ],
    "pos": [
@@ -169,8 +173,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
     }
    ],
    "pos": [
@@ -201,8 +206,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "bone_meal",
+     "count": 4
     }
    ],
    "pos": [
@@ -233,8 +239,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "glass",
+     "count": 4
     }
    ],
    "pos": [
@@ -265,8 +272,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "honey",
+     "count": 4
     }
    ],
    "pos": [
@@ -297,8 +305,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
     }
    ],
    "pos": [
@@ -329,8 +338,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "bone_meal",
+     "count": 4
     }
    ],
    "pos": [
@@ -361,8 +371,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 20
+     "type": "item",
+     "item": "glass",
+     "count": 4
     }
    ],
    "pos": [
@@ -393,8 +404,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "honey",
+     "count": 4
     }
    ],
    "pos": [
@@ -425,8 +437,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
     }
    ],
    "pos": [
@@ -462,8 +475,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 80
+     "type": "item",
+     "item": "bone_meal",
+     "count": 4
     }
    ],
    "pos": [
@@ -499,8 +513,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "glass",
+     "count": 4
     }
    ],
    "pos": [
@@ -531,8 +546,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "honey",
+     "count": 4
     }
    ],
    "pos": [
@@ -544,12 +560,12 @@
    "id": "culture:vat_row",
    "chapter": "culture:strains",
    "title": {
-    "zh": "成排培养罐",
-    "en": "A vat hall"
+    "zh": "八缸并排",
+    "en": "Eight vats"
    },
    "desc": {
-    "zh": "每罐专养一种菌，省得换来换去。",
-    "en": "One strain per vat saves swapping."
+    "zh": "浸矿、发酵、固氮各占几缸，八缸一起开，换菌就换产线。",
+    "en": "Leaching, fermenting and fixing each take some of eight vats."
    },
    "tasks": [
     {
@@ -558,7 +574,7 @@
       "ferment_vat",
       "culture_vat_t3"
      ],
-     "count": 6
+     "count": 8
     }
    ],
    "requires": [
@@ -569,8 +585,9 @@
    "need": 1,
    "rewards": [
     {
-     "type": "xp",
-     "amount": 160
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
     }
    ],
    "pos": [

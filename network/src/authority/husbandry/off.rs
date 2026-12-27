@@ -100,6 +100,10 @@ impl AuthorityState {
     }
 }
 
+pub(in crate::authority) mod sample {
+    pub(in crate::authority) use super::hunt::run;
+}
+
 pub(in crate::authority) mod hunt {
     use crate::authority::command::{AuthorityCommand, CommandReceipt};
     use crate::authority::state::AuthorityState;

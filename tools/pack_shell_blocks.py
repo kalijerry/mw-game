@@ -99,6 +99,13 @@ def worldext_blocks():
     return out
 
 
+def retired_logistics():
+    """Logistics keys removed from the game; their blocks are no longer registered."""
+    source = (CONTENT / "src/shard_items/retired.rs").read_text(encoding="utf-8")
+    block = source.split("const LOGISTICS: &[&str] = &[", 1)[1].split("];", 1)[0]
+    return {line.strip().strip('",') for line in block.splitlines() if line.strip().startswith('"')}
+
+
 def shell_blocks():
     """Keys (without the base: prefix) in registration order, mapped to their entry."""
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
@@ -116,6 +123,8 @@ def shell_blocks():
             if not placeable or "placement" in e.get("fields", {}):
                 continue
             key = e["id"].split(":", 1)[1]
+            if key in retired_logistics():
+                continue
             if key in PACK_OWNED:  # registered by the husbandry pack, never a shard block here
                 continue
             part = plant_look(key)  # parts of the large plants get a role look of their own
