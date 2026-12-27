@@ -1,0 +1,92 @@
+//! 建厂跑法的结果：一项一行，写成和里程碑报告一样的 JSON，好用同一个脚本汇成明细表。
+
+use crate::bot::{Bot, Stuck};
+use crate::diary::clock;
+
+/// 一项跑下来的结果。
+pub struct Outcome {
+    era: &'static str,
+    name: &'static str,
+    game_secs: f64,
+    deaths: u32,
+    pulled: u64,
+    /// 没做成的原因。
+    pub stuck: Option<String>,
+}
+
+/// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
+const WORKS: [(&str, &str, &str, &str); 3] = [
+    (
+        "chip_shop",
+        "信息",
+        "芯片车间出裸片（作弊发料）",
+        "氧气送不进厂房，见 #5074",
+    ),
+    (
+        "particle_collector",
+        "智能",
+        "收集器出星际微粒（作弊发料）",
+        "",
+    ),
+    (
+        "catalyst_forge",
+        "超越",
+        "催化熔炉出星熔合金（作弊发料）",
+        "",
+    ),
+];
+
+impl Bot {
+    /// 跑一项 `id`，记下用时和卡住的原因。建厂的料、机器和进料都是开作弊发的。
+    pub fn run_work(&mut self, id: &str, seed: i64) -> Result<Outcome, Stuck> {
+        let found = WORKS.iter().find(|w| w.0 == id);
+        let &(_, era, name, known) = found.ok_or_else(|| format!("没有建厂跑法 {id}"))?;
+        let done = match id {
+            "catalyst_forge" => self.run_forge(seed),
+            "particle_collector" => self.run_collector(),
+            _ => self.raise_hall(id, seed).and_then(|h| self.run_hall(&h)),
+        };
+        let total = &self.diary.all;
+        match &done {
+            Ok(n) => eprintln!("{id}：拿到 {n} 件，游戏 {}", clock(total.total())),
+            Err(why) => eprintln!("{id} 没做成：{why}"),
+        }
+        let stuck = done.err().map(|why| {
+            // 报错后面跟着各个口的现状，表里只留第一句。
+            let first = why.split('。').next().unwrap_or_default();
+            match known {
+                "" => first.to_owned(),
+                known => format!("{first}（{known}）"),
+            }
+        });
+        Ok(Outcome {
+            era,
+            name,
+            game_secs: total.total(),
+            deaths: total.deaths,
+            pulled: total.pulled,
+            stuck,
+        })
+    }
+}
+
+/// 写成单种子报告的 JSON。
+pub fn to_json(seed: i64, outcomes: &[Outcome]) -> String {
+    let stages: Vec<String> = outcomes
+        .iter()
+        .map(|o| {
+            format!(
+                r#"{{"era":{:?},"name":{:?},"done":{},"game_secs":{:.1},"deaths":{},"pulled":{},"stuck":{:?},"stuck_pos":null}}"#,
+                o.era,
+                o.name,
+                o.stuck.is_none(),
+                o.game_secs,
+                o.deaths,
+                o.pulled,
+                o.stuck.as_deref().unwrap_or(""),
+            )
+        })
+        .collect();
+    let stages = stages.join(",");
+    format!(r#"{{"seed":{seed},"attempts":[{{"stages":[{stages}]}}]}}"#)
+}
