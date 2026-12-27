@@ -1350,7 +1350,7 @@
    "items": [
     [
      "magnesium",
-     4
+     5
     ]
    ],
    "inputs": [
@@ -1362,16 +1362,40 @@
    "outputs": [],
    "item_outputs": [
     [
+     "titanium_cake",
+     4
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
+   "key": "vacuum_distill_titanium",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "titanium_cake",
+     4
+    ]
+   ],
+   "inputs": [],
+   "outputs": [],
+   "item_outputs": [
+    [
      "titanium_sponge",
      4
     ],
     [
      "magnesium_chloride",
      4
+    ],
+    [
+     "magnesium",
+     1
     ]
    ],
-   "time_ms": 10000,
-   "energy": 1600
+   "time_ms": 12000,
+   "energy": 1920
   },
   {
    "key": "recover_magnesium",

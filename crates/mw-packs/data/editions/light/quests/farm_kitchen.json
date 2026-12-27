@@ -2059,6 +2059,118 @@
     3,
     15
    ]
+  },
+  {
+   "id": "light:k_flour_store",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "面粉常备",
+    "en": "Flour in stock"
+   },
+   "desc": {
+    "zh": "磨坊成线磨稻米和玉米，蒸点和烤物随时有面粉用。",
+    "en": "Run rice and maize through the mill line so steaming and baking never wait for flour."
+   },
+   "pos": [
+    5,
+    7
+   ],
+   "requires": [
+    "light:k_auto"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:flour_rice",
+     "count": 128
+    },
+    {
+     "type": "signal",
+     "key": "made:flour_maize",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:k_sugar_line",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "熬糖供灶台",
+    "en": "Sugar for the stove"
+   },
+   "desc": {
+    "zh": "甜蜜蜂巢过离心机出糖，导出后供甜品和饮料。",
+    "en": "Spin sweet combs into sugar and pipe it on to desserts and drinks."
+   },
+   "pos": [
+    5,
+    8
+   ],
+   "requires": [
+    "light:k_auto"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sugar",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_sunseed",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:k_bean_grind",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "豆子代磨",
+    "en": "Grinding beans"
+   },
+   "desc": {
+    "zh": "咖啡豆和可可豆交给磨坊，磨好的粉拿去做热饮和点心。",
+    "en": "Let the mill grind coffee and cocoa beans for hot drinks and sweets."
+   },
+   "pos": [
+    6,
+    7
+   ],
+   "requires": [
+    "light:k_flour_store"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:coffee_ground",
+     "count": 32
+    },
+    {
+     "type": "signal",
+     "key": "made:cocoa_powder",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 16
+    }
+   ],
+   "optional": true
   }
  ]
 }
