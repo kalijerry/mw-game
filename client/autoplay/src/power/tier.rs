@@ -2,7 +2,7 @@
 
 /// 从工位名解析档位（如 `crusher_t3` -> `3`，`electrolyzer_t4` -> `4`，无后缀返回 `1`）。
 pub(crate) fn station_tier(name: &str) -> u8 {
-    let key = name.rsplit(':').next().unwrap_or(name);
+    let key = crate::rigs::strip_ns(name);
     if let Some((_, suffix)) = key.rsplit_once("_t") {
         if !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()) {
             if let Ok(t) = suffix.parse::<u8>() {
