@@ -56,6 +56,9 @@ pub(crate) fn extra_machines() -> Result<Vec<MachineDef>, serde_json::Error> {
     for text in FILES {
         out.extend(serde_json::from_str::<Extra>(text)?.machines);
     }
+    for machine in &crate::topics::all().machines {
+        out.push(serde_json::from_value(machine.clone())?);
+    }
     Ok(out)
 }
 

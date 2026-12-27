@@ -1,3 +1,4 @@
 antimatter_target | hull port split crystal
 antimatter_trap_small | hull control beam crystal
 antimatter_trap_large | hull control beam crystal
+antimatter_dock | hull control split crystal

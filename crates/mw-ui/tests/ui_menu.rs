@@ -250,6 +250,8 @@ fn base_ui_hides_recipe_panel_and_scopes_stations() {
     let mut w = world();
     let gear = w.items.id("gear").unwrap();
     let iron = w.items.id("iron_ingot").unwrap();
+    // 页数随内容里齿轮的配方数走，不写死。
+    let all = format!("1/{}", w.recipes.makers(gear).len() + 1);
     w.recipes
         .add(Recipe {
             id: "press_only_test".into(),
@@ -284,7 +286,7 @@ fn base_ui_hides_recipe_panel_and_scopes_stations() {
     let mut list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
     assert!(
-        !list.texts().any(|t| t.contains("1/2")),
+        !list.texts().any(|t| t.contains(&all)),
         "未登记 press 配方站时应过滤掉机器配方"
     );
 
@@ -292,7 +294,7 @@ fn base_ui_hides_recipe_panel_and_scopes_stations() {
     let mut list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
     assert!(
-        list.texts().any(|t| t.contains("1/2")),
+        list.texts().any(|t| t.contains(&all)),
         "登记 press 后应展示该配方站"
     );
 }

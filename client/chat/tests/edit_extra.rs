@@ -181,8 +181,8 @@ fn suggest_for_edit_and_privilege_gating() {
 
 #[test]
 fn edit_lang_keys_exist_without_duplicates() {
-    let zh = include_str!("../../../assets/packs/default/lang/zh_cn.txt");
-    let en = include_str!("../../../assets/packs/default/lang/en_us.txt");
+    let zh = mw_core::i18n::BUILTIN_ZH_CN;
+    let en = mw_core::i18n::BUILTIN_EN_US;
     let required = [
         "chat.cmd.edit.usage",
         "chat.cmd.edit.help",

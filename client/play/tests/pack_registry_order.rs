@@ -99,6 +99,8 @@ fn item_order_matches_direct_calls() {
             r#"{"recipes":[{"id":"logistics_freq_chest","station":"workbench","shape":["TCT","TBT","TCT"],"key":{"T":"plate_titanium","C":"circuit","B":"chest_t3"},"output":{"item":"freq_chest","count":1}}]}"#,
         )
         .unwrap();
+    // 轻蒙皮在全部物品声明完之后按在场的材料登记。
+    mw_packs::vehicle::finish_items(&mut direct).unwrap();
     let (a, ar) = direct.build().unwrap();
     let (b, br) = via.build().unwrap();
     assert_eq!(a.len(), b.len());
@@ -156,8 +158,7 @@ fn block_order_matches_direct_calls() {
     chest.usable = true;
     direct.register(chest).unwrap();
     // 装配层收尾把有窗口的方块标为可右键使用（单独由 window_blocks 测试核对）。
-    let windows = mw_content::shell_window_blocks().unwrap();
-    direct.mark_usable(|n| windows.iter().any(|w| w == n) || mw_packs::has_site_page(n));
+    mw_packs::mark_windows(&mut direct).unwrap();
     assert_eq!(names(&direct), names(&via));
 }
 

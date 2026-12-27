@@ -312,6 +312,7 @@
   ],
   "add": [
     {"id": "shardm_shell_insulator", "station": "assembler", "inputs": [{"item": "iron_plate", "count": 4}, {"item": "gear", "count": 2}, {"item": "circuit", "count": 1}, {"item": "drive_shaft", "count": 1}], "output": {"item": "insulator", "count": 1}, "time_ms": 5000, "energy": 100},
+    {"id": "light_server_node", "station": "assembler", "inputs": [{"item": "control_board_t5", "count": 1}, {"item": "ic_g3", "count": 2}, {"item": "plate_steel", "count": 2}], "output": {"item": "server_node", "count": 1}, "time_ms": 10000, "energy": 200},
     {"id": "light_casing_t2", "station": "assembler", "inputs": [{"item": "iron_plate", "count": 4}, {"item": "iron_rod", "count": 2}], "output": {"item": "casing_t2", "count": 1}, "time_ms": 4000, "energy": 80},
     {"id": "light_drive_t2", "station": "assembler", "inputs": [{"item": "gear_iron", "count": 3}, {"item": "iron_rod", "count": 2}], "output": {"item": "drive_t2", "count": 1}, "time_ms": 4000, "energy": 80},
     {"id": "light_casing_t3", "station": "assembler", "inputs": [{"item": "plate_brass", "count": 4}, {"item": "rod_brass", "count": 2}], "output": {"item": "casing_t3", "count": 1}, "time_ms": 4000, "energy": 80},

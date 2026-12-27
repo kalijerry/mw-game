@@ -60,6 +60,7 @@ fn every_print_forms_whichever_way_it_faces() {
             // 压板线几件连成一台，按件数和按台数对不上，只要求至少有设备。
             assert!(view.devices > 0 && view.devices <= machines.count() as u64);
             assert_ne!(view.stall, Some(Stall::NoDevices));
+            assert_ne!(view.stall, Some(Stall::Exposed), "{}", print.id);
             assert_eq!(plan(&hall, print, turn).gaps().count(), 0, "{}", print.id);
         }
     }

@@ -149,6 +149,8 @@ impl Factory {
             || occupied(pos)
             || Face::ALL.iter().any(|&f| occupied(pos.neighbor(f)))
             || self.cables.bus.touches(pos)
+            // 剪断电缆会改变逆变站带的板数，得整张重接。
+            || self.cables.converters.has_station()
             || self.machines.has_parked(pos)
             || self.power.has_parked(pos)
             || [old, new]
