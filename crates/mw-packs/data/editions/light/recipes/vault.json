@@ -1,0 +1,159 @@
+{
+ "remove": [],
+ "replace": [
+  {
+   "id": "vault_print_path",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "copper_ingot",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "vault_circuit_path",
+    "count": 1
+   },
+   "time_ms": 900,
+   "energy": 25
+  },
+  {
+   "id": "vault_make_proc_path",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "vault_circuit_path",
+     "count": 1
+    },
+    {
+     "item": "vault_silicon",
+     "count": 1
+    },
+    {
+     "item": "wire",
+     "count": 2
+    }
+   ],
+   "output": {
+    "item": "vault_proc_path",
+    "count": 1
+   },
+   "time_ms": 1200,
+   "energy": 40
+  },
+  {
+   "id": "vault_print_count",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "vault_resonite",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "vault_circuit_count",
+    "count": 1
+   },
+   "time_ms": 900,
+   "energy": 25
+  },
+  {
+   "id": "vault_make_proc_count",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "vault_circuit_count",
+     "count": 1
+    },
+    {
+     "item": "vault_silicon",
+     "count": 1
+    },
+    {
+     "item": "wire",
+     "count": 2
+    }
+   ],
+   "output": {
+    "item": "vault_proc_count",
+    "count": 1
+   },
+   "time_ms": 1200,
+   "energy": 40
+  },
+  {
+   "id": "vault_print_orch",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "vault_resonite_charged",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "vault_circuit_orch",
+    "count": 1
+   },
+   "time_ms": 900,
+   "energy": 25
+  },
+  {
+   "id": "vault_make_proc_orch",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "vault_circuit_orch",
+     "count": 1
+    },
+    {
+     "item": "vault_silicon",
+     "count": 1
+    },
+    {
+     "item": "wire",
+     "count": 2
+    }
+   ],
+   "output": {
+    "item": "vault_proc_orch",
+    "count": 1
+   },
+   "time_ms": 1200,
+   "energy": 40
+  },
+  {
+   "id": "vault_charge_resonite",
+   "station": "vault_charger",
+   "inputs": [
+    {
+     "item": "vault_resonite",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "vault_resonite_charged",
+    "count": 1
+   },
+   "time_ms": 2000,
+   "energy": 200
+  }
+ ],
+ "add": [
+  {
+   "id": "light_smelt_silicon",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "sand",
+     "count": 2
+    }
+   ],
+   "output": {
+    "item": "vault_silicon",
+    "count": 1
+   },
+   "time_ms": 3000,
+   "energy": 0
+  }
+ ]
+}
