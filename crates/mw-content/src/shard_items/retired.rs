@@ -98,6 +98,15 @@ const LOGISTICS: &[&str] = &[
     "part_longhaul_core",
 ];
 
+/// 模块工具里和铸造台重复的样板、铸模，以及没有来源和去处的碎片。
+const TOOLING: &[&str] = &[
+    "pattern_mattock",
+    "pattern_cleaver",
+    "mold_mattock",
+    "mold_cleaver",
+    "tool_shard",
+];
+
 /// 蜂和基因线清掉的空壳：含矿作物只在温室里按品种种下，种子物品没有用处；母蜂、
 /// 草编蜂窝和不分地形的野蜂巢各有实物顶替；品系模板和性状读取器的功能在实验室终端页面里。
 const BIO: &[&str] = &[
@@ -121,6 +130,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
         OTHERS
             .iter()
             .chain(LOGISTICS)
+            .chain(TOOLING)
             .chain(BIO)
             .map(|key| (*key).to_owned()),
     )
@@ -129,6 +139,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
 pub(super) fn is_retired(key: &str) -> bool {
     OTHERS.contains(&key)
         || LOGISTICS.contains(&key)
+        || TOOLING.contains(&key)
         || BIO.contains(&key)
         || key
             .strip_prefix("crop_")

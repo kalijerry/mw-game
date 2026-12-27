@@ -1,0 +1,440 @@
+{
+  "chapters": [
+    {
+      "id": "base:tooling",
+      "title": {
+        "zh": "模块工具",
+        "en": "Modular tools"
+      },
+      "group": {
+        "zh": "底座",
+        "en": "Base"
+      },
+      "icon": "tool_mattock",
+      "order": 22
+    }
+  ],
+  "quests": [
+    {
+      "id": "base:tool_q_mattock",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "鹤嘴锄胚",
+        "en": "Mattock frame"
+      },
+      "desc": {
+        "zh": "斧和铲合成一把，胚上装了刃部才能用。",
+        "en": "Axe and shovel in one; useless until a blade is fitted."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "tool_mattock",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_wood",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "开荒刃",
+        "en": "Starter blade"
+      },
+      "desc": {
+        "zh": "拿木、燧石或骨刃点胚装上，燧石快而脆，骨更经用。",
+        "en": "Click a wood, flint or bone blade onto the frame."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "base:tool_q_mattock"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "blade_mattock_wood",
+            "blade_mattock_flint",
+            "blade_mattock_bone"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_dig",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "翻土",
+        "en": "Turn the soil"
+      },
+      "desc": {
+        "zh": "用鹤嘴锄挖开一片地，给农田和地基腾位置。",
+        "en": "Clear ground for fields and foundations."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "base:tool_q_wood"
+      ],
+      "tasks": [
+        {
+          "type": "break",
+          "block": "dirt",
+          "count": 128
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cobble",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_bronze",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "金属刃",
+        "en": "Metal blade"
+      },
+      "desc": {
+        "zh": "青铜刃进二级采集，铁刃进三级，之后挖得动更硬的方块。",
+        "en": "Bronze reaches tier two, iron tier three."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "base:tool_q_wood"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "blade_mattock_bronze",
+            "blade_mattock_iron"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_chop",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "伐木备料",
+        "en": "Fell timber"
+      },
+      "desc": {
+        "zh": "同一把工具换着砍树，木料供后面的胚和建筑用。",
+        "en": "The same tool fells trees for frames and building."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "base:tool_q_bronze"
+      ],
+      "tasks": [
+        {
+          "type": "break",
+          "block": "log",
+          "count": 96
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_steel",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "重型刃",
+        "en": "Heavy blade"
+      },
+      "desc": {
+        "zh": "钢、钛求快，镍钢、钨求久，按要干的活挑。",
+        "en": "Steel and titanium for speed, nickel steel and tungsten to last."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "base:tool_q_bronze"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "blade_mattock_steel",
+            "blade_mattock_nickel_steel",
+            "blade_mattock_titanium",
+            "blade_mattock_tungsten"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_level",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "大面积平地",
+        "en": "Level a site"
+      },
+      "desc": {
+        "zh": "挖沙平整场地，为大型厂房打底。",
+        "en": "Dig sand and level a site for large halls."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "base:tool_q_steel"
+      ],
+      "tasks": [
+        {
+          "type": "break",
+          "block": "sand",
+          "count": 192
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cobble",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_cleaver",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "重劈刀胚",
+        "en": "Cleaver frame"
+      },
+      "desc": {
+        "zh": "近战武器胚，伤害由装上的刃部决定。",
+        "en": "A melee frame; the blade sets the damage."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "tool_cleaver",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_c_early",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "防身刃",
+        "en": "Early edge"
+      },
+      "desc": {
+        "zh": "下矿前先装一块刃，防身够用。",
+        "en": "Fit any early edge before going underground."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "base:tool_q_cleaver"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "blade_cleaver_wood",
+            "blade_cleaver_flint",
+            "blade_cleaver_bone",
+            "blade_cleaver_bronze",
+            "blade_cleaver_iron"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_c_hard",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "重刃",
+        "en": "Heavy edge"
+      },
+      "desc": {
+        "zh": "钢以上的刃伤害更高也更耐用，清深层敌怪用。",
+        "en": "Steel and above hit harder and last longer."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "base:tool_q_c_early"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "blade_cleaver_steel",
+            "blade_cleaver_nickel_steel",
+            "blade_cleaver_titanium",
+            "blade_cleaver_tungsten"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_armory",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "队伍工具架",
+        "en": "Crew toolkit"
+      },
+      "desc": {
+        "zh": "交一批金属鹤嘴锄刃给队里，坏了随手换胚重装。",
+        "en": "Deliver metal mattock blades for the crew."
+      },
+      "pos": [
+        7,
+        0
+      ],
+      "requires": [
+        "base:tool_q_steel"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": [
+            "blade_mattock_iron",
+            "blade_mattock_steel",
+            "blade_mattock_nickel_steel",
+            "blade_mattock_titanium",
+            "blade_mattock_tungsten"
+          ],
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 40
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_guard",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "护卫装备",
+        "en": "Guard arms"
+      },
+      "desc": {
+        "zh": "交一批重劈刀刃给守卫队轮换。",
+        "en": "Deliver cleaver blades for the guard crew."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "base:tool_q_c_hard"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": [
+            "blade_cleaver_iron",
+            "blade_cleaver_steel",
+            "blade_cleaver_nickel_steel",
+            "blade_cleaver_titanium",
+            "blade_cleaver_tungsten"
+          ],
+          "count": 6
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 40
+        }
+      ]
+    }
+  ]
+}
