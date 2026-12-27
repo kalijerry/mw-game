@@ -251,3 +251,34 @@ fn climate_frame_rescues_an_out_of_window_hive_and_stepping_does_not_matter() {
     assert!(run(&mut bad, 4, "frame remove life"));
     assert!(!run(&mut bad, 5, "frame remove life"));
 }
+#[test]
+fn apiary_environment_modules_take_slots_and_power() {
+    let mut w = world(1);
+    for op in 1..=3 {
+        assert!(run(&mut w, op, "apiary module add yield"));
+    }
+    assert!(!run(&mut w, 4, "apiary module add yield"));
+    assert!(run(&mut w, 5, "apiary module add temp"));
+    // 四个槽占满：三件增产各 8 瓦，调温 6 瓦，基础 8 瓦。
+    assert!(!run(&mut w, 6, "apiary module add humid"));
+    assert_eq!(snap(&w).apiary.need_w, 8 + 3 * 8 + 6);
+    assert!(run(&mut w, 7, "apiary module remove yield"));
+    assert!(run(&mut w, 8, "apiary module add life"));
+    assert_eq!(snap(&w).apiary.need_w, 8 + 2 * 8 + 6 + 4);
+    assert_eq!(snap(&w).apiary.modules.len(), 4);
+}
+#[test]
+fn apiary_yield_modules_raise_output() {
+    // 原野蜂每周期 0.4 件蜂巢，三件增产把效率提到 220%：五周期 4 件（不装是 2 件）。
+    let fitted = apiary_run(
+        &[
+            "apiary power 32",
+            "apiary module add yield",
+            "apiary module add yield",
+            "apiary module add yield",
+            "apiary queen field field",
+        ],
+        100_000,
+    );
+    assert_eq!(snap(&fitted).outputs["base:comb_field"], 4);
+}

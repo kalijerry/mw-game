@@ -60,6 +60,16 @@ pub trait FactoryRead {
         false
     }
 
+    /// 节点上的实物件（提速件、扩位件、模块）在这次操作前后的清单；无关时为 `None`。
+    fn module_change(
+        &self,
+        _pos: [Coord; 3],
+        _kind: Kind,
+        _spec: &str,
+    ) -> Option<(Vec<String>, Vec<String>)> {
+        None
+    }
+
     /// 该坐标某面上当前贴着的面件物品键（不含 `base:` 前缀）；没有或不支持时为 `None`。
     fn cover_at(&self, _pos: [Coord; 3], _face: u8) -> Option<String> {
         None
