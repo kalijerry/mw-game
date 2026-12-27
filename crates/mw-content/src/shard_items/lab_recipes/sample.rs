@@ -4,7 +4,7 @@
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
+use super::super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 /// 生物模拟舱工位名。
 const POD_STATION: &str = "sim_pod_t4";
@@ -46,10 +46,11 @@ struct Data {
 }
 
 fn data() -> Data {
-    serde_json::from_str(include_str!("../../data/sample_items.json")).expect("内置采样表应能解析")
+    serde_json::from_str(include_str!("../../../data/sample_items.json"))
+        .expect("内置采样表应能解析")
 }
 
-pub(super) fn item_rows() -> Vec<Value> {
+pub(in crate::shard_items) fn item_rows() -> Vec<Value> {
     data().items
 }
 

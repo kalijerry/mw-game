@@ -118,14 +118,7 @@ impl VoxelGame {
         let fire = self.pick_remote_fire(out.action, survival.as_deref())
             || self.pick_remote_wand(input.use_pressed, out.target, survival.as_deref());
         let hive = self.pick_remote_hive(&input, &mut out, survival.as_deref(), &mut notes);
-        let locator = self.use_hive_locator(
-            input.use_pressed,
-            out.action,
-            survival.as_deref(),
-            &mut notes,
-        );
-        let used =
-            area || boat || villager || fire || hive || locator || self.pick_remote_use(out.action);
+        let used = area || boat || villager || fire || hive || self.pick_remote_use(out.action);
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))
                 if self.pick_remote_chip(BlockPos::new(c.x, c.y, c.z), &mut notes));
