@@ -345,6 +345,159 @@
     "potion": "base:potion_deft",
     "craft_time_pct_delta": -20
    }
+  },
+  {
+   "id": "base:potion_light_long",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_swift_long",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_hardy_long",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_breath_long",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_heat_long",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_forage_long",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_light_splash",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_swift_splash",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_hardy_splash",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_breath_splash",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_heat_splash",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_forage_splash",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_light_strong",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_swift_strong",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_hardy_strong",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:potion_forage_strong",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:brew_dregs",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "supply"
+   }
   }
  ]
 }

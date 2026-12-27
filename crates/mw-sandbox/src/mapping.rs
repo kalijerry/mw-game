@@ -115,7 +115,7 @@ pub fn is_no_drop(block: &str) -> bool {
     NO_DROP_BLOCKS.contains(&block)
 }
 
-pub use crate::mapping_trees::{LEAF_FRUIT, LEAF_SAPLINGS, SHEARS_HARVEST};
+pub use crate::mapping_trees::{graft_sapling, LEAF_FRUIT, LEAF_SAPLINGS, SHEARS_HARVEST};
 
 /// 能藏着野生麦种的草。
 pub const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];

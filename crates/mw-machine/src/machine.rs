@@ -97,6 +97,8 @@ pub struct Machine {
     /// 见 [`Machine::set_haste`]。
     pub(crate) haste_pct: u32,
     pub(crate) motor_pct: u32,
+    /// 见 [`Machine::set_cold`]。
+    pub(crate) cold_permille: u16,
 }
 
 impl Machine {
@@ -141,6 +143,7 @@ impl Machine {
             bulk: 1,
             haste_pct: 0,
             motor_pct: 0,
+            cold_permille: 1000,
         }
     }
 

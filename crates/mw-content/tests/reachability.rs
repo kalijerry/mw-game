@@ -18,7 +18,7 @@ const WILD: &str = "\
     specialty_deep_glow_lichen specialty_reef_crystal specialty_reef_slag \
     specialty_reef_tundra specialty_realm_1 specialty_realm_2 specialty_realm_3 \
     specialty_realm_4 specialty_realm_5 specialty_realm_6 \
-    ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver ore_titanium \
+    ore_uranium ore_bauxite ore_chromium ore_gold ore_lead ore_silver ore_titanium \
     ore_iridium ore_reef_crystal ore_reef_slag geothermal_vent \
     hot_steel cooling_steel \
 ";
@@ -94,7 +94,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "laser_source",
         "optical_module",
         "optical_scrap",
-        // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
+        // 工业满桶走化工控制器的流体配方，另测装卸守恒。
         "bucket_hydrogen",
         "bucket_oxygen",
         "bucket_crude_oil",

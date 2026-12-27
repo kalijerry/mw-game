@@ -135,6 +135,7 @@ fn a_machine_window_closes_when_the_server_no_longer_has_the_machine() {
         pumped: None,
         faces: 0,
         tanks: Vec::new(),
+        page: Vec::new(),
     };
     let at = BlockPos::new(10, 1, 8);
     vui.adopt_remote_machine(&g, at, &win.encode(), true)

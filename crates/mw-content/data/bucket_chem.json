@@ -1,0 +1,10 @@
+{
+ "fluid_recipes": [
+  {"key": "fill_bucket_hydrogen", "station": "chem_controller", "items": [["bucket", 1]], "inputs": [["hydrogen", 1000]], "outputs": [], "item_outputs": [["bucket_hydrogen", 1]], "time_ms": 1000, "energy": 20},
+  {"key": "empty_bucket_hydrogen", "station": "chem_controller", "items": [["bucket_hydrogen", 1]], "inputs": [], "outputs": [["hydrogen", 1000]], "item_outputs": [["bucket", 1]], "time_ms": 1000, "energy": 20},
+  {"key": "fill_bucket_oxygen", "station": "chem_controller", "items": [["bucket", 1]], "inputs": [["oxygen", 1000]], "outputs": [], "item_outputs": [["bucket_oxygen", 1]], "time_ms": 1000, "energy": 20},
+  {"key": "empty_bucket_oxygen", "station": "chem_controller", "items": [["bucket_oxygen", 1]], "inputs": [], "outputs": [["oxygen", 1000]], "item_outputs": [["bucket", 1]], "time_ms": 1000, "energy": 20},
+  {"key": "fill_bucket_crude_oil", "station": "chem_controller", "items": [["bucket", 1]], "inputs": [["crude_oil", 1000]], "outputs": [], "item_outputs": [["bucket_crude_oil", 1]], "time_ms": 1000, "energy": 20},
+  {"key": "empty_bucket_crude_oil", "station": "chem_controller", "items": [["bucket_crude_oil", 1]], "inputs": [], "outputs": [["crude_oil", 1000]], "item_outputs": [["bucket", 1]], "time_ms": 1000, "energy": 20}
+ ]
+}

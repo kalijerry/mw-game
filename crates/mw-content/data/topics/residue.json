@@ -1,0 +1,17 @@
+{
+ "names": {
+  "asphalt": "沥青料",
+  "naphthalene": "萘",
+  "waterproof_felt": "防水卷材"
+ },
+ "flare": [
+  "biogas",
+  "wax_oil",
+  "tar_oil",
+  "naphthalene_oil"
+ ],
+ "dump_items": [
+  "tar_residue",
+  "plastic_scrap"
+ ]
+}
