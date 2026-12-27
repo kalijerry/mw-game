@@ -12,6 +12,19 @@
       },
       "icon": "degenerate_matter",
       "order": 83
+    },
+    {
+      "id": "endgame:beyond_vault",
+      "title": {
+        "zh": "储能塔",
+        "en": "Vault tower"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "vault_core",
+      "order": 85
     }
   ],
   "quests": [
@@ -150,8 +163,8 @@
         "en": "Superconductor coil"
       },
       "desc": {
-        "zh": "超导线圈用来做储能塔的稳定器和七档能量口。",
-        "en": "The coils build the vault tower stabilizers and its tier 7 port."
+        "zh": "超导线圈用来做储能塔的七档能量口。",
+        "en": "The coils build the tier 7 port of the vault tower."
       },
       "pos": [
         6,
@@ -174,6 +187,229 @@
           "count": 64
         }
       ]
+    },
+    {
+      "id": "endgame:vault_base",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "塔基外壳",
+        "en": "Tower footing"
+      },
+      "desc": {
+        "zh": "四角外壳缺一不可，先把塔基的位置定下来。",
+        "en": "All four corner shells are required. Set the footing first."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_shell",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_first_layer",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "第一层储能",
+        "en": "First layer"
+      },
+      "desc": {
+        "zh": "第一层放在核心正上方，没有它塔不成形。",
+        "en": "The first layer sits on the core. No layer, no tower."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:vault_base"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_layer_t1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_port",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "能量口",
+        "en": "Power port"
+      },
+      "desc": {
+        "zh": "核心正下方装能量口，电从这里进出。",
+        "en": "The port under the core is where power goes in and out."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:vault_base"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "vault_port_t3",
+            "vault_port_t4",
+            "vault_port_t5",
+            "vault_port_t6",
+            "vault_port_t7"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_stabilize",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "稳定器",
+        "en": "Stabilizers"
+      },
+      "desc": {
+        "zh": "缺一个稳定器塔就停止充放电，四面都要装。",
+        "en": "Any missing stabilizer halts the tower. Fit all four sides."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "endgame:vault_first_layer",
+        "endgame:vault_port"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_stabilizer",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_core_up",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "点亮塔心",
+        "en": "Light the core"
+      },
+      "desc": {
+        "zh": "装上核心，塔才开始储能，之后就是一层层往上加。",
+        "en": "Place the core to start storing, then add layers upward."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "endgame:vault_stabilize"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_core",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_mid",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "加到四层",
+        "en": "Four layers"
+      },
+      "desc": {
+        "zh": "层数越多存得越多，每层都吃掉下面那一层。",
+        "en": "More layers store more. Each one is built from the one below."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "endgame:vault_core_up"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_layer_t4",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_top",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "顶层",
+        "en": "Top layer"
+      },
+      "desc": {
+        "zh": "第八层是塔的上限，扩到这里就不用再加了。",
+        "en": "Layer eight is the cap of the tower."
+      },
+      "pos": [
+        10,
+        1
+      ],
+      "requires": [
+        "endgame:vault_mid"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_layer_t8",
+          "count": 1
+        }
+      ],
+      "optional": true
     }
   ]
 }

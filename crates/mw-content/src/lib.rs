@@ -31,6 +31,7 @@ pub mod endgame_forge_recipes;
 pub mod endgame_recipes;
 mod endgame_resolver_recipes;
 mod endgame_scale;
+mod endgame_vault_parts;
 pub mod endgame_warp_recipes;
 mod fluids;
 mod giant_items;
