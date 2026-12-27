@@ -35,6 +35,7 @@ const PLASMA: (&str, &str) = ("hydrogen", "hot_plasma");
 /// 宿主编号：燃料与三种舱的配方。
 #[derive(Clone, Default)]
 pub struct StarForgeIds {
+    pub(crate) depot: Option<u32>,
     pub(crate) fuel: Option<u32>,
     /// 矿石物品 → 热锭物品。
     pub(crate) smelt: Vec<(u32, u32)>,
@@ -51,6 +52,7 @@ impl StarForgeIds {
         fluid: impl Fn(&str) -> Option<u32>,
     ) -> Self {
         Self {
+            depot: item("star_fuel_depot"),
             fuel: item("star_core_fuel"),
             smelt: STAR_FORGE_SMELT
                 .iter()

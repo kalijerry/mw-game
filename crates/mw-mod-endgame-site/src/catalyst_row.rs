@@ -89,9 +89,10 @@ pub(crate) struct Row {
     pub owed: u32,
     /// 在炼（或上一批炼）的是哪种，[`CATALYST_SMELTS`] 里的下标。
     pub smelt: u8,
+    pub installed_regen: u32,
     /// 成形结构里的线圈档位。
     pub coil: u8,
-    /// 累计完成的原初合金批数（`smelt == 0`）。
+    /// 累计完成的原初合金批数。
     pub primal_batches: u32,
     pub wait: Option<CatalystWait>,
 }
@@ -127,6 +128,7 @@ impl Row {
             settled: 0,
             owed: 0,
             smelt: PLAIN,
+            installed_regen: 0,
             coil: 6,
             primal_batches: 0,
             wait: None,
@@ -140,7 +142,7 @@ impl Row {
         if let Some(smelt) = ids.get(self.smelt) {
             let delta = done - self.settled;
             let (item, count) = smelt.output;
-            if self.smelt == 0 {
+            if CATALYST_SMELTS[self.smelt as usize].output.0 == "primal_alloy_ingot" {
                 self.primal_batches = self.primal_batches.saturating_add(delta);
             }
             self.owed += delta * count;
@@ -187,6 +189,16 @@ impl Row {
         let ready = (0..CATALYST_SMELTS.len() as u8)
             .find(|&i| ids.get(i).is_some_and(|s| s.coil <= coil && self.holds(s)));
         self.smelt = ready.unwrap_or(PLAIN);
+        self.refresh_regen();
+    }
+
+    // 中毒残液只能经过外置排放阀。换料或读档后按当前炼法恢复炉内再生能力。
+    pub fn refresh_regen(&mut self) {
+        let poisoned = CATALYST_SMELTS
+            .get(self.smelt as usize)
+            .is_some_and(|s| s.fluids[1] == "poisoned_catalyst_t7");
+        let count = if poisoned { 0 } else { self.installed_regen };
+        self.unit.set_regen_units(count);
     }
 
     fn holds(&self, s: &Resolved) -> bool {

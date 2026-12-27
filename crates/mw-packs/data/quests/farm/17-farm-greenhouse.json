@@ -755,6 +755,139 @@
    ],
    "repeat_ms": 1200000,
    "optional": true
+  },
+  {
+   "id": "farm:gh_temp",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "把温度调对",
+    "en": "Set the temperature"
+   },
+   "desc": {
+    "zh": "在温室页面上调温，让作物待在喜欢的温度里。",
+    "en": "Adjust the greenhouse temperature to suit the crop."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "requires": [
+    "farm:gh_shell"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:shift_temp",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_humid",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "把湿度调对",
+    "en": "Set the humidity"
+   },
+   "desc": {
+    "zh": "再调一调湿度，温湿都合适长得才快。",
+    "en": "Adjust humidity too; crops grow best when both fit."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "farm:gh_temp"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:shift_humid",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_dose",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "给温室施肥",
+    "en": "Fertilize the greenhouse"
+   },
+   "desc": {
+    "zh": "把堆肥施进温室，当营养液用。",
+    "en": "Feed compost to the greenhouse as nutrients."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "farm:gh_fert",
+    "farm:gh_shell"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:fertilize",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_irrigate",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "给温室浇水",
+    "en": "Water the greenhouse"
+   },
+   "desc": {
+    "zh": "接来的雨水浇进温室，别让它干着。",
+    "en": "Pour water into the greenhouse so it never runs dry."
+   },
+   "pos": [
+    3,
+    5
+   ],
+   "requires": [
+    "farm:gh_water"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:water",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
   }
  ]
 }

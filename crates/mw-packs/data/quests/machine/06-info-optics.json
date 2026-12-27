@@ -1,0 +1,1184 @@
+{
+ "chapters": [
+  {
+   "id": "machine:optics",
+   "title": {
+    "zh": "光学件",
+    "en": "Optics"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "polished_flat",
+   "order": 56
+  },
+  {
+   "id": "machine:laser_work",
+   "title": {
+    "zh": "激光加工与测量",
+    "en": "Laser work"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "laser_cutter",
+   "order": 57
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:optic_batch",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "配一炉料",
+    "en": "Batch the glass"
+   },
+   "desc": {
+    "zh": "光学玻璃要比窗玻璃干净：玻璃、石英粉和碱液在装配机里配成料。",
+    "en": "Optical glass is cleaner than window glass: glass, quartz powder and lye are batched in an assembler."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "optical_batch",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_lehr",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "慢慢退火",
+    "en": "Anneal slowly"
+   },
+   "desc": {
+    "zh": "退火窑一次熔一窑，冷得很慢，快了就炸裂；先把窑放下。",
+    "en": "The annealing lehr melts a charge and cools it very slowly, or it cracks. Set one down."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "annealing_lehr",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:optic_batch"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "optical_batch",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_blank",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "第一批毛坯",
+    "en": "First blanks"
+   },
+   "desc": {
+    "zh": "料在退火窑里熔成毛坯，后面的镜片和放电管都从它来。",
+    "en": "The lehr turns the batch into blanks that every lens and tube starts from."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "optical_blank",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:optic_lehr"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "optical_batch",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_grinder",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "铣出镜坯",
+    "en": "Grind them round"
+   },
+   "desc": {
+    "zh": "铣磨机带水磨出外形，废水要接走，排不出去就停。",
+    "en": "The grinder shapes blanks under water; lead the waste water away or it stops."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "lens_grinder",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:optic_blank"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bucket_water",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_powder",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "抛光粉",
+    "en": "Polishing powder"
+   },
+   "desc": {
+    "zh": "铁粉和碱液配出抛光粉，抛光机每批都要吃一点。",
+    "en": "Iron dust and lye make the polishing powder the polisher eats every batch."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "polishing_powder",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:optic_blank"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_dust",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_polisher",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "抛光上机",
+    "en": "Set up the polisher"
+   },
+   "desc": {
+    "zh": "抛光机把镜坯抛亮，同时吐出粉浆，粉浆堆满它就停。",
+    "en": "The polisher brightens ground blanks and gives off slurry; a full slurry slot stops it."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "lens_polisher",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:optic_grinder",
+    "machine:optic_powder"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "polishing_powder",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_flat",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "抛光镜片",
+    "en": "Polished flats"
+   },
+   "desc": {
+    "zh": "普通抛光的镜片够做镜子和增透片，不必再往下精抛。",
+    "en": "A standard polish is enough for mirrors and coatings; do not polish further without need."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "polished_flat",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:optic_polisher"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "polishing_powder",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_slurry",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "粉浆回收",
+    "en": "Settle the slurry"
+   },
+   "desc": {
+    "zh": "粉浆放回抛光机沉淀，能收回四分之一的抛光粉。",
+    "en": "Feed slurry back to the polisher to settle out a quarter of the powder."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "polish_slurry",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:optic_flat"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "polishing_powder",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_coater",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "开镀膜机",
+    "en": "Start coating"
+   },
+   "desc": {
+    "zh": "镀膜机在氩气里一层层镀，层数和材料决定它认哪个波段。",
+    "en": "The coating chamber lays layers under argon; their number and material set the band."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "coating_chamber",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:optic_flat"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_hr",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "高反镜片",
+    "en": "High reflectors"
+   },
+   "desc": {
+    "zh": "给要用的波段镀高反膜：一种膜只对一种激光有效。",
+    "en": "Coat high reflectors for the band you will use: each coating serves only one laser."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "film_hr_gas",
+      "film_hr_crystal",
+      "film_hr_diode"
+     ],
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:optic_coater"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_titanium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_split",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "分光镜片",
+    "en": "Splitter coatings"
+   },
+   "desc": {
+    "zh": "层数减半就是分光膜，一台激光器靠它喂两个工位。",
+    "en": "Half the layers make a splitter, which lets one laser feed two benches."
+   },
+   "pos": [
+    7,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "film_split_gas",
+      "film_split_crystal",
+      "film_split_diode"
+     ],
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:optic_coater"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_ar",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "增透镜片",
+    "en": "Antireflection"
+   },
+   "desc": {
+    "zh": "光刻镜组里的镜片要镀增透膜，让光少弹回去。",
+    "en": "Lenses in a lithography objective need antireflection coatings so less light bounces back."
+   },
+   "pos": [
+    7,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "lens_ar",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:optic_coater"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_tube",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "封一支放电管",
+    "en": "Seal a gas tube"
+   },
+   "desc": {
+    "zh": "气体激光的增益介质是封在管里的氩气，封死不外排。",
+    "en": "The gas laser lases argon sealed in a tube that never vents."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gas_tube",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:optic_coater"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_crystal",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "长一块钛宝石",
+    "en": "Grow a sapphire"
+   },
+   "desc": {
+    "zh": "氧化铝掺钛在退火窑里长成晶体，晶体激光用它。",
+    "en": "Alumina doped with titanium grows in the lehr into the crystal laser's medium."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "ti_sapphire",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:optic_coater"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_titanium",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_chip",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "二极管芯片",
+    "en": "Diode chips"
+   },
+   "desc": {
+    "zh": "硅片上外延镓做出发光芯片，半导体激光最省料省电。",
+    "en": "Gallium grown on silicon makes emitter chips; the diode laser is the cheapest to run."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "diode_chip",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:optic_coater"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "slice_silicon",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:optic_cavity",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "搭谐振腔",
+    "en": "Build a cavity"
+   },
+   "desc": {
+    "zh": "增益介质配一面高反一面分光，在装配机里调成谐振腔。",
+    "en": "A medium between a high reflector and a splitter becomes a resonator in the assembler."
+   },
+   "pos": [
+    9,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "resonator_gas",
+      "resonator_crystal",
+      "resonator_diode"
+     ],
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:optic_hr",
+    "machine:optic_split"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_first",
+   "chapter": "machine:optics",
+   "title": {
+    "zh": "点亮第一台激光",
+    "en": "First laser"
+   },
+   "desc": {
+    "zh": "激光从正面沿直线射出，按打算走光的方向摆。",
+    "en": "The beam leaves the front in a straight line, so face it where the light should go."
+   },
+   "pos": [
+    10,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "gas_laser",
+      "crystal_laser",
+      "diode_laser"
+     ],
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:optic_cavity"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_cutter",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "厚板切割台",
+    "en": "Cutting bench"
+   },
+   "desc": {
+    "zh": "切厚板要功率：气体激光对路，晶体勉强，半导体切不动。",
+    "en": "Thick plate needs power: the gas laser suits it, the crystal laser manages, the diode cannot."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "laser_cutter",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:laser_first"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_cut_steel",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "切一批钢齿轮",
+    "en": "Cut steel gears"
+   },
+   "desc": {
+    "zh": "一张板顶一个半锭的料，比成型机省三分之一的钢。",
+    "en": "Cutting spends two ingots a gear instead of three, a third less steel than forming."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "gear_steel",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:laser_cutter"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_cut_ti",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "切钛齿轮",
+    "en": "Cut titanium gears"
+   },
+   "desc": {
+    "zh": "钛最值得省：切割台同样两张板出一个齿轮。",
+    "en": "Titanium is the metal worth saving: the bench still takes two plates a gear."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "gear_titanium",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:laser_cut_steel"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "machine:laser_turn",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "让光拐弯",
+    "en": "Turn the beam"
+   },
+   "desc": {
+    "zh": "镜子把光转向自己正面朝的方向，波段不对就直接挡住。",
+    "en": "A mirror sends the beam the way it faces; a mirror of the wrong band just blocks it."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "mirror_gas",
+      "mirror_crystal",
+      "mirror_diode"
+     ],
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:laser_first"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_share",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "一台喂两台",
+    "en": "One laser, two benches"
+   },
+   "desc": {
+    "zh": "分光镜让一半光拐弯，每一路都弱一半多，弱了工位不开工。",
+    "en": "A splitter turns half the light off; each path gets under half and a starved bench stops."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "splitter_gas",
+      "splitter_crystal",
+      "splitter_diode"
+     ],
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:laser_turn"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_isolate",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "隔开振动",
+    "en": "Isolate vibration"
+   },
+   "desc": {
+    "zh": "破碎机和压板机在四格内会震偏光路，挪远或垫在件的正下方。",
+    "en": "Crushers and presses within four blocks shake the path; move them or set a pad directly under."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "isolation_pad",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "machine:laser_turn"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "concrete",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_welder",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "薄件焊接台",
+    "en": "Welding bench"
+   },
+   "desc": {
+    "zh": "焊薄件要能聚焦的晶体激光，别的激光焊出来废件多。",
+    "en": "Thin parts want the focusable crystal laser; others leave more rejects."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "laser_welder",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:laser_first"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_brass",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_pipe",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "焊一批管子",
+    "en": "Welded pipe"
+   },
+   "desc": {
+    "zh": "焊出来的管子比工作台卷的多四分之一，省下黄铜。",
+    "en": "Welded seams give a quarter more pipe per brass plate than the workbench."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "pipe",
+     "count": 64
+    }
+   ],
+   "requires": [
+    "machine:laser_welder"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_brass",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_source_weld",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "不用铂的激光源",
+    "en": "Sources without platinum"
+   },
+   "desc": {
+    "zh": "二极管芯片焊成激光源，省掉铂，给光模块和光子线用。",
+    "en": "Welding diode chips into laser sources spares the platinum for the photonics line."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "laser_source",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:laser_welder",
+    "machine:optic_chip"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_silver",
+     "count": 2
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "machine:laser_marker",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "打标台",
+    "en": "Marking bench"
+   },
+   "desc": {
+    "zh": "打标用半导体激光最合适，耗电最少。",
+    "en": "Marking suits the diode laser and draws the least power."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "laser_marker",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:laser_first"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_cards",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "刻数据卡",
+    "en": "Write data cards"
+   },
+   "desc": {
+    "zh": "打标台直接刻卡，玻璃和铜线都只要工作台的一半。",
+    "en": "The marker writes cards with half the glass and wire a workbench needs."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "data_card",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:laser_marker"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_fine",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "精抛",
+    "en": "Fine polish"
+   },
+   "desc": {
+    "zh": "只有光刻镜组值得精抛，慢得多，也多吃一倍抛光粉。",
+    "en": "Only lithography optics repay a fine polish, which is far slower and uses twice the powder."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fine_blank",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:optic_polisher"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "polishing_powder",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_interf",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "干涉仪",
+    "en": "Interferometer"
+   },
+   "desc": {
+    "zh": "干涉仪要一束光来量面形，哪种激光都行，受振会多出废片。",
+    "en": "The interferometer measures surfaces with any laser; vibration costs it good pieces."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "interferometer",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:laser_fine",
+    "machine:laser_first"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_check",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "检面形",
+    "en": "Check the surfaces"
+   },
+   "desc": {
+    "zh": "精抛片过一遍干涉仪，合格的才能进镜组。",
+    "en": "Fine blanks pass the interferometer before they may go into an objective."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "checked_flat",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:laser_interf"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fine_blank",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_scrap",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "镜片回炉",
+    "en": "Remelt the rejects"
+   },
+   "desc": {
+    "zh": "报废镜片放回退火窑重熔，四份里收回三份。",
+    "en": "Rejected optics go back to the lehr and return three parts in four."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "lens_scrap",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:laser_check"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "optical_blank",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "machine:laser_objective",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "光刻镜组",
+    "en": "A lithography objective"
+   },
+   "desc": {
+    "zh": "检定片、增透片和钛板装成镜组，是做高档光刻机的捷径。",
+    "en": "Checked flats, coated lenses and titanium make an objective, the short way to a better stepper."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "litho_objective",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:laser_check",
+    "machine:optic_ar"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:laser_stepper",
+   "chapter": "machine:laser_work",
+   "title": {
+    "zh": "省钨的光刻机",
+    "en": "A stepper with less tungsten"
+   },
+   "desc": {
+    "zh": "用镜组装六档光刻机，钨板和钨齿轮省下大半。",
+    "en": "A tier six stepper built around the objective needs far less tungsten."
+   },
+   "pos": [
+    5,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "wafer_stepper_t6",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:laser_objective"
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 1
+    }
+   ],
+   "optional": true
+  }
+ ]
+}

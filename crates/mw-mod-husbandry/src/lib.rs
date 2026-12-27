@@ -19,6 +19,7 @@ mod individual;
 mod io;
 mod livestock;
 mod pasture;
+mod pasture_quality;
 mod pasture_save;
 mod persist;
 mod site;

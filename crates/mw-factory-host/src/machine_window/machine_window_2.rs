@@ -74,7 +74,10 @@ impl FactoryState {
             Some(Diagnosis::Unserved) => {
                 let starved = self.cold.reading(pos).filter(|r| r.permille == 0);
                 let cold = starved.and_then(|_| self.cold_note(pos));
-                let (code, part) = cold.unwrap_or_else(|| self.unserved_reason(pos));
+                let (code, part) = match self.beam_reason(pos) {
+                    Some(code) => (code, None),
+                    None => cold.unwrap_or_else(|| self.unserved_reason(pos)),
+                };
                 (WindowState::Idle, code, part, vec![])
             }
         };

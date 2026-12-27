@@ -1,0 +1,36 @@
+{
+ "machines": [
+  {"block": "base:annealing_lehr", "station": "annealing_lehr", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []},
+  {"block": "base:lens_grinder", "station": "lens_grinder", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:lens_polisher", "station": "lens_polisher", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:coating_chamber", "station": "coating_chamber", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:interferometer", "station": "interferometer", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []},
+  {"block": "base:laser_cutter", "station": "laser_cutter", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []},
+  {"block": "base:laser_welder", "station": "laser_welder", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []},
+  {"block": "base:laser_marker", "station": "laser_marker", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []}
+ ],
+ "fluid_recipes": [
+  {"key": "anneal_optical_glass", "station": "annealing_lehr", "items": [["optical_batch", 8]], "inputs": [], "outputs": [], "item_outputs": [["optical_blank", 8]], "time_ms": 48000, "energy": 960},
+  {"key": "remelt_lens_scrap", "station": "annealing_lehr", "items": [["lens_scrap", 8]], "inputs": [], "outputs": [], "item_outputs": [["optical_blank", 6]], "time_ms": 48000, "energy": 960},
+  {"key": "grow_ti_sapphire", "station": "annealing_lehr", "items": [["alumina", 4], ["powder_titanium", 1]], "inputs": [], "outputs": [], "item_outputs": [["ti_sapphire", 2]], "time_ms": 64000, "energy": 1280},
+  {"key": "grind_lens_blank", "station": "lens_grinder", "items": [["optical_blank", 8]], "inputs": [["water", 1000]], "outputs": [["waste_water", 1000]], "item_outputs": [["ground_blank", 8]], "time_ms": 8000, "energy": 160},
+  {"key": "polish_lens", "station": "lens_polisher", "items": [["ground_blank", 8], ["polishing_powder", 1]], "inputs": [["water", 500]], "outputs": [], "item_outputs": [["polished_flat", 8], ["polish_slurry", 4]], "time_ms": 12000, "energy": 240},
+  {"key": "fine_polish_lens", "station": "lens_polisher", "items": [["polished_flat", 8], ["polishing_powder", 2]], "inputs": [["water", 500]], "outputs": [], "item_outputs": [["fine_blank", 8], ["polish_slurry", 4]], "time_ms": 32000, "energy": 640},
+  {"key": "settle_polish_slurry", "station": "lens_polisher", "items": [["polish_slurry", 8]], "inputs": [["water", 500]], "outputs": [["waste_water", 500]], "item_outputs": [["polishing_powder", 2]], "time_ms": 8000, "energy": 160},
+  {"key": "coat_hr_gas", "station": "coating_chamber", "items": [["polished_flat", 8], ["powder_quartz", 2]], "inputs": [["argon", 400]], "outputs": [], "item_outputs": [["film_hr_gas", 8]], "time_ms": 16000, "energy": 320},
+  {"key": "coat_split_gas", "station": "coating_chamber", "items": [["polished_flat", 8], ["powder_quartz", 1]], "inputs": [["argon", 200]], "outputs": [], "item_outputs": [["film_split_gas", 8]], "time_ms": 8000, "energy": 160},
+  {"key": "coat_hr_crystal", "station": "coating_chamber", "items": [["polished_flat", 8], ["powder_quartz", 2], ["powder_titanium", 2]], "inputs": [["argon", 400]], "outputs": [], "item_outputs": [["film_hr_crystal", 8]], "time_ms": 16000, "energy": 320},
+  {"key": "coat_split_crystal", "station": "coating_chamber", "items": [["polished_flat", 8], ["powder_quartz", 1], ["powder_titanium", 1]], "inputs": [["argon", 200]], "outputs": [], "item_outputs": [["film_split_crystal", 8]], "time_ms": 8000, "energy": 160},
+  {"key": "coat_hr_diode", "station": "coating_chamber", "items": [["polished_flat", 8], ["powder_quartz", 4], ["powder_titanium", 4]], "inputs": [["argon", 400]], "outputs": [], "item_outputs": [["film_hr_diode", 8]], "time_ms": 16000, "energy": 320},
+  {"key": "coat_split_diode", "station": "coating_chamber", "items": [["polished_flat", 8], ["powder_quartz", 2], ["powder_titanium", 2]], "inputs": [["argon", 200]], "outputs": [], "item_outputs": [["film_split_diode", 8]], "time_ms": 8000, "energy": 160},
+  {"key": "coat_antireflect", "station": "coating_chamber", "items": [["polished_flat", 8], ["powder_quartz", 4]], "inputs": [["argon", 200]], "outputs": [], "item_outputs": [["lens_ar", 8]], "time_ms": 8000, "energy": 160},
+  {"key": "seal_gas_tube", "station": "coating_chamber", "items": [["optical_blank", 2], ["wire", 4]], "inputs": [["argon", 1000]], "outputs": [], "item_outputs": [["gas_tube", 1]], "time_ms": 12000, "energy": 240},
+  {"key": "epitaxy_diode_chip", "station": "coating_chamber", "items": [["slice_silicon", 2], ["powder_gallium", 1]], "inputs": [["argon", 500]], "outputs": [], "item_outputs": [["diode_chip", 4]], "time_ms": 24000, "energy": 480},
+  {"key": "check_flatness", "station": "interferometer", "items": [["fine_blank", 8]], "inputs": [], "outputs": [], "item_outputs": [["checked_flat", 8]], "time_ms": 12000, "energy": 240},
+  {"key": "cut_steel_gears", "station": "laser_cutter", "items": [["plate_steel", 16]], "inputs": [], "outputs": [], "item_outputs": [["gear_steel", 8]], "time_ms": 8000, "energy": 160},
+  {"key": "cut_titanium_gears", "station": "laser_cutter", "items": [["plate_titanium", 16]], "inputs": [], "outputs": [], "item_outputs": [["gear_titanium", 8]], "time_ms": 12000, "energy": 240},
+  {"key": "weld_brass_pipe", "station": "laser_welder", "items": [["plate_brass", 8]], "inputs": [], "outputs": [], "item_outputs": [["pipe", 20]], "time_ms": 8000, "energy": 160},
+  {"key": "weld_laser_source", "station": "laser_welder", "items": [["diode_chip", 4], ["slice_quartz", 2], ["ingot_silver", 1]], "inputs": [], "outputs": [], "item_outputs": [["laser_source", 8]], "time_ms": 16000, "energy": 320},
+  {"key": "mark_data_card", "station": "laser_marker", "items": [["glass", 4], ["wire", 8]], "inputs": [], "outputs": [], "item_outputs": [["data_card", 8]], "time_ms": 8000, "energy": 160}
+ ]
+}
