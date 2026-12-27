@@ -13,6 +13,8 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 use std::collections::BTreeSet;
 
+mod build;
+
 impl AuthorityState {
     /// 整机缺了一角就整台倒下（清掉剩下的格子，退一份整机）。挖掘会一次拆完所有格子，
     /// 这里接住指令、爆炸等只改到某几格的情况。

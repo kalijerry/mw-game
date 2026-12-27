@@ -46,7 +46,7 @@ mod endgame_drills;
 mod endgame_gravity;
 mod endgame_state;
 mod endgame_victory;
-pub use mw_mod_endgame_site::{FactoryVictory, Medal};
+pub use mw_mod_endgame_site::{FactoryVictory, Medal, WarpMilestones};
 mod face_mark;
 pub mod frequency;
 mod fuel;
@@ -82,16 +82,24 @@ mod recipe_api;
 mod remote_use;
 mod residency;
 mod rigs;
+mod river_store;
 mod rules;
 pub use card::{SideTank, StorageCard};
 pub use docks::DockSpot;
 pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_LABEL_LOOKS};
 pub use mw_filter::SCRIPT_PREFIX;
 pub use mw_logistics::tag_look::TagLook;
+pub use mw_mod_contract::SIGNALS as CONTRACT_SIGNALS;
+pub use mw_mod_contract::{
+    Kind as ContractKind, LotView, OfficeState, OfficeView as ContractView, Sample, SiteState,
+    SiteView as ContractSiteView,
+};
 pub use rules::select_rule;
+mod contract;
 mod datacenter;
 mod highbay;
 mod launch;
+mod railway;
 mod rocket_mark;
 mod save;
 mod seaport;
@@ -149,8 +157,8 @@ pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, 
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NO_HEAT_IDLE,
-    NO_RECIPE_IDLE, SINK_EMPTY_IDLE,
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NIGHT_IDLE,
+    NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, SINK_EMPTY_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;
@@ -170,9 +178,13 @@ pub use mw_mod_factory::{
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
+pub use mw_mod_factory::{parse_rail_line, parse_rail_slot};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
+pub use mw_mod_rail::{
+    Loco, Stall as RailStall, StationView, TrainMark, Wagon, MAX_LINE, MAX_SLOT,
+};
 pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
 pub use output_tally::{MachineOutput, PlantShipment};

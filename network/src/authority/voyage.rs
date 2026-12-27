@@ -194,7 +194,9 @@ fn launch(
             Some(bill) => Some(bill),
             None => {
                 let need = ship.fuel();
-                let text = format!("燃料不够，要 {need} 份（航段燃料 40 份、焦炭 2 份、煤 1 份）");
+                let text = format!(
+                    "燃料不够，要 {need} 份（氙离子罐 160、氪离子罐 80、航段燃料 40、焦炭 2、煤 1）"
+                );
                 return refuse(st, player, text);
             }
         }

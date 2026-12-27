@@ -86,20 +86,34 @@ pub async fn warden_position(rig: &super::Rig, id: u64) -> Result<[Coord; 3]> {
         .context("圣所内找不到原首领")
 }
 
-pub async fn repeat_shards(rig: &super::Rig) -> Result<()> {
-    use super::ENTITY_RIFT_SENTINEL;
+pub async fn repeat_shards(rig: &super::Rig, base: [Coord; 3], fortress: [Coord; 3]) -> Result<()> {
+    use super::{CINDER_RIFT_DIM, ENTITY_RIFT_SENTINEL, ITEM_CRYSTAL_SWORD};
+    use anyhow::Context;
+
     assert_eq!(rig.count_item("echo_shard").await?, 2);
-    // 重启后连续击败两只炽隙守卫，验证世界解锁与可重复掉落。
+    rig.use_block([base[0] + 1, base[1] + 1, base[2]], 2)
+        .await?;
+    rig.join().await?;
+    assert_eq!(rig.client.scope().dim.as_str(), CINDER_RIFT_DIM);
+    rig.select_item(ITEM_CRYSTAL_SWORD).await?;
+    rig.srv("/heal").await?;
+    rig.tp(fortress).await?;
+    // 首战后其余守卫会巡逻，按当前坐标接近，不能把出生点当作命中位置。
     for expected in [3, 4] {
-        let msg = rig
-            .srv(&format!("/summon {ENTITY_RIFT_SENTINEL} 3 65 0 persistent"))
-            .await?;
-        let id = msg.strip_prefix("summoned ").unwrap().parse()?;
-        for _ in 0..4 {
+        let guard = rig.find_actor(fortress, ENTITY_RIFT_SENTINEL).await?;
+        let [x, y, z] = guard.pos_mm.map(|v| v.div_euclid(1_000));
+        rig.tp([x + 4, y, z]).await?;
+        for hit in 1..=4 {
+            rig.srv("/heal").await?;
+            rig.attack(guard.id)
+                .await
+                .with_context(|| format!("第 {expected} 片，第 {hit} 击"))?;
             rig.tick(9)?;
-            rig.attack(id).await?;
         }
         assert_eq!(rig.count_item("echo_shard").await?, expected);
     }
+    rig.tp([2, 41, 0]).await?;
+    rig.use_block([4, 41, 0], 2).await?;
+    rig.join().await?;
     Ok(())
 }

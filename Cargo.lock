@@ -1032,6 +1032,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-contract"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-controller"
 version = "0.2.0"
 dependencies = [
@@ -1174,6 +1182,7 @@ dependencies = [
  "mw-mod-bioprocess",
  "mw-mod-camera",
  "mw-mod-cold",
+ "mw-mod-contract",
  "mw-mod-datacenter",
  "mw-mod-endgame-site",
  "mw-mod-factory",
@@ -1185,6 +1194,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-storage",
@@ -1434,6 +1444,7 @@ dependencies = [
  "mw-industry",
  "mw-items",
  "mw-logistics",
+ "mw-millrace",
  "mw-payload",
  "mw-player",
  "mw-power",
@@ -1518,10 +1529,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-millrace"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-antimatter"
+version = "0.2.0"
+dependencies = [
+ "mw-antimatter",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -1621,6 +1648,18 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-contract"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-contract",
+ "mw-runtime",
+ "mw-world",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1884,6 +1923,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-rail"
+version = "0.2.0"
+dependencies = [
+ "mw-railway",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-reactor"
 version = "0.2.0"
 dependencies = [
@@ -1923,6 +1971,7 @@ dependencies = [
  "mw-gridstore",
  "mw-machine",
  "mw-power",
+ "mw-river",
  "mw-runtime",
  "mw-structure",
  "mw-world",
@@ -2067,6 +2116,7 @@ dependencies = [
  "mw-mod-chronicle",
  "mw-mod-claims",
  "mw-mod-combat",
+ "mw-mod-contract",
  "mw-mod-culture",
  "mw-mod-datacenter",
  "mw-mod-diet",
@@ -2089,6 +2139,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-rail",
  "mw-mod-reactor",
  "mw-mod-research",
  "mw-mod-seaport",
@@ -2264,6 +2315,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-railway"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-reactor"
 version = "0.2.0"
 dependencies = [
@@ -2327,6 +2385,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-river"
+version = "0.2.0"
 
 [[package]]
 name = "mw-ruins"

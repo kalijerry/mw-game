@@ -1,0 +1,5 @@
+{
+ "machines": [
+  {"block": "base:rail_station", "station": "plant_port", "tier": 1, "slots": 1, "width": 1, "input_cap": 1024, "output_cap": 1024, "tanks_in": [32000, 32000], "tanks_out": [32000]}
+ ]
+}

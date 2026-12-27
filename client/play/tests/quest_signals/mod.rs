@@ -2,8 +2,40 @@
 
 const SIGNALS: &[&str] = &[
     "vault:order_done",
+    "contract:signed",
+    "contract:sample",
+    "contract:batch",
+    "contract:swap",
+    "contract:crates",
+    "contract:done:spares_steam",
+    "contract:done:rail_boiler",
+    "contract:done:spares_electric",
+    "contract:done:substation",
+    "contract:done:spares_info",
+    "contract:done:server_hall",
+    "contract:done:smart_line",
+    "contract:phase:mine_rail:1",
+    "contract:phase:mine_rail:2",
+    "contract:phase:mine_rail:3",
+    "contract:done:mine_rail",
+    "contract:phase:harbor:1",
+    "contract:phase:harbor:2",
+    "contract:phase:harbor:3",
+    "contract:done:harbor",
+    "contract:phase:remote_station:1",
+    "contract:phase:remote_station:2",
+    "contract:phase:remote_station:3",
+    "contract:done:remote_station",
+    "contract:phase:sea_bridge:1",
+    "contract:phase:sea_bridge:2",
+    "contract:phase:sea_bridge:3",
+    "contract:done:sea_bridge",
     "gate:segment_checked",
     "gate:trial",
+    "gate:segment_hoisted",
+    "gate:calibrated",
+    "gate:ignited",
+    "gate:voyage",
     "works:order_done",
     "works:bottleneck",
     "supply:landed",
@@ -24,6 +56,10 @@ const SIGNALS: &[&str] = &[
     "vehicle:travel_water",
     "vehicle:travel_air",
     "vehicle:hauled",
+    "rail:hauled",
+    "rail:trip/steam",
+    "rail:trip/diesel",
+    "rail:trip/electric",
     "farm:breed",
     "farm:synth",
     "farm:seed_bank",
@@ -68,6 +104,12 @@ const ROUTE_MODULES: [&str; 10] = [
 fn module_signal(key: &str) -> bool {
     key.strip_prefix("route:module/")
         .is_some_and(|name| ROUTE_MODULES.contains(&name))
+}
+
+/// 按货分开记的铁路运量：`rail:hauled/<物品或流体键>`；键是否存在由任务测试另查。
+fn rail_signal(key: &str) -> bool {
+    key.strip_prefix("rail:hauled/")
+        .is_some_and(|name| !name.is_empty())
 }
 
 /// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
@@ -123,9 +165,16 @@ fn gear_signal(key: &str) -> bool {
 pub(super) fn reported(key: &str) -> bool {
     SIGNALS.contains(&key)
         || trade_signal(key)
+        || rail_signal(key)
         || module_signal(key)
         || built_signal(key)
         || gear_signal(key)
+}
+
+/// 同 [`reported`]，另认按货物分的铁路运量：货得是游戏里有的物品或流体。
+pub(super) fn known(key: &str, goods: [&std::collections::BTreeSet<String>; 2]) -> bool {
+    let hauled = key.strip_prefix("rail:hauled/");
+    hauled.map_or_else(|| reported(key), |g| goods.iter().any(|s| s.contains(g)))
 }
 
 /// 只在固定地图里触发得了的计数不在默认可用名单里。
