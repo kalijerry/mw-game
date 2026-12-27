@@ -1,0 +1,2 @@
+ui.site.row.tether_climbers = Climbers: {v}
+ui.site.row.tether_stations = Passing stations: {v}

@@ -4,3 +4,6 @@ stw_leak_chamber | hull machine tank teal
 stw_heat_chamber | hull machine tank amber
 stw_fit_bay | hull machine pipe teal
 stw_system_bench | hull machine tank slate
+stw_haul_dock | hull machine pipe copper
+stw_wire_dock | hull machine pipe water
+stw_tool_rack | hull machine tank leaf

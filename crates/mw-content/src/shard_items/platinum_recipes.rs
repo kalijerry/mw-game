@@ -34,6 +34,8 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("oxide_praseodymium", "氧化镨", 0x80_b0_70),
     ("oxide_samarium", "氧化钐", 0xe0_c8_b8),
     ("oriented_compact", "取向磁坯", 0x68_68_74),
+    ("magnet_flake", "磁钢速凝片", 0x80_80_8c),
+    ("magnet_powder", "磁钢粉", 0x58_58_60),
     ("magnet_samarium", "钐铁磁钢", 0x78_70_60),
     ("magnetic_bearing", "磁悬浮轴承", 0x90_a8_c0),
     ("linear_motor", "直线电机", 0xc8_8a_58),
@@ -84,6 +86,14 @@ const RECIPES: &[Row] = &[
         "press",
         ("oriented_compact", 6),
         &[("magnet_blank", 4), ("oxide_praseodymium", 1)],
+        8000,
+    ),
+    // 速凝、氢碎出来的细粉晶粒齐，压型出坯更多（化工控制器两步见 magnet_powder.json）。
+    (
+        "orient_powder",
+        "press",
+        ("oriented_compact", 8),
+        &[("magnet_powder", 4), ("oxide_praseodymium", 1)],
         8000,
     ),
     (

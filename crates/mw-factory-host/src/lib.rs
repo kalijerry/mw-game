@@ -42,6 +42,7 @@ mod docks;
 mod domains;
 mod drive;
 mod drive_chests;
+mod endgame_dense_works;
 mod endgame_drain;
 mod endgame_drills;
 mod endgame_gravity;
@@ -67,6 +68,7 @@ mod modules;
 mod monitor;
 mod motion;
 mod mover;
+mod oilfield;
 mod optics_host;
 mod outage;
 mod output_tally;
@@ -102,6 +104,7 @@ pub use mw_mod_contract::{
     Kind as ContractKind, LotView, OfficeState, OfficeView as ContractView, Sample, SiteState,
     SiteView as ContractSiteView,
 };
+pub use oilfield::OIL_SHORT;
 pub use rules::select_rule;
 mod contract;
 mod datacenter;
@@ -183,6 +186,7 @@ pub use mw_machine::{press_line, Dropped, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_datacenter::Tally as HallTally;
 pub use mw_mod_decay::Milestones as HotMilestones;
+pub use mw_mod_dense::{self as dense_works, DenseDone};
 pub use mw_mod_factory::{
     bay_item, faces_item, filter_item, lane_item, launch_item, list_item, parse_bay, parse_lane,
     parse_launch, parse_recipe, parse_rule, recipe_item, rule_item, switch_item, use_notice_code,
@@ -209,6 +213,7 @@ pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::{is_plant_piece, plant_flows, plant_makes, plant_names, plant_steps, PlantStep};
 mod demand_work;
 pub use demand_work::{all_work, Work};
+pub use mw_mod_tether::MAX_CLIMBERS;
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
 pub use radio_host::{cavity_below, RADIO_BUTTONS};
 pub use rocket_mark::{RocketAct, RocketMark, ROCKET_BASE};

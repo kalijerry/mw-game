@@ -214,11 +214,15 @@ impl Bot {
                 if self.game.pick_far(eye_now, dir_now, 5.0) != Some([base.x, base.y, base.z]) {
                     break;
                 }
-                self.tick(FrameInput {
-                    mouse_delta,
-                    use_pressed: true,
-                    ..FrameInput::default()
-                });
+                // 蹲下眼睛变低是慢慢过渡的，先蹲稳再按。
+                let mut press = FrameInput::default();
+                press.movement.sneak = self.sneaking;
+                for _ in 0..if self.sneaking { 6 } else { 0 } {
+                    self.tick(press);
+                }
+                press.mouse_delta = mouse_delta;
+                press.use_pressed = true;
+                self.tick(press);
                 self.settle();
                 // 流水退走也会让这格变样，要真放上了东西才算。
                 let now = self.name(at);

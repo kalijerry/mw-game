@@ -22,11 +22,12 @@ pub const STAGE: &str = "base:dilution_stage";
 pub const MOUNT: &str = "base:chip_mount";
 /// 电磁屏蔽板。
 pub const SHIELD: &str = "base:mu_panel";
-/// 会吵到芯片的大电机、起重机和压缩机。
-const NOISY: [&str; 12] = [
+/// 会吵到芯片的大电机、起重机、压缩机和强磁场。
+const NOISY: [&str; 13] = [
     "base:plant_pump",
     "base:press_pump",
     "base:dense_compressor",
+    "base:constraint_furnace",
     "base:cask_crane_t6",
     "base:quay_crane_t4",
     "base:stacker_crane_t4",

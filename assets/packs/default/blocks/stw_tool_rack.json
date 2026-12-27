@@ -1,0 +1,13 @@
+{
+  "base:stw_tool_rack": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top",
+      "front": "tech_hull_machine_tank_leaf",
+      "side": "tech_hull_machine_tank_leaf",
+      "up": "tech_hull_top"
+    },
+    "model": "faces",
+    "rig": "stw_tool_rack"
+  }
+}

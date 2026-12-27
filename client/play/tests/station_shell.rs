@@ -56,21 +56,50 @@ fn a_leaking_shell_returns_to_the_line() {
 /// 通用内装舱比任何一型专用内装都费料，换来四型都能用。
 #[test]
 fn the_general_bay_trades_material_for_flexibility() {
+    for part in ["pipe_run", "equipment_rack", "trim_panel"] {
+        assert!(needs("general_kit", part) > needs("lean_kit", part));
+    }
+    for module in MODULES {
+        // 专用路线：专用内装舱在联试台上直接装成这一型。
+        assert_eq!(needs(module, "lean_bay"), 1);
+    }
+}
+
+/// 内装要三种机器人接力：配料、拧紧、布线，缺一道到不了成舱；工时一比三比二。
+#[test]
+fn outfitting_passes_through_three_robot_docks() {
     let book = mw_play::station_book().expect("工序资料");
-    let needs = |out: &str, part: &str| {
+    let step = |out: &str| {
         let recipe = book
             .fluids()
             .iter()
             .find(|r| r.items_out.iter().any(|o| o.0 == out))
             .unwrap_or_else(|| panic!("没有产出 {out} 的工序"));
-        let found = recipe.items_in.iter().find(|i| i.0 == part);
-        found.unwrap_or_else(|| panic!("{out} 不用 {part}")).1
+        (recipe.station.as_str(), recipe.time_ms)
     };
-    for module in MODULES {
-        // 专用路线：热验舱壳在联试台上直接装成这一型。
-        assert_eq!(needs(module, "heat_shell"), 1);
-        for part in ["pipe_run", "equipment_rack", "trim_panel"] {
-            assert!(needs("general_bay", part) > needs(module, part), "{module}");
-        }
+    for (kit, bolted, bay) in [
+        ("general_kit", "bolted_general", "general_bay"),
+        ("lean_kit", "bolted_lean", "lean_bay"),
+    ] {
+        let (haul, fasten, wire) = (step(kit), step(bolted), step(bay));
+        assert_eq!(
+            [haul.0, fasten.0, wire.0],
+            ["stw_haul_dock", "stw_fit_bay", "stw_wire_dock"]
+        );
+        assert_eq!((fasten.1, wire.1), (haul.1 * 3, haul.1 * 2));
+        assert_eq!(needs(bolted, kit), 1);
+        assert_eq!(needs(bay, bolted), 1);
     }
+}
+
+/// 产出 `out` 的那道工序要几个 `part`。
+fn needs(out: &str, part: &str) -> u32 {
+    let book = mw_play::station_book().expect("工序资料");
+    let recipe = book
+        .fluids()
+        .iter()
+        .find(|r| r.items_out.iter().any(|o| o.0 == out))
+        .unwrap_or_else(|| panic!("没有产出 {out} 的工序"));
+    let found = recipe.items_in.iter().find(|i| i.0 == part);
+    found.unwrap_or_else(|| panic!("{out} 不用 {part}")).1
 }

@@ -1,0 +1,4 @@
+# 油田地面集输设备。
+oil_gathering_station | hull port ring amber
+oil_pump_station | hull control press amber
+water_injection_station | hull machine drop frost

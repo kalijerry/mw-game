@@ -119,6 +119,7 @@ impl FactoryState {
         self.save_extraction(store, failed);
         self.save_hot_line(store, failed);
         self.save_quantum(store, failed);
+        self.save_dense_works(store, failed);
         self.save_warp_gate(store, failed);
         self.save_radio(store, failed);
     }
@@ -138,6 +139,7 @@ impl FactoryState {
             || self.press_gravity(p, key)
             || self.press_hot_line(p, key)
             || self.press_quantum(p, key)
+            || self.press_dense_works(p, key)
             || self.press_works(p, key)
             || self.press_radio(p, key)
             || self.press_contract(p, key)
@@ -157,6 +159,7 @@ impl FactoryState {
         self.gravity_pressable(p, key)
             || self.hot_line_pressable(p, key)
             || self.quantum_pressable(p, key)
+            || self.dense_works_pressable(p, key)
             || self.works_pressable(p, key)
             || self.radio_pressable(p, key)
             || self.contract_pressable(p, key)

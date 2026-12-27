@@ -113,6 +113,8 @@ mod tests {
             .map(|i| &i["key"])
             .collect();
         assert_eq!(keys, ["a", "b", "c"]);
+        // 有的检查按行找条目，排版要和主表一致。
+        assert!(icons_json(&dir).unwrap().contains("\n      \"key\": \"b\""));
         fs::write(dir.join("models/icons/a.json"), r#"{"key":"a"}"#).unwrap();
         assert!(icons_json(&dir)
             .unwrap_err()

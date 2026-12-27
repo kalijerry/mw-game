@@ -22,6 +22,8 @@ pub struct Rules {
     pub chain_mining: bool,
     /// 交流母线不按长度降容，见 `mw_power::convert::AcRule`。
     pub flat_busbars: bool,
+    /// 油井不接集油站、不配注水站也不减产，见 `mw_fluidfield::gathering`。
+    pub free_gathering: bool,
 }
 
 pub(super) const LIGHT_JSON: &str = include_str!("../../data/editions/light/edition.json");

@@ -4,13 +4,16 @@
 //! 四型舱段共用壁板和对接环焊成的舱壳，各型的专用件和装配仍在 `orbit_station_items.rs`。
 //! 试压和热试验按固定比例出问题件：漏的找漏点，热裂的直接标出，都补焊后从试压重来。
 //!
+//! 内装由三种机器人分工：搬运坞配料、内装台拧紧、布线坞接线，三道工时一比三比二，
+//! 坞按这个比例摆才不空等；坞挨着充电换具架快四分之一。
+//!
 //! 内装两条路：通用内装舱用料多，先联试好放着，四型装配随时取用；专用内装省料，
 //! 在联试台上照一种舱型直接装成，中途改不了型。
 
 use crate::whole_machines::{Entry, Good, Topic, Use};
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 5] = [
+const MACHINES: [Entry; 8] = [
     (
         "stw_ring_welder",
         "舱段环焊机",
@@ -43,7 +46,7 @@ const MACHINES: [Entry; 5] = [
         "内装台",
         &[
             ("plate_titanium", 24),
-            ("actuator_t6", 4),
+            ("robot_fastener", 1),
             ("control_board_t6", 1),
         ],
     ),
@@ -56,10 +59,37 @@ const MACHINES: [Entry; 5] = [
             ("control_board_t6", 2),
         ],
     ),
+    (
+        "stw_haul_dock",
+        "搬运机器人坞",
+        &[
+            ("plate_titanium", 16),
+            ("robot_carrier", 1),
+            ("control_board_t6", 1),
+        ],
+    ),
+    (
+        "stw_wire_dock",
+        "布线机器人坞",
+        &[
+            ("plate_titanium", 16),
+            ("robot_wirer", 1),
+            ("control_board_t6", 1),
+        ],
+    ),
+    (
+        "stw_tool_rack",
+        "充电换具架",
+        &[
+            ("plate_titanium", 8),
+            ("battery_pack_t2", 2),
+            ("drive_t6", 1),
+        ],
+    ),
 ];
 
-/// 壁板、舱壳和内装的各个状态。
-const GOODS: [Good; 12] = [
+/// 壁板、舱壳、内装和机器人班组的各件。
+const GOODS: [Good; 19] = [
     ("station_panel", "舱段壁板", 0xb8_c4_d0),
     ("welded_shell", "环焊舱壳", 0x98_a4_b4),
     ("tight_shell", "气密舱壳", 0x78_b0_c8),
@@ -72,9 +102,16 @@ const GOODS: [Good; 12] = [
     ("trim_scrap", "内饰边角料", 0x98_90_78),
     ("general_bay", "通用内装舱", 0x88_a8_78),
     ("proven_bay", "联试合格舱", 0x60_b8_88),
+    ("general_kit", "通用内装配料盘", 0x90_a0_60),
+    ("lean_kit", "专用内装配料盘", 0xb8_a0_60),
+    ("bolted_general", "通用拧固舱", 0x70_90_a8),
+    ("bolted_lean", "专用拧固舱", 0x90_80_b0),
+    ("lean_bay", "专用内装舱", 0xa8_b8_90),
+    ("robot_fastener", "拧紧机器人", 0xe0_80_40),
+    ("robot_wirer", "布线机器人", 0x50_a0_d0),
 ];
 
-const USES: [Use; 4] = [
+const USES: [Use; 6] = [
     (
         "station_panel",
         ("station_panel", 1),
@@ -98,6 +135,26 @@ const USES: [Use; 4] = [
         "trim_panel",
         ("trim_panel", 1),
         &[("plate_aluminum", 1), ("plate_rubber", 2)],
+    ),
+    (
+        "robot_fastener",
+        ("robot_fastener", 1),
+        &[
+            ("joint_module", 4),
+            ("gear_ground", 4),
+            ("shaft_tempered", 2),
+            ("ic_g2_prime", 1),
+        ],
+    ),
+    (
+        "robot_wirer",
+        ("robot_wirer", 1),
+        &[
+            ("joint_module", 3),
+            ("shaft_tempered", 2),
+            ("ic_g2_prime", 2),
+            ("wire_gold", 4),
+        ],
     ),
 ];
 

@@ -1819,6 +1819,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-enchant",
+ "mw-gear",
  "mw-items",
  "mw-mod-containers",
  "mw-mod-diet",
@@ -2284,6 +2285,7 @@ dependencies = [
  "mw-decay",
  "mw-endgame",
  "mw-filter",
+ "mw-fluidfield",
  "mw-gridstore",
  "mw-instrument",
  "mw-isotope",
@@ -2298,6 +2300,7 @@ dependencies = [
  "mw-mod-contract",
  "mw-mod-datacenter",
  "mw-mod-decay",
+ "mw-mod-dense",
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
@@ -2858,6 +2861,17 @@ name = "mw-mod-decay"
 version = "0.2.0"
 dependencies = [
  "mw-decay",
+ "mw-machine",
+ "mw-power",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-dense"
+version = "0.2.0"
+dependencies = [
+ "mw-endgame",
  "mw-machine",
  "mw-power",
  "mw-runtime",
@@ -3429,6 +3443,7 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-datacenter",
  "mw-mod-decay",
+ "mw-mod-dense",
  "mw-mod-diet",
  "mw-mod-economy",
  "mw-mod-endgame",
