@@ -105,6 +105,7 @@ impl FactoryState {
             });
         self.star_forges.relink(factory);
         self.press_lines.apply(factory, world, events);
+        self.extraction.apply(world, events);
         self.rigs.apply(factory, world, events);
         self.optics.apply(factory, world, events);
         self.cold.apply(factory, world, events);
@@ -160,6 +161,7 @@ impl FactoryState {
         mut phase: impl FnMut(&'static str) + Send,
     ) -> Result<(), String> {
         self.sliced(dt_ms, |state, mut ms| loop {
+            state.hold_extraction();
             let held = ms.min(state.apply_haste()).min(state.apply_cold());
             let part = held.min(state.apply_park());
             state.step(part, pool, &mut phase)?;

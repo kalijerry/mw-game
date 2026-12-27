@@ -26,6 +26,8 @@ pub const COKE_CHEM_JSON: &str = include_str!("../data/coke_chem.json");
 pub const TIMBER_CHEM_JSON: &str = include_str!("../data/timber_chem.json");
 /// 冷却水与制冷的机器和工序。
 pub const COLD_CHEM_JSON: &str = include_str!("../data/cold_chem.json");
+/// 多级萃取线。
+pub const EXTRACTION_CHEM_JSON: &str = include_str!("../data/extraction_chem.json");
 /// 化合物半导体与射频的机器和工序。
 pub const RF_CHEM_JSON: &str = include_str!("../data/rf_chem.json");
 
@@ -186,6 +188,10 @@ impl Content {
             serde_json::from_str(TIMBER_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(timber.machines);
         d.fluid_recipes.extend(timber.fluid_recipes);
+        let extraction: Tier1 =
+            serde_json::from_str(EXTRACTION_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.machines.extend(extraction.machines);
+        d.fluid_recipes.extend(extraction.fluid_recipes);
         let sea: Tier1 = serde_json::from_str(crate::shard_items::seawater_recipes::json())
             .map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(sea.machines);

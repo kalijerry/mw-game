@@ -1029,6 +1029,7 @@ name = "mw-content"
 version = "0.2.0"
 dependencies = [
  "mw-diet",
+ "mw-extraction",
  "mw-items",
  "mw-machine",
  "mw-power",
@@ -1171,6 +1172,10 @@ dependencies = [
  "mw-world",
  "mw-worldgen",
 ]
+
+[[package]]
+name = "mw-extraction"
+version = "0.2.0"
 
 [[package]]
 name = "mw-factory-host"
