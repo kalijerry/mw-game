@@ -68,7 +68,8 @@ impl AuthorityState {
             have(protect::GAUGE),
             have(protect::HOMING),
         );
-        let shelter = self.in_dim(&dim, |st| sheltered(st, feet))?;
+        let shelter = self.outpost_shelters(dim.as_str(), feet)
+            || self.in_dim(&dim, |st| sheltered(st, feet))?;
         let place = if shelter {
             Place::Shelter
         } else {

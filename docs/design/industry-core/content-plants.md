@@ -429,11 +429,13 @@
 
 ## 39 增材车间
 
-智能时代的车间。进料是海绵钛、高温合金锭、铝锭、氩气和氮气。金属先雾化成粉，筛成细粉和粗粉：细粉打内部流道，粗粉打得快。打印坯经热等静压闭合孔洞，再做断层扫描，扫描良率看开工时的洁净度，废件回炉。打印用保守参数，还没接工艺窗口。设备和料登记在 `crates/mw-content/src/additive_items.rs`，工序在 `crates/mw-factory-host/src/plants/additive.rs`。数值都是暂定。
+智能时代的车间。进料是海绵钛、高温合金锭、铝锭、氩气和氮气。金属先雾化成粉，筛成细粉和粗粉：细粉打内部流道，粗粉打得快。打印坯经热等静压闭合孔洞，再做断层扫描，扫描良率看开工时的洁净度，废件回炉。打印用保守参数，还没接工艺窗口。车间有整座厂房图纸（`additive_shop`）。设备和料登记在 `crates/mw-content/src/additive_items.rs`，工序在 `crates/mw-factory-host/src/plants/additive.rs`。数值都是暂定。
 
 布局规则：筛分机、回收筛和掺混机是粉尘工位，雾化塔和热等静压炉是热源。粉尘工位主格离任何热源主格的水平距离（两个方向取大的）不到 10 格就停机，终端报“粉末工位离熔炼和热压设备太近”。规则在 `crates/mw-mod-plant`。
 
-用处：扫描台出的叶片就是涂层燃机叶片；喷注器让火箭发动机省一半钛板和铜板；换热芯做裂变堆热均衡块；一体关节壳让关节模组不再要减速器；补件打印机直接出钛齿轮。原来的做法都不变。一体件没有单独的损坏和维修规则。
+用处：扫描台出的叶片就是涂层燃机叶片；喷注器让火箭发动机省一半钛板和铜板；换热芯做裂变堆热均衡块；一体关节壳让关节模组不再要减速器；补件打印机直接出钛齿轮。原来的做法都不变。
+
+整体叶轮与维修：整体高温合金叶轮和装配的高温合金叶轮在大型汽轮机里性能一样，省掉叶片和逐级轮芯。这两种叶轮磨到寿命、换上备件时，旧件退回控制器出料格；出料格满着就先不换。装配叶轮换两片叶片修好，整体叶轮只能拆了回炉成 4 块高温合金锭。喷注器、换热芯和关节壳做进别的部件后不磨损，没有维修规则。
 
 - 增材车间终端（`plant_terminal_additive`）：围合厂房的终端，洁净达标就开工。
 - 钛气雾化塔（`am_atomizer_ti`）：厂房内热源设备，海绵钛在氩气里雾化成粉。
@@ -462,8 +464,11 @@
 - 换热器断层扫描台（`am_scan_exchanger`）：厂房内设备，断层扫描出换热芯。
 - 关节壳断层扫描台（`am_scan_shell`）：厂房内设备，断层扫描出关节壳。
 - 惰性气体手套箱（`am_inert_station`）：筛分机和掺混机旁的手套箱模块。
+- 整体叶轮打印机（`am_print_blisk`）：厂房内设备，细粉打整只叶轮坯。
+- 叶轮热等静压炉（`am_hip_blisk`）：厂房内热源设备，叶轮坯热等静压。
+- 叶轮断层扫描台（`am_scan_blisk`）：厂房内设备，断层扫描出整体叶轮。
 
-厂内流转的料：钛雾化粉（`am_raw_ti`）、镍合金雾化粉（`am_raw_ni`）、铝雾化粉（`am_raw_al`）、钛细粉（`am_fine_ti`）、镍合金细粉（`am_fine_ni`）、铝细粉（`am_fine_al`）、钛粗粉（`am_coarse_ti`）、镍合金粗粉（`am_coarse_ni`）、铝粗粉（`am_coarse_al`）、用过的钛粉（`am_used_ti`）、用过的镍合金粉（`am_used_ni`）、掺旧镍合金粉（`am_aged_ni`）、叶片打印坯（`am_green_blade`）、喷注器打印坯（`am_green_injector`）、换热器打印坯（`am_green_exchanger`）、关节壳打印坯（`am_green_shell`）、致密叶片坯（`am_dense_blade`）、致密喷注器坯（`am_dense_injector`）、致密换热器坯（`am_dense_exchanger`）、致密关节壳坯（`am_dense_shell`）、打印喷注器（`am_injector`）、微通道换热芯（`am_exchanger`）、一体化关节壳（`am_joint_shell`）。
+厂内流转的料：钛雾化粉（`am_raw_ti`）、镍合金雾化粉（`am_raw_ni`）、铝雾化粉（`am_raw_al`）、钛细粉（`am_fine_ti`）、镍合金细粉（`am_fine_ni`）、铝细粉（`am_fine_al`）、钛粗粉（`am_coarse_ti`）、镍合金粗粉（`am_coarse_ni`）、铝粗粉（`am_coarse_al`）、用过的钛粉（`am_used_ti`）、用过的镍合金粉（`am_used_ni`）、掺旧镍合金粉（`am_aged_ni`）、叶片打印坯（`am_green_blade`）、喷注器打印坯（`am_green_injector`）、换热器打印坯（`am_green_exchanger`）、关节壳打印坯（`am_green_shell`）、致密叶片坯（`am_dense_blade`）、致密喷注器坯（`am_dense_injector`）、致密换热器坯（`am_dense_exchanger`）、致密关节壳坯（`am_dense_shell`）、打印喷注器（`am_injector`）、微通道换热芯（`am_exchanger`）、一体化关节壳（`am_joint_shell`）、叶轮打印坯（`am_green_blisk`）、致密叶轮坯（`am_dense_blisk`）、整体高温合金叶轮（`turbine_rotor_blisk`）、磨损的高温合金叶轮（`turbine_rotor_superalloy_worn`）、磨损的整体叶轮（`turbine_rotor_blisk_worn`）。
 ## 束流大厅
 
 粒子束给几样现有用途各开一条更好的路。设备登记在 `crates/mw-content/src/beam_items.rs`，规则在 `mw-beam`（束流怎么算）和 `mw-mod-beam`（沿方块追线），四种终端的工序在 `crates/mw-factory-host/src/plants/beam.rs`。数值都是暂定。
@@ -475,3 +480,37 @@
 - 右键离子源能看每个终端收没收到束和原因。
 - 还没做：靶件活化和衰减池，预制图纸。
 
+## 40 焊接厂
+
+电气时代的厂。备坡口、做焊条焊丝焊剂和保护气、预热、施焊、焊后热处理、探伤、刨开补焊。走哪条路决定焊缝放行到哪一级：冷焊只能抽检当普通构件；厚板预热、热处理、超声全检出一级承压焊缝件；薄板用气保焊和着色探伤；管道用氩弧焊和射线探伤。抽检快，全检慢且会退回次品。次品数是固定比例，不掷骰子。焊缝没热处理时超声台不收。
+
+布局规则：铣边机、埋弧焊机和超声扫查轨是长件工位，要排成一条直线；射线探伤室和别的工位之间至少空 4 格，否则停着并报原因。规则在 `crates/mw-mod-plant`。
+
+用处：高压锅炉、减温减压阀组、蒸汽烘房和火箭贮箱各多一条省料做法，原做法保留。设备和料登记在 `crates/mw-content/src/welding_items.rs`。数值都是暂定。
+
+- 焊接厂终端（`plant_terminal_welding`）：围合厂房的终端。
+- 坡口铣边机（`weld_bevel_mill_t4`）：长件工位，给厚板铣坡口。
+- 下料剪板机（`weld_shear_t4`）：剪薄板料。
+- 管口坡口机（`weld_pipe_beveler_t4`）：给不锈钢板和管车对口坡口。
+- 焊条压涂机（`weld_coater_t4`）：钢条外压药皮。
+- 焊条烘干箱（`weld_oven_t4`）：烘干焊条。
+- 焊丝拉拔机（`weld_wire_drawer_t4`）：拉焊丝。
+- 焊剂配料机（`weld_flux_mixer_t4`）：炉渣配石灰石和砂做焊剂。
+- 二氧化碳发生器（`weld_co2_t4`）：烧焦炭出二氧化碳。
+- 焊条头回收炉（`weld_stub_t4`）：焊条头回炉。
+- 预热炉（`weld_preheat_t4`）：厚板焊前预热。
+- 手工电弧焊台（`weld_arc_t4`）：手工电弧焊预热过的厚板。
+- 冷焊工位（`weld_arc_cold_t4`）：不预热直接焊。
+- 埋弧焊机（`weld_saw_t4`）：长件工位，埋弧焊长直缝。
+- 气保焊台（`weld_mig_t4`）：气保焊薄板。
+- 氩弧管焊机（`weld_tig_t4`）：氩弧焊管道。
+- 焊后热处理炉（`weld_anneal_t4`）：焊后热处理。
+- 焊缝抽检台（`weld_sample_t4`）：冷焊件抽检放行。
+- 着色探伤台（`weld_dye_t4`）：着色查薄板表面。
+- 超声扫查轨（`weld_ut_t4`）：长件工位，超声查厚焊缝。
+- 射线探伤室（`weld_rt_t4`）：射线查环焊缝，要隔开。
+- 厚焊缝刨补台（`weld_repair_thick_t4`）：厚焊缝刨开补焊。
+- 薄板补焊台（`weld_repair_thin_t4`）：薄焊缝打磨补焊。
+- 管口返修机（`weld_repair_pipe_t4`）：管口返修。
+
+厂内流转的料：湿药皮焊条（`electrode_wet`）、药皮焊条（`stick_electrode`）、焊条头（`electrode_stub`）、焊丝（`welding_wire`）、埋弧焊剂（`saw_flux`）、薄板坡口件（`prep_plate`）、厚板坡口件（`prep_thick`）、管口坡口件（`prep_pipe`）、预热坡口件（`prep_hot`）、待检薄板焊缝（`weld_plate`）、冷焊焊缝（`weld_rough`）、待热处理厚焊缝（`weld_thick_hot`）、待检厚焊缝（`weld_thick`）、待检环焊缝（`weld_pipe`）、带缺陷薄焊缝（`flawed_plate_weld`）、带缺陷厚焊缝（`flawed_thick_weld`）、带缺陷环焊缝（`flawed_pipe_weld`）、普通焊接构件（`welded_member`）、合格薄板焊件（`sound_plate`）、一级承压焊缝件（`pressure_weld`）、合格环焊管段（`sound_pipe`）。

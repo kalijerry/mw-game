@@ -5,6 +5,7 @@
 //! `ui.site.act.print_<id>`。图纸只管厂房本身，墙外的管线、货柜和电源由玩家自己接。
 //! `mw-showcase` 的样板厂房照同一份图纸搭，所以每张图纸都有一座真在运转的实物。
 
+mod additive;
 mod alum_hall;
 mod alum_shop;
 mod battery;
