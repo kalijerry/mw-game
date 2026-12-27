@@ -1520,7 +1520,13 @@
    "width": 1,
    "input_cap": 64,
    "output_cap": 64
-  }
+  },
+  {"block":"base:plasma_tank","station":"plasma_tank","tier":5,"slots":1,"width":1,"input_cap":0,"output_cap":0,"tanks_in":[16000],"tanks_out":[16000]},
+  {"block":"base:plasma_condenser","station":"plasma_condenser","tier":5,"slots":1,"width":1,"input_cap":0,"output_cap":0,"tanks_in":[16000],"tanks_out":[16000]},
+  {"block":"base:plasma_vaporizer","station":"plasma_vaporizer","tier":5,"slots":1,"width":1,"input_cap":0,"output_cap":0,"tanks_in":[16000],"tanks_out":[16000]},
+  {"block":"base:catalyst_tank","station":"catalyst_tank","tier":5,"slots":1,"width":1,"input_cap":0,"output_cap":0,"tanks_in":[16000],"tanks_out":[16000]},
+  {"block":"base:catalyst_drain_valve","station":"catalyst_drain_valve","tier":5,"slots":1,"width":1,"input_cap":0,"output_cap":0,"tanks_in":[16000],"tanks_out":[16000]},
+  {"block":"base:star_forge_final_bay","station":"star_forge_final_bay","tier":5,"slots":1,"width":1,"input_cap":0,"output_cap":0,"tanks_in":[16000],"tanks_out":[16000]}
  ],
  "fluid_recipes": [
   {
@@ -1861,6 +1867,18 @@
    ],
    "time_ms": 1000,
    "energy": 40
-  }
+  },
+  {"key":"plasma_tank_hot_plasma","station":"plasma_tank","inputs":[["hot_plasma",100]],"outputs":[["hot_plasma",100]],"time_ms":100,"energy":1},
+  {"key":"plasma_tank_cooled_plasma","station":"plasma_tank","inputs":[["cooled_plasma",100]],"outputs":[["cooled_plasma",100]],"time_ms":100,"energy":1},
+  {"key":"plasma_condenser_hot_plasma","station":"plasma_condenser","inputs":[["hot_plasma",100]],"outputs":[["cooled_plasma",100]],"time_ms":100,"energy":1},
+  {"key":"plasma_vaporizer_cooled_plasma","station":"plasma_vaporizer","inputs":[["cooled_plasma",100]],"outputs":[["hot_plasma",100]],"time_ms":100,"energy":1},
+  {"key":"catalyst_tank_catalyst_fluid_t6","station":"catalyst_tank","inputs":[["catalyst_fluid_t6",100]],"outputs":[["catalyst_fluid_t6",100]],"time_ms":100,"energy":1},
+  {"key":"catalyst_tank_catalyst_fluid_t7","station":"catalyst_tank","inputs":[["catalyst_fluid_t7",100]],"outputs":[["catalyst_fluid_t7",100]],"time_ms":100,"energy":1},
+  {"key":"catalyst_drain_valve_catalyst_residue_t6","station":"catalyst_drain_valve","inputs":[["catalyst_residue_t6",100]],"outputs":[["catalyst_residue_t6",100]],"time_ms":100,"energy":1},
+  {"key":"catalyst_drain_valve_catalyst_residue_t7","station":"catalyst_drain_valve","inputs":[["catalyst_residue_t7",100]],"outputs":[["catalyst_residue_t7",100]],"time_ms":100,"energy":1},
+  {"key":"catalyst_drain_valve_poisoned_catalyst_t7","station":"catalyst_drain_valve","inputs":[["poisoned_catalyst_t7",100]],"outputs":[["catalyst_residue_t7",80]],"time_ms":1000,"energy":50},
+  {"key":"star_forge_final_bay_catalyst_residue_t7","station":"star_forge_final_bay","inputs":[["catalyst_residue_t7",100]],"outputs":[["catalyst_fluid_t7",100]],"time_ms":100,"energy":1},
+  {"key":"activate_t4","station":"catalyst_brewer","inputs":[["water",1000]],"items":[["catalyst_precursor_t4",2]],"outputs":[["catalyst_fluid_t6",500]],"time_ms":5000,"energy":200},
+  {"key":"activate_t5","station":"catalyst_brewer","inputs":[["water",1000]],"items":[["catalyst_precursor_t5",1]],"outputs":[["catalyst_fluid_t6",750]],"time_ms":5000,"energy":200}
  ]
 }
