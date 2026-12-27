@@ -82,6 +82,16 @@ impl DataSite {
         }
     }
 
+    /// 再认一种按普通机柜算的方块。
+    pub fn also_rack(mut self, blocks: &dyn BlockRegistry, rack: &str) -> Self {
+        if let Some(first) = blocks.lookup(&format!("base:{rack}")) {
+            let n = blocks.state(first).map_or(1, |s| s.kind.variants());
+            let ids = (0..n).map(|i| BlockId(first.0 + u32::from(i)));
+            self.rack_ids.extend(ids);
+        }
+        self
+    }
+
     /// 跟着世界事件记下放置和拆除。
     pub fn apply(&mut self, events: &[WorldEvent]) {
         for event in events {

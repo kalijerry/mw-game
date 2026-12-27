@@ -1,6 +1,10 @@
 {
  "names": {
   "asphalt": "沥青料",
+  "asphalt_road": "沥青路面",
+  "modified_road": "改性沥青路面",
+  "ion_cell_krypton": "氪离子燃料罐",
+  "ion_cell_xenon": "氙离子燃料罐",
   "naphthalene": "萘",
   "waterproof_felt": "防水卷材"
  },

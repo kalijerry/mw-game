@@ -958,8 +958,8 @@
     "en": "Silicon plates"
    },
    "desc": {
-    "zh": "沙子进熔炉就能烧，处理器每块都要垫一片。",
-    "en": "Smelt sand. Every processor takes one."
+    "zh": "两份沙子配一份煤或木炭，在熔炉的两个原料格里烧。只放沙子出的是玻璃。处理器每块都要垫一片。",
+    "en": "Put two sand and one coal or charcoal in the two furnace inputs. Sand alone makes glass. Every processor takes one."
    },
    "pos": [
     10,

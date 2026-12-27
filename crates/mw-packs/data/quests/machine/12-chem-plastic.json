@@ -145,39 +145,6 @@
    ]
   },
   {
-   "id": "machine:pl_pe",
-   "chapter": "machine:chem_plastic",
-   "title": {
-    "zh": "聚合乙烯",
-    "en": "Polyethylene"
-   },
-   "desc": {
-    "zh": "乙烯加少量氢聚合成聚乙烯熔体，趁热浇铸。",
-    "en": "Ethylene with a little hydrogen becomes polyethylene melt, cast while hot."
-   },
-   "pos": [
-    3,
-    2
-   ],
-   "tasks": [
-    {
-     "type": "signal",
-     "key": "made_fluid:polyethylene_melt",
-     "count": 4000
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "iron_plate",
-     "count": 8
-    }
-   ],
-   "requires": [
-    "machine:pl_ethylene"
-   ]
-  },
-  {
    "id": "machine:pl_sheet",
    "chapter": "machine:chem_plastic",
    "title": {
@@ -206,9 +173,7 @@
      "count": 16
     }
    ],
-   "requires": [
-    "machine:pl_pe"
-   ]
+   "requires": ["machine:pl_ethylene"]
   },
   {
    "id": "machine:pl_sheet_supply",
@@ -537,9 +502,7 @@
      "count": 8
     }
    ],
-   "requires": [
-    "machine:pl_pe"
-   ]
+   "requires": ["machine:pl_ethylene"]
   },
   {
    "id": "machine:pl_film",
@@ -637,9 +600,7 @@
      "count": 8
     }
    ],
-   "requires": [
-    "machine:pl_pe"
-   ]
+   "requires": ["machine:pl_ethylene"]
   },
   {
    "id": "machine:pl_pipe",

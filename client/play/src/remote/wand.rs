@@ -1,9 +1,10 @@
-//! 联机拿谐导棒、棒头或预设卡右键：充谐、装棒头、修补、预设卡点机械臂。交服务端结算。
+//! 联机拿谐导棒、棒头、预设卡或整体搬迁器右键：充谐、装棒头、修补、点机械臂、搬机器。交服务端结算。
 
 use super::RemoteCmd;
 use crate::game::VoxelGame;
 use crate::survival::Survival;
 use mw_player::Hit;
+use mw_sandbox::mover;
 use mw_sandbox::wand::{is_wand_item, wand, Focus};
 use mw_world::{BlockPos, BlockRegistry};
 
@@ -32,6 +33,32 @@ impl VoxelGame {
             self.push_remote_use(RemoteCmd::ToolUse {
                 pos: [pos.x, pos.y, pos.z],
             });
+            return true;
+        }
+        // 整体搬迁器：装着机器时点哪一面就放到哪一面外；空着时点能打开的设备是整台拿走。
+        if mover::is_mover(key) {
+            let cmd = if mover::load(s.items, held).is_some() {
+                let Some(face) = crate::game_edit::face_of(hit.normal) else {
+                    return false;
+                };
+                RemoteCmd::Bucket {
+                    pos: hit.cell.to_array(),
+                    face,
+                }
+            } else {
+                let takes = !def.name.starts_with("base:chest")
+                    && !def.name.starts_with("base:furnace")
+                    && self
+                        .block(pos)
+                        .is_some_and(|id| self.registry.is_usable(id));
+                if !takes {
+                    return false;
+                }
+                RemoteCmd::ToolUse {
+                    pos: [pos.x, pos.y, pos.z],
+                }
+            };
+            self.push_remote_use(cmd);
             return true;
         }
         if !is_wand_item(key) {

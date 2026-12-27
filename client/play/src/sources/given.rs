@@ -31,11 +31,15 @@ given! {
     "ingot_steel" Plant "steelworks";
     "wafer_g2" Plant "wafer_stepper_t5"; "wafer_g3" Plant "wafer_stepper_t6"; "wafer_g4" Plant "wafer_stepper_t7";
     "medal_warp_gate" Interact "warp_gate";
+    "mine_rail_crate" Plant "contract"; "harbor_crate" Plant "contract";
+    "remote_station_crate" Plant "contract"; "sea_bridge_crate" Plant "contract";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
     "leach_residue" Plant "culture_vat";
     "copper_busbar" Plant "copperworks"; "profile_aluminum" Plant "alumworks";
     "substrate_glass" Plant "glassworks"; "server_node" Plant "datacenter"; "server_node_optical" Plant "datacenter";
+    "industrial_strain" Plant "bio"; "crude_enzyme" Plant "bio"; "enzyme_prep" Plant "bio"; "dead_cells" Plant "bio";
+    "seeded_scaffold" Plant "bio"; "raw_tissue" Plant "bio"; "mature_tissue" Plant "bio"; "neural_tissue" Plant "bio";
     "robot_builder" Plant "robot"; "robot_carrier" Plant "robot";
     "rocket_carrier" Plant "rocket";
     "conductive_filler" Plant "nano"; "graphene_sheet" Plant "nano"; "nanotube_filament" Plant "nano";

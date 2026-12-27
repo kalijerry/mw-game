@@ -17,6 +17,7 @@ pub(crate) fn world_tool_kind(kind: ItemTool) -> WorldTool {
         ItemTool::Shovel => WorldTool::Shovel,
         ItemTool::Shears => WorldTool::Shears,
         ItemTool::Mattock => WorldTool::Mattock,
+        ItemTool::Multi => WorldTool::Multi,
     }
 }
 

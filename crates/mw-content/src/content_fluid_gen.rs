@@ -16,6 +16,9 @@ impl Content {
         self.liquids
             .iter()
             .for_each(|&b| factory.power.register_liquid(b));
+        for &(b, lined) in &self.races {
+            factory.power.register_race(b, lined);
+        }
         for &b in &self.heat_sources {
             factory.power.register_heat(b);
         }
@@ -31,6 +34,9 @@ impl Content {
         // 水车、风轮和畜力转盘没接线时直接带动挨着的一台机器。
         for (b, k) in &self.generators {
             use FreeModel::{Flow, Harness, Wind};
+            if k.free == Some(FreeModel::Race) {
+                factory.cables.register_shaft_engine(*b);
+            }
             if matches!(k.free, Some(Flow { .. } | Wind | Harness)) {
                 factory.cables.register_direct_drive(*b);
             }
@@ -127,6 +133,7 @@ pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, Conten
         None if text == "sun" => FreeModel::Sun,
         None if text == "wind" => FreeModel::Wind,
         None if text == "harness" => FreeModel::Harness,
+        None if text == "race" => FreeModel::Race,
         None if text == "constant" => FreeModel::Constant,
         None if text == "recover" => FreeModel::Recover,
         Some(("tide", rest)) => {
