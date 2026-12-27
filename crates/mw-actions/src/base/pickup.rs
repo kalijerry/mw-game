@@ -43,10 +43,20 @@ pub(crate) fn check_player(
 ) -> Result<Part, Reject> {
     let pile = views.drops.get(drop_id).ok_or(Reject::Missing)?;
     let feet = views.feet(player).ok_or(Reject::Missing)?;
-    // 磁引铭刻放大拾取半径。
-    let magnet = views.player.core(player).map_or(0, |c| {
+    let reg = views.player.registry();
+    let item = reg.id(&pile.key.item);
+    let core = views.player.core(player);
+    // 背包的拾取筛选升级：名单不放行的留在地上。
+    if let (Some(c), Some(item)) = (core, item) {
+        if !c.active().pickup_allows(reg, item) {
+            return Err(Reject::Invalid("背包的拾取筛选不收这种物品"));
+        }
+    }
+    // 磁引铭刻和磁吸升级放大拾取半径。
+    let magnet = core.map_or(0, |c| {
         let inv = c.active();
-        inv.max_magnet_radius(views.player.registry(), false, [false; 4])
+        let worn = inv.max_magnet_radius(reg, false, [false; 4]);
+        worn.max(inv.pack_magnet(reg, item))
     });
     if magnet > 0 {
         check_within(feet, pile.pos, f32::from(magnet).max(PICKUP_REACH))?;
