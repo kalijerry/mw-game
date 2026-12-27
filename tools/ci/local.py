@@ -23,6 +23,10 @@ SMALL = 6  # 包里总共就这么几个测试时全跑。
 RARE = 10  # 出现在超过这么多个测试里的名字太常见，说明不了相关。
 # 改动会经由这两个包进到游戏和服务端，别的包改了公开名字时也到这里找测试。
 HOSTS = ("mw-play", "mw-network")
+# 按文件名对不上的固定搭配：(包名, 改到的路径, 要跑的测试)。
+ALWAYS = (
+    ("mw-factory-host", ("src/plants/", "src/hall_print/"), "hall_print"),
+)
 PUBLIC = re.compile(r"^[+-]\s*pub(?:\([^)]*\))?\s+(?:const\s+|async\s+|unsafe\s+)*(?:fn|struct|enum|trait|const|static|type)\s+(\w+)")
 
 
@@ -115,6 +119,9 @@ def plan(files, names, known, root=ROOT, everything=False):
                 picked |= set(texts)
             elif source or not mine:
                 picked |= set(related(texts, modules, names)[:LIMIT])
+        for owner, parts, test in ALWAYS:
+            if owner == package and test in texts and any(p in f for f in mine for p in parts):
+                picked.add(test)
         if picked:
             result.setdefault(basic.workspace_of(folder), []).append((package, sorted(picked)))
     return result

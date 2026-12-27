@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 
 import local  # noqa: E402
+from local import SMALL  # noqa: E402
 
 KNOWN = {"mw-play": ("client/play", set()), "mw-toy": ("crates/mw-toy", set())}
 
@@ -47,6 +48,14 @@ class Plan(unittest.TestCase):
     def test_changed_tests_and_helpers_run(self):
         picked = self.plan(["client/play/tests/kit/mod.rs", "client/play/tests/other_3.rs"])
         self.assertEqual(picked["mw-play"], ["other_3", "uses_kit"])
+
+    def test_hall_registration_always_runs_the_print_test(self):
+        for name in ["hall_print"] + [f"other_{i}" for i in range(SMALL)]:
+            self.write(f"crates/mw-factory-host/tests/{name}.rs", "")
+        known = {"mw-factory-host": ("crates/mw-factory-host", set())}
+        for path in ("src/plants/toy.rs", "src/hall_print/toy.rs"):
+            found = local.plan([f"crates/mw-factory-host/{path}"], set(), known, self.root)
+            self.assertEqual(found["root"], [("mw-factory-host", ["hall_print"])])
 
     def test_docs_only_change_runs_nothing(self):
         self.assertEqual(self.plan(["docs/a.png"]), {})

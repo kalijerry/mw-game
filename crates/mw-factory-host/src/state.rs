@@ -93,6 +93,8 @@ pub struct FactoryState {
     pub quantum: mw_mod_quantum::QuantumSite,
     /// 压板线：排成线的压板机整批压。
     pub press_lines: mw_mod_machine::PressLineSite,
+    /// 多级萃取线接了几级。
+    pub extraction: mw_mod_machine::ExtractionSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
     pub rigs: mw_mod_machine::RigSite,
     /// 激光光路：照到哪个工位、精度多少。
@@ -218,6 +220,7 @@ impl FactoryState {
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
         let launch = crate::launch::Launch::new(registry, industry.items());
         let rail = crate::railway::Rail::new(registry, &industry);
+        let extraction = mw_mod_machine::ExtractionSite::new(registry, industry.items())?;
         let tether = crate::tether::Tether::new(registry, industry.items());
         let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
@@ -266,6 +269,7 @@ impl FactoryState {
                 hot_line,
                 quantum,
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
+                extraction,
                 rigs: crate::rigs::site(registry),
                 cold: mw_mod_cold::ColdSite::new(registry),
                 radio: mw_mod_machine::RadioSite::new(registry),

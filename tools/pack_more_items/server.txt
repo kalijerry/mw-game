@@ -1,0 +1,8 @@
+mlb_4
+mlb_8
+memory_stick
+psu_module
+cold_plate
+server_mainboard
+server_bare
+server_reject

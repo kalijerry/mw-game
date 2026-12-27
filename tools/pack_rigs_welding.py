@@ -117,6 +117,17 @@ def xray_room():
     return made((5, 4, 4), solids, *moving(tube, (1, 0, 0), 14, 16), group([box(36, 60, 30, 44, 62, 34, "red", glow=True)], when=RUN))
 
 
+def film_room():
+    """A lead-lined booth with a film belt round the pipe, a tube on a side arm and a developing tank. 5 x 4 x 4."""
+    solids = [box(6, 4, 8, 74, 56, 11, "graphite"), box(6, 4, 53, 74, 56, 56, "graphite"), box(71, 4, 11, 74, 56, 53, "graphite"),
+              box(9, 4, 11, 71, 10, 53, "gray"), box(9, 52, 11, 71, 56, 53, "graphite"), box(22, 10, 26, 64, 18, 38, "steel"),
+              drum("x", (0, 24, 32), 5, (18, 68), "bright", sides=12), drum("x", (0, 24, 32), 6, (40, 48), "soot", sides=12),
+              box(10, 10, 14, 22, 24, 24, "white"), box(11, 23, 15, 21, 24.6, 23, "water"), box(34, 56, 28, 46, 60, 36, "hazard"), *console(20, 26, 58)]
+    tube = [box(40, 38, 26, 48, 50, 38, "white"), drum("y", (44, 0, 32), 3, (32, 38), "gray", sides=10)]
+    strips = [box(a, 26, 18.5, a + 3, 34, 19.5, "graphite") for a in (11, 15, 19)]
+    return made((5, 4, 4), solids, group(tube), *moving(strips, (0, 1, 0), -6, 12), group([box(36, 60, 30, 44, 62, 34, "red", glow=True)], when=RUN))
+
+
 def screen():
     """A free-standing lead shield on feet. 1 x 3 x 3."""
     solids = [box(5, 4, 4, 11, 44, 44, "graphite"), *[box(4, y, 4, 12, y + 2, 44, "steel_rivet") for y in (14, 30, 42)], box(1, 4, 8, 15, 6, 12, "steel"), box(1, 4, 36, 15, 6, 40, "steel")]
@@ -128,7 +139,7 @@ BLOCKS_AT = {"weld_bevel_mill_t4": mill, "weld_shear_t4": shear, "weld_pipe_beve
              "weld_stub_t4": oven(3, 4, 34, "hot"), "weld_preheat_t4": oven(5, 3, 26, "ember"), "weld_anneal_t4": oven(6, 4, 40, "hot"),
              "weld_arc_t4": welder(3, 3, 1, None, 14), "weld_arc_cold_t4": welder(3, 2, 1, None, 14), "weld_saw_t4": welder(8, 3, 3, "lamp_amber", 80),
              "weld_mig_t4": welder(4, 3, 1, "green", 30), "weld_tig_t4": welder(4, 3, 2, "cyan", 24), "weld_sample_t4": bench("lamp_amber"),
-             "weld_dye_t4": bench("red"), "weld_ut_t4": scanner, "weld_rt_t4": xray_room, "weld_lead_screen": screen,
+             "weld_dye_t4": bench("red"), "weld_ut_t4": scanner, "weld_rt_t4": xray_room, "weld_film_t4": film_room, "weld_lead_screen": screen,
              "weld_repair_thick_t4": welder(4, 3, 2, None, 26), "weld_repair_thin_t4": welder(3, 3, 1, "green", 14),
              "weld_repair_pipe_t4": welder(3, 2, 1, "cyan", 14)}
 # 别的主题已经用了 weld_saw，埋弧焊机的造型另起名字。
