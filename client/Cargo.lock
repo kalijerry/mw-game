@@ -1893,11 +1893,14 @@ dependencies = [
  "glam 0.29.3",
  "mw-items",
  "mw-local-host",
+ "mw-net",
  "mw-net-glue",
+ "mw-packs",
  "mw-play",
  "mw-player",
  "mw-stream",
  "mw-world",
+ "serde_json",
 ]
 
 [[package]]

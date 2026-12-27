@@ -235,13 +235,17 @@ impl FactoryHost {
         mw_packs::arm_card(self.state.sites.as_ref()?.sim(), pos)
     }
 
-    /// 站点按钮的任务信号和现有成功次数，见 [`mw_packs::quests::press_tally`]。
-    pub(in crate::authority) fn press_tally(
+    /// 站点上可记任务的累计数：按按钮时看仪式次数，放材料时（`button` 为空）看工程单。
+    pub(in crate::authority) fn quest_tally(
         &self,
         pos: [Coord; 3],
-        button: &str,
+        button: Option<&str>,
     ) -> Option<(String, u64)> {
-        mw_packs::quests::press_tally(self.state.sites.as_ref()?.sim(), pos, button)
+        let sim = self.state.sites.as_ref()?.sim();
+        match button {
+            Some(button) => mw_packs::quests::press_tally(sim, pos, button),
+            None => mw_packs::quests::order_tally(sim, pos),
+        }
     }
 
     /// `pos` 处充谐台上的四种基谐；那里不是充谐台为 `None`。

@@ -85,7 +85,7 @@ impl mw_factory_host::WorldAccess for Circle {
 fn only_a_rite_that_goes_through_raises_the_quest_tally() {
     let (mut host, _) = host_with_block("base:ritual_altar");
     let at = [TERMINAL.x, TERMINAL.y, TERMINAL.z];
-    let tally = |host: &FactoryHost| host.press_tally(at, "rite_calm").expect("祭台有次数");
+    let tally = |host: &FactoryHost| host.quest_tally(at, Some("rite_calm")).expect("祭台有次数");
     assert_eq!(tally(&host), ("magic:rite_calm".to_owned(), 0));
     // 没有法阵也没有供奉物：按钮按得下去，仪式不成。
     run(&mut host, Kind::Configure, "site:rite_calm", 1);
@@ -98,7 +98,7 @@ fn only_a_rite_that_goes_through_raises_the_quest_tally() {
     }
     run(&mut host, Kind::Configure, "site:rite_calm", 1);
     assert_eq!(tally(&host).1, 1);
-    let wet = host.press_tally(at, "rite_irrigate").map(|t| t.0);
+    let wet = host.quest_tally(at, Some("rite_irrigate")).map(|t| t.0);
     assert_eq!(wet.as_deref(), Some("magic:rite_wet"));
-    assert_eq!(host.press_tally(at, "power_on"), None);
+    assert_eq!(host.quest_tally(at, Some("power_on")), None);
 }

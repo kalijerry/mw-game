@@ -228,6 +228,9 @@ pub(in crate::authority) fn feed(
         combat.owners.insert(actor_id, player);
         // 驯服后不再自己游走，位置只随主人。
         st.wildlife.freeze(actor_id);
+        if !was_tamed {
+            crate::authority::quest::watch::signal(st, player, "combat:hound_tamed", 1);
+        }
     }
     let _ = st.chat.tell(player, text);
     Ok(receipt)
