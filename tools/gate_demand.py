@@ -15,10 +15,10 @@ import sys
 
 import gate_demand_model as model
 import gate_demand_report as report
+from lang_tables import read_lang
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs/design/content/volume/demand.md"
-LANG = ROOT / "assets/packs/default/lang/zh_cn.txt"
 
 # 点火：门体四段、核心、燃料，以及吊装和校准缺了就停的吊机与冷源（四个方位各一）。
 GATE = {
@@ -38,7 +38,7 @@ SCALES = (("每种一台", None), ("按 4 台配平", 4), ("整厂（按 16 台�
 
 
 def fluid_names():
-    text = LANG.read_text(encoding="utf-8")
+    text = read_lang("zh_cn")
     found = re.findall(r"^play\.fluid\.(\w+) = (.+)$", text, re.M)
     return {f"fluid:{key}": value.strip() for key, value in found}
 

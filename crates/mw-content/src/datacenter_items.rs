@@ -3,9 +3,11 @@
 use crate::whole_machines::{parts, parts_t6, Entry, Good, Topic};
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 9] = [
+const MACHINES: [Entry; 11] = [
     ("plant_terminal_data", "数据中心终端", &parts(16, 8, 6)),
-    ("dc_bench_t6", "服务器装配台", &parts_t6(24, 8, 4)),
+    ("dc_bench_t5", "服务器装配台", &parts(24, 8, 4)),
+    ("dc_bench_t6", "高速服务器装配台", &parts_t6(24, 8, 4)),
+    ("dc_burnin_t5", "整机老化架", &parts(24, 8, 4)),
     ("dc_rack_t6", "服务器机柜", &parts_t6(16, 2, 1)),
     ("dc_bench_optical", "光模块装配台", &parts_t6(24, 8, 8)),
     ("dc_rack_optical", "光互连机柜", &parts_t6(16, 8, 8)),

@@ -15,6 +15,8 @@ use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod inverters;
+mod readout;
+pub use readout::Cooling;
 #[cfg(test)]
 mod tests;
 
@@ -37,6 +39,8 @@ pub enum ConverterBlock {
 pub(super) struct Converters {
     kinds: BTreeMap<BlockId, ConverterBlock>,
     at: BTreeMap<BlockPos, ConverterBlock>,
+    /// 每座逆变站上次算到的接线板数。
+    served: BTreeMap<BlockPos, usize>,
 }
 
 impl Converters {
@@ -210,6 +214,11 @@ fn root(parent: &mut [usize], mut n: usize) -> usize {
 }
 
 impl CableMap {
+    /// `pos` 处变流柜或逆变站的散热读数。
+    pub fn cooling_at(&self, pos: BlockPos) -> Option<Cooling> {
+        self.converters.readout(pos)
+    }
+
     /// Turn the length derating of alternating busbars off or back on.
     pub fn set_flat_busbars(&mut self, flat: bool) {
         self.layout = None;

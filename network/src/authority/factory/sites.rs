@@ -24,6 +24,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
     if let Some(sites) = &mut state.sites {
         sites.set_world_sites(packs.world_sites);
         sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
+        sites.watch_stock::<mw_packs::net_lab::Lab>(mw_packs::net_lab::ID);
         sites.set_resolver(super::domain::site_button);
         sites.watch_stock::<mw_packs::PuzzleView>(mw_packs::PUZZLE_ID);
         {

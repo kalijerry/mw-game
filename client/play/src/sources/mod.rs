@@ -7,6 +7,7 @@ mod given;
 mod infusion;
 mod kitchen;
 mod loot;
+mod net_lab;
 mod orbit;
 
 pub use given::given_sources;
@@ -47,6 +48,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     orbit::add(&mut b);
     infusion::add(&mut b);
     garden::add(&mut b);
+    net_lab::add(&mut b);
     themes(&mut b);
     for tier in 1..=7 {
         b.add(
