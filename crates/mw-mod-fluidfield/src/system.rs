@@ -208,7 +208,7 @@ impl System for Wells {
         }
         now_ms.checked_add(CYCLE_MS).ok_or("抽取时间越界")?;
         self.advance(dt);
-        let amount = self.extract(pos, &field, wanted);
+        let amount = self.extract(pos, &field, wanted, 100);
         self.total_drawn_ml = self.total_drawn_ml.saturating_add(u64::from(amount));
         self.queued.push(FluidDrawn {
             field: field.id,
