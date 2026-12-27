@@ -1,7 +1,7 @@
 //! 结构限额与名字检查，三种写法共用。
 
-use crate::{Error, Program, Stmt, MAX_DEPTH, MAX_LABEL, MAX_STATEMENTS, MAX_TRIGGERS};
-use mw_filter::{Join, Rule, MAX_CARDS};
+use crate::{Check, Error, Program, Stmt, MAX_DEPTH, MAX_LABEL, MAX_STATEMENTS, MAX_TRIGGERS};
+use mw_filter::{Cond, Join, Mode, Rule, MAX_CARDS};
 
 fn label(name: &str) -> Result<(), Error> {
     let bad = |c: char| c.is_whitespace() || c.is_control() || "\",，、\\#".contains(c);
@@ -28,6 +28,23 @@ fn rule(rule: &Rule) -> Result<(), Error> {
     Ok(())
 }
 
+fn level(level: u8) -> Result<(), Error> {
+    if level > 15 {
+        return Err(Error::new(0, "信号强度是 0 到 15"));
+    }
+    Ok(())
+}
+
+fn condition(check: &Check) -> Result<(), Error> {
+    match check {
+        Check::Stock {
+            labels: l, filter, ..
+        } => labels(l).and_then(|()| rule(filter)),
+        Check::Stalled { labels: l, .. } => labels(l),
+        Check::Signal { level: n, .. } => level(*n),
+    }
+}
+
 fn body(list: &[Stmt], depth: usize, count: &mut usize) -> Result<(), Error> {
     for stmt in list {
         *count += 1;
@@ -47,11 +64,22 @@ fn body(list: &[Stmt], depth: usize, count: &mut usize) -> Result<(), Error> {
                 if depth >= MAX_DEPTH {
                     return Err(Error::new(0, format!("条件嵌套超过 {MAX_DEPTH} 层")));
                 }
-                labels(&i.labels)?;
-                rule(&i.filter)?;
+                condition(&i.check)?;
                 body(&i.then, depth + 1, count)?;
                 body(&i.other, depth + 1, count)?;
             }
+            Stmt::Switch { labels: l, .. } | Stmt::Feed(l) => labels(l)?,
+            Stmt::Restock { item, upto } => {
+                rule(item)?;
+                let single = item.mode == Mode::White && item.cards.len() == 1;
+                if !single || item.cards[0].not || !matches!(item.cards[0].cond, Cond::Item(_)) {
+                    return Err(Error::new(0, "补单只能指一种物品"));
+                }
+                if *upto == 0 {
+                    return Err(Error::new(0, "补到数量要大于 0"));
+                }
+            }
+            Stmt::Emit(n) => level(*n)?,
         }
     }
     Ok(())

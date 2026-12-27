@@ -16,6 +16,7 @@ pub(crate) fn world_tool_kind(kind: ItemTool) -> WorldTool {
         ItemTool::Axe => WorldTool::Axe,
         ItemTool::Shovel => WorldTool::Shovel,
         ItemTool::Shears => WorldTool::Shears,
+        ItemTool::Mattock => WorldTool::Mattock,
     }
 }
 
@@ -28,7 +29,7 @@ pub(crate) fn same_kind(have: ItemTool, need: WorldTool) -> bool {
 /// 权威手持物对应的挖掘工具参数；空手或手持非工具返回 `None`。
 pub(crate) fn held_mining_tool(views: &BaseViews<'_>, player: u64) -> Option<MiningTool> {
     let reg = views.player.registry();
-    let spec = views.held(player).and_then(|s| reg.get(s.item).tool)?;
+    let spec = views.held(player).and_then(|s| reg.tool_spec(s))?;
     Some(MiningTool {
         kind: world_tool_kind(spec.kind),
         tier: spec.tier,

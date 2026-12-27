@@ -70,3 +70,19 @@ impl Headless {
         Ok(ids.iter().map(|id| progress.rounds(id)).collect())
     }
 }
+
+/// 虚拟时钟下隔多少游戏毫秒取一次画面，和会话在一倍速下的同步间隔相同。
+const VIEW_EVERY_MS: u64 = 250;
+
+impl Headless {
+    /// 虚拟时钟下按游戏时间取生物和背包等画面。会话自己按墙钟每 250 毫秒取一次，世界跑得比
+    /// 墙钟快时，看到的会是好几秒前的：对着早已没了的怪挥剑，背包也是旧的。
+    pub(super) fn sync_views(&self) {
+        let now = self.session.virtual_clock_ms().unwrap_or(0);
+        if now % VIEW_EVERY_MS < self.virtual_tick_ms {
+            let done = self.session.sync_wildlife_now();
+            // 丢了回话也不能把代玩卡死。
+            let _ = done.recv_timeout(std::time::Duration::from_secs(5));
+        }
+    }
+}

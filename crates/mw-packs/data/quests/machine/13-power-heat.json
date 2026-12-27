@@ -212,8 +212,8 @@
         "en": "Gas generator"
       },
       "desc": {
-        "zh": "烧轻质气或燃料油，把石油线的副产变成电。同样一份燃料油发的电是轻质气的两倍。",
-        "en": "Burns light gas or fuel oil, turning oil by-products into power. Fuel oil carries twice the energy of light gas."
+        "zh": "烧轻质气或燃料油，把石油线的副产变成电。燃料油能量是轻质气的两倍；排出的废气可以接去再烧一次蒸汽。",
+        "en": "Burns light gas or fuel oil from the oil line. Fuel oil carries twice the energy, and the exhaust can raise steam again."
       },
       "pos": [
         2,
@@ -278,15 +278,16 @@
         "en": "Oil-fired boiler"
       },
       "desc": {
-        "zh": "用燃料油烧蒸汽，可以全程走管道，不用往炉里送煤。",
-        "en": "Raises steam on fuel oil, fully piped, with no solid fuel handling."
+        "zh": "烧燃料油，也能拿燃气发电机的废气烧汽。废气接过来就是联合循环，同样的燃料多出一份电。",
+        "en": "Runs on fuel oil or on gas generator exhaust. Pipe the exhaust in for a combined cycle: more power from the same fuel."
       },
       "pos": [
         3,
         0
       ],
       "requires": [
-        "machine:steam_engine"
+        "machine:steam_engine",
+        "machine:gas_generator"
       ],
       "tasks": [
         {

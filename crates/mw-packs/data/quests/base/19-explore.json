@@ -1,0 +1,434 @@
+{
+ "chapters": [
+  {
+   "id": "base:explore",
+   "title": {
+    "zh": "探索与远行",
+    "en": "Exploration"
+   },
+   "group": {
+    "zh": "底座",
+    "en": "Base"
+   },
+   "icon": "boat",
+   "order": 40
+  }
+ ],
+ "quests": [
+  {
+   "id": "base:sand_clay",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "河滩取料",
+    "en": "Riverbank"
+   },
+   "desc": {
+    "zh": "沿河找黏土和沙砾，烧砖和铺路都从这里来。",
+    "en": "Follow rivers for clay and gravel to fire bricks and lay paths."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "clay",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "gravel",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:limestone",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "石灰岩与砂岩",
+    "en": "Limestone and sandstone"
+   },
+   "desc": {
+    "zh": "换地层换墙面，顺路记下各种岩层在哪。",
+    "en": "Each stratum is another wall stone; note where they lie."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "limestone",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "sandstone",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:woods",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "三种以上的木头",
+    "en": "Other woods"
+   },
+   "desc": {
+    "zh": "桦、松、红杉颜色各异，带回树种扩建时有得选。",
+    "en": "Birch, pine and redwood give building tones worth bringing home."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "log_birch"
+    },
+    {
+     "type": "have",
+     "item": "log_pine"
+    },
+    {
+     "type": "have",
+     "item": "log_redwood"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 24
+    }
+   ]
+  },
+  {
+   "id": "base:boat",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "船",
+    "en": "Boat"
+   },
+   "desc": {
+    "zh": "沿水路比翻山快，去远处群系前先造一条。",
+    "en": "Water routes beat climbing; build one before heading far."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "boat"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:ice",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "浮冰与蓝冰",
+    "en": "Packed and blue ice"
+   },
+   "desc": {
+    "zh": "往寒地走带回冷料，给冰盒和低温用途备着。",
+    "en": "Bring cold stock home from the frozen biomes."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "base:boat"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "ice",
+      "pack_ice",
+      "blue_ice"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 15
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:hive",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "野蜂巢",
+    "en": "Wild hive"
+   },
+   "desc": {
+    "zh": "不同群系蜂巢不同，带回来是蜂场育种的起点。",
+    "en": "Each biome has its own hive; they seed bee breeding later."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "wild_hive_field",
+      "wild_hive_shade",
+      "wild_hive_frost",
+      "wild_hive_marsh",
+      "wild_hive_deep"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 15
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:specialty",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "上交地区特产",
+    "en": "Local specialties"
+   },
+   "desc": {
+    "zh": "红晶、树脂藤、霜苔各守一方，交样本到公库。",
+    "en": "Red crystal, resin vine and frost moss each keep to their land; bank samples."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "base:boat"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "specialty_red_crystal",
+      "specialty_resin_vine",
+      "specialty_frost_moss"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "id": "base:quartz",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "石英",
+    "en": "Quartz"
+   },
+   "desc": {
+    "zh": "铭刻台和后面的电子件都要石英，见到就收。",
+    "en": "Inscription and later electronics need quartz, so collect it."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "requires": [
+    "base:iron_pick"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "quartz",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "base:quartz_stock",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "石英储备",
+    "en": "Quartz reserve"
+   },
+   "desc": {
+    "zh": "定期交石英入库，别人做电子件时不用现挖。",
+    "en": "Keep a shared quartz stock so others need not mine it fresh."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "base:quartz"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "quartz",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 8
+    }
+   ],
+   "optional": true,
+   "repeat_ms": 1200000
+  },
+  {
+   "id": "base:sulfur",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "硫",
+    "en": "Sulfur"
+   },
+   "desc": {
+    "zh": "炸药原料，火山和深层附近找黄色矿块。",
+    "en": "The explosive ingredient; look for yellow ore near volcanic ground."
+   },
+   "pos": [
+    0,
+    6
+   ],
+   "requires": [
+    "base:iron_pick"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sulfur",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:tnt",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "布置炸药",
+    "en": "Set a charge"
+   },
+   "desc": {
+    "zh": "开大坑比镐快得多，放远一点别炸到家和箱子。",
+    "en": "Faster than picks for big cuts; keep it away from home."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "base:sulfur"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tnt"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:volcanic",
+   "chapter": "base:explore",
+   "title": {
+    "zh": "火山玻璃",
+    "en": "Volcanic glass"
+   },
+   "desc": {
+    "zh": "火山地带的硬料，顺路带走做装饰和防爆墙。",
+    "en": "Hard stone from volcanic ground, good for tough walls."
+   },
+   "pos": [
+    0,
+    7
+   ],
+   "requires": [
+    "base:iron_pick"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "volcanic_glass",
+      "cooled_basalt"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 15
+    }
+   ],
+   "optional": true
+  }
+ ]
+}

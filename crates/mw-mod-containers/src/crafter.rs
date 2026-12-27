@@ -2,6 +2,7 @@
 //!
 //! 容器共 10 格：前 9 格是 3×3 合成格，最后一格放成品。合成格里摆出的样子就是配方：
 //! 只有每个非空格都至少两件时才动手，做完每格至少留一件做样子，漏斗往里补料时认得该补哪格。
+//! 合成手具只需一件，每做一份扣一点耐久，用坏后那一格空出来，要再放一把。
 
 use crate::hopper::HopperWorld;
 use mw_items::{Grid, ItemRegistry, ItemStack, RecipeRegistry};
@@ -25,7 +26,7 @@ pub fn craft(
     }
     let mut grid = Grid::new(3, 3);
     for (i, s) in slots.iter().take(CRAFTER_OUTPUT).enumerate() {
-        if s.is_some_and(|s| s.count < 2) {
+        if s.is_some_and(|s| s.count < 2 && !items.is_grid_tool(s.item)) {
             return false;
         }
         grid.cells.set(i, *s);
@@ -43,7 +44,7 @@ pub fn craft(
     }
     slots[CRAFTER_OUTPUT] = Some(made.with_count(held + made.count));
     for slot in slots.iter_mut().take(CRAFTER_OUTPUT) {
-        *slot = slot.map(|s| s.with_count(s.count - 1));
+        *slot = slot.and_then(|s| items.after_craft(s));
     }
     true
 }
@@ -101,5 +102,35 @@ mod tests {
         assert!(craft(&mut slots, &items, &recipes));
         assert_eq!(slots[4].map(|s| s.count), Some(1));
         assert!(!craft(&mut slots, &items, &recipes), "只剩样子");
+    }
+
+    #[test]
+    fn a_grid_tool_stays_in_its_cell_and_wears_out() {
+        let items = ItemRegistry::from_json(
+            r#"{"items":[{"key":"hammer","name":"锤","category":"tool","max_stack":1,
+                "durability":2,"grid_tool":true},
+                {"key":"ore","name":"矿","category":"material"},
+                {"key":"dust","name":"粉","category":"material"}]}"#,
+        )
+        .unwrap();
+        let recipes = RecipeRegistry::from_json(
+            &items,
+            r#"{"recipes":[{"id":"dust","station":"hand","shapeless":["hammer","ore"],
+                "output":{"item":"dust","count":2}}]}"#,
+        )
+        .unwrap();
+        let mut slots = vec![None; CRAFTER_SLOTS];
+        slots[0] = Some(ItemStack::new(ItemId(0), 1));
+        slots[1] = Some(ItemStack::new(ItemId(1), 5));
+        assert!(craft(&mut slots, &items, &recipes));
+        assert_eq!(
+            slots[0].and_then(|s| items.tool_durability(s)),
+            Some((1, 2))
+        );
+        assert!(craft(&mut slots, &items, &recipes));
+        assert_eq!(slots[0], None, "耐久用尽");
+        assert_eq!(slots[1].map(|s| s.count), Some(3));
+        assert_eq!(slots[9].map(|s| s.count), Some(4));
+        assert!(!craft(&mut slots, &items, &recipes));
     }
 }
