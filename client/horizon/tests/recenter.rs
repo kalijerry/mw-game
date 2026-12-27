@@ -1,6 +1,6 @@
 //! 同一条路线逐次与整图取样对照，检查接缝、水边和实际调用次数，无需图形设备。
 
-use mw_horizon::{Bed, Cell, Field, CELL, SIZE};
+use mw_horizon::{Bed, Cell, Field, Tree, CELL, SIZE};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
@@ -26,6 +26,13 @@ fn landscape(x: i64, z: i64) -> Cell {
         top,
         color: [z as u8, if village { 240 } else { 140 }, x as u8],
         water,
+        tree: ((x + z).rem_euclid(28) == 0).then_some(Tree {
+            rise: 9,
+            thick: 4,
+            pointed: x > z,
+            nudge: [true, false],
+            color: [x as u8, 90, 40],
+        }),
     }
 }
 
@@ -34,7 +41,8 @@ fn compare(actual: &Field, expected: &Field) {
     assert_eq!(actual.wet, expected.wet);
     // 数组有百万个元素，失败时只打印第一个出错的格子。
     for i in 0..SIZE * SIZE {
-        assert_eq!(actual.heights[i], expected.heights[i], "高度 {i}");
+        assert_eq!(actual.ground[i], expected.ground[i], "高度 {i}");
+        assert_eq!(actual.trees[i], expected.trees[i], "树 {i}");
         assert_eq!(actual.colors[i], expected.colors[i], "颜色 {i}");
         assert_eq!(actual.beds[i], expected.beds[i], "水底 {i}");
         assert_eq!(actual.waters[i], expected.waters[i], "水色 {i}");
@@ -114,6 +122,7 @@ fn only_exposed_strips_are_sampled_and_the_whole_field_matches() {
         top: 32.,
         color: [31, 42, 50],
         water: None,
+        tree: None,
     };
     compare(&other.recenter(origin, flat), &Field::build(origin, flat));
     if std::env::var_os("MW_HORIZON_TIMING").is_some() {

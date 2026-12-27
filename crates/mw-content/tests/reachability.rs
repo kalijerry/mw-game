@@ -50,6 +50,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "anode_butt",
         // 生胶：混合机按流体配方凝出。
         "raw_rubber",
+        "chloride_residue",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
         // 耐火窑按流体配方产出，整条链另见 mw-mod-machine 的 steam_steel。

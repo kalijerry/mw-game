@@ -1,7 +1,10 @@
 //! 按实际挪了多远迈步，加上跳、游、飞、蹲、爬梯、匍匐和手上动作。只管画面，不影响判定。
 
+mod gesture;
 mod hands;
 mod moves;
+
+pub use gesture::{Gesture, GestureLayer};
 
 use super::Person;
 use glam::{DVec3, Vec3};
@@ -80,6 +83,16 @@ fn on(flag: bool) -> f32 {
 impl Walkers {
     /// 过了 `dt` 秒后各人的姿势，顺序与 `people` 相同。不在名单里的随即忘掉。
     pub fn update(&mut self, dt: f32, people: &[Person]) -> Vec<Pose> {
+        self.update_with_gesture(dt, people, None)
+    }
+
+    /// 只给选中的角色叠加手势，持物和实际用手动作最后求解。名单里找不到角色时清空手势。
+    pub fn update_with_gesture(
+        &mut self,
+        dt: f32,
+        people: &[Person],
+        mut gesture: Option<(u64, &mut GestureLayer)>,
+    ) -> Vec<Pose> {
         let dt = dt.clamp(0., 0.25);
         self.seconds += dt;
         let mut next = BTreeMap::new();
@@ -93,9 +106,24 @@ impl Walkers {
                 });
                 s.step(p, dt);
                 next.insert(p.id, s);
-                s.pose(p, self.seconds + (p.id % 97) as f32 * 0.71)
+                let t = self.seconds + (p.id % 97) as f32 * 0.71;
+                let mut q = s.body(p, t);
+                if let Some((_, layer)) = gesture.take_if(|(id, _)| *id == p.id) {
+                    // 弓已抬起时双手完全归拉弓动作，取消手势的余速也不留到松弦后。
+                    if s.bow_raise() >= 1. {
+                        layer.clear();
+                    } else {
+                        layer.apply(p, &mut q, dt);
+                    }
+                }
+                s.hands(&mut q, t, p.held.is_some());
+                q.head[1] -= q.lean + q.prone;
+                q
             })
             .collect();
+        if let Some((_, layer)) = gesture {
+            layer.clear();
+        }
         self.states = next;
         out
     }
@@ -145,7 +173,7 @@ impl State {
         }
     }
 
-    fn pose(&self, p: &Person, t: f32) -> Pose {
+    fn body(&self, p: &Person, t: f32) -> Pose {
         let walk = (self.speed / WALK).min(1.);
         let run = ((self.speed - WALK) / (RUN - WALK)).clamp(0., 1.);
         let (s, c) = self.phase.sin_cos();
@@ -197,8 +225,6 @@ impl State {
             (q.shoulder, q.elbow) = ([0.55, 0.55], [0.75, 0.75]);
             (q.lean, q.drop) = (0., 0.28);
         }
-        self.hands(&mut q, t, p.held.is_some());
-        q.head[1] -= q.lean + q.prone;
         q
     }
 }

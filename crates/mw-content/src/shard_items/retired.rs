@@ -239,6 +239,16 @@ const UNBUILT: &[&str] = &[
     "frame_layer",
 ];
 
+/// 魔法线里重复或没有规则可接的（#4894 #4890）：缓冲、水行、踏阶和缝纫台的改装件做的是同一件事；
+/// 游戏没有负重上限，负重基料和药剂无处生效。
+const MAGIC: &[&str] = &[
+    "module_cushion",
+    "module_gill",
+    "module_step",
+    "brew_base_carry",
+    "potion_carry",
+];
+
 /// 键在 [`UNBUILT`] 里：连方块形态也不登记。
 pub(crate) fn is_unbuilt(key: &str) -> bool {
     UNBUILT.contains(&key)
@@ -256,6 +266,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(FARM)
             .chain(DUPLICATES)
             .chain(UNBUILT)
+            .chain(MAGIC)
             .map(|key| (*key).to_owned()),
     )
 }
@@ -274,6 +285,7 @@ pub(super) fn is_retired(key: &str) -> bool {
         || FARM.contains(&key)
         || DUPLICATES.contains(&key)
         || UNBUILT.contains(&key)
+        || MAGIC.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

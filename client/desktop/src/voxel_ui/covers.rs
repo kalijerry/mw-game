@@ -129,8 +129,15 @@ impl VoxelUi {
             );
             vec![dir_field(pull), filter, items_field(keys, LIST_CAP)]
         } else if item.starts_with("cover_pump") {
-            let pull = matches!(current, Some(CoverWant::Pump { pull: true, .. }));
-            vec![dir_field(pull)]
+            let (pull, outlet) = match current {
+                Some(CoverWant::Pump { pull, .. }) => (pull, 1),
+                Some(CoverWant::PumpAt { pull, outlet, .. }) => (pull, u32::from(outlet)),
+                _ => (false, 1),
+            };
+            vec![
+                dir_field(pull),
+                number("ui.cover.outlet", outlet, 1, outlet.max(2)),
+            ]
         } else if item == "cover_meter" {
             let (pull, mode, n, keys) = match &current {
                 Some(CoverWant::Meter { pull, mode, n, key }) => (*pull, *mode, *n, ids(&[key])),
