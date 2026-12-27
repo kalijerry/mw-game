@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 mod electric_items;
+mod superalloy;
 
 use super::{
     cooler::hot_item_rows, mix_recipes::mix_item_rows, refine_items::push_refine_items, ShardReport,
@@ -37,6 +38,7 @@ pub(super) fn push_extra_items(
         .into_iter()
         .chain(super::bee_combs::comb_item_rows())
         .chain(super::lab_recipes::sample_item_rows())
+        .chain(superalloy::superalloy_item_rows())
     {
         let key = row["key"].as_str().unwrap_or_default().to_owned();
         if !is_known(&key) && shell_keys.insert(key) {

@@ -52,6 +52,14 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "raw_rubber",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
+        // 单晶叶片线的中间料：铸造厂与化工控制器按流体配方产出。
+        "nickel_master_alloy",
+        "superalloy_ingot",
+        "wax_pattern",
+        "ceramic_shell",
+        "cast_blade",
+        "gating_scrap",
+        "turbine_blade",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
         "bucket_hydrogen",
         "bucket_oxygen",
