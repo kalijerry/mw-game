@@ -1577,6 +1577,137 @@
      "count": 16
     }
    ]
+  },
+  {
+   "id": "light:b_frames_set",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "成套备框",
+    "en": "A set of frames"
+   },
+   "desc": {
+    "zh": "增产、延寿、稳定蜂框各备四个，扩箱时直接插上。",
+    "en": "Stock four each of the yield, life and stability frames for new hives."
+   },
+   "requires": [
+    "light:b_fr_yield",
+    "light:b_fr_life",
+    "light:b_fr_stable"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hive_frame_yield",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "hive_frame_life",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "hive_frame_stable",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 8
+    }
+   ],
+   "optional": true,
+   "pos": [
+    0,
+    12
+   ]
+  },
+  {
+   "id": "light:b_modules_set",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "模块备货",
+    "en": "Stock of modules"
+   },
+   "desc": {
+    "zh": "稳定、筛粉、授粉模块各备两个，量产箱和花粉箱分开装。",
+    "en": "Keep two each of the stability, sieve and pollination modules."
+   },
+   "requires": [
+    "light:b_md_stable",
+    "light:b_md_sieve",
+    "light:b_md_pollinate"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "apiary_module_stable",
+     "count": 2
+    },
+    {
+     "type": "have",
+     "item": "apiary_module_sieve",
+     "count": 2
+    },
+    {
+     "type": "have",
+     "item": "apiary_module_pollinate",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "honey",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    1,
+    12
+   ]
+  },
+  {
+   "id": "light:b_field_side",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "蜂箱挨着田",
+    "en": "Hives beside the field"
+   },
+   "desc": {
+    "zh": "把蜂箱摆在作物架旁，装上授粉模块，一边产巢一边照看农田。",
+    "en": "Set hives by the crop sticks with pollination modules to serve both."
+   },
+   "requires": [
+    "light:b_md_pollinate"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_wood",
+     "count": 2
+    },
+    {
+     "type": "place",
+     "block": "crop_stick",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 4
+    }
+   ],
+   "optional": true,
+   "pos": [
+    2,
+    12
+   ]
   }
  ]
 }

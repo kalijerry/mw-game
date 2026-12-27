@@ -113,3 +113,43 @@ fn a_server_hopper_feeds_a_machine_and_replays_to_the_same_ledger() {
         assert_eq!(totals(host, &st.dim.chests.containers), want, "{when} 毫秒");
     }
 }
+
+#[test]
+fn a_hopper_line_feeds_the_grain_mill_and_collects_flour() {
+    let reg = registry();
+    let mut chunk = Chunk::filled(AIR);
+    for (name, pos) in [
+        ("base:hopper_floor", FEED),
+        ("base:grain_mill", MILL),
+        ("base:hopper_floor", DRAIN),
+    ] {
+        chunk.set(pos.local(), reg.lookup(name).unwrap());
+    }
+    let terrain = TerrainSnapshot {
+        log: Default::default(),
+        placements: 0,
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    let plan = mw_runtime::PackPlan {
+        ordered: mw_packs::builtin().manifests(),
+    };
+    let (items, recipes) = pack_wire::build(&plan).unwrap();
+    let mut live =
+        FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
+    let items = Arc::new(pack_wire::build(&plan).unwrap().0);
+    let (rye, flour) = (
+        items.id("produce_rye").unwrap(),
+        items.id("flour_rye").unwrap(),
+    );
+    let mut chests = Containers::new(items);
+    let mut feed = vec![None; 5];
+    feed[0] = Some(ItemStack::new(rye, COUNT));
+    chests.set_slots(arr(FEED), feed);
+    chests.set_slots(arr(DRAIN), vec![None; 5]);
+    let revs = BTreeMap::from([([0, 0, 0], 1)]);
+    for now in (0..=60_000).step_by(100) {
+        live.step_chests(&terrain, &revs, now, &mut chests).unwrap();
+    }
+    let out = chests.get(arr(DRAIN)).unwrap().count_of(flour.0);
+    assert_eq!(out, COUNT, "四份黑麦磨成四份黑麦粉并落到下面的漏斗");
+}

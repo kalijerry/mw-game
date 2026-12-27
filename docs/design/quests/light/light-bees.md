@@ -1,13 +1,16 @@
 # 蜂场（light:bees）
 
-共 41 个任务。本文件由任务数据生成，不要手改。
+共 44 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | light:b_start | 第一批蜂巢 | light:first_order | 持有 comb_field ×4 | mutagen ×1 |
+| light:b_frames_set | 成套备框（可选） | light:b_fr_yield、light:b_fr_life、light:b_fr_stable | 持有 hive_frame_yield ×4；持有 hive_frame_life ×4；持有 hive_frame_stable ×4 | beeswax ×8 |
 | light:b_yard | 开场养蜂 | light:b_start | 放置 apiary_wood ×4；持有 comb_field ×8 | iron_plate ×16 |
+| light:b_modules_set | 模块备货（可选） | light:b_md_stable、light:b_md_sieve、light:b_md_pollinate | 持有 apiary_module_stable ×2；持有 apiary_module_sieve ×2；持有 apiary_module_pollinate ×2 | honey ×16 |
 | light:b_spin | 离心出料 | light:b_yard | 放置 centrifuge_t1 ×1；持有 comb_field 或 comb_frost 或 comb_marsh 或 comb_deep 或 comb_sugar 或 comb_milk 或 comb_wax 或 comb_fruit 或 comb_seed 或 comb_compost 或 comb_bone 或 comb_oil 或 comb_ferment 或 comb_amber 或 comb_silk 或 comb_dye_red 或 comb_dye_blue ×32 | 铁锭 ×12 |
 | light:b_honey | 蜂蜜与花粉 | light:b_yard | 持有 honey ×32；持有 pollen_cluster ×4 | sawdust ×8 |
+| light:b_field_side | 蜂箱挨着田（可选） | light:b_md_pollinate | 放置 apiary_wood ×2；放置 作物架 ×8 | pollen_cluster ×4 |
 | light:b_auto_comb | 蜂巢入网 | light:b_spin | 放置 vault_port_in ×1；放置 储物箱 ×1；持有 comb_field 或 comb_frost 或 comb_marsh 或 comb_deep 或 comb_sugar 或 comb_milk 或 comb_wax 或 comb_fruit 或 comb_seed 或 comb_compost 或 comb_bone 或 comb_oil 或 comb_ferment 或 comb_amber 或 comb_silk 或 comb_dye_red 或 comb_dye_blue ×128 | iron_plate ×16 |
 | light:b_marsh | 沼泽品系 | light:b_spin | 持有 comb_marsh ×8；持有 peat ×48 | beeswax ×4 |
 | light:b_frost | 霜晶品系 | light:b_spin | 持有 comb_frost ×8；持有 ice_shard ×48 | beeswax ×4 |

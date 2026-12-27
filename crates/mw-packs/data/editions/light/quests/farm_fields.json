@@ -149,8 +149,8 @@
     "en": "Feeding the soil"
    },
    "desc": {
-    "zh": "堆肥桶把废料变肥。施肥后长得快，经济作物更划算。",
-    "en": "The composter turns waste into feed for faster crops."
+    "zh": "纤维能手搓成堆肥，堆肥桶留给蜂场配种。施肥后长得快，经济作物更划算。",
+    "en": "Fibre makes compost by hand; fertilised crops grow faster."
    },
    "pos": [
     1,
@@ -883,6 +883,331 @@
      "item": "iron_plate",
      "count": 16
     }
+   ]
+  },
+  {
+   "id": "light:p_can",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "洒水壶",
+    "en": "Watering can"
+   },
+   "desc": {
+    "zh": "水源还没修到的地，先用洒水壶浇出三格见方的湿土。",
+    "en": "Wet a three by three patch before any water source reaches it."
+   },
+   "requires": [
+    "light:p_water"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tool_watering_can",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ],
+   "optional": true,
+   "pos": [
+    0,
+    10
+   ]
+  },
+  {
+   "id": "light:p_transplant",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "浆果丛搬回家",
+    "en": "Move the berry bushes"
+   },
+   "desc": {
+    "zh": "拿移栽铲把野浆果丛挖回家旁边种下，交三十二份浆果。",
+    "en": "Dig up wild berry bushes with the transplant spade, plant them at home, hand in thirty-two berries."
+   },
+   "requires": [
+    "light:p_start"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tool_transplant_spade",
+     "count": 1
+    },
+    {
+     "type": "submit",
+     "item": "berry",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    1,
+    10
+   ]
+  },
+  {
+   "id": "light:p_fiber_patch",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "纤维草地",
+    "en": "Fibre patch"
+   },
+   "desc": {
+    "zh": "把野纤维草移到地头成片采，攒纤维给织机和饲料。",
+    "en": "Transplant wild fibre grass into a patch for the loom and fodder."
+   },
+   "requires": [
+    "light:p_transplant"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tool_transplant_spade",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "fiber",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bone_meal",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    2,
+    10
+   ]
+  },
+  {
+   "id": "light:p_resin",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "刮树脂",
+    "en": "Scrape resin"
+   },
+   "desc": {
+    "zh": "手持刮刀右键树脂原木取脂，二十分钟能再刮，多立几根轮着取。",
+    "en": "Scrape resin logs; each recovers after twenty minutes, so set up several."
+   },
+   "requires": [
+    "light:p_woods"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tool_scraper",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "resin",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sapling_oak",
+     "count": 8
+    }
+   ],
+   "optional": true,
+   "pos": [
+    3,
+    10
+   ]
+  },
+  {
+   "id": "light:p_mill_line",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "自动磨坊",
+    "en": "Unattended mill"
+   },
+   "desc": {
+    "zh": "箱子经漏斗往磨坊里送谷物，下面再接一个漏斗收面粉。",
+    "en": "A hopper feeds grain into the mill and a second one collects the flour."
+   },
+   "requires": [
+    "light:p_mill"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "grain_mill",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "hopper",
+     "count": 2
+    },
+    {
+     "type": "place",
+     "block": "chest",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 8
+    }
+   ],
+   "optional": true,
+   "pos": [
+    4,
+    10
+   ]
+  },
+  {
+   "id": "light:p_manager",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "农场管理器",
+    "en": "Farm manager"
+   },
+   "desc": {
+    "zh": "管理器放在农区一角，两条相邻的边摆上边框，边长五到十五格。",
+    "en": "Put the manager in a corner and lay frame along two adjacent sides, five to fifteen blocks."
+   },
+   "requires": [
+    "light:p_frame",
+    "light:p_green"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "farm_manager_t2",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "farm_frame",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer",
+     "count": 8
+    }
+   ],
+   "optional": true,
+   "pos": [
+    5,
+    10
+   ]
+  },
+  {
+   "id": "light:p_manager_crop",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "管理器：作物区",
+    "en": "Manager: crops"
+   },
+   "desc": {
+    "zh": "在管理器页面装作物模块、选作物、供肥和水，再把收成取出来交上。",
+    "en": "Add a crop module, choose a crop, supply it and hand in the harvest."
+   },
+   "requires": [
+    "light:p_manager"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "produce_wheat",
+      "produce_rye",
+      "produce_rice",
+      "produce_maize",
+      "produce_barley",
+      "produce_potato",
+      "produce_carrot"
+     ],
+     "count": 256
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 32
+    }
+   ],
+   "optional": true,
+   "pos": [
+    6,
+    10
+   ]
+  },
+  {
+   "id": "light:p_manager_tree",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "管理器：树区",
+    "en": "Manager: trees"
+   },
+   "desc": {
+    "zh": "再装一个林木模块，选树苗，让管理器自己出原木和树苗。",
+    "en": "Add a tree module and let the manager produce logs and saplings."
+   },
+   "requires": [
+    "light:p_manager_crop"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "log",
+      "log_birch",
+      "log_pine",
+      "log_maple"
+     ],
+     "count": 128
+    },
+    {
+     "type": "have",
+     "item": [
+      "sapling_oak",
+      "sapling_birch",
+      "sapling_pine"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    7,
+    10
    ]
   }
  ]

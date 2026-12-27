@@ -15,5 +15,7 @@
   {"id": "shardm_incubator_t2", "station": "workbench", "output": {"item": "incubator_t2", "count": 1}, "shapeless": ["glass", "bucket", "copper_plate", "copper_plate", "copper_plate", "copper_plate"]},
   {"id": "shardm_acclimator_t3", "station": "workbench", "output": {"item": "acclimator_t3", "count": 1}, "shapeless": ["glass", "glass", "glass", "copper_plate", "copper_plate", "copper_plate", "iron_plate", "iron_plate", "iron_plate"]}
  ],
- "add": []
+ "add": [
+  {"id": "light_farm_manager", "station": "workbench", "output": {"item": "farm_manager_t2", "count": 1}, "shapeless": ["casing_t2", "farm_frame", "farm_frame", "farm_frame", "farm_frame", "compost", "compost", "compost", "compost"]}
+ ]
 }
