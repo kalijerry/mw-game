@@ -1,5 +1,6 @@
 //! 联机的货运发射台：清点钻机、按游戏时间发货、到货进本土起航控制台旁的箱子。
 //!
+//! 到货后空舱飞回外域，顺路从箱子里捎冰给那边的前哨。
 //! 节拍、舱容和燃料在 `mw_voyage::freight`，账在 `voyage_ledger`。全服每个维度一处站点；
 //! 每次发射、到货连同箱子的改动写进同一条交接日志。
 
@@ -128,6 +129,8 @@ impl AuthorityState {
         let before = self.home_chests();
         let mut chests = before.clone();
         let mut landed = 0u32;
+        let sites = self.voyage.outposts.clone();
+        let mut supplied = 0u32;
         for ship in SHIPS {
             let Some(station) = next.get_mut(ship.dimension) else {
                 continue;
@@ -149,9 +152,13 @@ impl AuthorityState {
                 Ask::Liner => line(&mut chests, items.id(LINER)),
             });
             if let Some(ore) = ship.ore.and_then(|o| items.id(o)) {
+                let flying = station.freight.pods.len();
                 landed += station
                     .freight
                     .deliver(now, |cargo| store(&mut chests, ore, cargo));
+                let home = (flying - station.freight.pods.len()) as u32;
+                supplied +=
+                    self.resupply_outposts(ship.dimension, home, &mut chests, items.id("ice"));
             }
         }
         let mut stage = ContainersStage::default();
@@ -180,11 +187,18 @@ impl AuthorityState {
         parts.push(self.voyage.part(&next)?);
         let writer = PlayerId(super::writers::VOYAGE);
         let who = (writer, OpId(self.voyage.rev + 1), world_ms, Digest(0));
-        self.log_parts(Ledger::Server, who, mw_journal::Handoff::None, parts, &[])?;
+        let logged = self.log_parts(Ledger::Server, who, mw_journal::Handoff::None, parts, &[]);
+        if let Err(e) = logged {
+            self.voyage.outposts = sites;
+            return Err(e);
+        }
         self.chests.commit(stage, world_ms);
         self.voyage.apply(next);
         if landed > 0 {
             super::quest::watch::signal_online(self, "voyage:cargo_landed", landed);
+        }
+        if supplied > 0 {
+            super::quest::watch::signal_online(self, "voyage:ice_supplied", supplied);
         }
         Ok(())
     }
@@ -228,7 +242,7 @@ fn line(chests: &mut [([Coord; 3], Chest)], liner: Option<ItemId>) -> bool {
     found
 }
 
-fn take(chests: &mut [([Coord; 3], Chest)], item: Option<ItemId>, mut n: u32) {
+pub(super) fn take(chests: &mut [([Coord; 3], Chest)], item: Option<ItemId>, mut n: u32) {
     let Some(item) = item else {
         return;
     };

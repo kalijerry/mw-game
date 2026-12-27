@@ -55,6 +55,7 @@ const SIGNALS: &[&str] = &[
     "village:traded",
     "village:settled",
     "voyage:cargo_landed",
+    "voyage:ice_supplied",
     "combat:elite_killed",
     "combat:hound_tamed",
     "route:module",
