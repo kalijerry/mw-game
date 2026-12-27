@@ -58,7 +58,7 @@ impl VoxelGame {
     }
 
     /// 地表按哪个种子生成：联机以服务端给的为准。
-    fn land_seed(&self) -> i64 {
+    pub(crate) fn land_seed(&self) -> i64 {
         self.remote_seed().unwrap_or_else(|| self.seed())
     }
 

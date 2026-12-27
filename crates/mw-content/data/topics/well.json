@@ -1,0 +1,19 @@
+{
+ "names": {},
+ "fluids": [
+  "bore_soft_light",
+  "bore_soft_heavy",
+  "bore_medium_light",
+  "bore_medium_heavy",
+  "bore_hard_light",
+  "bore_hard_heavy"
+ ],
+ "dump_fluids": [
+  "bore_soft_light",
+  "bore_soft_heavy",
+  "bore_medium_light",
+  "bore_medium_heavy",
+  "bore_hard_light",
+  "bore_hard_heavy"
+ ]
+}

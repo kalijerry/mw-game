@@ -9,6 +9,7 @@ use serde_json::Value;
 mod electric_items;
 mod photonic;
 mod superalloy;
+mod well_items;
 
 use super::chem::item_rows as chem_item_rows;
 use super::{
@@ -57,6 +58,7 @@ pub(super) fn push_extra_items(
     }
     push_refine_items(items, shell_keys, is_known);
     electric_items::push_electric_items(items, shell_keys, is_known);
+    well_items::push_well_items(items, shell_keys, is_known);
     // 钨处理线的两种中间料。
     for (key, name, color) in [
         ("tungsten_concentrate", "钨精矿", 0x5A_5F_55),

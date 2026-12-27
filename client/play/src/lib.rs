@@ -225,6 +225,8 @@ pub mod vehicles;
 mod view_distance;
 pub mod village;
 mod water_tone;
+#[cfg(feature = "factory")]
+mod well_survey;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
 mod whole_machine;
