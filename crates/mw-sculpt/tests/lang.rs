@@ -34,8 +34,8 @@ fn placeholders(value: &str) -> BTreeSet<&str> {
 
 #[test]
 fn sculpt_lang_entries_and_smooth_limit_hints_match() {
-    let en = parse_lang(include_str!("../../../assets/packs/default/lang/en_us.txt"));
-    let zh = parse_lang(include_str!("../../../assets/packs/default/lang/zh_cn.txt"));
+    let en = parse_lang(mw_core::i18n::BUILTIN_EN_US);
+    let zh = parse_lang(mw_core::i18n::BUILTIN_ZH_CN);
 
     let en_keys: BTreeSet<_> = en
         .keys()

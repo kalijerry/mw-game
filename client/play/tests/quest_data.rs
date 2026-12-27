@@ -215,8 +215,7 @@ fn check(layers: &[Layer], edition: Edition, dir: &str) {
     assert!(problems.is_empty(), "{problems:#?}");
 
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let lang = std::fs::read_to_string(root.join("assets/packs/default/lang/zh_cn.txt"))
-        .expect("中文语言表");
+    let lang = mw_core::i18n::BUILTIN_ZH_CN;
     let names: BTreeMap<&str, &str> = (lang.lines())
         .filter_map(|l| l.strip_prefix("item.")?.split_once(" = "))
         .collect();
