@@ -1,12 +1,11 @@
 # 生命精华（magic:life）
 
-共 41 个任务。本文件由任务数据生成，不要手改。
+共 40 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | magic:life_materials | 两份纤维一块草 |  | 持有 植物纤维 ×2；持有 草块 ×1 | 植物纤维 ×2 |
-| magic:life_waste | 第一批发酵料 | magic:life_materials | 合成 organic_waste ×8 | 玻璃 ×2 |
-| magic:life_vessel | 生质反应釜 | magic:life_waste | 放置 life_reactor ×1 | 石英 ×2 |
+| magic:life_vessel | 生质反应釜 | magic:life_materials | 放置 life_reactor ×1 | 石英 ×2 |
 | magic:life_core | 贴邻供液 | magic:life_vessel | 放置 life_altar_core_t1 ×1；持有 organic_waste ×4 | 岩石 ×2 |
 | magic:life_batch | 一炉符文料 | magic:life_vessel | 持有 organic_waste ×25；持有 岩石 ×1 | 植物纤维 ×4 |
 | magic:life_blank | 从石头到符文 | magic:life_core、magic:life_batch | 持有 rune_blank ×1 | 玻璃 ×2 |

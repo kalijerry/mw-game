@@ -1,6 +1,6 @@
 # 裂变与后处理（machine:power_nuclear）
 
-共 30 个任务。本文件由任务数据生成，不要手改。
+共 29 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -29,8 +29,7 @@
 | machine:cycle_yield | 一棒多块 | machine:cycle_return | 持有 source_rod_t2 或 source_rod_t3 ×1 | wire ×4 |
 | machine:cycle_rebuild | 旧件再装配 | machine:cycle_spent、machine:cycle_first | 持有 source_rod_depleted ×1；持有 decay_pellet_spent ×1；机器产出 source_rod_t1 ×1 | plate_steel ×1 |
 | machine:cycle_aged | 陈化出库 | machine:cycle_together | 持有 fission_rod_aged ×9 | 齿轮 ×1 |
-| machine:cycle_dispatch | 清空积货 | machine:cycle_stock、machine:cycle_yield | 交付 decay_pellet ×4 | plate_steel ×1 |
 | machine:cycle_reserve | 偏远站夜班（可选） | machine:cycle_extract、machine:cycle_spent | 交付 decay_pellet ×5；交付 decay_generator_t1 ×1 | plate_titanium ×1 |
-| machine:cycle_parallel | 快慢分线 | machine:cycle_rapid、machine:cycle_dispatch | 放置 dry_store_controller_t6 ×1；持有 rod_tongs ×2；持有 accelerator_t1 或 accelerator_t2 或 accelerator_t3 ×1 | plate_steel ×3 |
-| machine:cycle_service | 检修班换料包（可选） | machine:cycle_rebuild、machine:cycle_dispatch | 交付 rod_tongs ×1；交付 source_rod_t1 ×2 | circuit ×1 |
+| machine:cycle_parallel | 快慢分线 | machine:cycle_rapid、machine:cycle_stock、machine:cycle_yield | 放置 dry_store_controller_t6 ×1；持有 rod_tongs ×2；持有 accelerator_t1 或 accelerator_t2 或 accelerator_t3 ×1 | plate_steel ×3 |
+| machine:cycle_service | 检修班换料包（可选） | machine:cycle_rebuild、machine:cycle_stock、machine:cycle_yield | 交付 rod_tongs ×1；交付 source_rod_t1 ×2 | circuit ×1 |
 | machine:cycle_station | 交付循环分站 | machine:cycle_parallel、machine:cycle_aged、machine:cycle_rebuild | 交付 fuel_salt_processor_t4 ×1；交付 regulator ×1；交付 rod_tongs ×1；交付 source_rod_t1 ×1；交付 salt ×4 | plate_titanium ×2 |
