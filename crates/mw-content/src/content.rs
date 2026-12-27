@@ -48,6 +48,7 @@ pub struct Content {
     lines: LineParts,
     pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
+    pub(crate) heat_sources: Vec<BlockId>,
     pub(crate) manual: Vec<(BlockId, u64)>,
     pub(crate) fluid_generators: Vec<(BlockId, GeneratorKind, FluidFuel)>,
     /// Fluid generators that drive shafts instead of feeding cables.

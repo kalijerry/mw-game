@@ -29,6 +29,7 @@ impl Content {
             lines: Default::default(),
             bus: vec![],
             liquids: vec![],
+            heat_sources: vec![],
             manual: vec![],
             fluid_generators: vec![],
             shaft_engines: vec![],
@@ -84,6 +85,11 @@ impl Content {
             out.generators.push((block(&g.block)?, kind));
         }
         out.add_fluid_generators(&d.fluid_generators, &block, &fluid)?;
+        out.heat_sources = d
+            .heat_sources
+            .iter()
+            .map(|n| block(n))
+            .collect::<Result<_, _>>()?;
         out.liquids = d
             .liquids
             .iter()
