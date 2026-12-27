@@ -10,7 +10,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim_within, Sight};
 use mw_actions::Outcome;
-use mw_mod_husbandry::host::{TroughUse, FODDER_ITEM, TROUGH_BLOCK};
+use mw_mod_husbandry::host::{TroughUse, FEED_MIX_ITEM, FODDER_ITEM, TROUGH_BLOCK};
 use mw_mod_husbandry::wild_hive_species;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
@@ -87,10 +87,12 @@ pub(in crate::authority) fn plan_use(
         return Ok(None);
     }
     let core = views.player.core(player.0).context("player missing")?;
-    let fodder_in_hand = core
+    let held = core
         .active()
         .held()
-        .is_some_and(|s| views.player.registry().get(s.item).key == FODDER_ITEM);
+        .map(|s| views.player.registry().get(s.item).key.as_str());
+    let feed = held.filter(|k| [FODDER_ITEM, FEED_MIX_ITEM].contains(k));
+    let feed = feed.map(str::to_owned);
     let creative = core.mode == Mode::Creative;
     // 与基础规则同样的触达与视线核对：目标是被作用的实心方块。
     let eye = views.eye(player.0).context("player missing")?;
@@ -126,16 +128,19 @@ pub(in crate::authority) fn plan_use(
         Vec::new()
     } else {
         vec![Op::Take {
-            key: key(FODDER_ITEM),
+            key: key(feed.as_deref().unwrap_or(FODDER_ITEM)),
             count: 1,
         }]
     };
-    let fed = fodder_in_hand
+    let fed = feed.is_some()
         && player_stage(views, player, ops)
             .map(|stage| stages.player = stage)
             .is_ok();
     let mut changes_player = fed && !creative;
-    let used = if fed {
+    let used = if fed && feed.as_deref() == Some(FEED_MIX_ITEM) {
+        draft.feed_mixed(pos, now, &mut world);
+        TroughUse::Fed
+    } else if fed {
         draft.feed(pos, now, &mut world)
     } else {
         draft.use_idle(pos, now)

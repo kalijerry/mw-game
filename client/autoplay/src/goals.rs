@@ -54,6 +54,7 @@ pub const GOALS: &[Goal] = &[
     goal("蒸汽", "组装机", &[("assembler", 1)], 30),
     goal("蒸汽", "合金炉", &[("alloyer_t1", 1)], 60),
     goal("蒸汽", "黄铜锭", &[("ingot_brass", 4)], 60),
+    goal("蒸汽", "耐火生坯", &[("green_fireclay_brick", 4)], 60),
     goal("电气", "发电机", &[("generator", 1)], 60),
     goal("电气", "一档电缆", &[("cable_t1", 2)], 40),
     goal(

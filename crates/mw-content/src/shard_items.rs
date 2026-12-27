@@ -161,7 +161,7 @@ pub fn append_shard_items(
     for (alias, target) in SHARD_ALIASES {
         catalog.alias(alias, target);
     }
-    let items: Vec<Value> = rows
+    let mut items: Vec<Value> = rows
         .iter()
         .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))
         .map(|(key, e)| {
@@ -179,7 +179,6 @@ pub fn append_shard_items(
         .collect();
     report.items_added = items.len();
     // 机器壳方块的放置物品，接在分片物品之后；物品表里已有同名物品则不重复追加。
-    let mut items = items;
     let mut shell_keys = BTreeSet::new();
     let mut new_shells = Vec::new();
     for shell in shell_blocks()? {
@@ -255,7 +254,8 @@ pub fn append_shard_items(
     recipes.extend(chip_board_recipes::chip_board_recipes(&all_known));
     report.component_recipes = append(&mut recipes, component_recipes(&all_known));
     report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
-    recipes.extend(plain_recipes::plain_recipes(&all_known));
+    let harvest = |k: &str| all_known(k) || known.id(k).is_some(); // 小麦由农耕包登记
+    recipes.extend(plain_recipes::plain_recipes(&all_known, &harvest));
     recipes.extend(shell);
     report.shell_recipes = count;
     platinum_recipes::apply(&mut recipes, &all_known);

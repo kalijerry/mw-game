@@ -53,10 +53,9 @@ impl Covers {
                     CoverCfg::Signal(what) => {
                         let source = match machine {
                             Some(id) => factory.machine_probe(id).map(|p| Source::Machine(p, what)),
-                            None if what == SignalSource::Stock => chests
+                            None => chests
                                 .chest_endpoint(world, pos)
-                                .map(|(_, s)| Source::Store(s)),
-                            None => None,
+                                .map(|(_, s)| Source::Store(s, what)),
                         };
                         if let Some(source) = source {
                             set.sensors.insert((pos, face), source);
@@ -87,10 +86,11 @@ impl Covers {
         set.clock = now;
         for &pos in &cells {
             for (face, cfg) in self.at(pos) {
-                let stock = matches!(cfg, CoverCfg::Signal(SignalSource::Stock));
-                if stock && factory.machines.machine_at(pos).is_none() {
-                    if let Some(t) = tanks.tank_at(world, pos) {
-                        set.sensors.insert((pos, face), Source::Tank(t));
+                if let CoverCfg::Signal(what) = cfg {
+                    if factory.machines.machine_at(pos).is_none() {
+                        if let Some(t) = tanks.tank_at(world, pos) {
+                            set.sensors.insert((pos, face), Source::Tank(t, *what));
+                        }
                     }
                 }
                 let key = (pos, face);

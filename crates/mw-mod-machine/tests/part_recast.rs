@@ -1,4 +1,5 @@
 //! 二到七档组件各走自己的工序，都以低一档同类组件作底坯。
+//! 七档控制板要先烧陶瓷基板，七档驱动件要先浇、磨转子，半成品的做法见 `mw-content` 的 `staged_reachability` 测试。
 //! 五档控制板只能用成品芯片装；六档控制板和驱动件是组件线上的多料总装，见 `mw-content` 的 `assembly_t6` 测试。
 
 use mw_content::shard_blocks::register_shell_blocks;
@@ -97,7 +98,7 @@ fn each_board_tier_has_its_own_process() {
         7,
         foundry,
         &[("ceramic_substrate", 1), ("wire_platinum", 8)],
-        ("molten_platinum", 100),
+        ("molten_platinum", 200),
     );
 }
 

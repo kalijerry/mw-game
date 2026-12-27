@@ -3759,6 +3759,10 @@
       "texture": "item/dried_berry"
     },
     {
+      "key": "base:dried_fireclay_brick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:dried_grape",
       "texture": "item/dried_grape"
     },
@@ -4765,6 +4769,10 @@
     {
       "key": "base:guide_book",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:gypsum",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:hammer",

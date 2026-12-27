@@ -387,7 +387,8 @@
    "priority": 3,
    "tank_ml": 4000,
    "fuels": {
-    "steam": 250
+    "steam": 250,
+    "hp_steam": 400
    }
   },
   {
@@ -399,7 +400,8 @@
    "priority": 3,
    "tank_ml": 16000,
    "fuels": {
-    "steam": 250
+    "steam": 250,
+    "hp_steam": 400
    }
   },
   {
