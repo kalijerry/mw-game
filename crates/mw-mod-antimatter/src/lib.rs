@@ -6,9 +6,11 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod dock;
 mod save;
 mod site;
 
+pub use dock::DockView;
 pub use site::{AntimatterSite, Cell, TrapView, Utilities};
 
 /// 玩法包静态清单。

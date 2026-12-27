@@ -1084,6 +1084,17 @@
       "model": "faces",
       "rig": "antenna_mid"
     },
+    "base:antimatter_dock": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_split_crystal",
+        "side": "tech_hull_control_split_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_dock"
+    },
     "base:antimatter_target": {
       "emission": 0.35,
       "faces": {
@@ -8894,6 +8905,28 @@
       "model": "faces",
       "rig": "cer_press_iso"
     },
+    "base:cer_remill_sic": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_amber",
+        "side": "tech_hull_control_coil_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_remill_sic"
+    },
+    "base:cer_remill_zr": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_amber",
+        "side": "tech_hull_control_coil_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_remill_zr"
+    },
     "base:cer_sinter_gas": {
       "emission": 0.35,
       "faces": {
@@ -8926,6 +8959,17 @@
       },
       "model": "faces",
       "rig": "cer_sinter_ring"
+    },
+    "base:cer_sinter_ring_gas": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_steel",
+        "side": "tech_hull_control_flame_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_sinter_ring_gas"
     },
     "base:cer_sinter_sheet": {
       "emission": 0.35,
@@ -17274,6 +17318,16 @@
       "feature": "factory",
       "model": "faces",
       "render": "cutout"
+    },
+    "base:extraction_head": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:extractor_casing_t6": {
       "faces": {
@@ -33756,6 +33810,16 @@
         "front": "tech_hull_control_lines_glow_t5",
         "side": "tech_hull_control_lines_glow_t5",
         "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
+    "base:settler_stage": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
