@@ -23,12 +23,12 @@ fn a_sapling_is_planted_on_soil_only() {
     let kind = use_kind("base:grass", Some("sapling_pine"));
     assert_eq!(kind, Some(UseKind::PlantSapling("base:sapling_pine")));
     assert_eq!(use_kind("base:stone", Some("sapling_pine")), None);
-    assert_eq!(use_kind("base:grass", Some("sapling_maple")), None);
+    assert_eq!(use_kind("base:grass", Some("sapling_bamboo")), None);
     assert_eq!(
         use_kind("base:sapling_oak", Some("compost")),
         Some(UseKind::FeedSapling)
     );
-    assert_eq!(use_kind("base:sapling_maple", Some("compost")), None);
+    assert_eq!(use_kind("base:sapling_bamboo", Some("compost")), None);
 }
 
 #[test]
@@ -111,4 +111,18 @@ fn resin_sapling_grows_a_trunk_with_one_resin_segment() {
     assert_eq!(resin.len(), 1);
     assert_eq!(resin[0].0.y, pos.y + 1);
     assert!(edits.iter().any(|e| e.1 == "base:leaves_resin"));
+}
+
+#[test]
+fn every_orchard_sapling_grows_its_own_log_and_leaves() {
+    let at = p(3, 10, -4);
+    for name in ["nut", "citrus", "maple", "giant", "fruit", "frost", "palm"] {
+        let sapling = sapling_for_item(&format!("sapling_{name}")).unwrap();
+        let air = |c: BlockPos| Some(if c == at { sapling } else { "base:air" }.to_owned());
+        let edits = grow_edits(7, at, sapling, &air).unwrap();
+        for part in ["log", "leaves"] {
+            let block = format!("base:{part}_{name}");
+            assert!(edits.iter().any(|e| e.1 == block), "{sapling} 缺 {block}");
+        }
+    }
 }

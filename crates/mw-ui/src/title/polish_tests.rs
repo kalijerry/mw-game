@@ -16,6 +16,7 @@ fn sample_worlds(n: usize) -> Vec<WorldEntry> {
             slug: format!("world-{i}"),
             display_name: format!("世界 {i}"),
             seed: Some(i as i64),
+            light: false,
             health: WorldHealthBadge::Healthy,
             backup_count: 1,
             backups: vec!["b1".into()],

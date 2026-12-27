@@ -37,6 +37,7 @@ pub(super) fn run_continue(
                 mw_play::WorldProfile::stable(),
                 false,
                 None,
+                mw_play::Edition::default(),
                 None,
                 cancel,
                 on_phase,
