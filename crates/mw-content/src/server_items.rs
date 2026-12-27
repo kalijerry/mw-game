@@ -15,7 +15,11 @@ const MACHINES: [Entry; 5] = [
     (
         "dimm_line",
         "内存条贴装线",
-        &[("plate_steel", 8), ("gear_steel", 4), ("control_board_t5", 2)],
+        &[
+            ("plate_steel", 8),
+            ("gear_steel", 4),
+            ("control_board_t5", 2),
+        ],
     ),
     (
         "psu_bench",
@@ -25,12 +29,20 @@ const MACHINES: [Entry; 5] = [
     (
         "coldplate_furnace",
         "冷板钎焊炉",
-        &[("firebrick", 16), ("plate_steel", 8), ("control_board_t5", 1)],
+        &[
+            ("firebrick", 16),
+            ("plate_steel", 8),
+            ("control_board_t5", 1),
+        ],
     ),
     (
         "mainboard_line",
         "主板总装线",
-        &[("plate_titanium", 8), ("gear_steel", 4), ("control_board_t5", 2)],
+        &[
+            ("plate_titanium", 8),
+            ("gear_steel", 4),
+            ("control_board_t5", 2),
+        ],
     ),
 ];
 

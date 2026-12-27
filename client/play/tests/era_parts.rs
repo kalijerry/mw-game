@@ -12,7 +12,10 @@ const ERAS: &[(&str, &[&str])] = &[
     ("铁器", &["iron_ingot"]),
     ("蒸汽", &["ingot_steel", "ingot_brass"]),
     ("电气", &["ingot_aluminum", "vacuum_tube", "circuit"]),
-    ("信息", &["ingot_titanium", "boule_silicon", "ic_g2", "server_node"]),
+    (
+        "信息",
+        &["ingot_titanium", "boule_silicon", "ic_g2", "server_node"],
+    ),
     ("智能", &["ingot_tungsten", "ic_g3", "orb_reference"]),
     (
         "超越",
