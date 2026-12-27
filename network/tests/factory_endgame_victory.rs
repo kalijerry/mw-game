@@ -2,9 +2,9 @@
 //!
 //! 在真实 `mw-network` 权威服务下验证：
 //! 1. 放置 `warp_gate_core`，经 `creative_source`（切至五档 2430 ≥ 1000）→ `cable_t5` 提供五档供电；
-//! 2. 投入 4 个跃迁门分段与 10 个 `star_core_fuel`；
-//! 3. 推进游戏时间完成 10 秒充能，发出幂等 `factory_victory:<at_ms>:<medals_csv>` 系统通知且含 `base:medal_warp_gate`；
-//! 4. 四段验收和试点火各让任务书上的一条打勾；
+//! 2. 门周围四个方位摆吊机，投入 4 个跃迁门分段与 10 个 `star_core_fuel`；
+//! 3. 吊装、验收、试点火后把吊机换成冷源车，校准并充能，发出幂等 `factory_victory:<at_ms>:<medals_csv>` 系统通知且含 `base:medal_warp_gate`；
+//! 4. 吊装、验收、试点火、校准和点亮各让任务书上的一条打勾；
 //! 5. 存盘重启重读后继续推进游戏时间，不再重复广播 `factory_victory:`。
 
 use anyhow::{anyhow, Context, Result};
@@ -25,9 +25,11 @@ use std::{path::Path, sync::Arc};
 
 const TICKET: [u8; 32] = [88; 32];
 const AT: ChunkPos = ChunkPos::new(0, 0, 0);
-const SOURCE: [Coord; 3] = [1, 1, 2];
-const CABLE_T5: [Coord; 3] = [2, 1, 2];
-const GATE: [Coord; 3] = [3, 1, 2];
+const SOURCE: [Coord; 3] = [4, 1, 6];
+const CABLE_T5: [Coord; 3] = [4, 1, 5];
+const GATE: [Coord; 3] = [5, 1, 5];
+/// 门北、东、南、西各两格：先摆吊机，吊完换冷源车。
+const AIDS: [[Coord; 3]; 4] = [[5, 1, 3], [7, 1, 5], [5, 1, 7], [3, 1, 5]];
 const VICTORY_PREFIX: &str = "factory_victory:";
 const WARP_MEDAL: &str = "base:medal_warp_gate";
 
@@ -61,19 +63,25 @@ fn make_save(dir: &Path) -> Result<()> {
             .map_err(|e| anyhow!("{e}"))?;
     }
     let meta = WorldMeta {
-        spawn: Some([0, 1, 2]),
+        spawn: Some([3, 1, 4]),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
-    for x in 0..6u8 {
-        chunk.set(LocalPos::new(x, 0, 2), stone);
+    for x in 0..9u8 {
+        for z in 2..9u8 {
+            chunk.set(LocalPos::new(x, 0, z), stone);
+        }
     }
+    let cranes = AIDS.map(|at| (at, "base:gate_crane"));
     for (at, name) in [
         (SOURCE, "base:creative_source"),
         (CABLE_T5, "base:cable_t5"),
         (GATE, "base:warp_gate_core"),
-    ] {
+    ]
+    .into_iter()
+    .chain(cranes)
+    {
         let block = blocks.lookup(name).context(name)?;
         let [x, y, z] = at.map(|v| v as u8);
         chunk.set(LocalPos::new(x, y, z), block);
@@ -84,14 +92,20 @@ fn make_save(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-/// 四段都验收过、试点火成功，各一条任务。
+/// 门上的每一步各一条任务。
 const BOOK: &str = r#"{
   "chapters": [{"id": "test:gate", "title": "跃迁门"}],
   "quests": [
-    {"id": "test:checked", "chapter": "test:gate", "title": "验收", "pos": [0, 0],
+    {"id": "test:hoisted", "chapter": "test:gate", "title": "吊装", "pos": [0, 0],
+      "tasks": [{"type": "signal", "key": "gate:segment_hoisted", "count": 4}]},
+    {"id": "test:checked", "chapter": "test:gate", "title": "验收", "pos": [2, 0],
       "tasks": [{"type": "signal", "key": "gate:segment_checked", "count": 4}]},
-    {"id": "test:trial", "chapter": "test:gate", "title": "试点火", "pos": [2, 0],
-      "tasks": [{"type": "signal", "key": "gate:trial", "count": 1}]}]
+    {"id": "test:trial", "chapter": "test:gate", "title": "试点火", "pos": [4, 0],
+      "tasks": [{"type": "signal", "key": "gate:trial", "count": 1}]},
+    {"id": "test:calibrated", "chapter": "test:gate", "title": "校准", "pos": [6, 0],
+      "tasks": [{"type": "signal", "key": "gate:calibrated", "count": 1}]},
+    {"id": "test:ignited", "chapter": "test:gate", "title": "点亮", "pos": [8, 0],
+      "tasks": [{"type": "signal", "key": "gate:ignited", "count": 1}]}]
 }"#;
 
 struct Up {
@@ -104,7 +118,7 @@ impl Up {
     async fn start(dir: &Path, id: &Identity) -> Result<Self> {
         let mut grants = AuthorityGrants::new();
         grants.grant(hash_ticket(&TICKET), PlayerId(9), 1, AT)?;
-        grants.grant_commands(PlayerId(9), [CommandPerm::Give]);
+        grants.grant_commands(PlayerId(9), [CommandPerm::Give, CommandPerm::SetBlock]);
         let mut cfg = AuthorityConfig::new(dir, grants);
         cfg.packs = packs();
         let auth = AuthorityService::open(cfg)?;
@@ -221,9 +235,31 @@ async fn warp_gate_victory_broadcasts_once_and_persists_across_restart() -> Resu
     }
 
     assert!(up.quests_done().await?.is_empty());
-    // 推进 165 秒游戏时间（3,300 × 50ms），覆盖吸收、验收、试点火与充能。
-    up.ticks(3_300)?;
-    assert_eq!(up.quests_done().await?, ["test:checked", "test:trial"]);
+    // 推进 225 秒游戏时间（4,500 × 50ms），覆盖吸收、吊装、验收与试点火。
+    up.ticks(4_500)?;
+    assert_eq!(
+        up.quests_done().await?,
+        ["test:checked", "test:hoisted", "test:trial"]
+    );
+    for [x, y, z] in AIDS {
+        let swap = format!("/setblock {x} {y} {z} base:gate_chiller");
+        up.client
+            .submit_server_command(Mode::Tcp, OpId(op), &swap)
+            .await?;
+        op += 1;
+    }
+    // 再推进 130 秒：十二扇区校准和五级充能。
+    up.ticks(2_600)?;
+    assert_eq!(
+        up.quests_done().await?,
+        [
+            "test:calibrated",
+            "test:checked",
+            "test:hoisted",
+            "test:ignited",
+            "test:trial"
+        ]
+    );
     let notices = up.victory_notices().await?;
     assert_eq!(
         notices.len(),
