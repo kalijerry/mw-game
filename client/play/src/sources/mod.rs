@@ -97,6 +97,7 @@ fn themes(b: &mut Book<'_>) {
             "轻量版：工作台上任意五件终极核心合成" => {
                 b.add(item, Way::Interact, &[], "omni_instrument")
             }
+            "轻量版世界里合成" => b.add(item, Way::Interact, &[], "light_craft"),
             h if h.starts_with("铭刻台") => b.add(item, Way::Interact, &[], "inscribe"),
             // 剪刀采集和钓鱼在掉落表里登记过；作物类由种植表给出。
             // 合成方式还没定的件不算有来历。

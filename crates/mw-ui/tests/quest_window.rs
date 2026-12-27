@@ -32,6 +32,7 @@ fn snapshot(layer: Layer, progress: Progress) -> Snapshot {
         player: 1,
         book: Some(layer),
         progress,
+        can_edit: false,
     }
 }
 
