@@ -1,0 +1,380 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_aluminum",
+      "title": {
+        "zh": "电气时代：铝",
+        "en": "Electric era: aluminum"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "ingot_aluminum",
+      "order": 50
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:bauxite",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "铝土矿",
+        "en": "Bauxite"
+      },
+      "desc": {
+        "zh": "铝的主料换成了铝土矿。一锅溶出要 8 块，按整条线的胃口去找矿点。",
+        "en": "Bauxite is now the feed for aluminum. One digester batch takes 8, so scout deposits for the whole line."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ore_bauxite",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "limestone",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:digester",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "碱法溶出",
+        "en": "Caustic digestion"
+      },
+      "desc": {
+        "zh": "二档混合机用碱液和水把铝土矿溶成铝浆。碱液是耗材，石灰石和炭要跟着备。",
+        "en": "A tier 2 mixer digests bauxite into liquor with lye and water. Lye is consumed, so keep limestone and charcoal coming."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:bauxite"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "mixer_t2",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lye",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:alumina",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "煅烧氧化铝",
+        "en": "Calcined alumina"
+      },
+      "desc": {
+        "zh": "铝浆进二档以上的熔炉煅烧成氧化铝。铝浆怎么从混合机送过来，先排好管路。",
+        "en": "Calcine the liquor into alumina in a tier 2 furnace or better. Plan the pipe from the mixer first."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:digester"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "alumina",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:potline",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "熔盐电解",
+        "en": "Smelting cell"
+      },
+      "desc": {
+        "zh": "三档电解机吃氧化铝和焦炭出熔融铝。它是全线最吃电的一步，先把发电留够。",
+        "en": "A tier 3 electrolyzer turns alumina and coke into molten aluminum. It draws the most power on the line."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:alumina"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "electrolyzer_t3",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "alumina",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ingot",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "第一批铝锭",
+        "en": "First ingots"
+      },
+      "desc": {
+        "zh": "熔融铝交给铸造机，100 毫升一锭。先定要锭、板还是棒，再换模具。",
+        "en": "The caster takes 100 mB per ingot. Decide between ingots, plates and rods before changing molds."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:potline"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ingot_aluminum",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:plate",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "铝板",
+        "en": "Aluminum plate"
+      },
+      "desc": {
+        "zh": "铝板直接从熔融铝浇出来，是本时代机壳和部件的底料。",
+        "en": "Plates cast straight from molten aluminum and feed this era's casings and parts."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:ingot"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_aluminum",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ]
+    },
+    {
+      "id": "machine:wire",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "铝导线",
+        "en": "Aluminum wire"
+      },
+      "desc": {
+        "zh": "浇成铝棒再拉丝。这一支要多摆一台拉丝机，按用量决定要不要常开。",
+        "en": "Cast rods, then draw them. This branch needs a wire drawer; run it as demand calls."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "machine:ingot"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "wire_aluminum",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:tube",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "铝管",
+        "en": "Aluminum tube"
+      },
+      "desc": {
+        "zh": "成型机用铝锭压管。它和铝板抢同一炉铝，排好先后。",
+        "en": "The former presses tubes from ingots. It competes with plates for the same metal."
+      },
+      "pos": [
+        5,
+        -1
+      ],
+      "requires": [
+        "machine:ingot"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tube_aluminum",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:potroom",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "并排电解",
+        "en": "A row of cells"
+      },
+      "desc": {
+        "zh": "一台电解机喂不饱铸造机时就并排加。加之前看氧化铝和电跟不跟得上。",
+        "en": "Add cells when one cannot feed the casters, after checking alumina and power can keep up."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "machine:potline"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "electrolyzer_t3",
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "alumina",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:shipment",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "整批铝锭",
+        "en": "Ingot shipment"
+      },
+      "desc": {
+        "zh": "交一整批铝锭，检验整条线能不能连续走。停在哪一步，就先扩哪一步。",
+        "en": "Deliver a full batch to prove the line runs continuously. Expand whichever step stalls."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "machine:plate"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "ingot_aluminum",
+          "count": 128
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:supply",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "铝板常供",
+        "en": "Plate supply"
+      },
+      "desc": {
+        "zh": "铝板常年有人要。留一路专门供货，别和本厂部件抢料。",
+        "en": "Plates are always wanted. Give supply its own lane so it does not starve your own parts."
+      },
+      "pos": [
+        7,
+        0
+      ],
+      "requires": [
+        "machine:shipment"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_aluminum",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lye",
+          "count": 8
+        }
+      ],
+      "optional": true,
+      "repeat_ms": 3600000
+    }
+  ]
+}
