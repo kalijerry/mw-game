@@ -14,6 +14,16 @@ pub(crate) struct ChainState {
     preview: Option<u32>,
 }
 
+impl ChainState {
+    /// 进局时按本局版本开关规则，和服务端读的是同一份。
+    pub(crate) fn for_edition(edition: mw_packs::Edition) -> Self {
+        Self {
+            rules: mw_actions::chain::ChainRules::switched(edition.settings().rules.chain_mining),
+            ..Self::default()
+        }
+    }
+}
+
 impl VoxelGame {
     /// 换上连锁挖掘规则，默认关闭。要和服务端用的一致。
     pub fn set_chain_rules(&mut self, rules: ChainRules) {

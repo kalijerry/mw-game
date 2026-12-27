@@ -28,8 +28,19 @@ pub(super) struct ServerWorldState {
     pub(super) difficulty: mw_cheats::Difficulty,
     /// 难度变更修订号。
     pub(super) difficulty_revision: u64,
-    /// 连锁挖掘规则，默认关闭。不进存档，由开服的一侧设。
+    /// 连锁挖掘规则：按本局版本开关，开服的一侧可以换。不进存档。
     pub(super) chain: mw_actions::chain::ChainRules,
+}
+
+impl ServerWorldState {
+    /// 新开一局：版本带的规则开关按装配计划认。
+    pub(super) fn for_plan(plan: &mw_runtime::PackPlan) -> Self {
+        let edition = mw_packs::Edition::of_packs(plan.ordered.iter().map(|m| m.id));
+        Self {
+            chain: mw_actions::chain::ChainRules::switched(edition.settings().rules.chain_mining),
+            ..Self::default()
+        }
+    }
 }
 
 pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {

@@ -32,6 +32,14 @@ impl ChainRules {
         hunger_micro: 100_000,
     };
 
+    /// 版本开关（`edition.json` 的 `rules.chain_mining`）对应的规则。
+    pub fn switched(on: bool) -> Self {
+        match on {
+            true => Self::ON,
+            false => Self::default(),
+        }
+    }
+
     /// 除点中的格子外最多还能带几格。
     pub fn extra_limit(&self) -> usize {
         match self.enabled {

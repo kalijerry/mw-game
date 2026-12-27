@@ -117,6 +117,7 @@ impl VoxelGame {
         cfg.threads = workers.budget().chunks;
         let mut edits = Edits::default();
         edits.custom = custom::Custom::gather(&effective.packs, custom_blocks);
+        let edition = effective.edition;
         let host = Host::remote(&registry, effective)?;
         let dim = DimensionInstance::remote(
             &registry,
@@ -170,7 +171,7 @@ impl VoxelGame {
             feed: Default::default(),
             block_tiles: Default::default(),
             fx: Default::default(),
-            chain: Default::default(),
+            chain: crate::actions::chain::ChainState::for_edition(edition),
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             mainline: Default::default(),
             expedition: Default::default(),

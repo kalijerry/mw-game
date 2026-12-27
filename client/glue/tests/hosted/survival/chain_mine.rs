@@ -1,7 +1,10 @@
 //! 按住连锁键挖掘：客户端只报点中的格子，带出哪些由进程内服务决定（#4847）。
+use crate::common::view;
 use crate::world;
 use mw_net_glue::Stepper;
+use mw_network::authority::{create_world_with, NewWorldSpec};
 use mw_play::ChainRules;
+use mw_play::Edition;
 use mw_player::FrameInput;
 use mw_world::AIR;
 
@@ -91,4 +94,22 @@ fn ore_is_not_chained_with_bare_hands() {
     lay(b, 4, "base:ore_iron");
     dig_first(b);
     assert_eq!(left(b, 4), vec![2, 3, 4]);
+}
+
+#[test]
+fn a_light_world_has_it_on_without_being_told() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("world");
+    let spec = NewWorldSpec {
+        edition: Edition::Light,
+        ..NewWorldSpec::new(2026)
+    };
+    create_world_with(&dir, &spec).unwrap();
+    let mut b = Stepper::open(&dir, view()).unwrap();
+    b.level().unwrap();
+    b.beats(40).unwrap();
+    b.game.set_chain_held(true);
+    lay(&mut b, 4, "base:dirt");
+    dig_first(&mut b);
+    assert!(left(&mut b, 4).is_empty());
 }

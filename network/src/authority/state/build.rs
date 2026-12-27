@@ -253,7 +253,7 @@ pub(in crate::authority) fn build_state(
         news: Default::default(),
         angling: Angling::open(save.meta.seed, pin.preset == DEFAULT_PRESET, &mut store)?,
         world_info: (save.meta.seed, pin.version, pin.preset),
-        srv_world: ServerWorldState::default(),
+        srv_world: ServerWorldState::for_plan(&packs.plan),
         blocks,
         items,
         block_table,
