@@ -49,6 +49,9 @@ impl FactoryState {
         load_domain(store, STOCK, "库存传感器状态", |b| {
             self.industry.stock.load(b)
         });
+        load_domain(store, REGULATORS, "过程调节器设置", |b| {
+            self.industry.regulators.load(b)
+        });
         load_domain(store, HIGHBAY, "仓库状态", |b| self.highbay.load(b));
         load_domain(store, RAIL, "铁路状态", |b| self.rail.load(b));
         load_domain(store, CONTRACT, "工程合同状态", |b| {
@@ -83,6 +86,9 @@ impl FactoryState {
         let mut failed = self.industry.save_state(store);
         if let Err(e) = store.write_state(STOCK, &self.industry.stock.save()) {
             failed.push(format!("{STOCK}：{e}"));
+        }
+        if let Err(e) = store.write_state(REGULATORS, &self.industry.regulators.save()) {
+            failed.push(format!("{REGULATORS}：{e}"));
         }
         if let Err(e) = self.vacuum.persist(store) {
             failed.push(e);

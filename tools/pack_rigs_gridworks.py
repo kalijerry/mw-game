@@ -13,7 +13,7 @@ def glazer():
     solids = [box(6, 4, 8, 42, 20, 40, "gray"), box(8, 18, 10, 40, 21, 38, "copper"), box(6, 4, 22, 9, 44, 26, "steel"),
               box(39, 4, 22, 42, 44, 26, "steel"), box(6, 42, 22, 42, 45, 26, "steel"), *console(8, 8, 42)]
     rack = [box(14, 30, 16, 34, 34, 32, "white"), drum("y", (24, 0, 24), 2, (34, 42), "steel", sides=8)]
-    return made((3, 3, 3), solids, group(rack, slide((0, -1, 0), curve(4, [(0, 0), (2, 8)])), when=RUN),
+    return made((3, 3, 3), solids, group(rack, slide((0, -1, 0), curve(4, [(0, 0), (2, 8), (4, 0)])), when=RUN),
                 group(rack, when=STILL))
 
 

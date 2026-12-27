@@ -165,6 +165,7 @@ impl FactoryState {
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
         industry.register_uses(registry);
         industry.bind_blocks(registry);
+        industry.bind_stations(registry);
         crate::current::register_charge_ports(&mut industry.shop.factory, registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);

@@ -1,0 +1,10 @@
+play.factory.oil.short = 运行中，产量打折：{why}
+play.factory.oil.no_station = 没有集油站
+play.factory.oil.too_far = 离集油站超过 32 格，缺泵站
+play.factory.oil.too_close = 注水站太近，水窜（要 16 到 64 格）
+play.factory.oil.no_injector = 16 到 64 格内没有注水站
+ui.site.act.oil_gathering = 集油站：井到这里不超过 32 格直接接上，更远用管线泵站接力
+ui.site.act.oil_pump_linked = 管线泵站：这一段能通到集油站
+ui.site.act.oil_pump_loose = 管线泵站：还接不到集油站，和下一座相距别超过 32 格
+ui.site.act.oil_injector_working = 注水站：有井在 16 到 64 格的注水范围内
+ui.site.act.oil_injector_idle = 注水站：范围内没有井，离井 16 到 64 格才有效

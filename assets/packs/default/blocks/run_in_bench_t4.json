@@ -1,0 +1,12 @@
+{
+  "base:run_in_bench_t4": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top_t4",
+      "front": "tech_hull_machine_press_steel_t4",
+      "side": "tech_hull_machine_press_steel_t4",
+      "up": "tech_hull_top_t4"
+    },
+    "model": "faces"
+  }
+}

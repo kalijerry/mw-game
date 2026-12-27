@@ -1,0 +1,10 @@
+play.factory.oil.short = Running at reduced output: {why}
+play.factory.oil.no_station = no gathering station
+play.factory.oil.too_far = over 32 blocks from a gathering station, pumps missing
+play.factory.oil.too_close = injection station too close (needs 16 to 64)
+play.factory.oil.no_injector = no injection station within 16 to 64 blocks
+ui.site.act.oil_gathering = Gathering station: wells within 32 blocks connect directly; farther ones need pump stations
+ui.site.act.oil_pump_linked = Pump station: this stretch reaches a gathering station
+ui.site.act.oil_pump_loose = Pump station: not linked yet, keep each hop within 32 blocks
+ui.site.act.oil_injector_working = Injection station: a well sits in its 16 to 64 block range
+ui.site.act.oil_injector_idle = Injection station: no well in range, place it 16 to 64 blocks from a well

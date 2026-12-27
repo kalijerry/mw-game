@@ -5,6 +5,7 @@
 
 use mw_items::source::Way;
 use std::collections::BTreeSet;
+mod gates;
 
 /// 时代 → 主材料和专属件；一到七档的四种组件另外逐档核对。
 const ERAS: &[(&str, &[&str])] = &[
@@ -76,7 +77,8 @@ fn steps(side: bool) -> Vec<Step> {
         // 箱子和怪物掉的不算，只认挖得到、种得出、做得成的。
         let earned =
             |w: Way| !matches!(w, Way::Structure | Way::Mob) && (side || !matches!(w, Way::Farm));
-        for s in sources.of(key).iter().filter(|s| earned(s.way)) {
+        let plan = key.starts_with("era_plan_"); // 图纸只由时代工程结给，下面按工程要的货算
+        for s in sources.of(key).iter().filter(|s| !plan && earned(s.way)) {
             all.push((s.needs.clone(), vec![], vec![key.clone()], vec![]));
         }
     }
@@ -106,6 +108,7 @@ fn steps(side: bool) -> Vec<Step> {
         need.push(s.block.trim_start_matches("base:").to_owned());
         all.push((need, vec![], names(s.outputs), vec![]));
     }
+    all.extend(gates::projects());
     let (parts, feeds, plasma) = mw_content::survival::PLASMA_STEP;
     let own = |list: &[&str]| list.iter().map(|k| k.to_string()).collect::<Vec<_>>();
     all.push((own(parts), own(feeds), vec![], own(plasma)));

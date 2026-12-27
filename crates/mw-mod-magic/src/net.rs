@@ -1,12 +1,13 @@
 //! 谐质存储网络系统：终端和端口共用一个系统，端口按坐标连到终端，同一终端的端口共享一张网。
 //!
 //! 命令同站点宿主：`<操作> x y z 参数…`。`place x y z [种类 参数…]` 的种类取 `terminal`（缺省）、
-//! `converter`、`supply`、`import`、`export`、`tank*`、`pipe`、`pump`、`bench`；终端的操作同 [`crate::store`]；端口再有
+//! `converter`、`supply`、`import`、`export`、`tank*`、`pipe`、`mirror`、`pump`、`bench`；终端的操作同 [`crate::store`]；端口再有
 //! `link 终端x 终端y 终端z`（距离不超过 [`LINK_RANGE`]）与 [`crate::net_port`] 里的设置与 `fill`/`drain`。
 //! 端口只在绝对整秒结算，所以结果与推进步长、刷新频率无关；终端拆除时端口自动断开。
 //! 全部操作先校验再生效，失败不改状态。
 
 use crate::net_bench::Bench;
+use crate::net_link::root;
 use crate::net_pipe::{Flow, Pipe, PumpUnit};
 use crate::net_port::{receipt, Port, PortKind, Side};
 use crate::net_tank::{Tank, TankKind};
@@ -63,12 +64,15 @@ impl EssenceNet {
             ["pipe"] => {
                 self.pipes.insert(pos, Pipe::default());
             }
+            ["mirror"] => {
+                self.pipes.insert(pos, Pipe::mirror());
+            }
             ["pump"] => {
                 self.pumps.insert(pos, PumpUnit::default());
             }
             [k] => {
                 if let Some(t) = TankKind::ALL.into_iter().find(|t| t.key() == *k) {
-                    self.tanks.insert(pos, Tank::new(t));
+                    self.place_tank(pos, t);
                 } else {
                     let kind = PortKind::from_key(k).ok_or("未知设备种类")?;
                     self.ports.insert(pos, Port::new(kind));
@@ -92,7 +96,7 @@ impl EssenceNet {
             }
             return Ok(receipt);
         }
-        if let Some(t) = self.tanks.remove(&pos) {
+        if let Some(t) = self.remove_tank(pos) {
             for p in self.ports.values_mut().filter(|p| p.tank == Some(pos)) {
                 p.tank = None;
             }
@@ -153,7 +157,7 @@ impl EssenceNet {
                     p.edit(op, args).map(|()| Vec::new())
                 } else if let Some(p) = self.pumps.get_mut(&pos) {
                     p.edit(op, args).map(|()| Vec::new())
-                } else if let Some(t) = self.tanks.get_mut(&pos) {
+                } else if let Some(t) = self.tanks.get_mut(&root(&self.tanks, pos)) {
                     t.edit(op, args)
                 } else if let Some(t) = self.terminals.get_mut(&pos) {
                     let mut next = t.clone();

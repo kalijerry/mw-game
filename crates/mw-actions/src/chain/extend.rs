@@ -67,19 +67,34 @@ pub fn extend(
     let creative = views.creative(req.player);
     let kind = views.terrain.block(req.origin);
     let reg = views.player.registry();
+    // 自带连锁的工具每格多耗耐久，点中那格的那份在这里补扣。
+    let extra = match creative {
+        true => 0,
+        false => super::extra_wear(views.held(req.player).map(|h| reg.get(h.item).key.as_str())),
+    };
+    if extra > 0 {
+        let plan = Plan {
+            player: req.player,
+            op: Op::WearHeld { amount: extra },
+        };
+        let mut next = stages.player.clone();
+        if PlayerDomain::apply(views.player, &mut next, &plan).is_ok() {
+            stages.player = next;
+        }
+    }
     // 手上是工具时剩余耐久是预算；点中那格把它用坏了就一格也不带。
     let mut durability = views
         .held(req.player)
         .filter(|h| !creative && reg.get(h.item).tool.is_some())
         .and_then(|h| reg.tool_durability(h))
-        .map(|(left, _)| left.saturating_sub(req.spent.unwrap_or(1)));
+        .map(|(left, _)| left.saturating_sub(req.spent.unwrap_or(1).saturating_add(extra)));
     let mut done = Vec::new();
     for &pos in req.cells {
         if durability == Some(0) || views.terrain.block(pos) != kind {
             break;
         }
         let tuning = plan_dig(views, req.player, pos, req.world, dig);
-        let wear = tuning.as_ref().map_or(1, |t| t.wear);
+        let wear = tuning.as_ref().map_or(1, |t| t.wear).saturating_add(extra);
         let mut plans = BasePlans::default();
         let checked = check_terrain(views, req.player, pos, req.face, &mut plans).and_then(|_| {
             check_drops(

@@ -24,7 +24,11 @@ pub(super) fn pick(
     player: PlayerId,
     origin: [Coord; 3],
 ) -> Option<Picked> {
-    let rules = st.srv_world.chain;
+    let core = st.players.core(player)?;
+    let items = st.players.registry();
+    let held = core.active().held().map(|h| items.get(h.item).key.as_str());
+    let rules = st.srv_world.chain.holding(held);
+    let creative = core.mode == Mode::Creative;
     let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
     let at = |c: [Coord; 3]| -> Option<BlockId> {
         let cell = BlockPos::new(c[0], c[1], c[2]);
@@ -35,7 +39,6 @@ pub(super) fn pick(
     if !chains(name) {
         return None;
     }
-    let creative = st.players.core(player)?.mode == Mode::Creative;
     let fed = match st.diets.get(player.0) {
         Some(diet) if !creative => {
             rules.fed_cells(diet.bar(), diet.saturation(), diet.exhaustion())
