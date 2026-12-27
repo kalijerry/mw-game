@@ -1,0 +1,7 @@
+zircon_sand | dust amber
+sponge_zirconium | lump steel
+zircaloy_tube | rod steel
+hafnium_ingot | plate slate
+nuclear_graphite | lump coal
+borax | dust steel
+boron_carbide | lump slate
