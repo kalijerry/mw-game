@@ -38,7 +38,9 @@ impl Bot {
             if near && (-0.6..bob).contains(&(p.y - goal.y)) {
                 return Ok(());
             }
-            if self.is_solid(self.cell().offset([0, 1, 0])) {
+            // 自己摆的大件中间是空的，钻进去不算被埋。
+            let head = self.cell().offset([0, 1, 0]);
+            if self.is_solid(head) && !self.own_fill(head) {
                 return Err("头顶被方块埋住".into());
             }
             let look = p + flat.normalize_or_zero() * 4.0 + Vec3::Y * 1.6;
