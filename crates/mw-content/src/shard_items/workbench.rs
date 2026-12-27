@@ -4,6 +4,7 @@ use serde_json::Value;
 
 pub(super) mod acid_recipes;
 mod bio_recipes;
+mod breeding;
 mod control_recipes;
 mod defense_recipes;
 mod farm_module_recipes;
@@ -37,6 +38,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         survey_recipes::survey_recipes(exists),
         logistics_part_recipes::logistics_part_recipes(exists),
         bio_recipes::bio_recipes(exists),
+        breeding::recipes(exists),
         orchard_recipes::orchard_recipes(exists),
         flower_recipes::flower_recipes(exists),
         acid_recipes::acid_recipes(exists),

@@ -183,7 +183,6 @@ boiler_water_tank_t2
 bone
 bone_meal
 bone_shard
-bonsai
 boule_glass
 boule_quartz
 boule_silicon
@@ -256,7 +255,6 @@ cable_t7
 cactus
 cactus_flower
 campfire
-candle
 capsule_homing
 capsule_t2
 capsule_t3
@@ -409,7 +407,6 @@ cobble_stairs
 cocoa_powder
 coffee_ground
 coke
-cold_cabinet_t1
 collector_t1
 comb_amber
 comb_bone
@@ -478,7 +475,6 @@ cookware_earth_oven
 cookware_ferment_jar
 cookware_juicer
 cookware_pan
-cookware_slot
 cooled_basalt
 cooler_t2
 cooler_t3
@@ -523,14 +519,11 @@ crafting_crate
 cream
 creative_source
 creature_archive
-crop_breeder_t3
 crop_seed_blaze
 crop_seed_decay
 crop_seed_flow
 crop_seed_rigid
 crop_stick
-crop_stick_double
-crop_synth_t4
 crusher
 crusher_t2
 crusher_t3
@@ -542,10 +535,6 @@ culture_controller_t3
 culture_controller_t4
 culture_medium
 culture_sample
-culture_vat_port_fluid
-culture_vat_port_item
-culture_vat_port_power
-culture_vat_shell
 culture_vat_t3
 curtain
 cut_tool_t1
@@ -953,8 +942,6 @@ farm_frame
 farm_manager_t2
 farm_module_crop_t2
 farm_module_tree_t2
-farmland
-farmland_rich
 fastener_bronze
 fastener_plain
 fastener_steel
@@ -1244,7 +1231,6 @@ ic_wired
 ice
 ice_bloom
 ice_shard
-identify_bench
 ignition_port
 incinerator_large_controller_t3
 incinerator_large_liner_t3
@@ -1291,7 +1277,6 @@ ingot_titanium
 ingot_tungsten
 ingot_uranium
 ingot_zinc
-injector_array_t3
 injector_t2
 inline_filter
 inline_recipe_filter
@@ -1385,8 +1370,6 @@ key
 kiln_brick
 kiln_ctrl
 kiln_port
-kitchen_counter
-kitchen_floor
 labeler
 ladder_wood
 lamp_post
@@ -1454,7 +1437,6 @@ lining_cloth
 lining_leather
 lining_wire_mesh
 linkage
-liquefier_t2
 locator_chip
 log
 log_birch
@@ -1474,7 +1456,6 @@ longhaul_pipe_item
 longhaul_port_fluid
 longhaul_port_item
 loom
-lunch_box
 machete
 machine_hull_t0
 machine_hull_t1
@@ -1538,7 +1519,6 @@ metal_block
 mix_glass_batch
 mix_silicon_charge
 mix_sulfur_coal
-mixer_t1
 mixer_t2
 mixer_t3
 mixer_t4
@@ -1566,7 +1546,6 @@ moss_stone
 multi_tool_t3
 mutagen
 mutagen_chamber_t4
-mutagen_maker_t3
 nano_vial
 needle_shrub
 nickel_ore
@@ -1713,7 +1692,6 @@ plant_terminal_wafer
 plant_truss
 plant_wall
 plant_window_band
-planter_box
 plasma_condenser
 plasma_tank
 plasma_turbine_casing_t5
@@ -2093,7 +2071,6 @@ sapling_resin
 sawdust
 sawmill_t1
 scaffold
-scarecrow
 scrubber
 sea_grass
 seed_bag_wild
@@ -2111,7 +2088,6 @@ seed_cocoa
 seed_coffee
 seed_cotton
 seed_cucumber
-seed_extractor_t1
 seed_fiber
 seed_flax
 seed_garlic
@@ -2178,7 +2154,6 @@ signal_wire_yellow
 silk_thread
 silt
 sim_pod_t4
-sink
 slag
 slag_rock
 slag_stack
@@ -2196,8 +2171,6 @@ smelter_controller_t4
 smelting_furnace_t1
 snare_trap
 snow
-soil_bog
-soil_humus
 solar_boiler_t0
 solar_crystal_slice
 solar_mount
@@ -2380,7 +2353,6 @@ tool_basket
 tool_carry_hook
 tool_cleaver
 tool_config_copy
-tool_grafter
 tool_hive_locator
 tool_hive_scoop
 tool_locator
@@ -2419,7 +2391,6 @@ transformer_t4
 transformer_t5
 transformer_t6
 transformer_t7
-trellis
 trim_tester_t5
 trinket_antidote_ring
 trophy_challenge_low_energy
@@ -2765,15 +2736,8 @@ water_pump_t4
 waterwheel_t0
 waterwheel_t1
 weather_sensor
-wild_bamboo_grove
 wild_berry_bush
-wild_cactus
-wild_cane_patch
-wild_fiber_grass
 wild_fruit
-wild_garden
-wild_grape_vine
-wild_herb_patch
 wild_hive_deep
 wild_hive_frost
 wild_hive_marsh

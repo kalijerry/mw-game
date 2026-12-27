@@ -2169,6 +2169,7 @@ ui.source.clear = Clear grass
 ui.source.seed = Sometimes from clearing grass
 ui.source.sapling = Sometimes from breaking leaves
 ui.source.crop = Grow on farmland
+ui.source.fiber_seed = Gather wild fiber grass for a chance at seed, or dig it with a transplant spade
 ui.source.wild_plant = Break a fruiting wild plant
 ui.source.resin = Scrape a resin log
 ui.source.fishing = Fish with a rod
