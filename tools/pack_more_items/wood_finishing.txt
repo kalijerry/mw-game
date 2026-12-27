@@ -1,0 +1,5 @@
+dry_lumber
+veneer
+plywood
+fiberboard
+treated_timber

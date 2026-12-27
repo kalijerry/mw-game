@@ -12,5 +12,5 @@
 | machine:bw_wheel | 架上射水轮 | machine:bw_earth | 放置 上射水轮 ×1 | 木板 ×16 |
 | machine:bw_pond_big | 大蓄水池 | machine:bw_pond | 交付 蓄水池 ×8 | 石灰灰浆 ×16 |
 | machine:bw_hammer | 装水力锻锤（可选） | machine:bw_wheel | 放置 水力锻锤 ×1 | 海绵铁 ×8 |
-| machine:bw_shaft | 一根轴分两家（可选） | machine:bw_wheel | 持有 传动轴 ×8 |  |
+| machine:bw_shaft | 一根轴分两家（可选） | machine:bw_wheel | 放置 传动轴 ×6 |  |
 | machine:bw_gear | 转向齿轮箱（可选） | machine:bw_shaft | 放置 齿轮箱 ×1 | 木棒 ×32 |

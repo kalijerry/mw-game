@@ -10,6 +10,8 @@ arm	8	24 8 8 32 12 12;24 8 20 32 12 24;24 20 8 32 24 12;24 20 20 32 24 24;24 13 
 arm	9	24 8 8 32 12 12;24 8 20 32 12 24;24 20 8 32 24 12;24 20 20 32 24 24;24 12 12 32 20 20;25 7 7 26 25 25;28 7 7 29 25 25;31 7 7 32 25 25|0 8 8 8 12 12;0 8 20 8 12 24;0 20 8 8 24 12;0 20 20 8 24 24;0 12 12 8 20 20;6 7 7 7 25 25;3 7 7 4 25 25;0 7 7 1 25 25|8 24 8 12 32 12;8 24 20 12 32 24;20 24 8 24 32 12;20 24 20 24 32 24;12 24 12 20 32 20;7 25 7 25 26 25;7 28 7 25 29 25;7 31 7 25 32 25|8 0 8 12 8 12;8 0 20 12 8 24;20 0 8 24 8 12;20 0 20 24 8 24;12 0 12 20 8 20;7 6 7 25 7 25;7 3 7 25 4 25;7 0 7 25 1 25|8 8 24 12 12 32;20 8 24 24 12 32;8 20 24 12 24 32;20 20 24 24 24 32;12 12 24 20 20 32;7 7 25 25 25 26;7 7 28 25 25 29;7 7 31 25 25 32|8 8 0 12 12 8;20 8 0 24 12 8;8 20 0 12 24 8;20 20 0 24 24 8;12 12 0 20 20 8;7 7 6 25 25 7;7 7 3 25 25 4;7 7 0 25 25 1
 arm	10	20 10 14 32 16 18;20 22 14 32 28 18|0 10 14 12 16 18;0 22 14 12 28 18|||14 10 20 18 16 32;14 22 20 18 28 32|14 10 0 18 16 12;14 22 0 18 28 12
 arm	11	18 0 14 32 32 18|0 0 14 14 32 18|||14 0 18 18 32 32|14 0 0 18 32 14
+arm	12	20 12 12 32 14 14;20 12 18 32 14 20;20 18 12 32 20 14;20 18 18 32 20 20;20 14 14 32 18 18;21 11 11 22 21 21|0 12 12 12 14 14;0 12 18 12 14 20;0 18 12 12 20 14;0 18 18 12 20 20;0 14 14 12 18 18;10 11 11 11 21 21|12 20 12 14 32 14;12 20 18 14 32 20;18 20 12 20 32 14;18 20 18 20 32 20;14 20 14 18 32 18;11 21 11 21 22 21|12 0 12 14 12 14;12 0 18 14 12 20;18 0 12 20 12 14;18 0 18 20 12 20;14 0 14 18 12 18;11 10 11 21 11 21|12 12 20 14 14 32;18 12 20 20 14 32;12 18 20 14 20 32;18 18 20 20 20 32;14 14 20 18 18 32;11 11 21 21 21 22|12 12 0 14 14 12;18 12 0 20 14 12;12 18 0 14 20 12;18 18 0 20 20 12;14 14 0 18 18 12;11 11 10 21 21 11
+arm	13	26 6 6 32 8 8;26 6 24 32 8 26;26 24 6 32 26 8;26 24 24 32 26 26;26 14 14 32 18 18;27 5 5 28 27 27|0 6 6 6 8 8;0 6 24 6 8 26;0 24 6 6 26 8;0 24 24 6 26 26;0 14 14 6 18 18;4 5 5 5 27 27|6 26 6 8 32 8;6 26 24 8 32 26;24 26 6 26 32 8;24 26 24 26 32 26;14 26 14 18 32 18;5 27 5 27 28 27|6 0 6 8 6 8;6 0 24 8 6 26;24 0 6 26 6 8;24 0 24 26 6 26;14 0 14 18 6 18;5 4 5 27 5 27|6 6 26 8 8 32;24 6 26 26 8 32;6 24 26 8 26 32;24 24 26 26 26 32;14 14 26 18 18 32;5 5 27 27 27 28|6 6 0 8 8 6;24 6 0 26 8 6;6 24 0 8 26 6;24 24 0 26 26 6;14 14 0 18 18 6;5 5 4 27 27 5
 part	base:cable	0	0
 part	base:cable_t0	0	0
 part	base:cable_t1	0	0
@@ -19,7 +21,13 @@ part	base:cable_t4	0	2
 part	base:cable_t5	0	3
 part	base:cable_t6	0	4
 part	base:cable_t7	0	4
+part	base:cold_main	2	5
+part	base:cold_main_lagged	2	13
+part	base:cold_pipe	2	12
+part	base:cold_pipe_lagged	2	0
 part	base:control_cable	0	5
+part	base:cooling_water_main	2	5
+part	base:cooling_water_pipe	2	12
 part	base:fence_steel	30	10
 part	base:fence_wood	30	10
 part	base:fluid_pipe	2	5
@@ -107,7 +115,7 @@ link	base:acclimator_t3	c00003ff
 link	base:acid_converter	3ff
 link	base:air_autoclave_t5	3ff
 link	base:air_carbonizer_t5	3ff
-link	base:air_cooler_bank_t4	c00003ff
+link	base:air_cooler_bank_t4	3ff
 link	base:air_final_t4	3ff
 link	base:air_gyro_bench_t4	3ff
 link	base:air_joiner_t4	3ff
@@ -271,7 +279,7 @@ link	base:biome_surface_redwood	c0000000
 link	base:biome_surface_riverbank	c0000000
 link	base:biome_surface_snow_ridge	c0000000
 link	base:biome_surface_wetland	c0000000
-link	base:bloomery	c00003ff
+link	base:bloomery	3ff
 link	base:blue_ice	80000000
 link	base:boardwalk_plank	3ff
 link	base:body_0_0_0	3ff
@@ -474,13 +482,13 @@ link	base:boiler_firebox_liquid_t2	c00003ff
 link	base:boiler_firebox_t2	c00003ff
 link	base:boiler_small_t0	3ff
 link	base:boiler_water_tank_t2	c00003ff
-link	base:bone_bench	c00003ff
+link	base:bone_bench	3ff
 link	base:bonsai	c00003ff
 link	base:bounce_pad	3ff
 link	base:breaker_bay	3ff
 link	base:brew_cauldron	c00003ff
 link	base:brick	c00003ff
-link	base:brine_freezer_t4	c00003ff
+link	base:brine_freezer_t4	3ff
 link	base:buffer_chest_t0	c00003ff
 link	base:buffer_chest_t1	c00003ff
 link	base:buffer_chest_t2	c00003ff
@@ -601,8 +609,8 @@ link	base:chest_t1	3ff
 link	base:chest_t2	3ff
 link	base:chest_t3	3ff
 link	base:chest_vacuum	c00003ff
-link	base:chiller_brine_t4	c00003ff
-link	base:chiller_water_t4	c00003ff
+link	base:chiller_brine_t4	3ff
+link	base:chiller_water_t4	3ff
 link	base:chimney	c00003ff
 link	base:chrome_bath	c00003ff
 link	base:claim_boundary	c00003ff
@@ -635,11 +643,7 @@ link	base:cobble	c00003ff
 link	base:cobble_slab:double	c0000000
 link	base:coke_oven	3ff
 link	base:cold_cabinet_t1	c00003ff
-link	base:cold_exchanger_t4	c00003ff
-link	base:cold_main	c00003ff
-link	base:cold_main_lagged	c00003ff
-link	base:cold_pipe	c00003ff
-link	base:cold_pipe_lagged	c00003ff
+link	base:cold_exchanger_t4	3ff
 link	base:cold_station	3ff
 link	base:collector_t1	c00003ff
 link	base:combustion_chamber_controller_t3	c00003ff
@@ -693,9 +697,7 @@ link	base:cooler_t4	3ff
 link	base:cooling_rack	3ff
 link	base:cooling_steel	c00003ff
 link	base:cooling_tower	c00003ff
-link	base:cooling_tower_wet_t4	c00003ff
-link	base:cooling_water_main	c00003ff
-link	base:cooling_water_pipe	c00003ff
+link	base:cooling_tower_wet_t4	3ff
 link	base:copper_anode_furnace_t4	3ff
 link	base:copper_anode_wheel_t4	3ff
 link	base:copper_block	c00003ff
@@ -717,7 +719,7 @@ link	base:creative_source	c00003ff
 link	base:crop_breeder_t3	c00003ff
 link	base:crop_stick	c00003ff
 link	base:crop_synth_t4	c00003ff
-link	base:crucible_furnace	c00003ff
+link	base:crucible_furnace	3ff
 link	base:crusher	3ff
 link	base:crusher_t2	3ff
 link	base:crusher_t3	3ff
@@ -986,7 +988,7 @@ link	base:flare_t3	c00003ff
 link	base:flip_bonder_t6	3ff
 link	base:floodlight	3ff
 link	base:floor_grate	c00003ff
-link	base:flotation_t3	c00003ff
+link	base:flotation_t3	3ff
 link	base:flower_azure	3ff
 link	base:flower_cyan	3ff
 link	base:flower_green	3ff
@@ -1197,8 +1199,8 @@ link	base:interferometer	3ff
 link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
 link	base:isolation_pad	3ff
-link	base:jacket_reactor_t4	c00003ff
-link	base:jig_t3	c00003ff
+link	base:jacket_reactor_t4	3ff
+link	base:jig_t3	3ff
 link	base:kiln_brick	c0000000
 link	base:kiln_ctrl_lit	3ff
 link	base:kiln_ctrl_ready	3ff
@@ -1238,8 +1240,8 @@ link	base:life_altar_rune_speed	c00003ff
 link	base:life_reactor	c00003ff
 link	base:lift_pad	3ff
 link	base:lime_floor_tile	c00003ff
-link	base:lime_kiln	c00003ff
-link	base:lime_pit	c00003ff
+link	base:lime_kiln	3ff
+link	base:lime_pit	3ff
 link	base:lime_plaster_wall	c00003ff
 link	base:limestone	c0000000
 link	base:line_casing_t1	c00003ff
@@ -1540,7 +1542,7 @@ link	base:pv_printer_t6	3ff
 link	base:pv_saw_t5	3ff
 link	base:quarry	3ff
 link	base:quay_crane_t4	3ff
-link	base:quench_tank_t4	c00003ff
+link	base:quench_tank_t4	3ff
 link	base:quench_tower	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
@@ -1618,7 +1620,6 @@ link	base:research_bench_t5	3ff
 link	base:research_bench_t6	3ff
 link	base:research_bench_t7	3ff
 link	base:research_desk	3ff
-link	base:reservoir	c00003ff
 link	base:reservoir_gauge	c00003ff
 link	base:reservoir_intake	c00003ff
 link	base:resolver_compress_ring_t1	c00003ff
@@ -1665,7 +1666,7 @@ link	base:ritual_circle_r3	3ff
 link	base:ritual_circle_r5	3ff
 link	base:ritual_circle_r7	3ff
 link	base:ritual_offering_stand	3ff
-link	base:river_intake_t4	c00003ff
+link	base:river_intake_t4	3ff
 link	base:rk_booster_line_t7	3ff
 link	base:rk_engine_bench_t6	3ff
 link	base:rk_propellant_rack_t6	3ff
@@ -1678,7 +1679,7 @@ link	base:rk_stage_line_t6	3ff
 link	base:rk_tank_printer_t7	3ff
 link	base:rk_tank_welder_t6	3ff
 link	base:rk_test_stand_t6	3ff
-link	base:roaster_t3	c00003ff
+link	base:roaster_t3	3ff
 link	base:robot_arm	3ff
 link	base:rod_payoff	3ff
 link	base:rod_spooler	3ff
@@ -1724,8 +1725,8 @@ link	base:server_room_controller_t3	c00003ff
 link	base:server_room_controller_t4	c00003ff
 link	base:server_room_controller_t5	c00003ff
 link	base:sewing_table	3ff
-link	base:shaft_workshop	c00003ff
-link	base:shaking_table_t2	c00003ff
+link	base:shaft_workshop	3ff
+link	base:shaking_table_t2	3ff
 link	base:sheet_glass	80000000
 link	base:sheet_glass_black	80000000
 link	base:sheet_glass_blue	80000000
@@ -1750,8 +1751,8 @@ link	base:ship_rudder_t4	3ff
 link	base:ship_screw_t4	3ff
 link	base:ship_sprayer_t4	3ff
 link	base:ship_welder_t4	3ff
-link	base:sieve	c00003ff
-link	base:sieve_t2	c00003ff
+link	base:sieve	3ff
+link	base:sieve_t2	3ff
 link	base:signal_cable	c00003ff
 link	base:signal_chip	f000000
 link	base:signal_chip_on	f000000
@@ -1910,7 +1911,7 @@ link	base:tank_cell_t3	c00003ff
 link	base:tank_cell_t4	c00003ff
 link	base:tank_t1	c00003ff
 link	base:tank_t2	c00003ff
-link	base:tanning_vat	c00003ff
+link	base:tanning_vat	3ff
 link	base:target_block	f000000
 link	base:template_writer_t4	c00003ff
 link	base:thermal_pile	c00003ff
@@ -2182,7 +2183,7 @@ link	base:weather_sensor	c00003ff
 link	base:weld_cooler	3ff
 link	base:weld_saw	3ff
 link	base:wet_sponge	c00003ff
-link	base:wheel_blast	c00003ff
+link	base:wheel_blast	3ff
 link	base:wild_bamboo_grove	3ff
 link	base:wild_cactus	3ff
 link	base:wild_cane_patch	3ff

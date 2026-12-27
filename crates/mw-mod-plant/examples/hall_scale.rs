@@ -62,6 +62,7 @@ fn catalog() -> Catalog {
             },
             graded: true,
             precision: None,
+            window: false,
             scrap: None,
             modules: Vec::new(),
         }],

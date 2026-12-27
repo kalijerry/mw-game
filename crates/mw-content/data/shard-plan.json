@@ -2209,13 +2209,7 @@
 "base:potion_hardy",
 "base:potion_keen",
 "base:potion_bottle",
-"base:brew_base_deft"
-],
-"magic-ritual-circles-2": [
-"base:brew_base_forage",
-"base:brew_mod_concentrate",
-"base:potion_deft",
-"base:potion_forage",
+"base:brew_base_deft",
 "base:potion_light_long",
 "base:potion_swift_long",
 "base:potion_hardy_long",
@@ -2232,7 +2226,13 @@
 "base:potion_swift_strong",
 "base:potion_hardy_strong",
 "base:potion_forage_strong",
-"base:brew_dregs",
+"base:brew_dregs"
+],
+"magic-ritual-circles-2": [
+"base:brew_base_forage",
+"base:brew_mod_concentrate",
+"base:potion_deft",
+"base:potion_forage",
 "base:herb_bundle",
 "base:deco_stone_brick",
 "base:deco_glass",

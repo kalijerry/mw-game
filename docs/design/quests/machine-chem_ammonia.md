@@ -8,7 +8,7 @@
 | machine:nitrogen_supply | 分离空气 |  | 放置 air_separator_t2 ×1 | iron_plate ×8 |
 | machine:bone_acid | 骨粉制磷酸 | machine:make_nitric | 机器产出 phosphoric_acid 2000 毫升 | bone_meal ×16 |
 | machine:make_hydrogen | 攒氢 | machine:hydrogen_supply | 机器产出 hydrogen 12000 毫升 | wire ×16 |
-| machine:first_fertilizer | 第一批肥料 | machine:hydrogen_supply、machine:nitrogen_supply、machine:contact_catalyst | 持有 fertilizer ×32 | catalyst ×8 |
+| machine:first_fertilizer | 第一批肥料 | machine:hydrogen_supply、machine:nitrogen_supply、machine:contact_catalyst | 机器产出 fertilizer ×32，用ammonia | catalyst ×8 |
 | machine:make_nitrogen | 攒氮 | machine:nitrogen_supply | 机器产出 nitrogen 4000 毫升 | iron_plate ×8 |
 | machine:coke_gasify | 焦炭造气 | machine:reactor、machine:nitrogen_supply | 机器产出 syngas 6000 毫升 | coke ×8 |
 | machine:compound_fertilizer | 氨磷复合肥 | machine:bone_acid | 机器产出 fertilizer_rich ×16 | fertilizer ×16 |
