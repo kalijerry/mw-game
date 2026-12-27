@@ -19,12 +19,14 @@ mod run;
 mod save;
 mod site;
 mod split;
+mod trips;
 mod view;
 
 pub use floor::{Floor, Fluid, Load, Step};
 pub use order::{Io, Kind, Order, MAX_ORDERS, QTYS};
 pub use site::{Block, Net, Works, CHANNELS, DESK_POWER, PACKER_POWER, UNPACKER_POWER};
 pub use split::{split, Split, Task};
+pub use trips::{Berth, Named, Stop, Trip, Trips, Yard, MAX_TRIPS, PATIENCE_MS, WORTH};
 pub use view::{DepotView, DeskState, DeskView, LineView};
 
 /// 物品编号，宿主自己的编号。
