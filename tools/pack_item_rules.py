@@ -122,7 +122,7 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
-.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|concentrate_.*|heavy_sand | dust ~slate
+.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
 (ingot|boule)_.*|.*_ingot | ingot ~steel
 slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen

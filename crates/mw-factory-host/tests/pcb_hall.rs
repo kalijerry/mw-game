@@ -21,7 +21,7 @@ const FINISH: &str = "pcb_printer_t4+pcb_mounter_t4+pcb_reflow_t4+pcb_reflow_t4+
 /// 贴芯片和测主板的两台，合用一台控制柜。
 const SECOND: &str = "pcb_mounter_t5+pcb_tester_t5+plant_control";
 
-/// 排好设备，按占到的大小围一座洁净、排风都达标的厂房，并灌好硫液和锡。
+/// 排好设备，按占到的大小围一座洁净、排风都达标的厂房，并灌好硫酸和锡。
 fn open(extra: &[&str]) -> Hall {
     let mut hall = Hall::open(None);
     let far = hall.line_up(&[&[BOARDS, FINISH][..], extra].concat());
@@ -44,7 +44,7 @@ fn open(extra: &[&str]) -> Hall {
         }
     }
     hall.flush();
-    for (port, name) in [(ACID, "sulfur_solution"), (TIN, "molten_tin")] {
+    for (port, name) in [(ACID, "sulfuric_acid"), (TIN, "molten_tin")] {
         let fluid = hall.state.industry.shop.fluid_id(name).unwrap();
         let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(fluid, 1_800);
         assert_eq!(

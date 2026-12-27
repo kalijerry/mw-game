@@ -29,16 +29,16 @@
 | light:b_milk | 乳白品系 | light:b_spin、light:b_breed_kit | 持有 comb_milk ×8 | mutagen ×1 |
 | light:b_fruit | 果香品系 | light:b_sugar | 持有 comb_fruit ×8；持有 fruit_puree ×48 | mutagen ×1 |
 | light:b_seed | 谷籽品系 | light:b_sugar | 持有 comb_seed ×8；持有 seed_bag_wild ×48 | mutagen ×1 |
-| light:b_compost | 腐熟品系 | light:b_milk | 持有 comb_compost ×8；持有 fertilizer ×48 | mutagen ×1 |
+| light:b_compost | 腐熟品系 | light:b_milk | 持有 comb_compost ×8；持有 fertilizer ×48；放置 composter ×1 | mutagen ×1 |
 | light:b_wax_up | 蜡质成系 | light:b_sugar | 持有 comb_wax ×32 | mutagen ×1 |
 | light:b_ferment | 酒香蜂 | light:b_seed | 持有 comb_ferment ×16 | beeswax ×4 |
-| light:b_blue | 蓝彩品系 | light:b_seed、light:b_fruit | 持有 comb_dye_blue ×8；持有 蓝色染料 ×48 | 蓝花 ×4 |
-| light:b_red | 赤彩品系 | light:b_seed、light:b_fruit | 持有 comb_dye_red ×8；持有 红色染料 ×48 | 红花 ×4 |
+| light:b_blue | 蓝彩品系 | light:b_seed、light:b_fruit | 持有 comb_dye_blue ×8；持有 蓝色染料 ×48；放置 蓝花 ×1 | 蓝花 ×4 |
+| light:b_red | 赤彩品系 | light:b_seed、light:b_fruit | 持有 comb_dye_red ×8；持有 红色染料 ×48；放置 红花 ×1 | 红花 ×4 |
 | light:b_bone | 骨质品系 | light:b_compost | 持有 comb_bone ×8；持有 bone_meal ×48 | beeswax ×4 |
 | light:b_oil | 产油蜂 | light:b_seed | 持有 comb_oil ×16 | iron_plate ×16 |
-| light:b_amber | 树脂蜂 | light:b_wax_up、light:p_woods | 持有 comb_amber ×16 | iron_plate ×16 |
+| light:b_amber | 树脂蜂 | light:b_wax_up、light:p_woods | 持有 comb_amber ×16；放置 log_resin ×1 | iron_plate ×16 |
 | light:b_silk | 吐丝蜂 | light:b_wax_up、light:b_seed | 持有 comb_silk ×16 | mutagen ×1 |
-| light:b_o_wax | 蜂蜡出料 | light:b_wax_up | 持有 beeswax ×48 | comb_wax ×4 |
+| light:b_o_wax | 蜂蜡出料 | light:b_wax_up | 交付 beeswax ×48 | comb_wax ×4 |
 | light:b_yard_big | 成片蜂场 | light:b_oil、light:b_amber | 放置 apiary_wood ×16；放置 centrifuge_t1 ×3 | iron_plate ×16 |
 | light:b_core | 三种功能蜂 | light:b_oil、light:b_amber、light:b_silk | 持有 comb_oil ×32；持有 comb_amber ×32；持有 comb_silk 或 comb_dye_red 或 comb_dye_blue ×32 | mutagen ×1 |
 | light:b_o_amber | 树脂出料 | light:b_amber | 持有 resin ×48 | comb_amber ×4 |

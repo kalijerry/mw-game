@@ -66,9 +66,12 @@ impl SiteHost {
 
 impl FactoryState {
     pub(crate) fn site_ports(&self) -> Ports {
-        self.sites
+        let mut ports = self
+            .sites
             .as_ref()
-            .map_or_else(Ports::new, SiteHost::signal_ports)
+            .map_or_else(Ports::new, SiteHost::signal_ports);
+        self.console_alarm.ports(&mut ports);
+        ports
     }
 
     /// 电路给 `pos` 某面的读数如果归某个站点，交给它并返回真。
