@@ -24,7 +24,7 @@ given! {
     "robot_builder" Plant "robot"; "robot_carrier" Plant "robot";
     "rocket_carrier" Plant "rocket";
     "conductive_filler" Plant "nano"; "graphene_sheet" Plant "nano"; "nanotube_filament" Plant "nano";
-    "chopped_fiber" Plant "composite";
+    "chopped_fiber" Plant "composite"; "flawed_laminate" Plant "composite";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
