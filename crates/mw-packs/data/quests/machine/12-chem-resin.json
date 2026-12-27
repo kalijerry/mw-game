@@ -1,0 +1,846 @@
+{
+ "chapters": [
+  {
+   "id": "machine:chem_resin",
+   "title": {
+    "zh": "树脂与特种聚合物",
+    "en": "Resins and speciality polymers"
+   },
+   "group": {
+    "zh": "化工",
+    "en": "Chemistry"
+   },
+   "icon": "epoxy_resin",
+   "order": 114
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:rs_reform",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "重整",
+    "en": "Reforming"
+   },
+   "desc": {
+    "zh": "石脑油加氢重整出富含芳烃的油，树脂全从这里起步。",
+    "en": "Reform naphtha with hydrogen into an aromatic-rich stream."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:reformate",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rs_benzene",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "分出苯",
+    "en": "Benzene"
+   },
+   "desc": {
+    "zh": "塔里分出苯，做异丙苯和耐热膜。",
+    "en": "Benzene goes on to cumene and heat film."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:benzene",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_reform"
+   ]
+  },
+  {
+   "id": "machine:rs_xylene",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "分出二甲苯",
+    "en": "Xylene"
+   },
+   "desc": {
+    "zh": "二甲苯是二酐的原料，别当废气烧了。",
+    "en": "Xylene becomes dianhydride, so do not flare it."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:xylene",
+     "count": 3000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_reform"
+   ]
+  },
+  {
+   "id": "machine:rs_cumene",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "异丙苯",
+    "en": "Cumene"
+   },
+   "desc": {
+    "zh": "苯和丙烯合成异丙苯。",
+    "en": "Benzene and propylene make cumene."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:cumene",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_benzene"
+   ]
+  },
+  {
+   "id": "machine:rs_peroxide",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "过氧化",
+    "en": "Peroxide"
+   },
+   "desc": {
+    "zh": "异丙苯通氧氧化，下一步一分为二。",
+    "en": "Oxidise cumene, ready to split in two."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:cumene_peroxide",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:rs_cumene"
+   ]
+  },
+  {
+   "id": "machine:rs_phenol",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "苯酚",
+    "en": "Phenol"
+   },
+   "desc": {
+    "zh": "过氧化物分解出苯酚，是双酚的主料。",
+    "en": "The peroxide splits out phenol, the main part of bisphenol."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:phenol",
+     "count": 2400
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_peroxide"
+   ]
+  },
+  {
+   "id": "machine:rs_acetone",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "丙酮",
+    "en": "Acetone"
+   },
+   "desc": {
+    "zh": "同时得到丙酮，两样要一起用掉。",
+    "en": "Acetone comes out with it and has to be used too."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:acetone",
+     "count": 1600
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_peroxide"
+   ]
+  },
+  {
+   "id": "machine:rs_bisphenol",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "双酚",
+    "en": "Bisphenol"
+   },
+   "desc": {
+    "zh": "苯酚和丙酮缩合成双酚，之后分走环氧和聚碳酸酯两路。",
+    "en": "Phenol and acetone join into bisphenol, the fork between epoxy and polycarbonate."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:bisphenol",
+     "count": 3600
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_phenol",
+    "machine:rs_acetone"
+   ]
+  },
+  {
+   "id": "machine:rs_epoxy_liquid",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "环氧液",
+    "en": "Liquid epoxy"
+   },
+   "desc": {
+    "zh": "双酚加丙烯得到环氧液。",
+    "en": "Bisphenol and propylene give liquid epoxy."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:epoxy_liquid",
+     "count": 3000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:rs_bisphenol"
+   ]
+  },
+  {
+   "id": "machine:rs_epoxy",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "固化树脂",
+    "en": "Cured resin"
+   },
+   "desc": {
+    "zh": "浇铸机里固化成块，压玻纤板要用。",
+    "en": "Cure it in the caster for laminating."
+   },
+   "pos": [
+    7,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:epoxy_resin",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:rs_epoxy_liquid"
+   ]
+  },
+  {
+   "id": "machine:rs_fiber",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "拉玻纤",
+    "en": "Glass fibre"
+   },
+   "desc": {
+    "zh": "玻璃在成型机里拉成纤维。",
+    "en": "The former draws glass into fibre."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:glass_fiber",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rs_sheet",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "玻纤板",
+    "en": "Fibre board"
+   },
+   "desc": {
+    "zh": "玻纤浸环氧压成板，覆铜板省一半铜。",
+    "en": "Fibre and epoxy press into board that halves the copper in laminate."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:glass_fiber_sheet",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_epoxy",
+    "machine:rs_fiber"
+   ]
+  },
+  {
+   "id": "machine:rs_pcb_supply",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "覆铜板备货",
+    "en": "Laminate stock"
+   },
+   "desc": {
+    "zh": "电路板线吃得快，交一批覆铜板。",
+    "en": "The circuit line is hungry for laminate. Hand in a batch."
+   },
+   "pos": [
+    9,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "pcb_laminate",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ic_g2",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:rs_sheet"
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:rs_prepreg",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "预浸料",
+    "en": "Prepreg"
+   },
+   "desc": {
+    "zh": "纤维先浸树脂做成半固化的预浸料，之后可以直接层压。",
+    "en": "Wet fibre with resin into prepreg, ready to stack and press."
+   },
+   "pos": [
+    8,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:prepreg_glass",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:rs_epoxy_liquid",
+    "machine:rs_fiber"
+   ]
+  },
+  {
+   "id": "machine:rs_board",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "层压",
+    "en": "Lamination"
+   },
+   "desc": {
+    "zh": "四张预浸料压一块复合层压板，代替铝板。",
+    "en": "Four plies press into a composite board that stands in for aluminium plate."
+   },
+   "pos": [
+    9,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:board_composite",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:rs_prepreg"
+   ]
+  },
+  {
+   "id": "machine:rs_mass_tank",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "复合液库",
+    "en": "Composite reservoir"
+   },
+   "desc": {
+    "zh": "用层压板把二级单液库扩成三级。",
+    "en": "Grow a tier two mass tank into tier three with composite board."
+   },
+   "pos": [
+    10,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:mass_tank_t3",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:rs_board"
+   ]
+  },
+  {
+   "id": "machine:rs_nitride",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "苯硝化",
+    "en": "Nitrate benzene"
+   },
+   "desc": {
+    "zh": "苯加氮做成芳香硝化物，是耐热路线的第一步。",
+    "en": "Nitrate benzene, the first step of the heat resistant route."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:aromatic_nitride",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_benzene"
+   ]
+  },
+  {
+   "id": "machine:rs_diamine",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "二胺",
+    "en": "Diamine"
+   },
+   "desc": {
+    "zh": "硝化物加氢得二胺，既是耐热膜的一半，也是耐热环氧的固化剂。",
+    "en": "Hydrogenate to diamine, half of heat film and the hardener for heat epoxy."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:diamine",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:rs_nitride"
+   ]
+  },
+  {
+   "id": "machine:rs_dianhydride",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "二酐",
+    "en": "Dianhydride"
+   },
+   "desc": {
+    "zh": "二甲苯深度氧化得二酐。",
+    "en": "Oxidise xylene hard into dianhydride."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:dianhydride",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_xylene"
+   ]
+  },
+  {
+   "id": "machine:rs_polyimide",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "聚酰亚胺",
+    "en": "Polyimide"
+   },
+   "desc": {
+    "zh": "二胺和二酐聚合，配比各一半。",
+    "en": "Equal parts diamine and dianhydride polymerise."
+   },
+   "pos": [
+    4,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:polyimide_solution",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_diamine",
+    "machine:rs_dianhydride"
+   ]
+  },
+  {
+   "id": "machine:rs_film",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "耐热膜",
+    "en": "Heat film"
+   },
+   "desc": {
+    "zh": "浇成薄膜。六、七档催化加热线圈离不开它。",
+    "en": "Cast into film. Tier six and seven catalytic heating coils need it."
+   },
+   "pos": [
+    5,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:polyimide_film",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:rs_polyimide"
+   ]
+  },
+  {
+   "id": "machine:rs_film_supply",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "耐热膜备货",
+    "en": "Heat film stock"
+   },
+   "desc": {
+    "zh": "终局线圈用得多，先囤一批。",
+    "en": "Endgame coils use a lot, so stock up."
+   },
+   "pos": [
+    6,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "polyimide_film",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_film"
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:rs_heat_epoxy",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "耐热环氧",
+    "en": "Heat epoxy"
+   },
+   "desc": {
+    "zh": "环氧液换二胺固化剂，按二比一配，耐得住高温。",
+    "en": "Cure liquid epoxy with diamine, two to one, for a resin that takes heat."
+   },
+   "pos": [
+    8,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:epoxy_heat_resin",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:rs_epoxy_liquid",
+    "machine:rs_diamine"
+   ]
+  },
+  {
+   "id": "machine:rs_heat_board",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "耐热层压板",
+    "en": "Heat laminate"
+   },
+   "desc": {
+    "zh": "玻纤板再用耐热环氧复压。一块配两张铜板出十二张覆铜板。",
+    "en": "Press fibre board again with heat epoxy. One board and two copper plates give twelve laminates."
+   },
+   "pos": [
+    9,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:board_composite_heat",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:rs_heat_epoxy",
+    "machine:rs_sheet"
+   ]
+  },
+  {
+   "id": "machine:rs_filter",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "耐热过滤单元",
+    "en": "Heat filter unit"
+   },
+   "desc": {
+    "zh": "耐热层压板配钛齿轮做厂房过滤单元。",
+    "en": "Heat laminate and a titanium gear build a plant filter unit."
+   },
+   "pos": [
+    10,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:plant_filter_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear_titanium",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "machine:rs_heat_board"
+   ]
+  }
+ ]
+}

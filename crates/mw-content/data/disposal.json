@@ -1,5 +1,5 @@
 {
-  "flare": ["hydrogen", "light_gas", "top_gas", "exhaust_gas", "cracked_gas", "ethylene", "propylene", "nitrogen", "oxygen", "argon", "ammonia", "chlorine", "hydrogen_chloride", "sulfur_dioxide", "naphtha", "light_oil", "heavy_oil", "fuel_oil", "benzene", "xylene", "phenol", "acetone", "bitumen", "residue_k1", "residue_k2", "residue_k3", "residue_k4", "waste_solvent", "syngas", "shifted_gas", "biogas", "wax_oil", "tar_oil", "naphthalene_oil"],
+  "flare": ["hydrogen", "light_gas", "top_gas", "exhaust_gas", "cracked_gas", "cracked_gas_mild", "cracked_gas_deep", "cold_gas_mild", "cold_gas_deep", "krypton", "xenon", "neon", "helium", "ethylene", "propylene", "nitrogen", "oxygen", "argon", "ammonia", "chlorine", "hydrogen_chloride", "sulfur_dioxide", "naphtha", "light_oil", "heavy_oil", "fuel_oil", "benzene", "xylene", "phenol", "acetone", "bitumen", "residue_k1", "residue_k2", "residue_k3", "residue_k4", "waste_solvent", "syngas", "shifted_gas", "biogas", "wax_oil", "tar_oil", "naphthalene_oil"],
   "dump_fluids": ["waste_water", "spent_acid", "sulfuric_acid", "hydrochloric_acid", "nitric_acid", "brine", "silicon_tetrachloride", "inert_waste_liquid", "catalyst_residue_t6", "catalyst_residue_t7"],
   "dump_items": ["slag", "red_mud", "leach_residue", "organic_waste", "ash", "refining_slag", "anode_butt", "tar_residue", "plastic_scrap"]
 }
