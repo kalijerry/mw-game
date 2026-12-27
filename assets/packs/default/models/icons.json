@@ -451,6 +451,10 @@
       "texture": "item/biome_surface_wetland"
     },
     {
+      "key": "base:bioplastic_resin",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:blade_axe_bone",
       "texture": "item/parcel"
     },
@@ -2903,6 +2907,10 @@
       "texture": "item/crossbow"
     },
     {
+      "key": "base:crude_enzyme",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:crusher",
       "texture": "item/crusher"
     },
@@ -2969,6 +2977,10 @@
     {
       "key": "base:daylight_sensor",
       "texture": "item/daylight_sensor"
+    },
+    {
+      "key": "base:dead_cells",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:death_compass",
@@ -3971,6 +3983,10 @@
       "texture": "item/egg"
     },
     {
+      "key": "base:electrode_array",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:electrode_coil",
       "texture": "item/wire"
     },
@@ -4012,6 +4028,10 @@
     },
     {
       "key": "base:env_scanner",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:enzyme_prep",
       "texture": "item/parcel"
     },
     {
@@ -4703,6 +4723,10 @@
       "texture": "item/gearbox"
     },
     {
+      "key": "base:gel_scaffold",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:generator",
       "texture": "item/generator"
     },
@@ -4965,6 +4989,10 @@
     {
       "key": "base:handle_wood",
       "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:harbor_crate",
+      "texture": "item/parcel"
     },
     {
       "key": "base:hard_iron_ingot",
@@ -5337,6 +5365,10 @@
     {
       "key": "base:indicator_lamp",
       "texture": "item/indicator_lamp"
+    },
+    {
+      "key": "base:industrial_strain",
+      "texture": "item/parcel"
     },
     {
       "key": "base:infused_axe_t2",
@@ -6003,6 +6035,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:mature_tissue",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:measure_tape",
       "texture": "item/parcel"
     },
@@ -6049,6 +6085,10 @@
     {
       "key": "base:milk",
       "texture": "item/milk"
+    },
+    {
+      "key": "base:mine_rail_crate",
+      "texture": "item/parcel"
     },
     {
       "key": "base:mix_glass_batch",
@@ -6361,6 +6401,10 @@
     {
       "key": "base:needle_shrub",
       "texture": "item/needle_shrub"
+    },
+    {
+      "key": "base:neural_tissue",
+      "texture": "item/parcel"
     },
     {
       "key": "base:nickel_master_alloy",
@@ -7811,6 +7855,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:processor_predict",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:processor_schedule",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:processor_vision",
+      "texture": "item/circuit"
+    },
+    {
       "key": "base:produce_bamboo",
       "texture": "item/produce_bamboo"
     },
@@ -8123,6 +8179,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:raw_tissue",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:realgar",
       "texture": "item/iron_dust"
     },
@@ -8296,6 +8356,10 @@
     },
     {
       "key": "base:remote_accessor",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:remote_station_crate",
       "texture": "item/parcel"
     },
     {
@@ -8879,6 +8943,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:sea_bridge_crate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:sea_grass",
       "texture": "item/sea_grass"
     },
@@ -9064,6 +9132,10 @@
     },
     {
       "key": "base:seed_wheat",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:seeded_scaffold",
       "texture": "item/parcel"
     },
     {
@@ -11621,6 +11693,34 @@
     {
       "key": "base:wax_pattern",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:well_bit_hard",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:well_bit_medium",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:well_bit_soft",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:well_casing",
+      "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:well_gauge",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:well_mud_heavy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:well_mud_light",
+      "texture": "item/parcel"
     },
     {
       "key": "base:wet_coil",

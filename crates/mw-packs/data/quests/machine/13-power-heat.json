@@ -81,38 +81,6 @@
       ]
     },
     {
-      "id": "machine:steam_buffer",
-      "chapter": "machine:power_heat",
-      "title": {
-        "zh": "缓汽罐",
-        "en": "Steam tank"
-      },
-      "desc": {
-        "zh": "锅炉升温慢，缓汽罐替用汽方垫住起停的波动。",
-        "en": "Boilers heat up slowly. A tank rides through the starts and stops of whatever draws the steam."
-      },
-      "pos": [
-        2,
-        1
-      ],
-      "requires": [
-        "machine:small_boiler"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "steam_tank_t0"
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "iron_ingot",
-          "count": 6
-        }
-      ]
-    },
-    {
       "id": "machine:relief",
       "chapter": "machine:power_heat",
       "title": {
@@ -128,7 +96,7 @@
         1
       ],
       "requires": [
-        "machine:steam_buffer"
+        "machine:small_boiler"
       ],
       "optional": true,
       "tasks": [
@@ -255,7 +223,7 @@
       ],
       "requires": [
         "machine:steam_engine",
-        "machine:steam_buffer"
+        "machine:small_boiler"
       ],
       "tasks": [
         {
@@ -443,7 +411,7 @@
         }
       ],
       "requires": [
-        "machine:steam_buffer"
+        "machine:small_boiler"
       ]
     }
   ]

@@ -111,7 +111,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound", "gypsum",
               "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "quartz_crucible", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "high_level_waste", "vitrified_waste", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
-              "works_link_card", "works_solver", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
+              "works_link_card", "works_solver", "mine_rail_crate", "harbor_crate", "remote_station_crate", "sea_bridge_crate", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
               "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",
               "confinement_ring_t2", "confinement_ring_t3", "degenerate_matter_t2", "degenerate_matter_t3",
               "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
@@ -125,7 +125,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
               "clump_chart_a", "clump_chart_b", "clump_chart_c", "clump_chart_d", "survey_probe", "drill_bit_heavy", "vehicle_drone_used", "rocket_survey", "rocket_miner_a", "rocket_miner_b", "rocket_miner_c", "rocket_miner_d", "rocket_miner_a_heavy", "rocket_miner_b_heavy", "rocket_miner_c_heavy", "rocket_miner_d_heavy",
                "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
-              "server_node", "server_node_optical", "nano_catalyst_ni", "nano_catalyst_fe", "cnt_short_soot", "cnt_forest", "graphene_foil", "nanotube_short", "nanotube_long", "graphene_sheet", "conductive_filler", "nanotube_filament", "prepreg", "bagged_beam", "bagged_panel", "cured_beam", "cured_panel", "trimmed_beam", "trimmed_panel", "composite_beam", "composite_panel", "flawed_laminate", "composite_offcut", "chopped_fiber",
+              "server_node", "server_node_optical", "nano_catalyst_ni", "nano_catalyst_fe", "cnt_short_soot", "cnt_forest", "graphene_foil", "nanotube_short", "nanotube_long", "graphene_sheet", "conductive_filler", "nanotube_filament", "prepreg", "bagged_beam", "bagged_panel", "cured_beam", "cured_panel", "trimmed_beam", "trimmed_panel", "composite_beam", "composite_panel", "flawed_laminate", "composite_offcut", "chopped_fiber", "industrial_strain", "crude_enzyme", "enzyme_prep", "bioplastic_resin", "dead_cells", "gel_scaffold", "seeded_scaffold", "raw_tissue", "mature_tissue", "electrode_array", "neural_tissue", "processor_schedule", "processor_vision", "processor_predict",
               "warp_seg_structure", "warp_seg_power", "warp_seg_control", "warp_seg_assembly", "medal_warp_gate",
               "tungsten_platinum_powder", "tungsten_platinum_green", "tungsten_platinum_billet", "tungsten_platinum_shell",
               "ceramic_green", "ceramic_substrate", "rotor_blank", "rotor_ground",
@@ -136,7 +136,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element", "lubricating_grease", "warp_hull", "warp_cold", "warp_grating", "warp_lifter", "flexspline_blank", "flexspline", "stellar_ring_blank", "stellar_ring_cryo", "stellar_bearing", "stellar_ribbon", "stellar_core", "warp_seg_structure_light", "warp_seg_structure_rework", "warp_seg_power_rework", "warp_seg_control_rework", "warp_seg_assembly_rework")
 # 铂族分离、稀土磁钢、纺织（单独追加，少和别的主题撞同一行）。
 MORE_ITEMS += ("anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium_residue", "powder_palladium", "powder_rhodium", "powder_iridium", "powder_osmium", "powder_ruthenium",
-               "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot", "retted_fiber", "fine_yarn", "canvas", "filter_cloth", "insulating_tape", "drive_belt")
+               "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot", "retted_fiber", "fine_yarn", "canvas", "filter_cloth", "insulating_tape", "drive_belt", "well_bit_soft", "well_bit_medium", "well_bit_hard", "well_mud_light", "well_mud_heavy", "well_casing", "well_gauge")
 
 
 def shard_item_keys():
