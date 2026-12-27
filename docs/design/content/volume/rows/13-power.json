@@ -1,47 +1,73 @@
 {
-  "name": "电力",
-  "kind": "支线",
-  "written": 0,
-  "measured": "未测",
-  "gaps": [
-    "电网开关、单向器等设备能造但没接规则",
-    "三档以上储能和太阳能热没接"
-  ],
-  "blocks": [
-    {
-      "name": "可再生能源",
-      "chain": "水轮、风机、光伏、地热各看地形和天气",
-      "quests": {"step": 10, "process": 10, "line": 5, "plant": 1},
-      "state": "部分",
-      "issue": 4867
-    },
-    {
-      "name": "锅炉、燃机与联合循环",
-      "chain": "燃料选择 → 燃机 → 余热锅炉 → 汽轮机",
-      "quests": {"step": 9, "process": 9, "line": 7, "plant": 2},
-      "state": "部分",
-      "issue": 4867
-    },
-    {
-      "name": "电网与继保",
-      "chain": "分区 → 开关 → 单向 → 甩负荷次序 → 黑启动",
-      "quests": {"step": 9, "process": 8, "line": 6, "plant": 1},
-      "state": "部分",
-      "issue": 4867
-    },
-    {
-      "name": "储能",
-      "chain": "电池、飞轮、熔盐、燃料电池，各管不同时长",
-      "quests": {"step": 8, "process": 8, "line": 5, "plant": 2},
-      "state": "部分",
-      "issue": 4867
-    },
-    {
-      "name": "裂变进阶",
-      "chain": "熔盐燃料 → 增殖 → 在线后处理 → 余热利用",
-      "quests": {"step": 9, "process": 10, "line": 7, "plant": 4},
-      "state": "部分",
-      "issue": 4867
-    }
-  ]
+ "name": "电力",
+ "kind": "支线",
+ "written": 37,
+ "measured": "未测",
+ "gaps": [
+  "联合循环、飞轮与熔盐储能、分区甩负荷与黑启动还没有",
+  "气象传感器、坝体、放射源仓、衰变热电池等登记件还没接",
+  "任务只写了已能运转的部分"
+ ],
+ "blocks": [
+  {
+   "name": "可再生能源",
+   "chain": "水轮、风机、光伏、地热各看地形和天气",
+   "quests": {
+    "step": 10,
+    "process": 10,
+    "line": 5,
+    "plant": 1
+   },
+   "state": "部分",
+   "issue": 4867
+  },
+  {
+   "name": "锅炉、燃机与联合循环",
+   "chain": "燃料选择 → 燃机 → 余热锅炉 → 汽轮机",
+   "quests": {
+    "step": 9,
+    "process": 9,
+    "line": 7,
+    "plant": 2
+   },
+   "state": "部分",
+   "issue": 4867
+  },
+  {
+   "name": "电网与继保",
+   "chain": "分区 → 开关 → 单向 → 甩负荷次序 → 黑启动",
+   "quests": {
+    "step": 9,
+    "process": 8,
+    "line": 6,
+    "plant": 1
+   },
+   "state": "部分",
+   "issue": 4867
+  },
+  {
+   "name": "储能",
+   "chain": "电池、飞轮、熔盐、燃料电池，各管不同时长",
+   "quests": {
+    "step": 8,
+    "process": 8,
+    "line": 5,
+    "plant": 2
+   },
+   "state": "部分",
+   "issue": 4867
+  },
+  {
+   "name": "裂变进阶",
+   "chain": "熔盐燃料 → 增殖 → 在线后处理 → 余热利用",
+   "quests": {
+    "step": 9,
+    "process": 10,
+    "line": 7,
+    "plant": 4
+   },
+   "state": "部分",
+   "issue": 4867
+  }
+ ]
 }

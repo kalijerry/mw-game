@@ -1,0 +1,7 @@
+{
+ "remove": [],
+ "replace": [
+  {"id": "shardm_guard_turret_t2", "station": "workbench", "output": {"item": "guard_turret_t2", "count": 1}, "shapeless": ["guard_turret_t1", "iron_plate", "iron_plate", "iron_plate", "iron_plate", "copper_plate", "copper_plate", "quartz"]}
+ ],
+ "add": []
+}
