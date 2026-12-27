@@ -199,6 +199,14 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:anodize_electrolyte",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:anodized_plate",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:antler",
       "texture": "item/parcel"
     },
@@ -1649,6 +1657,18 @@
     {
       "key": "base:chopped_fiber",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:chrome_roll",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:chrome_salt",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:chrome_sludge",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:cinder_shard",
@@ -4739,6 +4759,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:galvanized_plate",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:gas_canister",
       "texture": "item/parcel"
     },
@@ -5751,6 +5775,10 @@
       "texture": "item/iron_rod"
     },
     {
+      "key": "base:iron_salt",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:iron_shovel",
       "texture": "item/iron_shovel"
     },
@@ -6623,6 +6651,18 @@
       "texture": "item/nickel_ore"
     },
     {
+      "key": "base:nickel_plated_plate",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:nickel_salt",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:nickel_sludge",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:nitro_compound",
       "texture": "item/iron_dust"
     },
@@ -7408,6 +7448,10 @@
     },
     {
       "key": "base:photomask",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:pickle_bath",
       "texture": "item/parcel"
     },
     {
@@ -10039,6 +10083,10 @@
       "texture": "item/specialty_wax_berry"
     },
     {
+      "key": "base:spent_pickle",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:spice_chili",
       "texture": "item/spice_chili"
     },
@@ -12417,6 +12465,10 @@
     {
       "key": "base:zinc_ore",
       "texture": "item/zinc_ore"
+    },
+    {
+      "key": "base:zinc_salt",
+      "texture": "item/iron_ore"
     }
   ]
 }

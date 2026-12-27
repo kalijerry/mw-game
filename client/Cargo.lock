@@ -2576,6 +2576,7 @@ dependencies = [
  "mw-logistics",
  "mw-millrace",
  "mw-payload",
+ "mw-plating",
  "mw-power",
  "mw-sandbox",
  "mw-save",
@@ -3413,6 +3414,10 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
 ]
+
+[[package]]
+name = "mw-plating"
+version = "0.2.0"
 
 [[package]]
 name = "mw-play"
