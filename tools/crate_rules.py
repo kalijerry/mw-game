@@ -90,6 +90,7 @@ CRATES = {
     "mw-power": ("crates/mw-power", set()),
     "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),
     "mw-program": ("crates/mw-program", {"mw-filter"}),
+    "mw-quest": ("crates/mw-quest", {"mw-coord", "serde", "serde_json"}),
     "mw-rack": ("crates/mw-rack", set()),
     "mw-rack-site": ("crates/mw-rack-site", {"mw-rack", "mw-world"}),
     "mw-reactor": ("crates/mw-reactor", set()),
