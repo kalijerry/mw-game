@@ -12561,7 +12561,7 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "dc_rack"
+      "rig": "dc_neural_rack"
     },
     "base:dc_rack_optical": {
       "emission": 0.35,
@@ -12583,7 +12583,7 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "dc_rack"
+      "rig": "dc_predictive_rack"
     },
     "base:dc_rack_t6": {
       "emission": 0.35,
@@ -25311,7 +25311,7 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "pcb_flying_probe"
+      "rig": "pcb_vision_probe"
     },
     "base:pcb_tester_t4": {
       "emission": 0.35,
@@ -27007,8 +27007,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top",
-        "front": "tech_hull_machine_drop_crystal",
-        "side": "tech_hull_machine_drop_crystal",
+        "front": "tech_hull_machine_drop_teal",
+        "side": "tech_hull_machine_drop_teal",
         "up": "tech_hull_top"
       },
       "model": "faces"
