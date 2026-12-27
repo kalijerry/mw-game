@@ -11,6 +11,8 @@ use mw_coord::coord;
 use mw_scene::voxel::lamps::lamps_in;
 use mw_world::{estimate_open, CoarseView, LodMesher, SharedChunk};
 
+mod batch;
+pub(super) use batch::BatchNeighbors;
 #[cfg(test)]
 mod tests;
 
@@ -96,11 +98,9 @@ impl ChunkStreamer {
         self.wanting_mesh.ensure_center(self.focus());
         self.queue_visible_ticketed();
         self.wanting_mesh.extend(self.world.take_dirty());
-        self.interactive_dirty
-            .retain(|p| self.wanting_mesh.contains(p));
+        let mut ahead = self.queued_interactions();
         let now = Instant::now();
-        self.wanting_mesh
-            .begin_scan(now, !self.interactive_dirty.is_empty());
+        self.wanting_mesh.begin_scan(now, ahead > 0);
         let max_meshing = self.max_meshing();
         let (base, threads) = (self.cfg.max_snapshots, self.cfg.threads);
         let snapshots = (self.depth).batch(base, threads, max_meshing, self.meshing);
@@ -117,9 +117,11 @@ impl ChunkStreamer {
         while let Some(pos) = self.wanting_mesh.pop() {
             // 归某一批整体换上的，等那一批发完再按常规补。
             if self.groups.holds(&pos) {
-                deferred.push(pos);
+                self.wanting_mesh.hold(pos);
                 continue;
             }
+            let interactive = self.interactive_dirty.contains(&pos);
+            ahead -= usize::from(interactive);
             let Some(chunk) = self.world.chunk(pos) else {
                 self.interactive_dirty.remove(&pos);
                 continue;
@@ -150,14 +152,13 @@ impl ChunkStreamer {
                 }
                 continue;
             }
-            let interactive = self.interactive_dirty.contains(&pos);
             if budget == 0 || (budget < snapshots && time.spent()) {
                 deferred.push(pos);
                 break;
             }
             if !interactive && self.meshing >= max_meshing {
                 deferred.push(pos);
-                if self.interactive_dirty.is_empty() {
+                if ahead == 0 {
                     break;
                 }
                 continue;
@@ -169,8 +170,7 @@ impl ChunkStreamer {
                     continue;
                 }
                 unready.push(pos);
-                if unready.len() >= MIN_MISSES && self.interactive_dirty.is_empty() && scan.spent()
-                {
+                if unready.len() >= MIN_MISSES && ahead == 0 && scan.spent() {
                     resume = true;
                     break;
                 }
@@ -201,6 +201,15 @@ impl ChunkStreamer {
         pos: ChunkPos,
         interactive: bool,
     ) -> (u64, crate::pool::Job) {
+        self.prepare_with_neighbors(pos, interactive, None)
+    }
+
+    pub(super) fn prepare_with_neighbors(
+        &mut self,
+        pos: ChunkPos,
+        interactive: bool,
+        batch: Option<&mut BatchNeighbors>,
+    ) -> (u64, crate::pool::Job) {
         self.serial += 1;
         let serial = self.serial;
         self.latest.insert(pos, serial);
@@ -208,8 +217,19 @@ impl ChunkStreamer {
         if !self.draws(pos) {
             self.diag.mark(pos, StreamChunkStage::WaitMesh);
         }
-        let mut shared = self.world.share_around(pos, 1);
-        let edited = self.estimate_stale(&mut shared, interactive);
+        let step = self.step_at(pos);
+        let (mut shared, edited, coarse) = if let Some(cache) = batch {
+            cache.prepare(self, pos, step)
+        } else {
+            let coarse = if step == 1 {
+                self.coarse_around(pos)
+            } else {
+                HashSet::new()
+            };
+            let mut shared = self.world.share_around(pos, 1);
+            let edited = self.estimate_stale(&mut shared, interactive);
+            (shared, edited, coarse)
+        };
         if shared.iter().any(|p| p.lit.is_none()) {
             self.estimated_mesh.insert(pos);
         } else {
@@ -217,7 +237,6 @@ impl ChunkStreamer {
         }
         let top = self.center.y + coord(self.cfg.radius_v) + coord(self.loader.hysteresis);
         let above = self.world.sky_cover(pos, &shared, top);
-        let step = self.step_at(pos);
         self.mesh_step.insert(pos, step);
         let detail = self.finishes.settle(self.center, pos, step);
         let (mesher, registry, slots, tx, ns) = (
@@ -233,12 +252,6 @@ impl ChunkStreamer {
         );
         let decorator = Arc::clone(&self.mesher);
         let skirt = (step > 1).then_some(step as f32);
-        // 细区块贴着粗区块时，把粗区块读作空气，朝它的边界面才会画出来。
-        let coarse = if step == 1 {
-            self.coarse_around(pos)
-        } else {
-            HashSet::new()
-        };
         let job: crate::pool::Job = Box::new(move || {
             mw_trace::zone!("区块.网格");
             let t = Instant::now();

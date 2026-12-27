@@ -154,6 +154,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 model: step.block.into(),
                 recipe,
                 graded: step.graded,
+                precision: step.precision,
                 scrap: industry.items().id(step.scrap).map(|i| i.0),
                 modules: step.modules.to_vec(),
             });

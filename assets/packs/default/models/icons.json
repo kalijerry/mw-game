@@ -1279,6 +1279,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:canvas",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:capacitor_pack_t3",
       "texture": "item/parcel"
     },
@@ -3935,6 +3939,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:drive_belt",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:drive_shaft",
       "texture": "item/drive_shaft"
     },
@@ -4299,6 +4307,10 @@
       "texture": "item/circuit"
     },
     {
+      "key": "base:filter_cloth",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:filter_t1",
       "texture": "item/parcel"
     },
@@ -4313,6 +4325,10 @@
     {
       "key": "base:fine_blank",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:fine_yarn",
+      "texture": "item/wire"
     },
     {
       "key": "base:fines_aluminum",
@@ -5287,6 +5303,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:high_level_waste",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:hive_frame_climate",
       "texture": "item/parcel"
     },
@@ -5545,6 +5565,10 @@
     {
       "key": "base:inscription_table",
       "texture": "item/inscription_table"
+    },
+    {
+      "key": "base:insulating_tape",
+      "texture": "item/parcel"
     },
     {
       "key": "base:insulation_layer",
@@ -8403,6 +8427,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:retted_fiber",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:reward_bag_boost",
       "texture": "item/parcel"
     },
@@ -8771,6 +8799,10 @@
       "texture": "item/ruin_door_t3"
     },
     {
+      "key": "base:ruin_drive",
+      "texture": "item/ruin_drive"
+    },
+    {
       "key": "base:ruin_floor",
       "texture": "item/ruin_floor"
     },
@@ -8783,8 +8815,20 @@
       "texture": "item/ruin_marker"
     },
     {
+      "key": "base:ruin_pattern",
+      "texture": "item/ruin_pattern"
+    },
+    {
       "key": "base:ruin_pillar",
       "texture": "item/ruin_pillar"
+    },
+    {
+      "key": "base:ruin_pump",
+      "texture": "item/ruin_pump"
+    },
+    {
+      "key": "base:ruin_relay",
+      "texture": "item/ruin_relay"
     },
     {
       "key": "base:ruin_scrap_board",
@@ -8817,6 +8861,10 @@
     {
       "key": "base:ruin_stair",
       "texture": "item/ruin_stair"
+    },
+    {
+      "key": "base:ruin_trace",
+      "texture": "item/ruin_trace"
     },
     {
       "key": "base:rune_blank",
@@ -11269,6 +11317,10 @@
     {
       "key": "base:vinegar",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:vitrified_waste",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:void_glass_plate",

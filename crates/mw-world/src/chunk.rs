@@ -197,6 +197,28 @@ impl Chunk {
         all.filter(|(_, (_, &n))| n > 0).map(|(i, (&b, _))| (i, b))
     }
 
+    /// 查找指定方块，按线性下标升序返回。先查调色板，再整行跳过不含它的部分。
+    pub fn locations_of(&self, id: BlockId) -> Vec<LocalPos> {
+        let codes: Vec<_> = self
+            .present_indexed()
+            .filter_map(|(i, block)| (block == id).then_some(i))
+            .collect();
+        let mut out = Vec::new();
+        if codes.is_empty() {
+            return out;
+        }
+        for r in 0..CHUNK_VOLUME / 16 {
+            if self.row_has(r, &codes) {
+                for (x, code) in self.palette_row(r).into_iter().enumerate() {
+                    if self.palette()[usize::from(code)] == id {
+                        out.push(LocalPos::from_index(r * 16 + x));
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// 线性下标 `i` 的方块在调色板里的位置。整块同一方块时恒为 0。
     #[inline]
     pub fn palette_index(&self, i: usize) -> usize {

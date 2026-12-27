@@ -33,6 +33,8 @@ pub(super) struct Step {
     pub(super) power: u64,
     /// 首个产物的件数是否按洁净度定。
     pub(super) graded: bool,
+    /// 量具的精度档位。
+    pub(super) precision: Option<u8>,
     /// 分级设备少出的件数返还成这种废料；空着表示不返还。
     pub(super) scrap: &'static str,
     /// 要挨着哪些配套组件才开工；空着表示这种方块就是整台。
@@ -70,6 +72,7 @@ impl Step {
         ms: 0,
         power: 0,
         graded: false,
+        precision: None,
         scrap: "",
         modules: &[],
         long: false,

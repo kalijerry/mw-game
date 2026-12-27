@@ -1,0 +1,8 @@
+{
+ "recipes": [
+  {"id": "ruins_ruin_marker", "station": "workbench", "shapeless": ["stone", "backfill", "tool_probe_rod"], "output": {"item": "ruin_marker", "count": 2}},
+  {"id": "ruins_ruin_door_t1", "station": "workbench", "shapeless": ["ruin_marker", "backfill", "iron_ingot"], "output": {"item": "ruin_door_t1", "count": 1}},
+  {"id": "ruins_ruin_door_t2", "station": "workbench", "shapeless": ["ruin_marker", "backfill", "iron_ingot", "iron_ingot"], "output": {"item": "ruin_door_t2", "count": 1}},
+  {"id": "ruins_ruin_door_t3", "station": "workbench", "shapeless": ["ruin_marker", "backfill", "iron_ingot", "iron_ingot", "iron_ingot"], "output": {"item": "ruin_door_t3", "count": 1}}
+ ]
+}

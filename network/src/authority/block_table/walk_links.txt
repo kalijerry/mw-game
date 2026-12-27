@@ -171,6 +171,7 @@ link	base:am_scan_shell	3ff
 link	base:am_sieve_al	3ff
 link	base:am_sieve_ni	3ff
 link	base:am_sieve_ti	3ff
+link	base:animal_capstan	c00003ff
 link	base:annealing_lehr	3ff
 link	base:anvil	3ff
 link	base:apiary_industrial_t3	c00003ff
