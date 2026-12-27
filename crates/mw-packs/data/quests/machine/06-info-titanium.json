@@ -141,23 +141,56 @@
       ]
     },
     {
+      "id": "machine:ti_cake",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "还原出钛坨",
+        "en": "Reduce to a cake"
+      },
+      "desc": {
+        "zh": "熔融的镁把四氯化钛里的氯抢走，得到一坨裹着氯化镁和余镁的钛。镁要多放一份。",
+        "en": "Molten magnesium strips the chlorine off and leaves titanium soaked in magnesium chloride and spare magnesium. Feed it one extra part."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:ti_distill",
+        "machine:mg_cell"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "titanium_cake",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "magnesium",
+          "count": 8
+        }
+      ]
+    },
+    {
       "id": "machine:ti_sponge",
       "chapter": "machine:info_titanium",
       "title": {
-        "zh": "镁热还原出海绵钛",
-        "en": "Reduce to sponge"
+        "zh": "真空蒸出海绵钛",
+        "en": "Vacuum out the sponge"
       },
       "desc": {
-        "zh": "四氯化钛碰上镁得到海绵钛和氯化镁。把氯化镁送回电解，镁的消耗就只剩开环那一批。",
-        "en": "Titanium tetrachloride meets magnesium and leaves sponge plus magnesium chloride. Send the chloride back and the loop closes."
+        "zh": "钛坨在铸造控制器里抽真空加热，镁和氯化镁蒸走，剩下海绵钛。蒸出来的镁直接回用，氯化镁送回电解槽。",
+        "en": "Heat the cake under vacuum in the foundry controller. Magnesium and its chloride boil off and leave sponge; reuse the metal and send the salt back to the cell."
       },
       "pos": [
         2,
         0
       ],
       "requires": [
-        "machine:ti_distill",
-        "machine:mg_cell"
+        "machine:ti_cake"
       ],
       "tasks": [
         {

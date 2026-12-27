@@ -27,7 +27,8 @@ fn each_step_needs_the_previous_one() {
         ("crude_titanium_tetrachloride", "titanium_sand"),
         ("titanium_tetrachloride", "crude_titanium_tetrachloride"),
         ("trichlorosilane", "crude_trichlorosilane"),
-        ("titanium_sponge", "titanium_tetrachloride"),
+        ("titanium_cake", "titanium_tetrachloride"),
+        ("titanium_sponge", "titanium_cake"),
         ("polysilicon", "trichlorosilane"),
         ("boule_silicon", "polysilicon"),
     ] {
