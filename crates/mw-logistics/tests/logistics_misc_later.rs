@@ -1,5 +1,5 @@
 //! 零散物流（后期）内容组玩法验收：读分片，驱动 `logistics_misc_later`。
-//! 期望值由 Issue 说明列独立推导：36 项名单、10 件 60 秒、4,000 毫升段、
+//! 期望值由 Issue 说明列独立推导：38 项名单（36 项加后来的就近、均衡节点）、10 件 60 秒、4,000 毫升段、
 //! 27 格 500 毫秒 6 格、缓冲箱 64/128/256/576 与每秒 4/8/16/32、长途延迟距离乘 10 毫秒。
 
 mod kit;
@@ -18,7 +18,7 @@ fn shard_ids_equal_plan() {
     let shard = data("shards/logistics-misc-later/shard.json");
     let plan = data("shard-plan.json");
     assert_eq!(shard_ids(&shard), plan_ids(&plan, "logistics-misc-later"));
-    assert_eq!(shard_ids(&shard).len(), 36);
+    assert_eq!(shard_ids(&shard).len(), 38);
     assert!(data("shards/logistics-misc-later/README.md").contains("待设计"));
     assert!(entry_line(&shard, "base:filter_card_wide")
         .contains(&format!("\"list_max\": {WIDE_CARD_MAX}")));
