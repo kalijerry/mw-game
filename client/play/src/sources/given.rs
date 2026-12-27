@@ -156,6 +156,14 @@ given! {
     "fission_rod_aged" Plant "reactor";
     "fission_rod_spent" Plant "reactor"; "source_rod_depleted" Plant "reactor"; "decay_pellet_spent" Plant "reactor";
     "fission_rod_cooled" Plant "cooling_pool";
+    "region_sample_t1" Interact "region_sample";
+    "region_sample_t2" Interact "region_sample";
+    "region_sample_t3" Interact "region_sample";
+    "region_sample_t4" Interact "region_sample";
+    "region_sample_t5" Interact "region_sample";
+    "region_sample_t6" Interact "region_sample";
+    "region_sample_t7" Interact "region_sample";
+    "star_mark_crystal" Plant "star_mark";
     "stellar_particle" Plant "collector";
     "clump_chart_a" Plant "orbit"; "clump_chart_b" Plant "orbit";
     "clump_chart_c" Plant "orbit"; "clump_chart_d" Plant "orbit";

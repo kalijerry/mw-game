@@ -98,7 +98,7 @@ impl CartMark {
     }
 }
 
-/// 玩家周围要画的在途货、机器进出面、搬运车和货船。
+/// 玩家周围要画的在途货、机器进出面、搬运车、货船和列车。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WorkshopMarks {
     /// 管里的货。
@@ -113,6 +113,8 @@ pub struct WorkshopMarks {
     pub ships: Vec<ShipMark>,
     /// 发射场上的火箭和转运车。
     pub rockets: Vec<crate::RocketMark>,
+    /// 铁路上的列车。
+    pub trains: Vec<crate::TrainMark>,
     /// 打标器要用的附近标签。
     pub labels: crate::LabelMarks,
     /// 附近扳手断过面的库网线缆和它们的掩码（第 i 位对应 `mw_world::Face::ALL[i]`）。

@@ -8,10 +8,10 @@
 | machine:ar_compress | 压缩空气 | machine:ar_plant | 机器产出 compressed_air 8000 毫升 | copper_plate ×8 |
 | machine:ar_liquid_n | 液氮 | machine:ar_compress | 机器产出 liquid_nitrogen 4000 毫升 | 玻璃 ×8 |
 | machine:ar_argon | 氩气 | machine:ar_compress | 机器产出 argon 800 毫升 | iron_plate ×8 |
-| machine:ar_recover | 冷量回收 | machine:ar_liquid_n | 确认 | fluid_pipe_t3 ×4 |
+| machine:ar_recover | 冷量回收 | machine:ar_liquid_n | 机器产出 chilled_air 8000 毫升，用liquid_nitrogen | fluid_pipe_t3 ×4 |
 | machine:ar_lox | 液氧 | machine:ar_liquid_n | 机器产出 liquid_oxygen 4000 毫升 | tank_t1 ×1 |
 | machine:ar_neon | 氖和氦 | machine:ar_liquid_n | 机器产出 neon 200 毫升 | copper_plate ×8 |
-| machine:ar_lox_cumene | 液氧氧化 | machine:ar_lox | 确认 | wire ×16 |
+| machine:ar_lox_cumene | 液氧氧化 | machine:ar_lox | 机器产出 cumene_peroxide 4000 毫升，用liquid_oxygen | wire ×16 |
 | machine:ar_heavy | 氪和氙 | machine:ar_argon | 机器产出 krypton 200 毫升 | 玻璃 ×8 |
 | machine:ar_helium | 攒氦气 | machine:ar_neon | 机器产出 helium 200 毫升 | iron_plate ×8 |
 | machine:ar_krypton_cell | 氪离子燃料罐 | machine:ar_heavy | 持有 ion_cell_krypton ×2 | coke ×32 |
