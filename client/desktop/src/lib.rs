@@ -55,6 +55,8 @@ mod test_world;
 mod tool_world;
 mod top_effects;
 mod trace;
+#[cfg(feature = "factory")]
+mod train_cubes;
 mod voxel_app;
 #[cfg(all(feature = "vault", test))]
 mod voxel_craft_tests;

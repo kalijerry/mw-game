@@ -8,6 +8,7 @@
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
 
 mod rocket_codec;
+mod train_codec;
 
 use super::cart_codec::{decode_carts, encode_carts, MAX_CARTS, MAX_CART_BYTES};
 use super::cut_codec::{decode_cuts, encode_cuts, MAX_CUT_BYTES};
@@ -24,6 +25,7 @@ use mw_factory_host::{CargoMark, ShipMark, WorkshopMarks};
 use rocket_codec::{decode_rockets, encode_rockets, MAX_ROCKETS, MAX_ROCKET_BYTES};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
+use train_codec::{decode_trains, encode_trains, visible, MAX_TRAINS, MAX_TRAIN_BYTES};
 
 pub(crate) const CARGO_REQUEST: &[u8; 4] = b"MWG1";
 /// 回复里最多的货包数。
@@ -111,6 +113,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
                 + MAX_CART_BYTES
                 + MAX_SHIP_BYTES
                 + MAX_ROCKET_BYTES
+                + MAX_TRAIN_BYTES
                 + 5
                 + MAX_MARKS * MAX_ENTRY
                 + 1) as u64,
@@ -125,7 +128,8 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
     let (faces, rest) = decode_faces(rest)?;
     let (carts, rest) = decode_carts(rest)?;
     let (ships, rest) = decode_ships(rest)?;
-    let (rockets, cargo) = decode_rockets(rest)?;
+    let (rockets, rest) = decode_rockets(rest)?;
+    let (trains, cargo) = decode_trains(rest)?;
     Ok(WorkshopMarks {
         cargo: decode_marks(cargo)?,
         faces,
@@ -133,6 +137,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
         docks,
         ships,
         rockets,
+        trains,
         labels,
         cuts,
         running: running == 1,
@@ -199,6 +204,14 @@ pub(super) fn answer(
     });
     rockets.sort_by_key(|m| dist(m.pad));
     rockets.truncate(MAX_ROCKETS);
+    let trains = host.train_marks(center, SHIP_RADIUS).into_iter();
+    let seen = |c: &[Coord; 3]| {
+        let chunk = super::command::chunk_of_block(c);
+        st.grants.authorize(ticket, chunk).is_some()
+    };
+    let mut trains: Vec<_> = trains.filter_map(|m| visible(m, seen)).collect();
+    trains.sort_by_key(|m| dist(m.trail[(m.head / 1000) as usize]));
+    trains.truncate(MAX_TRAINS);
     Ok(WorkshopMarks {
         cargo: marks,
         faces,
@@ -206,6 +219,7 @@ pub(super) fn answer(
         docks: host.dock_spots(),
         ships,
         rockets,
+        trains,
         labels: host.label_marks(center),
         cuts: host.vault_cuts(center, RADIUS),
         running: host.line_running(center),
@@ -256,6 +270,7 @@ impl AuthorityService {
         out.extend(encode_carts(&marks.carts));
         out.extend(encode_ships(&marks.ships));
         out.extend(encode_rockets(&marks.rockets));
+        out.extend(encode_trains(&marks.trains));
         out.extend(encode_marks(&marks.cargo)?);
         Ok(out)
     }
