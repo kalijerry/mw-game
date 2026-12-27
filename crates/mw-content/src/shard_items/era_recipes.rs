@@ -15,6 +15,7 @@ use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 mod bronze;
 mod early;
 mod lime;
+mod water_mill;
 pub(super) use lime::wall;
 
 /// 土窑工位名。

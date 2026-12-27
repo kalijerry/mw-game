@@ -1217,7 +1217,8 @@
 "base:ingot_arsenic_copper",
 "base:realgar",
 "base:glazed_brick_wall",
-"base:anvil"
+"base:anvil",
+"base:water_mill"
 ],
 "industry-cls-machine-later": [
 "base:alloyer_t1",

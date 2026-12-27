@@ -53322,6 +53322,16 @@
       "model": "faces",
       "render": "translucent"
     },
+    "base:water_mill": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:water_press_t4": {
       "emission": 0.35,
       "faces": {

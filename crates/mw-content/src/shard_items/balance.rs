@@ -202,6 +202,12 @@ pub const STATION_BALANCE: &[StationBalance] = &[
     manual("bone_bench", 4_000),
     manual("lime_kiln", 10_000),
     manual("lime_pit", 6_000),
+    StationBalance {
+        station: "water_mill",
+        tier: 1,
+        power: 1,
+        default_ms: 1_500,
+    },
     manual("sieve", 4_000),
     manual("crucible_furnace", 10_000),
     manual("grain_mill", 3_000),
