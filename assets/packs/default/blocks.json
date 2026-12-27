@@ -9794,21 +9794,21 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 7.0,
+          "bar": 6.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_cyan",
           "glow": "rig_light",
-          "hi": 10,
-          "hit": 9.0,
-          "lo": 6,
-          "lot": 7.0,
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
           "rail": "rig_steel",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 2
+      "radius_px": 3
     },
     "base:cold_pipe_lagged": {
       "arm": "rig_cyan",
@@ -11175,21 +11175,21 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 7.0,
+          "bar": 6.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_water",
           "glow": "rig_cyan",
-          "hi": 10,
-          "hit": 9.0,
-          "lo": 6,
-          "lot": 7.0,
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
           "rail": "rig_green",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 2
+      "radius_px": 3
     },
     "base:copper_anode_furnace_t4": {
       "emission": 0.35,
