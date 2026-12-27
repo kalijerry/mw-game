@@ -1955,7 +1955,6 @@ play.factory.wait.no_supply = No power
 play.factory.wait.drive_away = No power: the wheel or wind hub next to it is stopped or turning another machine
 play.factory.wait.short = Insufficient power
 play.factory.wait.port_limit = Port power limit
-play.factory.wait.port_limit_upgrade = Port power limit: the recipe needs {need}/s, this port takes {cap}/s; use a tier {tier} machine
 play.factory.wait.overload = Line overloaded
 play.factory.wait.remote_full = Remote link at capacity
 play.factory.wait.terminal_full = Busbar terminal at capacity

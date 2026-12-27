@@ -1955,7 +1955,6 @@ play.factory.wait.no_supply = 没有供电
 play.factory.wait.drive_away = 没有供电：旁边的水轮或风机没在转，或正带着别的机器（一架带一台）
 play.factory.wait.short = 电力不足
 play.factory.wait.port_limit = 接口功率不足
-play.factory.wait.port_limit_upgrade = 接口功率不足：配方要 {need}/秒，本机最多收 {cap}/秒，换 {tier} 档机器
 play.factory.wait.overload = 线路过载
 play.factory.wait.remote_full = 远程链路容量不足
 play.factory.wait.terminal_full = 母线端站容量不足
