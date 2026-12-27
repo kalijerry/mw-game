@@ -59,6 +59,10 @@ impl FactoryHost {
             page.add_held(&window.inputs);
             window.page = page.encode();
         }
+        // 车站自己也是机器，线路页附在机器窗口里。
+        if let Some(view) = self.state.rail_view(at) {
+            window.page = mw_packs::rail_page(&view).encode();
+        }
         Some(window)
     }
 
