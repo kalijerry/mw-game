@@ -53,6 +53,9 @@ impl Factory {
         self.machines.bind(&mut self.plant, &net.attach);
         let tiers = self.driven_tiers(&net);
         self.apply_converters();
+        let panels = self.power.sun_panels();
+        let bonus = self.cables.converters.inverter_bonus(&net, &nodes, &panels);
+        self.power.set_inverter_bonus(bonus);
         let grid = self.plant.grid_mut();
         grid.defer_topology();
         grid.set_network(net.nodes, std::mem::take(&mut net.links));

@@ -25,6 +25,7 @@ mod rotors;
 #[cfg(feature = "factory")]
 mod ships;
 mod spectacles;
+mod tether;
 #[cfg(feature = "factory")]
 mod told;
 

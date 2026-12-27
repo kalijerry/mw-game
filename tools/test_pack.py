@@ -14,6 +14,7 @@ import check_pack
 import gen_default_pack
 from check_templates import expand
 from pack_digest import pillow_hint, raw_tree_digest, tree_digest
+from pack_tables import read_blocks, read_icons
 
 ROOT = Path(__file__).resolve().parent.parent
 COMMITTED = ROOT / "assets" / "packs" / "default"
@@ -62,7 +63,7 @@ class PackTests(unittest.TestCase):
 
     def test_covers_registered_blocks_and_all_item_keys(self):
         import json
-        blocks = json.loads((COMMITTED / "blocks.json").read_text())["blocks"]
+        blocks = read_blocks(COMMITTED)
         names = ["stone", "dirt", "grass", "sand", "red_sand", "gravel", "water", "snow", "log",
                  "leaves", "bedrock", "panel", "glass", "torch_floor", "furnace", "workbench", "chest",
                  "generator", "press", "assembler", "warehouse", "cable", "pipe",
@@ -87,8 +88,8 @@ class PackTests(unittest.TestCase):
                 self.assertTrue(icon.is_file(), item["key"])
 
     def test_kiln_and_processing_items_resolve_to_block_models_and_indexed_icons(self):
-        blocks = json.loads((COMMITTED / "blocks.json").read_text())["blocks"]
-        index = json.loads((COMMITTED / "models" / "icons.json").read_text())["icons"]
+        blocks = read_blocks(COMMITTED)
+        index = read_icons(COMMITTED)
         textures = {entry["key"]: entry["texture"] for entry in index}
         for name in ("kiln_ctrl", "kiln_port", "kiln_brick", "cooling_rack",
                      "smelting_furnace_t1", "water_pump_t1"):
@@ -104,7 +105,7 @@ class PackTests(unittest.TestCase):
         """Thin 3D boxes must not sample transparent pixels, or the mesh looks hollow."""
         from PIL import Image
 
-        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        blocks = read_blocks(COMMITTED)
         checked = 0
         for key, block in blocks.items():
             params = block.get("parts", {}).get("params", {})
@@ -147,7 +148,7 @@ class PackTests(unittest.TestCase):
         self.assertEqual(anim["frames"], 4)
 
     def test_parts_templates_expand_within_limits_and_tiers_differ(self):
-        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        blocks = read_blocks(COMMITTED)
         tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
         tubes = [k for k in blocks if k.split(":")[1].split("_t")[0] in ("cable", "pipe", "fluid_pipe") and "_t" in k]
         self.assertEqual(len(tubes), 24)
@@ -184,7 +185,7 @@ class PackTests(unittest.TestCase):
         self.assertEqual((errors, found["glow"], found["tilt"]["pivot"]), ([], True, [8, 2, 8]))
 
     def test_decor_blocks_have_textures_and_valid_models(self):
-        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        blocks = read_blocks(COMMITTED)
         for name in ("tall_grass", "bloom_gold", "reed", "cactus", "dry_bush", "ice", "clay", "deep_stone",
                      "glow_fern", "spore_bulb", "fern", "shroom_red", "cactus_flower"):
             self.assertIn("base:" + name, blocks)
@@ -199,7 +200,7 @@ class PackTests(unittest.TestCase):
         self.assertEqual(len(tags["colors"]), 16)
         self.assertEqual({t["id"] for t in tags["presets"]}, set(range(1, 65)))  # 0 means untagged
         self.assertEqual(len({(t["color"], t["icon"]) for t in tags["presets"]}), 64)
-        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        blocks = read_blocks(COMMITTED)
         tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
         for k, spec in blocks.items():
             self.assertEqual("tag_overlay" in spec, k.split(":")[1].split("_t")[0] in ("cable", "pipe", "pipe_sealed", "pipe_wide", "pipe_wide_sealed", "fluid_pipe", "wire"), k)

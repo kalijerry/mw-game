@@ -7,6 +7,7 @@ from PIL import Image
 
 from pack_building_blocks import building_blocks
 from pack_glass import glass_blocks
+from pack_tables import write_blocks
 from pack_chests import chest_blocks
 from pack_decor_blocks import decor_blocks
 from pack_groves import grove_blocks
@@ -284,7 +285,7 @@ def write_manifests(out, advance, size=TILE, tpls=None, table=None):
         "version": "1.0.0", "tile_size": size, "authors": ["mw-game contributors"],
         "license": "Project asset, produced by tools/gen_default_pack.py",
         "description": "Cool slate shadows, warm amber highlights."})
-    dump(out / "blocks.json", {"blocks": table or blocks()})
+    write_blocks(out, table or blocks())
     dump(out / "models" / "templates.json", merged_part_templates())
     dump(out / "models" / "tags.json", tags_json())
     dump(out / "environment.json", environment())

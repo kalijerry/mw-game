@@ -4,4 +4,8 @@ rectifier_sic | pearl machine battery frost
 frequency_drive | pearl machine fan teal
 harmonic_filter | pearl machine screen violet
 converter_station | pearl machine link amber
+air_radiator | pearl machine fan frost
+water_cooler | pearl machine tank teal
+solar_inverter | pearl machine battery teal
+central_inverter | pearl machine link violet
 dc_line | hull port link frost

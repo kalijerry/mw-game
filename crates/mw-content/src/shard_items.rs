@@ -45,6 +45,7 @@ mod ore_recipes;
 mod pack_owned;
 mod plain_recipes;
 mod platinum_recipes;
+mod quantum_recipes;
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
@@ -53,6 +54,7 @@ pub use replaced::electric_byproducts;
 mod report;
 mod research_recipes;
 pub(crate) mod retired;
+pub(crate) mod seawater_recipes;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;
@@ -113,7 +115,6 @@ pub use workbench::late_magic_recipes;
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
-
 /// 带着自己状态的手持物品（谐导棒、布局预设卡、手提篮）一格一件。
 pub(crate) fn stack_of(key: &str) -> u32 {
     match key {
@@ -270,7 +271,6 @@ pub fn append_shard_items(
     report.shell_recipes = count;
     platinum_recipes::apply(&mut recipes, &all_known);
     mine_recipes::apply(&mut recipes, &all_known);
-    recipes.extend(superheavy_recipes::superheavy_recipes(&all_known));
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

@@ -11,7 +11,7 @@ use crate::order::{Kind, Order};
 use crate::site::{Block, Placed};
 use crate::{Item, Works};
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 /// 读档时一张清单最多几行，只为挡住坏数据。
 const MAX_ROWS: u32 = 1 << 20;
 
@@ -134,6 +134,7 @@ fn write_desk(w: &mut Writer, desk: &Desk, name: &dyn Fn(Item) -> Option<String>
         w.u8(u8::from(desk.slowest == Some((*floor, *item))));
     }
     w.u64(desk.since_ms).u32(desk.finished).u32(desk.boosts);
+    w.u8(u8::from(desk.second.is_some()));
 }
 
 fn read_desk(r: &mut Reader<'_>, id: &dyn Fn(&str) -> Option<Item>) -> Result<Desk, String> {
@@ -178,5 +179,8 @@ fn read_desk(r: &mut Reader<'_>, id: &dyn Fn(&str) -> Option<Item>) -> Result<De
         }
     }
     (desk.since_ms, desk.finished, desk.boosts) = (r.u64()?, r.u32()?, r.u32()?);
+    if r.u8()? != 0 {
+        desk.second = desk.orders.get(1).map(|o| o.item);
+    }
     Ok(desk)
 }

@@ -2,6 +2,7 @@
 
 use super::super::BusBlock;
 use super::*;
+use mw_power::cooling::Cooler;
 use mw_world::{Chunk, World, AIR};
 
 const CABLE: BlockId = BlockId(1);
@@ -108,4 +109,42 @@ fn a_long_run_says_how_much_it_still_carries_unless_the_rule_is_off() {
     assert!(long.long_bus_run(at(5, 1, 0)).is_none());
     let cable = |k| matches!(k, LinkKind::Cable { .. });
     assert_eq!(capacities(&long, cable)[0], 3000);
+}
+
+#[test]
+fn one_cabinet_over_many_loads_saves_more_once_coolers_are_fitted() {
+    const CELL: BlockId = BlockId(8);
+    const AIR_COOLER: BlockId = BlockId(9);
+    const WATER_COOLER: BlockId = BlockId(10);
+    const PIPE: BlockId = BlockId(11);
+    let demands = |blocks: &[(BlockPos, BlockId)]| {
+        let mut m = map(&[]);
+        m.register_converter(
+            CABINET,
+            ConverterBlock::Cabinet(Converter::RectifierCarbide),
+        );
+        m.register_converter(CELL, ConverterBlock::Load(LoadClass::Electrolysis));
+        m.register_converter(AIR_COOLER, ConverterBlock::Cooler(Cooler::Air));
+        m.register_converter(WATER_COOLER, ConverterBlock::Cooler(Cooler::Water));
+        m.register_converter(PIPE, ConverterBlock::Pipe);
+        for &(pos, block) in blocks {
+            m.converters.set(pos, block);
+        }
+        m.converters.demands().map(|(_, p)| p).collect::<Vec<_>>()
+    };
+    let mut blocks = vec![
+        (at(1, 1, 1), CABINET),
+        (at(0, 1, 1), CELL),
+        (at(2, 1, 1), CELL),
+        (at(1, 1, 0), CELL),
+        (at(1, 1, 2), CELL),
+    ];
+    assert_eq!(demands(&blocks), [900; 4]);
+    blocks.push((at(1, 0, 1), WATER_COOLER));
+    assert_eq!(demands(&blocks), [900; 4], "没接水管的水冷不算");
+    blocks.push((at(2, 0, 1), PIPE));
+    assert_eq!(demands(&blocks), [800; 4]);
+    blocks.truncate(5);
+    blocks.push((at(1, 2, 1), AIR_COOLER));
+    assert_eq!(demands(&blocks), [850; 4]);
 }

@@ -277,6 +277,171 @@
         }
       ],
       "optional": true
+    },
+    {
+      "id": "machine:vacuum_tower",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "减压深拔",
+        "en": "Deep vacuum cut"
+      },
+      "desc": {
+        "zh": "渣油进减压塔，比分馏塔多拔一个润滑基础油。三种料各有罐，哪个满了塔都会停。",
+        "en": "The vacuum tower also draws lube base oil."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "requires": [
+        "machine:desalt"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:lube_base",
+          "count": 2000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "clay",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:base_oil_quench",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "基础油淬火",
+        "en": "Oil quench"
+      },
+      "desc": {
+        "zh": "热铁锭用基础油淬硬；调润滑脂用它也比重油出得多一倍。",
+        "en": "Quench hot iron in base oil."
+      },
+      "pos": [
+        1,
+        4
+      ],
+      "requires": [
+        "machine:vacuum_tower"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:hard_iron_ingot",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:gasoline_gasket",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "汽油胶浆做垫圈",
+        "en": "Cemented gaskets"
+      },
+      "desc": {
+        "zh": "汽油调开橡胶板做胶浆垫圈，一块板出八个，比冲压多一倍。",
+        "en": "Gasoline cement doubles gaskets."
+      },
+      "pos": [
+        1,
+        5
+      ],
+      "requires": [
+        "machine:desulfur"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:rubber_gasket",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:fuel_oil_charge",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "柴油拌炸药",
+        "en": "Blasting charge"
+      },
+      "desc": {
+        "zh": "复合肥吸足柴油就是炸药。化工控制柜做这一步要和别的设备隔开。",
+        "en": "Fertilizer soaked in diesel."
+      },
+      "pos": [
+        2,
+        5
+      ],
+      "requires": [
+        "machine:desulfur"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:tnt",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "fertilizer_rich",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:casing_coating",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "沥青防腐套管",
+        "en": "Coated casing"
+      },
+      "desc": {
+        "zh": "管线钢板刷沥青做套管，一张板出八节，打井省一半钢。",
+        "en": "Bitumen coated well casing."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "machine:vacuum_tower"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:well_casing",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 8
+        }
+      ]
     }
   ]
 }

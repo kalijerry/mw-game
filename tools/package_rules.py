@@ -23,6 +23,7 @@ APPS = {
     "mw-chat": ("client/chat", {"mw-cheats", "mw-core"}),
     "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}),
     "mw-desktop": ("client/desktop", {
+        "mw-pack-index",
         "egui",
         "egui-winit",
         "gilrs",
@@ -75,6 +76,7 @@ APPS = {
         "winit",
     }),
     "mw-graphics": ("client/graphics", {
+        "mw-pack-index",
         "ash",
         "bytemuck",
         "egui",
@@ -233,6 +235,10 @@ TEST_ONLY = {
     "mw-uipaint": {"mw-sandbox"},
     "mw-vault-host": {"mw-content", "mw-factory-host", "mw-mod-logistics", "mw-mod-structure", "mw-power", "mw-worldgen", "serde_json"},
 }
+# 测试里读默认材质包的方块表、图标表。
+for _name in ("mw-content", "mw-machine", "mw-mod-worldext", "mw-net", "mw-net-glue", "mw-network", "mw-oredist",
+              "mw-packs", "mw-play", "mw-scene", "mw-stream", "mw-trials", "mw-vault", "mw-worldgen"):
+    TEST_ONLY[_name] = TEST_ONLY.get(_name, set()) | {"mw-pack-index"}
 
 CLIENT_RUNTIME = {
     "mw-agent", "mw-android", "mw-autoplay", "mw-blastfx", "mw-desktop",

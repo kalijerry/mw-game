@@ -31,7 +31,7 @@ impl BlockIcons {
         Self::from_pack(
             crate::voxel_pack::load_stack()?,
             Templates::parse(&read("models/templates.json")?)?,
-            &read("blocks.json")?,
+            &mw_pack_index::blocks_json(&dir).map_err(|e| format!("{e}"))?,
         )
     }
 

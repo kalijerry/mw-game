@@ -1,0 +1,14 @@
+quantum_cabinet 1 1 1
+#
+
+quantum_annealer 1 1 1
+#
+
+dilution_stage 1 1 1
+#
+
+chip_mount 1 1 1
+#
+
+mu_panel 1 1 1
+#

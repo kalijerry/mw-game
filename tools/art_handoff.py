@@ -21,6 +21,7 @@ from collections import Counter, defaultdict
 from PIL import Image, ImageDraw
 
 from pack_handdrawn import NAMES
+from pack_tables import read_blocks
 
 CELL = 96  # 联系表里每张图的放大尺寸
 COLS = 10
@@ -30,7 +31,7 @@ PAGE_ROWS = 8
 
 def load_usage(pack):
     """贴图名 -> 引用它的方块名、模板与渲染方式。"""
-    blocks = json.load(open(f"{pack}/blocks.json"))["blocks"]
+    blocks = read_blocks(pack)
     use = defaultdict(lambda: {"blocks": [], "template": "", "render": "",
                                "tint": False, "anim": False, "model": ""})
 

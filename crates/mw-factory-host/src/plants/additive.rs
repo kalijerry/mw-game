@@ -34,9 +34,11 @@ const SIEVE: Step = Step {
     zone: Zone::Dust,
     ..STEP
 };
+/// 打印有工艺窗口：没调参固化工艺卡时首个产物出八分之七（向下取整）。
 const PRINT: Step = Step {
     power: 120,
     modules: BOXED,
+    window: true,
     ..STEP
 };
 /// 热等静压：氩气里闭合孔洞。
@@ -156,23 +158,23 @@ pub(super) const PLANT: Plant = Plant {
         },
         Step {
             block: "am_print_injector",
-            inputs: &[("am_fine_ni", 8)],
-            outputs: &[("am_green_injector", 1), ("am_used_ni", 3)],
-            ms: 80_000,
+            inputs: &[("am_fine_ni", 16)],
+            outputs: &[("am_green_injector", 2), ("am_used_ni", 6)],
+            ms: 160_000,
             ..PRINT
         },
         Step {
             block: "am_print_exchanger",
-            inputs: &[("am_fine_al", 6)],
-            outputs: &[("am_green_exchanger", 2)],
-            ms: 48_000,
+            inputs: &[("am_fine_al", 12)],
+            outputs: &[("am_green_exchanger", 4)],
+            ms: 96_000,
             ..PRINT
         },
         Step {
             block: "am_print_exchanger_fast",
-            inputs: &[("am_coarse_al", 9)],
-            outputs: &[("am_green_exchanger", 2)],
-            ms: 20_000,
+            inputs: &[("am_coarse_al", 18)],
+            outputs: &[("am_green_exchanger", 4)],
+            ms: 40_000,
             ..PRINT
         },
         Step {
@@ -253,6 +255,8 @@ pub(super) const PLANT: Plant = Plant {
             inputs: &[("am_fine_ni", 16)],
             outputs: &[("am_green_blisk", 1), ("am_used_ni", 4)],
             ms: 120_000,
+            // 一次只打一件，打八分之七就一件也出不来，不设窗口。
+            window: false,
             ..PRINT
         },
         Step {
