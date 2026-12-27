@@ -4,7 +4,8 @@
 
 use crate::game::VoxelGame;
 pub use mw_factory_host::{
-    item_color, CargoMark as PipeCargo, CartMark, FaceMark, RocketMark, ShipMark, WorkshopMarks,
+    item_color, CargoMark as PipeCargo, CartMark, FaceMark, Loco, RocketMark, ShipMark, TrainMark,
+    Wagon, WorkshopMarks,
 };
 pub use mw_machine::{FaceMode, FACE_STEPS};
 use mw_player::cell_at;
@@ -57,6 +58,23 @@ impl VoxelGame {
             (None, None) => Vec::new(),
         };
         ships.into_iter().map(|m| m.after(ms)).collect()
+    }
+
+    /// 附近铁路上的列车。单机读本机工厂，联机按最近一次服务端回来的位置和车速往前推。
+    pub fn trains(&self) -> Vec<TrainMark> {
+        let ms = u64::from(self.since_marks());
+        let trains = match (
+            &self.remote_life,
+            self.dim.simulation.state().factory.as_ref(),
+        ) {
+            (Some(life), _) => life.marks.trains.clone(),
+            (None, Some(factory)) => {
+                let at = cell_at(self.player().body.pos);
+                factory.train_marks(at.to_array(), SHIP_RADIUS)
+            }
+            (None, None) => Vec::new(),
+        };
+        trains.into_iter().map(|m| m.after(ms)).collect()
     }
 
     /// 附近发射场上的火箭和转运车。单机读本机工厂，联机是最近一次服务端回来的。

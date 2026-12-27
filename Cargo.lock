@@ -1194,6 +1194,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-storage",
@@ -1924,6 +1925,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-rail"
+version = "0.2.0"
+dependencies = [
+ "mw-railway",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-reactor"
 version = "0.2.0"
 dependencies = [
@@ -2131,6 +2141,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-rail",
  "mw-mod-reactor",
  "mw-mod-research",
  "mw-mod-seaport",
@@ -2308,6 +2319,13 @@ dependencies = [
 
 [[package]]
 name = "mw-radio"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
+name = "mw-railway"
 version = "0.2.0"
 dependencies = [
  "mw-coord",

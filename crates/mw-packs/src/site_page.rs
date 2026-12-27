@@ -69,6 +69,8 @@ mod planter;
 mod puzzle;
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 mod radio;
+#[cfg(feature = "plant")]
+mod rail;
 #[cfg(feature = "magic")]
 mod research;
 #[cfg(feature = "powerplant")]
@@ -107,6 +109,8 @@ pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
 pub use plant::{gap_cell, plant_page};
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 pub use radio::{radio_antenna_page, radio_console_page, radio_terminal_page, RadioStation};
+#[cfg(feature = "plant")]
+pub use rail::rail_page;
 #[cfg(feature = "powerplant")]
 pub use station::{parse_station_core, parse_station_valve, station_page, SCRAM_ALL};
 #[cfg(feature = "machine")]

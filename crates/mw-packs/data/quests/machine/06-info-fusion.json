@@ -327,6 +327,72 @@
           "count": 8
         }
       ]
+    },
+    {
+      "id": "machine:li_target",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "压几块锂靶",
+        "en": "Press lithium targets"
+      },
+      "desc": {
+        "zh": "头一炉氚只能从卤水里一点点提。环点着之前，先把锂压成靶备着。",
+        "en": "The first tritium has to be coaxed out of brine. Press targets while you wait for ignition."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:ports"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "lithium_target",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "clay",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:li_breed",
+      "chapter": "machine:info_fusion",
+      "title": {
+        "zh": "让环自己养氚",
+        "en": "Let the ring breed"
+      },
+      "desc": {
+        "zh": "把环里出来的炽热等离子接进化工控制器打锂靶，同样的卤水能多出几倍的氚，环就能自己续上。",
+        "en": "Pipe the hot plasma into a chemical controller and strike the targets. The same brine gives several times the tritium."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "machine:li_target"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:fusion_feed_b",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lithium_target",
+          "count": 4
+        }
+      ]
     }
   ]
 }
