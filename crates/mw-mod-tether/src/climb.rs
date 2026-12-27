@@ -23,14 +23,38 @@ pub enum Pod {
     Power,
     /// 水舱。
     Water,
+    /// 长晶舱：上去做一批微重力加工，带晶片下来。
+    Crystal,
+    /// 拉丝舱：带低损光纤下来。
+    Fiber,
+    /// 熔滴舱：带均质合金下来。
+    Alloy,
+}
+
+impl Pod {
+    /// 要在站上加工、带货下来的舱。
+    pub fn processes(self) -> bool {
+        matches!(self, Pod::Crystal | Pod::Fiber | Pod::Alloy)
+    }
+}
+
+/// 下行车上的东西。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Down {
+    /// 这种舱在站上加工出来的成品。
+    Goods,
+    /// 站上收不下，原舱带回。
+    Pod,
 }
 
 /// 正在跑的一班车。
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Haul {
     pub(crate) pod: Pod,
-    /// 从发车起走过的毫秒：先上行，交货后下行。
+    /// 从发车起走过的毫秒：先上行，交货后下行；停在一个来回上表示落地等卸货。
     pub(crate) ms: u64,
+    /// 下行带着的东西。
+    pub(crate) back: Option<Down>,
 }
 
 /// 单程毫秒。
@@ -53,6 +77,26 @@ impl State {
     pub(crate) fn hauling_up(&self) -> u64 {
         let top = self.top();
         self.cars.iter().flatten().filter(|h| h.ms < top).count() as u64
+    }
+
+    /// 正在下行的车数；落地等卸货的不算。
+    pub(crate) fn hauling_down(&self) -> u64 {
+        let top = self.top();
+        let cars = self.cars.iter().flatten();
+        cars.filter(|h| h.ms >= top && h.ms < top * 2).count() as u64
+    }
+
+    /// 落地的车卸货；锚点出货格放不下就等着，让过发车时刻。
+    fn unload(&mut self, at: BlockPos, io: &mut dyn AnchorIo) {
+        let landed = self.top() * 2;
+        for slot in &mut self.cars {
+            let done = slot.is_some_and(|h| {
+                h.ms == landed && h.back.is_none_or(|back| io.unload(at, h.pod, back))
+            });
+            if done {
+                *slot = None;
+            }
+        }
     }
 
     /// 离第 `car` 台下一个发车时刻还有多少毫秒。
@@ -90,6 +134,7 @@ impl State {
     pub(crate) fn run(&mut self, at: BlockPos, mut left: u64, io: &mut dyn AnchorIo) {
         let top = self.top();
         loop {
+            self.unload(at, io);
             self.fit(at, io);
             if self.climbers == 0 {
                 return;
@@ -97,7 +142,11 @@ impl State {
             let hold = self.refit_waiting(at, io);
             for car in 0..usize::from(self.climbers) {
                 if !hold && self.cars[car].is_none() && self.until_slot(car) == 0 {
-                    self.cars[car] = io.take_pod(at).map(|pod| Haul { pod, ms: 0 });
+                    self.cars[car] = io.take_pod(at).map(|pod| Haul {
+                        pod,
+                        ms: 0,
+                        back: None,
+                    });
                 }
             }
             if left == 0 || (self.demand() > 0 && !self.powered) {
@@ -108,7 +157,7 @@ impl State {
             let mut any = false;
             for car in 0..usize::from(self.climbers) {
                 let next = match self.cars[car] {
-                    Some(h) => {
+                    Some(h) if h.ms < top * 2 => {
                         any = true;
                         if h.ms < top {
                             top - h.ms
@@ -116,6 +165,7 @@ impl State {
                             top * 2 - h.ms
                         }
                     }
+                    Some(_) => continue,
                     None => match self.until_slot(car) {
                         0 => continue,
                         wait => wait,
@@ -125,17 +175,23 @@ impl State {
             }
             // 全在地面又没货：只走班表的钟。
             if !any && self.climbers == 1 {
+                self.unload(at, io);
                 return;
             }
             left -= step;
             self.clock = (self.clock + step) % (top * 2);
-            for slot in &mut self.cars {
-                let Some(haul) = slot else { continue };
+            for haul in self.cars.iter_mut().flatten() {
+                if haul.ms == top * 2 {
+                    continue;
+                }
                 haul.ms += step;
                 if haul.ms == top {
-                    io.deliver(haul.pod);
-                } else if haul.ms == top * 2 {
-                    *slot = None;
+                    let taken = io.deliver(haul.pod);
+                    haul.back = match (taken, haul.pod.processes()) {
+                        (true, true) => Some(Down::Goods),
+                        (true, false) => None,
+                        (false, _) => Some(Down::Pod),
+                    };
                 }
             }
         }
