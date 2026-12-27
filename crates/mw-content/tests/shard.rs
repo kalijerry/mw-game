@@ -147,7 +147,10 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             mw_content::logistics_blocks::logistics_blocks()
                 .into_iter()
                 // 工厂控制器与线缆由代码直接登记，不在分片计划里。
-                .filter(|b| b.key != "controller" && b.key != "control_cable")
+                .filter(|b| {
+                    !["controller", "control_cable", "dispatch_controller"]
+                        .contains(&b.key.as_str())
+                })
                 .map(|b| b.id),
         )
         // 同频箱已由代码登记方块，资源包补了它的贴图条目。
