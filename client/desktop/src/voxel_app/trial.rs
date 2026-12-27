@@ -48,6 +48,7 @@ impl App {
                 profile,
                 creative: false,
                 packs: None,
+                edition: Default::default(),
                 is_new: false,
                 preset: None,
             },

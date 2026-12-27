@@ -230,6 +230,7 @@ impl App {
                 profile,
                 creative,
                 packs,
+                edition,
                 is_new,
                 preset,
             } if is_new || dir.is_none() => WorkerJob::Create {
@@ -238,6 +239,7 @@ impl App {
                 profile,
                 creative,
                 packs,
+                edition,
                 preset,
             },
             Launch::Local {
