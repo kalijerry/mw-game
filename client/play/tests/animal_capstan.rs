@@ -27,7 +27,7 @@ fn the_mill_turns_only_while_an_animal_is_close() {
     ind.with_machine(at(6), |m| m.input.insert(ore.0, 8))
         .unwrap();
     let dust = ind.items().id("iron_dust").unwrap();
-    let mut after = |ind: &mut Industry, animals: &[BlockPos]| {
+    let after = |ind: &mut Industry, animals: &[BlockPos]| {
         ind.shop.factory.report_animals(animals);
         for _ in 0..30 {
             ind.tick(0.1);
