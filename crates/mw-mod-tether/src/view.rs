@@ -35,6 +35,8 @@ impl State {
             stall,
             climber: self.climber,
             haul,
+            ride_ms: self.haul.map_or(0, |h| h.ms),
+            one_way_ms: top,
         }
     }
 }
