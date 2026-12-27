@@ -9,8 +9,15 @@ fn pack_models() -> Models {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
     let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
-    let mut models = Models::from_pack(&templates, &read("blocks.json"), &|_| 0).unwrap();
-    models.add_icons(&read("models/icons.json")).unwrap();
+    let mut models = Models::from_pack(
+        &templates,
+        &mw_pack_index::blocks_json(std::path::Path::new(dir)).unwrap(),
+        &|_| 0,
+    )
+    .unwrap();
+    models
+        .add_icons(&mw_pack_index::icons_json(std::path::Path::new(dir)).unwrap())
+        .unwrap();
     models
 }
 

@@ -1029,6 +1029,7 @@ name = "mw-content"
 version = "0.2.0"
 dependencies = [
  "mw-diet",
+ "mw-extraction",
  "mw-items",
  "mw-machine",
  "mw-power",
@@ -1173,6 +1174,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-extraction"
+version = "0.2.0"
+
+[[package]]
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
@@ -1187,6 +1192,7 @@ dependencies = [
  "mw-filter",
  "mw-gridstore",
  "mw-instrument",
+ "mw-isotope",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -1339,6 +1345,10 @@ dependencies = [
 
 [[package]]
 name = "mw-instrument"
+version = "0.2.0"
+
+[[package]]
+name = "mw-isotope"
 version = "0.2.0"
 
 [[package]]
@@ -2011,6 +2021,7 @@ dependencies = [
  "mw-omni",
  "mw-optrace",
  "mw-pack-host",
+ "mw-pack-index",
  "mw-packs",
  "mw-passengers",
  "mw-physics",
@@ -2086,6 +2097,13 @@ name = "mw-pack-host"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-pack-index"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

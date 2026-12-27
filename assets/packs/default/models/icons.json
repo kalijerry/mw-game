@@ -1651,6 +1651,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cer_ring_chip",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:cer_ring_green",
       "texture": "item/parcel"
     },
@@ -1673,6 +1677,10 @@
     {
       "key": "base:cer_sheet_green",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sheet_offcut",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:cer_sic_granule",
@@ -6163,6 +6171,34 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:iso_cooled",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_heat_source",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:iso_hot",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_hot_tracer",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_raw_gauge",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iso_raw_heat",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iso_target",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:jacket_reactor_t4",
       "texture": "item/jacket_reactor_t4"
     },
@@ -6261,6 +6297,10 @@
     {
       "key": "base:leaf_vine",
       "texture": "item/leaf_vine"
+    },
+    {
+      "key": "base:leaky_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:leather",
@@ -6560,6 +6600,10 @@
     },
     {
       "key": "base:map_chart",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:marked_shell",
       "texture": "item/parcel"
     },
     {
@@ -7105,6 +7149,10 @@
     {
       "key": "base:naphthalene",
       "texture": "item/naphthalene"
+    },
+    {
+      "key": "base:ndt_source",
+      "texture": "item/parcel"
     },
     {
       "key": "base:needle_shrub",
@@ -10895,6 +10943,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:station_panel",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:station_shuttle",
       "texture": "item/parcel"
     },
@@ -11311,6 +11363,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:tight_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:tin_ore",
       "texture": "item/tin_ore"
     },
@@ -11481,6 +11537,10 @@
     {
       "key": "base:torch",
       "texture": "item/torch"
+    },
+    {
+      "key": "base:tracer_vial",
+      "texture": "item/parcel"
     },
     {
       "key": "base:transfer_boost_kit",
@@ -13045,6 +13105,10 @@
     {
       "key": "base:welded_member",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:welded_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:welding_wire",

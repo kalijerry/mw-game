@@ -14,7 +14,10 @@ fn terrain() -> Registry {
 #[test]
 fn every_name_is_a_pack_block_and_an_item() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-    let pack = std::fs::read_to_string(format!("{root}/assets/packs/default/blocks.json")).unwrap();
+    let pack = mw_pack_index::blocks_json(std::path::Path::new(&format!(
+        "{root}/assets/packs/default"
+    )))
+    .unwrap();
     let items = include_str!("../data/vault_items.json");
     for name in vault_block_names() {
         assert!(

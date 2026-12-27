@@ -75,7 +75,12 @@ mod tests {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
         let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
         let templates = Templates::parse(&read("models/templates.json")).unwrap();
-        Models::from_pack(&templates, &read("blocks.json"), &conduit_group).unwrap()
+        Models::from_pack(
+            &templates,
+            &mw_pack_index::blocks_json(std::path::Path::new(dir)).unwrap(),
+            &conduit_group,
+        )
+        .unwrap()
     }
 
     #[test]

@@ -2,7 +2,9 @@
 
 use super::FactoryHost;
 use mw_coord::Coord;
-use mw_factory_host::{CartMark, FactoryState, MachineWindow, RocketMark, ShipMark, TrainMark};
+use mw_factory_host::{
+    CartMark, FactoryState, MachineWindow, RocketMark, ShipMark, TetherMark, TrainMark,
+};
 use mw_packs::SitePage;
 use mw_world::{BlockAccess, BlockPos};
 
@@ -40,6 +42,9 @@ impl FactoryHost {
         }
         if let Some(view) = state.antimatter_trap(at) {
             return Some(mw_packs::antimatter_page(&view));
+        }
+        if let Some(view) = state.antimatter_dock(at) {
+            return Some(mw_packs::antimatter_dock_page(&view));
         }
         if let Some(all) = state.beam_view(at) {
             return Some(mw_packs::beam_page(&all));
@@ -157,5 +162,14 @@ impl FactoryHost {
         radius: i32,
     ) -> Vec<RocketMark> {
         self.state.rocket_marks(center, radius)
+    }
+
+    /// `center` 附近的缆绳和爬升器。
+    pub(in crate::authority) fn tether_marks(
+        &self,
+        center: [Coord; 3],
+        radius: i32,
+    ) -> Vec<TetherMark> {
+        self.state.tether_marks(center, radius)
     }
 }

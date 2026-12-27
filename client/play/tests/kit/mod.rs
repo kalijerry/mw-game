@@ -31,7 +31,7 @@ pub fn pack_models() -> Models {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
     let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
-    let blocks = read("blocks.json");
+    let blocks = mw_pack_index::blocks_json(std::path::Path::new(dir)).unwrap();
     let mut models = Models::from_pack(&templates, &blocks, &mw_play::conduit_group).unwrap();
     // 透不透明决定栅栏和玻璃板连不连，和正式客户端一样登记。
     models.add_finishes(&blocks).unwrap();

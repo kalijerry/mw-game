@@ -1,0 +1,410 @@
+{
+ "chapters": [
+  {
+   "id": "machine:isotope",
+   "title": {
+    "zh": "靶件与热室",
+    "en": "Targets and hot cells"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "ndt_source",
+   "order": 169
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:iso_hall",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "开同位素车间",
+    "en": "Open the isotope hall"
+   },
+   "desc": {
+    "zh": "人不进热室：机械手操作，坏件从维修口换。车间要电和控制，不要求洁净。",
+    "en": "Nobody enters the hot cell: manipulators do the work. The hall needs power and control, not clean air."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_isotope"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_lead",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:iso_press",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "装长寿命靶件",
+    "en": "Pack long-lived targets"
+   },
+   "desc": {
+    "zh": "废料、钴粉和钢包壳压成靶件，一批十六件。高放废料在这里能再用一回。",
+    "en": "Waste, cobalt and steel cladding make sixteen targets a batch, so high level waste gets one more use."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:iso_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "iso_target_press"
+    },
+    {
+     "type": "submit",
+     "item": "iso_target",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_cobalt",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:iso_core",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "进堆照孔道",
+    "en": "Load the core channel"
+   },
+   "desc": {
+    "zh": "堆里照得慢，一批多，几乎不费电。照过头杂质变多，分出来的反而少。",
+    "en": "The core is slow, bulky and nearly free. Over irradiating adds impurity and lowers the yield."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:iso_press"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "iso_core_channel"
+    },
+    {
+     "type": "submit",
+     "item": "iso_hot",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:iso_pool",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "下水池冷却",
+    "en": "Cool them in the pool"
+   },
+   "desc": {
+    "zh": "冷却够久，薄屏蔽的热室就能拆。水池、热室、分装台要排成一条直线。",
+    "en": "Cooled long enough, a lightly shielded cell can open them. Keep pool, cell and dispenser in one line."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:iso_core"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "iso_pool"
+    },
+    {
+     "type": "submit",
+     "item": "iso_cooled",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_lead",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:iso_cell",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "在热室里切开",
+    "en": "Cut them in the hot cell"
+   },
+   "desc": {
+    "zh": "切开、溶解、分离一次完成，热源同位素和放射钴分开出，废液照旧进废料处理。",
+    "en": "Cutting, dissolving and separating happen in one pass. Waste goes to the usual treatment."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:iso_pool"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "iso_hot_cell"
+    },
+    {
+     "type": "place",
+     "block": "iso_manipulator"
+    },
+    {
+     "type": "submit",
+     "item": "iso_raw_gauge",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:iso_heat",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "分装一只热源",
+    "en": "Seal a heat source"
+   },
+   "desc": {
+    "zh": "铅罐分装。热源能压衰变芯块，不必等乏燃料攒够。",
+    "en": "Sealed in lead. A heat source presses decay pellets without waiting for spent fuel."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:iso_cell"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "iso_dispenser"
+    },
+    {
+     "type": "submit",
+     "item": "iso_heat_source",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "decay_pellet",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:iso_gauge",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "分装射线源",
+    "en": "Seal a radiation source"
+   },
+   "desc": {
+    "zh": "放射钴封进铅罐就是射线源，拿去装测料位的感知头。",
+    "en": "Cobalt sealed in lead becomes a source for level sensing heads."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:iso_cell"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ndt_source",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t5",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:iso_level",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "用射线源做感知头",
+    "en": "Build a level head"
+   },
+   "desc": {
+    "zh": "射线源配控制板装成感知头，是感知头的另一条路。",
+    "en": "A source and a control board make sensing heads, a second route to them."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "machine:iso_gauge"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sensor_head",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:iso_beam",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "束流台打一件示踪靶",
+    "en": "Shoot a tracer target"
+   },
+   "desc": {
+    "zh": "短寿命产品随用随打：一件一打，快，费电。靠近用的地方建。",
+    "en": "Short-lived goods are made on demand, one at a time, fast and power hungry. Build near the user."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:iso_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "iso_beam_target"
+    },
+    {
+     "type": "submit",
+     "item": "iso_hot_tracer",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:iso_rush",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "不冷却直接拆",
+    "en": "Open them hot"
+   },
+   "desc": {
+    "zh": "示踪剂在水池里等就衰没了。直接进重屏蔽热室，费铅，出得反而多。",
+    "en": "A tracer decays while it waits. The heavy cell opens it hot: it costs lead but keeps more."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:iso_beam"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "iso_hot_cell_heavy"
+    },
+    {
+     "type": "submit",
+     "item": "tracer_vial",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_lead",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:iso_leak",
+   "chapter": "machine:isotope",
+   "title": {
+    "zh": "用示踪剂查漏",
+    "en": "Trace the leaks"
+   },
+   "desc": {
+    "zh": "管线加示踪剂一查就知道漏在哪，返修少，做高压管省料。",
+    "en": "A tracer shows where a line leaks, so pressure pipe needs less rework and material."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:iso_rush"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fluid_pipe_t5",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 4
+    }
+   ]
+  }
+ ]
+}

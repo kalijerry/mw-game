@@ -8,6 +8,7 @@
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
 
 mod rocket_codec;
+mod tether_codec;
 mod train_codec;
 
 use super::cart_codec::{decode_carts, encode_carts, MAX_CARTS, MAX_CART_BYTES};
@@ -23,6 +24,7 @@ use anyhow::{bail, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_factory_host::{CargoMark, ShipMark, WorkshopMarks};
 use rocket_codec::{decode_rockets, encode_rockets, MAX_ROCKETS, MAX_ROCKET_BYTES};
+use tether_codec::{decode_tethers, encode_tethers, MAX_TETHERS, MAX_TETHER_BYTES};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 use train_codec::{decode_trains, encode_trains, visible, MAX_TRAINS, MAX_TRAIN_BYTES};
@@ -113,6 +115,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
                 + MAX_CART_BYTES
                 + MAX_SHIP_BYTES
                 + MAX_ROCKET_BYTES
+                + MAX_TETHER_BYTES
                 + MAX_TRAIN_BYTES
                 + 5
                 + MAX_MARKS * MAX_ENTRY
@@ -129,6 +132,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
     let (carts, rest) = decode_carts(rest)?;
     let (ships, rest) = decode_ships(rest)?;
     let (rockets, rest) = decode_rockets(rest)?;
+    let (tethers, rest) = decode_tethers(rest)?;
     let (trains, cargo) = decode_trains(rest)?;
     Ok(WorkshopMarks {
         cargo: decode_marks(cargo)?,
@@ -137,6 +141,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
         docks,
         ships,
         rockets,
+        tethers,
         trains,
         labels,
         cuts,
@@ -204,6 +209,13 @@ pub(super) fn answer(
     });
     rockets.sort_by_key(|m| dist(m.pad));
     rockets.truncate(MAX_ROCKETS);
+    let mut tethers = host.tether_marks(center, SHIP_RADIUS);
+    tethers.retain(|m| {
+        let chunk = super::command::chunk_of_block(&m.base);
+        st.grants.authorize(ticket, chunk).is_some()
+    });
+    tethers.sort_by_key(|m| dist(m.base));
+    tethers.truncate(MAX_TETHERS);
     let trains = host.train_marks(center, SHIP_RADIUS).into_iter();
     let seen = |c: &[Coord; 3]| {
         let chunk = super::command::chunk_of_block(c);
@@ -219,6 +231,7 @@ pub(super) fn answer(
         docks: host.dock_spots(),
         ships,
         rockets,
+        tethers,
         trains,
         labels: host.label_marks(center),
         cuts: host.vault_cuts(center, RADIUS),
@@ -270,6 +283,7 @@ impl AuthorityService {
         out.extend(encode_carts(&marks.carts));
         out.extend(encode_ships(&marks.ships));
         out.extend(encode_rockets(&marks.rockets));
+        out.extend(encode_tethers(&marks.tethers));
         out.extend(encode_trains(&marks.trains));
         out.extend(encode_marks(&marks.cargo)?);
         Ok(out)

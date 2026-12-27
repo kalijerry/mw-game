@@ -9,8 +9,9 @@ fn units(v: &serde_json::Value) -> [u8; 3] {
 
 #[test]
 fn door_boxes_match_the_default_pack() {
-    let text = include_str!("../../../../assets/packs/default/blocks.json");
-    let pack: serde_json::Value = serde_json::from_str(text).unwrap();
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../assets/packs/default");
+    let text = mw_pack_index::blocks_json(std::path::Path::new(dir)).unwrap();
+    let pack: serde_json::Value = serde_json::from_str(&text).unwrap();
     let mut seen = 0;
     for name in mw_mod_blocks::OPENABLES
         .iter()

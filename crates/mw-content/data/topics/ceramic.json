@@ -45,7 +45,12 @@
     "cer_insert": "陶瓷切削刀片",
     "diamond_grit": "金刚石磨料",
     "cer_scrap": "陶瓷废件",
-    "debind_gas": "排胶废气"
+    "debind_gas": "排胶废气",
+    "cer_remill_sic": "崩边料回磨机",
+    "cer_remill_zr": "边角料回浆机",
+    "cer_sinter_ring_gas": "废气烧环炉",
+    "cer_ring_chip": "环坯崩边料",
+    "cer_sheet_offcut": "流延边角料"
   },
   "fluids": [
     "debind_gas"

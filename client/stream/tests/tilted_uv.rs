@@ -67,7 +67,12 @@ fn wall_torches_and_lever_keep_their_faces_when_tilted() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
     let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
-    let models = Models::from_pack(&templates, &read("blocks.json"), &|_| 0).unwrap();
+    let models = Models::from_pack(
+        &templates,
+        &mw_pack_index::blocks_json(std::path::Path::new(dir)).unwrap(),
+        &|_| 0,
+    )
+    .unwrap();
     for (name, direction, emission) in [
         ("base:torch_north", 2, 14),
         ("base:torch_east", 3, 14),
