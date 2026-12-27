@@ -185,7 +185,7 @@ fn the_first_tier_core_is_built_from_three_drills() {
         net.use_port(at(PRESS_X, 4, z), "base:vault_port_out", Some(id(ingot)));
     }
 
-    let core = |metal: &str| id(&format!("dense_core_{metal}")).0;
+    let core = |metal: &str| id(&format!("bulk_compact_{metal}")).0;
     let mut seconds = 0;
     let mut ready = [0_u64; 5];
     while ready.contains(&0) && seconds < 120_000 {
@@ -201,13 +201,13 @@ fn the_first_tier_core_is_built_from_three_drills() {
             }
         }
     }
-    eprintln!("五种致密核备齐的秒数 {ready:?}");
+    eprintln!("五种粗致密坯备齐的秒数 {ready:?}");
     // 手算下限 38400、38400、32915、115200、115200 秒；在制的几批最多再拖几百秒。
     for (got, low) in ready.iter().zip([38_400, 38_400, 32_900, 115_200, 115_200]) {
         assert!((low..=low + 800).contains(got), "{ready:?}");
     }
 
-    // 装配：12×12 个核架、12 个核块、1 个核阵、1 个核心。致密核从库里取出放进组装机。
+    // 装配：12×12 个核架、12 个核块、1 个核阵、1 个核心。粗致密坯从库里取出放进组装机。
     let mut bag: BTreeMap<u32, u64> = METALS
         .iter()
         .map(|&(metal, .., want)| (core(metal), want))
@@ -216,11 +216,11 @@ fn the_first_tier_core_is_built_from_three_drills() {
         (
             "dense_frame",
             &[
-                ("dense_core_iron", 16),
-                ("dense_core_copper", 16),
-                ("dense_core_tin", 16),
-                ("dense_core_zinc", 8),
-                ("dense_core_nickel", 8),
+                ("bulk_compact_iron", 16),
+                ("bulk_compact_copper", 16),
+                ("bulk_compact_tin", 16),
+                ("bulk_compact_zinc", 8),
+                ("bulk_compact_nickel", 8),
             ],
             144,
         ),
@@ -232,7 +232,7 @@ fn the_first_tier_core_is_built_from_three_drills() {
     for (made, parts, count) in steps {
         let out = id(made).0;
         let mut done = 0;
-        // 组装机按库存自动选时会先挑别的用致密核的配方，这里和玩家一样指定配方。
+        // 组装机按库存自动选时会先挑别的配方，这里和玩家一样指定配方。
         let shop = &mut state.industry.shop;
         let recipes = shop.recipes_at(ASSEMBLER);
         let wanted = recipes.iter().find(|r| r.outputs[0].0 == out).unwrap().id;

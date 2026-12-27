@@ -181,6 +181,11 @@ impl AntimatterSite {
         self.makers.keys().any(|&p| near(p, dock, SOURCE_REACH))
     }
 
+    /// `pos` 是不是打靶机。
+    pub fn is_target(&self, pos: BlockPos) -> bool {
+        self.makers.contains_key(&pos)
+    }
+
     /// `pos` 是磁阱时给它的读数。
     pub fn trap(&self, pos: BlockPos) -> Option<TrapView> {
         self.traps.get(&pos).map(|t| TrapView {

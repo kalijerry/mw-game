@@ -4,3 +4,17 @@ welded_shell | capsule slate
 tight_shell | capsule teal
 leaky_shell | capsule copper
 marked_shell | capsule amber
+heat_shell | capsule copper
+pipe_run | coil teal
+equipment_rack | frame slate
+trim_panel | plate amber grid
+trim_scrap | dust amber
+general_bay | capsule leaf
+proven_bay | capsule pearl
+general_kit | frame leaf
+lean_kit | frame amber
+bolted_general | capsule steel
+bolted_lean | capsule violet
+lean_bay | capsule sand
+robot_fastener | frame copper
+robot_wirer | frame water

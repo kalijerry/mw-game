@@ -7,6 +7,7 @@
 //! 数量与工时按档位递增，板和齿轮用所属时代的金属。编号前缀与机器配方相同，为 `shardm_shell_`。
 //! 盖厂房的结构件、采光件、过滤单元和排风扇另按批做，见 `building_recipes`。
 
+mod driveworks;
 mod information_shells;
 mod machining;
 mod motor;
@@ -224,6 +225,7 @@ pub fn shell_recipes(
             .or_else(|| motor::shell(key))
             .or_else(|| plating::shell(key))
             .or_else(|| machining::shell(key))
+            .or_else(|| driveworks::shell(key))
         {
             count.assembler += 1;
             out.push(r);

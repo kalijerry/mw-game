@@ -1,4 +1,4 @@
-//! 二、三档机壳走浇铸、四档走电解镀铝，五至七档在铸造控制器里做：都以低一档机壳作底坯；三档的飞边（黄铜粉）可回炉。
+//! 二、三档机壳走浇铸、四档在装配机里装上加工好的箱体，五至七档在铸造控制器里做：都以低一档机壳作底坯；三档的飞边（黄铜粉）可回炉。
 
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::{register_machine_blocks, ItemIo};
@@ -91,21 +91,28 @@ fn a_third_tier_casing_leaves_flash_that_melts_back() {
 }
 
 #[test]
-fn a_fourth_tier_casing_is_plated_in_an_electrolyzer() {
-    let (mut shop, spot) = powered("base:electrolyzer_t3", 3);
-    let fluid = shop.fluid_id("molten_aluminum").unwrap();
-    let base = shop.items().id("casing_t3").unwrap().0;
-    let out = shop.items().id("casing_t4").unwrap().0;
+fn a_fourth_tier_casing_is_assembled_around_a_machined_housing() {
+    let (mut shop, spot) = powered("base:assembler_t3", 3);
+    let id = |shop: &Workshop, k: &str| shop.items().id(k).unwrap().0;
+    let parts = [
+        ("casing_t3", 1),
+        ("housing_machined", 1),
+        ("plate_aluminum", 4),
+        ("rubber_gasket", 2),
+    ]
+    .map(|(k, n)| (id(&shop, k), n));
+    let out = id(&shop, "casing_t4");
     let want = shop
         .recipes_at(spot)
         .into_iter()
         .find(|r| r.outputs.first().is_some_and(|o| o.0 == out))
-        .expect("机壳有电解配方")
+        .expect("机壳有总装配方")
         .id;
     shop.set_recipe_choice(spot, Some(want)).unwrap();
     shop.with_machine(spot, |m| {
-        m.tanks_in[0].write().unwrap().fill(fluid, 800).unwrap();
-        ItemIo::insert(m, base, 1)
+        for (item, n) in parts {
+            ItemIo::insert(m, item, n);
+        }
     })
     .unwrap();
     shop.advance(30_000).unwrap();

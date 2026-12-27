@@ -1,6 +1,7 @@
 //! 摆法和条件：旁边的大电机、屏蔽板、普通线和复用线、冷水、电网档位。
 
 use super::*;
+use mw_factory_host::Motion;
 
 /// 芯片座那一层，塔脚旁边一圈。
 fn beside(n: usize, level: i32) -> BlockPos {
@@ -83,4 +84,15 @@ fn a_full_tray_stops_the_next_problem() {
     assert_eq!(lab.read().runner.made, 1);
     lab.machine(CABINET, |m| m.output.extract(card, room));
     lab.until(3, 1_000);
+}
+
+#[test]
+fn the_cabinet_lamp_follows_the_problem_it_is_working_on() {
+    let mut lab = Lab::general();
+    assert_eq!(lab.state.motion(CABINET), Motion::Idle);
+    lab.stock("problem_tape", 1);
+    while lab.read().runner.running.is_none() {
+        lab.run(1_000, 1_000);
+    }
+    assert_eq!(lab.state.motion(CABINET), Motion::Run);
 }

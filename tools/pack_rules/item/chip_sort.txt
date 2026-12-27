@@ -1,0 +1,7 @@
+# 晶圆厂分选段的芯片。
+ic_burned | card copper
+photomask_dirty | plate slate
+wafer_checked | plate copper
+wafer_rework | plate amber
+ic_prime | card amber
+ic_down | card slate

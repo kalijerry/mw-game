@@ -284,7 +284,7 @@ pub struct FluidRecipeDef {
     pub standoff: bool,
     /// `true` 只在恒温时做，`false` 只在附近有热源时做（降级做法）。
     pub steady: Option<bool>,
-    /// 四面挨着铸造厂控制器时借它的热，工时缩到四分之三。
+    /// 挨着指定邻居时工时缩到四分之三，认哪种见 `HeatLinkSite`。
     #[serde(default)]
     pub heat_linked: bool,
 }

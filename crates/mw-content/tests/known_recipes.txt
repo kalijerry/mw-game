@@ -185,7 +185,6 @@ assembler incinerator_large_liner_t3 1
 assembler incinerator_t1 1
 assembler industrial_lamp 1
 assembler info_screen 1
-assembler insulator 1
 assembler line_casing_t1 1
 assembler line_casing_t2 1
 assembler line_casing_t3 1

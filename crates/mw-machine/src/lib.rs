@@ -141,7 +141,7 @@ pub use power_blocks::{
 pub use power_view::{GeneratorView, SourceStall, StorageView, Trend};
 pub use probe::MachineProbe;
 pub use produced::Produced;
-pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
+pub use recipe::{FluidId, FluidIo, ItemId, Mode, Product, Recipe};
 pub use solar::{is_daylight, next_daylight_edge_ms, sun_permille, FreeModel, DAYLIGHT_MS, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};
 pub use turn::{PowerClass, Turn};

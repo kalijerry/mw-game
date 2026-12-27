@@ -3329,36 +3329,6 @@
    "energy": 80
   },
   {
-   "key": "plate_casing_t4",
-   "station": "electrolyzer_t3",
-   "items": [
-    [
-     "casing_t3",
-     1
-    ]
-   ],
-   "inputs": [
-    [
-     "molten_aluminum",
-     800
-    ]
-   ],
-   "outputs": [
-    [
-     "oxygen",
-     200
-    ]
-   ],
-   "item_outputs": [
-    [
-     "casing_t4",
-     1
-    ]
-   ],
-   "time_ms": 6000,
-   "energy": 480
-  },
-  {
    "key": "shield_casing_t5",
    "station": "foundry_controller_t3",
    "items": [
@@ -3645,43 +3615,6 @@
    "item_outputs": [
     [
      "drive_t3",
-     1
-    ]
-   ],
-   "time_ms": 10000,
-   "energy": 400
-  },
-  {
-   "key": "die_cast_drive_t4",
-   "station": "caster_t2",
-   "items": [
-    [
-     "drive_t3",
-     1
-    ],
-    [
-     "motor_constant",
-     1
-    ],
-    [
-     "rubber_gasket",
-     2
-    ],
-    [
-     "lubricating_grease",
-     1
-    ]
-   ],
-   "inputs": [
-    [
-     "molten_aluminum",
-     200
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "drive_t4",
      1
     ]
    ],

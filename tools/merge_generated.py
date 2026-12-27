@@ -10,6 +10,8 @@
 
 宿主依赖名单和玩法包特性清单改成了一行一个。分支上按旧写法改过的、撞了的，这里一并挪过去。
 
+`Cargo.lock` 撞了的取主干版本再按合好的清单补齐，先解完各 `Cargo.toml`。
+
 代码地图、内容总表和总览里的模块数字已经不进仓库。分支上改过它们、和主干撞了的，这里直接处理掉。
 """
 
@@ -112,6 +114,23 @@ def settle_registries(unmerged):
     return left
 
 
+def settle_locks(unmerged):
+    """锁文件冲突：取主干版本，让构建工具按合好的清单补齐。返回剩下的冲突文件。
+
+    清单本身还没解完时原样返回，免得按带冲突标记的清单去算。
+    """
+    locks = [f for f in unmerged if Path(f).name == "Cargo.lock"]
+    if any(Path(f).name == "Cargo.toml" for f in unmerged):
+        return unmerged
+    for path in locks:
+        git("checkout", "--theirs", "--", path)
+        subprocess.run(["cargo", "metadata", "--format-version", "1"], cwd=(ROOT / path).parent,
+                       stdout=subprocess.DEVNULL, check=True)
+        git("add", "--", path)
+        print(f"{path} 已按清单重新算好")
+    return [f for f in unmerged if f not in locks]
+
+
 def same_picture(path):
     """和暂存区里的图像素相同，只是压缩写法不同。"""
     from PIL import Image
@@ -123,7 +142,7 @@ def same_picture(path):
 
 def main():
     unmerged = git("diff", "--name-only", "--diff-filter=U").splitlines()
-    generated, rest, walk = plan(settle_registries(settle_docs(unmerged)))
+    generated, rest, walk = plan(settle_locks(settle_registries(settle_docs(unmerged))))
     if rest:
         print("先手工解完这些文件并 git add，再运行本工具：\n  " + "\n  ".join(rest))
         return 1

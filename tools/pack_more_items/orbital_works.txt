@@ -4,3 +4,17 @@ welded_shell
 tight_shell
 leaky_shell
 marked_shell
+heat_shell
+pipe_run
+equipment_rack
+trim_panel
+trim_scrap
+general_bay
+proven_bay
+general_kit
+lean_kit
+bolted_general
+bolted_lean
+lean_bay
+robot_fastener
+robot_wirer
