@@ -19,7 +19,11 @@ fn build(hall: &mut Hall, hvac: bool) -> BlockPos {
         "dc_tower_t6+plant_control+plant_power",
         "dc_switch_t6",
     ];
-    let far = hall.line_up(&devices).offset([2, 1, 2]);
+    build_with(hall, &devices, hvac)
+}
+
+fn build_with(hall: &mut Hall, devices: &[&str], hvac: bool) -> BlockPos {
+    let far = hall.line_up(devices).offset([2, 1, 2]);
     hall.shell(far, &["plant_wall"]);
     for x in (3..far.x).step_by(2) {
         for z in (3..far.z).step_by(2) {
@@ -44,6 +48,13 @@ fn build(hall: &mut Hall, hvac: bool) -> BlockPos {
     far
 }
 
+fn fill_water(hall: &mut Hall, ml: u32) {
+    let shop = &hall.state.industry.shop;
+    let water = shop.fluid_id("distilled_water").unwrap();
+    let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(water, ml);
+    assert_eq!(hall.state.industry.with_machine(WATER, fill), Some(Ok(ml)));
+}
+
 #[test]
 fn servers_are_built_racked_cooled_and_counted_as_compute() {
     let mut hall = Hall::open(None);
@@ -56,17 +67,7 @@ fn servers_are_built_racked_cooled_and_counted_as_compute() {
         let put = |m: &mut Machine| m.input.insert(id, n);
         assert_eq!(hall.state.industry.with_machine(IN, put), Some(n));
     }
-    let water = hall
-        .state
-        .industry
-        .shop
-        .fluid_id("distilled_water")
-        .unwrap();
-    let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(water, 8_000);
-    assert_eq!(
-        hall.state.industry.with_machine(WATER, fill),
-        Some(Ok(8_000))
-    );
+    fill_water(&mut hall, 8_000);
     hall.run(60_000);
     let sources = hall.state.hall_compute();
     let view = hall.state.plant_view(TERMINAL).unwrap();
@@ -75,6 +76,34 @@ fn servers_are_built_racked_cooled_and_counted_as_compute() {
     assert_eq!((group, units), (TERMINAL, 4), "{view:?}");
     let tally = hall.state.switch_view(switch).unwrap();
     assert_eq!((tally.running, tally.racks), (2, 2));
+}
+
+/// 换代的一套：装配台把服务器插上光模块，挨着交换机柜的光互连机柜接上光纤。
+#[test]
+fn optical_servers_on_a_linked_rack_give_triple_compute() {
+    let mut hall = Hall::open(None);
+    build_with(
+        &mut hall,
+        &[
+            "dc_bench_optical+plant_control+plant_power+plant_loader",
+            "dc_switch_t6+dc_rack_optical+plant_control+plant_power+plant_pump",
+            "dc_tower_t6+plant_control+plant_power",
+        ],
+        true,
+    );
+    for (key, n) in [("server_node", 1), ("optical_module", 2)] {
+        let id = hall.item(key);
+        let put = |m: &mut Machine| m.input.insert(id, n);
+        assert_eq!(hall.state.industry.with_machine(IN, put), Some(n));
+    }
+    fill_water(&mut hall, 8_000);
+    hall.run(60_000);
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    let sources = hall.state.hall_compute();
+    let (&switch, &(_, units, _)) = sources.iter().next().unwrap();
+    assert_eq!(units, 6, "{view:?}");
+    let tally = hall.state.switch_view(switch).unwrap();
+    assert_eq!((tally.linked, tally.optical), (1, 1));
 }
 
 #[test]

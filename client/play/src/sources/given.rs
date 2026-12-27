@@ -19,7 +19,7 @@ given! {
     "soot" Plant "smelter";
     "leach_residue" Plant "culture_vat";
     "copper_busbar" Plant "copperworks"; "profile_aluminum" Plant "alumworks";
-    "substrate_glass" Plant "glassworks"; "server_node" Plant "datacenter";
+    "substrate_glass" Plant "glassworks"; "server_node" Plant "datacenter"; "server_node_optical" Plant "datacenter";
     "robot_builder" Plant "robot"; "robot_carrier" Plant "robot";
     "rocket_carrier" Plant "rocket";
     "fines_silicon" Plant "wafer_fab";
@@ -124,6 +124,8 @@ given! {
     "ore_chunk_clump_c" Plant "orbit"; "ore_chunk_clump_d" Plant "orbit";
     "vehicle_drone_used" Plant "orbit";
     "propellant_can" Plant "rocket"; "rocket_sounding" Plant "rocket";
+    "servo_motor" Plant "robot"; "joint_module" Plant "robot"; "sensor_head" Plant "robot";
     "pv_cell_fine" Plant "solar";
     "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst"; "star_forge_ash" Plant "star_forge";
+    "degenerate_matter" Plant "gravity_press"; "degenerate_matter_t2" Plant "gravity_press"; "degenerate_matter_t3" Plant "gravity_press";
 }

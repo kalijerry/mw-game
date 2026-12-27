@@ -155,6 +155,7 @@ impl AuthorityState {
             .fleet
             .step(&Land(terrain), &mut decks.spaces, &yard.catalog, now);
         yard.drivers.retain(|k, _| yard.fleet.core(*k).is_some());
+        decks.travel.keep(|k| yard.fleet.core(k).is_some());
         yard.prune_loose();
         let has_loose = yard.has_settled_loose();
         if !(out.lost.is_empty() && out.gone.is_empty() && out.split.is_empty()) {
@@ -165,6 +166,7 @@ impl AuthorityState {
         if due || has_loose {
             self.clear_wrecks(!due)?;
         }
+        self.count_travel()?;
         Ok(())
     }
 
