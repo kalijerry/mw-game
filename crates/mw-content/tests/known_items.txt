@@ -858,13 +858,10 @@ drawer_2
 drawer_4
 drawer_convert
 drawer_depth_kit
-drawer_gauge_kit_t0
-drawer_gauge_kit_t1
 drawer_hub
 drawer_hub_relay
 drawer_slim_2
 drawer_slim_4
-drawer_trim
 dried_grape
 drive_shaft
 drive_t1
@@ -1007,7 +1004,6 @@ film_coater_t5
 filter_card
 filter_card_snapshot
 filter_card_tag
-filter_card_wear
 filter_card_wide
 filter_t1
 filter_t2
@@ -1157,7 +1153,6 @@ gate_core_crystal
 gate_dial_crystal
 gate_segment
 gauge_probe
-gauge_window
 gear
 gear_aluminum
 gear_brass
@@ -1434,7 +1429,6 @@ kiln_ctrl
 kiln_port
 kitchen_counter
 kitchen_floor
-label_plate
 labeler
 ladder_wood
 lamp_bulb
@@ -2451,7 +2445,6 @@ tool_config_copy
 tool_grafter
 tool_hive_locator
 tool_hive_scoop
-tool_label_key
 tool_locator
 tool_mattock
 tool_pick_survey

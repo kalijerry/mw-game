@@ -55,6 +55,13 @@ const OTHERS: &[&str] = &["tool_wrench", "tool_sword", "tool_sickle", "blueprint
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
 /// 单品库升级件（单品库没有方块）、只放大数字的箱罐升级件，和没有去处的半成品。
 const LOGISTICS: &[&str] = &[
+    "label_plate",
+    "gauge_window",
+    "drawer_gauge_kit_t0",
+    "drawer_gauge_kit_t1",
+    "tool_label_key",
+    "drawer_trim",
+    "filter_card_wear",
     "part_cover_core_t1",
     "part_cover_core_t2",
     "part_cover_core_t3",
