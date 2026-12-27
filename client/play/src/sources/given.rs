@@ -20,6 +20,7 @@ given! {
     "substrate_glass" Plant "glassworks"; "server_node" Plant "datacenter";
     "robot_builder" Plant "robot"; "robot_carrier" Plant "robot";
     "rocket_carrier" Plant "rocket";
+    "fines_silicon" Plant "wafer_fab";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";

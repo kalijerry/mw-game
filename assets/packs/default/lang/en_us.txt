@@ -2188,6 +2188,7 @@ ui.source.refinery = Refinery process
 ui.source.cement = Cement plant process
 ui.source.display = Display plant process
 ui.source.packaging = Packaging plant process
+ui.source.wafer_fab = Rejects from a fab below full cleanliness
 ui.source.battery = Battery plant process
 ui.source.alumworks = Aluminium plant process
 ui.source.glassworks = Glass plant process
