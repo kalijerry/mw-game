@@ -182,7 +182,7 @@
 | `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) | kalijerry |
 | `mw-contract` | 工程合同的规则：区域办事处的一张订单，要几座厂的成品按规格、按批次凑齐 | [src/lib.rs](../crates/mw-contract/src/lib.rs) | kalijerry |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
-| `mw-decay` | 超重核素热线的纯规则：打靶出料、边走边衰变、快速分离、冷冻锁存、稳定化 | [src/lib.rs](../crates/mw-decay/src/lib.rs) |  |
+| `mw-decay` | 超重核素热线的纯规则：打靶出料、边走边衰变、快速分离、冷冻锁存、稳定化 | [src/lib.rs](../crates/mw-decay/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
 | `mw-extraction` | 多级逆流萃取：料液里的几种元素按“级数、相比、酸度”分进有机相和水相 | [src/lib.rs](../crates/mw-extraction/src/lib.rs) | kalijerry |
@@ -200,7 +200,7 @@
 | `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) | kalijerry |
 | `mw-mod-contract` | 工程合同的接线模块：在世界里认出合同台、检测台和工地台 | [src/lib.rs](../crates/mw-mod-contract/src/lib.rs) | kalijerry |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
-| `mw-mod-decay` | 超重核素热线接进世界和电网：认方块、量转移管、取料出货、申请功率、存读档 | [src/lib.rs](../crates/mw-mod-decay/src/lib.rs) |  |
+| `mw-mod-decay` | 超重核素热线接进世界和电网：认方块、量转移管、取料出货、申请功率、存读档 | [src/lib.rs](../crates/mw-mod-decay/src/lib.rs) | kalijerry |
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |
 | `mw-mod-factory` | 工厂域：窗口里“放入机器、加燃料、取走成品”的意图、核对与暂存差量 | [src/lib.rs](../crates/mw-mod-factory/src/lib.rs) | kalijerry |
@@ -223,13 +223,13 @@
 | `mw-quantum` | 量子机的纯规则：一座塔带得动多少量子位、多容易出错、一道题要算多久 | [src/lib.rs](../crates/mw-quantum/src/lib.rs) |  |
 | `mw-rack` | 通用机柜：把插在机柜里的设备换算成一组汇总数字 | [src/lib.rs](../crates/mw-rack/src/lib.rs) | kalijerry |
 | `mw-rack-site` | 通用机柜在世界里的落点：哪些位置是机柜方块、每格插槽里装了什么、哪几格叠成一柜 | [src/lib.rs](../crates/mw-rack-site/src/lib.rs) | kalijerry |
+| `mw-radio` | 无线链路规则：塔和塔之间通不通、能传什么、谁干扰谁 | [src/lib.rs](../crates/mw-radio/src/lib.rs) |  |
 | `mw-railway` | 铁路货运：铁轨拓扑、闭塞分区、列车编组、装卸和燃料，按坐标和游戏时间推进 | [src/lib.rs](../crates/mw-railway/src/lib.rs) | kalijerry |
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |
 | `mw-thermal` | 发电、流体预算和日照的整数计算 | [src/lib.rs](../crates/mw-thermal/src/lib.rs) | kalijerry |
+| `mw-tolerance` | 机床车间的布局：一批开工前要多花多少时间 | [src/lib.rs](../crates/mw-tolerance/src/lib.rs) | kalijerry |
 | `mw-works` | 全厂统筹的规则：统筹台把一张总单拆到同一张库网里的各座厂房，再盯着最慢的一环补产 | [src/lib.rs](../crates/mw-works/src/lib.rs) |  |
-| `mw-tolerance` | 机床车间的布局：搬运和换产各要多久，不碰世界、物品和机器 | [src/lib.rs](../crates/mw-tolerance/src/lib.rs) |  |
-| `mw-works` | 全厂统筹的规则：统筹台把一张总单拆到同一张库网里的各座厂房，再盯着最慢的一环补产 | [src/lib.rs](../crates/mw-works/src/lib.rs) | kalijerry |
 | `mw-yield` | 精密产品的良率：一批里出多少合格品，只由开工时的加工条件决定，不掷随机数 | [src/lib.rs](../crates/mw-yield/src/lib.rs) | kalijerry |
 
 ## 电力
@@ -289,6 +289,7 @@
 | `mw-fleet` | 车队：把世界里相连的方块变成载具，停稳后再放回去 | [src/lib.rs](../crates/mw-fleet/src/lib.rs) |  |
 | `mw-forge-ring` | 熔星炉外面能走人的大环：摆在哪、怎么转、铺什么方块 | [src/lib.rs](../crates/mw-forge-ring/src/lib.rs) | kalijerry |
 | `mw-mod-blast` | 爆炸域：引信、连锁和冲击波，状态域 `base:blast` v1 | [src/lib.rs](../crates/mw-mod-blast/src/lib.rs) | kalijerry |
+| `mw-mod-tether` | 轨道升降机的接线模块：在世界里认出缆绳锚点，按游戏时间把缆段一段段放下来 | [src/lib.rs](../crates/mw-mod-tether/src/lib.rs) |  |
 | `mw-mod-voxel-sim` | 物理域：流体与下落、支撑的待查队列、到期时刻和欠时，状态域 `base:voxel_sim` v1 | [src/lib.rs](../crates/mw-mod-voxel-sim/src/lib.rs) | kalijerry |
 | `mw-motion` | 会动的空间：给定游戏时间，直接算出它在哪、转到哪、有多快 | [src/lib.rs](../crates/mw-motion/src/lib.rs) | kalijerry |
 | `mw-passengers` | 生物和没人开的小载具在会动的空间里：踏上甲板、站在上面、滑动、离开 | [src/lib.rs](../crates/mw-passengers/src/lib.rs) |  |

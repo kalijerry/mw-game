@@ -172,6 +172,7 @@ CRATES = {
     "mw-worldgen": ("crates/mw-worldgen", {"mw-fluidfield", "mw-world"}),
     "mw-millrace": ("crates/mw-millrace", {"mw-coord"}),
     "mw-process-window": ("crates/mw-process-window", {"mw-yield"}),
+    "mw-radio": ("crates/mw-radio", {"mw-coord"}),
     "mw-yield": ("crates/mw-yield", set()),
     "mw-zone": ("crates/mw-zone", set()),
 }

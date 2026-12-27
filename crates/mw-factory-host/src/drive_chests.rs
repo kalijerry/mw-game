@@ -73,6 +73,7 @@ impl FactoryState {
         out.extend(self.highbay.apply(world, device_events));
         out.extend(self.rail.apply(world, device_events));
         out.extend(self.contracts.apply(&self.industry, world, device_events));
+        out.extend(self.tether.apply(world, device_events));
         out.extend(self.works.apply(world, device_events));
         self.datacenters.apply(device_events);
         self.beams.apply(device_events);

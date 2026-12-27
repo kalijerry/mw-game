@@ -165,10 +165,12 @@ fn gate_gear(a: &mut Audit, at: At) -> Result<(), String> {
         "gate_line_robot",
     ];
     for (i, name) in gear.into_iter().enumerate() {
-        let x = 12 + 3 * i as i32;
-        put(a, at(x, 0, 10), name)?;
-        face(a, at(x, 0, 8), at(x, 0, 10))?;
+        // 专用线占 7 格宽，一台台隔开摆。
+        let x = 10 + 10 * i as i32;
+        put(a, at(x, 0, 14), name)?;
+        face(a, at(x, 3, 6), at(x, 1, 14))?;
         a.shot(&format!("38-look-{name}"))?;
+        face(a, at(x, 0, 12), at(x, 0, 14))?;
         a.frame(&FrameInput {
             slot_key: Some(8),
             ..FrameInput::default()
