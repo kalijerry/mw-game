@@ -112,7 +112,7 @@ pub fn film(
     Ok(())
 }
 
-/// 在同一帧、同一只手上切换形象。前两张都空手，第二张只步进一次，检查换装是否即时生效。
+/// 在同一帧、同一只手上切换形象。前三张空手冻结动作和日照，用默认款、换装、还原做对照。
 fn outfits(
     gpu: &mut Renderer,
     game: &VoxelGame,
@@ -128,13 +128,14 @@ fn outfits(
     for (name, id, style, item) in [
         ("smith-empty", "", Style::Smith, "empty"),
         ("dawnwing-empty", "dawnwing", custom.style, "empty"),
+        ("smith-restored", "", Style::Smith, "empty"),
         ("dawnwing-stone", "dawnwing", custom.style, "stone"),
         ("ranger-sword", "", Style::Ranger, "iron_sword"),
         ("suit-bow", "", Style::Suit, "bow"),
         ("ranger-bread", "", Style::Ranger, "bread"),
     ] {
         let input = Input {
-            dt: 0.05,
+            dt: if item == "empty" { 0. } else { 0.05 },
             draw: if item == "bow" { 1. } else { 0. },
             eating: item == "bread",
             ..Input::default()

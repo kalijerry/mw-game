@@ -1,4 +1,4 @@
-//! 指定 MW_HAND_SHOTS 输出目录后，在同一机位拍五种手持姿势和一张默认款对照。
+//! 指定 MW_HAND_SHOTS 输出目录后，在同一机位拍五种手持姿势，含换装前后和恢复默认款的对照。
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -21,6 +21,7 @@ fn capture_first_person_outfits() {
     for name in [
         "smith-empty",
         "dawnwing-empty",
+        "smith-restored",
         "dawnwing-stone",
         "ranger-sword",
         "suit-bow",
@@ -30,5 +31,7 @@ fn capture_first_person_outfits() {
         assert!(shot.metadata().unwrap().len() > 0, "缺少 {name}");
     }
     let read = |file: &str| std::fs::read(dir.join(file)).unwrap();
-    assert!(read("smith-empty.png") != read("dawnwing-empty.png"));
+    let initial = read("smith-empty.png");
+    assert!(initial != read("dawnwing-empty.png"), "换装后没有变化");
+    assert!(initial == read("smith-restored.png"), "还原后画面有变化");
 }
