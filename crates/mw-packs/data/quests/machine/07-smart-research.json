@@ -351,7 +351,7 @@
       ],
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "plate_stainless",
           "count": 8
         }
@@ -383,7 +383,7 @@
       ],
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "wire_titanium",
           "count": 16
         }
@@ -415,7 +415,7 @@
       ],
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "rod_titanium",
           "count": 16
         }
@@ -447,7 +447,7 @@
       ],
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "gear_titanium",
           "count": 4
         }
@@ -481,7 +481,7 @@
       "need": 1,
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "tube_titanium",
           "count": 4
         }
@@ -513,7 +513,7 @@
       ],
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "ingot_stainless",
           "count": 10
         }
@@ -545,7 +545,7 @@
       ],
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "ingot_chromium",
           "count": 4
         }
@@ -577,7 +577,7 @@
       ],
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "ingot_gold",
           "count": 4
         }
@@ -610,7 +610,7 @@
       ],
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "rod_uranium",
           "count": 14
         }
@@ -642,7 +642,7 @@
       ],
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "solar_crystal_slice",
           "count": 16
         }
@@ -674,7 +674,7 @@
       ],
       "tasks": [
         {
-          "type": "craft",
+          "type": "have",
           "item": "wire_electrum",
           "count": 16
         }
