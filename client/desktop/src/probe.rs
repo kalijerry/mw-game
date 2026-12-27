@@ -159,7 +159,12 @@ pub fn draw_times(t: HostDrawTimes) {
 /// 一帧 `update` 总耗时里不在这些部分里的，如打开界面、手持物品的使用。
 pub fn step_times(parts: &[(&'static str, std::time::Duration)], total: std::time::Duration) {
     let Some(d) = get() else { return };
-    const NAMES: [(&str, &str); 20] = [
+    const NAMES: [(&str, &str); 25] = [
+        ("frozen", "update.frozen"),
+        ("vehicles", "update.vehicles"),
+        ("structures", "update.structures"),
+        ("rigs", "update.rigs"),
+        ("actors", "update.actors"),
         ("input", "update.input"),
         ("hunger", "update.hunger"),
         ("player", "update.player"),

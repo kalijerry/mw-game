@@ -11,8 +11,11 @@ impl VoxelGame {
         dt: f32,
         survival: Option<&mut Survival<'_>>,
     ) -> (FrameOutput, bool) {
+        self.times.begin();
         if !self.remote_ready() || self.awaiting_vehicles() {
-            return (self.frozen_remote_frame(), true);
+            let frame = self.frozen_remote_frame();
+            self.times.finish_part("frozen");
+            return (frame, true);
         }
         self.remote_step(input, dt, survival)
     }

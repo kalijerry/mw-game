@@ -14,11 +14,11 @@ impl VoxelGame {
         dt: f32,
         mut survival: Option<&mut Survival<'_>>,
     ) -> (FrameOutput, bool) {
-        self.times.begin();
         // 死着时输入全部作废，只保留视角转动，与单机一致。
         let mut input = self.ride(self.gate_input(*input), dt);
         let mut notes = std::mem::take(&mut self.life.pending_notices);
         input = self.remote_drive(input, dt, survival.as_deref_mut(), &mut notes);
+        self.times.finish_part("vehicles");
         let mut hand = Hand::Main;
         let held = match survival.as_deref_mut() {
             Some(s) => {
@@ -65,7 +65,9 @@ impl VoxelGame {
         self.note_remote_magnet(survival.as_deref());
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
+        self.times.finish_part("input");
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
+        self.times.finish_part("player");
         self.carry_remote_drops();
         self.aim_at_home(&mut out);
         // 选区权杖点掉的这一下，不再挖、放、开窗。
@@ -222,7 +224,9 @@ impl VoxelGame {
                 placed = Some(pos);
             }
         }
+        self.times.finish_part("edit");
         let update = self.stream_around(&out.camera);
+        self.times.finish_part("streamer");
         let events = self.dim.streamer.world_mut().drain_events();
         // 联机没有本地工厂：成形结构由收到的方块在本地认出，外壳同样合并成整板。
         #[cfg(feature = "factory")]
@@ -230,8 +234,10 @@ impl VoxelGame {
             let touched = models.on_remote_events(self.dim.streamer.world(), &events);
             self.dim.streamer.remesh(touched);
         }
+        self.times.finish_part("structures");
         self.note_rigs(&events);
         self.feed.publish(events);
+        self.times.finish_part("rigs");
         let name = self.holding_name(survival.as_deref(), held);
         self.sync_look(survival.as_deref(), held);
         let alpha = self
@@ -288,6 +294,7 @@ impl VoxelGame {
             fx_events,
         };
         self.show_opened(&mut shown);
+        self.times.finish_part("actors");
         (shown, true)
     }
 }
