@@ -24,6 +24,7 @@ mw-coord = { path = "../crates/mw-coord" }
 mw-core = { path = "../crates/mw-core" }
 mw-mainline = { path = "../crates/mw-mainline" }
 mw-factory-host = { path = "../crates/mw-factory-host" }
+mw-radio = { path = "../crates/mw-radio" }
 mw-vault-host = { path = "../crates/mw-vault-host" }
 mw-works = { path = "../crates/mw-works" }
 mw-rehearsal = { path = "../crates/mw-rehearsal" }

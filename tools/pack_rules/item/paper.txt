@@ -1,0 +1,7 @@
+wood_chip | lump copper
+mech_pulp|bleached_pulp | sack amber
+brown_stock|kraft_pulp|insulation_stock|board_stock | sack amber
+wet_web|pressed_web | plaque slate
+lime_mud | dust slate
+green_smelt | lump coal
+filter_paper|insulation_paper|kraft_board|drawing_paper|printed_label | plate ~coal

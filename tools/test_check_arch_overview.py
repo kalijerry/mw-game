@@ -1,7 +1,6 @@
-"""工作区模块概览核对脚本的单元测试（合成夹具 + 真实仓库一致性检查）。"""
+"""模块规模统计与顶层文档核对的单元测试（合成夹具 + 真实仓库一致性检查）。"""
 
 from pathlib import Path
-import os
 import tempfile
 import unittest
 
@@ -84,10 +83,6 @@ mw-network = { path = "../../network" }
     )
     _write(root / "ARCHITECTURE.md", "# 架构\n- `mw-core` 是核心。\n")
     _write(root / "ROADMAP.md", "# 路线\n独立服务端已接入。\n")
-    _write(
-        root / "docs/overview/README.md",
-        f"# 总览\n{checker.START_MARKER}\n旧内容\n{checker.END_MARKER}\n",
-    )
 
 
 class ArchOverviewTest(unittest.TestCase):
@@ -112,16 +107,11 @@ class ArchOverviewTest(unittest.TestCase):
             self.assertEqual(m["other_edges"], 1)
             self.assertEqual(m["total_edges"], 6)
 
-    def test_detects_drift_forbidden_phrases_and_duplicate_bullets(self):
+    def test_detects_forbidden_phrases_and_duplicate_bullets(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _make_fixture(root)
-            # 初始概览块过期，应报错。
-            self.assertTrue(any("漂移" in e for e in checker.errors(root)))
-            # 更新后应通过。
-            checker.update_overview(root)
             self.assertEqual(checker.errors(root), [])
-            # 注入过时表述与重复条目，应全部检出。
             _write(
                 root / "ARCHITECTURE.md",
                 "# 架构\n尚未交付联机版本。\n- `mw-core` 是核心。\n- `mw-core` 是重复。\n",
@@ -130,12 +120,8 @@ class ArchOverviewTest(unittest.TestCase):
             self.assertTrue(any("尚未交付联机版本" in e for e in found))
             self.assertTrue(any("重复登记 `mw-core`" in e for e in found))
 
-    def test_live_repository_overview_is_synced(self):
-        errors = checker.errors(ROOT)
-        # 模块数字在多个 PR 并行时必然漂移，只在主干每天的定时检查里要求对齐。
-        if not os.environ.get("MW_CHECK_OVERVIEW"):
-            errors = [e for e in errors if "模块概览数字已漂移" not in e]
-        self.assertEqual(errors, [])
+    def test_live_repository_documents_pass(self):
+        self.assertEqual(checker.errors(ROOT), [])
 
 
 if __name__ == "__main__":

@@ -406,6 +406,7 @@
     "fuel_oil": 3600,
     "diesel": 4500,
     "gasoline": 5100,
+    "methanol": 2200,
     "light_oil": 3000,
     "plant_oil": 1500,
     "biogas": 900
@@ -426,6 +427,7 @@
     "fuel_oil": 3600,
     "diesel": 4500,
     "gasoline": 5100,
+    "methanol": 2200,
     "light_oil": 3000,
     "plant_oil": 1500,
     "biogas": 900
@@ -519,6 +521,8 @@
  "heat_sources": ["base:lava", "base:lava_flow1", "base:lava_flow2", "base:lava_flow3", "base:lava_flow4", "base:lava_flow5", "base:lava_flow6", "base:lava_flow7"],
  "earth_races": ["base:earth_race"],
  "lined_races": ["base:lined_race"],
+"reservoirs": ["base:reservoir"],
+"drought": {"after_minutes": 40, "pond_minutes": 5, "max_ponds": 12, "percent": 50},
  "liquids": [
   "base:water",
   "base:water_flow1",

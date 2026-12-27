@@ -1,0 +1,7 @@
+zircon_sand
+sponge_zirconium
+zircaloy_tube
+hafnium_ingot
+nuclear_graphite
+borax
+boron_carbide
