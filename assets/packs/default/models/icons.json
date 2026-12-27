@@ -1879,6 +1879,10 @@
       "texture": "item/compost"
     },
     {
+      "key": "base:compressed_ash",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:compute_unit",
       "texture": "item/circuit"
     },
@@ -1893,6 +1897,10 @@
     {
       "key": "base:config_card",
       "texture": "item/circuit"
+    },
+    {
+      "key": "base:confinement_ring",
+      "texture": "item/parcel"
     },
     {
       "key": "base:container_lock",
@@ -2749,6 +2757,10 @@
     {
       "key": "base:deep_stone",
       "texture": "item/deep_stone"
+    },
+    {
+      "key": "base:degenerate_matter",
+      "texture": "item/parcel"
     },
     {
       "key": "base:dense_atlas_stamp_base_metal",
@@ -8507,6 +8519,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:star_forge_ash",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:star_fuel_feedstock",
       "texture": "item/parcel"
     },
@@ -8757,6 +8773,10 @@
     {
       "key": "base:superconductor_core",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:superconductor_t7",
+      "texture": "item/parcel"
     },
     {
       "key": "base:survey_crude_oil",

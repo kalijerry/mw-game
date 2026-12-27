@@ -202,6 +202,11 @@ research_log|route_ledger|.*_log | book violet lines
 .*medal.* | medal gold
 dense_atlas_stamp_.* | medal copper
 dense_frame | plaque ~steel bars
+star_forge_ash | dust violet
+compressed_ash | block ~coal
+confinement_ring | ring water
+degenerate_matter | orb ~violet
+superconductor.* | plaque ~teal bars
 dense_block | block ~violet
 dense_matrix | orb ~teal
 dense_core_.*|primal_.*core|mat_frost_core|star_core_fuel|star_fuel_feedstock|life_orb | orb ~violet
