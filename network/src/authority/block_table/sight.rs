@@ -42,6 +42,10 @@ pub(super) fn unregistered_sight(name: &str) -> Aabb {
         "pipe_sorter",
         "vault_line_light",
         "vault_line_trunk",
+        "cold_pipe_lagged",
+        "cold_main",
+        "cold_main_lagged",
+        "cooling_water_main",
     ]
     .contains(&family)
         || ["vault_line_light_", "vault_line_trunk_"]
@@ -49,6 +53,9 @@ pub(super) fn unregistered_sight(name: &str) -> Aabb {
             .any(|p| short.starts_with(p));
     if conduit {
         Aabb::new([11; 3], [21; 3])
+    } else if matches!(short, "cold_pipe" | "cooling_water_pipe") {
+        // 细的冷水管，芯子比别的管子小一圈。
+        Aabb::new([13; 3], [19; 3])
     } else if short == "solar_panel_t1" {
         Aabb::new([0; 3], [32, 5, 32])
     } else {
