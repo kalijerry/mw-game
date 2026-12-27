@@ -87,3 +87,49 @@ fn grain_mill_grinds_barley_into_flour_and_bran_without_power() {
         [4, 1]
     );
 }
+
+#[cfg(feature = "farm")]
+#[test]
+fn grain_mill_uses_farm_wheat_in_both_editions() {
+    use mw_items::{ItemStack, Kind};
+    use mw_play::Edition;
+
+    for edition in [Edition::Full, Edition::Light] {
+        let (items, recipes) = mw_play::edition_items(edition).unwrap();
+        let wheat = items.id("produce_wheat").unwrap();
+        let flour = items.id("flour_wheat").unwrap();
+        let r = recipes
+            .get("shardm_era_mill_wheat")
+            .expect("磨坊缺少小麦配方");
+        assert_eq!(r.station, "grain_mill");
+        assert_eq!(r.output, ItemStack::new(flour, 4));
+        assert_eq!(
+            r.kind,
+            Kind::Process {
+                inputs: vec![ItemStack::new(wheat, 4)],
+                time_ms: 3_000,
+                energy: 0,
+            }
+        );
+        let reg = registry();
+        let shell = mw_content::Content::load_shell(&items, &recipes, &reg).unwrap();
+        let mill = reg.lookup("base:grain_mill").unwrap();
+        let batch = shell
+            .recipes_for(mill)
+            .iter()
+            .find(|batch| batch.inputs == [(wheat.0, 4)])
+            .expect("磨坊没有接上小麦");
+        assert_eq!(
+            batch.outputs,
+            [(flour.0, 4), (items.id("bran").unwrap().0, 1)]
+        );
+    }
+}
+
+#[test]
+fn grain_mill_does_not_invent_wheat_without_farm_items() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    assert!(items.id("produce_wheat").is_none());
+    assert!(recipes.get("shardm_era_mill_wheat").is_none());
+    assert!(recipes.get("shardm_era_mill_barley").is_some());
+}

@@ -160,7 +160,7 @@ pub fn append_shard_items(
         catalog.alias(alias, target);
     }
 
-    let items: Vec<Value> = rows
+    let mut items: Vec<Value> = rows
         .iter()
         .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))
         .map(|(key, e)| {
@@ -178,7 +178,6 @@ pub fn append_shard_items(
         .collect();
     report.items_added = items.len();
     // 机器壳方块的放置物品，接在分片物品之后；物品表里已有同名物品则不重复追加。
-    let mut items = items;
     let mut shell_keys = BTreeSet::new();
     let mut new_shells = Vec::new();
     for shell in shell_blocks()? {
@@ -266,7 +265,8 @@ pub fn append_shard_items(
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
-    recipes.extend(era_recipes::era_recipes(&all_known));
+    // 小麦由农耕包登记。分片跳过同名物品，磨坊仍可使用已装入的收获物。
+    recipes.extend(era_recipes(&|k| all_known(k) || known.id(k).is_some()));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
     recipes.extend(gear_parts::recipes(&all_known));
     recipes.extend(shell);
