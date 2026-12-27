@@ -16,8 +16,8 @@ fn hull_blocks_are_light_and_record_what_they_save() {
     let cat = Catalog::read(&r, r.len(), |_| false);
     let cell = |name: &str| cat.cell(r.lookup(name).unwrap()).unwrap();
     let iron = cell("base:iron_block");
-    let [al, ti, comp] = ["aluminum", "titanium", "composite"]
-        .map(|m| cell(&format!("base:vehicle_hull_{m}")));
+    let [al, ti, comp] =
+        ["aluminum", "titanium", "composite"].map(|m| cell(&format!("base:vehicle_hull_{m}")));
     assert_eq!(iron.saved, 0.0);
     assert!(comp.mass < al.mass && al.mass < ti.mass && ti.mass < iron.mass);
     assert!(al.toughness < ti.toughness);
