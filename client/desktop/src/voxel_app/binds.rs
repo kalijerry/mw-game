@@ -46,6 +46,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::Chat => KeyCode::KeyT,
         Action::Command => KeyCode::Slash,
         Action::Map => KeyCode::KeyM,
+        Action::Quests => KeyCode::Backquote,
         Action::Fullscreen => KeyCode::F11,
         Action::CameraView => KeyCode::F5,
         Action::PlayerList => KeyCode::Tab,

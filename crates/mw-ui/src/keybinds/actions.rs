@@ -54,6 +54,8 @@ pub enum Action {
     Command,
     /// 打开全屏地图。
     Map,
+    /// 打开任务书，默认反引号键。
+    Quests,
     /// 攻击 / 挖掘，默认鼠标左键。
     Attack,
     /// 使用 / 放置，默认鼠标右键。
@@ -113,7 +115,7 @@ pub enum Action {
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 72] = [
+pub const ACTIONS: [(Action, &str, &str); 73] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -144,6 +146,7 @@ pub const ACTIONS: [(Action, &str, &str); 72] = [
     (Action::Chat, "key.action.chat", "KeyT"),
     (Action::Command, "key.action.command", "Slash"),
     (Action::Map, "key.action.map", "KeyM"),
+    (Action::Quests, "key.action.quests", "Backquote"),
     (Action::Attack, "key.action.attack", "MouseLeft"),
     (Action::Use, "key.action.use", "MouseRight"),
     (Action::Screenshot, "key.action.screenshot", "F2"),
