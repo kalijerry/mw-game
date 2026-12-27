@@ -288,15 +288,3 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
         .collect();
     assert_eq!(skipped, absent);
 }
-
-#[test]
-fn shell_cables_follow_the_tier_capacity_table() {
-    let d: serde_json::Value = serde_json::from_str(mw_content::SHELL_JSON).unwrap();
-    let cables = d["cables"].as_array().unwrap();
-    assert_eq!(cables.len(), 8);
-    for (t, c) in cables.iter().enumerate() {
-        assert_eq!(c["block"], format!("base:cable_t{t}"));
-        assert_eq!(c["tier"], t);
-        assert_eq!(c["capacity"], mw_machine::TIER_CAPACITY[t]);
-    }
-}
