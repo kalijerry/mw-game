@@ -45,6 +45,7 @@ pub struct FactoryState {
     pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
     pub(crate) rail: crate::railway::Rail,
+    pub(crate) haul: crate::haul::Haul,
     /// 工程合同。
     pub(crate) contracts: crate::contract::Contracts,
     /// 全厂统筹。
@@ -206,6 +207,7 @@ impl FactoryState {
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
         let launch = crate::launch::Launch::new(registry, industry.items());
         let rail = crate::railway::Rail::new(registry, &industry);
+        let haul = crate::haul::Haul::new(registry);
         let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         let gravity = crate::endgame_gravity::install(&mut industry, registry);
@@ -225,6 +227,7 @@ impl FactoryState {
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
                 rail,
+                haul,
                 contracts: crate::contract::Contracts::new(registry)?,
                 works: crate::works::WorksSite::new(registry),
                 launch,

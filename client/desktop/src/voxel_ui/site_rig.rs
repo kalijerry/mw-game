@@ -40,7 +40,8 @@ fn ship_label(key: &str, items: &ItemRegistry) -> Option<String> {
 }
 
 /// 灶台、统筹台、合同和货运车站上带物品名的按钮与行：键前缀，对应的文案键。
-const KITCHEN: [(&str, &str); 19] = [
+const KITCHEN: [(&str, &str); 20] = [
+    ("haul_need:", "ui.site.row.haul_need"),
     ("rail_wagon:", "ui.site.row.rail_wagon"),
     ("rail_loco:", "ui.site.row.rail_loco"),
     ("rail_car:", "ui.site.row.rail_car"),
@@ -104,6 +105,7 @@ fn wanted(key: &str) -> Option<Order> {
         SWITCH_OFF => Some(Order::Switch(false)),
         go if mw_play::parse_launch(go).is_some() => Some(Order::Launch(go.to_owned())),
         ship if ship.starts_with(SHIP) => Some(Order::Ship(ship.to_owned())),
+        haul if mw_play::parse_haul(haul).is_some() => Some(Order::Rail(haul.to_owned())),
         rail if rail_order(rail).is_some() => Some(Order::Rail(rail.to_owned())),
         lane => mw_play::parse_lane(lane).map(Order::Lane),
     }
@@ -139,6 +141,14 @@ pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
     }
     if let Some((text, n)) = rail_order(key) {
         return Some(tr_args(text, &[("n", &n.to_string())]));
+    }
+    if let Some(set) = mw_play::parse_haul(key) {
+        return Some(match set {
+            mw_play::HaulSetting::Job(n) => tr(&format!("ui.site.act.haul_job_{n}")),
+            mw_play::HaulSetting::Parts(n) => {
+                tr_args("ui.site.act.haul_parts", &[("n", &n.to_string())])
+            }
+        });
     }
     match mw_play::parse_lane(key)? {
         0 => Some(tr("ui.site.act.lane_off")),

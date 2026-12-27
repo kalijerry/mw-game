@@ -51,6 +51,7 @@ mod endgame_works;
 mod fluids;
 mod gate_items;
 mod giant_items;
+mod haul_items;
 pub mod logistics_blocks;
 mod nanocarbon_items;
 mod optics_items;

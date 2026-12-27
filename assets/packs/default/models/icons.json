@@ -5355,6 +5355,22 @@
       "texture": "item/hatch_wood"
     },
     {
+      "key": "base:haul_barge",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:haul_cradle",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:haul_flatbed",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:haul_flatbed_heavy",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:heat_varnish",
       "texture": "item/parcel"
     },

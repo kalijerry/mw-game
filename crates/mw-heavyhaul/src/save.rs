@@ -167,3 +167,14 @@ impl Depot {
         r.0.is_empty().then_some(depot).ok_or(LoadError)
     }
 }
+
+impl Depot {
+    /// 全部登记过的位置，区块载入时要核对。
+    pub fn positions(&self) -> impl Iterator<Item = Pos> + '_ {
+        let cells = self.grid.cells.keys().chain(&self.pads).chain(&self.jigs);
+        cells
+            .chain(self.cranes.keys())
+            .chain(self.yards.keys())
+            .copied()
+    }
+}

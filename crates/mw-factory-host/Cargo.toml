@@ -31,6 +31,7 @@ mw-mod-launch = { path = "../mw-mod-launch" }
 mw-mod-seaport = { path = "../mw-mod-seaport" }
 mw-mod-cold = { path = "../mw-mod-cold" }
 mw-mod-rail = { path = "../mw-mod-rail" }
+mw-mod-haul = { path = "../mw-mod-haul" }
 mw-mod-datacenter = { path = "../mw-mod-datacenter" }
 mw-beam = { path = "../mw-beam" }
 mw-mod-beam.workspace = true

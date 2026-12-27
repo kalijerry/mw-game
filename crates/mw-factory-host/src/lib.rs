@@ -97,6 +97,7 @@ pub use mw_mod_contract::{
 pub use rules::select_rule;
 mod contract;
 mod datacenter;
+mod haul;
 mod highbay;
 mod launch;
 mod railway;
@@ -179,7 +180,11 @@ pub use mw_mod_factory::{
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
-pub use mw_mod_factory::{parse_rail, RailSetting};
+pub use mw_mod_factory::{parse_haul, parse_rail, HaulSetting, RailSetting};
+pub use mw_mod_haul::{
+    LiftRefusal, Limit as HaulLimit, Stall as HaulStall, YardView, CARRIERS as HAUL_CARRIERS, JOBS,
+    MAX_PARTS,
+};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};

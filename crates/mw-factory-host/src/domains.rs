@@ -21,6 +21,8 @@ pub const CONTRACT: &str = "workshop_contract";
 pub const HIGHBAY: &str = "workshop_highbay";
 /// 铁路：轨道、车站、装卸设备和列车。
 pub const RAIL: &str = "workshop_rail";
+/// 大件运输。
+pub const HAUL: &str = "workshop_haul";
 /// 统筹台、厂务口、打包器和拆包器。
 pub const WORKS: &str = "workshop_works";
 /// 机房算力出口。

@@ -54,6 +54,8 @@ impl FactoryState {
         out.extend(self.seaport.apply(world, events));
         out.extend(self.highbay.apply(world, events));
         out.extend(self.rail.apply(world, events));
+        let items = self.industry.items();
+        out.extend(self.haul.apply(items, world, events));
         out.extend(self.contracts.apply(&self.industry, world, events));
         out.extend(self.works.apply(world, events));
         out.extend(self.launch.apply(world, events));
@@ -196,6 +198,7 @@ impl FactoryState {
         self.seaport.advance(&mut self.industry, dt_ms);
         self.highbay.advance(&mut self.industry, dt_ms);
         self.rail.advance(&mut self.industry, dt_ms);
+        self.haul.advance(&mut self.industry, dt_ms);
         self.contracts.advance(&mut self.industry, dt_ms);
         self.works.settle_power();
         self.launch.advance(&mut self.industry, dt_ms);

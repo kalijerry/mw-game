@@ -37,6 +37,8 @@ mod generator;
 mod gravity;
 #[cfg(feature = "farm")]
 mod greenhouse;
+#[cfg(feature = "plant")]
+mod haul;
 #[cfg(feature = "research")]
 mod industry_research;
 #[cfg(feature = "magic")]
@@ -97,6 +99,8 @@ pub use contract::{contract_page, contract_site_page};
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
 pub use endgame::endgame_page;
+#[cfg(feature = "plant")]
+pub use haul::haul_page;
 #[cfg(feature = "plant")]
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]

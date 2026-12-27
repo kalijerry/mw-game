@@ -1,0 +1,5 @@
+# 大件运输的车船和吊具。
+haul_flatbed | cart wood
+haul_flatbed_heavy | cart copper
+haul_barge | cart water
+haul_cradle | cart steel

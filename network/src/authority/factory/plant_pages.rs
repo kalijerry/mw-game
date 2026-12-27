@@ -35,6 +35,9 @@ impl FactoryHost {
         if let Some(view) = state.rail_view(at) {
             return Some(mw_packs::rail_page(&view));
         }
+        if let Some(view) = state.haul_view(at) {
+            return Some(mw_packs::haul_page(&view));
+        }
         if state.is_launch_part(at) {
             let rocket = |kind| FactoryState::rocket_key(kind).map(str::to_owned);
             let view = state.launch_view(at);
@@ -84,6 +87,9 @@ impl FactoryHost {
         if let Some(view) = self.state.rail_view(at) {
             window.page = mw_packs::rail_page(&view).encode();
         }
+        if let Some(view) = self.state.haul_view(at) {
+            window.page = mw_packs::haul_page(&view).encode();
+        }
         Some(window)
     }
 
@@ -116,7 +122,9 @@ impl FactoryHost {
 
     /// 铁路上次以来交货换成的任务计数。
     pub(in crate::authority) fn take_rail_signals(&mut self) -> Vec<(String, u32)> {
-        self.state.take_rail_signals()
+        let mut out = self.state.take_rail_signals();
+        out.extend(self.state.take_haul_signals());
+        out
     }
 
     /// `center` 水平 `radius` 格以内的列车。

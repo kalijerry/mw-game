@@ -20869,6 +20869,94 @@
       },
       "render": "cutout"
     },
+    "base:haul_buoy": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "haul_buoy"
+    },
+    "base:haul_crane": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "haul_crane"
+    },
+    "base:haul_crane_heavy": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "haul_crane_heavy"
+    },
+    "base:haul_deck": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "haul_deck"
+    },
+    "base:haul_jig": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "haul_jig"
+    },
+    "base:haul_pad": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "haul_pad"
+    },
+    "base:haul_road": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "haul_road"
+    },
+    "base:haul_yard": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "haul_yard"
+    },
     "base:hay_bale": {
       "faces": {
         "down": "hay_bale_top",
@@ -21858,10 +21946,10 @@
     "base:jig_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top_t3",
-        "front": "tech_pearl_machine_wash_water_t3",
-        "side": "tech_pearl_machine_wash_water_t3",
-        "up": "tech_pearl_top_t3"
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_wash_water_t2",
+        "side": "tech_pearl_machine_wash_water_t2",
+        "up": "tech_pearl_top_t2"
       },
       "model": "faces",
       "rig": "jig_t2"
@@ -30730,10 +30818,10 @@
     "base:roaster_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top_t3",
-        "front": "tech_pearl_machine_pot_amber_t3",
-        "side": "tech_pearl_machine_pot_amber_t3",
-        "up": "tech_pearl_top_t3"
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_pot_amber_t2",
+        "side": "tech_pearl_machine_pot_amber_t2",
+        "up": "tech_pearl_top_t2"
       },
       "model": "faces",
       "rig": "roaster_t2"
@@ -49599,10 +49687,10 @@
     "base:steam_hammer_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top_t3",
-        "front": "tech_pearl_machine_pot_amber_t3",
-        "side": "tech_pearl_machine_pot_amber_t3",
-        "up": "tech_pearl_top_t3"
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_pot_amber_t2",
+        "side": "tech_pearl_machine_pot_amber_t2",
+        "up": "tech_pearl_top_t2"
       },
       "model": "faces"
     },
