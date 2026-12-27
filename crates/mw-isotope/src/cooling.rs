@@ -19,16 +19,20 @@ pub struct Cooling {
 /// 靶件在水池里待了 `cooled_ms` 后，用 `shield` 级屏蔽的热室分离。
 ///
 /// 短寿命产物在池子里同样在衰减，所以不是冷得越久越好。
-pub fn cooling(target: Target, cooled_ms: u64, shield: u8) -> Cooling {
+pub const fn cooling(target: Target, cooled_ms: u64, shield: u8) -> Cooling {
     let step = FULL_MS / 3;
-    let shield_needed = 4 - (cooled_ms / step).min(3) as u8;
-    let short = u32::from(shield_needed.saturating_sub(shield));
+    let waited = if cooled_ms / step > 3 {
+        3
+    } else {
+        (cooled_ms / step) as u8
+    };
+    let shield_needed = 4 - waited;
+    let short = shield_needed.saturating_sub(shield) as u32;
     let kept = 1000u32.saturating_sub(short * SHORT_LOSS);
-    let clean = 1000 - target.impurity_permille.min(1000);
+    let clean = 1000u32.saturating_sub(target.impurity_permille);
     let left = crate::strength(target.product, cooled_ms);
-    let product_permille = (u64::from(target.yield_permille) * u64::from(kept) * u64::from(clean)
-        / 1_000_000
-        * u64::from(left)
+    let product_permille = (target.yield_permille as u64 * kept as u64 * clean as u64 / 1_000_000
+        * left as u64
         / 1000) as u32;
     Cooling {
         shield_needed,

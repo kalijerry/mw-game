@@ -2411,6 +2411,7 @@ ui.source.bio = Bio plant process
 ui.source.robot = Robot plant process
 ui.source.nano = Nanocarbon plant
 ui.source.composite = Composite plant
+ui.source.isotope = Isotope hall
 ui.source.additive = Additive plant
 ui.source.turbine = Spent rotors come back to the large turbine controller when swapped
 ui.source.rocket = Rocket plant process

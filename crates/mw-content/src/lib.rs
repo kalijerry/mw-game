@@ -47,6 +47,7 @@ mod endgame_resolver_recipes;
 mod endgame_scale;
 mod endgame_vault_parts;
 mod endgame_warp_parts;
+mod isotope_items;
 pub use endgame_warp_parts::GATE_PIECES;
 pub mod endgame_warp_recipes;
 mod endgame_works;

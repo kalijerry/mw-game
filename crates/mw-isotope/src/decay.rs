@@ -6,7 +6,7 @@ use crate::Product;
 const EXPIRED_BELOW: u32 = 250;
 
 /// 放了 `age_ms` 之后还剩多少强度，千分比。
-pub fn strength(product: Product, age_ms: u64) -> u32 {
+pub const fn strength(product: Product, age_ms: u64) -> u32 {
     let half = product.half_life_ms();
     let halves = age_ms / half;
     if halves >= 10 {

@@ -78,13 +78,17 @@ pub struct Target {
 }
 
 /// 照 `time_ms` 之后靶件里有什么。
-pub fn irradiate(product: Product, by: Irradiator, time_ms: u64) -> Target {
-    let effective = u128::from(time_ms) * u128::from(by.speed());
-    let build = u128::from(product.build_ms());
+pub const fn irradiate(product: Product, by: Irradiator, time_ms: u64) -> Target {
+    let effective = time_ms as u128 * by.speed() as u128;
+    let build = product.build_ms() as u128;
     let yield_permille = (effective * 1000 / (effective + build)) as u32;
     // 照过三倍建立时间之后，每多一个建立时间加 100 千分比杂质。
     let over = effective.saturating_sub(3 * build);
-    let impurity_permille = (over * 100 / build).min(1000) as u32;
+    let impurity_permille = if over * 100 / build > 1000 {
+        1000
+    } else {
+        (over * 100 / build) as u32
+    };
     Target {
         product,
         yield_permille,

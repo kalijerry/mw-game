@@ -20,6 +20,7 @@ mod datacenter;
 mod display;
 mod gate;
 mod glass;
+mod isotope;
 mod list;
 mod lookup;
 mod nano;

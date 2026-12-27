@@ -27,6 +27,7 @@ pub(super) const PLANTS: &[&Plant] = &[
     &nano::PLANT,
     &additive::PLANT,
     &composite::PLANT,
+    &isotope::PLANT,
     &beam::PLANT,
     &welding::PLANT,
 ];

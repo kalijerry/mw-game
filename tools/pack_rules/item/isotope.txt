@@ -1,0 +1,5 @@
+iso_target|iso_cooled | rod slate
+iso_hot|iso_hot_tracer | rod amber
+iso_raw_heat|iso_raw_gauge | powder amber
+iso_heat_source|ndt_source | cell copper
+tracer_vial | cell teal

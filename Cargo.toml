@@ -99,6 +99,7 @@ mw-content = { path = "crates/mw-content" }
 mw-research = { path = "crates/mw-research" }
 mw-industry = { path = "crates/mw-industry" }
 mw-migrate = { path = "crates/mw-migrate" }
+mw-isotope = { path = "crates/mw-isotope" }
 mw-items = { path = "crates/mw-items" }
 mw-circuit = { path = "crates/mw-circuit" }
 mw-signal = { path = "crates/mw-signal" }
