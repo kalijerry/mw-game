@@ -1,5 +1,5 @@
 //! 厂区规模的钢铁厂端到端：炼焦、热风、高炉四件、转炉、钢包炉、连铸两件和压板线，全是一件件的组件。
-//! 煤气留在厂里烧热风，出厂的是钢板、炉渣和温水。
+//! 煤气留在厂里烧热风，出厂的是钢板、炉渣、焦油和温水。
 
 mod hall_kit;
 
@@ -43,6 +43,7 @@ fn build(hall: &mut Hall) -> BlockPos {
     hall.put(BlockPos::new(far.x, 2, 3), "port_item_out");
     hall.put(BlockPos::new(far.x, 2, 5), "port_fluid_out_t1");
     hall.put(BlockPos::new(far.x, 2, 7), "port_fluid_out_t1");
+    hall.put(BlockPos::new(far.x, 3, 5), "port_fluid_out_t1");
     for z in [9, 11, 13, 15, 17, 19] {
         hall.put(BlockPos::new(far.x, 2, z), "port_energy_t5");
         hall.put(BlockPos::new(far.x + 1, 2, z), "cable_t5");

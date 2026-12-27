@@ -41,7 +41,12 @@ fn sewing(view: &SewingView) -> SitePage {
         actions.push(action(format!("put:{plate}:2"), "", "", ""));
         actions.push(action(format!("put:{plate}:4"), "", "", ""));
     }
-    for (what, key) in [("jacket", "sew_jacket"), ("hood", "sew_hood")] {
+    let garments = [
+        ("jacket", "sew_jacket"),
+        ("hood", "sew_hood"),
+        ("gloves", "sew_gloves"),
+    ];
+    for (what, key) in garments {
         actions.push(action(key, SEWING_ID, "sew", &format!("{what} 1")));
         for tier in [2, 3] {
             let args = format!("{what} {tier}");
