@@ -23,8 +23,8 @@
     "en": "Blast mining"
    },
    "desc": {
-    "zh": "采石机身后接一条传送带送爆破药包：快一倍，每挖一块用一包，每四格有一格被炸碎。赶工用。",
-    "en": "Belt charges into the back of a quarry: twice as fast, one charge a block, every fourth cell is lost."
+    "zh": "采石机身后接一条传送带送爆破药包：快一倍，每挖一块用一包，明采段每四格丢一格；32 层以下是分段采法，连矿柱一起炸，每三格丢一格，不用充填料。赶工用。",
+    "en": "Belt charges into the back of a quarry: twice as fast, one charge a block. The open pit loses every fourth cell; below layer 32 it is sublevel mining, which blasts the pillars too and loses every third cell, with no backfill."
    },
    "pos": [
     0,
