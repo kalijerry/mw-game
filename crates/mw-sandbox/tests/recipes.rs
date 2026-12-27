@@ -91,7 +91,7 @@ fn craft_consumes_one_of_each_and_craft_all_stops_when_full() {
     let mut g = Grid::new(2, 2);
     g.cells
         .set(0, Some(ItemStack::new(r.id("log").unwrap(), 3)));
-    let out = g.craft_once(&rec).unwrap();
+    let out = g.craft_once(&r, &rec).unwrap();
     assert_eq!(out.count, 4);
     assert_eq!(g.cells.get(0).unwrap().count, 2);
     let mut inv = Inventory::new(1);
@@ -235,6 +235,6 @@ fn a_bed_is_crafted_from_fiber_over_planks_and_does_not_stack() {
             (5, "plank"),
         ],
     );
-    let out = g.craft_once(&rec).unwrap();
+    let out = g.craft_once(&r, &rec).unwrap();
     assert_eq!((out.item, out.count), (r.id("bed").unwrap(), 1));
 }

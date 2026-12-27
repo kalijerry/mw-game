@@ -25,6 +25,7 @@ pub mod flow;
 pub mod food;
 /// 合成格：随身 2×2 与工作台 3×3 的摆放与配方匹配。
 pub mod grid;
+mod grid_tool;
 /// 固定格数的物品容器，背包、箱子等共用。
 pub mod inventory;
 pub mod item;

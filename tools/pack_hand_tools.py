@@ -34,3 +34,13 @@ def shears():
     for x, y in ((3, 10), (4, 10), (5, 11), (4, 12), (3, 12), (2, 11), (11, 11), (12, 11), (13, 12), (12, 13), (11, 13), (10, 12)):
         img.putpixel((x, y), k[2])
     return img
+
+
+def hammer(head):
+    """矿锤：斜柄顶上一块厚锤头，和尖细的镐分得开。"""
+    img, c = haft(), RAMPS[head]
+    rows = ((1, 9, 12), (2, 8, 13), (3, 8, 14), (4, 9, 15), (5, 10, 15), (6, 11, 15), (7, 12, 14))
+    for y, x0, x1 in rows:
+        for x in range(x0, x1):
+            img.putpixel((x, y), c[4] if x + y < 13 else c[3] if x + y < 17 else c[1])
+    return img

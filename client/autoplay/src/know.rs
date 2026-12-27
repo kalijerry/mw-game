@@ -149,7 +149,12 @@ impl Book {
         // 还没有的机器要先置办，摊进几件里；工具和已有的只摊一点点。
         let new = matches!(w.how, How::Machine(..) | How::Melt(..))
             && w.station().is_some_and(|s| !self.owned.contains(s));
-        need * if new { 0.3 } else { 0.01 }
+        // 流体做法的一份是几百毫升，门槛按份摊，不能每毫升各算一次。
+        let per = match &w.how {
+            How::Machine(_, id) if id.starts_with("fluid:") => f64::from(w.out.max(1)),
+            _ => 1.0,
+        };
+        need * if new { 0.3 } else { 0.01 } / per
     }
 
     /// 够格的工具，从省到贵。

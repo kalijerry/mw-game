@@ -90,7 +90,6 @@ augment_pod
 bag_linked
 bag_pouch
 bag_single
-barrel_expander
 barricade
 battery
 battery_charge_slot
@@ -384,9 +383,6 @@ chest_iron
 chest_t1
 chest_t2
 chest_t3
-chest_upgrade_t0
-chest_upgrade_t1
-chest_upgrade_t2
 chest_vacuum
 chimney
 chip_g2
@@ -478,7 +474,6 @@ concrete
 conduit_cover
 conduit_fluid_press
 conduit_panel
-conduit_speed_kit
 config_card
 constant_water_tank
 container_lock
@@ -1508,8 +1503,6 @@ liner_t3
 lining_cloth
 lining_leather
 lining_wire_mesh
-link_tab_fluid
-link_tab_item
 linkage
 liquefier_t2
 locator_chip
@@ -1554,13 +1547,6 @@ mass_tank_t4
 mass_tank_t5
 mass_tank_t6
 mass_tank_t7
-mass_tank_upgrade_t0
-mass_tank_upgrade_t1
-mass_tank_upgrade_t2
-mass_tank_upgrade_t3
-mass_tank_upgrade_t4
-mass_tank_upgrade_t5
-mass_tank_upgrade_t6
 mat_backfill_binder
 mat_clump_a
 mat_clump_b
@@ -1686,7 +1672,6 @@ paper
 parcel
 parcel_packer
 parcel_unpacker
-part_barrel_stave
 part_big_cell_core
 part_blast_plate
 part_convert_core
@@ -1695,17 +1680,13 @@ part_disk_blank
 part_drawer_slide
 part_extract_head
 part_freq_crystal
-part_link_tab
 part_lock_cylinder
-part_longhaul_core
 part_mesh
 part_pickup_mouth
 part_program_chip
 part_pump_core_t0
-part_relay_antenna
 part_route_chip
 part_seal_ring
-part_signal_port
 part_spring
 part_vacuum_fan
 part_valve
@@ -2448,8 +2429,6 @@ tank_cell_t3
 tank_cell_t4
 tank_t1
 tank_t2
-tank_upgrade_t0
-tank_upgrade_t1
 tar_residue
 target_block
 tea_dried

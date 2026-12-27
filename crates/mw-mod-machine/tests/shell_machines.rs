@@ -34,7 +34,7 @@ fn craft(items: &ItemRegistry, recipes: &RecipeRegistry, recipe: &str) -> ItemSt
     for (i, c) in cells.iter().enumerate() {
         grid.cells.set(i, c.map(|item| ItemStack::new(item, 1)));
     }
-    let out = grid.craft_once(recipes).expect("材料齐全应能合成");
+    let out = grid.craft_once(items, recipes).expect("材料齐全应能合成");
     assert_eq!(
         items.get(out.item).key,
         recipe.trim_start_matches("shardm_shell_")
@@ -143,49 +143,27 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
     }
     world.drain_events();
     let keys = mw_content::shard_items::mapped_shell_keys();
-    // 主线基线 40 + 4 + 5 = 49（40 台加工机与电力端子，4 台洁净车间，5 台装配线），
-    // 本分支增量为冷却器 2 至 4 档 3 台，再加物料入口、出料口、一档流体入口、耗材口与排放口 5 个，共 57。
-    // 再加合金炉 1 至 5 档 5 台，回收机 2 至 5 档 4 台，混合机与离心机 2 至 4 档各 3 台共 6 台，终局三台（致密压缩机、星核燃料合成器、微粒收集器）与三档批量钻机。
-    // 再加一档离心机 1 台（蜂巢离心）；并行结构控制器 10 台（成型族、选矿族各 2 至 6 档）。最后的 7 是厂房流体出料口 1 至 7 档。
-    assert_eq!(
-        keys.len(),
-        40 + 3 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3 + 3 + 1 + 7
-            // 催化液调配器、再生槽与催化熔炉的四个物料口
-            + 6
-            // 土窑、磨坊、锻砧
-            + 3
-            // 跃迁门核心
-            + 1
-            // 五至七档研究台
-            + 3
-    );
     // 高档整机一台就有十几格宽，逐台放下、看过再拆掉，互不相占。
-    let mut machines = 0;
+    // 除了电池和光伏这四个电力端子，映射里的每个壳放下都是机器。不写总数：加机器不用改这里。
+    let mut terminals = Vec::new();
     for key in &keys {
         for block in [reg.lookup(&format!("base:{key}")).unwrap(), AIR] {
             world.set_block(home, block);
             let events = world.drain_events();
             shop.factory.on_events(&world, &events);
-            machines += usize::from(block != AIR && shop.is_machine(home));
+            if block != AIR && !shop.is_machine(home) {
+                terminals.push(key.as_str());
+            }
         }
     }
-    // 加工机 20 台、冶炼线 10 台（洗选 4、分离 4、熔炉 2）、冷却器 3 台与装配机 6 台是机器，
-    // 再加装配线 5 台与口 5 个（物料入口、出料口、流体入口、耗材口、排放口）；电池 2 块、光伏 2 块是电力端子。
-    // 合金炉 5 台、回收机 4 台、混合机与离心机共 6 台、终局三台与批量钻机三档也是机器。
-    // 再加一档离心机 1 台。
-    // 农业物品机器 4 台（锯木台、晾晒架、纺车、织机）。
-    // 充电垫 2 台（一档、三档）。
-    // 恒星熔炉的燃料口、入料口、热锭口 3 台。
+    terminals.sort_unstable();
     assert_eq!(
-        machines,
-        36 + 3 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3 + 3 + 1 + 7
-            // 催化液调配器、再生槽与催化熔炉的四个物料口
-            + 6
-            // 土窑、磨坊、锻砧
-            + 3
-            // 跃迁门核心
-            + 1
-            // 五至七档研究台
-            + 3
+        terminals,
+        [
+            "battery_t2",
+            "battery_t3",
+            "solar_panel_t2",
+            "solar_panel_t3"
+        ]
     );
 }

@@ -61,7 +61,7 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "pcb_etcher_t4",
             inputs: &[("pcb_drilled", 4)],
-            fluids_in: &[("sulfur_solution", 100)],
+            fluids_in: &[("sulfuric_acid", 100)],
             outputs: &[("pcb_etched", 4)],
             ms: 8_000,
             power: 30,
