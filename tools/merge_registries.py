@@ -102,8 +102,44 @@ def three_way(base, ours, theirs):
     return done.stdout.decode("utf-8") if done.returncode == 0 else None
 
 
+# 只是往里添行的清单：两边各加各的就都留下（主干在前）。
+ADD_ONLY = (
+    "crates/mw-content/src/lib.rs",
+    "crates/mw-content/src/shard_items/groups.rs",
+    "crates/mw-content/src/whole_machines.rs",
+    "crates/mw-factory-host/src/hall_print/list.rs",
+    "crates/mw-factory-host/src/plants/list.rs",
+    "crates/mw-factory-host/src/plants/mod.rs",
+    "tools/crate_rules.py",
+)
+CONFLICT = re.compile(r"^<{7} [^\n]*\n(.*?)^\|{7} [^\n]*\n(.*?)^={7}\n(.*?)^>{7} [^\n]*\n", re.M | re.S)
+
+
+def balanced(text):
+    return all(text.count(a) == text.count(b) for a, b in ("()", "[]", "{}"))
+
+
+def add_both(base, ours, theirs):
+    """冲突处两边都只是在同一位置添了完整的行才合，否则返回 None。"""
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = []
+        for name, text in (("ours", ours), ("base", base), ("theirs", theirs)):
+            path = Path(tmp) / name
+            path.write_text(text, encoding="utf-8", newline="\n")
+            paths.append(str(path))
+        done = subprocess.run(["git", "merge-file", "-p", "--diff3", *paths], capture_output=True)
+    merged = done.stdout.decode("utf-8")
+    hunks = CONFLICT.findall(merged)
+    if done.returncode != len(hunks) or any(b or not balanced(o) or not balanced(t) for o, b, t in hunks):
+        return None
+    return CONFLICT.sub(lambda m: m[3] + m[1], merged)
+
+
 def resolve(path, base, ours, theirs):
     """解一个登记表冲突。返回 {文件: 新内容或 (要加的名字, 要删的名字)}，解不了返回 None。"""
+    if path in ADD_ONLY:
+        merged = add_both(base, ours, theirs)
+        return None if merged is None else {path: merged}
     if path == PACKS_MANIFEST:
         merged = three_way(*unify_features(base, ours, theirs))
         return None if merged is None else {path: merged}
