@@ -107,9 +107,25 @@
    "block": "base:geothermal_well_t1",
    "tier": 1,
    "width": 1,
-   "max_output": 30,
+   "max_output": 60,
    "priority": 1,
    "free": "heat:10/1"
+  },
+  {
+   "block": "base:tidal_turbine_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 40,
+   "priority": 1,
+   "free": "tide:4/1@62"
+  },
+  {
+   "block": "base:heat_recovery_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 40,
+   "priority": 1,
+   "free": "recover"
   },
   {
    "block": "base:hand_crank_t0",

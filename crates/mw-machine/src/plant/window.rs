@@ -27,6 +27,7 @@ impl Machine {
             // 加速的机器走通用路径，这里的快路径按配方原工时推算。
             || self.haste_pct != 0
             || self.saved_permille != 0
+            || self.cold_permille != 1000
             || self.gate.is_some()
             || self.warmup_ms > 0
             || self.warm_half_ms > 0

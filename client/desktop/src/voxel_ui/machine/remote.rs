@@ -141,6 +141,11 @@ impl VoxelUi {
             return Ok(());
         }
         let win = MachineWindow::decode(data)?;
+        if !win.page.is_empty() {
+            let page = mw_play::SitePage::decode(&win.page)?;
+            self.adopt_site(game, pos, &page, open);
+            return Ok(());
+        }
         if open {
             let adapter = Adapter::new(self.ui.items(), &win, &title(game, pos));
             let capacity = self.ui.player().inv.len();

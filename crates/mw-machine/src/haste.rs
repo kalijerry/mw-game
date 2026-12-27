@@ -1,5 +1,5 @@
-//! 外来加速：开工时按百分比缩短这一批的工时，功率不变。在制批次保持开工时的工时，
-//! 所以开始和结束加速都不用改进度，也不会让各台机器的完工时刻凑到一起。
+//! 外来加速、冷量降负荷和变流省电：开工时换算这一批的工时与功率。在制批次保持开工时的值，
+//! 所以比例变化不用改进度，也不会让各台机器的完工时刻凑到一起。
 
 use crate::{Machine, Mode};
 
@@ -24,19 +24,35 @@ impl Machine {
         1000 - self.saved_permille
     }
 
-    /// 按加速和变流换算新批次的工时与功率，都向上取整。
+    /// 分到的冷量占需求的千分比，不要冷量的机器是 1000。只影响之后开工的批次；0 时整台停住，
+    /// 在制批次保留进度。由宿主按冷量网络设定，不入档。
+    pub fn set_cold(&mut self, permille: u16) {
+        self.cold_permille = permille.min(1000);
+    }
+
+    /// 当前冷量千分比。
+    pub fn cold(&self) -> u16 {
+        self.cold_permille
+    }
+
+    /// 按加速、冷量和变流换算新批次的工时与功率，都向上取整。
     pub(crate) fn hastened(&self, mut mode: Mode) -> Mode {
         if self.saved_permille > 0 {
             let kept = u128::from(1000 - self.saved_permille);
             mode.power = (u128::from(mode.power) * kept).div_ceil(1000) as u64;
         }
-        if self.haste_pct == 0 {
+        // 冷量为 0 的机器开不了工，这里按满冷算，免得除零。
+        let cold = match self.cold_permille {
+            0 => 1000,
+            permille => u128::from(permille),
+        };
+        if self.haste_pct == 0 && cold == 1000 {
             return mode;
         }
-        let duration_ms =
-            (u128::from(mode.duration_ms) * 100).div_ceil(100 + u128::from(self.haste_pct)) as u64;
+        let duration_ms = (u128::from(mode.duration_ms) * 100 * 1000)
+            .div_ceil((100 + u128::from(self.haste_pct)) * cold);
         Mode {
-            duration_ms,
+            duration_ms: u64::try_from(duration_ms).unwrap_or(u64::MAX),
             ..mode
         }
     }

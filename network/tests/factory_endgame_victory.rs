@@ -4,7 +4,8 @@
 //! 1. 放置 `warp_gate_core`，经 `creative_source`（切至五档 2430 ≥ 1000）→ `cable_t5` 提供五档供电；
 //! 2. 投入 4 个跃迁门分段与 10 个 `star_core_fuel`；
 //! 3. 推进游戏时间完成 10 秒充能，发出幂等 `factory_victory:<at_ms>:<medals_csv>` 系统通知且含 `base:medal_warp_gate`；
-//! 4. 存盘重启重读后继续推进游戏时间，不再重复广播 `factory_victory:`。
+//! 4. 四段验收和试点火各让任务书上的一条打勾；
+//! 5. 存盘重启重读后继续推进游戏时间，不再重复广播 `factory_victory:`。
 
 use anyhow::{anyhow, Context, Result};
 use mw_coord::Coord;
@@ -83,6 +84,16 @@ fn make_save(dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// 四段都验收过、试点火成功，各一条任务。
+const BOOK: &str = r#"{
+  "chapters": [{"id": "test:gate", "title": "跃迁门"}],
+  "quests": [
+    {"id": "test:checked", "chapter": "test:gate", "title": "验收", "pos": [0, 0],
+      "tasks": [{"type": "signal", "key": "gate:segment_checked", "count": 4}]},
+    {"id": "test:trial", "chapter": "test:gate", "title": "试点火", "pos": [2, 0],
+      "tasks": [{"type": "signal", "key": "gate:trial", "count": 1}]}]
+}"#;
+
 struct Up {
     auth: Arc<AuthorityService>,
     client: LiveClient,
@@ -156,6 +167,18 @@ impl Up {
         Ok(())
     }
 
+    /// 完成过的任务。
+    async fn quests_done(&self) -> Result<Vec<String>> {
+        let snap = self.client.quest_sync(Mode::Tcp, 0, None).await?.1;
+        let progress = serde_json::to_value(&snap.progress)?;
+        let entries = progress["entries"].as_object().cloned().unwrap_or_default();
+        Ok(entries
+            .into_iter()
+            .filter(|(id, e)| id.starts_with("test:") && e["rounds"].as_u64() == Some(1))
+            .map(|(id, _)| id)
+            .collect())
+    }
+
     async fn victory_notices(&self) -> Result<Vec<String>> {
         let (_, batch) = self.client.fetch_chat(Mode::Tcp, 0, 64).await?;
         Ok(batch
@@ -172,6 +195,7 @@ async fn warp_gate_victory_broadcasts_once_and_persists_across_restart() -> Resu
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     make_save(&dir)?;
+    std::fs::write(dir.join("quests.json"), BOOK)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let up = Up::start(&dir, &id).await?;
     up.ticks(4)?;
@@ -196,8 +220,10 @@ async fn warp_gate_victory_broadcasts_once_and_persists_across_restart() -> Resu
         op += 1;
     }
 
+    assert!(up.quests_done().await?.is_empty());
     // 推进 165 秒游戏时间（3,300 × 50ms），覆盖吸收、验收、试点火与充能。
     up.ticks(3_300)?;
+    assert_eq!(up.quests_done().await?, ["test:checked", "test:trial"]);
     let notices = up.victory_notices().await?;
     assert_eq!(
         notices.len(),
