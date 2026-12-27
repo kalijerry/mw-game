@@ -57,6 +57,7 @@ mod shell_era;
 mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
+mod special_steel_recipes;
 mod station_recipes;
 mod suit_recipes;
 mod textile_recipes;
