@@ -53742,6 +53742,39 @@
       },
       "model": "faces"
     },
+    "base:wind_turbine_composite": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces",
+      "rig": "windmill"
+    },
+    "base:wind_turbine_metal": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces",
+      "rig": "windmill"
+    },
+    "base:wind_turbine_wood": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces",
+      "rig": "windmill"
+    },
     "base:wire": {
       "arm": "cable_t0_arm",
       "core": "cable_t0_core",

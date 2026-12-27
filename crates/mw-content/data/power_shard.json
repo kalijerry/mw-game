@@ -79,6 +79,30 @@
    "free": "wind"
   },
   {
+   "block": "base:wind_turbine_wood",
+   "tier": 0,
+   "width": 1,
+   "max_output": 8,
+   "priority": 1,
+   "free": "wind"
+  },
+  {
+   "block": "base:wind_turbine_metal",
+   "tier": 1,
+   "width": 1,
+   "max_output": 30,
+   "priority": 1,
+   "free": "wind"
+  },
+  {
+   "block": "base:wind_turbine_composite",
+   "tier": 2,
+   "width": 1,
+   "max_output": 72,
+   "priority": 1,
+   "free": "wind"
+  },
+  {
    "block": "base:geothermal_well_t1",
    "tier": 1,
    "width": 1,

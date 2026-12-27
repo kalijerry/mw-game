@@ -122,6 +122,9 @@ fn recipe_split_follows_machine_families() {
         "waterwheel_t0",
         "waterwheel_t1",
         "wind_hub",
+        "wind_turbine_wood",
+        "wind_turbine_metal",
+        "wind_turbine_composite",
         // 石器、青铜与铁器时代的土窑、磨坊和锻砧同样在工作台上做。
         "earth_kiln",
         "grain_mill",
@@ -141,7 +144,7 @@ fn recipe_split_follows_machine_families() {
         .all(|r| r.station == "assembler"));
     // 行为映射：上面的升级机器，加各系列的起始档与没有升级关系的设备。
     let mut want_mapped = want;
-    want_mapped.retain(|k| !k.starts_with("waterwheel") && k != "wind_hub");
+    want_mapped.retain(|k| !k.starts_with("waterwheel") && !k.starts_with("wind_"));
     want_mapped.insert("press_t5".to_string());
     for k in [
         "washer_t1",
@@ -220,7 +223,7 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
         let key = r.id.trim_start_matches("shardm_shell_");
         // 水车、风车、土窑、磨坊和锻砧不是升级配方，不带电缆。
         if key.starts_with("waterwheel")
-            || key == "wind_hub"
+            || key.starts_with("wind_")
             || key == "earth_kiln"
             || key == "grain_mill"
             || key == "anvil"

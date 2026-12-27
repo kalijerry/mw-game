@@ -295,6 +295,6 @@ vault_panel | hull machine screen violet
 vault_shell | hull shell bricks violet
 vault_signal_port | hull port switch violet
 vault_stabilizer | hull machine spiral violet
-wind_hub | pearl machine fan frost
+wind_(hub|turbine_.*) | pearl machine fan frost
 wind_tower_segment | pearl shell tower frost
 """

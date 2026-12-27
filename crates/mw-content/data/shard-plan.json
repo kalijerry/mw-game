@@ -2319,6 +2319,9 @@
 ],
 "power-kinetic-renewables": [
 "base:wind_hub",
+"base:wind_turbine_wood",
+"base:wind_turbine_metal",
+"base:wind_turbine_composite",
 "base:waterwheel_t0",
 "base:waterwheel_t1",
 "base:geothermal_well_t1",

@@ -1995,6 +1995,9 @@ link	base:wild_mushroom_patch	3ff
 link	base:wild_nut_tree	3ff
 link	base:wind_hub	3ff
 link	base:wind_tower_segment	c00003ff
+link	base:wind_turbine_composite	3ff
+link	base:wind_turbine_metal	3ff
+link	base:wind_turbine_wood	3ff
 link	base:wire_bonder_t5	3ff
 link	base:wire_drawer_t1	3ff
 link	base:wire_drawer_t2	3ff

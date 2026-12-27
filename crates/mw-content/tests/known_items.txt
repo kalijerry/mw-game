@@ -2838,6 +2838,9 @@ wild_mushroom_patch
 wild_nut_tree
 wind_hub
 wind_tower_segment
+wind_turbine_composite
+wind_turbine_metal
+wind_turbine_wood
 wire
 wire_aluminum
 wire_bonder_t5

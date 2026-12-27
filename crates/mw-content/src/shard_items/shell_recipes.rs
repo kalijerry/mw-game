@@ -154,6 +154,18 @@ fn wheel(key: &str) -> Option<Value> {
             ["PSP", "SGS", "PLP"],
             json!({"P": "plank", "S": "stick", "G": "gear", "L": "linkage"}),
         ),
+        "wind_turbine_wood" => (
+            [" B ", " H ", "B B"],
+            json!({"B": "blade_wood", "H": "wind_hub"}),
+        ),
+        "wind_turbine_metal" => (
+            [" B ", " H ", "B B"],
+            json!({"B": "blade_metal", "H": "wind_hub"}),
+        ),
+        "wind_turbine_composite" => (
+            [" B ", " H ", "B B"],
+            json!({"B": "blade_composite", "H": "wind_hub"}),
+        ),
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "grain_mill" => (
