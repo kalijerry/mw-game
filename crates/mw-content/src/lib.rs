@@ -84,7 +84,7 @@ mod tape_items;
 mod tether_items;
 mod timber_items;
 // 设计清单的验收用。
-pub use contract_items::CONTRACT_BOOKS;
+pub use contract_items::{CONTRACT_BOOKS, CONTRACT_SERVICES};
 pub use shard_items::retired_keys;
 pub mod shard_names;
 mod station_book;

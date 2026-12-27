@@ -123,7 +123,7 @@ WIRING = {
     }),
     "mw-mod-launch": ("crates/mw-mod-launch", {"mw-launch", "mw-runtime", "mw-world"}),
     "mw-mod-seaport": ("crates/mw-mod-seaport", {"mw-runtime", "mw-sea-lane", "mw-world"}),
-    "mw-mod-contract": ("crates/mw-mod-contract", {"mw-content", "mw-runtime", "mw-contract", "mw-world", "serde", "serde_json"}),
+    "mw-mod-contract": ("crates/mw-mod-contract", {"mw-content", "mw-runtime", "mw-contract", "mw-megaproject", "mw-world", "serde", "serde_json"}),
     "mw-mod-rail": ("crates/mw-mod-rail", {"mw-runtime", "mw-railway", "mw-world"}),
     "mw-mod-highbay": ("crates/mw-mod-highbay", {"mw-runtime", "mw-high-bay", "mw-world"}),
     "mw-mod-antimatter": ("crates/mw-mod-antimatter", {"mw-antimatter", "mw-runtime", "mw-world"}),
