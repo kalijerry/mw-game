@@ -1,0 +1,3 @@
+# 铀富集线的中间物品（黄饼、芯块、贫铀）。
+yellowcake | dust pearl
+uranium_pellet|depleted_uranium | lump slate

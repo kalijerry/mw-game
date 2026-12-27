@@ -7,50 +7,10 @@
 mod biome;
 use biome::BIOME;
 
-/// 作物条目：玩家拿到和种下的是种子与收获物。
-const CROPS: &[&str] = &[
-    "wheat",
-    "rye",
-    "rice",
-    "maize",
-    "carrot",
-    "cabbage",
-    "potato",
-    "bean",
-    "pumpkin",
-    "tomato",
-    "chili",
-    "melon",
-    "berry",
-    "fiber",
-    "coffee",
-    "tea",
-    "hops",
-    "grape",
-    "cane",
-    "flax",
-    "bamboo",
-    "cactus",
-    "glowcap",
-    "cocoa",
-    "peanut",
-    "cucumber",
-    "garlic",
-    "leek",
-    "beet",
-    "barley",
-    "cotton",
-    "sunseed",
-    "herb",
-    "shroom",
-    "ore_iron",
-    "ore_copper",
-    "ore_tin",
-    "ore_lead",
-    "ore_zinc",
-    "ore_nickel",
-    "ore_gold",
-];
+mod crops;
+mod field;
+use crops::CROPS;
+use field::FIELD;
 
 /// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
 const OTHERS: &[&str] = &[
@@ -166,6 +126,17 @@ const POWER: &[&str] = &[
     "descaling_brush",
 ];
 
+/// 超越时代没有对应规则、功能已在别处的方块（#4880）：收支和进度在储能塔与压缩机的窗口里看，
+/// 分流和限流由电网优先级管，充电有充电坞，致密核放普通箱子就行。
+const ENDGAME: &[&str] = &[
+    "vault_panel",
+    "vault_flow_gate",
+    "vault_charge_dock",
+    "dense_overflow_tap",
+    "dense_progress_board",
+    "dense_core_shelf",
+];
+
 /// 农场线里没有对应玩法的占位件（#4871）：野树就是世界里那几种树，温室和农区是单个控制器方块、
 /// 没有外壳和进出口，气候在温室页面上直接调，补光、遮光、自动照料和囤粮都没有要接的规则。
 pub(crate) const FARM: &[&str] = &[
@@ -223,7 +194,6 @@ const UNBUILT: &[&str] = &[
     "canister_copper",
     "fluorescent_tube",
     "fluorescent_panel",
-    // 工具线未接行为的方块。
     "surveyor_stake",
     "drop_collector",
     "mod_bench",
@@ -264,18 +234,19 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
     UNBUILT.contains(&key)
 }
 
-mod field;
-use field::FIELD;
-const GROUPS: &[&[&str]] = &[
-    OTHERS, LOGISTICS, TOOLING, BIO, POWER, BIOME, FIELD, FARM, DUPLICATES, UNBUILT, MAGIC,
+/// 各条线的停用名单，加一张表在这里加一行。
+const TABLES: &[&[&str]] = &[
+    OTHERS, LOGISTICS, TOOLING, BIO, POWER, ENDGAME, BIOME, FIELD, FARM, DUPLICATES, UNBUILT, MAGIC,
 ];
 
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
-    CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
-        GROUPS
+    let crops = CROPS.iter().map(|crop| format!("crop_{crop}"));
+    crops.chain(
+        TABLES
             .iter()
-            .flat_map(|group| group.iter())
+            .copied()
+            .flatten()
             .map(|key| (*key).to_owned()),
     )
 }
@@ -285,8 +256,9 @@ pub(crate) fn is_retired_logistics(key: &str) -> bool {
     LOGISTICS.contains(&key)
 }
 
-pub(super) fn is_retired(key: &str) -> bool {
-    GROUPS.iter().any(|group| group.contains(&key))
+/// 这个键停用了没有。
+pub fn is_retired(key: &str) -> bool {
+    TABLES.iter().any(|table| table.contains(&key))
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

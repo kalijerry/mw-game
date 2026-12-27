@@ -1,6 +1,6 @@
 # 厨房与宴席（light:farm_kitchen）
 
-共 43 个任务。本文件由任务数据生成，不要手改。
+共 46 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -46,4 +46,7 @@
 | light:k_auto | 储备入网 | light:k_pantry | 放置 vault_port_in ×1；放置 储物箱 ×1；持有 dish_stew_berry_meat 或 dish_stew_berry_egg 或 dish_stew_carrot_meat 或 dish_stew_carrot_egg 或 dish_stew_cabbage_meat 或 dish_stew_cabbage_egg 或 dish_stew_potato_meat 或 dish_stew_potato_egg 或 dish_stew_bean_meat 或 dish_stew_bean_egg 或 dish_stew_pumpkin_meat 或 dish_stew_pumpkin_egg 或 dish_stew_tomato_meat 或 dish_stew_tomato_egg 或 dish_stew_chili_meat 或 dish_stew_chili_egg 或 dish_stew_melon_meat 或 dish_stew_melon_egg 或 dish_soup_bamboo 或 dish_soup_cactus 或 dish_soup_potato 或 dish_soup_tomato 或 dish_soup_shroom ×96 | produce_bean ×8 |
 | light:v_seven | 换着吃：七样 | light:v_four、light:k_pan_food、light:k_porridge | 持有 dish_rice_meat ×1；持有 dish_noodle_wheat_egg ×1；持有 dish_pie_wheat_berry ×1 | flour_wheat ×8 |
 | light:k_hybrid_feast | 杂交宴 | light:k_feast、light:p_green_crop | 持有 produce_grape ×32；持有 produce_cocoa ×32；持有 小麦 或 produce_rye 或 produce_rice 或 produce_maize 或 produce_barley ×128；放置 greenhouse_t3 或 greenhouse_t4 ×1 | seed_rice ×4 |
+| light:k_flour_store | 面粉常备（可选） | light:k_auto | 机器产出 flour_rice ×128；机器产出 flour_maize ×128 | 堆肥 ×16 |
+| light:k_sugar_line | 熬糖供灶台（可选） | light:k_auto | 机器产出 sugar ×128 | produce_sunseed ×8 |
 | light:v_ten | 换着吃：十样 | light:v_seven、light:k_bakery、light:k_pickle、light:k_sweet | 持有 dish_cake_berry ×1；持有 dish_pickle_cabbage ×1；持有 dish_sweet_melon ×1 | sugar ×4 |
+| light:k_bean_grind | 豆子代磨（可选） | light:k_flour_store | 机器产出 coffee_ground ×32；机器产出 cocoa_powder ×32 | sugar ×16 |

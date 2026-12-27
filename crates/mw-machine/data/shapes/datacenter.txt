@@ -1,4 +1,4 @@
-dc_bench_t6
+dc_bench_t6 dc_bench_optical
 s y b 0 13 2.5 2.5 1.5 1.5 0
 s y b 0 13 29.5 2.5 1.5 1.5 0
 s y b 0 13 2.5 45.5 1.5 1.5 0
@@ -13,7 +13,7 @@ s y b 15 32 29.5 46 1.5 1 0
 s y b 29 31 29.5 24 1.5 23 0
 s y b 20 28 30.5 37 0.5 7 0
 
-dc_rack_t6
+dc_rack_t6 dc_rack_optical
 s y b 0 48 16 8 15 7 0
 s y b 0 2 16 8 16 8 0
 s y b 46 48 16 8 16 8 0
