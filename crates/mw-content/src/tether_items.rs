@@ -6,17 +6,20 @@ use crate::whole_machines::{parts_t6, Entry, Good, Topic, Use};
 const MACHINES: [Entry; 1] = [("tether_anchor_t6", "缆绳锚点", &parts_t6(128, 48, 8))];
 
 /// 装配出来、只有物品的成品。
-const GOODS: [Good; 6] = [
+const GOODS: [Good; 9] = [
     ("tether_segment", "缆段", 0x48_50_68),
     ("tether_climber", "货运爬升器", 0xc8_a0_40),
     ("tether_station", "缆上会车站", 0x90_a0_b0),
     ("tether_core", "缆用导电芯", 0xc0_70_40),
+    ("tether_pod_crystal", "缆运长晶舱", 0x80_70_c0),
+    ("tether_pod_fiber", "缆运拉丝舱", 0x50_a0_b0),
+    ("tether_pod_alloy", "缆运熔滴舱", 0xb0_80_60),
     ("tether_pod_power", "缆运电池舱", 0x60_a0_70),
     ("tether_pod_water", "缆运水舱", 0x60_90_c0),
 ];
 
 /// 长丝浸胶并成一段缆；货舱比补给火箭省一枚探空火箭。
-const USES: [Use; 6] = [
+const USES: [Use; 9] = [
     (
         "tether_segment",
         ("tether_segment", 1),
@@ -48,6 +51,21 @@ const USES: [Use; 6] = [
             ("nanotube_filament", 16),
             ("epoxy_resin", 8),
         ],
+    ),
+    (
+        "tether_pod_crystal",
+        ("tether_pod_crystal", 1),
+        &[("orb_crucible", 1), ("plate_aluminum", 2)],
+    ),
+    (
+        "tether_pod_fiber",
+        ("tether_pod_fiber", 1),
+        &[("orb_spool", 1), ("plate_aluminum", 2)],
+    ),
+    (
+        "tether_pod_alloy",
+        ("tether_pod_alloy", 1),
+        &[("orb_ampoule", 1), ("plate_aluminum", 2)],
     ),
     (
         "tether_pod_power",
