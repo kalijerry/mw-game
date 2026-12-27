@@ -12,6 +12,11 @@ shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass
 electrode_slurry | dust violet
+carbon_black | dust ~coal
+rubber_gasket | ring ~coal
+tube_bulb|potion_bottle | flask glass
+tube_filament | coil ~copper
+tube_unaged | flask ~steel
 wet_coil | coil water
 electrode_coil | coil violet
 pressed_coil | coil slate
@@ -30,7 +35,7 @@ furnace_burden | dust amber
 hot_slab | plaque amber ~heat
 body_frame | plaque slate
 body_wet | plaque water
-body_painted | plaque amber
+raw_rubber|body_painted | plaque amber
 lye | dust snow
 alum_liquor | dust bronze
 alum_hydroxide | dust pearl
@@ -56,7 +61,7 @@ titanium_sand | dust slate
 titanium_sponge | lump steel
 magnesium | ingot pearl
 magnesium_chloride | dust pearl
-raw_silicon | lump slate
+anode_butt|raw_silicon | lump slate
 polysilicon | lump glass
 aero_skin | plaque steel
 fuselage_section | plaque steel grid
@@ -168,7 +173,6 @@ cookware_(clay_pot|ferment_jar) | pot copper
 cookware_board | plate wood
 cookware_pan | dial iron flame
 cookware_.*|mortar_pestle | pot slate
-potion_bottle | flask glass
 (potion|brew_base|brew)_heat | flask crystal
 (potion|brew_base)_(breath|swift) | flask water
 (potion|brew_base)_(carry|hardy) | flask copper
@@ -189,7 +193,7 @@ cloth.*|.*cloth|lining_.*|mantle|work_jacket_cloth|insulation_layer|adapter_insu
 rope|yarn|silk_thread|thread_.* | coil ~snow
 paper|letter|survey_scroll|label_paper | paper copper lines
 firewood|part_barrel_stave|handle_.*|wand_shaft_.* | rod ~wood
-coke|plastic_scrap|stable_core|tool_shard | lump ~coal
+anode_block|coke|plastic_scrap|stable_core|tool_shard | lump ~coal
 .*brick|liner|stabilizer_brick | bricks ~copper
 blueprint_book|blueprint_scanner | book water crane
 blueprint.* | sheet water ~home

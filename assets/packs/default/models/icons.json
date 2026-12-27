@@ -91,6 +91,14 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:anode_block",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:anode_butt",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:antler",
       "texture": "item/parcel"
     },
@@ -1157,6 +1165,10 @@
     {
       "key": "base:capsule_t4",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:carbon_black",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:carbon_tow",
@@ -7459,6 +7471,10 @@
       "texture": "item/raw_meat"
     },
     {
+      "key": "base:raw_rubber",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:raw_silicon",
       "texture": "item/iron_ore"
     },
@@ -7976,6 +7992,10 @@
     },
     {
       "key": "base:royal_jelly",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rubber_gasket",
       "texture": "item/parcel"
     },
     {
@@ -9371,6 +9391,10 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:tube_bulb",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:tube_chromium",
       "texture": "item/iron_tube"
     },
@@ -9381,6 +9405,10 @@
     {
       "key": "base:tube_electrum",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:tube_filament",
+      "texture": "item/wire"
     },
     {
       "key": "base:tube_gold",
@@ -9445,6 +9473,10 @@
     {
       "key": "base:tube_tungsten",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:tube_unaged",
+      "texture": "item/parcel"
     },
     {
       "key": "base:tube_uranium",

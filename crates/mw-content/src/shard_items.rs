@@ -44,7 +44,7 @@ mod pack_owned;
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
-mod replaced;
+pub(crate) mod replaced;
 mod report;
 mod research_recipes;
 pub(crate) mod retired;

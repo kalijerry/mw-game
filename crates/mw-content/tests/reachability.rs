@@ -43,6 +43,12 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "magnesium_chloride",
         "raw_silicon",
         "polysilicon",
+        // 赤泥：混合机溶出铝土矿时按流体配方产出。
+        "red_mud",
+        // 残极：电解机按流体配方换下。
+        "anode_butt",
+        // 生胶：混合机按流体配方凝出。
+        "raw_rubber",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
         // 七档部件的半成品：包铂、烧结和浇注都在化工表里，整条链由 staged_reachability 核对。

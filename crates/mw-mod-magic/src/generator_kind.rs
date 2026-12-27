@@ -5,7 +5,10 @@
 
 use mw_magic::magic_flower_mana_network as rules;
 use mw_magic::magic_flower_mana_network_later as later;
+use mw_magic::Essence;
 
+/// 二级谐能发电机每秒最多烧的炽谐质。
+const BLAZE2_PER_S: u64 = 6;
 /// 灰渣炉每件石粉或尾砂的能量（暂定待平衡）。
 pub const ASH_ENERGY: u64 = 16;
 /// 衰谐堆炉内至多存的谐质（暂定待平衡）。
@@ -63,11 +66,15 @@ pub enum GeneratorKind {
     Decay,
     /// 温差桩。
     Thermal,
+    /// 谐能发电机：只吃炽谐质。
+    Blaze,
+    /// 二级谐能发电机：能量比不变，每秒吃得更多。
+    Blaze2,
 }
 
 impl GeneratorKind {
     /// 全部种类，顺序即存档编号。
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 9] = [
         Self::Ash,
         Self::Chaff,
         Self::Slag,
@@ -75,6 +82,8 @@ impl GeneratorKind {
         Self::Leaf,
         Self::Decay,
         Self::Thermal,
+        Self::Blaze,
+        Self::Blaze2,
     ];
 
     /// 放置参数与本地化键。
@@ -87,6 +96,8 @@ impl GeneratorKind {
             Self::Leaf => "leaf",
             Self::Decay => "decay",
             Self::Thermal => "thermal",
+            Self::Blaze => "blaze",
+            Self::Blaze2 => "blaze2",
         }
     }
 
@@ -98,7 +109,7 @@ impl GeneratorKind {
             Self::Slag => SLAG_FUEL,
             Self::Compost => COMPOST_FUEL,
             Self::Leaf => LEAF_FUEL,
-            Self::Decay | Self::Thermal => &[],
+            Self::Decay | Self::Thermal | Self::Blaze | Self::Blaze2 => &[],
         }
     }
 
@@ -112,7 +123,21 @@ impl GeneratorKind {
             Self::Leaf => later::LEAF_ENERGY,
             Self::Decay => rules::DECAY_ENERGY,
             Self::Thermal => 0,
+            Self::Blaze | Self::Blaze2 => mw_magic::ENERGY_PER_HEAT,
         }
+    }
+
+    /// 只从析谐炉取某种谐质时是哪一种；`None` 表示这种发生器不吃谐质或什么都收。
+    pub(crate) fn only_essence(self) -> Option<Essence> {
+        match self {
+            Self::Blaze | Self::Blaze2 => Some(Essence::Heat),
+            _ => None,
+        }
+    }
+
+    /// 是否吃谐质（燃料由宿主从析谐炉送来）。
+    pub(crate) fn eats_essence(self) -> bool {
+        self == Self::Decay || self.only_essence().is_some()
     }
 
     /// 烧料发生器的最大功率；温差桩按冷热另算。
@@ -121,6 +146,9 @@ impl GeneratorKind {
             Self::Ash => rules::ASH_BURNER_OUT,
             Self::Leaf => later::LEAF_ENERGY * u64::from(later::LEAF_PER_S),
             Self::Thermal => 0,
+            Self::Blaze => self.energy_per_item() * mw_magic::BURNER_MAX_PER_S,
+            // 二级的吞吐按设计是每秒 6 份。
+            Self::Blaze2 => self.energy_per_item() * BLAZE2_PER_S,
             _ => self.energy_per_item() * rules::MAX_ITEMS_PER_S,
         }
     }
