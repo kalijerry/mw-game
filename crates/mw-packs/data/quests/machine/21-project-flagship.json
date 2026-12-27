@@ -1,0 +1,487 @@
+{
+"chapters": [
+{"id": "machine:flagship", "title": {"zh": "旗舰工程", "en": "Flagship projects"}, "group": {"zh": "协作", "en": "Cooperation"}, "icon": "contract_site", "order": 96}
+],
+"quests": [
+{
+  "id": "machine:fl_offshore_platform1",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "海上综合平台：导管架",
+    "en": "Offshore platform: Jacket"
+  },
+  "desc": {
+    "zh": "临水工地离得够远后，桩和导管架运到，钢腿从水里立起来。",
+    "en": "Piles and jacket arrive; steel legs rise out of the water."
+  },
+  "pos": [
+    0,
+    0
+  ],
+  "requires": [
+    "machine:ct_harbor3"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:offshore_platform:1"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ingot_steel",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:fl_offshore_platform2",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "海上综合平台：浮体和甲板",
+    "en": "Offshore platform: Floats and deck"
+  },
+  "desc": {
+    "zh": "船厂出合拢分段，复合材料厂出壳板，甲板浮上水面。",
+    "en": "Hull blocks and composite panels float the deck."
+  },
+  "pos": [
+    1,
+    0
+  ],
+  "requires": [
+    "machine:fl_offshore_platform1"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:offshore_platform:2"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ingot_aluminum",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:fl_offshore_platform3",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "海上综合平台：上部模块",
+    "en": "Offshore platform: Topsides"
+  },
+  "desc": {
+    "zh": "签约后先定做法：偏油气吃增材换热器和钛管，偏风电吃复合叶片和推进桨。",
+    "en": "Pick a build: oil needs printed exchangers and titanium pipe; wind needs blades and propellers."
+  },
+  "pos": [
+    2,
+    0
+  ],
+  "requires": [
+    "machine:fl_offshore_platform2"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:offshore_platform:3"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "copper_busbar",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:fl_offshore_platform4",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "海上综合平台：浮运安装",
+    "en": "Offshore platform: Float-out"
+  },
+  "desc": {
+    "zh": "船厂的驳船把模块送到位，铜厂的海底电缆接回岸上。",
+    "en": "Barges tow the modules; a subsea cable runs ashore."
+  },
+  "pos": [
+    3,
+    0
+  ],
+  "requires": [
+    "machine:fl_offshore_platform3"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:offshore_platform:4"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "coal",
+      "count": 128
+    }
+  ]
+},
+{
+  "id": "machine:fl_offshore_platform5",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "海上综合平台：投产",
+    "en": "Offshore platform: Commissioning"
+  },
+  "desc": {
+    "zh": "中控、服务器和储能到齐，平台立起塔架，整座工程完工。",
+    "en": "Controls, servers and storage finish the platform."
+  },
+  "pos": [
+    4,
+    0
+  ],
+  "requires": [
+    "machine:fl_offshore_platform4"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:offshore_platform"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "insulator",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:fl_maglev_trunk1",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "磁浮干线：轨道梁",
+    "en": "Maglev trunk: Beams"
+  },
+  "desc": {
+    "zh": "工地台要离合同台很远，干线的桥墩和梁就从那里架起来。",
+    "en": "The site is far from the desk; piers and beams start there."
+  },
+  "pos": [
+    0,
+    2
+  ],
+  "requires": [
+    "machine:ct_mine_rail3"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:maglev_trunk:1"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ingot_steel",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:fl_maglev_trunk2",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "磁浮干线：导轨和供电",
+    "en": "Maglev trunk: Guideway"
+  },
+  "desc": {
+    "zh": "铝型材做导轨，铜排和变压器供电。",
+    "en": "Aluminium profile guides the train; busbars and transformers feed it."
+  },
+  "pos": [
+    1,
+    2
+  ],
+  "requires": [
+    "machine:fl_maglev_trunk1"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:maglev_trunk:2"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "copper_ingot",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:fl_maglev_trunk3",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "磁浮干线：悬浮磁体",
+    "en": "Maglev trunk: Levitation"
+  },
+  "desc": {
+    "zh": "有超导磁体就用超导悬浮；没有低温产线就走常导，铜排和变压器要多得多。",
+    "en": "Superconducting magnets, or far more copper and transformers for plain coils."
+  },
+  "pos": [
+    2,
+    2
+  ],
+  "requires": [
+    "machine:fl_maglev_trunk2"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:maglev_trunk:3"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "rail",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:fl_maglev_trunk4",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "磁浮干线：列车",
+    "en": "Maglev trunk: The train"
+  },
+  "desc": {
+    "zh": "汽车厂、复合材料厂、面板厂和机器人厂合造一列车。",
+    "en": "Car, composite, display and robot plants build one train."
+  },
+  "pos": [
+    3,
+    2
+  ],
+  "requires": [
+    "machine:fl_maglev_trunk3"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:maglev_trunk:4"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ingot_titanium",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:fl_maglev_trunk5",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "磁浮干线：调度中心",
+    "en": "Maglev trunk: Dispatch"
+  },
+  "desc": {
+    "zh": "芯片、服务器和控制板把全线信号接起来，干线通车。",
+    "en": "Chips, servers and boards wire up the whole line."
+  },
+  "pos": [
+    4,
+    2
+  ],
+  "requires": [
+    "machine:fl_maglev_trunk4"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:maglev_trunk"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "copper_busbar",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:fl_sky_array1",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "深空望远镜阵：台基",
+    "en": "Deep-sky array: Foundation"
+  },
+  "desc": {
+    "zh": "望远镜要建在高处：工地台低于九十格不认。先浇一大片混凝土台基。",
+    "en": "The site must be at height 90 or above. Pour a wide base."
+  },
+  "pos": [
+    0,
+    4
+  ],
+  "requires": [
+    "machine:ct_remote_station3"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:sky_array:1"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "copper_ingot",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:fl_sky_array2",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "深空望远镜阵：镜面",
+    "en": "Deep-sky array: Mirrors"
+  },
+  "desc": {
+    "zh": "大口径吃玻璃和银线，多台组阵省玻璃但要机器人厂的伺服和传感器。",
+    "en": "Large aperture takes glass and silver; an array takes less glass but more robot parts."
+  },
+  "pos": [
+    1,
+    4
+  ],
+  "requires": [
+    "machine:fl_sky_array1"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:sky_array:2"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ingot_aluminum",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:fl_sky_array3",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "深空望远镜阵：桁架",
+    "en": "Deep-sky array: Truss"
+  },
+  "desc": {
+    "zh": "复合梁、钛齿轮和蒙皮撑起两侧的天线。",
+    "en": "Composite beams, titanium gears and skin carry two more dishes."
+  },
+  "pos": [
+    2,
+    4
+  ],
+  "requires": [
+    "machine:fl_sky_array2"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:sky_array:3"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ingot_titanium",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:fl_sky_array4",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "深空望远镜阵：冷却和探测",
+    "en": "Deep-sky array: Cryostat"
+  },
+  "desc": {
+    "zh": "低温管、超导磁体和硅片做接收机，冷下来才看得清。",
+    "en": "Cryogenic pipe, magnets and wafers make the receivers."
+  },
+  "pos": [
+    3,
+    4
+  ],
+  "requires": [
+    "machine:fl_sky_array3"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:sky_array:4"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "research_sample",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:fl_sky_array5",
+  "chapter": "machine:flagship",
+  "title": {
+    "zh": "深空望远镜阵：组阵校准",
+    "en": "Deep-sky array: Calibration"
+  },
+  "desc": {
+    "zh": "光模块服务器做相关机，各台天线并成一台。",
+    "en": "Optical servers correlate the dishes into one instrument."
+  },
+  "pos": [
+    4,
+    4
+  ],
+  "requires": [
+    "machine:fl_sky_array4"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:sky_array"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "research_sample",
+      "count": 64
+    }
+  ]
+}
+]
+}

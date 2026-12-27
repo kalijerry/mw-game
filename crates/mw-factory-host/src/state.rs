@@ -52,7 +52,8 @@ pub struct FactoryState {
     pub(crate) works: crate::works::WorksSite,
     pub(crate) datacenters: crate::datacenter::DataCenters,
     pub(crate) beams: crate::beam::BeamLines,
-    pub(crate) antimatter: mw_mod_antimatter::AntimatterSite,
+    /// 反物质打靶点和磁阱。
+    pub antimatter: mw_mod_antimatter::AntimatterSite,
     pub(crate) neural_racks: crate::bioprocess::NeuralRacks,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,

@@ -1,0 +1,17 @@
+mw-bench
+mw-content
+mw-crashdump
+mw-fluidfield
+mw-machine
+mw-migrate
+mw-packs
+mw-power
+mw-runtime
+mw-save
+mw-stack
+mw-survey
+mw-telemetry
+mw-world
+mw-worldgen
+rayon
+serde_json

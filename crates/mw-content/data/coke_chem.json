@@ -1,5 +1,6 @@
 {
  "machines": [
+  {"block": "base:phosphorus_furnace", "station": "phosphorus_furnace", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": [4000, 4000]},
   {"block": "base:coke_oven", "station": "coke_oven", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [2000], "tanks_out": [8000, 8000]},
   {"block": "base:gas_boiler", "station": "gas_boiler", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 0, "tanks_in": [4000, 4000], "tanks_out": [4000]},
   {"block": "base:tunnel_kiln", "station": "tunnel_kiln", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},

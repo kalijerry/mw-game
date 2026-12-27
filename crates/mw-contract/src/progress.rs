@@ -75,6 +75,9 @@ pub struct Progress {
     /// 这一期走到哪一步。
     pub stage: Stage,
     pub(crate) lots: BTreeMap<String, LotState>,
+    /// 有多种做法的分项最后按哪种交的。
+    #[serde(default)]
+    pub(crate) chosen: BTreeMap<String, String>,
     /// 换购了哪一期的哪个分项。
     pub(crate) swapped: Option<(usize, String)>,
     /// 封箱时办事处在哪，量工地距离用。
@@ -99,6 +102,9 @@ pub(crate) struct Office {
     /// 翻到第几张。
     pub page: usize,
     pub benches: u8,
+    /// 有没有大件运出通道，宿主看过世界后告知。
+    #[serde(default)]
+    pub exit: bool,
     #[serde(skip)]
     pub powered: bool,
     /// 欠着没放进出货格的货款和退货。

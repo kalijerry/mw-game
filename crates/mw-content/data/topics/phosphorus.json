@@ -1,0 +1,22 @@
+{
+  "names": {"ore_apatite": "磷灰石矿石", "apatite_powder": "磷矿粉", "apatite_concentrate": "磷精矿", "dry_apatite": "干磷精矿", "ferrophosphorus": "磷铁", "sodium_phosphate": "磷酸钠防垢剂", "flame_retardant": "磷系阻燃剂"},
+  "flare": ["furnace_off_gas"],
+  "dump_fluids": ["wet_phosphoric_acid", "yellow_phosphorus"],
+  "fluids": ["wet_phosphoric_acid", "yellow_phosphorus", "furnace_off_gas"],
+  "fluid_recipes": [
+    {"key": "dry_apatite_coal_gas", "station": "tunnel_kiln", "items": [["apatite_concentrate", 4]], "inputs": [["coal_gas", 400]], "outputs": [], "item_outputs": [["dry_apatite", 4]], "time_ms": 8000, "energy": 160},
+    {"key": "dry_apatite_off_gas", "station": "tunnel_kiln", "items": [["apatite_concentrate", 4]], "inputs": [["furnace_off_gas", 400]], "outputs": [], "item_outputs": [["dry_apatite", 4]], "time_ms": 8000, "energy": 160},
+    {"key": "acidulate_apatite_powder", "station": "chem_controller", "items": [["apatite_powder", 8]], "inputs": [["sulfuric_acid", 2000]], "outputs": [["wet_phosphoric_acid", 1000]], "item_outputs": [["gypsum", 8]], "time_ms": 12000, "energy": 240},
+    {"key": "acidulate_apatite", "station": "chem_controller", "items": [["apatite_concentrate", 4]], "inputs": [["sulfuric_acid", 1000]], "outputs": [["wet_phosphoric_acid", 1000]], "item_outputs": [["gypsum", 4]], "time_ms": 8000, "energy": 160},
+    {"key": "purify_wet_acid", "station": "chem_controller", "items": [["lye", 1]], "inputs": [["wet_phosphoric_acid", 1000]], "outputs": [["phosphoric_acid", 800]], "time_ms": 8000, "energy": 240},
+    {"key": "fertilizer_wet", "station": "chem_controller", "inputs": [["ammonia", 500], ["wet_phosphoric_acid", 500]], "outputs": [], "item_outputs": [["fertilizer_rich", 4]], "time_ms": 6000, "energy": 240},
+    {"key": "smelt_phosphorus", "station": "phosphorus_furnace", "items": [["dry_apatite", 4], ["coke", 2], ["powder_quartz", 2]], "inputs": [], "outputs": [["yellow_phosphorus", 1000], ["furnace_off_gas", 800]], "item_outputs": [["slag", 2], ["ferrophosphorus", 1]], "time_ms": 16000, "energy": 1280},
+    {"key": "burn_phosphorus", "station": "chem_controller", "inputs": [["yellow_phosphorus", 250], ["water", 1000]], "outputs": [["phosphoric_acid", 1000]], "time_ms": 6000, "energy": 60},
+    {"key": "recycle_ferrophosphorus", "station": "iron_blast_furnace", "items": [["ferrophosphorus", 4], ["coke", 2], ["limestone", 1]], "inputs": [], "outputs": [["molten_iron", 500], ["coal_gas", 400]], "item_outputs": [["slag", 2]], "time_ms": 16000, "energy": 320},
+    {"key": "boil_off_gas", "station": "gas_boiler", "inputs": [["furnace_off_gas", 300], ["water", 1000]], "outputs": [["steam", 1000]], "time_ms": 4000, "energy": 0},
+    {"key": "make_sodium_phosphate", "station": "chem_controller", "items": [["lye", 2]], "inputs": [["phosphoric_acid", 500]], "outputs": [], "item_outputs": [["sodium_phosphate", 4]], "time_ms": 6000, "energy": 180},
+    {"key": "make_flame_retardant", "station": "chem_controller", "inputs": [["phosphoric_acid", 500], ["ammonia", 500]], "outputs": [], "item_outputs": [["flame_retardant", 4]], "time_ms": 8000, "energy": 240},
+    {"key": "boil_coal_gas_treated", "station": "gas_boiler", "items": [["sodium_phosphate", 1]], "inputs": [["coal_gas", 600], ["water", 4000]], "outputs": [["steam", 4000]], "time_ms": 16000, "energy": 0},
+    {"key": "boil_clean_gas_treated", "station": "gas_boiler", "items": [["sodium_phosphate", 1]], "inputs": [["clean_coal_gas", 450], ["water", 4000]], "outputs": [["steam", 4000]], "time_ms": 12000, "energy": 0}
+  ]
+}

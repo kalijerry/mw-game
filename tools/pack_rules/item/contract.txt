@@ -1,5 +1,8 @@
-# 工程合同的四种成套箱。
+# 工程合同的七种成套箱。
 mine_rail_crate | crate bronze
 harbor_crate | crate slate
 remote_station_crate | crate amber
 sea_bridge_crate | crate glass
+offshore_platform_crate | crate slate
+maglev_trunk_crate | crate amber
+sky_array_crate | crate glass
