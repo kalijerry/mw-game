@@ -8,9 +8,11 @@
   {"block": "base:jacket_reactor_t4", "station": "jacket_reactor", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000, 2000], "tanks_out": [4000]},
   {"block": "base:cold_exchanger_t4", "station": "cold_exchanger", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
   {"block": "base:quench_tank_t4", "station": "quench_tank", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
-  {"block": "base:brine_freezer_t4", "station": "brine_freezer", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]}
+  {"block": "base:brine_freezer_t4", "station": "brine_freezer", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:helium_refrigerator_t6", "station": "helium_refrigerator", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []}
  ],
  "fluid_recipes": [
+  {"key": "helium_cycle", "station": "helium_refrigerator", "inputs": [["helium", 20]], "outputs": [], "time_ms": 10000, "energy": 9600},
   {"key": "fill_refrigerant", "station": "chem_controller", "items": [["plate_steel", 1]], "inputs": [["ammonia", 500]], "outputs": [], "item_outputs": [["refrigerant_cylinder", 1]], "time_ms": 4000, "energy": 80},
   {"key": "tower_soft_water", "station": "cooling_tower", "inputs": [["soft_water", 100]], "outputs": [["waste_water", 20]], "time_ms": 10000, "energy": 200},
   {"key": "tower_raw_water", "station": "cooling_tower", "inputs": [["water", 200]], "outputs": [["waste_water", 100]], "time_ms": 10000, "energy": 200},

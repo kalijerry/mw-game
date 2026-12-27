@@ -180,38 +180,6 @@
    ]
   },
   {
-   "id": "machine:route_smelt",
-   "chapter": "machine:ore_routes",
-   "title": {
-    "zh": "熔精矿的烟尘",
-    "en": "Soot from smelting"
-   },
-   "desc": {
-    "zh": "两份精矿出两锭和一份烟尘，烟尘别扔，里面有锌。",
-    "en": "Two concentrate smelt to two ingots and soot; keep the soot for its zinc."
-   },
-   "pos": [
-    3,
-    0
-   ],
-   "requires": [
-    "machine:route_first"
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": "soot",
-     "count": 32
-    }
-   ],
-   "rewards": [
-    {
-     "type": "xp",
-     "amount": 40
-    }
-   ]
-  },
-  {
    "id": "machine:route_precious",
    "chapter": "machine:ore_routes",
    "title": {

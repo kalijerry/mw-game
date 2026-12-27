@@ -46,6 +46,6 @@
 | husbandry:bee_dye_set | 六色染料蜂 | husbandry:bee_dye_red | 持有 comb_dye_red ×1；持有 comb_dye_yellow ×1；持有 comb_dye_blue ×1；持有 comb_dye_green ×1；持有 comb_dye_violet ×1；持有 comb_dye_white ×1 | beeswax ×4 |
 | husbandry:bee_downy | 绒羽蜂 | husbandry:bee_flax、husbandry:bee_field | 持有 comb_downy ×4 | hive_frame_mutate ×1 |
 | husbandry:bee_bolls | 棉铃蜂 | husbandry:bee_flax、husbandry:bee_seed | 交付 produce_cotton ×16 | hive_frame_yield ×1 |
-| husbandry:bee_pulp | 纸浆蜂 | husbandry:bee_flax、husbandry:bee_amber | 交付 paper ×16 | beeswax ×4 |
+| husbandry:bee_pulp | 纸浆蜂 | husbandry:bee_flax、husbandry:bee_amber | 持有 comb_pulp ×4 | beeswax ×4 |
 | husbandry:bee_dye_all | 十四色齐全 | husbandry:bee_dye_set | 持有 comb_dye_azure ×1；持有 comb_dye_black ×1；持有 comb_dye_blue ×1；持有 comb_dye_cyan ×1；持有 comb_dye_green ×1；持有 comb_dye_lime ×1；持有 comb_dye_magenta ×1；持有 comb_dye_orange ×1；持有 comb_dye_red ×1；持有 comb_dye_rose ×1；持有 comb_dye_teal ×1；持有 comb_dye_violet ×1；持有 comb_dye_white ×1；持有 comb_dye_yellow ×1 | hive_frame_stable ×1 |
 | husbandry:bee_fleecy | 绵绒蜂 | husbandry:bee_downy、husbandry:bee_milk | 交付 绒毛 ×8 | 木炭 ×8 |

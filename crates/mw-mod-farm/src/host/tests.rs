@@ -123,7 +123,7 @@ fn compost_restores_the_nutrient_a_crop_has_used() {
 
 #[test]
 fn infused_hoes_till() {
-    for hoe in ["infused_hoe_t2", "infused_hoe_t3"] {
+    for hoe in ["infused_hoe_t2", "infused_hoe_t3", "multi_tool_t3"] {
         assert_eq!(use_kind("base:dirt", Some(hoe)), Some(UseKind::Till));
     }
 }

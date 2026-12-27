@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod bore;
 mod codec;
 mod lift;
 mod registered;
@@ -127,6 +128,7 @@ pub struct Wells {
     names: BTreeMap<FluidId, String>,
     taps: BTreeMap<BlockPos, Tap>,
     now: u64,
+    bores: BTreeMap<BlockPos, u32>,
     fields: BTreeMap<FieldId, Field>,
     total_drawn_ml: u64,
     queued: Vec<FluidDrawn>,
@@ -153,6 +155,7 @@ impl Wells {
             names,
             taps: BTreeMap::new(),
             now: 0,
+            bores: BTreeMap::new(),
             fields: BTreeMap::new(),
             total_drawn_ml: 0,
             queued: Vec::new(),
@@ -217,13 +220,22 @@ impl SourceGate for Wells {
         if self.fields.contains_key(&field.id) {
             return 0;
         }
-        let Some(percent) = self.percent_for(&field, fluid) else {
+        if let Some(tool) = self.names.get(&fluid).and_then(|n| bore::bore_of(n)) {
+            return self.bore(pos, &field, tool, wanted);
+        }
+        let Some(percent) = self.percent_for(pos, &field, fluid) else {
             return 0;
         };
         let amount = self.extract(pos, &field, wanted, percent);
         self.total_drawn_ml = self.total_drawn_ml.saturating_add(u64::from(amount));
         amount
     }
+}
+
+/// 田里直接流体之外、来源闸门还认得的流体名：钻进和四种井口液。
+/// 装配闸门时要把它们一并放进名称表。
+pub fn derived_fluids() -> impl Iterator<Item = &'static str> {
+    lift::names().chain(bore::names())
 }
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。

@@ -1,11 +1,10 @@
 # 管道与面件（logistics:pipes）
 
-共 37 个任务。本文件由任务数据生成，不要手改。
+共 36 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | logistics:pipes_pipe | 第一段运输管 |  | 合成 pipe ×1 | 经验 10；plate_brass ×4 |
-| logistics:pipes_hopper | 漏斗 |  | 放置 漏斗 ×1 | 经验 10；铁锭 ×4 |
 | logistics:pipes_conveyor | 传送带 |  | 放置 传送带 ×1 | 经验 10 |
 | logistics:pipes_fluid | 流体管 |  | 放置 fluid_pipe ×1 | 经验 10；copper_plate ×4 |
 | logistics:pipes_cover_core | 面件核心 | logistics:pipes_pipe | 合成 part_cover_core_t0 ×1 | 经验 10；plate_brass ×4 |
