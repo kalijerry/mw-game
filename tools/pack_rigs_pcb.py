@@ -118,7 +118,7 @@ def tester():
     return rig((3, 3, 3), group(solids), boards(48, 14, 24, 21, 2, "green_rivet", "bright"), scan, lamp(44, 44, 6))
 
 
-def flying_probe():
+def flying_probe(extra=()):
     """Two needles hop from pad to pad over the finished main board. 4 x 3 x 3."""
     solids = [*bed(64), *[box(x, 14, z, x + 4, 40, z + 4, "white") for x in (4, 56) for z in (4, 40)], box(4, 38, 4, 60, 44, 8, "white"), box(4, 38, 40, 60, 44, 44, "white"),
               box(16, 39, 3.6, 48, 43, 4, "screen", glow=True),
@@ -128,12 +128,18 @@ def flying_probe():
         jump = slide((0, 1, 0), curve(.8, [(0, 0), (.3, -8), (.45, -8), (.8, 0)], phase=.4 * k))
         roam = slide((0, 0, 1), curve(3, [(0, -5), (1.5, 5), (3, -5)], phase=1.5 * k))
         probes.append(group([box(x - 2, 30, 22, x + 2, 34, 26, "gray"), drum("y", (x, 0, 24), .6, (24, 30), "bright", sides=6), box(x - .8, 34, 6, x + .8, 38, 42, "steel")], jump, roam))
-    return rig((4, 3, 3), group(solids), boards(64, 14, 24, 28, 3, "green_rivet", "graphite"), probes, lamp(58, 44, 42))
+    return rig((4, 3, 3), group(solids + list(extra)), boards(64, 14, 24, 28, 3, "green_rivet", "graphite"), probes, lamp(58, 44, 42))
+
+
+def vision_probe():
+    """The probe bench with a lit processor pod and a lens on top."""
+    pod = [box(20, 44, 12, 44, 47, 36, "cyan", glow=True), drum("y", (32, 0, 24), 6, (47, 48), "graphite", sides=12)]
+    return flying_probe(pod)
 
 
 RIGS = {"pcb_foil_mill": foil_mill, "pcb_press": press, "pcb_drill": drill, "pcb_etcher": etcher, "pcb_printer": printer,
-        "pcb_mounter": mounter, "pcb_reflow": reflow, "pcb_tester": tester, "pcb_chip_mounter": chip_mounter, "pcb_flying_probe": flying_probe}
+        "pcb_mounter": mounter, "pcb_reflow": reflow, "pcb_tester": tester, "pcb_chip_mounter": chip_mounter, "pcb_flying_probe": flying_probe, "pcb_vision_probe": vision_probe}
 BLOCKS = {"pcb_foil_mill_t4": "pcb_foil_mill", "pcb_press_t4": "pcb_press", "pcb_drill_t4": "pcb_drill", "pcb_etcher_t4": "pcb_etcher",
           "pcb_printer_t4": "pcb_printer", "pcb_mounter_t4": "pcb_mounter", "pcb_reflow_t4": "pcb_reflow", "pcb_tester_t4": "pcb_tester",
-          "pcb_mounter_t5": "pcb_chip_mounter", "pcb_tester_t5": "pcb_flying_probe", "pcb_tester_neural": "pcb_flying_probe"}
+          "pcb_mounter_t5": "pcb_chip_mounter", "pcb_tester_t5": "pcb_flying_probe", "pcb_tester_neural": "pcb_vision_probe"}
 CELLS = "shape"
