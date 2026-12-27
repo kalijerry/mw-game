@@ -1,0 +1,13 @@
+{
+  "base:stw_fit_bay": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top",
+      "front": "tech_hull_machine_pipe_teal",
+      "side": "tech_hull_machine_pipe_teal",
+      "up": "tech_hull_top"
+    },
+    "model": "faces",
+    "rig": "stw_fit_bay"
+  }
+}

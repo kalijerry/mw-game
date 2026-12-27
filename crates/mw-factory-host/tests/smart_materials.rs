@@ -49,6 +49,7 @@ fn the_nano_hall_turns_gas_into_filler_filament_and_graphene() {
     assert_eq!(works.made("conductive_filler"), 32, "{view:?}");
     assert_eq!(works.made("nanotube_filament"), 2);
     assert_eq!(works.made("graphene_sheet"), 10);
+    assert_eq!(works.made("copper_dust"), 1);
     assert_eq!(
         (works.made("powder_nickel"), works.made("iron_dust")),
         (1, 1)

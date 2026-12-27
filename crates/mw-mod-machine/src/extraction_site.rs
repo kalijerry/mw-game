@@ -8,7 +8,7 @@
 mod save;
 
 use mw_items::ItemRegistry;
-use mw_machine::{Factory, ItemId};
+use mw_machine::{Factory, FluidId, ItemId, Product};
 use mw_world::{delta, BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,8 +24,8 @@ pub const MAX_LINE: u16 = 60;
 pub struct ExtractionSite {
     heads: BTreeSet<BlockId>,
     stages: BTreeSet<BlockId>,
-    /// 出料物品与至少要的级数。
-    needs: Vec<(Vec<ItemId>, u16)>,
+    /// 出料与至少要的级数。
+    needs: Vec<(Product, u16)>,
     /// 头槽位置与它接了几级。
     lines: BTreeMap<BlockPos, u16>,
 }
@@ -41,13 +41,23 @@ fn variants(blocks: &dyn BlockRegistry, name: &str) -> BTreeSet<BlockId> {
 impl ExtractionSite {
     /// 按方块表认头槽和澄清槽，每道工序要几级取自内容方（[`mw_content::extraction`]）。
     ///
-    /// 物品表里没有某道工序的出料（精简内容）时跳过那一道。
-    pub fn new(blocks: &dyn BlockRegistry, items: &ItemRegistry) -> Result<Self, String> {
+    /// 物品表或流体表里没有某道工序的出料（精简内容）时跳过那一道。
+    pub fn new(
+        blocks: &dyn BlockRegistry,
+        items: &ItemRegistry,
+        fluid: impl Fn(&str) -> Option<FluidId>,
+    ) -> Result<Self, String> {
         let needs = mw_content::extraction::stage_needs().map_err(|e| e.0)?;
         let needs = needs.into_iter().filter_map(|need| {
             let outputs = need.outputs.iter();
             let ids: Option<Vec<ItemId>> = outputs.map(|k| items.id(k).map(|i| i.0)).collect();
-            Some((ids?, need.stages))
+            let fluids = need.fluids.iter();
+            let fluids: Option<Vec<_>> = fluids.map(|(k, n)| Some((fluid(k)?, *n))).collect();
+            let product = Product {
+                items: ids?,
+                fluids: fluids?,
+            };
+            Some((product, need.stages))
         });
         Ok(Self {
             heads: variants(blocks, HEAD),
@@ -144,9 +154,9 @@ impl ExtractionSite {
     }
 
     /// 接了 `have` 级时开不了的工序。
-    fn withheld(&self, have: u16) -> Vec<Vec<ItemId>> {
+    fn withheld(&self, have: u16) -> Vec<Product> {
         let short = self.needs.iter().filter(|(_, need)| have < *need);
-        short.map(|(outputs, _)| outputs.clone()).collect()
+        short.map(|(product, _)| product.clone()).collect()
     }
 
     /// 头槽 `pos` 下了单但级数不够时，给出（已接，至少要）。
@@ -154,11 +164,8 @@ impl ExtractionSite {
         let have = self.stages(pos)?;
         let id = factory.machines.machine_at(pos)?;
         let machine = factory.plant.machine(id);
-        let made = machine.ordered()?.outputs.iter().map(|o| o.0);
-        let found = self
-            .needs
-            .iter()
-            .find(|(o, _)| o.iter().copied().eq(made.clone()));
+        let ordered = machine.ordered()?;
+        let found = self.needs.iter().find(|(p, _)| p.matches(ordered));
         let need = found?.1;
         (have < need).then_some((have, need))
     }

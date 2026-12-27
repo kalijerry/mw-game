@@ -155,8 +155,32 @@ impl Line {
         Ok(id)
     }
 
+    /// 同一台设备换一份配方（换组）。和拆了再装的区别是料先留着：新的一组多半还要它。
+    pub fn move_device(
+        &mut self,
+        at: DeviceKey,
+        model: &str,
+        recipe: &Recipe,
+        mode: usize,
+    ) -> Result<GroupId, &'static str> {
+        self.detach(at);
+        let id = self.add_device(at, model, recipe, mode);
+        self.release_unused();
+        id
+    }
+
     /// 拆一台设备：台数减一，仅当在制批数超过台数时撤销一批。
     pub fn remove_device(&mut self, at: DeviceKey) -> bool {
+        let groups = self.groups.len();
+        let found = self.detach(at);
+        if self.groups.len() < groups {
+            self.release_unused();
+        }
+        found
+    }
+
+    /// 把设备从它那一组拿出来，组空了就删掉；料不动。
+    fn detach(&mut self, at: DeviceKey) -> bool {
         let Some((id, group)) = self
             .groups
             .iter_mut()
@@ -169,7 +193,6 @@ impl Line {
         group.trim(&mut self.ledger.stock, &mut self.ledger.reserved);
         if group.devices.is_empty() {
             self.groups.remove(&id);
-            self.release_unused();
         }
         true
     }

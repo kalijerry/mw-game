@@ -19,15 +19,10 @@ fn heavy_sand_ends_as_cladding_and_hafnium() {
     run(&mut s, CHEM, 3, &wash, "zircon_sand", 1);
     let chlorinate = [("zircon_sand", 2), ("coke", 2), ("chlorine", 1000)];
     run(&mut s, CHEM, 3, &chlorinate, "zirconium_feed", 1);
-    let feed = [("zirconium_feed", 1000)];
-    run(
-        &mut s,
-        "base:tower_controller_t3",
-        3,
-        &feed,
-        "zirconium_liquor",
-        1,
-    );
+    // 萃取那一步在萃取线上，跑法和级数见 mw-factory-host 的 extraction_line。
+    s.take("zirconium_feed", 1000);
+    s.add("zirconium_liquor", 900);
+    s.add("hafnium_liquor", 100);
     let zr = [("magnesium", 2), ("zirconium_liquor", 900)];
     run(&mut s, KILN, 3, &zr, "sponge_zirconium", 1);
     s.add("hafnium_liquor", 100);

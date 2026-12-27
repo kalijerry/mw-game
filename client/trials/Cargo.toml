@@ -19,6 +19,7 @@ anyhow = "1"
 mw-network = { path = "../../network", default-features = false, features = ["farm", "husbandry", "combat"] }
 
 [dev-dependencies]
+mw-core = { path = "../../crates/mw-core", features = ["client-i18n"] }
 mw-pack-index = { path = "../../crates/mw-pack-index" }
 mw-packs = { path = "../../crates/mw-packs" }
 mw-net-glue = { path = "../glue", features = ["headless"] }
