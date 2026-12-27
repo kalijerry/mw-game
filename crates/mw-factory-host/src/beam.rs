@@ -43,7 +43,9 @@ impl BeamLines {
 
     fn retrace(&mut self) {
         let status = self.site.status().into_iter();
-        self.held = status.filter_map(|(p, s)| s.is_err().then_some(p)).collect();
+        self.held = status
+            .filter_map(|(p, s)| s.is_err().then_some(p))
+            .collect();
     }
 
     pub(crate) fn apply(&mut self, events: &[WorldEvent]) {

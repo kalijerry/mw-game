@@ -194,13 +194,25 @@ link	base:battery_slitter_t5	3ff
 link	base:battery_t2	3ff
 link	base:battery_t3	3ff
 link	base:battery_winder_t5	3ff
+link	base:beam_bend_t1	3ff
+link	base:beam_bend_t2	3ff
+link	base:beam_cavity	3ff
 link	base:beam_controller_t4	c00003ff
 link	base:beam_controller_t5	c00003ff
 link	base:beam_controller_t6	c00003ff
 link	base:beam_controller_t7	c00003ff
 link	base:beam_detector	c00003ff
+link	base:beam_implanter	3ff
+link	base:beam_isotope	3ff
+link	base:beam_junction	3ff
+link	base:beam_lithography	3ff
+link	base:beam_pipe	3ff
+link	base:beam_quad	3ff
+link	base:beam_radiography	3ff
 link	base:beam_relay	c00003ff
 link	base:beam_sink	c00003ff
+link	base:beam_source_electron	3ff
+link	base:beam_source_proton	3ff
 link	base:beam_splitter	c00003ff
 link	base:beam_turntable	c00003ff
 link	base:bedrock	c0000000
@@ -773,6 +785,7 @@ link	base:drill_power	3ff
 link	base:drill_shaker	3ff
 link	base:drive_shaft	3ff
 link	base:drop_collector	c00003ff
+link	base:dry_quencher	3ff
 link	base:dry_store_controller_t6	c00003ff
 link	base:dry_store_controller_t6_lit	c00003ff
 link	base:dry_store_controller_t6_ready	c00003ff
@@ -961,6 +974,7 @@ link	base:gas_boiler	3ff
 link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
 link	base:gas_generator_t2	3ff
+link	base:gas_scrubber	3ff
 link	base:gearbox	3ff
 link	base:gene_bank_t2	c00003ff
 link	base:generator	3ff
@@ -1276,6 +1290,7 @@ link	base:plant_siding	c00003ff
 link	base:plant_terminal_air	c00003ff
 link	base:plant_terminal_alum	c00003ff
 link	base:plant_terminal_battery	c00003ff
+link	base:plant_terminal_beam	c00003ff
 link	base:plant_terminal_car	c00003ff
 link	base:plant_terminal_cement	c00003ff
 link	base:plant_terminal_copper	c00003ff
@@ -1374,6 +1389,7 @@ link	base:pv_printer_t6	3ff
 link	base:pv_saw_t5	3ff
 link	base:quarry	3ff
 link	base:quay_crane_t4	3ff
+link	base:quench_tower	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
 link	base:rack_cabinet	c00003ff
@@ -1607,6 +1623,7 @@ link	base:signal_switch	c00003ff
 link	base:silt	c0000000
 link	base:sim_pod_t4	c00003ff
 link	base:sink	3ff
+link	base:sinter_machine	3ff
 link	base:skep	3ff
 link	base:slag_rock	c0000000
 link	base:slag_stack	c00003ff

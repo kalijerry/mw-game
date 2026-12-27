@@ -9,6 +9,7 @@
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 mod aircraft_items;
+mod beam_items;
 pub mod catalog;
 mod cement_items;
 mod chem_extra;
@@ -25,7 +26,6 @@ mod copperworks_items;
 pub mod cross_pack_synergy;
 mod data;
 mod datacenter_items;
-mod beam_items;
 mod defaults;
 mod display_items;
 mod disposal;

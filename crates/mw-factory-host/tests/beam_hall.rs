@@ -41,9 +41,17 @@ fn feed(hall: &mut Hall) {
     let wafers = hall.item("wafer_clean");
     let put = |m: &mut Machine| m.input.insert(wafers, 8);
     assert_eq!(hall.state.industry.with_machine(IN, put), Some(8));
-    let water = hall.state.industry.shop.fluid_id("distilled_water").unwrap();
+    let water = hall
+        .state
+        .industry
+        .shop
+        .fluid_id("distilled_water")
+        .unwrap();
     let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(water, 4_000);
-    assert_eq!(hall.state.industry.with_machine(WATER, fill), Some(Ok(4_000)));
+    assert_eq!(
+        hall.state.industry.with_machine(WATER, fill),
+        Some(Ok(4_000))
+    );
 }
 
 fn doped(hall: &mut Hall) -> u32 {

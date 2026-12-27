@@ -1,31 +1,69 @@
-//! 离子源的页面：这条束线的各个终端收没收到束，没收到是为什么。
+//! 光束中继与分流镜页：朝向、接到哪、透镜；按钮换朝向。
 
-use super::{SitePage, SiteValue};
-use mw_beam::{Fault, Reject};
-use mw_mod_beam::{Status, Why};
+use super::{SiteAction, SitePage, SiteValue};
+use mw_mod_magic::{BeamKind, BeamView, BEAM_BLOCKS, BEAM_ID};
+use mw_runtime::sites::power_link::Conducts;
+use mw_runtime::sites::SiteViews;
+use mw_runtime::{BlockPos, Coord, World};
 
-/// 离子源页面。`all` 是世界里全部终端此刻的读数。
-pub fn beam_page(all: &[Status]) -> SitePage {
-    let row = |key: &'static str, value: String| (key.into(), SiteValue::Text(value));
-    let served = all.iter().filter(|s| s.is_ok()).count();
-    let mut rows = vec![row("beam_served", format!("{served} / {}", all.len()))];
-    for status in all {
-        rows.push(match *status {
-            Ok(rate) => row("beam_rate", format!("{}%", rate / 10)),
-            Err(Why::NoLine) => row("beam_no_line", String::new()),
-            Err(Why::Ring(Fault::RingOpen)) => row("beam_ring_open", String::new()),
-            Err(Why::Ring(Fault::BendOutsideRing)) => row("beam_bend_outside", String::new()),
-            Err(Why::Ring(Fault::TooStiff { limit })) => row("beam_too_stiff", limit.to_string()),
-            Err(Why::Beam(Reject::WrongParticle)) => row("beam_wrong_particle", String::new()),
-            Err(Why::Beam(Reject::NeedsRing)) => row("beam_needs_ring", String::new()),
-            Err(Why::Beam(Reject::TooSoft { least })) => row("beam_too_soft", least.to_string()),
-            Err(Why::Beam(Reject::TooHard { most })) => row("beam_too_hard", most.to_string()),
-            Err(Why::Beam(Reject::TooWeak)) => row("beam_too_weak", String::new()),
+const DIRS: [&str; 6] = [
+    "beam_east",
+    "beam_west",
+    "beam_up",
+    "beam_down",
+    "beam_south",
+    "beam_north",
+];
+
+pub(super) fn is_block(block: &str) -> bool {
+    BEAM_BLOCKS.iter().any(|(b, _)| *b == block)
+}
+
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
+    let (_, views) = sim.snapshot::<SiteViews<BeamView>>()?;
+    views.get(&BlockPos::new(x, y, z)).map(|v| page(v))
+}
+
+fn page(view: &BeamView) -> SitePage {
+    let dir = DIRS[usize::from(view.dir) % 6];
+    let hop = view.hop();
+    let link = if hop.outputs.is_empty() {
+        SiteValue::Key("beam_open".into())
+    } else {
+        let spans: Vec<String> = hop.outputs.iter().map(|o| o.1.to_string()).collect();
+        SiteValue::Text(spans.join(" / "))
+    };
+    let lens = if view.lens {
+        "beam_lens_in"
+    } else {
+        "beam_lens_none"
+    };
+    let mut rows = vec![
+        ("beam_dir".into(), SiteValue::Key(dir.into())),
+        ("beam_link".into(), link),
+        ("beam_lens".into(), SiteValue::Key(lens.into())),
+    ];
+    if view.kind == BeamKind::Detector {
+        let level = SiteValue::Text(view.signal.to_string());
+        rows.push(("beam_signal".into(), level));
+    }
+    let mut actions = vec![SiteAction {
+        key: "beam_turn".into(),
+        target: BEAM_ID.into(),
+        op: "turn".into(),
+        args: "".into(),
+    }];
+    if !view.lens {
+        actions.push(SiteAction {
+            key: "put:beam_lens_long:1".into(),
+            target: "".into(),
+            op: "".into(),
+            args: "".into(),
         });
     }
     SitePage {
         kind: "beam".into(),
         rows,
-        actions: Vec::new(),
+        actions,
     }
 }
