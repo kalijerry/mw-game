@@ -7,6 +7,7 @@ use mw_world::BlockPos;
 
 /// 工厂命令编码：选配方、从输入口取回。
 const INSERT: u8 = 0;
+const TAKE: u8 = 2;
 const USE: u8 = 5;
 const CONFIGURE: u8 = 6;
 const CHOOSE: u8 = 3;
@@ -49,6 +50,15 @@ impl Bot {
     /// 在窗口里把背包的 `key` 放进原料格。右键放不进去的厂房进料口走这里。
     pub(crate) fn insert(&mut self, at: BlockPos, key: &str, n: u32) -> Result<(), Stuck> {
         self.order(at, INSERT, key, n)
+    }
+
+    /// 在窗口里点成品取走；多方块控制器蹲下右键不给快捷取件，走这里。
+    pub(crate) fn take_outputs(&mut self, at: BlockPos) -> Result<(), Stuck> {
+        let made = self.window(at).map_or(Vec::new(), |w| w.outputs);
+        for (key, n) in made {
+            self.order(at, TAKE, &key, n)?;
+        }
+        Ok(())
     }
 
     /// 使用不开窗口的方块（创造电源换档之类）。桌面端右键查不到窗口时发的就是它。

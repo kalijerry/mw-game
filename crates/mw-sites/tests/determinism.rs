@@ -65,7 +65,9 @@ fn frontier_stage_order_is_specialty_sites_support() {
     let sites_idx = names.iter().position(|&n| n == "sites").unwrap();
     let sup_idx = names.iter().position(|&n| n == "support").unwrap();
     assert_eq!(sites_idx, spec_idx + 1);
-    assert_eq!(sup_idx, sites_idx + 1);
+    // 远行外域阶段夹在遗迹和支撑之间。
+    assert_eq!(names[sites_idx + 1], "realm");
+    assert_eq!(sup_idx, sites_idx + 2);
     assert!(!names.contains(&"hamlets"));
 }
 

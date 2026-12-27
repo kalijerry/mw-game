@@ -36,6 +36,7 @@ from pack_world import world_blocks
 from vault_blocks_data import DYED_LINES
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
+from pack_cold_pipes import cold_pipes
 from pack_tags import tags_json
 from pack_solar import later_panels
 from pack_tech_blocks import tech_entries
@@ -180,6 +181,7 @@ def blocks():
     for key in [*VAULT_LINES, *("vault_" + k for k, _ in DYED_LINES)]:
         b[key]["feature"] = "vault"
         b[key]["parts"] = vault_line_parts(key)
+    b.update(cold_pipes())
     b["solar_panel_t1"] = {"feature": "factory", "model": "faces", "faces": {
         "up": "solar_panel_t1_top", "down": "solar_panel_t1_side", "side": "solar_panel_t1_side"},
         "parts": slab_parts("solar_panel_t1_top", "solar_panel_t1_side")}
