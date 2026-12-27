@@ -49,12 +49,14 @@ mod tests {
     use crate::data::Tier1;
     use crate::{CHEM1_JSON, POWER_SHARD_JSON, SHELL_JSON, TIER1_JSON};
 
-    const TABLES: [&str; 6] = [
+    const TABLES: [&str; 8] = [
         TIER1_JSON,
         CHEM1_JSON,
         SHELL_JSON,
         crate::content_shell::SHELL_CHEM_JSON,
         crate::content_shell::ACID_CHEM_JSON,
+        crate::content_shell::COKE_CHEM_JSON,
+        crate::content_shell::STEAM_WATER_JSON,
         POWER_SHARD_JSON,
     ];
 

@@ -1,0 +1,689 @@
+{
+ "chapters": [
+  {
+   "id": "husbandry:livestock",
+   "title": {
+    "zh": "牲畜与产物",
+    "en": "Livestock and produce"
+   },
+   "group": {
+    "zh": "农牧与厨房",
+    "en": "Farm and kitchen"
+   },
+   "icon": "trough",
+   "order": 3
+  }
+ ],
+ "quests": [
+  {
+   "id": "husbandry:fiber_feed",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "拌饲料",
+    "en": "Mix fodder"
+   },
+   "desc": {
+    "zh": "两份纤维手拌出两份饲料，喂食和繁育都靠它。",
+    "en": "Two fibre make two fodder, used for feeding and breeding."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "fodder",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:trough",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "放饲槽",
+    "en": "Set a trough"
+   },
+   "desc": {
+    "zh": "一个饲槽就是一个畜栏的中心，附近的牲畜归它管。",
+    "en": "A trough anchors a pen and claims animals nearby."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "trough",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:fence",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "围畜栏",
+    "en": "Fence the pen"
+   },
+   "desc": {
+    "zh": "围栏把牲畜拦在饲槽边，不会走散。",
+    "en": "Fences keep the animals by their trough."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "husbandry:trough"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "pen_fence",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "husbandry:dry_grass",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "晒干草",
+    "en": "Dry hay"
+   },
+   "desc": {
+    "zh": "草丛在晾晒架上晒成饲料，比搓纤维省事。",
+    "en": "A drying rack turns grass into fodder."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "husbandry:fiber_feed"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "drying_rack",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:stock_feed",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "存足饲料",
+    "en": "Stock fodder"
+   },
+   "desc": {
+    "zh": "一群牲畜吃得快，饲料先备够一批。",
+    "en": "A herd eats fast; keep fodder ahead."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "husbandry:fiber_feed",
+    "husbandry:fence"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fodder",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:milk",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "第一桶奶",
+    "en": "First milk"
+   },
+   "desc": {
+    "zh": "乳牛喂过之后定时出奶，空手点饲槽收走。",
+    "en": "A fed cow gives milk; click the trough to collect."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "husbandry:fence"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "milk",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:egg",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "捡蛋",
+    "en": "Collect eggs"
+   },
+   "desc": {
+    "zh": "家禽出蛋最快，是早期最稳的肉蛋来源。",
+    "en": "Fowl lay quickly, a steady early protein."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "husbandry:fence"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "egg",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "husbandry:fleece",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "剪绒",
+    "en": "Shear fleece"
+   },
+   "desc": {
+    "zh": "绒羊出绒，是纱线和布的长期来源。",
+    "en": "Fleece animals give a lasting source of yarn and cloth."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "husbandry:fence"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fleece",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:herd_milk",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "奶品供货",
+    "en": "Dairy delivery"
+   },
+   "desc": {
+    "zh": "牛群稳定以后定期交奶，奶油和奶酪从这里出。",
+    "en": "Deliver milk regularly; cream and cheese start here."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "husbandry:milk",
+    "husbandry:stock_feed"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "milk",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  },
+  {
+   "id": "husbandry:herd_egg",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "鲜蛋供货",
+    "en": "Egg delivery"
+   },
+   "desc": {
+    "zh": "蛋攒多了交一批，烘焙离不开。",
+    "en": "Deliver eggs for the bakers."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "husbandry:egg",
+    "husbandry:stock_feed"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "egg",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  },
+  {
+   "id": "husbandry:herd_fleece",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "绒毛供货",
+    "en": "Fleece delivery"
+   },
+   "desc": {
+    "zh": "羊群大了按批交绒。",
+    "en": "Send fleece in batches as the flock grows."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "husbandry:fleece",
+    "husbandry:stock_feed"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fleece",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  },
+  {
+   "id": "husbandry:cooked_egg",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "煎蛋",
+    "en": "Fried egg"
+   },
+   "desc": {
+    "zh": "蛋下熔炉就是一口热食。",
+    "en": "A furnace turns an egg into a hot bite."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "husbandry:egg"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cooked_egg",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "husbandry:spinner",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "纺车",
+    "en": "Spinning wheel"
+   },
+   "desc": {
+    "zh": "绒毛和纤维在纺车上纺成纱线。",
+    "en": "Spin fleece or fibre into yarn."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "husbandry:fleece"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "spinner",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fleece",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "husbandry:loom",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "织机",
+    "en": "Loom"
+   },
+   "desc": {
+    "zh": "三团纱织一匹布，衣甲衬里和地毯都要布。",
+    "en": "Three yarn weave one cloth for linings and carpets."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "husbandry:spinner"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "loom",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "yarn",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "id": "husbandry:cloth_run",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "布匹供货",
+    "en": "Cloth delivery"
+   },
+   "desc": {
+    "zh": "纺织连成一条线后按批交布。",
+    "en": "Deliver cloth once spinning and weaving run."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "husbandry:loom",
+    "husbandry:herd_fleece"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cloth",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  },
+  {
+   "id": "husbandry:meat",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "出栏",
+    "en": "First meat"
+   },
+   "desc": {
+    "zh": "牲畜多到用不完时宰一些取肉，留够种畜。",
+    "en": "Cull surplus animals for meat but keep breeders."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "husbandry:fence"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "raw_meat",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:roast",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "烤肉备粮",
+    "en": "Roast for stores"
+   },
+   "desc": {
+    "zh": "生肉下炉烤熟再存，饱食高得多。",
+    "en": "Roast meat fills far more than raw."
+   },
+   "pos": [
+    3,
+    5
+   ],
+   "requires": [
+    "husbandry:meat"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "roast_meat",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  },
+  {
+   "id": "husbandry:feed_mix",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "配合饲料",
+    "en": "Feed mix"
+   },
+   "desc": {
+    "zh": "纤维拌上玉米做成配合饲料，一份顶三份。",
+    "en": "Fibre and maize make feed mix, worth three fodder."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "requires": [
+    "husbandry:stock_feed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "feed_mix",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:feeder",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "饲料机",
+    "en": "Feeder"
+   },
+   "desc": {
+    "zh": "饲料机贴着饲槽，从旁边箱子取料，栏里不会断粮。",
+    "en": "A feeder beside the trough draws from its own chest."
+   },
+   "pos": [
+    3,
+    7
+   ],
+   "requires": [
+    "husbandry:stock_feed"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "feeder_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "feed_mix",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:collector",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "产物收集器",
+    "en": "Collector"
+   },
+   "desc": {
+    "zh": "收集器贴着饲槽，奶蛋绒自己进旁边的箱子。",
+    "en": "A collector beside the trough fills its chest with produce."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "husbandry:herd_milk",
+    "husbandry:herd_egg"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "collector_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "feed_mix",
+     "count": 8
+    }
+   ]
+  }
+ ]
+}

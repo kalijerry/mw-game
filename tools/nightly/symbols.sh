@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # 把本次滚动版各平台的符号和还原工具归档到固定的 symbols 发布页，按构建标记取用。
-#   symbols.sh <构建标记> <运行号> <提交号>
+#   symbols.sh <构建标记> <运行号> <提交号> [平台...]（默认 Windows 和 Linux）
 # 每个平台留最近 KEEP 份。需要有发布写权限的 gh 登录。
 set -euo pipefail
 stamp="${1:?缺少构建标记}" run="${2:?缺少运行号}" sha="${3:?缺少提交号}"
 keep="${SYMBOLS_KEEP:-60}"
+shift 3
+platforms=("$@")
+[[ ${#platforms[@]} -gt 0 ]] || platforms=(windows-x64 linux-x64)
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 assets=()
-for platform in windows-x64 linux-x64 macos-arm64; do
+for platform in "${platforms[@]}"; do
     gh run download "$run" --pattern "sym-$platform-*" --dir "$work/parts-$platform"
     name="mw-symbols-$platform-$stamp"
     mkdir "$work/$name"
@@ -34,7 +37,7 @@ gh release upload symbols "${assets[@]}" --clobber
 
 gh release view symbols --json assets \
     --jq '.assets | sort_by(.createdAt) | reverse | .[].name' >"$work/names"
-for platform in windows-x64 linux-x64 macos-arm64; do
+for platform in "${platforms[@]}"; do
     { grep "^mw-symbols-$platform-" "$work/names" || true; } | tail -n "+$((keep + 1))" |
         while IFS= read -r old; do
             gh release delete-asset symbols "$old" --yes

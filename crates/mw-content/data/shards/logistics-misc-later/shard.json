@@ -36,6 +36,8 @@
   {"id": "base:buffer_chest_t2", "kind": "block", "tier": 2, "fields": {"class": "storage", "groups": 4, "group_items": 64, "capacity": 256, "release_per_second": 16}},
   {"id": "base:buffer_chest_t3", "kind": "block", "tier": 3, "fields": {"class": "storage", "groups": 9, "group_items": 64, "capacity": 576, "release_per_second": 32}},
   {"id": "base:transfer_retriever", "kind": "block", "fields": {"class": "machine", "interval_ms": 1000, "packet_max": 4, "pulls_what_is_short": true}},
+  {"id": "base:transfer_node_near", "kind": "block", "fields": {"class": "machine", "interval_ms": 1000, "packet_max": 4, "picks": "nearest"}},
+  {"id": "base:transfer_node_even", "kind": "block", "fields": {"class": "machine", "interval_ms": 1000, "packet_max": 4, "picks": "fewest_held"}},
   {"id": "base:transfer_node_fluid", "kind": "block", "fields": {"class": "machine", "interval_ms": 1000, "ml_max": 500, "ordered_destinations": true, "speed_kits": true}}
  ]
 }

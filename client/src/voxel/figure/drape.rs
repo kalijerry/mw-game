@@ -1,6 +1,9 @@
 //! 在辅助骨骼上做二次运动。关键帧确定关节的目标，点弹簧只改变朝向，盒子不拉伸。
 //! 不参与人物碰撞。世界位移先用双精度作差，弹簧只保留相对脚底的位置。
 
+mod budget;
+pub use budget::{DrapeBudget, DrapeStats};
+
 use super::mesh::{assemble, PoseFrame};
 use super::style::UNIT;
 use super::wardrobe::{Anchor, Joint, Spring};
@@ -14,6 +17,7 @@ use std::sync::Arc;
 /// 按人物标识保存衣物的运动历史。每帧合并处理画面与仅投影的人物。
 #[derive(Default)]
 pub struct Dresser {
+    budget: DrapeBudget,
     states: BTreeMap<u64, Worn>,
 }
 
@@ -41,9 +45,13 @@ impl Dresser {
         facing: Quat,
         frame: &PoseFrame,
     ) -> &Worn {
-        let state = self.states.entry(p.id).or_insert_with(|| Worn::new(item));
+        let target = self.budget.strength(p.feet);
+        let state = self
+            .states
+            .entry(p.id)
+            .or_insert_with(|| Worn::new(item, target));
         if !Arc::ptr_eq(&state.outfit, item) {
-            *state = Worn::new(item);
+            *state = Worn::new(item, target);
         }
         state.present = true;
         let travel = (p.feet - state.feet).as_vec3();
@@ -53,12 +61,19 @@ impl Dresser {
         if dt.is_finite() && dt > 0. {
             state.clock += f64::from(dt);
         }
+        if !continuous && dt != 0. {
+            state.weight = target;
+        }
+        let weight = state.fade(target, dt);
         for (i, joint) in item.joints.iter().enumerate() {
             let parent = state.transform(joint.parent, frame);
             let pivot = joint.pivot * UNIT;
             let at = parent.transform_point3(pivot);
             let mut pose = parent * around(pivot, joint.rotation(state.clock));
-            if let Some(spring) = joint.spring {
+            if let Some(spring) = joint.spring.filter(|_| weight > 0.) {
+                if state.tails.is_empty() {
+                    state.tails = vec![None; item.joints.len()];
+                }
                 let rest = pose.transform_vector3((spring.tip - joint.pivot) * UNIT);
                 let head = facing * at;
                 let goal = head + facing * rest;
@@ -83,7 +98,12 @@ impl Dresser {
                 *tail = Some(next);
                 let to = facing.inverse() * (next.pos - head);
                 let swing = Quat::from_rotation_arc(rest.normalize(), to.normalize());
-                pose = around(at, swing) * pose;
+                let rotation = if weight < 1. {
+                    Quat::IDENTITY.slerp(swing, weight)
+                } else {
+                    swing
+                };
+                pose = around(at, rotation) * pose;
             }
             state.transforms[i] = pose;
         }
@@ -117,19 +137,21 @@ pub(super) struct Worn {
     present: bool,
     clock: f64,
     feet: DVec3,
+    weight: f32,
     transforms: Vec<Affine3A>,
     tails: Vec<Option<Tail>>,
 }
 
 impl Worn {
-    fn new(item: &Arc<Outfit>) -> Self {
+    fn new(item: &Arc<Outfit>, weight: f32) -> Self {
         Self {
             outfit: item.clone(),
             present: false,
             clock: 0.,
             feet: DVec3::ZERO,
             transforms: vec![Affine3A::IDENTITY; item.joints.len()],
-            tails: vec![None; item.joints.len()],
+            weight,
+            tails: Vec::new(),
         }
     }
 

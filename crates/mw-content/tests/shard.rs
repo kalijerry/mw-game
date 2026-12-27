@@ -182,6 +182,17 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 "base:ore_silver",
                 "base:ore_titanium",
                 "base:ore_iridium",
+                "base:ore_reef_crystal",
+                "base:ore_reef_slag",
+                "base:energy_cluster_crystal",
+                "base:energy_cluster_slag",
+                "base:energy_cluster_tundra",
+                "base:ore_root_5",
+                "base:ore_root_6",
+                "base:ore_root_7",
+                "base:ore_root_8",
+                "base:ore_root_9",
+                "base:ore_root_10",
                 "base:ore_root_11",
                 "base:outcrop_bauxite",
                 "base:outcrop_chromium",
@@ -234,10 +245,21 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             .into_iter()
             .map(|e| e.id)
             .filter(|id| {
-                ["base:washed_", "base:concentrate_"]
-                    .iter()
-                    .any(|p| id.starts_with(p))
+                [
+                    "base:washed_",
+                    "base:concentrate_",
+                    "base:sized_",
+                    "base:roasted_",
+                ]
+                .iter()
+                .any(|p| id.starts_with(p))
                     || [
+                        "base:sieve_t2",
+                        "base:shaking_table_t2",
+                        "base:jig_t3",
+                        "base:steam_hammer_t3",
+                        "base:roaster_t3",
+                        "base:granulated_slag",
                         "base:flotation_t3",
                         "base:flotation_reagent",
                         "base:nickel_matte",

@@ -1461,8 +1461,12 @@
       "origin": "region-ore-tables",
       "phase": "first",
       "existing": [
+        "base:ore_root_5",
+        "base:ore_root_6",
         "base:ore_root_7",
         "base:ore_root_8",
+        "base:ore_root_9",
+        "base:ore_root_10",
         "base:ore_root_11"
       ]
     },
@@ -1533,7 +1537,10 @@
       "tier": "4",
       "role": "晶簇浮礁的矿物，随浮礁晶簇生长。",
       "origin": "frontier-islands",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_reef_crystal"
+      ]
     },
     {
       "file": "content",
@@ -1548,7 +1555,10 @@
       "tier": "4",
       "role": "熔渣浮礁的矿物。",
       "origin": "frontier-islands",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_reef_slag"
+      ]
     },
     {
       "file": "content",

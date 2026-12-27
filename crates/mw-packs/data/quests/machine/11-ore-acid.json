@@ -1,0 +1,122 @@
+{
+ "chapters": [
+  {
+   "id": "machine:ore_acid",
+   "title": {
+    "zh": "焙烧制酸",
+    "en": "Roaster gas to acid"
+   },
+   "group": {
+    "zh": "矿物处理",
+    "en": "Ore processing"
+   },
+   "icon": "roasted_zinc",
+   "order": 124
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:flue_copper",
+   "chapter": "machine:ore_acid",
+   "title": {
+    "zh": "收住烟气",
+    "en": "Catch the flue gas"
+   },
+   "desc": {
+    "zh": "焙烧炉的硫落成硫粉。改在化工控制器里通氧焙烧铜精矿，出焙砂的同时接出二氧化硫。",
+    "en": "Roast copper concentrate with oxygen in the chemical reactor to pipe off sulfur dioxide with the calcine."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:roasted_copper",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:flue_zinc",
+   "chapter": "machine:ore_acid",
+   "title": {
+    "zh": "锌精矿焙烧",
+    "en": "Zinc calcine"
+   },
+   "desc": {
+    "zh": "四份锌精矿出四份焙砂和一千毫升二氧化硫，接制酸的催化或两转两吸都行。",
+    "en": "Four zinc concentrate give four calcine and a bucket of sulfur dioxide for either acid route."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:flue_copper"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:roasted_zinc",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:flue_supply",
+   "chapter": "machine:ore_acid",
+   "title": {
+    "zh": "焙砂供货",
+    "en": "Calcine supply"
+   },
+   "desc": {
+    "zh": "焙砂成批交给冶炼班，酸线顺带就有了气源。",
+    "en": "Ship calcine to the smelter crew while the acid line takes the gas."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:flue_zinc"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "roasted_copper",
+     "count": 32
+    },
+    {
+     "type": "submit",
+     "item": "roasted_zinc",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_steel",
+     "count": 8
+    }
+   ],
+   "optional": true,
+   "repeat_ms": 3600000
+  }
+ ]
+}

@@ -121,6 +121,11 @@ pub fn plan_ids() -> Vec<mw_runtime::PackManifest> {
 
 /// 带远行方块的存档：出生点旁是一座远行舱，外加一个没搭舱的控制台。
 pub fn make_save(dir: &Path, freight: bool) -> Result<()> {
+    make_save_with(dir, CONSOLE, freight)
+}
+
+/// 同 [`make_save`]，起航控制台换成 `console`。
+pub fn make_save_with(dir: &Path, console: &str, freight: bool) -> Result<()> {
     let mut blocks = Registry::new();
     mw_worldgen::Palette::register(&mut blocks).map_err(anyhow::Error::msg)?;
     let plan = mw_runtime::PackPlan {
@@ -146,7 +151,7 @@ pub fn make_save(dir: &Path, freight: bool) -> Result<()> {
     for (o, name) in capsule::layout() {
         put(&mut chunk, &blocks, add(AT, coord3(o)), name);
     }
-    put(&mut chunk, &blocks, AT, CONSOLE);
+    put(&mut chunk, &blocks, AT, console);
     put(&mut chunk, &blocks, BARE, CONSOLE);
     if freight {
         put(&mut chunk, &blocks, CHEST, "base:chest");
@@ -185,7 +190,7 @@ pub fn grants() -> Result<AuthorityGrants> {
     }
     std::fs::write(
         &path,
-        format!("revision 1\n{digest} 7 1 0 0 0\nregion 7 edit -1 0 -1 1 7 1\n"),
+        format!("revision 1\n{digest} 7 1 0 0 0\nregion 7 edit -12 0 -12 12 7 12\n"),
     )?;
     let mut g = AuthorityGrants::from_access_file(&path)?.1;
     g.track_position(PlayerId(7), [0.5, 1.0, 0.5]);

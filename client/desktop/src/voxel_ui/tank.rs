@@ -25,6 +25,16 @@ fn fluid_color(key: &str) -> Color {
         "nitric_acid" => 0xd89a5a,
         "spent_acid" => 0x8a7a4a,
         "hydrochloric_acid" => 0xc9d86a,
+        "syngas" => 0x6a6a72,
+        "ammonium_liquor" => 0x9ab0a0,
+        "lime_milk" => 0xe4e2d4,
+        "dichloroethane" => 0xb8c48a,
+        "vinyl_chloride" => 0xa8d0b8,
+        "converter_gas" => 0xc8a838,
+        "phosphoric_acid" => 0xd0b890,
+        "persulfate_liquor" => 0xb0c8d8,
+        "hydrogen_peroxide" => 0xc8e8f8,
+        "shifted_gas" => 0x8fa0b0,
         _ => 0x3aa89a,
     })
 }

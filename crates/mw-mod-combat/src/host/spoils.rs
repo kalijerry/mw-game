@@ -19,7 +19,7 @@ pub fn mob_spoils(kind: &str, id: u64, bones: u32) -> Vec<(&'static str, u32)> {
     if kind == MOB_SHOCKER_KIND {
         out.push((SHOCK_POWDER_ITEM, SHOCK_POWDER_COUNT));
     }
-    // 远程的行者是行者的变种，查同一张表。
+    // 洞穴敌怪直接使用掉落表的基础种类，只有远程行者需要映射。
     let base = if kind == MOB_ARCHER_KIND {
         MOB_WANDERER_KIND
     } else {

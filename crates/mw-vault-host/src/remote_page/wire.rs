@@ -39,7 +39,9 @@ impl RemotePage {
                         w.bytes(d.item.as_bytes())
                             .u64(d.used)
                             .u64(d.cap)
-                            .u32(u32::from(d.fluid));
+                            .u32(u32::from(d.fluid))
+                            .u32(d.priority as u32)
+                            .u32(d.partition.map_or(u32::MAX, |n| n));
                     }
                 }
             }
@@ -77,6 +79,8 @@ impl RemotePage {
                             used: r.u64()?,
                             cap: r.u64()?,
                             fluid: r.u32()? != 0,
+                            priority: r.u32()? as i32 as i8,
+                            partition: Some(r.u32()?).filter(|&n| n != u32::MAX),
                         }))
                     })
                     .collect::<Result<_, String>>()?,

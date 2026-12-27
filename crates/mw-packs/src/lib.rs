@@ -90,7 +90,7 @@ pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 #[cfg(feature = "logistics")]
 pub use logistics::{register_drawer_blocks, register_frequency_chest};
 #[cfg(feature = "machine")]
-pub use machine::register_machine_bodies;
+pub use machine::{grindstone_products, register_machine_bodies, GRINDSTONE};
 #[cfg(feature = "magic")]
 pub use magic_progress::{
     magic_victory_snapshot, magic_warp_view, verify_base_spectra_no_arbitrage,
@@ -196,6 +196,8 @@ pub use site_page::{
     bay_page, compute_page, dock_page, gap_cell, launch_page, lone_page, piece_page, plant_page,
     SWITCH_OFF, SWITCH_ON,
 };
+#[cfg(feature = "machine")]
+pub use site_page::{depot_page, works_page};
 pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
     SiteValue,

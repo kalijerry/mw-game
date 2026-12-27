@@ -1,0 +1,18 @@
+{
+  "names": {
+    "trinket_featherfall_charm": "缓降坠饰",
+    "trinket_magnet_ring_1": "吸取戒指 一级",
+    "trinket_magnet_ring_2": "吸取戒指 二级",
+    "trinket_magnet_ring_3": "吸取戒指 三级",
+    "trinket_miner_ring_1": "掘进戒指 一级",
+    "trinket_miner_ring_2": "掘进戒指 二级",
+    "trinket_miner_ring_3": "掘进戒指 三级",
+    "trinket_night_visor": "夜视头饰",
+    "trinket_swift_belt_1": "疾行腰带 一级",
+    "trinket_swift_belt_2": "疾行腰带 二级",
+    "trinket_swift_belt_3": "疾行腰带 三级"
+  },
+  "retired": [
+    "trinket_night_visor"
+  ]
+}

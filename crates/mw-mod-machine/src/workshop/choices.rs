@@ -1,11 +1,13 @@
 //! 稀疏配方倒排表。任一有物品输入的配方只有首项有货才可能成立。
 //! 每个桶按原表顺序构建；跨桶仍选全局序号最小的可用配方。
+use super::precision::Precision;
 use super::{Content, Machine, Recipe, AUTO_BATCHES};
+use mw_machine::MachineView;
 use mw_world::BlockId;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default, PartialEq, Eq)]
-pub(super) struct Choices(BTreeMap<BlockId, Station>);
+pub(super) struct Choices(BTreeMap<BlockId, Station>, Precision);
 
 #[derive(Default, PartialEq, Eq)]
 struct Station {
@@ -58,6 +60,12 @@ impl Choices {
         choices
     }
 
+    /// 带上分级产品表。
+    pub(crate) fn graded(mut self, precision: Precision) -> Self {
+        self.1 = precision;
+        self
+    }
+
     /// 机器所在方块上，以 `item` 为首料时自动加工会选的配方：有默认配方取默认，否则取表里第一条。
     /// `open` 是已研究完成的配方。
     pub(crate) fn default_for(&self, m: &Machine, item: u32, open: &BTreeSet<u32>) -> Option<u32> {
@@ -76,7 +84,8 @@ impl Choices {
     }
 
     pub(crate) fn order(&self, m: &Machine, open: &BTreeSet<u32>) -> Option<(Recipe, u64)> {
-        self.0.get(&m.recipe_block()?)?.select(m, open)
+        let (recipe, n) = self.0.get(&m.recipe_block()?)?.select(m, open)?;
+        Some((self.1.apply(recipe, m.tier()), n))
     }
 
     /// 诊断时可考虑的配方：指定的那条可以是任意一条，自动时不含被默认配方盖住的。

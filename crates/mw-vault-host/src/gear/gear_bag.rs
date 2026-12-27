@@ -23,6 +23,16 @@ impl VaultNet {
                 let stack = disk_stack(items, self.racks().disk(pos, usize::from(*bay))?)?;
                 out.give.push(Carried::of(items, stack));
             }
+            GearOp::DiskPriority { bay } => {
+                self.racks().disk(pos, usize::from(*bay))?;
+            }
+            GearOp::DiskPartition { bay } => {
+                let disk = self.racks().disk(pos, usize::from(*bay))?;
+                // 空盘没有可指定的内容。
+                if disk.whitelist.is_none() && disk.used() == 0 {
+                    return None;
+                }
+            }
             GearOp::BulkLock { item } => {
                 if let Some(name) = item {
                     items.id(name)?;
@@ -94,6 +104,8 @@ impl VaultNet {
                     .is_some_and(|d| self.racks().insert(pos, bay, d).is_ok())
             }
             GearOp::RackEject { bay } => self.racks().eject(pos, usize::from(*bay)).is_some(),
+            GearOp::DiskPriority { bay } => self.cycle_priority(pos, usize::from(*bay)),
+            GearOp::DiskPartition { bay } => self.toggle_partition(pos, usize::from(*bay)),
             GearOp::BulkLock { item } => {
                 let key = item.as_deref().map(|name| items.id(name).map(|i| i.0));
                 key != Some(None) && self.bulk_lock(pos, key.flatten())

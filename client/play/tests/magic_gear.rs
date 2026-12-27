@@ -56,3 +56,37 @@ fn the_magnet_charm_is_infused_and_pulls_when_worn() {
     let charm = mw_gear::tools_accessory_slots::trinket("base:charm_magnet").unwrap();
     assert_eq!(charm.value, 3);
 }
+
+#[test]
+fn gloves_modules_and_focuses_are_obtainable_and_do_something() {
+    use mw_gear::magic_fiber_weaving_equipment::{can_install, WORK_MODULES};
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    let made = |key: &str| {
+        let recipe = recipes
+            .all()
+            .iter()
+            .any(|r| items.get(r.output.item).key == key);
+        recipe || !book.of(key).is_empty()
+    };
+    for tier in 1..=3 {
+        let key = format!("work_gloves_t{tier}");
+        assert!(made(&key), "{key} 做不出");
+        let worn = mw_gear::tools_accessory_slots::trinket(&format!("base:{key}")).unwrap();
+        assert_eq!(worn.value, 10 * tier);
+    }
+    for key in [
+        "module_pace",
+        "module_speed",
+        "module_range",
+        "module_spring",
+        "module_tread",
+    ] {
+        assert!(made(key), "{key} 做不出");
+        assert!(WORK_MODULES.iter().any(|m| m.0 == key));
+        assert!(can_install(&[], key), "{key} 装不上");
+    }
+    for key in ["module_blank", "wand_focus_swap", "wand_focus_fill"] {
+        assert!(made(key), "{key} 做不出");
+    }
+}

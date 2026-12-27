@@ -47,3 +47,23 @@ pub fn plant_steps() -> impl Iterator<Item = PlantStep> {
             outputs: s.outputs,
         })
 }
+
+/// 厂房类型编号对应的类型名。
+pub(crate) fn plant_name(hall: usize) -> Option<&'static str> {
+    PLANTS.get(hall).map(|p| p.name)
+}
+
+/// 全部厂房类型名。
+pub fn plant_names() -> impl Iterator<Item = &'static str> {
+    PLANTS.iter().map(|p| p.name)
+}
+
+/// 这种厂房有没有哪道工序产出这种货，名字不带 `base:`。
+pub fn plant_makes(name: &str, key: &str) -> bool {
+    let steps = PLANTS.iter().filter(|p| p.name == name);
+    let mut made = steps.flat_map(|p| p.steps);
+    made.any(|s| {
+        let out = s.outputs.iter().chain(s.fluids_out);
+        out.clone().any(|&(k, _)| k == key)
+    })
+}

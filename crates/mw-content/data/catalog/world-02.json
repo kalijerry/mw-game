@@ -1461,7 +1461,12 @@
       "tier": "4",
       "role": "固定世界方块，容量 C 与恢复速率 r 由数据给出，不永久损坏。",
       "origin": "frontier-islands",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:energy_cluster_crystal",
+        "base:energy_cluster_slag",
+        "base:energy_cluster_tundra"
+      ]
     },
     {
       "file": "content",

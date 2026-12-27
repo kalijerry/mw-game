@@ -5,6 +5,7 @@ mod choices;
 mod diagnose;
 mod haste;
 mod overview;
+mod precision;
 mod regions;
 mod researched;
 mod share;
@@ -83,6 +84,10 @@ impl Workshop {
             &auto_marks::manual_ids(recipes),
             &research.all(),
         );
+        let choices = choices.graded(precision::Precision::new(
+            &items,
+            mw_content::precision::GRADED,
+        ));
         let choices = share::shared(choices);
         let selector = researched::selector(&choices, &research);
         Ok(Self {

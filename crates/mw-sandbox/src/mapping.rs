@@ -62,9 +62,8 @@ pub const RENAMED: [(&str, &str, bool); 41] = [
 ///
 /// 各地貌带的地表只是换了外观的泥土，挖下来都归成泥土：走几个地方就攒十来种只差颜色的土，
 /// 一种占一格，背包很快就满。
-pub const DROP_OVERRIDES: [(&str, &str); 16] = [
+pub const DROP_OVERRIDES: [(&str, &str); 15] = [
     ("base:stone", "cobble"),
-    ("base:specialty_red_crystal", "red_crystal"),
     ("base:biome_surface_lavender", "dirt"),
     ("base:biome_surface_blossom", "dirt"),
     ("base:biome_surface_redwood", "dirt"),
@@ -136,6 +135,7 @@ pub const WILD_SEEDS: [&str; 32] = [
 
 /// 拆 `pos` 处的方块时在固定掉落之外再给的物品名。
 ///
+/// 深处的金属矿另带一份本区伴生，见 [`crate::deposit`]。
 /// 约八分之一的草丛藏着一粒种子，是农耕的第一份种子来源：一半是小麦，另一半在
 /// 其他露天作物里按坐标挑一种。由坐标决定，
 /// 单机与服务端一致，重放不变；草本身放不回去，刷不出第二粒。
@@ -144,6 +144,9 @@ pub const WILD_SEEDS: [&str; 32] = [
 pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<&'static str> {
     if is_no_drop(block) {
         return None;
+    }
+    if let Some(extra) = crate::deposit::rich_extra(block, pos) {
+        return items.id(extra).map(|_| extra);
     }
     const SEED: &str = "seed_wheat";
     let (item, mask) = if SEED_GRASS.contains(&block) {
@@ -180,6 +183,9 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<
 ///
 /// 先查 [`RENAMED`]，再查 [`crate::mapping_ores`]，否则取 `base:` 后的名字（去掉 `_ready`、`_lit` 发光后缀）；物品表里没有该物品则返回 `None`。
 pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
+    let block = block
+        .strip_suffix(crate::deposit::PLACED_SUFFIX)
+        .unwrap_or(block);
     if !block.starts_with("base:") && items.id(block).is_some() {
         return Some(block.to_owned());
     }

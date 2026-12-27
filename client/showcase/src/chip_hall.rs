@@ -1,12 +1,13 @@
 //! 芯片厂房样板：设备都是真实大小，人在中间的过道里走。北排从西到东是单晶炉、线切割机、清洗台、注入机，
-//! 南排从东到西是扩散炉、光刻机、刻蚀机组，料走一圈就从沙变成裸片。
-//! 西边供沙、氢气、蒸馏水和氧气，东边收裸片。用电超过一座创造电源，所以接四路电。
+//! 南排从东到西是扩散炉、光刻机、刻蚀机组，料走一圈就从多晶硅变成裸片。
+//! 西边供多晶硅、掩模基板、氢气、蒸馏水和氧气，东边收裸片。用电超过一座创造电源，所以接四路电。
 
 use crate::running_hall::{Cell, Sample};
 use mw_world::BlockPos;
 
-/// 供料：沙的抽屉柜，三只罐。
+/// 供料：多晶硅和掩模基板的抽屉柜，三只罐。
 const SAND: Cell = [-4, 1, 2];
+const MASKS: Cell = [-4, 1, 14];
 const HYDROGEN: Cell = [-4, 1, 4];
 const WATER: Cell = [-4, 1, 6];
 const OXYGEN: Cell = [-4, 1, 8];
@@ -16,7 +17,7 @@ const CHIPS: Cell = [67, 1, 12];
 pub const SAMPLE: Sample = Sample {
     id: "chip-hall",
     name: "芯片厂房",
-    title: "真实大小的芯片厂房，沙从西边进，绕一圈变成裸片出来",
+    title: "真实大小的芯片厂房，多晶硅从西边进，绕一圈变成裸片出来",
     origin: BlockPos::new(470, 64, 100),
     print: "chip_hall",
     parts: &[
@@ -24,6 +25,10 @@ pub const SAMPLE: Sample = Sample {
         ([-3, 1, 2], "pipe_t0"),
         ([-2, 1, 2], "pipe_t0"),
         ([-1, 1, 2], "pipe_t0"),
+        (MASKS, "drawer_1"),
+        ([-3, 1, 14], "pipe_t0"),
+        ([-2, 1, 14], "pipe_t0"),
+        ([-1, 1, 14], "pipe_t0"),
         (HYDROGEN, "tank_t2"),
         ([-3, 1, 4], "fluid_pipe_t0"),
         ([-2, 1, 4], "fluid_pipe_t0"),
@@ -54,11 +59,14 @@ pub const SAMPLE: Sample = Sample {
     ],
     yard: crate::chip_yard::YARD,
     parked: &[],
-    arrows: &[([-3, 1, 2], [-2, 1, 2]), ([65, 1, 12], [66, 1, 12])],
-    goods: &[(SAND, "sand", 2_048)],
+    arrows: &[
+        ([-3, 1, 2], [-2, 1, 2]),
+        ([-3, 1, 14], [-2, 1, 14]),
+        ([65, 1, 12], [66, 1, 12])],
+    goods: &[(SAND, "polysilicon", 2_048), (MASKS, "mask_blank", 2_048)],
     fluids: &[
         (HYDROGEN, "hydrogen", 80_000),
-        (WATER, "distilled_water", 80_000),
+        (WATER, "distilled_water", 96_000),
         (OXYGEN, "oxygen", 80_000),
     ],
     product: (CHIPS, "chip_g2"),

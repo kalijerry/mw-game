@@ -104,6 +104,14 @@ impl Fleet {
         self.helms = helms;
     }
 
+    /// 驾驶员是不是正给着油门或升降。
+    #[must_use]
+    pub fn powered(&self, key: SpaceKey) -> bool {
+        self.live(key)
+            .and_then(|id| self.physics.memory(id))
+            .is_some_and(|m| m.controls.throttle != 0.0 || m.controls.lift != 0.0)
+    }
+
     /// 电动机分到所需电量的几成；没有电动机或没在出力时没有。
     #[must_use]
     pub fn motor_share(&self, key: SpaceKey) -> Option<f32> {

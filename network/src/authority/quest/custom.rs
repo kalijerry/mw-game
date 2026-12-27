@@ -66,6 +66,7 @@ impl QuestHost {
 
     fn publish(&mut self, book: Book) {
         self.revision = fingerprint(&book);
+        self.made.watch(&book);
         self.book = book;
     }
 

@@ -1,0 +1,9 @@
+{"items": [
+  {"key": "sheet_polyethylene", "name": "聚乙烯绝缘片", "category": "material", "max_stack": 64, "color": 15263452},
+  {"key": "tube_polypropylene", "name": "聚丙烯耐蚀管", "category": "material", "max_stack": 64, "color": 8370352},
+  {"key": "pane_polycarbonate", "name": "聚碳酸酯透明板", "category": "material", "max_stack": 64, "color": 12575726},
+  {"key": "epoxy_resin", "name": "环氧树脂", "category": "material", "max_stack": 64, "color": 13211196},
+  {"key": "glass_fiber", "name": "玻璃纤维", "category": "material", "max_stack": 64, "color": 14215396},
+  {"key": "glass_fiber_sheet", "name": "玻纤板", "category": "material", "max_stack": 64, "color": 10273960},
+  {"key": "polyimide_film", "name": "耐热膜", "category": "material", "max_stack": 64, "color": 13666862}
+]}

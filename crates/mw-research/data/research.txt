@@ -32,7 +32,7 @@ research.magnet6 | 聚变磁体省钨 | 140000 | fusion_magnet_t6 | research.por
 research.foundry6 | 铸造控制器省钨 | 180000 | foundry_controller_t6 | research.chem6 | recipe.shardm_lab_foundry6 | 6
 research.w_tube | 钨板卷管 | 160000 | tube_tungsten | research.w_wire | recipe.shardm_lab_w_tube | 6
 research.ti_tube | 钛板卷管 | 90000 | tube_titanium | research.ti_gear | recipe.shardm_lab_ti_tube | 6
-research.beam6 | 束能腔控制器省钨 | 200000 | beam_controller_t6 | research.board5 | recipe.shardm_lab_beam6 | 6
+research.beam6 | 组件线控制器省钨 | 200000 | component_line_controller_t6 | research.board5 | recipe.shardm_lab_beam6 | 6
 research.cable6 | 钨芯电缆 | 240000 | cable_t6 | research.cable5 | recipe.shardm_lab_cable6 | 6
 research.actuator6 | 钨执行件省料 | 220000 | actuator_t6 | research.actuator5 | recipe.shardm_lab_actuator6 | 6
 research.cell6 | 阵列单元省钨 | 180000 | array_cell_t6 | research.cell5 | recipe.shardm_lab_cell6 | 6
@@ -57,4 +57,4 @@ research.cell7 | 阵列单元省铂 | 700000 | array_cell_t7 | research.cell6 | 
 research.bus7 | 三级母线省铂 | 800000 | busbar_t7 | research.bus6 | recipe.shardm_lab_bus7 | 7
 research.relay7 | 中继塔省铂 | 900000 | busbar_relay_t7 | research.bus7 | recipe.shardm_lab_relay7 | 7
 research.line7 | 装配线控制器省铂 | 1000000 | assembly_line_controller_t7 | research.pt_gear | recipe.shardm_lab_line7 | 7
-research.beam7 | 束能腔控制器省铂 | 1200000 | beam_controller_t7 | research.pt_tube | recipe.shardm_lab_beam7 | 7
+research.beam7 | 组件线控制器省铂 | 1200000 | component_line_controller_t7 | research.pt_tube | recipe.shardm_lab_beam7 | 7

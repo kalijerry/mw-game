@@ -33,9 +33,13 @@ mod remote_plan;
 mod sides;
 mod signal_port;
 mod stock;
+mod supply;
 mod suspects;
 pub mod tools;
 mod web_view;
+mod works;
+
+pub use supply::{Depot, SupplyOp};
 pub use web_view::WebTerminal;
 
 pub use bulk::BulkView;
@@ -65,7 +69,7 @@ pub use order::{OrderState, OrderView, PlanRow, PlanView};
 pub use pocket::{
     distance_squared, in_reach_of_point, POCKET_CHARGE, POCKET_ITEM, POCKET_RADIUS, POINT_BLOCK,
 };
-pub use ports::{PortUse, PORT_BATCH, PORT_PERIOD_MS};
+pub use ports::{PortUse, PORT_BATCH, PORT_CATCH_UP_MS, PORT_PERIOD_MS};
 pub use providers::{CardView, ProviderView};
 pub use region::{
     region_apply, region_plan, region_tier, RegionDone, RegionError, RegionPlan, REGION_ENTRY,

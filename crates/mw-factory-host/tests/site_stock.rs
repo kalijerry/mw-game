@@ -1,5 +1,5 @@
 //! 站点出货盘：站点做出的东西推进后进盘；窗口取出走工厂的取出差量，管线也能抽走；拆方块时掉落。
-//! 期望值手算：站点开局有 10 件生鱼，盘里取 4 件后剩 6，接上管线后 6 件全部进箱子。
+//! 站点开局有 10 件生鱼，允许导入口收货时先取 4 件，余下的经管线进箱子。
 
 use mw_factory_host::{FactoryState, SiteBinding};
 use mw_mod_logistics::site::Containers;
@@ -72,6 +72,15 @@ fn at(x: Coord) -> BlockPos {
 
 #[test]
 fn produce_lands_in_the_tray_and_pipes_drain_it() {
+    drain(false, 10);
+}
+
+#[test]
+fn port_takes_only_accepted_goods_and_pipes_drain_the_remainder() {
+    drain(true, 6);
+}
+
+fn drain(ports: bool, remaining: u32) {
     let mut reg = Registry::new();
     mw_machine::register_machine_blocks(&mut reg).unwrap();
     mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
@@ -93,7 +102,11 @@ fn produce_lands_in_the_tray_and_pipes_drain_it() {
     };
     state.install_sites(&modules, &[binding], &reg).unwrap();
     let sites = state.sites.as_mut().unwrap();
-    sites.watch_stock::<CrateView>(Crate::ID);
+    if ports {
+        sites.watch_port_stock::<CrateView>(Crate::ID);
+    } else {
+        sites.watch_stock::<CrateView>(Crate::ID);
+    }
     let mut world = World::new();
     world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
     world.drain_events();
@@ -110,6 +123,12 @@ fn produce_lands_in_the_tray_and_pipes_drain_it() {
     put(&mut world, 0, "test:crate");
     step(&mut state, &mut world, &mut chests);
     assert_eq!(state.site_tray(at(0)), vec![("fish_raw".into(), 10)]);
+    assert_eq!(!state.port_tray(&world, at(0)).is_empty(), ports);
+    state.ship_to_port(&world, at(0), |key, count| {
+        assert_eq!((key, count), ("fish_raw", 10));
+        4
+    });
+    assert_eq!(state.site_tray(at(0)), vec![("fish_raw".into(), remaining)]);
     put(&mut world, 1, "base:pipe_t0");
     put(&mut world, 2, "base:chest");
     let events = world.drain_events();
@@ -121,7 +140,7 @@ fn produce_lands_in_the_tray_and_pipes_drain_it() {
     assert!(state.site_tray(at(0)).is_empty());
     let chest = chests.chest_at(&world, at(2)).unwrap();
     let id = state.industry.items().id("fish_raw").unwrap().0;
-    assert_eq!(chest.read().unwrap().count_of(id), 10);
+    assert_eq!(chest.read().unwrap().count_of(id), remaining);
     // 拆掉站点：还没出货的料掉出来。
     world.set_block(at(0), AIR);
     let dropped = step(&mut state, &mut world, &mut chests);

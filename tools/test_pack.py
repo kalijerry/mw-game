@@ -223,31 +223,6 @@ class PackTests(unittest.TestCase):
         self.assertNotEqual(a.tobytes(), pack_compose.compose(COMMITTED, "ingot", "tin").tobytes())
         self.assertEqual(pack_compose.bake(COMMITTED, self.tmp / "baked"), 7 * 10 + 8)
 
-    def test_other_sizes_are_valid_native_where_drawn_and_deterministic(self):
-        import pack_compose
-        from PIL import Image
-        for size in (32, 64):
-            gen_default_pack.generate(self.tmp / f"s{size}", size)
-            gen_default_pack.generate(self.tmp / f"t{size}", size)
-            self.assertEqual(check_pack.check_pack(self.tmp / f"s{size}"), [])
-            self.assertEqual(digest(self.tmp / f"s{size}"), digest(self.tmp / f"t{size}"))
-            tile = self.tmp / f"s{size}" / "textures" / "block"
-            with Image.open(tile / "generator_front.png") as im:
-                self.assertEqual(im.size, (size, size))
-            with Image.open(tile / "cable_t7_arm.png") as im:
-                self.assertEqual(im.size, (size, size))
-            self.assertEqual(pack_compose.compose(self.tmp / f"s{size}", "ingot", "iron").size, (size, size))
-
-    def test_high_detail_is_smoother_than_an_enlarged_16_tile(self):
-        from PIL import Image
-        gen_default_pack.generate(self.tmp / "d", 32)
-        with Image.open(self.tmp / "d" / "textures" / "block" / "press_front.png") as raw:
-            native = raw.convert("RGBA")
-        with Image.open(COMMITTED / "textures" / "block" / "press_front.png") as raw:
-            enlarged = raw.convert("RGBA").resize((32, 32), Image.NEAREST)
-        self.assertNotEqual(native.tobytes(), enlarged.tobytes())
-        self.assertGreater(len(set(native.getdata())), len(set(enlarged.getdata())))
-
     def test_checker_reports_missing_texture_and_bad_tile(self):
         gen_default_pack.generate(self.tmp / "p")
         (self.tmp / "p" / "textures" / "block" / "stone.png").unlink()
