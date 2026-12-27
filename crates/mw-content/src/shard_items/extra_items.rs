@@ -2,6 +2,8 @@
 //!
 //! 它们没有对应的分片条目，所以不从分片读，而是在这里追加到物品表尾部；物品表里已有同名物品则不重复追加。
 
+mod smart;
+
 use std::collections::BTreeSet;
 
 use serde_json::Value;
@@ -58,15 +60,19 @@ pub(super) fn push_extra_items(
     }
     push_refine_items(items, shell_keys, is_known);
     electric_items::push_electric_items(items, shell_keys, is_known);
-    // 钨处理线的两种中间料。
-    for (key, name, color) in [
+    // 钨处理线和总装线。
+    for (key, name, color, icon) in [
         ("tungsten_concentrate", "钨精矿", 0x5A_5F_55),
         ("tungsten_oxide", "钨氧粉", 0xC9_B4_3C),
-    ] {
+    ]
+    .into_iter()
+    .map(|(key, name, color)| (key, name, color, key))
+    .chain(smart::MATERIALS.iter().copied())
+    {
         if !is_known(key) && shell_keys.insert(key.to_owned()) {
             items.push(
                 serde_json::json!({"key": key, "name": name, "category": "material",
-                "max_stack": super::DEFAULT_STACK, "color": color}),
+                "max_stack": super::DEFAULT_STACK, "color": color, "icon": icon}),
             );
         }
     }

@@ -14,11 +14,10 @@ impl VoxelGame {
         dt: f32,
         mut survival: Option<&mut Survival<'_>>,
     ) -> (FrameOutput, bool) {
-        self.times.begin();
-        // 死着时输入全部作废，只保留视角转动，与单机一致。
-        let mut input = self.ride(self.gate_input(*input), dt);
+        let mut input = self.ride(self.gate_input(*input), dt); // 死着时只保留视角转动
         let mut notes = std::mem::take(&mut self.life.pending_notices);
         input = self.remote_drive(input, dt, survival.as_deref_mut(), &mut notes);
+        self.times.finish_part("vehicles");
         let mut hand = Hand::Main;
         let held = match survival.as_deref_mut() {
             Some(s) => {
@@ -65,7 +64,9 @@ impl VoxelGame {
         self.note_remote_magnet(survival.as_deref());
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
+        self.times.finish_part("input");
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
+        self.times.finish_part("player");
         self.carry_remote_drops();
         self.aim_at_home(&mut out);
         // 选区权杖点掉的这一下，不再挖、放、开窗。
@@ -76,15 +77,13 @@ impl VoxelGame {
         }
         let held_by = survival.as_deref();
         let pre_break = self.remote_mine(&mut out.mining, out.target, &input, held_by, &mut notes);
-        // 移动由本机走、服务端核对位姿，升降台与弹跳垫在这里起作用。
-        self.tick_lift(&out.report);
+        self.tick_lift(&out.report); // 升降台与弹跳垫
         if let Some(landing) = out.report.landed {
             self.bounce_on_pad(&landing);
         }
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
-        // 框选与蓝图：排活儿，够得着的当场做。
-        self.run_build(&out, survival.as_deref_mut(), &mut notes);
+        self.run_build(&out, survival.as_deref_mut(), &mut notes); // 框选与蓝图
         #[cfg(feature = "factory")]
         self.run_remote_jobs((dt.max(0.) * 1000.) as u32);
         // 喂到工作犬或照料牲畜上的这次按键不再开门、开窗或放方块。
@@ -125,8 +124,8 @@ impl VoxelGame {
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))
                 if self.pick_remote_chip(BlockPos::new(c.x, c.y, c.z), &mut notes));
-        // 门铃没有状态：本机先响，再告诉服务端让附近的人听到。
         let rang = match out.action {
+            // 门铃本机先响
             Some(UseAction::Use(c)) if !used => {
                 let rang = self.use_utility(BlockPos::new(c.x, c.y, c.z), &mut notes);
                 if rang {
@@ -225,7 +224,9 @@ impl VoxelGame {
                 placed = Some(pos);
             }
         }
+        self.times.finish_part("edit");
         let update = self.stream_around(&out.camera);
+        self.times.finish_part("streamer");
         let events = self.dim.streamer.world_mut().drain_events();
         // 联机没有本地工厂：成形结构由收到的方块在本地认出，外壳同样合并成整板。
         #[cfg(feature = "factory")]
@@ -233,8 +234,10 @@ impl VoxelGame {
             let touched = models.on_remote_events(self.dim.streamer.world(), &events);
             self.dim.streamer.remesh(touched);
         }
+        self.times.finish_part("structures");
         self.note_rigs(&events);
         self.feed.publish(events);
+        self.times.finish_part("rigs");
         let name = self.holding_name(survival.as_deref(), held);
         self.sync_look(survival.as_deref(), held);
         let alpha = self
@@ -291,6 +294,7 @@ impl VoxelGame {
             fx_events,
         };
         self.show_opened(&mut shown);
+        self.times.finish_part("actors");
         (shown, true)
     }
 }

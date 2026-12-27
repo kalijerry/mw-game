@@ -38,6 +38,7 @@ TWINE = ramp("#6e1a1a", "#9c2824", "#c83c30", "#e65e48")
 ORES = {
     "bauxite": (RAMPS["copper"], 721),
     "chromium": (RAMPS["zinc"], 723),
+    "fluorite": (ramp("#3a2460", "#553888", "#7a58b4", "#a488d8", "#d4c0f8"), 741),
     "clay": (ramp("#6a5a64", "#8a7884", "#a896a2", "#c4b4be", "#ded2d8"), 725),
     "tungsten": (RAMPS["lead"], 729),
     "uranium": (ramp("#2a5a1c", "#418a24", "#62b832", "#92e052", "#ccff94"), 727),
