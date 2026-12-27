@@ -30,6 +30,7 @@ pub mod goals_factory;
 pub mod hands;
 mod head_start;
 pub mod know;
+mod ledge;
 mod link;
 pub mod machine;
 pub mod make;

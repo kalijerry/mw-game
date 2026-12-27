@@ -27,6 +27,9 @@ pub fn click_left(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mut
             return;
         }
     }
+    if reg.install_tool_part(slot, cursor) {
+        return;
+    }
     match (cursor.0, *slot) {
         (None, s) => {
             *slot = None;

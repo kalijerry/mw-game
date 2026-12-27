@@ -14,6 +14,9 @@ pub struct Tier1 {
     /// Blocks that count as flowing liquid for terrain-driven generators.
     #[serde(default)]
     pub liquids: Vec<String>,
+    /// Blocks a geothermal well draws heat from.
+    #[serde(default)]
+    pub heat_sources: Vec<String>,
     #[serde(default)]
     pub fluid_generators: Vec<FluidGeneratorDef>,
     #[serde(default)]
@@ -79,6 +82,9 @@ pub struct FluidGeneratorDef {
 pub struct ReagentDef {
     pub fluid: String,
     pub permille: u64,
+    /// A product only: drop what the tank cannot take instead of stopping.
+    #[serde(default)]
+    pub vent: bool,
 }
 
 /// A block that joins cables of `high_tier` and the tier below.

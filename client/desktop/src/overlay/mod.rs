@@ -30,6 +30,7 @@ mod debug_draw;
 pub mod dial;
 mod dial_draw;
 mod dimension;
+mod edition_victory;
 mod exec;
 mod exec_boxlist;
 mod exec_edit;

@@ -1,4 +1,4 @@
-//! 导出本局装配好的物品、来源、配方和工序，供 `tools/content_volume.py` 统计体量。
+//! 导出本局装配好的物品、来源、配方和工序，供 `tools/volume_stats.py` 统计体量。
 //! cd client && cargo run --locked -p mw-play --features factory --example content_volume > /tmp/volume.tsv
 //!
 //! 每行以制表符分列：
@@ -31,7 +31,7 @@ fn main() {
     for f in stations.fluids() {
         println!(
             "step\t{}\t{}\t{}\t{}\t{}",
-            f.station,
+            stations.worker(f).unwrap_or(&f.station),
             keys(&f.items_in),
             keys(&f.fluids_in),
             keys(&f.items_out),
@@ -50,6 +50,14 @@ fn main() {
             names(s.outputs)
         );
     }
+    let (parts, feeds, plasma) = mw_content::survival::PLASMA_STEP;
+    println!(
+        "step\t{}\t{}\t{}\t\t{}",
+        parts[0],
+        parts.join(","),
+        feeds.join(","),
+        plasma.join(",")
+    );
 }
 
 #[cfg(feature = "factory")]

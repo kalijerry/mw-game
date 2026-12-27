@@ -120,8 +120,8 @@
     "en": "Home stews"
    },
    "desc": {
-    "zh": "任意炖菜合计，菜加肉或蛋即可。",
-    "en": "Any stews: a vegetable plus meat or egg."
+    "zh": "交十二份任意炖菜，菜加肉或蛋即可，换来厨房下一步的料。",
+    "en": "Hand in twelve stews of any kind for the next kitchen supplies."
    },
    "pos": [
     2,
@@ -134,7 +134,7 @@
    ],
    "tasks": [
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "dish_stew_berry_meat",
       "dish_stew_berry_egg",
@@ -174,8 +174,8 @@
     "en": "Soups"
    },
    "desc": {
-    "zh": "任意汤合计。",
-    "en": "Any soups count."
+    "zh": "任意热汤合计八份，是蔬果类增益和长桌储备的起步。",
+    "en": "Eight soups of any kind, the start of your produce meals and pantry."
    },
    "pos": [
     2,
@@ -369,8 +369,8 @@
     "en": "From the oven"
    },
    "desc": {
-    "zh": "任意烤饼、薄饼、派或肉串合计。",
-    "en": "Any flatcake, pie or skewer counts."
+    "zh": "交十六份任意烤饼、薄饼、派或肉串，验证烤炉产能。",
+    "en": "Hand in sixteen baked goods, pies or skewers to prove your oven."
    },
    "pos": [
     2,
@@ -382,7 +382,7 @@
    ],
    "tasks": [
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "dish_bake_wheat",
       "dish_bake_wheat_berry",
@@ -439,8 +439,8 @@
     "en": "Cakes and biscuits"
    },
    "desc": {
-    "zh": "任意蛋糕或饼干合计。糖来自枫糖浆或甜蜜蜂巢。",
-    "en": "Any cake or biscuit. Sugar comes from syrup or sweet combs."
+    "zh": "交八份任意蛋糕或饼干，糖来自枫糖浆或甜蜜蜂巢。",
+    "en": "Hand in eight cakes or cookies; sugar comes from syrup or sweet comb."
    },
    "pos": [
     2,
@@ -453,7 +453,7 @@
    ],
    "tasks": [
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "dish_cake_plain",
       "dish_cake_berry",
@@ -514,8 +514,8 @@
     "en": "A steamer full"
    },
    "desc": {
-    "zh": "任意蒸点合计。",
-    "en": "Any steamed buns count."
+    "zh": "蒸笼出馒头和肉包，接下来凑进长桌储备。",
+    "en": "Steam buns and filled buns, then stock them in the pantry."
    },
    "pos": [
     3,
@@ -810,8 +810,8 @@
     "en": "Press"
    },
    "desc": {
-    "zh": "做蜜饯和糖果。",
-    "en": "For candied fruit and sweets."
+    "zh": "压榨器能做蜜饯和糖果，让富余的水果能长期存放。",
+    "en": "The juicer makes candied fruit and sweets from surplus fruit."
    },
    "pos": [
     1,
@@ -989,8 +989,8 @@
     "en": "Pickles"
    },
    "desc": {
-    "zh": "菜多了腌起来。",
-    "en": "Pickle surplus vegetables."
+    "zh": "把富余的菜腌起来交货，换来的料继续扩厨房。",
+    "en": "Pickle surplus vegetables and hand them in for kitchen supplies."
    },
    "pos": [
     2,
@@ -1002,7 +1002,7 @@
    ],
    "tasks": [
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "dish_pickle_cucumber",
       "dish_pickle_cabbage",
@@ -1028,8 +1028,8 @@
     "en": "Frozen treats"
    },
    "desc": {
-    "zh": "奶和果做的冻品。",
-    "en": "Iced treats from milk and fruit."
+    "zh": "用冰盒把奶和果做成冻品，下一步凑进多样宴席。",
+    "en": "Make iced treats from milk and fruit, then add them to the feast."
    },
    "pos": [
     2,
@@ -1067,8 +1067,8 @@
     "en": "Brewing"
    },
    "desc": {
-    "zh": "葡萄、啤酒花、蜂蜜都能下坛。",
-    "en": "Grapes, hops or honey go in the jar."
+    "zh": "交八份任意酿酒，葡萄、啤酒花、蜂蜜都能下坛。",
+    "en": "Hand in eight brews; grapes, hops and honey all go in the jar."
    },
    "pos": [
     2,
@@ -1080,7 +1080,7 @@
    ],
    "tasks": [
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "dish_brew_grape",
       "dish_brew_hops",
@@ -1107,8 +1107,8 @@
     "en": "Hot drinks"
    },
    "desc": {
-    "zh": "茶、咖啡和可可。",
-    "en": "Tea, coffee and cocoa."
+    "zh": "用陶锅煮茶、咖啡和可可，下一步凑酒水热饮。",
+    "en": "Brew tea, coffee or cocoa on the way to the drinks goal."
    },
    "pos": [
     2,
@@ -1552,8 +1552,8 @@
     "en": "Varied feast"
    },
    "desc": {
-    "zh": "炖、炒、糕点、凉菜、酒水各四份。支线的回报是长效增益菜肴。",
-    "en": "Four each of stew, pan, bakery, cold and drink. The payoff is long-lasting food buffs."
+    "zh": "办一场宴席：炖、炒、糕点、凉菜、酒水各交四份。",
+    "en": "Deliver a feast: four each of stews, stir-fries, pastries, cold dishes and drinks."
    },
    "pos": [
     3,
@@ -1568,7 +1568,7 @@
    ],
    "tasks": [
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "dish_stew_berry_meat",
       "dish_stew_berry_egg",
@@ -1592,7 +1592,7 @@
      "count": 4
     },
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "dish_rice_egg_leek",
       "dish_rice_meat",
@@ -1610,7 +1610,7 @@
      "count": 4
     },
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "dish_cake_plain",
       "dish_cake_berry",
@@ -1623,7 +1623,7 @@
      "count": 4
     },
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "dish_salad_berry_fruit",
       "dish_salad_citrus_nut",
@@ -1648,7 +1648,7 @@
      "count": 4
     },
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "dish_brew_hops",
       "dish_brew_honey",
@@ -1712,6 +1712,14 @@
       "produce_barley"
      ],
      "count": 128
+    },
+    {
+     "type": "place",
+     "block": [
+      "greenhouse_t3",
+      "greenhouse_t4"
+     ],
+     "count": 1
     }
    ],
    "rewards": [
@@ -1861,6 +1869,195 @@
      "item": "flour_wheat",
      "count": 8
     }
+   ]
+  },
+  {
+   "id": "light:k_hub",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "灶台装炊具",
+    "en": "Fit out the stove"
+   },
+   "desc": {
+    "zh": "刀板和陶锅存进灶台，灶台上就能按页面做菜。",
+    "en": "Store a board and a clay pot in the stove, then cook from its page."
+   },
+   "requires": [
+    "light:k_pot"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "stove_hub",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_board",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_clay_pot",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    0,
+    15
+   ]
+  },
+  {
+   "id": "light:k_hub_full",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "全套炊具",
+    "en": "Every utensil"
+   },
+   "desc": {
+    "zh": "锅、烤炉、蒸笼、榨汁器、发酵坛和冰盒备齐，灶台能换着做各类菜。",
+    "en": "With the whole set the stove can switch between every kind of dish."
+   },
+   "requires": [
+    "light:k_hub"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_pan",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_earth_oven",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_steamer",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_juicer",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_ferment_jar",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_icebox",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    1,
+    15
+   ]
+  },
+  {
+   "id": "light:k_prep_cream",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "备半成品",
+    "en": "Prepare ingredients"
+   },
+   "desc": {
+    "zh": "榨汁器把奶分出奶油，发酵坛把浆果做成醋，先备好再下锅。",
+    "en": "Press milk into cream and ferment berries into vinegar ahead of cooking."
+   },
+   "requires": [
+    "light:k_hub",
+    "light:k_juicer",
+    "light:k_jar"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cream",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "vinegar",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    2,
+    15
+   ]
+  },
+  {
+   "id": "light:k_voyage",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "带着热菜远行",
+    "en": "Pack for the far side"
+   },
+   "desc": {
+    "zh": "做好十六份炖菜带去外域，路上靠菜的增益撑得更久。",
+    "en": "Cook sixteen stews and take them to the far side for their lasting buffs."
+   },
+   "requires": [
+    "light:k_stew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_stew_potato_meat",
+      "dish_stew_carrot_meat",
+      "dish_stew_bean_meat",
+      "dish_stew_pumpkin_egg",
+      "dish_stew_tomato_egg",
+      "dish_stew_cabbage_meat"
+     ],
+     "count": 16
+    },
+    {
+     "type": "visit",
+     "dimension": "base:far"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 32
+    }
+   ],
+   "optional": true,
+   "pos": [
+    3,
+    15
    ]
   }
  ]

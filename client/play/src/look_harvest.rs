@@ -10,6 +10,7 @@ fn class_key(kind: ToolKind) -> &'static str {
         ToolKind::Axe => "axe",
         ToolKind::Shovel => "shovel",
         ToolKind::Shears => "shears",
+        ToolKind::Mattock => "mattock",
     }
 }
 
@@ -20,7 +21,15 @@ pub(crate) fn harvest_line(req: Option<HarvestReq>, held: Option<MiningTool>) ->
     let check = harvest_check(
         class,
         req.min_tier,
-        held.map(|t| (class_key(t.kind), t.tier)),
+        held.map(|t| {
+            // 鹤嘴锄挖斧和铲的方块时按那一类算。
+            let kind = if t.kind.serves(req.kind) {
+                req.kind
+            } else {
+                t.kind
+            };
+            (class_key(kind), t.tier)
+        }),
     );
     if req.kind == ToolKind::Shears {
         let key = if check == HarvestCheck::Qualified {

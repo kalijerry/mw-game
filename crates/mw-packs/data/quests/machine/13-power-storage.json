@@ -32,8 +32,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "storage_array_controller"
+          "type": "place",
+          "block": "storage_array_controller"
         },
         {
           "type": "have",
@@ -49,8 +49,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 30
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
         }
       ]
     },
@@ -71,18 +72,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "pumped_station_controller_t2"
+          "type": "place",
+          "block": "pumped_station_controller_t2"
         },
         {
-          "type": "craft",
-          "item": "turbine_unit_t2"
+          "type": "place",
+          "block": "turbine_unit_t2"
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 30
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
         }
       ]
     },
@@ -106,8 +108,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "fuel_cell_controller_t3"
+          "type": "place",
+          "block": "fuel_cell_controller_t3"
         },
         {
           "type": "have",

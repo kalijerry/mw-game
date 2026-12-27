@@ -15,7 +15,6 @@ use serde_json::{json, Value};
 
 mod alloy_recipes;
 mod alum_recipes;
-mod armor_part_recipes;
 mod balance;
 mod battery_recipes;
 mod bee_combs;
@@ -35,6 +34,7 @@ mod extra_items;
 mod farm_recipes;
 mod forging_recipes;
 mod fuel_recipes;
+mod gear_parts;
 mod groups;
 mod hand_recipes;
 mod lab_recipes;
@@ -87,7 +87,7 @@ pub use ore_grade_recipes::{
     ore_grade_byproducts, ore_grade_recipes, CoreMetalPath, CORE_METAL_PATHS,
     GRADE_MULTIPLIERS_Q10, ORE_BASE_MICRO, ORE_BLAST_CAP_MICRO,
 };
-pub use ore_recipes::{ore_byproducts, ore_recipes};
+pub use ore_recipes::{ore_byproducts, ore_recipes, ore_route_byproducts, ore_route_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
@@ -173,7 +173,7 @@ pub fn append_shard_items(
             if let Some(food) = dish_food(key) {
                 item["food"] = food;
             }
-            armor_part_recipes::frame_item(key, item)
+            gear_parts::frame_item(key, item)
         })
         .collect();
     report.items_added = items.len();
@@ -242,7 +242,7 @@ pub fn append_shard_items(
     let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
     report.ore_recipes = append(&mut recipes, ore_recipes(&all_known));
-    recipes.extend(ore_grade_recipes(&all_known));
+    recipes.extend([ore_grade_recipes(&all_known), ore_route_recipes(&all_known)].concat());
     recipes.extend([source_recipes(&all_known), fuel_recipes(&all_known)].concat());
     recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
     report.alloy_recipes = append(&mut recipes, alloy_recipes(&all_known));
@@ -268,7 +268,7 @@ pub fn append_shard_items(
     recipes.extend(alum_recipes::alum_recipes(&all_known));
     recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
-    recipes.extend(armor_part_recipes::armor_part_recipes(&all_known));
+    recipes.extend(gear_parts::recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

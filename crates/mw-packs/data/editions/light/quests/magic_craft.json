@@ -583,8 +583,8 @@
     "en": "Growth focus"
    },
    "desc": {
-    "zh": "对田地成片催长。",
-    "en": "Grows a patch of crops."
+    "zh": "装上催长棒头，一挥让一片田地长一截，省去等待。",
+    "en": "A growth focus advances a whole patch of crops with one wave."
    },
    "pos": [
     2,
@@ -1190,6 +1190,250 @@
      "count": 4
     }
    ]
+  },
+  {
+   "id": "light:r_grow",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "生长仪式",
+    "en": "Growth rite"
+   },
+   "desc": {
+    "zh": "供药草束，把法阵里的小麦催长一阶。只对小麦起作用。",
+    "en": "Herb bundles advance wheat in the circle by one stage. Wheat only."
+   },
+   "pos": [
+    1,
+    8
+   ],
+   "requires": [
+    "light:w_altar",
+    "light:p_fields"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "magic:rite_grow",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rune_blank",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:r_calm",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "安宁仪式",
+    "en": "Calm rite"
+   },
+   "desc": {
+    "zh": "法阵周围一大片暂时不刷敌怪，给营地和村子用。",
+    "en": "No hostile spawns around the circle for a while."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "requires": [
+    "light:w_altar"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "magic:rite_calm",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:r_refill",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "补谐仪式",
+    "en": "Refill rite"
+   },
+   "desc": {
+    "zh": "给周围补回谐场储量，注谐和发生器吃紧时用。",
+    "en": "Restores local field reserves when burners run it down."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "light:w_altar",
+    "light:m_line"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "magic:rite_refill",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_extract",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:r_tempo",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "催工仪式",
+    "en": "Tempo rite"
+   },
+   "desc": {
+    "zh": "让附近工场机器新开的批次更快，赶订单前用。",
+    "en": "Nearby workshop machines start faster batches."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "light:w_altar",
+    "light:m_line"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "magic:rite_tempo",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resonance_crystal",
+     "count": 2
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:r_harvest",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "丰收仪式",
+    "en": "Bounty rite"
+   },
+   "desc": {
+    "zh": "十分钟内范围里的收成更多，熟一批时开。",
+    "en": "Bigger harvests in range for ten minutes."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "light:w_altar",
+    "light:p_green"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "magic:rite_harvest",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rune_blank",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:r_wet",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "润泽仪式",
+    "en": "Irrigation rite"
+   },
+   "desc": {
+    "zh": "十分钟内范围里的田保持湿润，远离水源时用。",
+    "en": "Keeps fields moist for ten minutes."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "light:w_altar",
+    "light:p_cross"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "magic:rite_wet",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:r_echo",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "谐场回涌",
+    "en": "Field echo"
+   },
+   "desc": {
+    "zh": "有冷却的一次性回补，用读数牌看回了多少。",
+    "en": "A one-off recharge on cooldown; check the meter."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "light:w_altar",
+    "light:m_field"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "magic:rite_echo",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_extract",
+     "count": 4
+    }
+   ],
+   "optional": true
   }
  ]
 }

@@ -74,6 +74,8 @@ fn merged_items_are_gone() {
         "part_cover_core_t1",
         "part_chest_frame_t0",
         "vault_upgrade_t0",
+        "chest_upgrade_t0",
+        "barrel_expander",
     ] {
         assert!(items.id(key).is_none(), "{key} 应已删除");
     }

@@ -1,0 +1,382 @@
+{
+ "chapters": [
+  {
+   "id": "base:start",
+   "title": {
+    "zh": "立足",
+    "en": "Foothold"
+   },
+   "group": {
+    "zh": "底座",
+    "en": "Base"
+   },
+   "icon": "workbench",
+   "order": 0
+  }
+ ],
+ "quests": [
+  {
+   "id": "base:workbench",
+   "chapter": "base:start",
+   "title": {
+    "zh": "工作台",
+    "en": "Workbench"
+   },
+   "desc": {
+    "zh": "手上的合成格太小，摆开工作台才做得出工具和箱子。",
+    "en": "The hand grid is too small; a workbench unlocks tools and chests."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "workbench"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:wooden_pick",
+   "chapter": "base:start",
+   "title": {
+    "zh": "木镐",
+    "en": "Wooden pick"
+   },
+   "desc": {
+    "zh": "没有镐挖石头什么都不掉，先用它攒出熔炉的料。",
+    "en": "Stone drops nothing bare-handed; use this to gather for a furnace."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "base:workbench"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "wooden_pick"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:chest",
+   "chapter": "base:start",
+   "title": {
+    "zh": "第一批箱子",
+    "en": "First chests"
+   },
+   "desc": {
+    "zh": "背包很快塞满，摆两只箱子分开放矿料和半成品。",
+    "en": "The pack fills fast; place two chests to split ore from parts."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "base:workbench"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "chest",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:furnace",
+   "chapter": "base:start",
+   "title": {
+    "zh": "熔炉",
+    "en": "Furnace"
+   },
+   "desc": {
+    "zh": "烧铜烧铁都靠它，圆石也能烧回石料给后面盖房。",
+    "en": "Copper and iron start here; it also turns cobble back into building stone."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "base:wooden_pick"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "furnace"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:stone_tools",
+   "chapter": "base:start",
+   "title": {
+    "zh": "石器一套",
+    "en": "Stone tools"
+   },
+   "desc": {
+    "zh": "斧和铲省下后面整地伐木的时间，石镐挖得更快。",
+    "en": "Axe and shovel save time clearing and logging; the stone pick digs faster."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "base:wooden_pick"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "stone_pick"
+    },
+    {
+     "type": "craft",
+     "item": "stone_axe"
+    },
+    {
+     "type": "craft",
+     "item": "stone_shovel"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:torch",
+   "chapter": "base:start",
+   "title": {
+    "zh": "插上火把",
+    "en": "Light it up"
+   },
+   "desc": {
+    "zh": "照亮营地和矿道，暗处会刷出游荡者。",
+    "en": "Light the camp and tunnels; wanderers spawn in the dark."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "base:workbench"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "torch",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "id": "base:charcoal",
+   "chapter": "base:start",
+   "title": {
+    "zh": "木炭",
+    "en": "Charcoal"
+   },
+   "desc": {
+    "zh": "附近没有露头煤层时，烧原木也能得到燃料和火把料。",
+    "en": "With no coal nearby, burning logs still gives fuel and torches."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "base:furnace"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "charcoal",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:fiber",
+   "chapter": "base:start",
+   "title": {
+    "zh": "植物纤维",
+    "en": "Plant fiber"
+   },
+   "desc": {
+    "zh": "割草丛得到。床、钓竿、弓和背带下一步都要它。",
+    "en": "Cut grass for it. Beds, rods, bows and straps all need it next."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "base:workbench"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fiber",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "grass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:bed",
+   "chapter": "base:start",
+   "title": {
+    "zh": "安床",
+    "en": "Make camp"
+   },
+   "desc": {
+    "zh": "摆好床能睡过夜，复活点也挪到这里。",
+    "en": "A placed bed skips the night and moves your respawn here."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "base:fiber"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bed"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "berry",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:campfire",
+   "chapter": "base:start",
+   "title": {
+    "zh": "生起篝火",
+    "en": "Campfire"
+   },
+   "desc": {
+    "zh": "手持矿石右键篝火，看火焰颜色认出是哪种矿。",
+    "en": "Use ore on a campfire and read the flame to identify it."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "base:workbench"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "campfire"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:shield",
+   "chapter": "base:start",
+   "title": {
+    "zh": "木盾",
+    "en": "Wooden shield"
+   },
+   "desc": {
+    "zh": "下矿前带上，挡游荡者的箭比一身纤维甲省料。",
+    "en": "Blocks wanderer arrows underground for less than a fiber set."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "base:stone_tools"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "shield_wood"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 8
+    }
+   ],
+   "optional": true
+  }
+ ]
+}
