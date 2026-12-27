@@ -207,7 +207,9 @@ fn late_plant_equipment_needs_the_metal_of_its_era() {
         .collect();
     assert!(!late.is_empty());
     let reach = |skip: &str| {
-        let raw = mw_content::survival::RAW.split_whitespace();
+        use mw_content::survival::{PLANT_CHIPS, RAW};
+        // 成品芯片出自封装厂工序，这里当外部供料。
+        let raw = RAW.split_whitespace().chain(PLANT_CHIPS.split_whitespace());
         mw_content::survival::reachable_from(&items, &recipes, raw.filter(|k| *k != skip), |_| true)
             .unwrap()
     };
