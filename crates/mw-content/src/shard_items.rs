@@ -43,7 +43,6 @@ mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod plain_recipes;
-    recipes.extend(chem::recipes(&all_known));
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
