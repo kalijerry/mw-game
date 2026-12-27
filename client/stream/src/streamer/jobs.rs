@@ -107,18 +107,24 @@ impl ChunkStreamer {
         !self.light_busy.contains(p) && self.neighbours_present(p)
     }
 
-    /// 若加载半径发生变化，重建预排序偏移表；未变化时直接复用缓存。
+    /// 半径决定偏移集合，前瞻点只影响顺序。平移中心由 update 单独重置游标。
     pub(super) fn refresh_load_offsets(&mut self) {
         let radii = (self.cfg.radius_h, self.cfg.radius_v);
-        if self.offsets_radii != radii || self.offsets_lead != self.lead {
+        if self.offsets_radii != radii {
+            self.offset_cache = motion::OffsetCache::default();
             self.offsets_radii = radii;
-            self.offsets_lead = self.lead;
             self.load_offsets = ChunkLoader::sorted_offsets(radii.0, radii.1);
-            if self.lead != [0; 3] {
-                motion::sort_toward(&mut self.load_offsets, self.lead);
+            #[cfg(test)]
+            {
+                self.geometry_builds += 1;
             }
-            self.load_cursor = 0;
+        } else if self.offsets_lead == self.lead {
+            return;
         }
+        self.offset_cache
+            .order(&mut self.load_offsets, radii, self.lead);
+        self.offsets_lead = self.lead;
+        self.load_cursor = 0;
     }
 
     /// 生成任务的在途上限。
