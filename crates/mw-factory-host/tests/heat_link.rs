@@ -31,7 +31,7 @@ fn steps_to_crack(gap: i64) -> u32 {
         .shop
         .recipes_at(reactor)
         .into_iter()
-        .find(|r| r.inputs.iter().any(|s| *s == (hot, 1)) && r.outputs.iter().any(|s| s.0 == coked))
+        .find(|r| r.inputs.contains(&(hot, 1)) && r.outputs.iter().any(|s| s.0 == coked))
         .expect("反应器能做催化裂化");
     hall.state
         .industry
