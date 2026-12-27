@@ -1,0 +1,9 @@
+{"items": [
+  {"key": "film_polyethylene", "name": "聚乙烯薄膜", "category": "material", "max_stack": 64, "color": 15792383},
+  {"key": "pipe_polyethylene", "name": "高密度聚乙烯管", "category": "material", "max_stack": 64, "color": 5263440},
+  {"key": "shell_copolymer", "name": "抗冲共聚外壳", "category": "material", "max_stack": 64, "color": 9474192},
+  {"key": "prepreg_glass", "name": "玻纤预浸料", "category": "material", "max_stack": 64, "color": 12890276},
+  {"key": "epoxy_heat_resin", "name": "耐热环氧树脂", "category": "material", "max_stack": 64, "color": 10506797},
+  {"key": "board_composite", "name": "复合层压板", "category": "material", "max_stack": 64, "color": 9143150},
+  {"key": "board_composite_heat", "name": "耐热层压板", "category": "material", "max_stack": 64, "color": 9127187}
+]}
