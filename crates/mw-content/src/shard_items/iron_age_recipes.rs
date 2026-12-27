@@ -177,3 +177,21 @@ pub(super) const IRON: &[Row] = &[
         6_000,
     ),
 ];
+
+pub(super) fn station(key: &str) -> Option<([&'static str; 3], Value)> {
+    Some(match key {
+        "bloomery" => (
+            ["BCB", "B F", "BBB"],
+            json!({"B":"brick","C":"clay","F":"hand_bellows"}),
+        ),
+        "wheel_blast" => (
+            ["BFB", "GLG", "BSB"],
+            json!({"B":"brick","F":"hand_bellows","G":"gear","L":"linkage","S":"drive_shaft"}),
+        ),
+        "shaft_workshop" => (
+            ["PGP", "SLI", "PPP"],
+            json!({"P":"plank","G":"gear","S":"drive_shaft","L":"linkage","I":"iron_ingot"}),
+        ),
+        _ => return None,
+    })
+}

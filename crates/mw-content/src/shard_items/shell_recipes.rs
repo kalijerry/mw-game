@@ -1,4 +1,5 @@
 //! 机器壳放置物品的暂定合成配方（待平衡、待设计）。
+//!
 //! 有行为映射且有上一档同类机器的壳（高档加工机、储能、光伏）给工作台升级配方：
 //! 中心放上一档机器，外圈放本档电缆、铁板、齿轮与联动件（四档起为继电器），数量取自 [`super::balance`]。
 //! 二至五档加工机另用一个同档机壳顶掉一块铁板。
@@ -160,18 +161,6 @@ fn wheel(key: &str) -> Option<Value> {
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),
-        "bloomery" => (
-            ["BCB", "B F", "BBB"],
-            json!({"B":"brick","C":"clay","F":"hand_bellows"}),
-        ),
-        "wheel_blast" => (
-            ["BFB", "GLG", "BSB"],
-            json!({"B":"brick","F":"hand_bellows","G":"gear","L":"linkage","S":"drive_shaft"}),
-        ),
-        "shaft_workshop" => (
-            ["PGP", "SLI", "PPP"],
-            json!({"P":"plank","G":"gear","S":"drive_shaft","L":"linkage","I":"iron_ingot"}),
-        ),
         "bone_bench" => (["CCC", "L L", "L L"], json!({"C": "cobble", "L": "log"})),
         "lime_kiln" => (
             ["CCC", "C C", "CFC"],
@@ -184,7 +173,10 @@ fn wheel(key: &str) -> Option<Value> {
             ["SSS", "CCC", "PLP"],
             json!({"S": "stick", "C": "cobble", "P": "plank", "L": "log"}),
         ),
-        _ => return super::era_recipes::wall(key),
+        _ => match super::iron_age_recipes::station(key) {
+            Some(parts) => parts,
+            None => return super::era_recipes::wall(key),
+        },
     };
     Some(
         json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "workbench",
