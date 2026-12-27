@@ -33,14 +33,14 @@
       "name": "认矿与探路",
       "chain": "露头 → 火焰认矿 → 条痕和密度 → 判断深浅",
       "quests": {"step": 10, "process": 2, "line": 0, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4875
     },
     {
       "name": "手工加工",
       "chain": "磨石 → 搓绳 → 鞣皮 → 骨角件",
       "quests": {"step": 10, "process": 2, "line": 0, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4875
     }
   ]

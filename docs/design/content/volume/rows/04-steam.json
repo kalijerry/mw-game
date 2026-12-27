@@ -12,7 +12,7 @@
       "name": "锅炉与传动轴",
       "chain": "给水 → 锅炉 → 蒸汽机 → 传动轴 → 离合与变速",
       "quests": {"step": 12, "process": 12, "line": 8, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4789
     },
     {
@@ -84,6 +84,13 @@
       "quests": {"step": 4, "process": 6, "line": 3, "plant": 0},
       "state": "能做出",
       "issue": 5316
+    },
+    {
+      "name": "蒸汽动力站",
+      "chain": "锅炉房一期 → 机房二期 → 动力站建成 → 领图纸 → 绕缆机出电缆",
+      "quests": {"step": 0, "process": 1, "line": 1, "plant": 0},
+      "state": "没有",
+      "issue": 5454
     }
   ]
 }
