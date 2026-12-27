@@ -219,14 +219,14 @@
       "name": "部件与整机",
       "chain": "多层板压合 → 贴装 → 内存条、电源模块、散热器 → 整机装配",
       "quests": {"step": 0, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5435
     },
     {
       "name": "老化与上架",
       "chain": "整机老化 → 分配置 → 机柜布线 → 分区投运",
       "quests": {"step": 0, "process": 5, "line": 4, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5435
     }
   ]

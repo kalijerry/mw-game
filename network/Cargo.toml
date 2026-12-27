@@ -113,6 +113,7 @@ mw-stack = { path = "../crates/mw-stack" }
 mw-player = { path = "../crates/mw-player" }
 
 [dev-dependencies]
+mw-core = { path = "../crates/mw-core", features = ["client-i18n"] }
 mw-pack-index = { path = "../crates/mw-pack-index" }
 glam = "0.29"
 mw-trace-model = { path = "../crates/mw-trace-model" }

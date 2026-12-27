@@ -80,6 +80,7 @@ mod usable;
 mod vault;
 #[cfg(feature = "blocks")]
 pub mod vehicle;
+pub use usable::mark_windows;
 #[cfg(feature = "worldext")]
 mod worldext;
 
@@ -171,6 +172,9 @@ pub fn is_arm_block(name: &str) -> bool {
 }
 /// 预设卡套用配方时走的站点按钮键。
 pub const ARM_CARD_KEY: &str = "arm_card:";
+/// 谐工作台的库存和控制件。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::net_lab;
 /// 魔法站点的出货视图，宿主用它们登记出货盘。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{ArmView, CoreView, ReactorView, ARM_ID, CORE_ID, REACTOR_ID};
@@ -195,6 +199,7 @@ pub use site_page::{
     SWITCH_OFF,
     SWITCH_ON,
     add_bench,
+    antimatter_dock_page,
     antimatter_page,
     bay_page,
     beam_page,

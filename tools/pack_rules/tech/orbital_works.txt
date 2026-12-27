@@ -1,0 +1,3 @@
+# 舱段环焊机和气密试验舱
+stw_ring_welder | hull machine pipe amber
+stw_leak_chamber | hull machine tank teal
