@@ -137,6 +137,8 @@ impl Play {
             lan: Default::default(),
             _relay_tunnel: tunnel,
             entry_commands: Vec::new(),
+            #[cfg(feature = "trials")]
+            tour: None,
             peers: Default::default(),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             remote_inv: Default::default(),
