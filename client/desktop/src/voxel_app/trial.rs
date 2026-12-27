@@ -53,6 +53,7 @@ impl App {
                 profile,
                 creative: false,
                 packs: None,
+                edition: Default::default(),
                 is_new: false,
                 preset: None,
             },
@@ -142,8 +143,22 @@ impl Play {
         if trial.sweeps() {
             self.demo_generation();
         }
+        if trial.chain_mining() {
+            self.enable_chain_mining();
+        }
         self.overlay.show_trial(trial.id, note);
         self.sync_cursor();
+    }
+
+    /// 画面和本地服务器一起换上连锁挖掘规则。
+    fn enable_chain_mining(&mut self) {
+        let rules = mw_play::ChainRules::ON;
+        self.game.set_chain_rules(rules);
+        if let Some(host) = &self.host {
+            if let Err(e) = host.set_chain_rules(rules) {
+                self.set_notice(format!("{e:#}"));
+            }
+        }
     }
 
     /// 站到景观对比图的机位上：位置、朝向、时刻、天气和视距都照它来。之后可以自由走动。

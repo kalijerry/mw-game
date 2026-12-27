@@ -103,6 +103,7 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
                 .map_or(0, |(_, s)| s.placements);
             let _ = reply.send(Ok(count));
         }
+        SimRequest::ChainRules(rules) => st.srv_world.chain = rules,
         SimRequest::TakeSpilledFluids(reply) => {
             let _ = reply.send(Ok(super::super::factory::take_all_spilled_fluids(st)));
         }
@@ -148,6 +149,15 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::VehicleQuery(q) => q.respond(st),
         SimRequest::Steer(q) => q.respond(st),
         SimRequest::MotionQuery(q) => q.respond(st),
+        SimRequest::Quest {
+            ticket,
+            have,
+            command,
+            reply,
+        } => {
+            let done = super::super::quest::sync::answer(st, &ticket, have, command);
+            let _ = reply.send(done);
+        }
         SimRequest::MainlineQuery { ticket, reply } => {
             let _ = reply.send(super::super::mainline::sync::answer(st, &ticket));
         }

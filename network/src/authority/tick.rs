@@ -53,6 +53,7 @@ pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
         .and_then(|()| st.tick_life())
         .and_then(|()| st.step_campfires())
         .and_then(|()| st.step_freight())
+        .and_then(|()| super::quest::step(st))
         .and_then(|()| st.step_web())
         .and_then(|()| st.beat_journal())
         .and_then(|()| refresh_publications(st).map(|_| ()))
