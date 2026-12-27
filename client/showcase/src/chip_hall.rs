@@ -8,6 +8,7 @@ use mw_world::BlockPos;
 /// 供料：多晶硅和掩模基板的抽屉柜，三只罐。
 const SAND: Cell = [-4, 1, 2];
 const MASKS: Cell = [-4, 1, 14];
+const CRUCIBLES: Cell = [-4, 1, 12];
 const HYDROGEN: Cell = [-4, 1, 4];
 const WATER: Cell = [-4, 1, 6];
 const OXYGEN: Cell = [-4, 1, 8];
@@ -25,6 +26,10 @@ pub const SAMPLE: Sample = Sample {
         ([-3, 1, 2], "pipe_t0"),
         ([-2, 1, 2], "pipe_t0"),
         ([-1, 1, 2], "pipe_t0"),
+        (CRUCIBLES, "drawer_1"),
+        ([-3, 1, 12], "pipe_t0"),
+        ([-2, 1, 12], "pipe_t0"),
+        ([-1, 1, 12], "pipe_t0"),
         (MASKS, "drawer_1"),
         ([-3, 1, 14], "pipe_t0"),
         ([-2, 1, 14], "pipe_t0"),
@@ -62,8 +67,13 @@ pub const SAMPLE: Sample = Sample {
     arrows: &[
         ([-3, 1, 2], [-2, 1, 2]),
         ([-3, 1, 14], [-2, 1, 14]),
+        ([-3, 1, 12], [-2, 1, 12]),
         ([65, 1, 12], [66, 1, 12])],
-    goods: &[(SAND, "polysilicon", 2_048), (MASKS, "mask_blank", 2_048)],
+    goods: &[
+        (SAND, "polysilicon", 2_048),
+        (CRUCIBLES, "quartz_crucible", 1_024),
+        (MASKS, "mask_blank", 2_048),
+    ],
     fluids: &[
         (HYDROGEN, "hydrogen", 80_000),
         (WATER, "distilled_water", 96_000),
