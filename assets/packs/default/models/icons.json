@@ -91,6 +91,98 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:am_aged_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_coarse_al",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_coarse_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_coarse_ti",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_dense_blade",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:am_dense_exchanger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:am_dense_injector",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_dense_shell",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_exchanger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:am_fine_al",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_fine_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_fine_ti",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_green_blade",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:am_green_exchanger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:am_green_injector",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_green_shell",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_injector",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_joint_shell",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_raw_al",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_raw_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_raw_ti",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_used_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_used_ti",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:annealed_strip",
       "texture": "item/plate"
     },

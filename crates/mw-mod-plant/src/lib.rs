@@ -27,6 +27,7 @@ mod survey;
 mod switch;
 mod turn;
 mod view;
+mod zone;
 
 pub use catalog::{Catalog, DeviceSpec, Part};
 pub use crew::Crew;
