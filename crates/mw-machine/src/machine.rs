@@ -116,6 +116,8 @@ pub struct Machine {
     pub(crate) cold_permille: u16,
     /// 电镀线的摆法，只有镀槽一类机器有；不入档，接线后按方块重算。
     pub(crate) rack: Option<Result<mw_plating::Rack, mw_plating::Fault>>,
+    /// 机床在车间里的摆法，接线时定；不是机床为 `None`。
+    pub(crate) layout: Option<mw_tolerance::Layout>,
 }
 
 impl Machine {
@@ -165,6 +167,7 @@ impl Machine {
             motor_pct: 0,
             cold_permille: 1000,
             rack: None,
+            layout: None,
         }
     }
 

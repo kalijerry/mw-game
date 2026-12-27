@@ -35,6 +35,12 @@ pub const GRADED: &[Graded] = &[
         full_tier: 6,
         scrap: "gating_scrap",
     },
+    // 滚动轴承配合紧：一级磨床出八分之七，二级满产。
+    Graded {
+        product: "ball_bearing",
+        full_tier: 2,
+        scrap: "mixed_chips",
+    },
     // 光电共封装：对准精度不够就漏光，废件回收铂和石英。
     Graded {
         product: "optical_module",

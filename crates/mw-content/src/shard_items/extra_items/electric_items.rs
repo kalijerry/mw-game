@@ -33,6 +33,7 @@ pub(super) fn push_electric_items(
         .iter()
         .chain(super::motor::ITEMS)
         .chain(super::plating::ITEMS)
+        .chain(super::machining::ITEMS)
     {
         if !is_known(key) && shell_keys.insert(key.to_owned()) {
             items.push(json!({"key": key, "name": name, "category": "material",

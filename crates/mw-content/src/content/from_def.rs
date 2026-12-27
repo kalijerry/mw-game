@@ -62,6 +62,7 @@ impl Content {
         out.lines.mechanical(&d.shafts, &d.gearboxes, &block)?;
         out.lines.motors(&d.motors, &d.hot_machines, &block)?;
         out.lines.plating(&d.baths, &d.bath_parts, &block)?;
+        out.lines.tooling(&d.tools, &block)?;
         for g in &d.generators {
             let fuel = match &g.fuel {
                 None => None,

@@ -44,6 +44,15 @@ impl Machine {
         }
     }
 
+    /// 机床开工前的搬运和换产时间；顺手记下这次做的是什么。
+    pub(crate) fn take_setup(&mut self, recipe: u32) -> u64 {
+        let Some(layout) = self.layout else {
+            return 0;
+        };
+        let changed = self.residue.replace(recipe).is_some_and(|l| l != recipe);
+        mw_tolerance::overhead_ms(layout, changed)
+    }
+
     /// Connect source recipes to the world's gate, for the block at `pos`.
     pub fn set_gate(&mut self, gate: Gate, pos: BlockPos) {
         self.gate = Some(GateRef { gate, pos });

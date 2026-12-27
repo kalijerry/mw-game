@@ -1451,6 +1451,7 @@ dependencies = [
  "mw-power",
  "mw-sandbox",
  "mw-save",
+ "mw-tolerance",
  "mw-world",
  "serde",
  "serde_json",
@@ -2630,9 +2631,6 @@ dependencies = [
 [[package]]
 name = "mw-tolerance"
 version = "0.2.0"
-dependencies = [
- "mw-yield",
-]
 
 [[package]]
 name = "mw-trace"

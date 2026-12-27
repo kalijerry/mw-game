@@ -1,0 +1,5 @@
+milled_bed|ground_bed | plate steel
+turned_screw|lead_screw|standard_shaft | rod steel
+gauge_block | plate steel
+sleeve_blank|sleeve_bearing|bearing_ring|ball_bearing|standard_flange | ring steel
+steel_chips|copper_chips|mixed_chips | lump slate

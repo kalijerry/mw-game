@@ -39,6 +39,9 @@ pub struct Tier1 {
     /// Tanks and hoists that make up the line around a bath.
     #[serde(default)]
     pub bath_parts: Vec<BathPartDef>,
+    /// Machine tools whose shop layout matters.
+    #[serde(default)]
+    pub tools: Vec<ToolDef>,
     /// One-way valve blocks.
     #[serde(default)]
     pub diodes: Vec<String>,
@@ -132,6 +135,13 @@ pub struct BathDef {
 pub struct BathPartDef {
     pub block: String,
     pub part: String,
+}
+
+/// A machine tool: `lathe`, `mill`, `drill` or `grinder`.
+#[derive(Deserialize)]
+pub struct ToolDef {
+    pub block: String,
+    pub kind: String,
 }
 
 /// A block that joins cables of `high_tier` and the tier below.

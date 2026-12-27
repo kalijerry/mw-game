@@ -1277,6 +1277,14 @@
 "material:glass",
 "material:clay"
 ],
+"industry-steam-machining": [
+"base:mill_g1",
+"base:mill_g2",
+"base:drill_g1",
+"base:drill_g2",
+"base:grinder_g1",
+"base:grinder_g2"
+],
 "industry-electric-plating": [
 "base:zinc_bath",
 "base:nickel_bath",
