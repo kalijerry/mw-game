@@ -24538,26 +24538,6 @@
       },
       "model": "faces"
     },
-    "base:parcel_packer": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_box_in_violet",
-        "side": "tech_pearl_machine_box_in_violet",
-        "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
-    "base:parcel_unpacker": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_gift_violet",
-        "side": "tech_pearl_machine_gift_violet",
-        "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
     "base:particle_array_cell": {
       "emission": 0.35,
       "faces": {
