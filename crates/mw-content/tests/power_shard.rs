@@ -67,6 +67,8 @@ fn table_holds_fuel_generators_and_transformers() {
             "base:wind_turbine_metal",
             "base:wind_turbine_composite",
             "base:geothermal_well_t1",
+            "base:tidal_turbine_t2",
+            "base:heat_recovery_t2",
             "base:hand_crank_t0",
             "base:creative_source",
             "base:omni_instrument"

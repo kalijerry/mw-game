@@ -2391,6 +2391,8 @@
 "base:waterwheel_t0",
 "base:waterwheel_t1",
 "base:geothermal_well_t1",
+"base:tidal_turbine_t2",
+"base:heat_recovery_t2",
 "base:blade_wood",
 "base:blade_metal",
 "base:blade_composite"
