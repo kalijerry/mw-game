@@ -3983,6 +3983,10 @@
       "texture": "item/fiber_leggings"
     },
     {
+      "key": "base:fiber_preform",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:field_bedroll",
       "texture": "item/parcel"
     },
@@ -5319,6 +5323,10 @@
       "texture": "item/lantern"
     },
     {
+      "key": "base:laser_source",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:lathe_t1",
       "texture": "item/lathe_t1"
     },
@@ -6065,6 +6073,18 @@
     {
       "key": "base:omni_instrument",
       "texture": "item/omni_instrument"
+    },
+    {
+      "key": "base:optical_fiber",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:optical_module",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:optical_scrap",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:ore_chunk_clump_a",
@@ -10745,6 +10765,14 @@
     {
       "key": "base:water_sludge",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:waveguide_blank",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:waveguide_chip",
+      "texture": "item/plate"
     },
     {
       "key": "base:wax_pattern",

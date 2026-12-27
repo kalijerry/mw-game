@@ -24,6 +24,7 @@ pub struct Chest {
     slot_cap: Option<u32>,
     /// 换算抽屉。
     converting: bool,
+    rank: i8,
     items: Arc<ItemRegistry>,
 }
 
@@ -35,6 +36,7 @@ impl Chest {
             burn: None,
             slot_cap: None,
             converting: false,
+            rank: 0,
             items,
         }
     }
@@ -47,6 +49,7 @@ impl Chest {
             burn: None,
             slot_cap: None,
             converting: false,
+            rank: 0,
             items,
         }
     }
@@ -58,6 +61,7 @@ impl Chest {
             burn: Some(burn),
             slot_cap: None,
             converting: false,
+            rank: 0,
             items,
         }
     }
@@ -68,10 +72,11 @@ impl Chest {
         self
     }
 
-    /// 存档与差量里的容量字：低位是每格容量（0 为没有），最高位标记换算抽屉。
+    /// 存档与差量里的容量字：低位是每格容量（0 为没有），高位是收货顺序和换算抽屉标记。
     pub fn with_cap_word(mut self, word: u32) -> Self {
         self.converting = word & crate::CONVERT_FLAG != 0;
-        self.with_slot_cap(Some(word & !crate::CONVERT_FLAG))
+        self.rank = crate::rank_of_word(word);
+        self.with_slot_cap(Some(crate::cap_of_word(word)))
     }
 
     /// 与 [`Chest::with_cap_word`] 相反。
@@ -81,7 +86,12 @@ impl Chest {
         } else {
             0
         };
-        self.slot_cap.unwrap_or(0) | flag
+        self.slot_cap.unwrap_or(0) | crate::rank_bits(self.rank) | flag
+    }
+
+    /// 抽屉柜的收货顺序：1 优先，0 普通，-1 溢出。
+    pub fn rank(&self) -> i8 {
+        self.rank
     }
 
     /// 是否换算抽屉。

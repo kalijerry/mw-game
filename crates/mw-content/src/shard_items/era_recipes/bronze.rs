@@ -1,4 +1,4 @@
-//! 青铜时代的三种青铜、炼铅、手摇磨石和磨光石材（数量与工时暂定）。
+//! 青铜时代的三种青铜、炼铅和磨光石材（数量与工时暂定）。
 //!
 //! 坩埚炉不耗电、漏斗能喂料接成品。三种青铜各有长处：锡青铜硬，做工具；铅青铜好铸，
 //! 在坩埚里直接铸齿轮，出得多；砷铜好锻，上铁砧打板，出得多。
@@ -7,7 +7,8 @@
 use super::early::{made, Made};
 
 const CRUCIBLE: &str = "crucible_furnace";
-const GRINDSTONE: &str = "grindstone";
+// 磨光走磨坊：砂轮的右键是手摇研磨，不能当工场机器用。
+const MILL: &str = super::GRAIN_MILL_STATION;
 
 /// 本文件的工位配方。
 pub(super) fn station_rows() -> Vec<Made> {
@@ -56,14 +57,14 @@ pub(super) fn station_rows() -> Vec<Made> {
         ),
         made(
             "polish_stone",
-            GRINDSTONE,
+            MILL,
             &[("stone", 1)],
             ("polished_stone", 1),
             3_000,
         ),
         made(
             "polish_limestone",
-            GRINDSTONE,
+            MILL,
             &[("limestone", 1)],
             ("polished_limestone", 1),
             3_000,

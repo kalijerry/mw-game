@@ -142,6 +142,8 @@ fn online_drive_and_provider_windows_send_gear_commands() {
         ..TerminalView::default()
     };
     let disk = RemoteDisk {
+        priority: 0,
+        partition: None,
         item: "vault_disk_1".into(),
         used: 8,
         cap: 6000,
