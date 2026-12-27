@@ -18,3 +18,14 @@ pub use mw_decay::{Kind, Nuclide, Run, Thickness};
 pub use row::{demand, HotWait, HOT_POWER_TIER};
 pub use shared::Milestones;
 pub use site::{DecaySite, HotReading, COOLER, DEVICES, TUBES};
+
+/// 玩法包静态清单，供依赖解析与离线冲突检查使用。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "decay",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["decay"],
+    domains: &["workshop_hot_line"],
+};
