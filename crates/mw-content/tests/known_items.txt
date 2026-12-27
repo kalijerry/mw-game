@@ -336,6 +336,7 @@ chaff_burner
 chair
 chamber_oxidizer_port_t3
 charcoal
+fuel_cell
 tnt
 charge_dock
 charge_pad_t1
