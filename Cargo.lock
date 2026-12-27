@@ -1220,6 +1220,7 @@ dependencies = [
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-mod-tether",
+ "mw-mod-utility",
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
@@ -2102,6 +2103,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-utility"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-runtime",
+ "mw-utility-net",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-vault"
 version = "0.2.0"
 dependencies = [
@@ -2252,6 +2263,7 @@ dependencies = [
  "mw-mod-survey",
  "mw-mod-tether",
  "mw-mod-thermal",
+ "mw-mod-utility",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-mod-worldext",
@@ -2796,6 +2808,13 @@ dependencies = [
  "mw-sandbox",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-utility-net"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
