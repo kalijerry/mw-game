@@ -9,11 +9,16 @@ gate = premerge.yield_gate
 NOW = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
 
 
-def fake(holders, files):
-    """holders 是 {PR 号: (挂标签时间, 标题)}，files 是 {PR 号: 文件列表}。"""
+def fake(holders, files, mergeable=True, check="success", labels=()):
+    """holders 是 {PR 号: (挂标签时间, 标题)}，files 是 {PR 号: 文件列表}；其余是让路对象的状态。"""
     def api(_repo, path):
         if path.startswith("issues?"):
-            return [{"number": n, "title": t, "pull_request": {}} for n, (_, t) in holders.items()]
+            return [{"number": n, "title": t, "pull_request": {}, "labels": [{"name": x} for x in labels]}
+                    for n, (_, t) in holders.items()]
+        if "check-runs" in path:
+            return {"check_runs": [{"name": "names", "conclusion": check, "status": "completed", "started_at": ""}]}
+        if path.count("/") == 1:
+            return {"mergeable": mergeable, "head": {"sha": "abc"}}
         number = int(path.split("/")[1])
         if "/events" in path:
             return [{"event": "labeled", "label": {"name": gate.LABEL}, "created_at": holders[number][0]}]
@@ -41,6 +46,14 @@ class YieldTest(unittest.TestCase):
         holders = {1: ("2026-01-01T11:45:00Z", "化工")}
         self.assertIsNone(self.blocked(2, holders, title="修：某处"))
         self.assertIsNone(self.blocked(2, holders, labels=["ci:urgent"]))
+
+    def test_a_holder_that_cannot_merge_blocks_nobody_unless_urgent(self):
+        holders = {1: ("2026-01-01T11:45:00Z", "化工")}
+        pull = {"title": "内容", "labels": []}
+        for state in ({"mergeable": False}, {"check": "failure"}, {"check": None}):
+            self.assertIsNone(gate.blocked(fake(holders, self.FILES, **state), "o/r", 2, pull, NOW))
+            urgent = fake(holders, self.FILES, labels=["ci:urgent"], **state)
+            self.assertIn("#1", gate.blocked(urgent, "o/r", 2, pull, NOW))
 
     def test_expires_and_only_the_earliest_counts(self):
         self.assertIsNone(self.blocked(2, {1: ("2026-01-01T11:30:00Z", "化工")}))

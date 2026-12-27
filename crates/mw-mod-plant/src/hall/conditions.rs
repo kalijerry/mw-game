@@ -1,7 +1,12 @@
 //! 从 `hall` 拆出：`conditions`、`tick`。
 
 use super::*;
-use mw_yield::{grade, Reading, CLEANLINESS};
+use mw_yield::{grade, Factor, Reading, Scale, CLEANLINESS};
+
+const GAUGE: Scale = Scale {
+    factor: Factor::Precision,
+    steps: &[(6, 1000), (5, 875)],
+};
 
 impl Hall {
     pub(super) fn conditions(
@@ -45,9 +50,17 @@ impl Hall {
                         scale: &CLEANLINESS,
                         value: u32::from(clean.min(limit)),
                     };
-                    let Some(batch) = grade(first.1 as u32, &[cleanliness]) else {
-                        continue;
+                    let nominal = first.1 as u32;
+                    let batch = if let Some(tier) = spec.precision {
+                        let gauge = Reading {
+                            scale: &GAUGE,
+                            value: u32::from(tier),
+                        };
+                        grade(nominal, &[cleanliness, gauge])
+                    } else {
+                        grade(nominal, &[cleanliness])
                     };
+                    let Some(batch) = batch else { continue };
                     first.1 = u64::from(batch.good);
                     if let Some(item) = spec.scrap.filter(|_| batch.scrap > 0) {
                         outputs.push((Res::Item(item), u64::from(batch.scrap)));

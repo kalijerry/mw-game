@@ -1,8 +1,6 @@
 //! 各座工厂的对照表：每座工厂一个文件，只写数据；这里负责按名字装配。
-//!
 //! 加一座工厂：新建一个文件写出它的 [`Plant`]，再在 `list.rs` 的总表里加一行。
-//! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
-//! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
+//! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
 #[cfg(test)]
 mod acid_era_tests;
@@ -15,12 +13,14 @@ mod car;
 mod cement;
 #[cfg(test)]
 mod chip_gate_tests;
+mod composite;
 mod copper;
 mod datacenter;
 mod display;
 mod glass;
 mod list;
 mod lookup;
+mod nano;
 mod nuclear;
 mod pack;
 mod pcb;
@@ -64,8 +64,7 @@ struct Plant {
     clean: u8,
     /// 其他厂房条件。
     needs: &'static [Need],
-    /// 工序。同一座工厂里前道的产物会自动留给后道。
-    /// 留空表示厂房只给里面的大型设备提供条件，不碰任何出入口。
+    /// 工序。同一座工厂里前道的产物会自动留给后道。留空表示厂房只给里面的大型设备提供条件，不碰任何出入口。
     steps: &'static [Step],
 }
 
@@ -96,10 +95,14 @@ struct Step {
     power: u64,
     /// 首个产物的件数是否按洁净度定。
     graded: bool,
+    /// 量具的精度档位。
+    precision: Option<u8>,
     /// 分级设备少出的件数返还成这种废料；空着表示不返还。
     scrap: &'static str,
     /// 要挨着哪些配套组件才开工；空着表示这种方块就是整台。
     modules: &'static [Module],
+    /// 做长件的工位：同一厂房里这些工位要排在一条直线上。
+    long: bool,
 }
 
 /// 按名字查编号；有一个查不到就整行作废。
@@ -121,8 +124,10 @@ impl Step {
         ms: 0,
         power: 0,
         graded: false,
+        precision: None,
         scrap: "",
         modules: &[],
+        long: false,
     };
 
     fn recipe(&self, industry: &Industry) -> Option<Recipe> {
@@ -216,6 +221,9 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 out.parts.insert(id, part);
                 out.spans.insert(id, Span::of(blocks, id));
             }
+            if step.long {
+                out.long.insert(out.devices.len());
+            }
             if let Some(limit) = precision::water_limit(step.block) {
                 out.rinse_limits.insert(step.block.into(), limit);
             }
@@ -224,6 +232,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 model: step.block.into(),
                 recipe,
                 graded: step.graded,
+                precision: step.precision,
                 scrap: industry.items().id(step.scrap).map(|i| i.0),
                 modules: step.modules.to_vec(),
             });
