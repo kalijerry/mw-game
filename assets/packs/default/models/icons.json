@@ -899,6 +899,10 @@
       "texture": "item/blast_furnace"
     },
     {
+      "key": "base:bleached_cloth",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:blister_copper",
       "texture": "item/iron_ore"
     },
@@ -5939,6 +5943,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:lithium_target",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:litho_objective",
       "texture": "item/parcel"
     },
@@ -8473,6 +8481,38 @@
     {
       "key": "base:rail_booster",
       "texture": "item/rail_booster"
+    },
+    {
+      "key": "base:rail_loco_diesel",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_loco_electric",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_loco_steam",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_wagon_bulk",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_wagon_cold",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_wagon_container",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_wagon_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_wagon_tank",
+      "texture": "item/parcel"
     },
     {
       "key": "base:rare_earth_concentrate",

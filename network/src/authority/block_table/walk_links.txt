@@ -583,7 +583,6 @@ link	base:centrifuge_t4	3ff
 link	base:ceramic_tile	c00003ff
 link	base:chaff_burner	c00003ff
 link	base:chamber_oxidizer_port_t3	c00003ff
-link	base:charge_dock	c00003ff
 link	base:charge_pad_t1	3ff
 link	base:charge_pad_t3	3ff
 link	base:charge_priority_controller	c00003ff
@@ -863,7 +862,6 @@ link	base:drawer_slim_4	c00003ff
 link	base:drill_power	3ff
 link	base:drill_shaker	3ff
 link	base:drive_shaft	3ff
-link	base:drop_collector	c00003ff
 link	base:dry_quencher	3ff
 link	base:dry_store_controller_t6	c00003ff
 link	base:dry_store_controller_t6_lit	c00003ff
@@ -1142,7 +1140,6 @@ link	base:harmony_wood_planks	c00003ff
 link	base:hatch_steel	3ff
 link	base:hatch_steel_open	3ff
 link	base:hazard_plate	3ff
-link	base:heal_pad	3ff
 link	base:heat_recovery_t2	c00003ff
 link	base:helium_refrigerator_t6	c00003ff
 link	base:herb_distillery	c00003ff
@@ -1299,7 +1296,6 @@ link	base:mixer_t2	3ff
 link	base:mixer_t3	3ff
 link	base:mixer_t4	3ff
 link	base:mob_sensor	cf000000
-link	base:mod_bench	3ff
 link	base:modified_road	c00003ff
 link	base:mold_press_t5	3ff
 link	base:monitor_screen	c00003ff
@@ -1541,6 +1537,18 @@ link	base:quench_tower	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
 link	base:rack_cabinet	c00003ff
+link	base:rail_arm	3ff
+link	base:rail_box_crane	3ff
+link	base:rail_catenary	3ff
+link	base:rail_chute	3ff
+link	base:rail_cold_dock	3ff
+link	base:rail_gantry	3ff
+link	base:rail_siding	3ff
+link	base:rail_signal	3ff
+link	base:rail_station	3ff
+link	base:rail_substation	3ff
+link	base:rail_tippler	3ff
+link	base:rail_track	3ff
 link	base:rain_catcher	c00003ff
 link	base:rb_builder_course_t6	3ff
 link	base:rb_builder_line_t6	3ff
@@ -1882,7 +1890,6 @@ link	base:structure_shell_t4	c00003ff
 link	base:structure_shell_t5	c00003ff
 link	base:structure_shell_t6	c00003ff
 link	base:structure_shell_t7	c00003ff
-link	base:surveyor_stake	c00003ff
 link	base:tank	c00003ff
 link	base:tank_blast	c00003ff
 link	base:tank_cell_t1	c00003ff
@@ -1915,7 +1922,6 @@ link	base:tower_controller_t3	c00003ff
 link	base:tower_controller_t4	c00003ff
 link	base:tower_controller_t5	c00003ff
 link	base:tower_layer	c00003ff
-link	base:training_dummy	3ff
 link	base:transfer_node	c00003ff
 link	base:transfer_node_even	c00003ff
 link	base:transfer_node_near	c00003ff
