@@ -11,6 +11,8 @@ use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
+mod early;
+
 /// 土窑工位名。
 pub const EARTH_KILN_STATION: &str = "earth_kiln";
 /// 磨坊工位名。
@@ -177,6 +179,7 @@ pub fn era_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
                 "energy": energy_for(b, r.ms),
             }))
         })
+        .chain(early::recipes(exists))
         .collect()
 }
 
@@ -202,5 +205,6 @@ pub fn clay_jar_recipe(exists: &impl Fn(&str) -> bool) -> Option<Value> {
 pub fn era_byproducts(exists: &impl Fn(&str) -> bool) -> Vec<(String, String, u32)> {
     usable(exists)
         .filter_map(|r| r.side.map(|(k, n)| (id(r), k.to_owned(), n)))
+        .chain(early::byproducts(exists))
         .collect()
 }

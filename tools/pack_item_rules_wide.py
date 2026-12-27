@@ -26,5 +26,5 @@ pen_fence | emblem wood bars
 temp_platform | plate violet
 ritual_trigger | plaque violet target
 drawer_convert | crate wood
-leather | cloth copper
+leather|tanned_leather | cloth copper
 """

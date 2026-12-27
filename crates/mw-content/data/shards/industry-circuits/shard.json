@@ -1101,6 +1101,9 @@
   {"id": "base:profile_aluminum", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:earth_kiln", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "earth_kiln", "role": "station"}},
   {"id": "base:grain_mill", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "grain_mill", "role": "station"}},
+  {"id": "base:tanning_vat", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "tanning_vat", "role": "station"}},
+  {"id": "base:bone_bench", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "bone_bench", "role": "station"}},
+  {"id": "base:tanned_leather", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:anvil", "kind": "block", "tier": 0, "fields": {"role": "station", "station": "anvil"}}
  ]
 }

@@ -8899,6 +8899,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:tanned_leather",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:tar_residue",
       "texture": "item/parcel"
     },

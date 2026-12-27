@@ -421,6 +421,7 @@ link	base:boiler_firebox_liquid_t2	c00003ff
 link	base:boiler_firebox_t2	c00003ff
 link	base:boiler_small_t0	3ff
 link	base:boiler_water_tank_t2	c00003ff
+link	base:bone_bench	c00003ff
 link	base:bonsai	c00003ff
 link	base:bounce_pad	3ff
 link	base:breaker_bay	3ff
@@ -894,6 +895,7 @@ link	base:fission_steam_port_t3	c00003ff
 link	base:flip_bonder_t6	3ff
 link	base:floodlight	3ff
 link	base:floor_grate	c00003ff
+link	base:flotation_t3	c00003ff
 link	base:flower_azure	3ff
 link	base:flower_cyan	3ff
 link	base:flower_green	3ff
@@ -1715,6 +1717,7 @@ link	base:tank_cell_t3	c00003ff
 link	base:tank_cell_t4	c00003ff
 link	base:tank_t1	c00003ff
 link	base:tank_t2	c00003ff
+link	base:tanning_vat	c00003ff
 link	base:target_block	f000000
 link	base:template_writer_t4	c00003ff
 link	base:tender_t1	c00003ff
