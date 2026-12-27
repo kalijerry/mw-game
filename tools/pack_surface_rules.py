@@ -30,7 +30,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
      r"|realm_ground_\d|regolith_t\d|vault_slate(_tile)?|coal_block|soot|biome_surface_riverbank", ROCK),
     (r"biome_surface_gravel_flat", grain(26, 40, 4)),  # pebbles without joints: the lit ones stand up
     (r"gravel", by_size(ROCK, jointed(40, 40, joint=0.25, lift=20, vary=40))),
-    (r"outcrop_.*|specialty_reef_.*|crystal_seed", studded(ROCK)),
+    (r"outcrop_.*|specialty_reef_.*|energy_cluster_.*|crystal_seed", studded(ROCK)),
     (r"dirt|topsoil_loam|soil_(bog|humus)|permafrost|reef_tundra_soil|farmland(_rich)?_top|planter_bed_(top|side)|biome_surface_[a-z_]+_side", soil(20, 14)),
     (r"silt|clay", soil(16, 60)),
     (r"biome_surface_wetland", soil(16, 40, wet=0.12)),
@@ -76,7 +76,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"factory_plant_housing", grain(8, 190, 3)),
     (r"factory_(hot|cooling)_steel", glowing(120, 0.35)),
     (r"vehicle_(cloth|seat|skin|tyre)", CLOTH),
-    (r"voyage_(pad|console|console_near|console_deep|tank|hull|nose|beacon|drill|mast|strut|cargo_console|rail|pod)", shell(170, screens=False)),
+    (r"voyage_(pad|console|console_near|console_deep|console_reef|tank|hull|nose|beacon|drill|mast|strut|cargo_console|rail|pod)", shell(170, screens=False)),
     (r"vehicle_flame", glowing(120, 0.35)),
     (r"(carpet|cloth)_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
     (r"tnt_(side|top)", grain(40, 120)),
