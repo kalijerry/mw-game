@@ -1381,6 +1381,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-life-support"
+version = "0.2.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [
