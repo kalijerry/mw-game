@@ -57419,6 +57419,17 @@
       "model": "faces",
       "rig": "weld_dye"
     },
+    "base:weld_film_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "weld_film"
+    },
     "base:weld_flux_mixer_t4": {
       "emission": 0.35,
       "faces": {

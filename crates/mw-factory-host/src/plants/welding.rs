@@ -218,6 +218,19 @@ pub(super) const PLANT: Plant = Plant {
             isolated: true,
             ..STEP
         },
+        // 片式射线：多花一张胶片和定影液，快一倍；废定影液回收银。
+        Step {
+            block: "weld_film_t4",
+            inputs: &[("weld_pipe", 4), ("xray_film", 1)],
+            fluids_in: &[("fixer", 125)],
+            outputs: &[("sound_pipe", 3), ("flawed_pipe_weld", 1)],
+            fluids_out: &[("spent_fixer", 125)],
+            ms: 16_000,
+            power: 160,
+            modules: SHIELDED,
+            isolated: true,
+            ..STEP
+        },
         // 返修：刨开补焊，回到原来那道探伤前面再过一遍。
         Step {
             block: "weld_repair_thick_t4",

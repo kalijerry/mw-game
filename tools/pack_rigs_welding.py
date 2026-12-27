@@ -117,6 +117,15 @@ def xray_room():
     return made((5, 4, 4), solids, *moving(tube, (1, 0, 0), 14, 16), group([box(36, 60, 30, 44, 62, 34, "red", glow=True)], when=RUN))
 
 
+def film_room():
+    """The same booth with a film cassette under the pipe and a row of developing tanks outside. 5 x 4 x 4."""
+    solids = [box(6, 4, 8, 58, 56, 11, "graphite"), box(6, 4, 53, 58, 56, 56, "graphite"), box(6, 4, 11, 9, 56, 53, "graphite"),
+              box(9, 4, 11, 54, 10, 53, "gray"), box(9, 52, 11, 54, 56, 53, "graphite"), box(14, 10, 26, 50, 18, 38, "steel"),
+              drum("x", (0, 24, 32), 5, (12, 52), "bright", sides=12), box(22, 18, 28, 40, 19, 36, "white"),
+              *[box(62, 4, z, 76, 18, z + 10, "steel_rivet", up="water") for z in (14, 28, 42)], *[drum("y", (32, 0, 32), 3, (34, 52), "gray", sides=10)]]
+    return made((5, 4, 4), solids, group([box(28, 56, 30, 36, 60, 34, "red", glow=True)], when=RUN))
+
+
 def screen():
     """A free-standing lead shield on feet. 1 x 3 x 3."""
     solids = [box(5, 4, 4, 11, 44, 44, "graphite"), *[box(4, y, 4, 12, y + 2, 44, "steel_rivet") for y in (14, 30, 42)], box(1, 4, 8, 15, 6, 12, "steel"), box(1, 4, 36, 15, 6, 40, "steel")]
@@ -128,7 +137,7 @@ BLOCKS_AT = {"weld_bevel_mill_t4": mill, "weld_shear_t4": shear, "weld_pipe_beve
              "weld_stub_t4": oven(3, 4, 34, "hot"), "weld_preheat_t4": oven(5, 3, 26, "ember"), "weld_anneal_t4": oven(6, 4, 40, "hot"),
              "weld_arc_t4": welder(3, 3, 1, None, 14), "weld_arc_cold_t4": welder(3, 2, 1, None, 14), "weld_saw_t4": welder(8, 3, 3, "lamp_amber", 80),
              "weld_mig_t4": welder(4, 3, 1, "green", 30), "weld_tig_t4": welder(4, 3, 2, "cyan", 24), "weld_sample_t4": bench("lamp_amber"),
-             "weld_dye_t4": bench("red"), "weld_ut_t4": scanner, "weld_rt_t4": xray_room, "weld_lead_screen": screen,
+             "weld_dye_t4": bench("red"), "weld_ut_t4": scanner, "weld_rt_t4": xray_room, "weld_film_t4": film_room, "weld_lead_screen": screen,
              "weld_repair_thick_t4": welder(4, 3, 2, None, 26), "weld_repair_thin_t4": welder(3, 3, 1, "green", 14),
              "weld_repair_pipe_t4": welder(3, 2, 1, "cyan", 14)}
 # 别的主题已经用了 weld_saw，埋弧焊机的造型另起名字。

@@ -58,18 +58,22 @@ fn thick_plate_becomes_rated_welds_and_flaws_are_rewelded() {
 
 /// 氩弧焊管和射线探伤。`apart` 时射线室摆在最东头、中间空开，否则紧挨着焊机。
 fn pipes(apart: bool) -> Works {
+    radiograph(apart, "weld_rt_t4", &[], &[])
+}
+
+fn radiograph(
+    apart: bool,
+    booth: &'static str,
+    extra: &[(&'static str, u32)],
+    liquids: &[(&'static str, u32)],
+) -> Works {
     let mut row = vec![
         "weld_pipe_beveler_t4",
         "plant_control",
         "plant_power",
         "weld_tig_t4",
     ];
-    let room = [
-        "plant_power",
-        "weld_lead_screen",
-        "weld_rt_t4",
-        "plant_control",
-    ];
+    let room = ["plant_power", "weld_lead_screen", booth, "plant_control"];
     let rest = ["weld_repair_pipe_t4", "plant_control", "plant_power"];
     if apart {
         row.extend(rest);
@@ -79,15 +83,11 @@ fn pipes(apart: bool) -> Works {
         row.extend(room);
         row.extend(rest);
     }
-    let items = [("plate_stainless", 32), ("pipe", 32), ("welding_wire", 16)];
-    raise(
-        "plant_terminal_welding",
-        &row,
-        &items,
-        &[("argon", 6_000)],
-        0,
-        ("", 0),
-    )
+    let mut items = vec![("plate_stainless", 32), ("pipe", 32), ("welding_wire", 16)];
+    items.extend_from_slice(extra);
+    let mut fluids = vec![("argon", 6_000)];
+    fluids.extend_from_slice(liquids);
+    raise("plant_terminal_welding", &row, &items, &fluids, 0, ("", 0))
 }
 
 /// 射线室挨着焊机就停着；隔开以后 16 段管先过 4 批探伤，放行合格管段。
@@ -102,4 +102,20 @@ fn the_radiography_room_must_stand_apart() {
     let mut apart = pipes(true);
     apart.hall.run(400_000);
     assert!(apart.made("sound_pipe") >= 12, "{:?}", view(&apart));
+}
+
+/// 胶片射线室吃胶片和定影液，同样的时间放行得更多，废定影液留着回收银。
+#[test]
+fn the_film_booth_trades_film_and_fixer_for_speed() {
+    let mut plain = pipes(true);
+    plain.hall.run(200_000);
+    let mut film = radiograph(
+        true,
+        "weld_film_t4",
+        &[("xray_film", 8)],
+        &[("fixer", 2_000)],
+    );
+    film.hall.run(200_000);
+    let (a, b) = (plain.made("sound_pipe"), film.made("sound_pipe"));
+    assert!(b > a, "{a} {b} {:?}", view(&film));
 }
