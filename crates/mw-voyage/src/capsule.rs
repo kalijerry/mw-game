@@ -62,20 +62,38 @@ pub fn missing(
 }
 
 /// 出发和发射时认的燃料键；[`pay`] 的库存和账单都按这个顺序。
-pub const FUELS: [&str; 3] = ["fuel_cell", "coke", "coal"];
+pub const FUELS: [&str; 5] = [
+    "ion_cell_xenon",
+    "ion_cell_krypton",
+    "fuel_cell",
+    "coke",
+    "coal",
+];
 
 /// 一支航段燃料顶多少份：正好是一个空载航段。
 pub const CELL_UNITS: u64 = 40;
 
-/// 凑 `need` 份燃料。整支的航段燃料先用，零头烧焦炭（2 份）和煤（1 份）；
-/// 零头凑不齐时多用一支航段燃料。返回各种燃料扣几个（顺序同 [`FUELS`]），不够返回 `None`。
-pub fn pay(need: u64, [cells, coke, coal]: [u32; 3]) -> Option<[u32; 3]> {
-    let whole = u64::from(cells).min(need / CELL_UNITS) as u32;
-    let rest = need - u64::from(whole) * CELL_UNITS;
-    match pay_solid(rest, coke, coal) {
-        Some((coke, coal)) => Some([whole, coke, coal]),
-        None => (cells > whole).then(|| [whole + 1, 0, 0]),
+/// 整支装填的燃料各顶几份，顺序同 [`FUELS`] 前三项：氙离子罐、氪离子罐、航段燃料。
+pub const CELLS: [u64; 3] = [4 * CELL_UNITS, 2 * CELL_UNITS, CELL_UNITS];
+
+/// 凑 `need` 份燃料。整支的先用（大罐优先），零头烧焦炭（2 份）和煤（1 份）；
+/// 零头凑不齐时多用一支顶得住的最小整支。返回各种燃料扣几个（顺序同 [`FUELS`]），不够返回 `None`。
+pub fn pay(need: u64, have: [u32; 5]) -> Option<[u32; 5]> {
+    let mut bill = [0; 5];
+    let mut rest = need;
+    for (i, units) in CELLS.into_iter().enumerate() {
+        bill[i] = u64::from(have[i]).min(rest / units) as u32;
+        rest -= u64::from(bill[i]) * units;
     }
+    if let Some((coke, coal)) = pay_solid(rest, have[3], have[4]) {
+        (bill[3], bill[4]) = (coke, coal);
+        return Some(bill);
+    }
+    let extra = (0..CELLS.len())
+        .rev()
+        .find(|&i| have[i] > bill[i] && CELLS[i] >= rest)?;
+    bill[extra] += 1;
+    Some(bill)
 }
 
 /// 只用焦炭和煤凑，先用焦炭。返回 (焦炭, 煤)。
@@ -112,7 +130,9 @@ impl FuelTier {
     pub fn of_item(item_key: &str) -> Option<Self> {
         match strip_base_prefix(item_key) {
             "coal" | "coke" => Some(Self::Standard),
-            "high_energy_fuel" | "fuel_cell" => Some(Self::HighEnergy),
+            "high_energy_fuel" | "fuel_cell" | "ion_cell_krypton" | "ion_cell_xenon" => {
+                Some(Self::HighEnergy)
+            }
             "star_core_fuel" => Some(Self::StarCore),
             _ => None,
         }
@@ -135,6 +155,7 @@ impl FuelTier {
 /// - `coke`：2 份（[`FuelTier::Standard`]）
 /// - `high_energy_fuel`：8 份（[`FuelTier::HighEnergy`]）
 /// - `fuel_cell`：[`CELL_UNITS`] 份（[`FuelTier::HighEnergy`]）
+/// - `ion_cell_krypton`、`ion_cell_xenon`：2 倍、4 倍航段燃料
 /// - `star_core_fuel`：32 份（[`FuelTier::StarCore`]）
 pub fn fuel_value_units(item_key: &str) -> Option<u64> {
     match strip_base_prefix(item_key) {
@@ -142,6 +163,8 @@ pub fn fuel_value_units(item_key: &str) -> Option<u64> {
         "coke" => Some(2),
         "high_energy_fuel" => Some(8),
         "fuel_cell" => Some(CELL_UNITS),
+        "ion_cell_krypton" => Some(CELLS[1]),
+        "ion_cell_xenon" => Some(CELLS[0]),
         "star_core_fuel" => Some(32),
         _ => None,
     }
@@ -186,20 +209,20 @@ mod tests {
 
     #[test]
     fn coke_first_then_coal() {
-        assert_eq!(pay(160, [0, 100, 0]), Some([0, 80, 0]));
-        assert_eq!(pay(160, [0, 10, 200]), Some([0, 10, 140]));
-        assert_eq!(pay(5, [0, 3, 0]), Some([0, 3, 0]));
-        assert_eq!(pay(160, [0, 79, 1]), None);
+        assert_eq!(pay(160, [0, 0, 0, 100, 0]), Some([0, 0, 0, 80, 0]));
+        assert_eq!(pay(160, [0, 0, 0, 10, 200]), Some([0, 0, 0, 10, 140]));
+        assert_eq!(pay(5, [0, 0, 0, 3, 0]), Some([0, 0, 0, 3, 0]));
+        assert_eq!(pay(160, [0, 0, 0, 79, 1]), None);
     }
 
     /// 整支先用；载货的零头烧焦炭，焦炭和煤不够时多用一支。
     #[test]
     fn cells_cover_whole_segments_first() {
-        assert_eq!(pay(160, [9, 100, 0]), Some([4, 0, 0]));
-        assert_eq!(pay(160, [1, 60, 0]), Some([1, 60, 0]));
-        assert_eq!(pay(140, [9, 100, 0]), Some([3, 10, 0]));
-        assert_eq!(pay(140, [4, 0, 0]), Some([4, 0, 0]));
-        assert_eq!(pay(160, [3, 0, 0]), None);
+        assert_eq!(pay(160, [0, 0, 9, 100, 0]), Some([0, 0, 4, 0, 0]));
+        assert_eq!(pay(160, [0, 0, 1, 60, 0]), Some([0, 0, 1, 60, 0]));
+        assert_eq!(pay(140, [0, 0, 9, 100, 0]), Some([0, 0, 3, 10, 0]));
+        assert_eq!(pay(140, [0, 0, 4, 0, 0]), Some([0, 0, 4, 0, 0]));
+        assert_eq!(pay(160, [0, 0, 3, 0, 0]), None);
     }
 
     #[test]
@@ -253,5 +276,13 @@ mod tests {
         assert!(
             total_fuel_units(&[("star_core_fuel", 5)]) >= Ship::of_console(CONSOLE).unwrap().fuel()
         );
+    }
+
+    #[test]
+    fn ion_cells_cover_several_legs() {
+        assert_eq!(pay(160, [1, 5, 5, 0, 0]), Some([1, 0, 0, 0, 0]));
+        assert_eq!(pay(140, [0, 1, 1, 100, 0]), Some([0, 1, 1, 10, 0]));
+        assert_eq!(pay(100, [1, 0, 0, 0, 0]), Some([1, 0, 0, 0, 0]));
+        assert_eq!(pay(200, [0, 1, 0, 0, 0]), None);
     }
 }

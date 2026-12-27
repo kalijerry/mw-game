@@ -173,6 +173,7 @@ link	base:array_cell_t6	c00003ff
 link	base:array_cell_t7	c00003ff
 link	base:arsenic_fixer	3ff
 link	base:ash_burner	c00003ff
+link	base:asphalt_road	c00003ff
 link	base:assembler	3ff
 link	base:assembler_t2	3ff
 link	base:assembler_t3	3ff
@@ -1257,6 +1258,7 @@ link	base:mixer_t3	3ff
 link	base:mixer_t4	3ff
 link	base:mob_sensor	cf000000
 link	base:mod_bench	3ff
+link	base:modified_road	c00003ff
 link	base:mold_press_t5	3ff
 link	base:monitor_screen	c00003ff
 link	base:moon_sensor	f000000

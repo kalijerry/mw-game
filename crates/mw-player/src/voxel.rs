@@ -31,6 +31,10 @@ pub enum Surface {
     Sand,
     Mud,
     Snow,
+    /// 沥青路面。
+    Road,
+    /// 掺了塑料的改性沥青路面。
+    PavedRoad,
 }
 
 impl Surface {
@@ -42,6 +46,8 @@ impl Surface {
             Self::Sand => "base:sand",
             Self::Mud => "base:mud",
             Self::Snow => "base:snow",
+            Self::Road => "base:road",
+            Self::PavedRoad => "base:paved_road",
         };
         MaterialId(id.to_owned())
     }
