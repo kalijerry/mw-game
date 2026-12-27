@@ -103,3 +103,11 @@ fn straw_ferments_to_alcohol_and_gas() {
     let gas = [("straw", 8), ("waste_water", 1000)];
     run(&mut s, CULTURE, 2, &gas, "biogas", 1);
 }
+
+#[test]
+fn spent_acid_comes_back_as_sulfuric_acid() {
+    let mut s = Stock::default();
+    s.add("spent_acid", 1000);
+    run(&mut s, CHEM, 2, &[("spent_acid", 1000)], "sulfuric_acid", 1);
+    assert_eq!(s.has("sulfuric_acid"), 600);
+}
