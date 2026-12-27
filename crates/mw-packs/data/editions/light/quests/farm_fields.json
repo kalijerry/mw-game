@@ -1044,8 +1044,8 @@
     "en": "Unattended mill"
    },
    "desc": {
-    "zh": "箱子经漏斗往磨坊里送谷物，下面再接一个漏斗收面粉。",
-    "en": "A hopper feeds grain into the mill and a second one collects the flour."
+    "zh": "箱子经漏斗往磨坊送黑麦等谷物，下面接漏斗收面粉。小麦磨坊不收，要到灶台上磨。",
+    "en": "Hoppers feed rye and other grain through the mill. It does not take wheat; grind that at the stove."
    },
    "requires": [
     "light:p_mill"
@@ -1128,8 +1128,8 @@
     "en": "Manager: crops"
    },
    "desc": {
-    "zh": "在管理器页面装作物模块、选作物、供肥和水，再把收成取出来交上。",
-    "en": "Add a crop module, choose a crop, supply it and hand in the harvest."
+    "zh": "装上作物模块、选作物、供肥和水，管理器就自动补种收获。交一批收成即可，手种的也算。",
+    "en": "With a crop module, a chosen crop and supplies the manager replants and harvests. Hand in a batch; hand-grown produce counts too."
    },
    "requires": [
     "light:p_manager"
@@ -1170,8 +1170,8 @@
     "en": "Manager: trees"
    },
    "desc": {
-    "zh": "再装一个林木模块，选树苗，让管理器自己出原木和树苗。",
-    "en": "Add a tree module and let the manager produce logs and saplings."
+    "zh": "装上林木模块、选树苗，管理器就自己出原木和树苗。交一批原木即可，自己砍的也算。",
+    "en": "With a tree module and saplings the manager grows logs and saplings. Hand in logs; ones you felled count too."
    },
    "requires": [
     "light:p_manager_crop"
