@@ -141,6 +141,7 @@ impl FactoryState {
             shop.read_machine(*p, |m| m.batches().iter().map(|b| b.power).sum::<u64>())
         };
         Some(PieceView {
+            unlinked: false,
             terminal: pos,
             module,
             running: module.map_or_else(|| self.works(pos), |_| busy > 0),

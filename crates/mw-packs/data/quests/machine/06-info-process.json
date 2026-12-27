@@ -16,7 +16,7 @@
       "id": "machine:proc_lines",
       "chapter": "machine:process_window",
       "title": {"zh": "拉数据线到机台", "en": "Run data lines to the tools"},
-      "desc": {"zh": "数据线一格挨一格从工艺库接到每一台刻蚀机，漏掉一台，这一种机台都用不上卡。", "en": "Data lines run cell by cell from the library to every etcher. Miss one and none of that kind can use the card."},
+      "desc": {"zh": "数据线一格挨一格从工艺库接到每一台刻蚀机，漏掉的那台按没卡算，点开它会写明没接工艺库。", "en": "Data lines run cell by cell from the library to every etcher. A tool you miss runs without the card, and its page says it is not connected."},
       "pos": [1, 0],
       "requires": ["machine:proc_library"],
       "tasks": [{"type": "place", "block": "data_line", "count": 8}],

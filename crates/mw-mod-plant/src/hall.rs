@@ -19,7 +19,7 @@ mod conditions;
 mod library;
 mod window;
 pub use library::{DATA_LINE, LIBRARY};
-pub(crate) use window::{key as window_key, window_of};
+pub(crate) use window::{window_of, TUNED};
 
 /// 每个进料口或出料口每秒通过的件数，流体按每百毫升一件折算（暂定）。
 pub(crate) const PORT_RATE: u64 = LOAD;
@@ -66,8 +66,10 @@ pub(crate) struct Hall {
     pub crew: Crew,
     /// 固化在这台终端里的工艺卡。
     pub cards: Library,
-    /// 整组接到工艺库的机台种类，只有它们用得上卡；清点时重算，不入档。
-    pub linked: BTreeSet<String>,
+    /// 接到工艺库的机台，只有它们用得上卡；清点时重算，不入档。
+    pub linked: BTreeSet<BlockPos>,
+    /// 每台机器装进生产线时用的配方号，认得出它在哪一组。
+    pub placed: BTreeMap<BlockPos, u32>,
     /// 终端上调参台的状态，不入档。
     pub bench: Option<crate::bench::Bench>,
     /// 读档后等设备装好再接回的生产状态。
@@ -116,6 +118,7 @@ impl Hall {
             crew: Crew::default(),
             cards: Library::default(),
             linked: BTreeSet::new(),
+            placed: BTreeMap::new(),
             bench: None,
             saved_line: None,
             power: None,
@@ -163,13 +166,18 @@ impl Hall {
         // 每种设备先临时放一台，让每一批都有工位组可回；撤掉时多出来的批次自动退料。
         let stand_in = |i: usize| [i as Coord, Coord::MIN, 0];
         for (i, spec) in catalog.devices.iter().enumerate() {
-            let recipe = self.tuned(spec);
-            let _ = self.line.add_device(stand_in(i), &spec.model, &recipe, 0);
+            let _ = self
+                .line
+                .add_device(stand_in(i), &spec.model, &spec.recipe, 0);
+            if let Some(recipe) = self.tuned(spec) {
+                let at = stand_in(catalog.devices.len() + i);
+                let _ = self.line.add_device(at, &spec.model, &recipe, 0);
+            }
         }
         if let Err(e) = self.line.restore(&bytes) {
             eprintln!("厂房生产状态读不出，已跳过：{e}");
         }
-        for i in 0..catalog.devices.len() {
+        for i in 0..2 * catalog.devices.len() {
             self.line.remove_device(stand_in(i));
         }
     }
@@ -191,27 +199,15 @@ impl Hall {
         let idle = idle.iter().filter_map(|&i| catalog.devices.get(i));
         self.line
             .hold(idle.flat_map(|d| inputs(&d.recipe)).map(|i| i.0).collect());
-        let before = std::mem::take(&mut self.linked);
-        self.linked = self.linked_kinds(catalog, &devices);
+        self.linked = self.linked_devices(catalog, &devices);
         for (&pos, index) in &self.devices {
             if devices.get(&pos) != Some(index) {
                 self.line.remove_device(key(pos));
-            }
-        }
-        for (&pos, &index) in &devices {
-            if self.devices.get(&pos) == Some(&index) {
-                continue;
-            }
-            let Some(spec) = catalog.devices.get(index) else {
-                continue;
-            };
-            let recipe = self.tuned(spec);
-            if let Err(e) = self.line.add_device(key(pos), &spec.model, &recipe, 0) {
-                eprintln!("厂内设备 {} 装不上：{e}", spec.model);
+                self.placed.remove(&pos);
             }
         }
         self.devices = devices;
-        self.relink(catalog, &before);
+        self.assign(catalog);
     }
 
     pub(crate) fn filter_draw(&self) -> u64 {

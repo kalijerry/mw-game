@@ -14,7 +14,7 @@ use crate::catalog::{Catalog, DeviceSpec};
 use crate::site::PlantSite;
 
 /// 卡和窗口按“设备型号#配方号”记。
-pub(crate) fn key(spec: &DeviceSpec) -> String {
+fn key(spec: &DeviceSpec) -> String {
     format!("{}#{}", spec.model, spec.recipe.id)
 }
 
@@ -23,25 +23,21 @@ pub(crate) fn window_of(spec: &DeviceSpec) -> Window {
     Window::of(&key(spec))
 }
 
-impl Hall {
-    /// 这种机台现在用得上的卡：存着卡，并且整组接到了工艺库。
-    fn applied(&self, spec: &DeviceSpec) -> Option<Card> {
-        let key = key(spec);
-        let linked = spec.window && self.linked.contains(&key);
-        self.cards.card(&key).copied().filter(|_| linked)
-    }
+/// 按卡跑的那一组，配方号另加这一位，和没卡的同种机台分开记账。
+pub(crate) const TUNED: u32 = 1 << 31;
 
-    pub(super) fn window_reading(&self, spec: &DeviceSpec) -> Reading {
-        let card = self.applied(spec);
+impl Hall {
+    /// 这一组的良率读数：按卡跑的组看卡，其余按没卡算。
+    pub(super) fn window_reading(&self, spec: &DeviceSpec, group: u32) -> Reading {
+        let card = self.cards.card(&key(spec)).filter(|_| group & TUNED != 0);
         card.map_or(UNTUNED, |c| c.effect().yield_reading)
     }
 
-    /// 装进生产线的那份配方：有卡时按卡改耗时和每刻用电。
-    pub(super) fn tuned(&self, spec: &DeviceSpec) -> Recipe {
+    /// 有卡时按卡改过耗时和每刻用电的那份配方。
+    pub(super) fn tuned(&self, spec: &DeviceSpec) -> Option<Recipe> {
+        let card = self.cards.card(&key(spec)).filter(|_| spec.window)?;
         let mut recipe = spec.recipe.clone();
-        let Some(card) = self.applied(spec) else {
-            return recipe;
-        };
+        recipe.id |= TUNED;
         let effect = card.effect();
         let time = u64::from(effect.time_permille);
         for mode in &mut recipe.modes {
@@ -50,18 +46,39 @@ impl Hall {
             mode.power = power.div_ceil(time);
             mode.duration_ms = (mode.duration_ms * time / 1000).max(TICK_MS);
         }
-        recipe
+        Some(recipe)
     }
 
-    /// 换卡之后让这种工位按新节拍干，在做的批次退料。
-    fn retune(&mut self, catalog: &Catalog, spec: &DeviceSpec) {
+    /// 让每台机器落在该在的组里：接着工艺库又有卡的按卡跑。
+    pub(super) fn assign(&mut self, catalog: &Catalog) {
+        for (&pos, &index) in &self.devices {
+            let Some(spec) = catalog.devices.get(index) else {
+                continue;
+            };
+            let card = self.linked.contains(&pos).then(|| self.tuned(spec));
+            let recipe = card.flatten().unwrap_or_else(|| spec.recipe.clone());
+            let at = [pos.x, pos.y, pos.z];
+            if self.placed.get(&pos) == Some(&recipe.id) {
+                continue;
+            }
+            match self.line.move_device(at, &spec.model, &recipe, 0) {
+                Ok(_) => drop(self.placed.insert(pos, recipe.id)),
+                Err(e) => eprintln!("厂内设备 {} 装不上：{e}", spec.model),
+            }
+        }
+    }
+
+    /// 换卡之后按卡的那一组换节拍（在做的批次退料），没进组的机台补进去。
+    fn recard(&mut self, catalog: &Catalog, spec: &DeviceSpec) {
         self.restore_line(catalog);
-        let id = GroupId {
-            model: spec.model.clone(),
-            recipe: spec.recipe.id,
-        };
-        let recipe = self.tuned(spec);
-        self.line.retune(&id, &recipe, 0);
+        if let Some(recipe) = self.tuned(spec) {
+            let id = GroupId {
+                model: spec.model.clone(),
+                recipe: recipe.id,
+            };
+            self.line.retune(&id, &recipe, 0);
+        }
+        self.assign(catalog);
     }
 }
 
@@ -92,7 +109,7 @@ impl PlantSite {
             return None;
         }
         hall.cards.store(&key(&spec), card);
-        hall.retune(&self.catalog, &spec);
+        hall.recard(&self.catalog, &spec);
         Some(card)
     }
 

@@ -46,8 +46,8 @@ pub enum BenchOp {
 pub struct BenchView {
     /// 厂房里有没有工艺库；没有就固化不了卡。
     pub library: bool,
-    /// 选中的这种机台是不是整组接到了工艺库。
-    pub linked: bool,
+    /// 选中的这种机台有几台没接到工艺库。
+    pub unlinked: usize,
     /// 当前设备的型号。
     pub model: String,
     /// 这间厂房里有窗口的设备有几种。
@@ -119,7 +119,8 @@ impl PlantSite {
         let (bench, kinds) = self.benched(terminal)?;
         let spec = self.catalog.devices.get(bench.device)?;
         let hall = self.halls.get(&terminal)?;
-        let window_key = crate::hall::window_key(spec);
+        let same = hall.devices.iter().filter(|(_, &i)| i == bench.device);
+        let unlinked = same.filter(|(p, _)| !hall.linked.contains(p)).count();
         Some(BenchView {
             model: spec.model.clone(),
             kinds: kinds.len(),
@@ -128,7 +129,7 @@ impl PlantSite {
             card: self.card(terminal, bench.device),
             waiting: bench.waiting,
             library: hall.has_library(&self.catalog),
-            linked: hall.linked.contains(&window_key),
+            unlinked,
         })
     }
 

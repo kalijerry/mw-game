@@ -111,10 +111,18 @@ fn without_a_library_nothing_is_fixed() {
     assert_eq!(site.fix_card(TERM, 0, centre(), Goal::Speed), None);
 }
 
-/// 工艺库只挨着一台：这一种设备整组用不上卡，仍出八分之七。
+/// 工艺库只挨着一台：接着的那台按卡出 8 枚，漏接的那台出 7 枚，两份料共 15 枚、废 1 枚。
 #[test]
-fn one_unconnected_machine_leaves_the_whole_kind_without_the_card() {
+fn only_the_connected_machine_uses_the_card() {
     let (world, mut site) = windowed_with(Some(p(2, 0, 0)));
     assert!(site.fix_card(TERM, 0, centre(), Goal::Material).is_some());
-    assert_eq!(batch(&world, &mut site, 20_000), (7, 1));
+    let mut io = Io {
+        stock: 2,
+        ..Io::default()
+    };
+    run(&world, &mut site, &mut io, 20_000);
+    let got = |item| io.got.get(&Res::Item(item)).copied().unwrap_or(0);
+    assert_eq!((got(20), got(30)), (15, 1));
+    let unlinked = |at| site.piece_view(at).unwrap().unlinked;
+    assert_eq!((unlinked(p(2, 0, 1)), unlinked(p(2, 0, 3))), (false, true));
 }

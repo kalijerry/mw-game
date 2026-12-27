@@ -170,10 +170,11 @@ fn a_fixed_card_brings_the_etchers_back_to_full_yield() {
     assert_eq!(chips_with_a_fixed_card(false), 56);
 }
 
-/// 数据线少铺一台：这一种刻蚀机整组用不上卡，7 片各出 7 枚。
+/// 数据线少铺一台：只有接着的那台按卡出 8 枚，漏接的仍出 7 枚，总数落在两头之间。
 #[test]
-fn a_card_is_unused_until_every_etcher_is_connected() {
-    assert_eq!(chips_with_a_fixed_card(true), 49);
+fn an_etcher_without_a_data_line_runs_without_the_card() {
+    let chips = chips_with_a_fixed_card(true);
+    assert!(chips > 49 && chips < 56, "{chips}");
 }
 
 /// 工艺库放在刻蚀机顶上，数据线沿顶面铺过去；`skip` 时最后一台顶上不铺。
