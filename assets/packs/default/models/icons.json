@@ -1691,6 +1691,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:coked_cracking_catalyst",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:collector_satellite",
       "texture": "item/parcel"
     },
@@ -2381,6 +2385,10 @@
     {
       "key": "base:cover_valve",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:cracking_catalyst",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:crafter",
@@ -5285,6 +5293,10 @@
     {
       "key": "base:hot_copper_ingot",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hot_cracking_catalyst",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:hot_ingot",
