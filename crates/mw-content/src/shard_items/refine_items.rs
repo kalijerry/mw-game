@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 /// 中间物品：键名、显示名与颜色。
 const ITEMS: &[(&str, &str, u32)] = &[
     ("titanium_sand", "钛砂", 0x4A_43_3F),
+    ("titanium_cake", "海绵钛坨", 0x6E_70_74),
     ("titanium_sponge", "海绵钛", 0x9A_A0_A6),
     ("magnesium", "镁", 0xD8_DC_D2),
     ("magnesium_chloride", "氯化镁", 0xE6_E2_D6),

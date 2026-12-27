@@ -9379,6 +9379,10 @@
       "texture": "item/tin_ore"
     },
     {
+      "key": "base:titanium_cake",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:titanium_sand",
       "texture": "item/iron_dust"
     },
