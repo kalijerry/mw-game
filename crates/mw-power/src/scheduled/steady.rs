@@ -9,6 +9,7 @@
 
 use super::tree::{GrantsScratch, ServedScratch, Tree};
 use super::ScheduledFlow;
+use crate::solve::Partition;
 use crate::{
     Allocation, Allocator, Grid, LoadReq, LoadResult, PageExecutor, Power, TermStatus, Wait,
 };
@@ -40,8 +41,10 @@ pub struct SteadyFlow {
     whole: Option<Whole>,
 }
 
-/// 判不了名单的电网（电缆成环、单向阀等）整张求解的上一次结果。
+/// 判不了名单的电网（电缆成环、单向阀等）上一次的结果与分区记录。
+#[derive(Default)]
 struct Whole {
+    partition: Option<Box<Partition>>,
     layout: Weak<()>,
     supply: Vec<(Power, Power)>,
     loads: Vec<LoadReq>,
@@ -103,13 +106,25 @@ impl SteadyFlow {
                 return last.flows.clone();
             }
         }
-        let flows = self.plan.allocate(grid, allocator, loads, pool);
-        let mut whole = self.whole.take().unwrap_or_else(|| Whole {
-            layout: Weak::new(),
-            supply: Vec::new(),
-            loads: Vec::new(),
-            flows: Allocation::default(),
-        });
+        let mut whole = self
+            .whole
+            .take()
+            .filter(|w| w.layout.ptr_eq(&layout))
+            .unwrap_or_default();
+        let flows = if allocator.supports_component_windows() && !grid.spec().links.is_empty() {
+            let partition = whole
+                .partition
+                .get_or_insert_with(|| Box::new(Partition::new(grid)));
+            partition.allocate(
+                &grid.allocation_input(loads),
+                &whole.loads,
+                &whole.supply,
+                &self.supply_scratch,
+                &whole.flows,
+            )
+        } else {
+            self.plan.allocate(grid, allocator, loads, pool)
+        };
         whole.layout = layout;
         std::mem::swap(&mut whole.supply, &mut self.supply_scratch);
         whole.loads.clear();
