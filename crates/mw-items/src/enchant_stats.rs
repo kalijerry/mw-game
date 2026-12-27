@@ -224,6 +224,8 @@ impl PlayerInv {
             let (m, _, _, _) = tool_enchant_state(reg, held, tool_suspended);
             r = r.max(m.magnet_radius);
         }
-        r
+        // 吸取戒指和吸附护符。
+        let worn = self.loadout(reg).pull_radius();
+        r.max(u8::try_from(worn).unwrap_or(u8::MAX))
     }
 }

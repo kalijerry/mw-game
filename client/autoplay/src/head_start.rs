@@ -56,6 +56,12 @@ impl Bot {
         Ok(at)
     }
 
+    /// 走房主指令把难度调成和平：敌对生物不刷。只用来分开验证配方、机器和路线。
+    pub fn peaceful(&mut self) -> Result<(), Stuck> {
+        self.run_line("/cheats on".into())?;
+        self.run_line("/difficulty peaceful".into())
+    }
+
     /// 开局发东西：打开作弊后 `/give`，等背包收到。
     pub(crate) fn give(&mut self, item: &str, n: u32) -> Result<(), Stuck> {
         let had = self.have(item);

@@ -2484,6 +2484,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-tether"
+version = "0.2.0"
+
+[[package]]
 name = "mw-thermal"
 version = "0.2.0"
 dependencies = [
@@ -2608,6 +2612,7 @@ dependencies = [
  "mw-gates",
  "mw-items",
  "mw-oredist",
+ "mw-ruins",
  "mw-world",
  "mw-worldgen",
 ]
