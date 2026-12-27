@@ -233,6 +233,7 @@
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
 | `mw-gridstore` | 储能、输电容量和功率读数的整数计算 | [src/lib.rs](../crates/mw-gridstore/src/lib.rs) | kalijerry |
+| `mw-isotope` | 靶件活化、水池冷却、热室拆解和同位素衰减的规则 | [src/lib.rs](../crates/mw-isotope/src/lib.rs) |  |
 | `mw-mod-gridstore` | 储能柜、抽水蓄能电站、输电线缆与电力仪表接线模块 | [src/lib.rs](../crates/mw-mod-gridstore/src/lib.rs) | kalijerry |
 | `mw-mod-power` | 电网试点 | [src/lib.rs](../crates/mw-mod-power/src/lib.rs) | kalijerry |
 | `mw-mod-storage` | 储能结构的接线模块：成形的储能阵列在电网里登记成一个储能，存量随存档保留 | [src/lib.rs](../crates/mw-mod-storage/src/lib.rs) | kalijerry |

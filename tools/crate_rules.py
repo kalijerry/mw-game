@@ -65,6 +65,7 @@ CRATES = {
     "mw-individual": ("crates/mw-individual", {"mw-genome", "mw-items"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-instrument": ("crates/mw-instrument", set()),
+    "mw-isotope": ("crates/mw-isotope", set()),
     "mw-items": ("crates/mw-items", {"mw-coord", "mw-enchant", "mw-gear", "mw-payload", "serde", "serde_json"}),
     "mw-journal": ("crates/mw-journal", set()),
     "mw-keymap": ("crates/mw-keymap", set()),
