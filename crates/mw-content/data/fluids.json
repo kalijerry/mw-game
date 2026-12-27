@@ -133,5 +133,9 @@
   "converter_gas",
   "phosphoric_acid",
   "persulfate_liquor",
-  "hydrogen_peroxide"
+  "hydrogen_peroxide",
+  "nitration_mix",
+  "nitrobenzene",
+  "aniline",
+  "sulfonated_liquor"
 ]
