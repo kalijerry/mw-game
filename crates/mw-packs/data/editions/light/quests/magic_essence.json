@@ -1,0 +1,907 @@
+{
+ "chapters": [
+  {
+   "id": "light:magic_essence",
+   "title": {
+    "zh": "谐质与注谐",
+    "en": "Essence and infusion"
+   },
+   "group": {
+    "zh": "魔法",
+    "en": "Magic"
+   },
+   "icon": "essence_tank",
+   "order": 20
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:m_start",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "采药入门",
+    "en": "Gathering herbs"
+   },
+   "desc": {
+    "zh": "魔法支线从药草和草纤维开始。往下分两路：蒸馏药草熬药，或把物品拆成谐质。终点是一次高稳定度的注谐。",
+    "en": "Magic starts with grass and fibre. One path brews herbs, the other breaks items into essence. It ends in a high-stability infusion."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "grass",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "fiber",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bucket",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_distill",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "蒸馏摆位",
+    "en": "Still in place"
+   },
+   "desc": {
+    "zh": "药草束喂蒸馏器出药草精，熬釜的基料和修饰都离不开它。",
+    "en": "Feed bundles to the distillery for extract, which every brew base needs."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "light:m_start"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "herb_distillery"
+    },
+    {
+     "type": "craft",
+     "item": "herb_bundle",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_extract",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "药草精备货",
+    "en": "Extract on hand"
+   },
+   "desc": {
+    "zh": "一次备够熬几轮的量。再往后通向熬釜和谐术核心的备料。",
+    "en": "Enough for several brews. Leads to the cauldron and core supplies."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "light:m_distill"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "herb_extract",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_furnace",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "拆解物品",
+    "en": "Breaking items down"
+   },
+   "desc": {
+    "zh": "析谐炉一次只烧一种料，拆出的谐质进谐罐。",
+    "en": "The furnace takes one input type at a time; essence goes into the tank."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "light:m_start"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "essence_furnace"
+    },
+    {
+     "type": "place",
+     "block": "essence_tank"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_bank",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "分罐存放",
+    "en": "Sorted tanks"
+   },
+   "desc": {
+    "zh": "一只罐只装一种谐质，多种谐质就要多只罐。加固罐和高密度罐容量更大。",
+    "en": "A tank holds one essence, so you need several. Reinforced and dense tanks hold more."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "essence_tank",
+      "essence_tank_reinforced",
+      "essence_tank_dense"
+     ],
+     "count": 6
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_line",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "拆解产线",
+    "en": "Essence line"
+   },
+   "desc": {
+    "zh": "几座炉各烧各的料，用管道并到罐区。通向终端和自动合成。",
+    "en": "Several furnaces, one input each, piped into the tanks. Leads to the terminal."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "light:m_bank"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "essence_furnace",
+     "count": 3
+    },
+    {
+     "type": "place",
+     "block": "essence_pipe",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resonance_crystal",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_field",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "看清谐场",
+    "en": "Reading the field"
+   },
+   "desc": {
+    "zh": "注谐和发生器都看本地谐场，先知道哪里够用。",
+    "en": "Infusion and burners depend on the local field."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "essence_field_meter"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_table",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "注谐台落位",
+    "en": "Infusion table"
+   },
+   "desc": {
+    "zh": "研究台解锁后放下注谐台。台上同样的料连着放两件成一对，对称成对稳定度更高。",
+    "en": "Unlock at the desk, then place the table. Identical items in pairs raise stability."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "infusion_table_t1"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_arms",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "自动摆料",
+    "en": "Arm feeding"
+   },
+   "desc": {
+    "zh": "机械臂从旁边的箱子取料摆台；布局卡记住一套摆法。",
+    "en": "Arms feed the table from a chest; the layout card remembers a setup."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "light:m_table"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "infusion_arm_t1",
+      "infusion_arm_t2",
+      "infusion_arm_t3"
+     ],
+     "count": 2
+    },
+    {
+     "type": "craft",
+     "item": "infusion_layout_card"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_crystals",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "注谐备晶",
+    "en": "Crystal supply"
+   },
+   "desc": {
+    "zh": "共鸣水晶是合金和谐术核心的共同原料。",
+    "en": "Crystals feed both alloys and the core."
+   },
+   "pos": [
+    3,
+    5
+   ],
+   "requires": [
+    "light:m_table"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "resonance_crystal",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_cluster",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "富集矿晶",
+    "en": "Enriched ore"
+   },
+   "desc": {
+    "zh": "富集台吃矿石和贴邻设备给的刚谐，一矿多出料。核心要大批铁矿晶。",
+    "en": "The enrichment table takes ore and gang essence from a neighbour. The core needs many clusters."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "light:m_table",
+    "light:m_bank"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "enrich_table"
+    },
+    {
+     "type": "have",
+     "item": [
+      "ore_cluster_iron",
+      "ore_cluster_copper"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_alloy_stock",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "合金成批",
+    "en": "Alloy in bulk"
+   },
+   "desc": {
+    "zh": "钢锭加水晶。二级机械臂以后的装备和谐术核心都吃它。",
+    "en": "Steel plus crystals. Used by the better table, gear and the finale."
+   },
+   "pos": [
+    4,
+    5
+   ],
+   "requires": [
+    "light:m_crystals",
+    "light:m_line"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "harmony_alloy_ingot",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_store",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "存储网络",
+    "en": "Essence storage"
+   },
+   "desc": {
+    "zh": "终端一处查看全部谐质，各种口把它接到用料的地方。",
+    "en": "The terminal shows all essence; ports connect it to users."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "light:m_line"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "essence_terminal"
+    },
+    {
+     "type": "place",
+     "block": [
+      "essence_import_port",
+      "essence_export_port",
+      "essence_supply_port",
+      "essence_converter"
+     ],
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_auto",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "谐质合成",
+    "en": "Crafting from essence"
+   },
+   "desc": {
+    "zh": "用库存谐质直接合出拆过的东西，缺料时不用再下矿。",
+    "en": "Make broken-down items again from stored essence."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "light:m_store",
+    "light:m_alloy_stock"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "essence_auto_workbench"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_table2",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "高阶注谐台",
+    "en": "Better table"
+   },
+   "desc": {
+    "zh": "二级台从谐罐取料更快，大批注谐换它。",
+    "en": "The second tier draws essence faster for bulk work."
+   },
+   "pos": [
+    5,
+    5
+   ],
+   "requires": [
+    "light:m_alloy_stock",
+    "light:m_arms"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "infusion_table_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_brick",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "失稳应对",
+    "en": "Handling overload"
+   },
+   "desc": {
+    "zh": "发生器过载失稳停机后，用稳谐砖恢复，先备着。",
+    "en": "Bricks restore a burner that shut down from overload."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "requires": [
+    "light:m_line"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "stabilizer_brick",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_core",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "高稳定度注谐",
+    "en": "High-stability infusion"
+   },
+   "desc": {
+    "zh": "用石英、沙和焦炭在台上注出硅晶锭，省掉电解和拉晶两道工序。要求稳定度六十，料要对称成对摆。",
+    "en": "Infuse silicon boules from quartz, sand and coke, skipping two industrial steps. Needs stability sixty."
+   },
+   "pos": [
+    6,
+    5
+   ],
+   "requires": [
+    "light:m_table2",
+    "light:m_crystals"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "infusion_table_t2"
+    },
+    {
+     "type": "have",
+     "item": "boule_silicon",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_prep",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "核心备料：谐术",
+    "en": "Core supplies: magic"
+   },
+   "desc": {
+    "zh": "谐术核心要的料一次备齐。另需四枚速度符文，在生质祭坛核心上用石英灌出。",
+    "en": "Stock what the magic core asks for. Four speed runes are also needed, infused from quartz on an altar core."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "light:m_cluster",
+    "light:m_extract"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "resonance_crystal",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "herb_extract",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "ore_cluster_iron",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ore",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_supply",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "常备：水晶供货",
+    "en": "Supply: crystals"
+   },
+   "desc": {
+    "zh": "可重复。交水晶换回石英，注谐台不闲着。",
+    "en": "Repeatable. Trade crystals for quartz."
+   },
+   "pos": [
+    4,
+    6
+   ],
+   "requires": [
+    "light:m_crystals"
+   ],
+   "optional": true,
+   "repeat_ms": 1200000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "resonance_crystal",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_supply_herb",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "常备：药草精供货",
+    "en": "Supply: extract"
+   },
+   "desc": {
+    "zh": "可重复。交药草精换玻璃。",
+    "en": "Repeatable. Trade extract for glass."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "light:m_extract"
+   ],
+   "optional": true,
+   "repeat_ms": 1200000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "herb_extract",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_auto_break",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "无人拆解",
+    "en": "Unattended breaking"
+   },
+   "desc": {
+    "zh": "导出口按指定物品往料箱补货，析谐炉区不用手喂。",
+    "en": "An export port keeps the feed chest stocked."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "light:m_line"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_out"
+    },
+    {
+     "type": "place",
+     "block": "chest"
+    },
+    {
+     "type": "place",
+     "block": "essence_furnace",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_extract",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:m_auto_crystal",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "水晶入网",
+    "en": "Crystals into storage"
+   },
+   "desc": {
+    "zh": "成品放进箱子由导入口收进库网，下单和取用都在终端。",
+    "en": "An import port moves finished goods into the network."
+   },
+   "pos": [
+    4,
+    7
+   ],
+   "requires": [
+    "light:m_crystals",
+    "light:m_arms"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_in"
+    },
+    {
+     "type": "place",
+     "block": "chest"
+    },
+    {
+     "type": "have",
+     "item": "resonance_crystal",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:m_auto_herb",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "药草链入网",
+    "en": "Herb chain in storage"
+   },
+   "desc": {
+    "zh": "药草束备在库网里，仪式和熬釜随取。",
+    "en": "Keep bundles in the network for rites and brews."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "light:m_extract"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_in"
+    },
+    {
+     "type": "have",
+     "item": "herb_bundle",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:m_auto_alloy",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "合金常备",
+    "en": "Alloy always on hand"
+   },
+   "desc": {
+    "zh": "注谐区成品自动入库，后续装备随时开工。",
+    "en": "Finished alloy flows into storage for later gear."
+   },
+   "pos": [
+    7,
+    5
+   ],
+   "requires": [
+    "light:m_core",
+    "light:m_auto_crystal"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "infusion_table_t2"
+    },
+    {
+     "type": "place",
+     "block": "vault_port_in",
+     "count": 2
+    },
+    {
+     "type": "have",
+     "item": "harmony_alloy_ingot",
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ]
+  }
+ ]
+}

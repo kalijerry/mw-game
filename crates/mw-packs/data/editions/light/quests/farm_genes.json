@@ -1,0 +1,308 @@
+{
+ "chapters": [
+  {
+   "id": "light:farm_genes",
+   "title": {
+    "zh": "菌种与性状",
+    "en": "Strains and traits"
+   },
+   "group": {
+    "zh": "农牧厨房",
+    "en": "Farm and kitchen"
+   },
+   "icon": "gene_bank_t2",
+   "order": 33
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:g_cultures",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "培养菌种",
+    "en": "Growing cultures"
+   },
+   "desc": {
+    "zh": "培养基用沙和骨粉，菌种用锯末配果泥、蜂蜜或骨粉。",
+    "en": "Medium is sand and bone meal; strains use sawdust, puree, honey or bone meal."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [
+    "light:p_cross"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "culture_medium",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": [
+      "strain_yeast",
+      "strain_enzyme",
+      "strain_culture"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:g_temp",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "耐温驯化剂",
+    "en": "Temperature agent"
+   },
+   "desc": {
+    "zh": "让后代适应更冷或更热的地方。",
+    "en": "Adapts offspring to colder or hotter places."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "light:g_cultures",
+    "light:b_honey"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "acclimation_temp",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:g_humid",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "耐湿驯化剂",
+    "en": "Humidity agent"
+   },
+   "desc": {
+    "zh": "让后代适应更干或更湿的地方。",
+    "en": "Adapts offspring to drier or wetter places."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "light:g_cultures",
+    "light:b_honey"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "acclimation_humid",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "honey",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:g_bank",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "基因库",
+    "en": "Gene bank"
+   },
+   "desc": {
+    "zh": "见过的性状记下来，改良时照着挑。",
+    "en": "Keeps a record of traits to choose from."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "light:g_cultures"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "gene_bank_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_rod",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:g_sample",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "取样",
+    "en": "Sampling"
+   },
+   "desc": {
+    "zh": "从个体上取出性状。",
+    "en": "Takes traits from a specimen."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "light:g_bank"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sampler_t2"
+    },
+    {
+     "type": "have",
+     "item": "culture_sample",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bone_meal",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:g_inject",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "注入性状",
+    "en": "Injecting traits"
+   },
+   "desc": {
+    "zh": "把取到的性状写进另一个体。",
+    "en": "Writes a trait into another individual."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "light:g_sample"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "injector_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bucket",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:g_incubate",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "培养个体",
+    "en": "Incubating"
+   },
+   "desc": {
+    "zh": "改好的个体在培养箱里长成。",
+    "en": "Grows the edited specimen."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "light:g_inject"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "incubator_t2"
+    },
+    {
+     "type": "have",
+     "item": "culture_medium",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bucket",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:g_acclimate",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "批量驯化",
+    "en": "Bulk acclimation"
+   },
+   "desc": {
+    "zh": "驯化舱一次处理一批。",
+    "en": "The acclimator handles batches."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "light:g_inject",
+    "light:g_temp"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "acclimator_t3"
+    },
+    {
+     "type": "have",
+     "item": [
+      "acclimation_temp",
+      "acclimation_humid"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
+    }
+   ]
+  }
+ ]
+}
