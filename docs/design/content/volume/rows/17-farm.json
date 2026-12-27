@@ -1,0 +1,47 @@
+{
+  "name": "农牧与厨房",
+  "kind": "支线",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "温室模块、果树、部分菜拿不到",
+    "增益和主线联系弱"
+  ],
+  "blocks": [
+    {
+      "name": "作物杂交",
+      "chain": "选种 → 杂交 → 稳定性状 → 金属和纤维作物",
+      "quests": {"step": 18, "process": 14, "line": 4, "plant": 0},
+      "state": "部分",
+      "issue": 4871
+    },
+    {
+      "name": "温室与自动农场",
+      "chain": "气候 → 光照 → 施肥 → 收获接库网",
+      "quests": {"step": 14, "process": 12, "line": 4, "plant": 1},
+      "state": "部分",
+      "issue": 4871
+    },
+    {
+      "name": "果树与林木",
+      "chain": "采种 → 嫁接 → 树场 → 木浆、糖浆、胶",
+      "quests": {"step": 14, "process": 9, "line": 2, "plant": 0},
+      "state": "部分",
+      "issue": 4871
+    },
+    {
+      "name": "牲畜与产物",
+      "chain": "驯养 → 繁育 → 奶、毛、皮、脂各进一条线",
+      "quests": {"step": 14, "process": 10, "line": 2, "plant": 0},
+      "state": "部分",
+      "issue": 4871
+    },
+    {
+      "name": "菜肴与增益",
+      "chain": "磨面、发酵、炖煮 → 套餐 → 按要做的事选增益",
+      "quests": {"step": 20, "process": 10, "line": 2, "plant": 0},
+      "state": "能做出",
+      "issue": 4871
+    }
+  ]
+}
