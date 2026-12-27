@@ -33,3 +33,43 @@ fn block_bounds_are_exact_or_rejected() {
         assert!(parse_blocks(&req).is_err(), "{req}");
     }
 }
+
+#[test]
+fn block_schema_does_not_inject_radius_into_explicit_bounds() {
+    let tools = crate::tool_schemas();
+    let tool = tools
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "agent.blocks")
+        .unwrap();
+    let schema = &tool["inputSchema"];
+    let radius = &schema["properties"]["radius"];
+    assert_eq!(radius["minimum"], 0);
+    assert_eq!(radius["maximum"], 7);
+    assert!(radius.get("default").is_none());
+    assert_eq!(schema["oneOf"][0]["required"], json!(["min", "max"]));
+    assert_eq!(schema["oneOf"][1]["required"], json!(["center"]));
+}
+
+#[test]
+fn block_dispatch_accepts_single_cells_at_coordinate_limits() {
+    let mut session = crate::Session::open(&crate::OpenOptions {
+        seed: Some(7),
+        flat: true,
+        profile: crate::AgentProfile::Dev,
+        ..Default::default()
+    })
+    .unwrap();
+    for edge in [Coord::MIN, Coord::MAX] {
+        let cell = [edge, 0, edge];
+        for req in [
+            json!({"cmd":"agent.blocks","min":cell,"max":cell}),
+            json!({"cmd":"agent.blocks","center":cell,"radius":0}),
+        ] {
+            let response = crate::handle(&mut session, &req);
+            assert_eq!(response["ok"], true, "{response}");
+            assert_eq!(response["blocks"], json!([]));
+        }
+    }
+}

@@ -29,7 +29,7 @@ pub fn tool_schemas() -> Value {
                     "min": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
                     "max": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
                     "center": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
-                    "radius": {"type": "integer", "minimum": 0, "maximum": 7, "default": 4}
+                    "radius": {"type": "integer", "minimum": 0, "maximum": 7}
                 }
             }),
             true

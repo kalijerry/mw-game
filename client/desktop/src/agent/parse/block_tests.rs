@@ -33,3 +33,21 @@ fn block_bounds_are_exact_or_rejected() {
         assert!(parse_blocks(&req).is_err(), "{req}");
     }
 }
+
+#[test]
+fn block_schema_does_not_inject_radius_into_explicit_bounds() {
+    let tools = super::super::schema::tools_json();
+    let tool = tools
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "agent.blocks")
+        .unwrap();
+    let schema = &tool["inputSchema"];
+    let radius = &schema["properties"]["radius"];
+    assert_eq!(radius["minimum"], 0);
+    assert_eq!(radius["maximum"], 7);
+    assert!(radius.get("default").is_none());
+    assert_eq!(schema["oneOf"][0]["required"], json!(["min", "max"]));
+    assert_eq!(schema["oneOf"][1]["required"], json!(["center"]));
+}
