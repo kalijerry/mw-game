@@ -2,7 +2,7 @@
 
 同一时间只有一个让路对象，其余挂了标签的按挂的先后排队，轮到时起算 30 分钟，过时自动失效。
 让路对象有冲突或检查失败就先失去让路（修好后按原来的先后回来），检查在跑时照样受保护；
-挂 ci:urgent 的（修主干红）不看这两条。急修、提速、修复类不拦，让路对象标题里写着“等 #N”的那个 N
+挂 ci:urgent 的（修主干红）不看这两条。已经进了合并队列的不再挡别人（排在后面的撞不到它），下一个从它进队起算时间。急修、提速、修复类不拦，让路对象标题里写着“等 #N”的那个 N
 也不拦（不然两边互相等）。由 tools/premerge.py 调用。
 """
 
@@ -60,6 +60,15 @@ def lost(api, repo, item):
     return any(waiting.endswith(FAILED) for waiting in not_green(runs))
 
 
+def queued_at(api, repo, number):
+    """还在合并队列里时返回进队时间，否则 None。"""
+    moves = [e for e in pages(api, repo, f"issues/{number}/timeline")
+             if e.get("event") in ("added_to_merge_queue", "removed_from_merge_queue")]
+    if moves and moves[-1]["event"] == "added_to_merge_queue":
+        return moment(moves[-1]["created_at"])
+    return None
+
+
 def labelled(api, repo, state):
     found = api(repo, f"issues?labels={LABEL.replace(':', '%3A')}&state={state}&sort=updated&per_page=30")
     return [item for item in found if "pull_request" in item]
@@ -74,6 +83,10 @@ def holder(api, repo, now):
     # 前一个合掉或过期之后，下一个才开始计时。
     free = max((moment(item["closed_at"]) for item in labelled(api, repo, "closed")), default=None)
     for since, number, item in queue:
+        entered = queued_at(api, repo, number)
+        if entered:
+            free = max(free or entered, entered)
+            continue
         end = max(since, free or since) + LASTS
         if lost(api, repo, item):
             continue
