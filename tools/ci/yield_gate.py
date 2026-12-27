@@ -1,20 +1,19 @@
 """让路：一个被反复撞的 PR 挂上 ci:next，改到同一批文件的内容 PR 先等它合入。
 
-同一时间只有一个让路对象，其余挂了标签的按挂的先后排队，轮到时起算 30 分钟，过时自动失效。
-让路对象有冲突或检查失败就先失去让路（修好后按原来的先后回来），检查在跑时照样受保护；
-挂 ci:urgent 的（修主干红）不看这两条。已经进了合并队列的不再挡别人（排在后面的撞不到它），下一个从它进队起算时间。急修、提速、修复类不拦，让路对象标题里写着“等 #N”的那个 N
-也不拦（不然两边互相等）。由 tools/premerge.py 调用。
+只有让路对象自己检查全绿、没有冲突时才挡别人，最多挡 10 分钟，从挂标签和检查全过两者里较晚的时刻起算；
+没绿、有冲突或超时的谁也不挡。挂了多个就按挂的先后取第一个够格的。已经进了合并队列的不再挡别人
+（排在后面的撞不到它）。急修、提速、修复类不拦，让路对象标题里写着“等 #N”的那个 N 也不拦（不然两边互相等）。
+由 tools/premerge.py 调用。
 """
 
 import re
 from datetime import datetime, timedelta, timezone
 
-from ci_front import CONTENT, URGENT, tier
+from ci_front import CONTENT, tier
 from quick_merge import not_green
 
 LABEL = "ci:next"
-LASTS = timedelta(minutes=30)
-FAILED = ("（failure）", "（timed_out）")
+LASTS = timedelta(minutes=10)
 WAITS_ON = re.compile(r"等\s*#(\d+)")
 SHOWN = 3
 
@@ -49,50 +48,37 @@ def moment(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
-def lost(api, repo, item):
-    """这个让路对象现在合不了：有冲突或有检查失败。检查没跑完不算。"""
-    if tier(item["title"], [label["name"] for label in item.get("labels", [])]) == URGENT:
-        return False
-    pull = api(repo, f"pulls/{item['number']}")
-    if pull.get("mergeable") is False:
-        return True
+def green_at(api, repo, number):
+    """让路对象没有冲突且检查全过时，返回最后一项检查跑完的时间；否则 None。"""
+    pull = api(repo, f"pulls/{number}")
+    if pull.get("mergeable") is not True:
+        return None
     runs = api(repo, f"commits/{pull['head']['sha']}/check-runs?per_page=100")["check_runs"]
-    return any(waiting.endswith(FAILED) for waiting in not_green(runs))
+    if not runs or not_green(runs):
+        return None
+    done = [run["completed_at"] for run in runs if run.get("completed_at")]
+    return moment(max(done)) if done else None
 
 
-def queued_at(api, repo, number):
-    """还在合并队列里时返回进队时间，否则 None。"""
+def queued(api, repo, number):
+    """还在合并队列里。"""
     moves = [e for e in pages(api, repo, f"issues/{number}/timeline")
              if e.get("event") in ("added_to_merge_queue", "removed_from_merge_queue")]
-    if moves and moves[-1]["event"] == "added_to_merge_queue":
-        return moment(moves[-1]["created_at"])
-    return None
-
-
-def labelled(api, repo, state):
-    found = api(repo, f"issues?labels={LABEL.replace(':', '%3A')}&state={state}&sort=updated&per_page=30")
-    return [item for item in found if "pull_request" in item]
+    return bool(moves) and moves[-1]["event"] == "added_to_merge_queue"
 
 
 def holder(api, repo, now):
     """现在该让谁：(PR 号, 标题, 失效时间)；没有则 None。"""
-    queue = [(labeled_at(api, repo, item["number"]), item["number"], item) for item in labelled(api, repo, "open")]
-    queue = sorted(entry for entry in queue if entry[0])
-    if not queue:
-        return None
-    # 前一个合掉或过期之后，下一个才开始计时。
-    free = max((moment(item["closed_at"]) for item in labelled(api, repo, "closed")), default=None)
-    for since, number, item in queue:
-        entered = queued_at(api, repo, number)
-        if entered:
-            free = max(free or entered, entered)
+    found = api(repo, f"issues?labels={LABEL.replace(':', '%3A')}&state=open&sort=updated&per_page=30")
+    labelled = [item for item in found if "pull_request" in item]
+    waiting = [(labeled_at(api, repo, item["number"]), item["number"], item) for item in labelled]
+    for since, number, item in sorted(entry for entry in waiting if entry[0]):
+        green = green_at(api, repo, number)
+        if green is None or queued(api, repo, number):
             continue
-        end = max(since, free or since) + LASTS
-        if lost(api, repo, item):
-            continue
+        end = max(since, green) + LASTS
         if now < end:
             return number, item["title"], end
-        free = end
     return None
 
 

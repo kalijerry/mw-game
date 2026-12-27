@@ -12,6 +12,7 @@ mod beam;
 mod bio;
 mod car;
 mod cement;
+mod ceramic;
 #[cfg(test)]
 mod chip_gate_tests;
 mod composite;
@@ -40,6 +41,7 @@ mod steel;
 mod step;
 #[cfg(test)]
 mod survival_tests;
+mod textile;
 mod water;
 mod welding;
 
@@ -155,7 +157,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 Zone::Dust => {
                     out.dusty.insert(out.devices.len());
                 }
-                Zone::Heat => {
+                Zone::Heat | Zone::Finish => {
                     out.hot.insert(out.devices.len());
                 }
             }

@@ -21,21 +21,21 @@
       "name": "温室与自动农场",
       "chain": "气候 → 光照 → 施肥 → 收获接库网",
       "quests": {"step": 14, "process": 12, "line": 4, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4871
     },
     {
       "name": "果树与林木",
       "chain": "采种 → 嫁接 → 树场 → 木浆、糖浆、胶",
       "quests": {"step": 14, "process": 9, "line": 2, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4871
     },
     {
       "name": "牲畜与产物",
       "chain": "驯养 → 繁育 → 奶、毛、皮、脂各进一条线",
       "quests": {"step": 14, "process": 10, "line": 2, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4871
     },
     {

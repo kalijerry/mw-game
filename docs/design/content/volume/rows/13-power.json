@@ -20,7 +20,7 @@
     "line": 5,
     "plant": 1
    },
-   "state": "部分",
+   "state": "能做出",
    "issue": 4867
   },
   {
@@ -32,7 +32,7 @@
     "line": 7,
     "plant": 2
    },
-   "state": "部分",
+   "state": "能做出",
    "issue": 4867
   },
   {
@@ -44,7 +44,7 @@
     "line": 6,
     "plant": 1
    },
-   "state": "部分",
+   "state": "能做出",
    "issue": 4867
   },
   {
@@ -56,7 +56,7 @@
     "line": 5,
     "plant": 2
    },
-   "state": "部分",
+   "state": "能做出",
    "issue": 4867
   },
   {

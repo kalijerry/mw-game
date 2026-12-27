@@ -21,7 +21,7 @@
       "name": "高温合金与单晶叶片",
       "chain": "镍基母合金 → 真空感应 → 定向凝固 → 涂层 → 燃机叶片",
       "quests": {"step": 6, "process": 12, "line": 14, "plant": 5},
-      "state": "没有",
+      "state": "能做出",
       "issue": 4879
     },
     {
@@ -36,21 +36,21 @@
       "name": "调度控制器",
       "chain": "读停工原因 → 下合成单 → 收发信号 → 指挥工程单位",
       "quests": {"step": 14, "process": 12, "line": 16, "plant": 4},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4815
     },
     {
       "name": "机器人与工程单位",
       "chain": "关节、伺服、视觉分线做 → 总装 → 按图施工",
       "quests": {"step": 12, "process": 12, "line": 18, "plant": 7},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4816
     },
     {
       "name": "光子与存算芯片",
       "chain": "磷化铟外延 → 激光器 → 光波导 → 光电共封装 → 算力机柜",
       "quests": {"step": 8, "process": 14, "line": 18, "plant": 6},
-      "state": "没有",
+      "state": "能做出",
       "issue": 4879
     },
     {
@@ -71,21 +71,21 @@
       "name": "离子源与加速段",
       "chain": "离子源 → 直线段 → 环形段 → 引出",
       "quests": {"step": 5, "process": 8, "line": 4, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5214
     },
     {
       "name": "磁铁与束线",
       "chain": "二极、四极磁铁 → 真空管道 → 调束 → 分束",
       "quests": {"step": 4, "process": 6, "line": 5, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5214
     },
     {
       "name": "束流终端",
       "chain": "离子注入、同步光曝光、中子照相、同位素生产",
       "quests": {"step": 6, "process": 8, "line": 8, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5214
     },
     {
@@ -134,21 +134,21 @@
       "name": "氦与低温",
       "chain": "天然气提氦 → 纯化 → 液化 → 储运 → 回收再液化",
       "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5217
     },
     {
       "name": "超导带材",
       "chain": "金属基带 → 缓冲层 → 稀土钡铜氧沉积 → 充氧 → 分切",
       "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5217
     },
     {
       "name": "超导设备",
       "chain": "保冷电缆 → 限流器 → 磁体 → 磁悬浮和储能",
       "quests": {"step": 6, "process": 5, "line": 7, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5217
     },
     {
