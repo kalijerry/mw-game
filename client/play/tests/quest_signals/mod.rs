@@ -1,0 +1,63 @@
+//! 任务书里 `signal` 条件能用的计数名。
+
+const SIGNALS: &[&str] = &[
+    "vault:order_done",
+    "gate:segment_checked",
+    "gate:trial",
+    "works:order_done",
+    "works:bottleneck",
+    "supply:landed",
+    "magic:rite_grow",
+    "magic:rite_calm",
+    "magic:rite_refill",
+    "magic:rite_tempo",
+    "magic:rite_harvest",
+    "magic:rite_wet",
+    "magic:rite_echo",
+    "village:traded",
+    "village:settled",
+    "voyage:cargo_landed",
+    "combat:elite_killed",
+    "combat:hound_tamed",
+    "route:module",
+];
+
+/// 宿主会上报、但只在固定地图里触发得了的计数。默认任务给普通世界用，写了就永远完不成。
+/// 地图作者的自定义层不受这里限制。
+const MAP_ONLY: &[&str] = &["expedition:order_done"];
+
+/// 按模块分开记的插件：`route:module/<模块名>`。
+const ROUTE_MODULES: [&str; 10] = [
+    "receive",
+    "supply",
+    "maintain",
+    "desk",
+    "extract",
+    "extract_t0",
+    "extract_t1",
+    "extract_t2",
+    "sweep",
+    "terminus",
+];
+
+fn module_signal(key: &str) -> bool {
+    key.strip_prefix("route:module/")
+        .is_some_and(|name| ROUTE_MODULES.contains(&name))
+}
+
+/// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
+fn trade_signal(key: &str) -> bool {
+    let book = mw_village::OfferBook::from_json(mw_village::OFFERS_JSON).expect("货单表");
+    key.strip_prefix("village:traded/")
+        .is_some_and(|id| book.get(id).is_some())
+}
+
+/// `key` 是宿主会上报、默认任务可以用的计数。
+pub(super) fn reported(key: &str) -> bool {
+    SIGNALS.contains(&key) || trade_signal(key) || module_signal(key)
+}
+
+/// 只在固定地图里触发得了的计数不在默认可用名单里。
+pub(super) fn map_only_stays_out() -> bool {
+    MAP_ONLY.iter().all(|k| !reported(k))
+}
