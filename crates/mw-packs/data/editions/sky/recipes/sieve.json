@@ -106,8 +106,8 @@
    "time_ms": 4000
   },
   {
-   "id": "sky_sift_ore_gold",
-   "station": "sieve",
+   "id": "sky_power_sift_ore_gold",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -118,11 +118,12 @@
     "item": "ore_gold",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_ore_silver",
-   "station": "sieve",
+   "id": "sky_power_sift_ore_silver",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -133,11 +134,12 @@
     "item": "ore_silver",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_ore_chromium",
-   "station": "sieve",
+   "id": "sky_power_sift_ore_chromium",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -148,11 +150,12 @@
     "item": "ore_chromium",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_ore_tungsten",
-   "station": "sieve",
+   "id": "sky_power_sift_ore_tungsten",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -163,11 +166,12 @@
     "item": "ore_tungsten",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_ore_titanium",
-   "station": "sieve",
+   "id": "sky_power_sift_ore_titanium",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -178,11 +182,12 @@
     "item": "ore_titanium",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_ore_iridium",
-   "station": "sieve",
+   "id": "sky_power_sift_ore_iridium",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -193,11 +198,12 @@
     "item": "ore_iridium",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_ore_uranium",
-   "station": "sieve",
+   "id": "sky_power_sift_ore_uranium",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -208,11 +214,12 @@
     "item": "ore_uranium",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_vault_ore_resonite",
-   "station": "sieve",
+   "id": "sky_power_sift_vault_ore_resonite",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -223,11 +230,12 @@
     "item": "vault_ore_resonite",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_vault_ore_resonite_charged",
-   "station": "sieve",
+   "id": "sky_power_sift_vault_ore_resonite_charged",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -238,11 +246,12 @@
     "item": "vault_ore_resonite_charged",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_ore_reef_crystal",
-   "station": "sieve",
+   "id": "sky_power_sift_ore_reef_crystal",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -253,11 +262,12 @@
     "item": "ore_reef_crystal",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_ore_reef_slag",
-   "station": "sieve",
+   "id": "sky_power_sift_ore_reef_slag",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -268,11 +278,12 @@
     "item": "ore_reef_slag",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
-   "id": "sky_sift_deep_crystal",
-   "station": "sieve",
+   "id": "sky_power_sift_deep_crystal",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
@@ -283,7 +294,8 @@
     "item": "deep_crystal",
     "count": 1
    },
-   "time_ms": 4000
+   "time_ms": 4000,
+   "energy": 60
   },
   {
    "id": "sky_sift_coal",
