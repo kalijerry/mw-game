@@ -61,6 +61,30 @@ pub(super) const PLANT: Plant = Plant {
     clean: CLEAN,
     needs: &[],
     steps: &[
+        // 生坯废料回磨：烧之前的料磨回去还能用。
+        Step {
+            block: "cer_remill_sic",
+            inputs: &[("cer_ring_chip", 8), ("resin", 1)],
+            outputs: &[("cer_sic_granule", 8)],
+            ..POWDER
+        },
+        Step {
+            block: "cer_remill_zr",
+            inputs: &[("cer_sheet_offcut", 8)],
+            fluids_in: &[("water", 500)],
+            outputs: &[("cer_zr_slurry", 2)],
+            ..POWDER
+        },
+        // 排胶废气当燃料，用电降到三分之一；用不完的照旧送火炬。
+        Step {
+            block: "cer_sinter_ring_gas",
+            inputs: &[("cer_ring_brown", 8)],
+            fluids_in: &[("debind_gas", 400)],
+            outputs: &[("cer_ring_blank", 8)],
+            ms: 64_000,
+            power: 100,
+            ..SINTER
+        },
         Step {
             block: "cer_nitrider",
             inputs: &[("powder_silicon", 8)],
@@ -116,7 +140,7 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "cer_press_dry",
             inputs: &[("cer_sic_granule", 8)],
-            outputs: &[("cer_ring_green", 8)],
+            outputs: &[("cer_ring_green", 7), ("cer_ring_chip", 1)],
             ms: 4_000,
             power: 120,
             ..PRESS
@@ -124,7 +148,7 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "cer_caster",
             inputs: &[("cer_zr_slurry", 4)],
-            outputs: &[("cer_sheet_green", 8)],
+            outputs: &[("cer_sheet_green", 8), ("cer_sheet_offcut", 2)],
             ms: 8_000,
             power: 60,
             ..PRESS

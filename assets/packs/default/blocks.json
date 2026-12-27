@@ -43,16 +43,6 @@
       "model": "faces",
       "rig": "air_carbonizer"
     },
-    "base:air_compressor_station": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_fan_slate",
-        "side": "tech_hull_machine_fan_slate",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
     "base:air_cooler_bank_t4": {
       "emission": 0.35,
       "faces": {
@@ -1094,6 +1084,17 @@
       "model": "faces",
       "rig": "antenna_mid"
     },
+    "base:antimatter_dock": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_split_crystal",
+        "side": "tech_hull_control_split_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_dock"
+    },
     "base:antimatter_target": {
       "emission": 0.35,
       "faces": {
@@ -1578,16 +1579,6 @@
         "front": "tech_pearl_machine_person_violet",
         "side": "tech_pearl_machine_person_violet",
         "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
-    "base:back_pressure_turbine": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_fan_amber",
-        "side": "tech_hull_machine_fan_amber",
-        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -8914,6 +8905,28 @@
       "model": "faces",
       "rig": "cer_press_iso"
     },
+    "base:cer_remill_sic": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_amber",
+        "side": "tech_hull_control_coil_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_remill_sic"
+    },
+    "base:cer_remill_zr": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_amber",
+        "side": "tech_hull_control_coil_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_remill_zr"
+    },
     "base:cer_sinter_gas": {
       "emission": 0.35,
       "faces": {
@@ -8946,6 +8959,17 @@
       },
       "model": "faces",
       "rig": "cer_sinter_ring"
+    },
+    "base:cer_sinter_ring_gas": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_steel",
+        "side": "tech_hull_control_flame_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_sinter_ring_gas"
     },
     "base:cer_sinter_sheet": {
       "emission": 0.35,
@@ -19800,16 +19824,6 @@
       "model": "faces",
       "rig": "gas_triple"
     },
-    "base:gas_holder": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_lines_glass",
-        "side": "tech_hull_machine_lines_glass",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
     "base:gas_laser": {
       "emission": 0.35,
       "faces": {
@@ -21633,26 +21647,6 @@
         "front": "tech_brass_port_heat_amber_t2",
         "side": "tech_brass_port_heat_amber_t2",
         "up": "tech_brass_top_t2"
-      },
-      "model": "faces"
-    },
-    "base:heat_station": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_lines_amber",
-        "side": "tech_pearl_machine_lines_amber",
-        "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
-    "base:heated_digester": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_box_in_bronze",
-        "side": "tech_hull_machine_box_in_bronze",
-        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -26452,66 +26446,6 @@
       },
       "model": "faces",
       "rig": "paper_washer"
-    },
-    "base:park_inlet": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_box_in_crystal",
-        "side": "tech_pearl_machine_box_in_crystal",
-        "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
-    "base:park_main": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_lines_bronze",
-        "side": "tech_hull_machine_lines_bronze",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
-    "base:park_main_lagged": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_lines_slate",
-        "side": "tech_hull_machine_lines_slate",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
-    "base:park_outlet": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_box_in_slate",
-        "side": "tech_pearl_machine_box_in_slate",
-        "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
-    "base:park_pipe": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_lines_iron",
-        "side": "tech_hull_machine_lines_iron",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
-    "base:park_pipe_lagged": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_lines_amber",
-        "side": "tech_hull_machine_lines_amber",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
     },
     "base:particle_array_cell": {
       "emission": 0.35,
@@ -51746,6 +51680,28 @@
         "all": "tech_hull_shell_steel_t7"
       },
       "model": "faces"
+    },
+    "base:stw_leak_chamber": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_tank_teal",
+        "side": "tech_hull_machine_tank_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "stw_leak_chamber"
+    },
+    "base:stw_ring_welder": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_pipe_amber",
+        "side": "tech_hull_machine_pipe_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "stw_ring_welder"
     },
     "base:survey_filter_panel": {
       "emission": 0.35,

@@ -1651,6 +1651,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cer_ring_chip",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:cer_ring_green",
       "texture": "item/parcel"
     },
@@ -1673,6 +1677,10 @@
     {
       "key": "base:cer_sheet_green",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sheet_offcut",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:cer_sic_granule",
@@ -6291,6 +6299,10 @@
       "texture": "item/leaf_vine"
     },
     {
+      "key": "base:leaky_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:leather",
       "texture": "item/parcel"
     },
@@ -6588,6 +6600,10 @@
     },
     {
       "key": "base:map_chart",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:marked_shell",
       "texture": "item/parcel"
     },
     {
@@ -10927,6 +10943,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:station_panel",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:station_shuttle",
       "texture": "item/parcel"
     },
@@ -11341,6 +11361,10 @@
     {
       "key": "base:ti_sapphire",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:tight_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:tin_ore",
@@ -13081,6 +13105,10 @@
     {
       "key": "base:welded_member",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:welded_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:welding_wire",

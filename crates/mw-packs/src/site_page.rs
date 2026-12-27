@@ -90,7 +90,7 @@ mod wire;
 mod works;
 
 #[cfg(feature = "plant")]
-pub use antimatter::antimatter_page;
+pub use antimatter::{antimatter_dock_page, antimatter_page};
 #[cfg(feature = "plant")]
 pub use bay::{bay_page, tether_page};
 #[cfg(feature = "plant")]
