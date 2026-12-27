@@ -85,6 +85,9 @@ const SCRAPS: &[(&str, &str, u32)] = &[
     ("tube_resin", "resin", 3),
 ];
 
+/// 这几样生产端有省料的做法（钨棒用压模挤压），回收时比别的材料少返一份。
+const LOSSY: &[(&str, &str)] = &[("rod", "tungsten")];
+
 fn recipe_id(form: &Form, material: &str) -> String {
     format!("{PROVISIONAL_PREFIX}recycle_{}_{material}", form.part)
 }
@@ -103,9 +106,10 @@ pub fn recycle_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     let mut out = Vec::new();
     for form in FORMS {
         for m in MATERIALS.iter().filter(|m| usable(form, m, exists)) {
+            let count = form.main_n - u32::from(LOSSY.contains(&(form.part, m)));
             out.push(
                 json!({"id": recipe_id(form, m), "station": RECYCLER_STATION,
-                "output": {"item": format!("{}_{m}", form.main), "count": form.main_n},
+                "output": {"item": format!("{}_{m}", form.main), "count": count},
                 "inputs": [{"item": format!("{}_{m}", form.part), "count": 1}],
                 "time_ms": form.time_ms, "energy": energy_for(b, form.time_ms)}),
             );
