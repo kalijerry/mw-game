@@ -234,8 +234,7 @@ def generate(out, size=16, repaint=None):
     hand_drawn = set(drawn) | set(native) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
     # 遗迹分片物品移入底座后仍在下方按原造型表绘制。
-    preserved = pack_ruin_icons.theme_keys().intersection(shard_item_keys())
-    drawn.update(fallback_icons(registered_items(), hand_drawn | preserved, size))
+    drawn.update(fallback_icons(registered_items(), hand_drawn | pack_ruin_icons.theme_keys().intersection(shard_item_keys()), size))
     skins = [mob_tiles, creature_tiles, player_tiles, villager_tiles, gear_tiles]  # they ride the icon table, so the client finds them by key
     worn = {name: img for tiles in skins for name, img in tiles(size).items()}
     if size > TILE and not repaint:
