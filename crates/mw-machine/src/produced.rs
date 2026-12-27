@@ -12,22 +12,33 @@ pub struct Produced {
     pub items: Vec<(ItemId, u32)>,
     /// 一批的流体产出（毫升）。
     pub fluids: Vec<(FluidId, u32)>,
+    /// 一批用掉的物品。
+    pub used_items: Vec<(ItemId, u32)>,
+    /// 一批用掉的流体（毫升）。
+    pub used_fluids: Vec<(FluidId, u32)>,
+    /// 读数时有批次在做：上面的产出和用料就是这一批的。
+    pub running: bool,
 }
 
 impl Machine {
     /// 在做的批次决定每批产出；空闲时取当前订单的配方。
     pub fn produced(&self) -> Produced {
         let done = self.next_seq.saturating_sub(self.batches.len() as u64);
-        let (items, fluids) = match (self.batches.iter().next(), self.order.as_ref()) {
-            (Some(b), _) => (b.outputs.to_vec(), b.fluid_out.to_vec()),
-            (None, Some(o)) => (o.recipe.outputs.clone(), o.recipe.fluids.outputs.clone()),
-            (None, None) => Default::default(),
-        };
-        Produced {
+        let batch = self.batches.iter().next();
+        let mut out = Produced {
             done,
-            items,
-            fluids,
+            running: batch.is_some(),
+            ..Default::default()
+        };
+        if let Some(b) = batch {
+            (out.items, out.fluids) = (b.outputs.to_vec(), b.fluid_out.to_vec());
+            (out.used_items, out.used_fluids) = (b.inputs.to_vec(), b.fluid_in.to_vec());
+        } else if let Some(o) = self.order.as_ref() {
+            let r = &o.recipe;
+            (out.items, out.fluids) = (r.outputs.clone(), r.fluids.outputs.clone());
+            (out.used_items, out.used_fluids) = (r.inputs.clone(), r.fluids.inputs.clone());
         }
+        out
     }
 }
 

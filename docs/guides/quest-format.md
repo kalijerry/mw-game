@@ -153,7 +153,10 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 ```json
 {"type": "signal", "key": "made_fluid:sulfur_dioxide", "count": 16000}
 {"type": "signal", "key": "made:steel_ingot", "count": 64}
+{"type": "signal", "key": "made_fluid:methane/waste_water", "count": 4000}
 ```
+
+- 只认某一种做法时，在产物后面加 `/<用料>`：`made:<产物>/<用料>`、`made_fluid:<产物>/<用料>`。用料写这条配方吃的任一样物品或流体，挑别的做法不用的那样。数量仍按产物算。`quest_data` 会核对确有一条机器配方同时含这两样。
 
 - 只算解锁之后做出来的。手工、工作台合成和不接工厂的炉子不算（合成用 `craft`）。
 - 记给最后放置或操作那台机器的人所在的队伍；没记到人时记给所在地块的队伍，再不然全服只有一队在线就记给它。
