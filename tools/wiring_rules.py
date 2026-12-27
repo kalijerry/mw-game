@@ -114,6 +114,7 @@ WIRING = {
     "mw-mod-launch": ("crates/mw-mod-launch", {"mw-launch", "mw-runtime", "mw-world"}),
     "mw-mod-seaport": ("crates/mw-mod-seaport", {"mw-runtime", "mw-sea-lane", "mw-world"}),
     "mw-mod-highbay": ("crates/mw-mod-highbay", {"mw-runtime", "mw-high-bay", "mw-world"}),
+    "mw-mod-antimatter": ("crates/mw-mod-antimatter", {"mw-antimatter", "mw-runtime", "mw-world"}),
     "mw-mod-beam": ("crates/mw-mod-beam", {"mw-beam", "mw-runtime", "mw-world"}),
     "mw-mod-datacenter": ("crates/mw-mod-datacenter", {"mw-runtime", "mw-world"}),
     "mw-mod-storage": ("crates/mw-mod-storage", {

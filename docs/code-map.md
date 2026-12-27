@@ -156,7 +156,7 @@
 | `mw-economy` | 观察式引导与奖励账本 | [src/lib.rs](../crates/mw-economy/src/lib.rs) | kalijerry |
 | `mw-enclosure` | 封闭空间成形检测：玩家自由围合，没有固定蓝图 | [src/lib.rs](../crates/mw-enclosure/src/lib.rs) | kalijerry |
 | `mw-items` | 物品、背包与合成的数据模型 | [src/lib.rs](../crates/mw-items/src/lib.rs) | kalijerry |
-| `mw-life-support` | 外域前哨的生保账：氧、二氧化碳、水、热，全部整数，只按游戏秒推进 | [src/lib.rs](../crates/mw-life-support/src/lib.rs) |  |
+| `mw-life-support` | 外域前哨的生保账：氧、二氧化碳、水、热，全部整数，只按游戏秒推进 | [src/lib.rs](../crates/mw-life-support/src/lib.rs) | kalijerry |
 | `mw-mod-containers` | 箱子与遗物箱领域：槽位、转移、清空与 `chests` v4 存档编码 | [src/lib.rs](../crates/mw-mod-containers/src/lib.rs) | kalijerry |
 | `mw-mod-drops` | 世界掉落物物理、合并与拾取接线模块 | [src/lib.rs](../crates/mw-mod-drops/src/lib.rs) |  |
 | `mw-mod-economy` | 工分兑换、奖励袋发放、奖杯里程碑与任务引导接线模块 | [src/lib.rs](../crates/mw-mod-economy/src/lib.rs) | kalijerry |
@@ -185,10 +185,11 @@
 | `mw-extraction` | 多级逆流萃取：料液里的几种元素按“级数、相比、酸度”分进有机相和水相 | [src/lib.rs](../crates/mw-extraction/src/lib.rs) | kalijerry |
 | `mw-high-bay` | 立体仓库：货架格、入库台、出库台，一台堆垛机在巷道里一趟一趟地存取 | [src/lib.rs](../crates/mw-high-bay/src/lib.rs) | kalijerry |
 | `mw-industry` | 单压机、单装配机的确定性工业参考模型 | [src/lib.rs](../crates/mw-industry/src/lib.rs) | kalijerry |
-| `mw-instrument` | 仪表和自动调节的规则：测点读数、三旋钮调节器、联锁 | [src/lib.rs](../crates/mw-instrument/src/lib.rs) |  |
+| `mw-instrument` | 仪表和自动调节的规则：测点读数、三旋钮调节器、联锁 | [src/lib.rs](../crates/mw-instrument/src/lib.rs) | kalijerry |
 | `mw-launch` | 发射场的规则：火箭由转运车送上发射台，加注、倒计时、升空，返回舱和助推级按时回来 | [src/lib.rs](../crates/mw-launch/src/lib.rs) | kalijerry |
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |
+| `mw-mod-antimatter` | 世界里的打靶点和磁阱 | [src/lib.rs](../crates/mw-mod-antimatter/src/lib.rs) |  |
 | `mw-mod-beam` | 世界里的束线：认出离子源、管道、磁铁和终端，沿着方块追一遍，告诉宿主哪些终端收得到束 | [src/lib.rs](../crates/mw-mod-beam/src/lib.rs) | kalijerry |
 | `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) | kalijerry |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
