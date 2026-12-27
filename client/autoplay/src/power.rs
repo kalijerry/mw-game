@@ -68,7 +68,7 @@ impl Bot {
         };
         let (cables, engines) = self.grid(at);
         if cables.is_empty() {
-            self.wire_up(station, at, depth)?;
+            return self.wire_or_move(station, at, depth);
         } else if engines.is_empty() {
             self.add_engine(station, &cables, depth)?;
         }
@@ -117,7 +117,7 @@ impl Bot {
     }
 
     /// 摆第一台机器：挑一处旁边还放得下电缆和发电机的平地，没有就平整出一条三格的来。
-    fn set_with_room(&mut self, station: &str) -> Result<BlockPos, Stuck> {
+    pub(crate) fn set_with_room(&mut self, station: &str) -> Result<BlockPos, Stuck> {
         let windy = self.windy(station);
         for tidy_up in [false, true] {
             let me = self.cell();
