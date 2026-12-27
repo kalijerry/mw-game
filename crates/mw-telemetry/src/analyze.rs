@@ -14,7 +14,7 @@ pub fn default_threshold_us(frames: &[Frame]) -> u64 {
 pub fn hitches(frames: &[Frame], threshold_us: u64) -> Vec<Value> {
     frames
         .iter()
-        .filter(|f| f.dt_us > threshold_us)
+        .filter(|f| f.busy_us() > threshold_us)
         .map(|f| {
             let worst = f.spans.iter().max_by_key(|s| s.1);
 let named: u64 = f.spans.iter().map(|s| s.1).sum();

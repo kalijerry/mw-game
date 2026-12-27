@@ -49,6 +49,11 @@ impl Finishes {
         detail
     }
 
+    /// 全部区块都已卸载。
+    pub(super) fn forget_all(&mut self) {
+        self.drawn.clear();
+    }
+
     /// 区块已卸载。
     pub(super) fn forget(&mut self, p: ChunkPos) {
         self.drawn.remove(&p);
