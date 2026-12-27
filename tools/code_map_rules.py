@@ -16,7 +16,7 @@ DOMAINS = {
     "电力": "power power-opt gridstore storage",
     "物流、库网与自动化": "logistics vault vault-host vault-site pathfind signal circuit controller program script filter steward automation command crew bridge",
     "农牧与魔法": "crops farm husbandry genome culture magic rites",
-    "物理与载具": "physics motion ring space space-fall space-walk space-store vehicle vehicle-plan fleet forge-ring passengers voxel blast",
+    "物理与载具": "physics motion ring space space-fall space-walk space-store vehicle vehicle-plan fleet forge-ring passengers voxel blast tether",
     "性能与诊断": "bench telemetry trace trace-model crashdump sampler stack symbols symbolize mcp playtest rehearsal rehearsal-web seed-preview",
     "网页控制台": "console",
 }
