@@ -591,6 +591,10 @@
      "count": 8
     }
    ]
-  }
+  },
+  {"id": "endgame:op_backhaul", "chapter": "endgame:outpost", "title": {"zh": "空舱不空回", "en": "Backhaul"}, "desc": {"zh": "货舱到家后飞回外域，顺路捎走起航台旁箱子里的冰，化进前哨的水箱。", "en": "A landed pod flies back and takes ice from the home chest into the outpost water tank."}, "pos": [9, 1], "requires": ["endgame:op_payload"], "tasks": [{"type": "signal", "key": "voyage:ice_supplied", "count": 32}], "rewards": [{"type": "item", "item": "coke", "count": 24}]},
+  {"id": "endgame:op_openloop", "chapter": "endgame:outpost", "title": {"zh": "开环补给线", "en": "Open loop line"}, "desc": {"zh": "不建化冰机也能住下去：让货运线累计运去五舱量的冰，省下设备和电，换本土备冰。", "en": "Skip the ice melter and ship ice instead: less gear and power out there, more stocking at home."}, "pos": [10, 1], "requires": ["endgame:op_backhaul"], "tasks": [{"type": "signal", "key": "voyage:ice_supplied", "count": 320}], "rewards": [{"type": "item", "item": "cargo_liner", "count": 4}]},
+  {"id": "endgame:op_soil", "chapter": "endgame:outpost", "title": {"zh": "就地造土", "en": "Soil on site"}, "desc": {"zh": "三块风化层掺一块冰能拌出种植土，扩种植舱不用再从本土运泥。", "en": "Three regolith and one ice make growing soil, so more grow bays need no dirt from home."}, "pos": [3, 3], "requires": ["endgame:op_console"], "tasks": [{"type": "craft", "item": "dirt", "count": 12}], "rewards": [{"type": "item", "item": "ice", "count": 8}]},
+  {"id": "endgame:op_expand", "chapter": "endgame:outpost", "title": {"zh": "就地扩种", "en": "Grow on site"}, "desc": {"zh": "用当地拌的土和当地烧的玻璃把种植舱扩到四座，一站能养活的人更多。真空尘和玻璃质岩进熔炉都出玻璃。", "en": "Expand to four grow bays with local soil and glass. Vacuum dust and glassy rock smelt into glass."}, "pos": [4, 3], "requires": ["endgame:op_soil", "endgame:op_loop"], "tasks": [{"type": "craft", "item": "glass", "count": 16}, {"type": "place", "block": "outpost_grow_bay", "count": 4}], "rewards": [{"type": "item", "item": "plate_aluminum", "count": 8}]}
  ]
 }

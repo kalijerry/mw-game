@@ -75,6 +75,12 @@ pub struct SiteRule {
     /// 工地台旁边要有水。
     #[serde(default)]
     pub water: bool,
+    /// 工地台至少要在这个高度（高原选址）。
+    #[serde(default)]
+    pub altitude: Option<i64>,
+    /// 成套件太大：办事处要有运出通道才能封箱。
+    #[serde(default)]
+    pub oversize: bool,
     /// 成套箱的物品键。
     pub crate_item: String,
 }

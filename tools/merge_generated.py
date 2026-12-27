@@ -8,6 +8,8 @@
 默认材质包的方块表和图标表由 gen_default_pack.py、gen_modern_pack.py 写出（要 Pillow 和 numpy），
 走格表由客户端测试 walk_shapes 写出（要编译客户端）。生成完把这些文件记为已解决，提交由你来做。
 
+宿主依赖名单和玩法包特性清单改成了一行一个。分支上按旧写法改过的、撞了的，这里一并挪过去。
+
 代码地图、内容总表和总览里的模块数字已经不进仓库。分支上改过它们、和主干撞了的，这里直接处理掉。
 """
 
@@ -18,6 +20,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import merge_registries as registries
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCK_TABLE = "network/src/authority/block_table/"
@@ -79,6 +83,35 @@ def settle_docs(unmerged):
     return left
 
 
+def put(path, text):
+    (ROOT / path).write_text(text, encoding="utf-8", newline="\n")
+    git("add", "--", path)
+    print(f"{path} 已合好")
+
+
+def settle_registries(unmerged):
+    """解登记表冲突，返回剩下的冲突文件。"""
+    left = []
+    for path in unmerged:
+        solved = None
+        if path.startswith(registries.HOST_DIR) or path in (registries.WIRING_RULES, registries.PACKS_MANIFEST):
+            sides = [git("show", f":{stage}:{path}") for stage in (1, 2, 3)]
+            if path.startswith(registries.HOST_DIR):
+                solved = {path: registries.merge_names(*sides)}
+            else:
+                solved = registries.resolve(path, *sides)
+        if solved is None:
+            left.append(path)
+            continue
+        for name, value in solved.items():
+            if isinstance(value, tuple):
+                added, removed = value
+                names = set((ROOT / name).read_text(encoding="utf-8").split()) | added
+                value = "".join(f"{x}\n" for x in sorted(names - removed))
+            put(name, value)
+    return left
+
+
 def same_picture(path):
     """和暂存区里的图像素相同，只是压缩写法不同。"""
     from PIL import Image
@@ -90,7 +123,7 @@ def same_picture(path):
 
 def main():
     unmerged = git("diff", "--name-only", "--diff-filter=U").splitlines()
-    generated, rest, walk = plan(settle_docs(unmerged))
+    generated, rest, walk = plan(settle_registries(settle_docs(unmerged)))
     if rest:
         print("先手工解完这些文件并 git add，再运行本工具：\n  " + "\n  ".join(rest))
         return 1

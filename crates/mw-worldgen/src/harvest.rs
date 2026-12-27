@@ -29,7 +29,7 @@ pub(crate) fn harvest_req(name: &str) -> Option<HarvestReq> {
         | "volcanic_glass" | "ore_coal" | "ore_copper" | "ore_tin" | "ore_sulfur"
         | "ore_bauxite" | "ore_scatter_home" => pick(1),
         "ore_iron" | "ore_zinc" | "ore_quartz" | "ore_gold" | "ore_lead" | "ore_silver"
-        | "ore_scatter_near" | "ore_fluorite" => pick(2),
+        | "ore_scatter_near" | "ore_fluorite" | "ore_apatite" => pick(2),
         "ore_nickel" | "ore_tungsten" | "ore_chromium" | "ore_titanium" | "ore_scatter_far"
         | "clump_ore_a" | "clump_ore_b" => pick(3),
         "ore_uranium" | "ore_iridium" | "ore_scatter_deep" | "ore_scatter_belt" | "clump_ore_c"

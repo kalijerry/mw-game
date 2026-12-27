@@ -1,6 +1,7 @@
 {
  "group": "industry-ore-later",
  "entries": [
+  {"id": "base:ore_apatite", "kind": "block", "tier": null, "provisional": false, "fields": {"class": "resource", "raw_for": ["phosphoric_acid"], "new": true, "distribution": null}},
   {
    "id": "base:ore_fluorite",
    "kind": "block",
