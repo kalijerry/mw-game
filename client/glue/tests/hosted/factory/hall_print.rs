@@ -108,7 +108,9 @@ fn drones_raise_the_hall_from_what_the_depot_holds() {
         *need.entry(item.expect("图上的方块都要有物品")).or_default() += 1;
     }
     let total: u32 = need.values().sum();
-    let mut slot = 0;
+    // 工程仓第一格放施工机器人。
+    fill(b, depot, mw_crew::BUILDER_ITEM, 1);
+    let mut slot = 1;
     for (&item, &n) in &need {
         let key = b.items.get(item).key.clone();
         let mut left = n;

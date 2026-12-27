@@ -1,0 +1,18 @@
+{
+ "items": [
+  {"key":"echo_shard","name":"界鸣片","category":"material","max_stack":64,"color":10326015},
+  {"key":"echo_plate","name":"界鸣合板","category":"material","max_stack":64,"color":8684543},
+  {"key":"echo_pick","name":"界鸣镐","category":"tool","max_stack":1,"color":7525119,
+   "tool":{"kind":"pickaxe","tier":4,"speed_pct":1100,"max_durability":1600}},
+  {"key":"echo_chestplate","name":"界鸣护胸","category":"tool","max_stack":1,"color":10058239,
+   "armor":{"slot":"chest","defense":8,"toughness":4,"knockback_resistance_permille":250,"max_durability":800}}
+ ],
+ "recipes": [
+  {"id":"echo_plate","station":"workbench","shapeless":["echo_shard","iron_ingot","rift_dust"],"output":{"item":"echo_plate","count":1}},
+  {"id":"echo_pick","station":"workbench","shapeless":["echo_plate","echo_plate","deep_crystal","stick","stick"],"output":{"item":"echo_pick","count":1}},
+  {"id":"echo_chestplate","station":"workbench","shapeless":["echo_plate","echo_plate","echo_plate","echo_plate","iron_ingot","iron_ingot"],"output":{"item":"echo_chestplate","count":1}}
+ ],
+ "sources": {
+  "echo_shard":"首胜界核守卫获得两片，此后每击败一只炽隙的裂隙守卫再得一片。清空堡垒后重新进入炽隙可再战。"
+ }
+}

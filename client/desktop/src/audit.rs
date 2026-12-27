@@ -7,7 +7,8 @@
 //! 环境变量：`MW_AUDIT_SEED` 种子（默认 7），`MW_AUDIT_ONLY=casting` 只跑砂床一段，
 //! `MW_AUDIT_ONLY=blocks` 只跑可交互方块，`blocks-a` 和 `blocks-b` 各跑其中一半，
 //! `world` 跑完整自查中其余全部场景。`MW_AUDIT_ONLY=hall` 只跑照图纸搭厂房，
-//! `MW_AUDIT_ONLY=parts` 只跑大型设备逐件右键。`MW_AUDIT_SAVE=目录` 改为打开自动代玩留下的存档，
+//! `MW_AUDIT_ONLY=parts` 只跑大型设备逐件右键，`beyond` 只跑引力压机、跃迁门和统筹台。
+//! `MW_AUDIT_SAVE=目录` 改为打开自动代玩留下的存档，
 //! 逐台走到它摆下的设备跟前截图、开窗；存档会被写入，先复制一份再用。
 
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
@@ -19,6 +20,7 @@ use mw_scene::scene::Frame;
 use mw_stream::StreamConfig;
 use std::path::{Path, PathBuf};
 
+mod beyond;
 mod blocks;
 mod casting;
 #[cfg(feature = "factory")]

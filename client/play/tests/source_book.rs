@@ -14,6 +14,7 @@ fn sources_come_from_real_tables() {
     assert!(has("seed_wheat", Way::Mine));
     assert!(has("iron_pick", Way::Structure));
     assert!(has("bone", Way::Mob));
+    assert!(has("echo_shard", Way::Mob));
     assert!(has("raw_fish", Way::Interact));
     assert!(book
         .uses("stone")
