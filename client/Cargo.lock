@@ -1891,6 +1891,7 @@ name = "mw-autoplay"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-fluidfield",
  "mw-items",
  "mw-local-host",
  "mw-net",
@@ -1900,6 +1901,7 @@ dependencies = [
  "mw-player",
  "mw-stream",
  "mw-world",
+ "mw-worldgen",
  "serde_json",
 ]
 
