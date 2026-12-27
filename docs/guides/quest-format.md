@@ -7,7 +7,7 @@
 ```json
 {
   "chapters": [
-    {"id": "base:start", "title": {"zh": "起步", "en": "Start"}, "group": "底座", "icon": "base:workbench", "order": 0}
+    {"id": "base:start", "title": {"zh": "起步", "en": "Start"}, "group": "底座", "icon": "workbench", "order": 0}
   ],
   "quests": [
     {
@@ -17,14 +17,15 @@
       "desc": {"zh": "熔炉解开金属。", "en": "A furnace opens up metals."},
       "pos": [2, 0],
       "requires": ["base:wooden_pick"],
-      "tasks": [{"type": "craft", "item": "base:furnace"}],
-      "rewards": [{"type": "item", "item": "base:coal", "count": 8}]
+      "tasks": [{"type": "craft", "item": "furnace"}],
+      "rewards": [{"type": "item", "item": "coal", "count": 8}]
     }
   ]
 }
 ```
 
 - 标识写作 `包名:名称`，全书唯一。进度按任务标识记，改标题、位置和奖励都不丢进度。
+- 物品和方块用游戏里的物品键（`furnace`、`iron_ingot`），不带 `base:`；维度写 `base:far` 这样的维度键。
 - `title`、`desc`、`group` 可以只写一句话，也可以按语言分开。默认内容中英都写。
 - `pos` 是节点图上的格子位置。
 - `requires` 可以指向别的章节。`need` 写 1 表示任一前置即可，不写表示全部。
@@ -68,3 +69,15 @@
 - 整套换掉：`drop_defaults` 写 `true`。
 
 写错不会让世界打不开：有问题的条目会被忽略或绕开，并给出说明（缺前置则去掉该前置，前置成环则清掉环上一个任务的前置）。认不出的字段按整个文件写错处理。
+
+## 默认章节放哪
+
+`crates/mw-packs/data/quests/<包>/<任意名>.json`。`<包>` 是 `base` 或 `mw-packs` 的特性名（`machine`、`vault`、`magic`……），没启用的包整层不装。加文件即生效，不用登记。装载入口是 `mw_packs::quests::default_layers`。
+
+改完跑：
+
+```bash
+MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test quest_data
+```
+
+它核对全部默认任务：断链、成环、物品不存在、生存里拿不到、重复标识，并把每个章节写成表放进 `docs/design/quests/`、打印各章节任务数。不带 `MW_WRITE_QUESTS` 时只核对，表过期会失败。

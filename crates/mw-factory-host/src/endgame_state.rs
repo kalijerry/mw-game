@@ -63,6 +63,7 @@ const EXTENDED_ORE_ITEMS: [&str; 9] = [
 ];
 
 /// 外域矿根成分（对齐 `mw-oredist` 的 `near`/`far`/`deep` 矿表）；主矿在宿主的物品表里不存在时跳过该矿根。
+/// 例外：`ore_root_7` 的钻机产物比矿表多一味金（替掉镍）。钻机从矿根深处带出金，地面矿脉里没有。
 /// `far.json` 的 `far_uranium` 与 `far_tungsten` 共用 `ore_root_8`，由 [`install_drills`] 按相邻矿块区分。
 const FAR_URANIUM_VEIN: &[(&str, u32)] =
     &[("ore_uranium", 7), ("ore_nickel", 2), ("ore_sulfur", 1)];
@@ -77,7 +78,7 @@ const OUTER_ROOT_VEINS: [(&str, &[(&str, u32)]); 6] = [
     ),
     (
         "base:ore_root_7",
-        &[("ore_copper", 7), ("ore_iron", 2), ("ore_nickel", 1)],
+        &[("ore_copper", 7), ("ore_iron", 2), ("ore_gold", 1)],
     ),
     (
         "base:ore_root_8",

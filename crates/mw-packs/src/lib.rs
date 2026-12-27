@@ -52,6 +52,8 @@ mod magic;
 #[cfg(feature = "magic")]
 pub mod magic_progress;
 mod physics;
+/// 任务书的默认章节与规则类型。
+pub mod quests;
 #[cfg(feature = "magic")]
 mod quiet;
 #[cfg(feature = "blocks")]
