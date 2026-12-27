@@ -33,6 +33,7 @@ impl VoxelGame {
         self.player.cfg.glide = survival
             .and_then(|s| s.inv.held().map(|h| s.items.get(h.item).key == "glider"))
             .and_then(|held| held.then_some(GLIDE));
+        self.omni_effects(survival);
         #[cfg(feature = "factory")]
         if survival.is_some_and(|s| s.inv.loadout(s.items).shielded()) {
             self.life.shield.get_or_insert_with(Default::default);
