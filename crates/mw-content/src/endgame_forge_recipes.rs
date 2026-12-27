@@ -76,7 +76,7 @@ pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
     (
         "catalyst_forge_coil_t6",
         1,
-        &[("wire", 8), ("plate_tungsten", 1)],
+        &[("wire", 8), ("plate_tungsten", 1), ("polyimide_film", 2)],
     ),
     (
         "star_forge_core_shell",

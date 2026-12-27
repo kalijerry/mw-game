@@ -4,10 +4,10 @@
 #![cfg(feature = "combat")]
 
 use anyhow::Result;
-use mw_network::authority::{hash_ticket, AuthorityGrants, PlayerMove};
+use mw_network::authority::{hash_ticket, AuthorityGrants, CommandPerm, PlayerMove};
 use mw_network::identity::Identity;
 use mw_network::Mode;
-use mw_session::PlayerId;
+use mw_session::{OpId, PlayerId};
 use std::path::Path;
 
 #[allow(dead_code)]
@@ -21,6 +21,7 @@ fn grants() -> Result<AuthorityGrants> {
     for pos in rig::chunks() {
         g.grant(hash_ticket(&A), PlayerId(7), 1, pos)?;
     }
+    g.grant_commands(PlayerId(7), [CommandPerm::Creative]);
     Ok(g)
 }
 
@@ -73,5 +74,25 @@ async fn mob_hits_cost_health_and_a_crash_replays_to_the_same_health() -> Result
     }
     assert!(seen[0] < 20, "敌怪命中扣了血：{seen:?}");
     assert_eq!(seen[0], seen[1], "崩溃重放后生命相同：{seen:?}");
+    Ok(())
+}
+
+#[tokio::test]
+async fn peaceful_protects_health_after_a_mob_has_spawned() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let dir = home.path().join("save");
+    let blocks = rig::make_save(&dir)?;
+    let u = up(&dir, &id).await?;
+    join(&u).await?;
+    // 和上面的对照世界同种子、同一只敌怪。等它接近后切换，经过原本会受伤的时间窗。
+    (0..8).try_for_each(|_| u.auth.tick())?;
+    u.client
+        .submit_server_command(Mode::Tcp, OpId(1), "/difficulty peaceful")
+        .await?;
+    (8..14).try_for_each(|_| u.auth.tick())?;
+    u.auth.save_at_boundary(&dir)?;
+    assert_eq!(health_on_disk(&dir, &blocks)?, 20);
+    u.handle.abort();
     Ok(())
 }

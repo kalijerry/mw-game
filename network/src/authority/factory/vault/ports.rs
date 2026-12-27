@@ -44,6 +44,15 @@ impl HopperWorld for PortWorld<'_> {
 }
 
 impl FactoryHost {
+    /// 恢复开头或日志刚改过地形时，查询接口前先把方块变动交给库网。
+    pub(in crate::authority) fn port_mirror_stale(&self, terrain_end: u64) -> bool {
+        self.vault.is_some() && self.terrain_cursor != Some(terrain_end)
+    }
+
+    pub(in crate::authority) fn has_vault_ports(&mut self) -> bool {
+        self.vault.as_mut().is_some_and(|v| v.net.has_ports())
+    }
+
     /// 导入导出口紧挨着的格子；里面的熔炉要先补算到现在，口才能动。
     pub(in crate::authority) fn vault_port_neighbors(&mut self) -> Vec<[Coord; 3]> {
         let Some(v) = self.vault.as_mut() else {
@@ -64,6 +73,12 @@ impl FactoryHost {
     pub(in crate::authority) fn vault_signals(&self) -> Vec<(BlockPos, Option<u8>)> {
         let vault = self.vault.as_ref();
         vault.map_or_else(Vec::new, |v| v.net.signal_outputs().collect())
+    }
+
+    pub(in crate::authority::factory) fn vault_port_step(&mut self, left: u64) -> (u64, u64) {
+        self.vault
+            .as_mut()
+            .map_or((left, left), |v| v.net.port_step(left))
     }
 
     /// 导入导出口按游戏时间搬物品和液体，返回是否搬动过。

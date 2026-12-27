@@ -63,7 +63,19 @@ pub(crate) struct Routes<'a> {
 
 impl<'a> Routes<'a> {
     pub(crate) fn new(spec: &'a GridSpec, topo: &Topology, method: Method) -> Self {
-        let graph = Graph::new(spec, topo);
+        Self::from_graph(Graph::new(spec, topo), topo.directed, method)
+    }
+
+    pub(crate) fn owned(spec: &GridSpec, topo: &Topology) -> Routes<'static> {
+        Routes::from_graph(
+            Graph::new(spec, topo).into_owned(),
+            topo.directed,
+            Method::Flow,
+        )
+    }
+
+    fn from_graph(graph: Graph<'a>, directed: bool, method: Method) -> Self {
+        let links = graph.links.len();
         let nodes = graph.adj.len();
         Self {
             spent: 0,
@@ -75,9 +87,9 @@ impl<'a> Routes<'a> {
             shortfall_valid: Vec::new(),
             graph,
             method,
-            directed: topo.directed,
-            flow: vec![0; spec.links.len()],
-            changed: vec![false; spec.links.len()],
+            directed,
+            flow: vec![0; links],
+            changed: vec![false; links],
             undo: Vec::new(),
             parent: vec![(0, 0); nodes],
             open: Search::default(),
@@ -85,6 +97,17 @@ impl<'a> Routes<'a> {
             asked: None,
             reason: None,
         }
+    }
+
+    /// 上一轮已交付，复用接线、连通块与搜索缓冲，但不继承任何流量或可达性。
+    pub(crate) fn reset(&mut self) {
+        debug_assert!(self.undo.is_empty());
+        self.spent = 0;
+        self.method = Method::Flow;
+        self.flow.fill(0);
+        self.shortfall_valid.fill(false);
+        self.open.restart();
+        self.wired.restart();
     }
 
     pub(crate) fn finish_batch(&mut self, accepted: bool) {
@@ -119,9 +142,9 @@ impl<'a> Routes<'a> {
         }
     }
 
-    pub(crate) fn usage(self) -> Vec<Power> {
+    pub(crate) fn usage(&self) -> Vec<Power> {
         self.flow
-            .into_iter()
+            .iter()
             .map(|f| f.unsigned_abs() as Power)
             .collect()
     }

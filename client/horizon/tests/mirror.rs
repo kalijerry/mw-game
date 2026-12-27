@@ -53,6 +53,7 @@ fn wall(away: f32, top: f32) -> Field {
         top: if z as f32 > away { top } else { 0. },
         color: [220, 30, 20],
         water: None,
+        tree: None,
     })
 }
 

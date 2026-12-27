@@ -1,12 +1,19 @@
-//! 模块护甲与模块工具：胚件在物品表里的定义，和部件配方。
+//! 背囊和模块装备的物品定义、部件配方。
 
-use serde_json::Value;
+use mw_items::tools_expedition_pack_later::PACK_SLOTS;
+use serde_json::{json, Value};
 
 mod armor;
 mod tool;
 
-/// 护甲胚、工具胚补上各自要带的定义；其他物品原样返回。
-pub(super) fn frame_item(key: &str, item: Value) -> Value {
+/// 背囊、护甲胚、工具胚补上各自要带的定义；其他物品原样返回。
+pub(super) fn frame_item(key: &str, mut item: Value) -> Value {
+    if key == "pack_expedition" {
+        item["category"] = json!("tool");
+        item["max_stack"] = json!(1);
+        item["expand"] = json!({"kind": "pack", "slots": PACK_SLOTS});
+        return item;
+    }
     tool::frame_item(key, armor::frame_item(key, item))
 }
 

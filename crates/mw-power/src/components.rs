@@ -52,6 +52,15 @@ impl<'a> Graph<'a> {
         Self { links, adj, ids }
     }
 
+    /// 布线计划跨次调度使用，不能借用本次输入的电缆表。
+    pub(super) fn into_owned(self) -> Graph<'static> {
+        Graph {
+            links: Cow::Owned(self.links.into_owned()),
+            adj: self.adj,
+            ids: self.ids,
+        }
+    }
+
     pub(super) fn index(&self, node: usize) -> usize {
         self.ids.get(node).copied().unwrap_or(node)
     }
