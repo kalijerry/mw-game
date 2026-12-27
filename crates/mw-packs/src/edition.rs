@@ -5,6 +5,8 @@
 //! 宿主在全部玩法包的物品和配方装完后调用 [`Edition::apply`]。
 //! 数据写法见 `docs/guides/editions.md`。
 
+use std::sync::OnceLock;
+
 use mw_items::{Catalog, DataError};
 use mw_runtime::{PackDep, PackManifest, ENGINE_VERSION};
 
@@ -35,8 +37,20 @@ const LIGHT_RECIPES: &[Overrides] = &[
     ),
 ];
 
-/// 轻量版的任务层，每个文件是一层任务书。新增章节文件在这里加一行。
-const LIGHT_QUESTS: &[&str] = &[];
+/// 轻量版的任务层：`data/editions/light/quests/` 下每个文件一层，按文件名排序，由构建脚本收集。
+/// `00_reset.json` 排在最前，丢掉完整版的默认任务。
+const LIGHT_QUESTS: &str = include_str!(concat!(env!("OUT_DIR"), "/light_quests.json"));
+
+/// 拆出每一层的文字。构建时只拼接不校验，内容写错由 [`Edition::quest_layers`] 的调用方读层时报出。
+fn light_quests() -> &'static [String] {
+    static LAYERS: OnceLock<Vec<String>> = OnceLock::new();
+    LAYERS.get_or_init(|| {
+        serde_json::from_str::<Vec<serde_json::Value>>(LIGHT_QUESTS)
+            .map(|layers| layers.iter().map(ToString::to_string).collect())
+            // 整段读不出时原样交出去，读层时会报错，不会悄悄变成没有任务。
+            .unwrap_or_else(|_| vec![LIGHT_QUESTS.to_owned()])
+    })
+}
 
 const LIGHT_MANIFEST: PackManifest = PackManifest {
     id: "edition_light",
@@ -98,10 +112,10 @@ impl Edition {
     }
 
     /// 本版本的任务层，叠在各玩法包的任务之后、世界自定义层之前。
-    pub const fn quest_layers(self) -> &'static [&'static str] {
+    pub fn quest_layers(self) -> &'static [String] {
         match self {
             Self::Full => &[],
-            Self::Light => LIGHT_QUESTS,
+            Self::Light => light_quests(),
         }
     }
 
