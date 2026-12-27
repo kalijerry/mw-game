@@ -76,6 +76,7 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
         "clockwork_box",
         "small_driver",
         "transfer_node",
+        "transfer_retriever",
     ] {
         out.push(block(key.to_owned(), LogisticsLook::Part));
     }
@@ -98,6 +99,7 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     // 工厂控制器与控制线缆排在最后。线缆与管子同形，但不运货。
     out.push(block("controller".into(), LogisticsLook::Part));
     out.push(block("control_cable".into(), LogisticsLook::Pipe));
+    out.push(block("dispatch_controller".into(), LogisticsLook::Part));
     out
 }
 
@@ -117,7 +119,10 @@ pub fn later_blocks() -> Vec<LogisticsBlock> {
         let shard = load_shard(g.json).expect("内置分片应能解析");
         for e in shard.entries.iter().filter(|e| e.kind == "block") {
             let key = e.id.strip_prefix("base:").unwrap_or(&e.id);
-            if is_pack_owned(key) {
+            if is_pack_owned(key)
+                || crate::shard_items::retired::is_retired_logistics(key)
+                || crate::shard_items::retired::is_unbuilt(key)
+            {
                 continue;
             }
             if out.iter().all(|b| b.key != key) {

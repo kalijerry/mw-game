@@ -141,7 +141,22 @@ fn apply(
         (Ok(()), _) if op != INVITE && op != TRADE => st.wildlife.despawn(id),
         _ => {}
     }
+    if done.is_ok() {
+        quest_signals(st, player, op, offer);
+    }
     done.map(|()| receipt)
+}
+
+fn quest_signals(st: &mut AuthorityState, player: PlayerId, op: u8, offer: &str) {
+    use super::quest::watch::signal;
+    match op {
+        INVITE => signal(st, player, "village:settled", 1),
+        TRADE => {
+            signal(st, player, "village:traded", 1);
+            signal(st, player, &format!("village:traded/{offer}"), 1);
+        }
+        _ => {}
+    }
 }
 
 /// 背包收付（`(给, 物品键, 件数)`）和村庄改动一起记日志再提交。

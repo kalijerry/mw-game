@@ -92,10 +92,16 @@ rocket_engine_raw | lump bronze
 rocket_engine|nickel_matte|red_mud | lump copper
 rocket_stage | ingot glass
 rocket_booster | ingot snow
-rocket_booster_used | ingot bronze
+rocket_booster_used|drill_bit_heavy | ingot bronze
 collector_satellite | plaque violet grid
 propellant_can | sack water
-rocket_sounding | plaque amber
+rocket_(sounding|survey) | plaque amber
+(clump_chart|rocket_miner)_a(_heavy)? | plaque bronze grid
+(clump_chart|rocket_miner)_b(_heavy)? | plaque pearl grid
+(clump_chart|rocket_miner)_c(_heavy)? | plaque slate grid
+(clump_chart|rocket_miner)_d(_heavy)? | plaque water grid
+survey_probe | plaque teal
+vehicle_drone_used | emblem slate fan
 rocket_carrier | plaque pearl
 rocket_reusable | plaque slate
 server_node | plaque slate grid
@@ -227,6 +233,8 @@ wafer_blank | dial slate wafer
 wafer_clean | dial water wafer
 wafer_doped | dial crystal wafer
 wafer_filmed | dial teal wafer
+mask_blank | dial slate wafer
+photomask | dial violet wafer
 lead_frame | plaque copper grid
 ic | card gold chip
 ic_mounted | card copper chip

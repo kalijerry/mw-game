@@ -127,10 +127,14 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
     }
     // 工业分片物品已接入默认物品表，目录里标为“已存在”，但分片计划仍列出它们。
     // 机器壳方块同样登记为方块与放置物品。
+    // 停用的方块（如荧光灯）不再登记，分片计划照旧列着。
+    let retired: BTreeSet<String> = mw_content::retired_keys()
+        .map(|k| format!("base:{k}"))
+        .collect();
     let wired: BTreeSet<String> = mw_content::shard_items::INDUSTRY_GROUPS
         .iter()
         .flat_map(|g| load_shard(g.json).unwrap().entries)
-        .filter(|e| e.kind == "item")
+        .filter(|e| e.kind == "item" || retired.contains(&e.id))
         .map(|e| e.id)
         .chain(
             mw_content::shard_blocks::shell_blocks()
@@ -143,7 +147,10 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             mw_content::logistics_blocks::logistics_blocks()
                 .into_iter()
                 // 工厂控制器与线缆由代码直接登记，不在分片计划里。
-                .filter(|b| b.key != "controller" && b.key != "control_cable")
+                .filter(|b| {
+                    !["controller", "control_cable", "dispatch_controller"]
+                        .contains(&b.key.as_str())
+                })
                 .map(|b| b.id),
         )
         // 同频箱已由代码登记方块，资源包补了它的贴图条目。
@@ -198,6 +205,18 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 "base:extractor_casing_t7",
                 "base:lift_core",
                 "base:lift_collector",
+            ]
+            .map(str::to_owned),
+        )
+        // 删掉的物流件里带方块的几个不再登记，分片计划仍列出它们。
+        .chain(
+            [
+                "base:bench_linked",
+                "base:drawer_trim",
+                "base:freq_barrel",
+                "base:remote_window",
+                "base:route_bridge",
+                "base:transfer_node_fluid",
             ]
             .map(str::to_owned),
         )

@@ -22,6 +22,8 @@ pub(crate) struct Opts {
     pub(crate) factory: bool,
     /// `--mode base` 时走纯底座（零玩法包）四幕主线试玩。
     pub(crate) base: bool,
+    /// `--edition light` 时开轻量版世界，走轻量版里程碑表。
+    pub(crate) light: bool,
     /// 从 `--save` 目录里的检查点续跑。
     pub(crate) resume: bool,
     /// 成品开局：前面里程碑的东西直接发下来，从这个里程碑做起。
@@ -91,6 +93,14 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
         Some("base") => (false, true),
         Some(other) => return Err(format!("未知 --mode：{other}（支持：factory、base）")),
     };
+    let light = match flag_val(args, "--edition")? {
+        None | Some("full") => false,
+        Some("light") => true,
+        Some(other) => return Err(format!("未知 --edition：{other}（支持：full、light）")),
+    };
+    if light && (factory || base) {
+        return Err("--edition light 不能和 --mode 一起用".to_owned());
+    }
     let resume = args.iter().any(|a| a == "--resume");
     let save = flag_val(args, "--save")?.map(PathBuf::from);
     if resume && save.is_none() {
@@ -102,6 +112,7 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
     Ok(Opts {
         factory,
         base,
+        light,
         resume,
         from: flag_val(args, "--from")?.map(str::to_owned),
         rate: parse_speed(args)?,
@@ -250,6 +261,15 @@ mod tests {
         assert!(opts.base && !opts.factory);
         assert_eq!(super::super::default_target(&opts), "通关");
         assert!(parse_opts(&argv(&["--mode", "base", "--seeds", "42,43"])).is_err());
+    }
+
+    #[test]
+    fn light_edition_has_its_own_target_and_excludes_modes() {
+        let opts = parse_opts(&argv(&["--edition", "light", "--seeds", "default"])).unwrap();
+        assert!(opts.light);
+        assert_eq!(super::super::default_target(&opts), "第一次自动下单");
+        assert!(parse_opts(&argv(&["--edition", "light", "--mode", "factory"])).is_err());
+        assert!(parse_opts(&argv(&["--edition", "other"])).is_err());
     }
 
     #[test]

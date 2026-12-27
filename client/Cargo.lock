@@ -1894,12 +1894,15 @@ dependencies = [
  "mw-fluidfield",
  "mw-items",
  "mw-local-host",
+ "mw-net",
  "mw-net-glue",
+ "mw-packs",
  "mw-play",
  "mw-player",
  "mw-stream",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]
@@ -2885,6 +2888,7 @@ dependencies = [
  "mw-power",
  "mw-runtime",
  "mw-world",
+ "mw-yield",
 ]
 
 [[package]]
@@ -3917,6 +3921,10 @@ dependencies = [
  "mw-fluidfield",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-yield"
+version = "0.2.0"
 
 [[package]]
 name = "mw-zone"

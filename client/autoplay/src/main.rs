@@ -8,6 +8,7 @@
 
 mod cli;
 mod tree;
+mod works_run;
 
 use cli::{
     emit_summary, load_checkpoint, parse_opts, run_aggregate, store_checkpoint, with_temp_dir,
@@ -18,15 +19,19 @@ use mw_autoplay::batch::{build_seed_result, from_diary, AttemptOutcome};
 use mw_autoplay::bot::Bot;
 use mw_autoplay::goals::GOALS;
 use mw_autoplay::goals_factory::{needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
+use mw_autoplay::goals_light::{LIGHT_GOALS, LIGHT_ORDER_GOAL};
 use mw_stream::StreamConfig;
 use std::path::Path;
 use std::time::Instant;
+use works_run::run_works;
 
 fn default_target(opts: &Opts) -> &str {
     let fallback = if opts.factory {
         FACTORY_ENDGAME_GOAL
     } else if opts.base {
         "通关"
+    } else if opts.light {
+        LIGHT_ORDER_GOAL
     } else {
         "铁粉"
     };
@@ -44,7 +49,7 @@ fn main() -> Result<(), String> {
     }
     if opts.plan.is_some() {
         let item = opts.plan.as_deref().unwrap();
-        return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item));
+        return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item, opts.light));
     }
     if let Some(names) = &opts.works {
         return run_works(&opts, names);
@@ -58,45 +63,19 @@ fn main() -> Result<(), String> {
     run_single(&opts)
 }
 
-fn run_plan(dir: &Path, seed: i64, item: &str) -> Result<(), String> {
+fn run_plan(dir: &Path, seed: i64, item: &str, light: bool) -> Result<(), String> {
     let cfg = StreamConfig {
         radius_h: 5,
         radius_v: 3,
         ..StreamConfig::default()
     };
-    let bot = Bot::spawn(dir, seed, cfg)?;
+    let bot = if light {
+        Bot::spawn_light(dir, seed, cfg)?
+    } else {
+        Bot::spawn(dir, seed, cfg)?
+    };
     tree::plan(&bot, item, 0);
     Ok(())
-}
-
-/// 建厂跑法：逗号分开的几项，每项开一个超平坦世界。
-fn run_works(opts: &Opts, names: &str) -> Result<(), String> {
-    let cfg = StreamConfig {
-        radius_h: 5,
-        radius_v: 3,
-        ..StreamConfig::default()
-    };
-    let mut done = Vec::new();
-    for (i, name) in names.split(',').enumerate() {
-        done.push(with_temp_dir(opts.seed, i as u32, |dir| {
-            // 建厂先不管地形：超平坦世界。
-            let mut spec = mw_local_host::NewWorldSpec::new(opts.seed);
-            spec.preset = "flat".into();
-            mw_local_host::create(dir, &spec)?;
-            let mut bot = Bot::spawn(dir, opts.seed, cfg.clone())?;
-            bot.diary.loud = opts.loud;
-            bot.set_rate(opts.rate);
-            bot.run_work(name, opts.seed)
-        })?);
-    }
-    if let Some(path) = &opts.json_out {
-        let json = mw_autoplay::works::to_json(opts.seed, &done);
-        std::fs::write(path, json).map_err(|e| format!("{}：{e}", path.display()))?;
-    }
-    match done.iter().find_map(|o| o.stuck.clone()) {
-        Some(why) => Err(why),
-        None => Ok(()),
-    }
 }
 
 fn run_attempt(
@@ -112,6 +91,8 @@ fn run_attempt(
     };
     let mut bot = if opts.base {
         Bot::spawn_base(dir, seed, cfg)?
+    } else if opts.light {
+        Bot::spawn_light(dir, seed, cfg)?
     } else {
         Bot::spawn(dir, seed, cfg)?
     };
@@ -144,7 +125,11 @@ fn run_attempt(
         );
         return Ok((outcome, report));
     }
-    let goals = if opts.factory { FACTORY_GOALS } else { GOALS };
+    let goals = match (opts.factory, opts.light) {
+        (true, _) => FACTORY_GOALS,
+        (_, true) => LIGHT_GOALS,
+        _ => GOALS,
+    };
     if let Some(from) = opts.from.as_deref().filter(|_| start_idx == 0) {
         start_idx = bot.start_from(goals, from)?;
     }
@@ -178,6 +163,13 @@ fn run_attempt(
                     stuck_pos = Some([c.x, c.y, c.z]);
                     break;
                 }
+            }
+        }
+        if stuck.is_none() && opts.light && g.name == LIGHT_ORDER_GOAL {
+            if let Err(e) = bot.run_first_order() {
+                let c = bot.cell();
+                stuck = Some(e);
+                stuck_pos = Some([c.x, c.y, c.z]);
             }
         }
         if stuck.is_none() && opts.factory && g.name == FACTORY_ENDGAME_GOAL {

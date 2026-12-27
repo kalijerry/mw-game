@@ -45,6 +45,8 @@ cargo run --release --locked -p mw-autoplay -- --mode factory --works chip_shop,
 cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --title "整座厂（建厂料、机器和投料开作弊发放）"
 ```
 
+最近一次结果见[整座厂明细表](../design/content/volume/autoplay/works.md)。
+
 看结果时要记着：
 
 - 建厂的料、机器、煤和进料是开作弊直接发的，电源用创造电源（默认四档，代玩会右键调到要的档），用时不能当游戏时长。
@@ -67,6 +69,18 @@ cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --t
 - 各已完成里程碑的游戏时间与墙钟时间分布（P50 / P99 / 最大值）；
 - 卡死/失败阶段分布与逐条失败坐标明细（64 位 `Coord`）。
 
+## 给一个时代加里程碑
+
+默认模式的里程碑表在 `client/autoplay/src/goals.rs`，`--mode factory` 的在 `goals_factory.rs`。一步一行：
+
+```rust
+goal("蒸汽", "黄铜锭", &[("ingot_brass", 4)], 60),
+```
+
+依次是时代、里程碑名、要拿到手的物品键和数量、游戏内分钟时限。怎么做出来不用写：来源表从方块掉落和配方里自动翻。
+加完用 `--from 里程碑名 --until 里程碑名` 单独验这一步；做不出时报告的“结果”一栏写着缺什么。
+整座厂的产物代玩还建不出来（#4997）。
+
 ## 明细表入库
 
 批跑的单种子 JSON 汇成表，写到 `docs/design/content/volume/autoplay/`（时代、里程碑、做成率、游戏内用时、死亡、
@@ -87,6 +101,17 @@ python3 -B tools/playtest/autoplay_table.py /tmp/era --name 06-info --title 信�
 一拍一拍地推。服务端用虚拟时钟核对走路速度：时钟只随服务端的拍子走，跑多快都按游戏时间算，不会被判超速。
 2026-12-27 在 4 核云端机器上量得：单开一个种子约 28 倍速，4 个并行时各约 17 到 22 倍。耗时主要在模拟本身和
 几个线程之间的往返等待，没有固定的睡眠。报告里“拉回”一列记被服务端改位置的次数。
+
+## 轻量版
+
+`--edition light` 开轻量版世界，走 `client/autoplay/src/goals_light.rs` 的里程碑表，目标是“第一次自动下单”：
+
+```sh
+cargo run --release --manifest-path client/Cargo.toml -p mw-autoplay -- \
+  --edition light --seed 2026 --out light.md
+```
+
+里程碑的件数照轻量版第一章主线的持有条件给，`goals_light/tests.rs` 核对订单任务的全部前置都有里程碑覆盖。最后一步摆一排库网、写一张木棍的工艺卡、下单，只认任务书记下的 `light:first_order`，手里拿到东西不算。`--from 里程碑` 在这张表上不能用来直接测最后一步：成品一次发完时背包放不下，有些持有条件记不上。
 
 ## 它守的规矩
 
