@@ -2425,6 +2425,7 @@
 "base:superconductor_coil_t7"
 ],
 "power-grid-transmission": [
+"base:zone_breaker",
 "base:transformer_t1",
 "base:transformer_t2",
 "base:transformer_t3",
@@ -2455,6 +2456,8 @@
 "base:geothermal_well_t1",
 "base:tidal_turbine_t2",
 "base:heat_recovery_t2",
+"base:hrsg_double_t3",
+"base:hrsg_triple_t4",
 "base:blade_wood",
 "base:blade_metal",
 "base:blade_composite"
