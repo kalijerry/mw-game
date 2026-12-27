@@ -1,4 +1,4 @@
-//! 半导体厂：沙拉成硅晶锭，切片、清洗、掺杂、镀膜，再光刻、刻蚀成裸片。数值都是暂定。
+//! 半导体厂：多晶硅拉成硅晶锭，切片、清洗、掺杂、镀膜，再光刻、刻蚀成裸片。数值都是暂定。
 //!
 //! 光刻从信息时代（5 档）起。镀膜以前的几道不分代，光刻机和刻蚀机的档位决定做第几代裸片。
 //! 切割机升档换更细的锯线，同一根晶锭多出一两片。
@@ -39,7 +39,7 @@ pub(super) const PLANT: Plant = Plant {
     steps: &[
         Step {
             block: "crystal_puller_t5",
-            inputs: &[("sand", 3)],
+            inputs: &[("polysilicon", 2)],
             fluids_in: &[("hydrogen", 100)],
             outputs: &[("boule_silicon", 1)],
             ms: 12_000,

@@ -273,6 +273,8 @@ pub fn seed_from_json(text: &str) -> Result<SeedResult, String> {
                 done: as_bool(req(sm, "done")?)?,
                 stuck: as_opt_str(sm.get("stuck"))?,
                 stuck_pos: as_opt_pos(sm.get("stuck_pos"))?,
+                deaths: u32::try_from(as_i64(req(sm, "deaths")?)?).map_err(|_| "deaths")?,
+                pulled: u64::try_from(as_i64(req(sm, "pulled")?)?).map_err(|_| "pulled")?,
             });
         }
         let att_no = u32::try_from(as_i64(req(am, "attempt")?)?).map_err(|_| "attempt 越界")?;
