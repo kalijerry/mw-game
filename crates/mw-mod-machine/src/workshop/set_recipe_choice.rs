@@ -44,7 +44,7 @@ impl Workshop {
             .machine_at(pos)
             .ok_or("该位置没有机器")?;
         let mut machine = self.factory.plant.machine_mut(id);
-        if choice.is_some_and(|c| !self.choices.offers(&machine, c)) {
+        if choice.is_some_and(|c| !self.choices.offers(&machine, c, self.research.open())) {
             return Err("这台机器做不了该配方");
         }
         machine.set_recipe_choice(choice);

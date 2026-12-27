@@ -5,7 +5,7 @@
 
 use serde_json::{json, Value};
 
-use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
+use super::super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 /// `(编号后缀, 工位, 投料, 产物与件数, 工时毫秒)`。
 type Row = (
@@ -83,7 +83,7 @@ const RECIPES: &[Row] = &[
 ];
 
 /// 可接入的矿团加工配方。`exists` 判断物品键是否已登记，缺料或缺工位的配方跳过。
-pub fn orbital_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
+pub(super) fn recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     RECIPES
         .iter()
         .filter(|(_, _, inputs, out, _)| exists(out.0) && inputs.iter().all(|i| exists(i.0)))
