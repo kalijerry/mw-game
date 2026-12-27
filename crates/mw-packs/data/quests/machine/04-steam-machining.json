@@ -1,0 +1,661 @@
+{
+  "chapters": [
+    {
+      "id": "machine:steam_tools",
+      "title": {
+        "zh": "蒸汽时代：机床与精度",
+        "en": "Steam era: machine tools"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "mill_g1",
+      "order": 43
+    },
+    {
+      "id": "machine:steam_parts",
+      "title": {
+        "zh": "蒸汽时代：标准件与车间",
+        "en": "Steam era: standard parts"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "ball_bearing",
+      "order": 44
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:coolant",
+      "chapter": "machine:steam_tools",
+      "title": {
+        "zh": "配切削液",
+        "en": "Cutting fluid"
+      },
+      "desc": {
+        "zh": "铣、钻、磨开工都要切削液。化工控制器用水和一块碱配出来。",
+        "en": "Mills, drills and grinders need coolant, mixed from water and lye."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:cutting_coolant",
+          "count": 4000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lye",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:mill_g1",
+      "chapter": "machine:steam_tools",
+      "title": {
+        "zh": "装一级铣床",
+        "en": "First mill"
+      },
+      "desc": {
+        "zh": "铣床铣平面和键槽。一级的用手上现成的铁板和齿轮就能装。",
+        "en": "The mill cuts flats and keyways; grade one needs only plate and gears."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:coolant"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "mill_g1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:milled_bed",
+      "chapter": "machine:steam_tools",
+      "title": {
+        "zh": "铣床身",
+        "en": "Mill a bed"
+      },
+      "desc": {
+        "zh": "铁板铣成床身毛面，同时掉钢屑。毛面还不能直接用。",
+        "en": "Plate becomes a rough bed face and drops chips."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:mill_g1"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:milled_bed",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:grinder_g1",
+      "chapter": "machine:steam_tools",
+      "title": {
+        "zh": "装一级磨床",
+        "en": "First grinder"
+      },
+      "desc": {
+        "zh": "磨床把铣过、车过的面磨准，机床的精度从这里开始往上提。",
+        "en": "The grinder makes milled and turned faces true; precision starts here."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:milled_bed"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "grinder_g1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "grinding_ball",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:ground_bed",
+      "chapter": "machine:steam_tools",
+      "title": {
+        "zh": "磨床身",
+        "en": "Grind the bed"
+      },
+      "desc": {
+        "zh": "磨平的床身是二级机床的底子。磨下来的是混合磨屑。",
+        "en": "A ground bed is the base of grade two tools."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:grinder_g1"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:ground_bed",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:lead_screw",
+      "chapter": "machine:steam_tools",
+      "title": {
+        "zh": "车丝杠再精磨",
+        "en": "Lead screw"
+      },
+      "desc": {
+        "zh": "先在车床上车出丝杠，再上磨床。机床好不好就看床身和丝杠。",
+        "en": "Turn the screw on the lathe, then grind it."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "machine:grinder_g1"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:lead_screw",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:grinder_g2",
+      "chapter": "machine:steam_tools",
+      "title": {
+        "zh": "装二级磨床",
+        "en": "Finer grinder"
+      },
+      "desc": {
+        "zh": "用自己磨出的床身和丝杠装二级磨床，滚动轴承在它上面不出废品。",
+        "en": "Built from your own bed and screw, it loses no bearings."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:ground_bed",
+        "machine:lead_screw"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "grinder_g2",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "grinding_ball",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:gauge_block",
+      "chapter": "machine:steam_tools",
+      "title": {
+        "zh": "磨量块",
+        "en": "Gauge blocks"
+      },
+      "desc": {
+        "zh": "钢板磨成量块，铣键轴时要拿它对尺寸。",
+        "en": "Ground gauge blocks set the keyway cuts."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:grinder_g1"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:gauge_block",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:mill_g2",
+      "chapter": "machine:steam_tools",
+      "title": {
+        "zh": "装二级铣床",
+        "en": "Finer mill"
+      },
+      "desc": {
+        "zh": "二级铣床和二级磨床紧挨着摆，就能接成一条线。",
+        "en": "Stand it beside the grinder to make a line."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "machine:ground_bed",
+        "machine:lead_screw"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "mill_g2",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_brass",
+          "count": 4
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:drill_g1",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "装一级钻床",
+        "en": "First drill"
+      },
+      "desc": {
+        "zh": "钻床钻轴瓦和法兰的孔，和铣床一样手工件就能装。",
+        "en": "The drill bores sleeves and flanges."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "drill_g1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:sleeve",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "车钻滑动轴承",
+        "en": "Plain bearings"
+      },
+      "desc": {
+        "zh": "铜锭先车成坯再钻孔。便宜好做，掉下的铜屑能回炉。",
+        "en": "Turn then drill copper into plain bearings."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:drill_g1"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:sleeve_bearing",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:ball_bearing",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "磨滚动轴承",
+        "en": "Ball bearings"
+      },
+      "desc": {
+        "zh": "套圈车出来配上磨球精磨。一级磨床八个里废一个，二级全成。",
+        "en": "Grade one grinding scraps one in eight; grade two none."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:grinder_g1"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:ball_bearing",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "grinding_ball",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_bearing",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "轴承进电机",
+        "en": "Bearings for motors"
+      },
+      "desc": {
+        "zh": "现成的滚动轴承配一根钢杆装成电机轴承，比老做法出得多一倍。",
+        "en": "Ready bearings double the motor bearing yield."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:ball_bearing"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "motor_bearing",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:flange",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "标准法兰",
+        "en": "Standard flanges"
+      },
+      "desc": {
+        "zh": "钢板钻成统一规格的法兰，往后各条线都从库里领。",
+        "en": "One flange size for every line, kept in stock."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:drill_g1"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:standard_flange",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:shaft",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "标准键轴",
+        "en": "Keyed shafts"
+      },
+      "desc": {
+        "zh": "钢杆对着量块铣键槽，出来的键轴尺寸一致。",
+        "en": "Mill keyways against gauge blocks."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:gauge_block",
+        "machine:mill_g1"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:standard_shaft",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:filter_coolant",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "过滤切削液",
+        "en": "Filter the coolant"
+      },
+      "desc": {
+        "zh": "脏切削液拿滤布滤一遍就能再用，不滤就只能送去处理。",
+        "en": "Filter cloth brings dirty coolant back."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "requires": [
+        "machine:drill_g1"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "filter_cloth",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lye",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:steel_chips",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "钢屑回炉",
+        "en": "Remelt chips"
+      },
+      "desc": {
+        "zh": "六份钢屑回炉出一个铁锭，单独收着别混。",
+        "en": "Six clean chips make an ingot."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:flange"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "steel_chips",
+          "count": 12
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 4
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:flow_line",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "排一条流水线",
+        "en": "Flow line"
+      },
+      "desc": {
+        "zh": "下一道工序的机床紧挨着放，省掉搬运。总做同一种零件就这样摆。",
+        "en": "Neighbouring unlike tools skip the carrying time."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:mill_g1",
+        "machine:grinder_g1"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "lathe_t1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t1",
+          "count": 4
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:tool_group",
+      "chapter": "machine:steam_parts",
+      "title": {
+        "zh": "同种机床排成群",
+        "en": "Tool group"
+      },
+      "desc": {
+        "zh": "两台同样的机床挨着放，换做别的零件时装夹快一半。",
+        "en": "Like tools side by side halve the changeover."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "machine:drill_g1"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "drill_g1",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_brass",
+          "count": 4
+        }
+      ],
+      "optional": true
+    }
+  ]
+}

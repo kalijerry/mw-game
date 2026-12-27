@@ -44,6 +44,15 @@ impl Machine {
         }
     }
 
+    /// 机床开工前的搬运和换产时间；顺手记下这次做的是什么。
+    pub(crate) fn take_setup(&mut self, recipe: u32) -> u64 {
+        let Some(layout) = self.layout else {
+            return 0;
+        };
+        let changed = self.residue.replace(recipe).is_some_and(|l| l != recipe);
+        mw_tolerance::overhead_ms(layout, changed)
+    }
+
     /// 给机器设要拉开距离的配方。
     pub fn with_standoff(
         mut self,

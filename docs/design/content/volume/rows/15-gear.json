@@ -13,21 +13,21 @@
       "name": "模块工具",
       "chain": "刀头、柄、连接件选材 → 组装 → 模块槽",
       "quests": {"step": 12, "process": 6, "line": 2, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4869
     },
     {
       "name": "模块护甲",
       "chain": "甲片、衬里、扣件选材 → 供能 → 飞行和防护取舍",
       "quests": {"step": 11, "process": 6, "line": 2, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4869
     },
     {
       "name": "遗物、照明与涂装",
       "chain": "遗物饰品、探照灯、涂色和蓝图，各有实用",
       "quests": {"step": 12, "process": 6, "line": 2, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4869
     }
   ]

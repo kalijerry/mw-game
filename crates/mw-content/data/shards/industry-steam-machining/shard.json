@@ -1,0 +1,11 @@
+{
+ "group": "industry-steam-machining",
+ "entries": [
+  {"id": "base:mill_g1", "kind": "block", "tier": 1, "fields": {"class": "machine"}},
+  {"id": "base:mill_g2", "kind": "block", "tier": 2, "fields": {"class": "machine"}},
+  {"id": "base:drill_g1", "kind": "block", "tier": 1, "fields": {"class": "machine"}},
+  {"id": "base:drill_g2", "kind": "block", "tier": 2, "fields": {"class": "machine"}},
+  {"id": "base:grinder_g1", "kind": "block", "tier": 1, "fields": {"class": "machine"}},
+  {"id": "base:grinder_g2", "kind": "block", "tier": 2, "fields": {"class": "machine"}}
+ ]
+}
