@@ -1,6 +1,6 @@
 # 时代大工程（machine:era）
 
-共 12 个任务。本文件由任务数据生成，不要手改。
+共 11 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -15,4 +15,3 @@
 | machine:era_station_cabins | 轨道站一期：舱段 | machine:era_fab_done | contract:phase:era_smart:1 ×1 | plate_titanium ×8 |
 | machine:era_station_crew | 轨道站二期：机器人班组 | machine:era_station_cabins | contract:phase:era_smart:2 ×1 | gear_titanium ×4 |
 | machine:era_station_done | 轨道站扩建完成 | machine:era_station_crew | contract:done:era_smart ×1 | plate_tungsten ×8 |
-| machine:era_platinum | 铂熔炼炉 | machine:era_station_done | 放置 platinum_furnace_t6 ×1 | powder_platinum ×8 |

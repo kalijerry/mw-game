@@ -35,11 +35,7 @@ pub(super) fn projects() -> Vec<Step> {
 #[test]
 fn without_a_plan_the_next_era_does_not_start() {
     assert!(lost(&steps(true)).is_empty());
-    let gates: [(&str, &[&str]); 3] = [
-        ("era_plan_info", &INFO),
-        ("era_plan_smart", &SMART),
-        ("era_plan_beyond", &BEYOND),
-    ];
+    let gates: [(&str, &[&str]); 2] = [("era_plan_info", &INFO), ("era_plan_smart", &SMART)];
     for (plan, keys) in gates {
         let mut all = steps(true);
         all.retain(|(_, _, out, _)| !out.iter().any(|k| k == plan));
@@ -63,7 +59,6 @@ const SMART: [&str; 5] = [
     "casing_t6",
     "control_board_t6",
 ];
-const BEYOND: [&str; 3] = ["超越：ingot_platinum", "casing_t7", "drive_t7"];
 
 #[test]
 fn a_project_needs_nothing_from_behind_its_own_plan() {

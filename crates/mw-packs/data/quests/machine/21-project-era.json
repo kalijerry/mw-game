@@ -366,38 +366,6 @@
      "count": 16
     }
    ]
-  },
-  {
-   "id": "machine:era_platinum",
-   "chapter": "machine:era",
-   "title": {
-    "zh": "铂熔炼炉",
-    "en": "Platinum furnace"
-   },
-   "desc": {
-    "zh": "铂粉在氮气里熔成铂锭，超越时代的七档件都要它。装配要超越图纸。",
-    "en": "Platinum powder melts into ingots under nitrogen here; tier-seven parts need it. It takes the beyond-era plan."
-   },
-   "pos": [
-    8,
-    1
-   ],
-   "requires": [
-    "machine:era_station_done"
-   ],
-   "tasks": [
-    {
-     "type": "place",
-     "block": "platinum_furnace_t6"
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "powder_platinum",
-     "count": 8
-    }
-   ]
   }
  ]
 }

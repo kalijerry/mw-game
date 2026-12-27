@@ -6717,7 +6717,7 @@
   {"key": "etch_waveguide", "station": "chem_controller", "min_tier": 5, "items": [["waveguide_blank", 8]], "inputs": [["sulfur_solution", 1000]], "outputs": [], "item_outputs": [["waveguide_chip", 8]], "time_ms": 16000, "energy": 960},
   {"key": "grow_laser_source", "station": "foundry_controller_t3", "min_tier": 5, "items": [["slice_quartz", 2], ["ingot_platinum", 1], ["ingot_silver", 2]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["laser_source", 8]], "time_ms": 16000, "energy": 1280},
   {"key": "package_optical_module", "station": "chem_controller", "min_tier": 5, "items": [["waveguide_chip", 8], ["laser_source", 8], ["control_board_t5", 2], ["optical_fiber", 16]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["optical_module", 8]], "time_ms": 32000, "energy": 1920},
-  {"key": "recover_optical_scrap", "station": "chem_controller", "min_tier": 5, "items": [["optical_scrap", 4]], "inputs": [["sulfur_solution", 500]], "outputs": [], "item_outputs": [["powder_platinum", 1], ["powder_quartz", 2]], "time_ms": 8000, "energy": 480},
+  {"key": "recover_optical_scrap", "station": "chem_controller", "min_tier": 5, "items": [["optical_scrap", 4]], "inputs": [["sulfur_solution", 500]], "outputs": [], "item_outputs": [["ingot_platinum", 1], ["powder_quartz", 2]], "time_ms": 8000, "energy": 480},
   {
    "key": "leach_uranium",
    "station": "chem_controller",

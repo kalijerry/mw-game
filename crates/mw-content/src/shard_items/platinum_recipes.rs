@@ -52,6 +52,13 @@ type Row = (
 
 const RECIPES: &[Row] = &[
     (
+        "smelt_platinum_powder",
+        "furnace_t2",
+        ("ingot_platinum", 1),
+        &[("powder_platinum", 1)],
+        8000,
+    ),
+    (
         "assemble_magnet",
         "assembler",
         ("magnet_rare_earth", 1),

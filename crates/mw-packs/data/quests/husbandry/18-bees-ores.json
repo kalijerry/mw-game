@@ -941,13 +941,13 @@
     "en": "Platinumbreath Bees"
    },
    "desc": {
-    "zh": "钨铁息蜂配银辉息蜂，每代 2% 出铂光息蜂，前提是蜂箱四格内摆钨矿石。喜温度 1、湿度 1。产铂光息蜂巢。离心得铂粉。离心后交 8 个铂粉。",
-    "en": "Cross tungstenbreath bees with silverbreath bees: 2% per generation, needs tungsten ore within four blocks. Prefers temperature 1, humidity 1. Makes comb ore platinum. Spins into powder platinum. Spin and hand in 8 powder platinum."
+    "zh": "钨铁息蜂配银辉息蜂，每代 2% 出铂光息蜂，前提是蜂箱四格内摆钨矿石。喜温度 1、湿度 1。产铂光息蜂巢。离心得铂碎粉。离心后交 8 个铂碎粉。",
+    "en": "Cross tungstenbreath bees with silverbreath bees: 2% per generation, needs tungsten ore within four blocks. Prefers temperature 1, humidity 1. Makes comb ore platinum. Spins into fines platinum. Spin and hand in 8 fines platinum."
    },
    "tasks": [
     {
      "type": "submit",
-     "item": "powder_platinum",
+     "item": "fines_platinum",
      "count": 8
     }
    ],
@@ -1231,7 +1231,7 @@
     },
     {
      "type": "submit",
-     "item": "powder_platinum",
+     "item": "fines_platinum",
      "count": 8
     }
    ],
