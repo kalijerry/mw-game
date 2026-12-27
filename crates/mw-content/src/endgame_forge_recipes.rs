@@ -1,13 +1,4 @@
 //! 熔星炉的生存配方（暂定，待平衡）。
-//!
-//! 时代：熔星炉是“超越”时代的标志建筑，本体用智能时代（6 档）的料造，点燃即算进入超越；
-//! 等离子舱用 7 档的料。成千上万格的结构块只收便宜材料，贵料只放在核心部件上。
-//! 控制器的配方在终局分档提量里（`endgame_scale`），不在这张表。
-//! 星熔合金要靠它才炼得出，所以这里哪一项都不收星熔合金。
-//! 钨（`ore_tungsten`）由远外域矿床产出并在 `furnace_t2` 熔炼（`source_recipes.rs`）；
-//! 铂（`ingot_platinum`）按决策 0014 D5 暂不设原生矿方块，经 `centrifuge_t2` 从镍锭离心获得；
-//! 钛液（`molten_titanium`）可由 `electrolyzer_t4` 电解砂产出（`shell_chem.json`）。
-
 use crate::shard_items::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
 use serde_json::{json, Value};
 
@@ -226,7 +217,7 @@ pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
 ];
 
 /// 按结构件角色与最高用料档位区分工时/能耗。
-pub(crate) fn recipe_tier(made: &str, inputs: Inputs) -> u8 {
+pub(crate) fn recipe_tier(made: &str, inputs: &[(&str, u64)]) -> u8 {
     let suf = |k: &str| {
         k.rsplit_once("_t")
             .and_then(|(_, t)| t.parse().ok())
@@ -248,11 +239,17 @@ pub(crate) fn recipe_tier(made: &str, inputs: Inputs) -> u8 {
 
 /// 上表的配方行，按档位计算 `time_ms` 与 `energy`。
 pub fn forge_recipes() -> Vec<Value> {
+    type Row = (&'static str, u64, Vec<(&'static str, u64)>);
+    let text = include_str!("../data/forge_cycle.json");
+    let cycle: Vec<Row> = serde_json::from_str(text).expect("熔炉配方");
+    let cycle = cycle.iter().map(|(k, n, ins)| (*k, *n, ins.as_slice()));
     FORGE_RECIPES
         .iter()
         .chain(crate::endgame_resolver_recipes::RESOLVER_RECIPES)
         .chain(crate::endgame_catalyst_recipes::CATALYST_RECIPES)
-        .map(|&(made, count, inputs)| {
+        .copied()
+        .chain(cycle)
+        .map(|(made, count, inputs)| {
             let time_ms = assembled_cost(recipe_tier(made, inputs)).time_ms;
             let inputs: Vec<Value> = inputs
                 .iter()

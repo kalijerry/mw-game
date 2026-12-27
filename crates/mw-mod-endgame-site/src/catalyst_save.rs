@@ -65,6 +65,7 @@ impl CatalystSite {
                     eprintln!("存档里 {pos:?} 的催化熔炉读不出：{e}");
                 }
                 (row.settled, row.owed, row.smelt) = (kept.settled, kept.owed, kept.smelt);
+                row.refresh_regen();
             }
         }
         drop(rows);

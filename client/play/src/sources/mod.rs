@@ -1,6 +1,7 @@
 //! 装配配方表之外的物品来源：全部取自游戏实际用的掉落、生成、种植和箱子数据。
 
 mod drops;
+mod garden;
 mod given;
 mod infusion;
 mod kitchen;
@@ -29,6 +30,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     kitchen::add(&mut b);
     plants(&mut b);
     infusion::add(&mut b);
+    garden::add(&mut b);
     themes(&mut b);
     byproducts(&mut b, recipes);
     // 上面已经给出具体来历的，不再重复登记笼统的那条。
@@ -90,6 +92,7 @@ fn themes(b: &mut Book<'_>) {
     for (item, how) in mw_content::survival::theme_sources() {
         let item = item.as_str();
         match how.as_str() {
+            _ if item == "echo_shard" => {} // 由 GIVEN_SOURCES 提供双语掉落说明。
             "世界里开采或采集" => b.add(item, Way::World, &[], "world"),
             "在远外域开采" => b.add(item, Way::World, &[], "outer"),
             "用空桶舀起" => b.add(item, Way::Interact, &["bucket"], "scoop"),
