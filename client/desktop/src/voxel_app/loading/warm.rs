@@ -3,7 +3,9 @@
 //! 只改世界的事件当场装上；界面、背包这些归 [`Play`](super::Play) 管，攒着进游戏后照常处理。
 //! 站位和游戏里一样上报：服务端认了位置才放开身边的区块。
 
+mod glyphs;
 use crate::voxel_app::players::report;
+pub(super) use glyphs::HudGlyphs;
 use mw_net::{NetSession, SessionEvent};
 use mw_net_glue::{apply_world, Applied};
 use mw_play::{LoadingReadiness, VoxelGame};
@@ -16,6 +18,7 @@ const SYNC_INTERVAL: Duration = Duration::from_millis(250);
 
 #[derive(Default)]
 pub(super) struct Warm {
+    pub(super) glyphs: HudGlyphs,
     since: Option<Instant>,
     synced: Option<Instant>,
     /// 进游戏后交给 [`Play`](super::Play) 的事件。

@@ -79,7 +79,7 @@ impl Planar {
     pub fn new(v: &VoxelRenderer, device: &Device) -> Self {
         Self {
             block: uniform(device, "planar views", std::mem::size_of::<Block>()),
-            images: Images::new(v, device, TextureFormat::Rgba16Float, [1; 2], 1),
+            images: Images::new(v, device, TextureFormat::Rgba16Float, [1; 2], 0),
             heights: [None; 2],
             lively: [[ABSENT, 0., 0., 0.]; LEVELS],
             then: 0.,
@@ -106,6 +106,7 @@ impl Planar {
         (view, eye): (&View, Vec3),
         hidden: bool,
     ) -> bool {
+        mw_trace::zone!("draw.scene.water.planar");
         let keys = v.chunks.keys();
         let clear = |slot: &u32| v.chunks.chunk(*slot).translucent.is_some();
         let seen = || {

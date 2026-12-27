@@ -229,8 +229,9 @@ async fn run(
                     inputs.client = next;
                     continue;
                 }
-                if let Ask::Spawn { serial, .. } = ask {
+                if let Ask::Spawn { at, serial } = ask {
                     spawn_serial = serial;
+                    inputs.diag.set_center(at);
                     inputs.flow.entered();
                 }
                 pacing.handle(&ask);

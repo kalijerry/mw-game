@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 mod queue;
 use queue::Queue;
 use table::Table;
+pub(crate) use table::{build as prepare_materials, Prepared};
 
 /// 每帧读区块最多花这么久，至少读一个。
 const PER_FRAME: Duration = Duration::from_micros(300);
@@ -106,9 +107,23 @@ fn chunk_of(game: &VoxelGame) -> [Coord; 3] {
         .map(|v| (v.floor() as Coord).div_euclid(16))
 }
 
-fn start(grid: &mut GridWriter<'_>, game: &VoxelGame) -> State {
-    let (table, materials, shapes) = table::build(game);
-    grid.set_shaped_materials(materials, shapes);
+/// 加载页最后一次跟随出生点后再装表。渲染器若已降档，不为用不到的网格分配显存。
+pub(crate) fn warm(gpu: &mut Renderer, game: &VoxelGame, prepared: Prepared) {
+    let state = gpu
+        .grid_writer()
+        .map(|mut grid| start(&mut grid, game, prepared));
+    STATE.set(state);
+}
+
+fn start(grid: &mut GridWriter<'_>, game: &VoxelGame, prepared: Prepared) -> State {
+    let Prepared {
+        table,
+        materials,
+        shapes,
+    } = prepared;
+    crate::probe::timed("grid.materials", || {
+        grid.set_shaped_materials(materials, shapes)
+    });
     let mut new = State {
         serial: grid.serial(),
         table,
@@ -116,7 +131,7 @@ fn start(grid: &mut GridWriter<'_>, game: &VoxelGame) -> State {
         center: chunk_of(game),
         resident: BTreeSet::new(),
     };
-    new.queue_loaded(grid, game);
+    crate::probe::timed("grid.queue", || new.queue_loaded(grid, game));
     new
 }
 
@@ -147,7 +162,11 @@ pub fn update(gpu: &mut Renderer, game: &VoxelGame, out: &FrameOutput) {
         if slot.as_ref().is_some_and(|s| s.serial != grid.serial()) {
             *slot = None;
         }
-        let state = slot.get_or_insert_with(|| start(&mut grid, game));
+        // 远程连接、运行中换档或重建网格没有加载页的交接，仍按当前世界即时重建。
+        let state = slot.get_or_insert_with(|| {
+            let prepared = crate::probe::timed("upload.table", || table::build(game));
+            start(&mut grid, game, prepared)
+        });
         for &key in &out.removed {
             state.drop_chunk(&mut grid, key);
         }
