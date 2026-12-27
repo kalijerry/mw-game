@@ -44,6 +44,11 @@ pub trait ChestSource {
         None
     }
 
+    /// 抽屉柜的收货顺序，见 [`mw_logistics::store::ItemStore::rank`]。
+    fn rank(&self, _pos: [Coord; 3]) -> i8 {
+        0
+    }
+
     /// 换算抽屉的大件到小件对照；其他容器为 `None`。
     fn conversion(&self, _pos: [Coord; 3]) -> Option<Arc<BTreeMap<u32, u32>>> {
         None
@@ -162,7 +167,8 @@ impl ChestSync {
             };
             let mut chest = Chest::new(slots.len(), limit)
                 .with_unique_kind(drawer)
-                .with_conversion(source.conversion(arr(pos)));
+                .with_conversion(source.conversion(arr(pos)))
+                .with_rank(source.rank(arr(pos)));
             for (i, slot) in slots.iter().enumerate() {
                 let stack = match slot {
                     None => continue,

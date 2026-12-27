@@ -13,6 +13,8 @@ use serde_json::{json, Value};
 const TOPICS: &[Topic] = &[
     crate::aircraft_items::TOPIC,
     crate::cement_items::TOPIC,
+    crate::coke_items::TOPIC,
+    crate::steam_water_items::TOPIC,
     crate::copperworks_items::TOPIC,
     crate::datacenter_items::TOPIC,
     crate::display_items::TOPIC,
@@ -21,6 +23,7 @@ const TOPICS: &[Topic] = &[
     crate::orbital_items::TOPIC,
     crate::photovoltaic_items::TOPIC,
     crate::press_line_items::TOPIC,
+    crate::rare_earth_items::TOPIC,
     crate::rig_stage_items::TOPIC,
     crate::robot_items::TOPIC,
     crate::rocket_items::TOPIC,

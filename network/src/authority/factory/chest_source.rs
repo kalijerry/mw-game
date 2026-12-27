@@ -45,6 +45,10 @@ impl ChestSource for ServerChests<'_> {
         self.0.get(pos)?.slot_cap()
     }
 
+    fn rank(&self, pos: [Coord; 3]) -> i8 {
+        self.0.get(pos).map_or(0, |c| c.rank())
+    }
+
     fn conversion(&self, pos: [Coord; 3]) -> Option<Arc<BTreeMap<u32, u32>>> {
         self.0.get(pos).filter(|c| c.converting())?;
         let ids = self.0.pairs().iter().map(|(l, s)| (l.0, s.0));

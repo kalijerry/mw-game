@@ -1,5 +1,6 @@
 //! 数据中心：贴片厂的主板、封装厂的芯片和钢板装成服务器，上架通电、液冷，热水进冷却塔凉下来再用。
-//! 正在跑的机柜经汇聚交换机柜给库网供算力（见 `mw-mod-datacenter`）。数值都是暂定。
+//! 正在跑的机柜经汇聚交换机柜给库网供算力；换代的光互连机柜要接得上光纤才多给（见 `mw-mod-datacenter`）。
+//! 数值都是暂定。
 //!
 //! 一台服务器在架上服役一段时间就报废，所以装配线要一直供着。
 
@@ -53,6 +54,25 @@ pub(super) const PLANT: Plant = Plant {
             fluids_out: &[("warm_water", 4_000)],
             ms: 240_000,
             power: 200,
+            modules: &[Module::Control, Module::Power, Module::Pump],
+            ..STEP
+        },
+        // 换代：服务器插上光模块，上光互连机柜。耗电是普通机柜的三倍，冷却水两倍。
+        Step {
+            block: "dc_bench_optical",
+            inputs: &[("server_node", 1), ("optical_module", 2)],
+            outputs: &[("server_node_optical", 1)],
+            ms: 10_000,
+            power: 60,
+            ..STEP
+        },
+        Step {
+            block: "dc_rack_optical",
+            inputs: &[("server_node_optical", 1)],
+            fluids_in: &[("distilled_water", 8_000)],
+            fluids_out: &[("warm_water", 8_000)],
+            ms: 240_000,
+            power: 600,
             modules: &[Module::Control, Module::Power, Module::Pump],
             ..STEP
         },

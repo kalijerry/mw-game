@@ -1,6 +1,6 @@
 //! 放在单独数据文件里的化工流体配方：和化工表 `shell_chem.json` 用同一批机器与流体清单。
 //!
-//! 配方接在化工表之后编号，已有配方编号不变。新开一块化工内容时写自己的数据文件，在 [`FILES`] 末尾加一行。
+//! 配方接在化工表之后编号，已有配方编号不变。新配方写 `data/topics/` 的主题文件，不用改这里。
 
 use serde::Deserialize;
 
@@ -11,6 +11,10 @@ use crate::data::{FluidRecipeDef, Tier1};
 const FILES: &[&str] = &[
     include_str!("../data/air_chem.json"),
     include_str!("../data/polymer_chem.json"),
+    include_str!("../data/residue_chem.json"),
+    include_str!("../data/plastic_grade_chem.json"),
+    include_str!("../data/rare_gas_chem.json"),
+    include_str!("../data/roast_chem.json"),
 ];
 
 #[derive(Deserialize)]
@@ -23,6 +27,9 @@ pub(crate) fn extra_recipes() -> Result<Vec<FluidRecipeDef>, serde_json::Error> 
     let mut out = Vec::new();
     for text in FILES {
         out.extend(serde_json::from_str::<Extra>(text)?.fluid_recipes);
+    }
+    for recipe in &crate::topics::all().fluid_recipes {
+        out.push(serde_json::from_value(recipe.clone())?);
     }
     out.extend(crate::disposal::recipes()?);
     Ok(out)

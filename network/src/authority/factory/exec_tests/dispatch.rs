@@ -78,6 +78,17 @@ fn stale_copy_does_not_overwrite_an_occupied_disk_slot() {
     );
 }
 
+/// `route:module` 靠插入前后节点上的件认，这里核对真实命令改得到它。
+#[test]
+fn inserting_a_module_shows_on_the_node() {
+    let mut st = setup(DISK, 1);
+    let pos = [POS.x, POS.y, POS.z];
+    let on_node = |st: &AuthorityState| st.factory.as_ref().unwrap().installed_modules(pos);
+    assert!(on_node(&st).is_empty());
+    configure(&mut st, 1, POS, "route:add:desk").unwrap();
+    assert_eq!(on_node(&st), ["route_mod_desk"]);
+}
+
 fn check_disks(st: &AuthorityState) {
     let items = st.players.registry();
     let inv = &st.players.core(ME).unwrap().active().inv;

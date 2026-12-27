@@ -199,7 +199,7 @@ fn read_models(keep: impl FnOnce(pack_load::PackStack, Templates, &str)) -> (Mod
             }
             let mut warnings = load_entity_models(&dir, &mut models);
             for layer in stack_dirs() {
-                load_wardrobe(&layer, &mut models, &mut warnings);
+                load_wardrobe(&layer, &mut models.figures, &mut warnings);
             }
             Ok((models, warnings))
         });
@@ -232,7 +232,11 @@ pub(super) fn load_entity_models(dir: &Path, models: &mut Models) -> Vec<String>
 }
 
 /// 衣橱是独立的纯数据叠层，不需要把下层的方块表和整套人物重新打包。
-fn load_wardrobe(dir: &Path, models: &mut Models, warnings: &mut Vec<String>) {
+pub(crate) fn load_wardrobe(
+    dir: &Path,
+    figures: &mut mw_scene::voxel::figure::FigureBook,
+    warnings: &mut Vec<String>,
+) {
     use mw_scene::voxel::figure::wardrobe::MAX_WARDROBE_BYTES;
     use std::io::{ErrorKind, Read};
     let path = dir.join("models/wardrobe.json");
@@ -250,8 +254,7 @@ fn load_wardrobe(dir: &Path, models: &mut Models, warnings: &mut Vec<String>) {
     });
     match read {
         Ok(_) => warnings.extend(
-            models
-                .figures
+            figures
                 .add_wardrobe(&text)
                 .into_iter()
                 .map(|e| format!("{}：{e}", path.display())),

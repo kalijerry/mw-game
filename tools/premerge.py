@@ -25,6 +25,7 @@ import crossing  # noqa: E402
 import premerge_lock  # noqa: E402
 import queue_merge  # noqa: E402
 import quick_merge  # noqa: E402
+import yield_gate  # noqa: E402
 from quick_merge import RETIRED, not_green, split_red, unchecked  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -187,6 +188,10 @@ def main():
     if pull["state"] != "open":
         print("PR 不在打开状态")
         return 2
+    wait = yield_gate.blocked(api, repo, args.number, pull)
+    if wait:
+        print(wait)
+        return 2
     # 排队由托管端做，不占本机的队列锁。
     if queue_merge.enabled(api, repo):
         return queue_merge.queue(api, run, repo, args.number, pull, args.merge, args.known_red)
@@ -248,6 +253,11 @@ def main():
                 return 2
             print("主干一直在动，最后一轮之后未再前进，继续合入")
 
+        # 预检跑得久，合之前再看一次有没有人要先走。
+        wait = yield_gate.blocked(api, repo, args.number, pull)
+        if wait:
+            print(wait)
+            return 2
         return quick_merge.finish(run, repo, args.number, head, args.merge)
 
 

@@ -8,7 +8,7 @@ use serde_json::json;
 use super::super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 /// 配方：名字、工位、产物与件数、用料。
-type Row = (
+pub(super) type Row = (
     &'static str,
     &'static str,
     (&'static str, u32),
@@ -87,8 +87,13 @@ pub(super) fn split_steps(
         return Ok(());
     }
     catalog.drop_recipe("asm_vacuum_tube");
-    let mut recipes = Vec::with_capacity(ROWS.len());
-    for &(id, station, (out, count), inputs) in ROWS {
+    append_rows(catalog, ROWS)
+}
+
+/// 把单产出的工序行接进目录。
+pub(super) fn append_rows(catalog: &mut Catalog, rows: &[Row]) -> Result<(), DataError> {
+    let mut recipes = Vec::with_capacity(rows.len());
+    for &(id, station, (out, count), inputs) in rows {
         let inputs: Vec<_> = inputs
             .iter()
             .map(|&(item, count)| json!({"item": item, "count": count}))

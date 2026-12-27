@@ -10,6 +10,8 @@ CREATURE_SPECIES = {
     "fowl": "fowl",
     "fleece": "fleece",
     "shocker": "shocker",
+    "crawler": "crawler",
+    "glider": "glider",
     "blinker": "blinker",
 }
 CREATURE_BONES = {"body", "head", "tail", "leg_fl", "leg_fr", "leg_bl", "leg_br", "wing_l", "wing_r", "orbit"}

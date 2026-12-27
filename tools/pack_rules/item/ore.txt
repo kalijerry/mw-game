@@ -1,0 +1,8 @@
+# 矿石精选、粗选和焙烧
+powder_cobalt | dust water
+powder_vanadium | dust violet
+powder_germanium | dust glass
+powder_gallium | dust pearl
+nickel_matte | lump slate
+sized_iron|sized_copper|sized_tin|sized_zinc|sized_lead | lump ~slate
+roasted_copper|roasted_lead|roasted_zinc|roasted_nickel|granulated_slag | dust ~slate

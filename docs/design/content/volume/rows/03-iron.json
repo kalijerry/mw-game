@@ -1,26 +1,26 @@
 {
   "name": "铁器",
   "kind": "时代",
-  "written": 0,
+  "written": 22,
   "measured": "4/6 个种子做到铁粉，各里程碑中位用时合计约 26 分钟",
   "gaps": [
-    "铁一次烧成，没有生铁熟铁之分",
-    "选矿只有洗一道"
+    "新增锻打、鼓风、玻陶和轴动作坊共 22 项，距四块目标还差 73 项，炉温按炉型分档",
+    "筛分还不分品位"
   ],
   "blocks": [
     {
       "name": "块炼铁与渗碳",
       "chain": "块炼炉 → 海绵铁 → 锻打挤渣 → 渗碳 → 淬火",
       "quests": {"step": 12, "process": 10, "line": 3, "plant": 0},
-      "state": "没有",
-      "issue": 4875
+      "state": "部分",
+      "issue": 5019
     },
     {
       "name": "鼓风与炉温",
       "chain": "风箱 → 水车风机 → 炉温分档 → 生铁和熟铁",
       "quests": {"step": 12, "process": 10, "line": 4, "plant": 0},
       "state": "部分",
-      "issue": 4875
+      "issue": 5019
     },
     {
       "name": "单点自动",
@@ -33,22 +33,22 @@
       "name": "粗选矿",
       "chain": "碎 → 筛 → 水洗 → 重选，尾砂另有用处",
       "quests": {"step": 12, "process": 10, "line": 4, "plant": 0},
-      "state": "部分",
-      "issue": 4861
+      "state": "能做出",
+      "issue": 5029
     },
     {
       "name": "玻璃与陶瓷",
       "chain": "石英砂和草木灰 → 玻璃液 → 吹制和平板 → 釉",
       "quests": {"step": 12, "process": 8, "line": 3, "plant": 0},
       "state": "部分",
-      "issue": 4875
+      "issue": 5019
     },
     {
       "name": "皮木粮油",
       "chain": "鞣皮、锯木、榨油、磨面四条小线共用转轴",
       "quests": {"step": 12, "process": 7, "line": 2, "plant": 0},
       "state": "部分",
-      "issue": 4875
+      "issue": 5019
     }
   ]
 }

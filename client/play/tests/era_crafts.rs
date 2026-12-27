@@ -183,12 +183,18 @@ fn arsenic_copper_forges_more_plate_and_realgar_comes_out_of_ore() {
 }
 
 #[test]
-fn the_grindstone_polishes_stone() {
+fn the_mill_polishes_stone() {
     let got = run(
-        "base:grindstone",
+        "base:grain_mill",
         &[("stone", 4)],
         20.0,
         &["polished_stone"],
     );
     assert_eq!(got, [4]);
+}
+
+#[test]
+fn the_mill_grinds_ore_for_a_quarter_more_metal() {
+    let got = run("base:grain_mill", &[("iron_ore", 8)], 30.0, &["iron_dust"]);
+    assert_eq!(got, [10]);
 }

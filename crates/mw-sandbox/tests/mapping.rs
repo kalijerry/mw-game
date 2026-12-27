@@ -286,3 +286,13 @@ fn fruit_leaves_drop_both_the_fruit_and_the_sapling() {
         assert_eq!(drops.len(), 2, "{leaves}: {drops:?}");
     }
 }
+
+/// 地貌带特产采下来就是它自己，加工成别的料由机器配方做。
+#[test]
+fn wild_specialties_drop_themselves() {
+    let (items, _) = mw_sandbox::builtin().unwrap();
+    for name in ["red_crystal", "resin_vine", "frost_moss"] {
+        let item = format!("specialty_{name}");
+        assert_eq!(drop_for_block(&items, &format!("base:{item}")), Some(item));
+    }
+}
