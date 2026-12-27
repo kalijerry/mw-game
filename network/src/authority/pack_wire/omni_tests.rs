@@ -21,9 +21,6 @@ const SITE_MADE: &str = "resonance_crystal harmony_alloy_ingot herb_extract ore_
     dish_soup_pumpkin dish_sweet_nut comb_field comb_wax comb_silk comb_amber \
     produce_wheat raw_meat flower_violet ore_lead";
 
-/// 现在只有整座工厂做得出的料。#4845 在轻量版补上单机配方后删掉这一行。
-const PLANT_ONLY: &str = "ingot_steel ic_g2";
-
 fn build(edition: Edition) -> (ItemRegistry, RecipeRegistry) {
     let mut ordered = mw_packs::builtin().manifests();
     ordered.extend(edition.manifest());
@@ -65,7 +62,7 @@ fn any_five_cores_make_the_instrument_and_four_do_not() {
 #[test]
 fn every_core_is_reachable_from_raw_materials() {
     let (items, recipes) = build(Edition::Light);
-    let raw = [HOME_RAW, VAULT_RAW, FAR_RAW, SITE_MADE, PLANT_ONLY];
+    let raw = [HOME_RAW, VAULT_RAW, FAR_RAW, SITE_MADE];
     let raw = raw.iter().flat_map(|r: &&str| r.split_whitespace());
     let have = reachable_from(&items, &recipes, raw, |_| true).unwrap();
     let missing: Vec<String> = CORES
