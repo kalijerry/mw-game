@@ -595,8 +595,6 @@ link	base:compost_burner	c00003ff
 link	base:composter	3ff
 link	base:compute_rack	c00003ff
 link	base:concrete	c00003ff
-link	base:conduit_fluid_press	c00003ff
-link	base:conduit_panel	c00003ff
 link	base:constant_water_tank	c00003ff
 link	base:control_console	c00003ff
 link	base:controller	c00003ff
@@ -622,8 +620,6 @@ link	base:copper_foil_drum_t4	3ff
 link	base:copper_plate_mill_t4	3ff
 link	base:copper_rod_caster_t4	3ff
 link	base:copper_wire_mill_t4	3ff
-link	base:cosmetic_frame	c00003ff
-link	base:cover_bench	3ff
 link	base:crafter	cf000000
 link	base:crafting_crate	c00003ff
 link	base:crawler_dock_t6	3ff
@@ -724,10 +720,6 @@ link	base:digger_final_t4	3ff
 link	base:dining_table	3ff
 link	base:dirt	c0000000
 link	base:disenchant_basin	c0000000
-link	base:dispatch_cluster	c00003ff
-link	base:dispatch_relay	c00003ff
-link	base:dispatch_signal_in	c00003ff
-link	base:dispatch_signal_out	c00003ff
 link	base:display_frame	3ff
 link	base:display_rack	3ff
 link	base:disposal_bin	c00003ff
@@ -914,7 +906,6 @@ link	base:foundry_controller_t5	c00003ff
 link	base:foundry_controller_t6	c00003ff
 link	base:fractionator_t2	3ff
 link	base:fractionator_t3	3ff
-link	base:frame_bench	3ff
 link	base:frame_inner_corner	c00003ff
 link	base:frame_layer	c00003ff
 link	base:frame_outer_corner	c00003ff
@@ -1122,10 +1113,6 @@ link	base:log_pine	c0000000
 link	base:log_redwood	c0000000
 link	base:log_resin	c0000000
 link	base:log_steam	c0000000
-link	base:longhaul_pipe_fluid	c00003ff
-link	base:longhaul_pipe_item	c00003ff
-link	base:longhaul_port_fluid	c00003ff
-link	base:longhaul_port_item	c00003ff
 link	base:loom	3ff
 link	base:mailbox	3ff
 link	base:map_frame	3ff
@@ -1219,11 +1206,7 @@ link	base:permafrost	c0000000
 link	base:phase_frame	c00003ff
 link	base:picture_frame	3ff
 link	base:pipe_check	3ff
-link	base:pipe_direct	c00003ff
-link	base:pipe_extractor_filtered	c00003ff
-link	base:pipe_pickup	c00003ff
 link	base:pipe_rack	c00003ff
-link	base:pipe_sink	c00003ff
 link	base:plank_slab:double	c0000000
 link	base:planks	c00003ff
 link	base:plant_column	c00003ff
@@ -1654,7 +1637,6 @@ link	base:star_forge_upgrade_console	c00003ff
 link	base:star_fuel_depot	c00003ff
 link	base:star_fuel_synthesizer	3ff
 link	base:stasis_crate	c00003ff
-link	base:status_lamp	3ff
 link	base:steam_engine_t0	3ff
 link	base:steam_engine_t1	3ff
 link	base:steam_engine_t2	3ff

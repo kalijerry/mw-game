@@ -80,3 +80,19 @@ fn merged_items_are_gone() {
         assert!(items.id(key).is_none(), "{key} 应已删除");
     }
 }
+
+#[test]
+fn every_live_cover_can_be_built_from_world_materials() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let have = mw_content::survival::reachable(&items, &recipes, |_| true).unwrap();
+    for key in [
+        "cover_push_t0",
+        "cover_pump_t0",
+        "cover_meter",
+        "cover_signal",
+        "cover_switch",
+        "cover_readout",
+    ] {
+        assert!(have.contains(key), "无法制作 {key}");
+    }
+}
