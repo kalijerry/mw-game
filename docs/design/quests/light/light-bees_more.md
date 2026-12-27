@@ -1,6 +1,6 @@
 # 蜂种扩展与工业蜂场（light:bees_more）
 
-共 50 个任务。本文件由任务数据生成，不要手改。
+共 53 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -31,6 +31,7 @@
 | light:i_yield | 增产模块 | light:i_power | 持有 apiary_module_yield ×3 | royal_jelly ×1 |
 | light:i_life | 延寿模块（可选） | light:i_power、light:x_dew | 持有 apiary_module_life ×1 | ice_shard ×4 |
 | light:i_loop | 循环模块 | light:i_power | 持有 apiary_module_loop ×1 | 铁锭 ×16 |
+| light:x_wild_lines | 再开几条品系（可选） | light:x_flax | 持有 comb_shade 或 comb_nectar 或 comb_downy 或 comb_gluey 或 comb_resinous ×32 | sugar ×16 |
 | light:x_nutrient | 营养品系（可选） | light:x_humus、light:x_sporing | 持有 comb_nutrient ×8；持有 culture_medium ×32 | strain_culture ×4 |
 | light:x_brimstone | 硫磺品系（可选） | light:x_mineral、light:x_arid | 持有 comb_brimstone ×8；放置 炸药 ×4 | pollen_cluster ×2 |
 | light:x_crystal | 晶石品系（可选） | light:x_mineral、light:b_frost | 持有 comb_crystal ×8；持有 石英 ×32 | resonance_crystal ×2 |
@@ -38,6 +39,7 @@
 | light:x_ore_iron | 赤铁蜂 | light:x_mineral、light:x_cultured | 持有 comb_ore_iron ×8；持有 fines_iron ×32 | 火把 ×16 |
 | light:i_climate | 调温调湿（可选） | light:i_power、light:x_kaolin、light:b_frost | 持有 apiary_module_temp ×1；持有 apiary_module_humid ×1 | 齿轮 ×1 |
 | light:i_hands_off | 工业蜂场无人看管 | light:i_loop、light:b_auto_comb | 放置 apiary_industrial_t3 ×2；持有 apiary_module_loop ×2；放置 vault_port_in ×1 | iron_plate ×16 |
+| light:x_propolis | 蜂胶和蜂纸（可选） | light:x_wild_lines | 机器产出 propolis ×16；机器产出 paper ×32 | beeswax ×16 |
 | light:x_glacier | 冰川品系（可选） | light:x_cultured、light:x_crystal、light:b_frost | 持有 comb_glacier ×8；持有 ice_shard ×32 | honey ×8 |
 | light:x_cinder | 余烬品系（可选） | light:x_coalseam、light:x_arid | 持有 comb_cinder ×8；持有 ash ×32 | honey ×8 |
 | light:x_briny | 卤盐品系（可选） | light:x_brine、light:x_crystal | 持有 comb_briny ×8；持有 lithium_salt ×32 | 铁锭 ×8 |
@@ -53,4 +55,5 @@
 | light:x_ore_light | 铝铬钛蜂（可选） | light:x_ore_common、light:x_kaolin | 持有 comb_ore_bauxite 或 comb_ore_chromium 或 comb_ore_titanium ×16 | royal_jelly ×2 |
 | light:i_feed_core | 产线供核心（可选） | light:i_bank、light:b_prep | 放置 vault_port_in ×4；持有 comb_wax ×64；持有 comb_silk ×32；持有 comb_amber ×32；机器产出 honey ×128 | beeswax ×8 |
 | light:x_mutant | 变异品系（可选） | light:x_nutrient、light:x_ore_uranium | 持有 comb_mutant ×8；持有 mutagen ×32 | royal_jelly ×2 |
+| light:x_rare_fines | 金蜂细矿（可选） | light:x_metals_in | 机器产出 fines_gold ×64 | comb_wax ×16 |
 | light:x_ore_tungsten | 钨蜂（可选） | light:x_ore_light、light:x_kiln | 持有 comb_ore_tungsten ×8；持有 fines_tungsten ×32 | 火把 ×16 |
