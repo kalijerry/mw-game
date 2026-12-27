@@ -178,3 +178,35 @@ fn parked_cargo_waits_for_the_chunks_beside_the_pipe() {
     r.settle();
     assert_eq!(r.ind.fluid_pipes().in_transit(), carried);
 }
+
+/// 端点都驻留，管边的区块尚未载全。改变选罐后旧线也必须停抽并原路退液。
+#[test]
+fn changing_a_single_tank_to_an_absent_outlet_retires_a_partially_loaded_run() {
+    let side = [ChunkPos::new(0, 0, -1), ChunkPos::new(1, 0, -1)];
+    let mut r = Rig::new(&[C0, C1, side[0], side[1]]);
+    let (source, target) = (at(13, 0), at(18, 0));
+    r.place(source, "base:tank");
+    for x in 14..=17 {
+        r.place(at(x, 0), "base:fluid_pipe_t0");
+    }
+    r.place(target, "base:port_fluid_in_t1");
+    r.settle();
+    let tank = r.cont.tanks().tank_at(&r.world, source).unwrap();
+    assert_eq!(tank.write().unwrap().fill(STEAM, 8000).unwrap(), 8000);
+    r.run(1, 100);
+    let delivered = r.machine_in_ml(target);
+    let carried = r.ind.fluid_pipes().in_transit();
+    assert!(delivered > 0 && carried > 0);
+    assert_eq!(r.tank_ml(source) + carried + delivered, 8000);
+    r.world.remove_chunk(side[0]).unwrap();
+    r.settle();
+    assert_eq!(r.ind.fluid_pipes().run_count(), 1);
+    r.ind.configure(source, "cover:0:pump_at:push:0:2").unwrap();
+    assert_eq!(r.settle(), (0, 0));
+    assert_eq!(r.ind.fluid_pipes().run_count(), 0);
+    assert_eq!(r.ind.fluid_pipes().in_transit(), 0);
+    assert_eq!(r.tank_ml(source), 8000 - delivered);
+    r.run(2, 100);
+    assert_eq!(r.machine_in_ml(target), delivered);
+    assert_eq!(r.tank_ml(source), 8000 - delivered);
+}

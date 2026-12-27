@@ -201,6 +201,19 @@ pub(super) fn enter_portal(
         }
         (BLOCK_CINDER_PORTAL, CINDER_RIFT_DIM) => (overworld_id()?, Some(feet), None),
         (BLOCK_SANCTUM_PORTAL, OVERWORLD_DIM) => {
+            // 击败首领才会开启归途星门。不能让玩家进入既不刷首领、也没有出口的圣所。
+            if st.srv_world.peaceful()
+                && !next_ledger.warden_spawned
+                && !next_ledger.warden_defeated
+            {
+                let hint = "和平难度下界核守卫不会出现，请切换难度后再进入终境圣所";
+                if ledger_kind == Ledger::Command {
+                    bail!("{hint}");
+                }
+                st.mainline.set_portal_cooldown(player, now_ms);
+                let _ = st.chat.tell(player, hint.into());
+                return Ok(());
+            }
             next_ledger
                 .mark_milestone(MS_ENTERED_VOID_SANCTUM)
                 .map_err(|e| anyhow::anyhow!("{e}"))?;

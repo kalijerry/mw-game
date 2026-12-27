@@ -50,6 +50,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "anode_butt",
         // 生胶：混合机按流体配方凝出。
         "raw_rubber",
+        "chloride_residue",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
         // 单晶叶片线的中间料：铸造厂与化工控制器按流体配方产出。
@@ -99,6 +100,13 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
                 .map(|h| h.0.to_owned()),
         )
         .collect();
+    // 浇铸等流体配方产出的物品不在单产物配方表里。
+    let book = mw_content::station_book().unwrap();
+    let poured: std::collections::BTreeSet<&str> = book
+        .fluids()
+        .iter()
+        .flat_map(|r| r.items_out.iter().map(|(k, _)| k.as_str()))
+        .collect();
     let mut sourceless = 0;
     for id in items.ids() {
         let d = items.get(id);
@@ -107,7 +115,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
             continue;
         }
         assert!(
-            raw.contains(&d.key.as_str())
+            poured.contains(d.key.as_str())
+                || raw.contains(&d.key.as_str())
                 || base.contains(&d.key)
                 || WILD.split_whitespace().any(|k| k == d.key)
                 || !recipes.makers(id).is_empty()

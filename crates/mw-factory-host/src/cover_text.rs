@@ -61,7 +61,12 @@ impl Industry {
                     other => return Err(format!("不认识的定量模式 {other}")),
                 },
             },
-            CoverWant::Pump { pull, tier } => CoverCfg::Pump { tier, pull },
+            CoverWant::Pump { pull, tier } => CoverCfg::Pump {
+                tier,
+                pull,
+                outlet: 1,
+            },
+            CoverWant::PumpAt { pull, tier, outlet } => CoverCfg::Pump { tier, pull, outlet },
             CoverWant::Signal(what) => CoverCfg::Signal(match what {
                 "stock" => SignalSource::Stock,
                 "progress" => SignalSource::Progress,
@@ -134,7 +139,12 @@ impl Industry {
                     key: key(*item),
                 }
             }
-            CoverCfg::Pump { tier, pull } => CoverWant::Pump {
+            CoverCfg::Pump { tier, pull, outlet } if *outlet != 1 => CoverWant::PumpAt {
+                pull: *pull,
+                tier: *tier,
+                outlet: *outlet,
+            },
+            CoverCfg::Pump { tier, pull, .. } => CoverWant::Pump {
                 pull: *pull,
                 tier: *tier,
             },
