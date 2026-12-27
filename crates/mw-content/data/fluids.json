@@ -124,5 +124,10 @@
   "uranyl_solution",
   "uranium_chloride",
   "enriched_uranium_chloride",
+  "ammonium_liquor",
+  "lime_milk",
+  "dichloroethane",
+  "vinyl_chloride",
+  "converter_gas",
   "soft_water"
 ]

@@ -3197,6 +3197,16 @@
       "render": "cutout",
       "texture": "bloom_white"
     },
+    "base:bloomery": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_flame_amber",
+        "side": "tech_brass_machine_flame_amber",
+        "up": "tech_brass_top"
+      },
+      "model": "faces"
+    },
     "base:blue_ice": {
       "faces": {
         "all": "blue_ice"
@@ -15062,6 +15072,24 @@
       },
       "model": "faces"
     },
+    "base:energy_cluster_crystal": {
+      "faces": {
+        "all": "energy_cluster_crystal"
+      },
+      "model": "faces"
+    },
+    "base:energy_cluster_slag": {
+      "faces": {
+        "all": "energy_cluster_slag"
+      },
+      "model": "faces"
+    },
+    "base:energy_cluster_tundra": {
+      "faces": {
+        "all": "energy_cluster_tundra"
+      },
+      "model": "faces"
+    },
     "base:energy_port_t1_w1": {
       "emission": 0.35,
       "faces": {
@@ -23299,6 +23327,18 @@
       },
       "model": "faces"
     },
+    "base:ore_reef_crystal": {
+      "faces": {
+        "all": "outcrop_reef_crystal"
+      },
+      "model": "faces"
+    },
+    "base:ore_reef_slag": {
+      "faces": {
+        "all": "outcrop_reef_slag"
+      },
+      "model": "faces"
+    },
     "base:ore_root_0": {
       "faces": {
         "all": "ore_root_0"
@@ -30464,6 +30504,16 @@
         "front": "tech_timber_carved_shade_tubegreen",
         "side": "tech_timber_carved_shade_tubegreen",
         "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
+    "base:shaft_workshop": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
       },
       "model": "faces"
     },
@@ -53071,6 +53121,13 @@
       "model": "faces",
       "rig": "voyage_console"
     },
+    "base:voyage_console_reef": {
+      "faces": {
+        "all": "voyage_console_reef"
+      },
+      "model": "faces",
+      "rig": "voyage_console"
+    },
     "base:voyage_drill": {
       "faces": {
         "all": "voyage_drill"
@@ -53674,6 +53731,16 @@
     "base:wet_sponge": {
       "faces": {
         "all": "wet_sponge"
+      },
+      "model": "faces"
+    },
+    "base:wheel_blast": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_flame_amber",
+        "side": "tech_brass_machine_flame_amber",
+        "up": "tech_brass_top"
       },
       "model": "faces"
     },

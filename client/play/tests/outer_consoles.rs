@@ -7,6 +7,7 @@ fn every_outer_console_is_an_item_with_a_recipe() {
         "voyage_console_near",
         "voyage_console",
         "voyage_console_deep",
+        "voyage_console_reef",
     ] {
         let id = items.id(key).unwrap_or_else(|| panic!("{key} 不是物品"));
         assert!(!recipes.makers(id).is_empty(), "{key} 没有配方");
