@@ -198,7 +198,6 @@ inline_regulator|pipe_check | hull port diode violet
 inline_splitter | hull port split violet
 instability_indicator|essence_meter | stone carved gauge crystal
 insulator | hull shell coil frost
-lathe_wand | stone table needle violet
 lattice_cell | stone carved grid violet
 lattice_core | stone carved orbit violet
 life_altar_core | stone pedestal heart crystal
@@ -213,7 +212,6 @@ life_reactor | hull machine heart crystal
 longhaul_.*fluid | hull port pipe teal
 longhaul_.*item | hull port pipe violet
 loom|spinner|sewing_table | timber table needle crystal
-merge_table | timber table merge gold
 node_core | stone carved orbit gold
 order_terminal|quest_submit_station | hull machine lines gold
 quest_observe_station|surveyor_stake | hull machine eye gold

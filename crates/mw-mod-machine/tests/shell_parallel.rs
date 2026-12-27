@@ -1,5 +1,5 @@
 //! 并行结构控制器：成型族一座覆盖压板、车削、拉丝、成型四种工艺，选矿族一座覆盖破碎、洗选、分离。
-//! 期望由设计表独立给出：控制器的配方集合等于各工艺机器配方集合的并集，且选定其中一条配方真的开工。
+//! 期望由设计表独立给出：控制器的配方集合等于各工艺机器配方集合的并集（成型族另加一条只有它做得了的精锻），且选定其中一条配方真的开工。
 
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::{register_machine_blocks, ItemIo};
@@ -49,7 +49,16 @@ fn union_of(parts: &[&str]) -> BTreeSet<u32> {
 fn a_forming_controller_covers_four_processes() {
     let want = union_of(&["press_t2", "lathe_t2", "wire_drawer_t2", "former_t2"]);
     assert!(want.len() > 20, "四种工艺的配方不会太少");
-    assert_eq!(ids(&place("base:forming_controller_t2")), want);
+    let shop = place("base:forming_controller_t2");
+    let extra: Vec<u32> = ids(&shop).difference(&want).copied().collect();
+    assert!(want.is_subset(&ids(&shop)), "四种工艺一条都不少");
+    // 七档机壳的钨铂烧结坯要整座结构来精锻，单台机器做不了；除此之外没有多的。
+    let forged = shop.items().id("tungsten_platinum_shell").unwrap().0;
+    let made: Vec<u32> = (shop.recipes_at(SPOT).into_iter())
+        .filter(|r| extra.contains(&r.id))
+        .map(|r| r.outputs[0].0)
+        .collect();
+    assert_eq!(made, [forged]);
 }
 
 #[test]

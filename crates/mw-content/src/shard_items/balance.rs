@@ -104,6 +104,12 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         default_ms: 8000,
     },
     StationBalance {
+        station: "steam_hammer_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 2000,
+    },
+    StationBalance {
         station: "jig_t3",
         tier: 3,
         power: 2,

@@ -57,11 +57,19 @@ WARP_KEYS = ("warp_gate_core", "gravity_press", "gravity_anchor", "gravity_ancho
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 
+def unbuilt_topics():
+    """Keys that `data/topics/` retires together with their blocks."""
+    found = set()
+    for path in sorted((CONTENT / "data/topics").glob("*.json")):
+        found.update(json.loads(path.read_text(encoding="utf-8")).get("unbuilt", []))
+    return found
+
+
 def extra_blocks():
     """Placeholder cubes of the endgame and magic tables (registration order: endgame, then magic)."""
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
     out = {}
-    gone = retired("ENDGAME")
+    gone = retired("ENDGAME") | unbuilt_topics()
     for name, tex in (("ENDGAME_GROUPS", "cooling_rack"), ("MAGIC_GROUPS", "assembler")):
         for group in table(source, name):
             shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
