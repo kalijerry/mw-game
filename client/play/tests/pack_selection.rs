@@ -40,8 +40,10 @@ fn default_items_keep_the_pack_order() {
 #[test]
 fn the_server_edition_reaches_the_client() {
     for edition in mw_play::Edition::ALL {
-        let mut cfg = mw_play::PackConfig::default();
-        cfg.edition = edition;
+        let cfg = mw_play::PackConfig {
+            edition,
+            ..Default::default()
+        };
         let plan = resolve_pack_plan(&cfg).unwrap();
         let required = mw_play::PackRequirements::from_plan(mw_play::ENGINE_VERSION, &plan);
         let got = mw_play::pack_config_from_requirements(&required).unwrap();
