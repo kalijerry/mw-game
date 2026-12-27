@@ -73,6 +73,7 @@ fn device(hall: usize) -> DeviceSpec {
         },
         graded: true,
         precision: None,
+        window: false,
         scrap: None,
         modules: Vec::new(),
     }
