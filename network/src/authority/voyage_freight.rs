@@ -143,7 +143,7 @@ impl AuthorityState {
             }
             let items = self.chests.items().clone();
             station.freight.advance(now, ship.segments, |need| {
-                pay(&mut chests, items.id("coke"), items.id("coal"), need)
+                pay(&mut chests, capsule::FUELS.map(|k| items.id(k)), need)
             });
             if let Some(ore) = ship.ore.and_then(|o| items.id(o)) {
                 landed += station
@@ -203,20 +203,15 @@ impl AuthorityState {
     }
 }
 
-fn pay(
-    chests: &mut [([Coord; 3], Chest)],
-    coke: Option<ItemId>,
-    coal: Option<ItemId>,
-    need: u64,
-) -> bool {
-    let count = |chests: &[([Coord; 3], Chest)], item: Option<ItemId>| {
-        item.map_or(0, |i| chests.iter().map(|c| c.1.count_of(i.0)).sum())
-    };
-    let Some((a, b)) = capsule::pay(need, count(chests, coke), count(chests, coal)) else {
+fn pay(chests: &mut [([Coord; 3], Chest)], fuels: [Option<ItemId>; 3], need: u64) -> bool {
+    let count =
+        |item: Option<ItemId>| item.map_or(0, |i| chests.iter().map(|c| c.1.count_of(i.0)).sum());
+    let Some(bill) = capsule::pay(need, fuels.map(count)) else {
         return false;
     };
-    take(chests, coke, a);
-    take(chests, coal, b);
+    for (item, n) in fuels.into_iter().zip(bill) {
+        take(chests, item, n);
+    }
     true
 }
 
