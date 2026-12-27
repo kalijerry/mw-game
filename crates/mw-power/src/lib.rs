@@ -20,6 +20,7 @@ pub mod power_misc_later;
 pub mod power_readme;
 mod regional_loop;
 mod regions;
+pub mod restart;
 mod route;
 mod scheduled;
 mod shared;

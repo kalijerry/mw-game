@@ -9,6 +9,7 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-river = { path = "crates/mw-river" }
 mw-beam = { path = "crates/mw-beam" }
 mw-mod-beam = { path = "crates/mw-mod-beam" }
 mw-relay = { path = "crates/mw-relay" }
@@ -110,6 +111,7 @@ mw-ruins = { path = "crates/mw-ruins" }
 mw-fauna = { path = "crates/mw-fauna" }
 mw-oredist = { path = "crates/mw-oredist" }
 mw-coord = { path = "crates/mw-coord" }
+mw-millrace = { path = "crates/mw-millrace" }
 mw-works = { path = "crates/mw-works" }
 mw-world = { path = "crates/mw-world" }
 mw-gates = { path = "crates/mw-gates" }

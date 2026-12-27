@@ -111,7 +111,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound", "gypsum",
               "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "quartz_crucible", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "high_level_waste", "vitrified_waste", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
-              "works_link_card", "works_solver", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
+              "works_link_card", "works_solver", "mine_rail_crate", "harbor_crate", "remote_station_crate", "sea_bridge_crate", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
               "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",
               "confinement_ring_t2", "confinement_ring_t3", "degenerate_matter_t2", "degenerate_matter_t3",
               "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
@@ -136,7 +136,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element", "lubricating_grease")
 # 铂族分离、稀土磁钢、纺织（单独追加，少和别的主题撞同一行）。
 MORE_ITEMS += ("anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium_residue", "powder_palladium", "powder_rhodium", "powder_iridium", "powder_osmium", "powder_ruthenium",
-               "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot", "retted_fiber", "fine_yarn", "canvas", "filter_cloth", "insulating_tape", "drive_belt")
+               "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot", "retted_fiber", "fine_yarn", "canvas", "filter_cloth", "insulating_tape", "drive_belt", "well_bit_soft", "well_bit_medium", "well_bit_hard", "well_mud_light", "well_mud_heavy", "well_casing", "well_gauge")
 
 
 def shard_item_keys():

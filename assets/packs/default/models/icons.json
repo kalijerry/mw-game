@@ -4983,6 +4983,10 @@
       "texture": "item/iron_rod"
     },
     {
+      "key": "base:harbor_crate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:hard_iron_ingot",
       "texture": "item/copper_ingot"
     },
@@ -5513,6 +5517,14 @@
     {
       "key": "base:inverter_cabinet",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:ion_cell_krypton",
+      "texture": "item/ion_cell_krypton"
+    },
+    {
+      "key": "base:ion_cell_xenon",
+      "texture": "item/ion_cell_xenon"
     },
     {
       "key": "base:iron_axe",
@@ -6077,6 +6089,10 @@
     {
       "key": "base:milk",
       "texture": "item/milk"
+    },
+    {
+      "key": "base:mine_rail_crate",
+      "texture": "item/parcel"
     },
     {
       "key": "base:mix_glass_batch",
@@ -8359,6 +8375,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:remote_station_crate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:repair_kit",
       "texture": "item/parcel"
     },
@@ -8936,6 +8956,10 @@
     },
     {
       "key": "base:scrubber",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:sea_bridge_crate",
       "texture": "item/parcel"
     },
     {
@@ -11661,6 +11685,34 @@
     {
       "key": "base:wax_pattern",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:well_bit_hard",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:well_bit_medium",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:well_bit_soft",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:well_casing",
+      "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:well_gauge",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:well_mud_heavy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:well_mud_light",
+      "texture": "item/parcel"
     },
     {
       "key": "base:wet_coil",

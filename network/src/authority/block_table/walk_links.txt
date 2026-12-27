@@ -169,6 +169,7 @@ link	base:array_cell_t5	c00003ff
 link	base:array_cell_t6	c00003ff
 link	base:array_cell_t7	c00003ff
 link	base:ash_burner	c00003ff
+link	base:asphalt_road	c00003ff
 link	base:assembler	3ff
 link	base:assembler_t2	3ff
 link	base:assembler_t3	3ff
@@ -649,6 +650,9 @@ link	base:concrete	c00003ff
 link	base:conduit_fluid_press	c00003ff
 link	base:conduit_panel	c00003ff
 link	base:constant_water_tank	c00003ff
+link	base:contract_bench	c00003ff
+link	base:contract_desk	c00003ff
+link	base:contract_site	c00003ff
 link	base:control_console	c00003ff
 link	base:controller	c00003ff
 link	base:converter_station_t3	c00003ff
@@ -855,6 +859,7 @@ link	base:dye_vat	c00003ff
 link	base:dye_violet	c00003ff
 link	base:dye_yellow	c00003ff
 link	base:earth_kiln	c00003ff
+link	base:earth_race	c00003ff
 link	base:electrolyzer_t1	3ff
 link	base:electrolyzer_t2	3ff
 link	base:electrolyzer_t3	3ff
@@ -1198,6 +1203,7 @@ link	base:line_casing_t5	c00003ff
 link	base:line_casing_t6	c00003ff
 link	base:line_casing_t7	c00003ff
 link	base:line_segment	c00003ff
+link	base:lined_race	c00003ff
 link	base:liquefier_t2	c00003ff
 link	base:log	c0000000
 link	base:log_birch	c0000000
@@ -1247,6 +1253,7 @@ link	base:mixer_t3	3ff
 link	base:mixer_t4	3ff
 link	base:mob_sensor	cf000000
 link	base:mod_bench	3ff
+link	base:modified_road	c00003ff
 link	base:mold_press_t5	3ff
 link	base:monitor_screen	c00003ff
 link	base:moon_sensor	f000000
@@ -1311,6 +1318,7 @@ link	base:outage_recorder	c00003ff
 link	base:outcrop_iridium	c0000000
 link	base:outcrop_titanium	c0000000
 link	base:outcrop_tungsten	c0000000
+link	base:overshot_wheel	c00003ff
 link	base:pack_ice	80000000
 link	base:panel	c00003ff
 link	base:particle_array_cell	c00003ff
@@ -1870,6 +1878,7 @@ link	base:transformer_t6	3ff
 link	base:transformer_t7	3ff
 link	base:trellis	3ff
 link	base:trim_tester_t5	3ff
+link	base:trip_hammer	c00003ff
 link	base:trophy_plaque	3ff
 link	base:trophy_plinth	3ff
 link	base:truck_final_t4	3ff
