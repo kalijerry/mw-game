@@ -294,6 +294,7 @@
   },
   {
    "block": "base:steam_engine_t0",
+   "shaft": true,
    "tier": 0,
    "width": 1,
    "max_output": 10,
@@ -305,6 +306,7 @@
   },
   {
    "block": "base:steam_engine_t1",
+   "shaft": true,
    "tier": 1,
    "width": 1,
    "max_output": 30,
@@ -316,6 +318,7 @@
   },
   {
    "block": "base:steam_engine_t2",
+   "shaft": true,
    "tier": 2,
    "width": 1,
    "max_output": 90,
