@@ -1,0 +1,1319 @@
+{
+ "chapters": [
+  {
+   "id": "endgame:beyond_quantum",
+   "title": {
+    "zh": "量子处理器",
+    "en": "Quantum processors"
+   },
+   "group": {
+    "zh": "超越",
+    "en": "Beyond"
+   },
+   "icon": "qubit_pair",
+   "order": 89
+  }
+ ],
+ "quests": [
+  {
+   "id": "endgame:qu_substrate",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "超纯衬底",
+    "en": "Ultrapure substrate"
+   },
+   "desc": {
+    "zh": "原片再用双氧水和盐酸洗一遍，把表面的金属杂质去干净。量子芯片从这里开始。",
+    "en": "Clean raw wafers again with peroxide and hydrochloric acid to strip metal traces. Quantum chips start here."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "machine:beam_fine",
+    "machine:peroxide"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:quantum_substrate",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "foil_aluminum",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_film",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "超导薄膜",
+    "en": "Superconducting film"
+   },
+   "desc": {
+    "zh": "浇铸机在氩气里往衬底上溅一层铝，冷到极低温就没有电阻。",
+    "en": "The caster sputters aluminium onto the substrate under argon. Cold enough, it has no resistance."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "endgame:qu_substrate"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:film_wafer",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "foil_aluminum",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_junction",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "微结",
+    "en": "Tiny junctions"
+   },
+   "desc": {
+    "zh": "再镀一层铝，两层之间让氧气长出一层薄膜。每个微结就是一个量子位。",
+    "en": "Add a second aluminium layer with a thin oxide grown between. Every junction is one qubit."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "endgame:qu_film"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:junction_wafer",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire_gold",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_carrier",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "芯片载板",
+    "en": "Chip carriers"
+   },
+   "desc": {
+    "zh": "陶瓷基板压上金丝，裸片划开以后就粘在它上面。传感器也用它。",
+    "en": "Ceramic laced with gold wire. Diced chips are mounted on it, and sensors use it too."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "endgame:qu_substrate"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "chip_carrier",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ceramic_substrate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_die",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "划片",
+    "en": "Dicing"
+   },
+   "desc": {
+    "zh": "一片微结片配两块载板，用蒸馏水冲着划成八片。这时还不知道哪些能用。",
+    "en": "One junction wafer and two carriers make eight chips, cut under distilled water. Which ones work is not known yet."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "endgame:qu_junction",
+    "endgame:qu_carrier"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:qubit_die",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "chip_carrier",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_pair",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "冷筛配对",
+    "en": "Cold sorting"
+   },
+   "desc": {
+    "zh": "放进液氮和氦里测频率，八片里总有两对配得上。氮和氦原样流回来，接根管子就能循环。",
+    "en": "Chips are measured in liquid nitrogen and helium. Of eight, four match up as two pairs, and both fluids come back."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "endgame:qu_die",
+    "machine:ar_helium",
+    "machine:ar_liquid_n"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:qubit_pair",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire_gold",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_sensor",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "落单的也有用",
+    "en": "Uses for the odd ones"
+   },
+   "desc": {
+    "zh": "配不上对的芯片装上载板就是量子传感器，不用扔。",
+    "en": "Chips without a partner become quantum sensors once they sit on a carrier."
+   },
+   "pos": [
+    10,
+    3
+   ],
+   "requires": [
+    "endgame:qu_pair"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:quantum_sensor",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t6",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_sensor_board",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "传感器校准控制板",
+    "en": "Boards tuned by sensor"
+   },
+   "desc": {
+    "zh": "铸造厂用一个传感器校准，一次出四块七档控制板，不用陶瓷基板，铂液也省一半。",
+    "en": "One sensor tunes four tier 7 boards at once in the foundry, without ceramic and with half the liquid platinum."
+   },
+   "pos": [
+    12,
+    3
+   ],
+   "requires": [
+    "endgame:qu_sensor",
+    "endgame:control_t7"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "quantum_sensor",
+     "count": 2
+    },
+    {
+     "type": "signal",
+     "key": "made:control_board_t7",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire_platinum",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_sensor_supply",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "传感器常供",
+    "en": "Sensor supply"
+   },
+   "desc": {
+    "zh": "芯片线开着就会一直多出落单芯片，做成传感器定期交一批。",
+    "en": "A running chip line always leaves odd chips. Turn them into sensors and hand in a batch now and then."
+   },
+   "pos": [
+    14,
+    3
+   ],
+   "requires": [
+    "endgame:qu_sensor_board"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "quantum_sensor",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t7",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "wire_gold",
+     "count": 32
+    }
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "endgame:qu_helium3",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "氦三",
+    "en": "Helium-3"
+   },
+   "desc": {
+    "zh": "把聚变料封进安瓿壳放着，衰变一分钟攒出一瓶氦三。每级制冷要一瓶，装上就不再消耗。",
+    "en": "Seal fusion feed in a shell and let it decay for a minute. Each cooling stage needs one bottle and never uses it up."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "endgame:sh_shell"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:helium3_charge",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ampoule_shell",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_stage",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "稀释制冷级",
+    "en": "Dilution stages"
+   },
+   "desc": {
+    "zh": "从控制柜正下方一级接一级往下挂，越往下越冷。通用机要四级。",
+    "en": "Hang them one under another below the cabinet. Each is colder than the last, and the general machine needs four."
+   },
+   "pos": [
+    4,
+    5
+   ],
+   "requires": [
+    "endgame:qu_helium3",
+    "machine:rs_film"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dilution_stage",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tube_copper",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_mount",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "芯片座",
+    "en": "Chip mount"
+   },
+   "desc": {
+    "zh": "挂在最冷一级下面，一个座用得上两对芯片，最多接四个。",
+    "en": "Goes under the coldest stage. One mount uses two chip pairs, and up to four fit in a row."
+   },
+   "pos": [
+    6,
+    5
+   ],
+   "requires": [
+    "endgame:qu_stage"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "chip_mount",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire_gold",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_cabinet",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "量子控制柜",
+    "en": "Quantum control cabinet"
+   },
+   "desc": {
+    "zh": "放在塔顶，接六档以上电网，再从冷水机组接一根冷管过来。冷水不够，塔底带走的热就少。",
+    "en": "Set it on top of the tower with tier 6 power and a cold pipe from a water chiller. Less water means less heat carried away."
+   },
+   "pos": [
+    8,
+    5
+   ],
+   "requires": [
+    "endgame:qu_mount",
+    "machine:chiller_water",
+    "machine:cold_pipe_lagged"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "quantum_cabinet",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cold_pipe_lagged",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_harness",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "低温控制线束",
+    "en": "Cryogenic harness"
+   },
+   "desc": {
+    "zh": "一束带五十个物理位，也把室温的热带进塔底。装多了反而出错更多。",
+    "en": "One harness drives fifty qubits but also brings warmth down the tower. Too many cause more errors than they are worth."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "requires": [
+    "endgame:qu_carrier",
+    "machine:rs_film"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "control_harness",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tube_aluminum",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_tape",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "题带",
+    "en": "Problem tape"
+   },
+   "desc": {
+    "zh": "把要算的问题写在镀镍带子上，一道题用一盘。",
+    "en": "Problems are written on nickel-coated tape, one reel for each."
+   },
+   "pos": [
+    8,
+    7
+   ],
+   "requires": [
+    "endgame:qu_cabinet"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "problem_tape",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "film_polyethylene",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_first",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "第一道题",
+    "en": "First problem"
+   },
+   "desc": {
+    "zh": "装上芯片、线束和氦三，放进题带。柜子先校准三十秒，再算材料配比，算完出四张配比卡。",
+    "en": "Load chips, harness, helium-3 and a tape. The cabinet calibrates for thirty seconds, then solves a ratio problem for four cards."
+   },
+   "pos": [
+    10,
+    5
+   ],
+   "requires": [
+    "endgame:qu_pair",
+    "endgame:qu_cabinet",
+    "endgame:qu_harness",
+    "endgame:qu_tape"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:ratio",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 4
+    },
+    {
+     "type": "item",
+     "item": "chip_carrier",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_calibrate",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "越跑越偏",
+    "en": "Drift"
+   },
+   "desc": {
+    "zh": "每算二十分钟要停下校准一次，旁边有噪声时校准时间加倍。连着跑，看看停多久。",
+    "en": "Every twenty minutes of work needs a calibration, twice as long when it is noisy nearby. Keep it running and see."
+   },
+   "pos": [
+    12,
+    5
+   ],
+   "requires": [
+    "endgame:qu_first"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:calibrated",
+     "count": 6
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_shield",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "电磁屏蔽板",
+    "en": "Shield panels"
+   },
+   "desc": {
+    "zh": "八格内的大电机、起重机和压缩机会吵到芯片。搬远最省，搬不走就贴着芯片座放板，两块盖住一台。",
+    "en": "Large motors, cranes and compressors within eight blocks disturb the chips. Move them, or put two panels beside the mounts for each."
+   },
+   "pos": [
+    12,
+    7
+   ],
+   "requires": [
+    "endgame:qu_first"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "mu_panel",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_nickel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_mux",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "复用控制线",
+    "en": "Multiplexed lines"
+   },
+   "desc": {
+    "zh": "用一片落单芯片在低温端切换，一束顶两束，带进来的热几乎不变。",
+    "en": "An odd chip does the switching at the cold end, so one harness does the work of two for almost the same heat."
+   },
+   "pos": [
+    12,
+    1
+   ],
+   "requires": [
+    "endgame:qu_first",
+    "endgame:qu_sensor"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:control_harness_mux",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_harness",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_chips_full",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "备齐一座塔的芯片",
+    "en": "Chips for a full tower"
+   },
+   "desc": {
+    "zh": "四个芯片座能用八对芯片。多备几套，塔就能接更长的题，也能再起一座。",
+    "en": "Four mounts take eight pairs. With spares the tower can hold longer problems, or you can raise a second one."
+   },
+   "pos": [
+    10,
+    -1
+   ],
+   "requires": [
+    "endgame:qu_pair"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:qubit_pair",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire_gold",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_card_target",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "照卡溅射厚靶",
+    "en": "Thick targets by the card"
+   },
+   "desc": {
+    "zh": "一张配比卡让两块厚靶少用三份靶材，靶托也少一片。",
+    "en": "One ratio card saves three ingots and a backing on every two thick targets."
+   },
+   "pos": [
+    14,
+    5
+   ],
+   "requires": [
+    "endgame:qu_first",
+    "endgame:sh_thick"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ratio_card",
+     "count": 1
+    },
+    {
+     "type": "signal",
+     "key": "made:heavy_target_thick",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "target_backing",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_card_alloy",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "照卡熔合金",
+    "en": "Alloy by the card"
+   },
+   "desc": {
+    "zh": "同样两份稳定岛核素，照配比卡加料能出六锭超重合金，原来只有四锭。",
+    "en": "With a ratio card the same two island nuclides give six ingots of superheavy alloy instead of four."
+   },
+   "pos": [
+    16,
+    5
+   ],
+   "requires": [
+    "endgame:qu_card_target",
+    "endgame:sh_alloy"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ratio_card",
+     "count": 2
+    },
+    {
+     "type": "signal",
+     "key": "made:superheavy_alloy_ingot",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_tungsten",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_card_casing",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "照卡熔机壳",
+    "en": "Casings by the card"
+   },
+   "desc": {
+    "zh": "四件七档机壳一炉，恒星微粒从十六份减到十份，钨铂外壳少用一件。",
+    "en": "Four tier 7 casings in one heat, with ten stellar particles instead of sixteen and one shell fewer."
+   },
+   "pos": [
+    16,
+    3
+   ],
+   "requires": [
+    "endgame:qu_card_target",
+    "endgame:casing_t7"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ratio_card",
+     "count": 3
+    },
+    {
+     "type": "signal",
+     "key": "made:casing_t7",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stellar_particle",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_card_supply",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "配比卡常供",
+    "en": "Card supply"
+   },
+   "desc": {
+    "zh": "机时排得开就多算几道配比题，每隔一阵交八张卡。",
+    "en": "When machine time allows, solve more ratio problems and hand in eight cards each time."
+   },
+   "pos": [
+    18,
+    4
+   ],
+   "requires": [
+    "endgame:qu_card_alloy",
+    "endgame:qu_card_casing"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ratio_card",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 8
+    },
+    {
+     "type": "item",
+     "item": "wire_platinum",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "endgame:qu_distance",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "纠错距离",
+    "en": "Code distance"
+   },
+   "desc": {
+    "zh": "长题一出错就得重算。把纠错距离调大，一个逻辑位占更多物理位，但算得完。先拿运输路线试。",
+    "en": "Long problems start over on an error. A larger code distance costs more qubits for each logical one but gets there. Try routes first."
+   },
+   "pos": [
+    12,
+    9
+   ],
+   "requires": [
+    "endgame:qu_first",
+    "endgame:supply_first"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:route",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_route_line",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "趁航线还有效",
+    "en": "While the route holds"
+   },
+   "desc": {
+    "zh": "一道路线题管半小时，这段时间本维度发出的胶囊来回都快一倍。连着算最多攒两小时。",
+    "en": "One route problem holds for half an hour. Capsules sent from this dimension fly twice as fast both ways, and you can bank two hours."
+   },
+   "pos": [
+    14,
+    9
+   ],
+   "requires": [
+    "endgame:qu_distance"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:route",
+     "count": 4
+    },
+    {
+     "type": "signal",
+     "key": "supply:landed",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_schedule",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "全厂排产",
+    "en": "Plant schedule"
+   },
+   "desc": {
+    "zh": "排产题又宽又长，逻辑位不够就拆成几段，时间成倍增加。算完管半小时。",
+    "en": "A schedule is wide and long. Too few logical qubits split it into passes and multiply the time. The result holds half an hour."
+   },
+   "pos": [
+    12,
+    11
+   ],
+   "requires": [
+    "endgame:qu_distance",
+    "endgame:works_split"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:schedule",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_harness",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_two_orders",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "两张总单一起做",
+    "en": "Two orders at once"
+   },
+   "desc": {
+    "zh": "排产有效时，统筹台让闲着的厂先做下一张总单，备货种类也翻倍。一次多排几张单。",
+    "en": "While a schedule holds, the desk puts idle halls on the next order and keeps twice as many kinds in reserve. Queue several."
+   },
+   "pos": [
+    14,
+    11
+   ],
+   "requires": [
+    "endgame:qu_schedule"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:schedule",
+     "count": 4
+    },
+    {
+     "type": "signal",
+     "key": "works:order_done",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_whole",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "一段算完",
+    "en": "In a single pass"
+   },
+   "desc": {
+    "zh": "十二个逻辑位才能一段算完排产。加芯片座、换复用线束、盖住噪声，三样都要跟上。",
+    "en": "A schedule in one pass takes twelve logical qubits. That means more mounts, multiplexed lines and no noise, all together."
+   },
+   "pos": [
+    16,
+    9
+   ],
+   "requires": [
+    "endgame:qu_schedule",
+    "endgame:qu_mux",
+    "endgame:qu_shield",
+    "endgame:qu_chips_full"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:whole",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "qubit_pair",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_topic",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "研究课题",
+    "en": "Research topic"
+   },
+   "desc": {
+    "zh": "课题题最长，只有最大的纠错距离算得完。结果换成两千点算力，直接交给工业研究。",
+    "en": "Topics are the longest and finish only at the largest distance. Each gives industrial research two thousand compute points."
+   },
+   "pos": [
+    16,
+    11
+   ],
+   "requires": [
+    "endgame:qu_distance",
+    "machine:ir_rack"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:topic",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_topic_run",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "课题连着算",
+    "en": "A run of topics"
+   },
+   "desc": {
+    "zh": "普通机房照样能把研究做完，量子机只是更快。空出一段机时，连着算八道课题。",
+    "en": "Ordinary server rooms can finish all research, this is only quicker. Set time aside for eight topics."
+   },
+   "pos": [
+    18,
+    11
+   ],
+   "requires": [
+    "endgame:qu_topic",
+    "endgame:qu_whole"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:topic",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "qubit_pair",
+     "count": 1
+    },
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_annealer",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "专用求解柜",
+    "en": "Special solver"
+   },
+   "desc": {
+    "zh": "两级制冷就够，用的是落单芯片，不要控制线，耗电只有三分之一。",
+    "en": "Two stages are enough. It runs on odd chips without any harness and takes a third of the power."
+   },
+   "pos": [
+    12,
+    13
+   ],
+   "requires": [
+    "endgame:qu_first",
+    "endgame:qu_sensor"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "quantum_annealer",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "qubit_odd",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_special",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "只解一类题",
+    "en": "One kind only"
+   },
+   "desc": {
+    "zh": "先选好题再开始，算过一道就不能换。它比通用机慢，但能把通用机的机时腾出来。",
+    "en": "Choose first: after one problem it cannot change. It is slower, but it frees the general machine for other work."
+   },
+   "pos": [
+    14,
+    13
+   ],
+   "requires": [
+    "endgame:qu_annealer"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:special",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_special_run",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "腾出通用机",
+    "en": "Free the big machine"
+   },
+   "desc": {
+    "zh": "让专用柜长期管一样，通用机去算配比和课题。",
+    "en": "Leave one job to the special solver for good and keep the general machine for ratios and topics."
+   },
+   "pos": [
+    16,
+    13
+   ],
+   "requires": [
+    "endgame:qu_special",
+    "endgame:qu_schedule"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:special",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "helium3_charge",
+     "count": 1
+    },
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_share",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "机时怎么分",
+    "en": "Sharing machine time"
+   },
+   "desc": {
+    "zh": "同一座塔一次只算一道。配比省料、路线省时间、排产多出货，照眼下最缺的排。",
+    "en": "One tower solves one problem at a time. Ratios save material, routes save time and schedules raise output, so pick what you lack."
+   },
+   "pos": [
+    18,
+    8
+   ],
+   "requires": [
+    "endgame:qu_whole",
+    "endgame:qu_card_target",
+    "endgame:qu_route_line",
+    "endgame:qu_two_orders"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:ratio",
+     "count": 6
+    },
+    {
+     "type": "signal",
+     "key": "quantum:route",
+     "count": 6
+    },
+    {
+     "type": "signal",
+     "key": "quantum:schedule",
+     "count": 6
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "qubit_pair",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "helium3_charge",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "endgame:qu_daily",
+   "chapter": "endgame:beyond_quantum",
+   "title": {
+    "zh": "量子机日常",
+    "en": "Daily solving"
+   },
+   "desc": {
+    "zh": "航线和排产都会过期，每隔一阵各补算两道。",
+    "en": "Routes and schedules run out. Solve two more of each now and then."
+   },
+   "pos": [
+    20,
+    8
+   ],
+   "requires": [
+    "endgame:qu_share"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "quantum:route",
+     "count": 2
+    },
+    {
+     "type": "signal",
+     "key": "quantum:schedule",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "problem_tape",
+     "count": 8
+    },
+    {
+     "type": "item",
+     "item": "wire_gold",
+     "count": 32
+    }
+   ],
+   "repeat_ms": 3600000
+  }
+ ]
+}

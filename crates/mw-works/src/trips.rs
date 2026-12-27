@@ -41,6 +41,8 @@ pub struct Berth {
     pub channel: u8,
     /// 库网代号：同一维度里代号相同就在同一张网。
     pub net: BlockPos,
+    /// 打包器：这个维度算好了航线，来回都快一倍。
+    pub routed: bool,
     /// 拆包器这张网缺什么。
     pub wants: Named,
 }
@@ -116,6 +118,7 @@ impl Trips {
         let mut i = 0;
         while i < self.trips.len() {
             let trip = &self.trips[i];
+            let routed = (berths.iter()).any(|b| b.routed && b.at.dim == trip.from.dim);
             if trip.due_ms > now {
                 i += 1;
                 continue;
@@ -134,7 +137,7 @@ impl Trips {
             } else if berths.iter().any(|b| !b.packer && b.at == trip.to) {
                 let turned = &mut next.trips[i];
                 turned.back = true;
-                turned.due_ms = now + capsule::trip_ms(same_dim(trip), 0);
+                turned.due_ms = now + capsule::trip_ms(same_dim(trip), routed, 0);
                 let give = std::mem::take(&mut turned.goods);
                 if yard.step(&trip.to, Vec::new(), give, &next) {
                     *self = next;
@@ -143,7 +146,7 @@ impl Trips {
                 }
             } else if now >= trip.due_ms + PATIENCE_MS {
                 // 收货的拆了或断了电：原样带回去。货一直在这颗胶囊里，这一步能从时刻重算出来，不必记账。
-                let fly = capsule::trip_ms(same_dim(trip), 0);
+                let fly = capsule::trip_ms(same_dim(trip), routed, 0);
                 let trip = &mut self.trips[i];
                 (trip.back, trip.due_ms) = (true, now + fly);
             }
@@ -241,7 +244,7 @@ impl Trips {
             to: to.at.clone(),
             channel: to.channel,
             size: size as u8,
-            due_ms: now + capsule::trip_ms(near, total(&goods)),
+            due_ms: now + capsule::trip_ms(near, from.routed, total(&goods)),
             goods: goods.clone(),
             back: false,
         });

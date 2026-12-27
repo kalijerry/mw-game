@@ -20,6 +20,7 @@ CRATES = {
     "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-save", "mw-signal", "mw-world"}),
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
     "mw-cold": ("crates/mw-cold", {"mw-coord"}),
+    "mw-quantum": ("crates/mw-quantum", set()),
     "mw-decay": ("crates/mw-decay", {"mw-coord"}),
     "mw-river": ("crates/mw-river", set()),
     "mw-saltworks": ("crates/mw-saltworks", set()),

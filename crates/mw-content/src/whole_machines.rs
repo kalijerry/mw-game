@@ -48,6 +48,7 @@ const TOPICS: &[Topic] = &[
     crate::reactor_material_items::TOPIC,
     crate::rocket_items::TOPIC,
     crate::steelworks_items::TOPIC,
+    crate::quantum_items::TOPIC,
     crate::superheavy_items::TOPIC,
     crate::timber_items::TOPIC,
     crate::seawater_items::TOPIC,

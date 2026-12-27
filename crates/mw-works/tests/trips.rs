@@ -32,6 +32,8 @@ struct Depot {
 struct World {
     depots: Vec<Depot>,
     steps: u32,
+    /// 打包器那头算好了航线。
+    routed: bool,
 }
 
 impl World {
@@ -62,6 +64,7 @@ impl Yard for World {
             packer: d.packer,
             channel: d.channel,
             net: d.at.pos,
+            routed: d.packer && self.routed,
             wants: (d.goal.iter())
                 .map(|(k, n)| (k.clone(), n.saturating_sub(*d.stock.get(k).unwrap_or(&0))))
                 .filter(|w| w.1 > 0)
@@ -228,4 +231,31 @@ fn a_saved_ledger_finishes_the_same_way() {
     assert_eq!(world.depots[1].stock, copy.0.depots[1].stock);
     assert_eq!(world.have(1, "ore"), 9_000);
     assert!(Trips::decode(&trips.encode()[..3]).is_err());
+}
+
+#[test]
+fn a_solved_route_halves_the_flight_both_ways() {
+    let landed = |routed: bool| {
+        let mut world = World {
+            routed,
+            ..World::default()
+        };
+        world.add(stop("far", 0), true, &[("ore", 4_096), (T5, 1)], &[]);
+        world.add(stop("main", 0), false, &[], &[("ore", 4_096)]);
+        let mut trips = Trips::default();
+        let mut arrived = None;
+        for second in 0..300 {
+            run(&mut world, &mut trips, second..second + 1);
+            if world.have(1, "ore") == 4_096 {
+                arrived.get_or_insert(second);
+            }
+            if let (1, Some(first)) = (world.have(0, T5), arrived) {
+                return (first, second);
+            }
+        }
+        panic!("胶囊没回来");
+    };
+    // 拆包一秒不变，飞行一分钟变半分钟。
+    assert_eq!(landed(false), (61, 121));
+    assert_eq!(landed(true), (31, 61));
 }
