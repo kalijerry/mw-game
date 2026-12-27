@@ -68,6 +68,7 @@ mod research;
 mod station;
 #[cfg(feature = "magic")]
 mod textile;
+mod warp_gate;
 mod wire;
 
 #[cfg(feature = "plant")]

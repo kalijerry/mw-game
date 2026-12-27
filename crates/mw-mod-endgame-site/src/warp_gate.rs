@@ -1,8 +1,10 @@
 //! 跃迁门激活站点对外接口：追踪 `base:warp_gate_core` 方块、读写状态、管理勋章与幂等通关事件。
 
+use crate::gravity::FIELD_BUFFER;
 use crate::warp_gate_client::{Client, Row, Shared, WarpGateIds};
 use mw_endgame::endgame_cls_reward::Medal;
-use mw_endgame::warp_gate::{WarpGateBlocked, WarpSegment, WARP_CHARGE_MS};
+use mw_endgame::warp_gate::commission::Commission;
+use mw_endgame::warp_gate::{WarpGateBlocked, WarpSegment, WarpStep};
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::ChargeMode;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
@@ -23,10 +25,12 @@ pub struct WarpGateReading {
     pub segments_mask: u8,
     /// 已装填星核燃料份数。
     pub fuel: u64,
-    /// 当前已充能毫秒数。
-    pub charge_ms: u64,
-    /// 充能目标毫秒数。
-    pub charge_target_ms: u64,
+    /// 眼下该走的一步；缺料或已激活时没有。
+    pub step: Option<WarpStep>,
+    /// 各段验收、试点火与充能的进度。
+    pub commission: Commission,
+    /// 门下有没有场缓冲器。
+    pub buffered: bool,
     /// 首次激活完成时刻（游戏毫秒）。
     pub activated_at_ms: Option<u64>,
     /// 未能继续充能的原因（若已激活为 `AlreadyActivated`）。
@@ -53,6 +57,7 @@ pub struct FactoryVictory {
 /// 跃迁门激活站点，单机与独立服务端共用。
 pub struct WarpGateSite {
     block: Option<BlockId>,
+    buffer: Option<BlockId>,
     tracked: BTreeSet<BlockPos>,
     pub(crate) client: Client,
 }
@@ -67,6 +72,7 @@ impl WarpGateSite {
         factory.plant.add_client(Box::new(client.clone()));
         Self {
             block: blocks.lookup(WARP_GATE_CORE),
+            buffer: blocks.lookup(FIELD_BUFFER),
             tracked: BTreeSet::new(),
             client,
         }
@@ -91,14 +97,22 @@ impl WarpGateSite {
                     if new == core && self.tracked.insert(pos) {
                         changed = true;
                     }
+                    let buffer = |b| Some(b) == self.buffer;
+                    changed |= old != new && (buffer(old) || buffer(new));
                 }
-                WorldEvent::ChunkLoaded(c) if mw_world::chunk_may_have(world, c, |b| b == core) => {
+                WorldEvent::ChunkLoaded(c)
+                    if mw_world::chunk_may_have(world, c, |b| {
+                        b == core || Some(b) == self.buffer
+                    }) =>
+                {
+                    // 门和缓冲器可能隔着区块边界，来一个就重看一遍。
+                    changed = true;
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {
                                 let p = c.origin().offset([x, y, z]);
-                                if world.block(p) == Some(core) && self.tracked.insert(p) {
-                                    changed = true;
+                                if world.block(p) == Some(core) {
+                                    self.tracked.insert(p);
                                 }
                             }
                         }
@@ -128,6 +142,14 @@ impl WarpGateSite {
                     let _ = row.state.load(saved);
                 }
                 st.rows.insert(pos, row);
+            }
+        }
+        // 缓冲器变动之前的时间按原来的走完。
+        st.elapse(now);
+        for (pos, row) in &mut st.rows {
+            // 区块流出时读不到，保留原来记下的。
+            if let Some(below) = world.block(pos.offset([0, -1, 0])) {
+                row.buffered = Some(below) == self.buffer;
             }
         }
         let want: Vec<(BlockPos, SiteSpec)> = st
@@ -179,8 +201,9 @@ impl WarpGateSite {
         Some(WarpGateReading {
             segments_mask: row.state.segments_mask(),
             fuel: row.state.fuel(),
-            charge_ms: row.state.charge_ms(),
-            charge_target_ms: WARP_CHARGE_MS,
+            step: row.state.step(),
+            commission: *row.state.commission(),
+            buffered: row.buffered,
             activated_at_ms: row.state.activated_at_ms(),
             blocked: row.state.blocked(row.grid_tier, row.powered),
             grid_tier: row.grid_tier,

@@ -1,4 +1,4 @@
-//! 工业终局流程：星际微粒收集、致密核压缩、星核燃料合成、跃迁门搭建装料与五档 10 秒点火。
+//! 工业终局流程：星际微粒收集、致密核压缩、星核燃料合成、跃迁门搭建装料、逐段验收与五档充能点火。
 //! 规则常量与 `crates/mw-endgame/src/warp_gate.rs` 及 `crates/mw-content/src/endgame_warp_recipes.rs` 一致。
 
 use crate::bot::{Bot, Stuck};
@@ -23,8 +23,8 @@ pub const WARP_GATE_CORE: &str = "warp_gate_core";
 pub const WARP_FUEL_REQUIRED: u32 = 10;
 /// 跃迁门点火所需最低电网档位。
 pub const WARP_POWER_TIER: u8 = 5;
-/// 跃迁门在五档电网下的充能时长（毫秒）。
-pub const WARP_CHARGE_MS: u64 = 10_000;
+/// 五档电网下从开始验收到点亮的时长（毫秒）：四段验收各 20 秒、试点火 15 秒、五级充能各 12 秒。
+pub const WARP_CHARGE_MS: u64 = 155_000;
 /// 跃迁门四分段物品键（顺序固定）。
 pub const WARP_SEGMENTS: [&str; 4] = [
     "warp_seg_structure",
@@ -52,7 +52,7 @@ pub enum EndgamePhase {
     WireTierFivePower,
     /// 装入四分段与 10 份星核燃料。
     LoadGate,
-    /// 在五档电网下充能 10 秒。
+    /// 在五档电网下验收、试点火并充能。
     ChargeGate,
     /// 已触发 `factory_victory`。
     Victory,
@@ -173,7 +173,7 @@ impl EndgamePlan {
         }
     }
 
-    /// 推进充能时间（毫秒）。仅在五档及以上电网且处于充能阶段时累加，满 10 秒触发通关。
+    /// 推进充能时间（毫秒）。仅在五档及以上电网且处于充能阶段时累加，满 [`WARP_CHARGE_MS`] 触发通关。
     pub fn advance_charge(&mut self, dt_ms: u64, now_ms: u64) -> bool {
         if self.phase != EndgamePhase::ChargeGate || self.grid_tier < WARP_POWER_TIER {
             return false;
@@ -255,12 +255,12 @@ fn victory_since(told: &[String], first: usize) -> Option<u64> {
 }
 
 impl Bot {
-    /// 执行终局跃迁门搭建、五档供电、装料与 10 秒充能点火流程（供命令行入口调用）。
+    /// 执行终局跃迁门搭建、五档供电、装料与验收充能点火流程（供命令行入口调用）。
     pub fn run_factory_ignition(&mut self) -> Result<EndgamePlan, Stuck> {
         self.ignite_warp_gate(0)
     }
 
-    /// 摆放 `warp_gate_core`，补齐五档供电，装入四分段与 10 份星核燃料，并等待 10 秒充能点火。
+    /// 摆放 `warp_gate_core`，补齐五档供电，装入四分段与 10 份星核燃料，并等验收、试点火和充能走完。
     pub(crate) fn ignite_warp_gate(&mut self, depth: u32) -> Result<EndgamePlan, Stuck> {
         let gate_pos = match self.placed(WARP_GATE_CORE) {
             Some(pos) => pos,
@@ -287,7 +287,12 @@ impl Bot {
         self.obtain(STAR_CORE_FUEL, WARP_FUEL_REQUIRED, depth + 1)?;
         let first = self.link.net.told.len();
         plan.load_fuel(self.feed(gate_pos, STAR_CORE_FUEL, WARP_FUEL_REQUIRED)?);
-        self.frames_until(|l| victory_since(&l.net.told, first).is_some());
+        // 全程 155 秒，比等一次回话久得多，分几轮等。
+        for _ in 0..10 {
+            if self.frames_until(|l| victory_since(&l.net.told, first).is_some()) {
+                break;
+            }
+        }
         let at = victory_since(&self.link.net.told, first).ok_or("未收到跃迁门通关通知")?;
         plan.victory_at_ms = Some(at);
         plan.charge_ms = WARP_CHARGE_MS;
