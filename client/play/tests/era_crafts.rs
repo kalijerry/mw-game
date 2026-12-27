@@ -1,4 +1,4 @@
-//! 石器时代的闷炭、鞣皮和劈骨：工位不接电，只放料就按默认配方出货。
+//! 石器和青铜时代的闷炭、鞣皮、劈骨、石灰和筛砾：工位不接电，只放料就按默认配方出货。
 #![cfg(feature = "factory")]
 
 use mw_play::Industry;
@@ -90,4 +90,48 @@ fn every_leather_and_bone_part_has_a_recipe() {
             "{key} 做不出来"
         );
     }
+}
+
+#[test]
+fn limestone_burns_slakes_and_mixes_into_mortar() {
+    let got = run(
+        "base:lime_kiln",
+        &[("limestone", 4), ("charcoal", 2)],
+        30.0,
+        &["quicklime"],
+    );
+    assert_eq!(got, [6]);
+    let got = run("base:lime_pit", &[("quicklime", 4)], 20.0, &["slaked_lime"]);
+    assert_eq!(got, [4]);
+    let got = run(
+        "base:lime_pit",
+        &[("slaked_lime", 2), ("sand", 4)],
+        20.0,
+        &["lime_mortar"],
+    );
+    assert_eq!(got, [6]);
+}
+
+#[test]
+fn the_sieve_splits_gravel_into_sand_and_flint() {
+    let got = run("base:sieve", &[("gravel", 8)], 20.0, &["sand", "flint"]);
+    assert_eq!(got, [6, 2]);
+}
+
+#[test]
+fn slaked_lime_tans_and_glazes_better() {
+    let got = run(
+        "base:tanning_vat",
+        &[("hide", 4), ("slaked_lime", 2)],
+        40.0,
+        &["tanned_leather"],
+    );
+    assert_eq!(got, [8]);
+    let got = run(
+        "base:earth_kiln",
+        &[("brick", 4), ("slaked_lime", 1)],
+        20.0,
+        &["glazed_brick"],
+    );
+    assert_eq!(got, [4]);
 }

@@ -4107,6 +4107,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:flint",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:floodlight_fuel",
       "texture": "item/parcel"
     },
@@ -4477,6 +4481,10 @@
     {
       "key": "base:glassy_rock",
       "texture": "item/glassy_rock"
+    },
+    {
+      "key": "base:glazed_brick",
+      "texture": "item/parcel"
     },
     {
       "key": "base:glider",
@@ -5277,6 +5285,10 @@
     {
       "key": "base:life_orb_t3",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:lime_mortar",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:limestone",
@@ -7323,6 +7335,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:quicklime",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:rack_cabinet",
       "texture": "item/rack_cabinet"
     },
@@ -8505,6 +8521,10 @@
     {
       "key": "base:slag_rock",
       "texture": "item/slag_rock"
+    },
+    {
+      "key": "base:slaked_lime",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:slice_glass",

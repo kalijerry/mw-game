@@ -27,4 +27,6 @@ temp_platform | plate violet
 ritual_trigger | plaque violet target
 drawer_convert | crate wood
 leather|tanned_leather | cloth copper
+quicklime|slaked_lime|lime_mortar | dust snow
+flint | dust slate
 """

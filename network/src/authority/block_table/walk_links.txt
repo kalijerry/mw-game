@@ -725,6 +725,7 @@ link	base:dining_table	3ff
 link	base:dirt	c0000000
 link	base:disenchant_basin	c0000000
 link	base:dispatch_cluster	c00003ff
+link	base:dispatch_controller	c00003ff
 link	base:dispatch_relay	c00003ff
 link	base:dispatch_signal_in	c00003ff
 link	base:dispatch_signal_out	c00003ff
@@ -1099,6 +1100,10 @@ link	base:life_altar_rune_orb	c00003ff
 link	base:life_altar_rune_speed	c00003ff
 link	base:life_reactor	c00003ff
 link	base:lift_pad	3ff
+link	base:lime_floor_tile	c00003ff
+link	base:lime_kiln	c00003ff
+link	base:lime_pit	c00003ff
+link	base:lime_plaster_wall	c00003ff
 link	base:limestone	c0000000
 link	base:line_casing_t1	c00003ff
 link	base:line_casing_t2	c00003ff
@@ -1130,6 +1135,7 @@ link	base:loom	3ff
 link	base:mailbox	3ff
 link	base:map_frame	3ff
 link	base:marble	c00003ff
+link	base:mask_writer_t5	3ff
 link	base:mass_tank_t0	c00003ff
 link	base:mass_tank_t1	c00003ff
 link	base:mass_tank_t2	c00003ff
@@ -1158,6 +1164,8 @@ link	base:mod_bench	3ff
 link	base:mold_press_t5	3ff
 link	base:monitor_screen	c00003ff
 link	base:moon_sensor	f000000
+link	base:mortar_brick_wall	c00003ff
+link	base:mortar_cobble_wall	c00003ff
 link	base:moss_stone	c0000000
 link	base:mutagen_chamber_t4	c00003ff
 link	base:mutagen_maker_t3	c00003ff
@@ -1541,6 +1549,7 @@ link	base:ship_rudder_t4	3ff
 link	base:ship_screw_t4	3ff
 link	base:ship_sprayer_t4	3ff
 link	base:ship_welder_t4	3ff
+link	base:sieve	c00003ff
 link	base:signal_cable	c00003ff
 link	base:signal_chip	f000000
 link	base:signal_chip_on	f000000

@@ -1198,6 +1198,18 @@
 "base:tanning_vat",
 "base:bone_bench",
 "base:tanned_leather",
+"base:lime_kiln",
+"base:lime_pit",
+"base:sieve",
+"base:lime_plaster_wall",
+"base:mortar_brick_wall",
+"base:mortar_cobble_wall",
+"base:lime_floor_tile",
+"base:quicklime",
+"base:slaked_lime",
+"base:lime_mortar",
+"base:glazed_brick",
+"base:flint",
 "base:anvil"
 ],
 "industry-cls-machine-later": [

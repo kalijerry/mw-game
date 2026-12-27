@@ -13,6 +13,8 @@ use serde_json::{json, Value};
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 mod early;
+mod lime;
+pub(super) use lime::wall;
 
 /// 土窑工位名。
 pub const EARTH_KILN_STATION: &str = "earth_kiln";

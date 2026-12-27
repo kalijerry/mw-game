@@ -22203,6 +22203,46 @@
       },
       "render": "cutout"
     },
+    "base:lime_floor_tile": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:lime_kiln": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:lime_pit": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:lime_plaster_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:limestone": {
       "faces": {
         "all": "limestone"
@@ -22962,6 +23002,26 @@
           }
         ]
       }
+    },
+    "base:mortar_brick_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:mortar_cobble_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
     },
     "base:moss_stone": {
       "faces": {
@@ -31145,6 +31205,16 @@
       "model": "cross",
       "render": "cutout",
       "texture": "shrub"
+    },
+    "base:sieve": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_carved_bucket_violet",
+        "side": "tech_timber_carved_bucket_violet",
+        "up": "tech_timber_top"
+      },
+      "model": "faces"
     },
     "base:signal_cable": {
       "emission": 0.35,
