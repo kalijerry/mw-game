@@ -355,6 +355,15 @@
    "output_cap": 64
   },
   {
+   "block": "base:flotation_t3",
+   "station": "flotation_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
    "block": "base:separator_t3",
    "station": "separator_t3",
    "tier": 3,

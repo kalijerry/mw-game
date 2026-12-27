@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 
 use mw_content::shard_items::{
     comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
-    ore_grade_byproducts, recycle_byproducts,
+    ore_grade_byproducts, ore_route_byproducts, recycle_byproducts,
 };
 use mw_items::{ItemRegistry, ItemStack, Kind, Recipe, RecipeRegistry};
 use mw_play::GIVEN_SOURCES;
@@ -44,6 +44,7 @@ fn add_byproducts(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
     let all = [
         ore_byproducts(),
         ore_grade_byproducts(),
+        ore_route_byproducts(),
         farm_byproducts(&exists),
         era_byproducts(&exists),
         mix_byproducts(&exists),
