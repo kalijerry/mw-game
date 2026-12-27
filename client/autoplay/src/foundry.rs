@@ -14,15 +14,15 @@ const CASTERS: [&str; 2] = ["caster_t2", "foundry_controller_t3"];
 /// 找地方时离脚下最远几格。
 const REACH: i32 = 7;
 
-/// 电缆行从化料机那头数起，依次摆什么。
-fn wires(from: &str) -> [&'static str; 4] {
+/// 电缆行从化料机那头数起，依次摆什么；要升压的按档一台台夹变压器。
+fn wires(from: &str) -> Vec<&'static str> {
     let tier = crate::power::station_tier(from);
+    if tier >= 3 {
+        return crate::power::wire_line_for(from);
+    }
     let cable = crate::power::cable_for_tier(tier);
     let gen = crate::power::generator_for_tier(tier);
-    match crate::power::transformer_for_tier(tier) {
-        Some(xf) => [cable, xf, crate::power::cable_for_tier(2), gen],
-        None => [cable, cable, cable, gen],
-    }
+    vec![cable, cable, cable, gen]
 }
 
 /// 每件东西相对化料机摆在哪。管里默认从坐标小的一端流到大的一端，所以化料机在西头。
@@ -154,7 +154,7 @@ impl Bot {
                 at
             }
         };
-        let engine = at.offset([3, 0, 1]);
+        let engine = at.offset([wires(from).len() as i32 - 1, 0, 1]);
         self.face(engine)?;
         self.refuel(engine, depth)?;
         Ok(at)
@@ -187,11 +187,11 @@ impl Bot {
         Ok(())
     }
 
-    /// 挑一块四乘二的平地摆下整条线；没有现成的就平整一块。
+    /// 挑一块两排的平地摆下整条线；没有现成的就平整一块。
     fn lay_out(&mut self, from: &str, to: &str) -> Result<BlockPos, Stuck> {
         let plan = plan(from, to);
         let me = self.cell();
-        let mut why = "附近没有四乘二的平地搭熔铸线".to_owned();
+        let mut why = "附近没有够大的平地搭熔铸线".to_owned();
         let mut tries = 0;
         let near = (-REACH..=REACH).flat_map(|x| (-REACH..=REACH).map(move |z| (x, z)));
         let mut near: Vec<_> = near.collect();
@@ -246,7 +246,14 @@ mod tests {
         );
         assert_eq!(
             wires("electrolyzer_t4"),
-            ["cable_t4", "transformer_t4", "cable_t2", "generator_t2"]
+            [
+                "cable_t4",
+                "transformer_t4",
+                "cable_t3",
+                "transformer_t3",
+                "cable_t2",
+                "generator_t2"
+            ]
         );
         let p = parts("electrolyzer_t4", "foundry_controller_t3");
         assert!(p.contains(&("electrolyzer_t4".into(), 1)));
