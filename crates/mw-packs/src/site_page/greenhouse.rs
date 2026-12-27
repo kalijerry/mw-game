@@ -120,7 +120,7 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
         at("plant", "plant", String::new()),
         at("fertilize", "supply", "4 0".into()),
         at("irrigate", "supply", "0 1000".into()),
-        at("add_growth", "gh_module", "add growth".into()),
+        at("put:greenhouse_module_growth_t3:1", "", String::new()),
         at("remove_growth", "gh_module", "remove growth".into()),
         at("extract", "extract", view.choice.clone()),
     ]);
@@ -129,7 +129,7 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
         actions.push(if farm.modules.harvest {
             at("remove_harvest", "gh_module", "remove harvest".into())
         } else {
-            at("add_harvest", "gh_module", "add harvest".into())
+            at("put:greenhouse_module_harvest_t4:1", "", String::new())
         });
     }
     if farm.seeds.keys().any(|k| k.0 == "base:crop_wheat") {

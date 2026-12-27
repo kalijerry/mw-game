@@ -2,7 +2,7 @@
 
 use super::get;
 use mw_net::optrace::{text::Report, Capture};
-use mw_telemetry::Telemetry;
+use mw_telemetry::{Frame, Telemetry};
 use mw_trace_model::alerts::{
     append_to_report, evaluate, Alert, AlertCode, AlertInput, FrameSample, Severity, Thresholds,
 };
@@ -15,17 +15,17 @@ const REFRESH_EVERY: Duration = Duration::from_millis(250);
 
 static CACHE: Mutex<Option<(Instant, Vec<Alert>)>> = Mutex::new(None);
 
+/// 窗口失焦会降到每秒 30 帧，那段等待不算掉帧。
+fn samples(frames: &[Frame]) -> Vec<FrameSample> {
+    let sample = |(i, f): (usize, &Frame)| FrameSample {
+        number: i as u64,
+        busy_ms: f.busy_us() as f64 / 1000.0,
+    };
+    frames.iter().enumerate().map(sample).collect()
+}
+
 fn collect(hub: &Telemetry) -> Vec<Alert> {
-    let frames: Vec<FrameSample> = hub
-        .recent_frames(FRAMES)
-        .into_iter()
-        .enumerate()
-        .map(|(i, f)| FrameSample {
-            number: i as u64,
-            busy_ms: f.dt_us as f64 / 1000.0,
-        })
-        .collect();
-    let mut input = AlertInput::default().with_frames(frames);
+    let mut input = AlertInput::default().with_frames(samples(&hub.recent_frames(FRAMES)));
     if let Some(log) = super::text::ops_log() {
         let cap = Capture {
             start_unix_ms: log.start_unix_ms(),
@@ -98,4 +98,33 @@ pub fn alert_line() -> Option<(String, u8)> {
         Severity::Critical => 3,
     };
     Some((text, level))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn waiting_in_the_background_is_not_a_frame_drop() {
+        // 真机上切出去再切回来的样子：多数帧 7 毫秒，切出去那几帧每帧约 35 毫秒。
+        let alarm = |idle_us| {
+            let frames: Vec<Frame> = (0..FRAMES)
+                .map(|i| match i {
+                    0..8 => Frame {
+                        dt_us: 35_700,
+                        idle_us,
+                        ..Default::default()
+                    },
+                    _ => Frame {
+                        dt_us: 7_300,
+                        ..Default::default()
+                    },
+                })
+                .collect();
+            let input = AlertInput::default().with_frames(samples(&frames));
+            evaluate(&input, &Thresholds::default())
+        };
+        assert!(alarm(35_700).is_empty(), "主动等的时间不算");
+        assert_eq!(alarm(0)[0].code, AlertCode::FrameDrop, "真的慢照样报");
+    }
 }

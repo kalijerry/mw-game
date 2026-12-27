@@ -38,7 +38,7 @@ impl Play {
             } => self.vui.queue_fill_recipe(&self.game, recipe_id, dim, mode),
             UiAction::ChainCraft(spec) => self.vui.queue_chain_craft(&self.game, spec),
             UiAction::SaveGame => self.save(),
-            UiAction::Quest(_) => self.push_notice(mw_ui::i18n::tr("ui.quest.offline")),
+            UiAction::Quest(command) => self.send_quest(command),
             UiAction::QuestTracked => self.save_settings_now(),
             UiAction::LanOpen {
                 name,
@@ -134,6 +134,8 @@ impl Play {
             | UiAction::OrderStart { .. }
             | UiAction::OrderCancel { .. }
             | UiAction::DriveEject { .. }
+            | UiAction::DrivePriority { .. }
+            | UiAction::DrivePartition { .. }
             | UiAction::DriveInsert { .. }
             | UiAction::CabinetClick { .. } => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),

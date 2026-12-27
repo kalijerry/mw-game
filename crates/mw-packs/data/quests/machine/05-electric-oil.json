@@ -1,0 +1,282 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_oil",
+      "title": {
+        "zh": "电气时代：石油主线",
+        "en": "Electric era: oil"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "lubricating_grease",
+      "order": 56
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:desalt",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "原油脱盐",
+        "en": "Desalting crude"
+      },
+      "desc": {
+        "zh": "四档分馏塔只吃脱盐原油。化工控制柜用水把盐洗出来，废水要有去处。",
+        "en": "The tier 4 tower only takes desalted crude. Wash the salt out in the chemical controller and deal with the waste water."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:desalted_crude",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:cuts",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "分出馏分",
+        "en": "Splitting the cuts"
+      },
+      "desc": {
+        "zh": "脱盐原油进四档塔，同时出轻气、石脑油、轻油和重油。哪一路满了整塔停。",
+        "en": "Desalted crude splits into light gas, naphtha, light oil and heavy oil. Any full output stalls the tower."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:desalt"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:heavy_oil",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t4",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:desulfur",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "轻油脱硫",
+        "en": "Desulfurizing light oil"
+      },
+      "desc": {
+        "zh": "轻油加氢脱硫成柴油，脱下来的硫磺能回去做橡胶。氢从重整来。",
+        "en": "Hydrotreat light oil into diesel; the recovered sulfur goes back to rubber. Hydrogen comes from reforming."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:cuts"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:diesel",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_coal",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:recovered_sulfur",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "硫磺回收",
+        "en": "Recovered sulfur"
+      },
+      "desc": {
+        "zh": "脱硫攒下的硫磺够配一批胶料了。",
+        "en": "Collect the sulfur from desulfurizing for rubber compounding."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:desulfur"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "powder_sulfur",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "carbon_black",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:diesel_power",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "柴油发电",
+        "en": "Diesel power"
+      },
+      "desc": {
+        "zh": "燃气发电机烧柴油比燃料油更耐烧。放一台二级机接上。",
+        "en": "Gas generators get more from diesel than fuel oil. Place a tier 2 unit for it."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:desulfur"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "gas_generator_t2",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t4",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:grease",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "润滑脂",
+        "en": "Grease"
+      },
+      "desc": {
+        "zh": "重油用黏土精制，混成润滑脂。四档驱动件装轴承要它。",
+        "en": "A mixer refines heavy oil with clay into grease, needed for tier 4 drive bearings."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:cuts"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:lubricating_grease",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "clay",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:grease_stock",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "润滑脂备货",
+        "en": "Grease stock"
+      },
+      "desc": {
+        "zh": "驱动件一批批做，先存一仓润滑脂。",
+        "en": "Keep grease ahead of drive production."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:grease"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "lubricating_grease",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "drive_t3",
+          "count": 1
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:diesel_scale",
+      "chapter": "machine:electric_oil",
+      "title": {
+        "zh": "成规模出油",
+        "en": "Fuel at scale"
+      },
+      "desc": {
+        "zh": "塔和脱硫长期连轴转。",
+        "en": "Run the tower and hydrotreater continuously."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:desulfur"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:diesel",
+          "count": 64000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_stainless",
+          "count": 16
+        }
+      ],
+      "optional": true
+    }
+  ]
+}

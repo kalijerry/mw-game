@@ -776,6 +776,11 @@
       "tier": "t1–t3",
       "role": "效果类“吸取”：半径 5 / 8 / 12 格内掉落物飞向玩家",
       "origin": "accessory-slots",
+      "existing": [
+        "base:trinket_magnet_ring_1",
+        "base:trinket_magnet_ring_2",
+        "base:trinket_magnet_ring_3"
+      ],
       "phase": "first"
     },
     {
@@ -793,6 +798,11 @@
       "tier": "t1–t3",
       "role": "效果类“移速”：+10% / +15% / +20%",
       "origin": "accessory-slots",
+      "existing": [
+        "base:trinket_swift_belt_1",
+        "base:trinket_swift_belt_2",
+        "base:trinket_swift_belt_3"
+      ],
       "phase": "first"
     },
     {
@@ -808,6 +818,9 @@
       "tier": "t3",
       "role": "效果类“夜视”：画面亮度至少 8",
       "origin": "accessory-slots、night-darkness",
+      "existing": [
+        "base:trinket_night_visor"
+      ],
       "phase": "first"
     },
     {
@@ -825,6 +838,11 @@
       "tier": "t1–t3",
       "role": "效果类“挖掘”：效率 +10% / +20% / +30%",
       "origin": "accessory-slots",
+      "existing": [
+        "base:trinket_miner_ring_1",
+        "base:trinket_miner_ring_2",
+        "base:trinket_miner_ring_3"
+      ],
       "phase": "first"
     },
     {
@@ -871,6 +889,9 @@
       "tier": "t2",
       "role": "效果类“跌落”：坠落伤害减半（补充，补护符槽）",
       "origin": "accessory-slots",
+      "existing": [
+        "base:trinket_featherfall_charm"
+      ],
       "phase": "first"
     },
     {

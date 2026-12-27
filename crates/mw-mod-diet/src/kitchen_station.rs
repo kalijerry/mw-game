@@ -37,7 +37,19 @@ pub const PREPS: &[(&str, &str, u32, &str)] = &[
     ("chocolate", "cocoa_powder", 2, "煮"),
     ("salt", "sand", 4, "煮"),
     ("fish_raw", "raw_fish", 1, "切"),
+    ("smoked_meat", "raw_meat", 1, "烤"),
+    ("salted_meat", "raw_meat", 1, "发酵"),
+    ("salted_fish", "raw_fish", 1, "发酵"),
+    ("smoked_fish", "raw_fish", 1, "烤"),
+    ("dried_berry", "berry", 2, "烤"),
+    ("dried_mushroom", "produce_shroom", 2, "烤"),
 ];
+
+/// 一样备料要扣的全部料：主料，腌货再加一份盐。
+pub fn prep_inputs(made: &str, raw: &'static str, n: u32) -> Vec<(&'static str, u32)> {
+    let salt = made.starts_with("salted_").then_some(("salt", 1));
+    [(raw, n)].into_iter().chain(salt).collect()
+}
 
 fn bare(key: &str) -> &str {
     key.strip_prefix("base:").unwrap_or(key)
@@ -69,7 +81,12 @@ fn is_ingredient(item: &str) -> bool {
         menu()
             .values()
             .flat_map(|(_, need)| parts(need).map(|p| p.0))
-            .chain(PREPS.iter().map(|p| p.1))
+            .chain(
+                PREPS
+                    .iter()
+                    .flat_map(|p| prep_inputs(p.0, p.1, p.2))
+                    .map(|p| p.0),
+            )
             .collect()
     })
     .contains(item)
@@ -188,8 +205,14 @@ impl KitchenView {
                     .preps()
                     .find(|p| p.0 == *want)
                     .ok_or("炊具不够做这样备料")?;
-                self.take(&[(raw, n)])?;
-                *self.pantry.entry(made.into()).or_default() += 1;
+                self.take(&prep_inputs(made, raw, n))?;
+                // 熏晒腌做出来就是成品，进出货盘；别的备料留在料仓接着用。
+                let shelf = if mw_diet::preserved_index(made).is_some() {
+                    &mut self.out
+                } else {
+                    &mut self.pantry
+                };
+                *shelf.entry(made.into()).or_default() += 1;
                 Ok(())
             }
             ("strip", []) => {

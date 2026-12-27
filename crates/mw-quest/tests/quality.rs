@@ -13,15 +13,49 @@ fn quest(id: &str, task: Value) -> Value {
     })
 }
 
-fn flaws(quests: Vec<Value>) -> Vec<String> {
+fn book(quests: Vec<Value>) -> Book {
     let layer = json!({
-        "chapters": [{"id": "base:one", "title": {"zh": "一", "en": "One"}}],
+        "chapters": [
+            {"id": "base:one", "title": {"zh": "一", "en": "One"}},
+            {"id": "base:two", "title": {"zh": "二", "en": "Two"}}
+        ],
         "quests": quests
     });
     let layer = Layer::from_json(&layer.to_string()).unwrap();
     let (book, problems) = Book::build([&layer]);
     assert!(problems.is_empty(), "{problems:?}");
-    book.quality().into_iter().map(|p| p.id).collect()
+    book
+}
+
+fn flaws(quests: Vec<Value>) -> Vec<String> {
+    let found = book(quests).quality();
+    found.into_iter().map(|p| p.id).collect()
+}
+
+/// 跨章撞车单独报，不算写任务的人的错。
+#[test]
+fn clashes_between_chapters_are_reported_apart() {
+    let have = |item: String| json!({"type": "have", "item": item});
+    let far = |id: &str, item: String| {
+        let mut q = quest(id, have(item));
+        q["chapter"] = json!("base:two");
+        q
+    };
+    let both = |quests: Vec<Value>| {
+        let book = book(quests);
+        let ids = |list: Vec<mw_quest::Problem>| list.into_iter().map(|p| p.id).collect::<Vec<_>>();
+        (ids(book.quality()), ids(book.clashes()))
+    };
+    let none: Vec<String> = Vec::new();
+    let twins = vec![quest("a", have("gear".into())), far("b", "gear".into())];
+    assert_eq!(both(twins), (none.clone(), vec!["base:b".to_owned()]));
+    let tier = |n: u32| format!("press_t{n}");
+    let ladder = vec![
+        quest("a", have(tier(1))),
+        quest("b", have(tier(2))),
+        far("c", tier(3)),
+    ];
+    assert_eq!(both(ladder), (none, vec!["base:c".to_owned()]));
 }
 
 #[test]

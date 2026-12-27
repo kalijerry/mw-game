@@ -169,6 +169,21 @@ impl Play {
 
     /// 把“动作被触发”交给订阅它的扩展。
     fn fire_extension(&mut self, id: &str) {
+        if let Some((_, _, clip)) = crate::extensions::GESTURES.iter().find(|g| g.0 == id) {
+            if clip.is_some() && !self.shows_self() {
+                let binding = self.vui.ui.ui.settings.keys.key(Action::CameraView);
+                let message = if binding.is_empty() {
+                    tr("key.gesture.unbound")
+                } else {
+                    let key = mw_ui::keybinds::key_label(binding);
+                    mw_ui::i18n::tr_args("key.gesture.view", &[("key", &key)])
+                };
+                self.push_notice(message);
+            } else {
+                self.moving.gesture(*clip);
+            }
+            return;
+        }
         let trigger = Trigger {
             action: id.to_string(),
             target: self.looked_at.as_ref().map(|l| l.target.clone()),

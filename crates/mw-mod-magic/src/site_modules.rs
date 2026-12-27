@@ -169,7 +169,7 @@ pub const ARM_BLOCKS: [&str; 3] = [
 pub struct InfusionArmModule;
 
 /// 各小型发生器方块与放置参数。
-pub const GENERATOR_BLOCKS: [(&str, &str); 7] = [
+pub const GENERATOR_BLOCKS: [(&str, &str); 9] = [
     ("base:ash_burner", "ash"),
     ("base:chaff_burner", "chaff"),
     ("base:slag_stack", "slag"),
@@ -177,6 +177,8 @@ pub const GENERATOR_BLOCKS: [(&str, &str); 7] = [
     ("base:leaf_burner", "leaf"),
     ("base:decay_stack", "decay"),
     ("base:thermal_pile", "thermal"),
+    ("base:essence_generator", "blaze"),
+    ("base:essence_generator_t2", "blaze2"),
 ];
 
 /// 小型发生器站点模块，供站点宿主装入。

@@ -95,3 +95,49 @@ async fn crafting_completes_a_quest_and_the_reward_survives_a_crash() -> Result<
     u.handle.abort();
     Ok(())
 }
+
+const PAID: &str = r#"{
+  "chapters": [{"id": "test:paid", "title": "工分"}],
+  "quests": [{"id": "test:plank", "chapter": "test:paid", "title": "木板", "pos": [0, 0],
+    "tasks": [{"type": "craft", "item": "plank"}], "rewards": [{"type": "coins", "amount": 30}]}]
+}"#;
+
+#[tokio::test]
+async fn coin_rewards_land_in_the_purse_once_and_survive_a_crash() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let dir = home.path().join("save");
+    let blocks = make_save(&dir)?;
+    std::fs::write(dir.join("quests.json"), PAID)?;
+    seed_player(&dir, &blocks, |reg, s| {
+        s.survival.inv.set(9, Some(stack(reg, "log", 1)));
+    })?;
+    let u = up(&dir, &id).await?;
+    let first = ask(&u, 0, None).await?;
+    let (items, recipes) = mw_sandbox::builtin().unwrap();
+    let plank = items.id("plank").unwrap();
+    let recipe = recipes.makers(plank).into_iter().find(|r| r.is_grid());
+    let craft = AuthorityCommand::ChainCraft {
+        dim: 2,
+        steps: vec![(recipe.expect("recipe").id.clone(), 1)],
+        containers: Vec::new(),
+        reuse_held: true,
+    };
+    u.client.submit_command(Mode::Tcp, OpId(1), &craft).await?;
+    assert_eq!(coins(&u).await?, 0);
+    ask(&u, first.revision, claim("test:plank")).await?;
+    assert_eq!(coins(&u).await?, 30);
+    assert!(ask(&u, first.revision, claim("test:plank")).await.is_err());
+
+    crash(u).await;
+    let u = up(&dir, &id).await?;
+    assert_eq!(coins(&u).await?, 30);
+    u.handle.abort();
+    Ok(())
+}
+
+async fn coins(u: &Up) -> Result<u64> {
+    let bytes = u.client.fetch_village(Mode::Tcp).await?;
+    let state = mw_village::VillageState::decode(&bytes).map_err(|e| anyhow::anyhow!(e))?;
+    Ok(state.coins)
+}

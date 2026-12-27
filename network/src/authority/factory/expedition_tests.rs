@@ -255,3 +255,13 @@ fn the_district_lights_up_and_drains_on_the_server() {
     assert!(d.passage_open(), "重启后检修道应保持开通");
     assert_eq!(d.pump_view().unwrap().state, exp::PumpState::Open);
 }
+
+#[test]
+fn quest_tally_turns_one_when_a_work_order_is_filled() {
+    let mut d = District::open();
+    let pos = coord3(DEPOT_AT);
+    let tally = |d: &District| d.host.quest_tally(pos, Err("iron_ingot"));
+    assert_eq!(tally(&d), Some(("expedition:order_done".to_owned(), 0)));
+    d.deliver(exp::DEPOT_ID, DEPOT_AT, &LIGHTING);
+    assert_eq!(tally(&d).map(|t| t.1), Some(1));
+}

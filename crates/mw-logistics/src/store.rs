@@ -53,6 +53,10 @@ pub trait ItemStore: Send + Sync {
     fn fill_level(&self) -> Option<(u32, u32)> {
         None
     }
+    /// Intake priority set by a player: hubs and transfer nodes fill higher ranks first.
+    fn rank(&self) -> i8 {
+        0
+    }
 }
 
 /// Reserved item number for a slot that is occupied by something this crate
@@ -66,6 +70,8 @@ pub struct Chest {
     pub(crate) stack_limit: u32,
     /// Drawer cabinets: one kind occupies one slot.
     unique: bool,
+    /// See [`ItemStore::rank`].
+    rank: i8,
     /// Large item to small item, set only for conversion drawers: they hold
     /// the small kind and trade whole large items at [`RATIO`].
     pub(crate) conversion: Option<Arc<BTreeMap<ItemId, ItemId>>>,
@@ -81,6 +87,7 @@ impl Chest {
             slots: vec![None; slots],
             stack_limit,
             unique: false,
+            rank: 0,
             conversion: None,
             mark: Mark::default(),
             restock: Restock::default(),
@@ -90,6 +97,12 @@ impl Chest {
     /// A drawer cabinet: one kind occupies at most one slot.
     pub fn with_unique_kind(mut self, unique: bool) -> Self {
         self.unique = unique;
+        self
+    }
+
+    /// Sets the intake priority, see [`ItemStore::rank`].
+    pub fn with_rank(mut self, rank: i8) -> Self {
+        self.rank = rank;
         self
     }
 
@@ -174,6 +187,10 @@ impl Chest {
 }
 
 impl ItemStore for Chest {
+    fn rank(&self) -> i8 {
+        self.rank
+    }
+
     fn supply_watch(&self) -> Option<SupplyWatch> {
         Some(self.restock.watch())
     }

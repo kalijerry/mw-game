@@ -45,7 +45,9 @@ fn id(key: &str) -> u32 {
 
 /// 放一台机器，灌齐一批的各样投料，推进 30 秒，返回各产物的件数；投料须用尽。
 fn batch(device: &str, inputs: &[(&str, u32)], outs: &[&str]) -> Vec<u32> {
-    let (mut shop, spot) = place(device, 3, true);
+    // 供电档位须和机器一致：键尾的档位数，没有的按三档。
+    let tier = device.rsplit_once("_t").and_then(|(_, t)| t.parse().ok());
+    let (mut shop, spot) = place(device, tier.unwrap_or(3).max(2), true);
     for (key, n) in inputs {
         let item = id(key);
         assert_eq!(
@@ -138,4 +140,65 @@ fn slag_red_mud_soot_and_tailings_are_recovered() {
         &["heavy_sand", "powder_quartz"],
     );
     assert_eq!(heavy, [1, 2]);
+}
+
+#[test]
+fn rough_ore_goes_through_sieve_then_wash_and_table_or_jig() {
+    let sized = batch(
+        "base:sieve_t2",
+        &[("copper_ore", 4)],
+        &["sized_copper", "tailings"],
+    );
+    assert_eq!(sized, [7, 1]);
+    let washed = batch("base:washer_t3", &[("sized_copper", 7)], &["washed_copper"]);
+    assert_eq!(washed, [7]);
+    let table = batch(
+        "base:shaking_table_t2",
+        &[("washed_copper", 8)],
+        &["concentrate_copper", "heavy_sand"],
+    );
+    assert_eq!(table, [8, 1]);
+    let jig = batch(
+        "base:jig_t3",
+        &[("sized_copper", 5)],
+        &["concentrate_copper", "powder_gold"],
+    );
+    assert_eq!(jig, [4, 1]);
+}
+
+#[test]
+fn roasting_gives_sulfur_and_one_more_ingot() {
+    let roasted = batch(
+        "base:roaster_t3",
+        &[("concentrate_lead", 4)],
+        &["roasted_lead", "powder_sulfur"],
+    );
+    assert_eq!(roasted, [4, 1]);
+    let ingots = batch("base:furnace_t2", &[("roasted_lead", 4)], &["ingot_lead"]);
+    assert_eq!(ingots, [5]);
+}
+
+#[test]
+fn slag_can_be_quenched_into_concrete() {
+    let grain = batch("base:washer_t3", &[("slag", 4)], &["granulated_slag"]);
+    assert_eq!(grain, [4]);
+    let concrete = batch(
+        "base:assembler_t3",
+        &[("granulated_slag", 4), ("sand", 2)],
+        &["concrete"],
+    );
+    assert_eq!(concrete, [8]);
+}
+
+#[test]
+fn every_route_recipe_is_registered() {
+    // 料在装配时还没登记的配方会被悄悄跳过，这里逐条核对。
+    let all = mw_content::shard_items::ore_route_recipes(&|_| true);
+    let (_, recipes) = default_items().unwrap();
+    let missing: Vec<&str> = all
+        .iter()
+        .map(|r| r["id"].as_str().unwrap())
+        .filter(|&id| !recipes.all().iter().any(|have| have.id == id))
+        .collect();
+    assert_eq!(missing, Vec::<&str>::new());
 }

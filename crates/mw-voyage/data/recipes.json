@@ -70,16 +70,77 @@
    "station": "workbench",
    "shape": [
     "TBT",
-    "BCB",
+    "BCR",
     "TBT"
    ],
    "key": {
+    "R": "adapter_shield_t1",
     "T": "plate_titanium",
     "B": "control_board_t5",
     "C": "casing_t5"
    },
    "output": {
     "item": "voyage_console",
+    "count": 1
+   }
+  },
+  {
+   "id": "voyage_console_near",
+   "station": "workbench",
+   "shape": [
+    "TBT",
+    "ICS",
+    "TBT"
+   ],
+   "key": {
+    "I": "adapter_insulation",
+    "S": "adapter_sealed",
+    "T": "plate_titanium",
+    "B": "control_board_t4",
+    "C": "casing_t4"
+   },
+   "output": {
+    "item": "voyage_console_near",
+    "count": 1
+   }
+  },
+  {
+   "id": "voyage_console_reef",
+   "station": "workbench",
+   "shape": [
+    "TBT",
+    "ICS",
+    "TBT"
+   ],
+   "key": {
+    "I": "adapter_insulation",
+    "S": "adapter_sealed",
+    "T": "plate_tungsten",
+    "B": "control_board_t5",
+    "C": "casing_t5"
+   },
+   "output": {
+    "item": "voyage_console_reef",
+    "count": 1
+   }
+  },
+  {
+   "id": "voyage_console_deep",
+   "station": "workbench",
+   "shape": [
+    "TBT",
+    "ICR",
+    "TBT"
+   ],
+   "key": {
+    "I": "adapter_insulation",
+    "R": "adapter_shield_t2",
+    "T": "plate_tungsten",
+    "B": "control_board_t6",
+    "C": "casing_t6"
+   },
+   "output": {
+    "item": "voyage_console_deep",
     "count": 1
    }
   },

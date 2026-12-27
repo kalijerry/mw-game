@@ -3,6 +3,8 @@
 
 用法：
   python3 -B tools/playtest/autoplay_table.py JSON目录 --name 06-info --title 信息时代
+同一种子的走法受真实时间影响，结果不固定：每个种子多跑几次，把各次的 JSON 放进同一目录，
+“做成”就是按次数算的成功率。
 加 --write-measured 时，把那句话写进 docs/design/content/volume/rows/<name>.json。
 """
 
@@ -24,7 +26,7 @@ def clock(secs):
 
 
 def load(directory):
-    """每个种子取最后一次尝试（通过就停，所以它代表这个种子的最好结果）。"""
+    """一个 JSON 是一次跑，取它最后一次尝试（通过就停）；同一种子可以有多个 JSON。"""
     runs = []
     for path in sorted(pathlib.Path(directory).rglob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -74,16 +76,17 @@ def rows(runs):
 
 
 def measured(runs, table):
-    """一句话：几个种子里几个做到、做到哪一步、游戏内用时中位数合计、主要卡在哪。"""
+    """一句话：几次（或几个种子）里几个做到、做到哪一步、游戏内用时中位数合计、主要卡在哪。"""
     total = len(runs)
     reached = [r for r in table if r["done"] * 2 > total]
     worst = next((r for r in table if r["done"] * 2 <= total), None)
     finished = sum(all(s["done"] for s in a["stages"]) for _, a in runs)
-    text = f"{finished}/{total} 个种子全部做完"
+    repeated = len({seed for seed, _ in runs}) < total
+    text = f"{finished}/{total} {'次' if repeated else '个种子'}全部做完"
     if reached:
         secs = sum(r["median"] for r in reached)
         text += (
-            f"，过半种子做到{reached[-1]['name']}，"
+            f"，过半{'次数' if repeated else '种子'}做到{reached[-1]['name']}，"
             f"各里程碑中位用时合计约 {secs / 60:.0f} 分钟"
         )
     if worst:
@@ -92,7 +95,10 @@ def measured(runs, table):
 
 
 def render(title, runs, table, sentence, version, day):
-    seeds = "、".join(str(seed) for seed, _ in runs)
+    counts = Counter(seed for seed, _ in runs)
+    seeds = "、".join(
+        f"{seed}（{n} 次）" if n > 1 else str(seed) for seed, n in counts.items()
+    )
     out = [
         f"# 代玩明细：{title}",
         "",

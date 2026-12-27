@@ -59,7 +59,15 @@ fn sample_2_home_and_frontier_roots() {
     // 远外域的两种矿根与浮礁矿根 11 已登记。
     assert_eq!(
         frontier.existing,
-        ["base:ore_root_7", "base:ore_root_8", "base:ore_root_11"]
+        [
+            "base:ore_root_5",
+            "base:ore_root_6",
+            "base:ore_root_7",
+            "base:ore_root_8",
+            "base:ore_root_9",
+            "base:ore_root_10",
+            "base:ore_root_11"
+        ]
     );
     assert_eq!(frontier.ids.len(), 2 + 2 + 2 + 1);
     assert!(frontier

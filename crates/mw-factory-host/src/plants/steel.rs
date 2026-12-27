@@ -1,7 +1,7 @@
 //! 钢铁厂：煤炼焦、矿炼铁、铁水吹氧成钢，再连铸、热轧。数值都是暂定。
 //!
 //! 与小熔炉相比：同样 3 块铁矿，熔炉出 2 锭铁，这里出 3 锭钢，还多出能发电的煤气。
-//! 焦炉和高炉各出一部分煤气，厂里不用，要接出去；不接，出库缓冲满了就停炉。
+//! 焦炉出焦炭、焦油和煤气三样，高炉也出煤气。焦油和用不完的煤气要接出去；不接，出库缓冲满了就停炉。
 //!
 //! 分两种规模：`steel_` 开头的三档小机器占几格，够一间车间用；`works_` 开头的五档大设备是厂区规模，
 //! 全部拆成组件，一件一道工序，靠中间料串起来，都要挨着控制柜和配电柜，收散料的还要上下料台：
@@ -52,7 +52,7 @@ pub(super) const PLANT: Plant = Plant {
             block: "steel_coke_oven_t3",
             inputs: &[("coal", 4)],
             outputs: &[("coke", 3)],
-            fluids_out: &[("light_gas", 200)],
+            fluids_out: &[("coal_gas", 200), ("coal_tar", 50)],
             ms: 12_000,
             power: 10,
             ..STEP
@@ -61,7 +61,7 @@ pub(super) const PLANT: Plant = Plant {
             block: "steel_blast_furnace_t3",
             inputs: &[("iron_ore", 6), ("coke", 2)],
             outputs: &[("slag", 2)],
-            fluids_out: &[("molten_iron", 600), ("light_gas", 400)],
+            fluids_out: &[("molten_iron", 600), ("coal_gas", 400)],
             ms: 12_000,
             power: 40,
             ..STEP
@@ -95,14 +95,14 @@ pub(super) const PLANT: Plant = Plant {
             block: "works_coke_oven",
             inputs: &[("coal", 16)],
             outputs: &[("coke", 13)],
-            fluids_out: &[("light_gas", 800)],
+            fluids_out: &[("coal_gas", 800), ("coal_tar", 200)],
             ms: 36_000,
             power: 27,
             ..FED
         },
         Step {
             block: "works_hot_stove",
-            fluids_in: &[("light_gas", 2_000)],
+            fluids_in: &[("coal_gas", 2_000)],
             fluids_out: &[("hot_blast", 4_800)],
             ms: 36_000,
             power: 20,
@@ -137,7 +137,7 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "works_dust_catcher",
             fluids_in: &[("top_gas", 1_300)],
-            fluids_out: &[("light_gas", 1_300)],
+            fluids_out: &[("coal_gas", 1_300)],
             ms: 12_000,
             power: 50,
             ..WORKS

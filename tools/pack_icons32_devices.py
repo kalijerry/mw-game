@@ -60,7 +60,8 @@ def device(tile):
     # 标记：原稿中间和面板底色、外壳高光不一样的像素，细节全部保留。
     inner = _erode(Image.frombytes("L", (16, 16), alpha.tobytes()), 2)
     spots = [(x, y) for y in range(16) for x in range(16) if inner.getpixel((x, y))]
-    panel = Counter(tile.getpixel(s) for s in spots).most_common(1)[0][0]
+    # 细杆一类的剪影往里收两格就没有面板了，留空标记。
+    panel = Counter(tile.getpixel(s) for s in spots).most_common(1)[0][0] if spots else None
     emblem = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     for x, y in spots:
         p = tile.getpixel((x, y))

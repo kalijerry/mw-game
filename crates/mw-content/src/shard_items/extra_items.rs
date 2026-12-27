@@ -6,8 +6,14 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
+mod electric_items;
+mod photonic;
+mod superalloy;
+
+use super::polymer_recipes::polymer_item_rows;
 use super::{
-    cooler::hot_item_rows, mix_recipes::mix_item_rows, refine_items::push_refine_items, ShardReport,
+    cooler::hot_item_rows, mix_recipes::mix_item_rows, platinum_recipes,
+    refine_items::push_refine_items, ShardReport,
 };
 
 /// 追加热锭与混合粉物品行，并记入 `report`。`shell_keys` 是已追加物品键的集合，用来避免重复。
@@ -17,7 +23,11 @@ pub(super) fn push_extra_items(
     is_known: &impl Fn(&str) -> bool,
     report: &mut ShardReport,
 ) {
-    for (rows, hot) in [(hot_item_rows(), true), (mix_item_rows(), false)] {
+    for (rows, hot) in [
+        (hot_item_rows(), true),
+        (mix_item_rows(), false),
+        (polymer_item_rows(), false),
+    ] {
         for row in rows {
             let key = row["key"].as_str().unwrap_or_default().to_owned();
             if is_known(&key) || !shell_keys.insert(key) {
@@ -31,10 +41,14 @@ pub(super) fn push_extra_items(
             }
         }
     }
-    for row in super::workbench::acid_recipes::acid_item_rows()
+    for row in platinum_recipes::item_rows()
         .into_iter()
+        .chain(super::workbench::acid_recipes::acid_item_rows())
         .chain(super::bee_combs::comb_item_rows())
+        .chain(super::workbench::coke_recipes::item_rows())
         .chain(super::lab_recipes::sample_item_rows())
+        .chain(superalloy::superalloy_item_rows())
+        .chain(photonic::photonic_item_rows())
     {
         let key = row["key"].as_str().unwrap_or_default().to_owned();
         if !is_known(&key) && shell_keys.insert(key) {
@@ -42,6 +56,7 @@ pub(super) fn push_extra_items(
         }
     }
     push_refine_items(items, shell_keys, is_known);
+    electric_items::push_electric_items(items, shell_keys, is_known);
     // 钨处理线的两种中间料。
     for (key, name, color) in [
         ("tungsten_concentrate", "钨精矿", 0x5A_5F_55),

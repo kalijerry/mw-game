@@ -88,6 +88,7 @@ mod power_blocks;
 mod power_view;
 pub mod press_line;
 mod probe;
+mod produced;
 mod recipe;
 mod remote;
 pub mod solar;
@@ -129,6 +130,7 @@ pub use plant::{
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, SiteKind, SiteSpec, StorageKind};
 pub use power_view::{GeneratorView, SourceStall, StorageView, Trend};
 pub use probe::MachineProbe;
+pub use produced::Produced;
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use solar::{is_daylight, next_daylight_edge_ms, sun_permille, FreeModel, DAYLIGHT_MS, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};
