@@ -28,6 +28,7 @@ pub(super) const STEEL: HallPrint = HallPrint {
         ([30, 1, 4], "port_item_out"),
         ([30, 1, 7], "port_fluid_out_t1"),
         ([30, 1, 9], "port_fluid_out_t1"),
+        ([30, 1, 11], "port_fluid_out_t1"),
         ([30, 1, 2], "port_energy_t5"),
         ([3, 1, 0], "door_steel"),
         ([3, 2, 0], "door_steel"),

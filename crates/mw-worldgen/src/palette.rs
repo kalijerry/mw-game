@@ -121,6 +121,8 @@ pub struct Palette {
     pub root: [BlockId; ROOT_COUNT],
     /// 地貌带特产：赤晶簇、胶汁藤、霜苔，顺序同 `specialty::SPECIALTIES`。
     pub specialty: [BlockId; 3],
+    /// 其余地貌带的特产，顺序同 [`crate::specialty_wild::WILD`]。
+    pub wild: [BlockId; 15],
     pub decor: Decor,
     /// 本土地貌带的地表、沃壤和各树种的木材。
     pub land: crate::land::Land,
@@ -239,6 +241,7 @@ impl Palette {
                 }
                 specialty
             },
+            wild: [mw_world::AIR; 15],
             decor: Decor::register(reg, &mut adder)?,
             land: crate::land::Land::register(reg, &mut adder)?,
             markers: crate::fluid_markers::Markers::register(reg, &mut adder)?,
@@ -248,6 +251,16 @@ impl Palette {
         };
         // 熔岩要引用水的流体类别，所以排在最后登记，已有方块的编号不变。
         p.lava = crate::lava::Lava::register(reg, &mut adder, p.water)?;
+        for (i, (_, n)) in crate::specialty_wild::WILD.iter().enumerate() {
+            let kind = Kind {
+                shape: Shape::Plant,
+                break_ms: 100,
+                sway: true,
+                light: None,
+                top_bottom: false,
+            };
+            p.wild[i] = adder.add(reg, &format!("specialty_{n}"), kind)?;
+        }
         p.outer.register_far(reg, &mut adder)?;
         register_snow_layer(reg, &mut adder)?;
         Ok(p)

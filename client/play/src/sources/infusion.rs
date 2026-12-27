@@ -13,6 +13,9 @@ const GARMENTS: &[(&str, Option<&str>)] = &[
     ("work_jacket_t2", Some("plate_bronze")),
     ("work_jacket_t3", Some("plate_steel")),
     ("work_hood_t1", None),
+    ("work_gloves_t1", None),
+    ("work_gloves_t2", Some("plate_bronze")),
+    ("work_gloves_t3", Some("plate_steel")),
 ];
 /// 熬釜收的基料，与 `mw-mod-magic` 的站点一致。
 const POTIONS: [&str; 8] = [

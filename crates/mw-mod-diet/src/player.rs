@@ -139,6 +139,7 @@ impl PlayerDiet {
         self.hunger.eat_food(value, saturation_milli);
         self.nutrients.eat(value, groups);
         self.variety.eat(key);
+        self.savor(key);
         true
     }
     /// 饱腹未满且实际吃掉一份时记录营养和多样性（饱和度按类别默认系数推导）。
@@ -153,6 +154,7 @@ impl PlayerDiet {
         self.hunger.eat_food(value, sat);
         self.nutrients.eat(value, groups);
         self.variety.eat(key);
+        self.savor(key);
         value
     }
     /// 查询营养，读操作不改变用餐历史。

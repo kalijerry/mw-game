@@ -1,7 +1,10 @@
-//! 玩家身上的药剂计时：喝、到点、并进增益、存取。药效表在 `mw_diet::POTIONS`。
+//! 玩家身上的限时增益（药剂与熏晒腌食品）：开始、到点、并进增益、存取。
+//! 药效表在 `mw_diet::POTIONS`，食品表在 `mw_diet::PRESERVED`。
 
 use crate::PlayerDiet;
-use mw_diet::{potion_index, Buffs, Ward, POTIONS, POTION_MS, WARDS};
+use mw_diet::{
+    potion_index, preserved_index, timed_effect, Buffs, Ward, POTION_MS, PRESERVED_MS, WARDS,
+};
 
 impl PlayerDiet {
     /// 是药剂就开始计时并返回真。药剂不算一餐；同一种再喝一瓶重新计时。
@@ -9,9 +12,26 @@ impl PlayerDiet {
         let Some(i) = potion_index(key) else {
             return false;
         };
-        self.potions.retain(|p| p.0 != i as u8);
-        self.potions.push((i as u8, POTION_MS));
+        self.start(i, POTION_MS);
         true
+    }
+
+    /// 吃下熏晒腌的食品就开始它的增益；别的食物什么也不做。
+    pub(super) fn savor(&mut self, key: &str) {
+        if let Some(i) = preserved_index(key) {
+            self.start(i, PRESERVED_MS);
+        }
+    }
+
+    fn start(&mut self, index: usize, ms: u32) {
+        self.potions.retain(|p| p.0 != index as u8);
+        self.potions.push((index as u8, ms));
+    }
+
+    fn effects(&self) -> impl Iterator<Item = (&'static str, Buffs)> + '_ {
+        self.potions
+            .iter()
+            .filter_map(|p| timed_effect(usize::from(p.0)))
     }
 
     pub(super) fn tick_potions(&mut self, ms: u64) {
@@ -23,17 +43,12 @@ impl PlayerDiet {
     }
 
     pub(super) fn with_potions(&self, buffs: Buffs) -> Buffs {
-        self.potions
-            .iter()
-            .fold(buffs, |b, p| b.merged(POTIONS[usize::from(p.0)].1))
+        self.effects().fold(buffs, |b, e| b.merged(e.1))
     }
 
     /// 生效中的药剂此刻是否挡着这类伤害。
     pub fn warded(&self, ward: Ward) -> bool {
-        self.potions.iter().any(|p| {
-            let key = POTIONS[usize::from(p.0)].0;
-            WARDS.contains(&(key, ward))
-        })
+        self.effects().any(|e| WARDS.contains(&(e.0, ward)))
     }
 
     /// 最早到点的药剂还有多久。
@@ -53,7 +68,7 @@ impl PlayerDiet {
         bytes
             .chunks(5)
             .map(|c| match *c {
-                [i, a, b, c, d] if usize::from(i) < POTIONS.len() => {
+                [i, a, b, c, d] if timed_effect(usize::from(i)).is_some() => {
                     Ok((i, u32::from_le_bytes([a, b, c, d])))
                 }
                 _ => Err("药剂状态非法".into()),
@@ -66,6 +81,21 @@ impl PlayerDiet {
 mod potion_tests {
     use super::*;
     use mw_diet::DietRules;
+
+    #[test]
+    fn preserved_food_fills_and_buffs_longer_than_a_potion() {
+        let mut p = PlayerDiet::new(mw_diet::Intensity::Relaxed);
+        p.exert_micro(40_000_000);
+        let before = p.bar();
+        assert!(p.eat_food("base:smoked_meat", 7, 1000, false, &[]));
+        assert!(p.bar() > before);
+        p.advance(u64::from(POTION_MS) + 1);
+        assert_eq!(p.effects().count(), 1);
+        let saved = PlayerDiet::read_potions(&p.potion_bytes()).unwrap();
+        assert_eq!(saved, p.potions);
+        p.advance(u64::from(PRESERVED_MS));
+        assert_eq!(p.effects().count(), 0);
+    }
 
     #[test]
     fn breath_and_heat_potions_ward_until_they_run_out() {
