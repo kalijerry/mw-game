@@ -93,7 +93,9 @@ pub use magic_progress::{
 #[cfg(feature = "blocks")]
 pub use mw_mod_blocks::puzzles::site::{PuzzleView, PUZZLE_ID};
 #[cfg(feature = "culture")]
-pub use mw_mod_culture::{CultureView, CULTURE_ID as LAB_ID};
+pub use mw_mod_culture::{
+    CultureView, Part as LabPart, CULTURE_ID as LAB_ID, PART_BLOCKS as LAB_PARTS,
+};
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。
 #[cfg(feature = "farm")]
 pub use mw_mod_farm::{
