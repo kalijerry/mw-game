@@ -44,6 +44,7 @@ const TOPICS: &[Topic] = &[
     crate::orbital_works_items::TOPIC,
     crate::photovoltaic_items::TOPIC,
     crate::press_line_items::TOPIC,
+    crate::process_items::TOPIC,
     crate::railway_items::TOPIC,
     crate::rare_earth_items::TOPIC,
     crate::refractory_items::TOPIC,

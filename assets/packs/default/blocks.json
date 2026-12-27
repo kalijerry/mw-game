@@ -13039,6 +13039,16 @@
       },
       "model": "faces"
     },
+    "base:data_line": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_coil_steel",
+        "side": "tech_hull_port_coil_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:data_press": {
       "emission": 0.35,
       "faces": {
@@ -29464,6 +29474,16 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:process_library": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_chip_teal",
+        "side": "tech_hull_control_chip_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:psu_bench": {
       "emission": 0.35,
