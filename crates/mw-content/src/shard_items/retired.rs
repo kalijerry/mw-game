@@ -5,52 +5,11 @@
 //! 分片数据和作物代号（`base:crop_*`）照旧给规则库读。
 
 mod biome;
-use biome::BIOME;
+mod outer;
+use {biome::BIOME, outer::OUTER};
 
-/// 作物条目：玩家拿到和种下的是种子与收获物。
-const CROPS: &[&str] = &[
-    "wheat",
-    "rye",
-    "rice",
-    "maize",
-    "carrot",
-    "cabbage",
-    "potato",
-    "bean",
-    "pumpkin",
-    "tomato",
-    "chili",
-    "melon",
-    "berry",
-    "fiber",
-    "coffee",
-    "tea",
-    "hops",
-    "grape",
-    "cane",
-    "flax",
-    "bamboo",
-    "cactus",
-    "glowcap",
-    "cocoa",
-    "peanut",
-    "cucumber",
-    "garlic",
-    "leek",
-    "beet",
-    "barley",
-    "cotton",
-    "sunseed",
-    "herb",
-    "shroom",
-    "ore_iron",
-    "ore_copper",
-    "ore_tin",
-    "ore_lead",
-    "ore_zinc",
-    "ore_nickel",
-    "ore_gold",
-];
+mod crops;
+use crops::CROPS;
 
 /// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
 const OTHERS: &[&str] = &[
@@ -239,25 +198,23 @@ const MAGIC: &[&str] = &[
 
 /// 键在 [`UNBUILT`] 里：连方块形态也不登记。
 pub(crate) fn is_unbuilt(key: &str) -> bool {
-    UNBUILT.contains(&key)
+    UNBUILT.contains(&key) || crate::topics::all().unbuilt.iter().any(|k| k == key)
 }
 
-/// 各条线的停用名单，加一张表在这里加一行。
+/// 主表里的停用名单；新停用的键写 `data/topics/` 的主题文件。
 const TABLES: &[&[&str]] = &[
-    OTHERS, LOGISTICS, TOOLING, BIO, POWER, ENDGAME, BIOME, FARM, DUPLICATES, UNBUILT, MAGIC,
+    OTHERS, LOGISTICS, OUTER, TOOLING, BIO, POWER, ENDGAME, BIOME, FARM, DUPLICATES, UNBUILT, MAGIC,
     BREEDING,
 ];
 
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     let crops = CROPS.iter().map(|crop| format!("crop_{crop}"));
-    crops.chain(
-        TABLES
-            .iter()
-            .copied()
-            .flatten()
-            .map(|key| (*key).to_owned()),
-    )
+    let topics = crate::topics::all();
+    let tables = TABLES.iter().copied().flatten();
+    crops
+        .chain(tables.map(|key| (*key).to_owned()))
+        .chain(topics.retired.iter().chain(&topics.unbuilt).cloned())
 }
 
 /// 删掉的物流件里原本带方块的，方块也不再登记。
@@ -267,7 +224,9 @@ pub(crate) fn is_retired_logistics(key: &str) -> bool {
 
 /// 这个键停用了没有。
 pub fn is_retired(key: &str) -> bool {
+    let topics = crate::topics::all();
     TABLES.iter().any(|table| table.contains(&key))
+        || (topics.retired.iter().chain(&topics.unbuilt)).any(|k| k == key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

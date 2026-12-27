@@ -103,6 +103,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:anode_slime",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:antler",
       "texture": "item/parcel"
     },
@@ -241,6 +245,10 @@
     {
       "key": "base:ash",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:ash_glaze",
+      "texture": "item/parcel"
     },
     {
       "key": "base:ash_plant",
@@ -791,6 +799,10 @@
       "texture": "item/bloom_white"
     },
     {
+      "key": "base:blown_flask",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:blowtorch",
       "texture": "item/parcel"
     },
@@ -1229,6 +1241,10 @@
     {
       "key": "base:cart",
       "texture": "item/cart"
+    },
+    {
+      "key": "base:case_iron",
+      "texture": "item/plate"
     },
     {
       "key": "base:casing_t1",
@@ -4571,6 +4587,10 @@
       "texture": "item/glass_green"
     },
     {
+      "key": "base:glass_melt",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:glass_orange",
       "texture": "item/glass_orange"
     },
@@ -4728,6 +4748,10 @@
     },
     {
       "key": "base:hammer",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:hand_bellows",
       "texture": "item/parcel"
     },
     {
@@ -4939,6 +4963,10 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:heavy_earth_mix",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:heavy_iron_boots",
       "texture": "item/heavy_iron_boots"
     },
@@ -5049,6 +5077,10 @@
     {
       "key": "base:hopper",
       "texture": "item/hopper"
+    },
+    {
+      "key": "base:hot_coke",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:hot_copper_ingot",
@@ -5283,6 +5315,10 @@
       "texture": "item/iron_block"
     },
     {
+      "key": "base:iron_bloom",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:iron_boots",
       "texture": "item/iron_boots"
     },
@@ -5479,6 +5515,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:light_earth_mix",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:lime_mortar",
       "texture": "item/iron_dust"
     },
@@ -5617,6 +5657,14 @@
     {
       "key": "base:magnesium_chloride",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:magnet_blank",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:magnet_rare_earth",
+      "texture": "item/plate"
     },
     {
       "key": "base:mantle",
@@ -6075,6 +6123,10 @@
       "texture": "item/moss_stone"
     },
     {
+      "key": "base:motor_rare_earth",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:multi_tool_t3",
       "texture": "item/parcel"
     },
@@ -6315,6 +6367,14 @@
       "texture": "item/ore_lead"
     },
     {
+      "key": "base:ore_reef_crystal",
+      "texture": "item/ore_reef_crystal"
+    },
+    {
+      "key": "base:ore_reef_slag",
+      "texture": "item/ore_reef_slag"
+    },
+    {
       "key": "base:ore_silver",
       "texture": "item/ore_silver"
     },
@@ -6337,6 +6397,22 @@
     {
       "key": "base:overflow_void_kit",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:oxide_cerium",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:oxide_dysprosium",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:oxide_neodymium",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:oxide_yttrium",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:oxidizer",
@@ -6707,8 +6783,16 @@
       "texture": "item/permafrost"
     },
     {
+      "key": "base:pgm_insoluble",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:photomask",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:pig_iron",
+      "texture": "item/plate"
     },
     {
       "key": "base:pine_sprout",
@@ -7231,6 +7315,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:powder_iridium",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:powder_iron",
       "texture": "item/iron_dust"
     },
@@ -7244,6 +7332,14 @@
     },
     {
       "key": "base:powder_nickel",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:powder_osmium",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:powder_palladium",
       "texture": "item/iron_dust"
     },
     {
@@ -7263,7 +7359,15 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:powder_rhodium",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:powder_rubber",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:powder_ruthenium",
       "texture": "item/iron_dust"
     },
     {
@@ -7675,6 +7779,10 @@
       "texture": "item/rail_booster"
     },
     {
+      "key": "base:rare_earth_concentrate",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:raw_fish",
       "texture": "item/raw_fish"
     },
@@ -7921,6 +8029,10 @@
     {
       "key": "base:reward_bag_t4",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:rhodium_iridium_residue",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:rift_dust",
@@ -8519,6 +8631,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:seed_oil",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:seed_ore_copper",
       "texture": "item/parcel"
     },
@@ -8811,6 +8927,10 @@
       "texture": "item/silt"
     },
     {
+      "key": "base:sinter",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:sized_copper",
       "texture": "item/iron_ore"
     },
@@ -8853,6 +8973,10 @@
     {
       "key": "base:slice_silicon",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:slime_residue",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:sludge_cake",
@@ -10751,6 +10875,10 @@
       "texture": "item/voyage_console_near"
     },
     {
+      "key": "base:voyage_console_reef",
+      "texture": "item/voyage_console_reef"
+    },
+    {
       "key": "base:voyage_drill",
       "texture": "item/voyage_drill"
     },
@@ -11253,6 +11381,10 @@
     {
       "key": "base:wrench",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:wrought_iron",
+      "texture": "item/plate"
     },
     {
       "key": "base:yarn",
