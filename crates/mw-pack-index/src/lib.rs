@@ -51,7 +51,7 @@ pub fn icons_json(dir: &Path) -> io::Result<String> {
     })
 }
 
-/// 没有小文件时原样返回主表。
+/// 没有小文件时原样返回主表；有就并进去，排版和主表一样，逐条缩进。
 fn merged(
     dir: &Path,
     main: &str,
@@ -89,7 +89,7 @@ fn merged(
         let part = parse(&file, &fs::read_to_string(&file)?)?;
         add(&mut root, part).map_err(|why| bad(&file, why))?;
     }
-    Ok(Value::Object(root).to_string())
+    Ok(format!("{:#}", Value::Object(root)))
 }
 
 #[cfg(test)]
@@ -112,6 +112,8 @@ mod tests {
             .map(|i| &i["key"])
             .collect();
         assert_eq!(keys, ["a", "b", "c"]);
+        // 有的检查按行找条目，排版要和主表一致。
+        assert!(icons_json(&dir).unwrap().contains("\n      \"key\": \"b\""));
         fs::write(dir.join("models/icons/a.json"), r#"{"key":"a"}"#).unwrap();
         assert!(icons_json(&dir)
             .unwrap_err()

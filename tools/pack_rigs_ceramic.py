@@ -44,7 +44,8 @@ MAKERS = {"cer_nitrider": kiln(3, 4, 3, "copper"), "cer_carbide_furnace": kiln(4
           "cer_sinter_ring": kiln(5, 4, 3, "graphite"), "cer_sinter_sheet": kiln(5, 4, 3, "white"),
           "cer_diamond_press": press(4, 5, 4, "graphite"), "cer_grind_ball": grinder("copper"),
           "cer_grind_ball_lean": grinder("soot"), "cer_grind_ring": grinder("bright"), "cer_grind_insert": grinder("white"),
-          "cer_crusher": recovery("copper"), "cer_dust_hood": glovebox}
+          "cer_crusher": recovery("copper"), "cer_remill_sic": sieve("copper"), "cer_remill_zr": sieve("soot"),
+          "cer_sinter_ring_gas": kiln(5, 4, 3, "copper"), "cer_dust_hood": glovebox}
 RIGS = dict(MAKERS)
 BLOCKS = {name: name for name in MAKERS}
 CELLS = "shape"
