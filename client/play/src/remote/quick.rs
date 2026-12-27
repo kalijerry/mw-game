@@ -154,6 +154,7 @@ pub(crate) fn resolve(
                 .recipes
                 .iter()
                 .any(|r| r.inputs.iter().any(|(k, _)| *k == hand.key))
+                || page_takes(&w.page, &hand.key)
             {
                 Kind::Insert
             } else {
@@ -168,6 +169,14 @@ pub(crate) fn resolve(
         }
     }
     QuickReply::Done { cmds, notes }
+}
+
+/// 专用页面上有没有放这种料的按钮。
+fn page_takes(page: &[u8], item: &str) -> bool {
+    let page = mw_packs::SitePage::decode(page).ok();
+    let puts = page.iter().flat_map(|p| &p.actions);
+    puts.filter_map(|a| mw_packs::parse_put(&a.key))
+        .any(|(key, _)| key == item)
 }
 
 /// 设置文字翻成命令：配方行选配方，其余设置管件或各面进出。
