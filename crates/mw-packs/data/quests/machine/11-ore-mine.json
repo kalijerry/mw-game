@@ -205,6 +205,38 @@
    "requires": [
     "machine:mine_pump"
    ]
+  },
+  {
+   "id": "machine:mine_crusher",
+   "chapter": "machine:ore_mine",
+   "title": {
+    "zh": "井下破碎机",
+    "en": "Underground crusher"
+   },
+   "desc": {
+    "zh": "矿石在井下先破碎，箕斗装得满。和在转的提升机一起放在井口旁，深部再快四分之一；没有提升机时它不起作用。",
+    "en": "Crushed below ground, the ore fills the skips. Driven beside a driven hoist, deep layers go a quarter faster; without a hoist it does nothing."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "mine_crusher"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "conveyor",
+     "count": 12
+    }
+   ],
+   "requires": [
+    "machine:mine_hoist"
+   ]
   }
  ]
 }
