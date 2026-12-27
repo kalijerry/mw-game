@@ -83,6 +83,11 @@ fn run_works(dir: &Path, opts: &Opts, print: &str) -> Result<(), String> {
     bot.diary.loud = opts.loud;
     bot.set_rate(opts.rate);
     let clock = Instant::now();
+    if print == "catalyst_forge" {
+        let made = bot.run_forge(opts.seed)?;
+        eprintln!("{print} 出锭 {made} 件");
+        return Ok(());
+    }
     let hall = bot.raise_hall(print, opts.seed)?;
     eprintln!(
         "{print} 建成：游戏 {}，真实 {:.0} 秒",

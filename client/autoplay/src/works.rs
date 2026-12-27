@@ -7,6 +7,7 @@
 use crate::bot::{Bot, Stuck};
 use mw_play::{HallPrint, HALL_PRINTS};
 use mw_world::BlockPos;
+mod forge;
 mod outside;
 mod supply;
 mod survey;
@@ -42,7 +43,11 @@ impl Bot {
     /// 找好水脉，在面前照图纸 `id` 建一座厂房：备料、摆终端和工程仓、开工，等飞行机搭完。
     pub fn raise_hall(&mut self, id: &str, seed: i64) -> Result<Hall, Stuck> {
         let print = print_of(id)?;
-        self.go_to_wells(print, seed)?;
+        // 终端开在站位的 [2, 0, 8] 处，水泵相对终端的位置由图纸定。
+        let wells: Vec<[i32; 2]> = outside::pumps(print.id)
+            .map(|c| [c[0] - print.terminal[0] + 2, c[2] - print.terminal[2] + 8])
+            .collect();
+        self.go_to_wells(&wells, seed)?;
         let terminal = self.cell().offset([2, 0, 8]);
         let hall = Hall { print, terminal };
         self.stock_depot(&hall)?;

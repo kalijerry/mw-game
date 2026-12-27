@@ -125,7 +125,7 @@ impl Bot {
     }
 
     /// 给一台发电机添煤。
-    fn fuel_up(&mut self, at: mw_world::BlockPos) -> Result<(), Stuck> {
+    pub(super) fn fuel_up(&mut self, at: mw_world::BlockPos) -> Result<(), Stuck> {
         self.give("coal", 24)?;
         self.face(at)?;
         self.refuel(at, 0)
