@@ -153,13 +153,14 @@ impl Stage {
         let full = ctx.run_ui(raw, |ui| {
             mw_graphics::players::draw_names(ui.ctx(), &frame, &names)
         });
+        let outfit = moving.hand_outfit(game);
         if let Some(dir) = env::var_os("MW_HAND_FILM") {
-            return hand::film(gpu, game, &frame, Path::new(&dir), |gpu, file| {
+            return hand::film(gpu, game, &frame, outfit, Path::new(&dir), |gpu, file| {
                 let empty = ctx.run_ui(Default::default(), |_| {});
                 gpu.draw(&frame, &ctx, empty, Some(file))
             });
         }
-        hand::still(gpu, game, &frame)?;
+        hand::still(gpu, game, &frame, outfit)?;
         gpu.draw(&frame, &ctx, full, Some(path))
     }
 }

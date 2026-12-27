@@ -3,37 +3,31 @@
 use super::*;
 use mw_world::BlockAccess;
 
-/// 一端的身份和储罐句柄。机器取第一个输出罐当源、第一个输入罐当目标。
+/// 普通接线和读档恢复共用同一份泵件设置。指定罐不存在时不改抽其他罐。
 pub(super) fn open_end(
     factory: &Factory,
     tanks: &mut super::super::tanks::Tanks,
     world: &World,
-    pos: BlockPos,
+    chain: &Chain,
     source: bool,
+    parked: bool,
 ) -> Option<(End, Shared<Tank>)> {
-    if let Some(id) = factory.machines.machine_at(pos) {
-        return Some((End::Machine(id), factory.machine_tank(id, source, 0)?));
-    }
-    let tank = tanks.tank_at(world, pos)?;
-    let identity = Arc::as_ptr(&tank) as *const () as usize;
-    Some((End::Tank(pos, identity), tank))
-}
-
-/// 为读档停放的流体管打开端点：已载入方块走常规路径；未载入时只认已驻留的机器或已还原的储罐。
-pub(super) fn open_parked_end(
-    factory: &Factory,
-    tanks: &mut super::super::tanks::Tanks,
-    world: &World,
-    pos: BlockPos,
-    source: bool,
-) -> Option<(End, Shared<Tank>)> {
-    if let Some(id) = factory.machines.machine_at(pos) {
-        return Some((End::Machine(id), factory.machine_tank(id, source, 0)?));
-    }
-    let tank = if world.block(pos).is_some() {
-        tanks.tank_at(world, pos)?
+    let (pos, outlet) = if source {
+        (chain.source, tanks.outlet(chain.source, chain.cells[0]))
     } else {
+        (chain.target, None)
+    };
+    if let Some(id) = factory.machines.machine_at(pos) {
+        let tank = factory.machine_tank(id, source, usize::from(outlet.unwrap_or(1) - 1))?;
+        return Some((End::Machine(id, outlet), tank));
+    }
+    if outlet.is_some_and(|number| number != 1) {
+        return None;
+    }
+    let tank = if parked && world.block(pos).is_none() {
         tanks.all().get(&pos)?.clone()
+    } else {
+        tanks.tank_at(world, pos)?
     };
     let identity = Arc::as_ptr(&tank) as *const () as usize;
     Some((End::Tank(pos, identity), tank))
@@ -47,7 +41,7 @@ pub(super) fn end_alive(
     pos: BlockPos,
 ) -> bool {
     match end {
-        End::Machine(id) => factory.machines.machine_at(pos) == Some(id),
+        End::Machine(id, _) => factory.machines.machine_at(pos) == Some(id),
         End::Tank(p, id) => {
             p == pos
                 && tanks
@@ -75,6 +69,9 @@ pub(super) fn link_for(run: &Run, tanks: &super::super::tanks::Tanks) -> FluidLi
         .collect();
     let mut line = FluidLine::new(segs);
     let chain = &run.chain;
+    if matches!(run.ends.0, End::Machine(_, Some(_))) {
+        line.require_receiver_space();
+    }
     line.bind_ports(
         tanks.ports.connect(chain.source, chain.cells[0]),
         tanks

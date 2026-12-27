@@ -9,9 +9,11 @@ mod field;
 mod mirror;
 mod pipeline;
 mod textures;
+mod tree;
 
 pub use field::{Bed, Cell, Field, CELL, REACH, SIZE};
 pub use pipeline::source;
+pub use tree::Tree;
 
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -31,7 +33,7 @@ mod group;
 pub struct Detail {
     /// 画到离中心多远（方块），超出只接着画海面。
     pub reach: f32,
-    /// 追踪停在高度场的第几层：0 按 [`CELL`] 一格，每加一层边长翻倍。
+    /// 0 在近处看得清一个个方块，1 起一律按 [`CELL`] 一格画。
     pub coarse: u32,
     /// 每个像素最多走几步。
     pub steps: u32,
@@ -158,8 +160,9 @@ impl Horizon {
             eye: frame.eye.extend(inbox.near).to_array(),
             sun: toward.extend(frame.daylight).to_array(),
             field: [
-                (origin[0] - frame.origin[0]) as f32,
-                (origin[1] - frame.origin[1]) as f32,
+                // 一格的四角是取样点，取样点在记录的格子正中。
+                (origin[0] - frame.origin[0]) as f32 + CELL as f32 / 2.,
+                (origin[1] - frame.origin[1]) as f32 + CELL as f32 / 2.,
                 CELL as f32,
                 top,
             ],
@@ -172,7 +175,7 @@ impl Horizon {
                 let d = inbox.detail;
                 let reach = d.reach.min(REACH * 0.98) / CELL as f32;
                 let floor = inbox.floor.unwrap_or(-1e6);
-                [reach, d.coarse.min(6) as f32, d.steps as f32, floor]
+                [reach, d.coarse as f32, d.steps as f32, floor]
             },
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));

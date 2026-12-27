@@ -76,6 +76,8 @@ impl VoxelGame {
                     self.player.body = saved_body;
                     if took_off {
                         self.player.body.flying = true;
+                        self.player.body.on_ground = false;
+                        self.player.body.contact = None;
                         self.player.body.vel.y = 0.0;
                     }
                     self.player.carry(Carried {
@@ -105,6 +107,8 @@ impl VoxelGame {
         }
         // 坐着时跟着座位，不换空间。
         if self.riding().is_none() && self.driving().is_none() {
+            // 双击跳跃在本帧才生效，选空间前同步，避免沿用起飞前的环面接触。
+            self.dim.spaces.flying = self.player.body.flying;
             let mut rider = std::mem::take(&mut self.dim.spaces.rider);
             let nearby = self.dim.spaces.nearby(now_ms);
             rider.update(
