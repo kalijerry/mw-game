@@ -16,7 +16,8 @@ APPS = {
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-autoplay": ("client/autoplay", {
-        "glam", "mw-items", "mw-local-host", "mw-net-glue", "mw-play", "mw-player", "mw-stream", "mw-world",
+        "glam", "mw-fluidfield", "mw-items", "mw-local-host", "mw-net-glue", "mw-play", "mw-player",
+        "mw-stream", "mw-world", "mw-worldgen",
     }),
     "mw-blastfx": ("client/blastfx", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-chat": ("client/chat", {"mw-cheats", "mw-core"}),

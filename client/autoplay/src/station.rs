@@ -6,6 +6,7 @@ use mw_player::FrameInput;
 use mw_world::BlockPos;
 
 /// 工厂命令编码：选配方、从输入口取回。
+const INSERT: u8 = 0;
 const CHOOSE: u8 = 3;
 const WITHDRAW: u8 = 4;
 
@@ -41,6 +42,11 @@ impl Bot {
     /// 把原料格里的 `key` 取回背包。放不下的留在机器里。
     pub(crate) fn withdraw(&mut self, at: BlockPos, key: &str, n: u32) -> Result<(), Stuck> {
         self.order(at, WITHDRAW, key, n)
+    }
+
+    /// 在窗口里把背包的 `key` 放进原料格。右键放不进去的厂房进料口走这里。
+    pub(crate) fn insert(&mut self, at: BlockPos, key: &str, n: u32) -> Result<(), Stuck> {
+        self.order(at, INSERT, key, n)
     }
 
     /// 给机器指定配方。

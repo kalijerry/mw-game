@@ -17,4 +17,6 @@ mw-net-glue = { path = "../glue", features = ["headless"] }
 mw-local-host = { path = "../host" }
 mw-stream = { path = "../stream" }
 mw-world = { path = "../../crates/mw-world" }
+mw-fluidfield = { path = "../../crates/mw-fluidfield" }
+mw-worldgen = { path = "../../crates/mw-worldgen" }
 glam.workspace = true

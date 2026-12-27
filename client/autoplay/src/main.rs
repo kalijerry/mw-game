@@ -46,6 +46,9 @@ fn main() -> Result<(), String> {
         let item = opts.plan.as_deref().unwrap();
         return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item));
     }
+    if let Some(print) = &opts.works {
+        return with_temp_dir(opts.seed, 0, |d| run_works(d, &opts, print));
+    }
     if let Some(seeds) = &opts.seeds {
         if opts.save.is_some() {
             return Err("--seeds 批跑模式暂不支持 --save".to_owned());
@@ -63,6 +66,35 @@ fn run_plan(dir: &Path, seed: i64, item: &str) -> Result<(), String> {
     };
     let bot = Bot::spawn(dir, seed, cfg)?;
     tree::plan(&bot, item, 0);
+    Ok(())
+}
+
+fn run_works(dir: &Path, opts: &Opts, print: &str) -> Result<(), String> {
+    let cfg = StreamConfig {
+        radius_h: 5,
+        radius_v: 3,
+        ..StreamConfig::default()
+    };
+    // 建厂先不管地形：超平坦世界。
+    let mut spec = mw_local_host::NewWorldSpec::new(opts.seed);
+    spec.preset = "flat".into();
+    mw_local_host::create(dir, &spec)?;
+    let mut bot = Bot::spawn(dir, opts.seed, cfg)?;
+    bot.diary.loud = opts.loud;
+    bot.set_rate(opts.rate);
+    let clock = Instant::now();
+    let hall = bot.raise_hall(print, opts.seed)?;
+    eprintln!(
+        "{print} 建成：游戏 {}，真实 {:.0} 秒",
+        mw_autoplay::diary::clock(bot.diary.all.total()),
+        clock.elapsed().as_secs_f64()
+    );
+    let made = bot.run_hall(&hall)?;
+    eprintln!(
+        "{print} 投产：拿到 {made} 件，游戏 {}，真实 {:.0} 秒",
+        mw_autoplay::diary::clock(bot.diary.all.total()),
+        clock.elapsed().as_secs_f64()
+    );
     Ok(())
 }
 
