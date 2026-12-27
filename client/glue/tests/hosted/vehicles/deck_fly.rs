@@ -113,4 +113,13 @@ fn a_creative_player_takes_off_from_the_ring() {
         b.game.flying() && b.game.deck_pose().is_none()
     });
     assert!(free, "还在环上");
+    // 至少再收一段权威移动回执；只有起飞当帧临时脱离也不算成功。
+    stay(&mut b, 20);
+    let corrections = b.net.corrections;
+    stay(&mut b, 10);
+    assert_eq!(b.net.corrections, corrections, "悬停后仍反复校正");
+    assert!(
+        b.game.flying() && b.game.deck_pose().is_none(),
+        "被拉回环面"
+    );
 }

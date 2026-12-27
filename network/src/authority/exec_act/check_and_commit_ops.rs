@@ -164,7 +164,10 @@ pub(super) fn check_and_commit(
     };
     // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
     if let Action::UseBlock {
-        pos, face, hand: 0, ..
+        pos,
+        face,
+        hand: 0,
+        look,
     } = action
     {
         let expect_rev = match *cmd {
@@ -181,7 +184,7 @@ pub(super) fn check_and_commit(
             return Ok(receipt);
         }
         if let Some(done) =
-            super::super::fishing::hook(st, &views, player, (pos, face), expect_rev)?
+            super::super::fishing::hook(st, &views, player, (pos, face, look), expect_rev)?
         {
             // 有些右键会改到点中区块之外（区域封存盘），写到的区块都要有编辑权。
             if let super::super::fishing::Used::Commit(p) = &done {
