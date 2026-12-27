@@ -66,6 +66,7 @@ mod portal_geom;
 pub mod portals;
 pub mod province;
 pub mod rare_ore;
+pub mod realm;
 mod relief;
 pub mod scatter;
 pub mod smooth_noise;

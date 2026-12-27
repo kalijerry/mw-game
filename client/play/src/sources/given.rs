@@ -10,6 +10,12 @@ macro_rules! given {
 }
 
 given! {
+    "realm_ground_1" World "realm_halls"; "specialty_realm_1" World "realm_halls";
+    "realm_ground_2" World "realm_halls"; "specialty_realm_2" World "realm_halls";
+    "realm_ground_3" World "realm_halls"; "specialty_realm_3" World "realm_halls";
+    "realm_ground_4" World "realm_halls"; "specialty_realm_4" World "realm_halls";
+    "realm_ground_5" World "realm_halls"; "specialty_realm_5" World "realm_halls";
+    "realm_ground_6" World "realm_halls"; "specialty_realm_6" World "realm_halls";
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world"; "dirt" World "world";
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "wet_sponge" Interact "sponge";

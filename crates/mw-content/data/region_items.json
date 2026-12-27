@@ -155,42 +155,42 @@
   },
   {
    "key": "realm_ground_1",
-   "name": "秘境封印区地表（一）",
+   "name": "赤砂岩",
    "category": "block",
    "max_stack": 64,
    "color": 9075368
   },
   {
    "key": "realm_ground_2",
-   "name": "秘境封印区地表（二）",
+   "name": "霜脉岩",
    "category": "block",
    "max_stack": 64,
    "color": 8030888
   },
   {
    "key": "realm_ground_3",
-   "name": "秘境封印区地表（三）",
+   "name": "青岚岩",
    "category": "block",
    "max_stack": 64,
    "color": 8038538
   },
   {
    "key": "realm_ground_4",
-   "name": "秘境封印区地表（四）",
+   "name": "雷纹岩",
    "category": "block",
    "max_stack": 64,
    "color": 11051130
   },
   {
    "key": "realm_ground_5",
-   "name": "秘境封印区地表（五）",
+   "name": "暮辉岩",
    "category": "block",
    "max_stack": 64,
    "color": 11041402
   },
   {
    "key": "realm_ground_6",
-   "name": "秘境封印区地表（六）",
+   "name": "星髓岩",
    "category": "block",
    "max_stack": 64,
    "color": 8038568
@@ -253,42 +253,42 @@
   },
   {
    "key": "specialty_realm_1",
-   "name": "封印区特产（一）",
+   "name": "赤砂晶簇",
    "category": "block",
    "max_stack": 64,
    "color": 12624096
   },
   {
    "key": "specialty_realm_2",
-   "name": "封印区特产（二）",
+   "name": "霜脉晶簇",
    "category": "block",
    "max_stack": 64,
    "color": 10533088
   },
   {
    "key": "specialty_realm_3",
-   "name": "封印区特产（三）",
+   "name": "青岚晶簇",
    "category": "block",
    "max_stack": 64,
    "color": 10543288
   },
   {
    "key": "specialty_realm_4",
-   "name": "封印区特产（四）",
+   "name": "雷纹晶簇",
    "category": "block",
    "max_stack": 64,
    "color": 14735520
   },
   {
    "key": "specialty_realm_5",
-   "name": "封印区特产（五）",
+   "name": "暮辉晶簇",
    "category": "block",
    "max_stack": 64,
    "color": 14721184
   },
   {
    "key": "specialty_realm_6",
-   "name": "封印区特产（六）",
+   "name": "星髓晶簇",
    "category": "block",
    "max_stack": 64,
    "color": 10543328

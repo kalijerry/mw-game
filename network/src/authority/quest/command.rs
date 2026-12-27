@@ -31,6 +31,7 @@ pub(super) fn run(st: &mut AuthorityState, player: PlayerId, command: &Command) 
             st.quest.clock(),
         )
         .map_err(|e| anyhow!("quest command refused: {e:?}"))?;
+    super::realm::check_delivery(st, player, command, &next)?;
     let plain = |key: &str| ResKey::plain(key.to_owned());
     let mut ops: Vec<Op> = Vec::new();
     for (key, count) in &outcome.take {

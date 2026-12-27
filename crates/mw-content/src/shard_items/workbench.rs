@@ -13,6 +13,7 @@ mod logistics_part_recipes;
 mod magic_tool_recipes;
 mod orchard_recipes;
 mod pipe_recipes;
+mod realm;
 mod rotor_recipes;
 mod storage_recipes;
 mod suit_recipes;
@@ -41,6 +42,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         flower_recipes::flower_recipes(exists),
         acid_recipes::acid_recipes(exists),
         farm_module_recipes::farm_module_recipes(exists),
+        realm::recipes(exists),
     ]
     .concat()
 }
