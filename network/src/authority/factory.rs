@@ -214,3 +214,5 @@ mod vacuum_tests;
 mod vacuum_use_tests;
 #[cfg(test)]
 mod valve_tests;
+#[cfg(test)]
+mod wand_tests;
