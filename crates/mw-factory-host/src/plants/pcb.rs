@@ -113,6 +113,20 @@ pub(super) const PLANT: Plant = Plant {
             modules: &[Module::Control],
             ..STEP
         },
+        // 六档：图像检测用训练过的神经处理器，和五档检测台干同样的活，只要四分之一的电，
+        // 处理器要营养液养着。
+        Step {
+            block: "pcb_tester_neural",
+            inputs: &[("pcb_chipped", 4)],
+            fluids_in: &[("nutrient", 100)],
+            fluids_out: &[("spent_broth", 100)],
+            outputs: &[("control_board_t5", 8)],
+            ms: 4_000,
+            power: 10,
+            tier: 6,
+            modules: &[Module::Control],
+            ..STEP
+        },
         Step {
             block: "pcb_mounter_t5",
             inputs: &[("pcb_soldered", 4), ("ic_g2", 4), ("plate_titanium", 2)],

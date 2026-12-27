@@ -76,6 +76,29 @@ pub(super) const PLANT: Plant = Plant {
             modules: &[Module::Control, Module::Power, Module::Pump],
             ..STEP
         },
+        // 神经机架：训练成排产的处理器要一直供营养液、排废液，寿命到了换新的。算力和调度路数
+        // 由 `mw-mod-bioprocess` 按数据链路和供养回路算。
+        Step {
+            block: "dc_rack_neural",
+            inputs: &[("processor_schedule", 1)],
+            fluids_in: &[("nutrient", 4_000)],
+            fluids_out: &[("spent_broth", 4_000)],
+            ms: 720_000,
+            power: 40,
+            modules: &[Module::Control, Module::Power, Module::Pump],
+            ..STEP
+        },
+        // 预测维护机柜：柜里装着训练过的处理器提前发现故障苗头，一台服务器能多服役一倍。
+        Step {
+            block: "dc_rack_predictive",
+            inputs: &[("server_node", 1)],
+            fluids_in: &[("distilled_water", 8_000), ("nutrient", 500)],
+            fluids_out: &[("warm_water", 8_000)],
+            ms: 480_000,
+            power: 220,
+            modules: &[Module::Control, Module::Power, Module::Pump],
+            ..STEP
+        },
         // 蒸发掉的一成要从外面补。
         Step {
             block: "dc_tower_t6",
