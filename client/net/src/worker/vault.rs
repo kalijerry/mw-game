@@ -16,6 +16,9 @@ impl Worker {
         if self.connected {
             self.flush_vault_query().await;
         }
+        if self.connected {
+            self.flush_quests().await;
+        }
     }
 
     async fn flush_vault_query(&mut self) {
