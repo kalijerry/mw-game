@@ -154,11 +154,37 @@ pub fn draw_times(t: HostDrawTimes) {
     }
 }
 
+/// 只在探针开启时读累计值。流送的五个子阶段包含在整段更新里，不能重复计入总耗时。
+pub(crate) fn stream_start(game: &mw_play::VoxelGame) -> Option<mw_stream::StreamTimings> {
+    get().map(|_| game.stream_timings())
+}
+
+pub(crate) fn stream_end(game: &mw_play::VoxelGame, before: Option<mw_stream::StreamTimings>) {
+    let Some(t) = before else { return };
+    let Some(d) = get() else { return };
+    let s = game.stream_timings();
+    for (name, end, start) in [
+        ("update.streamer.plan", s.plan, t.plan),
+        ("update.streamer.collect", s.collect, t.collect),
+        ("update.streamer.insert", s.insert, t.insert),
+        ("update.streamer.light", s.light, t.light),
+        ("update.streamer.meshes", s.meshes, t.meshes),
+    ] {
+        d.hub
+            .add_span(name, end.saturating_sub(start).as_micros() as u64);
+    }
+}
+
 /// 游戏一步里各部分的耗时（`update.<部分>`），加上 `update.extras`：
 /// 一帧 `update` 总耗时里不在这些部分里的，如打开界面、手持物品的使用。
 pub fn step_times(parts: &[(&'static str, std::time::Duration)], total: std::time::Duration) {
     let Some(d) = get() else { return };
-    const NAMES: [(&str, &str); 20] = [
+    const NAMES: [(&str, &str); 25] = [
+        ("frozen", "update.frozen"),
+        ("vehicles", "update.vehicles"),
+        ("structures", "update.structures"),
+        ("rigs", "update.rigs"),
+        ("actors", "update.actors"),
         ("input", "update.input"),
         ("hunger", "update.hunger"),
         ("player", "update.player"),

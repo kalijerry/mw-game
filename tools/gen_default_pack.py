@@ -107,7 +107,7 @@ def registered_items():
 # Items that the content crates register in code or under another kind.
 MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot", "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide", "nickel_master_alloy", "superalloy_ingot", "wax_pattern", "ceramic_shell", "cast_blade", "gating_scrap", "turbine_blade",
               "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound", "gypsum",
-              "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "basalt_dust",
+              "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "quartz_crucible", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
               "works_link_card", "works_solver", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
               "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",
@@ -123,14 +123,14 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
               "clump_chart_a", "clump_chart_b", "clump_chart_c", "clump_chart_d", "survey_probe", "drill_bit_heavy", "vehicle_drone_used", "rocket_survey", "rocket_miner_a", "rocket_miner_b", "rocket_miner_c", "rocket_miner_d", "rocket_miner_a_heavy", "rocket_miner_b_heavy", "rocket_miner_c_heavy", "rocket_miner_d_heavy",
                "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
-              "server_node", "server_node_optical",
+              "server_node", "server_node_optical", "nano_catalyst_ni", "nano_catalyst_fe", "cnt_short_soot", "cnt_forest", "graphene_foil", "nanotube_short", "nanotube_long", "graphene_sheet", "conductive_filler", "nanotube_filament", "prepreg", "bagged_beam", "bagged_panel", "cured_beam", "cured_panel", "trimmed_beam", "trimmed_panel", "composite_beam", "composite_panel", "flawed_laminate", "composite_offcut", "chopped_fiber",
               "warp_seg_structure", "warp_seg_power", "warp_seg_control", "warp_seg_assembly", "medal_warp_gate",
               "tungsten_platinum_powder", "tungsten_platinum_green", "tungsten_platinum_billet", "tungsten_platinum_shell",
               "ceramic_green", "ceramic_substrate", "rotor_blank", "rotor_ground",
               "warp_truss", "warp_footing", "warp_ring_rail", "warp_window", "warp_bus", "warp_reserve", "warp_trickle", "warp_fuel_gland",
               "warp_logic", "warp_field_board", "warp_console", "warp_solver", "warp_aligner", "warp_rigger", "warp_hauler", "warp_pusher",
               "carbon_black", "anode_block", "anode_butt", "raw_rubber", "rubber_gasket", "tube_bulb", "tube_filament", "tube_unaged",
-              "washed_coal", "fireclay", "grog", "green_fireclay_brick", "green_silica_brick", "silica_brick", "magnesia", "magnesia_brick", "hot_coke", "sinter", "dried_fireclay_brick",
+              "optical_batch", "optical_blank", "ground_blank", "polishing_powder", "polish_slurry", "polished_flat", "fine_blank", "checked_flat", "lens_scrap", "film_hr_gas", "film_hr_crystal", "film_hr_diode", "film_split_gas", "film_split_crystal", "film_split_diode", "lens_ar", "litho_objective", "gas_tube", "ti_sapphire", "diode_chip", "resonator_gas", "resonator_crystal", "resonator_diode", "washed_coal", "fireclay", "grog", "green_fireclay_brick", "green_silica_brick", "silica_brick", "magnesia", "magnesia_brick", "hot_coke", "sinter", "dried_fireclay_brick",
               "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element", "lubricating_grease")
 # 铂族分离与稀土磁钢（单独追加，少和别的主题撞同一行）。
 MORE_ITEMS += ("anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium_residue", "powder_palladium", "powder_rhodium", "powder_iridium", "powder_osmium", "powder_ruthenium",

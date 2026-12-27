@@ -43,7 +43,13 @@ fn tank_caps_follow_tier_and_bad_arguments_fail() {
     assert_eq!(n(a.edit("fill", &["heat", "100"]).unwrap()), 64);
     let mut b = InfusionTable::place(&["2"]).unwrap();
     assert_eq!(n(b.edit("fill", &["heat", "300"]).unwrap()), 256);
-    assert!(InfusionTable::place(&["3"]).is_err());
+    assert!(InfusionTable::place(&["4"]).is_err());
+    let mut t = InfusionTable::place(&["3"]).unwrap();
+    t.edit("fill", &["heat", "20"]).unwrap();
+    t.edit("start", &["heat", "20"]).unwrap();
+    let mut t = InfusionTable::decode(&t.encode()).unwrap();
+    t.advance(0, 1000, 0);
+    assert!(t.view().done);
     assert!(InfusionTable::place(&[]).is_err());
     assert!(a.edit("start", &["rigid", "0"]).is_err());
     assert!(a.edit("start", &["rigid", "1", "rigid", "2"]).is_err());

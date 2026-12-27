@@ -168,6 +168,24 @@ impl Industry {
         .map_err(|e| format!("{cell:?} 设置被拒绝：{e:?}"))
     }
 
+    /// 节点上装着的实物件，再加这一格贴着的面件种类（`cover_push`、`cover_pump` 等），每件一项。
+    /// 任务书用它认新装的件。
+    pub fn mounted_parts(&self, cell: BlockPos) -> Vec<String> {
+        use mw_mod_logistics::site::CoverCfg as C;
+        let kind = |c: &C| match c {
+            C::Push { .. } => "cover_push",
+            C::Meter { .. } => "cover_meter",
+            C::Pump { .. } => "cover_pump",
+            C::Signal(_) => "cover_signal",
+            C::Switch(_) => "cover_switch",
+            C::Readout => "cover_readout",
+        };
+        let covers = self.covers.at(cell).map(|(_, c)| kind(c).to_owned());
+        let mut parts = self.installed_modules(cell);
+        parts.extend(covers);
+        parts
+    }
+
     /// 一格管件上现有的设置，用 [`Industry::configure`] 的文本编码，窗口用它回显。
     /// 入口过滤总在第一行；分拣名单每个设过的出口一行，按出口序号排序。
     pub fn config_of(&self, cell: BlockPos) -> Vec<String> {

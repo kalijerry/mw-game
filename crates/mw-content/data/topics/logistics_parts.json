@@ -1,0 +1,27 @@
+{
+  "names": {
+    "chest_t1": "一阶箱子",
+    "chest_t2": "二阶箱子",
+    "chest_t3": "三阶箱子",
+    "tank_t1": "一阶储罐",
+    "tank_t2": "二阶储罐",
+    "mass_tank_t0": "基础大储罐",
+    "mass_tank_t1": "一阶大储罐",
+    "mass_tank_t2": "二阶大储罐",
+    "mass_tank_t3": "三阶大储罐",
+    "mass_tank_t4": "四阶大储罐",
+    "mass_tank_t5": "五阶大储罐",
+    "mass_tank_t6": "六阶大储罐",
+    "mass_tank_t7": "七阶大储罐",
+    "pipe_filter": "过滤管",
+    "pipe_limiter": "限量管",
+    "pipe_extractor": "抽取管",
+    "hand_crank": "手摇柄",
+    "clockwork_box": "发条盒",
+    "small_driver": "小型动力机",
+    "transfer_node": "传输节点",
+    "pipe_fork": "分叉管",
+    "pipe_sorter": "分拣管",
+    "route_node": "调度节点"
+  }
+}

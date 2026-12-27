@@ -1,0 +1,74 @@
+//! 做流体配方：把机器和流体管摆成一行，每台身后单独接一列电，投料、等成品，做完整行拆走。
+//!
+//! 拆走是为了不让罐里剩下的流体堵住下一种做法，机器也能接着用在别的线上。
+//! 配方怎么连成一行见 [`chain`]，这里只管在世界里照着做。
+
+mod chain;
+mod run;
+
+use crate::bot::{Bot, Stuck};
+use crate::know::{How, Way};
+pub(crate) use chain::{runs, Catalog, Stage};
+use mw_items::{FluidRecipe, StationBook};
+use std::collections::BTreeMap;
+
+/// 一批最多做几次：再多，副产物会把没接管的罐装满。
+pub(crate) const MOST_RUNS: u32 = 4;
+/// 不用的取水机。
+const SHORE_PUMP: &str = "water_pump_t0";
+
+/// 这条配方要摆哪台机器：配方要的档位可能比工位名高。
+pub(crate) fn machine_of(book: &StationBook, r: &FluidRecipe) -> String {
+    book.worker(r).unwrap_or(&r.station).to_owned()
+}
+
+/// 这条做法是不是流体配方。
+pub(crate) fn is_fluid_way(w: &Way) -> bool {
+    matches!(&w.how, How::Machine(_, id) if id.starts_with("fluid:"))
+}
+
+impl Bot {
+    /// 做法里要先拿到手的固体料；流体由管线现送。
+    pub(crate) fn solid_inputs(&self, w: &Way) -> Vec<(String, u32)> {
+        let mut inputs = w.inputs.clone();
+        if is_fluid_way(w) {
+            inputs.retain(|(k, _)| self.items.id(k).is_some());
+        }
+        inputs
+    }
+
+    /// 照流体配方做 `lots` 次。
+    pub(crate) fn run_fluid(&mut self, w: &Way, lots: u32, depth: u32) -> Result<(), Stuck> {
+        let product = self.book.product(w).ok_or("不知道这条做法出什么")?;
+        let book = mw_play::station_book()?;
+        let line = {
+            let machine = |r: &FluidRecipe| machine_of(&book, r);
+            // 零档取水机要紧挨着天然水面，代玩不会找；改用抽地下水脉的。
+            let cost = |k: &str| match k {
+                SHORE_PUMP => f64::INFINITY,
+                _ => self.book.cost(k),
+            };
+            let catalog = Catalog {
+                fluids: book.fluids(),
+                machine: &machine,
+                cost: &cost,
+            };
+            catalog.line(&product, &w.inputs, &self.chasing)?
+        };
+        // 前面几级要投的料先备齐；最后一级的料由调用方备好了。
+        let counts = runs(&line, lots);
+        let mut upstream: BTreeMap<String, u32> = BTreeMap::new();
+        for (stage, n) in line.iter().zip(&counts).take(line.len() - 1) {
+            for (k, c) in &stage.items {
+                *upstream.entry(k.clone()).or_default() += c * n;
+            }
+        }
+        let upstream: Vec<_> = upstream.into_iter().collect();
+        self.supply(&upstream, 1, depth)?;
+        let done = self.lay_and_run(&line, &counts, w, depth);
+        for (k, n) in &upstream {
+            self.release(k, *n);
+        }
+        done
+    }
+}

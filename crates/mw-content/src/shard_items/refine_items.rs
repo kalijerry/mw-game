@@ -13,6 +13,7 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("magnesium_chloride", "氯化镁", 0xE6_E2_D6),
     ("raw_silicon", "工业硅", 0x6E_72_78),
     ("polysilicon", "多晶硅", 0x8E_98_A8),
+    ("quartz_crucible", "石英坩埚", 0xD8_DC_E4),
     ("chloride_residue", "氯化残渣", 0x8A_86_6A),
     // 七档机壳：包铂、压坯、烧结、精锻，再浸渗星际微粒。
     ("tungsten_platinum_powder", "铂包钨粉", 0x9C_9E_A8),

@@ -70,6 +70,8 @@ pub struct Catalog {
     pub spans: BTreeMap<BlockId, Span>,
     /// 废水一类的产物：厂里没有收它的出料口时直接排掉，不耽误设备；装了出料口就得接走。
     pub drains: BTreeSet<Res>,
+    /// 做长件的设备，值是 [`Catalog::devices`] 的下标；见 [`crate::lane`]。
+    pub long: BTreeSet<usize>,
 }
 
 impl Catalog {

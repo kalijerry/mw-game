@@ -42,6 +42,10 @@ fn equipment_and_returns_have_sources() {
         "decay_generator_t1",
     ] {
         assert!(items.id(key).is_some(), "{key}");
-        assert!(!book.of(key).is_empty(), "{key}");
+        // 能合成的看配方；来源表只列配方之外的来历。
+        let made = items
+            .id(key)
+            .is_some_and(|id| !recipes.makers(id).is_empty());
+        assert!(made || !book.of(key).is_empty(), "{key}");
     }
 }
