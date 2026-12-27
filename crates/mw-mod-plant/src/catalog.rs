@@ -83,6 +83,8 @@ pub struct Catalog {
     pub dusty: BTreeSet<usize>,
     /// 熔炼、热压这类热源工序。
     pub hot: BTreeSet<usize>,
+    /// 快洗工位按所用水质能达到的洁净度上限。
+    pub rinse_limits: BTreeMap<String, u8>,
 }
 
 impl Catalog {

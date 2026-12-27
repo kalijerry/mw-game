@@ -50,6 +50,7 @@ given! {
     "welded_member" Plant "welding"; "sound_plate" Plant "welding"; "pressure_weld" Plant "welding";
     "sound_pipe" Plant "welding";
     "am_injector" Plant "additive"; "am_exchanger" Plant "additive"; "am_joint_shell" Plant "additive";
+    "ion_spent" Plant "plant";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
     "power_scrap" Plant "power_burn_in";

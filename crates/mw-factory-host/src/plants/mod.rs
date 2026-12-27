@@ -1,8 +1,5 @@
 //! 各座工厂的对照表：每座工厂一个文件，只写数据；这里负责按名字装配。
-//!
-//! 加一座工厂：新建一个文件写出它的 [`Plant`]，再在 `list.rs` 的总表里加一行。
-//! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
-//! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
+//! 加一座工厂：新建一个文件写出它的 [`Plant`]，再在 `list.rs` 的总表里加一行。外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
 #[cfg(test)]
 mod acid_era_tests;
@@ -29,6 +26,7 @@ mod nano;
 mod nuclear;
 mod pack;
 mod pcb;
+mod precision;
 mod refinery;
 mod robot;
 mod rocket;
@@ -70,8 +68,7 @@ struct Plant {
     clean: u8,
     /// 其他厂房条件。
     needs: &'static [Need],
-    /// 工序。同一座工厂里前道的产物会自动留给后道。
-    /// 留空表示厂房只给里面的大型设备提供条件，不碰任何出入口。
+    /// 工序。同一座工厂里前道的产物会自动留给后道。留空表示厂房只给里面的大型设备提供条件，不碰任何出入口。
     steps: &'static [Step],
 }
 
@@ -157,6 +154,9 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 Zone::Heat => {
                     out.hot.insert(out.devices.len());
                 }
+            }
+            if let Some(limit) = precision::water_limit(step.block) {
+                out.rinse_limits.insert(step.block.into(), limit);
             }
             out.devices.push(DeviceSpec {
                 hall,

@@ -64,6 +64,12 @@ pub(super) fn push_extra_items(
         }
     }
     push_refine_items(items, shell_keys, is_known);
+    for row in super::chip_board_recipes::materials() {
+        let key = row["key"].as_str().unwrap_or_default();
+        if !is_known(key) && shell_keys.insert(key.to_owned()) {
+            items.push(row);
+        }
+    }
     electric_items::push_electric_items(items, shell_keys, is_known);
     well_items::push_well_items(items, shell_keys, is_known);
     catalytic_items::push_catalytic_items(items, shell_keys, is_known);
