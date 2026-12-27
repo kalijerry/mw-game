@@ -133,5 +133,8 @@
   "wax_oil",
   "tar_oil",
   "naphthalene_oil",
-  "biogas"
+  "biogas",
+  "uranyl_solution",
+  "uranium_chloride",
+  "enriched_uranium_chloride"
 ]
