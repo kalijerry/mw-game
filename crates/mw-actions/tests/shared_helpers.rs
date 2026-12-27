@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 
 #[test]
 fn shared_constants_and_mappings_match_contract() {
-    assert_eq!(LAST_POCKET_MOVE, 5);
+    assert_eq!(LAST_POCKET_MOVE, 6);
     assert_eq!(GRID_CLEAR_KIND, 7);
     assert_eq!(inv_kind(0), Some(InvKind::Click));
     assert_eq!(inv_kind(1), Some(InvKind::Drag));
@@ -27,7 +27,8 @@ fn shared_constants_and_mappings_match_contract() {
     assert_eq!(inv_kind(7), Some(InvKind::GridClear));
     assert_eq!(inv_kind(8), Some(InvKind::Place));
     assert_eq!(inv_kind(9), Some(InvKind::SwapHands));
-    assert_eq!(inv_kind(10), None);
+    assert_eq!(inv_kind(10), Some(InvKind::PackConfig));
+    assert_eq!(inv_kind(11), None);
 
     let p = [1, 2, 3];
     assert_eq!(face_neighbor(p, 0), Some([2, 2, 3]));

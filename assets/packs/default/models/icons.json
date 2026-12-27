@@ -5779,6 +5779,30 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:pack_up_compact",
+      "texture": "item/pack_up_compact"
+    },
+    {
+      "key": "base:pack_up_deposit",
+      "texture": "item/pack_up_deposit"
+    },
+    {
+      "key": "base:pack_up_feed",
+      "texture": "item/pack_up_feed"
+    },
+    {
+      "key": "base:pack_up_magnet",
+      "texture": "item/pack_up_magnet"
+    },
+    {
+      "key": "base:pack_up_pickup",
+      "texture": "item/pack_up_pickup"
+    },
+    {
+      "key": "base:pack_up_refill",
+      "texture": "item/pack_up_refill"
+    },
+    {
       "key": "base:pack_workbench",
       "texture": "item/parcel"
     },

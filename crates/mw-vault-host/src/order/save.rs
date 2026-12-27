@@ -67,6 +67,7 @@ impl Orders {
         }
         let mut out = Self {
             next_id: u64::from_le_bytes(number(&mut rest)?),
+            finished: Vec::new(),
             list: Vec::new(),
         };
         for _ in 0..u32::from_le_bytes(number(&mut rest)?) {
