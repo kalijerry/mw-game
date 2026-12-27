@@ -25,6 +25,15 @@ fn in_window(center: [Coord; 3], key: [Coord; 3]) -> bool {
     (0..3).all(|i| (-SPAN[i] / 2..SPAN[i] / 2).contains(&delta(key[i], center[i])))
 }
 
+/// 窗口里的全部区块。视距再大也只有这么多，不必去翻全部已加载的。
+fn window(center: [Coord; 3]) -> impl Iterator<Item = [Coord; 3]> {
+    let axis = move |i: usize| {
+        let half = Coord::from(SPAN[i] / 2);
+        (-half..half).map(move |d| center[i] + d)
+    };
+    axis(0).flat_map(move |x| axis(1).flat_map(move |y| axis(2).map(move |z| [x, y, z])))
+}
+
 struct State {
     /// 写进的是哪一张网格。渲染器换了新的就要从头写。
     serial: u64,
@@ -75,9 +84,9 @@ impl State {
 
     /// 已加载但还没进网格的都排上队，离相机近的先读。
     fn queue_loaded(&mut self, grid: &mut GridWriter<'_>, game: &VoxelGame) {
-        for c in game.loaded_chunks() {
-            let key = [c.x, c.y, c.z];
-            if !self.resident.contains(&key) {
+        for key in window(self.center) {
+            let [x, y, z] = key;
+            if !self.resident.contains(&key) && game.is_chunk_loaded(ChunkPos { x, y, z }) {
                 self.queue(grid, game, key);
             }
         }
@@ -170,6 +179,15 @@ pub fn busy() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_window_lists_exactly_the_chunks_inside_it() {
+        for center in [[3, -1, 40], [6_250_000_000, 0, -6_250_000_000]] {
+            let listed: BTreeSet<_> = window(center).collect();
+            assert_eq!(listed.len(), 16 * 8 * 16);
+            assert!(listed.iter().all(|&key| in_window(center, key)));
+        }
+    }
 
     #[test]
     fn chunks_in_the_window_never_share_a_slot() {
