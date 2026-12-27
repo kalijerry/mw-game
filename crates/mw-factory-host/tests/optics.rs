@@ -5,8 +5,8 @@ use mw_factory_host::FactoryState;
 use mw_machine::ItemIo;
 use mw_mod_logistics::site::Containers;
 use mw_save::{SaveError, StateStore};
-use std::collections::BTreeMap;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use std::collections::BTreeMap;
 
 #[derive(Default)]
 struct Mem(BTreeMap<String, Vec<u8>>);

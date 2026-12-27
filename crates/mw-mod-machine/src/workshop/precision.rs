@@ -37,8 +37,8 @@ impl Precision {
         for mode in &mut recipe.modes {
             mode.power = mode.power * u64::from(beam.power_pct) / 100;
         }
-        let Some((nominal, &scrap)) = (recipe.outputs.first())
-            .and_then(|&(item, n)| Some((n, self.1.get(&item)?)))
+        let Some((nominal, &scrap)) =
+            (recipe.outputs.first()).and_then(|&(item, n)| Some((n, self.1.get(&item)?)))
         else {
             return recipe;
         };

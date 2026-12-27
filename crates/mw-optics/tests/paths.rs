@@ -34,7 +34,10 @@ fn a_mirror_turns_the_beam_and_costs_a_tenth() {
         (at(3, 0), Element::Mirror(Band::Gas, Heading::South)),
         (at(3, 4), Element::Station(Job::Cut)),
     ]);
-    assert_eq!(l.solve(&open).stations[&at(3, 4)], lit(Band::Gas, 1080, 100));
+    assert_eq!(
+        l.solve(&open).stations[&at(3, 4)],
+        lit(Band::Gas, 1080, 100)
+    );
 }
 
 #[test]
@@ -45,7 +48,8 @@ fn a_wall_or_the_wrong_mirror_leaves_the_station_dark() {
     ]);
     let wall = |c: Cell| c == at(2, 0);
     assert_eq!(l.solve(&wall).stations[&at(5, 0)], Verdict::Dark);
-    l.elements.insert(at(2, 0), Element::Mirror(Band::Diode, EAST));
+    l.elements
+        .insert(at(2, 0), Element::Mirror(Band::Diode, EAST));
     assert_eq!(l.solve(&open).stations[&at(5, 0)], Verdict::Dark);
 }
 

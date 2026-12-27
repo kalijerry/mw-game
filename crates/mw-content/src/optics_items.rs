@@ -16,12 +16,20 @@ const MACHINES: [Entry; 18] = [
     (
         "lens_grinder",
         "铣磨机",
-        &[("plate_steel", 8), ("gear_steel", 4), ("control_board_t5", 1)],
+        &[
+            ("plate_steel", 8),
+            ("gear_steel", 4),
+            ("control_board_t5", 1),
+        ],
     ),
     (
         "lens_polisher",
         "抛光机",
-        &[("plate_steel", 8), ("gear_steel", 4), ("control_board_t5", 1)],
+        &[
+            ("plate_steel", 8),
+            ("gear_steel", 4),
+            ("control_board_t5", 1),
+        ],
     ),
     (
         "coating_chamber",
@@ -36,12 +44,20 @@ const MACHINES: [Entry; 18] = [
     (
         "laser_cutter",
         "激光切割台",
-        &[("plate_steel", 16), ("gear_titanium", 4), ("control_board_t5", 2)],
+        &[
+            ("plate_steel", 16),
+            ("gear_titanium", 4),
+            ("control_board_t5", 2),
+        ],
     ),
     (
         "laser_welder",
         "激光焊接台",
-        &[("plate_steel", 12), ("gear_titanium", 4), ("control_board_t5", 2)],
+        &[
+            ("plate_steel", 12),
+            ("gear_titanium", 4),
+            ("control_board_t5", 2),
+        ],
     ),
     (
         "laser_marker",
@@ -51,17 +67,29 @@ const MACHINES: [Entry; 18] = [
     (
         "gas_laser",
         "气体激光器",
-        &[("resonator_gas", 1), ("plate_titanium", 16), ("control_board_t5", 4)],
+        &[
+            ("resonator_gas", 1),
+            ("plate_titanium", 16),
+            ("control_board_t5", 4),
+        ],
     ),
     (
         "crystal_laser",
         "晶体激光器",
-        &[("resonator_crystal", 1), ("plate_titanium", 8), ("control_board_t5", 3)],
+        &[
+            ("resonator_crystal", 1),
+            ("plate_titanium", 8),
+            ("control_board_t5", 3),
+        ],
     ),
     (
         "diode_laser",
         "半导体激光器",
-        &[("resonator_diode", 1), ("plate_aluminum", 4), ("control_board_t5", 1)],
+        &[
+            ("resonator_diode", 1),
+            ("plate_aluminum", 4),
+            ("control_board_t5", 1),
+        ],
     ),
     (
         "mirror_gas",
@@ -147,12 +175,20 @@ const USES: [Use; 7] = [
     (
         "resonator_crystal",
         ("resonator_crystal", 1),
-        &[("ti_sapphire", 1), ("film_hr_crystal", 1), ("film_split_crystal", 1)],
+        &[
+            ("ti_sapphire", 1),
+            ("film_hr_crystal", 1),
+            ("film_split_crystal", 1),
+        ],
     ),
     (
         "resonator_diode",
         ("resonator_diode", 1),
-        &[("diode_chip", 4), ("film_hr_diode", 1), ("film_split_diode", 1)],
+        &[
+            ("diode_chip", 4),
+            ("film_hr_diode", 1),
+            ("film_split_diode", 1),
+        ],
     ),
     (
         "litho_objective",
