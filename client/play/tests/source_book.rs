@@ -107,3 +107,23 @@ fn infusion_products_are_listed() {
         assert!(listed, "{} 查不到注谐来源（缺料会让它不登记）", r.id);
     }
 }
+
+#[cfg(feature = "factory")]
+#[test]
+fn circuit_prize_requires_a_board_and_a_working_circuit() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    let sources = book.of("vault_pedestal");
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0].way, Way::Interact);
+    for key in [
+        "vault_board_circuit",
+        "vault_board_border",
+        "vault_source",
+        "vault_wire_straight",
+        "vault_lamp",
+    ] {
+        assert!(sources[0].needs.iter().any(|need| need == key));
+        assert!(!recipes.makers(items.id(key).unwrap()).is_empty());
+    }
+}

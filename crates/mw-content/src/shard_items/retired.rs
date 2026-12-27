@@ -189,6 +189,40 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
     UNBUILT.contains(&key)
 }
 
+// 实际奖励袋、成就走经济系统的玩家记录。任务书已有提交与观察入口。
+// 没有交互的房间标记和设备只保留旧世界的方块编号。
+pub(crate) const VAULT_LEGACY: &[&str] = &[
+    "exchange_machine",
+    "notice_board",
+    "pattern_chest",
+    "quest_observe_station",
+    "quest_submit_station",
+    "reward_bag_boost",
+    "reward_bag_t1",
+    "reward_bag_t2",
+    "reward_bag_t3",
+    "reward_bag_t4",
+    "trophy_challenge_low_energy",
+    "trophy_challenge_no_area_builder",
+    "trophy_drill_max",
+    "trophy_first_blueprint",
+    "trophy_first_elite",
+    "trophy_first_hover",
+    "trophy_first_structure",
+    "trophy_first_vault",
+    "trophy_output_record",
+    "trophy_shield_block",
+    "trophy_tier_t1",
+    "trophy_tier_t2",
+    "trophy_tier_t3",
+    "trophy_tier_t4",
+    "trophy_tier_t5",
+    "trophy_tier_t6",
+    "vault_room_circuit",
+    "vault_room_sequence",
+    "vault_room_sweep",
+];
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
@@ -200,6 +234,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(POWER)
             .chain(DUPLICATES)
             .chain(UNBUILT)
+            .chain(VAULT_LEGACY)
             .map(|key| (*key).to_owned()),
     )
 }
@@ -217,6 +252,7 @@ pub(super) fn is_retired(key: &str) -> bool {
         || POWER.contains(&key)
         || DUPLICATES.contains(&key)
         || UNBUILT.contains(&key)
+        || VAULT_LEGACY.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

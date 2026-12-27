@@ -22,8 +22,9 @@ const STEEL: [Coord; 3] = [1, 1, 2];
 /// 出生点旁一格：开着的推拉门，玩家走进门洞后关不上。
 const UNDERFOOT: [Coord; 3] = [0, 1, 1];
 const CRACKED: [Coord; 3] = [2, 2, 2];
-/// 电路板标记在 (1,1,2)，第 0 行从 z=3、第 0 列从 x=2 起。
+/// 电路板标记在 (1,1,3)，第 0 行从 z=4、第 0 列从 x=2 起。
 const BOARD: [Coord; 3] = [1, 1, 2 + 1];
+const FRAME: [Coord; 3] = [2, 1, 3];
 const SOURCE: [Coord; 3] = [2, 1, 4];
 const WIRE: [Coord; 3] = [3, 1, 4];
 const LAMP: [Coord; 3] = [4, 1, 4];
@@ -43,6 +44,8 @@ fn make_save(dir: &Path) -> Result<Registry> {
         "base:door_sliding_open",
         "base:vault_wall_cracked",
         "base:vault_board_circuit",
+        "base:vault_board_border",
+        "base:vault_pedestal",
         "base:vault_source",
         "base:vault_wire_straight",
         "base:vault_wire_straight_r1",
@@ -82,6 +85,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
     put(UNDERFOOT, "base:door_sliding_open");
     put(CRACKED, "base:vault_wall_cracked");
     put(BOARD, "base:vault_board_circuit");
+    put(FRAME, "base:vault_board_border");
     put(SOURCE, "base:vault_source");
     put(WIRE, "base:vault_wire_straight");
     put(LAMP, "base:vault_lamp");
@@ -143,6 +147,7 @@ async fn the_server_toggles_rotates_and_chisels_only_with_its_own_conditions() -
     assert_eq!(on_disk(CRACKED)?, "base:vault_wall_cracked");
     assert_eq!(on_disk(WIRE)?, "base:vault_wire_straight_r1");
     assert_eq!(on_disk(LAMP)?, "base:vault_lamp_lit");
+    assert_eq!(on_disk(FRAME)?, "base:vault_pedestal");
 
     // 拿到木镐后凿开。
     c.submit_server_command(Mode::Tcp, OpId(7), "/give wooden_pick")

@@ -13,6 +13,7 @@ given! {
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world";
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "wet_sponge" Interact "sponge";
+    "vault_pedestal" Interact "vault_circuit";
     "ingot_steel" Plant "steelworks";
     "medal_warp_gate" Interact "warp_gate";
     "leach_residue" Plant "culture_vat";
