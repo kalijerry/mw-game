@@ -4,6 +4,9 @@
 //! （项目主人 2026-12-24 同意删除重复项，物流件按 #4868 删）。
 //! 分片数据和作物代号（`base:crop_*`）照旧给规则库读。
 
+mod biome;
+use biome::BIOME;
+
 /// 作物条目：玩家拿到和种下的是种子与收获物。
 const CROPS: &[&str] = &[
     "wheat",
@@ -50,7 +53,14 @@ const CROPS: &[&str] = &[
 ];
 
 /// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
-const OTHERS: &[&str] = &["tool_wrench", "tool_sword", "tool_sickle", "blueprint"];
+const OTHERS: &[&str] = &[
+    "tool_wrench",
+    "tool_sword",
+    "tool_sickle",
+    "blueprint",
+    // 没有对应机制的通用热锭：小冶炼炉按矿种出热铁锭、热铜锭（#4876）。
+    "hot_ingot",
+];
 
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
 /// 单品库升级件（单品库没有方块）、只放大数字的箱罐升级件，和没有去处的半成品。
@@ -213,6 +223,33 @@ const UNBUILT: &[&str] = &[
     "canister_copper",
     "fluorescent_tube",
     "fluorescent_panel",
+    // 建材载具单（#4874）：这些只登记了名字，没有接进游戏的规则。
+    "relief_table",
+    "safe",
+    "mailbox",
+    "door_lock",
+    "armor_stand",
+    "bridge_arm",
+    "ignition_port",
+    "gate_segment",
+    "door_gate_controller",
+    "phase_frame",
+    "frame_slope",
+    "frame_inner_corner",
+    "frame_outer_corner",
+    "frame_slab",
+    "frame_stair",
+    "frame_layer",
+];
+
+/// 魔法线里重复或没有规则可接的（#4894 #4890）：缓冲、水行、踏阶和缝纫台的改装件做的是同一件事；
+/// 游戏没有负重上限，负重基料和药剂无处生效。
+const MAGIC: &[&str] = &[
+    "module_cushion",
+    "module_gill",
+    "module_step",
+    "brew_base_carry",
+    "potion_carry",
 ];
 
 /// 键在 [`UNBUILT`] 里：连方块形态也不登记。
@@ -229,9 +266,11 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(TOOLING)
             .chain(BIO)
             .chain(POWER)
+            .chain(BIOME)
             .chain(FARM)
             .chain(DUPLICATES)
             .chain(UNBUILT)
+            .chain(MAGIC)
             .map(|key| (*key).to_owned()),
     )
 }
@@ -247,9 +286,11 @@ pub(super) fn is_retired(key: &str) -> bool {
         || TOOLING.contains(&key)
         || BIO.contains(&key)
         || POWER.contains(&key)
+        || BIOME.contains(&key)
         || FARM.contains(&key)
         || DUPLICATES.contains(&key)
         || UNBUILT.contains(&key)
+        || MAGIC.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

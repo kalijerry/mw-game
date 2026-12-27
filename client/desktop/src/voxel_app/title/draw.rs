@@ -23,6 +23,18 @@ impl TitleScene {
         let mut bg_mode = TitleBackgroundMode::StaticFallback;
 
         let full = ctx.run_ui(raw, |root| {
+            if let Some(room) = &mut self.fitting {
+                let closed = room.show(root, storage::save_outfit);
+                let ime = !closed && root.ctx().egui_wants_keyboard_input();
+                if self.ime != ime {
+                    self.shell.window.set_ime_allowed(ime);
+                    self.ime = ime;
+                }
+                if closed {
+                    self.fitting = None;
+                }
+                return;
+            }
             let c = root.ctx();
             let rect = c.content_rect();
             let points = (rect.width(), rect.height());
@@ -41,6 +53,9 @@ impl TitleScene {
                 .into_iter()
                 .chain(std::mem::take(&mut pad_events))
             {
+                if self.fitting.is_some() {
+                    break;
+                }
                 let was_listening = self.title.listening_key();
                 let previous_backend = self.title.settings().graphics_backend;
                 let actions = self.title.event(&ev);
@@ -77,6 +92,9 @@ impl TitleScene {
                         TitleAction::Continue => launch = Some(Launch::Continue),
                         TitleAction::OpenWorld { slug } => launch = self.open_world(&slug),
                         join @ TitleAction::ConnectServer { .. } => launch = self.join(join),
+                        TitleAction::FittingRoom => {
+                            self.fitting = Some(crate::fitting::Window::enter());
+                        }
                         TitleAction::PerfTest => {
                             self.save_title_settings();
                             launch = Some(Launch::Perf);

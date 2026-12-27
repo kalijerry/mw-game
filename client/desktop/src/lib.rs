@@ -20,6 +20,7 @@ mod dual_bench;
 mod extensions;
 mod far_view;
 mod fast_raster;
+pub mod fitting;
 #[cfg(feature = "factory")]
 mod frame_bench;
 mod gameui;

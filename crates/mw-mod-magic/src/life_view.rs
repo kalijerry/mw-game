@@ -14,10 +14,19 @@ const INPUT_CAP: u32 = 16;
 pub struct CoreView {
     /// 档位。
     pub tier: u8,
+    /// 已装宝珠等级，零为未安装。
+    pub orb: u8,
+    /// 本轮已取水并支付生质。
+    pub irrigating: bool,
+    /// 本轮吸附目标箱子相对核心的偏移。
+    pub collector: Option<[mw_runtime::Coord; 3]>,
+    /// 照明装置可用的火把。
+    pub torches: u8,
     /// 储量毫升。
     pub ml: u32,
     /// 储量上限。
     pub cap_ml: u32,
+    pub(crate) room: u32,
     /// 灌注速度（毫升每秒）。
     pub speed: u32,
     /// 台上的原料与件数。
@@ -30,7 +39,7 @@ pub struct CoreView {
 
 impl Needs for CoreView {
     fn need(&self) -> Option<(String, u32)> {
-        let room = self.cap_ml.saturating_sub(self.ml);
+        let room = self.room;
         (room > 0).then(|| (LIFE_KIND.to_owned(), room))
     }
 }
@@ -50,6 +59,16 @@ impl Stocked for CoreView {
     }
 
     fn accepts(&self, item: &str) -> u64 {
+        if let Some(tier) = crate::life_area::orb(item) {
+            return u64::from(tier > self.orb);
+        }
+        if item == "torch" && self.tier > 1 {
+            let pending = self
+                .requests
+                .iter()
+                .any(|r| matches!(r,WorldRequest::Write{block,..} if block=="base:torch_floor"));
+            return u64::from(64u8.saturating_sub(self.torches + u8::from(pending)));
+        }
         if !LIFE_RECIPES.iter().any(|r| r.1 == item) {
             return 0;
         }

@@ -1,0 +1,504 @@
+{
+ "chapters": [
+  {
+   "id": "machine:alloy",
+   "title": {
+    "zh": "单晶叶片",
+    "en": "Turbine blades"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "turbine_blade",
+   "order": 72
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:alloy_foundry",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "备镍开线",
+    "en": "Stock nickel"
+   },
+   "desc": {
+    "zh": "叶片线吃得最多的是镍，先交一批。熔炼要六档以上的铸造厂，单独起一座，别和钨线抢工位。",
+    "en": "The blade line eats mostly nickel, so hand in a batch first. It needs a tier 6 foundry of its own so it does not fight the tungsten line."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ingot_nickel",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_nickel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:alloy_master",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "镍基母合金",
+    "en": "Nickel master alloy"
+   },
+   "desc": {
+    "zh": "镍为主，添钨和钛，氮气保护下一次配成一炉。钨线的产量要分一部分给它。",
+    "en": "Mostly nickel with tungsten and titanium, melted under nitrogen. Set aside part of the tungsten line for it."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:alloy_foundry"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "nickel_master_alloy",
+     "count": 18
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_tungsten",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:alloy_stock",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "母合金备料",
+    "en": "Master alloy stock"
+   },
+   "desc": {
+    "zh": "后面每步都从母合金开始，先压一批库存，叶片线才不会断料。",
+    "en": "Every later step starts here, so bank a batch before opening the blade line."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:alloy_master"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "nickel_master_alloy",
+     "count": 72
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_titanium",
+     "count": 16
+    },
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "machine:alloy_ingot",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "保护气重熔",
+    "en": "Remelt under gas"
+   },
+   "desc": {
+    "zh": "母合金再熔一次去掉气孔，出来的锭才能浇叶片。氮气用量是配料时的三倍。",
+    "en": "A second melt under nitrogen removes pores before casting. It takes three times the gas of the first melt."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "machine:alloy_master"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "superalloy_ingot",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_nickel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:alloy_wax",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "叶片蜡模",
+    "en": "Wax patterns"
+   },
+   "desc": {
+    "zh": "叶片形状先做成蜡模。树脂在世界里用刮刀采，送进化工控制器压型。",
+    "en": "The blade shape starts as a wax pattern, pressed in a chemical controller from resin scraped in the world."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:alloy_foundry"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "wax_pattern",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resin",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:alloy_resin",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "树脂供料",
+    "en": "Resin supply"
+   },
+   "desc": {
+    "zh": "蜡模每件要两份树脂，可定期交一批备用。",
+    "en": "Each pattern takes two resin. Hand in a batch now and then."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "machine:alloy_wax"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "resin",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "alumina",
+     "count": 16
+    },
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "optional": true,
+   "repeat_ms": 7200000
+  },
+  {
+   "id": "machine:alloy_shell",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "陶瓷型壳",
+    "en": "Ceramic shells"
+   },
+   "desc": {
+    "zh": "蜡模挂上氧化铝浆烧硬，蜡化掉，剩下能扛住金属液的壳。氧化铝要和铝线分。",
+    "en": "Coat a pattern in alumina slurry and fire it. The shell that remains can take molten metal. Share alumina with the aluminium line."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:alloy_wax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "ceramic_shell",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "alumina",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:alloy_solidify",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "定向凝固",
+    "en": "Directional solidification"
+   },
+   "desc": {
+    "zh": "锭浇进型壳，从一端水冷，晶粒顺着叶片长。一炉二十秒，是全线最慢的一步。",
+    "en": "Pour into the shell and chill from one end so the grain runs along the blade. It is the slowest step of the line."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "machine:alloy_ingot",
+    "machine:alloy_shell"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cast_blade",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ceramic_shell",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:alloy_scrap",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "浇冒口回炉",
+    "en": "Recycle the gating"
+   },
+   "desc": {
+    "zh": "每浇一片叶坯切下一份浇冒口。三份回炉出两锭，接一条回料线能省母合金。",
+    "en": "Each casting leaves gating scrap. Three remelt into two ingots, so loop it back and save master alloy."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:alloy_solidify"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "gating_scrap",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "superalloy_ingot",
+     "count": 8
+    },
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ]
+  },
+  {
+   "id": "machine:alloy_casters",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "重熔和凝固分开",
+    "en": "Split the furnaces"
+   },
+   "desc": {
+    "zh": "凝固占着炉子时，重熔和涂层只能排队。再起一座专做凝固，攒够一批叶坯。",
+    "en": "While solidification holds the furnace, everything else waits. Give it a foundry of its own and bank a batch of castings."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "requires": [
+    "machine:alloy_solidify"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cast_blade",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "superalloy_ingot",
+     "count": 12
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "machine:alloy_coat",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "热障涂层",
+    "en": "Thermal barrier coating"
+   },
+   "desc": {
+    "zh": "叶坯喷一层氧化铝，扛得住更热的蒸汽。八件一批，五档铸造厂会喷坏一件，六档才满产。喷好的才能装机。",
+    "en": "A sprayed alumina layer lets the blade take hotter steam. Coat eight at a time. A tier 5 foundry spoils one; tier 6 spoils none."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "machine:alloy_solidify"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "turbine_blade",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "alumina",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:alloy_rotor",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "高温合金叶轮",
+    "en": "Superalloy rotor"
+   },
+   "desc": {
+    "zh": "四片叶片围住一个难熔合金叶轮。流量和寿命都是上一档的两倍。",
+    "en": "Four blades around a refractory rotor. Twice the flow and twice the life of the one before."
+   },
+   "pos": [
+    10,
+    1
+   ],
+   "requires": [
+    "machine:alloy_coat"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "turbine_rotor_superalloy",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "turbine_blade",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:alloy_turbine",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "给汽轮机换装",
+    "en": "Refit a turbine"
+   },
+   "desc": {
+    "zh": "新叶轮要吃到 3,200 的流量才划算，先把锅炉和进汽口补够，再放进汽轮机控制器。",
+    "en": "The new rotor pays off at 3,200 flow, so add boilers and inlets first, then fit it in the turbine controller."
+   },
+   "pos": [
+    12,
+    1
+   ],
+   "requires": [
+    "machine:alloy_rotor"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "turbine_controller_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 32
+    },
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "id": "machine:alloy_spares",
+   "chapter": "machine:alloy",
+   "title": {
+    "zh": "备用叶轮",
+    "en": "Spare rotors"
+   },
+   "desc": {
+    "zh": "叶轮会磨损，寿命到头前备好下一套，换装时电网不掉。",
+    "en": "Rotors wear out. Keep the next one ready so the grid does not dip at the swap."
+   },
+   "pos": [
+    12,
+    2
+   ],
+   "requires": [
+    "machine:alloy_rotor"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "turbine_blade",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "superalloy_ingot",
+     "count": 16
+    },
+    {
+     "type": "xp",
+     "amount": 120
+    }
+   ],
+   "optional": true,
+   "repeat_ms": 14400000
+  }
+ ]
+}

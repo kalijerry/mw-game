@@ -134,6 +134,8 @@ impl Play {
             | UiAction::OrderStart { .. }
             | UiAction::OrderCancel { .. }
             | UiAction::DriveEject { .. }
+            | UiAction::DrivePriority { .. }
+            | UiAction::DrivePartition { .. }
             | UiAction::DriveInsert { .. }
             | UiAction::CabinetClick { .. } => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),

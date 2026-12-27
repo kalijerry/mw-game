@@ -35,9 +35,29 @@ impl FactoryHost {
         server: &mut mw_mod_containers::Containers,
     ) -> Result<bool> {
         self.bind_locks(&server.locks);
-        let returned = self.sync_world_with(snap, revs, server);
-        let dt = now_ms.saturating_sub(self.last_ms);
-        self.last_ms = self.last_ms.max(now_ms);
+        let mut changed = self.sync_world_with(snap, revs, server);
+        let mut remaining = now_ms.saturating_sub(self.last_ms);
+        // 同一份出货可能已有后续的漏斗扣货日志。每拍只让库网看到当时的库存。
+        // 补算只覆盖库网保留的拍数和末尾不足一拍的一段，不按停服时长逐刻循环。
+        loop {
+            let (dt, port_dt) = self.vault_port_step(remaining);
+            self.last_ms += dt;
+            changed |= self.advance_chests(dt, port_dt, server)?;
+            remaining -= dt;
+            if remaining == 0 {
+                return Ok(changed);
+            }
+            // 导入口可能刚动过箱子，让下一段物品管看到实际余量。
+            changed |= self.lend_chests(server, |_| ()).1;
+        }
+    }
+
+    fn advance_chests(
+        &mut self,
+        dt: u64,
+        port_dt: u64,
+        server: &mut mw_mod_containers::Containers,
+    ) -> Result<bool> {
         self.state
             .advance(dt)
             .map_err(|e| anyhow!("factory advance {e}"))?;
@@ -54,8 +74,8 @@ impl FactoryHost {
             self.queue_return(pos, item, count);
         }
         // 在箱子写回之后搬，免得被工厂的旧内容盖掉。
-        let moved = self.tick_vault_ports(dt, server);
-        Ok(returned || back.touched || cooked || moved)
+        let moved = self.tick_vault_ports(port_dt, server);
+        Ok(back.touched || cooked || moved)
     }
 
     /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。不借箱子，测试用。

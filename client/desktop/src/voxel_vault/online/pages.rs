@@ -21,6 +21,8 @@ fn disks(game: &VoxelGame, page: &RemotePage) -> Option<Vec<Option<DriveDisk>>> 
             used: d.used,
             cap: d.cap,
             fluid: d.fluid,
+            priority: d.priority,
+            partition: d.partition,
         })
     };
     Some(list.iter().map(|d| d.as_ref().and_then(disk)).collect())
@@ -225,6 +227,8 @@ impl VoxelUi {
                 None
             }
             UiAction::DriveEject { slot } => Some(GearOp::RackEject { bay: *slot as u8 }),
+            UiAction::DrivePriority { slot } => Some(GearOp::DiskPriority { bay: *slot as u8 }),
+            UiAction::DrivePartition { slot } => Some(GearOp::DiskPartition { bay: *slot as u8 }),
             UiAction::DriveInsert { slot } => held.map(|h| GearOp::RackInsert {
                 slot: h,
                 bay: *slot as u8,

@@ -130,11 +130,25 @@ fn lamp_light(block: f32) -> vec3<f32> {
     return vec3(0.72, 0.38, 0.155) * vec3(near, near * mix(0.75, 1., near), near * mix(0.5, 1., near));
 }
 
+// 与 top/sky.wgsl 的 golden、dusk_beam 相同，只是手挨着镜头，压暗得少一些。
+fn golden() -> f32 {
+    return (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w * (1. - day.cloud.w) * smoothstep(0.5, 0.95, day.blush.g);
+}
+const DUSK_WHITE = vec3(1.30, 0.94, 0.66);
+const DUSK_CALM = 0.48;
+const DUSK_DIM = 0.85;
+fn dusk_beam(light: vec3<f32>) -> vec3<f32> {
+    let grey = luma(light) * DUSK_WHITE;
+    // 天边开始烧红时本来就该是橙红的，只在干净的金色傍晚拉回来。
+    let clean = golden() * golden();
+    return mix(light, mix(light, grey, DUSK_CALM) * DUSK_DIM, clean);
+}
+
 // 最高档：天光球谐、主光、灯光，与世界同一套量。
 fn lit_top(tex: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     let sky = hand.light.x;
     var light = sky_on(n) * sky * sky + lamp_light(hand.light.y) + vec3(0.0011, 0.0014, 0.0020);
-    light += day.main_light.rgb * sunward(n) * smoothstep(0.35, 0.95, sky) * hand.light.z;
+    light += dusk_beam(day.main_light.rgb) * sunward(n) * smoothstep(0.35, 0.95, sky) * hand.light.z;
     return pow(tex, vec3(2.2)) * light;
 }
 

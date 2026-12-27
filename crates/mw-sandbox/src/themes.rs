@@ -34,6 +34,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "enchant"
     "mainline"
     "omni"
+    "specialty"
     "swords"
     "hoes"
     "wooden_shield"
@@ -42,6 +43,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "anvil"
     "pack_upgrades"
     "hammers"
+    "preserve"
     "ruins"
 };
 
@@ -65,6 +67,14 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
         ]),
         "ruins" => Some(&["ruin_trace", "ruin_pattern"]),
         "hammers" => Some(&["copper_hammer", "iron_hammer"]),
+        "preserve" => Some(&[
+            "smoked_meat",
+            "salted_meat",
+            "salted_fish",
+            "smoked_fish",
+            "dried_berry",
+            "dried_mushroom",
+        ]),
         _ => None,
     }
 }
