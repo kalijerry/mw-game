@@ -38,6 +38,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "compute_unit",
         // 硝化中间体：化工控制器按流体配方产出。
         "nitro_compound",
+        // 远行燃料的氧化剂：化工控制器按流体配方产出。
+        "oxidizer",
         // 纯碱：化工控制器脱碳的副产（玻璃厂另有整套做法）。
         "soda_ash",
         // 钛、硅提纯链的中间料：只由流体配方产出，整条链另见 refining_chain。
@@ -64,6 +66,14 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "cast_blade",
         "gating_scrap",
         "turbine_blade",
+        // 光模块线的中间料。
+        "fiber_preform",
+        "optical_fiber",
+        "waveguide_blank",
+        "waveguide_chip",
+        "laser_source",
+        "optical_module",
+        "optical_scrap",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
         "bucket_hydrogen",
         "bucket_oxygen",
