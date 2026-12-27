@@ -8487,6 +8487,38 @@
       "texture": "item/rail_booster"
     },
     {
+      "key": "base:rail_loco_diesel",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_loco_electric",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_loco_steam",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_wagon_bulk",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_wagon_cold",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_wagon_container",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_wagon_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rail_wagon_tank",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:rare_earth_concentrate",
       "texture": "item/iron_dust"
     },
