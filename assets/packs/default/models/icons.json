@@ -5711,6 +5711,10 @@
       "texture": "item/ore_gold"
     },
     {
+      "key": "base:ore_iridium",
+      "texture": "item/ore_iridium"
+    },
+    {
       "key": "base:ore_lead",
       "texture": "item/ore_lead"
     },
@@ -5721,6 +5725,10 @@
     {
       "key": "base:ore_sulfur",
       "texture": "item/ore_sulfur"
+    },
+    {
+      "key": "base:ore_titanium",
+      "texture": "item/ore_titanium"
     },
     {
       "key": "base:ore_tungsten",

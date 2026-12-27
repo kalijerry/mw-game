@@ -15,14 +15,17 @@ pub const VAULT_RAW: &str = "vault_ore_resonite vault_ore_resonite_charged";
 /// 远外域矿石：须先造出远行舱并抵达 `base:far`（见 `mw-voyage::far_world`）。
 pub const FAR_RAW: &str = "ore_tungsten";
 
+/// 近外域和深外域矿石：须先坐对应舱级的远行舱抵达。
+pub const OUTER_RAW: &str = "ore_silver ore_titanium ore_iridium";
+
 /// 终局站点产物：由微粒收集器产出，不走常规配方表。
 pub const SITE_RAW: &str = "stellar_particle";
 
 /// 世界里直接挖得到、砍得到的全部原料；另有 `stellar_particle`，由微粒收集器产出、不走配方表。
 /// 分阶段门禁测试请改用 [`HOME_RAW`] / [`VAULT_RAW`] / [`FAR_RAW`] / [`SITE_RAW`] 配合 [`reachable_from`]。
 pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                       nickel_ore quartz ore_sulfur ore_tungsten clay grass ore_bauxite limestone \
-                       vault_ore_resonite vault_ore_resonite_charged \
+                       nickel_ore quartz ore_sulfur ore_tungsten ore_silver ore_titanium ore_iridium \
+                       clay grass ore_bauxite limestone vault_ore_resonite vault_ore_resonite_charged \
                        flower_red flower_blue bloom_gold bloom_white stellar_particle";
 
 /// 从 [`RAW`] 和水出发，连同流体配方能拿到的全部物品键。
