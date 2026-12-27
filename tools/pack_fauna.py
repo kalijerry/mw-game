@@ -39,16 +39,24 @@ def tiles(record):
 
 
 def write_names(out):
-    """Writes `play.fauna.*` lines into the pack's language tables."""
+    """Writes `play.fauna.*` lines: keys already in the main table stay there, new ones go to lang/<locale>/fauna.txt."""
     for lang, field in LANGS.items():
         path = Path(out) / "lang" / f"{lang}.txt"
         if not path.exists():
             continue
         wanted = {f"play.fauna.{r['key']}": r[field] for r in records()}
         lines = path.read_text(encoding="utf-8").split("\n")
+        here = {line.split("=")[0].strip() for line in lines if line.startswith("play.fauna.")}
         at = next((i for i, line in enumerate(lines) if line.startswith("play.fauna.")), None)
         kept = [line for line in lines if not line.startswith("play.fauna.")]
         if at is None:
             at = len(kept) - 1
-        kept[at:at] = [f"{key} = {name}" for key, name in wanted.items()]
+        kept[at:at] = [f"{key} = {name}" for key, name in wanted.items() if key in here]
         path.write_text("\n".join(kept), encoding="utf-8")
+        extra = "".join(f"{key} = {name}\n" for key, name in wanted.items() if key not in here)
+        topic = path.parent / lang / "fauna.txt"
+        if extra:
+            topic.parent.mkdir(exist_ok=True)
+            topic.write_text(extra, encoding="utf-8", newline="\n")
+        else:
+            topic.unlink(missing_ok=True)
