@@ -1323,6 +1323,10 @@
       "texture": "item/bulk_core"
     },
     {
+      "key": "base:bushing_hv",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:butter",
       "texture": "item/parcel"
     },
@@ -4235,6 +4239,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:drill_g1",
+      "texture": "item/drill_g1"
+    },
+    {
+      "key": "base:drill_g2",
+      "texture": "item/drill_g2"
+    },
+    {
       "key": "base:drive_belt",
       "texture": "item/parcel"
     },
@@ -5435,6 +5447,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:grinder_g1",
+      "texture": "item/grinder_g1"
+    },
+    {
+      "key": "base:grinder_g2",
+      "texture": "item/grinder_g2"
+    },
+    {
       "key": "base:grinding_ball",
       "texture": "item/parcel"
     },
@@ -6145,6 +6165,10 @@
     {
       "key": "base:insulation_stock",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:insulator_hv",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:inverter_cabinet",
@@ -6869,6 +6893,14 @@
     {
       "key": "base:milk",
       "texture": "item/milk"
+    },
+    {
+      "key": "base:mill_g1",
+      "texture": "item/mill_g1"
+    },
+    {
+      "key": "base:mill_g2",
+      "texture": "item/mill_g2"
     },
     {
       "key": "base:milled_bed",
@@ -8585,6 +8617,30 @@
     {
       "key": "base:polysilicon",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:porcelain_body",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:porcelain_dry",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:porcelain_fired",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:porcelain_glazed",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:porcelain_green",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:porcelain_scrap",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:potion_bottle",

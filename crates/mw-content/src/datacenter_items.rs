@@ -3,11 +3,13 @@
 use crate::whole_machines::{parts, parts_t6, Entry, Good, Topic};
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 11] = [
+const MACHINES: [Entry; 13] = [
     ("plant_terminal_data", "数据中心终端", &parts(16, 8, 6)),
     ("dc_bench_t5", "服务器装配台", &parts(24, 8, 4)),
     ("dc_bench_t6", "高速服务器装配台", &parts_t6(24, 8, 4)),
     ("dc_burnin_t5", "整机老化架", &parts(24, 8, 4)),
+    ("dc_bench_sched", "调度机装配台", &parts(16, 8, 4)),
+    ("dc_rack_sched", "调度机柜", &parts(16, 2, 1)),
     ("dc_rack_t6", "服务器机柜", &parts_t6(16, 2, 1)),
     ("dc_bench_optical", "光模块装配台", &parts_t6(24, 8, 8)),
     ("dc_rack_optical", "光互连机柜", &parts_t6(16, 8, 8)),
@@ -18,8 +20,9 @@ const MACHINES: [Entry; 11] = [
 ];
 
 /// 厂内流转的料：编号、名字、颜色。
-const GOODS: [Good; 2] = [
+const GOODS: [Good; 3] = [
     ("server_node", "服务器", 0x3a_4a_58),
+    ("server_node_sched", "调度型服务器", 0x4a_5a_3a),
     ("server_node_optical", "光互连服务器", 0x2e_6a_74),
 ];
 

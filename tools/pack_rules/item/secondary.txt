@@ -1,0 +1,2 @@
+magnet_scrap | lump steel
+board_ash | dust amber
