@@ -21,7 +21,8 @@ pub(super) fn run_attack(
         None => match super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd) {
             super::pack_wire::actor_hooks::ActorHook::Done(done) => done,
             super::pack_wire::actor_hooks::ActorHook::Continue(tx) => {
-                let done = super::husbandry::hunt::run(st, ticket, who, cmd)
+                let done = super::husbandry::sample::run(st, ticket, who, cmd)
+                    .or_else(|| super::husbandry::hunt::run(st, ticket, who, cmd))
                     .unwrap_or_else(|| super::combat::attack::run(st, ticket, who, cmd));
                 if done.is_ok() {
                     if let Some(tx) = tx {

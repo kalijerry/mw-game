@@ -171,6 +171,45 @@ async fn dormant_husbandry_domain_survives_a_server_without_the_pack() -> Result
 }
 
 #[tokio::test]
+async fn a_sampling_needle_takes_an_archive_and_leaves_the_animal_alive() -> Result<()> {
+    let (group, ids) = actors_at(1, [1_500, 1_000, 500]);
+    let r = rig(
+        Saved {
+            actors: group,
+            // 采样针随工业分片登记，要装齐内置包。
+            hive: true,
+            ..Saved::default()
+        },
+        false,
+    )
+    .await?;
+    r.give("tool_sampling_needle", 1).await?;
+    r.select(0).await?;
+    let attack = mw_network::authority::AuthorityCommand::Attack {
+        actor_id: ids[0],
+        seen: None,
+        at_ms: 0,
+    };
+    r.cmd(attack.clone()).await?;
+    let (_, alive, count) = r.saved()?;
+    assert_eq!((alive, count("raw_meat")), (1, 0));
+    assert_eq!(count("tool_sampling_needle"), 0);
+    let archives = [
+        "archive_bird",
+        "archive_hoofed",
+        "archive_predator",
+        "archive_shore",
+        "archive_beast",
+    ];
+    assert_eq!(archives.iter().map(|k| count(k)).sum::<u32>(), 1);
+    // 针用完以后同一下就是打猎。
+    r.cmd(attack).await?;
+    let (_, alive, count) = r.saved()?;
+    assert_eq!((alive, count("raw_meat")), (0, 2));
+    Ok(())
+}
+
+#[tokio::test]
 async fn hunting_a_wild_animal_gives_raw_meat_and_removes_it() -> Result<()> {
     let (group, ids) = actors_at(1, [1_500, 1_000, 500]);
     let r = rig(
