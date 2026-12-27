@@ -20,6 +20,12 @@ fn state() -> AuthorityState {
     let host = FactoryHost::open(&registry(), items, &recipes, 1, None, 0).unwrap();
     let mut st = host_state_with(Some(host), &[("base:route_node", POS)]);
     st.sync_factory().unwrap();
+    // 网页装不了模块，请求台先装好。
+    let host = st.factory.as_mut().unwrap();
+    host.state
+        .industry
+        .configure(POS, "route:add:desk")
+        .unwrap();
     st.grants.grant_command(PLAYER, CommandPerm::Web);
     st.grants
         .grant([7; 32], PLAYER, 1, ChunkPos::new(0, 0, 0))
@@ -76,7 +82,6 @@ fn a_command_resent_after_a_restart_is_answered_from_the_journal() {
     let (journal, save) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let mut before = state();
     before.handoff = Some(HandoffLog::open(journal.path()).unwrap());
-    run(&mut before, &order(1), "route:add:desk");
     run(&mut before, &order(2), "route:order:copper_dust:4");
 
     // 重启：新状态重放日志。网关目录是空的，模拟回执还没来得及写盘就崩溃。

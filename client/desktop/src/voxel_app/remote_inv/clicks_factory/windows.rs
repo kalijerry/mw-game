@@ -67,6 +67,8 @@ fn clicks_route_window_changes_setting_and_persists_after_reopen() {
     rig.set_block(node, "base:route_node");
     rig.beats(5);
 
+    // 模块要有实物才装得上。
+    rig.hold("route_mod_desk", 1);
     rig.empty_hand();
     rig.use_block(node);
     rig.until("打开调度窗口", |r| {
