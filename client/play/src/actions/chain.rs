@@ -2,7 +2,7 @@
 
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use mw_actions::chain::{chains, select, ChainRules};
+use mw_actions::chain::{chains, extra_wear, select, ChainRules};
 use mw_player::{FrameInput, Hit};
 use mw_world::{can_harvest, BlockPos, BlockRegistry};
 
@@ -40,9 +40,14 @@ impl VoxelGame {
         self.chain.preview
     }
 
-    /// 规则开着且按着键：挖掘要按连锁发给服务端。
-    pub(crate) fn chaining(&self) -> bool {
-        self.chain.held && self.chain.rules.enabled
+    /// 手上这件东西实际生效的连锁规则。
+    fn chain_rules(&self, survival: Option<&Survival<'_>>) -> ChainRules {
+        self.chain.rules.holding(held_name(survival))
+    }
+
+    /// 按着键，且版本开了连锁或手上是连锁工具：挖掘要按连锁发给服务端。
+    pub(crate) fn chaining(&self, survival: Option<&Survival<'_>>) -> bool {
+        self.chain.held && self.chain_rules(survival).enabled
     }
 
     /// 按服务端同一套选格在本机数一遍。领地和编辑权本机不知道，可能数多。
@@ -53,7 +58,7 @@ impl VoxelGame {
         survival: Option<&Survival<'_>>,
     ) {
         self.chain.preview = self
-            .chaining()
+            .chaining(survival)
             .then(|| self.count_chain(target?, input, survival))
             .flatten();
     }
@@ -71,22 +76,32 @@ impl VoxelGame {
             return None;
         }
         let own = survival.filter(|s| s.mode == Mode::Survival);
-        let mut max = self.chain.rules.extra_limit();
+        let rules = self.chain_rules(survival);
+        let mut max = rules.extra_limit();
         if let Some(s) = own {
             if !can_harvest(self.registry.harvest(kind), input.held_tool) {
                 return Some(1);
             }
             let hunger = self.hunger_view();
-            let fed = self.chain.rules.fed_cells(hunger.bar, hunger.saturation, 0);
+            let fed = rules.fed_cells(hunger.bar, hunger.saturation, 0);
             // 工具每格扣一点；点中那格先扣，剩下的才够带别的。
             let worn = s.inv.held().and_then(|h| {
                 s.items.get(h.item).tool?;
                 s.items.tool_durability(h)
             });
-            let tool = worn.map_or(max, |(left, _)| left.saturating_sub(1) as usize);
+            // 每格扣 `cost`，剩 1 点也能挖完最后一格。
+            let cost = 1 + extra_wear(held_name(survival));
+            let tool = worn.map_or(max, |(left, _)| {
+                left.saturating_sub(cost).div_ceil(cost) as usize
+            });
             max = max.min(fed).min(tool);
         }
         let cells = select(origin, max, |c| at(c) == Some(kind));
         u32::try_from(cells.len() + 1).ok()
     }
+}
+
+fn held_name<'a>(survival: Option<&'a Survival<'_>>) -> Option<&'a str> {
+    let s = survival?;
+    s.inv.held().map(|h| s.items.get(h.item).key.as_str())
 }

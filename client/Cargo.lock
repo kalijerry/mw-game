@@ -1819,6 +1819,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-enchant",
+ "mw-gear",
  "mw-items",
  "mw-mod-containers",
  "mw-mod-diet",

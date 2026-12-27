@@ -55,6 +55,7 @@ mod net_bench;
 mod net_bench_codec;
 mod net_codec;
 pub mod net_lab;
+mod net_link;
 mod net_pipe;
 mod net_port;
 mod net_tank;
