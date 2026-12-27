@@ -1,0 +1,41 @@
+iso_target_press 1 2 1
+#
+
+#
+
+iso_core_channel 1 3 1
+#
+
+#
+
+#
+
+iso_beam_target 1 2 1
+#
+
+#
+
+iso_pool 1 1 1
+#
+
+iso_hot_cell 1 2 1
+#
+
+#
+
+iso_hot_cell_heavy 1 3 1
+#
+
+#
+
+#
+
+iso_manipulator 1 2 1
+#
+
+#
+
+iso_dispenser 1 2 1
+#
+
+#

@@ -18,6 +18,7 @@ mw-quantum = { path = "crates/mw-quantum" }
 mw-mod-quantum = { path = "crates/mw-mod-quantum" }
 mw-mod-dense = { path = "crates/mw-mod-dense" }
 mw-antimatter = { path = "crates/mw-antimatter" }
+mw-mine = { path = "crates/mw-mine" }
 mw-mod-antimatter = { path = "crates/mw-mod-antimatter" }
 mw-relay = { path = "crates/mw-relay" }
 mw-behavior = { path = "crates/mw-behavior" }

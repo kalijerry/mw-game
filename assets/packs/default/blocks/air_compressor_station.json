@@ -1,0 +1,12 @@
+{
+  "base:air_compressor_station": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top",
+      "front": "tech_hull_machine_fan_slate",
+      "side": "tech_hull_machine_fan_slate",
+      "up": "tech_hull_top"
+    },
+    "model": "faces"
+  }
+}

@@ -1,0 +1,16 @@
+ui.site.value.contract_name_era_electric = 区域电网
+ui.site.value.contract_name_era_info = 晶圆厂投产
+ui.site.value.contract_name_era_smart = 轨道站扩建
+ui.site.value.contract_name_era_plan_info_print = 加印信息图纸
+ui.site.value.contract_name_era_plan_smart_print = 加印智能图纸
+ui.site.value.contract_name_era_plan_beyond_print = 加印超越图纸
+ui.site.value.contract_spec_steel_tube = 钢结构
+ui.site.contract.insulators = 绝缘子
+ui.site.contract.towers = 铁塔件
+ui.site.contract.chips = 二代芯片
+ui.site.contract.masks = 掩模组
+ui.site.contract.boards = 板卡
+ui.site.contract.cabins = 舱段
+ui.site.contract.rockets = 运载火箭
+ui.site.contract.expansion = 扩展舱
+ui.site.contract.blueprint = 纸和炭墨

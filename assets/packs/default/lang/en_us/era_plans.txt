@@ -1,0 +1,16 @@
+ui.site.value.contract_name_era_electric = Regional grid
+ui.site.value.contract_name_era_info = Wafer fab start-up
+ui.site.value.contract_name_era_smart = Orbital station expansion
+ui.site.value.contract_name_era_plan_info_print = Reprint information plan
+ui.site.value.contract_name_era_plan_smart_print = Reprint smart plan
+ui.site.value.contract_name_era_plan_beyond_print = Reprint beyond plan
+ui.site.value.contract_spec_steel_tube = Steel towers
+ui.site.contract.insulators = Insulators
+ui.site.contract.towers = Tower parts
+ui.site.contract.chips = Second-generation chips
+ui.site.contract.masks = Mask set
+ui.site.contract.boards = Boards
+ui.site.contract.cabins = Station cabins
+ui.site.contract.rockets = Launch rockets
+ui.site.contract.expansion = Expansion cabins
+ui.site.contract.blueprint = Paper and carbon ink

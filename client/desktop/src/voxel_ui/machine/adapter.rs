@@ -1,17 +1,19 @@
 //! 联机机器窗口的适配：把服务端的 [`MachineWindow`] 摆成格子，并算出画完后的差额。
 
 mod look;
+mod size;
 
 use super::generator::layout as generator_layout;
 use look::{readout, readout_layout, tone};
 use mw_items::{Inventory, ItemId, ItemRegistry};
-use mw_machine_ui::{fill, layout, recipe_pick, totals, IN_SLOTS, OUT_SLOTS};
+use mw_machine_ui::{fill, recipe_pick, sized_layout, totals, IN_SLOTS, OUT_SLOTS};
 use mw_play::window_text::{meter_lines, outage_lines, pumped_lines, status_text};
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
 use mw_ui::machine::{MachineModel, MachineSpec, Tone};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
+pub(super) use size::Cells;
 use std::collections::BTreeMap;
 mod deltas;
 
@@ -54,6 +56,8 @@ pub(super) struct Adapter {
     spec: MachineSpec,
     pub(super) slots: Inventory,
     pub(super) shape: Shape,
+    /// 摆了几个输入格和输出格。
+    pub(super) cells: Cells,
     fuels: Vec<ItemId>,
     status: String,
     tone: Tone,
@@ -62,6 +66,8 @@ pub(super) struct Adapter {
     /// 断电记录仪的逐条文字。
     rows: Vec<String>,
     gauges: [(u64, u64); 2],
+    /// 各液槽的现量与容量，排在进度和供电之后。
+    tank_levels: Vec<(u64, u64)>,
     /// 摆进格子的输入与输出，用来算这一帧的差额。
     shown_in: BTreeMap<u32, u32>,
     shown_out: BTreeMap<u32, u32>,
@@ -86,6 +92,16 @@ fn ids(items: &ItemRegistry, stacks: &[(String, u32)]) -> Vec<(u32, u32)> {
 
 impl Adapter {
     pub(super) fn new(items: &ItemRegistry, win: &MachineWindow, name: &str) -> Self {
+        Self::with_cells(items, win, name, Cells::of(items, win))
+    }
+
+    /// 按指定的格数摆：窗口开着时格位不能变。
+    pub(super) fn with_cells(
+        items: &ItemRegistry,
+        win: &MachineWindow,
+        name: &str,
+        cells: Cells,
+    ) -> Self {
         let shape = shape(win);
         let item_name = |key: &str| {
             items
@@ -94,7 +110,16 @@ impl Adapter {
         };
         // 进度条已经画出进度，状态行只说运转、停摆或闲置的原因。
         let mut status = status_text(win, &item_name);
-        let mut slots = Inventory::new(IN_SLOTS + OUT_SLOTS);
+        // 只有加工机器按用到的格数摆，其余形态照旧。
+        let cells = match shape {
+            Shape::Machine => cells,
+            _ => Cells {
+                inputs: IN_SLOTS,
+                outputs: OUT_SLOTS,
+            },
+        };
+        let mut slots = Inventory::new(cells.inputs + cells.outputs);
+        let mut tank_levels = Vec::new();
         let mut lines = outage_lines(win);
         lines.extend(pumped_lines(win));
         lines.extend(meter_lines(win));
@@ -104,17 +129,17 @@ impl Adapter {
                 (spec, BTreeMap::new(), BTreeMap::new(), Vec::new(), gauges)
             }
             (Shape::Machine, _) | (_, None) => {
-                let shown_in = fill(items, &mut slots, 0..IN_SLOTS, ids(items, &win.inputs));
-                let shown_out = fill(
-                    items,
-                    &mut slots,
-                    IN_SLOTS..IN_SLOTS + OUT_SLOTS,
-                    ids(items, &win.outputs),
-                );
+                let (ins, outs) = (cells.inputs, cells.outputs);
+                let shown_in = fill(items, &mut slots, 0..ins, ids(items, &win.inputs));
+                let range = ins..ins + outs;
+                let shown_out = fill(items, &mut slots, range, ids(items, &win.outputs));
                 let (cur, total) = win.progress;
                 let power = u64::from(win.state == WindowState::Running);
                 let gauges = [(cur, total.max(1)), (power, 1)];
-                (layout(name), shown_in, shown_out, Vec::new(), gauges)
+                let tanks = size::tank_cells(win);
+                tank_levels = size::levels(win);
+                let spec = sized_layout(name, ins, outs, &tanks);
+                (spec, shown_in, shown_out, Vec::new(), gauges)
             }
             (Shape::Fuel, Some(g)) => {
                 let fuels = g
@@ -170,6 +195,8 @@ impl Adapter {
             spec,
             slots,
             shape,
+            cells,
+            tank_levels,
             fuels,
             status,
             tone: tone(win),

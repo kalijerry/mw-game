@@ -17,6 +17,7 @@ const ANCHOR: &str = "tether_anchor_t6";
 const SEGMENT: &str = "tether_segment";
 const CLIMBER: &str = "tether_climber";
 const STATION: &str = "tether_station";
+const CORE: &str = "tether_core";
 const PODS: [(&str, Pod); 2] = [
     ("tether_pod_power", Pod::Power),
     ("tether_pod_water", Pod::Water),
@@ -36,6 +37,7 @@ struct Items {
     segment: Option<u32>,
     climber: Option<u32>,
     station: Option<u32>,
+    core: Option<u32>,
     pods: [Option<u32>; 2],
 }
 
@@ -86,6 +88,14 @@ impl AnchorIo for Slots<'_> {
         self.holds(anchor, self.items.station)
     }
 
+    fn take_core(&mut self, anchor: BlockPos) -> bool {
+        self.take_one(anchor, self.items.core)
+    }
+
+    fn has_core(&mut self, anchor: BlockPos) -> bool {
+        self.holds(anchor, self.items.core)
+    }
+
     fn take_pod(&mut self, anchor: BlockPos) -> Option<Pod> {
         let pods = self.items.pods;
         let mut found = PODS.iter().zip(pods);
@@ -115,6 +125,7 @@ impl Tether {
                     segment: id(SEGMENT),
                     climber: id(CLIMBER),
                     station: id(STATION),
+                    core: id(CORE),
                     pods: PODS.map(|(key, _)| id(key)),
                 }
             },
@@ -133,6 +144,7 @@ impl Tether {
             add(ids.segment, g.segments);
             add(ids.climber, u32::from(g.climbers));
             add(ids.station, u32::from(g.stations));
+            add(ids.core, u32::from(g.core));
             for (&(_, pod), id) in PODS.iter().zip(ids.pods) {
                 let lost = g.pods.iter().filter(|p| **p == Some(pod)).count();
                 add(id, lost as u32);

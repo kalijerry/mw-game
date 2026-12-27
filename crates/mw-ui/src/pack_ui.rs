@@ -121,7 +121,8 @@ impl UiScope {
         let mut filtered = RecipeRegistry::default();
         for recipe in recipes.all() {
             if allowed.contains(&recipe.station) {
-                let _ = filtered.add(recipe.clone());
+                let extra = recipes.extras(&recipe.id).to_vec();
+                let _ = filtered.add_with_extras(recipe.clone(), extra);
             }
         }
         ScopedRecipes::Owned(Box::new(filtered))

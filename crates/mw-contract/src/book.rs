@@ -93,6 +93,9 @@ pub struct Contract {
     pub id: String,
     /// 大小。
     pub kind: Kind,
+    /// 时代工程：末期给下一时代的工艺图纸，必须是区域项目，任何分项都不能换购。
+    #[serde(default)]
+    pub era: bool,
     /// 要先办完哪几张（区域权限）。
     #[serde(default)]
     pub requires: Vec<String>,
@@ -137,6 +140,10 @@ fn check(c: &Contract, seen: &BTreeSet<&str>) -> Result<(), String> {
     }
     if c.phases.is_empty() {
         return Err(format!("{id} 没有分期"));
+    }
+    let swappable = |p: &Phase| p.lots.iter().any(|l| !l.swap.is_empty());
+    if c.era && (c.kind != Kind::Project || c.phases.iter().any(swappable)) {
+        return Err(format!("{id}：时代工程要分期建，且不能换购"));
     }
     for phase in &c.phases {
         if c.site.is_some() != (phase.crates > 0) || c.site.is_none() && !phase.build.is_empty() {

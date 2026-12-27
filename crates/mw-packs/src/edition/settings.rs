@@ -24,6 +24,8 @@ pub struct Rules {
     pub flat_busbars: bool,
     /// 油井不接集油站、不配注水站也不减产，见 `mw_fluidfield::gathering`。
     pub free_gathering: bool,
+    /// 矿井不分层限产、不用房柱法，深部只在垫了充填料时挖。
+    pub simple_mining: bool,
 }
 
 pub(super) const LIGHT_JSON: &str = include_str!("../../data/editions/light/edition.json");

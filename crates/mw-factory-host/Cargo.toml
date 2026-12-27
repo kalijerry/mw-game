@@ -48,6 +48,7 @@ mw-mod-dense.workspace = true
 mw-mod-quantum.workspace = true
 mw-mod-bioprocess = { path = "../mw-mod-bioprocess" }
 mw-mod-contract = { path = "../mw-mod-contract" }
+mw-mod-utility = { path = "../mw-mod-utility" }
 mw-mod-highbay = { path = "../mw-mod-highbay" }
 mw-mod-tether = { path = "../mw-mod-tether" }
 mw-plant-hall = { path = "../mw-plant-hall" }

@@ -48,6 +48,7 @@ pub fn flows(edition: Edition) -> Vec<Flow> {
             .map(|s| (key(s.item), s.count))
             .collect();
         let mut outputs = vec![(key(r.output.item), r.output.count)];
+        outputs.extend(recipes.extras(&r.id).iter().map(|s| (key(s.item), s.count)));
         let side = extra.iter().filter(|(id, ..)| id == &r.id);
         outputs.extend(side.map(|(_, k, n)| (k.clone(), *n)));
         all.push(Flow {

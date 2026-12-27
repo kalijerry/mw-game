@@ -1,0 +1,2 @@
+ui.site.act.print_switchyard_hall = 图纸：开关与铁塔车间
+ui.source.switchyard = 开关与铁塔车间

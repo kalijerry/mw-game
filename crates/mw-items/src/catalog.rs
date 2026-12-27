@@ -111,7 +111,8 @@ impl Catalog {
         }
         let mut recipes = RecipeRegistry::default();
         for entry in self.recipes {
-            recipes.add(recipe_data::build(&items, entry)?)?;
+            let (recipe, extra) = recipe_data::build_with_extras(&items, entry)?;
+            recipes.add_with_extras(recipe, extra)?;
         }
         Ok((items, recipes))
     }

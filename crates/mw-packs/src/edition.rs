@@ -79,6 +79,10 @@ const LIGHT_RECIPES: &[Overrides] = &[
         "endgame",
         include_str!("../data/editions/light/recipes/station.json"),
     ),
+    (
+        "machine",
+        include_str!("../data/editions/light/recipes/eras.json"),
+    ),
 ];
 
 /// 空岛版在轻量版差异之后再打的差异，按顺序应用。

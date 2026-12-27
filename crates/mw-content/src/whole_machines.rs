@@ -33,6 +33,7 @@ const TOPICS: &[Topic] = &[
     crate::display_items::TOPIC,
     crate::disposal_items::TOPIC,
     crate::extraction_items::TOPIC,
+    crate::instrument_items::TOPIC,
     crate::gate_items::TOPIC,
     crate::gather_items::TOPIC,
     crate::giant_items::TOPIC,
@@ -43,6 +44,7 @@ const TOPICS: &[Topic] = &[
     crate::server_items::TOPIC,
     crate::orbit_station_items::TOPIC,
     crate::orbital_items::TOPIC,
+    crate::park_items::TOPIC,
     crate::orbital_works_items::TOPIC,
     crate::photovoltaic_items::TOPIC,
     crate::press_line_items::TOPIC,
@@ -64,6 +66,7 @@ const TOPICS: &[Topic] = &[
     crate::waterworks_items::TOPIC,
     crate::welding_items::TOPIC,
     crate::gridworks_items::TOPIC,
+    crate::switchyard_items::TOPIC,
     crate::board_items::TOPIC,
 ];
 

@@ -34,7 +34,8 @@ pub(super) fn row(key: &str, value: &SiteValue) -> String {
         SiteValue::Text(t) if key == "lab_milestones" => steps(t),
         SiteValue::Text(t) => essences(t),
         SiteValue::Key(k) => tr(&format!("ui.site.value.{k}")),
-        SiteValue::Item(k) | SiteValue::Fluid(k) => k.clone(),
+        SiteValue::Item(k) => k.clone(),
+        SiteValue::Fluid(k) => tr(&format!("play.fluid.{k}")),
     };
     let named = |prefix: &str, line: &str| {
         let id = key.strip_prefix(prefix)?;
@@ -47,6 +48,10 @@ pub(super) fn row(key: &str, value: &SiteValue) -> String {
             "ui.site.row.contract_lot",
             &[("name", &name), ("v", &value)],
         );
+    }
+    if let Some(fluid) = key.strip_prefix("park_ledger.") {
+        let name = tr(&format!("play.fluid.{fluid}"));
+        return tr_args("ui.site.row.park_ledger", &[("name", &name), ("v", &value)]);
     }
     named("research.", "ui.site.row.research")
         .or_else(|| named("research_state.", "ui.site.row.research_state"))

@@ -74,14 +74,15 @@ pub struct RecipeRegistry {
     made: HashMap<ItemId, Vec<usize>>,
     used: HashMap<ItemId, Vec<usize>>,
     stations: HashMap<String, Vec<usize>>,
+    extras: HashMap<String, Vec<ItemStack>>,
 }
 
 impl RecipeRegistry {
     /// 解析配方表并逐条登记；标识重复时报错。
     pub fn from_json(items: &ItemRegistry, text: &str) -> Result<Self, DataError> {
         let mut reg = Self::default();
-        for recipe in recipe_data::parse(items, text)? {
-            reg.add(recipe)?;
+        for (recipe, extra) in recipe_data::parse_with_extras(items, text)? {
+            reg.add_with_extras(recipe, extra)?;
         }
         Ok(reg)
     }
@@ -105,6 +106,25 @@ impl RecipeRegistry {
         }
         self.recipes.push(recipe);
         Ok(())
+    }
+
+    /// 登记一条带固定副产物的配方。
+    pub fn add_with_extras(
+        &mut self,
+        recipe: Recipe,
+        extra: Vec<ItemStack>,
+    ) -> Result<(), DataError> {
+        let id = recipe.id.clone();
+        self.add(recipe)?;
+        if !extra.is_empty() {
+            self.extras.insert(id, extra);
+        }
+        Ok(())
+    }
+
+    /// 主产物之外固定一起出的东西；没有为空。[`Self::makers`] 只按主产物反查。
+    pub fn extras(&self, id: &str) -> &[ItemStack] {
+        self.extras.get(id).map_or(&[], Vec::as_slice)
     }
 
     /// 全部配方，按登记顺序。

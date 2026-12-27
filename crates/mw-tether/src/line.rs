@@ -20,6 +20,19 @@ pub enum Supply {
     Core,
 }
 
+impl Supply {
+    /// 一趟的（取电，回送），按“吨乘段数的理想能耗”的千分之几。
+    pub fn permille(self, direction: Direction, segments: u32) -> (u64, u64) {
+        match (self, direction) {
+            // 激光：缆越长照得越远，损耗按段数往上加。
+            (Supply::Laser, Direction::Up) => (1_200 + u64::from(segments) * 15, 0),
+            (Supply::Laser, Direction::Down) => (0, 0),
+            (Supply::Core, Direction::Up) => (1_250, 0),
+            (Supply::Core, Direction::Down) => (0, 400),
+        }
+    }
+}
+
 /// 不能发车的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
@@ -168,12 +181,8 @@ impl Line {
         let segments = u64::from(self.cable.anchor().segments());
         let tonnes = u64::from(trip.climber.tare_kg() + trip.cargo_kg).div_ceil(1_000);
         let ideal = tonnes * segments * UNIT_PER_TONNE;
-        match (self.supply, trip.direction) {
-            // 激光：缆越长照得越远，损耗按段数往上加。
-            (Supply::Laser, Direction::Up) => (ideal * (1_200 + segments * 15) / 1_000, 0),
-            (Supply::Laser, Direction::Down) => (0, 0),
-            (Supply::Core, Direction::Up) => (ideal * 1_250 / 1_000, 0),
-            (Supply::Core, Direction::Down) => (0, ideal * 400 / 1_000),
-        }
+        let segments = self.cable.anchor().segments();
+        let (drawn, returned) = self.supply.permille(trip.direction, segments);
+        (ideal * drawn / 1_000, ideal * returned / 1_000)
     }
 }
