@@ -20,6 +20,8 @@ pub(crate) struct Opts {
     pub(crate) loud: bool,
     /// `--know-all`：直接读载入的世界找矿、树和动物。
     pub(crate) know_all: bool,
+    /// `--peaceful`：和平难度开局。
+    pub(crate) peaceful: bool,
     /// `--mode factory` 时走工业八时代里程碑表。
     pub(crate) factory: bool,
     /// `--mode base` 时走纯底座（零玩法包）四幕主线试玩。
@@ -132,6 +134,7 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
         gate,
         loud: args.iter().any(|a| a == "--loud"),
         know_all: args.iter().any(|a| a == "--know-all"),
+        peaceful: args.iter().any(|a| a == "--peaceful"),
     })
 }
 
