@@ -215,6 +215,72 @@
           "count": 32
         }
       ]
+    },
+    {
+      "id": "endgame:sector_whole",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "整段发运",
+        "en": "Whole sector by road"
+      },
+      "desc": {
+        "zh": "承力段的料可以直接进发运场，整段运到门边。出厂前试过，吊上去就算过，省掉冷源车。件宽五格，重一百一十吨，要两台大吊机抬。",
+        "en": "Feed a bearing sector to the haul yard and move it whole. It was tested at the works, so hoisting is enough. It is five wide and 110 t: two heavy cranes."
+      },
+      "pos": [
+        16,
+        10
+      ],
+      "requires": [
+        "endgame:sector_mixed"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "haul:delivered/warp_bearing",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:sector_whole_power",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "整段供能段",
+        "en": "Whole power sector"
+      },
+      "desc": {
+        "zh": "供能段的现场试验最费电。整段发来就不用在门上带载试，一台大吊机靠近就位座吊得起。",
+        "en": "The site test of a power sector draws the most. A whole one skips it; one heavy crane close to the pad can lift it."
+      },
+      "pos": [
+        18,
+        11
+      ],
+      "requires": [
+        "endgame:sector_whole"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "haul:delivered/warp_power",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
     }
   ]
 }

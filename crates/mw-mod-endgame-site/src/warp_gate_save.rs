@@ -11,7 +11,7 @@ use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
 /// 存档格式版本号。
-const SAVE_VERSION: u8 = 4;
+const SAVE_VERSION: u8 = 5;
 
 impl WarpGateSite {
     /// 编码跃迁门状态、通关记录与终局勋章簿。
@@ -149,6 +149,7 @@ fn write_ring(w: &mut Writer, ring: &Ring) {
         match berth {
             Some(b) => {
                 w.u8(1).u8(b.pos).u8(u8::from(b.testing));
+                w.u8(u8::from(b.prebuilt));
                 w.u64(b.at_ms).u64(b.lapse_ms);
             }
             None => {
@@ -177,6 +178,7 @@ fn read_ring(r: &mut Reader) -> Result<Ring, String> {
             *berth = Some(Berth {
                 pos: r.u8().map_err(cut)?,
                 testing: r.u8().map_err(cut)? != 0,
+                prebuilt: r.u8().map_err(cut)? != 0,
                 at_ms: r.u64().map_err(cut)?,
                 lapse_ms: r.u64().map_err(cut)?,
             });

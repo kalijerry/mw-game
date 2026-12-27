@@ -1,0 +1,412 @@
+{
+  "chapters": [
+    {
+      "id": "sky:start",
+      "title": {
+        "zh": "起步",
+        "en": "Getting started"
+      },
+      "group": "主线",
+      "icon": "cobble_maker",
+      "order": 10
+    }
+  ],
+  "quests": [
+    {
+      "id": "sky:wood",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "岛上的树",
+        "en": "The island tree"
+      },
+      "desc": {
+        "zh": "砍树拿原木。树叶会掉树苗，先补种，木头是一切的起点。",
+        "en": "Chop logs. Leaves drop saplings, so replant first: wood starts everything."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "log",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sapling_oak",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "sky:cobble_maker",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "刷石机",
+        "en": "Cobble maker"
+      },
+      "desc": {
+        "zh": "原木和木棍就能合。摆下后不用动力，一直向正面递圆石，前面接一只箱子。",
+        "en": "Made from logs and sticks. It needs no power and keeps feeding cobble out of its front; put a chest there."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "sky:wood"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "cobble_maker"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "log",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "sky:tools",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "石质工具和熔炉",
+        "en": "Stone tools and a furnace"
+      },
+      "desc": {
+        "zh": "圆石攒起来以后换上石镐，砌一座熔炉，后面的金属都要过它。",
+        "en": "Spend the cobble on a stone pickaxe and a furnace; every metal later goes through it."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "sky:cobble_maker"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "stone_pick"
+        },
+        {
+          "type": "have",
+          "item": "furnace"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "sky:fiber",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "纤维",
+        "en": "Fiber"
+      },
+      "desc": {
+        "zh": "虚空里没有草丛。把木板和木棍搓开就有纤维，筛网和堆肥都要它。",
+        "en": "There is no grass out here. Shred a plank and a stick into fiber for meshes and compost."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "sky:wood"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "fiber",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "sky:sieve",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "筛分台",
+        "en": "Sieve"
+      },
+      "desc": {
+        "zh": "虚空里没有矿脉，矿石从筛网里出来。",
+        "en": "There are no veins in the void: ore comes out of the sieve."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "sky:fiber"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "sieve"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gravel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "sky:mill",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "磨坊",
+        "en": "Mill"
+      },
+      "desc": {
+        "zh": "圆石进磨坊出砾石，砾石再磨一遍出沙。这两样是筛矿的原料。",
+        "en": "Cobble mills into gravel, gravel into sand. Both feed the sieve."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "sky:tools"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "grain_mill"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cobble",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "sky:gravel",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "砾石",
+        "en": "Gravel"
+      },
+      "desc": {
+        "zh": "磨一批砾石，拿到筛分台上筛。",
+        "en": "Mill a stack of gravel for the sieve."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "sky:mill",
+        "sky:sieve"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "gravel",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "sky:copper",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "第一种金属",
+        "en": "First metal"
+      },
+      "desc": {
+        "zh": "筛砾石出铜矿，烧成铜锭。",
+        "en": "Sift gravel for copper ore and smelt it."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "sky:gravel"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "copper_ingot",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gravel",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "sky:hammer",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "矿锤",
+        "en": "Ore hammer"
+      },
+      "desc": {
+        "zh": "手里拿着矿锤敲矿石，一份矿变两份粉，同样的砾石出的锭翻倍。",
+        "en": "An ore hammer turns one ore into two dusts, doubling the ingots from the same gravel."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "sky:copper"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "copper_hammer",
+            "iron_hammer"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gravel",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "sky:iron",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "铁",
+        "en": "Iron"
+      },
+      "desc": {
+        "zh": "动力和机器几乎全要铁，先筛出一批。",
+        "en": "Almost every machine wants iron; sift a good batch."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "sky:gravel"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "iron_ingot",
+          "count": 24
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "bucket",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sky:compost",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "堆肥成土",
+        "en": "Soil from compost"
+      },
+      "desc": {
+        "zh": "纤维沤成堆肥，堆肥合回泥土。泥土筛得出树苗、黏土和各种植物。",
+        "en": "Fiber rots into compost and compost back into dirt, which sifts into saplings, clay and plants."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "requires": [
+        "sky:fiber",
+        "sky:sieve"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "dirt",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "fiber",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "sky:hive",
+      "chapter": "sky:start",
+      "title": {
+        "zh": "野蜂巢",
+        "en": "Wild hive"
+      },
+      "desc": {
+        "zh": "树苗围着原木合成野蜂巢，蜂场从这里开始。",
+        "en": "Saplings around a log make a wild hive, the start of an apiary."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "requires": [
+        "sky:compost"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wild_hive_field"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sapling_oak",
+          "count": 4
+        }
+      ]
+    }
+  ]
+}
