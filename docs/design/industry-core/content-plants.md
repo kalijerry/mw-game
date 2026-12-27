@@ -364,3 +364,54 @@
 | base:mask_writer_t5 | 掩模直写机 | t5 | 厂房内设备，把图形写到掩模基板上 | circuits |
 | base:mask_blank | 掩模基板 | — | 镀了铬、等着写图形的玻璃板 | circuits |
 | base:photomask | 掩模版 | — | 光刻机曝光用的图形底版，用几批就报废 | circuits |
+
+## 37 纳米碳厂
+
+智能时代的厂。进料是镍或铁催化剂（装配机用氧化铝和金属粉做）、轻气、乙烯、铜箔、盐酸和塑料板。催化剂决定长出来的是什么：镍床快，出短管，只能做导电填料；铁床慢，出长管阵列，能纺长丝；铜箔上长石墨烯。尾气里的氢和洗出来的废酸从流体出口出去，催化金属洗回成金属粉。厂房要排风。设备和料登记在 `crates/mw-content/src/nanocarbon_items.rs`，工序在 `crates/mw-factory-host/src/plants/nano.rs`。数值都是暂定。
+
+用处：石墨烯片在装配机上做裂变散热片和电池电芯，导电填料做六档电缆，长丝做预浸料。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_nano | 纳米碳厂终端 | — | 围合厂房的终端，排风达标就开工 | circuits |
+| base:nano_cvd_short_t6 | 短管流化沉积炉 | t6 | 厂房内设备，镍催化剂上通轻气长短纳米管 | circuits |
+| base:nano_cvd_long_t6 | 长管阵列沉积炉 | t6 | 厂房内设备，铁催化剂上通乙烯长长管阵列，慢三倍 | circuits |
+| base:nano_cvd_graphene_t6 | 石墨烯沉积炉 | t6 | 厂房内设备，铜箔上通轻气长单层石墨烯 | circuits |
+| base:nano_wash_short_t6 | 短管酸洗槽 | t6 | 厂房内设备，盐酸洗掉催化剂，回收镍粉 | circuits |
+| base:nano_wash_long_t6 | 长管酸洗槽 | t6 | 厂房内设备，酸洗长管，回收铁粉 | circuits |
+| base:nano_etch_t6 | 铜箔蚀刻槽 | t6 | 厂房内设备，蚀掉铜箔取下石墨烯，回收铜粉 | circuits |
+| base:nano_disperser_t6 | 导电填料分散机 | t6 | 厂房内设备，短管分散进塑料做导电填料 | circuits |
+| base:nano_spinner_t6 | 纳米管纺丝机 | t6 | 厂房内设备，长管纺成长丝 | circuits |
+
+厂内流转的料：镍催化剂床（`nano_catalyst_ni`）、铁催化剂床（`nano_catalyst_fe`）、带渣短纳米管（`cnt_short_soot`）、带渣纳米管阵列（`cnt_forest`）、铜箔石墨烯（`graphene_foil`）、短纳米管（`nanotube_short`）、长纳米管（`nanotube_long`）、石墨烯片（`graphene_sheet`）、导电填料（`conductive_filler`）、纳米管长丝（`nanotube_filament`）。
+
+## 38 复合材料厂
+
+智能时代的厂，把碳纤维束做成承力件。铺层分两种：单向铺层省料省工，只能做梁；多向铺层做板。热压罐分梁炉、板炉和混装炉，混装不用攒料，每件费电更多。洁净度决定检测良率，缺陷件可以补层降级当板用。厂房要洁净。
+
+布局规则：标“长件工位”的设备要排在同一条直线上（同一高度，并且同一排或同一列），长件不掉头。台数最多的那条线照常干活，不在线上的停着，终端报“长件工位没排成直线”。规则在 `crates/mw-mod-plant`。
+
+用处：胶接台出载具机翼、螺旋桨和火箭贮箱，都比原做法省料；磨出的短纤做玻纤板。飞机厂和火箭厂原有的做法不变。设备和料登记在 `crates/mw-content/src/composite_items.rs`。数值都是暂定。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_composite | 复合材料厂终端 | — | 围合厂房的终端，洁净达标就开工 | circuits |
+| base:comp_prepreg_t6 | 预浸机 | t6 | 厂房内设备，碳纤维束浸环氧树脂成预浸料 | circuits |
+| base:comp_layup_uni_t6 | 单向铺层机 | t6 | 长件工位，沿一个方向铺层，只能做梁 | circuits |
+| base:comp_layup_quasi_t6 | 多向铺层机 | t6 | 厂房内设备，多方向铺层做板，费料费工 | circuits |
+| base:comp_vacuum_table | 真空袋台 | t6 | 铺层机旁的真空袋台模块 | circuits |
+| base:comp_autoclave_beam_t6 | 长件热压罐 | t6 | 长件工位，整炉固化梁 | circuits |
+| base:comp_autoclave_panel_t6 | 板件热压罐 | t6 | 厂房内设备，整炉固化板 | circuits |
+| base:comp_autoclave_mixed_t6 | 混装热压罐 | t6 | 长件工位，梁板同炉，每件费电更多 | circuits |
+| base:comp_pressure_station | 热压罐气源站 | t6 | 热压罐旁的加压站模块 | circuits |
+| base:comp_trim_beam_t6 | 长梁脱模台 | t6 | 长件工位，梁脱模修边，出边角料 | circuits |
+| base:comp_trim_panel_t6 | 板件脱模台 | t6 | 厂房内设备，板脱模修边，边角料更多 | circuits |
+| base:comp_ndt_beam_t6 | 长梁超声检测架 | t6 | 长件工位，超声检测梁，不洁净时开工废品多 | circuits |
+| base:comp_ndt_panel_t6 | 板件超声水槽 | t6 | 厂房内设备，超声检测板 | circuits |
+| base:comp_repair_t6 | 复合材料修补台 | t6 | 厂房内设备，缺陷件补层后降级当板用 | circuits |
+| base:comp_chopper_t6 | 短纤粉碎机 | t6 | 厂房内设备，边角料磨成短纤 | circuits |
+| base:comp_wing_bond_t6 | 机翼胶接架 | t6 | 厂房内设备，梁和板胶接成载具机翼 | circuits |
+| base:comp_blade_bond_t6 | 桨叶胶接模 | t6 | 厂房内设备，两根梁胶接成螺旋桨 | circuits |
+| base:comp_tank_bond_t6 | 贮箱胶接工装 | t6 | 厂房内设备，板、梁和铝板胶接成火箭贮箱 | circuits |
+
+厂内流转的料：碳纤维预浸料（`prepreg`）、装袋梁坯（`bagged_beam`）、装袋板坯（`bagged_panel`）、固化梁坯（`cured_beam`）、固化板坯（`cured_panel`）、待检梁（`trimmed_beam`）、待检板（`trimmed_panel`）、复合材料承力梁（`composite_beam`）、复合材料蒙皮板（`composite_panel`）、带缺陷层压件（`flawed_laminate`）、复合材料边角料（`composite_offcut`）、磨碎短纤（`chopped_fiber`）。

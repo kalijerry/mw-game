@@ -13,6 +13,7 @@ mod catalog;
 mod crew;
 mod factory;
 mod hall;
+mod lane;
 mod haul;
 mod quality;
 mod rank;

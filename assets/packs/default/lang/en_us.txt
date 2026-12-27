@@ -3367,6 +3367,7 @@ ui.site.act.ship_off = Stop shipping
 ui.site.value.plant_shared = Run by another terminal in this hall
 ui.site.value.plant_input = Missing input
 ui.site.value.plant_output = Output is blocked
+ui.site.value.plant_off_lane = Long-part stations are not in one straight line
 ui.site.value.station_missing_part = A part is missing
 ui.site.value.part_loose = Not fitted into a formed unit
 ui.controller.title = Factory controller
