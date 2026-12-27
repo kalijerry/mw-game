@@ -1,12 +1,11 @@
 # 工厂：库网（light:fac_vault）
 
-共 78 个任务。本文件由任务数据生成，不要手改。
+共 77 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | light:vlt_grinder | 晶磨机 |  | 持有 vault_grinder ×1 | 铁锭 ×4 |
 | light:vlt_line | 入库线路 |  | 放置 vault_line_light ×16；放置 vault_port_in ×1 | vault_silicon ×4 |
-| light:vlt_server_room | 算力机房（可选） | light:vlt_core_up | 放置 server_room_controller_t2 或 server_room_controller_t3 或 server_room_controller_t4 或 server_room_controller_t5 ×1；放置 rack_cabinet ×2 | circuit ×4 |
 | light:vlt_dust | 共振晶粉 | light:vlt_grinder | 持有 vault_resonite_dust ×16 | 齿轮 ×4 |
 | light:vlt_trunk | 干线 | light:vlt_line | 持有 vault_line_trunk ×16 | 经验 8 |
 | light:vlt_wrench | 线路扳手 | light:vlt_line | 持有 vault_tool_wrench ×1 | circuit ×4 |

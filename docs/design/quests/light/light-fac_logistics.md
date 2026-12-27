@@ -1,11 +1,10 @@
 # 工厂：物流（light:fac_logistics）
 
-共 74 个任务。本文件由任务数据生成，不要手改。
+共 73 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | light:log_buffered_line | 带缓冲的产线 |  | 放置 储物箱 ×2；放置 漏斗 ×4 | iron_plate ×4 |
-| light:log_compartment | 分格储罐（可选） | light:log_mass_tank | 放置 compartment_tank_controller_t1 或 compartment_tank_controller_t2 或 compartment_tank_controller_t3 或 compartment_tank_controller_t4 ×1；放置 port_fluid_in_t1 ×1 | plate_steel ×4 |
 | light:log_chest3 | 金属箱 | light:log_buffered_line | 持有 chest_copper 或 chest_iron ×1 | 铁锭 ×4 |
 | light:log_vacuum | 吸物箱（可选） | light:log_buffered_line | 持有 chest_vacuum ×1 | plate_aluminum ×4 |
 | light:log_display | 展示箱（可选） | light:log_buffered_line | 持有 chest_display ×1 | 经验 8 |
