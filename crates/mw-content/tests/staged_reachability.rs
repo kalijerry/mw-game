@@ -263,7 +263,7 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
 fn whole_machine_goods_and_key_late_lines_are_registered() {
     let (items, _) = mw_content::default_items().unwrap();
     let goods: Vec<&str> = mw_content::whole_machines::goods_keys().collect();
-    assert_eq!(goods.len(), 59, "whole_machines 厂内中间料/成品总数应为 59");
+    assert_eq!(goods.len(), 75, "whole_machines 厂内中间料/成品总数应为 75");
     for key in [
         "server_node",
         "rocket_sounding",

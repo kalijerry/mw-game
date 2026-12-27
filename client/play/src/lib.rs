@@ -119,6 +119,8 @@ mod look_pin;
 pub use look_pin::AimTarget;
 pub mod bio_hud;
 pub mod expedition_hud;
+#[cfg(feature = "vault")]
+mod hive_locator;
 #[cfg(feature = "factory")]
 mod look_power;
 mod look_remote;
@@ -217,7 +219,6 @@ mod vault_online;
 mod vault_pocket;
 #[cfg(feature = "vault")]
 mod vault_region;
-#[cfg(feature = "vault")]
 mod vault_tools;
 pub mod vehicles;
 mod view_distance;

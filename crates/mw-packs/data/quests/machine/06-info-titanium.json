@@ -1,0 +1,410 @@
+{
+  "chapters": [
+    {
+      "id": "machine:info_titanium",
+      "title": {
+        "zh": "钛",
+        "en": "Titanium"
+      },
+      "group": {
+        "zh": "信息时代",
+        "en": "Information age"
+      },
+      "icon": "ingot_titanium",
+      "order": 160
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:ti_sand",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "淘出钛砂",
+        "en": "Pan titanium sand"
+      },
+      "desc": {
+        "zh": "钛不再从沙子里一步电解出来。洗矿机先把细沙淘成钛砂，后面的氯化炉按批吃它，沙子的吞吐要跟着整条线配。",
+        "en": "Titanium no longer comes straight out of sand. The washer concentrates sand into titanium sand, which the chlorinator eats by the batch."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "titanium_sand",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:mg_cell",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "电解出镁和氯",
+        "en": "Split it into magnesium and chlorine"
+      },
+      "desc": {
+        "zh": "氯化镁电解给出镁和氯气。镁去还原四氯化钛，氯回氯化炉，两头都要接管线，任一头堵住整个环就停。",
+        "en": "Electrolysis returns magnesium to reduction and chlorine to chlorination. Both outlets need somewhere to go or the loop stalls."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "magnesium",
+          "count": 12
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:chlorinator",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "架起铸造炉",
+        "en": "Raise the foundry"
+      },
+      "desc": {
+        "zh": "氯化、镁还原和熔铸都在铸造族控制器上做。一座轮流换配方能跑通，想要连续出钛就按工序多摆几座。",
+        "en": "Chlorination, reduction and casting all run on the foundry family. One can rotate recipes; continuous titanium wants one per step."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:ti_sand"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "foundry_controller_t3"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ti_sponge",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "镁热还原出海绵钛",
+        "en": "Reduce to sponge"
+      },
+      "desc": {
+        "zh": "四氯化钛碰上镁得到海绵钛和氯化镁。把氯化镁送回电解，镁的消耗就只剩开环那一批。",
+        "en": "Titanium tetrachloride meets magnesium and leaves sponge plus magnesium chloride. Send the chloride back and the loop closes."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:chlorinator",
+        "machine:mg_cell"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "titanium_sponge",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "magnesium",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "machine:ti_ingot",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "第一批钛锭",
+        "en": "First titanium ingots"
+      },
+      "desc": {
+        "zh": "海绵钛先熔成钛液再铸。同一股钛液可以铸锭、板、杆或齿轮，按下游缺什么排铸造机，不要都铸成锭再二次加工。",
+        "en": "Sponge is melted and cast. Cast plate, rod or gear directly from the melt instead of reworking ingots."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:ti_sponge"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ingot_titanium",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ti_plate",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "钛板备料",
+        "en": "Stock titanium plate"
+      },
+      "desc": {
+        "zh": "五档控制器和机器都按几十块要钛板，先让铸造线常开攒一仓，比临时开炉省事。",
+        "en": "Tier five controllers and machines take plate by the dozen. Keep the caster running into storage."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:ti_ingot"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_titanium",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ti_gear",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "钛齿轮备料",
+        "en": "Stock titanium gears"
+      },
+      "desc": {
+        "zh": "直接浇齿轮耗三份钛液，和压齿轮同样的料，但少占一台成型机。",
+        "en": "Casting a gear costs three measures of melt, the same metal as forming it, and frees a former."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "machine:ti_ingot"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "gear_titanium",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_stainless",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ti_casing",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "五档机壳",
+        "en": "Tier five casing"
+      },
+      "desc": {
+        "zh": "钛液在氮气保护下浇到四档机壳外面。机壳是所有五档控制器和机器的公共件，第一批做出来就该排成常备订单。",
+        "en": "Molten titanium is poured over a tier four casing under nitrogen. Every tier five machine needs one, so keep them on order."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:ti_plate"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "casing_t5",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "casing_t4",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "machine:ti_drive",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "五档驱动件",
+        "en": "Tier five drive"
+      },
+      "desc": {
+        "zh": "四档驱动件加钛齿轮、钛杆在电解槽里处理。和机壳、控制板一起是五档机器的三大件。",
+        "en": "A tier four drive is upgraded with titanium parts. With casing and control board it forms the tier five kit."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "machine:ti_gear",
+        "machine:ti_ingot"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "drive_t5",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_titanium",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:caster_scale",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "高档铸造机",
+        "en": "Faster casting"
+      },
+      "desc": {
+        "zh": "铸造机是钛线末端的瓶颈。钛液够而铸件不够时换高档的，比多开一条还原线划算。",
+        "en": "Casting is the tail of the line. When melt piles up, a better caster beats another reduction line."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "machine:ti_plate"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "caster_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ti_stock",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "钛线验收",
+        "en": "Prove the titanium line"
+      },
+      "desc": {
+        "zh": "一次交出两百五十六块钛板。交得轻松说明氯镁两个环都闭上了。",
+        "en": "Hand over 256 plates at once. If that is easy, both loops are closed."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "machine:ti_casing",
+        "machine:ti_drive"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_titanium",
+          "count": 256
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "control_board_t5",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:actuator5",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "五档执行件",
+        "en": "Tier five actuators"
+      },
+      "desc": {
+        "zh": "钛杆、钛齿轮加四档执行件。吃的钛不少，下单前看看机壳订单有没有被挤掉。",
+        "en": "Rods, gears and last tier actuators. Check it is not starving your casing orders."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "machine:ti_drive"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "actuator_t5",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_titanium",
+          "count": 16
+        }
+      ]
+    }
+  ]
+}

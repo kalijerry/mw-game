@@ -109,6 +109,38 @@
    "repeat_ms": 1200000
   },
   {
+   "id": "light:omni_power",
+   "chapter": "light:omni_road",
+   "title": {
+    "zh": "放下来当电源",
+    "en": "Set it down for power"
+   },
+   "desc": {
+    "zh": "万象仪放在电网旁就供电，空手右键换电压档。发电厂可以关了。",
+    "en": "Placed beside your grid it supplies power. Right-click empty-handed to change voltage. The power plant can rest."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "light:omni"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "omni_instrument"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ],
+   "optional": true
+  },
+  {
    "id": "light:seven",
    "chapter": "light:omni_road",
    "title": {
@@ -116,8 +148,8 @@
     "en": "All seven"
    },
    "desc": {
-    "zh": "剩下的两条支线也走到头。",
-    "en": "Finish the two branches you left."
+    "zh": "剩下两条也走到头。把多出的两件核心插进放下的万象仪，第一件能复制样本，第二件能随身打开库网。",
+    "en": "Finish the last two branches. Slot the spare cores into a placed instrument: the first copies samples, the second opens your vault from anywhere."
    },
    "pos": [
     1,
