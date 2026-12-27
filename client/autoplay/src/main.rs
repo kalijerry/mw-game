@@ -84,7 +84,7 @@ fn run_attempt(
     bot.diary.loud = opts.loud;
     let target = default_target(opts);
     let run_clock = Instant::now();
-    let start_idx = if opts.resume { load_checkpoint(dir) } else { 0 };
+    let mut start_idx = if opts.resume { load_checkpoint(dir) } else { 0 };
     if opts.base {
         mw_autoplay::base_play::run(
             &mut bot,
@@ -110,7 +110,10 @@ fn run_attempt(
         return Ok((outcome, report));
     }
     let goals = if opts.factory { FACTORY_GOALS } else { GOALS };
-    if start_idx > 0 {
+    if let Some(from) = opts.from.as_deref().filter(|_| start_idx == 0) {
+        start_idx = bot.start_from(goals, from)?;
+    }
+    if start_idx > 0 && opts.from.is_none() {
         eprintln!("从检查点续跑：跳过已完成的前 {start_idx} 个里程碑");
     }
     for (idx, g) in goals.iter().enumerate().skip(start_idx) {

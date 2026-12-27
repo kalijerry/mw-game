@@ -21,6 +21,7 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 | `--need 里程碑` | 这一步没做到就以失败退出 |
 | `--plan 物品` | 只打印这样东西最省的做法 |
 | `--save 目录` | 把存档留在这个新目录，并写下设备清单 `places.txt`（仅单种子且 `--retries 1`） |
+| `--from 里程碑` | 成品开局：前面里程碑的东西直接发下来（开作弊用 `/give`），从这步做起；用时不能和空手跑的比 |
 | `--loud` | 边玩边打印在做什么 |
 
 ## 多种子验收与工作流
