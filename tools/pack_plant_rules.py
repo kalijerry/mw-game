@@ -30,6 +30,7 @@ plant_terminal_copper | hull machine chip copper
 generator_rare_earth_t3 | hull machine wind copper
 plant_terminal_water | hull machine chip steel
 plant_terminal_cement | hull machine chip amber
+plant_terminal_textile | hull machine chip amber
 water_settler | hull port drop water
 water_aerator | hull port wind steel
 water_filter | hull port filter violet
