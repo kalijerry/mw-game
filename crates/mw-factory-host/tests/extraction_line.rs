@@ -1,0 +1,132 @@
+//! 多级萃取线（单机与服务端共用 `FactoryState`）：级数够才开工，直线接才算数。
+
+use mw_content::chem_fluid_id;
+use mw_factory_host::FactoryState;
+use mw_machine::ItemIo;
+use mw_mod_logistics::site::Containers;
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+
+struct Site {
+    reg: Registry,
+    world: World,
+    state: FactoryState,
+    chests: Containers,
+}
+
+fn at(x: i32, y: i32, z: i32) -> BlockPos {
+    BlockPos::new(coord(x), coord(y), coord(z))
+}
+
+const HEAD_X: i32 = 2;
+
+impl Site {
+    /// 头槽在 x=2，脚下铺电缆接创造电源。
+    fn new() -> Self {
+        let mut reg = Registry::new();
+        mw_worldgen::palette::Palette::register(&mut reg).unwrap();
+        mw_machine::register_machine_blocks(&mut reg).unwrap();
+        mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+        for name in mw_mod_structure::KILN_BLOCKS {
+            reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
+        }
+        mw_content::whole_machines::register_blocks(&mut reg).unwrap();
+        let (items, recipes) = mw_content::default_items().unwrap();
+        let (state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+        let mut world = World::new();
+        for x in 0..=4 {
+            world.insert_chunk(ChunkPos::new(x, 0, 0), Chunk::filled(AIR));
+        }
+        world.drain_events();
+        let chests = Containers::new(&reg, 64);
+        let mut site = Self {
+            reg,
+            world,
+            state,
+            chests,
+        };
+        site.put(at(HEAD_X, 3, 4), "cable_t4");
+        site.put(at(HEAD_X, 3, 3), "creative_source");
+        site.put(at(HEAD_X, 4, 4), "extraction_head");
+        site
+    }
+
+    fn put(&mut self, pos: BlockPos, name: &str) {
+        let id = self.reg.lookup(&format!("base:{name}")).unwrap();
+        self.world.set_block(pos, id);
+        self.flush();
+    }
+
+    fn flush(&mut self) {
+        let events = self.world.drain_events();
+        self.state.on_events(&self.world, &events, &mut self.chests);
+    }
+
+    /// 从头槽往 +x 接第 `from..=to` 级。
+    fn stages(&mut self, from: i32, to: i32) {
+        for n in from..=to {
+            self.put(at(HEAD_X + n, 4, 4), "settler_stage");
+        }
+    }
+
+    fn count(&self) -> u16 {
+        self.state.extraction.stages(at(HEAD_X, 4, 4)).unwrap()
+    }
+
+    fn load(&mut self, item: &str, n: u32) {
+        let id = self.state.industry.items().id(item).unwrap().0;
+        let fill = [("solvent", 4000), ("hydrochloric_acid", 2000)];
+        self.state
+            .industry
+            .shop
+            .with_machine(at(HEAD_X, 4, 4), |m| {
+                for (tank, (fluid, ml)) in fill.into_iter().enumerate() {
+                    let fluid = chem_fluid_id(fluid).unwrap();
+                    m.tanks_in[tank].write().unwrap().fill(fluid, ml).unwrap();
+                }
+                assert_eq!(ItemIo::insert(m, id, n), n);
+            })
+            .unwrap();
+    }
+
+    fn out(&self, item: &str) -> u32 {
+        let id = self.state.industry.items().id(item).unwrap().0;
+        self.state
+            .industry
+            .shop
+            .read_machine(at(HEAD_X, 4, 4), |m| m.output.count(id))
+            .unwrap()
+    }
+}
+
+#[test]
+fn a_short_line_stands_idle_until_enough_stages_are_added() {
+    let need = mw_content::extraction::stage_needs().unwrap();
+    let need = i32::from(
+        need.iter()
+            .find(|n| n.recipe == "stage_samarium")
+            .unwrap()
+            .stages,
+    );
+    let mut s = Site::new();
+    s.stages(1, need - 1);
+    s.load("light_earth_mix", 8);
+    s.state.advance(30_000).unwrap();
+    assert_eq!(s.out("oxide_samarium"), 0);
+    s.stages(need, need);
+    s.state.advance(30_000).unwrap();
+    assert_eq!((s.out("oxide_samarium"), s.out("oxide_cerium")), (2, 4));
+}
+
+/// 同样多的槽，拐个弯就只算直的那一段。
+#[test]
+fn only_a_straight_run_of_stages_counts() {
+    let mut s = Site::new();
+    s.stages(1, 6);
+    assert_eq!(s.count(), 6);
+    for z in 5..=10 {
+        s.put(at(HEAD_X + 6, 4, z), "settler_stage");
+    }
+    assert_eq!(s.count(), 6);
+    s.put(at(HEAD_X + 3, 4, 4), "stone");
+    assert_eq!(s.count(), 2);
+}

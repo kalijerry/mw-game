@@ -136,3 +136,21 @@ fn a_blueprint_page_draws_its_notes() {
     assert!(texts.contains(&"shell-open"), "{texts:?}");
     assert!(!texts.contains(&super::model::tr_key("ui.site.bp.no_missing").as_str()));
 }
+
+/// 调参台固化那一步有十个按钮，挤在一行里字会截没，要换行。
+#[test]
+fn many_blueprint_buttons_wrap_instead_of_shrinking() {
+    let (_, view) = super::tests_fixtures::sample_blueprint();
+    let buttons: Vec<String> = (0..10).map(|i| format!("b{i}")).collect();
+    let mut s = SiteScreen::new((800.0, 600.0), "t".into(), vec![], buttons);
+    s.set_view(SiteView::Blueprint(view));
+    let rects: Vec<_> = (0..=10).map(|i| s.button_rect(i)).collect();
+    assert!(rects.iter().all(|r| r.w >= 96.0), "{rects:?}");
+    for (i, a) in rects.iter().enumerate() {
+        for b in &rects[i + 1..] {
+            let apart =
+                a.right() <= b.x || b.right() <= a.x || a.bottom() <= b.y || b.bottom() <= a.y;
+            assert!(apart, "{a:?} {b:?}");
+        }
+    }
+}

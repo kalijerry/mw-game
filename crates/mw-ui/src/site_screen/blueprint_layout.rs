@@ -8,6 +8,14 @@ use crate::tokens::Breakpoint;
 
 pub(super) const MAT_ROW_H: f32 = 24.0;
 const HEADER_H: f32 = 34.0;
+/// 按钮窄过这个宽度字就截没了，改成换行。
+const MIN_BTN_W: f32 = 96.0;
+
+/// 一行排几个按钮。
+fn per_row(inner_w: f32, buttons: usize) -> usize {
+    let fit = ((inner_w + GAP) / (MIN_BTN_W + GAP)) as usize;
+    fit.clamp(1, buttons.max(1))
+}
 
 pub(super) fn panel_rect(size: (f32, f32), v: &BlueprintView, _buttons: usize) -> Rect {
     let compact = Breakpoint::from_size(size.0, size.1) == Breakpoint::Compact;
@@ -46,7 +54,8 @@ pub(super) fn compute(s: &SiteScreen, v: &BlueprintView) -> BlueprintLayout {
     let compact = s.breakpoint() == Breakpoint::Compact;
     let x0 = s.rect.x + PAD;
     let inner_w = s.rect.w - 2.0 * PAD;
-    let cta_rows = usize::from(!s.buttons.is_empty());
+    let n = s.buttons.len();
+    let cta_rows = n.div_ceil(per_row(inner_w, n));
     let cta_h = (cta_rows as f32 + 1.0) * (BTN_H + GAP);
     let cta_y = s.rect.bottom() - PAD - cta_h + GAP;
     let top = s.rect.y + HEADER_H;
@@ -117,6 +126,9 @@ pub(super) fn button_rect(s: &SiteScreen, v: &BlueprintView, i: usize) -> Rect {
     if i >= n {
         return Rect::new(x0, s.rect.bottom() - PAD - BTN_H, inner_w, BTN_H);
     }
-    let w = (inner_w - GAP * (n - 1) as f32) / n as f32;
-    Rect::new(x0 + i as f32 * (w + GAP), l.cta_y, w, BTN_H)
+    let cols = per_row(inner_w, n);
+    let w = (inner_w - GAP * (cols - 1) as f32) / cols as f32;
+    let x = x0 + (i % cols) as f32 * (w + GAP);
+    let y = l.cta_y + (i / cols) as f32 * (BTN_H + GAP);
+    Rect::new(x, y, w, BTN_H)
 }

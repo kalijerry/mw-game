@@ -49,6 +49,7 @@ mod endgame_hot_line;
 mod endgame_quantum;
 mod endgame_state;
 mod endgame_victory;
+mod extraction;
 pub use mw_mod_endgame_site::{FactoryVictory, Medal, WarpMilestones};
 mod face_mark;
 pub mod frequency;

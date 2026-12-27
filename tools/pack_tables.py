@@ -39,3 +39,39 @@ def read_icons(pack):
             raise ValueError(f"{path}：{part['key']} 重复登记")
         extra.append(part)
     return sorted([*icons, *extra], key=lambda i: i["key"]) if extra else icons
+
+
+# 默认包里已经进了主表的键以仓库里的主表为准：主表只减不增，新键各写一个小文件。
+COMMITTED = Path(__file__).resolve().parent.parent / "assets/packs/default"
+
+
+def _write(path, data, sort_keys=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=sort_keys) + "\n", encoding="utf-8", newline="\n")
+
+
+def _split(out, folder, entries, kept):
+    """`entries` 是 {键: 小文件内容}；主表没有的键各写一份，多出来的旧小文件删掉。"""
+    wanted = {key.removeprefix("base:"): body for key, body in entries.items() if key not in kept}
+    for old in (Path(out) / folder).glob("*.json"):
+        if old.stem not in wanted:
+            old.unlink()
+    for name, body in wanted.items():
+        _write(Path(out) / folder / (name + ".json"), body, sort_keys=True)
+
+
+def write_blocks(out, table):
+    """写默认包的方块表。"""
+    kept = set(json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"])
+    _split(out, "blocks", {k: {k: v} for k, v in table.items()}, kept)
+    _write(Path(out) / "blocks.json", {"blocks": {k: v for k, v in table.items() if k in kept}},
+           sort_keys=True)
+
+
+def write_icon_table(out, size, icons):
+    """写默认包的图标表。"""
+    main = json.loads((COMMITTED / "models/icons.json").read_text(encoding="utf-8"))
+    kept = {i["key"] for i in main["icons"]}
+    _split(out, "models/icons", {i["key"]: i for i in icons}, kept)
+    _write(Path(out) / "models/icons.json",
+           {"format": 1, "cell": size, "icons": [i for i in icons if i["key"] in kept]})

@@ -1,6 +1,6 @@
 # 陶瓷粉体与成形（machine:ceramic_powder）
 
-共 12 个任务。本文件由任务数据生成，不要手改。
+共 14 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -16,3 +16,5 @@
 | machine:cer_cast | 流延刀片坯 | machine:cer_slurry | 持有 cer_sheet_green ×8 | cer_zr_powder ×2 |
 | machine:cer_burnout_fast | 快排胶 | machine:cer_burnout | 放置 cer_debind_ball_fast ×1 | cer_ball_green ×8 |
 | machine:cer_burnout | 慢排胶 | machine:cer_iso | 持有 cer_ball_brown ×8 | cer_ball_green ×4 |
+| machine:cer_chip | 崩边料回磨 | machine:cer_dry | 放置 cer_remill_sic ×1 | resin ×4 |
+| machine:cer_offcut | 边角料回浆 | machine:cer_cast | 放置 cer_remill_zr ×1 | cer_zr_powder ×2 |

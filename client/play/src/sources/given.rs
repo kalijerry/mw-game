@@ -68,13 +68,15 @@ given! {
     "welded_member" Plant "welding"; "sound_plate" Plant "welding"; "pressure_weld" Plant "welding";
     "sound_pipe" Plant "welding";
     "cer_bearing" Plant "ceramic"; "cer_seal_ring" Plant "ceramic"; "cer_insert" Plant "ceramic";
-    "cer_scrap" Plant "ceramic"; "diamond_grit" Plant "ceramic";
+    "cer_scrap" Plant "ceramic";
+    "cer_ring_chip" Plant "ceramic"; "cer_sheet_offcut" Plant "ceramic"; "diamond_grit" Plant "ceramic";
     "am_injector" Plant "additive"; "am_exchanger" Plant "additive"; "am_joint_shell" Plant "additive";
     "ion_spent" Plant "plant";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
     "power_scrap" Plant "power_burn_in";
     "lens_scrap" Plant "lens_inspection";
+    "iso_heat_source" Plant "isotope"; "ndt_source" Plant "isotope"; "tracer_vial" Plant "isotope";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";
