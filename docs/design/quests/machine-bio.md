@@ -25,7 +25,7 @@
 | machine:bio_perfusion | 灌流培养 | machine:bio_seeder | 放置 bio_perfusion ×4 | plate_titanium ×8 |
 | machine:bio_inspect | 成熟检测 | machine:bio_perfusion | 放置 bio_inspector ×1 | 信号线 ×8 |
 | machine:bio_tissue | 成熟组织 | machine:bio_inspect | 持有 mature_tissue ×16 | wire_platinum ×4 |
-| machine:bio_electrode | 电极阵列 | machine:bio_inspect | 持有 electrode_array ×8 | polyimide_film ×2 |
+| machine:bio_electrode | 电极阵列 | machine:bio_inspect | 持有 electrode_array ×8 | plate_plastic ×2 |
 | machine:bio_bond | 接合成神经组织 | machine:bio_tissue、machine:bio_electrode | 放置 bio_bonder ×1 | plate_titanium ×8 |
 | machine:bio_predict | 改训预测维护 | machine:bio_bond | 持有 processor_predict ×1 | 信号线 ×16 |
 | machine:bio_train | 训练成排产 | machine:bio_bond | 持有 processor_schedule ×4 | server_node ×1 |

@@ -5,11 +5,9 @@ use std::collections::BTreeSet;
 use mw_content::survival::{reachable_from, FAR_RAW, HOME_RAW, PLANT_CHIPS, SITE_RAW, VAULT_RAW};
 
 /// 厂房工序的产物不在配方表里，这里直接给出；别的工厂给的料在分阶段清单里。
-const BIO_PLANT: [&str; 6] = [
+const BIO_PLANT: [&str; 5] = [
     // 成品芯片出自封装厂。
     "ic_g3",
-    // 耐热膜从原油来，原油是世界里抽的流体，这份模型不算。
-    "polyimide_film",
     "industrial_strain",
     "enzyme_prep",
     "neural_tissue",

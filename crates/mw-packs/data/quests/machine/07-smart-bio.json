@@ -713,8 +713,8 @@
     "en": "Electrode arrays"
    },
    "desc": {
-    "zh": "铂线、耐热膜和成品芯片做电极阵列，接住组织发出的信号。",
-    "en": "Platinum wire, heat-resistant film and a chip make the arrays that read the tissue."
+    "zh": "铂线、塑料板和成品芯片做电极阵列，接住组织发出的信号。",
+    "en": "Platinum wire, plastic plates and a chip make the arrays that read the tissue."
    },
    "pos": [
     26,
@@ -733,7 +733,7 @@
    "rewards": [
     {
      "type": "item",
-     "item": "polyimide_film",
+     "item": "plate_plastic",
      "count": 2
     }
    ]

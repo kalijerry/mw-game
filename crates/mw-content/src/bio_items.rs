@@ -66,7 +66,7 @@ const USES: [Use; 14] = [
     (
         "electrode_array",
         ("electrode_array", 4),
-        &[("wire_platinum", 4), ("polyimide_film", 1), ("ic_g3", 1)],
+        &[("wire_platinum", 4), ("plate_plastic", 2), ("ic_g3", 1)],
     ),
     (
         "train_schedule",
