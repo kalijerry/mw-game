@@ -2,17 +2,44 @@
 //! 漏了的话界面上会直接露出 `hp_steam`、`chest_t1` 这样的内部键。
 
 use mw_play::i18n;
+use std::path::Path;
 
 fn translated(text: &str) -> bool {
     !text.is_ascii()
 }
 
+/// 主表 `fluids.json` 加上各主题文件里 `fluids` 名单的键。
+fn fluid_keys() -> Vec<String> {
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/mw-content/data");
+    let read = |path: &Path| std::fs::read_to_string(path).unwrap();
+    let mut keys = quoted(&read(&data.join("fluids.json")));
+    for entry in std::fs::read_dir(data.join("topics")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "json") {
+            continue;
+        }
+        let text = read(&path);
+        if let Some((_, rest)) = text.split_once("\"fluids\": [") {
+            keys.extend(quoted(rest.split_once(']').unwrap().0));
+        }
+    }
+    keys
+}
+
+/// 引号之间的就是键。
+fn quoted(list: &str) -> Vec<String> {
+    list.split('"')
+        .skip(1)
+        .step_by(2)
+        .map(str::to_owned)
+        .collect()
+}
+
 #[test]
 fn every_fluid_has_a_name_in_both_languages() {
-    // 名单是一个字符串数组，引号之间的就是键。
-    let list = include_str!("../../../crates/mw-content/data/fluids.json");
-    let fluids: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
-    assert!(fluids.contains(&"water"));
+    let fluids = fluid_keys();
+    assert!(fluids.iter().any(|f| f == "water"));
+    assert!(fluids.iter().any(|f| f == "cutting_coolant"));
     for (table, text) in [
         (
             "zh_cn",
@@ -23,7 +50,7 @@ fn every_fluid_has_a_name_in_both_languages() {
             include_str!("../../../assets/packs/default/lang/en_us.txt"),
         ),
     ] {
-        let missing: Vec<&&str> = fluids
+        let missing: Vec<&String> = fluids
             .iter()
             .filter(|f| !text.contains(&format!("\nplay.fluid.{f} = ")))
             .collect();
