@@ -192,7 +192,7 @@ def enchant_blocks():
     return {
         "inscription_table": cube("planks", "tech_stone_table_rune_a_violet_t2"),
         "disenchant_basin": cube("deco_stone_brick", "tech_timber_table_link_violet"),
-        "fusion_forge": cube("iron_block", "tech_timber_table_merge_gold"),
+        "fusion_forge": cube("iron_block", "tech_timber_table_needle_crystal"),
         "archive_shelf": {"model": "faces", "faces": {"all": "tech_timber_table_book_glow"}},
     }
 

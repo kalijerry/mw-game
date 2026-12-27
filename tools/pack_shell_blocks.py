@@ -57,15 +57,23 @@ WARP_KEYS = ("warp_gate_core",)
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 
+def retired_magic():
+    """Magic keys removed from the game; their blocks are no longer registered."""
+    source = (CONTENT / "src/shard_items/retired/magic.rs").read_text(encoding="utf-8")
+    body = re.search(r"const MAGIC: &\[&str\] = &\[(.*?)\n\];", source, re.S).group(1)
+    return set(re.findall(r'"([a-z0-9_]+)"', body))
+
+
 def extra_blocks():
     """Placeholder cubes of the endgame and magic tables (registration order: endgame, then magic)."""
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
     out = {}
+    retired = retired_magic()
     for name, tex in (("ENDGAME_GROUPS", "cooling_rack"), ("MAGIC_GROUPS", "assembler")):
         for group in table(source, name):
             shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
             for e in shard["entries"]:
-                if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE:
+                if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE | retired:
                     out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
                         "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
     for key in (*DRILL_KEYS, *WARP_KEYS, *whole_machines()):  # not in the shards
