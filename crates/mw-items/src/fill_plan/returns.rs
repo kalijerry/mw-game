@@ -1,10 +1,11 @@
 //! 合成格无关/多余物品的安全归还与满包原位交换规划。
 
-use super::{matches_plain, FillError, FillPull, FillReturn, FillSource};
+use super::{matches, FillError, FillPull, FillReturn, FillSource};
 use crate::item::{ItemId, ItemRegistry, ItemStack};
 use crate::player::HOTBAR;
 
 pub(super) fn pull_range(
+    reg: &ItemRegistry,
     slots: &mut [Option<ItemStack>],
     range: std::ops::Range<usize>,
     source: FillSource,
@@ -18,7 +19,7 @@ pub(super) fn pull_range(
     let mut order: Vec<(u32, usize)> = range
         .filter_map(|i| {
             slots[i]
-                .filter(|s| matches_plain(*s, item))
+                .filter(|s| matches(reg, *s, item))
                 .map(|s| (s.count, i))
         })
         .collect();

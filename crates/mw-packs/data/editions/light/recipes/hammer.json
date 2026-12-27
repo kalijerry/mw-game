@@ -1,0 +1,10 @@
+{
+  "add": [
+    {"id": "light:copper_hammer", "station": "workbench", "shape": ["CCC", " S "], "key": {"C": "copper_ingot", "S": "stick"}, "output": {"item": "copper_hammer"}},
+    {"id": "light:iron_hammer", "station": "workbench", "shape": ["III", " S "], "key": {"I": "iron_ingot", "S": "stick"}, "output": {"item": "iron_hammer"}},
+    {"id": "light:copper_dust_copper_hammer", "shapeless": ["copper_hammer", "copper_ore"], "output": {"item": "copper_dust", "count": 2}},
+    {"id": "light:iron_dust_copper_hammer", "shapeless": ["copper_hammer", "iron_ore"], "output": {"item": "iron_dust", "count": 2}},
+    {"id": "light:copper_dust_iron_hammer", "shapeless": ["iron_hammer", "copper_ore"], "output": {"item": "copper_dust", "count": 2}},
+    {"id": "light:iron_dust_iron_hammer", "shapeless": ["iron_hammer", "iron_ore"], "output": {"item": "iron_dust", "count": 2}}
+  ]
+}

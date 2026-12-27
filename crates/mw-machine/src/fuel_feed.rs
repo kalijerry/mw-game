@@ -14,12 +14,14 @@ use std::sync::{RwLock, Weak};
 /// the largest fuel buffer it keeps filled from the tank. A fuel cell also takes
 /// an oxidiser from the second input tank and puts a product in the first output
 /// tank; each is a fluid and thousandths of a millilitre per millilitre of fuel.
+/// A vented product (exhaust) never stops the burn: what does not fit is lost.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FluidFuel {
     pub values: Vec<(FluidId, Energy)>,
     pub buffer: Energy,
     pub oxidizer: Option<(FluidId, u64)>,
     pub product: Option<(FluidId, u64)>,
+    pub vent: bool,
 }
 
 pub(crate) struct FuelFeed {
@@ -69,12 +71,14 @@ impl PowerClient for FuelFeed {
         if let Some((f, pm)) = self.fuel.product {
             if let Some(t) = machine.tanks_out.first() {
                 let t = t.write().unwrap_or_else(|e| e.into_inner());
-                // A full or foreign product tank stops the burn instead of voiding it.
-                if t.contents().is_some_and(|c| c.0 != f) {
-                    return;
-                }
-                if let Some(fit) = (u64::from(t.space()) * 1000).checked_div(pm) {
-                    ml = ml.min(fit);
+                // Unless vented, a full or foreign product tank stops the burn.
+                if !self.fuel.vent {
+                    if t.contents().is_some_and(|c| c.0 != f) {
+                        return;
+                    }
+                    if let Some(fit) = (u64::from(t.space()) * 1000).checked_div(pm) {
+                        ml = ml.min(fit);
+                    }
                 }
                 out = Some((f, pm));
             }

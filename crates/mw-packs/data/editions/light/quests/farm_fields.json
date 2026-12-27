@@ -515,8 +515,8 @@
     "en": "Greenhouse harvest"
    },
    "desc": {
-    "zh": "用温室稳定供应经济作物。",
-    "en": "Keep cash crops flowing from the greenhouse."
+    "zh": "交一百二十八份经济作物，证明温室能稳定供货。",
+    "en": "Hand in 128 cash crops to show the greenhouse keeps supplying."
    },
    "pos": [
     4,
@@ -528,7 +528,7 @@
    ],
    "tasks": [
     {
-     "type": "have",
+     "type": "submit",
      "item": [
       "produce_coffee",
       "produce_tea",
@@ -599,8 +599,8 @@
     "en": "Sawing planks"
    },
    "desc": {
-    "zh": "锯木台出板更多。",
-    "en": "The sawmill gets more planks per log."
+    "zh": "锯木台让每根原木多出木板，盖温室和蜂场更省料。",
+    "en": "The sawmill gets more planks per log, saving wood for greenhouses and hives."
    },
    "pos": [
     2,

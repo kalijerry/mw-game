@@ -139,7 +139,7 @@ impl Containers for Ctx<'_> {
             Some(c) => c.item == out.item && c.count + out.count <= reg.max_stack(c.item),
         };
         if fits {
-            grid.craft_once(self.recipes);
+            grid.craft_once(reg, self.recipes);
             self.player.set_grid_view(&grid);
             let cur = &mut self.player.cursor;
             cur.0 = Some(ItemStack::new(

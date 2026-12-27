@@ -1,0 +1,429 @@
+{
+ "chapters": [
+  {
+   "id": "base:mainline",
+   "title": {
+    "zh": "四幕主线",
+    "en": "The four acts"
+   },
+   "group": {
+    "zh": "主线",
+    "en": "Story"
+   },
+   "icon": "deep_crystal",
+   "order": 5
+  }
+ ],
+ "quests": [
+  {
+   "id": "base:deep_crystal",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "第一幕·深晶",
+    "en": "Act one: deep crystal"
+   },
+   "desc": {
+    "zh": "高度二十四以下找深晶矿，做出打裂隙的装备。",
+    "en": "Find deep crystal at height 24 and below to gear up for the rift."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "base:iron_pick"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "deep_crystal",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "base:crystal_pick",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "深晶镐",
+    "en": "Crystal pick"
+   },
+   "desc": {
+    "zh": "只有它挖得动裂隙石，下一步搭门框要用。",
+    "en": "The only pick that takes rift stone for the gate frame."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "base:deep_crystal"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "crystal_pick"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:crystal_sword",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "深晶剑",
+    "en": "Crystal sword"
+   },
+   "desc": {
+    "zh": "现有最强的近战，打守卫和首领都靠它。",
+    "en": "The strongest blade, for the sentinels and the boss."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "base:deep_crystal"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "crystal_sword"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:crystal_armor",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "深晶甲",
+    "en": "Crystal armor"
+   },
+   "desc": {
+    "zh": "进炽隙前穿齐四件，扛得住守卫。",
+    "en": "Wear all four before the rift to survive the sentinels."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "base:deep_crystal"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "crystal_helmet"
+    },
+    {
+     "type": "craft",
+     "item": "crystal_chestplate"
+    },
+    {
+     "type": "craft",
+     "item": "crystal_leggings"
+    },
+    {
+     "type": "craft",
+     "item": "crystal_boots"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 50
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:igniter",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "裂隙点火器",
+    "en": "Rift igniter"
+   },
+   "desc": {
+    "zh": "铁加深晶做成，用来点燃裂隙门框。",
+    "en": "Iron and crystal, used to light the gate frame."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "base:deep_crystal"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "rift_igniter"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:rift_stone",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "裂隙石",
+    "en": "Rift stone"
+   },
+   "desc": {
+    "zh": "深层岩壁上采，门框至少要十块。",
+    "en": "Cut from deep walls; the frame needs at least ten."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "base:crystal_pick"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "rift_stone",
+     "count": 10
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 30
+    }
+   ]
+  },
+  {
+   "id": "base:cinder_rift",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "第二幕·炽隙",
+    "en": "Act two: the cinder rift"
+   },
+   "desc": {
+    "zh": "立起四宽五高的框点燃走进去，记得带足食物。",
+    "en": "Light a frame four wide and five high and step in with food."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "base:rift_stone",
+    "base:igniter",
+    "base:crystal_sword"
+   ],
+   "tasks": [
+    {
+     "type": "visit",
+     "dimension": "base:cinder_rift"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "base:sentinel",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "裂隙守卫",
+    "en": "Rift sentinel"
+   },
+   "desc": {
+    "zh": "击败守卫收烬晶和裂隙尘，做定位器和钥匙。",
+    "en": "Beat sentinels for shards and dust to craft locator and keys."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "base:cinder_rift"
+   ],
+   "tasks": [
+    {
+     "type": "kill",
+     "mob": "rift_sentinel"
+    },
+    {
+     "type": "have",
+     "item": "cinder_shard",
+     "count": 3
+    },
+    {
+     "type": "have",
+     "item": "rift_dust",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "base:locator",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "第三幕·圣所定位",
+    "en": "Act three: the locator"
+   },
+   "desc": {
+    "zh": "用它指出地下圣所的方向和距离。",
+    "en": "It points the way and distance to the buried sanctum."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "base:sentinel"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "sanctum_locator"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "base:keys",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "圣所钥匙",
+    "en": "Sanctum keys"
+   },
+   "desc": {
+    "zh": "四座门座各要插一把，一次做齐四把。",
+    "en": "One goes into each of four pedestals, so make four."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "base:sentinel"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "sanctum_key",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "base:void",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "第四幕·虚空圣所",
+    "en": "Act four: the void sanctum"
+   },
+   "desc": {
+    "zh": "点亮四座门座踏进中央，进去前先存好东西。",
+    "en": "Light all pedestals, stash valuables and step through."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "base:locator",
+    "base:keys"
+   ],
+   "tasks": [
+    {
+     "type": "visit",
+     "dimension": "base:void_sanctum"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:warden",
+   "chapter": "base:mainline",
+   "title": {
+    "zh": "界核守卫",
+    "en": "Sanctum warden"
+   },
+   "desc": {
+    "zh": "晶柱在时首领很硬还回血，先拆掉四根再打。",
+    "en": "Break all four pillars first; they shield and heal the boss."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "requires": [
+    "base:void"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sanctum_trophy"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 300
+    }
+   ]
+  }
+ ]
+}

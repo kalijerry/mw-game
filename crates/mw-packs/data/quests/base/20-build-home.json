@@ -1,0 +1,297 @@
+{
+ "chapters": [
+  {
+   "id": "base:home",
+   "title": {
+    "zh": "居家",
+    "en": "Home"
+   },
+   "group": {
+    "zh": "底座",
+    "en": "Base"
+   },
+   "icon": "wooden_door",
+   "order": 22
+  }
+ ],
+ "quests": [
+  {
+   "id": "base:home_hatch",
+   "chapter": "base:home",
+   "title": {
+    "zh": "活板门",
+    "en": "Hatch"
+   },
+   "desc": {
+    "zh": "竖井口和阁楼盖上它，摔不下去也挡得住怪。",
+    "en": "Cover shafts and lofts so nothing falls in or climbs out."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "hatch_wood",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:home_ladder",
+   "chapter": "base:home",
+   "title": {
+    "zh": "装梯子",
+    "en": "Ladders"
+   },
+   "desc": {
+    "zh": "矿井里装一串梯子，上下不用再垫方块。",
+    "en": "A ladder run ends pillar-jumping in your mine shaft."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "ladder_wood",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "base:home_fence",
+   "chapter": "base:home",
+   "title": {
+    "zh": "围栅栏",
+    "en": "Fencing"
+   },
+   "desc": {
+    "zh": "把牲口圈住，也把夜里的访客挡在外面。",
+    "en": "Keeps animals in and night visitors out."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "fence_wood",
+     "count": 16
+    },
+    {
+     "type": "craft",
+     "item": "fence_gate_wood"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:home_furniture",
+   "chapter": "base:home",
+   "title": {
+    "zh": "桌椅凳",
+    "en": "Furniture"
+   },
+   "desc": {
+    "zh": "屋里添能坐的家具，基地不只是一排机器。",
+    "en": "Seats and tables make the base more than a row of machines."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "table"
+    },
+    {
+     "type": "craft",
+     "item": [
+      "chair",
+      "stool"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:home_dye",
+   "chapter": "base:home",
+   "title": {
+    "zh": "染料",
+    "en": "Dyes"
+   },
+   "desc": {
+    "zh": "花和木炭出原色，给布、玻璃和地毯分区配色。",
+    "en": "Flowers and charcoal give colors for zoning cloth, glass and carpet."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "dye_white",
+      "dye_black",
+      "dye_red",
+      "dye_yellow",
+      "dye_blue"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:home_mixed",
+   "chapter": "base:home",
+   "title": {
+    "zh": "间色染料",
+    "en": "Mixed dyes"
+   },
+   "desc": {
+    "zh": "两种原色兑出间色，先规划花田再大量做。",
+    "en": "Mix two primaries; plan the flower beds before scaling up."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "base:home_dye"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "dye_orange",
+      "dye_green"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:home_cloth",
+   "chapter": "base:home",
+   "title": {
+    "zh": "染色布",
+    "en": "Dyed cloth"
+   },
+   "desc": {
+    "zh": "纤维织白布再上色，布帘和装饰从这里出。",
+    "en": "Weave fiber into cloth and dye it for curtains and decor."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "base:home_dye"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "cloth_black",
+      "cloth_red",
+      "cloth_orange",
+      "cloth_yellow",
+      "cloth_green",
+      "cloth_blue",
+      "cloth_purple"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "base:home_curtain",
+   "chapter": "base:home",
+   "title": {
+    "zh": "布帘",
+    "en": "Curtain"
+   },
+   "desc": {
+    "zh": "不想砌墙的地方用帘子隔开工作区和住处。",
+    "en": "Divide work and living areas without building walls."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "base:home_cloth"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "curtain",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 5
+    }
+   ],
+   "optional": true
+  }
+ ]
+}

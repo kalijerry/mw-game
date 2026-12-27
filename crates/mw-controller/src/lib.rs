@@ -8,12 +8,15 @@
 
 mod exec;
 mod save;
+mod site;
+
+pub use site::{Site, Status};
 
 use mw_filter::Rule;
 use mw_logistics::client::Shared;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
-use mw_program::{Error, Program, Stmt};
+use mw_program::{Check, Error, Program, Stmt};
 use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -36,6 +39,12 @@ pub struct Controller {
     /// 各触发器下次执行的时刻。
     due: Vec<u64>,
     held: Vec<Stack>,
+    /// 调度控制器：能看机器状态、下单、读写信号、开停机。
+    dispatch: bool,
+    /// 程序停掉的机器。
+    stopped: BTreeSet<BlockPos>,
+    /// 程序输出的信号强度。
+    output: u8,
 }
 
 impl Default for Controller {
@@ -49,6 +58,9 @@ impl Default for Controller {
             clock: 0,
             due: Vec::new(),
             held: Vec::new(),
+            dispatch: false,
+            stopped: BTreeSet::new(),
+            output: 0,
         }
     }
 }
@@ -57,8 +69,12 @@ fn rules<'a>(stmts: &'a [Stmt], out: &mut Vec<&'a Rule>) {
     for stmt in stmts {
         match stmt {
             Stmt::Move(m) => out.extend(m.filter.as_ref()),
+            Stmt::Restock { item, .. } => out.push(item),
+            Stmt::Switch { .. } | Stmt::Feed(_) | Stmt::Emit(_) => {}
             Stmt::If(i) => {
-                out.push(&i.filter);
+                if let Check::Stock { filter, .. } = &i.check {
+                    out.push(filter);
+                }
                 rules(&i.then, out);
                 rules(&i.other, out);
             }
@@ -67,6 +83,29 @@ fn rules<'a>(stmts: &'a [Stmt], out: &mut Vec<&'a Rule>) {
 }
 
 impl Controller {
+    /// 一台空的调度控制器。
+    pub fn dispatcher() -> Self {
+        Self {
+            dispatch: true,
+            ..Self::default()
+        }
+    }
+
+    /// 是不是调度控制器。
+    pub fn is_dispatcher(&self) -> bool {
+        self.dispatch
+    }
+
+    /// 程序停掉的机器，宿主照此停机。换程序或去掉名字后放开。
+    pub fn stopped(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.stopped.iter().copied()
+    }
+
+    /// 控制器输出的信号强度，0 到 15。
+    pub fn output(&self) -> u8 {
+        self.output
+    }
+
     /// 当前程序。
     pub fn program(&self) -> &Program {
         &self.program
@@ -79,6 +118,15 @@ impl Controller {
         select: impl FnMut(&Rule) -> Vec<u32>,
     ) -> Result<(), Error> {
         mw_program::validate_for_save(&program)?;
+        if program.needs_dispatch() && !self.dispatch {
+            let message = "这台控制器只会搬运和数库存，要用调度控制器";
+            return Err(Error {
+                line: 0,
+                message: message.into(),
+            });
+        }
+        self.stopped.clear();
+        self.output = 0;
         self.install(program, select);
         Ok(())
     }
@@ -111,6 +159,7 @@ impl Controller {
                 self.labels.insert(pos, label);
             }
             None => {
+                self.stopped.remove(&pos);
                 self.labels.remove(&pos);
             }
         }
@@ -130,12 +179,18 @@ impl Controller {
     /// 推进 `ms` 游戏毫秒，执行到点的触发器，按时刻先后、同刻按书写顺序。
     ///
     /// `budget` 是本刻可用的容器操作数，多台控制器共用；用完后到点的触发器顺延。
+    /// 只给得出容器的宿主用它；调度控制器用 [`Self::advance_on`]。
     pub fn advance(
         &mut self,
         ms: u32,
         resolve: &mut dyn FnMut(BlockPos) -> Option<Store>,
         budget: &mut u32,
     ) {
+        self.advance_on(ms, &mut site::Stores(resolve), budget);
+    }
+
+    /// 同 [`Self::advance`]，但宿主还能答机器状态、信号并接补单。
+    pub fn advance_on(&mut self, ms: u32, site: &mut dyn Site, budget: &mut u32) {
         self.clock += u64::from(ms);
         while *budget > 0 {
             let next = self.due.iter().enumerate().min_by_key(|(i, &at)| (at, *i));
@@ -144,7 +199,7 @@ impl Controller {
                 return;
             }
             self.due[index] = at + u64::from(self.program.triggers[index].every) * 1000;
-            exec::run(self, index, resolve, budget);
+            exec::run(self, index, site, budget);
         }
     }
 }

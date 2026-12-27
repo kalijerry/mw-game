@@ -244,6 +244,9 @@ base:quarry:south	26 0 26 32 20 32;26 0 0 32 20 6;0 0 26 6 20 32;0 0 0 6 20 6;0 
 base:quarry:west	0 0 26 6 20 32;26 0 26 32 20 32;0 0 0 6 20 6;26 0 0 32 20 6;0 20 0 32 26 32;10 26 10 22 32 22;14 4 14 18 20 18;12 0 12 20 4 20;22 14 12 32 20 20
 base:relief_table	0 24 0 32 32 32;2 0 2 30 24 30
 base:research_bench_t3	0 24 0 32 32 32;2 0 2 30 24 30
+base:research_bench_t5	0 24 0 32 32 32;2 0 2 30 24 30
+base:research_bench_t6	0 24 0 32 32 32;2 0 2 30 24 30
+base:research_bench_t7	0 24 0 32 32 32;2 0 2 30 24 30
 base:research_desk	0 24 0 32 32 32;2 0 2 30 24 30
 base:ritual_altar	2 0 2 30 6 30;8 6 8 24 24 24;4 24 4 28 32 28
 base:ritual_circle_mark	0 0 0 32 4 32
