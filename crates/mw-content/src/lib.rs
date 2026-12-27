@@ -96,6 +96,7 @@ mod station_book;
 mod steelworks_items;
 pub mod survival;
 mod topics;
+pub use topics::topic_given;
 mod waterworks_items;
 mod welding_items;
 pub mod whole_machines;

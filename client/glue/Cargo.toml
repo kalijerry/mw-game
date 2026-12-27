@@ -33,6 +33,7 @@ mw-ui = { path = "../../crates/mw-ui" }
 mw-world = { path = "../../crates/mw-world" }
 
 [dev-dependencies]
+mw-pack-index = { path = "../../crates/mw-pack-index" }
 # 台架测试要带全部玩法包装配。
 mw-factory-host = { path = "../../crates/mw-factory-host" }
 mw-local-host = { path = "../host" }

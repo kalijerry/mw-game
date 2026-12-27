@@ -17,7 +17,12 @@ fn models() -> Models {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
     let read = |file: &str| std::fs::read_to_string(format!("{dir}{file}")).unwrap();
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
-    Models::from_pack(&templates, &read("blocks.json"), &mw_play::conduit_group).unwrap()
+    Models::from_pack(
+        &templates,
+        &mw_pack_index::blocks_json(std::path::Path::new(dir)).unwrap(),
+        &mw_play::conduit_group,
+    )
+    .unwrap()
 }
 
 /// 走 `beats` 拍，每拍过真的 50 毫秒。

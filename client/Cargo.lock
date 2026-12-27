@@ -2177,6 +2177,7 @@ dependencies = [
  "mw-net",
  "mw-net-glue",
  "mw-network",
+ "mw-pack-index",
  "mw-play",
  "mw-player",
  "mw-playtest",
@@ -2402,6 +2403,7 @@ dependencies = [
  "egui-wgpu",
  "glam 0.29.3",
  "libloading",
+ "mw-pack-index",
  "mw-scene",
  "mw-trace",
  "objc2 0.6.5",
@@ -3225,6 +3227,7 @@ dependencies = [
  "mw-net-glue",
  "mw-network",
  "mw-optrace",
+ "mw-pack-index",
  "mw-play",
  "mw-player",
  "mw-runtime",
@@ -3253,6 +3256,7 @@ dependencies = [
  "mw-net",
  "mw-net-glue",
  "mw-network",
+ "mw-pack-index",
  "mw-play",
  "mw-player",
  "mw-ruins",
@@ -3394,6 +3398,13 @@ name = "mw-pack-host"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-pack-index"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -3571,6 +3582,7 @@ dependencies = [
  "mw-motion",
  "mw-omni",
  "mw-pack-host",
+ "mw-pack-index",
  "mw-packs",
  "mw-passengers",
  "mw-physics",
@@ -3811,6 +3823,7 @@ name = "mw-scene"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-pack-index",
  "mw-player",
  "mw-world",
  "serde",
@@ -3947,6 +3960,7 @@ name = "mw-stream"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+ "mw-pack-index",
  "mw-scene",
  "mw-trace",
  "mw-world",
@@ -4035,6 +4049,7 @@ dependencies = [
  "mw-items",
  "mw-net-glue",
  "mw-network",
+ "mw-pack-index",
  "mw-packs",
  "mw-play",
  "mw-player",

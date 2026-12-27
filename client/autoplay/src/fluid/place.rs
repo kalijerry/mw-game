@@ -16,7 +16,7 @@ const SECOND_TANK: u8 = 2;
 impl Bot {
     /// 找地方把整条线摆下，返回西头机器的位置。
     pub(super) fn lay(&mut self, plan: &Layout, wet: bool) -> Result<BlockPos, Stuck> {
-        let origin = if wet && plan.link.is_some() {
+        let origin = if wet && !plan.links.is_empty() {
             // 两排各有水泵：按各自的位置找水脉。
             let pumps = plan.pieces.iter().filter(|p| p.0.starts_with("water_pump"));
             let wells: Vec<_> = pumps.map(|p| [p.1[0] + 2, p.1[2] + 4]).collect();
@@ -44,7 +44,9 @@ impl Bot {
                 false => Ok(()),
             };
             // 倒完水先原地摆：一走动，水坑就可能被当成路垫上。
-            let link = plan.link.filter(|_| i + 1 == plan.pieces.len());
+            // 接支线的管排在最后，一条支线一节。
+            let first_link = plan.pieces.len() - plan.links.len();
+            let link = i.checked_sub(first_link).map(|n| plan.links[n]);
             let done = pit.and_then(|()| match big {
                 _ if is_big(item) => self.place_link(item, at, [0, 0, d[2].signum()]),
                 _ if link.is_some() => {
