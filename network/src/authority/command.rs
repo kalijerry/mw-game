@@ -49,6 +49,16 @@ pub enum AuthorityCommand {
         /// 客户端预期的目标区块修订。
         expect_chunk_rev: u64,
     },
+    /// 按住连锁键的挖掘。客户端只报点中的格子，带出哪些由服务端按 `mw_actions::chain` 重算；
+    /// 连锁未启用时就是一次 [`Self::Break`]。字段同它。
+    BreakChain {
+        /// 点中方块的世界坐标。
+        pos: [Coord; 3],
+        /// 命中面。
+        face: u8,
+        /// 客户端预期的目标区块修订。
+        expect_chunk_rev: u64,
+    },
     /// 使用方块：放置手持方块、开门。`pos` 是被点击的方块，放置位置为其 `face` 面的相邻格。
     ///
     /// `look` 是放置环境的一字节编码（`mw_world::Placement::to_code`），服务端据此在状态族

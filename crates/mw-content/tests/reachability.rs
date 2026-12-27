@@ -35,6 +35,12 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "vault_disk_creative",
         // 算力单元：机房控制器按流体配方产出，宿主随即取走投给研究系统。
         "compute_unit",
+        // 钛、硅提纯链的中间料：只由流体配方产出，整条链另见 refining_chain。
+        "titanium_sponge",
+        "magnesium",
+        "magnesium_chloride",
+        "raw_silicon",
+        "polysilicon",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
@@ -85,7 +91,9 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
             raw.contains(&d.key.as_str())
                 || base.contains(&d.key)
                 || WILD.split_whitespace().any(|k| k == d.key)
-                || !recipes.makers(id).is_empty(),
+                || !recipes.makers(id).is_empty()
+                // 蜂巢由蜂箱产出，品系能否配出由蜂场线的测试核对。
+                || d.key.starts_with("comb_"),
             "{} 无来源",
             d.key
         );

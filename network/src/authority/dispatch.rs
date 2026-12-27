@@ -66,6 +66,7 @@ pub(super) enum SimRequest {
     SaveWritten(u64),
     Backup(PathBuf, u64, usize, mpsc::Sender<Result<String>>),
     Placements(mpsc::Sender<Result<u64>>),
+    ChainRules(mw_actions::chain::ChainRules),
     TakeSpilledFluids(mpsc::Sender<Result<Vec<super::factory::SpilledFluid>>>),
     Roster(mpsc::Sender<Result<RosterSnapshot>>),
     RosterQuery {

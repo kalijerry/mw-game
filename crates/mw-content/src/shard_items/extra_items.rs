@@ -1,4 +1,4 @@
-//! 由代码直接给出的额外物品：冷却器的热锭、混合机的混合粉、机房的算力单元。
+//! 由代码直接给出的额外物品：冷却器的热锭、混合机的混合粉、机房的算力单元、扩充的蜂巢、钨处理线的中间料。
 //!
 //! 它们没有对应的分片条目，所以不从分片读，而是在这里追加到物品表尾部；物品表里已有同名物品则不重复追加。
 
@@ -6,7 +6,9 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use super::{cooler::hot_item_rows, mix_recipes::mix_item_rows, ShardReport};
+use super::{
+    cooler::hot_item_rows, mix_recipes::mix_item_rows, refine_items::push_refine_items, ShardReport,
+};
 
 /// 追加热锭与混合粉物品行，并记入 `report`。`shell_keys` 是已追加物品键的集合，用来避免重复。
 pub(super) fn push_extra_items(
@@ -29,6 +31,13 @@ pub(super) fn push_extra_items(
             }
         }
     }
+    for row in super::bee_combs::comb_item_rows() {
+        let key = row["key"].as_str().unwrap_or_default().to_owned();
+        if !is_known(&key) && shell_keys.insert(key) {
+            items.push(row);
+        }
+    }
+    push_refine_items(items, shell_keys, is_known);
     // 钨处理线的两种中间料。
     for (key, name, color) in [
         ("tungsten_concentrate", "钨精矿", 0x5A_5F_55),

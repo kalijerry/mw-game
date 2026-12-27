@@ -217,6 +217,8 @@ pub(crate) struct Sync {
     pub(super) ench: super::enchant::RemoteEnchant,
     /// 磁引铭刻给的拾取半径，米。
     pub(super) magnet: f32,
+    /// 背包上的拾取筛选与磁吸升级。
+    pub(super) bag: super::bag::Pickup,
     /// 服务端已知的手持格；`None` 表示还没对过。
     pub(super) selected: Option<usize>,
     asked: BTreeMap<u64, u32>,

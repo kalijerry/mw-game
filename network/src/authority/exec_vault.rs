@@ -125,6 +125,7 @@ fn run(
         .factory
         .as_mut()
         .ok_or_else(|| anyhow!("no factory line"))?;
+    let order = host.vault_next_order();
     if disks.is_some_and(|op| !host.vault_apply(*pos, &op)) {
         st.void_logged(logged, player, op, now);
         if matches!(action, VaultOp::Gear(GearOp::BulkLock { .. })) {
@@ -134,6 +135,8 @@ fn run(
         }
         bail!("库网拒绝了这个操作");
     }
+    // 记住是谁下的单，做完时任务进度记给他的队伍。
+    super::quest::orders::placed(st, player, order);
     if let Some(boxes) = boxes {
         st.dim.chests.commit(boxes, st.dim.world.now_ms());
     }

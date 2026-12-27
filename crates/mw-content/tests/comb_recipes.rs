@@ -8,7 +8,13 @@ fn comb_recipes_follow_the_shard() {
     let known = |k: &str| items.id(k).is_some();
     let recipes = comb_recipes(&known);
     // 分片 17 条；乳白蜂巢产鲜奶、油润蜂巢产植物油、酒香蜂巢产乙醇，这三种产出尚未登记。
-    assert_eq!(recipes.len(), 14);
+    // 其余是扩充蜂种的去处（`bee_combs`），含铁息蜂巢出碎粉。
+    assert!(recipes.len() > 14 + 50);
+    let iron = recipes
+        .iter()
+        .find(|r| r["inputs"][0]["item"] == "comb_ore_iron")
+        .unwrap();
+    assert_eq!(iron["output"]["item"], "fines_iron");
     let ids: Vec<&str> = recipes.iter().map(|r| r["id"].as_str().unwrap()).collect();
     for skipped in ["comb_milk", "comb_oil", "comb_ferment"] {
         assert!(!ids
@@ -25,7 +31,7 @@ fn comb_recipes_follow_the_shard() {
     assert_eq!(frost["output"]["count"], 8);
     // 第二产出：14 条里 11 条带蜂蜡或蜂胶（蜡质与三种彩蜂巢只有一个产出）。
     let side = comb_byproducts(&known);
-    assert_eq!(side.len(), 14 - 4);
+    assert_eq!(side.len(), 14 - 4, "扩充蜂种没有第二产出");
     assert!(side
         .iter()
         .any(|(id, k, n)| id.ends_with("frost") && k == "beeswax" && *n == 1));

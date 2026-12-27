@@ -12,6 +12,11 @@ impl SessionCmd {
                 face: 2,
                 expect_chunk_rev: 0,
             },
+            Self::BreakChain { pos } => AuthorityCommand::BreakChain {
+                pos,
+                face: 2,
+                expect_chunk_rev: 0,
+            },
             Self::Pickup { drop_id } => AuthorityCommand::Pickup {
                 drop_id,
                 expect_drop_rev: 0,

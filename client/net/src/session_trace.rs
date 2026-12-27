@@ -137,7 +137,7 @@ pub(crate) fn action_of(cmd: &AuthorityCommand) -> Action {
     match cmd {
         C::Attack { .. } => Action::Attack,
         C::Shoot { .. } => Action::Shoot,
-        C::Break { .. } => Action::Break,
+        C::Break { .. } | C::BreakChain { .. } => Action::Break,
         C::PlaceBlock { .. } => Action::Place,
         _ => Action::Other,
     }
@@ -151,7 +151,7 @@ fn describe(cmd: &SessionCmd) -> (Action, Option<Button>, Option<[Coord; 3]>) {
         C::Attack { .. } => (Action::Attack, Some(Primary), None),
         C::Shoot { .. } => (Action::Shoot, None, None),
         // 挖掘要按住一阵，按下的时刻不算进这次操作。
-        C::BreakBlock { pos } => (Action::Break, None, Some(*pos)),
+        C::BreakBlock { pos } | C::BreakChain { pos } => (Action::Break, None, Some(*pos)),
         C::PlaceBlock { pos, .. } => (Action::Place, Some(Secondary), Some(*pos)),
         C::UseBlock { pos, .. } => (Action::Place, Some(Secondary), Some(*pos)),
         C::Interact { pos } => (Action::Use, Some(Secondary), Some(*pos)),

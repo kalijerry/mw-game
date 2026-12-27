@@ -106,6 +106,15 @@ impl FactoryRead for FactoryView<'_> {
         self.state.industry.configurable(at(pos), spec)
     }
 
+    fn module_change(
+        &self,
+        pos: [Coord; 3],
+        kind: Kind,
+        spec: &str,
+    ) -> Option<(Vec<String>, Vec<String>)> {
+        self.state.industry.module_change(at(pos), kind, spec)
+    }
+
     fn cover_at(&self, pos: [Coord; 3], face: u8) -> Option<String> {
         self.state.industry.cover_item_at(at(pos), face)
     }

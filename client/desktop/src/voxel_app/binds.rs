@@ -43,6 +43,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::LookPanel => KeyCode::F7,
         Action::Screenshot => KeyCode::F2,
         Action::Slot(n) => *DIGITS.get(n as usize)?,
+        Action::ChainMine => KeyCode::Backquote,
         Action::Chat => KeyCode::KeyT,
         Action::Command => KeyCode::Slash,
         Action::Map => KeyCode::KeyM,
