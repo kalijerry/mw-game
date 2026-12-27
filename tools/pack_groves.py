@@ -36,6 +36,7 @@ STRAW = ramp("#8a6a24", "#b08c32", "#d0ae48", "#e6ca66", "#f6e494")
 TWINE = ramp("#6e1a1a", "#9c2824", "#c83c30", "#e65e48")
 # name: (vein ramp, seed)
 ORES = {
+    "apatite": (ramp("#1e4a44", "#2c6e64", "#46988a", "#76c2b2", "#b8ece0"), 743),
     "bauxite": (RAMPS["copper"], 721),
     "chromium": (RAMPS["zinc"], 723),
     "fluorite": (ramp("#3a2460", "#553888", "#7a58b4", "#a488d8", "#d4c0f8"), 741),

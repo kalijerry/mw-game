@@ -117,3 +117,26 @@ fn a_leaking_room_does_not_shelter() {
     run(&mut st, 201);
     assert!(st.dims.current(P).dim.is_main());
 }
+
+#[test]
+fn a_returning_pod_carries_ice_from_the_home_chest() {
+    let mut st = inside(false);
+    let items = st.chests.items().clone();
+    let ice = items.id("ice").unwrap();
+    let mut site = outpost::fresh();
+    site.water = 0;
+    st.voyage.outposts.insert((DIM.to_owned(), SITE), site);
+    let mut chest = mw_mod_containers::Chest::new(9, items);
+    chest.give(mw_items::ItemStack::new(ice, 64));
+    let mut chests = [([0, 0, 0], chest)];
+    let water = |st: &AuthorityState| st.voyage.outposts[&(DIM.to_owned(), SITE)].water;
+
+    // 没有货舱到家，或者到家的是别处的舱，这里都收不到。
+    st.resupply_outposts(DIM, 0, &mut chests, Some(ice));
+    st.resupply_outposts("base:far", 1, &mut chests, Some(ice));
+    assert_eq!((water(&st), chests[0].1.count_of(ice.0)), (0, 64));
+
+    // 一舱的冰够装满大半个水箱，装不下的留在箱子里。
+    st.resupply_outposts(DIM, 1, &mut chests, Some(ice));
+    assert_eq!((water(&st), chests[0].1.count_of(ice.0)), (3600, 4));
+}
