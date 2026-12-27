@@ -117,7 +117,7 @@ pub enum Action {
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 73] = [
+pub const ACTIONS: [(Action, &str, &str); 74] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
