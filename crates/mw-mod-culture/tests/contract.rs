@@ -130,10 +130,15 @@ fn pause_does_not_double_charge() {
         bee("field", "work70"),
         bee("shade", "work100")
     );
-    for (i, c) in ["place 0 0 0", "stock 0 0 0 mutagen 120", &cross]
-        .iter()
-        .enumerate()
-    {
+    assert!(run(&mut w, 100, "place 0 0 0"));
+    w.advance(1).unwrap();
+    // 诱变要终端旁有诱变舱：答复第一次邻格读取。
+    assert!(run(
+        &mut w,
+        101,
+        "world 0 0 0 0 base:mutagen_chamber_t4 other other other other other"
+    ));
+    for (i, c) in ["stock 0 0 0 mutagen 1", &cross].iter().enumerate() {
         assert!(run(&mut w, i as u64 + 1, c));
     }
     w.advance(4123).unwrap();

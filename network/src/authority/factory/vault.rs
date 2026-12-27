@@ -46,6 +46,17 @@ pub(in crate::authority) const VAULT_JOURNAL: &str = "base:authority-vault";
 const REV_STATE: &str = "authority-vault-rev";
 
 impl FactoryHost {
+    /// 下一张库网订单的号；没有库网时为零。
+    pub(in crate::authority) fn vault_next_order(&self) -> u64 {
+        self.vault.as_ref().map_or(0, |v| v.net.next_order_id())
+    }
+
+    /// 取走做完的库网订单号。
+    pub(in crate::authority) fn take_finished_orders(&mut self) -> Vec<u64> {
+        let vault = self.vault.as_mut();
+        vault.map_or_else(Vec::new, |v| v.net.take_finished_orders())
+    }
+
     /// 装配计划带库网包时建库网。存档域读不出就不装配，免得下次存档把原数据写成空的。
     pub(super) fn open_vault(
         &mut self,

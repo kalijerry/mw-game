@@ -17,7 +17,10 @@ pub struct Settings {
 /// 按版本开关的规则。要加一项时在这里加字段，默认值必须等于现在完整版的行为。
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Rules {}
+pub struct Rules {
+    /// 按住键的连锁挖掘；数值见 `mw_actions::chain::ChainRules::ON`。
+    pub chain_mining: bool,
+}
 
 pub(super) const LIGHT_JSON: &str = include_str!("../../data/editions/light/edition.json");
 

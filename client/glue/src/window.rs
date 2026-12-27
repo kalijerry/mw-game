@@ -15,7 +15,7 @@ use mw_ui::slot_ops::{
     SlotOp, KIND_CLICK, KIND_CRAFT, KIND_DRAG, KIND_GRID_CLEAR, KIND_HANDS, KIND_LOCK,
     KIND_PALETTE, KIND_PLACE, KIND_QUICK, KIND_SORT, KIND_THROW,
 };
-use mw_ui::slots::Region;
+use mw_ui::slots::{Region, FILTER_MODE, FILTER_STRIDE, FILTER_SWITCH};
 use mw_world::Coord;
 
 /// 记录来自哪种窗口。
@@ -57,6 +57,9 @@ const INV_HANDS: u8 = 9;
 const SECTION_MAIN: u16 = 5;
 const SECTION_TRINKET: u16 = 6;
 const SECTION_ARMOR: u16 = 7;
+const SECTION_PACK_UPGRADE: u16 = 8;
+/// 改背包升级设置：`slot` 第几件，`slot2` 名单第几格，按键 0 名单、1 含义、2 启用。
+const INV_PACK_CONFIG: u8 = 10;
 
 /// 箱包互转种类：取出整份、左键点选、右键点选、从光标放下。
 const BOX_TAKE: u8 = 0;
@@ -116,6 +119,29 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
             },
             _ => None,
         },
+        (Region::PackUpgrade, _) => {
+            let button = match op.kind {
+                KIND_CLICK if op.button <= 1 => op.button,
+                KIND_QUICK => SECTION_QUICK,
+                _ => return None,
+            };
+            Some(inv(INV_SECTION, op, SECTION_PACK_UPGRADE, button))
+        }
+        (Region::PackFilter, _) if matches!(op.kind, KIND_CLICK | KIND_QUICK) => {
+            let (at, cell) = (usize::from(op.slot), FILTER_STRIDE);
+            let (slot, cell) = (at / cell, at % cell);
+            let (slot2, button) = match cell {
+                FILTER_MODE => (0, 1),
+                FILTER_SWITCH => (0, 2),
+                _ => (cell as u16, 0),
+            };
+            Some(Action::Inv(InvOp {
+                kind: INV_PACK_CONFIG,
+                slot: slot as u16,
+                slot2,
+                button,
+            }))
+        }
         (Region::Grid, _) if op.kind == KIND_GRID_CLEAR => Some(inv(INV_GRID_CLEAR, op, 0, 0)),
         (Region::Result, _) if op.kind == KIND_CRAFT => Some(Action::Craft {
             dim: u8::try_from(op.slot2).ok()?,

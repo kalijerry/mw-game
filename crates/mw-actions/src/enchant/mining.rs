@@ -13,7 +13,7 @@ use mw_world::Coord;
 /// 判定方块名是否为 `vein_chain` 连锁采掘目标（矿石或原木）。
 pub fn is_vein_target(raw_block_name: &str) -> bool {
     let base = mw_enchant::normalize_block_base(raw_block_name);
-    base.starts_with("ore_") || base.starts_with("log_") || base.ends_with("_log")
+    crate::chain::is_ore(base) || crate::chain::is_log(base)
 }
 
 /// 判定方块名是否适用于 `silk_shape` 精准塑形保留原方块形态（矿石、冰、玻璃、草皮等）。
