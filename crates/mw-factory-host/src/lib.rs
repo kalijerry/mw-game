@@ -43,6 +43,7 @@ mod drive_chests;
 mod endgame_drain;
 mod endgame_drills;
 mod endgame_gravity;
+mod endgame_hot_line;
 mod endgame_state;
 mod endgame_victory;
 pub use mw_mod_endgame_site::{FactoryVictory, Medal};
@@ -157,6 +158,7 @@ pub use mw_camera::{
 pub use mw_machine::{press_line, Dropped, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_datacenter::Tally as HallTally;
+pub use mw_mod_decay::Milestones as HotMilestones;
 pub use mw_mod_factory::{
     bay_item, faces_item, filter_item, lane_item, launch_item, list_item, parse_bay, parse_lane,
     parse_launch, parse_recipe, parse_rule, recipe_item, rule_item, switch_item, use_notice_code,

@@ -58,6 +58,7 @@ mod solar_recipes;
 mod source_recipes;
 mod station_recipes;
 mod suit_recipes;
+mod superheavy_recipes;
 mod tool_recipes;
 mod workbench;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
@@ -261,6 +262,7 @@ pub fn append_shard_items(
     recipes.extend(shell);
     report.shell_recipes = count;
     platinum_recipes::apply(&mut recipes, &all_known);
+    recipes.extend(superheavy_recipes::superheavy_recipes(&all_known));
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

@@ -1,4 +1,4 @@
-//! 四种终端各自要什么束。
+//! 各种终端各自要什么束。
 
 use crate::{Beam, Particle};
 
@@ -16,6 +16,8 @@ pub enum Terminal {
     Isotope,
     /// 中子照相：高能质子打靶出中子。
     Radiography,
+    /// 重核靶站：较高能的质子轰击重元素靶，太高会把靶核打碎。
+    Heavy,
 }
 
 /// 终端用不上这束的原因。
@@ -47,6 +49,7 @@ impl Terminal {
             Terminal::Lithography => (Particle::Electron, 100, u32::MAX),
             Terminal::Isotope => (Particle::Proton, 80, 200),
             Terminal::Radiography => (Particle::Proton, 300, u32::MAX),
+            Terminal::Heavy => (Particle::Proton, 200, 300),
         }
     }
 

@@ -9,7 +9,7 @@ use mw_world::{BlockPos, BlockRegistry, WorldEvent};
 use crate::FactoryState;
 
 /// 束线方块，不带 `base:`。
-const BLOCKS: [(&str, Cell); 14] = [
+const BLOCKS: [(&str, Cell); 15] = [
     ("beam_source_proton", Cell::ProtonSource),
     ("beam_source_electron", Cell::ElectronSource),
     ("beam_pipe", Cell::Pipe),
@@ -22,6 +22,7 @@ const BLOCKS: [(&str, Cell); 14] = [
     ("beam_lithography", Cell::End(Terminal::Lithography)),
     ("beam_isotope", Cell::End(Terminal::Isotope)),
     ("beam_radiography", Cell::End(Terminal::Radiography)),
+    ("heavy_target_station", Cell::End(Terminal::Heavy)),
     ("plant_pump", Cell::Pump),
     ("plant_power", Cell::Power),
 ];
@@ -52,6 +53,12 @@ impl BeamLines {
         if self.site.apply(events) {
             self.retrace();
         }
+    }
+
+    /// 此刻收得到合用束流的终端。
+    pub(crate) fn fed(&self) -> BTreeSet<BlockPos> {
+        let ends = self.site.terminals();
+        ends.difference(&self.held).copied().collect()
     }
 
     pub(crate) fn held(&self) -> &BTreeSet<BlockPos> {

@@ -199,6 +199,7 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
     out.extend(crate::endgame_forge_recipes::forge_recipes());
     out.extend(crate::endgame_warp_recipes::recipes());
     out.extend(crate::endgame_degenerate::recipes());
+    out.push(crate::superheavy_items::anchor_recipe());
     out.extend(crate::endgame_vault_parts::recipes());
     out.extend(crate::endgame_works::recipes());
     Ok(out)

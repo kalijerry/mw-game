@@ -37,6 +37,7 @@ impl FactoryState {
         load_domain(store, SEAPORT, "港口状态", |b| self.seaport.load(b));
         load_domain(store, LAUNCH, "发射场状态", |b| self.launch.load(b));
         load_domain(store, BEAM, "束线状态", |b| self.beams.load(b));
+        self.load_hot_line(store);
         load_domain(store, DATACENTER, "机房状态", |b| {
             self.datacenters.load(b)
         });

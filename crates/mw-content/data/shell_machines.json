@@ -1044,6 +1044,42 @@
    "output_cap": 64
   },
   {
+   "block": "base:heavy_target_station",
+   "station": "heavy_target_station",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 16,
+   "output_cap": 64
+  },
+  {
+   "block": "base:nuclide_splitter",
+   "station": "nuclide_splitter",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 64
+  },
+  {
+   "block": "base:nuclide_latch",
+   "station": "nuclide_latch",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 64
+  },
+  {
+   "block": "base:nuclide_fixer",
+   "station": "nuclide_fixer",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 16,
+   "output_cap": 64
+  },
+  {
    "block": "base:dense_core_unsealer",
    "station": "dense_core_unsealer",
    "tier": 5,

@@ -1,0 +1,17 @@
+# 超重元素线：靶材、安瓿、热线产物和超重合金。
+heavy_salt | dust leaf
+heavy_feed_pure | ingot slate
+target_backing | plate steel
+heavy_target_thin | plate leaf target
+heavy_target_medium | plaque leaf target
+heavy_target_thick | emblem leaf target
+heavy_target_spent | plaque slate
+ampoule_shell | capsule water
+light_ion_ampoule | capsule teal
+neutron_capsule | capsule leaf
+island_nuclide | orb gold
+long_heavy_nuclide | orb copper
+nuclide_shards | dust copper
+superheavy_alloy_ingot | ingot violet
+superheavy_plate | plaque violet
+superheavy_weight | lump violet

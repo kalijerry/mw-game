@@ -49,6 +49,7 @@ pub(super) fn push_extra_items(
         .chain(super::lab_recipes::sample_item_rows())
         .chain(superalloy::superalloy_item_rows())
         .chain(photonic::photonic_item_rows())
+        .chain(super::superheavy_recipes::item_rows())
     {
         let key = row["key"].as_str().unwrap_or_default().to_owned();
         if !is_known(&key) && shell_keys.insert(key) {

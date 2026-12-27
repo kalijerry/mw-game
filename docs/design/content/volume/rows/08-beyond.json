@@ -104,23 +104,23 @@
     },
     {
       "name": "靶材与轰击",
-      "chain": "提纯靶材 → 溅射成靶 → 束流轰击 → 反冲分离",
+      "chain": "提纯靶材 → 三种厚度溅射成靶 → 束流轰击（冷却、时长）→ 快速分离",
       "quests": {"step": 5, "process": 8, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5221
     },
     {
       "name": "抢时加工",
-      "chain": "快速化学分离 → 冷冻锁存 → 分级配送 → 稳定化",
+      "chain": "转移管赶时间 → 挑一种核素分离 → 冷冻锁存攒批 → 中子稳定化",
       "quests": {"step": 5, "process": 7, "line": 7, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5221
     },
     {
       "name": "稳定岛材料",
       "chain": "稳定核素 → 合金化 → 超重屏蔽和配重 → 七档部件",
       "quests": {"step": 5, "process": 6, "line": 6, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5221
     },
     {

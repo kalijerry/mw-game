@@ -88,7 +88,7 @@ pub use compute::compute_page;
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
-pub use endgame::endgame_page;
+pub use endgame::{endgame_page, hot_line_page};
 #[cfg(feature = "plant")]
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]

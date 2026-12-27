@@ -68,6 +68,7 @@ impl FactoryState {
         out.extend(self.works.apply(world, device_events));
         self.datacenters.apply(device_events);
         self.beams.apply(device_events);
+        self.apply_hot_line(world, device_events);
         out.extend(self.launch.apply(world, device_events));
         let mut chests = WithTrays {
             chests,

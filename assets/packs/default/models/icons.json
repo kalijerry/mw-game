@@ -91,6 +91,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:ampoule_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:annealed_strip",
       "texture": "item/plate"
     },
@@ -5019,6 +5023,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:heavy_feed_pure",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:heavy_iron_boots",
       "texture": "item/heavy_iron_boots"
     },
@@ -5035,8 +5043,28 @@
       "texture": "item/heavy_iron_leggings"
     },
     {
+      "key": "base:heavy_salt",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:heavy_sand",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:heavy_target_medium",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:heavy_target_spent",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:heavy_target_thick",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:heavy_target_thin",
+      "texture": "item/plate"
     },
     {
       "key": "base:held_cord",
@@ -5431,6 +5459,10 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:island_nuclide",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:joint_module",
       "texture": "item/parcel"
     },
@@ -5571,6 +5603,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:light_ion_ampoule",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:lime_mortar",
       "texture": "item/iron_dust"
     },
@@ -5641,6 +5677,10 @@
     {
       "key": "base:log_steam",
       "texture": "item/log_steam"
+    },
+    {
+      "key": "base:long_heavy_nuclide",
+      "texture": "item/parcel"
     },
     {
       "key": "base:lubricating_grease",
@@ -6199,6 +6239,10 @@
       "texture": "item/needle_shrub"
     },
     {
+      "key": "base:neutron_capsule",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:nickel_master_alloy",
       "texture": "item/copper_ingot"
     },
@@ -6225,6 +6269,10 @@
     {
       "key": "base:node_tuner_regen",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:nuclide_shards",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:nut",
@@ -9607,6 +9655,18 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:superheavy_alloy_ingot",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:superheavy_plate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:superheavy_weight",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:survey_crude_oil",
       "texture": "item/survey_crude_oil"
     },
@@ -9669,6 +9729,10 @@
     {
       "key": "base:tar_residue",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:target_backing",
+      "texture": "item/plate"
     },
     {
       "key": "base:target_block",

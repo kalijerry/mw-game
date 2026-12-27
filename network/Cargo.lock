@@ -1085,6 +1085,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-decay"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-diet"
 version = "0.2.0"
 dependencies = [
@@ -1154,6 +1161,7 @@ dependencies = [
  "mw-circuit",
  "mw-cold",
  "mw-controller",
+ "mw-decay",
  "mw-filter",
  "mw-gridstore",
  "mw-items",
@@ -1163,6 +1171,7 @@ dependencies = [
  "mw-mod-camera",
  "mw-mod-cold",
  "mw-mod-datacenter",
+ "mw-mod-decay",
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
@@ -1488,6 +1497,17 @@ dependencies = [
 name = "mw-mod-datacenter"
 version = "0.2.0"
 dependencies = [
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-decay"
+version = "0.2.0"
+dependencies = [
+ "mw-decay",
+ "mw-machine",
+ "mw-power",
  "mw-runtime",
  "mw-world",
 ]
@@ -1942,6 +1962,7 @@ dependencies = [
  "mw-command",
  "mw-content",
  "mw-crew",
+ "mw-decay",
  "mw-expedition",
  "mw-items",
  "mw-machine",
@@ -1953,6 +1974,7 @@ dependencies = [
  "mw-mod-combat",
  "mw-mod-culture",
  "mw-mod-datacenter",
+ "mw-mod-decay",
  "mw-mod-diet",
  "mw-mod-economy",
  "mw-mod-endgame",

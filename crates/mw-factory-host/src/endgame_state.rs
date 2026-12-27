@@ -114,6 +114,7 @@ impl FactoryState {
             }
         }
         self.save_gravity(store, failed);
+        self.save_hot_line(store, failed);
         self.save_warp_gate(store, failed);
     }
 }
@@ -130,6 +131,7 @@ impl FactoryState {
     pub fn press_endgame(&mut self, p: BlockPos, key: &str) -> bool {
         node(key).is_some_and(|n| self.catalyst_forges.toggle_node(p, n))
             || self.press_gravity(p, key)
+            || self.press_hot_line(p, key)
             || self.press_works(p, key)
     }
 
@@ -142,6 +144,7 @@ impl FactoryState {
                 .is_some_and(|r| r.can_toggle(n));
         }
         self.gravity_pressable(p, key)
+            || self.hot_line_pressable(p, key)
             || self.works_pressable(p, key)
             || self.sites.as_ref().is_some_and(|s| s.pressable(p, key))
     }
