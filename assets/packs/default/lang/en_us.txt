@@ -2723,6 +2723,7 @@ ui.lookup.fill_topup = Top Up Missing
 ui.lookup.fill_partial = Fill Partial (Ghost)
 ui.lookup.station.boiler_liquid = Liquid Boiler
 ui.lookup.station_tier = {station} (T{tier}+)
+ui.lookup.card_tier = T{tier}+
 ui.lookup.fluid_ml = {name} {ml} mL
 ui.lookup.filter.all = All
 ui.lookup.filter.direct = Direct

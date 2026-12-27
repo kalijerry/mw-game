@@ -87,6 +87,11 @@ class StatsTest(unittest.TestCase):
         fixed = stats.read("\n".join(lines + ["source\tore_new\tWorld\t"]))
         self.assertEqual(stats.blockers(*fixed), [])
 
+    def test_a_station_nobody_registered_is_reported(self):
+        lines = ["item\tkiln_t2\t窑\tDevice", "step\tkiln_t2\t\t\t\t", "step\tkiln\t\t\t\t", "step\thand\t\t\t\t"]
+        items, steps, _ = stats.read("\n".join(lines))
+        self.assertEqual(stats.unknown_stations(items, steps), ["kiln"])
+
 
 if __name__ == "__main__":
     unittest.main()

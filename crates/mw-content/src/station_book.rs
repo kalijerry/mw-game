@@ -19,13 +19,17 @@ pub fn station_book() -> Result<StationBook, serde_json::Error> {
         let d: Tier1 = serde_json::from_str(text)?;
         for m in &d.machines {
             book.add_station(&m.station, m.tier);
+            let item = m.block.strip_prefix("base:").unwrap_or(&m.block);
+            book.add_worker(&m.station, m.tier, item);
             for extra in &m.also {
                 book.add_station(extra, m.tier);
+                book.add_worker(extra, m.tier, item);
             }
         }
         for r in d.fluid_recipes {
             book.add_fluid(FluidRecipe {
                 station: r.station,
+                min_tier: r.min_tier,
                 fluids_in: r.inputs,
                 fluids_out: r.outputs,
                 items_in: r.items,
@@ -45,5 +49,16 @@ mod tests {
         let book = super::station_book().expect("内置数据应能解析");
         assert_eq!(book.tier("crusher"), Some(1));
         assert!(!book.fluids().is_empty());
+    }
+
+    #[test]
+    fn a_recipe_keeps_the_tier_it_asks_for() {
+        let book = super::station_book().expect("内置数据应能解析");
+        let leach =
+            |f: &&mw_items::FluidRecipe| f.items_out.iter().any(|(k, _)| k == "tungsten_oxide");
+        let found = book.fluids().iter().find(leach).expect("应有钨的浸出配方");
+        assert_eq!(found.min_tier, 5);
+        assert_eq!(book.tier(&found.station), Some(2));
+        assert_eq!(book.worker(found), Some("chem_controller_t5"));
     }
 }

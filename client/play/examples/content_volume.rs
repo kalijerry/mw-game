@@ -31,7 +31,7 @@ fn main() {
     for f in stations.fluids() {
         println!(
             "step\t{}\t{}\t{}\t{}\t{}",
-            f.station,
+            stations.worker(f).unwrap_or(&f.station),
             keys(&f.items_in),
             keys(&f.fluids_in),
             keys(&f.items_out),

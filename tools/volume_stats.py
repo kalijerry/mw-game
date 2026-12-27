@@ -137,6 +137,11 @@ def blockers(items, steps, sources, least=5):
     return sorted(found, key=lambda row: (-row[1], row[0]))
 
 
+def unknown_stations(items, steps):
+    """工序写了、物品表里却没有的工位；这些工序会整条算不进去。"""
+    return sorted({s.station for s in steps if s.station and s.station not in items})
+
+
 def main(argv):
     if not argv or argv[0].startswith("-"):
         print(__doc__)
@@ -156,6 +161,8 @@ def main(argv):
     print(f"\n登记 {len(data[0])} 件，生存里拿不到 {len(lost)} 件。")
     for key, gain in blockers(*data):
         print(f"没有来源却挡住 {gain} 件：{key}（{data[0][key][0]}）。先查是不是漏登记来源。")
+    if lost_stations := unknown_stations(data[0], data[1]):
+        print(f"工位不在物品表里，相关工序没算进去：{'、'.join(lost_stations)}")
     return 0
 
 
