@@ -7,7 +7,11 @@ use crate::whole_machines::{parts_t6, Entry, Good, Topic, Use};
 
 /// 编号、名字和配料。
 const MACHINES: [Entry; 18] = [
-    ("plant_terminal_composite", "复合材料厂终端", &parts_t6(16, 4, 4)),
+    (
+        "plant_terminal_composite",
+        "复合材料厂终端",
+        &parts_t6(16, 4, 4),
+    ),
     ("comp_prepreg_t6", "预浸机", &parts_t6(32, 16, 2)),
     ("comp_layup_uni_t6", "单向铺层机", &parts_t6(32, 16, 4)),
     ("comp_layup_quasi_t6", "多向铺层机", &parts_t6(48, 24, 6)),
@@ -15,7 +19,11 @@ const MACHINES: [Entry; 18] = [
     ("comp_autoclave_beam_t6", "长件热压罐", &parts_t6(96, 8, 4)),
     ("comp_autoclave_panel_t6", "板件热压罐", &parts_t6(96, 8, 4)),
     ("comp_autoclave_mixed_t6", "混装热压罐", &parts_t6(80, 8, 4)),
-    ("comp_pressure_station", "热压罐气源站", &parts_t6(32, 16, 2)),
+    (
+        "comp_pressure_station",
+        "热压罐气源站",
+        &parts_t6(32, 16, 2),
+    ),
     ("comp_trim_beam_t6", "长梁脱模台", &parts_t6(32, 16, 2)),
     ("comp_trim_panel_t6", "板件脱模台", &parts_t6(32, 16, 2)),
     ("comp_ndt_beam_t6", "长梁超声检测架", &parts_t6(24, 8, 6)),

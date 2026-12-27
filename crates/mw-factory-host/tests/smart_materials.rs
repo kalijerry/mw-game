@@ -39,7 +39,10 @@ fn raise(
         let hull = hulls().iter().find(|h| h.block == *name).unwrap();
         let [w, h, d] = hull.size;
         let south = if *name == shift.0 { shift.1 } else { 0 };
-        hall.put(BlockPos::new(coord(x + hull.home()[0]), 2, coord(3 + south)), name);
+        hall.put(
+            BlockPos::new(coord(x + hull.home()[0]), 2, coord(3 + south)),
+            name,
+        );
         (x, high, deep) = (x + w, high.max(h), deep.max(d + south));
     }
     let far = BlockPos::new(coord(x + 2), coord(high + 3), coord(deep + 16));
@@ -59,7 +62,10 @@ fn raise(
         hall.put(at, name);
         at
     };
-    let ins: Vec<_> = items.iter().map(|_| port(&mut hall, "port_item_in")).collect();
+    let ins: Vec<_> = items
+        .iter()
+        .map(|_| port(&mut hall, "port_item_in"))
+        .collect();
     let taps: Vec<_> = fluids
         .iter()
         .map(|_| port(&mut hall, "port_fluid_in_t3"))
@@ -140,12 +146,19 @@ fn the_nano_hall_turns_gas_into_filler_filament_and_graphene() {
     ];
     let mut works = raise("plant_terminal_nano", &NANO, &items, &fluids, 2, ("", 0));
     works.hall.run(200_000);
-    let view = works.hall.state.plant_view(works.hall.at(TERMINAL)).unwrap();
+    let view = works
+        .hall
+        .state
+        .plant_view(works.hall.at(TERMINAL))
+        .unwrap();
     assert!(view.formed, "{view:?}");
     assert_eq!(works.made("conductive_filler"), 32, "{view:?}");
     assert_eq!(works.made("nanotube_filament"), 2);
     assert_eq!(works.made("graphene_sheet"), 8);
-    assert_eq!((works.made("powder_nickel"), works.made("iron_dust")), (1, 1));
+    assert_eq!(
+        (works.made("powder_nickel"), works.made("iron_dust")),
+        (1, 1)
+    );
 }
 
 /// 做梁和做板的整条线，另有一台混装罐。
@@ -196,7 +209,11 @@ fn composite(shift: (&'static str, i32)) -> Works {
 fn the_composite_hall_turns_tow_into_inspected_parts() {
     let mut works = composite(("", 0));
     works.hall.run(400_000);
-    let view = works.hall.state.plant_view(works.hall.at(TERMINAL)).unwrap();
+    let view = works
+        .hall
+        .state
+        .plant_view(works.hall.at(TERMINAL))
+        .unwrap();
     assert!(view.formed && view.cleanliness >= 99, "{view:?}");
     assert!(works.made("composite_beam") >= 8, "{view:?}");
     assert!(works.made("composite_panel") >= 8, "{view:?}");
@@ -207,7 +224,11 @@ fn the_composite_hall_turns_tow_into_inspected_parts() {
 fn a_beam_station_out_of_line_stops() {
     let mut works = composite(("comp_trim_beam_t6", 2));
     works.hall.run(400_000);
-    let view = works.hall.state.plant_view(works.hall.at(TERMINAL)).unwrap();
+    let view = works
+        .hall
+        .state
+        .plant_view(works.hall.at(TERMINAL))
+        .unwrap();
     assert_eq!(view.stall, Some(Stall::OffLane), "{view:?}");
     assert_eq!(works.made("composite_beam"), 0);
     assert!(works.made("composite_panel") >= 8, "{view:?}");
