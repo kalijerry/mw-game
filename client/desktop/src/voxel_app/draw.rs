@@ -156,10 +156,19 @@ impl Play {
         self.vui.ui.set_touch(self.touch.seen());
         let dock_act = std::cell::Cell::new(None);
         let previous_backend = self.vui.ui.ui.settings.graphics_backend;
+        #[cfg(feature = "factory")]
+        let menu = matches!(
+            &self.vui.ui.ui.screen,
+            mw_ui::Screen::Menu(m) if m.page == mw_ui::menu::Page::Main
+        );
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
+                #[cfg(feature = "factory")]
+                if menu {
+                    self.remote_inv.draw_config_copies(c);
+                }
                 crate::probe::draw_netsim_badge(c);
                 paused_card.then(|| overlay.draw_web_pairing_card(c, look));
                 dock_act.set(command::panel::draw_opt(c, look, dock.as_ref()));

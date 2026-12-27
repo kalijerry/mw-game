@@ -13,6 +13,13 @@ pub(super) fn suspends_world(state: &SessionState) -> bool {
 impl Play {
     pub(super) fn apply_net_state(&mut self, state: SessionState) {
         if suspends_world(&state) {
+            #[cfg(feature = "factory")]
+            {
+                let ended = matches!(state, SessionState::Disconnected { .. });
+                for note in self.remote_inv.suspend_configs(ended) {
+                    self.push_notice(note);
+                }
+            }
             self.game.reset_remote_life();
             self.game.suspend_remote();
             self.hurt.reset();

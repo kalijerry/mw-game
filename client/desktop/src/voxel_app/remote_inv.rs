@@ -1,5 +1,7 @@
 //! 联机背包与拾取转发：命令按序发出；只要仍有命令在途就暂存服务端背包，落定后再覆盖预测。
 
+#[cfg(feature = "factory")]
+mod config;
 mod forward;
 mod look;
 #[cfg(feature = "factory")]
@@ -16,6 +18,13 @@ use std::collections::{BTreeMap, BTreeSet};
 /// 箱子或熔炉窗口开启后定期复核目标。
 const BOX_POLL_SECS: f32 = 2.0;
 
+#[derive(Clone, Copy)]
+enum Feedback {
+    Normal(Tell),
+    #[cfg(feature = "factory")]
+    Config(config::Target),
+}
+
 #[derive(Default)]
 pub(crate) struct RemoteInv {
     /// 已发出、回执还没到的背包与拾取命令。
@@ -31,7 +40,9 @@ pub(crate) struct RemoteInv {
     /// 准星指着的箱子。
     look: look::LookSync,
     /// 结论要告诉玩家的命令（进食、开门、睡觉）。
-    tell: BTreeMap<PredictionId, Tell>,
+    tell: BTreeMap<PredictionId, Feedback>,
+    #[cfg(feature = "factory")]
+    copies: config::Copies,
     /// 联机机器窗口的同步状态。
     #[cfg(feature = "factory")]
     machine: machine::MachineSync,
@@ -82,7 +93,10 @@ impl RemoteInv {
 
     /// 取走这条命令的提示方式；不需要提示的命令返回 `Tell::Quiet`。
     pub(super) fn take_tell(&mut self, prediction: PredictionId) -> Tell {
-        self.tell.remove(&prediction).unwrap_or(Tell::Quiet)
+        match self.tell.remove(&prediction) {
+            Some(Feedback::Normal(tell)) => tell,
+            _ => Tell::Quiet,
+        }
     }
 
     /// 命令有了结论。返回它是否是这里发出的命令。
