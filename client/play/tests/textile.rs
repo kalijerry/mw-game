@@ -29,6 +29,10 @@ fn industrial_cloth_is_reachable_from_wild_fiber_and_feeds_existing_products() {
         ("ply_yarn", "canvas"),
         ("bleached_cloth", "cloth_blue"),
         ("bleached_cloth", "glider"),
+        ("fine_yarn", "twill_cloth"),
+        ("twill_cloth", "field_bedroll"),
+        ("cloth", "wood_pulp"),
+        ("filter_cloth", "wood_pulp"),
     ] {
         assert!(uses(input, output), "缺 {input} → {output}");
     }

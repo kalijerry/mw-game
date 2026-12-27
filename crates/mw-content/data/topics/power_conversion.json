@@ -2,6 +2,7 @@
  "names": {
   "converter_station_t3": "换流站 T3",
   "converter_station_t5": "换流站 T5",
+  "air_radiator": "风冷散热器",
   "dc_line": "直流输电线",
   "frequency_drive": "变频器",
   "harmonic_filter": "滤波组",
@@ -11,6 +12,7 @@
   "power_scrap": "功率模块废件",
   "rectifier_si": "硅整流柜",
   "rectifier_sic": "碳化硅整流柜",
+  "water_cooler": "水冷散热器",
   "sic_boule": "碳化硅单晶",
   "sic_die": "碳化硅芯粒",
   "sic_die_metal": "厚金属芯粒",

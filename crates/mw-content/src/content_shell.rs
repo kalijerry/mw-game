@@ -190,6 +190,10 @@ impl Content {
             serde_json::from_str(TIMBER_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(timber.machines);
         d.fluid_recipes.extend(timber.fluid_recipes);
+        let sea: Tier1 = serde_json::from_str(crate::shard_items::seawater_recipes::json())
+            .map_err(|e| ContentError(e.to_string()))?;
+        d.machines.extend(sea.machines);
+        d.fluid_recipes.extend(sea.fluid_recipes);
         // 追加到旧工序之后，保留既有流体配方编号。
         let buckets: Tier1 =
             serde_json::from_str(BUCKET_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
