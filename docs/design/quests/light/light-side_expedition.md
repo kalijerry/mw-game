@@ -1,6 +1,6 @@
 # 探险与裂隙（light:side_expedition）
 
-共 49 个任务。本文件由任务数据生成，不要手改。
+共 50 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -20,6 +20,7 @@
 | light:pu_pickup | 拾取筛选（可选） | light:strap | 持有 拾取筛选升级 ×1 | 火把 ×16 |
 | light:x_drill3 | 深层取芯 | light:x_drill、light:iron | 持有 core_drill_t3 ×1 | bread ×16 |
 | light:x_wet | 采样：水边 | light:e_pack | 持有 河岸地表 或 湿地地表 或 雨林草地 ×8 | 小麦种子 ×8 |
+| light:x_sponge | 海绵吸水（可选） | light:e_boat | 持有 wet_sponge ×1 | 火把 ×16 |
 | light:e_ruin_wall | 进入遗迹 | light:e_compass | 挖掘 ruin_brick 或 ruin_brick_cracked ×8 | 木梯 ×16 |
 | light:e_specialty_stock | 特产库存 | light:e_wildlands | 持有 红晶 或 树脂藤 或 霜苔 ×64 | 储物箱 ×2 |
 | light:e_stones | 各地的石头（可选） | light:e_flora | 持有 石灰岩 或 砂岩 或 苔石 或 深层岩 或 冷却玄武岩 ×64 | 石台阶 ×16 |
