@@ -14,6 +14,7 @@ fn sources_come_from_real_tables() {
     assert!(has("seed_wheat", Way::Mine));
     assert!(has("iron_pick", Way::Structure));
     assert!(has("bone", Way::Mob));
+    assert!(has("echo_shard", Way::Mob));
     for tier in 1..=7 {
         let sample = format!("region_sample_t{tier}");
         let drill = format!("core_drill_t{tier}");
@@ -112,4 +113,16 @@ fn infusion_products_are_listed() {
             .any(|s| s.way == Way::Interact && s.needs.iter().any(|n| n == "infusion_table_t1"));
         assert!(listed, "{} 查不到注谐来源（缺料会让它不登记）", r.id);
     }
+}
+
+#[test]
+fn reusable_launch_returns_a_booster_to_the_dock() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    assert!(book.of("rocket_booster_used").iter().any(|s| {
+        s.way == Way::Plant
+            && ["rocket_reusable", "propellant_can", "crawler_dock_t6"]
+                .iter()
+                .all(|key| s.needs.iter().any(|need| need == *key))
+    }));
 }

@@ -9,10 +9,12 @@
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 mod aircraft_items;
+mod beam_items;
 pub mod catalog;
 mod cement_items;
 mod chem_extra;
 mod coke_items;
+mod cold_items;
 mod content;
 mod content_bus;
 mod content_cooler;

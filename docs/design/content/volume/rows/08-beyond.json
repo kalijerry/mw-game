@@ -21,15 +21,17 @@
       "name": "原初合金与催化前体",
       "chain": "前体合成 → 催化锻造 → 残液再生 → 原初合金",
       "quests": {"step": 6, "process": 10, "line": 18, "plant": 7},
-      "state": "部分",
-      "issue": 4797
+      "state": "能做出",
+      "gaps": ["待实测硫炼支路长时回流与游玩耗时"],
+      "issue": 5027
     },
     {
       "name": "熔星炉与星熔合金",
       "chain": "点火 → 稳定燃烧 → 取星熔料 → 淬炼 → 成型",
       "quests": {"step": 6, "process": 9, "line": 16, "plant": 9},
-      "state": "部分",
-      "issue": 4797
+      "state": "能做出",
+      "gaps": ["待实测多舱抢料与满负荷余热发电"],
+      "issue": 5027
     },
     {
       "name": "解析炉与样本",
@@ -142,6 +144,27 @@
       "quests": {"step": 6, "process": 5, "line": 8, "plant": 1},
       "state": "没有",
       "issue": 5222
+    },
+    {
+      "name": "七档部件专用工序",
+      "chain": "钨铂外壳、精密执行件、星熔合金件，每件一条专用工艺",
+      "quests": {"step": 4, "process": 8, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5282
+    },
+    {
+      "name": "分段制造与验收",
+      "chain": "十九座厂各出一段 → 预拼 → 检测 → 大件运输 → 吊装",
+      "quests": {"step": 4, "process": 6, "line": 10, "plant": 2},
+      "state": "没有",
+      "issue": 5282
+    },
+    {
+      "name": "联调与点火",
+      "chain": "分环充能 → 场形校准 → 空载试跑 → 首航",
+      "quests": {"step": 4, "process": 4, "line": 7, "plant": 2},
+      "state": "没有",
+      "issue": 5282
     }
   ]
 }
