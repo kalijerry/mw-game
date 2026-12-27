@@ -7,7 +7,7 @@
 | machine:ti_sand | 淘出钛砂 |  | 持有 titanium_sand ×16 | coke ×8 |
 | machine:mg_cell | 电解出镁和氯 |  | 持有 magnesium ×12 | salt ×4 |
 | machine:chlorinator | 架起铸造炉 | machine:ti_sand | 放置 foundry_controller_t3 ×1 | coke ×16 |
-| machine:ti_distill | 精馏四氯化钛 | machine:chlorinator | 放置 fractionator_t3 ×1 | coke ×8 |
+| machine:ti_distill | 精馏四氯化钛 | machine:chlorinator | 机器产出 titanium_tetrachloride 1600 毫升 | coke ×8 |
 | machine:ti_sponge | 镁热还原出海绵钛 | machine:ti_distill、machine:mg_cell | 持有 titanium_sponge ×8 | magnesium ×6 |
 | machine:ti_ingot | 第一批钛锭 | machine:ti_sponge | 持有 ingot_titanium ×8 | plate_steel ×8 |
 | machine:ti_plate | 钛板备料 | machine:ti_ingot | 持有 plate_titanium ×64 | 齿轮 ×8 |
