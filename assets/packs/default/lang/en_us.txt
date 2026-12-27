@@ -3124,7 +3124,6 @@ play.fluid.hydrogen_chloride = hydrogen chloride
 play.fluid.coal_tar = coal tar
 play.fluid.coal_gas = raw coal gas
 play.fluid.clean_coal_gas = clean coal gas
-play.fluid.soft_water = soft water
 play.fluid.hp_steam = high pressure steam
 play.fluid.desulfurized_iron = desulfurized iron
 play.fluid.well_fluid = well stream

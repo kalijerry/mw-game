@@ -3124,7 +3124,6 @@ play.fluid.hydrogen_chloride = 氯化氢
 play.fluid.coal_tar = 煤焦油
 play.fluid.coal_gas = 荒煤气
 play.fluid.clean_coal_gas = 净煤气
-play.fluid.soft_water = 软水
 play.fluid.hp_steam = 高压蒸汽
 play.fluid.desulfurized_iron = 脱硫铁水
 play.fluid.well_fluid = 井流物
