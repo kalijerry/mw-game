@@ -64,10 +64,10 @@ const ROWS: &[Row] = &[
     (
         "floodlight",
         1,
-        &["AGA", "AWA", " R "],
+        &["ALA", "AWA", " R "],
         &[
             ("A", "plate_aluminum"),
-            ("G", "glass"),
+            ("L", "lens"),
             ("W", "wire"),
             ("R", "iron_rod"),
         ],

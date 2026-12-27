@@ -1,0 +1,156 @@
+{
+  "chapters": [
+    {
+      "id": "machine:gear_light",
+      "title": {
+        "zh": "照明与勘量",
+        "en": "Lights and survey"
+      },
+      "group": {
+        "zh": "底座",
+        "en": "Base"
+      },
+      "icon": "lens",
+      "order": 23
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:gear_light_tape",
+      "chapter": "machine:gear_light",
+      "title": {
+        "zh": "卷尺",
+        "en": "Measure tape"
+      },
+      "desc": {
+        "zh": "手持右键点两个角，报长宽高、体积和直线距离；框好的区域可以接着复制成蓝图。",
+        "en": "Right-click two corners for size, volume and distance; the box can then be copied as a blueprint."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "measure_tape",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cloth",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_light_lens",
+      "chapter": "machine:gear_light",
+      "title": {
+        "zh": "镜片",
+        "en": "Lens"
+      },
+      "desc": {
+        "zh": "玻璃磨成镜片，装探照灯要用两片。",
+        "en": "Ground from glass; each floodlight takes two."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "lens",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_light_dye",
+      "chapter": "machine:gear_light",
+      "title": {
+        "zh": "蜂染间色",
+        "en": "Bee dyes"
+      },
+      "desc": {
+        "zh": "离心机从染色蜂巢里分出间色染料，交一批给染坊。",
+        "en": "The centrifuge splits in-between dyes out of dye combs; hand a batch in."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": [
+            "dye_lime",
+            "dye_teal",
+            "dye_cyan",
+            "dye_azure",
+            "dye_magenta",
+            "dye_rose"
+          ],
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_light_vat",
+      "chapter": "machine:gear_light",
+      "title": {
+        "zh": "染色缸",
+        "en": "Dye vat"
+      },
+      "desc": {
+        "zh": "缸里给地毯换色，铺地分区用得上。",
+        "en": "Recolours carpets, handy for marking out floor zones."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "dye_vat",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "dye_red",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "item": "dye_blue",
+          "count": 4
+        }
+      ]
+    }
+  ]
+}

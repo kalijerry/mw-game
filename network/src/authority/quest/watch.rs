@@ -16,7 +16,7 @@ pub(in crate::authority) enum Watch {
     Placed(String),
     Crafted(BTreeMap<String, u32>),
     Attacked(u64, String),
-    Pressed([Coord; 3], String, (String, u64)),
+    Station([Coord; 3], Option<String>, (String, u64)),
 }
 
 fn bare(key: &str) -> &str {
@@ -46,7 +46,7 @@ pub(in crate::authority) fn before(
         }
         AuthorityCommand::Factory {
             pos, kind, item, ..
-        } if *kind == mw_mod_factory::Kind::Configure.code() => pressed(st, *pos, item),
+        } => station(st, *pos, *kind, item),
         AuthorityCommand::Attack { actor_id, .. } => st
             .wildlife
             .kind_name(*actor_id)
@@ -55,12 +55,17 @@ pub(in crate::authority) fn before(
     }
 }
 
-fn pressed(st: &AuthorityState, pos: [Coord; 3], setting: &str) -> Watch {
-    let Some(button) = setting.strip_prefix(mw_factory_host::SITE_SPEC) else {
-        return Watch::None;
+fn station(st: &AuthorityState, pos: [Coord; 3], kind: u8, item: &str) -> Watch {
+    let button = match kind == mw_mod_factory::Kind::Configure.code() {
+        true => match item.strip_prefix(mw_factory_host::SITE_SPEC) {
+            Some(button) => Some(button.to_owned()),
+            None => return Watch::None,
+        },
+        false => None,
     };
-    let tally = st.factory.as_ref().and_then(|f| f.press_tally(pos, button));
-    tally.map_or(Watch::None, |t| Watch::Pressed(pos, button.to_owned(), t))
+    let tally = st.factory.as_ref();
+    let tally = tally.and_then(|f| f.quest_tally(pos, button.as_deref()));
+    tally.map_or(Watch::None, |t| Watch::Station(pos, button, t))
 }
 
 /// 命令成功后调用。
@@ -77,12 +82,10 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
                 }
             }
         }
-        Watch::Pressed(pos, button, (signal, had)) => {
-            // 站点拒绝时命令照样算成功，只能靠次数有没有变多来认。
-            let now = st
-                .factory
-                .as_ref()
-                .and_then(|f| f.press_tally(pos, &button));
+        Watch::Station(pos, button, (signal, had)) => {
+            // 站点拒绝时命令照样算成功，只能靠累计数有没有变多来认。
+            let now = st.factory.as_ref();
+            let now = now.and_then(|f| f.quest_tally(pos, button.as_deref()));
             if now.is_some_and(|(_, now)| now > had) {
                 record(st, player, Event::Signal(&signal, 1));
             }
@@ -92,6 +95,35 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
                 record(st, player, Event::Killed(bare(&kind)));
             }
         }
+    }
+}
+
+/// 玩家做成了一件没有单独命令可对比的事。
+pub(in crate::authority) fn signal(st: &mut AuthorityState, player: PlayerId, key: &str, n: u32) {
+    record(st, player, Event::Signal(key, n));
+}
+
+/// 全服共有的事（发射台到货）：在线的每个队伍各记一次。
+pub(in crate::authority) fn signal_online(st: &mut AuthorityState, key: &str, n: u32) {
+    let online: Vec<PlayerId> = st.active_players.keys().copied().collect();
+    let mut teams = std::collections::BTreeMap::new();
+    for player in online {
+        teams.entry(team_key(st, player)).or_insert(player);
+    }
+    for player in teams.into_values() {
+        signal(st, player, key, n);
+    }
+}
+
+/// 弓弩射中之后：目标没了才算击败。`kind` 是射中前取的种类名。
+pub(in crate::authority) fn shot(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    target: u64,
+    kind: Option<String>,
+) {
+    if let Some(kind) = kind {
+        after(st, player, Watch::Attacked(target, kind));
     }
 }
 
