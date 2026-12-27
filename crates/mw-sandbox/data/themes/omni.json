@@ -1,0 +1,15 @@
+{
+ "items": [
+  {
+   "key": "omni_instrument",
+   "name": "万象仪",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 9426175
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "omni_instrument": "轻量版终极物品，合成方式另定（#4849）"
+ }
+}

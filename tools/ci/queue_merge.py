@@ -5,7 +5,7 @@
 
 import time
 
-from quick_merge import mergeable, not_green, split_red
+from quick_merge import PUSH_HINT, mergeable, not_green, split_red
 
 # 进队列后最多等这么久；超时不会撤出队列。
 WAIT_SECONDS = 20 * 60
@@ -53,6 +53,7 @@ def queue(api, run, repo, number, pull, merging, known_red, sleep=time.sleep):
         print("按别处已知的红放行（必过检查红了队列照样不收）：" + "、".join(red))
     if waiting:
         print("检查没有全部通过：" + "、".join(waiting))
+        print(PUSH_HINT)
         return 2
     if mergeable(api, repo, number, pull) is False:
         print("和最新主干有冲突，先同步主干")

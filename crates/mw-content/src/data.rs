@@ -172,6 +172,9 @@ pub struct MachineDef {
 pub struct FluidRecipeDef {
     pub key: String,
     pub station: String,
+    /// 最低设备档位；同工位低于此档的机器不接这条配方。
+    #[serde(default)]
+    pub min_tier: u8,
     pub inputs: Vec<(String, u32)>,
     pub outputs: Vec<(String, u32)>,
     /// Items the batch also takes (a boiler's fuel), by item key.

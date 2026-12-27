@@ -41,6 +41,12 @@ impl Sample {
         Ok(())
     }
 
+    /// 同 [`Self::stage`]，整座厂房连同厂外设备沿 `x`、`z` 挪 `by` 格。
+    pub fn stage_at(&self, scene: &mut Scene<'_>, by: [i32; 2]) -> Result<()> {
+        let origin = crate::off(self.origin, [by[0], 0, by[1]]);
+        Sample { origin, ..*self }.stage(scene)
+    }
+
     /// 搭好厂房，备料，推进到出成品；没出成品时报错。
     pub fn stage(&self, scene: &mut Scene<'_>) -> Result<()> {
         scene.load(self.spot([0, 0, 0]), self.spot(self.print().last))?;
