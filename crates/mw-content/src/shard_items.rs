@@ -1,7 +1,6 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
 //!
-//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。
-//! 配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
+//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
 use std::collections::BTreeSet;
 
@@ -15,7 +14,6 @@ use serde_json::{json, Value};
 
 mod alloy_recipes;
 mod alum_recipes;
-mod armor_part_recipes;
 mod balance;
 mod battery_recipes;
 mod bee_combs;
@@ -35,6 +33,7 @@ mod extra_items;
 mod farm_recipes;
 mod forging_recipes;
 mod fuel_recipes;
+mod gear_parts;
 mod groups;
 mod hand_recipes;
 mod lab_recipes;
@@ -47,7 +46,8 @@ mod refine_items;
 mod refinery_recipes;
 mod replaced;
 mod report;
-mod retired;
+mod research_recipes;
+pub(crate) mod retired;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;
@@ -81,15 +81,17 @@ pub use forging_recipes::{
 };
 pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
+pub use lab_recipes::sample_byproducts;
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_grade_recipes::{
     ore_grade_byproducts, ore_grade_recipes, CoreMetalPath, CORE_METAL_PATHS,
     GRADE_MULTIPLIERS_Q10, ORE_BASE_MICRO, ORE_BLAST_CAP_MICRO,
 };
-pub use ore_recipes::{ore_byproducts, ore_recipes};
+pub use ore_recipes::{ore_byproducts, ore_recipes, ore_route_byproducts, ore_route_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
+pub use research_recipes::research_recipe_ids;
 pub use retired::retired_keys;
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
@@ -171,7 +173,7 @@ pub fn append_shard_items(
             if let Some(food) = dish_food(key) {
                 item["food"] = food;
             }
-            armor_part_recipes::frame_item(key, item)
+            gear_parts::frame_item(key, item)
         })
         .collect();
     report.items_added = items.len();
@@ -240,7 +242,7 @@ pub fn append_shard_items(
     let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
     report.ore_recipes = append(&mut recipes, ore_recipes(&all_known));
-    recipes.extend(ore_grade_recipes(&all_known));
+    recipes.extend([ore_grade_recipes(&all_known), ore_route_recipes(&all_known)].concat());
     recipes.extend([source_recipes(&all_known), fuel_recipes(&all_known)].concat());
     recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
     report.alloy_recipes = append(&mut recipes, alloy_recipes(&all_known));
@@ -266,14 +268,15 @@ pub fn append_shard_items(
     recipes.extend(alum_recipes::alum_recipes(&all_known));
     recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
-    recipes.extend(armor_part_recipes::armor_part_recipes(&all_known));
+    recipes.extend(gear_parts::recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
     )?;
-    replaced::apply(catalog, &all_known).map(|()| report)
+    replaced::apply(catalog, &all_known)?;
+    research_recipes::append(catalog, &all_known).map(|()| report)
 }
 
 /// 把一组配方接在后面，返回这组有几条。

@@ -40,6 +40,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
         }
       ]
     },
@@ -71,6 +76,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
         }
       ]
     },
@@ -94,8 +104,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "pipe_check"
+          "type": "place",
+          "block": "pipe_check"
         }
       ],
       "rewards": [
@@ -133,6 +143,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "resin",
+          "count": 4
         }
       ]
     },
@@ -156,14 +171,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "pipe_sealed_t0"
+          "type": "place",
+          "block": "pipe_sealed_t0"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "part_seal_ring",
+          "count": 2
         }
       ]
     },
@@ -258,6 +278,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 4
         }
       ]
     },
@@ -281,14 +306,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "pipe_filter"
+          "type": "place",
+          "block": "pipe_filter"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_rod",
+          "count": 4
         }
       ]
     },
@@ -312,14 +342,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "pipe_limiter"
+          "type": "place",
+          "block": "pipe_limiter"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 2
         }
       ]
     },
@@ -351,6 +386,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 4
         }
       ]
     },
@@ -374,14 +414,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "pipe_extractor"
+          "type": "place",
+          "block": "pipe_extractor"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
         }
       ]
     },
@@ -413,6 +458,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_rod",
+          "count": 4
         }
       ]
     },
@@ -436,8 +486,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "pipe_fork"
+          "type": "place",
+          "block": "pipe_fork"
         }
       ],
       "rewards": [
@@ -468,14 +518,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "pipe_sorter"
+          "type": "place",
+          "block": "pipe_sorter"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 6
         }
       ]
     },
@@ -499,14 +554,55 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "transfer_node"
+          "type": "place",
+          "block": "transfer_node"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_retriever",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "取回节点",
+        "en": "Retriever node"
+      },
+      "desc": {
+        "zh": "贴在要保持有货的箱子上，箱里先放一件样品，它会从管网里别的箱子补到一组。",
+        "en": "Put it on a chest that should stay stocked. Leave one sample inside and it fetches up to a stack from other chests."
+      },
+      "pos": [
+        5,
+        4
+      ],
+      "requires": [
+        "logistics:pipes_node"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "transfer_retriever"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "part_extract_head",
+          "count": 1
         }
       ]
     },
@@ -558,14 +654,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "hopper"
+          "type": "place",
+          "block": "hopper"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
         }
       ]
     },
@@ -586,8 +687,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "conveyor"
+          "type": "place",
+          "block": "conveyor"
         }
       ],
       "rewards": [
@@ -614,14 +715,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "fluid_pipe"
+          "type": "place",
+          "block": "fluid_pipe"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 4
         }
       ]
     },
@@ -684,6 +790,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
         }
       ]
     },
@@ -726,8 +837,8 @@
         "en": "Pump core"
       },
       "desc": {
-        "zh": "液泵件的前置。",
-        "en": "The part behind pump covers."
+        "zh": "用齿轮和流体管做泵核心。面上输送液体靠它驱动，下一步装成液泵件，省掉一格抽水设备。",
+        "en": "Make the pump core from a gear and fluid pipe. It drives face-mounted fluid transfer; next, build it into a pump cover and save the block a separate pump would take."
       },
       "pos": [
         0,
@@ -746,6 +857,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 2
         }
       ]
     },

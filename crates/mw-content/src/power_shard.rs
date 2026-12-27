@@ -38,7 +38,7 @@ impl Content {
                 });
             }
         }
-        for section in ["liquids", "diodes", "shafts", "gearboxes"] {
+        for section in ["liquids", "heat_sources", "diodes", "shafts", "gearboxes"] {
             if let Some(Value::Array(list)) = doc.get_mut(section) {
                 list.retain(|e| e.as_str().is_some_and(|b| blocks.lookup(b).is_some()));
             }

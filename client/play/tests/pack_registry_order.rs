@@ -63,6 +63,12 @@ fn item_order_matches_direct_calls() {
             include_str!("../../../crates/mw-packs/data/magic_recipes.json"),
         )
         .unwrap();
+    for recipes in [
+        include_str!("../../../crates/mw-packs/data/magic_decor_recipes.json"),
+        include_str!("../../../crates/mw-packs/data/magic_gear_recipes.json"),
+    ] {
+        direct.append(r#"{"items":[]}"#, recipes).unwrap();
+    }
     let rows = mw_content::shard_items::late_magic_recipes(|key| direct.has_item(key));
     direct.append(r#"{"items":[]}"#, &rows).unwrap();
 

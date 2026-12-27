@@ -226,10 +226,8 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
         ("casing_t5", "foundry_controller_t3"),
         ("casing_t6", "foundry_controller_t3"),
         ("casing_t7", "foundry_controller_t3"),
-        ("control_board_t6", "foundry_controller_t3"),
         ("control_board_t7", "foundry_controller_t3"),
         ("drive_t5", "electrolyzer_t3"),
-        ("drive_t6", "foundry_controller_t3"),
         ("drive_t7", "foundry_controller_t3"),
     ] {
         assert!(
@@ -237,6 +235,17 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
                 .iter()
                 .any(|r| { r.station == station && r.items_out.iter().any(|(k, _)| k == out) }),
             "{out} 缺少 {station} 流体配方"
+        );
+    }
+    // 六档控制板和驱动件在组件线上总装（`assembly_t6`）。
+    for piece in ["control_board_t6", "drive_t6"] {
+        let id = items.id(piece).unwrap();
+        assert!(
+            recipes
+                .makers(id)
+                .iter()
+                .any(|r| r.station == "component_line_controller_t6"),
+            "{piece} 缺少组件线配方"
         );
     }
     for tier in 4..=7u8 {
@@ -254,7 +263,7 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
 fn whole_machine_goods_and_key_late_lines_are_registered() {
     let (items, _) = mw_content::default_items().unwrap();
     let goods: Vec<&str> = mw_content::whole_machines::goods_keys().collect();
-    assert_eq!(goods.len(), 59, "whole_machines 厂内中间料/成品总数应为 59");
+    assert_eq!(goods.len(), 75, "whole_machines 厂内中间料/成品总数应为 75");
     for key in [
         "server_node",
         "rocket_sounding",

@@ -1342,6 +1342,7 @@ name = "mw-mainline"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+ "mw-gear",
  "serde",
  "serde_json",
 ]
@@ -1424,6 +1425,7 @@ version = "0.2.0"
 dependencies = [
  "mw-behavior",
  "mw-combat",
+ "mw-gear",
  "mw-runtime",
 ]
 
@@ -1639,6 +1641,7 @@ dependencies = [
  "mw-power",
  "mw-runtime",
  "mw-world",
+ "mw-yield",
 ]
 
 [[package]]
@@ -2401,6 +2404,10 @@ dependencies = [
  "mw-fluidfield",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-yield"
+version = "0.2.0"
 
 [[package]]
 name = "mw-zone"

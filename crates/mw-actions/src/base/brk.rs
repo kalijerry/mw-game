@@ -86,7 +86,7 @@ fn planned_drops(
     match mw_sandbox::mapping::drop_rule_for_block(reg, &spec.name) {
         mw_sandbox::mapping::DropRule::SpecialTool { tool, item } => {
             let qualified =
-                held_mining_tool(views, player).is_some_and(|t| t.kind == tool && t.tier >= 1);
+                held_mining_tool(views, player).is_some_and(|t| t.kind.serves(tool) && t.tier >= 1);
             if qualified {
                 out.push((ResKey::plain(item), 1));
             } else {
@@ -137,7 +137,7 @@ pub(crate) fn check_player(
     if !creative
         && views
             .held(player)
-            .is_some_and(|h| reg.get(h.item).tool.is_some())
+            .is_some_and(|h| reg.tool_spec(h).is_some())
     {
         let amount = dig.map_or(1, |d| d.wear);
         if amount > 0 {

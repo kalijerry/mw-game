@@ -19,7 +19,7 @@ WIRING = {
         "mw-claims", "mw-runtime", "mw-world",
     }),
     "mw-mod-combat": ("crates/mw-mod-combat", {
-        "mw-behavior", "mw-combat", "mw-runtime",
+        "mw-behavior", "mw-combat", "mw-gear", "mw-runtime",
     }),
     "mw-mod-culture": ("crates/mw-mod-culture", {
         "mw-culture", "mw-genome", "mw-husbandry", "mw-individual", "mw-runtime",
@@ -101,7 +101,7 @@ WIRING = {
         "mw-gear", "mw-magic", "mw-rites", "mw-runtime",
     }),
     "mw-mod-plant": ("crates/mw-mod-plant", {
-        "mw-enclosure", "mw-machine", "mw-plant-hall", "mw-plant-line", "mw-plant-parts", "mw-power", "mw-runtime", "mw-world",
+        "mw-enclosure", "mw-machine", "mw-plant-hall", "mw-plant-line", "mw-plant-parts", "mw-power", "mw-runtime", "mw-world", "mw-yield",
     }),
     "mw-mod-powerplant": ("crates/mw-mod-powerplant", {
         "mw-gridstore", "mw-machine", "mw-power", "mw-runtime", "mw-reactor", "mw-structure", "mw-thermal", "mw-world",

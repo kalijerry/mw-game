@@ -16,34 +16,6 @@
   ],
   "quests": [
     {
-      "id": "logistics:storage_chest",
-      "chapter": "logistics:storage",
-      "title": {
-        "zh": "储物箱",
-        "en": "Chest"
-      },
-      "desc": {
-        "zh": "一切仓储的起点。",
-        "en": "Where storage starts."
-      },
-      "pos": [
-        0,
-        0
-      ],
-      "tasks": [
-        {
-          "type": "craft",
-          "item": "chest"
-        }
-      ],
-      "rewards": [
-        {
-          "type": "xp",
-          "amount": 10
-        }
-      ]
-    },
-    {
       "id": "logistics:storage_metal",
       "chapter": "logistics:storage",
       "title": {
@@ -58,9 +30,6 @@
         1,
         0
       ],
-      "requires": [
-        "logistics:storage_chest"
-      ],
       "tasks": [
         {
           "type": "craft",
@@ -71,6 +40,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
         }
       ]
     },
@@ -102,6 +76,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
         }
       ]
     },
@@ -125,8 +104,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "chest_display"
+          "type": "place",
+          "block": "chest_display"
         }
       ],
       "rewards": [
@@ -156,8 +135,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "chest_blast"
+          "type": "place",
+          "block": "chest_blast"
         }
       ],
       "rewards": [
@@ -184,14 +163,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "tank"
+          "type": "place",
+          "block": "tank"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
         }
       ]
     },
@@ -223,6 +207,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 4
         }
       ]
     },
@@ -285,6 +274,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 2
         }
       ]
     },
@@ -308,8 +302,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "mass_tank_t0"
+          "type": "place",
+          "block": "mass_tank_t0"
         }
       ],
       "rewards": [
@@ -327,15 +321,12 @@
         "en": "Drawer slides"
       },
       "desc": {
-        "zh": "抽屉柜的前置件。",
-        "en": "The part behind drawer cabinets."
+        "zh": "用铁锭和铁杆做抽屉滑轨。所有抽屉柜都要它，打算做一面抽屉墙就一次多备几个。",
+        "en": "Make drawer slides from an iron ingot and iron rods. Every drawer cabinet needs one, so make a batch if you plan a wall of them."
       },
       "pos": [
         0,
         4
-      ],
-      "requires": [
-        "logistics:storage_chest"
       ],
       "tasks": [
         {
@@ -347,6 +338,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_rod",
+          "count": 4
         }
       ]
     },
@@ -370,14 +366,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "drawer_1"
+          "type": "place",
+          "block": "drawer_1"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
         }
       ]
     },
@@ -409,6 +410,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
         }
       ]
     },
@@ -465,14 +471,55 @@
       "need": 1,
       "tasks": [
         {
-          "type": "craft",
-          "item": "drawer_hub"
+          "type": "place",
+          "block": "drawer_hub"
         }
       ],
       "rewards": [
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_hub_relay",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "联柜延伸件",
+        "en": "Hub relay"
+      },
+      "desc": {
+        "zh": "抽屉墙超出联柜器够得着的范围时，接一个延伸件把远处的柜子也并进来。",
+        "en": "When the drawer wall outgrows the hub, a relay pulls the far cabinets into the same port."
+      },
+      "pos": [
+        3,
+        4
+      ],
+      "requires": [
+        "logistics:storage_hub"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "drawer_hub_relay"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 4
         }
       ]
     },
@@ -504,6 +551,11 @@
         {
           "type": "xp",
           "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 4
         }
       ]
     },

@@ -47,6 +47,26 @@ const LIGHT_RECIPES: &[Overrides] = &[
         "machine",
         include_str!("../data/editions/light/recipes/combat.json"),
     ),
+    (
+        "machine",
+        include_str!("../data/editions/light/recipes/ultimate.json"),
+    ),
+    (
+        "magic",
+        include_str!("../data/editions/light/recipes/ultimate_magic.json"),
+    ),
+    (
+        "farm",
+        include_str!("../data/editions/light/recipes/ultimate_farm.json"),
+    ),
+    (
+        "husbandry",
+        include_str!("../data/editions/light/recipes/ultimate_husbandry.json"),
+    ),
+    (
+        "machine",
+        include_str!("../data/editions/light/recipes/hammer.json"),
+    ),
 ];
 
 /// 轻量版的任务层：`data/editions/light/quests/` 下每个文件一层，按文件名排序，由构建脚本收集。

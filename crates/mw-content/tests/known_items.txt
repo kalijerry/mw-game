@@ -90,10 +90,8 @@ augment_pod
 bag_linked
 bag_pouch
 bag_single
-barrel_expander
 barricade
 battery
-battery_charge_slot
 battery_pack_t1
 battery_pack_t2
 battery_t2
@@ -112,7 +110,6 @@ bed
 bee_drone
 bee_queen
 beeswax
-bench_linked
 berry
 biomass
 biome_compass
@@ -266,7 +263,6 @@ cactus_flower
 campfire
 candle
 canister_copper
-capacitor_pack_t3
 capsule_homing
 capsule_t2
 capsule_t3
@@ -342,7 +338,6 @@ catwalk_steel
 catwalk_titanium
 catwalk_wood
 ceiling_lamp
-cell_disposable_t0
 cell_t1
 cell_t1_empty
 cell_t2
@@ -384,9 +379,6 @@ chest_iron
 chest_t1
 chest_t2
 chest_t3
-chest_upgrade_t0
-chest_upgrade_t1
-chest_upgrade_t2
 chest_vacuum
 chimney
 chip_g2
@@ -478,8 +470,6 @@ concrete
 conduit_cover
 conduit_fluid_press
 conduit_panel
-conduit_speed_kit
-config_card
 constant_water_tank
 container_lock
 control_board_t0
@@ -506,7 +496,6 @@ cooled_basalt
 cooler_t2
 cooler_t3
 cooler_t4
-cooling_jacket
 cooling_rack
 cooling_steel
 cooling_tower
@@ -675,7 +664,6 @@ dense_lattice_ingot
 dense_lattice_plate
 dense_overflow_tap
 dense_progress_board
-descaling_brush
 desk_bell
 detector_handheld
 detector_t1
@@ -863,13 +851,10 @@ drawer_2
 drawer_4
 drawer_convert
 drawer_depth_kit
-drawer_gauge_kit_t0
-drawer_gauge_kit_t1
 drawer_hub
 drawer_hub_relay
 drawer_slim_2
 drawer_slim_4
-drawer_trim
 dried_grape
 drive_shaft
 drive_t1
@@ -1011,8 +996,6 @@ file
 film_coater_t5
 filter_card
 filter_card_snapshot
-filter_card_tag
-filter_card_wear
 filter_card_wide
 filter_t1
 filter_t2
@@ -1131,7 +1114,6 @@ frame_stair
 frame_stamper_t5
 frame_tool
 free_essence_vent
-freq_barrel
 freq_pouch
 freq_vault_harmony
 fruit_puree
@@ -1161,8 +1143,6 @@ gate_base_camo
 gate_core_crystal
 gate_dial_crystal
 gate_segment
-gauge_probe
-gauge_window
 gear
 gear_aluminum
 gear_brass
@@ -1217,7 +1197,6 @@ greenhouse_t4
 grid_diode
 grid_label
 grid_meter
-grid_scanner
 grid_switch
 grinding_ball
 grindstone
@@ -1439,7 +1418,6 @@ kiln_ctrl
 kiln_port
 kitchen_counter
 kitchen_floor
-label_plate
 labeler
 ladder_wood
 lamp_bulb
@@ -1508,8 +1486,6 @@ liner_t3
 lining_cloth
 lining_leather
 lining_wire_mesh
-link_tab_fluid
-link_tab_item
 linkage
 liquefier_t2
 locator_chip
@@ -1554,13 +1530,6 @@ mass_tank_t4
 mass_tank_t5
 mass_tank_t6
 mass_tank_t7
-mass_tank_upgrade_t0
-mass_tank_upgrade_t1
-mass_tank_upgrade_t2
-mass_tank_upgrade_t3
-mass_tank_upgrade_t4
-mass_tank_upgrade_t5
-mass_tank_upgrade_t6
 mat_backfill_binder
 mat_clump_a
 mat_clump_b
@@ -1624,8 +1593,6 @@ module_step
 module_survey
 module_tread
 module_yield
-mold_cleaver
-mold_mattock
 mold_press_t5
 moon_sensor
 mortar_pestle
@@ -1668,7 +1635,6 @@ ore_sulfur
 ore_uranium
 organic_waste
 outage_recorder
-overflow_void_kit
 pack_expedition
 pack_hose
 pack_linked
@@ -1686,7 +1652,6 @@ paper
 parcel
 parcel_packer
 parcel_unpacker
-part_barrel_stave
 part_big_cell_core
 part_blast_plate
 part_convert_core
@@ -1695,17 +1660,13 @@ part_disk_blank
 part_drawer_slide
 part_extract_head
 part_freq_crystal
-part_link_tab
 part_lock_cylinder
-part_longhaul_core
 part_mesh
 part_pickup_mouth
 part_program_chip
 part_pump_core_t0
-part_relay_antenna
 part_route_chip
 part_seal_ring
-part_signal_port
 part_spring
 part_vacuum_fan
 part_valve
@@ -1716,8 +1677,6 @@ particle_array_output
 particle_array_shell
 particle_collector
 pattern_chest
-pattern_cleaver
-pattern_mattock
 peat
 pedometer
 permafrost
@@ -1913,7 +1872,6 @@ powder_titanium
 powder_tungsten
 powder_uranium
 powder_zinc
-power_goggles
 precision_kit
 press
 press_t2
@@ -2031,9 +1989,7 @@ relay_binder
 relay_port
 relay_reader
 relief_table
-remote_accessor
 remote_station
-remote_window
 repair_paste_infused
 replicate_template
 replicator
@@ -2123,10 +2079,7 @@ rope
 rope_bridge
 rope_ladder
 rotor_feeder_t3
-rotor_puller
-route_bridge
 route_desk_block
-route_ledger
 route_mod_desk
 route_mod_extract_t0
 route_mod_extract_t1
@@ -2448,8 +2401,6 @@ tank_cell_t3
 tank_cell_t4
 tank_t1
 tank_t2
-tank_upgrade_t0
-tank_upgrade_t1
 tar_residue
 target_block
 tea_dried
@@ -2472,7 +2423,6 @@ tool_config_copy
 tool_grafter
 tool_hive_locator
 tool_hive_scoop
-tool_label_key
 tool_locator
 tool_mattock
 tool_pick_survey
@@ -2484,7 +2434,6 @@ tool_rock_saw_t2
 tool_rock_saw_t3
 tool_sampling_needle
 tool_scraper
-tool_shard
 tool_sickle_t0
 tool_sickle_t1
 tool_sickle_t2
@@ -2502,7 +2451,6 @@ tower_layer
 training_dummy
 transfer_boost_kit
 transfer_node
-transfer_node_fluid
 transfer_retriever
 transformer_t1
 transformer_t2
@@ -2870,7 +2818,6 @@ wild_hive_deep
 wild_hive_frost
 wild_hive_marsh
 wild_maple
-wild_mushroom_patch
 wild_nut_tree
 wind_hub
 wind_tower_segment

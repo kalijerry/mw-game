@@ -38,6 +38,8 @@ impl Play {
             } => self.vui.queue_fill_recipe(&self.game, recipe_id, dim, mode),
             UiAction::ChainCraft(spec) => self.vui.queue_chain_craft(&self.game, spec),
             UiAction::SaveGame => self.save(),
+            UiAction::Quest(_) => self.push_notice(mw_ui::i18n::tr("ui.quest.offline")),
+            UiAction::QuestTracked => self.save_settings_now(),
             UiAction::LanOpen {
                 name,
                 password,

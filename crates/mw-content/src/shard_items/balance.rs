@@ -74,6 +74,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 2,
         default_ms: 5000,
     },
+    // 浮选机：暂定与尾砂分离机同功率。
+    StationBalance {
+        station: "flotation_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 5000,
+    },
     StationBalance {
         station: "furnace_t2",
         tier: 2,
@@ -120,6 +127,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         tier: 1,
         power: 1,
         default_ms: 6000,
+    },
+    // 生物模拟舱：分片给的是 30 秒一周期。
+    StationBalance {
+        station: "sim_pod_t4",
+        tier: 4,
+        power: 4,
+        default_ms: 30000,
     },
     // 农业物品机器（分片未给耗时与功率，全部暂定）：锯木台一档功率，晾晒架与织机是手工设备不耗电，纺车一档功率。
     StationBalance {

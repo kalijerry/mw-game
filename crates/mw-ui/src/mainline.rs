@@ -129,3 +129,19 @@ pub fn build_factory_victory_summary(at_ms: u64, medal_count: usize) -> VictoryS
         return_label: None,
     }
 }
+
+/// 构建版本终局任务完成时的通关结算数据。
+pub fn build_edition_victory_summary(at_ms: u64) -> VictorySummary {
+    VictorySummary {
+        track: VictoryTrack::Pack("light"),
+        title: crate::i18n::tr("ui.victory.edition_light.title"),
+        summary: crate::i18n::tr("ui.victory.edition_light.summary"),
+        stats: vec![VictoryStat {
+            label: crate::i18n::tr("ui.mainline.stat_clear_time"),
+            value: format_clear_time(at_ms),
+        }],
+        credits_label: None,
+        continue_label: None,
+        return_label: None,
+    }
+}

@@ -68,4 +68,6 @@ pub const GOALS: &[Goal] = &[
     goal("电气", "电解机", &[("electrolyzer_t3", 1)], 180),
     goal("电气", "铝板", &[("plate_aluminum", 4)], 180),
     goal("电气", "电池", &[("battery", 1)], 180),
+    goal("电气", "橡胶板", &[("plate_rubber", 4)], 180),
+    goal("电气", "真空管", &[("vacuum_tube", 2)], 120),
 ];

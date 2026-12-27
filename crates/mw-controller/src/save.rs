@@ -6,7 +6,9 @@ use mw_filter::Rule;
 use mw_logistics::Stack;
 use mw_world::BlockPos;
 
-const VERSION: u8 = 1;
+const BASIC: u8 = 1;
+/// 调度控制器：末尾多存停掉的机器和输出信号。
+const DISPATCH: u8 = 2;
 
 fn text(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -43,7 +45,7 @@ impl<'a> Reader<'a> {
 impl Controller {
     /// 编成规范的小端字节。
     pub fn save(&self) -> Vec<u8> {
-        let mut out = vec![VERSION];
+        let mut out = vec![if self.dispatch { DISPATCH } else { BASIC }];
         text(&mut out, &mw_program::to_luau(&self.program));
         out.extend(self.clock.to_le_bytes());
         for at in &self.due {
@@ -59,17 +61,32 @@ impl Controller {
             out.extend(s.item.to_le_bytes());
             out.extend(s.count.to_le_bytes());
         }
+        if self.dispatch {
+            out.push(self.output);
+            out.extend((self.stopped.len() as u32).to_le_bytes());
+            for p in &self.stopped {
+                put3(&mut out, [p.x, p.y, p.z]);
+            }
+        }
         out
     }
 
     /// 读回 [`save`](Self::save) 的字节；`select` 与装程序时一样。
     pub fn load(bytes: &[u8], select: impl FnMut(&Rule) -> Vec<u32>) -> Result<Self, String> {
         let mut r = Reader(bytes);
-        if r.array::<1>()?[0] != VERSION {
-            return Err("控制器存档版本不认识".into());
-        }
+        let dispatch = match r.array::<1>()?[0] {
+            BASIC => false,
+            DISPATCH => true,
+            _ => return Err("控制器存档版本不认识".into()),
+        };
         let program = mw_program::from_saved_luau(r.text()?).map_err(|e| e.to_string())?;
-        let mut out = Self::default();
+        if program.needs_dispatch() && !dispatch {
+            return Err("普通控制器的存档里有调度语句".into());
+        }
+        let mut out = Self {
+            dispatch,
+            ..Self::default()
+        };
         out.install(program, select);
         out.clock = r.u64()?;
         for at in &mut out.due {
@@ -86,6 +103,13 @@ impl Controller {
             let item = r.u32()?;
             let count = r.u32()?;
             out.held.push(Stack { item, count });
+        }
+        if dispatch {
+            out.output = r.array::<1>()?[0];
+            for _ in 0..r.u32()? {
+                let c = take3(&mut r.0).map_err(|e| e.to_string())?;
+                out.stopped.insert(BlockPos::new(c[0], c[1], c[2]));
+            }
         }
         if !r.0.is_empty() {
             return Err("控制器存档有多余数据".into());

@@ -57,7 +57,7 @@ pub use crate::physics_api::PhysicsProgress;
 pub use crate::pick::Pick;
 pub use crate::player_host::{PlayerHost, PlayerLoadError};
 pub use crate::registry_setup::{
-    build_physics_with, default_blocks, default_items, edition_items, physics_registry,
+    base_items, build_physics_with, default_blocks, default_items, edition_items, physics_registry,
 };
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, RemoteEnchant, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
@@ -150,4 +150,5 @@ pub use {
 #[cfg(feature = "factory")]
 pub use crate::sources::{source_book, with_sources, GIVEN_SOURCES};
 pub use mw_packs::lamps::Fixture as ControlledFixture;
+pub use mw_packs::quests;
 pub use mw_packs::Edition;

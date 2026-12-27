@@ -6,8 +6,8 @@
    "tier": 2,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     4000,
     2000
@@ -22,8 +22,8 @@
    "tier": 3,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     4000,
     2000
@@ -38,8 +38,8 @@
    "tier": 4,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     4000,
     2000
@@ -54,8 +54,8 @@
    "tier": 5,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     4000,
     2000
@@ -70,8 +70,8 @@
    "tier": 6,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     4000,
     2000
@@ -3023,6 +3023,10 @@
     [
      "nitrogen",
      2000
+    ],
+    [
+     "cooled_plasma",
+     200
     ]
    ],
    "outputs": [],
@@ -3166,39 +3170,6 @@
    ],
    "time_ms": 10000,
    "energy": 400
-  },
-  {
-   "key": "plug_board_t6",
-   "station": "foundry_controller_t3",
-   "items": [
-    [
-     "control_board_t5",
-     1
-    ],
-    [
-     "plate_tungsten",
-     1
-    ],
-    [
-     "powder_tungsten",
-     2
-    ]
-   ],
-   "inputs": [
-    [
-     "nitrogen",
-     1000
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "control_board_t6",
-     1
-    ]
-   ],
-   "time_ms": 10000,
-   "energy": 1600
   },
   {
    "key": "bond_board_t7",
@@ -3355,39 +3326,6 @@
    "item_outputs": [
     [
      "drive_t5",
-     1
-    ]
-   ],
-   "time_ms": 10000,
-   "energy": 1600
-  },
-  {
-   "key": "braze_drive_t6",
-   "station": "foundry_controller_t3",
-   "items": [
-    [
-     "drive_t5",
-     1
-    ],
-    [
-     "gear_tungsten",
-     2
-    ],
-    [
-     "rod_tungsten",
-     1
-    ]
-   ],
-   "inputs": [
-    [
-     "molten_brass",
-     200
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "drive_t6",
      1
     ]
    ],

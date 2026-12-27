@@ -36,6 +36,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "vault_disk_creative",
         // 算力单元：机房控制器按流体配方产出，宿主随即取走投给研究系统。
         "compute_unit",
+        // 硝化中间体：化工控制器按流体配方产出。
+        "nitro_compound",
         // 钛、硅提纯链的中间料：只由流体配方产出，整条链另见 refining_chain。
         "titanium_sponge",
         "magnesium",
@@ -72,6 +74,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
                 .filter(|e| e.kind == "item" || e.kind == "block")
                 .map(|e| item_key(&e.id).to_owned()),
         )
+        // 生物档案由采样针从活物身上取。
+        .chain(["bird", "hoofed", "predator", "shore", "beast"].map(|g| format!("archive_{g}")))
         // 各厂的中间料和成品由厂房工序产出。
         .chain(mw_content::whole_machines::goods_keys().map(str::to_owned))
         // 热锭是冷却器的输入，目前没有产出途径（待设计），同样只统计数量。

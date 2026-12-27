@@ -151,6 +151,7 @@ fn recipe_split_follows_machine_families() {
         "recycler_t2",
         "mixer_t2",
         "centrifuge_t1",
+        "sim_pod_t4",
         "sawmill_t1",
         "drying_rack",
         "spinner",
@@ -181,7 +182,7 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
     // 终局包的两台配方机器、微粒收集器与三档批量钻机（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
-        "dense_compressor star_fuel_synthesizer particle_collector warp_gate_core star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3"
+        "dense_compressor star_fuel_synthesizer particle_collector warp_gate_core star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3 research_bench_t5 research_bench_t6 research_bench_t7"
             .split(' ')
             .map(String::from),
     );
@@ -191,6 +192,7 @@ fn recipe_split_follows_machine_families() {
     let resolver = "sample_port output_port medium_in medium_out medium_mixer";
     want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
     want_mapped.insert("hot_medium_cooler".into()); // 以上是解析炉的口与配套
+    want_mapped.insert("flotation_t3".into()); // 矿石精选的浮选机
     want_mapped.insert("catalyst_brewer".into());
     want_mapped.insert("catalyst_regenerator".into());
     let forge = "item_in item_out catalyst_in residue_out";
@@ -219,17 +221,16 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
         );
         let key = r.id.trim_start_matches("shardm_shell_");
         // 水车、风车、土窑、磨坊和锻砧不是升级配方，不带电缆。
-        if key.starts_with("waterwheel")
-            || key == "wind_hub"
-            || key == "earth_kiln"
-            || key == "grain_mill"
-            || key == "anvil"
-        {
+        let plain = ["wind_hub", "earth_kiln", "grain_mill", "anvil"];
+        if key.starts_with("waterwheel") || plain.contains(&key) {
             continue;
         }
         let tier = shell_tier(key);
         let cable = items.id(&format!("cable_t{tier}")).unwrap();
-        assert_eq!(cells.iter().flatten().filter(|&&c| c == cable).count(), 1);
+        let shaft = items.id("drive_shaft").unwrap();
+        let count = |part| cells.iter().flatten().filter(|&&c| c == part).count();
+        assert_eq!(count(cable) + count(shaft), 1, "{key}");
+        assert!(count(shaft) == 0 || tier < 4, "{key} 应当用电缆");
         if !key.starts_with("solar_panel") {
             // 二、三档加工机用联动件，电气时代起和储能用继电器。
             let early = tier < 4 && !key.starts_with("battery");

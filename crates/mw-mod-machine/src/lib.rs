@@ -32,7 +32,7 @@ pub use thermal_site::ThermalSite;
 mod types;
 mod workshop;
 mod workshop_wires;
-pub use workshop::{HasteZone, Workshop};
+pub use workshop::{HasteZone, MachineOverview, MachineStall, Workshop};
 
 use mw_runtime::{BuildError, Builder, Module};
 use std::collections::BTreeMap;

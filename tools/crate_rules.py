@@ -68,7 +68,7 @@ CRATES = {
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),
     "mw-magic": ("crates/mw-magic", {"mw-power"}),
-    "mw-mainline": ("crates/mw-mainline", {"mw-coord", "serde", "serde_json"}),
+    "mw-mainline": ("crates/mw-mainline", {"mw-coord", "mw-gear", "serde", "serde_json"}),
     "mw-map": ("crates/mw-map", {"mw-coord"}),
     "mw-map-world": ("crates/mw-map-world", {"mw-coord", "mw-map", "mw-world"}),
     "mw-maptile": ("crates/mw-maptile", {"mw-coord", "mw-map"}),
@@ -135,7 +135,7 @@ CRATES = {
     "mw-trace": ("crates/mw-trace", set()),
     "mw-trace-model": ("crates/mw-trace-model", {"mw-optrace", "mw-trace"}),
     "mw-transport": ("crates/mw-transport", {"glam", "mw-coord", "mw-physics", "mw-player"}),
-    "mw-ui": ("crates/mw-ui", {"mw-coord", "mw-core", "mw-filter", "mw-items", "mw-keymap", "serde", "serde_json"}),
+    "mw-ui": ("crates/mw-ui", {"mw-coord", "mw-core", "mw-filter", "mw-items", "mw-keymap", "mw-quest", "serde", "serde_json"}),
     "mw-vault": ("crates/mw-vault", {"mw-coord", "mw-items", "mw-world", "mw-worldgen", "mw-zone", "serde_json"}),
     "mw-vault-host": ("crates/mw-vault-host", {
         "serde_json",
@@ -151,5 +151,6 @@ CRATES = {
     "mw-wire": ("crates/mw-wire", {"mw-world"}),
     "mw-world": ("crates/mw-world", {"mw-coord"}),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-fluidfield", "mw-world"}),
+    "mw-yield": ("crates/mw-yield", set()),
     "mw-zone": ("crates/mw-zone", set()),
 }

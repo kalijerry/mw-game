@@ -135,8 +135,28 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:archive_beast",
+      "texture": "item/archive_beast"
+    },
+    {
+      "key": "base:archive_bird",
+      "texture": "item/archive_bird"
+    },
+    {
+      "key": "base:archive_hoofed",
+      "texture": "item/archive_hoofed"
+    },
+    {
+      "key": "base:archive_predator",
+      "texture": "item/archive_predator"
+    },
+    {
       "key": "base:archive_shelf",
       "texture": "item/archive_shelf"
+    },
+    {
+      "key": "base:archive_shore",
+      "texture": "item/archive_shore"
     },
     {
       "key": "base:area_link",
@@ -1503,6 +1523,22 @@
       "texture": "item/cloth_yellow"
     },
     {
+      "key": "base:clump_chart_a",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:clump_chart_b",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:clump_chart_c",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:clump_chart_d",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:clump_crust",
       "texture": "item/clump_crust"
     },
@@ -1879,8 +1915,44 @@
       "texture": "item/compost"
     },
     {
+      "key": "base:compressed_ash",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:compute_unit",
       "texture": "item/circuit"
+    },
+    {
+      "key": "base:concentrate_copper",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:concentrate_gold",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:concentrate_iron",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:concentrate_lead",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:concentrate_nickel",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:concentrate_silver",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:concentrate_tin",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:concentrate_zinc",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:conduit_cover",
@@ -1893,6 +1965,10 @@
     {
       "key": "base:config_card",
       "texture": "item/circuit"
+    },
+    {
+      "key": "base:confinement_ring",
+      "texture": "item/parcel"
     },
     {
       "key": "base:container_lock",
@@ -2037,6 +2113,10 @@
     {
       "key": "base:copper_foil",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:copper_hammer",
+      "texture": "item/copper_hammer"
     },
     {
       "key": "base:copper_helmet",
@@ -2749,6 +2829,10 @@
     {
       "key": "base:deep_stone",
       "texture": "item/deep_stone"
+    },
+    {
+      "key": "base:degenerate_matter",
+      "texture": "item/parcel"
     },
     {
       "key": "base:dense_atlas_stamp_base_metal",
@@ -3539,6 +3623,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:drill_bit_heavy",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:drill_fluid",
       "texture": "item/parcel"
     },
@@ -4020,6 +4108,10 @@
     },
     {
       "key": "base:floodlight_fuel",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:flotation_reagent",
       "texture": "item/parcel"
     },
     {
@@ -4679,6 +4771,10 @@
       "texture": "item/heavy_iron_leggings"
     },
     {
+      "key": "base:heavy_sand",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:held_cord",
       "texture": "item/held_cord"
     },
@@ -5005,6 +5101,10 @@
     {
       "key": "base:iron_dust",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iron_hammer",
+      "texture": "item/iron_hammer"
     },
     {
       "key": "base:iron_helmet",
@@ -5771,8 +5871,16 @@
       "texture": "item/needle_shrub"
     },
     {
+      "key": "base:nickel_matte",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:nickel_ore",
       "texture": "item/nickel_ore"
+    },
+    {
+      "key": "base:nitro_compound",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:node_cap",
@@ -5789,6 +5897,34 @@
     {
       "key": "base:nut",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:omni_core_apiary",
+      "texture": "item/omni_core_apiary"
+    },
+    {
+      "key": "base:omni_core_expedition",
+      "texture": "item/omni_core_expedition"
+    },
+    {
+      "key": "base:omni_core_factory",
+      "texture": "item/omni_core_factory"
+    },
+    {
+      "key": "base:omni_core_kitchen",
+      "texture": "item/omni_core_kitchen"
+    },
+    {
+      "key": "base:omni_core_magic",
+      "texture": "item/omni_core_magic"
+    },
+    {
+      "key": "base:omni_core_village",
+      "texture": "item/omni_core_village"
+    },
+    {
+      "key": "base:omni_core_voyage",
+      "texture": "item/omni_core_voyage"
     },
     {
       "key": "base:omni_instrument",
@@ -6819,11 +6955,23 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:powder_cobalt",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:powder_copper",
       "texture": "item/iron_dust"
     },
     {
       "key": "base:powder_electrum",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:powder_gallium",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:powder_germanium",
       "texture": "item/iron_dust"
     },
     {
@@ -6912,6 +7060,10 @@
     },
     {
       "key": "base:powder_uranium",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:powder_vanadium",
       "texture": "item/iron_dust"
     },
     {
@@ -7343,6 +7495,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:red_mud",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:red_sand",
       "texture": "item/red_sand"
     },
@@ -7559,6 +7715,38 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:rocket_miner_a",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_a_heavy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_b",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_b_heavy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_c",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_c_heavy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_d",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_d_heavy",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:rocket_reusable",
       "texture": "item/parcel"
     },
@@ -7569,6 +7757,10 @@
     {
       "key": "base:rocket_stage",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:rocket_survey",
+      "texture": "item/parcel"
     },
     {
       "key": "base:rocket_tank",
@@ -8483,6 +8675,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:star_forge_ash",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:star_fuel_feedstock",
       "texture": "item/parcel"
     },
@@ -8744,6 +8940,10 @@
     },
     {
       "key": "base:survey_map_item",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:survey_probe",
       "texture": "item/parcel"
     },
     {
@@ -10003,6 +10203,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:vehicle_drone_used",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:vehicle_hopper",
       "texture": "item/parcel"
     },
@@ -10253,6 +10457,38 @@
     {
       "key": "base:warp_shard",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:washed_copper",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:washed_gold",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:washed_iron",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:washed_lead",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:washed_nickel",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:washed_silver",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:washed_tin",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:washed_zinc",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:water_pump_t1",

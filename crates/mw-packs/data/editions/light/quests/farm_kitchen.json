@@ -1,0 +1,2064 @@
+{
+ "chapters": [
+  {
+   "id": "light:farm_kitchen",
+   "title": {
+    "zh": "厨房与宴席",
+    "en": "Kitchen and feast"
+   },
+   "group": {
+    "zh": "农牧厨房",
+    "en": "Farm and kitchen"
+   },
+   "icon": "stove_hub",
+   "order": 32
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:k_board",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "刀板备料",
+    "en": "Prep board"
+   },
+   "desc": {
+    "zh": "厨具围着灶台放。刀板处理鱼、磨粉、做黄油豆腐，是其他做法的前道。",
+    "en": "Cookware surrounds the stove. The board preps fish, flour, butter and tofu."
+   },
+   "pos": [
+    0,
+    6
+   ],
+   "requires": [
+    "light:p_start"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_board"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:k_estove",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "电灶",
+    "en": "Electric stove"
+   },
+   "desc": {
+    "zh": "不再烧柴，接电就开火。",
+    "en": "No more fuel; it runs on power."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "light:k_board",
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "stove_electric_t1"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:k_pot",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "添一口陶锅",
+    "en": "Clay pot"
+   },
+   "desc": {
+    "zh": "炖菜、汤、粥、面和热饮都靠它。",
+    "en": "Stews, soups, porridge, noodles and hot drinks."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "requires": [
+    "light:k_board"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_clay_pot"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "berry",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_stew",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "家常炖菜",
+    "en": "Home stews"
+   },
+   "desc": {
+    "zh": "交十二份任意炖菜，菜加肉或蛋即可，换来厨房下一步的料。",
+    "en": "Hand in twelve stews of any kind for the next kitchen supplies."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "requires": [
+    "light:k_pot",
+    "light:l_meat",
+    "light:p_veg"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "dish_stew_berry_meat",
+      "dish_stew_berry_egg",
+      "dish_stew_carrot_meat",
+      "dish_stew_carrot_egg",
+      "dish_stew_cabbage_meat",
+      "dish_stew_cabbage_egg",
+      "dish_stew_potato_meat",
+      "dish_stew_potato_egg",
+      "dish_stew_bean_meat",
+      "dish_stew_bean_egg",
+      "dish_stew_pumpkin_meat",
+      "dish_stew_pumpkin_egg",
+      "dish_stew_tomato_meat",
+      "dish_stew_tomato_egg",
+      "dish_stew_chili_meat",
+      "dish_stew_chili_egg",
+      "dish_stew_melon_meat",
+      "dish_stew_melon_egg"
+     ],
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "berry",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_soup",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "热汤",
+    "en": "Soups"
+   },
+   "desc": {
+    "zh": "任意热汤合计八份，是蔬果类增益和长桌储备的起步。",
+    "en": "Eight soups of any kind, the start of your produce meals and pantry."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "requires": [
+    "light:k_pot",
+    "light:p_veg"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_soup_bamboo",
+      "dish_soup_cactus",
+      "dish_soup_potato",
+      "dish_soup_tomato",
+      "dish_soup_shroom"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:k_porridge",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "粥面",
+    "en": "Porridge and noodles"
+   },
+   "desc": {
+    "zh": "任意粥或面合计，耐放的主食。",
+    "en": "Any porridge or noodles: staple food."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "requires": [
+    "light:k_pot",
+    "light:p_mill"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_porridge_rice",
+      "dish_porridge_rice_berry",
+      "dish_porridge_maize_milk",
+      "dish_porridge_barley",
+      "dish_noodle_wheat",
+      "dish_noodle_wheat_egg",
+      "dish_noodle_wheat_meat",
+      "dish_noodle_rye_tomato"
+     ],
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "berry",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_pan",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "支起铁锅",
+    "en": "Iron pan"
+   },
+   "desc": {
+    "zh": "炒饭、小炒和夹饼。",
+    "en": "Fried rice, stir-fries and stuffed buns."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "light:k_board"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_pan"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_rice",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_pan_food",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "快手热菜",
+    "en": "Pan dishes"
+   },
+   "desc": {
+    "zh": "任意炒饭、小炒或夹饼合计。",
+    "en": "Any fried rice, stir-fry or stuffed bun."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "light:k_pan",
+    "light:l_dairy",
+    "light:p_fields"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_rice_egg_leek",
+      "dish_rice_meat",
+      "dish_rice_bean",
+      "dish_rice_fish",
+      "dish_stirfry_egg_tomato",
+      "dish_stirfry_meat_chili",
+      "dish_stirfry_meat_cabbage",
+      "dish_stirfry_tofu_bean",
+      "dish_stirfry_fish_leek",
+      "dish_burger_meat",
+      "dish_burger_egg",
+      "dish_burger_tofu"
+     ],
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "berry",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_oven",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "砌土烤炉",
+    "en": "Earth oven"
+   },
+   "desc": {
+    "zh": "烤饼、派、薄饼、串、蛋糕和饼干。",
+    "en": "Flatcakes, pies, skewers, cakes and biscuits."
+   },
+   "pos": [
+    1,
+    8
+   ],
+   "requires": [
+    "light:k_board"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_earth_oven"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_oven_food",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "出炉",
+    "en": "From the oven"
+   },
+   "desc": {
+    "zh": "交十六份任意烤饼、薄饼、派或肉串，验证烤炉产能。",
+    "en": "Hand in sixteen baked goods, pies or skewers to prove your oven."
+   },
+   "pos": [
+    2,
+    9
+   ],
+   "requires": [
+    "light:k_oven",
+    "light:p_mill"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "dish_bake_wheat",
+      "dish_bake_wheat_berry",
+      "dish_bake_wheat_pumpkin",
+      "dish_bake_wheat_carrot",
+      "dish_bake_wheat_milk",
+      "dish_bake_wheat_egg",
+      "dish_bake_rye",
+      "dish_bake_rye_berry",
+      "dish_bake_rye_pumpkin",
+      "dish_bake_rye_carrot",
+      "dish_bake_rye_milk",
+      "dish_bake_rye_egg",
+      "dish_bake_rice",
+      "dish_bake_rice_berry",
+      "dish_bake_rice_pumpkin",
+      "dish_bake_rice_carrot",
+      "dish_bake_rice_milk",
+      "dish_bake_rice_egg",
+      "dish_bake_maize",
+      "dish_bake_maize_berry",
+      "dish_bake_maize_pumpkin",
+      "dish_bake_maize_carrot",
+      "dish_bake_maize_milk",
+      "dish_bake_maize_egg",
+      "dish_flatbread_cheese",
+      "dish_flatbread_meat",
+      "dish_flatbread_shroom",
+      "dish_pie_wheat_berry",
+      "dish_pie_wheat_pumpkin",
+      "dish_pie_wheat_fruit",
+      "dish_pie_maize_pumpkin",
+      "dish_skewer_meat_chili",
+      "dish_skewer_meat_shroom",
+      "dish_skewer_fish_citrus",
+      "dish_skewer_tofu_leek"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "berry",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_bakery",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "糕点",
+    "en": "Cakes and biscuits"
+   },
+   "desc": {
+    "zh": "交八份任意蛋糕或饼干，糖来自枫糖浆或甜蜜蜂巢。",
+    "en": "Hand in eight cakes or cookies; sugar comes from syrup or sweet comb."
+   },
+   "pos": [
+    2,
+    10
+   ],
+   "requires": [
+    "light:k_oven",
+    "light:l_dairy",
+    "light:p_syrup"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "dish_cake_plain",
+      "dish_cake_berry",
+      "dish_cake_cheese",
+      "dish_cookie_plain",
+      "dish_cookie_nut",
+      "dish_cookie_choc",
+      "dish_cookie_barley"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_steamer",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "上蒸笼",
+    "en": "Steamer"
+   },
+   "desc": {
+    "zh": "馒头、肉包和豆沙团。",
+    "en": "Steamed buns."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "light:k_pot"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_steamer"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_steam",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "蒸一屉",
+    "en": "A steamer full"
+   },
+   "desc": {
+    "zh": "蒸笼出馒头和肉包，接下来凑进长桌储备。",
+    "en": "Steam buns and filled buns, then stock them in the pantry."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "light:k_steamer",
+    "light:p_mill",
+    "light:l_meat"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_steam_wheat",
+      "dish_steam_wheat_meat",
+      "dish_steam_wheat_bamboo",
+      "dish_steam_rice_bean"
+     ],
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_tofu",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "点豆腐",
+    "en": "Making tofu"
+   },
+   "desc": {
+    "zh": "素菜主料，豆子多了就做。",
+    "en": "A meatless staple from spare beans."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "light:k_board",
+    "light:p_veg"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tofu",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_bean",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_pantry",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "长桌储备",
+    "en": "Stocked pantry"
+   },
+   "desc": {
+    "zh": "任意热菜合计六十四份，外出几天不用回厨房。",
+    "en": "Sixty-four hot dishes of any kind for long trips."
+   },
+   "pos": [
+    3,
+    7
+   ],
+   "requires": [
+    "light:k_stew",
+    "light:k_soup",
+    "light:k_porridge",
+    "light:k_pan_food",
+    "light:k_oven_food"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_stew_berry_meat",
+      "dish_stew_berry_egg",
+      "dish_stew_carrot_meat",
+      "dish_stew_carrot_egg",
+      "dish_stew_cabbage_meat",
+      "dish_stew_cabbage_egg",
+      "dish_stew_potato_meat",
+      "dish_stew_potato_egg",
+      "dish_stew_bean_meat",
+      "dish_stew_bean_egg",
+      "dish_stew_pumpkin_meat",
+      "dish_stew_pumpkin_egg",
+      "dish_stew_tomato_meat",
+      "dish_stew_tomato_egg",
+      "dish_stew_chili_meat",
+      "dish_stew_chili_egg",
+      "dish_stew_melon_meat",
+      "dish_stew_melon_egg",
+      "dish_soup_bamboo",
+      "dish_soup_cactus",
+      "dish_soup_potato",
+      "dish_soup_tomato",
+      "dish_soup_shroom",
+      "dish_porridge_rice",
+      "dish_porridge_rice_berry",
+      "dish_porridge_maize_milk",
+      "dish_porridge_barley",
+      "dish_noodle_wheat",
+      "dish_noodle_wheat_egg",
+      "dish_noodle_wheat_meat",
+      "dish_noodle_rye_tomato",
+      "dish_rice_egg_leek",
+      "dish_rice_meat",
+      "dish_rice_bean",
+      "dish_rice_fish",
+      "dish_stirfry_egg_tomato",
+      "dish_stirfry_meat_chili",
+      "dish_stirfry_meat_cabbage",
+      "dish_stirfry_tofu_bean",
+      "dish_stirfry_fish_leek",
+      "dish_burger_meat",
+      "dish_burger_egg",
+      "dish_burger_tofu",
+      "dish_bake_wheat",
+      "dish_bake_wheat_berry",
+      "dish_bake_wheat_pumpkin",
+      "dish_bake_wheat_carrot",
+      "dish_bake_wheat_milk",
+      "dish_bake_wheat_egg",
+      "dish_bake_rye",
+      "dish_bake_rye_berry",
+      "dish_bake_rye_pumpkin",
+      "dish_bake_rye_carrot",
+      "dish_bake_rye_milk",
+      "dish_bake_rye_egg",
+      "dish_bake_rice",
+      "dish_bake_rice_berry",
+      "dish_bake_rice_pumpkin",
+      "dish_bake_rice_carrot",
+      "dish_bake_rice_milk",
+      "dish_bake_rice_egg",
+      "dish_bake_maize",
+      "dish_bake_maize_berry",
+      "dish_bake_maize_pumpkin",
+      "dish_bake_maize_carrot",
+      "dish_bake_maize_milk",
+      "dish_bake_maize_egg",
+      "dish_flatbread_cheese",
+      "dish_flatbread_meat",
+      "dish_flatbread_shroom",
+      "dish_pie_wheat_berry",
+      "dish_pie_wheat_pumpkin",
+      "dish_pie_wheat_fruit",
+      "dish_pie_maize_pumpkin",
+      "dish_skewer_meat_chili",
+      "dish_skewer_meat_shroom",
+      "dish_skewer_fish_citrus",
+      "dish_skewer_tofu_leek"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "berry",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_supply",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "常备：热菜供货",
+    "en": "Supply: hot meals"
+   },
+   "desc": {
+    "zh": "可重复。交任意热菜换堆肥。",
+    "en": "Repeatable. Trade meals for compost."
+   },
+   "pos": [
+    3,
+    8
+   ],
+   "requires": [
+    "light:k_stew"
+   ],
+   "optional": true,
+   "repeat_ms": 1200000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "dish_stew_berry_meat",
+      "dish_stew_berry_egg",
+      "dish_stew_carrot_meat",
+      "dish_stew_carrot_egg",
+      "dish_stew_cabbage_meat",
+      "dish_stew_cabbage_egg",
+      "dish_stew_potato_meat",
+      "dish_stew_potato_egg",
+      "dish_stew_bean_meat",
+      "dish_stew_bean_egg",
+      "dish_stew_pumpkin_meat",
+      "dish_stew_pumpkin_egg",
+      "dish_stew_tomato_meat",
+      "dish_stew_tomato_egg",
+      "dish_stew_chili_meat",
+      "dish_stew_chili_egg",
+      "dish_stew_melon_meat",
+      "dish_stew_melon_egg",
+      "dish_soup_bamboo",
+      "dish_soup_cactus",
+      "dish_soup_potato",
+      "dish_soup_tomato",
+      "dish_soup_shroom",
+      "dish_rice_egg_leek",
+      "dish_rice_meat",
+      "dish_rice_bean",
+      "dish_rice_fish",
+      "dish_stirfry_egg_tomato",
+      "dish_stirfry_meat_chili",
+      "dish_stirfry_meat_cabbage",
+      "dish_stirfry_tofu_bean",
+      "dish_stirfry_fish_leek",
+      "dish_burger_meat",
+      "dish_burger_egg",
+      "dish_burger_tofu",
+      "dish_bake_wheat",
+      "dish_bake_wheat_berry",
+      "dish_bake_wheat_pumpkin",
+      "dish_bake_wheat_carrot",
+      "dish_bake_wheat_milk",
+      "dish_bake_wheat_egg",
+      "dish_bake_rye",
+      "dish_bake_rye_berry",
+      "dish_bake_rye_pumpkin",
+      "dish_bake_rye_carrot",
+      "dish_bake_rye_milk",
+      "dish_bake_rye_egg",
+      "dish_bake_rice",
+      "dish_bake_rice_berry",
+      "dish_bake_rice_pumpkin",
+      "dish_bake_rice_carrot",
+      "dish_bake_rice_milk",
+      "dish_bake_rice_egg",
+      "dish_bake_maize",
+      "dish_bake_maize_berry",
+      "dish_bake_maize_pumpkin",
+      "dish_bake_maize_carrot",
+      "dish_bake_maize_milk",
+      "dish_bake_maize_egg",
+      "dish_flatbread_cheese",
+      "dish_flatbread_meat",
+      "dish_flatbread_shroom",
+      "dish_pie_wheat_berry",
+      "dish_pie_wheat_pumpkin",
+      "dish_pie_wheat_fruit",
+      "dish_pie_maize_pumpkin",
+      "dish_skewer_meat_chili",
+      "dish_skewer_meat_shroom",
+      "dish_skewer_fish_citrus",
+      "dish_skewer_tofu_leek"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:k_juicer",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "压榨器",
+    "en": "Press"
+   },
+   "desc": {
+    "zh": "压榨器能做蜜饯和糖果，让富余的水果能长期存放。",
+    "en": "The juicer makes candied fruit and sweets from surplus fruit."
+   },
+   "pos": [
+    1,
+    9
+   ],
+   "requires": [
+    "light:k_board"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_juicer"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:k_jar",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "发酵坛",
+    "en": "Ferment jar"
+   },
+   "desc": {
+    "zh": "做腌菜、奶酪和酒。",
+    "en": "For pickles, cheese and brews."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "light:k_board"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_ferment_jar"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_cucumber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_icebox",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "冰盒",
+    "en": "Icebox"
+   },
+   "desc": {
+    "zh": "做冻品。冰晶来自霜晶蜂巢。",
+    "en": "Frozen treats; ice shards come from frost combs."
+   },
+   "pos": [
+    1,
+    10
+   ],
+   "requires": [
+    "light:k_board",
+    "light:b_spin"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_icebox"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cream",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:k_salad",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "凉拌",
+    "en": "Salads"
+   },
+   "desc": {
+    "zh": "刀板就能做，不用等火。",
+    "en": "Made on the board with no heat."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "light:k_board",
+    "light:p_veg"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_salad_berry_fruit",
+      "dish_salad_citrus_nut",
+      "dish_salad_tomato_cabbage",
+      "dish_salad_carrot_leek",
+      "dish_salad_bean_potato"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_bamboo",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_sweet",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "蜜饯糖果",
+    "en": "Candied treats"
+   },
+   "desc": {
+    "zh": "果树和菜园的富余做成甜食。",
+    "en": "Sweets from surplus fruit."
+   },
+   "pos": [
+    2,
+    11
+   ],
+   "requires": [
+    "light:k_juicer",
+    "light:p_nursery"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_sweet_berry",
+      "dish_sweet_melon",
+      "dish_sweet_pumpkin",
+      "dish_sweet_fruit",
+      "dish_sweet_grape",
+      "dish_sweet_citrus",
+      "dish_sweet_nut"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_pickle",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "腌菜",
+    "en": "Pickles"
+   },
+   "desc": {
+    "zh": "把富余的菜腌起来交货，换来的料继续扩厨房。",
+    "en": "Pickle surplus vegetables and hand them in for kitchen supplies."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "light:k_jar",
+    "light:p_veg"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "dish_pickle_cucumber",
+      "dish_pickle_cabbage",
+      "dish_pickle_carrot",
+      "dish_pickle_chili"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_frozen",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "冻品",
+    "en": "Frozen treats"
+   },
+   "desc": {
+    "zh": "用冰盒把奶和果做成冻品，下一步凑进多样宴席。",
+    "en": "Make iced treats from milk and fruit, then add them to the feast."
+   },
+   "pos": [
+    2,
+    12
+   ],
+   "requires": [
+    "light:k_icebox",
+    "light:l_dairy"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_frozen_plain",
+      "dish_frozen_berry",
+      "dish_frozen_choc",
+      "dish_frozen_citrus"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cream",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:k_brew",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "酿酒",
+    "en": "Brewing"
+   },
+   "desc": {
+    "zh": "交八份任意酿酒，葡萄、啤酒花、蜂蜜都能下坛。",
+    "en": "Hand in eight brews; grapes, hops and honey all go in the jar."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "light:k_jar",
+    "light:p_cash"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "dish_brew_grape",
+      "dish_brew_hops",
+      "dish_brew_honey",
+      "dish_brew_berry",
+      "dish_brew_barley"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "honey",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:k_infuse",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "热饮",
+    "en": "Hot drinks"
+   },
+   "desc": {
+    "zh": "用陶锅煮茶、咖啡和可可，下一步凑酒水热饮。",
+    "en": "Brew tea, coffee or cocoa on the way to the drinks goal."
+   },
+   "pos": [
+    2,
+    13
+   ],
+   "requires": [
+    "light:k_pot",
+    "light:p_cash",
+    "light:p_dry"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_infuse_tea",
+      "dish_infuse_tea_milk",
+      "dish_infuse_coffee",
+      "dish_infuse_coffee_milk",
+      "dish_infuse_coffee_sweet",
+      "dish_infuse_cocoa"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tea_dried",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:n_grain",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "吃主食",
+    "en": "Grain meals"
+   },
+   "desc": {
+    "zh": "主食吃够，移动快半成。",
+    "en": "Well fed on grain: five percent faster movement."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "requires": [
+    "light:k_porridge"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_bake_wheat",
+      "dish_porridge_rice",
+      "dish_steam_wheat",
+      "dish_noodle_wheat"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:n_produce",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "吃蔬果",
+    "en": "Vegetable meals"
+   },
+   "desc": {
+    "zh": "蔬果吃够，回血更快。",
+    "en": "Enough produce: faster healing."
+   },
+   "pos": [
+    3,
+    9
+   ],
+   "requires": [
+    "light:k_soup",
+    "light:k_salad"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_soup_bamboo",
+      "dish_soup_cactus",
+      "dish_soup_potato",
+      "dish_soup_tomato",
+      "dish_soup_shroom",
+      "dish_salad_tomato_cabbage",
+      "dish_salad_carrot_leek",
+      "dish_salad_bean_potato"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:n_meat",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "吃肉",
+    "en": "Meat meals"
+   },
+   "desc": {
+    "zh": "肉吃够，近战伤害高一成。",
+    "en": "Enough meat: more melee damage."
+   },
+   "pos": [
+    3,
+    5
+   ],
+   "requires": [
+    "light:k_stew",
+    "light:l_meat"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_skewer_meat_chili",
+      "dish_skewer_meat_shroom",
+      "dish_stirfry_meat_chili",
+      "dish_stirfry_meat_cabbage",
+      "dish_stew_potato_meat",
+      "dish_stew_carrot_meat"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:v_four",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "换着吃：四样",
+    "en": "Variety of four"
+   },
+   "desc": {
+    "zh": "最近十二顿里有四种不同的菜，回血加快。",
+    "en": "Four distinct dishes among the last twelve speed healing."
+   },
+   "pos": [
+    3,
+    10
+   ],
+   "requires": [
+    "light:k_stew",
+    "light:k_soup"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "dish_stew_berry_meat"
+    },
+    {
+     "type": "have",
+     "item": "dish_soup_pumpkin"
+    },
+    {
+     "type": "have",
+     "item": "dish_bake_wheat"
+    },
+    {
+     "type": "have",
+     "item": "dish_salad_berry_fruit"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_rice",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:v_seven",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "换着吃：七样",
+    "en": "Variety of seven"
+   },
+   "desc": {
+    "zh": "凑到七种，挖掘和合成也变快。",
+    "en": "Seven distinct dishes also speed mining and crafting."
+   },
+   "pos": [
+    4,
+    10
+   ],
+   "requires": [
+    "light:v_four",
+    "light:k_pan_food",
+    "light:k_porridge"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "dish_rice_meat"
+    },
+    {
+     "type": "have",
+     "item": "dish_noodle_wheat_egg"
+    },
+    {
+     "type": "have",
+     "item": "dish_pie_wheat_berry"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:v_ten",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "换着吃：十样",
+    "en": "Variety of ten"
+   },
+   "desc": {
+    "zh": "十种以上，多样性增益到顶。",
+    "en": "Ten or more dishes max the variety bonus."
+   },
+   "pos": [
+    5,
+    10
+   ],
+   "requires": [
+    "light:v_seven",
+    "light:k_bakery",
+    "light:k_pickle",
+    "light:k_sweet"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "dish_cake_berry"
+    },
+    {
+     "type": "have",
+     "item": "dish_pickle_cabbage"
+    },
+    {
+     "type": "have",
+     "item": "dish_sweet_melon"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:k_auto",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "储备入网",
+    "en": "Meals into storage"
+   },
+   "desc": {
+    "zh": "成菜放进箱子收进库网，随时从终端取。",
+    "en": "Stock meals in the network and draw them at any terminal."
+   },
+   "pos": [
+    4,
+    7
+   ],
+   "requires": [
+    "light:k_pantry"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_in"
+    },
+    {
+     "type": "place",
+     "block": "chest"
+    },
+    {
+     "type": "have",
+     "item": [
+      "dish_stew_berry_meat",
+      "dish_stew_berry_egg",
+      "dish_stew_carrot_meat",
+      "dish_stew_carrot_egg",
+      "dish_stew_cabbage_meat",
+      "dish_stew_cabbage_egg",
+      "dish_stew_potato_meat",
+      "dish_stew_potato_egg",
+      "dish_stew_bean_meat",
+      "dish_stew_bean_egg",
+      "dish_stew_pumpkin_meat",
+      "dish_stew_pumpkin_egg",
+      "dish_stew_tomato_meat",
+      "dish_stew_tomato_egg",
+      "dish_stew_chili_meat",
+      "dish_stew_chili_egg",
+      "dish_stew_melon_meat",
+      "dish_stew_melon_egg",
+      "dish_soup_bamboo",
+      "dish_soup_cactus",
+      "dish_soup_potato",
+      "dish_soup_tomato",
+      "dish_soup_shroom"
+     ],
+     "count": 96
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_bean",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_drinks",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "酒水热饮",
+    "en": "Drinks"
+   },
+   "desc": {
+    "zh": "任意酿酒或热饮合计。",
+    "en": "Any brew or hot drink."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "light:k_jar",
+    "light:k_pot",
+    "light:p_cash"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_brew_hops",
+      "dish_brew_honey",
+      "dish_brew_berry",
+      "dish_brew_barley",
+      "dish_infuse_tea",
+      "dish_infuse_tea_milk",
+      "dish_infuse_coffee",
+      "dish_infuse_coffee_milk",
+      "dish_infuse_coffee_sweet",
+      "dish_infuse_cocoa"
+     ],
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "berry",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_dairy",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "黄油与奶酪",
+    "en": "Butter and cheese"
+   },
+   "desc": {
+    "zh": "蛋糕和夹饼的配料。",
+    "en": "Ingredients for cakes and buns."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "light:k_board",
+    "light:k_jar",
+    "light:l_dairy"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "butter",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "cheese",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_feast",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "多样宴席",
+    "en": "Varied feast"
+   },
+   "desc": {
+    "zh": "办一场宴席：炖、炒、糕点、凉菜、酒水各交四份。",
+    "en": "Deliver a feast: four each of stews, stir-fries, pastries, cold dishes and drinks."
+   },
+   "pos": [
+    3,
+    11
+   ],
+   "requires": [
+    "light:k_stew",
+    "light:k_pan_food",
+    "light:k_bakery",
+    "light:k_pickle",
+    "light:k_drinks"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "dish_stew_berry_meat",
+      "dish_stew_berry_egg",
+      "dish_stew_carrot_meat",
+      "dish_stew_carrot_egg",
+      "dish_stew_cabbage_meat",
+      "dish_stew_cabbage_egg",
+      "dish_stew_potato_meat",
+      "dish_stew_potato_egg",
+      "dish_stew_bean_meat",
+      "dish_stew_bean_egg",
+      "dish_stew_pumpkin_meat",
+      "dish_stew_pumpkin_egg",
+      "dish_stew_tomato_meat",
+      "dish_stew_tomato_egg",
+      "dish_stew_chili_meat",
+      "dish_stew_chili_egg",
+      "dish_stew_melon_meat",
+      "dish_stew_melon_egg"
+     ],
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": [
+      "dish_rice_egg_leek",
+      "dish_rice_meat",
+      "dish_rice_bean",
+      "dish_rice_fish",
+      "dish_stirfry_egg_tomato",
+      "dish_stirfry_meat_chili",
+      "dish_stirfry_meat_cabbage",
+      "dish_stirfry_tofu_bean",
+      "dish_stirfry_fish_leek",
+      "dish_burger_meat",
+      "dish_burger_egg",
+      "dish_burger_tofu"
+     ],
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": [
+      "dish_cake_plain",
+      "dish_cake_berry",
+      "dish_cake_cheese",
+      "dish_cookie_plain",
+      "dish_cookie_nut",
+      "dish_cookie_choc",
+      "dish_cookie_barley"
+     ],
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": [
+      "dish_salad_berry_fruit",
+      "dish_salad_citrus_nut",
+      "dish_salad_tomato_cabbage",
+      "dish_salad_carrot_leek",
+      "dish_salad_bean_potato",
+      "dish_pickle_cucumber",
+      "dish_pickle_cabbage",
+      "dish_pickle_carrot",
+      "dish_pickle_chili",
+      "dish_frozen_plain",
+      "dish_frozen_berry",
+      "dish_frozen_choc",
+      "dish_frozen_citrus",
+      "dish_sweet_berry",
+      "dish_sweet_melon",
+      "dish_sweet_pumpkin",
+      "dish_sweet_fruit",
+      "dish_sweet_grape",
+      "dish_sweet_citrus"
+     ],
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": [
+      "dish_brew_hops",
+      "dish_brew_honey",
+      "dish_brew_berry",
+      "dish_brew_barley",
+      "dish_infuse_tea",
+      "dish_infuse_tea_milk",
+      "dish_infuse_coffee",
+      "dish_infuse_coffee_milk",
+      "dish_infuse_coffee_sweet",
+      "dish_infuse_cocoa"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_grape",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:k_hybrid_feast",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "杂交宴",
+    "en": "Harvest feast"
+   },
+   "desc": {
+    "zh": "温室供原料，一桌宴席常备常新。",
+    "en": "The greenhouse keeps the table supplied."
+   },
+   "pos": [
+    4,
+    11
+   ],
+   "requires": [
+    "light:k_feast",
+    "light:p_green_crop"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "produce_grape",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "produce_cocoa",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": [
+      "produce_wheat",
+      "produce_rye",
+      "produce_rice",
+      "produce_maize",
+      "produce_barley"
+     ],
+     "count": 128
+    },
+    {
+     "type": "place",
+     "block": [
+      "greenhouse_t3",
+      "greenhouse_t4"
+     ],
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_rice",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:k_prep",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "核心备料：丰宴",
+    "en": "Core supplies: kitchen"
+   },
+   "desc": {
+    "zh": "丰宴核心要的五样一次备齐。可可和葡萄从经济作物来，南瓜从菜园来。",
+    "en": "All five dishes the kitchen core asks for."
+   },
+   "pos": [
+    3,
+    12
+   ],
+   "requires": [
+    "light:k_bakery",
+    "light:k_dairy",
+    "light:k_drinks",
+    "light:p_nursery"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "dish_cake_choc",
+     "count": 2
+    },
+    {
+     "type": "have",
+     "item": "dish_burger_meat_cheese",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "dish_brew_grape",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "dish_soup_pumpkin",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "dish_sweet_nut",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_pumpkin",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:n_dairy",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "吃奶食",
+    "en": "Dairy meals"
+   },
+   "desc": {
+    "zh": "奶食吃够，摔伤减两成。",
+    "en": "Enough dairy: less fall damage."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "light:k_dairy",
+    "light:k_oven_food"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_bake_wheat_milk",
+      "dish_porridge_maize_milk",
+      "dish_cake_cheese",
+      "dish_frozen_plain"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:n_balance",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "四样均衡",
+    "en": "Balanced diet"
+   },
+   "desc": {
+    "zh": "谷、蔬、肉、奶四类都够时，再加合成速度。",
+    "en": "All four groups together also speed crafting."
+   },
+   "pos": [
+    4,
+    6
+   ],
+   "requires": [
+    "light:n_grain",
+    "light:n_produce",
+    "light:n_meat",
+    "light:n_dairy"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "dish_noodle_wheat_meat",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "dish_cake_cheese",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "dish_salad_bean_potato",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:k_hub",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "灶台装炊具",
+    "en": "Fit out the stove"
+   },
+   "desc": {
+    "zh": "刀板和陶锅存进灶台，灶台上就能按页面做菜。",
+    "en": "Store a board and a clay pot in the stove, then cook from its page."
+   },
+   "requires": [
+    "light:k_pot"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "stove_hub",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_board",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_clay_pot",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    0,
+    15
+   ]
+  },
+  {
+   "id": "light:k_hub_full",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "全套炊具",
+    "en": "Every utensil"
+   },
+   "desc": {
+    "zh": "锅、烤炉、蒸笼、榨汁器、发酵坛和冰盒备齐，灶台能换着做各类菜。",
+    "en": "With the whole set the stove can switch between every kind of dish."
+   },
+   "requires": [
+    "light:k_hub"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_pan",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_earth_oven",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_steamer",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_juicer",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_ferment_jar",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_icebox",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    1,
+    15
+   ]
+  },
+  {
+   "id": "light:k_prep_cream",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "备半成品",
+    "en": "Prepare ingredients"
+   },
+   "desc": {
+    "zh": "榨汁器把奶分出奶油，发酵坛把浆果做成醋，先备好再下锅。",
+    "en": "Press milk into cream and ferment berries into vinegar ahead of cooking."
+   },
+   "requires": [
+    "light:k_hub",
+    "light:k_juicer",
+    "light:k_jar"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cream",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "vinegar",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    2,
+    15
+   ]
+  },
+  {
+   "id": "light:k_voyage",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "带着热菜远行",
+    "en": "Pack for the far side"
+   },
+   "desc": {
+    "zh": "做好十六份炖菜带去外域，路上靠菜的增益撑得更久。",
+    "en": "Cook sixteen stews and take them to the far side for their lasting buffs."
+   },
+   "requires": [
+    "light:k_stew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_stew_potato_meat",
+      "dish_stew_carrot_meat",
+      "dish_stew_bean_meat",
+      "dish_stew_pumpkin_egg",
+      "dish_stew_tomato_egg",
+      "dish_stew_cabbage_meat"
+     ],
+     "count": 16
+    },
+    {
+     "type": "visit",
+     "dimension": "base:far"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 32
+    }
+   ],
+   "optional": true,
+   "pos": [
+    3,
+    15
+   ]
+  }
+ ]
+}

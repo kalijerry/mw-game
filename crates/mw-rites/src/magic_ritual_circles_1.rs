@@ -1,6 +1,8 @@
 //! 法阵与仪式组（一）：法阵半径与阶、仪式声明与启动、供奉台、谐场回涌冷却、熬釜配药。
 //! 仪式的储量成本、供奉物清单登记册没有给出，由调用方传入。纯整数，时间由宿主传入。
 
+pub use crate::brew_base::Base;
+use crate::magic_ritual_circles_2::bottles;
 use crate::{add_mod, check_circle, EnvAltar, Mod, RiteError, RiteState};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -175,43 +177,6 @@ impl FieldEcho {
     }
 }
 
-/// 熬釜基料。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Base {
-    /// 速作。
-    Swift,
-    /// 轻足。
-    Light,
-    /// 坚韧。
-    Hardy,
-    /// 明视。
-    Keen,
-    /// 巧手。
-    Deft,
-}
-impl Base {
-    /// 基料物品标识。
-    pub fn id(self) -> &'static str {
-        match self {
-            Self::Swift => "base:brew_base_swift",
-            Self::Light => "base:brew_base_light",
-            Self::Hardy => "base:brew_base_hardy",
-            Self::Keen => "base:brew_base_keen",
-            Self::Deft => "base:brew_base_deft",
-        }
-    }
-    /// 产出药剂标识。
-    pub fn potion_id(self) -> &'static str {
-        match self {
-            Self::Swift => "base:potion_swift",
-            Self::Light => "base:potion_light",
-            Self::Hardy => "base:potion_hardy",
-            Self::Keen => "base:potion_keen",
-            Self::Deft => "base:potion_deft",
-        }
-    }
-}
-
 /// 巧手药效：手工制作耗时 −20%，向上取整。
 pub fn deft_craft_ms(base_ms: u64) -> u64 {
     (base_ms * 80).div_ceil(100)
@@ -228,7 +193,7 @@ pub struct Potion {
     pub strength_bonus: u32,
     /// 是否变为范围效果。
     pub area: bool,
-    /// 出瓶数，一次 1 瓶（提议）。
+    /// 出瓶数：默认 1 瓶，加了浓缩出 2 瓶。
     pub bottles: u32,
 }
 
@@ -240,6 +205,7 @@ pub struct Brew {
     extend: u32,
     amplify: u32,
     spread: bool,
+    concentrate: bool,
 }
 impl Brew {
     /// 空釜。
@@ -264,10 +230,14 @@ impl Brew {
         if self.base.is_none() || m == Mod::Base {
             return Err(RiteError::Refused("先放基料，再加修饰".into()));
         }
+        if m == Mod::Concentrate && self.concentrate {
+            return Err(RiteError::Refused("浓缩只能加一份".into()));
+        }
         self.used = add_mod(self.used, m)?;
         match m {
             Mod::Delay => self.extend += 1,
             Mod::Boost => self.amplify += 1,
+            Mod::Concentrate => self.concentrate = true,
             _ => self.spread = true,
         }
         Ok(())
@@ -282,7 +252,7 @@ impl Brew {
             duration_mult: 1 << self.extend,
             strength_bonus: self.amplify,
             area: self.spread,
-            bottles: 1,
+            bottles: bottles(u32::from(self.concentrate)),
         })
     }
 }

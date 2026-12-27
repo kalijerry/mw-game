@@ -23,7 +23,10 @@ fn wooden_door_crafts_in_workbench_and_not_in_hand_grid() {
     for slot in [0, 1, 3, 4, 6, 7] {
         bench.cells.set(slot, Some(ItemStack::new(plank, 1)));
     }
-    assert_eq!(bench.craft_once(&recipes), Some(ItemStack::new(door, 1)));
+    assert_eq!(
+        bench.craft_once(&items, &recipes),
+        Some(ItemStack::new(door, 1))
+    );
 
     let mut hand = Grid::new(2, 2);
     for slot in 0..4 {

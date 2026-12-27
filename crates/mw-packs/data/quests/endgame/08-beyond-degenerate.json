@@ -1,0 +1,388 @@
+{
+  "chapters": [
+    {
+      "id": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "简并料与超导线圈",
+        "en": "Degenerate matter"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "degenerate_matter",
+      "order": 83
+    },
+    {
+      "id": "endgame:beyond_vault",
+      "title": {
+        "zh": "储能塔",
+        "en": "Vault tower"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "vault_core",
+      "order": 85
+    }
+  ],
+  "quests": [
+    {
+      "id": "endgame:ash",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "熔星炉灰",
+        "en": "Star forge ash"
+      },
+      "desc": {
+        "zh": "熔炼舱喂煤致密核烧出炉灰，它是超导线圈的起点。",
+        "en": "Feed coal dense cores to the smelt bay. The ash starts the superconductor line."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [
+        "endgame:smelt_bay"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "star_forge_ash",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:pressed_ash",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "压实炉灰",
+        "en": "Compressed ash"
+      },
+      "desc": {
+        "zh": "压缩机把四份炉灰压成一份，再进约束环。",
+        "en": "The compressor presses four ash into one, ready for the ring."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:ash"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "compressed_ash",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:ring",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "约束环",
+        "en": "Confinement ring"
+      },
+      "desc": {
+        "zh": "一个约束环定住一份简并料，每份都要消耗一个。",
+        "en": "One ring holds one unit of degenerate matter and is used up."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:casing_t7",
+        "endgame:catalyst_forms"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "confinement_ring",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "endgame:degenerate",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "简并料",
+        "en": "Degenerate matter"
+      },
+      "desc": {
+        "zh": "压实炉灰装进约束环出简并料，下一步绕成超导线圈。",
+        "en": "Ash in a ring yields degenerate matter, next wound into cable."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "endgame:pressed_ash",
+        "endgame:ring"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "degenerate_matter",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:superconductor",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "超导线圈",
+        "en": "Superconductor coil"
+      },
+      "desc": {
+        "zh": "超导线圈用来做储能塔的七档能量口。",
+        "en": "The coils build the tier 7 port of the vault tower."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "endgame:degenerate"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "superconductor_coil_t7",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_base",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "塔基外壳",
+        "en": "Tower footing"
+      },
+      "desc": {
+        "zh": "四角外壳缺一不可，先把塔基的位置定下来。",
+        "en": "All four corner shells are required. Set the footing first."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_shell",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_first_layer",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "第一层储能",
+        "en": "First layer"
+      },
+      "desc": {
+        "zh": "第一层放在核心正上方，没有它塔不成形。",
+        "en": "The first layer sits on the core. No layer, no tower."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:vault_base"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_layer_t1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_port",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "能量口",
+        "en": "Power port"
+      },
+      "desc": {
+        "zh": "核心正下方装能量口，电从这里进出。",
+        "en": "The port under the core is where power goes in and out."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:vault_base"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "vault_port_t3",
+            "vault_port_t4",
+            "vault_port_t5",
+            "vault_port_t6",
+            "vault_port_t7"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_stabilize",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "稳定器",
+        "en": "Stabilizers"
+      },
+      "desc": {
+        "zh": "缺一个稳定器塔就停止充放电，四面都要装。",
+        "en": "Any missing stabilizer halts the tower. Fit all four sides."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "endgame:vault_first_layer",
+        "endgame:vault_port"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_stabilizer",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_core_up",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "点亮塔心",
+        "en": "Light the core"
+      },
+      "desc": {
+        "zh": "装上核心，塔才开始储能，之后就是一层层往上加。",
+        "en": "Place the core to start storing, then add layers upward."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "endgame:vault_stabilize"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_core",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_mid",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "加到四层",
+        "en": "Four layers"
+      },
+      "desc": {
+        "zh": "层数越多存得越多，每层吃掉下面一层，最高能叠到第八层。",
+        "en": "Each layer is built from the one below, up to eight."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "endgame:vault_core_up"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_layer_t4",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    }
+  ]
+}

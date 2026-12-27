@@ -1,0 +1,342 @@
+{
+ "chapters": [
+  {
+   "id": "base:farm",
+   "title": {
+    "zh": "食物与采集",
+    "en": "Food and gathering"
+   },
+   "group": {
+    "zh": "底座",
+    "en": "Base"
+   },
+   "icon": "berry",
+   "order": 20
+  }
+ ],
+ "quests": [
+  {
+   "id": "base:berries",
+   "chapter": "base:farm",
+   "title": {
+    "zh": "浆果",
+    "en": "Berries"
+   },
+   "desc": {
+    "zh": "开局最省事的口粮，先撑到能打鱼和烤肉。",
+    "en": "The easiest early food until fish and roasts take over."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "berry",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:fishing_rod",
+   "chapter": "base:farm",
+   "title": {
+    "zh": "钓竿",
+    "en": "Fishing rod"
+   },
+   "desc": {
+    "zh": "守着任意水面就有稳定肉食，不用满地找果子。",
+    "en": "Any water gives steady protein instead of foraging."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "fishing_rod"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:cooked_fish",
+   "chapter": "base:farm",
+   "title": {
+    "zh": "烤鱼",
+    "en": "Cooked fish"
+   },
+   "desc": {
+    "zh": "生鱼进熔炉或烤食炉，后者快一倍，攒着带下矿。",
+    "en": "Cook the catch, faster in a smoker, and pack it for mining."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "base:fishing_rod"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cooked_fish",
+     "count": 6
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "id": "base:fish_stock",
+   "chapter": "base:farm",
+   "title": {
+    "zh": "公用口粮",
+    "en": "Shared rations"
+   },
+   "desc": {
+    "zh": "定期交一批烤鱼到公库，远行队伍随时能补给。",
+    "en": "Deliver cooked fish regularly so expeditions can restock."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "base:cooked_fish"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cooked_fish",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 4
+    }
+   ],
+   "optional": true,
+   "repeat_ms": 1200000
+  },
+  {
+   "id": "base:hunt",
+   "chapter": "base:farm",
+   "title": {
+    "zh": "夜里守营",
+    "en": "Hold the night"
+   },
+   "desc": {
+    "zh": "打退游荡者，营地周围才能放心种地和存箱子。",
+    "en": "Clear wanderers so the camp is safe for fields and chests."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "base:berries"
+   ],
+   "tasks": [
+    {
+     "type": "kill",
+     "mob": "wanderer",
+     "count": 5
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "roast_meat",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:roast_meat",
+   "chapter": "base:farm",
+   "title": {
+    "zh": "烤肉",
+    "en": "Roast meat"
+   },
+   "desc": {
+    "zh": "遗迹和村舍箱子常能找到，也是村民邀请函的料。",
+    "en": "Found in ruin and hut chests; it also goes into village invites."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "base:hunt"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "roast_meat",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "berry",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:hoe",
+   "chapter": "base:farm",
+   "title": {
+    "zh": "锄头",
+    "en": "Hoe"
+   },
+   "desc": {
+    "zh": "翻地用。农耕玩法从第一块翻好的地开始。",
+    "en": "Tills soil; farming starts from the first tilled plot."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "wooden_hoe",
+      "stone_hoe",
+      "copper_hoe",
+      "iron_hoe"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 5
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:icebox",
+   "chapter": "base:farm",
+   "title": {
+    "zh": "摆冰盒",
+    "en": "Ice box"
+   },
+   "desc": {
+    "zh": "厨房里存冰保鲜，做更多菜肴前先摆好。",
+    "en": "Keeps ice in the kitchen before you cook more dishes."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "base:cooked_fish"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cookware_icebox"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:steamer",
+   "chapter": "base:farm",
+   "title": {
+    "zh": "架蒸笼",
+    "en": "Steamer"
+   },
+   "desc": {
+    "zh": "菜肴玩法用的蒸制厨具，和灶台摆在一起。",
+    "en": "Steaming cookware for the dish system; set it by the stove."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "base:roast_meat"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cookware_steamer"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:village",
+   "chapter": "base:farm",
+   "title": {
+    "zh": "村民邀请函",
+    "en": "Village invite"
+   },
+   "desc": {
+    "zh": "带着见面礼请一位住户来，营地开始有人。",
+    "en": "Offer a gift to bring a resident and start a settlement."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "base:roast_meat"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "village_invite"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 16
+    }
+   ]
+  }
+ ]
+}

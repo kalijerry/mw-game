@@ -77,7 +77,7 @@ pub const ALUM: Case = Case {
 pub const COPPER: Case = Case {
     print: "copper_shop",
     goods: &[("copper_ore", 8), ("sand", 2), ("coal", 1)],
-    fluids: &[("oxygen", 700), ("water", 600)],
+    fluids: &[("oxygen", 700), ("water", 600), ("sulfuric_acid", 400)],
     made: ("wire", 30),
     ms: 240_000,
 };

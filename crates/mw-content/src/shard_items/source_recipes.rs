@@ -12,6 +12,8 @@ use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
+mod orbital;
+
 /// 基础熔炉的工位名。
 const HEARTH: &str = "furnace";
 
@@ -100,5 +102,5 @@ pub fn source_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
             let id = format!("{PROVISIONAL_PREFIX}source_{input}_to_{output}");
             build_row(id, station, input, count, output, time_ms)
         });
-    base.chain(ores).collect()
+    base.chain(ores).chain(orbital::recipes(exists)).collect()
 }
