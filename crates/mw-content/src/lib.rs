@@ -13,6 +13,7 @@ mod aircraft_items;
 mod antimatter_items;
 mod beam_items;
 mod bio_items;
+mod board_items;
 pub mod catalog;
 mod cement_items;
 mod chem_extra;
@@ -77,6 +78,7 @@ mod shard_extra_gear;
 mod shard_extra_textile;
 pub mod shard_items;
 mod steam_water_items;
+mod superheavy_items;
 mod tape_items;
 mod timber_items;
 // 设计清单的验收用。
@@ -88,6 +90,7 @@ mod steelworks_items;
 pub mod survival;
 mod topics;
 mod waterworks_items;
+mod welding_items;
 pub mod whole_machines;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};

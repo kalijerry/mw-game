@@ -119,6 +119,9 @@ pub struct Machine {
     pub(crate) crowded: bool,
     /// 见 [`Machine::set_haste`]。
     pub(crate) haste_pct: u32,
+    /// 变流柜省下的耗电千分比。
+    pub(crate) saved_permille: u32,
+    /// 单机电机的提速百分比。
     pub(crate) motor_pct: u32,
     /// 见 [`Machine::set_cold`]。
     pub(crate) cold_permille: u16,
@@ -173,6 +176,7 @@ impl Machine {
             held: false,
             bulk: 1,
             haste_pct: 0,
+            saved_permille: 0,
             motor_pct: 0,
             cold_permille: 1000,
             rack: None,

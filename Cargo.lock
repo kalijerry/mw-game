@@ -1097,6 +1097,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-decay"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-diet"
 version = "0.2.0"
 dependencies = [
@@ -1174,6 +1181,7 @@ dependencies = [
  "mw-cold",
  "mw-content",
  "mw-controller",
+ "mw-decay",
  "mw-filter",
  "mw-fluidfield",
  "mw-gridstore",
@@ -1187,6 +1195,7 @@ dependencies = [
  "mw-mod-cold",
  "mw-mod-contract",
  "mw-mod-datacenter",
+ "mw-mod-decay",
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
@@ -1691,6 +1700,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-decay"
+version = "0.2.0"
+dependencies = [
+ "mw-decay",
+ "mw-machine",
+ "mw-power",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-diet"
 version = "0.2.0"
 dependencies = [
@@ -2115,6 +2135,7 @@ dependencies = [
  "mw-command",
  "mw-content",
  "mw-crew",
+ "mw-decay",
  "mw-expedition",
  "mw-items",
  "mw-machine",
@@ -2130,6 +2151,7 @@ dependencies = [
  "mw-mod-contract",
  "mw-mod-culture",
  "mw-mod-datacenter",
+ "mw-mod-decay",
  "mw-mod-diet",
  "mw-mod-drops",
  "mw-mod-economy",
@@ -2759,8 +2781,10 @@ name = "mw-voyage"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+ "mw-enclosure",
  "mw-gates",
  "mw-items",
+ "mw-life-support",
  "mw-oredist",
  "mw-ruins",
  "mw-world",

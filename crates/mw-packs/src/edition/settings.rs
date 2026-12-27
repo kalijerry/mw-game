@@ -20,6 +20,8 @@ pub struct Settings {
 pub struct Rules {
     /// 按住键的连锁挖掘；数值见 `mw_actions::chain::ChainRules::ON`。
     pub chain_mining: bool,
+    /// 交流母线不按长度降容，见 `mw_power::convert::AcRule`。
+    pub flat_busbars: bool,
 }
 
 pub(super) const LIGHT_JSON: &str = include_str!("../../data/editions/light/edition.json");

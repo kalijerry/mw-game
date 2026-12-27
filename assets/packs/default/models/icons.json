@@ -115,6 +115,10 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:am_dense_blisk",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:am_dense_exchanger",
       "texture": "item/parcel"
     },
@@ -145,6 +149,10 @@
     {
       "key": "base:am_green_blade",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:am_green_blisk",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:am_green_exchanger",
@@ -185,6 +193,10 @@
     {
       "key": "base:am_used_ti",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:ampoule_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:annealed_strip",
@@ -1359,6 +1371,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:carded_sliver",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:cargo_liner",
       "texture": "item/cargo_liner"
     },
@@ -1849,6 +1865,10 @@
     {
       "key": "base:coke",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:coked_cracking_catalyst",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:cold_exchanger_t4",
@@ -2549,6 +2569,10 @@
     {
       "key": "base:cover_valve",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:cracking_catalyst",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:crafter",
@@ -4175,6 +4199,14 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:electrode_stub",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:electrode_wet",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:electrolyzer_t1",
       "texture": "item/electrolyzer_t1"
     },
@@ -4616,6 +4648,18 @@
     },
     {
       "key": "base:flawed_laminate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:flawed_pipe_weld",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:flawed_plate_weld",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:flawed_thick_weld",
       "texture": "item/parcel"
     },
     {
@@ -5375,6 +5419,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:heavy_feed_pure",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:heavy_iron_boots",
       "texture": "item/heavy_iron_boots"
     },
@@ -5391,8 +5439,28 @@
       "texture": "item/heavy_iron_leggings"
     },
     {
+      "key": "base:heavy_salt",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:heavy_sand",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:heavy_target_medium",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:heavy_target_spent",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:heavy_target_thick",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:heavy_target_thin",
+      "texture": "item/plate"
     },
     {
       "key": "base:held_cord",
@@ -5497,6 +5565,10 @@
     {
       "key": "base:hot_copper_ingot",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hot_cracking_catalyst",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:hot_ingot",
@@ -5763,6 +5835,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:inverter_cabinet",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:ion_cell_krypton",
       "texture": "item/ion_cell_krypton"
     },
@@ -5845,6 +5921,10 @@
     {
       "key": "base:iron_tube",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:island_nuclide",
+      "texture": "item/parcel"
     },
     {
       "key": "base:jacket_reactor_t4",
@@ -6011,6 +6091,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:light_ion_ampoule",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:lime_kiln",
       "texture": "item/lime_kiln"
     },
@@ -6097,6 +6181,10 @@
     {
       "key": "base:log_steam",
       "texture": "item/log_steam"
+    },
+    {
+      "key": "base:long_heavy_nuclide",
+      "texture": "item/parcel"
     },
     {
       "key": "base:lubricating_grease",
@@ -6723,6 +6811,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:neutron_capsule",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:nickel_master_alloy",
       "texture": "item/copper_ingot"
     },
@@ -6761,6 +6853,10 @@
     {
       "key": "base:node_tuner_regen",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:nuclide_shards",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:nut",
@@ -7141,6 +7237,42 @@
     {
       "key": "base:oriented_compact",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:outpost_brine_dryer",
+      "texture": "item/outpost_brine_dryer"
+    },
+    {
+      "key": "base:outpost_console",
+      "texture": "item/outpost_console"
+    },
+    {
+      "key": "base:outpost_electrolyzer",
+      "texture": "item/outpost_electrolyzer"
+    },
+    {
+      "key": "base:outpost_grow_bay",
+      "texture": "item/outpost_grow_bay"
+    },
+    {
+      "key": "base:outpost_ice_melter",
+      "texture": "item/outpost_ice_melter"
+    },
+    {
+      "key": "base:outpost_recycler",
+      "texture": "item/outpost_recycler"
+    },
+    {
+      "key": "base:outpost_scrubber",
+      "texture": "item/outpost_scrubber"
+    },
+    {
+      "key": "base:outpost_solar",
+      "texture": "item/outpost_solar"
+    },
+    {
+      "key": "base:outpost_thermal",
+      "texture": "item/outpost_thermal"
     },
     {
       "key": "base:overflow_void_kit",
@@ -7967,6 +8099,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:ply_yarn",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:plywood",
       "texture": "item/plate"
     },
@@ -8271,7 +8407,35 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:power_module_si",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:power_module_sic",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:power_scrap",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:precision_kit",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:prep_hot",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:prep_pipe",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:prep_plate",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:prep_thick",
       "texture": "item/parcel"
     },
     {
@@ -8293,6 +8457,10 @@
     {
       "key": "base:pressure_plate_wood",
       "texture": "item/pressure_plate_wood"
+    },
+    {
+      "key": "base:pressure_weld",
+      "texture": "item/parcel"
     },
     {
       "key": "base:primal_alloy_dust",
@@ -9487,6 +9655,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:saw_flux",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:sawdust",
       "texture": "item/iron_dust"
     },
@@ -9843,6 +10015,38 @@
       "texture": "item/shroom_red"
     },
     {
+      "key": "base:sic_boule",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sic_die",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:sic_die_metal",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:sic_epi_wafer",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:sic_kerf",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:sic_module_blank",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:sic_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:sic_wafer",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:sieve",
       "texture": "item/sieve"
     },
@@ -10065,6 +10269,14 @@
     {
       "key": "base:soot",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:sound_pipe",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:sound_plate",
+      "texture": "item/plate"
     },
     {
       "key": "base:source_rod_depleted",
@@ -10347,6 +10559,10 @@
       "texture": "item/stick"
     },
     {
+      "key": "base:stick_electrode",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:still_t1",
       "texture": "item/still_t1"
     },
@@ -10551,6 +10767,18 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:superheavy_alloy_ingot",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:superheavy_plate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:superheavy_weight",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:survey_crude_oil",
       "texture": "item/survey_crude_oil"
     },
@@ -10621,6 +10849,10 @@
     {
       "key": "base:tar_residue",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:target_backing",
+      "texture": "item/plate"
     },
     {
       "key": "base:target_block",
@@ -11119,6 +11351,14 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:turbine_rotor_blisk",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:turbine_rotor_blisk_worn",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:turbine_rotor_iron",
       "texture": "item/parcel"
     },
@@ -11133,6 +11373,10 @@
     {
       "key": "base:turbine_rotor_superalloy",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:turbine_rotor_superalloy_worn",
+      "texture": "item/plate"
     },
     {
       "key": "base:turbine_rotor_titanium",
@@ -12333,6 +12577,34 @@
     {
       "key": "base:wax_pattern",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:weld_pipe",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:weld_plate",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:weld_rough",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:weld_thick",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:weld_thick_hot",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:welded_member",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:welding_wire",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:well_bit_hard",
