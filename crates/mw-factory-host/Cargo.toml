@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 mw-circuit = { path = "../mw-circuit" }
+mw-cold = { path = "../mw-cold" }
 mw-controller.workspace = true
 mw-program.workspace = true
 mw-filter.workspace = true
@@ -28,7 +29,10 @@ mw-mod-machine.workspace = true
 mw-mod-plant = { path = "../mw-mod-plant" }
 mw-mod-launch = { path = "../mw-mod-launch" }
 mw-mod-seaport = { path = "../mw-mod-seaport" }
+mw-mod-cold = { path = "../mw-mod-cold" }
 mw-mod-datacenter = { path = "../mw-mod-datacenter" }
+mw-beam = { path = "../mw-beam" }
+mw-mod-beam.workspace = true
 mw-mod-contract = { path = "../mw-mod-contract" }
 mw-mod-highbay = { path = "../mw-mod-highbay" }
 mw-plant-hall = { path = "../mw-plant-hall" }

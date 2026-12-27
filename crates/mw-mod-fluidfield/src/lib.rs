@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 
 mod codec;
+mod lift;
 mod registered;
 mod shard;
 mod site;
@@ -183,7 +184,7 @@ impl Wells {
         self.map.field_at(pos.x, pos.z)
     }
 
-    fn extract(&mut self, pos: BlockPos, field: &Field, wanted: u32) -> u32 {
+    fn extract(&mut self, pos: BlockPos, field: &Field, wanted: u32, percent: u32) -> u32 {
         if wanted == 0 {
             return 0;
         }
@@ -195,7 +196,7 @@ impl Wells {
             let Some(ready_at) = self.now.checked_add(CYCLE_MS) else {
                 return 0;
             };
-            tap.owed = self.ledger.draw(field);
+            tap.owed = self.ledger.draw_scaled(field, percent);
             tap.ready_at = ready_at;
         }
         let give = wanted.min(tap.owed);
@@ -213,10 +214,13 @@ impl SourceGate for Wells {
         let Some(field) = self.field_at(pos) else {
             return 0;
         };
-        if self.fields.contains_key(&field.id) || self.names.get(&fluid) != Some(&field.fluid) {
+        if self.fields.contains_key(&field.id) {
             return 0;
         }
-        let amount = self.extract(pos, &field, wanted);
+        let Some(percent) = self.percent_for(&field, fluid) else {
+            return 0;
+        };
+        let amount = self.extract(pos, &field, wanted, percent);
         self.total_drawn_ml = self.total_drawn_ml.saturating_add(u64::from(amount));
         amount
     }

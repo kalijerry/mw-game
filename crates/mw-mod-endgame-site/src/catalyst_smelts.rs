@@ -13,7 +13,7 @@ pub struct CatalystSmelt {
 }
 
 /// 全部炼法。料口里同时够几种时取靠前的。
-pub const CATALYST_SMELTS: [CatalystSmelt; 4] = [
+pub const CATALYST_SMELTS: [CatalystSmelt; 5] = [
     // 原初合金：星熔合金锭加六个族各一枚致密核。
     CatalystSmelt {
         inputs: &[
@@ -63,6 +63,18 @@ pub const CATALYST_SMELTS: [CatalystSmelt; 4] = [
         output: ("catalyst_alloy_ingot", 12),
         fluids: ["catalyst_fluid_t6", "catalyst_residue_t6"],
         coil: 6,
+    },
+    // 硫负荷高的粉料路线节省星熔料，残液中毒后要先走排放阀。
+    CatalystSmelt {
+        inputs: &[
+            ("stellar_alloy_dust", 3),
+            ("dense_core_sulfur", 2),
+            ("dense_core_nickel", 1),
+            ("catalyst_precursor_t5", 1),
+        ],
+        output: ("primal_alloy_ingot", 1),
+        fluids: ["catalyst_fluid_t7", "poisoned_catalyst_t7"],
+        coil: 7,
     },
 ];
 

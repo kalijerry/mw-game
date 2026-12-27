@@ -44,7 +44,7 @@ const MAGIC: [(&str, usize, usize); 23] = [
     ("magic-life-essence-altar", 5, 13),
     ("magic-life-essence-gear", 30, 0),
     ("magic-misc", 9, 18),
-    ("magic-ritual-circles-1", 14, 7),
+    ("magic-ritual-circles-1", 31, 7),
     ("magic-ritual-circles-2", 5, 12),
     ("magic-wand-industrial-assembly", 15, 2),
 ];
@@ -89,7 +89,7 @@ fn items_and_placement_items_are_appended_with_chinese_names() {
     let e = append_extra_items(&mut c, &known, ENDGAME_GROUPS).unwrap();
     let m = append_extra_items(&mut c, &known, MAGIC_GROUPS).unwrap();
     // 终局 item 98 = 33+21+8+13+11+12，block 143 = 32+45+41+31，再减去停用的 6 个。
-    // 魔法 23 组：item 180 = 各组 item 之和（组间无重复），block 129 = 各组 block 之和，其中 essence_pot、infusion_pedestal_center、infusion_pedestal_side 3 个由玩法模块声明，跳过。
+    // 魔法 23 组：item 197 = 各组 item 之和（组间无重复），block 129 = 各组 block 之和，其中 essence_pot、infusion_pedestal_center、infusion_pedestal_side 3 个由玩法模块声明，跳过。
     // 故放置物品 129 - 3 = 126，跳过数为 3。停用的 18 个（见 shard_items/retired.rs）不再登记。
     assert_eq!(
         (e.items_added, e.placement_items_added, e.skipped),
@@ -97,10 +97,10 @@ fn items_and_placement_items_are_appended_with_chinese_names() {
     );
     assert_eq!(
         (m.items_added, m.placement_items_added, m.skipped),
-        (164, 124, 3)
+        (181, 124, 3)
     );
     let (reg, _) = c.build().unwrap();
-    assert_eq!(reg.len(), before + 98 + 143 + 164 + 124);
+    assert_eq!(reg.len(), before + 98 + 143 + 181 + 124);
     // 顺序：同表内先全部 item，再全部放置物品，保持分组内条目顺序。
     let mut expect = keys(ENDGAME_GROUPS, "item");
     expect.extend(keys(ENDGAME_GROUPS, "block"));
@@ -143,13 +143,28 @@ fn no_key_collides_with_industry_shards_or_each_other() {
             }
         }
     }
-    assert_eq!(all.len(), 98 + 143 + 164 + 127);
+    assert_eq!(all.len(), 98 + 143 + 181 + 127);
 }
 
-const CUBES: [&str; 8] = [
+const CUBES: [&str; 23] = [
     "contract_desk",
     "contract_bench",
     "contract_site",
+    "cooling_water_pipe",
+    "cooling_water_main",
+    "cold_pipe",
+    "cold_pipe_lagged",
+    "cold_main",
+    "cold_main_lagged",
+    "cooling_tower_wet_t4",
+    "air_cooler_bank_t4",
+    "river_intake_t4",
+    "chiller_water_t4",
+    "chiller_brine_t4",
+    "jacket_reactor_t4",
+    "cold_exchanger_t4",
+    "quench_tank_t4",
+    "brine_freezer_t4",
     "plant_hvac",
     "plant_esd_floor",
     "flare_t3",
@@ -169,7 +184,7 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     // 能转向的各多三个朝向：大型设备里只有终端和天仪控制器是一格不转向的，终局方块里有致密压缩机、
     // 燃料合成机、冷却机、三档钻机和三型熔炉炉膛。头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
     let turning = { whole.iter() }
-        // 合同的三种台子、稀土发电机、精密空调、防静电地板、火炬和废料处理炉是整格方块，不转向。
+        // 合同的三种台子、稀土发电机、精密空调、防静电地板、火炬、废料处理炉和制冷设备是整格方块，没有造型，也不转向。
         .filter(|k| {
             !k.starts_with("plant_terminal_")
                 && **k != "gyro_forge_controller"

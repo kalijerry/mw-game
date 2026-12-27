@@ -819,9 +819,9 @@
    "tier": 3,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
+   "input_cap": 64,
    "output_cap": 0,
-   "tanks_in": [],
+   "tanks_in": [4000, 4000],
    "tanks_out": [
     16000
    ]
@@ -6385,6 +6385,187 @@
    "time_ms": 2000,
    "energy": 160,
    "source": true
+  },
+  {
+   "key": "lift_natural",
+   "station": "pump_rig_t3",
+   "inputs": [],
+   "outputs": [
+    [
+     "well_fluid",
+     2000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80,
+   "source": true
+  },
+  {
+   "key": "lift_gas",
+   "station": "pump_rig_t3",
+   "inputs": [
+    [
+     "light_gas",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "lifted_fluid",
+     2000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 160,
+   "source": true
+  },
+  {
+   "key": "lift_water",
+   "station": "pump_rig_t3",
+   "inputs": [
+    [
+     "water",
+     800
+    ]
+   ],
+   "outputs": [
+    [
+     "flooded_fluid",
+     2000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "lift_fracture",
+   "station": "pump_rig_t3",
+   "items": [
+    [
+     "powder_quartz",
+     2
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     800
+    ]
+   ],
+   "outputs": [
+    [
+     "fractured_fluid",
+     2000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 320,
+   "source": true
+  },
+  {
+   "key": "separate_well",
+   "station": "tower_t2",
+   "inputs": [
+    [
+     "well_fluid",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "crude_oil",
+     850
+    ],
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "waste_water",
+     50
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "separate_lifted",
+   "station": "tower_t2",
+   "inputs": [
+    [
+     "lifted_fluid",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "crude_oil",
+     850
+    ],
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "waste_water",
+     50
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "separate_flooded",
+   "station": "tower_t2",
+   "inputs": [
+    [
+     "flooded_fluid",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "crude_oil",
+     600
+    ],
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "waste_water",
+     300
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "separate_fractured",
+   "station": "tower_t2",
+   "inputs": [
+    [
+     "fractured_fluid",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "crude_oil",
+     800
+    ],
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "waste_water",
+     100
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
   },
   {
    "key": "leach_tungsten",

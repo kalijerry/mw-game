@@ -1,6 +1,6 @@
 //! 工程合同上报任务书：签约、送样、分期验收和办结。合同归全服，在线的每支队伍都记。
 
-use super::gate::everyone;
+use super::watch::signal_online;
 use super::AuthorityState;
 use anyhow::Result;
 use mw_factory_host::CONTRACT_SIGNALS;
@@ -11,14 +11,13 @@ pub(super) fn progress(st: &mut AuthorityState) -> Result<()> {
     for dim in st.extra_dims() {
         all.extend(st.in_dim(&dim, take)?);
     }
-    let signals: Vec<(&'static str, u32)> = all
-        .iter()
-        .filter_map(|key| {
-            let named = |s: &&str| s.strip_prefix("contract:") == Some(key.as_str());
-            Some((CONTRACT_SIGNALS.into_iter().find(named)?, 1))
-        })
-        .collect();
-    everyone(st, &signals);
+    let signals = all.iter().filter_map(|key| {
+        let named = |s: &&str| s.strip_prefix("contract:") == Some(key.as_str());
+        CONTRACT_SIGNALS.into_iter().find(named)
+    });
+    for signal in signals {
+        signal_online(st, signal, 1);
+    }
     Ok(())
 }
 

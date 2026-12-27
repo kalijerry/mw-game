@@ -14,11 +14,16 @@ use mw_world::BlockRegistry;
 /// 机器壳的化工行为映射。
 pub const SHELL_CHEM_JSON: &str = include_str!("../data/shell_chem.json");
 
+/// 工业桶的灌装与卸料。
+pub(crate) const BUCKET_CHEM_JSON: &str = include_str!("../data/bucket_chem.json");
+
 /// 酸、碱、氨与硝酸的配方，都在化工控制器上做，并入化工行为映射。
 pub const ACID_CHEM_JSON: &str = include_str!("../data/acid_chem.json");
 
 /// 焦化、耐火材料和蒸汽炼钢的设备与配方。
 pub const COKE_CHEM_JSON: &str = include_str!("../data/coke_chem.json");
+/// 冷却水与制冷的机器和工序。
+pub const COLD_CHEM_JSON: &str = include_str!("../data/cold_chem.json");
 
 /// 蒸汽时代软水、高压汽和烘干的设备与配方。
 pub const STEAM_WATER_JSON: &str = include_str!("../data/steam_water.json");
@@ -128,10 +133,18 @@ impl Content {
             serde_json::from_str(COKE_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(coke.machines);
         d.fluid_recipes.extend(coke.fluid_recipes);
+        let cold: Tier1 =
+            serde_json::from_str(COLD_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.machines.extend(cold.machines);
+        d.fluid_recipes.extend(cold.fluid_recipes);
         let water: Tier1 =
             serde_json::from_str(STEAM_WATER_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(water.machines);
         d.fluid_recipes.extend(water.fluid_recipes);
+        // 追加到旧工序之后，保留既有流体配方编号。
+        let buckets: Tier1 =
+            serde_json::from_str(BUCKET_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.fluid_recipes.extend(buckets.fluid_recipes);
         let lent =
             crate::content_lent::lent_machines(&d).map_err(|e| ContentError(e.to_string()))?;
         let borrowed: Vec<_> = lent.iter().map(|m| m.block.clone()).collect();

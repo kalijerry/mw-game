@@ -2,7 +2,7 @@
 
 use super::FactoryHost;
 use mw_coord::Coord;
-use mw_factory_host::{CartMark, FactoryState, RocketMark, ShipMark};
+use mw_factory_host::{CartMark, FactoryState, MachineWindow, RocketMark, ShipMark};
 use mw_packs::SitePage;
 use mw_world::{BlockAccess, BlockPos};
 
@@ -22,6 +22,9 @@ impl FactoryHost {
         }
         if let Some(view) = state.bay_view(at) {
             return Some(mw_packs::bay_page(&view, |id| state.item_key(id)));
+        }
+        if let Some(all) = state.beam_view(at) {
+            return Some(mw_packs::beam_page(&all));
         }
         if let Some(tally) = state.switch_view(at) {
             return Some(mw_packs::compute_page(&tally));
@@ -58,6 +61,23 @@ impl FactoryHost {
 
     pub(in crate::authority) fn take_contract_milestones(&mut self) -> Vec<String> {
         self.state.take_contract_milestones()
+    }
+
+    /// `at` 处终局设备的页面。
+    pub(super) fn endgame_page(&self, at: BlockPos) -> Option<SitePage> {
+        Some(mw_packs::endgame_page(&self.state.endgame_view(at)?))
+    }
+
+    /// `at` 处机器的窗口。引力压机、跃迁门这类自己也是机器的终局设备附上专用页面，
+    /// 页面上另列能取走的成品和还没用掉的料；手持投料和扳手仍按机器窗口走。
+    pub(super) fn machine_page(&self, at: BlockPos) -> Option<MachineWindow> {
+        let mut window = self.state.machine_window(at, self.rev)?;
+        if let Some(mut page) = self.endgame_page(at) {
+            page.add_stock(&window.outputs);
+            page.add_held(&window.inputs);
+            window.page = page.encode();
+        }
+        Some(window)
     }
 
     /// `at` 处统筹台、打包器或拆包器的页面。
