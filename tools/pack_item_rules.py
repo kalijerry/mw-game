@@ -62,6 +62,7 @@ magnesium | ingot pearl
 magnesium_chloride | dust pearl
 anode_butt|raw_silicon | lump slate
 polysilicon | lump glass
+chloride_residue | dust slate
 aero_skin | plaque steel
 fuselage_section | plaque steel grid
 fuselage_painted | plaque slate grid

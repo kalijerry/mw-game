@@ -108,6 +108,39 @@
       ]
     },
     {
+      "id": "machine:ti_distill",
+      "chapter": "machine:info_titanium",
+      "title": {
+        "zh": "精馏四氯化钛",
+        "en": "Distil the tetrachloride"
+      },
+      "desc": {
+        "zh": "氯化出来的是粗料，带着别的氯化物，不能直接还原。分馏塔提纯后才能进镁热炉，残渣攒起来电解回收氯气。",
+        "en": "Chlorination gives a crude liquid full of other chlorides. Distil it before the magnesium reduction and electrolyse the residue to win chlorine back."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:chlorinator"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:titanium_tetrachloride",
+          "count": 1600
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
       "id": "machine:ti_sponge",
       "chapter": "machine:info_titanium",
       "title": {
@@ -123,7 +156,7 @@
         0
       ],
       "requires": [
-        "machine:chlorinator",
+        "machine:ti_distill",
         "machine:mg_cell"
       ],
       "tasks": [

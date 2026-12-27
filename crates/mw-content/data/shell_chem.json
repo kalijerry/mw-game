@@ -1231,12 +1231,36 @@
    ],
    "outputs": [
     [
-     "titanium_tetrachloride",
-     400
+     "crude_titanium_tetrachloride",
+     420
     ]
    ],
    "time_ms": 8000,
    "energy": 960
+  },
+  {
+   "key": "distill_titanium_tetrachloride",
+   "station": "fractionator_t3",
+   "inputs": [
+    [
+     "crude_titanium_tetrachloride",
+     420
+    ]
+   ],
+   "outputs": [
+    [
+     "titanium_tetrachloride",
+     400
+    ]
+   ],
+   "item_outputs": [
+    [
+     "chloride_residue",
+     1
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
   },
   {
    "key": "reduce_titanium",
@@ -1287,6 +1311,25 @@
     [
      "magnesium",
      3
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 960
+  },
+  {
+   "key": "recover_chloride_residue",
+   "station": "electrolyzer_t3",
+   "items": [
+    [
+     "chloride_residue",
+     8
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "chlorine",
+     200
     ]
    ],
    "time_ms": 8000,
@@ -1372,12 +1415,36 @@
    ],
    "outputs": [
     [
-     "trichlorosilane",
-     100
+     "crude_trichlorosilane",
+     120
     ]
    ],
    "time_ms": 4000,
    "energy": 480
+  },
+  {
+   "key": "distill_trichlorosilane",
+   "station": "fractionator_t3",
+   "inputs": [
+    [
+     "crude_trichlorosilane",
+     240
+    ]
+   ],
+   "outputs": [
+    [
+     "trichlorosilane",
+     200
+    ]
+   ],
+   "item_outputs": [
+    [
+     "chloride_residue",
+     1
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
   },
   {
    "key": "deposit_polysilicon",
@@ -1422,7 +1489,7 @@
    ],
    "outputs": [
     [
-     "trichlorosilane",
+     "crude_trichlorosilane",
      200
     ]
    ],
