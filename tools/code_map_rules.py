@@ -12,7 +12,7 @@ DOMAINS = {
     "界面与输入": "ui uipaint hudlayout keymap chat audio audio-out camera cheats inspector",
     "玩家、生物与战斗": "player vitals diet combat behavior individual actors creatures fauna armor gear weapon-training wear enchant voyage waypoints omni",
     "物品、建造与内容": "items content sandbox payload construct sculpt casting economy quest board research drops containers showcase trials wiki structure enclosure",
-    "工业与机器": "factory core machine machine-ui industry plant plant-hall plant-line plant-parts thermal reactor powerplant rack rack-site datacenter bioprocess launch works high-bay highbay seaport sea-lane cold mod-cold endgame endgame-grid endgame-site yield beam optics",
+    "工业与机器": "factory core machine machine-ui industry plant plant-hall plant-line plant-parts thermal reactor powerplant rack rack-site datacenter bioprocess launch works high-bay highbay seaport sea-lane cold mod-cold endgame endgame-grid endgame-site yield beam optics antimatter",
     "电力": "power power-opt gridstore storage",
     "物流、库网与自动化": "logistics vault vault-host vault-site pathfind signal circuit controller program script filter steward automation command crew bridge",
     "农牧与魔法": "crops farm husbandry genome culture magic rites",
@@ -20,3 +20,5 @@ DOMAINS = {
     "性能与诊断": "bench telemetry trace trace-model crashdump sampler stack symbols symbolize mcp playtest rehearsal rehearsal-web seed-preview",
     "网页控制台": "console",
 }
+# 单独追加的词（少和别的包撞同一行）。
+DOMAINS["工业与机器"] += " extraction"
