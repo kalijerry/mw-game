@@ -57,6 +57,9 @@ impl Audit {
             if mw_play::is_area_builder(&key) {
                 continue;
             }
+            if !super::listed(&key) {
+                continue;
+            }
             total += 1;
             self.clear_around(above)?;
             self.clear()?;

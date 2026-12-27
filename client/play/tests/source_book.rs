@@ -15,6 +15,10 @@ fn sources_come_from_real_tables() {
     assert!(has("iron_pick", Way::Structure));
     assert!(has("bone", Way::Mob));
     assert!(has("echo_shard", Way::Mob));
+    for n in 1..=6 {
+        assert!(has(&format!("realm_ground_{n}"), Way::World));
+        assert!(has(&format!("specialty_realm_{n}"), Way::World));
+    }
     assert!(has("raw_fish", Way::Interact));
     assert!(book
         .uses("stone")

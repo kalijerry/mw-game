@@ -2659,3 +2659,7 @@ prepreg_glass
 epoxy_heat_resin
 board_composite
 board_composite_heat
+ore_fluorite
+gypsum
+sheet_ptfe
+uranium_tetrafluoride

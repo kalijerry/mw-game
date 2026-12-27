@@ -21,8 +21,12 @@ impl Module for ResearchSiteModule {
     }
 }
 
-/// 一级与二级注谐台方块。
-pub const TABLE_BLOCKS: [&str; 2] = ["base:infusion_table_t1", "base:infusion_table_t2"];
+/// 一至三级注谐台方块。
+pub const TABLE_BLOCKS: [&str; 3] = [
+    "base:infusion_table_t1",
+    "base:infusion_table_t2",
+    "base:infusion_table_t3",
+];
 
 /// 析谐炉方块。
 pub const FURNACE_BLOCK: &str = "base:essence_furnace";

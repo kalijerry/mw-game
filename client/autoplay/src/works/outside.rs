@@ -73,6 +73,7 @@ const SPECS: [Spec; 1] = [Spec {
     pumps_on: &[([-3, 1, 6], 4, 2)],
     feeds: &[
         ([0, 1, 2], "polysilicon", 64),
+        ([0, 1, 12], "quartz_crucible", 32),
         ([0, 1, 14], "mask_blank", 4),
     ],
     product: ([40, 1, 9], "chip_g2", 8),

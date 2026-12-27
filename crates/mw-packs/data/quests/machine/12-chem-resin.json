@@ -841,6 +841,365 @@
    "requires": [
     "machine:rs_heat_board"
    ]
+  },
+  {
+   "id": "machine:fl_ore",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "萤石矿",
+    "en": "Fluorite"
+   },
+   "desc": {
+    "zh": "银矿脉里夹着紫色的萤石，是氟的唯一来源。铁镐以上才挖得下来。",
+    "en": "Purple fluorite runs through silver veins and is the only source of fluorine."
+   },
+   "pos": [
+    0,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "ore_fluorite",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:fl_acid",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "氢氟酸",
+    "en": "Hydrofluoric acid"
+   },
+   "desc": {
+    "zh": "萤石加硫酸得氢氟酸，同时出石膏。",
+    "en": "Fluorite and sulfuric acid give hydrofluoric acid, plus gypsum."
+   },
+   "pos": [
+    1,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrofluoric_acid",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:fl_ore"
+   ]
+  },
+  {
+   "id": "machine:fl_gypsum",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "石膏打混凝土",
+    "en": "Gypsum concrete"
+   },
+   "desc": {
+    "zh": "石膏配沙和碎石不用水泥也能打混凝土，副产别烧掉。",
+    "en": "Gypsum with sand and cobble makes concrete without cement, so keep the by-product."
+   },
+   "pos": [
+    2,
+    9
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "concrete",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sand",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:fl_acid"
+   ]
+  },
+  {
+   "id": "machine:fl_gas",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "电解出氟",
+    "en": "Fluorine"
+   },
+   "desc": {
+    "zh": "氢氟酸电解出氟气，现做现用。",
+    "en": "Electrolyse the acid for fluorine and use it as you make it."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:fluorine",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:fl_acid"
+   ]
+  },
+  {
+   "id": "machine:fl_tfe",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "四氟乙烯",
+    "en": "Tetrafluoroethylene"
+   },
+   "desc": {
+    "zh": "乙烯和氟合成含氟单体。",
+    "en": "Ethylene and fluorine form the fluorinated monomer."
+   },
+   "pos": [
+    3,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:tetrafluoroethylene",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:fl_gas"
+   ]
+  },
+  {
+   "id": "machine:fl_ptfe",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "聚四氟乙烯",
+    "en": "PTFE melt"
+   },
+   "desc": {
+    "zh": "单体聚合成几乎什么都腐蚀不动的塑料。",
+    "en": "Polymerise it into a plastic that almost nothing attacks."
+   },
+   "pos": [
+    4,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:ptfe_melt",
+     "count": 1000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:fl_tfe"
+   ]
+  },
+  {
+   "id": "machine:fl_sheet",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "含氟衬板",
+    "en": "PTFE lining"
+   },
+   "desc": {
+    "zh": "浇铸成衬板，密封和储酸都靠它。",
+    "en": "Cast it into lining sheet for seals and acid storage."
+   },
+   "pos": [
+    5,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sheet_ptfe",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:fl_ptfe"
+   ]
+  },
+  {
+   "id": "machine:fl_seal",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "耐蚀密封圈",
+    "en": "Corrosion proof seals"
+   },
+   "desc": {
+    "zh": "一张衬板压八个密封圈，交一批。",
+    "en": "One sheet presses into eight seal rings. Hand in a batch."
+   },
+   "pos": [
+    6,
+    7
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "part_seal_ring",
+     "count": 96
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe_t4",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:fl_sheet"
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:fl_pipe",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "衬里密封管",
+    "en": "Lined sealed pipe"
+   },
+   "desc": {
+    "zh": "四档物品管衬一层含氟板就成了密封管。",
+    "en": "Line tier four item pipe with a sheet and it becomes sealed pipe."
+   },
+   "pos": [
+    6,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:pipe_sealed_t4",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe_t4",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:fl_sheet"
+   ]
+  },
+  {
+   "id": "machine:fl_tank",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "衬里单液库",
+    "en": "Lined reservoir"
+   },
+   "desc": {
+    "zh": "一档单液库衬四张含氟板，就能扩成二档。",
+    "en": "Four sheets grow a tier one mass tank into tier two."
+   },
+   "pos": [
+    6,
+    9
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:mass_tank_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:fl_sheet"
+   ]
+  },
+  {
+   "id": "machine:fl_etch",
+   "chapter": "machine:chem_resin",
+   "title": {
+    "zh": "湿法刻蚀",
+    "en": "Wet etching"
+   },
+   "desc": {
+    "zh": "化工控制器用氢氟酸刻曝光片，不进洁净室也不出废片。勾选记下你试过这条路。",
+    "en": "Etch exposed wafers with the acid in a chemical controller: no cleanroom, no scrap. Tick once tried."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "tasks": [
+    {
+     "type": "check"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:fl_acid"
+   ]
   }
  ]
 }
