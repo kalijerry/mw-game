@@ -46,6 +46,7 @@ given! {
     "rocket_carrier" Plant "rocket";
     "conductive_filler" Plant "nano"; "graphene_sheet" Plant "nano"; "nanotube_filament" Plant "nano";
     "chopped_fiber" Plant "composite"; "flawed_laminate" Plant "composite";
+    "turbine_rotor_superalloy_worn" Plant "turbine"; "turbine_rotor_blisk_worn" Plant "turbine";
     "am_injector" Plant "additive"; "am_exchanger" Plant "additive"; "am_joint_shell" Plant "additive";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";

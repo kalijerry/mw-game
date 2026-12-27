@@ -14,7 +14,7 @@ use crate::incinerator::Incinerator;
 use crate::plasma::PlasmaTurbine;
 use crate::pool::PoolCore;
 use crate::ports::{Ports, Role};
-use crate::turbine::{SteamTurbine, ROTOR_KEYS};
+use crate::turbine::SteamTurbine;
 use mw_power::{rated_power, SourceKind};
 use mw_reactor::basin::BASIN_SLOTS;
 use mw_reactor::dry_store::STORE_SLOTS;
@@ -193,7 +193,9 @@ impl Kind {
                 &["straw", "tar_residue", "plastic_scrap", "sludge_cake"],
                 PORT_ITEM_CAP,
             ),
-            (Self::Turbine, Role::Controller) => (&ROTOR_KEYS, 1),
+            (Self::Turbine, Role::Controller) => {
+                return crate::turbine::open_controller(pos, ports, ids)
+            }
             (Self::Pool, Role::ItemIn) => (&["fission_rod_fresh"], POOL_ROD_CAP),
             (Self::Basin, Role::ItemIn) => (&["fission_rod_spent"], BASIN_ROD_CAP),
             (Self::DryStore, Role::ItemIn) => (crate::breeder::INPUTS, STORE_ROD_CAP),

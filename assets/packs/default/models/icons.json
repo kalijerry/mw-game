@@ -115,6 +115,10 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:am_dense_blisk",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:am_dense_exchanger",
       "texture": "item/parcel"
     },
@@ -145,6 +149,10 @@
     {
       "key": "base:am_green_blade",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:am_green_blisk",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:am_green_exchanger",
@@ -11119,6 +11127,14 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:turbine_rotor_blisk",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:turbine_rotor_blisk_worn",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:turbine_rotor_iron",
       "texture": "item/parcel"
     },
@@ -11133,6 +11149,10 @@
     {
       "key": "base:turbine_rotor_superalloy",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:turbine_rotor_superalloy_worn",
+      "texture": "item/plate"
     },
     {
       "key": "base:turbine_rotor_titanium",
