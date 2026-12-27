@@ -8609,6 +8609,16 @@
       "model": "faces",
       "rig": "cement_slag_mill"
     },
+    "base:central_inverter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_link_violet",
+        "side": "tech_pearl_machine_link_violet",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
     "base:centrifuge_t1": {
       "emission": 0.35,
       "faces": {
@@ -49799,6 +49809,16 @@
         },
         "template": "steam_boiler"
       }
+    },
+    "base:solar_inverter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_battery_teal",
+        "side": "tech_pearl_machine_battery_teal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
     },
     "base:solar_mount": {
       "emission": 0.35,

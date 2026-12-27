@@ -42,6 +42,28 @@ const ROWS: &[Row] = &[
         &[("W", "wire"), ("A", "plate_aluminum"), ("I", "iron_plate")],
     ),
     (
+        "solar_inverter",
+        1,
+        &["WCW", "PMP"],
+        &[
+            ("W", "wire"),
+            ("C", "control_board_t3"),
+            ("P", "iron_plate"),
+            ("M", "power_module_si"),
+        ],
+    ),
+    (
+        "central_inverter",
+        1,
+        &["WAW", "PCP", "WAW"],
+        &[
+            ("W", "wire"),
+            ("A", "plate_aluminum"),
+            ("P", "iron_plate"),
+            ("C", "inverter_cabinet"),
+        ],
+    ),
+    (
         "air_radiator",
         1,
         &["AAA", "PWP"],

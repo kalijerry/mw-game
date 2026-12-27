@@ -6,6 +6,8 @@
   {"id": "base:frequency_drive", "kind": "block", "fields": {"class": "structure"}, "tier": 5},
   {"id": "base:harmonic_filter", "kind": "block", "fields": {"class": "structure"}, "tier": 3},
   {"id": "base:air_radiator", "kind": "block", "fields": {"class": "structure"}, "tier": 3},
+  {"id": "base:solar_inverter", "kind": "block", "fields": {"class": "structure"}, "tier": 3},
+  {"id": "base:central_inverter", "kind": "block", "fields": {"class": "structure"}, "tier": 3},
   {"id": "base:water_cooler", "kind": "block", "fields": {"class": "structure"}, "tier": 3},
   {"id": "base:converter_station_t3", "kind": "block", "fields": {"class": "structure"}, "tier": 3},
   {"id": "base:converter_station_t5", "kind": "block", "fields": {"class": "structure"}, "tier": 5},
