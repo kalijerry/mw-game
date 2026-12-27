@@ -4,10 +4,9 @@ Read top down, the first full match wins, so names that a wide pattern would tak
 gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to a word such as
 `speed`. Signs come from `pack_glyphs`."""
 
-from pack_item_rules_beyond import BEYOND_RULES
 from pack_item_rules_wide import WIDE_RULES
 
-RULES = BEYOND_RULES + """\
+RULES = """
 shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass
@@ -129,9 +128,14 @@ capsule_homing | device teal
 death_compass | emblem violet ~heart
 overflow_void_kit | plaque violet target
 endgame_trophy_.* | trophy gold
-gating_scrap|.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
-ceramic_shell|(ingot|boule)_.*|.*_ingot|nickel_master_alloy | ingot ~steel
-wax_pattern|cast_blade|turbine_blade|slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
+medal_warp_gate | emblem gold target
+warp_seg_structure | plaque slate grid
+warp_seg_power | coil amber
+warp_seg_control | card teal chip
+warp_seg_assembly | plaque violet gear
+gating_scrap|optical_scrap|.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
+ceramic_shell|fiber_preform|optical_fiber|(ingot|boule)_.*|.*_ingot|nickel_master_alloy | ingot ~steel
+wax_pattern|cast_blade|turbine_blade|waveguide_.*|laser_source|optical_module|slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen
 wire_.*|.*_wire|superconductor_.*|filament | coil ~copper
 tube_.*|.*_tube|pack_hose|pipe_sight|pipe_plug | tube ~steel
@@ -211,11 +215,7 @@ dense_frame | plaque ~steel bars
 star_forge_ash | dust violet
 compressed_ash | block ~coal
 confinement_ring | ring water
-confinement_ring_t2 | ring violet
-confinement_ring_t3 | ring gold
 degenerate_matter | orb ~violet
-degenerate_matter_t2 | orb ~water
-degenerate_matter_t3 | orb ~gold
 dense_block | block ~violet
 dense_matrix | orb ~teal
 dense_core_.*|primal_.*core|mat_frost_core|star_core_fuel|star_fuel_feedstock|life_orb | orb ~violet

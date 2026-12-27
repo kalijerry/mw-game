@@ -1,13 +1,4 @@
-"""Looks of the warp gate parts and the half-made tier 7 parts, read before `pack_item_rules`.
-
-Same line format as there; every name here is exact, so no wider pattern is shadowed."""
-
-BEYOND_RULES = """\
-medal_warp_gate | emblem gold target
-warp_seg_structure | plaque slate grid
-warp_seg_power | coil amber
-warp_seg_control | card teal chip
-warp_seg_assembly | plaque violet gear
+# 超越时代：七档部件半成品、跃迁门组件、全厂统筹、各级简并料。
 tungsten_platinum_green | lump slate
 tungsten_platinum_billet | lump amber
 tungsten_platinum_shell | plaque steel
@@ -37,4 +28,7 @@ warp_aligner | emblem teal target
 warp_rigger | emblem amber gear
 warp_hauler | cart amber
 warp_pusher | emblem copper fan
-"""
+confinement_ring_t2 | ring violet
+confinement_ring_t3 | ring gold
+degenerate_matter_t2 | orb ~water
+degenerate_matter_t3 | orb ~gold
