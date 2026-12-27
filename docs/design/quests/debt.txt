@@ -6,19 +6,8 @@ base:armor
 base:armor_f_bronze
 # 和 base:hunt 都是打游荡者
 base:patrol
-# 物流与库网
-logistics:pipes
-logistics:storage
-vault:network
-logistics:pipes_pump_core
-logistics:storage_chest
-logistics:storage_slide
-vault:network_bulk_cell
-vault:network_bulk_fluid
-vault:network_fluid_disk
-vault:network_path
-vault:network_proc8
-vault:network_silicon
+# 物流：和底座的漏斗任务条件相同
+logistics:pipes_hopper
 # 轻量版工厂支线
 light:fac_factory
 light:fac_vault
@@ -35,27 +24,6 @@ light:vlt_auto_stock
 light:vlt_core
 light:vlt_core_up
 light:log_pipe_top
-# 轻量版魔法、农牧、蜂场支线
-light:magic_craft
-light:farm_kitchen
-light:bees
-light:w_fc_grow
-light:a_level
-light:a_place
-light:a_place_use
-light:a_plant
-light:f_g_chaff
-light:f_g_leaf
-light:p_green_crop
-light:p_mill_wood
-light:k_frozen
-light:k_infuse
-light:k_juicer
-light:k_pickle
-light:k_soup
-light:k_steam
-light:b_md_pollinate
-light:b_wax
 # 蜜蜂与基因
 husbandry:yard_stock_glue
 culture:vat_row
