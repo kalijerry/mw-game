@@ -87,7 +87,12 @@ pub(in crate::authority) mod plan {
         Ok(None)
     }
 
-    pub(in crate::authority) fn settle(_: &mut AuthorityState, _: Option<Broken>) {}
+    pub(in crate::authority) fn settle(
+        _: &mut AuthorityState,
+        _: mw_session::PlayerId,
+        _: Option<Broken>,
+    ) {
+    }
 }
 
 impl AuthorityState {

@@ -69,7 +69,7 @@ pub(super) fn run_act(
                 super::exec_act_commit::after_dig(st, player, dug)?;
             }
             super::farm::plan::settle(st, broken, st.world.now_ms());
-            super::husbandry::plan::settle(st, pen_broken);
+            super::husbandry::plan::settle(st, player, pen_broken);
             let saved = st
                 .sessions
                 .commit(player, op, receipt.encode().to_vec())
