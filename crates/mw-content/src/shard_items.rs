@@ -13,6 +13,7 @@ use crate::shard_names::zh_name;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use serde_json::{json, Value};
 
+mod acid_recipes;
 mod alloy_recipes;
 mod alum_recipes;
 mod armor_part_recipes;
@@ -261,6 +262,7 @@ pub fn append_shard_items(
     recipes.extend(cell_recipes::cell_recipes(&all_known));
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
+    recipes.extend(acid_recipes::acid_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
     recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));

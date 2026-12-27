@@ -6,8 +6,8 @@
    "tier": 2,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     4000,
     2000
@@ -22,8 +22,8 @@
    "tier": 3,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     4000,
     2000
@@ -38,8 +38,8 @@
    "tier": 4,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     4000,
     2000
@@ -54,8 +54,8 @@
    "tier": 5,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     4000,
     2000
@@ -70,8 +70,8 @@
    "tier": 6,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     4000,
     2000
@@ -2801,11 +2801,16 @@
    ],
    "inputs": [
     [
-     "water",
-     1000
+     "sulfuric_acid",
+     250
     ]
    ],
-   "outputs": [],
+   "outputs": [
+    [
+     "spent_acid",
+     250
+    ]
+   ],
    "item_outputs": [
     [
      "control_board_t3",

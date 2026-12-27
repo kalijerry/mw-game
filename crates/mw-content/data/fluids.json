@@ -72,5 +72,10 @@
   "settled_water",
   "treated_water",
   "heavy_water",
-  "lithium_brine"
+  "lithium_brine",
+  "sulfur_dioxide",
+  "sulfuric_acid",
+  "ammonia",
+  "nitric_acid",
+  "spent_acid"
 ]

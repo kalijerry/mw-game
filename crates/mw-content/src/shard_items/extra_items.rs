@@ -29,6 +29,12 @@ pub(super) fn push_extra_items(
             }
         }
     }
+    for row in super::acid_recipes::acid_item_rows() {
+        let key = row["key"].as_str().unwrap_or_default().to_owned();
+        if !is_known(&key) && shell_keys.insert(key) {
+            items.push(row);
+        }
+    }
     // 钨处理线的两种中间料。
     for (key, name, color) in [
         ("tungsten_concentrate", "钨精矿", 0x5A_5F_55),

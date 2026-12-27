@@ -86,6 +86,7 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "steel_rolling_mill_t3",
             inputs: &[("ingot_steel", 3)],
+            fluids_in: &[("sulfuric_acid", 100)],
             outputs: &[("plate_steel", 4)],
             ms: 3_000,
             power: 80,

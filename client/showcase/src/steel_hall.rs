@@ -10,6 +10,7 @@ const COAL: Cell = [-4, 1, 2];
 const ORE: Cell = [-4, 1, 4];
 const OXYGEN: Cell = [-4, 1, 7];
 const WATER: Cell = [-4, 1, 9];
+const ACID: Cell = [-4, 1, 11];
 /// 收钢板与炉渣的双格柜，收煤气和温水的罐。
 const PLATES: Cell = [33, 1, 4];
 const GAS: Cell = [33, 1, 7];
@@ -37,6 +38,10 @@ pub const SAMPLE: Sample = Sample {
         ([-1, 1, 7], "fluid_pipe_t0"),
         (WATER, "mass_tank_t0"),
         ([-3, 1, 9], "fluid_pipe_t0"),
+        ([-3, 1, 11], "fluid_pipe_t0"),
+        ([-2, 1, 11], "fluid_pipe_t0"),
+        ([-1, 1, 11], "fluid_pipe_t0"),
+        (ACID, "mass_tank_t0"),
         ([-2, 1, 9], "fluid_pipe_t0"),
         ([-1, 1, 9], "fluid_pipe_t0"),
         ([31, 1, 4], "pipe_t0"),
@@ -60,7 +65,11 @@ pub const SAMPLE: Sample = Sample {
         ([31, 1, 4], [32, 1, 4]),
     ],
     goods: &[(COAL, "coal", 1_024), (ORE, "iron_ore", 1_536)],
-    fluids: &[(OXYGEN, "oxygen", 80_000), (WATER, "water", 160_000)],
+    fluids: &[
+        (OXYGEN, "oxygen", 80_000),
+        (WATER, "water", 160_000),
+        (ACID, "sulfuric_acid", 80_000),
+    ],
     product: (PLATES, "plate_steel"),
     warm_ms: 90_000,
     views: "inside 472 3 137.5 90 -4 11\nfurnaces 478 3.5 137.5 62 -2 17\nmills 497 4 137.5 -62 -8 17\noutside 486 8 168 0 -10 17\n",

@@ -19,6 +19,11 @@ fn fluid_color(key: &str) -> Color {
         "light_gas" | "hydrogen" => 0xb9c4d6,
         "oxygen" => 0x8fd3e8,
         k if k.starts_with("enriched_fuel") => 0x7bbf3a,
+        "sulfur_dioxide" => 0xd8d27a,
+        "sulfuric_acid" => 0xc8b84a,
+        "ammonia" => 0x9fb8e8,
+        "nitric_acid" => 0xd89a5a,
+        "spent_acid" => 0x8a7a4a,
         _ => 0x3aa89a,
     })
 }
