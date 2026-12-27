@@ -25,6 +25,7 @@ pub(super) fn plain_recipes(
         forging_recipes::forging_recipes(exists),
         suit_recipes::suit_recipes(exists),
         gear_parts::recipes(exists),
+        catalytic_recipes::catalytic_recipes(exists),
     ]
     .concat()
 }

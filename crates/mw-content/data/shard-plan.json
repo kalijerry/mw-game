@@ -4445,5 +4445,26 @@
 "base:fluid_probe_t3",
 "base:fluid_canister",
 "base:trophy_world_first_pump"
+],
+"power-conversion": [
+"base:rectifier_si",
+"base:rectifier_sic",
+"base:frequency_drive",
+"base:harmonic_filter",
+"base:converter_station_t3",
+"base:converter_station_t5",
+"base:dc_line",
+"base:sic_powder",
+"base:sic_boule",
+"base:sic_wafer",
+"base:sic_kerf",
+"base:sic_epi_wafer",
+"base:sic_die",
+"base:sic_die_metal",
+"base:sic_module_blank",
+"base:power_module_sic",
+"base:power_module_si",
+"base:power_scrap",
+"base:inverter_cabinet"
 ]
 }

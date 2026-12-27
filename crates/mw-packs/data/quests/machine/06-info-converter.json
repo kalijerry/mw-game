@@ -1,0 +1,681 @@
+{
+ "chapters": [
+  {
+   "id": "machine:info_converter",
+   "title": {
+    "zh": "功率器件与直流输电",
+    "en": "Power devices and DC"
+   },
+   "group": {
+    "zh": "信息时代",
+    "en": "Information age"
+   },
+   "icon": "rectifier_sic",
+   "order": 167
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:sic_powder",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "合成碳化硅",
+    "en": "Silicon carbide powder"
+   },
+   "desc": {
+    "zh": "硅粉和石墨粉在化工控制器里合成碳化硅粉，是长单晶的原料。",
+    "en": "Silicon and graphite powder combine in a chemical controller into the feed for crystal growth."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "machine:si_raw"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sic_powder",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "graphite_powder",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:sic_boule",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "升华长晶",
+    "en": "Growing the boule"
+   },
+   "desc": {
+    "zh": "铸造控制器在氮气里高温升华长晶，一根要两分多钟，先备足电。",
+    "en": "A foundry controller sublimes the powder under nitrogen; one boule takes over two minutes."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:sic_powder"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sic_boule",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_silicon",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:sic_wafer",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "切碳化硅片",
+    "en": "Slicing the boule"
+   },
+   "desc": {
+    "zh": "一根晶锭切出八片，锯下的磨料别丢。",
+    "en": "One boule gives eight wafers; keep the abrasive the saw leaves behind."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:sic_boule"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sic_wafer",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "graphite_powder",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:sic_kerf",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "回收磨料",
+    "en": "Abrasive recovery"
+   },
+   "desc": {
+    "zh": "磨料堆满会停机。回收成碳化硅粉，或交出来清库。",
+    "en": "A full abrasive slot stops the saw. Recycle it into powder, or hand it in to clear stock."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:sic_wafer"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "sic_kerf",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sic_powder",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  },
+  {
+   "id": "machine:sic_epi",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "厚外延",
+    "en": "Thick epitaxy"
+   },
+   "desc": {
+    "zh": "在晶片上长一层厚外延，耐压靠它。要用氢气。",
+    "en": "A thick epitaxial layer carries the voltage. It needs hydrogen."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:sic_wafer"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sic_epi_wafer",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sic_wafer",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:sic_die",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "离子注入",
+    "en": "Ion implant"
+   },
+   "desc": {
+    "zh": "五档化工控制器做注入，得到芯粒。",
+    "en": "A tier 5 chemical controller implants the wafers into dies."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:sic_epi"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sic_die",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_silver",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:sic_metal",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "厚金属化",
+    "en": "Thick metal"
+   },
+   "desc": {
+    "zh": "给芯粒镀厚银层，大电流才走得过去。",
+    "en": "A thick silver layer lets the die carry heavy current."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:sic_die"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sic_die_metal",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:sic_press",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "压接封装",
+    "en": "Press-pack"
+   },
+   "desc": {
+    "zh": "芯粒和铜板压在一起，得到待老化的模块。",
+    "en": "Dies are pressed against copper into modules awaiting burn-in."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:sic_metal"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sic_module_blank",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_silver",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:sic_module",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "老化筛选",
+    "en": "Burn-in"
+   },
+   "desc": {
+    "zh": "老化筛出合格模块。机器低于六档会坏掉一部分，坏件单独出。",
+    "en": "Burn-in passes the good modules. Below tier 6 some fail and come out as scrap."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "requires": [
+    "machine:sic_press"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:power_module_sic",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:si_module",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "硅功率模块",
+    "en": "Silicon power module"
+   },
+   "desc": {
+    "zh": "硅模块便宜，三档铸造控制器就能做，代价是用它的柜子省电少。",
+    "en": "Silicon modules are cheap and start at a tier 3 foundry, but their cabinet saves less power."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "requires": [
+    "machine:si_raw"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:power_module_si",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:power_scrap",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "拆坏模块",
+    "en": "Scrapped modules"
+   },
+   "desc": {
+    "zh": "坏模块拆回铜和银。交一批出来，或放进铸造控制器回收。",
+    "en": "Failed modules give back copper and silver. Hand in a batch or recycle them."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:si_module"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "power_scrap",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "machine:rectifier_si",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "第一台整流柜",
+    "en": "First rectifier"
+   },
+   "desc": {
+    "zh": "整流柜贴着电解机才生效，一台能带周围几台，先想好摆法。硅柜省一成电。",
+    "en": "A rectifier only helps electrolyzers that touch it, so lay them around it. Silicon saves a tenth."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:si_module"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rectifier_si"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:filter",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "装滤波组",
+    "en": "Harmonic filter"
+   },
+   "desc": {
+    "zh": "没滤波的变流柜会让整张电缆网容量下降一成，贴着柜子放一台滤波组就消掉。",
+    "en": "An unfiltered cabinet costs the whole cable net a tenth of its capacity; a filter beside it removes that."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:rectifier_si"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "harmonic_filter"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rectifier_sic",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "碳化硅整流",
+    "en": "Carbide rectifier"
+   },
+   "desc": {
+    "zh": "碳化硅柜省两成电。电解铝、氯碱这类直流大户最值得换。",
+    "en": "The carbide cabinet saves a fifth. Big direct-current users gain the most."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:sic_module",
+    "machine:filter"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rectifier_sic"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:vfd",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "给电机变频",
+    "en": "Frequency drive"
+   },
+   "desc": {
+    "zh": "变频器贴着水泵、离心机、搅拌机，省四分之一电。",
+    "en": "A drive beside a pump, centrifuge or mixer saves a quarter of its power."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "machine:sic_module",
+    "machine:filter"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "frequency_drive"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:inverter",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "逆变柜",
+    "en": "Inverter cabinet"
+   },
+   "desc": {
+    "zh": "逆变柜把直流变回交流，是换流站的核心。",
+    "en": "The inverter turns direct current back into alternating and is the heart of a converter station."
+   },
+   "pos": [
+    9,
+    0
+   ],
+   "requires": [
+    "machine:sic_module"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "inverter_cabinet"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:station",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "建换流站",
+    "en": "Converter station"
+   },
+   "desc": {
+    "zh": "站的一面接电网，一面接直流线，旁边必须有滤波组。三档站接三档电网。",
+    "en": "One face takes the grid and one the direct line, with a filter beside it. A tier 3 station fits a tier 3 grid."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "requires": [
+    "machine:inverter",
+    "machine:rectifier_sic"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "converter_station_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_line",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "拉直流线",
+    "en": "Direct-current line"
+   },
+   "desc": {
+    "zh": "直流线不怕长，不用中继；线两头各要一座同档电网上的换流站。交流母线超过五百一十二节就开始掉容量，近距离直接铺电缆更划算。",
+    "en": "The direct line keeps full capacity at any length with no relays and needs a station at each end. Alternating busbars lose capacity past 512 blocks; over short distances cable is cheaper."
+   },
+   "pos": [
+    11,
+    0
+   ],
+   "requires": [
+    "machine:station"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dc_line",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:station_t5",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "高压换流站",
+    "en": "High-voltage station"
+   },
+   "desc": {
+    "zh": "五档站过的电是三档的九倍，给整座厂区供电。",
+    "en": "A tier 5 station passes nine times as much as tier 3, enough for a whole works."
+   },
+   "pos": [
+    12,
+    0
+   ],
+   "requires": [
+    "machine:dc_line"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "converter_station_t5"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_silver",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "machine:module_supply",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "模块供货",
+    "en": "Module supply"
+   },
+   "desc": {
+    "zh": "变流柜和换流站都吃模块，产线常开。",
+    "en": "Cabinets and stations both eat modules, so keep the line running."
+   },
+   "pos": [
+    13,
+    0
+   ],
+   "requires": [
+    "machine:station"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "power_module_sic",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sic_powder",
+     "count": 32
+    }
+   ],
+   "repeat_ms": 1800000,
+   "optional": true
+  }
+ ]
+}

@@ -175,6 +175,8 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("tools-accessory-slots"),
     group!("industry-electric-motor"),
     group!("industry-electric-plating"),
+    // 变流与直流输电：追加在末尾。
+    group!("power-conversion"),
     group!("industry-steam-machining"),
 ];
 

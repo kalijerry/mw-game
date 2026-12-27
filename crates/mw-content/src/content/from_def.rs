@@ -111,6 +111,9 @@ impl Content {
             out.transformers.push((block(&t.block)?, t.high_tier));
         }
         out.add_bus(&d.bus, &block)?;
+        for c in &d.converters {
+            out.lines.converter(&c.kind, block(&c.block)?)?;
+        }
         for s in &d.storages {
             let charge = match s.charge.as_str() {
                 "free_only" => ChargeMode::FreeOnly,
@@ -140,6 +143,7 @@ impl Content {
             };
             out.machines.push((id, kind));
             out.record_machine_traits(id, m)?;
+            out.lines.load(&m.station, id);
             let mut flush = std::collections::BTreeMap::new();
             let mut standoff = std::collections::BTreeSet::new();
             let mut list = machine_recipes(recipes, &m.station, m.tier)?;

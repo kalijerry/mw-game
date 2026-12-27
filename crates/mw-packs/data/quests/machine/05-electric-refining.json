@@ -1,0 +1,280 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_refining",
+      "title": {
+        "zh": "电气时代：催化炼制",
+        "en": "Electric era: catalytic refining"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "hot_cracking_catalyst",
+      "order": 58
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:cracking_catalyst",
+      "chapter": "machine:electric_refining",
+      "title": {
+        "zh": "压裂化催化剂",
+        "en": "Cracking catalyst"
+      },
+      "desc": {
+        "zh": "装配机拿氧化铝和石英粉压出裂化催化剂。它会在反应器和再生器之间一直转。",
+        "en": "Press alumina and quartz powder into cracking catalyst."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:cracking_catalyst",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_quartz",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:hot_catalyst",
+      "chapter": "machine:electric_refining",
+      "title": {
+        "zh": "把催化剂烧热",
+        "en": "Heat it up"
+      },
+      "desc": {
+        "zh": "新催化剂是冷的，先进三档铸造厂控制器预热成热剂，裂化的热全靠它带进去。",
+        "en": "Preheat fresh catalyst so it can carry heat into the reactor."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:cracking_catalyst"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:hot_cracking_catalyst",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "alumina",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:cat_crack",
+      "chapter": "machine:electric_refining",
+      "title": {
+        "zh": "蜡油催化裂化",
+        "en": "Crack wax oil"
+      },
+      "desc": {
+        "zh": "渣油减压得到的蜡油配热催化剂进化工控制器。出裂化油气，催化剂出来时已经积了炭。",
+        "en": "Feed wax oil and hot catalyst to a chemical controller."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:hot_catalyst"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:cat_vapor",
+          "count": 16000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:cat_regen",
+      "chapter": "machine:electric_refining",
+      "title": {
+        "zh": "烧焦再生",
+        "en": "Burn off the coke"
+      },
+      "desc": {
+        "zh": "积炭剂通氧气烧掉炭又变热剂，每八份折损一份，记得补新剂。烟气送液体锅炉能回收余热。",
+        "en": "Burn coke off with oxygen. One in eight is lost."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:cat_crack"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:hot_cracking_catalyst",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cracking_catalyst",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:cat_split",
+      "chapter": "machine:electric_refining",
+      "title": {
+        "zh": "分出汽油和烯烃",
+        "en": "Split the vapor"
+      },
+      "desc": {
+        "zh": "裂化油气进三档塔，分出裂化汽油、丁烯、丙烯和油浆。想多要丙烯就用深度裂化，代价是催化剂转得快一倍。",
+        "en": "Split the vapor in a tier three tower."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:cat_crack"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:cat_gasoline",
+          "count": 16000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:alkylate",
+      "chapter": "machine:electric_refining",
+      "title": {
+        "zh": "丁烯做烷基化油",
+        "en": "Alkylation"
+      },
+      "desc": {
+        "zh": "丁烯配少量硫酸进化工控制器，拼成高辛烷值的烷基化油。",
+        "en": "Join butylene with a little acid into alkylate."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:cat_split"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:alkylate",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sulfur",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:gasoline",
+      "chapter": "machine:electric_refining",
+      "title": {
+        "zh": "调和车用汽油",
+        "en": "Blend gasoline"
+      },
+      "desc": {
+        "zh": "裂化汽油兑烷基化油或重整油就是车用汽油，燃气发电机烧它比柴油出力多。重整油拿来调油，就少了一份芳烃。",
+        "en": "Blend cat gasoline with alkylate or reformate."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:alkylate"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:gasoline",
+          "count": 32000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t4",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:slurry_black",
+      "chapter": "machine:electric_refining",
+      "title": {
+        "zh": "油浆做炭黑",
+        "en": "Slurry to carbon black"
+      },
+      "desc": {
+        "zh": "塔底油浆别烧掉，进铸造厂控制器做炭黑，橡胶配炼正缺它。",
+        "en": "Turn slurry oil into carbon black for rubber."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:cat_split"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:carbon_black",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "raw_rubber",
+          "count": 16
+        }
+      ]
+    }
+  ]
+}

@@ -2763,8 +2763,10 @@ name = "mw-voyage"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+ "mw-enclosure",
  "mw-gates",
  "mw-items",
+ "mw-life-support",
  "mw-oredist",
  "mw-ruins",
  "mw-world",

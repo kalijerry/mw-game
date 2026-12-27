@@ -87,8 +87,8 @@ fn coverage_and_unknown_group() {
 fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
     let plan_raw = std::fs::read_to_string(Path::new(ROOT).join("data/shard-plan.json")).unwrap();
     let plan: BTreeMap<String, Vec<String>> = serde_json::from_str(&plan_raw).unwrap();
-    // 194 组：手摇发电机、硅钢与电机设备、电镀线、机床车间、饰品栏等各单列一组。
-    assert_eq!(plan.len(), 195);
+    // 196 组：手摇发电机、硅钢与电机设备、电镀线、机床车间、变流设备、饰品栏等各单列一组。
+    assert_eq!(plan.len(), 196);
     let mut plan_ids = BTreeSet::new();
     for group in plan.keys() {
         let ids = shard_plan(group).unwrap();

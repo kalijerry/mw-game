@@ -13,6 +13,7 @@ mod aircraft_items;
 mod antimatter_items;
 mod beam_items;
 mod bio_items;
+mod board_items;
 pub mod catalog;
 mod cement_items;
 mod chem_extra;
@@ -86,6 +87,7 @@ mod steelworks_items;
 pub mod survival;
 mod topics;
 mod waterworks_items;
+mod welding_items;
 pub mod whole_machines;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};
