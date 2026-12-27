@@ -233,7 +233,8 @@ impl CatalystSite {
                 row
             });
             row.unit.set_array(array);
-            row.unit.set_regen_units(regen_units);
+            row.installed_regen = regen_units;
+            row.refresh_regen();
             // 区块流出时读不到线圈，保留原来的档位。
             row.coil = coil.unwrap_or(row.coil);
             let giant = self.giant.is_some() && world.block(pos) == self.giant;
