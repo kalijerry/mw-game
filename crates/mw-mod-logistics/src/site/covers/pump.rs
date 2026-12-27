@@ -1,6 +1,7 @@
 //! 泵件：贴在机器或储罐一个面上，和相邻的机器或储罐之间按 250 毫秒一拍搬液体。
 //!
-//! 来源按泵件设置选输出罐，目标取第一个输入罐。搬运规则在
+//! 直接相邻搬运时罐号选来源的输出罐，目标取第一个输入罐。对面是流体管时只记罐号：
+//! 管的来源端用它选输出罐，接收端（抽入泵）用它选输入罐。搬运规则在
 //! `mw_logistics::logistics_machine_covers::PumpCover`，放不下的液体不会被抽走。
 
 use super::cfg::STEP;
@@ -89,7 +90,7 @@ impl Covers {
                 continue;
             };
             // 对面是管格时只选罐，管线仍用自己的时钟与流量预算，不能再额外泵一份。
-            tanks.set_outlet(pos, other, (!pull).then_some(outlet));
+            tanks.set_outlet(pos, other, Some(outlet));
             let Some(host) = open(factory, tanks, world, pos, !pull, outlet) else {
                 continue;
             };

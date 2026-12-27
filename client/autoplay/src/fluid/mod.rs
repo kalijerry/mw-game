@@ -11,7 +11,7 @@ mod water;
 
 use crate::bot::{Bot, Stuck};
 use crate::know::{How, Way};
-pub(crate) use chain::{runs, Catalog, Stage};
+pub(crate) use chain::{runs, side_lots, Catalog, Plan, Stage};
 use mw_items::{FluidRecipe, StationBook};
 use std::collections::BTreeMap;
 
@@ -44,7 +44,7 @@ impl Bot {
     pub(crate) fn run_fluid(&mut self, w: &Way, lots: u32, depth: u32) -> Result<(), Stuck> {
         let product = self.book.product(w).ok_or("不知道这条做法出什么")?;
         let book = mw_play::station_book()?;
-        let line = {
+        let plan = {
             let machine = |r: &FluidRecipe| machine_of(&book, r);
             // 零档取水机要先有两桶天然水：有创造电源的场地直接用抽地下水脉的。
             let cheat = self.free(layout::FREE_SOURCE) > 0;
@@ -57,19 +57,21 @@ impl Bot {
                 machine: &machine,
                 cost: &cost,
             };
-            catalog.line(&product, &w.inputs, &self.chasing)?
+            catalog.plan(&product, &w.inputs, &self.chasing)?
         };
         // 前面几级要投的料先备齐；最后一级的料由调用方备好了。
-        let counts = runs(&line, lots);
+        let counts = runs(&plan.main, lots);
+        let side = runs(&plan.side, side_lots(&plan.side, plan.side_ml, lots));
         let mut upstream: BTreeMap<String, u32> = BTreeMap::new();
-        for (stage, n) in line.iter().zip(&counts).take(line.len() - 1) {
+        let above = plan.main.iter().zip(&counts).take(plan.main.len() - 1);
+        for (stage, n) in above.chain(plan.side.iter().zip(&side)) {
             for (k, c) in &stage.items {
                 *upstream.entry(k.clone()).or_default() += c * n;
             }
         }
         let upstream: Vec<_> = upstream.into_iter().collect();
         self.supply(&upstream, 1, depth)?;
-        let done = self.lay_and_run(&line, &counts, w, depth);
+        let done = self.lay_and_run(&plan, (&counts, &side), w, depth);
         for (k, n) in &upstream {
             self.release(k, *n);
         }
