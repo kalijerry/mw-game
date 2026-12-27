@@ -36,14 +36,17 @@ fn recipe_of(g: &(ItemRegistry, RecipeRegistry), id: &str) -> Row {
 }
 
 #[test]
-fn dense_compressor_takes_thirteen_recipes() {
+fn dense_compressor_makes_thirteen_cores_and_pressed_ash() {
     let g = catalog();
-    let n =
-        g.1.all()
-            .iter()
-            .filter(|r| r.station == "dense_compressor")
-            .count();
-    assert_eq!(n, 13);
+    let all = g.1.all().iter().filter(|r| r.station == "dense_compressor");
+    let made: Vec<_> = all.map(|r| g.0.get(r.output.item).key.as_str()).collect();
+    let cores = made.iter().filter(|k| k.starts_with("dense_core_"));
+    assert_eq!(cores.count(), 13);
+    // 另一条是熔星炉灰压实。
+    assert!(
+        made.len() == 14 && made.contains(&"compressed_ash"),
+        "{made:?}"
+    );
     let (ins, ms, energy, out) = recipe_of(&g, "shardm_endgame_dense_dense_core_iron");
     assert_eq!(ins, [("iron_ingot".to_owned(), 10_000)]);
     assert_eq!((ms, energy), (100_000, 8_000));
