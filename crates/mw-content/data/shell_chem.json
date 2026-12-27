@@ -3145,6 +3145,10 @@
     [
      "wire",
      4
+    ],
+    [
+     "vacuum_tube",
+     2
     ]
    ],
    "inputs": [

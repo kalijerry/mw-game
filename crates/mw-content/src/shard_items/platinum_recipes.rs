@@ -89,9 +89,9 @@ pub(super) const NEEDED_BY: &[(&str, &str, u32)] = &[
     ("stacker_crane_t4", "motor_rare_earth", 2),
 ];
 
-/// 给已生成的设备配方补上 [`NEEDED_BY`] 的料。
-pub(super) fn require_rare(recipes: &mut [Value], exists: &impl Fn(&str) -> bool) {
-    for r in recipes {
+/// 给已生成的设备配方补上 [`NEEDED_BY`] 的料，再接上本文件的固体工序。
+pub(super) fn apply(recipes: &mut Vec<Value>, exists: &impl Fn(&str) -> bool) {
+    for r in recipes.iter_mut() {
         for &(machine, part, n) in NEEDED_BY {
             if r["output"]["item"] != machine || !exists(part) {
                 continue;
@@ -101,6 +101,7 @@ pub(super) fn require_rare(recipes: &mut [Value], exists: &impl Fn(&str) -> bool
             }
         }
     }
+    recipes.extend(platinum_recipes(exists));
 }
 
 /// 物品行，接在分片物品之后。
@@ -115,7 +116,7 @@ pub(super) fn item_rows() -> Vec<Value> {
 }
 
 /// 纯固体工序；缺任何一种料或成品的那条不给。
-pub(super) fn platinum_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
+fn platinum_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     RECIPES
         .iter()
         .filter(|(_, _, out, inputs, _)| exists(out.0) && inputs.iter().all(|i| exists(i.0)))

@@ -1,7 +1,6 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
 //!
-//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。
-//! 配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
+//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
 use std::collections::BTreeSet;
 
@@ -48,6 +47,7 @@ mod refine_items;
 mod refinery_recipes;
 mod replaced;
 mod report;
+mod research_recipes;
 mod retired;
 mod set_recipes;
 mod shell_era;
@@ -91,6 +91,7 @@ pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
+pub use research_recipes::research_recipe_ids;
 pub use retired::retired_keys;
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
@@ -121,8 +122,7 @@ pub fn item_key(id: &str) -> &str {
 
 /// 读取 `groups` 中的分片，把 `item` 条目追加为物品行，把能解析的配方追加为配方行。
 ///
-/// `known` 是追加前已登记的物品表，用来判断配方引用是否可解析。条目接在 `catalog` 尾部，
-/// 顺序为分组顺序、组内条目顺序，已有编号不变。物品键与已有物品重复时返回错误。
+/// `known` 是追加前已登记的物品表，用来判断配方引用是否可解析。条目接在 `catalog` 尾部，顺序为分组顺序、组内条目顺序，已有编号不变。物品键与已有物品重复时返回错误。
 pub fn append_shard_items(
     catalog: &mut Catalog,
     known: &ItemRegistry,
@@ -265,18 +265,18 @@ pub fn append_shard_items(
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
-    recipes.extend(platinum_recipes::platinum_recipes(&all_known));
     recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
     recipes.extend(armor_part_recipes::armor_part_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
-    platinum_recipes::require_rare(&mut recipes, &all_known);
+    platinum_recipes::apply(&mut recipes, &all_known);
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
     )?;
-    replaced::apply(catalog, &all_known).map(|()| report)
+    replaced::apply(catalog, &all_known)?;
+    research_recipes::append(catalog, &all_known).map(|()| report)
 }
 
 /// 把一组配方接在后面，返回这组有几条。

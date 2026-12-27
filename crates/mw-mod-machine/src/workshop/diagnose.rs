@@ -7,7 +7,9 @@ use mw_world::{delta, BlockPos};
 impl Workshop {
     /// 该位置机器的停工诊断；没有机器为 `None`。
     pub fn diagnose(&self, pos: BlockPos) -> Option<Diagnosis> {
-        self.read_machine(pos, |m| m.diagnose(self.choices.candidates(m)))
+        self.read_machine(pos, |m| {
+            m.diagnose(self.choices.candidates(m, self.research.open()))
+        })
     }
 
     /// `center` 水平 `radius`、竖直一半距离内的机器位置。

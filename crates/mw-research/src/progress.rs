@@ -63,6 +63,13 @@ impl Lab {
         }
     }
 
+    /// A lab that already finished `done`; the caller keeps prerequisite chains closed.
+    pub fn with_done(graph: ResearchGraph, done: DoneSet) -> Self {
+        let mut lab = Self::new(graph);
+        lab.done = done;
+        lab
+    }
+
     pub fn enqueue(&mut self, bench: u32, research: &str) -> Result<(), QueueError> {
         if self.graph.get(research).is_none() {
             return Err(QueueError::Unknown);
