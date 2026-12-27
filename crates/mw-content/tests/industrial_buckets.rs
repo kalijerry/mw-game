@@ -43,9 +43,12 @@ fn old_parts_resolve_without_adding_catalog_entries() {
         }
     }
     assert_eq!(items.id("ore_clay"), items.id("clay"));
-    for key in mw_content::retired_keys() {
-        if let Some(id) = items.id(&key) {
-            assert_ne!(items.get(id).key, key);
-        }
+    let removed = "file prospector_t1 prospector_t2 prospector_t3 control_board_t0 \
+                   machine_hull_t0 drive_unit_t0 blueprint_blank blueprint_smelter \
+                   blueprint_forming blueprint_foundry blueprint_ore_complex blueprint_chem \
+                   blueprint_tower blueprint_assembly_line blueprint_server_room blueprint_culture \
+                   blueprint_compartment_tank blueprint_beam";
+    for key in removed.split_whitespace() {
+        assert!(items.id(key).is_none(), "{key} 仍在物品表里");
     }
 }
