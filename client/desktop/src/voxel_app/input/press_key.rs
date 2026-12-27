@@ -157,7 +157,7 @@ impl Play {
             }
             Key::KeyQ => self.throw_key(),
             Key::KeyR => self.open_interact(),
-            Key::Backquote => self.toggle_quests(),
+            Key::F4 => self.toggle_quests(),
             Key::KeyV => self.open_wheel(),
             Key::KeyP => self.open_palette(),
             Key::KeyN | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),
