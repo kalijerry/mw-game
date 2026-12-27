@@ -43,8 +43,8 @@ class HostDepsTest(unittest.TestCase):
         ours = base.replace('"d"]', '"d", "bb"]')
         theirs = registries.one_per_line(base.replace('"d"]', '"d", "e"]'))
         merged = registries.resolve(registries.PACKS_MANIFEST, base, ours, theirs)
-        if merged is not None:
-            self.assertIn('    "bb",\n', merged[registries.PACKS_MANIFEST])
+        text = merged[registries.PACKS_MANIFEST]
+        self.assertEqual(tomllib.loads(text)["features"]["plant"], ["a", "b", "bb", "c", "d", "e"])
 
     def test_name_lists_merge_both_sides(self):
         self.assertEqual(registries.merge_names("a\nc\n", "a\nb\nc\n", "c\nd\n"), "b\nc\nd\n")

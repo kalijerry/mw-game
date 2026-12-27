@@ -7,6 +7,7 @@
 import re
 import subprocess
 import tempfile
+import tomllib
 from pathlib import Path
 
 WIRING_RULES = "tools/wiring_rules.py"
@@ -66,6 +67,23 @@ def one_per_line(text):
     return text[:start] + section + text[end:]
 
 
+def _array(feature, items):
+    if len(items) >= 4:
+        return f"{feature} = [\n" + "".join(f'    "{x}",\n' for x in items) + "]"
+    return f"{feature} = [" + ", ".join(f'"{x}"' for x in items) + "]"
+
+
+def unify_features(base, ours, theirs):
+    """三份清单里都有的特性按集合合好并写进三份，剩下的差别交给 git merge-file。"""
+    texts = [one_per_line(t) for t in (base, ours, theirs)]
+    tables = [tomllib.loads(t).get("features", {}) for t in texts]
+    for feature in set(tables[0]) & set(tables[1]) & set(tables[2]):
+        b, o, t = (set(table[feature]) for table in tables)
+        block = _array(feature, sorted((t | (o - b)) - (b - o)))
+        texts = [re.sub(rf"^{re.escape(feature)} = \[[^\]]*\]", lambda _: block, x, flags=re.M) for x in texts]
+    return texts
+
+
 def merge_names(base, ours, theirs):
     """三方合并一行一个的名单：两边的增删都算数，结果排序。"""
     b, o, t = (set(x.split()) for x in (base, ours, theirs))
@@ -87,8 +105,8 @@ def three_way(base, ours, theirs):
 def resolve(path, base, ours, theirs):
     """解一个登记表冲突。返回 {文件: 新内容或 (要加的名字, 要删的名字)}，解不了返回 None。"""
     if path == PACKS_MANIFEST:
-        merged = three_way(one_per_line(base), one_per_line(ours), theirs)
-        return None if merged is None else {path: one_per_line(merged)}
+        merged = three_way(*unify_features(base, ours, theirs))
+        return None if merged is None else {path: merged}
     if path == WIRING_RULES:
         (old, before), (new, after) = split_hosts(base), split_hosts(ours)
         merged = three_way(old, new, theirs)
