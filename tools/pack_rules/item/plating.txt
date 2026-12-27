@@ -1,0 +1,7 @@
+zinc_salt|nickel_salt|chrome_salt|iron_salt | lump slate
+anodize_electrolyte | flask snow
+pickle_bath | flask amber
+spent_pickle | flask coal
+galvanized_plate|nickel_plated_plate|anodized_plate | plate steel
+chrome_roll | ring steel
+chrome_sludge|nickel_sludge | lump slate

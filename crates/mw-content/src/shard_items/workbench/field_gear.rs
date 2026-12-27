@@ -73,7 +73,7 @@ const ROWS: &[Row] = &[
             ("B", "guard_turret_t2"),
         ],
     ),
-    ("wool", 1, &["FFF", "F F"], &[("F", "fiber")]),
+    ("wool", 1, &["F F", "FFF"], &[("F", "fiber")]),
     (
         "chitin",
         1,

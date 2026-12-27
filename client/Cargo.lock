@@ -2582,6 +2582,7 @@ dependencies = [
  "mw-logistics",
  "mw-millrace",
  "mw-payload",
+ "mw-plating",
  "mw-power",
  "mw-sandbox",
  "mw-save",
@@ -2977,6 +2978,7 @@ dependencies = [
  "mw-plant-line",
  "mw-plant-parts",
  "mw-power",
+ "mw-process-window",
  "mw-runtime",
  "mw-world",
  "mw-yield",
@@ -3152,6 +3154,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-command",
+ "mw-content",
  "mw-crew",
  "mw-factory-host",
  "mw-items",
@@ -3418,6 +3421,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-plating"
+version = "0.2.0"
+
+[[package]]
 name = "mw-play"
 version = "0.2.0"
 dependencies = [
@@ -3538,6 +3545,13 @@ name = "mw-power-opt"
 version = "0.2.0"
 dependencies = [
  "mw-power",
+]
+
+[[package]]
+name = "mw-process-window"
+version = "0.2.0"
+dependencies = [
+ "mw-yield",
 ]
 
 [[package]]

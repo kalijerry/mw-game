@@ -72,7 +72,7 @@ CRATES = {
     "mw-life-support": ("crates/mw-life-support", {"serde"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
-        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-power", "mw-sandbox", "mw-save",
+        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-power", "mw-sandbox", "mw-save",
         "mw-world", "serde", "serde_json",
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),
@@ -99,6 +99,7 @@ CRATES = {
     "mw-player-store": ("crates/mw-player-store", {"mw-coord", "mw-items", "mw-save", "mw-session"}),
     "mw-playtest": ("crates/mw-playtest", {"mw-coord", "serde", "serde_json"}),
     "mw-portmap": ("crates/mw-portmap", set()),
+    "mw-plating": ("crates/mw-plating", set()),
     "mw-power": ("crates/mw-power", set()),
     "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),
     "mw-program": ("crates/mw-program", {"mw-filter"}),
@@ -166,6 +167,7 @@ CRATES = {
     "mw-world": ("crates/mw-world", {"mw-coord"}),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-fluidfield", "mw-world"}),
     "mw-millrace": ("crates/mw-millrace", {"mw-coord"}),
+    "mw-process-window": ("crates/mw-process-window", {"mw-yield"}),
     "mw-yield": ("crates/mw-yield", set()),
     "mw-zone": ("crates/mw-zone", set()),
 }
