@@ -86,21 +86,21 @@
       "name": "产生与捕获",
       "chain": "打靶 → 分离 → 减速 → 捕获 → 合并批次",
       "quests": {"step": 5, "process": 7, "line": 5, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5220
     },
     {
       "name": "储存与转运",
       "chain": "磁阱 → 后备供电 → 转运瓶 → 分装",
       "quests": {"step": 5, "process": 5, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5220
     },
     {
       "name": "用途",
       "chain": "催化聚变、深空推进、极硬材料加工",
       "quests": {"step": 5, "process": 5, "line": 6, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5220
     },
     {

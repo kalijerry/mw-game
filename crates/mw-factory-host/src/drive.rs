@@ -187,6 +187,7 @@ impl FactoryState {
         self.works.sync_loads(&mut self.industry.shop.factory);
         self.launch.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
+        self.prime_antimatter_uses();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
         // 抽水机开工时账本自己结到那一刻；这里只把剩下的时间补齐。
         if let Some(wells) = &self.industry.wells {
