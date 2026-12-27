@@ -1,0 +1,8 @@
+{
+ "fluid_recipes": [
+  {"key": "roast_copper_flue", "station": "chem_controller", "items": [["concentrate_copper", 4]], "inputs": [["oxygen", 1500]], "outputs": [["sulfur_dioxide", 1000]], "item_outputs": [["roasted_copper", 4]], "time_ms": 8000, "energy": 480},
+  {"key": "roast_lead_flue", "station": "chem_controller", "items": [["concentrate_lead", 4]], "inputs": [["oxygen", 1500]], "outputs": [["sulfur_dioxide", 1000]], "item_outputs": [["roasted_lead", 4]], "time_ms": 8000, "energy": 480},
+  {"key": "roast_zinc_flue", "station": "chem_controller", "items": [["concentrate_zinc", 4]], "inputs": [["oxygen", 1500]], "outputs": [["sulfur_dioxide", 1000]], "item_outputs": [["roasted_zinc", 4]], "time_ms": 8000, "energy": 480},
+  {"key": "roast_nickel_flue", "station": "chem_controller", "items": [["concentrate_nickel", 4]], "inputs": [["oxygen", 1500]], "outputs": [["sulfur_dioxide", 1000]], "item_outputs": [["roasted_nickel", 4]], "time_ms": 8000, "energy": 480}
+ ]
+}

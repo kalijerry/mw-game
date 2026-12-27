@@ -48,6 +48,8 @@
   "molten_steel",
   "molten_stainless",
   "molten_crude_stainless",
+  "desalted_crude",
+  "diesel",
   "nitrogen",
   "quartz_slurry",
   "clay_slurry",
@@ -113,6 +115,9 @@
   "exhaust_gas",
   "coal_tar",
   "coal_gas",
+  "clean_coal_gas",
+  "soft_water",
+  "hp_steam",
   "desulfurized_iron",
   "crude_titanium_tetrachloride",
   "crude_trichlorosilane",
@@ -120,5 +125,13 @@
   "shifted_gas",
   "uranyl_solution",
   "uranium_chloride",
-  "enriched_uranium_chloride"
+  "enriched_uranium_chloride",
+  "ammonium_liquor",
+  "lime_milk",
+  "dichloroethane",
+  "vinyl_chloride",
+  "converter_gas",
+  "phosphoric_acid",
+  "persulfate_liquor",
+  "hydrogen_peroxide"
 ]

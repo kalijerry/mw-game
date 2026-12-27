@@ -107,3 +107,81 @@ acid_converter 3 4 3
 ingot_mould 3 1 2
 ###
 ###
+
+quench_tower 2 3 2
+##
+##
+
+##
+##
+
+##
+##
+
+dry_quencher 3 4 2
+###
+###
+
+###
+###
+
+###
+###
+
+###
+###
+
+gas_scrubber 2 4 2
+##
+##
+
+##
+##
+
+##
+##
+
+##
+##
+
+sinter_machine 4 3 2
+####
+####
+
+####
+####
+
+####
+####
+
+water_softener 2 3 2
+##
+##
+
+##
+##
+
+##
+##
+
+hp_boiler 3 3 2
+###
+###
+
+###
+###
+
+###
+###
+
+reducing_station 2 2 1
+##
+
+##
+
+steam_dryer 3 2 2
+###
+###
+
+###
+###

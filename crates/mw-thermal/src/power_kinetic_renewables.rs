@@ -29,7 +29,7 @@ pub const BLADES: [Blade; 3] = [
     Blade {
         id: "base:blade_metal",
         tier: 1,
-        rated: 24,
+        rated: 30,
         clearance_radius: 6,
     },
     Blade {

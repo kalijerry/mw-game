@@ -3187,6 +3187,16 @@
       "render": "cutout",
       "texture": "bloom_white"
     },
+    "base:bloomery": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_flame_amber",
+        "side": "tech_brass_machine_flame_amber",
+        "up": "tech_brass_top"
+      },
+      "model": "faces"
+    },
     "base:blue_ice": {
       "faces": {
         "all": "blue_ice"
@@ -12810,42 +12820,12 @@
       "model": "faces",
       "rig": "dense_press"
     },
-    "base:dense_core_shelf": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_carved_shelf_gold",
-        "side": "tech_timber_carved_shelf_gold",
-        "up": "tech_timber_top"
-      },
-      "model": "faces"
-    },
     "base:dense_core_unsealer": {
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top",
         "front": "tech_hull_machine_key_violet",
         "side": "tech_hull_machine_key_violet",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
-    "base:dense_overflow_tap": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_level_down_violet",
-        "side": "tech_hull_port_level_down_violet",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
-    "base:dense_progress_board": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_bars_violet",
-        "side": "tech_hull_machine_bars_violet",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -14613,6 +14593,17 @@
       "render": "cutout",
       "texture": "dry_bush"
     },
+    "base:dry_quencher": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dry_quencher"
+    },
     "base:dry_store_controller_t6": {
       "emission": 0.35,
       "faces": {
@@ -14958,6 +14949,24 @@
         "front": "tech_hull_machine_screen_gold",
         "side": "tech_hull_machine_screen_gold",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:energy_cluster_crystal": {
+      "faces": {
+        "all": "energy_cluster_crystal"
+      },
+      "model": "faces"
+    },
+    "base:energy_cluster_slag": {
+      "faces": {
+        "all": "energy_cluster_slag"
+      },
+      "model": "faces"
+    },
+    "base:energy_cluster_tundra": {
+      "faces": {
+        "all": "energy_cluster_tundra"
       },
       "model": "faces"
     },
@@ -16281,6 +16290,16 @@
       "sway": true,
       "texture": "fern"
     },
+    "base:field_buffer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_tank_teal",
+        "side": "tech_hull_machine_tank_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:film_coater_t5": {
       "emission": 0.35,
       "faces": {
@@ -17070,6 +17089,16 @@
         "template": "tag_plate"
       }
     },
+    "base:flywheel_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_battery_amber_t2",
+        "side": "tech_pearl_machine_battery_amber_t2",
+        "up": "tech_pearl_top_t2"
+      },
+      "model": "faces"
+    },
     "base:former_t1": {
       "faces": {
         "down": "former_t1_top",
@@ -17726,7 +17755,7 @@
       "faces": {
         "down": "iron_block",
         "side": "iron_block",
-        "up": "tech_timber_table_merge_gold"
+        "up": "tech_timber_table_needle_crystal"
       },
       "model": "faces"
     },
@@ -18037,6 +18066,17 @@
       "model": "faces",
       "rig": "gas_triple"
     },
+    "base:gas_scrubber": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gas_scrubber"
+    },
     "base:gas_vent": {
       "model": "cross",
       "render": "cutout",
@@ -18145,6 +18185,16 @@
         },
         "template": "machine"
       }
+    },
+    "base:generator_rare_earth_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:generator_t2": {
       "emission": 0.35,
@@ -19026,6 +19076,28 @@
     "base:gravel": {
       "faces": {
         "all": "gravel"
+      },
+      "model": "faces"
+    },
+    "base:gravity_anchor": {
+      "faces": {
+        "all": "tech_hull_shell_violet"
+      },
+      "model": "faces"
+    },
+    "base:gravity_anchor_t2": {
+      "faces": {
+        "all": "tech_hull_shell_violet_t2"
+      },
+      "model": "faces"
+    },
+    "base:gravity_press": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_crystal_violet",
+        "side": "tech_hull_machine_crystal_violet",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -19915,6 +19987,17 @@
       },
       "model": "faces",
       "rig": "hot_stove"
+    },
+    "base:hp_boiler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "hp_boiler"
     },
     "base:ice": {
       "faces": {
@@ -21237,53 +21320,6 @@
       },
       "model": "faces",
       "rig": "vertical_lathe"
-    },
-    "base:lathe_wand": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_stone_top",
-        "front": "tech_stone_side",
-        "side": "tech_stone_side",
-        "up": "tech_stone_table_needle_violet"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "tech_stone_side",
-              "down": "tech_stone_top",
-              "up": "tech_stone_table_needle_violet"
-            },
-            "from": [
-              0,
-              12,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "tech_stone_side"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              12,
-              15
-            ]
-          }
-        ]
-      }
     },
     "base:lattice_cell": {
       "emission": 0.35,
@@ -22616,53 +22652,6 @@
       "model": "faces",
       "rig": "tilting_furnace"
     },
-    "base:merge_table": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_side",
-        "side": "tech_timber_side",
-        "up": "tech_timber_table_merge_gold"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "tech_timber_side",
-              "down": "tech_timber_top",
-              "up": "tech_timber_table_merge_gold"
-            },
-            "from": [
-              0,
-              12,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "tech_timber_side"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              12,
-              15
-            ]
-          }
-        ]
-      }
-    },
     "base:metal_block": {
       "faces": {
         "all": "metal_block"
@@ -23132,6 +23121,18 @@
     "base:ore_quartz": {
       "faces": {
         "all": "ore_quartz"
+      },
+      "model": "faces"
+    },
+    "base:ore_reef_crystal": {
+      "faces": {
+        "all": "outcrop_reef_crystal"
+      },
+      "model": "faces"
+    },
+    "base:ore_reef_slag": {
+      "faces": {
+        "all": "outcrop_reef_slag"
       },
       "model": "faces"
     },
@@ -26943,6 +26944,17 @@
       "model": "faces",
       "rig": "quay_crane"
     },
+    "base:quench_tower": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "quench_tower"
+    },
     "base:quest_observe_station": {
       "emission": 0.35,
       "faces": {
@@ -27433,6 +27445,17 @@
       },
       "model": "faces",
       "soaks": "sand"
+    },
+    "base:reducing_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "reducing_station"
     },
     "base:reed": {
       "model": "cross",
@@ -29667,6 +29690,16 @@
       },
       "model": "faces"
     },
+    "base:salt_heat_store_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_battery_amber_t3",
+        "side": "tech_pearl_machine_battery_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
+    },
     "base:sampler_t2": {
       "emission": 0.35,
       "faces": {
@@ -30259,6 +30292,16 @@
         "front": "tech_timber_carved_shade_tubegreen",
         "side": "tech_timber_carved_shade_tubegreen",
         "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
+    "base:shaft_workshop": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
       },
       "model": "faces"
     },
@@ -45855,6 +45898,17 @@
       },
       "render": "cutout"
     },
+    "base:sinter_machine": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sinter_machine"
+    },
     "base:skep": {
       "faces": {
         "down": "skep_side",
@@ -47419,6 +47473,17 @@
       },
       "render": "cutout"
     },
+    "base:steam_dryer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_turbine_frost",
+        "side": "tech_hull_port_turbine_frost",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "steam_dryer"
+    },
     "base:steam_engine_t0": {
       "faces": {
         "down": "steam_engine_top",
@@ -47467,6 +47532,16 @@
       },
       "model": "faces",
       "rig": "steam_generator"
+    },
+    "base:steam_hammer_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_pot_amber_t3",
+        "side": "tech_pearl_machine_pot_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
     },
     "base:steam_relief_valve_t0": {
       "faces": {
@@ -49924,16 +49999,6 @@
       },
       "model": "faces"
     },
-    "base:vault_charge_dock": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_plug_violet",
-        "side": "tech_hull_machine_plug_violet",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
     "base:vault_charger": {
       "emission": 0.35,
       "faces": {
@@ -50055,16 +50120,6 @@
     "base:vault_floor_cracked": {
       "faces": {
         "all": "vault_floor_cracked"
-      },
-      "model": "faces"
-    },
-    "base:vault_flow_gate": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_valve_violet",
-        "side": "tech_hull_port_valve_violet",
-        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -50642,16 +50697,6 @@
     "base:vault_ore_resonite_charged": {
       "faces": {
         "all": "vault_ore_resonite_charged"
-      },
-      "model": "faces"
-    },
-    "base:vault_panel": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_screen_violet",
-        "side": "tech_hull_machine_screen_violet",
-        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -52885,6 +52930,13 @@
       "model": "faces",
       "rig": "voyage_console"
     },
+    "base:voyage_console_reef": {
+      "faces": {
+        "all": "voyage_console_reef"
+      },
+      "model": "faces",
+      "rig": "voyage_console"
+    },
     "base:voyage_drill": {
       "faces": {
         "all": "voyage_drill"
@@ -53415,6 +53467,17 @@
       "model": "faces",
       "rig": "water_settler"
     },
+    "base:water_softener": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "water_softener"
+    },
     "base:waterwheel_t0": {
       "faces": {
         "down": "steam_engine_top",
@@ -53488,6 +53551,16 @@
     "base:wet_sponge": {
       "faces": {
         "all": "wet_sponge"
+      },
+      "model": "faces"
+    },
+    "base:wheel_blast": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_flame_amber",
+        "side": "tech_brass_machine_flame_amber",
+        "up": "tech_brass_top"
       },
       "model": "faces"
     },
@@ -53666,6 +53739,39 @@
         "all": "tech_pearl_shell_frost"
       },
       "model": "faces"
+    },
+    "base:wind_turbine_composite": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces",
+      "rig": "windmill"
+    },
+    "base:wind_turbine_metal": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces",
+      "rig": "windmill"
+    },
+    "base:wind_turbine_wood": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces",
+      "rig": "windmill"
     },
     "base:wire": {
       "arm": "cable_t0_arm",
@@ -54120,6 +54226,16 @@
       "model": "faces",
       "rig": "works_converter"
     },
+    "base:works_desk": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_screen_teal",
+        "side": "tech_pearl_machine_screen_teal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
     "base:works_dust_catcher": {
       "emission": 0.35,
       "faces": {
@@ -54130,6 +54246,16 @@
       },
       "model": "faces",
       "rig": "works_dust_catcher"
+    },
+    "base:works_gate": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_box_in_teal",
+        "side": "tech_pearl_machine_box_in_teal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
     },
     "base:works_hot_stove": {
       "emission": 0.35,

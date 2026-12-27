@@ -51,6 +51,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 2500,
     },
+    // 成型控制器自己的配方：只有整座多方块能做的精锻。
+    StationBalance {
+        station: "forming_controller_t2",
+        tier: 2,
+        power: 4,
+        default_ms: 8000,
+    },
     StationBalance {
         station: "former_t1",
         tier: 1,
@@ -95,6 +102,12 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         tier: 2,
         power: 1,
         default_ms: 8000,
+    },
+    StationBalance {
+        station: "steam_hammer_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 2000,
     },
     StationBalance {
         station: "jig_t3",
@@ -199,6 +212,19 @@ pub const STATION_BALANCE: &[StationBalance] = &[
     // 石器与青铜时代站点：手工或畜力/水力驱动，不耗电。
     manual("earth_kiln", 4_000),
     manual("tanning_vat", 12_000),
+    manual("bloomery", 8_000),
+    StationBalance {
+        station: "wheel_blast",
+        tier: 1,
+        power: 1,
+        default_ms: 6_000,
+    },
+    StationBalance {
+        station: "shaft_workshop",
+        tier: 1,
+        power: 1,
+        default_ms: 6_000,
+    },
     manual("bone_bench", 4_000),
     manual("lime_kiln", 10_000),
     manual("lime_pit", 6_000),

@@ -1,0 +1,2 @@
+# 化工线：制磷酸副产的石膏。
+gypsum | dust ~pearl

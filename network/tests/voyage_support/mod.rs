@@ -190,7 +190,7 @@ pub fn grants() -> Result<AuthorityGrants> {
     }
     std::fs::write(
         &path,
-        format!("revision 1\n{digest} 7 1 0 0 0\nregion 7 edit -1 0 -1 1 7 1\n"),
+        format!("revision 1\n{digest} 7 1 0 0 0\nregion 7 edit -12 0 -12 12 7 12\n"),
     )?;
     let mut g = AuthorityGrants::from_access_file(&path)?.1;
     g.track_position(PlayerId(7), [0.5, 1.0, 0.5]);

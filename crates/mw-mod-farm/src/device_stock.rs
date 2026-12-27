@@ -17,12 +17,12 @@ impl Stocked for FarmDeviceView {
 }
 
 /// 出货的物品与一件折合的待取份数。集雨桶里的是水，不是物品。
-/// 暂定：糖枫树液四份熬出一件枫糖浆；苗圃出普通树苗。
+/// 暂定：糖枫树液四份熬出一件枫糖浆；苗圃出橡树苗。
 fn shipped(kind: &str) -> Option<(&'static str, u32)> {
     match kind {
         "pond" | "large_pond" | "trap" => Some(("fish_raw", 1)),
         "sap_tap" => Some(("syrup_maple", 4)),
-        "nursery" => Some(("sapling", 1)),
+        "nursery" => Some(("sapling_oak", 1)),
         _ => None,
     }
 }

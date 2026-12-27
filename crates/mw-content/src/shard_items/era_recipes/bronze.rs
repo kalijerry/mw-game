@@ -2,7 +2,7 @@
 //!
 //! 坩埚炉不耗电、漏斗能喂料接成品。三种青铜各有长处：锡青铜硬，做工具；铅青铜好铸，
 //! 在坩埚里直接铸齿轮，出得多；砷铜好锻，上铁砧打板，出得多。
-//! 雄黄从铜矿石里筛拣出来。
+//! 雄黄从铜矿石里筛拣出来。磨坊也能磨铜铁矿石：四块出五份粉，粮食和矿共用一台。
 
 use super::early::{made, Made};
 
@@ -70,6 +70,12 @@ pub(super) fn station_rows() -> Vec<Made> {
             3_000,
         ),
     ];
+    for (tag, ore, dust) in [
+        ("mill_copper_ore", "copper_ore", "copper_dust"),
+        ("mill_iron_ore", "iron_ore", "iron_dust"),
+    ] {
+        rows.push(made(tag, MILL, &[(ore, 4)], (dust, 5), 8_000));
+    }
     let mut pick = made(
         "pick_realgar",
         "sieve",

@@ -68,10 +68,9 @@ charge_pad | hull pad bolt amber
 heal_pad | hull pad heart crystal
 hazard_plate | hull pad alarm gold
 charge_(dock|priority_controller) | pearl machine plug amber
-vault_charge_dock | hull machine plug violet
 chem_controller | hull control flask teal
 chest_blast|tank_blast | hull machine shield crystal
-chest_display|dense_core_shelf | timber carved shelf gold
+chest_display | timber carved shelf gold
 chest_vacuum | hull machine box_in violet
 pattern_chest|vault_(board|room)_sweep|vault_board_sudoku | hull machine grid violet
 chimney | brass shell bricks copper
@@ -130,8 +129,6 @@ deco_vault_core_model|vault_pedestal | hull pedestal lock violet
 dense_atlas_terminal | hull machine book violet
 dense_compressor | hull machine press violet
 dense_core_unsealer | hull machine key violet
-dense_overflow_tap | hull port level_down violet
-dense_progress_board | hull machine bars violet
 dispatch_signal_in | hull port arrow_in crystal
 dispatch_signal_out | hull port arrow_out crystal
 dispatch_.* | hull machine branch violet
@@ -201,7 +198,6 @@ inline_regulator|pipe_check | hull port diode violet
 inline_splitter | hull port split violet
 instability_indicator|essence_meter | stone carved gauge crystal
 insulator | hull shell coil frost
-lathe_wand | stone table needle violet
 lattice_cell | stone carved grid violet
 lattice_core | stone carved orbit violet
 life_altar_core | stone pedestal heart crystal
@@ -216,7 +212,6 @@ life_reactor | hull machine heart crystal
 longhaul_.*fluid | hull port pipe teal
 longhaul_.*item | hull port pipe violet
 loom|spinner|sewing_table | timber table needle crystal
-merge_table | timber table merge gold
 node_core | stone carved orbit gold
 order_terminal|quest_submit_station | hull machine lines gold
 quest_observe_station|surveyor_stake | hull machine eye gold
@@ -290,8 +285,6 @@ vault_board_border|vault_layer | hull shell bricks violet
 vault_(board|room)_circuit | hull machine chip violet
 vault_(board|room)_sequence | hull machine lines violet
 vault_core | hull control lock violet
-vault_flow_gate | hull port valve violet
-vault_panel | hull machine screen violet
 vault_shell | hull shell bricks violet
 vault_signal_port | hull port switch violet
 vault_stabilizer | hull machine spiral violet
