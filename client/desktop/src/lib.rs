@@ -13,6 +13,8 @@ mod block_colors;
 mod block_icons;
 #[cfg(feature = "factory")]
 mod cart_cubes;
+#[cfg(feature = "factory")]
+mod train_cubes;
 mod debug_marks;
 mod debugger;
 mod diag;

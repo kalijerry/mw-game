@@ -17,6 +17,7 @@ use super::label_codec::{decode_labels, encode_labels, MAX_LABEL_BYTES};
 use super::service::AuthorityService;
 use super::ship_codec::{decode_ships, encode_ships, MAX_SHIPS, MAX_SHIP_BYTES};
 use super::state::{AuthorityState, SimRequest};
+use super::train_codec::{decode_trains, encode_trains, visible, MAX_TRAINS, MAX_TRAIN_BYTES};
 use crate::cells;
 use anyhow::{bail, ensure, Context, Result};
 use mw_coord::{coord, Coord};
@@ -111,6 +112,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
                 + MAX_CART_BYTES
                 + MAX_SHIP_BYTES
                 + MAX_ROCKET_BYTES
+                + MAX_TRAIN_BYTES
                 + 5
                 + MAX_MARKS * MAX_ENTRY
                 + 1) as u64,
@@ -125,7 +127,8 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
     let (faces, rest) = decode_faces(rest)?;
     let (carts, rest) = decode_carts(rest)?;
     let (ships, rest) = decode_ships(rest)?;
-    let (rockets, cargo) = decode_rockets(rest)?;
+    let (rockets, rest) = decode_rockets(rest)?;
+    let (trains, cargo) = decode_trains(rest)?;
     Ok(WorkshopMarks {
         cargo: decode_marks(cargo)?,
         faces,
@@ -133,6 +136,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
         docks,
         ships,
         rockets,
+        trains,
         labels,
         cuts,
         running: running == 1,
@@ -199,6 +203,14 @@ pub(super) fn answer(
     });
     rockets.sort_by_key(|m| dist(m.pad));
     rockets.truncate(MAX_ROCKETS);
+    let trains = host.train_marks(center, SHIP_RADIUS).into_iter();
+    let seen = |c: &[Coord; 3]| {
+        let chunk = super::command::chunk_of_block(c);
+        st.grants.authorize(ticket, chunk).is_some()
+    };
+    let mut trains: Vec<_> = trains.filter_map(|m| visible(m, seen)).collect();
+    trains.sort_by_key(|m| dist(m.trail[(m.head / 1000) as usize]));
+    trains.truncate(MAX_TRAINS);
     Ok(WorkshopMarks {
         cargo: marks,
         faces,
@@ -206,6 +218,7 @@ pub(super) fn answer(
         docks: host.dock_spots(),
         ships,
         rockets,
+        trains,
         labels: host.label_marks(center),
         cuts: host.vault_cuts(center, RADIUS),
         running: host.line_running(center),
@@ -256,6 +269,7 @@ impl AuthorityService {
         out.extend(encode_carts(&marks.carts));
         out.extend(encode_ships(&marks.ships));
         out.extend(encode_rockets(&marks.rockets));
+        out.extend(encode_trains(&marks.trains));
         out.extend(encode_marks(&marks.cargo)?);
         Ok(out)
     }

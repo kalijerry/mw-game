@@ -62,6 +62,8 @@ mod plant;
 mod planter;
 #[cfg(feature = "blocks")]
 mod puzzle;
+#[cfg(feature = "plant")]
+mod rail;
 #[cfg(feature = "magic")]
 mod research;
 #[cfg(feature = "powerplant")]
@@ -87,6 +89,8 @@ pub use endgame::endgame_page;
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 pub use overview::add_machine_rows;
+#[cfg(feature = "plant")]
+pub use rail::rail_page;
 #[cfg(feature = "powerplant")]
 pub use part::part_page;
 #[cfg(feature = "plant")]

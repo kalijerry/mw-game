@@ -113,7 +113,8 @@ pub use {
     crate::hall_print::parse_print,
     crate::labeler_use::{LabelRequest, LABELER_ITEM},
     crate::pipe_cargo::{
-        item_color, CartMark, FaceMark, FaceMode, PipeCargo, WorkshopMarks, FACE_STEPS,
+        item_color, CartMark, FaceMark, FaceMode, Loco, PipeCargo, TrainMark, Wagon, WorkshopMarks,
+        FACE_STEPS,
     },
     crate::pipes::{FilterError, Pipes},
     crate::registry_setup::station_book,
@@ -122,7 +123,8 @@ pub use {
     crate::structure_view::{CellState, PlanCell, PlanSheet},
     mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
     mw_factory_host::{
-        camera_volume, filter_item, lane_item, list_item, parse_lane, parse_launch, parse_rule,
+        camera_volume, filter_item, lane_item, list_item, parse_lane, parse_launch,
+        parse_rail_line, parse_rail_slot, parse_rule,
         recipe_item, rule_item, switch_item, use_notice_key, valve_item, CameraActor,
         CameraActorKind, CameraScene, CameraView, CameraVolume, GeneratorFuel, GeneratorWindow,
         HallPrint, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, RocketAct,

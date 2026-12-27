@@ -1,4 +1,4 @@
-//! 厂房控制柜的启停按钮和港口调度台的换航线按钮：单机直接设，联机发 `Configure` 命令，权限由服务端核对。
+//! 厂房控制柜的启停按钮、港口调度台的换航线按钮和货运车站的线路按钮：单机直接设，联机发 `Configure` 命令，权限由服务端核对。
 
 use super::machine::KIND_CONFIGURE;
 use super::{MachineCmd, VoxelUi};
@@ -19,6 +19,8 @@ enum Order {
     Ship(String),
     /// 发射场下令，值是整条设置文本。
     Launch(String),
+    /// 货运车站改线路号或发车间隔，值是整条设置文本。
+    Rail(String),
 }
 
 /// 仓库发货按钮的键前缀，与工厂设置命令相同。
@@ -37,8 +39,12 @@ fn ship_label(key: &str, items: &ItemRegistry) -> Option<String> {
     })
 }
 
-/// 灶台和统筹台上带物品名的按钮与行：键前缀，对应的文案键。
-const KITCHEN: [(&str, &str); 12] = [
+/// 灶台、统筹台和货运车站上带物品名的按钮与行：键前缀，对应的文案键。
+const KITCHEN: [(&str, &str); 16] = [
+    ("rail_wagon:", "ui.site.row.rail_wagon"),
+    ("rail_loco:", "ui.site.row.rail_loco"),
+    ("rail_car:", "ui.site.row.rail_car"),
+    ("rail_gear:", "ui.site.row.rail_gear"),
     ("cook:", "ui.site.act.cook"),
     ("prep:", "ui.site.act.prep"),
     ("pantry:", "ui.site.row.pantry"),
@@ -95,17 +101,33 @@ fn wanted(key: &str) -> Option<Order> {
         SWITCH_OFF => Some(Order::Switch(false)),
         go if mw_play::parse_launch(go).is_some() => Some(Order::Launch(go.to_owned())),
         ship if ship.starts_with(SHIP) => Some(Order::Ship(ship.to_owned())),
+        rail if rail_order(rail).is_some() => Some(Order::Rail(rail.to_owned())),
         lane => mw_play::parse_lane(lane).map(Order::Lane),
     }
 }
 
-/// 换航线、仓库发货和发射按钮的文字；不是这种按钮为 `None`。
+/// 车站按钮对应的文案键和数字。
+fn rail_order(key: &str) -> Option<(&'static str, u16)> {
+    let line = mw_play::parse_rail_line(key).map(|n| {
+        let text = ["ui.site.act.rail_off", "ui.site.act.rail_line"];
+        (text[usize::from(n > 0)], n)
+    });
+    line.or_else(|| {
+        let text = ["ui.site.act.rail_full", "ui.site.act.rail_slot"];
+        mw_play::parse_rail_slot(key).map(|n| (text[usize::from(n > 0)], n))
+    })
+}
+
+/// 换航线、车站、仓库发货和发射按钮的文字；不是这种按钮为 `None`。
 pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
     if let Some(text) = ship_label(key, items).or_else(|| kitchen(key, "", items)) {
         return Some(text);
     }
     if mw_play::parse_launch(key).is_some() {
         return Some(tr(&format!("ui.site.act.{}", key.replace(':', "_"))));
+    }
+    if let Some((text, n)) = rail_order(key) {
+        return Some(tr_args(text, &[("n", &n.to_string())]));
     }
     match mw_play::parse_lane(key)? {
         0 => Some(tr("ui.site.act.lane_off")),
@@ -143,7 +165,7 @@ impl VoxelUi {
                 item: match order {
                     Order::Switch(on) => mw_play::switch_item(on),
                     Order::Lane(n) => mw_play::lane_item(n),
-                    Order::Ship(spec) | Order::Launch(spec) => spec,
+                    Order::Ship(spec) | Order::Launch(spec) | Order::Rail(spec) => spec,
                 },
                 count: 1,
             });

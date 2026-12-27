@@ -161,6 +161,7 @@ pub use mw_mod_factory::{
     use_notice_key, valve_item, LaunchOrder, FILTER_PREFIX, LAUNCH_PREFIX, LIST_PREFIX,
     RULE_PREFIX,
 };
+pub use mw_mod_factory::{parse_rail_line, parse_rail_slot};
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
