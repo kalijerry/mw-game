@@ -21,6 +21,10 @@ pub(crate) struct Stage {
     pub(crate) ml_in: u32,
     /// 跑一次出多少（件或毫升）。
     pub(crate) out: u32,
+    /// 这台机器出的、火炬烧得掉的流体：（第几个输出罐，从 1 起；跑一次的毫升数）。
+    pub(crate) gases: Vec<(u8, u32)>,
+    /// 要接火炬的输出罐；由 [`super::vent`] 按要跑的次数定。
+    pub(crate) vent: Option<u8>,
 }
 
 /// 一条做法要摆的线。
@@ -56,6 +60,17 @@ pub(crate) struct Catalog<'a> {
 }
 
 impl Catalog<'_> {
+    /// `r` 的流体产物里有火炬工序的那些。
+    fn gases(&self, r: &FluidRecipe) -> Vec<(u8, u32)> {
+        let burns = |k: &str| {
+            let mut flare = self.fluids.iter().filter(|f| f.station == super::FLARE);
+            flare.any(|f| f.fluids_in.first().is_some_and(|i| i.0 == k))
+        };
+        let outs = (1u8..).zip(&r.fluids_out);
+        let gases = outs.filter(|(_, (k, _))| burns(k));
+        gases.map(|(at, (_, ml))| (at, *ml)).collect()
+    }
+
     /// 投料和机器加起来有多贵；进料流体另算。
     fn price(&self, r: &FluidRecipe) -> f64 {
         let items: f64 = r
@@ -172,6 +187,8 @@ impl Catalog<'_> {
                 .collect(),
             ml_in: r.fluids_in.first().map_or(0, |(_, n)| *n),
             out,
+            gases: self.gases(r),
+            vent: None,
         };
         if let Some((k, _)) = r.items_in.iter().find(|(k, _)| used.contains(k)) {
             return Err(format!("{product} 要先有 {k}，绕成了圈"));
