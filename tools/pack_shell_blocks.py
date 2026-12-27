@@ -106,11 +106,19 @@ def retired_logistics():
     return {line.strip().strip('",') for line in block.splitlines() if line.strip().startswith('"')}
 
 
+def unbuilt_keys():
+    """`UNBUILT` in `mw_content`'s retired list: these are no longer registered as blocks."""
+    source = (CONTENT / "src/shard_items/retired.rs").read_text(encoding="utf-8")
+    body = re.search(r"const UNBUILT: &\[&str\] = &\[(.*?)\n\];", source, re.S).group(1)
+    return set(re.findall(r'"([a-z0-9_]+)"', body))
+
+
 def shell_blocks():
     """Keys (without the base: prefix) in registration order, mapped to their entry."""
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
     groups = table(source, "INDUSTRY_GROUPS")
     out = {}
+    unbuilt = unbuilt_keys()
     for group in groups:
         later_logistics = group.startswith(("logistics-", "tools-")) and "-later" in group
         later_logistics = later_logistics or group == "logistics-drawers"  # drawer cabinets (`logistics_blocks`)
@@ -123,7 +131,7 @@ def shell_blocks():
             if not placeable or "placement" in e.get("fields", {}):
                 continue
             key = e["id"].split(":", 1)[1]
-            if key in retired_logistics():
+            if key in unbuilt or key in retired_logistics():
                 continue
             if key in PACK_OWNED:  # registered by the husbandry pack, never a shard block here
                 continue

@@ -1,4 +1,4 @@
-//! 勘测件和门地址簿的工作台配方（数量暂定）。
+//! 勘测件、量尺、镜片和门地址簿的工作台配方（数量暂定）。
 
 use serde_json::Value;
 
@@ -23,6 +23,13 @@ const ROWS: &[Row] = &[
         &["AAC", " R ", " R "],
         &[("A", "plate_aluminum"), ("C", "circuit"), ("R", "iron_rod")],
     ),
+    (
+        "measure_tape",
+        1,
+        &["CC", " I"],
+        &[("C", "cloth"), ("I", "iron_ingot")],
+    ),
+    ("lens", 2, &[" G ", "GGG", " G "], &[("G", "glass")]),
     (
         "gate_address_book",
         1,

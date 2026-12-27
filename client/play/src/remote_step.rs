@@ -115,6 +115,9 @@ impl VoxelGame {
         if area {
             out.action = None;
         }
+        if self.use_measure_tape(&input, out.target, survival.as_deref(), &mut notes) {
+            out.action = None;
+        }
         let fire = self.pick_remote_fire(out.action, survival.as_deref())
             || self.pick_remote_wand(input.use_pressed, out.target, survival.as_deref());
         let hive = self.pick_remote_hive(&input, &mut out, survival.as_deref(), &mut notes);
