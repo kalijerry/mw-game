@@ -584,6 +584,106 @@
    ],
    "repeat_ms": 1200000,
    "optional": true
+  },
+  {
+   "id": "husbandry:feed_mix",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "配合饲料",
+    "en": "Feed mix"
+   },
+   "desc": {
+    "zh": "纤维拌上玉米做成配合饲料，一份顶三份。",
+    "en": "Fibre and maize make feed mix, worth three fodder."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "requires": [
+    "husbandry:stock_feed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "feed_mix",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:feeder",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "饲料机",
+    "en": "Feeder"
+   },
+   "desc": {
+    "zh": "饲料机贴着饲槽，从旁边箱子取料，栏里不会断粮。",
+    "en": "A feeder beside the trough draws from its own chest."
+   },
+   "pos": [
+    3,
+    7
+   ],
+   "requires": [
+    "husbandry:stock_feed"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "feeder_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "feed_mix",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:collector",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "产物收集器",
+    "en": "Collector"
+   },
+   "desc": {
+    "zh": "收集器贴着饲槽，奶蛋绒自己进旁边的箱子。",
+    "en": "A collector beside the trough fills its chest with produce."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "husbandry:herd_milk",
+    "husbandry:herd_egg"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "collector_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "feed_mix",
+     "count": 8
+    }
+   ]
   }
  ]
 }

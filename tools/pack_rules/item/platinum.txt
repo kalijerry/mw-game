@@ -1,0 +1,5 @@
+# 铂族分离与稀土磁钢
+anode_slime|slime_residue|pgm_insoluble|rhodium_iridium_residue|rare_earth_concentrate | dust violet
+light_earth_mix|heavy_earth_mix|oxide_neodymium|oxide_cerium|oxide_dysprosium|oxide_yttrium | dust violet
+magnet_blank|magnet_rare_earth | plate slate
+motor_rare_earth | coil steel

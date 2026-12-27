@@ -134,6 +134,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
             }
         }
     }
+    mw_sandbox::deposit::register_placed_ores(&mut blocks)?;
     Ok(blocks)
 }
 

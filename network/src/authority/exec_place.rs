@@ -34,6 +34,8 @@ pub(super) fn run_place(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
+    let placed = hand_placed(st, player, cmd);
+    let cmd = placed.as_ref().unwrap_or(cmd);
     match check(st, ticket, player, cmd, now) {
         Ok(take) => submit(st, (player, op, now, digest), cmd, take),
         Err(e) => {
@@ -44,6 +46,26 @@ pub(super) fn run_place(
             Err(crate::RequestError::Rejected.into())
         }
     }
+}
+
+/// 生存里手放的矿换成放下的那一种，挖它不带伴生；其余命令返回 `None`。
+fn hand_placed(
+    st: &AuthorityState,
+    player: PlayerId,
+    cmd: &AuthorityCommand,
+) -> Option<AuthorityCommand> {
+    let AuthorityCommand::PlaceBlock { pos, block } = cmd else {
+        return None;
+    };
+    let creative = st
+        .players
+        .core(player)
+        .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative);
+    let ore = !creative && mw_sandbox::deposit::is_metal_ore_block(block);
+    ore.then(|| AuthorityCommand::PlaceBlock {
+        pos: *pos,
+        block: format!("{block}{}", mw_sandbox::deposit::PLACED_SUFFIX),
+    })
 }
 
 /// 核对通过后要提交的东西：扣料、新容器，和整机的占位格。
