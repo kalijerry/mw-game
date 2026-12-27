@@ -110,6 +110,29 @@ def without_compression(data, raws, targets):
     return flat, model.solve(flat, raws, model.choose(flat, raws, "material"), targets)
 
 
+def with_halls(data, raws, pick, targets):
+    """主线目标之上，再备齐建厂的料：每种机器一台、每座用到的厂房按图纸盖一座。
+
+    厂房方块本身可能又要别的机器和厂房，反复到清单不再变。
+    """
+    plan = model.solve(data, raws, pick, targets)
+    build = {}
+    for _ in range(6):
+        want = machines(data, plan, dict.fromkeys(hours(data, plan), 1))
+        halls = sorted({k for k in want if k in data.halls})
+        for terminal in halls:
+            for key, n in data.halls[terminal].items():
+                want[key] = want.get(key, 0) + n
+        if want == build:
+            break
+        build = want
+        total = dict(targets)
+        for key, n in build.items():
+            total[key] = total.get(key, 0) + n
+        plan = model.solve(data, raws, pick, total)
+    return report.Built(plan, halls, build)
+
+
 def study(text):
     data, raws = load(text)
     targets = dict(GATE)
@@ -120,7 +143,8 @@ def study(text):
         pick = model.choose(data, raws, mode)
         plan = model.solve(data, raws, pick, targets)
         sizes = [(name, *scale(data, raws, pick, targets, peak)) for name, peak in SCALES]
-        routes[mode] = report.Route(pick, plan, sizes)
+        built = with_halls(data, raws, pick, targets)
+        routes[mode] = report.Route(pick, plan, sizes, built)
     return report.Study(data, raws, targets, routes, without_compression(data, raws, targets))
 
 

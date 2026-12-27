@@ -6,7 +6,7 @@
 from collections import defaultdict, namedtuple
 
 Way = namedtuple("Way", "kind station terminal inputs outputs ms energy primary")
-Data = namedtuple("Data", "names ways raws sources")
+Data = namedtuple("Data", "names ways raws sources halls")
 Plan = namedtuple("Plan", "batches need raw")
 
 HAND = ("hand", "workbench")
@@ -44,6 +44,7 @@ def net(kind, station, terminal, inputs, outputs, ms, energy):
 
 def parse(text):
     names, ways, raws, sources = {}, [], set(), defaultdict(list)
+    halls = {}
     for line in text.splitlines():
         kind, *c = line.split("\t")
         if kind == "item":
@@ -52,6 +53,16 @@ def parse(text):
             raws.add(c[0])
         elif kind == "source":
             sources[c[0]].append((c[1], tuple(k for k in c[2].split(",") if k)))
+        elif kind == "hall":
+            terminal, _, blocks = c
+            # 图纸里亮着的灯要的还是灯本身。
+            found = {}
+            for key, n in goods(blocks).items():
+                key = key.removesuffix("_lit")
+                found[key] = found.get(key, 0) + n
+            # 同一种厂房有几张图纸时取方块最少的那张。
+            if terminal not in halls or sum(found.values()) < sum(halls[terminal].values()):
+                halls[terminal] = found
         elif kind == "recipe":
             station = None if c[0] in HAND else c[0]
             out = {c[1]: int(c[2])}
@@ -69,7 +80,7 @@ def parse(text):
             ways.append(net(kind, block, terminal or None, inputs, outputs, int(ms), energy))
         else:
             raise ValueError(f"看不懂的行：{line}")
-    return Data(names, [w for w in ways if w.outputs], raws, dict(sources))
+    return Data(names, [w for w in ways if w.outputs], raws, dict(sources), halls)
 
 
 # 主线实际绕不开的支线原料：去掉任何一样，跃迁门就展不开。报告里单列，测试会核对。
@@ -85,7 +96,7 @@ def mainline(data):
     ways = [w for w in data.ways if not any(map(side, (w.station, *w.inputs, *w.outputs)))]
     raws = {k for k in data.raws if not side(k)}
     sources = {k: v for k, v in data.sources.items() if not side(k)}
-    return Data(data.names, ways, raws, sources)
+    return Data(data.names, ways, raws, sources, data.halls)
 
 
 def natural(data):
@@ -104,12 +115,12 @@ def natural(data):
 def choose(data, raws, mode):
     """每样料选一条做法：mode 为 "material" 时原料最少，为 "time" 时机器工时最少。
 
-    只要有把它当首要产物的做法，就不从别人的副产物里选。
+    有把它当首要产物的做法时优先用；那条路走不通才从别人的副产物里取。
     """
     firsts = {w.primary for w in data.ways}
     cost = {k: (1.0 if mode == "material" else 1e-6) for k in raws}
-    pick = {}
-    for _ in range(200):
+    pick, strict = {}, True
+    for _ in range(400):
         moved = False
         for way in data.ways:
             total = 0.0
@@ -120,13 +131,16 @@ def choose(data, raws, mode):
             else:
                 total += 1e-3 if mode == "material" else way.ms / 1000 + 1e-3
                 for key, n in way.outputs.items():
-                    if key in raws or (key != way.primary and key in firsts):
+                    secondary = key != way.primary and key in firsts
+                    if key in raws or (secondary and (strict or key in pick)):
                         continue
                     cheaper = total / n < cost.get(key, float("inf")) * (1 - 1e-9)
                     if cheaper and not depends(pick, way.inputs, key):
                         cost[key], pick[key], moved = total / n, way, True
         if not moved:
-            break
+            if not strict:
+                break
+            strict = False
     return pick
 
 

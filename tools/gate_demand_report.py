@@ -5,7 +5,8 @@ from collections import namedtuple
 import gate_demand_model as model
 import volume_stats
 
-Route = namedtuple("Route", "pick plan sizes")
+Route = namedtuple("Route", "pick plan sizes built")
+Built = namedtuple("Built", "plan halls want")
 Study = namedtuple("Study", "data raws targets routes flat")
 
 MODES = (("material", "原料最省"), ("time", "机时最省"))
@@ -122,6 +123,24 @@ def render(study):
         energy = sum(n * data.ways[i].energy for i, n in route.plan.batches.items())
         rows.append([title, num(sum(route.plan.raw.values())), num(busy / 3.6e6), num(energy)])
     out.append(table(["路线", "原料（件＋升）", "机时（小时）", "耗电"], rows))
+    out += ["## 连建厂的料一起算", ""]
+    out += ["主线目标，加上每种机器一台、每座用到的厂房按图纸（方块最少的一张）盖一座。"
+            "大型单机的结构方块不在图纸里，没算。", ""]
+    rows = []
+    for mode, title in MODES:
+        built = study.routes[mode].built
+        lost = model.unmakeable(built.plan, study.raws, study.routes[mode].pick)
+        rows.append([title, len(built.halls), num(sum(built.want.values())), *totals(data, built.plan), len(lost)])
+    out.append(table(["路线", "厂房座数", "机器与方块件数", "原料（件＋升）", "机时（小时）", "做不出的料"], rows))
+    built = study.routes["material"].built
+    rows = [
+        [name(data, t), f"`{t}`", num(sum(data.halls[t].values())), len(data.halls[t])]
+        for t in built.halls
+    ]
+    out.append(table(["厂房", "终端", "图纸方块数", "方块种类"], rows))
+    lost = model.unmakeable(built.plan, study.raws, study.routes["material"].pick)
+    if lost:
+        out += ["建厂清单里展不开的：" + "、".join(f"{name(data, k)}（`{k}`）" for k in lost) + "。", ""]
     out += ["## 总量有多少来自致密核的压缩倍数", ""]
     rows = [
         ["现状", *totals(data, study.routes["material"].plan)],

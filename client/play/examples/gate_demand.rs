@@ -8,6 +8,7 @@
 //! - `recipe 工位 产物 件数 工时 整批能量 投料`
 //! - `fluid 工位 投料 投入流体 产出 产出流体 工时 整批能量`
 //! - `plant 设备 厂房终端 投料 投入流体 产出 产出流体 工时 每秒耗电`
+//! - `hall 厂房终端 图纸 图纸上的方块`
 
 #[cfg(feature = "factory")]
 mod export {
@@ -70,6 +71,21 @@ mod export {
                 list(&f.fluids_out),
                 f.time_ms,
                 f.energy
+            );
+        }
+        for print in mw_factory_host::HALL_PRINTS {
+            let mut blocks = std::collections::BTreeMap::<&str, u32>::new();
+            for name in print.layout().into_values() {
+                *blocks
+                    .entry(name.split(':').next().unwrap_or(name))
+                    .or_default() += 1;
+            }
+            let blocks: Vec<(&str, u32)> = blocks.into_iter().collect();
+            println!(
+                "hall\t{}\t{}\t{}",
+                print.terminal_block,
+                print.id,
+                list(&blocks)
             );
         }
         for s in mw_factory_host::all_work() {
