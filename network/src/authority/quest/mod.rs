@@ -11,6 +11,7 @@ mod gear;
 mod journal;
 pub(in crate::authority) mod made;
 pub(in crate::authority) mod orders;
+pub(in crate::authority) mod realm;
 mod step;
 pub(in crate::authority) mod sync;
 pub(in crate::authority) mod watch;

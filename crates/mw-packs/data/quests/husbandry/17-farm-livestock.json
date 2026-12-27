@@ -684,6 +684,108 @@
      "count": 8
     }
    ]
+  },
+  {
+   "id": "husbandry:breed_first",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "配上第一对",
+    "en": "First pairing"
+   },
+   "desc": {
+    "zh": "喂饱一对成年牲畜，让它们下崽。",
+    "en": "Feed a pair of adults so they breed."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "husbandry:stock_feed"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "husbandry:bred",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fodder",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:breed_pedigree",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "养出良种",
+    "en": "Raise pedigree stock"
+   },
+   "desc": {
+    "zh": "饲槽里常备配合饲料时出生的幼崽是良种，长大后让这一栏长期多产。",
+    "en": "Young born while mixed feed is stocked are pedigree and raise the pen's yield for good."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "husbandry:breed_first",
+    "husbandry:feed_mix"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "husbandry:bred",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "feed_mix",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:collect_run",
+   "chapter": "husbandry:livestock",
+   "title": {
+    "zh": "一趟趟收成",
+    "en": "Collect the produce"
+   },
+   "desc": {
+    "zh": "从饲槽取产物，或亲手挤奶剪毛。",
+    "en": "Take produce from troughs, or milk and shear by hand."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "husbandry:milk"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "husbandry:collect",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "feed_mix",
+     "count": 4
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
   }
  ]
 }

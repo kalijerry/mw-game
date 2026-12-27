@@ -7891,6 +7891,10 @@
       "texture": "item/quartz"
     },
     {
+      "key": "base:quartz_crucible",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:quest_book",
       "texture": "item/parcel"
     },
@@ -9041,6 +9045,10 @@
     {
       "key": "base:sheet_polyethylene",
       "texture": "item/sheet_polyethylene"
+    },
+    {
+      "key": "base:sheet_ptfe",
+      "texture": "item/sheet_ptfe"
     },
     {
       "key": "base:shell_copolymer",
@@ -10325,6 +10333,10 @@
     {
       "key": "base:uranium_pellet",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:uranium_tetrafluoride",
+      "texture": "item/uranium_tetrafluoride"
     },
     {
       "key": "base:vacuum_dust",
