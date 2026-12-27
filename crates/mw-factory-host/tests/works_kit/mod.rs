@@ -38,13 +38,11 @@ pub fn raise(
             x += 1;
             continue;
         }
-        let hull = hulls().iter().find(|h| h.block == *name).unwrap();
-        let [w, h, d] = hull.size;
+        // 没有立体造型的设备占一格。
+        let hull = hulls().iter().find(|h| h.block == *name);
+        let ([w, h, d], home) = hull.map_or(([1, 1, 1], [0, 0, 0]), |h| (h.size, h.home()));
         let south = if *name == shift.0 { shift.1 } else { 0 };
-        hall.put(
-            BlockPos::new(coord(x + hull.home()[0]), 2, coord(3 + south)),
-            name,
-        );
+        hall.put(BlockPos::new(coord(x + home[0]), 2, coord(3 + south)), name);
         (x, high, deep) = (x + w, high.max(h), deep.max(d + south));
     }
     let far = BlockPos::new(coord(x + 2), coord(high + 3), coord(deep + 16));
