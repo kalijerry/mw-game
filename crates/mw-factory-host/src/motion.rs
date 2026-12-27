@@ -40,6 +40,9 @@ impl FactoryState {
         if let Some(busy) = self.launch.motion(pos) {
             return if busy { Motion::Run } else { Motion::Idle };
         }
+        if let Some(busy) = self.computing_or_capturing(pos) {
+            return if busy { Motion::Run } else { Motion::Idle };
+        }
         match self.industry.shop.diagnose(pos) {
             Some(D::Running) => Motion::Run,
             Some(D::OutputBlocked(_) | D::FluidBlocked(_) | D::TankOccupied(_) | D::TierTooLow) => {
@@ -57,6 +60,20 @@ impl FactoryState {
             }
             _ => Motion::Idle,
         }
+    }
+
+    /// 量子柜和反物质的打靶机、转运台不走机器配方，单看它们自己；别的方块为 `None`。
+    fn computing_or_capturing(&self, pos: BlockPos) -> Option<bool> {
+        if let Some(r) = self.quantum_view(pos) {
+            return Some(
+                r.wait.is_none() && (r.runner.running.is_some() || r.runner.calibrating > 0),
+            );
+        }
+        if let Some(dock) = self.antimatter.dock(pos) {
+            return Some(dock.travel_millis > 0);
+        }
+        let target = self.antimatter.is_target(pos);
+        target.then(|| self.beams.rate(pos).is_some_and(|rate| rate > 0))
     }
 
     /// 发电机在出力、储能柜在充放，或者变压器两边都接上了。

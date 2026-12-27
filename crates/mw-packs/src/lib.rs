@@ -80,6 +80,8 @@ mod usable;
 mod vault;
 #[cfg(feature = "blocks")]
 pub mod vehicle;
+#[cfg(feature = "machine")]
+pub use usable::mark_windows;
 #[cfg(feature = "worldext")]
 mod worldext;
 

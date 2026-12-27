@@ -38,6 +38,7 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 | --- | --- |
 | `steam_line` | 发整件大机器、锅炉、蒸汽机和料，代玩自己摆线经传动轴带动，炼焦、熄焦、炼铁铸锭（见下节） |
 | `steel_line` | 发机器、创造电源和料，高炉铁水加空分氧气进转炉，铸出钢锭 |
+| `aluminum_line` | 发机器、电和原料，铝土矿到铝板，阳极块用二档装配机 |
 | `tungsten_plate` | 发机器、创造电源、钨精矿和硫粉，代玩自己摆泵接管，做出钨板（见下节） |
 | `two_fluids` | 发机器、创造电源和料，两路流体进一台铸造厂做出五档机壳 |
 | `two_fluids_coal` | 同上，电换成发的发电机、变压器和煤 |
@@ -55,7 +56,7 @@ cargo run --release --locked -p mw-autoplay -- --mode factory --works chip_shop,
 cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --title "整座厂（建厂料、机器和投料开作弊发放）"
 ```
 
-最近一次结果见[整座厂明细表](../design/content/volume/autoplay/works.md)，蒸汽传动线见[蒸汽线明细表](../design/content/volume/autoplay/steam.md)，炼钢线见[炼钢线明细表](../design/content/volume/autoplay/steel.md)。代玩的死亡单独列在[打怪和生存失败](../design/content/volume/autoplay/survival.md)。
+最近一次结果见[整座厂明细表](../design/content/volume/autoplay/works.md)，蒸汽传动线见[蒸汽线明细表](../design/content/volume/autoplay/steam.md)，炼钢线见[炼钢线明细表](../design/content/volume/autoplay/steel.md)，铝线见[铝线明细表](../design/content/volume/autoplay/aluminum.md)。代玩的死亡单独列在[打怪和生存失败](../design/content/volume/autoplay/survival.md)。
 
 看结果时要记着：
 
@@ -87,6 +88,7 @@ cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --t
 没有创造电源、机器又都在一档以内时，线改由蒸汽机带（`fluid/drive.rs`、`fluid/layout.rs`）：机器正面朝北排成一行，背后是传动轴的变速箱，再往南一行是蒸汽机、锅炉和零档取水机。取水机脚下挖一格坑，用桶倒水。几条摆法上的规矩：
 
 - 一档机器要一档蒸汽机，零档蒸汽机带不动。
+- 配方功率超过机器接口（10×3^档）时，代玩改挑能带动的更高一档机器。
 - 焦炉、高炉这些是整件大机器，占地按它朝北时的格子算；要站到北面摆、开窗和拆。
 - 整件的每一格都记成代玩自己的：走路时挖掉任何一格，整件就没了。
 - 水坑临到摆取水机才倒水，不然走过时会被随手垫上。

@@ -3329,36 +3329,6 @@
    "energy": 80
   },
   {
-   "key": "plate_casing_t4",
-   "station": "electrolyzer_t3",
-   "items": [
-    [
-     "casing_t3",
-     1
-    ]
-   ],
-   "inputs": [
-    [
-     "molten_aluminum",
-     800
-    ]
-   ],
-   "outputs": [
-    [
-     "oxygen",
-     200
-    ]
-   ],
-   "item_outputs": [
-    [
-     "casing_t4",
-     1
-    ]
-   ],
-   "time_ms": 6000,
-   "energy": 480
-  },
-  {
    "key": "shield_casing_t5",
    "station": "foundry_controller_t3",
    "items": [
@@ -3645,43 +3615,6 @@
    "item_outputs": [
     [
      "drive_t3",
-     1
-    ]
-   ],
-   "time_ms": 10000,
-   "energy": 400
-  },
-  {
-   "key": "die_cast_drive_t4",
-   "station": "caster_t2",
-   "items": [
-    [
-     "drive_t3",
-     1
-    ],
-    [
-     "motor_constant",
-     1
-    ],
-    [
-     "rubber_gasket",
-     2
-    ],
-    [
-     "lubricating_grease",
-     1
-    ]
-   ],
-   "inputs": [
-    [
-     "molten_aluminum",
-     200
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "drive_t4",
      1
     ]
    ],
@@ -6680,32 +6613,6 @@
    ],
    "time_ms": 8000,
    "energy": 1280
-  },
-  {
-   "key": "sinter_tungsten",
-   "station": "foundry_controller_t3",
-   "min_tier": 5,
-   "items": [
-    [
-     "powder_tungsten",
-     1
-    ]
-   ],
-   "inputs": [
-    [
-     "nitrogen",
-     500
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "ingot_tungsten",
-     1
-    ]
-   ],
-   "time_ms": 4000,
-   "energy": 960
   },
   {"key": "strip_anode_slime", "station": "chem_controller", "items": [["anode_slime", 4]], "inputs": [["sulfuric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["slime_residue", 2], ["powder_silver", 1]], "time_ms": 8000, "energy": 160},
   {"key": "leach_platinum_palladium", "station": "chem_controller", "items": [["slime_residue", 4]], "inputs": [["hydrochloric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["powder_platinum", 2], ["powder_palladium", 2], ["pgm_insoluble", 2]], "time_ms": 8000, "energy": 160},

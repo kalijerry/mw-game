@@ -1918,6 +1918,7 @@ play.fluid.debind_gas = 排胶废气
 play.fluid.demag_bittern = 脱镁苦卤
 play.fluid.lava = 熔岩
 play.fluid.li_free_bittern = 提锂后苦卤
+play.fluid.lube_base = 润滑基础油
 play.fluid.sea_concentrate = 淡化浓水
 play.fluid.seawater = 海水
 play.fluid.spent_bittern = 脱镁提锂卤水

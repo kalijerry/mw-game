@@ -4,3 +4,4 @@ memory_stick | plaque herb
 psu_module | ingot slate
 cold_plate | plate copper
 server_bare|server_reject | ingot steel
+server_node_sched | plate leaf

@@ -1,0 +1,8 @@
+{
+ "group": "industry-electric-driveworks",
+ "entries": [
+  {"id": "base:forge_furnace_t3", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:die_press_t3", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:heat_treat_t3", "kind": "block", "tier": 3, "fields": {"class": "machine"}}
+ ]
+}

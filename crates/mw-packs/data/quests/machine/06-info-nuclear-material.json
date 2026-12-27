@@ -89,8 +89,8 @@
     "en": "Split the pair"
    },
    "desc": {
-    "zh": "料液进塔萃取，锆和铪分成两股。小塔收得少，够起步。",
-    "en": "Extract the liquor in a tower into two streams. A small tower recovers less but gets you started."
+    "zh": "料液进多级萃取线，锆和铪分成两股。接十级澄清槽能开粗分，收得少，够起步。",
+    "en": "Run the liquor through an extraction line into two streams. Ten settler stages open the coarse split, which recovers less but gets you started."
    },
    "pos": [
     2,
@@ -116,8 +116,8 @@
     "en": "More stages"
    },
    "desc": {
-    "zh": "五档以上的塔分得更干净，同样的料多出近三成锆液，铪多一倍半。",
-    "en": "A tier three tower recovers nearly 30% more zirconium and two and a half times the hafnium."
+    "zh": "把线接到三十三级，在头槽上改选精分：同样的料多出近三成锆液，铪多一倍半。",
+    "en": "Extend the line to 33 stages and pick the fine split on the head: nearly 30% more zirconium and two and a half times the hafnium."
    },
    "pos": [
     3,
