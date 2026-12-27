@@ -3,13 +3,16 @@
 use crate::host_cli;
 use anyhow::{bail, Context, Result};
 use aws_lc_rs::rand::{SecureRandom as _, SystemRandom};
-use mw_network::authority::create_world;
+use mw_network::authority::{create_world_with, NewWorldSpec};
+use mw_packs::Edition;
 use std::io::IsTerminal as _;
 use std::path::{Path, PathBuf};
 
 const SETTINGS: &str = "server.txt";
 const DEFAULT_BACKUP_MINUTES: u32 = 30;
 const TEMPLATE: &str = "# 服务器设置。改完关掉窗口重新启动。以 # 开头的行不生效。
+# 第一次建世界时用的版本：full 完整版，light 轻量版。世界建好后改这里不起作用
+edition = full
 # 监听地址和端口
 listen = 0.0.0.0:28080
 # 邀请码：填了以后，只有知道它的人能注册新账号。留空表示谁都能注册。
@@ -31,6 +34,7 @@ map_item =
 
 #[derive(Debug, Default, PartialEq)]
 struct Settings {
+    edition: Edition,
     listen: Option<String>,
     invite: Option<String>,
     admins: Vec<String>,
@@ -53,6 +57,12 @@ fn parse(text: &str) -> Result<Settings> {
         };
         let value = value.trim();
         match key.trim() {
+            "edition" if value.is_empty() => {}
+            "edition" => {
+                settings.edition = Edition::from_id(value).with_context(|| {
+                    format!("{SETTINGS} 第 {} 行只能填 full 或 light", number + 1)
+                })?;
+            }
             "listen" if !value.is_empty() => settings.listen = Some(value.into()),
             "invite" if !value.is_empty() => settings.invite = Some(value.into()),
             "admin" => settings.admins.extend(
@@ -99,7 +109,11 @@ fn prepare(dir: &Path) -> Result<Vec<String>> {
             .fill(&mut seed)
             .map_err(|_| anyhow::anyhow!("取随机种子失败"))?;
         println!("第一次启动，正在建新世界……");
-        create_world(&world, i64::from_le_bytes(seed))?;
+        let spec = NewWorldSpec {
+            edition: settings.edition,
+            ..NewWorldSpec::new(i64::from_le_bytes(seed))
+        };
+        create_world_with(&world, &spec)?;
         println!("世界建在 {}", world.display());
     }
     let mut args = vec![world.to_str().context("路径含无法识别的字符")?.to_owned()];
@@ -179,5 +193,8 @@ mod tests {
         assert_eq!(off.share_seed.as_deref(), Some("off"));
         assert!(parse("share_seed = maybe").is_err());
         assert!(parse("port = 1").is_err());
+        assert_eq!(parse(TEMPLATE).unwrap().edition, Edition::Full);
+        assert_eq!(parse("edition = light").unwrap().edition, Edition::Light);
+        assert!(parse("edition = heavy").is_err());
     }
 }
