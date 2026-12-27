@@ -27,8 +27,8 @@ impl Bot {
 
     /// 摆工程仓和箱子，装满图纸要的料。
     pub(super) fn stock_depot(&mut self, hall: &Hall) -> Result<(), Stuck> {
-        // 一叠一叠地分好。
-        let mut stacks = Vec::new();
+        // 一叠一叠地分好。施工机器人要在工程仓里，排在第一个。
+        let mut stacks = vec![("robot_builder".to_owned(), 1)];
         for (key, mut n) in self.bill(hall)? {
             let most = self.items.max_stack(self.id(&key)?);
             while n > 0 {
