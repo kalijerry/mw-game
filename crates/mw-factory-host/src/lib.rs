@@ -8,6 +8,7 @@
 
 mod aboard;
 mod alarms;
+mod antimatter;
 mod arrow_spec;
 mod beam;
 mod bioprocess;
