@@ -23,6 +23,10 @@ pub struct StageMetric {
     pub stuck: Option<String>,
     /// 卡住位置格子坐标。
     pub stuck_pos: Option<[Coord; 3]>,
+    /// 这一段死了几次。
+    pub deaths: u32,
+    /// 这一段被服务端拉回几次。
+    pub pulled: u64,
 }
 
 /// 单个种子的单次尝试结果。

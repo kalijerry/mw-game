@@ -154,3 +154,34 @@ fn small_boiler_cools_down_after_fuel_stops() {
     ind.advance_shop(200_000).unwrap();
     assert_eq!(ind.read_machine(at(0), |m| m.warm_ms()).unwrap(), 0);
 }
+
+#[test]
+fn solar_boiler_turns_water_into_steam_by_day_only() {
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
+    let (world, events) = row(&reg, &[(0, "base:solar_boiler_t0")]);
+    ind.apply(&world, &events);
+    let water = fluid_id(&ind, "water");
+    ind.with_machine(at(0), |m| {
+        m.tanks_in[0].write().unwrap().fill(water, 2000).unwrap();
+    })
+    .unwrap();
+
+    // 每十秒 200 毫升水变 200 毫升汽，三十秒 600。
+    for _ in 0..300 {
+        ind.tick(0.1);
+    }
+    assert_eq!(tank_amount(&ind, true), 600);
+    // 第四批开工时已经取走了水。
+    assert_eq!(tank_amount(&ind, false), 1200);
+
+    // 天黑时水还没用完的话，夜里不再烧。
+    ind.advance_shop(DAYLIGHT_MS - ind.now_ms()).unwrap();
+    let held = (tank_amount(&ind, false), tank_amount(&ind, true));
+    ind.advance_shop(DAY_MS - DAYLIGHT_MS - 1000).unwrap();
+    assert_eq!(
+        (tank_amount(&ind, false), tank_amount(&ind, true)),
+        held,
+        "夜里停"
+    );
+}

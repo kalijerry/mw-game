@@ -99,7 +99,9 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
                 || base.contains(&d.key)
                 || WILD.split_whitespace().any(|k| k == d.key)
                 || from_fluid.contains(d.key.as_str())
-                || !recipes.makers(id).is_empty(),
+                || !recipes.makers(id).is_empty()
+                // 蜂巢由蜂箱产出，品系能否配出由蜂场线的测试核对。
+                || d.key.starts_with("comb_"),
             "{} 无来源",
             d.key
         );

@@ -57,6 +57,7 @@ mod misc_window_kit;
 mod offhand;
 mod old_crew;
 mod optrace;
+mod pack_upgrades;
 mod relic_clicks_door_chest;
 mod relic_clicks_puzzles;
 mod relic_clicks_sense;
