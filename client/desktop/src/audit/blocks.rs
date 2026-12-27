@@ -207,7 +207,10 @@ impl Audit {
             });
             if missing {
                 self.fail(&format!("{name} 右键前整机主格已丢失"));
-            } else if machine || station || name == "base:generator" {
+            } else if name != "base:creative_source" && (machine || station)
+                || name == "base:generator"
+            {
+                // 创造电源右键直接换档，没有窗口。
                 self.check(open, &format!("{name} 右键必须打开窗口"));
             } else if open {
                 self.ok(&format!("可交互方块 {name} 右键打开窗口"));
