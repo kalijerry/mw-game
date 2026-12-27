@@ -29,7 +29,7 @@ pub const FORGE_ROD_OUTPUT: u32 = 1;
 pub const FORGE_ROD_MS: u64 = 2_000;
 
 /// 蒸汽锤工位名：和锻砧同一套料率，接传动轴自己打。
-pub const HAMMER_STATION: &str = "steam_hammer_t3";
+pub const HAMMER_STATION: &str = "steam_hammer_t2";
 
 /// 可在锻砧上锻打的铁器/过渡金属：`(金属短名, 锭键, 板键, 杆键)`。
 /// 覆盖基础十种材料（copper/tin/lead/zinc/bronze/iron/gold/silver/nickel/steel）
