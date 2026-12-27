@@ -20,6 +20,10 @@ pub(super) fn wheel(key: &str) -> Option<Value> {
             [" B ", " H ", "B B"],
             json!({"B": k.replace("wind_turbine", "blade"), "H": "wind_hub"}),
         ),
+        "animal_capstan" => (
+            ["SSS", " L ", "PLP"],
+            json!({"S": "stick", "L": "linkage", "P": "plank"}),
+        ),
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),
