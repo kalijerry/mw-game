@@ -3,7 +3,7 @@
 #[test]
 fn controller_and_cable_have_recipes() {
     let (items, recipes) = mw_content::default_items().unwrap();
-    for key in ["controller", "control_cable"] {
+    for key in ["controller", "control_cable", "dispatch_controller"] {
         let id = items.id(key).unwrap();
         assert!(!recipes.makers(id).is_empty(), "{key} 没有配方");
     }

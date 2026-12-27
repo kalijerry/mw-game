@@ -80,58 +80,23 @@ fn wording(quest: &Quest) -> Option<&'static str> {
     }
 }
 
-impl Book {
-    /// 按质量标准查默认任务。单条的问题记在任务标识上，占比的问题记在章节标识上。
-    pub fn quality(&self) -> Vec<Problem> {
-        let place: BTreeMap<&str, usize> = (self.chapters().iter().enumerate())
-            .map(|(i, c)| (c.id.as_str(), i))
-            .collect();
-        let mut quests: Vec<&Quest> = self.quests().collect();
-        quests.sort_by_key(|q| (place.get(q.chapter.as_str()), &q.id));
-        let mut flaws = Vec::new();
-        let mut report = |id: &str, what: String| {
-            flaws.push(Problem {
-                id: id.to_owned(),
-                what,
-            })
-        };
+fn problem(id: &str, what: String) -> Problem {
+    Problem {
+        id: id.to_owned(),
+        what,
+    }
+}
 
-        let mut seen: BTreeMap<Vec<String>, Vec<(&str, Vec<u32>)>> = BTreeMap::new();
-        let mut families: BTreeMap<Vec<String>, usize> = BTreeMap::new();
-        for q in &quests {
-            if let Some(what) = wording(q) {
-                report(&q.id, what.into());
-            }
-            if q.repeat_ms.is_some() {
-                continue;
-            }
-            let mut goals: Vec<(String, u32)> =
-                q.tasks.iter().map(|t| (subject(t), t.target())).collect();
-            goals.sort();
-            let (what, counts): (Vec<String>, Vec<u32>) = goals.into_iter().unzip();
-            if what == ["check"] {
-                continue;
-            }
-            let near = |old: &[u32]| {
-                old.iter().zip(&counts).all(|(a, b)| {
-                    let (low, high) = (a.min(b), a.max(b));
-                    *high < low.saturating_mul(BULK)
-                })
-            };
-            let same = seen.entry(what.clone()).or_default();
-            if let Some((id, _)) = same.iter().find(|(_, old)| near(old)) {
-                report(&q.id, format!("完成条件和 {id} 重复"));
-            }
-            same.push((&q.id, counts));
-            if what.iter().any(|s| family(s).is_some()) {
-                let key = what.iter().map(|s| family(s).unwrap_or_else(|| s.clone()));
-                let count = families.entry(key.collect()).or_default();
-                *count += 1;
-                if *count > PER_FAMILY {
-                    report(&q.id, format!("同一族升档任务超过 {PER_FAMILY} 条"));
-                }
-            }
-        }
+impl Book {
+    /// 按质量标准查默认任务，只看单条和同一章之内，写任务的人自己就能查全。
+    /// 单条的问题记在任务标识上，占比的问题记在章节标识上。和别的章节撞车见 [`Book::clashes`]。
+    pub fn quality(&self) -> Vec<Problem> {
+        let quests = self.in_order();
+        let mut flaws: Vec<Problem> = (quests.iter())
+            .filter_map(|q| Some(problem(&q.id, wording(q)?.into())))
+            .collect();
+        flaws.extend(self.repeats(true));
+        let mut report = |id: &str, what: String| flaws.push(problem(id, what));
 
         for chapter in self.chapters() {
             let own = quests.iter().filter(|q| q.chapter == chapter.id);
@@ -158,6 +123,65 @@ impl Book {
             }
         }
         flaws
+    }
+
+    /// 和别的章节撞车：完成条件重复，或同一族升档合起来超过上限。
+    /// 几条线各自都合格，合到一起才会出现，所以和 [`Book::quality`] 分开报。
+    pub fn clashes(&self) -> Vec<Problem> {
+        self.repeats(false)
+    }
+
+    fn in_order(&self) -> Vec<&Quest> {
+        let place: BTreeMap<&str, usize> = (self.chapters().iter().enumerate())
+            .map(|(i, c)| (c.id.as_str(), i))
+            .collect();
+        let mut quests: Vec<&Quest> = self.quests().collect();
+        quests.sort_by_key(|q| (place.get(q.chapter.as_str()), &q.id));
+        quests
+    }
+
+    /// 重复和逐档。`within` 为真只报同一章里的，否则只报跨章才出现的。
+    fn repeats(&self, within: bool) -> Vec<Problem> {
+        let mut found = Vec::new();
+        let mut seen: BTreeMap<Vec<String>, Vec<(&Quest, Vec<u32>)>> = BTreeMap::new();
+        let mut families: BTreeMap<Vec<String>, Vec<&str>> = BTreeMap::new();
+        for q in self.in_order() {
+            if q.repeat_ms.is_some() {
+                continue;
+            }
+            let mut goals: Vec<(String, u32)> =
+                q.tasks.iter().map(|t| (subject(t), t.target())).collect();
+            goals.sort();
+            let (what, counts): (Vec<String>, Vec<u32>) = goals.into_iter().unzip();
+            if what == ["check"] {
+                continue;
+            }
+            let near = |old: &[u32]| {
+                old.iter().zip(&counts).all(|(a, b)| {
+                    let (low, high) = (a.min(b), a.max(b));
+                    *high < low.saturating_mul(BULK)
+                })
+            };
+            let same = seen.entry(what.clone()).or_default();
+            let twins = || same.iter().filter(|(_, old)| near(old)).map(|(o, _)| *o);
+            let own = twins().find(|o| o.chapter == q.chapter);
+            let other = twins().next().filter(|_| own.is_none());
+            if let Some(twin) = if within { own } else { other } {
+                found.push(problem(&q.id, format!("完成条件和 {} 重复", twin.id)));
+            }
+            same.push((q, counts));
+            if what.iter().any(|s| family(s).is_some()) {
+                let key = what.iter().map(|s| family(s).unwrap_or_else(|| s.clone()));
+                let chapters = families.entry(key.collect()).or_default();
+                chapters.push(&q.chapter);
+                let own = chapters.iter().filter(|c| **c == q.chapter).count() > PER_FAMILY;
+                if chapters.len() > PER_FAMILY && own == within {
+                    let what = format!("同一族升档任务超过 {PER_FAMILY} 条");
+                    found.push(problem(&q.id, what));
+                }
+            }
+        }
+        found
     }
 
     /// 条件不同但可能重叠的任务：一条要的东西，在另一条里只是几样互相顶替之一。只供人看。

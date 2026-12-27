@@ -9,7 +9,6 @@ use mw_play::{source_book, Edition};
 
 /// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
 const MOBS: &[&str] = &[
-    "wanderer",
     "mob_wanderer",
     "mob_wanderer_ranged",
     "mob_shocker",
@@ -46,7 +45,20 @@ const SIGNALS: &[&str] = &[
     "magic:rite_harvest",
     "magic:rite_wet",
     "magic:rite_echo",
+    "village:traded",
+    "village:settled",
+    "voyage:cargo_landed",
+    "combat:elite_killed",
+    "combat:hound_tamed",
+    "expedition:order_done",
 ];
+
+/// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
+fn trade_signal(key: &str) -> bool {
+    let book = mw_village::OfferBook::from_json(mw_village::OFFERS_JSON).expect("货单表");
+    key.strip_prefix("village:traded/")
+        .is_some_and(|id| book.get(id).is_some())
+}
 
 struct Game {
     items: BTreeSet<String>,
@@ -104,7 +116,7 @@ impl Known for Game {
         DIMENSIONS.contains(&k)
     }
     fn signal(&self, k: &str) -> bool {
-        SIGNALS.contains(&k)
+        SIGNALS.contains(&k) || trade_signal(k)
     }
 }
 
@@ -193,6 +205,7 @@ fn check(layers: &[Layer], edition: Edition, dir: &str) {
 fn quests_meet_quality_or_are_in_debt() {
     let mut layers = default_layers(|_| true).expect("章节文件读得出");
     let mut bad: BTreeMap<String, String> = BTreeMap::new();
+    let mut clashes: BTreeMap<String, String> = BTreeMap::new();
     for edition in [Edition::Full, Edition::Light] {
         if edition == Edition::Light {
             let texts = Edition::Light.quest_layers();
@@ -206,26 +219,38 @@ fn quests_meet_quality_or_are_in_debt() {
         for p in book.quality().into_iter().chain(book.craft_misses(&game)) {
             bad.entry(p.id).or_insert(p.what);
         }
+        clashes.extend(book.clashes().into_iter().map(|p| (p.id, p.what)));
     }
 
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/design/quests/debt.txt");
     let text = std::fs::read_to_string(&path).expect("欠账名单");
     let listed = |l: &str| !l.trim().is_empty() && !l.starts_with('#');
     let debt: BTreeSet<&str> = text.lines().filter(|l| listed(l)).map(str::trim).collect();
-    let new: Vec<_> = (bad.iter())
-        .filter(|(id, _)| !debt.contains(id.as_str()))
-        .collect();
-    let paid: Vec<_> = (debt.iter()).filter(|id| !bad.contains_key(**id)).collect();
+    let unlisted = |list: &BTreeMap<String, String>| -> Vec<(String, String)> {
+        (list.iter().filter(|(id, _)| !debt.contains(id.as_str())))
+            .map(|(id, what)| (id.clone(), what.clone()))
+            .collect()
+    };
+    let owed = |id: &str| bad.contains_key(id) || clashes.contains_key(id);
+    let new = unlisted(&bad);
+    let crossed = unlisted(&clashes);
+    let paid: Vec<_> = (debt.iter()).filter(|id| !owed(id)).collect();
     if std::env::var_os("MW_WRITE_QUEST_DEBT").is_some() {
-        let keep = (text.lines()).filter(|l| !listed(l) || bad.contains_key(l.trim()));
+        let keep = (text.lines()).filter(|l| !listed(l) || owed(l.trim()));
         let mut lines: Vec<&str> = keep.collect();
-        lines.extend(new.iter().map(|(id, _)| id.as_str()));
+        let fresh: BTreeSet<&str> = (new.iter().chain(&crossed))
+            .map(|(id, _)| id.as_str())
+            .collect();
+        lines.extend(fresh);
         std::fs::write(&path, lines.join("\n") + "\n").expect("写欠账名单");
-        println!("新记 {new:#?}\n划掉 {paid:?}");
+        println!("新记 {new:#?}\n跨章 {crossed:#?}\n划掉 {paid:?}");
         return;
     }
     assert!(new.is_empty(), "不合任务质量标准：{new:#?}");
-    // 几条线同时合并时，一边改好、一边还没划掉是常事，只提示，由统筹定期清。
+    // 几条线各写各的，合到一起才会跨章撞车或漏划，不该挡住别人：只提示，由统筹定期清。
+    if !crossed.is_empty() {
+        println!("和别的章节撞车，请改或记进 debt.txt：{crossed:#?}");
+    }
     if !paid.is_empty() {
         println!("已经达标或删掉了，可以从 debt.txt 划掉：{paid:?}");
     }
