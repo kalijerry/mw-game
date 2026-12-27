@@ -137,6 +137,12 @@ const WALLS: &[Shape] = &[
         &[("S", "stone"), ("M", "lime_mortar")],
         ("lined_race", 8),
     ),
+    (
+        "reservoir",
+        &["S S", "S S", "MMM"],
+        &[("S", "stone"), ("M", "lime_mortar")],
+        ("reservoir", 4),
+    ),
 ];
 
 fn bench(id: String, &(_, shape, keys, out): &Shape) -> Value {

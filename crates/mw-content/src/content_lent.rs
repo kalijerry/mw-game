@@ -12,7 +12,8 @@ pub(crate) fn lent_machines(d: &Tier1) -> Result<Vec<MachineDef>, serde_json::Er
     for text in [CHEM1_JSON, SHELL_JSON] {
         let other: Tier1 = serde_json::from_str(text)?;
         out.extend(other.machines.into_iter().filter(|m| {
-            d.fluid_recipes.iter().any(|r| r.station == m.station)
+            // 并行控制器顶的工位（`also`）有流体配方，控制器也要借。
+            (d.fluid_recipes.iter()).any(|r| r.station == m.station || m.also.contains(&r.station))
                 && !d.machines.iter().any(|own| own.station == m.station)
         }));
     }

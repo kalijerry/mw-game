@@ -193,7 +193,7 @@ pub use site_page::add_machine_rows;
 pub use site_page::{
     antimatter_page, bay_page, beam_page, compute_page, contract_page, contract_site_page,
     dock_page, gap_cell, launch_page, lone_page, park_page, piece_page, plant_page, rail_page,
-    SWITCH_OFF, SWITCH_ON,
+    tether_page, SWITCH_OFF, SWITCH_ON,
 };
 #[cfg(feature = "machine")]
 pub use site_page::{depot_page, works_page};
@@ -205,6 +205,8 @@ pub use site_page::{
 pub use site_page::{endgame_page, hot_line_page};
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_core, parse_station_valve, part_page, station_page, SCRAM_ALL};
+#[cfg(all(feature = "machine", feature = "powerplant"))]
+pub use site_page::{radio_antenna_page, radio_console_page, radio_terminal_page, RadioStation};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 #[cfg(feature = "research")]

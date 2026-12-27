@@ -1181,6 +1181,7 @@ dependencies = [
  "mw-content",
  "mw-controller",
  "mw-decay",
+ "mw-endgame",
  "mw-filter",
  "mw-fluidfield",
  "mw-gridstore",
@@ -1210,11 +1211,13 @@ dependencies = [
  "mw-mod-seaport",
  "mw-mod-storage",
  "mw-mod-structure",
+ "mw-mod-tether",
  "mw-mod-utility",
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
  "mw-program",
+ "mw-radio",
  "mw-runtime",
  "mw-save",
  "mw-script",
@@ -1468,6 +1471,7 @@ dependencies = [
  "mw-sandbox",
  "mw-save",
  "mw-thermal",
+ "mw-tolerance",
  "mw-world",
  "serde",
  "serde_json",
@@ -1885,6 +1889,7 @@ dependencies = [
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
+ "mw-radio",
  "mw-runtime",
  "mw-structure",
  "mw-world",
@@ -2031,6 +2036,15 @@ version = "0.2.0"
 dependencies = [
  "mw-runtime",
  "mw-sandbox",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-tether"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-tether",
  "mw-world",
 ]
 
@@ -2189,6 +2203,7 @@ dependencies = [
  "mw-mod-settle",
  "mw-mod-structure",
  "mw-mod-survey",
+ "mw-mod-tether",
  "mw-mod-thermal",
  "mw-mod-utility",
  "mw-mod-vault",
@@ -2196,6 +2211,7 @@ dependencies = [
  "mw-mod-worldext",
  "mw-physics",
  "mw-quest",
+ "mw-radio",
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",
@@ -2367,6 +2383,13 @@ version = "0.2.0"
 dependencies = [
  "mw-rack",
  "mw-world",
+]
+
+[[package]]
+name = "mw-radio"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -2676,6 +2699,10 @@ version = "0.2.0"
 dependencies = [
  "mw-content",
 ]
+
+[[package]]
+name = "mw-tolerance"
+version = "0.2.0"
 
 [[package]]
 name = "mw-trace"

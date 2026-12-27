@@ -67,8 +67,14 @@ impl Bot {
             }
         };
         let (cables, engines) = self.grid(at);
+        let mut at = at;
         if cables.is_empty() {
-            self.wire_up(station, at, depth)?;
+            if self.wire_up(station, at, depth).is_err() {
+                // 旁边摆满了接不上电：拆了换个宽敞处。
+                self.uproot(at, station)?;
+                at = self.set_with_room(station)?;
+                self.wire_up(station, at, depth)?;
+            }
         } else if engines.is_empty() {
             self.add_engine(station, &cables, depth)?;
         }

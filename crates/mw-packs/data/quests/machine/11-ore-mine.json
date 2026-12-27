@@ -1,0 +1,117 @@
+{
+ "chapters": [
+  {
+   "id": "machine:ore_mine",
+   "title": {
+    "zh": "矿井工程",
+    "en": "Mine works"
+   },
+   "group": {
+    "zh": "矿物处理",
+    "en": "Ore processing"
+   },
+   "icon": "backfill",
+   "order": 126
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:mine_charge",
+   "chapter": "machine:ore_mine",
+   "title": {
+    "zh": "爆破开采",
+    "en": "Blast mining"
+   },
+   "desc": {
+    "zh": "采石机身后接一条传送带送爆破药包：快一倍，每挖一块用一包，每四格有一格被炸碎。赶工用。",
+    "en": "Belt charges into the back of a quarry: twice as fast, one charge a block, every fourth cell is lost."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "mining_charge",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sulfur",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:mine_backfill",
+   "chapter": "machine:ore_mine",
+   "title": {
+    "zh": "尾矿回填",
+    "en": "Backfill the stopes"
+   },
+   "desc": {
+    "zh": "尾矿配钢渣渣粒做充填料。传送带送进采石机，它才往 32 层以下挖，只取金属矿，挖掉的地方填成石头。",
+    "en": "Tailings and slag granules make backfill. Fed by belt, a quarry goes below 32 layers, takes only metal ore and fills the gap with stone."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "backfill",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:mine_deep_ore",
+   "chapter": "machine:ore_mine",
+   "title": {
+    "zh": "深层矿",
+    "en": "Deep ore"
+   },
+   "desc": {
+    "zh": "充填段能取到采石机明采挖不到的铅、银和金。",
+    "en": "The filled section reaches the lead, silver and gold the open pit leaves behind."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ore_silver",
+     "count": 16
+    },
+    {
+     "type": "submit",
+     "item": "ore_gold",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:mine_backfill"
+   ]
+  }
+ ]
+}

@@ -7,6 +7,8 @@ use super::balance::PROVISIONAL_PREFIX;
 /// 工时（毫秒）与能耗。
 const TIME_MS: u64 = 4000;
 const ENERGY: u64 = 120;
+/// 压板机按每秒 20 单位耗电。
+const PRESS_ENERGY: u64 = 80;
 
 /// 特种钢的下游配方；缺任何一种料或成品的那条不给。
 pub(super) fn special_steel_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
@@ -27,7 +29,7 @@ pub(super) fn special_steel_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value
             json!({"id": format!("{PROVISIONAL_PREFIX}well_casing_pipeline"), "station": "press",
             "output": {"item": "well_casing", "count": 4},
             "inputs": [{"item": "pipeline_plate", "count": 1}],
-            "time_ms": TIME_MS, "energy": ENERGY}),
+            "time_ms": TIME_MS, "energy": PRESS_ENERGY}),
         );
     }
     out

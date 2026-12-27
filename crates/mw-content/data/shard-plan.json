@@ -1234,6 +1234,7 @@
 "base:anvil",
 "base:earth_race",
 "base:lined_race",
+"base:reservoir",
 "base:overshot_wheel",
 "base:trip_hammer",
 "base:water_mill",
@@ -1276,6 +1277,14 @@
 "material:platinum",
 "material:glass",
 "material:clay"
+],
+"industry-steam-machining": [
+"base:mill_g1",
+"base:mill_g2",
+"base:drill_g1",
+"base:drill_g2",
+"base:grinder_g1",
+"base:grinder_g2"
 ],
 "industry-electric-plating": [
 "base:zinc_bath",
@@ -1680,6 +1689,7 @@
 "industry-ore-later": [
 "base:ore_bauxite",
 "base:ore_fluorite",
+"base:ore_apatite",
 "base:ore_chromium",
 "material:aluminum",
 "material:titanium",

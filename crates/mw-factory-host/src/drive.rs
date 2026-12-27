@@ -55,6 +55,7 @@ impl FactoryState {
         out.extend(self.highbay.apply(world, events));
         out.extend(self.rail.apply(world, events));
         out.extend(self.contracts.apply(&self.industry, world, events));
+        out.extend(self.tether.apply(world, events));
         out.extend(self.works.apply(world, events));
         out.extend(self.launch.apply(world, events));
         self.datacenters.apply(events);
@@ -107,6 +108,7 @@ impl FactoryState {
         self.optics.apply(factory, world, events);
         self.cold.apply(factory, world, events);
         self.park.apply(world, events);
+        self.radio.apply(factory, world, events);
         self.standoff.apply(factory, world, events);
     }
 
@@ -188,9 +190,11 @@ impl FactoryState {
         self.highbay.sync_loads(&mut self.industry.shop.factory);
         self.rail.sync_loads(&mut self.industry.shop.factory);
         self.contracts.sync_loads(&mut self.industry.shop.factory);
+        self.tether.sync_loads(&mut self.industry.shop.factory);
         self.works.sync_loads(&mut self.industry.shop.factory);
         self.launch.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
+        self.prime_antimatter_uses();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
         // 抽水机开工时账本自己结到那一刻；这里只把剩下的时间补齐。
         if let Some(wells) = &self.industry.wells {
@@ -203,6 +207,8 @@ impl FactoryState {
         self.highbay.advance(&mut self.industry, dt_ms);
         self.rail.advance(&mut self.industry, dt_ms);
         self.contracts.advance(&mut self.industry, dt_ms);
+        self.tether
+            .advance(&mut self.industry, &mut self.launch, dt_ms);
         self.works.settle_power();
         self.launch.advance(&mut self.industry, dt_ms);
         self.drain_compute();

@@ -10,6 +10,7 @@ use serde_json::Value;
 
 mod catalytic_items;
 mod electric_items;
+mod machining;
 mod motor;
 mod photonic;
 mod plating;
@@ -55,6 +56,7 @@ pub(super) fn push_extra_items(
         .chain(super::workbench::coke_recipes::item_rows())
         .chain(super::lab_recipes::sample_item_rows())
         .chain(super::ore_recipes::selective_item_rows())
+        .chain(super::mine_recipes::item_rows())
         .chain(superalloy::superalloy_item_rows())
         .chain(photonic::photonic_item_rows())
         .chain(super::superheavy_recipes::item_rows())

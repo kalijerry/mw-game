@@ -13,6 +13,7 @@ use crate::{FactoryState, Industry};
 
 mod rockets;
 mod station;
+pub(crate) use rockets::launch_work;
 use rockets::models;
 
 /// 发射场的四种方块。
@@ -107,6 +108,11 @@ impl Launch {
         let view = self.site.view(pos);
         let busy = |v: SiteView| matches!(v.state.phase, Phase::Fuel { .. } | Phase::Count { .. });
         Some(view.is_some_and(busy))
+    }
+
+    /// 升降机把货送到轨道站。
+    pub(crate) fn supply(&mut self, cargo: mw_mod_launch::Cargo) -> bool {
+        self.site.supply(cargo)
     }
 
     pub(crate) fn save(&self) -> Vec<u8> {

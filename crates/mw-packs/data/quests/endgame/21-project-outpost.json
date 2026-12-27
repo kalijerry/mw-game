@@ -1,0 +1,598 @@
+{
+ "chapters": [
+  {
+   "id": "endgame:outpost",
+   "title": {
+    "zh": "外域前哨",
+    "en": "Outposts"
+   },
+   "group": {
+    "zh": "超越",
+    "en": "Beyond"
+   },
+   "icon": "outpost_console",
+   "order": 89
+  }
+ ],
+ "quests": [
+  {
+   "id": "endgame:op_console",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "立一座前哨",
+    "en": "Found an outpost"
+   },
+   "desc": {
+    "zh": "在外域摆下前哨控制台，上方用方块围成不漏的小间，站在里面不耗防护额度。",
+    "en": "Set an outpost console in an outer region and seal a room above it; inside, the quota does not drain."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "outpost_console"
+    },
+    {
+     "type": "place",
+     "block": "outpost_console"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_solar",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "先有电",
+    "en": "Power first"
+   },
+   "desc": {
+    "zh": "每块日照板供三十二电。电不够时排在后面的设备先停。",
+    "en": "Each sun panel gives 32 power. When short, later units stop first."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "endgame:op_console"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "outpost_solar",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_thermal",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "挡住冷热",
+    "en": "Hold the temperature"
+   },
+   "desc": {
+    "zh": "外域每秒把舱里的温度往外推，温控机拉回来。",
+    "en": "Each region pushes the temperature away; the thermal unit pulls it back."
+   },
+   "pos": [
+    2,
+    -1
+   ],
+   "requires": [
+    "endgame:op_solar"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "outpost_thermal"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_scrubber",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "把呼出的气除掉",
+    "en": "Scrub the air"
+   },
+   "desc": {
+    "zh": "二氧化碳堆满就得撤。除碳机把它变回水和碳。",
+    "en": "A full tank of carbon dioxide forces you out. The scrubber turns it into water and carbon."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "endgame:op_solar"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "outpost_scrubber"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_oxygen",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "自己造氧",
+    "en": "Make your own oxygen"
+   },
+   "desc": {
+    "zh": "出厂带的氧会用完。制氧机在氧少时拆水补上。",
+    "en": "The starting oxygen runs out. This unit splits water when oxygen is low."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "endgame:op_solar"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "outpost_electrolyzer"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_recycle",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "灰水回收",
+    "en": "Recycle grey water"
+   },
+   "desc": {
+    "zh": "喝掉的水变成灰水，回收机把大部分变回净水，剩下浓盐水。",
+    "en": "Drunk water turns grey. The recycler returns most of it and leaves brine."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "endgame:op_oxygen"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "outpost_recycler"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t2",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_brine",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "蒸干盐水",
+    "en": "Dry the brine"
+   },
+   "desc": {
+    "zh": "浓盐水蒸干再拿回一份水，回路才少漏。",
+    "en": "Drying the brine recovers the last water and tightens the loop."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "endgame:op_recycle"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "outpost_brine_dryer"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stone",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_grow",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "种植舱",
+    "en": "Grow bay"
+   },
+   "desc": {
+    "zh": "种植舱吃二氧化碳和水，吐出氧、灰水和口粮。",
+    "en": "The grow bay eats carbon dioxide and water and gives oxygen, grey water and food."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "endgame:op_scrubber",
+    "endgame:op_oxygen"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "outpost_grow_bay"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "dirt",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_loop",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "闭环住下",
+    "en": "Close the loop"
+   },
+   "desc": {
+    "zh": "十六块日照板够好几套设备同时开，富余的电让一座站能加种植舱扩产。",
+    "en": "Sixteen panels run several sets at once, leaving room to add grow bays."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "endgame:op_grow",
+    "endgame:op_brine",
+    "endgame:op_thermal"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "outpost_solar",
+     "count": 16
+    },
+    {
+     "type": "place",
+     "block": "outpost_grow_bay",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_ice",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "就地化冰",
+    "en": "Melt local ice"
+   },
+   "desc": {
+    "zh": "化冰机坐在风化层、真空尘或浮礁冻土上才出水，不种植的站靠它。",
+    "en": "The ice melter gives water only on regolith, vacuum dust or reef frost soil."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "endgame:op_console"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "outpost_ice_melter"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_coal",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "除下的碳当燃料",
+    "en": "Carbon as fuel"
+   },
+   "desc": {
+    "zh": "右键控制台取出除下的碳压成的煤。煤能烧返航的航段，不用从家里带。",
+    "en": "Right-click the console for coal pressed from scrubbed carbon; it fuels the way home."
+   },
+   "pos": [
+    3,
+    -1
+   ],
+   "requires": [
+    "endgame:op_scrubber"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "coal",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "oxidizer",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_near_food",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "近外域的收成",
+    "en": "Near region harvest"
+   },
+   "desc": {
+    "zh": "近外域和深外域的种植舱出浆果干，控制台里取。",
+    "en": "Near and deep grow bays yield dried berries, taken at the console."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "endgame:op_grow"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "dried_berry",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "suit_recharge_pack",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_far_food",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "远外域另立一站",
+    "en": "A second site"
+   },
+   "desc": {
+    "zh": "远外域和浮礁的种植舱出菇干。想要两样，就得在两处各立一座站。",
+    "en": "Far and reef grow bays yield dried mushrooms, so both crops need two outposts."
+   },
+   "pos": [
+    5,
+    -1
+   ],
+   "requires": [
+    "endgame:op_near_food"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "dried_mushroom",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "suit_recharge_pack",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_trade",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "两站互供",
+    "en": "Two sites supply each other"
+   },
+   "desc": {
+    "zh": "两处的干货合起来交一批，可以反复做。",
+    "en": "Hand in both crops together, again and again."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "endgame:op_far_food",
+    "endgame:op_near_food"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "dried_berry",
+     "count": 32
+    },
+    {
+     "type": "submit",
+     "item": "dried_mushroom",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fuel_cell",
+     "count": 4
+    },
+    {
+     "type": "xp",
+     "amount": 30
+    }
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "endgame:op_port",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "回程带货",
+    "en": "Carry cargo home"
+   },
+   "desc": {
+    "zh": "在站旁立货运发射台和钻机，矿舱按班发回本土的起航台，去一趟不再空手回。",
+    "en": "Set a cargo port and drills by the site; ore pods fly home on schedule."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "endgame:op_loop"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "voyage_cargo_console"
+    },
+    {
+     "type": "place",
+     "block": "voyage_drill",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_windows",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "按班备燃料",
+    "en": "Fuel for each window"
+   },
+   "desc": {
+    "zh": "发射台每十分钟发一舱，燃料从起航台旁的箱子扣，付不出这一班就不发。提前装好燃料支。",
+    "en": "A pod leaves every ten minutes and draws fuel from the chest at home; no fuel, no launch."
+   },
+   "pos": [
+    7,
+    1
+   ],
+   "requires": [
+    "endgame:op_port"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "fuel_cell",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "oxidizer",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:op_payload",
+   "chapter": "endgame:outpost",
+   "title": {
+    "zh": "一舱多装",
+    "en": "More per pod"
+   },
+   "desc": {
+    "zh": "装舱时有货舱内衬就多装一半，燃料不另算。",
+    "en": "With a liner a pod carries half as much again for the same fuel."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "endgame:op_windows"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cargo_liner",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fuel_cell",
+     "count": 8
+    }
+   ]
+  },
+  {"id": "endgame:op_backhaul", "chapter": "endgame:outpost", "title": {"zh": "空舱不空回", "en": "Backhaul"}, "desc": {"zh": "货舱到家后飞回外域，顺路捎走起航台旁箱子里的冰，化进前哨的水箱。", "en": "A landed pod flies back and takes ice from the home chest into the outpost water tank."}, "pos": [9, 1], "requires": ["endgame:op_payload"], "tasks": [{"type": "signal", "key": "voyage:ice_supplied", "count": 32}], "rewards": [{"type": "item", "item": "coke", "count": 24}]},
+  {"id": "endgame:op_openloop", "chapter": "endgame:outpost", "title": {"zh": "开环补给线", "en": "Open loop line"}, "desc": {"zh": "不建化冰机也能住下去：让货运线累计运去五舱量的冰，省下设备和电，换本土备冰。", "en": "Skip the ice melter and ship ice instead: less gear and power out there, more stocking at home."}, "pos": [10, 1], "requires": ["endgame:op_backhaul"], "tasks": [{"type": "signal", "key": "voyage:ice_supplied", "count": 320}], "rewards": [{"type": "item", "item": "cargo_liner", "count": 4}]}
+ ]
+}
