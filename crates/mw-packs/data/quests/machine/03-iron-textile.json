@@ -717,6 +717,72 @@
      "count": 6
     }
    ]
+  },
+  {
+   "id": "machine:tx_twill",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "斜纹耐磨",
+    "en": "Hard-wearing twill"
+   },
+   "desc": {
+    "zh": "装配机把粗纬细经交成斜纹布，可以直接打铺盖。",
+    "en": "Cross coarse weft with fine warp in the assembler; twill makes a bedroll without felt."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "machine:tx_spin"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "twill_cloth",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "yarn",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_rag",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "废布回浆",
+    "en": "Rags to pulp"
+   },
+   "desc": {
+    "zh": "用旧的滤布和剩布进破碎机打成浆，再晾成纸。",
+    "en": "Crush spent filter cloth or spare cloth back into pulp for paper."
+   },
+   "pos": [
+    5,
+    3
+   ],
+   "requires": [
+    "machine:tx_filter"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:wood_pulp",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "paper",
+     "count": 16
+    }
+   ]
   }
  ]
 }
