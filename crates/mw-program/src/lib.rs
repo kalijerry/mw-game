@@ -15,7 +15,7 @@ mod token;
 
 pub use check::validate;
 pub use luau::to_luau;
-pub use recognize::from_luau;
+pub use recognize::{from_luau, from_saved_luau, validate_for_save};
 pub use sentence::parse_sentence;
 pub use text::print_sentence;
 

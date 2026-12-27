@@ -149,3 +149,25 @@ fn the_controller_survives_saving_and_goes_away_with_its_block() {
     assert!(!other.state.industry.configurable(BRAIN, PROGRAM));
     assert!(!site.state.industry.configurable(TARGET, PROGRAM));
 }
+
+#[test]
+fn expanded_save_reloads_but_cannot_bypass_the_command_limit() {
+    let mut site = programmed();
+    let filler = format!("move(\"{}铜\",\"{}\")", "a".repeat(23), "b".repeat(24)).repeat(63);
+    let source = format!("every(1,function()move(\"原料\",\"料仓\",{{batch=3}}){filler}end)");
+    assert!(source.len() <= mw_program::MAX_TEXT);
+    site.configure(&format!("ctl:program:{source}"));
+    let echo = site.state.industry.config_of(BRAIN);
+    assert!(echo[0].len() > "ctl:program:".len() + mw_program::MAX_TEXT);
+    assert!(site.state.industry.configure(BRAIN, &echo[0]).is_err());
+    assert_eq!(site.state.industry.config_of(BRAIN), echo);
+
+    site.run(500);
+    let mut mem = Mem::default();
+    site.state.industry.save_transit(&mut mem).unwrap();
+    let mut other = programmed();
+    other.state.industry.load_transit(&mut mem).unwrap();
+    assert_eq!(other.state.industry.config_of(BRAIN)[0], echo[0]);
+    other.run(500);
+    assert_eq!((other.count(SOURCE), other.count(TARGET)), (17, 3));
+}

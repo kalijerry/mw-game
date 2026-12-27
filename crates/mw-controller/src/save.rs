@@ -68,12 +68,9 @@ impl Controller {
         if r.array::<1>()?[0] != VERSION {
             return Err("控制器存档版本不认识".into());
         }
-        let program = mw_program::from_luau(r.text()?)
-            .map_err(|e| e.to_string())?
-            .program;
+        let program = mw_program::from_saved_luau(r.text()?).map_err(|e| e.to_string())?;
         let mut out = Self::default();
-        out.set_program(program, select)
-            .map_err(|e| e.to_string())?;
+        out.install(program, select);
         out.clock = r.u64()?;
         for at in &mut out.due {
             *at = r.u64()?;
