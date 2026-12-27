@@ -85,7 +85,7 @@
 
 | 循环 | 起点 | 步骤涉及的 id | 产出与反馈 | 解锁档位 |
 | --- | --- | --- | --- | --- |
-| 无电研磨 | 手里有矿石，还没通电 | grindstone、ore_<矿石>、powder_<材料>、fines_<材料>、furnace、hammer | 磨盘右键一次碎一件，产出粉与碎粉，损耗以碎粉返还，粉进炉出锭，不需要任何电力，是首件路线里第一台“机器” | t0 |
+| 无电研磨 | 手里有矿石，还没通电 | grindstone、ore_<矿石>、powder_<材料>、fines_<材料>、furnace、hammer | 手持原料右键砂轮，一次磨一件，无需电力。暂定每块可磨的矿石出 1 份粉和 1 份碎粉，每锭出 1 份粉。按扣料后的背包空间试放，放不下全部产物就保留原料。粉进炉出锭（#5057） | t0 |
 | 离心与混合 | 一批混合粉或一桶溶液 | centrifuge_t1…t4、mixer_t1…t4、tailings、solvent、powder_<材料>、separator_t3 | 混合机按声明比例调出浆料与溶液，离心机按声明比例拆回组分，微份守恒；选矿族与化工族把两者作为换模工艺，不必单独建机 | t1–t4 |
 | 空分与保护气 | 高温配方想少耗炉衬 | air_separator_t2、nitrogen、oxygen、smelter_controller_t1、port_fluid_in_t1、coolant | 空分机取环境空气得氮与氧，氮通入冶炼炉后同层炉衬多支撑 5 批，氧可排空（单列损耗），不需要取气管；输出口满则空分机停 | t2–t4 |
 | 蒸馏水 | 水泵里的普通水 | water_pump_t1、water、still_t1、distilled_water、cooler_t2、wafer_stepper_t5、server_room_controller_t2 | 小型蒸馏釜把水去杂，1,000 毫升水得 900 毫升蒸馏水，其余蒸发并在订单里单列；冷却回路、机房与洁净车间的配方要求蒸馏水，普通水不行 | t1–t4 |
