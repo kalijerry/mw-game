@@ -1619,6 +1619,82 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:cer_ball_blank",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_ball_brown",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_ball_green",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_bearing",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_insert",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_ring_blank",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_ring_brown",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_ring_green",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_scrap",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_seal_ring",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_sheet_blank",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sheet_brown",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sheet_green",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sic_granule",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_sic_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_sin_granule",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_sin_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_zr_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_zr_slurry",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:ceramic_green",
       "texture": "item/plate"
     },
@@ -3235,6 +3311,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cylinder_liner",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:data_card",
       "texture": "item/circuit"
     },
@@ -3425,6 +3505,10 @@
     {
       "key": "base:detector_t3",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:diamond_grit",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:diode_chip",
@@ -5303,6 +5387,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:ground_piston",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:guide_book",
       "texture": "item/parcel"
     },
@@ -6271,6 +6359,10 @@
       "texture": "item/limestone"
     },
     {
+      "key": "base:limit_gauge",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:liner_t1",
       "texture": "item/parcel"
     },
@@ -6573,6 +6665,10 @@
     {
       "key": "base:mat_tungsten",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:matched_piston",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:mature_tissue",
@@ -7937,6 +8033,10 @@
     {
       "key": "base:pipeline_slab",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:piston_blank",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:plane_untested",

@@ -57,6 +57,8 @@ pub struct Cell {
     pub watertight: bool,
     /// 部件。
     pub part: Part,
+    /// 比同样一格钢板省下的质量；普通方块是零。见 [`crate::draw_factor`]。
+    pub saved: f32,
 }
 
 impl Cell {
@@ -86,7 +88,19 @@ impl Cell {
             drag_coeff,
             watertight,
             part,
+            saved: 0.0,
         }
+    }
+
+    /// 记成轻蒙皮：比钢板轻出来的那部分记作省下的质量。
+    #[must_use]
+    pub const fn lightweight(mut self) -> Self {
+        self.saved = if self.mass < crate::STEEL_MASS {
+            crate::STEEL_MASS - self.mass
+        } else {
+            0.0
+        };
+        self
     }
 
     /// 设置外形体积分数（`0.0..=1.0`）、阻力系数与水密性。

@@ -80,6 +80,7 @@ mod plants;
 mod pour;
 mod power_view;
 mod priority_use;
+mod process;
 mod pump_drive;
 mod pumped_store;
 mod radio_host;
@@ -190,7 +191,7 @@ pub use mw_mod_factory::{
 pub use mw_mod_factory::{parse_rail, RailSetting};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
-pub use mw_mod_plant::{HallView, PortKind as PlantPort};
+pub use mw_mod_plant::{BenchView, HallView, PortKind as PlantPort};
 pub use mw_mod_quantum::QuantumDone;
 pub use mw_mod_rail::{
     Loco, Stall as RailStall, StationView, TrainMark, Wagon, MAX_LINE, MAX_SLOT,

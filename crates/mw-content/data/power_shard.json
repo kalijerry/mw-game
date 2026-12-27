@@ -537,7 +537,10 @@
     {"block": "base:rectifier_si", "kind": "rectifier_silicon"},
     {"block": "base:rectifier_sic", "kind": "rectifier_carbide"},
     {"block": "base:frequency_drive", "kind": "drive"},
-    {"block": "base:harmonic_filter", "kind": "filter"}
+    {"block": "base:harmonic_filter", "kind": "filter"},
+    {"block": "base:air_radiator", "kind": "cooler_air"},
+    {"block": "base:water_cooler", "kind": "cooler_water"},
+    {"block": "base:fluid_pipe", "kind": "coolant_pipe"}
   ],
   "bus": [
     {"block": "base:dc_line", "kind": "direct", "capacity": 30000},

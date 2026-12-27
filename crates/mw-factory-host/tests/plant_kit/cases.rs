@@ -31,7 +31,7 @@ pub const CHIP: Case = Case {
         ("distilled_water", 1_200),
         ("oxygen", 200),
     ],
-    made: ("chip_g2", 64),
+    made: ("chip_g2", 56),
     ms: 240_000,
 };
 
@@ -186,5 +186,15 @@ pub const ROCKET: Case = Case {
     ],
     fluids: &[("fuel_oil", 500), ("oxygen", 2_000), ("hydrogen", 500)],
     made: ("rocket_sounding", 1),
+    ms: 180_000,
+};
+
+/// 32 沤制纤维梳出 40 条子，纺 50 细纱，并出 54 线（余 2），织 30 帆布（余 6）。
+/// 宽幅机 96 粗纱出 28 匹布，漂白机漂三批 24 匹（余 4），用灰 6、水 1500。
+pub const TEXTILE: Case = Case {
+    print: "textile_shop",
+    goods: &[("retted_fiber", 32), ("yarn", 96), ("ash_plant", 6)],
+    fluids: &[("water", 1_500)],
+    made: ("canvas", 30),
     ms: 180_000,
 };

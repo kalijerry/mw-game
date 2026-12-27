@@ -55,6 +55,8 @@ given! {
     "turbine_rotor_superalloy_worn" Plant "turbine"; "turbine_rotor_blisk_worn" Plant "turbine";
     "welded_member" Plant "welding"; "sound_plate" Plant "welding"; "pressure_weld" Plant "welding";
     "sound_pipe" Plant "welding";
+    "cer_bearing" Plant "ceramic"; "cer_seal_ring" Plant "ceramic"; "cer_insert" Plant "ceramic";
+    "cer_scrap" Plant "ceramic"; "diamond_grit" Plant "ceramic";
     "am_injector" Plant "additive"; "am_exchanger" Plant "additive"; "am_joint_shell" Plant "additive";
     "ion_spent" Plant "plant";
     "fines_silicon" Plant "wafer_fab";

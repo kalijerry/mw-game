@@ -41,6 +41,7 @@ impl Content {
             warmups: vec![],
             flushes: vec![],
             standoffs: vec![],
+            heat_links: vec![],
             bulks: vec![],
             world_inputs: vec![],
             controlled: vec![],
@@ -157,6 +158,7 @@ impl Content {
             out.lines.load(&m.station, id);
             let mut flush = std::collections::BTreeMap::new();
             let mut standoff = std::collections::BTreeSet::new();
+            let mut heat = std::collections::BTreeSet::new();
             let mut list = machine_recipes(recipes, &m.station, m.tier)?;
             for extra in &m.also {
                 list.extend(machine_recipes(recipes, extra, m.tier)?);
@@ -181,6 +183,9 @@ impl Content {
                 }
                 if r.standoff {
                     standoff.insert(fluid_base + n as u32);
+                }
+                if r.heat_linked {
+                    heat.insert(fluid_base + n as u32);
                 }
                 list.push(Recipe {
                     id: fluid_base + n as u32,
@@ -211,6 +216,9 @@ impl Content {
             }
             if !standoff.is_empty() {
                 out.standoffs.push((id, standoff));
+            }
+            if !heat.is_empty() {
+                out.heat_links.push((id, heat));
             }
             out.recipes.insert(id, list);
         }

@@ -63,6 +63,8 @@ impl Controls {
 pub(crate) struct Works {
     pub propulsors: Propulsors,
     pub aero: AeroSurfaceSet,
+    /// 轻蒙皮一共比钢板省下多少质量。
+    pub saved: f32,
 }
 
 impl Works {
@@ -70,6 +72,7 @@ impl Works {
         Self {
             propulsors: Propulsors::read(grid, center),
             aero: AeroSurfaceSet::read(grid, center),
+            saved: grid.saved(),
         }
     }
 

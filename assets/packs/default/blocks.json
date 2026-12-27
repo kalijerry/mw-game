@@ -109,6 +109,16 @@
       "model": "faces",
       "rig": "air_prop_mill"
     },
+    "base:air_radiator": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
     "base:air_riveter_t4": {
       "emission": 0.35,
       "faces": {
@@ -8642,6 +8652,270 @@
       },
       "model": "faces",
       "rig": "decanter"
+    },
+    "base:cer_carbide_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_amber",
+        "side": "tech_hull_control_flame_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_carbide_furnace"
+    },
+    "base:cer_caster": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_press_amber",
+        "side": "tech_hull_control_press_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_caster"
+    },
+    "base:cer_crusher": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_amber",
+        "side": "tech_hull_control_coil_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_crusher"
+    },
+    "base:cer_debind_ball": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_teal",
+        "side": "tech_hull_control_flame_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_debind_ball"
+    },
+    "base:cer_debind_ball_fast": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_teal",
+        "side": "tech_hull_control_flame_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_debind_ball_fast"
+    },
+    "base:cer_debind_ring": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_teal",
+        "side": "tech_hull_control_flame_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_debind_ring"
+    },
+    "base:cer_debind_sheet": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_teal",
+        "side": "tech_hull_control_flame_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_debind_sheet"
+    },
+    "base:cer_diamond_press": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_press_amber",
+        "side": "tech_hull_control_press_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_diamond_press"
+    },
+    "base:cer_dust_hood": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_drop_steel",
+        "side": "tech_hull_port_drop_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_dust_hood"
+    },
+    "base:cer_grind_ball": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_saw_teal",
+        "side": "tech_hull_machine_saw_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_grind_ball"
+    },
+    "base:cer_grind_ball_lean": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_saw_teal",
+        "side": "tech_hull_machine_saw_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_grind_ball_lean"
+    },
+    "base:cer_grind_insert": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_saw_teal",
+        "side": "tech_hull_machine_saw_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_grind_insert"
+    },
+    "base:cer_grind_ring": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_saw_teal",
+        "side": "tech_hull_machine_saw_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_grind_ring"
+    },
+    "base:cer_mill_sic": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_amber",
+        "side": "tech_hull_control_coil_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_mill_sic"
+    },
+    "base:cer_mill_sin": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_amber",
+        "side": "tech_hull_control_coil_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_mill_sin"
+    },
+    "base:cer_mill_zr": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_amber",
+        "side": "tech_hull_control_coil_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_mill_zr"
+    },
+    "base:cer_nitrider": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_amber",
+        "side": "tech_hull_control_flame_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_nitrider"
+    },
+    "base:cer_press_dry": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_press_amber",
+        "side": "tech_hull_control_press_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_press_dry"
+    },
+    "base:cer_press_iso": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_press_amber",
+        "side": "tech_hull_control_press_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_press_iso"
+    },
+    "base:cer_sinter_gas": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_steel",
+        "side": "tech_hull_control_flame_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_sinter_gas"
+    },
+    "base:cer_sinter_hot": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_steel",
+        "side": "tech_hull_control_flame_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_sinter_hot"
+    },
+    "base:cer_sinter_ring": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_steel",
+        "side": "tech_hull_control_flame_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_sinter_ring"
+    },
+    "base:cer_sinter_sheet": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_steel",
+        "side": "tech_hull_control_flame_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_sinter_sheet"
+    },
+    "base:cer_zirconia_reactor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_amber",
+        "side": "tech_hull_control_flame_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_zirconia_reactor"
     },
     "base:ceramic_tile": {
       "faces": {
@@ -27888,6 +28162,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_ceramic": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_amber",
+        "side": "tech_hull_machine_chip_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_composite": {
       "emission": 0.35,
       "faces": {
@@ -28044,6 +28328,16 @@
         "down": "tech_hull_top",
         "front": "tech_hull_machine_heat_copper",
         "side": "tech_hull_machine_heat_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_textile": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_amber",
+        "side": "tech_hull_machine_chip_amber",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -51375,6 +51669,72 @@
       "model": "faces",
       "rig": "tether_anchor_t6"
     },
+    "base:textile_bleach_vat_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "textile_bleach_vat"
+    },
+    "base:textile_card_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "textile_card"
+    },
+    "base:textile_doubler_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "textile_doubler"
+    },
+    "base:textile_frame_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "textile_frame"
+    },
+    "base:textile_loom_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "textile_loom"
+    },
+    "base:textile_wide_loom_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "textile_wide_loom"
+    },
     "base:thermal_pile": {
       "emission": 0.35,
       "faces": {
@@ -55601,6 +55961,27 @@
         ]
       }
     },
+    "base:vehicle_hull_aluminum": {
+      "faces": {
+        "all": "vehicle_hull_aluminum"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:vehicle_hull_composite": {
+      "faces": {
+        "all": "vehicle_hull_composite"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:vehicle_hull_titanium": {
+      "faces": {
+        "all": "vehicle_hull_titanium"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
     "base:vehicle_motor": {
       "faces": {
         "down": "vehicle_motor_side",
@@ -56426,6 +56807,16 @@
       },
       "model": "faces",
       "rig": "water_aerator"
+    },
+    "base:water_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_tank_teal",
+        "side": "tech_pearl_machine_tank_teal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
     },
     "base:water_evaporator_t4": {
       "emission": 0.35,
