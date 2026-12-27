@@ -11,7 +11,9 @@ pub fn validate(source: &str) -> Result<(), String> {
     let capabilities = naga::valid::Capabilities::default()
         | naga::valid::Capabilities::SHADER_FLOAT16_IN_FLOAT32
         // 冰和玻璃按颜色透光；不支持的显卡另有一份写法，也在清单里。
-        | naga::valid::Capabilities::DUAL_SOURCE_BLENDING;
+        | naga::valid::Capabilities::DUAL_SOURCE_BLENDING
+        // 远景先比深度再追踪；不支持的显卡同样另有一份写法。
+        | naga::valid::Capabilities::EARLY_DEPTH_TEST;
     naga::valid::Validator::new(flags, capabilities)
         .validate(&module)
         .map_err(|e| e.emit_to_string(source))?;
