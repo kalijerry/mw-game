@@ -148,6 +148,8 @@ const SIGNALS: &[&str] = &[
     "rail:meet",
     "rail:busy",
     "rail:express",
+    "rail:split",
+    "rail:demand",
     "rail:trip/steam",
     "rail:trip/diesel",
     "rail:trip/electric",

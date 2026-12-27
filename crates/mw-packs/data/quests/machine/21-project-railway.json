@@ -1447,6 +1447,72 @@
    ]
   },
   {
+   "id": "machine:rail_split",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "一站发两地",
+    "en": "One yard, two ends"
+   },
+   "desc": {
+    "zh": "同一个线路号放两座目的地车站，一列车轮流给两头送货。",
+    "en": "Give two destinations the same line number and one train serves them in turn."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "requires": [
+    "machine:rail_blocks"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:split",
+     "count": 6
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rail_station",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_demand",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "缺多少补多少",
+    "en": "Keep it stocked"
+   },
+   "desc": {
+    "zh": "给目的地设缺货量，够了就不再发车，省下来的燃料和线路留给别处。",
+    "en": "Set how much a destination should hold; trains stop coming once it has enough."
+   },
+   "pos": [
+    8,
+    3
+   ],
+   "requires": [
+    "machine:rail_split"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:demand",
+     "count": 5
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear_brass",
+     "count": 12
+    }
+   ]
+  },
+  {
    "id": "machine:rail_mixed",
    "chapter": "machine:rail_load",
    "title": {
