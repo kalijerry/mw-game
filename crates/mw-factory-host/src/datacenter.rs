@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use mw_mod_datacenter::{DataSite, Halls, Tally};
+use mw_mod_datacenter::{DataSite, Halls, Model, Tally};
 use mw_mod_plant::Stall;
 use mw_world::{BlockPos, BlockRegistry, WorldEvent};
 
@@ -14,6 +14,9 @@ const RACK: &str = "dc_rack_t6";
 const OPTICAL: &str = "dc_rack_optical";
 /// 调度机柜：算力少、订单调度路数多。
 const SCHED: &str = "dc_rack_sched";
+/// 加速型和风冷机柜。
+const ACCEL: &str = "dc_rack_accel";
+const AIR: &str = "dc_rack_air";
 /// 预测维护机柜算普通机柜，只是服务器在上面服役得更久（见数据中心的工序表）。
 const PREDICTIVE: &str = "dc_rack_predictive";
 
@@ -26,7 +29,10 @@ pub(crate) struct DataCenters(DataSite);
 impl DataCenters {
     pub(crate) fn new(blocks: &dyn BlockRegistry) -> Self {
         let site = DataSite::new(blocks, SWITCH, RACK, OPTICAL);
-        Self(site.also_rack(blocks, PREDICTIVE).also_sched(blocks, SCHED))
+        let site = site.also_rack(blocks, PREDICTIVE);
+        let site = site.also_model(blocks, SCHED, Model::Sched);
+        let site = site.also_model(blocks, ACCEL, Model::Accel);
+        Self(site.also_model(blocks, AIR, Model::Air))
     }
 
     pub(crate) fn apply(&mut self, events: &[WorldEvent]) {

@@ -14,6 +14,9 @@
   {"key": "braze_cold_plate", "station": "coldplate_furnace", "items": [["copper_plate", 2], ["tube_copper", 2]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["cold_plate", 1]], "time_ms": 24000, "energy": 480},
   {"key": "build_mainboard", "station": "mainboard_line", "items": [["mlb_8", 1], ["ic_g2", 4], ["control_board_t5", 1], ["smd_cap", 4]], "inputs": [], "outputs": [], "item_outputs": [["server_mainboard", 1]], "time_ms": 24000, "energy": 480}
 ,
+  {"key": "press_mlb_12", "station": "board_press", "items": [["mlb_8", 1], ["mlb_4", 1], ["prepreg_glass", 4]], "inputs": [], "outputs": [], "item_outputs": [["mlb_12", 1]], "time_ms": 32000, "energy": 640},
+  {"key": "build_accel_mainboard", "station": "mainboard_line", "items": [["mlb_12", 1], ["ic_g2", 8], ["control_board_t5", 1], ["smd_cap", 8]], "inputs": [], "outputs": [], "item_outputs": [["accel_mainboard", 1]], "time_ms": 32000, "energy": 640},
+  {"key": "stamp_heatsink_fin", "station": "coldplate_furnace", "items": [["plate_aluminum", 2]], "inputs": [], "outputs": [], "item_outputs": [["heatsink_fin", 2]], "time_ms": 8000, "energy": 160},
   {"key": "rework_server", "station": "mainboard_line", "items": [["server_reject", 1], ["memory_stick", 1]], "inputs": [], "outputs": [], "item_outputs": [["server_bare", 1]], "time_ms": 16000, "energy": 320},
   {"key": "strip_server_reject", "station": "dimm_line", "items": [["server_reject", 1]], "inputs": [], "outputs": [], "item_outputs": [["ic_g2", 4], ["copper_plate", 2]], "time_ms": 16000, "energy": 320}
  ]
