@@ -151,3 +151,48 @@ fn a_watched_chunk_is_retried_while_the_old_queue_is_still_draining() {
     let events = s.drain_diag_events();
     assert!(events.contains(&StreamDiagEvent::Stage(HIGH, StreamChunkStage::Requested)));
 }
+
+#[test]
+fn clearing_the_scene_at_once_matches_revoking_one_by_one() {
+    let filled = || {
+        let mut s = sky(8, 2);
+        for x in -2..3 {
+            s.insert_remote(HIGH.offset([x, 0, 0]), Chunk::filled(BlockId(1)));
+        }
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while !s.draws(HIGH.offset([2, 0, 0])) && std::time::Instant::now() < deadline {
+            s.update(HIGH.origin());
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        let _ = s.drain_diag_events();
+        s
+    };
+    let (mut each, mut all) = (filled(), filled());
+    let loaded: Vec<_> = each.world().loaded().collect();
+    loaded.iter().for_each(|&pos| each.revoke(pos));
+    all.revoke_all();
+    let left = |s: &mut ChunkStreamer| {
+        let mut gone = s.take_revoked();
+        gone.sort_unstable();
+        (gone, s.world().loaded_count(), s.is_chunk_meshed(HIGH))
+    };
+    let want = left(&mut each);
+    assert!(!want.0.is_empty());
+    assert_eq!(left(&mut all), want);
+
+    // 清空后同一处还能重新要来、重新画。
+    let _ = all.drain_diag_events();
+    let asked = StreamDiagEvent::Stage(HIGH, StreamChunkStage::Requested);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !all.drain_diag_events().contains(&asked) {
+        assert!(std::time::Instant::now() < deadline, "没有重新请求");
+        all.update(HIGH.origin());
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    all.insert_remote(HIGH, Chunk::filled(BlockId(1)));
+    while !all.draws(HIGH) {
+        assert!(std::time::Instant::now() < deadline, "没有重新画出来");
+        all.update(HIGH.origin());
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
