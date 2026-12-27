@@ -10,6 +10,7 @@ mod control_recipes;
 mod converter_recipes;
 mod defense_recipes;
 mod farm_module_recipes;
+mod field_gear;
 mod fixture_recipes;
 mod flower_recipes;
 mod life_recipes;
@@ -39,6 +40,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         control_recipes::control_recipes(exists),
         rotor_recipes::rotor_recipes(exists),
         relic_recipes::relic_recipes(exists),
+        field_gear::recipes(exists),
         converter_recipes::converter_recipes(exists),
         fixture_recipes::fixture_recipes(exists),
         defense_recipes::defense_recipes(exists),

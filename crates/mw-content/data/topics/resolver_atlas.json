@@ -1,0 +1,21 @@
+{
+  "retired": [
+    "blueprint_resolver",
+    "blueprint_star_forge",
+    "blueprint_catalyst_forge",
+    "blueprint_vault",
+    "blueprint_particle_array",
+    "primal_medal",
+    "medal_resolver",
+    "medal_star_forge",
+    "medal_catalyst_forge",
+    "medal_vault",
+    "medal_particle_array",
+    "endgame_manual",
+    "endgame_trophy_low_burn",
+    "endgame_trophy_zero_waste",
+    "endgame_trophy_full_atlas",
+    "endgame_trophy_tower_full",
+    "endgame_trophy_steady_resolve"
+  ]
+}

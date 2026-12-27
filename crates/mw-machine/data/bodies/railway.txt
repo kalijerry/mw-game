@@ -1,0 +1,71 @@
+rail_track 1 1 1
+#
+
+rail_signal 1 1 1
+#
+
+rail_siding 1 1 1
+#
+
+rail_catenary 1 5 1
+#
+
+.
+
+.
+
+.
+
+.
+
+rail_station 1 2 1
+#
+
+#
+
+rail_chute 1 3 1
+#
+
+#
+
+#
+
+rail_tippler 3 3 1
+###
+
+###
+
+###
+
+rail_arm 1 3 1
+#
+
+#
+
+#
+
+rail_cold_dock 2 2 1
+##
+
+##
+
+rail_box_crane 3 4 1
+###
+
+#.#
+
+###
+
+###
+
+rail_gantry 3 3 1
+###
+
+###
+
+###
+
+rail_substation 2 2 1
+##
+
+##

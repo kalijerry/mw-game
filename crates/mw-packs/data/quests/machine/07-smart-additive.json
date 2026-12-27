@@ -1,0 +1,947 @@
+{
+ "chapters": [
+  {
+   "id": "machine:additive_powder",
+   "title": {
+    "zh": "金属粉末",
+    "en": "Metal powder"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "am_fine_ni",
+   "order": 193
+  },
+  {
+   "id": "machine:additive",
+   "title": {
+    "zh": "增材制造",
+    "en": "Additive parts"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "am_joint_shell",
+   "order": 194
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:am_hall",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "开增材车间",
+    "en": "Open the additive hall"
+   },
+   "desc": {
+    "zh": "粉末怕火星：筛粉和掺粉的工位要离雾化塔和热压炉十格开外。",
+    "en": "Powder hates sparks: keep sieves and blenders ten blocks from atomisers and presses."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_additive"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_box",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "放手套箱",
+    "en": "Set up the glovebox"
+   },
+   "desc": {
+    "zh": "敞开的粉要在惰性气体里倒，每台筛分机都得挨着手套箱。",
+    "en": "Open powder is handled under inert gas, so every sieve needs a glovebox beside it."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:am_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_inert_station"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:am_atom_ni",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "镍合金雾化",
+    "en": "Atomise nickel"
+   },
+   "desc": {
+    "zh": "高温合金锭熔化后用氩氮混合气吹成粉，锭要先在铸造线上备好。",
+    "en": "Melted superalloy is blown to powder with argon and nitrogen. Cast ingots first."
+   },
+   "pos": [
+    2,
+    -2
+   ],
+   "requires": [
+    "machine:am_box"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_atomizer_ni"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "superalloy_ingot",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_atom_ti",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "钛雾化",
+    "en": "Atomise titanium"
+   },
+   "desc": {
+    "zh": "海绵钛见氮就发脆，只能用纯氩雾化。",
+    "en": "Titanium turns brittle in nitrogen, so it is atomised in pure argon."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:am_box"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_atomizer_ti"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "titanium_sponge",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_atom_al",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "铝雾化",
+    "en": "Atomise aluminium"
+   },
+   "desc": {
+    "zh": "铝用氮气就够，气便宜得多。",
+    "en": "Nitrogen is enough for aluminium, and far cheaper than argon."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:am_box"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_atomizer_al"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_aluminum",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:am_sieve_ni",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "镍粉分级",
+    "en": "Grade nickel powder"
+   },
+   "desc": {
+    "zh": "细粉打内部流道，粗粉拿去掺旧粉，超差的回炉。",
+    "en": "Fine powder prints inner channels, coarse goes into the blend, off sizes remelt."
+   },
+   "pos": [
+    3,
+    -2
+   ],
+   "requires": [
+    "machine:am_atom_ni"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_sieve_ni"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "superalloy_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:am_sieve_ti",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "钛粉分级",
+    "en": "Grade titanium powder"
+   },
+   "desc": {
+    "zh": "细粉出件精，粗粉打得快，两样各有去处。",
+    "en": "Fine powder gives precision, coarse prints fast. Both get used."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:am_atom_ti"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_sieve_ti"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "titanium_sponge",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:am_sieve_al",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "铝粉分级",
+    "en": "Grade aluminium powder"
+   },
+   "desc": {
+    "zh": "两种粒径都能打换热芯，区别在快慢和费料。",
+    "en": "Both sizes print exchanger cores; they differ in speed and powder used."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:am_atom_al"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_sieve_al"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_aluminum",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_recover_ni",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "回筛镍旧粉",
+    "en": "Reclaim nickel powder"
+   },
+   "desc": {
+    "zh": "打印剩下的粉过一遍筛，损掉三成，换回干净细粉。",
+    "en": "Sieving spent powder loses a few parts in eight but returns clean fines."
+   },
+   "pos": [
+    4,
+    -3
+   ],
+   "requires": [
+    "machine:am_sieve_ni"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_recover_ni"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_fine_ni",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_blend",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "新旧掺混",
+    "en": "Blend old and new"
+   },
+   "desc": {
+    "zh": "旧粉掺粗粉一点不扔，但同样一炉出坯少一件。想省料还是想多出件，自己挑。",
+    "en": "Blending wastes nothing but each build yields one blank fewer. Pick powder or parts."
+   },
+   "pos": [
+    4,
+    -1
+   ],
+   "requires": [
+    "machine:am_sieve_ni"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_blender_ni"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_coarse_ni",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_recover_ti",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "回筛钛旧粉",
+    "en": "Reclaim titanium powder"
+   },
+   "desc": {
+    "zh": "钛贵，旧粉筛回来能分出细粗两份。",
+    "en": "Titanium is dear; spent powder sieves back into fines and coarse."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:am_sieve_ti"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_recover_ti"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_fine_ti",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_stock",
+   "chapter": "machine:additive_powder",
+   "title": {
+    "zh": "备一批细粉",
+    "en": "Stock fine powder"
+   },
+   "desc": {
+    "zh": "打印机一台接一台要料，先攒一批细粉当缓冲。",
+    "en": "Printers queue for feed, so bank fine powder as a buffer."
+   },
+   "pos": [
+    5,
+    -2
+   ],
+   "requires": [
+    "machine:am_sieve_ni"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "am_fine_ni",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:am_print_blade",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "打叶片坯",
+    "en": "Print blade blanks"
+   },
+   "desc": {
+    "zh": "带冷却流道的叶片一次打出来，不用蜡模型壳。打得慢，多摆几台。",
+    "en": "Cooled blades print in one go, no wax or shell. It is slow, so run several."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_print_blade"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_fine_ni",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_print_aged",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "旧粉打叶片",
+    "en": "Print from the blend"
+   },
+   "desc": {
+    "zh": "掺过旧粉的料单独上一台机，别和干净粉混。",
+    "en": "Run blended powder on its own machine, apart from clean feed."
+   },
+   "pos": [
+    1,
+    -1
+   ],
+   "requires": [
+    "machine:am_print_blade"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_print_blade_aged"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_coarse_ni",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_hip_blade",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "热压叶片",
+    "en": "Press the blades"
+   },
+   "desc": {
+    "zh": "热等静压把内部孔洞压合，一炉八件，一炉抵好几批打印。",
+    "en": "Isostatic pressing closes pores, eight per load, and one load outlasts many builds."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:am_print_blade"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_hip_blade"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_fine_ni",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_scan_blade",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "扫描出叶片",
+    "en": "Scan the blades"
+   },
+   "desc": {
+    "zh": "断层扫描看得见里面的缺陷，不洁净时开工废品回炉。",
+    "en": "Tomography sees inside; rejects from a dirty hall go back to the melt."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:am_hip_blade"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_scan_blade"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "superalloy_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:am_blades",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "交付叶片",
+    "en": "Ship printed blades"
+   },
+   "desc": {
+    "zh": "大型燃机转子要一批叶片，打印线顶不顶得上看有几台打印机。",
+    "en": "A turbine rotor needs a batch of blades. Printer count sets the pace."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:am_scan_blade"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "turbine_blade",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:am_injector_print",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "打喷注器",
+    "en": "Print injectors"
+   },
+   "desc": {
+    "zh": "几十条流道和面板是一个整件，焊接装配全省掉。",
+    "en": "Dozens of channels and the face come out as one piece with no welding."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:am_print_blade"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_print_injector"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_fine_ni",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_injector",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "喷注器出炉",
+    "en": "Finish injectors"
+   },
+   "desc": {
+    "zh": "热压加扫描之后，喷注器才敢装上发动机。",
+    "en": "Only pressed and scanned injectors are trusted on an engine."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:am_injector_print"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "am_injector",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_fine_ni",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_engine",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "一体喷注发动机",
+    "en": "Engines with printed injectors"
+   },
+   "desc": {
+    "zh": "用打印喷注器装发动机，钛板和铜板省一半。",
+    "en": "A printed injector halves the titanium and copper in an engine."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:am_injector"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "rocket_engine_raw",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_exchanger_fine",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "细粉换热芯",
+    "en": "Fine exchanger cores"
+   },
+   "desc": {
+    "zh": "细粉打得慢，但省粉，适合原料紧的时候。",
+    "en": "Fine powder prints slowly but sparingly, good when metal is short."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_print_exchanger"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_fine_al",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_exchanger_fast",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "粗粉换热芯",
+    "en": "Coarse exchanger cores"
+   },
+   "desc": {
+    "zh": "粗粉快一倍多，多费一半粉，赶工用。",
+    "en": "Coarse powder is over twice as fast and uses half as much again."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_print_exchanger_fast"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_coarse_al",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_exchanger",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "微通道换热",
+    "en": "Microchannel cores"
+   },
+   "desc": {
+    "zh": "换热芯压实扫描后装进裂变堆的热交换件，一芯顶两件。",
+    "en": "Pressed, scanned cores build reactor heat exchangers, two from each core."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "machine:am_exchanger_fine"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "am_exchanger",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_heat_block",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "打印热均衡块",
+    "en": "Printed exchanger blocks"
+   },
+   "desc": {
+    "zh": "用换热芯做反应堆的热均衡块，只要配两块钢板。",
+    "en": "Two cores and two steel plates make a batch of reactor heat blocks."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "machine:am_exchanger"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fission_heat_exchanger",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_shell_fine",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "细粉关节壳",
+    "en": "Fine joint shells"
+   },
+   "desc": {
+    "zh": "关节壳把外壳和减速齿圈打成一体，坏了只能整个换。",
+    "en": "The shell and reducer ring print as one; when it fails, the whole piece is replaced."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_print_shell"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_fine_ti",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_shell_fast",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "粗粉关节壳",
+    "en": "Coarse joint shells"
+   },
+   "desc": {
+    "zh": "同样的壳用粗粉快一倍，多费几份钛。",
+    "en": "The same shell from coarse powder takes half the time and more titanium."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_print_shell_fast"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_coarse_ti",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_joint",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "一体关节",
+    "en": "Integrated joints"
+   },
+   "desc": {
+    "zh": "关节壳配电机和控制板就是关节模组，不再单做减速器。",
+    "en": "Shell, motor and control board make a joint with no separate reducer."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "requires": [
+    "machine:am_shell_fine"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "joint_module",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "servo_motor",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:am_spares",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "现场补件",
+    "en": "Print spare gears"
+   },
+   "desc": {
+    "zh": "坏了齿轮不用等机加工线，粗粉直接打，不用热压。",
+    "en": "A broken gear need not wait for the machine shop. Print it, no pressing needed."
+   },
+   "pos": [
+    1,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_print_gear"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_coarse_ti",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_spare_stock",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "补件入库",
+    "en": "Stock the spares"
+   },
+   "desc": {
+    "zh": "工程仓里常备一批钛齿轮，现场抢修用得上。",
+    "en": "Keep titanium gears in the depot for field repairs."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "requires": [
+    "machine:am_spares"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "gear_titanium",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "titanium_sponge",
+     "count": 8
+    }
+   ]
+  }
+ ]
+}

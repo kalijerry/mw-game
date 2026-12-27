@@ -18,6 +18,8 @@ pub(super) struct Host<'a> {
     items: &'a ItemRegistry,
     charge: &'a mut u64,
     free: bool,
+    pub(super) manual: bool,
+    pub(super) saving: bool,
 }
 
 impl<'a> Host<'a> {
@@ -34,6 +36,8 @@ impl<'a> Host<'a> {
             items,
             charge,
             free,
+            manual: false,
+            saving: false,
         }
     }
 
@@ -128,20 +132,26 @@ impl AreaHost for Host<'_> {
     }
 
     fn energy(&self) -> u64 {
-        if self.free {
+        if self.free || self.manual {
             return u64::from(u32::MAX);
         }
         let cells = CELLS.iter().filter_map(|(full, empty, units)| {
             let (full, empty) = (self.items.id(full)?, self.items.id(empty)?);
             Some(self.usable_cells(full, empty) * units)
         });
-        *self.charge + cells.sum::<u64>()
+        let energy = *self.charge + cells.sum::<u64>();
+        if self.saving {
+            energy.saturating_mul(2)
+        } else {
+            energy
+        }
     }
 
     fn spend_energy(&mut self, n: u64) {
-        if self.free {
+        if self.free || self.manual {
             return;
         }
+        let n = if self.saving { n.div_ceil(2) } else { n };
         for (full, empty, units) in CELLS {
             let (Some(full), Some(empty)) = (self.items.id(full), self.items.id(empty)) else {
                 continue;

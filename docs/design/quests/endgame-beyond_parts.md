@@ -1,6 +1,6 @@
 # 七档部件（endgame:beyond_parts）
 
-共 16 个任务。本文件由任务数据生成，不要手改。
+共 20 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,11 @@
 | endgame:wpt_billet | 氢气烧结 | endgame:wpt_green | 持有 tungsten_platinum_billet ×4 | 煤块 ×64 |
 | endgame:control_t7 | 七档控制板 | endgame:ceramic_fired、endgame:platinum_forms | 持有 control_board_t7 ×8；持有 wire_platinum ×32 | rod_platinum ×8 |
 | endgame:drive_t7 | 七档驱动件 | endgame:rotor_ground | 持有 drive_t7 ×8；持有 gear_platinum ×8 |  |
+| endgame:flexspline | 渗氮柔轮 | endgame:platinum_forms | 机器产出 flexspline ×4 | plate_platinum ×4 |
 | endgame:wpt_shell | 精锻外壳 | endgame:wpt_billet | 放置 forming_controller_t5 ×1；持有 tungsten_platinum_shell ×4 | 铁锭 ×64 |
-| endgame:actuator_t7 | 七档执行件 | endgame:platinum_forms | 持有 actuator_t7 ×4 |  |
+| endgame:actuator_t7 | 七档执行件 | endgame:flexspline | 持有 actuator_t7 ×4 |  |
+| endgame:ring_cryo | 深冷环坯 | endgame:stellar | 机器产出 stellar_ring_cryo ×8 | lubricating_grease ×8 |
 | endgame:casing_t7 | 七档机壳 | endgame:wpt_shell、endgame:particles | 持有 casing_t7 ×8 | plate_platinum ×8 |
+| endgame:bearing | 星熔轴承 | endgame:ring_cryo | 持有 stellar_bearing ×6 | casing_t5 ×1 |
 | endgame:line_t7 | 七档组件线 | endgame:casing_t7、endgame:control_t7、endgame:drive_t7 | 放置 component_line_controller_t7 ×1 |  |
+| endgame:magnet | 星熔磁芯 | endgame:stellar | 持有 stellar_core ×4 | wire_platinum ×8 |
