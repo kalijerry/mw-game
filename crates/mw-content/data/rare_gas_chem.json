@@ -7,5 +7,7 @@
   {"key": "fill_krypton_lamp", "station": "chem_controller", "inputs": [["krypton", 40]], "outputs": [], "time_ms": 4000, "energy": 160, "items": [["wire", 2], ["glass", 2], ["iron_plate", 1]], "item_outputs": [["ceiling_lamp", 4]]},
   {"key": "fill_neon_lamp", "station": "chem_controller", "inputs": [["neon", 40]], "outputs": [], "time_ms": 4000, "energy": 160, "items": [["glass", 2], ["wire", 2]], "item_outputs": [["deco_star_lamp", 4]]},
   {"key": "fill_xenon_lamp", "station": "chem_controller", "inputs": [["xenon", 20]], "outputs": [], "time_ms": 6000, "energy": 240, "items": [["glass", 2], ["resonance_crystal", 1]], "item_outputs": [["deco_lamp", 4]]},
-  {"key": "helium_leak_test", "station": "chem_controller", "inputs": [["helium", 40]], "outputs": [], "time_ms": 4000, "energy": 160, "items": [["pipe_t3", 8], ["part_seal_ring", 4]], "item_outputs": [["pipe_sealed_t3", 8]]}
+  {"key": "helium_leak_test", "station": "chem_controller", "inputs": [["helium", 40]], "outputs": [], "time_ms": 4000, "energy": 160, "items": [["pipe_t3", 8], ["part_seal_ring", 4]], "item_outputs": [["pipe_sealed_t3", 8]]},
+  {"key": "fill_krypton_cell", "station": "chem_controller", "inputs": [["krypton", 200]], "outputs": [], "time_ms": 8000, "energy": 320, "items": [["fuel_cell", 1]], "item_outputs": [["ion_cell_krypton", 1]]},
+  {"key": "fill_xenon_cell", "station": "chem_controller", "inputs": [["xenon", 100]], "outputs": [], "time_ms": 12000, "energy": 480, "items": [["fuel_cell", 1]], "item_outputs": [["ion_cell_xenon", 1]]}
 ]}

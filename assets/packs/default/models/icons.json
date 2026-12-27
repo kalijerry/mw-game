@@ -5403,6 +5403,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:ion_cell_krypton",
+      "texture": "item/ion_cell_krypton"
+    },
+    {
+      "key": "base:ion_cell_xenon",
+      "texture": "item/ion_cell_xenon"
+    },
+    {
       "key": "base:iron_axe",
       "texture": "item/iron_axe"
     },

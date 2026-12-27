@@ -1,6 +1,6 @@
 # 空分与低温（machine:chem_air）
 
-共 17 个任务。本文件由任务数据生成，不要手改。
+共 19 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -16,8 +16,10 @@
 | machine:ar_lox_cumene | 液氧氧化 | machine:ar_lox | 确认 | wire ×16 |
 | machine:ar_heavy | 氪和氙 | machine:ar_argon | 机器产出 krypton 200 毫升 | 玻璃 ×8 |
 | machine:ar_helium | 攒氦气 | machine:ar_neon | 机器产出 helium 200 毫升 | iron_plate ×8 |
+| machine:ar_krypton_cell | 氪离子燃料罐 | machine:ar_heavy | 持有 ion_cell_krypton ×2 | coke ×32 |
 | machine:ar_xenon | 攒氙气 | machine:ar_heavy | 机器产出 xenon 100 毫升 | wire ×16 |
 | machine:ar_leak | 氦检漏 | machine:ar_helium | 机器产出 pipe_sealed_t3 ×8 | pipe_t3 ×8 |
 | machine:ar_neon_lamp | 氖灯标线 | machine:ar_neon | 放置 deco_star_lamp ×8 | wire ×8 |
 | machine:ar_krypton_lamp | 充氪顶灯 | machine:ar_heavy | 放置 ceiling_lamp ×8 | iron_plate ×8 |
 | machine:ar_xenon_lamp | 氙气大灯 | machine:ar_xenon | 放置 deco_lamp ×4 | resonance_crystal ×1 |
+| machine:ar_xenon_cell | 氙离子燃料罐 | machine:ar_xenon | 持有 ion_cell_xenon ×4 | coke ×32 |

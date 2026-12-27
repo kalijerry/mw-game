@@ -1,6 +1,6 @@
 # 残油、沥青和废液（machine:chem_waste）
 
-共 20 个任务。本文件由任务数据生成，不要手改。
+共 22 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -24,3 +24,5 @@
 | machine:waste_tar_solid | 焦化的渣 | machine:waste_coke | 机器产出 tar_residue ×32 | coke ×16 |
 | machine:waste_floor | 铺地坪 | machine:waste_asphalt | 放置 stripe_floor ×16 |  |
 | machine:waste_roof | 铺屋面 | machine:waste_felt | 放置 plant_roof ×24 |  |
+| machine:waste_road | 铺一段沥青路 | machine:waste_asphalt | 放置 asphalt_road ×64 | 砾石 ×32 |
+| machine:waste_modified_road | 改性路面 | machine:waste_road、machine:waste_scrap | 放置 modified_road ×128 | asphalt ×16 |

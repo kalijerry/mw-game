@@ -568,6 +568,72 @@
    "requires": [
     "machine:ar_xenon"
    ]
+  },
+  {
+   "id": "machine:ar_krypton_cell",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "氪离子燃料罐",
+    "en": "Krypton fuel cell"
+   },
+   "desc": {
+    "zh": "一支航段燃料灌进氪气，顶两个航段。",
+    "en": "A fuel cell topped with krypton covers two legs."
+   },
+   "pos": [
+    6,
+    4
+   ],
+   "requires": [
+    "machine:ar_heavy"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "ion_cell_krypton",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:ar_xenon_cell",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "氙离子燃料罐",
+    "en": "Xenon fuel cell"
+   },
+   "desc": {
+    "zh": "氙气更难攒，但一罐顶四个航段，远外域往返只带一个。",
+    "en": "Xenon is slow to collect, but one cell covers four legs: a whole far round trip."
+   },
+   "pos": [
+    8,
+    5
+   ],
+   "requires": [
+    "machine:ar_xenon"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "ion_cell_xenon",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 32
+    }
+   ]
   }
  ]
 }
