@@ -88,7 +88,7 @@ fn each_board_tier_has_its_own_process() {
         "control_board",
         4,
         caster,
-        &[("plate_aluminum", 1), ("wire", 4)],
+        &[("plate_aluminum", 1), ("wire", 4), ("vacuum_tube", 2)],
         ("molten_aluminum", 200),
     );
     make(
@@ -129,7 +129,7 @@ fn each_drive_tier_has_its_own_process() {
     drive(
         4,
         "base:caster_t2",
-        &[("gear_aluminum", 2), ("wire", 4)],
+        &[("gear_aluminum", 2), ("wire", 4), ("plate_rubber", 1)],
         ("molten_aluminum", 200),
     );
     drive(

@@ -241,6 +241,24 @@ def linkage(size):
     return c.image()
 
 
+def vacuum_tube(size):
+    """真空管：浅蓝玻璃泡里立着铜灯丝和一片屏极，下面是铜帽底座和两根引脚。"""
+    r, w = _r("iron"), RAMPS["amber"]
+    c = Canvas(size)
+    glass, shine = "#bcdce8", "#ecfaff"
+    c.poly([(4, 11), (4, 4), (6, 1.5), (10, 1.5), (12, 4), (12, 11)], r[0])
+    c.poly([(5, 11), (5, 4.4), (6.4, 2.5), (9.6, 2.5), (11, 4.4), (11, 11)], glass)
+    c.rect(6, 4, 7, 8, shine)
+    c.rect(7.5, 5, 8.5, 11, w[2])
+    c.rect(7, 4.5, 10, 5.5, w[3])
+    c.rect(9, 6, 10, 11, r[2])
+    c.rect(4, 10.5, 12, 13, r[0])
+    c.rect(5, 11, 11, 12.4, w[1])
+    for x in (6, 9):
+        c.rect(x, 13, x + 1, 15, r[0])
+    return c.image()
+
+
 def lump(size, base, flecks=(), seed=0):
     """A faceted rock: a lit upper left facet, a mid body and a shaded lower right."""
     r, c = _r(base), Canvas(size)
@@ -260,7 +278,7 @@ def lump(size, base, flecks=(), seed=0):
 
 def kit_icons(size):
     icons = {"stick": stick(size), "gear": gear(size), "wire": wire(size), "circuit": circuit(size),
-             "linkage": linkage(size),
+             "linkage": linkage(size), "vacuum_tube": vacuum_tube(size),
              "coal": lump(size, "coal"), "charcoal": lump(size, "bark"),
              "sulfur": lump(size, "sulfur"), "quartz": lump(size, "quartz"),
              "bucket": bucket(size), "boat": boat(size), "shears": shears(size), "plate": plate(size, "iron"), "iron_tube": tube(size, "iron")}
