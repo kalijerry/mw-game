@@ -91,6 +91,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:annealed_strip",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:anode_block",
       "texture": "item/iron_ore"
     },
@@ -3879,6 +3883,14 @@
       "texture": "item/fence_wood"
     },
     {
+      "key": "base:ferrochrome",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ferronickel",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:fertilizer",
       "texture": "item/parcel"
     },
@@ -4765,6 +4777,10 @@
     {
       "key": "base:hatch_wood",
       "texture": "item/hatch_wood"
+    },
+    {
+      "key": "base:heating_element",
+      "texture": "item/wire"
     },
     {
       "key": "base:heavy_iron_boots",
@@ -7563,6 +7579,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:refining_slag",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:refractory_brick",
       "texture": "item/parcel"
     },
@@ -8681,6 +8701,10 @@
     {
       "key": "base:stable_core",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:stainless_strip",
+      "texture": "item/plate"
     },
     {
       "key": "base:star_ceramic_dust",
