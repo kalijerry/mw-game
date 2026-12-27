@@ -4,6 +4,8 @@
 //! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
+#[cfg(test)]
+mod acid_era_tests;
 mod air;
 mod alum;
 mod assembly;

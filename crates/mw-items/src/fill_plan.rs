@@ -240,16 +240,22 @@ pub fn recipe_layout(recipe: &Recipe, dim: usize) -> Option<Vec<(usize, ItemId)>
     }
 }
 
-/// 严格校验附加数据：标准合成只消耗无附加数据（`data == None`）的物品，避免吞掉附魔/受损工具。
-pub(crate) fn matches_plain(stack: ItemStack, item: ItemId) -> bool {
-    stack.item == item && stack.data.is_none()
+/// 这一堆能否拿来填料。标准合成只消耗无附加数据的物品，避免吞掉附魔或受损工具；
+/// 合成手具不会被消耗，磨损过的照样能用。
+pub(crate) fn usable(reg: &ItemRegistry, stack: ItemStack) -> bool {
+    stack.data.is_none() || reg.is_grid_tool(stack.item)
+}
+
+/// [`usable`] 且正是要找的物品。
+pub(crate) fn matches(reg: &ItemRegistry, stack: ItemStack, item: ItemId) -> bool {
+    stack.item == item && usable(reg, stack)
 }
 
 /// 统计快照全部来源中每种无附加数据物品的可用总量。
-pub fn available_counts(snapshot: &FillSnapshot<'_>) -> BTreeMap<ItemId, u32> {
+pub fn available_counts(reg: &ItemRegistry, snapshot: &FillSnapshot<'_>) -> BTreeMap<ItemId, u32> {
     let mut map = BTreeMap::new();
     let mut add = |slots: &[Option<ItemStack>]| {
-        for s in slots.iter().flatten().filter(|s| s.data.is_none()) {
+        for s in slots.iter().flatten().filter(|s| usable(reg, **s)) {
             let e = map.entry(s.item).or_insert(0u32);
             *e = e.saturating_add(s.count);
         }

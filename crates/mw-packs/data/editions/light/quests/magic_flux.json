@@ -96,8 +96,8 @@
     "en": "Chaff burner"
    },
    "desc": {
-    "zh": "烧秸秆，配大田。",
-    "en": "Burns chaff from your fields."
+    "zh": "秸秆炉烧大田剩下的秸秆发花魔力，接着给术式机器供能。",
+    "en": "Burns field chaff into mana to power your arcane machines."
    },
    "pos": [
     0,
@@ -128,8 +128,8 @@
     "en": "Leaf burner"
    },
    "desc": {
-    "zh": "烧树叶，配树场。",
-    "en": "Burns leaves from the tree farm."
+    "zh": "落叶炉烧树场的树叶发花魔力，接着给术式机器供能。",
+    "en": "Burns tree-farm leaves into mana to power your arcane machines."
    },
    "pos": [
     0,
@@ -726,8 +726,8 @@
     "en": "Area planting"
    },
    "desc": {
-    "zh": "成片自动种收。",
-    "en": "Plants and harvests automatically."
+    "zh": "区域种植机成片自动种收，给厨房和发生器持续供料。",
+    "en": "Plants and harvests in bulk, keeping kitchens and burners supplied."
    },
    "pos": [
     2,
@@ -865,8 +865,8 @@
     "en": "Area placing"
    },
    "desc": {
-    "zh": "成片铺放方块。",
-    "en": "Lays blocks over an area."
+    "zh": "区域放置机按范围成片铺方块，接下来用它铺地面和街道。",
+    "en": "Lays blocks over a set area; use it next for floors and streets."
    },
    "pos": [
     2,
@@ -898,8 +898,8 @@
     "en": "Area placing at work"
    },
    "desc": {
-    "zh": "铺一段街道台阶。",
-    "en": "Lay a stretch of street."
+    "zh": "让区域放置机干活：铺出一段三十二级的街道台阶。",
+    "en": "Put the placer to work and lay thirty-two street stairs."
    },
    "pos": [
     3,
@@ -932,8 +932,8 @@
     "en": "Area levelling"
    },
    "desc": {
-    "zh": "成片整平地面。",
-    "en": "Flattens ground."
+    "zh": "区域整地机把一片地面整平，盖厂房和铺农田前先用它。",
+    "en": "Flattens a whole area before you lay out workshops or fields."
    },
    "pos": [
     2,

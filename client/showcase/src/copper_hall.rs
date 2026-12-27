@@ -1,4 +1,4 @@
-//! 铜厂房样板：照“铜厂房”图纸搭的整厂，西墙供铜矿、细沙、煤、氧气和水，东墙收铜线、铜板、铜箔和铜排；
+//! 铜厂房样板：照“铜厂房”图纸搭的整厂，西墙供铜矿、细沙、煤、氧气、水和硫酸，东墙收铜线、铜板、铜箔和铜排；
 //! 南墙外立两根高烟囱。
 
 use crate::running_hall::{Cell, Sample};
@@ -10,6 +10,7 @@ const SAND: Cell = [-4, 1, 6];
 const COAL: Cell = [-4, 1, 10];
 const OXYGEN: Cell = [-4, 1, 15];
 const WATER: Cell = [-4, 1, 19];
+const ACID: Cell = [-4, 1, 21];
 /// 东墙外收成品的箱子。
 const GOODS: Cell = [53, 1, 8];
 
@@ -41,6 +42,10 @@ pub const SAMPLE: Sample = Sample {
         ([-3, 1, 19], "fluid_pipe_t0"),
         ([-2, 1, 19], "fluid_pipe_t0"),
         ([-1, 1, 19], "fluid_pipe_t0"),
+        (ACID, "mass_tank_t0"),
+        ([-3, 1, 21], "fluid_pipe_t0"),
+        ([-2, 1, 21], "fluid_pipe_t0"),
+        ([-1, 1, 21], "fluid_pipe_t0"),
         ([51, 1, 8], "pipe_t0"),
         ([52, 1, 8], "pipe_t0"),
         (GOODS, "chest"),
@@ -70,7 +75,11 @@ pub const SAMPLE: Sample = Sample {
         (SAND, "sand", 256),
         (COAL, "coal", 128),
     ],
-    fluids: &[(OXYGEN, "oxygen", 80_000), (WATER, "water", 80_000)],
+    fluids: &[
+        (OXYGEN, "oxygen", 80_000),
+        (WATER, "water", 80_000),
+        (ACID, "sulfuric_acid", 80_000),
+    ],
     product: (GOODS, "wire"),
     warm_ms: 200_000,
     views:
