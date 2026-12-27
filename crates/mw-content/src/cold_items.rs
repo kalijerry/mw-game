@@ -2,10 +2,10 @@
 //!
 //! 冷量怎么分归 `mw-cold` 和 `mw-mod-cold`，工序在 `data/cold_chem.json`。
 
-use crate::whole_machines::{Entry, Good, Topic, Use};
+use crate::whole_machines::{parts_t6, Entry, Good, Topic, Use};
 
 /// 编号、名字和配料。前六样是管子，一件一格。
-const MACHINES: [Entry; 15] = [
+const MACHINES: [Entry; 19] = [
     (
         "cooling_water_pipe",
         "冷却水管",
@@ -37,6 +37,18 @@ const MACHINES: [Entry; 15] = [
     ("cold_exchanger_t4", "深度冷却器", &station(20, 4, 1)),
     ("quench_tank_t4", "急冷槽", &station(16, 2, 1)),
     ("brine_freezer_t4", "盐水冷冻机", &station(20, 8, 2)),
+    (
+        "cryo_pipe",
+        "低温管",
+        &[("plate_titanium", 1), ("plate_rubber", 1)],
+    ),
+    (
+        "cryo_pipe_vacuum",
+        "真空绝热低温管",
+        &[("plate_titanium", 3), ("linkage", 1)],
+    ),
+    ("helium_refrigerator_t6", "氦制冷机", &parts_t6(24, 12, 4)),
+    ("sc_magnet", "超导磁体", &parts_t6(16, 4, 2)),
 ];
 
 const fn station(plates: u32, gears: u32, boards: u32) -> [(&'static str, u32); 3] {

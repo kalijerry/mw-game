@@ -59,6 +59,11 @@ impl Factory {
         drops
     }
 
+    /// Where the draught animals stand now, see [`PowerBlocks::refresh_harness`].
+    pub fn report_animals(&mut self, animals: &[BlockPos]) {
+        self.power.refresh_harness(self.plant.grid_mut(), animals);
+    }
+
     fn update_wiring(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
         // A terrain unload leaves every production node resident. Only actual
         // wiring edits or a difference found on reload need a new topology.

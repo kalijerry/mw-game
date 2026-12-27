@@ -45,8 +45,12 @@ pub fn drift(roll: u16) -> i8 {
 pub fn inherit_traits(a: Traits, b: Traits, r: &mut dyn Roller) -> Traits {
     let mut pick = |x: u8, y: u8, code: u32| {
         let avg = ((u64::from(x) + u64::from(y)) / 2) as u8;
-        avg.saturating_add_signed(drift(r.next(purpose::CROPS | code)))
-            .min(TRAIT_MAX)
+        // 双亲同为高值时锁定该性状。仍消耗本次取样，后续性状的序列不变。
+        let delta = drift(r.next(purpose::CROPS | code));
+        if x == y && x >= 8 {
+            return x;
+        }
+        avg.saturating_add_signed(delta).min(TRAIT_MAX)
     };
     Traits {
         growth: pick(a.growth, b.growth, 5),
