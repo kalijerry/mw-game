@@ -14,6 +14,7 @@ mod outside;
 mod particle;
 mod report;
 mod steam;
+mod steel;
 mod supply;
 mod survey;
 mod tungsten;

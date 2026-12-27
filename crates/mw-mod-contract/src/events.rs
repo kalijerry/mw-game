@@ -1,9 +1,10 @@
 //! 世界变化：三种方块的放下、拆掉与区块载入。
 
 use mw_contract::Stock;
+use mw_megaproject::{exit_clear, LENGTH};
 use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent};
 
-use crate::site::{key, ContractSite, WATER_REACH};
+use crate::site::{at, key, ContractSite, WATER_REACH};
 
 impl ContractSite {
     /// 喂世界变化，返回拆掉的台子上要掉在地上的货。区块流出时沿用最后的样子。
@@ -37,7 +38,38 @@ impl ContractSite {
         if touched {
             self.assign_benches();
         }
+        self.look_for_exits(world, events);
         dropped
+    }
+
+    /// 台子附近有变化时重看它的运出通道；通道没整条载入时沿用上次的结论。
+    fn look_for_exits(&mut self, world: &World, events: &[WorldEvent]) {
+        let reach = LENGTH + 16;
+        let near = |desk: [i64; 3], p: BlockPos| {
+            desk[0].abs_diff(p.x) <= reach.unsigned_abs()
+                && desk[2].abs_diff(p.z) <= reach.unsigned_abs()
+        };
+        for &desk in &self.seen.desks {
+            let stale = events.iter().any(|event| match *event {
+                WorldEvent::BlockChanged { pos, .. } => near(desk, pos),
+                WorldEvent::ChunkLoaded(c) => near(desk, c.origin()),
+                WorldEvent::ChunkUnloaded(_) => false,
+            });
+            if !stale {
+                continue;
+            }
+            let unseen = std::cell::Cell::new(false);
+            let clear = exit_clear(desk, |p| match world.block(at(p)) {
+                Some(id) => !self.passable.contains(&id),
+                None => {
+                    unseen.set(true);
+                    true
+                }
+            });
+            if clear || !unseen.get() {
+                self.board.set_exit(desk, clear);
+            }
+        }
     }
 
     fn knows(&self, id: BlockId) -> bool {

@@ -193,7 +193,7 @@ pub use site_page::add_machine_rows;
 pub use site_page::{
     antimatter_page, bay_page, beam_page, compute_page, contract_page, contract_site_page,
     dock_page, gap_cell, launch_page, lone_page, park_page, piece_page, plant_page, rail_page,
-    tether_page, SWITCH_OFF, SWITCH_ON,
+    tether_page, with_ride, SWITCH_OFF, SWITCH_ON,
 };
 #[cfg(feature = "machine")]
 pub use site_page::{depot_page, works_page};
