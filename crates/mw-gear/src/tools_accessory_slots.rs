@@ -99,6 +99,10 @@ pub const CLASS_NOURISH: &str = "nourish";
 pub const CLASS_BREATH: &str = "breath";
 /// 效果类：熔岩与着火伤害减免（百分比）。
 pub const CLASS_FIRE: &str = "fire";
+/// 效果类：起跳速度加成（百分比）。
+pub const CLASS_JUMP: &str = "jump";
+/// 效果类：走冰面和泥地跟走普通地面一样。
+pub const CLASS_TREAD: &str = "tread";
 /// 能戴进护符槽的魔法护符物品与效果。
 const MAGIC_CHARMS: [(&str, &str, u32); 5] = [
     ("base:charm_shield", CLASS_SHIELD, 1),

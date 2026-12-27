@@ -257,6 +257,7 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                         "base:sieve_t2",
                         "base:shaking_table_t2",
                         "base:jig_t3",
+                        "base:steam_hammer_t3",
                         "base:roaster_t3",
                         "base:granulated_slag",
                         "base:flotation_t3",

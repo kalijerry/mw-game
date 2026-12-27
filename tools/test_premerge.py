@@ -210,6 +210,8 @@ class PremergeLockTest(unittest.TestCase):
                     return {"state": "open"}
                 if "check-runs" in path:
                     return {"check_runs": [check("names", "success")]}
+                if path.startswith("issues?"):
+                    return []
                 raise AssertionError(f"unexpected api call: {path}")
 
             with mock.patch.object(premerge, "SHARED_GIT", Path(folder) / ".git"), \

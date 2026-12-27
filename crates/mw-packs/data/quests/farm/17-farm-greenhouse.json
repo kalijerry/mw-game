@@ -717,6 +717,44 @@
    ],
    "repeat_ms": 1200000,
    "optional": true
+  },
+  {
+   "id": "farm:oil",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "榨植物油",
+    "en": "Press plant oil"
+   },
+   "desc": {
+    "zh": "花生和葵籽进离心机出植物油，发电用油不必只靠蜂巢。",
+    "en": "Peanut or sunseed spun in a centrifuge gives plant oil."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "farm:gh_bank"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "produce_peanut",
+      "produce_sunseed"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
   }
  ]
 }

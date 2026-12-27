@@ -1,3 +1,4 @@
 # 筛分、重选、跳汰和焙烧的机器
 sieve|shaking_table|jig | pearl machine wash water
 roaster | pearl machine pot amber
+steam_hammer | pearl machine pot amber
