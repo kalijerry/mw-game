@@ -122,10 +122,16 @@ mod tests {
         assert_eq!(value(&p, "warp_seg_checked"), named("warp_seg_structure"));
         assert_eq!(value(&p, "warp_seg_done"), named("warp_seg_control"));
         assert_eq!(value(&p, "warp_seg_missing"), named("warp_seg_assembly"));
-        let keys: Vec<_> = p.actions.iter().map(|a| a.key.as_ref()).collect();
-        assert_eq!(keys[0], "put:warp_seg_assembly:1");
-        assert!(keys[1].starts_with("put:star_core_fuel:"), "{keys:?}");
-        assert_eq!(keys.len(), 2);
+        let puts = |r: &WarpGateReading| -> Vec<String> {
+            let actions = page(r).actions;
+            actions.iter().map(|a| a.key.to_string()).collect()
+        };
+        assert_eq!(puts(&reading()), ["put:warp_seg_assembly:1"]);
+        let mut short = reading();
+        (short.segments_mask, short.fuel) = (0b1111, 4);
+        assert_eq!(puts(&short), ["put:star_core_fuel:6"]);
+        short.activated_at_ms = Some(1);
+        assert!(puts(&short).is_empty());
     }
 
     #[test]
