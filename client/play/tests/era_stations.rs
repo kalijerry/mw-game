@@ -75,19 +75,6 @@ fn earth_kiln_fires_clay_and_sand_into_ceramic_tile_without_power() {
     );
 }
 
-#[test]
-fn grain_mill_grinds_barley_into_flour_and_bran_without_power() {
-    assert_eq!(
-        run_unpowered(
-            "base:grain_mill",
-            &[("produce_barley", 4)],
-            5.0,
-            &["flour_barley", "bran"]
-        ),
-        [4, 1]
-    );
-}
-
 #[cfg(feature = "farm")]
 #[test]
 fn grain_mill_uses_farm_wheat_in_both_editions() {
@@ -132,4 +119,17 @@ fn grain_mill_does_not_invent_wheat_without_farm_items() {
     assert!(items.id("produce_wheat").is_none());
     assert!(recipes.get("shardm_era_mill_wheat").is_none());
     assert!(recipes.get("shardm_era_mill_barley").is_some());
+}
+
+#[test]
+fn grain_mill_grinds_barley_into_flour_and_bran_without_power() {
+    assert_eq!(
+        run_unpowered(
+            "base:grain_mill",
+            &[("produce_barley", 4)],
+            5.0,
+            &["flour_barley", "bran"]
+        ),
+        [4, 1]
+    );
 }
