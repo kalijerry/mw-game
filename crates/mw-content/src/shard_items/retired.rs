@@ -167,6 +167,11 @@ const UNBUILT: &[&str] = &[
     "fluorescent_panel",
 ];
 
+/// 键在 [`UNBUILT`] 里：连方块形态也不登记。
+pub(crate) fn is_unbuilt(key: &str) -> bool {
+    UNBUILT.contains(&key)
+}
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(

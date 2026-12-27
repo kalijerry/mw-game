@@ -905,8 +905,6 @@ link	base:flower_rose	3ff
 link	base:flower_teal	3ff
 link	base:flower_yellow	3ff
 link	base:fluid_gauge	c00003ff
-link	base:fluorescent_panel	3ff
-link	base:fluorescent_tube	3ff
 link	base:former_t1	3ff
 link	base:former_t2	3ff
 link	base:former_t3	3ff
