@@ -156,6 +156,7 @@ CRATES = {
     "mw-works": ("crates/mw-works", {"mw-save", "mw-world"}),
     "mw-world": ("crates/mw-world", {"mw-coord"}),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-fluidfield", "mw-world"}),
+    "mw-radio": ("crates/mw-radio", {"mw-coord"}),
     "mw-yield": ("crates/mw-yield", set()),
     "mw-zone": ("crates/mw-zone", set()),
 }

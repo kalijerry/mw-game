@@ -12,7 +12,7 @@ husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat"]
 fluidfield = ["dep:mw-mod-fluidfield"]
 logistics = ["dep:mw-mod-logistics", "dep:mw-content"]
-machine = ["dep:mw-works", "dep:mw-mod-endgame-site", "dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content"]
+machine = ["dep:mw-works", "dep:mw-mod-endgame-site", "dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content", "dep:mw-radio"]
 power = ["dep:mw-mod-power"]
 structure = ["dep:mw-mod-structure"]
 vault = ["dep:mw-mod-vault", "dep:mw-vault"]
@@ -52,6 +52,7 @@ serde_json.workspace = true
 mw-physics.workspace = true
 mw-content = { workspace = true, optional = true }
 mw-machine = { workspace = true, optional = true }
+mw-radio = { path = "../mw-radio", optional = true }
 mw-vault = { workspace = true, optional = true }
 mw-runtime.workspace = true
 mw-world.workspace = true

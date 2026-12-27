@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-radio = { path = "../mw-radio" }
 mw-circuit = { path = "../mw-circuit" }
 mw-cold = { path = "../mw-cold" }
 mw-controller.workspace = true

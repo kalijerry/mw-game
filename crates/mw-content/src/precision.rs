@@ -41,4 +41,9 @@ pub const GRADED: &[Graded] = &[
         full_tier: 6,
         scrap: "optical_scrap",
     },
+    Graded {
+        product: "rf_die",
+        full_tier: 6,
+        scrap: "gaas_offcut",
+    },
 ];

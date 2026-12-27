@@ -41,6 +41,7 @@ impl PartialEq for Machine {
             && self.valve_open == other.valve_open
             && self.signal_open == other.signal_open
             && self.paused == other.paused
+            && self.remote_off == other.remote_off
             && self.unserved == other.unserved
             && self.beam == other.beam
     }

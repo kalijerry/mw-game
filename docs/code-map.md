@@ -186,7 +186,7 @@
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |
 | `mw-mod-beam` | 世界里的束线：认出离子源、管道、磁铁和终端，沿着方块追一遍，告诉宿主哪些终端收得到束 | [src/lib.rs](../crates/mw-mod-beam/src/lib.rs) | kalijerry |
-| `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) |  |
+| `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) | kalijerry |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |
@@ -199,12 +199,13 @@
 | `mw-mod-reactor` | 游戏中的五行五列棋盘、富集燃料设备和环形机组 | [src/lib.rs](../crates/mw-mod-reactor/src/lib.rs) | kalijerry |
 | `mw-mod-seaport` | 港口的接线模块：在世界里认出码头调度台和岸桥，配成航线 | [src/lib.rs](../crates/mw-mod-seaport/src/lib.rs) | kalijerry |
 | `mw-mod-thermal` | 锅炉、汽轮机、燃料与可再生发电接线模块 | [src/lib.rs](../crates/mw-mod-thermal/src/lib.rs) | kalijerry |
-| `mw-optics` | 激光光路：从激光器沿直线追到工位，算每个工位拿到的光强和精度 | [src/lib.rs](../crates/mw-optics/src/lib.rs) |  |
+| `mw-optics` | 激光光路：从激光器沿直线追到工位，算每个工位拿到的光强和精度 | [src/lib.rs](../crates/mw-optics/src/lib.rs) | kalijerry |
 | `mw-plant-hall` | 厂房条件与洁净度模型，见 `docs/design/industry-core/circuits.md` 第 2 节 | [src/lib.rs](../crates/mw-plant-hall/src/lib.rs) | kalijerry |
 | `mw-plant-line` | 整厂聚合运算：同一厂房里同型号同配方的设备合成工位组整体推进 | [src/lib.rs](../crates/mw-plant-line/src/lib.rs) | kalijerry |
 | `mw-plant-parts` | 组件拼成的设备：几种独立方块挨着放就算一组，没有哪一块代表整台 | [src/lib.rs](../crates/mw-plant-parts/src/lib.rs) | kalijerry |
 | `mw-rack` | 通用机柜：把插在机柜里的设备换算成一组汇总数字 | [src/lib.rs](../crates/mw-rack/src/lib.rs) | kalijerry |
 | `mw-rack-site` | 通用机柜在世界里的落点：哪些位置是机柜方块、每格插槽里装了什么、哪几格叠成一柜 | [src/lib.rs](../crates/mw-rack-site/src/lib.rs) | kalijerry |
+| `mw-radio` | 无线链路规则：塔和塔之间通不通、能传什么、谁干扰谁 | [src/lib.rs](../crates/mw-radio/src/lib.rs) |  |
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |
 | `mw-thermal` | 发电、流体预算和日照的整数计算 | [src/lib.rs](../crates/mw-thermal/src/lib.rs) | kalijerry |

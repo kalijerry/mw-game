@@ -694,6 +694,39 @@
       "model": "faces",
       "rig": "annealing_lehr"
     },
+    "base:antenna_high": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antenna_high"
+    },
+    "base:antenna_low": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antenna_low"
+    },
+    "base:antenna_mid": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antenna_mid"
+    },
     "base:anvil": {
       "faces": {
         "down": "iron_block",
@@ -967,6 +1000,17 @@
         "up": "tech_hull_top_t7"
       },
       "model": "faces"
+    },
+    "base:arsenic_fixer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "arsenic_fixer"
     },
     "base:ash_burner": {
       "emission": 0.35,
@@ -13303,6 +13347,39 @@
       },
       "model": "faces"
     },
+    "base:dish_high": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dish_high"
+    },
+    "base:dish_low": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dish_low"
+    },
+    "base:dish_mid": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dish_mid"
+    },
     "base:dispatch_cluster": {
       "emission": 0.35,
       "faces": {
@@ -15568,6 +15645,17 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:epitaxy_reactor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "epitaxy_reactor"
     },
     "base:essence_auto_workbench": {
       "emission": 0.35,
@@ -18317,6 +18405,28 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:gaas_puller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gaas_puller"
+    },
+    "base:gaas_saw": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gaas_saw"
     },
     "base:gas_boiler": {
       "emission": 0.35,
@@ -27443,6 +27553,28 @@
       "feature": "factory",
       "model": "faces"
     },
+    "base:radio_console": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "radio_console"
+    },
+    "base:radio_terminal": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "radio_terminal"
+    },
     "base:rail": {
       "faces": {
         "all": "bar_iron"
@@ -28734,6 +28866,17 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:rf_bench": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "rf_bench"
     },
     "base:rift_stone": {
       "faces": {
@@ -47137,6 +47280,17 @@
         "template": "steam_tank"
       },
       "rig": "sun_still"
+    },
+    "base:soot_leacher": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "soot_leacher"
     },
     "base:source_chamber": {
       "emission": 0.35,

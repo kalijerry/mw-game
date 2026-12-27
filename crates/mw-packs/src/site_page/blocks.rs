@@ -37,6 +37,8 @@ pub fn has_site_page(block: &str) -> bool {
         }
         #[cfg(feature = "machine")]
         b if super::endgame::is_block(b) || super::works::is_block(b) => true,
+        #[cfg(all(feature = "machine", feature = "powerplant"))]
+        b if super::radio::is_block(b) => true,
         #[cfg(feature = "plant")]
         b if super::plant::is_block(b) || super::dock::is_block(b) || super::bay::is_block(b) => {
             true
