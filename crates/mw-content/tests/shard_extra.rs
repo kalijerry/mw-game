@@ -171,6 +171,8 @@ fn blocks_register_after_existing_ones_and_skip_known() {
             !k.starts_with("plant_terminal_")
                 && **k != "gyro_forge_controller"
                 && !CUBES.contains(k)
+                // 跃迁门的专用线工位和工装也是整格方块。
+                && !k.starts_with("gate_")
         })
         .count();
     assert_eq!(

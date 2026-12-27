@@ -42,7 +42,7 @@ mod endgame_drills;
 mod endgame_gravity;
 mod endgame_state;
 mod endgame_victory;
-pub use mw_mod_endgame_site::{FactoryVictory, Medal};
+pub use mw_mod_endgame_site::{FactoryVictory, Medal, WarpMilestones};
 mod face_mark;
 pub mod frequency;
 mod fuel;

@@ -17,6 +17,7 @@ mod chip_gate_tests;
 mod copper;
 mod datacenter;
 mod display;
+mod gate;
 mod glass;
 mod list;
 mod lookup;
@@ -184,7 +185,10 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
     };
     shared::parts(&mut put);
     // 工序段只给一种设备用，也是配套。
-    let modules = PLANTS.iter().flat_map(|p| p.steps).flat_map(|s| s.modules);
+    let modules = PLANTS
+        .iter()
+        .flat_map(|p| p.all_steps())
+        .flat_map(|s| s.modules);
     let stages = modules.filter_map(|m| match m {
         Module::Stage(name) => Some(*name),
         _ => None,
@@ -202,7 +206,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
         if let Some(id) = block(plant.terminal) {
             out.parts.insert(id, Part::Terminal(hall));
         }
-        for step in plant.steps {
+        for step in plant.all_steps() {
             let (Some(id), Some(recipe)) = (block(step.block), step.recipe(industry)) else {
                 continue;
             };
@@ -235,7 +239,7 @@ mod tests {
 
     /// 各厂做出来、由玩法包声明的载具物品。
     pub(super) fn vehicle_items() -> String {
-        let steps = PLANTS.iter().flat_map(|p| p.steps);
+        let steps = PLANTS.iter().flat_map(|p| p.all_steps());
         let made = steps.flat_map(|s| s.outputs).map(|o| o.0);
         let keys: BTreeSet<_> = made.filter(|k| k.starts_with("vehicle_")).collect();
         let one = |k| format!(r#"{{"key": "{k}", "name": "{k}", "category": "device"}}"#);
@@ -249,7 +253,7 @@ mod tests {
         let mut seen = BTreeSet::new();
         for plant in PLANTS {
             assert!(seen.insert(plant.terminal), "{}", plant.terminal);
-            for step in plant.steps {
+            for step in plant.all_steps() {
                 assert!(seen.insert(step.block), "{}", step.block);
                 assert!(step.ms > 0, "{}", step.block);
                 let made = step.outputs.len() + step.fluids_out.len();
@@ -272,11 +276,16 @@ mod tests {
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
-        let (items, recipes) = mw_content::default_items_with(&vehicle_items()).unwrap();
+        // 跃迁门的组件由终局包声明，这张精简表里要和载具物品一样补上。
+        let extra = vehicle_items().replace(
+            r#"{"items": ["#,
+            &format!(r#"{{"items": [{}"#, super::gate::tests::piece_items()),
+        );
+        let (items, recipes) = mw_content::default_items_with(&extra).unwrap();
         let (state, _) = crate::FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let ready = catalog(&reg, &state.industry).devices;
         let ready: BTreeSet<_> = ready.iter().map(|d| d.model.to_string()).collect();
-        let steps = PLANTS.iter().flat_map(|p| p.steps);
+        let steps = PLANTS.iter().flat_map(|p| p.all_steps());
         let lost: Vec<_> = steps
             .map(|s| s.block)
             .filter(|b| !ready.contains(*b))

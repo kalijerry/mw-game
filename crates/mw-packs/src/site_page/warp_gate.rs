@@ -3,8 +3,8 @@
 use super::endgame::{item, page as site, text};
 use super::SitePage;
 use mw_mod_endgame_site::{
-    Commission, Medal, WarpGateBlocked, WarpGateReading, WarpSegment, WarpStep, CHARGE_STAGES,
-    WARP_FUEL_REQUIRED,
+    contract, Commission, Medal, Voyage, WarpGateBlocked, WarpGateReading, WarpSegment, WarpStep,
+    CHARGE_STAGES, SECTORS, VOYAGE_LEVELS, VOYAGE_MS, WARP_FUEL_REQUIRED,
 };
 
 pub(super) fn page(r: &WarpGateReading) -> SitePage {
@@ -13,20 +13,28 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
         (Some(WarpGateBlocked::MissingSegments(_)), _) => "warp_missing_segments",
         (Some(WarpGateBlocked::Fuel { .. }), _) => "warp_missing_fuel",
         (Some(WarpGateBlocked::PowerTier { .. }), _) => "warp_power_tier",
+        (Some(WarpGateBlocked::NoCrane(_)), _) => "warp_no_crane",
+        (Some(WarpGateBlocked::NoChiller(_)), _) => "warp_no_chiller",
         (Some(WarpGateBlocked::Unpowered), _) => "warp_unpowered",
+        (None, Some(WarpStep::Hoist(_))) => "warp_hoisting",
         (None, Some(WarpStep::Check(_))) => "warp_checking",
         (None, Some(WarpStep::Trial)) => "warp_trial",
+        (None, Some(WarpStep::Calibrate(_))) => "warp_calibrating",
         (None, _) => "warp_charging",
     };
     let c = &r.commission;
     let mut p = site("warp_gate", state);
+    if let Some(WarpGateBlocked::NoCrane(side) | WarpGateBlocked::NoChiller(side)) = r.blocked {
+        item(&mut p, "warp_side", side.item_key());
+    }
     if let Some(step) = r.step {
-        if let WarpStep::Check(seg) = step {
+        if let WarpStep::Hoist(seg) | WarpStep::Check(seg) = step {
             item(&mut p, "warp_testing", seg.item_key());
         }
-        let done = c.at_ms * 100 / step.duration_ms();
+        let done = c.at_ms * 100 / step.duration_with(r.light, r.aids.surge);
         text(&mut p, "warp_step", format!("{done}%"));
-        text(&mut p, "warp_demand", step.power().to_string());
+        let power = step.power_with(r.light, r.aids.surge);
+        text(&mut p, "warp_demand", power.to_string());
         if c.lapse_ms > 0 {
             let left = Commission::lapse_limit(r.buffered).saturating_sub(c.lapse_ms);
             text(&mut p, "warp_margin", left.div_ceil(1_000).to_string());
@@ -37,10 +45,15 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
     text(&mut p, "warp_checked", count(c.checked));
     let fuel = format!("{} / {WARP_FUEL_REQUIRED}", r.fuel);
     text(&mut p, "warp_fuel", fuel);
+    let sectors = format!("{} / {SECTORS}", c.sector);
+    text(&mut p, "warp_sectors", sectors);
     let stage = format!("{} / {CHARGE_STAGES}", c.stage);
     text(&mut p, "warp_charge", stage);
     let medals = format!("{} / {}", r.medals_mask.count_ones(), Medal::ALL.len());
     text(&mut p, "endgame_medals", medals);
+    if r.activated_at_ms.is_some() {
+        voyage(&mut p, &r.voyage);
+    }
     // 逐项列出，玩家看得出缺哪一段、哪一枚。
     for seg in WarpSegment::ALL {
         let row = match (r.segments_mask & seg.bit() != 0, c.checked & seg.bit() != 0) {
@@ -58,6 +71,26 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
     p
 }
 
+/// 点亮之后的远航：第几级合同、走到哪、这一级要带什么。
+fn voyage(p: &mut SitePage, v: &Voyage) {
+    text(
+        p,
+        "warp_voyage_level",
+        format!("{} / {VOYAGE_LEVELS}", v.level + 1),
+    );
+    text(p, "warp_voyage_done", v.done.to_string());
+    if v.running {
+        text(
+            p,
+            "warp_voyage_step",
+            format!("{}%", v.at_ms * 100 / VOYAGE_MS),
+        );
+    }
+    for &(key, _) in contract(v.level) {
+        item(p, "warp_voyage_goods", key);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::SiteValue;
@@ -69,6 +102,7 @@ mod tests {
             fuel: 10,
             step: Some(WarpStep::Check(WarpSegment::Control)),
             commission: Commission {
+                hoisted: 0b0111,
                 checked: 0b0011,
                 testing: Some(WarpSegment::Control),
                 at_ms: 5_000,
@@ -76,6 +110,9 @@ mod tests {
                 ..Commission::default()
             },
             buffered: false,
+            light: false,
+            aids: Default::default(),
+            voyage: Default::default(),
             activated_at_ms: None,
             blocked: None,
             grid_tier: 5,
@@ -115,11 +152,24 @@ mod tests {
         trial.step = Some(WarpStep::Trial);
         let mut charge = trial;
         charge.step = Some(WarpStep::Charge(3));
+        let mut hoist = trial;
+        hoist.step = Some(WarpStep::Hoist(WarpSegment::Control));
+        let mut crane = hoist;
+        crane.blocked = Some(WarpGateBlocked::NoCrane(WarpSegment::Control));
+        let mut chill = trial;
+        chill.step = Some(WarpStep::Calibrate(3));
+        let mut cold = chill;
+        cold.blocked = Some(WarpGateBlocked::NoChiller(WarpSegment::Power));
+        let mut lit = reading();
+        lit.step = None;
+        lit.blocked = Some(WarpGateBlocked::AlreadyActivated);
+        lit.activated_at_ms = Some(1);
+        lit.voyage.running = true;
         for lang in [
             include_str!("../../../../assets/packs/default/lang/zh_cn.txt"),
             include_str!("../../../../assets/packs/default/lang/en_us.txt"),
         ] {
-            for r in [reading(), trial, charge] {
+            for r in [reading(), trial, charge, hoist, crane, chill, cold, lit] {
                 for (key, v) in &page(&r).rows {
                     let line = match v {
                         SiteValue::Key(k) => format!("ui.site.value.{k} = "),

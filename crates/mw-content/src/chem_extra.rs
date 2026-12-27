@@ -10,6 +10,7 @@ use crate::data::{FluidRecipeDef, Tier1};
 /// 追加配方的数据文件，顺序即编号顺序。
 const FILES: &[&str] = &[
     include_str!("../data/air_chem.json"),
+    include_str!("../data/gate_chem.json"),
     include_str!("../data/polymer_chem.json"),
     include_str!("../data/roast_chem.json"),
 ];
