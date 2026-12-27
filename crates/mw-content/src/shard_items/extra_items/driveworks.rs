@@ -5,7 +5,7 @@ pub(super) const ITEMS: &[(&str, &str, u32)] = &[
     ("hot_billet", "热坯", 0xE0_70_30),
     ("forging_die", "锻模", 0x60_64_6C),
     ("forging_steel", "钢锻件", 0x9C_A0_AC),
-    ("forging_flash", "飞边", 0x74_6C_64),
+    ("forging_flash", "飞边", 0x74_6C_60),
     ("shaft_tempered", "调质轴", 0x7C_88_A0),
     ("gear_blank", "齿坯", 0x8C_90_98),
     ("gear_carburized", "渗碳齿轮", 0x54_58_60),

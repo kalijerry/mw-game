@@ -67,11 +67,20 @@ fn run(tool: &str, items: &[(&str, u32)], fluid: Option<&str>, ms: u64, out: &st
     count(&mut shop, out)
 }
 
+/// 设备、投料、淬火油或切削液、产物、件数。
+type Step = (
+    &'static str,
+    &'static [(&'static str, u32)],
+    Option<&'static str>,
+    &'static str,
+    u64,
+);
+
 #[test]
 fn steel_becomes_forgings_shafts_and_ground_gears() {
     let oil = Some("quench_oil");
     let cool = Some("cutting_coolant");
-    let steps: [(&str, &[(&str, u32)], Option<&str>, &str, u64); 6] = [
+    let steps: [Step; 6] = [
         (
             "base:forge_furnace_t3",
             &[("ingot_steel", 4)],
