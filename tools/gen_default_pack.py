@@ -134,9 +134,9 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "carbon_black", "anode_block", "anode_butt", "raw_rubber", "rubber_gasket", "tube_bulb", "tube_filament", "tube_unaged",
               "optical_batch", "optical_blank", "ground_blank", "polishing_powder", "polish_slurry", "polished_flat", "fine_blank", "checked_flat", "lens_scrap", "film_hr_gas", "film_hr_crystal", "film_hr_diode", "film_split_gas", "film_split_crystal", "film_split_diode", "lens_ar", "litho_objective", "gas_tube", "ti_sapphire", "diode_chip", "resonator_gas", "resonator_crystal", "resonator_diode", "washed_coal", "fireclay", "grog", "green_fireclay_brick", "green_silica_brick", "silica_brick", "magnesia", "magnesia_brick", "hot_coke", "sinter", "dried_fireclay_brick",
               "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element", "lubricating_grease")
-# 铂族分离与稀土磁钢（单独追加，少和别的主题撞同一行）。
+# 铂族分离、稀土磁钢、纺织（单独追加，少和别的主题撞同一行）。
 MORE_ITEMS += ("anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium_residue", "powder_palladium", "powder_rhodium", "powder_iridium", "powder_osmium", "powder_ruthenium",
-               "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot")
+               "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot", "retted_fiber", "fine_yarn", "canvas", "filter_cloth", "insulating_tape", "drive_belt")
 
 
 def shard_item_keys():
