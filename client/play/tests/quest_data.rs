@@ -48,8 +48,10 @@ const SIGNALS: &[&str] = &[
     "voyage:cargo_landed",
     "combat:elite_killed",
     "combat:hound_tamed",
-    "expedition:order_done",
 ];
+/// 宿主会上报、但只在固定地图里触发得了的计数。默认任务给普通世界用，写了就永远完不成。
+/// 地图作者的自定义层不受这里限制。
+const MAP_ONLY: &[&str] = &["expedition:order_done"];
 
 /// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
 fn trade_signal(key: &str) -> bool {
@@ -132,6 +134,21 @@ fn default_quests_are_completable_and_listed() {
         }
     }
     check(&layers, Edition::Full, "docs/design/quests");
+}
+
+/// 只在固定地图里有的计数不能混进普通世界的名单。
+#[test]
+fn map_only_signals_are_refused() {
+    let layer = Layer::from_json(
+        r#"{"chapters": [{"id": "base:x", "title": "x"}], "quests": [{"id": "base:a",
+        "chapter": "base:x", "title": "a",
+        "tasks": [{"type": "signal", "key": "expedition:order_done"}]}]}"#,
+    )
+    .expect("读得出");
+    let (book, _) = Book::build([&layer]);
+    let found = book.audit(&Game::load(mw_play::base_items().expect("底座物品表")));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(MAP_ONLY.iter().all(|k| !SIGNALS.contains(k)));
 }
 
 /// 底座层里要靠工业玩法包的物品才做得完的章节；标识前缀。
