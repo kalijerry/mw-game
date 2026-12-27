@@ -1,7 +1,7 @@
 //! 门和机器缓冲之间的搬运：收扇区件和燃料，发远航合同，退走样件和远航回货。
 
-use mw_endgame::warp_gate::voyage::contract;
 use mw_endgame::warp_gate::sector::{Sector, SectorKind};
+use mw_endgame::warp_gate::voyage::contract;
 use mw_endgame::warp_gate::WarpGateState;
 use mw_machine::Machine;
 

@@ -114,9 +114,8 @@ impl Ring {
 
     /// 这件会上到哪个环位：先挑摆了吊机的方位，再按环位顺序。上不了时给最接近能上的原因。
     pub fn target(&self, sector: Sector, cranes: u8) -> Result<u8, Refusal> {
-        let free = (0..SECTOR_COUNT).filter(|&p| {
-            SectorKind::at(p) == sector.kind && self.grades[usize::from(p)].is_none()
-        });
+        let free = (0..SECTOR_COUNT)
+            .filter(|&p| SectorKind::at(p) == sector.kind && self.grades[usize::from(p)].is_none());
         let mut why = Refusal::Full;
         let mut spare = None;
         for pos in free {
@@ -245,7 +244,6 @@ impl Ring {
                 && b.at_ms < b.duration()
                 && b.lapse_ms < super::commission::LAPSE_BUFFERED_MS;
         }
-        ok.then_some(())
-            .ok_or_else(|| "跃迁门扇区状态非法".into())
+        ok.then_some(()).ok_or_else(|| "跃迁门扇区状态非法".into())
     }
 }

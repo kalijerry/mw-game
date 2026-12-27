@@ -67,15 +67,27 @@ fn close_ring(gate: &mut WarpGateState, at_once: usize, cut: u64) -> u64 {
 #[test]
 fn power_and_control_sectors_wait_for_their_bearing_sector() {
     let mut gate = fitted();
-    assert_eq!(gate.blocked(WARP_POWER_TIER, true), Some(WarpGateBlocked::OpenRing(0)));
-    assert_eq!(gate.place(high(SectorKind::Power)), Err(Refusal::Unsupported));
+    assert_eq!(
+        gate.blocked(WARP_POWER_TIER, true),
+        Some(WarpGateBlocked::OpenRing(0))
+    );
+    assert_eq!(
+        gate.place(high(SectorKind::Power)),
+        Err(Refusal::Unsupported)
+    );
     assert_eq!(gate.place(high(SectorKind::Bearing)), Ok(0));
     // 承力段还在吊，架不了别的；同一方位的工位也占着。
-    assert_eq!(gate.place(high(SectorKind::Power)), Err(Refusal::Unsupported));
+    assert_eq!(
+        gate.place(high(SectorKind::Power)),
+        Err(Refusal::Unsupported)
+    );
     run(&mut gate, 0, 50_000, 1_000, true, false);
     assert!(gate.ring().is_passed(0));
     assert_eq!(gate.place(high(SectorKind::Power)), Ok(1));
-    assert_eq!(gate.place(high(SectorKind::Control)), Err(Refusal::Unsupported));
+    assert_eq!(
+        gate.place(high(SectorKind::Control)),
+        Err(Refusal::Unsupported)
+    );
 }
 
 #[test]
@@ -185,7 +197,10 @@ fn trial_and_charge_wait_for_a_closed_ring_and_fuel() {
     assert_eq!(seen, [800, 1_100, 1_400, 1_700, 2_000]);
     assert_eq!(gate.activated_at_ms(), Some(AFTER_RING_MS));
     let top = WarpStep::Charge(4);
-    assert_eq!((top.power_with(true), top.duration_with(true)), (4_000, 6_000));
+    assert_eq!(
+        (top.power_with(true), top.duration_with(true)),
+        (4_000, 6_000)
+    );
 }
 
 #[test]

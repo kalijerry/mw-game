@@ -28,9 +28,7 @@ impl WarpStep {
     /// 合环后这一步的功率；`surge` 是有没有蓄能组（充能快一倍、功率翻倍）。
     pub fn power_with(self, surge: bool) -> u64 {
         match self {
-            WarpStep::Charge(stage) => {
-                (800 + 300 * u64::from(stage)) * if surge { 2 } else { 1 }
-            }
+            WarpStep::Charge(stage) => (800 + 300 * u64::from(stage)) * if surge { 2 } else { 1 },
             _ => 1_000,
         }
     }

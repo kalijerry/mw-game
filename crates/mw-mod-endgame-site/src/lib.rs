@@ -100,7 +100,9 @@ pub use mw_endgame::gravity::{Grade, Phase, Press, Ring, RING_LIFE, STAGES};
 pub use mw_endgame::resolver::Blocked;
 pub use mw_endgame::warp_gate::commission::{Commission, CHARGE_STAGES};
 pub use mw_endgame::warp_gate::ring::{Berth, Ring as GateRing, CHECK_MS, HOIST_MS, MAX_OPEN};
-pub use mw_endgame::warp_gate::sector::{side_of, Grade as SectorGrade, Sector, SectorKind, SECTOR_COUNT};
+pub use mw_endgame::warp_gate::sector::{
+    side_of, Grade as SectorGrade, Sector, SectorKind, SECTOR_COUNT,
+};
 pub use mw_endgame::warp_gate::voyage::{contract, Voyage, VOYAGE_LEVELS, VOYAGE_MS};
 pub use mw_endgame::warp_gate::{
     Aids, Refusal, Side, WarpGateBlocked, WarpStep, WARP_FUEL_REQUIRED, WARP_POWER_TIER,

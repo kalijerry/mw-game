@@ -17,7 +17,7 @@ const ITEMS: [(&str, &str, &str, u32, u32); 2] = [
     ("medal_warp_gate", "跃迁门勋章", "material", 1, 0xF5_D0_61),
 ];
 
-/// 跃迁门核心配方：用七档部件，上一个时代绕不过去。
+/// 跃迁门核心配方：用七档部件和轨道站的整舱，上一个时代绕不过去。
 pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[(
     "warp_gate_core",
     1,
@@ -26,6 +26,9 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[(
         ("control_board_t7", 2),
         ("drive_t7", 2),
         ("stellar_particle", 1),
+        // 门的值守舱：试过压的整舱
+        ("orb_air", 2),
+        ("orb_hub", 2),
     ],
 )];
 
