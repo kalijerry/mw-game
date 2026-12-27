@@ -109,3 +109,12 @@ fn one_foundry_melts_alloys_and_casts() {
         1
     );
 }
+
+#[test]
+fn all_foundry_tiers_can_select_melting_and_casting() {
+    for tier in 3..=6 {
+        let mut shop = place(&format!("base:foundry_controller_t{tier}"));
+        pick(&mut shop, "ingot_tin", true);
+        cast_pick(&mut shop, "ingot_tin");
+    }
+}
