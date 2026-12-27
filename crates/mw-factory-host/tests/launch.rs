@@ -103,6 +103,6 @@ fn a_saved_range_carries_on_with_the_mission_in_flight() {
 
 #[test]
 fn every_rocket_has_a_name_for_the_page() {
-    let known: Vec<_> = (0..13).map(FactoryState::rocket_key).collect();
-    assert!(known[..12].iter().all(Option::is_some) && known[12].is_none());
+    let known: Vec<_> = (0..22).map(FactoryState::rocket_key).collect();
+    assert!(known[..21].iter().all(Option::is_some) && known[21].is_none());
 }

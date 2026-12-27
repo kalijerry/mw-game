@@ -1,49 +1,18 @@
-//! 在世界里摆线、投料、等成品、拆线。
-//!
-//! 版面（俯视）：机器在 z=0 上每隔一格一台，中间是流体管；管里默认从坐标小的一端流向大的
-//! 一端，所以源头在西头。每台机器往南单独接一列电，列和列不挨着，各档机器互不过压。
+//! 照版面搭线、投料、等成品、拆线。版面见 [`super::layout`]。
 
-use super::Stage;
+use super::layout::{Layout, FREE_SOURCE};
+use super::{drive, Stage, SHORE_PUMP};
 use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
 use crate::know::Way;
-use crate::power::{cable_for_tier, station_tier, wire_line_for};
+use crate::power::station_tier;
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
-/// 找空地时离脚下最远几格。
-const REACH: i32 = 8;
 /// 按估计时间的几倍等成品。
 const PATIENCE: f64 = 6.0;
-/// 作弊开局才有的电源。
-const FREE_SOURCE: &str = "creative_source";
-
-/// 要摆的一件：物品键和相对西头机器的位置。
-type Piece = (String, [i32; 3]);
 
 impl Bot {
-    /// 每台机器身后那一列电，从贴着机器的那格往外数。
-    fn column(&self, machine: &str) -> Vec<&'static str> {
-        if self.free(FREE_SOURCE) > 0 {
-            return vec![cable_for_tier(station_tier(machine)), FREE_SOURCE];
-        }
-        wire_line_for(machine)
-    }
-
-    fn pieces(&self, line: &[Stage]) -> Vec<Piece> {
-        let mut out = Vec::new();
-        for (x, stage) in (0..).step_by(2).zip(line) {
-            if x > 0 {
-                out.push(("fluid_pipe".to_owned(), [x - 1, 0, 0]));
-            }
-            out.push((stage.machine.clone(), [x, 0, 0]));
-            for (z, key) in (1..).zip(self.column(&stage.machine)) {
-                out.push((key.to_owned(), [x, 0, z]));
-            }
-        }
-        out
-    }
-
     pub(super) fn lay_and_run(
         &mut self,
         line: &[Stage],
@@ -51,100 +20,70 @@ impl Bot {
         w: &Way,
         depth: u32,
     ) -> Result<(), Stuck> {
-        let pieces = self.pieces(line);
+        let plan = self.layout(line);
+        let steam = plan.boiler.is_some();
         let mut need: BTreeMap<&str, u32> = BTreeMap::new();
-        for (k, _) in &pieces {
+        for (k, _) in &plan.pieces {
             *need.entry(k.as_str()).or_default() += 1;
         }
         let need: Vec<(String, u32)> = need.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
         self.supply(&need, 1, depth)?;
-        let wet = line.first().is_some_and(|s| is_pump(&s.machine));
-        let laid = self.lay(&pieces, wet);
+        let wet = line.first().is_some_and(|s| is_vein_pump(&s.machine));
+        let pumps = plan.pieces.iter().filter(|p| p.0 == SHORE_PUMP).count() as u32;
+        let laid = self.fill_buckets(pumps).and_then(|()| {
+            if steam {
+                self.supply(&[(drive::FUEL.to_owned(), drive::FUEL_LOT)], 1, depth)?;
+                self.release(drive::FUEL, drive::FUEL_LOT);
+            }
+            self.lay(&plan, wet)
+        });
         for (k, n) in &need {
             self.release(k, *n);
         }
-        let (origin, placed) = laid?;
-        let made = self.work_line(origin, line, counts, w, depth);
-        let cleared = self.tear_down(origin, &pieces[..placed]);
+        let origin = laid?;
+        let fired = match plan.boiler {
+            Some(at) => self.fire(origin.offset(at)),
+            None => Ok(()),
+        };
+        let made = fired.and_then(|()| self.work_line(origin, &plan, line, counts, w, depth));
+        self.claim(origin, &plan, false);
+        let cleared = self.tear_down(origin, &plan.pieces);
         made.and(cleared)
-    }
-
-    /// 找地方把整条线摆下，返回西头机器的位置和摆了几件。
-    fn lay(&mut self, pieces: &[Piece], wet: bool) -> Result<(BlockPos, usize), Stuck> {
-        let origin = if wet {
-            // 水泵要装在地下水脉上：走过去，就在身边开线。
-            self.go_to_wells(&[[2, 2]], self.seed)?;
-            self.cell().offset([2, 0, 2])
-        } else {
-            self.flat_spot(pieces)?
-        };
-        let cells: Vec<BlockPos> = pieces.iter().map(|p| origin.offset(p.1)).collect();
-        self.level(&cells)?;
-        for (i, (item, d)) in pieces.iter().enumerate() {
-            if let Err(e) = self.place_firmly(item, origin.offset(*d)) {
-                self.tear_down(origin, &pieces[..i])?;
-                return Err(format!("搭流体线摆 {item}：{e}"));
-            }
-        }
-        Ok((origin, pieces.len()))
-    }
-
-    /// 身边一块地面齐整、没有水也没有自己东西的地方。
-    fn flat_spot(&mut self, pieces: &[Piece]) -> Result<BlockPos, Stuck> {
-        let me = self.cell();
-        let near = (-REACH..=REACH).flat_map(|x| (-REACH..=REACH).map(move |z| (x, z)));
-        let mut near: Vec<_> = near.collect();
-        near.sort_unstable_by_key(|(x, z)| (x * x + z * z, *x, *z));
-        let fits = |origin: BlockPos| {
-            pieces.iter().all(|(_, d)| {
-                let p = origin.offset(*d);
-                let ours = self.mine.contains(&[p.x, p.y, p.z]);
-                self.is_solid(p.offset([0, -1, 0])) && !self.wet(p) && !ours && p != me
-            })
-        };
-        let mut spots = near.into_iter().map(|(x, z)| me.offset([x, 0, z]));
-        spots
-            .find(|&o| fits(o))
-            .ok_or_else(|| "附近没有平地搭流体线".to_owned())
-    }
-
-    /// 从后往前拆，收回背包。
-    fn tear_down(&mut self, origin: BlockPos, pieces: &[Piece]) -> Result<(), Stuck> {
-        for (item, d) in pieces.iter().rev() {
-            self.uproot(origin.offset(*d), item)?;
-        }
-        Ok(())
     }
 
     fn work_line(
         &mut self,
         origin: BlockPos,
+        plan: &Layout,
         line: &[Stage],
         counts: &[u32],
         w: &Way,
         depth: u32,
     ) -> Result<(), Stuck> {
-        let at: Vec<BlockPos> = (0..)
-            .step_by(2)
-            .take(line.len())
-            .map(|x| origin.offset([x, 0, 0]))
-            .collect();
-        for (stage, &pos) in line.iter().zip(&at) {
+        let steam = plan.boiler.is_some();
+        let at: Vec<BlockPos> = plan.homes.iter().map(|&h| origin.offset(h)).collect();
+        for (stage, &pos) in line.iter().zip(&at).filter(|_| !steam) {
             self.power_up(origin, pos, &stage.machine, depth)?;
         }
         let target = *at.last().ok_or("流体线是空的")?;
         let last = line.len() - 1;
         // 先点好成品，再从源头往下投料。
+        self.attend(target, steam)?;
         self.choose(target, w, &line[last].items)?;
         for ((stage, &pos), n) in line.iter().zip(&at).zip(counts) {
             for (k, c) in &stage.items {
-                self.load_stage(pos, k, c * n)?;
+                self.load_stage(pos, k, c * n, steam)?;
             }
         }
         let lots = counts[last];
         let product = &line[last].product;
         let want = line[last].out * lots;
-        let most = w.secs * f64::from(lots) * PATIENCE + 60.0;
+        let mut most = w.secs * f64::from(lots) * PATIENCE + 60.0;
+        if steam {
+            most = drive::patience(most, line.len());
+        }
+        // 版面长了，投完料可能离末级很远；开窗要够得着。
+        self.attend(target, steam)?;
         let was = std::mem::replace(&mut self.diary.doing, Doing::Wait);
         let mut spent = 0.0;
         let made = loop {
@@ -163,7 +102,7 @@ impl Bot {
                 ));
             }
             if (spent as u32).is_multiple_of(20) {
-                for &pos in &at {
+                for &pos in at.iter().filter(|_| !steam) {
                     self.stoke(pos, depth)?;
                 }
             }
@@ -215,8 +154,20 @@ impl Bot {
     }
 
     /// 右键放料，放不进去的走窗口。
-    fn load_stage(&mut self, at: BlockPos, key: &str, n: u32) -> Result<(), Stuck> {
-        self.face(at)?;
+    /// 走到能开这台机器窗口的地方。整机走到它北面：正面朝着这边，也不会钻进机器和传动中间。
+    fn attend(&mut self, at: BlockPos, north: bool) -> Result<(), Stuck> {
+        match north {
+            true => self.go_north(at),
+            false => self.face(at),
+        }
+    }
+
+    fn load_stage(&mut self, at: BlockPos, key: &str, n: u32, big: bool) -> Result<(), Stuck> {
+        self.attend(at, big)?;
+        // 整机的主格常被别的格挡着，点不上，直接从窗口放。
+        if big {
+            return self.insert(at, key, n);
+        }
         if self.feed(at, key, n).is_ok() {
             return Ok(());
         }
@@ -233,6 +184,7 @@ impl Bot {
     }
 }
 
-fn is_pump(machine: &str) -> bool {
-    machine.starts_with("water_pump")
+/// 抽地下水脉的取水机：要装在水脉上。
+fn is_vein_pump(machine: &str) -> bool {
+    machine.starts_with("water_pump") && machine != SHORE_PUMP
 }

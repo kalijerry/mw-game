@@ -5,7 +5,7 @@ use mw_fluidfield::reservoir::Reservoir;
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
-const FORMAT: u8 = 3;
+const FORMAT: u8 = 4;
 
 impl Wells {
     /// 同一份编码用于工厂存档和底座域。名称映射由工厂重建。
@@ -38,6 +38,10 @@ impl Wells {
         w.u32(self.bores.len() as u32);
         for (p, metres) in &self.bores {
             w.pos(*p).u32(*metres);
+        }
+        w.u32(self.ages.len() as u32);
+        for (p, [water, fracture]) in &self.ages {
+            w.pos(*p).u32(*water).u32(*fracture);
         }
         w.finish()
     }
@@ -132,6 +136,13 @@ impl Wells {
             let depth = Reservoir::of(&field).depth;
             if metres == 0 || metres > depth || next.bores.insert(pos, metres).is_some() {
                 return Err("钻井进尺无效".into());
+            }
+        }
+        for _ in 0..r.u32()? {
+            let pos = r.pos()?;
+            let ages = [r.u32()?, r.u32()?];
+            if !next.bores.contains_key(&pos) || next.ages.insert(pos, ages).is_some() {
+                return Err("井龄无效".into());
             }
         }
         if !r.is_empty() {

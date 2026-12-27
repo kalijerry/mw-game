@@ -1,6 +1,6 @@
 # 裂解与塑料（machine:chem_plastic）
 
-共 26 个任务。本文件由任务数据生成，不要手改。
+共 25 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -10,14 +10,13 @@
 | machine:pl_chill | 冷箱降温 | machine:pl_crack | 机器产出 cold_cracked_gas 4000 毫升 | copper_plate ×8 |
 | machine:pl_ethylene | 分出乙烯 | machine:pl_chill | 机器产出 ethylene 8000 毫升 | pipe_sealed_t0 ×16 |
 | machine:pl_propylene | 分出丙烯 | machine:pl_chill | 机器产出 propylene 6000 毫升 | 玻璃 ×8 |
-| machine:pl_pe | 聚合乙烯 | machine:pl_ethylene | 机器产出 polyethylene_melt 4000 毫升 | iron_plate ×8 |
 | machine:pl_pp | 聚合丙烯 | machine:pl_propylene | 机器产出 polypropylene_melt 4000 毫升 | copper_plate ×8 |
 | machine:pl_pc | 聚碳酸酯 | machine:pl_propylene | 机器产出 polycarbonate_melt 4000 毫升 | 玻璃 ×16 |
-| machine:pl_sheet | 绝缘片 | machine:pl_pe | 机器产出 sheet_polyethylene ×32 | wire ×16 |
+| machine:pl_sheet | 绝缘片 | machine:pl_ethylene | 机器产出 sheet_polyethylene ×32 | wire ×16 |
 | machine:pl_tube | 耐蚀管 | machine:pl_pp | 机器产出 tube_polypropylene ×32 | fluid_pipe_t2 ×8 |
 | machine:pl_pane | 透明板 | machine:pl_pc | 机器产出 pane_polycarbonate ×24 | iron_plate ×8 |
-| machine:pl_ldpe | 低密度牌号 | machine:pl_pe | 机器产出 ldpe_melt 2000 毫升 | iron_plate ×8 |
-| machine:pl_hdpe | 高密度牌号 | machine:pl_pe | 机器产出 hdpe_melt 2000 毫升 | copper_plate ×8 |
+| machine:pl_ldpe | 低密度牌号 | machine:pl_ethylene | 机器产出 ldpe_melt 2000 毫升 | iron_plate ×8 |
+| machine:pl_hdpe | 高密度牌号 | machine:pl_ethylene | 机器产出 hdpe_melt 2000 毫升 | copper_plate ×8 |
 | machine:pl_sheet_supply | 绝缘片备货 | machine:pl_sheet | 交付 sheet_polyethylene ×64 | circuit ×4 |
 | machine:pl_tube_supply | 耐蚀管备货 | machine:pl_tube | 交付 tube_polypropylene ×48 | iron_plate ×16 |
 | machine:pl_copolymer | 抗冲共聚 | machine:pl_pp、machine:pl_ethylene | 机器产出 copolymer_melt 2000 毫升 | iron_plate ×8 |

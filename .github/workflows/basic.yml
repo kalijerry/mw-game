@@ -1,5 +1,6 @@
 name: 基本检查
-# PR：改到的包和直接依赖它们的包做格式、clippy、单元测试。主干：依赖变了才整体编译一次写缓存。
+# PR：改到的包和直接依赖它们的包做格式、clippy、单元测试。合并队列：整体编译加秒级内容冒烟，不重跑单元测试。
+# 主干：依赖变了才整体编译一次写缓存。
 on:
   # 这是合并队列的必过检查，PR 上不能按路径过滤（没跑的必过检查会一直挂着）；没有要查的包时各步跳过。
   pull_request:
@@ -27,15 +28,15 @@ jobs:
       matrix:
         workspace: [root, client, network]
         step: [lint, test]
-    # 哪些任务上自建机器只在这里定。根工作区放在标签 mw-game 的常驻机器上（那台缺软件渲染库，客户端的显卡测试会崩）。
-    # 仓库变量 CI_TEMP_RUNNER 填了临时机器的标签（如 wsl-tmp）时，客户端和网络工作区派过去（临时机器的 runner 只留
-    # 软件渲染一个显卡驱动，否则客户端测试会段错误）；没填时网络工作区的单元测试归常驻机器。填 off 全部用托管机器。
+    # 哪些任务上自建机器只在这里定，只有 PR 上的首次运行会上：客户端两项派给仓库变量 CI_TEMP_RUNNER 填的临时机器
+    # （如 wsl-tmp，runner 只留软件渲染一个显卡驱动，否则客户端测试会段错误），根工作区 lint 派给标签 mw-game 的常驻机器。
+    # 其余和合并队列全用托管机器：它们几秒就开跑，自建机器派多了反而要排队。变量填 off 全部用托管机器。
     # 重跑一次（run_attempt 大于 1）回到托管机器，掉线或排得太久时由 runner-fallback.yml 自动重跑。
     # 复刻仓库来的 PR 不上自建机器。任务名不随机器变，必过项不受影响。
     runs-on: >-
-      ${{ github.event_name != 'push' && github.run_attempt == 1 && vars.CI_TEMP_RUNNER != 'off'
-      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && ((matrix.workspace == 'root' && 'mw-game') || vars.CI_TEMP_RUNNER || (matrix.step == 'test' && matrix.workspace == 'network' && 'mw-game')) || 'ubuntu-24.04' }}
+      ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && vars.CI_TEMP_RUNNER != 'off'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && ((matrix.workspace == 'client' && vars.CI_TEMP_RUNNER) || (matrix.step == 'lint' && matrix.workspace == 'root' && 'mw-game')) || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -67,11 +68,12 @@ jobs:
           WORKSPACE: ${{ matrix.workspace }}
           STEP: ${{ matrix.step }}
           KIND: ${{ github.event_name }}
+          QUEUE: ${{ github.event_name == 'merge_group' && '--queue' || '' }}
         run: |
           if [ "$KIND" = push ]; then
             echo "names=all" >> "$GITHUB_OUTPUT"
           else
-            echo "names=$(python3 -B tools/ci/basic.py "$WORKSPACE" "$STEP" --list)" >> "$GITHUB_OUTPUT"
+            echo "names=$(python3 -B tools/ci/basic.py "$WORKSPACE" "$STEP" $QUEUE --list)" >> "$GITHUB_OUTPUT"
           fi
       - name: 准备工具链与开发包
         if: ${{ steps.plan.outputs.names != '' }}
@@ -97,17 +99,18 @@ jobs:
             network/target/debug
           key: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.step }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', 'tools/ci/rust.sh') }}
           restore-keys: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.step }}-
-      - name: 格式与 clippy，或单元测试
+      - name: 格式与 clippy、单元测试，或队列里的编译与冒烟
         if: ${{ steps.plan.outputs.names != '' }}
         env:
           WORKSPACE: ${{ matrix.workspace }}
           STEP: ${{ matrix.step }}
           KIND: ${{ github.event_name }}
+          QUEUE: ${{ github.event_name == 'merge_group' && '--queue' || '' }}
         run: |
           if [ "$KIND" = push ]; then
             python3 -B tools/ci/basic.py "$WORKSPACE" "$STEP" --all
           else
-            python3 -B tools/ci/basic.py "$WORKSPACE" "$STEP"
+            python3 -B tools/ci/basic.py "$WORKSPACE" "$STEP" $QUEUE
           fi
       - name: 报内存峰值
         if: ${{ always() && runner.environment == 'self-hosted' }}
