@@ -91,13 +91,17 @@ fn modules(st: &AuthorityState, pos: [Coord; 3]) -> Watch {
     })
 }
 
-/// 这次新插进节点的模块各记一次 `route:module` 和 `route:module/<模块名>`。
+/// 这次新插进节点的模块各记一次 `route:module` 和 `route:module/<模块名>`；
+/// 新贴上的机器面件记 `logistics:cover` 和 `logistics:cover/<种类>`。
 fn module_signals(before: &[String], after: &[String]) -> Vec<String> {
     let mut had = before.to_vec();
     let mut out = Vec::new();
     for item in after {
         if let Some(i) = had.iter().position(|k| k == item) {
             had.swap_remove(i);
+        } else if let Some(kind) = item.strip_prefix("cover_") {
+            out.push("logistics:cover".to_owned());
+            out.push(format!("logistics:cover/{kind}"));
         } else if let Some(name) = item.strip_prefix("route_mod_") {
             out.push("route:module".to_owned());
             out.push(format!("route:module/{name}"));
@@ -158,8 +162,11 @@ pub(in crate::authority) fn signal(st: &mut AuthorityState, player: PlayerId, ke
     record(st, player, Event::Signal(key, n));
 }
 
-/// 全服共有的事（发射台到货）：在线的每个队伍各记一次。
+/// 全服共有的事（发射台到货、跃迁门验收）：在线的每个队伍各记一次；`n` 为 0 不记。
 pub(in crate::authority) fn signal_online(st: &mut AuthorityState, key: &str, n: u32) {
+    if n == 0 {
+        return;
+    }
     let online: Vec<PlayerId> = st.active_players.keys().copied().collect();
     let mut teams = std::collections::BTreeMap::new();
     for player in online {
@@ -204,5 +211,7 @@ mod tests {
         let extract = module_signals(&[], &keys(&["route_mod_extract_t2"]));
         assert!(extract.contains(&"route:module/extract".to_owned()));
         assert!(module_signals(&[], &keys(&["route_slot_kit"])).is_empty());
+        let cover = keys(&["logistics:cover", "logistics:cover/pump"]);
+        assert_eq!(module_signals(&[], &keys(&["cover_pump"])), cover);
     }
 }

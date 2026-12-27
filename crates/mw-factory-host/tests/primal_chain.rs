@@ -80,7 +80,7 @@ fn primal_alloy_is_reachable_from_raw_resources() {
         }
     }
     for (from, to) in STAR_FORGE_SMELT {
-        if from == "catalyst_alloy_ingot" {
+        if matches!(from, "catalyst_alloy_ingot" | "dense_core_coal") {
             add(
                 &mut recipes,
                 "star_forge_smelt_bay",
@@ -119,6 +119,53 @@ fn primal_alloy_is_reachable_from_raw_resources() {
             }
         }
     }
+    wanted.extend(
+        [
+            "catalyst_hand_flask",
+            "catalyst_precursor_t4",
+            "catalyst_precursor_t5",
+            "catalyst_tank",
+            "catalyst_drain_valve",
+            "catalyst_forge_preview_panel",
+            "star_ceramic_dust",
+            "star_ceramic_ingot",
+            "deco_star_ceramic_cracked",
+            "deco_star_ceramic_chiseled",
+            "deco_star_ceramic_overgrown",
+            "star_fuel_depot",
+            "plasma_tank",
+            "plasma_condenser",
+            "plasma_vaporizer",
+            "hot_medium_generator",
+            "deco_star_forge_graviton_panel",
+            "deco_star_forge_phonon_conduit",
+            "star_forge_ring_t1",
+            "star_forge_ring_t2",
+            "star_forge_ring_t3",
+            "star_forge_energy_port_t7",
+            "primal_ring_core",
+            "primal_stabilizer_core",
+            "primal_converge_core",
+            "primal_cell_core",
+            "star_forge_final_bay",
+            "star_forge_cosmetic_console",
+            "stellar_alloy_tiny_dust",
+            "stellar_alloy_dust",
+            "stellar_alloy_plate",
+            "stellar_alloy_rod",
+            "stellar_alloy_wire",
+            "stellar_alloy_gear",
+            "stellar_alloy_tube",
+            "primal_alloy_tiny_dust",
+            "primal_alloy_dust",
+            "primal_alloy_plate",
+            "primal_alloy_rod",
+            "primal_alloy_wire",
+            "primal_alloy_gear",
+            "primal_alloy_tube",
+        ]
+        .map(String::from),
+    );
     wanted.sort();
     wanted.dedup();
     wanted.retain(|k| !have.contains(k));
