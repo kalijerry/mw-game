@@ -115,6 +115,9 @@ pub struct Machine {
     pub(crate) standoff: std::sync::Arc<std::collections::BTreeSet<u32>>,
     /// 隔离区里挤着别的机器，见 [`Machine::set_crowded`]；入档保存。
     pub(crate) crowded: bool,
+    pub(crate) heat_recipes: std::sync::Arc<std::collections::BTreeSet<u32>>,
+    /// 旁边有没有热源，见 [`Machine::set_heat_linked`]；不入档，区块载入时重算。
+    pub(crate) heat_linked: bool,
     /// 见 [`Machine::set_haste`]。
     pub(crate) haste_pct: u32,
     /// 变流柜省下的耗电千分比。
@@ -164,6 +167,8 @@ impl Machine {
             residue: None,
             standoff: Default::default(),
             crowded: false,
+            heat_recipes: Default::default(),
+            heat_linked: false,
             world_input: None,
             world_blocked: false,
             controlled: false,

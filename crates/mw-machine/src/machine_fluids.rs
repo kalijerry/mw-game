@@ -77,6 +77,39 @@ impl Machine {
         self.crowded
     }
 
+    /// 给机器设能借邻炉热量的配方。
+    pub fn with_heat_links(
+        mut self,
+        recipes: std::sync::Arc<std::collections::BTreeSet<u32>>,
+    ) -> Self {
+        self.heat_recipes = recipes;
+        self
+    }
+
+    /// 有没有能借热的配方。
+    pub fn has_heat_links(&self) -> bool {
+        !self.heat_recipes.is_empty()
+    }
+
+    /// 旁边有没有热源，由宿主按摆法设定；只影响之后开工的批次。
+    pub fn set_heat_linked(&mut self, linked: bool) {
+        self.heat_linked = linked;
+    }
+
+    /// 见 [`Machine::set_heat_linked`]。
+    pub fn heat_linked(&self) -> bool {
+        self.heat_linked
+    }
+
+    /// 借到热的批次工时缩到四分之三。
+    pub(crate) fn warmed(&self, recipe: u32, duration_ms: u64) -> u64 {
+        if self.heat_linked && self.heat_recipes.contains(&recipe) {
+            (duration_ms * 3 / 4).max(1)
+        } else {
+            duration_ms
+        }
+    }
+
     /// Connect source recipes to the world's gate, for the block at `pos`.
     pub fn set_gate(&mut self, gate: Gate, pos: BlockPos) {
         self.gate = Some(GateRef { gate, pos });
