@@ -171,8 +171,8 @@
     "en": "Near console"
    },
    "desc": {
-    "zh": "照远行舱的搭法放好控制台，右键出发，燃料用焦炭或煤。",
-    "en": "Build the capsule around the console, then right-click to launch on coke or coal."
+    "zh": "照远行舱的搭法放好控制台，右键出发，燃料用航段燃料、焦炭或煤。",
+    "en": "Build the capsule around the console, then right-click to launch on fuel cells, coke or coal."
    },
    "pos": [
     3,
@@ -889,6 +889,39 @@
     }
    ],
    "repeat_ms": 3600000
+  },
+  {
+   "id": "base:outer_fuel_cell",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "装填航段燃料",
+    "en": "Fill fuel cells"
+   },
+   "desc": {
+    "zh": "焦炭加氧化剂装填成支，一支够一个空载航段，远行不用再背成堆焦炭。",
+    "en": "Fill cells from coke and oxidizer. One cell covers an empty leg, no more hauling stacks of coke."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "requires": [
+    "base:outer_near_pad"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fuel_cell",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "oxidizer",
+     "count": 8
+    }
+   ]
   }
  ]
 }
