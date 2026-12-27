@@ -214,6 +214,8 @@ fn redo(
             super::hand_use::omni::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::voyage_ledger::DOMAIN {
             super::voyage_ledger::redo(st, &d.stage, d.post_rev)?;
+        } else if d.name == super::supply::DOMAIN {
+            super::supply::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::quest::DOMAIN {
             super::quest::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::mainline::ledger::DOMAIN {

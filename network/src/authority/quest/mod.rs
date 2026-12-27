@@ -6,6 +6,7 @@
 mod built;
 mod command;
 mod custom;
+mod gate;
 mod gear;
 mod journal;
 pub(in crate::authority) mod made;
@@ -13,6 +14,7 @@ pub(in crate::authority) mod orders;
 mod step;
 pub(in crate::authority) mod sync;
 pub(in crate::authority) mod watch;
+mod works;
 
 pub(in crate::authority) use journal::{current_rev, redo, DOMAIN};
 pub(in crate::authority) use step::step;

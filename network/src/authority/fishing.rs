@@ -126,6 +126,9 @@ pub(super) fn hook(
     if let Some(used) = super::factory::wand::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
+    if let Some(used) = super::hand_use::assay::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
     if let Some(used) = super::hand_use::campfire::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }

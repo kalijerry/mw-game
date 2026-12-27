@@ -171,6 +171,34 @@ fn a_formed_tower_registers_the_first_port_as_a_store_sized_by_its_layers() {
     });
 }
 
+/// 信号口读存量占容量的十五分之几：半塔 7，满塔 15；缺稳定器停摆时是 0，拆掉就没有端口。
+#[test]
+fn a_signal_port_beside_the_core_reports_how_full_the_tower_is() {
+    both(|s| {
+        s.build(1);
+        let port = [2, 0, 1];
+        s.put(port, "vault_signal_port");
+        s.flush();
+        let mut site = mw_circuit::Site::default();
+        s.state.join_circuit(&mut site, s.now);
+        let cell = { [at(port).x, at(port).y, at(port).z] };
+        assert!(site.port_cells().contains(&cell));
+        let level = |s: &Site| s.state.vault_signal_level(at(port));
+        assert_eq!(level(s), Some(0));
+        s.set_stored(500_000_000);
+        assert!(s.state.has_circuit_links());
+        assert_eq!(level(s), Some(7));
+        s.set_stored(1_000_000_000);
+        assert_eq!(level(s), Some(15));
+        s.world.set_block(at(STABILIZERS[0]), AIR);
+        s.flush();
+        assert_eq!(level(s), Some(0));
+        s.world.set_block(at(port), AIR);
+        s.flush();
+        assert_eq!(level(s), None);
+    });
+}
+
 #[test]
 fn adding_a_layer_keeps_the_stock_and_raises_the_capacity() {
     both(|s| {

@@ -296,7 +296,8 @@
    "fuels": {
     "coal_gas": 1800,
     "light_gas": 1800,
-    "fuel_oil": 3600
+    "fuel_oil": 3600,
+    "diesel": 4500
    }
   },
   {
@@ -311,7 +312,8 @@
    "fuels": {
     "coal_gas": 1800,
     "light_gas": 1800,
-    "fuel_oil": 3600
+    "fuel_oil": 3600,
+    "diesel": 4500
    }
   },
   {
@@ -820,6 +822,7 @@
    "time_ms": 20000,
    "energy": 0
   },
+  {"key": "boil_diesel", "station": "boiler_liquid", "inputs": [["water", 1500], ["diesel", 40]], "outputs": [["steam", 1500]], "time_ms": 25000, "energy": 0},
   {"key": "recover_exhaust", "station": "boiler_liquid", "inputs": [["water", 600], ["exhaust_gas", 600]], "outputs": [["steam", 600]], "time_ms": 10000, "energy": 0},
   {
    "key": "vent_steam",

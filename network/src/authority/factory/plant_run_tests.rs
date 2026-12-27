@@ -19,26 +19,31 @@ const AT: BlockPos = BlockPos::new(0, 80, 0);
 const TICK: u64 = 50;
 
 /// 搭好的场地，和图纸上的进出口。
-struct Site {
-    world: World,
-    ins: Vec<BlockPos>,
-    fills: Vec<BlockPos>,
-    outs: Vec<BlockPos>,
+pub(super) struct Site {
+    pub(super) world: World,
+    pub(super) ins: Vec<BlockPos>,
+    pub(super) fills: Vec<BlockPos>,
+    pub(super) outs: Vec<BlockPos>,
 }
 
-fn raise(id: &str, reg: &Registry) -> Site {
+/// 照图纸 `id` 搭一座厂，终端在 `terminal`。
+pub(super) fn raise(id: &str, reg: &Registry, terminal: BlockPos) -> Site {
     let print = HALL_PRINTS.iter().find(|p| p.id == id).unwrap();
     let mut world = World::new();
+    let home = terminal.chunk();
     let far = print.last.into_iter().max().unwrap() / 16 + 1;
     for (x, z) in (-far..=far).flat_map(|x| (-far..=far).map(move |z| (x, z))) {
         for y in 4..9 {
             let empty = Chunk::filled(AIR);
-            world.insert_chunk(ChunkPos::new(coord(x), y, coord(z)), empty);
+            world.insert_chunk(
+                ChunkPos::new(home.x + coord(x), y, home.z + coord(z)),
+                empty,
+            );
         }
     }
     let block = |name: &str| reg.lookup(&format!("base:{name}")).unwrap();
-    world.set_block(AT, block(print.terminal_block));
-    let plan = print.plan(reg, AT, 0, |p| world.block(p)).unwrap();
+    world.set_block(terminal, block(print.terminal_block));
+    let plan = print.plan(reg, terminal, 0, |p| world.block(p)).unwrap();
     for (at, id) in plan.gaps().collect::<Vec<_>>() {
         world.set_block(at, id);
     }
@@ -49,7 +54,7 @@ fn raise(id: &str, reg: &Registry) -> Site {
         outs: Vec::new(),
     };
     for (cell, name) in print.layout() {
-        let at = AT.offset([0, 1, 2].map(|i| cell[i] - print.terminal[i]));
+        let at = terminal.offset([0, 1, 2].map(|i| cell[i] - print.terminal[i]));
         if name.starts_with("port_energy_") {
             // 这几张图纸的能量口都在东墙。
             let cable = block(&name.replace("port_energy", "cable"));
@@ -108,7 +113,7 @@ fn same(
 ) {
     let plan = whole_plan();
     let reg = registry_of(&plan);
-    let site = raise(id, &reg);
+    let site = raise(id, &reg, AT);
 
     let wire = pack_wire::build(&plan).unwrap();
     let dir = tempfile::tempdir().unwrap();
@@ -205,7 +210,7 @@ fn the_server_makes_steel_exactly_like_a_lone_world() {
 fn byproducts_do_not_count_as_the_main_product() {
     let plan = whole_plan();
     let reg = registry_of(&plan);
-    let site = raise("steel_hall", &reg);
+    let site = raise("steel_hall", &reg, AT);
     let (items, recipes) = pack_wire::build(&plan).unwrap();
     let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
     let mut boxes = Containers::new(&reg, 64);
