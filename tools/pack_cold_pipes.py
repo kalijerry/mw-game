@@ -2,12 +2,12 @@
 from pack_parts import conduit_parts
 
 # block: (core radius in pixels, rail, core, glow)
-PIPES = {"cooling_water_pipe": (2, "rig_green", "rig_water", "rig_cyan"),
+PIPES = {"cooling_water_pipe": (3, "rig_green", "rig_water", "rig_cyan"),
          "cooling_water_main": (4, "rig_green", "rig_water", "rig_cyan"),
-         "cold_pipe": (2, "rig_steel", "rig_cyan", "rig_light"),
-         "cold_pipe_lagged": (3, "rig_white", "rig_cyan", "rig_white"),
-         "cold_main": (4, "rig_steel", "rig_cyan", "rig_light"),
-         "cold_main_lagged": (5, "rig_white", "rig_cyan", "rig_white")}
+         "cold_pipe": (3, "rig_steel", "rig_cyan", "rig_light"),
+         "cold_pipe_lagged": (4, "rig_white", "rig_cyan", "rig_white"),
+         "cold_main": (5, "rig_steel", "rig_cyan", "rig_light"),
+         "cold_main_lagged": (6, "rig_white", "rig_cyan", "rig_white")}
 
 
 def cold_pipes():

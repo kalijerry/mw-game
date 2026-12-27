@@ -164,8 +164,9 @@ pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, 
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NIGHT_IDLE,
-    NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, SINK_EMPTY_IDLE,
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, CROWDED_IDLE,
+    NIGHT_IDLE, NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE,
+    SINK_EMPTY_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;
@@ -185,7 +186,7 @@ pub use mw_mod_factory::{
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
-pub use mw_mod_factory::{parse_rail_line, parse_rail_slot};
+pub use mw_mod_factory::{parse_rail, RailSetting};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};

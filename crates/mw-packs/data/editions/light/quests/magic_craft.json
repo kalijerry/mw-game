@@ -1524,7 +1524,7 @@
     20
    ],
    "requires": [
-    "light:w_sew"
+    "light:w_cloth"
    ],
    "tasks": [
     {
@@ -1545,6 +1545,120 @@
     {
      "type": "have",
      "item": "harmony_boots_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:w_drink",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "出锅的药剂",
+    "en": "Potions from the cauldron"
+   },
+   "desc": {
+    "zh": "熬釜里下基料，出锅直接就是药剂，喝了见效；几种任意合计。",
+    "en": "Put a base in the cauldron and the potion comes out ready to drink; any mix counts."
+   },
+   "pos": [
+    1,
+    21
+   ],
+   "requires": [
+    "light:w_cauldron"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "potion_hardy",
+      "potion_breath",
+      "potion_heat",
+      "potion_forage",
+      "potion_swift",
+      "potion_light"
+     ],
+     "count": 6
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_extract",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:w_cloth",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "谐金布",
+    "en": "Harmony cloth"
+   },
+   "desc": {
+    "zh": "纤维加谐合金锭捻成谐金线，再织成谐金布，谐织甲每件都用它。",
+    "en": "Fiber and harmony alloy make thread, thread makes the cloth every harmony piece uses."
+   },
+   "pos": [
+    1,
+    22
+   ],
+   "requires": [
+    "light:w_sew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "thread_alloy",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "cloth_alloy",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:w_jacket",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "工装外套",
+    "en": "Work jacket"
+   },
+   "desc": {
+    "zh": "缝纫台用布缝一件工装外套，在厂区和农场干活时穿。",
+    "en": "Sew a work jacket from cloth at the sewing table for the plant and fields."
+   },
+   "pos": [
+    1,
+    23
+   ],
+   "requires": [
+    "light:w_sew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "work_jacket_t1",
      "count": 1
     }
    ],

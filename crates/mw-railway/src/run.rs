@@ -97,7 +97,9 @@ impl Railway {
                 s.stall = stall;
             }
         }
-        let homes: Vec<Pos> = self.trains.keys().copied().collect();
+        // 优先线路先占分区。
+        let mut homes: Vec<Pos> = self.trains.keys().copied().collect();
+        homes.sort_by_key(|&h| !self.express(h));
         for home in homes {
             let Some(partner) = self.partner(home) else {
                 continue;
@@ -108,7 +110,16 @@ impl Railway {
                 Phase::Running if train.head >= train.reserved as u64 * UNIT => {
                     let held = self.held(Some(home));
                     let train = self.trains.get_mut(&home);
-                    train.and_then(|t| reserve(&self.track, t, &held).err())
+                    let (stall, met) = train.map_or((None, false), |t| {
+                        let stall = reserve(&self.track, t, &held).err();
+                        let met = t.halted && stall.is_none();
+                        t.halted = stall == Some(Stall::Signal);
+                        (stall, met)
+                    });
+                    if met {
+                        self.note(home, crate::Event::Meet);
+                    }
+                    stall
                 }
                 Phase::Running => None,
             };

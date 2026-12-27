@@ -81,6 +81,7 @@ impl FactoryState {
             Some(Diagnosis::FluidBlocked(f)) => (WindowState::Idle, 5, Some(fluid(f)), vec![]),
             Some(Diagnosis::TankOccupied(f)) => (WindowState::Idle, 13, Some(fluid(f)), vec![]),
             Some(Diagnosis::Switched) => (WindowState::Idle, self.switched(pos), None, vec![]),
+            Some(Diagnosis::Crowded) => (WindowState::Idle, CROWDED_IDLE, None, vec![]),
             Some(Diagnosis::Unserved) => {
                 let starved = self.cold.reading(pos).filter(|r| r.permille == 0);
                 let cold = starved.and_then(|_| self.cold_note(pos));
