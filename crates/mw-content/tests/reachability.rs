@@ -72,6 +72,13 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
                 .map(|h| h.0.to_owned()),
         )
         .collect();
+    // 带流体的机器配方也是来源（湿法分离的产物只从这里出）。
+    let book = mw_content::station_book().unwrap();
+    let from_fluid: std::collections::BTreeSet<&str> = book
+        .fluids()
+        .iter()
+        .flat_map(|r| r.items_out.iter().map(|(k, _)| k.as_str()))
+        .collect();
     let mut sourceless = 0;
     for id in items.ids() {
         let d = items.get(id);
@@ -83,6 +90,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
             raw.contains(&d.key.as_str())
                 || base.contains(&d.key)
                 || WILD.split_whitespace().any(|k| k == d.key)
+                || from_fluid.contains(d.key.as_str())
                 || !recipes.makers(id).is_empty(),
             "{} 无来源",
             d.key

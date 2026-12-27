@@ -37,6 +37,7 @@ pub mod logistics_blocks;
 mod photovoltaic_items;
 mod power_shard;
 mod press_line_items;
+mod rare_earth_items;
 mod rig_stage_items;
 mod robot_items;
 mod rocket_items;

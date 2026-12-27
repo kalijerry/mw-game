@@ -79,9 +79,10 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "copper_cell_t4",
             modules: &[Module::Control, Module::Power],
-            inputs: &[("copper_anode", 2)],
-            outputs: &[("copper_cathode", 2)],
-            ms: 16_000,
+            // 一批四块，槽底攒出一份阳极泥（铂族的来源）。
+            inputs: &[("copper_anode", 4)],
+            outputs: &[("copper_cathode", 4), ("anode_slime", 1)],
+            ms: 32_000,
             power: 60,
             ..STEP
         },
