@@ -54,8 +54,8 @@ fn entry(t: &TrainMark) -> Option<Vec<u8>> {
     out.push(t.trail.len() as u8);
     cells::put(&mut out, first);
     for pair in t.trail.windows(2) {
-        for k in 0..3 {
-            let step = i8::try_from(pair[1][k].wrapping_sub(pair[0][k])).ok()?;
+        for (from, to) in pair[0].iter().zip(&pair[1]) {
+            let step = i8::try_from(to.wrapping_sub(*from)).ok()?;
             out.push(step as u8);
         }
     }
@@ -94,9 +94,9 @@ pub fn decode_trains(mut bytes: &[u8]) -> Result<(Vec<TrainMark>, &[u8])> {
         let mut at: [Coord; 3] = cells::only(take(r, cells::BYTES)?)?;
         let mut trail = vec![at];
         for step in take(r, 3 * (len - 1))?.chunks_exact(3) {
-            for k in 0..3 {
-                at[k] = at[k]
-                    .checked_add(Coord::from(step[k] as i8))
+            for (v, &d) in at.iter_mut().zip(step) {
+                *v = v
+                    .checked_add(Coord::from(d as i8))
                     .context("trail leaves the world")?;
             }
             trail.push(at);
