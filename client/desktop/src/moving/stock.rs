@@ -20,7 +20,11 @@ impl Stock {
         let Some(job) = game.rig_crowd() else {
             return Self::Ready(None);
         };
-        let work = move || crate::probe::timed("load.rigs", job);
+        // 只记进录制。分段耗时会算到窗口线程当时那一帧头上。
+        let work = move || {
+            let _zone = mw_telemetry::trace::Span::named("load.rigs");
+            job()
+        };
         let thread = std::thread::Builder::new().name("load-rigs".into());
         // 开不了线程时留到第一次用再建：停一下，总比整局看不到机器好。
         thread.spawn(work).map_or(Self::Idle, Self::Building)

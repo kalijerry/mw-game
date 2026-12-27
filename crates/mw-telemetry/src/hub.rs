@@ -152,6 +152,15 @@ impl Telemetry {
         };
     }
 
+    /// 重新开始计帧。换世界时调用：停在菜单和加载页的时间不算进下一帧。
+    pub fn restart_frame(&self) {
+        let mut g = self.lock();
+        if g.last.is_some() {
+            g.last = Some(Instant::now());
+            g.cur.spans.clear();
+        }
+    }
+
     pub fn span(&self, name: &'static str) -> SpanGuard<'_> {
         SpanGuard {
             hub: self,

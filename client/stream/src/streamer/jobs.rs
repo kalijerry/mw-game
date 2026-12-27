@@ -50,7 +50,7 @@ impl ChunkStreamer {
         self.revoked.extend(out.removed);
     }
 
-    /// 撤销全部已加载的区块，用于重生、传送和换维度。留下的状态和逐个 [`Self::revoke`] 一样，
+    /// 撤销全部已加载的区块，用于重生、传送和换维度。效果和逐个 [`Self::revoke`] 一样，还没到的区块的旧标记也一并清掉，
     /// 但各张表整张清空，也不给马上要撤的邻块排队。视距 32 有四万多块，逐个撤会让画面停 0.1 秒。
     pub fn revoke_all(&mut self) {
         let all: Vec<ChunkPos> = self.world.loaded().collect();
