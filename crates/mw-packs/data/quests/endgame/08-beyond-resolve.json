@@ -1,0 +1,1053 @@
+{
+ "chapters": [
+  {
+   "id": "endgame:beyond_resolve",
+   "title": {
+    "zh": "解析与重构",
+    "en": "Analysis and reconstruction"
+   },
+   "group": {
+    "zh": "超越",
+    "en": "Beyond"
+   },
+   "icon": "star_mark_crystal",
+   "order": 85
+  }
+ ],
+ "quests": [
+  {
+   "id": "endgame:res_drill",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "取芯工具",
+    "en": "Core tools"
+   },
+   "desc": {
+    "zh": "把机壳、驱动件和控制板送入装配机做取芯钻，钻的等级决定样本等级。",
+    "en": "Assemble a drill from a casing, drive and board. Its tier sets the sample tier."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": [
+      "core_drill_t1",
+      "core_drill_t2",
+      "core_drill_t3",
+      "core_drill_t4",
+      "core_drill_t5",
+      "core_drill_t6",
+      "core_drill_t7"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_sample",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "一钻三份",
+    "en": "Three cores"
+   },
+   "desc": {
+    "zh": "用取芯钻右键矿根，每次拿三份同级样本。炉内能重复用，刻印时另取副本。",
+    "en": "Use the drill on an ore root. Keep the three reusable samples for the furnace and take copies for stamps."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "endgame:res_drill"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 3,
+     "item": [
+      "region_sample_t1",
+      "region_sample_t2",
+      "region_sample_t3",
+      "region_sample_t4",
+      "region_sample_t5",
+      "region_sample_t6",
+      "region_sample_t7"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_shell",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "搭炉体",
+    "en": "Build the chamber"
+   },
+   "desc": {
+    "zh": "以三级控制器为中心，四角和顶部各放一块同级外壳。",
+    "en": "Place matching shells on the four corners and above a tier three controller."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [],
+   "tasks": [
+    {
+     "type": "place",
+     "count": 1,
+     "block": "resolver_controller_t3"
+    },
+    {
+     "type": "place",
+     "count": 5,
+     "block": "resolver_shell_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_ports",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "样本与产物分流",
+    "en": "Separate the ports"
+   },
+   "desc": {
+    "zh": "面向正南时，控制器西边接样本入口，东边接产物出口，避免把粉送回样本槽。",
+    "en": "Fit sample input west and product output east of the controller. Keep powder off the sample belt."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "endgame:res_shell"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "count": 1,
+     "block": "resolver_sample_port"
+    },
+    {
+     "type": "place",
+     "count": 1,
+     "block": "resolver_output_port"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_gas",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "配制工质",
+    "en": "Prepare working gas"
+   },
+   "desc": {
+    "zh": "先布置工质调制器，给解析炉每批备足一百升轻质工质。",
+    "en": "Set up the mixer and reserve one hundred liters of gas per batch."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "requires": [],
+   "tasks": [
+    {
+     "type": "place",
+     "count": 1,
+     "block": "resolver_medium_mixer"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_vent",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "分开冷热回路",
+    "en": "Separate the return"
+   },
+   "desc": {
+    "zh": "控制器下一层南侧进气，北侧给每批八十升高温工质留出空间。",
+    "en": "Feed gas from the south below the controller. Leave eighty liters free on the north return."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "endgame:res_gas"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "count": 1,
+     "block": "resolver_medium_in"
+    },
+    {
+     "type": "place",
+     "count": 1,
+     "block": "resolver_medium_out"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t3",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_power",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "持续供电",
+    "en": "Continuous power"
+   },
+   "desc": {
+    "zh": "控制器下接能量口，基础炉每秒需两千单位，停电会暂停进度。",
+    "en": "Fit the power port beneath the controller. Keep two thousand units per second available to prevent stalls."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "endgame:res_shell"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "count": 1,
+     "block": [
+      "resolver_energy_port_t3",
+      "resolver_energy_port_t4",
+      "resolver_energy_port_t5",
+      "resolver_energy_port_t6",
+      "resolver_energy_port_t7"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_compress",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "压缩环",
+    "en": "Compression ring"
+   },
+   "desc": {
+    "zh": "在控制器南面安压缩环。一级每批读一份样本，高级环要多备几份。",
+    "en": "Install compression south of the controller. The first ring reads one sample and higher rings require more."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "endgame:res_shell"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "count": 1,
+     "block": [
+      "resolver_compress_ring_t1",
+      "resolver_compress_ring_t2",
+      "resolver_compress_ring_t3"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_lag",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "缩短周期",
+    "en": "Shorter batches"
+   },
+   "desc": {
+    "zh": "时滞环缩短批时，也会拉高瞬时功率，先核对供电余量。",
+    "en": "A lag ring shortens batches at higher peak demand. Check spare capacity first."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "endgame:res_power"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": [
+      "resolver_lag_ring_t1",
+      "resolver_lag_ring_t2",
+      "resolver_lag_ring_t3"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t3",
+     "count": 2
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "endgame:res_stable",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "提高回收率",
+    "en": "Improve recovery"
+   },
+   "desc": {
+    "zh": "稳定环每级提高十个百分点的粉末产率，适合工质紧张的产线。",
+    "en": "Each stability level adds ten percentage points of powder recovery when gas is scarce."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "endgame:res_vent"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": [
+      "resolver_stab_ring_t1",
+      "resolver_stab_ring_t2",
+      "resolver_stab_ring_t3"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "endgame:res_mark",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "首批星痕",
+    "en": "First star mark"
+   },
+   "desc": {
+    "zh": "供气供电后从出口取星痕。开工取不超炉级的最高样本，下批升一级能多取一枚。",
+    "en": "Collect a mark at the outlet. The highest eligible sample locks at startup. Step up one tier next batch for an extra mark."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "endgame:res_sample",
+    "endgame:res_ports",
+    "endgame:res_vent",
+    "endgame:res_power",
+    "endgame:res_compress"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": "star_mark_crystal"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_stock",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "轮换样本",
+    "en": "Rotate the samples"
+   },
+   "desc": {
+    "zh": "备齐前三种样本，逐批从低到高装入。上一批开工后再放更高的样本。",
+    "en": "Stock the first three tiers. Add each higher sample after the preceding batch starts."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "endgame:res_sample"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": "region_sample_t1"
+    },
+    {
+     "type": "have",
+     "count": 1,
+     "item": "region_sample_t2"
+    },
+    {
+     "type": "have",
+     "count": 1,
+     "item": "region_sample_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_case",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "封存副本",
+    "en": "Store spare cores"
+   },
+   "desc": {
+    "zh": "玻璃、石英粉和钢板压成真空玻璃板，再加铁板封装样本盒。",
+    "en": "Laminate glass with quartz powder and steel. Add iron plates to build sample cases."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "endgame:res_sample"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 4,
+     "item": "sample_case"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_stamp",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "按族刻印",
+    "en": "Stamp a family"
+   },
+   "desc": {
+    "zh": "一至六级样本依次配铁、金、石英、玄武岩、树脂、煤致密核和样本盒，每批刻八枚。",
+    "en": "Pair sample tiers one through six with iron, gold, quartz, basalt, resin or coal cores respectively. Add a case for eight stamps."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "endgame:res_case"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 8,
+     "item": [
+      "dense_atlas_stamp_base_metal",
+      "dense_atlas_stamp_rare_metal",
+      "dense_atlas_stamp_crystal",
+      "dense_atlas_stamp_mineral",
+      "dense_atlas_stamp_polymer",
+      "dense_atlas_stamp_energy"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_restore",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "小批重构",
+    "en": "Small reconstruction"
+   },
+   "desc": {
+    "zh": "装配机消耗一枚印章、一枚星痕和一块二代芯片，三十秒重构八锭。交付一批。",
+    "en": "Feed one stamp, mark and second generation chip into an assembler for eight ingots in thirty seconds. Deliver a batch."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "endgame:res_mark",
+    "endgame:res_stamp"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "count": 8,
+     "item": [
+      "ingot_nickel",
+      "ingot_platinum",
+      "ingot_silver",
+      "ingot_chromium",
+      "ingot_titanium",
+      "ingot_tungsten"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_archive",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "归档深层样本",
+    "en": "Archive deep cores"
+   },
+   "desc": {
+    "zh": "七级取芯钻取得的样本配状态面板和样本盒，装成样本档案终端。",
+    "en": "Use a tier seven core with a status panel and cases for the archive."
+   },
+   "pos": [
+    5,
+    4
+   ],
+   "requires": [
+    "endgame:res_case"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": "resolver_sample_archive"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_atlas",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "致密图鉴",
+    "en": "Dense atlas"
+   },
+   "desc": {
+    "zh": "把样本档案、两枚星痕和一块二代芯片装入图鉴终端，供并行单元读取。",
+    "en": "Combine the archive with two marks and a second generation chip to feed the parallel unit."
+   },
+   "pos": [
+    6,
+    4
+   ],
+   "requires": [
+    "endgame:res_archive",
+    "endgame:res_mark"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": "dense_atlas_terminal"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_display",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "六族展墙",
+    "en": "Six families on display"
+   },
+   "desc": {
+    "zh": "为六族印章各留一份，立起图鉴展墙和致密核展台，陈列解析成果。",
+    "en": "Keep one stamp of each family and place an atlas wall and a core pedestal."
+   },
+   "pos": [
+    7,
+    5
+   ],
+   "requires": [
+    "endgame:res_stamp"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": "dense_atlas_stamp_base_metal"
+    },
+    {
+     "type": "have",
+     "count": 1,
+     "item": "dense_atlas_stamp_rare_metal"
+    },
+    {
+     "type": "have",
+     "count": 1,
+     "item": "dense_atlas_stamp_crystal"
+    },
+    {
+     "type": "have",
+     "count": 1,
+     "item": "dense_atlas_stamp_mineral"
+    },
+    {
+     "type": "have",
+     "count": 1,
+     "item": "dense_atlas_stamp_polymer"
+    },
+    {
+     "type": "have",
+     "count": 1,
+     "item": "dense_atlas_stamp_energy"
+    },
+    {
+     "type": "place",
+     "count": 1,
+     "block": "deco_dense_atlas_wall"
+    },
+    {
+     "type": "place",
+     "count": 1,
+     "block": "deco_dense_core_pedestal"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "endgame:res_sort",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "分拣备件",
+    "en": "Sorting hardware"
+   },
+   "desc": {
+    "zh": "用备用产物出口和电路装出分拣口，留作并行单元的输入件。",
+    "en": "Fit circuits to a spare product outlet for the parallel assembly."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "requires": [
+    "endgame:res_ports"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": "resolver_output_sorter"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_parallel",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "并行运算",
+    "en": "Parallel processing"
+   },
+   "desc": {
+    "zh": "图鉴终端配面板做总览屏，再用分拣口和两块芯片组装并行单元。",
+    "en": "Build the overview from terminal and panel. Add a sorter and two chips for the parallel unit."
+   },
+   "pos": [
+    7,
+    4
+   ],
+   "requires": [
+    "endgame:res_atlas",
+    "endgame:res_sort"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": "resolver_parallel_unit"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_frame",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "收集阵列骨架",
+    "en": "Array supports"
+   },
+   "desc": {
+    "zh": "用钢板和三级外壳做环形骨架，加真空玻璃板装配阵列外壳。",
+    "en": "Combine steel and tier three shells into a ring frame. Fit vacuum glass for array shells."
+   },
+   "pos": [
+    5,
+    6
+   ],
+   "requires": [
+    "endgame:res_case"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 4,
+     "item": "particle_array_shell"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_cell",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "捕获微粒",
+    "en": "Capture particles"
+   },
+   "desc": {
+    "zh": "每个收集单元要一台收集器、十六份星际微粒和一块阵列外壳。",
+    "en": "Build each cell from a collector, sixteen stellar particles and one shell."
+   },
+   "pos": [
+    6,
+    6
+   ],
+   "requires": [
+    "endgame:res_frame"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 2,
+     "item": "particle_array_cell"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t3",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_return",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "阵列热交换",
+    "en": "Array heat exchange"
+   },
+   "desc": {
+    "zh": "另备冷热两罐和阵列外壳做出口，别把炉上的工质口拆下来。",
+    "en": "Use spare hot and cold tanks with an array shell for the outlet. Keep the furnace plumbing intact."
+   },
+   "pos": [
+    6,
+    7
+   ],
+   "requires": [
+    "endgame:res_frame",
+    "endgame:res_vent"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": "particle_array_output"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_array",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "整装阵列",
+    "en": "Package the array"
+   },
+   "desc": {
+    "zh": "两只单元、能量口、出口和并行单元装成控制器，整件用于高通量重构。",
+    "en": "Combine two cells, power port, outlet and parallel unit. The controller is consumed in bulk reconstruction."
+   },
+   "pos": [
+    8,
+    6
+   ],
+   "requires": [
+    "endgame:res_parallel",
+    "endgame:res_cell",
+    "endgame:res_return"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 1,
+     "item": "particle_array_controller"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:res_bulk",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "大批重构",
+    "en": "Bulk reconstruction"
+   },
+   "desc": {
+    "zh": "用整件阵列、两枚星痕和一枚印章换六十四锭，耗时九十秒。按缺料选择印章。",
+    "en": "Spend an array, two marks and one stamp for sixty four ingots in ninety seconds. Choose a family to cover shortages."
+   },
+   "pos": [
+    9,
+    4
+   ],
+   "requires": [
+    "endgame:res_array",
+    "endgame:res_restore"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "count": 64,
+     "item": [
+      "ingot_nickel",
+      "ingot_platinum",
+      "ingot_silver",
+      "ingot_chromium",
+      "ingot_titanium",
+      "ingot_tungsten"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "repeat_ms": 600000,
+   "optional": true
+  },
+  {
+   "id": "endgame:res_walk",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "检修走道",
+    "en": "Maintenance access"
+   },
+   "desc": {
+    "zh": "在产物出口外留检修通道，走道与装饰柱放在炉体轮廓外。",
+    "en": "Keep a walkway and pillars outside the furnace footprint for outlet maintenance."
+   },
+   "pos": [
+    4,
+    5
+   ],
+   "requires": [
+    "endgame:res_mark"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "count": 8,
+     "block": "deco_resolver_walkway"
+    },
+    {
+     "type": "place",
+     "count": 2,
+     "block": "deco_resolver_pillar"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "endgame:res_museum",
+   "chapter": "endgame:beyond_resolve",
+   "title": {
+    "zh": "阵列展区",
+    "en": "Array exhibit"
+   },
+   "desc": {
+    "zh": "在展墙旁放收集天线盘、储能核心模型和陈列柜，标出收集与储能两条线。",
+    "en": "Place a dish, storage core model and cabinet beside the atlas to mark collection and storage."
+   },
+   "pos": [
+    9,
+    7
+   ],
+   "requires": [
+    "endgame:res_display",
+    "endgame:res_cell"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "count": 1,
+     "block": "deco_particle_dish"
+    },
+    {
+     "type": "place",
+     "count": 1,
+     "block": "deco_vault_core_model"
+    },
+    {
+     "type": "place",
+     "count": 1,
+     "block": "deco_medal_case"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 4
+    }
+   ],
+   "optional": true
+  }
+ ]
+}

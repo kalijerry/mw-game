@@ -1,0 +1,3 @@
+zinc_bath|nickel_bath|chrome_bath|anodize_bath | hull shell bucket amber
+degrease_tank|pickle_tank|rinse_tank|seal_tank | hull shell bucket amber
+rack_hoist | hull machine press steel

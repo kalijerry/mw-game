@@ -23,7 +23,7 @@
 | machine:pl_window | 装观察窗 | machine:pl_pane | 放置 shell_window ×16 | 经验 20 |
 | machine:pl_film | 吹膜 | machine:pl_ldpe | 机器产出 film_polyethylene ×32 | pipe_sealed_t0 ×8 |
 | machine:pl_pipe | 高密度管材 | machine:pl_hdpe | 机器产出 pipe_polyethylene ×16 | tank_t1 ×2 |
-| machine:pl_recycle | 废塑回炉 | machine:pl_sheet、machine:pl_tube | 确认 | wire ×16 |
+| machine:pl_recycle | 废塑回炉 | machine:pl_sheet、machine:pl_tube | 机器产出 naphtha 2000 毫升，用plastic_scrap | wire ×16 |
 | machine:pl_shell | 共聚外壳 | machine:pl_copolymer | 机器产出 shell_copolymer ×16 | chest_t2 ×2 |
 | machine:pl_seal | 薄膜密封圈 | machine:pl_film | 交付 part_seal_ring ×64 | pipe_t3 ×8 |
 | machine:pl_tank | 塑料储罐 | machine:pl_pipe | 机器产出 tank_t2 ×2 | fluid_pipe_t3 ×8 |
