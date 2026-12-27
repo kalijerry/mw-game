@@ -2,6 +2,7 @@
 //! 单机（`mw-play`）与实时服务端（`mw-network`）都经此驱动牧场，
 //! 两边只负责把结果写回各自的世界：生物、掉落与背包。
 
+mod auto;
 mod data;
 mod iface;
 mod rules;
@@ -11,6 +12,7 @@ mod sim_tests;
 mod tests;
 
 pub use crate::{AnimalStatus, AnimalUse};
+pub use auto::{COLLECTOR_BLOCK, FEEDER_BLOCK, FEED_MIX_ITEM, FEED_MIX_UNITS};
 pub use data::*;
 pub use iface::{Cell, PastureHost, PenPos, Stray};
 pub use rules::{HusbandryHost, TroughUse};

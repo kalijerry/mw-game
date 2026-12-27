@@ -58,6 +58,7 @@ impl AuthorityState {
         pens.host.restock(time, near, &mut world);
         let drops = world.pending_drops;
         pens.last_ms = time.to;
+        self.tend_pens()?;
         for (pos, item, count) in drops {
             if let Some(idx) = table_index(self, &ResKey::plain(item)) {
                 self.land_spoil_as(writers::HUSBANDRY, pos, (idx, count))?;

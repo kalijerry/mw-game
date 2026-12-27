@@ -3187,6 +3187,16 @@
       "render": "cutout",
       "texture": "bloom_white"
     },
+    "base:bloomery": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_flame_amber",
+        "side": "tech_brass_machine_flame_amber",
+        "up": "tech_brass_top"
+      },
+      "model": "faces"
+    },
     "base:blue_ice": {
       "faces": {
         "all": "blue_ice"
@@ -17745,7 +17755,7 @@
       "faces": {
         "down": "iron_block",
         "side": "iron_block",
-        "up": "tech_timber_table_merge_gold"
+        "up": "tech_timber_table_needle_crystal"
       },
       "model": "faces"
     },
@@ -18175,6 +18185,16 @@
         },
         "template": "machine"
       }
+    },
+    "base:generator_rare_earth_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:generator_t2": {
       "emission": 0.35,
@@ -19968,6 +19988,17 @@
       "model": "faces",
       "rig": "hot_stove"
     },
+    "base:hp_boiler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "hp_boiler"
+    },
     "base:ice": {
       "faces": {
         "all": "ice"
@@ -21289,53 +21320,6 @@
       },
       "model": "faces",
       "rig": "vertical_lathe"
-    },
-    "base:lathe_wand": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_stone_top",
-        "front": "tech_stone_side",
-        "side": "tech_stone_side",
-        "up": "tech_stone_table_needle_violet"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "tech_stone_side",
-              "down": "tech_stone_top",
-              "up": "tech_stone_table_needle_violet"
-            },
-            "from": [
-              0,
-              12,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "tech_stone_side"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              12,
-              15
-            ]
-          }
-        ]
-      }
     },
     "base:lattice_cell": {
       "emission": 0.35,
@@ -22667,53 +22651,6 @@
       },
       "model": "faces",
       "rig": "tilting_furnace"
-    },
-    "base:merge_table": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_side",
-        "side": "tech_timber_side",
-        "up": "tech_timber_table_merge_gold"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "tech_timber_side",
-              "down": "tech_timber_top",
-              "up": "tech_timber_table_merge_gold"
-            },
-            "from": [
-              0,
-              12,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "tech_timber_side"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              12,
-              15
-            ]
-          }
-        ]
-      }
     },
     "base:metal_block": {
       "faces": {
@@ -27509,6 +27446,17 @@
       "model": "faces",
       "soaks": "sand"
     },
+    "base:reducing_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "reducing_station"
+    },
     "base:reed": {
       "model": "cross",
       "render": "cutout",
@@ -30344,6 +30292,16 @@
         "front": "tech_timber_carved_shade_tubegreen",
         "side": "tech_timber_carved_shade_tubegreen",
         "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
+    "base:shaft_workshop": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
       },
       "model": "faces"
     },
@@ -47515,6 +47473,17 @@
       },
       "render": "cutout"
     },
+    "base:steam_dryer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_turbine_frost",
+        "side": "tech_hull_port_turbine_frost",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "steam_dryer"
+    },
     "base:steam_engine_t0": {
       "faces": {
         "down": "steam_engine_top",
@@ -47563,6 +47532,16 @@
       },
       "model": "faces",
       "rig": "steam_generator"
+    },
+    "base:steam_hammer_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_pot_amber_t3",
+        "side": "tech_pearl_machine_pot_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
     },
     "base:steam_relief_valve_t0": {
       "faces": {
@@ -53488,6 +53467,17 @@
       "model": "faces",
       "rig": "water_settler"
     },
+    "base:water_softener": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "water_softener"
+    },
     "base:waterwheel_t0": {
       "faces": {
         "down": "steam_engine_top",
@@ -53561,6 +53551,16 @@
     "base:wet_sponge": {
       "faces": {
         "all": "wet_sponge"
+      },
+      "model": "faces"
+    },
+    "base:wheel_blast": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_flame_amber",
+        "side": "tech_brass_machine_flame_amber",
+        "up": "tech_brass_top"
       },
       "model": "faces"
     },

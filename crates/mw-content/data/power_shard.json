@@ -78,6 +78,7 @@
    "priority": 1,
    "free": "wind"
   },
+  {"block": "base:generator_rare_earth_t3", "tier": 3, "width": 1, "max_output": 360, "priority": 3, "fuel": {"tank_units": 460800, "items": {"coal": 1100, "charcoal": 880, "log": 330, "log_birch": 330, "log_pine": 330, "log_redwood": 330, "log_steam": 330}}},
   {
    "block": "base:wind_turbine_wood",
    "tier": 0,
@@ -365,7 +366,8 @@
    "priority": 3,
    "tank_ml": 4000,
    "fuels": {
-    "steam": 250
+    "steam": 250,
+    "hp_steam": 400
    }
   },
   {
@@ -377,7 +379,8 @@
    "priority": 3,
    "tank_ml": 16000,
    "fuels": {
-    "steam": 250
+    "steam": 250,
+    "hp_steam": 400
    }
   },
   {

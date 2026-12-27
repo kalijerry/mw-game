@@ -99,6 +99,9 @@ fn run_attempt(
     bot.diary.loud = opts.loud;
     bot.set_rate(opts.rate);
     bot.sense.all = opts.know_all;
+    if opts.peaceful {
+        bot.peaceful()?;
+    }
     let target = default_target(opts);
     let run_clock = Instant::now();
     let mut start_idx = if opts.resume { load_checkpoint(dir) } else { 0 };

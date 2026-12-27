@@ -39,6 +39,8 @@ pub(super) fn survival_table() -> (ItemRegistry, RecipeRegistry) {
 /// 只看物品，不看流体、电力和洁净度。
 pub(super) fn have_with_plants(items: &ItemRegistry, recipes: &RecipeRegistry) -> BTreeSet<String> {
     let mut raw: BTreeSet<&str> = mw_content::survival::RAW.split_whitespace().collect();
+    // 尾砂是洗矿副产，不在单产物配方表里，当外部供料（重砂从它淘出来）。
+    raw.insert("tailings");
     loop {
         let seeds = raw.iter().copied();
         let have = mw_content::survival::reachable_from(items, recipes, seeds, |_| true).unwrap();
