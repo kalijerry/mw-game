@@ -8,6 +8,7 @@ use super::BusRun;
 use super::CableMap;
 use crate::Factory;
 use mw_power::convert::{demand_permille, harmonic_capacity, Converter, LoadClass};
+use mw_power::cooling::{cooled, heat_capacity, Cooler};
 use mw_power::{Link, LinkKind};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
@@ -20,6 +21,10 @@ mod tests;
 pub enum ConverterBlock {
     Cabinet(Converter),
     Filter,
+    /// 贴着变流柜给它散热。
+    Cooler(Cooler),
+    /// 水冷散热器要贴着它才有循环水。
+    Pipe,
     /// 受变流柜影响的用电设备。
     Load(LoadClass),
 }
@@ -68,11 +73,29 @@ impl Converters {
         changed
     }
 
+    /// 柜此刻能出几成省电效果：散得掉的热比发的热。
+    fn cooling(&self, cabinet: BlockPos) -> (usize, usize) {
+        let load = self
+            .beside(cabinet)
+            .filter(|b| matches!(b, ConverterBlock::Load(_)))
+            .count();
+        let coolers = Face::ALL.iter().filter_map(|&f| {
+            let q = cabinet.neighbor(f);
+            match self.at.get(&q) {
+                Some(&ConverterBlock::Cooler(c)) => {
+                    Some((c, self.beside(q).any(|b| b == ConverterBlock::Pipe)))
+                }
+                _ => None,
+            }
+        });
+        (load, heat_capacity(coolers))
+    }
+
     /// 柜和滤波组的位置。用电设备本身已经在机器清单里，不重复报。
     pub(super) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.at
             .iter()
-            .filter(|(_, k)| !matches!(k, ConverterBlock::Load(_)))
+            .filter(|(_, k)| matches!(k, ConverterBlock::Cabinet(_) | ConverterBlock::Filter))
             .map(|(&p, _)| p)
     }
 
@@ -144,11 +167,15 @@ impl Converters {
             let ConverterBlock::Load(class) = kind else {
                 return None;
             };
-            let cabinets = self.beside(pos).filter_map(|b| match b {
-                ConverterBlock::Cabinet(c) => Some(c),
-                _ => None,
+            let permille = Face::ALL.iter().filter_map(|&f| {
+                let q = pos.neighbor(f);
+                let Some(&ConverterBlock::Cabinet(c)) = self.at.get(&q) else {
+                    return None;
+                };
+                let (heat, capacity) = self.cooling(q);
+                Some(cooled(demand_permille(class, [c]), heat, capacity))
             });
-            Some((pos, demand_permille(class, cabinets)))
+            Some((pos, permille.min().unwrap_or(1000)))
         })
     }
 }
