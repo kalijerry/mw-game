@@ -20,6 +20,13 @@ impl VoxelGame {
         }
     }
 
+    /// 预测或回滚一格时，只标记它和接触到的边界。
+    pub(crate) fn ground_edited(&mut self, at: mw_world::BlockPos) {
+        if let Some(yard) = self.dim.spaces.yard.as_mut() {
+            yard.online.playback.ground_changed(at);
+        }
+    }
+
     /// 联机时一个区块刚到或变了：在本机先走的载具要重新看脚下。
     pub(crate) fn ground_arrived(&mut self, at: ChunkPos) {
         if let Some(yard) = self.dim.spaces.yard.as_mut() {

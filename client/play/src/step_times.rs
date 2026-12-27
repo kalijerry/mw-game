@@ -21,6 +21,14 @@ impl StepTimes {
         self.mark = Some(Instant::now());
     }
 
+    /// 记录从上一个分界点到现在的耗时，只取一次时钟，避免各段重叠。
+    pub(crate) fn finish_part(&mut self, name: &'static str) {
+        let now = Instant::now();
+        if let Some(from) = self.mark.replace(now) {
+            self.parts.push((name, now.duration_since(from)));
+        }
+    }
+
     /// The parts of the last step. Entries prefixed with `industry.` are included in `industry`.
     pub fn parts(&self) -> &[(&'static str, Duration)] {
         &self.parts

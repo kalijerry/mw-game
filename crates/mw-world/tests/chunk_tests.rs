@@ -101,3 +101,27 @@ fn full_replacement_compacts_to_the_last_live_id() {
     assert_eq!(c.revision(), before.revision());
     assert!(c.iter().all(|(_, id)| id == AIR));
 }
+
+#[test]
+fn sparse_locations_match_the_full_scan_after_repacking() {
+    let marker = BlockId(777);
+    let mut chunk = Chunk::filled(BlockId(1));
+    assert_eq!(chunk.locations_of(BlockId(1)).len(), CHUNK_VOLUME);
+    let positions = [0, 17, CHUNK_VOLUME - 1].map(LocalPos::from_index);
+    for p in positions {
+        chunk.set(p, marker);
+    }
+    for n in 2..=280 {
+        chunk.set(LocalPos::from_index(256 + n), BlockId(n as u32));
+        if [2, 4, 16, 256, 280].contains(&n) {
+            assert_eq!(chunk.locations_of(marker), positions);
+            chunk.condense();
+            assert_eq!(chunk.locations_of(marker), positions);
+        }
+    }
+    for p in positions {
+        chunk.set(p, AIR);
+    }
+    assert!(chunk.locations_of(marker).is_empty());
+    assert_eq!(chunk.locations_of(AIR), positions);
+}
