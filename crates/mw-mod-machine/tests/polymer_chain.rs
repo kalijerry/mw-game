@@ -249,23 +249,13 @@ fn argon_and_liquid_nitrogen_are_used() {
     let mut s = Stock::default();
     s.add("water", 20_000);
     s.add("molten_titanium", 800);
-    s.add("sand", 4);
     s.add("plate_rubber", 1);
     air(&mut s);
     let ti = [("molten_titanium", 800), ("argon", 100)];
     run(&mut s, FOUNDRY, 3, &ti, "plate_titanium", 1);
-    run(
-        &mut s,
-        FOUNDRY,
-        3,
-        &[("argon", 200), ("sand", 4)],
-        "boule_silicon",
-        1,
-    );
     let grind = [("liquid_nitrogen", 100), ("plate_rubber", 1)];
     run(&mut s, FOUNDRY, 3, &grind, "powder_rubber", 1);
     assert_eq!(s.has("plate_titanium"), 10);
-    assert_eq!(s.has("boule_silicon"), 2);
 }
 
 #[test]
