@@ -1,4 +1,4 @@
-//! 洗煤、研磨球和冶炼烟尘的物品配方（暂定）。焦炉与炼钢的流体工序在 `data/coke_chem.json`。
+//! 洗煤、研磨球、矿渣混凝土和冶炼烟尘的物品配方（暂定）。焦炉与炼钢的流体工序在 `data/coke_chem.json`。
 
 use serde_json::Value;
 
@@ -39,6 +39,14 @@ const ROWS: &[Row] = &[
         &[("copper_ore", 8), ("grinding_ball", 1)],
         8000,
         160,
+    ),
+    (
+        "slag_concrete",
+        "assembler",
+        ("concrete", 16),
+        &[("slag", 4), ("cobble", 4)],
+        4000,
+        80,
     ),
     (
         "soot_carbon",

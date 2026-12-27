@@ -1,6 +1,6 @@
 # 焦化与炼钢（machine:coking）
 
-共 14 个任务。本文件由任务数据生成，不要手改。
+共 16 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,9 @@
 | machine:co_slag | 矿渣 | machine:co_blast | 持有 slag ×32 | 铁矿 ×16 |
 | machine:co_smelter_hot | 热锭冷却 | machine:rf_liner1 | 持有 hot_iron_ingot ×8 | 铁矿 ×12 |
 | machine:co_ladle | 脱硫 | machine:co_blast | 放置 desulfur_ladle ×1 | 石灰岩 ×16 |
-| machine:co_converter | 转炉脱碳 | machine:co_ladle、machine:co_stove、machine:rf_magbrick | 放置 steel_converter ×1 | magnesia_brick ×4 |
+| machine:co_slagcrete | 矿渣混凝土 | machine:co_slag | 放置 concrete ×64 | iron_plate ×16 |
+| machine:co_converter | 酸性转炉 | machine:co_ladle、machine:co_stove、machine:rf_silica | 放置 acid_converter ×1 | 石灰岩 ×16 |
 | machine:co_mould | 铸钢锭 | machine:co_converter | 放置 ingot_mould ×1 | brick ×8 |
+| machine:co_basic | 碱性转炉 | machine:co_converter、machine:rf_magbrick | 放置 steel_converter ×1 | 石灰岩 ×32 |
 | machine:co_steel | 整线出钢 | machine:co_mould | 交付 ingot_steel ×64 | plate_brass ×16 |
 | machine:co_balls | 研磨球 | machine:co_steel | 持有 grinding_ball ×16 | 铁矿 ×32 |

@@ -91,5 +91,5 @@ def ingot_mould():
 
 
 RIGS = {name: make for name, make in (("coke_oven", coke_oven), ("gas_boiler", gas_boiler), ("tunnel_kiln", tunnel_kiln), ("hot_stove", hot_stove),
-                                      ("iron_blast_furnace", blast_furnace), ("desulfur_ladle", desulfur_ladle), ("steel_converter", converter), ("ingot_mould", ingot_mould))}
+                                      ("iron_blast_furnace", blast_furnace), ("desulfur_ladle", desulfur_ladle), ("steel_converter", converter), ("acid_converter", converter), ("ingot_mould", ingot_mould))}
 BLOCKS = {name: name for name in RIGS}

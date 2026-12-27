@@ -135,7 +135,7 @@ fn ore_goes_through_blast_ladle_converter_and_mould_into_steel() {
     run(&mut shop);
     assert_eq!(out_tank(&shop, SPOT, 0), tank("desulfurized_iron", 500));
 
-    let mut shop = place("base:steel_converter");
+    let mut shop = place("base:acid_converter");
     fill(&mut shop, SPOT, 0, "desulfurized_iron", 500);
     fill(&mut shop, SPOT, 1, "hot_blast", 1_200);
     run(&mut shop);
@@ -146,4 +146,21 @@ fn ore_goes_through_blast_ladle_converter_and_mould_into_steel() {
     fill(&mut shop, SPOT, 0, "molten_steel", 500);
     run(&mut shop);
     assert_eq!(made(&shop, "ingot_steel"), 5);
+}
+
+#[test]
+fn a_magnesia_lining_takes_raw_iron_and_a_silica_lining_does_not() {
+    let mut shop = place("base:steel_converter");
+    put(&mut shop, "limestone", 2);
+    fill(&mut shop, SPOT, 0, "molten_iron", 500);
+    fill(&mut shop, SPOT, 1, "hot_blast", 1_200);
+    run(&mut shop);
+    assert_eq!(out_tank(&shop, SPOT, 0), tank("molten_steel", 500));
+    assert_eq!(made(&shop, "slag"), 2);
+
+    let mut shop = place("base:acid_converter");
+    fill(&mut shop, SPOT, 0, "molten_iron", 500);
+    fill(&mut shop, SPOT, 1, "hot_blast", 1_200);
+    run(&mut shop);
+    assert_eq!(out_tank(&shop, SPOT, 0), None);
 }
