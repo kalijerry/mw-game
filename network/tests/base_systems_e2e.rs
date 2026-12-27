@@ -27,7 +27,6 @@ struct MemWorld {
     reg: Registry,
     cells: BTreeMap<[Coord; 3], BlockId>,
 }
-
 impl PhysicsRead for MemWorld {
     fn block(&self, pos: [Coord; 3]) -> Option<BlockId> {
         self.cells.get(&pos).copied()
@@ -94,13 +93,11 @@ fn base_tool_sets_and_shield_craft_without_packs() -> Result<()> {
     let mut grid = Grid::new(3, 3);
     for slot in [0, 1, 2, 3, 4, 5, 7] {
         let key = if slot == 1 { "stick" } else { "plank" };
-        let stack = ItemStack::new(items.id(key).context(key)?, 1);
-        grid.cells.set(slot, Some(stack));
+        let id = items.id(key).context(key)?;
+        grid.cells.set(slot, Some(ItemStack::new(id, 1)));
     }
-    assert_eq!(
-        grid.craft_once(&items, &recipes),
-        Some(ItemStack::new(shield, 1))
-    );
+    let made = grid.craft_once(&items, &recipes);
+    assert_eq!(made, Some(ItemStack::new(shield, 1)));
     Ok(())
 }
 
