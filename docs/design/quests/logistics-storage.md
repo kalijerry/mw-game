@@ -1,6 +1,6 @@
 # 箱罐与抽屉（logistics:storage）
 
-共 23 个任务。本文件由任务数据生成，不要手改。
+共 26 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -27,3 +27,6 @@
 | logistics:storage_deeper | 加深件 | logistics:storage_drawer1 | 合成 drawer_depth_kit ×1 | 经验 10；iron_plate ×4 |
 | logistics:storage_hub_relay | 联柜延伸件 | logistics:storage_hub | 放置 drawer_hub_relay ×1 | 经验 10；木板 ×4 |
 | logistics:storage_convert | 换算抽屉 | logistics:storage_drawer1 | 合成 drawer_convert ×1 | 经验 10 |
+| logistics:storage_rank | 给抽屉排先后 | logistics:storage_hub | 合成 labeler ×1 | 经验 10；iron_plate ×2 |
+| logistics:storage_rank_overflow | 溢出柜 | logistics:storage_rank | 确认 | 经验 10；铁锭 ×4 |
+| logistics:storage_rank_front | 门面柜 | logistics:storage_rank | 确认 | 经验 10；木板 ×8 |

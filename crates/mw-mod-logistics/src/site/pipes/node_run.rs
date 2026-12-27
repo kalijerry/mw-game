@@ -31,6 +31,11 @@ impl Dest {
         }
     }
 
+    /// 目的地的收货顺序。
+    pub(super) fn rank(&self) -> i8 {
+        self.store.read().unwrap_or_else(|e| e.into_inner()).rank()
+    }
+
     /// 这件物品还能送几件：不在名单里是 0，限量管按已有数量加上路上的算剩余。
     pub(super) fn room(&self, item: u32, on_the_way: u32) -> u32 {
         if self.allow.iter().any(|l| !l.contains(&item)) {
@@ -122,7 +127,7 @@ impl NodeRun {
         if let Some(home) = self.home {
             return self.fetch(at_ms, home);
         }
-        if self.pick != Pick::Turns {
+        if self.sorted() {
             return self.pull_picked(at_ms);
         }
         let n = self.dests.len();

@@ -1,4 +1,4 @@
-//! 就近节点和均衡节点怎么挑目的地。普通传输节点轮流送，不走这里。
+//! 就近节点和均衡节点怎么挑目的地。普通传输节点轮流送，只在有容器定了收货顺序时走这里。
 //!
 //! 就近节点按管路距离排好的顺序取第一个收得下的；均衡节点取这种物品最少的那个（库存加在途）。
 //! 一件都没收下的目的地（机器进料已满、或根本不用这种料）记进 `shy`，先绕开它，
@@ -32,6 +32,11 @@ impl Pick {
 }
 
 impl NodeRun {
+    /// 要不要挑目的地：就近、均衡节点总要挑，普通节点只在有容器定了收货顺序时挑。
+    pub(super) fn sorted(&self) -> bool {
+        self.pick != Pick::Turns || self.dests.iter().any(|d| d.rank() != 0)
+    }
+
     /// 目的地里这件物品现有几件，加上在路上的。说不清库存的只算在路上的。
     fn stocked(&self, i: usize, item: u32) -> u32 {
         let d = &self.dests[i];
@@ -46,18 +51,28 @@ impl NodeRun {
 
     /// 这件物品该送给谁：序号和还能收几件。`shy` 里的不考虑。
     fn choose(&self, item: u32) -> Option<(usize, u32)> {
-        let mut open = (0..self.dests.len())
+        let open: Vec<(usize, u32, i8)> = (0..self.dests.len())
             .filter(|&i| !self.shy(i))
             .filter_map(|i| {
                 let d = &self.dests[i];
                 let room = d.room(item, self.on_the_way(d.pos, item));
-                (room > 0).then_some((i, room))
-            });
-        match self.pick {
+                (room > 0).then(|| (i, room, d.rank()))
+            })
+            .collect();
+        // 收货顺序高的先收，同级里再按节点自己的挑法。
+        let top = open.iter().map(|o| o.2).max()?;
+        let mut level = open.iter().filter(|o| o.2 == top);
+        let found = match self.pick {
             // 同样少时取近的：`min_by_key` 保留先出现的那个。
-            Pick::Even => open.min_by_key(|&(i, _)| self.stocked(i, item)),
-            _ => open.next(),
-        }
+            Pick::Even => level.min_by_key(|o| self.stocked(o.0, item)),
+            Pick::Nearest => level.next(),
+            // 轮流：按送出的包数在同级里依次取。
+            Pick::Turns => {
+                let n = level.clone().count();
+                level.nth(self.cfg.ptr as usize % n)
+            }
+        };
+        found.map(|&(i, room, _)| (i, room))
     }
 
     pub(super) fn pull_picked(&mut self, at_ms: u64) {
@@ -102,7 +117,7 @@ impl NodeRun {
 
     /// 一包到站以后记下目的地的脸色：一件没收就先绕开，收了就不再绕开。
     pub(super) fn note_landing(&mut self, dest: BlockPos, took: u32, sent: u32) {
-        if self.pick == Pick::Turns {
+        if !self.sorted() {
             return;
         }
         let Some(i) = self.dests.iter().position(|d| d.pos == dest) else {

@@ -4,6 +4,7 @@
 mod node_fixture;
 use mw_logistics::store::ItemStore as _;
 use mw_logistics::Stack;
+use mw_mod_logistics::site::ChestAccess as _;
 use mw_world::BlockRegistry;
 use node_fixture::{build, z, Fx};
 
@@ -71,4 +72,58 @@ fn a_saved_even_node_resumes_the_same_way() {
     let mut other = with_node("base:transfer_node_even");
     other.ind.load_transit(&mut store).unwrap();
     assert_eq!(other.ind.pipes().save_nodes(), fx.ind.pipes().save_nodes());
+}
+
+fn set_rank(fx: &mut Fx, pos: mw_world::BlockPos, rank: i8) {
+    let chest = fx.cont.chest_at(&fx.world, pos).unwrap();
+    let mut held = chest.write().unwrap();
+    let ranked = held.clone().with_rank(rank);
+    held.replace(ranked);
+}
+
+#[test]
+fn a_plain_node_fills_the_higher_rank_first_and_the_overflow_last() {
+    let mut fx = with_node("base:transfer_node");
+    let dust = fx.id("copper_dust");
+    set_rank(&mut fx, z(2, 0), -1);
+    set_rank(&mut fx, z(5, 1), 1);
+    fx.give(dust, 40);
+    fx.run(60.0);
+    assert_eq!(fx.at_dests(dust), [0, 0, 40]);
+}
+
+#[test]
+fn equal_ranks_still_take_turns() {
+    let mut fx = with_node("base:transfer_node");
+    let dust = fx.id("copper_dust");
+    set_rank(&mut fx, z(2, 0), -1);
+    fx.give(dust, 32);
+    fx.run(60.0);
+    assert_eq!(fx.at_dests(dust), [0, 16, 16]);
+}
+
+#[test]
+fn a_hub_fills_the_higher_ranked_drawer_first() {
+    let mut fx = build();
+    let dust = fx.id("copper_dust");
+    for (pos, name) in [
+        (z(8, 1), "base:drawer_hub"),
+        (z(8, 2), "base:drawer_1"),
+        (z(8, 3), "base:drawer_1"),
+    ] {
+        let id = fx.reg.lookup(name).unwrap();
+        fx.world.set_block(pos, id);
+    }
+    fx.settle();
+    stock(&mut fx, z(8, 2), dust, 1);
+    stock(&mut fx, z(8, 3), dust, 1);
+    set_rank(&mut fx, z(8, 3), 1);
+    let (_, hub) = fx.cont.chest_endpoint(&fx.world, z(8, 1)).unwrap();
+    let sent = Stack {
+        item: dust,
+        count: 100,
+    };
+    assert_eq!(hub.write().unwrap().give(sent), 100);
+    assert_eq!(fx.count(z(8, 3), dust), 101);
+    assert_eq!(fx.count(z(8, 2), dust), 1);
 }
