@@ -11,6 +11,7 @@ macro_rules! given {
 
 given! {
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world";
+    "hide" Mob "mob";
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
