@@ -196,6 +196,7 @@ pub use site_page::{
     SWITCH_OFF,
     SWITCH_ON,
     add_bench,
+    antimatter_dock_page,
     antimatter_page,
     bay_page,
     beam_page,

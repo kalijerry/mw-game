@@ -1,0 +1,6 @@
+# 轨道舱段地面总装的壁板和舱壳
+station_panel | plate pearl grid
+welded_shell | capsule slate
+tight_shell | capsule teal
+leaky_shell | capsule copper
+marked_shell | capsule amber
