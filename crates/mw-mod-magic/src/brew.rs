@@ -21,7 +21,7 @@ use std::num::NonZeroU64;
 /// 站点系统与存档域标识。
 pub const BREW_ID: &str = "base:brew_cauldron_site";
 
-const BASES: [(&str, Base); 7] = [
+const BASES: [(&str, Base); 8] = [
     ("swift", Base::Swift),
     ("light", Base::Light),
     ("hardy", Base::Hardy),
@@ -29,11 +29,13 @@ const BASES: [(&str, Base); 7] = [
     ("deft", Base::Deft),
     ("breath", Base::Breath),
     ("heat", Base::Heat),
+    ("forage", Base::Forage),
 ];
-const MODS: [(&str, Mod, &str); 3] = [
+const MODS: [(&str, Mod, &str); 4] = [
     ("delay", Mod::Delay, "base:brew_mod_extend"),
     ("boost", Mod::Boost, "base:brew_mod_amplify"),
     ("spread", Mod::Spread, "base:brew_mod_spread"),
+    ("concentrate", Mod::Concentrate, "base:brew_mod_concentrate"),
 ];
 
 /// 熬釜的只读视图。
@@ -45,8 +47,8 @@ pub struct BrewView {
     pub used: u32,
     /// 已加的修饰个数。
     pub mods: usize,
-    /// 还能收几件延时、增强、扩散修饰。
-    pub fits: [u32; 3],
+    /// 还能收几件延时、增强、扩散、浓缩修饰。
+    pub fits: [u32; 4],
     /// 出了药还没搬走的药剂标识与瓶数。
     pub ready: Option<(&'static str, u32)>,
 }
@@ -236,7 +238,7 @@ impl Site for BrewCauldron {
             base: self.base.map(|b| BASES[b].1.id()),
             used: self.brew.used(),
             mods: self.mods.len(),
-            fits: [self.fits(0), self.fits(1), self.fits(2)],
+            fits: std::array::from_fn(|i| self.fits(i)),
             ready: self.ready.map(|(b, n)| (BASES[b].1.potion_id(), n)),
         }
     }
