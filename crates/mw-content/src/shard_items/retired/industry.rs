@@ -38,7 +38,10 @@ pub(super) const INDUSTRY: &[&str] = &[
 ];
 
 /// 旧物品键只在有同档替代件时解析，不把零档升为一档。
-pub(in crate::shard_items) fn legacy_aliases(catalog: &mut mw_items::Catalog, known: &impl Fn(&str) -> bool) {
+pub(in crate::shard_items) fn legacy_aliases(
+    catalog: &mut mw_items::Catalog,
+    known: &impl Fn(&str) -> bool,
+) {
     for tier in 1..=7 {
         for (old, new) in [("machine_hull", "casing"), ("drive_unit", "drive")] {
             let target = format!("{new}_t{tier}");
