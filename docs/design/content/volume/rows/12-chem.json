@@ -107,6 +107,20 @@
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
       "state": "没有",
       "issue": 5315
+    },
+    {
+      "name": "磷矿与两种磷酸",
+      "chain": "采矿浮选 → 湿法磷酸和石膏，或电炉黄磷 → 热法磷酸",
+      "quests": {"step": 4, "process": 7, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5375
+    },
+    {
+      "name": "磷酸盐与用途",
+      "chain": "中和、结晶 → 磷肥、水处理剂、阻燃剂、金属磷化液",
+      "quests": {"step": 3, "process": 8, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5375
     }
   ]
 }

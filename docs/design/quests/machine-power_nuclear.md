@@ -13,7 +13,7 @@
 | machine:dry_store | 干式贮存 | machine:fuel_basin | 放置 dry_store_controller_t6 ×1 | 经验 40 |
 | machine:cycle_ports | 给贮存场接料 | machine:dry_store | 放置 port_item_in ×1；放置 port_item_out ×1；放置 port_energy_t3 ×1 | 齿轮 ×1 |
 | machine:cycle_grip | 换料夹钳 | machine:dry_store | 机器产出 rod_tongs ×1 | plate_steel ×1 |
-| machine:cycle_salt | 第一槽盐 | machine:dry_store | 机器产出 salt ×4 | wire ×4 |
+| machine:cycle_salt | 第一槽盐 | machine:dry_store | 机器产出 salt ×4，用water | wire ×4 |
 | machine:cycle_source | 源棒装配 | machine:cycle_grip | 机器产出 source_rod_t1 ×1 | circuit ×1 |
 | machine:cycle_drive | 分电加速 | machine:cycle_source | 机器产出 accelerator_t1 ×1 | wire ×2 |
 | machine:cycle_first | 第一批熔盐燃料 | machine:cycle_ports、machine:cycle_salt、machine:cycle_source | 持有 source_rod_depleted ×1；持有 fission_rod_spent ×1 | plate_steel ×2 |
