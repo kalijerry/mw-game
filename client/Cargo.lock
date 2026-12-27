@@ -1918,6 +1918,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-bioprocess"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-blastfx"
 version = "0.2.0"
 dependencies = [
@@ -2261,6 +2268,7 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-mod-beam",
+ "mw-mod-bioprocess",
  "mw-mod-camera",
  "mw-mod-cold",
  "mw-mod-datacenter",
@@ -2668,6 +2676,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-bioprocess"
+version = "0.2.0"
+dependencies = [
+ "mw-bioprocess",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-blast"
 version = "0.2.0"
 dependencies = [
@@ -3007,6 +3024,7 @@ dependencies = [
  "mw-gridstore",
  "mw-machine",
  "mw-power",
+ "mw-river",
  "mw-runtime",
  "mw-structure",
  "mw-world",
@@ -3578,6 +3596,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-river"
+version = "0.2.0"
 
 [[package]]
 name = "mw-ruins"

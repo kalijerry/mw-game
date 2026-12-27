@@ -50,5 +50,7 @@
 {"id": "magic_wand_focus_fill", "station": "workbench", "shapeless": ["wand_focus_blank", "resonance_crystal", "resonance_crystal"], "output": {"item": "wand_focus_fill", "count": 1}},
 {"id": "magic_module_spring", "station": "workbench", "shapeless": ["module_blank", "copper_ingot", "copper_ingot", "fiber", "fiber"], "output": {"item": "module_spring", "count": 1}},
 {"id": "magic_module_tread", "station": "workbench", "shapeless": ["module_blank", "copper_ingot", "stone", "stone"], "output": {"item": "module_tread", "count": 1}},
-{"id": "magic_dregs_recover", "station": "workbench", "shapeless": ["brew_dregs", "brew_dregs", "brew_dregs", "sand"], "output": {"item": "potion_bottle", "count": 2}}
+{"id": "magic_dregs_recover", "station": "workbench", "shapeless": ["brew_dregs", "brew_dregs", "brew_dregs", "sand"], "output": {"item": "potion_bottle", "count": 2}},
+{"id": "magic_multi_tool_t3", "station": "workbench", "shapeless": ["infused_pickaxe_t3", "infused_axe_t3", "infused_shovel_t3", "infused_hoe_t3"], "output": {"item": "multi_tool_t3", "count": 1}},
+{"id": "magic_machine_mover", "station": "workbench", "shapeless": ["harmony_alloy_ingot", "harmony_alloy_ingot", "harmony_alloy_ingot", "harmony_alloy_ingot", "resonance_crystal", "resonance_crystal", "cloth", "cloth"], "output": {"item": "machine_mover", "count": 1}}
 ]}

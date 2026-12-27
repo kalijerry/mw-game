@@ -138,6 +138,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `farm:breed`、`farm:synth`：温室里杂交出、合成出一粒种子记一次。
 - `farm:seed_bank`：把种子存进温室种子库记一次（按放入次数，不按粒数）。
 - `farm:gh_module`：给温室装上一个模块记一次，拆了再装也算。
+- `kitchen:ware/cookware_icebox`、`kitchen:ware/cookware_steamer`：把冰盒、蒸笼装进灶台记一次。炊具不是方块，不能用 place。
 - `bee:specimen_take`、`bee:specimen_put`：从蜂箱或实验室取出、放入一只蜂记一次。
 - `farm:shift_temp`、`farm:shift_humid`：温室调一档温度、湿度记一次。
 - `farm:fertilize`、`farm:water`：在温室、农场管理器或苗圃的页面上施肥、浇水成功记一次。

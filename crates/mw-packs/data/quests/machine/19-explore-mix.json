@@ -546,45 +546,6 @@
    ]
   },
   {
-   "id": "machine:mix_outpost_north",
-   "chapter": "machine:mix",
-   "title": {
-    "zh": "北方据点",
-    "en": "Northern outpost"
-   },
-   "desc": {
-    "zh": "松脂、蓝麻、桦皮在寒地建一处中转，送第一批线板过去。",
-    "en": "Ship a first batch of wire and boards north."
-   },
-   "pos": [
-    0,
-    8
-   ],
-   "requires": [
-    "machine:mix_board",
-    "machine:mix_shaft"
-   ],
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "circuit",
-     "count": 64
-    },
-    {
-     "type": "submit",
-     "item": "drive_shaft",
-     "count": 64
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "iron_plate",
-     "count": 64
-    }
-   ]
-  },
-  {
    "id": "machine:mix_outpost_wet",
    "chapter": "machine:mix",
    "title": {

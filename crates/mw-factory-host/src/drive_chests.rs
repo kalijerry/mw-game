@@ -50,6 +50,12 @@ impl FactoryState {
             device_events,
             machine_events,
         );
+        self.river.apply(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            machine_events,
+        );
         self.endgame
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.drills
@@ -69,6 +75,7 @@ impl FactoryState {
         self.datacenters.apply(device_events);
         self.beams.apply(device_events);
         self.apply_hot_line(world, device_events);
+        self.neural_racks.apply(device_events);
         out.extend(self.launch.apply(world, device_events));
         let mut chests = WithTrays {
             chests,

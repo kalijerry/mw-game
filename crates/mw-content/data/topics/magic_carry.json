@@ -1,0 +1,12 @@
+{
+  "retired": [
+    "temp_platform",
+    "bag_single",
+    "charm_pouch",
+    "parcel"
+  ],
+  "unbuilt": [
+    "parcel_packer",
+    "parcel_unpacker"
+  ]
+}

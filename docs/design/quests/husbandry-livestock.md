@@ -1,13 +1,12 @@
 # 牲畜与产物（husbandry:livestock）
 
-共 23 个任务。本文件由任务数据生成，不要手改。
+共 22 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | husbandry:fiber_feed | 拌饲料 |  | 合成 饲料 ×4 | 植物纤维 ×8 |
 | husbandry:trough | 放饲槽 |  | 放置 饲槽 ×1 | 饲料 ×8 |
 | husbandry:fence | 围畜栏 | husbandry:trough | 放置 畜栏围栏 ×12 | 饲料 ×4 |
-| husbandry:dry_grass | 晒干草 | husbandry:fiber_feed | 放置 drying_rack ×1 | 植物纤维 ×8 |
 | husbandry:stock_feed | 存足饲料 | husbandry:fiber_feed、husbandry:fence | 持有 饲料 ×32 | 植物纤维 ×8 |
 | husbandry:milk | 第一桶奶 | husbandry:fence | 持有 牛奶 ×2 | 饲料 ×8 |
 | husbandry:egg | 捡蛋 | husbandry:fence | 持有 鸡蛋 ×4 | 饲料 ×4 |

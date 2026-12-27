@@ -14,6 +14,7 @@ mod stainless;
 mod vault_ordering;
 mod vault_silicon;
 mod wafer_scrap;
+mod well_drilling;
 
 /// 逐组替换。缺新材料的组保持原样，所以只装部分内容时仍做得出来。
 pub(super) fn apply(
@@ -30,5 +31,6 @@ pub(super) fn apply(
     insulation::wait_for_rubber(catalog, exists)?;
     electric_process::split_steps(catalog, exists)?;
     stainless::refine_stainless(catalog, exists)?;
+    well_drilling::add_drilling(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }

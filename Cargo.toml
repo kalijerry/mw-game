@@ -9,6 +9,7 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-river = { path = "crates/mw-river" }
 mw-beam = { path = "crates/mw-beam" }
 mw-mod-beam = { path = "crates/mw-mod-beam" }
 mw-decay = { path = "crates/mw-decay" }
@@ -16,6 +17,7 @@ mw-mod-decay = { path = "crates/mw-mod-decay" }
 mw-relay = { path = "crates/mw-relay" }
 mw-behavior = { path = "crates/mw-behavior" }
 mw-enclosure = { path = "crates/mw-enclosure" }
+mw-bioprocess = { path = "crates/mw-bioprocess" }
 mw-rack = { path = "crates/mw-rack" }
 mw-rack-site = { path = "crates/mw-rack-site" }
 mw-mod-terrain = { path = "crates/mw-mod-terrain" }
