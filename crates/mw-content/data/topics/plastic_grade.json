@@ -1,0 +1,21 @@
+{
+  "names": {
+    "board_composite": "复合层压板",
+    "board_composite_heat": "耐热层压板",
+    "epoxy_heat_resin": "耐热环氧树脂",
+    "film_polyethylene": "聚乙烯薄膜",
+    "pipe_polyethylene": "高密度聚乙烯管",
+    "prepreg_glass": "玻纤预浸料",
+    "shell_copolymer": "抗冲共聚外壳"
+  },
+  "flare": [
+    "cracked_gas_mild",
+    "cracked_gas_deep",
+    "cold_gas_mild",
+    "cold_gas_deep",
+    "krypton",
+    "xenon",
+    "neon",
+    "helium"
+  ]
+}

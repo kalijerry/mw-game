@@ -1,0 +1,20 @@
+{"fluid_recipes": [
+  {"key": "crack_naphtha_mild", "station": "chem_controller", "inputs": [["naphtha", 500], ["water", 250]], "outputs": [["cracked_gas_mild", 1000]], "time_ms": 8000, "energy": 240},
+  {"key": "crack_naphtha_deep", "station": "chem_controller", "inputs": [["naphtha", 500], ["water", 1000]], "outputs": [["cracked_gas_deep", 1000]], "time_ms": 10000, "energy": 400},
+  {"key": "chill_mild_gas", "station": "chem_controller", "inputs": [["cracked_gas_mild", 1000], ["liquid_nitrogen", 100]], "outputs": [["cold_gas_mild", 1000]], "time_ms": 4000, "energy": 80},
+  {"key": "separate_mild_gas", "station": "tower_t3", "inputs": [["cold_gas_mild", 1000]], "outputs": [["ethylene", 250], ["propylene", 550], ["light_gas", 200]], "time_ms": 8000, "energy": 640},
+  {"key": "chill_deep_gas", "station": "chem_controller", "inputs": [["cracked_gas_deep", 1000], ["liquid_nitrogen", 100]], "outputs": [["cold_gas_deep", 1000]], "time_ms": 4000, "energy": 80},
+  {"key": "separate_deep_gas", "station": "tower_t3", "inputs": [["cold_gas_deep", 1000]], "outputs": [["ethylene", 650], ["propylene", 100], ["light_gas", 100], ["hydrogen", 150]], "time_ms": 8000, "energy": 640},
+  {"key": "polymerize_low_density", "station": "chem_controller", "inputs": [["ethylene", 1000]], "outputs": [["ldpe_melt", 1000]], "time_ms": 8000, "energy": 320},
+  {"key": "polymerize_high_density", "station": "chem_controller", "inputs": [["ethylene", 1000], ["hydrogen", 200]], "outputs": [["hdpe_melt", 1000]], "time_ms": 12000, "energy": 240},
+  {"key": "polymerize_copolymer", "station": "chem_controller", "inputs": [["propylene", 750], ["ethylene", 250]], "outputs": [["copolymer_melt", 1000]], "time_ms": 10000, "energy": 400},
+  {"key": "cast_film_polyethylene", "station": "caster_t2", "inputs": [["ldpe_melt", 250]], "outputs": [], "time_ms": 2000, "energy": 80, "item_outputs": [["film_polyethylene", 2]]},
+  {"key": "cast_pipe_polyethylene", "station": "caster_t2", "inputs": [["hdpe_melt", 250]], "outputs": [], "time_ms": 3000, "energy": 120, "item_outputs": [["pipe_polyethylene", 1]]},
+  {"key": "cast_shell_copolymer", "station": "caster_t2", "inputs": [["copolymer_melt", 250]], "outputs": [], "time_ms": 3000, "energy": 120, "item_outputs": [["shell_copolymer", 1]]},
+  {"key": "make_prepreg", "station": "caster_t2", "inputs": [["epoxy_liquid", 250]], "outputs": [], "time_ms": 4000, "energy": 160, "items": [["glass_fiber", 4]], "item_outputs": [["prepreg_glass", 2]]},
+  {"key": "cure_heat_epoxy", "station": "caster_t2", "inputs": [["diamine", 250]], "outputs": [], "time_ms": 8000, "energy": 320, "items": [["epoxy_resin", 2]], "item_outputs": [["epoxy_heat_resin", 2]]},
+  {"key": "pyrolyze_sheet", "station": "chem_controller", "inputs": [], "outputs": [["naphtha", 500]], "time_ms": 8000, "energy": 240, "items": [["sheet_polyethylene", 4]]},
+  {"key": "pyrolyze_tube", "station": "chem_controller", "inputs": [], "outputs": [["naphtha", 500]], "time_ms": 8000, "energy": 240, "items": [["tube_polypropylene", 4]]},
+  {"key": "pyrolyze_film", "station": "chem_controller", "inputs": [], "outputs": [["naphtha", 500]], "time_ms": 8000, "energy": 240, "items": [["film_polyethylene", 8]]},
+  {"key": "pyrolyze_scrap", "station": "chem_controller", "inputs": [], "outputs": [["naphtha", 500], ["light_gas", 250]], "time_ms": 8000, "energy": 240, "items": [["plastic_scrap", 8]]}
+]}
