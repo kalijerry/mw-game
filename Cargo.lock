@@ -1168,6 +1168,7 @@ dependencies = [
  "mw-vehicle-plan",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]
@@ -2223,6 +2224,9 @@ dependencies = [
 [[package]]
 name = "mw-research"
 version = "0.2.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "mw-ring"

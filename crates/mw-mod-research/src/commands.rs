@@ -1,6 +1,8 @@
 //! 研究解锁系统运行时命令解析与执行。
 
 use crate::system::ResearchSystem;
+/// 经 `graph_load` 装入的研究表首行。
+pub(crate) const CUSTOM: &str = "# custom\n";
 use mw_research::{judge, Device, Face, Lab, Need, ResearchGraph, Verdict};
 
 fn next_num<T: std::str::FromStr>(
@@ -82,6 +84,8 @@ pub(crate) fn exec_cmd(sys: &mut ResearchSystem, payload: &[u8]) -> Result<Vec<u
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join("\n");
+        // 命令装进来的表原样随存档走，读档时不换成游戏自带的。
+        let body = format!("{CUSTOM}{body}");
         let graph = ResearchGraph::parse(&body).map_err(|e| format!("研究图解析失败：{e:?}"))?;
         sys.graph_text = body;
         sys.lab = Lab::new(graph.clone());
