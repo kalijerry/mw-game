@@ -8,7 +8,9 @@ use serde_json::{json, Value};
 use super::super::balance::PROVISIONAL_PREFIX;
 
 /// 挪到绕缆机上的三条旧做法：编号不变，轻量版按编号换回原样。
-const MOVED: [(&str, (&str, u32), (&str, u32), u32); 3] = [
+type Moved = (&'static str, Part, Part, u32);
+type Part = (&'static str, u32);
+const MOVED: [Moved; 3] = [
     ("cable", ("wire", 2), ("plate_brass", 1), 4),
     ("asm_cable", ("wire", 3), ("plate_brass", 1), 2),
     ("textile_cable_tape", ("wire", 3), ("insulating_tape", 1), 4),
