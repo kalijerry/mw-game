@@ -59,13 +59,13 @@
  ],
  "recipes": [],
  "sources": {
-  "omni_core_factory": "轻量版终极核心",
-  "omni_core_magic": "轻量版终极核心",
-  "omni_core_kitchen": "轻量版终极核心",
-  "omni_core_apiary": "轻量版终极核心",
-  "omni_core_expedition": "轻量版终极核心",
-  "omni_core_voyage": "轻量版终极核心",
-  "omni_core_village": "轻量版终极核心",
-  "omni_instrument": "轻量版终极物品"
+  "omni_core_factory": "轻量版：组装机合成终极核心",
+  "omni_core_magic": "轻量版：组装机合成终极核心",
+  "omni_core_kitchen": "轻量版：组装机合成终极核心",
+  "omni_core_apiary": "轻量版：组装机合成终极核心",
+  "omni_core_expedition": "轻量版：组装机合成终极核心",
+  "omni_core_voyage": "轻量版：组装机合成终极核心",
+  "omni_core_village": "轻量版：组装机合成终极核心",
+  "omni_instrument": "轻量版：工作台上任意五件终极核心合成"
  }
 }
