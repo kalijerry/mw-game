@@ -1198,6 +1198,10 @@ link	base:inscription_table	c0000000
 link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
 link	base:interferometer	3ff
+link	base:ion_exchange	c00003ff
+link	base:ion_membrane	c00003ff
+link	base:ion_polish	c00003ff
+link	base:ion_softener	c00003ff
 link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
 link	base:isolation_pad	3ff
@@ -1661,6 +1665,9 @@ link	base:resolver_stab_ring_t3	c00003ff
 link	base:resolver_status_panel	c00003ff
 link	base:rift_stone	c0000000
 link	base:ring_injector	3ff
+link	base:rinse_ion	c00003ff
+link	base:rinse_pure	c00003ff
+link	base:rinse_surface	c00003ff
 link	base:rinse_tank	c00003ff
 link	base:ritual_altar	3ff
 link	base:ritual_circle_mark	3ff
@@ -1805,6 +1812,10 @@ link	base:slag_stack	c00003ff
 link	base:slow_transmuter	c00003ff
 link	base:slurry_tank	3ff
 link	base:small_driver	c00003ff
+link	base:smd_cool	c00003ff
+link	base:smd_feeder	c00003ff
+link	base:smd_peak	c00003ff
+link	base:smd_preheat	c00003ff
 link	base:smelter_chamber	c00003ff
 link	base:smelter_chamber_lit	c00003ff
 link	base:smelter_chamber_ready	c00003ff
@@ -2131,6 +2142,9 @@ link	base:vehicle_rotor	3ff
 link	base:vehicle_wheel	3ff
 link	base:vehicle_wing	3ff
 link	base:veneer_lathe	3ff
+link	base:via_bath	c00003ff
+link	base:via_etch_t4	c00003ff
+link	base:via_plater	c00003ff
 link	base:volcanic_glass	c0000000
 link	base:voyage_beacon	c0000000
 link	base:voyage_cargo_console	c0000000

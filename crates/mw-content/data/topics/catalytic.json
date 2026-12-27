@@ -1,0 +1,17 @@
+{
+ "names": {"cracking_catalyst": "裂化催化剂", "hot_cracking_catalyst": "再生热催化剂", "coked_cracking_catalyst": "积炭催化剂", "cat_vapor": "裂化油气", "severe_cat_vapor": "深度裂化油气", "cat_gasoline": "裂化汽油", "butylene": "丁烯", "slurry_oil": "裂化油浆", "alkylate": "烷基化油", "gasoline": "车用汽油"},
+ "flare": ["cat_vapor", "severe_cat_vapor", "cat_gasoline", "butylene", "slurry_oil", "alkylate", "gasoline"],
+ "fluids": ["cat_vapor", "severe_cat_vapor", "cat_gasoline", "butylene", "slurry_oil", "alkylate", "gasoline"],
+ "fluid_recipes": [
+  {"key": "preheat_cracking_catalyst", "station": "foundry_controller_t3", "items": [["cracking_catalyst", 1]], "inputs": [], "outputs": [], "time_ms": 8000, "energy": 640, "item_outputs": [["hot_cracking_catalyst", 1]]},
+  {"key": "catalytic_crack", "station": "chem_controller", "items": [["hot_cracking_catalyst", 1]], "inputs": [["wax_oil", 1000]], "outputs": [["cat_vapor", 1000]], "time_ms": 8000, "energy": 320, "item_outputs": [["coked_cracking_catalyst", 1]]},
+  {"key": "catalytic_crack_severe", "station": "chem_controller", "items": [["hot_cracking_catalyst", 2]], "inputs": [["wax_oil", 1000]], "outputs": [["severe_cat_vapor", 1000]], "time_ms": 8000, "energy": 640, "item_outputs": [["coked_cracking_catalyst", 2]]},
+  {"key": "split_cat_vapor", "station": "tower_t3", "inputs": [["cat_vapor", 1000]], "outputs": [["cat_gasoline", 500], ["butylene", 150], ["propylene", 150], ["slurry_oil", 150]], "time_ms": 8000, "energy": 640},
+  {"key": "split_severe_cat_vapor", "station": "tower_t3", "inputs": [["severe_cat_vapor", 1000]], "outputs": [["cat_gasoline", 300], ["butylene", 250], ["propylene", 300], ["slurry_oil", 100]], "time_ms": 8000, "energy": 640},
+  {"key": "regenerate_cracking_catalyst", "station": "foundry_controller_t3", "items": [["coked_cracking_catalyst", 8]], "inputs": [["oxygen", 2000]], "outputs": [["exhaust_gas", 2000]], "time_ms": 12000, "energy": 240, "item_outputs": [["hot_cracking_catalyst", 7]]},
+  {"key": "alkylate_butylene", "station": "chem_controller", "inputs": [["butylene", 1000], ["sulfuric_acid", 100]], "outputs": [["alkylate", 800]], "time_ms": 8000, "energy": 320},
+  {"key": "blend_gasoline_alkylate", "station": "chem_controller", "inputs": [["cat_gasoline", 750], ["alkylate", 250]], "outputs": [["gasoline", 1000]], "time_ms": 4000, "energy": 80},
+  {"key": "blend_gasoline_reformate", "station": "chem_controller", "inputs": [["cat_gasoline", 750], ["reformate", 250]], "outputs": [["gasoline", 1000]], "time_ms": 4000, "energy": 80},
+  {"key": "settle_slurry_oil", "station": "foundry_controller_t3", "inputs": [["slurry_oil", 1000]], "outputs": [], "time_ms": 12000, "energy": 480, "item_outputs": [["carbon_black", 4]]}
+ ]
+}
