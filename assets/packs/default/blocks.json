@@ -47683,6 +47683,16 @@
       "model": "faces",
       "rig": "steam_generator"
     },
+    "base:steam_hammer_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_pot_amber_t3",
+        "side": "tech_pearl_machine_pot_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
+    },
     "base:steam_relief_valve_t0": {
       "faces": {
         "down": "steam_tank_top",

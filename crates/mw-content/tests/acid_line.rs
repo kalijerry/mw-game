@@ -19,6 +19,7 @@ fn every_acid_chain_product_is_reachable_from_world_materials() {
         "ammonium_liquor",
         "lime_milk",
         "converter_gas",
+        "persulfate_liquor",
     ] {
         assert!(fluids.contains(f), "做不出 {f}");
     }
@@ -106,6 +107,20 @@ fn the_absorption_tower_saves_ammonia_and_spends_oxygen() {
     assert_eq!(tower.fluids_out, plain.fluids_out);
 }
 
+/// 硫化精矿在化工控制器里焙烧，焙砂和烟气一起出，烟气就是制酸要的二氧化硫。
+#[test]
+fn roasting_concentrate_in_the_reactor_captures_the_flue_gas() {
+    let book = mw_content::station_book().unwrap();
+    let flue: Vec<_> = (book.fluids().iter())
+        .filter(|r| r.items_out.iter().any(|(k, _)| k.starts_with("roasted_")))
+        .collect();
+    assert_eq!(flue.len(), 4);
+    for r in flue {
+        assert_eq!(r.station, "chem_controller");
+        assert_eq!(r.fluids_out, [("sulfur_dioxide".to_owned(), 1000)]);
+    }
+}
+
 /// 氨碱法出碱不带氯：母液回收要不回全部的氨，循环里得不断补一点。
 #[test]
 fn the_soda_route_makes_no_chlorine_and_loses_some_ammonia() {
@@ -157,4 +172,38 @@ fn chlorine_ends_up_in_plastic_and_half_comes_back_as_hydrogen_chloride() {
         .any(|(f, _)| f == "hydrogen_chloride"));
     let cast = takes("vinyl_chloride").unwrap();
     assert!(cast.items_out.iter().any(|(k, _)| k == "plate_plastic"));
+}
+
+/// 塔的工位名和控制器物品名不同，本包的可达性不跑塔上的配方；这里核对过硫酸液做得出、塔造得出。
+/// 双氧水绕一圈：电解硫酸出过硫酸液，水解塔出双氧水并把大部分硫酸送回去，回不全要补。
+#[test]
+fn the_peroxide_loop_returns_most_of_the_acid() {
+    let book = mw_content::station_book().unwrap();
+    let find = |input: &str| {
+        (book.fluids().iter())
+            .find(|r| r.fluids_in.iter().any(|(f, _)| f == input) && r.fluids_out.len() == 2)
+            .unwrap()
+    };
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let raw = RAW.split_whitespace();
+    let (have, fluids) = reachable_with_fluids(&items, &recipes, raw, |_| true).unwrap();
+    assert!(fluids.contains("persulfate_liquor") && have.contains("tower_controller_t3"));
+    let cell = find("sulfuric_acid");
+    let tower = find("persulfate_liquor");
+    let ml =
+        |list: &[(String, u32)], key: &str| list.iter().find(|(f, _)| f == key).map_or(0, |i| i.1);
+    let back = ml(&tower.fluids_out, "sulfuric_acid");
+    assert!(back > 0 && back < ml(&cell.fluids_in, "sulfuric_acid"));
+}
+
+/// 制磷酸用骨粉，骨头来自动物掉落，本包的原料名单没有它；给上骨头后整条磷肥线走得通。
+#[test]
+fn bones_open_the_phosphate_line() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let raw = RAW.split_whitespace().chain(["bone"]);
+    let (have, fluids) = reachable_with_fluids(&items, &recipes, raw, |_| true).unwrap();
+    assert!(fluids.contains("phosphoric_acid"));
+    for k in ["gypsum", "fertilizer_rich", "lime_plaster_wall"] {
+        assert!(have.contains(k), "做不出 {k}");
+    }
 }
