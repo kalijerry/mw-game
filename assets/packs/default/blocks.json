@@ -19306,7 +19306,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_chiller"
     },
     "base:gate_crane": {
       "emission": 0.35,
@@ -19316,7 +19317,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_crane"
     },
     "base:gate_line_air": {
       "emission": 0.35,
@@ -19326,7 +19328,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_air"
     },
     "base:gate_line_alum": {
       "emission": 0.35,
@@ -19336,7 +19339,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_alum"
     },
     "base:gate_line_battery": {
       "emission": 0.35,
@@ -19346,7 +19350,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_battery"
     },
     "base:gate_line_car": {
       "emission": 0.35,
@@ -19356,7 +19361,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_car"
     },
     "base:gate_line_cement": {
       "emission": 0.35,
@@ -19366,7 +19372,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_cement"
     },
     "base:gate_line_copper": {
       "emission": 0.35,
@@ -19376,7 +19383,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_copper"
     },
     "base:gate_line_datacenter": {
       "emission": 0.35,
@@ -19386,7 +19394,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_datacenter"
     },
     "base:gate_line_display": {
       "emission": 0.35,
@@ -19396,7 +19405,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_display"
     },
     "base:gate_line_glass": {
       "emission": 0.35,
@@ -19406,7 +19416,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_glass"
     },
     "base:gate_line_pack": {
       "emission": 0.35,
@@ -19416,7 +19427,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_pack"
     },
     "base:gate_line_pcb": {
       "emission": 0.35,
@@ -19426,7 +19438,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_pcb"
     },
     "base:gate_line_refinery": {
       "emission": 0.35,
@@ -19436,7 +19449,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_refinery"
     },
     "base:gate_line_robot": {
       "emission": 0.35,
@@ -19446,7 +19460,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_robot"
     },
     "base:gate_line_rocket": {
       "emission": 0.35,
@@ -19456,7 +19471,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_rocket"
     },
     "base:gate_line_ship": {
       "emission": 0.35,
@@ -19466,7 +19482,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_ship"
     },
     "base:gate_line_silicon": {
       "emission": 0.35,
@@ -19476,7 +19493,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_silicon"
     },
     "base:gate_line_solar": {
       "emission": 0.35,
@@ -19486,7 +19504,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_solar"
     },
     "base:gate_line_steel": {
       "emission": 0.35,
@@ -19496,7 +19515,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_steel"
     },
     "base:gate_line_water": {
       "emission": 0.35,
@@ -19506,7 +19526,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_line_water"
     },
     "base:gate_surge_bank": {
       "emission": 0.35,
@@ -19516,7 +19537,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gate_surge_bank"
     },
     "base:gearbox": {
       "faces": {
