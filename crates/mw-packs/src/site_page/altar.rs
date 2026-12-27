@@ -17,7 +17,9 @@ pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
 fn page(view: &AltarView) -> SitePage {
     let offered = view.offerings.get("base:herb_bundle").copied().unwrap_or(0);
     let charge = format!("{} / {}", view.cur, view.cap);
-    let rows = vec![
+    let (status, value) = view.summon_status();
+    let mut rows = vec![
+        (status.into(), SiteValue::Text(value)),
         ("altar_charge".into(), SiteValue::Text(charge)),
         (
             "altar_circle".into(),
@@ -49,6 +51,12 @@ fn page(view: &AltarView) -> SitePage {
             SiteValue::Text(view.launched.to_string()),
         ),
     ];
+    if let Some(cost) = view.summon_cost() {
+        rows.insert(1, ("altar_cost".into(), SiteValue::Text(cost)));
+    }
+    if let Some(gaps) = view.ring_gaps() {
+        rows.insert(1, ("altar_gaps".into(), SiteValue::Text(gaps)));
+    }
     let act = |key: &'static str, target: &'static str, op: &'static str| SiteAction {
         key: key.into(),
         target: target.into(),
@@ -67,6 +75,8 @@ fn page(view: &AltarView) -> SitePage {
             act("rite_harvest", ALTAR_ID, "harvest"),
             act("rite_tempo", ALTAR_ID, "tempo"),
             act("rite_echo", ALTAR_ID, "echo"),
+            act("put:ritual_trigger:1", "", ""),
+            act("put:ritual_planner:1", "", ""),
         ],
     }
 }
