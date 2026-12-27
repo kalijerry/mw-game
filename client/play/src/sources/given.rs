@@ -21,6 +21,7 @@ given! {
     "robot_builder" Plant "robot"; "robot_carrier" Plant "robot";
     "rocket_carrier" Plant "rocket";
     "fines_silicon" Plant "wafer_fab";
+    "optical_scrap" Plant "optical_packaging";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";
@@ -31,6 +32,22 @@ given! {
     "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
     "cooled_basalt" World "world";
     "specialty_red_crystal" World "world"; "specialty_resin_vine" World "world";
+    "specialty_frost_moss" World "world";
+    "specialty_resin_knot" World "world";
+    "specialty_saltbush" World "world";
+    "specialty_blue_flax" World "world";
+    "specialty_heather" World "world";
+    "specialty_water_willow" World "world";
+    "specialty_peat_clod" World "world";
+    "specialty_snow_salt" World "world";
+    "specialty_magnet_weed" World "world";
+    "specialty_oil_spike" World "world";
+    "specialty_nectar_cup" World "world";
+    "specialty_tannin_bark" World "world";
+    "specialty_latex_gourd" World "world";
+    "specialty_wax_berry" World "world";
+    "specialty_birch_curl" World "world";
+    "specialty_gilt_fungus" World "world";
     "ruin_brick" World "world"; "ruin_brick_cracked" World "world"; "ruin_floor" World "world";
     "ruin_pillar" World "world"; "ruin_stair" World "world";
     "clump_rock" World "world"; "clump_crust" World "world";
@@ -96,6 +113,7 @@ given! {
     "battery_pack_t2" Plant "battery";
     "cell_t2_empty" Plant "discharge"; "cell_t3_empty" Plant "discharge";
     "fission_rod_aged" Plant "reactor";
+    "fission_rod_spent" Plant "reactor"; "source_rod_depleted" Plant "reactor"; "decay_pellet_spent" Plant "reactor";
     "fission_rod_cooled" Plant "cooling_pool";
     "stellar_particle" Plant "collector";
     "clump_chart_a" Plant "orbit"; "clump_chart_b" Plant "orbit";
