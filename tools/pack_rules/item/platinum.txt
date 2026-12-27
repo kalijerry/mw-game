@@ -6,3 +6,5 @@ motor_rare_earth | coil steel
 pt_catalyst|spent_pt_catalyst|oxide_praseodymium|oxide_samarium | dust violet
 oriented_compact|magnet_samarium | plate slate
 magnetic_bearing | coil steel
+magnet_flake | pellets slate
+magnet_powder | dust slate

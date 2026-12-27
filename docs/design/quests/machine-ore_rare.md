@@ -1,6 +1,6 @@
 # 稀土与强磁（machine:ore_rare）
 
-共 18 个任务。本文件由任务数据生成，不要手改。
+共 20 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -16,8 +16,10 @@
 | machine:rare_yttrium | 钇砖 | machine:rare_heavy | 交付 oxide_yttrium ×8 | refractory_brick ×8 |
 | machine:rare_bearing | 磁悬浮轴承 | machine:rare_samarium | 机器产出 magnetic_bearing ×4 | iron_rod ×16 |
 | machine:rare_orient | 取向压型 | machine:rare_fraction、machine:rare_blank | 机器产出 oriented_compact ×12 | wire ×32 |
+| machine:rare_strip | 速凝薄片 | machine:rare_orient | 机器产出 magnet_flake ×16 | 铁锭 ×32 |
 | machine:rare_magnet | 装成稀土磁钢 | machine:rare_blank | 机器产出 magnet_rare_earth ×8 | iron_rod ×8 |
 | machine:rare_magnetize | 批量充磁 | machine:rare_orient、machine:rare_magnet | 机器产出 magnet_rare_earth ×64 | casing_t3 ×2 |
+| machine:rare_decrepitate | 吸氢破碎 | machine:rare_strip | 机器产出 magnet_powder ×16 | wire ×32 |
 | machine:rare_motor | 稀土永磁电机 | machine:rare_magnet | 机器产出 motor_rare_earth ×4 | casing_t3 ×2 |
 | machine:rare_supply | 磁钢长期供货（可选） | machine:rare_magnet | 交付 magnet_rare_earth ×16 | 经验 60 |
 | machine:rare_generator | 高效发电机 | machine:rare_motor | 放置 generator_rare_earth_t3 ×1 | 煤块 ×64 |
