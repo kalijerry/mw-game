@@ -241,42 +241,6 @@
    ]
   },
   {
-   "id": "machine:river_dry_season",
-   "chapter": "machine:river_dam",
-   "title": {
-    "zh": "过枯水期",
-    "en": "Ride out the dry"
-   },
-   "desc": {
-    "zh": "枯水期来水只有平均的一半，备两只储能柜顶着。",
-    "en": "Dry season halves the inflow; keep storage."
-   },
-   "pos": [
-    6,
-    2
-   ],
-   "requires": [
-    "machine:river_long_dam"
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": [
-      "battery_t2",
-      "battery_t3"
-     ],
-     "count": 2
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "cable_t2",
-     "count": 32
-    }
-   ]
-  },
-  {
    "id": "machine:river_cascade_gauge",
    "chapter": "machine:river_dam",
    "title": {
@@ -355,8 +319,8 @@
     "en": "Cascade output"
    },
    "desc": {
-    "zh": "下游也装上机组，两级一起排，出力大了换粗线。",
-    "en": "Two stages need a heavier line."
+    "zh": "下游也装上机组，上游放下来的水再发一次电，出力大了换粗线。",
+    "en": "Add units downstream so the same water makes power twice, then fit a heavier line."
    },
    "pos": [
     12,
@@ -366,6 +330,11 @@
     "machine:river_cascade_wall"
    ],
    "tasks": [
+    {
+     "type": "place",
+     "block": "turbine_unit_t2",
+     "count": 2
+    },
     {
      "type": "place",
      "block": "cable_t3"
@@ -399,9 +368,9 @@
    ],
    "tasks": [
     {
-     "type": "submit",
-     "item": "cable_t2",
-     "count": 128
+     "type": "place",
+     "block": "cable_t2",
+     "count": 32
     }
    ],
    "rewards": [
@@ -458,8 +427,8 @@
     "en": "Cascade hydro"
    },
    "desc": {
-    "zh": "两级库、长坝、外送线都齐了，交一批高压线缆并网。",
-    "en": "Two pools, long walls and a line home."
+    "zh": "两级库、长坝、外送线都齐了，装上升压变压器，再交一批高压线缆并网。",
+    "en": "Two pools, long walls and a line home. Set a step-up transformer and hand in heavy cable."
    },
    "pos": [
     12,
@@ -467,10 +436,14 @@
    ],
    "requires": [
     "machine:river_cascade_units",
-    "machine:river_dry_season",
+    "machine:river_long_dam",
     "machine:river_spares"
    ],
    "tasks": [
+    {
+     "type": "place",
+     "block": "transformer_t3"
+    },
     {
      "type": "submit",
      "item": "cable_t3",

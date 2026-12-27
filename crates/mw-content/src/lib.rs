@@ -62,6 +62,7 @@ pub mod precision;
 mod press_line_items;
 mod railway_items;
 mod rare_earth_items;
+mod resolver_atlas;
 mod rig_stage_items;
 mod robot_items;
 mod rocket_items;
@@ -73,6 +74,7 @@ mod shard_extra_gear;
 mod shard_extra_textile;
 pub mod shard_items;
 mod steam_water_items;
+mod timber_items;
 // 设计清单的验收用。
 pub use contract_items::CONTRACT_BOOKS;
 pub use shard_items::retired_keys;

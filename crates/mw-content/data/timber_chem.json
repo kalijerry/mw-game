@@ -1,0 +1,32 @@
+{
+ "machines": [
+  {"block": "base:wood_retort", "station": "wood_retort", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000, 4000, 8000]},
+  {"block": "base:lumber_kiln", "station": "lumber_kiln", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:veneer_lathe", "station": "veneer_lathe", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []},
+  {"block": "base:hot_press", "station": "hot_press", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:pressure_impregnator", "station": "pressure_impregnator", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []}
+ ],
+ "fluid_recipes": [
+  {"key": "retort_hot", "station": "wood_retort", "items": [["log", 4]], "inputs": [["wood_gas", 200]], "outputs": [["wood_tar", 100], ["wood_vinegar", 300], ["wood_gas", 800]], "time_ms": 10000, "energy": 200, "item_outputs": [["charcoal", 4]]},
+  {"key": "retort_hot_birch", "station": "wood_retort", "items": [["log_birch", 4]], "inputs": [["wood_gas", 200]], "outputs": [["wood_tar", 100], ["wood_vinegar", 300], ["wood_gas", 800]], "time_ms": 10000, "energy": 200, "item_outputs": [["charcoal", 4]]},
+  {"key": "retort_hot_pine", "station": "wood_retort", "items": [["log_pine", 4]], "inputs": [["wood_gas", 200]], "outputs": [["wood_tar", 100], ["wood_vinegar", 300], ["wood_gas", 800]], "time_ms": 10000, "energy": 200, "item_outputs": [["charcoal", 4]]},
+  {"key": "retort_hot_maple", "station": "wood_retort", "items": [["log_maple", 4]], "inputs": [["wood_gas", 200]], "outputs": [["wood_tar", 100], ["wood_vinegar", 300], ["wood_gas", 800]], "time_ms": 10000, "energy": 200, "item_outputs": [["charcoal", 4]]},
+  {"key": "retort_slow", "station": "wood_retort", "items": [["log", 4]], "inputs": [], "outputs": [["wood_tar", 250], ["wood_vinegar", 400], ["wood_gas", 300]], "time_ms": 16000, "energy": 320, "item_outputs": [["charcoal", 5]]},
+  {"key": "retort_slow_birch", "station": "wood_retort", "items": [["log_birch", 4]], "inputs": [], "outputs": [["wood_tar", 250], ["wood_vinegar", 400], ["wood_gas", 300]], "time_ms": 16000, "energy": 320, "item_outputs": [["charcoal", 5]]},
+  {"key": "retort_slow_pine", "station": "wood_retort", "items": [["log_pine", 4]], "inputs": [], "outputs": [["wood_tar", 250], ["wood_vinegar", 400], ["wood_gas", 300]], "time_ms": 16000, "energy": 320, "item_outputs": [["charcoal", 5]]},
+  {"key": "retort_slow_maple", "station": "wood_retort", "items": [["log_maple", 4]], "inputs": [], "outputs": [["wood_tar", 250], ["wood_vinegar", 400], ["wood_gas", 300]], "time_ms": 16000, "energy": 320, "item_outputs": [["charcoal", 5]]},
+  {"key": "boil_wood_gas", "station": "gas_boiler", "items": [], "inputs": [["wood_gas", 300], ["water", 1000]], "outputs": [["steam", 1000]], "time_ms": 4000, "energy": 0},
+  {"key": "kiln_dry_wood_gas", "station": "lumber_kiln", "items": [["plank", 8]], "inputs": [["wood_gas", 300]], "outputs": [], "time_ms": 8000, "energy": 160, "item_outputs": [["dry_lumber", 8]]},
+  {"key": "kiln_dry_coal_gas", "station": "lumber_kiln", "items": [["plank", 8]], "inputs": [["coal_gas", 200]], "outputs": [], "time_ms": 8000, "energy": 160, "item_outputs": [["dry_lumber", 8]]},
+  {"key": "kiln_dry_steam", "station": "lumber_kiln", "items": [["plank", 8]], "inputs": [["steam", 1000]], "outputs": [], "time_ms": 12000, "energy": 240, "item_outputs": [["dry_lumber", 8]]},
+  {"key": "peel", "station": "veneer_lathe", "items": [["log", 2]], "inputs": [], "outputs": [], "time_ms": 6000, "energy": 120, "item_outputs": [["veneer", 12]]},
+  {"key": "peel_birch", "station": "veneer_lathe", "items": [["log_birch", 2]], "inputs": [], "outputs": [], "time_ms": 6000, "energy": 120, "item_outputs": [["veneer", 12]]},
+  {"key": "peel_pine", "station": "veneer_lathe", "items": [["log_pine", 2]], "inputs": [], "outputs": [], "time_ms": 6000, "energy": 120, "item_outputs": [["veneer", 12]]},
+  {"key": "peel_maple", "station": "veneer_lathe", "items": [["log_maple", 2]], "inputs": [], "outputs": [], "time_ms": 6000, "energy": 120, "item_outputs": [["veneer", 12]]},
+  {"key": "press_plywood_phenolic", "station": "hot_press", "items": [["veneer", 8]], "inputs": [["phenol", 250]], "outputs": [], "time_ms": 6000, "energy": 120, "item_outputs": [["plywood", 5]]},
+  {"key": "press_plywood", "station": "hot_press", "items": [["veneer", 8], ["glue", 1]], "inputs": [], "outputs": [], "time_ms": 8000, "energy": 160, "item_outputs": [["plywood", 4]]},
+  {"key": "press_fiberboard", "station": "hot_press", "items": [["sawdust", 6], ["glue", 1]], "inputs": [], "outputs": [], "time_ms": 8000, "energy": 160, "item_outputs": [["fiberboard", 3]]},
+  {"key": "boil_bone_glue", "station": "hot_press", "items": [["bone_meal", 4]], "inputs": [], "outputs": [], "time_ms": 8000, "energy": 160, "item_outputs": [["glue", 2]]},
+  {"key": "impregnate_timber", "station": "pressure_impregnator", "items": [["dry_lumber", 4]], "inputs": [["wood_tar", 500]], "outputs": [], "time_ms": 10000, "energy": 200, "item_outputs": [["treated_timber", 4]]}
+ ]
+}

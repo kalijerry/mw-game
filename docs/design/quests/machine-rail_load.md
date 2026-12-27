@@ -1,6 +1,6 @@
 # 装卸与编组（machine:rail_load）
 
-共 17 个任务。本文件由任务数据生成，不要手改。
+共 19 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -19,5 +19,7 @@
 | machine:rail_bread | 冷链专列 | machine:rail_cold_dock | rail:hauled/bread ×256 | iron_plate ×32 |
 | machine:rail_steel | 钢板外运 | machine:rail_long_wagon | rail:hauled/plate_steel ×512 | plate_steel ×16 |
 | machine:rail_iron_ore | 运铁矿 | machine:rail_coal | rail:hauled/iron_ore ×2048 | 砾石 ×64 |
+| machine:rail_mixed | 混编出发 | machine:rail_cement、machine:rail_tank_wagon | rail:mixed ×1 | rail_track ×64 |
 | machine:rail_bulk_total | 万件运量 | machine:rail_iron_ore、machine:rail_crude、machine:rail_cement | rail:hauled ×10000 | rail_track ×64 |
+| machine:rail_mixed_many | 编组调度 | machine:rail_mixed | rail:mixed ×20 | gear_brass ×8 |
 | machine:rail_supply | 长期供货（可选） | machine:rail_bulk_total | rail:hauled ×4096 | 煤块 ×64 |

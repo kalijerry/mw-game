@@ -113,3 +113,26 @@ fn scrollbar_geometry_focus_ring_and_sounds_work() {
     assert_eq!(s.event(&UiEvent::Key(Key::Escape)), [UiAction::Closed]);
     assert_eq!(s.take_sounds(), [UiSound::Back]);
 }
+
+/// 蓝图页的说明行（厂房卡在哪、缺什么）要画出来，有说明时不能再说“无缺料项”。
+#[test]
+fn a_blueprint_page_draws_its_notes() {
+    let (buttons, mut view) = super::tests_fixtures::sample_blueprint();
+    view.layers.clear();
+    view.items.clear();
+    view.notes = vec![("shell-open".into(), crate::machine::Tone::Blocked)];
+    let mut s = SiteScreen::new((800.0, 600.0), "t".into(), vec![], buttons);
+    s.set_view(SiteView::Blueprint(view));
+    let mut out = DrawList::default();
+    s.draw(&mut out);
+    let texts: Vec<&str> = out
+        .cmds
+        .iter()
+        .filter_map(|c| match c {
+            DrawCmd::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert!(texts.contains(&"shell-open"), "{texts:?}");
+    assert!(!texts.contains(&super::model::tr_key("ui.site.bp.no_missing").as_str()));
+}

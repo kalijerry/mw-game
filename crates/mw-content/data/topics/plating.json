@@ -1,0 +1,26 @@
+{
+  "names": {
+    "zinc_bath": "镀锌槽",
+    "nickel_bath": "镀镍槽",
+    "chrome_bath": "镀铬槽",
+    "anodize_bath": "阳极氧化槽",
+    "degrease_tank": "脱脂槽",
+    "pickle_tank": "酸洗槽",
+    "rinse_tank": "漂洗槽",
+    "seal_tank": "封孔槽",
+    "rack_hoist": "挂具行车"
+  },
+  "dump_fluids": [
+    "chrome_wastewater",
+    "nickel_wastewater"
+  ],
+  "dump_items": [
+    "chrome_sludge",
+    "nickel_sludge",
+    "spent_pickle"
+  ],
+  "fluids": [
+    "chrome_wastewater",
+    "nickel_wastewater"
+  ]
+}

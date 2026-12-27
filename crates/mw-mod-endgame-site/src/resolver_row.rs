@@ -34,6 +34,8 @@ impl PortCell {
 /// 一座成形解析炉。
 pub(crate) struct Row {
     pub unit: ResolverUnit,
+    /// 已完成的上一批和本批开工锁定的样本级别，0 表示无。
+    pub sequence: [u8; 2],
     pub level: u8,
     pub ports: Vec<PortCell>,
     /// 已做出、产物出口还放不下的产物。
@@ -105,15 +107,28 @@ impl Row {
     /// 把单元走到 `now`，搬出产物与高温工质，空闲且备齐时开下一批。
     pub fn service(&mut self, now: u64, ids: &ResolverIds) {
         mw_power::PowerClient::step(&mut self.unit, now, &[]);
-        for (item, n) in self.unit.take_products() {
-            *self.owed.entry(item).or_default() += n;
-        }
+        self.collect(ids);
         self.unload();
         self.drain_hot(ids);
         self.blocked = None;
         if !self.running(now) {
             self.blocked = self.feed(ids);
         }
+    }
+
+    pub fn collect(&mut self, ids: &ResolverIds) {
+        let products = self.unit.take_products();
+        if products.is_empty() {
+            return;
+        }
+        for (item, n) in products {
+            *self.owed.entry(item).or_default() += n;
+        }
+        let [last, current] = self.sequence;
+        if let Some(item) = ids.mark.filter(|_| current != 0) {
+            *self.owed.entry(item).or_default() += mw_endgame::archive::star_marks(last, current);
+        }
+        self.sequence = [current, 0];
     }
 
     fn unload(&mut self) {
@@ -156,11 +171,15 @@ impl Row {
         if !self.owed.is_empty() || self.unit.hot_fluid_ml() > 0 {
             return Some(Blocked::OutputSpace { missing_ml: 0 });
         }
+        let mut selected = 0;
         let (mut ready, mut higher) = (0u32, None::<u8>);
         self.with(Role::Sample, |m| {
             for (item, n) in m.input.items() {
                 match ids.samples.get(&item) {
-                    Some(&level) if level <= self.level => ready += n,
+                    Some(&level) if level <= self.level => {
+                        ready += n;
+                        selected = selected.max(level);
+                    }
                     Some(&level) => higher = Some(higher.map_or(level, |h| h.min(level))),
                     None => {}
                 }
@@ -211,6 +230,7 @@ impl Row {
             }
         });
         self.unit.add_working_fluid(draw.working_ml);
+        self.sequence[1] = selected;
         self.unit.add_samples(draw.samples);
         None
     }

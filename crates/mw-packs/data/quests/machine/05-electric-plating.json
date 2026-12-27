@@ -1,0 +1,1066 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_pretreat",
+      "title": {
+        "zh": "电气时代：挂具线与前处理",
+        "en": "Electric era: the rack line and pretreatment"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "pickle_bath",
+      "order": 60
+    },
+    {
+      "id": "machine:electric_plating",
+      "title": {
+        "zh": "电气时代：镀层与氧化",
+        "en": "Electric era: coatings and anodising"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "galvanized_plate",
+      "order": 61
+    },
+    {
+      "id": "machine:electric_effluent",
+      "title": {
+        "zh": "电气时代：漂洗与电镀废水",
+        "en": "Electric era: rinsing and plating effluent"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "iron_salt",
+      "order": 62
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:pickle_bath",
+      "chapter": "machine:electric_pretreat",
+      "title": {
+        "zh": "配酸洗液",
+        "en": "Pickling liquor"
+      },
+      "desc": {
+        "zh": "化工控制器把硫酸兑水配成酸洗液，每批镀件先过酸去锈。",
+        "en": "Dilute sulfuric acid in the chemical controller; every batch is pickled."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:pickle_bath",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:degrease_tank",
+      "chapter": "machine:electric_pretreat",
+      "title": {
+        "zh": "焊脱脂槽",
+        "en": "Degreasing tank"
+      },
+      "desc": {
+        "zh": "工件带油镀不上。脱脂槽排在整条线最前面，每批耗一块碱。",
+        "en": "Grease blocks plating. It stands first in line and each batch takes lye."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:pickle_bath"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "degrease_tank",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lye",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:pickle_tank",
+      "chapter": "machine:electric_pretreat",
+      "title": {
+        "zh": "衬铅酸洗槽",
+        "en": "Lead-lined pickle tank"
+      },
+      "desc": {
+        "zh": "酸洗槽衬铅，紧接在脱脂槽后面。",
+        "en": "The lead-lined pickle tank comes right after degreasing."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:degrease_tank"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pickle_tank",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_lead",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:rinse_tank",
+      "chapter": "machine:electric_pretreat",
+      "title": {
+        "zh": "装水洗槽",
+        "en": "Rinse tanks"
+      },
+      "desc": {
+        "zh": "酸洗完先过清水再进镀槽，镀后还要一到三个漂洗槽。",
+        "en": "Rinse before the bath, then one to three rinse tanks after it."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:pickle_tank"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "rinse_tank",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pipe",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:rack_hoist",
+      "chapter": "machine:electric_pretreat",
+      "title": {
+        "zh": "架行车",
+        "en": "Rack hoist"
+      },
+      "desc": {
+        "zh": "行车放在线上任意一个槽的正上方。槽越多走得越久，镀槽走完一批要等它回来。",
+        "en": "Put the hoist on top of any tank in line. The bath waits for it to come round."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:rinse_tank"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "rack_hoist",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:anode_line",
+      "chapter": "machine:electric_pretreat",
+      "title": {
+        "zh": "排直一条线",
+        "en": "Line it up"
+      },
+      "desc": {
+        "zh": "顺序是脱脂、酸洗、水洗、镀槽、漂洗，排在一条直线上，差一格就不开工。",
+        "en": "Degrease, pickle, rinse, bath, rinse in one straight row or nothing starts."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:rack_hoist"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "zinc_bath",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t3",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:second_hoist",
+      "chapter": "machine:electric_pretreat",
+      "title": {
+        "zh": "加第二台行车",
+        "en": "Second hoist"
+      },
+      "desc": {
+        "zh": "长线一台行车走不过来，再架一台节拍减半，再多也没用。",
+        "en": "A second hoist halves the travel time; a third does nothing."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "machine:anode_line"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "rack_hoist",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_brass",
+          "count": 4
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:spent_pickle",
+      "chapter": "machine:electric_pretreat",
+      "title": {
+        "zh": "酸洗废液再生",
+        "en": "Regenerate the pickle"
+      },
+      "desc": {
+        "zh": "四份废酸洗液再生出硫酸和两份铁盐，铁盐处理含铬废水要用。",
+        "en": "Four spent liquor give back acid plus two iron salt."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "machine:anode_line"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:iron_salt",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pickle_bath",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:zinc_salt",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "配锌槽盐",
+        "en": "Zinc bath salt"
+      },
+      "desc": {
+        "zh": "锌锭加硫酸配成槽盐。槽液带出损耗，每批补一份。",
+        "en": "Zinc and sulfuric acid make the salt each batch tops up with."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:zinc_salt",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_zinc",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:galvanized",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "镀锌钢板",
+        "en": "Galvanised plate"
+      },
+      "desc": {
+        "zh": "锌最便宜，耐大气。一批八块钢板。",
+        "en": "Zinc is cheapest and weathers well: eight plates a batch."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:zinc_salt",
+        "machine:anode_line"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:galvanized_plate",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:galvanized_crane",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "镀锌件上码头",
+        "en": "Galvanised cranes"
+      },
+      "desc": {
+        "zh": "海边的吊机要镀锌钢结构，码头吊和堆垛吊都吃镀锌板。",
+        "en": "Quay and stacker cranes need galvanised steel."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:galvanized"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "galvanized_plate",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:nickel_salt",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "配镍槽盐",
+        "en": "Nickel bath salt"
+      },
+      "desc": {
+        "zh": "镍锭加硫酸配成槽盐，镀镍每批补一份，下一步装镀镍槽。",
+        "en": "Nickel and sulfuric acid make the salt each nickel batch needs."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "requires": [
+        "machine:zinc_salt"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:nickel_salt",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_nickel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:nickel_bath",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "装镀镍槽",
+        "en": "Nickel bath"
+      },
+      "desc": {
+        "zh": "另起一条线，或者把锌槽换掉。镀镍耐碱。",
+        "en": "Build another line or swap the bath. Nickel resists alkali."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:nickel_salt",
+        "machine:anode_line"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "nickel_bath",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:nickel_plated",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "镀镍钢板",
+        "en": "Nickel plate"
+      },
+      "desc": {
+        "zh": "镀镍件给碱液设备用。",
+        "en": "Nickel-plated parts serve alkali equipment."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:nickel_bath"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:nickel_plated_plate",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:nickel_cell",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "耐碱电解槽",
+        "en": "Alkali-proof cell"
+      },
+      "desc": {
+        "zh": "四档电解槽要镀镍板。",
+        "en": "The tier four electrolyser needs nickel-plated plate."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:nickel_plated"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "electrolyzer_t4",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t4",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:chrome_salt",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "配铬槽盐",
+        "en": "Chrome bath salt"
+      },
+      "desc": {
+        "zh": "铬锭加硫酸。铬最耐磨，废水也最难办。",
+        "en": "Chromium wears best and has the worst effluent."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "machine:zinc_salt"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:chrome_salt",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_chromium",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:chrome_bath",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "装镀铬槽",
+        "en": "Chrome bath"
+      },
+      "desc": {
+        "zh": "铬槽衬铅防腐，接到同一套前处理和漂洗后面，专门做轧辊。",
+        "en": "Lead lined against the acid; it shares the line layout and makes rolls."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:chrome_salt",
+        "machine:anode_line"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "chrome_bath",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_lead",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:chrome_roll",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "镀铬辊",
+        "en": "Chrome rolls"
+      },
+      "desc": {
+        "zh": "钢杆镀铬做成辊子，耐磨。",
+        "en": "Chromed rods become hard-wearing rolls."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:chrome_bath"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:chrome_roll",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:chrome_former",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "给成形机换辊",
+        "en": "Chrome-roll former"
+      },
+      "desc": {
+        "zh": "四档成形机要镀铬辊。",
+        "en": "The tier four former takes chrome rolls."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:chrome_roll"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "former_t4",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_brass",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:electrolyte",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "配氧化电解液",
+        "en": "Anodising electrolyte"
+      },
+      "desc": {
+        "zh": "稀硫酸作电解液，只给铝用。",
+        "en": "Dilute sulfuric acid, for aluminium only."
+      },
+      "pos": [
+        0,
+        3
+      ],
+      "requires": [
+        "machine:zinc_salt"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:anodize_electrolyte",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:seal_tank",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "氧化线加封孔",
+        "en": "Seal the pores"
+      },
+      "desc": {
+        "zh": "阳极氧化的线在漂洗后面还要一个封孔槽，缺了不开工。",
+        "en": "The anodising line ends with a sealing tank."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "requires": [
+        "machine:electrolyte",
+        "machine:rinse_tank"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "seal_tank",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:anodized",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "阳极氧化铝板",
+        "en": "Anodised aluminium"
+      },
+      "desc": {
+        "zh": "铝板不用酸洗，脱脂后直接进氧化槽。",
+        "en": "Aluminium skips pickling liquor; degrease and anodise."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "machine:seal_tank"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:anodized_plate",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:anodized_plant",
+      "chapter": "machine:electric_plating",
+      "title": {
+        "zh": "氧化铝件进飞机厂",
+        "en": "Aircraft tooling"
+      },
+      "desc": {
+        "zh": "飞机厂的工位改用氧化铝板。",
+        "en": "Aircraft plant stations now use anodised plate."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "requires": [
+        "machine:anodized"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "anodized_plate",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_aluminum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:double_rinse",
+      "chapter": "machine:electric_effluent",
+      "title": {
+        "zh": "两级逆流漂洗",
+        "en": "Two-stage rinse"
+      },
+      "desc": {
+        "zh": "第二个漂洗槽接第一个后面，用水和废水降到四分之一。",
+        "en": "A second rinse tank cuts water and effluent to a quarter."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "rinse_tank",
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pipe",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:triple_rinse",
+      "chapter": "machine:electric_effluent",
+      "title": {
+        "zh": "三级逆流漂洗",
+        "en": "Three-stage rinse"
+      },
+      "desc": {
+        "zh": "三级只要八分之一的水，可线更长，行车要赶。",
+        "en": "Three stages use an eighth of the water but stretch the line."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:double_rinse"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "rinse_tank",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pipe",
+          "count": 8
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:nickel_water",
+      "chapter": "machine:electric_effluent",
+      "title": {
+        "zh": "含镍废水单独走",
+        "en": "Keep nickel water apart"
+      },
+      "desc": {
+        "zh": "含镍废水从镀镍槽出口单独接罐。送处理炉能处理掉，镍也就没了。",
+        "en": "Pipe nickel effluent to its own tank; dumping it loses the metal."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:double_rinse"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:nickel_wastewater",
+          "count": 4000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lye",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:nickel_precipitate",
+      "chapter": "machine:electric_effluent",
+      "title": {
+        "zh": "沉镍",
+        "en": "Precipitate nickel"
+      },
+      "desc": {
+        "zh": "加碱沉出含镍污泥，清水进废水线。",
+        "en": "Lye drops nickel out as sludge."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:nickel_water"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:nickel_sludge",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lye",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:nickel_smelt",
+      "chapter": "machine:electric_effluent",
+      "title": {
+        "zh": "污泥回炉",
+        "en": "Smelt the sludge"
+      },
+      "desc": {
+        "zh": "四份污泥炼回一个镍锭。",
+        "en": "Four sludge smelt back into an ingot."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:nickel_precipitate"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ingot_nickel",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:nickel_recover",
+      "chapter": "machine:electric_effluent",
+      "title": {
+        "zh": "离子回收",
+        "en": "Ion recovery"
+      },
+      "desc": {
+        "zh": "树脂把镍离子收回槽盐，花树脂，省锭。",
+        "en": "Resin returns nickel to the bath as salt."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:nickel_water"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "nickel_salt",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "resin",
+          "count": 8
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:chrome_water",
+      "chapter": "machine:electric_effluent",
+      "title": {
+        "zh": "还原含铬废水",
+        "en": "Reduce chrome water"
+      },
+      "desc": {
+        "zh": "先用铁盐还原再加碱沉淀，含铬污泥单独出。",
+        "en": "Iron salt reduces it, lye precipitates it."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "requires": [
+        "machine:double_rinse"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:chrome_sludge",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_salt",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:chrome_smelt",
+      "chapter": "machine:electric_effluent",
+      "title": {
+        "zh": "回收铬",
+        "en": "Recover chromium"
+      },
+      "desc": {
+        "zh": "含铬污泥回炉，废酸里的铁盐和废水里的铬都有了去处。",
+        "en": "Chrome sludge goes back into the furnace."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "machine:chrome_water"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "chrome_sludge",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_chromium",
+          "count": 2
+        }
+      ]
+    }
+  ]
+}

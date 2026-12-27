@@ -33,6 +33,10 @@ def _cubes(kit=SMALL):
     slate, vault, star = kit.ashlar(m.ARCANE, 401), kit.bricks(m.VAULT, 403), kit.bricks(m.STAR, 405)
     ceiling, floor = kit.ashlar(m.VAULT, 407), kit.tiles(m.VAULT, 409)
     return {
+        "polished_stone": kit.smooth(m.CONCRETE, 491), "polished_limestone": kit.smooth(m.CREAM, 492),
+        "lime_plaster_wall": kit.smooth(WHITE, 493), "lime_floor_tile": kit.tiles(WHITE, 494, 8),
+        "mortar_brick_wall": kit.bricks(m.BRICK, 495), "mortar_cobble_wall": kit.cobbles(m.CONCRETE, 496),
+        "glazed_brick_wall": kit.tiles(m.GLAZE, 497, 8),
         "brick": kit.bricks(m.BRICK, 411), "marble": kit.veined(m.MARBLE, 413), "concrete": kit.smooth(m.CONCRETE, 415),
         "ceramic_tile": kit.tiles(m.GLAZE, 417), "tile_ceramic": kit.tiles(m.CREAM, 419), "metal_block": kit.plate([*STEEL[1:], RAMPS["pearl"][3]], 421),
         "kitchen_floor": kit.tiles(WHITE, 423, 8, BLACK), "sponge": kit.cobbles(m.SPONGE, 425),

@@ -2,8 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::site::{within, Railway};
-use crate::station::{Delivered, Equipment, Stall, StationIo, HAUL_DISTANCE};
+use crate::schedule::Delivered;
+use crate::site::Railway;
+use crate::station::{Equipment, Stall, StationIo};
 use crate::stock::{Cargo, Loco, Wagon};
 use crate::Pos;
 
@@ -22,8 +23,7 @@ impl Railway {
         io: &mut dyn StationIo,
     ) -> Result<(), Option<Stall>> {
         let ash = Cargo::Item(self.rules.ash);
-        let other = self.partner(home);
-        let far = other.is_some_and(|p| !within(home, p, HAUL_DISTANCE - 1));
+        let far = self.far(home);
         let Some(train) = self.trains.get_mut(&home) else {
             return Err(None);
         };
