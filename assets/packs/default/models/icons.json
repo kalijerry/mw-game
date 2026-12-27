@@ -11651,6 +11651,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:twill_cloth",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:uranium_pellet",
       "texture": "item/iron_ore"
     },

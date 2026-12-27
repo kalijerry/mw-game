@@ -1628,6 +1628,7 @@ item.ply_yarn = Plied yarn
 item.bleached_cloth = Bleached cloth
 item.filter_cloth = Filter cloth
 item.insulating_tape = Insulating tape
+item.twill_cloth = Twill cloth
 item.drive_belt = Drive belt
 item.smoked_meat = Smoked Meat
 item.smoked_fish = Smoked Fish

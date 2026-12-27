@@ -1628,6 +1628,7 @@ item.ply_yarn = 并捻线
 item.bleached_cloth = 漂白布
 item.filter_cloth = 滤布
 item.insulating_tape = 绝缘带
+item.twill_cloth = 斜纹布
 item.drive_belt = 传动带
 item.smoked_meat = 熏肉
 item.smoked_fish = 熏鱼
