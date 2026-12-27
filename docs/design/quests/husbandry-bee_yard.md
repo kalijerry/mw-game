@@ -6,7 +6,7 @@
 | --- | --- | --- | --- | --- |
 | husbandry:yard_industrial | 工业蜂场 | husbandry:bee_first_spin | 合成 apiary_industrial_t3 ×1；放置 apiary_industrial_t3 ×1 | 经验 40 |
 | husbandry:yard_climate_frame | 控温湿的蜂框 | husbandry:bee_hive_frame | 合成 hive_frame_climate 或 hive_frame_humid ×1 | 经验 10 |
-| husbandry:yard_fluids | 二档离心出液体 | husbandry:bee_milk、husbandry:bee_oil、husbandry:bee_ferment | 合成 centrifuge_t2 ×1 | 经验 10 |
+| husbandry:yard_fluids | 二档离心出液体 | husbandry:bee_milk、husbandry:bee_oil、husbandry:bee_ferment | 放置 centrifuge_t2 ×1 | 经验 10 |
 | husbandry:yard_module_yield | 增产模块 | husbandry:yard_industrial | 合成 apiary_module_yield ×1 | 经验 10 |
 | husbandry:yard_module_life | 延寿模块 | husbandry:yard_industrial | 合成 apiary_module_life ×1 | 经验 10 |
 | husbandry:yard_module_temp | 调温模块 | husbandry:yard_industrial | 合成 apiary_module_temp ×1 | 经验 10 |

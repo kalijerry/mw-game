@@ -2845,6 +2845,7 @@ ui.lookup.fill_topup = 补齐当前批次
 ui.lookup.fill_partial = 部分填料（虚影）
 ui.lookup.station.boiler_liquid = 液体锅炉
 ui.lookup.station_tier = {station}（{tier} 级起）
+ui.lookup.card_tier = {tier} 级起
 ui.lookup.fluid_ml = {name} {ml} 毫升
 ui.lookup.filter.all = 全部
 ui.lookup.filter.direct = 直接可做
