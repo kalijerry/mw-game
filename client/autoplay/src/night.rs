@@ -62,7 +62,7 @@ impl Bot {
     /// `at` 处是否仍是可睡的床或篝火。
     fn is_sleep_spot(&self, at: BlockPos) -> bool {
         let name = self.name(at);
-        let key = name.rsplit(':').next().unwrap_or(name);
+        let key = crate::rigs::strip_ns(name);
         key == "bed" || key == "bed_head" || key == "campfire" || key.starts_with("campfire_")
     }
 

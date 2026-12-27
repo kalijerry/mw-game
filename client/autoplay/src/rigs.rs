@@ -142,9 +142,9 @@ pub struct RigPlacement {
     pub pos: BlockPos,
 }
 
-/// 去掉方块或物品键前的命名空间前缀（如 `base:`）。
+/// 取方块或物品名里的键：去掉命名空间（如 `base:`）和朝向后缀（如 `:south`）。
 pub fn strip_ns(key: &str) -> &str {
-    key.rsplit(':').next().unwrap_or(key)
+    key.split(':').nth(1).unwrap_or(key)
 }
 
 /// 查询工位名对应的配套规格；非大机器工位返回 `None`。

@@ -111,3 +111,11 @@ fn vault_helpers_and_cluster_layout_are_valid() {
     let others: Vec<BlockPos> = cluster.iter().skip(1).map(|(_, p)| *p).collect();
     assert!(is_connected_with_origin(origin, &others));
 }
+
+#[test]
+fn strip_ns_keeps_the_key_of_facing_variants() {
+    assert_eq!(strip_ns("base:bed_head:south"), "bed_head");
+    assert_eq!(strip_ns("base:generator:east"), "generator");
+    assert_eq!(strip_ns("base:campfire"), "campfire");
+    assert_eq!(strip_ns("bed"), "bed");
+}
