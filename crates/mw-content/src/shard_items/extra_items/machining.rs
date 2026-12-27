@@ -16,4 +16,9 @@ pub(super) const ITEMS: &[(&str, &str, u32)] = &[
     ("steel_chips", "钢屑", 0x70_74_7C),
     ("copper_chips", "铜屑", 0xB0_6C_40),
     ("mixed_chips", "混合磨屑", 0x66_60_58),
+    ("piston_blank", "活塞坯", 0x88_8C_94),
+    ("ground_piston", "磨过的活塞", 0xC0_C8_D0),
+    ("cylinder_liner", "缸套", 0x90_98_A8),
+    ("limit_gauge", "卡规", 0xE0_D8_A0),
+    ("matched_piston", "配好的缸塞副", 0xD0_C0_80),
 ];

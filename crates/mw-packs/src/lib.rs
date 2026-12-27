@@ -194,6 +194,7 @@ pub use site_page::add_machine_rows;
 pub use site_page::{
     SWITCH_OFF,
     SWITCH_ON,
+    add_bench,
     antimatter_page,
     bay_page,
     beam_page,

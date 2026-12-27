@@ -70,6 +70,8 @@ pub const COLD: &str = "workshop_cold";
 
 /// 无线链路的状态域；旧存档没有它，按没有天线读入。
 pub const RADIO: &str = "workshop_radio";
+/// 库存传感器和阈值开关的读数与档位。
+pub const STOCK: &str = "workshop_stock";
 
 /// 读回一个状态域；读不出或内容无效时报告并跳过，其余域照常。
 pub(crate) fn load_domain(

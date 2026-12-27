@@ -174,6 +174,21 @@ impl Line {
         true
     }
 
+    /// 给一组工位换节拍和用电：在做的批次退料，料留在厂里接着用。没有这一组就什么都不做。
+    pub fn retune(&mut self, id: &GroupId, recipe: &Recipe, mode: usize) {
+        let chosen = recipe.modes.get(mode).copied();
+        let Some(chosen) = chosen.filter(|_| recipe.is_valid()) else {
+            return;
+        };
+        let Some(group) = self.groups.get_mut(id) else {
+            return;
+        };
+        let devices = std::mem::take(&mut group.devices);
+        group.trim(&mut self.ledger.stock, &mut self.ledger.reserved);
+        group.devices = devices;
+        (group.recipe, group.mode) = (recipe.clone(), chosen);
+    }
+
     /// 有设备还摆着、只是停了：它们要用的料照样留在厂里，重新开起来接着用。每次给全。
     pub fn hold(&mut self, held: BTreeSet<Res>) {
         if self.held != held {

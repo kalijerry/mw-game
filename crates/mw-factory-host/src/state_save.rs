@@ -44,6 +44,9 @@ impl FactoryState {
         load_domain(store, BIOPROCESS, "神经机架状态", |b| {
             self.neural_racks.load(b)
         });
+        load_domain(store, STOCK, "库存传感器状态", |b| {
+            self.industry.stock.load(b)
+        });
         load_domain(store, HIGHBAY, "仓库状态", |b| self.highbay.load(b));
         load_domain(store, RAIL, "铁路状态", |b| self.rail.load(b));
         load_domain(store, CONTRACT, "工程合同状态", |b| {
@@ -76,6 +79,9 @@ impl FactoryState {
     /// 保存全部工厂域，返回失败的域与原因。
     pub fn save_domains(&mut self, store: &mut dyn StateStore) -> Vec<String> {
         let mut failed = self.industry.save_state(store);
+        if let Err(e) = store.write_state(STOCK, &self.industry.stock.save()) {
+            failed.push(format!("{STOCK}：{e}"));
+        }
         if let Err(e) = self.vacuum.persist(store) {
             failed.push(e);
         }

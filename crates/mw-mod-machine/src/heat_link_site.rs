@@ -1,0 +1,87 @@
+//! 热量互供：有可借热配方的机器（[`mw_machine::Machine::has_heat_links`]）水平四面挨着
+//! 铸造厂控制器时记成“接上了热”（[`mw_machine::Machine::set_heat_linked`]）。
+//! 裂化反应器挨着再生器、连铸机挨着精炼炉都走这一条。
+//!
+//! 结果只由方块摆法决定，不入档：区块载入和方块变化时重算；邻格没载入时沿用上次结果。
+
+use mw_machine::Factory;
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
+use std::collections::BTreeSet;
+
+/// 能供热的方块。
+const HEATERS: [&str; 2] = ["base:foundry_controller_t3", "base:foundry_controller_t4"];
+const SIDES: [(i64, i64); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+
+/// 世界里能借热的机器。
+#[derive(Debug, Default)]
+pub struct HeatLinkSite {
+    heaters: Vec<BlockId>,
+    takers: BTreeSet<BlockPos>,
+}
+
+fn takes_heat(factory: &Factory, pos: BlockPos) -> bool {
+    factory
+        .machines
+        .machine_at(pos)
+        .is_some_and(|id| factory.plant.machine(id).has_heat_links())
+}
+
+impl HeatLinkSite {
+    /// 按方块表认出热源方块。
+    pub fn new(blocks: &dyn BlockRegistry) -> Self {
+        Self {
+            heaters: HEATERS.iter().filter_map(|n| blocks.lookup(n)).collect(),
+            takers: BTreeSet::new(),
+        }
+    }
+
+    /// 处理世界变化；要在工厂的机器表处理完同一批事件之后调用。
+    pub fn apply(&mut self, factory: &mut Factory, world: &World, events: &[WorldEvent]) {
+        let mut stale = BTreeSet::new();
+        for event in events {
+            match *event {
+                WorldEvent::BlockChanged { pos, .. } => {
+                    if takes_heat(factory, pos) {
+                        self.takers.insert(pos);
+                        stale.insert(pos);
+                    } else {
+                        self.takers.remove(&pos);
+                    }
+                    let beside = SIDES.map(|(dx, dz)| BlockPos::new(pos.x + dx, pos.y, pos.z + dz));
+                    stale.extend(beside.iter().filter(|p| self.takers.contains(p)));
+                }
+                WorldEvent::ChunkLoaded(at) => {
+                    let Some(chunk) = world.chunk(at) else {
+                        continue;
+                    };
+                    for (p, _) in chunk.iter() {
+                        let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
+                        if takes_heat(factory, pos) {
+                            self.takers.insert(pos);
+                        }
+                    }
+                    stale.extend(self.takers.iter().copied());
+                }
+                WorldEvent::ChunkUnloaded(_) => {}
+            }
+        }
+        for pos in stale {
+            self.check(factory, world, pos);
+        }
+    }
+
+    fn check(&self, factory: &mut Factory, world: &World, pos: BlockPos) {
+        let Some(own) = factory.machines.machine_at(pos) else {
+            return;
+        };
+        let mut unknown = false;
+        let linked = SIDES.iter().any(|&(dx, dz)| {
+            let block = world.block(BlockPos::new(pos.x + dx, pos.y, pos.z + dz));
+            unknown |= block.is_none();
+            block.is_some_and(|b| self.heaters.contains(&b))
+        });
+        if (linked || !unknown) && factory.plant.machine(own).heat_linked() != linked {
+            factory.plant.machine_mut(own).set_heat_linked(linked);
+        }
+    }
+}
