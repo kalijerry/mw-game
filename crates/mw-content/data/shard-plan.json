@@ -1680,6 +1680,7 @@
 "industry-ore-later": [
 "base:ore_bauxite",
 "base:ore_fluorite",
+"base:ore_apatite",
 "base:ore_chromium",
 "material:aluminum",
 "material:titanium",
