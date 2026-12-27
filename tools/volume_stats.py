@@ -15,6 +15,8 @@ import re
 import sys
 
 ERAS = ("石器", "青铜", "铁器", "蒸汽", "电气", "信息", "智能", "超越")
+# 个别系列的编号比时代多（例如储能塔有八层），一律算进最后一个时代。
+LAST = len(ERAS) - 1
 HAND = ("hand", "workbench")
 # 主金属和后期原料属于哪个时代（时代表的约定，配方推不出来）。只管时代，来源仍以导出的为准。
 FIXED = {
@@ -69,8 +71,7 @@ def eras(items, steps, sources):
             if need is None:
                 continue
             for key in step.out:
-                # 键名里的档号可以比时代多（八档库层），统计时归到最后一个时代。
-                era = min(FIXED.get(key, max(need, tier(key))), len(ERAS) - 1)
+                era = FIXED.get(key, min(max(need, tier(key)), LAST))
                 if key in items and have.get(key, 99) > era:
                     have[key], changed = era, True
             for key in step.out_fluids:

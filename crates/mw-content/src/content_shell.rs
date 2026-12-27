@@ -3,6 +3,7 @@
 use crate::content::{Content, ContentError};
 use crate::content_cooler::COOLER_STATION;
 use crate::data::Tier1;
+use crate::shard_items::replaced::electric_byproducts;
 use crate::shard_items::{
     comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
     ore_grade_byproducts, ore_route_byproducts, recycle_byproducts, sample_byproducts,
@@ -95,6 +96,11 @@ impl Content {
             items,
             recipes,
             &era_byproducts(&|k: &str| items.id(k).is_some()),
+        )?;
+        out.add_byproducts(
+            items,
+            recipes,
+            &electric_byproducts(&|k: &str| items.id(k).is_some()),
         )?;
         out.add_byproducts(
             items,

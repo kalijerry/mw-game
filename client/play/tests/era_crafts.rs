@@ -1,0 +1,93 @@
+//! 石器时代的闷炭、鞣皮和劈骨：工位不接电，只放料就按默认配方出货。
+#![cfg(feature = "factory")]
+
+use mw_play::Industry;
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+
+/// 放一台工位、投料、走 `secs` 秒，返回各产出的数量。不手选配方。
+fn run(block: &str, inputs: &[(&str, u32)], secs: f32, outputs: &[&str]) -> Vec<u32> {
+    let (items, _) = mw_content::default_items().unwrap();
+    let mut reg = Registry::new();
+    mw_machine::register_machine_blocks(&mut reg).unwrap();
+    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+    let mut ind = Industry::new(&reg).unwrap();
+    let mut world = World::new();
+    world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    world.drain_events();
+    let pos = BlockPos::new(2, 1, 1);
+    world.set_block(pos, reg.lookup(block).unwrap());
+    let events = world.drain_events();
+    assert!(ind.apply(&world, &events).is_empty());
+    for &(k, n) in inputs {
+        let id = items.id(k).unwrap().0;
+        ind.with_machine(pos, |m| mw_machine::ItemIo::insert(m, id, n))
+            .unwrap();
+    }
+    for _ in 0..(secs * 10.0) as u32 {
+        ind.tick(0.1);
+    }
+    outputs
+        .iter()
+        .map(|k| {
+            let id = items.id(k).unwrap().0;
+            ind.with_machine(pos, |m| m.output.count(id)).unwrap()
+        })
+        .collect()
+}
+
+#[test]
+fn logs_alone_burn_open_and_leave_ash() {
+    let got = run(
+        "base:earth_kiln",
+        &[("log", 8)],
+        30.0,
+        &["charcoal", "ash_plant"],
+    );
+    assert_eq!(got, [6, 2]);
+}
+
+#[test]
+fn logs_covered_with_dirt_give_more_charcoal() {
+    let got = run(
+        "base:earth_kiln",
+        &[("log_pine", 4), ("dirt", 1)],
+        30.0,
+        &["charcoal"],
+    );
+    assert_eq!(got, [5]);
+}
+
+#[test]
+fn the_vat_tans_more_than_hand_work() {
+    let got = run(
+        "base:tanning_vat",
+        &[("hide", 4), ("ash_plant", 2)],
+        30.0,
+        &["tanned_leather"],
+    );
+    assert_eq!(got, [6]);
+}
+
+#[test]
+fn the_bench_splits_antler_into_shards() {
+    let got = run("base:bone_bench", &[("antler", 2)], 20.0, &["bone_shard"]);
+    assert_eq!(got, [8]);
+}
+
+#[test]
+fn every_leather_and_bone_part_has_a_recipe() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    for key in [
+        "tanned_leather",
+        "bone_shard",
+        "lining_leather",
+        "plate_chest_leather",
+        "blade_mattock_bone",
+    ] {
+        let id = items.id(key).unwrap();
+        assert!(
+            recipes.all().iter().any(|r| r.output.item == id),
+            "{key} 做不出来"
+        );
+    }
+}

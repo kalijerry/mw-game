@@ -15,3 +15,4 @@ mw-structure = { workspace = true }
 mw-world = { workspace = true }
 mw-content.workspace = true
 mw-items.workspace = true
+mw-yield = { path = "../mw-yield" }

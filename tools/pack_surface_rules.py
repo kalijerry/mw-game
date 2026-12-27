@@ -76,7 +76,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"factory_plant_housing", grain(8, 190, 3)),
     (r"factory_(hot|cooling)_steel", glowing(120, 0.35)),
     (r"vehicle_(cloth|seat|skin|tyre)", CLOTH),
-    (r"voyage_(pad|console|tank|hull|nose|beacon|drill|mast|strut|cargo_console|rail|pod)", shell(170, screens=False)),
+    (r"voyage_(pad|console|console_near|console_deep|tank|hull|nose|beacon|drill|mast|strut|cargo_console|rail|pod)", shell(170, screens=False)),
     (r"vehicle_flame", glowing(120, 0.35)),
     (r"(carpet|cloth)_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
     (r"tnt_(side|top)", grain(40, 120)),

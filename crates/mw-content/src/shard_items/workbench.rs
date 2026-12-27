@@ -7,6 +7,7 @@ mod bio_recipes;
 pub(super) mod coke_recipes;
 mod control_recipes;
 mod defense_recipes;
+mod farm_module_recipes;
 mod fixture_recipes;
 mod flower_recipes;
 mod logistics_part_recipes;
@@ -41,6 +42,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         flower_recipes::flower_recipes(exists),
         acid_recipes::acid_recipes(exists),
         coke_recipes::coke_recipes(exists),
+        farm_module_recipes::farm_module_recipes(exists),
     ]
     .concat()
 }

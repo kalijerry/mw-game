@@ -15,6 +15,20 @@
    "color": 4165535
   },
   {
+   "key": "voyage_console_near",
+   "name": "近外域控制台",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8364906
+  },
+  {
+   "key": "voyage_console_deep",
+   "name": "深外域控制台",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6176930
+  },
+  {
    "key": "voyage_tank",
    "name": "燃料罐",
    "category": "block",

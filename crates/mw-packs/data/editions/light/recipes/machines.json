@@ -1,6 +1,8 @@
 {
   "remove": [],
   "replace": [
+    {"id": "shardm_shell_shell_t1", "station": "assembler", "inputs": [{"item": "iron_plate", "count": 4}, {"item": "gear", "count": 2}, {"item": "circuit", "count": 1}, {"item": "drive_shaft", "count": 1}], "output": {"item": "shell_t1", "count": 4}, "time_ms": 5000, "energy": 100},
+    {"id": "shardm_shell_spent_rod_cask", "station": "assembler", "inputs": [{"item": "plate_titanium", "count": 4}, {"item": "gear_titanium", "count": 2}, {"item": "circuit", "count": 1}, {"item": "cable_t1", "count": 1}], "output": {"item": "spent_rod_cask", "count": 8}, "time_ms": 5000, "energy": 100},
     {"id": "shardm_shell_chem_controller_t2", "station": "assembler", "inputs": [{"item": "casing_t2", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "chem_controller_t2", "count": 1}, "time_ms": 6000, "energy": 120},
     {"id": "shardm_shell_chem_controller_t3", "station": "assembler", "inputs": [{"item": "casing_t3", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "chem_controller_t3", "count": 1}, "time_ms": 7000, "energy": 140},
     {"id": "shardm_shell_chem_controller_t4", "station": "assembler", "inputs": [{"item": "casing_t4", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "chem_controller_t4", "count": 1}, "time_ms": 8000, "energy": 160},
@@ -256,7 +258,7 @@
     {"id": "shardm_shell_fission_steam_port_t3", "station": "assembler", "inputs": [{"item": "casing_t3", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "fission_steam_port_t3", "count": 1}, "time_ms": 7000, "energy": 140},
     {"id": "shardm_shell_fission_signal_port_t3", "station": "assembler", "inputs": [{"item": "casing_t3", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "fission_signal_port_t3", "count": 1}, "time_ms": 7000, "energy": 140},
     {"id": "shardm_shell_pool_core_controller_t6", "station": "assembler", "inputs": [{"item": "casing_t6", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "pool_core_controller_t6", "count": 1}, "time_ms": 10000, "energy": 200},
-    {"id": "shardm_shell_pool_core_grid_t6", "station": "assembler", "inputs": [{"item": "casing_t6", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "pool_core_grid_t6", "count": 1}, "time_ms": 10000, "energy": 200},
+    {"id": "shardm_shell_pool_core_grid_t6", "station": "assembler", "inputs": [{"item": "casing_t6", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "pool_core_grid_t6", "count": 8}, "time_ms": 10000, "energy": 200},
     {"id": "shardm_shell_fuel_basin_controller_t6", "station": "assembler", "inputs": [{"item": "casing_t6", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "fuel_basin_controller_t6", "count": 1}, "time_ms": 10000, "energy": 200},
     {"id": "shardm_shell_dry_store_controller_t6", "station": "assembler", "inputs": [{"item": "casing_t6", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "dry_store_controller_t6", "count": 1}, "time_ms": 10000, "energy": 200},
     {"id": "shardm_shell_pool_rod_drive_t6", "station": "assembler", "inputs": [{"item": "casing_t6", "count": 1}, {"item": "circuit", "count": 1}], "output": {"item": "pool_rod_drive_t6", "count": 1}, "time_ms": 10000, "energy": 200},

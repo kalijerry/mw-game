@@ -18,7 +18,8 @@ const WILD: &str = "\
     specialty_deep_glow_lichen specialty_reef_crystal specialty_reef_slag \
     specialty_reef_tundra specialty_realm_1 specialty_realm_2 specialty_realm_3 \
     specialty_realm_4 specialty_realm_5 specialty_realm_6 \
-    ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver geothermal_vent \
+    ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver ore_titanium \
+    ore_iridium geothermal_vent \
     hot_steel cooling_steel \
 ";
 
@@ -43,6 +44,12 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "magnesium_chloride",
         "raw_silicon",
         "polysilicon",
+        // 赤泥：混合机溶出铝土矿时按流体配方产出。
+        "red_mud",
+        // 残极：电解机按流体配方换下。
+        "anode_butt",
+        // 生胶：混合机按流体配方凝出。
+        "raw_rubber",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
         // 耐火窑按流体配方产出，整条链另见 mw-mod-machine 的 steam_steel。
