@@ -241,3 +241,36 @@ fn repeated_ground_does_not_rebuild_but_real_edits_change_mesh_and_collision() {
     assert_eq!(g.step_times().len(), 1);
     assert_eq!(g.step_times()[0].0, "frozen");
 }
+
+#[test]
+fn blast_samples_survive_full_removal_at_the_debris_threshold() {
+    let (mut g, solid) = world(false);
+    let key = ChunkPos::new(-1, 1, 0);
+    let lit = g.registry().lookup(mw_mod_blast::CHARGE_LIT_BLOCK).unwrap();
+    let plain = g.registry().lookup(mw_mod_blast::CHARGE_BLOCK).unwrap();
+    let mut seen = 0;
+    for size in [17, 18, mw_world::CHUNK_VOLUME] {
+        for (first, second, detonated) in [
+            (plain, solid, false),
+            (plain, plain, true),
+            (lit, plain, true),
+        ] {
+            let mut chunk = Chunk::default();
+            for n in 0..size {
+                chunk.set(LocalPos::from_index(n), solid);
+            }
+            chunk.set(LocalPos::new(0, 0, 0), first);
+            chunk.set(LocalPos::new(1, 0, 0), second);
+            g.apply_remote_chunk(key, chunk);
+            g.apply_remote_chunk(key, Chunk::default());
+            let (last, events) = g.booms_after(seen);
+            assert_eq!(last - seen, u64::from(detonated));
+            assert_eq!(events.len(), usize::from(detonated));
+            if let [boom] = &events[..] {
+                assert_eq!(boom.charges, 2);
+                assert_eq!(boom.at, [-15., 16.5, 0.5]);
+            }
+            seen = last;
+        }
+    }
+}
