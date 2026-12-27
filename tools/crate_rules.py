@@ -71,8 +71,8 @@ CRATES = {
     "mw-life-support": ("crates/mw-life-support", {"serde"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
-        "mw-core", "mw-items", "mw-logistics", "mw-payload", "mw-power", "mw-sandbox", "mw-save", "mw-world",
-        "serde", "serde_json",
+        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-power", "mw-sandbox", "mw-save",
+        "mw-world", "serde", "serde_json",
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),
     "mw-magic": ("crates/mw-magic", {"mw-power"}),
@@ -81,6 +81,7 @@ CRATES = {
     "mw-map-world": ("crates/mw-map-world", {"mw-coord", "mw-map", "mw-world"}),
     "mw-maptile": ("crates/mw-maptile", {"mw-coord", "mw-map"}),
     "mw-migrate": ("crates/mw-migrate", {"mw-coord", "mw-save"}),
+    "mw-millrace": ("crates/mw-millrace", {"mw-coord"}),
     "mw-motion": ("crates/mw-motion", set()),
     "mw-optics": ("crates/mw-optics", {"mw-coord"}),
     "mw-optrace": ("crates/mw-optrace", set()),
@@ -162,6 +163,7 @@ CRATES = {
     "mw-works": ("crates/mw-works", {"mw-save", "mw-world"}),
     "mw-world": ("crates/mw-world", {"mw-coord"}),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-fluidfield", "mw-world"}),
+    "mw-millrace": ("crates/mw-millrace", {"mw-coord"}),
     "mw-yield": ("crates/mw-yield", set()),
     "mw-zone": ("crates/mw-zone", set()),
 }

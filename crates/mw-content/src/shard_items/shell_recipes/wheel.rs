@@ -24,6 +24,14 @@ pub(super) fn wheel(key: &str) -> Option<Value> {
             ["SSS", " L ", "PLP"],
             json!({"S": "stick", "L": "linkage", "P": "plank"}),
         ),
+        "overshot_wheel" => (
+            ["PSP", "PLP", "PSP"],
+            json!({"P": "plank", "S": "stick", "L": "linkage"}),
+        ),
+        "trip_hammer" => (
+            ["SLS", " A ", "C C"],
+            json!({"S": "stick", "L": "linkage", "A": "anvil", "C": "cobble"}),
+        ),
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),

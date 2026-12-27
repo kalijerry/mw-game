@@ -1230,6 +1230,10 @@
 "base:realgar",
 "base:glazed_brick_wall",
 "base:anvil",
+"base:earth_race",
+"base:lined_race",
+"base:overshot_wheel",
+"base:trip_hammer",
 "base:water_mill",
 "base:animal_capstan"
 ],
