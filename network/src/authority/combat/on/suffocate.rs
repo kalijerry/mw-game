@@ -6,13 +6,17 @@ use crate::authority::state::AuthorityState;
 use crate::authority::wildlife::Wildlife;
 use anyhow::Result;
 use mw_coord::Coord;
-use mw_mod_combat::host::{
-    CombatHost, SuffocationOutcome, BONE_ITEM, MOB_KINDS, SHOCK_POWDER_ITEM,
-};
+use mw_mod_combat::host::{mob_spoils, CombatHost, SuffocationOutcome, MOB_KINDS};
 use mw_runtime::action::ResKey;
 
-/// 窒息致死后等待落地生成掉落物的战利品条目：`(位姿毫米, 骨头数, 震荡粉数)`。
-pub(super) type SuffocationSpoil = ([Coord; 3], u32, u32);
+/// 倒下的敌怪等待落地的战利品：`(位姿毫米, 物品键和数量)`。
+pub(super) type SuffocationSpoil = ([Coord; 3], Vec<(&'static str, u32)>);
+
+/// 按这只敌怪的种类查掉落。要在它从生物台账移除之前调用。
+pub(super) fn spoils_of(wildlife: &Wildlife, id: u64, bones: u32) -> Vec<(&'static str, u32)> {
+    let kind = MOB_KINDS.into_iter().find(|k| wildlife.is_kind(id, k));
+    mob_spoils(kind.unwrap_or_default(), id, bones)
+}
 
 /// 对模拟范围内当前存活敌怪执行实心方块窒息判定，触发红闪、死亡动画并收集掉落。
 pub(super) fn settle(
@@ -39,15 +43,9 @@ pub(super) fn settle(
             SuffocationOutcome::Hurt { id } => {
                 wildlife.mark_hurt(id);
             }
-            SuffocationOutcome::Killed {
-                id,
-                pose,
-                loot,
-                powder,
-                ..
-            } => {
+            SuffocationOutcome::Killed { id, pose, loot, .. } => {
+                spoils.push((pose.pos_mm, spoils_of(wildlife, id, loot)));
                 wildlife.kill(id);
-                spoils.push((pose.pos_mm, loot, powder));
             }
         }
     }
@@ -55,11 +53,11 @@ pub(super) fn settle(
 }
 
 impl AuthorityState {
-    /// 将本刻因窒息倒下的敌怪战利品作为掉落物落在原地。
-    pub(super) fn land_suffocation_spoils(&mut self, spoils: Vec<SuffocationSpoil>) -> Result<()> {
-        for (pos_mm, loot, powder) in spoils {
+    /// 将倒下的敌怪战利品作为掉落物落在原地。
+    pub(super) fn land_mob_spoils(&mut self, spoils: Vec<SuffocationSpoil>) -> Result<()> {
+        for (pos_mm, items) in spoils {
             let at = pos_mm.map(|v| v.div_euclid(1_000));
-            for (key, count) in [(BONE_ITEM, loot), (SHOCK_POWDER_ITEM, powder)] {
+            for (key, count) in items {
                 let item = table_index(self, &ResKey::plain(key.to_owned()));
                 if let Some(item) = item.filter(|_| count > 0) {
                     self.land_spoil(at, item, count)?;
