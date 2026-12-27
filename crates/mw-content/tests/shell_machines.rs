@@ -122,9 +122,10 @@ fn recipe_split_follows_machine_families() {
         "waterwheel_t0",
         "waterwheel_t1",
         "wind_hub",
-        // 石器、青铜与铁器时代的土窑、磨坊和锻砧同样在工作台上做。
         "earth_kiln",
         "grain_mill",
+        "tanning_vat",
+        "bone_bench",
         "anvil",
     ] {
         want.insert(k.to_string());
@@ -161,6 +162,8 @@ fn recipe_split_follows_machine_families() {
         "centrifuge_t2",
         "earth_kiln",
         "grain_mill",
+        "tanning_vat",
+        "bone_bench",
     ] {
         want_mapped.insert(k.to_string());
     }
@@ -222,9 +225,8 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
             Some(r.id.as_str())
         );
         let key = r.id.trim_start_matches("shardm_shell_");
-        // 水车、风车、土窑、磨坊和锻砧不是升级配方，不带电缆。
-        let plain = ["wind_hub", "earth_kiln", "grain_mill", "anvil"];
-        if key.starts_with("waterwheel") || plain.contains(&key) {
+        let plain = "wind_hub earth_kiln grain_mill anvil tanning_vat bone_bench";
+        if key.starts_with("waterwheel") || plain.split(' ').any(|p| p == key) {
             continue;
         }
         let tier = shell_tier(key);

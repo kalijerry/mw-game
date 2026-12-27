@@ -175,13 +175,50 @@ impl VaultNet {
             self.orders.list.remove(at);
         }
         self.keeps.list[i].order = None;
+        let id = self.orders.next_id;
+        let placed = self.order_up_to(term, key, target, items, factory);
+        if placed == Some(true) {
+            self.keeps.list[i].order = Some(id);
+        }
+        self.keeps.list[i].short = placed == Some(false);
+    }
+
+    /// 调度控制器的补单：在终端认得出的格子里找一台在线终端，把现存加在途补到目标。
+    pub(crate) fn top_up(
+        &mut self,
+        want: &mw_factory_host::Restock,
+        items: &ItemRegistry,
+        factory: Option<&FactoryState>,
+    ) {
+        let Some(&term) = want.cells.iter().find(|&&c| self.site().online(c)) else {
+            return;
+        };
+        let topped = &mut self.topped;
+        self.orders.list.retain(|o| {
+            let done = !o.live() && o.engine.overflow.is_empty();
+            !(done && topped.remove(&o.id))
+        });
+        let id = self.orders.next_id;
+        if self.order_up_to(term, want.item, want.target, items, factory) == Some(true) {
+            self.topped.insert(id);
+        }
+    }
+
+    /// 现存加在途不到 `target` 就下差额；料不够时一半再一半地下。
+    /// 返回下没下成；不缺或终端没有库存视图时为 `None`。
+    fn order_up_to(
+        &mut self,
+        term: BlockPos,
+        key: Key,
+        target: u64,
+        items: &ItemRegistry,
+        factory: Option<&FactoryState>,
+    ) -> Option<bool> {
         let requested = (self.orders.list.iter())
             .filter(|o| o.live() && o.key == key && self.same_net(term, o.term))
             .map(|o| o.qty)
             .sum();
-        let Some(stock) = self.stock(term).map(|s| s.total(Medium::Item, key)) else {
-            return;
-        };
+        let stock = self.stock(term)?.total(Medium::Item, key);
         let commitments = Commitments {
             requested,
             ..Default::default()
@@ -191,16 +228,13 @@ impl VaultNet {
             cap: crate::MAX_ORDER_QTY,
         };
         let mut n = rule.order(stock, &commitments);
-        let wanted = n;
-        while n > 0 {
-            let id = self.orders.next_id;
-            if self.start_order(term, key, n, items, factory) {
-                self.keeps.list[i].order = Some(id);
-                break;
-            }
+        if n == 0 {
+            return None;
+        }
+        while n > 0 && !self.start_order(term, key, n, items, factory) {
             n /= 2;
         }
-        self.keeps.list[i].short = wanted > 0 && n == 0;
+        Some(n > 0)
     }
 
     /// 常备规则在订单列表里的行：进度是现有数量对目标数量。

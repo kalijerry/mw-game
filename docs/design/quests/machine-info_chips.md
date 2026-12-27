@@ -1,6 +1,6 @@
 # 晶圆、封装与主板（machine:info_chips）
 
-共 24 个任务。本文件由任务数据生成，不要手改。
+共 26 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,9 @@
 | machine:air_shower | 风淋门（可选） | machine:fab_entry | 放置 air_shower ×1 | 玻璃 ×8 |
 | machine:water_loop | 纯水供给 | machine:cleaner | 放置 water_pump_t1 或 water_pump_t2 或 water_pump_t3 或 water_pump_t4 ×1；放置 still_t1 ×1 | pipe ×16 |
 | machine:coater | 镀膜 | machine:implant | 放置 film_coater_t5 ×1 | wafer_doped ×4 |
-| machine:stepper | 光刻机 | machine:coater | 放置 wafer_stepper_t5 ×1 | wafer_filmed ×4 |
+| machine:mask_writer | 掩模直写机 | machine:coater | 放置 mask_writer_t5 ×1 | mask_blank ×4 |
+| machine:stepper | 光刻机 | machine:coater、machine:photomask | 放置 wafer_stepper_t5 ×1 | wafer_filmed ×4 |
+| machine:photomask | 第一块掩模版 | machine:mask_writer | 持有 photomask ×4 | powder_chromium ×8 |
 | machine:yellow | 黄光区 | machine:stepper | 放置 yellowroom_ceiling ×8；放置 yellowroom_wall ×16 | 玻璃 ×16 |
 | machine:exposed | 曝光片 | machine:stepper | 持有 wafer_g2 ×8 | wafer_filmed ×4 |
 | machine:etch | 刻蚀机 | machine:exposed | 放置 wafer_etcher_t5 ×1 | wafer_g2 ×4 |

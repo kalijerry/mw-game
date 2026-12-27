@@ -90,13 +90,14 @@ impl Machine {
     pub(crate) fn is_blocked(&self) -> bool {
         self.paused
             || self.unserved
+            || self.held
             || self.world_blocked
             || (self.controlled && !self.effective_open())
     }
 
     /// 停着的原因；玩家自己关的优先说。
     pub(crate) fn stopped(&self) -> Block {
-        match self.unserved && !self.paused {
+        match self.unserved && !self.paused && !self.held {
             true => Block::Unserved,
             false => Block::Switched,
         }
@@ -105,6 +106,11 @@ impl Machine {
     /// 旁边缺配套就停着，库存和做到一半的进度都留着。
     pub fn set_unserved(&mut self, unserved: bool) {
         self.unserved = unserved;
+    }
+
+    /// 调度控制器停机或放开，库存和进度都留着。与开关件各管各的。
+    pub fn set_held(&mut self, held: bool) {
+        self.held = held;
     }
 
     /// 是不是因为缺配套停着。

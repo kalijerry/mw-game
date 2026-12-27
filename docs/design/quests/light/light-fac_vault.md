@@ -35,7 +35,7 @@
 | light:vlt_disk2 | 二三级存储盘 | light:vlt_disks | 持有 vault_disk_2 或 vault_disk_3 ×1 | 铁锭 ×4 |
 | light:vlt_tank_big | 大流体盘（可选） | light:vlt_tank | 持有 vault_disk_fluid_2 或 vault_disk_fluid_3 或 vault_disk_fluid_4 或 vault_disk_fluid_5 ×1 | 经验 17 |
 | light:vlt_term | 分处取料点 | light:vlt_disks | 放置 vault_term ×1；放置 vault_rack ×1；放置 vault_disk_1 ×2 | vault_silicon ×4 |
-| light:vlt_auto_stock | 闭环产出 | light:vlt_auto_line | 持有 铁锭 ×256；持有 铜锭 ×128 | vault_resonite_dust ×4 |
+| light:vlt_auto_stock | 闭环产出 | light:vlt_auto_line | 交付 铁锭 ×256；交付 铜锭 ×128 | vault_resonite_dust ×4 |
 | light:vlt_speed | 加速卡 | light:vlt_cards | 持有 vault_card_speed ×8 | 齿轮 ×4 |
 | light:vlt_cap | 容量卡 | light:vlt_cards | 持有 vault_card_cap ×4 | vault_resonite_dust ×4 |
 | light:vlt_sig_port | 信号卡和库存信号口（可选） | light:vlt_cards | 持有 vault_card_signal ×1；持有 vault_port_signal ×1 | vault_resonite ×4 |
@@ -51,10 +51,10 @@
 | light:vlt_restock | 补货接口 | light:vlt_speed、light:vlt_cap | 持有 vault_port_restock ×1 | 铜锭 ×4 |
 | light:vlt_toggle | 开关信号口（可选） | light:vlt_sig_port | 持有 vault_port_toggle 或 vault_port_toggle_inv ×1 | vault_resonite ×4 |
 | light:vlt_lux | 亮度探测器（可选） | light:vlt_sig_port | 持有 vault_sensor_lux ×1 | 经验 20 |
-| light:vlt_stock_screen | 库存屏墙 | light:vlt_term | 持有 vault_screen_stock ×4 | 经验 20 |
+| light:vlt_stock_screen | 库存屏墙 | light:vlt_term | 放置 vault_screen_stock ×4 | 经验 20 |
 | light:vlt_blank | 空白工艺卡 | light:vlt_term | 持有 vault_rcard_blank ×32 | vault_resonite_dust ×4 |
-| light:vlt_wireless | 无线接入和随身终端 | light:vlt_term | 持有 vault_wireless_point ×1；持有 vault_tool_pocket ×1 | 经验 20 |
-| light:vlt_bulk | 单品巨库（可选） | light:vlt_disk2、light:vlt_auto_stock | 持有 vault_bulk_core ×1；持有 vault_bulk_cell ×8 | 铁锭 ×4 |
+| light:vlt_wireless | 无线接入和随身终端 | light:vlt_term | 放置 vault_wireless_point ×1；持有 vault_tool_pocket ×1 | 经验 20 |
+| light:vlt_bulk | 单品巨库（可选） | light:vlt_disk2、light:vlt_auto_stock | 放置 vault_bulk_core ×1；放置 vault_bulk_cell ×8 | 铁锭 ×4 |
 | light:vlt_spatial | 区域封存（可选） | light:vlt_prism、light:vlt_disk2 | 持有 vault_spatial_io ×1；持有 vault_spatial_pylon ×4 | 经验 20 |
 | light:vlt_condenser | 聚合器和弹丸（可选） | light:vlt_auto_stock | 持有 vault_condenser ×1；持有 vault_matter_ball ×16 | 铁锭 ×4 |
 | light:vlt_supply_ingot | 供应铁锭 | light:vlt_auto_stock | 交付 铁锭 ×128 | vault_resonite ×16 |
@@ -72,7 +72,7 @@
 | light:vlt_order_cell | 装配单元 | light:vlt_card_asm、light:vlt_port_out | 放置 vault_assembler ×2；放置 vault_term_craft ×1 | wire ×4 |
 | light:vlt_proc_cell | 加工单元 | light:vlt_card_proc、light:vlt_port_out | 放置 vault_port_feed ×2；放置 press ×1；放置 former_t1 ×1 | 齿轮 ×4 |
 | light:vlt_buffer | 64 件暂存块 | light:vlt_shell | 持有 vault_proc_buffer_t1 ×4 | 经验 26 |
-| light:vlt_core | 1 路处理核 | light:vlt_shell | 持有 vault_proc_core_t1 ×3 | 经验 26 |
+| light:vlt_core | 1 路处理核 | light:vlt_shell | 放置 vault_proc_core_t1 ×3 | 经验 26 |
 | light:vlt_order_gears | 大批下单 | light:vlt_order_cell、light:vlt_proc_cell | 持有 齿轮 ×128；持有 circuit ×64 | wire ×4 |
 | light:vlt_buffer_up | 高档暂存块（可选） | light:vlt_buffer | 持有 vault_proc_buffer_t2 或 vault_proc_buffer_t3 或 vault_proc_buffer_t4 ×1 | 经验 29 |
 | light:vlt_core_up | 高档处理核（可选） | light:vlt_core | 持有 vault_proc_core_t2 或 vault_proc_core_t3 或 vault_proc_core_t4 ×1 | 经验 29 |
@@ -80,4 +80,4 @@
 | light:vlt_order_parts | 部件订单 | light:vlt_order_gears | 持有 casing_t1 ×32；持有 drive_t1 ×16 | iron_rod ×4 |
 | light:vlt_monitor | 任务监视块 | light:vlt_core、light:vlt_order_gears | 持有 vault_proc_monitor ×1 | 经验 30 |
 | light:vlt_auto_stock_parts | 常备件存量 | light:vlt_auto_plate、light:vlt_restock | 持有 wire ×256；持有 iron_rod ×128；持有 iron_plate ×256 | 铜锭 ×4 |
-| light:vlt_auto_casing | 下单做二档机壳（可选） | light:vlt_order_parts | 持有 casing_t2 ×32 | iron_rod ×4 |
+| light:vlt_auto_casing | 连做十六张订单（可选） | light:vlt_order_parts | vault:order_done ×16 | iron_rod ×4 |
