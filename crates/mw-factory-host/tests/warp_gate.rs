@@ -244,8 +244,11 @@ fn a_grid_that_cannot_carry_the_load_stops_at_the_power_segment() {
     assert_eq!(stuck.blocked, Some(WarpGateBlocked::Unpowered));
     assert_eq!(stuck.commission.checked, WarpSegment::Structure.bit());
     r.source(5, 2_000);
+    assert_eq!(r.state.take_warp_gate_milestones(), (1, 0));
     r.run(140_000);
     assert!(r.state.factory_victory().is_some());
+    assert_eq!(r.state.take_warp_gate_milestones(), (3, 1));
+    assert_eq!(r.state.take_warp_gate_milestones(), (0, 0), "取过就没有");
 }
 
 #[test]

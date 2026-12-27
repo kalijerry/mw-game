@@ -271,6 +271,13 @@ impl WarpGateSite {
         })
     }
 
+    /// 取走上次以来新验收过的分段数和试点火成功次数。
+    pub fn take_milestones(&mut self) -> (u32, u32) {
+        let shared = &self.client.shared;
+        let mut st = shared.write().unwrap_or_else(|e| e.into_inner());
+        std::mem::take(&mut st.milestones)
+    }
+
     /// 仅在首次激活后返回一次通关事件（幂等，跨存读档不重复触发）。
     pub fn take_victory_event(&mut self) -> Option<FactoryVictory> {
         let mut st = self

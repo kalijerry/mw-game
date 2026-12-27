@@ -121,7 +121,9 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "clump_chart_a", "clump_chart_b", "clump_chart_c", "clump_chart_d", "survey_probe", "drill_bit_heavy", "vehicle_drone_used", "rocket_survey", "rocket_miner_a", "rocket_miner_b", "rocket_miner_c", "rocket_miner_d", "rocket_miner_a_heavy", "rocket_miner_b_heavy", "rocket_miner_c_heavy", "rocket_miner_d_heavy",
                "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
               "server_node",
-              "warp_seg_structure", "warp_seg_power", "warp_seg_control", "warp_seg_assembly", "medal_warp_gate")
+              "warp_seg_structure", "warp_seg_power", "warp_seg_control", "warp_seg_assembly", "medal_warp_gate",
+              "warp_truss", "warp_footing", "warp_ring_rail", "warp_window", "warp_bus", "warp_reserve", "warp_trickle", "warp_fuel_gland",
+              "warp_logic", "warp_field_board", "warp_console", "warp_solver", "warp_aligner", "warp_rigger", "warp_hauler", "warp_pusher")
 
 
 def shard_item_keys():

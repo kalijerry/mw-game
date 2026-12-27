@@ -128,6 +128,22 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
+warp_truss | plaque steel gear
+warp_footing | lump slate
+warp_ring_rail | gear ~steel
+warp_window | plate water
+warp_bus | plaque copper
+warp_reserve | device leaf
+warp_trickle | plate violet
+warp_fuel_gland | device amber
+warp_logic | card slate chip
+warp_field_board | card leaf chip
+warp_console | device teal
+warp_solver | device water
+warp_aligner | emblem teal target
+warp_rigger | emblem amber gear
+warp_hauler | cart amber
+warp_pusher | emblem copper fan
 .*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
 (ingot|boule)_.*|.*_ingot | ingot ~steel
 slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel

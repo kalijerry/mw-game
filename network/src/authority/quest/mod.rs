@@ -5,6 +5,7 @@
 
 mod command;
 mod custom;
+mod gate;
 mod journal;
 pub(in crate::authority) mod orders;
 mod step;

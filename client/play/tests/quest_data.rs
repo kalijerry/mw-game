@@ -37,6 +37,8 @@ const MOBS: &[&str] = &[
 const DIMENSIONS: &[&str] = &["base:far", "base:cinder_rift", "base:void_sanctum"];
 const SIGNALS: &[&str] = &[
     "vault:order_done",
+    "gate:segment_checked",
+    "gate:trial",
     "magic:rite_grow",
     "magic:rite_calm",
     "magic:rite_refill",

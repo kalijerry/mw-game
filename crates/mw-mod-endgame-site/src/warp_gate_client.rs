@@ -103,6 +103,8 @@ pub(crate) struct Shared {
     pub medals: Medals,
     pub victory: Option<(BlockPos, u64)>,
     pub emitted: bool,
+    /// 还没被宿主取走的 `(验收过的分段数, 试点火次数)`；不存档。
+    pub milestones: (u32, u32),
 }
 
 #[derive(Clone, Default)]
@@ -115,7 +117,11 @@ impl Shared {
     /// 走完各门的时间，有门激活就发勋章、记通关。
     pub fn elapse(&mut self, now_ms: u64) {
         for (&pos, row) in &mut self.rows {
+            let before = *row.state.commission();
             row.elapse(now_ms);
+            let after = row.state.commission();
+            self.milestones.0 += (after.checked & !before.checked).count_ones();
+            self.milestones.1 += u32::from(after.trial && !before.trial);
             self.medals.observe_warp_gate(&row.state);
             if let (None, Some(at)) = (self.victory, row.state.activated_at_ms()) {
                 self.victory = Some((pos, at));

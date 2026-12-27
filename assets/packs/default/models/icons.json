@@ -10439,6 +10439,54 @@
       "texture": "item/warehouse"
     },
     {
+      "key": "base:warp_aligner",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_bus",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_console",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_field_board",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_footing",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:warp_fuel_gland",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_hauler",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_logic",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_pusher",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_reserve",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_rigger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_ring_rail",
+      "texture": "item/gear"
+    },
+    {
       "key": "base:warp_seg_assembly",
       "texture": "item/parcel"
     },
@@ -10457,6 +10505,22 @@
     {
       "key": "base:warp_shard",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_solver",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_trickle",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:warp_truss",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_window",
+      "texture": "item/plate"
     },
     {
       "key": "base:washed_copper",
