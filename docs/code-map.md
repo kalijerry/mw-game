@@ -137,6 +137,7 @@
 | `mw-mod-player` | 玩家域接线模块（背包段）：两套背包、模式、选中格、权威位姿与个人重生点 | [src/lib.rs](../crates/mw-mod-player/src/lib.rs) | kalijerry |
 | `mw-mod-vitals` | 体征域：每个玩家的生命、氧气、死亡序号与自然回复计时 | [src/lib.rs](../crates/mw-mod-vitals/src/lib.rs) | kalijerry |
 | `mw-mod-waypoints` | 路标接线：每个玩家一本路标簿，规则取自 `mw_items::tools_map_waypoints`，单机与服务端共用 | [src/lib.rs](../crates/mw-mod-waypoints/src/lib.rs) | kalijerry |
+| `mw-omni` | 万象仪的能力规则：带在身上能飞、不掉饱食、不摔伤，空中失去后缓降到地面 | [src/lib.rs](../crates/mw-omni/src/lib.rs) |  |
 | `mw-player` | 第一人称玩家手感：固定步长移动、体素碰撞、射线、挖掘、放置和快捷栏 | [src/lib.rs](../crates/mw-player/src/lib.rs) | kalijerry |
 | `mw-vitals` | 玩家生命值、氧气和伤害规则：整数点数、整数毫秒，不依赖任何包 | [src/lib.rs](../crates/mw-vitals/src/lib.rs) | kalijerry |
 | `mw-voyage` | 远行：生存里去外域采矿并运回家的规则 | [src/lib.rs](../crates/mw-voyage/src/lib.rs) | kalijerry |
@@ -161,7 +162,7 @@
 | `mw-mod-research` | 研究解锁图与能级成长接线模块 | [src/lib.rs](../crates/mw-mod-research/src/lib.rs) | kalijerry |
 | `mw-mod-structure` | 多方块结构识别与内容分片认领接线模块 | [src/lib.rs](../crates/mw-mod-structure/src/lib.rs) | kalijerry |
 | `mw-payload` | 方块实体与物品之间搬运内容的接口：箱子拆下来带着里面的东西，放下去再还原 | [src/lib.rs](../crates/mw-payload/src/lib.rs) | kalijerry |
-| `mw-quest` | 任务书规则：章节文件格式、默认与自定义的叠加合并，以及团队进度账本 | [src/lib.rs](../crates/mw-quest/src/lib.rs) |  |
+| `mw-quest` | 任务书规则：章节文件格式、默认与自定义的叠加合并，以及团队进度账本 | [src/lib.rs](../crates/mw-quest/src/lib.rs) | kalijerry |
 | `mw-research` | 研究解锁：首次物品可达性和整数产出条件 | [src/lib.rs](../crates/mw-research/src/lib.rs) | kalijerry |
 | `mw-sandbox` | 基础沙盒的内容 | [src/lib.rs](../crates/mw-sandbox/src/lib.rs) | kalijerry |
 | `mw-sculpt` | 无头体素雕刻规则库：选区、几何、模式、遮罩、剪贴板、历史撤销与笔刷会话 | [src/lib.rs](../crates/mw-sculpt/src/lib.rs) |  |

@@ -11,13 +11,17 @@ impl AuthorityState {
         let allowance = self.allowance(id);
         // 饿着肚子跑不快，坐在船、矿车和坐骑上不靠腿。
         let on_foot = !self.wildlife.rides(id.0);
-        let horiz_cap = if !creative && on_foot && self.diets.sprint_blocked(id.0) {
+        let starved = on_foot && self.diets.sprint_blocked(id.0) && !self.omni_carried(id);
+        let horiz_cap = if !creative && starved {
             self.hungry_cap(id)
         } else {
             22.
         } * allowance.limit_scale();
-        // 开了 `/fly` 的按创造身份的飞行上限算。
-        (horiz_cap, creative || allowance.fly)
+        // 开了 `/fly` 或带着万象仪的按创造身份的飞行上限算。
+        (
+            horiz_cap,
+            creative || allowance.fly || self.omni_carried(id),
+        )
     }
 
     /// 从已采纳的位置走到 `to` 被 `reason` 拦下：`ms` 是走到的时刻。
