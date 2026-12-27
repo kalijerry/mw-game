@@ -107,7 +107,8 @@ pub const FACTORY_GOALS: &[Goal] = &[
     goal("智能", "星际微粒", &[("stellar_particle", 1)], 360),
     // 时代 8：超越（致密核、星核燃料、跃迁门四分段与终局核心）
     goal("超越", "致密铁核", &[("dense_core_iron", 1)], 360),
-    goal("超越", "星核燃料", &[("star_core_fuel", 10)], 360),
+    // 能源段吃 2 份、点火装 10 份。
+    goal("超越", "星核燃料", &[("star_core_fuel", 12)], 360),
     goal(
         "超越",
         "七档组件",
@@ -120,6 +121,26 @@ pub const FACTORY_GOALS: &[Goal] = &[
         360,
     ),
     goal("超越", "星熔合金", &[("stellar_alloy_ingot", 10)], 360),
+    // 各大厂的成品。代玩还不会建整座厂，走到这里会停；`--from 跃迁门四分段` 时直接发下。
+    goal(
+        "超越",
+        "各厂成品",
+        &[
+            ("plate_steel", 32),
+            ("profile_aluminum", 32),
+            ("substrate_glass", 16),
+            ("copper_busbar", 32),
+            ("battery_pack_t2", 4),
+            ("ic_g4", 8),
+            ("control_board_t5", 8),
+            ("display_panel_fine", 4),
+            ("server_node", 2),
+            ("robot_builder", 1),
+            ("robot_carrier", 1),
+            ("rocket_carrier", 1),
+        ],
+        360,
+    ),
     goal(
         "超越",
         "跃迁门四分段",

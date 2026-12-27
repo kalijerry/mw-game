@@ -36,6 +36,7 @@ pub(super) const COPPER_SHOP: HallPrint = HallPrint {
         ([0, 1, 10], "port_item_in"),
         ([0, 1, 15], "port_fluid_in_t1"),
         ([0, 1, 19], "port_fluid_in_t1"),
+        ([0, 1, 21], "port_fluid_in_t1"),
         ([46, 1, 8], "port_item_out"),
         ([46, 1, 2], "port_energy_t4"),
         ([46, 1, 16], "port_energy_t4"),
