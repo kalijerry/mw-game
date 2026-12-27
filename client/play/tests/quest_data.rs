@@ -9,7 +9,7 @@ use mw_play::source_book;
 /// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
 const MOBS: &[&str] = &[];
 const DIMENSIONS: &[&str] = &["base:far"];
-const SIGNALS: &[&str] = &[];
+const SIGNALS: &[&str] = &["vault:order_done"];
 
 struct Game {
     items: BTreeSet<String>,
