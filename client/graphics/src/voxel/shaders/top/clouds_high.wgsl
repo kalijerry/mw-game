@@ -1,4 +1,25 @@
-// 最高档高处的云：薄薄的鳞片云和丝状云，各当一张纸。受光和公用的函数在 clouds.wgsl。
+// 最高档高处的云：薄薄的鳞片云和丝状云，各当一张纸；还有日光照到各层云上的颜色。
+// 别的受光和公用的函数在 clouds.wgsl。
+
+// 晴朗的傍晚照到云上的暖金色，亮度约为 1。
+const CLOUD_GOLD = vec3(1.84, 0.82, 0.24);
+
+fn cloud_sun() -> vec3<f32> {
+    // 太阳低时云边烧成金色：色调曲线会冲淡很亮的颜色，再补浓一次。
+    let low = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0.6, 1., day.blush.g) * (1. - day.cloud.w);
+    let pale = vec3(dot(day.cloud.rgb, vec3(0.2126, 0.7152, 0.0722)));
+    // 天边已经发红时也往金色带一点，不然云是粉的。
+    let warm = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w;
+    let rich = max(mix(pale, day.cloud.rgb, 1. + mix(0.55, 0.3, day.sun_light.w) * low), vec3(0.));
+    // 只把日光拉浓，太阳高一点发柠檬黄，低一点又发粉；晴朗的傍晚一半换成固定的暖金色，整段时间都稳。
+    let gold = mix(rich * mix(vec3(1.), vec3(1., 1.19, 0.48), warm), mix(rich, pale * CLOUD_GOLD, 0.5), low * day.sun_light.w);
+    // 雨天高太阳时，云洞里直接晒着的云边仍是暖白的，青灰的是云腹。
+    let creamy = mix(vec3(1.), vec3(1.17, 1., 0.82), day.cloud.w * (1. - under_clouds()));
+    return through_grey(gold) * creamy * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
+}
+
+// 丝状云被揉弯多少格。
+const HAIR_CURL = 420.;
 
 // 高处的薄云离镜头太近时淡掉，穿过去的一刻不会闪一下。
 fn sheet_near(height: f32, y: f32) -> f32 { return smoothstep(0., 80., abs(height - y)); }
@@ -15,9 +36,11 @@ fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<
     let up = max((1700. - at.y) / dir.y, 1.);
     let w = at.xz + dir.xz * up;
     let bend = flat_grain(GRAIN_BEND, w, 0.55).r;
-    let hair = cloud_grain(vec3(grain_at(GRAIN_HAIR, w) + vec2(0., bend * 0.5), 0.12));
-    let thread = cloud_grain(vec3(grain_at(GRAIN_THREAD, w) + vec2(0., bend), 0.8));
-    let wisp = smoothstep(0.42, 0.95, hair.r * 0.65 + thread.r * 0.35 + veils * 0.6) * smoothstep(0.35, 0.65, bend);
+    // 高处的风一处一个方向：先把平面横着风向揉弯，丝才会打弯、分叉，不是一根根平行的直条。
+    let r = w + vec2(-0.34, 0.94) * ((flat_grain(GRAIN_TWIST, w, 0.15).r - 0.5) * HAIR_CURL);
+    let hair = cloud_grain(vec3(grain_at(GRAIN_HAIR, r) + vec2(0., bend * 0.5), 0.12));
+    let thread = cloud_grain(vec3(grain_at(GRAIN_THREAD, r) + vec2(0., bend), 0.8));
+    let wisp = smoothstep(0.38, 0.95, hair.r * 0.60 + thread.r * 0.32 + thread.g * 0.08 + veils * 0.6) * smoothstep(0.35, 0.65, bend);
     let far = exp(-up / 16000.) * smoothstep(0.01, 0.08, steep) * open * select(0., sheet_near(1700., at.y), up > 1.);
     let thin = (1. - exp(-wisp * 0.8)) * far;
     var out = vec4((sun * cloud_glow(0.1, c) * 0.9 + above * 0.4) * thin, thin);
