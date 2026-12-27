@@ -228,3 +228,21 @@ fn results_do_not_depend_on_step_size() {
     assert_eq!(run(50), run(1_000));
     assert_eq!(run(30), run(10_000));
 }
+
+#[test]
+fn an_era_project_is_built_in_phases_and_cannot_be_traded_away() {
+    let era = |kind: &str, swap: &str| {
+        let site = match kind {
+            "project" => r#""site":{"distance":32,"crate_item":"crate"},"#,
+            _ => "",
+        };
+        let crates = u8::from(kind == "project");
+        let book = format!(
+            r#"{{"contracts":[{{"id":"e","kind":"{kind}","era":true,{site}"phases":[{{"lots":[{{"id":"a","specs":[{{"id":"x","items":{{"rod":2}}}}]{swap}}}],"crates":{crates},"reward":{{"plan":1}}}}]}}]}}"#
+        );
+        Book::parse(&[&book]).map(|_| ())
+    };
+    assert_eq!(era("project", ""), Ok(()));
+    assert!(era("large", "").is_err());
+    assert!(era("project", r#","swap":{"ingot":4}"#).is_err());
+}

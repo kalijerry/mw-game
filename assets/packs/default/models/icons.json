@@ -4439,6 +4439,30 @@
       "texture": "item/epoxy_resin"
     },
     {
+      "key": "base:era_fab_crate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:era_grid_crate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:era_plan_beyond",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:era_plan_info",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:era_plan_smart",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:era_station_crate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:essence_cell_t1",
       "texture": "item/parcel"
     },

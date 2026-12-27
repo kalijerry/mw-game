@@ -49,6 +49,9 @@ given! {
     "remote_station_crate" Plant "contract"; "sea_bridge_crate" Plant "contract";
     "offshore_platform_crate" Plant "contract"; "maglev_trunk_crate" Plant "contract";
     "sky_array_crate" Plant "contract";
+    "era_grid_crate" Plant "contract"; "era_fab_crate" Plant "contract";
+    "era_station_crate" Plant "contract"; "era_plan_info" Plant "contract";
+    "era_plan_smart" Plant "contract"; "era_plan_beyond" Plant "contract";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
     "leach_residue" Plant "culture_vat";
