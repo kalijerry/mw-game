@@ -11,6 +11,7 @@ use crate::data::{FluidRecipeDef, Tier1};
 const FILES: &[&str] = &[
     include_str!("../data/air_chem.json"),
     include_str!("../data/polymer_chem.json"),
+    include_str!("../data/power_device_chem.json"),
 ];
 
 #[derive(Deserialize)]

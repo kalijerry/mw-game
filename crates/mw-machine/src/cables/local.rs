@@ -52,6 +52,7 @@ impl Factory {
         // 链路、机器和端子全部换到新编号后只重算一次拓扑。
         self.machines.bind(&mut self.plant, &net.attach);
         let tiers = self.driven_tiers(&net);
+        self.apply_converters();
         let grid = self.plant.grid_mut();
         grid.defer_topology();
         grid.set_network(net.nodes, std::mem::take(&mut net.links));

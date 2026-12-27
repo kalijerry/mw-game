@@ -27,6 +27,7 @@ impl Content {
             "fluid_generators",
             "transformers",
             "bus",
+            "converters",
             "cables",
             "machines",
             "storages",

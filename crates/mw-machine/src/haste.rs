@@ -14,8 +14,17 @@ impl Machine {
         self.haste_pct
     }
 
-    /// 按加速换算新批次的工时，向上取整。
-    pub(crate) fn hastened(&self, mode: Mode) -> Mode {
+    /// 耗电千分比，1000 是标称。由变流柜的摆放决定，不入档，只影响之后开工的批次。
+    pub fn set_demand_permille(&mut self, permille: u32) {
+        self.saved_permille = 1000 - permille.min(1000);
+    }
+
+    /// 按加速和变流换算新批次的工时与功率，都向上取整。
+    pub(crate) fn hastened(&self, mut mode: Mode) -> Mode {
+        if self.saved_permille > 0 {
+            let kept = u128::from(1000 - self.saved_permille);
+            mode.power = (u128::from(mode.power) * kept).div_ceil(1000) as u64;
+        }
         if self.haste_pct == 0 {
             return mode;
         }

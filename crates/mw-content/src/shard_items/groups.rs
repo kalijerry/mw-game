@@ -171,6 +171,8 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("bio-misc"),
     group!("bio-themed-species"),
     group!("bio-wild-flora"),
+    // 变流与直流输电：追加在末尾。
+    group!("power-conversion"),
 ];
 
 /// 终局包（`endgame`）接入的分组：只含带 `item` 或 `block` 条目的分组，按目录名升序。

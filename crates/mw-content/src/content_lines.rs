@@ -4,7 +4,8 @@
 
 use crate::content::ContentError;
 use crate::data::CableDef;
-use mw_machine::Factory;
+use mw_machine::{ConverterBlock, Factory};
+use mw_power::convert::{Converter, LoadClass};
 use mw_world::BlockId;
 
 #[derive(Default)]
@@ -14,6 +15,7 @@ pub(crate) struct LineParts {
     meters: Vec<BlockId>,
     shafts: Vec<BlockId>,
     gearboxes: Vec<BlockId>,
+    converters: Vec<(BlockId, ConverterBlock)>,
 }
 
 impl LineParts {
@@ -43,6 +45,39 @@ impl LineParts {
         Ok(())
     }
 
+    /// Note a converter cabinet or harmonic filter from the data file.
+    pub(crate) fn converter(&mut self, kind: &str, block: BlockId) -> Result<(), ContentError> {
+        let kind = match kind {
+            "rectifier_silicon" => ConverterBlock::Cabinet(Converter::RectifierSilicon),
+            "rectifier_carbide" => ConverterBlock::Cabinet(Converter::RectifierCarbide),
+            "drive" => ConverterBlock::Cabinet(Converter::Drive),
+            "filter" => ConverterBlock::Filter,
+            other => return Err(ContentError(format!("unknown converter kind {other}"))),
+        };
+        self.converters.push((block, kind));
+        Ok(())
+    }
+
+    /// Note a machine that converter cabinets help, judged by the station it works as.
+    pub(crate) fn load(&mut self, station: &str, block: BlockId) {
+        const MOTORS: [&str; 6] = [
+            "water_pump",
+            "pump_rig",
+            "mixer",
+            "centrifuge",
+            "air_separator",
+            "crusher",
+        ];
+        let class = if station.starts_with("electrolyzer") {
+            LoadClass::Electrolysis
+        } else if MOTORS.iter().any(|m| station.starts_with(m)) {
+            LoadClass::Motor
+        } else {
+            return;
+        };
+        self.converters.push((block, ConverterBlock::Load(class)));
+    }
+
     pub(crate) fn install(&self, factory: &mut Factory) {
         for &b in &self.switches {
             factory.cables.register_switch(b);
@@ -58,6 +93,9 @@ impl LineParts {
         }
         for &b in &self.gearboxes {
             factory.cables.register_gearbox(b);
+        }
+        for &(b, kind) in &self.converters {
+            factory.cables.register_converter(b, kind);
         }
     }
 }

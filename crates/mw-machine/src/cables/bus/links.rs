@@ -1,6 +1,8 @@
 //! 从 `bus` 拆出：`links`。
 
 use super::*;
+use mw_power::convert::ac_capacity;
+use std::collections::BTreeSet;
 
 impl Bus {
     /// Links between bus lines, terminals into the grid, and remote pairs.
@@ -11,26 +13,35 @@ impl Bus {
         cables: &CableIndex,
         bus: &BTreeMap<BlockPos, usize>,
         attach: &BTreeMap<BlockPos, usize>,
+        filtered: &impl Fn(BlockPos) -> bool,
     ) -> (Vec<Link>, BTreeMap<BlockPos, usize>) {
         let lines = self.lines();
         let mut links = Vec::new();
         let broken = broken_runs(&lines);
+        let lengths = run_lengths(&lines, &broken, |p| self.is_direct(p));
         for (&pos, &(cap, _)) in &lines {
             for face in [Face::PosX, Face::PosY, Face::PosZ] {
                 let q = pos.neighbor(face);
                 let Some(&(other, _)) = lines.get(&q) else {
                     continue;
                 };
-                if broken.contains(&pos) || broken.contains(&q) {
+                if broken.contains(&pos)
+                    || broken.contains(&q)
+                    || self.is_direct(pos) != self.is_direct(q)
+                {
                     continue;
                 }
+                let capacity = cap.min(other);
                 links.push(Link {
                     a: bus[&pos],
                     b: bus[&q],
                     kind: LinkKind::Cable {
                         rated_tier: MAX_TIER,
                     },
-                    capacity: cap.min(other),
+                    capacity: match lengths.get(&pos) {
+                        Some(&n) => ac_capacity(capacity, n),
+                        None => capacity,
+                    },
                 });
             }
         }
@@ -45,12 +56,19 @@ impl Bus {
                         .find_map(|&f| attach.get(&pos.neighbor(f)).copied())
                 })
         };
+        // The bus line node beside `pos`, on the direct or the alternating side.
+        let line_side = |pos: BlockPos, direct: bool| {
+            Face::ALL.iter().find_map(|&f| {
+                let q = pos.neighbor(f);
+                (self.is_direct(q) == direct).then(|| bus.get(&q).copied())?
+            })
+        };
         let mut stations = BTreeMap::new();
         for (&pos, &kind) in &self.at {
             match kind {
                 BusBlock::Terminal { tier } => {
                     let Some(a) = grid_side(pos) else { continue };
-                    let Some(&b) = Face::ALL.iter().find_map(|&f| bus.get(&pos.neighbor(f))) else {
+                    let Some(b) = line_side(pos, false) else {
                         continue;
                     };
                     links.push(Link {
@@ -65,7 +83,20 @@ impl Bus {
                         stations.insert(pos, node);
                     }
                 }
-                BusBlock::Line { .. } => {}
+                BusBlock::Station { tier } => {
+                    let (Some(a), Some(b)) = (grid_side(pos), line_side(pos, true)) else {
+                        continue;
+                    };
+                    if filtered(pos) {
+                        links.push(Link {
+                            a,
+                            b,
+                            kind: LinkKind::Terminal { tier },
+                            capacity: rated_power(tier) * 8,
+                        });
+                    }
+                }
+                BusBlock::Line { .. } | BusBlock::Direct { .. } => {}
             }
         }
         let mut live = BTreeMap::new();
@@ -90,4 +121,35 @@ impl Bus {
         }
         (links, live)
     }
+}
+
+/// How many blocks each alternating-current run holds, by position. Direct-current lines are
+/// left out, so they keep their full capacity.
+fn run_lengths(
+    lines: &BTreeMap<BlockPos, (Power, bool)>,
+    broken: &BTreeSet<BlockPos>,
+    direct: impl Fn(BlockPos) -> bool,
+) -> BTreeMap<BlockPos, usize> {
+    let mut out = BTreeMap::new();
+    let mut seen = BTreeSet::new();
+    let live = |p: &BlockPos| lines.contains_key(p) && !broken.contains(p) && !direct(*p);
+    for &start in lines.keys() {
+        if !live(&start) || !seen.insert(start) {
+            continue;
+        }
+        let mut run = vec![start];
+        let mut next = 0;
+        while let Some(&at) = run.get(next) {
+            next += 1;
+            for face in Face::ALL {
+                let q = at.neighbor(face);
+                if live(&q) && seen.insert(q) {
+                    run.push(q);
+                }
+            }
+        }
+        let length = run.len();
+        out.extend(run.into_iter().map(|p| (p, length)));
+    }
+    out
 }

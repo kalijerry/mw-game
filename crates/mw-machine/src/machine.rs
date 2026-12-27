@@ -96,6 +96,8 @@ pub struct Machine {
     pub(crate) bulk: u32,
     /// 见 [`Machine::set_haste`]。
     pub(crate) haste_pct: u32,
+    /// 变流柜省下的耗电千分比。
+    pub(crate) saved_permille: u32,
 }
 
 impl Machine {
@@ -139,6 +141,7 @@ impl Machine {
             held: false,
             bulk: 1,
             haste_pct: 0,
+            saved_permille: 0,
         }
     }
 
