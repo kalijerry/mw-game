@@ -27,7 +27,7 @@
 | light:log_supply_rail | 供应铁轨 | light:log_rail | 交付 铁轨 ×32 | 铁锭 ×16 |
 | light:log_drawer_hub | 自动归柜 | light:log_drawer_wall | 放置 drawer_hub ×1；放置 漏斗 ×1 | plate_brass ×4 |
 | light:log_drawer_split | 分格柜（可选） | light:log_drawer_wall | 持有 drawer_2 或 drawer_4 或 drawer_slim_2 或 drawer_slim_4 ×1 | 经验 14 |
-| light:log_pipe_top | 高档物品管（可选） | light:log_pipe2 | 持有 pipe_t3 或 pipe_t4 或 pipe_t5 或 pipe_t6 或 pipe_t7 ×32 | plate_titanium ×4 |
+| light:log_pipe_top | 高档物品管（可选） | light:log_pipe2 | 放置 pipe_t3 或 pipe_t4 或 pipe_t5 或 pipe_t6 或 pipe_t7 ×16 | plate_titanium ×4 |
 | light:log_extract | 抽取管 | light:log_drive | 持有 pipe_extractor ×1 | iron_rod ×4 |
 | light:log_tank | 供水站 | light:log_fluid | 放置 tank ×1；放置 fluid_pipe ×8；放置 water_pump_t1 ×1 | iron_plate ×4 |
 | light:log_fluid2 | 流体管 三档（可选） | light:log_fluid | 持有 fluid_pipe_t2 ×32 | copper_plate ×4 |

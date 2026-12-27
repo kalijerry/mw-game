@@ -36,7 +36,7 @@
 | light:pow_supply_cable | 供应电缆 | light:pow_cable1 | 交付 cable_t1 ×16 | 铁锭 ×32 |
 | light:pow_net_fuel | 库网供燃料 | light:pow_auto_fuel | 放置 vault_port_out ×1；放置 漏斗 ×1；放置 generator ×1 | wire ×4 |
 | light:pow_charge_auto | 电池自动轮换（可选） | light:pow_cell_charge | 放置 charge_pad_t1 ×1；放置 vault_port_out ×1；放置 vault_port_in ×1 | plate_aluminum ×4 |
-| light:pow_cable_top | 高档电缆（可选） | light:pow_cable2 | 持有 cable_t3 或 cable_t4 或 cable_t5 或 cable_t6 或 cable_t7 ×16 | iron_plate ×4 |
+| light:pow_cable_top | 高档电缆（可选） | light:pow_cable2 | 放置 cable_t3 或 cable_t4 或 cable_t5 或 cable_t6 或 cable_t7 ×8 | iron_plate ×4 |
 | light:pow_transformer_top | 高档变压器（可选） | light:pow_transformer、light:pow_cable2 | 持有 transformer_t2 或 transformer_t3 或 transformer_t4 或 transformer_t5 ×1 | 齿轮 ×4 |
 | light:pow_diode | 单向阀 | light:pow_grid_switch | 持有 grid_diode ×1 | gear_aluminum ×4 |
 | light:pow_meter | 电表和标牌（可选） | light:pow_grid_switch | 持有 grid_meter ×1；持有 grid_label ×1 | plate_aluminum ×4 |

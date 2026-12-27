@@ -6,14 +6,14 @@
 | --- | --- | --- | --- | --- |
 | light:fac_line | 粉碎熔炼线 |  | 放置 crusher ×1；放置 熔炉 ×1；放置 漏斗 ×2 | 铁锭 ×6 |
 | light:fac_line_stock | 成批铁锭铜锭 | light:fac_line | 持有 铁锭 ×64；持有 铜锭 ×64 | 齿轮 ×4 |
-| light:fac_furnace_bank | 熔炉排 | light:fac_line | 持有 熔炉 ×6 | 经验 8 |
+| light:fac_furnace_bank | 熔炉排 | light:fac_line | 放置 熔炉 ×6 | 经验 8 |
 | light:fac_sand | 玻璃 | light:fac_line | 持有 玻璃 ×32 | 经验 8 |
 | light:fac_crusher2 | 粉碎机 T2 | light:fac_line_stock | 持有 crusher_t2 ×1 | 经验 11 |
 | light:fac_furnace2 | 熔炉 T2 | light:fac_line_stock | 持有 furnace_t2 ×1 | 经验 11 |
-| light:fac_press | 两台冲压机 | light:fac_line_stock | 持有 press ×2 | iron_plate ×4 |
+| light:fac_press | 两台冲压机 | light:fac_line_stock | 放置 press ×2 | iron_plate ×4 |
 | light:fac_anvil | 锻砧（可选） | light:fac_line_stock | 持有 锻砧 ×1 | 铁锭 ×7 |
-| light:fac_sawmill | 锯木台（可选） | light:fac_line_stock | 持有 sawmill_t1 ×1 | iron_plate ×4 |
-| light:fac_kiln | 土窑（可选） | light:fac_line_stock | 持有 土窑 ×1 | 经验 11 |
+| light:fac_sawmill | 锯木台（可选） | light:fac_line_stock | 放置 sawmill_t1 ×1 | iron_plate ×4 |
+| light:fac_kiln | 土窑（可选） | light:fac_line_stock | 放置 土窑 ×1 | 经验 11 |
 | light:fac_grain | 磨坊（可选） | light:fac_line_stock | 持有 磨坊 ×1 | 经验 11 |
 | light:fac_drying | 晾晒架（可选） | light:fac_line_stock | 持有 drying_rack ×1 | 经验 11 |
 | light:fac_t2_ingots | 铅锭和银锭 | light:fac_furnace2 | 持有 ingot_lead ×16；持有 ingot_silver ×8 | plate_lead ×4 |
@@ -37,9 +37,9 @@
 | light:fac_lathe_up | 车床升档（可选） | light:fac_rod_stock | 持有 lathe_t2 或 lathe_t3 或 lathe_t4 或 lathe_t5 ×1 | 经验 23 |
 | light:fac_drawer_up | 拉丝机升档（可选） | light:fac_fine_wire | 持有 wire_drawer_t2 或 wire_drawer_t3 或 wire_drawer_t4 或 wire_drawer_t5 ×1 | 经验 23 |
 | light:fac_former_up | 成形机升档（可选） | light:fac_gear_stock | 持有 former_t2 或 former_t3 或 former_t4 或 former_t5 ×1 | 经验 23 |
-| light:fac_circuit | 继电器 | light:fac_parts_line | 持有 circuit ×16 | 齿轮 ×4 |
+| light:fac_circuit | 继电器 | light:fac_parts_line | 持有 circuit ×64 | 齿轮 ×4 |
 | light:fac_supply_gears | 供应齿轮 | light:fac_gear_stock | 交付 齿轮 ×32 | iron_tube ×16 |
-| light:fac_assembler | 两台装配机 | light:fac_circuit | 持有 assembler ×2 | 齿轮 ×4 |
+| light:fac_assembler | 两台装配机 | light:fac_circuit | 放置 assembler ×2 | 齿轮 ×4 |
 | light:fac_supply_relay | 供应继电器 | light:fac_circuit | 交付 circuit ×16 | 铜锭 ×32 |
 | light:fac_asm2 | 装配机 T2 | light:fac_assembler | 持有 assembler_t2 ×1 | iron_plate ×4 |
 | light:fac_casing | 机壳 T1 | light:fac_assembler | 持有 casing_t1 ×8 | rod_bronze ×4 |
@@ -62,7 +62,7 @@
 | light:fac_pump_rig | 抽油机 T1（可选） | light:fac_fluid_start | 持有 pump_rig_t1 ×1 | plate_aluminum ×4 |
 | light:fac_air | 空分机 T2（可选） | light:fac_fluid_start | 持有 air_separator_t2 ×1 | circuit ×4 |
 | light:fac_wash_full | 无人洗矿线 | light:fac_washer | 放置 crusher ×1；放置 washer_t1 ×1；放置 熔炉 ×1；放置 漏斗 ×3 | 齿轮 ×4 |
-| light:fac_casing34 | 三四档机壳 | light:fac_casing2、light:fac_bronze | 持有 casing_t3 或 casing_t4 ×4 | rod_aluminum ×8 |
+| light:fac_casing34 | 三四档机壳 | light:fac_casing2、light:fac_bronze | 交付 casing_t3 或 casing_t4 ×2 | rod_aluminum ×8 |
 | light:fac_alloyer2 | 合金炉 T2 | light:fac_steel | 持有 alloyer_t2 ×1 | 经验 30 |
 | light:fac_gold | 金锭 | light:fac_centrifuge2 | 持有 ingot_gold ×8 | 经验 30 |
 | light:fac_platinum | 铂锭（可选） | light:fac_centrifuge2 | 持有 ingot_platinum ×4 | ingot_nickel ×8 |
@@ -89,5 +89,5 @@
 | light:fac_tungsten | 钨锭 | light:fac_alloyer3 | 持有 ingot_tungsten ×16 | plate_tungsten ×4 |
 | light:fac_actuator4 | 执行件 T4 | light:fac_actuator、light:fac_casing34 | 持有 actuator_t4 ×4 | copper_plate ×4 |
 | light:fac_bulk_drill | 批量钻机一型（可选） | light:fac_dense_core | 持有 bulk_drill_t1 ×1 | 经验 30 |
-| light:fac_casing_top | 顶档机壳（可选） | light:fac_casing34、light:fac_tungsten | 持有 casing_t5 或 casing_t6 或 casing_t7 ×4 | plate_platinum ×4 |
+| light:fac_casing_top | 顶档机壳（可选） | light:fac_casing34、light:fac_tungsten | 交付 casing_t5 或 casing_t6 或 casing_t7 ×2 | plate_platinum ×4 |
 | light:fac_core_ready | 匠造核心备料 | light:fac_actuator4、light:fac_board5、light:fac_core_battery | 持有 actuator_t4 ×4；持有 control_board_t5 ×4；持有 battery_pack_t1 ×8 | rod_aluminum ×8 |
