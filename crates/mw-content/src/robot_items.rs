@@ -2,22 +2,22 @@
 //!
 //! 每台设备是一个工位，自己放、自己拆；控制柜、配电柜和上下料台用各厂共用的那几种，防静电地板用数据中心那种。
 
-use crate::whole_machines::{parts, Entry, Good, Topic};
+use crate::whole_machines::{parts_t6, parts_t7, Entry, Good, Topic};
 
 /// 编号、名字和配料。
 const MACHINES: [Entry; 12] = [
-    ("plant_terminal_robot", "机器人厂终端", &parts(16, 8, 6)),
-    ("rb_winder_t6", "电机绕线机", &parts(24, 16, 2)),
-    ("rb_reducer_bench_t6", "减速器装配台", &parts(16, 24, 2)),
-    ("rb_joint_line_t6", "关节装配线", &parts(32, 16, 4)),
-    ("rb_head_bench_t6", "感知头装配台", &parts(12, 4, 6)),
-    ("rb_head_hand_t6", "感知头手装台", &parts(8, 4, 2)),
-    ("rb_carrier_line_t6", "搬运机总装线", &parts(40, 24, 4)),
-    ("rb_builder_line_t6", "施工机总装线", &parts(48, 32, 4)),
-    ("rb_carrier_cage_t6", "悬停调试笼", &parts(24, 8, 6)),
-    ("rb_builder_course_t6", "行走调试道", &parts(32, 8, 6)),
-    ("rb_coil_printer_t7", "线圈印刷机", &parts(40, 16, 8)),
-    ("rb_direct_joint_t7", "直驱关节台", &parts(32, 16, 8)),
+    ("plant_terminal_robot", "机器人厂终端", &parts_t6(16, 8, 6)),
+    ("rb_winder_t6", "电机绕线机", &parts_t6(24, 16, 2)),
+    ("rb_reducer_bench_t6", "减速器装配台", &parts_t6(16, 24, 2)),
+    ("rb_joint_line_t6", "关节装配线", &parts_t6(32, 16, 4)),
+    ("rb_head_bench_t6", "感知头装配台", &parts_t6(12, 4, 6)),
+    ("rb_head_hand_t6", "感知头手装台", &parts_t6(8, 4, 2)),
+    ("rb_carrier_line_t6", "搬运机总装线", &parts_t6(40, 24, 4)),
+    ("rb_builder_line_t6", "施工机总装线", &parts_t6(48, 32, 4)),
+    ("rb_carrier_cage_t6", "悬停调试笼", &parts_t6(24, 8, 6)),
+    ("rb_builder_course_t6", "行走调试道", &parts_t6(32, 8, 6)),
+    ("rb_coil_printer_t7", "线圈印刷机", &parts_t7(40, 16, 8)),
+    ("rb_direct_joint_t7", "直驱关节台", &parts_t7(32, 16, 8)),
 ];
 
 /// 厂内流转的料，最后两样是成品：编号、名字、颜色。

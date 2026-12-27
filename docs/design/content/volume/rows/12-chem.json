@@ -1,0 +1,62 @@
+{
+  "name": "化工材料",
+  "kind": "支线",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "没有酸、碱、盐",
+    "真正的化学转化只有约 30 条",
+    "残油、沥青、废液没有去处"
+  ],
+  "blocks": [
+    {
+      "name": "酸碱盐",
+      "chain": "盐水电解 → 氯、氢、烧碱；硫 → 二氧化硫 → 接触 → 硫酸",
+      "quests": {"step": 10, "process": 20, "line": 12, "plant": 2},
+      "state": "没有",
+      "issue": 4863
+    },
+    {
+      "name": "合成氨与硝化",
+      "chain": "制氢 → 合成氨 → 氧化 → 硝酸 → 肥料、炸药、硝化中间体",
+      "quests": {"step": 6, "process": 14, "line": 10, "plant": 2},
+      "state": "没有",
+      "issue": 4863
+    },
+    {
+      "name": "裂解与塑料",
+      "chain": "石脑油 → 烯烃 → 分离 → 聚合 → 三种用途不同的塑料",
+      "quests": {"step": 10, "process": 20, "line": 16, "plant": 3},
+      "state": "部分",
+      "issue": 4864
+    },
+    {
+      "name": "树脂与特种聚合物",
+      "chain": "苯酚、丙酮 → 环氧 → 玻纤板；二胺加二酐 → 耐热膜",
+      "quests": {"step": 8, "process": 16, "line": 12, "plant": 2},
+      "state": "没有",
+      "issue": 4864
+    },
+    {
+      "name": "空分与低温",
+      "chain": "压缩 → 预冷 → 精馏 → 氧、氮、氩；液化后作冷源",
+      "quests": {"step": 6, "process": 12, "line": 10, "plant": 3},
+      "state": "部分",
+      "issue": 4864
+    },
+    {
+      "name": "焦油与生物质",
+      "chain": "焦油 → 分馏 → 苯、萘、酚；秸秆 → 发酵 → 醇和沼气",
+      "quests": {"step": 5, "process": 10, "line": 7, "plant": 1},
+      "state": "没有",
+      "issue": 4865
+    },
+    {
+      "name": "残油、沥青和废液",
+      "chain": "减压 → 焦化或铺路；废酸再生；废水分级回用",
+      "quests": {"step": 5, "process": 8, "line": 8, "plant": 2},
+      "state": "没有",
+      "issue": 4865
+    }
+  ]
+}

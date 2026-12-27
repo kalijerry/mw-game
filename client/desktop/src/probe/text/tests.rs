@@ -65,8 +65,14 @@ fn many_failed_chunks_keep_frames_hotspots_alerts_and_real_radii() {
 
     // 通过 CHUNKS 全局槽挂接时先保存，测试结束释放，避免串扰其他用例。
     attach_chunks(Some(&diag));
+    hub.gauge("chunks.asked", 999.0);
     let text = write(&hub);
+    let bundle = super::super::bundle::build_bundle(false, false);
     attach_chunks(None);
+    let decoded = mw_net::optrace::chunks::decode(&bundle.chunks_bytes).unwrap();
+    assert_eq!(decoded.chunks.len(), 241);
+    assert_eq!(decoded.center, [10, 2, -5]);
+    assert!(text.contains("shown=1 asked=0"), "{text}");
 
     assert!(text.contains("radius_h=24 radius_v=6"), "{text}");
     assert!(text.contains("tracked=241 shown=1"), "{text}");
