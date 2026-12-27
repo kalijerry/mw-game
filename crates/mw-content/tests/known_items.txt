@@ -353,7 +353,6 @@ charm_magnet
 charm_nourish
 charm_pouch
 charm_reach
-charm_sensor
 charm_shield
 cheese
 chem_controller_t2
@@ -1383,7 +1382,6 @@ lathe_t2
 lathe_t3
 lathe_t4
 lathe_t5
-lathe_wand
 lattice_cell
 lattice_core
 lavender
@@ -1519,7 +1517,6 @@ melter_t3
 melter_t4
 melter_t5
 membrane
-merge_table
 metal_block
 mix_glass_batch
 mix_silicon_charge
@@ -1534,11 +1531,9 @@ module_pace
 module_range
 module_speed
 module_spring
-module_survey
 module_tread
 mold_press_t5
 moon_sensor
-mortar_pestle
 moss_stone
 multi_tool_t3
 mutagen
@@ -2719,7 +2714,6 @@ wand_shaft_copper
 wand_shaft_gold
 wand_shaft_iron
 wand_shaft_steel
-wand_shaft_wood
 wand_steel
 wand_t1
 wand_t2

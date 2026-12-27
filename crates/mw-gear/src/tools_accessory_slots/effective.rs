@@ -34,6 +34,11 @@ impl Loadout {
         1000 + self.effective(CLASS_JUMP).unwrap_or(0) * 10
     }
 
+    /// 是否踩得稳：不打滑、不陷脚。
+    pub fn sure_footed(&self) -> bool {
+        self.effective(CLASS_TREAD).is_some()
+    }
+
     /// 挖掘效率：基础值加上挖掘加成，向下取整。
     pub fn dig_efficiency(&self, base: u32) -> u32 {
         base * (100 + self.effective(CLASS_DIG).unwrap_or(0)) / 100

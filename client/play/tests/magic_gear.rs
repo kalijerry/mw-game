@@ -80,6 +80,7 @@ fn gloves_modules_and_focuses_are_obtainable_and_do_something() {
         "module_speed",
         "module_range",
         "module_spring",
+        "module_tread",
     ] {
         assert!(made(key), "{key} 做不出");
         assert!(WORK_MODULES.iter().any(|m| m.0 == key));

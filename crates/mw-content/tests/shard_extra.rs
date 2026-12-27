@@ -87,17 +87,17 @@ fn items_and_placement_items_are_appended_with_chinese_names() {
     let m = append_extra_items(&mut c, &known, MAGIC_GROUPS).unwrap();
     // 终局 item 98 = 33+21+8+13+11+12，block 149 = 32+45+41+31。
     // 魔法 23 组：item 180 = 各组 item 之和（组间无重复），block 129 = 各组 block 之和，其中 essence_pot、infusion_pedestal_center、infusion_pedestal_side 3 个由玩法模块声明，跳过。
-    // 故放置物品 129 - 3 = 126，跳过数为 3。停用的 11 个（见 shard_items/retired.rs）不再登记。
+    // 故放置物品 129 - 3 = 126，跳过数为 3。停用的 17 个（见 shard_items/retired.rs）不再登记。
     assert_eq!(
         (e.items_added, e.placement_items_added, e.skipped),
         (98, 149, 0)
     );
     assert_eq!(
         (m.items_added, m.placement_items_added, m.skipped),
-        (169, 126, 3)
+        (165, 124, 3)
     );
     let (reg, _) = c.build().unwrap();
-    assert_eq!(reg.len(), before + 98 + 149 + 169 + 126);
+    assert_eq!(reg.len(), before + 98 + 149 + 165 + 124);
     // 顺序：同表内先全部 item，再全部放置物品，保持分组内条目顺序。
     let mut expect = keys(ENDGAME_GROUPS, "item");
     expect.extend(keys(ENDGAME_GROUPS, "block"));
@@ -111,7 +111,7 @@ fn items_and_placement_items_are_appended_with_chinese_names() {
     expect.extend(
         keys(MAGIC_GROUPS, "block")
             .into_iter()
-            .filter(|k| !DECLARED_BY_MODULE.contains(&k.as_str())),
+            .filter(|k| !DECLARED_BY_MODULE.contains(&k.as_str()) && !retired.contains(k)),
     );
     for (i, key) in expect.iter().enumerate() {
         assert_eq!(reg.id(key).unwrap().0 as usize, before + i, "{key}");
@@ -158,7 +158,7 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     let second = register_extra_blocks(&mut reg, MAGIC_GROUPS).unwrap();
     // 156 个终局方块（含跃迁门核心 warp_gate_core），加整件放下的大型设备；后者的数量从总表数，加设备不用改这里。
     let whole: Vec<_> = mw_content::whole_machines::machine_keys().collect();
-    assert_eq!((first.len(), second.len()), (156 + whole.len(), 126));
+    assert_eq!((first.len(), second.len()), (156 + whole.len(), 124));
     // 能转向的各多三个朝向：大型设备里只有终端和天仪控制器是一格不转向的，终局方块里有致密压缩机、
     // 燃料合成机、冷却机、三档钻机和三型熔炉炉膛。头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
     let turning = { whole.iter() }
@@ -171,7 +171,7 @@ fn blocks_register_after_existing_ones_and_skip_known() {
         .count();
     assert_eq!(
         reg.len(),
-        base + 156 + whole.len() + 126 + (turning + 9) * 3 + (7 * 7 * 4 - 1)
+        base + 156 + whole.len() + 124 + (turning + 9) * 3 + (7 * 7 * 4 - 1)
     );
     let blocks = extra_blocks(ENDGAME_GROUPS).unwrap();
     assert_eq!(reg.lookup(&blocks[0].id).unwrap().0 as usize, base);
