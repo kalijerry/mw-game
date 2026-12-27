@@ -64,4 +64,5 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &beam::LIGHT,
     &beam::PROTON,
     &welding::WELDING_SHOP,
+    &paper::PAPER_MILL,
 ];
