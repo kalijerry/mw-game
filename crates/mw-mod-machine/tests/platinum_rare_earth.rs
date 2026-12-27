@@ -33,7 +33,7 @@ fn step(device: &str, put: &[(&str, u32)], fluid: Option<(&str, u32)>, want: &[(
         shop.with_machine(spot, |m| ItemIo::insert(m, id, *n))
             .unwrap();
     }
-    shop.advance(9_000).unwrap();
+    shop.advance(17_000).unwrap();
     for (k, n) in want {
         let id = item(&shop, k);
         let got = shop.read_machine(spot, |m| m.output.count(id)).unwrap();
@@ -163,7 +163,7 @@ fn fine_fractions_feed_oriented_and_samarium_magnets() {
         ],
     );
     step(
-        "base:press",
+        "base:press_t2",
         &[("magnet_blank", 4), ("oxide_praseodymium", 1)],
         None,
         &[("oriented_compact", 6)],
