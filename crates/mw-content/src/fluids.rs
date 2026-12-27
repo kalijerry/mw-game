@@ -1,6 +1,6 @@
 //! 流体登记：全部流体键名只写在 `data/fluids.json` 一处，各配方表按键名引用。
 //!
-//! 流体编号是清单里的位置加一，装载时得出。新流体加在清单末尾。
+//! 流体编号是清单里的位置加一，装载时得出。新流体写 `data/topics/` 的主题文件。
 
 use crate::content::{err, ContentError};
 use std::collections::BTreeSet;
@@ -31,7 +31,13 @@ pub(crate) fn keys() -> Result<&'static [String], ContentError> {
     if let Some(keys) = KEYS.get() {
         return Ok(keys);
     }
-    let parsed = parse(FLUIDS_JSON)?;
+    let mut parsed = parse(FLUIDS_JSON)?;
+    for key in &crate::topics::all().fluids {
+        if parsed.contains(key) {
+            return err(format!("duplicate fluid {key}"));
+        }
+        parsed.push(key.clone());
+    }
     Ok(KEYS.get_or_init(|| parsed))
 }
 
