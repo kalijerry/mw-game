@@ -1107,6 +1107,8 @@ link	base:hot_medium_generator	c00003ff
 link	base:hot_steel	c00003ff
 link	base:hot_stove	3ff
 link	base:hp_boiler	3ff
+link	base:hrsg_double_t3	c00003ff
+link	base:hrsg_triple_t4	c00003ff
 link	base:ice	80000000
 link	base:identify_bench	3ff
 link	base:incinerator_large_controller_t3	c00003ff
@@ -2146,3 +2148,4 @@ link	base:yellowroom_ceiling	c00003ff
 link	base:yellowroom_floor	c00003ff
 link	base:yellowroom_wall	c00003ff
 link	base:yellowroom_window	800003ff
+link	base:zone_breaker	c00003ff
