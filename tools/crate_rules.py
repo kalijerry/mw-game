@@ -66,6 +66,7 @@ CRATES = {
     "mw-keymap": ("crates/mw-keymap", set()),
     "mw-lab": ("crates/mw-lab", set()),
     "mw-launch": ("crates/mw-launch", {"mw-coord"}),
+    "mw-life-support": ("crates/mw-life-support", {"serde"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
         "mw-core", "mw-items", "mw-logistics", "mw-payload", "mw-power", "mw-sandbox", "mw-save", "mw-world",

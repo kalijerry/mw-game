@@ -24,4 +24,5 @@ DOMAINS = {
     "网页控制台": "console",
 }
 # 单独追加的词（少和别的包撞同一行）。
+DOMAINS["物品、建造与内容"] += " life-support"
 DOMAINS["工业与机器"] += " extraction"

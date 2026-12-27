@@ -156,6 +156,7 @@
 | `mw-economy` | 观察式引导与奖励账本 | [src/lib.rs](../crates/mw-economy/src/lib.rs) | kalijerry |
 | `mw-enclosure` | 封闭空间成形检测：玩家自由围合，没有固定蓝图 | [src/lib.rs](../crates/mw-enclosure/src/lib.rs) | kalijerry |
 | `mw-items` | 物品、背包与合成的数据模型 | [src/lib.rs](../crates/mw-items/src/lib.rs) | kalijerry |
+| `mw-life-support` | 外域前哨的生保账：氧、二氧化碳、水、热，全部整数，只按游戏秒推进 | [src/lib.rs](../crates/mw-life-support/src/lib.rs) |  |
 | `mw-mod-containers` | 箱子与遗物箱领域：槽位、转移、清空与 `chests` v4 存档编码 | [src/lib.rs](../crates/mw-mod-containers/src/lib.rs) | kalijerry |
 | `mw-mod-drops` | 世界掉落物物理、合并与拾取接线模块 | [src/lib.rs](../crates/mw-mod-drops/src/lib.rs) |  |
 | `mw-mod-economy` | 工分兑换、奖励袋发放、奖杯里程碑与任务引导接线模块 | [src/lib.rs](../crates/mw-mod-economy/src/lib.rs) | kalijerry |
