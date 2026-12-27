@@ -35,6 +35,7 @@ impl State {
                 c.map(|h| Ride {
                     pod: h.pod,
                     ms: h.ms,
+                    back: h.back,
                 })
             }),
             one_way_ms: one_way(anchor.segments()),

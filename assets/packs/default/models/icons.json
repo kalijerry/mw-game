@@ -11535,6 +11535,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:tether_pod_alloy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:tether_pod_crystal",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:tether_pod_fiber",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:tether_pod_power",
       "texture": "item/parcel"
     },

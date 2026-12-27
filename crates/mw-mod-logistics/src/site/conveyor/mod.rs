@@ -36,7 +36,12 @@ const KINDS: [(&str, bool, bool); 3] = [
 ];
 
 /// 矿井设备，下标即 [`mw_mine::Services`] 里的顺序。
-const GEAR: [&str; 3] = ["base:mine_fan", "base:mine_pump", "base:mine_hoist"];
+const GEAR: [&str; 4] = [
+    "base:mine_fan",
+    "base:mine_pump",
+    "base:mine_hoist",
+    "base:mine_crusher",
+];
 
 /// 世界里所有传送带、机械臂与采石机。
 pub struct Conveyor {
