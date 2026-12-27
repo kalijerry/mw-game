@@ -203,6 +203,12 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
         )
         .collect();
     assert!(wired.is_subset(&plan_ids));
+    // 停用的键只留在分片数据里。
+    catalog_ids.extend(
+        mw_content::retired_keys()
+            .map(|k| format!("base:{k}"))
+            .filter(|id| plan_ids.contains(id)),
+    );
     catalog_ids.extend(wired);
     assert_eq!(plan_ids, catalog_ids);
 }
