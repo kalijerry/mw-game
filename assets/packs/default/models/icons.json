@@ -5807,6 +5807,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:inverter_cabinet",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:ion_cell_krypton",
       "texture": "item/ion_cell_krypton"
     },
@@ -8355,6 +8359,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:power_module_si",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:power_module_sic",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:power_scrap",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:precision_kit",
       "texture": "item/parcel"
     },
@@ -9949,6 +9965,38 @@
     {
       "key": "base:shroom_red",
       "texture": "item/shroom_red"
+    },
+    {
+      "key": "base:sic_boule",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sic_die",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:sic_die_metal",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:sic_epi_wafer",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:sic_kerf",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:sic_module_blank",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:sic_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:sic_wafer",
+      "texture": "item/plate"
     },
     {
       "key": "base:sieve",

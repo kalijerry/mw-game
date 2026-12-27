@@ -1,0 +1,24 @@
+{
+ "group": "power-conversion",
+ "entries": [
+  {"id": "base:rectifier_si", "kind": "block", "fields": {"class": "structure"}, "tier": 3},
+  {"id": "base:rectifier_sic", "kind": "block", "fields": {"class": "structure"}, "tier": 5},
+  {"id": "base:frequency_drive", "kind": "block", "fields": {"class": "structure"}, "tier": 5},
+  {"id": "base:harmonic_filter", "kind": "block", "fields": {"class": "structure"}, "tier": 3},
+  {"id": "base:converter_station_t3", "kind": "block", "fields": {"class": "structure"}, "tier": 3},
+  {"id": "base:converter_station_t5", "kind": "block", "fields": {"class": "structure"}, "tier": 5},
+  {"id": "base:dc_line", "kind": "block", "fields": {"class": "structure"}, "tier": 5},
+  {"id": "base:sic_powder", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:sic_boule", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:sic_wafer", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:sic_kerf", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:sic_epi_wafer", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:sic_die", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:sic_die_metal", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:sic_module_blank", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:power_module_sic", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:power_module_si", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:power_scrap", "kind": "item", "fields": {"class": "material"}},
+  {"id": "base:inverter_cabinet", "kind": "item", "fields": {"class": "material"}}
+ ]
+}

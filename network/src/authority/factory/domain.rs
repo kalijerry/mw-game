@@ -117,6 +117,7 @@ impl FactoryHost {
             .or_else(|| Some(self.plant_page(at)?.encode()))
             .or_else(|| self.power_page(at, &allowed))
             .or_else(|| Some(self.state.storage_card(at)?.encode()))
+            .or_else(|| Some(self.state.line_card(at)?.encode()))
             .or_else(|| Some(self.works_page(at)?.encode()))
             .or_else(|| Some(self.endgame_page(at)?.encode()))
             .or_else(|| {

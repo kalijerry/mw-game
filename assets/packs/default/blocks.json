@@ -10405,6 +10405,26 @@
       },
       "model": "faces"
     },
+    "base:converter_station_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_link_amber_t3",
+        "side": "tech_pearl_machine_link_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:converter_station_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t5",
+        "front": "tech_pearl_machine_link_amber_t5",
+        "side": "tech_pearl_machine_link_amber_t5",
+        "up": "tech_pearl_top_t5"
+      },
+      "model": "faces"
+    },
     "base:conveyor": {
       "faces": {
         "all": "iron_block"
@@ -12674,6 +12694,16 @@
       },
       "model": "faces",
       "rig": "dc_bench"
+    },
+    "base:dc_line": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_link_frost",
+        "side": "tech_hull_port_link_frost",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:dc_rack_neural": {
       "emission": 0.35,
@@ -18600,6 +18630,16 @@
       },
       "model": "faces"
     },
+    "base:frequency_drive": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_teal",
+        "side": "tech_pearl_machine_fan_teal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
     "base:fuel_basin_controller_t6": {
       "emission": 0.35,
       "faces": {
@@ -20746,6 +20786,16 @@
     "base:hardpan": {
       "faces": {
         "all": "dirt"
+      },
+      "model": "faces"
+    },
+    "base:harmonic_filter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_screen_violet",
+        "side": "tech_pearl_machine_screen_violet",
+        "up": "tech_pearl_top"
       },
       "model": "faces"
     },
@@ -29572,6 +29622,26 @@
       "light": {
         "color": "#a68cf4",
         "level": 2
+      },
+      "model": "faces"
+    },
+    "base:rectifier_si": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_battery_amber",
+        "side": "tech_pearl_machine_battery_amber",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:rectifier_sic": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_battery_frost",
+        "side": "tech_pearl_machine_battery_frost",
+        "up": "tech_pearl_top"
       },
       "model": "faces"
     },
