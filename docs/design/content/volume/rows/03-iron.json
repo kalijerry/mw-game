@@ -54,21 +54,21 @@
       "name": "纤维与纺纱",
       "chain": "沤麻或剪毛 → 梳理 → 纺纱 → 并捻",
       "quests": {"step": 5, "process": 6, "line": 3, "plant": 0},
-      "state": "部分",
+      "state": "补齐",
       "issue": 5273
     },
     {
       "name": "织造与染整",
       "chain": "整经 → 织布 → 漂白 → 染色 → 整理",
       "quests": {"step": 5, "process": 7, "line": 3, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5273
     },
     {
       "name": "工业用布",
       "chain": "滤布、传动带、帆布、绝缘带、降落伞布",
       "quests": {"step": 5, "process": 5, "line": 6, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5273
     }
   ]

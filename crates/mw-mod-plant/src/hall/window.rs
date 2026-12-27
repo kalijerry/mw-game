@@ -4,7 +4,7 @@
 //! 耗时用电照旧、出八分之七。
 
 use mw_machine::Recipe;
-use mw_plant_line::TICK_MS;
+use mw_plant_line::{GroupId, TICK_MS};
 use mw_process_window::{Card, Goal, Settings, Trial, Window, UNTUNED};
 use mw_world::BlockPos;
 use mw_yield::Reading;
@@ -16,6 +16,11 @@ use crate::site::PlantSite;
 /// 卡和窗口按“设备型号#配方号”记。
 fn key(spec: &DeviceSpec) -> String {
     format!("{}#{}", spec.model, spec.recipe.id)
+}
+
+/// 这种设备的工艺窗口。
+pub(crate) fn window_of(spec: &DeviceSpec) -> Window {
+    Window::of(&key(spec))
 }
 
 impl Hall {
@@ -41,26 +46,15 @@ impl Hall {
         recipe
     }
 
-    /// 换卡之后让这种工位按新节拍重装，在做的批次退料。
+    /// 换卡之后让这种工位按新节拍干，在做的批次退料。
     fn retune(&mut self, catalog: &Catalog, spec: &DeviceSpec) {
         self.restore_line(catalog);
-        for (&pos, &index) in &self.devices {
-            if catalog
-                .devices
-                .get(index)
-                .is_some_and(|d| key(d) == key(spec))
-            {
-                self.line.remove_device([pos.x, pos.y, pos.z]);
-            }
-        }
-        let devices = std::mem::take(&mut self.devices);
-        let kept = |i: &usize| catalog.devices.get(*i).is_some_and(|d| key(d) != key(spec));
-        self.devices = devices
-            .iter()
-            .filter(|(_, i)| kept(i))
-            .map(|(&p, &i)| (p, i))
-            .collect();
-        self.sync_devices(catalog, devices);
+        let id = GroupId {
+            model: spec.model.clone(),
+            recipe: spec.recipe.id,
+        };
+        let recipe = self.tuned(spec);
+        self.line.retune(&id, &recipe, 0);
     }
 }
 

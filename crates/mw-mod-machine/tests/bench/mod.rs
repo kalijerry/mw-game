@@ -13,6 +13,7 @@ pub fn powered(device: &str, tier: u8) -> (Workshop, BlockPos) {
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
     register_shell_blocks(&mut reg).unwrap();
+    mw_content::whole_machines::register_blocks(&mut reg).unwrap();
     let mut shop = Workshop::new(&reg).unwrap();
     shop.advance(200_000).unwrap();
     let mut world = World::new();

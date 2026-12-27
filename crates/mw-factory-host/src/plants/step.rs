@@ -49,12 +49,14 @@ pub(super) struct Step {
     pub(super) zone: Zone,
 }
 
-/// 粉尘分区：敞开处理金属粉的是 `Dust`，熔炼热压是 `Heat`。
+/// 粉尘分区：敞开处理金属粉的是 `Dust`，熔炼热压是 `Heat`，磨削是 `Finish`。
 #[derive(Clone, Copy)]
 pub(super) enum Zone {
     Plain,
     Dust,
     Heat,
+    /// 精加工：和热源一样，敞开处理粉的工位要离它远。
+    Finish,
 }
 
 /// 按名字查编号；有一个查不到就整行作废。

@@ -23,17 +23,17 @@
  "fluid_recipes": [
   {"key": "mill_bed", "station": "mill_tool", "items": [["iron_plate", 4]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["milled_bed", 1], ["steel_chips", 2]], "time_ms": 8000, "energy": 80},
   {"key": "grind_bed", "station": "surface_grinder", "items": [["milled_bed", 1]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["ground_bed", 1], ["mixed_chips", 1]], "time_ms": 8000, "energy": 80},
-  {"key": "turn_screw", "station": "lathe_t1", "items": [["rod_steel", 2]], "inputs": [], "outputs": [], "item_outputs": [["turned_screw", 1], ["steel_chips", 1]], "time_ms": 6000, "energy": 60},
   {"key": "grind_screw", "station": "surface_grinder", "items": [["turned_screw", 1]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["lead_screw", 1], ["mixed_chips", 1]], "time_ms": 8000, "energy": 80},
   {"key": "grind_gauge", "station": "surface_grinder", "items": [["plate_steel", 2]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["gauge_block", 4], ["mixed_chips", 1]], "time_ms": 10000, "energy": 100},
-  {"key": "turn_sleeve", "station": "lathe_t1", "items": [["copper_ingot", 2]], "inputs": [], "outputs": [], "item_outputs": [["sleeve_blank", 4], ["copper_chips", 1]], "time_ms": 4000, "energy": 40},
   {"key": "drill_sleeve", "station": "drill_tool", "items": [["sleeve_blank", 4]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["sleeve_bearing", 4], ["copper_chips", 1]], "time_ms": 4000, "energy": 40},
-  {"key": "turn_ring", "station": "lathe_t1", "items": [["rod_steel", 2]], "inputs": [], "outputs": [], "item_outputs": [["bearing_ring", 8], ["steel_chips", 1]], "time_ms": 6000, "energy": 60},
   {"key": "finish_ball_bearing", "station": "surface_grinder", "items": [["bearing_ring", 8], ["grinding_ball", 2]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["ball_bearing", 8]], "time_ms": 10000, "energy": 100},
   {"key": "drill_flange", "station": "drill_tool", "items": [["plate_steel", 4]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["standard_flange", 4], ["steel_chips", 1]], "time_ms": 4000, "energy": 40},
   {"key": "mill_keyway", "station": "mill_tool", "items": [["rod_steel", 4], ["gauge_block", 1]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["standard_shaft", 4], ["steel_chips", 1]], "time_ms": 8000, "energy": 80},
   {"key": "grind_rotor", "station": "surface_grinder", "items": [["rotor_blank", 1]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["rotor_ground", 1], ["mixed_chips", 1]], "time_ms": 4000, "energy": 40},
   {"key": "make_coolant", "station": "chem_controller", "items": [["lye", 1]], "inputs": [["water", 4000]], "outputs": [["cutting_coolant", 4000]], "time_ms": 4000, "energy": 40},
-  {"key": "filter_coolant", "station": "chem_controller", "items": [["filter_cloth", 1]], "inputs": [["dirty_coolant", 4000]], "outputs": [["cutting_coolant", 4000]], "time_ms": 6000, "energy": 60}
+  {"key": "filter_coolant", "station": "chem_controller", "items": [["filter_cloth", 1]], "inputs": [["dirty_coolant", 4000]], "outputs": [["cutting_coolant", 4000]], "time_ms": 6000, "energy": 60},
+  {"key": "grind_piston", "station": "surface_grinder", "items": [["piston_blank", 4]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["ground_piston", 4], ["mixed_chips", 1]], "time_ms": 8000, "energy": 80},
+  {"key": "bore_liner", "station": "drill_tool", "items": [["pipe", 4]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["cylinder_liner", 4], ["steel_chips", 1]], "time_ms": 8000, "energy": 80},
+  {"key": "grind_limit_gauge", "station": "surface_grinder", "items": [["gauge_block", 2], ["rod_steel", 1]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["limit_gauge", 2], ["mixed_chips", 1]], "time_ms": 10000, "energy": 100}
  ]
 }

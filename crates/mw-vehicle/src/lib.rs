@@ -39,6 +39,7 @@ mod grazing_sat;
 mod grid;
 mod hydro;
 mod hydro_geom;
+mod lightweight;
 mod mass_cache;
 mod memory;
 mod propulsion;
@@ -68,6 +69,7 @@ pub use deck::{DeckContactReport, RingDeck};
 pub use drive::Controls;
 pub use grid::{Grid, Mass};
 pub use hydro::HydroStatus;
+pub use lightweight::{draw_factor, LEAST_DRAW, STEEL_MASS};
 pub use mass_cache::{self_inertia_factor, CargoMassDelta, MassCache, RECOMPUTE_AFTER_EDITS};
 pub use memory::{BreachedHold, Memory};
 pub use propulsion::{

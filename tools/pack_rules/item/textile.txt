@@ -8,3 +8,4 @@ bleached_cloth | cloth snow
 filter_cloth | sheet glass
 insulating_tape | ring coal
 drive_belt | ring bark
+twill_cloth | cloth coal
