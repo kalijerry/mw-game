@@ -96,21 +96,21 @@
       "name": "闭环生保",
       "chain": "供氧 → 除碳 → 水回收 → 种植舱 → 应急储备",
       "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5271
     },
     {
       "name": "就地取材",
       "chain": "当地矿石和冰 → 建材、燃料、金属 → 自扩建",
       "quests": {"step": 4, "process": 7, "line": 5, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5271
     },
     {
       "name": "供应线与分工",
       "chain": "补给窗口 → 往返配载 → 前哨专精 → 前哨互供",
       "quests": {"step": 4, "process": 4, "line": 9, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5271
     },
     {
