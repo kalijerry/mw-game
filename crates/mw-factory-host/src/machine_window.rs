@@ -157,6 +157,14 @@ pub const NO_TIDE_IDLE: u8 = 40;
 pub const NO_WASTE_IDLE: u8 = 41;
 /// 危险工序旁边挤着别的机器。
 pub const CROWDED_IDLE: u8 = 42;
+/// 流体管有一端没接机器或储罐，或两端接到了同一台。
+pub const PIPE_OPEN_IDLE: u8 = 43;
+/// 流体管的一端同时贴着两台以上机器或储罐。
+pub const PIPE_CROWDED_IDLE: u8 = 44;
+/// 流体管分了岔。
+pub const PIPE_BRANCH_IDLE: u8 = 45;
+/// 流体管首尾成环，或管上的箭头方向打架。
+pub const PIPE_LOOP_IDLE: u8 = 46;
 
 #[cfg(test)]
 mod wait_tests;

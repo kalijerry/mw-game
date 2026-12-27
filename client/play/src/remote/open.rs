@@ -99,6 +99,31 @@ impl VoxelGame {
         }
     }
 
+    /// 是不是流体管：接不成线时服务端有话说，所以准星和空手右键都要问。
+    pub(crate) fn fluid_pipe_here(&self, id: mw_world::BlockId) -> bool {
+        let def = self.registry.def(id);
+        def.is_some_and(|d| d.name.starts_with("base:fluid_pipe"))
+    }
+
+    /// 空手右键流体管也问一次窗口。`aimed` 是这一帧右键指着的格子：流体管不是可使用方块，
+    /// 空手右键它不会生成 `UseAction`。拿着东西时不问：方块是接着铺管，面件是往上装。
+    pub(crate) fn pick_pipe_fault(
+        &self,
+        aimed: Option<mw_player::CellVec>,
+        survival: Option<&crate::Survival<'_>>,
+        ask: &mut WindowAsk,
+    ) {
+        let Some(c) = aimed else {
+            return;
+        };
+        let at = BlockPos::new(c.x, c.y, c.z);
+        let empty = survival.is_some_and(|s| s.inv.inv.get(s.inv.selected).is_none());
+        let pipe = self.block(at).is_some_and(|id| self.fluid_pipe_here(id));
+        if ask.is_empty() && empty && pipe {
+            ask.opened = Some(at);
+        }
+    }
+
     /// 这一格右键是直接拨动而不是开窗，即使服务端说得出它的读数：目前只有创造电源。
     pub fn switches_on_use(&self, at: BlockPos) -> bool {
         let source = self.registry.lookup("base:creative_source");
