@@ -52,6 +52,7 @@ mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
 mod station_recipes;
+mod tool_part_recipes;
 mod tool_recipes;
 mod workbench;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
@@ -169,7 +170,7 @@ pub fn append_shard_items(
             if let Some(food) = dish_food(key) {
                 item["food"] = food;
             }
-            armor_part_recipes::frame_item(key, item)
+            tool_part_recipes::frame_item(key, armor_part_recipes::frame_item(key, item))
         })
         .collect();
     report.items_added = items.len();
@@ -265,6 +266,7 @@ pub fn append_shard_items(
     recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
     recipes.extend(armor_part_recipes::armor_part_recipes(&all_known));
+    recipes.extend(tool_part_recipes::tool_part_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

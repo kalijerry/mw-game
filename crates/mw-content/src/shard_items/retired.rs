@@ -40,17 +40,30 @@ const LOGISTICS: &[&str] = &[
     "vault_upgrade_t6",
 ];
 
+/// 模块工具里和铸造台重复的样板、铸模，以及没有来源和去处的碎片。
+const TOOLING: &[&str] = &[
+    "pattern_mattock",
+    "pattern_cleaver",
+    "mold_mattock",
+    "mold_cleaver",
+    "tool_shard",
+];
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
-    CROPS
-        .iter()
-        .map(|crop| format!("crop_{crop}"))
-        .chain(OTHERS.iter().chain(LOGISTICS).map(|key| (*key).to_owned()))
+    CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
+        OTHERS
+            .iter()
+            .chain(LOGISTICS)
+            .chain(TOOLING)
+            .map(|key| (*key).to_owned()),
+    )
 }
 
 pub(super) fn is_retired(key: &str) -> bool {
     OTHERS.contains(&key)
         || LOGISTICS.contains(&key)
+        || TOOLING.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

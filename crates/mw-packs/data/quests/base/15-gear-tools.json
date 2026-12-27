@@ -1,0 +1,696 @@
+{
+  "chapters": [
+    {
+      "id": "base:tooling",
+      "title": {
+        "zh": "模块工具",
+        "en": "Modular tools"
+      },
+      "group": {
+        "zh": "底座",
+        "en": "Base"
+      },
+      "icon": "tool_mattock",
+      "order": 22
+    }
+  ],
+  "quests": [
+    {
+      "id": "base:tool_q_mattock",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "鹤嘴锄胚",
+        "en": "Mattock frame"
+      },
+      "desc": {
+        "zh": "斧和铲合成一把：泥土、沙、木头都归它。胚上装了刃部才能用。",
+        "en": "Axe and shovel in one, for soil, sand and wood. Useless until a blade is fitted."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "tool_mattock",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_wood",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "木刃",
+        "en": "Wood blade"
+      },
+      "desc": {
+        "zh": "第一块刃部，先体验组装：拿刃点胚。",
+        "en": "The first blade: click it onto the frame."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "base:tool_q_mattock"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "blade_mattock_wood",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_flint",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "燧石刃",
+        "en": "Flint blade"
+      },
+      "desc": {
+        "zh": "挖得快、坏得快，开荒一次性用。",
+        "en": "Fast and fragile, for a quick clearing job."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "base:tool_q_wood"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "blade_mattock_flint",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_bone",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "骨刃",
+        "en": "Bone blade"
+      },
+      "desc": {
+        "zh": "比燧石耐用，稍慢。",
+        "en": "Sturdier than flint, a little slower."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "base:tool_q_wood"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "blade_mattock_bone",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_bronze",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "青铜刃",
+        "en": "Bronze blade"
+      },
+      "desc": {
+        "zh": "进二级采集，能开更硬的方块。",
+        "en": "Tier two: harder blocks open up."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "base:tool_q_flint",
+        "base:tool_q_bone"
+      ],
+      "need": 1,
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "blade_mattock_bronze",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_iron",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "铁刃",
+        "en": "Iron blade"
+      },
+      "desc": {
+        "zh": "三级采集，日常主力。",
+        "en": "Tier three, the everyday blade."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "base:tool_q_bronze"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "blade_mattock_iron",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_steel",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "钢刃",
+        "en": "Steel blade"
+      },
+      "desc": {
+        "zh": "比铁快一截，耐久也高。",
+        "en": "Quicker and longer-lived than iron."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "base:tool_q_iron"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "blade_mattock_steel",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_nickel",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "镍钢刃",
+        "en": "Nickel-steel blade"
+      },
+      "desc": {
+        "zh": "比钢慢一点，经用得多。大规模平地选它。",
+        "en": "A bit slower than steel but lasts much longer. For large levelling jobs."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "base:tool_q_iron"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "blade_mattock_nickel_steel",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_titanium",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "钛刃",
+        "en": "Titanium blade"
+      },
+      "desc": {
+        "zh": "最快的刃。",
+        "en": "The fastest blade."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "base:tool_q_steel"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "blade_mattock_titanium",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_tungsten",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "钨刃",
+        "en": "Tungsten blade"
+      },
+      "desc": {
+        "zh": "最耐久的刃，比钛慢。要快选钛，要省事选钨。",
+        "en": "The longest-lived blade, slower than titanium. Speed or fewer swaps."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "base:tool_q_nickel"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "blade_mattock_tungsten",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_bind",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "扣件箍柄",
+        "en": "Binding"
+      },
+      "desc": {
+        "zh": "扣件当箍件装上工具，只加耐久；刃越好越值得配好扣件。",
+        "en": "A fastener binds the tool and adds durability only. Worth more on good blades."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "base:tool_q_mattock"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "fastener_plain",
+            "fastener_bronze"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_bind_hard",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "硬扣件",
+        "en": "Hard binding"
+      },
+      "desc": {
+        "zh": "钢或钛扣件给长期使用的主力工具。",
+        "en": "Steel or titanium binding for the tool you keep."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "base:tool_q_bind",
+        "base:tool_q_steel"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "fastener_steel",
+            "fastener_titanium"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_cleaver",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "重劈刀胚",
+        "en": "Cleaver frame"
+      },
+      "desc": {
+        "zh": "近战武器胚，伤害由刃部决定。",
+        "en": "A melee frame; the blade sets the damage."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "tool_cleaver",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_c_early",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "开荒劈刀",
+        "en": "Early cleaver"
+      },
+      "desc": {
+        "zh": "燧石或青铜刃，先有个防身的。",
+        "en": "Flint or bronze edge for early defence."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "base:tool_q_cleaver"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "blade_cleaver_flint",
+            "blade_cleaver_bronze",
+            "blade_cleaver_bone",
+            "blade_cleaver_wood"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_c_iron",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "铁劈刀",
+        "en": "Iron cleaver"
+      },
+      "desc": {
+        "zh": "下矿前换上。",
+        "en": "Fit it before going underground."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "base:tool_q_c_early"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "blade_cleaver_iron",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_c_hard",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "重刃",
+        "en": "Heavy edge"
+      },
+      "desc": {
+        "zh": "钢、镍钢、钛、钨任选：伤害和耐久各有高低。",
+        "en": "Steel, nickel steel, titanium or tungsten: damage against durability."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "base:tool_q_c_iron"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "blade_cleaver_steel",
+            "blade_cleaver_nickel_steel",
+            "blade_cleaver_titanium",
+            "blade_cleaver_tungsten"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_spares",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "备刃",
+        "en": "Spare blades"
+      },
+      "desc": {
+        "zh": "刃部装上后不拆，远行带两套工具胚和备刃。",
+        "en": "Blades stay on. Carry a second frame and blade on long trips."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "base:tool_q_c_iron"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "blade_mattock_wood",
+            "blade_mattock_flint",
+            "blade_mattock_bone",
+            "blade_mattock_bronze",
+            "blade_mattock_iron",
+            "blade_mattock_steel",
+            "blade_mattock_nickel_steel",
+            "blade_mattock_titanium",
+            "blade_mattock_tungsten"
+          ],
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_frames",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "备胚",
+        "en": "Spare frames"
+      },
+      "desc": {
+        "zh": "胚很便宜，多做几把轮换。",
+        "en": "Frames are cheap; keep a few in rotation."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "requires": [
+        "base:tool_q_c_iron"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "tool_mattock",
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_armory",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "队伍工具架",
+        "en": "Crew toolkit"
+      },
+      "desc": {
+        "zh": "交一批铁以上的鹤嘴锄刃给队里。",
+        "en": "Deliver a stock of iron-or-better mattock blades for the crew."
+      },
+      "pos": [
+        7,
+        0
+      ],
+      "requires": [
+        "base:tool_q_titanium",
+        "base:tool_q_tungsten"
+      ],
+      "need": 1,
+      "tasks": [
+        {
+          "type": "submit",
+          "item": [
+            "blade_mattock_iron",
+            "blade_mattock_steel",
+            "blade_mattock_nickel_steel",
+            "blade_mattock_titanium",
+            "blade_mattock_tungsten"
+          ],
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        }
+      ]
+    },
+    {
+      "id": "base:tool_q_guard",
+      "chapter": "base:tooling",
+      "title": {
+        "zh": "护卫装备",
+        "en": "Guard arms"
+      },
+      "desc": {
+        "zh": "交一批劈刀刃给守卫队。",
+        "en": "Deliver cleaver blades for the guard crew."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "base:tool_q_c_hard"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": [
+            "blade_cleaver_iron",
+            "blade_cleaver_steel",
+            "blade_cleaver_nickel_steel",
+            "blade_cleaver_titanium",
+            "blade_cleaver_tungsten"
+          ],
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 40
+        }
+      ]
+    }
+  ]
+}

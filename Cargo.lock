@@ -1426,6 +1426,7 @@ name = "mw-mainline"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+ "mw-gear",
  "serde",
  "serde_json",
 ]
@@ -1536,6 +1537,7 @@ version = "0.2.0"
 dependencies = [
  "mw-behavior",
  "mw-combat",
+ "mw-gear",
  "mw-runtime",
 ]
 
