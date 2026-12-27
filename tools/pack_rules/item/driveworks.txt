@@ -3,3 +3,5 @@ forging_die|housing_cast|housing_faced|housing_machined | plate steel
 forging_steel|shaft_tempered|guide_rail|coupling | rod steel
 forging_flash | lump slate
 gear_blank|gear_carburized|gear_ground|gear_tempered|gear_hobbed|gearbox|brake | ring steel
+welded_case|flawed_case | plate steel
+gearset_matched|drive_blank|drive_prime|drive_t5_prime | ring steel

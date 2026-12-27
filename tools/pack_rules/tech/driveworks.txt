@@ -1,1 +1,2 @@
 forge_furnace|die_press|heat_treat | hull machine press steel
+case_welder|run_in_bench | hull machine press steel
