@@ -48,7 +48,15 @@ const MACHINES: [Entry; 19] = [
         &[("plate_titanium", 3), ("linkage", 1)],
     ),
     ("helium_refrigerator_t6", "氦制冷机", &parts_t6(24, 12, 4)),
-    ("sc_magnet", "超导磁体", &parts_t6(16, 4, 2)),
+    (
+        "sc_magnet",
+        "超导磁体",
+        &[
+            ("hts_tape_high", 16),
+            ("plate_titanium", 8),
+            ("control_board_t6", 2),
+        ],
+    ),
 ];
 
 const fn station(plates: u32, gears: u32, boards: u32) -> [(&'static str, u32); 3] {

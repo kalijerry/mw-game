@@ -3,8 +3,12 @@
 //! 清单在 `network/src/authority/block_table/walk_shapes.txt` 与 `walk_links.txt`
 //! （权威端不读资源包）。改了默认资源包或代码里的外形后，用
 //! `MW_WRITE_SHAPES=1 cargo test --test walk_shapes` 重写。
+//!
+//! `walk_links.txt` 不随内容 PR 提交、每天重新生成，所以只核对两边都有的条目，
+//! 缺的和多的只提示；`walk_shapes.txt` 仍要逐行一致。
 #![cfg(feature = "factory")]
 mod kit;
+mod walk_list_compare;
 use kit::pack_models;
 use mw_play::{PackConfig, VoxelGame};
 use mw_stream::StreamConfig;
@@ -250,7 +254,7 @@ fn partial_blocks_collide_where_they_are_drawn_and_the_server_agrees() {
         .flatten()
         .collect::<String>();
     check_file(LIST, &shapes_text);
-    check_file(LINKS, &links_text);
+    walk_list_compare::check(LINKS, &links_text);
 
     // 用两份清单重建出来的注册表，在孤立、六面同类、相邻石头/栅栏门/机器时均须与客户端一致。
     let rebuilt = rebuild_from_lists(reg, &shapes_text, &links_text);

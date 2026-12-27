@@ -1,0 +1,274 @@
+{
+ "chapters": [
+  {
+   "id": "machine:power_restart",
+   "title": {
+    "zh": "黑启动",
+    "en": "Black start"
+   },
+   "group": {
+    "zh": "电力",
+    "en": "Power"
+   },
+   "icon": "zone_breaker",
+   "order": 139
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:restart_build",
+   "chapter": "machine:power_restart",
+   "title": {
+    "zh": "造分区开关",
+    "en": "Build a zone breaker"
+   },
+   "desc": {
+    "zh": "缺电持续几秒，分区开关会把整张网跳开，设备不会坏。先造一个。",
+    "en": "A lasting shortage opens every zone breaker on the grid."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "zone_breaker",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t2",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:restart_place",
+   "chapter": "machine:power_restart",
+   "title": {
+    "zh": "装到支路口",
+    "en": "One at each branch"
+   },
+   "desc": {
+    "zh": "装在每片负荷的进线上。右键开合，合着的才参与跳闸。",
+    "en": "Put it where a branch leaves the main line."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "zone_breaker"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:restart_build"
+   ]
+  },
+  {
+   "id": "machine:restart_zones",
+   "chapter": "machine:power_restart",
+   "title": {
+    "zh": "四个区",
+    "en": "Four zones"
+   },
+   "desc": {
+    "zh": "把厂分成几片，每片一个开关。交四个。",
+    "en": "Split the plant into zones; ship four breakers."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "zone_breaker",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:restart_place"
+   ]
+  },
+  {
+   "id": "machine:restart_meter",
+   "chapter": "machine:power_restart",
+   "title": {
+    "zh": "看得见缺口",
+    "en": "See the gap"
+   },
+   "desc": {
+    "zh": "计量表告诉你缺多少电。跳过一次闸就知道哪片太大。",
+    "en": "A meter shows how much power is missing."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "grid_meter"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t2",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:restart_zones"
+   ]
+  },
+  {
+   "id": "machine:restart_source",
+   "chapter": "machine:power_restart",
+   "title": {
+    "zh": "起步电源",
+    "en": "First source"
+   },
+   "desc": {
+    "zh": "全黑以后先让一台烧得着的发电机带电，再一区一区合。",
+    "en": "After a blackout, light one fuel generator first."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "generator_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:restart_meter"
+   ]
+  },
+  {
+   "id": "machine:restart_store",
+   "chapter": "machine:power_restart",
+   "title": {
+    "zh": "备一柜电",
+    "en": "Keep a reserve"
+   },
+   "desc": {
+    "zh": "储能柜能顶住刚合闸的缺口，让合闸次序宽松一些。",
+    "en": "Storage covers a short gap while you close zones."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "battery_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 48
+    }
+   ],
+   "requires": [
+    "machine:restart_source"
+   ]
+  },
+  {
+   "id": "machine:restart_isolate",
+   "chapter": "machine:power_restart",
+   "title": {
+    "zh": "检修段",
+    "en": "A section for repairs"
+   },
+   "desc": {
+    "zh": "线路开关只管手动切分，缺电时不会自己跳。改线时用它。",
+    "en": "A line switch only opens by hand."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "grid_switch"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t2",
+     "count": 48
+    }
+   ],
+   "requires": [
+    "machine:restart_store"
+   ]
+  },
+  {
+   "id": "machine:restart_oneway",
+   "chapter": "machine:power_restart",
+   "title": {
+    "zh": "备用网不倒灌",
+    "en": "Keep the reserve"
+   },
+   "desc": {
+    "zh": "单向阀让备用段只出不进，主网缺电时不把它拖垮。",
+    "en": "A diode keeps the reserve from being drained."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "grid_diode"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 48
+    }
+   ],
+   "requires": [
+    "machine:restart_isolate"
+   ]
+  }
+ ]
+}

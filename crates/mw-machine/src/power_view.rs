@@ -102,7 +102,7 @@ impl PowerBlocks {
             _ if available > 0 && (kind.fuel.is_none() || fuel > 0) => None,
             Some(FreeModel::Flow { .. } | FreeModel::Race) => Some(SourceStall::NoFlow),
             Some(FreeModel::Heat { .. }) => Some(SourceStall::NoHeat),
-            Some(FreeModel::Recover) => Some(SourceStall::NoWaste),
+            Some(FreeModel::Recover | FreeModel::Hrsg { .. }) => Some(SourceStall::NoWaste),
             Some(FreeModel::Tide { .. }) => Some(SourceStall::NoTide),
             Some(f) if f.uses_sky() && self.covered(pos) => Some(SourceStall::Covered),
             Some(FreeModel::Harness) => Some(SourceStall::NoAnimal),
