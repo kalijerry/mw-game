@@ -26,6 +26,4 @@ machine:first_lye
 machine:salt_cell
 machine:hydrogen_supply
 # 魔法
-magic:route_batch
-magic:route_catalyst
 magic:route_stainless
