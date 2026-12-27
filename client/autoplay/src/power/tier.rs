@@ -1,5 +1,9 @@
 //! 按工位档位匹配电缆、变压器与发电机物品键。
 
+use crate::know::{How, Way};
+use mw_items::{ItemRegistry, Kind, RecipeRegistry};
+use std::collections::BTreeMap;
+
 /// 从工位名解析档位（如 `crusher_t3` -> `3`，`electrolyzer_t4` -> `4`，无后缀返回 `1`）。
 pub(crate) fn station_tier(name: &str) -> u8 {
     let key = crate::rigs::strip_ns(name);
@@ -48,6 +52,48 @@ pub(crate) fn generator_for_tier(tier: u8) -> &'static str {
     }
 }
 
+/// 按配方功率改挑机器档位。机器端口最多送本档额定功率（10×3^档），配方要得更多时
+/// 低档机器永远停在“接口功率不足”，要换能带动它的最低一档。没有那一档的物品就不动。
+pub(crate) fn lift_stations(
+    items: &ItemRegistry,
+    recipes: &RecipeRegistry,
+    ways: &mut BTreeMap<String, Vec<Way>>,
+) {
+    let need: BTreeMap<&str, u64> = recipes
+        .all()
+        .iter()
+        .filter_map(|r| match r.kind {
+            Kind::Process {
+                time_ms, energy, ..
+            } if time_ms > 0 => Some((
+                r.id.as_str(),
+                (u64::from(energy) * 1000).div_ceil(u64::from(time_ms)),
+            )),
+            _ => None,
+        })
+        .collect();
+    for way in ways.values_mut().flatten() {
+        if let How::Machine(station, id) = &mut way.how {
+            if let Some(higher) = need.get(id.as_str()).and_then(|p| lifted(station, *p)) {
+                if items.id(&higher).is_some() {
+                    *station = higher;
+                }
+            }
+        }
+    }
+}
+
+/// 带得动 `power` 的更高一档工位名；本档就够或七档也不够为 `None`。
+fn lifted(station: &str, power: u64) -> Option<String> {
+    let tier = station_tier(station);
+    let base = station
+        .rsplit_once("_t")
+        .filter(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        .map_or(station, |(base, _)| base);
+    let fit = (tier..=7).find(|t| power <= 10 * 3u64.pow(u32::from(*t)))?;
+    (fit > tier).then(|| format!("{base}_t{fit}"))
+}
+
 /// 从机器旁往外接电的元件序列。变压器只连相邻两档，3 档及以上从 `generator_t2`
 /// 起一档一台往上升：本档电缆、本档变压器、低一档电缆……直到二档电缆和发电机。
 ///
@@ -67,6 +113,17 @@ pub(crate) fn wire_line_for(station: &str) -> Vec<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lifts_a_recipe_the_low_tier_port_cannot_feed() {
+        assert_eq!(lifted("assembler", 30), None);
+        assert_eq!(lifted("assembler", 40).as_deref(), Some("assembler_t2"));
+        assert_eq!(lifted("electrolyzer_t3", 80), None);
+        assert_eq!(
+            lifted("foundry_controller_t3", 400).as_deref(),
+            Some("foundry_controller_t4")
+        );
+    }
 
     #[test]
     fn resolves_tiered_cable_transformer_and_generator() {

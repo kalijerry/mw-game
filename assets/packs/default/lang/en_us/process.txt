@@ -1,0 +1,6 @@
+ui.site.row.proc_link = Data line: {v}
+ui.site.row.proc_unlinked = Tools of this kind not connected: {v}
+ui.site.value.proc_no_library = No process library in this hall, cards cannot be fixed
+ui.site.value.proc_linked = Connected to the process library
+ui.site.value.piece_unlinked = Not connected to a process library, running without a card
+ui.site.row.piece_data = Process card: {v}

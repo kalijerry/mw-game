@@ -4235,6 +4235,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:drill_g1",
+      "texture": "item/drill_g1"
+    },
+    {
+      "key": "base:drill_g2",
+      "texture": "item/drill_g2"
+    },
+    {
       "key": "base:drive_belt",
       "texture": "item/parcel"
     },
@@ -5433,6 +5441,14 @@
     {
       "key": "base:grid_scanner",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:grinder_g1",
+      "texture": "item/grinder_g1"
+    },
+    {
+      "key": "base:grinder_g2",
+      "texture": "item/grinder_g2"
     },
     {
       "key": "base:grinding_ball",
@@ -6869,6 +6885,14 @@
     {
       "key": "base:milk",
       "texture": "item/milk"
+    },
+    {
+      "key": "base:mill_g1",
+      "texture": "item/mill_g1"
+    },
+    {
+      "key": "base:mill_g2",
+      "texture": "item/mill_g2"
     },
     {
       "key": "base:milled_bed",

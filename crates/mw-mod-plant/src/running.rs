@@ -36,8 +36,10 @@ impl PlantSite {
             return false;
         };
         let mut groups = hall.line.groups();
-        let own = groups.find(|(id, _)| id.model == spec.model && id.recipe == spec.recipe.id);
-        let ahead = || hall.devices.range(..pos).filter(|(_, i)| *i == index);
+        let group = hall.placed.get(&pos);
+        let own = groups.find(|(id, _)| id.model == spec.model && Some(&id.recipe) == group);
+        let same = |(p, i): &(&BlockPos, &usize)| *i == index && hall.placed.get(*p) == group;
+        let ahead = || hall.devices.range(..pos).filter(same);
         own.is_some_and(|(_, group)| group.busy() > ahead().count() as u64)
     }
 
@@ -83,7 +85,13 @@ impl PlantSite {
             None => rig.lacking.get(&pos).cloned().unwrap_or_default(),
         };
         let busy = rig.stations.keys().filter(|&&p| self.runs(hall, p)).count();
+        let windowed = hall
+            .devices
+            .get(&pos)
+            .and_then(spec)
+            .is_some_and(|d| d.window);
         Some(PieceView {
+            unlinked: windowed && !hall.linked.contains(&pos),
             terminal,
             module,
             running: self.device_running(pos)?,
