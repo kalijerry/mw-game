@@ -20,7 +20,8 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("furnace", "tin_ore", 1, "ingot_tin", 4000),
     ("furnace", "zinc_ore", 1, "ingot_zinc", 4000),
     ("furnace", "nickel_ore", 1, "ingot_nickel", 4000),
-    ("furnace_t2", "ore_tungsten", 1, "ingot_tungsten", 8000),
+    // 钨不直接出锭：先碎成精矿，再经化工浸出、氢还原和烧结（`shell_chem.json`）。
+    ("crusher", "ore_tungsten", 1, "tungsten_concentrate", 4000),
     ("separator_t5", "ore_iridium", 1, "mat_iridium", 8000),
     ("furnace_t2", "slag", 1, "ingot_lead", 4000),
     // 单机铝线的焙烧：铝酸钠浆烧成氧化铝（前接溶出，后接电解）。

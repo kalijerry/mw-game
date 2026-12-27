@@ -39,6 +39,21 @@ fn cell(n: &[Coord]) -> Option<BlockPos> {
 }
 
 impl<'a> Flow<'a> {
+    /// 里面记的每个位置都照 `moved` 换掉。
+    pub(crate) fn shift(&mut self, moved: impl Fn(BlockPos) -> BlockPos) {
+        for (from, to) in &mut self.arrows {
+            (*from, *to) = (moved(*from), moved(*to));
+        }
+        let supplies = self.goods.iter_mut().chain(&mut self.fluids);
+        supplies.for_each(|s| s.0 = moved(s.0));
+        self.routes.iter_mut().for_each(|r| r.0 = moved(r.0));
+        for at in self.machines.iter_mut().chain(&mut self.terminals) {
+            *at = moved(*at);
+        }
+        self.product = self.product.map(&moved);
+        self.pad = self.pad.map(&moved);
+    }
+
     /// 收下一行；不归这里管的返回 `false`。
     pub(crate) fn take(&mut self, line: &'a str) -> Result<bool, String> {
         let bad = || format!("看不懂的一行：{line}");
