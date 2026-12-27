@@ -123,7 +123,8 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `gate:segment_hoisted`、`gate:segment_checked`、`gate:trial`、`gate:calibrated`、`gate:ignited`、`gate:voyage`：跃迁门每吊上一段、每验收过一段、每次试点火成功、十二扇区校准完、点亮、每趟远航回港各记一次。
 - `works:order_done`：统筹台做完一张玩家下的总单记一次；自动补的备货和供料单不算。
 - `works:bottleneck`：一张总单里最慢的半成品断货、统筹台开始替它备货时记一次，每张单至多一次。
-- `supply:landed`：一颗物料胶囊送到拆包器记一次。以上几样归全服，在线的每支队伍各记一份。
+- `supply:landed`：一颗物料胶囊送到拆包器记一次。
+- `hot_line:shot`、`hot_line:thick`、`hot_line:long`：重核靶站打完一块靶、打完一块冷却足够的厚靶、打满 72 秒各记一次；`hot_line:split`、`hot_line:latched`、`hot_line:fixed`：分离、锁存放行、稳定化各做完一批记一次。以上几样归全服，在线的每支队伍各记一份。
 - `magic:rite_grow`、`magic:rite_calm`、`magic:rite_wet`、`magic:rite_refill`、`magic:rite_harvest`、`magic:rite_tempo`、`magic:rite_echo`：环境祭台成功施一次对应仪式记一次，记给按按钮的人的队伍。`rite_wet` 是引水仪式。
 - `gear:install/<名>`：把部件装进重劈刀胚、鹤嘴锄胚或穿着的护甲胚记一次。名是类别 `mattock_blade`、`cleaver_blade`、`plate`、`lining`、`fastener`、`mod`，或部件物品名（如 `armor_mod_step`）。拿回早先装好的不算。
 - `village:traded`：和村民成交一次记一次。只算某一张货单时用 `village:traded/<货单标识>`，标识见 `crates/mw-village/data/offers.json`。
@@ -137,6 +138,8 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `vehicle:hauled`：在地面站台装车、开出 128 格以外卸到另一个站台的件数。送到过某处的货再从那一带装走不算。
 - `rail:hauled`：列车在相隔至少 128 格的两站之间卸下的货，件数，流体每 100 毫升算一件。只算一种时用 `rail:hauled/<物品键或流体键>`。
 - `rail:trip/steam`、`rail:trip/diesel`、`rail:trip/electric`：这种机车拉的列车在远站卸空记一趟。铁路的几样归全服，在线的每支队伍各记一份。
+- `rail:on_time`：设了发车间隔的线路，起点站相邻两次发车正好差一班。间隔不超过 120 秒另记 `rail:fast`，连续 5 班另记 `rail:streak`。
+- `rail:full`、`rail:mixed`、`rail:heavy`：起点站满载、混编、8 节以上满载发车。`rail:meet`：列车在路上被别的车挡过之后继续开。`rail:busy`：发车时另有两列车在跑。`rail:express`：优先线路在别的车在跑时发车。以上都只记两站相隔至少 128 格的线路。
 - `farm:breed`、`farm:synth`：温室里杂交出、合成出一粒种子记一次。
 - `farm:seed_bank`：把种子存进温室种子库记一次（按放入次数，不按粒数）。
 - `farm:gh_module`：给温室装上一个模块记一次，拆了再装也算。

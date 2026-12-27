@@ -10,6 +10,7 @@
 mod alloc;
 mod client;
 mod components;
+pub mod convert;
 mod forest;
 mod grid;
 mod mesh;

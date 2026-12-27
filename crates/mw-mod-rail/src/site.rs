@@ -165,6 +165,16 @@ impl RailSite {
         self.railway.set_slot(key(station), slot)
     }
 
+    /// 设这座车站是否装满才发车。
+    pub fn set_wait_full(&mut self, station: BlockPos, on: bool) -> bool {
+        self.railway.set_wait_full(key(station), on)
+    }
+
+    /// 设这条线是否优先。
+    pub fn set_priority(&mut self, station: BlockPos, on: bool) -> bool {
+        self.railway.set_priority(key(station), on)
+    }
+
     /// 全部车站。
     pub fn stations(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.railway.stations().map(at)

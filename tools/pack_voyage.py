@@ -66,6 +66,26 @@ def reef_tiles():
     return out
 
 
+def outpost_tiles():
+    """The outpost console, sun panel and seven life-support units."""
+    out = {}
+    units = (("console", GLOW, 920), ("solar", STEEL, 921), ("thermal", AMBER, 922), ("scrubber", STEEL, 923),
+             ("electrolyzer", GLOW, 924), ("recycler", GLOW, 925), ("grow_bay", COPPER, 926),
+             ("brine_dryer", AMBER, 927), ("ice_melter", STEEL, 928))
+    for i, (name, ramp, seed) in enumerate(units):
+        img = _plate(STEEL, seed, 0.6)
+        for y in range(3, 10):
+            for x in range(3, 13):
+                if name == "solar":
+                    img.putpixel((x, y), GLOW[1] if x % 3 == 0 or y % 3 == 0 else STEEL[0])
+                else:
+                    img.putpixel((x, y), ramp[2 + (x + y * (i % 3)) % 2])
+        for x in range(3, 4 + i):  # a count of lamps tells the units apart
+            img.putpixel((x, 12), GLOW[4] if x % 2 else AMBER[3])
+        out[f"outpost_{name}"] = img
+    return out
+
+
 def voyage_tiles():
     pad = _plate(STEEL, 901, 0.35)
     for i in range(2, TILE - 2):  # hazard marks along the diagonals
@@ -109,7 +129,7 @@ def voyage_tiles():
         reef.putpixel((x, 2), COPPER[4])
         reef.putpixel((x, 10), GLOW[4])
     return {"voyage_console_near": near, "voyage_console_deep": deep, "voyage_console_reef": reef,
-            **reef_tiles(),
+            **reef_tiles(), **outpost_tiles(),
             "voyage_pad": pad, "voyage_console": console, "voyage_tank": tank, "voyage_hull": hull,
             "voyage_nose": nose, "voyage_beacon": beacon, **freight_tiles()}
 

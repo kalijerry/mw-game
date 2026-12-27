@@ -55,6 +55,12 @@ impl Ports {
         Self(list.into_iter().map(|(r, p)| (r, p, None)).collect())
     }
 
+    /// 只有一个口、已经接好的一组口，测试用。
+    #[cfg(test)]
+    pub(crate) fn with(role: Role, pos: BlockPos, handle: Weak<RwLock<Machine>>) -> Self {
+        Self(vec![(role, pos, Some(handle))])
+    }
+
     /// 口的位置与角色，按位置排序。
     pub fn list(&self) -> impl Iterator<Item = (Role, BlockPos)> + '_ {
         self.0.iter().map(|(r, p, _)| (*r, *p))

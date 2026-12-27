@@ -3,6 +3,7 @@
 //! discard the layout that makes a local cable edit possible.
 
 use crate::Factory;
+use mw_power::Power;
 use mw_world::BlockPos;
 use std::collections::BTreeSet;
 
@@ -18,6 +19,31 @@ impl Factory {
         let mut base = self.machines.positions();
         base.extend(self.power.positions());
         self.connect_cables(&base);
+    }
+
+    /// Set how much single cables carry right now (a superconducting run that is
+    /// or is not cold). Positions without a cable are ignored. The network is
+    /// rebuilt only when some value differs.
+    pub fn set_cable_capacity(&mut self, cables: impl IntoIterator<Item = (BlockPos, Power)>) {
+        let mut changed = false;
+        for (pos, capacity) in cables {
+            let Some(&kind) = self.cables.wires.at.get(&pos) else {
+                continue;
+            };
+            let kind = crate::CableKind { capacity, ..kind };
+            changed |= self.cables.wires.set(pos, Some(kind));
+        }
+        if changed {
+            self.cables.layout = None;
+            let mut base = self.machines.positions();
+            base.extend(self.power.positions());
+            self.connect_cables(&base);
+        }
+    }
+
+    /// How much the single cable at `pos` carries right now.
+    pub fn cable_capacity(&self, pos: BlockPos) -> Option<Power> {
+        self.cables.wires.at.get(&pos).map(|k| k.capacity)
     }
 
     /// Grid node an extra terminal is attached to in the current network.

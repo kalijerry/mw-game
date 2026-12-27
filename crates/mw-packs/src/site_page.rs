@@ -5,6 +5,8 @@
 
 #[cfg(feature = "magic")]
 mod altar;
+#[cfg(feature = "plant")]
+mod antimatter;
 #[cfg(feature = "husbandry")]
 mod apiary;
 #[cfg(feature = "plant")]
@@ -84,6 +86,8 @@ mod wire;
 mod works;
 
 #[cfg(feature = "plant")]
+pub use antimatter::antimatter_page;
+#[cfg(feature = "plant")]
 pub use bay::bay_page;
 #[cfg(feature = "plant")]
 pub use beamline::beam_page;
@@ -96,7 +100,7 @@ pub use contract::{contract_page, contract_site_page};
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
-pub use endgame::endgame_page;
+pub use endgame::{endgame_page, hot_line_page};
 #[cfg(feature = "plant")]
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]

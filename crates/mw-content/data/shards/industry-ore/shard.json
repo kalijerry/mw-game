@@ -464,7 +464,7 @@
    }
   },
   {
-   "id": "base:jig_t3",
+   "id": "base:jig_t2",
    "kind": "block",
    "tier": 3,
    "fields": {
@@ -472,7 +472,7 @@
    }
   },
   {
-   "id": "base:steam_hammer_t3",
+   "id": "base:steam_hammer_t2",
    "kind": "block",
    "tier": 3,
    "fields": {
@@ -480,7 +480,7 @@
    }
   },
   {
-   "id": "base:roaster_t3",
+   "id": "base:roaster_t2",
    "kind": "block",
    "tier": 3,
    "fields": {

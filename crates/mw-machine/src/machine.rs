@@ -25,6 +25,8 @@ pub enum Block {
     Switched,
     /// 旁边缺它要的控制柜、配电柜一类配套，或配套已经带满；缺哪样问宿主。
     Unserved,
+    /// 这条配方要隔离区，现在旁边挤着别的机器。
+    Crowded,
 }
 
 /// A running batch. Its recipe, mode and reserved outputs are fixed at start, so a
@@ -109,8 +111,15 @@ pub struct Machine {
     pub(crate) flush: std::sync::Arc<std::collections::BTreeMap<u32, u64>>,
     /// 釜里上一批留下的残料是哪条配方的，入档保存。
     pub(crate) residue: Option<u32>,
+    /// 要和别的机器拉开距离才能开工的配方号，由方块种类给定。
+    pub(crate) standoff: std::sync::Arc<std::collections::BTreeSet<u32>>,
+    /// 隔离区里挤着别的机器，见 [`Machine::set_crowded`]；入档保存。
+    pub(crate) crowded: bool,
     /// 见 [`Machine::set_haste`]。
     pub(crate) haste_pct: u32,
+    /// 变流柜省下的耗电千分比。
+    pub(crate) saved_permille: u32,
+    /// 单机电机的提速百分比。
     pub(crate) motor_pct: u32,
     /// 见 [`Machine::set_cold`]。
     pub(crate) cold_permille: u16,
@@ -151,6 +160,8 @@ impl Machine {
             warm_half_ms: 0,
             flush: Default::default(),
             residue: None,
+            standoff: Default::default(),
+            crowded: false,
             world_input: None,
             world_blocked: false,
             controlled: false,
@@ -162,6 +173,7 @@ impl Machine {
             held: false,
             bulk: 1,
             haste_pct: 0,
+            saved_permille: 0,
             motor_pct: 0,
             cold_permille: 1000,
             rack: None,
@@ -217,6 +229,9 @@ impl Machine {
             .ok_or(Block::NoOrder)?;
         if order.recipe.min_tier > self.tier {
             return Err(Block::TierTooLow);
+        }
+        if self.crowded && self.standoff.contains(&order.recipe.id) {
+            return Err(Block::Crowded);
         }
         let free = self.slots.saturating_sub(self.batches.len()) as u64;
         if free == 0 {

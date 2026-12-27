@@ -23,6 +23,9 @@ impl FactoryHost {
         if let Some(view) = state.bay_view(at) {
             return Some(mw_packs::bay_page(&view, |id| state.item_key(id)));
         }
+        if let Some(view) = state.antimatter_trap(at) {
+            return Some(mw_packs::antimatter_page(&view));
+        }
         if let Some(all) = state.beam_view(at) {
             return Some(mw_packs::beam_page(&all));
         }
@@ -68,7 +71,9 @@ impl FactoryHost {
 
     /// `at` 处终局设备的页面。
     pub(super) fn endgame_page(&self, at: BlockPos) -> Option<SitePage> {
-        Some(mw_packs::endgame_page(&self.state.endgame_view(at)?))
+        let hot = self.state.hot_line_view(at);
+        let hot = hot.map(|view| mw_packs::hot_line_page(&view));
+        hot.or_else(|| Some(mw_packs::endgame_page(&self.state.endgame_view(at)?)))
     }
 
     /// `at` 处机器的窗口。引力压机、跃迁门这类自己也是机器的终局设备附上专用页面，
