@@ -17,7 +17,7 @@ impl PlayerInv {
         let mut stats = ArmorStats::default();
         for (slot, stack) in self.armor.slots().iter().enumerate() {
             let Some(s) = stack else { continue };
-            if let Some(spec) = reg.get(s.item).armor {
+            if let Some(spec) = reg.armor_spec(*s) {
                 if ARMOR_KINDS.get(slot) == Some(&spec.slot) {
                     stats.add(spec);
                 }
@@ -32,7 +32,7 @@ impl PlayerInv {
         if slot >= ARMOR_SLOTS {
             return;
         }
-        if self.install_work_module(reg, slot) {
+        if self.install_work_module(reg, slot) || self.install_armor_part(reg, slot) {
             return;
         }
         let worn = self.armor.get(slot);
@@ -86,7 +86,7 @@ impl PlayerInv {
     /// 对所有在身护甲扣除一次受击耐久 `(raw_damage / 4).max(1)`，损坏则移除。
     /// 返回本次损毁移除的护甲件数。
     pub fn damage_worn_armor(&mut self, reg: &ItemRegistry, raw_damage: u32) -> u32 {
-        let wear = ArmorStats::durability_wear(raw_damage);
+        let wear = self.armor_hit_wear(reg, raw_damage);
         if wear == 0 {
             return 0;
         }

@@ -21,6 +21,9 @@ mod combat;
 #[cfg(feature = "blocks")]
 pub mod command_post;
 pub mod edition;
+/// 从原料出发推算做得出什么，给宿主的可达性测试用。
+#[cfg(feature = "machine")]
+pub use mw_content::survival;
 #[cfg(feature = "endgame")]
 mod endgame;
 /// 废城探险固定地图：生成阶段与站点类型，供宿主接线（受独立 `expedition` 特性门控）。
