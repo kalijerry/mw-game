@@ -35,7 +35,4 @@ machine:hydrogen_supply
 # 魔法
 magic:route_batch
 magic:route_catalyst
-light:e_fortress
-light:g_neighbour
-light:v_regolith
 magic:route_stainless
