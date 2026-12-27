@@ -45,6 +45,7 @@ mod endgame_works;
 mod fluids;
 mod giant_items;
 pub mod logistics_blocks;
+mod optics_items;
 mod orbital_items;
 mod photovoltaic_items;
 mod power_shard;

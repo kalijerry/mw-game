@@ -2,9 +2,7 @@
 
 use super::FactoryHost;
 use mw_coord::Coord;
-use mw_factory_host::{
-    CartMark, FactoryState, MachineWindow, RocketMark, ShipMark, TrainMark,
-};
+use mw_factory_host::{CartMark, FactoryState, MachineWindow, RocketMark, ShipMark, TrainMark};
 use mw_packs::SitePage;
 use mw_world::{BlockAccess, BlockPos};
 
