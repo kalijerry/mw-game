@@ -11,6 +11,9 @@ pub(super) const FACTORY_WRITER: u64 = crate::authority::writers::FACTORY;
 /// 世界账本按写者与操作号去重。退货按掉落域修订编号，不能与按地形修订编号的外观共用写者。
 pub(super) const RETURN_WRITER: u64 = crate::authority::writers::RETURNS;
 
+/// 能拉畜力转盘的牲口。
+const DRAUGHT: [&str; 2] = ["base:animal_dairy", "base:animal_fleece"];
+
 impl AuthorityState {
     /// 当前维度的工厂线推进；没有装配工厂时什么也不做。
     pub(super) fn step_factory(&mut self) -> Result<()> {
@@ -54,8 +57,19 @@ impl AuthorityState {
         let weather = mw_world::environment::WeatherRegistry::new();
         let raining = self.wildlife.environment().view(&weather).precipitation >= 50;
         let (seed, main) = (self.wildlife.seed() as i64, self.cur_dim.is_main());
+        // 拉得动转盘的只有大牲口。
+        let animals: Vec<mw_world::BlockPos> = self
+            .wildlife
+            .active_of_any(&DRAUGHT)
+            .into_iter()
+            .map(|(_, pose)| {
+                let [x, y, z] = pose.pos_mm.map(|mm| mm.div_euclid(1_000));
+                mw_world::BlockPos { x, y, z }
+            })
+            .collect();
         match self.dim.factory.as_mut() {
             Some(f) => {
+                f.report_animals(&animals);
                 let at = move |p: mw_world::BlockPos| {
                     if !main {
                         return mw_world::Precipitation::Rain;

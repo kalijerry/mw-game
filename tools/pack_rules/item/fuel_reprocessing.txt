@@ -1,0 +1,3 @@
+# 乏燃料后处理分出的废物和固化后的块。
+high_level_waste | dust bronze
+vitrified_waste | ingot slate

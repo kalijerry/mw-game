@@ -1,0 +1,431 @@
+{
+ "chapters": [
+  {
+   "id": "machine:textile",
+   "title": {
+    "zh": "纺织与工业用布",
+    "en": "Spinning and industrial cloth"
+   },
+   "group": {
+    "zh": "纺织",
+    "en": "Textiles"
+   },
+   "icon": "loom",
+   "order": 125
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:tx_vat",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "沤麻的槽",
+    "en": "A retting vat"
+   },
+   "desc": {
+    "zh": "纤维在浸制槽里沤过才纺得出细纱，落下的短纤能做纸。",
+    "en": "Fiber is soaked before fine spinning; the short ends make pulp."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tanning_vat",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_ret",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "第一批熟纤维",
+    "en": "First retted fiber"
+   },
+   "desc": {
+    "zh": "把野生纤维草的纤维沤一批。",
+    "en": "Soak a batch of wild plant fiber."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:tx_vat"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:retted_fiber",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_spin",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "纺细纱",
+    "en": "Fine yarn"
+   },
+   "desc": {
+    "zh": "熟纤维上纺车纺细纱，慢但能织帆布。",
+    "en": "Spin retted fiber into fine yarn: slower, but it makes canvas."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:tx_ret"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "spinner",
+     "count": 1
+    },
+    {
+     "type": "signal",
+     "key": "made:fine_yarn",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "retted_fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_canvas",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "密织帆布",
+    "en": "Dense canvas"
+   },
+   "desc": {
+    "zh": "细纱上织机织帆布。",
+    "en": "Weave fine yarn into canvas on the loom."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:tx_spin"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "loom",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "canvas",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fine_yarn",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_filter",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "给布上浆",
+    "en": "Size the cloth"
+   },
+   "desc": {
+    "zh": "布在浸制槽里上浆整理成滤布。",
+    "en": "Size plain cloth in the vat to make filter cloth."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:tx_vat"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:filter_cloth",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_separator",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "滤布做隔膜",
+    "en": "Filter separators"
+   },
+   "desc": {
+    "zh": "一块滤布出三张电池隔膜，比直接用布省得多。",
+    "en": "One filter cloth yields three separator films, far cheaper than plain cloth."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:tx_filter"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:separator_film",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "filter_cloth",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_tape",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "缠线的绝缘带",
+    "en": "Insulating tape"
+   },
+   "desc": {
+    "zh": "细纱浸胶成绝缘带。",
+    "en": "Dip fine yarn to make insulating tape."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:tx_spin"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:insulating_tape",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fine_yarn",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_cable",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "省铜板的电缆",
+    "en": "Cable without brass"
+   },
+   "desc": {
+    "zh": "装配机用绝缘带缠线，同样的线出两倍电缆。",
+    "en": "Wrap wire with tape in the assembler for twice the cable."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:tx_tape"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:cable",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "insulating_tape",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_belt",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "压传动带",
+    "en": "Drive belts"
+   },
+   "desc": {
+    "zh": "帆布夹线压成传动带。",
+    "en": "Press canvas and yarn into drive belts."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:tx_canvas"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "drive_belt",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "canvas",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_conveyor",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "带面传送带",
+    "en": "Belted conveyors"
+   },
+   "desc": {
+    "zh": "有了传动带，传送带一次出十二节。",
+    "en": "With belts, one craft gives twelve conveyor segments."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:tx_belt"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "conveyor",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "drive_belt",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_wing",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "帆布蒙皮",
+    "en": "Canvas skin"
+   },
+   "desc": {
+    "zh": "帆布蒙机翼，一次出两倍。",
+    "en": "Skin wings with canvas for double the yield."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "machine:tx_canvas"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "vehicle_wing",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "canvas",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_supply",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "工业用布交货",
+    "en": "Deliver industrial cloth"
+   },
+   "desc": {
+    "zh": "攒一批帆布和滤布交上来。",
+    "en": "Hand in a batch of canvas and filter cloth."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:tx_canvas",
+    "machine:tx_filter"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "canvas",
+     "count": 32
+    },
+    {
+     "type": "submit",
+     "item": "filter_cloth",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 32
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  }
+ ]
+}

@@ -1139,6 +1139,7 @@
   {"id": "base:realgar", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:glazed_brick_wall", "kind": "block", "fields": {"role": "panel"}},
   {"id": "base:water_mill", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "water_mill", "role": "station"}},
+  {"id": "base:animal_capstan", "kind": "block", "tier": 0, "fields": {"role": "generator"}},
   {"id": "base:anvil", "kind": "block", "tier": 0, "fields": {"role": "station", "station": "anvil"}}
  ]
 }

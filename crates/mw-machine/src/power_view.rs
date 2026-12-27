@@ -24,6 +24,8 @@ pub enum SourceStall {
     NoHeat,
     /// The tank is empty.
     NoFuel,
+    /// No draught animal close to a capstan.
+    NoAnimal,
 }
 
 /// A generator's tank and output.
@@ -97,6 +99,7 @@ impl PowerBlocks {
             Some(FreeModel::Flow { .. }) => Some(SourceStall::NoFlow),
             Some(FreeModel::Heat { .. } | FreeModel::Recover) => Some(SourceStall::NoHeat),
             Some(f) if f.uses_sky() && self.covered(pos) => Some(SourceStall::Covered),
+            Some(FreeModel::Harness) => Some(SourceStall::NoAnimal),
             Some(_) => Some(SourceStall::Lull),
             None => kind.fuel.as_ref().map(|_| SourceStall::NoFuel),
         };

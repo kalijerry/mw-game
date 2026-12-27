@@ -269,4 +269,9 @@ impl crate::FactoryState {
         }
         self.industry.shop.factory.set_weather(raining, at);
     }
+
+    /// 牲口现在站在哪些格子：畜力转盘按它决定转不转。
+    pub fn report_animals(&mut self, animals: &[mw_world::BlockPos]) {
+        self.industry.shop.factory.report_animals(animals);
+    }
 }
