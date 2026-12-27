@@ -5,9 +5,10 @@
 
 use mw_items::{ItemId, ItemRegistry};
 use mw_machine::{Dropped, Factory};
+use mw_mod_factory::RailSetting;
 use mw_mod_rail::{
-    wagon_for, Cargo, RailSite, Rules, StationIo, StationView, TrainMark, Wagon, LOCOS,
-    SUBSTATION_POWER, WAGONS,
+    wagon_for, Cargo, RailSite, Rules, StationIo, StationView, TrainMark, Wagon, LOCOS, MAX_LINE,
+    MAX_SLOT, SUBSTATION_POWER, WAGONS,
 };
 use mw_world::{BlockPos, BlockRegistry, Coord, World, WorldEvent};
 
@@ -189,6 +190,9 @@ impl FactoryState {
         if total > 0 {
             out.push(("rail:hauled".to_owned(), clamp(total)));
         }
+        for (event, n) in got.events {
+            out.push((format!("rail:{}", event.name()), n));
+        }
         for (name, n) in ["steam", "diesel", "electric"].into_iter().zip(got.trips) {
             if n > 0 {
                 out.push((format!("rail:trip/{name}"), n));
@@ -202,14 +206,25 @@ impl FactoryState {
         self.rail.site.view(pos)
     }
 
-    /// 设车站的线路号，0 是停用；不是车站、号太大或车还在外面返回 `false`。
-    pub fn set_rail_line(&mut self, pos: BlockPos, line: u16) -> bool {
-        self.rail.site.set_line(pos, line)
+    /// `setting` 现在能不能用在 `pos` 上：是车站，数没超上限。
+    pub(crate) fn rail_fits(&self, pos: BlockPos, setting: RailSetting) -> bool {
+        let in_range = match setting {
+            RailSetting::Line(n) => n <= MAX_LINE,
+            RailSetting::Slot(n) => n <= MAX_SLOT,
+            RailSetting::WaitFull(_) | RailSetting::Priority(_) => true,
+        };
+        in_range && self.rail_view(pos).is_some()
     }
 
-    /// 设车站的发车间隔秒数，0 是装满就走。
-    pub fn set_rail_slot(&mut self, pos: BlockPos, slot: u16) -> bool {
-        self.rail.site.set_slot(pos, slot)
+    /// 改车站的一项设置；不是车站、数太大，或换线路号时车还在外面返回 `false`。
+    pub fn set_rail(&mut self, pos: BlockPos, setting: RailSetting) -> bool {
+        let site = &mut self.rail.site;
+        match setting {
+            RailSetting::Line(n) => site.set_line(pos, n),
+            RailSetting::Slot(n) => site.set_slot(pos, n),
+            RailSetting::WaitFull(on) => site.set_wait_full(pos, on),
+            RailSetting::Priority(on) => site.set_priority(pos, on),
+        }
     }
 
     /// `center` 水平 `radius` 格以内的列车，画面用。
