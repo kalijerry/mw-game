@@ -1,0 +1,3 @@
+# 离子燃料罐
+ion_cell_krypton | cell teal
+ion_cell_xenon | cell violet

@@ -1214,6 +1214,8 @@
 "base:lime_pit",
 "base:sieve",
 "base:lime_plaster_wall",
+"base:asphalt_road",
+"base:modified_road",
 "base:mortar_brick_wall",
 "base:mortar_cobble_wall",
 "base:lime_floor_tile",
@@ -1274,6 +1276,18 @@
 "material:platinum",
 "material:glass",
 "material:clay"
+],
+"industry-electric-motor": [
+"base:annealing_furnace",
+"base:lamination_punch",
+"base:enamel_tower",
+"base:vacuum_impregnator",
+"base:motor_test_bench",
+"base:magnetic_separator",
+"base:motor_unit",
+"base:motor_unit_low_loss",
+"base:motor_unit_heat",
+"base:motor_unit_furnace"
 ],
 "industry-materials-1": [
 "base:press",

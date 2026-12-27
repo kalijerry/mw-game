@@ -1687,6 +1687,14 @@
       "texture": "item/coffee_ground"
     },
     {
+      "key": "base:coil_aluminum",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:coil_copper",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:coke",
       "texture": "item/iron_ore"
     },
@@ -4003,6 +4011,14 @@
       "texture": "item/electrolyzer_t1"
     },
     {
+      "key": "base:enameled_aluminum",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:enameled_copper",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:endgame_manual",
       "texture": "item/parcel"
     },
@@ -4136,6 +4152,10 @@
     },
     {
       "key": "base:ferronickel",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ferrosilicon",
       "texture": "item/iron_ore"
     },
     {
@@ -5155,6 +5175,10 @@
       "texture": "item/hatch_wood"
     },
     {
+      "key": "base:heat_varnish",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:heating_element",
       "texture": "item/wire"
     },
@@ -5463,6 +5487,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:ingot_silicon_steel",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:ingot_silver",
       "texture": "item/copper_ingot"
     },
@@ -5511,8 +5539,20 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:insulating_varnish",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:insulation_layer",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:ion_cell_krypton",
+      "texture": "item/ion_cell_krypton"
+    },
+    {
+      "key": "base:ion_cell_xenon",
+      "texture": "item/ion_cell_xenon"
     },
     {
       "key": "base:iron_axe",
@@ -5728,6 +5768,10 @@
     },
     {
       "key": "base:life_orb_t3",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:lifting_magnet",
       "texture": "item/parcel"
     },
     {
@@ -6351,8 +6395,36 @@
       "texture": "item/moss_stone"
     },
     {
+      "key": "base:motor_bearing",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:motor_constant",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:motor_core",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:motor_core_thin",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:motor_hoist",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:motor_rare_earth",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:motor_raw",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:motor_speed",
+      "texture": "item/parcel"
     },
     {
       "key": "base:multi_tool_t3",
@@ -8675,6 +8747,14 @@
       "texture": "item/gear"
     },
     {
+      "key": "base:rotor_lamination",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rotor_lamination_thin",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:rotor_puller",
       "texture": "item/parcel"
     },
@@ -9351,6 +9431,38 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:silicon_scrap",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:silicon_sheet_motor",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:silicon_sheet_motor_thin",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:silicon_sheet_oriented",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:silicon_sheet_thick",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:silicon_sheet_thin",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:silicon_steel_hot",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:silicone_varnish",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:silk_thread",
       "texture": "item/wire"
     },
@@ -9656,6 +9768,14 @@
     },
     {
       "key": "base:station_shuttle",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:stator_lamination",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:stator_lamination_thin",
       "texture": "item/parcel"
     },
     {
@@ -10165,6 +10285,10 @@
     {
       "key": "base:transfer_boost_kit",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:transformer_core",
+      "texture": "item/plate"
     },
     {
       "key": "base:trimmed_beam",
@@ -11685,6 +11809,30 @@
     {
       "key": "base:wild_hive_shade",
       "texture": "item/wild_hive_shade"
+    },
+    {
+      "key": "base:winding_aluminum",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:winding_copper",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:winding_heat",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:winding_silicone",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:winding_untested_aluminum",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:winding_untested_copper",
+      "texture": "item/wire"
     },
     {
       "key": "base:wire",
