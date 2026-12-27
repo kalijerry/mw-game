@@ -78,6 +78,14 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
         ]),
         "assay" => Some(&["streak_plate"]),
         "warden" => Some(&["echo_shard", "echo_plate", "echo_pick", "echo_chestplate"]),
+        "textile" => Some(&[
+            "retted_fiber",
+            "fine_yarn",
+            "canvas",
+            "filter_cloth",
+            "insulating_tape",
+            "drive_belt",
+        ]),
         _ => None,
     }
 }
