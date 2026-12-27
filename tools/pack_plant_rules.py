@@ -64,7 +64,7 @@ pv_diffuser | hull control flame violet
 pv_coater | hull control beam violet
 pv_printer | hull control press teal
 plant_terminal_data | hull machine chip violet
-plant_terminal_bio | hull machine drop crystal
+plant_terminal_bio | hull machine drop teal
 plant_hvac | hull port wind steel
 pv_laminator | hull control caster violet
 plant_terminal_display | hull machine screen glow

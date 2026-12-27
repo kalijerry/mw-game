@@ -1,0 +1,40 @@
+wood_retort 2 3 2
+##
+##
+
+##
+##
+
+##
+##
+
+lumber_kiln 3 2 2
+###
+###
+
+###
+###
+
+veneer_lathe 2 2 2
+##
+##
+
+##
+##
+
+hot_press 2 3 2
+##
+##
+
+##
+##
+
+##
+##
+
+pressure_impregnator 3 2 2
+###
+###
+
+###
+###
