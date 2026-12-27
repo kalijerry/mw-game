@@ -15,6 +15,7 @@ mod car;
 mod cement;
 #[cfg(test)]
 mod chip_gate_tests;
+mod composite;
 mod copper;
 mod datacenter;
 mod display;
@@ -22,6 +23,7 @@ mod gate;
 mod glass;
 mod list;
 mod lookup;
+mod nano;
 mod nuclear;
 mod pack;
 mod pcb;
@@ -96,10 +98,14 @@ struct Step {
     power: u64,
     /// 首个产物的件数是否按洁净度定。
     graded: bool,
+    /// 量具的精度档位。
+    precision: Option<u8>,
     /// 分级设备少出的件数返还成这种废料；空着表示不返还。
     scrap: &'static str,
     /// 要挨着哪些配套组件才开工；空着表示这种方块就是整台。
     modules: &'static [Module],
+    /// 做长件的工位：同一厂房里这些工位要排在一条直线上。
+    long: bool,
 }
 
 /// 按名字查编号；有一个查不到就整行作废。
@@ -121,8 +127,10 @@ impl Step {
         ms: 0,
         power: 0,
         graded: false,
+        precision: None,
         scrap: "",
         modules: &[],
+        long: false,
     };
 
     fn recipe(&self, industry: &Industry) -> Option<Recipe> {
@@ -219,11 +227,15 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 out.parts.insert(id, part);
                 out.spans.insert(id, Span::of(blocks, id));
             }
+            if step.long {
+                out.long.insert(out.devices.len());
+            }
             out.devices.push(DeviceSpec {
                 hall,
                 model: step.block.into(),
                 recipe,
                 graded: step.graded,
+                precision: step.precision,
                 scrap: industry.items().id(step.scrap).map(|i| i.0),
                 modules: step.modules.to_vec(),
             });
@@ -233,64 +245,4 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
 }
 
 #[cfg(test)]
-mod tests {
-    use std::collections::BTreeSet;
-
-    use super::{catalog, PLANTS};
-
-    /// 各厂做出来、由玩法包声明的载具物品。
-    pub(super) fn vehicle_items() -> String {
-        let steps = PLANTS.iter().flat_map(|p| p.all_steps());
-        let made = steps.flat_map(|s| s.outputs).map(|o| o.0);
-        let keys: BTreeSet<_> = made.filter(|k| k.starts_with("vehicle_")).collect();
-        let one = |k| format!(r#"{{"key": "{k}", "name": "{k}", "category": "device"}}"#);
-        let items: Vec<_> = keys.into_iter().map(one).collect();
-        format!(r#"{{"items": [{}]}}"#, items.join(","))
-    }
-
-    /// 一个方块只能是一座工厂里的一道工序，否则后写的会悄悄盖掉先写的。
-    #[test]
-    fn every_block_has_one_role() {
-        let mut seen = BTreeSet::new();
-        for plant in PLANTS {
-            assert!(seen.insert(plant.terminal), "{}", plant.terminal);
-            for step in plant.all_steps() {
-                assert!(seen.insert(step.block), "{}", step.block);
-                assert!(step.ms > 0, "{}", step.block);
-                let made = step.outputs.len() + step.fluids_out.len();
-                // 只有火炬一类的设备可以只吃不产。
-                let burns = step.block.contains("flare") && !step.fluids_in.is_empty();
-                assert!(made > 0 || burns, "{}", step.block);
-                assert!(!step.graded || !step.outputs.is_empty(), "{}", step.block);
-            }
-        }
-    }
-
-    /// 名字写错的工序会被跳过；每一道都装上才说明方块、物品和流体名全对。
-    #[test]
-    fn every_step_resolves() {
-        let mut reg = mw_world::Registry::new();
-        mw_machine::register_machine_blocks(&mut reg).unwrap();
-        mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-        mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-        mw_content::whole_machines::register_blocks(&mut reg).unwrap();
-        for name in mw_mod_structure::KILN_BLOCKS {
-            reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-        }
-        // 跃迁门的组件由终局包声明，这张精简表里要和载具物品一样补上。
-        let extra = vehicle_items().replace(
-            r#"{"items": ["#,
-            &format!(r#"{{"items": [{}"#, super::gate::tests::piece_items()),
-        );
-        let (items, recipes) = mw_content::default_items_with(&extra).unwrap();
-        let (state, _) = crate::FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
-        let ready = catalog(&reg, &state.industry).devices;
-        let ready: BTreeSet<_> = ready.iter().map(|d| d.model.to_string()).collect();
-        let steps = PLANTS.iter().flat_map(|p| p.all_steps());
-        let lost: Vec<_> = steps
-            .map(|s| s.block)
-            .filter(|b| !ready.contains(*b))
-            .collect();
-        assert!(lost.is_empty(), "{lost:?}");
-    }
-}
+mod tests;

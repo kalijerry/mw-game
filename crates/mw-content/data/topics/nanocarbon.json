@@ -1,0 +1,23 @@
+{
+  "names": {
+    "cnt_forest": "带渣纳米管阵列",
+    "cnt_short_soot": "带渣短纳米管",
+    "conductive_filler": "导电填料",
+    "graphene_foil": "铜箔石墨烯",
+    "graphene_sheet": "石墨烯片",
+    "nano_catalyst_fe": "铁催化剂床",
+    "nano_catalyst_ni": "镍催化剂床",
+    "nano_cvd_graphene_t6": "石墨烯沉积炉",
+    "nano_cvd_long_t6": "长管阵列沉积炉",
+    "nano_cvd_short_t6": "短管流化沉积炉",
+    "nano_disperser_t6": "导电填料分散机",
+    "nano_etch_t6": "铜箔蚀刻槽",
+    "nano_spinner_t6": "纳米管纺丝机",
+    "nano_wash_long_t6": "长管酸洗槽",
+    "nano_wash_short_t6": "短管酸洗槽",
+    "nanotube_filament": "纳米管长丝",
+    "nanotube_long": "长纳米管",
+    "nanotube_short": "短纳米管",
+    "plant_terminal_nano": "纳米碳厂终端"
+  }
+}

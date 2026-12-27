@@ -129,6 +129,20 @@ pub(crate) fn plan_rotate(
         lamps,
         solved: board.solved(),
     };
+    // 只在本次旋转让最后的灯接通时，消耗板角正东的边框。
+    // 奖励和点灯同批写回，反复旋转或重读世界不会凭空再生奖励。
+    if rotated.solved {
+        let frame = BlockPos {
+            x: anchor.x + 1,
+            ..anchor
+        };
+        if name_at(frame).as_deref() == Some("base:vault_board_border") {
+            let (before, turns) = read(name_at, anchor);
+            if !Board::new(before, turns).solved() {
+                writes.push((frame, "base:vault_pedestal".into()));
+            }
+        }
+    }
     Some((writes, rotated))
 }
 

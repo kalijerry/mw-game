@@ -52,10 +52,10 @@ pub fn deepest_layer(tool_level: u8) -> u8 {
 
 /// 切割工具标识对应的能级，非切割工具返回 `None`。
 pub fn cut_tool_level(id: &str) -> Option<u8> {
-    match id {
-        "base:cut_tool_t1" => Some(1),
-        "base:cut_tool_t2" => Some(2),
-        "base:cut_tool_t3" => Some(3),
+    match id.strip_prefix("base:").unwrap_or(id) {
+        "cut_tool_t1" | "tool_rock_saw_t1" => Some(1),
+        "cut_tool_t2" | "tool_rock_saw_t2" => Some(2),
+        "cut_tool_t3" | "tool_rock_saw_t3" => Some(3),
         _ => None,
     }
 }
@@ -74,12 +74,7 @@ pub fn door_block_level(block: &str) -> Option<u8> {
 /// 非封门返回 `None`；是封门时返回能否打开或所需的最低切割能级。
 pub fn cut_door(item_key: &str, block: &str) -> Option<Result<(), DoorError>> {
     let need = door_block_level(block)?;
-    let tool_level = match item_key.strip_prefix("base:").unwrap_or(item_key) {
-        "cut_tool_t1" => 1,
-        "cut_tool_t2" => 2,
-        "cut_tool_t3" => 3,
-        _ => 0,
-    };
+    let tool_level = cut_tool_level(item_key).unwrap_or(0);
     Some(open_layer(tool_level, need + 1))
 }
 
