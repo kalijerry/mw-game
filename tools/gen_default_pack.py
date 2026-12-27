@@ -207,6 +207,7 @@ def generate(out, size=16, repaint=None):
     drawn = {**item_icons(icon_tiles), **mainline_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
     drawn.update({name: icon_tiles[name] for name in FLAT_ICONS})
     drawn.update(hand_icons())
+    drawn.update(table_icons(["omni_instrument", *("omni_core_" + k for k in "factory magic kitchen apiary expedition voyage village".split())], TILE))  # theme items with their own look
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
         native.update(conduit_icons(icon_tiles))

@@ -4,9 +4,99 @@ Read top down, the first full match wins, so names that a wide pattern would tak
 gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to a word such as
 `speed`. Signs come from `pack_glyphs`."""
 
-from pack_item_rules_first import ROWS
+from pack_item_rules_wide import WIDE_RULES
 
-RULES = ROWS + """(clump_chart|rocket_miner)_a(_heavy)? | plaque bronze grid
+RULES = """
+shock_powder | sack ~leaf
+lithium_salt | dust water
+separator_film | plaque glass
+electrode_slurry | dust violet
+wet_coil | coil water
+electrode_coil | coil violet
+pressed_coil | coil slate
+electrode_strip | plate violet
+cell_core | coil amber
+green_cell | cell slate
+body_panel | plate slate
+pcb_laminate | plate amber
+pcb_drilled | plate copper
+pcb_etched | plate teal
+pcb_masked | plate wood
+pcb_mounted | plate violet
+pcb_soldered | plate steel
+pcb_chipped | plate glow
+furnace_burden | dust amber
+hot_slab | plaque amber ~heat
+body_frame | plaque slate
+body_wet | plaque water
+body_painted | plaque amber
+lye | dust snow
+alum_liquor | dust bronze
+alum_hydroxide | dust pearl
+alumina | dust glass
+foil_aluminum | plaque ~steel
+profile_aluminum | rod ~steel
+cement_feed | dust bronze
+raw_meal | dust pearl
+hot_meal|calcined_meal | dust bronze
+clinker_hot | dust bronze
+clinker | dust glass
+cement | dust pearl
+copper_charge | sack bronze
+copper_matte | lump slate
+blister_copper | lump copper
+copper_anode | plate copper
+copper_cathode | plate amber
+copper_foil | plaque copper
+water_sludge | dust bronze
+sludge_cake | plaque bronze
+silicon_brick | ingot slate
+titanium_sand | dust slate
+titanium_sponge | lump steel
+magnesium | ingot pearl
+magnesium_chloride | dust pearl
+raw_silicon | lump slate
+polysilicon | lump glass
+aero_skin | plaque steel
+fuselage_section | plaque steel grid
+fuselage_painted | plaque slate grid
+airframe_joined | plaque slate
+plane_untested | plaque bronze grid
+carbon_tow | plaque violet
+servo_motor | coil copper
+joint_reducer | coil steel
+flat_coil | plate copper grid
+joint_module | cell glass
+sensor_head | cell teal
+carrier_untested | crate slate
+builder_untested | crate bronze
+robot_carrier | crate glass
+robot_builder | crate amber
+composite_green | plaque teal
+pv_junction | plaque slate
+pv_cell | plaque violet grid
+pv_junction_coated | plaque violet
+pv_cell_fine | plaque teal grid
+panel_filmed | plate violet
+panel_exposed | plaque violet
+panel_array | plaque teal grid
+panel_cell | plaque glass
+panel_module | plaque slate
+panel_lit | plate copper
+panel_thin | plaque copper grid
+display_panel | plaque water
+display_panel_fine | plaque teal
+rocket_tank | ingot pearl
+rocket_tank_printed | ingot slate
+rocket_engine_raw | lump bronze
+rocket_engine | lump copper
+rocket_stage | ingot glass
+rocket_booster | ingot snow
+rocket_booster_used|drill_bit_heavy | ingot bronze
+collector_satellite | plaque violet grid
+propellant_can | sack water
+rocket_(sounding|survey) | plaque amber
+(clump_chart|rocket_miner)_a(_heavy)? | plaque bronze grid
 (clump_chart|rocket_miner)_b(_heavy)? | plaque pearl grid
 (clump_chart|rocket_miner)_c(_heavy)? | plaque slate grid
 (clump_chart|rocket_miner)_d(_heavy)? | plaque water grid
@@ -190,28 +280,11 @@ sigil_light | plaque violet rune_c
 sigil_grow | plaque violet rune_d
 sigil_water|rune_blank | plaque violet rune_e
 omni_instrument | plaque violet ~star
-vehicle_drone|glider | emblem teal fan
-vehicle_.*|reef_hopper|station_shuttle|rover_part_chassis|rover_part_cargo_box | cart amber
-rover_part_wheel | ring coal
-repair_.*|.*_kit|.*kit_.* | crate amber
-apiary_module_.* | plaque gold ~bee
-(greenhouse|farm)_.* | plaque leaf ~leaf
-route_.* | plaque violet ~arrow_right
-cover_.*|part_cover_core | plaque teal ~swap
-chest_upgrade | plaque wood level_up
-.*(upgrade|expander).* | plaque ~amber ~level_up
-module_.*|mod_.*|armor_mod_.*|node_.* | plaque violet ~star
-link_tab_.*|part_link_tab|area_link|relay_binder|dispatch_tap | plaque teal ~link
-.*(shield).* | plaque ~steel shield
-.*(antenna|signal).* | plaque teal dish
-.*(gauge|gauge_window|meter).* | dial teal gauge
-.*(liner|frame|cover|slide|facade|camo|jacket).* | plaque ~steel bars
-part_.*|suit_.*|adapter_.* | plaque amber gear
-mat_.*|harvest_.*|refined_specialty.* | ingot ~violet
-trough | crate wood
-pen_fence | emblem wood bars
-temp_platform | plate violet
-ritual_trigger | plaque violet target
-drawer_convert | crate wood
-leather | cloth copper
-"""
+omni_core_factory | crystal bronze gear
+omni_core_magic | crystal violet star
+omni_core_kitchen | crystal coral pot
+omni_core_apiary | crystal amber bee
+omni_core_expedition | crystal teal eye
+omni_core_voyage | crystal water orbit
+omni_core_village | crystal leaf home
+""" + WIDE_RULES
