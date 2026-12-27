@@ -12,11 +12,13 @@ pub(super) fn open_end(
     source: bool,
     parked: bool,
 ) -> Option<(End, Shared<Tank>)> {
-    let (pos, outlet) = if source {
-        (chain.source, tanks.outlet(chain.source, chain.cells[0]))
+    // 接管面上的泵件选罐：来源端选输出罐，接收端选输入罐。
+    let (pos, cell) = if source {
+        (chain.source, chain.cells[0])
     } else {
-        (chain.target, None)
+        (chain.target, *chain.cells.last().expect("非空流体管"))
     };
+    let outlet = tanks.outlet(pos, cell);
     if let Some(id) = factory.machines.machine_at(pos) {
         let tank = factory.machine_tank(id, source, usize::from(outlet.unwrap_or(1) - 1))?;
         return Some((End::Machine(id, outlet), tank));

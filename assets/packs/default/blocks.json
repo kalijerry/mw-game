@@ -1000,6 +1000,13 @@
       "model": "faces",
       "rig": "annealing_lehr"
     },
+    "base:anodize_bath": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
+    },
     "base:anvil": {
       "faces": {
         "down": "iron_block",
@@ -9290,6 +9297,13 @@
       },
       "model": "faces"
     },
+    "base:chrome_bath": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
+    },
     "base:cinder_portal": {
       "faces": {
         "all": "cinder_portal"
@@ -12517,7 +12531,7 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "dc_rack"
+      "rig": "dc_neural_rack"
     },
     "base:dc_rack_optical": {
       "emission": 0.35,
@@ -12539,7 +12553,7 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "dc_rack"
+      "rig": "dc_predictive_rack"
     },
     "base:dc_rack_t6": {
       "emission": 0.35,
@@ -13745,6 +13759,13 @@
     "base:deep_stone": {
       "faces": {
         "all": "deep_stone"
+      },
+      "model": "faces"
+    },
+    "base:degrease_tank": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
       },
       "model": "faces"
     },
@@ -21156,6 +21177,17 @@
       },
       "model": "faces"
     },
+    "base:hot_press": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "hot_press"
+    },
     "base:hot_steel": {
       "faces": {
         "all": "factory_hot_steel"
@@ -23785,6 +23817,17 @@
       },
       "rig": "frame_loom"
     },
+    "base:lumber_kiln": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "lumber_kiln"
+    },
     "base:magnetic_separator": {
       "emission": 0.35,
       "faces": {
@@ -24561,6 +24604,13 @@
       "render": "cutout",
       "texture": "needle_shrub"
     },
+    "base:nickel_bath": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
+    },
     "base:node_core": {
       "emission": 0.35,
       "faces": {
@@ -25201,7 +25251,7 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "pcb_flying_probe"
+      "rig": "pcb_vision_probe"
     },
     "base:pcb_tester_t4": {
       "emission": 0.35,
@@ -25303,6 +25353,13 @@
     "base:permafrost": {
       "faces": {
         "all": "permafrost"
+      },
+      "model": "faces"
+    },
+    "base:pickle_tank": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
       },
       "model": "faces"
     },
@@ -26897,8 +26954,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top",
-        "front": "tech_hull_machine_drop_crystal",
-        "side": "tech_hull_machine_drop_crystal",
+        "front": "tech_hull_machine_drop_teal",
+        "side": "tech_hull_machine_drop_teal",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -27820,6 +27877,17 @@
       "model": "faces",
       "rig": "mill_stand"
     },
+    "base:pressure_impregnator": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "pressure_impregnator"
+    },
     "base:pressure_plate_steel": {
       "faces": {
         "all": "plate"
@@ -28709,6 +28777,16 @@
         "up": "rack_top"
       },
       "feature": "factory",
+      "model": "faces"
+    },
+    "base:rack_hoist": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_press_steel",
+        "side": "tech_hull_machine_press_steel",
+        "up": "tech_hull_top"
+      },
       "model": "faces"
     },
     "base:rail": {
@@ -30191,6 +30269,13 @@
       },
       "model": "faces",
       "rig": "ring_injector"
+    },
+    "base:rinse_tank": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
     },
     "base:ritual_altar": {
       "emission": 0.35,
@@ -31989,6 +32074,13 @@
       "render": "cutout",
       "sway": true,
       "texture": "sea_grass"
+    },
+    "base:seal_tank": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
     },
     "base:seed_extractor_t1": {
       "emission": 0.35,
@@ -54725,6 +54817,17 @@
         ]
       }
     },
+    "base:veneer_lathe": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "veneer_lathe"
+    },
     "base:volcanic_glass": {
       "faces": {
         "all": "volcanic_glass"
@@ -56054,6 +56157,17 @@
       },
       "render": "cutout"
     },
+    "base:wood_retort": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "wood_retort"
+    },
     "base:wooden_door_lower_closed": {
       "faces": {
         "all": "door_oak_lower"
@@ -56457,6 +56571,13 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:zinc_bath": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
     }
   }
 }
