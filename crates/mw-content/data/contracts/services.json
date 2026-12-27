@@ -1,0 +1,5 @@
+{"services":[
+{"project":"offshore_platform","every_ms":60000,"lot":"topside","give":{"oil":{"plate_plastic":16,"plate_rubber":8},"wind":{"battery_pack_t2":1,"copper_busbar":8}}},
+{"project":"sky_array","every_ms":120000,"lot":"mirrors","give":{"aperture":{"research_sample":8},"array":{"research_sample":6,"wafer_doped":4}}},
+{"project":"maglev_trunk","every_ms":10000,"freight":64,"ride":true}
+]}

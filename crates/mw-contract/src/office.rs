@@ -194,8 +194,22 @@ impl Board {
             };
             let Some(at) = p.office else { continue };
             let phase = &c.phases[p.phase];
+            let narrow = c.site.as_ref().is_some_and(|s| s.oversize);
+            let open = self.offices.iter().any(|o| o.0 == at && o.1.exit);
+            if narrow && !open {
+                continue;
+            }
+            let Some(p) = self.active.get_mut(&id) else {
+                continue;
+            };
             match (&c.site, c.kind) {
                 (Some(rule), Kind::Project) => {
+                    for lot in phase.lots.iter().filter(|l| l.specs.len() > 1) {
+                        let n = p.lots.get(&lot.id).map_or(0, |s| s.spec);
+                        if let Some(spec) = lot.specs.get(n).filter(|_| !p.is_swapped(&lot.id)) {
+                            p.chosen.insert(lot.id.clone(), spec.id.clone());
+                        }
+                    }
                     p.stage = Stage::Shipping;
                     p.packed_at = at;
                     p.lots.clear();
@@ -232,6 +246,14 @@ impl Board {
             self.milestones.push(format!("phase:{id}:{}", p.phase));
         }
         if p.phase >= c.phases.len() {
+            if let Some((site, _)) = p.site {
+                let done = crate::Finished {
+                    office: p.packed_at,
+                    site,
+                    specs: std::mem::take(&mut p.chosen),
+                };
+                self.finished.insert(id.to_owned(), done);
+            }
             self.active.remove(id);
             *self.done.entry(id.to_owned()).or_default() += 1;
             self.milestones.push(format!("done:{id}"));

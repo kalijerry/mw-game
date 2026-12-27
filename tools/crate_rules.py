@@ -37,6 +37,7 @@ CRATES = {
         "serde_json",
     }),
     "mw-contract": ("crates/mw-contract", {"serde", "serde_json"}),
+    "mw-megaproject": ("crates/mw-megaproject", {"mw-contract", "serde", "serde_json"}),
     "mw-controller": ("crates/mw-controller", {"mw-coord", "mw-filter", "mw-logistics", "mw-program", "mw-world"}),
     "mw-coord": ("crates/mw-coord", set()),
     "mw-core": ("crates/mw-core", set()),

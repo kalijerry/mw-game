@@ -6403,6 +6403,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:maglev_trunk_crate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:magnesia",
       "texture": "item/iron_dust"
     },
@@ -7048,6 +7052,10 @@
     },
     {
       "key": "base:nut",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:offshore_platform_crate",
       "texture": "item/parcel"
     },
     {
@@ -10417,6 +10425,10 @@
     {
       "key": "base:sized_zinc",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sky_array_crate",
+      "texture": "item/parcel"
     },
     {
       "key": "base:slag",

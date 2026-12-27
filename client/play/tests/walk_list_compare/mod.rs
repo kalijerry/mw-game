@@ -48,14 +48,14 @@ pub fn check(path: &str, fresh: &str) {
     }
     let saved = std::fs::read_to_string(path).unwrap().replace('\r', "");
     let (wrong, stale) = compare(fresh, &saved);
-    let strict = std::env::var_os("MW_CHECK_WALK_LINKS").is_some();
-    if !strict && !(wrong.is_empty() && stale.is_empty()) {
-        eprintln!("{path} 过期，发版前重新生成：写错 {wrong:?}，落后 {stale:?}");
+    if wrong.is_empty() && stale.is_empty() {
+        return;
     }
-    assert!(
-        !strict || (wrong.is_empty() && stale.is_empty()),
-        "{path} 过期：写错 {wrong:?}，落后 {stale:?}"
-    );
+    let found = format!("写错 {wrong:?}，落后 {stale:?}");
+    if std::env::var_os("MW_CHECK_WALK_LINKS").is_some() {
+        panic!("{path} 过期：{found}");
+    }
+    eprintln!("{path} 过期，发版前重新生成：{found}");
 }
 
 #[test]
