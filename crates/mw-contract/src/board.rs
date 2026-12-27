@@ -29,6 +29,9 @@ pub struct Board {
     pub(crate) offices: Vec<(Pos, Office)>,
     pub(crate) sites: Vec<(Pos, SiteDesk)>,
     pub(crate) active: BTreeMap<String, Progress>,
+    /// 建成的区域项目。
+    #[serde(default)]
+    pub(crate) finished: BTreeMap<String, crate::Finished>,
     /// 办完过几次。
     pub(crate) done: BTreeMap<String, u64>,
     /// 还没长出来的方块。
@@ -115,6 +118,13 @@ impl Board {
             }
         }
         out
+    }
+
+    /// 办事处有没有大件运出通道。
+    pub fn set_exit(&mut self, at: Pos, clear: bool) {
+        if let Some(office) = self.office_mut(at) {
+            office.exit = clear;
+        }
     }
 
     /// 办事处旁有几座检测台。

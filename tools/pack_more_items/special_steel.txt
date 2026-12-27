@@ -1,0 +1,5 @@
+# 特种钢。
+bearing_billet
+bearing_steel
+pipeline_slab
+pipeline_plate

@@ -15,6 +15,7 @@
 mod actions;
 mod board;
 mod book;
+mod finished;
 mod office;
 mod progress;
 mod site;
@@ -22,6 +23,7 @@ mod view;
 
 pub use board::{Board, Depot, Pos, Stock};
 pub use book::{Book, BookError, Brick, Contract, Kind, Lot, Phase, SiteRule, Spec};
+pub use finished::Finished;
 pub use progress::{Progress, Stage};
 pub use view::{LotView, OfficeState, OfficeView, Sample, SiteState, SiteView};
 

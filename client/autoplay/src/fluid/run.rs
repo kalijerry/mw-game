@@ -27,8 +27,8 @@ impl Bot {
         for (k, _) in &plan.pieces {
             *need.entry(k.as_str()).or_default() += 1;
         }
-        if plan.linked {
-            *need.entry(INLET_COVER).or_default() += 1;
+        if let Some(link) = plan.link {
+            *need.entry(INLET_COVER).or_default() += 1 + u32::from(link.outlet > 1);
         }
         let need: Vec<(String, u32)> = need.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
         self.supply(&need, 1, depth)?;
@@ -75,11 +75,13 @@ impl Bot {
         let target = *at.last().ok_or("流体线是空的")?;
         let last = line.len() - 1;
         // 先点好成品，再从源头往下投料。
-        self.attend(target, steam)?;
+        let big_target = steam || self.footprint(&line[last].machine).len() > 1;
+        self.attend(target, big_target)?;
         self.choose(target, w, &line[last].items)?;
         for ((stage, &pos), n) in line.iter().zip(&at).zip(counts) {
+            let big = steam || self.footprint(&stage.machine).len() > 1;
             for (k, c) in &stage.items {
-                self.load_stage(pos, k, c * n, steam)?;
+                self.load_stage(pos, k, c * n, big)?;
             }
         }
         let lots = counts[last];
@@ -90,7 +92,8 @@ impl Bot {
             most = drive::patience(most, line.len());
         }
         // 版面长了，投完料可能离末级很远；开窗要够得着。
-        self.attend(target, steam)?;
+        let big = steam || self.footprint(&line[last].machine).len() > 1;
+        self.attend(target, big)?;
         let was = std::mem::replace(&mut self.diary.doing, Doing::Wait);
         let mut spent = 0.0;
         let made = loop {
@@ -123,8 +126,11 @@ impl Bot {
                 .collect();
             format!("{e}。{}", states.join("；"))
         });
+        self.attend(target, big)?;
         self.collect(target)?;
-        for &pos in &at {
+        for (stage, &pos) in line.iter().zip(&at) {
+            let big = steam || self.footprint(&stage.machine).len() > 1;
+            self.attend(pos, big)?;
             self.collect(pos)?;
             self.unload(pos)?;
         }

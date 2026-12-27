@@ -23,6 +23,12 @@ pub struct Tier1 {
     /// 衬砌水渠方块。
     #[serde(default)]
     pub lined_races: Vec<String>,
+    /// 蓄水池方块。
+    #[serde(default)]
+    pub reservoirs: Vec<String>,
+    /// 枯水规则；不写就没有枯水。
+    #[serde(default)]
+    pub drought: Option<DroughtDef>,
     #[serde(default)]
     pub fluid_generators: Vec<FluidGeneratorDef>,
     #[serde(default)]
@@ -39,6 +45,9 @@ pub struct Tier1 {
     /// Tanks and hoists that make up the line around a bath.
     #[serde(default)]
     pub bath_parts: Vec<BathPartDef>,
+    /// Machine tools whose shop layout matters.
+    #[serde(default)]
+    pub tools: Vec<ToolDef>,
     /// One-way valve blocks.
     #[serde(default)]
     pub diodes: Vec<String>,
@@ -147,6 +156,13 @@ pub struct BathPartDef {
     pub part: String,
 }
 
+/// A machine tool: `lathe`, `mill`, `drill` or `grinder`.
+#[derive(Deserialize)]
+pub struct ToolDef {
+    pub block: String,
+    pub kind: String,
+}
+
 /// A block that joins cables of `high_tier` and the tier below.
 #[derive(Deserialize)]
 pub struct TransformerDef {
@@ -233,6 +249,9 @@ pub struct MachineDef {
     /// 是否为手动/信号控制的阀门（默认关闭；暂定待平衡）。
     #[serde(default)]
     pub controlled: bool,
+    /// 是否是往海里排水的口；取水口离它太近抽不到干净海水。
+    #[serde(default)]
+    pub outfall: bool,
 }
 
 /// A recipe on fluids. Millilitres in and out; the machine's station key picks the
@@ -263,4 +282,16 @@ pub struct FluidRecipeDef {
     /// 要和别的机器拉开距离、中间隔土堤才能开工。
     #[serde(default)]
     pub standoff: bool,
+    /// 四面挨着铸造厂控制器时借它的热，工时缩到四分之三。
+    #[serde(default)]
+    pub heat_linked: bool,
+}
+
+/// 水渠的枯水规则（数值暂定）；`percent` 写 100 等于关掉。
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+pub struct DroughtDef {
+    pub after_minutes: u64,
+    pub pond_minutes: u64,
+    pub max_ponds: u64,
+    pub percent: u64,
 }

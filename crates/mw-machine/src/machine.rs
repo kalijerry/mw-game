@@ -99,6 +99,8 @@ pub struct Machine {
     pub(crate) signal_open: Option<bool>,
     /// Set by the host's switch, never saved: the host derives it from its own state.
     pub(crate) paused: bool,
+    /// 无线遥控停机，不入档，宿主按自己的状态设定。
+    pub(crate) remote_off: bool,
     /// 旁边缺配套，见 [`Machine::set_unserved`]；不入档，宿主按自己的状态设定。
     pub(crate) unserved: bool,
     /// 暂时开不了的工序（按出料认），见 [`Machine::set_withheld`]；不入档。
@@ -117,6 +119,9 @@ pub struct Machine {
     pub(crate) standoff: std::sync::Arc<std::collections::BTreeSet<u32>>,
     /// 隔离区里挤着别的机器，见 [`Machine::set_crowded`]；入档保存。
     pub(crate) crowded: bool,
+    pub(crate) heat_recipes: std::sync::Arc<std::collections::BTreeSet<u32>>,
+    /// 旁边有没有热源，见 [`Machine::set_heat_linked`]；不入档，区块载入时重算。
+    pub(crate) heat_linked: bool,
     /// 见 [`Machine::set_haste`]。
     pub(crate) haste_pct: u32,
     /// 变流柜省下的耗电千分比。
@@ -127,6 +132,8 @@ pub struct Machine {
     pub(crate) cold_permille: u16,
     /// 电镀线的摆法，只有镀槽一类机器有；不入档，接线后按方块重算。
     pub(crate) rack: Option<Result<mw_plating::Rack, mw_plating::Fault>>,
+    /// 机床在车间里的摆法，接线时定；不是机床为 `None`。
+    pub(crate) layout: Option<mw_tolerance::Layout>,
 }
 
 impl Machine {
@@ -164,12 +171,15 @@ impl Machine {
             residue: None,
             standoff: Default::default(),
             crowded: false,
+            heat_recipes: Default::default(),
+            heat_linked: false,
             world_input: None,
             world_blocked: false,
             controlled: false,
             valve_open: false,
             signal_open: None,
             paused: false,
+            remote_off: false,
             unserved: false,
             withheld: Vec::new(),
             beam: None,
@@ -180,6 +190,7 @@ impl Machine {
             motor_pct: 0,
             cold_permille: 1000,
             rack: None,
+            layout: None,
         }
     }
 

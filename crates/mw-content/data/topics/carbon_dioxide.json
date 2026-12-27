@@ -1,0 +1,11 @@
+{
+ "names": {"dry_ice": "干冰"},
+ "flare": ["carbon_dioxide"],
+ "fluid_recipes": [
+  {"key": "wash_shifted_gas", "station": "tower_t3", "inputs": [["shifted_gas", 4000]], "outputs": [["hydrogen", 3000], ["carbon_dioxide", 1000]], "time_ms": 8000, "energy": 640},
+  {"key": "freeze_dry_ice", "station": "chem_controller", "inputs": [["carbon_dioxide", 1000]], "outputs": [], "item_outputs": [["dry_ice", 2]], "time_ms": 6000, "energy": 240},
+  {"key": "carbonate_lye", "station": "chem_controller", "items": [["lye", 1]], "inputs": [["carbon_dioxide", 1000]], "outputs": [], "item_outputs": [["soda_ash", 1]], "time_ms": 4000, "energy": 80},
+  {"key": "quench_iron_dry_ice", "station": "chem_controller", "items": [["hot_iron_ingot", 4], ["dry_ice", 1]], "inputs": [], "outputs": [], "item_outputs": [["hard_iron_ingot", 4]], "time_ms": 4000, "energy": 80},
+  {"key": "fill_refrigerant_dry_ice", "station": "chem_controller", "items": [["plate_steel", 1], ["dry_ice", 4]], "inputs": [], "outputs": [], "item_outputs": [["refrigerant_cylinder", 1]], "time_ms": 4000, "energy": 80}
+ ]
+}

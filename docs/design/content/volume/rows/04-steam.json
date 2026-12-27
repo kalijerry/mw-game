@@ -12,7 +12,7 @@
       "name": "锅炉与传动轴",
       "chain": "给水 → 锅炉 → 蒸汽机 → 传动轴 → 离合与变速",
       "quests": {"step": 12, "process": 12, "line": 8, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4789
     },
     {
@@ -40,7 +40,7 @@
       "name": "蒸汽选矿",
       "chain": "蒸汽锤 → 跳汰 → 焙烧脱硫，收硫",
       "quests": {"step": 9, "process": 10, "line": 5, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5029
     },
     {
@@ -54,21 +54,21 @@
       "name": "机床与刀具",
       "chain": "车、铣、钻、磨四类工位 → 刀具 → 冷却润滑",
       "quests": {"step": 6, "process": 7, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5274
     },
     {
       "name": "量具与公差",
       "chain": "平台 → 量块 → 卡规 → 公差等级 → 分组装配",
       "quests": {"step": 4, "process": 6, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5274
     },
     {
       "name": "互换件与标准件",
       "chain": "轴承、齿轮副、螺纹件、阀门 → 标准件库 → 部件装配",
       "quests": {"step": 6, "process": 6, "line": 8, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5274
     },
     {
@@ -84,6 +84,13 @@
       "quests": {"step": 4, "process": 6, "line": 3, "plant": 0},
       "state": "能做出",
       "issue": 5316
+    },
+    {
+      "name": "蒸汽动力站",
+      "chain": "锅炉房一期 → 机房二期 → 动力站建成 → 领图纸 → 绕缆机出电缆",
+      "quests": {"step": 0, "process": 1, "line": 1, "plant": 0},
+      "state": "没有",
+      "issue": 5454
     }
   ]
 }

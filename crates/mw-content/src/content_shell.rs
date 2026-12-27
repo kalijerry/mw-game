@@ -3,11 +3,10 @@
 use crate::content::{Content, ContentError};
 use crate::content_cooler::COOLER_STATION;
 use crate::data::Tier1;
-use crate::shard_items::replaced::electric_byproducts;
 use crate::shard_items::{
-    comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
-    ore_grade_byproducts, ore_route_byproducts, recycle_byproducts, sample_byproducts,
-    textile_byproducts,
+    comb_byproducts, electric_byproducts, era_byproducts, farm_byproducts, mix_byproducts,
+    ore_byproducts, ore_grade_byproducts, ore_route_byproducts, recycle_byproducts,
+    sample_byproducts, textile_byproducts,
 };
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::BlockRegistry;
@@ -29,6 +28,8 @@ pub const TIMBER_CHEM_JSON: &str = include_str!("../data/timber_chem.json");
 pub const COLD_CHEM_JSON: &str = include_str!("../data/cold_chem.json");
 /// 多级萃取线。
 pub const EXTRACTION_CHEM_JSON: &str = include_str!("../data/extraction_chem.json");
+/// 化合物半导体与射频的机器和工序。
+pub const RF_CHEM_JSON: &str = include_str!("../data/rf_chem.json");
 
 /// 光学与激光的设备与配方。
 pub const OPTICS_CHEM_JSON: &str = include_str!("../data/optics_chem.json");
@@ -189,10 +190,18 @@ impl Content {
             serde_json::from_str(EXTRACTION_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(extraction.machines);
         d.fluid_recipes.extend(extraction.fluid_recipes);
+        let sea: Tier1 = serde_json::from_str(crate::shard_items::seawater_recipes::json())
+            .map_err(|e| ContentError(e.to_string()))?;
+        d.machines.extend(sea.machines);
+        d.fluid_recipes.extend(sea.fluid_recipes);
         // 追加到旧工序之后，保留既有流体配方编号。
         let buckets: Tier1 =
             serde_json::from_str(BUCKET_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.fluid_recipes.extend(buckets.fluid_recipes);
+        let rf: Tier1 =
+            serde_json::from_str(RF_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.machines.extend(rf.machines);
+        d.fluid_recipes.extend(rf.fluid_recipes);
         let lent =
             crate::content_lent::lent_machines(&d).map_err(|e| ContentError(e.to_string()))?;
         let borrowed: Vec<_> = lent.iter().map(|m| m.block.clone()).collect();
@@ -216,6 +225,9 @@ impl Content {
             }
             known
         });
+        // 挂具线的槽和部件同样只接方块表里有的。
+        d.baths.retain(|b| blocks.lookup(&b.block).is_some());
+        d.bath_parts.retain(|p| blocks.lookup(&p.block).is_some());
         let mut out = Self::from_def(
             d,
             items,

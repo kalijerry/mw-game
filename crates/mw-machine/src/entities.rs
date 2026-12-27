@@ -65,6 +65,7 @@ pub struct BlockEntities {
     flushes: BTreeMap<BlockId, std::sync::Arc<BTreeMap<u32, u64>>>,
     /// 机器方块里要拉开距离的配方。
     standoffs: BTreeMap<BlockId, std::sync::Arc<std::collections::BTreeSet<u32>>>,
+    heat_links: BTreeMap<BlockId, std::sync::Arc<std::collections::BTreeSet<u32>>>,
     pub(crate) bodies: crate::bodies::Bodies,
     /// 机器方块一批并几份配方；没登记的是一份。
     bulks: BTreeMap<BlockId, u32>,
@@ -72,6 +73,8 @@ pub struct BlockEntities {
     pub(crate) world_inputs: BTreeMap<BlockId, crate::WorldInput>,
     /// 需要手动/信号控制的阀门方块。
     pub(crate) controlled: std::collections::BTreeSet<BlockId>,
+    /// 排水口方块和已放下的排水口位置。
+    pub(crate) outfalls: crate::sea_intake::Outfalls,
     /// 已放置且依赖水面的机器位置。
     pub(crate) water_machines: std::collections::BTreeSet<BlockPos>,
     /// 已放置且依赖白天的机器位置。
@@ -107,6 +110,11 @@ impl BlockEntities {
     /// 给机器方块设要拉开距离的配方。
     pub fn set_standoff(&mut self, block: BlockId, recipes: std::collections::BTreeSet<u32>) {
         self.standoffs.insert(block, std::sync::Arc::new(recipes));
+    }
+
+    /// 给机器方块设能借邻炉热量的配方。
+    pub fn set_heat_links(&mut self, block: BlockId, recipes: std::collections::BTreeSet<u32>) {
+        self.heat_links.insert(block, std::sync::Arc::new(recipes));
     }
 
     /// 给机器方块设一批并几份配方，新放下和读回的机器都按它开工。
@@ -262,6 +270,7 @@ impl BlockEntities {
                 .with_warmup(self.warmups.get(&base).copied().unwrap_or(0))
                 .with_flush(self.flushes.get(&base).cloned().unwrap_or_default())
                 .with_standoff(self.standoffs.get(&base).cloned().unwrap_or_default())
+                .with_heat_links(self.heat_links.get(&base).cloned().unwrap_or_default())
                 .with_world_input(world_input)
                 .with_controlled(controlled);
                 machine.world_blocked = world_input.is_some();
@@ -281,6 +290,7 @@ impl BlockEntities {
                     plant.machine_mut(id).restore(state);
                 }
                 self.track_world_machine(pos, world_input);
+                self.track_outfall(pos, base);
                 self.at.insert(pos, id);
                 self.observed.insert(pos, new);
             }

@@ -1,0 +1,76 @@
+sea_intake 2 2 2
+##
+##
+
+##
+##
+
+sea_outfall 1 1 1
+#
+
+salt_pan 3 1 3
+###
+###
+###
+
+crystal_pan 3 1 3
+###
+###
+###
+
+sea_evaporator 3 2 2
+###
+###
+
+###
+###
+
+sea_distiller 3 4 2
+###
+###
+
+###
+###
+
+###
+###
+
+##.
+##.
+
+ro_unit 3 2 2
+###
+###
+
+##.
+##.
+
+brine_reactor 2 2 2
+##
+##
+
+##
+##
+
+bromine_stripper 2 4 2
+##
+##
+
+##
+##
+
+##
+##
+
+##
+##
+
+lithium_column 3 3 2
+###
+###
+
+###
+###
+
+###
+###

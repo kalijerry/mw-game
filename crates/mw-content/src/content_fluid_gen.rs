@@ -16,8 +16,11 @@ impl Content {
         self.liquids
             .iter()
             .for_each(|&b| factory.power.register_liquid(b));
-        for &(b, lined) in &self.races {
-            factory.power.register_race(b, lined);
+        for &(b, kind) in &self.races {
+            factory.power.register_race(b, kind);
+        }
+        if let Some(rule) = self.drought {
+            factory.power.register_drought(rule);
         }
         for &b in &self.heat_sources {
             factory.power.register_heat(b);
@@ -161,7 +164,7 @@ pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, Conten
     }))
 }
 
-/// Parse a machine's optional `world_input` field (`water_surface` or `daylight`).
+/// Parse a machine's optional `world_input` field (`water_surface`, `daylight` or `sea`).
 pub(crate) fn parse_world_input(
     text: Option<&str>,
 ) -> Result<Option<mw_machine::WorldInput>, ContentError> {
@@ -192,6 +195,9 @@ impl Content {
         if m.controlled {
             self.controlled.push(id);
         }
+        if m.outfall {
+            self.outfalls.push(id);
+        }
         Ok(())
     }
 
@@ -199,6 +205,9 @@ impl Content {
     pub(crate) fn install_machine_traits(&self, factory: &mut mw_machine::Factory) {
         for &(b, ms) in &self.warmups {
             factory.machines.set_warmup(b, ms);
+        }
+        for (b, recipes) in &self.heat_links {
+            factory.machines.set_heat_links(*b, recipes.clone());
         }
         for (b, recipes) in &self.standoffs {
             factory.machines.set_standoff(*b, recipes.clone());
@@ -214,6 +223,9 @@ impl Content {
         }
         for &b in &self.controlled {
             factory.machines.set_controlled(b, true);
+        }
+        for &b in &self.outfalls {
+            factory.machines.set_outfall(b);
         }
     }
 }

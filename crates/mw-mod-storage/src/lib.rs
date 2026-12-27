@@ -29,7 +29,7 @@ mod site;
 
 pub use parts::{Part, Parts};
 pub use pumped::{PumpedReadout, PumpedSite};
-pub use river::{RiverReadout, RiverSite};
+pub use river::{RiverGauges, RiverReadout, RiverSite};
 pub use site::StorageSite;
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。

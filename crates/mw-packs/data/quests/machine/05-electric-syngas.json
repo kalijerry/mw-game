@@ -1,0 +1,343 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_syngas",
+      "title": {
+        "zh": "电气时代：合成气与氯碱",
+        "en": "Electric era: syngas and chlor-alkali"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "catalyst",
+      "order": 65
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:coke_gas",
+      "chapter": "machine:electric_syngas",
+      "title": {
+        "zh": "焦炭造合成气",
+        "en": "Gasify coke"
+      },
+      "desc": {
+        "zh": "焦炭进化工控制器，通水和氧气气化成合成气。它含氢少，后面每条路都要先想好氢从哪来。",
+        "en": "Gasify coke with water and oxygen."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:syngas",
+          "count": 24000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:methanol",
+      "chapter": "machine:electric_syngas",
+      "title": {
+        "zh": "合成甲醇",
+        "en": "Methanol"
+      },
+      "desc": {
+        "zh": "合成气补一份氢，配催化剂合成甲醇。氢可以来自重整、电解盐水或变换脱碳。",
+        "en": "Join syngas and hydrogen over a catalyst."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:coke_gas"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:methanol",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "catalyst",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:substitute_gas",
+      "chapter": "machine:electric_syngas",
+      "title": {
+        "zh": "甲烷化做燃气",
+        "en": "Substitute gas"
+      },
+      "desc": {
+        "zh": "补两份氢做成轻质燃气，可以烧发电机，也能拿去重整或裂解。比做甲醇更费氢。",
+        "en": "Methanate syngas into light gas. It takes more hydrogen."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:coke_gas"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:light_gas",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "catalyst",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:methanol_olefin",
+      "chapter": "machine:electric_syngas",
+      "title": {
+        "zh": "甲醇制乙烯",
+        "en": "Methanol to ethylene"
+      },
+      "desc": {
+        "zh": "甲醇过催化剂变乙烯，没有石脑油也能做塑料。甲醇直接烧发电机也行，只是可惜。",
+        "en": "Turn methanol into ethylene for plastics."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:methanol"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:ethylene",
+          "count": 4000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "catalyst",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:chlor_alkali",
+      "chapter": "machine:electric_syngas",
+      "title": {
+        "zh": "电解盐水得氯和碱",
+        "en": "Chlor-alkali"
+      },
+      "desc": {
+        "zh": "盐水进电解槽，一次出氯气、氢气和一份碱。三样都要有去处，碱堆满了电解槽就停。",
+        "en": "Electrolyze brine into chlorine, hydrogen and lye."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:lye",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:chlorine_sink",
+      "chapter": "machine:electric_syngas",
+      "title": {
+        "zh": "氯气做氯乙烯",
+        "en": "Use the chlorine"
+      },
+      "desc": {
+        "zh": "氯气和乙烯做二氯乙烷，再裂解成氯乙烯浇塑料板，氯化氢回收做盐酸。",
+        "en": "Make vinyl chloride plates and recover the acid."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:chlor_alkali"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:vinyl_chloride",
+          "count": 4000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_plastic",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:carbon_capture",
+      "chapter": "machine:electric_syngas",
+      "title": {
+        "zh": "把二氧化碳留下来",
+        "en": "Keep the carbon"
+      },
+      "desc": {
+        "zh": "变换气送进分馏塔，氢和二氧化碳分开出来。储罐装满塔会停，要么接走用掉，要么送火炬放空。气保焊台能直接吃这路气当保护气。",
+        "en": "Split shifted gas in a tower."
+      },
+      "pos": [
+        0,
+        3
+      ],
+      "requires": [
+        "machine:coke_gas"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:carbon_dioxide",
+          "count": 4000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:dry_ice",
+      "chapter": "machine:electric_syngas",
+      "title": {
+        "zh": "压成干冰",
+        "en": "Dry ice"
+      },
+      "desc": {
+        "zh": "二氧化碳进化工控制器压成干冰块，可以存起来慢慢用，不用一直占着储罐。",
+        "en": "Freeze carbon dioxide into dry ice."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "requires": [
+        "machine:carbon_capture"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:dry_ice",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:dry_ice_quench",
+      "chapter": "machine:electric_syngas",
+      "title": {
+        "zh": "干冰急冷",
+        "en": "Dry ice quench"
+      },
+      "desc": {
+        "zh": "热铁锭配干冰直接急冷成硬铁锭，一块干冰管四锭，不用另拉冷量管网。",
+        "en": "Quench hot iron with dry ice."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "machine:dry_ice"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:hard_iron_ingot",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:dry_ice_coolant",
+      "chapter": "machine:electric_syngas",
+      "title": {
+        "zh": "干冰灌冷媒瓶",
+        "en": "Coolant bottles"
+      },
+      "desc": {
+        "zh": "干冰加钢板灌冷媒瓶，没有氨气线也能造制冷机组。",
+        "en": "Fill coolant bottles with dry ice."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "machine:dry_ice"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:refrigerant_cylinder",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}

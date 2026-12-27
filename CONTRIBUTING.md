@@ -12,7 +12,7 @@
 
 - 先查看已有 Issue 和 PR。如果仓库中已有愿景、阶段路线和架构文档，开工前阅读相关部分及决策记录。
 - 一个可独立验收的改动对应一个 Issue。写明所属阶段、改善或保护的玩家体验、验收方法和范围外事项。
-- 约定实现方、评审方、写入范围和分支。交接时沿用已有分支和 PR。并行开发使用独立目录，共用接口先确定样例。新包的 `lib.rs` 必须写 `#![warn(missing_docs)]`，每个公开项带 `///`，每个源文件顶部带 `//!`，交接 Issue 的验收里要写明。`tools/package_rules.py` 里的文档欠账清单只收已有的包，新包不得 `allow(missing_docs)`。新包入口文件顶部的 `//!` 第一句写清做什么，再运行 `python3 -B tools/code_map.py` 更新[代码地图](docs/code-map.md)。认不出领域时在新包自己的 `Cargo.toml` 写 `[package.metadata.code-map]` 的 `domain`，不要改 `tools/code_map_rules.py`。
+- 约定实现方、评审方、写入范围和分支。交接时沿用已有分支和 PR。并行开发使用独立目录，共用接口先确定样例。新包的 `lib.rs` 必须写 `#![warn(missing_docs)]`，每个公开项带 `///`，每个源文件顶部带 `//!`，交接 Issue 的验收里要写明。`tools/package_rules.py` 里的文档欠账清单只收已有的包，新包不得 `allow(missing_docs)`。新包入口文件顶部的 `//!` 第一句写清做什么，代码地图（`python3 -B tools/code_map.py` 现做，不进仓库）就从这里取。认不出领域时在新包自己的 `Cargo.toml` 写 `[package.metadata.code-map]` 的 `domain`，不要改 `tools/code_map_rules.py`。
 - 改变核心玩法、本体与扩展边界、持续生产语义、平台优先级或验收标准时，单开决策任务。写出取舍和可复现证据，取得维护者确认后同步修订路线与测试。
 
 ### 父 Issue 与 Sub-issue（同目标并行拆分）
@@ -24,7 +24,7 @@
    - **仅标真实硬依赖**：无编译、接口或运行期硬依赖时不人为串联；确有硬依赖的才写明前置、贴 `blocked` 标签（可用 `--blocked-by` 登记依赖），并在父单正文按并行波次（立即可并行 / 等前置 `#N` 后可并行 / 必须串行）分组列出，前置合入后及时解除阻塞。
 3. **父单与子单的内容要求**：
    - **父 Issue（总单）**：贴 `overview` 标签，写明整体目标与所属阶段、整体变更边界、并行波次与依赖关系、整体验收标准；只作总览与追踪，不直接作为单个实现 PR 认领。
-   - **子 Issue（Sub-issue）**：仍遵守“一个可独立验收的改动、一个 PR 关闭一个子单”，写明所属父单、改哪些文件、不碰哪些、前置依赖（无则写“无，可立即并行”）和独立验收命令。
+   - **子 Issue（Sub-issue）**：仍遵守“一个可独立验收的改动、一个 PR 关闭一个子单”；内容大单可分几段交，每段一个能独立玩的 PR，前面的写 `Refs`，最后一段写 `Closes`，写明所属父单、改哪些文件、不碰哪些、前置依赖（无则写“无，可立即并行”）和独立验收命令。
 4. **原生 Sub-issue 创建与挂载命令**：
    - 直接创建并挂载：`gh issue create --parent <父 Issue 号>`（确有前置时可加 `--blocked-by <前置 Issue 号>`）。
    - 挂载已有 Issue：`gh issue edit <父 Issue 号> --add-sub-issue <子 Issue 号>`（或在子单执行 `gh issue edit <子 Issue 号> --parent <父 Issue 号>`）。

@@ -4,6 +4,10 @@
 /client/package/
 /client/MW.app/
 
+# 生成的总表不进仓库（几条线同时重写会互相冲突），要看时现做。
+/docs/code-map.md
+/docs/design/content/volume/table.md
+
 __pycache__/
 *.pyc
 web/seed-preview.wasm

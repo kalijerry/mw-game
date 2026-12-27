@@ -31,7 +31,7 @@ pub const CHIP: Case = Case {
         ("distilled_water", 1_200),
         ("oxygen", 200),
     ],
-    made: ("chip_g2", 64),
+    made: ("chip_g2", 56),
     ms: 240_000,
 };
 
@@ -76,14 +76,14 @@ pub const ALUM: Case = Case {
     ms: 120_000,
 };
 
-/// 8 矿配 2 沙、氧 400 得 12 冰铜；吹炼用氧 300；精炼用 1 煤、浇铸用水 600 得 12 阳极；
-/// 电解 6 批、铸 12 锭，拉 6 批线，每批 5 根。
+/// 两份料：16 矿配 4 沙、氧 800 得 24 冰铜；吹炼用氧 600；精炼用 2 煤、浇铸用水 1200 得 24 阳极；
+/// 电解 3 批（每批 8 块出 7 块）得 21 阴极铜，够铸一批 12 锭，拉 6 批线，每批 5 根。
 pub const COPPER: Case = Case {
     print: "copper_shop",
-    goods: &[("copper_ore", 8), ("sand", 2), ("coal", 1)],
-    fluids: &[("oxygen", 700), ("water", 600), ("sulfuric_acid", 400)],
+    goods: &[("copper_ore", 16), ("sand", 4), ("coal", 2)],
+    fluids: &[("oxygen", 1_400), ("water", 1_200), ("sulfuric_acid", 600)],
     made: ("wire", 30),
-    ms: 240_000,
+    ms: 360_000,
 };
 
 /// 2 石灰石、1 煤烧 4 纯碱；4 锅各用 6 沙、1 纯碱、1 煤，出 8 块玻璃。
@@ -186,5 +186,15 @@ pub const ROCKET: Case = Case {
     ],
     fluids: &[("fuel_oil", 500), ("oxygen", 2_000), ("hydrogen", 500)],
     made: ("rocket_sounding", 1),
+    ms: 180_000,
+};
+
+/// 32 沤制纤维梳出 40 条子，纺 50 细纱，并出 54 线（余 2），织 30 帆布（余 6）。
+/// 宽幅机 96 粗纱出 28 匹布，漂白机漂三批 24 匹（余 4），用灰 6、水 1500。
+pub const TEXTILE: Case = Case {
+    print: "textile_shop",
+    goods: &[("retted_fiber", 32), ("yarn", 96), ("ash_plant", 6)],
+    fluids: &[("water", 1_500)],
+    made: ("canvas", 30),
     ms: 180_000,
 };

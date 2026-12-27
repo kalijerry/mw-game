@@ -1,0 +1,244 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_steel",
+      "title": {
+        "zh": "电气时代：特种钢",
+        "en": "Electric era: special steel"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "bearing_steel",
+      "order": 59
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:degas_steel",
+      "chapter": "machine:electric_steel",
+      "title": {
+        "zh": "钢水真空脱气",
+        "en": "Vacuum degassing"
+      },
+      "desc": {
+        "zh": "钢水进三档铸造厂控制器脱气，耗电大，还出精炼渣。只有轴承钢和硅钢值得花这个钱。",
+        "en": "Degas molten steel. It is costly and leaves slag."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:degassed_steel",
+          "count": 8000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ferrosilicon",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:clean_silicon",
+      "chapter": "machine:electric_steel",
+      "title": {
+        "zh": "干净的硅钢",
+        "en": "Clean silicon steel"
+      },
+      "desc": {
+        "zh": "脱气钢水配硅铁连铸，一炉比用普通钢水多出一块硅钢锭。",
+        "en": "Cast degassed steel with ferrosilicon for one extra ingot."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:degas_steel"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:ingot_silicon_steel",
+          "count": 20
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ferrosilicon",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:bearing_billet",
+      "chapter": "machine:electric_steel",
+      "title": {
+        "zh": "连铸轴承钢坯",
+        "en": "Bearing billet"
+      },
+      "desc": {
+        "zh": "脱气钢水加铬锭进连铸机。连铸机紧挨着铸造厂控制器，钢水不凉，快四分之一。",
+        "en": "Cast degassed steel with chromium into billets."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:degas_steel"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:bearing_billet",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_chromium",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:bearing_steel",
+      "chapter": "machine:electric_steel",
+      "title": {
+        "zh": "淬火回火",
+        "en": "Quench and temper"
+      },
+      "desc": {
+        "zh": "钢坯进铸造厂控制器通水热处理成轴承钢。装配机拿它和研磨球做电机轴承，数量翻倍。",
+        "en": "Heat treat billets into bearing steel."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:bearing_billet"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:bearing_steel",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "grinding_ball",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:pipeline_slab",
+      "chapter": "machine:electric_steel",
+      "title": {
+        "zh": "铸管线钢坯",
+        "en": "Pipeline slab"
+      },
+      "desc": {
+        "zh": "普通钢水加镍锭连铸成管线钢坯，不用脱气。",
+        "en": "Cast steel with nickel into slabs."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:pipeline_slab",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_nickel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:controlled_roll",
+      "chapter": "machine:electric_steel",
+      "title": {
+        "zh": "控温轧制",
+        "en": "Controlled rolling"
+      },
+      "desc": {
+        "zh": "钢坯通水慢轧成管线钢板，压油井套管数量翻倍。图快不通水热轧，只能得到普通钢板。",
+        "en": "Roll slabs with cooling water for pipeline plate."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:pipeline_slab"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:pipeline_plate",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:slag_iron",
+      "chapter": "machine:electric_steel",
+      "title": {
+        "zh": "精炼渣回炼",
+        "en": "Slag back to iron"
+      },
+      "desc": {
+        "zh": "攒下的精炼渣配焦炭回炉，能再炼出铁水，不用都送去处理炉。",
+        "en": "Smelt refining slag with coke back into iron."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:degas_steel"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:molten_iron",
+          "count": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}

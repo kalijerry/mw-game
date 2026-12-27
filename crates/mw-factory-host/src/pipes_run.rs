@@ -1,6 +1,7 @@
 //! 工业状态里的管线：世界事件触发重建，货物随工厂时钟搬运。
 
 use crate::industry::Industry;
+use crate::stock_watch::{of_store, of_tank};
 use mw_machine::Dropped;
 use mw_mod_logistics::site::Conduits;
 use mw_mod_logistics::site::Containers;
@@ -48,6 +49,14 @@ impl Industry {
                 .rebuild(world, conduits, &self.shop.factory, containers),
         );
         back.extend(self.run_controllers(world, containers, events));
+        let now = self.now_ms();
+        self.stock.run(world, events, now, &mut |at| {
+            if let Some((_, store)) = containers.chest_endpoint(world, at) {
+                return of_store(&store);
+            }
+            let tank = containers.tanks().tank_at(world, at);
+            tank.map_or((0, 0), |t| of_tank(&t))
+        });
         back.extend(self.drop_modules(risk));
         back
     }
@@ -87,6 +96,13 @@ impl Industry {
             tanks,
         ));
         back.extend(self.run_controllers(world, chests, events));
+        let now = self.now_ms();
+        self.stock.run(world, events, now, &mut |at| {
+            if let Some((_, store)) = chests.chest_endpoint(world, at) {
+                return of_store(&store);
+            }
+            tanks.tank_at(world, at).map_or((0, 0), |t| of_tank(&t))
+        });
         back.extend(self.drop_modules(risk));
         back
     }

@@ -1,0 +1,582 @@
+{
+ "chapters": [
+  {
+   "id": "machine:info_nuclear_material",
+   "title": {
+    "zh": "堆芯材料",
+    "en": "Core materials"
+   },
+   "group": {
+    "zh": "信息时代",
+    "en": "Information age"
+   },
+   "icon": "zircaloy_tube",
+   "order": 164
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:nm_zircon",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "重砂里的锆",
+    "en": "Zircon from heavy sand"
+   },
+   "desc": {
+    "zh": "选矿剩下的重砂水洗一遍，八份出两份锆砂。",
+    "en": "Wash the heavy sand from your ore plant: eight parts give two of zircon."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "machine:core_shell"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "zircon_sand",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "heavy_sand",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_feed",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "氯化",
+    "en": "Chlorination"
+   },
+   "desc": {
+    "zh": "锆砂配石油焦通氯气，得到锆和铪混在一起的料液。",
+    "en": "Chlorinate zircon with coke. The liquor still holds zirconium and hafnium together."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:nm_zircon"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:zirconium_feed",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_extract",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "锆铪分离",
+    "en": "Split the pair"
+   },
+   "desc": {
+    "zh": "料液进塔萃取，锆和铪分成两股。小塔收得少，够起步。",
+    "en": "Extract the liquor in a tower into two streams. A small tower recovers less but gets you started."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:nm_feed"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:zirconium_liquor",
+     "count": 2800
+    }
+   ],
+   "rewards": []
+  },
+  {
+   "id": "machine:nm_extract_more",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "扩级",
+    "en": "More stages"
+   },
+   "desc": {
+    "zh": "五档以上的塔分得更干净，同样的料多出近三成锆液，铪多一倍半。",
+    "en": "A tier three tower recovers nearly 30% more zirconium and two and a half times the hafnium."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:nm_extract"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hafnium_liquor",
+     "count": 400
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_sponge",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "海绵锆",
+    "en": "Sponge zirconium"
+   },
+   "desc": {
+    "zh": "锆液用镁还原，副产的氯化镁送去回收镁，镁能接着用。",
+    "en": "Reduce the liquor with magnesium. Recover the magnesium chloride and use it again."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:nm_extract"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:sponge_zirconium",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "magnesium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_tube",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "包壳管",
+    "en": "Cladding tube"
+   },
+   "desc": {
+    "zh": "海绵锆加一点锡装配成包壳管。",
+    "en": "Alloy the sponge with a little tin into cladding tube."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:nm_sponge"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "zircaloy_tube",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_tin",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_rod",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "锆包壳燃料棒",
+    "en": "Zircaloy fuel"
+   },
+   "desc": {
+    "zh": "换上锆包壳，同样的发热多出两成电。",
+    "en": "Recladding a rod gives a fifth more power for the same heat."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:nm_tube"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "fission_fuel_rod_zr"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_uranium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_tube_supply",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "包壳管备货",
+    "en": "Tube stock"
+   },
+   "desc": {
+    "zh": "换料要一直用包壳管，定期备一批。",
+    "en": "Refuelling keeps using tube, so restock it on a schedule."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "machine:nm_tube"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "zircaloy_tube",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "zircaloy_tube",
+     "count": 4
+    }
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:nm_hafnium",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "铪锭",
+    "en": "Hafnium"
+   },
+   "desc": {
+    "zh": "分出来的铪液单独还原成锭。",
+    "en": "Reduce the hafnium stream on its own."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:nm_extract_more"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:hafnium_ingot",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "magnesium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_superalloy",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "加铪重熔",
+    "en": "Remelt with hafnium"
+   },
+   "desc": {
+    "zh": "高温合金重熔时加一锭铪，出三锭而不是两锭。",
+    "en": "Add hafnium to the superalloy remelt for three ingots instead of two."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "machine:nm_hafnium"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:superalloy_ingot/hafnium_ingot",
+     "count": 6
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "nickel_master_alloy",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "machine:nm_hf_control",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "铪控制棒",
+    "en": "Hafnium control rod"
+   },
+   "desc": {
+    "zh": "放在燃料棒旁边，发热减半、出力略降，一直管用。",
+    "en": "Beside a rod it halves the heat for a little less power, and never wears out."
+   },
+   "pos": [
+    7,
+    1
+   ],
+   "requires": [
+    "machine:nm_hafnium",
+    "machine:nm_tube"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "fission_control_hafnium"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fission_heat_sink",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_borax",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "硼砂",
+    "en": "Borax"
+   },
+   "desc": {
+    "zh": "卤水在浇铸机里结晶出硼砂。",
+    "en": "Crystallise borax from brine in a caster."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "requires": [
+    "machine:core_shell"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "borax",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "borax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_carbide",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "碳化硼",
+    "en": "Boron carbide"
+   },
+   "desc": {
+    "zh": "硼砂和焦炭高温烧成碳化硼。",
+    "en": "Fire borax with coke into boron carbide."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "machine:nm_borax"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:boron_carbide",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_boron_control",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "碳化硼控制棒",
+    "en": "Boron control rod"
+   },
+   "desc": {
+    "zh": "作用同铪棒，便宜得多，但和燃料棒一样会烧完。",
+    "en": "Works like hafnium and costs far less, but burns out along with the fuel."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "machine:nm_carbide"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "fission_control_boron"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "boron_carbide",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_shield",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "含硼屏蔽",
+    "en": "Boron shield"
+   },
+   "desc": {
+    "zh": "一块顶两块加固板的容量，省下一个井位。",
+    "en": "One block holds what two plates do, freeing a slot in the well."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "machine:nm_carbide"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "fission_shield"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_lead",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_graphite",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "石墨化",
+    "en": "Graphitisation"
+   },
+   "desc": {
+    "zh": "焦炭长时间通大电石墨化，电网要扛得住。",
+    "en": "Coke turns to graphite slowly and draws a lot of power."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "requires": [
+    "machine:core_shell"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:nuclear_graphite",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:nm_graphite_block",
+   "chapter": "machine:info_nuclear_material",
+   "title": {
+    "zh": "石墨慢化",
+    "en": "Graphite moderator"
+   },
+   "desc": {
+    "zh": "相邻燃料棒加的电比慢化块多，热也多，散热要跟上。",
+    "en": "It adds more power than a moderator to the rods beside it, and more heat. Cool accordingly."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "machine:nm_graphite"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "fission_graphite"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fission_heat_sink",
+     "count": 4
+    }
+   ]
+  }
+ ]
+}
