@@ -6,10 +6,66 @@
    "category": "tool",
    "max_stack": 1,
    "color": 9426175
+  },
+  {
+   "key": "omni_core_factory",
+   "name": "匠造核心",
+   "category": "material",
+   "max_stack": 16,
+   "color": 13666876
+  },
+  {
+   "key": "omni_core_magic",
+   "name": "谐术核心",
+   "category": "material",
+   "max_stack": 16,
+   "color": 9069522
+  },
+  {
+   "key": "omni_core_kitchen",
+   "name": "丰宴核心",
+   "category": "material",
+   "max_stack": 16,
+   "color": 13127740
+  },
+  {
+   "key": "omni_core_apiary",
+   "name": "蜂群核心",
+   "category": "material",
+   "max_stack": 16,
+   "color": 14725168
+  },
+  {
+   "key": "omni_core_expedition",
+   "name": "探秘核心",
+   "category": "material",
+   "max_stack": 16,
+   "color": 4171680
+  },
+  {
+   "key": "omni_core_voyage",
+   "name": "远航核心",
+   "category": "material",
+   "max_stack": 16,
+   "color": 3960776
+  },
+  {
+   "key": "omni_core_village",
+   "name": "营建核心",
+   "category": "material",
+   "max_stack": 16,
+   "color": 8034890
   }
  ],
  "recipes": [],
  "sources": {
-  "omni_instrument": "轻量版终极物品，合成方式另定（#4849）"
+  "omni_core_factory": "轻量版终极核心",
+  "omni_core_magic": "轻量版终极核心",
+  "omni_core_kitchen": "轻量版终极核心",
+  "omni_core_apiary": "轻量版终极核心",
+  "omni_core_expedition": "轻量版终极核心",
+  "omni_core_voyage": "轻量版终极核心",
+  "omni_core_village": "轻量版终极核心",
+  "omni_instrument": "轻量版终极物品"
  }
 }

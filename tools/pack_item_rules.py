@@ -267,6 +267,13 @@ sigil_light | plaque violet rune_c
 sigil_grow | plaque violet rune_d
 sigil_water|rune_blank | plaque violet rune_e
 omni_instrument | plaque violet ~star
+omni_core_factory | crystal bronze gear
+omni_core_magic | crystal violet star
+omni_core_kitchen | crystal coral pot
+omni_core_apiary | crystal amber bee
+omni_core_expedition | crystal teal eye
+omni_core_voyage | crystal water orbit
+omni_core_village | crystal leaf home
 vehicle_drone|glider | emblem teal fan
 vehicle_.*|reef_hopper|station_shuttle|rover_part_chassis|rover_part_cargo_box | cart amber
 rover_part_wheel | ring coal

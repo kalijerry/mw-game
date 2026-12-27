@@ -202,4 +202,6 @@ pub(super) fn open(
 }
 
 #[cfg(test)]
+mod omni_tests;
+#[cfg(test)]
 mod tests;

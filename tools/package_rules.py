@@ -204,7 +204,7 @@ TEST_ONLY = {
         "mw-net-glue", "mw-play", "mw-player", "mw-ruins", "mw-ui", "mw-vehicle-plan",
         "mw-vitals", "mw-worldgen", "tempfile",
     },
-    "mw-network": {"glam", "mw-trace-model"},
+    "mw-network": {"glam", "mw-content", "mw-trace-model"},
     "mw-packs": {"mw-vehicle-plan"},
     "mw-pathfind": {"mw-logistics"},
     "mw-player": {"mw-ring", "mw-space"},
