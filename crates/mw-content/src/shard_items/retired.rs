@@ -53,7 +53,7 @@ const CROPS: &[&str] = &[
 const OTHERS: &[&str] = &["tool_wrench", "tool_sword", "tool_sickle", "blueprint"];
 
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
-/// 以及单品库升级件（单品库没有方块）。
+/// 单品库升级件（单品库没有方块）、只放大数字的箱罐升级件，和没有去处的半成品。
 const LOGISTICS: &[&str] = &[
     "part_cover_core_t1",
     "part_cover_core_t2",
@@ -75,6 +75,27 @@ const LOGISTICS: &[&str] = &[
     "vault_upgrade_t4",
     "vault_upgrade_t5",
     "vault_upgrade_t6",
+    "chest_upgrade_t0",
+    "chest_upgrade_t1",
+    "chest_upgrade_t2",
+    "tank_upgrade_t0",
+    "tank_upgrade_t1",
+    "mass_tank_upgrade_t0",
+    "mass_tank_upgrade_t1",
+    "mass_tank_upgrade_t2",
+    "mass_tank_upgrade_t3",
+    "mass_tank_upgrade_t4",
+    "mass_tank_upgrade_t5",
+    "mass_tank_upgrade_t6",
+    "barrel_expander",
+    "conduit_speed_kit",
+    "part_barrel_stave",
+    "part_link_tab",
+    "link_tab_item",
+    "link_tab_fluid",
+    "part_relay_antenna",
+    "part_signal_port",
+    "part_longhaul_core",
 ];
 
 /// 蜂和基因线清掉的空壳：含矿作物只在温室里按品种种下，种子物品没有用处；母蜂、
