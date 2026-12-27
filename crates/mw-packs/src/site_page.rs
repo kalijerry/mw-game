@@ -27,6 +27,8 @@ mod farm;
 #[cfg(feature = "magic")]
 mod generator;
 #[cfg(feature = "farm")]
+mod gravity;
+#[cfg(feature = "farm")]
 mod greenhouse;
 #[cfg(feature = "research")]
 mod industry_research;

@@ -37,6 +37,8 @@ mod domains;
 mod drive;
 mod drive_chests;
 mod endgame_drain;
+mod endgame_drills;
+mod endgame_gravity;
 mod endgame_state;
 mod endgame_victory;
 pub use mw_mod_endgame_site::{FactoryVictory, Medal};

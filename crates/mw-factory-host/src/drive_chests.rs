@@ -57,6 +57,7 @@ impl FactoryState {
         self.warp_gates
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.warp_gates.relink(&self.industry.shop.factory);
+        self.apply_gravity(world, device_events);
         self.hold_drills();
         self.compute.apply(world, device_events);
         self.drain_compute();

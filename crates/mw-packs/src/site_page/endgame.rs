@@ -4,7 +4,7 @@ use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_endgame_site::{
     Blocked, CatalystReading, CatalystWait, EndgameView, Medal, Node, ResolverReading,
     TowerReading, TowerStatus, WarpGateBlocked, WarpGateReading, WarpSegment, BATCH_STEPS,
-    FED_STEPS, FULL_STEPS, WARP_FUEL_REQUIRED, WARP_GATE_CORE,
+    FED_STEPS, FULL_STEPS, GRAVITY_PRESS, WARP_FUEL_REQUIRED, WARP_GATE_CORE,
 };
 
 const TOWER_CORE: &str = "base:vault_core";
@@ -18,12 +18,13 @@ pub(super) fn is_block(block: &str) -> bool {
         CATALYST_CONTROLLER,
         GYRO_CONTROLLER,
         WARP_GATE_CORE,
+        GRAVITY_PRESS,
     ]
     .contains(&block)
         || block.starts_with(RESOLVER_CONTROLLER)
 }
 
-fn page(kind: &'static str, state: &'static str) -> SitePage {
+pub(super) fn page(kind: &'static str, state: &'static str) -> SitePage {
     SitePage {
         kind: kind.into(),
         rows: vec![("endgame_state".into(), SiteValue::Key(state.into()))],
@@ -31,7 +32,7 @@ fn page(kind: &'static str, state: &'static str) -> SitePage {
     }
 }
 
-fn text(page: &mut SitePage, key: &'static str, value: String) {
+pub(super) fn text(page: &mut SitePage, key: &'static str, value: String) {
     page.rows.push((key.into(), SiteValue::Text(value)));
 }
 
@@ -194,6 +195,7 @@ pub fn endgame_page(view: &EndgameView) -> SitePage {
         EndgameView::Resolver(r) => resolver(r),
         EndgameView::Catalyst(r) => catalyst(r),
         EndgameView::WarpGate(r) => warp_gate(r),
+        EndgameView::Gravity(r) => super::gravity::page(r),
     }
 }
 

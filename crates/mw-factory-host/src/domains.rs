@@ -38,6 +38,8 @@ pub const STAR_FORGE: &str = "workshop_star_forge";
 pub const CATALYST_FORGE: &str = "workshop_catalyst_forge";
 /// 跃迁门与终局勋章状态域；旧存档没有它，按未装配/未通关读入。
 pub const WARP_GATE: &str = "workshop_warp_gate";
+/// 引力压机的状态域；旧存档没有它，按没有压机读入。
+pub const GRAVITY_PRESS: &str = "workshop_gravity_press";
 /// 压板线的状态域；旧存档没有它，按没有线读入。
 pub const PRESS_LINE: &str = "workshop_press_line";
 

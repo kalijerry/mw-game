@@ -43,6 +43,7 @@ impl FactoryState {
         self.warp_gates
             .apply(&mut self.industry.shop.factory, world, events);
         self.warp_gates.relink(&self.industry.shop.factory);
+        self.apply_gravity(world, events);
         self.hold_drills();
         self.compute.apply(world, events);
         self.drain_compute();
@@ -161,6 +162,7 @@ impl FactoryState {
         self.resolvers.relink(&self.industry.shop.factory);
         self.catalyst_forges.relink(&self.industry.shop.factory);
         self.warp_gates.relink(&self.industry.shop.factory);
+        self.gravity.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         self.sync_camera_loads();
         self.sync_site_loads();
