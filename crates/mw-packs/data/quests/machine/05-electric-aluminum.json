@@ -112,39 +112,6 @@
       ]
     },
     {
-      "id": "machine:potline",
-      "chapter": "machine:electric_aluminum",
-      "title": {
-        "zh": "熔盐电解",
-        "en": "Smelting cell"
-      },
-      "desc": {
-        "zh": "三档电解机吃氧化铝和焦炭出熔融铝。它是全线最吃电的一步，先把发电留够。",
-        "en": "A tier 3 electrolyzer turns alumina and coke into molten aluminum. It draws the most power on the line."
-      },
-      "pos": [
-        3,
-        0
-      ],
-      "requires": [
-        "machine:alumina"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "electrolyzer_t3",
-          "count": 1
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "alumina",
-          "count": 8
-        }
-      ]
-    },
-    {
       "id": "machine:ingot",
       "chapter": "machine:electric_aluminum",
       "title": {
@@ -152,15 +119,15 @@
         "en": "First ingots"
       },
       "desc": {
-        "zh": "熔融铝交给铸造机，100 毫升一锭。先定要锭、板还是棒，再换模具。",
-        "en": "The caster takes 100 mB per ingot. Decide between ingots, plates and rods before changing molds."
+        "zh": "三档电解机把氧化铝和焦炭电解成熔融铝，铸造机 100 毫升铸一锭。电解是全线最吃电的一步，先留够发电。",
+        "en": "A tier 3 electrolyzer turns alumina and coke into molten aluminum; the caster takes 100 mB per ingot. Secure power first."
       },
       "pos": [
         4,
         0
       ],
       "requires": [
-        "machine:potline"
+        "machine:alumina"
       ],
       "tasks": [
         {
@@ -459,7 +426,7 @@
       ],
       "requires": [
         "machine:alum_calciner",
-        "machine:potline"
+        "machine:ingot"
       ],
       "tasks": [
         {
