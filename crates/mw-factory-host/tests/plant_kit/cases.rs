@@ -49,7 +49,7 @@ pub const PACK: Case = Case {
 pub const STEEL: Case = Case {
     print: "steel_hall",
     goods: &[("coal", 8), ("iron_ore", 12)],
-    fluids: &[("oxygen", 600), ("water", 1_200), ("sulfuric_acid", 600)],
+    fluids: &[("oxygen", 600), ("water", 1_200)],
     made: ("plate_steel", 16),
     ms: 120_000,
 };

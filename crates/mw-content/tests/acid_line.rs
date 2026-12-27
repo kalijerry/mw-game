@@ -1,4 +1,4 @@
-//! 酸、碱、氨与硝酸：从世界里的原料走得到每一种成品，几处原有工序确实要吃酸。
+//! 酸、碱、氨与硝酸：从世界里的原料走得到每一种成品，早期工序不依赖酸。
 
 use mw_content::survival::{reachable_with_fluids, RAW};
 
@@ -16,13 +16,13 @@ fn every_acid_chain_product_is_reachable_from_world_materials() {
     ] {
         assert!(fluids.contains(f), "做不出 {f}");
     }
-    for k in ["fertilizer", "nitro_compound", "tnt", "control_board_t3"] {
+    for k in ["fertilizer", "nitro_compound", "tnt"] {
         assert!(have.contains(k), "做不出 {k}");
     }
 }
 
 #[test]
-fn without_the_chemical_reactor_there_is_no_acid_or_etched_board() {
+fn without_the_chemical_reactor_there_is_no_acid() {
     let (items, recipes) = mw_content::default_items().unwrap();
     let raw = RAW.split_whitespace();
     let not_reactor = |s: &str| s != "chem_controller";
@@ -33,14 +33,20 @@ fn without_the_chemical_reactor_there_is_no_acid_or_etched_board() {
     assert!(!have.contains("nitro_compound"));
 }
 
+/// 电气时代（四档）以前不通电也得能走，三档及以下的工序不许吃酸，免得和供电互相卡住。
+/// 制酸用的化工控制器本身除外。
 #[test]
-fn board_etching_takes_acid_and_leaves_spent_acid() {
+fn no_machine_before_tier_four_drinks_acid() {
     let book = mw_content::station_book().unwrap();
-    let etch = book
-        .fluids()
-        .iter()
-        .find(|r| r.items_out.iter().any(|(i, _)| i == "control_board_t3"))
-        .unwrap();
-    assert_eq!(etch.fluids_in, [("sulfuric_acid".to_owned(), 250)]);
-    assert_eq!(etch.fluids_out, [("spent_acid".to_owned(), 250)]);
+    for r in book.fluids() {
+        let acid = r.fluids_in.iter().any(|(f, _)| f.ends_with("_acid"));
+        if !acid || r.station == "chem_controller" {
+            continue;
+        }
+        let tier = r
+            .station
+            .rsplit_once("_t")
+            .and_then(|(_, t)| t.parse::<u8>().ok());
+        assert!(tier.is_some_and(|t| t >= 4), "{} 在四档以前吃酸", r.station);
+    }
 }

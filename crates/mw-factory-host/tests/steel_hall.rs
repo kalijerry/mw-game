@@ -11,7 +11,6 @@ const TERMINAL: BlockPos = BlockPos::new(12, 2, 8);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
 const OXYGEN: BlockPos = BlockPos::new(1, 2, 5);
 const WATER: BlockPos = BlockPos::new(1, 2, 7);
-const ACID: BlockPos = BlockPos::new(1, 2, 9);
 const OUT: BlockPos = BlockPos::new(17, 2, 3);
 const GAS: BlockPos = BlockPos::new(17, 2, 5);
 const WARM: BlockPos = BlockPos::new(17, 2, 7);
@@ -31,7 +30,6 @@ fn build(hall: &mut Hall) {
     hall.put(IN, "port_item_in");
     hall.put(OXYGEN, "port_fluid_in_t1");
     hall.put(WATER, "port_fluid_in_t1");
-    hall.put(ACID, "port_fluid_in_t1");
     hall.put(OUT, "port_item_out");
     hall.put(GAS, "port_fluid_out_t1");
     hall.put(WARM, "port_fluid_out_t1");
@@ -49,11 +47,7 @@ fn stock(hall: &mut Hall) {
     let (coal, ore) = (hall.item("coal"), hall.item("iron_ore"));
     let load = |m: &mut Machine| m.input.insert(coal, 8) + m.input.insert(ore, 18);
     assert_eq!(hall.state.industry.with_machine(IN, load), Some(26));
-    for (at, key, ml) in [
-        (OXYGEN, "oxygen", 900),
-        (WATER, "water", 1800),
-        (ACID, "sulfuric_acid", 900),
-    ] {
+    for (at, key, ml) in [(OXYGEN, "oxygen", 900), (WATER, "water", 1800)] {
         let fluid = hall.state.industry.shop.fluid_id(key).unwrap();
         let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(fluid, ml);
         assert_eq!(hall.state.industry.with_machine(at, fill), Some(Ok(ml)));

@@ -2801,16 +2801,11 @@
    ],
    "inputs": [
     [
-     "sulfuric_acid",
-     250
+     "water",
+     1000
     ]
    ],
-   "outputs": [
-    [
-     "spent_acid",
-     250
-    ]
-   ],
+   "outputs": [],
    "item_outputs": [
     [
      "control_board_t3",
