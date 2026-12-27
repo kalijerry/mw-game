@@ -96,8 +96,20 @@ impl Wire<'_> {
                 prediction,
                 failure,
                 error,
+                #[cfg(feature = "factory")]
+                refusal,
                 ..
             } => {
+                #[cfg(feature = "factory")]
+                if let Some(note) = self.inv.finish_config(
+                    prediction,
+                    Some(failure),
+                    refusal.map(|why| why.to_string()),
+                ) {
+                    self.inv.settle(prediction);
+                    self.notices.push(note);
+                    return Handled::Done;
+                }
                 // 背包与拾取没有画面预测；抢拾失败很常见，不打扰玩家。
                 // 进食、开门、睡觉被拒时说明原因。
                 let tell = self.inv.take_tell(prediction);
@@ -127,6 +139,8 @@ impl Wire<'_> {
     /// 服务端确认了一条命令。`placements` 是回执里的计数位：工厂的使用方块命令
     /// 把结果提示的编码放在这里，0 表示没有提示。返回它是否是复活命令。
     fn on_command_ack(&mut self, prediction: PredictionId, placements: u64) -> bool {
+        #[cfg(feature = "factory")]
+        self.inv.finish_config(prediction, None, None);
         let mut respawned = false;
         match self.inv.take_tell(prediction) {
             #[cfg(feature = "factory")]
