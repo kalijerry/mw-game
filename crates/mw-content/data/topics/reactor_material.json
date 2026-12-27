@@ -20,8 +20,6 @@
   "fluid_recipes": [
     {"key": "wash_zircon", "station": "chem_controller", "items": [["heavy_sand", 8]], "inputs": [["water", 500]], "outputs": [], "item_outputs": [["zircon_sand", 2]], "time_ms": 8000, "energy": 160},
     {"key": "chlorinate_zircon", "station": "chem_controller", "items": [["zircon_sand", 2], ["coke", 2]], "inputs": [["chlorine", 1000]], "outputs": [["zirconium_feed", 1000]], "time_ms": 8000, "energy": 320},
-    {"key": "extract_zirconium_t2", "station": "tower_t2", "inputs": [["zirconium_feed", 1000]], "outputs": [["zirconium_liquor", 700], ["hafnium_liquor", 40]], "time_ms": 16000, "energy": 640},
-    {"key": "extract_zirconium_t3", "station": "tower_t3", "inputs": [["zirconium_feed", 1000]], "outputs": [["zirconium_liquor", 900], ["hafnium_liquor", 100]], "time_ms": 8000, "energy": 640},
     {"key": "reduce_zirconium", "station": "foundry_controller_t3", "items": [["magnesium", 2]], "inputs": [["zirconium_liquor", 900]], "outputs": [], "item_outputs": [["sponge_zirconium", 2], ["magnesium_chloride", 2]], "time_ms": 12000, "energy": 960},
     {"key": "reduce_hafnium", "station": "foundry_controller_t3", "items": [["magnesium", 1]], "inputs": [["hafnium_liquor", 200]], "outputs": [], "item_outputs": [["hafnium_ingot", 1], ["magnesium_chloride", 1]], "time_ms": 12000, "energy": 480},
     {"key": "graphitize_coke", "station": "foundry_controller_t3", "items": [["coke", 16]], "inputs": [], "outputs": [], "item_outputs": [["nuclear_graphite", 2]], "time_ms": 120000, "energy": 19200},

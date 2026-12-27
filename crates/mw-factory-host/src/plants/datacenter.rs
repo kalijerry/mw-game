@@ -1,4 +1,4 @@
-//! 数据中心：贴片厂的主板、封装厂的芯片和钢板装成服务器，上架通电、液冷，热水进冷却塔凉下来再用。
+//! 数据中心：主板、内存条、电源模块、冷板和钢板装成服务器，上架通电、液冷，整机先老化分级，热水进冷却塔凉下来再用。
 //! 正在跑的机柜经汇聚交换机柜给库网供算力；换代的光互连机柜要接得上光纤才多给（见 `mw-mod-datacenter`）。
 //! 数值都是暂定。
 //!
@@ -14,7 +14,7 @@ const CELLS_PER_HVAC: u64 = 2000;
 /// 每块防静电地板管这么多格内部空间。
 const CELLS_PER_TILE: u64 = 200;
 
-/// 各行共有的部分：六档设备，一种方块一种配方，都要控制柜和配电柜。
+/// 各行共有的部分：默认六档设备，一种方块一种配方，都要控制柜和配电柜。
 const STEP: Step = Step {
     tier: 6,
     modules: &[Module::Control, Module::Power],
@@ -39,11 +39,50 @@ pub(super) const PLANT: Plant = Plant {
     ],
     steps: &[
         Step {
-            block: "dc_bench_t6",
-            inputs: &[("control_board_t5", 1), ("ic_g3", 2), ("plate_steel", 2)],
-            outputs: &[("server_node", 1)],
+            block: "dc_bench_t5",
+            // 主板、内存、电源、冷板各走一条支路，在这里汇流。轻量版另有一步拼装的配方。
+            inputs: &[
+                ("server_mainboard", 1),
+                ("memory_stick", 4),
+                ("psu_module", 2),
+                ("cold_plate", 2),
+                ("plate_steel", 2),
+            ],
+            outputs: &[("server_bare", 1)],
+            tier: 5,
             ms: 10_000,
             power: 60,
+            ..STEP
+        },
+        // 智能时代的快装台：同样的料，快一倍。台子本身要钨件。
+        Step {
+            block: "dc_bench_t6",
+            inputs: &[
+                ("server_mainboard", 1),
+                ("memory_stick", 4),
+                ("psu_module", 2),
+                ("cold_plate", 2),
+                ("plate_steel", 2),
+            ],
+            outputs: &[("server_bare", 1)],
+            ms: 5_000,
+            power: 120,
+            ..STEP
+        },
+        // 整机老化：八台一批满载烤机。工艺卡上的温度和节拍决定合格几台，没调过出七台；
+        // 不合格的换内存回总装线，再进来重测。冷却水走机房同一套回路。
+        Step {
+            block: "dc_burnin_t5",
+            tier: 5,
+            inputs: &[("server_bare", 8)],
+            fluids_in: &[("distilled_water", 8_000)],
+            outputs: &[("server_node", 8)],
+            fluids_out: &[("warm_water", 8_000)],
+            ms: 120_000,
+            power: 200,
+            window: true,
+            scrap: "server_reject",
+            modules: &[Module::Control, Module::Power, Module::Pump],
             ..STEP
         },
         // 液冷泵用现成的泵组。

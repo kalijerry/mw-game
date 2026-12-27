@@ -1155,6 +1155,10 @@
       "texture": "item/bow"
     },
     {
+      "key": "base:brake_t4",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:bran",
       "texture": "item/iron_dust"
     },
@@ -2019,6 +2023,10 @@
       "texture": "item/cold_exchanger_t4"
     },
     {
+      "key": "base:cold_plate",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:collector_satellite",
       "texture": "item/parcel"
     },
@@ -2669,6 +2677,10 @@
     {
       "key": "base:core_drill_t7",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:coupling_t4",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:cover_fluid_meter",
@@ -4967,6 +4979,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:forging_die",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:forging_flash",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:forging_steel",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:former_t1",
       "texture": "item/former_t1"
     },
@@ -5099,12 +5123,20 @@
       "texture": "item/gear"
     },
     {
+      "key": "base:gear_blank",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:gear_brass",
       "texture": "item/gear"
     },
     {
       "key": "base:gear_bronze",
       "texture": "item/gear"
+    },
+    {
+      "key": "base:gear_carburized",
+      "texture": "item/parcel"
     },
     {
       "key": "base:gear_chromium",
@@ -5121,6 +5153,14 @@
     {
       "key": "base:gear_gold",
       "texture": "item/gear"
+    },
+    {
+      "key": "base:gear_ground",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:gear_hobbed",
+      "texture": "item/parcel"
     },
     {
       "key": "base:gear_iron",
@@ -5159,6 +5199,10 @@
       "texture": "item/gear"
     },
     {
+      "key": "base:gear_tempered",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:gear_tin",
       "texture": "item/gear"
     },
@@ -5181,6 +5225,10 @@
     {
       "key": "base:gearbox",
       "texture": "item/gearbox"
+    },
+    {
+      "key": "base:gearbox_t4",
+      "texture": "item/parcel"
     },
     {
       "key": "base:gel_scaffold",
@@ -5409,6 +5457,10 @@
     {
       "key": "base:guide_book",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:guide_rail",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:gypsum",
@@ -5795,6 +5847,10 @@
       "texture": "item/hopper"
     },
     {
+      "key": "base:hot_billet",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:hot_coke",
       "texture": "item/iron_ore"
     },
@@ -5821,6 +5877,18 @@
     {
       "key": "base:hot_slab",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:housing_cast",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:housing_faced",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:housing_machined",
+      "texture": "item/plate"
     },
     {
       "key": "base:hts_annealed",
@@ -6299,6 +6367,10 @@
       "texture": "item/leaf_vine"
     },
     {
+      "key": "base:leaky_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:leather",
       "texture": "item/parcel"
     },
@@ -6599,6 +6671,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:marked_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:mask_blank",
       "texture": "item/parcel"
     },
@@ -6787,6 +6863,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:memory_stick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:milk",
       "texture": "item/milk"
     },
@@ -6817,6 +6897,14 @@
     {
       "key": "base:mixed_chips",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:mlb_4",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:mlb_8",
+      "texture": "item/parcel"
     },
     {
       "key": "base:mob_archer_arm",
@@ -9059,6 +9147,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:psu_module",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:pt_catalyst",
       "texture": "item/iron_dust"
     },
@@ -10295,6 +10387,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:server_bare",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:server_mainboard",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:server_node",
       "texture": "item/parcel"
     },
@@ -10303,8 +10403,16 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:server_reject",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:servo_motor",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:shaft_tempered",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:shaft_workshop",
@@ -10935,6 +11043,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:station_panel",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:station_shuttle",
       "texture": "item/parcel"
     },
@@ -11349,6 +11461,10 @@
     {
       "key": "base:ti_sapphire",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:tight_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:tin_ore",
@@ -13089,6 +13205,10 @@
     {
       "key": "base:welded_member",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:welded_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:welding_wire",

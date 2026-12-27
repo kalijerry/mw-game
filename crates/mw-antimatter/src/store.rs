@@ -3,7 +3,7 @@
 /// 主供电断了、又没有第二路时，后备电能撑多久。
 const RESERVE_MILLIS: u64 = 60_000;
 /// 转运瓶装上后能保多久。
-const BOTTLE_MILLIS: u64 = 180_000;
+pub const BOTTLE_LIMIT_MILLIS: u64 = 180_000;
 
 /// 磁阱的大小。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -135,11 +135,24 @@ impl Bottle {
         self.units
     }
 
+    /// 还能保多久，毫秒。
+    pub fn left_millis(&self) -> u64 {
+        self.left
+    }
+
+    /// 按存档恢复；超过容量和时限的部分截掉。
+    pub fn restore(units: u64, left_millis: u64) -> Self {
+        Self {
+            units: units.min(Self::CAPACITY),
+            left: left_millis.min(BOTTLE_LIMIT_MILLIS),
+        }
+    }
+
     /// 从磁阱分装。空瓶才开始计时，补装不重置时限。
     pub fn fill(&mut self, trap: &mut Trap) {
         let got = trap.take(Self::CAPACITY - self.units);
         if self.units == 0 && got > 0 {
-            self.left = BOTTLE_MILLIS;
+            self.left = BOTTLE_LIMIT_MILLIS;
         }
         self.units += got;
     }

@@ -88,6 +88,44 @@ impl Site {
             .unwrap();
     }
 
+    /// 加一份料液跑半分钟，取走两股出料，返回各多少毫升。
+    fn split(&mut self) -> (u32, u32) {
+        let feed = chem_fluid_id("zirconium_feed").unwrap();
+        let head = at(HEAD_X, 4, 4);
+        let shop = &mut self.state.industry.shop;
+        shop.with_machine(head, |m| {
+            let mut tank = m.tanks_in[0].write().unwrap();
+            let room = 1_000 - tank.amount();
+            tank.fill(feed, room).unwrap();
+        })
+        .unwrap();
+        self.state.advance(30_000).unwrap();
+        self.state
+            .industry
+            .shop
+            .with_machine(head, |m| {
+                let mut got = [0, 1].map(|i| {
+                    let mut tank = m.tanks_out[i].write().unwrap();
+                    let n = tank.amount();
+                    tank.drain(n);
+                    n
+                });
+                (std::mem::take(&mut got[0]), got[1])
+            })
+            .unwrap()
+    }
+
+    fn pin_fine_split(&mut self) {
+        let head = at(HEAD_X, 4, 4);
+        let shop = &mut self.state.industry.shop;
+        let recipes = shop.recipes_at(head);
+        let fine = recipes
+            .iter()
+            .find(|r| r.fluids.outputs.first().is_some_and(|o| o.1 == 900))
+            .unwrap();
+        shop.set_recipe_choice(head, Some(fine.id)).unwrap();
+    }
+
     fn out(&self, item: &str) -> u32 {
         let id = self.state.industry.items().id(item).unwrap().0;
         self.state
@@ -129,4 +167,24 @@ fn only_a_straight_run_of_stages_counts() {
     assert_eq!(s.count(), 6);
     s.put(at(HEAD_X + 3, 4, 4), "stone");
     assert_eq!(s.count(), 2);
+}
+
+/// 锆铪分离是纯流体工序：短线只开得了粗分，接长才开精分，同样的料多出锆和铪。
+#[test]
+fn a_longer_line_recovers_more_zirconium_and_hafnium() {
+    let need = |key: &str| {
+        let needs = mw_content::extraction::stage_needs().unwrap();
+        i32::from(needs.iter().find(|n| n.recipe == key).unwrap().stages)
+    };
+    let (short, long) = (need("stage_zirconium_coarse"), need("stage_zirconium"));
+    let mut s = Site::new();
+    s.stages(1, short - 1);
+    assert_eq!(s.split(), (0, 0));
+    s.stages(short, short);
+    assert_eq!(s.split(), (700, 40));
+    s.stages(short + 1, long);
+    // 自动选料仍跑粗分，精分要在头槽上手动选。
+    s.pin_fine_split();
+    let (zr, hf) = s.split();
+    assert!(zr >= 900 && hf >= 100, "{zr} {hf}");
 }
