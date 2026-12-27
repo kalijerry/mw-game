@@ -1,6 +1,6 @@
 # 焦化与炼钢（machine:coking）
 
-共 28 个任务。本文件由任务数据生成，不要手改。
+共 27 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -23,12 +23,11 @@
 | machine:co_ammonia | 回收氨水 | machine:co_scrub | 机器产出 ammonia 2000 毫升 | pipe ×8 |
 | machine:co_dust | 炉尘回烧 | machine:co_sinter、machine:rf_exhaust | 持有 soot ×32 |  |
 | machine:co_converter | 酸性转炉 | machine:co_ladle、machine:co_stove、machine:rf_silica | 放置 acid_converter ×1 | 石灰岩 ×16 |
-| machine:co_granulate | 水淬渣 | machine:co_slag | 放置 slag_granulator ×1 | 石灰岩 ×16 |
 | machine:co_clean | 净煤气供气 | machine:co_scrub、machine:co_stove | 机器产出 clean_coal_gas 20000 毫升 | plate_brass ×8 |
 | machine:co_richiron | 烧结矿入炉 | machine:co_sinter、machine:co_stove | 机器产出 sinter ×128 | coke ×16 |
 | machine:co_mould | 铸钢锭 | machine:co_converter | 放置 ingot_mould ×1 | brick ×8 |
 | machine:co_basic | 碱性转炉 | machine:co_converter、machine:rf_magbrick | 放置 steel_converter ×1 | 石灰岩 ×32 |
-| machine:co_cement | 矿渣水泥 | machine:co_granulate、machine:rf_kiln | 机器产出 cement ×64 | 碎石 ×64 |
+| machine:co_cement | 矿渣水泥 | machine:co_slag、machine:rf_kiln | 机器产出 cement ×64 | 碎石 ×64 |
 | machine:co_steel | 整线出钢 | machine:co_mould | 交付 ingot_steel ×64 | plate_brass ×16 |
 | machine:co_ironbulk | 铁水长流 | machine:co_richiron、machine:co_dry | 机器产出 molten_iron 48000 毫升 | firebrick ×16 |
 | machine:co_balls | 研磨球 | machine:co_steel | 持有 grinding_ball ×16 | 铁矿 ×32 |
