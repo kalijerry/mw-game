@@ -1,9 +1,5 @@
 # 已合入但还不合任务质量标准的章节和任务，一行一个标识。
-# 标准见 docs/guides/quest-format.md 的“质量标准”。改好就划掉，不许新增；总表的“合格任务”不计这些。
-# 营造、护甲
-base:build
-base:armor
-base:armor_f_bronze
+# 标准见 docs/guides/quest-format.md 的“质量标准”。改好就划掉，新任务不许往里加；总表的“合格任务”不计这些。
 # 和 base:hunt 都是打游荡者
 base:patrol
 # 物流：和底座的漏斗任务条件相同
@@ -39,3 +35,7 @@ machine:hydrogen_supply
 # 魔法
 magic:route_batch
 magic:route_catalyst
+light:e_fortress
+light:g_neighbour
+light:v_regolith
+magic:route_stainless

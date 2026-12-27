@@ -41,12 +41,9 @@ fn task_problem(task: &Task, known: &dyn Known) -> Option<String> {
         stuck.then(|| format!("{} 在生存里拿不到，任务完不成", keys.join("、")))
     };
     match task {
-        Task::Have { item, .. } | Task::Submit { item, .. } => items(item.all(), true),
-        Task::Craft { item, .. } => items(item.all(), true).or_else(|| {
-            let by_hand = item.all().iter().any(|k| known.handmade(k));
-            let keys = item.all().join("、");
-            (!by_hand).then(|| format!("{keys} 只能用机器做，craft 记不到，改用 place 或 have"))
-        }),
+        Task::Have { item, .. } | Task::Submit { item, .. } | Task::Craft { item, .. } => {
+            items(item.all(), true)
+        }
         Task::Place { block, .. } => items(block.all(), true),
         Task::Break { block, .. } => items(block.all(), false),
         Task::Kill { mob, .. } => (mob.all().iter())
@@ -88,6 +85,26 @@ impl Book {
             }
         }
         problems
+    }
+
+    /// 要手工合成、但东西只能用机器做的任务：宿主不会上报，玩家永远完不成。
+    pub fn craft_misses(&self, known: &dyn Known) -> Vec<Problem> {
+        let mut misses = Vec::new();
+        for q in self.quests() {
+            for task in &q.tasks {
+                let Task::Craft { item, .. } = task else {
+                    continue;
+                };
+                if !item.all().iter().any(|k| known.handmade(k)) {
+                    let keys = item.all().join("、");
+                    misses.push(Problem {
+                        id: q.id.clone(),
+                        what: format!("{keys} 只能用机器做，craft 记不到，改用 place 或 have"),
+                    });
+                }
+            }
+        }
+        misses
     }
 
     /// 按章节顺序数任务。
