@@ -53,6 +53,7 @@ pub(super) struct PreparedWorld {
     /// 与这次装配共享资源包，取消或丢弃过期任务时一同释放。
     pub icons: Option<Result<crate::block_icons::BlockIcons, String>>,
     pub grid: Option<crate::voxel_grid::Prepared>,
+    pub rigs: crate::moving::stock::Stock,
     /// 本地宿主开的世界；排在守卫之前，关好了才清理目录。
     pub hosted: Option<Hosted>,
     pub notes: Vec<String>,
@@ -277,6 +278,7 @@ pub(super) fn prepare_one(
     if is_cancelled(cancel) {
         return Ok(None);
     }
+    let rigs = crate::moving::stock::Stock::begin(&game);
     let grid = prepare_grid.then(|| {
         crate::probe::timed("load.grid.table", || {
             crate::voxel_grid::prepare_materials(&game)
@@ -286,6 +288,7 @@ pub(super) fn prepare_one(
         world: None,
         icons: Some(icons),
         grid,
+        rigs,
         settings,
         radius_h,
         game,

@@ -22,7 +22,7 @@ fn page(view: &GeneratorView) -> SitePage {
     let state = match view.kind {
         _ if view.offer_mu() > 0 => "gen_ready",
         GeneratorKind::Thermal => "gen_no_difference",
-        GeneratorKind::Decay => "gen_no_essence",
+        GeneratorKind::Decay | GeneratorKind::Blaze | GeneratorKind::Blaze2 => "gen_no_essence",
         _ => "gen_no_fuel",
     };
     let mut rows = vec![

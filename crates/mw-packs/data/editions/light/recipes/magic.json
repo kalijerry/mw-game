@@ -28,6 +28,7 @@
   {"id": "magic_slag_stack", "station": "workbench", "output": {"item": "slag_stack", "count": 1}, "shapeless": ["stone", "stone", "stone", "stone", "copper_plate", "copper_plate", "copper_plate", "copper_plate", "copper_plate"]},
   {"id": "magic_compost_burner", "station": "workbench", "output": {"item": "compost_burner", "count": 1}, "shapeless": ["plank", "plank", "plank", "stone", "stone", "copper_plate", "copper_plate", "copper_plate"]},
   {"id": "magic_leaf_burner", "station": "workbench", "output": {"item": "leaf_burner", "count": 1}, "shapeless": ["log", "log", "log", "copper_plate", "copper_plate", "copper_plate"]},
+  {"id": "magic_essence_generator_t2", "station": "workbench", "output": {"item": "essence_generator_t2", "count": 1}, "shapeless": ["essence_generator", "quartz", "quartz", "copper_plate", "copper_plate", "copper_plate", "copper_plate"]},
   {"id": "magic_decay_stack", "station": "workbench", "output": {"item": "decay_stack", "count": 1}, "shapeless": ["glass", "glass", "quartz", "quartz", "copper_plate", "copper_plate", "copper_plate", "copper_plate"]},
   {"id": "magic_thermal_pile", "station": "workbench", "output": {"item": "thermal_pile", "count": 1}, "shapeless": ["copper_plate", "copper_plate", "copper_plate", "copper_plate", "copper_rod", "copper_rod", "copper_rod", "copper_rod"]},
   {"id": "magic_essence_charger", "station": "workbench", "output": {"item": "essence_charger", "count": 1}, "shapeless": ["glass", "glass", "quartz", "copper_plate", "copper_plate", "copper_plate"]},
