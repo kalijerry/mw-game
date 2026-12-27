@@ -23,6 +23,12 @@ impl Content {
                 "terminal" if (1..=mw_power::MAX_TIER).contains(&d.tier) => {
                     BusBlock::Terminal { tier: d.tier }
                 }
+                "direct" if d.capacity > 0 => BusBlock::Direct {
+                    capacity: d.capacity,
+                },
+                "station" if (1..=mw_power::MAX_TIER).contains(&d.tier) => {
+                    BusBlock::Station { tier: d.tier }
+                }
                 "remote" => BusBlock::Remote,
                 other => {
                     return Err(ContentError(format!(

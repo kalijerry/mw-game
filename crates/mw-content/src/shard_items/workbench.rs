@@ -7,6 +7,7 @@ mod bio_recipes;
 mod breeding;
 pub(super) mod coke_recipes;
 mod control_recipes;
+mod converter_recipes;
 mod defense_recipes;
 mod farm_module_recipes;
 mod field_gear;
@@ -40,6 +41,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         rotor_recipes::rotor_recipes(exists),
         relic_recipes::relic_recipes(exists),
         field_gear::recipes(exists),
+        converter_recipes::converter_recipes(exists),
         fixture_recipes::fixture_recipes(exists),
         defense_recipes::defense_recipes(exists),
         suit_recipes::suit_recipes(exists),

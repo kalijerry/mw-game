@@ -1,0 +1,1004 @@
+{
+ "chapters": [
+  {
+   "id": "machine:welding",
+   "title": {
+    "zh": "电气时代：焊材与焊法",
+    "en": "Electric era: filler and welding"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "stick_electrode",
+   "order": 59
+  },
+  {
+   "id": "machine:weld_ndt",
+   "title": {
+    "zh": "电气时代：探伤与返修",
+    "en": "Electric era: inspection and rework"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "pressure_weld",
+   "order": 60
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:weld_hall",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "开焊接厂",
+    "en": "Open the welding hall"
+   },
+   "desc": {
+    "zh": "焊接、热处理、探伤和返修同处一间，返修件不出厂就能转回来。",
+    "en": "Welding, heat treatment, inspection and rework share one hall, so rejects loop back inside."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_welding"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_bevel",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "铣厚板坡口",
+    "en": "Bevel the thick plate"
+   },
+   "desc": {
+    "zh": "厚板焊前要开坡口。铣边机要和埋弧焊机、超声轨排在一条直线上。",
+    "en": "Thick plate needs a bevel. Line the mill up with the submerged-arc welder and the ultrasonic rail."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:weld_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_bevel_mill_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_coat",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "给焊条裹药皮",
+    "en": "Coat the electrodes"
+   },
+   "desc": {
+    "zh": "钢条外面压一层黏土和石灰石。刚压出来是湿的，焊机不收。",
+    "en": "Press clay and limestone onto steel rod. Fresh rods are wet and no welder takes them."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "machine:weld_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_coater_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clay",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_dry",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "烘干焊条",
+    "en": "Bake the rods"
+   },
+   "desc": {
+    "zh": "湿药皮进烘干箱才能用，烘干箱旁要接加热炉段。",
+    "en": "Wet coating goes through the oven, which needs a furnace section beside it."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:weld_coat"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "stick_electrode",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_cold",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "先焊一批冷焊件",
+    "en": "Weld without preheat"
+   },
+   "desc": {
+    "zh": "不预热也能焊，省一道炉子，可焊缝只能抽检、当普通构件用。",
+    "en": "Skipping preheat saves a furnace, but the seam can only be spot checked and used as ordinary work."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:weld_bevel",
+    "machine:weld_dry"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_arc_cold_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick_electrode",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_preheat",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "坡口件先预热",
+    "en": "Preheat before welding"
+   },
+   "desc": {
+    "zh": "厚板焊前烤热，焊缝才够得上一级承压。",
+    "en": "Heat thick plate first; only then can the seam reach pressure grade."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:weld_bevel"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_preheat_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prep_thick",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_arc",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "手工电弧焊",
+    "en": "Manual arc welding"
+   },
+   "desc": {
+    "zh": "一次一道缝，慢，什么位置都能摆。焊条头从出料口接走或回炉。",
+    "en": "One seam at a time, slow, fits anywhere. Take the stubs out or remelt them."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:weld_preheat",
+    "machine:weld_dry"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_arc_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick_electrode",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_stub",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "焊条头回炉",
+    "en": "Remelt the stubs"
+   },
+   "desc": {
+    "zh": "焊条头攒满出料口会把焊机堵停，回炉炼成铁粉就顺了。",
+    "en": "A port full of stubs stops the welder. Remelt them into iron dust."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "machine:weld_arc"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_stub_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick_electrode",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_wire",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "拉焊丝",
+    "en": "Draw welding wire"
+   },
+   "desc": {
+    "zh": "埋弧焊和气保焊不用焊条，吃盘上的焊丝。",
+    "en": "Submerged-arc and gas-shielded welding feed on spooled wire."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "machine:weld_hall"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "welding_wire",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_steel",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_flux",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "用焊渣配焊剂",
+    "en": "Flux from slag"
+   },
+   "desc": {
+    "zh": "埋弧焊渣配上石灰石和砂重新做成焊剂，头一批用炉渣垫。",
+    "en": "Submerged-arc slag with limestone and sand becomes new flux; furnace slag starts the loop."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "machine:weld_wire"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_flux_mixer_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "slag",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_saw",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "埋弧焊长直缝",
+    "en": "Submerged-arc long seams"
+   },
+   "desc": {
+    "zh": "一次四道缝，快得多，但只焊长直缝：要和铣边机排成直线。",
+    "en": "Four seams at once, but only long straight ones: keep it in line with the mill."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "machine:weld_preheat",
+    "machine:weld_flux"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_saw_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "saw_flux",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_co2",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "制保护气",
+    "en": "Make shielding gas"
+   },
+   "desc": {
+    "zh": "焦炭烧出二氧化碳，给碳钢薄板的气保焊用。",
+    "en": "Burning coke gives carbon dioxide for gas-shielded welding of thin carbon steel."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "machine:weld_wire"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_co2_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_mig",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "气保焊薄板",
+    "en": "Gas-shielded sheet welding"
+   },
+   "desc": {
+    "zh": "剪板机下的薄料配焊丝和二氧化碳，快而干净。",
+    "en": "Sheared sheet with wire and carbon dioxide welds fast and clean."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "machine:weld_co2",
+    "machine:weld_shear"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_mig_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "welding_wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_shear",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "剪薄板料",
+    "en": "Shear sheet blanks"
+   },
+   "desc": {
+    "zh": "薄板不用铣坡口，剪好就能上气保焊台。",
+    "en": "Thin sheet needs no milling; shear it and weld it."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "machine:weld_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_shear_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_anneal",
+   "chapter": "machine:welding",
+   "title": {
+    "zh": "焊后热处理",
+    "en": "Post-weld heat treatment"
+   },
+   "desc": {
+    "zh": "焊完保温缓冷。不过这一炉，超声台不收。",
+    "en": "Soak and cool slowly after welding, or the ultrasonic rail will not take the seam."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:weld_arc"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_anneal_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prep_hot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_sample",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "抽检放行",
+    "en": "Spot-check release"
+   },
+   "desc": {
+    "zh": "冷焊件抽几道就放行，快，只算普通焊接构件。",
+    "en": "Cold seams pass after a spot check: fast, but ordinary grade only."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [
+    "machine:weld_cold"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "welded_member",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick_electrode",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_dye",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "着色查表面",
+    "en": "Dye penetrant test"
+   },
+   "desc": {
+    "zh": "红色渗透液显出表面裂纹，只用在薄板上；查不到里面。",
+    "en": "Red dye shows surface cracks on thin sheet; it sees nothing inside."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:weld_mig"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_dye_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "dye_red",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_thin_fix",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "薄焊缝补焊",
+    "en": "Repair thin seams"
+   },
+   "desc": {
+    "zh": "着色查出的缝打磨后补一道，再送回着色台。",
+    "en": "Grind the flagged seam, weld it again and send it back to the dye bench."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:weld_dye"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_repair_thin_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "welding_wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_plate_out",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "合格薄板焊件",
+    "en": "Passed sheet weldments"
+   },
+   "desc": {
+    "zh": "查过的薄板焊件能顶替蒸汽烘房的铁板。",
+    "en": "Passed sheet weldments stand in for iron plate in the steam dryer."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:weld_thin_fix"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "sound_plate",
+     "count": 14
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_ut",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "超声查厚板",
+    "en": "Ultrasonic test"
+   },
+   "desc": {
+    "zh": "超声看得见里面的夹渣，只查热处理过的厚焊缝，全检慢。",
+    "en": "Ultrasound finds inclusions inside heat-treated thick seams. Full inspection is slow."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:weld_anneal"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_ut_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prep_hot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_gouge",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "刨开补焊",
+    "en": "Gouge and reweld"
+   },
+   "desc": {
+    "zh": "超声退回的缝刨开重焊，回到热处理前面再走一遍。",
+    "en": "Rejected seams are gouged, rewelded and sent through heat treatment again."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:weld_ut"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_repair_thick_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick_electrode",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_pressure",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "一级承压焊缝",
+    "en": "Pressure-grade welds"
+   },
+   "desc": {
+    "zh": "预热、热处理、超声全过的焊缝件，才能上高压锅炉和贮箱。",
+    "en": "Only preheated, treated and tested welds go into high pressure boilers and tanks."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:weld_gouge"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "pressure_weld",
+     "count": 14
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prep_hot",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_pipe_prep",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "车管口",
+    "en": "Bevel the pipe ends"
+   },
+   "desc": {
+    "zh": "不锈钢板卷接到管上，先车出对口的坡口。",
+    "en": "Join stainless plate to pipe; bevel the ends first."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "machine:weld_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_pipe_beveler_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_tig",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "氩弧焊管道",
+    "en": "Shielded pipe welding"
+   },
+   "desc": {
+    "zh": "不锈管用氩气保护，空分出的氩接进厂房。",
+    "en": "Stainless pipe welds under argon piped from the air separator."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "machine:weld_pipe_prep",
+    "machine:weld_wire"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_tig_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prep_pipe",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_shield",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "立铅屏",
+    "en": "Raise the lead screen"
+   },
+   "desc": {
+    "zh": "射线探伤要铅屏挨着。",
+    "en": "Radiography needs a lead screen next to it."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "machine:weld_tig"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_lead_screen"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_lead",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_rt",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "射线查管道",
+    "en": "Radiograph the pipe"
+   },
+   "desc": {
+    "zh": "射线照环焊缝最准，可探伤室周围几格内有别的工位就停机。",
+    "en": "X-rays read pipe seams best, but the room stops if another station stands within a few blocks."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "machine:weld_shield"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_rt_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prep_pipe",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_pipe_fix",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "管口返修",
+    "en": "Repair pipe seams"
+   },
+   "desc": {
+    "zh": "片上有缺陷的管口返修后再照一次。",
+    "en": "Rework the flagged joint and radiograph it again."
+   },
+   "pos": [
+    5,
+    4
+   ],
+   "requires": [
+    "machine:weld_rt"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_repair_pipe_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "welding_wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_pipe_out",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "合格环焊管段",
+    "en": "Passed pipe spools"
+   },
+   "desc": {
+    "zh": "高压锅炉用合格管段，比整套黄铜件省料。",
+    "en": "Passed spools save brass in the high pressure boiler."
+   },
+   "pos": [
+    6,
+    4
+   ],
+   "requires": [
+    "machine:weld_pipe_fix"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "sound_pipe",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_boiler",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "焊一台高压锅炉",
+    "en": "Weld a high pressure boiler"
+   },
+   "desc": {
+    "zh": "装配机里用承压焊缝件和合格管段造锅炉，省下黄铜板。",
+    "en": "Build the boiler from pressure welds and spools in the assembler and keep your brass."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:weld_pressure",
+    "machine:weld_pipe_out"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "hp_boiler",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "firebrick",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:weld_supply",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "承压件常供",
+    "en": "Pressure part supply"
+   },
+   "desc": {
+    "zh": "贮箱和锅炉一直要承压件，整圈产线别停。",
+    "en": "Tanks and boilers keep asking for pressure parts; keep the loop running."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "machine:weld_boiler"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "pressure_weld",
+     "count": 56
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick_electrode",
+     "count": 32
+    }
+   ],
+   "repeat_ms": 600000
+  }
+ ]
+}

@@ -147,8 +147,15 @@ impl CableMap {
             })
             .collect();
         let driven = self.drives.couple(&loose, bodies, &mut attach);
-        let (bus_links, stations) = self.bus.links(&index, &bus, &attach);
+        let (bus_links, stations) = self.bus.links(
+            &index,
+            &bus,
+            &attach,
+            &|p| self.converters.has_filter(p),
+            self.ac_rule(),
+        );
         links.extend(bus_links);
+        self.converters.derate(&mut links, &index, &attach, nodes);
         Build {
             net: Network {
                 nodes,
