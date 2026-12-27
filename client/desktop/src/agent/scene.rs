@@ -169,7 +169,7 @@ pub fn trials_json() -> Value {
     #[cfg(feature = "trials")]
     {
         let mut list = Vec::new();
-        for g in mw_trials::GROUPS {
+        for g in mw_trials::categories() {
             for t in g.trials {
                 let items: Vec<Value> = t
                     .items
