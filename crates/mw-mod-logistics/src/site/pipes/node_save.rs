@@ -20,6 +20,7 @@ impl Pipes {
             out.push(c.kits);
             out.extend(c.ptr.to_le_bytes());
             out.extend(c.next_ms.to_le_bytes());
+            out.extend(c.shy.to_le_bytes());
         }
         out
     }
@@ -37,7 +38,14 @@ impl Pipes {
             let kits = r.u8()?.min(BOOST_MAX);
             let ptr = r.u32()?;
             let next_ms = r.u64()?;
-            map.insert(pos, NodeCfg { kits, ptr, next_ms });
+            let shy = r.u64()?;
+            let cfg = NodeCfg {
+                kits,
+                ptr,
+                next_ms,
+                shy,
+            };
+            map.insert(pos, cfg);
         }
         if !r.0.is_empty() {
             return Err("传输节点存档有多余数据".into());

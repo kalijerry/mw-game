@@ -188,7 +188,6 @@ pub const STATION_BALANCE: &[StationBalance] = &[
     manual("lime_pit", 6_000),
     manual("sieve", 4_000),
     manual("crucible_furnace", 10_000),
-    manual("grindstone", 3_000),
     manual("grain_mill", 3_000),
     // 锻砧：铁器时代手工锻打工位，不耗电，耗时暂定（待平衡）。
     manual("anvil", 3_000),
