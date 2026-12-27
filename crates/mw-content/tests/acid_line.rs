@@ -19,6 +19,7 @@ fn every_acid_chain_product_is_reachable_from_world_materials() {
         "ammonium_liquor",
         "lime_milk",
         "converter_gas",
+        "persulfate_liquor",
     ] {
         assert!(fluids.contains(f), "做不出 {f}");
     }
@@ -171,4 +172,38 @@ fn chlorine_ends_up_in_plastic_and_half_comes_back_as_hydrogen_chloride() {
         .any(|(f, _)| f == "hydrogen_chloride"));
     let cast = takes("vinyl_chloride").unwrap();
     assert!(cast.items_out.iter().any(|(k, _)| k == "plate_plastic"));
+}
+
+/// 塔的工位名和控制器物品名不同，本包的可达性不跑塔上的配方；这里核对过硫酸液做得出、塔造得出。
+/// 双氧水绕一圈：电解硫酸出过硫酸液，水解塔出双氧水并把大部分硫酸送回去，回不全要补。
+#[test]
+fn the_peroxide_loop_returns_most_of_the_acid() {
+    let book = mw_content::station_book().unwrap();
+    let find = |input: &str| {
+        (book.fluids().iter())
+            .find(|r| r.fluids_in.iter().any(|(f, _)| f == input) && r.fluids_out.len() == 2)
+            .unwrap()
+    };
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let raw = RAW.split_whitespace();
+    let (have, fluids) = reachable_with_fluids(&items, &recipes, raw, |_| true).unwrap();
+    assert!(fluids.contains("persulfate_liquor") && have.contains("tower_controller_t3"));
+    let cell = find("sulfuric_acid");
+    let tower = find("persulfate_liquor");
+    let ml =
+        |list: &[(String, u32)], key: &str| list.iter().find(|(f, _)| f == key).map_or(0, |i| i.1);
+    let back = ml(&tower.fluids_out, "sulfuric_acid");
+    assert!(back > 0 && back < ml(&cell.fluids_in, "sulfuric_acid"));
+}
+
+/// 制磷酸用骨粉，骨头来自动物掉落，本包的原料名单没有它；给上骨头后整条磷肥线走得通。
+#[test]
+fn bones_open_the_phosphate_line() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let raw = RAW.split_whitespace().chain(["bone"]);
+    let (have, fluids) = reachable_with_fluids(&items, &recipes, raw, |_| true).unwrap();
+    assert!(fluids.contains("phosphoric_acid"));
+    for k in ["gypsum", "fertilizer_rich", "lime_plaster_wall"] {
+        assert!(have.contains(k), "做不出 {k}");
+    }
 }
