@@ -34,15 +34,7 @@ pub(crate) fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> 
     {
         return Err("锁定格越界或重复".into());
     }
-    let stacks = || {
-        inventories(p)
-            .into_iter()
-            .flat_map(|inv| inv.slots().iter().flatten().copied())
-            .chain(p.grid.slots().iter().flatten().copied())
-            .chain(p.armor.slots().iter().flatten().copied())
-            .chain(p.cursor.held())
-    };
-    if stacks().any(|s| s.item.0 as usize >= reg.len()) {
+    if p.saved_stacks().any(|s| s.item.0 as usize >= reg.len()) {
         return Err("未登记的物品编号".into());
     }
 
@@ -72,16 +64,8 @@ pub(crate) fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> 
     {
         return Err("扩容部件与背包不符".into());
     }
-    for stack in stacks() {
-        let base = reg.get(stack.item).max_stack;
-        let max = if base == 1 {
-            1
-        } else {
-            base.checked_mul(factor).ok_or("堆叠上限溢出")?
-        };
-        if (stack.count == 0 || stack.count > max) && !legacy_expedition(reg, stack, factor) {
-            return Err("物品数量无效".into());
-        }
+    if !p.counts_fit(reg, factor) {
+        return Err("物品数量无效".into());
     }
     Ok(())
 }

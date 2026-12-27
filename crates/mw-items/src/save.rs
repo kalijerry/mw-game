@@ -14,12 +14,46 @@ const VERSION: u32 = 1;
 /// 早期远行背囊作为材料堆放，每格至多 64 件乘增容倍数。只认不带附加数据的旧物品，
 /// 上限只用于保留存量，实际放入与装备仍按一件计算。
 pub fn legacy_expedition(reg: &ItemRegistry, s: ItemStack, factor: u32) -> bool {
+    plain_expedition(reg, s)
+        && s.count > 0
+        && factor.checked_mul(64).is_some_and(|cap| s.count <= cap)
+}
+
+pub(crate) fn plain_expedition(reg: &ItemRegistry, s: ItemStack) -> bool {
     let def = reg.get(s.item);
     s.data.is_none()
         && def.key == "pack_expedition"
         && matches!(def.expand, Some(crate::Expand::Pack { .. }))
-        && s.count > 0
-        && factor.checked_mul(64).is_some_and(|cap| s.count <= cap)
+}
+
+impl crate::PlayerInv {
+    /// 存档按每名玩家自己的增容核校验所有格子和光标，不借用物品表的当前倍数。
+    pub fn saved_stacks(&self) -> impl Iterator<Item = ItemStack> + '_ {
+        [
+            &self.inv,
+            &self.upgrades,
+            &self.back,
+            &self.pack,
+            &self.off,
+            &self.trinkets,
+            &self.grid,
+            &self.armor,
+        ]
+        .into_iter()
+        .flat_map(|inv| inv.slots().iter().flatten().copied())
+        .chain(self.cursor.held())
+    }
+
+    /// 拆核和写档共用数量边界，旧远行背囊也不能带着高倍堆叠卸下增容核。
+    pub fn counts_fit(&self, reg: &ItemRegistry, factor: u32) -> bool {
+        self.saved_stacks().all(|s| {
+            let base = reg.get(s.item).max_stack;
+            let scale = if base == 1 { 1 } else { factor };
+            s.count > 0
+                && (base.checked_mul(scale).is_some_and(|cap| s.count <= cap)
+                    || legacy_expedition(reg, s, factor))
+        })
+    }
 }
 
 #[derive(Serialize, Deserialize)]

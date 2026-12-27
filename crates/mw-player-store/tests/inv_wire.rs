@@ -126,3 +126,29 @@ fn old_expedition_stacks_survive_but_only_one_can_be_worn() {
     assert!(worn.fit(&new).is_empty());
     assert!(encode_inv(&new, &worn).is_err());
 }
+
+#[test]
+fn old_cursor_uses_the_players_capacity_not_the_shared_registry() {
+    use mw_items::expand::STRAP_SLOTS;
+    use mw_items::transfer::click_left;
+
+    let items = r#"{"items":[
+        {"key":"pack_expedition","name":"远行背囊","category":"tool","max_stack":1,
+         "expand":{"kind":"pack","slots":24}},
+        {"key":"core","name":"增容核","category":"tool","max_stack":1,
+         "expand":{"kind":"core","factor":2}}
+    ]}"#;
+    let r = ItemRegistry::from_json(items).unwrap();
+    let mut old = PlayerInv::new();
+    old.upgrades.set(STRAP_SLOTS, Some(stack(&r, "core", 1)));
+    old.cursor.0 = Some(stack(&r, "pack_expedition", 128));
+    let mut p = decode_inv(&r, &encode_inv(&r, &old).unwrap()).unwrap();
+    assert_eq!(r.stack_factor(), 1);
+    click_left(&r, p.back.slot_mut(0), &mut p.cursor);
+    assert_eq!(p.back.get(0).unwrap().count, 1);
+    assert_eq!(p.cursor.held().unwrap().count, 127);
+    assert!(p.fit(&r).is_empty());
+    assert!(encode_inv(&r, &p).is_ok());
+    p.upgrades.set(STRAP_SLOTS, None);
+    assert!(encode_inv(&r, &p).is_err());
+}

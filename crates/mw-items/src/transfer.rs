@@ -89,7 +89,7 @@ fn place_legacy_pack(
 ) -> bool {
     let Some(c) = cursor
         .0
-        .filter(|s| s.count > 1 && crate::save::legacy_expedition(reg, *s, reg.stack_factor()))
+        .filter(|s| s.count > 1 && crate::save::plain_expedition(reg, *s))
     else {
         return false;
     };
