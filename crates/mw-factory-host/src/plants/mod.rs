@@ -39,6 +39,7 @@ mod steel;
 mod step;
 #[cfg(test)]
 mod survival_tests;
+mod textile;
 mod water;
 mod welding;
 

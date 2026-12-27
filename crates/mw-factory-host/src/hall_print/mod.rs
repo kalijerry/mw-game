@@ -32,6 +32,7 @@ mod pcb_hall;
 mod pcb_shop;
 mod refinery;
 mod steel;
+mod textile;
 mod warehouse;
 mod works;
 

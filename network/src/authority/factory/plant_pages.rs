@@ -20,10 +20,13 @@ impl FactoryHost {
             return Some(mw_packs::plant_page(&view, short, &state.plant_prints(at)));
         }
         if let Some(view) = state.contract_view(at) {
-            return Some(mw_packs::contract_page(&view));
+            let rides = state.contract_ride(at).is_some();
+            return Some(mw_packs::with_ride(mw_packs::contract_page(&view), rides));
         }
         if let Some(view) = state.contract_site_view(at) {
-            return Some(mw_packs::contract_site_page(&view));
+            let rides = state.contract_ride(at).is_some();
+            let page = mw_packs::contract_site_page(&view);
+            return Some(mw_packs::with_ride(page, rides));
         }
         if let Some(view) = state.bay_view(at) {
             return Some(mw_packs::bay_page(&view, |id| state.item_key(id)));

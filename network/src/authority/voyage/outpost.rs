@@ -1,13 +1,16 @@
 //! 外域前哨：每秒结算各站的生保账，舱室里的人有庇护；右键控制台看账、取成品。
 //!
 //! 设备怎样算、舱室怎样认在 `mw_voyage::outpost`。这里只读世界和背包、提交改动。
-//! 区块没载着的站停着不算账：没人的站不需要生保。
+//! 区块没载着的站停着不算账：没人的站不需要生保。货运回程捎的冰加进这里的净水账。
 
+use super::super::voyage_freight::take;
 use super::super::{handoff::Ledger, state::AuthorityState, voyage_ledger::SiteKey};
 use super::{name_at, refuse, CommandReceipt, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Result};
 use mw_coord::Coord;
+use mw_items::ItemId;
 use mw_journal::Handoff;
+use mw_mod_containers::Chest;
 use mw_mod_player::Op;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_voyage::outpost::{self, Interior, Status, Tally, CONSOLE, REACH};
@@ -109,6 +112,27 @@ impl AuthorityState {
             }
         }
         Ok(())
+    }
+
+    /// `dim` 有 `pods` 舱货到了家：空舱飞回去时从本土箱子里捎冰给那边的前哨。
+    /// 返回捎走几块。
+    pub(in crate::authority) fn resupply_outposts(
+        &mut self,
+        dim: &str,
+        pods: u32,
+        chests: &mut [([Coord; 3], Chest)],
+        ice: Option<ItemId>,
+    ) -> u32 {
+        let Some(ice) = ice.filter(|_| pods > 0) else {
+            return 0;
+        };
+        let held: u32 = chests.iter().map(|c| c.1.count_of(ice.0)).sum();
+        let sites = self.voyage.outposts.iter_mut().filter(|(k, _)| k.0 == dim);
+        let mut sites: Vec<_> = sites.map(|(_, site)| site).collect();
+        let load = held.min(pods.saturating_mul(outpost::ICE_PAYLOAD));
+        let used = outpost::resupply(&mut sites, load);
+        take(chests, Some(ice), used);
+        used
     }
 
     /// `feet` 处是不是某座还撑得住的前哨舱室。

@@ -47,6 +47,7 @@ mod endgame_resolver_recipes;
 mod endgame_scale;
 mod endgame_vault_parts;
 mod endgame_warp_parts;
+mod textile_mill_items;
 pub use endgame_warp_parts::GATE_PIECES;
 pub mod endgame_warp_recipes;
 mod endgame_works;
@@ -84,7 +85,7 @@ mod tape_items;
 mod tether_items;
 mod timber_items;
 // 设计清单的验收用。
-pub use contract_items::CONTRACT_BOOKS;
+pub use contract_items::{CONTRACT_BOOKS, CONTRACT_SERVICES};
 pub use shard_items::retired_keys;
 pub mod shard_names;
 mod station_book;

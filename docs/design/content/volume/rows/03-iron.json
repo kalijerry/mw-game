@@ -12,14 +12,14 @@
       "name": "块炼铁与渗碳",
       "chain": "块炼炉 → 海绵铁 → 锻打挤渣 → 渗碳 → 淬火",
       "quests": {"step": 12, "process": 10, "line": 3, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5019
     },
     {
       "name": "鼓风与炉温",
       "chain": "风箱 → 水车风机 → 炉温分档 → 生铁和熟铁",
       "quests": {"step": 12, "process": 10, "line": 4, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5019
     },
     {
@@ -40,14 +40,14 @@
       "name": "玻璃与陶瓷",
       "chain": "石英砂和草木灰 → 玻璃液 → 吹制和平板 → 釉",
       "quests": {"step": 12, "process": 8, "line": 3, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5019
     },
     {
       "name": "皮木粮油",
       "chain": "鞣皮、锯木、榨油、磨面四条小线共用转轴",
       "quests": {"step": 12, "process": 7, "line": 2, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5019
     },
     {

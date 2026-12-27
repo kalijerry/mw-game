@@ -188,7 +188,6 @@ link	base:anodize_bath	c00003ff
 link	base:antenna_high	3ff
 link	base:antenna_low	3ff
 link	base:antenna_mid	3ff
-link	base:antimatter_dock	3ff
 link	base:antimatter_target	3ff
 link	base:antimatter_trap_large	3ff
 link	base:antimatter_trap_small	3ff

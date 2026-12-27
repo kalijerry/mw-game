@@ -19,7 +19,7 @@
       "name": "抽屉、桶与单品库",
       "chain": "抽屉 → 控制器 → 升级件 → 接库网",
       "quests": {"step": 14, "process": 12, "line": 4, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4868
     },
     {

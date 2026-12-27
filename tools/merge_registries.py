@@ -1,0 +1,121 @@
+"""旧写法的登记表改到一行一个的新写法。由 merge_generated.py 在解冲突时调用。
+
+涉及 `tools/wiring_rules.py` 里宿主的依赖集合（现在在 `tools/host_deps/`）和
+`crates/mw-packs/Cargo.toml` 的特性清单。做法：把分支和它的旧基线都改成新写法，再三方合并。
+"""
+
+import re
+import subprocess
+import tempfile
+import tomllib
+from pathlib import Path
+
+WIRING_RULES = "tools/wiring_rules.py"
+PACKS_MANIFEST = "crates/mw-packs/Cargo.toml"
+HOST_DIR = "tools/host_deps/"
+HOSTS = ("mw-headless", "mw-packs", "mw-factory-host", "mw-play", "mw-network")
+
+LOADER = '''from pathlib import Path
+
+HOST_DEPS = Path(__file__).resolve().parent / "host_deps"
+
+
+def host(name):
+    """宿主的直接依赖：`host_deps/<包名>.txt` 一行一个、按名排序，另加任何接线模块（mw-mod-*）。"""
+    return set((HOST_DEPS / f"{name}.txt").read_text(encoding="utf-8").split()) | set(MODS)
+
+
+'''
+NOTE = "# 清单一行一个、按名排序：新项插在自己的位置上，几条线同时加才不会撞在同一行。\n"
+
+
+def split_hosts(text):
+    """旧写法的登记表拆成 (新写法的表, {宿主: 不含接线模块的依赖})。已是新写法的原样返回。"""
+    if "HOST_DEPS" in text:
+        return text, {}
+    lists, hosts = {}, []
+    for name in HOSTS:
+        match = re.search(rf'^    "{name}": \("([\w/-]+)", \{{(.*?)\n    \}}\),\n', text, re.M | re.S)
+        if match is None:
+            continue
+        lists[name] = {d for d in re.findall(r'"([^"]+)"', match[2]) if not d.startswith("mw-mod-")}
+        hosts.append(f'    "{name}": ("{match[1]}", host("{name}")),\n')
+        text = text[:match.start()] + text[match.end():]
+    text = text.replace("WIRING = {", LOADER + "WIRING = {", 1).rstrip()
+    text += ('\n\nMODS = [name for name in WIRING if name.startswith("mw-mod-")]\n'
+             "# 宿主放在最后：它们要引用上面登记的全部接线模块。\nWIRING.update({\n" + "".join(hosts) + "})\n")
+    return text, lists
+
+
+def one_per_line(text):
+    """特性清单里四项以上的数组改成一行一个、按名排序。"""
+    start = text.find("[features]\n")
+    if start < 0:
+        return text
+    end = text.find("\n[", start + 1)
+    end = len(text) if end < 0 else end + 1
+
+    def multi(match):
+        items = sorted(set(re.findall(r'"([^"]+)"', match[2])))
+        if len(items) < 4:
+            return match[0]
+        return f"{match[1]} = [\n" + "".join(f'    "{x}",\n' for x in items) + "]"
+
+    section = re.sub(r"^([\w-]+) = \[([^\]]*)\]", multi, text[start:end], flags=re.M)
+    if NOTE not in section:
+        section = section.replace("[features]\n", "[features]\n" + NOTE, 1)
+    return text[:start] + section + text[end:]
+
+
+def _array(feature, items):
+    if len(items) >= 4:
+        return f"{feature} = [\n" + "".join(f'    "{x}",\n' for x in items) + "]"
+    return f"{feature} = [" + ", ".join(f'"{x}"' for x in items) + "]"
+
+
+def unify_features(base, ours, theirs):
+    """三份清单里都有的特性按集合合好并写进三份，剩下的差别交给 git merge-file。"""
+    texts = [one_per_line(t) for t in (base, ours, theirs)]
+    tables = [tomllib.loads(t).get("features", {}) for t in texts]
+    for feature in set(tables[0]) & set(tables[1]) & set(tables[2]):
+        b, o, t = (set(table[feature]) for table in tables)
+        block = _array(feature, sorted((t | (o - b)) - (b - o)))
+        texts = [re.sub(rf"^{re.escape(feature)} = \[[^\]]*\]", lambda _: block, x, flags=re.M) for x in texts]
+    return texts
+
+
+def merge_names(base, ours, theirs):
+    """三方合并一行一个的名单：两边的增删都算数，结果排序。"""
+    b, o, t = (set(x.split()) for x in (base, ours, theirs))
+    return "".join(f"{x}\n" for x in sorted((t | (o - b)) - (b - o)))
+
+
+def three_way(base, ours, theirs):
+    """git merge-file；合不干净返回 None。"""
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = []
+        for name, text in (("ours", ours), ("base", base), ("theirs", theirs)):
+            path = Path(tmp) / name
+            path.write_text(text, encoding="utf-8", newline="\n")
+            paths.append(str(path))
+        done = subprocess.run(["git", "merge-file", "-p", *paths], capture_output=True)
+    return done.stdout.decode("utf-8") if done.returncode == 0 else None
+
+
+def resolve(path, base, ours, theirs):
+    """解一个登记表冲突。返回 {文件: 新内容或 (要加的名字, 要删的名字)}，解不了返回 None。"""
+    if path == PACKS_MANIFEST:
+        merged = three_way(*unify_features(base, ours, theirs))
+        return None if merged is None else {path: merged}
+    if path == WIRING_RULES:
+        (old, before), (new, after) = split_hosts(base), split_hosts(ours)
+        merged = three_way(old, new, theirs)
+        if merged is None:
+            return None
+        out = {path: merged}
+        for name in after:
+            added, removed = after[name] - before.get(name, set()), before.get(name, set()) - after[name]
+            if added or removed:
+                out[HOST_DIR + name + ".txt"] = (added, removed)
+        return out
+    return None
