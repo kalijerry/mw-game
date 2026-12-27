@@ -1,4 +1,6 @@
-//! 蒸汽时代工序测试共用的台架：蒸汽机经传动轴带动一台被测设备。
+//! 蒸汽时代工序测试共用的台架（各测试文件用到的部分不同）：蒸汽机经传动轴带动一台被测设备。
+
+#![allow(dead_code)]
 
 use super::kit::fill;
 use mw_content::shard_blocks::register_shell_blocks;
@@ -11,6 +13,11 @@ const ENGINE: BlockPos = BlockPos::new(0, 1, 1);
 
 /// 蒸汽机、传动轴、被测设备依次相邻。
 pub fn place(device: &str) -> Workshop {
+    place_fuelled(device, "steam")
+}
+
+/// 同 [`place`]，蒸汽机里灌指定的汽。
+pub fn place_fuelled(device: &str, fuel: &str) -> Workshop {
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
     register_shell_blocks(&mut reg).unwrap();
@@ -29,7 +36,7 @@ pub fn place(device: &str) -> Workshop {
     }
     let events = world.drain_events();
     assert!(shop.factory.on_events(&world, &events).is_empty());
-    fill(&mut shop, ENGINE, 0, "steam", 2_000);
+    fill(&mut shop, ENGINE, 0, fuel, 2_000);
     assert!(shop.is_machine(SPOT), "{device} 放下后应登记为机器");
     shop
 }
@@ -58,8 +65,12 @@ pub fn put(shop: &mut Workshop, key: &str, n: u32) {
 }
 
 pub fn run(shop: &mut Workshop) {
+    run_fuelled(shop, "steam");
+}
+
+pub fn run_fuelled(shop: &mut Workshop, fuel: &str) {
     for second in 2..40 {
-        fill(shop, ENGINE, 0, "steam", 100);
+        fill(shop, ENGINE, 0, fuel, 100);
         shop.advance(second * 1_000).unwrap();
     }
 }

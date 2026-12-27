@@ -1,0 +1,17 @@
+{
+ "machines": [
+  {"block": "base:water_softener", "station": "water_softener", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 0, "tanks_in": [4000], "tanks_out": [4000, 2000]},
+  {"block": "base:hp_boiler", "station": "hp_boiler", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 0, "tanks_in": [4000, 4000], "tanks_out": [8000]},
+  {"block": "base:reducing_station", "station": "reducing_station", "tier": 1, "slots": 1, "width": 1, "input_cap": 0, "output_cap": 0, "tanks_in": [4000, 4000], "tanks_out": [8000]},
+  {"block": "base:steam_dryer", "station": "steam_dryer", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]}
+ ],
+ "fluid_recipes": [
+  {"key": "soften_water", "station": "water_softener", "items": [["salt", 1]], "inputs": [["water", 2000]], "outputs": [["soft_water", 1800], ["waste_water", 200]], "time_ms": 6000, "energy": 120},
+  {"key": "raise_hp_steam_coke", "station": "hp_boiler", "items": [["coke", 1]], "inputs": [["soft_water", 1000]], "outputs": [["hp_steam", 1000]], "time_ms": 4000, "energy": 0},
+  {"key": "raise_hp_steam_gas", "station": "hp_boiler", "inputs": [["clean_coal_gas", 200], ["soft_water", 1000]], "outputs": [["hp_steam", 1000]], "time_ms": 4000, "energy": 0},
+  {"key": "reduce_hp_steam", "station": "reducing_station", "inputs": [["hp_steam", 1000], ["soft_water", 250]], "outputs": [["steam", 1250]], "time_ms": 2000, "energy": 0},
+  {"key": "dry_fireclay_brick", "station": "steam_dryer", "items": [["green_fireclay_brick", 4]], "inputs": [["steam", 500]], "outputs": [["soft_water", 300]], "item_outputs": [["dried_fireclay_brick", 4]], "time_ms": 6000, "energy": 120},
+  {"key": "steam_cure_concrete", "station": "steam_dryer", "items": [["cement", 2], ["sand", 2], ["cobble", 2]], "inputs": [["steam", 1000]], "outputs": [["soft_water", 600]], "item_outputs": [["concrete", 24]], "time_ms": 12000, "energy": 240},
+  {"key": "fire_dried_brick", "station": "tunnel_kiln", "items": [["dried_fireclay_brick", 4]], "inputs": [["coal_gas", 200]], "outputs": [], "item_outputs": [["firebrick", 4]], "time_ms": 6000, "energy": 120}
+ ]
+}

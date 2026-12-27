@@ -15,6 +15,7 @@ const TOPICS: &[Topic] = &[
     crate::cement_items::TOPIC,
     crate::coke_items::TOPIC,
     crate::composite_items::TOPIC,
+    crate::steam_water_items::TOPIC,
     crate::copperworks_items::TOPIC,
     crate::datacenter_items::TOPIC,
     crate::display_items::TOPIC,

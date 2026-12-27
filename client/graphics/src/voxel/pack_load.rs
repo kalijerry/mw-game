@@ -182,6 +182,8 @@ impl PackStack {
     }
 
     pub fn block(&self, name: &str) -> Option<&BlockLook> {
+        // 手放的矿和天然的长得一样。
+        let name = name.strip_suffix(":placed").unwrap_or(name);
         self.packs.iter().rev().find_map(|p| p.blocks.get(name))
     }
 
