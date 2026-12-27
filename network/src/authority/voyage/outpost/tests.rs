@@ -140,3 +140,22 @@ fn a_returning_pod_carries_ice_from_the_home_chest() {
     st.resupply_outposts(DIM, 1, &mut chests, Some(ice));
     assert_eq!((water(&st), chests[0].1.count_of(ice.0)), (3600, 4));
 }
+
+#[test]
+fn stations_read_this_second_share_water() {
+    let mut st = inside(false);
+    let (rich, dry) = ((DIM.to_owned(), SITE), (DIM.to_owned(), [40, 0, 2]));
+    let mut full = outpost::fresh();
+    full.water = 3600;
+    let mut empty = outpost::fresh();
+    empty.water = 0;
+    st.voyage.outposts.insert(rich.clone(), full);
+    st.voyage.outposts.insert(dry.clone(), empty);
+    let water = |st: &AuthorityState, k| st.voyage.outposts[k].water;
+
+    // 有一座没读到（区块没载着）时不匀。
+    st.share_outposts(std::slice::from_ref(&dry));
+    assert_eq!((water(&st, &rich), water(&st, &dry)), (3600, 0));
+    st.share_outposts(&[rich.clone(), dry.clone()]);
+    assert_eq!((water(&st, &rich), water(&st, &dry)), (3590, 9));
+}
