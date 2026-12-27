@@ -3,13 +3,13 @@
 
 use serde_json::{json, Value};
 
-use super::balance::PROVISIONAL_PREFIX;
+use super::super::balance::PROVISIONAL_PREFIX;
 
 /// 硝化中间体的物品行。
-pub(super) fn acid_item_rows() -> Vec<Value> {
+pub(in crate::shard_items) fn acid_item_rows() -> Vec<Value> {
     vec![
         json!({"key": "nitro_compound", "name": "硝化中间体", "category": "material",
-        "max_stack": super::DEFAULT_STACK, "color": 0xD8_B0_60}),
+        "max_stack": super::super::DEFAULT_STACK, "color": 0xD8_B0_60}),
     ]
 }
 

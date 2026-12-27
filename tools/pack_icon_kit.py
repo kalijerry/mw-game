@@ -7,6 +7,7 @@ buckets, pickaxes) shares one silhouette. Rules: docs/design/art/item-icons.md."
 import math
 
 from pack_canvas import Canvas
+from pack_icon_tube import vacuum_tube
 from pack_palette import RAMPS, rgb
 
 CLEAR = (0, 0, 0, 0)
@@ -260,7 +261,7 @@ def lump(size, base, flecks=(), seed=0):
 
 def kit_icons(size):
     icons = {"stick": stick(size), "gear": gear(size), "wire": wire(size), "circuit": circuit(size),
-             "linkage": linkage(size),
+             "linkage": linkage(size), "vacuum_tube": vacuum_tube(size),
              "coal": lump(size, "coal"), "charcoal": lump(size, "bark"),
              "sulfur": lump(size, "sulfur"), "quartz": lump(size, "quartz"),
              "bucket": bucket(size), "boat": boat(size), "shears": shears(size), "plate": plate(size, "iron"), "iron_tube": tube(size, "iron")}

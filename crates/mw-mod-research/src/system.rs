@@ -110,6 +110,7 @@ impl ResearchSystem {
                     name: node.name.clone(),
                     sample: node.sample.clone()?,
                     bench,
+                    tier: node.min_tier,
                 })
             })
             .collect()
@@ -238,6 +239,6 @@ impl System for ResearchSystem {
     }
 
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
-        codec::restore_state(self.version(), version, bytes)
+        codec::restore_state(self, self.version(), version, bytes)
     }
 }

@@ -50,7 +50,7 @@ fn sparse_selection_matches_table_order_for_all_subsets() {
             let n = fit(&m, r);
             (n > 0).then(|| (r.clone(), n))
         });
-        assert_eq!(s.select(&m), expected);
+        assert_eq!(s.select(&m, &Default::default()), expected);
     }
 }
 
@@ -89,7 +89,9 @@ fn mixed_and_fluid_only_candidates_keep_priority_and_limit() {
         .with_tanks(&[5000], &[]);
         m.input.insert(2, items);
         m.tanks_in[0].write().unwrap().fill(fluid, amount).unwrap();
-        station.select(&m).map(|(r, n)| (r.id, n))
+        station
+            .select(&m, &Default::default())
+            .map(|(r, n)| (r.id, n))
     };
     assert_eq!(select(7, 7, 10), Some((0, 3)));
     assert_eq!(select(1, 7, 4000), Some((1, 1000)));
