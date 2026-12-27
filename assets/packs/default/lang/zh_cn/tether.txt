@@ -1,2 +1,5 @@
 ui.site.row.tether_climbers = 爬升器：{v}
 ui.site.row.tether_stations = 会车站：{v}
+ui.site.row.tether_supply = 供能：{v}
+ui.site.value.tether_core_supply = 导电芯
+ui.site.value.tether_laser = 激光照射

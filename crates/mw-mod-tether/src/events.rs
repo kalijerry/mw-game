@@ -64,6 +64,7 @@ impl TetherSite {
                     segments: gone.cable.lowered() + held,
                     climbers: gone.climbers,
                     stations: gone.stations,
+                    core: gone.core,
                     pods: gone.cars.map(|c| c.filter(|h| h.ms < top).map(|h| h.pod)),
                 });
             }
