@@ -1247,6 +1247,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cast_blade",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:casting_bed",
       "texture": "item/casting_bed"
     },
@@ -1349,6 +1353,10 @@
     {
       "key": "base:cement_feed",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:ceramic_shell",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:chair",
@@ -4307,6 +4315,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:gating_scrap",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:gauge_probe",
       "texture": "item/parcel"
     },
@@ -5925,6 +5937,10 @@
     {
       "key": "base:needle_shrub",
       "texture": "item/needle_shrub"
+    },
+    {
+      "key": "base:nickel_master_alloy",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:nickel_matte",
@@ -9007,6 +9023,10 @@
       "texture": "item/sulfur"
     },
     {
+      "key": "base:superalloy_ingot",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:superconductor_coil_t5",
       "texture": "item/wire"
     },
@@ -9539,6 +9559,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:turbine_blade",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:turbine_rotor_iron",
       "texture": "item/parcel"
     },
@@ -9548,6 +9572,10 @@
     },
     {
       "key": "base:turbine_rotor_steel",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:turbine_rotor_superalloy",
       "texture": "item/parcel"
     },
     {
@@ -10613,6 +10641,10 @@
     {
       "key": "base:water_sludge",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:wax_pattern",
+      "texture": "item/plate"
     },
     {
       "key": "base:wet_coil",

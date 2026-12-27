@@ -2389,7 +2389,8 @@
 "base:turbine_rotor_iron",
 "base:turbine_rotor_steel",
 "base:turbine_rotor_titanium",
-"base:turbine_rotor_refractory"
+"base:turbine_rotor_refractory",
+"base:turbine_rotor_superalloy"
 ],
 "power-long-range-transmission": [
 "base:energy_port_t1_w2",

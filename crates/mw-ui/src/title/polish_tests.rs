@@ -141,7 +141,7 @@ fn title_renders_semantic_toasts_and_fits_four_target_viewports() {
             .cmds
             .iter()
             .any(|c| matches!(c, DrawCmd::Text { text, .. } if text == "测试错误提示")));
-        for i in 0..6 {
+        for i in 0..super::ITEMS.len() {
             let r = t.row(i);
             assert!(
                 r.x >= 0.0 && r.right() <= size.0,
