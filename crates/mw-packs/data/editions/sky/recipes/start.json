@@ -1,6 +1,12 @@
 {
   "add": [
     {
+      "id": "sky_fiber_from_wood",
+      "station": "hand",
+      "shapeless": ["plank", "stick"],
+      "output": {"item": "fiber", "count": 2}
+    },
+    {
       "id": "sky_cobble_maker",
       "station": "workbench",
       "shape": ["L L", "LSL"],
@@ -11,7 +17,7 @@
       "id": "sky_wild_hive_field",
       "station": "workbench",
       "shape": ["SS", "SL"],
-      "key": {"S": "sapling", "L": "log"},
+      "key": {"S": "sapling_oak", "L": "log"},
       "output": {"item": "wild_hive_field", "count": 1}
     },
     {
