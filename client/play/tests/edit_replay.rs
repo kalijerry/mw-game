@@ -132,6 +132,7 @@ fn edit_replay() {
     }
     let (mut g, solid) = world(true);
     measure(&mut g, "load");
+    assert_eq!(g.stats().loaded, 41_717);
     craft(&mut g, true);
     measure(&mut g, "launch");
     craft(&mut g, false);
@@ -191,11 +192,17 @@ fn repeated_ground_does_not_rebuild_but_real_edits_change_mesh_and_collision() {
     let key = floor.chunk();
     assert!(settle(&mut g, key));
     assert!(g.player().body.on_ground);
+    g.set_chunk_diag_enabled(true);
+    g.mark_chunks_uploaded(&[[key.x, key.y, key.z]]);
+    let shown = mw_stream::StreamDiagEvent::Stage(key, mw_stream::StreamChunkStage::Shown);
+    assert_eq!(g.drain_chunk_diag_events(), [shown]);
     // 修订号、调色板和表示都可能不同。相同内容不再重算地形和所有邻块。
     let mut same = Chunk::filled(solid);
     same.set(floor.local(), AIR);
     same.set(floor.local(), solid);
     g.apply_remote_chunk(key, same);
+    // 强制重取可能刚清掉会话侧旧行。既没有新网格，也要再交付一次已显示。
+    assert_eq!(g.drain_chunk_diag_events(), [shown]);
     let out = g.frame(&FrameInput::default(), 0.016);
     assert!(g.frame_events().1.is_empty());
     assert!(out.meshes.is_empty() && out.removed.is_empty());
