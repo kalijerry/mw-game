@@ -53,6 +53,7 @@ impl AuthorityCommand {
             }
             Self::PlaceBlock { pos, .. }
             | Self::Break { pos, .. }
+            | Self::BreakChain { pos, .. }
             | Self::Use { pos, .. }
             | Self::Factory { pos, .. }
             | Self::Vault { pos, .. }
@@ -120,6 +121,7 @@ impl AuthorityCommand {
             | Self::Interact { .. }
             | Self::PlaceBlock { .. }
             | Self::Break { .. }
+            | Self::BreakChain { .. }
             | Self::Use { .. }
             | Self::Factory { .. }
             | Self::Vault { .. }

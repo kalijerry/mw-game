@@ -1,0 +1,69 @@
+{
+  "chapters": [],
+  "quests": [
+    {
+      "id": "base:build_cement",
+      "chapter": "base:build",
+      "title": {
+        "zh": "水泥线",
+        "en": "Cement line"
+      },
+      "desc": {
+        "zh": "生料磨、预热塔、回转窑、篦冷机、水泥磨连成一线。熟料不落地，窑别停。",
+        "en": "Mill, preheat, kiln, cool, grind. Keep the kiln fed and never let it stall."
+      },
+      "pos": [
+        3,
+        4
+      ],
+      "requires": [
+        "base:build_concrete"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cement",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ]
+    },
+    {
+      "id": "base:build_bulk_concrete",
+      "chapter": "base:build",
+      "title": {
+        "zh": "整批混凝土",
+        "en": "Concrete in bulk"
+      },
+      "desc": {
+        "zh": "预制台或掺水泥配方扩产，交一批够盖大型厂房的料。",
+        "en": "Scale with the caster or the cement recipe and deliver enough for a large hall."
+      },
+      "pos": [
+        4,
+        4
+      ],
+      "requires": [
+        "base:build_cement"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "concrete",
+          "count": 512
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        }
+      ]
+    }
+  ]
+}

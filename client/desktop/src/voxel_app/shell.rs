@@ -57,6 +57,8 @@ pub enum Launch {
         profile: mw_play::WorldProfile,
         creative: bool,
         packs: Option<mw_ui::PackSelection>,
+        /// 新建时选的版本；已有存档按存档记录打开。
+        edition: mw_play::Edition,
         is_new: bool,
         /// 新建时选的生成器预设（超平坦、废城探险固定地图），`None` 是普通地形。
         /// 已有存档按存档里钉选的预设打开。
