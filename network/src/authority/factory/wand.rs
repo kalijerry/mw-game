@@ -19,6 +19,7 @@ use mw_session::PlayerId;
 use mw_world::{BlockId, ChunkPos, CHUNK_SIZE};
 
 mod light;
+mod spread;
 
 /// 把一格的改动翻成玩家意图。改动只会换掉原物品、改数量或拿走一件。
 fn op(views: &BaseViews<'_>, main: &Inventory, edit: Edit) -> Result<Op> {
@@ -111,6 +112,13 @@ pub(in crate::authority) fn plan_use(
         .flatten()
     {
         return Ok(Some(lit));
+    }
+    if let Some(done) = (!at_charger)
+        .then(|| spread::spread(st, views, player, main, active.selected, pos))
+        .transpose()?
+        .flatten()
+    {
+        return Ok(Some(done));
     }
     let edits: Vec<Edit> = if let Some(edit) = gathered {
         vec![edit]

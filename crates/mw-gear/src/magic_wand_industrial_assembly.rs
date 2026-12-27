@@ -108,6 +108,10 @@ pub enum Focus {
     Gather,
     /// 照明：点方块顶面，耗炽 2 在上面立一支火把，挖掉能收回。
     Light,
+    /// 换位：点方块，把连着的同种方块最多 9 格换成快捷栏里的另一种，耗刚 2。
+    Swap,
+    /// 铺设：点方块，在它上面 3×3 铺一层同种方块，耗流 3。
+    Fill,
 }
 impl Focus {
     /// 棒头物品标识。
@@ -117,6 +121,8 @@ impl Focus {
             Self::Grow => "base:wand_focus_grow",
             Self::Gather => "base:wand_focus_gather",
             Self::Light => "base:wand_focus_light",
+            Self::Swap => "base:wand_focus_swap",
+            Self::Fill => "base:wand_focus_fill",
         }
     }
     /// 单次动作的消耗：基谐下标与数量。
@@ -126,6 +132,8 @@ impl Focus {
             Self::Grow => (FLOW, 4),
             Self::Gather => (FLOW, 1),
             Self::Light => (HEAT, 2),
+            Self::Swap => (RIGID, 2),
+            Self::Fill => (FLOW, 3),
         }
     }
 }
@@ -141,6 +149,10 @@ pub enum Effect {
     Gather(u32),
     /// 立起的灯数。
     Light(u32),
+    /// 一次最多换掉的格数。
+    Replace(u32),
+    /// 一次最多铺下的格数。
+    Spread(u32),
 }
 
 /// 一根谐导棒：档位、四种基谐存量、棒身、一个棒头位。
@@ -210,6 +222,8 @@ impl Wand {
             Focus::Grow => Effect::Growth(1),
             Focus::Gather => Effect::Gather(4),
             Focus::Light => Effect::Light(1),
+            Focus::Swap => Effect::Replace(9),
+            Focus::Fill => Effect::Spread(9),
         })
     }
 }

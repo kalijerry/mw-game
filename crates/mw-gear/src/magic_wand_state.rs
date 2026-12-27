@@ -8,7 +8,14 @@ use crate::magic_wand_industrial_assembly::{decl, Focus, WANDS};
 pub const WAND_KEY: &str = "magic.wand";
 
 /// 几种棒头，下标加一即存档编号，新的只加在末尾。
-pub const FOCUSES: [Focus; 4] = [Focus::Mend, Focus::Grow, Focus::Gather, Focus::Light];
+pub const FOCUSES: [Focus; 6] = [
+    Focus::Mend,
+    Focus::Grow,
+    Focus::Gather,
+    Focus::Light,
+    Focus::Swap,
+    Focus::Fill,
+];
 
 /// 谐导棒物品键的档位；不是谐导棒为 `None`。
 pub fn wand_tier(item: &str) -> Option<u8> {
