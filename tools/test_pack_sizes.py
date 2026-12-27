@@ -5,9 +5,11 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 try:
-    from PIL import ImageStat
+    from PIL import Image, ImageStat
 
-    from gen_default_pack import FINER, block_groups, generate_finer
+    import check_pack
+    import pack_compose
+    from gen_default_pack import FINER, block_groups, generate
     from pack_fine import finer, icon_material, material_of
     from pack_fine_detail import only_enlarged, refine
     from pack_palette import TILE
@@ -35,14 +37,35 @@ class PackSizes(unittest.TestCase):
         cls.groups, _ = finer(block_groups, SIZE)
 
     def test_the_shipped_sizes_match_the_generator(self):
+        """Each size is generated once, as a whole pack; matching the committed bytes also shows it is repeatable."""
         with tempfile.TemporaryDirectory() as tmp, ProcessPoolExecutor(len(FINER)) as pool:
-            list(pool.map(generate_finer, [tmp] * len(FINER), FINER))
-            made, kept = files(Path(tmp) / "sizes"), files(PACK / "sizes")
-        self.assertEqual(set(made), set(kept))
-        self.assertEqual([name for name in made if made[name] != kept[name]], [], "run tools/gen_default_pack.py")
+            packs = [Path(tmp) / str(size) for size in FINER]
+            list(pool.map(generate, packs, FINER))
+            made = {f"{size}/textures/{name}": data for size, pack in zip(FINER, packs) for name, data in files(pack / "textures").items()
+                    if name.startswith(("block/", "item/"))}
+            kept = files(PACK / "sizes")
+            self.assertEqual(set(made), set(kept))
+            self.assertEqual([name for name in made if made[name] != kept[name]], [], "run tools/gen_default_pack.py")
+            for size, pack in zip(FINER, packs):
+                self.whole_pack_is_valid(pack, size)
         names = {name for name in files(PACK) if name.startswith(("textures/block/", "textures/item/"))}
         for size in FINER:
             self.assertEqual({n for n in names if n.endswith(".png")}, {n.split("/", 1)[1] for n in kept if n.startswith(f"{size}/") and n.endswith(".png")})
+
+    def whole_pack_is_valid(self, pack, size):
+        self.assertEqual(check_pack.check_pack(pack), [])
+        block = pack / "textures" / "block"
+        for name in ("generator_front", "cable_t7_arm"):
+            with Image.open(block / f"{name}.png") as im:
+                self.assertEqual(im.size, (size, size), name)
+        self.assertEqual(pack_compose.compose(pack, "ingot", "iron").size, (size, size))
+        if size == SIZE:  # finer pixels of its own, not an enlarged 16 px tile
+            with Image.open(block / "press_front.png") as raw:
+                native = raw.convert("RGBA")
+            with Image.open(PACK / "textures" / "block" / "press_front.png") as raw:
+                enlarged = raw.convert("RGBA").resize((size, size), Image.NEAREST)
+            self.assertNotEqual(native.tobytes(), enlarged.tobytes())
+            self.assertGreater(len(set(native.getdata())), len(set(enlarged.getdata())))
 
     def tiles(self):
         for group, small in zip(self.groups, self.small):

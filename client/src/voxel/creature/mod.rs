@@ -38,13 +38,15 @@ pub enum Species {
     Fleece,
     Shocker,
     Blinker,
+    Crawler,
+    Glider,
     /// 材质包里的野生动物，值是它在 [`CreatureBook`] 里的序号。
     Wild(u16),
 }
 
 impl Species {
     /// 内置造型的种类。
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 9] = [
         Self::Hound,
         Self::Dairy,
         Self::Mount,
@@ -52,6 +54,8 @@ impl Species {
         Self::Fleece,
         Self::Shocker,
         Self::Blinker,
+        Self::Crawler,
+        Self::Glider,
     ];
 
     /// 内置种类在 [`Self::ALL`] 中的固定下标；野生动物返回 `None`。
@@ -69,6 +73,8 @@ impl Species {
             Self::Fleece => "fleece",
             Self::Shocker => "shocker",
             Self::Blinker => "blinker",
+            Self::Crawler => "crawler",
+            Self::Glider => "glider",
             Self::Wild(_) => "",
         }
     }
@@ -82,6 +88,8 @@ impl Species {
             "base:animal_fowl" => Some(Self::Fowl),
             "base:animal_fleece" => Some(Self::Fleece),
             "base:mob_shocker" => Some(Self::Shocker),
+            "base:mob_crawler" => Some(Self::Crawler),
+            "base:mob_glider" => Some(Self::Glider),
             "base:mob_blinker" => Some(Self::Blinker),
             _ => None,
         }
@@ -96,6 +104,8 @@ impl Species {
             Self::Fleece => "fleece",
             Self::Shocker => "shocker",
             Self::Blinker => "blinker",
+            Self::Crawler => "crawler",
+            Self::Glider => "glider",
             Self::Wild(_) => "",
         };
         TILE_SLOTS.map(|slot| format!("base:creature_{set}_{slot}"))

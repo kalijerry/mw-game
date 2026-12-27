@@ -130,9 +130,12 @@ pub(super) fn hook(
         return Ok(Some(used));
     }
     let creative = st.creative(player);
-    if let Some(p) =
+    if let Some((p, said)) =
         super::hand_use::drawer::plan_use(&st.block_names, views, player, creative, pos)?
     {
+        if let Some(said) = said {
+            st.chat.tell(player, said)?;
+        }
         return Ok(Some(Used::Commit(Box::new(p))));
     }
     if let Some(used) = super::vault_tools::plan_use(st, views, player, pos)? {
