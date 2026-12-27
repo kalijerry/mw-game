@@ -53,7 +53,7 @@ fn farm_manager_outputs_match_standalone_world() {
         })
         .collect();
     send(&mut solo, 2, &format!("world {at_s} 0 {}", names.join(" ")));
-    send(&mut solo, 3, &format!("module {at_s} add tree"));
+    send(&mut solo, 3, &format!("store {at_s} farm_module_tree_t2 1"));
     send(&mut solo, 4, &format!("zone {at_s} 0 base:sapling_oak"));
     send(&mut solo, 5, &format!("supply {at_s} 9 1000"));
     solo.advance(300_000).unwrap();
@@ -100,7 +100,7 @@ fn farm_manager_outputs_match_standalone_world() {
         .clone();
     assert_eq!(mv_before.cells, 9);
     sites
-        .command(target, "module", TERMINAL, "add tree")
+        .command(target, "store", TERMINAL, "farm_module_tree_t2 1")
         .unwrap();
     sites
         .command(target, "zone", TERMINAL, "0 base:sapling_oak")
