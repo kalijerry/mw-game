@@ -268,6 +268,7 @@ fn decor_recipes_do_not_collide_with_each_other_or_the_magic_table() {
     let text = [
         MAGIC_RECIPES_JSON,
         include_str!("../data/magic_decor_recipes.json"),
+        include_str!("../data/magic_gear_recipes.json"),
     ]
     .concat();
     for line in text.lines() {

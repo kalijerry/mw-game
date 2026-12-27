@@ -110,6 +110,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth",
               "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
+              "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",
               "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
               "water_sludge", "sludge_cake",
               "cement_feed", "raw_meal", "hot_meal", "calcined_meal", "clinker_hot", "clinker", "cement",

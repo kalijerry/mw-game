@@ -95,6 +95,12 @@ impl VaultNet {
         })
     }
 
+    /// 这名玩家亲自绑定过网络，且 `pos` 在同一张网上。
+    pub fn pocket_bound(&self, who: u64, pos: BlockPos) -> bool {
+        let owner = self.pockets.owners.get(&who);
+        owner.is_some_and(|&(anchor, _)| self.same_net(anchor, pos))
+    }
+
     /// 经随身终端存取一次，扣一格电。没电时返回假。
     pub fn pocket_spend(&mut self, who: u64) -> bool {
         if self.pocket_charge(who) == 0 {
