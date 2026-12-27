@@ -2412,6 +2412,7 @@ ui.source.wafer_fab = 晶圆厂洁净度没到顶时的废片
 ui.source.optical_packaging = 化工控制器档位不够时封坏的光模块
 ui.source.power_burn_in = 机器档位不够时老化筛出的坏功率模块
 ui.source.lens_inspection = 干涉仪受振时检不过的镜片
+ui.source.dc_burnin_t5 = 老化架上烤机不合格的整机
 ui.source.battery = 电池厂工序
 ui.source.alumworks = 铝厂工序
 ui.source.glassworks = 玻璃厂工序
