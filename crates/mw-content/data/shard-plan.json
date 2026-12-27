@@ -4455,6 +4455,8 @@
 "base:harmonic_filter",
 "base:air_radiator",
 "base:water_cooler",
+"base:solar_inverter",
+"base:central_inverter",
 "base:converter_station_t3",
 "base:converter_station_t5",
 "base:dc_line",

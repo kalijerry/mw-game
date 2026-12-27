@@ -9,10 +9,12 @@ use super::CableMap;
 use crate::Factory;
 use mw_power::convert::{demand_permille, harmonic_capacity, Converter, LoadClass};
 use mw_power::cooling::{cooled, heat_capacity, Cooler};
+use mw_power::inverter::Inverter;
 use mw_power::{Link, LinkKind};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod inverters;
 #[cfg(test)]
 mod tests;
 
@@ -25,6 +27,8 @@ pub enum ConverterBlock {
     Cooler(Cooler),
     /// 水冷散热器要贴着它才有循环水。
     Pipe,
+    /// 光伏逆变器。
+    Inverter(Inverter),
     /// 受变流柜影响的用电设备。
     Load(LoadClass),
 }
@@ -73,14 +77,10 @@ impl Converters {
         changed
     }
 
-    /// 柜此刻能出几成省电效果：散得掉的热比发的热。
-    fn cooling(&self, cabinet: BlockPos) -> (usize, usize) {
-        let load = self
-            .beside(cabinet)
-            .filter(|b| matches!(b, ConverterBlock::Load(_)))
-            .count();
+    /// 贴着 `pos` 的散热器能带多少热。
+    fn heat_at(&self, pos: BlockPos) -> usize {
         let coolers = Face::ALL.iter().filter_map(|&f| {
-            let q = cabinet.neighbor(f);
+            let q = pos.neighbor(f);
             match self.at.get(&q) {
                 Some(&ConverterBlock::Cooler(c)) => {
                     Some((c, self.beside(q).any(|b| b == ConverterBlock::Pipe)))
@@ -88,14 +88,30 @@ impl Converters {
                 _ => None,
             }
         });
-        (load, heat_capacity(coolers))
+        heat_capacity(coolers)
+    }
+
+    /// 柜此刻带几台设备、散得掉几台的热。
+    fn cooling(&self, cabinet: BlockPos) -> (usize, usize) {
+        let load = self
+            .beside(cabinet)
+            .filter(|b| matches!(b, ConverterBlock::Load(_)))
+            .count();
+        (load, self.heat_at(cabinet))
     }
 
     /// 柜和滤波组的位置。用电设备本身已经在机器清单里，不重复报。
     pub(super) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.at
             .iter()
-            .filter(|(_, k)| matches!(k, ConverterBlock::Cabinet(_) | ConverterBlock::Filter))
+            .filter(|(_, k)| {
+                matches!(
+                    k,
+                    ConverterBlock::Cabinet(_)
+                        | ConverterBlock::Filter
+                        | ConverterBlock::Inverter(_)
+                )
+            })
             .map(|(&p, _)| p)
     }
 
@@ -120,7 +136,12 @@ impl Converters {
         let noisy: Vec<BlockPos> = self
             .at
             .iter()
-            .filter(|(_, k)| matches!(k, ConverterBlock::Cabinet(_)))
+            .filter(|(_, k)| {
+                matches!(
+                    k,
+                    ConverterBlock::Cabinet(_) | ConverterBlock::Inverter(Inverter::Central)
+                )
+            })
             .map(|(&p, _)| p)
             .filter(|&p| !self.has_filter(p))
             .collect();
