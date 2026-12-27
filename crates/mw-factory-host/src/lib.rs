@@ -168,7 +168,7 @@ pub use mw_mod_storage::PumpedReadout;
 pub use output_tally::MachineOutput;
 pub use pipe_window::{PipeWindow, STOCK as COVER_STOCK};
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
-pub use plants::{is_plant_piece, plant_steps, PlantStep};
+pub use plants::{is_plant_piece, plant_names, plant_steps, PlantStep};
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
 pub use rocket_mark::{RocketAct, RocketMark, ROCKET_BASE};
 pub use ship_mark::{ShipMark, ShipPose};

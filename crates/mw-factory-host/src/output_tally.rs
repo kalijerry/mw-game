@@ -1,5 +1,6 @@
-//! 机器产量读数：按坐标分页读出每台机器做完的批次数和每批产出的登记键。
+//! 产量读数：每台机器做完的批次、每座厂房出厂的件数、每座多方块成没成形。
 
+use crate::plants::plant_name;
 use crate::FactoryState;
 use mw_items::ItemId;
 use mw_world::BlockPos;
@@ -18,6 +19,19 @@ pub struct MachineOutput {
 }
 
 impl FactoryState {
+    /// 每个厂房终端：（位置，厂房类型名，载入以来出厂的件数）。
+    pub fn plant_shipments(&self) -> Vec<(BlockPos, &'static str, u64)> {
+        let halls = self.plant.site.shipments();
+        halls
+            .filter_map(|(at, kind, n)| Some((at, plant_name(kind)?, n)))
+            .collect()
+    }
+
+    /// 每个多方块控制器：（位置，成形时的蓝图编号）。
+    pub fn structure_tally(&self) -> Vec<(BlockPos, Option<String>)> {
+        self.structures.followed()
+    }
+
     /// 坐标排在 `after` 之后的至多 `limit` 台机器。读到末尾后传 `None` 从头再来。
     pub fn machine_outputs(&self, after: Option<BlockPos>, limit: usize) -> Vec<MachineOutput> {
         let industry = &self.industry;

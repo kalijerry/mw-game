@@ -165,6 +165,10 @@ fn same(
     let item = alone.industry.items().id(made.0).unwrap().0;
     let total = last.iter().flatten().filter(|o| o.0 == item).map(|o| o.1);
     assert_eq!(total.sum::<u32>(), made.1, "{id}");
+    // 运出厂的件数记在终端名下，任务书的整厂出货条件读它。
+    let shipped = host.state.plant_shipments();
+    let out = |&(at, _, n): &(BlockPos, &str, u64)| at == AT && n >= u64::from(made.1);
+    assert!(shipped.iter().any(out), "{id} {shipped:?}");
 }
 
 /// 要洁净的厂：8 枚裸片封成 8 枚芯片。

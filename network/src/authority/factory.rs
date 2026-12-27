@@ -66,6 +66,14 @@ impl FactoryHost {
         self.state.machine_outputs(after, limit)
     }
 
+    pub(super) fn plant_shipments(&self) -> Vec<(BlockPos, &'static str, u64)> {
+        self.state.plant_shipments()
+    }
+
+    pub(super) fn structure_tally(&self) -> Vec<(BlockPos, Option<String>)> {
+        self.state.structure_tally()
+    }
+
     /// 同步地形、喂事件，退回的货物排队；不推进游戏时间。重放工厂记录前用它，
     /// 让机器先按当前世界登记，也不会在重放中途提交掉落。
     pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[Coord; 3], u64>) {

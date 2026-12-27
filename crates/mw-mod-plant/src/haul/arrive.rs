@@ -68,6 +68,7 @@ impl Haul {
                 if matches!(res, Res::Fluid(_)) {
                     let put = io.push(port, res, n);
                     line.collect(res, put);
+                    self.shipped += put;
                 } else if idle
                     && io.takes(port, res)
                     && (n >= LOAD || self.takes_turn(floor, io, res, port))
@@ -75,6 +76,7 @@ impl Haul {
                     idle = false;
                     let mut left = n.min(LOAD);
                     line.collect(res, left);
+                    self.shipped += left * 100;
                     if let Res::Item(item) = res {
                         *self.turns.entry(item).or_default() += 1;
                     }
@@ -100,6 +102,12 @@ impl Haul {
 }
 
 impl PlantSite {
+    /// 每个终端载入以来出厂的件数（流体每 100 毫升算一件），连同厂房类型编号。
+    pub fn shipments(&self) -> impl Iterator<Item = (BlockPos, usize, u64)> + '_ {
+        let halls = self.halls.iter();
+        halls.map(|(&at, hall)| (at, hall.kind, hall.haul.shipped / 100))
+    }
+
     /// 某间厂房里正在路上的货，按发车先后；没有这个终端时为空。
     pub fn trips(&self, terminal: BlockPos) -> &[Trip] {
         let hall = self.halls.get(&terminal);

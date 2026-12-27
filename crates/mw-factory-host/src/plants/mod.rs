@@ -154,6 +154,16 @@ pub(crate) fn terminal_block(hall: usize) -> Option<&'static str> {
     PLANTS.get(hall).map(|p| p.terminal)
 }
 
+/// 厂房类型编号对应的类型名。
+pub(crate) fn plant_name(hall: usize) -> Option<&'static str> {
+    PLANTS.get(hall).map(|p| p.name)
+}
+
+/// 全部厂房类型名。
+pub fn plant_names() -> impl Iterator<Item = &'static str> {
+    PLANTS.iter().map(|p| p.name)
+}
+
 /// 方块表里能当厂房外壳的全部方块：墙、门、过滤单元和出入口。
 pub(crate) fn sealing_blocks(blocks: &dyn BlockRegistry) -> BTreeSet<BlockId> {
     let mut out = BTreeSet::new();
