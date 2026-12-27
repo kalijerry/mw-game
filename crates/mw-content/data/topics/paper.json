@@ -43,13 +43,11 @@
   "white_liquor",
   "black_liquor",
   "heavy_liquor",
-  "white_water",
-  "bleach_effluent"
+  "white_water"
  ],
  "dump_fluids": [
   "black_liquor",
-  "white_water",
-  "bleach_effluent"
+  "white_water"
  ],
  "fluid_recipes": [
   {"key": "make_white_liquor", "station": "chem_controller", "items": [["lye", 2]], "inputs": [["water", 2000]], "outputs": [["white_liquor", 2000]], "time_ms": 4000, "energy": 80}
