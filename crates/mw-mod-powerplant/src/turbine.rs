@@ -212,7 +212,6 @@ impl Device for SteamTurbine {
 }
 
 #[cfg(test)]
-#[path = "turbine_wear_tests.rs"]
 mod wear_tests;
 
 #[cfg(test)]

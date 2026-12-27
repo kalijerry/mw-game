@@ -150,12 +150,14 @@ link	base:am_atomizer_ni	3ff
 link	base:am_atomizer_ti	3ff
 link	base:am_blender_ni	3ff
 link	base:am_hip_blade	3ff
+link	base:am_hip_blisk	3ff
 link	base:am_hip_exchanger	3ff
 link	base:am_hip_injector	3ff
 link	base:am_hip_shell	3ff
 link	base:am_inert_station	3ff
 link	base:am_print_blade	3ff
 link	base:am_print_blade_aged	3ff
+link	base:am_print_blisk	3ff
 link	base:am_print_exchanger	3ff
 link	base:am_print_exchanger_fast	3ff
 link	base:am_print_gear	3ff
@@ -165,6 +167,7 @@ link	base:am_print_shell_fast	3ff
 link	base:am_recover_ni	3ff
 link	base:am_recover_ti	3ff
 link	base:am_scan_blade	3ff
+link	base:am_scan_blisk	3ff
 link	base:am_scan_exchanger	3ff
 link	base:am_scan_injector	3ff
 link	base:am_scan_shell	3ff
