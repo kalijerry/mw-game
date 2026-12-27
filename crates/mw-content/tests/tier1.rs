@@ -7,10 +7,10 @@ use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, Wor
 use std::collections::BTreeSet;
 
 fn blocks() -> Registry {
-    let text = std::fs::read_to_string(concat!(
+    let text = mw_pack_index::blocks_json(std::path::Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/packs/default/blocks.json"
-    ))
+        "/../../assets/packs/default"
+    )))
     .unwrap();
     let v: serde_json::Value = serde_json::from_str(&text).unwrap();
     let mut reg = Registry::new();

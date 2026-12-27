@@ -11,6 +11,7 @@ from check_icons import check_icons
 from check_surfaces import check_surface_fields, check_surfaces
 from check_templates import LIMITS, check_tilt, expand
 from check_ui_env import check_environment, check_gui_assets, check_gui_tokens, check_vector_fonts
+from pack_tables import read_blocks
 
 MODELS = {"faces", "connector", "cross"}
 FACE_KEYS = {"all", "side", "up", "down", "north", "south", "east", "west", "front"}
@@ -198,6 +199,11 @@ def check_pack(pack):
             errors.append(f"pack.json: missing {field}")
     layer = not (pack / "blocks.json").is_file()  # textures only, on top of the default pack
     data = {} if layer else load(pack / "blocks.json", errors)
+    if data:
+        try:
+            data["blocks"] = read_blocks(pack)
+        except ValueError as err:
+            errors.append(f"blocks: {err}")
     tpl_file = pack / "models" / "templates.json"
     templates = (load(tpl_file, errors) or {}).get("templates", {}) if tpl_file.is_file() else {}
     for key, spec in (data or {}).get("blocks", {}).items():

@@ -12,3 +12,6 @@ mw-worldgen.workspace = true
 mw-items.workspace = true
 serde_json.workspace = true
 mw-zone.workspace = true
+
+[dev-dependencies]
+mw-pack-index = { path = "../mw-pack-index" }

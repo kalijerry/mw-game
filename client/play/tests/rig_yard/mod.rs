@@ -16,7 +16,7 @@ pub fn models() -> Models {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
     let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
-    let blocks = read("blocks.json");
+    let blocks = mw_pack_index::blocks_json(std::path::Path::new(dir)).unwrap();
     let mut models = Models::from_pack(&templates, &blocks, &conduit_group).unwrap();
     let rigs = mw_scene::voxel::rig::book::topics(dir.as_ref()).unwrap();
     models.add_rigs(&blocks, &rigs).unwrap();

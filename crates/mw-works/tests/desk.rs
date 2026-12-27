@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use mw_works::{Block, DeskState, Kind};
 use mw_world::BlockPos;
-use rig::{plate_step, Rig, DESK, MOTOR, ORE, PLATE};
+use rig::{gear_step, plate_step, Rig, DESK, GEAR, MOTOR, ORE, PLATE};
 
 #[test]
 fn one_order_runs_through_two_floors() {
@@ -171,4 +171,38 @@ fn goods_in_a_gate_come_back_when_its_floor_is_gone() {
     rig.remove_floor(BlockPos::new(2, 64, 0));
     rig.run(2);
     assert_eq!(rig.stocked(PLATE) + inside, 40);
+}
+
+#[test]
+fn a_solved_schedule_works_on_the_next_order_with_idle_floors() {
+    let took = |scheduled: bool| {
+        let mut rig = Rig::new();
+        rig.scheduled = scheduled;
+        rig.add_floor(3, gear_step());
+        rig.works.toggle_reserve(DESK);
+        rig.stock.insert(ORE, 1_000);
+        rig.order(MOTOR, 64);
+        rig.order(GEAR, 64);
+        let took = rig.run_until(2_000, |r| r.stocked(MOTOR) >= 64 && r.stocked(GEAR) >= 64);
+        rig.run(60);
+        assert_eq!((rig.stocked(MOTOR), rig.stocked(GEAR)), (64, 64), "不多做");
+        assert_eq!(rig.stocked(ORE), 1_000 - 256 - 64, "不多领料");
+        assert_eq!(rig.works.take_milestones().0, 2);
+        took
+    };
+    let (plain, tuned) = (took(false), took(true));
+    assert!(tuned + 50 < plain, "{tuned} 对 {plain}");
+}
+
+#[test]
+fn a_solved_schedule_does_not_let_the_next_order_eat_the_first_ones_ore() {
+    let mut rig = Rig::new();
+    rig.scheduled = true;
+    rig.add_floor(3, gear_step());
+    rig.works.toggle_reserve(DESK);
+    rig.stock.insert(ORE, 32);
+    rig.order(MOTOR, 8);
+    rig.order(GEAR, 8);
+    rig.run_until(600, |r| r.stocked(MOTOR) >= 8);
+    assert_eq!(rig.stocked(GEAR), 0);
 }

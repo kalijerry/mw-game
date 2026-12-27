@@ -22,6 +22,7 @@ serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+mw-pack-index = { path = "../mw-pack-index" }
 glam.workspace = true
 mw-industry.workspace = true
 mw-player.workspace = true

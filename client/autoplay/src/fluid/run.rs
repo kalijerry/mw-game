@@ -27,13 +27,14 @@ impl Bot {
         for (k, _) in &plan.pieces {
             *need.entry(k.as_str()).or_default() += 1;
         }
-        if let Some(link) = plan.link {
+        for link in &plan.links {
             *need.entry(INLET_COVER).or_default() += 1 + u32::from(link.outlet > 1);
         }
         let need: Vec<(String, u32)> = need.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
         self.supply(&need, 1, depth)?;
         // 支线在前：源头先投料。顺序和版面里的主格一致。
-        let stages: Vec<&Stage> = line.side.iter().chain(&line.main).collect();
+        let beside = line.sides.iter().flat_map(|s| &s.stages);
+        let stages: Vec<&Stage> = beside.chain(&line.main).collect();
         let counts: Vec<u32> = side.iter().chain(counts).copied().collect();
         let wet = stages.iter().any(|s| is_vein_pump(&s.machine));
         let pumps = plan.pieces.iter().filter(|p| p.0 == SHORE_PUMP).count() as u32;
@@ -78,6 +79,12 @@ impl Bot {
         let big_target = steam || self.footprint(&line[last].machine).len() > 1;
         self.attend(target, big_target)?;
         self.choose(target, w, &line[last].items)?;
+        // 前面几级同一台机器也有好几种做法，不点上它会照默认的那种缺料干等。
+        for (stage, &pos) in line.iter().zip(&at).take(last) {
+            let big = steam || self.footprint(&stage.machine).len() > 1;
+            self.attend(pos, big)?;
+            self.choose_stage(pos, stage)?;
+        }
         for ((stage, &pos), n) in line.iter().zip(&at).zip(counts) {
             let big = steam || self.footprint(&stage.machine).len() > 1;
             for (k, c) in &stage.items {
@@ -135,6 +142,40 @@ impl Bot {
             self.unload(pos)?;
         }
         made
+    }
+
+    /// 点中这一级的配方。窗口里只列固体进出料，投料相同的几条要逐条点上，看机器说缺什么。
+    fn choose_stage(&mut self, at: BlockPos, stage: &Stage) -> Result<(), Stuck> {
+        let Some(window) = self.window(at) else {
+            return Ok(());
+        };
+        let solid = stage.items.len();
+        // 纯流体的级进什么就做什么；这时乱点反而会停在别的配方上。
+        if solid == 0 {
+            return Ok(());
+        }
+        let fits: Vec<u32> = window
+            .recipes
+            .iter()
+            .filter(|r| r.inputs.len() == solid)
+            .filter(|r| {
+                let mine = |k: &String| stage.items.iter().any(|(i, _)| i == k);
+                r.inputs.iter().all(|(k, _)| mine(k))
+            })
+            .map(|r| r.id)
+            .collect();
+        for id in fits {
+            self.set_recipe(at, id)?;
+            self.wait(1.0);
+            let right = self.window(at).is_some_and(|w| {
+                let known = w.missing.iter().all(|m| stage.inputs.contains(&m.key));
+                known && !w.missing.is_empty()
+            });
+            if right {
+                break;
+            }
+        }
+        Ok(())
     }
 
     /// 电源调到机器的档，发电机添燃料。

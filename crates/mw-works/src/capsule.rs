@@ -17,9 +17,10 @@ pub const LAUNCH_MS: u64 = 5_000;
 /// 拆包每秒几件。
 pub const UNPACK_PER_S: u64 = 4_096;
 
-/// 装着 `count` 件货单程要多久：飞过去再拆完。
-pub fn trip_ms(same_dimension: bool, count: u64) -> u64 {
+/// 装着 `count` 件货单程要多久：飞过去再拆完。`routed` 是出发那头算好了航线，飞行时间减半。
+pub fn trip_ms(same_dimension: bool, routed: bool, count: u64) -> u64 {
     let fly = if same_dimension { NEAR_MS } else { FAR_MS };
+    let fly = if routed { fly / 2 } else { fly };
     fly + (count * 1_000).div_ceil(UNPACK_PER_S)
 }
 
@@ -69,7 +70,8 @@ mod tests {
 
     #[test]
     fn crossing_dimensions_takes_longer() {
-        assert_eq!(trip_ms(true, 4_096), 11_000);
-        assert_eq!(trip_ms(false, 8_192), 62_000);
+        assert_eq!(trip_ms(true, false, 4_096), 11_000);
+        assert_eq!(trip_ms(false, false, 8_192), 62_000);
+        assert_eq!(trip_ms(false, true, 8_192), 32_000);
     }
 }

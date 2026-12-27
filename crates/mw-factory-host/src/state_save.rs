@@ -1,9 +1,6 @@
 //! 工厂运行态读写各状态域的总入口；每个域的字节格式归各自的模块。
 
-use crate::domains::{
-    load_domain, ANTIMATTER, BEAM, BIOPROCESS, CONTRACT, DATACENTER, HIGHBAY, LAUNCH, PLANT_HALLS,
-    POWERPLANTS, RAIL, SEAPORT, SMELTER_IO, STOCK, STORAGE, TETHER, THERMAL,
-};
+use crate::domains::*;
 use crate::{residency, structure_shapes, FactoryState};
 use mw_save::StateStore;
 
@@ -38,6 +35,7 @@ impl FactoryState {
         load_domain(store, LAUNCH, "发射场状态", |b| self.launch.load(b));
         load_domain(store, BEAM, "束线状态", |b| self.beams.load(b));
         self.load_hot_line(store);
+        self.load_quantum(store);
         load_domain(store, ANTIMATTER, "反物质状态", |b| {
             self.antimatter.load(b)
         });
