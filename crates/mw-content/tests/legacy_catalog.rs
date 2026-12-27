@@ -12,8 +12,11 @@ use mw_items::{ItemRegistry, Recipe, RecipeRegistry};
 /// 末尾单独核对：旧配方的料一字不差，只多一枚芯片。
 const GATED: [&str; 3] = ["vault_term_card", "vault_assembler", "vault_port_feed"];
 
+/// 四档电缆换成带橡胶绝缘的配方（`replaced/insulation.rs`），同样整表对照时不算、末尾单独核对。
+const INSULATED: &str = "asm_cable_t4";
+
 fn gated(r: &Recipe) -> bool {
-    GATED.contains(&r.id.as_str())
+    r.id == INSULATED || GATED.contains(&r.id.as_str())
 }
 
 #[test]
@@ -165,4 +168,9 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let old = recipe_signature(&original, old_recipes.get(id).unwrap());
         assert_eq!(now, old, "{id}");
     }
+    assert!(recipes.get(INSULATED).is_none());
+    let mut now = recipe_signature(&items, recipes.get("shardm_cable_t4").unwrap());
+    assert_eq!(now.2.pop().flatten().as_deref(), Some("plate_rubber:1"));
+    let old = recipe_signature(&original, old_recipes.get(INSULATED).unwrap());
+    assert_eq!((now.1, now.2, now.3, now.4), (old.1, old.2, old.3, old.4));
 }
