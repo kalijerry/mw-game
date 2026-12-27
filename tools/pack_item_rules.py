@@ -20,9 +20,9 @@ wet_coil | coil water
 electrode_coil | coil violet
 pressed_coil | coil slate
 electrode_strip | plate violet
-cell_core | coil amber
+heating_element|cell_core | coil amber
 green_cell | cell slate
-body_panel | plate slate
+stainless_strip|annealed_strip|body_panel | plate slate
 pcb_laminate | plate amber
 pcb_drilled | plate copper
 pcb_etched | plate teal
@@ -48,7 +48,7 @@ clinker_hot | dust bronze
 clinker | dust glass
 cement | dust pearl
 copper_charge | sack bronze
-copper_matte|nickel_matte | lump slate
+ferronickel|copper_matte|nickel_matte | lump slate
 blister_copper | lump copper
 copper_anode | plate copper
 copper_cathode | plate amber
@@ -56,11 +56,11 @@ copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
 silicon_brick | ingot slate
-titanium_sand | dust slate
+refining_slag|titanium_sand | dust slate
 titanium_sponge | lump steel
 magnesium | ingot pearl
 magnesium_chloride|chloride_residue | dust pearl
-anode_butt|raw_silicon | lump slate
+ferrochrome|anode_butt|raw_silicon | lump slate
 polysilicon | lump glass
 aero_skin | plaque steel
 fuselage_section | plaque steel grid

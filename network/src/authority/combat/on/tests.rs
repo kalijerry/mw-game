@@ -201,3 +201,41 @@ fn server_run_matches_the_shared_host_reference_byte_for_byte() {
     assert_eq!(got, want);
     assert!(combat.take_hits().is_empty(), "取走后队列清空");
 }
+
+#[test]
+fn cave_requires_rock_below_and_above_and_two_clear_cells() {
+    let names = ["base:air", "base:stone", "base:planks"].map(String::from);
+    let flags = flag_table(&names).unwrap();
+    let hulls = crate::authority::block_table::WalkDefs::hulls(&names).unwrap();
+    let mut snap = TerrainSnapshot::default();
+    let mut chunk = Chunk::default();
+    for x in 0..4 {
+        chunk.set(LocalPos::new(x, 0, 0), BlockId(1));
+    }
+    chunk.set(LocalPos::new(0, 3, 0), BlockId(1));
+    chunk.set(LocalPos::new(1, 3, 0), BlockId(2));
+    chunk.set(LocalPos::new(2, 2, 0), BlockId(1));
+    snap.chunks.insert(ChunkPos::new(0, 0, 0), chunk);
+    let ground = ground::ServerGround {
+        terrain: &snap,
+        flags: &flags,
+        hulls: &hulls,
+        penalty: NIGHT,
+    };
+    assert!(ground.cavern([0, 1, 0]));
+    for x in 1..4 {
+        assert!(!ground.cavern([x, 1, 0]));
+    }
+}
+
+#[test]
+fn cave_spoils_use_the_live_actor_kind() {
+    use mw_mod_combat::host::{MOB_CRAWLER_KIND, MOB_GLIDER_KIND};
+    let (_, mut wildlife) = server(SEED);
+    for (kind, item) in [(MOB_CRAWLER_KIND, "chitin"), (MOB_GLIDER_KIND, "membrane")] {
+        let id = wildlife
+            .spawn_with(kind, [500, 1_000, 500], mw_runtime::Residency::Ephemeral)
+            .unwrap();
+        assert!(super::suffocate::spoils_of(&wildlife, id, 1).contains(&(item, 1)));
+    }
+}
