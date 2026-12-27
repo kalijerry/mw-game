@@ -13,6 +13,9 @@ from check_structure import MAX_BYTES, MAX_LINES, SOURCE
 # 并发名额紧，每推一次重跑一整套（约十几个任务分钟）。
 PUSH_HINT = "提示：等这次检查跑完；没有冲突不要合主干，改动攒齐一次推。"
 
+CONFLICT = ("和最新主干有冲突，先同步主干。names-zh.json 冲突：git merge origin/main 后运行 "
+            "python3 -B tools/merge_names.py")
+
 
 class MergeTreeError(RuntimeError):
     """试合到最新主干时发生冲突、提交漂移或 git 失败，不能放行合并。"""
@@ -102,7 +105,7 @@ def too_long(run, number, files, head=None):
     merged = run("git", "merge-tree", "--write-tree", main_ref, pr_ref, check=False)
     if merged.returncode:
         if "CONFLICT" in merged.stdout:
-            raise MergeTreeError("和最新主干有冲突，先同步主干")
+            raise MergeTreeError(CONFLICT)
         detail = (merged.stderr or merged.stdout).strip()
         raise MergeTreeError(f"预检试合失败，无法核对行数上限：{detail}")
     parts = merged.stdout.split()
@@ -157,7 +160,7 @@ def quick(api, run, repo, number, pull, merging, known_red):
         print("改到了代码但没有基本检查记录：先把主干同步进分支（PR 页的 update-branch），等检查跑完")
         return 2
     if mergeable(api, repo, number, pull) is False:
-        print("和最新主干有冲突，先同步主干")
+        print(CONFLICT)
         return 2
     recheck = lambda: check_limits(run, number, files, head=head)
     reason = recheck()
