@@ -147,6 +147,13 @@ impl Body {
             }
         }
 
+        if let Some(max) = c.slow_fall {
+            if !was_ground && !self.in_liquid && !ladder && self.vel.y < -max {
+                self.vel.y = -max;
+                self.apex_y = self.pos.y;
+            }
+        }
+
         let dy = self.vel.y * dt;
         let ay = sweep(v, &self.aabb(c), 1, f64::from(dy));
         self.pos.y += ay;
