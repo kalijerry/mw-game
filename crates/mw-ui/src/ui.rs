@@ -49,6 +49,8 @@ pub enum Screen {
     Pattern(Box<crate::pattern_screen::PatternScreen>),
     Providers(Box<crate::provider_screen::ProviderScreen>),
     Order(Box<crate::order_screen::OrderScreen>),
+    /// 任务书；状态存在 [`Ui`] 里，关窗后保留。
+    Quests,
     Menu(Box<Menu>),
     /// 轮盘、交互菜单、动作搜索。
     Quick(Box<crate::quick::QuickScreen>),
@@ -62,6 +64,7 @@ pub struct Ui {
     pub(crate) creative: bool,
     /// 准星信息卡；只在没有打开界面时画。
     pub(crate) look: Option<crate::look_card::LookCard>,
+    pub(crate) quests: Option<Box<crate::quest_screen::QuestScreen>>,
     pub(crate) audio_devices: Vec<String>,
     pub(crate) audio_notice: Option<String>,
     pub(crate) sounds: Vec<crate::ui_audio::UiSound>,
@@ -133,6 +136,7 @@ impl Ui {
             size,
             creative: false,
             look: None,
+            quests: None,
             audio_devices: Vec::new(),
             audio_notice: None,
             sounds: Vec::new(),

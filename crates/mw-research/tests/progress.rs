@@ -1,7 +1,7 @@
 mod common;
 
 use common::hash;
-const SAMPLE: &str = include_str!("../data/research.txt");
+const SAMPLE: &str = include_str!("common/sample.txt");
 use mw_research::{BenchInput, DoneSet, Lab, Pause, QueueError, ResearchGraph as Graph};
 
 const PRESS: &str = "research.press_t3";

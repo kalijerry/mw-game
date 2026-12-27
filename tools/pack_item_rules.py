@@ -4,6 +4,8 @@ Read top down, the first full match wins, so names that a wide pattern would tak
 gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to a word such as
 `speed`. Signs come from `pack_glyphs`."""
 
+from pack_item_rules_wide import WIDE_RULES
+
 RULES = """
 shock_powder | sack ~leaf
 lithium_salt | dust water
@@ -36,8 +38,7 @@ foil_aluminum | plaque ~steel
 profile_aluminum | rod ~steel
 cement_feed | dust bronze
 raw_meal | dust pearl
-hot_meal | dust bronze
-calcined_meal | dust bronze
+hot_meal|calcined_meal | dust bronze
 clinker_hot | dust bronze
 clinker | dust glass
 cement | dust pearl
@@ -273,28 +274,11 @@ sigil_light | plaque violet rune_c
 sigil_grow | plaque violet rune_d
 sigil_water|rune_blank | plaque violet rune_e
 omni_instrument | plaque violet ~star
-vehicle_drone|glider | emblem teal fan
-vehicle_.*|reef_hopper|station_shuttle|rover_part_chassis|rover_part_cargo_box | cart amber
-rover_part_wheel | ring coal
-repair_.*|.*_kit|.*kit_.* | crate amber
-apiary_module_.* | plaque gold ~bee
-(greenhouse|farm)_.* | plaque leaf ~leaf
-route_.* | plaque violet ~arrow_right
-cover_.*|part_cover_core | plaque teal ~swap
-chest_upgrade | plaque wood level_up
-.*(upgrade|expander).* | plaque ~amber ~level_up
-module_.*|mod_.*|armor_mod_.*|node_.* | plaque violet ~star
-link_tab_.*|part_link_tab|area_link|relay_binder|dispatch_tap | plaque teal ~link
-.*(shield).* | plaque ~steel shield
-.*(antenna|signal).* | plaque teal dish
-.*(gauge|gauge_window|meter).* | dial teal gauge
-.*(liner|frame|cover|slide|facade|camo|jacket).* | plaque ~steel bars
-part_.*|suit_.*|adapter_.* | plaque amber gear
-mat_.*|harvest_.*|refined_specialty.* | ingot ~violet
-trough | crate wood
-pen_fence | emblem wood bars
-temp_platform | plate violet
-ritual_trigger | plaque violet target
-drawer_convert | crate wood
-leather | cloth copper
-"""
+omni_core_factory | crystal bronze gear
+omni_core_magic | crystal violet star
+omni_core_kitchen | crystal coral pot
+omni_core_apiary | crystal amber bee
+omni_core_expedition | crystal teal eye
+omni_core_voyage | crystal water orbit
+omni_core_village | crystal leaf home
+""" + WIDE_RULES
