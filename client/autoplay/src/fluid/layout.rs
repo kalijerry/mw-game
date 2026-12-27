@@ -3,7 +3,8 @@
 //! 版面（俯视，北在上）：机器排在 z=0，中间是流体管；管里默认从坐标小的一端流向大的一端，
 //! 所以源头在西头。电力机器往南单独接一列电，列和列不挨着，各档机器互不过压。
 //! 要经变压器升压的线，机器隔三节管子，每列低压端并三台发电机。
-//! 主线上有一级要进两种流体时，第二种走 z=-2 的支线（电往北接），从北面接进那台机器。
+//! 主线上要进两种流体的级，第二种各走一条 z=-2 的支线（电往北接），从北面接进那台机器；
+//! 前后两条支线要错开，主线上那一段就多接几节管。
 //! 占好几格的机器按占格错开，电接在整件背后。
 //! 蒸汽时代的机器往往占好几格，正面朝北摆开，传动和锅炉都在南面背后，见 [`super::drive`]。
 
@@ -35,8 +36,8 @@ pub(super) struct Layout {
     pub(super) boiler: Option<[i32; 3]>,
     /// 整机在主格以外还要占的格子。
     pub(super) bulk: Vec<[i32; 3]>,
-    /// 接支线时，最后一件是那节管：摆它之前先在两头的机器上贴泵件指定罐号。
-    pub(super) link: Option<Link>,
+    /// 接支线时，最后几件是各支线的那节管：摆它之前先在两头的机器上贴泵件指定罐号。
+    pub(super) links: Vec<Link>,
     /// 经变压器升压的电力线：大件先摆、最后拆。
     pub(super) boosted: bool,
 }
@@ -74,7 +75,7 @@ impl Bot {
     }
 
     pub(super) fn layout(&self, line: &Plan) -> Layout {
-        if line.side.is_empty() && self.free(FREE_SOURCE) == 0 && drive::fits(&line.main) {
+        if line.sides.is_empty() && self.free(FREE_SOURCE) == 0 && drive::fits(&line.main) {
             let shapes = line.main.iter().map(|s| self.footprint(&s.machine));
             let shapes: Vec<_> = shapes.collect();
             let mut plan = drive::layout(&line.main, &shapes);
@@ -84,7 +85,8 @@ impl Bot {
         let mut pieces = Vec::new();
         let mut homes = Vec::new();
         // 两侧要摆发电机时机器隔开三格，免得两列电网连上。
-        let mut stages = line.side.iter().chain(&line.main);
+        let beside = line.sides.iter().flat_map(|s| &s.stages);
+        let mut stages = beside.chain(&line.main);
         let high = stages.any(|s| crate::power::station_tier(&s.machine) >= 3);
         let boosted = high && self.free(FREE_SOURCE) == 0;
         let gap = if boosted { 4 } else { 2 };
@@ -93,18 +95,17 @@ impl Bot {
             .iter()
             .map(|s| self.footprint(&s.machine))
             .collect();
-        let xs = spread(&shapes, gap);
-        // 支线末级正对着要两种进料的那台。
-        let end = xs.get(line.join).copied().unwrap_or(0);
-        let first = end - gap * (line.side.len() as i32 - 1);
-        let side: Vec<_> = (0..line.side.len() as i32)
-            .map(|i| first + gap * i)
+        let mut xs = spread(&shapes, gap);
+        let spans: Vec<_> = line
+            .sides
+            .iter()
+            .map(|s| (s.join, s.stages.len()))
             .collect();
-        self.row(&line.side, (&side, -2, -1), &mut pieces, &mut homes);
+        let rows = make_room(&mut xs, &spans, gap);
+        for (side, row) in line.sides.iter().zip(&rows) {
+            self.row(&side.stages, (row, -2, -1), &mut pieces, &mut homes);
+        }
         self.row(&line.main, (&xs, 0, 1), &mut pieces, &mut homes);
-        let link = (!line.side.is_empty()).then_some(Link {
-            outlet: line.side_outlet,
-        });
         let mut bulk = Vec::new();
         for (cells, &x) in shapes.iter().zip(&xs) {
             let others = cells.iter().filter(|&&c| c != [0, 0, 0]);
@@ -124,12 +125,17 @@ impl Bot {
             homes,
             boiler: None,
             bulk,
-            link,
+            links: line
+                .sides
+                .iter()
+                .map(|s| Link { outlet: s.outlet })
+                .collect(),
             boosted,
         };
         plan.pumps_last();
-        if link.is_some() {
-            plan.pieces.push(("fluid_pipe".to_owned(), [end, 0, -1]));
+        for side in &line.sides {
+            let pipe = ("fluid_pipe".to_owned(), [xs[side.join], 0, -1]);
+            plan.pieces.push(pipe);
         }
         plan
     }
@@ -183,6 +189,22 @@ fn spread(shapes: &[Vec<[i32; 3]>], gap: i32) -> Vec<i32> {
         west = x + max + gap;
     }
     out
+}
+
+/// 给每条支线排出各级的东西位置，末级正对着主线第 `join` 级。`spans` 是（接入级、级数），
+/// 按接入级从西到东。和前一条支线挨着时，把这一级起的主线整段往东挪。
+fn make_room(xs: &mut [i32], spans: &[(usize, usize)], gap: i32) -> Vec<Vec<i32>> {
+    let mut taken: Option<i32> = None;
+    let mut rows = Vec::new();
+    for &(join, len) in spans {
+        let reach = gap * (len as i32 - 1);
+        let short = taken.map_or(0, |end| end + gap - (xs[join] - reach));
+        xs[join..].iter_mut().for_each(|x| *x += short.max(0));
+        let first = xs[join] - reach;
+        rows.push((0..len as i32).map(|i| first + gap * i).collect());
+        taken = Some(xs[join]);
+    }
+    rows
 }
 
 impl Layout {
