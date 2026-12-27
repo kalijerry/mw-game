@@ -138,6 +138,11 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `farm:seed_bank`：把种子存进温室种子库记一次（按放入次数，不按粒数）。
 - `farm:gh_module`：给温室装上一个模块记一次，拆了再装也算。
 - `bee:specimen_take`、`bee:specimen_put`：从蜂箱或实验室取出、放入一只蜂记一次。
+- `farm:shift_temp`、`farm:shift_humid`：温室调一档温度、湿度记一次。
+- `farm:fertilize`、`farm:water`：在温室、农场管理器或苗圃的页面上施肥、浇水成功记一次。
+- `husbandry:bred`：喂饲槽或手喂让一对牲畜配上记一次。
+- `husbandry:collect`：从饲槽取走产物，或给牲畜挤奶、剪毛记一次。
+- `logistics:cover`、`logistics:cover/<种类>`：新贴一个机器面件记一次，种类是 `push`、`meter`、`pump`、`signal`、`switch`、`readout`。
 
 击败类条件（`kill`）近战和弓弩都算。
 
