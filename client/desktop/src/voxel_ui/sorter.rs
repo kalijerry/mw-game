@@ -1,10 +1,11 @@
 //! 分拣管名单窗口：第一行是入口过滤，之后每个出口一行。
 //!
-//! 窗口只摆名单；写入走 `VoxelGame::configure_pipe`，与联机共用 `mw_play::filter_item`、
-//! `mw_play::list_item` 编码的设置文本。
+//! 入队前核对本次要发的每条完整命令。旧规则原样保留，仍可打开编辑。
 
+use super::machine::{MachineCmd, KIND_CONFIGURE};
 use super::VoxelUi;
 use mw_items::ItemId;
+use mw_net::AuthorityCommand;
 use mw_play::sorter_api::cover::{inline_item, parse_inline, InlineWant};
 use mw_play::{
     filter_item, list_item, parse_rule, rule_item, VoxelGame, FILTER_PREFIX, LIST_PREFIX,
@@ -22,6 +23,42 @@ const MAX_EXITS: usize = 5;
 
 const INLINE_FILTER: &str = "base:inline_filter";
 
+pub(super) struct Target {
+    pos: BlockPos,
+    rules: Vec<Option<String>>,
+}
+
+fn checked_command(pos: BlockPos, item: String) -> Option<MachineCmd> {
+    let cmd = AuthorityCommand::Factory {
+        pos: [pos.x, pos.y, pos.z],
+        kind: KIND_CONFIGURE,
+        item,
+        count: 1,
+        expect_rev: 0,
+    };
+    // 外层命令含坐标和修订号，不能只按脚本正文长度判断。
+    let bytes = cmd.encode().ok()?;
+    if AuthorityCommand::decode(&bytes).ok()? != cmd {
+        return None;
+    }
+    let AuthorityCommand::Factory {
+        pos,
+        kind,
+        item,
+        count,
+        ..
+    } = cmd
+    else {
+        return None;
+    };
+    Some(MachineCmd {
+        pos,
+        kind,
+        item,
+        count,
+    })
+}
+
 impl VoxelUi {
     /// 右键分拣管：把现有设置摆成行，候选是背包里有的物品种类和已在名单里的物品。
     pub(super) fn open_sorter(&mut self, game: &mut VoxelGame, pos: BlockPos) {
@@ -32,6 +69,7 @@ impl VoxelUi {
     pub(super) fn show_sorter(&mut self, game: &VoxelGame, pos: BlockPos, config: &[String]) {
         // 打开别的名单页：上一次没应用的面件规则作废。
         self.local.cover_rules_at = None;
+        self.sorter_at = None;
         if game.is_route_node(pos) {
             return self.show_route(game, pos, config);
         }
@@ -91,6 +129,10 @@ impl VoxelUi {
                 candidates.push(id);
             }
         }
+        self.sorter_at = Some(Target {
+            pos,
+            rules: rows.iter().map(|r| r.rule.clone()).collect(),
+        });
         self.ui.ui.open_list(
             tr(if inline_filter {
                 "ui.inline.title.filter"
@@ -110,7 +152,6 @@ impl VoxelUi {
         if !inline_filter {
             self.ui.ui.allow_list_code();
         }
-        self.sorter_at = Some((pos, exits));
         self.ui.notify(UiAction::Opened);
     }
 
@@ -119,48 +160,56 @@ impl VoxelUi {
         if let Some(note) = self.apply_cover_rules(&choice) {
             return note;
         }
-        let Some((pos, exits)) = self.sorter_at.take() else {
+        let Some(Target { pos, rules }) = self.sorter_at.take() else {
             return String::new();
         };
-        let inline_filter = game.inline_device(pos) == Some(INLINE_FILTER);
-        let items = self.ui.items();
-        let keys = |row: &[ItemId]| -> Vec<String> {
-            row.iter().map(|&i| items.get(i).key.clone()).collect()
-        };
-        for (i, row) in choice.rows.iter().enumerate().take(exits + 1) {
-            let names = keys(row);
-            let names: Vec<&str> = names.iter().map(String::as_str).collect();
-            let exit = i.checked_sub(1).map(|n| n as u8);
-            let spec = if let Some(Some(rule)) = choice.rules.get(i) {
-                rule_item(exit, rule)
-            } else if inline_filter {
-                inline_item(&InlineWant::Allow(names))
-            } else if i == 0 {
-                filter_item(&names)
-            } else {
-                list_item((i - 1) as u8, &names)
-            };
-            if self.local.online {
-                // 联机：交给宿主发 Configure 命令，服务端核对并落地。
-                self.local.machine_cmds.push(super::machine::MachineCmd {
-                    pos: [pos.x, pos.y, pos.z],
-                    kind: super::machine::KIND_CONFIGURE,
-                    item: spec,
-                    count: 1,
-                });
-            } else {
-                // 单机设置已删：本机没有可写的管件。
-                return tr_args(
-                    "desk.vui.sorter_failed",
-                    &[("err", &tr("desk.vui.factory_off"))],
-                );
-            }
+        if !self.local.online {
+            return tr_args(
+                "desk.vui.sorter_failed",
+                &[("err", &tr("desk.vui.factory_off"))],
+            );
         }
-        if let Some(row) = choice.code {
+        // 代码编辑需拿到完整旧文，即使它已超出当前可提交的字节数。
+        if let Some(row) = choice.code.filter(|&i| i < rules.len()) {
             let exit = row.checked_sub(1).map(|n| n as u8);
             let rule = choice.rules.get(row).and_then(Option::as_deref);
             self.show_script(pos, exit, rule);
         }
+        let inline_filter = game.inline_device(pos) == Some(INLINE_FILTER);
+        let items = self.ui.items();
+        let mut pending = Vec::with_capacity(rules.len());
+        for (i, row) in choice.rows.iter().enumerate().take(rules.len()) {
+            let exit = i.checked_sub(1).map(|n| n as u8);
+            let spec = if let Some(Some(rule)) = choice.rules.get(i) {
+                if rules[i].as_ref() == Some(rule) {
+                    continue;
+                }
+                rule_item(exit, rule)
+            } else {
+                let names = row
+                    .iter()
+                    .map(|&id| items.get(id).key.as_str())
+                    .collect::<Vec<_>>();
+                if inline_filter {
+                    inline_item(&InlineWant::Allow(names))
+                } else if i == 0 {
+                    filter_item(&names)
+                } else {
+                    list_item((i - 1) as u8, &names)
+                }
+            };
+            let Some(cmd) = checked_command(pos, spec) else {
+                return tr_args(
+                    "desk.vui.sorter_invalid_row",
+                    &[("row", &(i + 1).to_string())],
+                );
+            };
+            pending.push(cmd);
+        }
+        if pending.is_empty() {
+            return String::new();
+        }
+        self.local.machine_cmds.extend(pending);
         tr("desk.vui.sorter_applied")
     }
 }

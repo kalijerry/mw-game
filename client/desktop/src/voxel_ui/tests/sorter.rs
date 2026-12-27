@@ -218,3 +218,5 @@ fn a_rule_row_is_written_as_a_rule_and_comes_back_on_reopen() {
     let white = mw_ui::i18n::tr("ui.rule.white");
     assert!(list.texts().any(|t| t.starts_with(&white)));
 }
+
+mod preflight;
