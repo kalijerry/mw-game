@@ -195,6 +195,14 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:anode_lead",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:anode_nickel",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:anode_slime",
       "texture": "item/iron_dust"
     },
@@ -5867,6 +5875,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:lead_slime",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:leaf_vine",
       "texture": "item/leaf_vine"
     },
@@ -8641,6 +8653,14 @@
     {
       "key": "base:raw_tissue",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:reagent_activator",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:reagent_depressant",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:realgar",
