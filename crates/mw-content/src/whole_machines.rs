@@ -94,7 +94,13 @@ pub(crate) fn append_goods(catalog: &mut Catalog) -> Result<(), DataError> {
     let boards: Vec<Value> = serde_json::from_str(data).expect("电路板与过滤耗材配方");
     let goods = TOPICS.iter().flat_map(|t| t.goods);
     let items = goods.map(|(key, name, color)| {
-        json!({"key": key, "name": name, "category": "material", "max_stack": 64, "color": color})
+        let mut item = json!({
+            "key": key, "name": name, "category": "material", "max_stack": 64, "color": color
+        });
+        if let Some(icon) = crate::board_items::water_icon(key) {
+            item["icon"] = json!(icon);
+        }
+        item
     });
     catalog.append(
         &json!({ "items": items.collect::<Vec<_>>() }).to_string(),

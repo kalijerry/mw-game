@@ -3,6 +3,20 @@
 Rows reuse faces that other machines already have: every new face takes a layer of the texture array."""
 
 PLANT_RULES = """
+via_bath | hull machine chip copper
+via_plater | hull machine chip steel
+via_etch | hull machine chip teal
+smd_feeder | hull machine chip violet
+smd_preheat | hull machine lines gold
+smd_peak | hull machine lines glow
+smd_cool | hull machine lines crystal
+ion_softener | hull machine bars crystal
+ion_membrane | hull machine bars violet
+ion_exchange | hull machine lines violet
+ion_polish | hull machine crystal teal
+rinse_surface | hull machine wafer glow
+rinse_ion | hull machine wafer glow
+rinse_pure | hull machine wafer glow
 plant_control | hull control chip teal
 plant_power | hull machine chip amber
 plant_loader | hull control crane amber
