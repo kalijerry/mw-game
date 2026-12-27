@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod apiary;
+mod apiary_mods;
 mod around;
 mod coords;
 mod frames;
@@ -168,13 +169,7 @@ impl Module for HusbandryModule {
         reg.ids("entity", s.rules.animals.iter().map(|a| a.id.clone()))?;
         reg.ids(
             "item",
-            [
-                "base:creature_archive",
-                "base:bee_princess",
-                "base:bee_drone",
-                "base:bee_queen",
-            ]
-            .map(String::from),
+            ["base:creature_archive", "base:bee_drone", "base:bee_queen"].map(String::from),
         )?;
         b.system(s)
     }
