@@ -550,6 +550,52 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:l_sim_pod",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "生物模拟舱",
+    "en": "Simulation pod"
+   },
+   "desc": {
+    "zh": "用采样针取一份生物档案放进模拟舱，不养不打也出皮毛和肉骨。",
+    "en": "Put a sampled creature archive in the pod to get hides, meat and bones without a pen."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "light:l_rod"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sim_pod_t4",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": [
+      "creature_archive",
+      "archive_hoofed",
+      "archive_bird",
+      "archive_beast",
+      "archive_predator",
+      "archive_shore"
+     ],
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }

@@ -1,6 +1,6 @@
 # 农田与树场（light:farm_fields）
 
-共 31 个任务。本文件由任务数据生成，不要手改。
+共 32 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -21,6 +21,7 @@
 | light:p_frame | 划定农区 | light:p_water | 持有 farm_frame ×16 | 小麦种子 ×4 |
 | light:p_supply | 常备：谷物供货（可选） | light:p_fields | 交付 小麦 或 produce_rye 或 produce_rice 或 produce_maize 或 produce_barley ×64 | bone_meal ×8 |
 | light:p_supply_veg | 常备：蔬菜供货（可选） | light:p_veg | 交付 produce_carrot 或 produce_cabbage 或 produce_potato 或 produce_bean 或 produce_pumpkin 或 produce_tomato 或 produce_chili 或 produce_cucumber 或 produce_garlic 或 produce_leek 或 produce_beet ×64 | 堆肥 ×8 |
+| light:p_probe | 土壤探针（可选） | light:p_water | 持有 tool_soil_probe ×1 | fertilizer ×8 |
 | light:p_fiber_patch | 纤维草地（可选） | light:p_transplant | 持有 tool_transplant_spade ×1；持有 植物纤维 ×128 | bone_meal ×16 |
 | light:p_syrup | 接枫糖 | light:p_nursery | 放置 sap_tap ×4；持有 syrup_maple ×16 | flour_wheat ×8 |
 | light:p_auto_wood | 树场入网 | light:p_mill_wood | 放置 vault_port_in ×1；放置 sawmill_t1 ×1；持有 木板 ×256 | iron_plate ×16 |

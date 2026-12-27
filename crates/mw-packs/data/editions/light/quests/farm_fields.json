@@ -1292,6 +1292,40 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:p_probe",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "土壤探针",
+    "en": "Soil probe"
+   },
+   "desc": {
+    "zh": "手持探针点作物，看清生长阶段和停长原因，再决定浇水还是施肥。",
+    "en": "Probe a crop to see its stage and why it stalled, then water or feed it."
+   },
+   "pos": [
+    2,
+    9
+   ],
+   "requires": [
+    "light:p_water"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tool_soil_probe",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }

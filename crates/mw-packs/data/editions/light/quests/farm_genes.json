@@ -405,6 +405,181 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:g_ferment",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "发酵缸",
+    "en": "Ferment vat"
+   },
+   "desc": {
+    "zh": "在发酵缸里扩培菌种，给培养罐和驯化剂备料。",
+    "en": "Grow strains in the ferment vat to feed the culture vat and agents."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "light:g_cultures"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "ferment_vat",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sawdust",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:g_vat",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "培养罐",
+    "en": "Culture vat"
+   },
+   "desc": {
+    "zh": "发酵缸配钛板做培养罐控制器，接手大批量培养。",
+    "en": "A ferment vat plus titanium plates makes the culture vat for larger batches."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "light:g_ferment"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "culture_vat_t3",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:g_mutagen",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "定向诱变舱",
+    "en": "Mutagen chamber"
+   },
+   "desc": {
+    "zh": "想逼出新性状时用定向诱变舱处理蜂个体，再挑结果继续配。",
+    "en": "Treat a bee in the mutagen chamber to force new traits, then breed from the results."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "requires": [
+    "light:g_inject"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "mutagen_chamber_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:g_module",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "温室加速模块",
+    "en": "Growth module"
+   },
+   "desc": {
+    "zh": "把生长加速模块放进温室，作物长得快，耗电也更多。",
+    "en": "Slot a growth module into the greenhouse for faster crops at a higher power draw."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "light:g_seed_bank"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:gh_module",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:g_harvest",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "温室收获模块",
+    "en": "Harvest module"
+   },
+   "desc": {
+    "zh": "四级温室再装一个收获模块，每茬收得更多。",
+    "en": "A tier four greenhouse takes a harvest module for bigger yields."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "light:g_module"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "greenhouse_t4",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "greenhouse_module_harvest_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "optional": true
   }
  ]
 }

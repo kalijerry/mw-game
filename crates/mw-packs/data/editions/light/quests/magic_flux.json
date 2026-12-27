@@ -1123,6 +1123,40 @@
     0,
     11
    ]
+  },
+  {
+   "id": "light:f_g_blaze",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "谐能发电机",
+    "en": "Blaze generator"
+   },
+   "desc": {
+    "zh": "在术式机器旁摆一座谐能发电机，多一路花魔力来源。",
+    "en": "Set a blaze generator beside your machines for another source of flux."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "requires": [
+    "light:f_reactor"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "essence_generator",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }
