@@ -334,7 +334,8 @@
    "tier": 7,
    "capacity": 81000,
    "meter": true
-  }
+  },
+  {"block":"base:star_forge_energy_port_t7","tier":7,"capacity":21870}
  ],
  "fluid_generators": [
   {
@@ -457,7 +458,8 @@
     "fluid": "water",
     "permille": 500
    }
-  }
+  },
+  {"block":"base:hot_medium_generator","tier":6,"width":1,"max_output":7290,"priority":3,"tank_ml":20000,"fuels":{"resolver_medium_hot":12000}}
  ],
  "heat_sources": ["base:lava", "base:lava_flow1", "base:lava_flow2", "base:lava_flow3", "base:lava_flow4", "base:lava_flow5", "base:lava_flow6", "base:lava_flow7"],
  "liquids": [
