@@ -21177,6 +21177,17 @@
       },
       "model": "faces"
     },
+    "base:hot_press": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "hot_press"
+    },
     "base:hot_steel": {
       "faces": {
         "all": "factory_hot_steel"
@@ -23805,6 +23816,17 @@
         ]
       },
       "rig": "frame_loom"
+    },
+    "base:lumber_kiln": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "lumber_kiln"
     },
     "base:magnetic_separator": {
       "emission": 0.35,
@@ -27844,6 +27866,17 @@
       },
       "model": "faces",
       "rig": "mill_stand"
+    },
+    "base:pressure_impregnator": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "pressure_impregnator"
     },
     "base:pressure_plate_steel": {
       "faces": {
@@ -54774,6 +54807,17 @@
         ]
       }
     },
+    "base:veneer_lathe": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "veneer_lathe"
+    },
     "base:volcanic_glass": {
       "faces": {
         "all": "volcanic_glass"
@@ -55838,6 +55882,17 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:wood_retort": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "wood_retort"
     },
     "base:wooden_door_lower_closed": {
       "faces": {
