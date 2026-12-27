@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 /// 祭台的只读视图。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AltarView {
+    pub(crate) summon: crate::altar_summon::Summon,
     /// 当前储量。
     pub cur: u32,
     /// 储量上限。
@@ -78,12 +79,28 @@ impl WorldRequests for AltarView {
 const OFFER_CAP: u32 = 16;
 
 impl Stocked for AltarView {
-    /// 供奉物只进不出；仪式产生的是世界里的效果。
+    /// 召材产物由宿主取走。
     fn stock(&self) -> Vec<(String, u64)> {
-        Vec::new()
+        self.summon.stock()
+    }
+
+    fn held(&self) -> Vec<(String, u64)> {
+        let mut held = self.stock();
+        for (id, &n) in &self.offerings {
+            if let Some(key) = id.strip_prefix("base:") {
+                held.push((key.to_owned(), u64::from(n)));
+            }
+        }
+        held
     }
 
     fn accepts(&self, item: &str) -> u64 {
+        if item == "ritual_planner" {
+            return u64::from(!self.offerings.contains_key("base:ritual_planner"));
+        }
+        if item == "ritual_trigger" {
+            return u64::from(self.can_ignite());
+        }
         if item != GROWTH_OFFERING.0 {
             return 0;
         }

@@ -149,6 +149,9 @@ impl Site for RiteAltar {
                     items.join(",")
                 ))
             }
+            ("store", ["ritual_trigger", "1"]) => self.ignite(),
+            ("store", ["ritual_trigger", _]) => Err("一次只能投入一枚引信".into()),
+            ("unload", [item, n]) => self.field.summon.unload(item, parse(n)?),
             ("store", [item, n]) => {
                 let n: u32 = parse(n)?;
                 if n == 0 || u64::from(n) > self.view().accepts(item) {
@@ -242,6 +245,7 @@ impl Site for RiteAltar {
 
     fn view(&self) -> AltarView {
         AltarView {
+            summon: self.field.summon,
             cur: self.env.cur(),
             cap: self.env.cap(),
             regen_per_s: self.env.regen_per_s(),
