@@ -1,0 +1,11 @@
+{
+  "chapters": [
+    {"id": "machine:ore_secondary", "title": {"zh": "二次资源回收", "en": "Secondary recovery"}, "group": {"zh": "矿物处理", "en": "Ore processing"}, "icon": "magnet_scrap", "order": 126}
+  ],
+  "quests": [
+    {"id": "machine:second_motors", "chapter": "machine:ore_secondary", "title": {"zh": "拆残电机", "en": "Strip wrecked motors"}, "desc": {"zh": "遗迹捡回的残电机送进化工控制器水洗拆解，出废磁钢和铜。", "en": "Wash down motors salvaged from ruins in the chem controller for magnet scrap and copper."}, "pos": [0, 0], "tasks": [{"type": "signal", "key": "made:magnet_scrap", "count": 8}], "rewards": [{"type": "item", "item": "iron_ingot", "count": 32}]},
+    {"id": "machine:second_dissolve", "chapter": "machine:ore_secondary", "title": {"zh": "废磁钢溶解", "en": "Dissolve magnet scrap"}, "desc": {"zh": "盐酸溶掉废磁钢，回到轻重两组混合稀土，再上萃取线分开。", "en": "Hydrochloric acid turns magnet scrap back into mixed light and heavy earths for the extraction line."}, "pos": [1, 0], "requires": ["machine:second_motors"], "tasks": [{"type": "signal", "key": "made:heavy_earth_mix", "count": 4}], "rewards": [{"type": "item", "item": "plate_steel", "count": 16}]},
+    {"id": "machine:second_roast", "chapter": "machine:ore_secondary", "title": {"zh": "烧掉电路板的树脂", "en": "Roast the old boards"}, "desc": {"zh": "残电路板通氧焙烧，先把树脂烧掉，金属留在灰里。", "en": "Roast salvaged boards with oxygen so the resin burns off and the metals stay in the ash."}, "pos": [0, 1], "tasks": [{"type": "signal", "key": "made:board_ash", "count": 8}], "rewards": [{"type": "item", "item": "coal", "count": 32}]},
+    {"id": "machine:second_leach", "chapter": "machine:ore_secondary", "title": {"zh": "浸出电路板灰", "en": "Leach the board ash"}, "desc": {"zh": "硝酸浸出电路板灰，拿回铜、银和钯。钯不用再从阳极泥里一步步分。", "en": "Nitric acid leaches copper, silver and palladium from the ash, a second source of palladium."}, "pos": [1, 1], "requires": ["machine:second_roast"], "tasks": [{"type": "signal", "key": "made:powder_palladium", "count": 8}], "rewards": [{"type": "item", "item": "powder_silver", "count": 4}]}
+  ]
+}

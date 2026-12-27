@@ -1,6 +1,8 @@
 //! 停工诊断：每一种状态各一例。
 
-use mw_machine::{Diagnosis, Inventory, Machine, Mode, Plant, Recipe, Resource, Shortfall};
+use mw_machine::{
+    Diagnosis, Factory, Inventory, Machine, Mode, OrderSelector, Plant, Recipe, Resource, Shortfall,
+};
 use mw_power::{FlowAllocator, Grid, GridSpec, Port};
 
 const ORE: u32 = 1;
@@ -95,4 +97,28 @@ fn tier_output_and_power_stops() {
     plant.advance_to(1_000).unwrap();
     let got = plant.machine(id).diagnose(&[]);
     assert!(matches!(got, Diagnosis::NoPower(_)), "{got:?}");
+}
+
+#[test]
+fn a_batch_bigger_than_the_port_says_which_tier_takes_it() {
+    let grid = Grid::new(GridSpec {
+        nodes: 1,
+        links: vec![],
+        sources: vec![],
+        stores: vec![],
+    });
+    let mut plant = Plant::new(grid, Box::new(FlowAllocator));
+    let mut heavy = recipe(1, vec![(ORE, 1)]);
+    heavy.modes[0].power = 40;
+    let mut m = machine();
+    m.input.insert(ORE, 1);
+    m.set_order(heavy, 1, 0).unwrap();
+    plant.add_machine(m);
+    let mut factory = Factory::new(plant);
+    let orders: std::sync::Arc<OrderSelector> = std::sync::Arc::new(|_, _| None);
+    for t in [0, 100] {
+        factory.tick_with_orders(t, &*orders).unwrap();
+    }
+    // 零档口收 10，一档 30，二档 90。
+    assert_eq!(factory.plant.machine(0).port_shortfall(), Some((40, 10, 2)));
 }

@@ -17,6 +17,7 @@ const TOPICS: &[Topic] = &[
     crate::antimatter_items::TOPIC,
     crate::bio_items::TOPIC,
     crate::cement_items::TOPIC,
+    crate::chip_sort_items::TOPIC,
     crate::textile_mill_items::TOPIC,
     crate::coke_items::TOPIC,
     crate::cold_items::TOPIC,
@@ -51,6 +52,7 @@ const TOPICS: &[Topic] = &[
     crate::rig_stage_items::TOPIC,
     crate::robot_items::TOPIC,
     crate::reactor_material_items::TOPIC,
+    crate::secondary_items::TOPIC,
     crate::rocket_items::TOPIC,
     crate::steelworks_items::TOPIC,
     crate::quantum_items::TOPIC,
@@ -59,6 +61,7 @@ const TOPICS: &[Topic] = &[
     crate::seawater_items::TOPIC,
     crate::waterworks_items::TOPIC,
     crate::welding_items::TOPIC,
+    crate::gridworks_items::TOPIC,
     crate::board_items::TOPIC,
 ];
 
