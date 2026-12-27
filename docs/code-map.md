@@ -253,6 +253,7 @@
 | `mw-crew` | 工程单位：任务规划、飞行机与地面工程车调度 | [src/lib.rs](../crates/mw-crew/src/lib.rs) | kalijerry |
 | `mw-filter` | 规则卡片筛选：玩家用几张条件卡片描述“哪些物品放行” | [src/lib.rs](../crates/mw-filter/src/lib.rs) | kalijerry |
 | `mw-logistics` | 物流部件：箱子、储罐、物品线和流体线 | [src/lib.rs](../crates/mw-logistics/src/lib.rs) | kalijerry |
+| `mw-mine` | 矿井的分层规则：越深越慢，缺通风或排水就限产，不塌方也不伤人 | [src/lib.rs](../crates/mw-mine/src/lib.rs) |  |
 | `mw-mod-automation` | 库存预警和路线查询 | [src/lib.rs](../crates/mw-mod-automation/src/lib.rs) | kalijerry |
 | `mw-mod-logistics` | 物流管网、箱罐与标签接线模块 | [src/lib.rs](../crates/mw-mod-logistics/src/lib.rs) | kalijerry |
 | `mw-mod-vault` | 库网、盘架、存储介质与访问权限接线模块 | [src/lib.rs](../crates/mw-mod-vault/src/lib.rs) | kalijerry |

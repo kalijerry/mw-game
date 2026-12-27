@@ -90,6 +90,7 @@ WIRING = {
         "mw-world",
     }),
     "mw-mod-logistics": ("crates/mw-mod-logistics", {
+        "mw-mine",
         "mw-logistics", "mw-machine", "mw-pathfind", "mw-power", "mw-runtime",
         "mw-world",
     }),
