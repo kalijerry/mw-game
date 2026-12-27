@@ -14,6 +14,7 @@ mod light_real;
 mod outside;
 mod particle;
 mod report;
+mod rubber;
 mod steam;
 mod steel;
 mod supply;
