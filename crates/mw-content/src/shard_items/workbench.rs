@@ -7,6 +7,7 @@ mod control_recipes;
 mod defense_recipes;
 mod fixture_recipes;
 mod magic_tool_recipes;
+mod orchard_recipes;
 mod pipe_recipes;
 mod rotor_recipes;
 mod storage_recipes;
@@ -31,6 +32,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         suit_recipes::suit_recipes(exists),
         survey_recipes::survey_recipes(exists),
         bio_recipes::bio_recipes(exists),
+        orchard_recipes::orchard_recipes(exists),
     ]
     .concat()
 }

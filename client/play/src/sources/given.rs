@@ -27,7 +27,12 @@ given! {
     "clump_rock" World "world"; "clump_crust" World "world";
     "reef_crystal_rock" World "world"; "reef_slag_rock" World "world"; "reef_tundra_soil" World "world";
     "leaves_nut" World "world"; "leaves_citrus" World "world"; "leaves_maple" World "world";
-    "leaves_giant" World "world"; "log_maple" World "world";
+    "leaves_giant" World "world"; "leaves_fruit" World "world"; "leaves_frost" World "world";
+    "leaves_palm" World "world";
+    "log_nut" World "world"; "log_citrus" World "world"; "log_maple" World "world";
+    "log_giant" World "world"; "log_fruit" World "world"; "log_frost" World "world";
+    "log_palm" World "world"; "log_resin" World "world";
+    "syrup_maple" Farm "sap_tap";
     "vault_wall_cracked" World "world"; "vault_ceiling_cracked" World "world";
     "vault_floor_cracked" World "world"; "vault_lamp_broken" World "world";
     "comb_amber" Farm "apiary"; "comb_bone" Farm "apiary"; "comb_compost" Farm "apiary";
