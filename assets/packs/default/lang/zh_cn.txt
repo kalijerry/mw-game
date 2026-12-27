@@ -1640,6 +1640,7 @@ item.stone_hoe = 石锄
 item.copper_hoe = 铜锄
 item.iron_hoe = 铁锄
 item.trough = 饲槽
+item.omni_instrument = 万象仪
 item.pen_fence = 畜栏围栏
 item.fodder = 饲料
 item.milk = 牛奶

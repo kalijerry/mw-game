@@ -133,6 +133,7 @@ pub mod mainline_hud;
 #[cfg(feature = "factory")]
 pub mod megabuild;
 mod models;
+mod omni;
 mod openable;
 mod ore_audio_cue;
 mod output;

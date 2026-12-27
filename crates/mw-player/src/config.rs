@@ -60,6 +60,8 @@ pub struct PlayerConfig {
     pub mine_scale: f32,
     /// 滑翔时的（下落，水平）速度，格每秒；宿主每帧按手持物品写入，`None` 为不滑翔。
     pub glide: Option<(f32, f32)>,
+    /// 缓降时的最大下落速度，格每秒，水平照常操控；`None` 为不缓降。
+    pub slow_fall: Option<f32>,
     // 水平速度与加速度
     pub walk_speed: f32,
     pub sprint_speed: f32,
@@ -152,6 +154,7 @@ impl Default for PlayerConfig {
             gear_scale: 1.0,
             mine_scale: 1.0,
             glide: None,
+            slow_fall: None,
             walk_speed: 4.3,
             sprint_speed: 5.6,
             crouch_speed: 1.4,
