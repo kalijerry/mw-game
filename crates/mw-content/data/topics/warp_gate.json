@@ -1,0 +1,13 @@
+{
+  "retired": [
+    "warp_seg_structure",
+    "warp_seg_power",
+    "warp_seg_control",
+    "warp_seg_assembly",
+    "warp_seg_structure_light",
+    "warp_seg_structure_rework",
+    "warp_seg_power_rework",
+    "warp_seg_control_rework",
+    "warp_seg_assembly_rework"
+  ]
+}

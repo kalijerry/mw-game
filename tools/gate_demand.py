@@ -20,13 +20,12 @@ ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs/design/content/volume/demand.md"
 LANG = ROOT / "assets/packs/default/lang/zh_cn.txt"
 
-# 点火：门体四段、核心、燃料，以及吊装和校准缺了就停的吊机与冷源（四个方位各一）。
+# 点火：核心、十二件扇区件（按全甲档算）、燃料，以及吊装和单独试缺了就停的吊机与冷源（四个方位各一）。
 GATE = {
     "warp_gate_core": 1,
-    "warp_seg_structure": 1,
-    "warp_seg_power": 1,
-    "warp_seg_control": 1,
-    "warp_seg_assembly": 1,
+    "warp_sector_bearing_a": 4,
+    "warp_sector_power_a": 4,
+    "warp_sector_control_a": 4,
     "star_core_fuel": 10,
     "gate_crane": 4,
     "gate_chiller": 4,

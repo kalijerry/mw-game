@@ -54,8 +54,8 @@
         "en": "Star core fuel"
       },
       "desc": {
-        "zh": "能源段还要另外吃两份，一起备。",
-        "en": "The power segment eats two more. Make them together."
+        "zh": "点门吃十份，供能扇区的燃料密封舱另外要吃，一起备。",
+        "en": "Ignition takes ten, and the power sectors’ fuel bays eat more. Make them together."
       },
       "pos": [
         2,
@@ -83,8 +83,8 @@
       "id": "endgame:goods_structure",
       "chapter": "endgame:beyond_gate",
       "title": {
-        "zh": "结构段备料",
-        "en": "Structure supplies"
+        "zh": "承力扇区备料",
+        "en": "Bearing sector supplies"
       },
       "desc": {
         "zh": "水泥、铝、玻璃三座厂的成品到齐。",
@@ -121,50 +121,11 @@
       ]
     },
     {
-      "id": "endgame:seg_structure",
-      "chapter": "endgame:beyond_gate",
-      "title": {
-        "zh": "结构段",
-        "en": "Structure segment"
-      },
-      "desc": {
-        "zh": "五件组件加七档机壳和星熔轴承，在装配机里预拼成一段。",
-        "en": "Five pieces, tier 7 casings and stellar bearings, pre-assembled into one segment."
-      },
-      "pos": [
-        12,
-        2
-      ],
-      "requires": [
-        "endgame:warp_truss",
-        "endgame:warp_footing",
-        "endgame:warp_ring_rail",
-        "endgame:warp_window",
-        "endgame:casing_t7",
-        "endgame:bearing",
-        "endgame:warp_hull"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "warp_seg_structure",
-          "count": 1
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "coal",
-          "count": 64
-        }
-      ]
-    },
-    {
       "id": "endgame:goods_power",
       "chapter": "endgame:beyond_gate",
       "title": {
-        "zh": "能源段备料",
-        "en": "Power supplies"
+        "zh": "供能扇区备料",
+        "en": "Power sector supplies"
       },
       "desc": {
         "zh": "铜、电池、光伏、炼化四座厂。",
@@ -206,43 +167,11 @@
       ]
     },
     {
-      "id": "endgame:seg_power",
-      "chapter": "endgame:beyond_gate",
-      "title": {
-        "zh": "能源段",
-        "en": "Power segment"
-      },
-      "desc": {
-        "zh": "母排、电池柜、光伏翼、燃料舱，由七档驱动件带动。",
-        "en": "Busbar, batteries, solar wing and fuel bay, run by tier 7 drives."
-      },
-      "pos": [
-        12,
-        4
-      ],
-      "requires": [
-        "endgame:warp_bus",
-        "endgame:warp_reserve",
-        "endgame:warp_trickle",
-        "endgame:warp_fuel_gland",
-        "endgame:drive_t7",
-        "endgame:magnet",
-        "endgame:warp_cold"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "warp_seg_power",
-          "count": 1
-        }
-      ]
-    },
-    {
       "id": "endgame:goods_control",
       "chapter": "endgame:beyond_gate",
       "title": {
-        "zh": "控制段备料",
-        "en": "Control supplies"
+        "zh": "控制扇区备料",
+        "en": "Control sector supplies"
       },
       "desc": {
         "zh": "芯片、控制板、面板、服务器节点。",
@@ -284,43 +213,11 @@
       ]
     },
     {
-      "id": "endgame:seg_control",
-      "chapter": "endgame:beyond_gate",
-      "title": {
-        "zh": "控制段",
-        "en": "Control segment"
-      },
-      "desc": {
-        "zh": "电子链最深的一段。",
-        "en": "The deepest electronics chain of the four."
-      },
-      "pos": [
-        12,
-        6
-      ],
-      "requires": [
-        "endgame:warp_logic",
-        "endgame:warp_field_board",
-        "endgame:warp_console",
-        "endgame:warp_solver",
-        "endgame:control_t7",
-        "endgame:magnet",
-        "endgame:warp_grating"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "warp_seg_control",
-          "count": 1
-        }
-      ]
-    },
-    {
       "id": "endgame:goods_assembly",
       "chapter": "endgame:beyond_gate",
       "title": {
-        "zh": "施工段备料",
-        "en": "Assembly supplies"
+        "zh": "工装备料",
+        "en": "Site tooling supplies"
       },
       "desc": {
         "zh": "机器人和运载火箭是整机，提前排产。",
@@ -350,38 +247,6 @@
       ]
     },
     {
-      "id": "endgame:seg_assembly",
-      "chapter": "endgame:beyond_gate",
-      "title": {
-        "zh": "施工段",
-        "en": "Assembly segment"
-      },
-      "desc": {
-        "zh": "把门装起来的那一套。",
-        "en": "The crew that puts the gate together."
-      },
-      "pos": [
-        12,
-        8
-      ],
-      "requires": [
-        "endgame:warp_aligner",
-        "endgame:warp_rigger",
-        "endgame:warp_hauler",
-        "endgame:warp_pusher",
-        "endgame:actuator_t7",
-        "endgame:bearing",
-        "endgame:warp_lifter"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "warp_seg_assembly",
-          "count": 1
-        }
-      ]
-    },
-    {
       "id": "endgame:gate_core",
       "chapter": "endgame:beyond_gate",
       "title": {
@@ -389,8 +254,8 @@
         "en": "Gate core"
       },
       "desc": {
-        "zh": "放在五档电网上，先接好电再装段。",
-        "en": "Place it on a tier 5 grid and power it before loading."
+        "zh": "核心用七档部件。放在五档电网上，先接好电再放扇区。",
+        "en": "The core takes tier 7 parts. Put it on a tier 5 grid and power it before loading."
       },
       "pos": [
         4,
@@ -839,12 +704,12 @@
       "id": "endgame:warp_hauler",
       "chapter": "endgame:beyond_gate",
       "title": {
-        "zh": "段件转运台",
-        "en": "Segment carrier"
+        "zh": "扇区转运车",
+        "en": "Sector carrier"
       },
       "desc": {
-        "zh": "汽车厂拿发动机和车轮装出专运分段的重载车组。",
-        "en": "The car plant builds the heavy haulers that move segments."
+        "zh": "汽车厂拿发动机和车轮装出专运扇区件的重载车组。",
+        "en": "The car plant builds the heavy haulers that move sectors."
       },
       "pos": [
         6,
@@ -905,19 +770,20 @@
       "id": "endgame:gate_checks",
       "chapter": "endgame:beyond_gate",
       "title": {
-        "zh": "四段验收",
-        "en": "Segment checks"
+        "zh": "单独试四段",
+        "en": "Four tests"
       },
       "desc": {
-        "zh": "装上一段就能先验收一段。能源段要一千五的电，电网够不够在这里就看得出来；断电太久这一段重来。",
-        "en": "Each segment is checked once fitted. The power segment draws 1,500, so a weak grid shows here. A long outage restarts the check."
+        "zh": "吊好就单独试，试过一个方位的承力段，才能架那个方位的供能段和控制段。供能段试车要一千五的电。",
+        "en": "Each sector is tested alone. A side takes power and control sectors only after its bearing sector passes; power tests draw 1,500."
       },
       "pos": [
         18,
         4
       ],
       "requires": [
-        "endgame:hoist"
+        "endgame:hoist",
+        "endgame:gate_chiller"
       ],
       "tasks": [
         {
@@ -942,15 +808,15 @@
         "en": "Trial ignition"
       },
       "desc": {
-        "zh": "装够十份燃料先低功率点一次，不耗燃料。过了就轮到十二扇区的场形校准。",
-        "en": "With ten charges aboard, fire once at low power. Field calibration comes next."
+        "zh": "十二段全部试过、装够十份燃料后先低功率点一次，不耗燃料。",
+        "en": "With all twelve passed and ten charges aboard, fire once at low power."
       },
       "pos": [
         18,
         6
       ],
       "requires": [
-        "endgame:gate_checks",
+        "endgame:calibrate",
         "endgame:fuel"
       ],
       "tasks": [
@@ -984,7 +850,7 @@
         8
       ],
       "requires": [
-        "endgame:calibrate"
+        "endgame:gate_trial"
       ],
       "tasks": [
         {
@@ -1035,8 +901,8 @@
         "en": "Ultrapure cold skid"
       },
       "desc": {
-        "zh": "水厂的蒸馏水灌进钛制冷路，整橇拖到门边给能源段降温。",
-        "en": "The water works fills a titanium loop with distilled water to cool the power segment."
+        "zh": "水厂的蒸馏水灌进钛制冷路，整橇拖到门边给供能扇区降温。",
+        "en": "The water works fills a titanium loop with distilled water to cool the power sectors."
       },
       "pos": [
         10,
@@ -1068,8 +934,8 @@
         "en": "Reference grating"
       },
       "desc": {
-        "zh": "硅片厂用光掩模刻出基准光栅，控制段靠它认位置。",
-        "en": "The wafer plant etches a reference grating the control segment measures against."
+        "zh": "硅片厂用光掩模刻出基准光栅，控制扇区靠它认位置。",
+        "en": "The wafer plant etches a reference grating the control sectors measures against."
       },
       "pos": [
         10,
@@ -1134,8 +1000,8 @@
         "en": "Gate crane"
       },
       "desc": {
-        "zh": "吊机摆在门核心四面外两格。一台挪着用省料，四台摆齐不用拆。",
-        "en": "Place it two blocks off a side of the core. Move one around, or build four."
+        "zh": "吊机摆在门核心四面外两格，每个方位管环上三段。一台挪着用省料，三台能三处同吊。",
+        "en": "Place it two blocks off a side of the core; each side serves three sectors. One can be moved, three hoist at once."
       },
       "pos": [
         14,
@@ -1163,19 +1029,19 @@
       "id": "endgame:hoist",
       "chapter": "endgame:beyond_gate",
       "title": {
-        "zh": "第一段上门架",
-        "en": "First hoist"
+        "zh": "第一段上环",
+        "en": "First sector"
       },
       "desc": {
-        "zh": "段件放进门核心，那一面的吊机吊三十秒。中途断电超过三秒会走样，退下来返工。",
-        "en": "Feed a segment to the core and keep that side's crane powered, or it drops out of true and needs rework."
+        "zh": "承力段先上，吊三十秒。中途断电超过三秒会走样，只退这一件，回装配机重配。",
+        "en": "A bearing sector goes up first and takes thirty seconds. Cut its power for three and only that one is returned for refitting."
       },
       "pos": [
         16,
         4
       ],
       "requires": [
-        "endgame:seg_structure",
+        "endgame:sector_bearing",
         "endgame:gate_crane"
       ],
       "tasks": [
@@ -1194,39 +1060,6 @@
       ]
     },
     {
-      "id": "endgame:light_segment",
-      "chapter": "endgame:beyond_gate",
-      "title": {
-        "zh": "轻结构段",
-        "en": "Light structure segment"
-      },
-      "desc": {
-        "zh": "用陶瓷基板代替钨铂机壳，吊装快一倍，代价是每级充能多要四百的电。",
-        "en": "Ceramic instead of tungsten-platinum hoists twice as fast, but every charge stage needs 400 more power."
-      },
-      "pos": [
-        14,
-        0
-      ],
-      "requires": [
-        "endgame:goods_structure"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "warp_seg_structure_light",
-          "count": 1
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "stellar_alloy_ingot",
-          "count": 1
-        }
-      ]
-    },
-    {
       "id": "endgame:gate_chiller",
       "chapter": "endgame:beyond_gate",
       "title": {
@@ -1234,15 +1067,15 @@
         "en": "Field chiller"
       },
       "desc": {
-        "zh": "校准时摆在北、东、南、西面外两格，每三个扇区挪一次位置。",
-        "en": "During calibration it sits two blocks north, east, south then west, moving every three sectors."
+        "zh": "冷源车摆在吊机顺时针一侧的斜角上。吊好的扇区要它在场才能单独试。",
+        "en": "It sits on the diagonal clockwise from the crane. A hoisted sector needs it to be tested."
       },
       "pos": [
-        20,
-        6
+        18,
+        2
       ],
       "requires": [
-        "endgame:gate_trial"
+        "endgame:hoist"
       ],
       "tasks": [
         {
@@ -1263,19 +1096,21 @@
       "id": "endgame:calibrate",
       "chapter": "endgame:beyond_gate",
       "title": {
-        "zh": "场形校准",
-        "en": "Field calibration"
+        "zh": "合环",
+        "en": "Close the ring"
       },
       "desc": {
-        "zh": "十二个扇区逐个校准，断供只丢当前这一格，拖久了往回退。",
-        "en": "Calibrate twelve sectors one at a time. A brownout costs the current one, then walks back."
+        "zh": "十二段全部试过就合上了。相邻两段档位最多差一档，甲和乙之间要垫混档。",
+        "en": "All twelve passed closes the ring. Neighbouring grades differ by one step at most: put a mixed sector between A and B."
       },
       "pos": [
         20,
         8
       ],
       "requires": [
-        "endgame:gate_chiller"
+        "endgame:gate_checks",
+        "endgame:sector_power",
+        "endgame:sector_control"
       ],
       "tasks": [
         {

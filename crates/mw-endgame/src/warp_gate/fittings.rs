@@ -1,21 +1,9 @@
-//! 门上装了什么、周围摆了什么，以及点亮后发远航的几个入口。
+//! 门周围摆了什么、走样件怎么销账，以及点亮后发远航的几个入口。
 
 use super::voyage::Voyage;
-use super::{Aids, WarpGateState, WarpSegment};
+use super::{Aids, SectorKind, Side, WarpGateState, WARP_POWER_TIER};
 
 impl WarpGateState {
-    /// 装上复合陶瓷轻结构段；结构段位置已占时返回 `false`。
-    pub fn install_light_structure(&mut self) -> bool {
-        let fresh = self.install_segment(WarpSegment::Structure);
-        self.light |= fresh;
-        fresh
-    }
-
-    /// 装的是不是轻结构段。
-    pub fn is_light(&self) -> bool {
-        self.light
-    }
-
     /// 门周围摆着的工装。不进存档，宿主按世界里的方块随时更新。
     pub fn set_aids(&mut self, aids: Aids) {
         self.aids = aids;
@@ -26,15 +14,40 @@ impl WarpGateState {
         self.aids
     }
 
-    /// 走样退下来、还没搬出去的分段。
-    pub fn rework(&self) -> Vec<WarpSegment> {
-        let all = WarpSegment::ALL.into_iter();
-        all.filter(|s| self.rework & s.bit() != 0).collect()
+    /// 上一次电网求解里没分到电的方位工位。不进存档，宿主每次求解后更新。
+    pub fn set_starved(&mut self, sides: u8) {
+        self.starved = sides;
     }
 
-    /// 宿主把走样的分段搬进输出口之后销账。
-    pub fn take_rework(&mut self, seg: WarpSegment) {
-        self.rework &= !seg.bit();
+    /// 环上各工位和合环后的点火各要多少电，供宿主分开向电网申请：供不起全部时能开几个开几个。
+    pub fn loads(&self, grid_tier: u8) -> Vec<(Option<Side>, u64)> {
+        if !self.ring.closed() && !self.voyage.running && grid_tier >= WARP_POWER_TIER {
+            let each = Side::ALL.into_iter().map(|side| {
+                let aids = self.aids;
+                let need = self.ring.side_demand(side, aids.cranes, aids.chillers);
+                (Some(side), need)
+            });
+            let mut loads: Vec<_> = each.filter(|l| l.1 > 0).collect();
+            // 电不够时先保走到一半的工位：新开的等着不会退步。
+            loads.sort_by_key(|&(side, _)| {
+                let berth = side.and_then(|s| self.ring.berths[s as usize]);
+                berth.is_none_or(|b| b.at_ms == 0)
+            });
+            return loads;
+        }
+        let need = self.power_demand(grid_tier);
+        (need > 0).then_some((None, need)).into_iter().collect()
+    }
+
+    /// 走样退下来、还没搬出去的件数，按段型。
+    pub fn rework(&self, kind: SectorKind) -> u8 {
+        self.rework[kind as usize]
+    }
+
+    /// 宿主把一件走样件搬进输出口之后销账。
+    pub fn take_rework(&mut self, kind: SectorKind) {
+        let n = &mut self.rework[kind as usize];
+        *n = n.saturating_sub(1);
     }
 
     /// 远航合同进度。

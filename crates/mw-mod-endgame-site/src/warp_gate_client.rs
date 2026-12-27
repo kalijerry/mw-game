@@ -1,9 +1,10 @@
-//! 跃迁门电网客户端与共享状态：自动吸取分段与星核燃料、向五档以上电网申请充能功率并幂等触发通关。
+//! 跃迁门电网客户端与共享状态：自动吸取扇区件与星核燃料、向五档以上电网申请充能功率并幂等触发通关。
 
 use crate::warp_gate_cargo::WarpGateIds;
 use mw_endgame::endgame_cls_reward::Medals;
-use mw_endgame::warp_gate::commission::{Commission, SECTORS};
-use mw_endgame::warp_gate::{WarpGateSaved, WarpGateState, WARP_POWER_TIER};
+use mw_endgame::warp_gate::commission::Commission;
+use mw_endgame::warp_gate::ring::Ring;
+use mw_endgame::warp_gate::{Side, WarpGateSaved, WarpGateState, WARP_POWER_TIER};
 use mw_machine::Machine;
 use mw_power::{build_topology, Grid, LoadReq, Port, Power, PowerClient};
 use mw_world::BlockPos;
@@ -64,14 +65,14 @@ impl Row {
 /// 跃迁门工程上次取走以来的进展，给任务书记账。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WarpMilestones {
-    /// 吊上去的分段数。
+    /// 吊上去的扇区数。
     pub hoisted: u32,
-    /// 验收过的分段数。
+    /// 单独试过的扇区数。
     pub checked: u32,
     /// 试点火成功次数。
     pub trials: u32,
-    /// 十二扇区全部校准完的次数。
-    pub calibrated: u32,
+    /// 合环次数。
+    pub closed: u32,
     /// 点亮次数。
     pub ignitions: u32,
     /// 远航回港趟数。
@@ -79,18 +80,26 @@ pub struct WarpMilestones {
 }
 
 impl WarpMilestones {
-    fn snapshot(state: &WarpGateState) -> (Commission, bool, u32) {
+    fn snapshot(state: &WarpGateState) -> (Ring, Commission, bool, u32) {
         let done = state.voyage().done;
-        (*state.commission(), state.is_activated(), done)
+        (
+            *state.ring(),
+            *state.commission(),
+            state.is_activated(),
+            done,
+        )
     }
 
-    fn add(&mut self, before: (Commission, bool, u32), state: &WarpGateState) {
-        let (old, lit, done) = before;
-        let new = state.commission();
-        self.hoisted += (new.hoisted & !old.hoisted).count_ones();
-        self.checked += (new.checked & !old.checked).count_ones();
-        self.trials += u32::from(new.trial && !old.trial);
-        self.calibrated += u32::from(new.sector == SECTORS && old.sector < SECTORS);
+    fn add(&mut self, before: (Ring, Commission, bool, u32), state: &WarpGateState) {
+        let (ring, old, lit, done) = before;
+        let now = state.ring();
+        let lifted = ring.berths.iter().zip(&now.berths).filter(|(a, b)| {
+            matches!((a, b), (Some(a), Some(b)) if a.pos == b.pos && !a.testing && b.testing)
+        });
+        self.hoisted += lifted.count() as u32;
+        self.checked += (now.passed & !ring.passed).count_ones();
+        self.closed += u32::from(now.closed() && !ring.closed());
+        self.trials += u32::from(state.commission().trial && !old.trial);
         self.ignitions += u32::from(state.is_activated() && !lit);
         self.voyages += state.voyage().done.saturating_sub(done);
     }
@@ -149,18 +158,19 @@ impl PowerClient for Client {
 
     fn requests(&self, _now_ms: u64) -> Vec<LoadReq> {
         let st = self.shared.read().unwrap_or_else(|e| e.into_inner());
-        st.rows
-            .values()
+        let loads = st.rows.values().flat_map(|row| {
+            let loads = row.port.map(|port| (port, row.state.loads(row.grid_tier)));
+            loads
+                .into_iter()
+                .flat_map(|(port, loads)| loads.into_iter().map(move |l| (port, l.1)))
+        });
+        loads
             .enumerate()
-            .filter_map(|(id, row)| {
-                let port = row.port?;
-                let demand = row.state.power_demand(row.grid_tier);
-                (demand > 0).then_some(LoadReq {
-                    id,
-                    port,
-                    min_tier: WARP_POWER_TIER,
-                    demand,
-                })
+            .map(|(id, (port, demand))| LoadReq {
+                id,
+                port,
+                min_tier: WARP_POWER_TIER,
+                demand,
             })
             .collect()
     }
@@ -169,9 +179,8 @@ impl PowerClient for Client {
         let st = self.shared.read().unwrap_or_else(|e| e.into_inner());
         st.rows
             .values()
-            .filter(|r| r.state.step().is_some() || r.state.is_activated())
             .map(|r| {
-                // 等料、等电时每个整秒看一次；其余还要停在换步和退步的那一刻。
+                // 等料、等电、等扇区件时每个整秒看一次；其余还要停在换步和退步的那一刻。
                 let second = (now_ms / 1_000 + 1) * 1_000;
                 let change = r.state.next_change_ms(r.powered, r.buffered);
                 change.map_or(second, |ms| second.min(now_ms + ms))
@@ -183,10 +192,19 @@ impl PowerClient for Client {
         let mut st = self.shared.write().unwrap_or_else(|e| e.into_inner());
         let mut grants = granted.iter().copied();
         for row in st.rows.values_mut() {
-            let demand = row
+            let loads = row
                 .port
-                .map_or(0, |_| row.state.power_demand(row.grid_tier));
-            row.powered = demand > 0 && grants.next().unwrap_or(0) >= demand;
+                .map_or_else(Vec::new, |_| row.state.loads(row.grid_tier));
+            let (mut any, mut starved) = (false, 0);
+            for (side, demand) in loads {
+                if grants.next().unwrap_or(0) >= demand {
+                    any = true;
+                } else {
+                    starved |= side.map_or(0, Side::bit);
+                }
+            }
+            row.powered = any;
+            row.state.set_starved(starved);
         }
     }
 }
