@@ -1,0 +1,9 @@
+{"fluid_recipes": [
+  {"key": "compress_air_t2", "station": "air_separator_t2", "inputs": [], "outputs": [["compressed_air", 1000]], "time_ms": 4000, "energy": 80},
+  {"key": "compress_air_t3", "station": "air_separator_t3", "inputs": [], "outputs": [["compressed_air", 2000]], "time_ms": 4000, "energy": 160},
+  {"key": "compress_air_t4", "station": "air_separator_t4", "inputs": [], "outputs": [["compressed_air", 4000]], "time_ms": 4000, "energy": 320},
+  {"key": "precool_air", "station": "chem_controller", "inputs": [["compressed_air", 1000], ["water", 200]], "outputs": [["chilled_air", 1000]], "time_ms": 4000, "energy": 160},
+  {"key": "distill_air", "station": "tower_t3", "inputs": [["chilled_air", 1000]], "outputs": [["nitrogen", 360], ["liquid_nitrogen", 390], ["oxygen", 210], ["argon", 40]], "time_ms": 8000, "energy": 640},
+  {"key": "argon_cast_titanium", "station": "foundry_controller_t3", "inputs": [["molten_titanium", 800], ["argon", 100]], "outputs": [], "time_ms": 8000, "energy": 1280, "item_outputs": [["plate_titanium", 10]]},
+  {"key": "cryo_grind_rubber", "station": "foundry_controller_t3", "inputs": [["liquid_nitrogen", 100]], "outputs": [], "time_ms": 2000, "energy": 80, "items": [["plate_rubber", 1]], "item_outputs": [["powder_rubber", 1]]}
+]}

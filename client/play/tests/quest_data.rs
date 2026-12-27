@@ -34,37 +34,8 @@ const MOBS: &[&str] = &[
     "fauna_peacock",
 ];
 const DIMENSIONS: &[&str] = &["base:far", "base:cinder_rift", "base:void_sanctum"];
-const SIGNALS: &[&str] = &[
-    "vault:order_done",
-    "magic:rite_grow",
-    "magic:rite_calm",
-    "magic:rite_refill",
-    "magic:rite_tempo",
-    "magic:rite_harvest",
-    "magic:rite_wet",
-    "magic:rite_echo",
-    "village:traded",
-    "village:settled",
-    "voyage:cargo_landed",
-    "combat:elite_killed",
-    "combat:hound_tamed",
-    "farm:breed",
-    "farm:synth",
-    "farm:seed_bank",
-    "farm:gh_module",
-    "bee:specimen_take",
-    "bee:specimen_put",
-];
-/// 宿主会上报、但只在固定地图里触发得了的计数。默认任务给普通世界用，写了就永远完不成。
-/// 地图作者的自定义层不受这里限制。
-const MAP_ONLY: &[&str] = &["expedition:order_done"];
-
-/// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
-fn trade_signal(key: &str) -> bool {
-    let book = mw_village::OfferBook::from_json(mw_village::OFFERS_JSON).expect("货单表");
-    key.strip_prefix("village:traded/")
-        .is_some_and(|id| book.get(id).is_some())
-}
+mod quest_signals;
+use quest_signals as signals;
 
 struct Game {
     items: BTreeSet<String>,
@@ -138,7 +109,7 @@ impl Known for Game {
         let of = |prefix, set: &BTreeSet<String>| k.strip_prefix(prefix).map(|v| set.contains(v));
         of("made:", &self.machined)
             .or_else(|| of("made_fluid:", &self.piped))
-            .unwrap_or_else(|| SIGNALS.contains(&k) || trade_signal(k))
+            .unwrap_or_else(|| signals::reported(k))
     }
 }
 
@@ -170,7 +141,7 @@ fn map_only_signals_are_refused() {
     let (book, _) = Book::build([&layer]);
     let found = book.audit(&Game::load(mw_play::base_items().expect("底座物品表")));
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(MAP_ONLY.iter().all(|k| !SIGNALS.contains(k)));
+    assert!(signals::map_only_stays_out());
 }
 
 /// 底座层里要靠工业玩法包的物品才做得完的章节；标识前缀。

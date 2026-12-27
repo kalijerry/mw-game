@@ -194,3 +194,5 @@ fn farm_device_tray_protects_full_bag_and_serializes_concurrent_takes() {
     let c2 = st.players.core(p2).unwrap().active().inv.count(syrup);
     assert_eq!((c1, c2), (1, 0));
 }
+
+mod hopper;
