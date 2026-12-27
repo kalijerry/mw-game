@@ -98,6 +98,7 @@ given! {
     "produce_wheat" Farm "crop"; "produce_barley" Farm "crop"; "produce_rye" Farm "crop";
     "produce_rice" Farm "crop"; "produce_maize" Farm "crop"; "produce_coffee" Farm "crop";
     "produce_cocoa" Farm "crop";
+    "produce_peanut" Farm "crop"; "produce_sunseed" Farm "crop";
     "egg" Farm "livestock"; "fleece" Farm "livestock"; "raw_meat" Farm "livestock";
     "milk" Farm "livestock"; "berry" Farm "crop"; "bone" Mob "mob";
     "cinder_shard" Mob "mob"; "rift_dust" Mob "mob"; "deep_crystal" World "world"; "ore_bauxite" World "world";

@@ -1740,6 +1740,81 @@
    "energy": 160
   },
   {
+   "key": "press_peanut_oil",
+   "station": "centrifuge_t2",
+   "inputs": [],
+   "outputs": [
+    [
+     "plant_oil",
+     500
+    ]
+   ],
+   "items": [
+    [
+     "produce_peanut",
+     4
+    ]
+   ],
+   "item_outputs": [
+    [
+     "fiber",
+     2
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "press_sunseed_oil",
+   "station": "centrifuge_t2",
+   "inputs": [],
+   "outputs": [
+    [
+     "plant_oil",
+     500
+    ]
+   ],
+   "items": [
+    [
+     "produce_sunseed",
+     4
+    ]
+   ],
+   "item_outputs": [
+    [
+     "fiber",
+     2
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "pulp_sawdust",
+   "station": "centrifuge_t2",
+   "inputs": [
+    [
+     "water",
+     250
+    ]
+   ],
+   "outputs": [],
+   "items": [
+    [
+     "sawdust",
+     4
+    ]
+   ],
+   "item_outputs": [
+    [
+     "wood_pulp",
+     2
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
    "key": "spin_comb_oil",
    "station": "centrifuge_t2",
    "inputs": [],

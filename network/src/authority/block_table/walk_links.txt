@@ -1067,6 +1067,7 @@ link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
 link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
+link	base:jig_t3	c00003ff
 link	base:kiln_brick	c0000000
 link	base:kiln_ctrl_lit	3ff
 link	base:kiln_ctrl_ready	3ff
@@ -1490,6 +1491,7 @@ link	base:rk_stage_line_t6	3ff
 link	base:rk_tank_printer_t7	3ff
 link	base:rk_tank_welder_t6	3ff
 link	base:rk_test_stand_t6	3ff
+link	base:roaster_t3	c00003ff
 link	base:robot_arm	3ff
 link	base:rod_payoff	3ff
 link	base:rod_spooler	3ff
@@ -1532,6 +1534,7 @@ link	base:server_room_controller_t3	c00003ff
 link	base:server_room_controller_t4	c00003ff
 link	base:server_room_controller_t5	c00003ff
 link	base:sewing_table	3ff
+link	base:shaking_table_t2	c00003ff
 link	base:sheet_glass	80000000
 link	base:sheet_glass_black	80000000
 link	base:sheet_glass_blue	80000000
@@ -1557,6 +1560,7 @@ link	base:ship_screw_t4	3ff
 link	base:ship_sprayer_t4	3ff
 link	base:ship_welder_t4	3ff
 link	base:sieve	c00003ff
+link	base:sieve_t2	c00003ff
 link	base:signal_cable	c00003ff
 link	base:signal_chip	f000000
 link	base:signal_chip_on	f000000
