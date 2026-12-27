@@ -891,6 +891,10 @@
       "texture": "item/blast_furnace"
     },
     {
+      "key": "base:bleached_cloth",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:blister_copper",
       "texture": "item/iron_ore"
     },
@@ -5957,6 +5961,10 @@
     {
       "key": "base:lithium_salt",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:lithium_target",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:litho_objective",

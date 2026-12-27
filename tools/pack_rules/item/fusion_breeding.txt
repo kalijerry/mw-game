@@ -1,0 +1,2 @@
+# 增殖氚用的锂靶。
+lithium_target | ingot pearl

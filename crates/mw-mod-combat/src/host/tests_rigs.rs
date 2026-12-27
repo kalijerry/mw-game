@@ -143,3 +143,14 @@ fn shield_host_api_blocks_auto_lowers_regens_and_persists() {
     assert!(restored.shield_drop(2_500, p));
     assert!(restored.shield_status_line(p, 2_500).is_none());
 }
+
+#[test]
+fn assembled_tower_has_both_upgrades_and_reserve() {
+    let mut host = open_empty(1);
+    let at = [0, 5, 0];
+    host.sync_block(0, at, "base:guard_turret_t3");
+    let tower = host.rig_at(at).unwrap();
+    assert_eq!(tower.range(), 40);
+    assert_eq!(tower.shot_energy(), 600);
+    assert_eq!(tower.reserve(), 20);
+}
