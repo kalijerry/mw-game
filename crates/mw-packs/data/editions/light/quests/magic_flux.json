@@ -1157,6 +1157,40 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:f_g_blaze2",
+   "chapter": "light:magic_flux",
+   "title": {
+    "zh": "二级谐能发电机",
+    "en": "Tier two blaze generator"
+   },
+   "desc": {
+    "zh": "二级谐能发电机能量比不变，每秒烧得更多热谐质，给电网的出力更大。",
+    "en": "Same energy per essence, but it burns hot essence faster and gives the grid more power."
+   },
+   "pos": [
+    2,
+    9
+   ],
+   "requires": [
+    "light:f_g_blaze"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "essence_generator_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 16
+    }
+   ],
+   "optional": true
   }
  ]
 }

@@ -1008,6 +1008,39 @@
       },
       "model": "faces"
     },
+    "base:antimatter_target": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_split_crystal",
+        "side": "tech_hull_port_split_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_target"
+    },
+    "base:antimatter_trap_large": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_beam_crystal",
+        "side": "tech_hull_control_beam_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_trap_large"
+    },
+    "base:antimatter_trap_small": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_beam_crystal",
+        "side": "tech_hull_control_beam_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_trap_small"
+    },
     "base:anvil": {
       "faces": {
         "down": "iron_block",
@@ -9761,21 +9794,21 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 7.0,
+          "bar": 6.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_cyan",
           "glow": "rig_light",
-          "hi": 10,
-          "hit": 9.0,
-          "lo": 6,
-          "lot": 7.0,
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
           "rail": "rig_steel",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 2
+      "radius_px": 3
     },
     "base:cold_pipe_lagged": {
       "arm": "rig_cyan",
@@ -11162,21 +11195,21 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 7.0,
+          "bar": 6.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_water",
           "glow": "rig_cyan",
-          "hi": 10,
-          "hit": 9.0,
-          "lo": 6,
-          "lot": 7.0,
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
           "rail": "rig_green",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 2
+      "radius_px": 3
     },
     "base:copper_anode_furnace_t4": {
       "emission": 0.35,
@@ -21905,7 +21938,7 @@
       "model": "faces",
       "rig": "jacket_reactor_t4"
     },
-    "base:jig_t3": {
+    "base:jig_t2": {
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t3",
@@ -21914,7 +21947,7 @@
         "up": "tech_pearl_top_t3"
       },
       "model": "faces",
-      "rig": "jig_t3"
+      "rig": "jig_t2"
     },
     "base:kiln_brick": {
       "faces": {
@@ -30797,7 +30830,7 @@
       "model": "faces",
       "rig": "rk_test_stand"
     },
-    "base:roaster_t3": {
+    "base:roaster_t2": {
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t3",
@@ -30806,7 +30839,7 @@
         "up": "tech_pearl_top_t3"
       },
       "model": "faces",
-      "rig": "roaster_t3"
+      "rig": "roaster_t2"
     },
     "base:robot_arm": {
       "faces": {
@@ -49666,7 +49699,7 @@
       "model": "faces",
       "rig": "steam_generator"
     },
-    "base:steam_hammer_t3": {
+    "base:steam_hammer_t2": {
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t3",

@@ -145,6 +145,10 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
     if let Some(residue) = s.residue {
         w.u8(8).u32(residue);
     }
+    // 隔离区太挤，标记 9。
+    if s.crowded {
+        w.u8(9);
+    }
     w.finish()
 }
 
