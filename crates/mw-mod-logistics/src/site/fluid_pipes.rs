@@ -156,4 +156,5 @@ mod fluid_transit;
 mod ends;
 mod haul;
 mod rebuild;
+mod refusal;
 use ends::{end_alive, link_for, open_end};

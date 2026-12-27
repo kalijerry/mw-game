@@ -89,6 +89,7 @@ impl Machine {
 
     pub(crate) fn is_blocked(&self) -> bool {
         self.paused
+            || self.remote_off
             || self.unserved
             || self.held
             || self.world_blocked
@@ -104,6 +105,16 @@ impl Machine {
             true => Block::Unserved,
             false => Block::Switched,
         }
+    }
+
+    /// 无线遥控停机或放开，库存和进度都留着。与开关件各管各的。
+    pub fn set_remote_off(&mut self, off: bool) {
+        self.remote_off = off;
+    }
+
+    /// 是不是被无线遥控停着。
+    pub fn is_remote_off(&self) -> bool {
+        self.remote_off
     }
 
     /// 旁边缺配套就停着，库存和做到一半的进度都留着。

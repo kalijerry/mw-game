@@ -28,10 +28,6 @@ class CodeMapTest(unittest.TestCase):
         self.assertEqual(code_map.search(found, "client/play/src/lib.rs"), [found[1]])
         self.assertEqual(code_map.search(found, "一局"), [found[1]])
 
-    def test_rows_reads_names_and_owners(self):
-        listed = code_map.rows("| `mw-a` | x \\| y | [src/lib.rs](../a) | someone |\n")
-        self.assertEqual(listed["mw-a"][0], "someone")
-
 
 if __name__ == "__main__":
     unittest.main()

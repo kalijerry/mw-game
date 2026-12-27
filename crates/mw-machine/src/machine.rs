@@ -99,6 +99,8 @@ pub struct Machine {
     pub(crate) signal_open: Option<bool>,
     /// Set by the host's switch, never saved: the host derives it from its own state.
     pub(crate) paused: bool,
+    /// 无线遥控停机，不入档，宿主按自己的状态设定。
+    pub(crate) remote_off: bool,
     /// 旁边缺配套，见 [`Machine::set_unserved`]；不入档，宿主按自己的状态设定。
     pub(crate) unserved: bool,
     /// 照到工位上的激光，见 [`Machine::set_beam`]；不入档，宿主按光路设定。
@@ -125,6 +127,8 @@ pub struct Machine {
     pub(crate) cold_permille: u16,
     /// 电镀线的摆法，只有镀槽一类机器有；不入档，接线后按方块重算。
     pub(crate) rack: Option<Result<mw_plating::Rack, mw_plating::Fault>>,
+    /// 机床在车间里的摆法，接线时定；不是机床为 `None`。
+    pub(crate) layout: Option<mw_tolerance::Layout>,
 }
 
 impl Machine {
@@ -168,6 +172,7 @@ impl Machine {
             valve_open: false,
             signal_open: None,
             paused: false,
+            remote_off: false,
             unserved: false,
             beam: None,
             held: false,
@@ -177,6 +182,7 @@ impl Machine {
             motor_pct: 0,
             cold_permille: 1000,
             rack: None,
+            layout: None,
         }
     }
 

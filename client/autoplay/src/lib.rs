@@ -31,6 +31,7 @@ pub mod goals;
 pub mod goals_base;
 pub mod goals_factory;
 pub mod goals_light;
+pub mod goals_side;
 pub mod hands;
 mod head_start;
 mod hunt;

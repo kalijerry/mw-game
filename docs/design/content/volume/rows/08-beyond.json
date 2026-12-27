@@ -86,21 +86,21 @@
       "name": "产生与捕获",
       "chain": "打靶 → 分离 → 减速 → 捕获 → 合并批次",
       "quests": {"step": 5, "process": 7, "line": 5, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5220
     },
     {
       "name": "储存与转运",
       "chain": "磁阱 → 后备供电 → 转运瓶 → 分装",
       "quests": {"step": 5, "process": 5, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5220
     },
     {
       "name": "用途",
       "chain": "催化聚变、深空推进、极硬材料加工",
       "quests": {"step": 5, "process": 5, "line": 6, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5220
     },
     {
@@ -179,6 +179,20 @@
       "quests": {"step": 0, "process": 4, "line": 3, "plant": 1},
       "state": "没有",
       "issue": 5438
+    },
+    {
+      "name": "扇区组件批产",
+      "chain": "各厂专用线 → 分级 → 选配 → 预拼成承力、供能、控制三种扇区",
+      "quests": {"step": 0, "process": 6, "line": 12, "plant": 2},
+      "state": "没有",
+      "issue": 5450
+    },
+    {
+      "name": "分区吊装与试车",
+      "chain": "堆场 → 挪吊机和冷源 → 装扇区 → 单独试 → 合环",
+      "quests": {"step": 0, "process": 6, "line": 7, "plant": 1},
+      "state": "没有",
+      "issue": 5450
     }
   ]
 }

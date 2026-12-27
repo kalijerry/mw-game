@@ -1,8 +1,9 @@
-"""工作区模块概览自动核对与生成工具：从 3 个工作区清单计算包数、接线包数与内部依赖边。
+"""从 3 个工作区清单现算包数、接线包数与内部依赖边，并核对顶层文档。
 
-    python3 -B tools/check_arch_overview.py           校验文档概览块与关键陈述未漂移
-    python3 -B tools/check_arch_overview.py --print   打印生成的 Markdown 概览块
-    python3 -B tools/check_arch_overview.py --update  写回 docs/overview/README.md 标记区间
+    python3 -B tools/check_arch_overview.py           校验顶层文档的关键陈述
+    python3 -B tools/check_arch_overview.py --print   现算并打印模块规模表
+
+数字不写进任何文档：几条线同时重写同一张表会互相冲突。
 """
 
 from pathlib import Path
@@ -15,8 +16,6 @@ from project_files import ROOT, WORKSPACES, entries
 OVERVIEW_DOC = "docs/overview/README.md"
 ARCH_DOC = "ARCHITECTURE.md"
 ROADMAP_DOC = "ROADMAP.md"
-START_MARKER = "<!-- arch-overview:start -->"
-END_MARKER = "<!-- arch-overview:end -->"
 
 FORBIDDEN_PHRASES = (
     (ARCH_DOC, "尚未交付联机版本"),
@@ -154,22 +153,18 @@ def collect_metrics(root):
 
 
 def render_block(metrics):
-    """生成带自动核对标记的规模速览 Markdown 片段。"""
+    """模块规模的 Markdown 表。"""
     ws_parts = [
         f"{WS_LABELS.get(rel, rel)} {count} 个"
         for rel, count in metrics["ws_counts"].items()
     ]
     d = metrics["by_dir"]
     lines = [
-        START_MARKER,
-        "以下数字由 `python3 -B tools/check_arch_overview.py` 从各工作区 `Cargo.toml` 自动核对，请勿手改：",
-        "",
         "| 指标 | 数值 | 说明 |",
         "| --- | --- | --- |",
         f"| Cargo 工作区 | {metrics['workspaces']} | {'；'.join(ws_parts)} |",
         f"| 本地 Cargo 包总数 | {metrics['total_packages']} | `crates/` {d['crates']}（含 {metrics['wiring_mods']} 个 `mw-mod-*` 接线包）、`apps/` {d['apps']}、`client/` {d['client']}、`network/` {d['network']} |",
         f"| 内部直接依赖边 | {metrics['total_edges']} | 运行期 `[dependencies]` {metrics['normal_edges']} 条，`dev`/`build` {metrics['other_edges']} 条（含目标条件依赖） |",
-        END_MARKER,
     ]
     return "\n".join(lines)
 
@@ -190,25 +185,8 @@ def _duplicate_arch_bullets(text):
 
 
 def errors(root):
-    """校验 overview 标记块与顶层文档的一致性，返回问题列表。"""
+    """校验顶层文档的关键陈述，返回问题列表。"""
     found = []
-    metrics = collect_metrics(root)
-    expected = render_block(metrics)
-    overview_path = root / OVERVIEW_DOC
-    if not overview_path.is_file():
-        found.append(f"缺少 {OVERVIEW_DOC}")
-    else:
-        text = overview_path.read_text(encoding="utf-8")
-        pattern = re.compile(
-            re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER), re.S
-        )
-        m = pattern.search(text)
-        if not m:
-            found.append(f"{OVERVIEW_DOC} 缺少 {START_MARKER} ... {END_MARKER} 自动核对块")
-        elif m.group(0) != expected:
-            found.append(
-                f"{OVERVIEW_DOC} 的模块概览数字已漂移，请运行 python3 -B tools/check_arch_overview.py --update"
-            )
     for rel, phrase in FORBIDDEN_PHRASES:
         doc = root / rel
         if doc.is_file() and phrase in doc.read_text(encoding="utf-8"):
@@ -219,34 +197,18 @@ def errors(root):
     return found
 
 
-def update_overview(root):
-    """更新 docs/overview/README.md 中自动核对标记区间的内容。"""
-    path = root / OVERVIEW_DOC
-    text = path.read_text(encoding="utf-8")
-    pattern = re.compile(re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER), re.S)
-    block = render_block(collect_metrics(root))
-    if not pattern.search(text):
-        raise SystemExit(f"{OVERVIEW_DOC} 缺少 {START_MARKER} ... {END_MARKER} 标记")
-    updated = pattern.sub(block, text, count=1)
-    path.write_text(updated, encoding="utf-8", newline="\n")
-
-
 def main(args):
     if args == ["--print"]:
         print(render_block(collect_metrics(ROOT)))
         return 0
-    if args == ["--update"]:
-        update_overview(ROOT)
-        print(f"已更新 {OVERVIEW_DOC} 中的工作区模块概览。")
-        return 0
     if args:
-        print("用法：python3 -B tools/check_arch_overview.py [--print|--update]", file=sys.stderr)
+        print("用法：python3 -B tools/check_arch_overview.py [--print]", file=sys.stderr)
         return 2
     issues = errors(ROOT)
     if issues:
         print("\n".join(issues), file=sys.stderr)
         return 1
-    print("工作区模块概览与顶层架构文档核对通过。")
+    print("顶层架构文档核对通过。")
     return 0
 
 

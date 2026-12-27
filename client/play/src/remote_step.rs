@@ -172,7 +172,7 @@ impl VoxelGame {
         let used = used || self.pick_remote_omni(&input, &out, survival.as_deref());
         let used = used || self.pick_custom_use(&input, &out);
         if !used {
-            ask = self.pick_remote_window(out.action);
+            ask = self.pick_window(&input, &out, survival.as_deref());
             // 点着箱子、工作台这类开窗方块时开窗优先，与单机一致。
             if ask.is_empty() {
                 self.pick_remote_bucket(&input, &out, survival.as_deref());

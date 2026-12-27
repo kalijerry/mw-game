@@ -2,34 +2,7 @@
 
 use super::*;
 
-const NO_ROOM: &str = "旁边没地方接电";
-
 impl Bot {
-    /// 接电并添燃料，返回机器最后所在的格。四面都摆不下接线（坑里、台边、被自家东西围住）
-    /// 就把机器拆起来换个宽敞处再接，不然以后每次用它都卡在同一处。
-    pub(crate) fn wire_or_move(
-        &mut self,
-        station: &str,
-        at: BlockPos,
-        depth: u32,
-    ) -> Result<BlockPos, Stuck> {
-        let at = match self.wire_up(station, at, depth) {
-            Ok(()) => at,
-            Err(e) if e.ends_with(NO_ROOM) => {
-                self.uproot(at, station)?;
-                self.keep(station, 1);
-                let to = self.set_with_room(station);
-                self.release(station, 1);
-                let to = to?;
-                self.wire_up(station, to, depth)?;
-                to
-            }
-            Err(e) => return Err(e),
-        };
-        self.stoke(at, depth)?;
-        Ok(at)
-    }
-
     /// 在机器旁边按工位档位接上电缆（必要时加变压器）和发电机。
     pub(crate) fn wire_up(&mut self, station: &str, at: BlockPos, depth: u32) -> Result<(), Stuck> {
         let line = wire_line_for(station);
@@ -99,7 +72,7 @@ impl Bot {
         for item in &need {
             self.release(item, 1);
         }
-        Err(format!("{} {NO_ROOM}", self.name(at)))
+        Err(format!("{} 旁边没地方接电", self.name(at)))
     }
 
     /// 走到摆得下 `at` 的地方：离得合适，而且看得见要贴的地面。

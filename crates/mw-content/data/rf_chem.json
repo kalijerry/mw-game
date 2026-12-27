@@ -1,0 +1,20 @@
+{
+ "machines": [
+  {"block": "base:soot_leacher", "station": "soot_leacher", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:gaas_puller", "station": "gaas_puller", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:gaas_saw", "station": "gaas_saw", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:epitaxy_reactor", "station": "epitaxy_reactor", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:arsenic_fixer", "station": "arsenic_fixer", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:rf_bench", "station": "rf_bench", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []}
+ ],
+ "fluid_recipes": [
+  {"key": "leach_soot", "station": "soot_leacher", "items": [["soot", 8]], "inputs": [["water", 1000]], "outputs": [["arsenic_liquor", 500]], "item_outputs": [["arsenic_oxide", 2], ["leach_residue", 2]], "time_ms": 12000, "energy": 240},
+  {"key": "recover_gallium", "station": "soot_leacher", "items": [["gaas_offcut", 8], ["lye", 2]], "inputs": [["water", 500]], "outputs": [["arsenic_liquor", 250]], "item_outputs": [["powder_gallium", 2], ["arsenic_oxide", 1]], "time_ms": 12000, "energy": 240},
+  {"key": "pull_gaas", "station": "gaas_puller", "items": [["powder_gallium", 4], ["arsenic_oxide", 4]], "inputs": [["argon", 1000]], "outputs": [["arsenic_liquor", 250]], "item_outputs": [["gaas_ingot", 2]], "time_ms": 24000, "energy": 480},
+  {"key": "saw_gaas", "station": "gaas_saw", "items": [["gaas_ingot", 1]], "inputs": [["water", 250]], "outputs": [["arsenic_liquor", 250]], "item_outputs": [["gaas_wafer", 4], ["gaas_offcut", 1]], "time_ms": 12000, "energy": 240},
+  {"key": "grow_gaas_epi", "station": "epitaxy_reactor", "items": [["gaas_wafer", 2], ["powder_gallium", 1]], "inputs": [["argon", 500]], "outputs": [], "item_outputs": [["gaas_epi", 2]], "time_ms": 24000, "energy": 480},
+  {"key": "fab_rf_die", "station": "epitaxy_reactor", "items": [["gaas_epi", 1], ["ingot_silver", 1]], "inputs": [["argon", 250]], "outputs": [], "item_outputs": [["rf_die", 8]], "time_ms": 16000, "energy": 320},
+  {"key": "fix_arsenic", "station": "arsenic_fixer", "items": [["slaked_lime", 2]], "inputs": [["arsenic_liquor", 1000]], "outputs": [], "item_outputs": [["arsenic_cake", 1]], "time_ms": 8000, "energy": 80},
+  {"key": "tune_rf_module", "station": "rf_bench", "items": [["rf_die", 4], ["wire", 4], ["plate_aluminum", 2]], "inputs": [], "outputs": [], "item_outputs": [["rf_module", 2]], "time_ms": 12000, "energy": 240}
+ ]
+}

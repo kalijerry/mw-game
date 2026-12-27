@@ -63,8 +63,16 @@ pub const PRIORITY_NOTICES: [&str; 4] = [
     "play.factory.priority.s3",
 ];
 
+/// 右键河坝水位计：库水位按可用库容的四分之一一档，从低到高。
+pub const LEVEL_NOTICES: [&str; 4] = [
+    "play.factory.river.level0",
+    "play.factory.river.level1",
+    "play.factory.river.level2",
+    "play.factory.river.level3",
+];
+
 /// 全部使用提示语键，顺序即编码。
-pub const USE_NOTICES: [&str; 32] = [
+pub const USE_NOTICES: [&str; 36] = [
     REMOTE_SELECTED,
     REMOTE_CANCELLED,
     REMOTE_PAIRED,
@@ -97,6 +105,10 @@ pub const USE_NOTICES: [&str; 32] = [
     PRIORITY_NOTICES[1],
     PRIORITY_NOTICES[2],
     PRIORITY_NOTICES[3],
+    LEVEL_NOTICES[0],
+    LEVEL_NOTICES[1],
+    LEVEL_NOTICES[2],
+    LEVEL_NOTICES[3],
 ];
 
 /// 提示语键对应的回执编码；不在表里为 0。

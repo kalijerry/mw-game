@@ -7,6 +7,11 @@ use mw_packs::SitePage;
 use mw_world::{BlockAccess, BlockPos};
 
 impl FactoryHost {
+    /// 从 `at` 旁边的磁阱给回本土的货舱取一份推进剂；不够返回 `false`。
+    pub(in crate::authority) fn take_freight_propellant(&mut self, at: BlockPos) -> bool {
+        self.state.take_freight_propellant(at)
+    }
+
     /// `at` 处厂房终端、厂内设备或港口调度台的页面，单独放着的设备说该放到哪；都不是为 `None`。
     pub(super) fn plant_page(&self, at: BlockPos) -> Option<SitePage> {
         let state = &self.state;
@@ -22,6 +27,9 @@ impl FactoryHost {
         }
         if let Some(view) = state.bay_view(at) {
             return Some(mw_packs::bay_page(&view, |id| state.item_key(id)));
+        }
+        if let Some(view) = state.tether_view(at) {
+            return Some(mw_packs::tether_page(&view));
         }
         if let Some(view) = state.antimatter_trap(at) {
             return Some(mw_packs::antimatter_page(&view));
