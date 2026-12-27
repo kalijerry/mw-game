@@ -1,0 +1,7 @@
+# 碳化硅功率模块链和逆变柜。
+sic_powder|sic_kerf | dust slate
+sic_boule | lump slate
+sic_wafer|sic_epi_wafer|sic_die|sic_die_metal | plate slate
+sic_module_blank|power_module_sic|power_module_si | plate steel
+power_scrap | lump steel
+inverter_cabinet | coil steel
