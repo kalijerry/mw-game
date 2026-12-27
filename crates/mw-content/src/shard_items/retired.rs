@@ -4,6 +4,9 @@
 //! （项目主人 2026-12-24 同意删除重复项，物流件按 #4868 删）。
 //! 分片数据和作物代号（`base:crop_*`）照旧给规则库读。
 
+mod biome;
+use biome::BIOME;
+
 /// 作物条目：玩家拿到和种下的是种子与收获物。
 const CROPS: &[&str] = &[
     "wheat",
@@ -50,7 +53,14 @@ const CROPS: &[&str] = &[
 ];
 
 /// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
-const OTHERS: &[&str] = &["tool_wrench", "tool_sword", "tool_sickle", "blueprint"];
+const OTHERS: &[&str] = &[
+    "tool_wrench",
+    "tool_sword",
+    "tool_sickle",
+    "blueprint",
+    // 没有对应机制的通用热锭：小冶炼炉按矿种出热铁锭、热铜锭（#4876）。
+    "hot_ingot",
+];
 
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
 /// 单品库升级件（单品库没有方块）、只放大数字的箱罐升级件，和没有去处的半成品。
@@ -213,22 +223,7 @@ const UNBUILT: &[&str] = &[
     "canister_copper",
     "fluorescent_tube",
     "fluorescent_panel",
-    // 工具线：重复档位、已有界面或设施替代的物件和没有可用动作的空壳。
-    "turret_upgrade_rate",
-    "guide_book",
-    "warp_shard",
-    "atlas",
-    "death_compass",
-    "trinket_antidote_ring",
-    "pack_workbench",
-    "wand_copper",
-    "wand_steel",
-    "frame_tool",
-    "pedometer",
-    "machete",
-    "suit_battery_t4",
-    "suit_drill_t4",
-    "tool_spear",
+    // 工具线未接行为的方块。
     "surveyor_stake",
     "drop_collector",
     "mod_bench",
@@ -269,8 +264,19 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
     UNBUILT.contains(&key)
 }
 
+mod field;
 const GROUPS: &[&[&str]] = &[
-    OTHERS, LOGISTICS, TOOLING, BIO, POWER, FARM, DUPLICATES, UNBUILT, MAGIC,
+    OTHERS,
+    LOGISTICS,
+    TOOLING,
+    BIO,
+    POWER,
+    BIOME,
+    field::FIELD,
+    FARM,
+    DUPLICATES,
+    UNBUILT,
+    MAGIC,
 ];
 
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
