@@ -110,7 +110,7 @@ fn vis_event(
 /// 旁路视觉异常检测状态机。
 pub struct VisualDetector {
     cfg: VisualConfig,
-    prev_dims: (u32, u32),
+    prev_shape: (u32, u32, usize),
     prev_rgb: Vec<u8>,
     prev_luma: Option<f64>,
     prev_sim_tick: Option<u64>,
@@ -131,7 +131,7 @@ impl VisualDetector {
     pub fn new(cfg: VisualConfig) -> Self {
         Self {
             cfg,
-            prev_dims: (0, 0),
+            prev_shape: (0, 0, 0),
             prev_rgb: Vec::new(),
             prev_luma: None,
             prev_sim_tick: None,
@@ -153,6 +153,8 @@ impl VisualDetector {
             .min(frame.rgba.len() / 4);
         let mut events = Vec::new();
         if count == 0 {
+            self.prev_shape = (0, 0, 0);
+            self.frozen = RunLatch::default();
             return (
                 VisualMetrics {
                     mean_luma: 0.0,
@@ -164,8 +166,9 @@ impl VisualDetector {
             );
         }
         let (rgb, luma, spread, digest) = sample_frame(frame.rgba, count);
-        let same_shape =
-            self.prev_dims == (frame.width, frame.height) && self.prev_rgb.len() == rgb.len();
+        // 缓冲截短后样本数可能不变，但每段的取样位置已经改变。
+        let shape = (frame.width, frame.height, count);
+        let same_shape = self.prev_shape == shape;
         let diff = if same_shape && !rgb.is_empty() {
             self.prev_rgb
                 .iter()
@@ -238,7 +241,7 @@ impl VisualDetector {
                 self.flicker = RunLatch::default();
             }
         }
-        self.prev_dims = (frame.width, frame.height);
+        self.prev_shape = shape;
         self.prev_rgb = rgb;
         self.prev_luma = Some(luma);
         self.prev_sim_tick = Some(frame.sim_tick);

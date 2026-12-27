@@ -77,4 +77,24 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn truncated_and_full_frames_do_not_share_a_freeze_run() {
+        let rgba = vec![0; 8192 * 4];
+        let mut detector = VisualDetector::default();
+        for tick in 0..36 {
+            // 最后一像素只有一到三个字节时，也只能使用前 8191 个完整像素。
+            let missing = [4, 0, 3, 0, 2, 0, 1, 0][tick as usize % 8];
+            let frame = PixelFrame {
+                sim_tick: tick,
+                frame_index: tick,
+                width: 128,
+                height: 64,
+                rgba: &rgba[..rgba.len() - missing],
+            };
+            let (metrics, events) = detector.inspect(&frame, &mut || 1);
+            assert_eq!(metrics.diff_from_prev, 255.0);
+            assert!(events.iter().all(|e| e.kind != AnomalyKind::FrozenFrame));
+        }
+    }
 }
