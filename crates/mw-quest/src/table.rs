@@ -24,7 +24,11 @@ fn task_text(task: &Task, name: &dyn Fn(&str) -> String) -> String {
         Task::Break { block, .. } => format!("挖掘 {} ×{n}", any(block)),
         Task::Kill { mob, .. } => format!("击败 {} ×{n}", any(mob)),
         Task::Visit { dimension, .. } => format!("抵达 {}", name(dimension)),
-        Task::Signal { key, .. } => format!("{} ×{n}", name(key)),
+        Task::Signal { key, .. } => match key.split_once(':') {
+            Some(("made", item)) => format!("机器产出 {} ×{n}", name(item)),
+            Some(("made_fluid", fluid)) => format!("机器产出 {fluid} {n} 毫升"),
+            _ => format!("{} ×{n}", name(key)),
+        },
         Task::Check {} => "确认".into(),
     }
 }

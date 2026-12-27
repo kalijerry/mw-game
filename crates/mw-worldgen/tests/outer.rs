@@ -13,7 +13,7 @@ fn palette() -> (Registry, Palette) {
 fn all_outer_blocks_are_registered_and_in_the_default_pack() {
     let (_, p) = palette();
     let names = p.outer.names();
-    assert_eq!(names.len(), 45 + 4 + 1); // 远外域钨矿与矿根 4 种，再加遗迹档案柜
+    assert_eq!(names.len(), 45 + 13 + 1); // 外域矿与露头 7 种、矿根 6 种，再加遗迹档案柜
     let pack = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../assets/packs/default/blocks.json"

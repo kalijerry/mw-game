@@ -1,6 +1,6 @@
 //! 目的地表：每个远行舱型去哪里。开新目的地只改这张表。
 
-use crate::capsule::CONSOLE;
+use crate::capsule::{CONSOLE, CONSOLE_DEEP, CONSOLE_NEAR};
 use mw_gates::world_region_access::round_trip_fuel;
 use mw_worldgen::world_region_environments::{Pressure, RegionEnv, Temp};
 use mw_worldgen::{Palette, WorldGen};
@@ -30,21 +30,53 @@ pub struct Ship {
 }
 
 /// 全部舱型。
-pub const SHIPS: [Ship; 1] = [Ship {
-    console: CONSOLE,
-    level: 2,
-    region: "far",
-    segments: 2,
-    dimension: crate::far::FAR_DIMENSION,
-    preset: crate::far::FAR_PRESET,
-    world: crate::far::far_world,
-    env: RegionEnv {
-        temp: Temp::Hot,
-        pressure: Pressure::None,
-        radiation: 1,
+pub const SHIPS: [Ship; 3] = [
+    Ship {
+        console: CONSOLE_NEAR,
+        level: 1,
+        region: "near",
+        segments: 1,
+        dimension: crate::far::NEAR_DIMENSION,
+        preset: crate::far::NEAR_PRESET,
+        world: crate::far::near_world,
+        env: RegionEnv {
+            temp: Temp::Cold,
+            pressure: Pressure::Thin,
+            radiation: 0,
+        },
+        ore: Some("ore_titanium"),
     },
-    ore: Some("ore_tungsten"),
-}];
+    Ship {
+        console: CONSOLE,
+        level: 2,
+        region: "far",
+        segments: 2,
+        dimension: crate::far::FAR_DIMENSION,
+        preset: crate::far::FAR_PRESET,
+        world: crate::far::far_world,
+        env: RegionEnv {
+            temp: Temp::Hot,
+            pressure: Pressure::None,
+            radiation: 1,
+        },
+        ore: Some("ore_tungsten"),
+    },
+    Ship {
+        console: CONSOLE_DEEP,
+        level: 3,
+        region: "deep",
+        segments: 3,
+        dimension: crate::far::DEEP_DIMENSION,
+        preset: crate::far::DEEP_PRESET,
+        world: crate::far::deep_world,
+        env: RegionEnv {
+            temp: Temp::Cold,
+            pressure: Pressure::None,
+            radiation: 3,
+        },
+        ore: Some("ore_iridium"),
+    },
+];
 
 impl Ship {
     /// 控制台对应的舱型。

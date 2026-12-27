@@ -876,93 +876,6 @@
       },
       "model": "faces"
     },
-    "base:armor_stand": {
-      "faces": {
-        "all": "dark_wood"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "workbench_leg"
-            },
-            "from": [
-              3,
-              0,
-              3
-            ],
-            "to": [
-              13,
-              1,
-              13
-            ]
-          },
-          {
-            "faces": {
-              "all": "workbench_leg"
-            },
-            "from": [
-              7,
-              1,
-              7
-            ],
-            "to": [
-              9,
-              6,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "dark_wood"
-            },
-            "from": [
-              5,
-              5,
-              6
-            ],
-            "to": [
-              11,
-              11,
-              10
-            ]
-          },
-          {
-            "faces": {
-              "all": "workbench_leg"
-            },
-            "from": [
-              1,
-              8.5,
-              7
-            ],
-            "to": [
-              15,
-              10.5,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "dark_wood"
-            },
-            "from": [
-              5.5,
-              11,
-              5.5
-            ],
-            "to": [
-              10.5,
-              16,
-              10.5
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
-    },
     "base:array_cell_blank": {
       "emission": 0.35,
       "faces": {
@@ -3487,16 +3400,6 @@
     "base:brick": {
       "faces": {
         "all": "brick"
-      },
-      "model": "faces"
-    },
-    "base:bridge_arm": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_crane_violet",
-        "side": "tech_pearl_machine_crane_violet",
-        "up": "tech_pearl_top"
       },
       "model": "faces"
     },
@@ -13065,7 +12968,7 @@
       "faces": {
         "down": "deco_stone_brick",
         "side": "deco_stone_brick",
-        "up": "tech_timber_table_level_down_teal"
+        "up": "tech_timber_table_link_violet"
       },
       "model": "faces"
     },
@@ -13941,45 +13844,6 @@
               4,
               16,
               9
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
-    },
-    "base:door_gate_controller": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_door_frost",
-        "side": "tech_pearl_machine_door_frost",
-        "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
-    "base:door_lock": {
-      "faces": {
-        "all": "metal_block"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "metal_block",
-              "front": "door_lock",
-              "up": "metal_block"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
             ]
           }
         ]
@@ -17389,42 +17253,6 @@
         ]
       }
     },
-    "base:frame_inner_corner": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
-    "base:frame_layer": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
-    "base:frame_outer_corner": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
-    "base:frame_slab": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
-    "base:frame_slope": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
-    "base:frame_stair": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
     "base:frame_stamper_t5": {
       "emission": 0.35,
       "faces": {
@@ -18137,12 +17965,6 @@
       "model": "cross",
       "render": "cutout",
       "texture": "gas_vent"
-    },
-    "base:gate_segment": {
-      "faces": {
-        "all": "tech_hull_shell_gold"
-      },
-      "model": "faces"
     },
     "base:gearbox": {
       "faces": {
@@ -20069,16 +19891,6 @@
           }
         ]
       }
-    },
-    "base:ignition_port": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_flame_crystal",
-        "side": "tech_hull_port_flame_crystal",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
     },
     "base:incinerator_large_controller_t3": {
       "emission": 0.35,
@@ -22522,93 +22334,6 @@
       },
       "rig": "frame_loom"
     },
-    "base:mailbox": {
-      "faces": {
-        "all": "planks"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "workbench_leg"
-            },
-            "from": [
-              7,
-              0,
-              7
-            ],
-            "to": [
-              9,
-              8,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              4,
-              8,
-              2
-            ],
-            "to": [
-              12,
-              14,
-              14
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              5,
-              14,
-              3
-            ],
-            "to": [
-              11,
-              15,
-              13
-            ]
-          },
-          {
-            "faces": {
-              "all": "gold_bar"
-            },
-            "from": [
-              12,
-              10,
-              9
-            ],
-            "to": [
-              13,
-              15,
-              10
-            ]
-          },
-          {
-            "faces": {
-              "all": "soot"
-            },
-            "from": [
-              5.5,
-              11.5,
-              1.5
-            ],
-            "to": [
-              10.5,
-              12.5,
-              2
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
-    },
     "base:map_frame": {
       "faces": {
         "all": "map_chart"
@@ -23311,6 +23036,16 @@
       },
       "model": "faces"
     },
+    "base:ore_root_10": {
+      "faces": {
+        "all": "ore_root_10"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
     "base:ore_root_11": {
       "faces": {
         "all": "ore_root_8"
@@ -23351,6 +23086,26 @@
       },
       "model": "faces"
     },
+    "base:ore_root_5": {
+      "faces": {
+        "all": "ore_root_5"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_6": {
+      "faces": {
+        "all": "ore_root_6"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
     "base:ore_root_7": {
       "faces": {
         "all": "ore_root_7"
@@ -23364,6 +23119,16 @@
     "base:ore_root_8": {
       "faces": {
         "all": "ore_root_8"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_9": {
+      "faces": {
+        "all": "ore_root_9"
       },
       "light": {
         "color": "#ffb25a",
@@ -23763,12 +23528,6 @@
     "base:permafrost": {
       "faces": {
         "all": "permafrost"
-      },
-      "model": "faces"
-    },
-    "base:phase_frame": {
-      "faces": {
-        "all": "tech_hull_shell_violet"
       },
       "model": "faces"
     },
@@ -27763,53 +27522,6 @@
       },
       "model": "faces"
     },
-    "base:relief_table": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_side",
-        "side": "tech_timber_side",
-        "up": "tech_timber_table_level_down_teal"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "tech_timber_side",
-              "down": "tech_timber_top",
-              "up": "tech_timber_table_level_down_teal"
-            },
-            "from": [
-              0,
-              12,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "tech_timber_side"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              12,
-              15
-            ]
-          }
-        ]
-      }
-    },
     "base:remote_station": {
       "emission": 0.35,
       "faces": {
@@ -29825,35 +29537,6 @@
         "up": "ruin_floor"
       },
       "model": "faces"
-    },
-    "base:safe": {
-      "faces": {
-        "all": "metal_block"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "metal_block",
-              "front": "safe_front",
-              "up": "metal_block"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
     },
     "base:sampler_t2": {
       "emission": 0.35,
@@ -52918,6 +52601,20 @@
     "base:voyage_console": {
       "faces": {
         "all": "voyage_console"
+      },
+      "model": "faces",
+      "rig": "voyage_console"
+    },
+    "base:voyage_console_deep": {
+      "faces": {
+        "all": "voyage_console_deep"
+      },
+      "model": "faces",
+      "rig": "voyage_console"
+    },
+    "base:voyage_console_near": {
+      "faces": {
+        "all": "voyage_console_near"
       },
       "model": "faces",
       "rig": "voyage_console"

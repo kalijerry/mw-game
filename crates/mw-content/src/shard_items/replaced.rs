@@ -4,6 +4,8 @@ use mw_items::{Catalog, DataError};
 
 mod cable;
 mod core_fuel;
+mod electric_process;
+pub(crate) use electric_process::electric_byproducts;
 mod generator;
 mod hauling;
 mod insulation;
@@ -25,5 +27,6 @@ pub(super) fn apply(
     generator::wait_for_brass(catalog, exists)?;
     cable::wait_for_brass(catalog, exists)?;
     insulation::wait_for_rubber(catalog, exists)?;
+    electric_process::split_steps(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }

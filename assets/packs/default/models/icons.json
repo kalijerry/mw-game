@@ -91,6 +91,14 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:anode_block",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:anode_butt",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:antler",
       "texture": "item/parcel"
     },
@@ -1157,6 +1165,10 @@
     {
       "key": "base:capsule_t4",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:carbon_black",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:carbon_tow",
@@ -6095,6 +6107,10 @@
       "texture": "item/ore_gold"
     },
     {
+      "key": "base:ore_iridium",
+      "texture": "item/ore_iridium"
+    },
+    {
       "key": "base:ore_lead",
       "texture": "item/ore_lead"
     },
@@ -6105,6 +6121,10 @@
     {
       "key": "base:ore_sulfur",
       "texture": "item/ore_sulfur"
+    },
+    {
+      "key": "base:ore_titanium",
+      "texture": "item/ore_titanium"
     },
     {
       "key": "base:ore_tungsten",
@@ -7459,6 +7479,10 @@
       "texture": "item/raw_meat"
     },
     {
+      "key": "base:raw_rubber",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:raw_silicon",
       "texture": "item/iron_ore"
     },
@@ -7972,6 +7996,10 @@
     },
     {
       "key": "base:royal_jelly",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rubber_gasket",
       "texture": "item/parcel"
     },
     {
@@ -9371,6 +9399,10 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:tube_bulb",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:tube_chromium",
       "texture": "item/iron_tube"
     },
@@ -9381,6 +9413,10 @@
     {
       "key": "base:tube_electrum",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:tube_filament",
+      "texture": "item/wire"
     },
     {
       "key": "base:tube_gold",
@@ -9445,6 +9481,10 @@
     {
       "key": "base:tube_tungsten",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:tube_unaged",
+      "texture": "item/parcel"
     },
     {
       "key": "base:tube_uranium",
@@ -10309,6 +10349,14 @@
     {
       "key": "base:voyage_console",
       "texture": "item/voyage_console"
+    },
+    {
+      "key": "base:voyage_console_deep",
+      "texture": "item/voyage_console_deep"
+    },
+    {
+      "key": "base:voyage_console_near",
+      "texture": "item/voyage_console_near"
     },
     {
       "key": "base:voyage_drill",

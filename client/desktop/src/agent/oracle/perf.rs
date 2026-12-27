@@ -61,9 +61,9 @@ impl PerfMonitor {
         }
         for h in hitches(&fresh, thr_us) {
             let frame_index = h.get("frame").and_then(|v| v.as_u64()).unwrap_or(0);
-            let dt_ms = h.get("dt_ms").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let busy_ms = h.get("busy_ms").and_then(|v| v.as_f64()).unwrap_or(0.0);
             let thr_ms = thr_us as f64 / 1000.0;
-            let severity = if dt_ms >= thr_ms * 3.0 {
+            let severity = if busy_ms >= thr_ms * 3.0 {
                 Severity::Major
             } else {
                 Severity::Minor
@@ -75,7 +75,7 @@ impl PerfMonitor {
                 kind: AnomalyKind::FrameHitch,
                 severity,
                 summary: format!(
-                    "第 {frame_index} 帧卡顿 {dt_ms:.1} 毫秒（阈值 {thr_ms:.1} 毫秒）"
+                    "第 {frame_index} 帧卡顿 {busy_ms:.1} 毫秒（阈值 {thr_ms:.1} 毫秒）"
                 ),
                 detail: Some(h),
                 location: None,
