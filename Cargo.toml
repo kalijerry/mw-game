@@ -13,6 +13,7 @@ mw-river = { path = "crates/mw-river" }
 mw-beam = { path = "crates/mw-beam" }
 mw-mod-beam = { path = "crates/mw-mod-beam" }
 mw-antimatter = { path = "crates/mw-antimatter" }
+mw-mod-antimatter = { path = "crates/mw-mod-antimatter" }
 mw-relay = { path = "crates/mw-relay" }
 mw-behavior = { path = "crates/mw-behavior" }
 mw-enclosure = { path = "crates/mw-enclosure" }

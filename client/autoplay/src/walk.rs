@@ -236,6 +236,11 @@ impl Bot {
             .is_some_and(|b| self.game.registry().is_solid(b))
     }
 
+    /// 自己摆的整机主格以外的格。
+    fn own_fill(&self, p: BlockPos) -> bool {
+        self.mine.contains(&[p.x, p.y, p.z]) && self.name(p).starts_with("base:body_")
+    }
+
     /// 这一格是不是会塌方的重力下落方块（按注册表 `falling` 标志或砂/红沙/砂砾名兜底）。
     pub(crate) fn is_falling(&self, p: BlockPos) -> bool {
         self.game
