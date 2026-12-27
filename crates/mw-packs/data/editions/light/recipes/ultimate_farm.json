@@ -1,0 +1,4 @@
+{"add": [
+  {"id": "light_omni_core_kitchen", "station": "assembler", "inputs": [{"item": "dish_cake_choc", "count": 2}, {"item": "dish_burger_meat_cheese", "count": 4}, {"item": "dish_brew_grape", "count": 4}, {"item": "dish_soup_pumpkin", "count": 4}, {"item": "dish_sweet_nut", "count": 8}], "time_ms": 20000, "energy": 240, "output": {"item": "omni_core_kitchen"}},
+  {"id": "light_omni_core_village", "station": "assembler", "inputs": [{"item": "village_invite", "count": 4}, {"item": "bread", "count": 32}, {"item": "stone_stairs", "count": 32}, {"item": "lantern", "count": 16}, {"item": "dye_violet", "count": 8}], "time_ms": 20000, "energy": 240, "output": {"item": "omni_core_village"}}
+]}
