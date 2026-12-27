@@ -14,6 +14,11 @@ class TableTest(unittest.TestCase):
     def test_table_is_fresh_and_large_enough(self):
         self.assertEqual(table.main(["--check"]), 0)
 
+    def test_room_never_falls_below_sound(self):
+        row = {"blocks": [{"room": {"fits": 5}}, {"room": None}], "sound": 8}
+        self.assertEqual(table.room(row), 8)
+        self.assertEqual(table.room({**row, "sound": 2}), 5)
+
     def test_bad_rows_are_named(self):
         row = copy.deepcopy(table.load()[0])
         self.assertEqual(table.inspect(row), [])

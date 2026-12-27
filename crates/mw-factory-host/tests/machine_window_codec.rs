@@ -44,6 +44,7 @@ fn sample() -> MachineWindow {
         pumped: None,
         faces: 0x0c01,
         tanks: Vec::new(),
+        page: Vec::new(),
     }
 }
 
@@ -79,7 +80,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[10, 2, 3]);
+    assert_eq!(&bytes[..3], &[11, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 
@@ -110,10 +111,10 @@ fn the_recipe_choice_flag_is_zero_or_one() {
     };
     let mut bytes = plain.encode();
     // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）、阀门标记（1）、阀门三个数（24）、
-    // 计量表标记（1）、读数、四段累计、供需与受影响档位（57）、断电记录标记（1）、条数（1）、蓄能站标记（1）、小储罐个数（1）；
-    // 没有配方、阀门、计量表、记录仪和小储罐时尾部正好 94 字节。
-    let flag = bytes.len() - 94;
-    assert_eq!(&bytes[flag..], &[0; 94]);
+    // 计量表标记（1）、读数、四段累计、供需与受影响档位（57）、断电记录标记（1）、条数（1）、蓄能站标记（1）、小储罐个数（1）、专用页面长度（4）；
+    // 没有配方、阀门、计量表、记录仪、小储罐和专用页面时尾部正好 98 字节。
+    let flag = bytes.len() - 98;
+    assert_eq!(&bytes[flag..], &[0; 98]);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
 }
@@ -126,7 +127,7 @@ fn the_valve_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 87;
+    let flag = bytes.len() - 91;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -139,7 +140,7 @@ fn the_meter_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 62;
+    let flag = bytes.len() - 66;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -195,4 +196,15 @@ fn side_tanks_round_trip() {
         ..sample()
     };
     assert_eq!(MachineWindow::decode(&w.encode()).unwrap(), w);
+}
+
+#[test]
+fn a_page_rides_at_the_end_and_a_short_one_is_rejected() {
+    let w = MachineWindow {
+        page: vec![7, 8, 9],
+        ..sample()
+    };
+    let bytes = w.encode();
+    assert_eq!(MachineWindow::decode(&bytes).unwrap(), w);
+    assert!(MachineWindow::decode(&bytes[..bytes.len() - 1]).is_err());
 }

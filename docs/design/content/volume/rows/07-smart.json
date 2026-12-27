@@ -71,21 +71,21 @@
       "name": "离子源与加速段",
       "chain": "离子源 → 直线段 → 环形段 → 引出",
       "quests": {"step": 5, "process": 8, "line": 4, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5214
     },
     {
       "name": "磁铁与束线",
       "chain": "二极、四极磁铁 → 真空管道 → 调束 → 分束",
       "quests": {"step": 4, "process": 6, "line": 5, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5214
     },
     {
       "name": "束流终端",
       "chain": "离子注入、同步光曝光、中子照相、同位素生产",
       "quests": {"step": 6, "process": 8, "line": 8, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5214
     },
     {

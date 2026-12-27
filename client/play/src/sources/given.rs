@@ -114,6 +114,7 @@ given! {
     "raw_fish" Interact "fishing";
     "herb_extract" Plant "still";
     "resonance_crystal" Interact "infusion"; "harmony_alloy_ingot" Interact "infusion";
+    "brew_dregs" Interact "cauldron";
     "infused_steel_ingot" Interact "infusion"; "decay_steel_ingot" Interact "infusion";
     "work_hood_t1" Interact "sewing";
     "sulfur" Plant "copperworks";
