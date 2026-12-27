@@ -5,6 +5,7 @@ use mw_content::survival::{reachable_from, RAW};
 fn wild_fiber_and_sand_lead_to_baskets_and_colored_glass() {
     let (items, recipes) = mw_content::default_items().unwrap();
     assert!(items.id("candle").is_some(), "保留油料特产任务的蜡烛奖励");
+    assert!(items.id("tool_grafter").is_some(), "保留果树嫁接工具");
     let raw = RAW.split_whitespace().filter(|k| *k != "glass");
     let have = reachable_from(&items, &recipes, raw.chain(["fiber"]), |_| true).unwrap();
     for key in ["tool_basket", "glass_pigmented"] {

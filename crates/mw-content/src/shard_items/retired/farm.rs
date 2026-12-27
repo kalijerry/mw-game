@@ -3,7 +3,6 @@
 pub(crate) const BREEDING: &[&str] = &[
     // 农耕宿主自行登记耕地、作物架与纤维草。其余占位件没有独立交互。
     "lunch_box",
-    "tool_grafter",
     "wild_cactus",
     "wild_cane_patch",
     "wild_bamboo_grove",

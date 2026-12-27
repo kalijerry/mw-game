@@ -2216,6 +2216,7 @@ tin_ore
 tofu
 tool_basket
 tool_cleaver
+tool_grafter
 tool_hive_locator
 tool_hive_scoop
 tool_mattock
