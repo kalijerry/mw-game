@@ -1,0 +1,2 @@
+# 二氧化碳副产链的物品。
+dry_ice | ingot quartz
