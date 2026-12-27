@@ -17,11 +17,11 @@ pub struct Case {
     pub ms: u64,
 }
 
-/// 6 沙两根晶锭（氢 200）切 8 片；洗 2 批用水 400；镀膜 2 批用氧 200；曝光 8 批用水 800；刻蚀 8 批用氢 400，
+/// 4 份多晶硅两根晶锭（氢 200）切 8 片；洗 2 批用水 400；镀膜 2 批用氧 200；曝光 8 批用水 800；刻蚀 8 批用氢 400，
 /// 满洁净时每批 8 枚。
 pub const CHIP: Case = Case {
     print: "chip_shop",
-    goods: &[("sand", 6)],
+    goods: &[("polysilicon", 4)],
     fluids: &[
         ("hydrogen", 600),
         ("distilled_water", 1_200),

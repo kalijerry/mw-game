@@ -1,4 +1,4 @@
 {
   "goal": null,
-  "rules": {}
+  "rules": {"chain_mining": true}
 }

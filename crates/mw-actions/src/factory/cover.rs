@@ -9,7 +9,7 @@ use super::{FactoryRequest, FactoryStages, FactoryViews};
 use crate::base::player_ops::{player_part, Book};
 use crate::{merge_allowed, Outcome, Part};
 use mw_mod_factory::{
-    apply_in, check_in, cover_item_key, parse_cover, FactoryDomain, Intent, COVER_PREFIX,
+    apply_in, check_in, cover_item_key, parse_cover, FactoryDomain, Intent, Plan, COVER_PREFIX,
 };
 use mw_mod_player::{Mode, Op, PlayerDomain};
 use mw_runtime::action::{Domain, Reason, Reject, ResKey};
@@ -77,6 +77,17 @@ pub(super) fn run(
             }
         }
     }
+    settle(v, req, factory, &checked.plan, ops)
+}
+
+/// 工厂改设置、玩家扣还实物件的一次合并提交。
+pub(super) fn settle(
+    v: &FactoryViews<'_>,
+    req: &FactoryRequest,
+    factory: Part,
+    plan: &Plan,
+    ops: Vec<(Op, Book)>,
+) -> Result<Outcome<FactoryStages>, Reject> {
     let mut plans = super::FactoryPlans::default();
     let mut player = player_part(&v.base, req.player, ops, &mut plans.base)?;
     if player.reads.is_empty() {
@@ -85,7 +96,7 @@ pub(super) fn run(
             rev: v.base.player.rev(req.player),
         });
     }
-    // 面件贴在机器面上不算物品账本上的一件，进出按生成与消耗记。
+    // 装上去的件不算物品账本上的一件，进出按生成与消耗记。
     let merged = merge_allowed(
         &[Reason::Consume, Reason::Spawn],
         vec![factory, player],
@@ -93,7 +104,7 @@ pub(super) fn run(
         v,
     )?;
     let mut stages = FactoryStages::default();
-    apply_in(v.factory, &mut stages.factory, &checked.plan)?;
+    apply_in(v.factory, &mut stages.factory, plan)?;
     for plan in plans.base.player.iter().flatten() {
         PlayerDomain::apply(v.base.player, &mut stages.base.player, plan)?;
     }

@@ -69,20 +69,21 @@ fn gamepad_only_creates_a_new_world_from_title_even_with_existing_save() {
     assert!(press_btn(&mut adapter, &mut stick, PadButton::South, &mut title).is_empty());
     assert!(title.is_text_editing());
 
-    // 焦点顺序：0=游戏模式，1=世界类型，2=地形，3..=7=玩法包，8=创建，9=返回；首次右方向键落在 8=创建。
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // None -> 8(创建)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 8 -> 9(返回)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 9 -> 0(游戏模式)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 0 -> 1(世界类型)
+    // 焦点顺序：0=版本，1=游戏模式，2=世界类型，3=地形，4..=8=玩法包，9=创建，10=返回；首次右方向键落在 9=创建。
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // None -> 9(创建)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 9 -> 10(返回)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 10 -> 0(版本)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 0 -> 1(游戏模式)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 1 -> 2(世界类型)
     press_btn(&mut adapter, &mut stick, PadButton::South, &mut title); // 切换为测试模式
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 1 -> 2(地形)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 2 -> 3(工厂)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 2 -> 3(地形)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 3 -> 4(工厂)
     press_btn(&mut adapter, &mut stick, PadButton::South, &mut title); // 关闭工厂与库网
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 3 -> 4(库网)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 4 -> 5(农耕)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 5 -> 6(畜牧)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 6 -> 7(战斗)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 7 -> 8(创建)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 4 -> 5(库网)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 5 -> 6(农耕)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 6 -> 7(畜牧)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 7 -> 8(战斗)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 8 -> 9(创建)
     let out = press_btn(&mut adapter, &mut stick, PadButton::South, &mut title);
     assert_eq!(
         out,
@@ -98,6 +99,7 @@ fn gamepad_only_creates_a_new_world_from_title_even_with_existing_save() {
                 husbandry: true,
                 combat: true,
             },
+            light: false,
         }]
     );
     assert_eq!(adapter.prompt_mode, InputPromptMode::Gamepad);

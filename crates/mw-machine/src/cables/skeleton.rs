@@ -137,6 +137,7 @@ impl CableMap {
                 let found = around.find_map(|(f, cursor)| cursor.seek(pos.neighbor(f)));
                 let touch = |c: BlockPos| Face::ALL.iter().find_map(|&f| index.get(c.neighbor(f)));
                 let found = found.or_else(|| bodies.cells(pos).find_map(touch));
+                let found = found.filter(|_| !self.drives.is_engine(pos));
                 let node = found.unwrap_or_else(|| {
                     loose.insert(pos);
                     nodes += 1;

@@ -107,4 +107,21 @@ pub(super) const TRIALS: &[Trial] = &[
         look: (0., -0.4),
         scene: Scene::Hosted(Hosted::standing(farming::bees, 0, 0)),
     },
+    Trial {
+        id: "genes",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[
+            ("fluid_extract", 64),
+            ("mutagen", 4),
+            ("data_card", 2),
+            ("culture_medium", 16),
+            ("fruit_puree", 16),
+            ("honey", 16),
+            ("tool_hive_scoop", 1),
+        ],
+        look: (0., -0.5),
+        scene: Scene::Hosted(Hosted::standing(farming::genes, 0, 0)),
+    },
 ];
