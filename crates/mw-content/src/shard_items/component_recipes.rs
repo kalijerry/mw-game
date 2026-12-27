@@ -19,7 +19,7 @@ pub(super) const METALS: [[&str; 3]; 7] = [
 ];
 /// 组件线控制器的最低档与最高档。
 pub const LINE_TIERS: std::ops::RangeInclusive<u8> = 3..=7;
-/// 改走新工艺的组件：不再用装配机和组件线，配方在化工表里（二、三档铸造机浇铸，四档电解机镀铝，五档铸造控制器在氮气里覆钛，六档掺钨粉烧结，七档铂液浸渗星际微粒；控制板二档浸锡、三档电解蚀刻、四档铝基板浇铸、五档沉镍、六档钨塞、七档铂线键合；驱动件二档铸铜转子、三档水淬、四档铸铝端盖、五档电解抛光、六档黄铜钎焊、七档渗铂；执行件二档浇锡衬套、三档电解硬化），都带下一档作底坯。
+/// 改走新工艺的组件：不再用下面的通用装配机和组件线配方。六档控制板和驱动件见 [`ASSEMBLED_T6`]，其余配方在化工表里（二、三档铸造机浇铸，四档电解机镀铝，五档铸造控制器在氮气里覆钛，六档掺钨粉烧结，七档铂液浸渗星际微粒；控制板二档浸锡、三档电解蚀刻、四档铝基板浇铸、五档沉镍、七档铂线键合；驱动件二档铸铜转子、三档水淬、四档铸铝端盖、五档电解抛光、七档渗铂；执行件二档浇锡衬套、三档电解硬化），都带下一档作底坯。
 const RECAST: [&str; 20] = [
     "casing_t2",
     "casing_t3",
@@ -44,6 +44,31 @@ const RECAST: [&str; 20] = [
 ];
 /// 执行件从这一档起只在组件线上总装：一批四件，拿低一档的四件当底坯。
 const LINE_ONLY_ACTUATOR: u8 = 4;
+/// 六档控制板和驱动件只有这一条总装路：五样料在六档组件线上一起下，一批四件。
+const ASSEMBLED_T6: [(&str, [(&str, u64); 5]); 2] = [
+    (
+        "control_board_t6",
+        [
+            ("control_board_t5", 4),
+            ("circuit", 8),
+            ("plate_tungsten", 4),
+            ("wire_tungsten", 16),
+            ("tube_tungsten", 4),
+        ],
+    ),
+    (
+        "drive_t6",
+        [
+            ("drive_t5", 4),
+            ("actuator_t5", 4),
+            ("gear_tungsten", 8),
+            ("rod_tungsten", 4),
+            ("tube_tungsten", 4),
+        ],
+    ),
+];
+/// 总装一批的工时（毫秒），是普通组件批的两倍。
+const ASSEMBLY_MS: u64 = 2 * BATCH_MS;
 /// 装配一件与一批四件的工时（毫秒）。
 pub const PIECE_MS: u64 = 4000;
 /// 组件线一批的工时（毫秒）。
@@ -100,6 +125,12 @@ pub fn component_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
                 .collect();
             let id = format!("{PROVISIONAL_PREFIX}line_{piece}");
             out.push(row(id, &station, &piece, 4, &batch, BATCH_MS));
+        }
+    }
+    for (piece, need) in ASSEMBLED_T6 {
+        if exists(piece) && need.iter().all(|(k, _)| exists(k)) {
+            let id = format!("{PROVISIONAL_PREFIX}line_{piece}");
+            out.push(row(id, &line_station(6), piece, 4, &need, ASSEMBLY_MS));
         }
     }
     out

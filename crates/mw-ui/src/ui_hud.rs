@@ -82,7 +82,7 @@ impl Ui {
         crate::hud::draw_with_state(
             &sd, player, size, survival, xp_ratio, held_alpha, self.dead, out,
         );
-        crate::hud_tracker::draw(
+        let materials = crate::hud_tracker::draw(
             &sd,
             player,
             &self.bookmarks,
@@ -91,6 +91,12 @@ impl Ui {
             survival,
             &self.hud_avoid,
             out,
-        )
+        );
+        if let Some(quests) = &self.quests {
+            let mut avoid = self.hud_avoid.clone();
+            avoid.extend(materials);
+            quests.draw_tracker(data.items, size, survival, &avoid, out);
+        }
+        materials
     }
 }
