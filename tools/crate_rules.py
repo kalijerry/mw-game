@@ -6,6 +6,7 @@
 CRATES = {
     "mw-accounts": ("crates/mw-accounts", {"aws-lc-rs"}),
     "mw-armor": ("crates/mw-armor", {"mw-physics"}),
+    "mw-beam": ("crates/mw-beam", set()),
     "mw-behavior": ("crates/mw-behavior", {"mw-coord", "mw-physics"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-board": ("crates/mw-board", {"serde", "serde_json"}),
@@ -113,6 +114,7 @@ CRATES = {
     "mw-save": ("crates/mw-save", {"mw-coord", "mw-world"}),
     "mw-sea-lane": ("crates/mw-sea-lane", {"mw-coord"}),
     "mw-high-bay": ("crates/mw-high-bay", {"mw-coord"}),
+    "mw-tether": ("crates/mw-tether", set()),
     "mw-script": ("crates/mw-script", {"mlua", "mw-filter"}),
     "mw-sculpt": ("crates/mw-sculpt", {"mw-world"}),
     "mw-session": ("crates/mw-session", set()),

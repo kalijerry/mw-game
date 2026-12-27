@@ -12,6 +12,7 @@ pub(super) fn all(a: &mut Audit) -> Result<(), String> {
         "casting" => return super::casting::scene(a),
         #[cfg(feature = "factory")]
         "hall" => return super::hall::scene(a),
+        "beyond" => return super::beyond::scene(a),
         "parts" => return super::parts::scene(a),
         "blocks" => return a.usable_blocks(BlockSet::All),
         "blocks-a" | "blocks-b" => {

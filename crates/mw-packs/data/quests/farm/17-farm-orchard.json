@@ -239,6 +239,76 @@
    "optional": true
   },
   {
+   "id": "farm:graft",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "嫁接刀取苗",
+    "en": "Graft a sapling"
+   },
+   "desc": {
+    "zh": "手持嫁接刀拆树叶必得这棵树的树苗，特种树不用再碰运气。",
+    "en": "Break leaves with a grafting knife to always get that tree's sapling."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "farm:rare_plant"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tool_grafter",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:rare_stock",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "远方树种",
+    "en": "Far groves"
+   },
+   "desc": {
+    "zh": "巨杉、霜树和棕榈长得远，用嫁接刀各带一株回来。",
+    "en": "Bring back giant, frost or palm saplings with the knife."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "farm:graft"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "sapling_giant",
+      "sapling_frost",
+      "sapling_palm"
+     ],
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
    "id": "farm:tap",
    "chapter": "farm:orchard",
    "title": {
@@ -251,7 +321,7 @@
    },
    "pos": [
     4,
-    1
+    2
    ],
    "requires": [
     "farm:rare_plant"
@@ -284,7 +354,7 @@
    },
    "pos": [
     5,
-    1
+    2
    ],
    "requires": [
     "farm:tap"
@@ -422,7 +492,7 @@
    },
    "pos": [
     4,
-    2
+    3
    ],
    "requires": [
     "farm:seedlings"
@@ -460,7 +530,7 @@
    },
    "pos": [
     5,
-    2
+    3
    ],
    "requires": [
     "farm:plantation"
@@ -551,6 +621,72 @@
    ],
    "repeat_ms": 1200000,
    "optional": true
+  },
+  {
+   "id": "farm:pulp",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "锯末成浆",
+    "en": "Sawdust pulp"
+   },
+   "desc": {
+    "zh": "锯末兑水在离心机里打成木浆，锯木台的下脚料有了去处。",
+    "en": "A centrifuge turns sawdust and water into pulp."
+   },
+   "pos": [
+    7,
+    1
+   ],
+   "requires": [
+    "farm:sawmill"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "wood_pulp",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:paper",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "晾出纸张",
+    "en": "Dry paper"
+   },
+   "desc": {
+    "zh": "木浆摊在晾晒架上就成纸，不用只靠水柳。",
+    "en": "Pulp dries into paper, so willow is not the only source."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "farm:pulp"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "paper",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 16
+    }
+   ]
   }
  ]
 }

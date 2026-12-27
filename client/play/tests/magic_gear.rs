@@ -75,7 +75,13 @@ fn gloves_modules_and_focuses_are_obtainable_and_do_something() {
         let worn = mw_gear::tools_accessory_slots::trinket(&format!("base:{key}")).unwrap();
         assert_eq!(worn.value, 10 * tier);
     }
-    for key in ["module_pace", "module_speed", "module_range"] {
+    for key in [
+        "module_pace",
+        "module_speed",
+        "module_range",
+        "module_spring",
+        "module_tread",
+    ] {
         assert!(made(key), "{key} 做不出");
         assert!(WORK_MODULES.iter().any(|m| m.0 == key));
         assert!(can_install(&[], key), "{key} 装不上");

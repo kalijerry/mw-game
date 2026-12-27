@@ -141,6 +141,27 @@
       "quests": {"step": 6, "process": 5, "line": 8, "plant": 1},
       "state": "没有",
       "issue": 5222
+    },
+    {
+      "name": "七档部件专用工序",
+      "chain": "钨铂外壳、精密执行件、星熔合金件，每件一条专用工艺",
+      "quests": {"step": 4, "process": 8, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5282
+    },
+    {
+      "name": "分段制造与验收",
+      "chain": "十九座厂各出一段 → 预拼 → 检测 → 大件运输 → 吊装",
+      "quests": {"step": 4, "process": 6, "line": 10, "plant": 2},
+      "state": "没有",
+      "issue": 5282
+    },
+    {
+      "name": "联调与点火",
+      "chain": "分环充能 → 场形校准 → 空载试跑 → 首航",
+      "quests": {"step": 4, "process": 4, "line": 7, "plant": 2},
+      "state": "没有",
+      "issue": 5282
     }
   ]
 }
