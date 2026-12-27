@@ -2973,6 +2973,7 @@ dependencies = [
  "mw-plant-line",
  "mw-plant-parts",
  "mw-power",
+ "mw-process-window",
  "mw-runtime",
  "mw-world",
  "mw-yield",
@@ -3541,6 +3542,13 @@ name = "mw-power-opt"
 version = "0.2.0"
 dependencies = [
  "mw-power",
+]
+
+[[package]]
+name = "mw-process-window"
+version = "0.2.0"
+dependencies = [
+ "mw-yield",
 ]
 
 [[package]]
