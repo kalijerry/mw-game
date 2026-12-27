@@ -6303,6 +6303,129 @@
    ],
    "time_ms": 4000,
    "energy": 960
+  },
+  {
+   "key": "leach_uranium",
+   "station": "chem_controller",
+   "items": [
+    [
+     "powder_uranium",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "nitric_acid",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "uranyl_solution",
+     400
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "precipitate_yellowcake",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "uranyl_solution",
+     400
+    ],
+    [
+     "ammonia",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "yellowcake",
+     4
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "chloride_uranium",
+   "station": "chem_controller",
+   "items": [
+    [
+     "yellowcake",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "chlorine",
+     400
+    ]
+   ],
+   "outputs": [
+    [
+     "uranium_chloride",
+     400
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "enrich_uranium",
+   "station": "centrifuge_t2",
+   "inputs": [
+    [
+     "uranium_chloride",
+     400
+    ]
+   ],
+   "outputs": [
+    [
+     "enriched_uranium_chloride",
+     100
+    ]
+   ],
+   "item_outputs": [
+    [
+     "depleted_uranium",
+     3
+    ]
+   ],
+   "time_ms": 16000,
+   "energy": 1600
+  },
+  {
+   "key": "sinter_uranium_pellet",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "enriched_uranium_chloride",
+     100
+    ],
+    [
+     "hydrogen",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "hydrogen_chloride",
+     300
+    ]
+   ],
+   "item_outputs": [
+    [
+     "uranium_pellet",
+     2
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
   }
  ]
 }

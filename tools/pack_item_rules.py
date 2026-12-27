@@ -59,8 +59,8 @@ silicon_brick | ingot slate
 titanium_sand | dust slate
 titanium_sponge | lump steel
 magnesium | ingot pearl
-magnesium_chloride|chloride_residue | dust pearl
-anode_butt|raw_silicon | lump slate
+magnesium_chloride|chloride_residue|yellowcake | dust pearl
+anode_butt|raw_silicon|uranium_pellet|depleted_uranium | lump slate
 polysilicon | lump glass
 aero_skin | plaque steel
 fuselage_section | plaque steel grid
