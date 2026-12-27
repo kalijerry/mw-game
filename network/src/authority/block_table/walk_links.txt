@@ -1988,6 +1988,7 @@ link	base:waste_disposer_t3	c00003ff
 link	base:water_aerator_t4	3ff
 link	base:water_evaporator_t4	3ff
 link	base:water_filter_t4	3ff
+link	base:water_mill	c00003ff
 link	base:water_press_t4	3ff
 link	base:water_pump_t0	3ff
 link	base:water_pump_t1	3ff
