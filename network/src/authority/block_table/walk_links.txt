@@ -650,7 +650,9 @@ link	base:dam_wall_block	c00003ff
 link	base:data_press	c00003ff
 link	base:daylight_sensor	f000000
 link	base:daylight_sensor_inverted	f000000
+link	base:dc_bench_optical	3ff
 link	base:dc_bench_t6	3ff
+link	base:dc_rack_optical	3ff
 link	base:dc_rack_t6	3ff
 link	base:dc_switch_t6	3ff
 link	base:dc_tower_t6	3ff
@@ -715,10 +717,7 @@ link	base:deco_wall	c00003ff
 link	base:deep_stone	c0000000
 link	base:dense_atlas_terminal	c00003ff
 link	base:dense_compressor	3ff
-link	base:dense_core_shelf	c00003ff
 link	base:dense_core_unsealer	c00003ff
-link	base:dense_overflow_tap	c00003ff
-link	base:dense_progress_board	c00003ff
 link	base:desk_bell	3ff
 link	base:desulfur_ladle	3ff
 link	base:die_bonder_t5	3ff
@@ -867,6 +866,7 @@ link	base:fence_gate_steel_open	400003ff
 link	base:fence_gate_wood	40000000
 link	base:fence_gate_wood_open	40000000
 link	base:ferment_vat	c00003ff
+link	base:field_buffer	c00003ff
 link	base:film_coater_t5	3ff
 link	base:fish_pond_t1	c00003ff
 link	base:fish_pond_t3	c00003ff
@@ -993,6 +993,9 @@ link	base:grand_turbine_controller_t6_lit	c00003ff
 link	base:grand_turbine_controller_t6_ready	c00003ff
 link	base:grass	c0000000
 link	base:gravel	c0000000
+link	base:gravity_anchor	c00003ff
+link	base:gravity_anchor_t2	c00003ff
+link	base:gravity_press	c00003ff
 link	base:greenhouse_t3	c00003ff
 link	base:greenhouse_t4	c00003ff
 link	base:grid_diode	c00003ff
@@ -1782,7 +1785,6 @@ link	base:vault_bulk_core_fluid	c00003ff
 link	base:vault_ceiling	c00003ff
 link	base:vault_ceiling_cracked	c00003ff
 link	base:vault_cell_bench	c00003ff
-link	base:vault_charge_dock	c00003ff
 link	base:vault_charger	c00003ff
 link	base:vault_condenser	c00003ff
 link	base:vault_core	c00003ff
@@ -1799,7 +1801,6 @@ link	base:vault_crystal_ribbed_slab	3ff
 link	base:vault_crystal_ribbed_stairs	3ff
 link	base:vault_floor	c00003ff
 link	base:vault_floor_cracked	c00003ff
-link	base:vault_flow_gate	c00003ff
 link	base:vault_frame	c00003ff
 link	base:vault_glass	800003ff
 link	base:vault_glass_lit	c00003ff
@@ -1833,7 +1834,6 @@ link	base:vault_line_trunk_red	8
 link	base:vault_line_trunk_yellow	8
 link	base:vault_ore_resonite	c00003ff
 link	base:vault_ore_resonite_charged	c00003ff
-link	base:vault_panel	c00003ff
 link	base:vault_panel_lit_bright	c00003ff
 link	base:vault_panel_lit_dark	c00003ff
 link	base:vault_pedestal	3ff
@@ -2009,7 +2009,9 @@ link	base:works_blast_furnace	3ff
 link	base:works_casting_house	3ff
 link	base:works_coke_oven	3ff
 link	base:works_converter	3ff
+link	base:works_desk	c00003ff
 link	base:works_dust_catcher	3ff
+link	base:works_gate	c00003ff
 link	base:works_hot_stove	3ff
 link	base:works_ladle_furnace	3ff
 link	base:works_skip_hoist	3ff
