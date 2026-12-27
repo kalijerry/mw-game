@@ -130,7 +130,9 @@ ALLOWED = {
         "pack_rack",
     },
     "pack_vehicle_blocks": {"pack_palette", "pack_canvas"}, "pack_rack": {"pack_palette", "pack_canvas", "pack_iso"}, "pack_expedition_blocks": {"pack_palette", "pack_canvas"}, "pack_door_blocks": set(), "pack_furniture_blocks": set(), "pack_puzzle_blocks": set(), "pack_utility_blocks": set(), "pack_camera_blocks": {"pack_palette", "pack_canvas"}, "pack_command_blocks": {"pack_palette", "pack_canvas"},
+    "pack_flora_specialty": {"pack_palette", "pack_plants"},
     "pack_manifest": {
+        "pack_flora_specialty",
         "pack_solar",
         "pack_voyage",
         "pack_mainline",
@@ -169,6 +171,7 @@ ALLOWED = {
         "pack_signal_blocks",
     },
     "gen_default_pack": {
+        "pack_flora_specialty",
         "pack_fine",
         "pack_fine_detail",
         "pack_handdrawn", "pack_icons32",
