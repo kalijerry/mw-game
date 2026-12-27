@@ -97,6 +97,7 @@ given! {
     "battery_pack_t2" Plant "battery";
     "cell_t2_empty" Plant "discharge"; "cell_t3_empty" Plant "discharge";
     "fission_rod_aged" Plant "reactor";
+    "fission_rod_spent" Plant "reactor"; "source_rod_depleted" Plant "reactor"; "decay_pellet_spent" Plant "reactor";
     "fission_rod_cooled" Plant "cooling_pool";
     "stellar_particle" Plant "collector";
     "clump_chart_a" Plant "orbit"; "clump_chart_b" Plant "orbit";

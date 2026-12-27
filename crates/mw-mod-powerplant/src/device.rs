@@ -63,6 +63,7 @@ impl Ids {
         Self {
             items: ITEM_KEYS
                 .iter()
+                .chain(crate::breeder::keys())
                 .filter_map(|k| Some((*k, item(k)?)))
                 .collect(),
             fluids: FLUID_KEYS
