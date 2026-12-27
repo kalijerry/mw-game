@@ -4,13 +4,13 @@ Read top down, the first full match wins, so names that a wide pattern would tak
 gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to a word such as
 `speed`. Signs come from `pack_glyphs`."""
 
-from pack_item_rules_wide import WIDE_RULES
+from pack_item_rules_wide import COKE_RULES, WIDE_RULES
 
-RULES = """
+RULES = COKE_RULES + """
 shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass
-electrode_slurry|anode_slime|slime_residue|pgm_insoluble|rhodium_iridium_residue|rare_earth_concentrate|.*_earth_mix|oxide_.* | dust violet
+electrode_slurry | dust violet
 carbon_black | dust ~coal
 rubber_gasket | ring ~coal
 tube_bulb|potion_bottle | flask glass
@@ -22,7 +22,7 @@ pressed_coil | coil slate
 electrode_strip | plate violet
 heating_element|cell_core | coil amber
 green_cell | cell slate
-stainless_strip|annealed_strip|body_panel|magnet_blank|magnet_rare_earth | plate slate
+stainless_strip|annealed_strip|body_panel | plate slate
 pcb_laminate | plate amber
 pcb_drilled | plate copper
 pcb_etched | plate teal
@@ -69,7 +69,7 @@ airframe_joined | plaque slate
 plane_untested | plaque bronze grid
 carbon_tow | plaque violet
 servo_motor | coil copper
-joint_reducer|motor_rare_earth | coil steel
+joint_reducer | coil steel
 flat_coil | plate copper grid
 joint_module | cell glass
 sensor_head | cell teal
@@ -133,9 +133,9 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
-gating_scrap|.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
-ceramic_shell|(ingot|boule)_.*|.*_ingot|nickel_master_alloy | ingot ~steel
-wax_pattern|cast_blade|turbine_blade|slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
+gating_scrap|optical_scrap|.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
+ceramic_shell|fiber_preform|optical_fiber|(ingot|boule)_.*|.*_ingot|nickel_master_alloy | ingot ~steel
+wax_pattern|cast_blade|turbine_blade|waveguide_.*|laser_source|optical_module|slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen
 wire_.*|.*_wire|superconductor_.*|filament | coil ~copper
 tube_.*|.*_tube|pack_hose|pipe_sight|pipe_plug | tube ~steel

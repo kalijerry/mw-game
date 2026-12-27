@@ -46,3 +46,28 @@ fn install_charge_then_mend() {
     let (_, state) = wand(&reg, inv.get(1).unwrap()).unwrap();
     assert_eq!(state.stock, [48, 3, 0, 0]);
 }
+
+#[test]
+fn the_light_focus_spends_heat() {
+    let mut catalog = Catalog::default();
+    let items = r#"{"items": [
+  {"key": "wand_t1", "name": "棒", "category": "material", "max_stack": 1, "color": 0},
+  {"key": "wand_focus_light", "name": "照明", "category": "material", "max_stack": 64, "color": 0}
+]}"#;
+    catalog.append(items, r#"{"recipes": []}"#).unwrap();
+    let (reg, _) = catalog.build().unwrap();
+    let id = |k: &str| reg.id(k).unwrap();
+    let mut inv = Inventory::new(9);
+    inv.set(0, Some(ItemStack::new(id("wand_focus_light"), 1)));
+    inv.set(1, Some(ItemStack::new(id("wand_t1"), 1)));
+    for e in install(&reg, &inv, 0).expect("装得上") {
+        inv.set(e.slot, e.stack);
+    }
+    assert!(spend(&reg, &inv, 1, Focus::Light).is_none(), "空棒点不亮");
+    let (edit, _) = charge(&reg, &inv, 1, [0, 0, 3, 0]).expect("能充");
+    inv.set(edit.slot, edit.stack);
+    let lit = spend(&reg, &inv, 1, Focus::Light).expect("够 2 份炽");
+    inv.set(lit.slot, lit.stack);
+    let (_, state) = wand(&reg, inv.get(1).unwrap()).unwrap();
+    assert_eq!(state.stock, [0, 0, 1, 0]);
+}

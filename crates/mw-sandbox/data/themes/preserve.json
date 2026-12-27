@@ -1,0 +1,91 @@
+{
+ "items": [
+  {
+   "key": "smoked_meat",
+   "name": "熏肉",
+   "category": "other",
+   "max_stack": 64,
+   "color": 8340270,
+   "food": {
+    "satiety": 7,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "smoked_fish",
+   "name": "熏鱼",
+   "category": "other",
+   "max_stack": 64,
+   "color": 9066551,
+   "food": {
+    "satiety": 6,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "salted_meat",
+   "name": "腌肉",
+   "category": "other",
+   "max_stack": 64,
+   "color": 11558746,
+   "food": {
+    "satiety": 6,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "salted_fish",
+   "name": "腌鱼",
+   "category": "other",
+   "max_stack": 64,
+   "color": 11051154,
+   "food": {
+    "satiety": 5,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "dried_berry",
+   "name": "浆果干",
+   "category": "other",
+   "max_stack": 64,
+   "color": 9121348,
+   "food": {
+    "satiety": 4,
+    "groups": [
+     "produce"
+    ]
+   }
+  },
+  {
+   "key": "dried_mushroom",
+   "name": "菇干",
+   "category": "other",
+   "max_stack": 64,
+   "color": 9072198,
+   "food": {
+    "satiety": 4,
+    "groups": [
+     "produce"
+    ]
+   }
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "smoked_meat": "农田与饲养：灶台备料",
+  "smoked_fish": "农田与饲养：灶台备料",
+  "salted_meat": "农田与饲养：灶台备料",
+  "salted_fish": "农田与饲养：灶台备料",
+  "dried_berry": "农田与饲养：灶台备料",
+  "dried_mushroom": "农田与饲养：灶台备料"
+ }
+}

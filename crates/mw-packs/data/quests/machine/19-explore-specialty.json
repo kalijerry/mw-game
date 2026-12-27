@@ -1,0 +1,637 @@
+{
+ "chapters": [
+  {
+   "id": "machine:local",
+   "title": {
+    "zh": "地区特产",
+    "en": "Local specialties"
+   },
+   "group": {
+    "zh": "探险",
+    "en": "Exploration"
+   },
+   "icon": "specialty_saltbush",
+   "order": 191
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:local_resin",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "胶与松脂",
+    "en": "Glue and resin"
+   },
+   "desc": {
+    "zh": "针叶林的松脂瘤压出粘合胶。",
+    "en": "Taiga resin knots press into glue."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_resin_knot",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glue",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:local_latex",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "胶乳",
+    "en": "Latex"
+   },
+   "desc": {
+    "zh": "雨林胶乳瓜离心出橡胶粉，不用化工线。",
+    "en": "Rainforest latex gourds spin into rubber powder, no chemistry needed."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_latex_gourd",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_rubber",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:local_flax",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "蓝麻纺线",
+    "en": "Blue flax"
+   },
+   "desc": {
+    "zh": "草原蓝麻走拉丝机，一份出三份纤维。",
+    "en": "Meadow flax goes through the wire drawer, three fibres each."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_blue_flax",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:local_soda",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "盐蓬制碱",
+    "en": "Saltbush soda"
+   },
+   "desc": {
+    "zh": "干草原盐蓬烧出纯碱，给玻璃线省料。",
+    "en": "Scrub saltbush burns to soda ash for the glass line."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_saltbush",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "soda_ash",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:local_salt",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "雪盐花",
+    "en": "Snow salt"
+   },
+   "desc": {
+    "zh": "雪脊盐花洗出盐，不必靠近海边。",
+    "en": "Snow ridge salt flowers wash into salt, far from any coast."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_snow_salt",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:local_peat",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "泥炭",
+    "en": "Peat"
+   },
+   "desc": {
+    "zh": "湿地泥炭团烧成碳粉，钢铁和电池都吃。",
+    "en": "Wetland peat bakes into carbon powder for steel and cells."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_peat_clod",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_carbon",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:local_magnet",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "磁砂草",
+    "en": "Magnet weed"
+   },
+   "desc": {
+    "zh": "砾滩磁砂草分离出铁粉，是另一条补铁的路。",
+    "en": "Gravel flat magnet weed separates into iron dust."
+   },
+   "pos": [
+    0,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "specialty_magnet_weed",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_dust",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:local_insulate",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "绝缘材料",
+    "en": "Insulation"
+   },
+   "desc": {
+    "zh": "赤杉的丹皮压成绝缘层，白桦的桦皮卷成绝缘子。",
+    "en": "Redwood bark presses into insulation; birch curls into insulators."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "specialty_tannin_bark",
+      "specialty_birch_curl"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "insulator",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:local_colour",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "石楠与纸",
+    "en": "Heather and paper"
+   },
+   "desc": {
+    "zh": "石楠出紫染料，水柳条压成纸。",
+    "en": "Heather gives violet dye; water willow presses into paper."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "specialty_heather",
+      "specialty_water_willow"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "paper",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:local_oil",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "油与蜡",
+    "en": "Oil and wax"
+   },
+   "desc": {
+    "zh": "油穗离心出油脂，蜡果熔出蜡烛。",
+    "en": "Oil spikes spin into fat; wax berries melt into candles."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "specialty_oil_spike",
+      "specialty_wax_berry"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "candle",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:local_sugar",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "糖与肥",
+    "en": "Sugar and feed"
+   },
+   "desc": {
+    "zh": "蜜盏花出糖，金叶菌和霜苔做肥料。",
+    "en": "Nectar cups give sugar; gilt fungus and frost moss make fertiliser."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "specialty_nectar_cup",
+      "specialty_gilt_fungus"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:local_north",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "寒地供货",
+    "en": "Cold supply"
+   },
+   "desc": {
+    "zh": "寒带的样本成批交公库。",
+    "en": "Bank cold-land samples in bulk."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:local_resin",
+    "machine:local_salt"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "specialty_resin_knot",
+      "specialty_snow_salt",
+      "specialty_frost_moss"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glue",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:local_wet",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "水乡供货",
+    "en": "Wetland supply"
+   },
+   "desc": {
+    "zh": "湿地和河谷的料成批交公库。",
+    "en": "Bulk deliveries from wetlands and river valleys."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:local_peat",
+    "machine:local_colour"
+   ],
+   "repeat_ms": 1800000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "specialty_peat_clod",
+      "specialty_water_willow"
+     ],
+     "count": 48
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_carbon",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:local_dry",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "旱地供货",
+    "en": "Dryland supply"
+   },
+   "desc": {
+    "zh": "赤砂漠和干草原的料，换一批玻璃原料。",
+    "en": "Dry-land goods traded for glass stock."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "machine:local_soda"
+   ],
+   "repeat_ms": 1800000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "specialty_red_crystal",
+      "specialty_saltbush"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "soda_ash",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:local_lush",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "雨林供货",
+    "en": "Rainforest supply"
+   },
+   "desc": {
+    "zh": "蒸林藤和胶乳瓜成批交付，换橡胶。",
+    "en": "Steam vine and latex gourds, traded for rubber."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:local_latex"
+   ],
+   "repeat_ms": 1800000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "specialty_resin_vine",
+      "specialty_latex_gourd"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_rubber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:local_all",
+   "chapter": "machine:local",
+   "title": {
+    "zh": "十八地货样",
+    "en": "Samples of the land"
+   },
+   "desc": {
+    "zh": "每类地貌各送一份，证明线路铺开了。",
+    "en": "One sample from each corner shows your reach."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:local_north",
+    "machine:local_wet",
+    "machine:local_dry",
+    "machine:local_lush",
+    "machine:local_insulate",
+    "machine:local_oil",
+    "machine:local_sugar",
+    "machine:local_flax",
+    "machine:local_magnet"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "specialty_frost_moss",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_saltbush",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_blue_flax",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_heather",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_water_willow",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_peat_clod",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_snow_salt",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_magnet_weed",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_oil_spike",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_nectar_cup",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_tannin_bark",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_latex_gourd",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_wax_berry",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_birch_curl",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_gilt_fungus",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_resin_knot",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_red_crystal",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "specialty_resin_vine",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer_rich",
+     "count": 8
+    }
+   ]
+  }
+ ]
+}

@@ -99,3 +99,57 @@ async fn a_drawer_takes_three_depth_kits_and_no_more() -> Result<()> {
     assert_eq!(all.get(AT).and_then(|c| c.slot_cap()), Some(9216));
     Ok(())
 }
+
+#[tokio::test]
+async fn a_labeler_cycles_the_intake_rank_and_keeps_the_depth() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let blocks = make_save(&dir, None)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut grants = AuthorityGrants::new();
+    grants.grant(hash_ticket(&TICKET), PlayerId(7), 1, POS)?;
+    grants.grant_commands(PlayerId(7), [CommandPerm::Give]);
+    let mut config = AuthorityConfig::new(&dir, grants);
+    config.packs = mw_packs::builtin().manifests();
+    let auth = AuthorityService::open(config)?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
+        .await?
+        .with_authority(auth.clone());
+    let c = LiveClient::new(server.local_addr(), Trust::Pinned(id.fingerprint()), TICKET);
+    tokio::spawn(server.run());
+
+    give(&c, 1, "drawer_convert", 1).await.context("drawer")?;
+    let place = AuthorityCommand::PlaceBlock {
+        pos: AT,
+        block: "base:drawer_convert".into(),
+    };
+    c.submit_command(Mode::Tcp, OpId(2), &place)
+        .await
+        .context("place")?;
+    give(&c, 3, "labeler", 1).await.context("labeler")?;
+    let click = AuthorityCommand::Use {
+        pos: AT,
+        face: 2,
+        hand: 0,
+        look: LOOK_NONE,
+        expect_chunk_rev: 0,
+    };
+    // 点一下优先，两下溢出，三下回到普通；每格容量不变，打标器不消耗。
+    for (op, rank) in [(4, 1), (5, -1), (6, 0)] {
+        c.submit_command(Mode::Tcp, OpId(op), &click)
+            .await
+            .with_context(|| format!("click {op}"))?;
+        auth.save_at_boundary(&dir)?;
+        let all = stored(&dir, &blocks)?;
+        let chest = all.get(AT).context("drawer record")?;
+        assert_eq!(
+            (chest.rank(), chest.slot_cap(), chest.converting()),
+            (rank, Some(2304), true)
+        );
+    }
+    let (_, snap) = c.fetch_inventory(Mode::Tcp).await?;
+    let items = items()?;
+    let inv = mw_player_store::decode_inv(&items, &snap.data)?;
+    assert_eq!(inv.inv.count(items.id("labeler").context("item")?), 1);
+    Ok(())
+}
