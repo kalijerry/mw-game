@@ -91,13 +91,3 @@ impl Air {
         }
     }
 }
-
-/// 开工时锁定的每批芯片片数；低于 90 不开工。
-pub fn chips_per_batch(percent: u8) -> Option<u32> {
-    match percent {
-        99.. => Some(8),
-        95..=98 => Some(7),
-        90..=94 => Some(6),
-        _ => None,
-    }
-}
