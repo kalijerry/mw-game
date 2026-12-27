@@ -72,7 +72,7 @@ impl AidBlocks {
         }
         for side in WarpSegment::ALL {
             let set = |mask: &mut u8, found: bool| {
-                *mask = *mask & !side.bit() | u8::from(found) * side.bit();
+                *mask = (*mask & !side.bit()) | (u8::from(found) * side.bit());
             };
             if let Some(found) = see(aid_offset(side), &self.crane) {
                 set(&mut aids.cranes, found);
