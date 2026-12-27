@@ -5,6 +5,7 @@
 
 CRATES = {
     "mw-accounts": ("crates/mw-accounts", {"aws-lc-rs"}),
+    "mw-antimatter": ("crates/mw-antimatter", set()),
     "mw-armor": ("crates/mw-armor", {"mw-physics"}),
     "mw-beam": ("crates/mw-beam", set()),
     "mw-behavior": ("crates/mw-behavior", {"mw-coord", "mw-physics"}),
