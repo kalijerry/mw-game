@@ -44,8 +44,8 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"volcanic_glass|(pack_|blue_)?ice", flat(232)),
     (r"glassy_rock", rock(24, 170)),
     # built
-    (r"rubble|deco_aged_cobble", jointed(84, 44, joint=0.2, lift=26, vary=36, fiber=1)),
-    (r"brick|ruin_brick|steam_boiler_side|deco_(aged|stone|star_ceramic)_brick|furnace_side|plant_plate_brick|deco_wall|ruin_(marker|stair)",
+    (r"rubble|deco_aged_cobble|mortar_cobble_wall", jointed(84, 44, joint=0.2, lift=26, vary=36, fiber=1)),
+    (r"brick|ruin_brick|steam_boiler_side|deco_(aged|stone|star_ceramic)_brick|furnace_side|plant_plate_brick|deco_wall|ruin_(marker|stair)|mortar_brick_wall",
      BRICK),
     (r"ruin_brick_cracked", jointed(60, 56, joint=0.32, lift=12, vary=50, fiber=1)),
     (r"vault_slate_brick", by_size(ROCK, BRICK)),
@@ -60,11 +60,11 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"planks(_[a-z]+)?|harmony_wood_planks|reef_bridge_plank|bench_board|workbench_(side|top|drawer|edge|leg)|table_top|ladder_(rail|wood)|rope_ladder"
      r"|torch_stick|door_(oak_lower|wood_leaf)|hatch_wood|drawer_front_\d|cabinet_front|empty_frame|notice_board|louver"
      r"|skep_(front|side)|vehicle_blade", WOOD),
-    (r"tile_ceramic|ceramic_tile", jointed(44, 180, lift=6, vary=36)),
+    (r"tile_ceramic|ceramic_tile|glazed_brick_wall|lime_floor_tile", jointed(44, 180, lift=6, vary=36)),
     # worn stone: polished to 180 it mirrors lamps in broken pieces
     (r"deco_(floor|glyph_floor)|vault_(floor|floor_cracked)|ruin_floor", jointed(40, 84, lift=6, vary=28)),
     (r"marble|deco_quartz_.*|deco_star_ceramic_.*|deco_(pillar|resolver_pillar|vault_pillar)_.*|vault_(wall|ceiling)(_cracked)?"
-     r"|realm_seal_stone|dam_wall_block|wax", grain(16, 170, 3)),
+     r"|realm_seal_stone|dam_wall_block|wax|polished_(stone|limestone)|lime_plaster_wall", grain(16, 170, 3)),
     (r"(harmony|deco_(catalyst|primal|stellar))_alloy_block", brushed(12, 198, streak=8, metal_seams=True)),
     (r"iron_block|bronze_cast|copper_block|metal_block|plate|door_lock|grate_[a-z]+|floor_grate"
      r"|chest_(iron|t3)_.*|chest_copper_latch|freq_chest_.*|deco_[a-z]+_alloy_.*|plant_plate", brushed(48, 176)),
