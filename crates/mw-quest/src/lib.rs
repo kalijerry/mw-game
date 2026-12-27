@@ -16,6 +16,7 @@ mod model;
 mod progress;
 mod rewards;
 mod table;
+mod wire;
 
 pub use audit::{ChapterCount, Known};
 pub use book::{Book, Problem};
@@ -23,3 +24,4 @@ pub use layer::Layer;
 pub use model::{Chapter, Keys, Quest, Reward, Stack, Task, Text};
 pub use progress::{Event, Progress, QuestState};
 pub use rewards::ClaimError;
+pub use wire::{Command, Snapshot};
