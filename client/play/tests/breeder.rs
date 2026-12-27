@@ -34,12 +34,18 @@ fn equipment_and_returns_have_sources() {
         "accelerator_t3",
         "rod_tongs",
         "regulator",
-        "fission_rod_spent",
-        "source_rod_depleted",
         "decay_pellet",
-        "decay_pellet_spent",
         "fuel_salt_processor_t4",
         "decay_generator_t1",
+    ] {
+        let id = items.id(key).expect(key);
+        assert!(!recipes.makers(id).is_empty(), "{key}");
+    }
+    // 设备直接退回的物品由补充来源表提供。
+    for key in [
+        "fission_rod_spent",
+        "source_rod_depleted",
+        "decay_pellet_spent",
     ] {
         assert!(items.id(key).is_some(), "{key}");
         // 能合成的看配方；来源表只列配方之外的来历。

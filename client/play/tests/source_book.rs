@@ -19,6 +19,12 @@ fn sources_come_from_real_tables() {
         assert!(has(&format!("realm_ground_{n}"), Way::World));
         assert!(has(&format!("specialty_realm_{n}"), Way::World));
     }
+    for tier in 1..=7 {
+        let sample = format!("region_sample_t{tier}");
+        let drill = format!("core_drill_t{tier}");
+        assert!(book.of(&sample).iter().any(|s| s.needs.contains(&drill)));
+    }
+    assert!(has("star_mark_crystal", Way::Plant));
     assert!(has("raw_fish", Way::Interact));
     assert!(book
         .uses("stone")
