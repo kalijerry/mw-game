@@ -80,9 +80,31 @@ def parse(text):
             ways.append(net(kind, block, terminal or None, inputs, outputs, int(ms), energy))
         else:
             raise ValueError(f"看不懂的行：{line}")
-    return Data(names, [w for w in ways if w.outputs], raws, dict(sources), halls)
+    ways = [w for w in ways if w.outputs]
+    return Data(names, ways + leftovers(ways, sources), raws, dict(sources), halls)
 
 
+# 只登记成附带产物的工业料：灰、锯末、烟尘、尾砂、钴粉、雄黄。
+LEFTOVERS = ("ash_plant", "sawdust", "soot", "tailings", "powder_cobalt", "realgar")
+
+
+def leftovers(ways, sources):
+    """附带产物没有单独的做法：按一份投料出一份算，不计机时。
+
+    导出里没有它们的产量，所以用料是估数；有正式做法的不走这里。
+    """
+    made = {k for w in ways for k in w.outputs}
+    return [
+        net("leftover", None, None, dict.fromkeys(inputs, 1.0), {key: 1}, 0, 0)
+        for key, found in sources.items()
+        if key in LEFTOVERS and key not in made
+        for way, inputs in found
+        if way == "Plant" and inputs
+    ]
+
+
+# 只有农牧支线才有的流体：没有别的做法，但不能当成世界里现成的。
+FARM_FLUIDS = ("fluid:fresh_milk", "fluid:ethanol")
 # 主线实际绕不开的支线原料：去掉任何一样，跃迁门就展不开。报告里单列，测试会核对。
 LEAKS = ("specialty_red_crystal",)
 
@@ -108,7 +130,7 @@ def natural(data):
             if way == "World" or (way in ("Interact", "Mine") and key not in made):
                 found.add(key)
     used = {k for w in data.ways for k in w.inputs}
-    found |= {k for k in used - made if k.startswith("fluid:")}
+    found |= {k for k in used - made if k.startswith("fluid:") and k not in FARM_FLUIDS}
     return found
 
 
