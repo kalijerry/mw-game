@@ -11299,6 +11299,10 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:tether_station",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:thorn_shrub",
       "texture": "item/thorn_shrub"
     },

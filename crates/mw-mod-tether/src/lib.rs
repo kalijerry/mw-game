@@ -5,7 +5,9 @@
 //! - 缆段经 [`AnchorIo`] 从锚点的进货格里取，电由宿主按 [`TetherSite::demands`] 结算后
 //!   用 [`TetherSite::set_power`] 告知；
 //! - 通缆后装上爬升器（[`AnchorIo::take_climber`]），每取到一个货舱（[`Pod`]）跑一班：
-//!   上行耗电，到顶经 [`AnchorIo::deliver`] 交给轨道站，再空车下来。轨道站归宿主。
+//!   上行耗电，到顶经 [`AnchorIo::deliver`] 交给轨道站，再空车下来。轨道站归宿主；
+//! - 装一座会车站（[`AnchorIo::take_station`]）多跑一台爬升器，最多 [`MAX_CLIMBERS`] 台，
+//!   按固定班表发车，只在会车站交错。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
@@ -15,16 +17,16 @@ mod save;
 mod site;
 mod view;
 
-pub use climb::{Pod, POD_KG};
+pub use climb::{Pod, MAX_CLIMBERS, MAX_STATIONS, POD_KG};
 pub use mw_tether::Anchor;
 pub use site::{
-    AnchorIo, AnchorView, Scrapped, Stall, TetherSite, ANCHOR_POWER, DESIGN_KG, LOWER_MS,
+    AnchorIo, AnchorView, Ride, Scrapped, Stall, TetherSite, ANCHOR_POWER, DESIGN_KG, LOWER_MS,
 };
 
 /// 玩法包静态清单。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     id: "tether",
-    version: mw_runtime::SemVer::new(0, 2, 0),
+    version: mw_runtime::SemVer::new(0, 3, 0),
     engine_min: mw_runtime::SemVer::new(0, 2, 0),
     deps: &[],
     conflicts: &[],

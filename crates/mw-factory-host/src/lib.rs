@@ -208,6 +208,7 @@ pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::{is_plant_piece, plant_flows, plant_makes, plant_names, plant_steps, PlantStep};
 mod demand_work;
 pub use demand_work::{all_work, Work};
+pub use mw_mod_tether::MAX_CLIMBERS;
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
 pub use radio_host::{cavity_below, RADIO_BUTTONS};
 pub use rocket_mark::{RocketAct, RocketMark, ROCKET_BASE};
