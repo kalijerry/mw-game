@@ -269,8 +269,8 @@ fn whole_machine_goods_and_key_late_lines_are_registered() {
 
     assert_eq!(
         goods.len(),
-        188,
-        "whole_machines 厂内中间料/成品总数应为 188"
+        193,
+        "whole_machines 厂内中间料/成品总数应为 193"
     );
     for key in [
         "server_node",
