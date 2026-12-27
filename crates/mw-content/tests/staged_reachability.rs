@@ -241,16 +241,15 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
         );
     }
     // 六档控制板在组件线上总装（`assembly_t6`）。
-    for piece in ["control_board_t6"] {
-        let id = items.id(piece).unwrap();
-        assert!(
-            recipes
-                .makers(id)
-                .iter()
-                .any(|r| r.station == "component_line_controller_t6"),
-            "{piece} 缺少组件线配方"
-        );
-    }
+    let piece = "control_board_t6";
+    let id = items.id(piece).unwrap();
+    assert!(
+        recipes
+            .makers(id)
+            .iter()
+            .any(|r| r.station == "component_line_controller_t6"),
+        "{piece} 缺少组件线配方"
+    );
     // 六档执行件是上面的恒温总装流体配方。
     for tier in [4u8, 5, 7] {
         let piece = format!("actuator_t{tier}");
