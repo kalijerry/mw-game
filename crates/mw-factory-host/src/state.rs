@@ -155,6 +155,7 @@ impl FactoryState {
         industry.register_remote_use();
         industry.register_switch_use();
         industry.register_diode_use();
+        industry.register_river_use();
         industry.register_priority_use(registry);
         industry.register_creative_use();
         industry.bind_blocks(registry);
@@ -201,6 +202,7 @@ impl FactoryState {
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
         let pumped = PumpedSite::install(&mut industry.shop.factory, registry);
         let river = RiverSite::install(&mut industry.shop.factory, registry);
+        industry.river_gauges = river.gauges();
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
         let catalog = crate::plants::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);

@@ -415,6 +415,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:ball_bearing",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:barrel_expander",
       "texture": "item/parcel"
     },
@@ -449,6 +453,10 @@
     {
       "key": "base:bearing_billet",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:bearing_ring",
+      "texture": "item/parcel"
     },
     {
       "key": "base:bearing_steel",
@@ -2437,6 +2445,10 @@
     {
       "key": "base:copper_chestplate",
       "texture": "item/copper_chestplate"
+    },
+    {
+      "key": "base:copper_chips",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:copper_dust",
@@ -4879,6 +4891,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:gauge_block",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:gauge_probe",
       "texture": "item/parcel"
     },
@@ -5185,6 +5201,10 @@
     {
       "key": "base:grog",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ground_bed",
+      "texture": "item/plate"
     },
     {
       "key": "base:ground_blank",
@@ -6015,6 +6035,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:lead_screw",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:lead_slime",
       "texture": "item/iron_dust"
     },
@@ -6495,8 +6519,16 @@
       "texture": "item/milk"
     },
     {
+      "key": "base:milled_bed",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:mine_rail_crate",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:mining_charge",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:mix_glass_batch",
@@ -6509,6 +6541,10 @@
     {
       "key": "base:mix_sulfur_coal",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:mixed_chips",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:mob_archer_arm",
@@ -10255,6 +10291,14 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:sleeve_bearing",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:sleeve_blank",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:slice_glass",
       "texture": "item/plate"
     },
@@ -10503,6 +10547,14 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:standard_flange",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:standard_shaft",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:star_ceramic_dust",
       "texture": "item/iron_dust"
     },
@@ -10541,6 +10593,10 @@
     {
       "key": "base:stator_lamination_thin",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:steel_chips",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:stellar_alloy_dust",
@@ -11425,6 +11481,10 @@
     {
       "key": "base:turbine_rotor_titanium",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:turned_screw",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:turret_power_expander",
@@ -12916,6 +12976,10 @@
     },
     {
       "key": "base:wrought_iron",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:xray_film",
       "texture": "item/plate"
     },
     {

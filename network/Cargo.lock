@@ -1183,6 +1183,7 @@ dependencies = [
  "mw-cold",
  "mw-controller",
  "mw-decay",
+ "mw-endgame",
  "mw-filter",
  "mw-gridstore",
  "mw-items",
@@ -1385,6 +1386,7 @@ dependencies = [
  "mw-sandbox",
  "mw-save",
  "mw-thermal",
+ "mw-tolerance",
  "mw-world",
  "serde",
  "serde_json",
@@ -2453,6 +2455,10 @@ dependencies = [
 
 [[package]]
 name = "mw-thermal"
+version = "0.2.0"
+
+[[package]]
+name = "mw-tolerance"
 version = "0.2.0"
 
 [[package]]

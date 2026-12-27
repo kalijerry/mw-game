@@ -226,6 +226,7 @@
 | `mw-saltworks` | 海水和苦卤的浓缩规则：浓到什么程度析出什么，以及先提锂还是先沉镁的取舍 | [src/lib.rs](../crates/mw-saltworks/src/lib.rs) |  |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |
 | `mw-thermal` | 发电、流体预算和日照的整数计算 | [src/lib.rs](../crates/mw-thermal/src/lib.rs) | kalijerry |
+| `mw-tolerance` | 机床车间的布局：一批开工前要多花多少时间 | [src/lib.rs](../crates/mw-tolerance/src/lib.rs) |  |
 | `mw-works` | 全厂统筹的规则：统筹台把一张总单拆到同一张库网里的各座厂房，再盯着最慢的一环补产 | [src/lib.rs](../crates/mw-works/src/lib.rs) | kalijerry |
 | `mw-yield` | 精密产品的良率：一批里出多少合格品，只由开工时的加工条件决定，不掷随机数 | [src/lib.rs](../crates/mw-yield/src/lib.rs) | kalijerry |
 

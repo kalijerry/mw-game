@@ -39,6 +39,7 @@ mod groups;
 mod hand_recipes;
 mod iron_age_recipes;
 mod lab_recipes;
+mod mine_recipes;
 mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
@@ -113,7 +114,6 @@ pub use workbench::late_magic_recipes;
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
-
 /// 带着自己状态的手持物品（谐导棒、布局预设卡、手提篮）一格一件。
 pub(crate) fn stack_of(key: &str) -> u32 {
     match key {
@@ -269,6 +269,7 @@ pub fn append_shard_items(
     recipes.extend(shell);
     report.shell_recipes = count;
     platinum_recipes::apply(&mut recipes, &all_known);
+    mine_recipes::apply(&mut recipes, &all_known);
     recipes.extend(superheavy_recipes::superheavy_recipes(&all_known));
     catalog.append(
         &json!({ "items": items }).to_string(),

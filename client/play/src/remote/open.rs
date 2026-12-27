@@ -3,8 +3,9 @@
 //! 本机没有工厂状态，不知道哪些方块是机器。凡是可使用、又不是门、床、箱子、工作台的方块
 //! 都登记为“可能的机器”，由宿主向服务端查询；服务端说那里没有机器就什么也不开。
 
-use crate::VoxelGame;
+use crate::{Survival, VoxelGame};
 use mw_player::UseAction;
+use mw_player::{FrameInput, FrameOutput};
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 这一帧右键请求的窗口。
@@ -97,6 +98,33 @@ impl VoxelGame {
             let _ = id;
             false
         }
+    }
+
+    /// 是不是流体管：接不成线时服务端有话说，所以准星和空手右键都要问。
+    pub(crate) fn fluid_pipe_here(&self, id: mw_world::BlockId) -> bool {
+        let def = self.registry.def(id);
+        def.is_some_and(|d| d.name.starts_with("base:fluid_pipe"))
+    }
+
+    /// 这一帧右键要问服务端开哪个窗口。流体管不是可使用方块，空手右键它不会生成
+    /// `UseAction`，按准星指着的格子另算。拿着东西时不问：方块是接着铺管，面件是往上装。
+    pub(crate) fn pick_window(
+        &mut self,
+        input: &FrameInput,
+        out: &FrameOutput,
+        survival: Option<&Survival<'_>>,
+    ) -> WindowAsk {
+        let mut ask = self.pick_remote_window(out.action);
+        let Some(hit) = out.target.filter(|_| input.use_pressed) else {
+            return ask;
+        };
+        let at = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+        let empty = survival.is_some_and(|s| s.inv.inv.get(s.inv.selected).is_none());
+        let pipe = self.block(at).is_some_and(|id| self.fluid_pipe_here(id));
+        if ask.is_empty() && empty && pipe {
+            ask.opened = Some(at);
+        }
+        ask
     }
 
     /// 这一格右键是直接拨动而不是开窗，即使服务端说得出它的读数：目前只有创造电源。
