@@ -60,3 +60,36 @@ fn sources_come_from_real_tables() {
     println!("没有任何来源：{} / {}", none.len(), items.ids().count());
     println!("{none:?}");
 }
+
+/// 世界里挖得到的矿都有来历。漏登记一种，查询栏查不到它，体量统计也会把整条链算成拿不到。
+#[test]
+fn every_world_ore_has_a_source() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    use mw_world::BlockRegistry;
+    let mut blocks = mw_world::Registry::new();
+    mw_worldgen::Palette::register(&mut blocks).unwrap();
+    let dug: std::collections::BTreeSet<String> = (0..blocks.len())
+        .filter_map(|i| blocks.def(mw_world::BlockId(i as _)))
+        .filter(|d| d.name.split([':', '_']).any(|w| w == "ore"))
+        .filter_map(|d| mw_sandbox::mapping::drop_for_block(&items, &d.name))
+        .collect();
+    let extended = mw_worldgen::palette_ore::EXTENDED_ORE_NAMES
+        .iter()
+        .filter_map(|n| mw_sandbox::mapping::drop_for_block(&items, &format!("base:ore_{n}")));
+    let dug: std::collections::BTreeSet<String> = dug.into_iter().chain(extended).collect();
+    let raw = mw_content::survival::RAW.split_whitespace();
+    let lost: Vec<&str> = dug
+        .iter()
+        .map(String::as_str)
+        .chain(raw)
+        .filter(|k| {
+            book.of(k).is_empty() && items.id(k).is_some_and(|i| recipes.makers(i).is_empty())
+        })
+        .collect();
+    assert!(
+        dug.contains("ore_bauxite"),
+        "矿石名单不该漏掉铝土矿：{dug:?}"
+    );
+    assert!(lost.is_empty(), "这些矿没有来历：{lost:?}");
+}

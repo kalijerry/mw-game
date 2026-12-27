@@ -60,6 +60,14 @@ class StatsTest(unittest.TestCase):
         have, _ = stats.eras(*stats.read(self.TEXT))
         self.assertNotIn("iron_ingot", have)
 
+    def test_unlisted_source_is_reported(self):
+        lines = [f"item\tpart_{i}\t件\tMaterial" for i in range(6)] + ["item\tore_new\t新矿\tMaterial"]
+        lines += [f"step\thand\tore_new\t\tpart_{i}\t" for i in range(6)]
+        data = stats.read("\n".join(lines))
+        self.assertEqual(stats.blockers(*data), [("ore_new", 6)])
+        fixed = stats.read("\n".join(lines + ["source\tore_new\tWorld\t"]))
+        self.assertEqual(stats.blockers(*fixed), [])
+
 
 if __name__ == "__main__":
     unittest.main()

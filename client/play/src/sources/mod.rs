@@ -35,6 +35,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
             b.add(item, way, &[], suffix);
         }
     }
+    raw(&mut b);
     for id in items.ids() {
         let key = &items.get(id).key;
         if mw_mod_containers::fuel_burn_ms(key).is_some() {
@@ -94,6 +95,22 @@ fn themes(b: &mut Book<'_>) {
             other if other.starts_with("农田与饲养") => {}
             // 没收进语言表的说明原样显示。
             other => b.out.add(item, Way::Interact, &[], other),
+        }
+    }
+}
+
+/// 可达性测试认定的世界原料，上面都没登记的在这里补，两边不会对不上。
+fn raw(b: &mut Book<'_>) {
+    use mw_content::survival::{FAR_RAW, HOME_RAW, VAULT_RAW};
+    for (list, suffix) in [
+        (HOME_RAW, "world"),
+        (VAULT_RAW, "world"),
+        (FAR_RAW, "outer"),
+    ] {
+        for item in list.split_whitespace() {
+            if b.out.of(item).iter().all(|s| s.way == Way::Structure) {
+                b.add(item, Way::World, &[], suffix);
+            }
         }
     }
 }
