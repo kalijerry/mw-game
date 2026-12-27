@@ -117,6 +117,7 @@ impl FactoryHost {
             return_skip: 0,
             lost_fluids: 0,
             spilled_fluids: VecDeque::new(),
+            viewers: Default::default(),
             resume: Vec::new(),
             sync_chests: Default::default(),
             chests_seen: Default::default(),

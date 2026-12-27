@@ -12,6 +12,7 @@ impl Factory {
         self.machines.alias(base, variant);
         self.power.alias(base, variant);
         self.cables.alias_drive(base, variant);
+        self.cables.alias_motor(base, variant);
         self.glow.insert(variant, base);
     }
 

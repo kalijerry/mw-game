@@ -96,7 +96,7 @@ impl PowerBlocks {
         };
         let stall = match kind.free {
             _ if available > 0 && (kind.fuel.is_none() || fuel > 0) => None,
-            Some(FreeModel::Flow { .. }) => Some(SourceStall::NoFlow),
+            Some(FreeModel::Flow { .. } | FreeModel::Race) => Some(SourceStall::NoFlow),
             Some(FreeModel::Heat { .. } | FreeModel::Recover) => Some(SourceStall::NoHeat),
             Some(f) if f.uses_sky() && self.covered(pos) => Some(SourceStall::Covered),
             Some(FreeModel::Harness) => Some(SourceStall::NoAnimal),

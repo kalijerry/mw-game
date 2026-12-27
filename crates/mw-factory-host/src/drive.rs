@@ -36,6 +36,8 @@ impl FactoryState {
         out.extend(self.apply_structures(world, events));
         self.pumped
             .apply(&mut self.industry.shop.factory, world, events, events);
+        self.river
+            .apply(&mut self.industry.shop.factory, world, events, events);
         self.endgame
             .apply(&mut self.industry.shop.factory, world, events);
         self.drills
@@ -51,6 +53,7 @@ impl FactoryState {
         out.extend(self.plant_events(world, events));
         out.extend(self.seaport.apply(world, events));
         out.extend(self.highbay.apply(world, events));
+        out.extend(self.contracts.apply(&self.industry, world, events));
         out.extend(self.works.apply(world, events));
         out.extend(self.launch.apply(world, events));
         self.datacenters.apply(events);
@@ -176,6 +179,7 @@ impl FactoryState {
         self.industry.shop.factory.link_motors();
         self.seaport.sync_loads(&mut self.industry.shop.factory);
         self.highbay.sync_loads(&mut self.industry.shop.factory);
+        self.contracts.sync_loads(&mut self.industry.shop.factory);
         self.works.sync_loads(&mut self.industry.shop.factory);
         self.launch.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
@@ -188,6 +192,7 @@ impl FactoryState {
         self.plant.advance(dt_ms);
         self.seaport.advance(&mut self.industry, dt_ms);
         self.highbay.advance(&mut self.industry, dt_ms);
+        self.contracts.advance(&mut self.industry, dt_ms);
         self.works.settle_power();
         self.launch.advance(&mut self.industry, dt_ms);
         self.drain_compute();

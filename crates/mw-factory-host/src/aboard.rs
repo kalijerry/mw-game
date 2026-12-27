@@ -53,10 +53,14 @@ const OWN_BOOKS: [&str; 24] = [
     "camera_probe",
 ];
 
+/// 这个名字的方块离不开地面。
+pub(crate) fn grounded(name: &str) -> bool {
+    GROUNDED.iter().any(|part| name.contains(part))
+}
+
 impl FactoryState {
     /// 这种方块在载具上能不能照常运转。
     pub fn rides(&self, blocks: &dyn BlockRegistry, block: BlockId) -> bool {
-        let grounded = |name: &str| GROUNDED.iter().any(|part| name.contains(part));
         let shop = &self.industry.shop;
         let factory = &shop.factory;
         self.pipes_ride(block)

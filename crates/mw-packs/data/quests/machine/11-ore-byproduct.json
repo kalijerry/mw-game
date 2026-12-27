@@ -46,38 +46,6 @@
    ]
   },
   {
-   "id": "machine:by_nickel_ingot",
-   "chapter": "machine:ore_byproduct",
-   "title": {
-    "zh": "不挖镍也有镍",
-    "en": "Nickel without mining it"
-   },
-   "desc": {
-    "zh": "镍粉进熔炉成锭，攒一批交上来，不用专门找镍矿。",
-    "en": "Smelt the nickel powder and hand in a batch; no need to hunt for nickel ore."
-   },
-   "pos": [
-    1,
-    0
-   ],
-   "requires": [
-    "machine:by_nickel"
-   ],
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "ingot_nickel",
-     "count": 32
-    }
-   ],
-   "rewards": [
-    {
-     "type": "xp",
-     "amount": 40
-    }
-   ]
-  },
-  {
    "id": "machine:by_copper",
    "chapter": "machine:ore_byproduct",
    "title": {
@@ -111,35 +79,6 @@
    ]
   },
   {
-   "id": "machine:by_iron",
-   "chapter": "machine:ore_byproduct",
-   "title": {
-    "zh": "回收铁粉",
-    "en": "Recovered iron"
-   },
-   "desc": {
-    "zh": "锡、锌、铜的某些路线带出铁粉，回到铁的链子里。",
-    "en": "Some tin, zinc and copper routes give iron dust back to the iron line."
-   },
-   "pos": [
-    0,
-    1
-   ],
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "iron_dust",
-     "count": 64
-    }
-   ],
-   "rewards": [
-    {
-     "type": "xp",
-     "amount": 30
-    }
-   ]
-  },
-  {
    "id": "machine:by_zinc",
    "chapter": "machine:ore_byproduct",
    "title": {
@@ -153,9 +92,6 @@
    "pos": [
     1,
     2
-   ],
-   "requires": [
-    "machine:by_iron"
    ],
    "tasks": [
     {

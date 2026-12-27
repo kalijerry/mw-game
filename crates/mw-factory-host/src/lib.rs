@@ -62,6 +62,7 @@ mod meter_log;
 mod modules;
 mod monitor;
 mod motion;
+mod mover;
 mod optics_host;
 mod outage;
 mod output_tally;
@@ -81,13 +82,20 @@ mod recipe_api;
 mod remote_use;
 mod residency;
 mod rigs;
+mod river_store;
 mod rules;
 pub use card::{SideTank, StorageCard};
 pub use docks::DockSpot;
 pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_LABEL_LOOKS};
 pub use mw_filter::SCRIPT_PREFIX;
 pub use mw_logistics::tag_look::TagLook;
+pub use mw_mod_contract::SIGNALS as CONTRACT_SIGNALS;
+pub use mw_mod_contract::{
+    Kind as ContractKind, LotView, OfficeState, OfficeView as ContractView, Sample, SiteState,
+    SiteView as ContractSiteView,
+};
 pub use rules::select_rule;
+mod contract;
 mod datacenter;
 mod highbay;
 mod launch;
@@ -148,7 +156,8 @@ pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, 
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NO_RECIPE_IDLE,
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NO_HEAT_IDLE,
+    NO_RECIPE_IDLE, SINK_EMPTY_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;

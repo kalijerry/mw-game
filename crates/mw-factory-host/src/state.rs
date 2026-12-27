@@ -12,7 +12,7 @@ use mw_mod_logistics::site::{Conduits, Tanks};
 use mw_mod_machine::{ThermalSite, Workshop};
 use mw_mod_plant::PlantFactory;
 use mw_mod_powerplant::{Ids, PowerPlantSite};
-use mw_mod_storage::{PumpedSite, StorageSite};
+use mw_mod_storage::{PumpedSite, RiverSite, StorageSite};
 use mw_mod_structure::StructureSite;
 use mw_save::{DirStore, StateStore};
 use mw_world::{BlockId, BlockPos, Registry};
@@ -44,6 +44,8 @@ pub struct FactoryState {
     /// 发射场。
     pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
+    /// 工程合同。
+    pub(crate) contracts: crate::contract::Contracts,
     /// 全厂统筹。
     pub(crate) works: crate::works::WorksSite,
     pub(crate) datacenters: crate::datacenter::DataCenters,
@@ -59,6 +61,8 @@ pub struct FactoryState {
     pub storage: StorageSite,
     /// 抽水蓄能站。
     pub pumped: PumpedSite,
+    /// 河坝水电站。
+    pub river: RiverSite,
     /// 终局设备（微粒收集器）。
     pub endgame: EndgameSite,
     /// 机房控制器位置。
@@ -191,6 +195,7 @@ impl FactoryState {
         );
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
         let pumped = PumpedSite::install(&mut industry.shop.factory, registry);
+        let river = RiverSite::install(&mut industry.shop.factory, registry);
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
         let catalog = crate::plants::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
@@ -216,6 +221,7 @@ impl FactoryState {
                 plant,
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
+                contracts: crate::contract::Contracts::new(registry)?,
                 works: crate::works::WorksSite::new(registry),
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),
@@ -226,6 +232,7 @@ impl FactoryState {
                 gauges: crate::gauges::Gauges::new(registry),
                 storage: StorageSite::new(registry),
                 pumped,
+                river,
                 endgame,
                 compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),

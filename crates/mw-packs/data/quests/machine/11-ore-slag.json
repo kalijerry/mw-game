@@ -16,35 +16,6 @@
  ],
  "quests": [
   {
-   "id": "machine:slag_stock",
-   "chapter": "machine:ore_slag",
-   "title": {
-    "zh": "钢渣堆",
-    "en": "A slag heap"
-   },
-   "desc": {
-    "zh": "原矿直接熔会出炉渣。攒一批，有三种处理法：提钒、缓冷选铁、水淬。",
-    "en": "Smelting raw ore leaves slag. It can give vanadium, be slow-cooled for iron, or be quenched."
-   },
-   "pos": [
-    0,
-    0
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": "slag",
-     "count": 128
-    }
-   ],
-   "rewards": [
-    {
-     "type": "xp",
-     "amount": 30
-    }
-   ]
-  },
-  {
    "id": "machine:slag_vanadium",
    "chapter": "machine:ore_slag",
    "title": {
@@ -58,9 +29,6 @@
    "pos": [
     1,
     0
-   ],
-   "requires": [
-    "machine:slag_stock"
    ],
    "tasks": [
     {
@@ -78,39 +46,6 @@
    ]
   },
   {
-   "id": "machine:slag_gear",
-   "chapter": "machine:ore_slag",
-   "title": {
-    "zh": "钒钢齿轮",
-    "en": "Vanadium gears"
-   },
-   "desc": {
-    "zh": "四份钢锭加一份钒粉出两个钢齿轮，交一批看看省了多少。",
-    "en": "Four steel and one vanadium make two steel gears; hand in a batch."
-   },
-   "pos": [
-    2,
-    0
-   ],
-   "requires": [
-    "machine:slag_vanadium"
-   ],
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "gear_steel",
-     "count": 16
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "coal",
-     "count": 32
-    }
-   ]
-  },
-  {
    "id": "machine:slag_quench",
    "chapter": "machine:ore_slag",
    "title": {
@@ -124,9 +59,6 @@
    "pos": [
     1,
     1
-   ],
-   "requires": [
-    "machine:slag_stock"
    ],
    "tasks": [
     {
@@ -381,9 +313,6 @@
    "pos": [
     1,
     4
-   ],
-   "requires": [
-    "machine:slag_stock"
    ],
    "tasks": [
     {

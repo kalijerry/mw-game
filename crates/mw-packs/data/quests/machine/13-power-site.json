@@ -177,39 +177,6 @@
    ]
   },
   {
-   "id": "machine:site_vent_well",
-   "chapter": "machine:site_power",
-   "title": {
-    "zh": "架在喷气孔上",
-    "en": "Tap a vent"
-   },
-   "desc": {
-    "zh": "地热井挨着喷气孔就出电。先把线缆带到蒸林去。",
-    "en": "A well beside a vent makes power. Bring cable to the forest."
-   },
-   "pos": [
-    2,
-    2
-   ],
-   "requires": [
-    "machine:site_vent_find"
-   ],
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "cable_t1",
-     "count": 16
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "copper_ingot",
-     "count": 32
-    }
-   ]
-  },
-  {
    "id": "machine:site_vent_reinject",
    "chapter": "machine:site_power",
    "title": {
@@ -225,7 +192,7 @@
     2
    ],
    "requires": [
-    "machine:site_vent_well"
+    "machine:site_vent_find"
    ],
    "tasks": [
     {
@@ -485,41 +452,6 @@
     {
      "type": "item",
      "item": "gear",
-     "count": 32
-    }
-   ]
-  },
-  {
-   "id": "machine:site_all",
-   "chapter": "machine:site_power",
-   "title": {
-    "zh": "看地方发电",
-    "en": "Power by place"
-   },
-   "desc": {
-    "zh": "三处电站并进一张网，交一批高压线缆。",
-    "en": "Tie all three sites into one grid."
-   },
-   "pos": [
-    6,
-    6
-   ],
-   "requires": [
-    "machine:site_tidal_array",
-    "machine:site_vent_station",
-    "machine:site_heat_line"
-   ],
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "cable_t3",
-     "count": 64
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "cable_t3",
      "count": 32
     }
    ]

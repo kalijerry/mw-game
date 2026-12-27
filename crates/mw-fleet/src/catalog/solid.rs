@@ -51,6 +51,8 @@ pub(super) fn toughness(registry: &dyn BlockRegistry, id: BlockId) -> f32 {
         _ if d.translucent => 12.0,
         Some(ToolKind::Pickaxe) => 90.0,
         Some(ToolKind::Axe | ToolKind::Mattock) => 48.0,
+        // 多用工具不会出现在方块门槛里。
+        Some(ToolKind::Multi) => 48.0,
         Some(ToolKind::Shovel) => 30.0,
         // 布、树叶这类。
         Some(ToolKind::Shears) => 12.0,

@@ -108,7 +108,11 @@ impl Industry {
 
     /// 装上流体田井口。
     pub fn with_wells(mut self, seed: i64) -> Self {
-        let names = self.shop.source_fluids();
+        let mut names = self.shop.source_fluids();
+        names.extend(
+            mw_mod_fluidfield::derived_fluids()
+                .filter_map(|k| Some((self.shop.fluid_id(k)?, k.to_owned()))),
+        );
         self.wells = Some(WellSite::install(&mut self.shop.factory, seed, names));
         self
     }
