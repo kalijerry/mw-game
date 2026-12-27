@@ -1,0 +1,5 @@
+ui.site.row.plant_neck = 瓶颈工位：{v}
+ui.site.row.plant_neck_full = 瓶颈原因：一直在开工，开工率 {v}
+ui.site.row.plant_neck_input = 瓶颈原因：厂外送料跟不上，缺 {v}
+ui.site.row.plant_neck_output = 瓶颈原因：产物运不出去，堵着 {v}
+ui.site.row.plant_neck_waiters = 在等它产物的工序：{v} 道

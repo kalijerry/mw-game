@@ -1,0 +1,104 @@
+{
+  "base:cobble_maker:south": {
+    "faces": {
+      "all": "coal_block"
+    },
+    "feature": "factory",
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "iron_block"
+          },
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            16,
+            4,
+            16
+          ]
+        },
+        {
+          "faces": {
+            "all": "water"
+          },
+          "from": [
+            12,
+            4,
+            0
+          ],
+          "to": [
+            16,
+            14,
+            16
+          ]
+        },
+        {
+          "faces": {
+            "all": "lava"
+          },
+          "from": [
+            0,
+            4,
+            0
+          ],
+          "to": [
+            4,
+            14,
+            16
+          ]
+        },
+        {
+          "faces": {
+            "all": "coal_block"
+          },
+          "from": [
+            4,
+            4,
+            6
+          ],
+          "to": [
+            12,
+            10,
+            16
+          ]
+        },
+        {
+          "faces": {
+            "all": "iron_block"
+          },
+          "from": [
+            0,
+            14,
+            0
+          ],
+          "to": [
+            16,
+            16,
+            16
+          ]
+        },
+        {
+          "faces": {
+            "all": "iron_block"
+          },
+          "from": [
+            5,
+            4,
+            0
+          ],
+          "to": [
+            11,
+            8,
+            6
+          ]
+        }
+      ]
+    },
+    "render": "cutout"
+  }
+}

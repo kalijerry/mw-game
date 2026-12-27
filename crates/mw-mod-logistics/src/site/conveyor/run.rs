@@ -17,6 +17,8 @@ pub(super) struct RunSet {
     pub(super) cells: Cells,
     pub(super) stores: Stores,
     pub(super) moving: BTreeSet<BlockPos>,
+    /// 刷石机所在的格子：不靠传动，一直在转。
+    pub(super) makers: BTreeSet<BlockPos>,
     /// 矿井设备的位置和种类；不存档，跟着方块走。
     pub(super) gear: BTreeMap<BlockPos, usize>,
     /// 其中传动直接碰到、在转的那些。
@@ -30,6 +32,8 @@ pub(super) struct RunSet {
 impl RunSet {
     pub(super) fn power(&mut self, direct: &BTreeSet<BlockPos>) {
         self.moving = turned(&self.cells, direct);
+        // 在传动算完之后加进来，免得刷石机白白带着旁边的传送带转。
+        self.moving.extend(&self.makers);
         let gear = self.gear.keys().filter(|p| direct.contains(p));
         self.driven = gear.copied().collect();
     }

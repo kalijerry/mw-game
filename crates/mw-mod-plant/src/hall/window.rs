@@ -4,7 +4,7 @@
 //! 工艺库时，耗时用电照旧、出八分之七。
 
 use mw_machine::Recipe;
-use mw_plant_line::{GroupId, TICK_MS};
+use mw_plant_line::{DeviceKey, GroupId, TICK_MS};
 use mw_process_window::{Card, Goal, Settings, Trial, Window, UNTUNED};
 use mw_world::BlockPos;
 use mw_yield::Reading;
@@ -12,6 +12,9 @@ use mw_yield::Reading;
 use super::Hall;
 use crate::catalog::{Catalog, DeviceSpec};
 use crate::site::PlantSite;
+
+/// 换做另一份配方要停多久（暂定）。
+const CHANGEOVER_MS: u64 = 8_000;
 
 /// 卡和窗口按“设备型号#配方号”记。
 fn key(spec: &DeviceSpec) -> String {
@@ -51,6 +54,7 @@ impl Hall {
 
     /// 让每台机器落在该在的组里：接着工艺库又有卡的按卡跑。
     pub(super) fn assign(&mut self, catalog: &Catalog) {
+        let mut moved = Vec::new();
         for (&pos, &index) in &self.devices {
             let Some(spec) = catalog.devices.get(index) else {
                 continue;
@@ -64,6 +68,23 @@ impl Hall {
             match self.line.move_device(at, &spec.model, &recipe, 0) {
                 Ok(_) => drop(self.placed.insert(pos, recipe.id)),
                 Err(e) => eprintln!("厂内设备 {} 装不上：{e}", spec.model),
+            }
+            moved.push((at, index));
+        }
+        for (at, index) in moved {
+            if let Some(spec) = catalog.devices.get(index) {
+                self.add_alternates(at, spec);
+            }
+        }
+    }
+
+    /// 给能轮着做几份配方的设备装上其余配方。库里有卡换型快。
+    pub(super) fn add_alternates(&mut self, at: DeviceKey, spec: &DeviceSpec) {
+        for recipe in &spec.also {
+            let card = format!("{}#{}", spec.model, recipe.id);
+            let setup = self.cards.changeover_ms(&card, CHANGEOVER_MS);
+            if let Err(e) = self.line.add_alternate(at, &spec.model, recipe, setup) {
+                eprintln!("厂内设备 {} 装不上：{e}", spec.model);
             }
         }
     }

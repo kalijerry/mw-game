@@ -444,8 +444,8 @@
         "en": "Start up in order"
       },
       "desc": {
-        "zh": "控制室面板管周围 32 格内装了调节器的机器。右键一次停车、再一次开车，每两秒动一台：开车从离面板近的开始，停车从远的开始，所以摆放位置就是顺序。",
-        "en": "A control room panel runs every machine with a regulator within 32 blocks. Right click to stop, again to start, one every two seconds: startup goes near to far and shutdown far to near, so placement sets the order."
+        "zh": "控制室面板管周围 32 格内装了调节器的机器。右键打开面板看每条回路开着没、稳不稳；按停车或开车，每两秒动一台：开车从离面板近的开始，停车从远的开始，所以摆放位置就是顺序。",
+        "en": "A control room panel runs every machine with a regulator within 32 blocks. Open it to see each loop and whether it is steady, then stop or start in order, one every two seconds: startup goes near to far and shutdown far to near, so placement sets the order."
       },
       "pos": [
         6,

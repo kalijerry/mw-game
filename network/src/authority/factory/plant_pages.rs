@@ -17,9 +17,14 @@ impl FactoryHost {
     /// `at` 处厂房终端、厂内设备或港口调度台的页面，单独放着的设备说该放到哪；都不是为 `None`。
     pub(super) fn plant_page(&self, at: BlockPos) -> Option<SitePage> {
         let state = &self.state;
+        if let Some(view) = state.industry.control_room_view(at) {
+            let loops: Vec<_> = view.loops.iter().map(control_loop).collect();
+            return Some(mw_packs::control_room_page(view.stopped, &loops));
+        }
         if let Some(view) = state.plant_view(at) {
             let short = state.plant_short(&view);
-            let mut page = mw_packs::plant_page(&view, short, &state.plant_prints(at));
+            let neck = state.plant_neck_res(&view);
+            let mut page = mw_packs::plant_page(&view, short, neck, &state.plant_prints(at));
             if let Some(bench) = state.process_bench(at) {
                 mw_packs::add_bench(&mut page, &bench);
             }
@@ -191,5 +196,26 @@ impl FactoryHost {
         radius: i32,
     ) -> Vec<TetherMark> {
         self.state.tether_marks(center, radius)
+    }
+}
+
+/// 回路读数换成页面用的语言条目后缀。
+fn control_loop(l: &mw_factory_host::LoopReading) -> mw_packs::ControlLoop {
+    use mw_factory_host::{Effect, Process};
+    mw_packs::ControlLoop {
+        process: match l.process {
+            Process::Cooling => "cooling",
+            Process::Distilling => "distilling",
+            Process::Electrolysis => "electrolysis",
+            Process::Kiln => "kiln",
+        },
+        effect: match l.effect {
+            None => "untuned",
+            Some(Effect::Steady) => "steady",
+            Some(Effect::Plain) => "plain",
+            Some(Effect::Degraded) => "degraded",
+            Some(Effect::Tripped) => "tripped",
+        },
+        running: l.running,
     }
 }

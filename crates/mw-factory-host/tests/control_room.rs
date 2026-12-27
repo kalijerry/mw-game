@@ -35,13 +35,18 @@ fn one_click_stops_far_first_and_starts_near_first() {
     let mut r = rig();
     assert_eq!(running(&r), (true, true));
 
-    assert!(r.factory.industry.use_block(PANEL));
+    r.factory.press_site(PANEL, "control_room_stop").unwrap();
     r.run(50, 200);
     assert_eq!(running(&r), (true, false), "远的先停");
+    let view = r.factory.industry.control_room_view(PANEL).unwrap();
+    assert!(view.stopped);
+    let on: Vec<_> = view.loops.iter().map(|l| l.running).collect();
+    assert_eq!(on, [true, false], "读数按开车顺序排");
     r.run(50, 2_000);
     assert_eq!(running(&r), (false, false));
 
-    assert!(r.factory.industry.use_block(PANEL));
+    assert!(r.factory.press_site(PANEL, "control_room_stop").is_err());
+    r.factory.press_site(PANEL, "control_room_start").unwrap();
     r.run(50, 200);
     assert_eq!(running(&r), (true, false), "近的先开");
     r.run(50, 2_000);

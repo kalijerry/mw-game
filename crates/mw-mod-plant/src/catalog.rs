@@ -20,6 +20,8 @@ pub struct DeviceSpec {
     pub model: String,
     /// 配方；速度取第 0 档。
     pub recipe: Recipe,
+    /// 同一台设备还能轮着做的别的配方，换做时要花换型时间。编号不能和 `recipe` 重复。
+    pub also: Vec<Recipe>,
     /// 首个产出是否按开工时的洁净度定片数。
     pub graded: bool,
     /// 检测工位的精度档位。未安装量具的工序只看洁净度。
@@ -31,6 +33,13 @@ pub struct DeviceSpec {
     pub scrap: Option<ItemId>,
     /// 旁边要挨着哪些配套组件才开工；空着表示这一块就是整台。
     pub modules: Vec<Module>,
+}
+
+impl DeviceSpec {
+    /// 这台设备做的全部配方，主配方在前。
+    pub fn recipes(&self) -> impl Iterator<Item = &Recipe> {
+        std::iter::once(&self.recipe).chain(&self.also)
+    }
 }
 
 /// 一个方块在厂房里的作用。

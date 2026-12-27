@@ -5,6 +5,15 @@
     {"key":"crush_w_forged","station":"crusher","min_tier":5,"items":[["w_forged",1]],"inputs":[],"outputs":[],"item_outputs":[["powder_tungsten",2]],"time_ms":4000,"energy":480},
     {"key":"forge_w_die","station":"press","min_tier":5,"items":[["ingot_tungsten",4]],"inputs":[],"outputs":[],"item_outputs":[["die_forged",1]],"time_ms":12000,"energy":1440},
     {"key":"anneal_w_die","station":"annealing_furnace","items":[["die_forged",1]],"inputs":[["nitrogen",500]],"outputs":[],"item_outputs":[["die_tungsten",1]],"time_ms":24000,"energy":960},
-    {"key":"extrude_w_rod","station":"press","min_tier":5,"items":[["die_tungsten",1],["ingot_tungsten",24]],"inputs":[],"outputs":[],"item_outputs":[["rod_tungsten",60]],"time_ms":48000,"energy":5760}
+    {"key":"extrude_w_rod","station":"press","min_tier":5,"items":[["die_tungsten",1],["ingot_tungsten",24]],"inputs":[],"outputs":[],"item_outputs":[["rod_tungsten",60]],"time_ms":48000,"energy":5760},
+    {"key":"fit_casing_t6","station":"component_line_controller_t6","items":[["casing_blank_t6",4],["plate_tungsten",8]],"inputs":[],"outputs":[],"item_outputs":[["casing_t6",4]],"time_ms":24000,"energy":960,"steady":true},
+    {"key":"drift_casing_t6","station":"component_line_controller_t6","items":[["casing_blank_t6",4],["plate_tungsten",8]],"inputs":[],"outputs":[],"item_outputs":[["casing_off_t6",4]],"time_ms":24000,"energy":960,"steady":false},
+    {"key":"fit_drive_t6","station":"component_line_controller_t6","items":[["drive_t5",4],["actuator_t5",4],["gear_tungsten",8],["rod_tungsten",4],["tube_tungsten",4]],"inputs":[],"outputs":[],"item_outputs":[["drive_t6",4]],"time_ms":24000,"energy":960,"steady":true},
+    {"key":"drift_drive_t6","station":"component_line_controller_t6","items":[["drive_t5",4],["actuator_t5",4],["gear_tungsten",8],["rod_tungsten",4],["tube_tungsten",4]],"inputs":[],"outputs":[],"item_outputs":[["drive_off_t6",4]],"time_ms":24000,"energy":960,"steady":false},
+    {"key":"fit_actuator_t6","station":"component_line_controller_t6","items":[["actuator_t5",4],["rod_tungsten",8],["gear_tungsten",4]],"inputs":[],"outputs":[],"item_outputs":[["actuator_t6",4]],"time_ms":24000,"energy":960,"steady":true},
+    {"key":"drift_actuator_t6","station":"component_line_controller_t6","items":[["actuator_t5",4],["rod_tungsten",8],["gear_tungsten",4]],"inputs":[],"outputs":[],"item_outputs":[["actuator_off_t6",4]],"time_ms":24000,"energy":960,"steady":false},
+    {"key":"strip_casing_off_t6","station":"assembler","min_tier":5,"items":[["casing_off_t6",1]],"inputs":[],"outputs":[],"item_outputs":[["casing_t5",1],["powder_tungsten",4]],"time_ms":8000,"energy":320},
+    {"key":"strip_drive_off_t6","station":"assembler","min_tier":5,"items":[["drive_off_t6",1]],"inputs":[],"outputs":[],"item_outputs":[["drive_t5",1],["powder_tungsten",1]],"time_ms":8000,"energy":320},
+    {"key":"strip_actuator_off_t6","station":"assembler","min_tier":5,"items":[["actuator_off_t6",1]],"inputs":[],"outputs":[],"item_outputs":[["actuator_t5",1],["powder_tungsten",1]],"time_ms":8000,"energy":320}
   ]
 }

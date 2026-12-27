@@ -10,6 +10,7 @@
 
 mod aisle;
 mod bench;
+mod bottleneck;
 mod catalog;
 mod crew;
 pub mod exclusion;
@@ -32,6 +33,7 @@ mod view;
 mod zone;
 
 pub use bench::{BenchOp, BenchView};
+pub use bottleneck::{Bottleneck, Cause, WINDOW_TICKS};
 pub use catalog::{Catalog, DeviceSpec, Part};
 pub use crew::Crew;
 pub use factory::PlantFactory;

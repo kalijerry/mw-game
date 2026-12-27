@@ -1,6 +1,7 @@
-//! 六档控制板和驱动件只能在六档以上的组件线上总装。
+//! 六档控制板只能在组件线上总装；机壳、驱动件、执行件只在六档组件线上恒温总装。
 
-const PIECES: [&str; 2] = ["control_board_t6", "drive_t6"];
+const PIECES: [&str; 1] = ["control_board_t6"];
+const FITTED: [&str; 3] = ["casing_t6", "drive_t6", "actuator_t6"];
 
 #[test]
 fn tier_six_boards_and_drives_only_come_off_the_line() {
@@ -21,6 +22,21 @@ fn tier_six_boards_and_drives_only_come_off_the_line() {
     let poured = (book.fluids().iter()).flat_map(|r| r.items_out.iter());
     for (k, _) in poured {
         assert!(!PIECES.contains(&k.as_str()), "{k} 还能在化工表里做");
+    }
+}
+
+#[test]
+fn fitted_parts_need_a_steady_room_on_the_line() {
+    let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
+    let book = mw_content::station_book().unwrap();
+    for piece in FITTED {
+        let id = items.id(piece).unwrap();
+        assert!(recipes.makers(id).is_empty(), "{piece} 不该再有物品配方");
+        let makers: Vec<_> = (book.fluids().iter())
+            .filter(|r| r.items_out.iter().any(|(k, _)| k == piece))
+            .collect();
+        assert_eq!(makers.len(), 1, "{piece} 只该有一条做法");
+        assert_eq!(makers[0].station, "component_line_controller_t6");
     }
 }
 

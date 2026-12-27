@@ -53,18 +53,15 @@ impl Machine {
         mw_tolerance::overhead_ms(layout, changed)
     }
 
-    /// 给机器设要拉开距离的配方。
-    pub fn with_standoff(
-        mut self,
-        recipes: std::sync::Arc<std::collections::BTreeSet<u32>>,
-    ) -> Self {
+    /// 给机器设挑环境的配方。
+    pub fn with_standoff(mut self, recipes: std::sync::Arc<crate::Standoff>) -> Self {
         self.standoff = recipes;
         self
     }
 
     /// 有没有要拉开距离的配方。
     pub fn has_standoff(&self) -> bool {
-        !self.standoff.is_empty()
+        !self.standoff.crowd.is_empty()
     }
 
     /// 隔离区是否挤着别的机器，由宿主按摆法设定；只拦之后开工的批次。
@@ -75,6 +72,30 @@ impl Machine {
     /// 见 [`Machine::set_crowded`]。
     pub fn crowded(&self) -> bool {
         self.crowded
+    }
+
+    /// 有没有看冷热的配方。
+    pub fn has_climate(&self) -> bool {
+        !self.standoff.steady.is_empty() || !self.standoff.drift.is_empty()
+    }
+
+    /// 附近是否有热源，由宿主按摆法设定；只影响之后开工的批次。
+    pub fn set_unsteady(&mut self, unsteady: bool) {
+        self.unsteady = unsteady;
+    }
+
+    /// 见 [`Machine::set_unsteady`]。
+    pub fn unsteady(&self) -> bool {
+        self.unsteady
+    }
+
+    /// 这条配方在现在的冷热下能不能做：恒温做法怕热源，降级做法只在有热源时走。
+    pub fn suits_climate(&self, recipe: u32) -> bool {
+        let barred = match self.unsteady {
+            true => &self.standoff.steady,
+            false => &self.standoff.drift,
+        };
+        !barred.contains(&recipe)
     }
 
     /// 给机器设能借邻炉热量的配方。
