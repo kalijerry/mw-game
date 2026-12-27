@@ -6,3 +6,7 @@ powder_gallium | dust pearl
 nickel_matte | lump slate
 sized_iron|sized_copper|sized_tin|sized_zinc|sized_lead | lump ~slate
 roasted_copper|roasted_lead|roasted_zinc|roasted_nickel|granulated_slag | dust ~slate
+reagent_activator | dust water
+reagent_depressant | dust pearl
+anode_nickel|anode_lead | plate slate
+lead_slime | dust violet

@@ -31,6 +31,8 @@ fn fluid_color(key: &str) -> Color {
         "dichloroethane" => 0xb8c48a,
         "vinyl_chloride" => 0xa8d0b8,
         "converter_gas" => 0xc8a838,
+        "zinc_sulfate" => 0xb8d0d8,
+        "zinc_sulfate" => 0xb8d0d8,
         "shifted_gas" => 0x8fa0b0,
         _ => 0x3aa89a,
     })

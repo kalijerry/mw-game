@@ -172,3 +172,24 @@ fn chlorine_ends_up_in_plastic_and_half_comes_back_as_hydrogen_chloride() {
     let cast = takes("vinyl_chloride").unwrap();
     assert!(cast.items_out.iter().any(|(k, _)| k == "plate_plastic"));
 }
+
+/// 锌焙砂酸浸再电积比直接熔炼多一锭，酸回八成；镍阳极电解另得铂族线要的阳极泥。
+#[test]
+fn electrowinning_and_refining_close_their_loops() {
+    let book = mw_content::station_book().unwrap();
+    let making = |key: &str| {
+        (book.fluids().iter())
+            .find(|r| r.items_out.iter().any(|(k, _)| k == key))
+            .unwrap()
+    };
+    let win = (book.fluids().iter())
+        .find(|r| r.fluids_in.iter().any(|(f, _)| f == "zinc_sulfate"))
+        .unwrap();
+    assert_eq!(win.station, "electrolyzer_t3");
+    assert_eq!(win.items_out, [("ingot_zinc".to_owned(), 6)]);
+    assert_eq!(win.fluids_out, [("sulfuric_acid".to_owned(), 800)]);
+    assert!(making("lead_slime")
+        .items_out
+        .contains(&("ingot_lead".to_owned(), 10)));
+    assert_eq!(making("powder_gold").station, "chem_controller");
+}

@@ -12,6 +12,7 @@ const FILES: &[&str] = &[
     include_str!("../data/air_chem.json"),
     include_str!("../data/polymer_chem.json"),
     include_str!("../data/roast_chem.json"),
+    include_str!("../data/hydromet_chem.json"),
 ];
 
 #[derive(Deserialize)]

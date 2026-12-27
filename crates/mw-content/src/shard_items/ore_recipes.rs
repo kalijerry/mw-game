@@ -10,6 +10,7 @@
 //! 给出，装配机器时并入机器配方。编号带 `shardm_ore_` 前缀。
 
 mod route;
+pub(crate) use route::selective_item_rows;
 pub use route::{ore_route_byproducts, ore_route_recipes};
 
 use serde_json::{json, Value};
