@@ -8,6 +8,7 @@ mw-decay
 mw-endgame
 mw-filter
 mw-gridstore
+mw-isotope
 mw-items
 mw-logistics
 mw-machine
