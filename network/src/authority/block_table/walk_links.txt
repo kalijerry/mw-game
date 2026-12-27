@@ -1327,8 +1327,8 @@ link	base:nano_etch_t6	3ff
 link	base:nano_spinner_t6	3ff
 link	base:nano_wash_long_t6	3ff
 link	base:nano_wash_short_t6	3ff
-link	base:nitrogen_liquefier_t6	c00003ff
 link	base:nickel_bath	c00003ff
+link	base:nitrogen_liquefier_t6	c00003ff
 link	base:node_core	c00003ff
 link	base:notice_board	3ff
 link	base:nursery_t2	c00003ff
@@ -2235,5 +2235,5 @@ link	base:yellowroom_ceiling	c00003ff
 link	base:yellowroom_floor	c00003ff
 link	base:yellowroom_wall	c00003ff
 link	base:yellowroom_window	800003ff
-link	base:zone_breaker	c00003ff
 link	base:zinc_bath	c00003ff
+link	base:zone_breaker	c00003ff
