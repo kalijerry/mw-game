@@ -34,7 +34,17 @@ pub(super) struct Panel {
 }
 
 impl Panel {
-    pub(super) fn check(&mut self, items: &ItemRegistry) -> &Result<usize, String> {
+    pub(super) fn check(&mut self, items: &ItemRegistry) -> Result<usize, String> {
+        // 超长粘贴保留在编辑框内，避免复制整份草稿或复用上次的预览。
+        if self.text.len() > MAX_SOURCE {
+            let over = self.text.len() - MAX_SOURCE;
+            self.checked = None;
+            self.preview.clear();
+            return Err(tr_args(
+                "ui.script.over_limit",
+                &[("over", &over.to_string())],
+            ));
+        }
         if self.checked.as_ref().is_none_or(|c| c.0 != self.text) {
             let rule = format!("{SCRIPT_PREFIX}{}", self.text);
             let result = match select_rule(items, &rule) {
@@ -50,7 +60,7 @@ impl Panel {
             };
             self.checked = Some((self.text.clone(), result));
         }
-        &self.checked.as_ref().expect("刚写入").1
+        self.checked.as_ref().expect("刚写入").1.clone()
     }
 
     /// 返回当前脚本首批匹配的物品列表（需在 `check` 后调用）。
@@ -63,7 +73,7 @@ impl Panel {
         let Some((_, exit)) = self.target else {
             return false;
         };
-        if self.text.len() > MAX_SOURCE || self.check(items).is_err() {
+        if self.check(items).is_err() {
             return false;
         }
         self.out = Some(rule_item(exit, &format!("{SCRIPT_PREFIX}{}", self.text)));

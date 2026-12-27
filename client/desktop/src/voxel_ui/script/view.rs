@@ -41,7 +41,7 @@ impl Panel {
     }
 
     /// 返回是否该关窗。
-    fn draw_body(
+    pub(super) fn draw_body(
         &mut self,
         ui: &mut egui::Ui,
         items: &ItemRegistry,
@@ -57,12 +57,32 @@ impl Panel {
                     ui.add(
                         egui::TextEdit::multiline(&mut self.text)
                             .code_editor()
-                            .char_limit(MAX_SOURCE)
+                            .id(egui::Id::new("filter_script_source"))
                             .desired_rows(13)
                             .desired_width(f32::INFINITY),
                     );
                 });
         });
+        let used = self.text.len();
+        let usage = tr_args(
+            "ui.script.bytes",
+            &[
+                ("used", &used.to_string()),
+                ("limit", &MAX_SOURCE.to_string()),
+            ],
+        );
+        let meter = if used > MAX_SOURCE {
+            usage
+        } else {
+            tr_args(
+                "ui.script.remaining",
+                &[
+                    ("usage", &usage),
+                    ("left", &(MAX_SOURCE - used).to_string()),
+                ],
+            )
+        };
+        ui.add(egui::Label::new(meter).wrap());
         ui.label(
             egui::RichText::new(tr("ui.script.help"))
                 .size(11.5)
@@ -72,7 +92,7 @@ impl Panel {
         ui.add_space(4.0);
         let (ok, status_text) = match self.check(items) {
             Ok(n) => (true, tr_args("ui.script.passes", &[("n", &n.to_string())])),
-            Err(e) => (false, e.clone()),
+            Err(e) => (false, e),
         };
         let sem = if ok {
             tokens.func_logistics
@@ -129,8 +149,12 @@ impl Panel {
 
         ui.add_space(6.0);
         let mut done = false;
-        ui.horizontal(|ui| {
-            let save = console_button(ui, &tr("ui.script.save"), tokens, classic, BtnTone::Primary);
+        ui.horizontal_wrapped(|ui| {
+            let save = ui
+                .add_enabled_ui(ok, |ui| {
+                    console_button(ui, &tr("ui.script.save"), tokens, classic, BtnTone::Primary)
+                })
+                .inner;
             crate::sfx::push_egui_sound(sounds, &save, mw_ui::UiSound::Click);
             if save.clicked() {
                 done = self.save(items);
