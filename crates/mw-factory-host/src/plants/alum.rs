@@ -34,7 +34,8 @@ pub(super) const PLANT: Plant = Plant {
             modules: &[Module::Control, Module::Power, Module::Loader],
             inputs: &[("ore_bauxite", 8), ("lye", 1)],
             fluids_in: &[("water", 400)],
-            outputs: &[("alum_liquor", 8)],
+            // 赤泥是溶出渣，装配机拿去提镓或制砖。
+            outputs: &[("alum_liquor", 8), ("red_mud", 2)],
             ms: 4_000,
             power: 80,
             ..STEP

@@ -12,35 +12,35 @@
     {
       "name": "野蜂与品系",
       "chain": "找野巢 → 分析 → 配种 → 固定性状",
-      "quests": {"step": 26, "process": 16, "line": 5, "plant": 0},
+      "quests": {"step": 25, "process": 15, "line": 5, "plant": 0},
       "state": "补齐",
       "issue": 4872
     },
     {
       "name": "矿物蜂与资源循环",
       "chain": "矿蜂 → 含矿蜂巢 → 离心 → 可再生的稀缺料",
-      "quests": {"step": 18, "process": 18, "line": 8, "plant": 0},
+      "quests": {"step": 14, "process": 14, "line": 7, "plant": 0},
       "state": "补齐",
       "issue": 4872
     },
     {
       "name": "工业蜂场",
       "chain": "大蜂箱 → 温湿模块 → 批量离心 → 接库网",
-      "quests": {"step": 12, "process": 14, "line": 8, "plant": 1},
+      "quests": {"step": 8, "process": 9, "line": 6, "plant": 1},
       "state": "能做出",
       "issue": 4872
     },
     {
       "name": "采样测序与改造",
       "chain": "采样 → 测序 → 模板 → 定向改品系",
-      "quests": {"step": 12, "process": 14, "line": 6, "plant": 1},
+      "quests": {"step": 10, "process": 12, "line": 5, "plant": 1},
       "state": "部分",
       "issue": 4872
     },
     {
       "name": "培养与菌种",
       "chain": "培养基 → 菌种 → 浸矿、发酵、固氮",
-      "quests": {"step": 12, "process": 13, "line": 6, "plant": 0},
+      "quests": {"step": 7, "process": 7, "line": 3, "plant": 0},
       "state": "能做出",
       "issue": 4872
     }

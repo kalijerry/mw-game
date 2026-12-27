@@ -7,6 +7,7 @@
 mod buttons;
 mod detail;
 mod draw;
+mod editor;
 mod events;
 mod geom;
 mod graph;
@@ -16,7 +17,7 @@ mod text;
 pub(crate) mod tracker;
 
 use mw_items::ItemId;
-use mw_quest::{Book, Progress, Snapshot};
+use mw_quest::{Book, Layer, Progress, Snapshot};
 
 use crate::draw::Rect;
 use crate::ui_audio::UiSound;
@@ -59,11 +60,15 @@ struct Drag {
     from: (f32, f32),
     pan: (f32, f32),
     moved: bool,
+    /// 编辑时按在节点上，拖的是节点。
+    node: Option<usize>,
 }
 
 /// 任务书的全部界面状态。
 #[derive(Debug)]
 pub struct QuestScreen {
+    /// 手里这本书，编辑时先改它。
+    layer: Layer,
     model: Model,
     marks: Marks,
     progress: Progress,
@@ -82,6 +87,7 @@ pub struct QuestScreen {
     /// 配方页是从任务书点开的，关掉后回来。
     pub(crate) returning: bool,
     editable: bool,
+    editor: editor::Editor,
     sounds: Vec<UiSound>,
 }
 
@@ -91,6 +97,7 @@ impl QuestScreen {
         let model = Model::new(&Book::build([layer]).0);
         let marks = Marks::new(&model, &snapshot.progress, snapshot.player);
         let mut screen = Self {
+            layer: layer.clone(),
             model,
             marks,
             progress: snapshot.progress.clone(),
@@ -105,7 +112,8 @@ impl QuestScreen {
             search: Default::default(),
             lookup: None,
             returning: false,
-            editable: false,
+            editable: snapshot.can_edit,
+            editor: Default::default(),
             sounds: Vec::new(),
         };
         screen.show_chapter(0);
@@ -114,15 +122,10 @@ impl QuestScreen {
 
     /// 换上新快照，返回这次新完成的任务标题。
     fn update(&mut self, snapshot: &Snapshot) -> Vec<String> {
-        let keep = self.view.selected.map(|i| self.model.quests[i].id.clone());
-        let chapter = self
-            .model
-            .chapters
-            .get(self.view.chapter)
-            .map(|c| c.id.clone());
         if let Some(layer) = &snapshot.book {
-            self.model = Model::new(&Book::build([layer]).0);
-            self.search.invalidate();
+            self.replace_book(layer.clone(), &Book::build([layer]).0);
+            self.drag = None;
+            self.editor.moving = None;
         }
         let same_player = self.player == snapshot.player;
         let done: Vec<String> = self
@@ -137,13 +140,41 @@ impl QuestScreen {
         self.progress = snapshot.progress.clone();
         self.player = snapshot.player;
         self.revision = snapshot.revision;
-        self.marks = Marks::new(&self.model, &self.progress, self.player);
+        self.editable = snapshot.can_edit;
+        if !self.editable {
+            self.editor = Default::default();
+        }
+        self.refresh_marks();
+        done
+    }
+
+    /// 换一本书，尽量留在原来的章节和任务上。
+    fn replace_book(&mut self, layer: Layer, book: &Book) {
+        let keep = self.view.selected.map(|i| self.model.quests[i].id.clone());
+        let chapter = self
+            .model
+            .chapters
+            .get(self.view.chapter)
+            .map(|c| c.id.clone());
+        self.layer = layer;
+        self.model = Model::new(book);
+        self.search.invalidate();
         self.view.selected = keep.and_then(|id| self.model.index(&id));
         self.view.chapter = chapter
             .and_then(|id| self.model.chapters.iter().position(|c| c.id == id))
             .unwrap_or(0);
-        self.drag = None;
-        done
+        self.refresh_marks();
+    }
+
+    fn refresh_marks(&mut self) {
+        self.marks = Marks::new(&self.model, &self.progress, self.player);
+        if self.editor.on {
+            // 编辑时隐藏任务也要看得见。
+            self.marks
+                .quests
+                .iter_mut()
+                .for_each(|m| m.concealed = false);
+        }
     }
 
     /// 书的版本，宿主据此决定快照要不要带整本书。
@@ -153,7 +184,7 @@ impl QuestScreen {
 
     /// 搜索框是否在收字。
     pub fn typing(&self) -> bool {
-        self.search.focused
+        self.search.focused || self.editor.field.is_some() || self.editor.picker.is_some()
     }
 
     /// 正在看的任务标识。
@@ -226,6 +257,9 @@ impl QuestScreen {
 
     fn select(&mut self, quest: usize) {
         if self.view.selected != Some(quest) {
+            self.editor.field = None;
+            self.editor.confirm = None;
+            self.editor.linking = false;
             self.view.selected = Some(quest);
             self.view.picks.clear();
             self.view.detail_scroll = 0.0;

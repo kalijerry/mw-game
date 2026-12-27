@@ -1,17 +1,18 @@
 {
   "name": "化工材料",
   "kind": "支线",
-  "written": 0,
+  "written": 18,
   "measured": "未测",
   "gaps": [
     "真正的化学转化只有约 30 条",
+    "酸碱盐和合成氨两块只写出 18 个任务（排了 76 个）：任务认不了流体产出，写满只能换材料凑数",
     "残油、沥青、废液没有去处"
   ],
   "blocks": [
     {
       "name": "酸碱盐",
       "chain": "盐水电解 → 氯、氢、烧碱；硫 → 二氧化硫 → 接触 → 硫酸",
-      "quests": {"step": 10, "process": 20, "line": 12, "plant": 2},
+      "quests": {"step": 11, "process": 22, "line": 14, "plant": 2},
       "state": "能做出",
       "issue": 4863
     },
@@ -46,14 +47,14 @@
     {
       "name": "焦油与生物质",
       "chain": "焦油 → 分馏 → 苯、萘、酚；秸秆 → 发酵 → 醇和沼气",
-      "quests": {"step": 5, "process": 10, "line": 7, "plant": 1},
+      "quests": {"step": 6, "process": 12, "line": 9, "plant": 1},
       "state": "没有",
       "issue": 4865
     },
     {
       "name": "残油、沥青和废液",
       "chain": "减压 → 焦化或铺路；废酸再生；废水分级回用",
-      "quests": {"step": 5, "process": 8, "line": 8, "plant": 2},
+      "quests": {"step": 7, "process": 12, "line": 12, "plant": 2},
       "state": "没有",
       "issue": 4865
     }
