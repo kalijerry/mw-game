@@ -28,15 +28,15 @@ jobs:
       matrix:
         workspace: [root, client, network]
         step: [lint, test]
-    # 哪些任务上自建机器只在这里定，只有 PR 上的首次运行会上：客户端两项派给仓库变量 CI_TEMP_RUNNER 填的临时机器
-    # （如 wsl-tmp，runner 只留软件渲染一个显卡驱动，否则客户端测试会段错误），根工作区 lint 派给标签 mw-game 的常驻机器。
-    # 其余和合并队列全用托管机器：它们几秒就开跑，自建机器派多了反而要排队。变量填 off 全部用托管机器。
+    # 哪些任务上自建机器只在这里定，只有 PR 上的首次运行会上：客户端单元测试派给仓库变量 CI_TEMP_RUNNER 填的临时机器
+    # （如 wsl-tmp，runner 只留软件渲染一个显卡驱动，否则会段错误；托管机器上这一项要五分多钟），根工作区 lint
+    # 派给标签 mw-game 的常驻机器。其余和合并队列全用托管机器：它们几秒就开跑，自建机器派多了反而要排队。变量填 off 全部用托管机器。
     # 重跑一次（run_attempt 大于 1）回到托管机器，掉线或排得太久时由 runner-fallback.yml 自动重跑。
     # 复刻仓库来的 PR 不上自建机器。任务名不随机器变，必过项不受影响。
     runs-on: >-
       ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && vars.CI_TEMP_RUNNER != 'off'
       && github.event.pull_request.head.repo.full_name == github.repository
-      && ((matrix.workspace == 'client' && vars.CI_TEMP_RUNNER) || (matrix.step == 'lint' && matrix.workspace == 'root' && 'mw-game')) || 'ubuntu-24.04' }}
+      && ((matrix.workspace == 'client' && matrix.step == 'test' && vars.CI_TEMP_RUNNER) || (matrix.step == 'lint' && matrix.workspace == 'root' && 'mw-game')) || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

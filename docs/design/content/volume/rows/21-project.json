@@ -111,6 +111,20 @@
       "quests": {"step": 4, "process": 4, "line": 9, "plant": 1},
       "state": "没有",
       "issue": 5271
+    },
+    {
+      "name": "超限件与路线",
+      "chain": "称重量尺 → 选车 → 查弯道、净空和桥面承重 → 通行",
+      "quests": {"step": 3, "process": 6, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5370
+    },
+    {
+      "name": "吊装与预拼",
+      "chain": "起重机选型 → 平衡吊 → 现场预拼 → 就位",
+      "quests": {"step": 2, "process": 5, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5370
     }
   ]
 }
