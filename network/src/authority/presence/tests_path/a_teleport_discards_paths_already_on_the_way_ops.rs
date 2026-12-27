@@ -110,3 +110,26 @@ fn standing_still_while_buried_is_not_pulled_back() -> Result<()> {
     assert_eq!(rig.send(steps, false).turn, 1);
     Ok(())
 }
+
+#[test]
+fn a_block_placed_against_a_backing_player_lets_them_walk_away() -> Result<()> {
+    // 边退边放：方块到了服务端时，记着的人还压着它两分米。
+    let mut rig = rig(&[[1, 1, 1]])?;
+    rig.st.presence.0.get_mut(&ME).unwrap().pose.feet = [2.1, 1., 1.5];
+    rig.wait(1000);
+    // 第一步还压着，第二步才出来。
+    let steps = rig.steps(&[[2.17, 1., 1.5], [2.4, 1., 1.5]]);
+    let seen = rig.send(steps, false);
+    assert_eq!((seen.turn, seen.pose.feet), (0, [2.4, 1., 1.5]));
+    Ok(())
+}
+
+#[test]
+fn a_player_pressed_into_a_block_cannot_walk_further_in() -> Result<()> {
+    let mut rig = rig(&[[1, 1, 1]])?;
+    rig.st.presence.0.get_mut(&ME).unwrap().pose.feet = [2.1, 1., 1.5];
+    rig.wait(1000);
+    let steps = rig.steps(&[[1.9, 1., 1.5]]);
+    assert_eq!(rig.send(steps, false).turn, 1);
+    Ok(())
+}
