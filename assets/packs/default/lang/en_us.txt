@@ -3006,6 +3006,7 @@ desk.vui.structure.haul = Send drones to build
 desk.vui.structure.no_depot = No work depot within 8 blocks of the controller
 desk.vui.structure.haul_missing = Paused, missing {list}. Add it to the depot, nearby chests or the vault network
 play.build.corner = Corner marked
+play.measure.result = {x} × {y} × {z} blocks (east-west, up, north-south), volume {volume}, straight line {line}
 play.build.cleared = Selection and blueprint cleared
 play.build.turned = Blueprint turned
 play.build.materials = One copy takes: {list}

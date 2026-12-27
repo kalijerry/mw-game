@@ -132,6 +132,7 @@ pub mod magic_hud;
 #[cfg(test)]
 mod magic_hud_tests;
 pub mod mainline_hud;
+mod measure;
 #[cfg(feature = "factory")]
 pub mod megabuild;
 mod models;
