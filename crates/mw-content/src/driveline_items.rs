@@ -13,7 +13,11 @@ const fn frame(casing: u32, drive: u32, plate: u32) -> [(&'static str, u32); 3] 
 
 /// 编号、名字和配料。
 const MACHINES: [Entry; 8] = [
-    ("plant_terminal_driveline", "传动总装厂终端", &frame(1, 1, 16)),
+    (
+        "plant_terminal_driveline",
+        "传动总装厂终端",
+        &frame(1, 1, 16),
+    ),
     ("dl_billet_furnace_t4", "连续加热炉", &frame(2, 1, 32)),
     ("dl_forge_press_t4", "模锻压力线", &frame(4, 4, 64)),
     ("dl_temper_line_t4", "调质生产线", &frame(2, 2, 32)),
