@@ -1995,6 +1995,119 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:x_wild_lines",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "再开几条品系",
+    "en": "More lines"
+   },
+   "desc": {
+    "zh": "林荫、蜂胶蜂巢出蜂胶，花蜜蜂巢出蜂蜜，绒羽蜂巢出羽毛，胶黏蜂巢出胶水。",
+    "en": "Shade and resin combs give propolis, nectar combs honey, downy combs feathers, gluey combs glue."
+   },
+   "pos": [
+    2,
+    15
+   ],
+   "requires": [
+    "light:x_flax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "comb_shade",
+      "comb_nectar",
+      "comb_downy",
+      "comb_gluey",
+      "comb_resinous"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:x_propolis",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "蜂胶和蜂纸",
+    "en": "Propolis and paper"
+   },
+   "desc": {
+    "zh": "蜂胶从林荫或蜂胶蜂巢离心出来，纸从纸浆蜂巢离心出来。",
+    "en": "Spin shade or resin combs for propolis, and pulp combs for paper."
+   },
+   "pos": [
+    3,
+    15
+   ],
+   "requires": [
+    "light:x_wild_lines"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:propolis",
+     "count": 16
+    },
+    {
+     "type": "signal",
+     "key": "made:paper",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:x_rare_fines",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "金蜂细矿",
+    "en": "Gold from bees"
+   },
+   "desc": {
+    "zh": "金粉蜂巢过离心机出金碎粉，蜂替你攒后期金属。",
+    "en": "Spin gold combs into gold fines and let the bees gather late game metal."
+   },
+   "pos": [
+    6,
+    8
+   ],
+   "requires": [
+    "light:x_metals_in"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:fines_gold",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "comb_wax",
+     "count": 16
+    }
+   ],
+   "optional": true
   }
  ]
 }
