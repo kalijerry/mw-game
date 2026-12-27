@@ -94,7 +94,7 @@ display_panel_fine | plaque teal
 rocket_tank | ingot pearl
 rocket_tank_printed | ingot slate
 rocket_engine_raw | lump bronze
-rocket_engine|nickel_matte|red_mud | lump copper
+rocket_engine|red_mud | lump copper
 rocket_stage | ingot glass
 rocket_booster | ingot snow
 rocket_booster_used|drill_bit_heavy | ingot bronze

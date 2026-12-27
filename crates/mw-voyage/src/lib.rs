@@ -18,6 +18,8 @@ pub mod capsule;
 pub mod far;
 pub mod freight;
 pub mod manifest;
+pub mod protect;
+pub mod reef;
 mod ships;
 mod skin;
 pub mod station;

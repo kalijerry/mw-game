@@ -1,7 +1,7 @@
 name: 滚动测试版
 # 每天一次（UTC 02:00），检查运行内容、依赖和随包文件是否变化。
-# 各平台的客户端、服务端、调试器分开同时编译（macOS 只出 Apple 芯片版），外部依赖的编译结果跨运行缓存，再按平台打包。
-# 产物先传草稿，三平台包和百科都成功才替换公开的 nightly，否则保留上一版。
+# 各平台的客户端、服务端、调试器分开同时编译，外部依赖的编译结果跨运行缓存，再按平台打包。
+# 产物先传草稿，Windows、Linux 包和百科都成功才替换公开的 nightly，macOS 包由 nightly-macos.yml 事后补传。
 # 行号符号另存到 symbols 发布页（玩家的包不变大）。
 # 两轮可以同时跑：只有发布一步排队，旧提交不会盖掉新提交。
 # 在主干以外的分支手动运行只编译打包，产物挂在运行页面，不动任何发布。
@@ -124,9 +124,6 @@ jobs:
           - { id: windows-x64-inspector, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: inspector, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
           - { id: linux-x64-server, os: ubuntu-24.04, parts: server mcp relay }
           - { id: linux-x64-inspector, os: ubuntu-24.04, parts: inspector }
-          - { id: macos-arm64-client, os: macos-15, parts: client }
-          - { id: macos-arm64-server, os: macos-15, parts: server mcp relay }
-          - { id: macos-arm64-inspector, os: macos-15, parts: inspector }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env: { MW_BUILD: "${{ needs.prepare.outputs.stamp }}" }
@@ -151,7 +148,6 @@ jobs:
         include:
           - { os: windows-2025, name: mw-nightly-windows-x64, bins: windows-x64 }
           - { os: ubuntu-24.04, name: mw-nightly-linux-x64, bins: linux-x64 }
-          - { os: macos-15, name: mw-nightly-macos-arm64, bins: macos-arm64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     permissions:
