@@ -36,12 +36,12 @@ fn chunk(names: &NameTable, hole: bool) -> Chunk {
         put(3, 3, 3, "base:air");
     }
     put(2, 0, 2, CONSOLE);
-    let outside = outpost::blocks().filter(|b| *b != CONSOLE && *b != "outpost_solar");
+    let outside = outpost::blocks().filter(|b| *b != CONSOLE && *b != outpost::SOLAR);
     for (z, block) in (0..).zip(outside) {
         put(7, 1, z, block);
     }
     for z in 0..4 {
-        put(8, 1, z, "outpost_solar");
+        put(8, 1, z, outpost::SOLAR);
     }
     chunk
 }

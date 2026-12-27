@@ -18,20 +18,20 @@ const ROOM: Limits = Limits {
 };
 
 /// 前哨控制台；账记在它上面。
-pub const CONSOLE: &str = "outpost_console";
+pub const CONSOLE: &str = "base:outpost_console";
 /// 日照板：每块供 [`SOLAR_POWER`] 电。
-pub const SOLAR: &str = "outpost_solar";
+pub const SOLAR: &str = "base:outpost_solar";
 /// 一块日照板供的电。
 pub const SOLAR_POWER: u64 = 32;
 /// 设备方块和它对应的设备。
 pub const DEVICES: [(&str, Device); 7] = [
-    ("outpost_thermal", Device::Thermal),
-    ("outpost_scrubber", Device::Scrubber),
-    ("outpost_electrolyzer", Device::Electrolyzer),
-    ("outpost_recycler", Device::Recycler),
-    ("outpost_grow_bay", Device::GrowBay),
-    ("outpost_brine_dryer", Device::BrineDryer),
-    ("outpost_ice_melter", Device::IceMelter),
+    ("base:outpost_thermal", Device::Thermal),
+    ("base:outpost_scrubber", Device::Scrubber),
+    ("base:outpost_electrolyzer", Device::Electrolyzer),
+    ("base:outpost_recycler", Device::Recycler),
+    ("base:outpost_grow_bay", Device::GrowBay),
+    ("base:outpost_brine_dryer", Device::BrineDryer),
+    ("base:outpost_ice_melter", Device::IceMelter),
 ];
 /// 设备离控制台的水平距离上限。
 pub const REACH: i64 = 6;
@@ -77,7 +77,6 @@ impl Tally {
     /// 记一块方块；`below` 是它脚下的方块名。不是前哨设备的忽略。
     /// 化冰机只有坐在风化层、真空尘或浮礁冻土上才出水。
     pub fn add(&mut self, name: &str, below: &str) {
-        let name = name.strip_prefix("base:").unwrap_or(name);
         if name == SOLAR {
             self.solar += 1;
         }
@@ -111,7 +110,7 @@ pub fn room<'a>(
     let classify = |id: BlockId| {
         let full = name(id);
         let n = full.strip_prefix("base:").unwrap_or(full);
-        if id == mw_world::AIR || n == "air" || (n != CONSOLE && n.starts_with("outpost_")) {
+        if id == mw_world::AIR || n == "air" || (full != CONSOLE && n.starts_with("outpost_")) {
             Shell::Open
         } else if n.contains("door") {
             Shell::Door
