@@ -100,6 +100,7 @@ impl Site for SewingView {
                 let garment = match *what {
                     "jacket" => Garment::Jacket,
                     "hood" => Garment::Hood,
+                    "gloves" => Garment::Gloves,
                     _ => return Err("这张台做不了这个".into()),
                 };
                 self.sew(garment, parse(tier)?)?;

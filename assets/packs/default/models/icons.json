@@ -887,6 +887,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:board_composite",
+      "texture": "item/board_composite"
+    },
+    {
+      "key": "base:board_composite_heat",
+      "texture": "item/board_composite_heat"
+    },
+    {
       "key": "base:boat",
       "texture": "item/boat"
     },
@@ -3695,8 +3703,16 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:dried_berry",
+      "texture": "item/dried_berry"
+    },
+    {
       "key": "base:dried_grape",
       "texture": "item/dried_grape"
+    },
+    {
+      "key": "base:dried_mushroom",
+      "texture": "item/dried_mushroom"
     },
     {
       "key": "base:drill_bit",
@@ -3859,6 +3875,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:epoxy_heat_resin",
+      "texture": "item/epoxy_heat_resin"
+    },
+    {
       "key": "base:epoxy_resin",
       "texture": "item/epoxy_resin"
     },
@@ -3987,6 +4007,10 @@
       "texture": "item/fiber_leggings"
     },
     {
+      "key": "base:fiber_preform",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:field_bedroll",
       "texture": "item/parcel"
     },
@@ -4001,6 +4025,10 @@
     {
       "key": "base:file",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:film_polyethylene",
+      "texture": "item/film_polyethylene"
     },
     {
       "key": "base:filter_card",
@@ -5319,6 +5347,10 @@
       "texture": "item/lantern"
     },
     {
+      "key": "base:laser_source",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:lathe_t1",
       "texture": "item/lathe_t1"
     },
@@ -6071,6 +6103,18 @@
       "texture": "item/omni_instrument"
     },
     {
+      "key": "base:optical_fiber",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:optical_module",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:optical_scrap",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:ore_chunk_clump_a",
       "texture": "item/iron_ore"
     },
@@ -6629,6 +6673,10 @@
     {
       "key": "base:pipe_plug",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:pipe_polyethylene",
+      "texture": "item/pipe_polyethylene"
     },
     {
       "key": "base:pipe_sight",
@@ -7229,6 +7277,10 @@
     {
       "key": "base:precision_kit",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:prepreg_glass",
+      "texture": "item/prepreg_glass"
     },
     {
       "key": "base:press",
@@ -8203,6 +8255,14 @@
       "texture": "item/salt"
     },
     {
+      "key": "base:salted_fish",
+      "texture": "item/salted_fish"
+    },
+    {
+      "key": "base:salted_meat",
+      "texture": "item/salted_meat"
+    },
+    {
       "key": "base:sample_case",
       "texture": "item/parcel"
     },
@@ -8559,6 +8619,10 @@
       "texture": "item/sheet_polyethylene"
     },
     {
+      "key": "base:shell_copolymer",
+      "texture": "item/shell_copolymer"
+    },
+    {
       "key": "base:shield_bronze",
       "texture": "item/parcel"
     },
@@ -8709,6 +8773,14 @@
     {
       "key": "base:smelting_furnace_t1",
       "texture": "item/smelting_furnace_t1"
+    },
+    {
+      "key": "base:smoked_fish",
+      "texture": "item/smoked_fish"
+    },
+    {
+      "key": "base:smoked_meat",
+      "texture": "item/smoked_meat"
     },
     {
       "key": "base:smoker",
@@ -10717,6 +10789,14 @@
     {
       "key": "base:waterproof_felt",
       "texture": "item/waterproof_felt"
+    },
+    {
+      "key": "base:waveguide_blank",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:waveguide_chip",
+      "texture": "item/plate"
     },
     {
       "key": "base:wax_pattern",

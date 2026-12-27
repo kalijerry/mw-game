@@ -9,6 +9,7 @@ mod defense_recipes;
 mod farm_module_recipes;
 mod fixture_recipes;
 mod flower_recipes;
+mod life_recipes;
 mod logistics_part_recipes;
 mod magic_tool_recipes;
 mod orchard_recipes;
@@ -20,7 +21,8 @@ mod survey_recipes;
 
 /// 魔法器具的料和产物要到魔法分片接入后才齐，单独给 mw-packs 追加。
 pub fn late_magic_recipes(exists: impl Fn(&str) -> bool) -> String {
-    let rows = magic_tool_recipes::magic_tool_recipes(&exists);
+    let mut rows = magic_tool_recipes::magic_tool_recipes(&exists);
+    rows.extend(life_recipes::recipes(&exists));
     serde_json::json!({ "recipes": rows }).to_string()
 }
 
