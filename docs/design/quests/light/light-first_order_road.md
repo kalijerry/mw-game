@@ -44,4 +44,4 @@
 | light:maker | 自动装配台 | light:terminal、light:assembler | 持有 vault_assembler ×1 | 经验 20 |
 | light:feed | 供料口 | light:terminal | 持有 vault_port_feed ×1 | 经验 20 |
 | light:brain | 制作核心 | light:terminal | 持有 vault_proc_core_t1 ×1 | 经验 20 |
-| light:first_order | 第一次自动下单 | light:card_term、light:maker、light:feed、light:brain | 确认 | 任选：vault_disk_1 ×2 / vault_card_speed ×2 / generator ×2 |
+| light:first_order | 第一次自动下单 | light:card_term、light:maker、light:feed、light:brain | vault:order_done ×1 | 任选：vault_disk_1 ×2 / vault_card_speed ×2 / generator ×2 |

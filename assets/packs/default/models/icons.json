@@ -9255,6 +9255,10 @@
       "texture": "item/vacuum_dust"
     },
     {
+      "key": "base:vacuum_tube",
+      "texture": "item/vacuum_tube"
+    },
+    {
       "key": "base:vault_assembler",
       "texture": "item/vault_assembler"
     },
