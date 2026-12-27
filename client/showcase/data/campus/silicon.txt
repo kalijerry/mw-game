@@ -5019,7 +5019,7 @@ view tower -78 16 0 -29.9 13.41 18.3
 > 131 1 20 132 1 20
 > 61 1 -36 62 1 -36
 * -64 1 -66 polysilicon 2048
-* -64 1 -62 polysilicon 2048
+* -64 1 -62 quartz_crucible 2048
 * -64 1 -58 mask_blank 2048
 * 134 1 -62 copper_plate 2048
 * 134 1 -58 copper_plate 2048

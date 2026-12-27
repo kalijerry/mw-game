@@ -1,0 +1,582 @@
+{
+ "chapters": [
+  {
+   "id": "machine:realm",
+   "title": {
+    "zh": "六厅秘境",
+    "en": "Six sealed halls"
+   },
+   "group": {
+    "zh": "探险",
+    "en": "Exploration"
+   },
+   "icon": "realm_map",
+   "order": 43
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:realm_frame",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "承力格栅",
+    "en": "Load the lattice"
+   },
+   "desc": {
+    "zh": "工作台上用两块钢板、两根导线和石英搭门阵格栅，支撑晶体。",
+    "en": "Bind two steel plates, two wires and quartz into a lattice for the gate core."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "mat_gate_lattice",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_core",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "封装门芯",
+    "en": "Seal the core"
+   },
+   "desc": {
+    "zh": "格栅中加玻璃和石英封装门芯，留给寻址电路。",
+    "en": "Add glass and quartz to the lattice for the dial circuit."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:realm_frame"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gate_core_crystal",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_dial",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "接通寻址",
+    "en": "Wire the dial"
+   },
+   "desc": {
+    "zh": "门芯接上电路和导线，制成写入门址所需的寻址晶体。",
+    "en": "Join the core with a circuit and wire to encode a destination."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:realm_core"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gate_dial_crystal",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_address",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "编写门址簿",
+    "en": "Record the route"
+   },
+   "desc": {
+    "zh": "用布和电路做地址簿，配合寻址晶体写出门址卡。",
+    "en": "Make an address book with cloth and a circuit, then combine it with the dial crystal."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gate_address_book",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_map",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "六厅西口",
+    "en": "The west entrance"
+   },
+   "desc": {
+    "zh": "门址卡配布、石英制图。在标准主世界从 (767,25,8) 向东掘进，沿灯芯走廊每十六格一厅。",
+    "en": "Combine card, cloth and quartz. Dig east from (767,25,8) underground in the standard overworld. Halls span sixteen blocks."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:realm_dial",
+    "machine:realm_address"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "realm_map",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_trial_1",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "赤砂厅试炼",
+    "en": "Ember hall"
+   },
+   "desc": {
+    "zh": "在横坐标 768 至 783 的赤砂厅内一次交齐60件钢板。随货交引路图。解封后挖南墙旁的晶簇。",
+    "en": "Submit the entire batch in the hall at x=776, y=25, z=8. Include the chart. Mine clusters along the south wall."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:realm_map"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "plate_steel",
+     "count": 60
+    },
+    {
+     "type": "submit",
+     "item": "realm_map",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_trial_2",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "霜脉厅试炼",
+    "en": "Frost hall"
+   },
+   "desc": {
+    "zh": "在横坐标 784 至 799 的霜脉厅内一次交齐40件钢齿轮。晶簇配玻璃分拣晶芽。",
+    "en": "Submit the entire batch in the hall at x=792, y=25, z=8. Sort clusters with glass for buds."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:realm_trial_1"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "gear_steel",
+     "count": 40
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_trial_3",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "青岚厅试炼",
+    "en": "Mist hall"
+   },
+   "desc": {
+    "zh": "在横坐标 800 至 815 的青岚厅内一次交齐30件一级控制板。两块厅岩加碎石分出原矿。",
+    "en": "Submit the entire batch in the hall at x=808, y=25, z=8. Mix two hall stones with cobble for ore."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:realm_trial_2"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "control_board_t1",
+     "count": 30
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_trial_4",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "雷纹厅试炼",
+    "en": "Thunder hall"
+   },
+   "desc": {
+    "zh": "在横坐标 816 至 831 的雷纹厅内一次交齐20件二级驱动件。原矿与晶芽加煤精炼成精华。",
+    "en": "Submit the entire batch in the hall at x=824, y=25, z=8. Combine ore, buds and coal for essence."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "requires": [
+    "machine:realm_trial_3"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "drive_t2",
+     "count": 20
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_trial_5",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "暮辉厅试炼",
+    "en": "Dusk hall"
+   },
+   "desc": {
+    "zh": "在横坐标 832 至 847 的暮辉厅内一次交齐12件二级电缆。精华加入铁锭调成合金。",
+    "en": "Submit the entire batch in the hall at x=840, y=25, z=8. Alloy essence with iron."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:realm_trial_4"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cable_t2",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_trial_6",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "星髓厅试炼",
+    "en": "Starlight hall"
+   },
+   "desc": {
+    "zh": "在横坐标 848 至 863 的星髓厅内一次交齐8件三级控制板。六种合金分别用来覆甲和重连。",
+    "en": "Submit the entire batch in the hall at x=856, y=25, z=8. Use all six alloys for cladding and relinking."
+   },
+   "pos": [
+    9,
+    0
+   ],
+   "requires": [
+    "machine:realm_trial_5"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "control_board_t3",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_memorial",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "为矿厅立碑",
+    "en": "Commemorate a hall"
+   },
+   "desc": {
+    "zh": "任一厅的合金配同厅岩石和玻璃做纪念台，交给勘探队留档。",
+    "en": "Combine any hall alloy with matching stone and glass. Send the memorial to the survey team."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:realm_trial_1"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "realm_trophy_1",
+      "realm_trophy_2",
+      "realm_trophy_3",
+      "realm_trophy_4",
+      "realm_trophy_5",
+      "realm_trophy_6"
+     ],
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "machine:realm_camo",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "门基覆甲",
+    "en": "Clad the gate"
+   },
+   "desc": {
+    "zh": "前三厅各炼一份合金，和门阵格栅合成门基覆甲。",
+    "en": "Use the first three alloys with a lattice to clad the gate."
+   },
+   "pos": [
+    7,
+    1
+   ],
+   "requires": [
+    "machine:realm_trial_3"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gate_base_camo",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_relink",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "交付重连器",
+    "en": "Restore the route"
+   },
+   "desc": {
+    "zh": "后三厅的合金配门基覆甲和寻址晶体制成重连器，交付换取钢板。",
+    "en": "Join the last three alloys with cladding and a dial crystal. Deliver the relinker for steel plates."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "requires": [
+    "machine:realm_trial_6",
+    "machine:realm_camo"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "plot_door_relink",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:realm_offering",
+   "chapter": "machine:realm",
+   "title": {
+    "zh": "六厅供奉",
+    "en": "Supply the halls"
+   },
+   "desc": {
+    "zh": "每五分钟可远程交十二块钢板，换回每厅两份精华，留在基地也能炼材。",
+    "en": "Offer twelve steel plates every five minutes for two essences from each hall."
+   },
+   "pos": [
+    11,
+    0
+   ],
+   "requires": [
+    "machine:realm_trial_6"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "plate_steel",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "refined_specialty_1",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "refined_specialty_2",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "refined_specialty_3",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "refined_specialty_4",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "refined_specialty_5",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "item": "refined_specialty_6",
+     "count": 2
+    }
+   ],
+   "repeat_ms": 300000,
+   "optional": true
+  }
+ ]
+}

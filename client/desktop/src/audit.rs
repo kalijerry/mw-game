@@ -8,6 +8,7 @@
 //! `MW_AUDIT_ONLY=blocks` 只跑可交互方块，`blocks-a` 和 `blocks-b` 各跑其中一半，
 //! `world` 跑完整自查中其余全部场景。`MW_AUDIT_ONLY=hall` 只跑照图纸搭厂房，
 //! `MW_AUDIT_ONLY=parts` 只跑大型设备逐件右键，`beyond` 只跑引力压机、跃迁门和统筹台。
+//! `MW_AUDIT_LIST=键,键` 让放置和可交互方块两段只查这几样。
 //! `MW_AUDIT_SAVE=目录` 改为打开自动代玩留下的存档，
 //! 逐台走到它摆下的设备跟前截图、开窗；存档会被写入，先复制一份再用。
 
@@ -33,6 +34,12 @@ mod scenes;
 mod tour;
 
 const SIZE: [u32; 2] = [1280, 800];
+
+/// `MW_AUDIT_LIST` 点了名时只查名单里的键，带不带 `base:` 都认。
+pub(super) fn listed(name: &str) -> bool {
+    let short = name.strip_prefix("base:").unwrap_or(name);
+    std::env::var("MW_AUDIT_LIST").map_or(true, |list| list.split(',').any(|k| k == short))
+}
 
 /// 驱动游戏、界面和渲染器的一次自查会话。
 pub(crate) struct Audit {
