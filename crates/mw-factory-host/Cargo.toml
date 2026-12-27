@@ -27,6 +27,7 @@ mw-vehicle-plan.workspace = true
 mw-works.workspace = true
 mw-worldgen.workspace = true
 mw-mod-factory.workspace = true
+mw-fluidfield.workspace = true
 mw-mod-fluidfield.workspace = true
 mw-mod-logistics.workspace = true
 mw-mod-machine.workspace = true
@@ -65,5 +66,4 @@ mw-script.workspace = true
 
 [dev-dependencies]
 mw-content.workspace = true
-mw-fluidfield = { path = "../mw-fluidfield" }
 serde_json.workspace = true
