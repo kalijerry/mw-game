@@ -14,10 +14,13 @@ mod beam;
 #[cfg(feature = "plant")]
 mod beamline;
 mod blocks;
+mod buttons;
 #[cfg(feature = "magic")]
 mod charger;
 #[cfg(feature = "plant")]
 mod compute;
+#[cfg(feature = "plant")]
+mod contract;
 #[cfg(feature = "plant")]
 mod dock;
 #[cfg(feature = "machine")]
@@ -38,7 +41,6 @@ mod greenhouse;
 mod industry_research;
 #[cfg(feature = "magic")]
 mod infusion;
-mod keys;
 #[cfg(feature = "diet")]
 mod kitchen;
 #[cfg(feature = "culture")]
@@ -86,13 +88,15 @@ pub use bay::bay_page;
 #[cfg(feature = "plant")]
 pub use beamline::beam_page;
 pub use blocks::has_site_page;
+pub use buttons::{parse_draw, parse_put, parse_take};
 #[cfg(feature = "plant")]
 pub use compute::compute_page;
+#[cfg(feature = "plant")]
+pub use contract::{contract_page, contract_site_page};
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
 pub use endgame::endgame_page;
-pub use keys::{parse_draw, parse_put, parse_take};
 #[cfg(feature = "plant")]
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]

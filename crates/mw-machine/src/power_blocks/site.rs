@@ -40,7 +40,12 @@ impl PowerBlocks {
         self.generators.values().any(|g| {
             matches!(
                 g.free,
-                Some(FreeModel::Flow { .. } | FreeModel::Heat { .. } | FreeModel::Tide { .. })
+                Some(
+                    FreeModel::Flow { .. }
+                        | FreeModel::Heat { .. }
+                        | FreeModel::Tide { .. }
+                        | FreeModel::Race
+                )
             )
         })
     }
@@ -57,6 +62,7 @@ impl PowerBlocks {
         if !events.iter().any(matters) || !self.has_site_sources() {
             return;
         }
+        self.refresh_races(grid, world, events);
         let mut changes = Vec::new();
         let mut tides = Vec::new();
         for (&pos, terminal) in &self.at {

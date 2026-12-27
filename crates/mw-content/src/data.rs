@@ -17,6 +17,12 @@ pub struct Tier1 {
     /// Blocks a geothermal well draws heat from.
     #[serde(default)]
     pub heat_sources: Vec<String>,
+    /// 土渠方块。
+    #[serde(default)]
+    pub earth_races: Vec<String>,
+    /// 衬砌水渠方块。
+    #[serde(default)]
+    pub lined_races: Vec<String>,
     #[serde(default)]
     pub fluid_generators: Vec<FluidGeneratorDef>,
     #[serde(default)]

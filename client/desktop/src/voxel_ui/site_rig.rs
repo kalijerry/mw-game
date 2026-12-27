@@ -39,12 +39,15 @@ fn ship_label(key: &str, items: &ItemRegistry) -> Option<String> {
     })
 }
 
-/// 灶台、统筹台和货运车站上带物品名的按钮与行：键前缀，对应的文案键。
-const KITCHEN: [(&str, &str); 16] = [
+/// 灶台、统筹台、合同和货运车站上带物品名的按钮与行：键前缀，对应的文案键。
+const KITCHEN: [(&str, &str); 19] = [
     ("rail_wagon:", "ui.site.row.rail_wagon"),
     ("rail_loco:", "ui.site.row.rail_loco"),
     ("rail_car:", "ui.site.row.rail_car"),
     ("rail_gear:", "ui.site.row.rail_gear"),
+    ("contract_need:", "ui.site.row.contract_need"),
+    ("contract_pay:", "ui.site.row.contract_pay"),
+    ("contract_swapfor:", "ui.site.row.contract_swapfor"),
     ("cook:", "ui.site.act.cook"),
     ("prep:", "ui.site.act.prep"),
     ("pantry:", "ui.site.row.pantry"),
