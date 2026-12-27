@@ -197,6 +197,15 @@ const CUBES: &[&str] = &[
     "rinse_ion",
     "rinse_pure",
     "generator_rare_earth_t3",
+    // 同位素车间的设备是整格方块。
+    "iso_target_press",
+    "iso_core_channel",
+    "iso_beam_target",
+    "iso_pool",
+    "iso_hot_cell",
+    "iso_hot_cell_heavy",
+    "iso_manipulator",
+    "iso_dispenser",
 ];
 
 #[test]
