@@ -1,0 +1,361 @@
+{
+ "chapters": [
+  {
+   "id": "base:boss",
+   "title": {
+    "zh": "界核远征",
+    "en": "Sanctum expedition"
+   },
+   "group": {
+    "zh": "底座",
+    "en": "Base"
+   },
+   "icon": "echo_shard",
+   "order": 41
+  }
+ ],
+ "quests": [
+  {
+   "id": "base:rift_exit",
+   "chapter": "base:boss",
+   "title": {
+    "zh": "认准退路",
+    "en": "Mark the retreat"
+   },
+   "desc": {
+    "zh": "先看炽隙落台东侧的返程门，再到离原点四十八至九十六格的堡垒找守卫。",
+    "en": "Find the return gate east of the landing before scouting the citadel 48 to 96 blocks from the origin."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "base:igniter"
+   ],
+   "tasks": [
+    {
+     "type": "visit",
+     "dimension": "base:cinder_rift",
+     "at": [
+      4,
+      0
+     ],
+     "radius": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:rift_bridge",
+   "chapter": "base:boss",
+   "title": {
+    "zh": "备好桥料",
+    "en": "Bridge supplies"
+   },
+   "desc": {
+    "zh": "带一组碎石过熔岩盆地，留几块给圣所的高柱垫脚。",
+    "en": "Pack a stack of cobble for lava crossings and save a few blocks for the pillars."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [
+    "base:igniter"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 64,
+     "item": "cobble"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:rift_path",
+   "chapter": "base:boss",
+   "title": {
+    "zh": "架起栈道",
+    "en": "Lay a crossing"
+   },
+   "desc": {
+    "zh": "在通往堡垒的路上铺十二格碎石，给撤退和再战留一条平路。",
+    "en": "Lay twelve cobble blocks on the way to the citadel for a safe retreat and later visits."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "base:rift_exit",
+    "base:rift_bridge"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "count": 12,
+     "block": "cobble"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:pillar_flank",
+   "chapter": "base:boss",
+   "title": {
+    "zh": "东柱破盾",
+    "en": "Eastern flank"
+   },
+   "desc": {
+    "zh": "到圣所东柱旁侦察。四柱都在中心外十二格，最后一柱若在守卫蓄力时打碎，能打断这一击。",
+    "en": "Scout the east pillar. All four stand twelve blocks out. Break the last during a windup to cancel the strike."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "base:keys",
+    "base:locator"
+   ],
+   "tasks": [
+    {
+     "type": "visit",
+     "dimension": "base:void_sanctum",
+     "at": [
+      12,
+      0
+     ],
+     "radius": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooked_fish",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:echo_find",
+   "chapter": "base:boss",
+   "title": {
+    "zh": "首战余响",
+    "en": "Echoes of victory"
+   },
+   "desc": {
+    "zh": "破盾或半血后守卫出招更快。首胜收两片界鸣片，错过首战也能去炽隙补取。",
+    "en": "The warden strikes faster at half health or without shields. Collect two shards from victory or later rift hunts."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [],
+   "tasks": [
+    {
+     "type": "have",
+     "count": 2,
+     "item": "echo_shard"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "base:echo_forge",
+   "chapter": "base:boss",
+   "title": {
+    "zh": "裂隙尘压板",
+    "en": "Bind the shards"
+   },
+   "desc": {
+    "zh": "每片配一份裂隙尘和一锭铁，在工作台压成合板。两板能做镐，四板能做护胸。",
+    "en": "Bind each shard with rift dust and iron at a workbench. Use two plates for a pick or four for armor."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "base:echo_find"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "count": 2,
+     "item": "echo_plate"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stick",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "base:echo_hunt",
+   "chapter": "base:boss",
+   "title": {
+    "zh": "重返堡垒",
+    "en": "Return to the citadel"
+   },
+   "desc": {
+    "zh": "首胜后近战击败两只裂隙守卫，每只再得一片。清完守卫后重进炽隙可再战。",
+    "en": "After victory, defeat two sentinels in melee for one shard each. Clear the guards and re-enter the rift to repopulate it."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "base:echo_find"
+   ],
+   "tasks": [
+    {
+     "type": "kill",
+     "count": 2,
+     "mob": "rift_sentinel"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "base:echo_mine",
+   "chapter": "base:boss",
+   "title": {
+    "zh": "深层快掘",
+    "en": "Swift delving"
+   },
+   "desc": {
+    "zh": "用两板、一颗深晶和两根木棒做镐。采掘等级与深晶镐相同，速度更快。",
+    "en": "Combine two plates, one deep crystal and two sticks for faster mining at the crystal pick tier."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "base:echo_forge"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "count": 1,
+     "item": "echo_pick"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "base:echo_guard",
+   "chapter": "base:boss",
+   "title": {
+    "zh": "稳守桥头",
+    "en": "Hold the bridge"
+   },
+   "desc": {
+    "zh": "用四板和两锭铁制成护胸，比深晶胸甲更抗击退，适合在窄桥上迎敌。",
+    "en": "Use four plates and two iron ingots for greater knockback resistance than crystal armor on narrow bridges."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "base:echo_forge"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "count": 1,
+     "item": "echo_chestplate"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "id": "base:echo_reserve",
+   "chapter": "base:boss",
+   "title": {
+    "zh": "远征队补给",
+    "en": "Expedition resupply"
+   },
+   "desc": {
+    "zh": "为下一队远征者交付六块合板，够做一镐一甲。每十分钟可再交一批。",
+    "en": "Deliver six plates for a pick and breastplate. Supply another expedition every ten minutes."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "base:echo_forge",
+    "base:echo_hunt"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "count": 6,
+     "item": "echo_plate"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
+    }
+   ],
+   "optional": true,
+   "repeat_ms": 600000
+  }
+ ]
+}
