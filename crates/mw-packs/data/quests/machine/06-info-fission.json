@@ -185,8 +185,8 @@
         "en": "Spin it up"
       },
       "desc": {
-        "zh": "黄饼通氯变成气体，离心机分出浓的那一份，剩下的是贫铀，可以直接处置。",
-        "en": "Chlorine turns the cake into gas; the centrifuge keeps the rich cut and leaves depleted uranium to dispose of."
+        "zh": "黄饼先用氢氟酸做成四氟化铀，再通氟变成气体，离心机分出浓的那一份。氢氟酸来自萤石。",
+        "en": "Acid then fluorine turn the cake into gas for the centrifuge. The acid comes from fluorite."
       },
       "pos": [
         4,
@@ -198,7 +198,7 @@
       "tasks": [
         {
           "type": "signal",
-          "key": "made_fluid:enriched_uranium_chloride",
+          "key": "made_fluid:enriched_uranium_hexafluoride",
           "count": 400
         }
       ],
@@ -218,8 +218,8 @@
         "en": "Sinter pellets"
       },
       "desc": {
-        "zh": "浓缩气用氢还原烧成芯块，放出的氯化氢回收再用。两块装一根堆芯燃料棒。",
-        "en": "Hydrogen reduces the gas into pellets and gives back hydrogen chloride. Two pellets fill one core rod."
+        "zh": "浓缩气用氢还原烧成芯块，放出的氢氟酸回收再用。两块装一根堆芯燃料棒。",
+        "en": "Hydrogen reduces the gas into pellets and gives back hydrofluoric acid. Two pellets fill one core rod."
       },
       "pos": [
         5,

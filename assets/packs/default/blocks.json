@@ -23525,6 +23525,12 @@
       },
       "model": "faces"
     },
+    "base:ore_fluorite": {
+      "faces": {
+        "all": "ore_fluorite"
+      },
+      "model": "faces"
+    },
     "base:ore_gold": {
       "faces": {
         "all": "ore_gold"
