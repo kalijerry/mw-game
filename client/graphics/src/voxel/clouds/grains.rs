@@ -38,8 +38,8 @@ const GRAINS: [(&str, Turn, [f64; 2], f64); COUNT] = [
     ("VEIL", STRAIGHT, [520.; 2], 1.),
     ("SLIT", STRAIGHT, [240.; 2], 1.),
     ("BEND", WIND, [9000.; 2], 3.),
-    ("HAIR", WIND, [7000., 1500.], 3.),
-    ("THREAD", WIND, [2600., 420.], 3.),
+    ("HAIR", WIND, [4600., 1900.], 3.),
+    ("THREAD", WIND, [1700., 430.], 3.),
     ("FIELD", STRAIGHT, [7600.; 2], 1.7),
     ("TWIST", STRAIGHT, [2300.; 2], 1.7),
     // 鳞片云的三层。
