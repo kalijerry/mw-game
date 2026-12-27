@@ -15,7 +15,7 @@ const fn frame(plate: u32, wire: u32, pipe: u32) -> [(&'static str, u32); 3] {
 }
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 26] = [
+const MACHINES: [Entry; 27] = [
     ("plant_terminal_welding", "焊接厂终端", &frame(16, 16, 0)),
     ("weld_bevel_mill_t4", "坡口铣边机", &frame(32, 16, 4)),
     ("weld_shear_t4", "下料剪板机", &frame(24, 8, 0)),
@@ -37,6 +37,7 @@ const MACHINES: [Entry; 26] = [
     ("weld_dye_t4", "着色探伤台", &frame(16, 4, 4)),
     ("weld_ut_t4", "超声扫查轨", &frame(24, 32, 0)),
     ("weld_rt_t4", "射线探伤室", &frame(48, 32, 8)),
+    ("weld_film_t4", "胶片探伤室", &frame(48, 24, 12)),
     ("weld_rt_source_t4", "放射源探伤室", &frame(32, 16, 4)),
     (
         "weld_lead_screen",
