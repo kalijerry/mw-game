@@ -68,6 +68,9 @@ fn batch(device: &str, inputs: &[(&str, u32)], outs: &[&str]) -> Vec<u32> {
         .collect()
 }
 
+/// 一条精选路线：机器、投料、伴生。
+type Route = (&'static str, &'static [(&'static str, u32)], &'static str);
+
 #[test]
 fn iron_ore_reaches_ingots_by_each_of_the_three_routes() {
     let washed = batch(
@@ -76,7 +79,7 @@ fn iron_ore_reaches_ingots_by_each_of_the_three_routes() {
         &["washed_iron", "tailings"],
     );
     assert_eq!(washed, [12, 4]);
-    let routes: [(&str, &[(&str, u32)], &str); 3] = [
+    let routes: [Route; 3] = [
         (
             "base:flotation_t3",
             &[("washed_iron", 4), ("flotation_reagent", 1)],
