@@ -6,7 +6,7 @@ gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to
 
 from pack_iron_rules import IRON_RULES
 from pack_item_rules_wide import WIDE_RULES
-RULES = IRON_RULES + """
+RULES = IRON_RULES + """\
 shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass
