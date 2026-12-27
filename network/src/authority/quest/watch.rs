@@ -17,6 +17,8 @@ pub(in crate::authority) enum Watch {
     Crafted(BTreeMap<String, u32>),
     Attacked(u64, String),
     Station([Coord; 3], Option<String>, (String, u64)),
+    /// 成功即算做成的命令。
+    Done(&'static str),
 }
 
 fn bare(key: &str) -> &str {
@@ -46,7 +48,12 @@ pub(in crate::authority) fn before(
         }
         AuthorityCommand::Factory {
             pos, kind, item, ..
-        } => station(st, *pos, *kind, item),
+        } => match item.strip_prefix(mw_mod_factory::SPECIMEN_REQUEST) {
+            // 搬个体搬不成时命令会被拒绝，成功就是做成了。
+            Some("specimen_take_queen" | "specimen_take_drone") => Watch::Done("bee:specimen_take"),
+            Some("specimen_queen" | "specimen_drone") => Watch::Done("bee:specimen_put"),
+            _ => station(st, *pos, *kind, item),
+        },
         AuthorityCommand::Attack { actor_id, .. } => st
             .wildlife
             .kind_name(*actor_id)
@@ -90,6 +97,7 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
                 record(st, player, Event::Signal(&signal, 1));
             }
         }
+        Watch::Done(signal) => record(st, player, Event::Signal(signal, 1)),
         Watch::Attacked(id, kind) => {
             if st.wildlife.actor_record(id).is_none() {
                 record(st, player, Event::Killed(bare(&kind)));

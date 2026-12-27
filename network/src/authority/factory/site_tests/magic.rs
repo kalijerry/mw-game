@@ -102,3 +102,19 @@ fn only_a_rite_that_goes_through_raises_the_quest_tally() {
     assert_eq!(wet.as_deref(), Some("magic:rite_wet"));
     assert_eq!(host.quest_tally(at, Some("power_on")), None);
 }
+
+#[test]
+fn greenhouse_work_raises_the_quest_tally_only_when_it_happens() {
+    let (mut host, _) = host_with_block("base:greenhouse_t3");
+    let at = [TERMINAL.x, TERMINAL.y, TERMINAL.z];
+    let stored = |host: &FactoryHost| host.quest_tally(at, None).expect("种子库");
+    let pressed = |host: &FactoryHost, key: &str| host.quest_tally(at, Some(key)).expect("温室");
+    assert_eq!(stored(&host), ("farm:seed_bank".to_owned(), 0));
+    run(&mut host, Kind::Insert, "seed_wheat", 1);
+    assert_eq!(stored(&host).1, 1);
+    assert_eq!(pressed(&host, "breed"), ("farm:breed".to_owned(), 1));
+    assert_eq!(pressed(&host, "synth").0, "farm:synth");
+    let modules = pressed(&host, "add_growth");
+    assert_eq!(modules, ("farm:gh_module".to_owned(), 0));
+    assert_eq!(host.quest_tally(at, Some("unbank")), None);
+}

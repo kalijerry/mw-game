@@ -24,31 +24,61 @@ pub fn default_layers(enabled: impl Fn(&str) -> bool) -> Result<Vec<Layer>, Stri
     Ok(layers.into_iter().map(|(_, layer)| layer).collect())
 }
 
-/// 站点按钮对应的任务信号，以及页面上现有的成功次数。按钮按下前后各取一次，次数变多才算成功。
+/// 站点按钮对应的任务信号，以及页面上现有的累计数。按钮按下前后各取一次，数变多才算成功。
 ///
-/// 目前只有环境祭台的仪式按钮；其他按钮和其他位置返回 `None`。
+/// 认环境祭台的仪式按钮和温室的杂交、合成、装模块；其他按钮和其他位置返回 `None`。
 pub fn press_tally(
     world: &mw_runtime::World,
     pos: [mw_runtime::Coord; 3],
     button: &str,
 ) -> Option<(String, u64)> {
-    let ritual = button.strip_prefix("rite_")?;
     let page = crate::describe_site(world, pos)?;
-    let done = page.rows.iter().find(|(row, _)| row == "altar_done")?;
-    let crate::SiteValue::Text(count) = &done.1 else {
-        return None;
-    };
+    if page.kind.starts_with("greenhouse_") {
+        let (signal, count) = match button {
+            "breed" => ("farm:breed", seeds(&page)?),
+            "synth" => ("farm:synth", seeds(&page)?),
+            "add_growth" => ("farm:gh_module", number(&page, "farm_growth_modules")?),
+            // 页面不单列增产模块，装上以后才有拆下的按钮。
+            "add_harvest" => {
+                let has = page.actions.iter().any(|a| a.key == "remove_harvest");
+                ("farm:gh_module", u64::from(has))
+            }
+            _ => return None,
+        };
+        return Some((signal.to_owned(), count));
+    }
+    let ritual = button.strip_prefix("rite_")?;
+    let count = number(&page, "altar_done")?;
     // 引水仪式的按钮键是 irrigate，任务里按它的效果叫 wet。
     let ritual = if ritual == "irrigate" { "wet" } else { ritual };
-    Some((format!("magic:rite_{ritual}"), count.parse().ok()?))
+    Some((format!("magic:rite_{ritual}"), count))
 }
 
-/// 废城工程单的任务信号和 `pos` 处站点的现状：单子交齐为 1，没交齐为 0。放入材料前后各取一次。
-pub fn order_tally(
-    world: &mw_runtime::World,
-    pos: [mw_runtime::Coord; 3],
-) -> Option<(String, u64)> {
+fn number(page: &crate::SitePage, row: &str) -> Option<u64> {
+    match &page.rows.iter().find(|(key, _)| key == row)?.1 {
+        crate::SiteValue::Text(text) => text.parse().ok(),
+        _ => None,
+    }
+}
+
+/// 温室种子库里的总粒数。
+fn seeds(page: &crate::SitePage) -> Option<u64> {
+    match &page.rows.iter().find(|(key, _)| key == "farm_seeds")?.1 {
+        crate::SiteValue::Text(text) => Some(
+            (text.split('，'))
+                .filter_map(|s| s.rsplit_once('×')?.1.parse::<u64>().ok())
+                .sum(),
+        ),
+        _ => Some(0),
+    }
+}
+
+/// 不走按钮、直接放进站点的东西：废城工程单交齐记一次，温室种子库存进种子记一次。
+pub fn hand_tally(world: &mw_runtime::World, pos: [mw_runtime::Coord; 3]) -> Option<(String, u64)> {
     let page = crate::describe_site(world, pos)?;
+    if page.kind.starts_with("greenhouse_") {
+        return Some(("farm:seed_bank".to_owned(), seeds(&page)?));
+    }
     if !matches!(&*page.kind, "exp_depot" | "exp_pump") {
         return None;
     }
