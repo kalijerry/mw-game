@@ -1,0 +1,49 @@
+//! 魔法装备：每件都有来历，而且穿得上、挖得动。
+
+#[test]
+fn magic_armor_and_tools_are_obtainable_and_usable() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let made = |key: &str| {
+        recipes
+            .all()
+            .iter()
+            .any(|r| items.get(r.output.item).key == key)
+    };
+    let def = |key: &str| items.get(items.id(key).unwrap_or_else(|| panic!("{key} 没登记")));
+    for part in ["helmet", "chest", "legs", "boots"] {
+        let mut last = 0;
+        for tier in 1..=5 {
+            let key = format!("harmony_{part}_t{tier}");
+            let armor = def(&key).armor.unwrap_or_else(|| panic!("{key} 穿不上"));
+            assert!(made(&key), "{key} 做不出");
+            assert!(armor.max_durability > last, "{key} 没有比上一级耐用");
+            last = armor.max_durability;
+        }
+    }
+    for kind in ["pickaxe", "axe", "shovel"] {
+        let mut speed = 0;
+        for key in [
+            format!("infused_{kind}_t2"),
+            format!("infused_{kind}_t3"),
+            format!("decay_steel_{kind}_t4"),
+            format!("decay_steel_{kind}_t5"),
+        ] {
+            let tool = def(&key).tool.unwrap_or_else(|| panic!("{key} 不是工具"));
+            assert!(made(&key), "{key} 做不出");
+            assert!(tool.speed_pct > speed, "{key} 没有更快");
+            speed = tool.speed_pct;
+        }
+    }
+    let book = mw_play::source_book(&items, &recipes);
+    for key in [
+        "infused_steel_ingot",
+        "decay_steel_ingot",
+        "work_jacket_t1",
+        "work_jacket_t3",
+        "work_hood_t3",
+        "infused_hoe_t2",
+        "infused_hoe_t3",
+    ] {
+        assert!(made(key) || !book.of(key).is_empty(), "{key} 没有来历");
+    }
+}

@@ -3,7 +3,7 @@
 //! 第一件放上去的是主材；之后的副材按放入顺序占副底座 1、5、2、6、3、7、4、8，
 //! 所以连着放两件相同的就成一对。稳定度按 `mw-magic::stability` 计算。配方是暂定值，待平衡。
 
-use crate::infusion_industry;
+use crate::{infusion_gear, infusion_industry};
 use mw_magic::{stability, Essence, Spectrum, MAX_SIDE};
 
 /// 一条注谐配方。
@@ -62,6 +62,8 @@ pub const INFUSION_RECIPES: &[InfusionRecipe] = &[
     infusion_industry::CEMENT,
     infusion_industry::STAINLESS,
     infusion_industry::CATALYST,
+    infusion_gear::INFUSED_STEEL,
+    infusion_gear::DECAY_STEEL,
 ];
 
 /// 台上最多放几件：主材加八个副底座。
