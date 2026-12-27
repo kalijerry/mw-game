@@ -1,0 +1,154 @@
+//! 纺织染整与工业用布（暂定，待平衡）。
+//!
+//! 纤维在浸制槽里沤过才能纺细纱，短纤落下做纸浆；细纱织帆布，布上浆整理成滤布，
+//! 细纱浸成绝缘带，帆布夹线压成传动带。工业用布接进现有用途时是另一条更省的做法，原配方保留。
+
+use serde_json::{json, Value};
+
+use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
+
+/// 单料机器配方：标签、工位、投入、产出、工时（毫秒）。
+type Single = (
+    &'static str,
+    &'static str,
+    (&'static str, u32),
+    (&'static str, u32),
+    u64,
+);
+
+const SINGLE: [Single; 6] = [
+    (
+        "tape",
+        "tanning_vat",
+        ("fine_yarn", 1),
+        ("insulating_tape", 2),
+        6_000,
+    ),
+    (
+        "ret",
+        "tanning_vat",
+        ("fiber", 4),
+        ("retted_fiber", 4),
+        12_000,
+    ),
+    (
+        "fine_spin",
+        "spinner",
+        ("retted_fiber", 2),
+        ("fine_yarn", 1),
+        6_000,
+    ),
+    ("canvas", "loom", ("fine_yarn", 4), ("canvas", 1), 8_000),
+    (
+        "size_cloth",
+        "tanning_vat",
+        ("cloth", 1),
+        ("filter_cloth", 1),
+        8_000,
+    ),
+    // 电池隔膜：一块滤布顶原来两块布出的三倍。
+    (
+        "separator_filter",
+        "assembler",
+        ("filter_cloth", 1),
+        ("separator_film", 3),
+        4_000,
+    ),
+];
+
+/// 装配机多料配方：标签、产出、投入。
+type Assembled = (&'static str, (&'static str, u32), [(&'static str, u32); 2]);
+
+const ASSEMBLED: [Assembled; 2] = [
+    ("belt", ("drive_belt", 2), [("canvas", 2), ("yarn", 2)]),
+    // 绝缘带缠线：同样的线出两倍电缆，不用黄铜板。
+    (
+        "cable_tape",
+        ("cable", 4),
+        [("wire", 3), ("insulating_tape", 1)],
+    ),
+];
+const ASSEMBLE_MS: u64 = 4_000;
+
+/// 工作台配方：产出、件数、摆法、字母表。
+type Shaped = (
+    &'static str,
+    u32,
+    [&'static str; 2],
+    &'static [(&'static str, &'static str)],
+);
+
+const SHAPED: [Shaped; 1] = [
+    // 传动带替下一半木板，件数翻倍。
+    (
+        "conveyor",
+        12,
+        ["DDD", "BSB"],
+        &[
+            ("D", "drive_belt"),
+            ("B", "plate_brass"),
+            ("S", "drive_shaft"),
+        ],
+    ),
+];
+
+/// 沤麻落下的短纤：`(配方编号, 物品键, 数量)`。
+pub fn textile_byproducts(exists: &impl Fn(&str) -> bool) -> Vec<(String, String, u32)> {
+    let ready = ["fiber", "retted_fiber", "wood_pulp"]
+        .iter()
+        .all(|k| exists(k));
+    ready
+        .then(|| (id("ret"), "wood_pulp".to_owned(), 1))
+        .into_iter()
+        .collect()
+}
+
+fn id(tag: &str) -> String {
+    format!("{PROVISIONAL_PREFIX}textile_{tag}")
+}
+
+fn machine(
+    tag: &str,
+    station: &str,
+    out: (&str, u32),
+    inputs: &[(&str, u32)],
+    ms: u64,
+) -> Option<Value> {
+    // 装配机不在暂定平衡表里，能耗照电缆配方每秒 20 计。
+    let energy = if station == "assembler" {
+        ms / 50
+    } else {
+        energy_for(station_balance(station)?, ms)
+    };
+    let inputs: Vec<Value> = inputs
+        .iter()
+        .map(|(item, count)| json!({"item": item, "count": count}))
+        .collect();
+    Some(json!({"id": id(tag), "station": station,
+        "output": {"item": out.0, "count": out.1}, "inputs": inputs,
+        "time_ms": ms, "energy": energy}))
+}
+
+/// 纺织染整的全部配方。`exists` 判断物品键是否已登记，缺料的配方跳过。
+pub fn textile_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
+    let single = SINGLE
+        .iter()
+        .filter(|r| exists(r.2 .0) && exists(r.3 .0))
+        .filter_map(|r| machine(r.0, r.1, r.3, &[r.2], r.4));
+    let assembled = ASSEMBLED
+        .iter()
+        .filter(|r| exists(r.1 .0) && r.2.iter().all(|i| exists(i.0)))
+        .filter_map(|r| machine(r.0, "assembler", r.1, &r.2, ASSEMBLE_MS));
+    let shaped = SHAPED
+        .iter()
+        .filter(|r| exists(r.0) && r.3.iter().all(|k| exists(k.1)))
+        .map(|r| {
+            let key: serde_json::Map<String, Value> =
+                r.3.iter()
+                    .map(|(c, k)| ((*c).to_owned(), json!(k)))
+                    .collect();
+            json!({"id": id(r.0), "station": "workbench", "shape": r.2, "key": key,
+                "output": {"item": r.0, "count": r.1}})
+        });
+    single.chain(assembled).chain(shaped).collect()
+}

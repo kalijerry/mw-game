@@ -7,6 +7,7 @@ use crate::shard_items::replaced::electric_byproducts;
 use crate::shard_items::{
     comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
     ore_grade_byproducts, ore_route_byproducts, recycle_byproducts, sample_byproducts,
+    textile_byproducts,
 };
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::BlockRegistry;
@@ -101,6 +102,11 @@ impl Content {
             items,
             recipes,
             &farm_byproducts(&|k: &str| items.id(k).is_some()),
+        )?;
+        out.add_byproducts(
+            items,
+            recipes,
+            &textile_byproducts(&|k: &str| items.id(k).is_some()),
         )?;
         out.add_byproducts(
             items,

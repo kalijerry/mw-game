@@ -1179,6 +1179,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:canvas",
+      "texture": "item/canvas"
+    },
+    {
       "key": "base:capacitor_pack_t3",
       "texture": "item/parcel"
     },
@@ -3799,6 +3803,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:drive_belt",
+      "texture": "item/drive_belt"
+    },
+    {
       "key": "base:drive_shaft",
       "texture": "item/drive_shaft"
     },
@@ -4163,6 +4171,10 @@
       "texture": "item/circuit"
     },
     {
+      "key": "base:filter_cloth",
+      "texture": "item/filter_cloth"
+    },
+    {
       "key": "base:filter_t1",
       "texture": "item/parcel"
     },
@@ -4177,6 +4189,10 @@
     {
       "key": "base:fine_blank",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:fine_yarn",
+      "texture": "item/fine_yarn"
     },
     {
       "key": "base:fines_aluminum",
@@ -5397,6 +5413,10 @@
     {
       "key": "base:inscription_table",
       "texture": "item/inscription_table"
+    },
+    {
+      "key": "base:insulating_tape",
+      "texture": "item/insulating_tape"
     },
     {
       "key": "base:insulation_layer",
@@ -8225,6 +8245,10 @@
     {
       "key": "base:resonator_gas",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:retted_fiber",
+      "texture": "item/retted_fiber"
     },
     {
       "key": "base:reward_bag_boost",

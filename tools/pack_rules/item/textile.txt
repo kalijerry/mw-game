@@ -1,0 +1,7 @@
+# 纺织与工业用布。
+retted_fiber | dust leather
+fine_yarn | yarn white
+canvas | cloth leather
+filter_cloth | cloth glass
+insulating_tape | yarn coal
+drive_belt | plate leather

@@ -46,6 +46,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "preserve"
     "assay"
     "warden"
+    "textile"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
