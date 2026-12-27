@@ -47,6 +47,11 @@ impl Bot {
         if self.in_built(at) {
             return Err(format!("{at:?} 是厂房的一部分，不挖"));
         }
+        // 整机挖掉任何一格整件就没了。
+        let ours = self.mine.contains(&[at.x, at.y, at.z]);
+        if ours && self.name(at).starts_with("base:body_") {
+            return Err(format!("{at:?} 是自己摆的整机，不挖"));
+        }
         for _ in 0..8 {
             let Some(point) = self.sight_on(at) else {
                 let dir = (mid(at) - self.eye()).normalize_or_zero();
