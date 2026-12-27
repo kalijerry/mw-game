@@ -99,11 +99,11 @@ fn sealed_and_wide_pipes_are_registered_after_the_old_blocks_with_items() {
     // 另加后期物流分组的 44 个占位方块：drawers 5、machine-covers 4、misc 29、routed-pipes 2、x 4。
     // 再加生物类后期分组的 54 个占位方块：场地 23、机器 31（推导见 mw-content 的 legacy_catalog 测试）。
     // 再加生物类首期 14 个分组的 91 个占位方块（93 减去归属玩法包的 trough、pen_fence）。
-    assert_eq!(
-        ids.len(),
-        3 + 2 + 8 + 24 + 7 + 2 + 1 + 5 + 44 + 50 + 91 + 54 + 91 + 2 - 6 - 2 - 16 // 减掉删掉的 6 种物流方块（#4868）、两种荧光灯和 16 种没接规则的方块（#4874）
-                                                                                 // 50 含窗口数独板与液位显示板，末尾的 2 是控制器与控制线缆
-    );
+    // 三种管件加五个驱动与传输节点，分叉与分拣另计。
+    let fixed = 3 + 2 + 8 + 24 + 3 + 5 + 2 + 1 + 5;
+    // 原有分组和两个控制件，减去物流 6、荧光灯 2、建材 16、农场 23、工具 6。
+    let placeholders = 44 + 50 + 91 + 54 + 91 + 2 - 6 - 2 - 16 - 23 - 6;
+    assert_eq!(ids.len(), fixed + placeholders);
     // 四种直插方块是六向状态族，各多占 5 个朝向变体；六台有立体造型的机器各多占 3 个水平朝向。
     // `ids` 只记每族首个。
     assert_eq!(reg.len(), old + ids.len() + 4 * 5 + 6 * 3);
