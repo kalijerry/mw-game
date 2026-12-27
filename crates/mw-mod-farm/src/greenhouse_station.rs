@@ -10,7 +10,6 @@ use crate::{FarmModule, FarmSnapshot, FarmSystem};
 use mw_crops::Greenhouse;
 use mw_genome::{Dec, Enc};
 use mw_runtime::sites::supply_link::Piped;
-use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{parse, Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module, System, Wake};
 use std::num::NonZeroU64;
