@@ -1047,8 +1047,8 @@
     "en": "Renewable iron and copper"
    },
    "desc": {
-    "zh": "矿蜂每箱只给细粉，一批一件，靠多开箱提量。",
-    "en": "Ore bees trickle fines; scale by running more hives."
+    "zh": "矿蜂每张巢离心出四份碎粉，正好合一份金属粉，不挖矿、不耗矿脉。",
+    "en": "Each ore comb spins into four fines, one full dust, with no mining."
    },
    "tasks": [
     {
