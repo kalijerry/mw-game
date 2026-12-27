@@ -40,7 +40,7 @@ impl Board {
             for id in ids {
                 let Some(c) = book.get(&id) else { continue };
                 let Some(rule) = &c.site else { continue };
-                let Some(&(_, ref desk)) = self.sites.iter().find(|s| s.0 == at) else {
+                let Some((_, desk)) = self.sites.iter().find(|s| s.0 == at) else {
                     continue;
                 };
                 let (turn, water) = (desk.turn, desk.water);

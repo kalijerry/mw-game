@@ -599,6 +599,9 @@ link	base:concrete	c00003ff
 link	base:conduit_fluid_press	c00003ff
 link	base:conduit_panel	c00003ff
 link	base:constant_water_tank	c00003ff
+link	base:contract_bench	c00003ff
+link	base:contract_desk	c00003ff
+link	base:contract_site	c00003ff
 link	base:control_console	c00003ff
 link	base:controller	c00003ff
 link	base:conveyor	3ff
@@ -972,7 +975,7 @@ link	base:gene_bank_t2	c00003ff
 link	base:generator	3ff
 link	base:generator_rare_earth_t3	c00003ff
 link	base:generator_t2	3ff
-link	base:geothermal_vent	c00003ff
+link	base:geothermal_vent	c0000000
 link	base:geothermal_well_t1	c00003ff
 link	base:glass	800003ff
 link	base:glass_batcher_t4	3ff
@@ -1028,6 +1031,7 @@ link	base:hatch_steel	3ff
 link	base:hatch_steel_open	3ff
 link	base:hazard_plate	3ff
 link	base:heal_pad	3ff
+link	base:heat_recovery_t2	c00003ff
 link	base:herb_distillery	c00003ff
 link	base:high_rack_t4	3ff
 link	base:home_anchor	c00003ff
@@ -1739,6 +1743,7 @@ link	base:target_block	f000000
 link	base:template_writer_t4	c00003ff
 link	base:thermal_pile	c00003ff
 link	base:threshold_switch	c00003ff
+link	base:tidal_turbine_t2	c00003ff
 link	base:tier_plaque	c00003ff
 link	base:tile_ceramic	c00003ff
 link	base:timed_arm	c00003ff

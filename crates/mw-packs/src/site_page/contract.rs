@@ -47,7 +47,7 @@ impl Page {
     }
 
     fn text(&mut self, key: String, value: String) {
-        self.row(key, SiteValue::Text(value.into()));
+        self.row(key, SiteValue::Text(value));
     }
 
     fn key(&mut self, key: &str, value: String) {

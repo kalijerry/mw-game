@@ -38,10 +38,7 @@ impl Board {
         };
         office.contract = Some(c.id.clone());
         office.page = 0;
-        let progress = self
-            .active
-            .entry(c.id.clone())
-            .or_insert_with(Progress::default);
+        let progress = self.active.entry(c.id.clone()).or_default();
         progress.office = Some(at);
         self.milestones.push("signed".to_owned());
         true
