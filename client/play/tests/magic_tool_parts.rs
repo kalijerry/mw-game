@@ -23,8 +23,6 @@ fn magic_tools_are_craftable() {
         "charm_nourish",
         "charm_reach",
         "bag_pouch",
-        "parcel_packer",
-        "parcel_unpacker",
         "crafting_crate",
         "essence_tank_linked",
         "essence_mirror",

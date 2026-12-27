@@ -12,6 +12,7 @@ use mw_actions::{Action, HandoffKind, Outcome};
 use mw_coord::{coord, Coord};
 use mw_journal::Handoff;
 use mw_mod_drops::DROPS_ID;
+use mw_mod_factory::FactoryStage;
 use mw_mod_terrain::TerrainStage;
 use mw_runtime::action::{Pin, Scope, ScopeKey, Stage};
 use mw_runtime::{GroupCmd, Part as WorldPart, RawCmd};
@@ -62,8 +63,31 @@ pub(super) fn commit_stages(
     st: &mut AuthorityState,
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
-    (chunk, stages, handoff_kind): (ChunkPos, BaseStages, Option<HandoffKind>),
+    parts: (ChunkPos, BaseStages, Option<HandoffKind>),
     extra: Option<Vec<u8>>,
+) -> Result<CommandReceipt> {
+    commit_all(st, who, cmd, parts, (extra, FactoryStage::default()))
+}
+
+/// 同 [`commit`]，另带一步工厂差量（整体搬迁）。
+pub(super) fn commit_move(
+    st: &mut AuthorityState,
+    who: (PlayerId, OpId, u64, Digest),
+    cmd: &AuthorityCommand,
+    planned: Planned,
+    factory: FactoryStage,
+) -> Result<CommandReceipt> {
+    let Planned { outcome, chunk } = planned;
+    let parts = (chunk, outcome.stages, outcome.handoff);
+    commit_all(st, who, cmd, parts, (None, factory))
+}
+
+fn commit_all(
+    st: &mut AuthorityState,
+    who: (PlayerId, OpId, u64, Digest),
+    cmd: &AuthorityCommand,
+    (chunk, stages, handoff_kind): (ChunkPos, BaseStages, Option<HandoffKind>),
+    (extra, factory): (Option<Vec<u8>>, FactoryStage),
 ) -> Result<CommandReceipt> {
     let (player, op, now, _) = who;
     let BaseStages {
@@ -122,7 +146,9 @@ pub(super) fn commit_stages(
             placements: placed,
         },
     };
+    // 工厂差量排在地形前面：重放时先搬内容，再动方块。
     let mut parts = Vec::new();
+    parts.extend(st.factory_part(&factory));
     for (target, payload) in &world_writes {
         parts.push(st.world_part(target, (player.0, op.0), payload));
     }
@@ -180,6 +206,10 @@ pub(super) fn commit_stages(
         }
     }
     // 世界写者已成功；玩家表与容器的提交对已核对的修订不可失败。
+    if let Some(host) = st.dim.factory.as_mut() {
+        // 只会是整体搬迁（或空差量）：搬停放内容不会失败。
+        host.commit(&factory)?;
+    }
     st.players.commit_stage(player_stage, st.world.now_ms());
     st.dim.chests.commit(containers, st.dim.world.now_ms());
     let commit_ms = st.world.now_ms();
