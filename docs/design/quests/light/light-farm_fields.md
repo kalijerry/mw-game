@@ -24,4 +24,4 @@
 | light:p_dry | 调味料 | light:p_veg、light:p_fibre | 放置 drying_rack ×1；持有 spice_herb 或 spice_chili ×16 | tea_dried ×4 |
 | light:p_green | 温室投产 | light:p_cross、light:p_water、light:p_feed_soil | 放置 greenhouse_t3 或 greenhouse_t4 ×1 | 石英 ×4 |
 | light:p_auto | 大田入网 | light:p_frame、light:p_fields | 放置 vault_port_in ×1；放置 储物箱 ×1；持有 小麦 或 produce_rye 或 produce_rice 或 produce_maize 或 produce_barley ×256 | seed_rice ×4 |
-| light:p_green_crop | 温室收成 | light:p_green、light:p_cash | 持有 produce_coffee 或 produce_tea 或 produce_hops 或 produce_grape 或 produce_cane 或 produce_cocoa 或 produce_peanut ×128 | seed_grape ×4 |
+| light:p_green_crop | 温室收成 | light:p_green、light:p_cash | 交付 produce_coffee 或 produce_tea 或 produce_hops 或 produce_grape 或 produce_cane 或 produce_cocoa 或 produce_peanut ×128 | seed_grape ×4 |
