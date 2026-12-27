@@ -1,8 +1,8 @@
 # 油井钻探的物品。
-well_bit_soft | tool iron
-well_bit_medium | tool steel
-well_bit_hard | tool slate
-well_mud_light | plaque brown
+well_bit_soft | gear iron
+well_bit_medium | gear steel
+well_bit_hard | gear basalt
+well_mud_light | plaque soil
 well_mud_heavy | plaque slate
-well_casing | rod steel
+well_casing | tube steel
 well_gauge | plaque amber gear
