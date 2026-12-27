@@ -2304,6 +2304,7 @@ dependencies = [
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
+ "mw-mod-gridline",
  "mw-mod-haul",
  "mw-mod-highbay",
  "mw-mod-launch",
@@ -2424,6 +2425,13 @@ dependencies = [
  "wgpu",
  "wgpu-ffx",
  "wgpu-ffx-shaders-spv",
+]
+
+[[package]]
+name = "mw-gridline"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -2992,6 +3000,15 @@ dependencies = [
  "mw-gear",
  "mw-runtime",
  "mw-wear",
+]
+
+[[package]]
+name = "mw-mod-gridline"
+version = "0.2.0"
+dependencies = [
+ "mw-gridline",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]

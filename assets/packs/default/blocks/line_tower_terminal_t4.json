@@ -1,0 +1,12 @@
+{
+  "base:line_tower_terminal_t4": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top",
+      "front": "tech_hull_machine_lines_crystal",
+      "side": "tech_hull_machine_lines_crystal",
+      "up": "tech_hull_top"
+    },
+    "model": "faces"
+  }
+}
