@@ -4,6 +4,9 @@
 //! （项目主人 2026-12-24 同意删除重复项，物流件按 #4868 删）。
 //! 分片数据和作物代号（`base:crop_*`）照旧给规则库读。
 
+mod biome;
+use biome::BIOME;
+
 /// 作物条目：玩家拿到和种下的是种子与收获物。
 const CROPS: &[&str] = &[
     "wheat",
@@ -185,23 +188,6 @@ pub(crate) const FARM: &[&str] = &[
     "grain_bin",
     "hay_bale",
     "planks_resin",
-];
-
-/// 地貌带目录里的旧条目：特产本身就是采集物，割取物、种苗、中间料、分档镰刀和寻带工具不再单做（#4896）。
-const BIOME: &[&str] = &[
-    "vine_sap",
-    "frost_moss",
-    "seed_resin_vine",
-    "seed_frost_moss",
-    "seed_crystal_cluster",
-    "mat_resin",
-    "mat_red_crystal",
-    "mat_frost_core",
-    "tool_sickle_t0",
-    "tool_sickle_t1",
-    "tool_sickle_t2",
-    "biome_compass",
-    "biome_guide",
 ];
 
 /// 涂色、蓝图、灯具里和现有功能重复的：染料与涂料、蓝图、接电的灯已经做了这些事。
