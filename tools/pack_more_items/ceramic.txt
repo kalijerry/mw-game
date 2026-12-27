@@ -18,3 +18,5 @@ cer_seal_ring
 cer_insert
 diamond_grit
 cer_scrap
+cer_ring_chip
+cer_sheet_offcut

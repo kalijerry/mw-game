@@ -848,6 +848,102 @@
      "count": 8
     }
    ]
+  },
+  {
+   "id": "machine:cer_chip",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "崩边料回磨",
+    "en": "Remill the chips"
+   },
+   "desc": {
+    "zh": "干压会崩掉一圈边，没烧过的料磨回去就是造粒料。",
+    "en": "Dry pressing chips the edges. Unfired material mills straight back to granules."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:cer_dry"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_remill_sic"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resin",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_offcut",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "边角料回浆",
+    "en": "Reslurry offcuts"
+   },
+   "desc": {
+    "zh": "冲片剩下的边角加水重新成浆。",
+    "en": "Punching offcuts go back into slurry with water."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "machine:cer_cast"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_remill_zr"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_zr_powder",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_gas_fire",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "废气烧环",
+    "en": "Fire with waste gas"
+   },
+   "desc": {
+    "zh": "排胶废气接进炉子当燃料，烧环省三分之二的电。",
+    "en": "Burnout gas fuels this kiln and saves two thirds of its power."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:cer_ring_fire"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_sinter_ring_gas"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_ring_brown",
+     "count": 8
+    }
+   ]
   }
  ]
 }
