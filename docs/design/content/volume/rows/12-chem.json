@@ -78,6 +78,34 @@
       "quests": {"step": 5, "process": 7, "line": 6, "plant": 1},
       "state": "没有",
       "issue": 5278
+    },
+    {
+      "name": "盐田与淡化",
+      "chain": "引海水 → 逐级浓缩 → 分段析出 → 淡化供水",
+      "quests": {"step": 4, "process": 6, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5313
+    },
+    {
+      "name": "苦卤与盐湖提取",
+      "chain": "苦卤 → 沉镁、吹溴、吸附提锂 → 尾卤回湖",
+      "quests": {"step": 4, "process": 9, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5313
+    },
+    {
+      "name": "制浆与回收",
+      "chain": "木片 → 机械浆或化学浆 → 洗浆 → 黑液燃烧 → 碱回收",
+      "quests": {"step": 3, "process": 8, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5315
+    },
+    {
+      "name": "抄纸与工业用纸",
+      "chain": "漂白 → 打浆 → 抄纸烘干 → 滤纸、绝缘纸、纸箱 → 印刷",
+      "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5315
     }
   ]
 }

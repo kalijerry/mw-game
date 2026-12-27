@@ -9,8 +9,39 @@ logistics:pipes_hopper
 # 化工
 # 魔法
 # 升档
-endgame:control_t7
-endgame:drive_t7
 machine:ir_l_cable6
 machine:a_bronze
 machine:ir_p_melt
+farm:gh_compost
+husbandry:bee_pulp
+husbandry:dry_grass
+husbandry:yard_stock_paper
+machine:ar_grind
+machine:ar_precool
+machine:by_iron
+machine:by_nickel_ingot
+machine:cable5
+machine:cycle_dispatch
+machine:fl_gypsum
+machine:hammer_plate
+machine:ir_l_board
+machine:ir_l_cable
+machine:ir_l_ti
+machine:laser_cut_steel
+machine:make_ammonia
+machine:mix_outpost_north
+machine:pl_pe
+machine:route_smelt
+machine:sea_salt
+machine:site_all
+machine:site_vent_well
+machine:slag_gear
+machine:slag_stock
+machine:steam_buffer
+machine:tar_benzene
+machine:tar_dianhydride
+machine:tar_ethylene
+machine:tar_phenol
+machine:waste_disposer
+machine:waste_vacuum
+magic:life_waste
