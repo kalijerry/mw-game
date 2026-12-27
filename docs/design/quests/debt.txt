@@ -33,6 +33,3 @@ machine:first_lye
 machine:salt_cell
 machine:hydrogen_supply
 # 魔法
-light:e_fortress
-light:g_neighbour
-light:v_regolith

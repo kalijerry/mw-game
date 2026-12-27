@@ -98,3 +98,36 @@ fn a_pocket_terminal_has_2000_uses_and_docking_fills_it_again() {
     host.vault_dock(ME.0, TERM);
     assert!(host.vault_charged(ME.0), "到跟前充满");
 }
+
+#[test]
+fn a_full_omni_opens_the_network_you_docked_at_from_anywhere() {
+    use crate::authority::vault_reach::{only_by_pocket, reaches};
+    let (_dir, mut st) = server();
+    let far = PlayerId(8);
+    st.players.admit(far, None, [500.5, 1.0, 500.5], 0);
+    let give = |st: &mut AuthorityState| {
+        let stage = st.players.plan_give(far, mw_omni::ITEM, 1).unwrap();
+        st.players.commit_stage(stage, 0);
+    };
+    give(&mut st);
+    st.omni.insert_for_test(far, mw_omni::CORES[0]);
+    st.factory.as_mut().unwrap().vault_dock(far.0, TERM);
+    assert!(!reaches(&st, far, TERM), "一件核心只解锁复制");
+    st.omni.insert_for_test(far, mw_omni::CORES[1]);
+    assert!(reaches(&st, far, TERM));
+    assert!(!only_by_pocket(&st, far, TERM), "万象仪不耗终端的电");
+    // 没亲自绑定过的人，插满了也打不开。
+    let other = PlayerId(9);
+    st.players.admit(other, None, [500.5, 1.0, 500.5], 0);
+    let stage = st.players.plan_give(other, mw_omni::ITEM, 1).unwrap();
+    st.players.commit_stage(stage, 0);
+    st.omni.insert_for_test(other, mw_omni::CORES[0]);
+    st.omni.insert_for_test(other, mw_omni::CORES[1]);
+    assert!(!reaches(&st, other, TERM));
+    // 丢下万象仪立即失效。
+    let item = st.players.registry().id(mw_omni::ITEM).unwrap();
+    let mut core = st.players.state.core(far.0).unwrap().clone();
+    core.survival.inv.remove(item, 1);
+    st.players.state.insert(far.0, core, 0);
+    assert!(!reaches(&st, far, TERM));
+}
