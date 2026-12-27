@@ -117,5 +117,8 @@
   "crude_titanium_tetrachloride",
   "crude_trichlorosilane",
   "syngas",
-  "shifted_gas"
+  "shifted_gas",
+  "uranyl_solution",
+  "uranium_chloride",
+  "enriched_uranium_chloride"
 ]
