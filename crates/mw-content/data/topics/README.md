@@ -21,6 +21,6 @@
 
 键不带 `base:` 前缀。新条目不要再往 `data/names-zh.json`、`data/disposal.json`、`data/fluids.json` 和 `src/shard_items/retired.rs` 里加；改、删已有条目仍在原处改。同一个键登记两次（两个主题之间，或和主表之间）会在读取和单元测试里报错。
 
-`given` 是配方表之外由世界、工厂和站点直接给的料，大类写 `Mine`、`World`、`Structure`、`Mob`、`Farm`、`Interact`、`Plant` 之一。不要再往 `client/play/src/sources/given.rs` 的旧表里加。流体配方同理，不再新建 `data/*_chem.json` 去登记到 `src/chem_extra.rs`。
+`given` 是配方表之外由世界、工厂和站点直接给的料，大类写 `Mine`、`World`、`Structure`、`Mob`、`Farm`、`Interact`、`Plant` 之一。不要再往 `client/play/src/sources/given.rs` 的旧表里加。新设备和流体配方同理，写本主题的 `machines`、`fluid_recipes`，不再新建 `data/*.json` 去登记到 `src/chem_extra.rs` 或 `src/content_shell.rs`。
 
 停用物品时只写这里的 `retired`，不用去 `tests/known_items.txt`、`known_recipes.txt` 里删行。
