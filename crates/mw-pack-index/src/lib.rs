@@ -51,7 +51,7 @@ pub fn icons_json(dir: &Path) -> io::Result<String> {
     })
 }
 
-/// 没有小文件时原样返回主表；有就并进去，排版和主表一样，逐条缩进。
+/// 没有小文件时原样返回主表。
 fn merged(
     dir: &Path,
     main: &str,
@@ -89,6 +89,7 @@ fn merged(
         let part = parse(&file, &fs::read_to_string(&file)?)?;
         add(&mut root, part).map_err(|why| bad(&file, why))?;
     }
+    // 带缩进输出，和主表一样：有些用例按文本找条目。
     Ok(format!("{:#}", Value::Object(root)))
 }
 

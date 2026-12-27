@@ -1,0 +1,543 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_driveworks",
+      "title": {
+        "zh": "电气时代：锻造与总装",
+        "en": "Electric era: forging and assembly"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "die_press_t3",
+      "order": 66
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:forge_furnace",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "装锻造加热炉",
+        "en": "Forge furnace"
+      },
+      "desc": {
+        "zh": "钢锭先烧红才能锻。炉子只用三档机壳和砖，是四档部件的第一步。",
+        "en": "Heat ingots before forging them."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "forge_furnace_t3",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:die_press",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "装模锻压力机",
+        "en": "Die press"
+      },
+      "desc": {
+        "zh": "压力机紧挨着加热炉，热坯趁热压，省掉搬运时间。",
+        "en": "Put the press beside the furnace to forge hot."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:forge_furnace"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "die_press_t3",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:forging_die",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "做一副锻模",
+        "en": "A forging die"
+      },
+      "desc": {
+        "zh": "模锻一批耗一副模，换来一次十六件；不做模就用水力锻锤一件件打。",
+        "en": "A die is used up per batch of sixteen."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:die_press"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "forging_die",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:forging",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "模锻钢件",
+        "en": "Die forgings"
+      },
+      "desc": {
+        "zh": "钢锻件是轴、齿轮和联轴器的料。飞边回炉不浪费。",
+        "en": "Forgings feed shafts, gears and couplings."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:forging_die"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "forging_steel",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:quench_oil",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "熬淬火油",
+        "en": "Quenching oil"
+      },
+      "desc": {
+        "zh": "重油在化工控制器里调成淬火油，用过的脏油拿滤布滤回来。",
+        "en": "Make quench oil from heavy oil and filter it back."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:quench_oil",
+          "count": 2000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "filter_cloth",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:heat_treat",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "装热处理炉",
+        "en": "Heat treatment"
+      },
+      "desc": {
+        "zh": "淬火、回火和渗碳都在这台炉子里。靠着锻压放，别靠着磨床。",
+        "en": "Quench, temper and carburize here."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:forging",
+        "machine:quench_oil"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "heat_treat_t3",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:shaft_tempered",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "调质轴",
+        "en": "Tempered shafts"
+      },
+      "desc": {
+        "zh": "锻件淬火再回火，硬而不脆。减速箱和执行件都要它。",
+        "en": "Tempered shafts go into gearboxes and actuators."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:heat_treat"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "shaft_tempered",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ball_bearing",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_ground",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "渗碳磨齿",
+        "en": "Carburised gears"
+      },
+      "desc": {
+        "zh": "车齿坯，渗碳，再上磨床。慢，但一台减速箱只要两个。",
+        "en": "Slow to make, two per gearbox."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "machine:heat_treat"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "gear_ground",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "grinding_ball",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_hobbed",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "调质滚齿",
+        "en": "Hobbed gears"
+      },
+      "desc": {
+        "zh": "齿坯调质后直接上铣床滚齿，快得多，但不耐磨，一台减速箱要装四个。",
+        "en": "Fast to make, four per gearbox."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "machine:heat_treat"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "gear_hobbed",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:housing",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "加工箱体",
+        "en": "Gear housings"
+      },
+      "desc": {
+        "zh": "铝水浇出毛坯，铣一面、钻一面，两面都加工过才装得上密封。",
+        "en": "Cast, mill one face, drill the other."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "housing_machined",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_aluminum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gearbox",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "装减速箱",
+        "en": "Gearbox"
+      },
+      "desc": {
+        "zh": "箱体、齿轮、调质轴、滚动轴承和密封在装配机里合成减速箱。",
+        "en": "Housing, gears, shafts, bearings and seals."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "machine:gear_ground",
+        "machine:shaft_tempered",
+        "machine:housing"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "gearbox_t4",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rubber_gasket",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:coupling_brake",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "联轴器和制动器",
+        "en": "Coupling and brake"
+      },
+      "desc": {
+        "zh": "锻件配橡胶圈做联轴器和制动器，电机的力才接得出去、停得下来。",
+        "en": "Couplings pass the torque; brakes stop it."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "machine:forging"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "coupling_t4",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rubber_gasket",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:drive_t4",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "总装四档驱动件",
+        "en": "Assemble tier 4 drives"
+      },
+      "desc": {
+        "zh": "电机、减速箱、联轴器和制动器总装成驱动件。大型设备都用它。",
+        "en": "Motor, gearbox, coupling and brake."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "machine:gearbox",
+        "machine:coupling_brake"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "drive_t4",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "motor_constant",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "machine:casing_t4",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "总装四档机壳",
+        "en": "Tier 4 casing"
+      },
+      "desc": {
+        "zh": "三档机壳里装上加工好的箱体、铝板和密封，就是四档机壳。",
+        "en": "The machined housing turns a tier 3 casing into tier 4."
+      },
+      "pos": [
+        6,
+        2
+      ],
+      "requires": [
+        "machine:housing"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "casing_t4",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:guide_rail",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "磨导轨",
+        "en": "Guide rails"
+      },
+      "desc": {
+        "zh": "锻件磨直磨平就是导轨，和丝杠一起让执行件走得准。",
+        "en": "Grind forgings into guide rails."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:forging"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "guide_rail",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lead_screw",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:actuator_t4",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "总装四档执行件",
+        "en": "Tier 4 actuators"
+      },
+      "desc": {
+        "zh": "丝杠、导轨和调质轴装到组件线上，一批四件执行件。",
+        "en": "Screws, rails and shafts on the component line."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "machine:guide_rail",
+        "machine:shaft_tempered"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "actuator_t4",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "shaft_tempered",
+          "count": 2
+        }
+      ]
+    }
+  ]
+}

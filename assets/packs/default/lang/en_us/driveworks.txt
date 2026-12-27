@@ -1,0 +1,2 @@
+play.fluid.quench_oil = Quenching Oil
+play.fluid.spent_quench_oil = Spent Quenching Oil

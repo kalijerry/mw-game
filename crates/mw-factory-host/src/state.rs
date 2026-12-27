@@ -163,12 +163,7 @@ impl FactoryState {
     ) -> Result<(Self, u64), String> {
         let shop = Workshop::with_catalog(registry, items, recipes)?;
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
-        industry.register_remote_use();
-        industry.register_switch_use();
-        industry.register_diode_use();
-        industry.register_river_use();
-        industry.register_priority_use(registry);
-        industry.register_creative_use();
+        industry.register_uses(registry);
         industry.bind_blocks(registry);
         crate::current::register_charge_ports(&mut industry.shop.factory, registry);
         let mut conduits = Conduits::new(registry);
@@ -222,7 +217,9 @@ impl FactoryState {
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
         let launch = crate::launch::Launch::new(registry, industry.items());
         let rail = crate::railway::Rail::new(registry, &industry);
-        let extraction = mw_mod_machine::ExtractionSite::new(registry, industry.items())?;
+        let extraction = mw_mod_machine::ExtractionSite::new(registry, industry.items(), |key| {
+            industry.shop.fluid_id(key)
+        })?;
         let tether = crate::tether::Tether::new(registry, industry.items());
         let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);

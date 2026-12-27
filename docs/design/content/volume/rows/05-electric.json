@@ -216,14 +216,14 @@
       "name": "锻件与热处理",
       "chain": "下料 → 加热 → 开坯、模锻 → 切边 → 淬火、回火、渗碳",
       "quests": {"step": 0, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5433
     },
     {
       "name": "部件加工与总装",
       "chain": "箱体铸件、齿轮副、轴、密封 → 选配 → 跑合试验 → 总装线",
       "quests": {"step": 0, "process": 8, "line": 5, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5433
     }
   ]

@@ -1,0 +1,10 @@
+{
+  "fluid_recipes": [
+    {"key":"forge_w_billet","station":"press","min_tier":5,"items":[["w_bar",1]],"inputs":[],"outputs":[],"item_outputs":[["w_forged",1]],"time_ms":6000,"energy":720},
+    {"key":"anneal_w_billet","station":"annealing_furnace","items":[["w_forged",1]],"inputs":[["nitrogen",500]],"outputs":[],"item_outputs":[["ingot_tungsten",2]],"time_ms":16000,"energy":640},
+    {"key":"crush_w_forged","station":"crusher","min_tier":5,"items":[["w_forged",1]],"inputs":[],"outputs":[],"item_outputs":[["powder_tungsten",2]],"time_ms":4000,"energy":480},
+    {"key":"forge_w_die","station":"press","min_tier":5,"items":[["ingot_tungsten",4]],"inputs":[],"outputs":[],"item_outputs":[["die_forged",1]],"time_ms":12000,"energy":1440},
+    {"key":"anneal_w_die","station":"annealing_furnace","items":[["die_forged",1]],"inputs":[["nitrogen",500]],"outputs":[],"item_outputs":[["die_tungsten",1]],"time_ms":24000,"energy":960},
+    {"key":"extrude_w_rod","station":"press","min_tier":5,"items":[["die_tungsten",1],["ingot_tungsten",24]],"inputs":[],"outputs":[],"item_outputs":[["rod_tungsten",60]],"time_ms":48000,"energy":5760}
+  ]
+}

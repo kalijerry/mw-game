@@ -1,0 +1,2 @@
+play.fluid.quench_oil = 淬火油
+play.fluid.spent_quench_oil = 废淬火油

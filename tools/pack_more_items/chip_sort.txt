@@ -1,0 +1,4 @@
+# 晶圆厂分选段的芯片。
+ic_burned
+ic_g2_prime
+ic_g2_down
