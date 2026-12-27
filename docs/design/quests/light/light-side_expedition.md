@@ -1,6 +1,6 @@
 # 探险与裂隙（light:side_expedition）
 
-共 50 个任务。本文件由任务数据生成，不要手改。
+共 52 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -10,6 +10,7 @@
 | light:x_drill | 取芯探矿 | light:e_pack、light:copper | 持有 core_drill_t1 ×1 | 木梯 ×16 |
 | light:x_cold | 采样：寒地 | light:e_pack | 持有 北方地表 或 雪岭地表 ×4；持有 冰 或 蓝冰 ×4 | 烤鱼 ×8 |
 | light:x_anchor | 营地锚点 | light:e_compass、light:iron | 放置 home_anchor ×1；放置 claim_boundary ×4 | 木板 ×32 |
+| light:s_order | 交齐工程单 | light:e_ruin_floor | expedition:order_done ×1 | iron_plate ×16；经验 40 |
 | light:e_compass | 遗迹罗盘 | light:e_pack、light:copper | 持有 ruin_compass ×1 | 火把 ×32 |
 | light:e_wildlands | 荒野采样 | light:e_pack | 持有 红晶 ×4；持有 树脂藤 ×4；持有 霜苔 ×4 | 木棒 ×16 |
 | light:e_flora | 花与菇（可选） | light:e_pack | 持有 金花 或 蓝花 或 白花 或 紫花 或 冰花 或 沼泽花 ×12；持有 褐蘑菇 或 红蘑菇 或 白蘑菇 ×8 | 小麦种子 ×8 |
@@ -21,12 +22,13 @@
 | light:x_drill3 | 深层取芯 | light:x_drill、light:iron | 持有 core_drill_t3 ×1 | bread ×16 |
 | light:x_wet | 采样：水边 | light:e_pack | 持有 河岸地表 或 湿地地表 或 雨林草地 ×8 | 小麦种子 ×8 |
 | light:x_sponge | 海绵吸水（可选） | light:e_boat | 持有 wet_sponge ×1 | 火把 ×16 |
+| light:sb_order | 悬赏：废城工程单（可选） | light:s_order | expedition:order_done ×3 | 深晶 ×8；经验 60 |
 | light:e_ruin_wall | 进入遗迹 | light:e_compass | 挖掘 ruin_brick 或 ruin_brick_cracked ×8 | 木梯 ×16 |
 | light:e_specialty_stock | 特产库存 | light:e_wildlands | 持有 红晶 或 树脂藤 或 霜苔 ×64 | 储物箱 ×2 |
 | light:e_stones | 各地的石头（可选） | light:e_flora | 持有 石灰岩 或 砂岩 或 苔石 或 深层岩 或 冷却玄武岩 ×64 | 石台阶 ×16 |
 | light:e_fishing | 钓鱼（可选） | light:e_boat | 持有 鱼竿 ×1；持有 烤鱼 ×8 | 煤块 ×8 |
 | light:h_antler | 鹿角 | light:h_first、light:tool_bow | 击败 fauna_snow_elk 或 fauna_sika_deer ×2；持有 antler ×2 | 烤鱼 ×8 |
-| light:h_hound | 收一只工作犬 | light:h_fat、light:c_first_kill | 持有 fat ×3；放置 火把 ×8 | 骨头 ×8 |
+| light:h_hound | 收一只工作犬 | light:h_fat、light:c_first_kill | combat:hound_tamed ×1 | 骨头 ×8 |
 | light:hb_meat | 供货：鲜肉（可选） | light:h_first | 交付 raw_meat ×16 | 煤块 ×24；经验 10 |
 | light:pu_feed | 自动喂食（可选） | light:strap | 持有 自动喂食升级 ×1 | 火把 ×16 |
 | light:x_dry | 采样：旱地 | light:e_pack | 持有 干草原地表 或 高地地表 或 砾滩地表 ×8；持有 仙人掌 ×4 | 火把 ×24 |
