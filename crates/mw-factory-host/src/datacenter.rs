@@ -12,6 +12,8 @@ use crate::FactoryState;
 const SWITCH: &str = "dc_switch_t6";
 const RACK: &str = "dc_rack_t6";
 const OPTICAL: &str = "dc_rack_optical";
+/// 调度机柜：算力少、订单调度路数多。
+const SCHED: &str = "dc_rack_sched";
 /// 预测维护机柜算普通机柜，只是服务器在上面服役得更久（见数据中心的工序表）。
 const PREDICTIVE: &str = "dc_rack_predictive";
 
@@ -23,7 +25,8 @@ pub(crate) struct DataCenters(DataSite);
 
 impl DataCenters {
     pub(crate) fn new(blocks: &dyn BlockRegistry) -> Self {
-        Self(DataSite::new(blocks, SWITCH, RACK, OPTICAL).also_rack(blocks, PREDICTIVE))
+        let site = DataSite::new(blocks, SWITCH, RACK, OPTICAL);
+        Self(site.also_rack(blocks, PREDICTIVE).also_sched(blocks, SCHED))
     }
 
     pub(crate) fn apply(&mut self, events: &[WorldEvent]) {
