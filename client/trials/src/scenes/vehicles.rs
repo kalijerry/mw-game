@@ -1,10 +1,9 @@
 //! 载具场景：车、飞艇、飞机停在地上，船停在水池里；卡车前方有一座装卸货的站台。
 
-use crate::hosted::{fill, settle};
+use crate::hosted::{at, fill, settle};
 use anyhow::Result;
 use mw_network::authority::Scene;
-use mw_world::{coord, BlockPos};
-use mw_worldgen::FLAT_SURFACE;
+use mw_world::BlockPos;
 
 pub(crate) fn vehicles(scene: &mut Scene<'_>) -> Result<()> {
     // 各停各的，前面都空着。跑道用天然石头铺，和地面一样不会被当成载具的一部分。
@@ -19,8 +18,9 @@ pub(crate) fn vehicles(scene: &mut Scene<'_>) -> Result<()> {
     ];
     for (kind, x, z) in parked {
         // 地是平的，停在地面上一格。
-        let at = BlockPos::new(coord(x), coord(FLAT_SURFACE as i32 + 1), coord(z));
-        mw_showcase::park_named(scene, at, kind)?;
+        let [x, y, z] = at(x, 1, z);
+        let spot = BlockPos::new(x, y, z);
+        mw_showcase::park_named(scene, spot, kind)?;
         settle(scene, 5)?;
     }
     crate::dock::station(scene)

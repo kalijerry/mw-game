@@ -1,6 +1,7 @@
 //! 功能试玩场景：每个场景是一份现搭的超平坦存档，加上进场时要给玩家的状态。
 //!
-//! 对外只有分类场景表 [`GROUPS`]、[`all`]、[`find`] 和 [`build`]。名称、说明和进场提示不在这里写，
+//! 对外是菜单类别 [`GROUPS`]、全部场景 [`categories`]/[`all`]/[`find`]、[`build`]，
+//! 以及大地图里管传送的 [`Tour`]。名称、说明和进场提示不在这里写，
 //! 界面按 `ui.trial.<标识>.name|desc|hint` 三个语言包键取。
 //! 加一个场景：在 `scenes.rs`（或新文件）写搭建函数，在 `list/` 里它所属类别的文件加一项，
 //! 补语言包。
@@ -22,6 +23,7 @@ mod infusion;
 mod lattice;
 mod life;
 mod list;
+mod map;
 mod monitor;
 mod planter;
 mod rites;
@@ -33,7 +35,8 @@ mod storage;
 mod textile;
 mod wand;
 
-pub use list::{all, Group, GROUPS};
+pub use list::{all, categories, Group, GROUPS};
+pub use map::{raise, Step, Tour, Trip, MAP_ID};
 pub use stage::build;
 
 use mw_worldgen::{vista::View, Vista};

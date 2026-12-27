@@ -140,6 +140,11 @@ impl LocalHost {
         Self::open_with_packs(cfg, ServerPacks::default())
     }
 
+    /// 本进程权威服务的句柄，给功能试玩在开着的世界里布景。布景占住模拟线程，别在界面线程上做。
+    pub fn service(&self) -> Arc<AuthorityService> {
+        Arc::clone(&self.service)
+    }
+
     /// 同 [`Self::open`]，本进程的服务端另外装配自定义玩法包。界面侧要能按同一份清单装配。
     pub fn open_with_packs(cfg: HostConfig, packs: ServerPacks) -> Result<Self, String> {
         let lock = SaveLock::acquire(&cfg.dir).map_err(|e| e.to_string())?;

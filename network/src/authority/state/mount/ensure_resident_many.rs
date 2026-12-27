@@ -43,6 +43,11 @@ impl AuthorityState {
     }
 
     pub(super) fn resident_limit(&self, centers: &[ChunkPos]) -> usize {
+        // 布景先整片载入再一次落地，中途淘汰了还没改过的块，整批写入会被拒收。
+        // 有玩家在场时他的视野已经占掉大半上限，大厂区必然撞上。
+        if self.srv_world.staging {
+            return usize::MAX;
+        }
         let active = centers.len().max(self.presence.len());
         // 每人一整个开放范围：少于这个数时范围内的块全在用，走满后远处只会回“忙”。
         let window = |view: [u8; 2]| {
