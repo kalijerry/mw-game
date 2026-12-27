@@ -26,6 +26,7 @@ given! {
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
     "power_scrap" Plant "power_burn_in";
+    "lens_scrap" Plant "lens_inspection";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";
