@@ -67,6 +67,8 @@ fn the_pressure_loop_trades_catalyst_for_tier_and_power() {
     let book = mw_content::station_book().unwrap();
     let ammonia: Vec<_> = (book.fluids().iter())
         .filter(|r| r.fluids_out.iter().any(|(f, _)| f == "ammonia"))
+        // 焦炉煤气洗涤只是顺带回收一点氨，不算合成做法。
+        .filter(|r| r.station != "gas_scrubber")
         .collect();
     let [plain, looped] = ammonia[..] else {
         panic!("氨应有催化与升压两种做法");

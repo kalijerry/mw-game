@@ -5055,6 +5055,10 @@
       "texture": "item/hopper"
     },
     {
+      "key": "base:hot_coke",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:hot_copper_ingot",
       "texture": "item/copper_ingot"
     },
@@ -8817,6 +8821,10 @@
     {
       "key": "base:silt",
       "texture": "item/silt"
+    },
+    {
+      "key": "base:sinter",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:sized_copper",
