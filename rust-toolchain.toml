@@ -3,3 +3,4 @@
 channel = "1.92.0"
 profile = "minimal"
 components = ["clippy", "rustfmt"]
+# 临时：实测自建机器

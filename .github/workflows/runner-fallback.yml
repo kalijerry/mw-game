@@ -1,0 +1,32 @@
+name: 自建机器退回
+# 自建机器掉线或排满时，把等了太久的基本检查改到 托管机器上重跑。定时触发可能晚到，所以每次 PR 推送也查一遍。
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+jobs:
+  sweep:
+    name: 退回排队过久的任务
+    # 复刻仓库来的 PR 拿不到写权限。
+    if: >-
+      ${{ vars.CI_SELF_HOSTED != 'off' && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+      - name: 查排队中的自建机器任务
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci/runner_fallback.py "$GITHUB_REPOSITORY"
