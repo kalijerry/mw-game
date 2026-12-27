@@ -1,5 +1,8 @@
 //! 任务书里 `signal` 条件能用的计数名。
 
+mod world_keys;
+pub use world_keys::{DIMENSIONS, MOBS};
+
 const SIGNALS: &[&str] = &[
     "vault:order_done",
     "park:high_steam",
@@ -265,38 +268,3 @@ pub(super) fn known(key: &str, goods: [&std::collections::BTreeSet<String>; 2]) 
 pub(super) fn map_only_stays_out() -> bool {
     MAP_ONLY.iter().all(|k| !reported(k))
 }
-
-/// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
-pub const MOBS: &[&str] = &[
-    "mob_wanderer",
-    "mob_wanderer_ranged",
-    "mob_shocker",
-    "mob_blinker",
-    "rift_sentinel",
-    "sanctum_warden",
-    "fauna_hare",
-    "fauna_boar",
-    "fauna_sika_deer",
-    "fauna_snow_elk",
-    "fauna_badger",
-    "fauna_beaver",
-    "fauna_pheasant",
-    "fauna_turkey",
-    "fauna_squirrel",
-    "fauna_marmot",
-    "fauna_brown_bear",
-    "fauna_black_bear",
-    "fauna_polar_bear",
-    "fauna_panda",
-    "fauna_emu",
-    "fauna_ostrich",
-    "fauna_peacock",
-];
-pub const DIMENSIONS: &[&str] = &[
-    "base:near",
-    "base:far",
-    "base:deep",
-    "base:reef",
-    "base:cinder_rift",
-    "base:void_sanctum",
-];
