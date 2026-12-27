@@ -116,6 +116,8 @@
   "coal_tar",
   "coal_gas",
   "clean_coal_gas",
+  "soft_water",
+  "hp_steam",
   "desulfurized_iron",
   "crude_titanium_tetrachloride",
   "crude_trichlorosilane",
@@ -128,6 +130,5 @@
   "lime_milk",
   "dichloroethane",
   "vinyl_chloride",
-  "converter_gas",
-  "soft_water"
+  "converter_gas"
 ]

@@ -78,39 +78,6 @@
       ]
     },
     {
-      "id": "machine:soft_water",
-      "chapter": "machine:electric_cooling",
-      "title": {
-        "zh": "软化补水",
-        "en": "Softened make-up water"
-      },
-      "desc": {
-        "zh": "水里加碱软化。软水进凉水塔，排污量只有生水的五分之一。",
-        "en": "Soften water with lye. A tower fed soft water blows down a fifth as much as on raw water."
-      },
-      "pos": [
-        1,
-        1
-      ],
-      "requires": [
-        "machine:cooling_tower"
-      ],
-      "tasks": [
-        {
-          "type": "signal",
-          "key": "made_fluid:soft_water",
-          "count": 4000
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "lye",
-          "count": 4
-        }
-      ]
-    },
-    {
       "id": "machine:blowdown",
       "chapter": "machine:electric_cooling",
       "title": {
@@ -118,15 +85,15 @@
         "en": "Blowdown"
       },
       "desc": {
-        "zh": "塔水越浓越结垢，浓水要排掉。排污水进废水线，装满了塔会停。",
-        "en": "Tower water concentrates and must be bled off. Route the blowdown to waste water or the tower stops when full."
+        "zh": "塔水越浓越结垢，浓水要排掉。喂软化水时排污量只有生水的五分之一。",
+        "en": "Tower water concentrates and must be bled off. Softened feed blows down a fifth as much as raw water."
       },
       "pos": [
-        2,
+        1,
         1
       ],
       "requires": [
-        "machine:soft_water"
+        "machine:cooling_tower"
       ],
       "tasks": [
         {

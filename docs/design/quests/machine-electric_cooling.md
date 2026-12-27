@@ -1,6 +1,6 @@
 # 电气时代：冷却水与制冷（machine:electric_cooling）
 
-共 25 个任务。本文件由任务数据生成，不要手改。
+共 24 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -8,9 +8,8 @@
 | machine:air_cooler | 空冷器 | machine:cooling_tower | 放置 air_cooler_bank_t4 ×1 | gear_steel ×4 |
 | machine:river_intake | 江水直流 | machine:cooling_tower | 放置 river_intake_t4 ×1 | plate_steel ×8 |
 | machine:cooling_water_pipe | 冷却水回路 | machine:cooling_tower | 持有 cooling_water_pipe ×16 | iron_plate ×8 |
-| machine:soft_water | 软化补水 | machine:cooling_tower | 机器产出 soft_water 4000 毫升 | lye ×4 |
+| machine:blowdown | 定量排污 | machine:cooling_tower | 机器产出 waste_water 2000 毫升 |  |
 | machine:cooling_water_main | 冷却水总管 | machine:cooling_water_pipe | 持有 cooling_water_main ×8 | linkage ×4 |
-| machine:blowdown | 定量排污 | machine:soft_water | 机器产出 waste_water 2000 毫升 |  |
 | machine:refrigerant | 充装冷媒 | machine:cooling_tower | 机器产出 refrigerant_cylinder ×2 | plate_steel ×4 |
 | machine:quench_tank | 急冷槽 | machine:cooling_water_pipe | 放置 quench_tank_t4 ×1 | 铁锭 ×16 |
 | machine:chiller_water | 冷水机组 | machine:refrigerant | 放置 chiller_water_t4 ×1 | plate_aluminum ×8 |

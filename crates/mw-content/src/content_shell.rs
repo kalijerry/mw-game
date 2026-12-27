@@ -22,6 +22,9 @@ pub const COKE_CHEM_JSON: &str = include_str!("../data/coke_chem.json");
 /// 冷却水与制冷的机器和工序。
 pub const COLD_CHEM_JSON: &str = include_str!("../data/cold_chem.json");
 
+/// 蒸汽时代软水、高压汽和烘干的设备与配方。
+pub const STEAM_WATER_JSON: &str = include_str!("../data/steam_water.json");
+
 /// 机器壳的行为映射：高档加工机、储能与光伏，以及 0 至 7 档电缆。数值为暂定值。
 pub const SHELL_JSON: &str = include_str!("../data/shell_machines.json");
 
@@ -131,6 +134,10 @@ impl Content {
             serde_json::from_str(COLD_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(cold.machines);
         d.fluid_recipes.extend(cold.fluid_recipes);
+        let water: Tier1 =
+            serde_json::from_str(STEAM_WATER_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.machines.extend(water.machines);
+        d.fluid_recipes.extend(water.fluid_recipes);
         let mut skipped = Vec::new();
         d.machines.retain(|m| {
             let known = blocks.lookup(&m.block).is_some();
