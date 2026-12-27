@@ -172,6 +172,9 @@ pub struct Settings {
     /// 选中的音频输出设备名；`None` 表示系统默认设备。
     #[serde(default)]
     pub output_device: Option<String>,
+    /// 追踪到屏幕侧栏的任务标识。
+    #[serde(default)]
+    pub tracked_quests: Vec<String>,
     /// 查询栏收藏的物品标识，按收藏顺序。
     #[serde(default)]
     pub bookmarks: Vec<String>,
@@ -231,6 +234,7 @@ impl Default for Settings {
             accessibility: Default::default(),
             audio: audio::AudioSettings::default(),
             output_device: None,
+            tracked_quests: Vec::new(),
             bookmarks: Vec::new(),
         }
     }

@@ -89,7 +89,6 @@ assembler component_line_controller_t7 1
 assembler compute_rack 1
 assembler control_board_t1 1
 assembler control_board_t5 1
-assembler control_board_t6 1
 assembler control_board_t7 1
 assembler control_console 1
 assembler cooler_t2 1
