@@ -29,7 +29,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
     // 底座物品的来处写在主题文件的 sources 里。
     let base = base_sources();
     let book = mw_content::station_book().unwrap();
-    let poured: std::collections::BTreeSet<_> = book
+    let smart_outputs: std::collections::BTreeSet<_> = book
         .fluids()
         .iter()
         .flat_map(|r| r.items_out.iter().map(|(key, _)| key.clone()))
@@ -109,7 +109,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         assert!(
             raw.contains(&d.key.as_str())
                 || base.contains(&d.key)
-                || poured.contains(&d.key)
+                || smart_outputs.contains(&d.key)
                 || WILD.split_whitespace().any(|k| k == d.key)
                 || !recipes.makers(id).is_empty()
                 // 蜂巢由蜂箱产出，品系能否配出由蜂场线的测试核对。
