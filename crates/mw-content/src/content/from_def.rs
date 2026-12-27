@@ -21,6 +21,7 @@ impl Content {
                 .map(|i| i.0)
                 .ok_or_else(|| ContentError(format!("unknown item {key}")))
         };
+        let fluids = crate::fluids::keys()?;
         let mut out = Content {
             cables: vec![],
             generators: vec![],
@@ -37,17 +38,11 @@ impl Content {
             world_inputs: vec![],
             controlled: vec![],
             recipes: BTreeMap::new(),
-            fluids: d.fluids.clone(),
+            fluids,
             skipped: vec![],
             unmade: vec![],
         };
-        let fluid = |key: &str| {
-            d.fluids
-                .iter()
-                .position(|f| f == key)
-                .map(|i| i as u32 + 1)
-                .ok_or_else(|| ContentError(format!("unknown fluid {key}")))
-        };
+        let fluid = |key: &str| crate::fluids::id_in(fluids, key);
         for c in &d.cables {
             let kind = CableKind {
                 rated_tier: c.tier,

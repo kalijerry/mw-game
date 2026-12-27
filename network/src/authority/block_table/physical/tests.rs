@@ -15,7 +15,7 @@ fn the_server_table_agrees_with_the_pack_registrations() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("world");
     create_world_with(&dir, &NewWorldSpec::new(7)).unwrap();
-    let plan = new_world::pack_plan(None).unwrap();
+    let plan = new_world::pack_plan(None, mw_packs::Edition::Full).unwrap();
     let truth = new_world::block_registry(&plan).unwrap();
     // 和开服一样读存档：方块表只有名字，属性要服务端自己认回来。
     let publish = AuthorityConfig::new(&dir, AuthorityGrants::new()).publish;
