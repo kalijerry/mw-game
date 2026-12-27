@@ -114,6 +114,8 @@ pub struct Machine {
     pub(crate) motor_pct: u32,
     /// 见 [`Machine::set_cold`]。
     pub(crate) cold_permille: u16,
+    /// 电镀线的摆法，只有镀槽一类机器有；不入档，接线后按方块重算。
+    pub(crate) rack: Option<Result<mw_plating::Rack, mw_plating::Fault>>,
 }
 
 impl Machine {
@@ -162,6 +164,7 @@ impl Machine {
             haste_pct: 0,
             motor_pct: 0,
             cold_permille: 1000,
+            rack: None,
         }
     }
 

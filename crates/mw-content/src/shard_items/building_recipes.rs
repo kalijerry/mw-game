@@ -175,6 +175,8 @@ fn station(key: &str) -> Value {
     if HEAVY_LIFT.contains(&key) {
         // 吊大件靠电磁吊具。
         inputs.push(("lifting_magnet", 1));
+        // 海边的钢结构要镀锌。
+        inputs.push(("galvanized_plate", 16));
     }
     assembler(
         &format!("{PROVISIONAL_PREFIX}shell_{key}"),
