@@ -176,11 +176,13 @@ impl Loader {
                     mw_worldgen::FLAT_PRESET => {
                         Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
                     }
-                    mw_voyage::FAR_PRESET => mw_voyage::far_world(seed, palette.clone()),
                     mw_ruins::PLOT_PRESET => mw_ruins::plot_dim_world(seed, palette.clone()),
-                    _ => mw_worldgen::Vista::from_preset(preset)
-                        .map(|v| v.generator(seed, palette.clone()))
-                        .ok_or_else(|| format!("unsupported preset {preset}")),
+                    _ => match mw_voyage::capsule::Ship::of_preset(preset) {
+                        Some(ship) => (ship.world)(seed, palette.clone()),
+                        None => mw_worldgen::Vista::from_preset(preset)
+                            .map(|v| v.generator(seed, palette.clone()))
+                            .ok_or_else(|| format!("unsupported preset {preset}")),
+                    },
                 }
             })
             .map_err(anyhow::Error::msg)?;
