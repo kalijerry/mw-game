@@ -32,3 +32,10 @@ husbandry:bee_ores
 husbandry:bee_yard
 culture:gene_lab
 culture:strains
+# 化工
+machine:first_lye
+machine:salt_cell
+machine:hydrogen_supply
+# 魔法
+magic:route_batch
+magic:route_catalyst

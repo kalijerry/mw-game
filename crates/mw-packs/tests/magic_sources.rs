@@ -260,3 +260,22 @@ fn magic_warp_guard_halt_intent_and_no_arbitrage() {
     assert_eq!(restored.rows[0].1, SiteValue::Key("idle".into()));
     assert!(site_action(&sim, [2, 1, 1], "infuse_resonance_crystal").is_some());
 }
+
+/// 装饰建材的无序配方不能和魔法主表撞车（同一袋料只能出一样东西）。
+#[test]
+fn decor_recipes_do_not_collide_with_each_other_or_the_magic_table() {
+    let mut bags = BTreeMap::new();
+    let text = [
+        MAGIC_RECIPES_JSON,
+        include_str!("../data/magic_decor_recipes.json"),
+    ]
+    .concat();
+    for line in text.lines() {
+        let Some(rest) = line.split("\"shapeless\": [").nth(1) else {
+            continue;
+        };
+        let mut bag: Vec<&str> = rest.split(']').next().unwrap().split(", ").collect();
+        bag.sort_unstable();
+        assert_eq!(bags.insert(bag, line), None, "无序配方撞车：{line}");
+    }
+}
