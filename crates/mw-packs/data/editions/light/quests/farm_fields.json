@@ -1301,8 +1301,8 @@
     "en": "Soil probe"
    },
    "desc": {
-    "zh": "手持探针点作物，看清生长阶段和停长原因，再决定浇水还是施肥。",
-    "en": "Probe a crop to see its stage and why it stalled, then water or feed it."
+    "zh": "手持探针点作物，看养分、湿润、光照和停工原因，再决定浇水还是施肥。",
+    "en": "Probe a crop to read nutrients, moisture, light and why it stalled, then water or feed it."
    },
    "pos": [
     2,

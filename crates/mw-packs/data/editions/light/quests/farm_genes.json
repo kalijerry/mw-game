@@ -326,7 +326,7 @@
     {
      "type": "signal",
      "key": "farm:seed_bank",
-     "count": 8
+     "count": 2
     }
    ],
    "rewards": [
@@ -550,8 +550,8 @@
     "en": "Harvest module"
    },
    "desc": {
-    "zh": "四级温室再装一个收获模块，每茬收得更多。",
-    "en": "A tier four greenhouse takes a harvest module for bigger yields."
+    "zh": "温室控制器（二级）再装一个温室收获模块，每茬收得更多。",
+    "en": "A tier two greenhouse controller takes a harvest module for bigger yields."
    },
    "pos": [
     4,
@@ -569,6 +569,11 @@
     {
      "type": "have",
      "item": "greenhouse_module_harvest_t4",
+     "count": 1
+    },
+    {
+     "type": "signal",
+     "key": "farm:gh_module",
      "count": 1
     }
    ],

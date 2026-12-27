@@ -96,8 +96,8 @@
     "en": "Chaff burner"
    },
    "desc": {
-    "zh": "秸秆炉烧大田剩下的秸秆发花魔力，接着给术式机器供能。",
-    "en": "Burns field chaff into mana to power your arcane machines."
+    "zh": "秸秆炉烧大田剩下的秸秆发电，接上电缆给电网供电。",
+    "en": "Burns field chaff to generate power; cable it to the grid."
    },
    "pos": [
     0,
@@ -128,8 +128,8 @@
     "en": "Leaf burner"
    },
    "desc": {
-    "zh": "落叶炉烧树场的树叶发花魔力，接着给术式机器供能。",
-    "en": "Burns tree-farm leaves into mana to power your arcane machines."
+    "zh": "落叶炉烧树场的树叶发电，接上电缆给电网供电。",
+    "en": "Burns tree farm leaves to generate power; cable it to the grid."
    },
    "pos": [
     0,
@@ -1132,8 +1132,8 @@
     "en": "Blaze generator"
    },
    "desc": {
-    "zh": "在术式机器旁摆一座谐能发电机，多一路花魔力来源。",
-    "en": "Set a blaze generator beside your machines for another source of flux."
+    "zh": "谐能发电机只烧热谐质，发出的电直接供给电网。",
+    "en": "The blaze generator burns hot essence only and feeds its power to the grid."
    },
    "pos": [
     1,

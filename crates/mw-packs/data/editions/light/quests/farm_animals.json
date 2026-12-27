@@ -559,8 +559,8 @@
     "en": "Simulation pod"
    },
    "desc": {
-    "zh": "用采样针取一份生物档案放进模拟舱，不养不打也出皮毛和肉骨。",
-    "en": "Put a sampled creature archive in the pod to get hides, meat and bones without a pen."
+    "zh": "模拟舱里放蹄类档案和培养基，开机就出皮；想换别的产物就换别的档案。",
+    "en": "Load a hoofed archive and culture medium to make hides; other archives give other goods."
    },
    "pos": [
     1,
@@ -576,16 +576,9 @@
      "count": 1
     },
     {
-     "type": "have",
-     "item": [
-      "creature_archive",
-      "archive_hoofed",
-      "archive_bird",
-      "archive_beast",
-      "archive_predator",
-      "archive_shore"
-     ],
-     "count": 1
+     "type": "signal",
+     "key": "made:hide",
+     "count": 8
     }
    ],
    "rewards": [
