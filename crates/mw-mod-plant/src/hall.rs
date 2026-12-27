@@ -43,6 +43,8 @@ pub(crate) struct Hall {
     pub rigs: Rigs,
     /// 没排进长件直线而停着的设备。
     pub off_lane: BTreeSet<BlockPos>,
+    /// 离别的工位太近而停着的放射线工位。
+    pub exposed: BTreeSet<BlockPos>,
     /// 离热源太近、停着的粉尘工位。
     pub sparked: BTreeSet<BlockPos>,
     /// 玩家关掉的控制柜。
@@ -97,6 +99,7 @@ impl Hall {
             pieces: BTreeMap::new(),
             rigs: Rigs::default(),
             off_lane: BTreeSet::new(),
+            exposed: BTreeSet::new(),
             sparked: BTreeSet::new(),
             off: BTreeSet::new(),
             held: BTreeSet::new(),
@@ -178,6 +181,8 @@ impl Hall {
         let mut idle = self.rigs.idle();
         idle.extend(self.sparked.iter().filter_map(|p| devices.remove(p)));
         idle.extend(self.off_lane.iter().filter_map(|p| devices.remove(p)));
+        self.exposed = crate::exclusion::exposed(catalog, &self.pieces);
+        idle.extend(self.exposed.iter().filter_map(|p| devices.remove(p)));
         let idle = idle.iter().filter_map(|&i| catalog.devices.get(i));
         self.line
             .hold(idle.flat_map(|d| inputs(&d.recipe)).map(|i| i.0).collect());

@@ -21,6 +21,7 @@ const TOPICS: &[Topic] = &[
     crate::contract_items::TOPIC,
     crate::composite_items::TOPIC,
     crate::steam_water_items::TOPIC,
+    crate::tape_items::TOPIC,
     crate::copperworks_items::TOPIC,
     crate::datacenter_items::TOPIC,
     crate::beam_items::TOPIC,
@@ -40,8 +41,11 @@ const TOPICS: &[Topic] = &[
     crate::robot_items::TOPIC,
     crate::rocket_items::TOPIC,
     crate::steelworks_items::TOPIC,
+    crate::superheavy_items::TOPIC,
     crate::timber_items::TOPIC,
     crate::waterworks_items::TOPIC,
+    crate::welding_items::TOPIC,
+    crate::board_items::TOPIC,
 ];
 
 /// 一个主题登记的东西。
@@ -104,13 +108,22 @@ pub fn register_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
 
 /// 只追加中间料和成品。核对工序用的物品表（[`crate::default_items_with`]）要它。
 pub(crate) fn append_goods(catalog: &mut Catalog) -> Result<(), DataError> {
+    // 铜箔随整厂物料登记，单机板材配方也在这一阶段接入。
+    let data = include_str!("board_process.json");
+    let boards: Vec<Value> = serde_json::from_str(data).expect("电路板与过滤耗材配方");
     let goods = TOPICS.iter().flat_map(|t| t.goods);
     let items = goods.map(|(key, name, color)| {
-        json!({"key": key, "name": name, "category": "material", "max_stack": 64, "color": color})
+        let mut item = json!({
+            "key": key, "name": name, "category": "material", "max_stack": 64, "color": color
+        });
+        if let Some(icon) = crate::board_items::water_icon(key) {
+            item["icon"] = json!(icon);
+        }
+        item
     });
     catalog.append(
         &json!({ "items": items.collect::<Vec<_>>() }).to_string(),
-        &json!({ "recipes": [] }).to_string(),
+        &json!({ "recipes": boards }).to_string(),
     )
 }
 

@@ -29,6 +29,10 @@ pub(super) const PLANT: Plant = Plant {
         per: Per::Cells(CELLS_PER_FAN),
     }],
     steps: &[
+        super::precision::SOFT,
+        super::precision::MEMBRANE,
+        super::precision::EXCHANGE,
+        super::precision::POLISH,
         Step {
             block: "water_settler_t4",
             fluids_in: &[("waste_water", 800)],

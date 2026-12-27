@@ -153,25 +153,37 @@ impl ColdSite {
                             capacity,
                         });
                     }
-                    ColdKind::User {
-                        grade,
-                        demand,
-                        priority,
-                    } if Line::of(grade) == line => {
-                        loads.push(Load {
-                            at: cell(pos),
-                            grade,
-                            demand,
-                            priority,
-                        });
-                        at.push(pos);
+                    _ => {
+                        if let Some((grade, demand, priority)) = wanted(kind) {
+                            if Line::of(grade) == line {
+                                loads.push(Load {
+                                    at: cell(pos),
+                                    grade,
+                                    demand,
+                                    priority,
+                                });
+                                at.push(pos);
+                            }
+                        }
                     }
-                    _ => {}
                 }
             }
             record(&mut out, &self.pipes(line), &sources, &loads, &at);
         }
         out
+    }
+}
+
+/// 出冷以外的件要什么冷量：档位、每秒多少、优先级。电缆排在磁体之后。
+pub(crate) fn wanted(kind: ColdKind) -> Option<(Grade, u64, u8)> {
+    match kind {
+        ColdKind::User {
+            grade,
+            demand,
+            priority,
+        } => Some((grade, demand, priority)),
+        ColdKind::Cable { grade, demand, .. } => Some((grade, demand, 1)),
+        _ => None,
     }
 }
 

@@ -122,7 +122,9 @@ MAKERS = {"am_atomizer_ti": atomiser("white"), "am_atomizer_ni": atomiser("coppe
           "am_hip_exchanger": press(5, 5, 4, "bright"), "am_hip_shell": press(4, 6, 4, "white"),
           "am_scan_blade": tomograph(5, 4, 3, "copper"), "am_scan_injector": tomograph(4, 4, 3, "soot"),
           "am_scan_exchanger": tomograph(5, 3, 4, "bright"), "am_scan_shell": tomograph(4, 3, 3, "white"),
-          "am_inert_station": glovebox}
+          "am_inert_station": glovebox,
+          "am_print_blisk": printer(5, 5, 4, "copper"), "am_hip_blisk": press(5, 6, 4, "soot"),
+          "am_scan_blisk": tomograph(5, 4, 4, "copper")}
 RIGS = dict(MAKERS)
 BLOCKS = {name: name for name in MAKERS}
 CELLS = "shape"

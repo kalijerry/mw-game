@@ -10,6 +10,7 @@ const OPEN_SWITCH: u8 = 0;
 const CREATIVE_TIER: u8 = 1;
 const FLIPPED_DIODE: u8 = 2;
 const CONTROLLER: u8 = 3;
+const SHORT_BREAKER: u8 = 4;
 
 /// Domain for open switches and creative source tiers.
 pub const LINE_STATES_DOMAIN: &str = "line-states";
@@ -40,6 +41,9 @@ impl Persist for LineStatesSave<'_> {
         for p in self.factory.cables.flipped_diodes() {
             entries.push((p, entry(FLIPPED_DIODE, 0)));
         }
+        for (p, n) in self.factory.cables.counting_breakers() {
+            entries.push((p, entry(SHORT_BREAKER, n)));
+        }
         for (p, t) in self.factory.power.creative_tiers() {
             entries.push((p, entry(CREATIVE_TIER, t)));
         }
@@ -64,6 +68,7 @@ impl Persist for LineStatesSave<'_> {
                 OPEN_SWITCH => self.factory.cables.restore_open_switch(pos),
                 FLIPPED_DIODE => self.factory.cables.restore_flipped_diode(pos),
                 CREATIVE_TIER => self.factory.restore_creative_tier(pos, tier),
+                SHORT_BREAKER => self.factory.cables.set_short_seconds(pos, tier),
                 CONTROLLER => self.factory.restore_controller(pos, tier),
                 _ => return Err("线路状态种类不认识".into()),
             }

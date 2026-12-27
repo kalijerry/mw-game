@@ -12,7 +12,7 @@ husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat"]
 fluidfield = ["dep:mw-mod-fluidfield"]
 logistics = ["dep:mw-mod-logistics", "dep:mw-content"]
-machine = ["dep:mw-works", "dep:mw-mod-endgame-site", "dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content"]
+machine = ["dep:mw-works", "dep:mw-mod-endgame-site", "dep:mw-decay", "dep:mw-mod-decay", "dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content"]
 power = ["dep:mw-mod-power"]
 structure = ["dep:mw-mod-structure"]
 vault = ["dep:mw-mod-vault", "dep:mw-vault"]
@@ -70,6 +70,8 @@ mw-mod-datacenter = { path = "../mw-mod-datacenter", optional = true }
 mw-beam = { path = "../mw-beam", optional = true }
 mw-mod-antimatter = { workspace = true, optional = true }
 mw-mod-beam = { workspace = true, optional = true }
+mw-decay = { workspace = true, optional = true }
+mw-mod-decay = { workspace = true, optional = true }
 mw-mod-contract = { path = "../mw-mod-contract", optional = true }
 mw-mod-highbay = { path = "../mw-mod-highbay", optional = true }
 mw-mod-powerplant = { workspace = true, optional = true }

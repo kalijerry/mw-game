@@ -34,8 +34,10 @@
 
 mod batches;
 mod bodies;
+mod breaker;
 mod bulk;
 mod cables;
+mod combined_cycle;
 mod cooling;
 mod diagnosis;
 mod dismantle;
@@ -101,8 +103,8 @@ pub mod wind;
 mod world_input;
 
 pub use cables::{
-    BusBlock, CableKind, CableMap, GridHealth, Network, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY,
-    REMOTE_UPKEEP, TIER_CAPACITY,
+    BusBlock, BusRun, CableKind, CableMap, ConverterBlock, GridHealth, Network, DOCK_CAPACITY,
+    MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
 };
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use diagnosis::{Diagnosis, Resource, Shortfall};

@@ -39,7 +39,7 @@ python3 -B -m unittest discover -s tools # 工具自己的测试
 | --- | --- |
 | 每个 PR、合并队列和 `main` 推送（另每天定时） | 命名与结构检查、工具测试（`naming.yml`，“命名与结构”） |
 | PR 改了 `Cargo.toml` 或锁文件 | 锁文件与清单一致性检查（`lockfiles.yml`，“锁文件检查”） |
-| PR 改了 Rust 代码、着色器或清单 | 改到的包和直接依赖者的格式、clippy、单元测试（`basic.yml`，“基本检查”） |
+| PR 改了 Rust 代码、着色器或清单 | 改到的包和直接依赖者的格式、clippy、单元测试（`basic.yml`，“基本检查”）；`network` 工作区只在它自己的代码或工具链改动时查 |
 | 打 RC、正式版标签或手动启动 | 材质包一致性检查（`pack-art.yml`，“材质包一致性”） |
 | 合并队列 | 整体编译三个工作区和秒级内容冒烟（`basic.yml`） |
 | `main` 推送代码或清单 | 主干编译（`main-check.yml`，“主干编译”） |

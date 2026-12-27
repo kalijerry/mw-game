@@ -52,6 +52,8 @@ pub const CATALYST_FORGE: &str = "workshop_catalyst_forge";
 pub const WARP_GATE: &str = "workshop_warp_gate";
 /// 引力压机的状态域；旧存档没有它，按没有压机读入。
 pub const GRAVITY_PRESS: &str = "workshop_gravity_press";
+/// 重核热线的状态域；旧存档没有它，按没有设备读入。
+pub const HOT_LINE: &str = "workshop_hot_line";
 /// 压板线的状态域；旧存档没有它，按没有线读入。
 pub const PRESS_LINE: &str = "workshop_press_line";
 

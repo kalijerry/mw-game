@@ -75,7 +75,9 @@ impl FactoryHost {
 
     /// `at` 处终局设备的页面。
     pub(super) fn endgame_page(&self, at: BlockPos) -> Option<SitePage> {
-        Some(mw_packs::endgame_page(&self.state.endgame_view(at)?))
+        let hot = self.state.hot_line_view(at);
+        let hot = hot.map(|view| mw_packs::hot_line_page(&view));
+        hot.or_else(|| Some(mw_packs::endgame_page(&self.state.endgame_view(at)?)))
     }
 
     /// `at` 处机器的窗口。引力压机、跃迁门这类自己也是机器的终局设备附上专用页面，

@@ -57,6 +57,7 @@ fn stall(s: Option<Stall>) -> SiteValue {
         Some(Stall::Module(m)) => return lacking(m),
         Some(Stall::SwitchedOff) => "piece_off",
         Some(Stall::OffLane) => "plant_off_lane",
+        Some(Stall::Exposed) => "plant_exposed",
         Some(Stall::Spark) => "plant_spark",
         Some(Stall::Shared(_)) => "plant_shared",
         Some(Stall::Input(_)) => "plant_input",

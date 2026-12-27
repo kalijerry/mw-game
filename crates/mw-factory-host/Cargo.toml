@@ -37,6 +37,8 @@ mw-beam = { path = "../mw-beam" }
 mw-antimatter.workspace = true
 mw-mod-antimatter.workspace = true
 mw-mod-beam.workspace = true
+mw-decay.workspace = true
+mw-mod-decay.workspace = true
 mw-mod-bioprocess = { path = "../mw-mod-bioprocess" }
 mw-mod-contract = { path = "../mw-mod-contract" }
 mw-mod-highbay = { path = "../mw-mod-highbay" }
