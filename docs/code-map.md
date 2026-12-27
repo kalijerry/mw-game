@@ -1,7 +1,7 @@
 # 代码地图
 
 由 `python3 -B tools/code_map.py` 生成，不要手改。说明取自各包入口文件顶部的 `//!`，改那里再重新生成。
-负责人是提交历史里占三分之二以上的作者，占不到的留空。领域划分在 `tools/code_map_rules.py`。
+负责人是提交历史里占三分之二以上的作者，占不到的留空。领域划分写在各包清单的 `[package.metadata.code-map]`，老包在 `tools/code_map_rules.py`。
 模块之间怎么配合见[模块总览](overview/README.md)。
 
 ## 入口与宿主
@@ -175,15 +175,17 @@
 
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
-| `mw-antimatter` | 反物质的规则：打靶慢慢攒、磁阱要不断电、转运瓶有时限 | [src/lib.rs](../crates/mw-antimatter/src/lib.rs) |  |
+| `mw-antimatter` | 反物质的规则：打靶慢慢攒、磁阱要不断电、转运瓶有时限 | [src/lib.rs](../crates/mw-antimatter/src/lib.rs) | kalijerry |
 | `mw-beam` | 束流：一条束线由直线注入段和可选的储存环组成，算出到终端还剩多少束、能量多高，以及哪种终端用得上 | [src/lib.rs](../crates/mw-beam/src/lib.rs) | kalijerry |
 | `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) | kalijerry |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
 | `mw-extraction` | 多级逆流萃取：料液里的几种元素按“级数、相比、酸度”分进有机相和水相 | [src/lib.rs](../crates/mw-extraction/src/lib.rs) |  |
+| `mw-extraction` | 多级逆流萃取：料液里的几种元素按“级数、相比、酸度”分进有机相和水相 | [src/lib.rs](../crates/mw-extraction/src/lib.rs) | kalijerry |
 | `mw-high-bay` | 立体仓库：货架格、入库台、出库台，一台堆垛机在巷道里一趟一趟地存取 | [src/lib.rs](../crates/mw-high-bay/src/lib.rs) | kalijerry |
 | `mw-industry` | 单压机、单装配机的确定性工业参考模型 | [src/lib.rs](../crates/mw-industry/src/lib.rs) | kalijerry |
+| `mw-instrument` | 仪表和自动调节的规则：测点读数、三旋钮调节器、联锁 | [src/lib.rs](../crates/mw-instrument/src/lib.rs) |  |
 | `mw-launch` | 发射场的规则：火箭由转运车送上发射台，加注、倒计时、升空，返回舱和助推级按时回来 | [src/lib.rs](../crates/mw-launch/src/lib.rs) | kalijerry |
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |

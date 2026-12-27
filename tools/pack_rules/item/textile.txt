@@ -1,0 +1,7 @@
+# 纺织与工业用布。
+retted_fiber | brush sand
+fine_yarn | coil snow
+canvas | cloth sand
+filter_cloth | sheet glass
+insulating_tape | ring coal
+drive_belt | ring bark

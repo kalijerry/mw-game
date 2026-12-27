@@ -76,7 +76,6 @@ pub(in crate::authority) fn plan_use(
         let slot = u16::try_from(active.selected).context("slot")?;
         swap(st, views, player, (slot, &key, swapped), &mut stages)?;
     }
-    let [x, y, z] = cell.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     Ok(Some(Planned {
         outcome: Outcome {
             stages,
@@ -86,6 +85,7 @@ pub(in crate::authority) fn plan_use(
             output: Vec::new(),
             handoff: None,
         },
+        // 回执带命令点中的那一格所在区块，客户端按它核对；倒进去的格可能在隔壁区块。
         chunk: ChunkPos::new(x, y, z),
     }))
 }

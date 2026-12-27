@@ -125,6 +125,7 @@ fn empty_chunks_taken_by_a_batch_still_count_as_drawn() {
     }
     s.swap_together();
     assert!(s.swap_pending(), "空区块要进这一批");
+    assert!(!s.is_idle(), "仍有整批画面待交换");
     // 整批一换上就查：之后的光照结果可能顺带把它重建一次，掩盖漏记。
     while s.swap_pending() {
         shown.apply(s.update(START));

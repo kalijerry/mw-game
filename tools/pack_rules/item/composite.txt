@@ -1,0 +1,7 @@
+prepreg | plate ~coal
+bagged_beam|bagged_panel | sack amber
+cured_beam|trimmed_beam|composite_beam | rod slate
+cured_panel|trimmed_panel|composite_panel | plaque slate
+flawed_laminate | plaque copper
+composite_offcut | lump slate
+chopped_fiber | dust slate

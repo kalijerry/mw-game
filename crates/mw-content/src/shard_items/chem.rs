@@ -1,7 +1,9 @@
-//! 化工线的物品和配方：塑料树脂在 `polymer`，牌号与层压在 `grades`，残油废液在 `residue`。
+//! 化工线的物品和配方：塑料树脂在 `polymer`，牌号与层压在 `grades`，残油废液在 `residue`，
+//! 氟化工在 `fluorine`。
 
 use serde_json::Value;
 
+mod fluorine;
 mod grades;
 mod polymer;
 mod residue;
@@ -12,6 +14,7 @@ pub(super) fn item_rows() -> Vec<Value> {
         polymer::polymer_item_rows(),
         grades::grade_item_rows(),
         residue::residue_item_rows(),
+        fluorine::fluorine_item_rows(),
     ]
     .concat()
 }
@@ -22,6 +25,7 @@ pub(super) fn recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         polymer::polymer_recipes(exists),
         grades::grade_recipes(exists),
         residue::residue_recipes(exists),
+        fluorine::fluorine_recipes(exists),
     ]
     .concat()
 }

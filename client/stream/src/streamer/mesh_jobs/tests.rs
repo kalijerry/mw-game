@@ -5,7 +5,7 @@ use mw_world::{
     BlockAccess, BlockDef, BlockId, FaceCullMesher, MeshDetail, PlainLight, Registry, AIR,
 };
 
-const HOME: ChunkPos = ChunkPos::new(-4_000_000_000, 1, 6);
+pub(super) const HOME: ChunkPos = ChunkPos::new(-4_000_000_000, 1, 6);
 
 struct Empty;
 
@@ -19,7 +19,7 @@ impl ChunkSource for Empty {
     }
 }
 
-fn stream() -> ChunkStreamer {
+pub(super) fn stream() -> ChunkStreamer {
     let mut registry = Registry::new();
     registry.register(BlockDef::solid("base:stone", 1)).unwrap();
     let mut s = ChunkStreamer::new(
@@ -35,7 +35,7 @@ fn stream() -> ChunkStreamer {
     s
 }
 
-fn settled(s: &mut ChunkStreamer, pos: ChunkPos) {
+pub(super) fn settled(s: &mut ChunkStreamer, pos: ChunkPos) {
     s.world.insert_chunk(pos, Chunk::filled(BlockId(1)));
     assert_eq!(
         s.world.settle_plain_light(pos, &*s.registry),
@@ -150,4 +150,20 @@ fn a_timed_out_batch_spreads_sky_from_the_hole_while_light_is_in_flight() {
     // 洞口直射天光 15，向旁边屋顶下传播一格后是 14。世界本身仍保留旧光。
     assert_eq!(rx.recv().unwrap(), 14);
     assert_eq!(s.world.light(HOME.origin().offset([9, 14, 8])).sky, 0);
+}
+
+#[test]
+fn a_held_interaction_does_not_keep_the_whole_scan_running() {
+    let mut s = stream();
+    settled(&mut s, HOME);
+    s.swap_together();
+    let other = HOME.offset([8, 0, 0]);
+    s.interactive_dirty.extend([HOME, other]);
+    s.wanting_mesh.extend([HOME, other]);
+    assert!(s.groups.holds(&HOME));
+    assert_eq!(s.queued_interactions(), 1);
+    s.wanting_mesh.remove(&other);
+    assert_eq!(s.queued_interactions(), 0);
+    assert!(s.interactive_dirty.contains(&HOME));
+    assert!(!s.interactive_dirty.contains(&other));
 }

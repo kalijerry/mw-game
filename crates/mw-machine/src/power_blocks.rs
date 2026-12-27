@@ -86,6 +86,7 @@ mod control;
 mod drive;
 mod free;
 mod fuel;
+mod harness;
 mod site;
 mod site_terminal;
 pub use site_terminal::{SiteKind, SiteSpec};
