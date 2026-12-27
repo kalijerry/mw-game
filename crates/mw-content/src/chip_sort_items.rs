@@ -1,4 +1,4 @@
-//! 晶圆厂批量投产的设备和料：掩模清洗、老化炉、分选机，优选和降级芯片（数量全部暂定）。
+//! 晶圆厂批量投产的设备和料：掩模清洗、量测返工、老化炉、分选机，优选和降级芯片（数量全部暂定）。
 //!
 //! 现有 `ic_g2` 就是中档。老化过的料才能分选，切筋测试机直接出的中档不能回头再分。
 
@@ -13,13 +13,18 @@ const fn frame(plate: u32, wire: u32) -> [(&'static str, u32); 3] {
     ]
 }
 
-const MACHINES: [Entry; 3] = [
+const MACHINES: [Entry; 6] = [
+    ("wafer_gauge_t5", "套刻量测台 T5", &frame(12, 24)),
+    ("trim_etcher_t5", "定尺刻蚀机 T5", &frame(16, 16)),
+    ("resist_stripper_t5", "去胶机 T5", &frame(12, 8)),
     ("mask_cleaner_t5", "掩模清洗机 T5", &frame(12, 8)),
     ("burn_in_oven_t5", "老化炉 T5", &frame(16, 16)),
     ("chip_sorter_t5", "芯片分选机 T5", &frame(12, 24)),
 ];
 
-const GOODS: [Good; 4] = [
+const GOODS: [Good; 6] = [
+    ("wafer_g2_checked", "量过的曝光片 G2", 0x60_98_90),
+    ("wafer_rework", "返工曝光片", 0x98_68_60),
     ("photomask_dirty", "脏掩模版", 0x80_78_60),
     ("ic_burned", "老化芯片", 0x8a_70_50),
     ("ic_g2_prime", "优选芯片 G2", 0xd8_b8_50),

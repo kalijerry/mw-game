@@ -147,6 +147,43 @@
           "count": 4
         }
       ]
+    },
+    {
+      "id": "machine:wafer_gauge",
+      "chapter": "machine:info_waferlot",
+      "title": {
+        "zh": "先量再刻",
+        "en": "Gauge before etching"
+      },
+      "desc": {
+        "zh": "量过的曝光片进定尺刻蚀机，一片出十枚；偏了的去胶重新镀膜曝光。",
+        "en": "Gauged wafers yield more; bad ones are stripped."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wafer_gauge_t5"
+        },
+        {
+          "type": "place",
+          "block": "trim_etcher_t5"
+        },
+        {
+          "type": "place",
+          "block": "resist_stripper_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wafer_filmed",
+          "count": 8
+        }
+      ]
     }
   ]
 }
