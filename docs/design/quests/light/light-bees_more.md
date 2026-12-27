@@ -44,13 +44,13 @@
 | light:x_ore_copper | 赤铜蜂（可选） | light:x_ore_iron | 持有 comb_ore_copper ×8；持有 fines_copper ×32 | 火把 ×16 |
 | light:x_ore_common | 锡铅锌镍蜂（可选） | light:x_ore_iron、light:x_chalk | 持有 comb_ore_tin 或 comb_ore_lead 或 comb_ore_zinc 或 comb_ore_nickel ×32 | royal_jelly ×1 |
 | light:x_black | 墨彩品系（可选） | light:x_tinter、light:x_coalseam | 持有 comb_dye_black ×8；放置 黑色玻璃 ×16 | honey ×8 |
-| light:i_bank | 蜂场铺开（可选） | light:i_hands_off、light:i_yield | 放置 apiary_industrial_t3 ×4；放置 centrifuge_t1 ×4 | control_board_t1 ×2 |
+| light:i_bank | 蜂场铺开（可选） | light:i_hands_off、light:i_yield | 放置 apiary_industrial_t3 ×4；放置 centrifuge_t1 ×4；机器产出 fines_copper ×256 | control_board_t1 ×2 |
 | light:x_caustic | 碱水品系（可选） | light:x_cinder、light:x_humus | 持有 comb_caustic ×8；持有 lye ×32 | honey ×8 |
 | light:x_kiln | 窑火品系（可选） | light:x_cinder、light:b_amber | 持有 comb_kiln ×8；持有 木炭 ×32 | 火把 ×16 |
-| light:x_metals_in | 矿蜂入库（可选） | light:x_ore_copper、light:x_ore_common | 放置 vault_port_in ×1；放置 储物箱 ×1；持有 fines_iron 或 fines_copper 或 fines_tin 或 fines_lead 或 fines_zinc 或 fines_nickel ×128 | 铁锭 ×16 |
+| light:x_metals_in | 矿蜂入库（可选） | light:x_ore_copper、light:x_ore_common | 放置 vault_port_in ×1；放置 储物箱 ×1；持有 fines_iron 或 fines_copper 或 fines_tin 或 fines_lead 或 fines_zinc 或 fines_nickel ×128；机器产出 fines_iron ×128 | 铁锭 ×16 |
 | light:x_ore_uranium | 铀蜂（可选） | light:x_ore_common、light:x_brimstone | 持有 comb_ore_uranium ×8；持有 fines_uranium ×32 | royal_jelly ×1 |
 | light:x_ore_precious | 贵金属蜂（可选） | light:x_ore_common、light:x_ore_copper、light:x_crystal | 持有 comb_ore_silver 或 comb_ore_gold 或 comb_ore_platinum ×16 | royal_jelly ×2 |
 | light:x_ore_light | 铝铬钛蜂（可选） | light:x_ore_common、light:x_kaolin | 持有 comb_ore_bauxite 或 comb_ore_chromium 或 comb_ore_titanium ×16 | royal_jelly ×2 |
-| light:i_feed_core | 产线供核心（可选） | light:i_bank、light:b_prep | 放置 vault_port_in ×4；持有 comb_wax ×64；持有 comb_silk ×32；持有 comb_amber ×32 | beeswax ×8 |
+| light:i_feed_core | 产线供核心（可选） | light:i_bank、light:b_prep | 放置 vault_port_in ×4；持有 comb_wax ×64；持有 comb_silk ×32；持有 comb_amber ×32；机器产出 honey ×128 | beeswax ×8 |
 | light:x_mutant | 变异品系（可选） | light:x_nutrient、light:x_ore_uranium | 持有 comb_mutant ×8；持有 mutagen ×32 | royal_jelly ×2 |
 | light:x_ore_tungsten | 钨蜂（可选） | light:x_ore_light、light:x_kiln | 持有 comb_ore_tungsten ×8；持有 fines_tungsten ×32 | 火把 ×16 |

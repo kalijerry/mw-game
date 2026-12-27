@@ -27,6 +27,7 @@ plant_terminal_wafer|wafer_stepper | hull machine wafer glow
 wafer_saw | pearl machine saw steel
 plant_terminal_steel | hull machine heat copper
 plant_terminal_copper | hull machine chip copper
+generator_rare_earth_t3 | hull machine wind copper
 plant_terminal_water | hull machine chip steel
 plant_terminal_cement | hull machine chip amber
 water_settler | hull port drop water

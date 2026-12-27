@@ -12,7 +12,12 @@ use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
+mod bronze;
 mod early;
+use super::iron_age_recipes;
+mod lime;
+mod water_mill;
+pub(super) use lime::wall;
 
 /// 土窑工位名。
 pub const EARTH_KILN_STATION: &str = "earth_kiln";
@@ -20,7 +25,7 @@ pub const EARTH_KILN_STATION: &str = "earth_kiln";
 pub const GRAIN_MILL_STATION: &str = "grain_mill";
 
 /// 一条暂定配方：编号后缀、工位、输入列表、主产出、第二产出、工时（毫秒）。
-struct Row {
+pub(super) struct Row {
     tag: &'static str,
     station: &'static str,
     inputs: &'static [(&'static str, u32)],
@@ -29,7 +34,7 @@ struct Row {
     ms: u64,
 }
 
-const fn row(
+pub(super) const fn row(
     tag: &'static str,
     station: &'static str,
     inputs: &'static [(&'static str, u32)],
@@ -175,7 +180,7 @@ const ROWS: &[Row] = &[
 ];
 
 fn usable(exists: &impl Fn(&str) -> bool) -> impl Iterator<Item = &'static Row> + '_ {
-    ROWS.iter().filter(move |r| {
+    ROWS.iter().chain(iron_age_recipes::IRON).filter(move |r| {
         r.inputs.iter().all(|(k, _)| exists(k))
             && exists(r.main.0)
             && r.side.is_none_or(|(k, _)| exists(k))
@@ -206,6 +211,7 @@ pub fn era_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
             }))
         })
         .chain(early::recipes(exists))
+        .chain(iron_age_recipes::bellows(exists))
         .collect()
 }
 

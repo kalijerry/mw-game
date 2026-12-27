@@ -70,6 +70,8 @@ pub(super) fn builtin_lie(species: Species) -> f32 {
         Species::Fowl => 6.,
         Species::Fleece => 11.5,
         Species::Shocker => 11.,
+        Species::Crawler => 10.,
+        Species::Glider => 16.,
         Species::Blinker => 22.,
         // 野生动物只走材质包部件表，用不到内置值。
         Species::Wild(_) => 0.,
@@ -84,6 +86,8 @@ pub(super) fn builtin_bones(species: Species) -> [BoneSpec; BONES] {
         Species::Fowl => ([17., -6.], [15., 7.], 8., 0., 0., 16.),
         Species::Fleece => ([28., -16.], [25., 16.], 16., -9.75, 9.25, 44.),
         Species::Shocker => ([34., -2.], [19., 10.], 15., -7., 7., 44.),
+        Species::Crawler => ([17., -12.], [12., 14.], 11., -10., 10., 44.),
+        Species::Glider => ([35., -2.], [12., 8.], 10., 0., 0., 31.),
         Species::Blinker => ([47., 0.], [30., 3.], 26., 0., 0., 44.),
         Species::Wild(_) => ([0., 0.], [0., 0.], 0., 0., 0., 0.),
     };
@@ -141,7 +145,7 @@ pub(super) const SINK: i8 = joint::SINK;
 
 /// 翅骨是左右扇的：走地鸟和家禽。其余种类的翅骨是手臂，前后摆；四足的翅骨上没有部件。
 fn flaps(species: Species) -> bool {
-    matches!(species, Species::Fowl | Species::Wild(_))
+    matches!(species, Species::Fowl | Species::Glider | Species::Wild(_))
 }
 
 /// 这根骨头取哪几个关节量：先绕 Z 再绕 X 再绕 Y 转，最后升降。
@@ -195,7 +199,14 @@ pub(super) fn joints(species: Species, lie_drop: f32, anim: &ActorAnim, down: bo
     } else {
         swing * 0.8 + (t * 1.7).sin() * 0.06
     };
-    let sink = if down { -lie_drop * UNIT } else { 0. };
+    let sink = if down {
+        -lie_drop * UNIT
+    } else if species == Species::Glider {
+        // 追击时随两翼拍动短扑，脚位仍由地面模拟决定。
+        swing.abs() * 8. * UNIT
+    } else {
+        0.
+    };
     let bob = (t * 2.).sin() * 2. * UNIT;
     [
         look,

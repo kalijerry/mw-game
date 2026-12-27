@@ -29,6 +29,7 @@ impl Content {
             "bus",
             "cables",
             "machines",
+            "storages",
         ] {
             if let Some(Value::Array(list)) = doc.get_mut(section) {
                 list.retain(|e| {

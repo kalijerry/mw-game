@@ -26,12 +26,22 @@ impl Loadout {
 
     /// 移动速度（千分之一单位）：基础值加上移速加成，向下取整。
     pub fn speed(&self, base_milli: u32) -> u32 {
-        base_milli * (100 + self.effective(CLASS_SPEED).unwrap_or(0)) / 100
+        base_milli * (100 + self.effective(CLASS_SPEED).unwrap_or(0) - self.cost(CLASS_SPEED)) / 100
+    }
+
+    /// 起跳速度（千分之一倍率），没有弹跳件为 1000。
+    pub fn jump_scale(&self) -> u32 {
+        1000 + self.effective(CLASS_JUMP).unwrap_or(0) * 10
+    }
+
+    /// 是否踩得稳：不打滑、不陷脚。
+    pub fn sure_footed(&self) -> bool {
+        self.effective(CLASS_TREAD).is_some()
     }
 
     /// 挖掘效率：基础值加上挖掘加成，向下取整。
     pub fn dig_efficiency(&self, base: u32) -> u32 {
-        base * (100 + self.effective(CLASS_DIG).unwrap_or(0)) / 100
+        base * (100 + self.effective(CLASS_DIG).unwrap_or(0) - self.cost(CLASS_DIG)) / 100
     }
 
     /// 画面亮度：夜视让亮度至少为其下限，不会调低。
@@ -41,7 +51,8 @@ impl Loadout {
 
     /// 坠落伤害：按减免百分比扣除，减半时奇数向上取整。
     pub fn fall_damage(&self, dmg: u32) -> u32 {
-        dmg - dmg * self.effective(CLASS_FALL).unwrap_or(0) / 100
+        let kept = dmg - dmg * self.effective(CLASS_FALL).unwrap_or(0) / 100;
+        kept + kept * self.cost(CLASS_FALL) / 100
     }
 
     /// 熔岩与着火伤害减免百分比。

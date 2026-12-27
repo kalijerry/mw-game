@@ -1,5 +1,6 @@
 """JSON manifests, color maps and environment data of the default pack."""
 import json
+from pack_flora_specialty import PLANTS
 from pathlib import Path
 
 from PIL import Image
@@ -100,13 +101,15 @@ def blocks():
     b["ore_silver"] = cube("ore_tin")
     b["ore_titanium"] = cube("outcrop_titanium")
     b["ore_iridium"] = cube("outcrop_iridium")
+    for kind in ("crystal", "slag"):
+        b[f"ore_reef_{kind}"] = cube(f"outcrop_reef_{kind}")
     b["ore_root_11"] = {**cube("ore_root_8"), "light": {"level": 3, "color": "#ffb25a"}}
     for ore in ("bauxite", "chromium", "uranium"):
         b[f"outcrop_{ore}"] = cube(f"ore_{ore}")
     for k in ("a", "b", "c", "d"):
         b[f"clump_ore_{k}"] = cube("clump_rock")
     b.update({"bedrock": cube("bedrock"), "red_sand": cube("red_sand") | {"soaks": "sand"}, "panel": cube("plate")})
-    for n in ("red_crystal", "resin_vine", "frost_moss"):
+    for n in ("red_crystal", "resin_vine", "frost_moss", *(p[0] for p in PLANTS)):
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
     b.update(charge_blocks())

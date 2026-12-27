@@ -42,7 +42,12 @@ pub(crate) fn block(p: &Palette, name: &str) -> Option<BlockId> {
         return p.extended_ores.get("ore_uranium");
     }
     let outcrop = name.strip_prefix("outcrop_");
-    if let Some(found) = outcrop.and_then(|m| p.extended_ores.get(&format!("ore_{m}"))) {
+    // 不开玩法包时没有专用露头方块，银这类矿石由外域表登记，露头回退到它。
+    let own_ore = |m: &str| {
+        let ore = format!("ore_{m}");
+        p.outer.block(&ore).or_else(|| p.extended_ores.get(&ore))
+    };
+    if let Some(found) = outcrop.and_then(own_ore) {
         return Some(found);
     }
     name.strip_prefix("ore_")

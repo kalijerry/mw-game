@@ -1571,8 +1571,8 @@
         "en": "Summit hardware"
       },
       "desc": {
-        "zh": "装配线和束能腔控制器一起下线。",
-        "en": "Assembly line and beam controllers roll out together."
+        "zh": "装配线和组件线控制器一起下线。",
+        "en": "Assembly line and component line controllers roll out together."
       },
       "pos": [
         22,
@@ -1589,7 +1589,7 @@
         },
         {
           "type": "submit",
-          "item": "beam_controller_t7",
+          "item": "component_line_controller_t7",
           "count": 2
         }
       ],

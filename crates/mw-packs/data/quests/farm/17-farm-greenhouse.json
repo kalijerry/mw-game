@@ -1,0 +1,760 @@
+{
+ "chapters": [
+  {
+   "id": "farm:greenhouse",
+   "title": {
+    "zh": "温室与自动农场",
+    "en": "Greenhouse and automation"
+   },
+   "group": {
+    "zh": "农牧与厨房",
+    "en": "Farm and kitchen"
+   },
+   "icon": "greenhouse_t3",
+   "order": 1
+  }
+ ],
+ "quests": [
+  {
+   "id": "farm:gh_shell",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "立起温室",
+    "en": "Raise a greenhouse"
+   },
+   "desc": {
+    "zh": "温室是一整块控制器，里面自带种植槽和种子库。",
+    "en": "A greenhouse is one controller with planting slots and a seed bank."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "greenhouse_t3",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_compost",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "堆肥桶",
+    "en": "Composter"
+   },
+   "desc": {
+    "zh": "植物废料堆进桶里变成肥，温室和农区都要吃肥。",
+    "en": "Plant scraps rot into compost that beds and greenhouses use."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "composter",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_fert",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "备肥",
+    "en": "Stock compost"
+   },
+   "desc": {
+    "zh": "先攒一批肥，温室里每一茬都按需扣。",
+    "en": "Stock compost first; every greenhouse crop draws on it."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "farm:gh_compost"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_wheat",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_water",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "接雨水",
+    "en": "Catch the rain"
+   },
+   "desc": {
+    "zh": "集雨桶下雨时自己蓄水，给苗圃和作物省下提桶的工夫。",
+    "en": "A rain catcher fills itself while it rains."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "farm:gh_shell"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rain_catcher",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_bank",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "存进种子库",
+    "en": "Bank seeds"
+   },
+   "desc": {
+    "zh": "背包里的麦种存进温室种子库，播种时自动挑性状最好的一粒。",
+    "en": "Bank wheat seeds; planting picks the best one."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "farm:gh_shell"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:seed_bank",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_breed",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "温室杂交",
+    "en": "Greenhouse crossing"
+   },
+   "desc": {
+    "zh": "种子库里两粒种子杂交，得到性状介于两者之间的新种。",
+    "en": "Cross two banked seeds to mix their traits."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "farm:gh_bank"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:breed",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_wheat",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_line",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "连着选育",
+    "en": "Keep selecting"
+   },
+   "desc": {
+    "zh": "好种子再拿去杂交，几轮之后性状明显上去。",
+    "en": "Cross the best offspring again to push traits up."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "farm:gh_breed"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:breed",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_synth",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "定向合成",
+    "en": "Directed synthesis"
+   },
+   "desc": {
+    "zh": "缺哪项性状就耗肥定向合成，不再靠运气。",
+    "en": "Spend compost to synthesize a seed with the traits you want."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "farm:gh_line"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:synth",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_growth",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "催长模块",
+    "en": "Growth module"
+   },
+   "desc": {
+    "zh": "催长模块装进温室，每茬更快，耗电也更高。",
+    "en": "A growth module shortens every cycle at a power cost."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "farm:gh_shell"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:gh_module",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "greenhouse_module_growth_t3",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_t4",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "四档温室",
+    "en": "Tier 4 greenhouse"
+   },
+   "desc": {
+    "zh": "四档温室槽位更多，也才装得下采收模块。",
+    "en": "A tier 4 greenhouse has more slots and takes the harvest module."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "farm:gh_growth"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "greenhouse_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "farm:gh_harvest",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "采收模块",
+    "en": "Harvest module"
+   },
+   "desc": {
+    "zh": "四档温室装上采收模块，每茬多收一些。",
+    "en": "The harvest module raises yield in a tier 4 greenhouse."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "farm:gh_t4"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "greenhouse_module_harvest_t4",
+     "count": 1
+    },
+    {
+     "type": "signal",
+     "key": "farm:gh_module",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "farm:frame",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "农区边框",
+    "en": "Farm frame"
+   },
+   "desc": {
+    "zh": "两条相邻边摆满边框，就圈出一块自动农区。",
+    "en": "Line two adjacent sides with frames to mark out a field."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "farm_frame",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:manager",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "农场管理器",
+    "en": "Farm manager"
+   },
+   "desc": {
+    "zh": "管理器占农区一角，按格子顺序自己补种和收获。",
+    "en": "The manager sits in a corner and replants and harvests."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "farm:frame"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "farm_manager_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:mod_crop",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "作物区模块",
+    "en": "Crop module"
+   },
+   "desc": {
+    "zh": "装一个作物模块就多一个作物区，每区可以种不同东西。",
+    "en": "Each crop module adds a zone that grows its own crop."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "farm:manager"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "farm_module_crop_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:mod_tree",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "林木区模块",
+    "en": "Tree module"
+   },
+   "desc": {
+    "zh": "林木模块让农区种树，成材自动收原木和树苗。",
+    "en": "A tree module grows trees and collects logs and saplings."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "farm:manager"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "farm_module_tree_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sapling",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:field_big",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "大农区",
+    "en": "Bigger field"
+   },
+   "desc": {
+    "zh": "边框拉长，农区最大能到十五格见方。",
+    "en": "Extend the frames; a field can reach fifteen across."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "farm:mod_crop",
+    "farm:mod_tree"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "farm_frame",
+     "count": 28
+    },
+    {
+     "type": "place",
+     "block": "farm_manager_t2",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "farm:pond",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "养鱼塘",
+    "en": "Fish pond"
+   },
+   "desc": {
+    "zh": "鱼塘下面挖出一片水，喂了饲料就自己产鱼。",
+    "en": "Water under the pond block and a little feed yield fish."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "fish_pond_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:trap",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "下鱼篓",
+    "en": "Set a fish trap"
+   },
+   "desc": {
+    "zh": "鱼篓挨着水放，不用喂也慢慢有鱼，量比鱼塘少。",
+    "en": "A trap next to water slowly catches fish with no feed."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "fish_trap",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:big_pond",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "大鱼塘",
+    "en": "Large pond"
+   },
+   "desc": {
+    "zh": "大型鱼塘要更大一片水，出鱼也快得多。",
+    "en": "A large pond needs more water and produces far more."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "farm:pond"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "fish_pond_t3",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:fish_supply",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "鲜鱼供货",
+    "en": "Fresh fish supply"
+   },
+   "desc": {
+    "zh": "鱼塘和鱼篓的鱼定期交一批给公用口粮。",
+    "en": "Deliver a batch of fish from your ponds now and then."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "farm:pond",
+    "farm:trap"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "fish_raw",
+      "raw_fish"
+     ],
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  },
+  {
+   "id": "farm:gh_wheat",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "温室的收成",
+    "en": "Greenhouse harvest"
+   },
+   "desc": {
+    "zh": "温室收成从出货盘拿，攒一批交上去。",
+    "en": "Take the greenhouse harvest from its tray and deliver it."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "farm:gh_bank",
+    "farm:gh_fert"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "produce_wheat",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  },
+  {
+   "id": "farm:oil",
+   "chapter": "farm:greenhouse",
+   "title": {
+    "zh": "榨植物油",
+    "en": "Press plant oil"
+   },
+   "desc": {
+    "zh": "花生和葵籽进离心机出植物油，发电用油不必只靠蜂巢。",
+    "en": "Peanut or sunseed spun in a centrifuge gives plant oil."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "farm:gh_bank"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "produce_peanut",
+      "produce_sunseed"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  }
+ ]
+}

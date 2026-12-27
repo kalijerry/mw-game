@@ -15,13 +15,9 @@ pub struct Outcome {
 }
 
 /// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
-const WORKS: [(&str, &str, &str, &str); 3] = [
-    (
-        "chip_shop",
-        "信息",
-        "芯片车间出裸片（作弊发料）",
-        "氧气送不进厂房，见 #5074",
-    ),
+const WORKS: [(&str, &str, &str, &str); 4] = [
+    ("chip_shop", "信息", "芯片车间出裸片（作弊发料）", ""),
+    ("light_omni", "轻量版", "七件核心和万象仪（作弊发料）", ""),
     (
         "particle_collector",
         "智能",
@@ -43,6 +39,7 @@ impl Bot {
         let &(_, era, name, known) = found.ok_or_else(|| format!("没有建厂跑法 {id}"))?;
         let done = match id {
             "catalyst_forge" => self.run_forge(seed),
+            "light_omni" => self.run_light_omni(),
             "particle_collector" => self.run_collector(),
             _ => self.raise_hall(id, seed).and_then(|h| self.run_hall(&h)),
         };
@@ -54,9 +51,11 @@ impl Bot {
         let stuck = done.err().map(|why| {
             // 报错后面跟着各个口的现状，表里只留第一句。
             let first = why.split('。').next().unwrap_or_default();
+            // 已知原因只说明“出不了货”，别的地方卡住不能算在它头上。
             match known {
                 "" => first.to_owned(),
-                known => format!("{first}（{known}）"),
+                known if first.contains("只出") => format!("{first}（{known}）"),
+                _ => first.to_owned(),
             }
         });
         Ok(Outcome {

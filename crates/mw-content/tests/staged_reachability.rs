@@ -263,7 +263,7 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
 fn whole_machine_goods_and_key_late_lines_are_registered() {
     let (items, _) = mw_content::default_items().unwrap();
     let goods: Vec<&str> = mw_content::whole_machines::goods_keys().collect();
-    assert_eq!(goods.len(), 81, "原有 75 件，另加四级水筒和两种回收树脂");
+    assert_eq!(goods.len(), 82, "原有 76 件，另加四级水筒和两种回收树脂");
     for key in [
         "server_node",
         "rocket_sounding",

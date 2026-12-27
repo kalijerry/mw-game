@@ -57,6 +57,8 @@ mod tests {
             host::COPPER_SWORD,
             host::IRON_SWORD,
             host::BONE_ITEM,
+            "chitin",
+            "membrane",
         ] {
             assert!(items.id(key).is_some(), "缺少战斗物品 {key}");
         }
