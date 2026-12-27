@@ -33,6 +33,12 @@ pub const CLEANLINESS: Scale = Scale {
     steps: &[(99, 1000), (95, 875), (90, 750)],
 };
 
+/// 单台机器的设备精度分档，读数是机器比“满产档”低几档换算出的余量：2 满产，1 八分之七，0 四分之三。
+pub const PRECISION: Scale = Scale {
+    factor: Factor::Precision,
+    steps: &[(2, 1000), (1, 875), (0, 750)],
+};
+
 impl Scale {
     /// 这个读数落在哪一档的合格千分比；低于最低档为 `None`。
     pub fn permille(&self, value: u32) -> Option<u32> {

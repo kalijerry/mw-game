@@ -2862,6 +2862,7 @@ dependencies = [
  "mw-runtime",
  "mw-structure",
  "mw-world",
+ "mw-yield",
 ]
 
 [[package]]
