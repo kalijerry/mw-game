@@ -153,24 +153,16 @@ fn the_hot_line_starts_from_ore_and_the_main_line_does_not_need_it() {
         "long_heavy_nuclide",
         "nuclide_shards",
     ];
-    const NEEDS: [&str; 10] = [
-        "heavy_target_thin",
-        "heavy_target_medium",
-        "heavy_target_thick",
-        "light_ion_ampoule",
-        "neutron_capsule",
-        "heavy_target_station",
-        "nuclide_splitter",
-        "nuclide_latch",
-        "nuclide_fixer",
-        "transfer_tube_t7",
-    ];
+    const NEEDS: &str =
+        "heavy_target_thin heavy_target_medium heavy_target_thick light_ion_ampoule \
+        neutron_capsule heavy_target_station nuclide_splitter nuclide_latch \
+        nuclide_fixer transfer_tube_t7";
     let mut steps = steps(true);
     let all = steps.len();
     steps.retain(|(_, _, out, _)| !out.iter().any(|k| MADE.contains(&k.as_str())));
     assert!(all > steps.len(), "热线产物没登记来源");
     let have = reached(&steps);
-    let short: Vec<_> = NEEDS.iter().filter(|k| !have.contains(**k)).collect();
+    let short: Vec<_> = NEEDS.split(' ').filter(|k| !have.contains(k)).collect();
     assert!(short.is_empty(), "热线开不了工，做不出：{short:?}");
     let lost = lost(&steps);
     assert!(lost.is_empty(), "主线必经的料只能靠热线拿到：{lost:?}");
@@ -179,20 +171,9 @@ fn the_hot_line_starts_from_ore_and_the_main_line_does_not_need_it() {
 /// 量子线从矿石做到装满一座塔；它的产物只让别处更省，主线部件不靠它。
 #[test]
 fn the_quantum_line_starts_from_ore_and_the_main_line_does_not_need_it() {
-    const NEEDS: [&str; 12] = [
-        "quantum_cabinet",
-        "quantum_annealer",
-        "dilution_stage",
-        "chip_mount",
-        "mu_panel",
-        "qubit_pair",
-        "qubit_odd",
-        "helium3_charge",
-        "control_harness",
-        "control_harness_mux",
-        "problem_tape",
-        "quantum_sensor",
-    ];
+    const NEEDS: &str = "quantum_cabinet quantum_annealer dilution_stage chip_mount mu_panel \
+        qubit_pair qubit_odd helium3_charge control_harness \
+        control_harness_mux problem_tape quantum_sensor";
     let mut steps = steps(true);
     let without = |steps: &mut Vec<Step>, item: &str| {
         let all = steps.len();
@@ -201,12 +182,30 @@ fn the_quantum_line_starts_from_ore_and_the_main_line_does_not_need_it() {
     };
     without(&mut steps, "ratio_card");
     let have = reached(&steps);
-    let short: Vec<_> = NEEDS.iter().filter(|k| !have.contains(**k)).collect();
+    let short: Vec<_> = NEEDS.split(' ').filter(|k| !have.contains(k)).collect();
     assert!(short.is_empty(), "量子机开不了工，做不出：{short:?}");
     // 连芯片也没有，主线照样做得完。
     without(&mut steps, "qubit_die");
     let lost = lost(&steps);
     assert!(lost.is_empty(), "主线必经的料只能靠量子线拿到：{lost:?}");
+}
+
+/// 致密核从矿石做起，五族前处理、压制、烧结一步都绕不开；机器都不靠它自己的产物。
+#[test]
+fn dense_cores_start_from_ore_and_need_every_step() {
+    use mw_factory_host::dense_works::{Aim, DenseIds, MATERIALS};
+    let all = steps(true);
+    let have = reached(&all);
+    let cores = || MATERIALS.iter().map(|m| DenseIds::core(m, Aim::Storage));
+    let lost = cores().find(|k| !have.contains(k.as_str()));
+    assert_eq!(lost, None, "做不出");
+    for key in ["dense_press", "constraint_furnace", "powder_sleeve"] {
+        let mut without = steps(true);
+        without.retain(|(_, _, out, _)| !out.iter().any(|k| k == key));
+        let have = reached(&without);
+        let short = cores().find(|k| have.contains(k.as_str()));
+        assert_eq!(short, None, "不用 {key} 也能做出");
+    }
 }
 
 /// 反复推演，返回做得出的全部物品。

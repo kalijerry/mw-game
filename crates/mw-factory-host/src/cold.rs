@@ -25,6 +25,7 @@ impl FactoryState {
         self.cold.tick(factory, now);
         factory.set_cable_capacity(self.cold.cables());
         self.cool_quantum();
+        self.cool_dense_works();
         self.cold.slice_left(now)
     }
 

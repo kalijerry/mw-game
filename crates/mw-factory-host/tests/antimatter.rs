@@ -1,7 +1,7 @@
 //! 反物质端到端：束线打到靶上，带深冷的磁阱攒下反物质；断电吃完后备就排空。
 
 use mw_content::chem_fluid_id;
-use mw_factory_host::FactoryState;
+use mw_factory_host::{FactoryState, Motion};
 use mw_machine::{SiteKind, SiteSpec};
 use mw_mod_logistics::site::Containers;
 use mw_power::SourceKind;
@@ -165,6 +165,7 @@ fn a_cold_trap_fills_from_the_target_and_drains_without_power() {
     }
     let view = s.state.antimatter_trap(trap).unwrap();
     assert_eq!(view.stored, 2, "{view:?}");
+    assert_eq!(s.state.motion(at(11, 5)), Motion::Run, "打靶时灯亮");
     s.take(at(9, 6));
     for _ in 0..16 {
         s.step();

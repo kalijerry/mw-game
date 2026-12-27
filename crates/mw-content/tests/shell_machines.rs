@@ -190,7 +190,7 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
     // 终局包的两台配方机器、微粒收集器与三档批量钻机（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
-        "plasma_tank plasma_condenser plasma_vaporizer catalyst_tank catalyst_drain_valve star_forge_final_bay dense_compressor star_fuel_synthesizer particle_collector warp_gate_core gravity_press heavy_target_station nuclide_splitter nuclide_latch nuclide_fixer quantum_cabinet quantum_annealer dense_core_unsealer star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3 research_bench_t5 research_bench_t6 research_bench_t7"
+        "plasma_tank plasma_condenser plasma_vaporizer catalyst_tank catalyst_drain_valve star_forge_final_bay dense_compressor dense_press constraint_furnace star_fuel_synthesizer particle_collector warp_gate_core gravity_press heavy_target_station nuclide_splitter nuclide_latch nuclide_fixer quantum_cabinet quantum_annealer dense_core_unsealer star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3 research_bench_t5 research_bench_t6 research_bench_t7"
             .split(' ')
             .map(String::from),
     );

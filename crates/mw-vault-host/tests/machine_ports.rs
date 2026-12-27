@@ -45,16 +45,8 @@ fn feed_and_empty(base: BlockPos) {
         mw_content::shard_items::ENDGAME_GROUPS,
     )
     .unwrap();
-    let (items, mut recipes) = mw_content::default_items().unwrap();
-    // 游戏里终局配方由玩法包追加；这里只取用到的铁核一条。
-    let mut rows = mw_content::endgame_recipes::endgame_recipes().unwrap();
-    rows.retain(|r| r["id"] == "shardm_endgame_dense_dense_core_iron");
-    let text = serde_json::json!({ "recipes": rows }).to_string();
-    let extra = mw_items::RecipeRegistry::from_json(&items, &text).unwrap();
-    for recipe in extra.all() {
-        recipes.add(recipe.clone()).unwrap();
-    }
-    let catalog = mw_content::default_items().unwrap().0;
+    let (items, recipes) = mw_content::endgame_items().unwrap();
+    let catalog = mw_content::endgame_items().unwrap().0;
     let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
 
     let mut world = World::new();
@@ -107,7 +99,7 @@ fn feed_and_empty(base: BlockPos) {
             .unwrap();
     }
     let ingot = state.industry.items().id("iron_ingot").unwrap();
-    let core = state.industry.items().id("dense_core_iron").unwrap();
+    let core = state.industry.items().id("bulk_compact_iron").unwrap();
     let loaded = net
         .stock(at(IMPORT))
         .unwrap()
