@@ -2400,6 +2400,7 @@
 "base:superconductor_coil_t7"
 ],
 "power-grid-transmission": [
+"base:zone_breaker",
 "base:transformer_t1",
 "base:transformer_t2",
 "base:transformer_t3",

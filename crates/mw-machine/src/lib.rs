@@ -34,6 +34,7 @@
 
 mod batches;
 mod bodies;
+mod breaker;
 mod bulk;
 mod cables;
 mod combined_cycle;

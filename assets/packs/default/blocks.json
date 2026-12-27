@@ -55426,6 +55426,16 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:zone_breaker": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_switch_teal",
+        "side": "tech_hull_port_switch_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     }
   }
 }

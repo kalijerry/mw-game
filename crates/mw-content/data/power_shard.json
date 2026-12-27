@@ -354,6 +354,12 @@
    "switch": true
   },
   {
+   "block": "base:zone_breaker",
+   "tier": 7,
+   "capacity": 81000,
+   "breaker": true
+  },
+  {
    "block": "base:grid_meter",
    "tier": 7,
    "capacity": 81000,
