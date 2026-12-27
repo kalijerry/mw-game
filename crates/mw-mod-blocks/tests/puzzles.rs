@@ -10,6 +10,8 @@ fn fixture() -> (Registry, World) {
     let plain = [
         "vault_board_circuit",
         "vault_source",
+        "vault_board_border",
+        "vault_pedestal",
         "vault_lamp",
         "vault_wire_cross",
         "vault_wire_straight",
@@ -123,4 +125,24 @@ fn cracked_surfaces_open_only_with_a_pickaxe_and_stay_open() {
     }
     let plain = put(&mut w, &reg, "base:vault_source", 8, 8);
     assert!(!chisel(&mut w, &reg, plain, true));
+}
+
+#[test]
+fn border_becomes_a_prize_only_when_the_last_lamp_connects() {
+    let (reg, mut w) = fixture();
+    put(&mut w, &reg, "base:vault_board_circuit", 2, 2);
+    let frame = put(&mut w, &reg, "base:vault_board_border", 3, 2);
+    put(&mut w, &reg, "base:vault_lamp", 3, 3);
+    let west = put(&mut w, &reg, "base:vault_wire_straight", 4, 3);
+    put(&mut w, &reg, "base:vault_source", 5, 3);
+    let east = put(&mut w, &reg, "base:vault_wire_straight", 6, 3);
+    put(&mut w, &reg, "base:vault_lamp", 7, 3);
+    assert!(!rotate(&mut w, &reg, west).unwrap().solved);
+    assert!(is(&w, &reg, frame, "base:vault_board_border"));
+    assert!(rotate(&mut w, &reg, east).unwrap().solved);
+    assert!(is(&w, &reg, frame, "base:vault_pedestal"));
+    w.set_block_with(frame, AIR, &reg);
+    assert!(!rotate(&mut w, &reg, east).unwrap().solved);
+    assert!(rotate(&mut w, &reg, east).unwrap().solved);
+    assert_eq!(w.block(frame), Some(AIR));
 }

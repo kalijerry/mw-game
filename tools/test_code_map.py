@@ -1,6 +1,7 @@
 """代码地图的归类、摘要和查找。"""
 
 import unittest
+from unittest import mock
 
 import code_map
 
@@ -11,6 +12,11 @@ class CodeMapTest(unittest.TestCase):
         self.assertEqual(code_map.domain("mw-space-mesh"), "画面")
         self.assertEqual(code_map.domain("mw-space-brand-new"), "物理与载具")
         self.assertIsNone(code_map.domain("mw-unheard"))
+
+    def test_a_package_declares_its_own_domain(self):
+        with mock.patch.dict(code_map.DECLARED, {"mw-unheard": "电力", "mw-wrong": "没有这个领域"}):
+            self.assertEqual(code_map.domain("mw-unheard"), "电力")
+            self.assertIsNone(code_map.domain("mw-wrong"))
 
     def test_summary_takes_first_sentence(self):
         text = "//! 读 [`Store`]。第二句。\n//!\n//! 下一段。\n"

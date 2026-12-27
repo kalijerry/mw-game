@@ -1,6 +1,6 @@
 # 焦油与生物质（machine:chem_tar）
 
-共 24 个任务。本文件由任务数据生成，不要手改。
+共 25 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -28,3 +28,4 @@
 | machine:tar_resin_first | 合成第一批树脂 | machine:tar_phenol、machine:tar_ethylene | 机器产出 resin ×64 | resin ×16 |
 | machine:tar_naphthalene_supply | 萘的长线 | machine:tar_naphthalene | 交付 naphthalene ×32 | naphthalene ×8 |
 | machine:tar_dianhydride | 萘氧化 | machine:tar_naphthalene | 机器产出 dianhydride 4000 毫升 | naphthalene ×4 |
+| machine:tar_solvent_wash | 溶剂洗萘 | machine:tar_naphthalene | 机器产出 waste_solvent 4000 毫升 | naphthalene ×4 |

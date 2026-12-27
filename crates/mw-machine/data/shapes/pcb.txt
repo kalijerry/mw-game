@@ -234,7 +234,7 @@ m y d 26 30 24 40 0.9 0
 m y b 30 36 24 62 4 4 0
 m y d 26 30 24 62 0.9 0
 
-pcb_tester_t5
+pcb_tester_t5 pcb_tester_neural
 s y b 0 3 24 32 23 31 0
 s y b 3 10.5 24 32 24 32 0
 s y b 10.5 12 24 32 23.4 31.4 0

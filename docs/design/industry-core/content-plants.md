@@ -284,6 +284,10 @@
 - 服务器（`server_node`）：装配台的产物，在架上用一段时间就报废。
 - 光模块装配台（`dc_bench_optical`）：服务器插两只光模块，成为光互连服务器（`server_node_optical`）。
 - 光互连机柜（`dc_rack_optical`）：吃光互连服务器，耗电是普通机柜三倍、冷却水两倍。用光纤接到交换机柜（两端相距不超过 4 格，可经已接上的光互连机柜接力，一台交换机柜最多带 8 台）的每台给 6 份算力、订单调度上顶两台；没接上的和普通机柜一样。
+- 神经机架（`dc_rack_neural`）：吃排产神经处理器和营养液，排出废培养液。要接电（机架）、数据（`mw-bioprocess` 的环网接到交换机柜）、营养和废液四路。
+- 预测机架（`dc_rack_predictive`）：普通服务器机柜换上预测维护处理器，同样的服务器和电跑两倍时间，另外要一路营养液。
+
+神经机架的规则在 `crates/mw-bioprocess`：面挨面的机架是一个供养环，共用管路更省，环里有一台没在跑就整环停；分成几个环互不牵连。认方块和存档归 `mw-mod-bioprocess`。数值都是暂定。
 
 ## 33 火箭厂和发射场
 
@@ -365,6 +369,63 @@
 | base:mask_blank | 掩模基板 | — | 镀了铬、等着写图形的玻璃板 | circuits |
 | base:photomask | 掩模版 | — | 光刻机曝光用的图形底版，用几批就报废 | circuits |
 
+## 37 生物制造和神经处理器
+
+智能时代。菌种由通用培养基起步，不用养蜂和种地。分批发酵在化工控制器上做，换产品快；连续线在生物厂房里做，产量高但一套只出一种。缺蒸汽、压缩空气或营养液只停在当前这一步，补上接着做，料不会坏。厂房要洁净度 90 和排风。培养出的神经组织接上电极后按用途训练成排产、图像检测或预测维护处理器，改用途要重新训练。副产各有去处：废培养液进沼气，死细胞做肥料或饲料，层析废液回收盐。生物塑料和酶给化工省能耗，都是支线做法，不是任何主线材料的唯一来源。数值都是暂定。
+
+设备和材料登记在 `crates/mw-content/src/bio_items.rs`，流体和流体配方在 `data/topics/bio.json`：
+
+- 生物厂房终端（`plant_terminal_bio`）：围合厂房的终端。
+- `bio_sterilizer`、`bio_seed_tank`、`bio_fermenter`、`bio_centrifuge`、`bio_chromatograph`：灭菌、接种、连续发酵、离心、层析。
+- `bio_seeder`、`bio_perfusion`、`bio_inspector`、`bio_bonder`：支架接种、灌流培养、成熟检测、电极接合。
+- 神经检测台（`pcb_tester_neural`）：电路板厂的检测工位换上图像检测处理器，更省电。
+- 中间料：菌种（`industrial_strain`）、粗酶（`crude_enzyme`）、酶制剂（`enzyme_prep`）、生物塑料（`bioplastic_resin`）、凝胶支架（`gel_scaffold`）、接种支架、生组织和成熟组织、电极阵列（`electrode_array`）、神经组织（`neural_tissue`）、三种处理器（`processor_schedule` `processor_vision` `processor_predict`）。
+## 37 纳米碳厂
+
+智能时代的厂。进料是镍或铁催化剂（装配机用氧化铝和金属粉做）、轻气、乙烯、铜箔、盐酸和塑料板。催化剂决定长出来的是什么：镍床快，出短管，只能做导电填料；铁床慢，出长管阵列，能纺长丝；铜箔上长石墨烯。尾气里的氢和洗出来的废酸从流体出口出去，催化金属洗回成金属粉。厂房要排风。设备和料登记在 `crates/mw-content/src/nanocarbon_items.rs`，工序在 `crates/mw-factory-host/src/plants/nano.rs`。数值都是暂定。
+
+用处：石墨烯片在装配机上做裂变散热片和电池电芯，导电填料做六档电缆，长丝做预浸料。
+
+- 纳米碳厂终端（`plant_terminal_nano`）：围合厂房的终端，排风达标就开工。
+- 短管流化沉积炉（`nano_cvd_short_t6`）：厂房内设备，镍催化剂上通轻气长短纳米管。
+- 长管阵列沉积炉（`nano_cvd_long_t6`）：厂房内设备，铁催化剂上通乙烯长长管阵列，慢三倍。
+- 石墨烯沉积炉（`nano_cvd_graphene_t6`）：厂房内设备，铜箔上通轻气长单层石墨烯。
+- 短管酸洗槽（`nano_wash_short_t6`）：厂房内设备，盐酸洗掉催化剂，回收镍粉。
+- 长管酸洗槽（`nano_wash_long_t6`）：厂房内设备，酸洗长管，回收铁粉。
+- 铜箔蚀刻槽（`nano_etch_t6`）：厂房内设备，蚀掉铜箔取下石墨烯，回收铜粉。
+- 导电填料分散机（`nano_disperser_t6`）：厂房内设备，短管分散进塑料做导电填料。
+- 纳米管纺丝机（`nano_spinner_t6`）：厂房内设备，长管纺成长丝。
+
+厂内流转的料：镍催化剂床（`nano_catalyst_ni`）、铁催化剂床（`nano_catalyst_fe`）、带渣短纳米管（`cnt_short_soot`）、带渣纳米管阵列（`cnt_forest`）、铜箔石墨烯（`graphene_foil`）、短纳米管（`nanotube_short`）、长纳米管（`nanotube_long`）、石墨烯片（`graphene_sheet`）、导电填料（`conductive_filler`）、纳米管长丝（`nanotube_filament`）。
+
+## 38 复合材料厂
+
+智能时代的厂，把碳纤维束做成承力件。铺层分两种：单向铺层省料省工，只能做梁；多向铺层做板。热压罐分梁炉、板炉和混装炉，混装不用攒料，每件费电更多。洁净度决定检测良率，缺陷件可以补层降级当板用。厂房要洁净。
+
+布局规则：标“长件工位”的设备要排在同一条直线上（同一高度，并且同一排或同一列），长件不掉头。台数最多的那条线照常干活，不在线上的停着，终端报“长件工位没排成直线”。规则在 `crates/mw-mod-plant`。
+
+用处：胶接台出载具机翼、螺旋桨和火箭贮箱，都比原做法省料；磨出的短纤做玻纤板。飞机厂和火箭厂原有的做法不变。设备和料登记在 `crates/mw-content/src/composite_items.rs`。数值都是暂定。
+
+- 复合材料厂终端（`plant_terminal_composite`）：围合厂房的终端，洁净达标就开工。
+- 预浸机（`comp_prepreg_t6`）：厂房内设备，碳纤维束浸环氧树脂成预浸料。
+- 单向铺层机（`comp_layup_uni_t6`）：长件工位，沿一个方向铺层，只能做梁。
+- 多向铺层机（`comp_layup_quasi_t6`）：厂房内设备，多方向铺层做板，费料费工。
+- 真空袋台（`comp_vacuum_table`）：铺层机旁的真空袋台模块。
+- 长件热压罐（`comp_autoclave_beam_t6`）：长件工位，整炉固化梁。
+- 板件热压罐（`comp_autoclave_panel_t6`）：厂房内设备，整炉固化板。
+- 混装热压罐（`comp_autoclave_mixed_t6`）：长件工位，梁板同炉，每件费电更多。
+- 热压罐气源站（`comp_pressure_station`）：热压罐旁的加压站模块。
+- 长梁脱模台（`comp_trim_beam_t6`）：长件工位，梁脱模修边，出边角料。
+- 板件脱模台（`comp_trim_panel_t6`）：厂房内设备，板脱模修边，边角料更多。
+- 长梁超声检测架（`comp_ndt_beam_t6`）：长件工位，超声检测梁，不洁净时开工废品多。
+- 板件超声水槽（`comp_ndt_panel_t6`）：厂房内设备，超声检测板。
+- 复合材料修补台（`comp_repair_t6`）：厂房内设备，缺陷件补层后降级当板用。
+- 短纤粉碎机（`comp_chopper_t6`）：厂房内设备，边角料磨成短纤。
+- 机翼胶接架（`comp_wing_bond_t6`）：厂房内设备，梁和板胶接成载具机翼。
+- 桨叶胶接模（`comp_blade_bond_t6`）：厂房内设备，两根梁胶接成螺旋桨。
+- 贮箱胶接工装（`comp_tank_bond_t6`）：厂房内设备，板、梁和铝板胶接成火箭贮箱。
+
+厂内流转的料：碳纤维预浸料（`prepreg`）、装袋梁坯（`bagged_beam`）、装袋板坯（`bagged_panel`）、固化梁坯（`cured_beam`）、固化板坯（`cured_panel`）、待检梁（`trimmed_beam`）、待检板（`trimmed_panel`）、复合材料承力梁（`composite_beam`）、复合材料蒙皮板（`composite_panel`）、带缺陷层压件（`flawed_laminate`）、复合材料边角料（`composite_offcut`）、磨碎短纤（`chopped_fiber`）。
 ## 束流大厅
 
 粒子束给几样现有用途各开一条更好的路。设备登记在 `crates/mw-content/src/beam_items.rs`，规则在 `mw-beam`（束流怎么算）和 `mw-mod-beam`（沿方块追线），四种终端的工序在 `crates/mw-factory-host/src/plants/beam.rs`。数值都是暂定。

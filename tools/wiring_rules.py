@@ -95,7 +95,7 @@ WIRING = {
     }),
     "mw-mod-cold": ("crates/mw-mod-cold", {"mw-cold", "mw-machine", "mw-runtime", "mw-world"}),
     "mw-mod-machine": ("crates/mw-mod-machine", {
-        "mw-content", "mw-items", "mw-machine", "mw-plant-parts", "mw-power",
+        "mw-content", "mw-items", "mw-machine", "mw-optics", "mw-plant-parts", "mw-power",
         "mw-power-opt", "mw-runtime", "mw-structure", "mw-world", "mw-yield",
     }),
     "mw-mod-magic": ("crates/mw-mod-magic", {
@@ -115,6 +115,7 @@ WIRING = {
     "mw-mod-seaport": ("crates/mw-mod-seaport", {"mw-runtime", "mw-sea-lane", "mw-world"}),
     "mw-mod-highbay": ("crates/mw-mod-highbay", {"mw-runtime", "mw-high-bay", "mw-world"}),
     "mw-mod-beam": ("crates/mw-mod-beam", {"mw-beam", "mw-runtime", "mw-world"}),
+    "mw-mod-bioprocess": ("crates/mw-mod-bioprocess", {"mw-bioprocess", "mw-runtime", "mw-world"}),
     "mw-mod-datacenter": ("crates/mw-mod-datacenter", {"mw-runtime", "mw-world"}),
     "mw-mod-storage": ("crates/mw-mod-storage", {
         "mw-gridstore", "mw-machine", "mw-power", "mw-runtime", "mw-structure", "mw-world",
@@ -171,7 +172,7 @@ WIRING = {
     "mw-factory-host": ("crates/mw-factory-host", {
         "mw-circuit", "mw-cold", "mw-controller", "mw-filter", "mw-program", "mw-script",
         "mw-camera", "mw-gridstore", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-cold", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
-        "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-seaport", "mw-mod-launch", "mw-mod-highbay", "mw-mod-datacenter", "mw-mod-beam", "mw-beam", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-vehicle-plan", "mw-works", "mw-world", "mw-worldgen",
+        "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-seaport", "mw-mod-launch", "mw-mod-highbay", "mw-mod-datacenter", "mw-mod-bioprocess", "mw-mod-beam", "mw-beam", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-vehicle-plan", "mw-works", "mw-world", "mw-worldgen",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {
