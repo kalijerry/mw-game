@@ -16,6 +16,8 @@
 
 新的中文名、停用键、废料处理条目、流体和流体配方写 `crates/mw-content/data/topics/<主题>.json`（格式见同目录 README），不要往 `names-zh.json`、`disposal.json`、`fluids.json`、`retired.rs` 里加行；新图标规则写 `tools/pack_rules/item/<主题>.txt` 或 `tools/pack_rules/tech/<主题>.txt`；要让生成器画图标的物品名写进 `tools/pack_more_items/<主题>.txt`（一行一个名字），不要在 `gen_default_pack.py` 里加。每个主题只改自己的文件，几条线并行时不会撞在一起。
 
+新的界面和物品词条写 `assets/packs/default/lang/zh_cn/<主题>.txt` 和 `lang/en_us/<主题>.txt`（和主表一样一行一条 `键 = 文字`），编译时和主表拼成内置语言表。主表 `zh_cn.txt`、`en_us.txt` 只改已有词条、不加新键；分支上已经写进主表的，运行 `python3 -B tools/lang_tables.py move <主题>` 挪走。测试里用 `mw_core::i18n::BUILTIN_ZH_CN`，脚本里用 `tools/lang_tables.py` 的 `read_lang`，不要只读主表。
+
 ## 自选物品与配方
 
 例如，在基础沙盒上只接入工厂。

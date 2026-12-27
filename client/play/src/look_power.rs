@@ -3,7 +3,7 @@
 use crate::game::VoxelGame;
 use crate::look_extra::LookLine;
 use crate::look_remote::Content;
-use mw_factory_host::{LineCard, StorageCard};
+use mw_factory_host::{CoolingCard, LineCard, StorageCard};
 use mw_world::BlockPos;
 
 /// 毫单位换成整单位。
@@ -19,6 +19,9 @@ impl VoxelGame {
         }
         if let Some(Content::Line(l)) = self.looked_content(pos) {
             return line_lines(*l);
+        }
+        if let Some(Content::Cooling(c)) = self.looked_content(pos) {
+            return cooling_lines(*c);
         }
         let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
             return Vec::new();
@@ -40,6 +43,9 @@ impl VoxelGame {
         }
         if let Some(l) = factory.line_card(pos) {
             return line_lines(l);
+        }
+        if let Some(c) = factory.cooling_card(pos) {
+            return cooling_lines(c);
         }
         factory
             .storage_card(pos)
@@ -74,4 +80,26 @@ fn line_lines(l: LineCard) -> Vec<LookLine> {
         "play.power.long_line",
         &[("length", &length), ("now", &now), ("rated", &rated)],
     ))]
+}
+
+/// 变流柜和逆变站带了多少；超带时说还剩几成效果、怎么办。
+fn cooling_lines(c: CoolingCard) -> Vec<LookLine> {
+    let [load, cap] = [c.load, c.capacity].map(|n| n.to_string());
+    let key = if c.station {
+        "play.power.station_load"
+    } else {
+        "play.power.cabinet_load"
+    };
+    let mut rows = vec![LookLine::brief(crate::i18n::tr_args(
+        key,
+        &[("load", &load), ("cap", &cap)],
+    ))];
+    if c.load > c.capacity {
+        let pct = (c.capacity.saturating_mul(100) / c.load).to_string();
+        rows.push(LookLine::brief(crate::i18n::tr_args(
+            "play.power.too_hot",
+            &[("pct", &pct)],
+        )));
+    }
+    rows
 }

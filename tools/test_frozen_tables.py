@@ -9,6 +9,7 @@ import re
 import subprocess
 import unittest
 
+from lang_tables import KEY, LANG_DIR, LOCALES
 from project_files import ROOT
 
 DATA = "crates/mw-content/data/"
@@ -18,6 +19,10 @@ TABLES = ("names-zh.json", "disposal.json", "fluids.json")
 LISTS = (
     ("client/play/src/sources/given.rs", r'"([^"]+)" [A-Z]\w+ "[^"]+";', TOPICS + " 的 given"),
     ("crates/mw-content/src/chem_extra.rs", r'include_str!\("(\.\./data/[^"]+)"\)', TOPICS + " 的 fluid_recipes"),
+    *(
+        (f"{LANG_DIR}/{locale}.txt", KEY, f"新词条写 {LANG_DIR}/{locale}/<主题>.txt（已经写了就运行 python3 -B tools/lang_tables.py move <主题>）")
+        for locale in LOCALES
+    ),
 )
 
 

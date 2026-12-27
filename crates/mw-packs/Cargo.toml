@@ -181,5 +181,6 @@ mw-mod-worldext = { workspace = true, optional = true }
 mw-mod-utility = { path = "../mw-mod-utility", optional = true }
 
 [dev-dependencies]
+mw-core = { path = "../mw-core", features = ["client-i18n"] }
 mw-pack-index = { path = "../mw-pack-index" }
 mw-vehicle-plan.workspace = true

@@ -239,6 +239,9 @@ TEST_ONLY = {
 for _name in ("mw-content", "mw-machine", "mw-mod-worldext", "mw-net", "mw-net-glue", "mw-network", "mw-oredist",
               "mw-packs", "mw-play", "mw-scene", "mw-stream", "mw-trials", "mw-vault", "mw-worldgen"):
     TEST_ONLY[_name] = TEST_ONLY.get(_name, set()) | {"mw-pack-index"}
+# 测试里查内置语言表（主表加主题文件，拼好的那一份）。
+for _name in ("mw-network", "mw-packs", "mw-sculpt", "mw-trials"):
+    TEST_ONLY[_name] = TEST_ONLY.get(_name, set()) | {"mw-core"}
 
 CLIENT_RUNTIME = {
     "mw-agent", "mw-android", "mw-autoplay", "mw-blastfx", "mw-desktop",

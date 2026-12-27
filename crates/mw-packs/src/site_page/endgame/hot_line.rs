@@ -194,10 +194,7 @@ mod tests {
             r.next = vec![(Kind::Splitter, 1), (Kind::Latch, 1), (Kind::Fixer, 1)];
             all.push(r);
         }
-        for lang in [
-            include_str!("../../../../../assets/packs/default/lang/zh_cn.txt"),
-            include_str!("../../../../../assets/packs/default/lang/en_us.txt"),
-        ] {
+        for lang in [mw_core::i18n::BUILTIN_ZH_CN, mw_core::i18n::BUILTIN_EN_US] {
             let has = |key: String| {
                 let line = format!("{key} = ");
                 assert!(lang.lines().any(|l| l.starts_with(&line)), "缺 {line}");

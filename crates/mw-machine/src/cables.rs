@@ -43,7 +43,7 @@ pub struct Network {
 
 pub use bus::{BusBlock, BusRun, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY};
 pub use bus_rules::REMOTE_UPKEEP;
-pub use converters::ConverterBlock;
+pub use converters::{ConverterBlock, Cooling};
 pub use health::GridHealth;
 
 #[derive(Default)]
