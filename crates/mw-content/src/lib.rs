@@ -83,11 +83,12 @@ pub use power_shard::POWER_SHARD_JSON;
 pub use shard::*;
 pub use station_book::station_book;
 
-/// 给基础沙盒追加遗迹与外域的可采集物。此包不声明加工配方。
+/// 给基础沙盒追加遗迹与外域的可采集物以及封门配方。
 pub fn append_region_items(catalog: &mut Catalog) -> Result<(), DataError> {
+    mw_sandbox::append_ruins(catalog)?;
     catalog.append(
         include_str!("../data/region_items.json"),
-        r#"{"recipes":[]}"#,
+        include_str!("../data/ruin_seals.json"),
     )
 }
 
