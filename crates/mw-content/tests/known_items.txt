@@ -110,7 +110,6 @@ bed
 bee_drone
 bee_queen
 beeswax
-bench_linked
 berry
 biomass
 biome_compass
@@ -156,11 +155,9 @@ bloom_pink
 flower_red
 flower_violet
 bloom_white
-blowtorch
 blueprint_assembly_line
 blueprint_beam
 blueprint_blank
-blueprint_book
 blueprint_catalyst_forge
 blueprint_chem
 blueprint_compartment_tank
@@ -170,9 +167,7 @@ blueprint_foundry
 blueprint_ore_complex
 blueprint_particle_array
 blueprint_resolver
-blueprint_scanner
 blueprint_server_room
-blueprint_sheet
 blueprint_smelter
 blueprint_star_forge
 blueprint_tower
@@ -214,7 +209,6 @@ bronze_axe
 bronze_bell
 bronze_pick
 bronze_shovel
-brush_paint
 bucket
 bucket_crude_oil
 bucket_hydrogen
@@ -263,7 +257,6 @@ cactus
 cactus_flower
 campfire
 candle
-canister_copper
 capsule_homing
 capsule_t2
 capsule_t3
@@ -352,7 +345,6 @@ centrifuge_t4
 ceramic_tile
 chaff_burner
 chair
-chalk
 chamber_oxidizer_port_t3
 charcoal
 tnt
@@ -385,7 +377,6 @@ chimney
 chip_g2
 chip_g3
 chip_g4
-chisel
 chitin
 chocolate
 circuit
@@ -852,13 +843,10 @@ drawer_2
 drawer_4
 drawer_convert
 drawer_depth_kit
-drawer_gauge_kit_t0
-drawer_gauge_kit_t1
 drawer_hub
 drawer_hub_relay
 drawer_slim_2
 drawer_slim_4
-drawer_trim
 dried_grape
 drive_shaft
 drive_t1
@@ -995,13 +983,10 @@ fertilizer_rich
 fiber
 field_bedroll
 field_surveyor
-filament
 file
 film_coater_t5
 filter_card
 filter_card_snapshot
-filter_card_tag
-filter_card_wear
 filter_card_wide
 filter_t1
 filter_t2
@@ -1065,7 +1050,6 @@ fission_steam_port_t3
 fleece
 flip_bonder_t6
 floodlight
-floodlight_fuel
 floor_grate
 flour_barley
 flour_maize
@@ -1091,8 +1075,6 @@ fluid_pipe_t4
 fluid_pipe_t5
 fluid_pipe_t6
 fluid_pipe_t7
-fluorescent_panel
-fluorescent_tube
 former_t1
 former_t2
 former_t3
@@ -1120,7 +1102,6 @@ frame_stair
 frame_stamper_t5
 frame_tool
 free_essence_vent
-freq_barrel
 freq_pouch
 freq_vault_harmony
 fruit_puree
@@ -1150,7 +1131,6 @@ gate_base_camo
 gate_core_crystal
 gate_dial_crystal
 gate_segment
-gauge_window
 gear
 gear_aluminum
 gear_brass
@@ -1183,7 +1163,6 @@ glass
 glass_pigmented
 glassy_rock
 glider
-glow_brush
 glow_fern
 glue
 grain_bin
@@ -1425,10 +1404,8 @@ kiln_ctrl
 kiln_port
 kitchen_counter
 kitchen_floor
-label_plate
 labeler
 ladder_wood
-lamp_bulb
 lamp_post
 lantern
 lathe_t1
@@ -1462,7 +1439,6 @@ leaves_resin
 leaves_steam
 leaves_violet
 lens
-letter
 lever
 life_altar_base
 life_altar_core_t1
@@ -1527,7 +1503,6 @@ machine_hull_t6
 machine_hull_t7
 machine_mover
 mailbox
-mantle
 map_frame
 marble
 mass_tank_t0
@@ -1643,7 +1618,6 @@ ore_sulfur
 ore_uranium
 organic_waste
 outage_recorder
-overflow_void_kit
 pack_expedition
 pack_hose
 pack_linked
@@ -1654,7 +1628,6 @@ paint_green
 paint_orange
 paint_purple
 paint_red
-paint_uv
 paint_white
 paint_yellow
 paper
@@ -1998,9 +1971,7 @@ relay_binder
 relay_port
 relay_reader
 relief_table
-remote_accessor
 remote_station
-remote_window
 repair_paste_infused
 replicate_template
 replicator
@@ -2090,9 +2061,7 @@ rope
 rope_bridge
 rope_ladder
 rotor_feeder_t3
-route_bridge
 route_desk_block
-route_ledger
 route_mod_desk
 route_mod_extract_t0
 route_mod_extract_t1
@@ -2143,7 +2112,6 @@ sawdust
 sawmill_t1
 scaffold
 scarecrow
-scraper
 scrubber
 sea_grass
 seed_bag_wild
@@ -2289,7 +2257,6 @@ spike_stake
 spinner
 sponge
 spore_bulb
-spray_can
 stability_press
 stabilizer_brick
 stable_core
@@ -2436,7 +2403,6 @@ tool_config_copy
 tool_grafter
 tool_hive_locator
 tool_hive_scoop
-tool_label_key
 tool_locator
 tool_mattock
 tool_pick_survey
@@ -2465,7 +2431,6 @@ tower_layer
 training_dummy
 transfer_boost_kit
 transfer_node
-transfer_node_fluid
 transfer_retriever
 transformer_t1
 transformer_t2
@@ -2833,7 +2798,6 @@ wild_hive_deep
 wild_hive_frost
 wild_hive_marsh
 wild_maple
-wild_mushroom_patch
 wild_nut_tree
 wind_hub
 wind_tower_segment

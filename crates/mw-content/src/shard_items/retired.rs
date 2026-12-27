@@ -62,6 +62,22 @@ const OTHERS: &[&str] = &[
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
 /// 单品库升级件（单品库没有方块）、只放大数字的箱罐升级件，和没有去处的半成品。
 const LOGISTICS: &[&str] = &[
+    "route_ledger",
+    "overflow_void_kit",
+    "filter_card_tag",
+    "remote_accessor",
+    "remote_window",
+    "bench_linked",
+    "freq_barrel",
+    "transfer_node_fluid",
+    "route_bridge",
+    "label_plate",
+    "gauge_window",
+    "drawer_gauge_kit_t0",
+    "drawer_gauge_kit_t1",
+    "tool_label_key",
+    "drawer_trim",
+    "filter_card_wear",
     "part_cover_core_t1",
     "part_cover_core_t2",
     "part_cover_core_t3",
@@ -125,6 +141,7 @@ const BIO: &[&str] = &[
     "seed_ore_nickel",
     "seed_ore_gold",
     "bee_princess",
+    "wild_mushroom_patch",
     "skep",
     "wild_hive",
     "strain_template",
@@ -146,6 +163,39 @@ const POWER: &[&str] = &[
     "descaling_brush",
 ];
 
+/// 涂色、蓝图、灯具里和现有功能重复的：染料与涂料、蓝图、接电的灯已经做了这些事。
+const DUPLICATES: &[&str] = &[
+    "brush_paint",
+    "glow_brush",
+    "spray_can",
+    "scraper",
+    "paint_uv",
+    "chalk",
+    "blueprint_sheet",
+    "blueprint_scanner",
+    "blueprint_book",
+    "lamp_bulb",
+    "filament",
+    "mantle",
+    "floodlight_fuel",
+];
+
+/// 背后的功能没有做、做了也和现有物品重复的：换外观的刻刀、书信、喷灯和它的背包
+/// 液罐；荧光灯和吸顶灯、灯带只差耗电数字。
+const UNBUILT: &[&str] = &[
+    "chisel",
+    "letter",
+    "blowtorch",
+    "canister_copper",
+    "fluorescent_tube",
+    "fluorescent_panel",
+];
+
+/// 键在 [`UNBUILT`] 里：连方块形态也不登记。
+pub(crate) fn is_unbuilt(key: &str) -> bool {
+    UNBUILT.contains(&key)
+}
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
@@ -155,8 +205,15 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(TOOLING)
             .chain(BIO)
             .chain(POWER)
+            .chain(DUPLICATES)
+            .chain(UNBUILT)
             .map(|key| (*key).to_owned()),
     )
+}
+
+/// 删掉的物流件里原本带方块的，方块也不再登记。
+pub(crate) fn is_retired_logistics(key: &str) -> bool {
+    LOGISTICS.contains(&key)
 }
 
 pub(super) fn is_retired(key: &str) -> bool {
@@ -165,6 +222,8 @@ pub(super) fn is_retired(key: &str) -> bool {
         || TOOLING.contains(&key)
         || BIO.contains(&key)
         || POWER.contains(&key)
+        || DUPLICATES.contains(&key)
+        || UNBUILT.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

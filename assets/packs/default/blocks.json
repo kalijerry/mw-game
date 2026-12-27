@@ -2861,53 +2861,6 @@
       },
       "model": "faces"
     },
-    "base:bench_linked": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_side",
-        "side": "tech_timber_side",
-        "up": "tech_timber_table_link_violet"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "tech_timber_side",
-              "down": "tech_timber_top",
-              "up": "tech_timber_table_link_violet"
-            },
-            "from": [
-              0,
-              12,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "tech_timber_side"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              12,
-              15
-            ]
-          }
-        ]
-      }
-    },
     "base:biome_surface_birch": {
       "cover": {
         "amount": 0.7,
@@ -14639,12 +14592,6 @@
       },
       "model": "faces"
     },
-    "base:drawer_trim": {
-      "faces": {
-        "all": "tech_timber_shell_gold"
-      },
-      "model": "faces"
-    },
     "base:drill_power": {
       "emission": 0.35,
       "faces": {
@@ -17186,122 +17133,6 @@
         "template": "tag_plate"
       }
     },
-    "base:fluorescent_panel": {
-      "emission": 0.35,
-      "faces": {
-        "all": "plate"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "bar_steel"
-            },
-            "from": [
-              0,
-              15,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "lamp_white"
-            },
-            "from": [
-              1,
-              14,
-              1
-            ],
-            "to": [
-              15,
-              15,
-              15
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
-    },
-    "base:fluorescent_tube": {
-      "emission": 0.35,
-      "faces": {
-        "all": "plate"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "bar_steel"
-            },
-            "from": [
-              1,
-              14.5,
-              6
-            ],
-            "to": [
-              15,
-              16,
-              10
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_steel"
-            },
-            "from": [
-              0.5,
-              12.5,
-              6.5
-            ],
-            "to": [
-              2,
-              14.5,
-              9.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_steel"
-            },
-            "from": [
-              14,
-              12.5,
-              6.5
-            ],
-            "to": [
-              15.5,
-              14.5,
-              9.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "lamp_white"
-            },
-            "from": [
-              2,
-              12.5,
-              7
-            ],
-            "to": [
-              14,
-              14,
-              9
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
-    },
     "base:former_t1": {
       "faces": {
         "down": "former_t1_top",
@@ -17604,16 +17435,6 @@
         "front": "tech_stone_carved_wind_violet",
         "side": "tech_stone_carved_wind_violet",
         "up": "tech_stone_top"
-      },
-      "model": "faces"
-    },
-    "base:freq_barrel": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_carved_link_violet",
-        "side": "tech_timber_carved_link_violet",
-        "up": "tech_timber_top"
       },
       "model": "faces"
     },
@@ -27934,16 +27755,6 @@
       },
       "model": "faces"
     },
-    "base:remote_window": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_screen_glow",
-        "side": "tech_hull_machine_screen_glow",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
     "base:replicator": {
       "emission": 0.35,
       "faces": {
@@ -29696,16 +29507,6 @@
         "front": "tech_hull_port_turbine_frost_t3",
         "side": "tech_hull_port_turbine_frost_t3",
         "up": "tech_hull_top_t3"
-      },
-      "model": "faces"
-    },
-    "base:route_bridge": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_link_violet",
-        "side": "tech_hull_port_link_violet",
-        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -49320,16 +49121,6 @@
         "down": "tech_hull_top",
         "front": "tech_hull_port_swap_violet",
         "side": "tech_hull_port_swap_violet",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
-    "base:transfer_node_fluid": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_drop_teal",
-        "side": "tech_hull_port_drop_teal",
         "up": "tech_hull_top"
       },
       "model": "faces"

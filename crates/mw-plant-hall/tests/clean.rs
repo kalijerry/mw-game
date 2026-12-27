@@ -1,6 +1,7 @@
 //! 洁净度样例，预期值按 circuits.md「验收样例」手算。
 
-use mw_plant_hall::{chips_per_batch, Air, Supply};
+use mw_plant_hall::{Air, Supply};
+use mw_yield::{grade, Reading, CLEANLINESS};
 
 /// 二级车间，风量等于体积（每秒 1 点），上限 99。
 const SECOND: Supply = Supply {
@@ -10,6 +11,15 @@ const SECOND: Supply = Supply {
     volume: 500,
     ceiling: 99,
 };
+
+/// 按这个洁净度开工，八片里出几片合格。
+fn chips_per_batch(percent: u8) -> Option<u32> {
+    let reading = Reading {
+        scale: &CLEANLINESS,
+        value: u32::from(percent),
+    };
+    grade(8, &[reading]).map(|b| b.good)
+}
 
 fn run(air: &mut Air, seconds: u64, supply: Supply) {
     for _ in 0..seconds * 20 {
