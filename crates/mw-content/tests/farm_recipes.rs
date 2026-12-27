@@ -1,4 +1,4 @@
-//! 农业物品机器（锯木台、晾晒架、纺车、织机）的暂定配方：产出或输入未登记的整条跳过，第二产出并入。
+//! 农业物品机器（锯木台、晾晒架、纺车、织机和堆肥桶）的暂定配方：产出或输入未登记的整条跳过，第二产出并入。
 
 use mw_content::shard_items::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
 
@@ -7,8 +7,8 @@ fn farm_recipes_cover_the_registered_items() {
     let (items, _) = mw_content::default_items().unwrap();
     let known = |k: &str| items.id(k).is_some();
     let recipes = farm_recipes(&known);
-    // 表里 11 条；晾晒架的草料出饲料，饲料归畜牧包、内容层不登记，跳过一条。
-    assert_eq!(recipes.len(), 10);
+    // 表里 13 条；晾晒架的草料出饲料，饲料归畜牧包、内容层不登记，跳过一条。
+    assert_eq!(recipes.len(), 12);
     let of = |s: &str| recipes.iter().filter(|r| r["station"] == s).count();
     assert_eq!(
         (
@@ -19,6 +19,18 @@ fn farm_recipes_cover_the_registered_items() {
         ),
         (4, 2, 3, 1)
     );
+    assert_eq!(of("composter"), 2);
+    for (item, count) in [("fiber", 4), ("biomass", 1)] {
+        let batch = recipes
+            .iter()
+            .find(|r| r["station"] == "composter" && r["inputs"][0]["item"] == item)
+            .unwrap();
+        assert_eq!(batch["inputs"][0]["count"], count);
+        assert_eq!(batch["output"]["item"], "fertilizer");
+        assert_eq!(batch["output"]["count"], 1);
+        assert_eq!(batch["time_ms"], 8_000);
+        assert_eq!(batch["energy"], 0);
+    }
     // 手工设备不耗电，电动设备每 50 毫秒耗一份：锯木台 12 秒 = 240 份。
     let saw = recipes
         .iter()

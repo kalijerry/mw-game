@@ -1346,8 +1346,8 @@
         "en": "Composter"
       },
       "desc": {
-        "zh": "摆个堆肥桶处理菜叶和坏料，肥料回到田里。",
-        "en": "Put scraps in a composter and send the fertiliser back to the fields."
+        "zh": "堆肥桶不用电。放入四份纤维或一份生物质，等八秒就有一份肥料。上下接漏斗能自动进出料。",
+        "en": "A composter turns four fibre or one biomass into one fertiliser in eight seconds without power. Fit hoppers above and below to automate it."
       },
       "pos": [
         0,
