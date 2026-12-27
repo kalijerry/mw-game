@@ -1,6 +1,6 @@
 # 工厂：加工（light:fac_factory）
 
-共 92 个任务。本文件由任务数据生成，不要手改。
+共 91 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -85,12 +85,11 @@
 | light:fac_boule | 硅晶锭 | light:fac_alloyer2 | 持有 boule_silicon ×8 | wire ×4 |
 | light:fac_titanium | 钛锭 | light:fac_alloyer2 | 持有 ingot_titanium ×16 | plate_titanium ×4 |
 | light:fac_separator | 尾砂分离机 T3 | light:fac_casing34、light:fac_washed | 持有 separator_t3 ×1 | circuit ×4 |
-| light:fac_components | 组件线控制器 T3（可选） | light:fac_casing34、light:fac_drive | 持有 component_line_controller_t3 ×1 | gear_bronze ×4 |
-| light:fac_dense | 致密压缩机（可选） | light:fac_casing34 | 持有 dense_compressor ×1 | 铜锭 ×10000 |
+| light:fac_dense | 致密压缩机（可选） | light:fac_casing34 | 持有 dense_compressor ×1 | plate_titanium ×16；plate_tungsten ×16 |
 | light:fac_alloyer3 | 合金炉 T3 | light:fac_titanium | 持有 alloyer_t3 ×1 | 经验 30 |
-| light:fac_actuator | 执行件 T1 | light:fac_components、light:fac_rod_stock | 持有 actuator_t1 ×16 | gear_aluminum ×4 |
+| light:fac_actuator | 执行件 T1 | light:fac_rod_stock、light:fac_casing34、light:fac_drive | 持有 actuator_t1 ×16 | gear_aluminum ×4 |
 | light:fac_board5 | 五档控制板 | light:fac_drive、light:fac_boule、light:fac_titanium | 持有 control_board_t5 ×4 | plate_titanium ×4 |
-| light:fac_dense_core | 铁铜致密核（可选） | light:fac_dense | 持有 dense_core_iron ×1；持有 dense_core_copper ×1 | 铜锭 ×10000 |
+| light:fac_dense_core | 铁铜致密核（可选） | light:fac_dense | 持有 dense_core_iron ×1；持有 dense_core_copper ×1 | plate_titanium ×16；plate_tungsten ×16 |
 | light:fac_tungsten | 钨锭 | light:fac_alloyer3 | 持有 ingot_tungsten ×16 | plate_tungsten ×4 |
 | light:fac_actuator4 | 执行件 T4 | light:fac_actuator、light:fac_casing34 | 持有 actuator_t4 ×4 | copper_plate ×4 |
 | light:fac_bulk_drill | 批量钻机一型（可选） | light:fac_dense_core | 持有 bulk_drill_t1 ×1 | 经验 30 |
