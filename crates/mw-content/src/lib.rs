@@ -98,6 +98,7 @@ mod shard_extra_textile;
 pub mod shard_items;
 mod steam_water_items;
 mod superheavy_items;
+mod switchyard_items;
 mod tape_items;
 mod tether_items;
 mod timber_items;
