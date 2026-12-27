@@ -41,11 +41,16 @@ pub fn reset(gpu: &mut Renderer) {
     GENERATION.set(GENERATION.get().wrapping_add(1));
 }
 
+/// 这一档画不画爆炸。画就要体素网格。
+pub(crate) fn shown_at(tier: Tier) -> bool {
+    tier.layered() && tier != Tier::Low
+}
+
 /// 每帧画之前调用：标准档以上装上，别的档撤掉。
 pub fn sync(gpu: &mut Renderer) {
     let top = gpu
         .voxels()
-        .is_some_and(|(v, _)| v.layered() && v.tier() != Tier::Low);
+        .is_some_and(|(v, _)| v.layered() && shown_at(v.tier()));
     let had = LINK.with_borrow(Option::is_some);
     if top == had {
         return;

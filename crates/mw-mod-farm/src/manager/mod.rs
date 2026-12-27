@@ -1,7 +1,7 @@
 //! 农场管理器：和边框围出矩形农区，按格子编号顺序自动补种与收获。每个管理器一座独立站点。
 //! 规则见 `docs/design/bio/breeding-genome.md` 第 6 节；作物生长沿用 `mw_crops::Plot`。
 //!
-//! 命令：`module add crop|tree`、`module remove`、`zone 区号 名字`（作物或树苗）、
+//! 命令：`store 模块物品 件数`（从背包装模块）、`module remove`（拆下的模块进出货仓）、`zone 区号 名字`（作物或树苗）、
 //! `supply 肥料份 水微份`、`take 物品名 数量`。每个模块管一个作物区，农区格子按编号平均分给各区。
 //!
 //! 暂定：管理器占农区一角，两条相邻边摆满边框，含管理器在内边长 5 至 15 格，内部格子才种东西；
@@ -82,6 +82,30 @@ impl Stocked for FarmManagerView {
             .map(|(k, &n)| (k.strip_prefix("base:").unwrap_or(k).into(), n))
             .collect()
     }
+    fn accepts(&self, item: &str) -> u64 {
+        module_kind(item).map_or(0, |_| (MAX_MODULES - self.zones.len()) as u64)
+    }
+    // 装着的模块和没搬走的产物，拆掉管理器时一起掉出来。
+    fn held(&self) -> Vec<(String, u64)> {
+        let mut held = self.stock();
+        held.extend(
+            self.zones
+                .iter()
+                .map(|z| (module_item(z.trees).to_owned(), 1)),
+        );
+        held
+    }
+}
+
+/// 两种分区模块的物品名：下标 0 管作物，1 管林木。
+const MODULE_ITEMS: [&str; 2] = ["farm_module_crop_t2", "farm_module_tree_t2"];
+
+fn module_item(trees: bool) -> &'static str {
+    MODULE_ITEMS[usize::from(trees)]
+}
+
+fn module_kind(item: &str) -> Option<bool> {
+    MODULE_ITEMS.iter().position(|m| *m == item).map(|i| i == 1)
 }
 
 /// 一座农场管理器站点。
@@ -128,28 +152,30 @@ impl FarmManager {
             let _ = self.out.read(offsets());
         }
     }
-    fn module(&mut self, args: &[&str]) -> Result<(), String> {
-        match args {
-            ["add", kind] => {
-                let trees = match *kind {
-                    "crop" => false,
-                    "tree" => true,
-                    _ => return Err("模块只有 crop 与 tree".into()),
-                };
-                if self.zones.len() >= MAX_MODULES {
-                    return Err("模块已装满".into());
-                }
-                self.zones.push(Zone {
-                    trees,
-                    choice: None,
-                });
-            }
-            ["remove"] => {
-                self.zones.pop().ok_or("没有模块可拆")?;
-            }
-            _ => return Err("模块操作只有 add 与 remove".into()),
+    /// 从背包装进 `n` 个模块。
+    fn install(&mut self, item: &str, n: &str) -> Result<(), String> {
+        let trees = module_kind(item).ok_or("农场管理器只收作物模块与林木模块")?;
+        let n: usize = parse(n)?;
+        if n == 0 || n > MAX_MODULES - self.zones.len() {
+            return Err("模块已装满".into());
+        }
+        for _ in 0..n {
+            self.zones.push(Zone {
+                trees,
+                choice: None,
+            });
         }
         // 分区变了，原来种下的东西一并清掉。
+        self.cells.fill(Cell::Empty);
+        Ok(())
+    }
+    fn module(&mut self, args: &[&str]) -> Result<(), String> {
+        let ["remove"] = args else {
+            return Err("模块只能拆下；装模块要从背包放进来".into());
+        };
+        let zone = self.zones.pop().ok_or("没有模块可拆")?;
+        let key = format!("base:{}", module_item(zone.trees));
+        *self.outputs.entry(key).or_default() += 1;
         self.cells.fill(Cell::Empty);
         Ok(())
     }

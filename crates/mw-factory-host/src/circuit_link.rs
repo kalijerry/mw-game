@@ -51,7 +51,7 @@ impl FactoryState {
     pub fn join_circuit(&mut self, site: &mut Site, world_ms: u64) {
         self.align_circuit(world_ms);
         let now = self.industry.now_ms();
-        let stations = self.site_ports();
+        let stations = self.host_ports();
         let covers = &mut self.industry.covers;
         for at in site.port_cells() {
             let pos = BlockPos::new(at[0], at[1], at[2]);
@@ -83,7 +83,7 @@ impl FactoryState {
 
     /// 工厂这边有没有变化要取。
     pub fn has_circuit_links(&self) -> bool {
-        self.industry.covers.has_links() || self.site_ports() != self.signal_sent
+        self.industry.covers.has_links() || self.host_ports() != self.signal_sent
     }
 
     /// 取走工厂这边的变化。
@@ -96,7 +96,7 @@ impl FactoryState {
     /// 把站点端口的增减和读数变化搭进这一批。
     fn add_site_links(&mut self, links: &mut CoverLinks) {
         let now = self.industry.now_ms();
-        let want = self.site_ports();
+        let want = self.host_ports();
         for (&pos, &(outs, ins, level)) in &want {
             let had = self.signal_sent.get(&pos).copied();
             if had.is_none_or(|h| (h.0, h.1) != (outs, ins)) {
@@ -128,7 +128,8 @@ impl FactoryState {
         for i in inputs {
             let pos = BlockPos::new(i.cell[0], i.cell[1], i.cell[2]);
             // 站点端口当场交给站点，不排队。
-            if self.site_heard(pos, i.face, i.level.unwrap_or(0)) {
+            let level = i.level.unwrap_or(0);
+            if self.controller_heard(pos, i.face, level) || self.site_heard(pos, i.face, level) {
                 continue;
             }
             let at = i.at_ms.saturating_add_signed(self.circuit_ahead).max(soon);

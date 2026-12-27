@@ -1,16 +1,15 @@
 //! 温室方块：每块温室控制器一座独立站点，内部就是一套只用温室与种子库部分的 [`FarmSystem`]。
 //!
 //! 命令：`choose 作物`、`plant`（种进第一个空槽，种子库里有这种种子就用性状最高的一粒）、
-//! 以及农田系统已有的 `supply`、`shift`、`gh_module`、`extract`、`breed`、`synth`、`take`。
+//! 以及农田系统已有的 `supply`、`shift`、`gh_module remove`、`extract`、`breed`、`synth`、`take`。
 //! 还有 `unbank`（把种子库里性状最低的一粒小麦种子做成物品出货）与 `store seed_wheat 件数`
-//! （背包里的小麦种子入库）；露天农田只种小麦，物品不带性状。
+//! （背包里的小麦种子入库）；露天农田只种小麦，物品不带性状。`store` 也收温室模块，拆下的模块进出货仓。
 //! 控制器档位由方块决定。每座温室的收获仓与种子库各自独立。
 //! 暂定：每槽一株；杂交取点用固定种子与游戏时刻。
 use crate::{FarmModule, FarmSnapshot, FarmSystem};
 use mw_crops::Greenhouse;
 use mw_genome::{Dec, Enc};
 use mw_runtime::sites::supply_link::Piped;
-use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{parse, Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module, System, Wake};
 use std::num::NonZeroU64;
@@ -23,15 +22,7 @@ pub const GREENHOUSE_BLOCKS: [(&str, &str); 2] =
 /// 按坐标访问温室。
 pub type GreenhouseSnapshot = SiteViews<GreenhouseView>;
 /// 农田系统里可以直接交给温室站点的命令。
-const PASS: [&str; 7] = [
-    "supply",
-    "shift",
-    "gh_module",
-    "extract",
-    "breed",
-    "synth",
-    "take",
-];
+const PASS: [&str; 6] = ["supply", "shift", "extract", "breed", "synth", "take"];
 
 /// 一座温室的只读视图。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,35 +33,8 @@ pub struct GreenhouseView {
     pub choice: String,
 }
 
-/// 露天农田认的种子物品与对应作物。
-const FIELD_SEED: &str = "seed_wheat";
-const FIELD_CROP: &str = "base:crop_wheat";
-/// 暂定：一次最多收这么多粒。
-const SEED_ROOM: u64 = 64;
-
-/// 暂定：每种收获物在温室里留一件供取种，多出的出货。
-const KEEP: u64 = 1;
-
-impl Stocked for GreenhouseView {
-    fn stock(&self) -> Vec<(String, u64)> {
-        self.farm
-            .outputs
-            .iter()
-            .filter_map(|(k, &n)| {
-                let name = k.strip_prefix("base:").unwrap_or(k);
-                let keep = if name.starts_with("seed_") { 0 } else { KEEP };
-                (n > keep).then(|| (name.into(), n - keep))
-            })
-            .collect()
-    }
-    fn accepts(&self, item: &str) -> u64 {
-        if item == FIELD_SEED {
-            SEED_ROOM
-        } else {
-            0
-        }
-    }
-}
+mod stock;
+use stock::{FIELD_CROP, FIELD_SEED, SEED_ROOM};
 
 /// 暖房用的流体，从贴着温室的流体入口取。
 const WARM_FLUID: &str = "warm_water";
@@ -126,8 +90,14 @@ impl GreenhouseStation {
         Ok(())
     }
     fn store(&mut self, item: &str, n: u64) -> Result<(), String> {
+        if let Some(kind) = stock::module_kind(item) {
+            for _ in 0..n {
+                self.farm.apply(&["gh_module", "add", kind])?;
+            }
+            return (n > 0).then_some(()).ok_or("数量错误".into());
+        }
         if item != FIELD_SEED || n == 0 || n > SEED_ROOM {
-            return Err("温室只收小麦种子".into());
+            return Err("温室只收小麦种子和温室模块".into());
         }
         let crop = self.field_crop()?;
         for _ in 0..n {
@@ -206,6 +176,15 @@ impl Site for GreenhouseStation {
                 draft
                     .farm
                     .apply(&["take", &format!("base:{item}"), &n.to_string()])?;
+            }
+            ("gh_module", ["remove", kind]) => {
+                draft.farm.apply(&["gh_module", "remove", kind])?;
+                let item = stock::module_item(kind).ok_or("未知温室模块")?;
+                *draft
+                    .farm
+                    .outputs
+                    .entry(format!("base:{item}"))
+                    .or_default() += 1;
             }
             _ if PASS.contains(&op) => {
                 let line: Vec<&str> = [op].into_iter().chain(args.iter().copied()).collect();

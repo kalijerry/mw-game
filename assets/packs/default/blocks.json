@@ -3401,6 +3401,16 @@
       },
       "model": "faces"
     },
+    "base:bone_bench": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:bonsai": {
       "emission": 0.35,
       "faces": {
@@ -13059,6 +13069,16 @@
       },
       "model": "faces"
     },
+    "base:dispatch_controller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_radar_amber",
+        "side": "tech_hull_control_radar_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:dispatch_relay": {
       "emission": 0.35,
       "faces": {
@@ -22571,6 +22591,17 @@
         "all": "marble"
       },
       "model": "faces"
+    },
+    "base:mask_writer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_beam_violet_t5",
+        "side": "tech_hull_control_beam_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "etch_cluster"
     },
     "base:mass_tank_t0": {
       "faces": {
@@ -48062,6 +48093,16 @@
         "down": "tank_top",
         "side": "tank_side",
         "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:tanning_vat": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_carved_bucket_violet",
+        "side": "tech_timber_carved_bucket_violet",
+        "up": "tech_timber_top"
       },
       "model": "faces"
     },

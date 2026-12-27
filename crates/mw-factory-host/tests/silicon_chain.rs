@@ -9,14 +9,14 @@ use mw_machine::Machine;
 use mw_world::BlockPos;
 
 /// 4 份多晶硅拉 2 根晶锭（氢 200）；切成 8 片；洗 2 批（水 400）；掺杂 4 批；镀膜 2 批（氧 200）；
-/// 曝光 8 批（水 800）；刻蚀 8 批（氢 400），全程满洁净时每批 8 枚，共 64 枚。
+/// 写 2 张掩模版；曝光 2 批（每批 4 片、1 张版，水 800）；刻蚀 8 批（氢 400），全程满洁净时每批 8 枚，共 64 枚。
 #[test]
 fn polysilicon_becomes_chips() {
     let mut hall = Hall::open(None);
     let devices = [
         "crystal_puller_t5+wafer_saw_t5+wafer_cleaner_t5+wafer_cleaner_t5+plant_control+plant_power",
         "wafer_implanter_t5+wafer_implanter_t5+film_coater_t5+film_coater_t5+plant_control+plant_power",
-        "wafer_stepper_t5+wafer_etcher_t5+wafer_etcher_t5+plant_control+plant_power",
+        "mask_writer_t5+wafer_stepper_t5+wafer_etcher_t5+wafer_etcher_t5+plant_control+plant_power",
     ];
     let fluids = [
         ("hydrogen", 600),
@@ -28,8 +28,8 @@ fn polysilicon_becomes_chips() {
     // 先等净化到顶再投料，良率才是满的。
     hall.run(120_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
-    assert_eq!((view.devices, view.cleanliness), (11, 100), "{view:?}");
-    load(&mut hall, &[("polysilicon", 4)], &fluids);
+    assert_eq!((view.devices, view.cleanliness), (12, 100), "{view:?}");
+    load(&mut hall, &[("polysilicon", 4), ("mask_blank", 2)], &fluids);
     hall.run(240_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(hall.output(out, "chip_g2"), 64, "{view:?}");
@@ -39,6 +39,7 @@ fn polysilicon_becomes_chips() {
         "wafer_clean",
         "wafer_doped",
         "wafer_filmed",
+        "photomask",
         "wafer_g2",
     ] {
         assert_eq!(hall.output(out, kept), 0, "{kept}");
