@@ -23,6 +23,7 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 | `--save 目录` | 把存档留在这个新目录，并写下设备清单 `places.txt`（仅单种子且 `--retries 1`） |
 | `--from 里程碑` | 成品开局：前面里程碑的东西直接发下来（开作弊用 `/give`），从这步做起；用时不能和空手跑的比 |
 | `--loud` | 边玩边打印在做什么 |
+| `--rate N` | 最多按 N 倍速跑；不给就能多快就多快 |
 
 ## 多种子验收与工作流
 
@@ -39,10 +40,26 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 - 各已完成里程碑的游戏时间与墙钟时间分布（P50 / P99 / 最大值）；
 - 卡死/失败阶段分布与逐条失败坐标明细（64 位 `Coord`）。
 
+## 明细表入库
+
+批跑的单种子 JSON 汇成表，写到 `docs/design/content/volume/autoplay/`（时代、里程碑、做成率、游戏内用时、死亡、
+卡点、种子和版本）：
+
+```sh
+for s in 2026 1337 4242 7777; do
+  client/target/release/mw-autoplay --mode factory --from 里程碑 --seed $s --json-out /tmp/era/$s.json --out /tmp/era/$s.md &
+done; wait
+python3 -B tools/playtest/autoplay_table.py /tmp/era --name 06-info --title 信息时代 --write-measured
+```
+
+`--write-measured` 同时改内容总表里对应行的“代玩实测”栏并重写总表。
+
 ## 怎么跑
 
 世界由进程内服务开，走单机和联机同一条路：动作发成命令，箱子、熔炉和机器的内容向服务端要，服务端的世界由它
-一拍一拍地推。服务端按步子之间的墙钟间隔核对速度，所以每帧至少占 16 毫秒，单次做到“铁粉”约要 17 到 35 分钟；工作流通过矩阵并行控制总耗时。
+一拍一拍地推。服务端用虚拟时钟核对走路速度：时钟只随服务端的拍子走，跑多快都按游戏时间算，不会被判超速。
+2026-12-27 在 4 核云端机器上量得：单开一个种子约 28 倍速，4 个并行时各约 17 到 22 倍。耗时主要在模拟本身和
+几个线程之间的往返等待，没有固定的睡眠。报告里“拉回”一列记被服务端改位置的次数。
 
 ## 它守的规矩
 

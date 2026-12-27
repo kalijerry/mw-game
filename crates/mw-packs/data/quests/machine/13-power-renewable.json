@@ -1,0 +1,233 @@
+{
+  "chapters": [
+    {
+      "id": "machine:power_renewable",
+      "title": {
+        "zh": "可再生能源",
+        "en": "Renewables"
+      },
+      "group": {
+        "zh": "电力",
+        "en": "Power"
+      },
+      "icon": "wind_hub",
+      "order": 130
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:hand_crank",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "手摇应急",
+        "en": "Hand crank"
+      },
+      "desc": {
+        "zh": "手摇只够顶一台小机器。适合停电时把链条上的第一台机器拉起来，不适合常开。",
+        "en": "A crank carries one small machine. Use it to restart the first link of a dead line, not as a supply."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "hand_crank_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "machine:waterwheel",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "水车",
+        "en": "Water wheel"
+      },
+      "desc": {
+        "zh": "出力只看旁边的流水，昼夜和天气都不管。可以不接线缆，贴着机器或经传动轴直接带动它。",
+        "en": "Output follows the flowing water beside it, day or night. Without cable it can drive one machine directly or through shafts."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:hand_crank"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "waterwheel_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "machine:metal_waterwheel",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "金属水车",
+        "en": "Metal water wheel"
+      },
+      "desc": {
+        "zh": "出力是木水车的三倍多，直接传动时还能带二档机器。水位好的地点值得先换它。",
+        "en": "Over three times the wooden wheel, and its direct drive reaches tier 2 machines. Upgrade your best water sites first."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:waterwheel"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "waterwheel_t1"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "machine:wind",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "风机",
+        "en": "Wind hub"
+      },
+      "desc": {
+        "zh": "峰值高于水车，但风按五分钟一段变化，无风段不到峰值一半。要么留余量，要么配储能。",
+        "en": "Higher peak than a wheel, but wind changes every five minutes and calm windows give under half. Keep margin or add storage."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:waterwheel"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wind_hub"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "machine:solar",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "光伏",
+        "en": "Solar panel"
+      },
+      "desc": {
+        "zh": "跟着太阳走，夜里归零，需要露天。白天的富余要么充进储能，要么只喂可以停的生产线。",
+        "en": "Follows the sun, needs open sky and gives nothing at night. Bank the surplus or feed only lines that may pause."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:wind"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "solar_panel_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "machine:water_pump",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "取水机",
+        "en": "Water pump"
+      },
+      "desc": {
+        "zh": "放在水面旁持续出水，省掉提桶。锅炉和电解都吃水，取水跟不上时整条链会一起停。",
+        "en": "Draws water from a water surface with no buckets. Boilers and electrolysis both drink it, so size pumps to the whole chain."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:hand_crank"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "water_pump_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "machine:solar_still",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "日照蒸馏器",
+        "en": "Solar still"
+      },
+      "desc": {
+        "zh": "白天白送蒸馏水，量小但不耗电。需要纯水的工序可以靠它慢慢囤。",
+        "en": "Free distilled water by day. Slow but needs no power, good for stocking a tank ahead of demand."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:water_pump"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "solar_still_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    }
+  ]
+}

@@ -1294,7 +1294,10 @@
       "tier": "3",
       "role": "最适温度暖：培养罐内把锯末或木浆转成生物质，副产少量乙醇；不消耗，放入菌种位；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:strain_cellulose"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -1309,7 +1312,10 @@
       "tier": "3",
       "role": "最适温度温：培养罐内把生物质加水转成液肥，工业肥料路线；不消耗，放入菌种位；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:strain_fixer"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -1324,7 +1330,10 @@
       "tier": "3",
       "role": "最适温度暖：培养罐内把乙醇转成醋；不消耗，放入菌种位；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:strain_acetic"
+      ]
     },
     {
       "file": "content-extra-bees",

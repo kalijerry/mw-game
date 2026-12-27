@@ -62,7 +62,12 @@ impl Order {
 pub(crate) struct Orders {
     pub list: Vec<Order>,
     pub next_id: u64,
+    /// 本次运行里做完、宿主还没取走的订单号。
+    pub finished: Vec<u64>,
 }
+
+/// 没人取走时只留最近这么多张。
+pub(crate) const FINISHED_KEPT: usize = 256;
 
 /// 终端所在网络里全部能用的卡。`has_machine` 回答供料口旁边有没有能送料的机器。
 pub(crate) fn book(
