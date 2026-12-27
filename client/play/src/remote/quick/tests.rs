@@ -25,6 +25,7 @@ fn window() -> MachineWindow {
         pumped: None,
         faces: 0,
         tanks: Vec::new(),
+        page: Vec::new(),
     }
 }
 
@@ -125,4 +126,29 @@ fn the_wrench_turns_the_clicked_face_only() {
         sent(turned),
         [(Kind::Configure.code(), "faces:32".into(), 1)]
     );
+}
+
+/// 专用页面上列着的料，手持右键照样直接放进去；没列的打开页面。
+#[test]
+fn a_material_listed_on_the_page_goes_in_by_hand() {
+    let action = mw_packs::SiteAction {
+        key: "put:compressed_ash:4".into(),
+        target: "".into(),
+        op: "".into(),
+        args: "".into(),
+    };
+    let page = mw_packs::SitePage {
+        kind: "gravity_press".into(),
+        rows: Vec::new(),
+        actions: vec![action],
+    };
+    let mut w = window();
+    w.page = page.encode();
+    let put = resolve(use_ask("compressed_ash", false, false), Some(&w), &mut None);
+    assert_eq!(
+        sent(put),
+        [(Kind::Insert.code(), "compressed_ash".into(), 5)]
+    );
+    let other = resolve(use_ask("stone", false, false), Some(&w), &mut None);
+    assert_eq!(other, QuickReply::Open);
 }

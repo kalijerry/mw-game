@@ -7,6 +7,9 @@ use mw_mod_endgame_site::{
     WARP_FUEL_REQUIRED,
 };
 
+/// 星核燃料的物品键。
+const WARP_FUEL: &str = "star_core_fuel";
+
 pub(super) fn page(r: &WarpGateReading) -> SitePage {
     let state = match (r.blocked, r.step) {
         (Some(WarpGateBlocked::AlreadyActivated), _) => "warp_activated",
@@ -49,6 +52,18 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
             (true, true) => "warp_seg_checked",
         };
         item(&mut p, row, seg.item_key());
+    }
+    // 还缺的分段和燃料给放入按钮，点火后不再收。
+    if r.activated_at_ms.is_none() {
+        for seg in WarpSegment::ALL {
+            if r.segments_mask & seg.bit() == 0 {
+                p.add_put(seg.item_key(), 1);
+            }
+        }
+        let short = WARP_FUEL_REQUIRED.saturating_sub(r.fuel).min(64);
+        if short > 0 {
+            p.add_put(WARP_FUEL, short as u32);
+        }
     }
     for medal in Medal::ALL {
         let done = r.medals_mask & medal.bit() != 0;
@@ -107,6 +122,10 @@ mod tests {
         assert_eq!(value(&p, "warp_seg_checked"), named("warp_seg_structure"));
         assert_eq!(value(&p, "warp_seg_done"), named("warp_seg_control"));
         assert_eq!(value(&p, "warp_seg_missing"), named("warp_seg_assembly"));
+        let keys: Vec<_> = p.actions.iter().map(|a| a.key.as_ref()).collect();
+        assert_eq!(keys[0], "put:warp_seg_assembly:1");
+        assert!(keys[1].starts_with("put:star_core_fuel:"), "{keys:?}");
+        assert_eq!(keys.len(), 2);
     }
 
     #[test]
