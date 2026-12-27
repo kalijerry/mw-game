@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 /// 现场接线持有闸门和账本。外层只能推进到绝对时刻，重复结算不会再恢复储量。
-pub struct WellSite(Arc<RwLock<Wells>>);
+pub struct WellSite(pub(crate) Arc<RwLock<Wells>>);
 
 impl WellSite {
     /// 使用现场物料表已有的稳定流体名绑定来源，只给具备流体输出罐的机器挂闸门，

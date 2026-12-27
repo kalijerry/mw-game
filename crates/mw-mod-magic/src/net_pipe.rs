@@ -1,9 +1,12 @@
 //! 谐质管网与泵。管段按六向相邻连通，可装过滤白名单；泵从背后的谐罐抽、沿朝向推进管网，
 //! 送进按广度优先最先够到、且装得下的谐罐。泵与每段管都是每秒至多 20 谐。
+//! 谐镜是带对面的管段，每秒至多 10 谐。
 
+use crate::net_link::{partner, root};
 use crate::net_port::{add, sub, total};
 use crate::net_tank::Tank;
 use crate::store_codec::parse_kind;
+use crate::tuning::MIRROR_PER_S;
 use mw_magic::magic_essence_network_storage::Kind;
 use mw_magic::magic_essence_network_storage_later::{Pump, PORT_PER_S};
 use mw_runtime::coord;
@@ -72,9 +75,18 @@ impl Dir {
 pub struct Pipe {
     /// 过滤器白名单；空表示没装过滤器，全部放行。
     pub(crate) allow: Vec<Kind>,
+    /// 是谐镜：另与配对的镜相通。
+    pub(crate) mirror: bool,
 }
 
 impl Pipe {
+    pub(crate) fn mirror() -> Self {
+        Self {
+            mirror: true,
+            ..Self::default()
+        }
+    }
+
     fn passes(&self, k: Kind) -> bool {
         self.allow.is_empty() || self.allow.contains(&k)
     }
@@ -132,7 +144,11 @@ pub(crate) struct Flow<'a> {
 
 impl Flow<'_> {
     fn room(&self, p: BlockPos) -> u32 {
-        PORT_PER_S - self.used.get(&p).copied().unwrap_or(0)
+        let cap = match self.pipes.get(&p) {
+            Some(s) if s.mirror => MIRROR_PER_S,
+            _ => PORT_PER_S,
+        };
+        cap.saturating_sub(self.used.get(&p).copied().unwrap_or(0))
     }
 
     /// 从 `start` 找能收 `k` 的谐罐。返回罐位置与沿途管段。
@@ -144,13 +160,14 @@ impl Flow<'_> {
         k: Kind,
     ) -> Option<(BlockPos, Vec<BlockPos>)> {
         let accepts = |p: BlockPos| {
+            let p = root(tanks, p);
             p != source
                 && tanks.get(&p).is_some_and(|t| {
                     t.held.keys().all(|h| *h == k) && total(&t.held) < t.kind.capacity()
                 })
         };
         if accepts(start) {
-            return Some((start, Vec::new()));
+            return Some((root(tanks, start), Vec::new()));
         }
         let open =
             |p: BlockPos| self.pipes.get(&p).is_some_and(|s| s.passes(k)) && self.room(p) > 0;
@@ -161,14 +178,14 @@ impl Flow<'_> {
         let mut seen = BTreeSet::from([start]);
         let mut queue = VecDeque::from([start]);
         while let Some(at) = queue.pop_front() {
-            for d in Dir::ALL {
-                let next = d.step(at, 1);
+            let around = Dir::ALL.into_iter().map(|d| d.step(at, 1));
+            for next in around.chain(partner(self.pipes, at)) {
                 if accepts(next) {
                     let mut path = vec![at];
                     while let Some(&p) = parent.get(path.last()?) {
                         path.push(p);
                     }
-                    return Some((next, path));
+                    return Some((root(tanks, next), path));
                 }
                 if open(next) && seen.insert(next) {
                     parent.insert(next, at);
@@ -186,7 +203,7 @@ impl Flow<'_> {
         pos: BlockPos,
         unit: PumpUnit,
     ) -> bool {
-        let source = unit.dir.step(pos, -1);
+        let source = root(tanks, unit.dir.step(pos, -1));
         let Some((&k, &have)) = tanks.get(&source).and_then(|t| t.held.iter().next()) else {
             return false;
         };
