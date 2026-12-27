@@ -12,7 +12,7 @@ pub(super) const METER_H: f32 = 18.0;
 pub(super) const ROW_H: f32 = 18.0;
 pub(super) const CELL: f32 = 36.0;
 const CELL_PITCH: f32 = 70.0;
-const CELL_BLOCK: f32 = 72.0;
+const CELL_BLOCK: f32 = 84.0;
 const PER_LINE: usize = 5;
 
 /// 一页上各块的位置；不在当前页的东西不占地方。
@@ -70,7 +70,7 @@ pub(super) fn place(v: &ConsoleView, tab: usize, x: f32, y: f32, width: f32) -> 
                 let cx = start + (i % PER_LINE) as f32 * CELL_PITCH;
                 let cy = at + (i / PER_LINE) as f32 * CELL_BLOCK;
                 let slot = Rect::new(cx + (CELL_PITCH - CELL) / 2.0, cy, CELL, CELL);
-                let take = Rect::new(cx + 11.0, cy + CELL + 15.0, CELL_PITCH - 22.0, 18.0);
+                let take = Rect::new(cx + 11.0, cy + CELL + 27.0, CELL_PITCH - 22.0, 18.0);
                 p.cells.push((slot, take));
             }
             at += v.cells.len().div_ceil(PER_LINE) as f32 * CELL_BLOCK;
