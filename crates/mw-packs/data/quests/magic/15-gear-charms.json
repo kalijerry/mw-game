@@ -1,0 +1,120 @@
+{
+  "chapters": [
+    {
+      "id": "magic:charms",
+      "title": {
+        "zh": "护符",
+        "en": "Charms"
+      },
+      "group": {
+        "zh": "底座",
+        "en": "Base"
+      },
+      "icon": "charm_shield",
+      "order": 24
+    }
+  ],
+  "quests": [
+    {
+      "id": "magic:charm_q_shield",
+      "chapter": "magic:charms",
+      "title": {
+        "zh": "谐盾护符",
+        "en": "Shield charm"
+      },
+      "desc": {
+        "zh": "戴进饰品栏的护符槽，替你挡伤害；护符位只有一个，三种要挑着戴。",
+        "en": "Worn in the charm slot, it soaks damage; there is one slot, so pick the charm for the job."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "charm_shield",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "quartz",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "magic:charm_q_reach",
+      "chapter": "magic:charms",
+      "title": {
+        "zh": "远伸护符",
+        "en": "Reach charm"
+      },
+      "desc": {
+        "zh": "戴上后能多够两格，盖高处和铺管线省得搭脚手架。",
+        "en": "Adds two blocks of reach, saving scaffolding when building high."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "magic:charm_q_shield"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "charm_reach",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_bronze",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "magic:charm_q_nourish",
+      "chapter": "magic:charms",
+      "title": {
+        "zh": "滋养护符",
+        "en": "Nourish charm"
+      },
+      "desc": {
+        "zh": "饿了自动吃背包里的食物，下矿远行少盯一眼饱食度。",
+        "en": "Eats from your pack when hungry, one less thing to watch on long trips."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "magic:charm_q_shield"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "charm_nourish",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "bread",
+          "count": 8
+        },
+        {
+          "type": "item",
+          "item": "herb_extract",
+          "count": 2
+        }
+      ]
+    }
+  ]
+}
