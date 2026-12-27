@@ -1,6 +1,7 @@
 //! 将 `SitePage` 分类并翻译为 `mw-ui` 的六大专题视图模型（严守联机协议与业务规则零改动）。
 
 mod bio;
+mod console;
 mod essence;
 mod power;
 
@@ -16,6 +17,7 @@ use mw_ui::site_screen::{
 /// 根据 `SitePage.kind` 归类到对应专题布局。
 pub(super) fn classify(kind: &str) -> SiteLayout {
     match kind {
+        kind if console::spec(kind).is_some() => SiteLayout::Console,
         "station" => SiteLayout::PowerStation,
         "plant" | "piece" | "part" => SiteLayout::Blueprint,
         "greenhouse_t3" | "greenhouse_t4" | "farm_manager" | "apiary_wood"
@@ -166,6 +168,7 @@ pub(super) fn build_view(
     tones: &[Tone],
     actions: &[SiteAction],
     items: &ItemRegistry,
+    held: &dyn Fn(ItemId) -> u32,
 ) -> SiteView {
     match classify(&page.kind) {
         SiteLayout::PowerStation => SiteView::Power(power::build(page, rows, tones, actions)),
@@ -175,6 +178,9 @@ pub(super) fn build_view(
         SiteLayout::BioFarm => SiteView::Bio(bio::build(page, rows, tones, actions, items)),
         SiteLayout::EssenceResearch => {
             SiteView::Essence(essence::build(page, rows, tones, actions))
+        }
+        SiteLayout::Console => {
+            SiteView::Console(console::build(page, rows, tones, actions, items, held))
         }
         SiteLayout::Trade => SiteView::General(GeneralView::default()),
         SiteLayout::General => {

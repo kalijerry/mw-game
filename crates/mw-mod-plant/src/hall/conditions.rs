@@ -35,7 +35,7 @@ impl Hall {
             let spec = catalog
                 .devices
                 .iter()
-                .find(|d| d.model == id.model && d.recipe.id == id.recipe & !TUNED);
+                .find(|d| d.model == id.model && d.recipes().any(|r| r.id == id.recipe & !TUNED));
             let mut outputs = Vec::new();
             if let Some(spec) = spec.filter(|s| s.graded || s.window) {
                 outputs = group.nominal_outputs();

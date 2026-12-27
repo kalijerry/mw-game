@@ -1,4 +1,5 @@
 //! 新建页的游戏模式选择：点击切换、提示文字、重开重置、键盘聚焦与正交组合。
+use mw_ui::EditionChoice;
 use mw_ui::{
     Button, DrawCmd, DrawList, Key, PackSelection, Settings, Title, TitleAction, UiEvent,
     WorldProfileKind,
@@ -44,7 +45,7 @@ fn create_page_picks_creative_mode_shows_note_and_resets() {
             creative: true,
             flat: false,
             packs: PackSelection::default(),
-            light: false,
+            edition: EditionChoice::Full,
         }]
     );
 
@@ -95,7 +96,7 @@ fn keyboard_toggles_creative_mode_on_sandbox_host() {
             creative: true,
             flat: false,
             packs: PackSelection::sandbox_only(),
-            light: false,
+            edition: EditionChoice::Full,
         }]
     );
 }
@@ -144,7 +145,7 @@ fn edition_defaults_to_full_and_light_keeps_the_factory() {
     title.event(&UiEvent::Key(Key::Enter));
     let press = |title: &mut Title, key| title.event(&UiEvent::Key(key));
     let made = |actions: Vec<TitleAction>| match &actions[..] {
-        [TitleAction::CreateWorld { light, packs, .. }] => (*light, packs.factory),
+        [TitleAction::CreateWorld { edition, packs, .. }] => (*edition, packs.factory),
         other => panic!("expected CreateWorld, got {other:?}"),
     };
     // 焦点 0 是版本，4 是工厂开关，9 是创建，10 是返回。
@@ -157,10 +158,16 @@ fn edition_defaults_to_full_and_light_keeps_the_factory() {
     down(&mut title, 3);
     press(&mut title, Key::Enter);
     down(&mut title, 9);
-    assert_eq!(made(press(&mut title, Key::Enter)), (true, true));
+    assert_eq!(
+        made(press(&mut title, Key::Enter)),
+        (EditionChoice::Light, true)
+    );
     // 9 → 4（工厂）。
     down(&mut title, 6);
     press(&mut title, Key::Enter);
     down(&mut title, 5);
-    assert_eq!(made(press(&mut title, Key::Enter)), (false, false));
+    assert_eq!(
+        made(press(&mut title, Key::Enter)),
+        (EditionChoice::Full, false)
+    );
 }

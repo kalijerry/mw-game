@@ -6,7 +6,7 @@ use crate::group::{Cohort, GroupId};
 use crate::ledger::{add, take, Res, Stock};
 use crate::line::Line;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 struct Reader<'a>(&'a [u8]);
 
@@ -34,6 +34,13 @@ impl Reader<'_> {
             _ => return None,
         };
         Some((res, self.u64()?))
+    }
+
+    fn name(&mut self) -> Option<String> {
+        let len = self.u32()? as usize;
+        let (name, rest) = self.0.split_at_checked(len)?;
+        self.0 = rest;
+        String::from_utf8(name.to_vec()).ok()
     }
 
     fn stock(&mut self) -> Option<Stock> {
@@ -77,11 +84,17 @@ impl Line {
             out.extend(id.recipe.to_le_bytes());
             out.extend((group.running.len() as u32).to_le_bytes());
             for c in &group.running {
-                for v in [c.started, c.progress_ms, c.count] {
+                for v in [c.started, c.progress_ms, c.count, c.setup_ms] {
                     out.extend(v.to_le_bytes());
                 }
                 put_pairs(&mut out, c.outputs.iter().map(|(r, n)| (r, n)));
             }
+        }
+        out.extend((self.last.len() as u32).to_le_bytes());
+        for (model, recipe) in &self.last {
+            out.extend((model.len() as u32).to_le_bytes());
+            out.extend(model.as_bytes());
+            out.extend(recipe.to_le_bytes());
         }
         out
     }
@@ -107,16 +120,14 @@ impl Line {
         self.ledger.ready = r.stock()?;
         self.ledger.delivered = r.stock()?;
         for _ in 0..r.u32()? {
-            let len = r.u32()? as usize;
-            let (name, rest) = r.0.split_at_checked(len)?;
-            r.0 = rest;
             let id = GroupId {
-                model: String::from_utf8(name.to_vec()).ok()?,
+                model: r.name()?,
                 recipe: r.u32()?,
             };
             let mut running = Vec::new();
             for _ in 0..r.u32()? {
                 let (started, progress_ms, count) = (r.u64()?, r.u64()?, r.u64()?);
+                let setup_ms = r.u64()?;
                 let mut outputs = Vec::new();
                 for _ in 0..r.u32()? {
                     outputs.push(r.pair()?);
@@ -126,6 +137,7 @@ impl Line {
                     progress_ms,
                     count,
                     outputs,
+                    setup_ms,
                 });
             }
             match self.groups.get_mut(&id) {
@@ -141,6 +153,10 @@ impl Line {
                     }
                 }
             }
+        }
+        self.last.clear();
+        for _ in 0..r.u32()? {
+            self.last.insert(r.name()?, r.u32()?);
         }
         r.0.is_empty().then_some(())
     }

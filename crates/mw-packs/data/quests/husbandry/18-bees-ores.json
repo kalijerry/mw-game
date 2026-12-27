@@ -873,13 +873,13 @@
     "en": "Tungstenbreath Bees"
    },
    "desc": {
-    "zh": "钛青息蜂配窑火蜂，每代 2.5% 出钨铁息蜂，前提是蜂箱四格内摆钨矿石。喜温度 3、湿度 0。产钨铁息蜂巢。离心得钨碎粉。离心后交 8 个钨碎粉。",
-    "en": "Cross titanbreath bees with kilnfire bees: 2.5% per generation, needs tungsten ore within four blocks. Prefers temperature 3, humidity 0. Makes comb ore tungsten. Spins into fines tungsten. Spin and hand in 8 fines tungsten."
+    "zh": "钛青息蜂配窑火蜂，每代 2.5% 出钨铁息蜂，前提是蜂箱四格内摆钨矿石。喜温度 3、湿度 0。产钨铁息蜂巢。离心得氧化钨。离心后交 8 个氧化钨。",
+    "en": "Cross titanbreath bees with kilnfire bees: 2.5% per generation, needs tungsten ore within four blocks. Prefers temperature 3, humidity 0. Makes comb ore tungsten. Spins into tungsten oxide. Spin and hand in 8 tungsten oxide."
    },
    "tasks": [
     {
      "type": "submit",
-     "item": "fines_tungsten",
+     "item": "tungsten_oxide",
      "count": 8
     }
    ],
@@ -1221,7 +1221,7 @@
    "tasks": [
     {
      "type": "submit",
-     "item": "fines_tungsten",
+     "item": "tungsten_oxide",
      "count": 16
     },
     {

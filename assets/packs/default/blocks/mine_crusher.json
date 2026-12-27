@@ -1,0 +1,164 @@
+{
+  "base:mine_crusher": {
+    "faces": {
+      "all": "iron_block"
+    },
+    "feature": "factory",
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "iron_block"
+          },
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            2,
+            16,
+            2
+          ]
+        },
+        {
+          "faces": {
+            "all": "iron_block"
+          },
+          "from": [
+            0,
+            0,
+            14
+          ],
+          "to": [
+            2,
+            16,
+            16
+          ]
+        },
+        {
+          "faces": {
+            "all": "iron_block"
+          },
+          "from": [
+            14,
+            0,
+            0
+          ],
+          "to": [
+            16,
+            16,
+            2
+          ]
+        },
+        {
+          "faces": {
+            "all": "iron_block"
+          },
+          "from": [
+            14,
+            0,
+            14
+          ],
+          "to": [
+            16,
+            16,
+            16
+          ]
+        },
+        {
+          "faces": {
+            "all": "iron_block"
+          },
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            16,
+            3,
+            16
+          ]
+        },
+        {
+          "faces": {
+            "all": "planks"
+          },
+          "from": [
+            0,
+            13,
+            0
+          ],
+          "to": [
+            16,
+            16,
+            3
+          ]
+        },
+        {
+          "faces": {
+            "all": "planks"
+          },
+          "from": [
+            0,
+            13,
+            13
+          ],
+          "to": [
+            16,
+            16,
+            16
+          ]
+        },
+        {
+          "faces": {
+            "all": "coal_block"
+          },
+          "from": [
+            3,
+            6,
+            3
+          ],
+          "to": [
+            7,
+            11,
+            13
+          ]
+        },
+        {
+          "faces": {
+            "all": "coal_block"
+          },
+          "from": [
+            9,
+            6,
+            3
+          ],
+          "to": [
+            13,
+            11,
+            13
+          ]
+        },
+        {
+          "faces": {
+            "all": "iron_block"
+          },
+          "from": [
+            2,
+            8,
+            7
+          ],
+          "to": [
+            14,
+            9,
+            9
+          ]
+        }
+      ]
+    },
+    "render": "cutout"
+  }
+}

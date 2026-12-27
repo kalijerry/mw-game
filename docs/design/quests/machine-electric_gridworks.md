@@ -1,6 +1,6 @@
 # 区域电网器材（machine:electric_gridworks）
 
-共 30 个任务。本文件由任务数据生成，不要手改。
+共 35 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -34,3 +34,8 @@
 | machine:sw_corner | 拼转角塔件 | machine:sw_straight | 交付 tower_kit_corner ×1 | forging_steel ×4 |
 | machine:grid_t4 | 装四档变压器 | machine:grid_xtest | 交付 transformer_t4 ×1 | wire ×32 |
 | machine:sw_terminal | 拼终端塔件 | machine:sw_corner、machine:grid_bushing | 交付 tower_kit_terminal ×2 | forging_steel ×4 |
+| machine:line_bay | 摆一个出线间隔 | machine:sw_cabinet、machine:grid_t4 | 放置 line_bay_t4 ×1；放置 bay_switch_t4 ×1；放置 bay_transformer_t4 ×1 | cable_t4 ×16 |
+| machine:line_towers | 立第一回线 | machine:line_bay、machine:sw_terminal | 放置 line_tower_terminal_t4 ×1；放置 line_tower_straight_t4 ×1 | wire ×32 |
+| machine:line_corner | 绕开地形 | machine:line_towers | 放置 line_tower_corner_t4 ×1 | plate_steel ×16 |
+| machine:line_live | 对面间隔投运 | machine:line_towers | 放置 line_bay_t4 ×2 | insulator ×16 |
+| machine:line_ring | 建第二回 | machine:line_live | 放置 line_bay_t4 ×4；放置 line_tower_terminal_t4 ×4 | cable_t4 ×32 |
