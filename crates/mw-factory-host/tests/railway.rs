@@ -3,7 +3,7 @@
 mod hall_kit;
 
 use hall_kit::Hall;
-use mw_factory_host::{FactoryView, Loco, RailStall};
+use mw_factory_host::{FactoryView, Loco, RailSetting, RailStall};
 use mw_mod_factory::{FactoryRead, FactoryStage, Kind};
 use mw_runtime::action::Stage;
 use mw_save::DirStore;
@@ -95,7 +95,7 @@ fn a_saved_line_carries_on() {
     let mut hall = open(None);
     build(&mut hall);
     for station in [HOME, FAR] {
-        assert!(hall.state.set_rail_line(station, 3));
+        assert!(hall.state.set_rail(station, RailSetting::Line(3)));
     }
     hall.run(100);
     supply(&mut hall);
@@ -122,7 +122,7 @@ fn a_station_names_what_is_missing() {
     let stall = |h: &Hall| h.state.rail_view(HOME).unwrap().stall;
     assert_eq!(stall(&hall), Some(RailStall::NoLine));
     for station in [HOME, FAR] {
-        assert!(hall.state.set_rail_line(station, 1));
+        assert!(hall.state.set_rail(station, RailSetting::Line(1)));
     }
     hall.run(2_000);
     assert_eq!(stall(&hall), Some(RailStall::NoTrain));
