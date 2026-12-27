@@ -836,6 +836,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-beam"
+version = "0.2.0"
+
+[[package]]
 name = "mw-behavior"
 version = "0.2.0"
 dependencies = [
