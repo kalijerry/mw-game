@@ -106,6 +106,51 @@ pub(super) const PLANT: Plant = Plant {
             modules: &[Module::Control, Module::Power, Module::Pump],
             ..STEP
         },
+        // 加速型：合格整机换上十二层主板，内存、电源和冷板翻倍。算力加倍，电和水也加倍。
+        Step {
+            block: "dc_bench_accel",
+            tier: 5,
+            inputs: &[
+                ("server_node", 1),
+                ("accel_mainboard", 1),
+                ("memory_stick", 4),
+                ("psu_module", 2),
+                ("cold_plate", 2),
+            ],
+            outputs: &[("server_node_accel", 1)],
+            ms: 10_000,
+            power: 60,
+            ..STEP
+        },
+        Step {
+            block: "dc_rack_accel",
+            tier: 5,
+            inputs: &[("server_node_accel", 1)],
+            fluids_in: &[("distilled_water", 8_000)],
+            fluids_out: &[("warm_water", 8_000)],
+            ms: 240_000,
+            power: 440,
+            modules: &[Module::Control, Module::Power, Module::Pump],
+            ..STEP
+        },
+        // 风冷型：拆下冷板换鳍片，冷板回收。机柜不接水，但两侧要留风道。
+        Step {
+            block: "dc_bench_air",
+            tier: 5,
+            inputs: &[("server_node", 1), ("heatsink_fin", 2)],
+            outputs: &[("server_node_air", 1), ("cold_plate", 2)],
+            ms: 10_000,
+            power: 60,
+            ..STEP
+        },
+        Step {
+            block: "dc_rack_air",
+            tier: 5,
+            inputs: &[("server_node_air", 1)],
+            ms: 240_000,
+            power: 260,
+            ..STEP
+        },
         // 液冷泵用现成的泵组。
         Step {
             block: "dc_rack_t6",
