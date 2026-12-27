@@ -93,5 +93,6 @@ fn farm(b: &mut Book<'_>) {
             b.add(item, Way::Mine, &[], "wild_plant");
         }
     }
+    b.add("seed_fiber", Way::Interact, &[], "fiber_seed");
     b.add("resin", Way::Interact, &[SCRAPER], "resin");
 }

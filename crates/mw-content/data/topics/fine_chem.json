@@ -1,0 +1,16 @@
+{
+  "flare": ["nitrobenzene", "aniline"],
+  "dump_fluids": ["nitration_mix", "sulfonated_liquor"],
+  "fluids": ["nitration_mix", "nitrobenzene", "aniline", "sulfonated_liquor"],
+  "fluid_recipes": [
+    {"key": "nitrate_benzene", "station": "chem_controller", "inputs": [["benzene", 500], ["nitric_acid", 500]], "outputs": [["nitration_mix", 1000]], "time_ms": 8000, "energy": 320},
+    {"key": "split_nitration_mix", "station": "tower_t3", "inputs": [["nitration_mix", 1000]], "outputs": [["nitrobenzene", 500], ["spent_acid", 500]], "time_ms": 8000, "energy": 640},
+    {"key": "reduce_nitrobenzene", "station": "chem_controller", "items": [["catalyst", 1]], "inputs": [["nitrobenzene", 500], ["hydrogen", 1500]], "outputs": [["aniline", 500]], "time_ms": 8000, "energy": 320},
+    {"key": "sulfonate_aniline", "station": "chem_controller", "inputs": [["aniline", 500], ["sulfuric_acid", 500]], "outputs": [["sulfonated_liquor", 1000]], "time_ms": 8000, "energy": 320},
+    {"key": "couple_yellow", "station": "chem_controller", "inputs": [["aniline", 250], ["phenol", 250]], "outputs": [], "item_outputs": [["dye_yellow", 8]], "time_ms": 6000, "energy": 240},
+    {"key": "couple_red", "station": "chem_controller", "inputs": [["sulfonated_liquor", 500], ["phenol", 250]], "outputs": [], "item_outputs": [["dye_red", 8]], "time_ms": 6000, "energy": 240},
+    {"key": "couple_orange", "station": "chem_controller", "inputs": [["sulfonated_liquor", 500], ["aniline", 250]], "outputs": [], "item_outputs": [["dye_orange", 8]], "time_ms": 6000, "energy": 240},
+    {"key": "sulfur_blue", "station": "chem_controller", "items": [["sulfur", 2]], "inputs": [["aniline", 500]], "outputs": [], "item_outputs": [["dye_blue", 8]], "time_ms": 8000, "energy": 320},
+    {"key": "emulsion_blasting_charge", "station": "chem_controller", "items": [["nitro_compound", 1]], "inputs": [["solvent", 250]], "outputs": [], "item_outputs": [["tnt", 4]], "time_ms": 8000, "energy": 320}
+  ]
+}

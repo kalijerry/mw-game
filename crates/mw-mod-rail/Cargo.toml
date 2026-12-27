@@ -9,3 +9,6 @@ publish.workspace = true
 mw-runtime.workspace = true
 mw-railway = { path = "../mw-railway" }
 mw-world.workspace = true
+
+[package.metadata.code-map]
+domain = "工业与机器"

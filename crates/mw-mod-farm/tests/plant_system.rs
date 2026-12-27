@@ -270,3 +270,27 @@ fn rain_alone_waters_a_dry_plot_and_the_nutrient_survives_a_save() {
     back.load(Some(&host.save())).unwrap();
     assert_eq!(back.cell(pos).map(|c| c.nutrient), Some(96));
 }
+
+#[test]
+fn harvest_history_survives_save_and_is_cleared_with_farmland() {
+    use mw_mod_farm::host::{decode, empty_farm, SharedSite};
+
+    let pos = BlockPos::new(2, 0, 2);
+    let grid = irrigated_grid(pos);
+    let mut host = FarmHost::new();
+    with_env(|env| {
+        host.till(pos, 0);
+        host.plant_cell(pos, 0);
+        host.refresh(&grid, env, pos, 0);
+        let time = Interval { from: 0, to: 50000 };
+        host.step(&grid, env, &[], time);
+    });
+    host.harvest(pos, 50_000).unwrap();
+    let mut loaded = FarmHost::new();
+    loaded.load(Some(&host.save())).unwrap();
+    let fresh = empty_farm(&SharedSite::new());
+    let history = |f: &FarmHost| decode(&f.save(), &fresh).unwrap().extras.history;
+    assert_eq!(history(&loaded)[&pos], ("wheat", 1));
+    loaded.break_farmland(pos, 50_000).unwrap();
+    assert!(history(&loaded).is_empty());
+}
