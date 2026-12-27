@@ -29,7 +29,7 @@ fn packs() -> Vec<mw_runtime::PackManifest> {
     all
 }
 
-fn make_save(dir: &Path) -> Result<()> {
+fn make_save(dir: &Path, more: &[([Coord; 3], String)]) -> Result<()> {
     let mut blocks = Registry::new();
     let stone = blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
     let plan = mw_runtime::PackPlan { ordered: packs() };
@@ -49,12 +49,14 @@ fn make_save(dir: &Path) -> Result<()> {
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
     chunk.set(LocalPos::new(0, 0, 0), stone);
-    for (at, name) in [
+    let line = [
         (POWER, "base:generator"),
         (CABLE, "base:cable_t1"),
         (MILL, "base:crusher"),
-    ] {
-        let block = blocks.lookup(name).context(name)?;
+    ];
+    let line = line.map(|(at, name)| (at, name.to_owned()));
+    for (at, name) in line.iter().chain(more) {
+        let block = blocks.lookup(name).context(name.clone())?;
         let [x, y, z] = at.map(|v| v as u8);
         chunk.set(LocalPos::new(x, y, z), block);
     }
@@ -119,11 +121,9 @@ impl Up {
 }
 
 /// 记了几次完成；没记过为零。
-fn rounds(snap: &QuestSnapshot) -> u64 {
+fn rounds(snap: &QuestSnapshot, quest: &str) -> u64 {
     let progress = serde_json::to_value(&snap.progress).unwrap();
-    progress["entries"]["test:powder"]["rounds"]
-        .as_u64()
-        .unwrap_or(0)
+    progress["entries"][quest]["rounds"].as_u64().unwrap_or(0)
 }
 
 const BOOK: &str = r#"{
@@ -136,7 +136,7 @@ const BOOK: &str = r#"{
 async fn what_my_machine_makes_advances_the_quest() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
-    make_save(&dir)?;
+    make_save(&dir, &[])?;
     std::fs::write(dir.join("quests.json"), BOOK)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let up = Up::start(&dir, &id).await?;
@@ -148,17 +148,65 @@ async fn what_my_machine_makes_advances_the_quest() -> Result<()> {
     up.work(2, POWER, 1, "coal", 10).await?;
     // 读到机器的底数之后再开工。
     up.ticks(40)?;
-    assert_eq!(rounds(&up.quests().await?), 0);
+    assert_eq!(rounds(&up.quests().await?, "test:powder"), 0);
     up.work(3, MILL, 0, "coal", 12).await?;
     up.ticks(600)?;
     let snap = up.quests().await?;
     assert_eq!(
-        rounds(&snap),
+        rounds(&snap, "test:powder"),
         1,
         "{:?}",
         serde_json::to_value(&snap.progress)
     );
 
+    up.handle.abort();
+    Ok(())
+}
+
+const KILN_BOOK: &str = r#"{
+  "chapters": [{"id": "test:built", "title": "成形"}],
+  "quests": [{"id": "test:kiln", "chapter": "test:built", "title": "窑", "pos": [0, 0],
+    "tasks": [{"type": "signal", "key": "structure:formed/kiln"}]}]
+}"#;
+
+/// 照蓝图每格摆第一种方块，控制器放在 (5, 4, 5)。
+fn kiln() -> Result<Vec<([Coord; 3], String)>> {
+    let plan: serde_json::Value =
+        serde_json::from_str(&mw_factory_host::structure_blueprints(&Registry::new())[0])?;
+    let cells = plan["cells"].as_array().context("cells")?;
+    let cell = |c: &serde_json::Value| {
+        let at = [0, 1, 2].map(|i| c["at"][i].as_i64().unwrap() as Coord + [5, 4, 5][i]);
+        let block = c["blocks"][0].as_str().context("blocks")?;
+        Ok((at, block.to_owned()))
+    };
+    cells.iter().map(cell).collect()
+}
+
+#[tokio::test]
+async fn a_formed_multiblock_advances_the_quest_once_across_restarts() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    make_save(&dir, &kiln()?)?;
+    std::fs::write(dir.join("quests.json"), KILN_BOOK)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let up = Up::start(&dir, &id).await?;
+    // 玩家发过命令才算在场。
+    let join = |op| {
+        up.client
+            .submit_server_command(Mode::Tcp, OpId(op), "/give coal 1")
+    };
+    join(1).await?;
+    up.ticks(60)?;
+    assert_eq!(rounds(&up.quests().await?, "test:kiln"), 1);
+    up.auth.save_at_boundary(&dir)?;
+    up.handle.abort();
+    drop(up);
+    let up = Up::start(&dir, &id).await?;
+    up.client
+        .submit_server_command(Mode::Tcp, OpId(2), "/give coal 1")
+        .await?;
+    up.ticks(60)?;
+    assert_eq!(rounds(&up.quests().await?, "test:kiln"), 1);
     up.handle.abort();
     Ok(())
 }
