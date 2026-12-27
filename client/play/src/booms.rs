@@ -4,11 +4,13 @@
 
 use crate::VoxelGame;
 use mw_mod_blast::{CHARGE_BLOCK, CHARGE_LIT_BLOCK};
-use mw_world::{coord, BlockRegistry, Chunk, ChunkPos, Coord, AIR};
+use mw_world::{BlockRegistry, Chunk, ChunkPos, Coord, LocalPos, AIR};
 use std::collections::VecDeque;
 
 /// 最多留几条。
 const KEEP: usize = 64;
+/// 一批拆掉的普通方块超过此数就不逐格播放碎屑。
+const MAX_BREAK_PARTICLES: usize = 16;
 /// 一处爆炸最多给几个分开的位置。
 pub const SAMPLES: usize = 24;
 
@@ -71,40 +73,59 @@ impl VoxelGame {
 
     /// 联机：服务端换上的新区块里，点着的炸药变成了空气就是炸了。
     /// 被别的爆炸直接引爆的炸药不经点着这一步，一次少了两个以上也算。
-    pub(crate) fn note_remote_booms(&mut self, pos: ChunkPos, new: &Chunk) {
+    /// 同一次比较统计改动数。首次载入没有旧画面，返回 None。
+    pub(crate) fn remote_changes(&mut self, pos: ChunkPos, new: &Chunk) -> Option<usize> {
+        let old = self.dim.streamer.world().chunk(pos)?;
+        if old.is_empty() {
+            return Some(new.non_air());
+        }
         let id = |name| self.registry.lookup(name);
         let (plain, lit) = (id(CHARGE_BLOCK), id(CHARGE_LIT_BLOCK));
-        let Some(old) = self.dim.streamer.world().chunk(pos) else {
-            return;
+        let origin = pos.origin();
+        let at = |local: LocalPos| {
+            let p = origin.offset([local.x, local.y, local.z].map(i32::from));
+            [p.x, p.y, p.z]
         };
-        let origin = [pos.x * 16, pos.y * 16, pos.z * 16];
-        let (mut fired, mut unlit, mut broken) = (Vec::new(), Vec::new(), Vec::new());
-        for ((local, before), (_, after)) in old.iter().zip(new.iter()) {
-            if after != AIR || before == AIR {
-                continue;
+        // 清空时调色板已经知道改动格数。不触发爆炸最多只会少一个未点燃的炸药，
+        // 故超过碎屑上限加一时，即使扣掉它也不会有零星碎屑，只需定位两种炸药。
+        let blasted = |lit, plain| lit != 0 || plain > 1;
+        let removed = new.is_empty().then(|| old.non_air());
+        if let Some(removed) = removed.filter(|&n| n > MAX_BREAK_PARTICLES + 1) {
+            let charges = |id: Option<_>| id.map(|b| old.locations_of(b)).unwrap_or_default();
+            let mut fired = charges(lit);
+            let unlit = charges(plain);
+            if blasted(fired.len(), unlit.len()) {
+                fired.extend(unlit);
+                let cells: Vec<_> = fired.into_iter().map(at).collect();
+                self.dim.physics.blast.booms.record(&cells);
             }
-            let at = [
-                origin[0] + coord(i32::from(local.x)),
-                origin[1] + coord(i32::from(local.y)),
-                origin[2] + coord(i32::from(local.z)),
-            ];
-            if Some(before) == lit {
-                fired.push(at);
-            } else if Some(before) == plain {
-                unlit.push(at);
-            } else {
-                broken.push((at, before));
-            }
+            return Some(removed);
         }
-        let blasted = !fired.is_empty() || unlit.len() > 1;
-        if blasted {
+        let (mut fired, mut unlit, mut broken) = (Vec::new(), Vec::new(), Vec::new());
+        let mut count = 0;
+        old.differences(new, |i, before, after| {
+            count += 1;
+            if after != AIR {
+                return;
+            }
+            if Some(before) == lit {
+                fired.push(at(LocalPos::from_index(i)));
+            } else if Some(before) == plain {
+                unlit.push(at(LocalPos::from_index(i)));
+            } else if broken.len() <= MAX_BREAK_PARTICLES {
+                // 超过上限的第一格只用来判断整批都不播碎屑。
+                broken.push((at(LocalPos::from_index(i)), before));
+            }
+        });
+        if blasted(fired.len(), unlit.len()) {
             fired.append(&mut unlit);
             self.dim.physics.blast.booms.record(&fired);
-        } else if broken.len() <= 16 {
+        } else if broken.len() <= MAX_BREAK_PARTICLES {
             for (at, block) in broken {
                 self.fx.note_remote_break(at, block);
             }
         }
+        Some(count)
     }
 }
 

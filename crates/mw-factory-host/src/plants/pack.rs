@@ -24,6 +24,8 @@ pub(super) const PLANT: Plant = Plant {
     clean: CLEAN,
     needs: &[],
     steps: &[
+        gauge("line_casing_t5", 5),
+        gauge("line_casing_t6", 6),
         Step {
             block: "frame_stamper_t5",
             inputs: &[("copper_plate", 1)],
@@ -83,3 +85,18 @@ pub(super) const PLANT: Plant = Plant {
         },
     ],
 };
+
+// 线外壳在封装厂里接控制柜和配电柜，作为总装检测工位。
+const fn gauge(block: &'static str, tier: u8) -> Step {
+    Step {
+        block,
+        tier,
+        inputs: &[("bench_pending", 8)],
+        outputs: &[("bench_pass", 8)],
+        ms: 16_000,
+        graded: true,
+        precision: Some(tier),
+        scrap: "bench_reject",
+        ..STEP
+    }
+}
