@@ -9,7 +9,7 @@ gate = premerge.yield_gate
 NOW = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
 
 
-def fake(holders, files, mergeable=True, check="success", labels=(), closed=()):
+def fake(holders, files, mergeable=True, check="success", labels=(), closed=(), queued=()):
     """holders 是 {PR 号: (挂标签时间, 标题)}，files 是 {PR 号: 文件列表}；其余是让路对象的状态。"""
     def api(_repo, path):
         if path.startswith("issues?") and "state=closed" in path:
@@ -22,6 +22,8 @@ def fake(holders, files, mergeable=True, check="success", labels=(), closed=()):
         if path.count("/") == 1:
             return {"mergeable": mergeable, "head": {"sha": "abc"}}
         number = int(path.split("/")[1])
+        if "/timeline" in path:
+            return [{"event": "added_to_merge_queue", "created_at": "2026-01-01T11:50:00Z"}] if number in queued else []
         if "/events" in path:
             return [{"event": "labeled", "label": {"name": gate.LABEL}, "created_at": holders[number][0]}]
         return [{"filename": f} for f in files[number]]
@@ -41,6 +43,11 @@ class YieldTest(unittest.TestCase):
         self.assertIn("12:15", self.blocked(2, holders))
         self.assertIsNone(self.blocked(1, holders))
         self.assertIsNone(self.blocked(3, holders))
+
+    def test_a_holder_already_in_the_merge_queue_blocks_nobody(self):
+        holders = {1: ("2026-01-01T11:45:00Z", "化工")}
+        pull = {"title": "内容", "labels": []}
+        self.assertIsNone(gate.blocked(fake(holders, self.FILES, queued=[1]), "o/r", 2, pull, NOW))
 
     def test_fixes_and_what_the_holder_waits_for_pass(self):
         holders = {1: ("2026-01-01T11:45:00Z", "【等 #2 先合】化工")}

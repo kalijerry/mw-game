@@ -139,6 +139,10 @@ impl Bot {
                 return out;
             };
             let p = me.offset(off);
+            // 站在自己摆的矮机器上算不上掩埋，挖了整件就没了。
+            if self.mine.contains(&[p.x, p.y, p.z]) {
+                return out;
+            }
             let tag = if off == [0, 2, 0] {
                 overhang += 1;
                 "悬空"

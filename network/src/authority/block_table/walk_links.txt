@@ -147,6 +147,7 @@ link	base:alum_precipitator_t4	3ff
 link	base:alum_press_t4	3ff
 link	base:alum_profile_press_t4	3ff
 link	base:animal_capstan	c00003ff
+link	base:annealing_furnace	c00003ff
 link	base:annealing_lehr	3ff
 link	base:anvil	3ff
 link	base:apiary_industrial_t3	c00003ff
@@ -170,6 +171,7 @@ link	base:array_cell_t5	c00003ff
 link	base:array_cell_t6	c00003ff
 link	base:array_cell_t7	c00003ff
 link	base:ash_burner	c00003ff
+link	base:asphalt_road	c00003ff
 link	base:assembler	3ff
 link	base:assembler_t2	3ff
 link	base:assembler_t3	3ff
@@ -862,6 +864,7 @@ link	base:electrolyzer_t1	3ff
 link	base:electrolyzer_t2	3ff
 link	base:electrolyzer_t3	3ff
 link	base:electrolyzer_t4	3ff
+link	base:enamel_tower	c00003ff
 link	base:endgame_overview_screen	c00003ff
 link	base:energy_cluster_crystal	c0000000
 link	base:energy_cluster_slag	c0000000
@@ -1158,6 +1161,7 @@ link	base:kiln_ctrl_ready	3ff
 link	base:kiln_port	c0000000
 link	base:kitchen_counter	3ff
 link	base:kitchen_floor	c00003ff
+link	base:lamination_punch	c00003ff
 link	base:lamp_post	3ff
 link	base:laser_cutter	3ff
 link	base:laser_marker	3ff
@@ -1222,6 +1226,7 @@ link	base:longhaul_pipe_item	c00003ff
 link	base:longhaul_port_fluid	c00003ff
 link	base:longhaul_port_item	c00003ff
 link	base:loom	3ff
+link	base:magnetic_separator	c00003ff
 link	base:map_frame	3ff
 link	base:marble	c00003ff
 link	base:mask_writer_t5	3ff
@@ -1252,12 +1257,18 @@ link	base:mixer_t3	3ff
 link	base:mixer_t4	3ff
 link	base:mob_sensor	cf000000
 link	base:mod_bench	3ff
+link	base:modified_road	c00003ff
 link	base:mold_press_t5	3ff
 link	base:monitor_screen	c00003ff
 link	base:moon_sensor	f000000
 link	base:mortar_brick_wall	c00003ff
 link	base:mortar_cobble_wall	c00003ff
 link	base:moss_stone	c0000000
+link	base:motor_test_bench	c00003ff
+link	base:motor_unit	3ff
+link	base:motor_unit_furnace	3ff
+link	base:motor_unit_heat	3ff
+link	base:motor_unit_low_loss	3ff
 link	base:mutagen_chamber_t4	c00003ff
 link	base:mutagen_maker_t3	c00003ff
 link	base:nano_cvd_graphene_t6	3ff
@@ -1901,6 +1912,7 @@ link	base:turbine_unit_t2	c00003ff
 link	base:turret_wall	c00003ff
 link	base:uv_lamp	3ff
 link	base:vacuum_dust	c0000000
+link	base:vacuum_impregnator	c00003ff
 link	base:vacuum_pumps	3ff
 link	base:vault_assembler	c00003ff
 link	base:vault_board_border	c00003ff

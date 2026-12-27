@@ -906,39 +906,6 @@
    ]
   },
   {
-   "id": "machine:fl_gypsum",
-   "chapter": "machine:chem_resin",
-   "title": {
-    "zh": "石膏打混凝土",
-    "en": "Gypsum concrete"
-   },
-   "desc": {
-    "zh": "石膏配沙和碎石不用水泥也能打混凝土，副产别烧掉。",
-    "en": "Gypsum with sand and cobble makes concrete without cement, so keep the by-product."
-   },
-   "pos": [
-    2,
-    9
-   ],
-   "tasks": [
-    {
-     "type": "place",
-     "block": "concrete",
-     "count": 32
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "sand",
-     "count": 32
-    }
-   ],
-   "requires": [
-    "machine:fl_acid"
-   ]
-  },
-  {
    "id": "machine:fl_gas",
    "chapter": "machine:chem_resin",
    "title": {

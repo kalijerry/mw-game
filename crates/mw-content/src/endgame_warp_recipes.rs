@@ -69,6 +69,7 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
         "warp_seg_control",
         1,
         &[
+            ("orb_reference", 1),
             ("control_board_t7", 2),
             ("stellar_alloy_ingot", 2),
             ("warp_logic", 1),
