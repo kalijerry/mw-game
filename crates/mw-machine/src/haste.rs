@@ -14,6 +14,16 @@ impl Machine {
         self.haste_pct
     }
 
+    /// 单机电机带来的提速百分比，由接线结果决定。
+    pub(crate) fn set_motor_boost(&mut self, pct: u32) {
+        self.motor_pct = pct;
+    }
+
+    /// 当前单机电机提速百分比，0 表示没有电机在带它。
+    pub fn motor_boost(&self) -> u32 {
+        self.motor_pct
+    }
+
     /// 分到的冷量占需求的千分比，不要冷量的机器是 1000。只影响之后开工的批次；0 时整台停住，
     /// 在制批次保留进度。由宿主按冷量网络设定，不入档。
     pub fn set_cold(&mut self, permille: u16) {
@@ -32,11 +42,12 @@ impl Machine {
             0 => 1000,
             permille => u128::from(permille),
         };
-        if self.haste_pct == 0 && cold == 1000 {
+        let pct = self.haste_pct + self.motor_pct;
+        if pct == 0 && cold == 1000 {
             return mode;
         }
-        let duration_ms = (u128::from(mode.duration_ms) * 100 * 1000)
-            .div_ceil((100 + u128::from(self.haste_pct)) * cold);
+        let duration_ms =
+            (u128::from(mode.duration_ms) * 100 * 1000).div_ceil((100 + u128::from(pct)) * cold);
         Mode {
             duration_ms: u64::try_from(duration_ms).unwrap_or(u64::MAX),
             ..mode

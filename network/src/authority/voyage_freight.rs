@@ -203,7 +203,7 @@ impl AuthorityState {
     }
 }
 
-fn pay(chests: &mut [([Coord; 3], Chest)], fuels: [Option<ItemId>; 3], need: u64) -> bool {
+fn pay(chests: &mut [([Coord; 3], Chest)], fuels: [Option<ItemId>; 5], need: u64) -> bool {
     let count =
         |item: Option<ItemId>| item.map_or(0, |i| chests.iter().map(|c| c.1.count_of(i.0)).sum());
     let Some(bill) = capsule::pay(need, fuels.map(count)) else {

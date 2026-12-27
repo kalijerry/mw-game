@@ -16,3 +16,5 @@
 ```
 
 键不带 `base:` 前缀。新条目不要再往 `data/names-zh.json`、`data/disposal.json`、`data/fluids.json` 和 `src/shard_items/retired.rs` 里加；改、删已有条目仍在原处改。同一个键登记两次（两个主题之间，或和主表之间）会在读取和单元测试里报错。
+
+停用物品时只写这里的 `retired`，不用去 `tests/known_items.txt`、`known_recipes.txt` 里删行。

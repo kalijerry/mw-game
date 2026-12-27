@@ -139,3 +139,39 @@ fn natural_flow_dies_first_and_gas_lift_keeps_producing() {
     gate.at(now + CYCLE_MS);
     assert!(gate.draw(pos, LIFTED, u32::MAX) > 0);
 }
+
+#[test]
+fn water_cut_and_fracture_decay_with_well_age() {
+    let pos = flowing_well();
+    let mut gate = drilled(pos);
+    let first = gate.draw(pos, FRACTURED, u32::MAX);
+    let mut now = 0;
+    for _ in 0..60 {
+        now += CYCLE_MS;
+        gate.at(now);
+        gate.draw(pos, FRACTURED, u32::MAX);
+    }
+    assert!(gate.draw(pos, FRACTURED, u32::MAX) == 0, "同一周期只给一次");
+    now += CYCLE_MS;
+    gate.at(now);
+    assert!(gate.draw(pos, FRACTURED, u32::MAX) < first / 2);
+
+    let mut back = wells();
+    back.load(&gate.save()).unwrap();
+    assert_eq!(back.save(), gate.save());
+}
+
+#[test]
+fn crowded_wells_waste_part_of_the_reserve() {
+    let pos = flowing_well();
+    let next = BlockPos::new(pos.x, pos.y + 1, pos.z);
+    let mut alone = drilled(pos);
+    let mut crowded = drilled(pos);
+    drill(&mut crowded, next);
+    let left = |gate: &mut Wells| {
+        gate.draw(pos, WELL, u32::MAX);
+        gate.at(CYCLE_MS);
+        gate.draw(pos, WELL, u32::MAX)
+    };
+    assert!(left(&mut crowded) <= left(&mut alone));
+}

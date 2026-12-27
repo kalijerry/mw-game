@@ -1123,6 +1123,8 @@
   {"id": "base:lime_pit", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "lime_pit", "role": "station"}},
   {"id": "base:sieve", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "sieve", "role": "station"}},
   {"id": "base:lime_plaster_wall", "kind": "block", "fields": {"role": "panel"}},
+  {"id": "base:asphalt_road", "kind": "block", "fields": {"role": "panel"}},
+  {"id": "base:modified_road", "kind": "block", "fields": {"role": "panel"}},
   {"id": "base:mortar_brick_wall", "kind": "block", "fields": {"role": "panel"}},
   {"id": "base:mortar_cobble_wall", "kind": "block", "fields": {"role": "panel"}},
   {"id": "base:lime_floor_tile", "kind": "block", "fields": {"role": "panel"}},
