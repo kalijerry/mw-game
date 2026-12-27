@@ -25,6 +25,10 @@ class RunnerFallbackTest(unittest.TestCase):
         self.assertFalse(runner_fallback.stuck([job(created="2026-01-01T11:55:00Z")], NOW))
         self.assertTrue(runner_fallback.stuck([job(label="wsl-tmp")], NOW, labels=("mw-game", "wsl-tmp")))
 
+    def test_a_label_with_a_running_job_is_not_offline(self):
+        jobs = [job(status="in_progress"), job(label="wsl-tmp")]
+        self.assertEqual(runner_fallback.offline(jobs, ("mw-game", "wsl-tmp")), {"wsl-tmp"})
+
     def test_workflow_uses_the_same_label(self):
         workflow = next(ROOT.glob(f".*/workflows/{runner_fallback.WORKFLOW}")).read_text(encoding="utf-8")
         self.assertIn(f"'{runner_fallback.LABEL}')) || 'ubuntu-24.04'", workflow)

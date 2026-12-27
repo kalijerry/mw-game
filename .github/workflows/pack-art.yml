@@ -33,7 +33,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ github.workflow }}
+  # 主干连着合入时只留最新一次排队：查的是整套贴图，最新提交盖得住前面的。
+  group: ${{ github.ref }}-${{ github.workflow }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   passed:
