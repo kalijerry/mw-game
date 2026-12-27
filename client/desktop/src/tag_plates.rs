@@ -28,9 +28,11 @@ fn art() -> &'static Art {
 
 /// 读不到的部分留空，对应的牌子不画。
 fn load() -> Art {
-    let blocks = include_str!("../../../assets/packs/default/blocks.json");
+    let pack = crate::voxel_pack::pack_dir();
+    let blocks = pack.and_then(|dir| mw_pack_index::blocks_json(&dir).ok());
+    let blocks = blocks.unwrap_or_default();
     let tags = include_str!("../../../assets/packs/default/models/tags.json");
-    let radius = serde_json::from_str::<serde_json::Value>(blocks)
+    let radius = serde_json::from_str::<serde_json::Value>(&blocks)
         .ok()
         .and_then(|v| v.get("blocks").unwrap_or(&v).as_object().cloned())
         .unwrap_or_default()

@@ -63,6 +63,10 @@ pub struct AnchorView {
     pub climber: bool,
     /// 在途的货舱和离地高度（千分之一）；下行时高度递减。
     pub haul: Option<(Pod, u32)>,
+    /// 在途这一班从发车起走了多少毫秒；没有班次为零。
+    pub ride_ms: u64,
+    /// 这根缆上爬升器单程要多少毫秒。
+    pub one_way_ms: u64,
 }
 
 /// 拆掉的锚点名下还能退回的东西。
@@ -181,6 +185,11 @@ impl TetherSite {
                 }
             }
         }
+    }
+
+    /// 全部锚点和它们的状态。
+    pub fn views(&self) -> impl Iterator<Item = (BlockPos, AnchorView)> + '_ {
+        self.anchors.iter().map(|(p, s)| (at(*p), s.view()))
     }
 
     /// `pos` 处锚点的状态；不是锚点为 `None`。

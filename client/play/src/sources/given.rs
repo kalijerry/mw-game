@@ -1,11 +1,23 @@
 //! 配方表之外由世界、工厂和站点直接给的料。可达性测试和物品来源查询共用。
+//!
+//! 下面的旧表只减不增：新的来源写 `mw-content` 主题文件的 `given`。
+
+use std::sync::OnceLock;
 
 use mw_items::source::Way;
 
+/// 旧表加上主题文件里登记的全部直接来源：`(物品, 大类, 说明的语言条目后缀)`。
+pub fn given_sources() -> &'static [(&'static str, Way, &'static str)] {
+    static ALL: OnceLock<Vec<(&str, Way, &str)>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let old = LEGACY.iter().copied();
+        old.chain(mw_content::topic_given()).collect()
+    })
+}
+
 macro_rules! given {
     ($($item:literal $way:ident $note:literal;)*) => {
-        /// `(物品, 大类, 说明的语言条目后缀)`。
-        pub const GIVEN_SOURCES: &[(&str, Way, &str)] = &[$(($item, Way::$way, $note)),*];
+        const LEGACY: &[(&str, Way, &str)] = &[$(($item, Way::$way, $note)),*];
     };
 }
 
@@ -63,6 +75,7 @@ given! {
     "optical_scrap" Plant "optical_packaging";
     "power_scrap" Plant "power_burn_in";
     "lens_scrap" Plant "lens_inspection";
+    "iso_heat_source" Plant "isotope"; "ndt_source" Plant "isotope"; "tracer_vial" Plant "isotope";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";

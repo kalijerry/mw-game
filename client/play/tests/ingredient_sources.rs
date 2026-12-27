@@ -1,6 +1,6 @@
 //! 配方链不断：任何配方要的料和工位，生存里都拿得到。
 //!
-//! 从挖得到的原料出发推到不动点。世界和站点规则给出、配方表里没有的东西列在 `mw_play::GIVEN_SOURCES`；
+//! 从挖得到的原料出发推到不动点。世界和站点规则给出、配方表里没有的东西列在 `mw_play::given_sources`；
 //! 目前确实没有来源的列在 [`MISSING`]。新加配方引入的断点会让这里失败；补上来源后把那一行删掉。
 
 use mw_mod_magic::ENRICH_ORES;
@@ -11,7 +11,7 @@ use mw_content::shard_items::{
     ore_grade_byproducts, ore_route_byproducts, recycle_byproducts,
 };
 use mw_items::{ItemRegistry, ItemStack, Kind, Recipe, RecipeRegistry};
-use mw_play::GIVEN_SOURCES;
+use mw_play::given_sources;
 
 /// 还没有来源的料：`(物品, 归谁补)`。
 const MISSING: &[(&str, &str)] = &[];
@@ -143,7 +143,7 @@ fn dense_made(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
 }
 
 fn given(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
-    for (i, &(key, ..)) in GIVEN_SOURCES.iter().enumerate() {
+    for (i, &(key, ..)) in given_sources().iter().enumerate() {
         let id = items.id(key).unwrap_or_else(|| panic!("没有物品 {key}"));
         let out = ItemStack::new(id, 1);
         add(recipes, format!("given_{i}"), "hand", vec![], out);

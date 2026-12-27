@@ -15,9 +15,10 @@ import pack_handdrawn
 from pack_hd_materials import material
 from pack_surfaces import SCREEN, maps
 from pack_tech_blocks import surface_looks
+from pack_tables import read_blocks
 
 PACKS = Path(__file__).resolve().parent.parent / "assets/packs"
-BLOCKS = json.loads((PACKS / "default/blocks.json").read_text(encoding="utf-8"))["blocks"]
+BLOCKS = read_blocks(PACKS / "default")
 TILES = {name: PACKS / name / "textures/block" for name in ("default", "modern")}
 CLASSIC = maps(TILES["default"], BLOCKS)  # raises when a tile has no rule
 MODERN = {p.stem[:-2]: Image.open(p).convert("RGBA") for p in TILES["modern"].glob("*_m.png") if p.stem[:-2] in CLASSIC}

@@ -16,13 +16,17 @@ impl ChunkSource for Empty {
     }
 }
 
+fn blocks() -> String {
+    mw_pack_index::blocks_json(std::path::Path::new(PACK)).unwrap()
+}
+
 fn read(file: &str) -> String {
     std::fs::read_to_string(format!("{PACK}{file}")).unwrap()
 }
 
 fn pack_models() -> Models {
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
-    let blocks = read("blocks.json");
+    let blocks = blocks();
     let mut models = Models::from_pack(&templates, &blocks, &mw_play::conduit_group).unwrap();
     // 透不透明决定栅栏和玻璃板连不连，和正式客户端一样登记。
     models.add_finishes(&blocks).unwrap();
@@ -114,7 +118,7 @@ fn fence_rails_block_the_gap_between_posts() {
 #[test]
 fn flowers_with_petals_sway_as_a_whole() {
     let mut models = pack_models();
-    models.add_finishes(&read("blocks.json")).unwrap();
+    models.add_finishes(&blocks()).unwrap();
     let game = game(&models);
     let reg = game.registry();
     for name in ["base:flower_red", "base:flower_red"] {

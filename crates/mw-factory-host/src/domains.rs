@@ -62,6 +62,8 @@ pub const DENSE_WORKS: &str = "workshop_dense_works";
 pub const QUANTUM: &str = "workshop_quantum";
 /// 压板线的状态域；旧存档没有它，按没有线读入。
 pub const PRESS_LINE: &str = "workshop_press_line";
+/// 多级萃取线的状态域；旧存档没有它，按没有读入。
+pub const EXTRACTION: &str = "workshop_extraction";
 
 /// 不进厂房的组件机器的状态域；旧存档没有它，按没有读入。
 pub const RIGS: &str = "workshop_rigs";

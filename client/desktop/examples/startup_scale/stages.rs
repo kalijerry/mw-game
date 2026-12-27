@@ -40,8 +40,12 @@ fn open(models: &Models, packs: PackConfig) -> Result<VoxelGame, String> {
 fn read_models(dir: &Path) -> Result<Models, String> {
     let read = |f: &str| std::fs::read_to_string(dir.join(f)).map_err(|e| format!("{f}：{e}"));
     let templates = Templates::parse(&read("models/templates.json")?)?;
-    let mut models = Models::from_pack(&templates, &read("blocks.json")?, &mw_play::conduit_group)?;
-    models.add_icons(&read("models/icons.json")?)?;
+    let mut models = Models::from_pack(
+        &templates,
+        &mw_pack_index::blocks_json(dir).map_err(|e| format!("{e}"))?,
+        &mw_play::conduit_group,
+    )?;
+    models.add_icons(&mw_pack_index::icons_json(dir).map_err(|e| format!("{e}"))?)?;
     Ok(models)
 }
 

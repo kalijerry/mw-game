@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 mw-diet = { path = "../mw-diet" }
+mw-extraction = { path = "../mw-extraction" }
 mw-sandbox.workspace = true
 mw-saltworks = { path = "../mw-saltworks" }
 mw-vault.workspace = true
@@ -16,3 +17,6 @@ mw-world.workspace = true
 mw-power.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+mw-pack-index = { path = "../mw-pack-index" }

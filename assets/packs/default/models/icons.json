@@ -471,22 +471,6 @@
       "texture": "item/copper_ingot"
     },
     {
-      "key": "base:bearing_core_coal",
-      "texture": "item/gear"
-    },
-    {
-      "key": "base:bearing_core_copper",
-      "texture": "item/gear"
-    },
-    {
-      "key": "base:bearing_core_iron",
-      "texture": "item/gear"
-    },
-    {
-      "key": "base:bearing_core_quartz",
-      "texture": "item/gear"
-    },
-    {
       "key": "base:bearing_ring",
       "texture": "item/parcel"
     },
@@ -1331,26 +1315,6 @@
       "texture": "item/parcel"
     },
     {
-      "key": "base:bulk_compact_copper",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:bulk_compact_iron",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:bulk_compact_nickel",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:bulk_compact_tin",
-      "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:bulk_compact_zinc",
-      "texture": "item/iron_ore"
-    },
-    {
       "key": "base:bulk_core",
       "texture": "item/bulk_core"
     },
@@ -1908,58 +1872,6 @@
     },
     {
       "key": "base:clay_jar",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_basalt",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_coal",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_copper",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_gold",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_iron",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_lead",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_nickel",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_quartz",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_red_crystal",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_resin",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_sulfur",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_tin",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:clean_zinc",
       "texture": "item/parcel"
     },
     {
@@ -3501,58 +3413,6 @@
     {
       "key": "base:dense_atlas_stamp_rare_metal",
       "texture": "item/parcel"
-    },
-    {
-      "key": "base:dense_blank_basalt",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_coal",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_copper",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_gold",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_iron",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_lead",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_nickel",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_quartz",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_red_crystal",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_resin",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_sulfur",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_tin",
-      "texture": "item/iron_rod"
-    },
-    {
-      "key": "base:dense_blank_zinc",
-      "texture": "item/iron_rod"
     },
     {
       "key": "base:dense_block",
@@ -6303,6 +6163,34 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:iso_cooled",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_heat_source",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:iso_hot",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_hot_tracer",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_raw_gauge",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iso_raw_heat",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iso_target",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:jacket_reactor_t4",
       "texture": "item/jacket_reactor_t4"
     },
@@ -7245,6 +7133,10 @@
     {
       "key": "base:naphthalene",
       "texture": "item/naphthalene"
+    },
+    {
+      "key": "base:ndt_source",
+      "texture": "item/parcel"
     },
     {
       "key": "base:needle_shrub",
@@ -8825,14 +8717,6 @@
     {
       "key": "base:powder_silver",
       "texture": "item/iron_dust"
-    },
-    {
-      "key": "base:powder_sleeve",
-      "texture": "item/iron_tube"
-    },
-    {
-      "key": "base:powder_sleeve_hot",
-      "texture": "item/iron_tube"
     },
     {
       "key": "base:powder_solder",
@@ -11327,34 +11211,6 @@
       "texture": "item/wire"
     },
     {
-      "key": "base:superfine_copper",
-      "texture": "item/iron_dust"
-    },
-    {
-      "key": "base:superfine_gold",
-      "texture": "item/iron_dust"
-    },
-    {
-      "key": "base:superfine_iron",
-      "texture": "item/iron_dust"
-    },
-    {
-      "key": "base:superfine_lead",
-      "texture": "item/iron_dust"
-    },
-    {
-      "key": "base:superfine_nickel",
-      "texture": "item/iron_dust"
-    },
-    {
-      "key": "base:superfine_tin",
-      "texture": "item/iron_dust"
-    },
-    {
-      "key": "base:superfine_zinc",
-      "texture": "item/iron_dust"
-    },
-    {
       "key": "base:superheavy_alloy_ingot",
       "texture": "item/copper_ingot"
     },
@@ -11473,22 +11329,6 @@
     {
       "key": "base:tether_segment",
       "texture": "item/plate"
-    },
-    {
-      "key": "base:thermal_core_gold",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:thermal_core_nickel",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:thermal_core_tin",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:thermal_core_zinc",
-      "texture": "item/parcel"
     },
     {
       "key": "base:thorn_shrub",
@@ -11673,6 +11513,10 @@
     {
       "key": "base:torch",
       "texture": "item/torch"
+    },
+    {
+      "key": "base:tracer_vial",
+      "texture": "item/parcel"
     },
     {
       "key": "base:transfer_boost_kit",

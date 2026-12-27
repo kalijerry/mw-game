@@ -113,6 +113,8 @@ pub struct WorkshopMarks {
     pub ships: Vec<ShipMark>,
     /// 发射场上的火箭和转运车。
     pub rockets: Vec<crate::RocketMark>,
+    /// 放下来的缆绳和爬升器。
+    pub tethers: Vec<crate::TetherMark>,
     /// 铁路上的列车。
     pub trains: Vec<crate::TrainMark>,
     /// 打标器要用的附近标签。

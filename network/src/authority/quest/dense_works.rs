@@ -5,8 +5,11 @@ use super::AuthorityState;
 use anyhow::Result;
 use mw_factory_host::DenseDone;
 
+/// 从一份进展里数出一项。
+type Count = fn(&DenseDone) -> u32;
+
 /// 每个计数键和它数的东西。
-const COUNTS: [(&str, fn(&DenseDone) -> u32); 11] = [
+const COUNTS: [(&str, Count); 11] = [
     ("dense:slow", |d| d.pressed[0]),
     ("dense:fast", |d| d.pressed[1]),
     ("dense:ordinary", |d| d.ordinary),
