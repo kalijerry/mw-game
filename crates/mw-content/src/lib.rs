@@ -64,6 +64,7 @@ pub mod shard_names;
 mod station_book;
 mod steelworks_items;
 pub mod survival;
+mod topics;
 mod waterworks_items;
 pub mod whole_machines;
 

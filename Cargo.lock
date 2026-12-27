@@ -917,6 +917,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-cold"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
