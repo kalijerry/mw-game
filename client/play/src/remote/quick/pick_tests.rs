@@ -35,7 +35,8 @@ fn catalog() -> ItemRegistry {
     ItemRegistry::from_json(
         r#"{"items":[
             {"key":"copper_ore","name":"铜矿","category":"block"},
-            {"key":"wooden_hoe","name":"木锄","category":"tool"}
+            {"key":"wooden_hoe","name":"木锄","category":"tool"},
+            {"key":"machine_mover","name":"整体搬迁器","category":"tool"}
         ]}"#,
     )
     .unwrap()
@@ -187,4 +188,24 @@ fn a_higher_tier_in_hand_asks_the_server_to_upgrade() {
         panic!("开了窗");
     };
     assert_eq!((cmds[0].kind, cmds[0].count), (Kind::Upgrade.code(), 1));
+}
+
+#[test]
+fn the_mover_never_asks_for_a_window() {
+    let mut game = game();
+    let items = catalog();
+    let mut inv = PlayerInv::new();
+    let mover = items.id("machine_mover").unwrap();
+    inv.inv.set(0, Some(ItemStack::new(mover, 1)));
+    let s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let input = press(false);
+    let out = aim(&mut game, &input, MACHINE, true);
+    // 右键已经交给搬迁器，开窗那一路没有问过。
+    let mut ask = WindowAsk::default();
+    game.pick_remote_quick(&input, &out, Some(&s), &mut ask);
+    assert_eq!(ask.opened, None);
 }

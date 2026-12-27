@@ -6,7 +6,7 @@ use mw_items::ItemRegistry;
 use mw_mod_launch::Model;
 
 /// 一种火箭。
-struct Row {
+pub(super) struct Row {
     rocket: &'static str,
     /// 推进剂罐数。
     cans: u64,
@@ -20,8 +20,8 @@ struct Row {
     booster: Option<&'static str>,
 }
 
-/// 一次就回来、只带星际微粒的火箭。
-const fn collector(
+/// 一次返回的火箭。
+pub(super) const fn collector(
     rocket: &'static str,
     cans: u64,
     mission_ms: u64,
@@ -104,14 +104,22 @@ const ROCKETS: &[Row] = &[
     miner!("rocket_miner_d_heavy", "ore_chunk_clump_d", 48),
 ];
 
-/// 物品表里没有的火箭换成谁也不会送来的编号，序号因此不会错位。
+// 物品表里没有的火箭换成谁也不会送来的编号，序号因此不会错位。
 const NOBODY: u32 = u32::MAX;
+
+fn rows() -> impl Iterator<Item = (Option<mw_mod_launch::Cargo>, &'static Row)> {
+    ROCKETS.iter().map(|r| (None, r)).chain(
+        super::station::MISSIONS
+            .iter()
+            .map(|(cargo, row)| (Some(*cargo), row)),
+    )
+}
 
 pub(super) fn models(items: &ItemRegistry) -> Vec<Model> {
     let id = |key: &str| items.id(key).map(|i| i.0);
-    ROCKETS
-        .iter()
-        .map(|row| Model {
+    rows()
+        .map(|(cargo, row)| Model {
+            cargo,
             rocket: id(row.rocket).unwrap_or(NOBODY),
             cans: row.cans,
             mission_ms: row.mission_ms,
@@ -129,5 +137,5 @@ pub(super) fn models(items: &ItemRegistry) -> Vec<Model> {
 
 /// 型号序号对应的火箭物品键。
 pub(super) fn key(kind: u8) -> Option<&'static str> {
-    ROCKETS.get(usize::from(kind)).map(|r| r.rocket)
+    rows().nth(usize::from(kind)).map(|(_, r)| r.rocket)
 }

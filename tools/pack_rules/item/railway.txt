@@ -1,0 +1,9 @@
+# 铁路的机车和货车。
+rail_loco_steam | cart coal
+rail_loco_diesel | cart teal
+rail_loco_electric | cart water
+rail_wagon_bulk | cart wood
+rail_wagon_tank | cart steel
+rail_wagon_cold | cart pearl
+rail_wagon_container | cart copper
+rail_wagon_long | cart slate

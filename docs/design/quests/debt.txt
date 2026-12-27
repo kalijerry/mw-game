@@ -7,16 +7,6 @@
 # 化工
 # 魔法
 # 升档
-machine:ar_grind
-machine:ar_precool
-machine:fl_gypsum
-machine:pl_pe
-machine:tar_benzene
-machine:tar_dianhydride
-machine:tar_ethylene
-machine:tar_phenol
-machine:waste_disposer
-machine:waste_vacuum
 base:ruins_gear
 base:ruins_lamps
 base:ruins_rail

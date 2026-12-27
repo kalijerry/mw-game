@@ -8,7 +8,8 @@ use serde_json::{json, Value};
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 /// 本线新增的物品：键、中文名、颜色。
-const ITEMS: [(&str, &str, u32); 6] = [
+const ITEMS: [(&str, &str, u32); 7] = [
+    ("bleached_cloth", "漂白布", 0xF8_F8_F4),
     ("retted_fiber", "沤制纤维", 0xB0_96_66),
     ("fine_yarn", "细纱", 0xF2_EF_DE),
     ("canvas", "帆布", 0xC8_B0_90),
@@ -99,7 +100,14 @@ type Shaped = (
     &'static [(&'static str, &'static str)],
 );
 
-const SHAPED: [Shaped; 1] = [
+const SHAPED: [Shaped; 2] = [
+    // 漂白布轻而密，做滑翔翼省一半布。
+    (
+        "glider",
+        1,
+        ["BB", "SS"],
+        &[("B", "bleached_cloth"), ("S", "stick")],
+    ),
     // 传动带替下一半木板，件数翻倍。
     (
         "conveyor",
@@ -171,5 +179,25 @@ pub fn textile_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
             json!({"id": id(r.0), "station": "workbench", "shape": r.2, "key": key,
                 "output": {"item": r.0, "count": r.1}})
         });
-    single.chain(assembled).chain(shaped).collect()
+    // 草木灰漂白排在上浆之前：浸制槽里有灰就漂，只有布就上浆。
+    let bleach = ["cloth", "ash_plant", "bleached_cloth"]
+        .iter()
+        .all(|k| exists(k))
+        .then(|| {
+            let inputs = [("cloth", 4), ("ash_plant", 2)];
+            machine(
+                "ash_bleach",
+                "tanning_vat",
+                ("bleached_cloth", 4),
+                &inputs,
+                30_000,
+            )
+        })
+        .flatten();
+    bleach
+        .into_iter()
+        .chain(single)
+        .chain(assembled)
+        .chain(shaped)
+        .collect()
 }

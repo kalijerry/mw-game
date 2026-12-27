@@ -1,0 +1,9 @@
+plant_terminal_additive | hull machine chip amber
+am_atomizer_ti|am_atomizer_ni|am_atomizer_al | hull control flame amber
+am_sieve_ti|am_sieve_ni|am_sieve_al|am_recover_ni|am_recover_ti | hull port wind steel
+am_blender_ni | hull control coil amber
+am_print_blade|am_print_blade_aged|am_print_injector|am_print_exchanger|am_print_exchanger_fast | hull machine saw amber
+am_print_shell|am_print_shell_fast|am_print_gear | hull machine saw teal
+am_hip_blade|am_hip_injector|am_hip_exchanger|am_hip_shell | hull control press amber
+am_scan_blade|am_scan_injector|am_scan_exchanger|am_scan_shell | hull machine chip teal
+am_inert_station | hull port drop steel

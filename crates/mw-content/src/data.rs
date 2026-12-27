@@ -224,4 +224,7 @@ pub struct FluidRecipeDef {
     /// Outputs come out of the ground; the world's source gate limits them.
     #[serde(default)]
     pub source: bool,
+    /// 换产清洗毫秒数；非零表示这条配方会在设备里留残料，换别的同类配方后开它要多洗这么久。
+    #[serde(default)]
+    pub flush_ms: u32,
 }

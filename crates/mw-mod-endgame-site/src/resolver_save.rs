@@ -4,7 +4,7 @@ use crate::resolver::{Kept, ResolverSite};
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 impl ResolverSite {
     /// 全部解析炉的存档字节，含暂时没成形的。
@@ -16,6 +16,7 @@ impl ResolverSite {
                 pos,
                 Kept {
                     unit: row.unit.snapshot(),
+                    sequence: row.sequence,
                     owed: row.owed.clone(),
                 },
             );
@@ -23,7 +24,11 @@ impl ResolverSite {
         let mut w = Writer::new();
         w.u8(VERSION).u32(all.len() as u32);
         for (pos, kept) in all {
-            w.pos(pos).bytes(&kept.unit).u32(kept.owed.len() as u32);
+            w.pos(pos)
+                .bytes(&kept.unit)
+                .u8(kept.sequence[0])
+                .u8(kept.sequence[1])
+                .u32(kept.owed.len() as u32);
             for (item, n) in kept.owed {
                 w.u32(item).u64(n);
             }
@@ -35,7 +40,8 @@ impl ResolverSite {
     pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
         let cut = |_| "解析炉存档被截断".to_string();
         let mut r = Reader::new(bytes);
-        if r.u8().map_err(|_| "解析炉存档为空")? != VERSION {
+        let version = r.u8().map_err(|_| "解析炉存档为空")?;
+        if !matches!(version, 1 | VERSION) {
             return Err("未知的解析炉存档版本".into());
         }
         let count = r.u32().map_err(cut)?;
@@ -43,13 +49,31 @@ impl ResolverSite {
         for _ in 0..count {
             let pos = r.pos().map_err(cut)?;
             let unit = r.bytes().map_err(cut)?.to_vec();
+            let sequence = if version == 1 {
+                [0; 2]
+            } else {
+                [r.u8().map_err(cut)?, r.u8().map_err(cut)?]
+            };
+            if sequence.iter().any(|&tier| tier > 7) {
+                return Err("解析炉样本等级越界".into());
+            }
             let mut owed = BTreeMap::new();
             for _ in 0..r.u32().map_err(cut)? {
                 let item = r.u32().map_err(cut)?;
                 let n = r.u64().map_err(cut)?;
                 owed.insert(item, n);
             }
-            if pending.insert(pos, Kept { unit, owed }).is_some() {
+            if pending
+                .insert(
+                    pos,
+                    Kept {
+                        unit,
+                        owed,
+                        sequence,
+                    },
+                )
+                .is_some()
+            {
                 return Err("解析炉存档里位置重复".into());
             }
         }
@@ -67,6 +91,7 @@ impl ResolverSite {
                 if let Err(e) = row.unit.restore(&kept.unit) {
                     eprintln!("存档里 {pos:?} 的解析炉读不出：{e}");
                 }
+                row.sequence = kept.sequence;
                 row.owed = kept.owed;
             }
         }

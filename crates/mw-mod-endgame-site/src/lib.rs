@@ -77,7 +77,10 @@ mod vault_save;
 mod vault_signal;
 mod view;
 mod warp_gate;
+mod warp_gate_aids;
+mod warp_gate_cargo;
 mod warp_gate_client;
+mod warp_gate_reading;
 mod warp_gate_save;
 
 pub use catalyst::{CatalystReading, CatalystSite};
@@ -95,9 +98,10 @@ pub use mw_endgame::catalyst_milestones::{
 pub use mw_endgame::endgame_cls_reward::{Medal, Medals};
 pub use mw_endgame::gravity::{Grade, Phase, Press, Ring, RING_LIFE, STAGES};
 pub use mw_endgame::resolver::Blocked;
-pub use mw_endgame::warp_gate::commission::{Commission, CHARGE_STAGES};
+pub use mw_endgame::warp_gate::commission::{Commission, CHARGE_STAGES, SECTORS};
+pub use mw_endgame::warp_gate::voyage::{contract, Voyage, VOYAGE_LEVELS, VOYAGE_MS};
 pub use mw_endgame::warp_gate::{
-    WarpGateBlocked, WarpSegment, WarpStep, WARP_FUEL_REQUIRED, WARP_POWER_TIER,
+    Aids, WarpGateBlocked, WarpSegment, WarpStep, WARP_FUEL_REQUIRED, WARP_POWER_TIER,
 };
 pub use resolver::{ResolverReading, ResolverSite};
 pub use resolver_parts::{
@@ -113,7 +117,9 @@ pub use vault_parts::VaultParts;
 pub use vault_signal::{VaultSignals, VAULT_SIGNAL_PORT};
 pub use view::EndgameView;
 pub use warp_gate::{FactoryVictory, WarpGateReading, WarpGateSite, WARP_GATE_CORE};
-pub use warp_gate_client::WarpGateIds;
+pub use warp_gate_aids::{aid_offset, GATE_CHILLER, GATE_CRANE, GATE_SURGE_BANK};
+pub use warp_gate_cargo::WarpGateIds;
+pub use warp_gate_client::WarpMilestones;
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {

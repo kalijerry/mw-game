@@ -173,7 +173,9 @@
      "count": 16
     }
    ],
-   "requires": ["machine:pl_ethylene"]
+   "requires": [
+    "machine:pl_ethylene"
+   ]
   },
   {
    "id": "machine:pl_sheet_supply",
@@ -502,7 +504,9 @@
      "count": 8
     }
    ],
-   "requires": ["machine:pl_ethylene"]
+   "requires": [
+    "machine:pl_ethylene"
+   ]
   },
   {
    "id": "machine:pl_film",
@@ -600,7 +604,9 @@
      "count": 8
     }
    ],
-   "requires": ["machine:pl_ethylene"]
+   "requires": [
+    "machine:pl_ethylene"
+   ]
   },
   {
    "id": "machine:pl_pipe",
@@ -809,8 +815,8 @@
     "en": "Recycle plastics"
    },
    "desc": {
-    "zh": "多出来的片、管、膜和浇铸边角都能热解回石脑油。勾选记下你给产线接上了回炉。",
-    "en": "Spare sheet, tube, film and casting scrap pyrolyse back into naphtha. Tick once your line does it."
+    "zh": "浇铸边角料热解回石脑油和轻质气，多出来的片、管、膜也能回炉。",
+    "en": "Pyrolyse casting scrap back into naphtha and light gas. Spare sheet, tube and film can go back too."
    },
    "pos": [
     6,
@@ -818,7 +824,9 @@
    ],
    "tasks": [
     {
-     "type": "check"
+     "type": "signal",
+     "key": "made_fluid:naphtha/plastic_scrap",
+     "count": 2000
     }
    ],
    "rewards": [

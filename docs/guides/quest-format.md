@@ -120,7 +120,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `plant:output/<厂名>`：一座整厂从出料口运出货，按件记，流体每 100 毫升算一件。厂名是终端方块 `plant_terminal_<…>` 对应的类型名（`steel`、`glass`、`cement`、`water`、`alum`、`copper` 等，见 `crates/mw-factory-host/src/plants/`）。加上 `/<货>`（物品或流体键，如 `plant:output/steel/ingot_steel`）只算这一种。任务用带货名的写法：不带的会把煤气、废水这类副产也算进去。
 - `structure:formed/<蓝图编号>`：自家多方块每次成形记一次，重启不重复记；任务解锁前搭好的，拆一块装回去即可。编号是 `smelter`、`steam_turbine`、`brick_boiler`、`fusion_ring`、`vault_tower`、`storage_array` 等，全表见 `client/play/tests/quest_signals/`。
 - 上面两项的归属和机器产出相同，按最后放置或操作终端、控制器的人认。
-- `gate:segment_checked`、`gate:trial`：跃迁门每验收过一段、每次试点火成功记一次。
+- `gate:segment_hoisted`、`gate:segment_checked`、`gate:trial`、`gate:calibrated`、`gate:ignited`、`gate:voyage`：跃迁门每吊上一段、每验收过一段、每次试点火成功、十二扇区校准完、点亮、每趟远航回港各记一次。
 - `works:order_done`：统筹台做完一张玩家下的总单记一次；自动补的备货和供料单不算。
 - `works:bottleneck`：一张总单里最慢的半成品断货、统筹台开始替它备货时记一次，每张单至多一次。
 - `supply:landed`：一颗物料胶囊送到拆包器记一次。以上几样归全服，在线的每支队伍各记一份。
@@ -135,6 +135,8 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `combat:hound_tamed`：把一只没驯过的工作犬驯熟。
 - `vehicle:travel_land`、`vehicle:travel_water`、`vehicle:travel_air`：开着载具走过的格数，每 32 格记一次，记给驾驶员。踩着油门或升降、进了最近没到过的地方才算。
 - `vehicle:hauled`：在地面站台装车、开出 128 格以外卸到另一个站台的件数。送到过某处的货再从那一带装走不算。
+- `rail:hauled`：列车在相隔至少 128 格的两站之间卸下的货，件数，流体每 100 毫升算一件。只算一种时用 `rail:hauled/<物品键或流体键>`。
+- `rail:trip/steam`、`rail:trip/diesel`、`rail:trip/electric`：这种机车拉的列车在远站卸空记一趟。铁路的几样归全服，在线的每支队伍各记一份。
 - `farm:breed`、`farm:synth`：温室里杂交出、合成出一粒种子记一次。
 - `farm:seed_bank`：把种子存进温室种子库记一次（按放入次数，不按粒数）。
 - `farm:gh_module`：给温室装上一个模块记一次，拆了再装也算。
@@ -155,7 +157,10 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 ```json
 {"type": "signal", "key": "made_fluid:sulfur_dioxide", "count": 16000}
 {"type": "signal", "key": "made:steel_ingot", "count": 64}
+{"type": "signal", "key": "made_fluid:methane/waste_water", "count": 4000}
 ```
+
+- 只认某一种做法时，在产物后面加 `/<用料>`：`made:<产物>/<用料>`、`made_fluid:<产物>/<用料>`。用料写这条配方吃的任一样物品或流体，挑别的做法不用的那样。数量仍按产物算。`quest_data` 会核对确有一条机器配方同时含这两样。
 
 - 只算解锁之后做出来的。手工、工作台合成和不接工厂的炉子不算（合成用 `craft`）。
 - 记给最后放置或操作那台机器的人所在的队伍；没记到人时记给所在地块的队伍，再不然全服只有一队在线就记给它。
