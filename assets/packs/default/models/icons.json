@@ -7875,6 +7875,10 @@
       "texture": "item/quartz"
     },
     {
+      "key": "base:quartz_crucible",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:quest_book",
       "texture": "item/parcel"
     },
