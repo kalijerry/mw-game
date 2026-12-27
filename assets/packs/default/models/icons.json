@@ -6167,6 +6167,34 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:iso_cooled",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_heat_source",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:iso_hot",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_hot_tracer",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_raw_gauge",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iso_raw_heat",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iso_target",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:jacket_reactor_t4",
       "texture": "item/jacket_reactor_t4"
     },
@@ -7121,6 +7149,10 @@
     {
       "key": "base:naphthalene",
       "texture": "item/naphthalene"
+    },
+    {
+      "key": "base:ndt_source",
+      "texture": "item/parcel"
     },
     {
       "key": "base:needle_shrub",
@@ -11513,6 +11545,10 @@
     {
       "key": "base:torch",
       "texture": "item/torch"
+    },
+    {
+      "key": "base:tracer_vial",
+      "texture": "item/parcel"
     },
     {
       "key": "base:transfer_boost_kit",
