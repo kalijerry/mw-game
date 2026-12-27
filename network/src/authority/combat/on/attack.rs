@@ -160,7 +160,11 @@ pub(in crate::authority) fn run(
             let mut gives: Vec<_> = wear.into_iter().collect();
             gives.push(Op::AwardXp { amount: kill_xp });
             let spoils = super::suffocate::spoils_of(&st.wildlife, actor_id, loot);
-            gives.extend(spoils.into_iter().map(|(key, count)| Op::Give {
+            // 本局物品表里没有的掉落（没装那一类内容包）直接略过。
+            let known = spoils
+                .into_iter()
+                .filter(|(key, _)| snap.registry().id(key).is_some());
+            gives.extend(known.map(|(key, count)| Op::Give {
                 key: ResKey::plain(key.to_owned()),
                 count,
             }));
