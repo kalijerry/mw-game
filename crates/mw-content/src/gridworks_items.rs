@@ -37,21 +37,21 @@ const GOODS: [Good; 8] = [
     ("porcelain_glazed", "上釉瓷坯", 0x90_68_50),
     ("porcelain_fired", "待试瓷件", 0x78_48_30),
     ("porcelain_scrap", "碎瓷", 0x98_80_70),
-    ("insulator_outdoor", "户外绝缘子串", 0x70_40_28),
-    ("porcelain_bushing", "瓷套管", 0x84_50_34),
+    ("insulator_hv", "户外绝缘子串", 0x70_40_28),
+    ("bushing_hv", "瓷套管", 0x84_50_34),
 ];
 
 /// 用现成瓷件装变压器的省料做法：免去电路和电缆，金属也省四成左右；原做法保留。
 const USES: [Use; 4] = [
     (
         "insulator_string",
-        ("insulator_outdoor", 2),
+        ("insulator_hv", 2),
         &[("insulator", 4), ("rod_steel", 2), ("concrete", 1)],
     ),
     (
         "bushing_set",
-        ("porcelain_bushing", 2),
-        &[("insulator_outdoor", 2), ("wire_copper", 8)],
+        ("bushing_hv", 2),
+        &[("insulator_hv", 2), ("wire_copper", 8)],
     ),
     (
         "transformer_t4_porcelain",
@@ -61,7 +61,7 @@ const USES: [Use; 4] = [
             ("gear_aluminum", 3),
             ("transformer_core", 1),
             ("winding_copper", 2),
-            ("insulator_outdoor", 4),
+            ("insulator_hv", 4),
         ],
     ),
     (
@@ -72,7 +72,7 @@ const USES: [Use; 4] = [
             ("gear_titanium", 4),
             ("transformer_core", 1),
             ("winding_copper", 2),
-            ("porcelain_bushing", 4),
+            ("bushing_hv", 4),
         ],
     ),
 ];

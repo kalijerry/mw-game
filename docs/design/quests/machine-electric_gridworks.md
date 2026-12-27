@@ -10,5 +10,5 @@
 | machine:grid_fire | 烧一窑 | machine:grid_dry | 放置 porcelain_kiln_t4 ×1；交付 porcelain_fired ×16 | 煤块 ×8 |
 | machine:grid_hipot | 过耐压 | machine:grid_fire | 放置 hipot_bench_t4 ×1；交付 insulator ×15 | plate_steel ×8 |
 | machine:grid_scrap | 碎瓷回炉 | machine:grid_hipot | 放置 porcelain_crusher_t4 ×1；交付 porcelain_scrap ×4 | 黏土 ×8 |
-| machine:grid_string | 胶装户外串 | machine:grid_hipot | 交付 insulator_outdoor ×4 | rod_steel ×8 |
-| machine:grid_bushing | 装瓷套管 | machine:grid_string | 交付 porcelain_bushing ×4 | wire ×16 |
+| machine:grid_string | 胶装户外串 | machine:grid_hipot | 交付 insulator_hv ×4 | rod_steel ×8 |
+| machine:grid_bushing | 装瓷套管 | machine:grid_string | 交付 bushing_hv ×4 | wire ×16 |

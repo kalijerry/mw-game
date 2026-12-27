@@ -4,5 +4,5 @@ porcelain_dry
 porcelain_glazed
 porcelain_fired
 porcelain_scrap
-insulator_outdoor
-porcelain_bushing
+insulator_hv
+bushing_hv

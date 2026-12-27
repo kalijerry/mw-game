@@ -1319,6 +1319,10 @@
       "texture": "item/bulk_core"
     },
     {
+      "key": "base:bushing_hv",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:butter",
       "texture": "item/parcel"
     },
@@ -6079,7 +6083,7 @@
       "texture": "item/parcel"
     },
     {
-      "key": "base:insulator_outdoor",
+      "key": "base:insulator_hv",
       "texture": "item/iron_rod"
     },
     {
@@ -8505,10 +8509,6 @@
     {
       "key": "base:porcelain_body",
       "texture": "item/iron_ore"
-    },
-    {
-      "key": "base:porcelain_bushing",
-      "texture": "item/iron_rod"
     },
     {
       "key": "base:porcelain_dry",

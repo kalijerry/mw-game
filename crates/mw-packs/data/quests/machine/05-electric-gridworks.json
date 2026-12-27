@@ -10,7 +10,7 @@
     "zh": "时代",
     "en": "Eras"
    },
-   "icon": "insulator_outdoor",
+   "icon": "insulator_hv",
    "order": 170
   }
  ],
@@ -247,7 +247,7 @@
    "tasks": [
     {
      "type": "submit",
-     "item": "insulator_outdoor",
+     "item": "insulator_hv",
      "count": 4
     }
    ],
@@ -280,7 +280,7 @@
    "tasks": [
     {
      "type": "submit",
-     "item": "porcelain_bushing",
+     "item": "bushing_hv",
      "count": 4
     }
    ],
