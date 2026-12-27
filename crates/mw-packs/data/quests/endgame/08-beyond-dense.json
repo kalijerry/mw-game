@@ -37,6 +37,13 @@
           "block": "dense_compressor",
           "count": 1
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
       ]
     },
     {
@@ -62,6 +69,13 @@
           "type": "have",
           "item": "dense_core_iron",
           "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
         }
       ]
     },
@@ -89,6 +103,13 @@
           "item": "dense_core_copper",
           "count": 1
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 32
+        }
       ]
     },
     {
@@ -114,6 +135,13 @@
           "type": "have",
           "item": "dense_core_tin",
           "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
         }
       ]
     },
@@ -156,8 +184,8 @@
         "en": "Quartz, sulfur and coal"
       },
       "desc": {
-        "zh": "原初合金每批都要，单独排一条压缩线。",
-        "en": "Every primal batch takes them. Run a separate compression lane."
+        "zh": "这三种不进核架，多压的交给队伍，换扩建时的余量。",
+        "en": "These three stay out of the frame. Hand in spares to build up a reserve."
       },
       "pos": [
         10,
@@ -168,21 +196,23 @@
       ],
       "tasks": [
         {
-          "type": "have",
+          "type": "submit",
           "item": "dense_core_quartz",
           "count": 1
         },
         {
-          "type": "have",
+          "type": "submit",
           "item": "dense_core_sulfur",
           "count": 1
         },
         {
-          "type": "have",
+          "type": "submit",
           "item": "dense_core_coal",
           "count": 1
         }
-      ]
+      ],
+      "repeat_ms": 600000,
+      "optional": true
     },
     {
       "id": "endgame:core_gold",
@@ -192,8 +222,8 @@
         "en": "Gold dense core"
       },
       "desc": {
-        "zh": "远外域铜矿根上的批量钻机带一成金，手挖撑不起这个量。",
-        "en": "A bulk drill on far copper roots yields a tenth gold. Hand mining will not cover it."
+        "zh": "金不进核架。压出第一个就交上来，证明金矿线接得上压缩机。",
+        "en": "Gold stays out of the frame. Hand in the first core to prove the gold line reaches the compressor."
       },
       "pos": [
         0,
@@ -204,11 +234,12 @@
       ],
       "tasks": [
         {
-          "type": "have",
+          "type": "submit",
           "item": "dense_core_gold",
           "count": 1
         }
-      ]
+      ],
+      "optional": true
     },
     {
       "id": "endgame:frame",
@@ -237,6 +268,13 @@
           "item": "dense_frame",
           "count": 1
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
       ]
     },
     {
@@ -247,8 +285,8 @@
         "en": "Dense block"
       },
       "desc": {
-        "zh": "十二个框架一块。",
-        "en": "Twelve frames to a block."
+        "zh": "十二个核架压一块核块，下一步再压成核阵，通向储能塔核心。",
+        "en": "Twelve frames press into one block. Blocks then press into the matrix for the vault core."
       },
       "pos": [
         4,

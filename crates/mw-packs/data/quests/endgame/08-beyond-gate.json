@@ -37,6 +37,13 @@
           "block": "star_fuel_synthesizer",
           "count": 1
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sulfur",
+          "count": 32
+        }
       ]
     },
     {
@@ -63,6 +70,13 @@
           "item": "star_core_fuel",
           "count": 12
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
+        }
       ]
     },
     {
@@ -83,9 +97,9 @@
       "requires": [],
       "tasks": [
         {
-          "type": "have",
-          "item": "concrete",
-          "count": 64
+          "type": "place",
+          "count": 64,
+          "block": "concrete"
         },
         {
           "type": "have",
@@ -96,6 +110,13 @@
           "type": "have",
           "item": "substrate_glass",
           "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
         }
       ]
     },
@@ -124,6 +145,13 @@
           "type": "have",
           "item": "warp_seg_structure",
           "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
         }
       ]
     },
@@ -155,14 +183,21 @@
           "count": 4
         },
         {
-          "type": "have",
-          "item": "solar_panel_t3",
-          "count": 4
+          "type": "place",
+          "count": 4,
+          "block": "solar_panel_t3"
         },
         {
           "type": "have",
           "item": "plate_rubber",
           "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
         }
       ]
     },
@@ -231,6 +266,13 @@
           "type": "have",
           "item": "server_node",
           "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
         }
       ]
     },

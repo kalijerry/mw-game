@@ -33,9 +33,16 @@
       "requires": [],
       "tasks": [
         {
-          "type": "have",
-          "item": "star_forge_core_shell",
-          "count": 64
+          "type": "place",
+          "count": 64,
+          "block": "star_forge_core_shell"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
         }
       ]
     },
@@ -59,19 +66,26 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "star_forge_item_in",
-          "count": 1
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_item_in"
         },
         {
-          "type": "have",
-          "item": "star_forge_item_out",
-          "count": 1
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_item_out"
         },
         {
-          "type": "have",
-          "item": "star_forge_fluid_in",
-          "count": 1
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_fluid_in"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
         }
       ]
     },
@@ -95,9 +109,16 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "star_forge_smelt_bay",
-          "count": 1
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_smelt_bay"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
         }
       ]
     },
@@ -121,9 +142,9 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "star_forge_molten_bay",
-          "count": 1
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_molten_bay"
         }
       ],
       "optional": true
@@ -148,9 +169,9 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "star_forge_plasma_bay",
-          "count": 1
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_plasma_bay"
         }
       ],
       "optional": true
@@ -175,9 +196,9 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "star_forge_core_controller",
-          "count": 1
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_core_controller"
         }
       ],
       "optional": true
@@ -186,12 +207,12 @@
       "id": "endgame:stellar_forge",
       "chapter": "endgame:beyond_forge",
       "title": {
-        "zh": "熔星炉出星熔",
-        "en": "Stellar alloy from the forge"
+        "zh": "熔星炉供钢",
+        "en": "Steel from the forge"
       },
       "desc": {
-        "zh": "熔炼舱路线：催化合金进，星熔合金出。",
-        "en": "The smelt bay route: catalyst alloy in, stellar alloy out."
+        "zh": "熔炼舱把铁锭直接出成钢。成批交钢，供队伍后续扩建。",
+        "en": "The smelt bay turns iron straight into steel. Deliver it in bulk for later builds."
       },
       "pos": [
         0,
@@ -202,9 +223,18 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "stellar_alloy_ingot",
-          "count": 4
+          "type": "submit",
+          "item": "ingot_steel",
+          "count": 64
+        }
+      ],
+      "repeat_ms": 600000,
+      "optional": true,
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
         }
       ]
     },
@@ -212,23 +242,32 @@
       "id": "endgame:stellar_catalyst",
       "chapter": "endgame:beyond_forge",
       "title": {
-        "zh": "催化熔炉出星熔",
-        "en": "Stellar alloy from the furnace"
+        "zh": "催化熔炉走星熔",
+        "en": "The furnace route"
       },
       "desc": {
-        "zh": "另一条路：七档线圈加铂锭重铸，不用建熔星炉。",
-        "en": "The other route: tier 7 coils and platinum, no star forge needed."
+        "zh": "不建熔星炉也能出星熔合金：给催化熔炉装上七档线圈和铂锭重铸。",
+        "en": "No star forge needed: fit tier 7 coils to the catalyst furnace and recast with platinum."
       },
       "pos": [
         2,
         2
       ],
-      "requires": [],
+      "requires": [
+        "endgame:coil_t7"
+      ],
       "tasks": [
         {
-          "type": "have",
-          "item": "stellar_alloy_ingot",
-          "count": 4
+          "type": "place",
+          "block": "catalyst_forge_coil_t7",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "red_crystal",
+          "count": 16
         }
       ]
     },
@@ -248,7 +287,7 @@
         2
       ],
       "requires": [
-        "endgame:stellar_forge",
+        "endgame:smelt_bay",
         "endgame:stellar_catalyst"
       ],
       "tasks": [

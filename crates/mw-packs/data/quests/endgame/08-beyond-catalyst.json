@@ -37,6 +37,13 @@
           "block": "catalyst_brewer",
           "count": 1
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "red_crystal",
+          "count": 16
+        }
       ]
     },
     {
@@ -63,6 +70,13 @@
           "block": "catalyst_forge_controller",
           "count": 1
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 16
+        }
       ]
     },
     {
@@ -87,6 +101,13 @@
         {
           "type": "have",
           "item": "catalyst_forge_coil_t6",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "tube_resin",
           "count": 8
         }
       ]
@@ -179,7 +200,14 @@
           "count": 1
         }
       ],
-      "optional": true
+      "optional": true,
+      "rewards": [
+        {
+          "type": "item",
+          "item": "red_crystal",
+          "count": 16
+        }
+      ]
     },
     {
       "id": "endgame:coil_t7",
@@ -205,6 +233,13 @@
           "item": "catalyst_forge_coil_t7",
           "count": 8
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 4
+        }
       ]
     },
     {
@@ -215,8 +250,8 @@
         "en": "Converge array"
       },
       "desc": {
-        "zh": "七档炼法的配套。",
-        "en": "Support hardware for tier 7 recipes."
+        "zh": "装上后催化熔炉能切汇聚模式，功率和并行翻倍，给原初合金提产。",
+        "en": "Fit it to switch the furnace to converge mode: double power and parallel, for more primal alloy."
       },
       "pos": [
         2,

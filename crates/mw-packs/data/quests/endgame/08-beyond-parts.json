@@ -37,6 +37,13 @@
           "item": "ingot_platinum",
           "count": 64
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_platinum",
+          "count": 8
+        }
       ]
     },
     {
@@ -73,6 +80,13 @@
           "item": "rod_platinum",
           "count": 32
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 4
+        }
       ]
     },
     {
@@ -102,6 +116,13 @@
           "item": "stellar_particle",
           "count": 16
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_platinum",
+          "count": 8
+        }
       ]
     },
     {
@@ -129,6 +150,13 @@
           "item": "casing_t7",
           "count": 8
         }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_platinum",
+          "count": 8
+        }
       ]
     },
     {
@@ -153,6 +181,13 @@
         {
           "type": "have",
           "item": "control_board_t7",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_platinum",
           "count": 8
         }
       ]
