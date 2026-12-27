@@ -15,13 +15,5 @@
     "suit_battery_t4",
     "suit_drill_t4",
     "tool_spear"
-  ],
-  "unbuilt": [
-    "surveyor_stake",
-    "drop_collector",
-    "mod_bench",
-    "charge_dock",
-    "training_dummy",
-    "heal_pad"
   ]
 }

@@ -5,6 +5,8 @@
 //! 外域里的货运控制台转给 `voyage_freight`。
 
 mod landing;
+mod protect;
+mod tap;
 use landing::place_beacon;
 pub(super) use landing::seed_spawn;
 
@@ -72,7 +74,8 @@ pub(super) fn use_block(
         return Ok(None);
     };
     let ship = Ship::of_console(&name);
-    if ship.is_none() && name != BEACON && name != CARGO_CONSOLE {
+    let cluster = mw_voyage::reef::is_cluster(&name);
+    if ship.is_none() && name != BEACON && name != CARGO_CONSOLE && !cluster {
         return Ok(None);
     }
     let (player, _, now, _) = who;
@@ -87,6 +90,14 @@ pub(super) fn use_block(
     let reach = f64::from(mw_actions::reach::block_reach()) + 1.0;
     if (0..3).any(|k| (pos[k] as f64 + 0.5 - feet[k]).abs() > reach) {
         bail!("out of reach");
+    }
+    if cluster {
+        tap::draw(st, who, pos)?;
+        return Ok(Some(CommandReceipt {
+            chunk,
+            revision: 0,
+            placements: 0,
+        }));
     }
     if name == CARGO_CONSOLE {
         let receipt = CommandReceipt {
@@ -107,8 +118,21 @@ pub(super) fn use_block(
         revision: 0,
         placements: 0,
     };
+    travel(st, who, target, feet, &receipt.encode())?;
+    Ok(Some(receipt))
+}
+
+/// 把玩家换到 `target` 维度：记下离开处 `feet`，让客户端重新入场。
+fn travel(
+    st: &mut AuthorityState,
+    who: (PlayerId, OpId, u64, Digest),
+    target: DimensionId,
+    feet: [f64; 3],
+    receipt: &[u8],
+) -> Result<()> {
+    let player = who.0;
     let leave = Some(feet);
-    let logged = st.log_dimension(who, target.as_str(), leave, &receipt.encode())?;
+    let logged = st.log_dimension(who, target.as_str(), leave, receipt)?;
     if let Err(e) = st.dims.switch(player, target.clone()) {
         st.void_logged(logged, player, who.1, who.2);
         bail!("dimension switch failed: {e}");
@@ -129,7 +153,7 @@ pub(super) fn use_block(
             st.reconcile_residency();
         });
     }
-    Ok(Some(receipt))
+    Ok(())
 }
 
 /// 核对舱和燃料、扣燃料、第一次去时放信标。返回目的维度。
@@ -166,11 +190,11 @@ fn launch(
     let bill = if creative {
         None
     } else {
-        match capsule::pay(ship.fuel(), have("coke"), have("coal")) {
+        match capsule::pay(ship.fuel(), capsule::FUELS.map(have)) {
             Some(bill) => Some(bill),
             None => {
                 let need = ship.fuel();
-                let text = format!("燃料不够，要 {need} 份（焦炭 2 份、煤 1 份）");
+                let text = format!("燃料不够，要 {need} 份（航段燃料 40 份、焦炭 2 份、煤 1 份）");
                 return refuse(st, player, text);
             }
         }
@@ -188,9 +212,10 @@ fn launch(
     let game = (player, op, st.world.now_ms(), who.3);
     let mut parts = vec![home];
     let mut spent = None;
-    if let Some((coke, coal)) = bill {
-        let ops = [("coke", coke), ("coal", coal)]
+    if let Some(bill) = bill {
+        let ops = capsule::FUELS
             .into_iter()
+            .zip(bill)
             .filter(|(_, count)| *count > 0)
             .map(|(item, count)| Op::Take {
                 key: mw_runtime::ResKey {

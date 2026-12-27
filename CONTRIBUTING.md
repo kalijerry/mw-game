@@ -36,7 +36,7 @@
 
 ### 加内容时写自己主题的文件
 
-新的中文名、停用键和废料处理条目写 `crates/mw-content/data/topics/<主题>.json`（格式见同目录 README），不要往 `names-zh.json`、`disposal.json`、`retired.rs` 里加行；新图标规则写 `tools/pack_rules/item/<主题>.txt` 或 `tools/pack_rules/tech/<主题>.txt`。每个主题只改自己的文件，几条线并行时不会撞在一起。
+新的中文名、停用键、废料处理条目、流体和流体配方写 `crates/mw-content/data/topics/<主题>.json`（格式见同目录 README），不要往 `names-zh.json`、`disposal.json`、`fluids.json`、`retired.rs` 里加行；新图标规则写 `tools/pack_rules/item/<主题>.txt` 或 `tools/pack_rules/tech/<主题>.txt`。每个主题只改自己的文件，几条线并行时不会撞在一起。
 
 ## 2. 提交与评审
 

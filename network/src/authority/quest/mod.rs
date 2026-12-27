@@ -3,6 +3,7 @@
 //! 书 = 底座与各玩法包默认层 → 版本层 → 世界目录里的 `quests.json`。进度按队伍记在 `quest_state`
 //! 域；事件带来的计数随安全边界落盘，领奖和交付同背包改动写进同一条交接日志。
 
+mod built;
 mod command;
 mod custom;
 mod gate;
@@ -114,4 +115,31 @@ fn team_key(st: &mut AuthorityState, player: PlayerId) -> u64 {
         st.quest.ledger.join(player.0, key);
     }
     key
+}
+
+#[cfg(test)]
+impl AuthorityState {
+    /// 测试用：玩家 1 在线，任务书里每个信号各有一条要 1 次的任务。
+    pub(in crate::authority) fn quests_for_test(&mut self, signals: &[&str]) {
+        let quests: Vec<_> = (signals.iter())
+            .map(|key| {
+                serde_json::json!({
+                    "id": key, "chapter": "test:all", "title": key, "pos": [0, 0],
+                    "tasks": [{"type": "signal", "key": key, "count": 1}],
+                })
+            })
+            .collect();
+        let chapter = serde_json::json!({"id": "test:all", "title": "test"});
+        let book = serde_json::json!({"chapters": [chapter], "quests": quests}).to_string();
+        let (book, problems) = Book::build(&[Layer::from_json(&book).unwrap()]);
+        assert!(problems.is_empty());
+        self.quest.book = book;
+        self.active_players.insert(PlayerId(1), 0);
+    }
+
+    /// 测试用：玩家 1 完成了这条任务没有。
+    pub(in crate::authority) fn quest_done_for_test(&mut self, id: &str) -> bool {
+        let team = team_key(self, PlayerId(1));
+        self.quest.ledger.team_mut(team).rounds(id) > 0
+    }
 }

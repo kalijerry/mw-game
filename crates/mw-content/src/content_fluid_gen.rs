@@ -19,6 +19,9 @@ impl Content {
         for &b in &self.heat_sources {
             factory.power.register_heat(b);
         }
+        for &b in &self.vents {
+            factory.power.register_vent(b);
+        }
         for &(b, mu) in &self.manual {
             factory.power.register_manual(b, mu);
         }
@@ -50,6 +53,7 @@ impl Content {
         block: &dyn Fn(&str) -> Result<BlockId, ContentError>,
         fluid: &dyn Fn(&str) -> Result<u32, ContentError>,
     ) -> Result<(), ContentError> {
+        self.vents.extend(block("base:geothermal_vent").ok());
         for g in defs {
             let mut values = Vec::new();
             for (key, per_ml) in &g.fuels {
@@ -112,7 +116,8 @@ fn per_cell(text: &str, rest: &str) -> Result<(u32, u32), ContentError> {
     }
 }
 
-/// A generator's `free` field: none, `sun`, `wind`, `constant`, `flow:N/D` or `heat:N/D`.
+/// A generator's `free` field: none, `sun`, `wind`, `constant`, `recover`, `flow:N/D`,
+/// `heat:N/D` or `tide:N/D@sea_level`.
 pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, ContentError> {
     let Some(text) = text else {
         return Ok(None);
@@ -121,6 +126,15 @@ pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, Conten
         None if text == "sun" => FreeModel::Sun,
         None if text == "wind" => FreeModel::Wind,
         None if text == "constant" => FreeModel::Constant,
+        None if text == "recover" => FreeModel::Recover,
+        Some(("tide", rest)) => {
+            let (share, sea) = rest
+                .split_once('@')
+                .and_then(|(s, y)| Some((s, y.parse::<i32>().ok()?)))
+                .ok_or_else(|| ContentError(format!("bad free model {text}")))?;
+            let (num, den) = per_cell(text, share)?;
+            FreeModel::Tide { sea, num, den }
+        }
         Some(("flow", rest)) => {
             let (num, den) = per_cell(text, rest)?;
             FreeModel::Flow { num, den }

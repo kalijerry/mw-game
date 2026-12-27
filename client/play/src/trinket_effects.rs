@@ -34,6 +34,15 @@ impl VoxelGame {
         self.player.cfg.glide = survival
             .and_then(|s| s.inv.held().map(|h| s.items.get(h.item).key == "glider"))
             .and_then(|held| held.then_some(GLIDE));
+        let stock = mw_player::PlayerConfig::default();
+        let firm = survival.is_some_and(|s| s.inv.loadout(s.items).sure_footed());
+        let plain = mw_player::SurfaceFeel {
+            accel: 1.0,
+            friction: 1.0,
+            speed: 1.0,
+        };
+        self.player.cfg.ice = if firm { plain } else { stock.ice };
+        self.player.cfg.mud = if firm { plain } else { stock.mud };
         self.omni_effects(survival);
         #[cfg(feature = "factory")]
         if survival.is_some_and(|s| s.inv.loadout(s.items).shielded()) {

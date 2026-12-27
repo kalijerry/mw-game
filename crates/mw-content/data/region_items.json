@@ -322,6 +322,20 @@
    "color": 12630232
   },
   {
+   "key": "ore_reef_crystal",
+   "name": "浮礁晶矿石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9070800
+  },
+  {
+   "key": "ore_reef_slag",
+   "name": "浮礁渣矿石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12081208
+  },
+  {
    "key": "ore_silver",
    "name": "银矿石",
    "category": "block",

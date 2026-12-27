@@ -71,6 +71,19 @@ impl Ledger {
         c.out
     }
 
+    /// 按 `percent` 抽一个周期：超出一个周期产量的部分也从储量里扣。
+    /// 进入维持产量后不扣储量，增产百分数照算。
+    pub fn draw_scaled(&mut self, f: &Field, percent: u32) -> u32 {
+        let base = self.draw(f);
+        let out = (u64::from(base) * u64::from(percent) / 100) as u32;
+        if let Some(s) = self.fields.get_mut(&f.id) {
+            if base > f.rate / 5 {
+                s.reserve = s.reserve.saturating_sub(out.saturating_sub(base));
+            }
+        }
+        out
+    }
+
     /// 下一次抽取会结算成什么，不改动储量。界面用来显示当前产率和是否已进入维持产量。
     pub fn peek(&self, f: &Field) -> Cycle {
         cycle(f, self.reserve(f))

@@ -8,7 +8,7 @@
 | D2 | `0xE__` 盐值段预留 | 提案（待确认） | 锁定 `0xE70..=0xE7F`、`0xE90..=0xE9F`、`0xEB0..=0xEBF`、`0xEF0..=0xEFF` |
 | D3 | 品位表达方式 | 提案（待确认） | 不新增品位方块变体；按矿脉场实时计算 4 级壳层 + 倍率 |
 | D4 | 矿体储量标定 | 提案（待确认） | 按 7 类原型分级重标定（80–12,000 块），矿根维持 WRR |
-| D5 | 漂移命名与铂矿归属 | 提案（待确认） | 以 `base:clump_ore_{a,b,c,d}` 为稳定键名；`platinum` 保持镍阳极泥副产 |
+| D5 | 漂移命名与铂矿归属 | 提案（待确认） | 以 `base:clump_ore_{a,b,c,d}` 为稳定键名；`platinum` 随铂族从铜电解阳极泥分离 |
 | D6 | 地质取样工具命名 | 提案（待确认） | 保留 `base:tool_pick_survey`，拟新增便携 `base:tool_rock_hammer*` |
 
 ---
@@ -104,9 +104,9 @@
 **备选**：若维护者坚持以 `base:ore_clump_{a,b,c,d}` 为主键，则在 S02 同步修改 `mw-mod-worldext` 并在 `crates/mw-sandbox/src/mapping.rs` 的 `RENAMED` 补充迁移映射。
 
 ### 5.2 铂矿（`platinum`）归属
-`crates/mw-content/src/shard_items/source_recipes.rs:28` 已存在配方 `("centrifuge_t2", "ingot_nickel", 8, "ingot_platinum", 8000)`，且 `powder_platinum` / `ingot_platinum` 等后续加工物已就绪；仓库内不存在 `base:ore_platinum` 方块。
+仓库内不存在 `base:ore_platinum` 方块。原先的过渡做法是镍锭离心出铂锭。
 
-**决策**：暂保留 `platinum` 作为 `ingot_nickel` 离心/阳极泥副产链路，**暂不新增**原生 `base:ore_platinum` 方块；待深外域或岩浆筒后续扩展确认需求后另行评估。
+**决策**：**不新增**原生铂矿方块。铂随铂族从铜电解的阳极泥分离（脱铜 → 浸出沉钯铂 → `powder_platinum` → 铂锭，见 `crates/mw-content/src/shard_items/platinum_recipes.rs`，#4862），镍锭离心那条已撤掉。
 
 ---
 

@@ -20,6 +20,8 @@ impl PowerBlocks {
             let saved = self.parked.remove(&pos);
             if let Some(t) = self.at.remove(&pos) {
                 self.sky.remove(pos);
+                self.tides.remove(&pos);
+                self.recovery.remove(&pos);
                 self.observed.remove(pos);
                 match t {
                     Terminal::Source(i, _) => grid.retire_source(i),
@@ -54,6 +56,9 @@ impl PowerBlocks {
                 if g.free.is_some_and(FreeModel::uses_sky) {
                     self.sky.add(pos, new);
                 }
+                if g.free == Some(FreeModel::Recover) {
+                    self.recovery.insert(pos);
+                }
                 g.free.inspect(|f| f.seed(grid, i, max_output));
                 self.at.insert(pos, Terminal::Source(i, new));
             } else if let Some(s) = self.storages.get(&new) {
@@ -83,7 +88,7 @@ impl PowerBlocks {
     /// Re-read the sky above every sun-driven source whose column saw a change, and
     /// check newly placed ones. Call after [`PowerBlocks::sync`].
     pub fn refresh_sky(&mut self, world: &dyn BlockAccess, events: &[WorldEvent]) {
-        if self.has_sun() {
+        if !self.sky.is_empty() {
             self.sky.refresh(world, events);
         }
     }

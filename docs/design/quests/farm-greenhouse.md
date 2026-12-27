@@ -1,6 +1,6 @@
 # 温室与自动农场（farm:greenhouse）
 
-共 21 个任务。本文件由任务数据生成，不要手改。
+共 22 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -21,6 +21,7 @@
 | farm:mod_crop | 作物区模块 | farm:manager | 持有 farm_module_crop_t2 ×1 | 小麦种子 ×8 |
 | farm:mod_tree | 林木区模块 | farm:manager | 持有 farm_module_tree_t2 ×1 | sapling ×4 |
 | farm:gh_wheat | 温室的收成（可选） | farm:gh_bank、farm:gh_fert | 交付 小麦 ×32 | 堆肥 ×16 |
+| farm:oil | 榨植物油（可选） | farm:gh_bank | 交付 produce_peanut 或 produce_sunseed ×32 | 堆肥 ×16 |
 | farm:gh_line | 连着选育 | farm:gh_breed | farm:breed ×8 | 堆肥 ×16 |
 | farm:gh_harvest | 采收模块 | farm:gh_t4 | 持有 greenhouse_module_harvest_t4 ×1；farm:gh_module ×1 | 堆肥 ×16 |
 | farm:field_big | 大农区 | farm:mod_crop、farm:mod_tree | 放置 farm_frame ×28；放置 farm_manager_t2 ×2 | 堆肥 ×16 |

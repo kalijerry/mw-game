@@ -2,7 +2,7 @@
 //!
 //! - 锡、锌、镍矿石直接出锭；铝土矿在混合机溶出后，铝酸钠浆在这里焙烧成氧化铝；
 //! - 铅、金、铬、银矿方块（`base:ore_{lead,gold,chromium,silver}`）现已在 S02 对齐收口；
-//!   暂保留炉渣/尾砂/铅锭离心兼容路径直到 S04/S08 切换；铂（`platinum`）按决策 0014 D5 暂留镍锭阳极泥副产；
+//!   暂保留炉渣/尾砂/铅锭离心兼容路径直到 S04/S08 切换；铂族从铜电解阳极泥分离（见 `platinum_recipes`）；
 //! - 金、铅、银的矿石块（富集台的进料）从尾砂、炉渣和铅锭里分出来；
 //! - 煤、硫、石英、树脂藤经压碎机出粉；石英另可熔成晶锭，树脂粉可压成管料和板料。
 //!
@@ -27,13 +27,91 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     // 钨不直接出锭：先碎成精矿，再经化工浸出、氢还原和烧结（`shell_chem.json`）。
     ("crusher", "ore_tungsten", 1, "tungsten_concentrate", 4000),
     ("separator_t3", "ore_iridium", 1, "mat_iridium", 8000),
+    // 外域地表：玻化岩是现成的玻璃料，钛矿碎成矿块给大型熔炉用。
+    ("furnace", "glassy_rock", 1, "glass", 4000),
+    ("crusher", "ore_titanium", 1, "ore_chunk_titanium", 4000),
+    // 钨矿另可洗成原矿块，给大型熔炉用；主线仍走粉碎出精矿。
+    ("washer_t1", "ore_tungsten", 1, "ore_chunk_tungsten", 4000),
+    // 外域特产植物：粉碎出可用的采集料，料的去处见 `suit_recipes`。
+    (
+        "crusher",
+        "specialty_near_spore_bloom",
+        1,
+        "harvest_near_spore",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_near_rime_flower",
+        1,
+        "harvest_near_rime",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_far_ash_cap",
+        1,
+        "harvest_far_ash",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_far_slag_bloom",
+        1,
+        "harvest_far_slag",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_deep_glow_lichen",
+        1,
+        "harvest_deep_glow",
+        2000,
+    ),
+    // 浮礁带：两种礁矿和三种特产。
+    (
+        "crusher",
+        "ore_reef_crystal",
+        1,
+        "ore_chunk_reef_crystal",
+        4000,
+    ),
+    ("crusher", "ore_reef_slag", 1, "ore_chunk_reef_slag", 4000),
+    (
+        "crusher",
+        "specialty_reef_crystal",
+        1,
+        "harvest_reef_crystal",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_reef_slag",
+        1,
+        "harvest_reef_slag",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_reef_tundra",
+        1,
+        "harvest_reef_tundra",
+        2000,
+    ),
+    (
+        "furnace",
+        "ore_chunk_reef_crystal",
+        1,
+        "mat_reef_crystal",
+        4000,
+    ),
+    ("furnace", "ore_chunk_reef_slag", 1, "mat_reef_slag", 4000),
     ("furnace_t2", "slag", 1, "ingot_lead", 4000),
     // 单机铝线的焙烧：铝酸钠浆烧成氧化铝（前接溶出，后接电解）。
     ("furnace_t2", "alum_liquor", 2, "alumina", 4000),
     ("centrifuge_t2", "tailings", 4, "ingot_gold", 4000),
     ("separator_t3", "slag", 4, "ingot_chromium", 5000),
     ("separator_t3", "ingot_lead", 4, "ingot_silver", 5000),
-    ("centrifuge_t2", "ingot_nickel", 8, "ingot_platinum", 8000),
     // 浸矿菌剩下的渣焙成炉渣，接着走炉渣那条回收。
     ("furnace_t2", "leach_residue", 2, "slag", 4000),
     ("crusher", "coal", 1, "powder_coal", 2000),

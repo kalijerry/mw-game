@@ -2,7 +2,10 @@
 
 use super::endgame::{page as blank, text};
 use super::{SiteAction, SitePage};
-use mw_mod_endgame_site::{Grade, GravityReading, GravityWait, Phase, Press, RING_LIFE, STAGES};
+use mw_mod_endgame_site::{
+    Grade, GravityReading, GravityWait, Phase, Press, GRAVITY_CHARGES, GRAVITY_RINGS, RING_LIFE,
+    STAGES,
+};
 
 /// 状态词。断场时单独说，玩家要在失稳前补电或补锚桩。
 fn state(r: &GravityReading) -> &'static str {
@@ -86,6 +89,14 @@ pub(super) fn page(r: &GravityReading) -> SitePage {
     let others = Grade::ALL.into_iter().filter(|g| *g != press.grade);
     p.actions
         .extend(others.map(|g| button(format!("gravity_grade:{}", g.number()))));
+    // 高级环也能压低级料，所以这一级往上的环都列。
+    let at = press.grade as usize;
+    for ring in &GRAVITY_RINGS[at..] {
+        p.add_put(ring, 1);
+    }
+    for &(item, n) in GRAVITY_CHARGES[at].0 {
+        p.add_put(item, n);
+    }
     p
 }
 
@@ -134,7 +145,17 @@ mod tests {
         assert_eq!(of("gravity_margin"), words("1.7 / 3"));
         assert_eq!(of("gravity_ring_life"), words("5 / 8"));
         let keys: Vec<_> = p.actions.iter().map(|a| a.key.as_ref()).collect();
-        assert_eq!(keys, ["gravity_grade:1", "gravity_grade:3"]);
+        assert_eq!(
+            keys,
+            [
+                "gravity_grade:1",
+                "gravity_grade:3",
+                "put:confinement_ring_t2:1",
+                "put:confinement_ring_t3:1",
+                "put:degenerate_matter:2",
+                "put:stellar_particle:1",
+            ]
+        );
     }
 
     /// 每种状态、行和按钮在两份语言表里都有字，否则窗口只显示键名。
@@ -181,6 +202,7 @@ mod tests {
                 }
                 p.actions
                     .iter()
+                    .filter(|a| crate::parse_put(&a.key).is_none())
                     .for_each(|a| has(format!("ui.site.act.{}", a.key)));
             }
         }

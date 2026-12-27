@@ -36,7 +36,7 @@ pub(super) fn layout(r: &Recipe) -> Vec<(usize, mw_items::ItemId)> {
 
 impl Bot {
     /// 在随身合成格或工作台上做 `lots` 份。
-    pub(super) fn craft(&mut self, id: &str, lots: u32, depth: u32) -> Result<(), Stuck> {
+    pub(crate) fn craft(&mut self, id: &str, lots: u32, depth: u32) -> Result<(), Stuck> {
         let recipe = self
             .recipes
             .get(id)
