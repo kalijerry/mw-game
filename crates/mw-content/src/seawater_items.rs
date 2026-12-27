@@ -55,7 +55,7 @@ const GOODS: [Good; 7] = [
     ("li_sorbent_loaded", "载锂吸附剂", 0x0090_b4c8),
     ("li_sorbent_fouled", "载锂带镁吸附剂", 0x00a8_a890),
     ("li_sorbent_spent", "待再生吸附剂", 0x006a_6458),
-    ("flame_retardant", "溴系阻燃剂", 0x00d0_8a48),
+    ("bromine_retardant", "溴系阻燃剂", 0x00d0_8a48),
 ];
 
 /// 去处：滤芯和吸附剂自己做，石膏进水泥，阻燃剂做覆铜板。
@@ -81,7 +81,7 @@ const USES: [Use; 4] = [
         &[
             ("glass_fiber_sheet", 1),
             ("copper_plate", 1),
-            ("flame_retardant", 1),
+            ("bromine_retardant", 1),
         ],
     ),
 ];

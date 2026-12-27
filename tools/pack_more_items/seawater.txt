@@ -4,4 +4,4 @@ li_sorbent
 li_sorbent_loaded
 li_sorbent_fouled
 li_sorbent_spent
-flame_retardant
+bromine_retardant

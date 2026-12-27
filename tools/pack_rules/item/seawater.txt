@@ -5,4 +5,4 @@ li_sorbent | dust teal
 li_sorbent_loaded | dust water
 li_sorbent_fouled | dust copper
 li_sorbent_spent | dust slate
-flame_retardant | dust bronze
+bromine_retardant | dust bronze

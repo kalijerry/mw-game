@@ -101,7 +101,7 @@ pub(super) fn recipes() -> Vec<Value> {
         "brominate_retardant",
         "chem_controller",
         (&[("alumina", 1)], &[("bromine", 500)]),
-        (&[("flame_retardant", 4)], &[]),
+        (&[("bromine_retardant", 4)], &[]),
         (8, true),
     ));
     out

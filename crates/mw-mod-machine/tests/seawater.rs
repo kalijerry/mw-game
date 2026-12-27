@@ -82,7 +82,7 @@ fn bittern_ends_as_magnesium_chloride_retardant_and_a_tail() {
         "chem_controller_t3",
         3,
         &retardant,
-        "flame_retardant",
+        "bromine_retardant",
     );
 }
 
