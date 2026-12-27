@@ -14,6 +14,7 @@ given! {
     "hide" Mob "mob";
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";
+    "medal_warp_gate" Interact "warp_gate";
     "copper_busbar" Plant "copperworks"; "profile_aluminum" Plant "alumworks";
     "substrate_glass" Plant "glassworks"; "server_node" Plant "datacenter";
     "robot_builder" Plant "robot"; "robot_carrier" Plant "robot";

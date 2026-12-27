@@ -1,0 +1,266 @@
+{
+  "chapters": [
+    {
+      "id": "endgame:beyond_catalyst",
+      "title": {
+        "zh": "催化熔炉与原初合金",
+        "en": "Catalyst furnace and primal alloy"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "catalyst_brewer",
+      "order": 83
+    }
+  ],
+  "quests": [
+    {
+      "id": "endgame:brewer",
+      "chapter": "endgame:beyond_catalyst",
+      "title": {
+        "zh": "催化液调配器",
+        "en": "Catalyst brewer"
+      },
+      "desc": {
+        "zh": "催化熔炉的所有炼法都要用液。",
+        "en": "Every furnace recipe runs on catalyst fluid."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "catalyst_brewer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:catalyst_controller",
+      "chapter": "endgame:beyond_catalyst",
+      "title": {
+        "zh": "催化熔炉",
+        "en": "Catalyst furnace"
+      },
+      "desc": {
+        "zh": "线圈档位决定能开哪些炼法，混用按最低档。",
+        "en": "Coil tier gates the recipes. Mixed coils count as the lowest."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:brewer"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "catalyst_forge_controller",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:coil_t6",
+      "chapter": "endgame:beyond_catalyst",
+      "title": {
+        "zh": "六档线圈",
+        "en": "Tier 6 coils"
+      },
+      "desc": {
+        "zh": "先用六档炼催化合金。",
+        "en": "Tier 6 is enough for catalyst alloy."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "endgame:catalyst_controller"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "catalyst_forge_coil_t6",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:catalyst_alloy",
+      "chapter": "endgame:beyond_catalyst",
+      "title": {
+        "zh": "催化合金",
+        "en": "Catalyst alloy"
+      },
+      "desc": {
+        "zh": "钨、钛、镍一炉出八锭。",
+        "en": "Tungsten, titanium and nickel give eight ingots a batch."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "endgame:coil_t6"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "catalyst_alloy_ingot",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:catalyst_forms",
+      "chapter": "endgame:beyond_catalyst",
+      "title": {
+        "zh": "催化合金成型",
+        "en": "Catalyst alloy forms"
+      },
+      "desc": {
+        "zh": "各种形态做成装饰件，也是配套设备的余料出口。",
+        "en": "Every form ends up in decor, an outlet for surplus."
+      },
+      "pos": [
+        8,
+        0
+      ],
+      "requires": [
+        "endgame:catalyst_alloy"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "catalyst_alloy_plate",
+          "count": 8
+        },
+        {
+          "type": "have",
+          "item": "catalyst_alloy_rod",
+          "count": 8
+        },
+        {
+          "type": "have",
+          "item": "catalyst_alloy_wire",
+          "count": 8
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "endgame:regenerator",
+      "chapter": "endgame:beyond_catalyst",
+      "title": {
+        "zh": "再生槽",
+        "en": "Regenerator"
+      },
+      "desc": {
+        "zh": "残液回收，长期运转省掉一大块用液成本。",
+        "en": "Recover residue and cut the long-run fluid bill."
+      },
+      "pos": [
+        10,
+        0
+      ],
+      "requires": [
+        "endgame:catalyst_controller"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "catalyst_regenerator",
+          "count": 1
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "endgame:coil_t7",
+      "chapter": "endgame:beyond_catalyst",
+      "title": {
+        "zh": "七档线圈",
+        "en": "Tier 7 coils"
+      },
+      "desc": {
+        "zh": "并行从八批到三十二批。",
+        "en": "Parallel batches go from eight to thirty-two."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "endgame:catalyst_alloy"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "catalyst_forge_coil_t7",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:converge",
+      "chapter": "endgame:beyond_catalyst",
+      "title": {
+        "zh": "汇聚阵列",
+        "en": "Converge array"
+      },
+      "desc": {
+        "zh": "七档炼法的配套。",
+        "en": "Support hardware for tier 7 recipes."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:coil_t7"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "catalyst_converge_array",
+          "count": 1
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "endgame:primal",
+      "chapter": "endgame:beyond_catalyst",
+      "title": {
+        "zh": "原初合金",
+        "en": "Primal alloy"
+      },
+      "desc": {
+        "zh": "星熔合金加六族致密核，整个供矿体系的总考。",
+        "en": "Stellar alloy plus six families of cores, an exam for the whole ore system."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "endgame:coil_t7",
+        "endgame:stellar"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "primal_alloy_ingot",
+          "count": 1
+        }
+      ],
+      "optional": true
+    }
+  ]
+}
