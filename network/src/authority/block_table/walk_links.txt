@@ -1209,14 +1209,6 @@ link	base:ion_polish	c00003ff
 link	base:ion_softener	c00003ff
 link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
-link	base:iso_beam_target	c00003ff
-link	base:iso_core_channel	c00003ff
-link	base:iso_dispenser	c00003ff
-link	base:iso_hot_cell	c00003ff
-link	base:iso_hot_cell_heavy	c00003ff
-link	base:iso_manipulator	c00003ff
-link	base:iso_pool	c00003ff
-link	base:iso_target_press	c00003ff
 link	base:isolation_pad	3ff
 link	base:jacket_reactor_t4	3ff
 link	base:jig_t2	3ff
@@ -1476,7 +1468,6 @@ link	base:plant_terminal_copper	c00003ff
 link	base:plant_terminal_data	c00003ff
 link	base:plant_terminal_display	c00003ff
 link	base:plant_terminal_glass	c00003ff
-link	base:plant_terminal_isotope	c00003ff
 link	base:plant_terminal_nano	c00003ff
 link	base:plant_terminal_pack	c00003ff
 link	base:plant_terminal_pcb	c00003ff

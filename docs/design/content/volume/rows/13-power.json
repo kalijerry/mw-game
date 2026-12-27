@@ -96,14 +96,14 @@
       "name": "辐照与冷却",
       "chain": "靶件制造 → 堆内或束流辐照 → 水池冷却 → 屏蔽转运",
       "quests": {"step": 3, "process": 6, "line": 2, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5371
     },
     {
       "name": "热室拆解与用途",
       "chain": "远程切割 → 溶解分离 → 分装 → 热源、射线源、示踪剂",
       "quests": {"step": 2, "process": 6, "line": 2, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5371
     },
     {

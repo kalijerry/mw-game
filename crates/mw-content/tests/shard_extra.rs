@@ -206,6 +206,7 @@ const CUBES: &[&str] = &[
     "iso_hot_cell_heavy",
     "iso_manipulator",
     "iso_dispenser",
+    "weld_rt_source_t4",
 ];
 
 #[test]

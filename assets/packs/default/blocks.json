@@ -56248,6 +56248,16 @@
       "model": "faces",
       "rig": "weld_repair_thin"
     },
+    "base:weld_rt_source_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:weld_rt_t4": {
       "emission": 0.35,
       "faces": {

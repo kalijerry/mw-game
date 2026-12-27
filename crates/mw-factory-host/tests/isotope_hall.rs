@@ -68,3 +68,20 @@ fn a_hot_cell_out_of_line_stops() {
     assert_eq!(view.stall, Some(Stall::OffLane), "{view:?}");
     assert_eq!(works.made("ndt_source"), 0);
 }
+
+/// 放射源探伤室比射线管探伤室省电，代价是每批耗掉一只密封射线源。
+#[test]
+fn the_source_radiography_room_saves_power_and_uses_up_a_source() {
+    let steps: Vec<_> = mw_factory_host::plant_steps()
+        .filter(|s| s.block.starts_with("weld_rt_"))
+        .collect();
+    let source = steps
+        .iter()
+        .find(|s| s.block == "weld_rt_source_t4")
+        .unwrap();
+    assert!(source.inputs.contains(&("ndt_source", 1)));
+    assert_eq!(
+        source.outputs,
+        &[("sound_pipe", 12), ("flawed_pipe_weld", 4)]
+    );
+}
