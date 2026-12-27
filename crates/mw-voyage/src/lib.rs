@@ -18,6 +18,7 @@ pub mod capsule;
 pub mod far;
 pub mod freight;
 pub mod manifest;
+mod ships;
 pub mod station;
 pub mod structures;
 

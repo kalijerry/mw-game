@@ -7,12 +7,8 @@ pub(crate) struct Host(Box<PlayState>);
 
 impl Host {
     pub(crate) fn remote(registry: &Registry, config: PackConfig) -> Result<Self, String> {
-        let (items, recipes) = crate::registry_setup::build_remote_catalog(
-            config.enable_factory,
-            config.enable_vault,
-            &config.packs,
-        )
-        .map_err(|e| format!("物品表：{e:?}"))?;
+        let (items, recipes) = crate::registry_setup::build_remote_catalog(&config)
+            .map_err(|e| format!("物品表：{e:?}"))?;
         Ok(Self(Box::new(PlayState {
             base: BaseState::open(registry, items, recipes),
             actions: Default::default(),

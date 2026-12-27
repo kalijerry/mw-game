@@ -35,6 +35,7 @@ pub fn pack_manifests_for(config: &PackConfig) -> Result<Vec<PackManifest>, Stri
             .filter_map(|id| registry.get(id))
             .map(|e| e.manifest),
     );
+    manifests.extend(config.edition.manifest());
     mount::check_mount_ids(config)?;
     for pack in &config.packs {
         if let Some(m) = pack.manifest() {
