@@ -648,7 +648,9 @@ link	base:dam_wall_block	c00003ff
 link	base:data_press	c00003ff
 link	base:daylight_sensor	f000000
 link	base:daylight_sensor_inverted	f000000
+link	base:dc_bench_optical	3ff
 link	base:dc_bench_t6	3ff
+link	base:dc_rack_optical	3ff
 link	base:dc_rack_t6	3ff
 link	base:dc_switch_t6	3ff
 link	base:dc_tower_t6	3ff
