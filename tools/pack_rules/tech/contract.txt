@@ -1,0 +1,4 @@
+# 工程合同的三种台子。
+contract_desk | pearl machine screen amber
+contract_bench | pearl machine box_in amber
+contract_site | hull machine screen amber

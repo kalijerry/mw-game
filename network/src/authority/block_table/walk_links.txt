@@ -653,6 +653,9 @@ link	base:concrete	c00003ff
 link	base:conduit_fluid_press	c00003ff
 link	base:conduit_panel	c00003ff
 link	base:constant_water_tank	c00003ff
+link	base:contract_bench	c00003ff
+link	base:contract_desk	c00003ff
+link	base:contract_site	c00003ff
 link	base:control_console	c00003ff
 link	base:controller	c00003ff
 link	base:conveyor	3ff

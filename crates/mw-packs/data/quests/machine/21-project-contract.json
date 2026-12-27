@@ -1,0 +1,874 @@
+{
+"chapters": [
+{"id": "machine:contract", "title": {"zh": "工程合同", "en": "Engineering contracts"}, "group": {"zh": "协作", "en": "Cooperation"}, "icon": "contract_desk", "order": 95}
+],
+"quests": [
+{
+  "id": "machine:ct_desk",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "合同台",
+    "en": "Contract desk"
+  },
+  "desc": {
+    "zh": "区域办事处从这里下订单。用管道或漏斗把成品送进它，几座厂的货要在这里凑齐。",
+    "en": "The regional office places orders here. Feed it with pipes or hoppers; goods from several plants meet here."
+  },
+  "pos": [
+    0,
+    0
+  ],
+  "requires": [
+    "machine:co_converter"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "contract_desk"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "plate_steel",
+      "count": 8
+    }
+  ]
+},
+{
+  "id": "machine:ct_bench",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "验收检测台",
+    "en": "Inspection bench"
+  },
+  "desc": {
+    "zh": "放在合同台六格以内。来货要在台上检过才算数，台子越多检得越快。",
+    "en": "Put it within six blocks of the desk. Goods count only once checked; more benches check faster."
+  },
+  "pos": [
+    1,
+    0
+  ],
+  "requires": [
+    "machine:ct_desk"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "contract_bench"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "rod_steel",
+      "count": 8
+    }
+  ]
+},
+{
+  "id": "machine:ct_sign",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "第一张合同",
+    "en": "First contract"
+  },
+  "desc": {
+    "zh": "在合同台页面翻看合同、签下一张。没有期限也没有罚款，撤单时货原样退回。",
+    "en": "Browse and sign at the desk. There is no deadline or fine, and cancelling returns the goods."
+  },
+  "pos": [
+    2,
+    0
+  ],
+  "requires": [
+    "machine:ct_bench"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:signed"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "gear_steel",
+      "count": 8
+    }
+  ]
+},
+{
+  "id": "machine:ct_batch",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "逐批抽检",
+    "en": "Batch checks"
+  },
+  "desc": {
+    "zh": "不送样的分项每十六件检一批。件数少时这样最省事。",
+    "en": "Lots without a sample are checked sixteen at a time. Fine for small amounts."
+  },
+  "pos": [
+    3,
+    0
+  ],
+  "requires": [
+    "machine:ct_sign"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:batch"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "rod_steel",
+      "count": 8
+    }
+  ]
+},
+{
+  "id": "machine:ct_sample",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "送样免检",
+    "en": "Pass the sample"
+  },
+  "desc": {
+    "zh": "大分项先送样：每样抽一件上台，合格后整批直接收，检测台腾给别的货。",
+    "en": "For big lots send a sample first: once one of each passes, the rest is accepted and benches stay free."
+  },
+  "pos": [
+    3,
+    1
+  ],
+  "requires": [
+    "machine:ct_sign"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:sample"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "gear_steel",
+      "count": 8
+    }
+  ]
+},
+{
+  "id": "machine:ct_spares",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "车间备件单",
+    "en": "Workshop spares"
+  },
+  "desc": {
+    "zh": "把多出来的钢齿轮和钢杆交上去，换回铁矿石和煤。这张小单可以反复签。",
+    "en": "Hand in spare steel gears and rods for iron ore and coal. This small order can be taken again."
+  },
+  "pos": [
+    4,
+    0
+  ],
+  "requires": [
+    "machine:ct_batch"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:spares_steam"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "tube_steel",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:ct_rail",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "钢轨与锅炉",
+    "en": "Rails and boilers"
+  },
+  "desc": {
+    "zh": "钢轨、锅炉和配件分属轧钢、锅炉和加工三条线。配件有钢管、钢板两种做法，挑手上有产能的那种。",
+    "en": "Track, boilers and fittings come from three lines. Fittings can be tubes or plates: pick the line with room."
+  },
+  "pos": [
+    5,
+    0
+  ],
+  "requires": [
+    "machine:ct_spares",
+    "machine:ct_sample"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:rail_boiler"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "plate_steel",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:ct_swap",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "向别的区域换购",
+    "en": "Buy in a lot"
+  },
+  "desc": {
+    "zh": "实在缺一项时可以换购，一张合同只许一项，交出去的料比自己做贵得多。",
+    "en": "When one lot is out of reach, buy it in: one per contract, and it costs far more than making it."
+  },
+  "pos": [
+    5,
+    1
+  ],
+  "requires": [
+    "machine:ct_sign"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:swap"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ingot_steel",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:ct_site",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "工地台",
+    "en": "Site desk"
+  },
+  "desc": {
+    "zh": "区域项目的实物长在工地台背后。放得离合同台够远，有的项目还要临水。",
+    "en": "A regional project grows behind the site desk. Keep it far from the contract desk; some need water."
+  },
+  "pos": [
+    6,
+    0
+  ],
+  "requires": [
+    "machine:ct_rail"
+  ],
+  "tasks": [
+    {
+      "type": "place",
+      "block": "contract_site"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "concrete",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:ct_crates",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "成套装箱",
+    "en": "Sealed crates"
+  },
+  "desc": {
+    "zh": "项目的分项全齐后封成成套箱。用管道、车船或港口把箱子运到工地台。",
+    "en": "When every lot of a project is in, it is sealed into crates. Get them to the site by pipe, cart or ship."
+  },
+  "pos": [
+    7,
+    0
+  ],
+  "requires": [
+    "machine:ct_site"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:crates"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "rail",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:ct_mine_rail1",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "矿区铁路：路基",
+    "en": "Mine railway: roadbed"
+  },
+  "desc": {
+    "zh": "第一期交混凝土，箱子到齐后工地铺出道砟和路基。",
+    "en": "Phase one takes concrete; the site lays ballast and roadbed."
+  },
+  "pos": [
+    8,
+    0
+  ],
+  "requires": [
+    "machine:ct_crates"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:mine_rail:1"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "iron_ore",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:ct_mine_rail2",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "矿区铁路：铺轨",
+    "en": "Mine railway: track"
+  },
+  "desc": {
+    "zh": "第二期交钢轨和钢板，路基上长出两股钢轨。",
+    "en": "Phase two takes rails and plates; two tracks appear."
+  },
+  "pos": [
+    9,
+    0
+  ],
+  "requires": [
+    "machine:ct_mine_rail1"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:mine_rail:2"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "coal",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:ct_mine_rail3",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "矿区铁路：车站",
+    "en": "Mine railway: depot"
+  },
+  "desc": {
+    "zh": "第三期交站里的锅炉和站房建材，矿区从此有一座车站。",
+    "en": "Phase three brings the depot boiler and shed materials."
+  },
+  "pos": [
+    10,
+    0
+  ],
+  "requires": [
+    "machine:ct_mine_rail2"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:mine_rail"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "plate_steel",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:ct_substation",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "变电站成套",
+    "en": "Substation set"
+  },
+  "desc": {
+    "zh": "变压器、绝缘子、母线和开关柜一起交，母线用铜排或铝管都行。办结后解锁更大的区域项目。",
+    "en": "Transformers, insulators, busbar and switchgear together; copper or aluminium bus. Unlocks bigger projects."
+  },
+  "pos": [
+    6,
+    2
+  ],
+  "requires": [
+    "machine:ct_rail"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:substation"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "insulator",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:ct_spares_e",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "线路备件单",
+    "en": "Line spares"
+  },
+  "desc": {
+    "zh": "用多出来的绝缘子和铜排换铝土矿，让闲着的拉丝和烧结线有去处。",
+    "en": "Trade spare insulators and busbar for bauxite, giving idle lines an outlet."
+  },
+  "pos": [
+    7,
+    2
+  ],
+  "requires": [
+    "machine:ct_substation"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:spares_electric"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "copper_busbar",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:ct_harbor1",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "港口扩建：打桩",
+    "en": "Harbour: piling"
+  },
+  "desc": {
+    "zh": "工地台要临水。第一期交混凝土和钢板，水里立起桩列。",
+    "en": "The site must be by water. Concrete and plates raise the piles."
+  },
+  "pos": [
+    8,
+    3
+  ],
+  "requires": [
+    "machine:ct_substation",
+    "machine:ct_crates"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:harbor:1"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ingot_steel",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:ct_harbor2",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "港口扩建：面层",
+    "en": "Harbour: deck"
+  },
+  "desc": {
+    "zh": "第二期交混凝土和钢管护舷，桩上铺出码头面。",
+    "en": "Concrete and tube fenders put a deck on the piles."
+  },
+  "pos": [
+    9,
+    3
+  ],
+  "requires": [
+    "machine:ct_harbor1"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:harbor:2"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "tube_steel",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:ct_harbor3",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "港口扩建：吊装",
+    "en": "Harbour: gantry"
+  },
+  "desc": {
+    "zh": "第三期交变压器和传动件，立起门架，送一台岸桥和调度台。",
+    "en": "Transformers and gearing raise the gantry and bring a quay crane."
+  },
+  "pos": [
+    10,
+    3
+  ],
+  "requires": [
+    "machine:ct_harbor2"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:harbor"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "concrete",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:ct_server",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "机房和仪器",
+    "en": "Server room"
+  },
+  "desc": {
+    "zh": "服务器、屏幕、冷却管路和仪器分属五条线，节拍对不齐时合同台会告诉你差哪样。",
+    "en": "Servers, screens, cooling and instruments come from five lines; the desk shows what is still short."
+  },
+  "pos": [
+    6,
+    4
+  ],
+  "requires": [
+    "machine:ct_substation"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:server_hall"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ic_g2",
+      "count": 16
+    }
+  ]
+},
+{
+  "id": "machine:ct_spares_i",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "屏幕备件单",
+    "en": "Screen spares"
+  },
+  "desc": {
+    "zh": "多出的液晶屏和五档控制板换回多晶硅，给光伏线添料。",
+    "en": "Trade spare panels and boards for polysilicon to feed the solar line."
+  },
+  "pos": [
+    7,
+    4
+  ],
+  "requires": [
+    "machine:ct_server"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:spares_info"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "control_board_t5",
+      "count": 2
+    }
+  ]
+},
+{
+  "id": "machine:ct_remote_station1",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "远方电站：地基",
+    "en": "Remote station: footing"
+  },
+  "desc": {
+    "zh": "电站要离合同台一百二十八格以上，先把四箱地基料运过去。",
+    "en": "The station stands at least 128 blocks away; haul the footing crates first."
+  },
+  "pos": [
+    8,
+    5
+  ],
+  "requires": [
+    "machine:ct_server",
+    "machine:ct_crates"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:remote_station:1"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "concrete",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:ct_remote_station2",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "远方电站：主厂房",
+    "en": "Remote station: hall"
+  },
+  "desc": {
+    "zh": "第二期交钢板、钢管和锅炉，工地立起厂房。",
+    "en": "Plates, tubes and boilers raise the turbine hall."
+  },
+  "pos": [
+    9,
+    5
+  ],
+  "requires": [
+    "machine:ct_remote_station1"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:remote_station:2"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "coal",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:ct_remote_station3",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "远方电站：升压站",
+    "en": "Remote station: switchyard"
+  },
+  "desc": {
+    "zh": "第三期交变压器和控制件，厂房旁长出升压场。",
+    "en": "Transformers and controls add the switchyard."
+  },
+  "pos": [
+    10,
+    5
+  ],
+  "requires": [
+    "machine:ct_remote_station2"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:remote_station"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "insulator",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:ct_sea_bridge1",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "跨海大桥：桥墩",
+    "en": "Sea bridge: piers"
+  },
+  "desc": {
+    "zh": "工地台临水并离得远。混凝土和沉箱钢板运到后，水里长出三座桥墩。",
+    "en": "Far and by the water: concrete and caisson plates raise three piers."
+  },
+  "pos": [
+    8,
+    6
+  ],
+  "requires": [
+    "machine:ct_harbor3"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:sea_bridge:1"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ingot_steel",
+      "count": 64
+    }
+  ]
+},
+{
+  "id": "machine:ct_sea_bridge2",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "跨海大桥：钢梁",
+    "en": "Sea bridge: girders"
+  },
+  "desc": {
+    "zh": "钢梁有两种做法：重型钢梁吃轧钢产能，轻型梁吃不锈钢和钛管。",
+    "en": "Heavy steel loads the rolling mill; the light design needs stainless and titanium."
+  },
+  "pos": [
+    9,
+    6
+  ],
+  "requires": [
+    "machine:ct_sea_bridge1"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:phase:sea_bridge:2"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "ingot_stainless",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:ct_sea_bridge3",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "跨海大桥：通车",
+    "en": "Sea bridge: opening"
+  },
+  "desc": {
+    "zh": "桥面附属和照明供电装上，大桥通车。",
+    "en": "Deck fittings and lighting finish the bridge."
+  },
+  "pos": [
+    10,
+    6
+  ],
+  "requires": [
+    "machine:ct_sea_bridge2"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:sea_bridge"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "rail",
+      "count": 32
+    }
+  ]
+},
+{
+  "id": "machine:ct_smart",
+  "chapter": "machine:contract",
+  "title": {
+    "zh": "整条智能产线",
+    "en": "A whole smart line"
+  },
+  "desc": {
+    "zh": "搬运机器人、伺服电机、感知头、关节和控制板一次交齐，是对整个园区排产的总考试。",
+    "en": "Robots, servos, sensors, joints and boards at once: a test of the whole park's planning."
+  },
+  "pos": [
+    8,
+    4
+  ],
+  "requires": [
+    "machine:ct_server"
+  ],
+  "tasks": [
+    {
+      "type": "signal",
+      "key": "contract:done:smart_line"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "item": "servo_motor",
+      "count": 8
+    }
+  ]
+}
+]
+}

@@ -4,6 +4,7 @@
 //! 已有的名称另有清单防误删（`known_items.txt`、`known_recipes.txt`）。加物品或配方都不用改这里。
 #![allow(dead_code)] // 各测试只用其中一部分。
 
+use mw_content::shard_items::is_retired;
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_content::shard_items::{
@@ -112,11 +113,12 @@ pub fn recipe_tally(items: &ItemRegistry, recipes: &RecipeRegistry) -> BTreeMap<
     out
 }
 
-/// 已有的物品和配方一样不少。清单只防误删：确实要删或改名时才改它。
+/// 已有的物品和配方一样不少。清单只防误删：登记停用的键不用从清单里删行（几条线删相邻的行会冲突），
+/// 改名或整个删掉时才改它。
 pub fn assert_nothing_lost(items: &ItemRegistry, recipes: &RecipeRegistry) {
     let lost: Vec<_> = include_str!("../known_items.txt")
         .lines()
-        .filter(|k| items.id(k).is_none())
+        .filter(|k| items.id(k).is_none() && !is_retired(k))
         .collect();
     assert!(lost.is_empty(), "物品不见了：{lost:?}");
     let tally = recipe_tally(items, recipes);
@@ -124,6 +126,9 @@ pub fn assert_nothing_lost(items: &ItemRegistry, recipes: &RecipeRegistry) {
         .lines()
         .filter(|line| {
             let (what, n) = line.rsplit_once(' ').unwrap();
+            if what.split_once(' ').is_some_and(|(_, out)| is_retired(out)) {
+                return false;
+            }
             tally.get(what).copied().unwrap_or(0) < n.parse().unwrap()
         })
         .collect();
