@@ -139,6 +139,23 @@ const POWER: &[&str] = &[
     "descaling_brush",
 ];
 
+/// 地貌带目录里的旧条目：特产本身就是采集物，割取物、种苗、中间料、分档镰刀和寻带工具不再单做（#4896）。
+const BIOME: &[&str] = &[
+    "vine_sap",
+    "frost_moss",
+    "seed_resin_vine",
+    "seed_frost_moss",
+    "seed_crystal_cluster",
+    "mat_resin",
+    "mat_red_crystal",
+    "mat_frost_core",
+    "tool_sickle_t0",
+    "tool_sickle_t1",
+    "tool_sickle_t2",
+    "biome_compass",
+    "biome_guide",
+];
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
@@ -148,6 +165,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(TOOLING)
             .chain(BIO)
             .chain(POWER)
+            .chain(BIOME)
             .map(|key| (*key).to_owned()),
     )
 }
@@ -158,6 +176,7 @@ pub(super) fn is_retired(key: &str) -> bool {
         || TOOLING.contains(&key)
         || BIO.contains(&key)
         || POWER.contains(&key)
+        || BIOME.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

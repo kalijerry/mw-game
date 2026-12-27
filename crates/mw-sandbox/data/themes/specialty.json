@@ -1,0 +1,127 @@
+{
+ "items": [
+  {
+   "key": "specialty_resin_knot",
+   "name": "松脂瘤",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11037224
+  },
+  {
+   "key": "specialty_saltbush",
+   "name": "盐蓬",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10135672
+  },
+  {
+   "key": "specialty_blue_flax",
+   "name": "蓝麻",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5929672
+  },
+  {
+   "key": "specialty_heather",
+   "name": "石楠",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10115738
+  },
+  {
+   "key": "specialty_water_willow",
+   "name": "水柳条",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6989920
+  },
+  {
+   "key": "specialty_peat_clod",
+   "name": "泥炭团",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5914672
+  },
+  {
+   "key": "specialty_snow_salt",
+   "name": "雪盐花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13163752
+  },
+  {
+   "key": "specialty_magnet_weed",
+   "name": "磁砂草",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5791856
+  },
+  {
+   "key": "specialty_oil_spike",
+   "name": "油穗",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12099648
+  },
+  {
+   "key": "specialty_nectar_cup",
+   "name": "蜜盏花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14714952
+  },
+  {
+   "key": "specialty_tannin_bark",
+   "name": "赤丹皮",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9058344
+  },
+  {
+   "key": "specialty_latex_gourd",
+   "name": "胶乳瓜",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8960064
+  },
+  {
+   "key": "specialty_wax_berry",
+   "name": "蜡果",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14209184
+  },
+  {
+   "key": "specialty_birch_curl",
+   "name": "桦皮卷",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14207152
+  },
+  {
+   "key": "specialty_gilt_fungus",
+   "name": "金叶菌",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14196768
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "specialty_resin_knot": "世界里开采或采集",
+  "specialty_saltbush": "世界里开采或采集",
+  "specialty_blue_flax": "世界里开采或采集",
+  "specialty_heather": "世界里开采或采集",
+  "specialty_water_willow": "世界里开采或采集",
+  "specialty_peat_clod": "世界里开采或采集",
+  "specialty_snow_salt": "世界里开采或采集",
+  "specialty_magnet_weed": "世界里开采或采集",
+  "specialty_oil_spike": "世界里开采或采集",
+  "specialty_nectar_cup": "世界里开采或采集",
+  "specialty_tannin_bark": "世界里开采或采集",
+  "specialty_latex_gourd": "世界里开采或采集",
+  "specialty_wax_berry": "世界里开采或采集",
+  "specialty_birch_curl": "世界里开采或采集",
+  "specialty_gilt_fungus": "世界里开采或采集"
+ }
+}
