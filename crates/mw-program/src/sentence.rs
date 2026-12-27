@@ -1,7 +1,9 @@
 //! 读句式语言。一行一句，关键字是中文。
 
 use crate::token::{lex, Tok, Tokens};
-use crate::{validate, Error, If, Move, Names, Parsed, Program, Stmt, Test, Trigger, MAX_DEPTH};
+use crate::{
+    validate, Check, Error, If, Move, Names, Parsed, Program, Stall, Stmt, Test, Trigger, MAX_DEPTH,
+};
 use mw_filter::{Card, Cond, Join, Mode, Rule};
 
 pub(crate) const CATEGORIES: [(&str, &str); 5] = [
@@ -141,8 +143,29 @@ impl Parser<'_> {
         }
     }
 
-    fn condition(&mut self, depth: usize) -> Result<If, Error> {
+    fn compare(&mut self) -> Result<Test, Error> {
+        if self.t.word("少于") {
+            return Ok(Test::Less);
+        }
+        self.t.want("至少")?;
+        Ok(Test::AtLeast)
+    }
+
+    fn level(&mut self) -> Result<u8, Error> {
+        let n = self.t.number()?;
+        u8::try_from(n).map_err(|_| self.t.error("信号强度是 0 到 15"))
+    }
+
+    fn check(&mut self) -> Result<Check, Error> {
+        if self.t.word("信号") {
+            let test = self.compare()?;
+            let level = self.level()?;
+            return Ok(Check::Signal { test, level });
+        }
         let labels = self.labels()?;
+        if let Some(why) = Stall::WORDS.iter().find(|w| self.t.word(w.1)) {
+            return Ok(Check::Stalled { labels, why: why.0 });
+        }
         self.t.want("里")?;
         let mode = if self.t.word("不要") {
             Mode::Black
@@ -151,13 +174,18 @@ impl Parser<'_> {
             Mode::White
         };
         let filter = self.rule(mode)?;
-        let test = if self.t.word("少于") {
-            Test::Less
-        } else {
-            self.t.want("至少")?;
-            Test::AtLeast
-        };
+        let test = self.compare()?;
         let n = self.t.number()?;
+        Ok(Check::Stock {
+            labels,
+            filter,
+            test,
+            n,
+        })
+    }
+
+    fn condition(&mut self, depth: usize) -> Result<If, Error> {
+        let check = self.check()?;
         self.end_line()?;
         let then = self.body(depth + 1)?;
         let other = if self.t.word("否则") {
@@ -166,14 +194,29 @@ impl Parser<'_> {
         } else {
             Vec::new()
         };
-        Ok(If {
-            labels,
-            filter,
-            test,
-            n,
-            then,
-            other,
-        })
+        Ok(If { check, then, other })
+    }
+
+    /// 只有调度控制器能用的单行语句。
+    fn dispatch(&mut self) -> Result<Option<Stmt>, Error> {
+        let on = self.t.word("开");
+        if on || self.t.word("停") {
+            let labels = self.labels()?;
+            return Ok(Some(Stmt::Switch { labels, on }));
+        }
+        if self.t.word("补料") {
+            return Ok(Some(Stmt::Feed(self.labels()?)));
+        }
+        if self.t.word("发信号") {
+            return Ok(Some(Stmt::Emit(self.level()?)));
+        }
+        if !self.t.word("补单") {
+            return Ok(None);
+        }
+        let item = self.rule(Mode::White)?;
+        self.t.want("到")?;
+        let upto = self.t.number()?;
+        Ok(Some(Stmt::Restock { item, upto }))
     }
 
     /// 读到“结束”或“否则”之前。
@@ -187,6 +230,9 @@ impl Parser<'_> {
             }
             if self.t.word("从") {
                 out.push(Stmt::Move(self.moving()?));
+                self.end_line()?;
+            } else if let Some(stmt) = self.dispatch()? {
+                out.push(stmt);
                 self.end_line()?;
             } else if self.t.word("如果") {
                 if depth >= MAX_DEPTH {

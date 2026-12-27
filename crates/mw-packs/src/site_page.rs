@@ -48,6 +48,8 @@ mod life;
 mod magic;
 #[cfg(feature = "magic")]
 mod magic_net;
+#[cfg(all(feature = "machine", feature = "powerplant"))]
+mod overview;
 #[cfg(feature = "powerplant")]
 mod part;
 #[cfg(feature = "plant")]
@@ -77,6 +79,8 @@ pub use dock::dock_page;
 pub use endgame::endgame_page;
 #[cfg(feature = "plant")]
 pub use launch::launch_page;
+#[cfg(all(feature = "machine", feature = "powerplant"))]
+pub use overview::add_machine_rows;
 #[cfg(feature = "powerplant")]
 pub use part::part_page;
 #[cfg(feature = "plant")]

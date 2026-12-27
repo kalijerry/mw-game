@@ -90,10 +90,8 @@ augment_pod
 bag_linked
 bag_pouch
 bag_single
-barrel_expander
 barricade
 battery
-battery_charge_slot
 battery_pack_t1
 battery_pack_t2
 battery_t2
@@ -266,7 +264,6 @@ cactus_flower
 campfire
 candle
 canister_copper
-capacitor_pack_t3
 capsule_homing
 capsule_t2
 capsule_t3
@@ -342,7 +339,6 @@ catwalk_steel
 catwalk_titanium
 catwalk_wood
 ceiling_lamp
-cell_disposable_t0
 cell_t1
 cell_t1_empty
 cell_t2
@@ -384,9 +380,6 @@ chest_iron
 chest_t1
 chest_t2
 chest_t3
-chest_upgrade_t0
-chest_upgrade_t1
-chest_upgrade_t2
 chest_vacuum
 chimney
 chip_g2
@@ -478,8 +471,6 @@ concrete
 conduit_cover
 conduit_fluid_press
 conduit_panel
-conduit_speed_kit
-config_card
 constant_water_tank
 container_lock
 control_board_t0
@@ -506,7 +497,6 @@ cooled_basalt
 cooler_t2
 cooler_t3
 cooler_t4
-cooling_jacket
 cooling_rack
 cooling_steel
 cooling_tower
@@ -675,7 +665,6 @@ dense_lattice_ingot
 dense_lattice_plate
 dense_overflow_tap
 dense_progress_board
-descaling_brush
 desk_bell
 detector_handheld
 detector_t1
@@ -1161,7 +1150,6 @@ gate_base_camo
 gate_core_crystal
 gate_dial_crystal
 gate_segment
-gauge_probe
 gauge_window
 gear
 gear_aluminum
@@ -1217,7 +1205,6 @@ greenhouse_t4
 grid_diode
 grid_label
 grid_meter
-grid_scanner
 grid_switch
 grinding_ball
 grindstone
@@ -1508,8 +1495,6 @@ liner_t3
 lining_cloth
 lining_leather
 lining_wire_mesh
-link_tab_fluid
-link_tab_item
 linkage
 liquefier_t2
 locator_chip
@@ -1554,13 +1539,6 @@ mass_tank_t4
 mass_tank_t5
 mass_tank_t6
 mass_tank_t7
-mass_tank_upgrade_t0
-mass_tank_upgrade_t1
-mass_tank_upgrade_t2
-mass_tank_upgrade_t3
-mass_tank_upgrade_t4
-mass_tank_upgrade_t5
-mass_tank_upgrade_t6
 mat_backfill_binder
 mat_clump_a
 mat_clump_b
@@ -1624,8 +1602,6 @@ module_step
 module_survey
 module_tread
 module_yield
-mold_cleaver
-mold_mattock
 mold_press_t5
 moon_sensor
 mortar_pestle
@@ -1686,7 +1662,6 @@ paper
 parcel
 parcel_packer
 parcel_unpacker
-part_barrel_stave
 part_big_cell_core
 part_blast_plate
 part_convert_core
@@ -1695,17 +1670,13 @@ part_disk_blank
 part_drawer_slide
 part_extract_head
 part_freq_crystal
-part_link_tab
 part_lock_cylinder
-part_longhaul_core
 part_mesh
 part_pickup_mouth
 part_program_chip
 part_pump_core_t0
-part_relay_antenna
 part_route_chip
 part_seal_ring
-part_signal_port
 part_spring
 part_vacuum_fan
 part_valve
@@ -1716,8 +1687,6 @@ particle_array_output
 particle_array_shell
 particle_collector
 pattern_chest
-pattern_cleaver
-pattern_mattock
 peat
 pedometer
 permafrost
@@ -1913,7 +1882,6 @@ powder_titanium
 powder_tungsten
 powder_uranium
 powder_zinc
-power_goggles
 precision_kit
 press
 press_t2
@@ -2123,7 +2091,6 @@ rope
 rope_bridge
 rope_ladder
 rotor_feeder_t3
-rotor_puller
 route_bridge
 route_desk_block
 route_ledger
@@ -2448,8 +2415,6 @@ tank_cell_t3
 tank_cell_t4
 tank_t1
 tank_t2
-tank_upgrade_t0
-tank_upgrade_t1
 tar_residue
 target_block
 tea_dried
@@ -2484,7 +2449,6 @@ tool_rock_saw_t2
 tool_rock_saw_t3
 tool_sampling_needle
 tool_scraper
-tool_shard
 tool_sickle_t0
 tool_sickle_t1
 tool_sickle_t2

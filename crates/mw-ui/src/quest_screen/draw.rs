@@ -53,7 +53,11 @@ impl QuestScreen {
             button(
                 out,
                 layout.edit,
-                &tr("ui.quest.edit"),
+                &tr(if self.editor.on {
+                    "ui.quest.edit.done"
+                } else {
+                    "ui.quest.edit"
+                }),
                 hover(layout.edit),
                 true,
             );
@@ -65,7 +69,12 @@ impl QuestScreen {
             self.draw_chapters(items, &layout, out);
         }
         self.draw_graph(items, &layout, out);
-        self.draw_detail(items, &layout, out);
+        if self.editor.on {
+            self.draw_editor(items, &layout, out);
+            self.draw_picker(out);
+        } else {
+            self.draw_detail(items, &layout, out);
+        }
     }
 
     fn draw_chapters(&self, items: &ItemRegistry, layout: &Layout, out: &mut DrawList) {

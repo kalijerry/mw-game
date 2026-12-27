@@ -3,7 +3,7 @@
 use crate::{Book, Quest, Task};
 use mw_coord::Coord;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 驱动进度的游戏事件。
 #[derive(Clone, Copy, Debug)]
@@ -68,6 +68,8 @@ pub(crate) struct Entry {
     pub done_at: Option<u64>,
     /// 各玩家领到第几轮。
     pub claimed: BTreeMap<u64, u32>,
+    /// 已经收到过这个任务完成提示的玩家。
+    pub told: BTreeSet<u64>,
 }
 
 /// 一个团队的进度账本，整个存进世界。书里删掉的任务进度保留，加回来接着算。

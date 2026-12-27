@@ -1,7 +1,7 @@
 //! `Attack` 命令：核对触达与目标，在宿主副本上结算伤害，提交成功后换入。
 //!
-//! 伤害取服务端权威手持物，与单机同一张武器表；击倒后移除生物并把骨头直接放进攻击者的背包。
-//! 命中本身只改战斗状态与生物台账，不进交接日志，状态随安全边界落盘；有骨头入包时按玩家域差量落日志。
+//! 伤害取服务端权威手持物，与单机同一张武器表；击倒后移除生物并把这种敌怪的掉落直接放进攻击者的背包。
+//! 命中本身只改战斗状态与生物台账，不进交接日志，状态随安全边界落盘；有掉落入包时按玩家域差量落日志。
 
 use super::reach::{reached, too_far};
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
@@ -12,8 +12,7 @@ use crate::authority::{Refusal, RefuseRule};
 use anyhow::{anyhow, bail, Context, Result};
 use mw_journal::Handoff;
 use mw_mod_combat::host::{
-    Strike, ATTACK_JITTER_MS, BONE_ITEM, HOUND_KIND, MOB_KINDS, PLAYER_ATTACK_COOLDOWN_MS,
-    SHOCK_POWDER_ITEM,
+    Strike, ATTACK_JITTER_MS, HOUND_KIND, MOB_KINDS, PLAYER_ATTACK_COOLDOWN_MS,
 };
 use mw_mod_economy::host::horizontal_blocks;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
@@ -97,10 +96,7 @@ pub(in crate::authority) fn run(
     let snap = st.players.snap(player, st.player_feet(player));
     let core = snap.core(player.0).context("player missing")?;
     let feet = core.pose.pos;
-    let held = core
-        .active()
-        .held()
-        .map(|s| snap.registry().get(s.item).key.clone());
+    let held = core.active().held().map(|s| snap.registry().weapon_key(s));
     // 创造模式一下清除，不结算伤害和掉落。
     if core.mode == Mode::Creative {
         return clear(st, feet, actor_id, seen);
@@ -156,26 +152,19 @@ pub(in crate::authority) fn run(
         Strike::Void => bail!("attack had no effect"),
         Strike::Immune => bail!(about(RefuseRule::Invulnerable, actor_id)),
         Strike::Hit => wear.and_then(|op| player_stage(&snap, player, vec![op]).ok()),
-        Strike::Killed {
-            loot,
-            powder,
-            affixes,
-        } => {
+        Strike::Killed { loot, affixes, .. } => {
             let kill_xp = mw_actions::enchant::mob_kill_xp(affixes > 0);
-            let mut gives = vec![
-                Op::Give {
-                    key: ResKey::plain(BONE_ITEM.to_owned()),
-                    count: loot,
-                },
-                Op::AwardXp { amount: kill_xp },
-            ];
-            gives.splice(0..0, wear);
-            if powder > 0 {
-                gives.push(Op::Give {
-                    key: ResKey::plain(SHOCK_POWDER_ITEM.to_owned()),
-                    count: powder,
-                });
-            }
+            let mut gives: Vec<_> = wear.into_iter().collect();
+            gives.push(Op::AwardXp { amount: kill_xp });
+            let spoils = super::suffocate::spoils_of(&st.wildlife, actor_id, loot);
+            // 本局物品表里没有的掉落（没装那一类内容包）直接略过。
+            let known = spoils
+                .into_iter()
+                .filter(|(key, _)| snap.registry().id(key).is_some());
+            gives.extend(known.map(|(key, count)| Op::Give {
+                key: ResKey::plain(key.to_owned()),
+                count,
+            }));
             // 精英奖励袋：在账本副本上开袋，袋内物品并入同一次入包；入包失败时账本副本不换入。
             let bag = match st.economy.as_ref() {
                 Some(eco) if affixes > 0 => {

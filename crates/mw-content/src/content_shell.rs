@@ -5,13 +5,16 @@ use crate::content_cooler::COOLER_STATION;
 use crate::data::Tier1;
 use crate::shard_items::{
     comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
-    ore_grade_byproducts, recycle_byproducts,
+    ore_grade_byproducts, ore_route_byproducts, recycle_byproducts,
 };
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::BlockRegistry;
 
 /// 机器壳的化工行为映射。
 pub const SHELL_CHEM_JSON: &str = include_str!("../data/shell_chem.json");
+
+/// 酸、碱、氨与硝酸的配方，都在化工控制器上做，并入化工行为映射。
+pub const ACID_CHEM_JSON: &str = include_str!("../data/acid_chem.json");
 
 /// 机器壳的行为映射：高档加工机、储能与光伏，以及 0 至 7 档电缆。数值为暂定值。
 pub const SHELL_JSON: &str = include_str!("../data/shell_machines.json");
@@ -64,6 +67,7 @@ impl Content {
         out.skipped = skipped;
         out.add_byproducts(items, recipes, &ore_byproducts())?;
         out.add_byproducts(items, recipes, &ore_grade_byproducts())?;
+        out.add_byproducts(items, recipes, &ore_route_byproducts())?;
         out.add_byproducts(
             items,
             recipes,
@@ -101,6 +105,9 @@ impl Content {
     ) -> Result<Self, ContentError> {
         let mut d: Tier1 =
             serde_json::from_str(SHELL_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        let acid: Tier1 =
+            serde_json::from_str(ACID_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.fluid_recipes.extend(acid.fluid_recipes);
         let mut skipped = Vec::new();
         d.machines.retain(|m| {
             let known = blocks.lookup(&m.block).is_some();

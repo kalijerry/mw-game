@@ -79,7 +79,9 @@ impl Play {
                 let size = self.window.inner_size();
                 let scale = self.window.scale_factor() as f32;
                 let logical = (size.width as f32 / scale, size.height as f32 / scale);
-                if self.overlay.handle_factory_victory_notice(&text, logical) {
+                if self.overlay.handle_factory_victory_notice(&text, logical)
+                    || self.overlay.handle_edition_victory_notice(&text, logical)
+                {
                     if self.overlay.victory_open() {
                         self.sync_cursor();
                     }

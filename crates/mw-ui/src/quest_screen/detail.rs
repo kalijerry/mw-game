@@ -68,7 +68,7 @@ impl Rows {
 
 impl QuestScreen {
     /// 详情里能滚动的部分。
-    fn detail_body(layout: &Layout) -> Rect {
+    pub(super) fn detail_body(layout: &Layout) -> Rect {
         let d = layout.detail;
         Rect::new(d.x + 8.0, d.y + 6.0, d.w - 16.0, d.h - 40.0)
     }
