@@ -22,6 +22,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 mod outpost;
+#[allow(unused_imports)] // 只有联机远行那组测试用到
 pub use outpost::OUTPOST;
 
 pub const TICKET: [u8; 32] = [67; 32];
