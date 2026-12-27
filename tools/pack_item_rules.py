@@ -5,6 +5,13 @@ gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to
 `speed`. Signs come from `pack_glyphs`."""
 
 RULES = """
+sheet_polyethylene | plaque snow
+tube_polypropylene | rod water
+pane_polycarbonate | plate glass
+epoxy_resin | sack amber
+glass_fiber | coil glass
+glass_fiber_sheet | plate teal grid
+polyimide_film | plaque amber
 shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass

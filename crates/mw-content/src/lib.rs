@@ -11,6 +11,7 @@ use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 mod aircraft_items;
 pub mod catalog;
 mod cement_items;
+mod chem_extra;
 mod content;
 mod content_bus;
 mod content_cooler;
