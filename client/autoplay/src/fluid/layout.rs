@@ -2,16 +2,22 @@
 //!
 //! 版面（俯视，北在上）：机器排在 z=0，中间是流体管；管里默认从坐标小的一端流向大的一端，
 //! 所以源头在西头。电力机器往南单独接一列电，列和列不挨着，各档机器互不过压。
+//! 末级要进两种流体时，第二种走 z=-2 的支线（电往北接），从北面接进末级机器。
 //! 蒸汽时代的机器往往占好几格，正面朝北摆开，传动和锅炉都在南面背后，见 [`super::drive`]。
 
-use super::{drive, Stage, SHORE_PUMP};
+use super::{drive, Plan, Stage, SHORE_PUMP};
 use crate::bot::{Bot, Stuck};
+use mw_play::sorter_api::cover::{cover_item, CoverWant};
 use mw_world::{BlockPos, BlockRegistry, Body};
 
 /// 找空地时离脚下最远几格。
 const REACH: i32 = 12;
 /// 作弊开局才有的电源。
 pub(super) const FREE_SOURCE: &str = "creative_source";
+/// 支线从北面进末级机器：贴泵件的面号，和这条线要进的第二个进料罐。
+const NORTH_FACE: u8 = 5;
+const SECOND_TANK: u8 = 2;
+pub(super) const INLET_COVER: &str = "cover_pump_t0";
 
 /// 要摆的一件：物品键和相对西头机器主格的位置。
 pub(super) type Piece = (String, [i32; 3]);
@@ -20,12 +26,14 @@ pub(super) type Piece = (String, [i32; 3]);
 pub(super) struct Layout {
     /// 按摆放顺序排。
     pub(super) pieces: Vec<Piece>,
-    /// 线上每一级机器的主格。
+    /// 线上每一级机器的主格，支线在前。
     pub(super) homes: Vec<[i32; 3]>,
     /// 蒸汽线的锅炉位置；电力线没有。
     pub(super) boiler: Option<[i32; 3]>,
     /// 整机在主格以外还要占的格子。
     pub(super) bulk: Vec<[i32; 3]>,
+    /// 最后一件是接支线的管：摆它之前先给末级机器指定第二个进料罐。
+    pub(super) linked: bool,
 }
 
 impl Bot {
@@ -49,40 +57,68 @@ impl Bot {
         wire_line_for(machine)
     }
 
-    pub(super) fn layout(&self, line: &[Stage]) -> Layout {
-        if self.free(FREE_SOURCE) == 0 && drive::fits(line) {
-            let shapes: Vec<_> = line.iter().map(|s| self.footprint(&s.machine)).collect();
-            let mut plan = drive::layout(line, &shapes);
+    pub(super) fn layout(&self, line: &Plan) -> Layout {
+        if line.side.is_empty() && self.free(FREE_SOURCE) == 0 && drive::fits(&line.main) {
+            let shapes = line.main.iter().map(|s| self.footprint(&s.machine));
+            let shapes: Vec<_> = shapes.collect();
+            let mut plan = drive::layout(&line.main, &shapes);
             plan.pumps_last();
             return plan;
         }
         let mut pieces = Vec::new();
         let mut homes = Vec::new();
-        for (x, stage) in (0..).step_by(2).zip(line) {
-            if x > 0 {
-                pieces.push(("fluid_pipe".to_owned(), [x - 1, 0, 0]));
-            }
-            pieces.push((stage.machine.clone(), [x, 0, 0]));
-            homes.push([x, 0, 0]);
-            if stage.machine != SHORE_PUMP {
-                for (z, key) in (1..).zip(self.column(&stage.machine)) {
-                    pieces.push((key.to_owned(), [x, 0, z]));
-                }
-            }
-        }
+        // 支线末级正对着出成品那台。
+        let end = 2 * (line.main.len() as i32 - 1);
+        let first = end - 2 * (line.side.len() as i32 - 1);
+        self.row(&line.side, (first, -2, -1), &mut pieces, &mut homes);
+        self.row(&line.main, (0, 0, 1), &mut pieces, &mut homes);
+        let linked = !line.side.is_empty();
         let mut plan = Layout {
             pieces,
             homes,
             boiler: None,
             bulk: Vec::new(),
+            linked,
         };
         plan.pumps_last();
+        if linked {
+            plan.pieces.push(("fluid_pipe".to_owned(), [end, 0, -1]));
+        }
         plan
+    }
+
+    /// 一排机器：从 `x` 起在第 `z` 行隔一格一台，电往 `south`（1 南、-1 北）接。
+    fn row(
+        &self,
+        line: &[Stage],
+        (x, z, south): (i32, i32, i32),
+        pieces: &mut Vec<Piece>,
+        homes: &mut Vec<[i32; 3]>,
+    ) {
+        for (i, stage) in (0..).zip(line) {
+            let at = [x + 2 * i, 0, z];
+            if i > 0 {
+                pieces.push(("fluid_pipe".to_owned(), [at[0] - 1, 0, z]));
+            }
+            pieces.push((stage.machine.clone(), at));
+            homes.push(at);
+            if stage.machine != SHORE_PUMP {
+                for (step, key) in (1..).zip(self.column(&stage.machine)) {
+                    pieces.push((key.to_owned(), [at[0], 0, z + south * step]));
+                }
+            }
+        }
     }
 
     /// 找地方把整条线摆下，返回西头机器的位置。
     pub(super) fn lay(&mut self, plan: &Layout, wet: bool) -> Result<BlockPos, Stuck> {
-        let origin = if wet {
+        let origin = if wet && plan.linked {
+            // 两排各有水泵：按各自的位置找水脉。
+            let pumps = plan.pieces.iter().filter(|p| p.0.starts_with("water_pump"));
+            let wells: Vec<_> = pumps.map(|p| [p.1[0] + 2, p.1[2] + 4]).collect();
+            self.go_to_wells(&wells, self.seed)?;
+            self.cell().offset([2, 0, 4])
+        } else if wet {
             // 水泵要装在地下水脉上：走过去，就在身边开线。
             self.go_to_wells(&[[2, 2]], self.seed)?;
             self.cell().offset([2, 0, 2])
@@ -104,7 +140,13 @@ impl Bot {
                 false => Ok(()),
             };
             // 倒完水先原地摆：一走动，水坑就可能被当成路垫上。
+            let link = plan.linked && i + 1 == plan.pieces.len();
             let done = pit.and_then(|()| match big {
+                _ if link => {
+                    let target = at.offset([0, 0, 1]);
+                    let inlet = self.second_inlet(target);
+                    inlet.and_then(|()| self.place_firmly(item, at))
+                }
                 true => self.place_facing_north(item, at),
                 false if item == SHORE_PUMP => self.place_on_water(item, at),
                 false => self.place_from_south(item, at),
@@ -119,6 +161,17 @@ impl Bot {
             }
         }
         Ok(origin)
+    }
+
+    /// 流体管默认只进第一个进料罐：在接管面贴抽入泵，把这根管指到第二个。
+    fn second_inlet(&mut self, target: BlockPos) -> Result<(), Stuck> {
+        let want = CoverWant::PumpAt {
+            pull: true,
+            tier: 0,
+            outlet: SECOND_TANK,
+        };
+        self.face(target)?;
+        self.configure(target, &cover_item(NORTH_FACE, Some(&want)))
     }
 
     /// 整机主格以外的格也记成自己的：走路和清理时不许挖，挖掉一格整件就没了。

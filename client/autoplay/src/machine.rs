@@ -165,6 +165,12 @@ impl Bot {
                 return Ok(());
             }
         }
+        self.face(at)?;
+        self.take_outputs(at)?;
+        self.settle();
+        if self.window(at).is_none_or(|w| w.outputs.is_empty()) {
+            return Ok(());
+        }
         let free = self.inv.inv.slots().iter().filter(|s| s.is_none()).count();
         Err(format!(
             "{} 的成品取不出来，背包空 {free} 格",

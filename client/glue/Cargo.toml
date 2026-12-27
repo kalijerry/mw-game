@@ -40,6 +40,7 @@ mw-net = { path = "../net", features = ["trace"] }
 mw-mod-containers = { path = "../../crates/mw-mod-containers" }
 mw-net-glue = { path = ".", features = ["headless"] }
 mw-command = { path = "../../crates/mw-command" }
+mw-content = { path = "../../crates/mw-content" }
 mw-crew = { path = "../../crates/mw-crew" }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
