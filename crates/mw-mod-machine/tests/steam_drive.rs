@@ -2,7 +2,7 @@
 
 mod kit;
 mod steam_rig;
-use steam_rig::{choose, made, place_engine, put, run, SPOT};
+use steam_rig::{choose, made, place_engine, put, run};
 
 #[test]
 fn steam_ore_machines_work_from_the_shaft() {
