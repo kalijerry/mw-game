@@ -39,6 +39,7 @@ mod tests {
         let hold = |key| Some(ItemStack::new(items.id(key).unwrap(), 1));
         let eye = DVec3::new(1_000_000_000.25, 12., 2.);
         let mut view = View {
+            outfit: ("", Default::default()),
             held: hold("floodlight"),
             items: &items,
             eye: DVec3::ZERO,
