@@ -164,7 +164,8 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
     )
 }
 
-pub(crate) fn is_retired(key: &str) -> bool {
+/// 这个键停用了没有。
+pub fn is_retired(key: &str) -> bool {
     OTHERS.contains(&key)
         || LOGISTICS.contains(&key)
         || TOOLING.contains(&key)

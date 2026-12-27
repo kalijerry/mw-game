@@ -54,6 +54,7 @@ mod drill;
 mod drill_save;
 mod drill_unit;
 mod gravity;
+mod gravity_charges;
 mod gravity_row;
 mod gravity_save;
 mod resolver;
@@ -86,9 +87,8 @@ pub use client::HOLD_MAX;
 pub use drill::{DrillSite, Vein, DRILL_BLOCKS, DRILL_POWER};
 pub use drill_unit::DRILL_HOLD_MAX;
 pub use gravity::{GravityReading, GravitySite, FIELD_BUFFER, GRAVITY_ANCHORS, GRAVITY_PRESS};
-pub use gravity_row::{
-    GravityIds, GravityWait, GRAVITY_CHARGES, GRAVITY_POWER_TIER, GRAVITY_RINGS,
-};
+pub use gravity_charges::{GravityIds, GRAVITY_CHARGES, GRAVITY_RINGS};
+pub use gravity_row::{GravityWait, GRAVITY_POWER_TIER};
 pub use mw_endgame::catalyst_milestones::{
     Node, Nodes, BATCH_STEPS, FED_STEPS, FULL_STEPS, NODE_COST,
 };

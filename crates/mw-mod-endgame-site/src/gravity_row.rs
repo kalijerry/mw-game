@@ -1,5 +1,6 @@
 //! 单台引力压机：从方块自己的机器里取料、装环、放产物，向五档以上电网要逐段升高的功率。
 
+use crate::gravity_charges::GravityIds;
 use mw_endgame::gravity::{strength, Field, Grade, Outcome, Phase, Press, ANCHOR_PAIRS};
 use mw_machine::Machine;
 use mw_power::{build_topology, Grid, LoadReq, Port, Power, PowerClient};
@@ -9,56 +10,6 @@ use std::sync::{Arc, RwLock, Weak};
 
 /// 引力压机要接的最低电网档位。
 pub const GRAVITY_POWER_TIER: u8 = 5;
-/// 每一级的约束环，与 [`Grade::ALL`] 同序。
-pub const GRAVITY_RINGS: [&str; 3] = [
-    "confinement_ring",
-    "confinement_ring_t2",
-    "confinement_ring_t3",
-];
-/// 每一级的配料与产物，与 [`Grade::ALL`] 同序；数量暂定。
-pub const GRAVITY_CHARGES: [GravityCharge; 3] = [
-    (&[("compressed_ash", 4)], "degenerate_matter"),
-    (
-        &[("degenerate_matter", 2), ("stellar_particle", 1)],
-        "degenerate_matter_t2",
-    ),
-    (
-        &[("degenerate_matter_t2", 2), ("star_core_fuel", 4)],
-        "degenerate_matter_t3",
-    ),
-];
-/// `(配料, 产物)`，一批出一份。
-pub type GravityCharge = (&'static [(&'static str, u32)], &'static str);
-
-struct Resolved {
-    ring: u32,
-    inputs: Vec<(u32, u32)>,
-    output: u32,
-}
-
-/// 压机用到的宿主物品编号；缺任何一样的等级不开工。
-#[derive(Default)]
-pub struct GravityIds([Option<Resolved>; 3]);
-
-impl GravityIds {
-    /// 把稳定键名解析为宿主物品编号。
-    pub fn resolve(item: impl Fn(&str) -> Option<u32>) -> Self {
-        Self(std::array::from_fn(|i| {
-            let (inputs, output) = GRAVITY_CHARGES[i];
-            let inputs: Option<Vec<_>> = inputs.iter().map(|&(k, n)| Some((item(k)?, n))).collect();
-            Some(Resolved {
-                ring: item(GRAVITY_RINGS[i])?,
-                inputs: inputs?,
-                output: item(output)?,
-            })
-        }))
-    }
-
-    fn get(&self, grade: Grade) -> Option<&Resolved> {
-        self.0[grade as usize].as_ref()
-    }
-}
-
 /// 没开压的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GravityWait {

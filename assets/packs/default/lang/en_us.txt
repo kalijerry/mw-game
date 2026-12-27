@@ -2201,6 +2201,7 @@ ui.source.cooling_pool = Cooled in a cooling pool
 ui.source.collector = Particle collector output
 ui.source.catalyst = Catalyst furnace output
 ui.source.star_forge = Star forge output
+ui.source.gravity_press = Gravity press output
 ui.source.byproduct = Processing byproduct
 ui.source.enrich = Enrich ore
 ui.source.fuel = Burns as furnace fuel

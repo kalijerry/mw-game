@@ -95,4 +95,5 @@ given! {
     "fission_rod_cooled" Plant "cooling_pool";
     "stellar_particle" Plant "collector";
     "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst"; "star_forge_ash" Plant "star_forge";
+    "degenerate_matter" Plant "gravity_press"; "degenerate_matter_t2" Plant "gravity_press"; "degenerate_matter_t3" Plant "gravity_press";
 }

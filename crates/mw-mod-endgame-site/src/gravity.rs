@@ -4,7 +4,8 @@
 //! 料、约束环从它的进料口取，产物进它的出料口。锚桩放在同一层离压机 2 格的八个位置，
 //! 成对才算；场缓冲器放在压机正下方。失稳只退料停机，不毁方块。
 
-use crate::gravity_row::{GravityIds, GravityWait, Presses, Row};
+use crate::gravity_charges::GravityIds;
+use crate::gravity_row::{GravityWait, Presses, Row};
 use mw_endgame::gravity::{interferes, Grade, Press, ANCHOR_PAIRS};
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::ChargeMode;

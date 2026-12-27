@@ -92,8 +92,7 @@ pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品�
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
 pub use research_recipes::research_recipe_ids;
-pub(crate) use retired::is_retired;
-pub use retired::retired_keys;
+pub use retired::{is_retired, retired_keys};
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;

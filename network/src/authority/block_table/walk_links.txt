@@ -719,10 +719,7 @@ link	base:deco_wall	c00003ff
 link	base:deep_stone	c0000000
 link	base:dense_atlas_terminal	c00003ff
 link	base:dense_compressor	3ff
-link	base:dense_core_shelf	c00003ff
 link	base:dense_core_unsealer	c00003ff
-link	base:dense_overflow_tap	c00003ff
-link	base:dense_progress_board	c00003ff
 link	base:desk_bell	3ff
 link	base:die_bonder_t5	3ff
 link	base:digger_final_t4	3ff
@@ -874,6 +871,7 @@ link	base:fence_gate_steel_open	400003ff
 link	base:fence_gate_wood	40000000
 link	base:fence_gate_wood_open	40000000
 link	base:ferment_vat	c00003ff
+link	base:field_buffer	c00003ff
 link	base:film_coater_t5	3ff
 link	base:fish_pond_t1	c00003ff
 link	base:fish_pond_t3	c00003ff
@@ -894,6 +892,7 @@ link	base:fission_steam_port_t3	c00003ff
 link	base:flip_bonder_t6	3ff
 link	base:floodlight	3ff
 link	base:floor_grate	c00003ff
+link	base:flotation_t3	c00003ff
 link	base:flower_azure	3ff
 link	base:flower_cyan	3ff
 link	base:flower_green	3ff
@@ -1007,6 +1006,9 @@ link	base:grand_turbine_controller_t6_lit	c00003ff
 link	base:grand_turbine_controller_t6_ready	c00003ff
 link	base:grass	c0000000
 link	base:gravel	c0000000
+link	base:gravity_anchor	c00003ff
+link	base:gravity_anchor_t2	c00003ff
+link	base:gravity_press	c00003ff
 link	base:greenhouse_port_fluid	c00003ff
 link	base:greenhouse_port_item	c00003ff
 link	base:greenhouse_port_power	c00003ff
@@ -1783,7 +1785,6 @@ link	base:vault_bulk_core_fluid	c00003ff
 link	base:vault_ceiling	c00003ff
 link	base:vault_ceiling_cracked	c00003ff
 link	base:vault_cell_bench	c00003ff
-link	base:vault_charge_dock	c00003ff
 link	base:vault_charger	c00003ff
 link	base:vault_condenser	c00003ff
 link	base:vault_core	c00003ff
@@ -1800,7 +1801,6 @@ link	base:vault_crystal_ribbed_slab	3ff
 link	base:vault_crystal_ribbed_stairs	3ff
 link	base:vault_floor	c00003ff
 link	base:vault_floor_cracked	c00003ff
-link	base:vault_flow_gate	c00003ff
 link	base:vault_frame	c00003ff
 link	base:vault_glass	800003ff
 link	base:vault_glass_lit	c00003ff
@@ -1834,7 +1834,6 @@ link	base:vault_line_trunk_red	8
 link	base:vault_line_trunk_yellow	8
 link	base:vault_ore_resonite	c00003ff
 link	base:vault_ore_resonite_charged	c00003ff
-link	base:vault_panel	c00003ff
 link	base:vault_panel_lit_bright	c00003ff
 link	base:vault_panel_lit_dark	c00003ff
 link	base:vault_pedestal	3ff
