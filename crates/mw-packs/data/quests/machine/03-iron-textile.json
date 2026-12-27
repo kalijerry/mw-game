@@ -455,6 +455,106 @@
      "count": 4
     }
    ]
+  },
+  {
+   "id": "machine:tx_card",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "梳一梳再纺",
+    "en": "Card before spinning"
+   },
+   "desc": {
+    "zh": "熟纤维上晾晒架梳成条，纺出的细纱翻倍。",
+    "en": "Card retted fiber on the drying rack; spinning the sliver doubles the yarn."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "machine:tx_spin"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:carded_sliver",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "retted_fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_ply",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "两股并一股",
+    "en": "Ply two strands"
+   },
+   "desc": {
+    "zh": "细纱再上纺车并捻，织帆布省一半纱。",
+    "en": "Ply fine yarn on the spinner to weave canvas with half the yarn."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "machine:tx_card",
+    "machine:tx_canvas"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:ply_yarn",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fine_yarn",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_dye",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "浸染色布",
+    "en": "Vat dyeing"
+   },
+   "desc": {
+    "zh": "漂过的布加染料进浸制槽，一份出两块。",
+    "en": "Bleached cloth and dye in the vat give two coloured cloths."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "requires": [
+    "machine:tx_bleach"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:cloth_blue",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bleached_cloth",
+     "count": 4
+    }
+   ]
   }
  ]
 }
