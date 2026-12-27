@@ -140,7 +140,7 @@ impl Bot {
         Ok(self.have("casing_t5"))
     }
 
-    fn stock(&mut self, kit: &[(&str, u32)]) -> Result<(), Stuck> {
+    pub(super) fn stock(&mut self, kit: &[(&str, u32)]) -> Result<(), Stuck> {
         for &(item, n) in kit {
             if self.items.id(item).is_some() {
                 self.give(item, n)?;

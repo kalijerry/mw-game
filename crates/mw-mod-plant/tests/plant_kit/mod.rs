@@ -5,7 +5,7 @@ use mw_world::coord;
 use std::collections::{BTreeMap, HashMap};
 
 use mw_machine::{FluidIo, Mode, Recipe};
-use mw_mod_plant::{Catalog, DeviceSpec, HallIo, Part, PlantSite, PortKind};
+use mw_mod_plant::{Catalog, DeviceSpec, HallIo, Module, Part, PlantSite, PortKind};
 use mw_plant_hall::{Capability, HallType};
 use mw_plant_line::Res;
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent, AIR};
@@ -21,6 +21,7 @@ pub const POWER: BlockId = BlockId(8);
 pub const TOOL: BlockId = BlockId(9);
 /// 别种厂房的设备。
 pub const FOREIGN: BlockId = BlockId(10);
+pub const LIBRARY: BlockId = BlockId(11);
 
 pub fn catalog() -> Catalog {
     let parts = [
@@ -41,6 +42,7 @@ pub fn catalog() -> Catalog {
         (POWER, Part::Port(PortKind::Power)),
         (TOOL, Part::Device(0)),
         (FOREIGN, Part::Device(1)),
+        (LIBRARY, Part::Module(Module::Stage(mw_mod_plant::LIBRARY))),
     ];
     Catalog {
         parts: parts.into_iter().collect(),

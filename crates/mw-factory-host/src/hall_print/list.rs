@@ -66,4 +66,5 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &welding::WELDING_SHOP,
     &paper::PAPER_MILL,
     &isotope::ISOTOPE_HALL,
+    &gridworks::GRIDWORKS_HALL,
 ];

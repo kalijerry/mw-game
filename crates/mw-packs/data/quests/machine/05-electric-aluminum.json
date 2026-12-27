@@ -750,8 +750,8 @@
         "en": "Anode blocks"
       },
       "desc": {
-        "zh": "焦炭和煤粉在装配机里压成阳极块。电解一批吃掉一块，要按电解机台数备。",
-        "en": "The assembler makes anode blocks from coke and coal powder. Each electrolysis batch consumes one, so stock by cell count."
+        "zh": "焦炭和煤粉在二档装配机里压成阳极块（一档装配机的接口带不动）。电解一批吃掉一块，要按电解机台数备。",
+        "en": "A tier 2 assembler makes anode blocks from coke and coal powder; a tier 1 port cannot feed it. Each electrolysis batch consumes one, so stock by cell count."
       },
       "pos": [
         2,

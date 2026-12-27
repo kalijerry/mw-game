@@ -1,0 +1,17 @@
+mill_g1 1 1 1
+#
+
+mill_g2 1 1 1
+#
+
+drill_g1 1 1 1
+#
+
+drill_g2 1 1 1
+#
+
+grinder_g1 1 1 1
+#
+
+grinder_g2 1 1 1
+#

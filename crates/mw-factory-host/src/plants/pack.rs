@@ -63,6 +63,22 @@ pub(super) const PLANT: Plant = Plant {
             ms: 2_000,
             ..STEP
         },
+        // 想要优选芯片就走老化再分选：比切筋测试慢，出三档。
+        Step {
+            block: "burn_in_oven_t5",
+            inputs: &[("ic_molded", 16)],
+            outputs: &[("ic_burned", 16)],
+            ms: 24_000,
+            power: 80,
+            ..STEP
+        },
+        Step {
+            block: "chip_sorter_t5",
+            inputs: &[("ic_burned", 16)],
+            outputs: &[("ic_g2_prime", 4), ("ic_g2", 10), ("ic_g2_down", 2)],
+            ms: 8_000,
+            ..STEP
+        },
         Step {
             block: "flip_bonder_t6",
             inputs: &[("chip_g3", 4), ("lead_frame", 4)],
