@@ -79,6 +79,20 @@
       "quests": {"step": 5, "process": 7, "line": 6, "plant": 1},
       "state": "没有",
       "issue": 5278
+    },
+    {
+      "name": "制浆与回收",
+      "chain": "削片 → 机械浆 / 蒸煮 → 洗浆、漂白；黑液 → 蒸发 → 回收炉 → 苛化回碱",
+      "quests": {"step": 5, "process": 6, "line": 3, "plant": 1},
+      "state": "能做出",
+      "issue": 5315
+    },
+    {
+      "name": "抄纸与工业用纸",
+      "chain": "打浆 → 网部 → 压榨 → 烘缸；滤纸、绝缘纸、纸板、绘图纸和标签",
+      "quests": {"step": 5, "process": 6, "line": 3, "plant": 1},
+      "state": "能做出",
+      "issue": 5315
     }
   ]
 }

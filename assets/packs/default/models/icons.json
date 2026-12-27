@@ -799,6 +799,10 @@
       "texture": "item/blast_furnace"
     },
     {
+      "key": "base:bleached_pulp",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:blister_copper",
       "texture": "item/iron_ore"
     },
@@ -917,6 +921,10 @@
     {
       "key": "base:board_composite_heat",
       "texture": "item/board_composite_heat"
+    },
+    {
+      "key": "base:board_stock",
+      "texture": "item/parcel"
     },
     {
       "key": "base:boat",
@@ -1057,6 +1065,10 @@
     {
       "key": "base:bronze_sword",
       "texture": "item/bronze_sword"
+    },
+    {
+      "key": "base:brown_stock",
+      "texture": "item/parcel"
     },
     {
       "key": "base:brush_paint",
@@ -3831,6 +3843,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:drawing_paper",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:dried_berry",
       "texture": "item/dried_berry"
     },
@@ -4237,6 +4253,10 @@
     {
       "key": "base:filter_cloth",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:filter_paper",
+      "texture": "item/plate"
     },
     {
       "key": "base:filter_t1",
@@ -4891,6 +4911,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:green_smelt",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:greenhouse_climate_module_t3",
       "texture": "item/parcel"
     },
@@ -5511,6 +5535,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:insulation_paper",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:insulation_stock",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:iron_axe",
       "texture": "item/iron_axe"
     },
@@ -5605,6 +5637,14 @@
     {
       "key": "base:kiln_port",
       "texture": "item/kiln_port"
+    },
+    {
+      "key": "base:kraft_board",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:kraft_pulp",
+      "texture": "item/parcel"
     },
     {
       "key": "base:label_plate",
@@ -5732,6 +5772,10 @@
     },
     {
       "key": "base:lime_mortar",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:lime_mud",
       "texture": "item/iron_dust"
     },
     {
@@ -6028,6 +6072,10 @@
     },
     {
       "key": "base:measure_tape",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:mech_pulp",
       "texture": "item/parcel"
     },
     {
@@ -7783,6 +7831,10 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:pressed_web",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:pressure_plate_wood",
       "texture": "item/pressure_plate_wood"
     },
@@ -7837,6 +7889,10 @@
     {
       "key": "base:primal_stabilizer_core",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:printed_label",
+      "texture": "item/plate"
     },
     {
       "key": "base:processor_predict",
@@ -11619,6 +11675,10 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:wet_web",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:wild_berry_bush",
       "texture": "item/wild_berry_bush"
     },
@@ -11737,6 +11797,10 @@
     {
       "key": "base:wire_zinc",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:wood_chip",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:wood_pulp",

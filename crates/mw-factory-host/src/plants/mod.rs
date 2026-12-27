@@ -1,5 +1,4 @@
 //! 各座工厂的对照表：每座工厂一个文件，只写数据；这里负责按名字装配。
-//!
 //! 加一座工厂：新建一个文件写出它的 [`Plant`]，再在 `list.rs` 的总表里加一行。
 //! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
@@ -26,6 +25,7 @@ mod lookup;
 mod nano;
 mod nuclear;
 mod pack;
+mod paper;
 mod pcb;
 mod refinery;
 mod robot;
