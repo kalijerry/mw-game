@@ -605,6 +605,8 @@
      "count": 16
     }
    ]
-  }
+  },
+  {"id": "machine:rare_strip", "chapter": "machine:ore_rare", "title": {"zh": "速凝薄片", "en": "Strip cast flakes"}, "desc": {"zh": "磁钢毛坯在退火炉里氮气保护重熔，急冷成薄片，晶粒长得齐。", "en": "Remelt magnet blanks under nitrogen in the annealing furnace and quench them into flakes with even grains."}, "pos": [4, -1], "requires": ["machine:rare_orient"], "tasks": [{"type": "signal", "key": "made:magnet_flake", "count": 16}], "rewards": [{"type": "item", "item": "iron_ingot", "count": 32}]},
+  {"id": "machine:rare_decrepitate", "chapter": "machine:ore_rare", "title": {"zh": "吸氢破碎", "en": "Hydrogen decrepitation"}, "desc": {"zh": "薄片吸氢后自己裂成细粉。细粉压型出坯比整坯多三分之一；拆下的废磁钢也能直接吸氢成粉，不必再酸溶分离。", "en": "Flakes crack into fine powder as they take up hydrogen, and powder presses into a third more compacts. Scrap magnets can go straight this way too, skipping acid and separation."}, "pos": [5, -1], "requires": ["machine:rare_strip"], "tasks": [{"type": "signal", "key": "made:magnet_powder", "count": 16}], "rewards": [{"type": "item", "item": "wire", "count": 32}]}
  ]
 }

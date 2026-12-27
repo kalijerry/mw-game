@@ -1,1 +1,3 @@
+play.fluid.quench_oil = Quenching Oil
+play.fluid.spent_quench_oil = Spent Quenching Oil
 ui.source.case_inspection = Casings that fail inspection on the lower-tier welder
