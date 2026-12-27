@@ -873,13 +873,13 @@
     "en": "Tungstenbreath Bees"
    },
    "desc": {
-    "zh": "钛青息蜂配窑火蜂，每代 2.5% 出钨铁息蜂，前提是蜂箱四格内摆钨矿石。喜温度 3、湿度 0。产钨铁息蜂巢。离心得钨碎粉。离心后交 8 个钨碎粉。",
-    "en": "Cross titanbreath bees with kilnfire bees: 2.5% per generation, needs tungsten ore within four blocks. Prefers temperature 3, humidity 0. Makes comb ore tungsten. Spins into fines tungsten. Spin and hand in 8 fines tungsten."
+    "zh": "钛青息蜂配窑火蜂，每代 2.5% 出钨铁息蜂，前提是蜂箱四格内摆钨矿石。喜温度 3、湿度 0。产钨铁息蜂巢。离心得氧化钨。离心后交 8 个氧化钨。",
+    "en": "Cross titanbreath bees with kilnfire bees: 2.5% per generation, needs tungsten ore within four blocks. Prefers temperature 3, humidity 0. Makes comb ore tungsten. Spins into tungsten oxide. Spin and hand in 8 tungsten oxide."
    },
    "tasks": [
     {
      "type": "submit",
-     "item": "fines_tungsten",
+     "item": "tungsten_oxide",
      "count": 8
     }
    ],
@@ -941,13 +941,13 @@
     "en": "Platinumbreath Bees"
    },
    "desc": {
-    "zh": "钨铁息蜂配银辉息蜂，每代 2% 出铂光息蜂，前提是蜂箱四格内摆钨矿石。喜温度 1、湿度 1。产铂光息蜂巢。离心得铂碎粉。离心后交 8 个铂碎粉。",
-    "en": "Cross tungstenbreath bees with silverbreath bees: 2% per generation, needs tungsten ore within four blocks. Prefers temperature 1, humidity 1. Makes comb ore platinum. Spins into fines platinum. Spin and hand in 8 fines platinum."
+    "zh": "钨铁息蜂配银辉息蜂，每代 2% 出铂光息蜂，前提是蜂箱四格内摆钨矿石。喜温度 1、湿度 1。产铂光息蜂巢。离心得铂粉。离心后交 8 个铂粉。",
+    "en": "Cross tungstenbreath bees with silverbreath bees: 2% per generation, needs tungsten ore within four blocks. Prefers temperature 1, humidity 1. Makes comb ore platinum. Spins into powder platinum. Spin and hand in 8 powder platinum."
    },
    "tasks": [
     {
      "type": "submit",
-     "item": "fines_platinum",
+     "item": "powder_platinum",
      "count": 8
     }
    ],
@@ -1221,7 +1221,7 @@
    "tasks": [
     {
      "type": "submit",
-     "item": "fines_tungsten",
+     "item": "tungsten_oxide",
      "count": 16
     },
     {
@@ -1231,7 +1231,7 @@
     },
     {
      "type": "submit",
-     "item": "fines_platinum",
+     "item": "powder_platinum",
      "count": 8
     }
    ],

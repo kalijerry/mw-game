@@ -22,7 +22,7 @@ fn reachable_with(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
         RAW,
         PLANT_CHIPS,
         PLANT_PARTS,
-        "tailings plate_stainless era_plan_info",
+        "tailings plate_stainless",
     ];
     let raw: Vec<String> = (raw.iter().flat_map(|g| g.split_whitespace()))
         .map(String::from)

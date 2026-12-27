@@ -34,8 +34,8 @@
 | husbandry:bee_ore_titanium | 钛青息蜂 | husbandry:bee_ore_bauxite、husbandry:bee_ore_chromium | 交付 fines_titanium ×8 | hive_frame_stable ×1 |
 | husbandry:bee_ore_uranium | 铀光息蜂 | husbandry:bee_ore_lead、husbandry:bee_brimstone | 交付 fines_uranium ×8 | 木炭 ×8 |
 | husbandry:bee_renew_soft | 锡铅锌三线 | husbandry:bee_ore_tin、husbandry:bee_ore_lead、husbandry:bee_ore_zinc | 交付 fines_tin ×24；交付 fines_lead ×24；交付 fines_zinc ×24 | 木炭 ×8 |
-| husbandry:bee_ore_tungsten | 钨铁息蜂 | husbandry:bee_ore_titanium、husbandry:bee_kiln | 交付 fines_tungsten ×8 | hive_frame_mutate ×1 |
+| husbandry:bee_ore_tungsten | 钨铁息蜂 | husbandry:bee_ore_titanium、husbandry:bee_kiln | 交付 tungsten_oxide ×8 | hive_frame_mutate ×1 |
 | husbandry:bee_renew_noble | 贵金属细水长流 | husbandry:bee_ore_silver、husbandry:bee_ore_gold | 交付 fines_silver ×16；交付 fines_gold ×16 | hive_frame_yield ×1 |
 | husbandry:bee_renew_alloy | 合金料 | husbandry:bee_ore_nickel、husbandry:bee_ore_chromium、husbandry:bee_ore_titanium | 交付 fines_nickel ×24；交付 fines_chromium ×16；交付 fines_titanium ×16 | beeswax ×4 |
-| husbandry:bee_ore_platinum | 铂光息蜂 | husbandry:bee_ore_tungsten、husbandry:bee_ore_silver | 交付 fines_platinum ×8 | hive_frame_yield ×1 |
-| husbandry:bee_renew_apex | 后期稀料 | husbandry:bee_ore_tungsten、husbandry:bee_ore_uranium、husbandry:bee_ore_platinum | 交付 fines_tungsten ×16；交付 fines_uranium ×16；交付 fines_platinum ×8 | hive_frame_stable ×1 |
+| husbandry:bee_ore_platinum | 铂光息蜂 | husbandry:bee_ore_tungsten、husbandry:bee_ore_silver | 交付 powder_platinum ×8 | hive_frame_yield ×1 |
+| husbandry:bee_renew_apex | 后期稀料 | husbandry:bee_ore_tungsten、husbandry:bee_ore_uranium、husbandry:bee_ore_platinum | 交付 tungsten_oxide ×16；交付 fines_uranium ×16；交付 powder_platinum ×8 | hive_frame_stable ×1 |

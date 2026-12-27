@@ -73,7 +73,13 @@ fn reconstruct_all_families_with_chips_or_an_array() {
             ("array", 64, 1800, "particle_array_controller"),
         ] {
             let row = find(&format!("{mode}_{family}"));
-            assert_eq!(row["output"]["item"], format!("ingot_{metal}"));
+            // 钨和铂只还原到氧化钨、铂粉，仍要过时代入口设备。
+            let made = match metal {
+                "tungsten" => "tungsten_oxide".to_string(),
+                "platinum" => "powder_platinum".to_string(),
+                _ => format!("ingot_{metal}"),
+            };
+            assert_eq!(row["output"]["item"], made);
             assert_eq!(row["output"]["count"], count);
             assert_eq!(row["energy"], energy);
             assert_eq!(row["inputs"][0]["item"], stamp);

@@ -31,21 +31,39 @@ pub(super) fn projects() -> Vec<Step> {
     PROJECTS.into_iter().map(one).collect()
 }
 
+/// 去掉某张图纸的来源后，这些下一时代的核心部件全部做不出；放回后什么都不缺。
 #[test]
-fn without_the_plan_the_next_era_does_not_start() {
-    let mut all = steps(true);
-    assert!(lost(&all).is_empty());
-    all.retain(|(_, _, out, _)| !out.iter().any(|k| k == "era_plan_info"));
-    let lost = lost(&all);
-    for key in [
-        "信息：ic_g2",
-        "control_board_t5",
-        "control_board_t6",
-        "control_board_t7",
-    ] {
-        assert!(lost.iter().any(|k| k == key), "{key} 绕过了图纸：{lost:?}");
+fn without_a_plan_the_next_era_does_not_start() {
+    assert!(lost(&steps(true)).is_empty());
+    let gates: [(&str, &[&str]); 3] = [
+        ("era_plan_info", &INFO),
+        ("era_plan_smart", &SMART),
+        ("era_plan_beyond", &BEYOND),
+    ];
+    for (plan, keys) in gates {
+        let mut all = steps(true);
+        all.retain(|(_, _, out, _)| !out.iter().any(|k| k == plan));
+        let lost = lost(&all);
+        for key in keys {
+            assert!(lost.iter().any(|k| k == key), "{key} 绕过了 {plan}");
+        }
     }
 }
+
+const INFO: [&str; 4] = [
+    "信息：ic_g2",
+    "control_board_t5",
+    "control_board_t6",
+    "control_board_t7",
+];
+const SMART: [&str; 5] = [
+    "智能：ingot_tungsten",
+    "智能：ic_g3",
+    "智能：orb_reference",
+    "casing_t6",
+    "control_board_t6",
+];
+const BEYOND: [&str; 3] = ["超越：ingot_platinum", "casing_t7", "drive_t7"];
 
 #[test]
 fn a_project_needs_nothing_from_behind_its_own_plan() {

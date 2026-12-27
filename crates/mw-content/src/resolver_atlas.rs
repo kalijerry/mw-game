@@ -3,13 +3,14 @@
 use crate::shard_items::energy_for_time;
 use serde_json::{json, Value};
 
+/// 每族：名字、取芯、还原出的料。钨和铂只还原到氧化钨、铂粉，仍要过时代入口设备。
 const FAMILIES: [(&str, &str, &str); 6] = [
     ("base_metal", "dense_core_iron", "ingot_nickel"),
-    ("rare_metal", "dense_core_gold", "ingot_platinum"),
+    ("rare_metal", "dense_core_gold", "powder_platinum"),
     ("crystal", "dense_core_quartz", "ingot_silver"),
     ("mineral", "dense_core_basalt", "ingot_chromium"),
     ("polymer", "dense_core_resin", "ingot_titanium"),
-    ("energy", "dense_core_coal", "ingot_tungsten"),
+    ("energy", "dense_core_coal", "tungsten_oxide"),
 ];
 
 type Parts = &'static [(&'static str, u32)];

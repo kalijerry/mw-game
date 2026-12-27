@@ -28908,6 +28908,16 @@
       },
       "model": "faces"
     },
+    "base:platinum_furnace_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:player_sensor": {
       "emission": 0.35,
       "faces": {
@@ -53572,6 +53582,16 @@
       },
       "model": "faces",
       "rig": "truck_final"
+    },
+    "base:tungsten_reducer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:tunnel_kiln": {
       "emission": 0.35,

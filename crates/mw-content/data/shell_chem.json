@@ -6550,37 +6550,6 @@
    "time_ms": 6000,
    "energy": 480
   },
-  {
-   "key": "reduce_tungsten",
-   "station": "foundry_controller_t3",
-   "min_tier": 5,
-   "items": [
-    [
-     "tungsten_oxide",
-     2
-    ]
-   ],
-   "inputs": [
-    [
-     "hydrogen",
-     1500
-    ]
-   ],
-   "outputs": [
-    [
-     "water",
-     500
-    ]
-   ],
-   "item_outputs": [
-    [
-     "powder_tungsten",
-     2
-    ]
-   ],
-   "time_ms": 8000,
-   "energy": 1280
-  },
   {"key": "strip_anode_slime", "station": "chem_controller", "items": [["anode_slime", 4]], "inputs": [["sulfuric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["slime_residue", 2], ["powder_silver", 1]], "time_ms": 8000, "energy": 160},
   {"key": "leach_platinum_palladium", "station": "chem_controller", "items": [["slime_residue", 4]], "inputs": [["hydrochloric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["powder_platinum", 2], ["powder_palladium", 2], ["pgm_insoluble", 2]], "time_ms": 8000, "energy": 160},
   {"key": "distil_osmium_ruthenium", "station": "chem_controller", "items": [["pgm_insoluble", 2]], "inputs": [["nitric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["powder_osmium", 1], ["powder_ruthenium", 1], ["rhodium_iridium_residue", 2]], "time_ms": 8000, "energy": 160},
@@ -6748,7 +6717,7 @@
   {"key": "etch_waveguide", "station": "chem_controller", "min_tier": 5, "items": [["waveguide_blank", 8]], "inputs": [["sulfur_solution", 1000]], "outputs": [], "item_outputs": [["waveguide_chip", 8]], "time_ms": 16000, "energy": 960},
   {"key": "grow_laser_source", "station": "foundry_controller_t3", "min_tier": 5, "items": [["slice_quartz", 2], ["ingot_platinum", 1], ["ingot_silver", 2]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["laser_source", 8]], "time_ms": 16000, "energy": 1280},
   {"key": "package_optical_module", "station": "chem_controller", "min_tier": 5, "items": [["waveguide_chip", 8], ["laser_source", 8], ["control_board_t5", 2], ["optical_fiber", 16]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["optical_module", 8]], "time_ms": 32000, "energy": 1920},
-  {"key": "recover_optical_scrap", "station": "chem_controller", "min_tier": 5, "items": [["optical_scrap", 4]], "inputs": [["sulfur_solution", 500]], "outputs": [], "item_outputs": [["ingot_platinum", 1], ["powder_quartz", 2]], "time_ms": 8000, "energy": 480},
+  {"key": "recover_optical_scrap", "station": "chem_controller", "min_tier": 5, "items": [["optical_scrap", 4]], "inputs": [["sulfur_solution", 500]], "outputs": [], "item_outputs": [["powder_platinum", 1], ["powder_quartz", 2]], "time_ms": 8000, "energy": 480},
   {
    "key": "leach_uranium",
    "station": "chem_controller",
