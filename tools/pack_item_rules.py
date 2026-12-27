@@ -85,7 +85,7 @@ rocket_engine_raw | lump bronze
 rocket_engine | lump copper
 rocket_stage | ingot glass
 rocket_booster | ingot snow
-rocket_booster_used | ingot bronze
+rocket_booster_used|drill_bit_heavy | ingot bronze
 collector_satellite | plaque violet grid
 propellant_can | sack water
 rocket_(sounding|survey) | plaque amber
@@ -94,7 +94,6 @@ rocket_(sounding|survey) | plaque amber
 (clump_chart|rocket_miner)_c(_heavy)? | plaque slate grid
 (clump_chart|rocket_miner)_d(_heavy)? | plaque water grid
 survey_probe | plaque teal
-drill_bit_heavy | ingot bronze
 vehicle_drone_used | emblem slate fan
 rocket_carrier | plaque pearl
 rocket_reusable | plaque slate
