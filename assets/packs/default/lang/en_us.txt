@@ -3643,6 +3643,7 @@ ui.site.act.hive_remove_module_loop = Remove loop module
 item.voyage_pad = Launch Pad Plate
 item.voyage_console = Voyage Capsule Console
 item.voyage_console_near = Near Capsule Console
+item.voyage_console_reef = Reef Capsule Console
 item.voyage_console_deep = Deep Capsule Console
 item.voyage_tank = Fuel Tank
 item.voyage_hull = Capsule Hull

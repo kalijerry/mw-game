@@ -15032,6 +15032,24 @@
       },
       "model": "faces"
     },
+    "base:energy_cluster_crystal": {
+      "faces": {
+        "all": "energy_cluster_crystal"
+      },
+      "model": "faces"
+    },
+    "base:energy_cluster_slag": {
+      "faces": {
+        "all": "energy_cluster_slag"
+      },
+      "model": "faces"
+    },
+    "base:energy_cluster_tundra": {
+      "faces": {
+        "all": "energy_cluster_tundra"
+      },
+      "model": "faces"
+    },
     "base:energy_port_t1_w1": {
       "emission": 0.35,
       "faces": {
@@ -23208,6 +23226,18 @@
     "base:ore_quartz": {
       "faces": {
         "all": "ore_quartz"
+      },
+      "model": "faces"
+    },
+    "base:ore_reef_crystal": {
+      "faces": {
+        "all": "outcrop_reef_crystal"
+      },
+      "model": "faces"
+    },
+    "base:ore_reef_slag": {
+      "faces": {
+        "all": "outcrop_reef_slag"
       },
       "model": "faces"
     },
@@ -52862,6 +52892,13 @@
     "base:voyage_console_near": {
       "faces": {
         "all": "voyage_console_near"
+      },
+      "model": "faces",
+      "rig": "voyage_console"
+    },
+    "base:voyage_console_reef": {
+      "faces": {
+        "all": "voyage_console_reef"
       },
       "model": "faces",
       "rig": "voyage_console"

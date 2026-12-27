@@ -725,6 +725,7 @@ link	base:dining_table	3ff
 link	base:dirt	c0000000
 link	base:disenchant_basin	c0000000
 link	base:dispatch_cluster	c00003ff
+link	base:dispatch_controller	c00003ff
 link	base:dispatch_relay	c00003ff
 link	base:dispatch_signal_in	c00003ff
 link	base:dispatch_signal_out	c00003ff
@@ -796,6 +797,9 @@ link	base:electrolyzer_t2	3ff
 link	base:electrolyzer_t3	3ff
 link	base:electrolyzer_t4	3ff
 link	base:endgame_overview_screen	c00003ff
+link	base:energy_cluster_crystal	c0000000
+link	base:energy_cluster_slag	c0000000
+link	base:energy_cluster_tundra	c0000000
 link	base:energy_port_t1_w1	c00003ff
 link	base:energy_port_t1_w2	c00003ff
 link	base:energy_port_t1_w4	c00003ff
@@ -1130,6 +1134,7 @@ link	base:loom	3ff
 link	base:mailbox	3ff
 link	base:map_frame	3ff
 link	base:marble	c00003ff
+link	base:mask_writer_t5	3ff
 link	base:mass_tank_t0	c00003ff
 link	base:mass_tank_t1	c00003ff
 link	base:mass_tank_t2	c00003ff
@@ -1181,6 +1186,8 @@ link	base:ore_iridium	c0000000
 link	base:ore_iron	c0000000
 link	base:ore_nickel	c0000000
 link	base:ore_quartz	c0000000
+link	base:ore_reef_crystal	c0000000
+link	base:ore_reef_slag	c0000000
 link	base:ore_root_0	c0000000
 link	base:ore_root_1	c0000000
 link	base:ore_root_10	c0000000
@@ -1923,6 +1930,7 @@ link	base:voyage_cargo_console	c0000000
 link	base:voyage_console	c0000000
 link	base:voyage_console_deep	c0000000
 link	base:voyage_console_near	c0000000
+link	base:voyage_console_reef	c0000000
 link	base:voyage_drill	c0000000
 link	base:voyage_hull	c0000000
 link	base:voyage_mast	c0000000

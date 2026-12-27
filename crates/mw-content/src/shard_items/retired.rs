@@ -123,6 +123,44 @@ const TOOLING: &[&str] = &[
     "tool_shard",
 ];
 
+/// 外域内容里和现有物品重复、或要用的东西并不存在的条目（#4900）：矿石已有矿块方块和锭，
+/// 舱级由控制台决定，载具和探测另有做法。
+const OUTER: &[&str] = &[
+    "fuel_cell",
+    "medium_focus_a",
+    "medium_focus_b",
+    "medium_focus_c",
+    "reef_hopper",
+    "vehicle_hopper",
+    "ore_chunk_iridium",
+    "ore_chunk_coal",
+    "ore_chunk_nickel",
+    "ore_chunk_sulfur",
+    "ore_chunk_quartz",
+    "mat_titanium",
+    "mat_tungsten",
+    "mat_silver",
+    "capsule_t2",
+    "capsule_t3",
+    "capsule_t4",
+    "adapter_shield_t3",
+    "suit_headlamp",
+    "env_scanner",
+    "gas_canister",
+    "cargo_pod",
+    "fluid_canister",
+    "detector_t1",
+    "detector_t2",
+    "detector_t3",
+    "detector_handheld",
+    "vehicle_dolly",
+    "rover_part_chassis",
+    "rover_part_wheel",
+    "rover_part_cargo_box",
+    "vehicle_rover_t2",
+    "vehicle_rover_t3",
+];
+
 /// 蜂和基因线清掉的空壳：含矿作物只在温室里按品种种下，种子物品没有用处；母蜂、
 /// 草编蜂窝和不分地形的野蜂巢各有实物顶替；品系模板和性状读取器的功能在实验室终端页面里。
 const BIO: &[&str] = &[
@@ -226,6 +264,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
         OTHERS
             .iter()
             .chain(LOGISTICS)
+            .chain(OUTER)
             .chain(TOOLING)
             .chain(BIO)
             .chain(POWER)
@@ -244,6 +283,7 @@ pub(crate) fn is_retired_logistics(key: &str) -> bool {
 pub(super) fn is_retired(key: &str) -> bool {
     OTHERS.contains(&key)
         || LOGISTICS.contains(&key)
+        || OUTER.contains(&key)
         || TOOLING.contains(&key)
         || BIO.contains(&key)
         || POWER.contains(&key)
