@@ -2294,6 +2294,7 @@ ui.source.glassworks = 玻璃厂工序
 ui.source.datacenter = 数据中心工序
 ui.source.robot = 机器人厂工序
 ui.source.rocket = 火箭厂工序
+ui.source.contract = 合同台封箱
 ui.source.warp_gate = 跃迁门点火
 ui.source.discharge = 电池放空后得到
 ui.source.reactor = 反应堆里用过

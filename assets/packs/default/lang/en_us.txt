@@ -2294,6 +2294,7 @@ ui.source.glassworks = Glass plant process
 ui.source.datacenter = Data centre process
 ui.source.robot = Robot plant process
 ui.source.rocket = Rocket plant process
+ui.source.contract = Packed at a contract desk
 ui.source.warp_gate = Warp gate ignition
 ui.source.discharge = Left after discharging a cell
 ui.source.reactor = Spent in a reactor
