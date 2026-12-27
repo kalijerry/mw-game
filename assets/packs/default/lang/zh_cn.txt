@@ -2179,7 +2179,6 @@ ui.source.discharge = 电池放空后得到
 ui.source.reactor = 反应堆里用过
 ui.source.cooling_pool = 冷却池冷却后
 ui.source.orbit = 轨道勘测和采矿带回
-ui.source.rocket = 火箭厂工序
 ui.source.solar = 光伏厂工序
 ui.source.collector = 微粒收集器产出
 ui.source.catalyst = 催化熔炉产出
