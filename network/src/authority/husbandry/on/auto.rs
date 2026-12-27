@@ -6,9 +6,7 @@ use crate::authority::writers;
 use anyhow::Result;
 use mw_coord::Coord;
 use mw_mod_containers::{supply_put, supply_take, ContainersStage};
-use mw_mod_husbandry::host::{
-    COLLECTOR_BLOCK, FEEDER_BLOCK, FEED_MIX_ITEM, FEED_MIX_UNITS, FODDER_ITEM,
-};
+use mw_mod_husbandry::host::{COLLECTOR_BLOCK, FEEDER_BLOCK, FEED_MIX_ITEM, FODDER_ITEM};
 use mw_session::{Digest, OpId, PlayerId};
 use std::collections::BTreeMap;
 
@@ -75,13 +73,12 @@ impl AuthorityState {
             if !self.commit_pen_boxes(stage)? {
                 break;
             }
-            let units = if item == FEED_MIX_ITEM {
-                FEED_MIX_UNITS
-            } else {
-                1
-            };
             if let Some(pens) = self.dim.husbandry.as_mut() {
-                pens.host.stock_feed(trough, units);
+                if item == FEED_MIX_ITEM {
+                    pens.host.stock_mix(trough);
+                } else {
+                    pens.host.stock_feed(trough, 1);
+                }
             }
             break;
         }

@@ -59,7 +59,11 @@ pub const UNLOCKS: &[(&str, &[&str])] = &[
     ("base:research_harmony_wood", &["base:harmony_fertilizer"]),
     (
         "base:research_infusion_basic",
-        &["base:infusion_table_t1", "base:infusion_table_t2"],
+        &[
+            "base:infusion_table_t1",
+            "base:infusion_table_t2",
+            "base:infusion_table_t3",
+        ],
     ),
     (
         "base:research_lattice",

@@ -71,21 +71,21 @@
       "name": "光学件",
       "chain": "配料熔炼 → 退火 → 铣磨 → 抛光 → 镀膜 → 检面形",
       "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5209
     },
     {
       "name": "激光器",
       "chain": "气体、晶体、半导体三种增益介质 → 谐振腔 → 泵浦 → 调试",
       "quests": {"step": 5, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5209
     },
     {
       "name": "激光加工与测量",
       "chain": "光路布置 → 切割、焊接、打标 → 干涉测量",
       "quests": {"step": 6, "process": 8, "line": 6, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5209
     },
     {

@@ -26,6 +26,7 @@
    "tier": 3,
    "fields": {
     "supply": "storage_network",
+    "rate_per_s": 20,
     "automation": "robot_arm",
     "full_auto": true
    }
