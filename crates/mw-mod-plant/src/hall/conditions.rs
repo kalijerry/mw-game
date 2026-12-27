@@ -36,7 +36,11 @@ impl Hall {
                 outputs = group.nominal_outputs();
                 if let Some(first) = outputs.first_mut() {
                     let clean = self.crew.graded_at(percent);
-                    let limit = catalog.rinse_limits.get(&spec.model).copied().unwrap_or(100);
+                    let limit = catalog
+                        .rinse_limits
+                        .get(&spec.model)
+                        .copied()
+                        .unwrap_or(100);
                     let cleanliness = Reading {
                         scale: &CLEANLINESS,
                         value: u32::from(clean.min(limit)),
