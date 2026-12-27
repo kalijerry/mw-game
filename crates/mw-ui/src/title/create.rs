@@ -28,6 +28,7 @@ pub(super) struct CreatePage {
     pub(super) profile: WorldProfileKind,
     pub(super) creative: bool,
     pub(super) flat: bool,
+    pub(super) light: bool,
     pub(super) available: PackSelection,
     pub(super) packs: PackSelection,
     pub(super) size: (f32, f32),
@@ -44,6 +45,7 @@ impl CreatePage {
             profile: WorldProfileKind::Stable,
             creative: false,
             flat: false,
+            light: false,
             available: PackSelection::default(),
             packs: PackSelection::default(),
             size,
@@ -69,6 +71,7 @@ impl CreatePage {
         self.profile = WorldProfileKind::Stable;
         self.creative = false;
         self.flat = false;
+        self.light = false;
         self.packs = self.available;
         self.focus = None;
         self.scroll_px = 0.0;
@@ -127,14 +130,47 @@ impl CreatePage {
         }
     }
 
+    /// 版本和游戏模式并排占一行，版本在左。
+    fn choice_half(&self, right: bool) -> Rect {
+        let b = self.body_rect();
+        let w = ((b.w - 16.0) / 2.0).floor();
+        let x = b.x + if right { w + 8.0 } else { 0.0 };
+        Rect::new(x, b.y + 64.0 - self.scroll_px, w, 26.0)
+    }
+
+    pub(super) fn edition_segmented(&self) -> Rect {
+        self.choice_half(false)
+    }
+
+    /// 轻量版要靠工厂内容，本端没编进工厂时只能选完整版；选上时连同工厂一起打开。
+    fn click_edition_index(&mut self, idx: usize) {
+        let light = idx > 0;
+        if light == self.light {
+            return;
+        }
+        if light && !self.available.factory {
+            self.sounds.push(UiSound::Denied);
+            return;
+        }
+        self.light = light;
+        self.packs.factory |= light;
+        self.sounds.push(UiSound::Tab);
+    }
+
+    /// 开关一个玩法包；关掉工厂时版本退回完整版。
+    fn toggle_pack(&mut self, index: usize) {
+        self.packs.toggle(index);
+        self.light &= self.packs.factory;
+        self.sounds.push(UiSound::Toggle(self.packs.get(index)));
+    }
+
     pub(super) fn field(&self) -> Rect {
         let b = self.body_rect();
         Rect::new(b.x, b.y + 16.0 - self.scroll_px, b.w - 8.0, 26.0)
     }
 
     pub(super) fn mode_segmented(&self) -> Rect {
-        let b = self.body_rect();
-        Rect::new(b.x, b.y + 64.0 - self.scroll_px, b.w - 8.0, 26.0)
+        self.choice_half(true)
     }
 
     pub(super) fn profile_segmented(&self) -> Rect {
@@ -191,6 +227,7 @@ impl CreatePage {
             creative: self.creative,
             flat: self.flat && self.can_pick_terrain(),
             packs: self.packs,
+            light: self.light,
         }]
     }
 

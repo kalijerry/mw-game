@@ -47,6 +47,7 @@ fn the_title_offers_every_entry_and_reports_choices() {
             creative: false,
             flat: false,
             packs: PackSelection::default(),
+            light: false,
         }]
     );
 }
@@ -92,6 +93,7 @@ fn the_create_page_hands_over_the_typed_seed() {
             creative: false,
             flat: false,
             packs: PackSelection::default(),
+            light: false,
         }]
     );
 }
@@ -112,6 +114,7 @@ fn escape_leaves_the_create_page_and_clears_the_input() {
             creative: false,
             flat: false,
             packs: PackSelection::default(),
+            light: false,
         }],
         "再次打开时上次输入已清空"
     );
@@ -147,6 +150,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
             creative: false,
             flat: false,
             packs: PackSelection::default(),
+            light: false,
         }]
     );
     t.event(&UiEvent::Key(Key::Escape));
@@ -159,6 +163,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
             creative: false,
             flat: false,
             packs: PackSelection::default(),
+            light: false,
         }]
     );
 }
@@ -190,6 +195,7 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
             creative: false,
             flat: false,
             packs: PackSelection::sandbox_only(),
+            light: false,
         }]
     );
 
@@ -203,6 +209,7 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
             creative: false,
             flat: false,
             packs: PackSelection::default(),
+            light: false,
         }]
     );
 }
@@ -228,6 +235,7 @@ fn sandbox_host_has_no_pack_controls_or_hidden_focus_stops() {
             creative: false,
             flat: false,
             packs: PackSelection::sandbox_only(),
+            light: false,
         }]
     );
 }
