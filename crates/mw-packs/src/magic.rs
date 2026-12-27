@@ -34,6 +34,10 @@ impl PackContent for Magic {
             r#"{"items":[]}"#,
             include_str!("../data/magic_decor_recipes.json"),
         )?;
+        catalog.append(
+            r#"{"items":[]}"#,
+            include_str!("../data/magic_gear_recipes.json"),
+        )?;
         let rows = mw_content::shard_items::late_magic_recipes(|key| catalog.has_item(key));
         catalog.append(r#"{"items":[]}"#, &rows)
     }

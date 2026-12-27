@@ -81,6 +81,8 @@ given! {
     "raw_fish" Interact "fishing";
     "herb_extract" Plant "still";
     "resonance_crystal" Interact "infusion"; "harmony_alloy_ingot" Interact "infusion";
+    "infused_steel_ingot" Interact "infusion"; "decay_steel_ingot" Interact "infusion";
+    "work_hood_t1" Interact "sewing";
     "sulfur" Plant "copperworks";
     "plate_plastic" Plant "refinery";
     "cement" Plant "cement";
@@ -99,5 +101,5 @@ given! {
     "vehicle_drone_used" Plant "orbit";
     "propellant_can" Plant "rocket"; "rocket_sounding" Plant "rocket";
     "pv_cell_fine" Plant "solar";
-    "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst";
+    "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst"; "star_forge_ash" Plant "star_forge";
 }

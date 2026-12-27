@@ -33,14 +33,14 @@
     {
       "name": "电路板与贴片",
       "chain": "覆铜板 → 钻孔 → 电镀 → 蚀刻 → 阻焊 → 贴片 → 回流焊",
-      "quests": {"step": 12, "process": 16, "line": 16, "plant": 4},
+      "quests": {"step": 13, "process": 18, "line": 18, "plant": 4},
       "state": "部分",
       "issue": 4878
     },
     {
       "name": "洁净车间与超纯水",
       "chain": "软化 → 反渗透 → 离子交换 → 超纯水；新风 → 过滤 → 洁净度分级",
-      "quests": {"step": 8, "process": 10, "line": 12, "plant": 3},
+      "quests": {"step": 9, "process": 11, "line": 14, "plant": 3},
       "state": "部分",
       "issue": 4878
     },
@@ -54,7 +54,7 @@
     {
       "name": "裂变与核燃料",
       "chain": "铀矿 → 黄饼 → 转化 → 富集 → 芯块 → 燃料棒 → 后处理",
-      "quests": {"step": 10, "process": 14, "line": 16, "plant": 5},
+      "quests": {"step": 11, "process": 16, "line": 19, "plant": 5},
       "state": "部分",
       "issue": 4807
     },

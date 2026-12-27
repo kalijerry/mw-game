@@ -1870,6 +1870,195 @@
      "count": 8
     }
    ]
+  },
+  {
+   "id": "light:k_hub",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "灶台装炊具",
+    "en": "Fit out the stove"
+   },
+   "desc": {
+    "zh": "刀板和陶锅存进灶台，灶台上就能按页面做菜。",
+    "en": "Store a board and a clay pot in the stove, then cook from its page."
+   },
+   "requires": [
+    "light:k_pot"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "stove_hub",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_board",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_clay_pot",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    0,
+    15
+   ]
+  },
+  {
+   "id": "light:k_hub_full",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "全套炊具",
+    "en": "Every utensil"
+   },
+   "desc": {
+    "zh": "锅、烤炉、蒸笼、榨汁器、发酵坛和冰盒备齐，灶台能换着做各类菜。",
+    "en": "With the whole set the stove can switch between every kind of dish."
+   },
+   "requires": [
+    "light:k_hub"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cookware_pan",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_earth_oven",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_steamer",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_juicer",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_ferment_jar",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cookware_icebox",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    1,
+    15
+   ]
+  },
+  {
+   "id": "light:k_prep_cream",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "备半成品",
+    "en": "Prepare ingredients"
+   },
+   "desc": {
+    "zh": "榨汁器把奶分出奶油，发酵坛把浆果做成醋，先备好再下锅。",
+    "en": "Press milk into cream and ferment berries into vinegar ahead of cooking."
+   },
+   "requires": [
+    "light:k_hub",
+    "light:k_juicer",
+    "light:k_jar"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cream",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "vinegar",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "pos": [
+    2,
+    15
+   ]
+  },
+  {
+   "id": "light:k_voyage",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "带着热菜远行",
+    "en": "Pack for the far side"
+   },
+   "desc": {
+    "zh": "做好十六份炖菜带去外域，路上靠菜的增益撑得更久。",
+    "en": "Cook sixteen stews and take them to the far side for their lasting buffs."
+   },
+   "requires": [
+    "light:k_stew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_stew_potato_meat",
+      "dish_stew_carrot_meat",
+      "dish_stew_bean_meat",
+      "dish_stew_pumpkin_egg",
+      "dish_stew_tomato_egg",
+      "dish_stew_cabbage_meat"
+     ],
+     "count": 16
+    },
+    {
+     "type": "visit",
+     "dimension": "base:far"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 32
+    }
+   ],
+   "optional": true,
+   "pos": [
+    3,
+    15
+   ]
   }
  ]
 }

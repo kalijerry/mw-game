@@ -33,6 +33,7 @@ mod gear_codec;
 mod generator;
 mod generator_kind;
 mod generator_view;
+mod infusion_gear;
 mod infusion_industry;
 mod intent;
 mod lattice;
