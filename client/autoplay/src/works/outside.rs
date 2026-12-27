@@ -81,6 +81,10 @@ impl Bot {
             self.place_firmly(item, hall.at(cell))?;
         }
         for &(cell, item) in spec.parts {
+            // 厂房能量口是五档。
+            if item == "creative_source" {
+                self.set_source_tier(hall.at(cell), 5)?;
+            }
             if item == "generator" {
                 self.fuel_up(hall.at(cell))?;
             }

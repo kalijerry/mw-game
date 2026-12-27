@@ -1,7 +1,5 @@
 //! 催化熔炉出星熔合金：搭小型结构，接电，酿催化液送进去，投料，取锭。
 //!
-//! 目前走到投料为止：结构和供水都通了，酿造器报“电压等级不符”，出不了锭。
-//!
 //! 结构照 `mw-structure` 的小型催化熔炉蓝图；格子相对控制器脚下那根电缆。
 //! 设备和料走成品开局直接发，报告里写明。
 
@@ -109,6 +107,11 @@ impl Bot {
             self.give(item, 3)?;
             // 摆完一件就退到南边空地，免得爬到结构上下不来。
             self.place_firmly(item, origin.offset(cell))?;
+            // 电源趁还没被结构挡住就调档：西头那台带酿造器（五档），东头那台带熔炉（七档）。
+            if item == "creative_source" {
+                let tier = if cell[0] < 0 { 5 } else { 7 };
+                self.set_source_tier(origin.offset(cell), tier)?;
+            }
             self.stand_at(origin.offset([cell[0], 0, STANDOFF]))?;
         }
         for &(cell, item) in PARTS {

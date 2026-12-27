@@ -4,6 +4,7 @@ use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
 use crate::endgame::{PARTICLE_COLLECTOR, STELLAR_PARTICLE};
 use crate::know::{How, Way};
+use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
 /// 出一份微粒要的游戏时间，秒。和收集器的规则一致。
@@ -24,6 +25,11 @@ impl Bot {
     pub(crate) fn gather_particles(&mut self, lots: u32, depth: u32) -> Result<(), Stuck> {
         let at = self.powered(PARTICLE_COLLECTOR, depth)?;
         self.ensure_rig_modules(PARTICLE_COLLECTOR, at, depth)?;
+        self.await_particles(at, lots)
+    }
+
+    /// 在通着电的收集器旁等够 `lots` 份，取回背包。
+    pub(crate) fn await_particles(&mut self, at: BlockPos, lots: u32) -> Result<(), Stuck> {
         let was = std::mem::replace(&mut self.diary.doing, Doing::Wait);
         // 多给一倍时间：电网不够时产得慢。
         let limit = SECS as f32 * lots as f32 * 2.0;

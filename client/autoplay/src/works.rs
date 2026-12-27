@@ -9,6 +9,8 @@ use mw_play::{HallPrint, HALL_PRINTS};
 use mw_world::BlockPos;
 mod forge;
 mod outside;
+mod particle;
+mod report;
 mod supply;
 mod survey;
 
@@ -16,6 +18,8 @@ mod survey;
 const RAISE_LIMIT: f32 = 2400.0;
 /// 这么久一格没动就当开工被拒。
 const STALL_LIMIT: f32 = 120.0;
+
+pub use report::{to_json, Outcome};
 
 /// 建起来的一座厂房。
 pub struct Hall {
@@ -82,5 +86,16 @@ impl Bot {
             }
         }
         Ok(hall)
+    }
+}
+
+impl Bot {
+    /// 把创造电源从默认的四档调到 `tier` 档：和玩家右键一样，一下升一档。
+    pub(super) fn set_source_tier(&mut self, at: BlockPos, tier: u8) -> Result<(), Stuck> {
+        self.face(at)?;
+        for _ in 4..tier {
+            self.use_block(at)?;
+        }
+        Ok(())
     }
 }

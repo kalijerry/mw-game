@@ -46,8 +46,8 @@ fn main() -> Result<(), String> {
         let item = opts.plan.as_deref().unwrap();
         return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item));
     }
-    if let Some(print) = &opts.works {
-        return with_temp_dir(opts.seed, 0, |d| run_works(d, &opts, print));
+    if let Some(names) = &opts.works {
+        return run_works(&opts, names);
     }
     if let Some(seeds) = &opts.seeds {
         if opts.save.is_some() {
@@ -69,38 +69,34 @@ fn run_plan(dir: &Path, seed: i64, item: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn run_works(dir: &Path, opts: &Opts, print: &str) -> Result<(), String> {
+/// 建厂跑法：逗号分开的几项，每项开一个超平坦世界。
+fn run_works(opts: &Opts, names: &str) -> Result<(), String> {
     let cfg = StreamConfig {
         radius_h: 5,
         radius_v: 3,
         ..StreamConfig::default()
     };
-    // 建厂先不管地形：超平坦世界。
-    let mut spec = mw_local_host::NewWorldSpec::new(opts.seed);
-    spec.preset = "flat".into();
-    mw_local_host::create(dir, &spec)?;
-    let mut bot = Bot::spawn(dir, opts.seed, cfg)?;
-    bot.diary.loud = opts.loud;
-    bot.set_rate(opts.rate);
-    let clock = Instant::now();
-    if print == "catalyst_forge" {
-        let made = bot.run_forge(opts.seed)?;
-        eprintln!("{print} 出锭 {made} 件");
-        return Ok(());
+    let mut done = Vec::new();
+    for (i, name) in names.split(',').enumerate() {
+        done.push(with_temp_dir(opts.seed, i as u32, |dir| {
+            // 建厂先不管地形：超平坦世界。
+            let mut spec = mw_local_host::NewWorldSpec::new(opts.seed);
+            spec.preset = "flat".into();
+            mw_local_host::create(dir, &spec)?;
+            let mut bot = Bot::spawn(dir, opts.seed, cfg.clone())?;
+            bot.diary.loud = opts.loud;
+            bot.set_rate(opts.rate);
+            bot.run_work(name, opts.seed)
+        })?);
     }
-    let hall = bot.raise_hall(print, opts.seed)?;
-    eprintln!(
-        "{print} 建成：游戏 {}，真实 {:.0} 秒",
-        mw_autoplay::diary::clock(bot.diary.all.total()),
-        clock.elapsed().as_secs_f64()
-    );
-    let made = bot.run_hall(&hall)?;
-    eprintln!(
-        "{print} 投产：拿到 {made} 件，游戏 {}，真实 {:.0} 秒",
-        mw_autoplay::diary::clock(bot.diary.all.total()),
-        clock.elapsed().as_secs_f64()
-    );
-    Ok(())
+    if let Some(path) = &opts.json_out {
+        let json = mw_autoplay::works::to_json(opts.seed, &done);
+        std::fs::write(path, json).map_err(|e| format!("{}：{e}", path.display()))?;
+    }
+    match done.iter().find_map(|o| o.stuck.clone()) {
+        Some(why) => Err(why),
+        None => Ok(()),
+    }
 }
 
 fn run_attempt(
