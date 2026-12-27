@@ -970,6 +970,7 @@ link	base:gas_scrubber	3ff
 link	base:gearbox	3ff
 link	base:gene_bank_t2	c00003ff
 link	base:generator	3ff
+link	base:generator_rare_earth_t3	c00003ff
 link	base:generator_t2	3ff
 link	base:geothermal_vent	c00003ff
 link	base:geothermal_well_t1	c00003ff
@@ -1039,6 +1040,7 @@ link	base:hot_medium_cooler	3ff
 link	base:hot_medium_generator	c00003ff
 link	base:hot_steel	c00003ff
 link	base:hot_stove	3ff
+link	base:hp_boiler	3ff
 link	base:ice	80000000
 link	base:identify_bench	3ff
 link	base:incinerator_large_controller_t3	c00003ff
@@ -1088,7 +1090,6 @@ link	base:lathe_t2	3ff
 link	base:lathe_t3	3ff
 link	base:lathe_t4	3ff
 link	base:lathe_t5	3ff
-link	base:lathe_wand	3ff
 link	base:lattice_cell	c00003ff
 link	base:lattice_core	c00003ff
 link	base:launch_desk_t6	3ff
@@ -1157,7 +1158,6 @@ link	base:melter_t2	3ff
 link	base:melter_t3	3ff
 link	base:melter_t4	3ff
 link	base:melter_t5	3ff
-link	base:merge_table	3ff
 link	base:metal_block	c00003ff
 link	base:mill_coiler	3ff
 link	base:mill_cooling	3ff
@@ -1419,6 +1419,7 @@ link	base:recycler_t3	3ff
 link	base:recycler_t4	3ff
 link	base:recycler_t5	3ff
 link	base:red_sand	c0000000
+link	base:reducing_station	3ff
 link	base:reef_bridge_plank	c0000000
 link	base:reef_crystal_rock	c0000000
 link	base:reef_slag_rock	c0000000
@@ -1692,6 +1693,7 @@ link	base:star_fuel_depot	c00003ff
 link	base:star_fuel_synthesizer	3ff
 link	base:stasis_crate	c00003ff
 link	base:status_lamp	3ff
+link	base:steam_dryer	3ff
 link	base:steam_engine_t0	3ff
 link	base:steam_engine_t1	3ff
 link	base:steam_engine_t2	3ff
@@ -1994,6 +1996,7 @@ link	base:water_pump_t2	c00003ff
 link	base:water_pump_t3	c00003ff
 link	base:water_pump_t4	c00003ff
 link	base:water_settler_t4	3ff
+link	base:water_softener	3ff
 link	base:waterwheel_t0	3ff
 link	base:waterwheel_t1	3ff
 link	base:weather_sensor	c00003ff
