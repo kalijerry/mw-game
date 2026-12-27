@@ -47,6 +47,7 @@ mod refine_items;
 mod refinery_recipes;
 mod replaced;
 mod report;
+mod research_recipes;
 mod retired;
 mod set_recipes;
 mod shell_era;
@@ -90,6 +91,7 @@ pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
+pub use research_recipes::research_recipe_ids;
 pub use retired::retired_keys;
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
@@ -273,7 +275,8 @@ pub fn append_shard_items(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
     )?;
-    replaced::apply(catalog, &all_known).map(|()| report)
+    replaced::apply(catalog, &all_known)?;
+    research_recipes::append(catalog, &all_known).map(|()| report)
 }
 
 /// 把一组配方接在后面，返回这组有几条。

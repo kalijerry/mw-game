@@ -6,6 +6,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod adopt;
 mod codec;
 mod commands;
 mod model;

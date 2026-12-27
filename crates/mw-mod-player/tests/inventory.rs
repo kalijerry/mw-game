@@ -5,6 +5,7 @@ use common::*;
 use mw_items::transfer::{click_left, click_right, collect_to_cursor, drag, quick_move_within};
 use mw_items::{player::HOTBAR, PlayerInv};
 use mw_mod_player::{InvKind, Mode, Op, PlayerCore};
+use mw_runtime::ResKey;
 
 fn seeded() -> (mw_mod_player::PlayersState, PlayerInv) {
     let mut st = state_with(&[]);
@@ -217,4 +218,27 @@ fn armor_slots_section_quick_move_and_damage_op_work() {
     run(&mut st, &intent(7, inv(InvKind::QuickMove, 0, 0, 0))).unwrap();
     run(&mut st, &intent(7, Op::DamageArmor { raw_damage: 20 })).unwrap();
     assert_eq!(st.core(7).unwrap().survival.armor.get(0), None);
+}
+
+#[test]
+fn taking_uses_the_held_stack_first() {
+    let (mut st, _) = seeded();
+    let take = |count| Op::Take {
+        key: ResKey::plain("log".to_string()),
+        count,
+    };
+    let at = |st: &mw_mod_player::PlayersState, i: usize| {
+        st.core(7)
+            .unwrap()
+            .survival
+            .inv
+            .get(i)
+            .map_or(0, |s| s.count)
+    };
+    // 手上是第 0 格的 60 个，后面第 1 格还有 10 个同种。
+    run(&mut st, &intent(7, take(1))).unwrap();
+    assert_eq!((at(&st, 0), at(&st, 1)), (59, 10));
+    // 手上不够的部分再从别处扣。
+    run(&mut st, &intent(7, take(62))).unwrap();
+    assert_eq!((at(&st, 0), at(&st, 1)), (0, 7));
 }

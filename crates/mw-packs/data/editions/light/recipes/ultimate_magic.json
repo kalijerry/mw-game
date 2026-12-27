@@ -1,0 +1,3 @@
+{"add": [
+  {"id": "light_omni_core_magic", "station": "assembler", "inputs": [{"item": "harmony_alloy_ingot", "count": 4}, {"item": "resonance_crystal", "count": 8}, {"item": "life_altar_rune_speed", "count": 4}, {"item": "ore_cluster_iron", "count": 32}, {"item": "herb_extract", "count": 8}], "time_ms": 20000, "energy": 240, "output": {"item": "omni_core_magic"}}
+]}
