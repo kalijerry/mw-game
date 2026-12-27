@@ -864,8 +864,6 @@ link	base:drawer_hub	c00003ff
 link	base:drawer_hub_relay	c00003ff
 link	base:drawer_slim_2	c00003ff
 link	base:drawer_slim_4	c00003ff
-link	base:drill_g1	c00003ff
-link	base:drill_g2	c00003ff
 link	base:drill_power	3ff
 link	base:drill_shaker	3ff
 link	base:drive_shaft	3ff
@@ -1132,8 +1130,6 @@ link	base:grid_meter	c00003ff
 link	base:grid_switch	c00003ff
 link	base:grind_cyclone	3ff
 link	base:grind_feeder	3ff
-link	base:grinder_g1	c00003ff
-link	base:grinder_g2	c00003ff
 link	base:grindstone	c00003ff
 link	base:grow_lamp	3ff
 link	base:growth_vat_t5	c00003ff
@@ -1298,8 +1294,6 @@ link	base:metal_block	c00003ff
 link	base:mill_coiler	3ff
 link	base:mill_cooling	3ff
 link	base:mill_furnace	3ff
-link	base:mill_g1	c00003ff
-link	base:mill_g2	c00003ff
 link	base:mill_stand	3ff
 link	base:mirror_crystal	3ff
 link	base:mirror_diode	3ff
