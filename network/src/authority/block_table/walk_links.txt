@@ -1992,7 +1992,9 @@ link	base:works_blast_furnace	3ff
 link	base:works_casting_house	3ff
 link	base:works_coke_oven	3ff
 link	base:works_converter	3ff
+link	base:works_desk	c00003ff
 link	base:works_dust_catcher	3ff
+link	base:works_gate	c00003ff
 link	base:works_hot_stove	3ff
 link	base:works_ladle_furnace	3ff
 link	base:works_skip_hoist	3ff

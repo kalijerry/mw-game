@@ -129,8 +129,9 @@ impl Yard {
             for (i, &at) in self.fills.iter().enumerate() {
                 let fluid = ["oxygen", "water"][i % 2];
                 let id = self.host.state.industry.shop.fluid_id(fluid).unwrap();
-                (self.host.state.industry)
-                    .with_machine(at, |m| m.tanks_in[0].write().unwrap().fill(id, 1_000).ok());
+                (self.host.state.industry).with_machine(at, |tank| {
+                    tank.tanks_in[0].write().unwrap().fill(id, 1_000).ok()
+                });
             }
             for _ in 0..1_000 / TICK {
                 self.now += TICK;
