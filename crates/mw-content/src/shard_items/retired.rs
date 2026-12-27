@@ -4,6 +4,9 @@
 //! （项目主人 2026-12-24 同意删除重复项，物流件按 #4868 删）。
 //! 分片数据和作物代号（`base:crop_*`）照旧给规则库读。
 
+mod covers;
+pub(crate) use covers::LEGACY;
+
 /// 作物条目：玩家拿到和种下的是种子与收获物。
 const CROPS: &[&str] = &[
     "wheat",
@@ -55,40 +58,6 @@ const OTHERS: &[&str] = &["tool_wrench", "tool_sword", "tool_sickle", "blueprint
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
 /// 单品库升级件（单品库没有方块）、只放大数字的箱罐升级件，和没有去处的半成品。
 const LOGISTICS: &[&str] = &[
-    // 未接线的挂线与长途设备、重复管饰和工具。保留分片供规则库读取。
-    "tool_carry_hook",
-    "conduit_cover",
-    "pipe_plug",
-    "tool_config_copy",
-    "dispatch_tap",
-    "part_program_chip",
-    "locator_chip",
-    "tool_locator",
-    "tool_probe",
-    "cover_fluid_meter",
-    "cover_valve",
-    "part_pickup_mouth",
-    "facade_plate",
-    "pipe_color_band",
-    "pipe_sight",
-    "frame_bench",
-    "cover_bench",
-    "conduit_fluid_press",
-    "conduit_panel",
-    "pipe_direct",
-    "pipe_extractor_filtered",
-    "pipe_sink",
-    "dispatch_signal_in",
-    "dispatch_signal_out",
-    "dispatch_relay",
-    "dispatch_cluster",
-    "longhaul_port_item",
-    "longhaul_port_fluid",
-    "longhaul_pipe_item",
-    "longhaul_pipe_fluid",
-    "pipe_pickup",
-    "cosmetic_frame",
-    "status_lamp",
     "route_ledger",
     "overflow_void_kit",
     "filter_card_tag",
@@ -260,6 +229,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
         OTHERS
             .iter()
             .chain(LOGISTICS)
+            .chain(LEGACY)
             .chain(TOOLING)
             .chain(BIO)
             .chain(POWER)
@@ -278,6 +248,7 @@ pub(crate) fn is_retired_logistics(key: &str) -> bool {
 pub(super) fn is_retired(key: &str) -> bool {
     OTHERS.contains(&key)
         || LOGISTICS.contains(&key)
+        || LEGACY.contains(&key)
         || TOOLING.contains(&key)
         || BIO.contains(&key)
         || POWER.contains(&key)

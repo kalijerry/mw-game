@@ -96,3 +96,16 @@ fn every_live_cover_can_be_built_from_world_materials() {
         assert!(have.contains(key), "无法制作 {key}");
     }
 }
+
+#[test]
+fn legacy_fittings_keep_world_blocks_without_placement_items() {
+    use mw_world::{BlockRegistry, Registry};
+
+    let (items, _) = mw_content::default_items().unwrap();
+    let mut reg = Registry::new();
+    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+    for key in ["dispatch_relay", "longhaul_pipe_item", "cosmetic_frame"] {
+        assert!(reg.lookup(&format!("base:{key}")).is_some());
+        assert!(items.id(key).is_none());
+    }
+}
