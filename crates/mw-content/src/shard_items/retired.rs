@@ -203,8 +203,8 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
 
 /// 主表里的停用名单；新停用的键写 `data/topics/` 的主题文件。
 const TABLES: &[&[&str]] = &[
-    OTHERS, LOGISTICS, OUTER, TOOLING, BIO, POWER, ENDGAME, BIOME, FARM, DUPLICATES, UNBUILT, MAGIC,
-    BREEDING,
+    OTHERS, LOGISTICS, OUTER, TOOLING, BIO, POWER, ENDGAME, BIOME, FARM, DUPLICATES, UNBUILT,
+    MAGIC, BREEDING,
 ];
 
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
