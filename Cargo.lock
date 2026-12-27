@@ -1771,6 +1771,7 @@ dependencies = [
  "mw-power",
  "mw-runtime",
  "mw-world",
+ "mw-yield",
 ]
 
 [[package]]
@@ -2070,6 +2071,7 @@ version = "0.2.0"
 dependencies = [
  "mw-enclosure",
  "mw-world",
+ "mw-yield",
 ]
 
 [[package]]
@@ -2638,6 +2640,10 @@ dependencies = [
  "mw-fluidfield",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-yield"
+version = "0.2.0"
 
 [[package]]
 name = "mw-zone"

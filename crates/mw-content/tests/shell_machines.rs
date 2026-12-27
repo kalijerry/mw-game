@@ -151,6 +151,7 @@ fn recipe_split_follows_machine_families() {
         "recycler_t2",
         "mixer_t2",
         "centrifuge_t1",
+        "sim_pod_t4",
         "sawmill_t1",
         "drying_rack",
         "spinner",

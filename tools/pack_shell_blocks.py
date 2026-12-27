@@ -54,9 +54,6 @@ def table(source, name):
 DRILL_KEYS = ("bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3",
               "bulk_furnace_t1", "bulk_furnace_t2", "bulk_furnace_t3")
 WARP_KEYS = ("warp_gate_core", "gravity_press", "gravity_anchor", "gravity_anchor_t2", "field_buffer")
-# `ENDGAME` in `mw_content::shard_items::retired`: shard entries that are no longer registered.
-RETIRED = {"vault_panel", "vault_flow_gate", "vault_charge_dock",
-           "dense_overflow_tap", "dense_progress_board", "dense_core_shelf"}
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 
@@ -64,11 +61,12 @@ def extra_blocks():
     """Placeholder cubes of the endgame and magic tables (registration order: endgame, then magic)."""
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
     out = {}
+    gone = retired("ENDGAME")
     for name, tex in (("ENDGAME_GROUPS", "cooling_rack"), ("MAGIC_GROUPS", "assembler")):
         for group in table(source, name):
             shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
             for e in shard["entries"]:
-                if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE | RETIRED:
+                if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE | gone:
                     out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
                         "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
     for key in (*DRILL_KEYS, *WARP_KEYS, *whole_machines()):  # not in the shards
@@ -102,6 +100,13 @@ def worldext_blocks():
     return out
 
 
+def retired(name):
+    """Keys of one table in `retired.rs`; their blocks are no longer registered."""
+    source = (CONTENT / "src/shard_items/retired.rs").read_text(encoding="utf-8")
+    block = source.split(f"const {name}: &[&str] = &[", 1)[1].split("];", 1)[0]
+    return {line.strip().strip('",') for line in block.splitlines() if line.strip().startswith('"')}
+
+
 def shell_blocks():
     """Keys (without the base: prefix) in registration order, mapped to their entry."""
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
@@ -119,6 +124,8 @@ def shell_blocks():
             if not placeable or "placement" in e.get("fields", {}):
                 continue
             key = e["id"].split(":", 1)[1]
+            if key in retired("LOGISTICS"):
+                continue
             if key in PACK_OWNED:  # registered by the husbandry pack, never a shard block here
                 continue
             part = plant_look(key)  # parts of the large plants get a role look of their own

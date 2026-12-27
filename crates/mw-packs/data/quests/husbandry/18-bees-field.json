@@ -1,0 +1,585 @@
+{
+ "chapters": [
+  {
+   "id": "husbandry:field",
+   "title": {
+    "zh": "野外建档",
+    "en": "Field archives"
+   },
+   "group": {
+    "zh": "蜜蜂与基因",
+    "en": "Bees and genes"
+   },
+   "icon": "tool_sampling_needle",
+   "order": 45
+  }
+ ],
+ "quests": [
+  {
+   "id": "husbandry:field_locator",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "蜂巢定位器",
+    "en": "Hive locator"
+   },
+   "desc": {
+    "zh": "对空右键报出已载入区域里每种野蜂巢最近一处。开局缺亲本时比瞎逛快。",
+    "en": "Use it in the open to get the nearest hive of each kind in loaded terrain."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "tool_hive_locator",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "husbandry:field_needle",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "采样针",
+    "en": "Sampling needle"
+   },
+   "desc": {
+    "zh": "拿着它按攻击键：不伤目标，针用掉一根，换一份类群档案。想养掉落物不用再反复猎杀。",
+    "en": "Attack with it: no damage, one needle spent, one archive gained."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "tool_sampling_needle",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "husbandry:field_pod",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "模拟舱",
+    "en": "Sim pod"
+   },
+   "desc": {
+    "zh": "档案放进去加培养基，按周期出料，档案不消耗。舱多少决定产量。",
+    "en": "Archive plus culture medium makes drops each cycle; the archive stays."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "sim_pod_t4",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "sim_pod_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:field_needle"
+   ]
+  },
+  {
+   "id": "husbandry:field_archive_bird",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "禽类档案",
+    "en": "Bird archive"
+   },
+   "desc": {
+    "zh": "地面的鸟都算这一类，培植出羽毛。",
+    "en": "Ground birds; grows feathers."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "archive_bird",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "husbandry:field_needle"
+   ]
+  },
+  {
+   "id": "husbandry:field_grow_feather",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "禽类培植",
+    "en": "Bird culture"
+   },
+   "desc": {
+    "zh": "把禽类档案放进模拟舱，攒一批产物。档案留在舱里可以一直用。",
+    "en": "Keep the archive in a pod and collect a batch."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "feather",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tool_sampling_needle",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "husbandry:field_pod",
+    "husbandry:field_archive_bird"
+   ]
+  },
+  {
+   "id": "husbandry:field_archive_hoofed",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "蹄类档案",
+    "en": "Hoofed archive"
+   },
+   "desc": {
+    "zh": "牛羊鹿都行，培植出兽皮。",
+    "en": "Cattle, sheep or deer; grows hide."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "archive_hoofed",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "husbandry:field_needle"
+   ]
+  },
+  {
+   "id": "husbandry:field_grow_hide",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "蹄类培植",
+    "en": "Hoofed culture"
+   },
+   "desc": {
+    "zh": "把蹄类档案放进模拟舱，攒一批产物。档案留在舱里可以一直用。",
+    "en": "Keep the archive in a pod and collect a batch."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "hide",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tool_sampling_needle",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "husbandry:field_pod",
+    "husbandry:field_archive_hoofed"
+   ]
+  },
+  {
+   "id": "husbandry:field_archive_predator",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "猛兽档案",
+    "en": "Predator archive"
+   },
+   "desc": {
+    "zh": "猛兽少见又咬人，取一次样以后骨头就有稳定来源。",
+    "en": "Predators are rare and bite; one sample secures bone."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "archive_predator",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "husbandry:field_needle"
+   ]
+  },
+  {
+   "id": "husbandry:field_grow_bone",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "猛兽培植",
+    "en": "Predator culture"
+   },
+   "desc": {
+    "zh": "把猛兽档案放进模拟舱，攒一批产物。档案留在舱里可以一直用。",
+    "en": "Keep the archive in a pod and collect a batch."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "bone",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:field_pod",
+    "husbandry:field_archive_predator"
+   ]
+  },
+  {
+   "id": "husbandry:field_archive_shore",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "滨水档案",
+    "en": "Shore archive"
+   },
+   "desc": {
+    "zh": "水边的小动物，培植出鱼。",
+    "en": "Shore creatures; grows fish."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "archive_shore",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "requires": [
+    "husbandry:field_needle"
+   ]
+  },
+  {
+   "id": "husbandry:field_grow_fish_raw",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "滨水培植",
+    "en": "Shore culture"
+   },
+   "desc": {
+    "zh": "把滨水档案放进模拟舱，攒一批产物。档案留在舱里可以一直用。",
+    "en": "Keep the archive in a pod and collect a batch."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fish_raw",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "requires": [
+    "husbandry:field_pod",
+    "husbandry:field_archive_shore"
+   ]
+  },
+  {
+   "id": "husbandry:field_archive_beast",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "小兽档案",
+    "en": "Small beast archive"
+   },
+   "desc": {
+    "zh": "小兽好抓，培植出肉。",
+    "en": "Small beasts are easy; grows meat."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "archive_beast",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ],
+   "requires": [
+    "husbandry:field_needle"
+   ]
+  },
+  {
+   "id": "husbandry:field_grow_raw_meat",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "小兽培植",
+    "en": "Small beast culture"
+   },
+   "desc": {
+    "zh": "把小兽档案放进模拟舱，攒一批产物。档案留在舱里可以一直用。",
+    "en": "Keep the archive in a pod and collect a batch."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "raw_meat",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "requires": [
+    "husbandry:field_pod",
+    "husbandry:field_archive_beast"
+   ]
+  },
+  {
+   "id": "husbandry:field_creature_archive",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "游荡怪档案",
+    "en": "Walker archive"
+   },
+   "desc": {
+    "zh": "夜里对敌怪下针要顶着挨打。培植出骨片。",
+    "en": "Needle a hostile at night while it hits back. Grows bone shards."
+   },
+   "pos": [
+    1,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "creature_archive",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "requires": [
+    "husbandry:field_needle"
+   ]
+  },
+  {
+   "id": "husbandry:field_grow_bone_shard",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "游荡怪培植",
+    "en": "Walker culture"
+   },
+   "desc": {
+    "zh": "把游荡怪档案放进模拟舱，攒一批产物。档案留在舱里可以一直用。",
+    "en": "Keep the archive in a pod and collect a batch."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "bone_shard",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "requires": [
+    "husbandry:field_pod",
+    "husbandry:field_creature_archive"
+   ]
+  },
+  {
+   "id": "husbandry:field_bone_meal",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "骨片磨粉",
+    "en": "Ground shards"
+   },
+   "desc": {
+    "zh": "两片骨片出三份骨粉，菌种配方吃得多。",
+    "en": "Two shards make three bone meal, which strain recipes eat."
+   },
+   "pos": [
+    3,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "bone_meal",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sawdust",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "husbandry:field_grow_bone_shard"
+   ]
+  },
+  {
+   "id": "husbandry:field_pod_row",
+   "chapter": "husbandry:field",
+   "title": {
+    "zh": "六舱并排",
+    "en": "Six pods"
+   },
+   "desc": {
+    "zh": "六类档案各占一舱，掉落物从此不靠打猎。",
+    "en": "One pod per archive; drops no longer depend on hunting."
+   },
+   "pos": [
+    4,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sim_pod_t4",
+     "count": 6
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t1",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "husbandry:field_grow_feather",
+    "husbandry:field_grow_hide",
+    "husbandry:field_grow_bone",
+    "husbandry:field_grow_fish_raw",
+    "husbandry:field_grow_raw_meat",
+    "husbandry:field_grow_bone_shard"
+   ],
+   "need": 1
+  }
+ ]
+}

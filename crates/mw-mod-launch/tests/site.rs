@@ -57,6 +57,8 @@ fn fresh(reg: &Registry) -> LaunchSite {
         mission_ms: 60_000,
         gains: vec![(DUST, 3)],
         booster: None,
+        batches: 1,
+        batch_gap_ms: 0,
     };
     LaunchSite::new(reg, names, Some(CAN), vec![model])
 }

@@ -13,7 +13,7 @@ use mw_world::put_pos;
 const LIMIT_VERSION: u8 = 1;
 
 fn is_node(part: Part) -> bool {
-    matches!(part, Part::TransferNode | Part::RouteNode | Part::RouteDesk)
+    part.is_transfer() || part.is_route()
 }
 
 impl Pipes {

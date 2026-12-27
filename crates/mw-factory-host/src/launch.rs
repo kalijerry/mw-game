@@ -5,11 +5,14 @@
 use mw_items::ItemRegistry;
 use mw_machine::{machine_bodies::hulls, Dropped, Factory};
 use mw_mod_factory::{parse_launch, LaunchOrder};
-use mw_mod_launch::{Blocks, LaunchIo, LaunchSite, Model, Phase, SiteView};
+use mw_mod_launch::{Blocks, LaunchIo, LaunchSite, Phase, SiteView};
 use mw_world::{body::turned, BlockPos, BlockRegistry, World, WorldEvent};
 
 use crate::camera_power::CameraLoads;
 use crate::{FactoryState, Industry};
+
+mod rockets;
+use rockets::models;
 
 /// 发射场的四种方块。
 const BLOCKS: Blocks<'static> = Blocks {
@@ -22,40 +25,6 @@ const BLOCKS: Blocks<'static> = Blocks {
 const CAN: &str = "propellant_can";
 /// 用电登记的序号从这里起，与探头、站点、港口、仓库错开。
 const SEQ_BASE: u32 = 1 << 23;
-
-/// 一种火箭：物品、推进剂罐数、任务时长（毫秒）、带回的星际微粒、落回来的助推级。全部暂定。
-type Row = (&'static str, u64, u64, u64, Option<&'static str>);
-
-/// 全部火箭。存档只记序号，画面也按序号挑造型，所以只往后加。
-const ROCKETS: [Row; 3] = [
-    ("rocket_sounding", 6, 120_000, 8, None),
-    ("rocket_carrier", 32, 600_000, 64, None),
-    (
-        "rocket_reusable",
-        40,
-        600_000,
-        96,
-        Some("rocket_booster_used"),
-    ),
-];
-/// 返回舱带回的东西。
-const GAIN: &str = "stellar_particle";
-
-/// 物品表里没有的火箭换成谁也不会送来的编号，序号因此不会错位。
-const NOBODY: u32 = u32::MAX;
-
-fn models(items: &ItemRegistry) -> Vec<Model> {
-    let id = |key: &str| items.id(key).map(|i| i.0);
-    let rows = ROCKETS.iter();
-    rows.map(|&(rocket, cans, mission_ms, gain, booster)| Model {
-        rocket: id(rocket).unwrap_or(NOBODY),
-        cans,
-        mission_ms,
-        gains: id(GAIN).map(|item| (item, gain)).into_iter().collect(),
-        booster: booster.and_then(id),
-    })
-    .collect()
-}
 
 /// 一个世界里的发射场连同它们的用电登记。
 pub(crate) struct Launch {
@@ -238,7 +207,7 @@ impl FactoryState {
 
     /// 型号序号对应的火箭物品键。
     pub fn rocket_key(kind: u8) -> Option<&'static str> {
-        ROCKETS.get(usize::from(kind)).map(|r| r.0)
+        rockets::key(kind)
     }
 
     /// 按发射按钮的设置文本（`launch:<动作>`）下令；不是发射场或现在不能发射返回 `false`。

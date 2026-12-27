@@ -135,8 +135,28 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:archive_beast",
+      "texture": "item/archive_beast"
+    },
+    {
+      "key": "base:archive_bird",
+      "texture": "item/archive_bird"
+    },
+    {
+      "key": "base:archive_hoofed",
+      "texture": "item/archive_hoofed"
+    },
+    {
+      "key": "base:archive_predator",
+      "texture": "item/archive_predator"
+    },
+    {
       "key": "base:archive_shelf",
       "texture": "item/archive_shelf"
+    },
+    {
+      "key": "base:archive_shore",
+      "texture": "item/archive_shore"
     },
     {
       "key": "base:area_link",
@@ -1501,6 +1521,22 @@
     {
       "key": "base:cloth_yellow",
       "texture": "item/cloth_yellow"
+    },
+    {
+      "key": "base:clump_chart_a",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:clump_chart_b",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:clump_chart_c",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:clump_chart_d",
+      "texture": "item/parcel"
     },
     {
       "key": "base:clump_crust",
@@ -3601,6 +3637,10 @@
     {
       "key": "base:drill_bit",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:drill_bit_heavy",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:drill_fluid",
@@ -7683,6 +7723,38 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:rocket_miner_a",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_a_heavy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_b",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_b_heavy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_c",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_c_heavy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_d",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_miner_d_heavy",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:rocket_reusable",
       "texture": "item/parcel"
     },
@@ -7693,6 +7765,10 @@
     {
       "key": "base:rocket_stage",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:rocket_survey",
+      "texture": "item/parcel"
     },
     {
       "key": "base:rocket_tank",
@@ -8872,6 +8948,10 @@
     },
     {
       "key": "base:survey_map_item",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:survey_probe",
       "texture": "item/parcel"
     },
     {
@@ -10128,6 +10208,10 @@
     },
     {
       "key": "base:vehicle_drone",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:vehicle_drone_used",
       "texture": "item/parcel"
     },
     {

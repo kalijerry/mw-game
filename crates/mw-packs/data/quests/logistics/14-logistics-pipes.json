@@ -571,6 +571,42 @@
       ]
     },
     {
+      "id": "logistics:pipes_retriever",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "取回节点",
+        "en": "Retriever node"
+      },
+      "desc": {
+        "zh": "贴在要保持有货的箱子上，箱里先放一件样品，它会从管网里别的箱子补到一组。",
+        "en": "Put it on a chest that should stay stocked. Leave one sample inside and it fetches up to a stack from other chests."
+      },
+      "pos": [
+        5,
+        4
+      ],
+      "requires": [
+        "logistics:pipes_node"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "transfer_retriever"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "part_extract_head",
+          "count": 1
+        }
+      ]
+    },
+    {
       "id": "logistics:pipes_boost",
       "chapter": "logistics:pipes",
       "title": {
