@@ -1,6 +1,7 @@
 //! 法阵与仪式组（一）：法阵半径与阶、仪式声明与启动、供奉台、谐场回涌冷却、熬釜配药。
 //! 仪式的储量成本、供奉物清单登记册没有给出，由调用方传入。纯整数，时间由宿主传入。
 
+use crate::magic_ritual_circles_2::bottles;
 use crate::{add_mod, check_circle, EnvAltar, Mod, RiteError, RiteState};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -192,6 +193,8 @@ pub enum Base {
     Breath,
     /// 耐热。
     Heat,
+    /// 采集。
+    Forage,
 }
 impl Base {
     /// 基料物品标识。
@@ -204,6 +207,7 @@ impl Base {
             Self::Deft => "base:brew_base_deft",
             Self::Breath => "base:brew_base_breath",
             Self::Heat => "base:brew_base_heat",
+            Self::Forage => "base:brew_base_forage",
         }
     }
     /// 产出药剂标识。
@@ -216,6 +220,7 @@ impl Base {
             Self::Deft => "base:potion_deft",
             Self::Breath => "base:potion_breath",
             Self::Heat => "base:potion_heat",
+            Self::Forage => "base:potion_forage",
         }
     }
 }
@@ -236,7 +241,7 @@ pub struct Potion {
     pub strength_bonus: u32,
     /// 是否变为范围效果。
     pub area: bool,
-    /// 出瓶数，一次 1 瓶（提议）。
+    /// 出瓶数：默认 1 瓶，加了浓缩出 2 瓶。
     pub bottles: u32,
 }
 
@@ -248,6 +253,7 @@ pub struct Brew {
     extend: u32,
     amplify: u32,
     spread: bool,
+    concentrate: bool,
 }
 impl Brew {
     /// 空釜。
@@ -272,10 +278,14 @@ impl Brew {
         if self.base.is_none() || m == Mod::Base {
             return Err(RiteError::Refused("先放基料，再加修饰".into()));
         }
+        if m == Mod::Concentrate && self.concentrate {
+            return Err(RiteError::Refused("浓缩只能加一份".into()));
+        }
         self.used = add_mod(self.used, m)?;
         match m {
             Mod::Delay => self.extend += 1,
             Mod::Boost => self.amplify += 1,
+            Mod::Concentrate => self.concentrate = true,
             _ => self.spread = true,
         }
         Ok(())
@@ -290,7 +300,7 @@ impl Brew {
             duration_mult: 1 << self.extend,
             strength_bonus: self.amplify,
             area: self.spread,
-            bottles: 1,
+            bottles: bottles(u32::from(self.concentrate)),
         })
     }
 }

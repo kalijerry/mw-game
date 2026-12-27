@@ -1,6 +1,6 @@
 //! 熬釜药剂的药效：喝下后一段时间内的增益，和饮食增益走同一条结算。
 //!
-//! 只接有对应结算的五种；水息和耐热不加增益，只挡一类伤害（见 [`Ward`]）。明视、巧手、采集药剂要夜视或手工耗时，游戏里还没有，喝不了。
+//! 只接有对应结算的几种；水息和耐热不加增益，只挡一类伤害（见 [`Ward`]）。明视、巧手药剂要夜视或手工耗时，游戏里还没有，喝不了。
 //! 数值为暂定。瓶上不带时长和强度修饰，一律按原方计。
 
 use crate::Buffs;
@@ -9,7 +9,7 @@ use crate::Buffs;
 pub const POTION_MS: u32 = 180_000;
 
 /// 能喝的药剂物品键与各自的增益。顺序进存档，只能在末尾加。
-pub const POTIONS: [(&str, Buffs); 5] = [
+pub const POTIONS: [(&str, Buffs); 6] = [
     (
         "base:potion_light",
         Buffs {
@@ -63,6 +63,17 @@ pub const POTIONS: [(&str, Buffs); 5] = [
             fall_damage: 0,
             craft: 0,
             mine: 0,
+        },
+    ),
+    (
+        "base:potion_forage",
+        Buffs {
+            move_speed: 0,
+            regen: 0,
+            melee: 0,
+            fall_damage: 0,
+            craft: 0,
+            mine: 20,
         },
     ),
 ];

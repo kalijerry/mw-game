@@ -2663,6 +2663,7 @@ ui.site.value.brew_keen = Keen
 ui.site.value.brew_breath = Water breathing
 ui.site.value.brew_heat = Heat guard
 ui.site.value.brew_deft = Deft
+ui.site.value.brew_forage = Forage
 ui.site.act.finish = Bottle the brew
 ui.site.act.water_100 = Add 100 mL water
 ui.site.act.start = Start distilling
