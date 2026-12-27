@@ -3891,6 +3891,22 @@
       "texture": "item/dye_yellow"
     },
     {
+      "key": "base:echo_chestplate",
+      "texture": "item/echo_chestplate"
+    },
+    {
+      "key": "base:echo_pick",
+      "texture": "item/echo_pick"
+    },
+    {
+      "key": "base:echo_plate",
+      "texture": "item/echo_plate"
+    },
+    {
+      "key": "base:echo_shard",
+      "texture": "item/echo_shard"
+    },
+    {
       "key": "base:egg",
       "texture": "item/egg"
     },
