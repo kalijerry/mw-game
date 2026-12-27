@@ -49,6 +49,7 @@ mod replaced;
 mod report;
 mod research_recipes;
 mod retired;
+mod sample;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;
@@ -93,6 +94,7 @@ pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION}
 pub use report::ShardReport;
 pub use research_recipes::research_recipe_ids;
 pub use retired::retired_keys;
+pub use sample::sample_byproducts;
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;
@@ -257,6 +259,7 @@ pub fn append_shard_items(
     report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
     recipes.extend(drawer_recipes::drawer_recipes(&all_known));
     recipes.extend(lab_recipes::lab_recipes(&all_known));
+    recipes.extend(sample::sample_recipes(&all_known));
     recipes.extend(controller_recipes::controller_recipes(&all_known));
     recipes.extend(building_recipes::building_recipes(&all_known));
     recipes.extend(set_recipes::set_recipes(&all_known));
