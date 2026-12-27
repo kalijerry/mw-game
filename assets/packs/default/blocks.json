@@ -19635,6 +19635,16 @@
         ]
       }
     },
+    "base:heat_recovery_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top_t2",
+        "front": "tech_brass_port_heat_amber_t2",
+        "side": "tech_brass_port_heat_amber_t2",
+        "up": "tech_brass_top_t2"
+      },
+      "model": "faces"
+    },
     "base:herb_distillery": {
       "emission": 0.35,
       "faces": {
@@ -48269,6 +48279,16 @@
         "front": "tech_hull_port_switch_amber",
         "side": "tech_hull_port_switch_amber",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:tidal_turbine_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t2",
+        "front": "tech_hull_port_turbine_teal_t2",
+        "side": "tech_hull_port_turbine_teal_t2",
+        "up": "tech_hull_top_t2"
       },
       "model": "faces"
     },
