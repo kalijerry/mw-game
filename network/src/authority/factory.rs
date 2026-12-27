@@ -37,6 +37,8 @@ pub(super) struct FactoryHost {
     pub(super) lost_fluids: u64,
     /// 等着宿主取走的洒出液体（有界队列）。
     spilled_fluids: VecDeque<SpilledFluid>,
+    /// 谁最近在看哪台机器（搬迁器不搬别人正看着的）。只在内存里。
+    viewers: mover::Viewers,
     /// 开服时从存档读到的含工厂方块的区块，开服后先登记为常驻（见 `chunks.rs`）。
     resume: Vec<ChunkPos>,
     /// 物品管借用服务端箱子的同步记录。
@@ -143,6 +145,7 @@ mod domain;
 mod furnaces;
 pub(super) mod layout_card;
 mod life_collector;
+pub(super) mod mover;
 pub(super) mod link;
 mod open;
 mod plant_pages;
@@ -183,6 +186,8 @@ mod locked_tank_tests;
 mod look_tests;
 #[cfg(test)]
 mod parked_dim_tests;
+#[cfg(test)]
+mod mover_tests;
 #[cfg(test)]
 mod pipe_tests;
 #[cfg(test)]

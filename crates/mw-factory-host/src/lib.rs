@@ -59,6 +59,7 @@ mod meter_log;
 mod modules;
 mod monitor;
 mod motion;
+mod mover;
 mod outage;
 mod output_tally;
 mod pipe_cycle;

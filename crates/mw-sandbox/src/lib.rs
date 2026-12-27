@@ -23,6 +23,7 @@ pub mod mainline_blocks;
 pub mod mapping;
 pub mod mapping_ores;
 mod mapping_trees;
+pub mod mover;
 pub mod omni;
 pub mod opening;
 pub mod rail;
