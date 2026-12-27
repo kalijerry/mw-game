@@ -1,9 +1,28 @@
 //! 天然矿的品位与产地：深处是富矿，挖一块另带一份本区的伴生。
 //!
-//! 全部只由方块坐标决定，不记状态、不掷骰子。矿石物品放不回生存世界
-//! （见 [`is_metal_ore_block`]），所以伴生不能靠反复放挖刷出来。
+//! 全部只由方块决定，不记状态、不掷骰子。生存里手放回去的矿是另一个方块
+//! （名字带 [`PLACED_SUFFIX`]，外观和掉落的原矿相同），不带伴生，反复放挖刷不出东西。
 
-use mw_world::Coord;
+use mw_world::{BlockRegistry, Coord, Registry};
+
+/// 手放回去的矿的方块名后缀。
+pub const PLACED_SUFFIX: &str = ":placed";
+
+/// 给表里已有的每种金属矿追加手放版本，属性照抄。装配方块表的最后一步调用，已登记的跳过。
+pub fn register_placed_ores(blocks: &mut Registry) -> Result<(), String> {
+    for name in METAL_ORE_BLOCKS {
+        let placed = format!("{name}{PLACED_SUFFIX}");
+        if blocks.lookup(&placed).is_some() {
+            continue;
+        }
+        let Some(mut def) = blocks.lookup(name).and_then(|id| blocks.def(id)).cloned() else {
+            continue;
+        };
+        def.name = placed;
+        blocks.register(def)?;
+    }
+    Ok(())
+}
 
 /// 这个高度以下的矿是富矿。
 pub const RICH_BELOW_Y: Coord = 32;
@@ -99,6 +118,24 @@ mod tests {
         assert_eq!(rich_extra("base:ore_tin", [0, 32, 0]), None);
         assert_eq!(rich_extra("base:ore_coal", [0, 8, 0]), None);
         assert_eq!(rich_extra("base:stone", [0, 8, 0]), None);
+    }
+
+    #[test]
+    fn placed_ore_carries_nothing_and_drops_the_same_ore() {
+        let mut blocks = Registry::new();
+        blocks
+            .register(mw_world::BlockDef::solid("base:ore_iron", 1))
+            .unwrap();
+        register_placed_ores(&mut blocks).unwrap();
+        register_placed_ores(&mut blocks).unwrap();
+        assert_eq!(blocks.len(), 3, "空气加两种矿");
+        assert!(blocks.lookup("base:ore_iron:placed").is_some());
+        assert_eq!(rich_extra("base:ore_iron:placed", [0, 8, 0]), None);
+        let items = crate::builtin().unwrap().0;
+        assert_eq!(
+            crate::mapping::drop_for_block(&items, "base:ore_iron:placed"),
+            crate::mapping::drop_for_block(&items, "base:ore_iron")
+        );
     }
 
     #[test]

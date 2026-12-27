@@ -106,13 +106,12 @@ pub(crate) fn held_block(
     let stack = views.held_in(player, hand).ok_or(Reject::Missing)?;
     let reg = views.player.registry();
     let name = block_name(&reg.get(stack.item).key);
-    // 挖下来的矿是料，不再当方块摆回去，否则能在富矿区反复放挖刷伴生。
-    if mw_sandbox::deposit::is_metal_ore_block(&name) && !views.creative(player) {
-        return Err(Reject::Invalid("矿石放不回去了"));
-    }
-    let block = views
-        .terrain
-        .block_id(&name)
+    // 生存里手放的矿另用一个方块，挖它不带伴生。
+    let placed = (!views.creative(player) && mw_sandbox::deposit::is_metal_ore_block(&name))
+        .then(|| format!("{name}{}", mw_sandbox::deposit::PLACED_SUFFIX))
+        .and_then(|n| views.terrain.block_id(&n));
+    let block = placed
+        .or_else(|| views.terrain.block_id(&name))
         .ok_or(Reject::Invalid("手持物不可放置"))?;
     Ok((block, res_key(reg, stack)))
 }

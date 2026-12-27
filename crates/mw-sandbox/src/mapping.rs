@@ -183,6 +183,9 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<
 ///
 /// 先查 [`RENAMED`]，再查 [`crate::mapping_ores`]，否则取 `base:` 后的名字（去掉 `_ready`、`_lit` 发光后缀）；物品表里没有该物品则返回 `None`。
 pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
+    let block = block
+        .strip_suffix(crate::deposit::PLACED_SUFFIX)
+        .unwrap_or(block);
     if !block.starts_with("base:") && items.id(block).is_some() {
         return Some(block.to_owned());
     }
