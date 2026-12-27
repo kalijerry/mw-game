@@ -1,6 +1,8 @@
 """完整版内容总表和体量统计的测试。"""
 
 import copy
+from pathlib import Path
+import tempfile
 import unittest
 
 import volume_stats as stats
@@ -23,6 +25,14 @@ class TableTest(unittest.TestCase):
         block = {"quests": {"step": 3, "process": 4, "line": 1, "plant": 1}}
         self.assertEqual(table.quests(block), 9)
         self.assertEqual(table.hours(block), 1 + 5 + 4 + 10)
+
+    def test_written_quests_are_counted_by_file_name(self):
+        with tempfile.TemporaryDirectory() as root:
+            pack = Path(root) / "machine"
+            pack.mkdir()
+            (pack / "05-electric-aluminum.json").write_text('{"quests": [{}, {}]}', encoding="utf-8")
+            (pack / "06-info.json").write_text('{"quests": [{}]}', encoding="utf-8")
+            self.assertEqual(table.written("05-electric", Path(root)), 2)
 
 
 class StatsTest(unittest.TestCase):

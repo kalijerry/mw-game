@@ -12,6 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 HOME = ROOT / "docs/design/content/volume"
 TABLE = HOME / "table.md"
+QUESTS = ROOT / "crates/mw-packs/data/quests"
 # 四类任务各估多少分钟：见识一步、接一道工序、搭一条产线、建一座工厂。等实测后校准。
 MINUTES = {"step": 20, "process": 75, "line": 240, "plant": 600}
 STATES = ("没有", "部分", "能做出", "补齐")
@@ -35,8 +36,15 @@ def load(folder=HOME / "rows"):
         problems = inspect(row)
         if problems:
             raise ValueError(f"{path.name}：" + "；".join(problems))
+        row["written"] = written(path.stem)
         rows.append(row)
     return rows
+
+
+def written(name, folder=QUESTS):
+    """任务书里文件名以这一行的文件名开头的章节，一共写了多少个任务。"""
+    files = folder.glob(f"*/{name}*.json")
+    return sum(len(json.loads(f.read_text(encoding="utf-8")).get("quests", [])) for f in files)
 
 
 def inspect(row):
@@ -46,8 +54,6 @@ def inspect(row):
         bad.append("kind 只能是时代或支线")
     if not row.get("measured"):
         bad.append("measured 要写实测结果，没测就写未测")
-    if not isinstance(row.get("written"), int) or row["written"] < 0:
-        bad.append("written 是任务书里已写好的任务数")
     for block in row.get("blocks", []):
         name = block.get("name", "未命名")
         if set(block.get("quests", {})) != set(MINUTES):
@@ -91,8 +97,8 @@ def render(rows):
     count, time = totals(rows)
     done = sum(b["state"] == "补齐" for row in rows for b in row["blocks"])
     size = sum(len(row["blocks"]) for row in rows)
-    written = sum(row["written"] for row in rows)
-    out += [f"| 合计 | | {count} | {written} | {time:.0f} | {done}/{size} | | |", ""]
+    ready = sum(row["written"] for row in rows)
+    out += [f"| 合计 | | {count} | {ready} | {time:.0f} | {done}/{size} | | |", ""]
     for row in rows:
         out += [
             f"## {row['name']}",
