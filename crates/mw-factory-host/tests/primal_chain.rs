@@ -32,9 +32,11 @@ const PARTS: [&str; 16] = [
 ];
 
 fn add(recipes: &mut RecipeRegistry, station: &str, inputs: Vec<ItemStack>, output: ItemStack) {
+    // 同一种产物可以有几种炼法，标识按登记顺序区分。
+    let nth = recipes.all().len();
     recipes
         .add(Recipe {
-            id: format!("site_{station}_{}", output.item.0),
+            id: format!("site_{station}_{}_{nth}", output.item.0),
             station: station.to_owned(),
             kind: Kind::Process {
                 inputs,
