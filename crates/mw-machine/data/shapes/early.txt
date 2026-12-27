@@ -1,4 +1,4 @@
-wind_hub
+wind_hub wind_turbine_wood wind_turbine_metal wind_turbine_composite
 s y b 0 3 8.5 24 7.5 8 0
 s y b 3 4.6 9.2 24 5.8 6.6 0
 s y d 4 50 10 24 2.6 0

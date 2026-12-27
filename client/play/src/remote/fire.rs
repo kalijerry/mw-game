@@ -1,9 +1,10 @@
-//! 联机拿矿石或泥土右键篝火：不开窗、不睡觉，交服务端染色。
+//! 联机拿矿石或泥土右键篝火、拿条痕板敲地面：不开窗、不睡觉，交服务端裁决。
 
 use super::RemoteCmd;
 use crate::game::VoxelGame;
 use crate::survival::Survival;
 use mw_player::UseAction;
+use mw_sandbox::assay::STREAK_PLATE;
 use mw_sandbox::campfire::{is_campfire, toss};
 use mw_world::{BlockPos, BlockRegistry};
 
@@ -25,7 +26,11 @@ impl VoxelGame {
             .block(BlockPos::new(c.x, c.y, c.z))
             .and_then(|id| self.registry.def(id))
             .is_some_and(|d| is_campfire(&d.name));
-        if !thrown || !lit {
+        let plate = survival.is_some_and(|s| {
+            let held = s.inv.held();
+            held.is_some_and(|h| s.items.get(h.item).key == STREAK_PLATE)
+        });
+        if !(plate || thrown && lit) {
             return false;
         }
         self.push_remote_use(RemoteCmd::ToolUse { pos: c.to_array() });
