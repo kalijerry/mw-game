@@ -4,9 +4,12 @@
 //! [`UiAction::DriveEject`]，点空槽交出 [`UiAction::DriveInsert`]（插哪张由外壳按手持物品决定）；
 //! 外壳处理后用 [`DriveScreen::set_disks`] 换上新状态。悬停盘显示已存储量。
 
+mod marks;
+
 use mw_items::{ItemId, ItemRegistry};
 
 use crate::action::UiAction;
+use marks::{disk_marks, signed};
 use crate::draw::{Align, Color, DrawList, FontStyle, IconKind, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::metal::{
@@ -26,6 +29,10 @@ pub struct DriveDisk {
     pub used: u64,
     pub cap: u64,
     pub fluid: bool,
+    /// 存入先进高的，取出先取低的。
+    pub priority: i8,
+    /// 指定了几种；没指定为 `None`。
+    pub partition: Option<u32>,
 }
 
 const COLS: usize = 2;
@@ -120,19 +127,20 @@ impl DriveScreen {
                 self.pointer = (x, y);
                 vec![]
             }
-            UiEvent::Press { button, .. } if button != Button::Middle => {
+            UiEvent::Press { button, .. } => {
                 let (x, y) = self.pointer;
-                match (0..COLS * ROWS).find(|&i| self.slot_rect(i).contains(x, y)) {
-                    Some(slot) if self.disks[slot].is_some() => {
-                        self.sounds.push(UiSound::Click);
-                        vec![UiAction::DriveEject { slot }]
-                    }
-                    Some(slot) => {
-                        self.sounds.push(UiSound::Click);
-                        vec![UiAction::DriveInsert { slot }]
-                    }
-                    None => vec![],
-                }
+                let Some(slot) = (0..COLS * ROWS).find(|&i| self.slot_rect(i).contains(x, y)) else {
+                    return vec![];
+                };
+                let action = match (self.disks[slot].is_some(), button) {
+                    (true, Button::Right) => UiAction::DrivePriority { slot },
+                    (true, Button::Middle) => UiAction::DrivePartition { slot },
+                    (true, _) => UiAction::DriveEject { slot },
+                    (false, Button::Middle) => return vec![],
+                    (false, _) => UiAction::DriveInsert { slot },
+                };
+                self.sounds.push(UiSound::Click);
+                vec![action]
             }
             _ => vec![],
         }
@@ -219,6 +227,7 @@ impl DriveScreen {
                         df,
                         d_col,
                     );
+                    disk_marks(out, r, d);
                 }
                 None => {
                     out.icon(
@@ -247,8 +256,18 @@ impl DriveScreen {
                         ("cap", &format!("{}{unit}", grouped(d.cap))),
                     ],
                 );
+                let setting = crate::i18n::tr_args(
+                    "ui.drive.tip.priority",
+                    &[("level", &signed(d.priority))],
+                );
+                let partition = match d.partition {
+                    Some(n) => crate::i18n::tr_args("ui.drive.tip.only", &[("kinds", &n.to_string())]),
+                    None => crate::i18n::tr("ui.drive.tip.any"),
+                };
                 let hint = crate::i18n::tr("ui.drive.tip.eject");
-                tooltip_lines(out, &[&d.name, &stored, &hint], x, y, self.size);
+                let more = crate::i18n::tr("ui.drive.tip.settings");
+                let lines = [&d.name, &stored, &setting, &partition, &hint, &more];
+                tooltip_lines(out, &lines.map(String::as_str), x, y, self.size);
             }
             None => {
                 let t = crate::i18n::tr("ui.drive.empty");

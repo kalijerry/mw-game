@@ -48,6 +48,17 @@ impl Racks {
         Some(disk)
     }
 
+    /// 就地改一张盘的设置。先从索引里摘下再放回去，优先级和指定名单变了索引才跟着变。
+    /// 盘位是空的时什么都不做，返回 `false`。
+    pub fn configure(&mut self, rack: BlockPos, slot: usize, change: impl FnOnce(&mut Disk)) -> bool {
+        let Some(mut disk) = self.eject(rack, slot) else {
+            return false;
+        };
+        change(&mut disk);
+        // 刚腾出的盘位一定空着。
+        self.insert(rack, slot, disk).is_ok()
+    }
+
     /// 放进第一个空盘位，返回盘位号。没有空位时原样退回。
     pub fn insert_first(&mut self, rack: BlockPos, disk: Disk) -> Result<usize, Disk> {
         let slots = self.racks.entry(rack).or_default();

@@ -376,6 +376,10 @@ ui.drive.empty = Empty bay
 ui.drive.tip.stored = Stored: {used} / {cap}
 ui.drive.tip.eject = Click to eject
 ui.drive.tip.insert = Click with a disk to insert
+ui.drive.tip.priority = Priority {level}: fills high first, empties low first
+ui.drive.tip.only = Takes only {kinds} listed kinds
+ui.drive.tip.any = Takes any kind
+ui.drive.tip.settings = Right click: priority. Middle click: only what it holds
 
 ui.tips.cat.tool = Tool
 ui.tips.cat.device = Device

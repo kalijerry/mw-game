@@ -8,6 +8,8 @@ fn disk(used: u64) -> DriveDisk {
         used,
         cap: 16_000,
         fluid: false,
+        priority: 0,
+        partition: None,
     }
 }
 
@@ -59,6 +61,31 @@ fn filled_slots_eject_and_empty_slots_ask_to_insert() {
 }
 
 #[test]
+fn right_click_changes_priority_and_middle_click_partitions() {
+    let mut s = screen();
+    let mut press = |slot: usize, button| {
+        let r = s.slot_rect(slot);
+        s.event(&UiEvent::Move {
+            x: r.x + 4.0,
+            y: r.y + 4.0,
+        });
+        s.event(&UiEvent::Press {
+            button,
+            shift: false,
+        })
+    };
+    assert_eq!(
+        press(0, Button::Right),
+        vec![UiAction::DrivePriority { slot: 0 }]
+    );
+    assert_eq!(
+        press(0, Button::Middle),
+        vec![UiAction::DrivePartition { slot: 0 }]
+    );
+    assert!(press(1, Button::Middle).is_empty(), "空位没有设置可改");
+}
+
+#[test]
 fn totals_and_hover_tip_show_stored_amounts() {
     let mut s = screen();
     assert_eq!(s.totals(), (4_005, 32_000));
@@ -91,6 +118,8 @@ fn drive_distinguishes_item_and_fluid_bars_and_warns_above_90_percent() {
                 used: 9_500,
                 cap: 10_000,
                 fluid: false,
+        priority: 0,
+        partition: None,
             }),
             Some(DriveDisk {
                 item: 0,
@@ -98,6 +127,8 @@ fn drive_distinguishes_item_and_fluid_bars_and_warns_above_90_percent() {
                 used: 2_000,
                 cap: 10_000,
                 fluid: true,
+                priority: -1,
+                partition: Some(1),
             }),
         ],
     );
