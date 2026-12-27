@@ -1,10 +1,11 @@
 # 厨房与宴席（light:farm_kitchen）
 
-共 39 个任务。本文件由任务数据生成，不要手改。
+共 43 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | light:k_board | 刀板备料 | light:p_start | 持有 cookware_board ×1 | iron_plate ×16 |
+| light:k_hub | 灶台装炊具（可选） | light:k_pot | 放置 stove_hub ×1；持有 cookware_board ×1；持有 cookware_clay_pot ×1 | 煤块 ×16 |
 | light:k_salad | 凉拌 | light:k_board、light:p_veg | 持有 dish_salad_berry_fruit 或 dish_salad_citrus_nut 或 dish_salad_tomato_cabbage 或 dish_salad_carrot_leek 或 dish_salad_bean_potato ×8 | produce_bamboo ×8 |
 | light:k_jar | 发酵坛 | light:k_board | 持有 cookware_ferment_jar ×1 | produce_cucumber ×8 |
 | light:k_tofu | 点豆腐 | light:k_board、light:p_veg | 持有 tofu ×16 | produce_bean ×8 |
@@ -14,6 +15,7 @@
 | light:k_oven | 砌土烤炉 | light:k_board | 持有 cookware_earth_oven ×1 | flour_wheat ×8 |
 | light:k_juicer | 压榨器 | light:k_board | 持有 cookware_juicer ×1 | sugar ×4 |
 | light:k_icebox | 冰盒 | light:k_board、light:b_spin | 持有 冰盒 ×1 | cream ×4 |
+| light:k_hub_full | 全套炊具（可选） | light:k_hub | 持有 cookware_pan ×1；持有 cookware_earth_oven ×1；持有 蒸笼 ×1；持有 cookware_juicer ×1；持有 cookware_ferment_jar ×1；持有 冰盒 ×1 | sugar ×16 |
 | light:k_dairy | 黄油与奶酪 | light:k_board、light:k_jar、light:l_dairy | 持有 butter ×8；持有 cheese ×8 | flour_wheat ×8 |
 | light:k_drinks | 酒水热饮 | light:k_jar、light:k_pot、light:p_cash | 持有 dish_brew_hops 或 dish_brew_honey 或 dish_brew_berry 或 dish_brew_barley 或 dish_infuse_tea 或 dish_infuse_tea_milk 或 dish_infuse_coffee 或 dish_infuse_coffee_milk 或 dish_infuse_coffee_sweet 或 dish_infuse_cocoa ×12 | 浆果 ×8 |
 | light:k_brew | 酿酒 | light:k_jar、light:p_cash | 交付 dish_brew_grape 或 dish_brew_hops 或 dish_brew_honey 或 dish_brew_berry 或 dish_brew_barley ×8 | honey ×4 |
@@ -28,6 +30,7 @@
 | light:k_sweet | 蜜饯糖果 | light:k_juicer、light:p_nursery | 持有 dish_sweet_berry 或 dish_sweet_melon 或 dish_sweet_pumpkin 或 dish_sweet_fruit 或 dish_sweet_grape 或 dish_sweet_citrus 或 dish_sweet_nut ×8 | flour_wheat ×8 |
 | light:k_frozen | 冻品 | light:k_icebox、light:l_dairy | 持有 dish_frozen_plain 或 dish_frozen_berry 或 dish_frozen_choc 或 dish_frozen_citrus ×4 | cream ×4 |
 | light:k_infuse | 热饮 | light:k_pot、light:p_cash、light:p_dry | 持有 dish_infuse_tea 或 dish_infuse_tea_milk 或 dish_infuse_coffee 或 dish_infuse_coffee_milk 或 dish_infuse_coffee_sweet 或 dish_infuse_cocoa ×8 | tea_dried ×4 |
+| light:k_prep_cream | 备半成品（可选） | light:k_hub、light:k_juicer、light:k_jar | 持有 cream ×8；持有 vinegar ×8 | sugar ×16 |
 | light:n_dairy | 吃奶食 | light:k_dairy、light:k_oven_food | 持有 dish_bake_wheat_milk 或 dish_porridge_maize_milk 或 dish_cake_cheese 或 dish_frozen_plain ×16 | flour_wheat ×8 |
 | light:k_steam | 蒸一屉 | light:k_steamer、light:p_mill、light:l_meat | 持有 dish_steam_wheat 或 dish_steam_wheat_meat 或 dish_steam_wheat_bamboo 或 dish_steam_rice_bean ×12 | flour_wheat ×8 |
 | light:n_meat | 吃肉 | light:k_stew、light:l_meat | 持有 dish_skewer_meat_chili 或 dish_skewer_meat_shroom 或 dish_stirfry_meat_chili 或 dish_stirfry_meat_cabbage 或 dish_stew_potato_meat 或 dish_stew_carrot_meat ×16 | flour_wheat ×8 |
@@ -38,6 +41,7 @@
 | light:v_four | 换着吃：四样 | light:k_stew、light:k_soup | 持有 dish_stew_berry_meat ×1；持有 dish_soup_pumpkin ×1；持有 dish_bake_wheat ×1；持有 dish_salad_berry_fruit ×1 | produce_rice ×8 |
 | light:k_feast | 多样宴席 | light:k_stew、light:k_pan_food、light:k_bakery、light:k_pickle、light:k_drinks | 交付 dish_stew_berry_meat 或 dish_stew_berry_egg 或 dish_stew_carrot_meat 或 dish_stew_carrot_egg 或 dish_stew_cabbage_meat 或 dish_stew_cabbage_egg 或 dish_stew_potato_meat 或 dish_stew_potato_egg 或 dish_stew_bean_meat 或 dish_stew_bean_egg 或 dish_stew_pumpkin_meat 或 dish_stew_pumpkin_egg 或 dish_stew_tomato_meat 或 dish_stew_tomato_egg 或 dish_stew_chili_meat 或 dish_stew_chili_egg 或 dish_stew_melon_meat 或 dish_stew_melon_egg ×4；交付 dish_rice_egg_leek 或 dish_rice_meat 或 dish_rice_bean 或 dish_rice_fish 或 dish_stirfry_egg_tomato 或 dish_stirfry_meat_chili 或 dish_stirfry_meat_cabbage 或 dish_stirfry_tofu_bean 或 dish_stirfry_fish_leek 或 dish_burger_meat 或 dish_burger_egg 或 dish_burger_tofu ×4；交付 dish_cake_plain 或 dish_cake_berry 或 dish_cake_cheese 或 dish_cookie_plain 或 dish_cookie_nut 或 dish_cookie_choc 或 dish_cookie_barley ×4；交付 dish_salad_berry_fruit 或 dish_salad_citrus_nut 或 dish_salad_tomato_cabbage 或 dish_salad_carrot_leek 或 dish_salad_bean_potato 或 dish_pickle_cucumber 或 dish_pickle_cabbage 或 dish_pickle_carrot 或 dish_pickle_chili 或 dish_frozen_plain 或 dish_frozen_berry 或 dish_frozen_choc 或 dish_frozen_citrus 或 dish_sweet_berry 或 dish_sweet_melon 或 dish_sweet_pumpkin 或 dish_sweet_fruit 或 dish_sweet_grape 或 dish_sweet_citrus ×4；交付 dish_brew_hops 或 dish_brew_honey 或 dish_brew_berry 或 dish_brew_barley 或 dish_infuse_tea 或 dish_infuse_tea_milk 或 dish_infuse_coffee 或 dish_infuse_coffee_milk 或 dish_infuse_coffee_sweet 或 dish_infuse_cocoa ×4 | seed_grape ×4 |
 | light:k_prep | 核心备料：丰宴 | light:k_bakery、light:k_dairy、light:k_drinks、light:p_nursery | 持有 dish_cake_choc ×2；持有 dish_burger_meat_cheese ×4；持有 dish_brew_grape ×4；持有 dish_soup_pumpkin ×4；持有 dish_sweet_nut ×8 | produce_pumpkin ×8 |
+| light:k_voyage | 带着热菜远行（可选） | light:k_stew | 持有 dish_stew_potato_meat 或 dish_stew_carrot_meat 或 dish_stew_bean_meat 或 dish_stew_pumpkin_egg 或 dish_stew_tomato_egg 或 dish_stew_cabbage_meat ×16；抵达 base:far | 火把 ×32 |
 | light:n_balance | 四样均衡 | light:n_grain、light:n_produce、light:n_meat、light:n_dairy | 持有 dish_noodle_wheat_meat ×8；持有 dish_cake_cheese ×8；持有 dish_salad_bean_potato ×8 | flour_wheat ×8 |
 | light:k_auto | 储备入网 | light:k_pantry | 放置 vault_port_in ×1；放置 储物箱 ×1；持有 dish_stew_berry_meat 或 dish_stew_berry_egg 或 dish_stew_carrot_meat 或 dish_stew_carrot_egg 或 dish_stew_cabbage_meat 或 dish_stew_cabbage_egg 或 dish_stew_potato_meat 或 dish_stew_potato_egg 或 dish_stew_bean_meat 或 dish_stew_bean_egg 或 dish_stew_pumpkin_meat 或 dish_stew_pumpkin_egg 或 dish_stew_tomato_meat 或 dish_stew_tomato_egg 或 dish_stew_chili_meat 或 dish_stew_chili_egg 或 dish_stew_melon_meat 或 dish_stew_melon_egg 或 dish_soup_bamboo 或 dish_soup_cactus 或 dish_soup_potato 或 dish_soup_tomato 或 dish_soup_shroom ×96 | produce_bean ×8 |
 | light:v_seven | 换着吃：七样 | light:v_four、light:k_pan_food、light:k_porridge | 持有 dish_rice_meat ×1；持有 dish_noodle_wheat_egg ×1；持有 dish_pie_wheat_berry ×1 | flour_wheat ×8 |
