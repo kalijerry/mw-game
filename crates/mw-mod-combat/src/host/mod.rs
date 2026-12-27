@@ -22,6 +22,7 @@ mod save;
 mod shields;
 mod sites;
 mod spawn;
+mod spoils;
 mod steps;
 mod suffocate;
 #[cfg(test)]
@@ -86,6 +87,7 @@ pub use rigs::RIG_CAP_SHOTS;
 pub use save::{is_current_layout, validate, version_of};
 pub use sites::{site_of, Settled, SiteKind, MAX_CATCH_UP_STEPS};
 pub use spawn::{roll_elite, Calm, SpawnPlan};
+pub use spoils::{mob_spoils, FEW_DROP_PERCENT};
 pub use steps::mob_steps;
 pub use suffocate::SuffocationOutcome;
 #[cfg(test)]

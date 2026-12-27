@@ -178,6 +178,10 @@ impl Bot {
                 self.search(block)?;
                 continue;
             };
+            if self.by_lava(at) {
+                self.sense.barred.insert([at.x, at.y, at.z]);
+                continue;
+            }
             let had = self.have(item);
             let done = self.reach(at).and_then(|()| self.break_cell(at));
             if let Err(e) = done {
@@ -216,7 +220,7 @@ impl Bot {
                 self.best_tool(r.kind)
                     .is_some_and(|(_, t)| t.tier >= r.min_tier)
             });
-            if !armed || (crate::path::mid(at) - from).length() > 6.0 {
+            if !armed || self.by_lava(at) || (crate::path::mid(at) - from).length() > 6.0 {
                 return;
             }
             let had = self.have(item);

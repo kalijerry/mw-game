@@ -20,6 +20,7 @@ given! {
     "substrate_glass" Plant "glassworks"; "server_node" Plant "datacenter";
     "robot_builder" Plant "robot"; "robot_carrier" Plant "robot";
     "rocket_carrier" Plant "rocket";
+    "fines_silicon" Plant "wafer_fab";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";
@@ -77,13 +78,16 @@ given! {
     "produce_cocoa" Farm "crop";
     "egg" Farm "livestock"; "fleece" Farm "livestock"; "raw_meat" Farm "livestock";
     "milk" Farm "livestock"; "berry" Farm "crop"; "bone" Mob "mob";
-    "cinder_shard" Mob "mob"; "rift_dust" Mob "mob"; "deep_crystal" World "world";
+    "cinder_shard" Mob "mob"; "rift_dust" Mob "mob"; "deep_crystal" World "world"; "ore_bauxite" World "world";
     "raw_fish" Interact "fishing";
     "herb_extract" Plant "still";
     "resonance_crystal" Interact "infusion"; "harmony_alloy_ingot" Interact "infusion";
+    "infused_steel_ingot" Interact "infusion"; "decay_steel_ingot" Interact "infusion";
+    "work_hood_t1" Interact "sewing";
     "sulfur" Plant "copperworks";
     "plate_plastic" Plant "refinery";
     "cement" Plant "cement";
+    "red_mud" Plant "alum";
     "display_panel" Plant "display"; "display_panel_fine" Plant "display";
     "ic_g2" Plant "packaging"; "ic_g3" Plant "packaging"; "ic_g4" Plant "packaging";
     "battery_pack_t2" Plant "battery";
@@ -91,5 +95,12 @@ given! {
     "fission_rod_aged" Plant "reactor";
     "fission_rod_cooled" Plant "cooling_pool";
     "stellar_particle" Plant "collector";
-    "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst";
+    "clump_chart_a" Plant "orbit"; "clump_chart_b" Plant "orbit";
+    "clump_chart_c" Plant "orbit"; "clump_chart_d" Plant "orbit";
+    "ore_chunk_clump_a" Plant "orbit"; "ore_chunk_clump_b" Plant "orbit";
+    "ore_chunk_clump_c" Plant "orbit"; "ore_chunk_clump_d" Plant "orbit";
+    "vehicle_drone_used" Plant "orbit";
+    "propellant_can" Plant "rocket"; "rocket_sounding" Plant "rocket";
+    "pv_cell_fine" Plant "solar";
+    "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst"; "star_forge_ash" Plant "star_forge";
 }

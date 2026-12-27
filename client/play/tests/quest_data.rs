@@ -49,6 +49,7 @@ const SIGNALS: &[&str] = &[
 struct Game {
     items: BTreeSet<String>,
     obtainable: BTreeSet<String>,
+    handmade: BTreeSet<String>,
 }
 
 impl Game {
@@ -64,6 +65,10 @@ impl Game {
         let mut game = Game {
             items: BTreeSet::new(),
             obtainable: BTreeSet::new(),
+            handmade: (recipes.all().iter())
+                .filter(|r| r.is_grid() || r.station == "hand")
+                .map(|r| items.get(r.output.item).key.clone())
+                .collect(),
         };
         for id in items.ids() {
             let key = items.get(id).key.clone();
@@ -86,6 +91,9 @@ impl Known for Game {
     }
     fn obtainable(&self, k: &str) -> bool {
         self.obtainable.contains(k)
+    }
+    fn handmade(&self, k: &str) -> bool {
+        self.handmade.contains(k)
     }
     fn mob(&self, k: &str) -> bool {
         MOBS.contains(&k)
@@ -174,5 +182,49 @@ fn check(layers: &[Layer], edition: Edition, dir: &str) {
             table,
             "任务表过期，带 MW_WRITE_QUESTS=1 重跑本测试"
         );
+    }
+}
+
+/// 质量校验，两个版本一起算。`debt.txt` 里是已合入但还不达标的章节和任务，总表不计它们。
+/// 同步主干时带 `MW_WRITE_QUEST_DEBT=1` 重跑：新来的记进去，改好的划掉。
+#[test]
+fn quests_meet_quality_or_are_in_debt() {
+    let mut layers = default_layers(|_| true).expect("章节文件读得出");
+    let mut bad: BTreeMap<String, String> = BTreeMap::new();
+    for edition in [Edition::Full, Edition::Light] {
+        if edition == Edition::Light {
+            let texts = Edition::Light.quest_layers();
+            layers.extend((texts.iter()).map(|t| Layer::from_json(t).expect("轻量版章节")));
+        }
+        let (book, _) = Book::build(&layers);
+        let game = Game::load(mw_play::edition_items(edition).expect("物品表"));
+        for (wide, single) in book.look_alikes() {
+            println!("请看一眼是否重复：{wide} 和 {single}");
+        }
+        for p in book.quality().into_iter().chain(book.craft_misses(&game)) {
+            bad.entry(p.id).or_insert(p.what);
+        }
+    }
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/design/quests/debt.txt");
+    let text = std::fs::read_to_string(&path).expect("欠账名单");
+    let listed = |l: &str| !l.trim().is_empty() && !l.starts_with('#');
+    let debt: BTreeSet<&str> = text.lines().filter(|l| listed(l)).map(str::trim).collect();
+    let new: Vec<_> = (bad.iter())
+        .filter(|(id, _)| !debt.contains(id.as_str()))
+        .collect();
+    let paid: Vec<_> = (debt.iter()).filter(|id| !bad.contains_key(**id)).collect();
+    if std::env::var_os("MW_WRITE_QUEST_DEBT").is_some() {
+        let keep = (text.lines()).filter(|l| !listed(l) || bad.contains_key(l.trim()));
+        let mut lines: Vec<&str> = keep.collect();
+        lines.extend(new.iter().map(|(id, _)| id.as_str()));
+        std::fs::write(&path, lines.join("\n") + "\n").expect("写欠账名单");
+        println!("新记 {new:#?}\n划掉 {paid:?}");
+        return;
+    }
+    assert!(new.is_empty(), "不合任务质量标准：{new:#?}");
+    // 几条线同时合并时，一边改好、一边还没划掉是常事，只提示，由统筹定期清。
+    if !paid.is_empty() {
+        println!("已经达标或删掉了，可以从 debt.txt 划掉：{paid:?}");
     }
 }

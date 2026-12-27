@@ -210,6 +210,7 @@ TEST_ONLY = {
     "mw-network": {"glam", "mw-trace-model"},
     "mw-packs": {"mw-vehicle-plan"},
     "mw-pathfind": {"mw-logistics"},
+    "mw-plant-hall": {"mw-yield"},
     "mw-player": {"mw-ring", "mw-space"},
     "mw-player-db": {"mw-items", "mw-session", "mw-world"},
     "mw-player-store": {"mw-world"},

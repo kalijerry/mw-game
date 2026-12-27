@@ -89,19 +89,25 @@ display_panel_fine | plaque teal
 rocket_tank | ingot pearl
 rocket_tank_printed | ingot slate
 rocket_engine_raw | lump bronze
-rocket_engine | lump copper
+rocket_engine|nickel_matte|red_mud | lump copper
 rocket_stage | ingot glass
 rocket_booster | ingot snow
-rocket_booster_used | ingot bronze
+rocket_booster_used|drill_bit_heavy | ingot bronze
 collector_satellite | plaque violet grid
 propellant_can | sack water
-rocket_sounding | plaque amber
+rocket_(sounding|survey) | plaque amber
+(clump_chart|rocket_miner)_a(_heavy)? | plaque bronze grid
+(clump_chart|rocket_miner)_b(_heavy)? | plaque pearl grid
+(clump_chart|rocket_miner)_c(_heavy)? | plaque slate grid
+(clump_chart|rocket_miner)_d(_heavy)? | plaque water grid
+survey_probe | plaque teal
+vehicle_drone_used | emblem slate fan
 rocket_carrier | plaque pearl
 rocket_reusable | plaque slate
 server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
-glass_batch | sack slate
+glass_batch|flotation_reagent | sack slate
 glass_gob | lump amber
 glass_ribbon | plaque water
 glass_sheet | plate water
@@ -122,7 +128,7 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
-.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound | dust ~slate
+.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
 (ingot|boule)_.*|.*_ingot | ingot ~steel
 slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen
@@ -136,7 +142,7 @@ ruin_scrap_valve|part_valve | plaque iron valve
 ruin_scrap_casing|casing|machine_hull | crate ~steel
 drive|drive_unit | plaque amber gear
 actuator | plaque teal press
-ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag | lump ~slate
+ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag|washed_.* | lump ~slate
 mat_backfill_binder|decay_pellet_spent | dust slate
 decay_pellet|grinding_ball|stellar_particle|catalyst|catalyst_precursor|mat_insulating_foam | pellets ~teal
 red_crystal|mat_red_crystal|star_mark_crystal|resonance_crystal|warp_shard|gate_.*crystal|mat_reef_crystal|harvest_reef_crystal|part_freq_crystal | crystal ~violet
@@ -202,6 +208,10 @@ research_log|route_ledger|.*_log | book violet lines
 .*medal.* | medal gold
 dense_atlas_stamp_.* | medal copper
 dense_frame | plaque ~steel bars
+star_forge_ash | dust violet
+compressed_ash | block ~coal
+confinement_ring | ring water
+degenerate_matter | orb ~violet
 dense_block | block ~violet
 dense_matrix | orb ~teal
 dense_core_.*|primal_.*core|mat_frost_core|star_core_fuel|star_fuel_feedstock|life_orb | orb ~violet
