@@ -28,6 +28,8 @@ pub(super) struct ServerWorldState {
     pub(super) difficulty: mw_cheats::Difficulty,
     /// 难度变更修订号。
     pub(super) difficulty_revision: u64,
+    /// 连锁挖掘规则，默认关闭。不进存档，由开服的一侧设。
+    pub(super) chain: mw_actions::chain::ChainRules,
 }
 
 pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {

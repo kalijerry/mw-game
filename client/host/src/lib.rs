@@ -204,4 +204,9 @@ impl LocalHost {
     pub fn requirements(&self) -> &PackRequirements {
         self.service.requirements()
     }
+
+    /// 换上连锁挖掘规则，默认关着。画面那边要设同一份。
+    pub fn set_chain_rules(&self, rules: mw_network::authority::ChainRules) -> anyhow::Result<()> {
+        self.service.set_chain_rules(rules)
+    }
 }

@@ -10,6 +10,7 @@ mod beam_signals;
 mod beams;
 mod brew;
 mod burners;
+mod chain;
 mod creatures;
 mod dock;
 mod entry;
@@ -65,6 +66,11 @@ enum Scene {
 }
 
 impl Trial {
+    /// 场景要开着连锁挖掘：服务端和画面都要换上 [`mw_play::ChainRules::ON`]。
+    pub fn chain_mining(&self) -> bool {
+        self.id == "chain_mine"
+    }
+
     /// 场景要求的竖直加载半径（区块）；缺省的范围够用时没有。
     pub fn vertical_view(&self) -> Option<i32> {
         (self.id == "sky_towers").then_some(mw_showcase::sky_towers::VIEW_CHUNKS)

@@ -74,6 +74,7 @@ pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]
 pub use crate::tag_plates::TagPlate;
 pub use mw_actions::base::locks as lock_ops;
+pub use mw_actions::chain::ChainRules;
 pub use mw_actions::enchant::{
     catalyst_item, station_block, EnchantOp, EnchantOutcome, EnchantStation, ResonanceSummary,
     RouteOffer,

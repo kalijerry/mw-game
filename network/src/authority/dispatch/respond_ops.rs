@@ -103,6 +103,7 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
                 .map_or(0, |(_, s)| s.placements);
             let _ = reply.send(Ok(count));
         }
+        SimRequest::ChainRules(rules) => st.srv_world.chain = rules,
         SimRequest::TakeSpilledFluids(reply) => {
             let _ = reply.send(Ok(super::super::factory::take_all_spilled_fluids(st)));
         }

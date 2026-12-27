@@ -170,6 +170,7 @@ impl VoxelGame {
             feed: Default::default(),
             block_tiles: Default::default(),
             fx: Default::default(),
+            chain: Default::default(),
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             mainline: Default::default(),
             expedition: Default::default(),
