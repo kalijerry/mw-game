@@ -138,6 +138,8 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `vehicle:hauled`：在地面站台装车、开出 128 格以外卸到另一个站台的件数。送到过某处的货再从那一带装走不算。
 - `rail:hauled`：列车在相隔至少 128 格的两站之间卸下的货，件数，流体每 100 毫升算一件。只算一种时用 `rail:hauled/<物品键或流体键>`。
 - `rail:trip/steam`、`rail:trip/diesel`、`rail:trip/electric`：这种机车拉的列车在远站卸空记一趟。铁路的几样归全服，在线的每支队伍各记一份。
+- `rail:on_time`：设了发车间隔的线路，起点站相邻两次发车正好差一班。间隔不超过 120 秒另记 `rail:fast`，连续 5 班另记 `rail:streak`。
+- `rail:full`、`rail:mixed`、`rail:heavy`：起点站满载、混编、8 节以上满载发车。`rail:meet`：列车在路上被别的车挡过之后继续开。`rail:busy`：发车时另有两列车在跑。`rail:express`：优先线路在别的车在跑时发车。以上都只记两站相隔至少 128 格的线路。
 - `farm:breed`、`farm:synth`：温室里杂交出、合成出一粒种子记一次。
 - `farm:seed_bank`：把种子存进温室种子库记一次（按放入次数，不按粒数）。
 - `farm:gh_module`：给温室装上一个模块记一次，拆了再装也算。

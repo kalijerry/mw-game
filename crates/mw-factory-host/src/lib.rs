@@ -180,7 +180,7 @@ pub use mw_mod_factory::{
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
-pub use mw_mod_factory::{parse_rail_line, parse_rail_slot};
+pub use mw_mod_factory::{parse_rail, RailSetting};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
