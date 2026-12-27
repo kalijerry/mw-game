@@ -29,6 +29,13 @@
    "color": 6176930
   },
   {
+   "key": "voyage_console_reef",
+   "name": "浮礁控制台",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9070800
+  },
+  {
    "key": "voyage_tank",
    "name": "燃料罐",
    "category": "block",

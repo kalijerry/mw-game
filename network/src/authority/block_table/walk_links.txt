@@ -218,6 +218,7 @@ link	base:biome_surface_redwood	c0000000
 link	base:biome_surface_riverbank	c0000000
 link	base:biome_surface_snow_ridge	c0000000
 link	base:biome_surface_wetland	c0000000
+link	base:bloomery	c00003ff
 link	base:blue_ice	80000000
 link	base:boardwalk_plank	3ff
 link	base:body_0_0_0	3ff
@@ -796,6 +797,9 @@ link	base:electrolyzer_t2	3ff
 link	base:electrolyzer_t3	3ff
 link	base:electrolyzer_t4	3ff
 link	base:endgame_overview_screen	c00003ff
+link	base:energy_cluster_crystal	c0000000
+link	base:energy_cluster_slag	c0000000
+link	base:energy_cluster_tundra	c0000000
 link	base:energy_port_t1_w1	c00003ff
 link	base:energy_port_t1_w2	c00003ff
 link	base:energy_port_t1_w4	c00003ff
@@ -1191,6 +1195,8 @@ link	base:ore_iridium	c0000000
 link	base:ore_iron	c0000000
 link	base:ore_nickel	c0000000
 link	base:ore_quartz	c0000000
+link	base:ore_reef_crystal	c0000000
+link	base:ore_reef_slag	c0000000
 link	base:ore_root_0	c0000000
 link	base:ore_root_1	c0000000
 link	base:ore_root_10	c0000000
@@ -1537,6 +1543,7 @@ link	base:server_room_controller_t3	c00003ff
 link	base:server_room_controller_t4	c00003ff
 link	base:server_room_controller_t5	c00003ff
 link	base:sewing_table	3ff
+link	base:shaft_workshop	c00003ff
 link	base:shaking_table_t2	c00003ff
 link	base:sheet_glass	80000000
 link	base:sheet_glass_black	80000000
@@ -1938,6 +1945,7 @@ link	base:voyage_cargo_console	c0000000
 link	base:voyage_console	c0000000
 link	base:voyage_console_deep	c0000000
 link	base:voyage_console_near	c0000000
+link	base:voyage_console_reef	c0000000
 link	base:voyage_drill	c0000000
 link	base:voyage_hull	c0000000
 link	base:voyage_mast	c0000000
@@ -1983,6 +1991,7 @@ link	base:weather_sensor	c00003ff
 link	base:weld_cooler	3ff
 link	base:weld_saw	3ff
 link	base:wet_sponge	c00003ff
+link	base:wheel_blast	c00003ff
 link	base:wild_bamboo_grove	3ff
 link	base:wild_cactus	3ff
 link	base:wild_cane_patch	3ff
