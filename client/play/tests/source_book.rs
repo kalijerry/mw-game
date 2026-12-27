@@ -60,3 +60,17 @@ fn sources_come_from_real_tables() {
     println!("没有任何来源：{} / {}", none.len(), items.ids().count());
     println!("{none:?}");
 }
+
+#[test]
+fn infusion_products_are_listed() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    for r in mw_mod_magic::INFUSION_RECIPES {
+        assert!(items.id(r.id).is_some(), "{} 没登记", r.id);
+        let listed = book
+            .of(r.id)
+            .iter()
+            .any(|s| s.way == Way::Interact && s.needs.iter().any(|n| n == "infusion_table_t1"));
+        assert!(listed, "{} 查不到注谐来源（缺料会让它不登记）", r.id);
+    }
+}
