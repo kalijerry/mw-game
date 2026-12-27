@@ -163,6 +163,7 @@
 - `mw-mod-vault` 是库网、盘架、存储介质与访问权限接线模块，在 `mw-runtime` 中管理通道拓扑、盘架插拔、优先存取、`VaultChanged` 事件与容灾守恒。
 - `mw-mod-thermal` 是锅炉、汽轮机、燃料与可再生发电接线模块，在 `mw-runtime` 中推进锅炉升温产汽、汽轮机发电与转子磨损、风光可再生发电及 `ThermalGenerated` 事件。
 - `mw-mod-seaport` 是港口的接线模块（见 #2130）：在世界里认出码头调度台和岸桥，同一个航线号的两座调度台通航，岸桥归最近的调度台管、要靠水才能用；货经 `DockIo` 进出，电由宿主按需求结算后告知。规则归 `mw-sea-lane`，由 `mw-factory-host` 接入。
+- `mw-mod-rail` 是铁路的接线模块（见 #5269）：认出轨道、车站、装卸设备和变电所交给 `mw-railway`；货经 `StationIo` 进出，电由宿主结算后告知，由 `mw-factory-host` 接入。
 - `mw-mod-launch` 是发射场的接线模块（见 #2127）：在世界里认出发射台、塔架、转运坞和控制台，按水平距离给每座发射台配齐，说清缺哪一件；货经 `LaunchIo` 进出，电由宿主按需求结算后告知。规则归 `mw-launch`，由 `mw-factory-host` 接入。
 - `mw-mod-datacenter` 是数据中心的算力出口（见 #2129）：认出汇聚交换机柜和服务器机柜，按在跑的机柜数算出给库网的算力；机柜跑不跑由厂房决定，经 `Halls` 查询。由 `mw-factory-host` 接入，单机和服务端把结果交给 `mw-vault-host` 的 `set_hall_compute`。
 - `mw-mod-highbay` 是立体仓库的接线模块（见 #2130）：在世界里认出操作台、堆垛机和高位货架，按巷道几何把货架分给堆垛机；货经 `DeskIo` 进出，电由宿主结算。规则归 `mw-high-bay`，由 `mw-factory-host` 接入，堆垛机的载货台当搬运车画。
