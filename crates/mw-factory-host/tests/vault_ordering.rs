@@ -6,7 +6,8 @@ use mw_content::survival::{reachable_from, HOME_RAW, VAULT_RAW};
 
 /// 配方表与厂房工序交替推到不动点；工序的工位与投料都拿得到才算它的产出。流体不在此核对。
 fn have_with_plants() -> BTreeSet<String> {
-    let (items, recipes) = mw_content::default_items().unwrap();
+    // 厂房设备里有整台放下的大型设备，物品表要带上它们。
+    let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
     let mut raw: BTreeSet<String> = format!("{HOME_RAW} {VAULT_RAW}")
         .split_whitespace()
         .map(str::to_owned)

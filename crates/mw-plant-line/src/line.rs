@@ -41,6 +41,8 @@ pub struct Line {
     pub(crate) consumed: BTreeSet<Res>,
     /// 停着的设备要用的料：眼下没有工位组要，也不送出厂。
     held: BTreeSet<Res>,
+    /// 共用工位上一批做的是哪份配方，按型号记。
+    pub(crate) last: BTreeMap<String, u32>,
     intake_credit: u64,
     output_credit: u64,
     remainder_ms: u64,
@@ -149,6 +151,7 @@ impl Line {
             mode: chosen,
             devices: Default::default(),
             running: Vec::new(),
+            setup_ms: 0,
         });
         group.devices.insert(at);
         self.consumed.extend(group.inputs().map(|(res, _)| res));
@@ -181,20 +184,16 @@ impl Line {
 
     /// 把设备从它那一组拿出来，组空了就删掉；料不动。
     fn detach(&mut self, at: DeviceKey) -> bool {
-        let Some((id, group)) = self
-            .groups
-            .iter_mut()
-            .find(|(_, g)| g.devices.contains(&at))
-        else {
-            return false;
-        };
-        let id = id.clone();
-        group.devices.remove(&at);
-        group.trim(&mut self.ledger.stock, &mut self.ledger.reserved);
-        if group.devices.is_empty() {
-            self.groups.remove(&id);
+        let mut found = false;
+        for group in self.groups.values_mut() {
+            if group.devices.remove(&at) {
+                group.trim(&mut self.ledger.stock, &mut self.ledger.reserved);
+                found = true;
+            }
         }
-        true
+        self.groups.retain(|_, g| !g.devices.is_empty());
+        self.trim_pools();
+        found
     }
 
     /// 给一组工位换节拍和用电：在做的批次退料，料留在厂里接着用。没有这一组就什么都不做。

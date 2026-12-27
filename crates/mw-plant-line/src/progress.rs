@@ -51,7 +51,7 @@ pub(crate) fn progress(
                 continue;
             }
             let progress_ms = cohort.progress_ms + pace_ms;
-            if progress_ms < duration {
+            if progress_ms < duration + cohort.setup_ms {
                 let moved = Cohort {
                     progress_ms,
                     count: on,
@@ -78,6 +78,7 @@ pub(crate) fn push(running: &mut Vec<Cohort>, cohort: Cohort) {
         c.started == cohort.started
             && c.progress_ms == cohort.progress_ms
             && c.outputs == cohort.outputs
+            && c.setup_ms == cohort.setup_ms
     });
     match same {
         Some(found) => found.count += cohort.count,

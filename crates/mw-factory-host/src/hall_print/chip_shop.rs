@@ -32,6 +32,7 @@ pub(super) const CHIP_SHOP: HallPrint = HallPrint {
         ([27, 1, 12], "plant_control"),
         ([29, 1, 12], "plant_power"),
         ([33, 1, 12], "mask_writer_t5"),
+        ([36, 1, 12], "layer_etcher_t5"),
         ([0, 1, 2], "port_item_in"),
         ([0, 1, 14], "port_item_in"),
         ([0, 1, 12], "port_item_in"),

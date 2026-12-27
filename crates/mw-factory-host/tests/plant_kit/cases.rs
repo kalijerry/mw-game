@@ -24,15 +24,15 @@ pub const CHIP: Case = Case {
     goods: &[
         ("polysilicon", 4),
         ("quartz_crucible", 2),
-        ("mask_blank", 2),
+        ("mask_blank", 4),
     ],
     fluids: &[
         ("hydrogen", 600),
-        ("distilled_water", 1_200),
+        ("distilled_water", 2_400),
         ("oxygen", 200),
     ],
     made: ("chip_g2", 56),
-    ms: 240_000,
+    ms: 360_000,
 };
 
 /// 8 枚裸片分 2 批贴片（焊锡 40）、2 批键合（线 2），塑封一批（沙 1、石脑油 100）。
