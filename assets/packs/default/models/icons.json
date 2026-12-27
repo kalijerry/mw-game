@@ -4619,6 +4619,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:granulated_slag",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:graphite_powder",
       "texture": "item/iron_dust"
     },
@@ -7895,6 +7899,22 @@
       "texture": "item/roast_meat"
     },
     {
+      "key": "base:roasted_copper",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:roasted_lead",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:roasted_nickel",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:roasted_zinc",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:robot_arm",
       "texture": "item/robot_arm"
     },
@@ -8729,6 +8749,26 @@
     {
       "key": "base:silt",
       "texture": "item/silt"
+    },
+    {
+      "key": "base:sized_copper",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sized_iron",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sized_lead",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sized_tin",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:sized_zinc",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:slag",

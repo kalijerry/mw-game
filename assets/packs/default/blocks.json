@@ -20412,6 +20412,16 @@
       },
       "model": "faces"
     },
+    "base:jig_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_wash_water_t3",
+        "side": "tech_pearl_machine_wash_water_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
+    },
     "base:kiln_brick": {
       "faces": {
         "all": "ruin_brick"
@@ -28664,6 +28674,16 @@
       "model": "faces",
       "rig": "rk_test_stand"
     },
+    "base:roaster_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_pot_amber_t3",
+        "side": "tech_pearl_machine_pot_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
+    },
     "base:robot_arm": {
       "faces": {
         "all": "iron_block"
@@ -30220,6 +30240,16 @@
       },
       "model": "faces"
     },
+    "base:shaking_table_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_wash_water_t2",
+        "side": "tech_pearl_machine_wash_water_t2",
+        "up": "tech_pearl_top_t2"
+      },
+      "model": "faces"
+    },
     "base:sheet_glass": {
       "faces": {
         "all": "glass"
@@ -31019,10 +31049,20 @@
     "base:sieve": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_carved_bucket_violet",
-        "side": "tech_timber_carved_bucket_violet",
-        "up": "tech_timber_top"
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_wash_water",
+        "side": "tech_pearl_machine_wash_water",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:sieve_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_wash_water_t2",
+        "side": "tech_pearl_machine_wash_water_t2",
+        "up": "tech_pearl_top_t2"
       },
       "model": "faces"
     },
