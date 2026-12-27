@@ -1,0 +1,5 @@
+# 特种钢的物品。
+bearing_billet | ingot steel
+bearing_steel | rod iron
+pipeline_slab | ingot slate
+pipeline_plate | plaque steel

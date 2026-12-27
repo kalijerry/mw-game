@@ -447,6 +447,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:bearing_billet",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:bearing_steel",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:bed",
       "texture": "item/bed"
     },
@@ -7737,6 +7745,14 @@
     {
       "key": "base:pipe_t7",
       "texture": "item/pipe_t7"
+    },
+    {
+      "key": "base:pipeline_plate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:pipeline_slab",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:plane_untested",
