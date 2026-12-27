@@ -10,12 +10,12 @@ pub const SMELT_TEMP: u32 = 7_000;
 pub const BATCH_ML: u32 = 100;
 
 /// 熔炼舱收的料与做出的锭。基础矿石做热锭，催化合金锭重熔为星熔合金锭，
-/// 致密铁核直炼热钢，远外域钨/钛矿块直炼对应金属锭。
+/// 铁锭直炼钢锭，远外域钨/钛矿块直炼对应金属锭。
 pub const STAR_FORGE_SMELT: [(&str, &str); 6] = [
     ("iron_ore", "hot_iron_ingot"),
     ("copper_ore", "hot_copper_ingot"),
     ("catalyst_alloy_ingot", "stellar_alloy_ingot"),
-    ("dense_core_iron", "hot_steel"),
+    ("iron_ingot", "ingot_steel"),
     ("ore_chunk_tungsten", "ingot_tungsten"),
     ("ore_chunk_titanium", "ingot_titanium"),
 ];
@@ -84,7 +84,7 @@ mod tests {
         let melt_inputs: HashSet<&str> = MELT.iter().map(|&(i, _)| i).collect();
         assert_eq!(smelt_inputs.len(), STAR_FORGE_SMELT.len());
         assert_eq!(melt_inputs.len(), MELT.len());
-        assert!(STAR_FORGE_SMELT.contains(&("dense_core_iron", "hot_steel")));
+        assert!(STAR_FORGE_SMELT.contains(&("iron_ingot", "ingot_steel")));
         assert!(STAR_FORGE_SMELT.contains(&("ore_chunk_tungsten", "ingot_tungsten")));
         assert!(MELT.contains(&("ore_chunk_titanium", "molten_titanium")));
 

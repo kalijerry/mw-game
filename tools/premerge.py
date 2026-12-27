@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """合并 PR：检查全绿、没有冲突就合。
 
+主干开了合并队列时只送进队列并等它合入（tools/ci/queue_merge.py），下面的预检和 --full 不适用。
+
 用法：python3 -B tools/premerge.py PR号 [--merge] [--full]
 
 默认做完整预检：把 PR 合到此刻主干，在本机跑结构检查、废弃旧名检查、受影响工作区编译和着色器校验；
@@ -21,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 import basic  # noqa: E402
 import crossing  # noqa: E402
 import premerge_lock  # noqa: E402
+import queue_merge  # noqa: E402
 import quick_merge  # noqa: E402
 from quick_merge import RETIRED, not_green, split_red, unchecked  # noqa: E402,F401
 
@@ -184,6 +187,9 @@ def main():
     if pull["state"] != "open":
         print("PR 不在打开状态")
         return 2
+    # 排队由托管端做，不占本机的队列锁。
+    if queue_merge.enabled(api, repo):
+        return queue_merge.queue(api, run, repo, args.number, pull, args.merge, args.known_red)
     with premerge_lock.queue_lock(SHARED_GIT, args.number, args.merge):
         if not (args.full or FULL_BY_DEFAULT):
             return quick_merge.quick(api, run, repo, args.number, pull, args.merge, args.known_red)

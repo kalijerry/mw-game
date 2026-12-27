@@ -21,29 +21,23 @@ impl Water {
 impl VoxelRenderer {
     /// 在受保护错误作用域内新建或重建水面通道长期资源。
     pub(super) fn build_water(
-        &mut self,
+        &self,
         device: &Device,
         color: &Texture,
         depth: &Texture,
         old: Option<Water>,
+        waves: &Waves,
     ) -> Result<Water, String> {
-        let spare = self.water.waves.take();
-        let water = crate::guarded(device, || {
-            let (waves, sized) = match old {
-                Some(w) => (w.waves, Some((w.behind, w.planar, w.probe))),
-                None => {
-                    let waves = spare.unwrap_or_else(|| Waves::new(device, &self.queue));
-                    (waves, None)
-                }
-            };
+        mw_trace::zone!("draw.scene.water.targets");
+        crate::guarded(device, || {
+            let sized = old.map(|w| (w.behind, w.planar, w.probe));
             let (behind, planar, probe) =
                 sized.filter(|(b, ..)| b.fits(color)).unwrap_or_else(|| {
                     let behind = Behind::new(device, color, depth, 1);
                     (behind, Planar::new(self, device), SkyProbe::new(device))
                 });
-            let groups = self.water_groups(device, (&waves, &behind, &planar), depth, here(self));
+            let groups = self.water_groups(device, (waves, &behind, &planar), depth, here(self));
             Water {
-                waves,
                 rest: Rest::new(),
                 behind,
                 planar,
@@ -55,9 +49,7 @@ impl VoxelRenderer {
                 seen_frames: 0,
                 occluded: false,
             }
-        })?;
-        self.spaces.all.values_mut().for_each(|s| s.water = None);
-        Ok(water)
+        })
     }
 
     pub(super) fn water_groups(
@@ -102,7 +94,10 @@ impl VoxelRenderer {
 
     /// 给还没有的格子补建。
     pub(super) fn fill_space_groups(&mut self, device: &Device, water: &Water, depth: &Texture) {
-        let maps = (&water.waves, &water.behind, &water.planar);
+        let Some(waves) = &self.water.waves else {
+            return;
+        };
+        let maps = (waves, &water.behind, &water.planar);
         let missing = self.spaces.all.iter().filter(|(_, s)| s.water.is_none());
         let made: Vec<_> = missing
             .map(|(id, s)| {

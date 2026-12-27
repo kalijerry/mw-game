@@ -2,6 +2,7 @@ name: 命名与结构
 on:
   pull_request:
     types: [opened, reopened, synchronize, edited]
+  merge_group:
   push:
     branches: [main]
   # PR 和推送只查改到的文件，全仓库那遍每天一次。

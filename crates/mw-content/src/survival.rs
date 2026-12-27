@@ -6,7 +6,7 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 
 /// 本土世界直接采掘或采集到的基础原料（不含库网、远外域与终局站点产物）。
 pub const HOME_RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                            nickel_ore quartz ore_sulfur clay grass \
+                            nickel_ore quartz ore_sulfur clay grass ore_bauxite limestone \
                             flower_red flower_blue bloom_gold bloom_white";
 
 /// 库网稀有矿：需启用库网包并在本土地下开采（见 `network/src/authority/service/loader/rare.rs`）。
@@ -18,14 +18,15 @@ pub const FAR_RAW: &str = "ore_tungsten";
 /// 终局站点产物：由微粒收集器产出，不走常规配方表。
 pub const SITE_RAW: &str = "stellar_particle";
 
-/// 只有厂房工序做得出的成品芯片。本包看不到厂房工序，分阶段核对把它们当外部供料；
-/// 芯片链本身走得通由 `mw-factory-host` 的可达性测试核对。
-pub const PLANT_CHIPS: &str = "ic_g2 ic_g3 ic_g4";
+/// 只有厂房工序做得出、且不建厂就过不去的成品芯片。本包看不到厂房工序，可达性核对把它当
+/// 外部供料；芯片链本身走得通由 `mw-factory-host` 的可达性测试核对。三、四代芯片不在此列：
+/// 六、七档控制板另有不用芯片的配方，当外部供料反而会绕开钨和铂。
+pub const PLANT_CHIPS: &str = "ic_g2";
 
 /// 世界里直接挖得到、砍得到的全部原料；另有 `stellar_particle`，由微粒收集器产出、不走配方表。
 /// 分阶段门禁测试请改用 [`HOME_RAW`] / [`VAULT_RAW`] / [`FAR_RAW`] / [`SITE_RAW`] 配合 [`reachable_from`]。
 pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                       nickel_ore quartz ore_sulfur ore_tungsten clay grass \
+                       nickel_ore quartz ore_sulfur ore_tungsten clay grass ore_bauxite limestone \
                        vault_ore_resonite vault_ore_resonite_charged \
                        flower_red flower_blue bloom_gold bloom_white stellar_particle";
 

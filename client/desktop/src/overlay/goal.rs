@@ -196,13 +196,24 @@ impl Overlay {
             }
             return;
         }
-        let Some(step) = self
-            .goal
-            .current()
-            .filter(|_| !info.creative && !self.debug)
-        else {
+        let Some((title, body)) = self.goal_text(info.creative) else {
             return;
         };
+        draw_goal_card(
+            p,
+            stage,
+            pal,
+            info.skin.as_deref(),
+            ("goal_title", "goal_body"),
+            &title,
+            &body,
+            400.,
+        );
+    }
+
+    /// 加载页预排字形和局内绘制都读取当前目标，不推进进度。
+    pub(crate) fn goal_text(&self, creative: bool) -> Option<(String, String)> {
+        let step = self.goal.current().filter(|_| !creative && !self.debug)?;
         const KEYS: [&str; FIRST_LINE_STEPS] = [
             "desk.goal.bench",
             "desk.goal.pick",
@@ -217,16 +228,7 @@ impl Overlay {
         ];
         let (n, total) = ((step + 1).to_string(), FIRST_LINE_STEPS.to_string());
         let title = tr_args("desk.goal.title", &[("n", &n), ("total", &total)]);
-        draw_goal_card(
-            p,
-            stage,
-            pal,
-            info.skin.as_deref(),
-            ("goal_title", "goal_body"),
-            &title,
-            &tr(KEYS[step]),
-            400.,
-        );
+        Some((title, tr(KEYS[step])))
     }
 }
 
