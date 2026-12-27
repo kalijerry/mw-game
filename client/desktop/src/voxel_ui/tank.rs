@@ -25,6 +25,8 @@ fn fluid_color(key: &str) -> Color {
         "nitric_acid" => 0xd89a5a,
         "spent_acid" => 0x8a7a4a,
         "hydrochloric_acid" => 0xc9d86a,
+        "syngas" => 0x6a6a72,
+        "shifted_gas" => 0x8fa0b0,
         _ => 0x3aa89a,
     })
 }

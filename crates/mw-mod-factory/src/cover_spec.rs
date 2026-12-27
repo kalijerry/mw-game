@@ -3,7 +3,8 @@
 //! - `cover:<面>:push:<push|pull>:<级别>:<键,键>` 推送件
 //! - `cover:<面>:push:<push|pull>:<级别>:rule=<规则>` 按规则卡片筛选的推送件
 //! - `cover:<面>:meter:<push|pull>:<topup|exact|keep>:<件数>:<键>` 定量件
-//! - `cover:<面>:pump:<push|pull>:<级别>` 泵件
+//! - `cover:<面>:pump:<push|pull>:<级别>` 泵件，默认第一个输出罐
+//! - `cover:<面>:pump_at:<push|pull>:<级别>:<罐号>` 从指定的输出罐抽取，从 1 起编号
 //! - `cover:<面>:signal:<stock|progress|working>` 信号件
 //! - `cover:<面>:switch:<阈值 0 至 15>` 开关件
 //! - `cover:<面>:readout` 读数件
@@ -53,6 +54,15 @@ pub enum CoverWant<'a> {
         /// 级别。
         tier: u8,
     },
+    /// 指定输出罐的泵件。
+    PumpAt {
+        /// 从邻格拉入。
+        pull: bool,
+        /// 级别。
+        tier: u8,
+        /// 来源机器的输出罐编号，从 1 起。
+        outlet: u8,
+    },
     /// 信号件，读 `stock`、`progress` 或 `working`。
     Signal(&'a str),
     /// 开关件的阈值。
@@ -85,6 +95,9 @@ pub fn cover_item(face: u8, want: Option<&CoverWant<'_>>) -> String {
             format!("meter:{}:{mode}:{n}:{key}", dir(*pull))
         }
         Some(CoverWant::Pump { pull, tier }) => format!("pump:{}:{tier}", dir(*pull)),
+        Some(CoverWant::PumpAt { pull, tier, outlet }) => {
+            format!("pump_at:{}:{tier}:{outlet}", dir(*pull))
+        }
         Some(CoverWant::Signal(what)) => format!("signal:{what}"),
         Some(CoverWant::Switch(need)) => format!("switch:{need}"),
         Some(CoverWant::Readout) => "readout".to_owned(),
@@ -98,7 +111,9 @@ pub fn cover_item_key(want: &CoverWant<'_>) -> String {
         CoverWant::Push { tier, .. } | CoverWant::PushRule { tier, .. } => {
             format!("cover_push_t{tier}")
         }
-        CoverWant::Pump { tier, .. } => format!("cover_pump_t{tier}"),
+        CoverWant::Pump { tier, .. } | CoverWant::PumpAt { tier, .. } => {
+            format!("cover_pump_t{tier}")
+        }
         CoverWant::Meter { .. } => "cover_meter".to_owned(),
         CoverWant::Signal(_) => "cover_signal".to_owned(),
         CoverWant::Switch(_) => "cover_switch".to_owned(),
@@ -147,6 +162,15 @@ pub fn parse_cover(item: &str) -> Option<CoverSpec<'_>> {
             pull: pull_of(p.next()?)?,
             tier: p.next()?.parse().ok()?,
         }),
+        "pump_at" => {
+            let pull = pull_of(p.next()?)?;
+            let tier = p.next()?.parse().ok()?;
+            let outlet = p.next()?.parse().ok()?;
+            if outlet == 0 || p.next().is_some() {
+                return None;
+            }
+            Some(CoverWant::PumpAt { pull, tier, outlet })
+        }
         "signal" => Some(CoverWant::Signal(p.next()?)),
         "readout" => Some(CoverWant::Readout),
         "switch" => Some(CoverWant::Switch(p.next()?.parse().ok()?)),

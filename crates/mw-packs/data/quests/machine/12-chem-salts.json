@@ -96,8 +96,8 @@
    ],
    "tasks": [
     {
-     "type": "submit",
-     "item": "lye",
+     "type": "signal",
+     "key": "made:lye",
      "count": 8
     }
    ],
@@ -149,8 +149,8 @@
     "en": "A row of cells"
    },
    "desc": {
-    "zh": "一台槽供不上碱和氯。四台并排，盐、水、电分开供。",
-    "en": "One cell cannot keep up. Run four side by side with shared feeds for salt, water and power."
+    "zh": "一台槽溶盐和电解轮着做供不上。多放几台，溶盐和电解分开。",
+    "en": "One cell cannot alternate fast enough. Add more and split dissolving from electrolysis."
    },
    "pos": [
     3,
@@ -161,9 +161,9 @@
    ],
    "tasks": [
     {
-     "type": "place",
-     "block": "electrolyzer_t3",
-     "count": 4
+     "type": "signal",
+     "key": "made_fluid:brine",
+     "count": 32000
     }
    ],
    "rewards": [
@@ -375,6 +375,308 @@
      "type": "item",
      "item": "catalyst",
      "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:make_brine",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "第一槽盐水",
+    "en": "First brine"
+   },
+   "desc": {
+    "zh": "一份盐加一千毫升水溶成一千毫升盐水，接下来进同档电解槽。",
+    "en": "One salt and 1000 mL water give 1000 mL brine, ready for an electrolyzer of the same tier."
+   },
+   "pos": [
+    1,
+    -1
+   ],
+   "requires": [
+    "machine:sea_salt"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:brine",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:make_chlorine",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "收住氯气",
+    "en": "Catch the chlorine"
+   },
+   "desc": {
+    "zh": "盐水电解出等量的氯和氢。两个出口都要有去处，任一满了整槽停机。",
+    "en": "Brine splits into equal chlorine and hydrogen. Both outlets need somewhere to go or the cell stops."
+   },
+   "pos": [
+    2,
+    -1
+   ],
+   "requires": [
+    "machine:make_brine"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:chlorine",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:make_hcl_gas",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "合成氯化氢",
+    "en": "Burn to hydrogen chloride"
+   },
+   "desc": {
+    "zh": "氯和氢一比一进化工控制器。盐水电解的两股气正好配平。",
+    "en": "Chlorine and hydrogen go one to one into the chemical controller; brine electrolysis supplies both evenly."
+   },
+   "pos": [
+    3,
+    -1
+   ],
+   "requires": [
+    "machine:make_chlorine",
+    "machine:reactor"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrogen_chloride",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:make_hcl",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "盐酸",
+    "en": "Hydrochloric acid"
+   },
+   "desc": {
+    "zh": "氯化氢溶进等量的水得盐酸，是浸出金属的酸。",
+    "en": "Hydrogen chloride dissolved in equal water gives hydrochloric acid, the leaching acid for metals."
+   },
+   "pos": [
+    4,
+    -1
+   ],
+   "requires": [
+    "machine:make_hcl_gas"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrochloric_acid",
+     "count": 8000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:make_so2",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "烧硫",
+    "en": "Burn sulfur"
+   },
+   "desc": {
+    "zh": "硫料加氧烧成二氧化硫。氧从空分机或电解水来。",
+    "en": "Sulfur feed burns in oxygen to sulfur dioxide; oxygen comes from air separation or water splitting."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "machine:sulfur_feed"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:sulfur_dioxide",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:make_sulfuric",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "接触法出酸",
+    "en": "Contact acid"
+   },
+   "desc": {
+    "zh": "二氧化硫四份、水两份加一个催化剂出硫酸四份。蚀刻和铜电解都等它。",
+    "en": "Four parts sulfur dioxide, two water and one catalyst give four parts acid for etching and copper cells."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "machine:make_so2",
+    "machine:contact_catalyst"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:sulfuric_acid",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:sulfuric_supply",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "硫酸不断线",
+    "en": "Keep the acid coming"
+   },
+   "desc": {
+    "zh": "蚀刻、铜电解和硝化一起抢酸时，硫、氧、水和催化剂哪样先断就补哪样。",
+    "en": "When etching, copper and nitration share acid, watch which of sulfur, oxygen, water or catalyst runs out."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "machine:make_sulfuric"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:sulfuric_acid",
+     "count": 64000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sulfur",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:magnesium_recovery",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "电解回收镁",
+    "en": "Recover magnesium"
+   },
+   "desc": {
+    "zh": "四份氯化镁电解回三份镁和一些氯气，镁拿去还原钛，氯回到氯线。",
+    "en": "Four magnesium chloride give back three magnesium and some chlorine for titanium and the chlorine line."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:magnesium_salt"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:magnesium",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ]
+  },
+  {
+   "id": "machine:catalyst_supply",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "催化剂备货",
+    "en": "Catalyst stock"
+   },
+   "desc": {
+    "zh": "制酸和合成氨每批都吃催化剂，让装配机定期补货。",
+    "en": "Acid and ammonia batches each eat a catalyst; have assemblers restock them."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "machine:contact_catalyst"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:catalyst",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 8
     }
    ]
   }

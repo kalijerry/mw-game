@@ -11196,6 +11196,16 @@
       "sway": true,
       "texture": "crop_wheat_s4"
     },
+    "base:crucible_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_flame_amber",
+        "side": "tech_brass_machine_flame_amber",
+        "up": "tech_brass_top"
+      },
+      "model": "faces"
+    },
     "base:crusher": {
       "faces": {
         "down": "crusher_top",
@@ -18818,6 +18828,16 @@
       },
       "model": "faces"
     },
+    "base:glazed_brick_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:glow_fern": {
       "light": {
         "color": "#66ffcc",
@@ -21973,6 +21993,46 @@
       },
       "render": "cutout"
     },
+    "base:lime_floor_tile": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:lime_kiln": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:lime_pit": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:lime_plaster_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:limestone": {
       "faces": {
         "all": "limestone"
@@ -22598,6 +22658,26 @@
           }
         ]
       }
+    },
+    "base:mortar_brick_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:mortar_cobble_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
     },
     "base:moss_stone": {
       "faces": {
@@ -25311,6 +25391,26 @@
         "front": "tech_hull_machine_person_crystal",
         "side": "tech_hull_machine_person_crystal",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:polished_limestone": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:polished_stone": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
       },
       "model": "faces"
     },
@@ -30739,6 +30839,16 @@
       "model": "cross",
       "render": "cutout",
       "texture": "shrub"
+    },
+    "base:sieve": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_carved_bucket_violet",
+        "side": "tech_timber_carved_bucket_violet",
+        "up": "tech_timber_top"
+      },
+      "model": "faces"
     },
     "base:signal_cable": {
       "emission": 0.35,
@@ -48582,6 +48692,26 @@
         "down": "tech_hull_top",
         "front": "tech_hull_port_swap_violet",
         "side": "tech_hull_port_swap_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:transfer_node_even": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_swap_amber",
+        "side": "tech_hull_port_swap_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:transfer_node_near": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_arrow_out_teal",
+        "side": "tech_hull_port_arrow_out_teal",
         "up": "tech_hull_top"
       },
       "model": "faces"

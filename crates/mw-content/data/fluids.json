@@ -47,6 +47,7 @@
   "molten_solder",
   "molten_steel",
   "molten_stainless",
+  "molten_crude_stainless",
   "nitrogen",
   "quartz_slurry",
   "clay_slurry",
@@ -109,5 +110,9 @@
   "trichlorosilane",
   "silicon_tetrachloride",
   "hydrochloric_acid",
-  "exhaust_gas"
+  "exhaust_gas",
+  "crude_titanium_tetrachloride",
+  "crude_trichlorosilane",
+  "syngas",
+  "shifted_gas"
 ]

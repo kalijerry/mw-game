@@ -151,6 +151,7 @@
 | `turbine_rotor_steel` | 钢叶轮 | 3 | 最佳流量 400，峰值效率 80%，寿命 40 小时 | large-turbines.md |
 | `turbine_rotor_titanium` | 钛合金叶轮 | 4 | 最佳流量 800，峰值效率 85%，寿命 80 小时 | large-turbines.md |
 | `turbine_rotor_refractory` | 难熔合金叶轮 | 5 | 最佳流量 1,600，峰值效率 90%，寿命 160 小时 | large-turbines.md |
+| `turbine_rotor_superalloy` | 高温合金叶轮 | 6 | 最佳流量 3,200，峰值效率 92%，寿命 320 小时 | large-turbines.md |
 | `blade_wood` | 木叶片 | 0 | 风机叶片，额定 8，空域半径 4 | kinetic-renewables.md |
 | `blade_metal` | 金属叶片 | 1 | 风机叶片，额定 24，空域半径 6 | kinetic-renewables.md |
 | `blade_composite` | 复合叶片 | 2 | 风机叶片，额定 72，空域半径 8 | kinetic-renewables.md |
@@ -373,7 +374,7 @@
 | 蒸汽起步 | 手摇撑不住连续负载 | `water_pump_t0` 取水 → `water` → `boiler_small_t0`（`brick`、`firewood` / `charcoal` / `coal`）→ `steam` → `steam_tank_t0` → `steam_engine_t0` → `cable_t0`；烟囱 `chimney` 排烟 | 100 秒升温后稳定 10 单位/秒；读数牌提示缺水或缺燃料；冷启动循环退役 | 0 |
 | 砖炉扩容 | 小锅炉效率 50% 不够用 | `brick` → `boiler_brick_controller_t2` + `boiler_firebox_t2`（2 至 9 块）+ `boiler_water_tank_t2`（与火箱等数）+ `structure_shell_t2` → `steam_tank_t0` | 效率升到 75%，同样燃料多一半蒸汽；界面显示火箱热度与满罐少烧量 | 2 |
 | 汽轮机闭环 | 蒸汽需求升到能级 3 | `turbine_controller_t3` + `turbine_steam_inlet_t3` + `steam_valve_t3` + `turbine_rotor_mount_t3` + `turbine_condensate_outlet_t3`；冷凝水接回 `water` → 锅炉 | 蒸汽 → 电 → 冷凝水 → 锅炉的完整闭环；进汽阀设定负载，水仓满时少进汽，不浪费 | 3 |
-| 叶轮磨损与更换 | 叶轮寿命进入最后 1 小时提示 | `turbine_rotor_iron` → `turbine_rotor_steel` → `turbine_rotor_titanium` → `turbine_rotor_refractory`（逐级升级）；`rotor_puller` 手动更换；`rotor_feeder_t3` 自动更换；旧叶轮按材料回收（工业核心类） | 磨损只让效率减半不停机；更换同一时刻生效；升级叶轮直接提高峰值效率与最佳流量 | 2–5 |
+| 叶轮磨损与更换 | 叶轮寿命进入最后 1 小时提示 | `turbine_rotor_iron` → `turbine_rotor_steel` → `turbine_rotor_titanium` → `turbine_rotor_refractory` → `turbine_rotor_superalloy`（逐级升级）；`rotor_puller` 手动更换；`rotor_feeder_t3` 自动更换；旧叶轮按材料回收（工业核心类） | 磨损只让效率减半不停机；更换同一时刻生效；升级叶轮直接提高峰值效率与最佳流量 | 2–5 |
 | 液体与气体燃料发电 | 有了化工产物，想要不靠蒸汽的电源 | `generator`（首台）→ `generator_t2`；气体版 `gas_generator_t1` → `gas_generator_t2`；燃料 `plant_oil` / `light_oil` / `refined_fuel` / `fuel_gas`；固体来源 `coke`、`tar_residue` | 热值统一换算成“能发多少单位”；按需出力，负载不足少烧；燃料不足时优先级表提示缺口 | 1–2 |
 | 大型燃烧室 | 单方块上限 30 / 90 不够 | `combustion_chamber_controller_t3` + `combustion_chamber_liner_t3` + `structure_shell_t3` + `energy_port_t3_w1` 起；`high_energy_fuel` 作高档燃料 | 每个发电口 270，效率 80%；换燃料即可对比效率 | 3–4 |
 | 废料焚烧与灰回收 | 工厂副产物堆积 | `sawdust` / `straw` / `tar_residue` / `plastic_scrap` / `waste_solvent` → `incinerator_t1`（`brick`、`firebrick`）→ 电 + `ash`；`ash` 经物流送出作肥料或建材；扩容用 `incinerator_large_controller_t3` + `incinerator_large_liner_t3` | 清掉副产物同时发电；灰仓满时停烧，界面提示“灰仓满”；灰的再利用闭环 | 1，大型 3 |

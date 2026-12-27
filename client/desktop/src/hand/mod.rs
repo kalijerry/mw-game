@@ -6,9 +6,8 @@ pub(crate) mod assets;
 mod fixtures;
 mod floodlight;
 pub(crate) mod shelf;
+mod sleeves;
 
-#[cfg(test)]
-use assets::Assets;
 use assets::Thing;
 use glam::{DVec3, Mat3, Mat4, Vec3};
 use mw_graphics::viewmodel::{HandFrame, HandLight, HandVertex, FLAME_IMAGE};
@@ -33,6 +32,8 @@ fn arm_turn(empty: bool) -> Mat4 {
 /// 这一帧的情况。
 pub struct View<'a> {
     pub held: Option<ItemStack>,
+    /// 自制造型标识（内置款为空）和实际使用的基础外观。
+    pub outfit: (&'a str, mw_scene::voxel::figure::Style),
     pub items: &'a ItemRegistry,
     pub eye: DVec3,
     pub forward: Vec3,
@@ -47,6 +48,7 @@ pub struct View<'a> {
 #[derive(Default)]
 pub struct Hand {
     motion: HandMotion,
+    sleeves: sleeves::Sleeves,
     lights: Vec<mw_graphics::voxel::lighting::LocalLight>,
     /// 后台读的材质包；没读完或读不出来时不画手。
     assets: Option<Shelf>,
@@ -115,6 +117,9 @@ impl Hand {
         let Some((_, thing)) = &self.thing else {
             return (lamp, None);
         };
+        if let Some(assets) = self.assets.as_ref().and_then(Shelf::get) {
+            self.sleeves.sync(assets, &mut self.images, view.outfit);
+        }
         let forward = view.forward.normalize_or(Vec3::NEG_Z);
         let right = forward.cross(view.up).normalize_or(Vec3::X);
         let up = right.cross(forward);
@@ -153,7 +158,7 @@ impl Hand {
             lamp,
             Some(HandStep {
                 vertices: &self.vertices,
-                key: pose.key,
+                key: self.sleeves.image_key(),
                 images: &self.images,
                 view_to_world,
                 light: HandLight {
@@ -208,7 +213,7 @@ impl Hand {
                 .or_else(|| assets.item(&def.key, def.icon_name()))
         });
         self.images = thing.as_ref().map_or_else(Vec::new, |t| t.images.clone());
-        self.images.extend(assets.arm());
+        self.sleeves = sleeves::Sleeves::default();
         self.thing = Some((key, thing));
         self.sway = Default::default();
     }
@@ -275,19 +280,4 @@ fn push(out: &mut Vec<HandVertex>, quads: &[Quad], place: Mat4, first: u32) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_block_of_the_pack_can_be_held() {
-        let assets = Assets::load().unwrap();
-        let names: Vec<String> = assets.block_names();
-        let missing: Vec<&String> = names.iter().filter(|n| assets.block(n).is_none()).collect();
-        assert!(missing.is_empty(), "{missing:?}");
-    }
-
-    #[test]
-    fn the_arm_has_one_image_per_part() {
-        assert_eq!(Assets::load().unwrap().arm().len(), held::ARM_IMAGES.len());
-    }
-}
+mod tests;

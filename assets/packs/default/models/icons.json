@@ -91,6 +91,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:annealed_strip",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:anode_block",
       "texture": "item/iron_ore"
     },
@@ -1247,6 +1251,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cast_blade",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:casting_bed",
       "texture": "item/casting_bed"
     },
@@ -1351,6 +1359,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:ceramic_shell",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:chair",
       "texture": "item/chair"
     },
@@ -1445,6 +1457,10 @@
     {
       "key": "base:chitin",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:chloride_residue",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:chocolate",
@@ -2423,6 +2439,30 @@
       "texture": "item/creature_c_white"
     },
     {
+      "key": "base:creature_crawler_accent",
+      "texture": "item/creature_crawler_accent"
+    },
+    {
+      "key": "base:creature_crawler_coat",
+      "texture": "item/creature_crawler_coat"
+    },
+    {
+      "key": "base:creature_crawler_dark",
+      "texture": "item/creature_crawler_dark"
+    },
+    {
+      "key": "base:creature_crawler_eye",
+      "texture": "item/creature_crawler_eye"
+    },
+    {
+      "key": "base:creature_crawler_trim",
+      "texture": "item/creature_crawler_trim"
+    },
+    {
+      "key": "base:creature_crawler_under",
+      "texture": "item/creature_crawler_under"
+    },
+    {
       "key": "base:creature_dairy_accent",
       "texture": "item/creature_dairy_accent"
     },
@@ -2493,6 +2533,30 @@
     {
       "key": "base:creature_fowl_under",
       "texture": "item/creature_fowl_under"
+    },
+    {
+      "key": "base:creature_glider_accent",
+      "texture": "item/creature_glider_accent"
+    },
+    {
+      "key": "base:creature_glider_coat",
+      "texture": "item/creature_glider_coat"
+    },
+    {
+      "key": "base:creature_glider_dark",
+      "texture": "item/creature_glider_dark"
+    },
+    {
+      "key": "base:creature_glider_eye",
+      "texture": "item/creature_glider_eye"
+    },
+    {
+      "key": "base:creature_glider_trim",
+      "texture": "item/creature_glider_trim"
+    },
+    {
+      "key": "base:creature_glider_under",
+      "texture": "item/creature_glider_under"
     },
     {
       "key": "base:creature_hound_accent",
@@ -3883,6 +3947,14 @@
       "texture": "item/fence_wood"
     },
     {
+      "key": "base:ferrochrome",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ferronickel",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:fertilizer",
       "texture": "item/parcel"
     },
@@ -4123,6 +4195,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:flint",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:floodlight_fuel",
       "texture": "item/parcel"
     },
@@ -4293,6 +4369,10 @@
     {
       "key": "base:gate_dial_crystal",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:gating_scrap",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:gauge_probe",
@@ -4501,6 +4581,10 @@
     {
       "key": "base:glassy_rock",
       "texture": "item/glassy_rock"
+    },
+    {
+      "key": "base:glazed_brick",
+      "texture": "item/parcel"
     },
     {
       "key": "base:glider",
@@ -4779,6 +4863,10 @@
       "texture": "item/hatch_wood"
     },
     {
+      "key": "base:heating_element",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:heavy_iron_boots",
       "texture": "item/heavy_iron_boots"
     },
@@ -5015,6 +5103,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:ingot_arsenic_copper",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:ingot_brass",
       "texture": "item/copper_ingot"
     },
@@ -5044,6 +5136,10 @@
     },
     {
       "key": "base:ingot_lead",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:ingot_leaded_bronze",
       "texture": "item/copper_ingot"
     },
     {
@@ -5301,6 +5397,10 @@
     {
       "key": "base:life_orb_t3",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:lime_mortar",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:limestone",
@@ -5897,6 +5997,10 @@
     {
       "key": "base:needle_shrub",
       "texture": "item/needle_shrub"
+    },
+    {
+      "key": "base:nickel_master_alloy",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:nickel_matte",
@@ -7363,6 +7467,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:quicklime",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:rack_cabinet",
       "texture": "item/rack_cabinet"
     },
@@ -7483,6 +7591,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:realgar",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:realm_ground_1",
       "texture": "item/realm_ground_1"
     },
@@ -7589,6 +7701,10 @@
     {
       "key": "base:refined_specialty_6",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:refining_slag",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:refractory_brick",
@@ -8559,6 +8675,10 @@
       "texture": "item/slag_rock"
     },
     {
+      "key": "base:slaked_lime",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:slice_glass",
       "texture": "item/plate"
     },
@@ -8713,6 +8833,10 @@
     {
       "key": "base:stable_core",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:stainless_strip",
+      "texture": "item/plate"
     },
     {
       "key": "base:star_ceramic_dust",
@@ -8965,6 +9089,10 @@
     {
       "key": "base:sulfur",
       "texture": "item/sulfur"
+    },
+    {
+      "key": "base:superalloy_ingot",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:superconductor_coil_t5",
@@ -9499,6 +9627,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:turbine_blade",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:turbine_rotor_iron",
       "texture": "item/parcel"
     },
@@ -9508,6 +9640,10 @@
     },
     {
       "key": "base:turbine_rotor_steel",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:turbine_rotor_superalloy",
       "texture": "item/parcel"
     },
     {
@@ -10569,6 +10705,10 @@
     {
       "key": "base:water_sludge",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:wax_pattern",
+      "texture": "item/plate"
     },
     {
       "key": "base:wet_coil",

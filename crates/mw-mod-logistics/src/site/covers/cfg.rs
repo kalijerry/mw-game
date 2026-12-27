@@ -52,6 +52,8 @@ pub enum CoverCfg {
     },
     /// 泵件：搬液体，级别决定速率。
     Pump {
+        /// 来源机器的输出罐编号，从 1 起。普通储罐只有 1 号。
+        outlet: u8,
         /// 级别。
         tier: u8,
         /// 从邻格拉入。
@@ -70,6 +72,8 @@ pub enum CoverCfg {
 pub enum CoverError {
     /// 面序号不在 0 至 5。
     BadFace,
+    /// 输出罐编号必须大于零。
+    BadOutlet,
     /// 级别高于 3。
     BadTier,
     /// 白名单项数超过上限。
