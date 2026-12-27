@@ -10,6 +10,7 @@ mw-tolerance = { path = "../mw-tolerance" }
 mw-plating.workspace = true
 mw-items.workspace = true
 mw-sandbox.workspace = true
+mw-thermal.workspace = true
 mw-power.workspace = true
 mw-world.workspace = true
 mw-logistics.workspace = true

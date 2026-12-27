@@ -12,6 +12,7 @@ use mw_world::BlockId;
 pub(crate) struct LineParts {
     switches: Vec<BlockId>,
     pub(crate) diodes: Vec<BlockId>,
+    breakers: Vec<BlockId>,
     meters: Vec<BlockId>,
     shafts: Vec<BlockId>,
     gearboxes: Vec<BlockId>,
@@ -27,6 +28,9 @@ impl LineParts {
     pub(crate) fn cable(&mut self, def: &CableDef, block: BlockId) {
         if def.switch {
             self.switches.push(block);
+        }
+        if def.breaker {
+            self.breakers.push(block);
         }
         if def.meter {
             self.meters.push(block);
@@ -123,6 +127,9 @@ impl LineParts {
         }
         for &b in &self.switches {
             factory.cables.register_switch(b);
+        }
+        for &b in &self.breakers {
+            factory.cables.register_breaker(b);
         }
         for &b in &self.diodes {
             factory.cables.register_diode(b);

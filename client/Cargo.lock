@@ -2585,6 +2585,7 @@ dependencies = [
  "mw-power",
  "mw-sandbox",
  "mw-save",
+ "mw-thermal",
  "mw-tolerance",
  "mw-world",
  "serde",

@@ -6,6 +6,9 @@
 //! 第二产出由 [`ore_route_byproducts`] 给出；编号带 `shardm_route_` 前缀。
 
 mod rough;
+mod selective;
+
+pub(crate) use selective::item_rows as selective_item_rows;
 
 use serde_json::{json, Value};
 
@@ -159,6 +162,7 @@ fn rows() -> Vec<Row> {
         .flat_map(metal_rows)
         .chain(other_rows())
         .chain(rough::rough_rows())
+        .chain(selective::selective_rows())
         .collect()
 }
 
