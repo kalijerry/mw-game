@@ -29,6 +29,13 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("magnet_blank", "磁钢毛坯", 0x70_70_78),
     ("magnet_rare_earth", "稀土磁钢", 0x50_58_68),
     ("motor_rare_earth", "稀土永磁电机", 0x60_78_90),
+    ("pt_catalyst", "铂催化剂", 0xc0_b8_a0),
+    ("spent_pt_catalyst", "失活铂催化剂", 0x60_58_50),
+    ("oxide_praseodymium", "氧化镨", 0x80_b0_70),
+    ("oxide_samarium", "氧化钐", 0xe0_c8_b8),
+    ("oriented_compact", "取向磁坯", 0x68_68_74),
+    ("magnet_samarium", "钐钴磁钢", 0x78_70_60),
+    ("magnetic_bearing", "磁悬浮轴承", 0x90_a8_c0),
 ];
 
 /// `(编号后缀, 工位, 产出与件数, 配料, 工时毫秒)`。
@@ -62,6 +69,43 @@ const RECIPES: &[Row] = &[
         &[("magnet_rare_earth", 2), ("wire", 8), ("rod_iron", 1)],
         4000,
     ),
+    // 铂催化剂用在石脑油重整（化工控制器），失活后回收铂。
+    (
+        "load_pt_catalyst",
+        "assembler",
+        ("pt_catalyst", 4),
+        &[("catalyst", 4), ("powder_platinum", 1)],
+        4000,
+    ),
+    // 取向成形再充磁：同样的毛坯多出一半磁钢，代价是一份氧化镨。
+    (
+        "orient_compact",
+        "press",
+        ("oriented_compact", 6),
+        &[("magnet_blank", 4), ("oxide_praseodymium", 1)],
+        8000,
+    ),
+    (
+        "magnetize_compact",
+        "assembler",
+        ("magnet_rare_earth", 1),
+        &[("oriented_compact", 1)],
+        4000,
+    ),
+    (
+        "assemble_samarium_magnet",
+        "assembler",
+        ("magnet_samarium", 1),
+        &[("oxide_samarium", 1), ("powder_cobalt", 2)],
+        4000,
+    ),
+    (
+        "assemble_magnetic_bearing",
+        "assembler",
+        ("magnetic_bearing", 1),
+        &[("magnet_samarium", 2), ("rod_iron", 2)],
+        4000,
+    ),
     // 铈与钇的去处：废气催化剂和耐火砖各多一条做法。
     (
         "cerium_catalyst",
@@ -87,6 +131,7 @@ pub(super) const NEEDED_BY: &[(&str, &str, u32)] = &[
     ("wafer_stepper_t5", "powder_ruthenium", 4),
     ("wafer_saw_t6", "powder_osmium", 4),
     ("stacker_crane_t4", "motor_rare_earth", 2),
+    ("quay_crane_t4", "magnetic_bearing", 2),
 ];
 
 /// 给已生成的设备配方补上 [`NEEDED_BY`] 的料，再接上本文件的固体工序。

@@ -5667,6 +5667,14 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:magnet_samarium",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:magnetic_bearing",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:mantle",
       "texture": "item/parcel"
     },
@@ -6395,6 +6403,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:oriented_compact",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:overflow_void_kit",
       "texture": "item/parcel"
     },
@@ -6408,6 +6420,14 @@
     },
     {
       "key": "base:oxide_neodymium",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:oxide_praseodymium",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:oxide_samarium",
       "texture": "item/iron_dust"
     },
     {
@@ -7645,6 +7665,10 @@
     {
       "key": "base:prospector_t3",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:pt_catalyst",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:pv_cell",
@@ -9165,6 +9189,10 @@
     {
       "key": "base:specialty_wax_berry",
       "texture": "item/specialty_wax_berry"
+    },
+    {
+      "key": "base:spent_pt_catalyst",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:spice_chili",
