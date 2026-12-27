@@ -4,7 +4,7 @@
 
 use crate::VoxelGame;
 use mw_mod_blast::{CHARGE_BLOCK, CHARGE_LIT_BLOCK};
-use mw_world::{coord, BlockRegistry, Chunk, ChunkPos, Coord, AIR};
+use mw_world::{BlockRegistry, Chunk, ChunkPos, Coord, LocalPos, AIR};
 use std::collections::VecDeque;
 
 /// 最多留几条。
@@ -71,31 +71,31 @@ impl VoxelGame {
 
     /// 联机：服务端换上的新区块里，点着的炸药变成了空气就是炸了。
     /// 被别的爆炸直接引爆的炸药不经点着这一步，一次少了两个以上也算。
-    pub(crate) fn note_remote_booms(&mut self, pos: ChunkPos, new: &Chunk) {
+    /// 同一次比较统计改动数。首次载入没有旧画面，返回 None。
+    pub(crate) fn remote_changes(&mut self, pos: ChunkPos, new: &Chunk) -> Option<usize> {
+        let old = self.dim.streamer.world().chunk(pos)?;
         let id = |name| self.registry.lookup(name);
         let (plain, lit) = (id(CHARGE_BLOCK), id(CHARGE_LIT_BLOCK));
-        let Some(old) = self.dim.streamer.world().chunk(pos) else {
-            return;
-        };
-        let origin = [pos.x * 16, pos.y * 16, pos.z * 16];
+        let origin = pos.origin();
         let (mut fired, mut unlit, mut broken) = (Vec::new(), Vec::new(), Vec::new());
-        for ((local, before), (_, after)) in old.iter().zip(new.iter()) {
-            if after != AIR || before == AIR {
-                continue;
+        let mut count = 0;
+        old.differences(new, |i, before, after| {
+            count += 1;
+            if after != AIR {
+                return;
             }
-            let at = [
-                origin[0] + coord(i32::from(local.x)),
-                origin[1] + coord(i32::from(local.y)),
-                origin[2] + coord(i32::from(local.z)),
-            ];
+            let local = LocalPos::from_index(i);
+            let p = origin.offset([local.x, local.y, local.z].map(i32::from));
+            let at = [p.x, p.y, p.z];
             if Some(before) == lit {
                 fired.push(at);
             } else if Some(before) == plain {
                 unlit.push(at);
-            } else {
+            } else if broken.len() <= 16 {
+                // 第 17 格只用来判断整批都不播碎屑。
                 broken.push((at, before));
             }
-        }
+        });
         let blasted = !fired.is_empty() || unlit.len() > 1;
         if blasted {
             fired.append(&mut unlit);
@@ -105,6 +105,7 @@ impl VoxelGame {
                 self.fx.note_remote_break(at, block);
             }
         }
+        Some(count)
     }
 }
 

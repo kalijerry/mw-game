@@ -5,7 +5,7 @@ use mw_world::{
     BlockAccess, BlockDef, BlockId, FaceCullMesher, MeshDetail, PlainLight, Registry, AIR,
 };
 
-const HOME: ChunkPos = ChunkPos::new(-4_000_000_000, 1, 6);
+pub(super) const HOME: ChunkPos = ChunkPos::new(-4_000_000_000, 1, 6);
 
 struct Empty;
 
@@ -19,7 +19,7 @@ impl ChunkSource for Empty {
     }
 }
 
-fn stream() -> ChunkStreamer {
+pub(super) fn stream() -> ChunkStreamer {
     let mut registry = Registry::new();
     registry.register(BlockDef::solid("base:stone", 1)).unwrap();
     let mut s = ChunkStreamer::new(
@@ -35,7 +35,7 @@ fn stream() -> ChunkStreamer {
     s
 }
 
-fn settled(s: &mut ChunkStreamer, pos: ChunkPos) {
+pub(super) fn settled(s: &mut ChunkStreamer, pos: ChunkPos) {
     s.world.insert_chunk(pos, Chunk::filled(BlockId(1)));
     assert_eq!(
         s.world.settle_plain_light(pos, &*s.registry),

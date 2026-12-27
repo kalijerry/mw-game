@@ -14,6 +14,7 @@ struct Batch {
     dark: HashSet<ChunkPos>,
     waited: u32,
     sent: bool,
+    loaded: mw_world::world::LoadedStamp,
     asked: HashMap<ChunkPos, u64>,
     done: Vec<(ChunkPos, Option<ChunkMesh>)>,
 }
@@ -107,9 +108,13 @@ impl ChunkStreamer {
             }
         }
         // 卸载掉的区块不会再有结果。
-        batch.asked.retain(|p, _| self.world.is_loaded(*p));
+        if !batch.asked.is_empty() && !batch.loaded.matches(&self.world) {
+            batch.asked.retain(|p, _| self.world.is_loaded(*p));
+            batch.loaded = self.world.loaded_stamp();
+        }
         if batch.sent && batch.asked.is_empty() {
             self.groups.held.clear();
+            self.wanting_mesh.release();
             for (pos, mesh) in batch.done {
                 if self.world.is_loaded(pos) {
                     self.show(pos, mesh, out);
@@ -137,6 +142,7 @@ impl ChunkStreamer {
             dark,
             waited: 0,
             sent: false,
+            loaded: self.world.loaded_stamp(),
             asked: HashMap::new(),
             done: Vec::new(),
         });
@@ -145,6 +151,7 @@ impl ChunkStreamer {
     fn send_batch(&mut self, batch: &mut Batch) {
         batch.sent = true;
         let mut jobs = Vec::new();
+        let mut neighbors = mesh_jobs::BatchNeighbors::default();
         for &pos in &batch.chunks {
             let Some(empty) = self.world.chunk(pos).map(|c| c.is_empty()) else {
                 continue;
@@ -162,7 +169,7 @@ impl ChunkStreamer {
                 self.metrics.on_meshed(pos);
                 batch.done.push((pos, None));
             } else {
-                let (serial, job) = self.prepare_mesh_job(pos, true);
+                let (serial, job) = self.prepare_with_neighbors(pos, true, Some(&mut neighbors));
                 batch.asked.insert(pos, serial);
                 jobs.push(job);
             }
