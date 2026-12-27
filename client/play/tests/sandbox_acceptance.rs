@@ -15,7 +15,7 @@ fn craft_once(
         grid.cells.set(slot, Some(ItemStack::new(id, 1)));
     }
     assert!(grid.find(recipes).is_some(), "应匹配配方");
-    grid.craft_once(recipes).expect("应合成出产物")
+    grid.craft_once(items, recipes).expect("应合成出产物")
 }
 
 #[test]

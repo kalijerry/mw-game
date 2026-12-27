@@ -1,7 +1,9 @@
 //! 从固定写法的 Luau 读回程序。只认语法，不运行；别的写法一律报出所在行。
 
 use crate::token::{lex, Tok, Tokens};
-use crate::{validate, Error, If, Move, Parsed, Program, Stmt, Test, Trigger, MAX_DEPTH};
+use crate::{
+    validate, Check, Error, If, Move, Parsed, Program, Stall, Stmt, Test, Trigger, MAX_DEPTH,
+};
 use mw_filter::Rule;
 
 const NOT_FIXED: &str = "这里不是能转回卡片和句式的固定写法";
@@ -89,19 +91,79 @@ fn moving(t: &mut Tokens) -> Result<Move, Error> {
     Ok(m)
 }
 
-fn condition(t: &mut Tokens, depth: usize) -> Result<If, Error> {
+fn compare(t: &mut Tokens) -> Result<Test, Error> {
+    if t.sym("<") {
+        return Ok(Test::Less);
+    }
+    expect(t, &[">="])?;
+    Ok(Test::AtLeast)
+}
+
+fn level(t: &mut Tokens) -> Result<u8, Error> {
+    let n = t.number()?;
+    u8::try_from(n).map_err(|_| t.error("信号强度是 0 到 15"))
+}
+
+fn check(t: &mut Tokens) -> Result<Check, Error> {
+    if t.word("signal") {
+        expect(t, &["(", ")"])?;
+        let test = compare(t)?;
+        let level = level(t)?;
+        return Ok(Check::Signal { test, level });
+    }
+    if t.word("stalled") {
+        expect(t, &["("])?;
+        let labels = labels(t)?;
+        expect(t, &[","])?;
+        let word = string(t)?;
+        let why = Stall::WORDS.iter().find(|w| w.2 == word);
+        let why = why.ok_or_else(|| t.error(NOT_FIXED))?.0;
+        expect(t, &[")"])?;
+        return Ok(Check::Stalled { labels, why });
+    }
     expect(t, &["count", "("])?;
     let labels = labels(t)?;
     expect(t, &[","])?;
     let filter = rule(t)?;
     expect(t, &[")"])?;
-    let test = if t.sym("<") {
-        Test::Less
-    } else {
-        expect(t, &[">="])?;
-        Test::AtLeast
-    };
+    let test = compare(t)?;
     let n = t.number()?;
+    Ok(Check::Stock {
+        labels,
+        filter,
+        test,
+        n,
+    })
+}
+
+/// 只有调度控制器能用的单行语句。
+fn dispatch(t: &mut Tokens) -> Result<Option<Stmt>, Error> {
+    let on = t.word("start");
+    let stmt = if on || t.word("stop") {
+        expect(t, &["("])?;
+        let labels = labels(t)?;
+        Stmt::Switch { labels, on }
+    } else if t.word("restock") {
+        expect(t, &["("])?;
+        let item = rule(t)?;
+        expect(t, &[","])?;
+        let upto = t.number()?;
+        Stmt::Restock { item, upto }
+    } else if t.word("feed") {
+        expect(t, &["("])?;
+        Stmt::Feed(labels(t)?)
+    } else if t.word("emit") {
+        expect(t, &["("])?;
+        Stmt::Emit(level(t)?)
+    } else {
+        return Ok(None);
+    };
+    expect(t, &[")"])?;
+    Ok(Some(stmt))
+}
+
+fn condition(t: &mut Tokens, depth: usize) -> Result<If, Error> {
+    let check = check(t)?;
     expect(t, &["then"])?;
     let then = body(t, depth + 1)?;
     let other = if t.word("else") {
@@ -110,14 +172,7 @@ fn condition(t: &mut Tokens, depth: usize) -> Result<If, Error> {
         Vec::new()
     };
     expect(t, &["end"])?;
-    Ok(If {
-        labels,
-        filter,
-        test,
-        n,
-        then,
-        other,
-    })
+    Ok(If { check, then, other })
 }
 
 /// 读到 `end` 或 `else` 之前。
@@ -134,6 +189,8 @@ fn body(t: &mut Tokens, depth: usize) -> Result<Vec<Stmt>, Error> {
                 return Err(t.error(format!("条件嵌套超过 {MAX_DEPTH} 层")));
             }
             out.push(Stmt::If(condition(t, depth)?));
+        } else if let Some(stmt) = dispatch(t)? {
+            out.push(stmt);
         } else {
             return Err(t.error(NOT_FIXED));
         }
