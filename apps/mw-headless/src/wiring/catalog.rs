@@ -183,9 +183,9 @@ pub(super) fn catalog() -> Vec<Scenario> {
             ms: 9000,
             commands: &[
                 "compute_set 700",
-                "tier_set 3",
-                "material_add control_board_t1 1",
-                "enqueue 3 research.press_t3",
+                "tier_set 5",
+                "material_add plate_titanium 1",
+                "enqueue 3 research.ti_plate",
                 "bench_sample 3 1",
             ],
         },

@@ -23,9 +23,9 @@ fn view(w: &World) -> &ResearchSnapshot {
 fn queued() -> World {
     let mut w = world();
     for (op, text) in [
-        "material_add control_board_t1 1",
-        "tier_set 3",
-        "enqueue 1 research.press_t3",
+        "material_add plate_titanium 1",
+        "tier_set 5",
+        "enqueue 1 research.ti_plate",
     ]
     .iter()
     .enumerate()
@@ -55,15 +55,15 @@ fn no_retroactive_compute_after_sleep_and_reload() {
 #[test]
 fn finished_unlocks_survive_graph_override_attempts() {
     let mut w = queued();
-    w.submit(cmd(&w, 3, "compute_set 6000")).unwrap();
+    w.submit(cmd(&w, 3, "compute_set 10000")).unwrap();
     w.advance(1000).unwrap();
     let before = w.digest();
-    assert_eq!(view(&w).done, ["research.press_t3"]);
+    assert_eq!(view(&w).done, ["research.ti_plate"]);
     assert!(w
         .submit(cmd(&w, 4, "graph_load other|其他|1|-|-|r|0"))
         .is_err());
     assert_eq!(before, w.digest());
-    assert_eq!(view(&w).done, ["research.press_t3"]);
+    assert_eq!(view(&w).done, ["research.ti_plate"]);
 }
 
 #[test]
@@ -79,18 +79,18 @@ fn rejected_idle_command_preserves_persisted_clock() {
 #[test]
 fn in_progress_and_completed_research_never_consume_a_second_sample() {
     let mut w = queued();
-    w.submit(cmd(&w, 3, "material_add control_board_t1 1"))
+    w.submit(cmd(&w, 3, "material_add plate_titanium 1"))
         .unwrap();
     let before = w.digest();
-    assert!(w.submit(cmd(&w, 4, "enqueue 2 research.press_t3")).is_err());
+    assert!(w.submit(cmd(&w, 4, "enqueue 2 research.ti_plate")).is_err());
     assert_eq!(before, w.digest());
-    w.submit(cmd(&w, 5, "compute_set 6000")).unwrap();
+    w.submit(cmd(&w, 5, "compute_set 10000")).unwrap();
     w.advance(1000).unwrap();
     let before = w.digest();
-    assert!(w.submit(cmd(&w, 6, "enqueue 2 research.press_t3")).is_err());
+    assert!(w.submit(cmd(&w, 6, "enqueue 2 research.ti_plate")).is_err());
     assert!(w
-        .submit(cmd(&w, 7, "material_add control_board_t1 4294967295"))
+        .submit(cmd(&w, 7, "material_add plate_titanium 4294967295"))
         .is_err());
     assert_eq!(before, w.digest());
-    assert_eq!(view(&w).materials, [("control_board_t1".to_owned(), 1)]);
+    assert_eq!(view(&w).materials, [("plate_titanium".to_owned(), 1)]);
 }
