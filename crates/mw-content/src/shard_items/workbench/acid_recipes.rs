@@ -10,6 +10,8 @@ pub(in crate::shard_items) fn acid_item_rows() -> Vec<Value> {
     vec![
         json!({"key": "nitro_compound", "name": "硝化中间体", "category": "material",
         "max_stack": super::super::DEFAULT_STACK, "color": 0xD8_B0_60}),
+        json!({"key": "xray_film", "name": "射线胶片", "category": "material",
+        "max_stack": super::super::DEFAULT_STACK, "color": 0x50_60_70}),
         json!({"key": "gypsum", "name": "石膏", "category": "material",
         "max_stack": super::super::DEFAULT_STACK, "color": 0xE8_E4_D8}),
     ]

@@ -1,0 +1,14 @@
+{
+ "names": {"degassed_steel": "脱气钢水", "bearing_billet": "轴承钢坯", "bearing_steel": "轴承钢", "pipeline_slab": "管线钢坯", "pipeline_plate": "管线钢板"},
+ "fluids": ["degassed_steel"],
+ "fluid_recipes": [
+  {"key": "vacuum_degas_steel", "station": "foundry_controller_t3", "inputs": [["molten_steel", 2000]], "outputs": [["degassed_steel", 2000]], "time_ms": 20000, "energy": 1600, "item_outputs": [["refining_slag", 1]]},
+  {"key": "cast_clean_silicon_steel", "station": "caster_t2", "items": [["ferrosilicon", 1]], "inputs": [["degassed_steel", 400]], "outputs": [], "time_ms": 8000, "energy": 160, "item_outputs": [["ingot_silicon_steel", 5]]},
+  {"key": "cast_bearing_billet", "station": "caster_t2", "items": [["ingot_chromium", 1]], "inputs": [["degassed_steel", 400]], "outputs": [], "time_ms": 8000, "energy": 160, "item_outputs": [["bearing_billet", 4]]},
+  {"key": "temper_bearing_steel", "station": "foundry_controller_t3", "items": [["bearing_billet", 4]], "inputs": [["water", 1000]], "outputs": [], "time_ms": 12000, "energy": 480, "item_outputs": [["bearing_steel", 4]]},
+  {"key": "cast_pipeline_slab", "station": "caster_t2", "items": [["ingot_nickel", 1]], "inputs": [["molten_steel", 800]], "outputs": [], "time_ms": 8000, "energy": 160, "item_outputs": [["pipeline_slab", 4]]},
+  {"key": "hot_roll_slab", "station": "foundry_controller_t3", "items": [["pipeline_slab", 4]], "inputs": [], "outputs": [], "time_ms": 4000, "energy": 80, "item_outputs": [["plate_steel", 8]]},
+  {"key": "controlled_roll_slab", "station": "foundry_controller_t3", "items": [["pipeline_slab", 4]], "inputs": [["water", 2000]], "outputs": [], "time_ms": 12000, "energy": 240, "item_outputs": [["pipeline_plate", 4]]},
+  {"key": "reduce_refining_slag", "station": "foundry_controller_t3", "items": [["refining_slag", 4], ["coke", 1]], "inputs": [], "outputs": [["molten_iron", 200]], "time_ms": 8000, "energy": 320}
+ ]
+}

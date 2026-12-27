@@ -75,7 +75,7 @@ CRATES = {
     "mw-life-support": ("crates/mw-life-support", {"serde"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
-        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-power", "mw-sandbox", "mw-save", "mw-thermal",
+        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-tolerance", "mw-power", "mw-sandbox", "mw-save", "mw-thermal",
         "mw-world", "serde", "serde_json",
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),
@@ -149,6 +149,7 @@ CRATES = {
     "mw-symbols": ("crates/mw-symbols", {"addr2line", "iced-x86", "mw-optrace", "mw-stack", "object", "pdb-addr2line"}),
     "mw-telemetry": ("crates/mw-telemetry", {"mw-coord", "mw-trace", "serde_json"}),
     "mw-thermal": ("crates/mw-thermal", set()),
+    "mw-tolerance": ("crates/mw-tolerance", set()),
     "mw-trace": ("crates/mw-trace", set()),
     "mw-trace-model": ("crates/mw-trace-model", {"mw-optrace", "mw-trace"}),
     "mw-transport": ("crates/mw-transport", {"glam", "mw-coord", "mw-physics", "mw-player"}),

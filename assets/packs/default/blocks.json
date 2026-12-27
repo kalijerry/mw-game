@@ -15685,6 +15685,26 @@
       },
       "model": "faces"
     },
+    "base:drill_g1": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_press_steel",
+        "side": "tech_hull_machine_press_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:drill_g2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_press_steel",
+        "side": "tech_hull_machine_press_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:drill_power": {
       "emission": 0.35,
       "faces": {
@@ -20663,6 +20683,26 @@
       "model": "faces",
       "rig": "grind_feeder"
     },
+    "base:grinder_g1": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_press_steel",
+        "side": "tech_hull_machine_press_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:grinder_g2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_press_steel",
+        "side": "tech_hull_machine_press_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:grindstone": {
       "emission": 0.35,
       "faces": {
@@ -24348,6 +24388,26 @@
       },
       "model": "faces",
       "rig": "mill_furnace"
+    },
+    "base:mill_g1": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_press_steel",
+        "side": "tech_hull_machine_press_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:mill_g2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_press_steel",
+        "side": "tech_hull_machine_press_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:mill_stand": {
       "emission": 0.35,
@@ -30307,6 +30367,16 @@
           }
         ]
       }
+    },
+    "base:reservoir": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
     },
     "base:reservoir_gauge": {
       "emission": 0.35,

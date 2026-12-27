@@ -18,6 +18,7 @@ mw-logistics.workspace = true
 mw-machine.workspace = true
 mw-camera = { path = "../mw-camera" }
 mw-mod-camera.workspace = true
+mw-endgame.workspace = true
 mw-mod-endgame-site.workspace = true
 mw-vehicle-plan.workspace = true
 mw-works.workspace = true

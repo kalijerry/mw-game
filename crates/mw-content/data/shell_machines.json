@@ -1790,7 +1790,7 @@
   },
   {
      "key": "enrich_uranium",
-     "station": "centrifuge_t2",
+     "station": "centrifuge_t2", "min_tier": 3,
      "inputs": [
         [
            "uranium_hexafluoride",

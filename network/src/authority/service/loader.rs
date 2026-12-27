@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+#[cfg(test)]
+mod home_ores_tests;
 mod names;
 mod rare;
 mod tones;
@@ -108,6 +110,14 @@ impl Loader {
             }
         }
         let palette = rare::with_pack_ores(&meta, &mut original, palette)?;
+        // 放在稀有矿之后补，免得扩展矿石表连带改了别的预设。
+        for name in mw_worldgen::home_ores::HOME_ORE_BLOCKS {
+            if original.lookup(name).is_none() && registry.lookup(name).is_some() {
+                original
+                    .register(BlockDef::solid(name, 1))
+                    .map_err(anyhow::Error::msg)?;
+            }
+        }
         let site_ids = crate::authority::frontier_loot::collect_site_ids(&mut original, &registry)
             .map_err(anyhow::Error::msg)?;
         let mut remap = Vec::new();
@@ -131,6 +141,7 @@ impl Loader {
                 .transpose()?
                 .unwrap_or_default(),
         };
+        let home_ores = mw_worldgen::home_ores::HOME_ORE_BLOCKS.map(|n| original.lookup(n));
         let mut catalog = GeneratorCatalog::new();
         let flat_palette = palette.clone();
         catalog
@@ -151,6 +162,7 @@ impl Loader {
                             )
                         });
                         mw_worldgen::mainline::dress_overworld(&mut world, mainline_blocks, anchor);
+                        mw_worldgen::home_ores::mount(&mut world, home_ores);
                         Ok(world)
                     }
                     mw_worldgen::mainline::CINDER_RIFT_PRESET => {

@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-tolerance = { path = "../mw-tolerance" }
 mw-plating.workspace = true
 mw-items.workspace = true
 mw-sandbox.workspace = true

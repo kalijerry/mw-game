@@ -175,7 +175,7 @@ WIRING = {
         "mw-physics", "mw-quest", "mw-runtime", "mw-works", "mw-world", "serde", "serde_json",
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
-        "mw-circuit", "mw-cold", "mw-controller", "mw-filter", "mw-program", "mw-script",
+        "mw-circuit", "mw-cold", "mw-controller", "mw-endgame", "mw-filter", "mw-program", "mw-script",
         "mw-camera", "mw-gridstore", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-cold", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
         "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-seaport", "mw-mod-launch", "mw-mod-contract", "mw-mod-highbay", "mw-mod-datacenter", "mw-mod-bioprocess", "mw-mod-beam", "mw-beam", "mw-mod-decay", "mw-decay", "mw-mod-quantum", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-vehicle-plan", "mw-works", "mw-world", "mw-worldgen", "mw-mod-rail", "mw-mod-antimatter", "mw-antimatter",
     }),
