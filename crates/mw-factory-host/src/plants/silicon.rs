@@ -50,6 +50,16 @@ pub(super) const PLANT: Plant = Plant {
             ms: 12_000,
             ..STEP
         },
+        // 刻蚀废下来的碎晶回炉重拉，留在厂内，不从出料口和裸片混着走。
+        Step {
+            recipe: 14,
+            block: "crystal_puller_t5",
+            inputs: &[("fines_silicon", 32), ("quartz_crucible", 1)],
+            fluids_in: &[("hydrogen", 100)],
+            outputs: &[("boule_silicon", 1)],
+            ms: 12_000,
+            ..STEP
+        },
         saw("wafer_saw_t5", 5, &[("wafer_blank", 4)]),
         saw("wafer_saw_t6", 6, &[("wafer_blank", 5)]),
         saw("wafer_saw_t7", 7, &[("wafer_blank", 6)]),

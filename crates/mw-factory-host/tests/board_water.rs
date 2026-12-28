@@ -18,7 +18,8 @@ fn rinse_water_caps_yield_and_scrap_is_conserved() {
         let mut hall = Hall::open(None);
         let rows = [
             "plant_control+plant_power",
-            "crystal_puller_t5+wafer_saw_t5+wafer_cleaner_t5+wafer_cleaner_t5+plant_control+plant_power",
+            // 不放拉晶炉：放了的话碎晶会留在厂里回炉，这里要在出料口清点。
+            "wafer_saw_t5+wafer_cleaner_t5+wafer_cleaner_t5+plant_control+plant_power",
         ];
         let far = build(&mut hall, "plant_terminal_wafer", &["hydrogen"], &rows);
         let port = out(far);

@@ -266,3 +266,19 @@ fn chips_with_a_fixed_card(skip: bool) -> u32 {
     hall.run(360_000);
     hall.output(out, "chip_g2")
 }
+
+#[test]
+fn etch_fines_go_back_to_the_puller() {
+    let mut hall = Hall::open(None);
+    let devices = ["crystal_puller_t5+wafer_etcher_t5+plant_control+plant_power"];
+    let fluids = ["hydrogen", "hydrogen"];
+    let out = out(build(&mut hall, "plant_terminal_wafer", &fluids, &devices));
+    hall.run(120_000);
+    let goods = [("fines_silicon", 24), ("quartz_crucible", 1), ("wafer_g2", 8)];
+    load(&mut hall, &goods, &[("hydrogen", 600), ("hydrogen", 600)]);
+    hall.run(300_000);
+    // 投 24 份加刻蚀废下的 8 份凑满一炉；出料口只见裸片和晶锭。
+    assert_eq!(hall.output(out, "fines_silicon"), 0);
+    assert_eq!(hall.output(out, "boule_silicon"), 1);
+    assert_eq!(hall.output(out, "chip_g2"), 56);
+}
