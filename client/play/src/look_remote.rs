@@ -212,7 +212,7 @@ impl VoxelGame {
         let Some(Content::Farm(c)) = self.looked_content(pos) else {
             return Vec::new();
         };
-        crate::packs::farm_ops::format_look(&c.cell, c.crop, id, c.traits)
+        mw_pack_view::farm_lines(&c.cell, c.crop, id, c.traits)
     }
 }
 

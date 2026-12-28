@@ -11,8 +11,8 @@ import terrain_write_rules as rules
 class TerrainWriteRulesTests(unittest.TestCase):
     def test_rejects_new_bypass_in_migrated_files(self):
         for rel in (
-            "client/play/src/packs/farm.rs",
-            "client/play/src/packs/farm_ops.rs",
+            "client/pack-view/src/packs/farm.rs",
+            "client/pack-view/src/packs/farm_ops.rs",
             "client/play/src/bucket_use.rs",
             "client/play/src/container_edits.rs",
         ):
@@ -29,7 +29,7 @@ class TerrainWriteRulesTests(unittest.TestCase):
         self.assertEqual(len(list(rules.source_errors(rel, bad))), 1)
 
     def test_skips_comments_strings_and_cfg_test(self):
-        rel = Path("client/play/src/packs/farm.rs")
+        rel = Path("client/pack-view/src/packs/farm.rs")
         src = (
             b"// world.set_block(p, b);\n"
             b'fn note() -> &\'static str { "world.set_block(p, b)" }\n'
@@ -47,7 +47,7 @@ class TerrainWriteRulesTests(unittest.TestCase):
             [],
         )
         self.assertEqual(
-            list(rules.source_errors(Path("client/play/src/packs/tests/helper.rs"), src)),
+            list(rules.source_errors(Path("client/pack-view/src/packs/tests/helper.rs"), src)),
             [],
         )
         self.assertEqual(
@@ -57,15 +57,15 @@ class TerrainWriteRulesTests(unittest.TestCase):
 
     def test_migrated_files_are_not_allowlisted(self):
         for rel in (
-            "client/play/src/packs/farm.rs",
-            "client/play/src/packs/farm_ops.rs",
+            "client/pack-view/src/packs/farm.rs",
+            "client/pack-view/src/packs/farm_ops.rs",
             "client/play/src/bucket_use.rs",
             "client/play/src/container_edits.rs",
         ):
             self.assertNotIn(rel, rules.ALLOWED_DIRECT_WRITES)
 
     def test_ignores_terrain_domain_commit_helpers(self):
-        rel = Path("client/play/src/packs/farm.rs")
+        rel = Path("client/pack-view/src/packs/farm.rs")
         src = b"fn f(ctx: &mut Ctx, p: P, b: B) { ctx.commit_block(p, b); ctx.commit_blocks(&[(p, b)]); }"
         self.assertEqual(list(rules.source_errors(rel, src)), [])
 

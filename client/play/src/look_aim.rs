@@ -77,7 +77,7 @@ impl VoxelGame {
     /// 底座自己认得的生物与载具的名字。
     pub(crate) fn actor_title(&self, kind: &str) -> Option<String> {
         #[cfg(feature = "husbandry")]
-        if let Some(name) = crate::packs::husbandry_data::display_name(kind) {
+        if let Some(name) = mw_pack_view::animal_name(kind) {
             return Some(name);
         }
         let key = match kind {

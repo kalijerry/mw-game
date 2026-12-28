@@ -70,10 +70,7 @@ fn adapter(id: &str) -> Option<Adapter> {
 
 /// 按启用的包标识追加单机玩法包实例（跳过已存在的同标识包）。
 /// 顺序取注册表顺序，决定物品与生物登记顺序，与存档沿用的追加顺序一致。
-pub(crate) fn append_builtin_packs(
-    packs: &mut Vec<Box<dyn crate::pack::GameplayPack>>,
-    enabled: &[&str],
-) {
+pub fn append_builtin_packs(packs: &mut Vec<Box<dyn crate::pack::GameplayPack>>, enabled: &[&str]) {
     for entry in mw_packs::builtin().entries() {
         let id = entry.manifest.id;
         if !enabled.contains(&id) {

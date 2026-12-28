@@ -1,4 +1,4 @@
-"""防止 `client/play/src/` 新增绕过地形域的直接 `set_block` / `set_block_with` 调用。
+"""防止游戏局和玩法包适配层新增绕过地形域的直接 `set_block` / `set_block_with` 调用。
 
 #1398 已把 `packs/farm.rs`、`packs/farm_ops.rs`、`bucket_use.rs`、`container_edits.rs`
 改走 `mw_mod_terrain::commit`（因此不得出现在下方豁免表中）。
@@ -7,7 +7,7 @@
 
 from rust_rules import _groups, _production
 
-PLAY_SRC = ("client", "play", "src")
+VIEW_ROOTS = {("client", "play", "src"), ("client", "pack-view", "src")}
 
 # 允许的 `set_block` / `set_block_with` 非测试调用上限，按仓库相对路径登记。
 ALLOWED_DIRECT_WRITES = {
@@ -29,7 +29,6 @@ ALLOWED_DIRECT_WRITES = {
     "client/play/src/expedition.rs": 1,
     "client/play/src/megabuild.rs": 1,
     "client/play/src/openable/ruins.rs": 1,
-    "client/play/src/packs/combat_sites.rs": 1,
     "client/play/src/physics_host/blast/torch.rs": 1,
     "client/play/src/precipitation.rs": 1,
     "client/play/src/press_line_use.rs": 1,
@@ -46,7 +45,7 @@ ALLOWED_DIRECT_WRITES = {
 
 
 def _is_test_path(path):
-    parts = path.parts[len(PLAY_SRC):]
+    parts = path.parts[3:]
     return (
         path.name == "tests.rs"
         or path.name.endswith("_tests.rs")
@@ -69,8 +68,8 @@ def _count_direct_calls(tokens):
 
 
 def source_errors(path, data):
-    """检查单个 `client/play/src/` Rust 源文件是否新增非测试直接写格子调用。"""
-    if path.suffix != ".rs" or path.parts[:len(PLAY_SRC)] != PLAY_SRC:
+    """检查单个游戏局或玩法包适配层 Rust 源文件是否新增非测试直接写格子调用。"""
+    if path.suffix != ".rs" or path.parts[:3] not in VIEW_ROOTS:
         return
     if _is_test_path(path):
         return

@@ -26,7 +26,7 @@ impl GameplayPack for FarmPack {
     }
 
     fn manifest(&self) -> Option<mw_runtime::PackManifest> {
-        Some(crate::pack_manifest::FARM_MANIFEST)
+        Some(mw_mod_farm::MANIFEST)
     }
 
     fn register_blocks(&self, registry: &mut Registry) -> Result<(), String> {
