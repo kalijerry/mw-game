@@ -51,7 +51,7 @@ pub(crate) fn build(scene: &mut Scene<'_>) -> Result<()> {
     }
     scene.put(at(X + 3, 1, Z + 3), "steam_engine_t1")?;
     for x in X + 4..MILL {
-        scene.put(at(x, 1, Z + 3), "drive_shaft")?;
+        scene.put(at(x, 1, Z + 3), "drive_shaft:x")?;
     }
     scene.put(at(MILL, 1, Z + 3), "crusher")?;
     settle(scene, 20)?;

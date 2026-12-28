@@ -176,11 +176,17 @@ fn a_full_view_of_riders_fits_one_reply() {
 fn held_items_ride_along_only_when_told() {
     let mut reply = base_presence();
     let quiet = reply.seal().unwrap();
-    reply.held = Some(vec![(7, "tool_pickaxe".into()), (9, "stone".into())]);
+    reply.held = Some(vec![
+        (7, "tool_pickaxe".into(), "torch".into()),
+        (9, String::new(), "stone".into()),
+    ]);
     let told = reply.seal().unwrap();
     assert_eq!(Presence::open(&told).unwrap(), reply);
     assert!(told.len() < quiet.len() + 32);
-    reply.held = Some(vec![(9, "stone".into()), (7, "stone".into())]);
+    reply.held = Some(vec![
+        (9, "stone".into(), String::new()),
+        (7, "stone".into(), String::new()),
+    ]);
     assert!(reply.seal().is_err(), "号要升序");
 }
 

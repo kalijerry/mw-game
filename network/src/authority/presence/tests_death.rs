@@ -89,7 +89,7 @@ fn dead_player_vanishes_for_peers_and_reappears_on_respawn() -> Result<()> {
     assert_eq!(initial[0].id, BOB.0);
     assert_eq!(
         st.held_news(ALICE, &initial),
-        Some(vec![(BOB.0, "stone".into())])
+        Some(vec![(BOB.0, "stone".into(), String::new())])
     );
     // 消费初始推送快照，便于后续精确断言死亡与重生各触发一次推送。
     let (_, _) = alice_rx.borrow_and_update().clone();

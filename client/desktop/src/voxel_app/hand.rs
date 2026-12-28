@@ -16,6 +16,7 @@ impl Play {
     ) {
         let ui = &self.vui.ui;
         let (held, open) = (ui.player().held(), ui.open());
+        let off = ui.player().off_held();
         let player = self.game.player();
         let velocity = player.body.vel;
         let walking = if player.body.on_ground {
@@ -46,6 +47,7 @@ impl Play {
         let view = View {
             outfit: self.moving.hand_outfit(&self.game),
             held,
+            off,
             items: ui.items(),
             eye: at,
             forward,

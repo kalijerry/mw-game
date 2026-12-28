@@ -2,7 +2,7 @@
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
-use mw_player::Hit;
+use mw_player::{FrameInput, FrameOutput, Hit};
 #[cfg(feature = "factory")]
 use mw_world::BlockRegistry;
 
@@ -66,6 +66,57 @@ impl VoxelGame {
                 })
         }
         #[cfg(not(feature = "vault"))]
+        false
+    }
+
+    /// 选区权杖和扳手：这一下归工具，不再挖、放、开窗。
+    pub(crate) fn step_hand_tools(
+        &mut self,
+        input: &FrameInput,
+        out: &mut FrameOutput,
+        survival: Option<&Survival<'_>>,
+        notes: &mut Vec<String>,
+    ) -> bool {
+        self.step_sculpt_tool(input, out, notes) || self.pick_remote_wrench(input, out, survival)
+    }
+
+    /// 扳手指着能换朝向的方块（潜行时是能拆的方块）时接手右键。按住不放只算一次，
+    /// 也不开那台机器的窗口。没有朝向可换的方块照常开窗。
+    #[cfg_attr(not(feature = "factory"), allow(unused_variables))]
+    fn pick_remote_wrench(
+        &mut self,
+        input: &FrameInput,
+        out: &FrameOutput,
+        survival: Option<&Survival<'_>>,
+    ) -> bool {
+        #[cfg(feature = "factory")]
+        {
+            let held = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item)));
+            let wrench = held.is_some_and(|i| mw_factory_host::is_wrench(&i.key));
+            let Some(hit) = out.target.filter(|_| wrench) else {
+                return false;
+            };
+            if !input.use_pressed && !input.use_held {
+                return false;
+            }
+            let c = hit.cell;
+            let at = self.machine_home(mw_world::BlockPos::new(c.x, c.y, c.z));
+            let Some(block) = self.block(at) else {
+                return false;
+            };
+            let takes = if self.player.body.crouching {
+                let def = self.registry.def(block);
+                def.is_some_and(mw_factory_host::wrench_removes)
+            } else {
+                !mw_factory_host::wrench_turns(&*self.registry, block).is_empty()
+            };
+            if takes && input.use_pressed {
+                let pos = c.to_array();
+                self.push_remote_use(crate::remote::RemoteCmd::ToolUse { pos });
+            }
+            takes
+        }
+        #[cfg(not(feature = "factory"))]
         false
     }
 

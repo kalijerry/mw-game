@@ -4,6 +4,25 @@
 use mw_play::Industry;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
 
+/// 要先选配方的工位（锻砧）点上用 `first` 做 `output` 的那条。
+fn pick(ind: &mut Industry, pos: BlockPos, first: &str, output: &str) {
+    if !ind.shop.must_pick_at(pos) {
+        return;
+    }
+    let id = ind.items().id(output).unwrap().0;
+    let from = ind.items().id(first).unwrap().0;
+    let recipe = ind
+        .shop
+        .recipes_at(pos)
+        .into_iter()
+        .find(|r| {
+            r.inputs.first().is_some_and(|&(i, _)| i == from)
+                && r.outputs.first().is_some_and(|&(i, _)| i == id)
+        })
+        .unwrap();
+    ind.set_machine_recipe(pos, Some(recipe.id)).unwrap();
+}
+
 fn batch(station: &str, powered: bool, inputs: &[(&str, u32)], outputs: &[(&str, u32)]) {
     let reg = mw_play::default_blocks().unwrap();
     let mut ind = Industry::new(&reg).unwrap();
@@ -19,7 +38,7 @@ fn batch(station: &str, powered: bool, inputs: &[(&str, u32)], outputs: &[(&str,
         );
         w.set_block(
             BlockPos::new(6, 1, 1),
-            reg.lookup("base:drive_shaft").unwrap(),
+            reg.lookup("base:drive_shaft:x").unwrap(),
         );
         for (x, y, z) in [
             (5, 2, 1),
@@ -35,6 +54,7 @@ fn batch(station: &str, powered: bool, inputs: &[(&str, u32)], outputs: &[(&str,
     let events = w.drain_events();
     assert!(ind.apply(&w, &events).is_empty());
     ind.tick(0.1);
+    pick(&mut ind, pos, inputs[0].0, outputs[0].0);
     for &(key, n) in inputs {
         let id = ind.items().id(key).unwrap().0;
         ind.with_machine(pos, |m| mw_machine::ItemIo::insert(m, id, n))

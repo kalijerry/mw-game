@@ -23,7 +23,8 @@ pub(super) enum Part {
     Source,
     /// A fuelled source that drives everything its shafts reach, never a cable.
     Engine,
-    Shaft,
+    /// Along one axis only: 0 is y, 1 is x, 2 is z.
+    Shaft(u8),
     Gearbox,
 }
 
@@ -220,11 +221,11 @@ impl Drives {
                 {
                     let n = pos.neighbor(face);
                     match self.at.get(&n) {
-                        Some(Part::Source | Part::Engine) => {}
                         Some(Part::Gearbox) if seen.insert(n) => next.push((n, None)),
-                        // Crossing shafts stay separate, so shafts are not marked seen.
-                        Some(Part::Shaft) => next.push((n, Some(face))),
-                        Some(Part::Gearbox) => {}
+                        Some(&Part::Shaft(axis)) if axis == axis_of(face) => {
+                            next.push((n, Some(face)))
+                        }
+                        Some(_) => {} // Shafts are not marked seen: crossing ones stay apart.
                         None => {
                             if let Some(terminal) = free(n) {
                                 return Some(terminal);
@@ -237,6 +238,12 @@ impl Drives {
         }
         None
     }
+}
+
+/// The shaft axis (as in [`Part::Shaft`]) that runs through `face`.
+fn axis_of(face: Face) -> u8 {
+    let (n, _, _) = face.axes();
+    u8::from(n[0] != 0) + 2 * u8::from(n[2] != 0)
 }
 
 impl CableMap {
@@ -279,10 +286,10 @@ impl CableMap {
         }
     }
 
-    /// Register a drive shaft, which carries rotation straight on.
-    pub fn register_drive_shaft(&mut self, block: BlockId) {
+    /// Register a drive shaft lying along `axis` (0 y, 1 x, 2 z).
+    pub fn register_drive_shaft(&mut self, block: BlockId, axis: u8) {
         self.layout = None;
-        self.drives.kinds.insert(block, Part::Shaft);
+        self.drives.kinds.insert(block, Part::Shaft(axis));
     }
 
     /// Register a gearbox, which carries rotation any way.

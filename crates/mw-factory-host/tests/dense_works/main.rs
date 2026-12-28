@@ -191,6 +191,16 @@ fn ordinary_powder_becomes_a_bulk_drill() {
         assert_eq!(shop.take(FURNACE_AT, "powder_sleeve_hot"), 1);
         shop.stock(bench, &core, 1);
     }
+    let drill = shop.item("bulk_drill_t1");
+    let industry = &mut shop.state.industry;
+    let wanted = industry
+        .shop
+        .recipes_at(bench)
+        .into_iter()
+        .find(|r| r.outputs.first().is_some_and(|&(i, _)| i == drill));
+    industry
+        .set_machine_recipe(bench, Some(wanted.unwrap().id))
+        .unwrap();
     shop.until_plain(bench, "bulk_drill_t1");
     let done = shop.state.dense_works.take_done();
     assert_eq!((done.pressed, done.cores), ([2, 0], [0, 2, 0]));

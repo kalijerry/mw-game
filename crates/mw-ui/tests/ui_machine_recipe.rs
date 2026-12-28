@@ -41,6 +41,7 @@ impl MachineModel for Picky {
         Some(RecipePick {
             options: vec![option(4), option(8)],
             current: self.current,
+            must_pick: false,
         })
     }
     fn choose_recipe(&mut self, choice: Option<u32>) {

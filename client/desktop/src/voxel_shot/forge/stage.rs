@@ -177,6 +177,7 @@ impl Stage {
         let core = self.core;
         let standing = crate::moving::People {
             holding: Default::default(),
+            off_holding: Default::default(),
             seen: people
                 .iter()
                 .enumerate()

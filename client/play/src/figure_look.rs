@@ -34,6 +34,7 @@ impl VoxelGame {
             pitch: stance.pitch,
             acting,
             held: self.holding().map(|key| self.held_shape_of(key)),
+            off: self.off_holding().map(|key| self.held_shape_of(key)),
             armor: std::array::from_fn(|i| {
                 self.worn_armor[i]
                     .as_deref()
@@ -56,6 +57,11 @@ impl VoxelGame {
     /// 本机手里东西的键（如 `base:wooden_pickaxe`），宿主按它取模型。
     pub fn holding(&self) -> Option<&str> {
         self.in_hand.as_deref()
+    }
+
+    /// 本机副手里东西的键。
+    pub fn off_holding(&self) -> Option<&str> {
+        self.in_off.as_deref()
     }
 
     /// 物品 `key` 有立体模型且材质包带齐贴图时的样子。
@@ -125,6 +131,7 @@ impl VoxelGame {
             block_light: light.block * 17,
             sky_light: light.sky * 17,
             held_outline: Vec::new(),
+            off_outline: Vec::new(),
             model: self.models.figures.get(style),
             outfit: None,
         }

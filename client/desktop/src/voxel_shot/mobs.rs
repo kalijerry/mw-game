@@ -211,6 +211,7 @@ pub(super) fn show(
         seen: Vec::new(),
         unseen: Some(game.own_person(false)),
         holding: Default::default(),
+        off_holding: Default::default(),
     };
     crate::moving::Cast::preview().show(gpu, game, &people, 0., meshes);
     Ok(())

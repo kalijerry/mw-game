@@ -176,6 +176,7 @@ mod window;
 mod window_codec;
 mod works;
 mod world_pump;
+mod wrench;
 
 pub use arrow_spec::{arrow_item, parse_arrow};
 pub use blueprints::structure_blueprints;
@@ -198,9 +199,9 @@ pub use launch::LaunchHudSummary;
 pub use machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, PowerFeed, RecipeRow, WindowState,
     CROWDED_IDLE, HAND_SIEVE, NIGHT_IDLE, NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SEA_IDLE,
-    NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE,
-    PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE, STEAM_EXTRACTING, UNSTEADY_IDLE,
-    WEAK_CABLE_IDLE, WEAK_CABLE_WAIT,
+    NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, PICK_RECIPE_IDLE, PIPE_BRANCH_IDLE,
+    PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE, STEAM_EXTRACTING,
+    UNSTEADY_IDLE, WEAK_CABLE_IDLE, WEAK_CABLE_WAIT,
 };
 pub use meter_log::MeterReadout;
 pub use motion::{Beat, Motion, Sight};
@@ -262,3 +263,4 @@ pub use vacuum::{
 };
 pub use window::FactoryView;
 pub use world_pump::WorldAccess;
+pub use wrench::{is_wrench, wrench_removes, wrench_turns, WRENCH};

@@ -17,7 +17,7 @@ pub use flow::ChunkStats;
 pub use inspect_feed::{InspectFeed, InspectView};
 pub use mw_network::authority::{
     Aboard, ArmorList, CargoMark, DeckChange, DeckList, DigList, DigMark, FarLand, FrameStamp,
-    HandUse, LiftDir, MotionMode, MotionState, MoveMeta, PlayerPose, VisiblePlayer,
+    HandUse, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PlayerPose, VisiblePlayer,
 };
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,

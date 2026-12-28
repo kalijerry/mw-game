@@ -10,7 +10,7 @@ mod provider;
 
 use super::{filter, rows};
 use crate::voxel_ui::VoxelUi;
-use mw_items::{ItemId, ItemStack};
+use mw_items::ItemStack;
 use mw_net::{PlanAsk, TerminalView, VaultOp, MAX_MOVE_QTY, VAULT_CURSOR};
 use mw_play::{VaultFilter, VoxelGame};
 use mw_ui::{Screen, UiAction};
@@ -26,6 +26,8 @@ pub(crate) struct OnlineTerminal {
     port: Option<BlockPos>,
     /// 刚才点导出口时手上拿着东西。
     asked: bool,
+    /// 这次问接口只为看加速卡。
+    cards: bool,
     /// 手持盘右键了盘架，等盘架内容到了再插：盘架位置和背包格。
     disk: Option<(BlockPos, u16)>,
     /// 手持工艺卡右键了装配台或供料口，等卡位内容到了再放：位置和背包格。
@@ -61,6 +63,24 @@ impl OnlineTerminal {
         self.ops.push(([pos.x, pos.y, pos.z], op));
         self.port = Some(pos);
         self.asked = asked;
+        self.cards = false;
+    }
+
+    /// 装一张加速卡（`slot` 是卡所在背包格），或 `None` 时全部取出；随后查一次现状。
+    pub(super) fn port_cards(&mut self, pos: BlockPos, slot: Option<u16>) {
+        let op = VaultOp::Gear(match slot {
+            Some(slot) => mw_net::GearOp::PortCardAdd { slot },
+            None => mw_net::GearOp::PortCardsTake,
+        });
+        self.ops.push(([pos.x, pos.y, pos.z], op));
+        self.show_cards(pos);
+    }
+
+    /// 查一次接口里的加速卡。
+    pub(super) fn show_cards(&mut self, pos: BlockPos) {
+        self.port = Some(pos);
+        self.asked = false;
+        self.cards = true;
     }
 
     /// 问一次单品巨库的现状；`toggle` 时先切换超量销毁。
@@ -84,7 +104,7 @@ impl OnlineTerminal {
 }
 
 impl VoxelUi {
-    /// 排一条存入命令；带附加数据的物品网络不收，服务端也会拒绝。
+    /// 排一条存入命令。附加数据太大、记不下的物品网络不收。
     fn store_online(
         &mut self,
         game: &VoxelGame,
@@ -93,12 +113,17 @@ impl VoxelUi {
         stack: Option<ItemStack>,
         most: u32,
     ) {
-        let Some(stack) = stack.filter(|s| s.data.is_none()) else {
+        let items = game.items();
+        let Some(stack) = stack else {
+            return;
+        };
+        let key = items.resource_key(stack);
+        let Some(item) = key.and_then(|k| items.resource_name(k)) else {
             return;
         };
         let op = VaultOp::Put {
             slot,
-            item: game.items().get(stack.item).key.clone(),
+            item,
             qty: stack.count.min(most).min(MAX_MOVE_QTY),
         };
         self.online_terminal.ops.push((at, op));
@@ -126,6 +151,11 @@ impl VoxelUi {
     /// 本帧要向服务端问的终端。
     pub(crate) fn take_vault_request(&mut self) -> Option<BlockPos> {
         self.online_terminal.request.take()
+    }
+
+    /// 这次问接口只为看加速卡。
+    pub(crate) fn port_cards_asked(&self) -> bool {
+        self.online_terminal.cards
     }
 
     /// 换过液体、等命令落定后要问一次的导出口。

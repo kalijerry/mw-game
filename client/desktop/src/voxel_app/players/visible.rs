@@ -64,6 +64,7 @@ impl Peers {
                     turn,
                     pace: Some(t.pace),
                     held: self.held.get(&id).map(|key| game.held_shape_of(key)),
+                    off: self.off.get(&id).map(|key| game.held_shape_of(key)),
                     armor: self.armor.get(&id).map_or([None; 4], |slots| {
                         std::array::from_fn(|i| {
                             slots[i].as_deref().and_then(|key| game.armor_tile_of(key))

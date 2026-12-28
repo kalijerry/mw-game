@@ -166,7 +166,7 @@ fn a_steam_engine_turns_while_something_uses_its_power() {
     let mut yard = Yard::new();
     let (engine, mill) = (HOME, HOME.offset([2, 0, 0]));
     yard.put(engine, "base:steam_engine_t1", 1);
-    yard.put(HOME.offset([1, 0, 0]), "base:drive_shaft", 0);
+    yard.put(HOME.offset([1, 0, 0]), "base:drive_shaft:x", 0);
     yard.put(mill, "base:crusher", 0);
     let industry = &mut yard.state.industry;
     let steam = industry.shop.fluid_id("steam").unwrap();
@@ -195,8 +195,8 @@ fn a_steam_engine_feeds_shafts_and_never_a_cable() {
     // 线缆带不动；传动轴能带到尽头；中间换成齿轮箱，旁边那台也带得动。
     for (link, fed, runs) in [
         ("base:cable_t1", far, false),
-        ("base:drive_shaft", far, true),
-        ("base:drive_shaft", side, true),
+        ("base:drive_shaft:x", far, true),
+        ("base:drive_shaft:x", side, true),
     ] {
         let mut yard = Yard::new();
         let engine = HOME;

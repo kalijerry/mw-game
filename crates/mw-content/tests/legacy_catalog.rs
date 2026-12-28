@@ -34,8 +34,11 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let (core_items, core_recipes) = core_catalog();
     let is_new_item = |k: &str| core_items.id(k).is_some() && original.id(k).is_none();
     let is_new_recipe = |id: &str| core_recipes.get(id).is_some() && old_recipes.get(id).is_none();
-    // 有意撤下的旧配方：电缆改成要黄铜板（电气时代才做得出）。
-    let retired = |id: &str| matches!(id, "cable" | "asm_cable");
+    // 有意撤下的旧配方：电缆改成要黄铜板（电气时代才做得出）；暂存块还没有作用，先不给做。
+    let retired = |id: &str| matches!(id, "cable" | "asm_cable") || buffer(id);
+    fn buffer(id: &str) -> bool {
+        id.starts_with("vault_proc_buffer_t")
+    }
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);

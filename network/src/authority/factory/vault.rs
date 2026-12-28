@@ -36,6 +36,8 @@ pub(super) struct ServerVault {
     recipes: Arc<RecipeRegistry>,
     /// 装配台与供料口的方块编号。
     providers: [Option<BlockId>; 2],
+    /// 导入口与导出口的方块编号。
+    ports: [Option<BlockId>; 2],
     /// 查询供料终端时认方块名用。
     blocks: blocks::Defs,
     /// 写操作计数，随存档写出；崩溃重放按它判断日志记录是否已含。
@@ -95,6 +97,7 @@ impl FactoryHost {
                 items,
                 recipes: Arc::clone(&tables.recipes),
                 providers,
+                ports: ["base:vault_port_in", "base:vault_port_out"].map(|n| registry.lookup(n)),
                 blocks: blocks::Defs::copy(registry),
                 rev,
             });
@@ -116,7 +119,7 @@ impl FactoryHost {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let v = self.vault.as_mut()?;
         let mut page = v.net.remote_page(at, &v.items, &self.mirror, &v.blocks);
-        if let Some(RemotePage::Port { fluid, item }) = page.as_mut() {
+        if let Some(RemotePage::Port { fluid, item, .. }) = page.as_mut() {
             if let Some(id) = v.net.port_item(at) {
                 *item = v.items.get(id).key.clone();
             }
@@ -204,6 +207,7 @@ impl FactoryHost {
             world: &self.mirror,
             assembler: v.providers[0],
             feed_port: v.providers[1],
+            ports: v.ports,
         };
         v.net
             .gear_bag(BlockPos::new(pos[0], pos[1], pos[2]), op, &env)

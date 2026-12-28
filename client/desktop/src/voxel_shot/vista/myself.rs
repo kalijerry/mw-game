@@ -59,6 +59,7 @@ impl Myself {
             seen: Vec::new(),
             unseen: Some(me),
             holding: [(0, TOOL.to_owned())].into(),
+            off_holding: Default::default(),
         }
     }
 }

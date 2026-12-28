@@ -1,0 +1,3 @@
+play.vault.port_in_name = Import port
+play.vault.port_out_name = Export port
+play.vault.port_speed = {port}: {cards}/{max} speed cards, up to {rate} items/s (right-click with a card to insert, sneak-right-click empty-handed to remove)

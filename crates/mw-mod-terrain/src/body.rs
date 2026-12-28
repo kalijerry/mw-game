@@ -70,3 +70,34 @@ pub(crate) fn clears(
     }
     Ok(out)
 }
+
+/// 把 `pos` 所在的方块换成朝向 `block`：返回主格和占位格要写入的内容。
+pub(crate) fn turn(
+    view: &dyn TerrainRead,
+    pos: BlockPos,
+    block: BlockId,
+) -> Result<Vec<(BlockPos, BlockId)>, Reject> {
+    let home = home(view, pos);
+    let old = clears(view, home, loaded(view, home)?)?;
+    let mut sets = vec![(home, block)];
+    let cells = match view.body(block) {
+        Some(Body::Home(cells)) => cells,
+        _ => [].into(),
+    };
+    for cell in cells.iter() {
+        let at = moved(home, cell.at)?;
+        loaded(view, at)?;
+        // 自己原来占着的格子算空的。
+        if !view.vacant(at) && !old.iter().any(|(p, _)| *p == at) {
+            return Err(Reject::Invalid(NO_ROOM));
+        }
+        let id = view.block_id(&fill_name(cell.link));
+        sets.push((at, id.ok_or(Reject::Invalid("占位方块未登记"))?));
+    }
+    let left = old
+        .into_iter()
+        .filter(|(p, _)| !sets.iter().any(|(q, _)| q == p));
+    let left: Vec<_> = left.collect();
+    sets.extend(left);
+    Ok(sets)
+}

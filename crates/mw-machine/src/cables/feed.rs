@@ -81,7 +81,7 @@ mod tests {
         let mut reg = Registry::new();
         let shaft = reg.register(BlockDef::solid("base:shaft", 1)).unwrap();
         let mut map = CableMap::default();
-        map.register_drive_shaft(shaft);
+        map.register_drive_shaft(shaft, 0);
         assert_eq!(map.feed(&[at(0)], None, |_| false), Feed::Nothing);
         map.drives.set(at(1), shaft);
         assert_eq!(map.feed(&[at(0)], None, |_| false), Feed::Drive);

@@ -178,6 +178,7 @@ fn machine_recipe_picker_supports_fuzzy_search_filter() {
     let mut m = rich_machine();
     m.valve = None;
     m.recipes = Some(RecipePick {
+        must_pick: false,
         options: vec![
             RecipeOption {
                 id: 1,

@@ -62,6 +62,16 @@ fn count(shop: &mut Workshop, key: &str) -> u64 {
 /// 在 `tool` 上做一批，返回产出的 `out` 数。
 fn run(tool: &str, items: &[(&str, u32)], fluid: Option<&str>, ms: u64, out: &str) -> u64 {
     let mut shop = shop(tool, None);
+    // 装配机这类要先选配方的设备点上做 `out` 的那条。
+    if shop.must_pick_at(HOME) {
+        let made = shop.items().id(out).unwrap().0;
+        let wanted = shop
+            .recipes_at(HOME)
+            .into_iter()
+            .find(|r| r.outputs.first().is_some_and(|&(i, _)| i == made));
+        shop.set_recipe_choice(HOME, Some(wanted.unwrap().id))
+            .unwrap();
+    }
     put(&mut shop, items, fluid);
     shop.advance(ms).unwrap();
     count(&mut shop, out)
