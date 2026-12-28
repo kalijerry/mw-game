@@ -137,7 +137,16 @@ fn gate(a: &mut Audit, at: At) -> Result<(), String> {
     // 门四个方位外两格留给吊机、斜角留给冷源车，电源斜着接。
     put(a, centre.offset([1, 0, 1]), "creative_source")?;
     power(a, at(17, 0, 4), centre.offset([1, 0, 1]))?;
+    // 工地轨道：门核心下一层、离中心两格的一圈。
+    for dx in -2..=2i32 {
+        for dz in -2..=2i32 {
+            if dx.abs().max(dz.abs()) == 2 {
+                put(a, centre.offset([dx, -1, dz]), "gate_rail")?;
+            }
+        }
+    }
     face(a, at(16, 0, -2), centre)?;
+    a.wait_secs(2.);
     window(a, "空的跃迁门", "34-gate-empty")?;
     // 四个方位的吊机和冷源车：没有它们扇区件吊不上去、试不了。
     for off in [[0, 0, -2], [2, 0, 0], [0, 0, 2], [-2, 0, 0]] {
@@ -146,9 +155,8 @@ fn gate(a: &mut Audit, at: At) -> Result<(), String> {
     for off in [[2, 0, -2], [2, 0, 2], [-2, 0, 2], [-2, 0, -2]] {
         put(a, centre.offset(off), "gate_chiller")?;
     }
-    let parts = ["bearing", "power", "control"].map(|p| format!("warp_sector_{p}_a"));
-    let parts: Vec<_> = parts.iter().map(|p| (p.as_str(), 4)).collect();
-    feed(a, &parts)?;
+    // 供能和控制段要等同方位的承力段试过才上得去，这里只放承力段。
+    feed(a, &[("warp_sector_bearing_a", 4)])?;
     feed(a, &[("star_core_fuel", 10)])?;
     a.wait_secs(5.);
     window(a, "吊装中的跃迁门", "35-gate-hoisting")?;

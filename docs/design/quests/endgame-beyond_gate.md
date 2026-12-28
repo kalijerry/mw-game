@@ -1,6 +1,6 @@
 # 跃迁门（endgame:beyond_gate）
 
-共 45 个任务。本文件由任务数据生成，不要手改。
+共 46 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -39,6 +39,7 @@
 | endgame:hoist | 第一段上环 | endgame:sector_bearing、endgame:gate_crane | gate:segment_hoisted ×1 | plate_titanium ×16 |
 | endgame:sector_mixed | 混档扇区 | endgame:down_parts | 持有 warp_sector_power_m ×1 | iron_plate ×32 |
 | endgame:sector_whole | 整段发运 | endgame:sector_mixed | haul:delivered/warp_bearing ×1 | iron_plate ×32 |
+| endgame:site_rail | 工地轨道 | endgame:sector_mixed | 持有 gate_rail ×16 | iron_plate ×32 |
 | endgame:gate_chiller | 冷源车 | endgame:hoist | 放置 gate_chiller ×1 | 煤块 ×32 |
 | endgame:gate_checks | 单独试四段 | endgame:hoist、endgame:gate_chiller | gate:segment_checked ×4 | 铁锭 ×64 |
 | endgame:gate_trial | 试点火 | endgame:calibrate、endgame:fuel | gate:trial ×1 | 煤块 ×64 |

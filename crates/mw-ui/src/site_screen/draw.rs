@@ -9,7 +9,7 @@ impl SiteScreen {
     pub fn draw(&self, out: &mut DrawList) {
         let tokens = out.look.tokens();
         out.fill(
-            Rect::new(0.0, 0.0, self.size.0, self.size.1),
+            Rect::new(0.0, 0.0, self.full().0, self.full().1),
             tokens.bg_scrim,
         );
         match &self.view {

@@ -1,1 +1,2 @@
 play.factory.block.unsteady = Temperature wrong: keep steady work 6 blocks from furnaces or wall it off with brick
+play.factory.drifting = Off-grade: heat too close (6 cells or a brick wall)

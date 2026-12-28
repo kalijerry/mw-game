@@ -1,1 +1,2 @@
 play.factory.block.unsteady = 冷热条件不对：恒温做法要离炉子 6 格以上，或中间砌砖墙
+play.factory.drifting = 出超差件：热源要离 6 格以上，或砌砖墙挡住

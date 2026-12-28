@@ -20,8 +20,8 @@
         "en": "The island tree"
       },
       "desc": {
-        "zh": "砍树拿原木。树叶会掉树苗，先补种，木头是一切的起点。",
-        "en": "Chop logs. Leaves drop saplings, so replant first: wood starts everything."
+        "zh": "砍树拿原木，先补种。树叶很少掉树苗，本任务奖励的树苗是保底，木头是一切的起点。",
+        "en": "Chop logs and replant first. Leaves rarely drop saplings, so the reward saplings are your backup: wood starts everything."
       },
       "pos": [
         0,
@@ -50,8 +50,8 @@
         "en": "Cobble maker"
       },
       "desc": {
-        "zh": "原木和木棍就能合。摆下后不用动力，一直向正面递圆石，前面接一只箱子。",
-        "en": "Made from logs and sticks. It needs no power and keeps feeding cobble out of its front; put a chest there."
+        "zh": "原木和木棍就能合。摆下后不用动力，圆石自动放进挨着它的箱子，哪一面都行。",
+        "en": "Made from logs and sticks. It needs no power and puts cobble into a chest touching it, on any side."
       },
       "pos": [
         1,
@@ -350,8 +350,8 @@
         "en": "Soil from compost"
       },
       "desc": {
-        "zh": "纤维沤成堆肥，堆肥合回泥土。泥土筛得出树苗、黏土和各种植物。",
-        "en": "Fiber rots into compost and compost back into dirt, which sifts into saplings, clay and plants."
+        "zh": "三份纤维加一根木棍沤成堆肥，堆肥合回泥土。泥土筛得出树苗、黏土和各种植物。",
+        "en": "Three fiber and a stick make compost, compost goes back into dirt, which sifts into saplings, clay and plants."
       },
       "pos": [
         3,

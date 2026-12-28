@@ -108,6 +108,7 @@ pub use mw_mod_contract::{
     Kind as ContractKind, LotView, OfficeState, OfficeView as ContractView, Sample, SiteState,
     SiteView as ContractSiteView,
 };
+pub use mw_mod_gridline::Wire as WireMark;
 pub use oilfield::OIL_SHORT;
 pub use probe_card::ProbeCard;
 pub use rules::select_rule;

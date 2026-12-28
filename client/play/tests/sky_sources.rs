@@ -73,6 +73,36 @@ fn hand_recipes_do_not_collide() {
     }
 }
 
+/// 随身 2×2 和工作台里的摆法不能全被别的配方盖住：每条空岛起步会用到的无序手工配方，
+/// 同一产物至少有一条在随身格里按顺序摆得出来。
+#[test]
+fn pocket_recipes_are_not_shadowed() {
+    let (items, recipes) = mw_play::edition_items(Edition::Sky).unwrap();
+    let mut made: std::collections::BTreeMap<_, Vec<bool>> = Default::default();
+    for r in recipes.all() {
+        let Kind::Shapeless(inputs) = &r.kind else {
+            continue;
+        };
+        if r.station != "hand" || inputs.len() > 4 {
+            continue;
+        }
+        let mut grid = Grid::new(2, 2);
+        for (slot, &item) in inputs.iter().enumerate() {
+            grid.cells.set(slot, Some(ItemStack::new(item, 1)));
+        }
+        let ok = grid.preview(&recipes) == Some(r.output);
+        made.entry(r.output.item).or_default().push(ok);
+    }
+    let shadowed: Vec<_> = made
+        .iter()
+        .filter(|(_, tries)| !tries.contains(&true))
+        .map(|(&item, _)| items.get(item).key.clone())
+        // 蓝冰在随身格里一直让位给别的摆法，工作台里能合，空岛任务也用不到。
+        .filter(|key| key != "blue_ice")
+        .collect();
+    assert!(shadowed.is_empty(), "随身格里合不出：{shadowed:?}");
+}
+
 /// 同一种料换筛网就换一套产物，只放料和那张网时自动开的就是它。
 #[test]
 fn each_mesh_selects_its_own_recipe() {

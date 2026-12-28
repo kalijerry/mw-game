@@ -123,9 +123,10 @@ impl Conveyor {
         self.read().cells.get(&pos).copied()
     }
 
-    /// 一个都没有时宿主不必算传动。
+    /// 一个都没有时宿主不必算传动。矿井设备也算：只摆一台探矿钻时照样要知道它接没接上。
     pub fn is_empty(&self) -> bool {
-        self.read().cells.is_empty()
+        let set = self.read();
+        set.cells.is_empty() && set.gear.is_empty()
     }
 
     /// 宿主给出传动直接碰到的格子。
@@ -226,7 +227,8 @@ impl Conveyor {
         }
         let ends: Vec<(BlockPos, BlockPos, bool)> = {
             let set = self.read();
-            let outside = |p: BlockPos| !set.cells.contains_key(&p);
+            let cells = &set.cells;
+            let outside = move |p: BlockPos| !cells.contains_key(&p);
             set.cells
                 .iter()
                 .filter(|(&p, _)| world.block(p).is_some())
@@ -234,7 +236,11 @@ impl Conveyor {
                     let take =
                         (c.arm && !c.digs && outside(c.back(p))).then(|| (p, c.back(p), true));
                     let give = outside(c.front(p)).then(|| (p, c.front(p), false));
-                    take.into_iter().chain(give)
+                    // 刷石机往挨着的任何一只容器出货，六面都开句柄。
+                    let sides = set.makers.contains(&p).then_some(run::SIDES);
+                    let sides = sides.into_iter().flatten().map(move |s| p.offset(s));
+                    let sides = sides.filter(|&e| outside(e)).map(move |e| (p, e, false));
+                    take.into_iter().chain(give).chain(sides)
                 })
                 .collect()
         };

@@ -13,6 +13,8 @@ pub struct ConsoleView {
     pub tone: Tone,
     /// 当前这一批的进度（`0.0..=1.0`）；不知道总长就没有。
     pub progress: Option<f32>,
+    /// 主页上状态行下面的几行提示（左标签、右内容）。
+    pub notes: Vec<(String, String)>,
     pub choices: Vec<ChoiceRow>,
     pub meters: Vec<Meter>,
     pub cells: Vec<Cell>,
