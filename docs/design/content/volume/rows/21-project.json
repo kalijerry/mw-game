@@ -146,7 +146,7 @@
       "name": "时代大工程",
       "chain": "看清单 → 分头生产 → 送样 → 分期交货 → 工地长成 → 领工艺图纸",
       "quests": {"step": 0, "process": 1, "line": 2, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5449
     }
   ]
