@@ -127,4 +127,5 @@ plants! {
     car: CAR,
     ship: SHIP,
     rocket: ROCKET,
+    driveline: DRIVELINE,
 }

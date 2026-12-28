@@ -1,4 +1,4 @@
-"""16x16 RGBA item icons for the 14 base mainline items."""
+"""16x16 RGBA item icons for the 15 base mainline items."""
 import math
 
 from pack_iso import iso_cube
@@ -119,8 +119,20 @@ def _trophy_icon():
     return img
 
 
+def _gate_icon():
+    """砖框里一片紫色门面。"""
+    img = new_tile()
+    for y in range(1, 15):
+        for x in range(3, 13):
+            if x in (3, 4, 11, 12) or y in (1, 2, 14):
+                img.putpixel((x, y), GOLD[3 if y < 8 else 2])
+            else:
+                img.putpixel((x, y), VOID[4 if abs(x - 7.5) < 1.5 and abs(y - 8) < 3 else 2])
+    return img
+
+
 def mainline_icons(tiles):
-    """16x16 RGBA item icons for all 14 base mainline items."""
+    """16x16 RGBA item icons for all 15 base mainline items."""
     helmet = [
         "................", "................", "................", ".....hhhhhh.....",
         "....hmmmmmmh....", "...hmb....bmh...", "...hm......mh...", "...hm......mh...",
@@ -161,4 +173,5 @@ def mainline_icons(tiles):
         "sanctum_locator": _locator_icon(),
         "sanctum_key": _key_icon(),
         "sanctum_trophy": _trophy_icon(),
+        "sanctum_gate": _gate_icon(),
     }

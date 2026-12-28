@@ -83,6 +83,11 @@ const LIGHT_RECIPES: &[Overrides] = &[
         "machine",
         include_str!("../data/editions/light/recipes/eras.json"),
     ),
+    // 完整版改走恒温总装的六档部件，轻量版在这里保留原来的组件线做法。
+    (
+        "machine",
+        include_str!("../data/editions/light/recipes/refractory.json"),
+    ),
 ];
 
 /// 空岛版在轻量版差异之后再打的差异，按顺序应用。
@@ -94,6 +99,10 @@ const SKY_RECIPES: &[Overrides] = &[
     (
         "machine",
         include_str!("../data/editions/sky/recipes/sieve.json"),
+    ),
+    (
+        "machine",
+        include_str!("../data/editions/sky/recipes/gate.json"),
     ),
 ];
 

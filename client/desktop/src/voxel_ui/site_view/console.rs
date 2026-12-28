@@ -5,6 +5,7 @@
 
 mod control_room;
 mod specs;
+mod steps;
 
 use super::{find_item, split_label_val};
 use mw_items::{ItemId, ItemRegistry};
@@ -138,6 +139,12 @@ pub(super) fn build(
             options,
         });
     }
+    for stepper in spec.steppers {
+        if let Some(row) = steps::row(page, actions, stepper) {
+            used.push(stepper.row);
+            choices.push(row);
+        }
+    }
     let (loops, overflow) = control_room::loops(page);
     if !loops.is_empty() {
         used.push("cr_loop");
@@ -184,6 +191,7 @@ pub(super) fn build(
     let grouped = |i: usize| {
         let key = &actions[i].key;
         in_cells(i)
+            || spec.steppers.iter().any(|s| steps::owns(s, key))
             || spec
                 .choices
                 .iter()
