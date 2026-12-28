@@ -135,6 +135,23 @@ def feeder():
     return rig((1, 1, 1), group(still))
 
 
+def heat(band):
+    """余热回收：铸坯辊道上罩一只汽包，顶上引出蒸汽管。"""
+    def make():
+        w, d, h = 64, 48, 48
+        still = [*deck(w, d, "red"), box(4, 3, 10, w - 4, 12, d - 10, "cast_rivet"),
+                 box(4, 12, 10, w - 4, 14, d - 10, band), *posts(w, d, 30),
+                 drum("x", (0, 32, d / 2), 10, (8, w - 8), "bright", "steel", sides=14),
+                 drum("y", (w - 14, 0, d / 2), 2.4, (40, h - 1), "copper", sides=8)]
+        still += [drum("z", (x, 15, 0), 3, (11, d - 11), "steel", sides=8) for x in range(10, w - 6, 9)]
+        moving = [group([box(8, 17, 16, w - 8, 18.5, d - 16, "hot", glow=True)], when=["run"])]
+        return rig((4, 3, 3), group(still), *moving, *puffs((w - 14, h - 2, d / 2), 10, 4, 3, 1.6, "puff", (5, 3)),
+                   lamp(w - 3, 4, 3))
+    return make
+
+
 RIGS = {f"retrofit_{s}_{k}": station(s, k) for s in SIZES for k in BAND}
 RIGS.update(retrofit_air_station=air_station, retrofit_vfd_cabinet=vfd_cabinet, retrofit_feeder=feeder)
+RIGS.update({f"retrofit_heat_{p}": heat(b) for p, b in
+             (("steel", "gray"), ("copper", "copper"), ("alum", "white"), ("cement", "brass"))})
 BLOCKS = {name: name for name in RIGS}

@@ -265,6 +265,43 @@
           "count": 4
         }
       ]
+    },
+    {
+      "id": "machine:rf_heat",
+      "chapter": "machine:retrofit",
+      "title": {
+        "zh": "把余热送进管廊",
+        "en": "Send the waste heat away"
+      },
+      "desc": {
+        "zh": "铸机和篦冷机换成余热版，冷却水烧成蒸汽从出液口出来，用流体管接进管廊进口站给别处用。蒸汽送不走它就停。",
+        "en": "Fit a heat recovering caster or cooler. Its cooling water leaves as steam: pipe it into a corridor inlet. It stops if the steam has nowhere to go."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:rf_converter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "retrofit_heat_steel",
+            "retrofit_heat_copper",
+            "retrofit_heat_alum",
+            "retrofit_heat_cement"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pipe",
+          "count": 32
+        }
+      ]
     }
   ]
 }
