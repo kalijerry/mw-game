@@ -19,7 +19,7 @@ fn batch(station: &str, powered: bool, inputs: &[(&str, u32)], outputs: &[(&str,
         );
         w.set_block(
             BlockPos::new(6, 1, 1),
-            reg.lookup("base:drive_shaft").unwrap(),
+            reg.lookup("base:drive_shaft:x").unwrap(),
         );
         for (x, y, z) in [
             (5, 2, 1),

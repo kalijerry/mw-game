@@ -194,6 +194,12 @@ fn register_group(
         {
             (def.emission, def.emission_color) = (level, color);
         }
+        // 传动轴有方向：沿 y、x、z 三种。
+        if s.name == "drive_shaft" {
+            let first = reg.register_stateful(def, StateKind::Axis)?;
+            ids.extend((0..3).map(|i| BlockId(first.0 + i)));
+            continue;
+        }
         ids.push(crate::machine_bodies::register_machine(reg, def)?);
     }
     Ok(())

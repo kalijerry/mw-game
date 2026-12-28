@@ -19,6 +19,7 @@ mod shapes;
 mod sight;
 mod tread;
 mod walk;
+mod wrench;
 pub(super) use bodies::learn_bodies;
 pub(super) use packs::{learn_facings, packs, warm_packs};
 use physical::physical;

@@ -34,7 +34,7 @@ pub fn place_engine(device: &str, engine: &str, fuel: &str) -> Workshop {
     world.drain_events();
     for (pos, name) in [
         (ENGINE, engine),
-        (BlockPos::new(1, 1, 1), "base:drive_shaft"),
+        (BlockPos::new(1, 1, 1), "base:drive_shaft:x"),
         (SPOT, device),
     ] {
         world.set_block(pos, reg.lookup(name).expect(name));

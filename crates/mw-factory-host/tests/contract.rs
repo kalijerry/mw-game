@@ -161,7 +161,7 @@ fn a_project_ships_crates_to_the_site_and_survives_a_save() {
 
 /// 只靠一台蒸汽机和一截传动轴给 `at` 供能，返回蒸汽机。
 fn shaft(hall: &mut Hall, at: BlockPos) -> BlockPos {
-    hall.put(at.offset([-1, 0, 0]), "drive_shaft");
+    hall.put(at.offset([-1, 0, 0]), "drive_shaft:x");
     let engine = at.offset([-2, 0, 0]);
     hall.put(engine, "steam_engine_t1");
     hall.run(100);
