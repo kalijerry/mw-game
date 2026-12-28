@@ -41,6 +41,10 @@ pub enum Event {
     Busy,
     /// 优先线路在别的车在跑时发车。
     Express,
+    /// 从带两个以上目的地的起点站发车。
+    Split,
+    /// 往设了缺货量的目的地发车。
+    Demand,
 }
 
 impl Event {
@@ -56,6 +60,8 @@ impl Event {
             Self::Meet => "meet",
             Self::Busy => "busy",
             Self::Express => "express",
+            Self::Split => "split",
+            Self::Demand => "demand",
         }
     }
 }
@@ -98,10 +104,8 @@ impl Railway {
 
     /// `home` 的线路是否优先。
     pub(crate) fn express(&self, home: Pos) -> bool {
-        [Some(home), self.partner(home)]
-            .into_iter()
-            .flatten()
-            .any(|p| self.stations.get(&p).is_some_and(|s| s.priority))
+        let line = self.stations.get(&home).map_or(0, |s| s.line);
+        self.members(line).iter().any(|p| self.stations[p].priority)
     }
 
     /// 这条线两端够远，记交货和运行记录。
@@ -114,6 +118,20 @@ impl Railway {
     pub(crate) fn note(&mut self, home: Pos, event: Event) {
         if self.far(home) {
             *self.delivered.events.entry(event).or_default() += 1;
+        }
+    }
+
+    /// 起点站发出一班载货车后记分线和按需发车。
+    pub(crate) fn note_routing(&mut self, home: Pos, dest: Pos) {
+        let loaded = self.trains.get(&home).is_some_and(|t| t.loaded() > 0);
+        if !loaded {
+            return;
+        }
+        if self.destinations(home, dest).len() >= 2 {
+            self.note(home, Event::Split);
+        }
+        if self.stations.get(&dest).is_some_and(|s| s.need > 0) {
+            self.note(home, Event::Demand);
         }
     }
 

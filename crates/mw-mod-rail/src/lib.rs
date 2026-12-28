@@ -13,7 +13,7 @@ mod site;
 
 pub use mw_railway::{
     Car, Cargo, Equipment, Loco, Rules, Stall, StationIo, StationView, TrainMark, Wagon, MAX_LINE,
-    MAX_SLOT,
+    MAX_NEED, MAX_SLOT,
 };
 pub use site::{wagon_for, RailSite, Shed, KEYS, LOCOS, SUBSTATION_POWER, WAGONS};
 

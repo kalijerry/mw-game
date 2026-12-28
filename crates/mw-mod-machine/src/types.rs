@@ -153,6 +153,7 @@ pub(crate) fn format_block(block: Block) -> String {
         Block::Switched => "switched_off".to_string(),
         Block::Unserved => "unserved".to_string(),
         Block::Crowded => "crowded".to_string(),
+        Block::Unsteady => "unsteady".to_string(),
         Block::MissingFluid(id) => format!("missing_fluid:{id}"),
         Block::FluidFull(id) => format!("fluid_full:{id}"),
     }

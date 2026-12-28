@@ -224,7 +224,10 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
 
     for (out, station) in [
         ("casing_t5", "foundry_controller_t3"),
-        ("casing_t6", "foundry_controller_t3"),
+        ("casing_blank_t6", "foundry_controller_t3"),
+        ("casing_t6", "component_line_controller_t6"),
+        ("drive_t6", "component_line_controller_t6"),
+        ("actuator_t6", "component_line_controller_t6"),
         ("casing_t7", "foundry_controller_t3"),
         ("control_board_t7", "foundry_controller_t3"),
         ("drive_t5_prime", "run_in_bench"),
@@ -237,18 +240,18 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
             "{out} 缺少 {station} 流体配方"
         );
     }
-    // 六档控制板和驱动件在组件线上总装（`assembly_t6`）。
-    for piece in ["control_board_t6", "drive_t6"] {
-        let id = items.id(piece).unwrap();
-        assert!(
-            recipes
-                .makers(id)
-                .iter()
-                .any(|r| r.station == "component_line_controller_t6"),
-            "{piece} 缺少组件线配方"
-        );
-    }
-    for tier in 4..=7u8 {
+    // 六档控制板在组件线上总装（`assembly_t6`）。
+    let piece = "control_board_t6";
+    let id = items.id(piece).unwrap();
+    assert!(
+        recipes
+            .makers(id)
+            .iter()
+            .any(|r| r.station == "component_line_controller_t6"),
+        "{piece} 缺少组件线配方"
+    );
+    // 六档执行件是上面的恒温总装流体配方。
+    for tier in [4u8, 5, 7] {
         let piece = format!("actuator_t{tier}");
         let station = format!("component_line_controller_t{tier}");
         let id = items.id(&piece).unwrap();

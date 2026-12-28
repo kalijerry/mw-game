@@ -54,6 +54,8 @@ pub struct MachineState {
     pub residue: Option<u32>,
     /// 见 [`crate::Machine::set_crowded`]。
     pub crowded: bool,
+    /// 见 [`crate::Machine::set_unsteady`]。
+    pub unsteady: bool,
     /// Fluid tank contents, by tank position.
     pub tanks_in: Vec<Option<(FluidId, u32)>>,
     pub tanks_out: Vec<Option<(FluidId, u32)>>,
@@ -121,6 +123,7 @@ impl Machine {
             valve_open: self.valve_open,
             residue: self.residue,
             crowded: self.crowded,
+            unsteady: self.unsteady,
             tanks_in: self
                 .tanks_in
                 .iter()
@@ -165,6 +168,7 @@ impl Machine {
         self.valve_open = s.valve_open;
         self.residue = s.residue;
         self.crowded = s.crowded;
+        self.unsteady = s.unsteady;
         self.turn = s.turn;
         // Tanks keep the capacity the block kind gave them; contents are refilled.
         for (tank, saved) in self.tanks_in.iter().zip(s.tanks_in) {

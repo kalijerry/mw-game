@@ -72,21 +72,49 @@ impl Grade {
 pub struct Sector {
     pub kind: SectorKind,
     pub grade: Grade,
+    /// 厂里整段预装、出厂前试过的件：吊上去就算过，不用冷源车单独试。只有甲档。
+    pub prebuilt: bool,
 }
 
 impl Sector {
-    /// 九种扇区件。
+    /// 现场装配机拼的件。
+    pub const fn loose(kind: SectorKind, grade: Grade) -> Self {
+        Self {
+            kind,
+            grade,
+            prebuilt: false,
+        }
+    }
+
+    /// 厂里预装、整件发运来的件。
+    pub const fn prebuilt(kind: SectorKind) -> Self {
+        Self {
+            kind,
+            grade: Grade::High,
+            prebuilt: true,
+        }
+    }
+
+    /// 全部扇区件：九种现场件，加三种预装件。
     pub fn all() -> impl Iterator<Item = Sector> {
-        SectorKind::ALL.into_iter().flat_map(|kind| {
+        let loose = SectorKind::ALL.into_iter().flat_map(|kind| {
             let grades = Grade::ALL.into_iter().rev();
-            grades.map(move |grade| Sector { kind, grade })
-        })
+            grades.map(move |grade| Sector::loose(kind, grade))
+        });
+        loose.chain(SectorKind::ALL.into_iter().map(Sector::prebuilt))
     }
 
     /// 物品稳定键（不含 `base:` 前缀）。
     pub fn item_key(self) -> &'static str {
         use Grade::{High, Low, Mid};
         use SectorKind::{Bearing, Control, Power};
+        if self.prebuilt {
+            return match self.kind {
+                Bearing => "warp_sector_bearing_pre",
+                Power => "warp_sector_power_pre",
+                Control => "warp_sector_control_pre",
+            };
+        }
         match (self.kind, self.grade) {
             (Bearing, High) => "warp_sector_bearing_a",
             (Bearing, Mid) => "warp_sector_bearing_m",

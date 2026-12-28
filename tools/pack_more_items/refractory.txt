@@ -1,3 +1,7 @@
 w_forged
 die_forged
 die_tungsten
+casing_blank_t6
+casing_off_t6
+drive_off_t6
+actuator_off_t6

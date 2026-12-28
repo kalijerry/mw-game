@@ -7,42 +7,9 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_packs::quests::{default_layers, Book, Known, Layer};
 use mw_play::{source_book, Edition};
 
-/// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
-const MOBS: &[&str] = &[
-    "mob_wanderer",
-    "mob_wanderer_ranged",
-    "mob_shocker",
-    "mob_blinker",
-    "rift_sentinel",
-    "sanctum_warden",
-    "fauna_hare",
-    "fauna_boar",
-    "fauna_sika_deer",
-    "fauna_snow_elk",
-    "fauna_badger",
-    "fauna_beaver",
-    "fauna_pheasant",
-    "fauna_turkey",
-    "fauna_squirrel",
-    "fauna_marmot",
-    "fauna_brown_bear",
-    "fauna_black_bear",
-    "fauna_polar_bear",
-    "fauna_panda",
-    "fauna_emu",
-    "fauna_ostrich",
-    "fauna_peacock",
-];
-const DIMENSIONS: &[&str] = &[
-    "base:near",
-    "base:far",
-    "base:deep",
-    "base:reef",
-    "base:cinder_rift",
-    "base:void_sanctum",
-];
 mod quest_signals;
 use quest_signals as signals;
+use signals::{DIMENSIONS, MOBS};
 
 struct Game {
     items: BTreeSet<String>,
@@ -193,17 +160,32 @@ fn base_quests_work_without_packs() {
 
 #[test]
 fn light_edition_quests_are_completable_and_listed() {
+    check_edition(Edition::Light);
+}
+
+#[test]
+fn sky_edition_quests_are_completable_and_listed() {
+    check_edition(Edition::Sky);
+}
+
+/// 默认任务叠上版本的任务层；层里的标识都以版本名开头。
+fn check_edition(edition: Edition) {
     let mut layers = default_layers(|_| true).expect("章节文件读得出");
     let mut ids = BTreeSet::new();
-    for text in Edition::Light.quest_layers() {
-        let layer = Layer::from_json(text).expect("轻量版章节文件读得出");
+    let prefix = format!("{}:", edition.id());
+    for text in edition.quest_layers() {
+        let layer = Layer::from_json(text).expect("版本章节文件读得出");
         for q in &layer.quests {
-            assert!(q.id.starts_with("light:"), "标识要以 light: 开头：{}", q.id);
+            assert!(q.id.starts_with(&prefix), "标识要以版本名开头：{}", q.id);
             assert!(ids.insert(q.id.clone()), "任务标识重复：{}", q.id);
         }
         layers.push(layer);
     }
-    check(&layers, Edition::Light, "docs/design/quests/light");
+    check(
+        &layers,
+        edition,
+        &format!("docs/design/quests/{}", edition.id()),
+    );
 }
 
 /// 叠成一本书，核对断链、成环和拿不到的物品，再核对或重写 `dir` 下的任务表。
@@ -239,18 +221,16 @@ fn check(layers: &[Layer], edition: Edition, dir: &str) {
     }
 }
 
-/// 质量校验，两个版本一起算。`debt.txt` 里是已合入但还不达标的章节和任务，总表不计它们。
+/// 质量校验，各版本一起算。`debt.txt` 里是已合入但还不达标的章节和任务，总表不计它们。
 /// 同步主干时带 `MW_WRITE_QUEST_DEBT=1` 重跑：新来的记进去，改好的划掉。
 #[test]
 fn quests_meet_quality_or_are_in_debt() {
-    let mut layers = default_layers(|_| true).expect("章节文件读得出");
     let mut bad: BTreeMap<String, String> = BTreeMap::new();
     let mut clashes: BTreeMap<String, String> = BTreeMap::new();
-    for edition in [Edition::Full, Edition::Light] {
-        if edition == Edition::Light {
-            let texts = Edition::Light.quest_layers();
-            layers.extend((texts.iter()).map(|t| Layer::from_json(t).expect("轻量版章节")));
-        }
+    for edition in Edition::ALL {
+        let mut layers = default_layers(|_| true).expect("章节文件读得出");
+        let texts = edition.quest_layers();
+        layers.extend((texts.iter()).map(|t| Layer::from_json(t).expect("版本章节")));
         let (book, _) = Book::build(&layers);
         let game = Game::load(mw_play::edition_items(edition).expect("物品表"));
         for (wide, single) in book.look_alikes() {

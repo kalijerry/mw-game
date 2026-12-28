@@ -1,6 +1,8 @@
-"""Conveyor belt, mechanical arm and quarry, four ways each, plus the mine gear, in 1/16 units.
+"""Conveyor belt, mechanical arm, quarry and cobble maker, four ways each, plus the mine gear,
+in 1/16 units.
 
-Mirrors the `conveyor`, `robot_arm` and `quarry` families in `mw_machine::machine_blocks`. The first
+Mirrors the `conveyor`, `robot_arm`, `quarry` and
+`cobble_maker` families in `mw_machine::machine_blocks`. The first
 variant carries toward +z; each next one is a quarter turn clockwise seen from above. Cargo
 rides at half height, so the arm leaves the middle open. Final art is the art owner's.
 """
@@ -64,5 +66,10 @@ def conveyor_models():
     quarry += [([0, 10, 0], [16, 13, 16], "planks"), ([5, 13, 5], [11, 16, 11], "iron_block"),
                ([7, 2, 7], [9, 10, 9], "iron_block"), ([6, 0, 6], [10, 2, 10], "coal_block"),
                ([6, 7, 11], [10, 10, 16], "iron_block")]
+    # A stone box with water on one side, lava on the other and a chute pointing forward.
+    maker = [([0, 0, 0], [16, 4, 16], "iron_block"), ([0, 4, 0], [4, 14, 16], "water"),
+             ([12, 4, 0], [16, 14, 16], "lava"), ([4, 4, 0], [12, 10, 10], "coal_block"),
+             ([0, 14, 0], [16, 16, 16], "iron_block"), ([5, 4, 10], [11, 8, 16], "iron_block")]
     return {**_gear(), **_family("conveyor", belt, "iron_block"), **_family("robot_arm", arm, "iron_block"),
-            **_family("quarry", quarry, "iron_block")}
+            **_family("quarry", quarry, "iron_block"),
+            **_family("cobble_maker", maker, "coal_block")}

@@ -175,6 +175,16 @@ impl RailSite {
         self.railway.set_priority(key(station), on)
     }
 
+    /// 设这座车站收哪种车的货。
+    pub fn set_takes(&mut self, station: BlockPos, takes: u8) -> bool {
+        self.railway.set_takes(key(station), takes)
+    }
+
+    /// 设缺货量。
+    pub fn set_need(&mut self, station: BlockPos, need: u16) -> bool {
+        self.railway.set_need(key(station), need)
+    }
+
     /// 全部车站。
     pub fn stations(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.railway.stations().map(at)

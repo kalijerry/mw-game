@@ -158,7 +158,7 @@ impl Content {
             out.record_machine_traits(id, m)?;
             out.lines.load(&m.station, id);
             let mut flush = std::collections::BTreeMap::new();
-            let mut standoff = std::collections::BTreeSet::new();
+            let mut standoff = mw_machine::Standoff::default();
             let mut heat = std::collections::BTreeSet::new();
             let mut list = machine_recipes(recipes, &m.station, m.tier)?;
             for extra in &m.also {
@@ -182,9 +182,7 @@ impl Content {
                 if r.flush_ms > 0 {
                     flush.insert(fluid_base + n as u32, u64::from(r.flush_ms));
                 }
-                if r.standoff {
-                    standoff.insert(fluid_base + n as u32);
-                }
+                standoff.note(fluid_base + n as u32, r.standoff, r.steady);
                 if r.heat_linked {
                     heat.insert(fluid_base + n as u32);
                 }
@@ -215,7 +213,7 @@ impl Content {
             if !flush.is_empty() {
                 out.flushes.push((id, flush));
             }
-            if !standoff.is_empty() {
+            if standoff != Default::default() {
                 out.standoffs.push((id, standoff));
             }
             if !heat.is_empty() {

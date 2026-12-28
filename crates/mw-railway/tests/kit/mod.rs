@@ -73,6 +73,10 @@ impl StationIo for Yard {
         got
     }
 
+    fn arrived(&mut self, station: Pos, cargo: Cargo) -> u64 {
+        *self.output.get(&(station, cargo)).unwrap_or(&0)
+    }
+
     fn put(&mut self, station: Pos, cargo: Cargo, n: u64) -> u64 {
         *self.output.entry((station, cargo)).or_default() += n;
         n

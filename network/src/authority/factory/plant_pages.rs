@@ -23,7 +23,8 @@ impl FactoryHost {
         }
         if let Some(view) = state.plant_view(at) {
             let short = state.plant_short(&view);
-            let mut page = mw_packs::plant_page(&view, short, &state.plant_prints(at));
+            let neck = state.plant_neck_res(&view);
+            let mut page = mw_packs::plant_page(&view, short, neck, &state.plant_prints(at));
             if let Some(bench) = state.process_bench(at) {
                 mw_packs::add_bench(&mut page, &bench);
             }

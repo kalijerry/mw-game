@@ -6,6 +6,7 @@ use crate::schedule::Delivered;
 use crate::site::Railway;
 use crate::station::{Equipment, Stall, StationIo};
 use crate::stock::{Cargo, Loco, Wagon};
+use crate::train::Train;
 use crate::Pos;
 
 impl Railway {
@@ -76,6 +77,16 @@ impl Railway {
         fuel: &[(Cargo, u64)],
         io: &mut dyn StationIo,
     ) -> Option<Stall> {
+        let train = self.trains.get(&home)?;
+        let dest = if train.away { home } else { train.dest };
+        let mut have = io.stock(here);
+        for (cargo, n) in have.iter_mut() {
+            if let Some(&(_, keep)) = fuel.iter().find(|f| f.0 == *cargo) {
+                *n = n.saturating_sub(keep);
+            }
+            *n = (*n).min(self.wanted(dest, *cargo, train, io));
+        }
+        let taken = Wagon::ALL.map(|w| self.takes(dest, w));
         let rolling: BTreeSet<Cargo> = Loco::ALL
             .iter()
             .map(|&l| self.loco_item(l))
@@ -85,13 +96,10 @@ impl Railway {
         let mut left = *mine;
         let mut stall = None;
         let mut spare = train.limit.saturating_sub(train.weight());
-        let mut have = io.stock(here);
-        for (cargo, n) in have.iter_mut() {
-            if let Some(&(_, keep)) = fuel.iter().find(|f| f.0 == *cargo) {
-                *n = n.saturating_sub(keep);
-            }
-        }
         for car in &mut train.cars {
+            if !taken[car.wagon as usize] {
+                continue;
+            }
             if serving(mine, car.wagon, true).is_none() {
                 stall = Some(Stall::NoLoader(car.wagon));
                 continue;
@@ -133,4 +141,24 @@ impl Railway {
 /// 还有空闲的、能伺候这种车的设备序号。
 fn serving(left: &[u32; 6], wagon: Wagon, load: bool) -> Option<usize> {
     (0..6).find(|&i| left[i] > 0 && Equipment::ALL[i].serves(wagon, load))
+}
+
+impl Railway {
+    /// 对面设了缺货量，车上已经有货，本站再没有对面要的货可装。
+    pub(crate) fn sated(
+        &self,
+        dest: Pos,
+        train: &Train,
+        fuel: &[(Cargo, u64)],
+        here: Pos,
+        io: &mut dyn StationIo,
+    ) -> bool {
+        let limited = self.stations.get(&dest).is_some_and(|s| s.need > 0);
+        limited
+            && train.loaded() > 0
+            && io.stock(here).into_iter().all(|(cargo, n)| {
+                let keep = fuel.iter().find(|f| f.0 == cargo).map_or(0, |f| f.1);
+                n <= keep || self.wanted(dest, cargo, train, io) == 0
+            })
+    }
 }

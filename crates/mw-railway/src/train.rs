@@ -47,6 +47,8 @@ pub(crate) struct Train {
     pub streak: u64,
     /// 在路上被别的车挡住了。
     pub halted: bool,
+    /// 这一趟往返的目的地车站。
+    pub dest: Pos,
 }
 
 impl Train {

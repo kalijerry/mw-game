@@ -1,1 +1,2 @@
 ui.title.edition_sky = 空岛版
+item.cobble_maker = 刷石机

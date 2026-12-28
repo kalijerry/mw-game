@@ -231,6 +231,10 @@ impl Station {
 }
 
 fn fit(m: &Machine, recipe: &Recipe) -> u64 {
+    // 冷热条件不合的做法不参与自动挑选，让位给同料的另一条。
+    if !m.suits_climate(recipe.id) {
+        return 0;
+    }
     let mut n = AUTO_BATCHES.saturating_mul(u64::from(m.bulk()));
     for &(item, k) in &recipe.inputs {
         n = n.min(u64::from(m.input.count(item) / k.max(1)));
