@@ -115,6 +115,8 @@ pub struct WorkshopMarks {
     pub rockets: Vec<crate::RocketMark>,
     /// 放下来的缆绳和爬升器。
     pub tethers: Vec<crate::TetherMark>,
+    /// 架空线路的导线跨段。
+    pub wires: Vec<crate::WireMark>,
     /// 铁路上的列车。
     pub trains: Vec<crate::TrainMark>,
     /// 打标器要用的附近标签。

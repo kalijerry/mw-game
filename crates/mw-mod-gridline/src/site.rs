@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::wires::{spans, Wire};
 use mw_gridline::{commission_ms, ringed, trace, Cell, Fault, Ground, Line, Pos, SITE};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 
@@ -52,6 +53,8 @@ pub struct GridlineSite {
     pub(crate) cells: BTreeMap<Pos, Cell>,
     pub(crate) runs: Vec<Run>,
     faults: BTreeMap<Pos, Fault>,
+    /// 画面要的导线跨段，方块一变就重算，不存档。
+    pub(crate) wires: Vec<Wire>,
 }
 
 /// 世界坐标换成规则用的坐标。
@@ -196,6 +199,12 @@ impl GridlineSite {
         faults.retain(|bay, _| !runs.iter().any(|r| r.line.bays.contains(bay)));
         self.runs = runs;
         self.faults = faults;
+        self.wires = spans(&self.cells);
+    }
+
+    /// 要画的导线跨段。
+    pub fn wires(&self) -> &[Wire] {
+        &self.wires
     }
 
     /// 推进投运时间。

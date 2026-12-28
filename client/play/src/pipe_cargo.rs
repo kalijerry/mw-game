@@ -5,7 +5,7 @@
 use crate::game::VoxelGame;
 pub use mw_factory_host::{
     item_color, CargoMark as PipeCargo, CartMark, FaceMark, Loco, RocketMark, ShipMark, TetherMark,
-    TrainMark, Wagon, WorkshopMarks,
+    TrainMark, Wagon, WireMark, WorkshopMarks,
 };
 pub use mw_machine::{FaceMode, FACE_STEPS};
 use mw_player::cell_at;
@@ -105,6 +105,19 @@ impl VoxelGame {
             (None, None) => Vec::new(),
         };
         marks.into_iter().map(|m| m.after(ms)).collect()
+    }
+
+    /// 附近架空线路的导线。单机读本机工厂，联机是最近一次服务端回来的。
+    pub fn wires(&self) -> Vec<WireMark> {
+        let factory = self.dim.simulation.state().factory.as_ref();
+        match (&self.remote_life, factory) {
+            (Some(life), _) => life.marks.wires.clone(),
+            (None, Some(factory)) => {
+                let at = cell_at(self.player().body.pos);
+                factory.wire_marks(at.to_array(), SHIP_RADIUS)
+            }
+            (None, None) => Vec::new(),
+        }
     }
 
     /// 联机：存下服务端回来的在途货、机器进出面和搬运车，下一帧画出来。

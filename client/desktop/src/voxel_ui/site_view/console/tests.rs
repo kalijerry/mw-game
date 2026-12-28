@@ -158,3 +158,39 @@ fn kitchen_and_garden_get_their_own_rows() {
     assert!(beds[1].selected && !beds[0].selected);
     assert_eq!((v.extras.as_slice(), v.readouts.len()), (&[0][..], 3));
 }
+
+/// 仓库：存货成格子、下面是发货按钮，进出的货进读数页；工程单每样料一条量条。
+#[test]
+fn warehouse_stock_becomes_cells_and_orders_become_meters() {
+    let (items, _) = default_items().unwrap();
+    let words = |v: &str| SiteValue::Text(v.into());
+    let goods = |v: &str| SiteValue::Item(v.into());
+    let page = SitePage {
+        kind: "bay".into(),
+        rows: vec![
+            ("bay_state".into(), SiteValue::Key("running".into())),
+            ("bay_stored".into(), goods("bread")),
+            ("bay_count".into(), words("9")),
+            ("bay_inbound".into(), goods("salt")),
+            ("bay_count".into(), words("2")),
+        ],
+        actions: Vec::new(),
+    };
+    let rows: Vec<String> = (0..5).map(|i| format!("行{i}：值")).collect();
+    let actions = [act("bay:bread"), act("bay:")];
+    let v = build(&page, &rows, &[], &actions, &items, &|_| 0);
+    assert_eq!((v.cells[0].count, v.cells[0].take), (9, Some(0)));
+    assert_eq!((v.readouts.len(), v.extras.as_slice()), (1, &[1][..]));
+
+    let page = SitePage {
+        kind: "exp_depot".into(),
+        rows: vec![("exp_need_bread".into(), words("1 / 4"))],
+        actions: Vec::new(),
+    };
+    let rows = ["面包：1 / 4".to_owned()];
+    let actions = [act("put:bread:1"), act("put:bread:3")];
+    let v = build(&page, &rows, &[], &actions, &items, &|_| 5);
+    assert_eq!(v.meters[0].tone, Tone::Blocked);
+    assert_eq!((v.cells[0].put, v.cells[0].take), (Some(0), Some(1)));
+    assert!(v.readouts.is_empty() && v.extras.is_empty());
+}

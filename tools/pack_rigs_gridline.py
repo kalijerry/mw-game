@@ -73,7 +73,27 @@ def transformer():
     return rig((1, 1, 1), group(solids + fins + bushings))
 
 
-RIGS = {"line_tower_straight_t4": straight, "line_tower_corner_t4": corner, "line_tower_terminal_t4": terminal,
+def rod(cells, tex, glow=False):
+    """One piece of wire lying along x, placed by the client between the towers."""
+    return rig((cells, 1, 1), group([box(0, 7.4, 7.4, cells * 16, 8.6, 8.6, tex, glow=glow)]))
+
+
+def grid_wire():
+    return rod(2, "graphite")
+
+
+def grid_wire_far():
+    return rod(4, "graphite")
+
+
+def grid_wire_cut():
+    """The loose end of a broken span, lit so it stands out."""
+    return rod(1, "lamp_amber", glow=True)
+
+
+LOOSE = ("grid_wire", "grid_wire_far", "grid_wire_cut")
+RIGS = {"grid_wire": grid_wire, "grid_wire_far": grid_wire_far, "grid_wire_cut": grid_wire_cut,
+        "line_tower_straight_t4": straight, "line_tower_corner_t4": corner, "line_tower_terminal_t4": terminal,
         "line_bay_t4": line_bay, "bay_switch_t4": switch, "bay_transformer_t4": transformer}
-BLOCKS = {name: name for name in RIGS}
+BLOCKS = {name: name for name in RIGS if name not in LOOSE}
 CELLS = "shape"

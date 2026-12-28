@@ -33,6 +33,7 @@ mod paper;
 mod pcb;
 mod precision;
 mod refinery;
+mod retrofit;
 mod robot;
 mod rocket;
 pub(crate) mod shared;

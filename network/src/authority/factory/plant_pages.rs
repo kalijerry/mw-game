@@ -46,7 +46,13 @@ impl FactoryHost {
             return Some(mw_packs::bay_page(&view, |id| state.item_key(id)));
         }
         if let Some(view) = state.tether_view(at) {
-            return Some(mw_packs::tether_page(&view));
+            // 下行运回的成品和退回的货舱在出货格里，页面上要能取走；多投的料也能拿回来。
+            let window = state.machine_window(at, self.rev);
+            let (inputs, outputs) = window.map(|w| (w.inputs, w.outputs)).unwrap_or_default();
+            let mut page = mw_packs::tether_page(&view, &inputs);
+            page.add_stock(&outputs);
+            page.add_held(&inputs);
+            return Some(page);
         }
         if let Some(view) = state.antimatter_trap(at) {
             return Some(mw_packs::antimatter_page(&view));
@@ -196,6 +202,14 @@ impl FactoryHost {
         radius: i32,
     ) -> Vec<TetherMark> {
         self.state.tether_marks(center, radius)
+    }
+
+    pub(in crate::authority) fn wire_marks(
+        &self,
+        center: [Coord; 3],
+        radius: i32,
+    ) -> Vec<mw_factory_host::WireMark> {
+        self.state.wire_marks(center, radius)
     }
 }
 

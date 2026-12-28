@@ -89,19 +89,22 @@ fn next(ground: &impl Ground, from: Pos, way: [Coord; 2]) -> Option<Pos> {
     None
 }
 
-/// 从 `bay` 出发走一条线。
-pub fn trace(ground: &impl Ground, bay: Pos) -> Result<Line, Fault> {
-    let gantry = WAYS.iter().find_map(|&way| {
-        (1..=GANTRY)
-            .map(|n| step(bay, way, n))
-            .find(|&at| ground.cell(at) == Cell::Terminal)
-            .map(|at| (way, at))
-    });
-    let (mut way, mut tower) = gantry.ok_or(Fault::NoGantry)?;
-    fitted(ground, bay, [-way[0], -way[1]])?;
-    let flat = |a: Pos, b: Pos| a[0].abs_diff(b[0]) + a[2].abs_diff(b[2]);
-    let mut length = flat(bay, tower);
+/// 从一个间隔往外走到哪了。不看间隔摆得对不对，没走通的线画导线也用它。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Walk {
+    /// 沿途塔的底座，从出发的间隔一端起；至少一基。
+    pub towers: Vec<Pos>,
+    /// 走到的对面间隔。
+    pub far: Option<Pos>,
+    /// 最后一基塔往这个方向找不到下一基；走到终端塔或绕回原处时为 `None`。
+    pub open: Option<[Coord; 2]>,
+}
+
+/// 从 `bay` 出发沿塔走；前面没有终端塔时为 `None`。
+pub fn walk(ground: &impl Ground, bay: Pos) -> Option<Walk> {
+    let (mut way, mut tower) = gantry(ground, bay)?;
     let mut towers = vec![tower];
+    let stop = |towers, far, open| Some(Walk { towers, far, open });
     while towers.len() <= MAX_TOWERS {
         let turns = [[way[1], way[0]], [-way[1], -way[0]]];
         let found = match ground.cell(tower) {
@@ -110,27 +113,53 @@ pub fn trace(ground: &impl Ground, bay: Pos) -> Result<Line, Fault> {
                 .find_map(|t| next(ground, tower, t).map(|at| (t, at))),
             _ => next(ground, tower, way).map(|at| (way, at)),
         };
-        let (heading, at) = found.ok_or(Fault::Broken(tower))?;
+        let Some((heading, at)) = found else {
+            return stop(towers, None, Some(way));
+        };
         if towers.contains(&at) {
-            return Err(Fault::Broken(tower));
+            break;
         }
-        length += flat(tower, at);
         (way, tower) = (heading, at);
         towers.push(tower);
-        if ground.cell(tower) != Cell::Terminal {
-            continue;
+        if ground.cell(tower) == Cell::Terminal {
+            let far = (1..=GANTRY)
+                .map(|n| step(tower, way, n))
+                .find(|&at| ground.cell(at) == Cell::Bay);
+            return stop(towers, far, None);
         }
-        let far = (1..=GANTRY)
-            .map(|n| step(tower, way, n))
-            .find(|&at| ground.cell(at) == Cell::Bay)
-            .ok_or(Fault::NoFarBay(tower))?;
-        fitted(ground, far, way).map_err(|_| Fault::FarBay(far))?;
-        length += flat(tower, far);
-        return Ok(Line {
-            bays: [bay, far],
-            towers,
-            length,
-        });
     }
-    Err(Fault::Broken(tower))
+    stop(towers, None, None)
+}
+
+/// `bay` 前面的终端塔，和朝它的方向。
+fn gantry(ground: &impl Ground, bay: Pos) -> Option<([Coord; 2], Pos)> {
+    WAYS.iter().find_map(|&way| {
+        (1..=GANTRY)
+            .map(|n| step(bay, way, n))
+            .find(|&at| ground.cell(at) == Cell::Terminal)
+            .map(|at| (way, at))
+    })
+}
+
+/// 从 `bay` 出发走一条线。
+pub fn trace(ground: &impl Ground, bay: Pos) -> Result<Line, Fault> {
+    let (way, _) = gantry(ground, bay).ok_or(Fault::NoGantry)?;
+    fitted(ground, bay, [-way[0], -way[1]])?;
+    let Walk { towers, far, .. } = walk(ground, bay).ok_or(Fault::NoGantry)?;
+    let end = towers[towers.len() - 1];
+    if towers.len() == 1 || ground.cell(end) != Cell::Terminal {
+        return Err(Fault::Broken(end));
+    }
+    let far = far.ok_or(Fault::NoFarBay(end))?;
+    // 最后一档的走向决定对面间隔该背向哪边。
+    let before = towers[towers.len() - 2];
+    let last = [(end[0] - before[0]).signum(), (end[2] - before[2]).signum()];
+    fitted(ground, far, last).map_err(|_| Fault::FarBay(far))?;
+    let flat = |a: Pos, b: Pos| a[0].abs_diff(b[0]) + a[2].abs_diff(b[2]);
+    let spans = towers.windows(2).map(|w| flat(w[0], w[1])).sum::<u64>();
+    Ok(Line {
+        bays: [bay, far],
+        length: flat(bay, towers[0]) + spans + flat(end, far),
+        towers,
+    })
 }

@@ -1,5 +1,6 @@
 //! 用成品芯片装控制板的暂定配方：五档和七档各一条，一枚芯片、一张板、两根线出两块，
 //! 比不用芯片的配方省一半金属和四分之三的线。不用芯片的配方保留，没有封装厂也能升档。
+//! 七档那条是时代入口，在星铂熔接炉上做。
 
 use serde_json::{json, Value};
 
@@ -23,7 +24,7 @@ pub fn chip_board_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
             known.then(|| {
                 json!({
                     "id": format!("{PROVISIONAL_PREFIX}chip_{board}"),
-                    "station": "assembler",
+                    "station": if tier == 7 { "star_fuser_t7" } else { "assembler" },
                     "output": {"item": board, "count": 2},
                     "inputs": [
                         {"item": chip, "count": 1},

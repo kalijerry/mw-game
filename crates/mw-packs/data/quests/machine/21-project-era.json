@@ -366,6 +366,16 @@
      "count": 16
     }
    ]
+  },
+  {
+   "id": "machine:era_fuser",
+   "chapter": "machine:era",
+   "title": {"zh": "星铂熔接炉", "en": "Star-platinum fuser"},
+   "desc": {"zh": "七档机壳、控制板和驱动件只能在这台炉子里接合，装配它要超越图纸。三条支路可以分人备料，炉子多摆几台各做一种。", "en": "Tier 7 casings, boards and drives are fused only here. Building it takes the beyond-era plan."},
+   "pos": [7, 1],
+   "requires": ["machine:era_station_done"],
+   "tasks": [{"type": "place", "block": "star_fuser_t7"}],
+   "rewards": [{"type": "item", "item": "plate_platinum", "count": 8}]
   }
  ]
 }

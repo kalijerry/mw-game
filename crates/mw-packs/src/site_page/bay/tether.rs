@@ -14,7 +14,7 @@ pub(in super::super) fn is_block(block: &str) -> bool {
 }
 
 /// 锚点页面。
-pub fn tether_page(view: &AnchorView) -> SitePage {
+pub fn tether_page(view: &AnchorView, inputs: &[(String, u32)]) -> SitePage {
     let state = match view.stall {
         Some(Stall::NoSegment) => "tether_no_segment",
         Some(Stall::Power) => "plant_power",
@@ -69,7 +69,7 @@ pub fn tether_page(view: &AnchorView) -> SitePage {
     SitePage {
         kind: "tether".into(),
         rows,
-        actions: puts(view),
+        actions: puts(view, inputs),
     }
 }
 
@@ -97,7 +97,7 @@ fn cargo(ride: &Ride, coming_down: bool) -> &'static str {
 }
 
 /// 现在装得上的东西各给一个投料按钮。
-fn puts(view: &AnchorView) -> Vec<SiteAction> {
+fn puts(view: &AnchorView, inputs: &[(String, u32)]) -> Vec<SiteAction> {
     let put = |item: &str, n: u32| SiteAction {
         key: format!("put:{item}:{n}").into(),
         target: "".into(),
@@ -105,8 +105,15 @@ fn puts(view: &AnchorView) -> Vec<SiteAction> {
         args: String::new().into(),
     };
     if view.lowered < view.segments {
-        let left = view.segments - view.lowered;
-        return vec![put("tether_segment", 1), put("tether_segment", left)];
+        // 进货格里等着放的缆段不用再投一遍。
+        let waiting = inputs.iter().filter(|(k, _)| k == "tether_segment");
+        let waiting: u32 = waiting.map(|(_, n)| n).sum();
+        let left = (view.segments - view.lowered).saturating_sub(waiting);
+        return match left {
+            0 => Vec::new(),
+            1 => vec![put("tether_segment", 1)],
+            _ => vec![put("tether_segment", 1), put("tether_segment", left)],
+        };
     }
     let mut out = Vec::new();
     if usize::from(view.climbers) < MAX_CLIMBERS && view.climbers <= view.stations {
@@ -132,4 +139,35 @@ fn puts(view: &AnchorView) -> Vec<SiteAction> {
         out.push(put("tether_pod_probe", 1));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn segments_already_waiting_are_not_asked_for_again() {
+        let view = AnchorView {
+            anchor: Anchor::Plain,
+            segments: 38,
+            lowered: 4,
+            progress_ms: 0,
+            capacity_kg: 0,
+            climbers: 0,
+            stations: 0,
+            core: false,
+            dock: 0,
+            cars: Default::default(),
+            one_way_ms: 0,
+            stall: None,
+        };
+        let keys = |inputs: &[(String, u32)]| -> Vec<String> {
+            let actions = puts(&view, inputs);
+            actions.iter().map(|a| a.key.to_string()).collect()
+        };
+        let held = |n| [("tether_segment".to_string(), n)];
+        assert_eq!(keys(&[]), ["put:tether_segment:1", "put:tether_segment:34"]);
+        assert_eq!(keys(&held(30))[1], "put:tether_segment:4");
+        assert!(keys(&held(34)).is_empty());
+    }
 }
