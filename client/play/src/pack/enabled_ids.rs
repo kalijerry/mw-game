@@ -8,17 +8,7 @@ impl PackConfig {
     pub fn enabled_ids(&self) -> Vec<&'static str> {
         let mut ids = Vec::new();
         if self.enable_factory {
-            // 工厂开关带八个包：五个接线包，加上终局与魔法（分片物品与占位方块）和方块状态。
-            ids.extend([
-                "blocks",
-                "endgame",
-                "fluidfield",
-                "logistics",
-                "machine",
-                "magic",
-                "power",
-                "structure",
-            ]);
+            ids.extend_from_slice(mw_pack_host::FACTORY_PACKS);
         }
         if self.enable_vault {
             ids.push("vault");
