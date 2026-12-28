@@ -41,7 +41,9 @@ fn decay_one_leaf(floor: bool) -> usize {
     let (items, recipes) = cat.build().unwrap();
     st.players = crate::authority::players::Players::new(Arc::new(items), Arc::new(recipes));
     st.catalog.explicit_items = true;
-    Arc::get_mut(&mut st.catalog.block_table).unwrap().sapling_floor = floor;
+    Arc::get_mut(&mut st.catalog.block_table)
+        .unwrap()
+        .sapling_floor = floor;
     let run = |st: &mut AuthorityState, steps: u32| {
         for _ in 0..steps {
             st.world.advance(60).unwrap();

@@ -162,11 +162,7 @@ impl AuthorityState {
         amplifier: u8,
         duration_ms: u64,
     ) -> bool {
-        self.life
-            .vitals
-            .effects
-            .entry(player.0)
-            .or_default()
+        self.status_effects_mut(player)
             .apply(kind, amplifier, duration_ms)
     }
 

@@ -12,7 +12,7 @@ use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mainline::{
     decode_ledger, encode_ledger, sanctum_anchor, MainlineHudSnapshot, MainlineLedger,
-    MainlineVictorySummary, MAINLINE_SAVE_DOMAIN, PORTAL_COOLDOWN_MS,
+    MainlineVictorySummary, WardenState, MAINLINE_SAVE_DOMAIN, PORTAL_COOLDOWN_MS,
 };
 use mw_save::StateStore;
 use mw_session::{Digest, OpId, PlayerId};
@@ -71,6 +71,16 @@ impl Default for MainlineHost {
 }
 
 impl MainlineHost {
+    /// 新放出的守卫按 `hp` 记满血。
+    pub(super) fn full_hp(&mut self, id: u64, hp: u32) {
+        self.sentinel_hp.insert(id, hp);
+    }
+
+    /// 正在交战中的首领。
+    pub(super) fn active_warden(&self) -> Option<WardenState> {
+        self.ledger.warden.filter(WardenState::is_active)
+    }
+
     /// 通关页的死亡次数；随主线账本一起存档。
     pub(in crate::authority) fn note_death(&mut self) {
         self.ledger.record_death();

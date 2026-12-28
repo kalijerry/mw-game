@@ -79,10 +79,7 @@ pub(super) fn seed_cinder_guards(st: &mut AuthorityState) -> bool {
             st.wildlife
                 .spawn_with(ENTITY_RIFT_SENTINEL, pos_mm, Residency::Persistent)
         {
-            st.story
-                .mainline
-                .sentinel_hp
-                .insert(id, RIFT_SENTINEL_MAX_HP);
+            st.story.mainline.full_hp(id, RIFT_SENTINEL_MAX_HP);
             spawned = true;
         }
     }
@@ -102,8 +99,7 @@ pub(super) use ai::broadcast_dim_notice;
 
 /// 检查已驻留的 4 根护盾晶柱方块，若被破坏则同步掩码并写入交接日志。
 pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
-    let current = st.story.mainline.ledger.warden;
-    let Some(mut warden) = current.filter(WardenState::is_active) else {
+    let Some(mut warden) = st.story.mainline.active_warden() else {
         return Ok(());
     };
     let prev_alive = warden.crystals_alive();
@@ -206,8 +202,7 @@ fn step_sentinels(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
 }
 
 fn step_warden(st: &mut AuthorityState, now_ms: u64) {
-    let current = st.story.mainline.ledger.warden;
-    let Some(mut warden) = current.filter(WardenState::is_active) else {
+    let Some(mut warden) = st.story.mainline.active_warden() else {
         return;
     };
     ai::recover(st);
