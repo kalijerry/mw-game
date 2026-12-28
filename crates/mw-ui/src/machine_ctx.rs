@@ -17,6 +17,7 @@ impl Containers for Ctx<'_> {
         match region {
             Region::Player => Some((&mut self.player.inv, &mut self.player.cursor)),
             Region::Machine => Some((self.machine.inv_mut(), &mut self.player.cursor)),
+            Region::Off => Some((&mut self.player.off, &mut self.player.cursor)),
             _ => None,
         }
     }
@@ -27,7 +28,7 @@ impl Containers for Ctx<'_> {
 
     fn allows(&self, t: Target, item: ItemId) -> bool {
         match t.region {
-            Region::Player => true,
+            Region::Player | Region::Off => true,
             Region::Machine => {
                 self.machine
                     .spec()
@@ -38,6 +39,11 @@ impl Containers for Ctx<'_> {
             }
             _ => false,
         }
+    }
+
+    // 只有箱子这类纯存放的格子能按键换和丢：机器格的进出按差额发给服务端，一换一丢对不上。
+    fn hand_keys(&self, region: Region) -> bool {
+        region != Region::Machine || self.machine.sortable()
     }
 
     fn quick_move(&mut self, reg: &ItemRegistry, t: Target) {

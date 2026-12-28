@@ -127,8 +127,8 @@ fn right_click_rules() {
     );
     assert_eq!(
         right_click(&w, &hit, true, false, Some(&body)),
-        None,
-        "no block in hand"
+        Some(UseAction::Use(hit.cell)),
+        "潜行空手照样打开"
     );
     // 脚下的格不能放，会卡住自己
     let down = raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Y, 5.0).unwrap();

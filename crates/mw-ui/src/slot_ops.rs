@@ -13,8 +13,6 @@ pub const KIND_DRAG: u8 = 1;
 pub const KIND_QUICK: u8 = 2;
 /// 从光标向一格放下 `count` 件（分配到不连续格或箱格时按格记录）。
 pub const KIND_PLACE: u8 = 3;
-/// 数字键与快捷栏互换：`slot` 与 `slot2`。
-pub const KIND_SWAP: u8 = 4;
 /// 其他不经格子的变化：面板外丢出、整理、上锁、取合成成品。
 pub const KIND_OTHER: u8 = 5;
 /// 整理主背包（点在面板外的中键）。

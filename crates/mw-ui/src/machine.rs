@@ -234,6 +234,7 @@ impl MachineScreen {
             if machine.sortable() && self.sort_button().contains(x, y) {
                 let n = machine.inv().len();
                 sort_range(data.items, machine.inv_mut(), 0..n, &[]);
+                self.panel.record_sort();
                 self.sounds.push(UiSound::Click);
                 return Vec::new();
             }

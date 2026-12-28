@@ -190,9 +190,6 @@ impl VoxelUi {
             let touches_hand = op.region == Region::Player
                 && match op.kind {
                     KIND_CLICK | KIND_PLACE | KIND_QUICK => usize::from(op.slot) == hand,
-                    mw_ui::slot_ops::KIND_SWAP => {
-                        usize::from(op.slot) == hand || usize::from(op.slot2) == hand
-                    }
                     mw_ui::slot_ops::KIND_DRAG => {
                         (usize::from(op.slot)..=usize::from(op.slot2)).contains(&hand)
                     }

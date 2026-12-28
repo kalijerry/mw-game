@@ -11,7 +11,7 @@ pub enum UseAction {
     Place(CellVec),
 }
 
-/// 右键决策。可使用的方块默认被使用，潜行加右键改为贴面放置。
+/// 右键决策。可使用的方块默认被使用；潜行且手里拿着东西时改为贴面放置，潜行空手照样使用。
 /// 目标格已被占用或越界时不放置。`body` 是会被手持方块挤到的玩家身体，与它重叠时也不放置；
 /// 手持方块不挡身体（火把、花草）时传 `None`，可以放在自己站的格子里。
 pub fn right_click<V: VoxelView + ?Sized>(
@@ -21,7 +21,7 @@ pub fn right_click<V: VoxelView + ?Sized>(
     holds_block: bool,
     body: Option<&Aabb>,
 ) -> Option<UseAction> {
-    if v.usable(hit.cell) && !sneak {
+    if v.usable(hit.cell) && !(sneak && holds_block) {
         return Some(UseAction::Use(hit.cell));
     }
     if !holds_block || hit.normal == CellVec::ZERO {
