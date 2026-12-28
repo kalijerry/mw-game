@@ -52,6 +52,15 @@ pub(super) fn can_stand_at(st: &AuthorityState, cell: [Coord; 3], void_arena: bo
     feet_ok && ground_ok
 }
 
+/// 首领脚下格连同四周一圈都能站，身子才不会插进旁边的方块。
+pub(super) fn body_fits(st: &AuthorityState, [x, y, z]: [Coord; 3]) -> bool {
+    (-1..=1).all(|dx: Coord| {
+        (-1..=1).all(|dz: Coord| {
+            can_stand_at(st, [x.saturating_add(dx), y, z.saturating_add(dz)], true)
+        })
+    })
+}
+
 /// 基于攻击者到目标的水平方向计算非零击退速度向量（毫米/秒）。
 ///
 /// 若双方水平坐标完全重合，回退到确定性的 `+X` 方向推力，确保不会返回 `[0; 3]`。

@@ -1,9 +1,12 @@
 //! 圣所之门：物品放下就是圣所门面，走进去开打，死在里面回主世界且首领进度不丢。
+//! 场地里首领不会钻进掩体，玩家掉出去会死并回主世界。
 
 use super::rig::Rig;
 use anyhow::Result;
 use mw_coord::Coord;
-use mw_mainline::{BLOCK_SANCTUM_PORTAL, VOID_SANCTUM_DIM};
+use mw_mainline::{
+    BLOCK_SANCTUM_PORTAL, ENTITY_SANCTUM_WARDEN, ITEM_CRYSTAL_SWORD, VOID_SANCTUM_DIM,
+};
 use mw_network::authority::AuthorityCommand;
 
 const GATE: &str = "sanctum_gate";
@@ -48,6 +51,69 @@ async fn placed_gate_leads_to_the_warden_and_death_keeps_progress() -> Result<()
     let again = rig.hud().await?.0;
     assert!(again.boss_active);
     assert_eq!(again.boss_hp, before.boss_hp);
+    let _ = rig.save_and_close()?;
+    Ok(())
+}
+
+async fn enter(rig: &Rig) -> Result<[Coord; 3]> {
+    let start = rig.join().await?.map(|c| c.floor() as Coord);
+    let gate = [start[0] + 2, start[1], start[2]];
+    rig.setblock(gate, BLOCK_SANCTUM_PORTAL).await?;
+    rig.use_block(gate, 2).await?;
+    rig.join().await?;
+    assert_eq!(rig.client.scope().dim.as_str(), VOID_SANCTUM_DIM);
+    Ok(start)
+}
+
+#[tokio::test]
+async fn warden_never_stands_inside_cover() -> Result<()> {
+    let rig = Rig::create_and_start().await?;
+    enter(&rig).await?;
+    rig.srv("/gamemode survival").await?;
+    // 玩家留在入场点，首领从中心追过来，正对面就是一座晶柱底座。
+    for step in 0..40 {
+        rig.keepalive().await?;
+        rig.tick(4)?;
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let at = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
+        let cell = at.pos_mm.map(|c| c.div_euclid(1_000));
+        let block = rig.block_name_at(cell).await?;
+        assert_eq!(block, "base:air", "第 {step} 步首领在 {:?}", at.pos_mm);
+    }
+    let _ = rig.save_and_close()?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn falling_out_of_the_arena_kills_and_returns_home() -> Result<()> {
+    let rig = Rig::create_and_start().await?;
+    let start = enter(&rig).await?;
+    rig.give(ITEM_CRYSTAL_SWORD, 1).await?;
+    rig.tp([0, -60, 40]).await?;
+    for _ in 0..40 {
+        rig.keepalive().await?;
+        rig.tick(4)?;
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    back_home_with_relic(rig, start).await
+}
+
+/// 重生后人在主世界，剑不在身上，出生点旁多了遗物箱（就是一个箱子）。
+async fn back_home_with_relic(rig: Rig, start: [Coord; 3]) -> Result<()> {
+    rig.cmd(AuthorityCommand::Respawn).await?;
+    rig.join().await?;
+    assert_eq!(rig.client.scope().dim.as_str(), "base:overworld");
+    assert_eq!(rig.count_item(ITEM_CRYSTAL_SWORD).await?, 0);
+    let mut relic = false;
+    for x in -6..=6 {
+        for y in -2..=4 {
+            for z in -6..=6 {
+                let pos = [start[0] + x, start[1] + y, start[2] + z];
+                relic |= rig.block_name_at(pos).await? == "base:chest";
+            }
+        }
+    }
+    assert!(relic, "遗物箱应在主世界出生点旁");
     let _ = rig.save_and_close()?;
     Ok(())
 }

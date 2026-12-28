@@ -2,8 +2,7 @@
 //!
 //! 判法与单机一致：身体取脚上 0.4 格，头取当前姿态的眼高；流体种类从方块注册表的 `fluid_class` 读取；
 //! 头所在格实心且不透明算卡进方块；脚低于 `VOID_Y` 算掉进虚空。
-//! 没有在线位置（没有验证过的位姿）、创造模式或不在当前维度时只给默认值，不判伤害。
-//! 自然回复一项由 `run_life` 按饮食域覆盖，这里不管。
+//! 没有位姿、创造模式或不在当前维度时不判伤害（圣所的虚空除外）；自然回复由饮食域覆盖。
 
 use super::act_terrain::LocalTerrain;
 use super::block_table::reference;
@@ -51,6 +50,10 @@ impl AuthorityState {
                 );
                 self.surroundings_eyed(feet, eye).unwrap_or(calm)
             }
+            (Some(feet), false, false) => Surroundings {
+                below_void: self.fell_from_sanctum(player, feet),
+                ..calm
+            },
             _ => calm,
         };
         env.max_air_ms = max_air_ms;
@@ -79,6 +82,11 @@ impl AuthorityState {
         }
         env.regen_percent = self.diet_buffs(player).regen_percent();
         env
+    }
+
+    fn fell_from_sanctum(&self, player: PlayerId, feet: [f64; 3]) -> bool {
+        self.dims.current(player).dim.as_str() == mw_mainline::VOID_SANCTUM_DIM
+            && feet[1] < f64::from(VOID_Y)
     }
 
     /// 按站姿看 `feet` 处的玩家周围的情况。地形或方块参考表不可用时没有结论。
