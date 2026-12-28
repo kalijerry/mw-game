@@ -251,7 +251,10 @@ impl PlantSite {
     pub fn view(&self, terminal: BlockPos) -> Option<HallView> {
         let hall = self.halls.get(&terminal)?;
         let groups = || hall.line.groups().map(|(_, g)| g);
-        let losses = hall.line.losses().map(|(m, n)| (m.to_owned(), n));
+        let devices = &self.catalog.devices;
+        let carded = |m: &str| devices.iter().any(|d| d.model == m && d.window);
+        let losses = hall.line.losses();
+        let losses = losses.map(|(m, n)| (m.to_owned(), n, carded(m)));
         let mut losses: Vec<_> = losses.collect();
         losses.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
         let checking = checking(&self.rooms, hall);

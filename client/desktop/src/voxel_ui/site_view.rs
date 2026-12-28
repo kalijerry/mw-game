@@ -78,8 +78,9 @@ fn build_blueprint(
     let mut notes = Vec::new();
     for (i, ((key, val), text)) in page.rows.iter().zip(rows).enumerate() {
         let tone = tones.get(i).copied().unwrap_or(Tone::Quiet);
-        // 调参台选中的设备只是一行说明，不是缺的料。
-        if let (SiteValue::Item(k), false) = (val, key == "proc_machine") {
+        // 调参台选中的设备、出废品的工序只是说明，不是缺的料；要按原顺序和后面几行挨着。
+        let note = matches!(&**key, "proc_machine" | "plant_loss_at");
+        if let (SiteValue::Item(k), false) = (val, note) {
             let (id, color) = find_item(items, k);
             bp_items.push(BlueprintItem {
                 item: id,
