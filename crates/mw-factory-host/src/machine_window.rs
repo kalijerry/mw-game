@@ -153,13 +153,15 @@ pub const NO_SURFACE_IDLE: u8 = 38;
 pub const NIGHT_IDLE: u8 = 39;
 /// 取水口不在海面上，或离排水口太近。
 pub const NO_SEA_IDLE: u8 = 47;
+/// 车站和发运场没有配方，状态在自己的页面里看。
+pub const STATION_IDLE: u8 = 49;
 /// 潮汐机周围没有海水、高度不对，或正逢平潮。
 pub const NO_TIDE_IDLE: u8 = 40;
 /// 余热回收机六个面上没有在用电的机器。
 pub const NO_WASTE_IDLE: u8 = 41;
 /// 危险工序旁边挤着别的机器。
 pub const CROWDED_IDLE: u8 = 42;
-/// 恒温做法旁边有热源。
+/// 恒温做法旁边有热源；状态是运行中时，表示这一批在热源旁开工、会出超差件。
 pub const UNSTEADY_IDLE: u8 = 48;
 /// 流体管有一端没接机器或储罐，或两端接到了同一台。
 pub const PIPE_OPEN_IDLE: u8 = 43;

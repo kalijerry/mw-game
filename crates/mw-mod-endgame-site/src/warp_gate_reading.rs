@@ -16,6 +16,8 @@ pub struct WarpGateReading {
     pub demand: u64,
     /// 门周围摆着的工装。
     pub aids: Aids,
+    /// 门口在等上环的扇区件数，按段型。
+    pub waiting: [u8; 3],
     /// 远航合同进度。
     pub voyage: Voyage,
     /// 已装填星核燃料份数。

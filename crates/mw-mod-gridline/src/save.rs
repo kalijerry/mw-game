@@ -45,6 +45,7 @@ impl GridlineSite {
         let (cells, runs) = read(&mut Reader(bytes)).ok_or("线路状态损坏")?;
         self.cells = cells.into_iter().collect();
         self.runs = runs;
+        self.wires = crate::wires::spans(&self.cells);
         Ok(())
     }
 }

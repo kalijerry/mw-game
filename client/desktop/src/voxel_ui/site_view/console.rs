@@ -5,6 +5,8 @@
 
 mod control_room;
 mod custom;
+mod field;
+mod rail;
 mod specs;
 mod steps;
 
@@ -36,6 +38,16 @@ fn ratio((have, total): (f32, f32)) -> f32 {
     } else {
         (have / total).clamp(0.0, 1.0)
     }
+}
+
+fn icon_of(items: &ItemRegistry, key: &str) -> Option<(ItemId, [u8; 3])> {
+    let (id, color) = find_item(items, key);
+    Some((id?, color))
+}
+
+fn metered(page: &SitePage, key: &str) -> bool {
+    (key.starts_with("contract_need:") || key == "contract_crates")
+        && raw(page, key).is_some_and(|v| v.contains('/'))
 }
 
 /// 装取按钮按物品归成格子：取回、取出按钮的件数就是设备里现有的。
@@ -132,6 +144,7 @@ pub(super) fn build(
                 label: tr(label),
                 selected: current == Some(value),
                 action: actions.iter().position(|a| a.key == key),
+                item: specs::icon(key).and_then(|k| icon_of(items, k)),
             })
             .collect();
         choices.push(ChoiceRow {
@@ -145,7 +158,7 @@ pub(super) fn build(
             choices.push(row);
         }
     }
-    let custom = custom::rows(page, actions, items);
+    let custom = custom::rows(page, actions, items, held);
     used.extend(custom.used);
     choices.extend(custom.choices);
     let mut meters = Vec::new();
@@ -191,6 +204,8 @@ pub(super) fn build(
             }
         }
     }
+    cells.extend(custom.cells);
+    meters.extend(custom.meters);
     let in_cells = |i: usize| cells.iter().any(|c| c.put == Some(i) || c.take == Some(i));
     let grouped = |i: usize| {
         in_cells(i)
@@ -202,12 +217,36 @@ pub(super) fn build(
                 .iter()
                 .any(|c| c.options.iter().any(|o| o.action == Some(i)))
     };
+    // 这几行放在主页状态下面，不进读数页。
+    let noted = |key: &str| {
+        key.starts_with("warp_next_")
+            || matches!(key, "warp_from" | "endgame_gap" | "endgame_excess")
+            || (key.starts_with("contract_")
+                && !matches!(
+                    key,
+                    "contract_state" | "contract_benches" | "contract_crates"
+                )
+                && !key.starts_with("contract_need:"))
+    };
+    let notes = page
+        .rows
+        .iter()
+        .zip(rows)
+        .filter(|((key, _), _)| noted(key))
+        .map(|(_, row)| split_label_val(row))
+        .collect();
     let mut readouts: Vec<_> = page
         .rows
         .iter()
         .zip(rows)
         .skip(usize::from(spec.state))
-        .filter(|((key, _), _)| !used.iter().any(|u| u == key))
+        .filter(|((key, _), _)| {
+            !noted(key)
+                // 画成量条的分项和箱数不再重复列出。
+                && !metered(page, key)
+                // `前缀_` 结尾的项按前缀算用过。
+                && !used.iter().any(|u| u == key || (u.ends_with('_') && key.starts_with(*u)))
+        })
         .map(|(_, row)| split_label_val(row))
         .collect();
     readouts.extend(custom.readouts);
@@ -220,6 +259,7 @@ pub(super) fn build(
         status: (status, right),
         tone: tones.first().copied().unwrap_or_default(),
         progress,
+        notes,
         choices,
         meters,
         extras,

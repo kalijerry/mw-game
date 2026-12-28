@@ -6,8 +6,18 @@ use std::collections::BTreeSet;
 #[test]
 fn each_node_opens_its_own_recipe_for_the_sample_it_asks_for() {
     let graph = ResearchGraph::parse(include_str!("../data/research.txt")).unwrap();
-    let recipes: Vec<serde_json::Value> =
+    let mut recipes: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../mw-content/data/research_recipes.json")).unwrap();
+    // 带流体的研究配方写在主题表里，编号同样以 `shardm_lab_` 开头。
+    let topic: serde_json::Value =
+        serde_json::from_str(include_str!("../../mw-content/data/topics/refractory.json")).unwrap();
+    for r in topic["fluid_recipes"].as_array().unwrap() {
+        if r["key"].as_str().unwrap().starts_with("shardm_lab_") {
+            recipes.push(serde_json::json!({
+                "id": r["key"], "output": {"item": r["item_outputs"][0][0]}
+            }));
+        }
+    }
     let mut samples = BTreeSet::new();
     for recipe in &recipes {
         let id = recipe["id"].as_str().unwrap();

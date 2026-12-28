@@ -21,6 +21,8 @@ pub(crate) struct Row {
     pub powered: bool,
     /// 门下有没有场缓冲器。
     pub buffered: bool,
+    /// 门口在等上环的件数，按段型；每次搬料时重算，不入档。
+    pub waiting: [u8; 3],
     pub last_ms: u64,
 }
 
@@ -34,6 +36,7 @@ impl Row {
             grid_tier: 0,
             powered: false,
             buffered: false,
+            waiting: [0; 3],
             last_ms: now_ms,
         }
     }
@@ -59,6 +62,7 @@ impl Row {
         };
         let mut m = m.write().unwrap_or_else(|e| e.into_inner());
         ids.exchange(&mut self.state, &mut m);
+        self.waiting = ids.waiting(&m);
     }
 }
 

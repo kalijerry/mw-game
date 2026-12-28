@@ -21,6 +21,7 @@ pub(super) struct Placed {
     pub tabs: [Rect; 2],
     pub status: Rect,
     pub progress: Option<Rect>,
+    pub notes: Vec<Rect>,
     /// 每组的标题位置与各项矩形。
     pub choices: Vec<((f32, f32), Vec<Rect>)>,
     pub meters: Vec<Rect>,
@@ -48,6 +49,10 @@ pub(super) fn place(v: &ConsoleView, tab: usize, x: f32, y: f32, width: f32) -> 
         at += 28.0;
     }
     if tab == 0 {
+        for _ in &v.notes {
+            p.notes.push(Rect::new(left, at, full, ROW_H));
+            at += ROW_H;
+        }
         if v.progress.is_some() {
             p.progress = Some(Rect::new(left, at, full, 10.0));
             at += 16.0;

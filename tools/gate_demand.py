@@ -14,6 +14,7 @@ import re
 import sys
 
 import gate_demand_model as model
+import gate_demand_projects as projects
 import gate_demand_report as report
 from lang_tables import read_lang
 
@@ -46,7 +47,8 @@ def load(text):
     data = model.parse(text)
     data = model.mainline(data)
     data.names.update(fluid_names())
-    return data, model.natural(data)
+    data, eras = projects.join(data, projects.orders())
+    return data, model.natural(data), eras
 
 
 def hours(data, plan):
@@ -133,8 +135,8 @@ def with_halls(data, raws, pick, targets):
 
 
 def study(text):
-    data, raws = load(text)
-    targets = dict(GATE)
+    data, raws, eras = load(text)
+    targets = {**GATE, **eras}
     for key, n in VOYAGE.items():
         targets[key] = targets.get(key, 0) + n
     routes = {}

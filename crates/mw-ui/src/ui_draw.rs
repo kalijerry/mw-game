@@ -43,8 +43,14 @@ impl Ui {
             Screen::Form(s) => s.draw(data.items, out),
             Screen::Route(s) => s.draw(data.items, out),
             Screen::Frequency(s) => s.draw(data.items, player, out),
-            Screen::Tank(s) => s.draw(out),
-            Screen::Site(s) => s.draw(out),
+            Screen::Tank(s) => {
+                s.draw(out);
+                s.draw_bag(data.items, player, out);
+            }
+            Screen::Site(s) => {
+                s.draw(out);
+                s.draw_bag(data.items, player, out);
+            }
             Screen::Disposal(s) => s.draw(out),
             Screen::Casting(s) => s.draw(out),
             Screen::Enchant(s) => s.draw(data.items, player, out),

@@ -1,8 +1,8 @@
 //! 架空线路在工厂运行态里的接线：世界事件、投运时间、把投运的间隔配成远程输电对、存档和准星读数。
 
 use mw_machine::Factory;
-use mw_mod_gridline::{Fault, GridlineSite, LineView};
-use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
+use mw_mod_gridline::{Fault, GridlineSite, LineView, Wire};
+use mw_world::{BlockPos, BlockRegistry, Coord, World, WorldEvent};
 
 use crate::FactoryState;
 
@@ -137,5 +137,24 @@ impl FactoryState {
     /// `pos` 处出线间隔的线路读数；不是间隔为 `None`。
     pub fn grid_card(&self, pos: BlockPos) -> Option<GridCard> {
         self.gridline.0.view(pos).map(|v| GridCard::new(&v))
+    }
+
+    /// 中点在 `center` 水平 `radius` 格以内的导线跨段，近的在前。
+    pub fn wire_marks(&self, center: [Coord; 3], radius: i32) -> Vec<Wire> {
+        let away = |w: &Wire| {
+            let off = |i: usize| (w.from[i] / 2 + w.to[i] / 2).abs_diff(center[i]);
+            off(0).max(off(2))
+        };
+        let near = |w: &&Wire| away(w) <= u64::from(radius.unsigned_abs());
+        let mut out: Vec<Wire> = self
+            .gridline
+            .0
+            .wires()
+            .iter()
+            .filter(near)
+            .copied()
+            .collect();
+        out.sort_by_key(away);
+        out
     }
 }

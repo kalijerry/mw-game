@@ -105,7 +105,10 @@ pub(in crate::authority) fn answer(
             f[2].floor() as Coord,
         ]
     });
-    Ok(st.mainline.view(pos))
+    let (mut snap, summary) = st.mainline.view(pos);
+    // 首领血条只给在圣所里的人看，回了主世界就收起来。
+    snap.boss_active &= st.dims.current(player).dim.as_str() == mw_mainline::VOID_SANCTUM_DIM;
+    Ok((snap, summary))
 }
 
 impl LiveClient {

@@ -61,6 +61,8 @@ def split(study, mode):
     ]
     for i, n in route.plan.batches.items():
         way = data.ways[i]
+        if way.kind == "project":
+            continue
         b = buckets[when.get(way.primary, volume_stats.LAST)]
         b["ways"].append(way)
         b["energy"] += n * way.energy
@@ -103,7 +105,7 @@ def render(study):
         "",
         "本文件由 `tools/gate_demand.py` 从配方表生成，不手改。口径：",
         "",
-        "- 终点是跃迁门点火和首航合同；只算主线必经，支线不计。",
+        "- 终点是跃迁门点火和首航合同，加上图纸挡着下一时代的大工程各一次；只算主线必经，支线不计。",
         "- 从世界里挖得到、舀得到的算原料；同一样料有多条路线时分别给出原料最省和机时最省。",
         "- 回收料和催化剂按净消耗算；副产物先抵扣后面的需求；分级设备按满产算。",
         "- 路线按单件估价挑选，是实际做得出的一种省法，不保证全局最优。",

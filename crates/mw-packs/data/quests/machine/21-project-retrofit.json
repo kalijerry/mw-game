@@ -1,0 +1,270 @@
+{
+  "chapters": [
+    {
+      "id": "machine:retrofit",
+      "title": {
+        "zh": "旧厂换代",
+        "en": "Plant retrofit"
+      },
+      "group": {
+        "zh": "加深",
+        "en": "Deepening"
+      },
+      "icon": "retrofit_kit_fast",
+      "order": 97
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:rf_air",
+      "chapter": "machine:retrofit",
+      "title": {
+        "zh": "集中空压机",
+        "en": "Central compressor"
+      },
+      "desc": {
+        "zh": "提速方向的工位要挨着它。先想好供电够不够：提速工位快得多，用电也高一半。",
+        "en": "Fast stations must touch it. Check your power first: they are much quicker and draw half as much again."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [
+        "machine:co_converter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "retrofit_air_station"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:rf_vfd",
+      "chapter": "machine:retrofit",
+      "title": {
+        "zh": "变频控制柜",
+        "en": "Drive cabinet"
+      },
+      "desc": {
+        "zh": "节电方向的工位要挨着它。产量和原来的节拍差不多，电省下三成多。",
+        "en": "Saver stations must touch it. They keep a fair pace and cut over a third of the power."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "requires": [
+        "machine:co_converter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "retrofit_vfd_cabinet"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "motor_unit",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:rf_feeder",
+      "chapter": "machine:retrofit",
+      "title": {
+        "zh": "计量回收给料器",
+        "en": "Metering feeder"
+      },
+      "desc": {
+        "zh": "省料方向的工位要挨着它。铜和水泥少了损耗，别的工序省辅料。",
+        "en": "Lean stations must touch it. Copper and cement lose less; other steps save on reagents."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "machine:co_converter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "retrofit_feeder"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:rf_converter",
+      "chapter": "machine:retrofit",
+      "title": {
+        "zh": "换下第一座转炉",
+        "en": "Swap the first converter"
+      },
+      "desc": {
+        "zh": "挑一个主方向做改造包，在钢厂里装进换代转炉。装进去要试产两分钟；终端页面记着改造前最好的一分钟，拿来比。",
+        "en": "Pick a direction, build its kit and fit a new converter. It runs a two minute trial; the terminal keeps your best minute from before to compare."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:rf_air",
+        "machine:rf_vfd",
+        "machine:rf_feeder"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "retrofit_converter_fast",
+            "retrofit_converter_saver",
+            "retrofit_converter_lean"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "control_board_t4",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:rf_electrolysis",
+      "chapter": "machine:retrofit",
+      "title": {
+        "zh": "改造电解车间",
+        "en": "Retrofit the cells"
+      },
+      "desc": {
+        "zh": "铜厂和铝厂的电解槽一起换只停一回试产；一台一台换，每换一台已装好的都要跟着重停。",
+        "en": "Swap all cells at once and pay one trial; swap one at a time and every new one stops the others again."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:rf_converter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "retrofit_cell_fast",
+            "retrofit_cell_saver",
+            "retrofit_cell_lean",
+            "retrofit_reduction_fast",
+            "retrofit_reduction_saver",
+            "retrofit_reduction_lean"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "motor_unit",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:rf_furnaces",
+      "chapter": "machine:retrofit",
+      "title": {
+        "zh": "改造窑炉",
+        "en": "Retrofit the kilns"
+      },
+      "desc": {
+        "zh": "水泥回转窑和玻璃熔窑的换代工位。新工位一批顶旧的好几批，前后搬运要跟得上。",
+        "en": "New cement kilns and glass melters. One batch equals several old ones, so your hauling must keep up."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:rf_converter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "retrofit_kiln_fast",
+            "retrofit_kiln_saver",
+            "retrofit_kiln_lean",
+            "retrofit_melter_fast",
+            "retrofit_melter_saver",
+            "retrofit_melter_lean"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:rf_process",
+      "chapter": "machine:retrofit",
+      "title": {
+        "zh": "改造化工与电路",
+        "en": "Retrofit refining and boards"
+      },
+      "desc": {
+        "zh": "炼化裂化装置和电路板蚀刻线的换代工位。占地和旧工位不同，布局通常要重排。",
+        "en": "New crackers and etching lines. Their footprints differ, so expect to rearrange the layout."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:rf_converter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "retrofit_cracker_fast",
+            "retrofit_cracker_saver",
+            "retrofit_cracker_lean",
+            "retrofit_etcher_fast",
+            "retrofit_etcher_saver",
+            "retrofit_etcher_lean"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "control_board_t4",
+          "count": 4
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@
 mod draw;
 
 use crate::action::UiAction;
+use crate::bag_panel::BagPanel;
 use crate::draw::{Color, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::PAD;
@@ -33,20 +34,26 @@ pub struct TankScreen {
     size: (f32, f32),
     pointer: (f32, f32),
     sounds: Vec<UiSound>,
+    bag: Option<Box<BagPanel>>,
+}
+
+/// 在给定区域里居中摆窗口。
+fn frame(size: (f32, f32), rows: usize) -> Rect {
+    let w = (size.0 - 16.0).clamp(280.0, 412.0);
+    let list_h = (rows.max(1) as f32 * ROW_H).max(96.0);
+    let h = (32.0 + list_h + 24.0 + BAR_H + 34.0 + 2.0 * PAD).min((size.1 - 12.0).max(200.0));
+    Rect::new(
+        ((size.0 - w) / 2.0).floor().max(0.0),
+        ((size.1 - h) / 2.0).floor().max(0.0),
+        w,
+        h,
+    )
 }
 
 impl TankScreen {
     /// `rows` 自上而下排列（外壳把连柱反过来给，最上面的罐在最上）；`total` 是合计一行。
     pub fn new(size: (f32, f32), title: String, rows: Vec<TankRow>, total: String) -> Self {
-        let w = (size.0 - 16.0).clamp(280.0, 412.0);
-        let list_h = (rows.len().max(1) as f32 * ROW_H).max(96.0);
-        let h = (32.0 + list_h + 24.0 + BAR_H + 34.0 + 2.0 * PAD).min((size.1 - 12.0).max(200.0));
-        let rect = Rect::new(
-            ((size.0 - w) / 2.0).floor().max(0.0),
-            ((size.1 - h) / 2.0).floor().max(0.0),
-            w,
-            h,
-        );
+        let rect = frame(size, rows.len());
         Self {
             title,
             rows,
@@ -55,6 +62,7 @@ impl TankScreen {
             size,
             pointer: (0.0, 0.0),
             sounds: Vec::new(),
+            bag: None,
         }
     }
 
@@ -96,6 +104,8 @@ impl TankScreen {
         vec![]
     }
 }
+
+mod bag;
 
 #[cfg(test)]
 mod tests {

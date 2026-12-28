@@ -120,8 +120,10 @@ def summary(items, steps, sources):
     return rows
 
 
-# 生存里本来就不该拿到手的：创造专用的两件、地形里的地热热源、炼钢时才有的两种样子。
-NOT_HELD = frozenset("vault_disk_creative creative_source geothermal_vent hot_steel cooling_steel".split())
+# 生存里本来就不该拿到手的：创造专用的两件、地形里的地热热源、炼钢时才有的两种样子、空岛版专用的刷石机。
+NOT_HELD = frozenset(
+    "vault_disk_creative creative_source geothermal_vent hot_steel cooling_steel cobble_maker".split()
+)
 
 
 def missing(items, steps, sources):

@@ -74,3 +74,10 @@ fn a_store_without_an_outlet_does_not_start() {
     s.flush();
     assert_eq!(s.state.powerplants.count(), 1);
 }
+
+#[test]
+fn an_empty_port_only_says_idle() {
+    let s = store();
+    let window = s.state.machine_window(at(AGED), 0).unwrap();
+    assert_eq!(window.reason, mw_factory_host::NO_RECIPE_IDLE);
+}

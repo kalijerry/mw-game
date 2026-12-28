@@ -91,6 +91,8 @@ mod station;
 mod textile;
 #[cfg(feature = "machine")]
 mod warp_gate;
+#[cfg(feature = "machine")]
+mod warp_supply;
 mod wire;
 #[cfg(feature = "machine")]
 mod works;
@@ -104,6 +106,8 @@ pub use beamline::beam_page;
 #[cfg(feature = "plant")]
 pub use bench::add_bench;
 pub use blocks::has_site_page;
+#[cfg(feature = "machine")]
+pub(crate) use blocks::unfaced;
 pub use buttons::{parse_draw, parse_put, parse_take};
 #[cfg(feature = "plant")]
 pub use compute::compute_page;

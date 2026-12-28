@@ -75,8 +75,8 @@ fn actions(view: &StationView) -> Vec<SiteAction> {
     if line > 0 {
         out.push(button("rwait:", u16::from(!full)));
         out.push(button("rpri:", u16::from(!priority)));
-        let kinds = WAGONS.len() as u16 + 1;
-        out.push(button("rtake:", (u16::from(view.takes) + 1) % kinds));
+        let takes = (0..=WAGONS.len() as u16).filter(|&n| n != u16::from(view.takes));
+        out.extend(takes.map(|n| button("rtake:", n)));
         let needs = NEEDS.into_iter().filter(|&n| n != view.need);
         out.extend(needs.map(|n| button("rneed:", n)));
     }
@@ -99,21 +99,27 @@ pub fn rail_page(view: &StationView) -> SitePage {
             s => text(s.to_string()),
         };
         row("rail_slot".into(), slot);
-        if view.full {
-            row("rail_rule".into(), SiteValue::Key("rail_wait_full".into()));
-        }
-        if view.takes > 0 {
-            let kind = format!("rail_kind_{}", view.takes);
-            row("rail_take".into(), SiteValue::Key(kind.into()));
-        }
-        if view.need > 0 {
-            row("rail_need".into(), text(view.need.to_string()));
-        }
+        // 这几行是多选一的当前值，客户端按它高亮。
+        let key = |k: &str| SiteValue::Key(k.to_owned().into());
+        let wait = if view.full {
+            "rail_wait_full"
+        } else {
+            "rail_go_any"
+        };
+        row("rail_wait".into(), key(wait));
+        let rank = if view.priority {
+            "rail_priority"
+        } else {
+            "rail_normal"
+        };
+        row("rail_rank".into(), key(rank));
+        row(
+            "rail_take".into(),
+            key(&format!("rail_kind_{}", view.takes)),
+        );
+        row("rail_need".into(), text(view.need.to_string()));
         if view.stops > 2 {
             row("rail_stops".into(), text((view.stops - 1).to_string()));
-        }
-        if view.priority {
-            row("rail_rule".into(), SiteValue::Key("rail_priority".into()));
         }
         if view.streak > 0 {
             row("rail_streak".into(), text(view.streak.to_string()));
@@ -189,6 +195,10 @@ mod tests {
                 "rwait:1",
                 "rpri:0",
                 "rtake:0",
+                "rtake:1",
+                "rtake:2",
+                "rtake:3",
+                "rtake:4",
                 "rneed:0",
                 "rneed:256",
                 "rneed:1024"

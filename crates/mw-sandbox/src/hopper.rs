@@ -20,6 +20,8 @@ pub fn register_hopper_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String
     def.textures = textures;
     def.opaque = false;
     def.break_ms = 900;
+    // 右键要能开窗：单机联机都只对可使用的方块处理开窗。
+    def.usable = true;
     let first = reg.register_stateful(def, StateKind::Mounted)?;
     let count = u32::from(StateKind::Mounted.variants());
     Ok((0..count).map(|i| BlockId(first.0 + i)).collect())

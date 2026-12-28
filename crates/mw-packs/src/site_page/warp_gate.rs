@@ -56,6 +56,7 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
         p.rows.push(("warp_rail".into(), on));
     }
     berths(&mut p, &r.ring);
+    super::warp_supply::rows(&mut p, r);
     let fuel = format!("{} / {WARP_FUEL_REQUIRED}", r.fuel);
     text(&mut p, "warp_fuel", fuel);
     let stage = format!("{} / {CHARGE_STAGES}", c.stage);
@@ -188,6 +189,7 @@ mod tests {
             grid_tier: 5,
             powered: true,
             medals_mask: 0b0010_0011,
+            waiting: [1, 0, 0],
         }
     }
 

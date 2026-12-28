@@ -37,6 +37,8 @@ pub(super) struct Step {
     pub(super) precision: Option<u8>,
     /// 是否有工艺窗口：要调参固化工艺卡才满产。
     pub(super) window: bool,
+    /// 换代工位：装进来要先试产。
+    pub(super) trial: bool,
     /// 分级设备少出的件数返还成这种废料；空着表示不返还。
     pub(super) scrap: &'static str,
     /// 要挨着哪些配套组件才开工；空着表示这种方块就是整台。
@@ -84,6 +86,7 @@ impl Step {
         graded: false,
         precision: None,
         window: false,
+        trial: false,
         scrap: "",
         modules: &[],
         long: false,

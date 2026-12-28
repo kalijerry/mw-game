@@ -12,6 +12,14 @@ impl Worker {
         let pose = pose.filter(|_| serial == self.presence.spawn_serial)?;
         let center = pose.feet.map(|v| v.floor() as Coord);
         let (client, mode) = (self.client.clone(), self.cfg.mode);
-        Some(async move { Polled::Cargo(client.fetch_pipe_cargo(mode, center).await.ok()) })
+        Some(async move {
+            Polled::Cargo(
+                client
+                    .fetch_pipe_cargo(mode, center)
+                    .await
+                    .ok()
+                    .map(Box::new),
+            )
+        })
     }
 }

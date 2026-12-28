@@ -13,6 +13,7 @@ fn powered(device: &str, tier: u8) -> (Workshop, BlockPos) {
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
     register_shell_blocks(&mut reg).unwrap();
+    mw_content::whole_machines::register_blocks(&mut reg).unwrap();
     let mut shop = Workshop::new(&reg).unwrap();
     shop.advance(200_000).unwrap();
     let mut world = World::new();
@@ -47,7 +48,8 @@ fn make(part: &str, tier: u8, device: &str, parts: &[(&str, u32)], fluid: (&str,
     let want = shop
         .recipes_at(spot)
         .into_iter()
-        .find(|r| r.outputs.first().is_some_and(|o| o.0 == out))
+        // 炉子上还有一次出四件的批量做法，这里只核对出一件的基础做法。
+        .find(|r| r.outputs.first().is_some_and(|o| (o.0, o.1) == (out, 1)))
         .unwrap_or_else(|| panic!("{device} 没有 {tier} 档 {part} 配方"))
         .id;
     shop.set_recipe_choice(spot, Some(want)).unwrap();
@@ -72,7 +74,6 @@ fn make(part: &str, tier: u8, device: &str, parts: &[(&str, u32)], fluid: (&str,
 fn each_board_tier_has_its_own_process() {
     let caster = "base:caster_t2";
     let cell = "base:electrolyzer_t3";
-    let foundry = "base:foundry_controller_t3";
     make(
         "control_board",
         2,
@@ -97,7 +98,7 @@ fn each_board_tier_has_its_own_process() {
     make(
         "control_board",
         7,
-        foundry,
+        "base:star_fuser_t7",
         &[("ceramic_substrate", 1), ("wire_platinum", 8)],
         ("molten_platinum", 200),
     );
@@ -105,7 +106,6 @@ fn each_board_tier_has_its_own_process() {
 
 #[test]
 fn each_drive_tier_has_its_own_process() {
-    let foundry = "base:foundry_controller_t3";
     let drive =
         |tier, device, parts: &[(&str, u32)], fluid| make("drive", tier, device, parts, fluid);
     drive(
@@ -117,7 +117,7 @@ fn each_drive_tier_has_its_own_process() {
     drive(3, "base:caster_t2", &[("gear_brass", 2)], ("water", 1000));
     drive(
         7,
-        foundry,
+        "base:star_fuser_t7",
         &[("rotor_ground", 1), ("gear_platinum", 2)],
         ("molten_platinum", 200),
     );

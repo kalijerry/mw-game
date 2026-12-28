@@ -14,6 +14,7 @@ fn registry() -> Registry {
     mw_machine::register_machine_blocks(&mut reg).unwrap();
     mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
     mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+    mw_content::whole_machines::register_blocks(&mut reg).unwrap();
     for name in mw_mod_structure::KILN_BLOCKS {
         reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
     }
@@ -22,8 +23,14 @@ fn registry() -> Registry {
 
 /// 做这个工位的一台机器：方块与它要的供电档位。
 fn machine(reg: &Registry, station: &str) -> (mw_world::BlockId, u8) {
-    let shells: Value =
-        serde_json::from_str(include_str!("../../mw-content/data/shell_machines.json")).unwrap();
+    // 时代入口设备登记在专题表里，和化工外壳一起查档位。
+    let shells: Vec<Value> = [
+        include_str!("../../mw-content/data/shell_machines.json"),
+        include_str!("../../mw-content/data/topics/era_devices.json"),
+    ]
+    .iter()
+    .map(|text| serde_json::from_str(text).unwrap())
+    .collect();
     let stem = station.strip_suffix("_t1").unwrap_or(station);
     let names = [station.to_owned(), stem.to_owned()];
     let names = names
@@ -32,7 +39,9 @@ fn machine(reg: &Registry, station: &str) -> (mw_world::BlockId, u8) {
     for name in names {
         let block = format!("base:{name}");
         if let Some(id) = reg.lookup(&block) {
-            let mut rows = shells["machines"].as_array().unwrap().iter();
+            let mut rows = shells
+                .iter()
+                .flat_map(|t| t["machines"].as_array().unwrap());
             let tier = rows.find(|m| m["block"] == block.as_str());
             let tier = tier.and_then(|m| m["tier"].as_u64());
             return (id, tier.unwrap_or(1) as u8);
