@@ -46,9 +46,6 @@ def materials():
     for seed, crystal in (("resonite_seed", "resonite"), ("resonite_charged_seed", "resonite_charged"),
                           ("prism_seed", "prism_crystal")):
         proc("grow_" + crystal, "vault_growth_booster", ["@" + seed], crystal, 1, 15000, 60)
-    for stem, centre in (("silicon", "@silicon"), ("path", "circuit"), ("count", "gear"),
-                         ("orch", "@resonite_charged"), ("label", "stick")):
-        shaped("stamp_" + stem, ["PPP", "PXP", "PPP"], {"P": "plate", "X": centre})
     for kind, base in (("path", "copper_ingot"), ("count", "@resonite"), ("orch", "@resonite_charged")):
         proc("print_" + kind, "vault_stamper", [base], "circuit_" + kind, 1, 1800, 36)
         proc("make_proc_" + kind, "vault_stamper", ["@circuit_" + kind, "@silicon", ("wire", 2)],
@@ -64,9 +61,7 @@ def materials():
     free("rcard_proc", ["@rcard_blank", "@resonite_dust"], station="vault_term_card")
     free("pass_card", ["plate", "@silicon"])
     free("paint_ball", ["@resonite_dust", "sand", "@silicon"], 4)
-    free("paint_ball_lit", ["@paint_ball", "@resonite_charged"], 2)
     free("matter_ball", ["iron_ingot", "@resonite_dust"], 8)
-    free("breach_charge", ["coal", "@resonite_dust", "wire", "sand"])
 
 
 def cells():
@@ -86,12 +81,10 @@ def cells():
         for n in range(1, count + 1):
             free(f"disk{kind}_{n}", ["@cell_shell", f"@part_{stem}_{n}"])
     free("pocket_disk", ["@cell_shell", "@part_cell_1", "@cell_screen", "@proc_path"])
-    free("pocket_disk_fluid", ["@cell_shell", "@part_tank_1", "@cell_screen", "@proc_path"])
     cards = {"basic": (["plate", "@silicon", "@resonite_dust", "wire"], 2),
              "adv": (["@card_basic", "@resonite_charged", "@proc_count"], 1),
              "speed": (["@card_adv", "@prism_dust", "gear"], 1), "cap": (["@card_basic", "@silicon", "@resonite_dust"], 1),
-             "signal": (["@card_basic", "wire", "wire"], 1), "invert": (["@card_basic", "coal"], 1),
-             "fuzzy": (["@card_basic", "glass", "@prism_dust"], 1), "craft": (["@card_adv", "workbench"], 1),
+             "invert": (["@card_basic", "coal"], 1),
              "range": (["@card_adv", "@twin_core"], 1)}
     for k, (ing, n) in cards.items():
         free("card_" + k, ing, n)
@@ -105,9 +98,7 @@ def tools():
     shaped("tool_cutter", ["R", "S"], {"R": "@resonite", "S": "stick"})
     free("tool_compass", ["iron_ingot", "@resonite_charged", "@proc_path", "@silicon"])
     free("tool_pocket", ["@wireless_rx", "@term", "@cell_screen", "@proc_count"])
-    free("tool_entropy", ["@tool_wrench", "@proc_orch", "@resonite_charged"])
     free("tool_cannon", ["@matter_ball", "iron_ingot", "@proc_count", "pipe"])
-    free("tool_staff", ["@resonite_charged", "@proc_orch", "stick", "@twin_core"])
 
 
 def decor():
