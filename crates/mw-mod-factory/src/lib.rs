@@ -57,6 +57,10 @@ pub use route_remote::{
 pub use stage::{Applied, FactoryStage};
 pub use view::FactoryRead;
 
+/// 线上种类字节的标志位：放入、加燃料、取走、取回这四种带上它，物品的来处或去处就是
+/// 发令玩家鼠标上拿着的那一堆，不是背包。工厂域的暂存差量不受影响。
+pub const HAND: u8 = 0x80;
+
 /// 域名，与日志里工厂域的名字一致。
 pub const FACTORY_ID: &str = "base:factory";
 

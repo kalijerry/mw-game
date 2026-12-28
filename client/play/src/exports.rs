@@ -121,7 +121,7 @@ pub use {
     crate::remote::{QuickCmd, QuickReply},
     crate::site_api::goods_name,
     crate::structure_view::{CellState, PlanCell, PlanSheet},
-    mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
+    mw_actions::factory::{decode_bind, BIND_KEY, HAND as CMD_HAND, PROGRAM_KEY},
     mw_factory_host::{
         camera_volume, filter_item, lane_item, list_item, parse_haul, parse_lane, parse_launch,
         parse_rail, parse_rule, recipe_item, rule_item, switch_item, use_notice_key, valve_item,

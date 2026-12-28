@@ -1,6 +1,49 @@
 //! 从 `adapter` 拆出：`deltas`、`machine_model_adapter`。
 
+use super::super::remote::{KIND_TAKE, KIND_WITHDRAW};
 use super::*;
+use mw_items::ItemStack;
+use mw_play::CMD_HAND;
+
+impl Deltas {
+    /// 翻成 (命令种类, 物品编号, 件数)。`before`、`after` 是画这一帧前后鼠标上拿着的那堆：
+    /// 少了多少就是从手上放进机器多少，多了多少就是从机器拿到手上多少，带上 [`CMD_HAND`]；
+    /// 其余照旧走背包（Shift 点击、一键存入）。
+    pub(in super::super) fn commands(
+        &self,
+        put_kind: u8,
+        before: Option<ItemStack>,
+        after: Option<ItemStack>,
+    ) -> Vec<(u8, u32, u32)> {
+        let count =
+            |s: Option<ItemStack>, id: u32| s.filter(|s| s.item.0 == id).map_or(0, |s| s.count);
+        let mut out = Vec::new();
+        let groups = [
+            (put_kind, &self.put),
+            (KIND_TAKE, &self.took),
+            (KIND_WITHDRAW, &self.withdrawn),
+        ];
+        // 放入排在前面：换手时先把手上的放进去，空出手才接得住换出来的。
+        for (kind, list) in groups {
+            for &(id, n) in list {
+                let (was, now) = (count(before, id), count(after, id));
+                let moved = if kind == put_kind {
+                    was.saturating_sub(now)
+                } else {
+                    now.saturating_sub(was)
+                };
+                let hand = n.min(moved);
+                if hand > 0 {
+                    out.push((kind | CMD_HAND, id, hand));
+                }
+                if n > hand {
+                    out.push((kind, id, n - hand));
+                }
+            }
+        }
+        out
+    }
+}
 
 impl MachineModel for Adapter {
     fn tone(&self) -> Tone {

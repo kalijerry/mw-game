@@ -1,5 +1,6 @@
 //! 调度节点上的手持物品。命令只选动作和目标格，物品与程序一律取自权威背包。
 
+use super::hand::Stock;
 use super::run::{run_checked, RECEIPT};
 use super::{FactoryRequest, FactoryStages, FactoryViews, FACTORY, PROGRAM_KEY};
 use crate::base::keys::res_key;
@@ -165,5 +166,5 @@ pub(super) fn remote(
         RemoteError::OutOfZone => Reject::Invalid("超出请求台同区范围"),
         RemoteError::BadCount => Reject::Invalid("下单内容错误"),
     })?;
-    run_checked(v, &order)
+    run_checked(v, &order, Stock::Bag)
 }
