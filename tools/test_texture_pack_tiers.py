@@ -147,8 +147,9 @@ class Tiers(unittest.TestCase):
 
     def test_export_a_surface_even_when_the_block_owns_the_color(self):
         pack = self.packs / "default"
-        data = {"blocks": {"stone": {"faces": {"all": "stone"}}}}
-        (pack / "blocks.json").write_text(json.dumps(data), "utf-8")
+        data = {"stone": {"faces": {"all": "stone"}}}
+        (pack / "blocks").mkdir()
+        (pack / "blocks/stone.json").write_text(json.dumps(data), "utf-8")
         picture(pack / "textures/block/stone.png", 16, (40, 54, 63, 255))
         want = maps(pack / "textures/block/stone_m.png", 16)
         self.assertEqual(model.export(["default"], folder=self.art, packs=self.packs), (0, 0, 2))
@@ -159,7 +160,7 @@ class Tiers(unittest.TestCase):
         self.assertEqual(art.overlay(pack, folder=self.art), set())
 
     def test_export_an_explicit_tier_as_a_project(self):
-        (self.packs / "default/blocks.json").write_text('{"blocks":{}}', "utf-8")
+        (self.packs / "default/blocks").mkdir()
         path = self.packs / "modern/sizes/16/textures/block/stone.png"
         expected = picture(path, 16, (11, 23, 79, 255))
         picture(self.packs / "modern/textures/block/stone.png", 256, (2, 7, 8, 255))
