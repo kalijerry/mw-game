@@ -8,8 +8,14 @@ use mw_world::Coord;
 
 /// 终端在世界里的位置；机房从这里往东、往南铺。
 const TERMINAL: (i32, i32) = (-11, -22);
-/// 进料口里备的料。
-const STOCK: [(&str, u32); 3] = [("control_board_t5", 32), ("ic_g3", 64), ("plate_steel", 64)];
+/// 进料口里备的料：总装台的五条支路，够装十六台服务器。
+const STOCK: [(&str, u32); 5] = [
+    ("server_mainboard", 16),
+    ("memory_stick", 64),
+    ("psu_module", 32),
+    ("cold_plate", 32),
+    ("plate_steel", 32),
+];
 
 pub(crate) fn datacenter(scene: &mut Scene<'_>) -> Result<()> {
     let print = HALL_PRINTS.iter().find(|p| p.id == "data_shop");
