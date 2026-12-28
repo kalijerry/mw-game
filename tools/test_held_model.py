@@ -26,7 +26,10 @@ class HeldModel(unittest.TestCase):
         self.assertIn("bow", names())
         for name in names():
             model = read(MODELS / f"{name}.json")
-            self.assertEqual(placed(load(export(name, model))), placed(model), name)
+            back = load(export(name, model))
+            self.assertEqual(placed(back), placed(model), name)
+            # 次序也要一样：没改过的文件导出再 apply，数据文件不能有改动。
+            self.assertEqual(back, model, name)
 
     def test_committed_data_is_written_the_way_apply_writes_it(self):
         for name in names():
