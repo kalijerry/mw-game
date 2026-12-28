@@ -12,6 +12,8 @@ const TERMINAL: &str = "base:plant_terminal_";
 /// 缺口一行一个坐标，最多列这么多行，其余只报总数。
 const GAP_ROWS: usize = 8;
 /// 最多列几道出废品的工序。
+/// 洁净度到这个百分数就满产。
+const FULL_CLEAN: u8 = 99;
 const LOSS_ROWS: usize = 3;
 /// 缺的料最多列几样。页面能滚动；总装厂一类要十几样外购料，列少了末道缺什么就看不到。
 const SHORT_ROWS: usize = 24;
@@ -148,15 +150,13 @@ pub fn plant_page(
         text("plant_devices", format!("{} / {}", view.busy, view.devices));
         text("plant_demand", view.demand.to_string());
     }
-    // 哪道工序在出废品、怎么改：洁净度不满就先补过滤和排风，满了还出就是工艺卡没固化。
-    for (model, lost) in view.losses.iter().take(LOSS_ROWS) {
+    // 哪道工序在出废品、怎么改：靠工艺卡的设备洁净度够了还出就是没固化卡，别的设备只看洁净度。
+    for (model, lost, carded) in view.losses.iter().take(LOSS_ROWS) {
         rows.push(("plant_loss_at".into(), SiteValue::Item(model.clone())));
         rows.push(("plant_loss".into(), SiteValue::Text(lost.to_string())));
-    }
-    if !view.losses.is_empty() {
-        let hint = match view.cleanliness < 100 {
-            true => "plant_hint_clean",
-            false => "plant_hint_card",
+        let hint = match *carded && view.cleanliness >= FULL_CLEAN {
+            true => "plant_hint_card",
+            false => "plant_hint_clean",
         };
         rows.push(("plant_hint".into(), SiteValue::Key(hint.into())));
     }
