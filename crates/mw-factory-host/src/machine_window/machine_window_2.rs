@@ -32,6 +32,7 @@ impl FactoryState {
                 .collect(),
         });
         let diagnosis = ind.shop.diagnose(pos);
+        let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
         let fluid = |id: u32| ind.fluid_key(id).unwrap_or_default().to_owned();
         let (state, reason, reason_item, missing) = match diagnosis {
             None | Some(Diagnosis::NoRecipe) => {
@@ -42,6 +43,8 @@ impl FactoryState {
                     });
                 let code = if sink {
                     SINK_EMPTY_IDLE
+                } else if choice.is_none() && ind.shop.must_pick_at(pos) {
+                    PICK_RECIPE_IDLE
                 } else {
                     self.bare_reason(pos)
                 };
@@ -223,6 +226,7 @@ impl FactoryState {
             generator,
             recipes,
             choice,
+            must_pick: ind.shop.must_pick_at(pos),
             feed,
             valve: crate::valve::range(&self.powerplants, &ind.shop.factory, pos),
             meter,

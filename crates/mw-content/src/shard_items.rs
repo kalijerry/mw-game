@@ -82,9 +82,7 @@ pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
 };
-pub use era_recipes::{
-    era_byproducts, era_recipes, EARTH_KILN_STATION, GRAIN_MILL_STATION,
-};
+pub use era_recipes::{era_byproducts, era_recipes, EARTH_KILN_STATION, GRAIN_MILL_STATION};
 pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
 pub use forging_recipes::{
     forging_recipes, ANVIL_STATION, FORGE_PLATE_INGOTS, FORGE_PLATE_MS, FORGE_PLATE_OUTPUT,

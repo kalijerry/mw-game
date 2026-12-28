@@ -21,6 +21,8 @@ struct Station {
     shadowed: BTreeSet<usize>,
     /// 研究解锁的配方在 `recipes` 里的序号，没研究完成时当它不存在。
     research: BTreeSet<usize>,
+    /// 没指定配方就不开工，见 [`Choices::pick_first`]。
+    pick_first: bool,
     /// 原配方序号到同产物研究配方序号：解锁后自动加工改用后者。
     upgrades: BTreeMap<usize, usize>,
 }
@@ -60,6 +62,18 @@ impl Choices {
         choices
     }
 
+    /// 把 `block` 这种工位设成先选配方：不按料自动挑，指定的配方失效时也不退回自动。
+    pub(crate) fn pick_first(&mut self, block: BlockId) {
+        if let Some(station) = self.0.get_mut(&block) {
+            station.pick_first = true;
+        }
+    }
+
+    pub(crate) fn must_pick(&self, m: &Machine) -> bool {
+        let station = m.recipe_block().and_then(|b| self.0.get(&b));
+        station.is_some_and(|s| s.pick_first)
+    }
+
     /// 带上分级产品表。
     pub(crate) fn graded(mut self, precision: Precision) -> Self {
         self.1 = precision;
@@ -70,6 +84,9 @@ impl Choices {
     /// `open` 是已研究完成的配方。
     pub(crate) fn default_for(&self, m: &Machine, item: u32, open: &BTreeSet<u32>) -> Option<u32> {
         let station = self.0.get(&m.recipe_block()?)?;
+        if station.pick_first {
+            return None;
+        }
         let rank = *station
             .first
             .get(&item)?
@@ -100,7 +117,8 @@ impl Choices {
             .into_iter()
             .flat_map(move |s| {
                 let wanted = move |rank: usize, r: &Recipe| {
-                    !s.locked(rank, open) && (pinned == Some(r.id) || !s.shadowed.contains(&rank))
+                    let auto = !s.pick_first && !s.shadowed.contains(&rank);
+                    !s.locked(rank, open) && (pinned == Some(r.id) || auto)
                 };
                 s.recipes
                     .iter()
@@ -190,6 +208,9 @@ impl Station {
                 let n = fit(m, &self.recipes[rank]);
                 (n > 0).then(|| (self.recipes[rank].clone(), n))
             });
+        }
+        if self.pick_first {
+            return None;
         }
         let mut best = usize::MAX;
         let mut count = 0;

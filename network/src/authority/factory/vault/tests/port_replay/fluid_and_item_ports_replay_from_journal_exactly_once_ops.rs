@@ -86,3 +86,32 @@ fn mid_transfer_port_save_and_reopen_conserves_fluid_and_items() {
     assert_eq!(chest_count(&second.chests.containers, INTO), 10);
     assert_eq!(net_totals(&mut second), (0, 0));
 }
+
+#[test]
+fn an_import_port_takes_a_worn_tool_and_the_disk_keeps_its_wear_across_reopen() {
+    let store_dir = tempfile::tempdir().unwrap();
+    let revs = [([0, 0, 0], 1)].into();
+    let (mut first, snap, _) = build_port_server(store_dir.path(), true, 0, 0);
+    let items = first.chests.items().clone();
+    let id = items.id("copper_hammer").expect("铜矿锤在物品表里");
+    let wear = Some(32u32.to_le_bytes().to_vec());
+    let one = mw_items::ItemStack::new(id, 1);
+    let worn = items.with_entry(one, mw_items::TOOL_WEAR_KEY, wear);
+    let mut slots = vec![None; 27];
+    slots[0] = Some(worn);
+    first.chests.containers.set_slots(FROM, slots);
+    let mut now = 0;
+    run_beats(&mut first, &snap, &revs, &mut now, 4);
+    assert_eq!(chest_count(&first.chests.containers, FROM), 0, "收走了");
+    let rows = |st: &mut AuthorityState| {
+        let host = st.factory.as_mut().unwrap();
+        let lines = host.vault_view(TERM_POS, None).unwrap().lines;
+        let found = lines.into_iter().filter(|l| !l.fluid);
+        found.map(|l| (l.key, l.count)).collect::<Vec<_>>()
+    };
+    let expected = vec![("copper_hammer#tool.wear=20000000".to_owned(), 1)];
+    assert_eq!(rows(&mut first), expected);
+    save_checkpoint(store_dir.path(), &mut first);
+    let (mut second, _, _) = build_port_server(store_dir.path(), false, 0, 0);
+    assert_eq!(rows(&mut second), expected, "重开后还是那一把");
+}

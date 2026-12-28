@@ -43,11 +43,24 @@ fn anvil_forges_plates_and_rods_without_power() {
         .position(|r| r.id == "shardm_forge_iron_rod")
         .unwrap() as u32;
 
-    // 不接任何发电机或电缆，手动选中锻板配方：投入 6 锭，推进 8 秒，出 4 板剩 0 锭。
+    // 没选配方时放料进去不动，也没有“放什么料自动做什么”。
+    assert!(ind.shop.must_pick_at(at(0)));
+    assert_eq!(ind.default_recipe(at(0), "iron_ingot"), None);
     assert_eq!(
         ind.with_machine(at(0), |m| mw_machine::ItemIo::insert(m, iron_ingot, 6)),
         Some(6)
     );
+    ind.tick(8.0);
+    assert_eq!(
+        ind.with_machine(at(0), |m| m.input.count(iron_ingot)),
+        Some(6)
+    );
+    assert_eq!(
+        ind.shop.diagnose(at(0)),
+        Some(mw_machine::Diagnosis::NoRecipe)
+    );
+
+    // 不接任何发电机或电缆，手动选中锻板配方：投入 6 锭，推进 8 秒，出 4 板剩 0 锭。
     ind.set_machine_recipe(at(0), Some(plate_recipe_id))
         .expect("锻砧应能选中锻板配方");
     ind.tick(8.0);
@@ -57,6 +70,15 @@ fn anvil_forges_plates_and_rods_without_power() {
         })
         .unwrap();
     assert_eq!((plates, left_after_plate), (4, 0));
+
+    // 选过的配方记着，再放料直接照做。
+    assert_eq!(ind.machine_recipe(at(0)), Some(plate_recipe_id));
+    ind.with_machine(at(0), |m| mw_machine::ItemIo::insert(m, iron_ingot, 6));
+    ind.tick(8.0);
+    assert_eq!(
+        ind.with_machine(at(0), |m| m.output.count(iron_plate)),
+        Some(8)
+    );
 
     // 再选中锻杆配方：投入 3 锭，推进 8 秒，出 3 杆剩 0 锭。
     assert_eq!(

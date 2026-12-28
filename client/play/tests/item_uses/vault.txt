@@ -1,4 +1,5 @@
 # 库网：用途写在代码里的物品和接手它的文件。
+vault_card_speed crates/mw-vault-host/src/ports/speed.rs
 vault_disk_1 crates/mw-mod-vault/src/lib.rs
 vault_disk_2 crates/mw-mod-vault/src/lib.rs
 vault_disk_3 crates/mw-mod-vault/src/lib.rs

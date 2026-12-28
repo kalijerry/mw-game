@@ -11,7 +11,6 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 mod cabinet;
 mod wire;
 
-const MAX_NAME: usize = 64;
 /// 一份供料终端内容最多带的组数。
 const MAX_GROUPS: usize = 256;
 /// 一组或一张卡最多带的条目数。
@@ -94,8 +93,12 @@ pub enum RemotePage {
         /// 超量销毁是否开着。
         void_overflow: bool,
     },
-    /// 流体导出口。
+    /// 导入口或流体导出口。
     Port {
+        /// 是导入口；导入口没有指定项。
+        import: bool,
+        /// 装着的加速卡张数。
+        cards: u8,
         /// 正在送的液体登记名；没指定为空。
         fluid: String,
         /// 指定的物品登记键；没指定为空。
@@ -114,7 +117,7 @@ pub enum RemotePage {
 
 fn text(r: &mut Reader<'_>) -> Result<String, String> {
     let b = r.bytes()?;
-    if b.len() > MAX_NAME * 2 {
+    if b.len() > mw_items::MAX_RESOURCE_NAME {
         return Err("名称过长".into());
     }
     String::from_utf8(b.to_vec()).map_err(|e| e.to_string())
@@ -152,9 +155,12 @@ impl VaultNet {
         blocks: &dyn BlockRegistry,
     ) -> Option<RemotePage> {
         let block = world.block(pos).and_then(|id| blocks.def(id));
-        if block.is_some_and(|d| d.name == crate::ports::EXPORT) {
+        let import = block.is_some_and(|d| d.name == crate::ports::IMPORT);
+        if import || block.is_some_and(|d| d.name == crate::ports::EXPORT) {
             // 名称要工厂的液体表和物品表，由调用方填。
             return Some(RemotePage::Port {
+                import,
+                cards: self.port_cards(pos),
                 fluid: String::new(),
                 item: String::new(),
             });
@@ -164,10 +170,10 @@ impl VaultNet {
         }
         if self.site().bulk_medium(pos) == Some(Medium::Item) {
             let view = self.bulk_view(pos)?;
-            let item = view.locked.filter(|&k| (k as usize) < items.len());
+            let item = view.locked.and_then(|k| items.resource_name(k));
             return Some(RemotePage::Bulk {
                 layers: view.layers,
-                item: item.map_or_else(String::new, |k| items.get(ItemId(k)).key.clone()),
+                item: item.unwrap_or_default(),
                 used: view.used,
                 cap: view.capacity,
                 void_overflow: view.void_overflow,

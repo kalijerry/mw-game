@@ -2151,18 +2151,6 @@
    }
   },
   {
-   "id": "vault_proc_buffer_t1",
-   "station": "workbench",
-   "shapeless": [
-    "vault_proc_shell",
-    "vault_part_cell_1"
-   ],
-   "output": {
-    "item": "vault_proc_buffer_t1",
-    "count": 1
-   }
-  },
-  {
    "id": "vault_proc_core_t1",
    "station": "workbench",
    "shapeless": [
@@ -2171,18 +2159,6 @@
    ],
    "output": {
     "item": "vault_proc_core_t1",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_proc_buffer_t2",
-   "station": "workbench",
-   "shapeless": [
-    "vault_proc_shell",
-    "vault_part_cell_2"
-   ],
-   "output": {
-    "item": "vault_proc_buffer_t2",
     "count": 1
    }
   },
@@ -2200,18 +2176,6 @@
    }
   },
   {
-   "id": "vault_proc_buffer_t3",
-   "station": "workbench",
-   "shapeless": [
-    "vault_proc_shell",
-    "vault_part_cell_3"
-   ],
-   "output": {
-    "item": "vault_proc_buffer_t3",
-    "count": 1
-   }
-  },
-  {
    "id": "vault_proc_core_t3",
    "station": "workbench",
    "shapeless": [
@@ -2221,18 +2185,6 @@
    ],
    "output": {
     "item": "vault_proc_core_t3",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_proc_buffer_t4",
-   "station": "workbench",
-   "shapeless": [
-    "vault_proc_shell",
-    "vault_part_cell_4"
-   ],
-   "output": {
-    "item": "vault_proc_buffer_t4",
     "count": 1
    }
   },

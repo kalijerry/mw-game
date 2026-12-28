@@ -211,74 +211,6 @@
       ]
     },
     {
-      "id": "vault:o_buffer",
-      "chapter": "vault:info_order",
-      "title": {
-        "zh": "暂存块",
-        "en": "Buffers"
-      },
-      "desc": {
-        "zh": "暂存块目前没有作用，不放也下得了大单。",
-        "en": "Buffer blocks have no effect yet; large orders work without them."
-      },
-      "pos": [
-        4,
-        0
-      ],
-      "requires": [
-        "vault:o_first"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "vault_proc_buffer_t1",
-          "count": 4
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "vault_silicon",
-          "count": 8
-        }
-      ]
-    },
-    {
-      "id": "vault:o_buffer_up",
-      "chapter": "vault:info_order",
-      "title": {
-        "zh": "高档暂存",
-        "en": "Large buffers"
-      },
-      "desc": {
-        "zh": "高档暂存块同样还没有作用。",
-        "en": "Larger buffers have no effect yet either."
-      },
-      "pos": [
-        5,
-        0
-      ],
-      "requires": [
-        "vault:o_buffer"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": [
-            "vault_proc_buffer_t3",
-            "vault_proc_buffer_t4"
-          ]
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "vault_silicon",
-          "count": 8
-        }
-      ]
-    },
-    {
       "id": "vault:o_parallel",
       "chapter": "vault:info_order",
       "title": {
@@ -419,8 +351,8 @@
         "en": "Speed cards"
       },
       "desc": {
-        "zh": "这张卡目前还没有接上作用，插了不会变快。",
-        "en": "This card has no effect yet and speeds nothing up."
+        "zh": "手持加速卡右键导入口或导出口装进去，每装一张搬得快一倍，最多 4 张（从每秒 8 件到 128 件）。潜行空手右键取出；接口里有卡时拆不掉。",
+        "en": "Right-click an import or export port holding a card to fit it. Each card doubles its speed, up to 4 (8 to 128 items/s). Sneak-right-click empty-handed to remove them; a port with cards cannot be broken."
       },
       "pos": [
         5,

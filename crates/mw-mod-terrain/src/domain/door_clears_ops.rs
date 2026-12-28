@@ -80,6 +80,10 @@ impl Domain for TerrainDomain {
                 expect_rev(view, pos, expect)?;
                 finish(view, check_remove(view, pos)?)
             }
+            Intent::Turn { pos, block, expect } => {
+                expect_rev(view, pos, expect)?;
+                finish(view, body::turn(view, pos, block)?)
+            }
             Intent::DoorToggle { lower, expect } => {
                 expect_rev(view, lower, expect)?;
                 finish(view, check_door(view, lower)?)

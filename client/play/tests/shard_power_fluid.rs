@@ -179,7 +179,7 @@ fn medium_and_large_steam_engines_are_tier1_and_tier2_sources() {
     // 额定输出来自分片表（待平衡）：中型 30、大型 90；经传动轴带动同档压碎机。
     let (max, made) = high_tier_run(
         "base:steam_engine_t1",
-        "base:drive_shaft",
+        "base:drive_shaft:x",
         "base:crusher",
         STEAM,
         2000,
@@ -188,7 +188,7 @@ fn medium_and_large_steam_engines_are_tier1_and_tier2_sources() {
     assert!(made > 0, "一档压碎机应有产出");
     let (max, made) = high_tier_run(
         "base:steam_engine_t2",
-        "base:drive_shaft",
+        "base:drive_shaft:x",
         "base:crusher_t2",
         STEAM,
         2000,

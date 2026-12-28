@@ -2,7 +2,7 @@
 
 use crate::hopper::{room, Port};
 use crate::{Containers, ContainersStage, Write};
-use mw_items::ItemStack;
+use mw_items::{resource_name_of, split_resource_name, ItemStack};
 use mw_runtime::Coord;
 use std::collections::BTreeMap;
 
@@ -49,7 +49,9 @@ pub fn supply_put(
     count: u32,
 ) -> Option<ContainersStage> {
     let items = state.items();
-    let one = ItemStack::new(items.id(key)?, 1);
+    let (item, data) = split_resource_name(key)?;
+    let mut one = ItemStack::new(items.id(item)?, 1);
+    one.data = items.intern_data(data);
     let mut left = count;
     let mut stage = ContainersStage::default();
     for &at in boxes {
@@ -87,7 +89,7 @@ pub fn supply_stock(state: &Containers, boxes: &[[Coord; 3]]) -> BTreeMap<String
     out
 }
 
-/// 按 `boxes` 的顺序取走 `want`（物品键与件数）的差量，只取没有附加数据的物品。
+/// 按 `boxes` 的顺序取走 `want`（资源名与件数）的差量；登记键就是没有附加数据的那种。
 /// 合计不够时返回 `None`，不会只取一部分。
 pub fn supply_take(
     state: &Containers,
@@ -107,10 +109,13 @@ pub fn supply_take(
         let mut touched = false;
         let mut slots = chest.slots().to_vec();
         for slot in slots.iter_mut().rev() {
-            let Some(s) = slot.filter(|s| s.data.is_none()) else {
+            let Some(s) = *slot else {
                 continue;
             };
-            let Some(need) = left.get_mut(&chest.key_of(&s).item) else {
+            let key = chest.key_of(&s);
+            let data = key.data.iter().map(|(k, v)| (k.as_str(), v.as_slice()));
+            // 只要登记键的只对得上没有附加数据的；带数据的要给全资源名。
+            let Some(need) = left.get_mut(&resource_name_of(&key.item, data)) else {
                 continue;
             };
             let n = s.count.min(*need);

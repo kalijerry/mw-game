@@ -86,6 +86,12 @@ impl Workshop {
             &auto_marks::manual_ids(recipes),
             &research.all(),
         );
+        let mut choices = choices;
+        for key in auto_marks::PICK_FIRST {
+            if let Some(block) = blocks.lookup(key) {
+                choices.pick_first(block);
+            }
+        }
         let choices = choices.graded(precision::Precision::new(
             &items,
             mw_content::precision::GRADED,
@@ -207,6 +213,12 @@ impl Workshop {
         let open = self.research.open();
         self.read_machine(pos, |m| self.choices.recipes(m, open).cloned().collect())
             .unwrap_or_default()
+    }
+
+    /// 该位置的机器是否要先指定配方才开工（没有按料自动这一档）。没有机器为 `false`。
+    pub fn must_pick_at(&self, pos: BlockPos) -> bool {
+        self.read_machine(pos, |m| self.choices.must_pick(m))
+            .unwrap_or(false)
     }
 
     /// 这种方块有没有加工配方。

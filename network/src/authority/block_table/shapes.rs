@@ -25,7 +25,14 @@ fn parse(text: &str) -> Option<Aabb> {
 
 /// `name` 在清单里的盒子，单位 1/32 格；整格方块不在清单里。
 pub(super) fn partial_boxes(name: &str) -> Option<&'static [Aabb]> {
-    SHAPES.get(name).map(Vec::as_slice)
+    let turned = || SHAPES.get(shaft_base(name)?);
+    SHAPES.get(name).or_else(turned).map(Vec::as_slice)
+}
+
+/// 按轴摆的传动轴写法（`base:drive_shaft:x`）对应的本名；清单里只列本名。
+pub(super) fn shaft_base(name: &str) -> Option<&str> {
+    let (base, way) = name.rsplit_once(':')?;
+    (base == "base:drive_shaft" && matches!(way, "x" | "z")).then_some(base)
 }
 
 #[cfg(test)]

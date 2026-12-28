@@ -1,0 +1,3 @@
+play.vault.port_in_name = 导入口
+play.vault.port_out_name = 导出口
+play.vault.port_speed = {port}：加速卡 {cards}/{max}，每秒最多搬 {rate} 件（手持加速卡右键装入，潜行空手右键取出）

@@ -41,6 +41,7 @@ mod tests {
         let mut view = View {
             outfit: ("", Default::default()),
             held: hold("floodlight"),
+            off: None,
             items: &items,
             eye: DVec3::ZERO,
             forward: Vec3::Z,

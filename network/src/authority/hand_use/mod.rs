@@ -10,3 +10,4 @@ pub(super) mod fishing_save;
 pub(super) mod grindstone;
 pub(super) mod omni;
 pub(super) mod ruin_door;
+pub(super) mod wrench;

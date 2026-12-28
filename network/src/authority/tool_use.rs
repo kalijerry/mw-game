@@ -3,7 +3,7 @@
 
 use mw_actions::base::BaseViews;
 use mw_actions::Action;
-use mw_factory_host::{tool_use, ToolEffect, CABLE_CUTTER};
+use mw_factory_host::{is_wrench, tool_use, wrench_removes, ToolEffect, CABLE_CUTTER};
 use mw_items::ItemRegistry;
 use mw_session::PlayerId;
 use mw_world::{BlockRegistry, Registry};
@@ -18,8 +18,14 @@ pub(super) fn add_specs(
     registry: &Registry,
     items: &ItemRegistry,
 ) {
-    let dismantles = |n: &&String| tool_use(CABLE_CUTTER, n).is_some();
-    for name in block_names.iter().filter(dismantles) {
+    // 电缆和管道在参考表里按不可破坏处理，工具要拆就得有破坏规格。
+    let dismantles = |n: &&String| {
+        let wrenched = registry.lookup(n).and_then(|id| registry.def(id));
+        tool_use(CABLE_CUTTER, n).is_some()
+            || wrenched.is_some_and(wrench_removes) && !table.breakable(n)
+    };
+    let missing: Vec<&String> = block_names.iter().filter(dismantles).collect();
+    for name in missing {
         if let Some(spec) = registry.lookup(name).and_then(|id| {
             mw_mod_terrain::break_spec_from(registry, id, |block| {
                 mw_sandbox::mapping::drop_for_block(items, block)
@@ -30,8 +36,14 @@ pub(super) fn add_specs(
     }
 }
 
-/// 主手拿着对 `pos` 有效果的工具时返回替换后的动作；否则原样返回。
-pub(super) fn resolve(views: &BaseViews<'_>, player: PlayerId, action: Action) -> Action {
+/// 主手拿着对 `pos` 有效果的工具时返回替换后的动作；否则原样返回。扳手只在潜行时拆。
+pub(super) fn resolve(
+    views: &BaseViews<'_>,
+    player: PlayerId,
+    sneaking: bool,
+    table: &BlockTable,
+    action: Action,
+) -> Action {
     let Action::UseBlock { pos, hand: 0, .. } = action else {
         return action;
     };
@@ -44,6 +56,15 @@ pub(super) fn resolve(views: &BaseViews<'_>, player: PlayerId, action: Action) -
         let key = &views.player.registry().get(held.item).key;
         // 库网扳手右键整个拆下（断面开关联机还没有）。
         if key == mw_vault_host::tools::WRENCH && mw_vault_host::tools::wrench_removes(&spec.name) {
+            return Some(ToolEffect::Dismantle);
+        }
+        let wrenched = is_wrench(key)
+            && sneaking
+            && views
+                .terrain
+                .block(pos)
+                .is_some_and(|b| table.full_def(b).is_some_and(wrench_removes));
+        if wrenched {
             return Some(ToolEffect::Dismantle);
         }
         tool_use(key, &spec.name)

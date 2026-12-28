@@ -1,7 +1,7 @@
 //! 权威端移动碰撞用的形状与连接表。权威端不读资源包，连接臂与接受连接的组位图由
 //! 客户端测试 `client/play/tests/walk_shapes.rs` 从默认资源包生成到 `walk_links.txt` 并核对。
 
-use mw_world::state::{Aabb, Shape};
+use mw_world::state::{Aabb, Shape, StateInfo, StateKind};
 use mw_world::{
     Arms, BlockAccess, BlockDef, BlockId, BlockPos, BlockRegistry, PartBox, PartsShape, Tilt,
 };
@@ -71,6 +71,21 @@ fn link_groups(name: &str) -> u32 {
     listed(name).or_else(turned).unwrap_or(0)
 }
 
+/// 传动轴的连接臂看自己的轴向，这张表按名字认。
+fn shaft_state(name: &str) -> Option<StateInfo> {
+    let index = match name {
+        "base:drive_shaft" => 0,
+        "base:drive_shaft:x" => 1,
+        "base:drive_shaft:z" => 2,
+        _ => return None,
+    };
+    Some(StateInfo {
+        first: BlockId(0),
+        kind: StateKind::Axis,
+        index,
+    })
+}
+
 fn part_box(aabb: Aabb) -> PartBox {
     PartBox {
         aabb,
@@ -82,7 +97,10 @@ fn part_box(aabb: Aabb) -> PartBox {
 }
 
 fn part_shape(name: &str, core: &[Aabb]) -> Option<PartsShape> {
-    let &(group, arm_id) = LINKS.parts.get(name)?;
+    // 按轴摆的几种写法和朝上的同一个模型。
+    let listed = LINKS.parts.get(name);
+    let turned = || LINKS.parts.get(super::shapes::shaft_base(name)?);
+    let &(group, arm_id) = listed.or_else(turned)?;
     let raw = LINKS.arms.get(arm_id)?;
     if core.is_empty() {
         return None;
@@ -141,6 +159,7 @@ impl WalkDefs {
         let mut def = BlockDef::solid(name, 0);
         def.solid = solid;
         def.link_groups = link_groups(name);
+        def.state = shaft_state(name);
         let shape_boxes = super::shapes::partial_boxes(name).unwrap_or(boxes);
         def.shape = if let Some(part) = part_shape(name, shape_boxes) {
             Shape::Parts(Arc::new(part))

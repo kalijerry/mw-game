@@ -105,6 +105,9 @@ pub(super) fn hook(
     (pos, face, look): ([Coord; 3], u8, u8),
     expect_rev: u64,
 ) -> Result<Option<Used>> {
+    if let Some(used) = super::hand_use::wrench::plan_use(st, views, player, pos, expect_rev)? {
+        return Ok(Some(used));
+    }
     if let Some(p) = super::hand_use::bucket::plan_use(st, views, player, (pos, face), expect_rev)?
     {
         return Ok(Some(Used::Commit(Box::new(p))));

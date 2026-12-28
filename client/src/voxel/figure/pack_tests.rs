@@ -19,6 +19,7 @@ fn render(style: Style, pose: Pose, model: Option<Arc<FigureModel>>) -> MeshPart
         block_light: 8,
         sky_light: 240,
         held_outline: Vec::new(),
+        off_outline: Vec::new(),
         model,
         outfit: None,
     };

@@ -84,6 +84,18 @@ impl VoxelUi {
                         }
                         notices.push(notice);
                     }
+                    // 接口没有窗口：手持加速卡装一张，潜行空手全部取出。
+                    None if game.online_card_port(pos)
+                        && (game.holds_speed_card(held) || game.takes_port_cards(held)) =>
+                    {
+                        let slot = self.ui.with_survival(|s| s.inv.selected);
+                        let add = held.map(|_| slot as u16);
+                        self.online_terminal.port_cards(pos, add);
+                    }
+                    // 导入口别的右键只看装了几张卡。
+                    None if game.online_import_port(pos) => {
+                        self.online_terminal.show_cards(pos);
+                    }
                     // 导出口没有窗口：空手右键换液体，随后问一次换成了什么。
                     None if game.online_export_port(pos) => {
                         let item = game.online_port_item(held);

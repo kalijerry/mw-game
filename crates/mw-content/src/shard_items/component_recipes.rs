@@ -167,4 +167,3 @@ pub fn actuator_t7_line() -> Value {
     let id = format!("{PROVISIONAL_PREFIX}line_actuator_t7");
     row(id, &line_station(7), "actuator_t7", 4, &need, BATCH_MS)
 }
-

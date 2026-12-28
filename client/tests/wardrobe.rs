@@ -17,6 +17,7 @@ fn wearing(book: &FigureBook, id: &str, person: u64) -> FigureDraw {
         block_light: 0,
         sky_light: 255,
         held_outline: Vec::new(),
+        off_outline: Vec::new(),
         model: book.get(item.style),
         outfit: Some(item.clone()),
     }

@@ -3,20 +3,14 @@
 use super::*;
 use mw_vault::vault::Stock;
 
-/// 只有不带耐久和附加数据的物品能按种类记数。
-pub(crate) fn plain(stack: &ItemStack, items: &ItemRegistry) -> bool {
-    stack.data.is_none() && items.max_stack(stack.item) > 1
-}
-
 // 同一口相邻的箱子和站点共用一个额度。只从来源扣掉实际入库的件数。
 fn accept(stock: &mut dyn Stock, items: &ItemRegistry, left: &mut u32, stack: ItemStack) -> u32 {
-    if *left == 0 || !plain(&stack, items) {
+    // 带数据的物品按内容另算一种；数据太大记不下的留在来源。
+    let Some(key) = items.resource_key(stack).filter(|_| *left > 0) else {
         return 0;
-    }
+    };
     let want = stack.count.min(*left);
-    let rest = stock
-        .insert(Medium::Item, stack.item.0, u64::from(want))
-        .rest;
+    let rest = stock.insert(Medium::Item, key, u64::from(want)).rest;
     let taken = want - rest as u32;
     *left -= taken;
     taken
@@ -30,11 +24,12 @@ impl VaultNet {
         items: &ItemRegistry,
         mut sites: Option<&mut Tanked<'_>>,
     ) -> bool {
+        let batch = port_batch(self.port_cards(pos));
         let Some(mut stock) = self.network.stock(pos) else {
             return false;
         };
         let here = [pos.x, pos.y, pos.z];
-        let mut left = PORT_BATCH;
+        let mut left = batch;
         for side in SIDES {
             if left == 0 {
                 break;
@@ -76,7 +71,7 @@ impl VaultNet {
                 world.set_slots(near, slots);
             }
         }
-        left < PORT_BATCH
+        left < batch
     }
 
     pub(super) fn export(
@@ -93,7 +88,8 @@ impl VaultNet {
         // 燃料进熔炉的燃料槽，其余进原料槽。
         let into_top = fuel_burn_ms(&items.get(item).key).is_none();
         let key = item.0;
-        let mut left = PORT_BATCH;
+        let batch = port_batch(self.port_cards(pos));
+        let mut left = batch;
         for side in SIDES {
             let near = beside(here, side);
             let Some(kind) = world.block_name(near).and_then(port) else {
@@ -122,6 +118,6 @@ impl VaultNet {
                 world.set_slots(near, slots);
             }
         }
-        left < PORT_BATCH
+        left < batch
     }
 }
