@@ -86,7 +86,11 @@ mod tests {
             clock: 0.,
             light: [0, 255],
         };
-        let slots = [("rig_art_m_0".to_string(), 7), ("rig_art_m_1".to_string(), 9)].into();
+        let slots = [
+            ("rig_art_m_0".to_string(), 7),
+            ("rig_art_m_1".to_string(), 9),
+        ]
+        .into();
         let mut out = Default::default();
         rigs["m"].still(&at, [0.; 3], &slots, &mut out);
         assert_eq!((out.vertices.len(), out.indices.len()), (7, 9));

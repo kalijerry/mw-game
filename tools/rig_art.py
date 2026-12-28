@@ -115,7 +115,9 @@ def sheet_tiles(size=16, folder=ART):
     """展开贴图切出的材质层：名字 → `size` 见方的图（要 Pillow）。"""
     out = {}
     for name, path in files(folder).items():
-        _, places, pages, model = read(path, {"size": [64, 64, 64]})  # 这里只要贴图，占地不查
+        if not sheet_sizes(json.loads(path.read_text("utf-8"))):
+            continue
+        _, places, pages, model = read(path, {"size": [4096] * 3})  # 这里只要贴图，占地不查
         images = {i: t.get("source") for i, t in enumerate(model.get("textures", []))}
         try:
             out.update(paint(name, places, pages, images, size))
