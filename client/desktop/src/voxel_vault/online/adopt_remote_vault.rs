@@ -86,10 +86,15 @@ impl VoxelUi {
                 key,
                 amount,
             } => {
-                let def = game.items().get(ItemId(*key));
+                let items = game.items();
+                let Some((stack, item)) = items.resource_stack(*key).zip(items.resource_name(*key))
+                else {
+                    return true;
+                };
+                let def = items.get(stack.item);
                 let most = u64::from(def.max_stack.min(MAX_MOVE_QTY));
                 let qty = (*amount).min(most) as u32;
-                self.take_online(game, at, ItemId(*key), qty);
+                self.take_online(game, at, stack, item, qty);
             }
             UiAction::VaultTake {
                 fluid: true,

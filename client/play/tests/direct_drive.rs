@@ -125,7 +125,7 @@ fn shafts_carry_the_drive_straight_and_a_gearbox_turns_it() {
         ind.tick(0.1);
         ind.generator_status(at(5)).unwrap().available == 30
     };
-    let shaft = "base:drive_shaft";
+    let shaft = "base:drive_shaft:x";
     let line = [(at(6), shaft), (at(7), shaft)];
     assert!(turns(&line, at(8)), "直轴传到头");
     let bend = BlockPos::new(7, 1, 2);

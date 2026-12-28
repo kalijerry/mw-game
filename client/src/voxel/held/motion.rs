@@ -48,6 +48,8 @@ pub struct Pose {
 
 #[derive(Clone, Debug, Default)]
 pub struct HandMotion {
+    /// 这只是左手：摆位和放东西的动作左右对调。
+    left: bool,
     started: bool,
     shown: u64,
     /// 1 是拿在手上，0 是收到画面外。
@@ -65,6 +67,14 @@ pub struct HandMotion {
 }
 
 impl HandMotion {
+    /// 副手：握点在画面左下。
+    pub fn left() -> Self {
+        Self {
+            left: true,
+            ..Self::default()
+        }
+    }
+
     pub fn step(&mut self, input: &Input) -> Pose {
         let dt = input.dt.clamp(0., 0.1);
         if !self.started {
@@ -114,7 +124,10 @@ impl HandMotion {
         let mut at = REST.lerp(MOUTH, smooth(self.mouth));
         // 拉弦时举到准星旁、往眼前收。
         at += Vec3::new(-REST.x * 0.45, 0.07, 0.09) * pull;
-        let (shift, yaw, pitch) = self.moves();
+        let (shift, mut yaw, pitch) = self.moves();
+        if self.left {
+            (at.x, yaw) = (-at.x, -yaw);
+        }
         Mat4::from_translation(at + shift)
             * Mat4::from_rotation_y(yaw + pull * 0.3)
             * Mat4::from_rotation_x(pitch)
@@ -151,7 +164,8 @@ impl HandMotion {
         }
         if let Some(t) = self.place {
             let s = (t * std::f32::consts::PI).sin();
-            at += Vec3::new(-0.08 * s, -0.04 * s, -0.14 * s);
+            let inward = if self.left { 0.08 } else { -0.08 };
+            at += Vec3::new(inward * s, -0.04 * s, -0.14 * s);
             pitch -= 0.3 * s;
         }
         (at, yaw, pitch)
@@ -220,6 +234,16 @@ mod tests {
         assert!(!at(&run(&mut m, held, 6)).abs_diff_eq(REST, 0.02));
         assert!(!at(&run(&mut m, held, 40)).abs_diff_eq(REST, 0.02));
         assert!(at(&run(&mut m, input(1), 30)).abs_diff_eq(REST, 1e-5));
+    }
+
+    #[test]
+    fn the_left_hand_rests_across_from_the_right() {
+        let mut m = HandMotion::left();
+        let p = at(&run(&mut m, input(4), 2));
+        assert!(
+            p.abs_diff_eq(Vec3::new(-REST.x, REST.y, REST.z), 1e-5),
+            "{p}"
+        );
     }
 
     #[test]

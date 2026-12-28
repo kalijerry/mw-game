@@ -59,3 +59,24 @@ fn a_filler_cannot_be_placed_by_hand_and_a_stray_one_is_just_itself() {
     h.run(remove([4, 0, 4]), 1).unwrap();
     assert_eq!(h.block([4, 0, 4]), Some(AIR));
 }
+
+#[test]
+fn turning_moves_the_cells_and_refuses_when_they_are_taken() {
+    let (mut h, mill) = host();
+    let stone = h.id("base:stone");
+    h.run(place([5, 0, 5], mill), 1).unwrap();
+    let turn = |pos, block| Intent::Turn {
+        pos,
+        block,
+        expect: None,
+    };
+    let south = BlockId(mill.0 + 2);
+    h.run(turn([6, 0, 5], south), 2).unwrap();
+    assert_eq!(h.block([5, 0, 5]), Some(south));
+    assert_eq!(h.block([6, 0, 5]), Some(AIR), "原来那一格腾出来");
+    assert_eq!(home(&h, [4, 0, 5]), [5, 0, 5]);
+    h.run(place([6, 0, 5], stone), 3).unwrap();
+    let refused = h.run(turn([4, 0, 5], mill), 4);
+    assert_eq!(refused.unwrap_err(), Reject::Invalid(NO_ROOM));
+    assert_eq!(h.block([5, 0, 5]), Some(south));
+}

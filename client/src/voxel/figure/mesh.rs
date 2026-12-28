@@ -27,6 +27,8 @@ pub struct FigureDraw {
     pub sky_light: u8,
     /// 手持物品按图标挤出的轮廓（[`held::slab`]），手坐标系；拿方块时不用。
     pub held_outline: Vec<Quad>,
+    /// 同上，左手那件的轮廓。
+    pub off_outline: Vec<Quad>,
     /// 来自材质包的部件表覆写；为 `None` 时使用内置表。
     pub model: Option<Arc<FigureModel>>,
     /// 衣橱造型，共享定义；运动历史归各自的穿着者。
@@ -141,20 +143,27 @@ fn skeleton_with(
 }
 
 /// 手里的东西。模型与第一人称的手共用 [`held`]：原点在握点，+Y 向上，+Z 朝前。
-fn push_held(out: &mut MeshPart, forearm: Affine3A, d: &FigureDraw, light: [u8; 2]) {
-    let Some(shape) = d.person.held else { return };
+/// `side` 是握点在身体哪一侧：1 右手，-1 左手。
+fn push_held(
+    out: &mut MeshPart,
+    forearm: Affine3A,
+    (shape, outline, side): (Option<DropShape>, &[Quad], f32),
+    draw: f32,
+    light: [u8; 2],
+) {
+    let Some(shape) = shape else { return };
     let (tiles, quads) = match shape {
         DropShape::Cube { tiles } => (tiles, held::cube()),
-        DropShape::Sprite { tile } => ([tile; 6], d.held_outline.clone()),
+        DropShape::Sprite { tile } => ([tile; 6], outline.to_vec()),
         DropShape::Gear { kind, tiles } => {
             let [a, b, c, e, f] = tiles;
-            ([a, b, c, e, f, f], held::gear(kind, d.person.draw).quads)
+            ([a, b, c, e, f, f], held::gear(kind, draw).quads)
         }
     };
-    // 手坐标系朝 +Z，人朝 -Z，转半圈接在右前臂末端。
+    // 手坐标系朝 +Z，人朝 -Z，转半圈接在前臂末端。
     let grip = Affine3A::from_rotation_translation(
         Quat::from_rotation_y(PI),
-        Vec3::new(11.8, 29.5, -2.) * UNIT,
+        Vec3::new(11.8 * side, 29.5, -2.) * UNIT,
     );
     push_quads(out, forearm * grip, &quads, &tiles, light);
 }
@@ -222,7 +231,18 @@ fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw, motion: &mut Dres
     }
     let light = [d.block_light, d.sky_light];
     super::armor::push_armor(out, root, &frame, p.armor, light);
-    push_held(out, root * frame.world[Bone::ForeR as usize], d, light);
+    let right = (p.held, d.held_outline.as_slice(), 1.);
+    let forearm = root * frame.world[Bone::ForeR as usize];
+    push_held(out, forearm, right, p.draw, light);
+    // 左手的东西不跟着右手拉弓。
+    let left = (p.off, d.off_outline.as_slice(), -1.);
+    push_held(
+        out,
+        root * frame.world[Bone::ForeL as usize],
+        left,
+        0.,
+        light,
+    );
 }
 
 /// 所有人的静帧网格，按所在区块分组；连续动画使用 [`Dresser::meshes`]。

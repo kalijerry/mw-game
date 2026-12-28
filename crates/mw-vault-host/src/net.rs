@@ -60,7 +60,7 @@ pub struct VaultNet {
 }
 
 fn name_of(items: &ItemRegistry) -> impl Fn(Key) -> Option<String> + '_ {
-    |k| ((k as usize) < items.len()).then(|| items.get(mw_items::ItemId(k)).key.clone())
+    |k| items.resource_name(k)
 }
 
 impl std::ops::Deref for VaultNet {

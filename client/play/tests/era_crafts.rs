@@ -18,6 +18,17 @@ fn run(block: &str, inputs: &[(&str, u32)], secs: f32, outputs: &[&str]) -> Vec<
     world.set_block(pos, reg.lookup(block).unwrap());
     let events = world.drain_events();
     assert!(ind.apply(&world, &events).is_empty());
+    // 锻砧要先点上做什么。
+    if ind.shop.must_pick_at(pos) {
+        let made = items.id(outputs[0]).unwrap().0;
+        let recipe = ind
+            .shop
+            .recipes_at(pos)
+            .into_iter()
+            .find(|r| r.outputs.first().is_some_and(|&(i, _)| i == made))
+            .unwrap();
+        ind.set_machine_recipe(pos, Some(recipe.id)).unwrap();
+    }
     for &(k, n) in inputs {
         let id = items.id(k).unwrap().0;
         ind.with_machine(pos, |m| mw_machine::ItemIo::insert(m, id, n))

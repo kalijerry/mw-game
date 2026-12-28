@@ -119,6 +119,8 @@ base:drawer_1	0 0 0 32 32 32
 base:drawer_2	0 0 0 32 32 32
 base:drawer_4	0 0 0 32 32 32
 base:drive_shaft	10 10 10 22 22 22
+base:drive_shaft:x	10 10 10 22 22 22
+base:drive_shaft:z	10 10 10 22 22 22
 base:enrich_table	0 24 0 32 32 32;2 0 2 30 24 30
 base:essence_auto_workbench	0 24 0 32 32 32;2 0 2 30 24 30
 base:feast_table	0 26 0 32 32 32;2 0 2 6 26 6;2 0 26 6 26 30;26 0 2 30 26 6;26 0 26 30 26 30

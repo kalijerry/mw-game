@@ -87,7 +87,7 @@ fn wound(link: &str) -> u32 {
 
 #[test]
 fn wire_and_brass_become_cable_on_a_shaft_and_not_beside_it() {
-    assert_eq!(wound("base:drive_shaft"), 4);
+    assert_eq!(wound("base:drive_shaft:x"), 4);
     // 同样的摆法换成空着一格：没有轴就没有动力。
     assert_eq!(wound("base:air"), 0);
 }

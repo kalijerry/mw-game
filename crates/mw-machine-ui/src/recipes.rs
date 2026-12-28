@@ -67,7 +67,11 @@ pub fn recipe_pick(
             }
         }
     }
-    (!options.is_empty()).then_some(RecipePick { options, current })
+    (!options.is_empty()).then_some(RecipePick {
+        options,
+        current,
+        must_pick: false,
+    })
 }
 
 #[cfg(test)]

@@ -139,7 +139,8 @@ pub use mesh::{
 pub use mount::support_face;
 pub use names::{IdRemap, NameTable};
 pub use parts::{
-    connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape, STRAIGHT_GROUP,
+    connection_mask, parts_boxes, rotate_arm, straight_axis, Arms, PartBox, PartsShape,
+    STRAIGHT_GROUP,
 };
 pub use placement_code::{placed_variant, LOOK_NONE, LOOK_USE_ONLY};
 pub use precipitation::{Precipitation, PrecipitationAt, SNOW_LINE_Y};

@@ -108,8 +108,13 @@ fn shafts(way: usize, reload: bool) {
         ]
     };
     b.set(step(0, 0), "base:wind_hub").unwrap();
-    b.set(step(1, 0), "base:drive_shaft").unwrap();
-    b.set(step(2, 0), "base:drive_shaft").unwrap();
+    let shaft = if dir[0] == 0 {
+        "base:drive_shaft:z"
+    } else {
+        "base:drive_shaft:x"
+    };
+    b.set(step(1, 0), shaft).unwrap();
+    b.set(step(2, 0), shaft).unwrap();
     b.set(step(3, 0), "base:gearbox").unwrap();
     let p = step(3, 1);
     b.set(p, "base:crusher").unwrap();

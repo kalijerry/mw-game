@@ -52,7 +52,8 @@ impl MachineWindow {
                 put_stacks(&mut out, &g.fuel_items, |o, n| o.extend(n.to_le_bytes()));
             }
         }
-        out.push(u8::from(self.choice.is_some()));
+        // 低位：有没有指定配方；高位：要不要先选。
+        out.push(u8::from(self.choice.is_some()) | u8::from(self.must_pick) << 1);
         out.extend(self.choice.unwrap_or(0).to_le_bytes());
         out.extend((self.recipes.len() as u16).to_le_bytes());
         for r in &self.recipes {
@@ -159,11 +160,11 @@ impl MachineWindow {
         };
         let has_choice = r.u8()?;
         let choice_id = r.u32()?;
-        let choice = match has_choice {
-            0 => None,
-            1 => Some(choice_id),
-            _ => return Err("未知的配方选择标记".into()),
-        };
+        if has_choice > 3 {
+            return Err("未知的配方选择标记".into());
+        }
+        let choice = (has_choice & 1 != 0).then_some(choice_id);
+        let must_pick = has_choice & 2 != 0;
         let mut recipes = Vec::new();
         for _ in 0..r.u16()? {
             recipes.push(RecipeRow {
@@ -219,6 +220,7 @@ impl MachineWindow {
             generator,
             recipes,
             choice,
+            must_pick,
             valve,
             meter,
             outages,

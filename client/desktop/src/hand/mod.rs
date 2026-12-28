@@ -5,16 +5,19 @@
 pub(crate) mod assets;
 mod fixtures;
 mod floodlight;
+mod left;
+mod mesh;
 pub(crate) mod shelf;
 mod sleeves;
 
 use assets::Thing;
 use glam::{DVec3, Mat3, Mat4, Vec3};
-use mw_graphics::viewmodel::{HandFrame, HandLight, HandVertex, FLAME_IMAGE};
+use left::Left;
+use mw_graphics::viewmodel::{HandFrame, HandLight, HandVertex};
 use mw_graphics::Renderer;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_play::VoxelGame;
-use mw_scene::voxel::held::{self, HandMotion, Quad};
+use mw_scene::voxel::held::{self, HandMotion};
 use shelf::Shelf;
 
 /// 手臂在手里的朝向：从握点向右下方伸回身边。
@@ -32,6 +35,8 @@ fn arm_turn(empty: bool) -> Mat4 {
 /// 这一帧的情况。
 pub struct View<'a> {
     pub held: Option<ItemStack>,
+    /// 副手格里的东西，拿在左手。
+    pub off: Option<ItemStack>,
     /// 自制造型标识（内置款为空）和实际使用的基础外观。
     pub outfit: (&'a str, mw_scene::voxel::figure::Style),
     pub items: &'a ItemRegistry,
@@ -56,6 +61,9 @@ pub struct Hand {
     thing: Option<(u64, Option<Thing>)>,
     /// 手里是弓弩时：物品键和网格现在对应的拉弓进度。
     launcher: Option<(String, f32)>,
+    left: Left,
+    /// 两只手的东西换过，贴图清单要重拼。
+    stale: bool,
     images: Vec<mw_graphics::voxel::compose::Image>,
     vertices: Vec<HandVertex>,
     sun: f32,
@@ -100,16 +108,28 @@ impl Hand {
         sun_dir: Option<Vec3>,
     ) -> ([f64; 4], Option<HandStep<'_>>) {
         let key = key_of(view.held);
-        let block = view.held.and_then(|s| game.bindings().block_of(s.item));
-        let glow = block.map_or(0., |b| game.held_emission(b));
+        // 两只手里更亮的那个照明。
+        let glow = [view.held, view.off]
+            .into_iter()
+            .filter_map(|s| game.bindings().block_of(s?.item))
+            .map(|b| game.held_emission(b))
+            .fold(0., f32::max);
         let feet_eye = game.player().body.pos + DVec3::Y * f64::from(game.player().body.eye_height);
         let lamp = [feet_eye.x, feet_eye.y, feet_eye.z, f64::from(glow)];
         let pose = self.motion.step(&held::Input { key, ..view.input });
+        let off_pose = self.left.step(view.off, view.input);
         if !view.shown {
             return (lamp, None);
         }
         if self.thing.as_ref().is_none_or(|(k, _)| *k != pose.key) && pose.key == key {
             self.load(game, &view, pose.key);
+        }
+        if self.left.wants(&off_pose, key_of(view.off)) {
+            if let Some(assets) = self.assets.as_ref().and_then(Shelf::get) {
+                let thing = view.off.and_then(|s| assets.thing(game, view.items, s, 0.));
+                self.left.put(off_pose.key, thing);
+                self.stale = true;
+            }
         }
         if pose.key == key {
             self.redraw(view.input.draw);
@@ -118,6 +138,11 @@ impl Hand {
             return (lamp, None);
         };
         if let Some(assets) = self.assets.as_ref().and_then(Shelf::get) {
+            if std::mem::take(&mut self.stale) {
+                self.images = thing.as_ref().map_or_else(Vec::new, |t| t.images.clone());
+                self.images.extend_from_slice(self.left.images());
+                self.sleeves = sleeves::Sleeves::default();
+            }
             self.sleeves.sync(assets, &mut self.images, view.outfit);
         }
         let forward = view.forward.normalize_or(Vec3::NEG_Z);
@@ -126,6 +151,7 @@ impl Hand {
         let view_to_world = Mat3::from_cols(right, up, -forward);
         self.vertices.clear();
         let mut images = 0;
+        let up_in_view = view_to_world.transpose() * Vec3::Y;
         // 弓弩另有一套摆法，手臂跟着握点但不跟器具转。
         let aimed = self
             .launcher
@@ -135,19 +161,28 @@ impl Hand {
         let (grip, wrist) = aimed.unwrap_or((pose.hand, pose.hand));
         if let Some(t) = thing {
             let place = grip * t.local;
-            push(&mut self.vertices, &t.quads, place, 0);
+            mesh::push(&mut self.vertices, &t.quads, place, 0);
             images = t.images.len() as u32;
-            push_flames(
+            mesh::flames(
                 &mut self.vertices,
                 t,
                 place,
-                view_to_world.transpose() * Vec3::Y,
+                up_in_view,
                 &mut self.sway,
                 view.input.dt,
             );
         }
         let arm = wrist * arm_turn(thing.is_none());
-        push(&mut self.vertices, &held::arm(), arm, images);
+        let off = images;
+        images += self.left.images().len() as u32;
+        mesh::push(&mut self.vertices, &held::arm(), arm, images);
+        self.left.draw(
+            &mut self.vertices,
+            &off_pose,
+            (off, images),
+            up_in_view,
+            view.input.dt,
+        );
 
         // 月亮当主光时太阳在地下，朝反方向找遮挡。
         let sun = sun_dir.map_or(Vec3::Y, |d| if d.y < 0. { -d } else { d });
@@ -201,19 +236,12 @@ impl Hand {
         self.launcher = None;
         let thing = view.held.and_then(|stack| {
             let def = view.items.get(stack.item);
-            let block = game.bindings().block_of(stack.item);
-            let name = block
-                .and_then(|b| mw_world::BlockRegistry::def(game.registry(), b))
-                .map(|d| d.name.clone());
             if held::gear_of(&def.key).is_some_and(|(k, _)| k.draws()) {
                 self.launcher = Some((def.key.clone(), view.input.draw));
             }
-            name.and_then(|n| assets.block(&n))
-                .or_else(|| assets.gear(&def.key, view.input.draw))
-                .or_else(|| assets.item(&def.key, def.icon_name()))
+            assets.thing(game, view.items, stack, view.input.draw)
         });
-        self.images = thing.as_ref().map_or_else(Vec::new, |t| t.images.clone());
-        self.sleeves = sleeves::Sleeves::default();
+        self.stale = true;
         self.thing = Some((key, thing));
         self.sway = Default::default();
     }
@@ -232,49 +260,6 @@ impl Hand {
         };
         if let Some((_, Some(thing))) = &mut self.thing {
             thing.quads = held::gear(kind, draw).quads;
-        }
-    }
-}
-
-/// 手里东西上的火苗。`up` 是世界的上方在视图里的方向。
-fn push_flames(
-    out: &mut Vec<HandVertex>,
-    thing: &Thing,
-    place: Mat4,
-    up: Vec3,
-    sway: &mut held::Sway,
-    dt: f32,
-) {
-    let Some((first, _)) = thing.flames.first() else {
-        return;
-    };
-    let bend = sway.step(place.transform_point3(Vec3::from(first.foot)), up, dt);
-    for (order, (flame, tone)) in thing.flames.iter().enumerate() {
-        for q in flame.cards(place, up, bend, order) {
-            for k in [0, 1, 2, 0, 2, 3] {
-                out.push(HandVertex {
-                    pos: q.pos[k],
-                    normal: *tone,
-                    uv: q.uv[k],
-                    image: FLAME_IMAGE,
-                });
-            }
-        }
-    }
-}
-
-/// 把手坐标系的面摆到视图空间，贴图编号加上 `first`。
-fn push(out: &mut Vec<HandVertex>, quads: &[Quad], place: Mat4, first: u32) {
-    let turn = Mat3::from_mat4(place);
-    for q in quads {
-        let normal = (turn * Vec3::from(q.normal)).normalize_or_zero().to_array();
-        for k in [0, 1, 2, 0, 2, 3] {
-            out.push(HandVertex {
-                pos: place.transform_point3(Vec3::from(q.pos[k])).to_array(),
-                normal,
-                uv: q.uv[k],
-                image: u32::from(q.image) + first,
-            });
         }
     }
 }

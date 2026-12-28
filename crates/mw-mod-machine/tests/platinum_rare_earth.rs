@@ -33,6 +33,14 @@ fn step(device: &str, put: &[(&str, u32)], fluid: Option<(&str, u32)>, want: &[(
         shop.with_machine(spot, |m| ItemIo::insert(m, id, *n))
             .unwrap();
     }
+    if shop.must_pick_at(spot) {
+        let (first, out) = (item(&shop, put[0].0), item(&shop, want[0].0));
+        let wanted = shop.recipes_at(spot).into_iter().find(|r| {
+            r.inputs.iter().any(|&(i, _)| i == first) && r.outputs.iter().any(|&(i, _)| i == out)
+        });
+        shop.set_recipe_choice(spot, Some(wanted.unwrap().id))
+            .unwrap();
+    }
     shop.advance(17_000).unwrap();
     for (k, n) in want {
         let id = item(&shop, k);

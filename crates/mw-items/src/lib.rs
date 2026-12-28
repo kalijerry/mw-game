@@ -44,9 +44,11 @@ pub mod player_armor;
 pub mod player_trinkets;
 pub mod recipe;
 pub mod recipe_data;
+mod resource;
 /// 存档编码：物品按字符串标识写入，读回时重新解析编号。
 pub mod save;
 mod saved_order;
+pub use resource::{is_variant, resource_name_of, split_resource_name, MAX_RESOURCE_NAME};
 pub use saved_order::{decode_order, encode_order, ORDER_DOMAIN};
 /// 配方图鉴检索语法、实时可合成筛选、排序与变体折叠索引。
 pub mod search;

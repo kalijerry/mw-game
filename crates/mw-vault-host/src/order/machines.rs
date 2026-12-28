@@ -8,7 +8,7 @@ use mw_factory_host::FactoryState as Factory;
 use mw_items::{ItemId, ItemRegistry};
 use mw_machine::{Block, MachineView, Status};
 use mw_power::Wait;
-use mw_vault::card::{Amount, MachineId};
+use mw_vault::card::{Amount, Card, MachineId};
 use mw_vault::dispatch::Endpoints;
 use mw_vault::engine::Stall;
 use mw_vault::job::State;
@@ -90,6 +90,50 @@ impl Endpoints for Machines<'_> {
                     || neighbor(self.factory.as_deref(), port).is_some()
             }
             None => false,
+        }
+    }
+
+    /// 要先选配方的工位（锻砧）按这张卡的料和主产物点上配方。格里还有别的做法的料就等着。
+    fn prepare(&mut self, machine: MachineId, card: &Card) -> Result<(), Stall> {
+        let pos = self.place(machine).ok_or(Stall::Isolated)?;
+        let ids = |v: &[Amount]| -> BTreeSet<u32> {
+            v.iter().filter_map(|a| self.factory_item(a.key)).collect()
+        };
+        let (inputs, made) = (ids(&card.inputs), ids(&card.outputs[..1]));
+        let amounts: Vec<(u32, u64)> = card
+            .inputs
+            .iter()
+            .filter_map(|a| Some((self.factory_item(a.key)?, a.qty)))
+            .collect();
+        let factory = self.factory.as_deref_mut().ok_or(Stall::Isolated)?;
+        let shop = &mut factory.industry.shop;
+        if !shop.must_pick_at(pos) {
+            return Ok(());
+        }
+        let fits: Vec<_> = shop
+            .recipes_at(pos)
+            .into_iter()
+            .filter(|r| {
+                r.inputs.iter().map(|&(i, _)| i).collect::<BTreeSet<_>>() == inputs
+                    && r.outputs.first().is_some_and(|(i, _)| made.contains(i))
+            })
+            .collect();
+        // 同样的料和产物有几档做法时，取用量和卡上一致的那条。
+        let exact = |r: &&mw_machine::Recipe| {
+            let same = |&(i, n): &(u32, u32)| amounts.contains(&(i, u64::from(n)));
+            r.inputs.iter().all(same)
+        };
+        let wanted = fits.iter().find(exact).or_else(|| fits.first());
+        let Some(recipe) = wanted else {
+            return Ok(());
+        };
+        let held = shop.read_machine(pos, |m| (m.recipe_choice(), !m.input.items().is_empty()));
+        match held {
+            Some((choice, _)) if choice == Some(recipe.id) => Ok(()),
+            Some((_, true)) => Err(Stall::Busy),
+            _ => shop
+                .set_recipe_choice(pos, Some(recipe.id))
+                .map_err(|_| Stall::Isolated),
         }
     }
 
@@ -231,3 +275,6 @@ fn retry_overflow(
         *n > 0
     });
 }
+
+#[cfg(test)]
+mod tests;

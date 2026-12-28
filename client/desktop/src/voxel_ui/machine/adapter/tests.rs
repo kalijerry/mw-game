@@ -33,6 +33,7 @@ fn window(state: WindowState) -> MachineWindow {
             },
         ],
         choice: Some(7),
+        must_pick: false,
         valve: None,
         meter: None,
         outages: None,

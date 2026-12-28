@@ -36,6 +36,7 @@ fn wearing(book: &FigureBook, name: &str, id: u64, feet: DVec3) -> FigureDraw {
         block_light: 0,
         sky_light: 255,
         held_outline: Vec::new(),
+        off_outline: Vec::new(),
         model: book.get(item.style),
         outfit: Some(item.clone()),
     }

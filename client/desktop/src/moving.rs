@@ -4,6 +4,8 @@ mod creatures;
 #[cfg(all(test, feature = "factory"))]
 mod crowd_bench;
 mod held_outline;
+mod people;
+pub use people::People;
 mod keep;
 mod outfit;
 pub(crate) mod stock;
@@ -19,19 +21,7 @@ use mw_scene::voxel::figure::{Dresser, FigureDraw, Gesture, GestureLayer, Person
 use mw_scene::voxel::parts::PartFrame;
 use mw_scene::voxel::rig::crowd::Viewpoint;
 use mw_scene::voxel::{actor_mesh, drops, ChunkMesh};
-use std::collections::BTreeMap;
 use std::time::Instant;
-
-/// 这一帧要画的玩家。
-#[derive(Default)]
-pub struct People {
-    /// 画面里看得见的：别人，以及第三人称时的自己。
-    pub seen: Vec<Person>,
-    /// 第一人称时的自己：只投影子、进倒影。
-    pub unseen: Option<Person>,
-    /// 各人手里东西的键，按 [`Person::id`]，自己是 0。取手持模型用。
-    pub holding: BTreeMap<u64, String>,
-}
 
 /// 玩家的步子和拼网格。
 #[derive(Default)]
@@ -99,6 +89,10 @@ impl Cast {
             if matches!(draw.person.held, Some(drops::DropShape::Sprite { .. })) {
                 let key = people.holding.get(&draw.person.id);
                 draw.held_outline = key.map_or_else(Vec::new, |k| self.outline.of(k));
+            }
+            if matches!(draw.person.off, Some(drops::DropShape::Sprite { .. })) {
+                let key = people.off_holding.get(&draw.person.id);
+                draw.off_outline = key.map_or_else(Vec::new, |k| self.outline.of(k));
             }
         }
         let (seen, unseen) = self
