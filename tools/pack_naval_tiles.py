@@ -135,7 +135,7 @@ def scorched(im, seed):
     return im
 
 
-def _deck():
+def _deck(nails=True):
     r = ramp("#5b432b", "#7d603c", "#9c7b4f", "#b39162", "#c6a777")
     rnd = random.Random(9)
     im = Image.new("RGBA", (16, 16), r[2])
@@ -144,7 +144,8 @@ def _deck():
         for x in range(16):
             for y, c in ((0, mixed(tone, r[4], .35)), (1, tone), (2, tone), (3, r[0])):
                 im.putpixel((x, row * 4 + y), c)
-        im.putpixel(((row * 7 + 3) % 16, row * 4 + 1), r[0])
+        if nails:
+            im.putpixel(((row * 7 + 3) % 16, row * 4 + 1), r[0])
     return im
 
 
@@ -168,7 +169,8 @@ def _bead():
 
 
 def tiles():
-    out = {"rig_nv_deck": _deck(), "rig_nv_inside": _inside(), "rig_nv_bead": _bead()}
+    out = {"rig_nv_deck": _deck(), "rig_nv_deck_long": _deck(nails=False),
+           "rig_nv_inside": _inside(), "rig_nv_bead": _bead()}
     for n, (paint, r) in enumerate(PAINT.items()):
         for kind, draw in (("riv", riveted), ("weld", welded)):
             for half, butt in (("a", True), ("b", False)):

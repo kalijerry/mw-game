@@ -1,14 +1,17 @@
-"""The ironclad look sample put together as one model each: the whole ship and the four test walls.
+"""The ironclad look sample put together as one model each: the whole ship (grouped by part) and the four
+test walls.
 
 A block is added under the hull's `WL` and on the north side, so that nothing lies below or before the
 model's corner. Smoke is left out: it is only there for pictures. Samples only (no `BLOCKS`)."""
 import math
 
 from gen_bodies_extent import extent
+from pack_naval_lean import join, trim
 from pack_rig_kit import group, rig
 from pack_rigs_naval import RIGS as GUNS
 from pack_rigs_naval_deck import RIGS as GEAR
 from pack_rigs_naval_hull import RIGS as HULLS
+from pack_rigs_naval_hull import sections
 from pack_rigs_naval_wall import RIGS as WALLS
 
 DECK = 8  # the deck, in blocks over the keel
@@ -62,22 +65,54 @@ def moved(solid, turns, size, at):
     return out
 
 
-def together(places):
-    """The parts as one rig, moved by whole blocks so that nothing lies before its corner."""
-    solids, made = [], {}
-    for name, x, y, z, turns in places:
-        part = made.get(name) or made.setdefault(name, PARTS[name]())
-        solids += [moved(s, turns, part["size"], (x, y, z)) for g in part["groups"] if not g.get("ops") for s in g["solids"]]
-    spans = [extent(s) for s in solids]
+def solids_of(name, x, y, z, turns, made):
+    part = made.get(name) or made.setdefault(name, PARTS[name]())
+    return [moved(s, turns, part["size"], (x, y, z)) for g in part["groups"] if not g.get("ops") for s in g["solids"]]
+
+
+def fit(groups):
+    """Still (name, solids) groups as one rig, moved by whole blocks so that nothing lies before its corner."""
+    spans = [extent(s) for _, solids in groups for s in solids]
     low = [min(0, math.floor((min(lo[k] for lo, _ in spans) + 1) / 16)) for k in range(3)]
     size = [math.ceil((max(hi[k] for _, hi in spans) - 1) / 16) - low[k] for k in range(3)]
-    if any(low):
-        solids = [moved(s, 0, (0, 0, 0), [-v for v in low]) for s in solids]
-    return rig(size, group(solids))
+    out = []
+    for name, solids in groups:
+        if any(low):
+            solids = [{**s, **moved(s, 0, (0, 0, 0), [-v for v in low])} for s in solids]
+        out.append(group(solids) | ({"name": name} if name else {}))
+    return rig(size, *out)
+
+
+def together(places):
+    made = {}
+    return fit([(None, [s for place in places for s in solids_of(*place, made)])])
+
+
+def label(name, x, z):
+    """Where a placed part goes in the outliner. The bow is east, so north is the port side."""
+    board = "左舷" if z < 8 else "右舷"
+    if name.startswith("naval_turret"):
+        return "主炮/" + ("前主炮塔" if x > 40 else "后主炮塔")
+    if name.startswith("naval_secondary"):
+        return f"副炮/{board}{'后中前'[(34, 59, 70).index(x)]}"
+    if name.startswith("naval_funnel"):
+        return "烟囱/" + ("前烟囱" if x > 45 else "后烟囱")
+    fixed = {"naval_conning": "上层建筑/指挥塔舰桥和桅杆", "naval_windlass": "锚机和锚/锚机", "naval_anchor": "锚机和锚/锚"}
+    return fixed.get(name) or f"舢板/{board}"
+
+
+def planks(solids):
+    """Long runs of deck take the planks without nails, which the editor can stretch without smearing."""
+    long = lambda s: s["tex"].get("all") == "rig_nv_deck" and s["box"][3] - s["box"][0] > 16
+    return [{**s, "tex": {"all": "rig_nv_deck_long"}} if "box" in s and long(s) else s for s in solids]
 
 
 def ship(hurt=False):
-    return together(layout(hurt))
+    """The whole ship, its pieces grouped by part and thinned where nothing shows."""
+    groups, made = [(name, planks(join(solids))) for name, solids in sections(hurt)], {}
+    for place in layout(hurt)[1:]:
+        groups.append((label(place[0], place[1], place[3]), solids_of(*place, made)))
+    return fit(trim(groups))
 
 
 def alone(*names):
