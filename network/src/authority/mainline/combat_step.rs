@@ -38,6 +38,7 @@ pub(super) fn ensure_void_arrival(
     if !st.dims.is_mounted(target) {
         bail!("void_sanctum dimension not mounted");
     }
+    ai::recall(st, target)?;
     let spawn = !next_ledger.warden_defeated && !next_ledger.warden_spawned;
     st.in_dim(target, |st| {
         for c in void_sanctum_crystal_positions(VOID_ARENA_CENTER)
