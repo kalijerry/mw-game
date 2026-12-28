@@ -267,10 +267,15 @@ fn whole_machine_goods_and_key_late_lines_are_registered() {
     let (items, _) = mw_content::default_items().unwrap();
     let (orbital, goods): (Vec<_>, Vec<_>) =
         mw_content::whole_machines::goods_keys().partition(|k| k.starts_with("orb_"));
-    // 四组舱段各 4 件、两组补给各 3 件、三组实验各 4 件、两件标定成品。
-    assert_eq!(orbital.len(), 4 * 4 + 2 * 3 + 3 * 4 + 2);
-
-    // 加厂房只会增多，这里守住下限和不重名，不写死总数。
+    // 轨道料和厂内料一样只会增多，这里守住下限和不重名，不写死总数。
+    // 下限：四组舱段各 4 件、两组补给各 3 件、三组实验各 4 件、两件标定成品。
+    assert!(
+        orbital.len() >= 4 * 4 + 2 * 3 + 3 * 4 + 2,
+        "轨道料变少了：{}",
+        orbital.len()
+    );
+    let unique: std::collections::BTreeSet<_> = orbital.iter().collect();
+    assert_eq!(unique.len(), orbital.len(), "轨道料重名");
     assert!(
         goods.len() >= 172,
         "whole_machines 成品变少了：{}",
