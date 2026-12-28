@@ -94,7 +94,7 @@ fn still(view: &DistillView) -> SitePage {
     } else if view.powered {
         "running"
     } else {
-        "stalled"
+        "no_power"
     };
     let mut rows: Rows = vec![
         ("still".into(), SiteValue::Key(state.into())),
@@ -110,19 +110,13 @@ fn still(view: &DistillView) -> SitePage {
             SiteValue::Text(left.div_ceil(1000).to_string()),
         ));
     }
-    let power = if view.powered {
-        act("power_off", DISTILL_ID, "power", "0")
-    } else {
-        act("power_on", DISTILL_ID, "power", "1")
-    };
     SitePage {
         kind: "distill".into(),
         rows,
         actions: vec![
             put("herb_bundle", 2),
-            act("water_100", DISTILL_ID, "water", "100"),
+            put("bucket_water", 1),
             act("start", DISTILL_ID, "start", ""),
-            power,
         ],
     }
 }

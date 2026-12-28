@@ -12,3 +12,7 @@ __pycache__/
 *.pyc
 web/seed-preview.wasm
 web/rehearsal.wasm
+
+# 建模软件的临时文件和另存工程不是原件。
+art/**/*.blend
+art/**/*.blend[0-9]
