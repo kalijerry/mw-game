@@ -1,0 +1,3 @@
+ui.machine.recipe_pick = 先选配方
+ui.machine.recipe_pick_tip = 选好做什么才开工，选一次就记住
+play.factory.block.pick_recipe = 先选配方：点“先选配方”按钮，选好才开工
