@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"fluid_pipe_t4_cube_m","resolution":{"width":32,"height":32},"elements":[{"uuid":"b1a634ce-b999-5875-a37b-4945cbab289c","name":"fluid_pipe_t4_cube_m","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["b1a634ce-b999-5875-a37b-4945cbab289c"],"groups":[],"textures":[{"uuid":"57150d7b-e67b-5e8c-895e-db4123dcd62f","id":"0","name":"fluid_pipe_t4_cube_m.png","width":32,"height":32,"uv_width":32,"uv_height":32,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAdUlEQVR4nO2W2wmAMAxFb8QhOoxjO0KH6RbxVzSmSmmCcM9fH9DTS0oju0IRSBW083iJPNyCAut1okqsQHoCFLjVgEHrb3Ep3uIvEgAAbOrf5Ineq0pPgAIUoAAFKECBN79hAeb1iukJUMCqgdEe8BPpCVDgALDWCksmAAnPAAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "fluid_pipe_t4_cube_m",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "b1a634ce-b999-5875-a37b-4945cbab289c",
+			"name": "fluid_pipe_t4_cube_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"b1a634ce-b999-5875-a37b-4945cbab289c"
+	],
+	"textures": [
+		{
+			"uuid": "57150d7b-e67b-5e8c-895e-db4123dcd62f",
+			"name": "fluid_pipe_t4_cube_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACDElEQVR4nO2Xz27TQBDGf7N2nKqUFgnxR1xQJQSiKoJTLz3BQ/AMvBsPgThw5IAo/8oBcUNClAKlih3bgz5nHVEuTeREOeCRJtqZ/Wbny+zubGJP4JQVSlhl8p5AX4G+ApJ03mvjwDpwGcKmk8j306i+Qa2GYsskMAS2nfQKBAVazHfNsW3gK9SfjDJfBoE14K6TqQgvoTgxapsURB+24YQ7MNhxsndGMVokgQFwy8mOoX5r5A+dZBdsLVZAyQ6AZ8ZoxxkK+8EoxotoxQ7ccNIS/I2RP3aSfaPeApXDpBrLpzlhhFWML4JABmxC+AjjR05y26gdQlSL2tiaE0ZYxWSLILAVD1xu1LvWFERlbxNPtfULI2waYzsTuOok62AJuA5iTNgw+YvA1BZGWMUotjMBybmrdIgJ5wGOjUrXTd9Op13jab0n4zO2MMJqrNjOBL4z2c9LTjjwJk9TbftHW78wwqYxtjOBU0Bt9gEMnhvVoROMpgk1jShqY2tOGGHb1tyZgAGHRhnA9pzhU6N64YQfQAEu1Vg+zQkjrGJmeRds1h+lF4H7TjYCfw3j30at0665CuyCE+7BQN3xlVH8mmVR5iAg0RW76aQbEMqJ3bZi156fQP3ZKGd9ByRzvYZa+L1R6lUUievxnn8xKiXPl/0cExMUwBHUR3b2lM+bXNL/LwisWEJPgP99C/4AisrOx84nAeAAAAAASUVORK5CYII=",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "无头建模助手"
+}
