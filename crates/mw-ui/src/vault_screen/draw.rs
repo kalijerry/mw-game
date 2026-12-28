@@ -1,6 +1,6 @@
 //! 合成终端窗口的绘制：精密冷钢外壳、真实液色流体格、阈值盘占用条、图标侧栏与悬停提示。
 
-use mw_items::{ItemId, ItemRegistry, PlayerInv};
+use mw_items::{ItemRegistry, PlayerInv};
 
 use super::*;
 use crate::draw::{Align, Color, DrawList, FontStyle, IconKind};
@@ -9,8 +9,9 @@ use crate::metal::{
     threshold_color, well,
 };
 use crate::recipe_window::fluid_color;
+use crate::tips::stack_lines;
 use crate::tokens::FONT_MICRO;
-use crate::widgets::{text_field, tooltip_lines};
+use crate::widgets::{durability_bar, text_field, tooltip_lines};
 
 impl VaultScreen {
     /// 设置流体条目编号到稳定流体标识的映射，供格子复用 `recipe_window::fluid_color`。
@@ -72,6 +73,10 @@ impl VaultScreen {
             if let Some(row) = self.row_at(i) {
                 self.draw_row(out, items, r, row);
             }
+        }
+        // 不用翻页时滑条不画，留一条空槽，右边不至于空着一块。
+        if self.total_rows() <= self.lines {
+            well(out, self.track(), false);
         }
         scrollbar(out, self.track(), self.first, self.total_rows(), self.lines);
         self.draw_disks(out);
@@ -175,9 +180,10 @@ impl VaultScreen {
     fn draw_row(&self, out: &mut DrawList, items: &ItemRegistry, r: Rect, row: &VaultRow) {
         let tokens = out.look.tokens();
         let icon = r.inset(4.0);
-        if !row.fluid && (row.key as usize) < items.len() {
-            let id = ItemId(row.key);
-            out.item(icon, id, Color::rgb(items.get(id).color));
+        let stack = (!row.fluid).then(|| items.resource_stack(row.key));
+        let stack = stack.flatten();
+        if let Some(s) = stack {
+            out.item(icon, s.item, Color::rgb(items.get(s.item).color));
         } else {
             // 流体复用 recipe_window::fluid_color 同源色表，带顶部液面高光线。
             let liq = icon.inset(2.0);
@@ -194,10 +200,14 @@ impl VaultScreen {
             (_, 0) if row.craftable => crate::i18n::tr("ui.vault.make"),
             (true, n) if n < BUCKET_ML => format!("{n}mL"),
             (true, n) => format!("{}B", short_count(n / BUCKET_ML)),
+            // 单件的工具和装备不写“1”，底边留给耐久条。
+            (false, 1) if stack.is_some_and(|s| items.max_stack(s.item) == 1) => String::new(),
             (false, n) => short_count(n),
         };
-        let plate_r = Rect::new(r.x + 2.0, r.bottom() - 12.5, (r.w - 4.0).max(0.0), 10.5);
-        out.fill(plate_r, tokens.surface_recessed.with_alpha(175));
+        if !label.is_empty() {
+            let plate_r = Rect::new(r.x + 2.0, r.bottom() - 12.5, (r.w - 4.0).max(0.0), 10.5);
+            out.fill(plate_r, tokens.surface_recessed.with_alpha(175));
+        }
         out.styled_text(
             r.right() - 2.5,
             r.bottom() - 12.0,
@@ -212,6 +222,9 @@ impl VaultScreen {
             let badge = Rect::new(r.x + 2.0, r.y + 2.0, 5.0, 5.0);
             out.fill_rounded(badge, slot_radius(out.look), tokens.func_vault.fg);
             out.frame_rounded(badge, slot_radius(out.look), tokens.border_default, 0.5);
+        }
+        if let Some(s) = stack {
+            durability_bar(out, items, r, s);
         }
     }
 
@@ -251,7 +264,13 @@ impl VaultScreen {
         };
         let hints: Vec<_> = hints.iter().map(|key| crate::i18n::tr(key)).collect();
         let order = crate::i18n::tr("ui.vault.tip.order");
-        let mut lines = vec![row.name.as_str(), &stored];
+        // 带数据的物品把耐久、部件这些一并写出来。
+        let detail = match items.resource_stack(row.key) {
+            Some(s) if !row.fluid && s.data.is_some() => stack_lines(items, s),
+            _ => vec![row.name.clone()],
+        };
+        let mut lines: Vec<&str> = detail.iter().map(String::as_str).collect();
+        lines.push(&stored);
         lines.extend(hints.iter().map(String::as_str));
         if row.craftable {
             lines.push(&order);

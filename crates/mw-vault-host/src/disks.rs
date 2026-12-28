@@ -3,7 +3,7 @@
 //! 盘的内容放在物品附加数据的 [`DISK_ENTRY`] 键下，没有这一键的盘是全新的空盘。
 
 use crate::VaultNet;
-use mw_items::{ItemId, ItemRegistry, ItemStack};
+use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_vault::disk_for;
 use mw_save::{Reader, StateStore, Writer};
 use mw_vault::media::{disk_limits, Medium, Store, MAX_DISK_TIER};
@@ -23,7 +23,7 @@ pub(crate) enum Pending {
 pub const DISK_ENTRY: &str = "vault.disk";
 
 fn name_of(items: &ItemRegistry) -> impl Fn(Key) -> Option<String> + '_ {
-    move |k| ((k as usize) < items.len()).then(|| items.get(ItemId(k)).key.clone())
+    move |k| items.resource_name(k)
 }
 
 /// 盘对应的物品标识，按介质和上限推出级别。
@@ -48,7 +48,7 @@ pub fn stack_disk(items: &ItemRegistry, stack: ItemStack) -> Option<Store> {
     let Some(bytes) = items.entry(stack, DISK_ENTRY) else {
         return Some(fresh);
     };
-    let key_of = |n: &str| items.id(n).map(|i| i.0);
+    let key_of = |n: &str| items.resource_id(n);
     match decode_disk(&bytes, &key_of) {
         Ok((disk, dropped)) => {
             if dropped > 0 {
@@ -182,7 +182,7 @@ impl VaultNet {
         }
         let mut loaded = Vec::new();
         for _ in 0..r.u32()? {
-            let (d, missing) = decode_disk(r.bytes()?, &|n| items.id(n).map(|i| i.0))?;
+            let (d, missing) = decode_disk(r.bytes()?, &|n| items.resource_id(n))?;
             if missing != 0 || item_key(&d).and_then(|key| items.id(&key)).is_none() {
                 return Err("退盘含未登记内容".into());
             }

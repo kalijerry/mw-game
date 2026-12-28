@@ -13,6 +13,7 @@ mod converters;
 mod diode;
 mod drive;
 mod extra;
+mod feed;
 pub(crate) mod health;
 mod local;
 mod marks;
@@ -44,6 +45,7 @@ pub struct Network {
 pub use bus::{BusBlock, BusRun, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY};
 pub use bus_rules::REMOTE_UPKEEP;
 pub use converters::{ConverterBlock, Cooling};
+pub use feed::Feed;
 pub use health::GridHealth;
 
 #[derive(Default)]

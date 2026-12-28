@@ -12,7 +12,6 @@ use crate::{menu::Menu, pack_ui::UiScope};
 use crate::{recipe_view::RecipeScreen, route_screen::RouteScreen};
 use crate::{site_screen::SiteScreen, tank_screen::TankScreen};
 use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
-mod bag_key;
 mod screen_event;
 
 /// 界面读取的只读数据。

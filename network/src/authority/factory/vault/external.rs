@@ -65,6 +65,7 @@ impl FactoryHost {
             world: &self.mirror,
             blocks: &v.blocks,
             chests,
+            items: &v.items,
         };
         let boxes = v.net.external_boxes(at, &mut world);
         let stock = mw_vault_host::box_stock(&mut world, &boxes, &v.items);
@@ -81,7 +82,7 @@ impl FactoryHost {
     ) -> Option<u32> {
         let v = self.vault.as_mut()?;
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
-        let key = v.items.id(item)?.0;
+        let key = v.items.resource_id(item)?;
         let share = if taking {
             v.net.disk_total(at, key).min(u64::from(qty))
         } else {

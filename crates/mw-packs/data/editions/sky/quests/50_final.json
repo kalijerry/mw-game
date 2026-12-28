@@ -59,8 +59,8 @@
         "en": "Deep crystal"
       },
       "desc": {
-        "zh": "圣所之门的四角要深层晶体，从筛网里出。",
-        "en": "The gate corners take deep crystal, sifted out of the sieve."
+        "zh": "电动筛分机里放 16 砾石加 1 块电路，产物里会出深层晶体。",
+        "en": "Load the powered sieve with 16 gravel and 1 circuit; deep crystal is among the finds."
       },
       "pos": [
         0,
@@ -92,8 +92,8 @@
         "en": "Gate chips"
       },
       "desc": {
-        "zh": "门的四边要二代芯片，让产线和库网替你做。",
-        "en": "The gate edges take second-generation chips. Let your line and storage network make them."
+        "zh": "硅晶锭用二级合金炉烧（4 沙加 1 煤）。组装机里 1 硅晶锭、2 电路、1 铜板出二代芯片，可以写成工艺卡让库网做。",
+        "en": "Make silicon boules in a tier two alloyer (4 sand, 1 coal). The assembler turns 1 boule, 2 circuits and 1 copper plate into a chip; a card lets the vault do it."
       },
       "pos": [
         0,

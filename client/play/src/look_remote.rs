@@ -67,6 +67,9 @@ pub(crate) enum Content {
     Line(mw_factory_host::LineCard),
     Quarry(mw_factory_host::QuarryCard),
     Probe(mw_factory_host::ProbeCard),
+    /// 库网方块的接网状况。
+    #[cfg(feature = "vault")]
+    Vault(Vec<String>),
     Cooling(mw_factory_host::CoolingCard),
     Grid(mw_factory_host::GridCard),
     Switch(mw_factory_host::SwitchCard),
@@ -91,6 +94,7 @@ impl VoxelGame {
             || self.site_here(block)
             || self.tank_here(pos)
             || self.farm_here(block)
+            || self.vault_part(block)
             || self.fluid_pipe_here(block)
             // 采石机也不能右键，深部缺设备时要在准星上说明。
             || self.registry().def(block).is_some_and(|d| {
@@ -141,6 +145,10 @@ impl VoxelGame {
         let readout = split.as_ref().and_then(|(lines, _)| readout_of(pos, lines));
         let inner = data.map(|d| split.map_or(d, |(_, inner)| inner));
         let content = inner.and_then(|d| {
+            #[cfg(feature = "vault")]
+            if let Some(lines) = mw_vault_host::decode_status(d) {
+                return Some(Content::Vault(lines));
+            }
             if TankWindow::is_tank(d) {
                 return TankWindow::decode(d).ok().map(Content::Tank);
             }
@@ -187,6 +195,30 @@ impl VoxelGame {
 
 #[cfg(feature = "factory")]
 impl VoxelGame {
+    /// 这种方块是不是库网的一部分（线缆、控制核或设备）。
+    fn vault_part(&self, block: BlockId) -> bool {
+        #[cfg(feature = "vault")]
+        {
+            let def = self.registry.def(block);
+            def.is_some_and(|d| mw_vault_host::role_of(&d.name).is_some())
+        }
+        #[cfg(not(feature = "vault"))]
+        {
+            let _ = block;
+            false
+        }
+    }
+
+    /// 服务端回的库网接网状况，一句一行。
+    #[cfg(feature = "vault")]
+    pub(crate) fn vault_look_lines(&self, pos: BlockPos) -> Vec<crate::look_extra::LookLine> {
+        let Some(Content::Vault(lines)) = self.looked_content(pos) else {
+            return Vec::new();
+        };
+        let brief = |l: &String| crate::look_extra::LookLine::brief(l.clone());
+        lines.iter().map(brief).collect()
+    }
+
     /// 这种方块是不是要向服务端问农田读数的耕地或作物。
     fn farm_here(&self, block: BlockId) -> bool {
         #[cfg(feature = "farm")]
@@ -220,5 +252,9 @@ impl VoxelGame {
 /// 右键这类方块要当作“使用”，不能当成开窗。
 #[cfg(feature = "factory")]
 pub fn is_look_only(data: &[u8]) -> bool {
+    #[cfg(feature = "vault")]
+    if mw_vault_host::decode_status(data).is_some() {
+        return true;
+    }
     mw_factory_host::StorageCard::is_storage(data) || mw_factory_host::SwitchCard::is_switch(data)
 }

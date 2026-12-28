@@ -4,7 +4,7 @@
 //! 成品预览后用 [`VaultScreen::set_preview`] 换上；点成品交出 [`UiAction::VaultCraft`]，
 //! 由外壳从网络取料。
 
-use mw_items::{ItemId, ItemRegistry};
+use mw_items::{is_variant, ItemId, ItemRegistry};
 
 use super::*;
 use crate::draw::{Align, Color, DrawList, FontStyle, IconKind};
@@ -20,10 +20,16 @@ impl VaultScreen {
         self.rect.y + 58.0 + self.lines as f32 * PITCH - 2.0 + 8.0
     }
 
+    /// 合成区连同成品格在窗口里居中。
+    fn craft_x(&self) -> f32 {
+        let width = 3.0 * PITCH + 70.0 + CELL + 6.0;
+        (self.rect.x + (self.rect.w - width) / 2.0).floor()
+    }
+
     /// 合成格第 `i` 格（行优先）。
     pub fn craft_cell_rect(&self, i: usize) -> Rect {
         Rect::new(
-            self.rect.x + PAD + 16.0 + (i % 3) as f32 * PITCH,
+            self.craft_x() + (i % 3) as f32 * PITCH,
             self.area_y() + (i / 3) as f32 * PITCH,
             CELL,
             CELL,
@@ -33,7 +39,7 @@ impl VaultScreen {
     /// 成品格。
     pub fn result_rect(&self) -> Rect {
         Rect::new(
-            self.rect.x + PAD + 16.0 + 3.0 * PITCH + 70.0,
+            self.craft_x() + 3.0 * PITCH + 70.0,
             self.area_y() + PITCH,
             CELL + 6.0,
             CELL + 6.0,
@@ -62,7 +68,9 @@ impl VaultScreen {
     pub(super) fn pick_ghost(&mut self) {
         let (x, y) = self.pointer;
         if let Some(i) = (0..COLS * self.lines).find(|&i| self.cell_rect(i).contains(x, y)) {
-            if let Some(row) = self.row_at(i).filter(|r| !r.fluid) {
+            // 合成只认新物品：带数据的那几行选不进合成区。
+            let plain = |r: &&VaultRow| !r.fluid && !is_variant(r.key);
+            if let Some(row) = self.row_at(i).filter(plain) {
                 self.ghost = Some(row.key);
             }
         }

@@ -11,7 +11,6 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 mod cabinet;
 mod wire;
 
-const MAX_NAME: usize = 64;
 /// 一份供料终端内容最多带的组数。
 const MAX_GROUPS: usize = 256;
 /// 一组或一张卡最多带的条目数。
@@ -70,6 +69,15 @@ pub enum RemotePage {
     },
     /// 供料终端。
     Providers(Vec<RemoteProvider>),
+    /// 装配台或供料口自己的放卡窗口。
+    Provider {
+        /// 这一台的卡位。
+        group: RemoteProvider,
+        /// 接没接上网、挨着什么。
+        status: Vec<String>,
+    },
+    /// 只有一段说明：没接上网的终端，或只需要告诉玩家现状的接口。
+    Notice(Vec<String>),
     /// 机柜。
     Cabinet(RemoteCabinet),
     /// 单品巨库控制器。
@@ -105,7 +113,7 @@ pub enum RemotePage {
 
 fn text(r: &mut Reader<'_>) -> Result<String, String> {
     let b = r.bytes()?;
-    if b.len() > MAX_NAME * 2 {
+    if b.len() > mw_items::MAX_RESOURCE_NAME {
         return Err("名称过长".into());
     }
     String::from_utf8(b.to_vec()).map_err(|e| e.to_string())
@@ -155,10 +163,10 @@ impl VaultNet {
         }
         if self.site().bulk_medium(pos) == Some(Medium::Item) {
             let view = self.bulk_view(pos)?;
-            let item = view.locked.filter(|&k| (k as usize) < items.len());
+            let item = view.locked.and_then(|k| items.resource_name(k));
             return Some(RemotePage::Bulk {
                 layers: view.layers,
-                item: item.map_or_else(String::new, |k| items.get(ItemId(k)).key.clone()),
+                item: item.unwrap_or_default(),
                 used: view.used,
                 cap: view.capacity,
                 void_overflow: view.void_overflow,
@@ -191,8 +199,19 @@ impl VaultNet {
             }));
         }
         let name = &blocks.def(world.block(pos)?)?.name;
-        if !self.site().online(pos) {
-            return None;
+        if self.is_provider(pos) {
+            let group = self.remote_provider(pos, items, world, blocks)?;
+            let status = self.status_lines(pos, items, world, blocks)?;
+            return Some(RemotePage::Provider { group, status });
+        }
+        let port = matches!(
+            name.as_str(),
+            "base:vault_port_in" | "base:vault_port_ext" | "base:vault_port_ext_fluid"
+        );
+        if port || (self.site().role_at(pos).is_some() && !self.site().online(pos)) {
+            return self
+                .status_lines(pos, items, world, blocks)
+                .map(RemotePage::Notice);
         }
         match name.as_str() {
             "base:vault_term_card" => {
@@ -215,29 +234,46 @@ impl VaultNet {
         world: &dyn BlockAccess,
         blocks: &dyn BlockRegistry,
     ) -> Vec<RemoteProvider> {
-        let named = |list: Vec<(u32, u64)>| -> Named {
-            list.into_iter()
-                .filter(|(k, _)| (*k as usize) < items.len())
-                .map(|(k, n)| (items.get(ItemId(k)).key.clone(), n))
-                .collect()
-        };
         self.providers_view(pos, items, world, blocks, &|block| block.to_owned())
             .into_iter()
-            .map(|p| RemoteProvider {
-                pos: [p.pos.x, p.pos.y, p.pos.z],
-                block: p.name,
-                cards: p
-                    .cards
-                    .into_iter()
-                    .map(|c| {
-                        c.map(|c| RemoteCard {
-                            inputs: named(c.inputs),
-                            outputs: named(c.outputs),
-                        })
-                    })
-                    .collect(),
-            })
+            .map(|p| remote_group(items, p))
             .collect()
+    }
+
+    fn remote_provider(
+        &mut self,
+        pos: BlockPos,
+        items: &ItemRegistry,
+        world: &dyn BlockAccess,
+        blocks: &dyn BlockRegistry,
+    ) -> Option<RemoteProvider> {
+        // 自己的窗口用本身的名字，挨着什么写在状态行里。
+        let own = blocks.def(world.block(pos)?)?.name.clone();
+        let view = self.provider_view(pos, items, world, blocks, &|_| own.clone())?;
+        Some(remote_group(items, view))
+    }
+}
+
+fn remote_group(items: &ItemRegistry, p: crate::ProviderView) -> RemoteProvider {
+    let named = |list: Vec<(u32, u64)>| -> Named {
+        list.into_iter()
+            .filter(|(k, _)| (*k as usize) < items.len())
+            .map(|(k, n)| (items.get(ItemId(k)).key.clone(), n))
+            .collect()
+    };
+    RemoteProvider {
+        pos: [p.pos.x, p.pos.y, p.pos.z],
+        block: p.name,
+        cards: p
+            .cards
+            .into_iter()
+            .map(|c| {
+                c.map(|c| RemoteCard {
+                    inputs: named(c.inputs),
+                    outputs: named(c.outputs),
+                })
+            })
+            .collect(),
     }
 }
 

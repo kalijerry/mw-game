@@ -116,25 +116,6 @@ impl super::RigStands {
             (color != 0).then_some((at, color))
         })
     }
-
-    /// 停工机器的机身顶面中点和原因。
-    pub(crate) fn stalled(&self) -> impl Iterator<Item = ([f64; 3], Motion)> + '_ {
-        let spots = self.chunks.values().flat_map(|c| c.iter());
-        spots.filter_map(|(pos, spot)| {
-            let why = self.told.motion(*pos);
-            if matches!(why, Motion::Idle | Motion::Run) {
-                return None;
-            }
-            let corner = pos.offset(spot.kind.corner);
-            let [w, d] = spot.kind.span.map(f64::from);
-            let top = [
-                corner.x as f64 + w / 2.,
-                corner.y as f64 + f64::from(spot.kind.high),
-                corner.z as f64 + d / 2.,
-            ];
-            Some((top, why))
-        })
-    }
 }
 
 #[cfg(test)]

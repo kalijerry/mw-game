@@ -88,7 +88,13 @@ impl Bot {
         let faces = crate::sense::SIDES
             .into_iter()
             .map(|d| c + Vec3::new(d[0] as f32, d[1] as f32, d[2] as f32) * 0.46);
-        std::iter::once(c).chain(faces).find(|p| {
+        // 机器按造型点选，格子中心可能是空的，再逐个试它的盒子中心。
+        let corner = c - Vec3::splat(0.5);
+        let boxes = self.game.outline_groups([at.x, at.y, at.z]).concat();
+        let parts = boxes
+            .into_iter()
+            .map(move |(lo, hi)| corner + (Vec3::from(lo) + Vec3::from(hi)) / 2.0);
+        std::iter::once(c).chain(faces).chain(parts).find(|p| {
             let far = p.distance(eye);
             let dir = (*p - eye).normalize_or_zero();
             far < REACH + 0.3

@@ -237,3 +237,22 @@ fn furnace_window_maps_every_slot_including_the_output_without_rebuilding_stacks
     assert_eq!(f.fuel, old.fuel);
     assert_eq!(f.output, None);
 }
+
+#[test]
+fn the_input_takes_coal_only_in_editions_whose_recipes_use_it() {
+    use mw_play::Edition;
+    for edition in Edition::ALL {
+        let (items, recipes) = mw_play::edition_items(edition).unwrap();
+        let mut f = Furnace::new();
+        let adapter = FurnaceAdapter::new(&mut f, (&items, &recipes), "test");
+        for key in ["coal", "charcoal"] {
+            let item = items.id(key).unwrap();
+            assert_eq!(
+                adapter.accepts(0, item),
+                edition != Edition::Full,
+                "{edition:?} {key}"
+            );
+            assert!(adapter.accepts(FURNACE_FUEL_SLOT, item));
+        }
+    }
+}

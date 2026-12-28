@@ -34,7 +34,7 @@ impl crate::VaultNet {
         qty: u32,
         items: &mw_items::ItemRegistry,
     ) -> bool {
-        let Some(key) = items.id(item).map(|i| i.0) else {
+        let Some(key) = items.resource_id(item) else {
             return false;
         };
         let n = u64::from(qty);

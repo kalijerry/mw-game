@@ -5,10 +5,12 @@ mod disk;
 mod dispatch;
 mod order;
 mod pages;
+mod predict;
+mod provider;
 
 use super::{filter, rows};
 use crate::voxel_ui::VoxelUi;
-use mw_items::{ItemId, ItemStack};
+use mw_items::ItemStack;
 use mw_net::{PlanAsk, TerminalView, VaultOp, MAX_MOVE_QTY, VAULT_CURSOR};
 use mw_play::{VaultFilter, VoxelGame};
 use mw_ui::{Screen, UiAction};
@@ -26,6 +28,8 @@ pub(crate) struct OnlineTerminal {
     asked: bool,
     /// 手持盘右键了盘架，等盘架内容到了再插：盘架位置和背包格。
     disk: Option<(BlockPos, u16)>,
+    /// 手持工艺卡右键了装配台或供料口，等卡位内容到了再放：位置和背包格。
+    card: Option<(BlockPos, u16)>,
     /// 正开着的终端：位置、查询条件、最近一次内容。
     open: Option<(BlockPos, VaultFilter, TerminalView)>,
     /// 等着发给服务端的操作。
@@ -80,7 +84,7 @@ impl OnlineTerminal {
 }
 
 impl VoxelUi {
-    /// 排一条存入命令；带附加数据的物品网络不收，服务端也会拒绝。
+    /// 排一条存入命令。附加数据太大、记不下的物品网络不收。
     fn store_online(
         &mut self,
         game: &VoxelGame,
@@ -89,15 +93,21 @@ impl VoxelUi {
         stack: Option<ItemStack>,
         most: u32,
     ) {
-        let Some(stack) = stack.filter(|s| s.data.is_none()) else {
+        let items = game.items();
+        let Some(stack) = stack else {
+            return;
+        };
+        let key = items.resource_key(stack);
+        let Some(item) = key.and_then(|k| items.resource_name(k)) else {
             return;
         };
         let op = VaultOp::Put {
             slot,
-            item: game.items().get(stack.item).key.clone(),
+            item,
             qty: stack.count.min(most).min(MAX_MOVE_QTY),
         };
         self.online_terminal.ops.push((at, op));
+        self.predict_put(game, slot, &stack, stack.count.min(most).min(MAX_MOVE_QTY));
     }
 }
 

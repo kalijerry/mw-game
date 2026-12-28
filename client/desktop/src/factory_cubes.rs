@@ -40,7 +40,6 @@ pub(crate) fn factory_cubes(game: &mut VoxelGame) -> Vec<Cube> {
     cubes.extend(crate::cart_cubes::cart_cubes(&game.carts()));
     cubes.extend(crate::train_cubes::train_cubes(&game.trains()));
     cubes.extend(crate::tag_plates::tag_cubes(&game.tag_plates()));
-    cubes.extend(stall_cubes(game));
     cubes.extend(game.materials().into_iter().map(|(center, color)| Cube {
         center,
         size: [MATERIAL_SIDE; 3],
@@ -49,29 +48,6 @@ pub(crate) fn factory_cubes(game: &mut VoxelGame) -> Vec<Cube> {
     }));
     cubes.extend(crate::bee_cubes::nearby_bees(game));
     cubes
-}
-
-/// 停工机器头顶的图标。
-#[cfg(feature = "factory")]
-fn stall_cubes(game: &VoxelGame) -> Vec<Cube> {
-    use mw_play::stall_marks::Motion;
-    use mw_scene::scene::Sign;
-    let signs: Vec<_> = game
-        .stall_signs()
-        .into_iter()
-        .filter_map(|s| {
-            let sign = match s.why {
-                Motion::Idle | Motion::Run => return None,
-                Motion::Starved => Sign::Starved,
-                Motion::Unpowered => Sign::Unpowered,
-                Motion::Blocked => Sign::Blocked,
-                Motion::WrongPower => Sign::WrongPower,
-                Motion::Halted => Sign::Halted,
-            };
-            Some((s.top, sign))
-        })
-        .collect();
-    mw_scene::scene::stall_cubes(&signs, game.player().body.pos.to_array())
 }
 
 #[cfg(not(feature = "factory"))]

@@ -11,7 +11,7 @@ pub(in super::super) const FEED: [i32; 3] = [1, 0, 2];
 pub(in super::super) const CABINET: [i32; 3] = [2, 0, 2];
 
 impl Rig {
-    fn set_block(&mut self, rel: [i32; 3], block: &str) {
+    pub(in super::super) fn set_block(&mut self, rel: [i32; 3], block: &str) {
         let pos = self.at(rel);
         let id = self.game.registry().lookup(block).expect(block);
         if self.game.block(pos) != Some(id) {
@@ -84,6 +84,11 @@ impl Rig {
             .with_survival(|s| (0..9).find(|&i| s.inv.inv.get(i).is_none()))
             .expect("有空格");
         self.press_slot(slot);
+    }
+
+    /// 服务端走一拍，客户端不插空白帧：按住的键不会松开。
+    pub fn server_tick(&mut self) {
+        self.auth.tick().expect("推进");
     }
 
     /// 准星对着一台设备的正面按右键。
