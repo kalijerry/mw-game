@@ -30,6 +30,8 @@ pub(crate) struct Opts {
     pub(crate) base: bool,
     /// `--edition light` 时开轻量版世界，走轻量版里程碑表。
     pub(crate) light: bool,
+    /// `--edition sky` 时开空岛版世界。
+    pub(crate) sky: bool,
     /// 从 `--save` 目录里的检查点续跑。
     pub(crate) resume: bool,
     /// 成品开局：前面里程碑的东西直接发下来，从这个里程碑做起。
@@ -100,7 +102,8 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
         Some("base") => (false, true),
         Some(other) => return Err(format!("未知 --mode：{other}（支持：factory、base、side）")),
     };
-    let light = match flag_val(args, "--edition")? {
+    let sky = flag_val(args, "--edition")? == Some("sky");
+    let light = match flag_val(args, "--edition")?.filter(|e| *e != "sky") {
         None | Some("full") => false,
         Some("light") => true,
         Some(other) => return Err(format!("未知 --edition：{other}（支持：full、light）")),
@@ -121,6 +124,7 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
         side,
         base,
         light,
+        sky,
         resume,
         from: flag_val(args, "--from")?.map(str::to_owned),
         rate: parse_speed(args)?,

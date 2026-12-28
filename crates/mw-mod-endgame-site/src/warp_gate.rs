@@ -174,6 +174,7 @@ impl WarpGateSite {
             step: row.state.step(),
             commission: *row.state.commission(),
             buffered: row.buffered,
+            waiting: row.waiting,
             activated_at_ms: row.state.activated_at_ms(),
             blocked: row.state.blocked(row.grid_tier, row.powered),
             grid_tier: row.grid_tier,

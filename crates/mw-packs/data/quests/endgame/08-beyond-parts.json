@@ -398,8 +398,8 @@
         "en": "Tier 7 casing"
       },
       "desc": {
-        "zh": "六档机壳套上钨铂外壳，再用铂液把微粒浸进去。它是七档一切设备的底座。",
-        "en": "A tier 6 casing in a tungsten-platinum shell, infused with particles. Every tier 7 device sits on one."
+        "zh": "六档机壳套上钨铂外壳，在星铂熔接炉里用铂液把微粒浸进去。它是七档一切设备的底座。",
+        "en": "A tier 6 casing in a tungsten-platinum shell, infused with particles in the star-platinum fuser. Every tier 7 device sits on one."
       },
       "pos": [
         8,
@@ -432,8 +432,8 @@
         "en": "Tier 7 control board"
       },
       "desc": {
-        "zh": "陶瓷基板上用铂线键合，一块板要八根线。跃迁门控制段也要它。",
-        "en": "Platinum wires bonded onto ceramic, eight to a board. The gate's control segment needs these too."
+        "zh": "在星铂熔接炉里往陶瓷基板上键合铂线，一块板要八根线。跃迁门控制段也要它。",
+        "en": "The star-platinum fuser bonds platinum wires onto ceramic, eight to a board. The gate's control segment needs these too."
       },
       "pos": [
         4,
@@ -471,8 +471,8 @@
         "en": "Tier 7 drive"
       },
       "desc": {
-        "zh": "换上磨好的转子再渗铂。跃迁门能源段和解析炉都要。",
-        "en": "Fitted with the ground rotor, then infiltrated with platinum. For the power segment and the resolver."
+        "zh": "换上磨好的转子，进星铂熔接炉渗铂。跃迁门能源段和解析炉都要。",
+        "en": "Fitted with the ground rotor, then infiltrated with platinum in the star-platinum fuser. For the power segment and the resolver."
       },
       "pos": [
         4,
@@ -528,8 +528,8 @@
         "en": "Tier 7 component line"
       },
       "desc": {
-        "zh": "一批四件还省料。熔星炉之后的用量靠手动装配顶不住。",
-        "en": "Four per batch and cheaper. Hand assembly cannot feed what comes next."
+        "zh": "一批四件还省料。七档执行件只在这条线上做，控制器装配要超越图纸。",
+        "en": "Tier 7 actuators are built only on this line. The controller takes the beyond-era plan."
       },
       "pos": [
         10,

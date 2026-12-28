@@ -1,4 +1,4 @@
-//! 探矿钻的准星行：探到多深、有哪些金属矿、有没有矿根。
+//! 探矿钻的准星行：探到多深、有哪些矿石、矿根是哪种矿。
 
 use crate::look_extra::LookLine;
 use mw_factory_host::ProbeCard;
@@ -23,10 +23,17 @@ pub(crate) fn probe_lines(p: &ProbeCard, items: &ItemRegistry) -> Vec<LookLine> 
     } else {
         line("play.probe.ores", &[("list", &list.join(" · "))])
     });
-    rows.push(if p.root == 0 {
-        line("play.probe.no_root", &[])
-    } else {
-        line("play.probe.root", &[("layer", &p.root.to_string())])
+    let layer = p.root.to_string();
+    rows.extend(match (p.root, p.root_ore.as_str()) {
+        // 一点矿都没有时上一行已经说了。
+        (0, _) if p.ores.is_empty() => None,
+        (0, _) => Some(line("play.probe.no_root", &[])),
+        (_, "") => Some(line("play.probe.root", &[("layer", &layer)])),
+        (_, key) => {
+            let ore = crate::look_factory::item_name(items, key);
+            let args = [("layer", layer.as_str()), ("ore", ore.as_str())];
+            Some(line("play.probe.root_of", &args))
+        }
     });
     rows
 }

@@ -4,13 +4,15 @@
 //! 本模块为纯规则：只使用整数毫秒游戏时间，不读取墙钟或线程；与巨构分档提量
 //! （`endgame_scale`）解耦，使单人生存与自动代玩均可可达地完成跃迁门激活并触发通关。
 //!
-//! 扇区件见 [`sector`]，吊装和单独试见 [`ring`]，点火见 [`commission`]，远航见 [`voyage`]。
+//! 扇区件见 [`sector`]，吊装和单独试见 [`ring`]，工地轨道见 [`rail`]，供货节拍见 [`supply`]，点火见 [`commission`]，远航见 [`voyage`]。
 
 pub mod commission;
 mod fittings;
+pub mod rail;
 pub mod ring;
 pub mod sector;
 mod side;
+pub mod supply;
 pub mod voyage;
 use commission::Commission;
 pub use commission::WarpStep;
@@ -29,6 +31,8 @@ pub struct Aids {
     pub chillers: u8,
     /// 门顶有没有蓄能组（快充）。
     pub surge: bool,
+    /// 门外一圈工地轨道是不是连通的。
+    pub rail: bool,
 }
 
 /// 激活一次跃迁门所需的星核燃料份数（单人生存与代玩可达）。
@@ -108,7 +112,9 @@ impl WarpGateState {
         if self.activated_at_ms.is_some() {
             return Err(Refusal::Full);
         }
-        self.ring.place(sector, self.aids.cranes)
+        let pos = self.ring.place(sector, self.aids.cranes)?;
+        self.ring.staff(self.aids);
+        Ok(pos)
     }
 
     /// 向核心装入星核燃料（饱和加法防溢出）。
@@ -168,8 +174,7 @@ impl WarpGateState {
                 WarpGateBlocked::OpenRing(self.ring.passed.count_ones() as u8)
             });
         }
-        let aids = self.aids;
-        if let Some((side, testing)) = self.ring.missing_aid(aids.cranes, aids.chillers) {
+        if let Some((side, testing)) = self.ring.missing_aid() {
             return Some(if testing {
                 WarpGateBlocked::NoChiller(side)
             } else {
@@ -195,11 +200,8 @@ impl WarpGateState {
             return VOYAGE_POWER;
         }
         if !self.ring.closed() {
-            let aids = self.aids;
             let each = Side::ALL.into_iter();
-            return each
-                .map(|s| self.ring.side_demand(s, aids.cranes, aids.chillers))
-                .sum();
+            return each.map(|s| self.ring.side_demand(s)).sum();
         }
         self.step().map_or(0, |s| s.power_with(self.aids.surge))
     }
@@ -211,17 +213,10 @@ impl WarpGateState {
         }
         let step = self.step()?;
         if !self.ring.closed() {
-            let (cranes, chillers) = self.fed();
-            return self.ring.next_change_ms(held, buffered, cranes, chillers);
+            return self.ring.next_change_ms(held, buffered, self.starved);
         }
         let duration = step.duration_with(self.aids.surge);
         self.commission.next_change_ms(duration, held, buffered)
-    }
-
-    /// 工装摆着且分到电的方位。没分到电的工位和缺工装一样记断供。
-    fn fed(&self) -> (u8, u8) {
-        let fed = !self.starved;
-        (self.aids.cranes & fed, self.aids.chillers & fed)
     }
 
     /// 从 `from_ms` 起推进至多 `dt_ms` 毫秒，走到换步或退步就停下，返回没走完的毫秒数。
@@ -235,8 +230,8 @@ impl WarpGateState {
         if self.voyage.running {
             self.voyage.pass(used);
         } else if !self.ring.closed() {
-            let (cranes, chillers) = self.fed();
-            let spoiled = self.ring.pass(used, held, buffered, cranes, chillers);
+            let spoiled = self.ring.pass(used, held, buffered, self.starved);
+            self.ring.staff(self.aids);
             for (n, more) in self.rework.iter_mut().zip(spoiled) {
                 *n = n.saturating_add(more);
             }

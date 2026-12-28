@@ -1,1 +1,2 @@
 ui.machine.tank_empty = Empty
+ui.machine.inventory = Inventory

@@ -118,6 +118,32 @@ impl Bot {
         !best
     }
 
+    /// 箱子里现在有几件 `item`。
+    pub(crate) fn stored(&mut self, at: BlockPos, item: &str) -> u32 {
+        let (Ok(id), Some(chest)) = (self.id(item), self.game.chest_at(at)) else {
+            return 0;
+        };
+        let chest = chest.read().unwrap_or_else(|e| e.into_inner());
+        let slots = chest.slots().iter().flatten();
+        slots.filter(|s| s.item == id).map(|s| s.count).sum()
+    }
+
+    /// 记下 `at` 处箱子有多少存货，取的时候走同一条路。它不当杂物箱用。
+    pub(crate) fn note_store(&mut self, at: BlockPos, item: &str, n: u32) {
+        let i = match self.stashes.iter().position(|s| s.at == at) {
+            Some(i) => i,
+            None => {
+                self.stashes.push(Stash {
+                    at,
+                    goods: BTreeMap::new(),
+                    used: SLOTS,
+                });
+                self.stashes.len() - 1
+            }
+        };
+        self.stashes[i].goods.insert(item.to_owned(), n);
+    }
+
     /// 箱子里记得有 `item` 就去取，取多少算多少。
     pub(crate) fn fetch(&mut self, item: &str, n: u32) {
         while self.free(item) < n && !self.stowing {

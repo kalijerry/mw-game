@@ -7,6 +7,7 @@ impl WarpGateState {
     /// 门周围摆着的工装。不进存档，宿主按世界里的方块随时更新。
     pub fn set_aids(&mut self, aids: Aids) {
         self.aids = aids;
+        self.ring.staff(aids);
     }
 
     /// 当前记下的工装。
@@ -22,11 +23,9 @@ impl WarpGateState {
     /// 环上各工位和合环后的点火各要多少电，供宿主分开向电网申请：供不起全部时能开几个开几个。
     pub fn loads(&self, grid_tier: u8) -> Vec<(Option<Side>, u64)> {
         if !self.ring.closed() && !self.voyage.running && grid_tier >= WARP_POWER_TIER {
-            let each = Side::ALL.into_iter().map(|side| {
-                let aids = self.aids;
-                let need = self.ring.side_demand(side, aids.cranes, aids.chillers);
-                (Some(side), need)
-            });
+            let each = Side::ALL
+                .into_iter()
+                .map(|side| (Some(side), self.ring.side_demand(side)));
             let mut loads: Vec<_> = each.filter(|l| l.1 > 0).collect();
             // 电不够时先保走到一半的工位：新开的等着不会退步。
             loads.sort_by_key(|&(side, _)| {

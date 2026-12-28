@@ -93,7 +93,7 @@ def carrier_bonder():
     """A tape feeder runs past a placement head. 4 x 3 x 2."""
     solids = [
         *cabinet(0, 0, 4, 64, 14, 30), box(2, 14, 12, 62, 16, 22, "graphite"),
-        drum("x", (0, 24, 17), 8, (2, 6), "amber", sides=16), drum("x", (0, 24, 17), 8, (58, 62), "gray", sides=16),
+        drum("x", (0, 24, 17), 8, (2, 6), "lamp_amber", sides=16), drum("x", (0, 24, 17), 8, (58, 62), "gray", sides=16),
         box(20, 30, 24, 44, 40, 30, "white"), box(20, 14, 24, 24, 30, 28, "steel"), box(40, 14, 24, 44, 30, 28, "steel"),
     ]
     head = group([box(28, 24, 14, 36, 30, 22, "white"), box(30, 18, 16, 34, 24, 20, "bright")],

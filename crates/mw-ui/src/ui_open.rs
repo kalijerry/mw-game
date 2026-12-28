@@ -165,15 +165,27 @@ impl Ui {
 
     /// 打开只读的储罐页：`rows` 自上而下，`total` 是合计一行。
     pub fn open_tank(&mut self, title: String, rows: Vec<TankRow>, total: String) {
-        self.screen = Screen::Tank(Box::new(TankScreen::new(self.size, title, rows, total)));
+        let mut screen = TankScreen::new(self.size, title, rows, total);
+        if let Screen::Tank(old) = &mut self.screen {
+            screen.keep_bag(old);
+        }
+        self.screen = Screen::Tank(Box::new(screen));
+    }
+
+    /// 在开着的储罐页下方放背包和快捷栏。
+    pub fn set_tank_bag(&mut self, capacity: usize) {
+        if let Screen::Tank(page) = &mut self.screen {
+            page.set_bag(capacity);
+        }
     }
 
     /// 打开站点页：几行状态与一列按钮，按钮回报 `SitePress(序号)`。
     pub fn open_site(&mut self, title: String, rows: Vec<String>, buttons: Vec<String>) {
         let mut screen = crate::site_screen::SiteScreen::new(self.size, title, rows, buttons);
         // 刷新同一页时指针位置不能丢，否则不动鼠标就点不中。
-        if let Screen::Site(old) = &self.screen {
+        if let Screen::Site(old) = &mut self.screen {
             screen.keep_pointer(old);
+            screen.keep_bag(old);
         }
         self.screen = Screen::Site(Box::new(screen));
     }
@@ -203,6 +215,21 @@ impl Ui {
     pub fn set_site_view(&mut self, view: crate::site_screen::SiteView) {
         if let Screen::Site(page) = &mut self.screen {
             page.set_view(view);
+        }
+    }
+
+    /// 在开着的站点页下方放背包和快捷栏。`puts` 是能放进设备的物品与对应按钮序号。
+    pub fn set_site_bag(&mut self, capacity: usize, puts: Vec<(mw_items::ItemId, usize)>) {
+        if let Screen::Site(page) = &mut self.screen {
+            page.set_bag(capacity, puts);
+        }
+    }
+
+    /// 站点页背包格的屏幕矩形，`index` 0 起是快捷栏。
+    pub fn site_bag_rect(&self, index: usize) -> Option<crate::draw::Rect> {
+        match &self.screen {
+            Screen::Site(page) => page.bag_rect(index),
+            _ => None,
         }
     }
 

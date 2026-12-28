@@ -228,10 +228,10 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
         ("casing_t6", "component_line_controller_t6"),
         ("drive_t6", "component_line_controller_t6"),
         ("actuator_t6", "component_line_controller_t6"),
-        ("casing_t7", "foundry_controller_t3"),
-        ("control_board_t7", "foundry_controller_t3"),
+        ("casing_t7", "star_fuser_t7"),
+        ("control_board_t7", "star_fuser_t7"),
         ("drive_t5_prime", "run_in_bench"),
-        ("drive_t7", "foundry_controller_t3"),
+        ("drive_t7", "star_fuser_t7"),
     ] {
         assert!(
             book.fluids()
@@ -267,8 +267,8 @@ fn whole_machine_goods_and_key_late_lines_are_registered() {
     let (items, _) = mw_content::default_items().unwrap();
     let (orbital, goods): (Vec<_>, Vec<_>) =
         mw_content::whole_machines::goods_keys().partition(|k| k.starts_with("orb_"));
-    // 四组舱段各 4 件、两组补给各 3 件、三组实验各 4 件、两件标定成品。
-    assert_eq!(orbital.len(), 4 * 4 + 2 * 3 + 3 * 4 + 2);
+    // 四组舱段各 4 件、两组补给各 3 件、三组实验各 4 件、两件标定成品、一件失重整环梁。
+    assert_eq!(orbital.len(), 4 * 4 + 2 * 3 + 3 * 4 + 2 + 1);
 
     // 加厂房只会增多，这里守住下限和不重名，不写死总数。
     assert!(

@@ -7,6 +7,7 @@
 //! `--mode factory` 走工业八时代里程碑；`--mode base` 走纯底座（零玩法包）四幕主线试玩；`--resume` 配合 `--save` 从检查点续跑。
 
 mod cli;
+mod plan;
 mod tree;
 mod works_run;
 
@@ -21,7 +22,9 @@ use mw_autoplay::goals::GOALS;
 use mw_autoplay::goals_factory::{needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
 use mw_autoplay::goals_light::{LIGHT_GOALS, LIGHT_ORDER_GOAL};
 use mw_autoplay::goals_side::SIDE_GOALS;
+use mw_autoplay::goals_sky::sky_goals;
 use mw_stream::StreamConfig;
+use plan::run_plan;
 use std::path::Path;
 use std::time::Instant;
 use works_run::run_works;
@@ -31,7 +34,7 @@ fn default_target(opts: &Opts) -> &str {
         FACTORY_ENDGAME_GOAL
     } else if opts.base {
         "通关"
-    } else if opts.light {
+    } else if opts.light || opts.sky {
         LIGHT_ORDER_GOAL
     } else {
         "铁粉"
@@ -50,7 +53,9 @@ fn main() -> Result<(), String> {
     }
     if opts.plan.is_some() {
         let item = opts.plan.as_deref().unwrap();
-        return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item, opts.light));
+        return with_temp_dir(opts.seed, 0, |d| {
+            run_plan(d, opts.seed, item, opts.light, opts.sky)
+        });
     }
     if let Some(names) = &opts.works {
         return run_works(&opts, names);
@@ -62,21 +67,6 @@ fn main() -> Result<(), String> {
         return run_batch(seeds, &opts);
     }
     run_single(&opts)
-}
-
-fn run_plan(dir: &Path, seed: i64, item: &str, light: bool) -> Result<(), String> {
-    let cfg = StreamConfig {
-        radius_h: 5,
-        radius_v: 3,
-        ..StreamConfig::default()
-    };
-    let bot = if light {
-        Bot::spawn_light(dir, seed, cfg)?
-    } else {
-        Bot::spawn(dir, seed, cfg)?
-    };
-    tree::plan(&bot, item, 0);
-    Ok(())
 }
 
 fn run_attempt(
@@ -92,6 +82,8 @@ fn run_attempt(
     };
     let mut bot = if opts.base {
         Bot::spawn_base(dir, seed, cfg)?
+    } else if opts.sky {
+        Bot::spawn_sky(dir, seed, cfg)?
     } else if opts.light {
         Bot::spawn_light(dir, seed, cfg)?
     } else {
@@ -132,6 +124,7 @@ fn run_attempt(
     }
     let goals = match (opts.factory, opts.light) {
         _ if opts.side => SIDE_GOALS,
+        _ if opts.sky => sky_goals(),
         (true, _) => FACTORY_GOALS,
         (_, true) => LIGHT_GOALS,
         _ => GOALS,
@@ -150,7 +143,7 @@ fn run_attempt(
         let leg_clock = Instant::now();
         let mut stuck = None;
         let mut stuck_pos = None;
-        if g.era != "石器" {
+        if g.era != "石器" && !opts.sky {
             bot.kit();
         }
         if g.era == "电气" && !opts.light {
@@ -174,7 +167,7 @@ fn run_attempt(
                 }
             }
         }
-        if stuck.is_none() && opts.light && g.name == LIGHT_ORDER_GOAL {
+        if stuck.is_none() && (opts.light || opts.sky) && g.name == LIGHT_ORDER_GOAL {
             if let Err(e) = bot.run_first_order() {
                 let c = bot.cell();
                 stuck = Some(e);
