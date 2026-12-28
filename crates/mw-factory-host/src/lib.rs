@@ -187,7 +187,7 @@ pub use core_sample::{core_sample, CORE_SAMPLE_COUNT};
 pub use current::{charge_port, Current, DOCK_POWER, MOTOR_DRAW};
 pub use datacenter::HallCompute;
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
-pub use drive_takers::drive_takers;
+pub use drive_takers::{arm_rules, ArmRules};
 pub use face_mark::FaceMark;
 pub use fluid_mark::{fluid_color, FluidMark};
 pub use fuel::GeneratorFuel;

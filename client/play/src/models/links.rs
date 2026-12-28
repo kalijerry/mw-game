@@ -144,18 +144,31 @@ pub fn link_machines(
             registry.update(id, |def| def.link_groups |= ALL_GROUPS)?;
         }
     }
-    link_drives(registry)
+    apply_arm_rules(registry)
 }
 
-/// 传动轴只朝接得了动力的方块伸臂。哪些接得了由工厂的接线规则决定，不另列名单。
+/// 传动轴只朝接得了动力的方块伸臂；电缆和管道不朝明显接不了的伸臂。取舍跟着工厂的接线登记走。
 #[cfg(feature = "factory")]
-fn link_drives(registry: &mut Registry) -> Result<(), String> {
+fn apply_arm_rules(registry: &mut Registry) -> Result<(), String> {
     // 没开工厂线的方块表里没有传动轴。
     if registry.lookup("base:drive_shaft").is_none() {
         return Ok(());
     }
-    for id in mw_factory_host::drive_takers(registry)? {
+    let rules = mw_factory_host::arm_rules(registry)?;
+    for id in rules.drive {
         registry.update(id, |def| def.link_groups |= 1 << mw_world::STRAIGHT_GROUP)?;
+    }
+    for id in rules.no_cable {
+        registry.update(id, |def| def.link_groups &= !CABLE_BIT)?;
+    }
+    for id in rules.no_pipe {
+        registry.update(id, |def| def.link_groups &= !PIPE_BITS)?;
     }
     Ok(())
 }
+
+/// 电缆的连接组位，和物品管、流体管的连接组位。
+#[cfg(feature = "factory")]
+const CABLE_BIT: u32 = 1;
+#[cfg(feature = "factory")]
+const PIPE_BITS: u32 = 0b110;

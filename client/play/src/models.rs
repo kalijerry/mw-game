@@ -227,6 +227,11 @@ mod tests {
         for not in ["base:generator", "base:cable", "base:stone"] {
             assert_eq!(groups(not) & shaft_bit, 0, "{not} 不该接传动轴");
         }
+        // 低三位依次是电缆、物品管、流体管。
+        assert_eq!(groups("base:gearbox") & 0b111, 0);
+        assert_eq!(groups("base:plant_wall") & 0b111, 0);
+        assert_eq!(groups("base:chest") & 0b111, 0b110);
+        assert_eq!(groups("base:waterwheel_t0") & 0b111, 0b001);
     }
 
     #[cfg(feature = "vault")]
