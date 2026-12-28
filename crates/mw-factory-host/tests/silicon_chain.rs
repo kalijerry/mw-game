@@ -274,7 +274,11 @@ fn etch_fines_go_back_to_the_puller() {
     let fluids = ["hydrogen", "hydrogen"];
     let out = out(build(&mut hall, "plant_terminal_wafer", &fluids, &devices));
     hall.run(120_000);
-    let goods = [("fines_silicon", 24), ("quartz_crucible", 1), ("wafer_g2", 8)];
+    let goods = [
+        ("fines_silicon", 24),
+        ("quartz_crucible", 1),
+        ("wafer_g2", 8),
+    ];
     load(&mut hall, &goods, &[("hydrogen", 600), ("hydrogen", 600)]);
     hall.run(300_000);
     // 投 24 份加刻蚀废下的 8 份凑满一炉；出料口只见裸片和晶锭。
