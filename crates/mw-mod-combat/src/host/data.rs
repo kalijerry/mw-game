@@ -28,13 +28,14 @@ pub const MOB_KINDS: [&str; 6] = [
 /// 工作犬：可驯服、不攻击、不会死亡，只吠叫提示敌人方位；不在敌怪种类表里，由 [`ACTOR_KINDS`] 一并登记。
 pub const HOUND_KIND: &str = crate::later::HOUND_KIND;
 /// 战斗包登记的全部生物种类：新种类追加在末尾，保留原有编号。
-pub const ACTOR_KINDS: [&str; 8] = [
+pub const ACTOR_KINDS: [&str; 9] = [
     MOB_WANDERER_KIND,
     MOB_ARCHER_KIND,
     MOB_SHOCKER_KIND,
     MOB_BLINKER_KIND,
     HOUND_KIND,
     super::arrows::ARROW_KIND,
+    super::arrows::BALL_KIND,
     MOB_CRAWLER_KIND,
     MOB_GLIDER_KIND,
 ];

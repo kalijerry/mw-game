@@ -1,6 +1,7 @@
 //! 库网手持工具的联机一侧：探针读数、染色器、晶体切割刀。扳手拆除走 `tool_use` 的挖掘。
 //! 对方块做什么的规则在 `mw-vault-host`，与单机同一份。
 
+mod portable;
 mod region;
 
 use super::fishing::Used;
@@ -23,6 +24,9 @@ pub(super) fn plan_use(
     pos: [Coord; 3],
 ) -> Result<Option<Used>> {
     if let Some(used) = region::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
+    if let Some(used) = portable::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
     let core = views.player.core(player.0).context("player missing")?;

@@ -4,8 +4,7 @@
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use mw_mod_combat::host::{
-    arrow_of, launcher_of, ArrowTier, Launcher, ARROW_ITEMS, BOW_DRAW_MS, BOW_MIN_DRAW_MS,
-    CROSSBOW_LOAD_MS,
+    ammo_of, launcher_of, ArrowTier, Launcher, BOW_DRAW_MS, BOW_MIN_DRAW_MS, CROSSBOW_LOAD_MS,
 };
 use mw_player::FrameInput;
 use mw_world::Coord;
@@ -73,7 +72,15 @@ impl BowHost {
         self.full_ms = match launcher {
             Launcher::Bow => BOW_DRAW_MS,
             Launcher::Crossbow => CROSSBOW_LOAD_MS,
+            Launcher::Cannon => 0,
         };
+        // 压缩炮点一下就是一发；间隔由服务端管。
+        if launcher == Launcher::Cannon {
+            return match use_pressed {
+                true => Pull::Fire(launcher, 0),
+                false => Pull::Nothing,
+            };
+        }
         if self.drawing != Some(slot) {
             self.drawn_ms = 0;
             self.drawing = Some(slot);
@@ -107,15 +114,15 @@ impl BowHost {
     }
 }
 
-/// 背包里最好的箭在哪一格。
-fn best_arrow(s: &Survival<'_>) -> Option<(usize, ArrowTier)> {
-    ARROW_ITEMS.iter().find_map(|&(_, tier)| {
+/// 背包里这种发射器最好的弹药在哪一格。
+fn best_ammo(s: &Survival<'_>, launcher: Launcher) -> Option<(usize, ArrowTier)> {
+    ammo_of(launcher).iter().find_map(|&(key, tier)| {
         (0..s.inv.inv.len())
             .find(|&i| {
                 s.inv
                     .inv
                     .get(i)
-                    .is_some_and(|h| arrow_of(&s.items.get(h.item).key) == Some(tier))
+                    .is_some_and(|h| s.items.get(h.item).key == key)
             })
             .map(|i| (i, tier))
     })
@@ -164,10 +171,14 @@ impl VoxelGame {
             }
             Pull::Fire(launcher, held_ms) => {
                 let s = survival?;
-                let found = best_arrow(s);
+                let found = best_ammo(s, launcher);
                 let creative = s.mode == Mode::Creative;
                 if found.is_none() && !creative {
-                    notices.push(crate::i18n::tr("play.combat.no_arrows"));
+                    let none = match launcher {
+                        Launcher::Cannon => "play.combat.no_balls",
+                        _ => "play.combat.no_arrows",
+                    };
+                    notices.push(crate::i18n::tr(none));
                     return None;
                 }
                 Some(Order {

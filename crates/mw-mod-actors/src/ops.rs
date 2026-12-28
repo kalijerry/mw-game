@@ -111,9 +111,11 @@ pub(crate) fn run_op(
                 .active()
                 .filter(|r| {
                     r.pose.vel_mm_s != [0; 3]
-                        && v.names
-                            .name(r.kind)
-                            .is_some_and(|n| n.starts_with("base:mob_") || n == "base:shot_arrow")
+                        && v.names.name(r.kind).is_some_and(|n| {
+                            n.starts_with("base:mob_")
+                                || n == "base:shot_arrow"
+                                || n == "base:shot_ball"
+                        })
                 })
                 .map(|r| (r.id, r.pose))
                 .collect();

@@ -12,8 +12,8 @@ use crate::authority::{Refusal, RefuseRule};
 use anyhow::{anyhow, bail, Context, Result};
 use mw_journal::Handoff;
 use mw_mod_combat::host::{
-    launcher_of, shot_target, Flight, Ground, ShotEnd, ShotTarget, Strike, ARROW_ITEMS, ARROW_KIND,
-    HOUND_KIND, HOUND_SPEC, MOB_KINDS, MOB_SPEC,
+    ammo_of, launcher_of, shot_kind, shot_target, ArrowTier, Flight, Ground, ShotEnd, ShotTarget,
+    Strike, ARROW_KIND, BALL_KIND, HOUND_KIND, HOUND_SPEC, MOB_KINDS, MOB_SPEC,
 };
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
@@ -60,7 +60,8 @@ pub(in crate::authority) fn shoot(
     let feet = core.pose.pos;
     let creative = core.mode == Mode::Creative;
     // 从好到差挑一支扣掉；创造模式不扣，按最好的那档有的算。
-    let taken = ARROW_ITEMS.iter().find_map(|&(key, tier)| {
+    let ammo = ammo_of(launcher);
+    let taken = ammo.iter().find_map(|&(key, tier)| {
         let intent = Intent {
             player: player.0,
             expect_rev: None,
@@ -76,11 +77,18 @@ pub(in crate::authority) fn shoot(
     });
     let (tier, stage) = match taken {
         Some((tier, stage)) => (tier, Some(stage).filter(|_| !creative)),
-        None if creative => (ARROW_ITEMS[2].1, None),
+        None if creative => (ammo.last().context("ammo")?.1, None),
         None => bail!(Refusal::of(RefuseRule::Missing)),
     };
     // 扣箭和弓弩的磨损记在同一笔账上；创造模式都不扣。
+    let durable = core
+        .active()
+        .held()
+        .is_some_and(|s| snap.registry().tool_durability(s).is_some());
     let stage = stage.and_then(|mut stage| {
+        if !durable {
+            return Some(stage);
+        }
         let intent = Intent {
             player: player.0,
             expect_rev: None,
@@ -137,7 +145,7 @@ pub(in crate::authority) fn shoot(
     }
     let id = st
         .wildlife
-        .spawn_with(ARROW_KIND, pose.pos_mm, Residency::Ephemeral)
+        .spawn_with(shot_kind(tier), pose.pos_mm, Residency::Ephemeral)
         .ok_or_else(|| anyhow!("arrow kind missing"))?;
     st.wildlife.freeze(id);
     st.wildlife.set_pose(id, pose);
@@ -159,6 +167,7 @@ impl AuthorityState {
             .wildlife
             .active_of(ARROW_KIND)
             .into_iter()
+            .chain(self.wildlife.active_of(BALL_KIND))
             .map(|(id, _)| id)
             .filter(|&id| !combat.host.tracks_arrow(id))
             .collect();
@@ -192,7 +201,8 @@ impl AuthorityState {
             match flight.end {
                 None => self.wildlife.set_pose(flight.actor_id, flight.pose),
                 Some(end) => {
-                    if matches!(end, ShotEnd::Block { .. }) {
+                    if matches!(end, ShotEnd::Block { .. }) && flight.arrow.tier != ArrowTier::Ball
+                    {
                         self.wildlife.set_pose(flight.actor_id, flight.pose);
                     } else {
                         self.wildlife.despawn(flight.actor_id);

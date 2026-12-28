@@ -43,14 +43,12 @@ vault_card_range
 vault_card_signal
 vault_card_speed
 vault_paint_ball_lit
-vault_pocket_disk
 vault_pocket_disk_fluid
 vault_stamp_count
 vault_stamp_label
 vault_stamp_orch
 vault_stamp_path
 vault_stamp_silicon
-vault_tool_cannon
 vault_tool_entropy
 vault_tool_memory
 vault_tool_staff

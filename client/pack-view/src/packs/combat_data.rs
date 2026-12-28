@@ -2,8 +2,8 @@
 
 use crate::pack::ActorTypeReg;
 pub use mw_mod_combat::host::{
-    ARROW_KIND, HOUND_KIND, MOB_ARCHER_KIND, MOB_BLINKER_KIND, MOB_CRAWLER_KIND, MOB_GLIDER_KIND,
-    MOB_KINDS, MOB_SHOCKER_KIND, MOB_WANDERER_KIND,
+    ARROW_KIND, BALL_KIND, HOUND_KIND, MOB_ARCHER_KIND, MOB_BLINKER_KIND, MOB_CRAWLER_KIND,
+    MOB_GLIDER_KIND, MOB_KINDS, MOB_SHOCKER_KIND, MOB_WANDERER_KIND,
 };
 
 /// 战斗玩法包的稳定唯一标识。
@@ -26,6 +26,8 @@ pub(crate) fn actor_regs() -> Vec<ActorTypeReg> {
 fn tile_block(kind: &str) -> &'static str {
     if kind == ARROW_KIND {
         "base:planks"
+    } else if kind == BALL_KIND {
+        "base:deep_stone"
     } else if kind == MOB_ARCHER_KIND {
         "base:limestone"
     } else if kind == MOB_SHOCKER_KIND {
