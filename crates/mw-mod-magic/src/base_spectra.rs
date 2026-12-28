@@ -43,7 +43,7 @@ pub(crate) const BASE_SPECTRA: &[(&str, &[(&str, u32)])] = &[
     ("zinc_ore", &[("cast", 3), ("rust", 3)]),
     ("nickel_ore", &[("tough", 4), ("rust", 3)]),
     ("iron_ingot", &[("rigid", 4), ("cast", 4)]),
-    ("ingot_copper", &[("cast", 5), ("heat", 2)]),
+    ("copper_ingot", &[("cast", 5), ("heat", 2)]),
     ("ingot_tin", &[("cast", 6), ("heat", 2)]),
     ("ingot_bronze", &[("cast", 6), ("tough", 2)]),
     ("ingot_brass", &[("cast", 6), ("flow", 2)]),
