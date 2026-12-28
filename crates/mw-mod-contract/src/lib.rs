@@ -23,7 +23,7 @@ pub fn builtin_book() -> Result<Book, mw_contract::BookError> {
 }
 
 /// 任务书认的计数名：[`ContractSite::take_milestones`] 报的每一项前面加 `contract:`。
-pub const SIGNALS: [&str; 62] = [
+pub const SIGNALS: [&str; 66] = [
     "contract:signed",
     "contract:sample",
     "contract:batch",
@@ -70,6 +70,10 @@ pub const SIGNALS: [&str; 62] = [
     "contract:phase:sky_array:4",
     "contract:phase:sky_array:5",
     "contract:done:sky_array",
+    "contract:phase:era_steam:1",
+    "contract:phase:era_steam:2",
+    "contract:done:era_steam",
+    "contract:done:era_plan_electric_print",
     "contract:phase:era_electric:1",
     "contract:phase:era_electric:2",
     "contract:phase:era_electric:3",

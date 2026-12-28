@@ -11,6 +11,15 @@ const PARTS: [&str; 4] = [
     "rod_tungsten",
 ];
 
+/// 钨粉只在钨还原炉里还原，造炉子要五档控制板，它的成品芯片出自封装厂工序，本包当外部供料。
+/// 炉子和信息时代工程本身不用钨，由 mw-play 的 era_parts 核对。
+fn raw() -> impl Iterator<Item = &'static str> {
+    use mw_content::survival::{PLANT_CHIPS, RAW};
+    [RAW, PLANT_CHIPS]
+        .into_iter()
+        .flat_map(str::split_whitespace)
+}
+
 #[test]
 fn only_late_foundries_make_tungsten_parts() {
     let (items, recipes) = mw_content::default_items().unwrap();
@@ -53,7 +62,7 @@ fn only_late_foundries_make_tungsten_parts() {
 fn the_whole_line_is_reachable_from_ore() {
     let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
     let reach = |skip: &str| {
-        let raw = mw_content::survival::RAW.split_whitespace();
+        let raw = raw();
         mw_content::survival::reachable_from(&items, &recipes, raw.filter(|k| *k != skip), |_| true)
             .unwrap()
     };
@@ -70,7 +79,7 @@ fn the_whole_line_is_reachable_from_ore() {
 #[test]
 fn ore_supplies_filament_and_repairs_require_reinspection() {
     let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
-    let raw = mw_content::survival::RAW.split_whitespace();
+    let raw = raw();
     let have = mw_content::survival::reachable_from(&items, &recipes, raw, |_| true).unwrap();
     assert!(have.contains("w_filament"));
     let book = mw_content::station_book().unwrap();

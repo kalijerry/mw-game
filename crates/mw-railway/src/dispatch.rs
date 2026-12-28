@@ -26,9 +26,9 @@ impl Railway {
         let Some(platform) = self.platform(at) else {
             return;
         };
-        if self.partner(at).is_none() {
+        let Some(dest) = self.partner(at) else {
             return;
-        }
+        };
         if self.home(at).is_none() {
             let block = self.track.block(platform);
             if block.is_some_and(|b| self.held(None).contains(&b)) {
@@ -62,6 +62,7 @@ impl Railway {
                     last_departure: 0,
                     streak: 0,
                     halted: false,
+                    dest,
                 },
             );
         }
@@ -109,6 +110,7 @@ impl Railway {
 
     /// `home` 的列车停在站里的一秒。返回停工原因。
     pub(crate) fn dwell(&mut self, home: Pos, io: &mut dyn StationIo) -> Option<Stall> {
+        self.pick_destination(home, io);
         let partner = self.partner(home)?;
         let train = self.trains.get(&home)?;
         let (here, there) = if train.away {
@@ -177,7 +179,11 @@ impl Railway {
             0
         };
         let spare = train.limit - train.weight();
-        let full = train.cars.iter().all(|c| c.room(spare) == 0);
+        let goal_station = if train.away { home } else { partner };
+        // 设了缺货量时，对面要的都装上了也算装满。
+        let train = self.trains.get(&home)?;
+        let sated = self.sated(goal_station, train, &fuel, here, io);
+        let full = sated || train.cars.iter().all(|c| c.room(spare) == 0);
         let (slot, wait_full) = self
             .stations
             .get(&here)
@@ -197,6 +203,9 @@ impl Railway {
         }
         let stall = self.depart(home, here, goal, &fuel, io);
         if stall.is_none() {
+            if here == home {
+                self.note_routing(home, partner);
+            }
             self.departed(home, here, full);
         }
         stall

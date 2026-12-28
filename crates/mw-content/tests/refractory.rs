@@ -4,11 +4,20 @@ use mw_content::shard_blocks::register_shell_blocks;
 use mw_content::Content;
 use mw_world::{BlockRegistry, Registry};
 
+/// 钨粉只在钨还原炉里还原，造炉子要五档控制板，它的成品芯片出自封装厂工序，本包当外部供料。
+/// 炉子和信息时代工程本身不用钨，由 mw-play 的 era_parts 核对。
+fn raw() -> impl Iterator<Item = &'static str> {
+    use mw_content::survival::{PLANT_CHIPS, RAW};
+    [RAW, PLANT_CHIPS]
+        .into_iter()
+        .flat_map(str::split_whitespace)
+}
+
 #[test]
 fn tungsten_ingots_need_forging_and_annealing() {
     let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
     let reach = |banned: &str| {
-        let raw = mw_content::survival::RAW.split_whitespace();
+        let raw = raw();
         mw_content::survival::reachable_from(&items, &recipes, raw, |s| s != banned).unwrap()
     };
     let all = reach("");
