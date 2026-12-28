@@ -19,6 +19,9 @@ gate_surge_bank 1 2 1
 
 #
 
+gate_rail 1 1 1
+#
+
 gate_line_steel 7 4 4
 #######
 #######

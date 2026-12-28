@@ -5,8 +5,9 @@
 //! 吊到一半断供超时，只有那一件走样退下来；试到一半断供超时从头再试。
 
 use super::commission::Commission;
+use super::rail::{quarters, staff, TRAVEL_MS};
 use super::sector::{side_of, Grade, Sector, SectorKind, SECTOR_COUNT};
-use super::Side;
+use super::{Aids, Side};
 
 /// 最多同时开几个扇区。
 pub const MAX_OPEN: usize = 3;
@@ -23,6 +24,10 @@ pub struct Berth {
     pub testing: bool,
     /// 整段预装件：吊完直接算过。
     pub prebuilt: bool,
+    /// 手上的吊机（在试时是冷源车）原来摆在哪个方位；`None` 是还没派到。
+    pub tool: Option<Side>,
+    /// 这一步的工装从几个四分之一圈外开来。
+    pub away: u8,
     pub at_ms: u64,
     pub lapse_ms: u64,
 }
@@ -41,11 +46,8 @@ impl Berth {
 
     /// 这一步要多久，毫秒。
     pub fn duration(&self) -> u64 {
-        if self.testing {
-            CHECK_MS
-        } else {
-            HOIST_MS
-        }
+        let work = if self.testing { CHECK_MS } else { HOIST_MS };
+        work + u64::from(self.away) * TRAVEL_MS
     }
 
     fn next_change_ms(&self, held: bool, buffered: bool) -> Option<u64> {
@@ -143,58 +145,65 @@ impl Ring {
         Ok(pos)
     }
 
+    /// 按工装摆位和轨道给各工位派吊机、冷源车。开工后换了来处不重算行程。
+    pub fn staff(&mut self, aids: Aids) {
+        for (testing, homes) in [(false, aids.cranes), (true, aids.chillers)] {
+            let mut want = [false; 4];
+            let mut holds = [None; 4];
+            for (i, b) in self.berths.iter().enumerate() {
+                if let Some(b) = b.filter(|b| b.testing == testing) {
+                    (want[i], holds[i]) = (true, b.tool);
+                }
+            }
+            staff(homes, aids.rail, want, &mut holds);
+            for (side, b) in Side::ALL.into_iter().zip(&mut self.berths) {
+                let Some(b) = b.as_mut().filter(|b| b.testing == testing) else {
+                    continue;
+                };
+                b.tool = holds[side as usize];
+                if b.at_ms == 0 {
+                    b.away = b.tool.map_or(0, |from| quarters(from, side));
+                }
+            }
+        }
+    }
+
     /// 缺吊机或冷源车的第一个工位：`(方位, 在试)`。
-    pub fn missing_aid(&self, cranes: u8, chillers: u8) -> Option<(Side, bool)> {
+    pub fn missing_aid(&self) -> Option<(Side, bool)> {
         Side::ALL.into_iter().find_map(|side| {
             let b = self.berths[side as usize]?;
-            let have = if b.testing { chillers } else { cranes };
-            (have & side.bit() == 0).then_some((side, b.testing))
+            b.tool.is_none().then_some((side, b.testing))
         })
     }
 
-    fn held(side: Side, b: &Berth, powered: bool, cranes: u8, chillers: u8) -> bool {
-        let have = if b.testing { chillers } else { cranes };
-        powered && have & side.bit() != 0
+    fn held(side: Side, b: &Berth, powered: bool, starved: u8) -> bool {
+        powered && b.tool.is_some() && starved & side.bit() == 0
     }
 
     /// 某个方位的工位每秒要多少电；空着或缺工装是 0。
-    pub fn side_demand(&self, side: Side, cranes: u8, chillers: u8) -> u64 {
+    pub fn side_demand(&self, side: Side) -> u64 {
         let b = self.berths[side as usize].as_ref();
-        let busy = b.filter(|b| Self::held(side, b, true, cranes, chillers));
-        busy.map_or(0, Berth::power)
+        b.filter(|b| b.tool.is_some()).map_or(0, Berth::power)
     }
 
     /// 最早在多少毫秒后有工位换步或退步。
-    pub fn next_change_ms(
-        &self,
-        powered: bool,
-        buffered: bool,
-        cranes: u8,
-        chillers: u8,
-    ) -> Option<u64> {
+    pub fn next_change_ms(&self, powered: bool, buffered: bool, starved: u8) -> Option<u64> {
         let each = Side::ALL.into_iter().filter_map(|side| {
             let b = self.berths[side as usize].as_ref()?;
-            let held = Self::held(side, b, powered, cranes, chillers);
+            let held = Self::held(side, b, powered, starved);
             b.next_change_ms(held, buffered)
         });
         each.min()
     }
 
     /// 各工位走过 `ms` 毫秒（不超过 [`Self::next_change_ms`]）。返回每种段走样退下来的件数。
-    pub fn pass(
-        &mut self,
-        ms: u64,
-        powered: bool,
-        buffered: bool,
-        cranes: u8,
-        chillers: u8,
-    ) -> [u8; 3] {
+    pub fn pass(&mut self, ms: u64, powered: bool, buffered: bool, starved: u8) -> [u8; 3] {
         let mut spoiled = [0; 3];
         for side in Side::ALL {
             let Some(mut b) = self.berths[side as usize] else {
                 continue;
             };
-            let held = Self::held(side, &b, powered, cranes, chillers);
+            let held = Self::held(side, &b, powered, starved);
             let Some(change) = b.next_change_ms(held, buffered) else {
                 continue;
             };
@@ -209,7 +218,7 @@ impl Ring {
                 }
                 if done {
                     b.testing = true;
-                    b.at_ms = 0;
+                    (b.at_ms, b.tool, b.away) = (0, None, 0);
                 }
             } else {
                 b.lapse_ms += ms;
@@ -245,6 +254,7 @@ impl Ring {
             let Some(b) = b else { continue };
             ok &= b.pos < n
                 && side_of(b.pos) as usize == i
+                && b.away <= 2
                 && b.at_ms < b.duration()
                 && b.lapse_ms < super::commission::LAPSE_BUFFERED_MS;
         }

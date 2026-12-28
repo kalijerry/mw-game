@@ -4,9 +4,9 @@
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
-| sky:resonite | 筛出共振晶 |  | 持有 vault_resonite ×12 | 砾石 ×64 |
-| sky:circuit | 电路 |  | 持有 circuit ×4 | 经验 15 |
-| sky:sand | 成堆的沙子 |  | 持有 细沙 ×32 | 碎石 ×64 |
+| sky:resonite | 筛出共振晶 | sky:auto_screen | 持有 vault_resonite ×12 | 砾石 ×64 |
+| sky:circuit | 电路 | sky:auto_screen | 持有 circuit ×4 | 经验 15 |
+| sky:sand | 成堆的沙子 | sky:auto_screen | 持有 细沙 ×32 | 碎石 ×64 |
 | sky:grinder | 晶磨机 | sky:resonite | 持有 vault_grinder ×1 | vault_resonite ×4 |
 | sky:charged | 充能共振晶 | sky:resonite | 持有 vault_resonite_charged ×8 | vault_resonite_charged ×1 |
 | sky:assembler | 组装机 | sky:circuit | 持有 assembler ×1 | 齿轮 ×4 |

@@ -1,3 +1,13 @@
+carrier_bonder_t6 carrier_bonder_t7 4 3 2
+####
+####
+
+#..#
+####
+
+....
+.###
+
 layer_etcher_t5 3 3 2
 ###
 ###
