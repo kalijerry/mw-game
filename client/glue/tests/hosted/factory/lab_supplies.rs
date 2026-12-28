@@ -1,6 +1,6 @@
 //! 基因实验室从背包收耗材：接种、放蜂蜜，培养罐自行产出。
 use super::flower_kit::{act, give, page, press, value, CONFIGURE, INSERT};
-use crate::kit::run_ms;
+use crate::kit::{fill, run_ms};
 use crate::world;
 use mw_net_glue::{Stepper, Window};
 use mw_play::SiteValue;
@@ -9,6 +9,14 @@ use mw_ui::slots::Region;
 use mw_world::BlockPos;
 
 fn lab(b: &mut Stepper) -> BlockPos {
+    // 实验室按电网供电：贴一段线缆接一台燃料炉，燃料从旁边箱子来。
+    b.set([1, 0, -2], "base:chest").unwrap();
+    let at = b.at(1, 0, -2);
+    for _ in 0..20 {
+        fill(b, at, "straw", 64);
+    }
+    b.set([2, 0, -1], "base:cable").unwrap();
+    b.set([2, 0, -2], "base:chaff_burner").unwrap();
     b.set([2, 0, 0], "base:gene_bank_t2").unwrap();
     // 接种要培养罐，取样要取样台。
     b.set([3, 0, 0], "base:culture_vat_t3").unwrap();

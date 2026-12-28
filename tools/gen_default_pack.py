@@ -65,6 +65,7 @@ from pack_player import player_tiles
 from pack_creatures import creature_tiles
 from pack_creature_models import write_creature_models
 from entity_art import apply as apply_entity_art
+from outfit_art import apply as apply_outfit_art
 from pack_player_models import write_player_models
 from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, blocks, write_manifests
@@ -243,6 +244,7 @@ def generate(out, size=16, repaint=None, changed=frozenset()):
     write_creature_models(out)
     write_player_models(out)
     apply_entity_art(out, size)  # art/ 里的生物和人物盖过脚本造型，要在图标表之前
+    apply_outfit_art(out)
     # Block items without a hand-drawn icon, and every prop: an isometric view of the block itself.
     modeled = block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()])
     for name, img in modeled.items():
