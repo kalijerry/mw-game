@@ -6,9 +6,11 @@ use mw_play::{SitePage, SiteValue};
 
 mod endgame;
 mod field;
+mod grow;
 mod small;
 use endgame::{CATALYST, COMPUTE, TETHER, TOWER, TRAP};
 use field::{BAY, EXP_DEPOT, EXP_LOCKER, EXP_PUMP, RESOLVER};
+use grow::{APIARY_INDUSTRIAL, CHARGER, GREENHOUSE_T3, GREENHOUSE_T4};
 use small::{DYE, ENRICH, GARDEN, GENERATOR, KITCHEN, SEWING};
 
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
@@ -252,6 +254,10 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "dock" => Some(&DOCK),
         "rail" => Some(&RAIL),
         "haul" => Some(&HAUL),
+        "charger" => Some(&CHARGER),
+        "greenhouse_t3" => Some(&GREENHOUSE_T3),
+        "greenhouse_t4" => Some(&GREENHOUSE_T4),
+        "apiary_industrial" => Some(&APIARY_INDUSTRIAL),
         "vault_tower" => Some(&TOWER),
         "catalyst_forge" => Some(&CATALYST),
         "tether" => Some(&TETHER),
