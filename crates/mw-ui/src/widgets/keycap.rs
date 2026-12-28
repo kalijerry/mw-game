@@ -37,6 +37,7 @@ pub fn key_short_label(key: Key) -> &'static str {
         Key::Enter => "Enter",
         Key::Tab => "Tab",
         Key::Backspace => "Bksp",
+        Key::SelectAll => "Ctrl+A",
         Key::PrevPage => "LB",
         Key::NextPage => "RB",
         Key::BookmarkToggle => "A",

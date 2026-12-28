@@ -64,6 +64,10 @@ impl Overlay {
             );
             let rect = super::stage::place_up(stage, "chat-input", Layer::Chat, want);
             self.draw_input(p, rect, &text, char_count, &layout, counter);
+            if self.chat.line.selected() {
+                let mark = egui::Color32::from_rgba_unmultiplied(120, 170, 255, 60);
+                p.rect_filled(rect.shrink(3.), 2., mark);
+            }
             // 参数用法提示紧贴输入框上方，候选项与消息依次再往上排。
             let usage_h = mw_chat::arg_hint(
                 &text,

@@ -67,6 +67,7 @@ const CREDITS: usize = ITEMS.len();
 const TRIALS: usize = CREDITS + 1;
 
 pub struct Title {
+    text_sel: crate::text_select::TextSelect,
     menu: Menu,
     manage: WorldManager,
     create: CreatePage,
@@ -94,6 +95,7 @@ impl Title {
         let mut menu = Menu::new(size, settings);
         menu.page = Page::Settings;
         Self {
+            text_sel: Default::default(),
             menu,
             manage: WorldManager::new(size),
             create: CreatePage::new(size),
@@ -155,6 +157,18 @@ impl Title {
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<TitleAction> {
+        let Some(erase) = self.text_sel.filter(ev) else {
+            return vec![];
+        };
+        let mut actions = Vec::new();
+        for _ in 0..erase {
+            actions.extend(self.dispatch(&UiEvent::Key(Key::Backspace)));
+        }
+        actions.extend(self.dispatch(ev));
+        actions
+    }
+
+    fn dispatch(&mut self, ev: &UiEvent) -> Vec<TitleAction> {
         let reduced = self.settings().accessibility.reduces_motion();
         if let UiEvent::Tick { dt } = *ev {
             self.toasts.tick(dt, reduced);

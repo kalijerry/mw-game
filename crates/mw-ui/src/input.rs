@@ -67,6 +67,8 @@ pub enum Key {
     Enter,
     Tab,
     Backspace,
+    /// 输入框全选（打字时的 Ctrl+A）。
+    SelectAll,
     PrevPage,
     NextPage,
     BookmarkToggle,
