@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"vital_heart_empty","resolution":{"width":11,"height":11},"elements":[{"uuid":"d9b3fef0-fbfe-5451-965c-b10fe3e1cb3d","name":"vital_heart_empty","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,11,11],"texture":0},"south":{"uv":[0,0,11,11],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["d9b3fef0-fbfe-5451-965c-b10fe3e1cb3d"],"groups":[],"textures":[{"uuid":"5f7cd91f-b1c5-51ee-91e8-24a5beeefe20","id":"0","name":"vital_heart_empty.png","width":11,"height":11,"uv_width":11,"uv_height":11,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAALCAYAAACprHcmAAAAiElEQVR4nIWRsQ6DMAwFL4iJSDRU6cDGxP9/EluHokKRYHUHcBRSCjclTxfLdgyAdV7YmMfe6DnNc+u81E2rGc8OmcfeHOW5Xj7vFwBFWQFI3bQhU7JYVIqyCtnt/tjLZ8SFLuW4soF16q3XH5ZpCBvKYF3LMg2n4q6N9EEqHmKdl/gzLvknfwHpZETJr52a4wAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "vital_heart_empty",
+	"resolution": {
+		"width": 11,
+		"height": 11
+	},
+	"elements": [
+		{
+			"uuid": "d9b3fef0-fbfe-5451-965c-b10fe3e1cb3d",
+			"name": "vital_heart_empty",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						11,
+						11
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						11,
+						11
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"d9b3fef0-fbfe-5451-965c-b10fe3e1cb3d"
+	],
+	"textures": [
+		{
+			"uuid": "5f7cd91f-b1c5-51ee-91e8-24a5beeefe20",
+			"name": "vital_heart_empty.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAALCAYAAACprHcmAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABtSURBVChTY2BgYGDgEZD8D8MgPgxgiIMYpo4h/32jC8AYJgGiYWIgebA4TBAkoKRpBpdA5sMNQVYMUyAhpQ6msSqGKcKFcToDHaOYjOwZdA0YCpGDCdntOBXCAExDemkXfoUwANNAUCEM4FIIADcqhxcxTJPUAAAAAElFTkSuQmCC",
+			"width": 11,
+			"height": 11,
+			"uv_width": 11,
+			"uv_height": 11,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "mcp-client"
+}

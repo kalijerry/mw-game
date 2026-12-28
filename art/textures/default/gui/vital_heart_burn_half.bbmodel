@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"vital_heart_burn_half","resolution":{"width":11,"height":11},"elements":[{"uuid":"a81b45df-e380-5644-81e3-717e97051fcd","name":"vital_heart_burn_half","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,11,11],"texture":0},"south":{"uv":[0,0,11,11],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["a81b45df-e380-5644-81e3-717e97051fcd"],"groups":[],"textures":[{"uuid":"03e052bf-9714-5976-893b-203cc874760b","id":"0","name":"vital_heart_burn_half.png","width":11,"height":11,"uv_width":11,"uv_height":11,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAALCAYAAACprHcmAAAAtklEQVR4nIWQMQ6CQBBFH8TKTWQ1SyEmxkI9hIVnsOII1tYcwMKjWHEID2DlDaCB4GLEdi0UggTkJ5NMfv6byYwFIKQyfFXo1Cr7pm8LqUwUSJ7XPVEgq4CQykwXa8oSUhkbwPF9UAeAHyDPkqoABgD5+UwcXgAPbxfTJbtpxKEHwHA0BsCZuN3hpvIs4fW4fw4sdGrNjrpzfRmsJvcBrRJSGX1amttma9z5ytT//BfoDdaBNv8NYPhPh9MQSvEAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "vital_heart_burn_half",
+	"resolution": {
+		"width": 11,
+		"height": 11
+	},
+	"elements": [
+		{
+			"uuid": "a81b45df-e380-5644-81e3-717e97051fcd",
+			"name": "vital_heart_burn_half",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						11,
+						11
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						11,
+						11
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"a81b45df-e380-5644-81e3-717e97051fcd"
+	],
+	"textures": [
+		{
+			"uuid": "03e052bf-9714-5976-893b-203cc874760b",
+			"name": "vital_heart_burn_half.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAALCAYAAACprHcmAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAACTSURBVChTY2BgYGDgEZD8D8MgPgxgiIMY/5cp/P9/zx1MwyRAtG90ARibOoZAxOGKv86C0NkQk0AKlDTNwDRIA0JxtiTE5GzJ//ctlP5PU9ACK8SqGKQArGGZApgNwjDFMA1wxSCT4BqgNmA1GeYZsGKQQpDb77ljV4gcTMiKcSqEAbiGZQr4FcIAzA8EFcIALoUA6WGkgQxfOA0AAAAASUVORK5CYII=",
+			"width": 11,
+			"height": 11,
+			"uv_width": 11,
+			"uv_height": 11,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "mcp-client"
+}
