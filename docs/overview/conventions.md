@@ -44,9 +44,9 @@ python3 -B -m unittest discover -s tools # 工具自己的测试
 | 合并队列 | 整体编译三个工作区和秒级内容冒烟（`basic.yml`） |
 | `main` 推送代码或清单 | 主干编译（`main-check.yml`，“主干编译”） |
 | 每天定时、`v*` 标签或手动 | 客户端快检（`client-check.yml`，04:05 UTC）、加密连接快检（`network.yml`，04:15 UTC）、工业回放快检（`industrial.yml`，04:25 UTC） |
-| 推 `v*` 标签（含 RC）或手动 | 安卓编译/打包（`android-check.yml`、`android-package.yml`）、四平台回归（`desktop.yml`）、实验版（`lab.yml`）、自动代玩（`autoplay.yml`）、正式发版（`release.yml`） |
+| 推 `v*` 标签（含 RC）或手动 | 安卓编译/打包（`android-check.yml`、`android-package.yml`）、四平台回归（`desktop.yml`）、自动代玩（`autoplay.yml`）、正式发版（`release.yml`） |
 | 每天定时（02:00 UTC）或手动 | 滚动测试版（`nightly.yml`：重建 `nightly` 预发布） |
-| 手动触发 | 性能基准（`perf-nightly.yml`）、存档基准（`save-perf.yml`） |
+| 手动触发 | 性能基准（`perf-nightly.yml`）、存档基准（`save-perf.yml`）、实验版（`lab.yml`） |
 
 耗时检查（客户端快检、加密连接、工业回放等）不在 PR 上跑；合并前在本机跑 `python3 -B tools/ci/local.py`。主干上上述受控检查失败时，`main-red.yml`（“主干变红提醒”）会开/更新对应 Issue。
 

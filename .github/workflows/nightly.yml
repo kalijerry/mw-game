@@ -271,13 +271,13 @@ jobs:
           test -f mw-audit-report.zip
           if [[ "${{ needs.audit.result }}" != success ]]; then status=1; fi
           echo "status=$status" >> "$GITHUB_ENV"
-      - name: 将报告附到对应的公开版
+      - name: 有失败时在对应的公开版注明
         if: needs.prepare.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/nightly/audit.sh publish "$GITHUB_SHA" "$status"
-      - name: 保留试编报告
-        if: needs.prepare.outputs.publish == 'false'
+      - name: 保留报告
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mw-audit-report
