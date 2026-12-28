@@ -1,0 +1,10 @@
+play.look.culture.terminal = 右键打开实验室。部件贴着终端摆，或贴着另一台贴终端的部件
+play.look.culture.chamber = 贴基因库终端：定向诱变
+play.look.culture.writer = 贴基因库终端：刻录品系模板
+play.look.culture.growth = 贴基因库终端：按模板培育
+play.look.culture.sampler = 贴基因库终端：取样登记性状
+play.look.culture.injector = 贴基因库终端：注入性状
+play.look.culture.acclimator = 贴基因库终端：驯化耐性
+play.look.culture.incubator = 贴基因库终端：培养菌种
+play.look.culture.ferment = 贴基因库终端：接种发酵，批次慢
+play.look.culture.vat = 贴基因库终端：接种培养，全速

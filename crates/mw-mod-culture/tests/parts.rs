@@ -85,7 +85,11 @@ fn each_command_needs_its_part() {
 #[test]
 fn a_template_is_picked_locus_by_locus_then_grown() {
     let mut lab = Lab::new();
-    lab.attach(&["base:template_writer_t4", "base:growth_vat_t5"]);
+    lab.attach(&[
+        "base:template_writer_t4",
+        "base:growth_vat_t5",
+        "base:sampler_t2",
+    ]);
     // 取样六个位点，每个把同一只蜂的性状登记进基因库。
     let loci: Vec<String> = bee_schema().loci.iter().map(|l| l.id.clone()).collect();
     for locus in &loci {
@@ -110,4 +114,40 @@ fn a_template_is_picked_locus_by_locus_then_grown() {
     lab.world.advance(200_000).unwrap();
     assert_eq!(lab.view().female, [false]);
     assert!(lab.view().template, "模板不消耗");
+}
+
+/// 部件与命令一一对应；离得远的部件要靠着一台贴终端的部件才算数。
+#[test]
+fn every_step_has_its_own_part() {
+    let mut lab = Lab::new();
+    assert!(lab.run(&format!("load 0 0 0 queen {}", bee("field"))));
+    for stock in ["fluid_extract 8", "fruit_puree 200", "honey 100"] {
+        assert!(lab.run(&format!("stock 0 0 0 {stock}")));
+    }
+    let sample = format!("sample 0 0 0 {} species", bee("field"));
+    for cmd in [
+        sample.as_str(),
+        "incubate 0 0 0 yeast",
+        "inoculate 0 0 0 yeast",
+    ] {
+        assert!(!lab.run(cmd), "{cmd} 不该能做");
+    }
+    // 第 7 格起离终端两步：旁边第 1 格空着时不算。
+    let mut far = vec!["other"; 6];
+    far.push("base:sampler_t2");
+    lab.attach(&far);
+    assert!(lab.view().parts.is_empty());
+    far[0] = "base:ferment_vat";
+    lab.attach(&far);
+    assert_eq!(lab.view().parts, [Part::Sampler, Part::Ferment]);
+    assert!(lab.run(&sample));
+    assert!(lab.run("inoculate 0 0 0 yeast"));
+    lab.world.advance(30_000).unwrap();
+    lab.attach(&["base:incubator_t2"]);
+    assert!(lab.run("incubate 0 0 0 leach"));
+    lab.world.advance(600_000).unwrap();
+    assert_eq!(lab.view().stock.get("strain_leach"), Some(&1));
+    // 发酵缸一批吃 4 果泥，培养箱一管只吃 1 果泥、1 蜂蜜（暂定）。
+    assert_eq!(lab.view().stock.get("fruit_puree"), Some(&195));
+    assert_eq!(lab.view().stock.get("honey"), Some(&99));
 }

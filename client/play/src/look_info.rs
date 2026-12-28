@@ -78,6 +78,11 @@ impl VoxelGame {
             LookLine::detail(mining_line(def.break_ms)),
             LookLine::detail(flags),
         ];
+        // 地面矿脉里看不出这个矿根带金，准星上直接写。
+        #[cfg(feature = "factory")]
+        if def.name == "base:ore_root_7" {
+            rows.push(LookLine::brief(crate::i18n::tr("play.root.gold")));
+        }
         rows.extend(crate::look_harvest::harvest_line(def.harvest, held));
         Some((title, def.name.clone(), item, rows))
     }

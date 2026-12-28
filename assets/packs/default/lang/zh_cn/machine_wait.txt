@@ -1,0 +1,2 @@
+play.factory.wait.overvoltage_need = 过压隔离：最高接 {need} 档电，现在接的是 {have} 档
+play.factory.wait.tier_need = 电压等级不符：要 {need} 档电，现在接的是 {have} 档

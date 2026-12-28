@@ -176,6 +176,10 @@ fn culture_pipeline_milestones_persist_across_reload() {
     let thex = hex(&target_bee);
 
     run(&mut w, 1, "place 0 0 0");
+    w.advance(1).unwrap();
+    let mut names = mw_mod_culture::PART_BLOCKS.to_vec();
+    names.resize(24, "other");
+    run(&mut w, 100, &format!("world 0 0 0 0 {}", names.join(" ")));
     run(&mut w, 2, "inoculate 0 0 0 yeast");
     run(&mut w, 3, "stock 0 0 0 fruit_puree 40");
     run(&mut w, 4, "stock 0 0 0 fluid_extract 4");

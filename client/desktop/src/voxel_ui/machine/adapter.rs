@@ -136,7 +136,8 @@ impl Adapter {
                 let (cur, total) = win.progress;
                 let power = u64::from(win.state == WindowState::Running);
                 let gauges = [(cur, total.max(1)), (power, 1)];
-                let tanks = size::tank_cells(win);
+                let mut tanks = size::tank_cells(win);
+                size::name_wanted(&mut tanks, win);
                 tank_levels = size::levels(win);
                 let spec = sized_layout(name, ins, outs, &tanks);
                 (spec, shown_in, shown_out, Vec::new(), gauges)

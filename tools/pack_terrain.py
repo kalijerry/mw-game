@@ -224,24 +224,28 @@ def ore(name):
 
 
 def storage(ramp_name, seed, lift=0):
-    """Crisp beveled storage block with framed rim, corner rivets, and brushed/faceted face."""
+    """A block of stored material. Metals (`lift`) are a clean framed plate with a sunk panel and four
+    rivets (docs/guides/art-style.md); coal stays a face of lumps."""
     ramp = RAMPS[ramp_name]
 
     def color(x, y):
+        corner = x in (0, TILE - 1) and y in (0, TILE - 1)
         if x in (0, TILE - 1) or y in (0, TILE - 1):
-            return ramp[1 + lift] if (x in (0, TILE - 1) and y in (0, TILE - 1)) else ramp[0]
-        if (x in (2, 13)) and (y in (2, 13)):
-            return ramp[min(4, 3 + lift)]
+            return ramp[1 + lift] if corner else ramp[0]
         if x == 1 or y == 1:
             return ramp[min(4, 3 + lift)]
         if x == TILE - 2 or y == TILE - 2:
             return ramp[min(4, 1 + lift)]
-        if lift:
-            band = 1 if (x + y) % 9 in (0, 1) else 0
-            mark = h((x + int(h(y, 3, seed) * 4)) // 5, y, seed)
-            return ramp[min(4, 2 + lift + (1 if band else 0) - (1 if mark < 0.2 else 0))]
-        facet = ((x // 3 + y // 3 + seed) % 3)
-        return ramp[1 if facet == 0 else 2 if facet == 1 else 3]
+        if not lift:
+            if x in (2, 13) and y in (2, 13):
+                return ramp[3]
+            facet = (x // 3 + y // 3 + seed) % 3
+            return ramp[1 if facet == 0 else 2 if facet == 1 else 3]
+        if x in (3, 12) and y in (3, 12):
+            return ramp[1]  # rivets
+        if 5 <= x < 11 and 5 <= y < 11:  # the sunk panel: shaded above and left, lit below and right
+            return ramp[2] if x == 5 or y == 5 else ramp[4] if x == 10 or y == 10 else ramp[3]
+        return ramp[3]
     return _tile(color)
 
 

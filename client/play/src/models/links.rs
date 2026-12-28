@@ -4,13 +4,16 @@ use mw_circuit::Piece;
 use mw_world::{BlockRegistry, Registry, Shape};
 
 /// 管线方块的连接组：同组的互相连接。电缆 0，物品管 1，流体管 2，
-/// 库网线缆没染色是 3，染色的从 4 起每色一组。信号线每色一组，栅栏自成一组，见 [`link_fences`]。
+/// 库网线缆没染色是 3，染色的从 4 起每色一组。信号线每色一组，传动轴和栅栏各自成一组，见 [`link_fences`]。
 pub fn conduit_group(name: &str) -> u8 {
     if name.starts_with("base:fence_") || name == "base:pen_fence" {
         return FENCE_GROUP;
     }
     if name.starts_with("base:glass_pane") || name.starts_with("base:sheet_glass_pane") {
         return PANE_GROUP;
+    }
+    if name == "base:drive_shaft" {
+        return mw_world::STRAIGHT_GROUP;
     }
     if name.starts_with("base:rail") {
         return RAIL_GROUP;
@@ -84,7 +87,11 @@ pub(super) fn link_fences(registry: &mut Registry) -> Result<(), String> {
         let whole = def.solid && matches!(def.shape, Shape::Full);
         let fence = whole && def.opaque || def.name.starts_with("base:fence_gate_");
         let pane = whole && (def.opaque || def.translucent);
-        let groups = u32::from(fence) << FENCE_GROUP | u32::from(pane) << PANE_GROUP;
+        // 传动轴的臂只接变速箱（和别的传动轴）；两端伸进机器由直传组的规则画出。
+        let gearbox = def.name == "base:gearbox";
+        let groups = u32::from(fence) << FENCE_GROUP
+            | u32::from(pane) << PANE_GROUP
+            | u32::from(gearbox) << mw_world::STRAIGHT_GROUP;
         if groups != 0 {
             registry.update(id, |d| d.link_groups |= groups)?;
         }

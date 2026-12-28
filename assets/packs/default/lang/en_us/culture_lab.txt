@@ -1,0 +1,5 @@
+ui.site.row.lab_missing = Missing: {v}
+ui.site.act.incubate_yeast = Incubate yeast
+ui.site.act.incubate_enzyme = Incubate enzyme strain
+ui.site.act.incubate_culture = Incubate culture strain
+ui.site.act.incubate_leach = Incubate leaching strain

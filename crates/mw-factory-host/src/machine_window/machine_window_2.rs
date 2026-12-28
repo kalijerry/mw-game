@@ -58,7 +58,9 @@ impl FactoryState {
                 if code == 3 && ind.shop.factory.cables.touches_source(pos) {
                     code = 9;
                 }
-                (WindowState::Paused, code, None, vec![])
+                // 1 过压、2 档位不符：把要几档、接的几档一起带给窗口。
+                let note = matches!(code, 1 | 2).then(|| ind.voltage_note(pos));
+                (WindowState::Paused, code, note.flatten(), vec![])
             }
             Some(Diagnosis::TierTooLow) => (WindowState::Idle, 2, None, vec![]),
             Some(Diagnosis::Missing(list)) => {
@@ -166,6 +168,15 @@ impl FactoryState {
         let oil = oil.filter(|_| state == WindowState::Running);
         let reason = oil.as_ref().map_or(reason, |_| crate::OIL_SHORT);
         let reason_item = oil.or(reason_item);
+        let steam = ind.steam_sent(pos);
+        let (state, reason, reason_item) = match steam {
+            0 => (state, reason, reason_item),
+            ml => (
+                WindowState::Running,
+                crate::STEAM_EXTRACTING,
+                Some(ml.to_string()),
+            ),
+        };
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         Some(MachineWindow {
             rev,

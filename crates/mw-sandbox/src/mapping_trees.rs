@@ -55,6 +55,37 @@ pub fn graft_sapling(items: &mw_items::ItemRegistry, block: &str) -> Option<&'st
     items.id(sapling).map(|_| *sapling)
 }
 
+/// 保苗规则下必出树苗的格子：`x + z + 3y` 被 11 整除。按坐标固定，
+/// 玩家种出的橡树、白桦和松树树冠里任何位置都至少有两格（见 `mw-actions` 的 `sapling_floor` 测试），
+/// 所以同一处反复种也不会断苗。不是树叶或物品表里没有树苗时返回 `None`。
+pub fn floor_sapling(
+    items: &mw_items::ItemRegistry,
+    block: &str,
+    [x, y, z]: [mw_world::Coord; 3],
+) -> Option<&'static str> {
+    let sum = i128::from(x) + i128::from(z) + 3 * i128::from(y);
+    (sum.rem_euclid(11) == 0)
+        .then(|| graft_sapling(items, block))
+        .flatten()
+}
+
+/// 一格方块没了（玩家拆的、枯萎的、失去支撑的）在固定掉落之外再给的东西：
+/// [`crate::mapping::bonus_drop`]，开了保苗规则（`floor`）时保苗格另补一株树苗。
+/// 果树叶这一格本来掉果子时两样都给。所有结算树叶的地方都走这里。
+pub fn leaf_bonus(
+    items: &mw_items::ItemRegistry,
+    block: &str,
+    pos: [mw_world::Coord; 3],
+    floor: bool,
+) -> impl Iterator<Item = &'static str> {
+    let bonus = crate::mapping::bonus_drop(items, block, pos);
+    let extra = floor
+        .then(|| floor_sapling(items, block, pos))
+        .flatten()
+        .filter(|sapling| bonus != Some(*sapling));
+    bonus.into_iter().chain(extra)
+}
+
 /// 嫁接刀偶尔另得一株原生木树苗（种不下去，是谐能的料）。
 pub const NATIVE_SAPLING: &str = "sapling";
 

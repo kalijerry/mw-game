@@ -12,7 +12,8 @@ except ImportError:  # some CI jobs have no Pillow
 
 BLOCK = ROOT / "assets/packs/default/textures/block"
 # Plates, hand-built blocks and the pale floor and wall: every pixel there is a frame, panel, seam or rivet.
-CLEAN = ("rig_*", "plant_plate", "hearth_brick", "hearth_band", "belt_*", "shaft_rod", "polished_stone", "concrete", "glass")
+CLEAN = ("rig_*", "plant_plate", "hearth_brick", "hearth_band", "belt_*", "shaft_rod", "iron_block", "copper_block", "plate", "metal_block", "harmony_alloy_block",
+         "chest*_latch", "polished_stone", "concrete", "glass")
 SIGNS = ("rig_gauge", "rig_screen", "rig_board")  # small drawings of single pixels on purpose
 ALLOWED = 8  # four two-by-two rivets leave two lone pixels each
 

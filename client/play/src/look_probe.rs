@@ -35,5 +35,8 @@ pub(crate) fn probe_lines(p: &ProbeCard, items: &ItemRegistry) -> Vec<LookLine> 
             Some(line("play.probe.root_of", &args))
         }
     });
+    if p.root_gold {
+        rows.push(line("play.probe.gold", &[]));
+    }
     rows
 }

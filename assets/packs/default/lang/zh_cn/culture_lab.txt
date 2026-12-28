@@ -1,0 +1,5 @@
+ui.site.row.lab_missing = 缺部件：{v}
+ui.site.act.incubate_yeast = 培养酵母菌
+ui.site.act.incubate_enzyme = 培养酶菌
+ui.site.act.incubate_culture = 培养培养基菌
+ui.site.act.incubate_leach = 培养浸矿菌

@@ -94,6 +94,25 @@ pub(super) fn tank_cells(win: &MachineWindow) -> Vec<TankCell> {
     win.tanks.iter().map(cell).collect()
 }
 
+/// 空的进料槽写要灌什么：选中的配方（没选就是全部配方）在这个位置只要一种流体时写它的名字。
+pub(super) fn name_wanted(cells: &mut [TankCell], win: &MachineWindow) {
+    let chosen = |r: &&mw_play::RecipeRow| win.choice.is_none_or(|id| r.id == id);
+    let inputs = cells.iter_mut().zip(&win.tanks).filter(|(c, _)| !c.output);
+    for (at, (cell, tank)) in inputs.enumerate() {
+        let mut wanted = win
+            .recipes
+            .iter()
+            .filter(chosen)
+            .filter_map(|r| r.fluid_inputs.get(at).map(|f| f.0.as_str()));
+        let first = wanted.next();
+        if let Some(key) = first.filter(|&k| tank.fluid.is_empty() && wanted.all(|w| w == k)) {
+            let lang = format!("play.fluid.{key}");
+            let name = tr(&lang);
+            cell.name = if name == lang { key.to_owned() } else { name };
+        }
+    }
+}
+
 /// 各液槽的现量与容量。
 pub(super) fn levels(win: &MachineWindow) -> Vec<(u64, u64)> {
     let level = |t: &mw_play::SideTank| (u64::from(t.amount), u64::from(t.capacity.max(1)));

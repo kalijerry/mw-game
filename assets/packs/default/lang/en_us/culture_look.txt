@@ -1,0 +1,10 @@
+play.look.culture.terminal = Right-click to open the lab. Place parts next to it, or next to a part that touches it
+play.look.culture.chamber = Next to the gene bank terminal: mutagenesis
+play.look.culture.writer = Next to the gene bank terminal: write strain templates
+play.look.culture.growth = Next to the gene bank terminal: grow from a template
+play.look.culture.sampler = Next to the gene bank terminal: sample traits
+play.look.culture.injector = Next to the gene bank terminal: inject traits
+play.look.culture.acclimator = Next to the gene bank terminal: acclimatise
+play.look.culture.incubator = Next to the gene bank terminal: incubate strains
+play.look.culture.ferment = Next to the gene bank terminal: slow fermenting
+play.look.culture.vat = Next to the gene bank terminal: full-speed culturing

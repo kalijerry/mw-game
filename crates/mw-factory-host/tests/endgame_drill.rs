@@ -271,3 +271,26 @@ fn a_drill_on_outer_roots_yields_tungsten_and_extended_ores() {
         assert_eq!(want.map(|k| t.output(k)), [7000, 2000, 1000], "{root}");
     }
 }
+
+/// 原初合金要的致密核原料，树脂走化工，其余都得有钻机能持续钻出来的矿根。
+#[test]
+fn every_mined_core_material_of_the_primal_recipes_comes_from_a_drill() {
+    let roots: Vec<String> = (0..=10).map(|i| format!("ore_root_{i}")).collect();
+    let extra: Vec<String> = roots[5..].iter().map(|r| format!("base:{r}")).collect();
+    let extra: Vec<&str> = extra.iter().map(String::as_str).collect();
+    let mut wanted = vec![
+        "iron_ore",
+        "copper_ore",
+        "nickel_ore",
+        "quartz",
+        "ore_sulfur",
+        "coal",
+        "ore_gold",
+    ];
+    for root in &roots {
+        let mut t = Site::open_with(None, r#"{"items":[]}"#, &extra);
+        mount(&mut t, root);
+        wanted.retain(|k| t.output(k) == 0);
+    }
+    assert!(wanted.is_empty(), "钻机钻不出：{wanted:?}");
+}

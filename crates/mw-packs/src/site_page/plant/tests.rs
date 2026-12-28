@@ -19,6 +19,7 @@ fn view() -> HallView {
         required: 90,
         depth: 1,
         bottleneck: None,
+        unready: None,
         devices: 4,
         busy: 3,
         demand: 12,
@@ -96,4 +97,15 @@ fn a_blocked_hall_names_what_is_stuck() {
     assert_eq!(page.rows[0].1, SiteValue::Key("plant_output".into()));
     assert_eq!(page.rows[1].0, "plant_blocked");
     assert_eq!(page.rows[1].1, SiteValue::Fluid("light_gas".into()));
+}
+
+#[test]
+fn a_station_without_its_part_is_named_while_the_rest_keeps_running() {
+    let view = HallView {
+        unready: Some(Module::Power),
+        ..view()
+    };
+    let page = plant_page(&view, Vec::new(), None, &[]);
+    let power = SiteValue::Key("piece_no_power".into());
+    assert_eq!(row(&page, "plant_unready"), Some(power));
 }

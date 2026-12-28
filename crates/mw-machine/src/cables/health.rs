@@ -60,7 +60,7 @@ fn wanted(m: &Machine) -> (u64, u64) {
     (running.saturating_add(waiting), short)
 }
 
-fn root(parent: &mut [usize], mut x: usize) -> usize {
+pub(crate) fn root(parent: &mut [usize], mut x: usize) -> usize {
     while parent[x] != x {
         parent[x] = parent[parent[x]];
         x = parent[x];
@@ -80,9 +80,8 @@ impl Factory {
         })
     }
 
-    /// Supply and demand of the grid that `home` is a node of.
-    pub(crate) fn health_of(&self, home: usize) -> GridHealth {
-        let mut health = GridHealth::default();
+    /// Union-find over the usable links: nodes of one grid share a root.
+    pub(crate) fn grid_roots(&self) -> Vec<usize> {
         let grid = self.plant.grid();
         let (spec, topology) = (grid.spec(), grid.topology());
         let mut parent: Vec<usize> = (0..spec.nodes).collect();
@@ -90,7 +89,15 @@ impl Factory {
             let (a, b) = (root(&mut parent, link.a), root(&mut parent, link.b));
             parent[a.max(b)] = a.min(b);
         }
-        if home >= spec.nodes {
+        parent
+    }
+
+    /// Supply and demand of the grid that `home` is a node of.
+    pub(crate) fn health_of(&self, home: usize) -> GridHealth {
+        let mut health = GridHealth::default();
+        let mut parent = self.grid_roots();
+        let nodes = parent.len();
+        if home >= nodes {
             return health;
         }
         let home = root(&mut parent, home);
@@ -100,7 +107,7 @@ impl Factory {
             };
             let m = self.plant.machine(id);
             let node = m.port.node;
-            if node >= spec.nodes || root(&mut parent, node) != home {
+            if node >= nodes || root(&mut parent, node) != home {
                 continue;
             }
             let (power, short) = wanted(&m);

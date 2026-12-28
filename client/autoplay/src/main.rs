@@ -139,15 +139,16 @@ fn run_attempt(
         bot.kept.clear();
         bot.chasing.clear();
         bot.sense.trips.clear();
+        // 动力站工程要几个小时游戏时间，不算在这个里程碑的时限里。
+        if g.era == "电气" && !opts.light {
+            bot.first_cables()?;
+        }
         bot.deadline = bot.diary.all.total() + f64::from(g.minutes) * 60.0;
         let leg_clock = Instant::now();
         let mut stuck = None;
         let mut stuck_pos = None;
         if g.era != "石器" && !opts.sky {
             bot.kit();
-        }
-        if g.era == "电气" && !opts.light {
-            bot.power_station_cable()?;
         }
         if opts.factory && needs_far_voyage(g.era, g.name) {
             let console = bot.placed("voyage_console").unwrap_or_else(|| bot.cell());

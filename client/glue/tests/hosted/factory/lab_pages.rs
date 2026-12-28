@@ -89,9 +89,22 @@ fn research_board_page_names_the_sample_it_wants() {
     put(b, "base:compute_rack");
     assert_eq!(page(b, p).unwrap().kind, "industry_research");
     // 还没做任何研究时列出各分支的头一项和它要的样品。
+    let wanted: Vec<SiteValue> = page(b, p)
+        .unwrap()
+        .rows
+        .into_iter()
+        .filter(|(k, _)| k == "ir_next")
+        .map(|(_, v)| v)
+        .collect();
     assert_eq!(
-        value(b, p, "ir_next"),
-        text("铬粉挤杆（铬杆），琥珀金直拉丝（琥珀金线），不锈钢粉压板（不锈钢板），钛粉压板（钛板）")
+        wanted,
+        [
+            "铬粉挤杆（放入铬杆，研究台 5 档起）",
+            "琥珀金直拉丝（放入琥珀金线，研究台 5 档起）",
+            "不锈钢粉压板（放入不锈钢板，研究台 5 档起）",
+            "钛粉压板（放入钛板，研究台 5 档起）",
+        ]
+        .map(|v| SiteValue::Text(v.into()))
     );
     assert_eq!(value(b, p, "ir_job"), key("empty"));
 }

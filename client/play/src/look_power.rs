@@ -4,6 +4,7 @@ use crate::game::VoxelGame;
 use crate::look_extra::LookLine;
 use crate::look_remote::Content;
 use mw_factory_host::{CoolingCard, GridCard, LineCard, StorageCard, SwitchCard};
+use mw_machine::Tie;
 use mw_world::BlockPos;
 
 /// 毫单位换成整单位。
@@ -73,7 +74,18 @@ fn switch_lines(s: SwitchCard) -> Vec<LookLine> {
         (true, false) => "play.switch.open",
         (false, false) => "play.switch.closed",
     };
-    vec![LookLine::brief(crate::i18n::tr(key))]
+    let mut rows = vec![LookLine::brief(crate::i18n::tr(key))];
+    let (key, seconds) = match s.tie {
+        _ if !s.open => return rows,
+        Tie::Free => return rows,
+        Tie::Ready { seconds } => ("play.switch.sync_ready", seconds),
+        Tie::Wait { seconds } => ("play.switch.sync_wait", seconds),
+        Tie::TooFar => ("play.switch.sync_far", 0),
+    };
+    let seconds = seconds.to_string();
+    let args = [("seconds", seconds.as_str())];
+    rows.push(LookLine::brief(crate::i18n::tr_args(key, &args)));
+    rows
 }
 
 /// 储能柜的电量与充放电两行。

@@ -2,16 +2,17 @@
   "specs": [
     {
       "kind": "incubate",
+      "provisional": true,
       "duration_ms": 600000,
       "power_w": 0,
       "inputs": [
         [
           "fruit_puree",
-          120
+          1
         ],
         [
           "honey",
-          30
+          1
         ]
       ]
     },

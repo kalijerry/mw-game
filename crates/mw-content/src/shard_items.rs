@@ -21,7 +21,7 @@ mod charge_recipes;
 mod chem;
 mod chip_board_recipes;
 mod comb_recipes;
-mod component_recipes;
+pub(crate) mod component_recipes;
 mod controller_recipes;
 mod convert;
 mod cooler;
