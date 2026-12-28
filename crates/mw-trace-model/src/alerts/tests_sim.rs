@@ -143,15 +143,28 @@ fn state_mismatch_triggers_on_report_and_op_drift() {
         }
     );
     let mut q = Event::new(Kind::Queued, 1, Action::Attack);
-    (q.ev, q.op, q.own) = (77, 5, Some([0.0, 64.0, 0.0]));
+    (q.ev, q.op, q.target) = (77, 5, Some([0.0, 64.0, 0.0]));
     let mut r = Event::new(Kind::Reply, 1, Action::Attack);
     (r.op, r.outcome) = (5, Outcome::Applied);
     let s = ServerOp {
         op: 5,
         outcome: Outcome::Applied,
-        own: Some([2.5, 64.0, 0.0]),
+        target: Some([2.5, 64.0, 0.0]),
         ..ServerOp::default()
     };
+    // 飞行时自身位置隔着一次上报，差 2.5 格也不算不一致。
+    let mut flying = q;
+    (flying.own, flying.target) = (flying.target, None);
+    let lagging = OpCapture {
+        start_unix_ms: 0,
+        events: vec![flying, r],
+        server: vec![ServerOp {
+            own: s.target,
+            target: None,
+            ..s
+        }],
+    };
+    assert!(evaluate(&AlertInput::default().with_op_capture(&lagging), &th).is_empty());
     let cap = OpCapture {
         start_unix_ms: 0,
         events: vec![q, r],
@@ -161,7 +174,7 @@ fn state_mismatch_triggers_on_report_and_op_drift() {
         .iter()
         .any(|a| a.code == AlertCode::StateMismatch));
     let ok_s = ServerOp {
-        own: Some([0.2, 64.0, 0.1]),
+        target: Some([0.2, 64.0, 0.1]),
         ..s
     };
     let ok_cap = OpCapture {
