@@ -94,7 +94,7 @@ fn every_scene_has_a_tab_and_lists_its_own_and_inherited_actions() {
     assert!(p.has(&mw_ui_name(Action::Forward)), "继承步行的动作");
     p.click("地面", 0.0);
     // 列表一屏放不下，用搜索框找。
-    p.click("搜索动作", 0.0);
+    p.click("名称、拼音或按键", 0.0);
     for c in "视角".chars() {
         p.send(UiEvent::Char(c));
     }
@@ -153,7 +153,7 @@ fn searching_is_not_limited_to_the_key_picked_on_the_board() {
     let mut p = Page::open(Settings::default());
     p.click("F4", 0.0);
     assert!(!p.has(&mw_ui_name(Action::Drop)), "只看绑在 F4 上的动作");
-    p.click("搜索动作", 0.0);
+    p.click("名称、拼音或按键", 0.0);
     for c in "丢出".chars() {
         p.send(UiEvent::Char(c));
     }
@@ -164,9 +164,22 @@ fn searching_is_not_limited_to_the_key_picked_on_the_board() {
 }
 
 #[test]
+fn actions_are_found_by_pinyin_initials_and_key_name() {
+    for word in ["任务书", "renwushu", "rws", "F4"] {
+        let mut p = Page::open(Settings::default());
+        p.click("名称、拼音或按键", 0.0);
+        for c in word.chars() {
+            p.send(UiEvent::Char(c));
+        }
+        assert!(p.has("任务书"), "搜 {word}");
+        assert!(!p.has(&mw_ui_name(Action::Drop)), "搜 {word}");
+    }
+}
+
+#[test]
 fn delete_and_backspace_bind_and_only_the_row_button_unbinds() {
     let mut p = Page::open(Settings::default());
-    p.click("搜索动作", 0.0);
+    p.click("名称、拼音或按键", 0.0);
     for c in "丢出".chars() {
         p.send(UiEvent::Char(c));
     }

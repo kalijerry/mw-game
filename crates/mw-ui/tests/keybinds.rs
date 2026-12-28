@@ -95,7 +95,7 @@ fn keys_page_rebinds_a_function_key_and_saves_it_in_settings() {
     list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
     // 用搜索框把列表缩到一行。
-    let at = center(&list, "搜索动作");
+    let at = center(&list, "名称、拼音或按键");
     click(&mut ui, &mut p, (at.0, at.1 + 6.0));
     assert!(ui.keys_typing());
     for c in "探针".chars() {
@@ -157,7 +157,7 @@ fn a_mouse_button_can_be_bound_and_a_taken_one_is_reported() {
     press(&mut ui, &mut p, (at.0, at.1 + 8.0), Button::Left);
     let at = center(&draw(&ui, &p), "按键设置…");
     press(&mut ui, &mut p, (at.0, at.1 + 8.0), Button::Left);
-    let at = center(&draw(&ui, &p), "搜索动作");
+    let at = center(&draw(&ui, &p), "名称、拼音或按键");
     press(&mut ui, &mut p, (at.0, at.1 + 6.0), Button::Left);
     for c in "攻击".chars() {
         ui.event(&UiEvent::Char(c), &d, &mut p, None);
