@@ -1,0 +1,3 @@
+ui.site.act.print_driveline_hall = 图纸：传动总装厂
+ui.source.driveline = 传动总装厂
+ui.site.value.plant_shaken = 精密工位离锻压设备太近，受振停着

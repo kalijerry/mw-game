@@ -1237,6 +1237,7 @@
 "base:reservoir",
 "base:overshot_wheel",
 "base:trip_hammer",
+"base:cable_winder",
 "base:water_mill",
 "base:animal_capstan"
 ],

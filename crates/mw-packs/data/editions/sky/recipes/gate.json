@@ -1,0 +1,11 @@
+{
+  "add": [
+    {
+      "id": "sky_sanctum_gate",
+      "station": "workbench",
+      "shape": ["DCD", "C C", "DCD"],
+      "key": {"D": "deep_crystal", "C": "ic_g2"},
+      "output": {"item": "sanctum_gate", "count": 1}
+    }
+  ]
+}

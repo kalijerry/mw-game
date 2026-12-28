@@ -1,0 +1,254 @@
+{
+ "chapters": [
+  {
+   "id": "machine:electric_driveline",
+   "title": {
+    "zh": "传动总装",
+    "en": "Drivetrain assembly"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "drive_t4",
+   "order": 67
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:driveline_works",
+   "chapter": "machine:electric_driveline",
+   "title": {
+    "zh": "开传动总装厂",
+    "en": "Open the drivetrain works"
+   },
+   "desc": {
+    "zh": "单机台一次装一件，总装厂按节拍成批出驱动件。多人开厂可以按热加工、齿轮、箱体、总装、跑合分头备料。",
+    "en": "Single benches build one drive at a time; this hall builds them in batches. A group can split feeding by hot work, gears, gearboxes, assembly and testing."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_driveline"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:driveline_heat",
+   "chapter": "machine:electric_driveline",
+   "title": {
+    "zh": "连续加热和调质",
+    "en": "Continuous heating and tempering"
+   },
+   "desc": {
+    "zh": "加热炉烧锻坯，调质线把一部分锻件做成轴。两台炉子旁都要有加热炉段。",
+    "en": "The billet furnace heats stock and the tempering line makes shafts. Both need a furnace module beside them."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dl_billet_furnace_t4"
+    },
+    {
+     "type": "place",
+     "block": "dl_temper_line_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:driveline_works"
+   ]
+  },
+  {
+   "id": "machine:driveline_forge",
+   "chapter": "machine:electric_driveline",
+   "title": {
+    "zh": "模锻压力线",
+    "en": "Forging press line"
+   },
+   "desc": {
+    "zh": "一副锻模一次压十六件锻件。压力线震地，怕振的工位要离它至少十格。",
+    "en": "One die forges sixteen pieces at a time. The press shakes the floor, so keep precision stations at least ten blocks away."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dl_forge_press_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "forging_die",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:driveline_heat"
+   ]
+  },
+  {
+   "id": "machine:driveline_gear",
+   "chapter": "machine:electric_driveline",
+   "title": {
+    "zh": "齿轮加工中心",
+    "en": "Gear machining center"
+   },
+   "desc": {
+    "zh": "渗碳和磨齿在一台中心里做完。离压力线近了会停机。这一步最慢，跟不上节拍就再放一台。",
+    "en": "Carburising and grinding happen in one center. It stops if placed near the press. It is the slowest step, so add a second one when the line starves."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dl_gear_center_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:driveline_forge"
+   ]
+  },
+  {
+   "id": "machine:driveline_box",
+   "chapter": "machine:electric_driveline",
+   "title": {
+    "zh": "减速箱装配岛",
+    "en": "Gearbox cell"
+   },
+   "desc": {
+    "zh": "箱体、齿轮、轴和轴承在这里合成减速箱。它是长件工位，要和总装线排成一条直线。",
+    "en": "Housing, gears, shafts and bearings become gearboxes here. It handles long work, so line it up with the assembly line."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dl_box_cell_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ball_bearing",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:driveline_gear"
+   ]
+  },
+  {
+   "id": "machine:driveline_drive",
+   "chapter": "machine:electric_driveline",
+   "title": {
+    "zh": "驱动件总装线",
+    "en": "Drive assembly line"
+   },
+   "desc": {
+    "zh": "减速箱配上电机、联轴器和制动器下线。",
+    "en": "Gearboxes leave the line fitted with motors, couplings and brakes."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dl_drive_line_t4"
+    },
+    {
+     "type": "submit",
+     "item": "drive_t4",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "lubricating_grease",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:driveline_box"
+   ]
+  },
+  {
+   "id": "machine:driveline_run_in",
+   "chapter": "machine:electric_driveline",
+   "title": {
+    "zh": "成排跑合",
+    "en": "Run-in test line"
+   },
+   "desc": {
+    "zh": "八件五档半成品一起跑合，分出七件优级。试验线怕振，摆在远离压力线的一头。",
+    "en": "Eight blank drives run in together and seven grade as prime. The test line is shake-sensitive, so put it far from the press."
+   },
+   "pos": [
+    12,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dl_run_in_t4"
+    },
+    {
+     "type": "submit",
+     "item": "drive_t5_prime",
+     "count": 7
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "lubricating_grease",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:driveline_drive"
+   ]
+  }
+ ]
+}

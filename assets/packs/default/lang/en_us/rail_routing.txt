@@ -1,0 +1,12 @@
+ui.site.row.rail_take = Accepts: {v}
+ui.site.row.rail_need = Keep stocked: {v}
+ui.site.row.rail_stops = Destinations: {v}
+ui.site.value.rail_kind_1 = bulk goods
+ui.site.value.rail_kind_2 = fluids
+ui.site.value.rail_kind_3 = chilled goods
+ui.site.value.rail_kind_4 = containers
+ui.site.value.rail_kind_5 = long goods
+ui.site.act.rail_take_all = Accept anything
+ui.site.act.rail_take = Accept {n} only
+ui.site.act.rail_need_off = Send whenever there is cargo
+ui.site.act.rail_need = Send only below {n}

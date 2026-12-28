@@ -7,6 +7,8 @@ use crate::Pos;
 pub const MAX_LINE: u16 = 999;
 /// 运行图的发车间隔上限，秒；0 表示装满或等够了就走。
 pub const MAX_SLOT: u16 = 3600;
+/// 缺货量上限，件。
+pub const MAX_NEED: u16 = 4096;
 
 /// 装卸设备。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -82,6 +84,8 @@ pub trait StationIo {
     fn stock(&mut self, station: Pos) -> Vec<(Cargo, u64)>;
     /// 从进货一侧取走至多 `n`，返回取到的量。
     fn take(&mut self, station: Pos, cargo: Cargo, n: u64) -> u64;
+    /// 出货一侧现有多少 `cargo`，设了缺货量的车站靠它判断还要不要货。
+    fn arrived(&mut self, station: Pos, cargo: Cargo) -> u64;
     /// 往出货一侧放至多 `n`，返回放下的量。
     fn put(&mut self, station: Pos, cargo: Cargo, n: u64) -> u64;
     /// 这件物品该装哪种车；流体一律装罐车，不会问到。
@@ -97,7 +101,7 @@ pub enum Stall {
     NoTrack,
     /// 没有同号的另一座车站。
     NoPartner,
-    /// 同号的车站已经有两座。
+    /// 同号的车站超过了上限。
     LineTaken,
     /// 两头都没有列车：把机车和货车放进进货格。
     NoTrain,
@@ -134,6 +138,12 @@ pub struct StationView {
     pub full: bool,
     /// 这条线优先。
     pub priority: bool,
+    /// 收哪种车的货：0 全收，1 起是车种序号。
+    pub takes: u8,
+    /// 缺货量，0 是有货就送。
+    pub need: u16,
+    /// 这条线上有几座车站。
+    pub stops: u8,
     /// 起点站连续正点的班数。
     pub streak: u64,
     /// 同线的另一座车站。
