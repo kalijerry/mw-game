@@ -193,7 +193,7 @@ def _ladder(size, rail, rung):
 
 
 def _storage(size, ramp, seed):
-    """A framed block of raw material: brushed metal, or lumps for coal."""
+    """A framed block of raw material: a clean riveted plate for metals, lumps for coal."""
     px = TILE / size
 
     def color(xd, yd, x, y):
@@ -206,8 +206,11 @@ def _storage(size, ramp, seed):
         if ramp is RAMPS["coal"]:
             tone, dx, dy, gap = chip(xd, yd, seed, 16 / 6)
             return ramp[0] if gap < px else pick(ramp, 0.42 + centered(tone, 0.3) + 0.3 * lit(dx, dy, 1.4))
-        v = 0.66 + centered(h((x + int(h(y, 3, seed) * size)) % size // 9, y, seed), 0.2) + centered(noise(xd, yd, seed + 1, 4), 0.12)
-        return blend(ramp, round(v * 14) / 14)
+        if 3 <= xd % 9 < 4 and 3 <= yd % 9 < 4:
+            return ramp[1]  # rivets
+        if 5 <= xd < 11 and 5 <= yd < 11:
+            return ramp[2] if min(xd, yd) < 5 + px else ramp[4] if max(xd, yd) >= 11 - px else ramp[3]
+        return ramp[3]
     return tile(size, color)
 
 
