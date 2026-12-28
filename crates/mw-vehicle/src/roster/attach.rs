@@ -44,12 +44,15 @@ impl World {
             Some([at.x, at.y, at.z].map(|v| v.floor() as i32))
         }));
         changed.extend(dents.keys().copied());
-        if let Some(shape) = self
-            .colliders
-            .get_mut(handle)
-            .filter(|_| !changed.is_empty())
-            .and_then(|c| c.shape_mut().as_voxels_mut())
-        {
+        // 没有要改的格就别借可变引用：物理引擎会当它改过。
+        if !changed.is_empty() {
+            let Some(shape) = self
+                .colliders
+                .get_mut(handle)
+                .and_then(|c| c.shape_mut().as_voxels_mut())
+            else {
+                return false;
+            };
             for c in changed {
                 let solid = craft.grid.get(c).is_some_and(|cell| cell.solid);
                 let at = IVector::new(c[0], c[1], c[2]);

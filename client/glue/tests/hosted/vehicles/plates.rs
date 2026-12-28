@@ -117,7 +117,6 @@ fn a_hull_floats_takes_a_hit_leaks_and_is_welded() {
     // 换上补焊枪，对着挨打的那块板右键。
     b.hold("welding_torch", 1).unwrap();
     look_at(&mut b, plate);
-    let pl = b.game.player();
     b.click().unwrap();
     b.beats(10).unwrap();
     let welded = b.game.hull_damage(ship);
