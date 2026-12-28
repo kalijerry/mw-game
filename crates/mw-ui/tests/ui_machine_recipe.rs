@@ -35,6 +35,8 @@ impl MachineModel for Picky {
             tip: String::new(),
             inputs: Vec::new(),
             outputs: Vec::new(),
+            fluid_inputs: vec![],
+            fluid_outputs: vec![],
         };
         Some(RecipePick {
             options: vec![option(4), option(8)],

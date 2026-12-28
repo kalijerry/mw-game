@@ -6,6 +6,8 @@ use super::{RecipeOption, RecipePick};
 use crate::console_frame::draw_console_panel;
 use crate::draw::{Align, Color, DrawList, FontStyle, IconKind, Rect};
 use crate::measure::FallbackMeasure;
+use crate::recipe_card::draw_recipe_fluid_cell;
+use crate::recipe_window::fluid_color;
 use crate::skin::Look;
 use crate::theme::PAD;
 use crate::tokens::{Breakpoint, Radius, FONT_BODY, FONT_CAPTION};
@@ -122,6 +124,15 @@ fn draw_io(out: &mut DrawList, reg: &ItemRegistry, row: Rect, option: &RecipeOpt
         out.item(r.inset(2.0), item, Color::rgb(reg.get(item).color));
         count_label(out, r, n);
     };
+    // 流体画成带毫升数的液柱，和物品排在同一侧。
+    let fluid = |out: &mut DrawList, x: &mut f32, (key, ml): &(String, u32)| {
+        *x -= 30.0;
+        let r = Rect::new(*x, row.y + (row.h - 28.0) * 0.5, 28.0, 28.0);
+        draw_recipe_fluid_cell(out, r, fluid_color(key), u64::from(*ml), false);
+    };
+    for f in option.fluid_outputs.iter().rev() {
+        fluid(out, &mut x, f);
+    }
     for &o in option.outputs.iter().rev() {
         icon(out, &mut x, o, true);
     }
@@ -131,6 +142,9 @@ fn draw_io(out: &mut DrawList, reg: &ItemRegistry, row: Rect, option: &RecipeOpt
         IconKind::ArrowRight,
         tokens.func_process.fg,
     );
+    for f in option.fluid_inputs.iter().rev() {
+        fluid(out, &mut x, f);
+    }
     for &i in option.inputs.iter().rev() {
         icon(out, &mut x, i, false);
     }
@@ -256,6 +270,11 @@ pub(crate) fn draw_picker(
         }
     }
 
+    // 液柱认不出是哪种液体，指着一行时把整条配方写出来。
+    let hovered = (0..per)
+        .find(|&i| row_rect(window, i).contains(pointer.0, pointer.1))
+        .and_then(|i| entries.get(first + i).copied().flatten());
+
     let foot = format!(
         "{}/{pages}  {}",
         page + 1,
@@ -271,4 +290,8 @@ pub(crate) fn draw_picker(
         tokens.text_secondary,
         Align::Center,
     );
+    if let Some(o) = hovered {
+        let inside = (window.right(), window.bottom());
+        crate::widgets::tooltip(out, &o.tip, pointer.0, pointer.1, inside);
+    }
 }
