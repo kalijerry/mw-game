@@ -121,3 +121,29 @@ fn the_researched_fitting_stays_locked_until_studied() {
         .set_researched(["shardm_lab_actuator6"]);
     assert!(lean(&s), "研究完才列出来");
 }
+
+#[test]
+fn a_batch_started_near_heat_is_flagged_in_the_window() {
+    use mw_factory_host::{WindowState, UNSTEADY_IDLE};
+    let mut s = Site::new();
+    s.put(at(24, 12), "furnace_t3");
+    s.put(at(20, 12), LINE);
+    s.put(at(19, 12), "cable_t5");
+    s.put(at(18, 12), "creative_source");
+    for (key, n) in [("casing_blank_t6", 4), ("plate_tungsten", 8)] {
+        let id = s.state.industry.items().id(key).unwrap().0;
+        s.state
+            .industry
+            .with_machine(at(20, 12), |m| m.input.insert(id, n));
+    }
+    // 创造电源一下一档地换，换到带得动组件线为止。
+    let w = (0..8)
+        .map(|_| {
+            assert!(s.state.industry.use_block(at(18, 12)));
+            s.state.advance(1_000).unwrap();
+            s.state.machine_window(at(20, 12), 0).unwrap()
+        })
+        .find(|w| w.state == WindowState::Running)
+        .expect("有一档电带得动");
+    assert_eq!((w.state, w.reason), (WindowState::Running, UNSTEADY_IDLE));
+}
