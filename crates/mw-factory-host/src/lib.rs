@@ -175,6 +175,7 @@ mod window;
 mod window_codec;
 mod works;
 mod world_pump;
+mod wrench;
 
 pub use arrow_spec::{arrow_item, parse_arrow};
 pub use blueprints::structure_blueprints;
@@ -260,3 +261,4 @@ pub use vacuum::{
 };
 pub use window::FactoryView;
 pub use world_pump::WorldAccess;
+pub use wrench::{is_wrench, wrench_removes, wrench_turns, WRENCHES};

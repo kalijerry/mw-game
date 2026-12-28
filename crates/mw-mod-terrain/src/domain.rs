@@ -43,6 +43,16 @@ pub enum Intent {
         /// 预期区块修订。
         expect: Option<u64>,
     },
+    /// 把 `pos` 所在的方块换成同一族的另一个朝向 `block`。整机按主格换，占的格子跟着挪，
+    /// 挪到的地方被占就不换。
+    Turn {
+        /// 位置；整机的任意一格都行。
+        pos: BlockPos,
+        /// 新朝向的方块。
+        block: BlockId,
+        /// 预期区块修订。
+        expect: Option<u64>,
+    },
     /// 切换木门开关，`lower` 是下半格，上下两半在同一个计划里。
     DoorToggle {
         /// 下半格位置。

@@ -215,27 +215,19 @@ fn parts_of(registry: &dyn BlockRegistry, id: BlockId) -> Option<&PartsShape> {
     }
 }
 
-/// 直传组（传动轴用）：转动只走直线，见 [`straight_mask`]。
+/// 直传组（传动轴用）：轴有自己的方向（[`StateKind::Axis`]），只沿这一根线接。
 pub const STRAIGHT_GROUP: u8 = 28;
 
-/// `Face::ALL` 里相对的两面挨着排，每两位是一根轴线。
-const AXES: [u8; 3] = [0b000011, 0b001100, 0b110000];
-
-/// 直传组画哪些臂。只在一根轴线上接着时，接着的一头画臂，另一头对着空处也画（轴头露在外面），
-/// 对着接不了的实体方块（`blocked`）不画；几根轴线上都接着时只画两头都接着的，
-/// 所以拐角两段各自断开。一个也没接着时只有轮毂。
-fn straight_mask(linked: u8, blocked: u8) -> u8 {
-    let used: Vec<u8> = AXES.into_iter().filter(|a| linked & a != 0).collect();
-    match used[..] {
-        [] => 0,
-        [axis] => axis & (linked | !blocked),
-        _ => used.iter().filter(|&&a| linked & a == a).sum(),
-    }
+/// `id` 这根直传轴的两端，按 `Face::ALL` 的位。变体 0 沿 y、1 沿 x、2 沿 z。
+pub fn straight_axis(registry: &dyn BlockRegistry, id: BlockId) -> u8 {
+    const AXES: [u8; 3] = [0b001100, 0b000011, 0b110000];
+    AXES[usize::from(registry.state(id).map_or(0, |s| s.index)) % 3]
 }
 
 /// 方块 `pos` 的连接掩码：第 i 位表示朝 `Face::ALL[i]` 方向有连接。
 /// 相邻方块是同一连接组的多盒子方块，或其 `link_groups` 含本组时连接。无臂的形状返回 0。
-/// [`STRAIGHT_GROUP`] 另按 [`straight_mask`] 处理。
+/// [`STRAIGHT_GROUP`] 只在自己的轴向上伸臂：对着接不了的实体方块那一头不画，
+/// 两头都接不了时整根照画，好看出方向。
 pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, pos: BlockPos) -> u8 {
     let Some(id) = world.block(pos) else {
         return 0;
@@ -259,13 +251,19 @@ pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, po
             .is_some_and(|a| a.group == arms.group);
         let def = registry.def(nb);
         blocked |= u8::from(def.is_some_and(|d| d.solid)) << i;
-        let linked = def.is_some_and(|d| d.link_groups & (1 << arms.group) != 0);
-        if same || linked {
+        let mut linked = same || def.is_some_and(|d| d.link_groups & (1 << arms.group) != 0);
+        // 另一根轴要顺着这个方向才算接上。
+        if same && arms.group == STRAIGHT_GROUP {
+            linked = straight_axis(registry, nb) & (1 << i) != 0;
+        }
+        if linked {
             mask |= 1 << i;
         }
     }
     if arms.group == STRAIGHT_GROUP {
-        return straight_mask(mask, blocked);
+        let own = straight_axis(registry, id);
+        let open = own & (mask | !blocked);
+        return if open == 0 { own } else { open };
     }
     mask
 }

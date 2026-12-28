@@ -17,7 +17,8 @@ pub(crate) struct LineParts {
     pub(crate) diodes: Vec<BlockId>,
     breakers: Vec<BlockId>,
     meters: Vec<BlockId>,
-    shafts: Vec<BlockId>,
+    /// Each drive shaft block with the axis it lies along.
+    shafts: Vec<(BlockId, u8)>,
     gearboxes: Vec<BlockId>,
     converters: Vec<(BlockId, ConverterBlock)>,
     motors: Vec<(BlockId, u32, u8)>,
@@ -49,7 +50,13 @@ impl LineParts {
         block: &dyn Fn(&str) -> Result<BlockId, ContentError>,
     ) -> Result<(), ContentError> {
         for name in shafts {
-            self.shafts.push(block(name)?);
+            self.shafts.push((block(name)?, 0));
+            // The turned shafts, where the host registered them.
+            for (axis, way) in [(1, "x"), (2, "z")] {
+                if let Ok(id) = block(&format!("{name}:{way}")) {
+                    self.shafts.push((id, axis));
+                }
+            }
         }
         for name in gearboxes {
             self.gearboxes.push(block(name)?);
@@ -184,8 +191,8 @@ impl LineParts {
         for &b in &self.meters {
             factory.cables.register_meter(b);
         }
-        for &b in &self.shafts {
-            factory.cables.register_drive_shaft(b);
+        for &(b, axis) in &self.shafts {
+            factory.cables.register_drive_shaft(b, axis);
         }
         for &b in &self.gearboxes {
             factory.cables.register_gearbox(b);

@@ -9,7 +9,7 @@ pub use links::link_machines;
 pub use links::link_vault_lines;
 use links::{link_fences, link_signals};
 use mw_scene::voxel::{models::Models, resource::Render};
-use mw_world::{BlockRegistry, Registry, Shape};
+use mw_world::{BlockRegistry, Registry, Shape, StateKind};
 
 /// 同名方块始终应用模型。只忽略资源包明确标注、对应玩法包未启用的缺失项。
 pub fn apply(
@@ -30,6 +30,13 @@ pub fn apply(
             registry.set_shape(id, Shape::Parts(shape.clone()))?;
             // 有厚度的模型挡不满一整格，后面的面和光都要保留，否则脚下会露黑洞。
             registry.update(id, |def| def.opaque = false)?;
+            // 按轴摆的方块（传动轴）各方向同一个模型，臂按轴向画。
+            let axis = registry.state(id).filter(|s| s.kind == StateKind::Axis);
+            for turn in axis.iter().flat_map(|s| 1..s.kind.variants()) {
+                let other = mw_world::BlockId(id.0 + u32::from(turn));
+                registry.set_shape(other, Shape::Parts(shape.clone()))?;
+                registry.update(other, |def| def.opaque = false)?;
+            }
             continue;
         }
         match models.feature(name) {

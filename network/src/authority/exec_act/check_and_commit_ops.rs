@@ -143,7 +143,8 @@ pub(super) fn check_and_commit(
             drops: &drops,
             gate: &rules.as_ref(),
         };
-        super::super::tool_use::resolve(&probe, player, action)
+        let sneaking = snap.crouching(player.0);
+        super::super::tool_use::resolve(&probe, player, sneaking, table, action)
     };
     let views = BaseViews {
         player: &snap,
