@@ -264,7 +264,7 @@ mod tests {
         };
         part.vertices.extend([vertex(1, 0), vertex(2, 0)]);
         let wet_glass = liquids.sort(&part, &layers, &ice);
-        assert!(wet_glass.clear && wet_glass.wet && !wet_glass.ice);
+        assert!(wet_glass.clear && wet_glass.wet && wet_glass.glass && !wet_glass.ice);
         part.vertices.push(vertex(2, flags::EMISSIVE));
         let mixed = liquids.sort(&part, &layers, &ice);
         assert!(mixed.ice && wet_glass.or(mixed).ice);

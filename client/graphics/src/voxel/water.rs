@@ -205,7 +205,9 @@ impl VoxelRenderer {
         let idle = is_water_occluded(covered, water.seen_frames, sunk, far);
         water.seen_frames = water.seen_frames.saturating_add(1);
         water.occluded = idle;
-        waves.aim(&self.queue, self.origin, self.water.liquids.0);
+        let sheets = self.sheets();
+        let iced = sheets.ice && !sheets.glass;
+        waves.aim(&self.queue, self.origin, self.water.liquids.0, iced);
         if water.rest.due(idle) {
             mw_trace::zone!("draw.scene.waves");
             waves.update(&self.queue, encoder, seconds);
