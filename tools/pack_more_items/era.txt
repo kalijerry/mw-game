@@ -1,4 +1,6 @@
 # 时代工程的成套箱和工艺图纸。
+era_power_crate
+era_plan_electric
 era_grid_crate
 era_fab_crate
 era_station_crate

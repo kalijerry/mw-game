@@ -7,6 +7,10 @@ struct Yard {
     stations: u32,
     pods: u32,
     delivered: u32,
+    kind: Pod,
+    full: bool,
+    blocked: bool,
+    unloaded: Vec<Down>,
 }
 
 fn pop(n: &mut u32) -> bool {
@@ -38,10 +42,18 @@ impl AnchorIo for Yard {
         false
     }
     fn take_pod(&mut self, _: BlockPos) -> Option<Pod> {
-        pop(&mut self.pods).then_some(Pod::Water)
+        pop(&mut self.pods).then_some(self.kind)
     }
-    fn deliver(&mut self, _: Pod) {
+    fn deliver(&mut self, _: Pod) -> bool {
         self.delivered += 1;
+        !self.full
+    }
+    fn unload(&mut self, _: BlockPos, _: Pod, back: Down) -> bool {
+        if self.blocked {
+            return false;
+        }
+        self.unloaded.push(back);
+        true
     }
 }
 
@@ -59,6 +71,10 @@ fn yard(climbers: u32, stations: u32, pods: u32) -> Yard {
         stations,
         pods,
         delivered: 0,
+        kind: Pod::Water,
+        full: false,
+        blocked: false,
+        unloaded: Vec::new(),
     }
 }
 
@@ -154,4 +170,22 @@ fn a_conductive_core_draws_less_and_gets_some_back_on_the_way_down() {
     // 一车下行一车上行时，回送的电抵掉一部分。
     s.run(AT(), top, &mut yard);
     assert_eq!(s.demand(), 141 - 45);
+}
+
+#[test]
+fn a_process_pod_brings_goods_down_and_waits_until_they_fit() {
+    let top = one_way(Anchor::Plain.segments());
+    let mut s = anchored();
+    let mut yard = yard(1, 0, 2);
+    yard.kind = Pod::Crystal;
+    yard.blocked = true;
+    s.run(AT(), top * 3, &mut yard);
+    assert_eq!((yard.delivered, yard.pods, s.hauling_down()), (1, 1, 0));
+    assert!(yard.unloaded.is_empty() && s.cars[0].is_some());
+    yard.blocked = false;
+    // 站上收不下时原舱带回。
+    s.run(AT(), 1, &mut yard);
+    yard.full = true;
+    s.run(AT(), top * 3, &mut yard);
+    assert_eq!(yard.unloaded, [Down::Goods, Down::Pod]);
 }

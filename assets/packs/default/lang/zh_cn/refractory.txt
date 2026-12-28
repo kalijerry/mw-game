@@ -1,0 +1,1 @@
+play.factory.block.unsteady = 冷热条件不对：恒温做法要离炉子 6 格以上，或中间砌砖墙

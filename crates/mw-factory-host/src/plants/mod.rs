@@ -19,6 +19,7 @@ mod composite;
 mod copper;
 mod datacenter;
 mod display;
+mod driveline;
 mod gate;
 mod glass;
 mod gridworks;
@@ -140,6 +141,12 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             let (Some(id), Some(recipe)) = (block(step.block), step.recipe(industry)) else {
                 continue;
             };
+            // 同一座厂里同一种方块写了两行：第二行是它还能轮着做的配方。
+            let mut known = out.devices.iter_mut();
+            if let Some(spec) = known.find(|d| d.hall == hall && d.model == step.block) {
+                spec.also.push(recipe);
+                continue;
+            }
             // 占多格的整机四个朝向各有编号，都算同一种设备。
             let turns = blocks.state(id).map_or(1, |s| s.kind.variants());
             for turn in 0..u32::from(turns) {
@@ -162,6 +169,14 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 Zone::Heat | Zone::Finish => {
                     out.hot.insert(out.devices.len());
                 }
+                Zone::Press => {
+                    out.hot.insert(out.devices.len());
+                    out.shaking.insert(out.devices.len());
+                }
+                Zone::Precision => {
+                    out.hot.insert(out.devices.len());
+                    out.sensitive.insert(out.devices.len());
+                }
             }
             if let Some(limit) = precision::water_limit(step.block) {
                 out.rinse_limits.insert(step.block.into(), limit);
@@ -170,6 +185,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 hall,
                 model: step.block.into(),
                 recipe,
+                also: Vec::new(),
                 graded: step.graded,
                 precision: step.precision,
                 window: step.window,

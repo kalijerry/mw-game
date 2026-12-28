@@ -1,7 +1,7 @@
 //! 采石机下挖：只挖天然地表和矿石，别人搭的东西原样留着。
 //!
 //! 明采段下面是深部（分层和限产规则见 [`mw_mine`]），只取金属矿，井口旁在转的扇风机、
-//! 水泵和提升机决定挖多快。深部默认按房柱法采，留矿柱；身后传送带送来的两样东西改变挖法，
+//! 水泵、提升机和井下破碎机决定挖多快。深部默认按房柱法采，留矿柱；身后传送带送来的两样东西改变挖法，
 //! 采石机一次只拿一个：
 //! - 充填料：连矿柱一起采，每取一块用一份充填料把空位填成石头；
 //! - 爆破药包：快一倍，每取一块用一包。明采段每四格丢一格；深部是分段采法，连矿柱一起炸，
@@ -37,6 +37,8 @@ const DEEP_ONLY: [(&str, &str); 3] = [
     ("base:ore_silver", "ore_silver"),
     ("base:ore_gold", "ore_gold"),
 ];
+/// 刷石机出的物品键。
+const COBBLE: &str = "cobble";
 /// 充填料与爆破药包的物品键。
 const BACKFILL: &str = "backfill";
 const CHARGE: &str = "mining_charge";
@@ -73,6 +75,7 @@ impl Conveyor {
             .cells
             .iter()
             .filter(|(p, c)| c.digs && c.slots[1].is_none() && set.moving.contains(p))
+            .filter(|(p, _)| !set.makers.contains(p))
             .map(|(&p, c)| (p, c.back(p), is_deep(c.dug)))
             .collect();
         for (pos, back, deep) in hungry {
@@ -122,6 +125,11 @@ impl Conveyor {
             let first = now_ms + interval_ms(DIG_MS, cell.dug, services);
             let due = set.due.entry(pos).or_insert(first);
             if now_ms < *due {
+                continue;
+            }
+            if set.makers.contains(&pos) {
+                cell.slots[0] = item(COBBLE);
+                *due = now_ms + DIG_MS;
                 continue;
             }
             let mut blasted = false;
@@ -203,6 +211,7 @@ impl Conveyor {
                 fan: true,
                 pump: true,
                 hoist: true,
+                crusher: false,
             };
         }
         driven_near(set, at)
@@ -221,6 +230,7 @@ fn driven_near(set: &RunSet, at: BlockPos) -> Services {
             Some(0) => found.fan = true,
             Some(1) => found.pump = true,
             Some(2) => found.hoist = true,
+            Some(3) => found.crusher = true,
             _ => {}
         }
     }

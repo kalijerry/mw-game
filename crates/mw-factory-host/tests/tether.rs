@@ -84,6 +84,16 @@ fn a_finished_cable_takes_a_climber_and_then_pods() {
     assert_eq!((view.stations, view.climbers), (1, 2));
     assert_eq!(view.stall, Some(TetherStall::NoPod));
 
+    // 轨道站还没对接：加工舱上去收不下，原舱带回出货格。
+    give(&mut hall, "tether_pod_crystal", 1);
+    hall.run(3 * 38 * 60_000);
+    let id = hall.item("tether_pod_crystal");
+    let kept = hall
+        .state
+        .industry
+        .read_machine(AT, |unit| unit.output.count(id));
+    assert_eq!(kept, Some(1));
+
     let dir = std::env::temp_dir().join(format!("mw-tether2-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut store = DirStore::create(&dir, &hall.reg, Default::default()).unwrap();

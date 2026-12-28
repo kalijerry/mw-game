@@ -38,6 +38,8 @@ fn every_first_tier_item_is_reachable_from_raw_resources() {
         "copper_ore",
         "iron_ore",
         "zinc_ore",
+        // 蒸汽动力站工程发的图纸，电缆和发电机要它。
+        "era_plan_electric",
     ];
     let mut have: BTreeSet<_> = raw.iter().map(|k| items.id(k).unwrap()).collect();
     loop {

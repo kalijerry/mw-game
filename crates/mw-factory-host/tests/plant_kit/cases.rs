@@ -24,15 +24,15 @@ pub const CHIP: Case = Case {
     goods: &[
         ("polysilicon", 4),
         ("quartz_crucible", 2),
-        ("mask_blank", 2),
+        ("mask_blank", 4),
     ],
     fluids: &[
         ("hydrogen", 600),
-        ("distilled_water", 1_200),
+        ("distilled_water", 2_400),
         ("oxygen", 200),
     ],
     made: ("chip_g2", 56),
-    ms: 240_000,
+    ms: 360_000,
 };
 
 /// 8 枚裸片分 2 批贴片（焊锡 40）、2 批键合（线 2），塑封一批（沙 1、石脑油 100）。
@@ -197,4 +197,28 @@ pub const TEXTILE: Case = Case {
     fluids: &[("water", 1_500)],
     made: ("canvas", 30),
     ms: 180_000,
+};
+
+/// 钢锭 16 配 1 副锻模锻出 16 件，一半调质成轴，一半配焦炭 4 做齿轮；两批箱体出 4 台减速箱，
+/// 总装出 4 台驱动件（润滑脂 4）。另一边 8 件半成品用润滑脂 2 跑合出 7 件优级。
+/// 用油：调质和齿轮各 1 批，淬火油共 2000；齿轮一批冷却液 500。
+pub const DRIVELINE: Case = Case {
+    print: "driveline_hall",
+    goods: &[
+        ("ingot_steel", 16),
+        ("forging_die", 1),
+        ("coke", 4),
+        ("housing_machined", 4),
+        ("ball_bearing", 16),
+        ("rubber_gasket", 4),
+        ("drive_t3", 4),
+        ("motor_constant", 4),
+        ("coupling_t4", 4),
+        ("brake_t4", 4),
+        ("lubricating_grease", 6),
+        ("drive_blank_t5", 8),
+    ],
+    fluids: &[("quench_oil", 2_000), ("cutting_coolant", 500)],
+    made: ("drive_t4", 4),
+    ms: 300_000,
 };

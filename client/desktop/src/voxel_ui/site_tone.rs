@@ -21,6 +21,7 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "plant_off_lane"
         | "plant_exposed"
         | "plant_spark"
+        | "plant_shaken"
         | "piece_no_control"
         | "piece_no_power"
         | "piece_no_loader"

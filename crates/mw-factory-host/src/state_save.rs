@@ -56,6 +56,7 @@ impl FactoryState {
             self.industry.panels.load(b)
         });
         load_domain(store, HIGHBAY, "仓库状态", |b| self.highbay.load(b));
+        load_domain(store, GRIDLINE, "线路状态", |b| self.gridline.load(b));
         load_domain(store, RAIL, "铁路状态", |b| self.rail.load(b));
         load_domain(store, HAUL, "大件运输状态", |b| self.haul.load(b));
         load_domain(store, CONTRACT, "工程合同状态", |b| {
@@ -143,6 +144,9 @@ impl FactoryState {
         }
         if let Err(e) = store.write_state(HIGHBAY, &self.highbay.save()) {
             failed.push(format!("{HIGHBAY}：{e}"));
+        }
+        if let Err(e) = store.write_state(GRIDLINE, &self.gridline.save()) {
+            failed.push(format!("{GRIDLINE}：{e}"));
         }
         if let Err(e) = store.write_state(RAIL, &self.rail.save()) {
             failed.push(format!("{RAIL}：{e}"));

@@ -57,6 +57,8 @@ pub enum Stall {
     Exposed,
     /// 粉尘工位离熔炼、热压设备太近。
     Spark,
+    /// 精密工位离锻压设备太近，受振停着。
+    Shaken,
     /// 缺这种料。
     Input(Res),
     /// 这种产物没处放：出口堵住，或厂里后道用不完。
@@ -88,6 +90,8 @@ pub struct HallView {
     pub required: u8,
     /// 嵌套层数。
     pub depth: usize,
+    /// 最近一分钟记录里的瓶颈工位；还没记满或看不出时为 `None`。
+    pub bottleneck: Option<crate::Bottleneck>,
     /// 台数。
     pub devices: u64,
     /// 在制批数。

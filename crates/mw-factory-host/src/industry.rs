@@ -98,7 +98,6 @@ impl Industry {
                 crate::pump_drive::HANDLER,
                 crate::pipe_cycle::HANDLER,
                 crate::stock_watch::HANDLER,
-                crate::control_room::HANDLER,
             ],
             pending_remote: None,
             notice: None,

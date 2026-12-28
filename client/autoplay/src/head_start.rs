@@ -56,6 +56,17 @@ impl Bot {
         Ok(at)
     }
 
+    /// 电气时代的电缆只出自绕缆机，它要蒸汽动力站工程发的图纸、靠传动轴转，代玩两样都
+    /// 不会做：进这个时代时直接发一批电缆（作弊指令），只验后面的里程碑。轻量版不用发。
+    pub fn power_station_cable(&mut self) -> Result<(), Stuck> {
+        if self.have("cable") > 0 {
+            return Ok(());
+        }
+        self.give("cable", 64)?;
+        self.book.mark_stocked(&self.items, "cable");
+        Ok(())
+    }
+
     /// 走房主指令把难度调成和平：敌对生物不刷。只用来分开验证配方、机器和路线。
     pub fn peaceful(&mut self) -> Result<(), Stuck> {
         self.run_line("/cheats on".into())?;

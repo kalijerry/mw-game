@@ -1,1386 +1,566 @@
 {
+ "remove": [
+  "shardm_early_sift_gravel"
+ ],
  "add": [
   {
-   "id": "sky_sift_copper_ore",
+   "id": "sky_gravel_fiber",
    "station": "sieve",
    "inputs": [
     {
      "item": "gravel",
+     "count": 16
+    },
+    {
+     "item": "fiber",
      "count": 2
     }
    ],
    "output": {
     "item": "copper_ore",
-    "count": 2
+    "count": 8
    },
-   "time_ms": 4000
+   "time_ms": 8000,
+   "extra": [
+    {
+     "item": "iron_ore",
+     "count": 8
+    },
+    {
+     "item": "tin_ore",
+     "count": 4
+    }
+   ]
   },
   {
-   "id": "sky_sift_iron_ore",
+   "id": "sky_gravel_wire",
    "station": "sieve",
    "inputs": [
     {
      "item": "gravel",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "iron_ore",
-    "count": 2
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_tin_ore",
-   "station": "sieve",
-   "inputs": [
+     "count": 16
+    },
     {
-     "item": "gravel",
-     "count": 2
+     "item": "wire",
+     "count": 1
     }
    ],
    "output": {
-    "item": "tin_ore",
-    "count": 2
+    "item": "copper_ore",
+    "count": 6
    },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_zinc_ore",
-   "station": "sieve",
-   "inputs": [
+   "time_ms": 8000,
+   "extra": [
     {
-     "item": "gravel",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "zinc_ore",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_nickel_ore",
-   "station": "sieve",
-   "inputs": [
+     "item": "iron_ore",
+     "count": 6
+    },
     {
-     "item": "gravel",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "nickel_ore",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_ore_lead",
-   "station": "sieve",
-   "inputs": [
+     "item": "zinc_ore",
+     "count": 4
+    },
     {
-     "item": "gravel",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "ore_lead",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_ore_bauxite",
-   "station": "sieve",
-   "inputs": [
+     "item": "nickel_ore",
+     "count": 4
+    },
     {
-     "item": "gravel",
-     "count": 2
+     "item": "ore_lead",
+     "count": 4
+    },
+    {
+     "item": "ore_bauxite",
+     "count": 4
     }
-   ],
-   "output": {
-    "item": "ore_bauxite",
-    "count": 1
-   },
-   "time_ms": 4000
+   ]
   },
   {
-   "id": "sky_power_sift_ore_gold",
+   "id": "sky_gravel_board",
    "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
-     "count": 4
+     "count": 16
+    },
+    {
+     "item": "circuit",
+     "count": 1
     }
    ],
    "output": {
     "item": "ore_gold",
-    "count": 1
+    "count": 2
    },
    "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_power_sift_ore_silver",
-   "station": "sieve_t2",
-   "inputs": [
+   "extra": [
     {
-     "item": "gravel",
-     "count": 4
+     "item": "ore_silver",
+     "count": 2
+    },
+    {
+     "item": "ore_chromium",
+     "count": 2
+    },
+    {
+     "item": "ore_tungsten",
+     "count": 2
+    },
+    {
+     "item": "ore_titanium",
+     "count": 2
+    },
+    {
+     "item": "ore_iridium",
+     "count": 2
+    },
+    {
+     "item": "ore_uranium",
+     "count": 2
+    },
+    {
+     "item": "vault_ore_resonite",
+     "count": 2
+    },
+    {
+     "item": "vault_ore_resonite_charged",
+     "count": 2
+    },
+    {
+     "item": "ore_reef_crystal",
+     "count": 2
+    },
+    {
+     "item": "ore_reef_slag",
+     "count": 2
+    },
+    {
+     "item": "deep_crystal",
+     "count": 2
     }
    ],
-   "output": {
-    "item": "ore_silver",
-    "count": 1
-   },
-   "time_ms": 4000,
    "energy": 60
   },
   {
-   "id": "sky_power_sift_ore_chromium",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "ore_chromium",
-    "count": 1
-   },
-   "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_power_sift_ore_tungsten",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "ore_tungsten",
-    "count": 1
-   },
-   "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_power_sift_ore_titanium",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "ore_titanium",
-    "count": 1
-   },
-   "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_power_sift_ore_iridium",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "ore_iridium",
-    "count": 1
-   },
-   "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_power_sift_ore_uranium",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "ore_uranium",
-    "count": 1
-   },
-   "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_power_sift_vault_ore_resonite",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "vault_ore_resonite",
-    "count": 1
-   },
-   "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_power_sift_vault_ore_resonite_charged",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "vault_ore_resonite_charged",
-    "count": 1
-   },
-   "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_power_sift_ore_reef_crystal",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "ore_reef_crystal",
-    "count": 1
-   },
-   "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_power_sift_ore_reef_slag",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "ore_reef_slag",
-    "count": 1
-   },
-   "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_power_sift_deep_crystal",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "deep_crystal",
-    "count": 1
-   },
-   "time_ms": 4000,
-   "energy": 60
-  },
-  {
-   "id": "sky_sift_coal",
+   "id": "sky_sand_fiber",
    "station": "sieve",
    "inputs": [
     {
      "item": "sand",
+     "count": 16
+    },
+    {
+     "item": "fiber",
      "count": 2
     }
    ],
    "output": {
     "item": "coal",
-    "count": 2
+    "count": 8
    },
-   "time_ms": 4000
+   "time_ms": 8000,
+   "extra": [
+    {
+     "item": "quartz",
+     "count": 8
+    },
+    {
+     "item": "limestone",
+     "count": 4
+    },
+    {
+     "item": "ore_sulfur",
+     "count": 4
+    }
+   ]
   },
   {
-   "id": "sky_sift_quartz",
+   "id": "sky_sand_wire",
    "station": "sieve",
    "inputs": [
     {
      "item": "sand",
-     "count": 2
+     "count": 16
+    },
+    {
+     "item": "wire",
+     "count": 1
     }
    ],
    "output": {
     "item": "quartz",
-    "count": 2
+    "count": 8
    },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_ore_sulfur",
-   "station": "sieve",
-   "inputs": [
+   "time_ms": 8000,
+   "extra": [
     {
-     "item": "sand",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "ore_sulfur",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_limestone",
-   "station": "sieve",
-   "inputs": [
+     "item": "ore_fluorite",
+     "count": 4
+    },
     {
-     "item": "sand",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "limestone",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_ore_fluorite",
-   "station": "sieve",
-   "inputs": [
+     "item": "ore_apatite",
+     "count": 4
+    },
     {
-     "item": "sand",
-     "count": 2
+     "item": "heavy_sand",
+     "count": 4
     }
-   ],
-   "output": {
-    "item": "ore_fluorite",
-    "count": 1
-   },
-   "time_ms": 4000
+   ]
   },
   {
-   "id": "sky_sift_ore_apatite",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "sand",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "ore_apatite",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_heavy_sand",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "sand",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "heavy_sand",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_clay",
+   "id": "sky_dirt_fiber",
    "station": "sieve",
    "inputs": [
     {
      "item": "dirt",
-     "count": 1
+     "count": 16
+    },
+    {
+     "item": "fiber",
+     "count": 2
     }
    ],
    "output": {
     "item": "clay",
-    "count": 1
+    "count": 6
    },
-   "time_ms": 4000
+   "time_ms": 8000,
+   "extra": [
+    {
+     "item": "grass",
+     "count": 6
+    },
+    {
+     "item": "flower_red",
+     "count": 2
+    },
+    {
+     "item": "flower_blue",
+     "count": 2
+    },
+    {
+     "item": "flower_violet",
+     "count": 2
+    },
+    {
+     "item": "lavender",
+     "count": 2
+    },
+    {
+     "item": "bloom_gold",
+     "count": 2
+    },
+    {
+     "item": "bloom_white",
+     "count": 2
+    },
+    {
+     "item": "bloom_pink",
+     "count": 2
+    },
+    {
+     "item": "resin",
+     "count": 2
+    }
+   ]
   },
   {
-   "id": "sky_sift_grass",
+   "id": "sky_dirt_wire",
    "station": "sieve",
    "inputs": [
     {
      "item": "dirt",
+     "count": 16
+    },
+    {
+     "item": "wire",
      "count": 1
-    }
-   ],
-   "output": {
-    "item": "grass",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_flower_red",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "flower_red",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_flower_blue",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "flower_blue",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_flower_violet",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "flower_violet",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_lavender",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "lavender",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_bloom_gold",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "bloom_gold",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_bloom_white",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "bloom_white",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_bloom_pink",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "bloom_pink",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_resin",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "resin",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_birch_curl",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
     }
    ],
    "output": {
     "item": "specialty_birch_curl",
     "count": 1
    },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_blue_flax",
-   "station": "sieve",
-   "inputs": [
+   "time_ms": 8000,
+   "extra": [
     {
-     "item": "dirt",
-     "count": 4
+     "item": "specialty_blue_flax",
+     "count": 1
+    },
+    {
+     "item": "specialty_deep_glow_lichen",
+     "count": 1
+    },
+    {
+     "item": "specialty_frost_moss",
+     "count": 1
+    },
+    {
+     "item": "specialty_gilt_fungus",
+     "count": 1
+    },
+    {
+     "item": "specialty_heather",
+     "count": 1
+    },
+    {
+     "item": "specialty_latex_gourd",
+     "count": 1
+    },
+    {
+     "item": "specialty_magnet_weed",
+     "count": 1
+    },
+    {
+     "item": "specialty_nectar_cup",
+     "count": 1
+    },
+    {
+     "item": "specialty_oil_spike",
+     "count": 1
+    },
+    {
+     "item": "specialty_peat_clod",
+     "count": 1
+    },
+    {
+     "item": "specialty_red_crystal",
+     "count": 1
+    },
+    {
+     "item": "specialty_resin_knot",
+     "count": 1
+    },
+    {
+     "item": "specialty_resin_vine",
+     "count": 1
+    },
+    {
+     "item": "specialty_saltbush",
+     "count": 1
+    },
+    {
+     "item": "specialty_snow_salt",
+     "count": 1
+    },
+    {
+     "item": "specialty_tannin_bark",
+     "count": 1
+    },
+    {
+     "item": "specialty_water_willow",
+     "count": 1
+    },
+    {
+     "item": "specialty_wax_berry",
+     "count": 1
     }
-   ],
-   "output": {
-    "item": "specialty_blue_flax",
-    "count": 1
-   },
-   "time_ms": 4000
+   ]
   },
   {
-   "id": "sky_sift_specialty_deep_glow_lichen",
-   "station": "sieve",
+   "id": "sky_dirt_board",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_deep_glow_lichen",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_far_ash_cap",
-   "station": "sieve",
-   "inputs": [
+     "count": 16
+    },
     {
-     "item": "dirt",
-     "count": 4
+     "item": "circuit",
+     "count": 1
     }
    ],
    "output": {
     "item": "specialty_far_ash_cap",
     "count": 1
    },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_far_slag_bloom",
-   "station": "sieve",
-   "inputs": [
+   "time_ms": 4000,
+   "extra": [
     {
-     "item": "dirt",
-     "count": 4
+     "item": "specialty_far_slag_bloom",
+     "count": 1
+    },
+    {
+     "item": "specialty_near_rime_flower",
+     "count": 1
+    },
+    {
+     "item": "specialty_near_spore_bloom",
+     "count": 1
+    },
+    {
+     "item": "specialty_reef_crystal",
+     "count": 1
+    },
+    {
+     "item": "specialty_reef_slag",
+     "count": 1
+    },
+    {
+     "item": "specialty_reef_tundra",
+     "count": 1
+    },
+    {
+     "item": "specialty_realm_1",
+     "count": 1
+    },
+    {
+     "item": "specialty_realm_2",
+     "count": 1
+    },
+    {
+     "item": "specialty_realm_3",
+     "count": 1
+    },
+    {
+     "item": "specialty_realm_4",
+     "count": 1
+    },
+    {
+     "item": "specialty_realm_5",
+     "count": 1
+    },
+    {
+     "item": "specialty_realm_6",
+     "count": 1
     }
    ],
-   "output": {
-    "item": "specialty_far_slag_bloom",
-    "count": 1
-   },
-   "time_ms": 4000
+   "energy": 60
   },
   {
-   "id": "sky_sift_specialty_frost_moss",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_frost_moss",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_gilt_fungus",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_gilt_fungus",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_heather",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_heather",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_latex_gourd",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_latex_gourd",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_magnet_weed",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_magnet_weed",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_near_rime_flower",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_near_rime_flower",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_near_spore_bloom",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_near_spore_bloom",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_nectar_cup",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_nectar_cup",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_oil_spike",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_oil_spike",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_peat_clod",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_peat_clod",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_red_crystal",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_red_crystal",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_reef_crystal",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_reef_crystal",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_reef_slag",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_reef_slag",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_reef_tundra",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_reef_tundra",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_resin_knot",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_resin_knot",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_resin_vine",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_resin_vine",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_saltbush",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_saltbush",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_snow_salt",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_snow_salt",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_tannin_bark",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_tannin_bark",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_water_willow",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_water_willow",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_wax_berry",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_wax_berry",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_realm_1",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_realm_1",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_realm_2",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_realm_2",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_realm_3",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_realm_3",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_realm_4",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_realm_4",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_realm_5",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_realm_5",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_specialty_realm_6",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "dirt",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "specialty_realm_6",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_cooled_basalt",
+   "id": "sky_cobble_fiber",
    "station": "sieve",
    "inputs": [
     {
      "item": "cobble",
+     "count": 16
+    },
+    {
+     "item": "fiber",
      "count": 2
     }
    ],
    "output": {
     "item": "cooled_basalt",
-    "count": 1
+    "count": 2
    },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_clump_rock",
-   "station": "sieve",
-   "inputs": [
+   "time_ms": 8000,
+   "extra": [
     {
-     "item": "cobble",
+     "item": "clump_rock",
+     "count": 2
+    },
+    {
+     "item": "clump_crust",
+     "count": 2
+    },
+    {
+     "item": "slag_rock",
+     "count": 2
+    },
+    {
+     "item": "glassy_rock",
+     "count": 2
+    },
+    {
+     "item": "vacuum_dust",
+     "count": 2
+    },
+    {
+     "item": "regolith_t1",
+     "count": 2
+    },
+    {
+     "item": "regolith_t2",
+     "count": 2
+    },
+    {
+     "item": "regolith_t3",
      "count": 2
     }
-   ],
-   "output": {
-    "item": "clump_rock",
-    "count": 1
-   },
-   "time_ms": 4000
+   ]
   },
   {
-   "id": "sky_sift_clump_crust",
-   "station": "sieve",
+   "id": "sky_cobble_board",
+   "station": "sieve_t2",
    "inputs": [
     {
      "item": "cobble",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "clump_crust",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_slag_rock",
-   "station": "sieve",
-   "inputs": [
+     "count": 16
+    },
     {
-     "item": "cobble",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "slag_rock",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_glassy_rock",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "glassy_rock",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_vacuum_dust",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "vacuum_dust",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_regolith_t1",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "regolith_t1",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_regolith_t2",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "regolith_t2",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_regolith_t3",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "regolith_t3",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_reef_crystal_rock",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 2
+     "item": "circuit",
+     "count": 1
     }
    ],
    "output": {
     "item": "reef_crystal_rock",
-    "count": 1
+    "count": 4
    },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_reef_slag_rock",
-   "station": "sieve",
-   "inputs": [
+   "time_ms": 4000,
+   "extra": [
     {
-     "item": "cobble",
+     "item": "reef_slag_rock",
+     "count": 4
+    },
+    {
+     "item": "reef_tundra_soil",
+     "count": 4
+    },
+    {
+     "item": "realm_ground_1",
+     "count": 2
+    },
+    {
+     "item": "realm_ground_2",
+     "count": 2
+    },
+    {
+     "item": "realm_ground_3",
+     "count": 2
+    },
+    {
+     "item": "realm_ground_4",
+     "count": 2
+    },
+    {
+     "item": "realm_ground_5",
+     "count": 2
+    },
+    {
+     "item": "realm_ground_6",
      "count": 2
     }
    ],
-   "output": {
-    "item": "reef_slag_rock",
-    "count": 1
-   },
-   "time_ms": 4000
+   "energy": 60
   },
   {
-   "id": "sky_sift_reef_tundra_soil",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "reef_tundra_soil",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_realm_ground_1",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "realm_ground_1",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_realm_ground_2",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "realm_ground_2",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_realm_ground_3",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "realm_ground_3",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_realm_ground_4",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "realm_ground_4",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_realm_ground_5",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "realm_ground_5",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_sift_realm_ground_6",
-   "station": "sieve",
-   "inputs": [
-    {
-     "item": "cobble",
-     "count": 4
-    }
-   ],
-   "output": {
-    "item": "realm_ground_6",
-    "count": 1
-   },
-   "time_ms": 4000
-  },
-  {
-   "id": "sky_power_sift_copper_ore",
+   "id": "sky_power_gravel_fiber",
    "station": "sieve_t2",
    "inputs": [
     {
      "item": "gravel",
+     "count": 16
+    },
+    {
+     "item": "fiber",
      "count": 2
     }
    ],
    "output": {
     "item": "copper_ore",
-    "count": 4
+    "count": 16
    },
-   "time_ms": 3000,
-   "energy": 30
-  },
-  {
-   "id": "sky_power_sift_iron_ore",
-   "station": "sieve_t2",
-   "inputs": [
+   "time_ms": 4000,
+   "extra": [
     {
-     "item": "gravel",
-     "count": 2
+     "item": "iron_ore",
+     "count": 16
+    },
+    {
+     "item": "tin_ore",
+     "count": 8
     }
    ],
-   "output": {
-    "item": "iron_ore",
-    "count": 4
-   },
-   "time_ms": 3000,
-   "energy": 30
-  },
-  {
-   "id": "sky_power_sift_tin_ore",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "gravel",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "tin_ore",
-    "count": 4
-   },
-   "time_ms": 3000,
-   "energy": 30
-  },
-  {
-   "id": "sky_power_sift_coal",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "sand",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "coal",
-    "count": 4
-   },
-   "time_ms": 3000,
-   "energy": 30
-  },
-  {
-   "id": "sky_power_sift_quartz",
-   "station": "sieve_t2",
-   "inputs": [
-    {
-     "item": "sand",
-     "count": 2
-    }
-   ],
-   "output": {
-    "item": "quartz",
-    "count": 4
-   },
-   "time_ms": 3000,
-   "energy": 30
+   "energy": 40
   },
   {
    "id": "sky_graft_log_birch",

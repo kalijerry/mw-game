@@ -9,6 +9,7 @@ use mw_process_window::Library;
 use mw_world::{BlockId, BlockPos, Coord};
 
 use crate::aisle::Aisles;
+use crate::bottleneck::Gauge;
 use crate::catalog::Catalog;
 use crate::crew::Crew;
 use crate::haul::{Floor, Haul, LOAD};
@@ -49,6 +50,8 @@ pub(crate) struct Hall {
     pub exposed: BTreeSet<BlockPos>,
     /// 离热源太近、停着的粉尘工位。
     pub sparked: BTreeSet<BlockPos>,
+    /// 离锻压设备太近、停着的精密工位。
+    pub shaken: BTreeSet<BlockPos>,
     /// 玩家关掉的控制柜。
     pub off: BTreeSet<BlockPos>,
     /// 宿主停着的工位，见 `PlantSite::hold`；不入档。
@@ -64,6 +67,8 @@ pub(crate) struct Hall {
     pub aisles: Aisles,
     /// 岗位上有谁。
     pub crew: Crew,
+    /// 按实际记录找瓶颈；不入档。
+    pub gauge: Gauge,
     /// 固化在这台终端里的工艺卡。
     pub cards: Library,
     /// 接到工艺库的机台，只有它们用得上卡；清点时重算，不入档。
@@ -107,6 +112,7 @@ impl Hall {
             off_lane: BTreeSet::new(),
             exposed: BTreeSet::new(),
             sparked: BTreeSet::new(),
+            shaken: BTreeSet::new(),
             off: BTreeSet::new(),
             held: BTreeSet::new(),
             open_doors: BTreeSet::new(),
@@ -116,6 +122,7 @@ impl Hall {
             haul: Haul::default(),
             aisles: Aisles::default(),
             crew: Crew::default(),
+            gauge: Gauge::default(),
             cards: Library::default(),
             linked: BTreeSet::new(),
             placed: BTreeMap::new(),
@@ -169,6 +176,7 @@ impl Hall {
             let _ = self
                 .line
                 .add_device(stand_in(i), &spec.model, &spec.recipe, 0);
+            self.add_alternates(stand_in(i), spec);
             if let Some(recipe) = self.tuned(spec) {
                 let at = stand_in(catalog.devices.len() + i);
                 let _ = self.line.add_device(at, &spec.model, &recipe, 0);
@@ -193,12 +201,17 @@ impl Hall {
         self.sparked = crate::zone::sparked(catalog, &self.pieces);
         let mut idle = self.rigs.idle();
         idle.extend(self.sparked.iter().filter_map(|p| devices.remove(p)));
+        self.shaken = crate::zone::shaken(catalog, &self.pieces);
+        idle.extend(self.shaken.iter().filter_map(|p| devices.remove(p)));
         idle.extend(self.off_lane.iter().filter_map(|p| devices.remove(p)));
         self.exposed = crate::exclusion::exposed(catalog, &self.pieces);
         idle.extend(self.exposed.iter().filter_map(|p| devices.remove(p)));
         let idle = idle.iter().filter_map(|&i| catalog.devices.get(i));
-        self.line
-            .hold(idle.flat_map(|d| inputs(&d.recipe)).map(|i| i.0).collect());
+        self.line.hold(
+            idle.flat_map(|d| d.recipes().flat_map(inputs))
+                .map(|i| i.0)
+                .collect(),
+        );
         self.linked = self.linked_devices(catalog, &devices);
         for (&pos, index) in &self.devices {
             if devices.get(&pos) != Some(index) {
@@ -220,7 +233,6 @@ impl Hall {
         if self.formed.is_none() || self.yields_to.is_some() {
             return 0;
         }
-        let devices = self.line.groups().map(|(_, g)| g.devices() * g.power());
-        self.filter_draw() + devices.sum::<u64>()
+        self.filter_draw() + self.line.full_power()
     }
 }

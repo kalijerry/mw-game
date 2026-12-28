@@ -39,12 +39,11 @@ pub struct FactoryState {
     pub powerplants: PowerPlantSite,
     /// 巨型工厂厂房。
     pub(crate) plant: PlantFactory,
-    /// 港口与航线。
     pub(crate) seaport: crate::seaport::Seaport,
-    /// 发射场。
     pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
     pub(crate) park: mw_mod_utility::UtilitySite,
+    pub(crate) gridline: crate::gridline::Gridline,
     pub(crate) rail: crate::railway::Rail,
     pub(crate) haul: crate::haul::Haul,
     pub(crate) contracts: crate::contract::Contracts,
@@ -244,6 +243,7 @@ impl FactoryState {
                 plant,
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
+                gridline: crate::gridline::Gridline::new(registry),
                 rail,
                 haul: crate::haul::Haul::new(registry),
                 contracts: crate::contract::Contracts::new(registry)?,

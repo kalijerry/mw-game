@@ -5,10 +5,12 @@ use std::collections::BTreeMap;
 use mw_tether::Anchor;
 use mw_world::{put_pos, take_pos, BlockPos};
 
-use crate::climb::{one_way, Haul, Pod, MAX_STATIONS};
+use crate::climb::{one_way, Down, Haul, Pod, MAX_STATIONS};
 use crate::site::{key, State, TetherSite, LOWER_MS};
 
-const VERSION: u8 = 4;
+const VERSION: u8 = 5;
+const PODS: [Pod; 5] = [Pod::Power, Pod::Water, Pod::Crystal, Pod::Fiber, Pod::Alloy];
+const BACKS: [Option<Down>; 3] = [None, Some(Down::Goods), Some(Down::Pod)];
 const KINDS: [Anchor; 3] = [Anchor::Sea, Anchor::Plain, Anchor::Mountain];
 
 impl TetherSite {
@@ -25,12 +27,12 @@ impl TetherSite {
             out.extend([s.climbers, s.stations, u8::from(s.core)]);
             out.extend(s.clock.to_le_bytes());
             for car in s.cars {
-                let (pod, ms) = car.map_or((0, 0), |h| match h.pod {
-                    Pod::Power => (1, h.ms),
-                    Pod::Water => (2, h.ms),
-                });
-                out.push(pod);
-                out.extend(ms.to_le_bytes());
+                // 0 是空车位；货舱和下行货按表里的位置记。
+                let pod = car.and_then(|h| PODS.iter().position(|p| *p == h.pod));
+                let back = car.and_then(|h| BACKS.iter().position(|b| *b == h.back));
+                out.push(pod.map_or(0, |n| n as u8 + 1));
+                out.push(back.unwrap_or(0) as u8);
+                out.extend(car.map_or(0, |h| h.ms).to_le_bytes());
             }
         }
         out
@@ -74,18 +76,18 @@ fn read(mut r: &[u8]) -> Option<BTreeMap<[mw_world::Coord; 3], State>> {
         let round = one_way(state.cable.anchor().segments()) * 2;
         state.clock = u64::from_le_bytes(take(&mut r)?);
         for car in 0..state.cars.len() {
-            let [pod] = take(&mut r)?;
+            let [pod, back] = take(&mut r)?;
             let ms = u64::from_le_bytes(take(&mut r)?);
-            let pod = match pod {
-                0 => None,
-                1 => Some(Pod::Power),
-                2 => Some(Pod::Water),
-                _ => return None,
+            let pod = match pod.checked_sub(1) {
+                None => None,
+                Some(n) => Some(*PODS.get(usize::from(n))?),
             };
-            if ms >= round || (pod.is_some() && car >= usize::from(climbers)) {
+            let back = *BACKS.get(usize::from(back))?;
+            let landed = ms == round && back.is_some();
+            if (ms >= round && !landed) || (pod.is_some() && car >= usize::from(climbers)) {
                 return None;
             }
-            state.cars[car] = pod.map(|pod| Haul { pod, ms });
+            state.cars[car] = pod.map(|pod| Haul { pod, ms, back });
         }
         if state.clock >= round {
             return None;

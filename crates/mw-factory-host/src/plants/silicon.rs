@@ -99,11 +99,31 @@ pub(super) const PLANT: Plant = Plant {
             power: 50,
             ..STEP
         },
+        // 二代芯片曝两层，同一台光刻机来回两次：先出第一层，显影蚀刻后回来曝第二层。
         stepper(
             "wafer_stepper_t5",
             5,
-            &[("wafer_g2", 4), ("photomask_dirty", 1)],
+            &[("wafer_l1", 4), ("photomask_dirty", 1)],
         ),
+        Step {
+            block: "layer_etcher_t5",
+            inputs: &[("wafer_l1", 4)],
+            fluids_in: &[("distilled_water", 200)],
+            fluids_out: &[("waste_water", 200)],
+            outputs: &[("wafer_l1_ready", 4)],
+            ms: 16_000,
+            power: 50,
+            ..STEP
+        },
+        Step {
+            recipe: 12,
+            inputs: &[("wafer_l1_ready", 4), ("photomask", 1)],
+            ..stepper(
+                "wafer_stepper_t5",
+                5,
+                &[("wafer_g2", 4), ("photomask_dirty", 1)],
+            )
+        },
         stepper(
             "wafer_stepper_t6",
             6,

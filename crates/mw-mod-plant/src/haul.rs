@@ -88,11 +88,13 @@ impl Floor<'_> {
             .devices
             .iter()
             .map(|d| {
-                let side = match outbound {
-                    true => &d.recipe.outputs,
-                    false => &d.recipe.inputs,
-                };
-                side.iter().any(|&(i, _)| i == item)
+                d.recipes().any(|r| {
+                    let side = match outbound {
+                        true => &r.outputs,
+                        false => &r.inputs,
+                    };
+                    side.iter().any(|&(i, _)| i == item)
+                })
             })
             .collect();
         let hit = || {
@@ -107,12 +109,15 @@ impl Floor<'_> {
     /// 厂里还缺多少这种料：设备各备 [`KEEP`] 批，减去库存和路上的。没有设备用就是 0。
     fn room(&self, res: Res, trips: &[Trip], ledger: &Ledger) -> u64 {
         let batch = |i: &usize| -> u64 {
-            let recipe = self.catalog.devices.get(*i).map(|d| &d.recipe);
-            let amount = recipe.map_or(0, |r| match res {
-                Res::Item(item) => sum(&r.inputs, item),
-                Res::Fluid(fluid) => sum(&r.fluids.inputs, fluid),
-            });
-            u64::from(amount)
+            let spec = self.catalog.devices.get(*i);
+            let amount = spec
+                .into_iter()
+                .flat_map(|d| d.recipes())
+                .map(|r| match res {
+                    Res::Item(item) => sum(&r.inputs, item),
+                    Res::Fluid(fluid) => sum(&r.fluids.inputs, fluid),
+                });
+            amount.map(u64::from).sum()
         };
         let want: u64 = self.devices.values().map(batch).sum::<u64>() * KEEP;
         let coming = trips.iter().filter(|t| !t.outbound && t.res == res);
