@@ -186,14 +186,17 @@ def lamp(x, y, z):
     return [stalk, bulb("lamp_green", "run"), bulb("lamp_amber", "idle"), bulb("lamp_red", "fault")]
 
 
-def rig(size, *groups, slot=None):
-    """`slot` is where the piece being worked on shows, in model units."""
+def rig(size, *groups, slot=None, voice=None):
+    """`slot` is where the piece being worked on shows, in model units. `voice` (press, turn, shake or hum)
+    picks the running sound when the one the game reads off the motion is wrong."""
     flat = []
     for g in groups:
         flat.extend(g if isinstance(g, list) else [g])
     out = {"size": list(size), "groups": flat}
     if slot:
         out["slot"] = list(slot)
+    if voice:
+        out["voice"] = voice
     return out
 
 

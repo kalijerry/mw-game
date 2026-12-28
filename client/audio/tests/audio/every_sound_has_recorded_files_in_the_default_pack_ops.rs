@@ -45,6 +45,7 @@ fn every_sound_has_recorded_files_in_the_default_pack() {
         Sound::Blast,
         Sound::BlastFar,
     ]);
+    sounds.extend(MachineNoise::ALL.map(Sound::Machine));
     for sound in sounds {
         let key = sound.key();
         for name in table.files(&key).unwrap_or_else(|| panic!("缺 {key}")) {

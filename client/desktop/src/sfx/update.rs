@@ -50,7 +50,12 @@ impl Sfx {
         if let Some(cue) = self.turbine.update(dt, eye, near) {
             self.emit(cue);
         }
-        let expected = raining || self.horn.active() || self.turbine.active();
+        let near = || game.machine_voices(eye, machines::RADIUS);
+        for cue in self.machines.update(dt, eye, near) {
+            self.emit(cue);
+        }
+        let working = self.turbine.active() || self.machines.active();
+        let expected = raining || self.horn.active() || working;
         self.backend.advance_expected(dt_ms, &self.mixer, expected);
         let (rung, bell) = game.bell_rung();
         if rung != self.rung {

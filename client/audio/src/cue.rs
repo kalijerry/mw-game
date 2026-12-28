@@ -1,5 +1,7 @@
 //! 会发声的事件与材质类别。
 mod key;
+mod machine;
+pub use machine::MachineNoise;
 
 /// 方块的材质类别，决定脚步、挖掘、放置的音色。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -188,6 +190,8 @@ pub enum Sound {
     Bell,
     /// 汽轮机的嗡鸣：一段首尾能叠着接上的低音，运转时持续补播，音高随转速。
     Turbine,
+    /// 机器干活的动静：一段首尾能叠着接上的短声，干着就持续补播。
+    Machine(MachineNoise),
     /// 爆炸，听者附近：低沉有力，带碎石。
     Blast,
     /// 远处的爆炸：只剩发闷的轰响。
