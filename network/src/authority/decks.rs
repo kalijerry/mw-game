@@ -15,6 +15,7 @@ pub(in crate::authority) mod fall_tests;
 mod forge;
 #[cfg(test)]
 mod forge_tests;
+mod guns;
 mod helm;
 mod journal;
 mod loose;
@@ -66,6 +67,7 @@ const DECK: f64 = 3.0;
 #[derive(Default)]
 pub(super) struct Decks {
     spaces: Spaces,
+    pub(super) guns: super::exec_gun::Batteries,
     rings: BTreeMap<SpaceKey, Ring>,
     /// 属于某座熔星炉的大环，值是控制器位置。
     owners: BTreeMap<SpaceKey, Owner>,

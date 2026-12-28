@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "standard_flange",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "74f25d6c-5be6-5c6f-b2fe-7d3db0ab65be",
+			"name": "standard_flange",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"74f25d6c-5be6-5c6f-b2fe-7d3db0ab65be"
+	],
+	"textures": [
+		{
+			"uuid": "452503c7-34c6-54f3-8171-fd162e0b86c2",
+			"name": "standard_flange.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAIPSURBVFhH7ZWxTQNREERdBTkSHViiBiJKQES0ABktIEEVIFEF0AIJhCQkSGRERmPpnebG+++f7RBWWtm6vzszf/b/u8XiP4pY/Xys3r6+h8z1ueEYL++f83Agv3l8GnIXERCDcXn70BcB+cn59SgByfpWQJ44EnF2dVfjeNPR8nSUiBCA2zqVLRwJWJ5cbIrALhXlGupJJ5KtpI+thdMVUM1Jz5xYIC4IUhfSwtlJgBOTOV/13j+/jjJxhC3yUoBAcyfKJIfw4PB4Y75KEasPEY4FeTWehRawM+fNf4hJF6B+BEIoATyDnPrkX4cT+8whV2NPALU4wIF0Ack7BEWQci4A2UZA3oju7gkXgI3MFwHZQ7gAJSOlt0tOpABGMQcgRycBEjandwgX4Lch61qhWm7NXgI0jryOWZtBHeeAs7G1AJrThSkRrKuPA7iXAOzzt5ueQZTJbUhyMnnKAMyvkH5dAO8JfzNyhVnn1ENOXfKNQsSymmISF7gViKuS+67rmjiTIpwc9SQuaJ0durXugBLyCofnyb/+UmF5ruGCMskRUFle4XQF6Lday1mSKYaaFs7OAtzitLayuYWjmvJ1LuXMV4WeTi7wnLd/nNydxKGuGs9CzVwvn/PUrp3cU30pxkWWDigg9x26gKxvhQjkZgrt4tDgh813n/WtcCcch+dZP4q0eRvijBxNl/xPxi/90piBSlIPKQAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

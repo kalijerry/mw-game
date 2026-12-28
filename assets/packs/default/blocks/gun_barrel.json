@@ -1,0 +1,9 @@
+{
+  "base:gun_barrel": {
+    "faces": {
+      "all": "vehicle_hub"
+    },
+    "feature": "factory",
+    "model": "faces"
+  }
+}

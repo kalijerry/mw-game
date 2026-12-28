@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "vital_food_empty",
+	"resolution": {
+		"width": 11,
+		"height": 11
+	},
+	"elements": [
+		{
+			"uuid": "5b7dd4f1-048b-5ab8-aa17-6fbe906ea8ec",
+			"name": "vital_food_empty",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						11,
+						11
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						11,
+						11
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"5b7dd4f1-048b-5ab8-aa17-6fbe906ea8ec"
+	],
+	"textures": [
+		{
+			"uuid": "2bd9196f-0900-5ae4-9246-654a2583de6f",
+			"name": "vital_food_empty.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAALCAYAAACprHcmAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABcSURBVChTY2AgF/AISP5Hx+hqwAAk4RtdgIExNCArNHUM+a+kaQZno2iAKYQpAmF0NlwDiECWxIZB8nDF6CajK8TpFG1TFzjGUAhTDJNAx3AnIANYuGLDKAqJBQDg2H6z9xfZ+AAAAABJRU5ErkJggg==",
+			"path": "",
+			"width": 11,
+			"height": 11,
+			"uv_width": 11,
+			"uv_height": 11,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "mcp-client"
+}

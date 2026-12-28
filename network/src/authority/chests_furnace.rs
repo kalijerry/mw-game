@@ -6,6 +6,8 @@
 //! 读取方拿到的是补算后的内容。
 
 pub(in crate::authority) mod furnace_kind;
+mod kinds;
+pub(super) use kinds::KINDS_STATE;
 
 use self::furnace_kind::FurnaceKind;
 use super::chests::ChestHost;
@@ -17,7 +19,7 @@ use mw_mod_containers::{ContainersStage, Write};
 use mw_space_store::SpaceKey;
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 /// 熔炉的存档域名，与客户端存档一致（`furnaces` v2）。
 pub(super) const FURNACES_STATE: &str = "furnaces";
@@ -31,7 +33,8 @@ pub(super) struct FurnaceSim {
     /// 各炉已算到的游戏时间；没登记的炉子按 `epoch` 起算。
     clock: BTreeMap<[Coord; 3], u64>,
     /// 各炉的方块炉型；未登记的默认按 [`FurnaceKind::Standard`] 处理。
-    kinds: BTreeMap<[Coord; 3], FurnaceKind>,
+    /// 放置路径只拿得到只读宿主，所以用锁。
+    kinds: Mutex<BTreeMap<[Coord; 3], FurnaceKind>>,
     epoch: u64,
     /// 漏斗已经跑到的周期号；装载后第一刻只记下，不补跑停服期间。
     pub(super) hopper_slot: Option<u64>,
@@ -108,31 +111,6 @@ impl ChestHost {
         self
     }
 
-    /// 按方块名登记 `pos` 处的炉型；非熔炉方块返回 `None`。
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(super) fn register_furnace_block(
-        &mut self,
-        pos: [Coord; 3],
-        block_name: &str,
-    ) -> Option<FurnaceKind> {
-        let kind = FurnaceKind::from_block_name(block_name)?;
-        if kind == FurnaceKind::Standard {
-            self.sim.kinds.remove(&pos);
-        } else {
-            self.sim.kinds.insert(pos, kind);
-        }
-        Some(kind)
-    }
-
-    /// 查询 `pos` 处的炉型；未登记的一律按 [`FurnaceKind::Standard`] 处理。
-    pub(super) fn furnace_kind(&self, pos: [Coord; 3]) -> FurnaceKind {
-        self.sim
-            .kinds
-            .get(&pos)
-            .copied()
-            .unwrap_or(FurnaceKind::Standard)
-    }
-
     fn behind(&self, pos: [Coord; 3], now_ms: u64) -> u64 {
         let from = self.sim.clock.get(&pos).copied().unwrap_or(self.sim.epoch);
         now_ms.saturating_sub(from)
@@ -196,7 +174,7 @@ impl ChestHost {
                 }
                 Write::Remove => {
                     self.sim.clock.remove(pos);
-                    self.sim.kinds.remove(pos);
+                    self.sim.kinds_mut().remove(pos);
                 }
                 Write::Image(_) | Write::Drawer(..) | Write::Disposal(_) => {}
             }
@@ -213,7 +191,7 @@ impl ChestHost {
             m.extend(v);
         }
         shift(&mut self.sim.clock, moves);
-        shift(&mut self.sim.kinds, moves);
+        shift(self.sim.kinds_mut(), moves);
     }
 
     /// `real` 处容器的副本，当成在 `shown`；熔炉已补算到 `now_ms`。

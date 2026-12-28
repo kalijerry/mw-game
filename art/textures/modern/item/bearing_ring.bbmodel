@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "bearing_ring",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "152fd0cc-50f9-54ed-905d-13afc09c4872",
+			"name": "bearing_ring",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"152fd0cc-50f9-54ed-905d-13afc09c4872"
+	],
+	"textures": [
+		{
+			"uuid": "e9569ca3-b270-5fc8-ad8b-8cbcfa0d58ca",
+			"name": "bearing_ring.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAHOSURBVFhH7ZaxTQNBFERdBTkSHViiBkeUgIhoATJaQIIqQKIKoAUSCElIkMiIDs1KzxqPd893PkfoRpqA9d8/8//u32OxmDFjJLrfzw6+f/+s+frxVZjxk+GC59f3G7y6e9zi7dNzMfLw8laY+UZBlZF4ubpscnVxs0UZ2dsEbU3ho+PT7mR5VmXLDCYGG0FcFbhwjWlCRFhH5CaUT0y9DdTElTSFa5WK2Ql1kN90L3aakLjcetsx4GstA34xWZNgmkjdAqrHgJLR0tZRZPvpANOgXEyMG9DvqV8MKKBWJYK5pwX2yoByepe0NsqAqsrYoaBqjkdsdoDHhpFR0BRxgCgvZfMe+IvHPciYfUEnesdRQToG70LG7AuvnKnImLWBQ5tI8V4DOi9MMJLanLFDgbh/qBjJjC0GmGEmwqm13NOC70OYypmu3LPQjcdd3lp1wo+H/wXYm2ZFHzuR0dZa802hAzwYaYJkdMnpHx+KEPND1TtdCvKzovW1I3Fjbo5qXVgVY2zn24JTJSIxBrwD0N96KnQD/nez9Qnugx8DYgilgawaYXHst6SAzRKp3YG+LtAJqh4t7vCKEWkZyHOfJJzwlrpQTfSgwjP+Pf4AnGx7KDCrM6YAAAAASUVORK5CYII=",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

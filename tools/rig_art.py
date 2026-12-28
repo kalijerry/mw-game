@@ -5,11 +5,14 @@
 import base64
 import json
 import math
+import re
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 from gen_bodies_extent import extent
 from rig_model_import import ModelError, rig_groups
+from rig_skin import is_sheet, layout, paint
 
 ART = Path(__file__).resolve().parent.parent / "art"
 FOLDERS = ("machines", "ships")  # 机器造型格式的目录
@@ -41,10 +44,33 @@ def footprint(groups):
     return far
 
 
+_warned = set()
+
+
+def warn(message):
+    """只提示不拦；一次生成里同一句只说一遍。"""
+    if message not in _warned:
+        _warned.add(message)
+        print("提示：" + message, file=sys.stderr)
+
+
+def sheet_sizes(model):
+    """展开贴图的 UV 宽高，按贴图序号。"""
+    whole = model.get("resolution", {})
+    return {i: (t.get("uv_width") or whole.get("width", 16), t.get("uv_height") or whole.get("height", 16))
+            for i, t in enumerate(model.get("textures", [])) if is_sheet(t["name"])}
+
+
 def load(path, original=None):
     """一份工程文件转成的造型；占地、料位、声音默认跟着被顶替的那台。"""
+    return read(path, original)[0]
+
+
+def read(path, original=None):
+    """造型、展开图的小块排版、用了几层、工程文件内容。"""
     try:
-        groups = rig_groups(json.loads(path.read_text("utf-8")))
+        model = json.loads(path.read_text("utf-8"))
+        groups = rig_groups(model)
         own = note(path)
         rig = {k: v for k, v in (original or {}).items() if k != "groups"}
         rig.update({k: own[k] for k in ("size", "slot", "voice") if k in own})
@@ -55,9 +81,13 @@ def load(path, original=None):
                 if "box" not in solid or "turn" in solid:
                     continue  # 和 `test_rigs` 同一条规矩：圆柱和斜件可以探出去一点
                 lo, hi = extent(solid)
-                if lo[1] < -.01 or any(lo[k] < -1 or hi[k] > rig["size"][k] * 16 + 1 for k in (0, 2)):
-                    raise ModelError(f"有个不动的方块超出了这台机器占的 {rig['size']} 格（模型要画在原点往东、往南这一侧）：从 {lo} 到 {hi}")
-        return rig
+                if any(lo[k] < -1 or hi[k] > rig["size"][k] * 16 + 1 for k in (0, 2)):
+                    warn(f"{path.name} 有个不动的方块超出了这台机器占的 {rig['size']} 格（模型要画在原点往东、往南这一侧）：从 {lo} 到 {hi}")
+        rig["sheets"] = sheet_sizes(model)
+        if rig["sheets"] and not re.fullmatch(r"[a-z0-9_]+", path.stem):
+            raise ModelError("带展开贴图的工程文件，文件名只用小写英文数字下划线")
+        places, pages = layout(path.stem, rig)
+        return rig, places, pages, model
     except (ModelError, KeyError, IndexError, json.JSONDecodeError) as error:
         raise ModelError(f"{path.name}：{error}") from error
 
@@ -82,11 +112,26 @@ def apply(modules, folder=ART):
 
 
 def tiles(folder=ART):
-    """工程文件自带的贴图：名字 → PNG 字节（只收 16×16）。"""
+    """工程文件自带的现成材质（`rig_` 开头的新材质）：名字 → PNG 字节。"""
     out = {}
     for path in files(folder).values():
         for texture in json.loads(path.read_text("utf-8")).get("textures", []):
             source = texture.get("source") or ""
-            if source.startswith("data:image/png;base64,"):
+            if not is_sheet(texture["name"]) and source.startswith("data:image/png;base64,"):
                 out[texture["name"].removesuffix(".png")] = base64.b64decode(source.split(",", 1)[1])
+    return out
+
+
+def sheet_tiles(size=16, folder=ART):
+    """展开贴图切出的材质层：名字 → `size` 见方的图（要 Pillow）。"""
+    out = {}
+    for name, path in files(folder).items():
+        if not sheet_sizes(json.loads(path.read_text("utf-8"))):
+            continue
+        _, places, pages, model = read(path, {"size": [4096] * 3})  # 这里只要贴图，占地不查
+        images = {i: t.get("source") for i, t in enumerate(model.get("textures", []))}
+        try:
+            out.update(paint(name, places, pages, images, size))
+        except ValueError as error:
+            raise ModelError(f"{path.name}：{error}") from error
     return out

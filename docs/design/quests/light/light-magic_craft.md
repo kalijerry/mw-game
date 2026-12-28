@@ -1,6 +1,6 @@
 # 器物、熬釜与仪式（light:magic_craft）
 
-共 47 个任务。本文件由任务数据生成，不要手改。
+共 46 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -13,7 +13,6 @@
 | light:w_shield | 谐盾护符 | light:m_table | 持有 charm_shield ×1 | herb_extract ×4 |
 | light:w_reach | 远伸护符 | light:m_table | 持有 charm_reach ×1 | iron_rod ×4 |
 | light:w_transmute | 缓转造地 | light:w_altar | 放置 slow_transmuter ×1；持有 泥土 ×64 | 石英 ×4 |
-| light:w_stasis | 保鲜储藏 | light:w_altar、light:k_soup | 放置 stasis_crate ×1；持有 dish_soup_pumpkin 或 dish_soup_potato 或 dish_soup_tomato ×16 | produce_tomato ×8 |
 | light:r_echo | 谐场回涌（可选） | light:w_altar、light:m_field | magic:rite_echo ×1 | herb_extract ×4 |
 | light:w_feather | 缓降改装件 | light:w_sew | 持有 armor_mod_featherfall ×1 | cloth ×16 |
 | light:r_wet | 润泽仪式（可选） | light:w_altar、light:p_cross | magic:rite_wet ×1 | 石英 ×8 |

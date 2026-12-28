@@ -6,6 +6,7 @@ import math
 import re
 
 from rig_model_prism import prism
+from rig_skin import cube_faces, is_sheet, mesh_faces
 
 FACES = ("north", "south", "east", "west", "up", "down")
 USES = ("climb", "trim")
@@ -74,6 +75,8 @@ def solid(element, textures):
         out = prism(element, face_names(element, textures), who)
     else:
         return None  # 定位点之类只给编辑器用
+    if any(map(is_sheet, face_names(element, textures).values())):  # 手画的展开图：照 UV 画
+        out["faces"] = cube_faces(element) if kind == "cube" else wrapped(element, out["drum"])
     marks = tags(element.get("name"))
     if "glow" in marks:
         out["glow"] = True
@@ -81,6 +84,14 @@ def solid(element, textures):
         if use in marks:
             out["use"] = use
     return out
+
+
+def wrapped(element, drum):
+    """圆柱网格的面；内壁和外壁按离轴远近分。"""
+    mid = list(drum["at"])
+    mid["xyz".index(drum["axis"])] = sum(drum["span"]) / 2
+    inner = (drum["radius"] + drum["hollow"]) / 2 if drum["hollow"] else 0
+    return mesh_faces(element, drum["axis"], mid, inner * min(1, *drum.get("stretch", (1, 1))))
 
 
 def number(point, key, who):
@@ -123,7 +134,10 @@ def rotation_op(animator, pivot, period, phase, who):
     keys, ease = track(animator, "rotation", who)
     axes = [a for a in range(3) if any(abs(v[a]) > 1e-4 for _, v in keys)]
     if not axes:
-        return []
+        if not keys:
+            return []
+        # 全是零的摆动也要留着：脚本用它把一块标成“会动的”，不参加碰撞和占格检查。
+        return [{"swing": {"axis": "x", "pivot": pivot, "curve": curve(keys, [0] * len(keys), period, False, phase)}}]
     if len(axes) > 1:
         raise ModelError(f"{who}：一层组只能绕一根轴转，两根轴就套两层组")
     axis = axes[0]
@@ -139,7 +153,8 @@ def rotation_op(animator, pivot, period, phase, who):
 def slide_ops(animator, period, phase, who):
     keys, ease = track(animator, "position", who)
     if not any(abs(c) > 1e-4 for _, v in keys for c in v):
-        return []
+        # 原地不动的平移和缩放同样要留着，理由见 rotation_op。
+        return [{"slide": {"dir": [1, 0, 0], "curve": curve(keys, [0] * len(keys), period, False, phase)}}] if keys else []
     far = max((v for _, v in keys), key=lambda v: math.hypot(*v))
     sign = 1 if max(far, key=abs) > 0 else -1
     way = [sign * c / math.hypot(*far) for c in far]
@@ -153,7 +168,7 @@ def slide_ops(animator, period, phase, who):
 
 def swell_op(animator, pivot, period, phase, who):
     keys, ease = track(animator, "scale", who)
-    if not keys or all(abs(c - 1) < 1e-4 for _, v in keys for c in v):
+    if not keys:
         return []
     if any(max(v) - min(v) > 1e-4 for _, v in keys):
         raise ModelError(f"{who}：缩放只能三个方向一起")
@@ -183,8 +198,8 @@ def rig_groups(model):
     if float(model.get("meta", {}).get("format_version", "0")) < 5:
         raise ModelError("工程文件格式太旧，请用 5.0 以上的版本打开后另存一次")
     textures = [re.sub(r"\.png$", "", t["name"]) for t in model.get("textures", [])]
-    if bad := [t for t in textures if not re.fullmatch(r"rig_[a-z0-9_]+", t)]:
-        raise ModelError(f"贴图名要以 rig_ 开头、只用小写英文数字下划线：{bad}")
+    if bad := [t for t in textures if t.startswith("rig_") and not re.fullmatch(r"rig_[a-z0-9_]+", t)]:
+        raise ModelError(f"rig_ 开头的现成材质名只用小写英文数字下划线：{bad}")
     elements = {e["uuid"]: e for e in model.get("elements", [])}
     groups = {g["uuid"]: g for g in model.get("groups", [])}
     animations = model.get("animations", [])

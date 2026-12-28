@@ -15,7 +15,7 @@ mod settle_cargo;
 /// 哪些方块能带着内容上车。
 pub(super) struct Cargo {
     pub chests: Vec<BlockId>,
-    pub furnace: Option<BlockId>,
+    pub furnaces: Vec<BlockId>,
     pub bench: Option<BlockId>,
 }
 
@@ -28,7 +28,7 @@ impl Cargo {
                 .map(|k| k.0)
                 .filter(|b| !fixed.contains(&Some(*b)))
                 .collect(),
-            furnace: registry.lookup(crate::furnaces::FURNACE_BLOCK),
+            furnaces: crate::furnaces::furnace_blocks(registry),
             bench: registry.lookup("base:workbench"),
         }
     }
@@ -38,7 +38,7 @@ impl Cargo {
     }
 
     fn holds(&self, block: BlockId) -> bool {
-        self.chests.contains(&block) || self.furnace == Some(block)
+        self.chests.contains(&block) || self.furnaces.contains(&block)
     }
 }
 

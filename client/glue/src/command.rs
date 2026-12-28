@@ -18,6 +18,7 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Attack { actor_id, seen } => SessionCmd::Attack { actor_id, seen },
         RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
         RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
+        RemoteCmd::Gun(order) => SessionCmd::Gun(order),
         RemoteCmd::Deck(edit) => SessionCmd::Deck(edit),
         RemoteCmd::Crew { post, order } => SessionCmd::Crew { post, order },
         RemoteCmd::Village {

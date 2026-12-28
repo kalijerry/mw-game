@@ -155,6 +155,9 @@ base:glass_pane_purple	14 0 14 18 32 18
 base:glass_pane_red	14 0 14 18 32 18
 base:glass_pane_white	14 0 14 18 32 18
 base:glass_pane_yellow	14 0 14 18 32 18
+base:gun_loader	2 0 2 30 8 30;6 8 6 14 28 26;18 8 6 26 28 26;4 28 4 28 32 28
+base:gun_ring_heavy	0 0 0 32 6 32;2 6 2 30 20 30;4 20 4 28 32 28
+base:gun_ring_light	0 0 0 32 6 32;6 6 6 26 20 26;8 20 8 24 32 24
 base:hatch_steel	0 0 0 32 6 32;12 6 24 20 9 28
 base:hatch_wood	0 0 0 32 6 32;12 6 24 20 9 28
 base:hatch_wood_open	0 0 0 32 32 6;12 0 6 20 4 9

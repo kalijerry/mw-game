@@ -274,6 +274,7 @@ impl Worker {
                 | AuthorityCommand::Attack { .. }
                 | AuthorityCommand::Shoot { .. }
                 | AuthorityCommand::Boat { .. }
+                | AuthorityCommand::Gun(_)
                 | AuthorityCommand::Deck(_)
                 | AuthorityCommand::Craft { .. }
                 | AuthorityCommand::FillGrid { .. }

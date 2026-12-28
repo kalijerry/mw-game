@@ -9,6 +9,7 @@ try:
 
     import check_pack
     import pack_compose
+    import texture_art
     from gen_default_pack import FINER, block_groups, generate
     from pack_fine import finer, icon_material, material_of
     from pack_fine_detail import only_enlarged, refine
@@ -40,7 +41,9 @@ class PackSizes(unittest.TestCase):
         """Each size is generated once, as a whole pack; matching the committed bytes also shows it is repeatable."""
         with tempfile.TemporaryDirectory() as tmp, ProcessPoolExecutor(len(FINER)) as pool:
             packs = [Path(tmp) / str(size) for size in FINER]
-            list(pool.map(generate, packs, FINER))
+            # 原件改过的 16 那张，没单独画细尺寸的由它放大
+            changed = generate(Path(tmp) / "16") if texture_art.sources("default") else set()
+            list(pool.map(generate, packs, FINER, [None] * len(FINER), [changed] * len(FINER)))
             made = {f"{size}/textures/{name}": data for size, pack in zip(FINER, packs) for name, data in files(pack / "textures").items()
                     if name.startswith(("block/", "item/"))}
             kept = files(PACK / "sizes")

@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "ball_bearing",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "50b53a8b-8042-5952-9309-83599fe6b940",
+			"name": "ball_bearing",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"50b53a8b-8042-5952-9309-83599fe6b940"
+	],
+	"textures": [
+		{
+			"uuid": "1d2e6310-a051-5706-9db6-22c3ad33518c",
+			"name": "ball_bearing.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAADfSURBVDhPtZKxDcIwEEWzBC0dPVTMkI4l0rMCHTUTUDMBFRswAaJGoqNDojj0rPzo21ZSwUlW7Lv/v//50jT/iPP1HrfnKy32h9MltvtjlLgqRFys2pjNl/F5PxKZPTnWqBBECAJC2nS7WLddJjDqBoGxWz0vkYysPinqVvbKk+NWd5O5EFlFzpBVR4CzY8gNAqhNWuwx1Bw3FGWRb2WvD5GEo52q6PbcRTneqgUA5bjUtz+wBMBWLiFoXOrXSZ7Pbld4UW78wTRGrZKfwv8BBMrZT5I9ENISCYES95P4AsE6XF4FePlOAAAAAElFTkSuQmCC",
+			"path": "",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

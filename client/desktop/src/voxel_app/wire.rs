@@ -96,7 +96,6 @@ impl Wire<'_> {
                 prediction,
                 failure,
                 error,
-                #[cfg(feature = "factory")]
                 refusal,
                 ..
             } => {
@@ -110,9 +109,17 @@ impl Wire<'_> {
                     self.notices.push(note);
                     return Handled::Done;
                 }
+                // 原因已经在聊天里的，不再弹“服务端拒绝”。
+                let told = refusal.is_some_and(|why| why.told_in_chat());
                 // 背包与拾取没有画面预测；抢拾失败很常见，不打扰玩家。
                 // 进食、开门、睡觉被拒时说明原因。
                 let tell = self.inv.take_tell(prediction);
+                // 正式游戏里也留底：多数是常事，对不上本机画面时靠它查。
+                crate::diag::log(
+                    mw_telemetry::Level::Warn,
+                    "net",
+                    &format!("服务端拒绝操作（{tell:?}）：{error}"),
+                );
                 self.game.remote_refused(tell);
                 // 库网存取本机已经先改了画面，被拒要装回去并说明。
                 let undone = self.inv.roll_back(prediction);
@@ -123,7 +130,7 @@ impl Wire<'_> {
                         return Handled::Done;
                     }
                     // 右键没有处理者的方块也会发使用命令，被拒是常事，不提示。
-                    if !matches!(tell, Tell::Quiet | Tell::Use) {
+                    if !told && !matches!(tell, Tell::Quiet | Tell::Use) {
                         self.notices
                             .push(tr_args("desk.net.cmd_err", &[("error", &error)]));
                     }
@@ -135,8 +142,10 @@ impl Wire<'_> {
                     }
                     CommandFailure::Unknown => self.game.await_remote_snapshot(prediction.0),
                 }
-                self.notices
-                    .push(tr_args("desk.net.cmd_err", &[("error", &error)]));
+                if !told {
+                    self.notices
+                        .push(tr_args("desk.net.cmd_err", &[("error", &error)]));
+                }
             }
             other => return Handled::Left(other),
         }

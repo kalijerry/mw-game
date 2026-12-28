@@ -1,0 +1,916 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "naval_plate_riv_h_hit",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"name": "外板",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				16,
+				0.40000000000000036,
+				12
+			],
+			"to": [
+				32,
+				16,
+				16
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				22,
+				0,
+				0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				}
+			},
+			"type": "cube",
+			"uuid": "367d1405-b90b-4388-9349-539e52704e03"
+		},
+		{
+			"name": "铆钉1",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				28.2,
+				12.2,
+				11.2
+			],
+			"to": [
+				29.8,
+				13.8,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				22,
+				0,
+				0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "699b9f70-f419-4136-ad35-26abffdd2165"
+		},
+		{
+			"name": "铆钉2",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				23.2,
+				12.2,
+				11.2
+			],
+			"to": [
+				24.8,
+				13.8,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				22,
+				0,
+				0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "6d1b795d-cfc1-4aec-ae1b-ce94f9f286e1"
+		},
+		{
+			"name": "铆钉3",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				27.2,
+				9.2,
+				11.2
+			],
+			"to": [
+				28.8,
+				10.8,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				22,
+				0,
+				0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "89caf00d-ca31-4321-9587-44e16c3f0c6b"
+		},
+		{
+			"name": "铆钉4",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				27.2,
+				6.199999999999999,
+				11.2
+			],
+			"to": [
+				28.8,
+				7.800000000000001,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				22,
+				0,
+				0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "0bab861b-2378-42f7-9f7f-295f5e903722"
+		},
+		{
+			"name": "外板",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0.40000000000000036,
+				12
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				22,
+				0,
+				0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 3
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				}
+			},
+			"type": "cube",
+			"uuid": "36b84bdc-9a76-4783-8428-dc63fadd1389"
+		},
+		{
+			"name": "铆钉1",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				12.2,
+				12.2,
+				11.2
+			],
+			"to": [
+				13.8,
+				13.8,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				22,
+				0,
+				0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "1a16d020-f13b-48ed-8681-9b237861238c"
+		},
+		{
+			"name": "铆钉2",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				7.199999999999999,
+				12.2,
+				11.2
+			],
+			"to": [
+				8.8,
+				13.8,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				22,
+				0,
+				0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "8f72a1d6-fb44-43fe-a5a4-13f3c89005f0"
+		}
+	],
+	"groups": [
+		{
+			"name": "接缝端",
+			"uuid": "8d9e3b3a-3b73-4cdf-81ee-d5202f6f0e5a",
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"export": true,
+			"visibility": true,
+			"mirror_uv": false,
+			"reset": false,
+			"color": 0,
+			"autouv": 0,
+			"shade": true,
+			"locked": false
+		},
+		{
+			"name": "延伸端",
+			"uuid": "5c5b223f-26d3-40f7-98de-b91426869ca3",
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"export": true,
+			"visibility": true,
+			"mirror_uv": false,
+			"reset": false,
+			"color": 0,
+			"autouv": 0,
+			"shade": true,
+			"locked": false
+		}
+	],
+	"outliner": [
+		{
+			"uuid": "8d9e3b3a-3b73-4cdf-81ee-d5202f6f0e5a",
+			"isOpen": false,
+			"children": [
+				"367d1405-b90b-4388-9349-539e52704e03",
+				"699b9f70-f419-4136-ad35-26abffdd2165",
+				"6d1b795d-cfc1-4aec-ae1b-ce94f9f286e1",
+				"89caf00d-ca31-4321-9587-44e16c3f0c6b",
+				"0bab861b-2378-42f7-9f7f-295f5e903722"
+			]
+		},
+		{
+			"uuid": "5c5b223f-26d3-40f7-98de-b91426869ca3",
+			"isOpen": false,
+			"children": [
+				"36b84bdc-9a76-4783-8428-dc63fadd1389",
+				"1a16d020-f13b-48ed-8681-9b237861238c",
+				"8f72a1d6-fb44-43fe-a5a4-13f3c89005f0"
+			]
+		}
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "rig_nv_turret_riv_h_a_pop.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "1e2fbe51-f8d0-4bc3-b8c9-b832183373ed",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABQklEQVR4nKWSTUtCQRiFn0RiXLa6V0j0uqhsIWFCaQRS9EF/J/ojLSIEXdjChaALJay9W9fiQi+58LpSQnAQoRbheOfah9ULAzNnzns4551Zix9m3s6vLohaIf5S/vmm0+39TyBqheh0ezjOQF2mU8klrJTPApDL3VNvNBcClXKNQd8hnthDCLGEeaveaOoOjKCJETQBkFIuYQByIrk+2aZtHCAnHxyfWzWdSmKaxpd5RUDw8jpDBIRafjdhbnkrtqMavBXZWMd2nTUBr+XPyh5OwfXiv4oAQPxUO2oClXKN58enb/vlRKoBgidC2IoQtiKMhiOtyT0L71yUg1I+y8PdLZn9XTXharFAtVjg8iiBm1fKZxWmRYDFB1kVUxFuzmLYoWONtAqmBNqDMUO/o5GnK2BKoOULQl8nb87GtH7A3gH5roKDLXQhkQAAAABJRU5ErkJggg=="
+		},
+		{
+			"path": "",
+			"name": "rig_graphite.png",
+			"folder": "",
+			"namespace": "",
+			"id": "1",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "17c0ea7b-481e-41ee-84b9-d984b57df51a",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGMMjsr4/+TRfQZyAcuTR/cZPn54R5bmr18+MTCRbTUUjBowasCoARDAwsAAyVXkgO/fvjAAAPh6EuiybUvSAAAAAElFTkSuQmCC"
+		},
+		{
+			"path": "",
+			"name": "rig_steel.png",
+			"folder": "",
+			"namespace": "",
+			"id": "2",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "b6950261-6d6e-4d5d-b14e-6e701eaa644c",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGM8dvrU/7v3HzOQC1ju3n/M8OjJc7I037p1l4GJbKuhYNSAUQNGDYAAFgYGSK4iBzx9/JgBAFkaEzY2GSRnAAAAAElFTkSuQmCC"
+		},
+		{
+			"path": "",
+			"name": "rig_nv_turret_riv_h_b_pop.png",
+			"folder": "",
+			"namespace": "",
+			"id": "3",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "33fbfeec-1fce-4a74-ba62-5e6b2b599def",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABE0lEQVR4nKWSsUvDQBTGfw03nLOTqCCCi2N1qUVw9I/wL3Dyb+kQJNAMjdAhUIWKVHGTOnZ2SgsZmgzSpeBRBDtIzlyM10g/OLj3vXffd+/xam5w88UaENE4Xuc9IklSAE4ax0TjmCz+iwt9D4B2+5rBcISTJW579zw9PBrqZVyGu+dXAGoXl1f/msFe/MJk91THjqW2FJPZwoi1gPpQ+tiwvymRUupYZBe5IUsfFBG9K9j+MRGWWg3jVwdN8laVBGy/E0WHVa3k+4fcEPvdDv1uh/NmXSdD3yP0PYML3BaB2+Ls6BCl1LdA3nUwHP1ytXF6kYoLUpUT6TQBYJHOmYnEKK7CaYHU2YKpWbzzOedtBbcEr86CsfyWG1QAAAAASUVORK5CYII="
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "naval"
+}

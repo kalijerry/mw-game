@@ -196,6 +196,7 @@ TEST_ONLY = {
     "mw-blastfx": {"egui", "mw-scene", "png"},
     "mw-desktop": {"mw-network", "mw-space-store", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
+    "mw-enemy-ship": {"mw-coord"},
     "mw-factory-host": {"mw-content", "mw-fluidfield", "serde_json"},
     "mw-gunnery": {"mw-physics"},
     "mw-research": {"serde_json"},

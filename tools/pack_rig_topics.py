@@ -30,7 +30,7 @@ def topics():
 
 def _copy(module):
     """主题的副本：`art/` 顶替造型时不改到已导入的模块。"""
-    fields = {k: getattr(module, k) for k in ("BLOCKS", "LOOSE", "CELLS", "GAPS") if hasattr(module, k)}
+    fields = {k: getattr(module, k) for k in ("BLOCKS", "LOOSE", "CELLS", "GAPS", "ICONS") if hasattr(module, k)}
     return SimpleNamespace(RIGS=dict(module.RIGS), **fields)
 
 

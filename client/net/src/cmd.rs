@@ -101,6 +101,8 @@ pub enum SessionCmd {
     },
     /// 站在载具或大环上挖一格或放一格。见 [`AuthorityCommand::Deck`]。
     Deck(mw_network::authority::DeckEdit),
+    /// 舰炮操作。由权威服务校验座圈、玩家和弹药。
+    Gun(mw_network::authority::GunOrder),
     /// 指挥台上的工程命令。见 [`AuthorityCommand::Crew`]。
     Crew {
         /// 指挥台方块的世界坐标。

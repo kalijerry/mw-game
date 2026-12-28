@@ -48,6 +48,7 @@ pub struct Pieces {
 fn solid(form: Form, all: &str, cap: &str) -> Solid {
     let named = [("all", all), ("cap", cap)];
     Solid {
+        skin: Vec::new(),
         form,
         tex: named.map(|(k, v)| (k.to_string(), v.to_string())).into(),
         turn: None,

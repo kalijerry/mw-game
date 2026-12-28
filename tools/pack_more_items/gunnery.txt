@@ -1,0 +1,5 @@
+# 舰炮部件和炮弹。
+shell_light_ap
+shell_light_he
+shell_heavy_ap
+shell_heavy_he

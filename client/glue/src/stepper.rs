@@ -1,5 +1,4 @@
 //! 逐拍推进的测试台架：进程内服务不起推进线程，世界走几拍由脚本说了算（#2834 #3351）。
-//!
 //! 两种推进分开：[`Stepper::frame`] 只走客户端一帧、收发消息，游戏时间不动；
 //! [`Stepper::beats`] 让服务端走整数个固定步。机器、生长、下落这些规则只看拍数，
 //! 所以同样的脚本得到同样的结果。会话在后台线程收发，回话什么时候到不固定，
@@ -95,6 +94,7 @@ impl Stepper {
         view: StreamConfig,
         custom: CustomPacks,
     ) -> Result<Self, String> {
+        crate::fail_on_lost_ops();
         let meta = mw_save::read_world_meta(dir).map_err(|e| e.to_string())?;
         let floor = meta.spawn.ok_or("world has no spawn point")?;
         let (net, game) = Headless::open_packs(models, dir, view, true, custom)?;

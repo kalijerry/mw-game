@@ -33,7 +33,6 @@ fn magic_recipes_load_on_server_pack_plan() {
     for key in [
         "essence_field_meter",
         "stabilizer_brick",
-        "stasis_crate",
         "slow_transmuter",
         "life_altar_portable",
         "resonance_crystal",

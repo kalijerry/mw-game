@@ -105,6 +105,8 @@ pub enum RemoteCmd {
     },
     /// 站在载具上挖一格或放一格。
     Deck(mw_fleet::DeckEdit),
+    /// 操作载具上的舰炮。角度、弹药和命中由服务端裁决。
+    Gun(mw_gun_deck::GunOrder),
     /// 指挥台上的工程命令，结论与进展由服务端用聊天栏告知。
     Crew {
         /// 指挥台方块坐标。

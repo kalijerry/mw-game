@@ -75,6 +75,7 @@ impl CreativeScreen {
         };
         let mut inner = InventoryScreen::new(size, 2);
         inner.set_show_diet(false);
+        inner.panel.clone_on_middle = true;
         let mut s = Self {
             tab: 0,
             query: String::new(),

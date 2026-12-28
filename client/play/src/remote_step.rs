@@ -4,8 +4,7 @@ use crate::{
     survival::{Hand, Survival},
 };
 use mw_player::{FrameInput, UseAction};
-use mw_world::BlockPos;
-use mw_world::BlockRegistry as _;
+use mw_world::{BlockPos, BlockRegistry as _};
 
 impl VoxelGame {
     pub(crate) fn remote_step(
@@ -16,6 +15,7 @@ impl VoxelGame {
     ) -> (FrameOutput, bool) {
         let mut input = self.ride(self.gate_input(*input), dt); // 死着时只保留视角转动
         let mut notes = std::mem::take(&mut self.life.pending_notices);
+        self.gun_input(&mut input, dt, &mut notes);
         input = self.remote_drive(input, dt, survival.as_deref_mut(), &mut notes);
         self.times.finish_part("vehicles");
         let mut hand = Hand::Main;

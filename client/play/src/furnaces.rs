@@ -13,6 +13,13 @@ pub use cell::{FurnaceCell, FurnaceWrite, SharedFurnace};
 
 /// 熔炉方块名。
 pub const FURNACE_BLOCK: &str = "base:furnace";
+/// 按熔炉窗口开的全部方块：熔炉、炼矿炉和烤食炉。
+pub(crate) fn furnace_blocks(registry: &dyn BlockRegistry) -> Vec<BlockId> {
+    [FURNACE_BLOCK, "base:blast_furnace", "base:smoker"]
+        .into_iter()
+        .filter_map(|name| registry.lookup(name))
+        .collect()
+}
 /// 输入槽数量（支持单输入和双输入配方）。
 pub const FURNACE_INPUTS: usize = 2;
 /// 燃料槽下标（扁平槽位 0..2 输入，2 燃料，3 输出）。
@@ -126,7 +133,7 @@ impl Furnace {
 /// 当前世界已交互或从存档恢复的底座燃料熔炉集合。
 pub struct Furnaces {
     pub(crate) guards: crate::container_edits::Guards,
-    block: Option<BlockId>,
+    blocks: Vec<BlockId>,
     pub(crate) entries: BTreeMap<BlockPos, SharedFurnace>,
     /// 上一步之后被写过、等着重新推进的熔炉。
     wakes: WakeList,
@@ -137,10 +144,10 @@ pub struct Furnaces {
 }
 
 impl Furnaces {
-    /// 从方块注册表查找 `base:furnace`。
+    /// 从方块注册表查找全部熔炉方块。
     pub fn new(registry: &dyn BlockRegistry) -> Self {
         Self {
-            block: registry.lookup(FURNACE_BLOCK),
+            blocks: furnace_blocks(registry),
             entries: BTreeMap::new(),
             wakes: WakeList::default(),
             active: Vec::new(),
@@ -151,10 +158,7 @@ impl Furnaces {
 
     /// 这一格是不是底座燃料熔炉方块。
     pub fn is_furnace(&self, world: &World, pos: BlockPos) -> bool {
-        let Some(id) = self.block else {
-            return false;
-        };
-        world.block(pos) == Some(id)
+        world.block(pos).is_some_and(|id| self.blocks.contains(&id))
     }
 
     /// 取得这一格的熔炉句柄；方块是熔炉但尚未创建时惰性建立空熔炉。
@@ -224,7 +228,7 @@ impl Furnaces {
                 continue;
             }
             let block = crate::container_edits::after_events(world, events, pos);
-            if self.block == block {
+            if block.is_some_and(|b| self.blocks.contains(&b)) {
                 continue;
             }
             let Some(f) = self.entries.remove(&pos) else {
