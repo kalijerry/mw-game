@@ -18,6 +18,8 @@ pub(super) struct Told {
     motions: HashMap<BlockPos, Motion>,
     /// 手上有批的机器走到哪了、什么时候听说的。
     paces: HashMap<BlockPos, (Pace, Instant)>,
+    /// 手上在做的料的颜色。
+    holds: HashMap<BlockPos, u32>,
     asked: Option<Instant>,
     /// 一次问不完时，下次从第几台接着问。
     from: usize,
@@ -36,6 +38,10 @@ impl Told {
 
     fn hear(&mut self, pos: BlockPos, sight: Sight, at: Instant) {
         self.motions.insert(pos, sight.motion);
+        match sight.holds {
+            0 => self.holds.remove(&pos),
+            color => self.holds.insert(pos, color),
+        };
         let before = self.paces.get(&pos);
         let since = before.map(|(p, t)| (*p, at.duration_since(*t).as_secs_f32()));
         match Pace::heard(since, sight.beat) {
@@ -78,6 +84,7 @@ impl VoxelGame {
         if rigs.told.motions.len() > 2 * all.len() + most {
             rigs.told.motions.clear();
             rigs.told.paces.clear();
+            rigs.told.holds.clear();
         }
         (!all.is_empty()).then(|| rigs.told.turn(&all, most))
     }
@@ -93,6 +100,23 @@ impl VoxelGame {
 }
 
 impl super::RigStands {
+    /// 有料位的机器此刻该露的料：位置和颜色。`local` 是出图工具直接读本机工厂的口子。
+    pub(crate) fn materials<'a>(
+        &'a self,
+        local: impl Fn(BlockPos) -> Option<u32> + 'a,
+    ) -> impl Iterator<Item = ([f64; 3], u32)> + 'a {
+        let spots = self.chunks.values().flat_map(|c| c.iter());
+        spots.filter_map(move |(pos, spot)| {
+            let slot = spot.kind.slot?;
+            let told = self.told.holds.get(pos).copied().unwrap_or(0);
+            let color = local(*pos).unwrap_or(told);
+            let corner = pos.offset(spot.kind.corner);
+            let corner = [corner.x, corner.y, corner.z];
+            let at = std::array::from_fn(|i| corner[i] as f64 + f64::from(slot[i]));
+            (color != 0).then_some((at, color))
+        })
+    }
+
     /// 停工机器的机身顶面中点和原因。
     pub(crate) fn stalled(&self) -> impl Iterator<Item = ([f64; 3], Motion)> + '_ {
         let spots = self.chunks.values().flat_map(|c| c.iter());

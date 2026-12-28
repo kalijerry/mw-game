@@ -186,11 +186,15 @@ def lamp(x, y, z):
     return [stalk, bulb("lamp_green", "run"), bulb("lamp_amber", "idle"), bulb("lamp_red", "fault")]
 
 
-def rig(size, *groups):
+def rig(size, *groups, slot=None):
+    """`slot` is where the piece being worked on shows, in model units."""
     flat = []
     for g in groups:
         flat.extend(g if isinstance(g, list) else [g])
-    return {"size": list(size), "groups": flat}
+    out = {"size": list(size), "groups": flat}
+    if slot:
+        out["slot"] = list(slot)
+    return out
 
 
 def _middle(s):

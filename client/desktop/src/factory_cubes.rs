@@ -4,6 +4,10 @@
 use mw_play::VoxelGame;
 use mw_scene::scene::{CargoMark, Cube};
 
+/// 料位上那块料的边长。
+#[cfg(feature = "factory")]
+const MATERIAL_SIDE: f32 = 0.25;
+
 /// 单机读本机工厂线，联机读服务端回来的。
 #[cfg(feature = "factory")]
 pub(crate) fn factory_cubes(game: &mut VoxelGame) -> Vec<Cube> {
@@ -25,6 +29,12 @@ pub(crate) fn factory_cubes(game: &mut VoxelGame) -> Vec<Cube> {
     cubes.extend(crate::train_cubes::train_cubes(&game.trains()));
     cubes.extend(crate::tag_plates::tag_cubes(&game.tag_plates()));
     cubes.extend(stall_cubes(game));
+    cubes.extend(game.materials().into_iter().map(|(center, color)| Cube {
+        center,
+        size: [MATERIAL_SIDE; 3],
+        color,
+        glow: 0.15,
+    }));
     cubes
 }
 

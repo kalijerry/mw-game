@@ -1,4 +1,4 @@
-//! 停工提示与产线运转：附近哪些机器停工、为什么，和产线是不是自己动起来了。
+//! 机器上叠的提示：停工原因、手上在做的料，和产线是不是自己动起来了。
 //!
 //! 原因由服务端说了算（和机器动作同一条查询 `MWM1`），单机联机走同一条路。
 //! 画成什么样由桌面客户端决定。
@@ -12,6 +12,8 @@ use mw_world::BlockPos;
 pub const STALL_RADIUS: f64 = 48.;
 /// 一次最多提示这么多台，近的优先。
 const MOST: usize = 64;
+/// 一次最多露这么多处料。
+const MOST_MATERIALS: usize = 256;
 
 /// 一台停工机器的提示。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -49,6 +51,20 @@ impl VoxelGame {
             .collect();
         signs.sort_by(|a, b| a.0.total_cmp(&b.0));
         signs.into_iter().take(MOST).map(|s| s.1).collect()
+    }
+
+    /// 附近机器料位上该露的料：位置和颜色。总开关关着时为空。
+    pub fn materials(&self) -> Vec<([f64; 3], u32)> {
+        if self.hide_production {
+            return Vec::new();
+        }
+        let eye = self.player().body.pos;
+        let factory = self.dim.simulation.state().factory.as_ref();
+        let local = |pos| factory.map(|f| f.working_color(pos));
+        let near =
+            |(at, _): &([f64; 3], u32)| glam::DVec3::from_array(*at).distance(eye) <= STALL_RADIUS;
+        let all = self.dim.rigs.materials(local).filter(near);
+        all.take(MOST_MATERIALS).collect()
     }
 
     /// 附近的产线自己动起来了，判法见 `Industry::line_running`。联机用服务端回的。

@@ -74,6 +74,8 @@ pub struct Sight {
     pub motion: Motion,
     /// 手上那批走到哪了。
     pub beat: Beat,
+    /// 手上在做的料的颜色（0xRRGGBB，和带上的货同一套）；0 表示没有。
+    pub holds: u32,
 }
 
 impl FactoryState {
@@ -82,7 +84,17 @@ impl FactoryState {
         Sight {
             motion: self.motion(pos),
             beat: self.beat(pos),
+            holds: self.working_color(pos),
         }
+    }
+
+    /// 手上第一批的头一种料的颜色；没有为 0。
+    pub fn working_color(&self, pos: BlockPos) -> u32 {
+        let read = self.industry.shop.read_machine(pos, |m| m.working_input());
+        let Some(item) = read.flatten() else {
+            return 0;
+        };
+        crate::cargo_mark::item_color(&self.industry.items().get(mw_items::ItemId(item)).key)
     }
 
     /// 手上第一批的节拍；不是机器或没在做时全为 0。

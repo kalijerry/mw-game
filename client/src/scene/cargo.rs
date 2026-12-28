@@ -53,7 +53,8 @@ pub fn cargo_cubes(marks: &[CargoMark]) -> Vec<Cube> {
     marks
         .iter()
         .map(|m| {
-            let side = 0.14 + 0.04 * m.count.min(8) as f32;
+            // 一件也要远远看得见；八件封顶，不超出管子的框。
+            let side = 0.26 + 0.025 * (m.count.clamp(1, 8) - 1) as f32;
             Cube {
                 center: position(m).map(f64::from),
                 size: [side; 3],
