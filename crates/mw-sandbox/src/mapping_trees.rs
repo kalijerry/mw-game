@@ -69,6 +69,23 @@ pub fn floor_sapling(
         .flatten()
 }
 
+/// 一格方块没了（玩家拆的、枯萎的、失去支撑的）在固定掉落之外再给的东西：
+/// [`crate::mapping::bonus_drop`]，开了保苗规则（`floor`）时保苗格另补一株树苗。
+/// 果树叶这一格本来掉果子时两样都给。所有结算树叶的地方都走这里。
+pub fn leaf_bonus(
+    items: &mw_items::ItemRegistry,
+    block: &str,
+    pos: [mw_world::Coord; 3],
+    floor: bool,
+) -> impl Iterator<Item = &'static str> {
+    let bonus = crate::mapping::bonus_drop(items, block, pos);
+    let extra = floor
+        .then(|| floor_sapling(items, block, pos))
+        .flatten()
+        .filter(|sapling| bonus != Some(*sapling));
+    bonus.into_iter().chain(extra)
+}
+
 /// 嫁接刀偶尔另得一株原生木树苗（种不下去，是谐能的料）。
 pub const NATIVE_SAPLING: &str = "sapling";
 
