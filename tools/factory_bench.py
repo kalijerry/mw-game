@@ -66,6 +66,8 @@ def last_json(text):
 def frame_run(game, world, camera, out):
     env = dict(os.environ, MW_BENCH_WORLD=str(world), MW_BENCH_AT=",".join(map(str, camera)),
                MW_BENCH_ROUNDS="1")
+    # 没有显卡时一帧要几百毫秒，默认帧数跑不完。
+    env.setdefault("MW_BENCH_FRAMES", "60")
     sh([game, "--frame-bench", out], env=env, capture=True)
     return factory_report.parse_frames((out / "frame-bench.md").read_text(encoding="utf-8"))
 
