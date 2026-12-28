@@ -39,7 +39,6 @@ fn site_kinds_route_to_their_specialized_layouts() {
         "nursery",
         "sap_tap",
         "rain_catcher",
-        "planter",
         "lab",
     ] {
         assert_eq!(classify(k, &[]), SiteLayout::BioFarm, "{k}");

@@ -255,6 +255,7 @@ pub(in super::super) fn icon(action: &str) -> Option<&'static str> {
 pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
     match kind {
         "dense_press" => Some(&PRESS),
+        "planter" => Some(&PLAIN),
         "quantum_cabinet" | "quantum_annealer" => Some(&QUANTUM),
         "gravity_press" => Some(&GRAVITY),
         "control_room" => Some(&control_room::SPEC),
