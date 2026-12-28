@@ -30,11 +30,15 @@ fn sample() -> MachineWindow {
                 id: 7,
                 inputs: vec![("iron_ingot".into(), 2)],
                 outputs: vec![("gear".into(), 1)],
+                fluid_inputs: vec![],
+                fluid_outputs: vec![],
             },
             RecipeRow {
                 id: 9,
                 inputs: vec![],
                 outputs: vec![("slag".into(), 4)],
+                fluid_inputs: vec![],
+                fluid_outputs: vec![],
             },
         ],
         choice: Some(9),
@@ -80,7 +84,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[11, 2, 3]);
+    assert_eq!(&bytes[..3], &[12, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 

@@ -177,3 +177,29 @@ fn online_the_window_shows_what_the_server_has_set() {
         [mw_ui::FormField::Number { value: 9, .. }]
     ));
 }
+
+#[test]
+fn a_pump_cover_can_reach_the_fourth_tank_and_beyond() {
+    let (_, mut vui, at) = hosted("base:crusher");
+    let target = CoverTarget {
+        pos: at,
+        face: 2,
+        item: "cover_pump_t1".into(),
+    };
+    open_face(&mut vui, &target, None);
+    let mw_ui::Screen::Form(form) = &vui.ui.ui.screen else {
+        panic!("没有开表单");
+    };
+    let limit = form.fields().iter().find_map(|f| match f {
+        mw_ui::FormField::Number { min, max, .. } => Some((*min, *max)),
+        _ => None,
+    });
+    assert_eq!(limit, Some((1, 8)));
+    let note = vui.apply_form(apply(
+        false,
+        vec![FormValue::Choice(1), FormValue::Number(4)],
+    ));
+    assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
+    let commands = sent(&mut vui, at);
+    assert!(commands[0].ends_with(":4"), "{commands:?}");
+}
