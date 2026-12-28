@@ -6,6 +6,8 @@ use mw_machine::MachineView;
 use mw_world::BlockId;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod rivals;
+
 #[derive(Default, PartialEq, Eq)]
 pub(super) struct Choices(BTreeMap<BlockId, Station>, Precision);
 
@@ -23,6 +25,8 @@ struct Station {
     research: BTreeSet<usize>,
     /// 没指定配方就不开工，见 [`Choices::pick_first`]。
     pick_first: bool,
+    /// 配方序号到吃同样料、做别的东西的配方序号。
+    rivals: BTreeMap<usize, Vec<usize>>,
     /// 原配方序号到同产物研究配方序号：解锁后自动加工改用后者。
     upgrades: BTreeMap<usize, usize>,
 }
@@ -58,6 +62,7 @@ impl Choices {
         for station in choices.0.values_mut() {
             station.shadow();
             station.link_upgrades();
+            station.link_rivals(manual);
         }
         choices
     }
@@ -67,11 +72,6 @@ impl Choices {
         if let Some(station) = self.0.get_mut(&block) {
             station.pick_first = true;
         }
-    }
-
-    pub(crate) fn must_pick(&self, m: &Machine) -> bool {
-        let station = m.recipe_block().and_then(|b| self.0.get(&b));
-        station.is_some_and(|s| s.pick_first)
     }
 
     /// 带上分级产品表。
@@ -92,6 +92,9 @@ impl Choices {
             .get(&item)?
             .iter()
             .find(|&r| !station.shadowed.contains(r) && !station.locked(*r, open))?;
+        if station.ambiguous(m, rank, open) {
+            return None;
+        }
         let rank = station
             .upgrades
             .get(&rank)
@@ -108,7 +111,7 @@ impl Choices {
     /// 诊断时可考虑的配方：指定的那条可以是任意一条，自动时不含被默认配方盖住的。
     pub(crate) fn candidates<'a>(
         &'a self,
-        m: &Machine,
+        m: &'a Machine,
         open: &'a BTreeSet<u32>,
     ) -> impl Iterator<Item = &'a Recipe> {
         let pinned = m.recipe_choice();
@@ -117,7 +120,8 @@ impl Choices {
             .into_iter()
             .flat_map(move |s| {
                 let wanted = move |rank: usize, r: &Recipe| {
-                    let auto = !s.pick_first && !s.shadowed.contains(&rank);
+                    let auto =
+                        !s.pick_first && !s.shadowed.contains(&rank) && !s.ambiguous(m, rank, open);
                     !s.locked(rank, open) && (pinned == Some(r.id) || auto)
                 };
                 s.recipes
@@ -219,7 +223,10 @@ impl Station {
                 if rank >= best {
                     break;
                 }
-                if self.shadowed.contains(&rank) || self.locked(rank, open) {
+                if self.shadowed.contains(&rank)
+                    || self.locked(rank, open)
+                    || self.ambiguous(m, rank, open)
+                {
                     continue;
                 }
                 let n = fit(m, &self.recipes[rank]);

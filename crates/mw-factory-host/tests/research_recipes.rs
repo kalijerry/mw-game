@@ -91,8 +91,8 @@ fn run(reg: &Registry, row: &Value, researched: bool) -> u32 {
             .unwrap();
         industry.set_machine_recipe(SPOT, Some(base)).unwrap();
     }
-    // 要先选配方的机器：有和这一行投料一致的做法就点它，否则点同产物的原做法。
-    if state.industry.shop.must_pick_at(SPOT) {
+    // 同料能做几种东西的机器：有和这一行投料一致的做法就点它，否则点同产物的原做法。
+    {
         let out = id(&state, &row["output"]);
         let inputs = row["inputs"].as_array().unwrap();
         let mine: Vec<u32> = inputs.iter().map(|v| id(&state, v)).collect();
@@ -106,7 +106,8 @@ fn run(reg: &Registry, row: &Value, researched: bool) -> u32 {
         let exact = made
             .iter()
             .find(|r| r.inputs.iter().all(|(i, _)| mine.contains(i)));
-        if let Some(recipe) = exact.or_else(|| made.first()) {
+        let wanted = exact.or_else(|| made.first());
+        if let Some(recipe) = wanted.filter(|r| state.industry.shop.needs_choice_at(SPOT, r.id)) {
             let industry = &mut state.industry;
             industry.set_machine_recipe(SPOT, Some(recipe.id)).unwrap();
         }

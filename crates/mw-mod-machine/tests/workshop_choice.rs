@@ -81,20 +81,18 @@ fn produced(shop: &Workshop) -> Vec<(u32, u32)> {
 }
 
 #[test]
-fn pinned_recipe_decides_the_product_and_unpinned_keeps_table_order() {
+fn pinned_recipe_decides_the_product_and_unpinned_waits() {
     let (mut shop, _) = factory(DEVICE);
     let (item, first, second) = shared_input(&shop);
-    // 自动模式取表中靠前的配方。
-    assert_eq!(shop.set_recipe_choice(at(2), None), Ok(()));
+    // 没指定时不开工。
     let name = shop.items().get(mw_items::ItemId(item)).key.clone();
     feed(&mut shop, &name, 64);
     shop.advance(0).unwrap();
-    let auto = shop.read_machine(at(2), |m| m.capture().order).unwrap();
-    let auto_id = auto.unwrap().recipe.id;
-    // 自动选的是同料配方中排在最前的一条，而且不是我们之后要指定的乙。
-    let ids: Vec<u32> = shop.recipes_at(at(2)).iter().map(|r| r.id).collect();
-    let rank = |id| ids.iter().position(|&x| x == id).unwrap();
-    assert!(rank(auto_id) <= rank(first.id).min(rank(second.id)));
+    let order = shop.read_machine(at(2), |m| m.capture().order).unwrap();
+    assert!(order.is_none());
+    assert!(shop.must_pick_at(at(2)));
+    shop.set_recipe_choice(at(2), Some(first.id)).unwrap();
+    shop.advance(0).unwrap();
     // 指定配方取消当前订单，之后按所选配方生产。
     shop.set_recipe_choice(at(2), Some(second.id)).unwrap();
     assert_eq!(

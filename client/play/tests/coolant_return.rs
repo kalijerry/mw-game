@@ -55,6 +55,16 @@ fn build() -> Fx {
     assert!(fx.cond.set_arrow(&fx.world, at(3), at(4)));
     assert!(fx.cond.set_arrow(&fx.world, at(5), at(6)));
     fx.settle();
+    // 暖水进蒸馏釜能做几种东西，先选回收冷却液。
+    let coolant = fx.ind.shop.fluid_id("coolant").unwrap();
+    let wanted = fx
+        .ind
+        .shop
+        .recipes_at(at(4))
+        .into_iter()
+        .find(|r| r.fluids.outputs.first().is_some_and(|o| o.0 == coolant));
+    let id = wanted.unwrap().id;
+    fx.ind.shop.set_recipe_choice(at(4), Some(id)).unwrap();
     fx
 }
 

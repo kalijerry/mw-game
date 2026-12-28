@@ -215,9 +215,18 @@ impl Workshop {
             .unwrap_or_default()
     }
 
-    /// 该位置的机器是否要先指定配方才开工（没有按料自动这一档）。没有机器为 `false`。
+    /// 该位置的机器现在是否要玩家先指定配方：整台都要选，或投的料能做出几种东西还没指定。
+    /// 没有机器为 `false`。
     pub fn must_pick_at(&self, pos: BlockPos) -> bool {
-        self.read_machine(pos, |m| self.choices.must_pick(m))
+        let open = self.research.open();
+        self.read_machine(pos, |m| self.choices.must_pick(m, open))
+            .unwrap_or(false)
+    }
+
+    /// 自动化照订单做配方 `id` 前是否要先指定它。
+    pub fn needs_choice_at(&self, pos: BlockPos, id: u32) -> bool {
+        let open = self.research.open();
+        self.read_machine(pos, |m| self.choices.needs_choice(m, id, open))
             .unwrap_or(false)
     }
 
