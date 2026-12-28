@@ -61,6 +61,7 @@ pub(super) fn more() -> Vec<Scenario> {
             ms: 180000,
             commands: &[
                 "place 0 0 0",
+                LAB_PARTS,
                 "inoculate 0 0 0 yeast",
                 "stock 0 0 0 fruit_puree 40",
                 "stock 0 0 0 water 40",
@@ -171,6 +172,9 @@ pub(super) fn more() -> Vec<Scenario> {
     ]
 }
 
+/// 终端放下时排的周围读取：贴上培养罐和取样台，接种和取样才能做。
+const LAB_PARTS: &str =
+    "world 0 0 0 0 base:culture_vat_t3 base:sampler_t2 - - - - - - - - - - - - - - - - - - - - - -";
 /// 取样一只纯合的 field 蜂（劳作 work100，其余位点取第一个性状）的 work 位点。
 const SAMPLE_BEE: &str = concat!(
     "sample 0 0 0 ",

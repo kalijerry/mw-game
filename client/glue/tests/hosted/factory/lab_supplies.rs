@@ -10,7 +10,11 @@ use mw_world::BlockPos;
 
 fn lab(b: &mut Stepper) -> BlockPos {
     b.set([2, 0, 0], "base:gene_bank_t2").unwrap();
-    run_ms(b, 250);
+    // 接种要培养罐，取样要取样台。
+    b.set([3, 0, 0], "base:culture_vat_t3").unwrap();
+    b.set([1, 0, 0], "base:sampler_t2").unwrap();
+    // 终端每 5 秒看一次周围。
+    run_ms(b, 5500);
     b.at(2, 0, 0)
 }
 

@@ -1,5 +1,5 @@
 //! 培养罐和实验室共享站点仓库、分路限功率，批次输入由规则库一次扣除。
-//! 操作后跟 x y z。place 建站，inoculate 菌种，store 物品 件数（从背包放入，菌种即接种），stock/take 物品 数量，power 罐瓦数 实验室瓦数，
+//! 操作后跟 x y z。place 建站，inoculate 菌种，store 物品 件数（从背包放入，菌种即接种），stock/take 物品 数量，unload 物品 件数（出货），power 罐瓦数 实验室瓦数，
 //! temp 温度，nutrient 开关。实验个体是蜂（十六进制基因组，记作 g）：sample g 位点，inject g 位点 性状，
 //! load queen|drone g 放入个体，eject 取出第一只。next_target 换注入目标，inject_first 与 acclimate_first 位点 改造第一只。acclimate g 位点，mutagen 母 父，grow 各位点性状 性别，incubate 菌种。collect 序号 返回基因组字节。
 #![warn(missing_docs)]
@@ -102,13 +102,21 @@ impl Site for Station {
             lab_stall: None,
             last_job: JobKind::Sample,
             milestones: CultureMilestones::default(),
-            parts: Parts::default(),
+            // 放下就看一次周围，不用等第一个扫描周期。
+            parts: {
+                let mut parts = Parts::default();
+                parts.look(0);
+                parts
+            },
             templates: Templates::default(),
         })
     }
     fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
         if op == "world" {
             self.parts.answer(self.at, args)?;
+            // 只有发酵缸时按手工缸算。
+            self.vat.set_hand(!self.parts.has(Part::Culture));
+            self.settle();
             return Ok(vec![]);
         }
         if self.gene_edit(op, args)? {
@@ -116,11 +124,9 @@ impl Site for Station {
             return Ok(vec![]);
         }
         match (op, args) {
-            ("inoculate", [key]) => self.vat.inoculate(self.r.strain(key)?, self.at)?,
+            ("inoculate", [key]) => self.inoculate(key)?,
             ("store", [id, n]) => match id.strip_prefix(supply::STRAIN_PREFIX) {
-                Some(strain) if parse::<u32>(n)? == 1 => {
-                    self.vat.inoculate(self.r.strain(strain)?, self.at)?
-                }
+                Some(strain) if parse::<u32>(n)? == 1 => self.inoculate(strain)?,
                 Some(_) => return Err("一次接种一份菌种".into()),
                 None => self.io.transfer(id, parse(n)?, true, self.r)?,
             },
@@ -134,7 +140,8 @@ impl Site for Station {
                 self.settle();
                 return Ok(id.into_bytes());
             }
-            ("stock" | "take", [id, n]) => {
+            // unload：宿主把成品搬进出货盘。
+            ("stock" | "take" | "unload", [id, n]) => {
                 self.io.transfer(id, parse(n)?, op == "stock", self.r)?
             }
             ("power", [vat, lab]) => {
@@ -197,7 +204,7 @@ impl Site for Station {
             target: self.target(),
             stock: self.io.stock.clone(),
             energy: self.energy,
-            parts: [Part::Chamber, Part::Writer, Part::Vat]
+            parts: Part::ALL
                 .into_iter()
                 .filter(|&p| self.parts.has(p))
                 .collect(),

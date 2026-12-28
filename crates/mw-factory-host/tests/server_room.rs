@@ -117,3 +117,76 @@ fn a_sample_in_the_bench_starts_its_research_and_others_stay() {
         .unwrap();
     assert_eq!(left, (1, 1), "只取走一件钛板");
 }
+
+/// 整条链走完：样品放进研究台开题，机房一直供算力，做完后做法放开给机器。
+#[test]
+fn a_bench_sample_is_researched_to_the_end_by_a_server_room() {
+    let mut reg = Registry::new();
+    mw_machine::register_machine_blocks(&mut reg).unwrap();
+    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+    for name in mw_mod_structure::KILN_BLOCKS {
+        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
+    }
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+    let mut modules = ModuleSet::new();
+    modules.add(ResearchModule);
+    state.install_sites(&modules, &[], &reg).unwrap();
+    state.advance(200_000).unwrap();
+
+    let mut world = World::new();
+    world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    world.drain_events();
+    let desk = ROOM.offset([0, 0, 5]);
+    for (at, name) in [
+        (ROOM, "server_room_controller_t2"),
+        (ROOM.offset([1, 0, 0]), "cable_t2"),
+        (ROOM.offset([1, 0, 1]), "solar_panel_t2"),
+        (ROOM.offset([1, 0, -1]), "solar_panel_t2"),
+        (ROOM.offset([2, 0, 0]), "solar_panel_t2"),
+        (desk, "research_bench_t5"),
+    ] {
+        let id = reg.lookup(&format!("base:{name}")).unwrap();
+        world.set_block(at, id);
+    }
+    let events = world.drain_events();
+    let mut chests = Containers::new(&reg, 64);
+    assert!(state.on_events(&world, &events, &mut chests).is_empty());
+
+    let sample = state.industry.items().id("plate_titanium").unwrap().0;
+    state
+        .industry
+        .with_machine(desk, |m| {
+            m.input.insert(sample, 1);
+        })
+        .unwrap();
+    let water = state.industry.shop.fluid_id("distilled_water").unwrap();
+    let done = |state: &FactoryState| {
+        let sites = state.sites.as_ref().unwrap();
+        let view = sites.snapshot::<ResearchSnapshot>().unwrap();
+        view.done.iter().any(|d| d == "research.ti_plate")
+    };
+    // 二档机房每 10 毫升蒸馏水出 8 点，一项 10000 点；一直给水，最多走一天。
+    let mut minutes = 0;
+    while !done(&state) && minutes < 24 * 60 {
+        state
+            .industry
+            .with_machine(ROOM, |m| {
+                let _ = m.tanks_in[0].write().unwrap().fill(water, 100);
+            })
+            .unwrap();
+        state.advance(60_000).unwrap();
+        minutes += 1;
+    }
+    assert!(done(&state), "跑了 {minutes} 分钟还没做完");
+    let sites = state.sites.as_ref().unwrap();
+    let view = sites.snapshot::<ResearchSnapshot>().unwrap();
+    assert!(view
+        .unlocked_recipes
+        .iter()
+        .any(|r| r == "recipe.shardm_lab_ti_plate"));
+    // 完成后它的后续项目可以开题了。
+    assert!(view.wanted.iter().any(|w| w.research == "research.ti_wire"));
+    println!("研究完成用时 {minutes} 游戏分钟");
+}

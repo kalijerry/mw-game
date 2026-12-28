@@ -139,3 +139,20 @@ fn the_first_sieve_needs_nothing_sifted() {
         assert!(have.contains(key), "不靠筛分拿不到 {key}");
     }
 }
+
+/// 实验室终端的每一步都要一种部件：三个版本都得造得出，不然那一步就锁死了。
+#[test]
+fn every_lab_part_can_be_made_in_every_edition() {
+    let parts = "gene_bank_t2 mutagen_chamber_t4 template_writer_t4 growth_vat_t5 sampler_t2 \
+                 injector_t2 acclimator_t3 incubator_t2 ferment_vat culture_vat_t3";
+    for edition in Edition::ALL {
+        let sky = edition == Edition::Sky;
+        let (items, mut recipes) = catalog(edition);
+        given(&items, &mut recipes, !sky);
+        let start = if sky { START } else { RAW };
+        let have = reachable_from(&items, &recipes, start.split_whitespace(), |_| true).unwrap();
+        for part in parts.split_whitespace() {
+            assert!(have.contains(part), "{} 版造不出 {part}", edition.id());
+        }
+    }
+}

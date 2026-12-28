@@ -1,0 +1,2 @@
+play.factory.wait.overvoltage_need = Overvoltage: takes at most tier {need}, connected to tier {have}
+play.factory.wait.tier_need = Voltage tier mismatch: needs tier {need}, connected to tier {have}
