@@ -8,9 +8,11 @@
 
 mod save;
 mod site;
+mod wires;
 
 pub use mw_gridline::Fault;
 pub use site::{GridlineSite, LineView, BLOCKS};
+pub use wires::Wire;
 
 /// 玩法包静态清单。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {

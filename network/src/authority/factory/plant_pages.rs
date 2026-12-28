@@ -203,6 +203,14 @@ impl FactoryHost {
     ) -> Vec<TetherMark> {
         self.state.tether_marks(center, radius)
     }
+
+    pub(in crate::authority) fn wire_marks(
+        &self,
+        center: [Coord; 3],
+        radius: i32,
+    ) -> Vec<mw_factory_host::WireMark> {
+        self.state.wire_marks(center, radius)
+    }
 }
 
 /// 回路读数换成页面用的语言条目后缀。
