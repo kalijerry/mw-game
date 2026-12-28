@@ -29,7 +29,7 @@ impl AuthorityState {
         online: &BTreeSet<u64>,
     ) -> BTreeMap<u64, VecDeque<MobHit>> {
         let mut hits = self.take_all_mob_hits();
-        if self.srv_world.peaceful() {
+        if self.server.srv_world.peaceful() {
             return BTreeMap::new();
         }
         hits.sort_by_key(|h| h.at_ms);
@@ -57,7 +57,7 @@ impl AuthorityState {
     }
 
     fn apply_mob_hit(&mut self, player: PlayerId, hit: MobHit) {
-        let alive = self.vitals.rec(player.0).is_some_and(|r| !r.is_dead());
+        let alive = self.life.vitals.rec(player.0).is_some_and(|r| !r.is_dead());
         if !alive || hit.damage == 0 {
             return;
         }
@@ -82,7 +82,7 @@ impl AuthorityState {
             from_mm: Some(hit.attacker_pos_mm),
         };
         // 在受击玩家所在的维度结算，倒下时遗物落在他脚下那个世界。
-        let dim = self.dims.current(player).dim;
+        let dim = self.route.dims.current(player).dim;
         let done = self
             .in_dim(&dim, |st| {
                 st.hurt_with_impact(player, damage, cause, impact)

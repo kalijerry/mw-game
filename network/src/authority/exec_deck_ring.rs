@@ -36,9 +36,13 @@ fn check_put(st: &mut AuthorityState, key: SpaceKey, sets: &Sets) -> Result<()> 
         ensure_placeable(space, at(pos))?;
         // 占位格跟着主格走，不单独核对。
         if !fill(block) {
-            let cargo = st.block_table.spec(block).is_some_and(|s| carries(&s));
+            let cargo = st
+                .catalog
+                .block_table
+                .spec(block)
+                .is_some_and(|s| carries(&s));
             let runs = rides.get(block.0 as usize) == Some(&true);
-            let fits = cargo || runs || st.block_table.ring_takes(block);
+            let fits = cargo || runs || st.catalog.block_table.ring_takes(block);
             ensure!(fits, "这种方块还不能放在环上");
             ensure!(can_stand(space, &*blocks, at(pos), block), "这里放不稳");
         }

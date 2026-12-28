@@ -87,7 +87,7 @@ impl AuthorityState {
         let soft = p.walk.cushion.step(carried, under == Under::Air);
         let under = if soft { Under::Soft } else { under };
         let fell = p.walk.fall.step(from, pose.feet, under);
-        let mut amount = fall_damage(self.vitals.state.config(), fell as f32);
+        let mut amount = fall_damage(self.life.vitals.state.config(), fell as f32);
         if let Some(core) = self.players.state.core(id.0) {
             let reg = self.players.registry();
             let worn = core.active().loadout(reg);
@@ -149,10 +149,11 @@ impl AuthorityState {
         };
         let lo = feet.map(|c| c.floor() as Coord - 2);
         let hi = feet.map(|c| c.floor() as Coord + 3);
-        let terrain = LocalTerrain::gather(snap, &self.block_table, &self.chunk_revs, lo, hi);
+        let terrain =
+            LocalTerrain::gather(snap, &self.catalog.block_table, &self.chunk_revs, lo, hi);
         let world = Named {
             terrain: &terrain,
-            names: &self.block_names,
+            names: &self.catalog.block_names,
             reg,
         };
         let cell =

@@ -91,10 +91,10 @@ fn server_blocks_out_of_bounds_movement_teleport_and_waypoints() -> Result<()> {
     // 路标域在越界 / 非有限坐标下拒绝新增。
     let mut wp =
         crate::authority::waypoints::open(&mut MemoryStore::default())?.expect("waypoints host");
-    st.waypoints = Some(wp);
-    let _ = &mut st.waypoints;
-    assert!(st.waypoints.is_some());
-    wp = st.waypoints.take().unwrap();
+    st.packs.waypoints = Some(wp);
+    let _ = &mut st.packs.waypoints;
+    assert!(st.packs.waypoints.is_some());
+    wp = st.packs.waypoints.take().unwrap();
     for bad in [
         [1e30_f64, 64.0, 0.0],
         [f64::NAN, 64.0, 0.0],
@@ -106,7 +106,7 @@ fn server_blocks_out_of_bounds_movement_teleport_and_waypoints() -> Result<()> {
         wp.record_death(1, "base:overworld", bad.map(|v| v as f32));
         assert_eq!(wp.revision(), before, "越界死亡点不应写入：{bad:?}");
     }
-    st.waypoints = Some(wp);
+    st.packs.waypoints = Some(wp);
     if let Some(entry) = st.presence.0.get_mut(&PlayerId(1)) {
         entry.published = true;
         entry.pose.feet = [1e30_f64, 64.0, 0.0];
@@ -182,7 +182,7 @@ fn renew_lease_keeps_active_player_after_long_stall_and_duplicate_join_rejects()
     assert!(dup.to_string().contains("player already joined"), "{dup:#}");
 
     // 模拟耗时指令（如 /ring）阻塞超过 LEASE_MS：刷新租约后玩家不会被误淘汰。
-    st.started -= std::time::Duration::from_millis(LEASE_MS + 100);
+    st.server.started -= std::time::Duration::from_millis(LEASE_MS + 100);
     st.renew_lease(PlayerId(1));
     st.renew_lease(PlayerId(99));
     st.expire_players();
@@ -190,7 +190,7 @@ fn renew_lease_keeps_active_player_after_long_stall_and_duplicate_join_rejects()
     assert!(!st.presence.has_lease(PlayerId(99)));
 
     // 不刷新租约时超过 LEASE_MS 仍会被正常淘汰。
-    st.started -= std::time::Duration::from_millis(LEASE_MS + 100);
+    st.server.started -= std::time::Duration::from_millis(LEASE_MS + 100);
     st.expire_players();
     assert!(st.player_feet(PlayerId(1)).is_none());
     Ok(())

@@ -29,17 +29,18 @@ pub(super) fn run_vault_cmd(
     match run(st, ticket, who, cmd, now) {
         Ok(receipt) => {
             let saved = st
+                .online
                 .sessions
                 .commit(player, op, receipt.encode().to_vec())
                 .map_err(|_| anyhow!("session commit failed"));
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Ok(receipt)
         }
         Err(e) => {
             let why = Refusal::from_error(&e);
             let saved = st.seal_not_executed(player, op, digest, why);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())
         }
@@ -130,6 +131,7 @@ fn run(
         st.void_logged(logged, player, op, now);
         if matches!(action, VaultOp::Gear(GearOp::BulkLock { .. })) {
             let _ = st
+                .online
                 .chat
                 .tell(player, "巨库指定物品失败：请先清空里面的物品".into());
         }
@@ -148,7 +150,7 @@ fn run(
     }
     if let VaultOp::CutFace { .. } = action {
         let cut = st.factory.as_ref().is_some_and(|f| f.vault_cut(*pos) != 0);
-        st.chat.tell(
+        st.online.chat.tell(
             player,
             if cut {
                 "已断开这一面"
@@ -167,7 +169,7 @@ fn run(
             }
             None => "巨库已取消指定物品".to_owned(),
         };
-        st.chat.tell(player, line)?;
+        st.online.chat.tell(player, line)?;
     }
     Ok(receipt)
 }

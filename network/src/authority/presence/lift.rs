@@ -42,7 +42,7 @@ pub(super) fn lift_hop(
         terrain
             .chunks
             .get(&p.chunk())
-            .and_then(|c| st.block_names.get(c.get(p.local()).0 as usize))
+            .and_then(|c| st.catalog.block_names.get(c.get(p.local()).0 as usize))
             == Some(&want)
     };
     // 纵列中心与起点水平相距过远，说明起点不在这一列上。

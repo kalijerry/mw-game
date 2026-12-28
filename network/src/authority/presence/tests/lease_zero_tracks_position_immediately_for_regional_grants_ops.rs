@@ -26,7 +26,7 @@ fn aborted_landing_approach_expires_and_releases_in_use() -> Result<()> {
     let near_remembered = ChunkPos::new(13, 4, -12);
     st.ensure_player(PlayerId(1), &ticket, 0)?;
     st.players
-        .change_dimension(PlayerId(1), st.cur_dim.as_str(), Some(remembered));
+        .change_dimension(PlayerId(1), st.route.cur_dim.as_str(), Some(remembered));
     assert!(!st.grants.in_use(near_remembered));
 
     // 模拟仅完成 fetch_spawn 后直接断线，未建立位姿租约。
@@ -38,7 +38,7 @@ fn aborted_landing_approach_expires_and_releases_in_use() -> Result<()> {
     assert!(st.grants.in_use(near_remembered));
 
     // 超过 APPROACH_LEASE_MS 后自动回收，不永久占用 in_use。
-    st.started -= std::time::Duration::from_millis(APPROACH_LEASE_MS + 100);
+    st.server.started -= std::time::Duration::from_millis(APPROACH_LEASE_MS + 100);
     st.expire_players();
     assert!(
         !st.grants.in_use(near_remembered),
@@ -51,10 +51,11 @@ fn aborted_landing_approach_expires_and_releases_in_use() -> Result<()> {
 fn low_food_tightens_server_horizontal_speed_cap() -> Result<()> {
     let ticket = [42; 32];
     let (mut st, _dir) = state_with_regional_grant(ticket, 1)?;
-    st.diets
+    st.life
+        .diets
         .state
         .insert(1, mw_mod_diet::PlayerDiet::from_text("standard 6").unwrap());
-    assert!(st.diets.sprint_blocked(1));
+    assert!(st.life.diets.sprint_blocked(1));
     let join = st.update_presence(&ticket, &DimScope::main(), PlayerMove::default())?;
     let step = |seq, dx: f64| PlayerPath {
         lease: join.lease,

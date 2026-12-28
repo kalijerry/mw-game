@@ -81,7 +81,7 @@ impl AuthorityState {
         let boxes = self.chests.containers.iter().map(|(at, _)| *at);
         let lone: Vec<[Coord; 3]> = boxes
             .filter(|[x, y, z]| pocketed(BlockPos::new(*x, *y, *z)).is_some())
-            .filter(|at| !self.decks.housed(*at, |b| self.block_table.spec(b)))
+            .filter(|at| !self.decks.housed(*at, |b| self.catalog.block_table.spec(b)))
             .collect();
         self.decks.strays.0.retain(|at, _| lone.contains(at));
         for at in lone {
@@ -100,7 +100,7 @@ impl AuthorityState {
             (0..3).map(|i| (feet[i] - spot[i]).powi(2)).sum::<f64>()
         };
         let all = self.online_feet().into_iter();
-        all.filter(|(p, _)| self.vitals.rec(p.0).is_none_or(|r| !r.is_dead()))
+        all.filter(|(p, _)| self.life.vitals.rec(p.0).is_none_or(|r| !r.is_dead()))
             .map(|(p, feet)| (p, far(feet)))
             .filter(|(_, d)| *d <= NEAR * NEAR)
             .min_by(|a, b| a.1.total_cmp(&b.1))

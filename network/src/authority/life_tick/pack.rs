@@ -13,7 +13,7 @@ use mw_session::{Digest, OpId, PlayerId};
 impl AuthorityState {
     /// 死亡中和创造模式的玩家不喂也不压。
     pub(super) fn tick_pack(&mut self, player: PlayerId, now: u64) -> Result<()> {
-        if self.vitals.rec(player.0).is_none_or(|r| r.is_dead()) {
+        if self.life.vitals.rec(player.0).is_none_or(|r| r.is_dead()) {
             return Ok(());
         }
         let Some(core) = self.players.state.core(player.0) else {
@@ -43,7 +43,7 @@ impl AuthorityState {
     /// 自动喂食该吃的那一格，编号同 `LifeAction::Eat`。
     fn pack_meal(&self, player: PlayerId) -> Option<u16> {
         let inv = self.players.state.core(player.0)?.active();
-        let diet = self.diets.get(player.0)?;
+        let diet = self.life.diets.get(player.0)?;
         let max = diet.level().preset().bar_max?;
         let missing = u32::from(max).saturating_sub(u32::from(diet.bar()));
         let meal = inv.feed_choice(self.players.registry(), missing)?;

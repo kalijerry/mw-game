@@ -39,7 +39,7 @@ pub(super) fn step_dimension(st: &mut AuthorityState) -> Result<()> {
 pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
     st.expire_players();
     // `/tick` 停住时只把改动发出去，世界不走。
-    if !st.srv_world.hold.advance() {
+    if !st.server.srv_world.hold.advance() {
         st.tick_load_tickets();
         return st
             .step_web()

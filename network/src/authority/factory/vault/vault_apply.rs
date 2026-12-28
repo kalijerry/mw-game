@@ -90,7 +90,7 @@ impl AuthorityState {
         let mut stage = cells::bytes(pos).to_vec();
         stage.extend(op.encode());
         Some(Part {
-            name: qualify(VAULT_JOURNAL, &self.cur_dim),
+            name: qualify(VAULT_JOURNAL, &self.route.cur_dim),
             pre,
             post: pre + 1,
             stage,

@@ -138,7 +138,7 @@ pub(super) fn snapshot(st: &AuthorityState, player: PlayerId) -> Result<InvSnaps
         ench: EnchantProgress {
             progress: core.progress,
             player: player.0,
-            seed: super::command_enchant::offer_seed(st.world_seed),
+            seed: super::command_enchant::offer_seed(st.server.world_seed),
         },
     })
 }

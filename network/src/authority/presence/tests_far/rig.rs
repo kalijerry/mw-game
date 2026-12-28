@@ -96,7 +96,7 @@ pub(super) fn site(at: Coord, walls: &[[u8; 3]]) -> Result<Site> {
         Default::default(),
         Default::default(),
     );
-    st.block_table = table;
+    st.catalog.block_table = table;
     st.drop_field = field;
     st.space_drops = space_drops;
     st.sync_drop_fields();
@@ -104,7 +104,7 @@ pub(super) fn site(at: Coord, walls: &[[u8; 3]]) -> Result<Site> {
     let corner = home.origin();
     let origin = [corner.x, corner.y, corner.z];
     let [x, _, z] = origin.map(i128::from);
-    st.spawn = Some([(x + 1) as i64, 0, (z + 1) as i64]);
+    st.server.spawn = Some([(x + 1) as i64, 0, (z + 1) as i64]);
     Ok(Site {
         st,
         home,

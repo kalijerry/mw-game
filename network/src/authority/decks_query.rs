@@ -169,8 +169,10 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], key: Option<(u32, u64)>) -
         "ring access denied"
     );
     let bytes = patch::encode(
-        st.dim.decks.ring_patch(key, since, &st.block_names)?,
-        &st.block_names,
+        st.dim
+            .decks
+            .ring_patch(key, since, &st.catalog.block_names)?,
+        &st.catalog.block_names,
     );
     ensure!(bytes.len() <= MAX_DECK_BYTES, "ring is too large to send");
     Ok(bytes)

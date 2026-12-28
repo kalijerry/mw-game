@@ -35,6 +35,7 @@ pub(super) fn strike_hound(
     st.wildlife.mark_hurt(actor_id);
     st.wildlife.mark_down(actor_id);
     let _ = st
+        .online
         .chat
         .tell(player, "工作犬倒下了，一分钟后恢复".to_owned());
     Ok(CommandReceipt {

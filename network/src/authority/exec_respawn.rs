@@ -56,7 +56,7 @@ pub(super) fn run_respawn(
 fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) -> Result<Planned> {
     st.ensure_player(player, ticket, now)?;
     ensure!(
-        st.vitals.rec(player.0).is_some_and(|r| r.is_dead()),
+        st.life.vitals.rec(player.0).is_some_and(|r| r.is_dead()),
         "player is not dead"
     );
     let intent = Intent {
@@ -64,10 +64,10 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
         expect_rev: None,
         op: Op::Respawn,
     };
-    let checked = VitalsDomain::check(&st.vitals.state, &intent)
+    let checked = VitalsDomain::check(&st.life.vitals.state, &intent)
         .map_err(|r| anyhow!("respawn rejected: {r:?}"))?;
     let mut vitals = VitalsStage::default();
-    VitalsDomain::apply(&st.vitals.state, &mut vitals, &checked.plan)
+    VitalsDomain::apply(&st.life.vitals.state, &mut vitals, &checked.plan)
         .map_err(|r| anyhow!("respawn rejected: {r:?}"))?;
     let creative = st
         .players
@@ -79,7 +79,7 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
         expect_rev: None,
         op: DietOp::Refill,
     };
-    let view = st.diets.view(player.0, creative);
+    let view = st.life.diets.view(player.0, creative);
     let refill =
         DietDomain::check(&view, &refill).map_err(|r| anyhow!("refill rejected: {r:?}"))?;
     let mut diet = DietStage::default();
@@ -132,7 +132,7 @@ fn respawn_feet(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId) ->
         });
     match st.joined_feet(player) {
         // 额外维度里没地方落脚也要能重生：先原地起来，接着换回主维度。
-        Some(here) if !st.cur_dim.is_main() => Ok(spawn.unwrap_or(here)),
+        Some(here) if !st.route.cur_dim.is_main() => Ok(spawn.unwrap_or(here)),
         _ => spawn,
     }
 }
@@ -168,7 +168,7 @@ pub(super) fn then_home<R>(
         .then(|| st.grants.resolve_ticket(ticket))
         .flatten()
         .map(|(player, _)| player)
-        .filter(|p| st.vitals.rec(p.0).is_some_and(|r| r.is_dead()));
+        .filter(|p| st.life.vitals.rec(p.0).is_some_and(|r| r.is_dead()));
     let out = run(st)?;
     if let Some(player) = dead {
         // 换不过去时人已经在本维度的出生点复活，不算命令失败。

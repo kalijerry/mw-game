@@ -74,7 +74,7 @@ impl Decks {
 
 impl AuthorityState {
     fn named_blocks(&self) -> Result<mw_world::Registry> {
-        crate::save_read::block_registry(self.block_names.iter().map(String::as_str))
+        crate::save_read::block_registry(self.catalog.block_names.iter().map(String::as_str))
     }
 
     /// 在 `feet` 北边搭一辆现成的载具，地不平时往上抬。`kind` 是图纸编号。

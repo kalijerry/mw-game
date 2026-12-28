@@ -39,7 +39,7 @@ pub(super) fn call(
     ask: impl FnOnce(&ServerPacks, &mut View<'_>) -> Result<(Handled, PendingTx), String>,
 ) -> Result<(Handled, Effects, PendingTx)> {
     let mut view = View::new(st, Some(player.0), Some(home));
-    let answer = ask(&st.custom, &mut view);
+    let answer = ask(&st.packs.custom, &mut view);
     let effects = view.into_effects();
     match answer {
         Ok((handled, tx)) => Ok((handled, effects, tx)),
@@ -48,7 +48,7 @@ pub(super) fn call(
                 "mw-network: server pack rejected player {}: {why}",
                 player.0
             );
-            st.chat.tell(player, why)?;
+            st.online.chat.tell(player, why)?;
             bail!(Refusal::of(RefuseRule::Unknown));
         }
     }
@@ -83,13 +83,13 @@ pub(in crate::authority) fn on_break(
     let Action::Break { pos, .. } = req.action else {
         return Ok(empty);
     };
-    if st.custom.is_empty() {
+    if st.packs.custom.is_empty() {
         return Ok(empty);
     }
     let [x, y, z] = mw_mod_terrain::home(terrain, pos);
     let at = BlockPos::new(x, y, z);
     let snapshot = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID);
-    let block = name_at(snapshot.map(|(_, t)| t), &st.block_names, at).cloned();
+    let block = name_at(snapshot.map(|(_, t)| t), &st.catalog.block_names, at).cloned();
     let Some(block) = block else { return Ok(empty) };
     let player = PlayerId(req.player);
     let (handled, effects, tx) = call(st, player, pos, |packs, view| {
@@ -180,7 +180,7 @@ fn ask_use(
     else {
         return Ok(UseHook::Continue(None));
     };
-    if st.custom.is_empty() {
+    if st.packs.custom.is_empty() {
         return Ok(UseHook::Continue(None));
     }
     let player = who.0;

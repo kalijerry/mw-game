@@ -145,7 +145,7 @@ fn check_hopper(st: &mut AuthorityState) {
 #[test]
 fn replay_does_not_let_an_earlier_import_beat_steal_the_hopper_take() {
     let (dir, mut live) = before_first_fish();
-    live.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    live.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     // 两次心跳之间只记录一次漏斗搬运，恢复时须一次推进这 900 ms。
     for _ in 0..9 {
         live.world.advance(100).unwrap();
@@ -154,7 +154,7 @@ fn replay_does_not_let_an_earlier_import_beat_steal_the_hopper_take() {
     }
     check_hopper(&mut live);
     let (_other, mut after) = before_first_fish();
-    after.handoff = live.handoff.take();
+    after.storage.handoff = live.storage.handoff.take();
     assert_eq!(recover(&mut after, 0).unwrap().redone, 1);
     check_hopper(&mut after);
 }
@@ -185,7 +185,7 @@ fn heartbeats_cover_more_than_one_import_window_without_an_applied_record() {
         assert_eq!(host.state.site_tray(TRAP), vec![("fish_raw".into(), 1)]);
     };
     let (dir, mut live) = prepare();
-    live.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    live.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     for _ in 0..25 {
         live.world.advance(1_000).unwrap();
         live.step_factory_slice().unwrap();
@@ -193,7 +193,7 @@ fn heartbeats_cover_more_than_one_import_window_without_an_applied_record() {
     }
     verify(&mut live);
     let (_dir, mut after) = prepare();
-    after.handoff = live.handoff.take();
+    after.storage.handoff = live.storage.handoff.take();
     let replay = recover(&mut after, 0).unwrap();
     assert_eq!((replay.redone, replay.factory_ms), (0, 624_500));
     verify(&mut after);

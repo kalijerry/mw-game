@@ -46,14 +46,14 @@ fn full_rebuild_publications(st: &mut AuthorityState) -> Result<usize> {
     if cur_terrain == st.last_terrain_rev && cur_drops == st.last_drops_rev {
         return Ok(0);
     }
-    let rev = st.next_scene_rev;
-    st.next_scene_rev = rev.checked_add(1).context("scene revision overflow")?;
+    let rev = st.online.next_scene_rev;
+    st.online.next_scene_rev = rev.checked_add(1).context("scene revision overflow")?;
     let terrain = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("missing terrain snapshot")?
         .1;
-    let drops = if st.drops_enabled {
+    let drops = if st.catalog.drops_enabled {
         st.world
             .snapshot_of::<DropsSnapshot>(DROPS_ID)
             .map(|(_, s)| s.clone())
@@ -61,7 +61,7 @@ fn full_rebuild_publications(st: &mut AuthorityState) -> Result<usize> {
     } else {
         DropsSnapshot::default()
     };
-    let mut by_chunk = group_drops(&drops, &st.items, st.explicit_items)?;
+    let mut by_chunk = group_drops(&drops, &st.catalog.items, st.catalog.explicit_items)?;
     let mut pubs = st
         .dim
         .publications
@@ -79,8 +79,8 @@ fn full_rebuild_publications(st: &mut AuthorityState) -> Result<usize> {
         let next = encode_publication(
             pubs.get(&pos).map(Arc::as_ref),
             scene,
-            &st.blocks,
-            &st.items,
+            &st.catalog.blocks,
+            &st.catalog.items,
         )?;
         pubs.insert(pos, Arc::new(next));
         encoded += 1;

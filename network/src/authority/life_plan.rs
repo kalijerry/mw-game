@@ -37,7 +37,7 @@ impl AuthorityState {
         cmd: &AuthorityCommand,
     ) -> Result<Planned> {
         let (player, op) = (who.0, who.1);
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.server.started.elapsed().as_millis() as u64;
         self.ensure_player(player, ticket, now)?;
         let mut expect = Vec::new();
         let (action, cells) = match *cmd {
@@ -49,10 +49,14 @@ impl AuthorityState {
                     .and_then(|c| c.survival.inv.get(usize::from(slot)))
                     .map(|s| {
                         let key = &self.players.state.registry().get(s.item).key;
-                        self.diets.food_eat_ms(key)
+                        self.life.diets.food_eat_ms(key)
                     })
                     .unwrap_or(1600);
-                if !self.diets.can_eat_at(player.0, self.world.now_ms(), eat_ms) {
+                if !self
+                    .life
+                    .diets
+                    .can_eat_at(player.0, self.world.now_ms(), eat_ms)
+                {
                     bail!("eating too fast");
                 }
                 (LifeAction::Eat { slot }, Vec::new())
@@ -141,20 +145,21 @@ impl AuthorityState {
         let (lo, hi): (Vec<_>, Vec<_>) = (0..3).map(|k| around(k, 5)).unzip();
         let terrain = LocalTerrain::gather(
             snapshot,
-            &self.block_table,
+            &self.catalog.block_table,
             &self.chunk_revs,
             [lo[0], lo[1], lo[2]],
             [hi[0], hi[1], hi[2]],
         );
         let boxes = self.chests.snap(&[]);
         let drops = DropsSnap::new(None, 0);
-        let mut vitals = VitalsState::new(self.vitals.state.config().clone());
+        let mut vitals = VitalsState::new(self.life.vitals.state.config().clone());
         let rec = *self
+            .life
             .vitals
             .rec(player.0)
             .ok_or_else(|| anyhow!("vitals missing"))?;
         vitals.insert(player.0, rec, 0);
-        let diet = self.diets.view(player.0, creative);
+        let diet = self.life.diets.view(player.0, creative);
         let env = match action {
             LifeAction::Sleep { .. } => self.wildlife.environment_state_mut().clone(),
             _ => env_stub()?,

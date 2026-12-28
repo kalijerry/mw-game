@@ -18,9 +18,10 @@ impl mw_mod_combat::host::ActorLookup for NoActors {
 fn player_shield_blocks_front_hits_syncs_status_and_persists_without_factory() {
     let (mut st, p, ticket, mob, _) = super::tests_knockback::make_authority();
     st.admit_player(p, None, [2.0, 5.0, 2.0], 0);
-    st.vitals
+    st.life
+        .vitals
         .state
-        .insert(p.0, VitalsRec::fresh(st.vitals.state.config()), 0);
+        .insert(p.0, VitalsRec::fresh(st.life.vitals.state.config()), 0);
     // 确认测试环境中不依赖 factory 也可运行护盾。
     assert!(st.factory.is_none());
     st.combat_shield_set(p, 20).unwrap();

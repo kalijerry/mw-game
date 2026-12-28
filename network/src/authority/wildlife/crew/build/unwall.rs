@@ -15,7 +15,8 @@ type Cell = [Coord; 3];
 
 /// 这一格能不能过人；没载入的当作空的，不因为看不见就挪人。
 fn open(st: &AuthorityState, at: Cell) -> bool {
-    st.block_at(at).is_none_or(|b| !st.block_table.is_solid(b))
+    st.block_at(at)
+        .is_none_or(|b| !st.catalog.block_table.is_solid(b))
 }
 
 fn fits(st: &AuthorityState, [x, y, z]: Cell) -> bool {

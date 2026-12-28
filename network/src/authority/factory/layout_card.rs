@@ -54,7 +54,7 @@ pub(in crate::authority) fn plan_use(
             (msg.to_owned(), None)
         }
     };
-    st.chat.tell(player, note)?;
+    st.online.chat.tell(player, note)?;
     match edit {
         Some(edit) => commit_edit(views, player, &active.inv, edit, pos).map(Some),
         None => quiet(st, pos).map(Some),

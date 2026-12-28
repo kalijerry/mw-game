@@ -91,6 +91,6 @@ pub(super) fn known(st: &AuthorityState, blocks: &dyn BlockRegistry) -> Result<K
     };
     Ok(Known {
         rules: Rules::new(blocks, |name| plain.lookup(name).is_some()),
-        loot: st.block_names.iter().map(loot).collect(),
+        loot: st.catalog.block_names.iter().map(loot).collect(),
     })
 }

@@ -36,7 +36,7 @@ pub(super) fn plan_use(
         return Ok(None);
     };
     let items = views.player.registry();
-    let named = |id: mw_world::BlockId| st.block_names.get(id.0 as usize);
+    let named = |id: mw_world::BlockId| st.catalog.block_names.get(id.0 as usize);
     let port = views.terrain.block(pos).and_then(named);
     if region_tier(&items.get(held.item).key).is_none() || port.is_none_or(|n| n != REGION_PORT) {
         return Ok(None);
@@ -52,7 +52,7 @@ pub(super) fn plan_use(
             .context("terrain unavailable")?;
         let lo = pos.map(|v| v - coord(SPAN));
         let hi = pos.map(|v| v + coord(SPAN));
-        LocalTerrain::gather(snapshot, &st.block_table, &st.chunk_revs, lo, hi)
+        LocalTerrain::gather(snapshot, &st.catalog.block_table, &st.chunk_revs, lo, hi)
     };
     let name_at = |p: BlockPos| {
         let id = terrain.block([p.x, p.y, p.z])?;
@@ -67,7 +67,7 @@ pub(super) fn plan_use(
     let plan = match plan {
         Ok(plan) => plan,
         Err(e) => {
-            st.chat.tell(player, explain(&e))?;
+            st.online.chat.tell(player, explain(&e))?;
             let (revision, t) = st
                 .world
                 .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -108,7 +108,7 @@ pub(super) fn plan_use(
     let mut stage = PlayerStage::default();
     PlayerDomain::apply(views.player, &mut stage, &checked.plan).map_err(|r| anyhow!("{r:?}"))?;
     stages.player = stage;
-    st.chat.tell(player, done(&plan.done))?;
+    st.online.chat.tell(player, done(&plan.done))?;
     Ok(Some(Used::Commit(Box::new(Planned {
         outcome: Outcome {
             stages,

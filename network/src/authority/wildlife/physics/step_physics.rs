@@ -10,7 +10,7 @@ impl AuthorityState {
         let blocks = self.physics_blocks()?;
         let weather = mw_world::environment::WeatherRegistry::new();
         let snowing = self.wildlife.environment().view(&weather).precipitation > 0;
-        let outdoors = self.cur_dim.is_main();
+        let outdoors = self.route.cur_dim.is_main();
         let gravity = self.cur_dim_gravity_accel();
         let seed = self.wildlife.env.seed();
         let steps = snow_steps(self.wildlife.physics.state.now_ms(), now);
@@ -82,6 +82,7 @@ impl AuthorityState {
                         break;
                     }
                     let name = self
+                        .catalog
                         .block_names
                         .get(id.0 as usize)
                         .map_or("", String::as_str);
@@ -91,7 +92,7 @@ impl AuthorityState {
                         mw_optrace::history::ChangeCause::Physics
                     };
                     let world_pos = origin.offset([p.x, p.y, p.z].map(i32::from));
-                    self.inspect_log.record(
+                    self.debug.inspect_log.record(
                         now,
                         mw_optrace::history::HistoryTarget::Block([
                             world_pos.x,

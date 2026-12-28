@@ -41,7 +41,7 @@ impl AuthorityState {
                 slots.iter().any(Option::is_some).then_some((p.id, slots))
             })
             .collect();
-        let ms = self.started.elapsed().as_millis() as u64;
+        let ms = self.server.started.elapsed().as_millis() as u64;
         self.presence.0.get_mut(&id)?.told_armor.news(now, ms)
     }
 }

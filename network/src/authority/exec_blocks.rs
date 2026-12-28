@@ -115,7 +115,7 @@ fn commit(
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("terrain unavailable")?;
-    let names = &st.block_names;
+    let names = &st.catalog.block_names;
     let name_at = |p: BlockPos| {
         let id = terrain.chunks.get(&p.chunk())?.get(p.local());
         names.get(id.0 as usize).cloned()
@@ -149,7 +149,7 @@ fn commit(
             None => {
                 // 通用回执只说“没执行”，原因单独告诉本人。
                 if let Some(why) = name_at(at).and_then(|n| refusal(&n, ctx)) {
-                    st.chat.tell(player, why.into())?;
+                    st.online.chat.tell(player, why.into())?;
                 }
                 bail!("nothing to do");
             }
@@ -168,7 +168,10 @@ fn commit(
             st.claims_allow_edit(player, cell),
             "claim permission denied"
         );
-        ensure!(st.block_names.contains(name), "block state not in world");
+        ensure!(
+            st.catalog.block_names.contains(name),
+            "block state not in world"
+        );
         lines.push(format!("place {} {} {} {name}", p.x, p.y, p.z));
         touched.push(chunk);
     }
@@ -202,7 +205,7 @@ fn commit(
         st.mark_chunk_dirty(chunk);
     }
     if let Some(said) = said {
-        st.chat.tell(player, said.into())?;
+        st.online.chat.tell(player, said.into())?;
     }
     if charge {
         st.ignite_charges(player, &[pos], HAND_FUSE_MS)?;

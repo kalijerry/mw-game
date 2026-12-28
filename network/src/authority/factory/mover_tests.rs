@@ -62,7 +62,7 @@ fn use_on(st: &mut AuthorityState, op: u64, pos: [Coord; 3], face: u8) -> bool {
         look: LOOK_NONE,
         expect_chunk_rev: 0,
     };
-    let scope = st.dims.current(ME);
+    let scope = st.route.dims.current(ME);
     let bytes = cmd.encode().unwrap();
     let done = execute_command(st, &KEY, OpId(op), &scope, &bytes, &cmd, cmd.chunk_pos());
     st.step_world().unwrap();
@@ -232,12 +232,12 @@ fn published() -> Published {
 fn replaying_the_journal_after_a_crash_keeps_one_copy() {
     let journal = tempfile::tempdir().unwrap();
     let mut live = start(5);
-    live.handoff = Some(HandoffLog::open(journal.path()).unwrap());
+    live.storage.handoff = Some(HandoffLog::open(journal.path()).unwrap());
     assert!(use_on(&mut live, 2, here(), 0));
     assert!(use_on(&mut live, 3, here(), 0));
 
     let mut after = start_with(5, registry().lookup("base:crusher").unwrap(), published());
-    after.handoff = live.handoff.take();
+    after.storage.handoff = live.storage.handoff.take();
     recover(&mut after, 0).unwrap();
     after.step_world().unwrap();
     assert!(!loaded(&after));

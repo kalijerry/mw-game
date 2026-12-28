@@ -85,11 +85,13 @@ impl<'a> Around<'a> {
         let view = TerrainView(&terrain.chunks);
         let others = self.decks.iter().filter(|(key, _)| Some(*key) != own);
         Some(
-            holds(self.st.block_table.walk_boxes(&view, at).as_slice(), p)
-                || others.into_iter().any(|(_, deck)| {
-                    let inside = deck.placed.point_in(p);
-                    holds(boxes(self.st, deck, cell(inside)).as_slice(), inside)
-                }),
+            holds(
+                self.st.catalog.block_table.walk_boxes(&view, at).as_slice(),
+                p,
+            ) || others.into_iter().any(|(_, deck)| {
+                let inside = deck.placed.point_in(p);
+                holds(boxes(self.st, deck, cell(inside)).as_slice(), inside)
+            }),
         )
     }
 }
@@ -116,7 +118,7 @@ impl BlockAccess for DeckView<'_> {
 pub(super) fn boxes(st: &AuthorityState, deck: &Deck<'_>, p: BlockPos) -> WalkBoxes {
     match deck.cell(p) {
         DeckCell::Frame => WalkBoxes::Full,
-        DeckCell::Block(_) => st.block_table.walk_boxes(&DeckView(deck), p),
+        DeckCell::Block(_) => st.catalog.block_table.walk_boxes(&DeckView(deck), p),
     }
 }
 

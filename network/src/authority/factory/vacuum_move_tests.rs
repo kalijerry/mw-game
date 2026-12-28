@@ -31,7 +31,7 @@ fn join(st: &mut AuthorityState) {
 }
 
 fn send(st: &mut AuthorityState, op: u64, cmd: &AuthorityCommand) {
-    let scope = st.dims.current(ME);
+    let scope = st.route.dims.current(ME);
     let bytes = cmd.encode().unwrap();
     execute_command(st, &KEY, OpId(op), &scope, &bytes, cmd, cmd.chunk_pos()).unwrap();
 }

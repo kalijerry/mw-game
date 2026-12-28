@@ -22,46 +22,49 @@ pub(super) fn execute_command(
         .authorize_cmd(ticket, cmd)
         .context("command access denied")?;
     // 与写入同在模拟线程判定：入队之后才发生的维度切换，也会让这条在途写请求作废。
-    st.dims
+    st.route
+        .dims
         .admit(player, scope)
         .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
     let digest = super::recovery::command_digest(generation, scope, raw);
-    let now = st.started.elapsed().as_millis() as u64;
-    st.active_players.insert(player, now);
-    st.sessions.expire(player, now);
-    if matches!(st.sessions.phase(player), Phase::Suspended { .. }) {
-        st.sessions
+    let now = st.server.started.elapsed().as_millis() as u64;
+    st.online.active_players.insert(player, now);
+    st.online.sessions.expire(player, now);
+    if matches!(st.online.sessions.phase(player), Phase::Suspended { .. }) {
+        st.online
+            .sessions
             .resume(player, generation, 0, now, 0)
             .map_err(|_| anyhow!("resume denied"))?;
     } else {
-        st.sessions.secure_verified(player);
-        st.sessions
+        st.online.sessions.secure_verified(player);
+        st.online
+            .sessions
             .authenticated(player, generation)
             .map_err(|_| anyhow!("login denied"))?;
     }
-    let replay = match st.sessions.submit(player, op, digest) {
+    let replay = match st.online.sessions.submit(player, op, digest) {
         Ok(Admit::New) => None,
         Ok(Admit::Replay(receipt)) if receipt.head().starts_with(super::recovery::NOT_EXECUTED) => {
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             return Err(crate::RequestError::Rejected.into());
         }
         Ok(Admit::Replay(receipt)) => Some(CommandReceipt::decode(&receipt.to_bytes())?),
         Ok(Admit::InFlight) => {
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             return Err(crate::RequestError::Busy.into());
         }
         // 回执已被淘汰：不重新执行，要求客户端先重新取权威状态。
         Ok(Admit::Stale { .. }) => {
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             return Err(crate::RequestError::ResyncRequired.into());
         }
         _ => {
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             bail!("command rejected or conflicted");
         }
     };
     if let Some(receipt) = replay {
-        st.sessions.disconnected(player, now);
+        st.online.sessions.disconnected(player, now);
         return Ok(receipt);
     }
     // 旧客户端把挖掘编码成放置空气：按 Break 处理，走同一套工具、触达与掉落规则。
@@ -75,9 +78,10 @@ pub(super) fn execute_command(
     if super::quest::realm::sealed(st, player, cmd) {
         let why = Refusal::of(RefuseRule::Occupied);
         let saved = st.seal_not_executed(player, op, digest, why);
-        st.sessions.disconnected(player, now);
+        st.online.sessions.disconnected(player, now);
         saved?;
-        st.chat
+        st.online
+            .chat
             .tell(player, "矿厅仍封印，请在厅内交付试炼物资。".into())?;
         return Err(crate::RequestError::Rejected.into());
     }
@@ -86,9 +90,10 @@ pub(super) fn execute_command(
         if st.factory.as_mut().is_some_and(|f| f.vault_holds(*pos)) {
             let why = Refusal::of(RefuseRule::Occupied);
             let saved = st.seal_not_executed(player, op, digest, why);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
-            st.chat
+            st.online
+                .chat
                 .tell(player, "里面还有盘、卡或部件，先取出来再拆。".into())?;
             return Err(crate::RequestError::Rejected.into());
         }

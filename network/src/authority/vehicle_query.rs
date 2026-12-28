@@ -52,7 +52,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
     let told = st.decks.untold(player);
     let mut frame = VehicleFrame {
         now_ms,
-        dim: st.cur_dim.as_str().to_owned(),
+        dim: st.route.cur_dim.as_str().to_owned(),
         told,
         riders: st.wildlife.riders_near(|at| {
             let far = |i: usize| (at[i] - feet[i]).powi(2);
@@ -101,7 +101,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
         }
         visible_keys.push(key);
         let blocks = stale
-            .then(|| wire::blocks_of(space, &st.block_names))
+            .then(|| wire::blocks_of(space, &st.catalog.block_names))
             // 近的先发，装不下的留到下一次。
             .filter(|b| b.cells.len() <= room);
         room -= blocks.as_ref().map_or(0, |b| b.cells.len());
@@ -164,6 +164,7 @@ fn collect_space_falls(st: &AuthorityState, visible_hosts: &BTreeSet<u32>) -> Ve
                 .iter()
                 .map(|c| {
                     let name = st
+                        .catalog
                         .block_names
                         .get(c.block.0 as usize)
                         .cloned()

@@ -16,7 +16,7 @@ pub(super) fn resolve_spawn_motion(
         .decks
         .saved_players
         .get(&player)
-        .filter(|s| s.dim == st.cur_dim.as_str() && s.aboard.is_none())
+        .filter(|s| s.dim == st.route.cur_dim.as_str() && s.aboard.is_none())
         .filter(|s| presence::clear(st, ticket, s.feet, s.feet))
     {
         return Ok((saved.feet, saved.rel_vel));

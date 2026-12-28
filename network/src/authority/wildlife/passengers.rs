@@ -38,7 +38,7 @@ impl AuthorityState {
         let hulls: Vec<_> = self.dim.decks.all(now_ms).collect();
         let views: Vec<_> = hulls
             .iter()
-            .map(|(_, d)| deck_view(d.space, &*blocks, d.placed.grid, &self.physics))
+            .map(|(_, d)| deck_view(d.space, &*blocks, d.placed.grid, &self.motion.physics))
             .collect();
         let down = self.cur_dim_gravity_accel();
         let fleet = self.dim.decks.yard.as_ref().map(|y| &y.fleet);
@@ -57,13 +57,13 @@ impl AuthorityState {
         let stage = Stage {
             decks: &decks,
             world: &world,
-            materials: &self.physics,
+            materials: &self.motion.physics,
             gravity: down,
             now_ms,
             steps,
         };
         let railed = |p: BlockPos| {
-            let names = &self.block_names;
+            let names = &self.catalog.block_names;
             let name =
                 |p| mw_world::BlockAccess::block(&land, p).and_then(|b| names.get(b.0 as usize));
             [p, p.offset([0, 1, 0])]

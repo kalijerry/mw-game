@@ -50,7 +50,7 @@ pub(in crate::authority) fn peek_break(
 
 fn block_name(st: &AuthorityState, pos: [Coord; 3]) -> Option<String> {
     let (_, snap) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
-    block_name_in(snap, &st.block_names, pos)
+    block_name_in(snap, &st.catalog.block_names, pos)
 }
 
 /// 存档方块表里某个名字的编号。

@@ -65,11 +65,11 @@ fn beat(st: &mut AuthorityState) {
 fn hopper_and_tray_replay_together_and_hand_takes_only_the_remainder() {
     let (_dir, mut st) = ready();
     let logs = tempfile::tempdir().unwrap();
-    st.handoff = Some(HandoffLog::open(logs.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(logs.path()).unwrap());
     beat(&mut st);
     assert_eq!(counts(&st), (1, 1, 0));
     let (_other, mut after) = ready();
-    after.handoff = st.handoff.take();
+    after.storage.handoff = st.storage.handoff.take();
     recover(&mut after, 0).unwrap();
     assert_eq!(counts(&after), (1, 1, 0));
     let player = PlayerId(11);

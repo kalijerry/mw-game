@@ -87,7 +87,7 @@ impl AuthorityState {
             }
         }
         let part = Part {
-            name: qualify(DOMAIN, &self.cur_dim),
+            name: qualify(DOMAIN, &self.route.cur_dim),
             pre: host.rev,
             post: host.rev + 1,
             stage: w.finish(),

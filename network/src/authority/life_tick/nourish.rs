@@ -32,13 +32,13 @@ impl AuthorityState {
         let (items, diet) = (done.stages.base.player, done.stages.diet);
         let mut parts = Vec::new();
         parts.extend(self.player_part(player, &items));
-        parts.extend(self.diets.part(player.0, &diet));
+        parts.extend(self.life.diets.part(player.0, &diet));
         let who = (player, OpId(0), now, Digest(0));
         self.log_parts(Ledger::Server, who, Handoff::None, parts, &[])?;
         let at = self.world.now_ms();
         self.players.commit_stage(items, at);
-        self.diets.commit(diet, at);
-        self.diets.mark_ate(player.0, at);
+        self.life.diets.commit(diet, at);
+        self.life.diets.mark_ate(player.0, at);
         Ok(true)
     }
 
@@ -47,10 +47,10 @@ impl AuthorityState {
         let core = self.players.state.core(player.0)?;
         let reg = self.players.registry();
         if core.mode == Mode::Creative || !core.active().loadout(reg).nourished() {
-            self.vitals.nourish.remove(&player.0);
+            self.life.vitals.nourish.remove(&player.0);
             return None;
         }
-        let diet = self.diets.get(player.0)?;
+        let diet = self.life.diets.get(player.0)?;
         let (bar, max) = (diet.bar(), diet.level().preset().bar_max?);
         let inv = &core.active().inv;
         let food = (0..inv.len()).filter(|&i| {
@@ -58,7 +58,7 @@ impl AuthorityState {
             item.is_some_and(|d| d.food.as_ref().is_some_and(|f| f.satiety > 0))
         });
         let food: Vec<u16> = food.map(|i| i as u16).collect();
-        let charm = self.vitals.nourish.entry(player.0).or_default();
+        let charm = self.life.vitals.nourish.entry(player.0).or_default();
         charm
             .due(dt_ms, u32::from(bar), u32::from(max))
             .then_some(food)

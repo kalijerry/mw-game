@@ -65,7 +65,7 @@ impl AuthorityState {
             (p.rel_vel, p.mode, p.last_time_ms) = (step.rel_vel, step.mode, ms);
             p.version = p.version.saturating_add(1);
         }
-        self.diets.record_activity(id.0, act);
+        self.life.diets.record_activity(id.0, act);
         self.grants.track_position(id, pose.feet);
         if prev_chunk != Some(super::chunk(pose.feet)) {
             self.reconcile_residency();
@@ -90,7 +90,7 @@ impl AuthorityState {
             || entry.pose.prone
             || entry.mode != MotionMode::Active
             || self.creative(id)
-            || self.diets.sprint_blocked(id.0)
+            || self.life.diets.sprint_blocked(id.0)
             || self.wildlife.rides(id.0)
             || self.surroundings(id).in_water
         {
@@ -106,7 +106,7 @@ impl AuthorityState {
     /// 一次上报核对完，按最后的位置更新其余状态。
     pub(super) fn settle_in(&mut self, id: PlayerId, now: u64) {
         let feet = self.presence.0[&id].pose.feet;
-        self.active_players.insert(id, now);
+        self.online.active_players.insert(id, now);
         self.drag_vehicle(id, feet);
     }
 }

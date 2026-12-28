@@ -96,8 +96,8 @@ pub(in crate::authority) fn answer(
         .grants
         .authorize_any(ticket)
         .context("mainline access denied")?;
-    let now = st.started.elapsed().as_millis() as u64;
-    st.active_players.insert(player, now);
+    let now = st.server.started.elapsed().as_millis() as u64;
+    st.online.active_players.insert(player, now);
     let pos = st.player_feet(player).map(|f| {
         [
             f[0].floor() as Coord,
@@ -105,7 +105,7 @@ pub(in crate::authority) fn answer(
             f[2].floor() as Coord,
         ]
     });
-    Ok(st.mainline.view(pos))
+    Ok(st.story.mainline.view(pos))
 }
 
 impl LiveClient {

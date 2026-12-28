@@ -17,7 +17,7 @@ pub(in crate::authority) fn plan_use(
     let Some(name) = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize).cloned())
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize).cloned())
     else {
         return Ok(None);
     };
@@ -46,7 +46,7 @@ pub(in crate::authority) fn plan_use(
         let blocks = if p == pos {
             views.terrain.selectable(p)
         } else {
-            views.terrain.solid(p) && !plant_plan::is_plant(views, &st.block_names, p)
+            views.terrain.solid(p) && !plant_plan::is_plant(views, &st.catalog.block_names, p)
         };
         if blocks {
             vec![mw_world::state::Aabb::FULL]
@@ -119,7 +119,7 @@ pub(in crate::authority) fn plan_use(
             draft.plant_traited(bp(pos), crop, traits, now);
             let (_, stage) = draft.refresh(&grid, env, bp(pos), now);
             let name = crop.blocks[usize::from(stage.unwrap_or(1).clamp(1, 4)) - 1];
-            let id = block_id(&st.block_names, name)?;
+            let id = block_id(&st.catalog.block_names, name)?;
             set(&mut stages, above, id);
         }
         UseKind::PlaceStick => {
@@ -138,14 +138,14 @@ pub(in crate::authority) fn plan_use(
             stages.player = player_stage(views, player, ops)?;
             draft.place_stick(bp(pos), now);
             draft.refresh(&grid, env, bp(pos), now);
-            let id = block_id(&st.block_names, CROP_STICK_BLOCK)?;
+            let id = block_id(&st.catalog.block_names, CROP_STICK_BLOCK)?;
             set(&mut stages, above, id);
         }
         other => {
             let ctx = plant_plan::PlantCtx {
-                chat: &mut st.chat,
+                chat: &mut st.online.chat,
                 views,
-                block_names: &st.block_names,
+                block_names: &st.catalog.block_names,
                 stages: &mut stages,
                 draft: &mut draft,
                 grid: &grid,
@@ -204,7 +204,7 @@ pub(in crate::authority) fn settle(st: &mut AuthorityState, broken: Option<Broke
         if block_name(st, above)
             .is_some_and(|n| crop_stage_of(&n).is_some() || n == CROP_STICK_BLOCK)
         {
-            if let Err(e) = st.farm_write(&[(above, st.block_names[0].clone())]) {
+            if let Err(e) = st.farm_write(&[(above, st.catalog.block_names[0].clone())]) {
                 eprintln!("farm: removing the crop above a broken field failed: {e}");
             }
         }

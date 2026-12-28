@@ -64,11 +64,14 @@ fn authorization_range_and_lease_are_all_required() -> Result<()> {
     assert_eq!(report(&mut st, 3)?.held, None);
     // 同坐标但在另一个维度的玩家互不可见；回到同一维度后恢复。
     let deep = DimensionId::parse("expedition:deep").unwrap();
-    st.dims.declare(deep.clone());
-    st.dims.switch(PlayerId(2), deep).unwrap();
+    st.route.dims.declare(deep.clone());
+    st.route.dims.switch(PlayerId(2), deep).unwrap();
     assert!(st.visible(PlayerId(1), &a).is_empty());
     assert!(st.visible(PlayerId(2), &b).is_empty());
-    st.dims.switch(PlayerId(2), DimensionId::main()).unwrap();
+    st.route
+        .dims
+        .switch(PlayerId(2), DimensionId::main())
+        .unwrap();
     assert_eq!(st.visible(PlayerId(1), &a).len(), 1);
     assert!(
         !clear(&st, &a, [0.5, 1., 0.5], [3.5, 1., 0.5]),
@@ -78,7 +81,7 @@ fn authorization_range_and_lease_are_all_required() -> Result<()> {
     assert!(in_view(origin, ChunkPos::new(8, 4, -8)));
     assert!(!in_view(origin, ChunkPos::new(9, 0, 0)));
     assert!(!in_view(origin, ChunkPos::new(0, 5, 0)));
-    st.started -= std::time::Duration::from_millis(LEASE_MS + 100);
+    st.server.started -= std::time::Duration::from_millis(LEASE_MS + 100);
     st.expire_players();
     assert!(st.presence.0.is_empty());
     assert!(st.player_feet(PlayerId(1)).is_none());
@@ -191,10 +194,10 @@ fn state_with_regional_grant(
         Default::default(),
         Default::default(),
     );
-    st.save_dir = dir.path().join("world");
+    st.storage.save_dir = dir.path().join("world");
     let mut reg = mw_world::Registry::new();
     let _ = reg.register(mw_world::BlockDef::solid("base:stone", 1));
-    mw_save::DirStore::create(&st.save_dir, &reg, mw_save::WorldMeta::default())?;
+    mw_save::DirStore::create(&st.storage.save_dir, &reg, mw_save::WorldMeta::default())?;
     st.grants = grants;
     Ok((st, dir))
 }

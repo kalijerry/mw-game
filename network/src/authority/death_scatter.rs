@@ -55,11 +55,12 @@ pub(super) fn belongings(st: &AuthorityState, player: PlayerId) -> BTreeMap<ResK
 
 /// 物品键在世界物品表里的序号，不在或带附加数据时为 `None`。
 pub(super) fn table_index(st: &AuthorityState, key: &ResKey) -> Option<u32> {
-    if !key.data.is_empty() || !st.explicit_items {
+    if !key.data.is_empty() || !st.catalog.explicit_items {
         return None;
     }
     let bare = key.item.strip_prefix("base:").unwrap_or(&key.item);
-    st.items
+    st.catalog
+        .items
         .names()
         .iter()
         .position(|n| n.strip_prefix("base:").unwrap_or(n) == bare)

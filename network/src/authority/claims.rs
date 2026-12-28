@@ -200,7 +200,7 @@ pub(super) fn run(
             }
         }
     };
-    let c = st.claims.as_mut().context("claims are not enabled")?;
+    let c = st.packs.claims.as_mut().context("claims are not enabled")?;
     let out = c
         .state
         .apply(player.0, now, &payload)
@@ -227,7 +227,10 @@ impl AuthorityState {
         player: PlayerId,
         pos: [Coord; 3],
     ) -> bool {
-        self.claims.as_ref().is_none_or(|c| c.can_edit(player, pos))
+        self.packs
+            .claims
+            .as_ref()
+            .is_none_or(|c| c.can_edit(player, pos))
     }
 }
 

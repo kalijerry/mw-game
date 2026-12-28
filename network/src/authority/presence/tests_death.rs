@@ -53,12 +53,13 @@ fn two_player_rig() -> Result<AuthorityState> {
             },
         )?;
         st.admit_player(id, None, join.pose.feet, 0);
-        let cfg = st.vitals.state.config().clone();
-        st.vitals.state.insert(id.0, VitalsRec::fresh(&cfg), 0);
-        st.diets
+        let cfg = st.life.vitals.state.config().clone();
+        st.life.vitals.state.insert(id.0, VitalsRec::fresh(&cfg), 0);
+        st.life
+            .diets
             .state
             .insert(id.0, mw_mod_diet::PlayerDiet::fresh());
-        st.active_players.insert(id, 0);
+        st.online.active_players.insert(id, 0);
     }
     st.players.give(BOB, "stone", 1, 0)?;
     Ok(st)
@@ -96,7 +97,7 @@ fn dead_player_vanishes_for_peers_and_reappears_on_respawn() -> Result<()> {
     // bob 执行 /kill 死亡。
     let now = st.world.now_ms();
     exec_kill::run_kill(&mut st, BOB, &BOB_TICKET, (BOB, OpId(1), now, Digest(1)))?;
-    assert!(st.vitals.rec(BOB.0).unwrap().is_dead());
+    assert!(st.life.vitals.rec(BOB.0).unwrap().is_dead());
 
     // alice 立即从 visible 与推送流中不再看到 bob，且手持名单清空。
     let after_kill = st.visible(ALICE, &ALICE_TICKET);
@@ -142,7 +143,7 @@ fn dead_player_vanishes_for_peers_and_reappears_on_respawn() -> Result<()> {
         &respawn,
         ChunkPos::new(0, 0, 0),
     )?;
-    assert!(!st.vitals.rec(BOB.0).unwrap().is_dead());
+    assert!(!st.life.vitals.rec(BOB.0).unwrap().is_dead());
     let respawned_feet = st.joined_feet(BOB).unwrap();
     let after_respawn = st.visible(ALICE, &ALICE_TICKET);
     assert_eq!(after_respawn.len(), 1);

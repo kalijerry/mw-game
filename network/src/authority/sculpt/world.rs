@@ -71,8 +71,8 @@ impl<'a> ServerSculptWorld<'a> {
     ) -> Self {
         Self {
             terrain,
-            table: &st.block_table,
-            names: &st.block_names,
+            table: &st.catalog.block_table,
+            names: &st.catalog.block_names,
             reference,
             containers: &st.chests.containers,
             grants: &st.grants,

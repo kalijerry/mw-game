@@ -31,7 +31,7 @@ fn site(own: u32) -> (tempfile::TempDir, AuthorityState) {
     let at = ChunkPos::new(0, 0, 0);
     st.grants.grant(hash_ticket(&[7; 32]), ME, 1, at).unwrap();
     st.wildlife.load(at);
-    let depot = st.block_table.id(mw_crew::DEPOT_BLOCK).unwrap();
+    let depot = st.catalog.block_table.id(mw_crew::DEPOT_BLOCK).unwrap();
     st.land_bulk(&group(&[(DEPOT, depot)])).unwrap();
     let items = Arc::new(pack_wire::build(&plan()).unwrap().0);
     st.chests = crate::authority::chests::ChestHost::new(items);
@@ -46,7 +46,7 @@ fn site(own: u32) -> (tempfile::TempDir, AuthorityState) {
 }
 
 fn wall(st: &AuthorityState, n: i32) -> BuildPlan {
-    let plank = st.block_table.id("base:planks").unwrap();
+    let plank = st.catalog.block_table.id("base:planks").unwrap();
     BuildPlan::new((0..n).map(|x| (BlockPos::new(coord(2 + x), 1, 9), plank)))
 }
 
@@ -60,7 +60,7 @@ fn run(st: &mut AuthorityState, ticks: u32) {
 
 fn left(st: &mut AuthorityState) -> (u32, u64, usize) {
     let own = supply_stock(&st.chests.containers, &[DEPOT]);
-    let plank = st.block_table.id("base:planks");
+    let plank = st.catalog.block_table.id("base:planks");
     let built = (0..12).filter(|x| st.block_at([2 + x, 1, 9]) == plank);
     let built = built.count();
     (own.get("plank").copied().unwrap_or(0), planks(st), built)
@@ -101,15 +101,15 @@ fn a_locked_terminal_is_not_touched() {
 fn a_crash_after_building_replays_the_draw_once() {
     let logs = tempfile::tempdir().unwrap();
     let (_dir, mut st) = site(3);
-    st.handoff = Some(HandoffLog::open(logs.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(logs.path()).unwrap());
     let plan = wall(&st, 9);
     st.crew_build(ME, DEPOT, plan).unwrap();
     run(&mut st, 100);
     let kept = left(&mut st);
     assert_eq!(kept, (0, 2, 9));
-    drop(st.handoff.take());
+    drop(st.storage.handoff.take());
     let (_dir, mut back) = site(3);
-    back.handoff = Some(HandoffLog::open(logs.path()).unwrap());
+    back.storage.handoff = Some(HandoffLog::open(logs.path()).unwrap());
     recover(&mut back, 0).unwrap();
     assert_eq!(left(&mut back), kept);
 }

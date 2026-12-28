@@ -14,17 +14,17 @@ use std::sync::Arc;
 
 /// 把网页控制台接到刚建好的权威状态上。没开网页控制台时什么都不做。
 pub(super) fn attach(st: &mut AuthorityState, shared: Option<Arc<Shared>>) {
-    let done = std::mem::take(&mut st.srv_world.web_done);
+    let done = std::mem::take(&mut st.server.srv_world.web_done);
     let Some(shared) = shared else { return };
     shared.resume(&done);
     let reference = super::block_table::reference()
         .ok()
         .map(|r| r as &dyn mw_world::BlockRegistry);
-    shared.set_block_names(st.block_names.clone());
+    shared.set_block_names(st.catalog.block_names.clone());
     // 克隆的授权表共享同一份运行期策略，增撤管理员立即生效。
     let grants = st.grants.clone();
     shared.set_camera_viewers(move |account| grants.is_admin(PlayerId(account)));
-    st.srv_world.web = Some(Feed::new(shared, &st.block_names, reference));
+    st.server.srv_world.web = Some(Feed::new(shared, &st.catalog.block_names, reference));
 }
 
 /// 重放时留下日志记录里的网页回执。
@@ -33,7 +33,7 @@ pub(super) fn collect(st: &mut AuthorityState, rec: &Record) -> Result<()> {
     if ledger == Ledger::Web {
         let receipt = WebReceipt::decode(bytes)
             .ok_or_else(|| anyhow!("journal seq {}: bad web receipt", rec.seq))?;
-        st.srv_world.web_done.push((rec.player, receipt));
+        st.server.srv_world.web_done.push((rec.player, receipt));
     }
     Ok(())
 }
@@ -42,26 +42,32 @@ impl AuthorityState {
     /// 每刻限量发布已加载区块的地表，并把在线玩家周围记入所属队伍的迷雾。
     /// 额外维度运行期间不发布：网页地图目前只有主世界。
     pub(super) fn step_web(&mut self) -> Result<()> {
-        if self.srv_world.web.is_none() || !self.cur_dim.is_main() {
+        if self.server.srv_world.web.is_none() || !self.route.cur_dim.is_main() {
             return Ok(());
         }
-        if let (Some(feed), Some(w)) = (self.srv_world.web.as_mut(), self.waypoints.as_ref()) {
+        if let (Some(feed), Some(w)) = (
+            self.server.srv_world.web.as_mut(),
+            self.packs.waypoints.as_ref(),
+        ) {
             feed.marks(w.revision(), || w.web_marks());
         }
-        if let (Some(feed), Some(c)) = (self.srv_world.web.as_mut(), self.claims.as_ref()) {
+        if let (Some(feed), Some(c)) = (
+            self.server.srv_world.web.as_mut(),
+            self.packs.claims.as_ref(),
+        ) {
             feed.claims(c.revision(), || c.web_claims());
         }
         let players = self.online_feet();
         let Some((_, snap)) = self.dim.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return Ok(());
         };
-        if let Some(feed) = self.srv_world.web.as_mut() {
+        if let Some(feed) = self.server.srv_world.web.as_mut() {
             feed.tick(&snap.chunks, &players);
             if let Some(factory) = &self.dim.factory {
                 // 别的维度里的玩家和生物不进主世界的画面。
                 let here = players
                     .iter()
-                    .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+                    .filter(|(id, _)| self.route.dims.current(*id).dim == self.route.cur_dim)
                     .map(|&(_, p)| actor(p, ActorKind::Player));
                 let actors: Vec<_> = here
                     .chain(
@@ -87,6 +93,7 @@ pub(super) fn run_webpair(
     player: PlayerId,
 ) -> Result<ServerCommandReceipt> {
     let feed = st
+        .server
         .srv_world
         .web
         .as_ref()

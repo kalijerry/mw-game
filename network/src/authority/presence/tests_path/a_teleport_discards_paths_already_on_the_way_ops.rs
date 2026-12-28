@@ -30,7 +30,7 @@ fn standing_still_keeps_the_player_online() -> Result<()> {
     // 每次都是同一份上报，合起来远超过租约时长。
     for _ in 0..4 {
         rig.st.update_presence(&TICKET, &DimScope::main(), still)?;
-        rig.st.started -= Duration::from_millis(LEASE_MS - 500);
+        rig.st.server.started -= Duration::from_millis(LEASE_MS - 500);
     }
     rig.st.expire_players();
     assert!(rig.st.presence.has_lease(ME));

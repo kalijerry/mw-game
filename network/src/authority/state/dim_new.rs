@@ -67,7 +67,8 @@ impl Maker {
 
     fn make(&mut self, st: &mut AuthorityState, id: &DimensionId) -> Result<()> {
         let (publish, budget) = self.publish.clone().context("dimension is not mounted")?;
-        let reg = crate::save_read::block_registry(st.block_names.iter().map(String::as_str))?;
+        let reg =
+            crate::save_read::block_registry(st.catalog.block_names.iter().map(String::as_str))?;
         let store = DirStore::open_readonly(&self.dir, &reg)?;
         ensure!(store.is_generational(), "save cannot hold extra dimensions");
         let meta = store.meta();
@@ -128,7 +129,7 @@ fn ground_spawn(
                         air += 1;
                         continue;
                     }
-                    if st.block_table.collision_boxes(id) == [Aabb::FULL] && air >= 2 {
+                    if st.catalog.block_table.collision_boxes(id) == [Aabb::FULL] && air >= 2 {
                         let edge = i64::from(size);
                         let at = |c: i64, v: u8| c * edge + i64::from(v);
                         return Ok(Some([at(cx.into(), x), at((*cy).into(), y), i64::from(z)]));
@@ -148,20 +149,24 @@ impl AuthorityState {
         player: PlayerId,
         id: &DimensionId,
     ) -> Result<()> {
-        if self.dims.is_mounted(id) {
+        if self.route.dims.is_mounted(id) {
             return Ok(());
         }
         let host = self.grants.host().is_some_and(|(p, _)| p == player);
         ensure!(host, "dimension is not mounted");
-        let mut maker = self.maker.take().context("dimension is not mounted")?;
+        let mut maker = self
+            .route
+            .maker
+            .take()
+            .context("dimension is not mounted")?;
         let made = maker.make(self, id);
-        self.maker = Some(maker);
+        self.route.maker = Some(maker);
         made
     }
 
     /// 本服现有的维度，主维度在前。
     pub(in crate::authority) fn dimension_list(&self) -> String {
-        let mut all = BTreeSet::from([DimensionId::main(), self.cur_dim.clone()]);
+        let mut all = BTreeSet::from([DimensionId::main(), self.route.cur_dim.clone()]);
         all.extend(self.extra_dims());
         let mut names: Vec<&str> = all.iter().map(DimensionId::as_str).collect();
         names.sort_by_key(|n| *n != mw_worldgen::dimension::MAIN_ID);

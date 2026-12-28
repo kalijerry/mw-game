@@ -122,7 +122,7 @@ pub(in crate::authority) fn run(
     cmd: &SummonCmd,
 ) -> Result<ServerCommandReceipt> {
     ensure!(
-        !st.srv_world.peaceful() || !crate::authority::combat::is_hostile(&cmd.kind),
+        !st.server.srv_world.peaceful() || !crate::authority::combat::is_hostile(&cmd.kind),
         "和平难度下不能召唤敌对生物"
     );
     let resolved = resolve_pos(cmd.pos, || {

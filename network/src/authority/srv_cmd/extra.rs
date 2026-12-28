@@ -25,7 +25,7 @@ pub(in crate::authority) fn run_locate(
     ];
     let message = match target {
         LocateTarget::Sanctum => {
-            let anchor = sanctum_anchor(st.world_info.0);
+            let anchor = sanctum_anchor(st.server.world_info.0);
             let bearing = sanctum_bearing(player_pos, anchor);
             format!(
                 "终境圣所方位：{}（目标坐标层 y={}）",
@@ -34,7 +34,7 @@ pub(in crate::authority) fn run_locate(
             )
         }
         LocateTarget::Village => {
-            let seed = st.world_info.0;
+            let seed = st.server.world_info.0;
             let terrain = LayeredTerrain::default();
             let min = [
                 player_pos[0].saturating_sub(VILLAGE_SEARCH_RADIUS),
@@ -86,19 +86,20 @@ pub(in crate::authority) fn run_difficulty(
 ) -> Result<ServerCommandReceipt> {
     let (revision, message) = match difficulty {
         None => (
-            st.srv_world.difficulty_revision,
-            format!("difficulty is {}", st.srv_world.difficulty.word()),
+            st.server.srv_world.difficulty_revision,
+            format!("difficulty is {}", st.server.srv_world.difficulty.word()),
         ),
         Some(next) => {
             let rev = st
+                .server
                 .srv_world
                 .difficulty_revision
                 .checked_add(1)
                 .context("difficulty revision exhausted")?;
-            st.srv_world.difficulty = next;
-            st.srv_world.difficulty_revision = rev;
+            st.server.srv_world.difficulty = next;
+            st.server.srv_world.difficulty_revision = rev;
             // 同一模拟刻内切回其他难度，也不补扣切入和平前的伤害。
-            if st.srv_world.peaceful() {
+            if st.server.srv_world.peaceful() {
                 drop(st.take_all_mob_hits());
             }
             (rev, format!("difficulty set to {}", next.word()))

@@ -16,7 +16,10 @@ pub(super) fn run(
         .as_ref()
         .map_or_else(Vec::new, |f| f.dock_spots());
     let (revision, message) = match pick {
-        None if spots.is_empty() => (st.srv_world.teleport_revision, "没有停靠点。".to_owned()),
+        None if spots.is_empty() => (
+            st.server.srv_world.teleport_revision,
+            "没有停靠点。".to_owned(),
+        ),
         None => {
             let lines: Vec<_> = spots
                 .iter()
@@ -31,7 +34,7 @@ pub(super) fn run(
                 })
                 .collect();
             let message = format!("停靠点（/dock 序号 传送）：{}", lines.join("；"));
-            (st.srv_world.teleport_revision, message)
+            (st.server.srv_world.teleport_revision, message)
         }
         Some(n) => {
             let spot = (n as usize)
@@ -42,12 +45,13 @@ pub(super) fn run(
             let [x, y, z] = spot.cell;
             let feet = [x as f64 + 0.5, y as f64, z as f64 + 0.5];
             let revision = st
+                .server
                 .srv_world
                 .teleport_revision
                 .checked_add(1)
                 .context("teleport revision exhausted")?;
             super::presence::arrive(st, player, feet)?;
-            st.srv_world.teleport_revision = revision;
+            st.server.srv_world.teleport_revision = revision;
             (
                 revision,
                 format!("已到{}。", name(spot.name_key().unwrap_or_default())),

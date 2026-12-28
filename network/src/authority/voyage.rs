@@ -119,8 +119,8 @@ pub(super) fn use_block(
         return Ok(Some(receipt));
     }
     let target = match ship {
-        Some(ship) if st.cur_dim.is_main() => launch(st, who, ship, pos)?,
-        _ if st.cur_dim.is_main() => bail!("已经在本土"),
+        Some(ship) if st.route.cur_dim.is_main() => launch(st, who, ship, pos)?,
+        _ if st.route.cur_dim.is_main() => bail!("已经在本土"),
         _ => DimensionId::main(),
     };
     let receipt = CommandReceipt {
@@ -143,7 +143,7 @@ fn travel(
     let player = who.0;
     let leave = Some(feet);
     let logged = st.log_dimension(who, target.as_str(), leave, receipt)?;
-    if let Err(e) = st.dims.switch(player, target.clone()) {
+    if let Err(e) = st.route.dims.switch(player, target.clone()) {
         st.void_logged(logged, player, who.1, who.2);
         bail!("dimension switch failed: {e}");
     }
@@ -154,7 +154,7 @@ fn travel(
     // 区域授权按玩家位置放行区块：离场清掉了位置，先记到落点上，落点区块才读得到。
     let landing = st.players.remembered(player, target.as_str());
     let landing = landing.or_else(|| {
-        let spawn = st.dim_spawns.get(&target)?;
+        let spawn = st.route.dim_spawns.get(&target)?;
         Some([0, 1, 2].map(|k| spawn[k] as f64 + if k == 1 { 1.0 } else { 0.5 }))
     });
     if let Some(feet) = landing {
@@ -184,7 +184,7 @@ fn launch(
         return refuse(st, player, format!("远行舱还差 {count} 个部件"));
     }
     let target = DimensionId::parse(ship.dimension).map_err(|e| anyhow!(e))?;
-    if !st.dims.is_mounted(&target) {
+    if !st.route.dims.is_mounted(&target) {
         return refuse(st, player, "这个服务器没有开这个外域".into());
     }
 
@@ -217,10 +217,12 @@ fn launch(
     }
 
     // 记下本土的起航台：货运从它旁边的箱子里扣燃料、往里面卸货。
-    let mut next = st.voyage.stations.clone();
-    let home = next.entry(st.cur_dim.as_str().to_owned()).or_default();
+    let mut next = st.story.voyage.stations.clone();
+    let home = next
+        .entry(st.route.cur_dim.as_str().to_owned())
+        .or_default();
     home.site = Some(console);
-    let home = st.voyage.part(&next)?;
+    let home = st.story.voyage.part(&next)?;
     let game = (player, op, st.world.now_ms(), who.3);
     let mut parts = vec![home];
     let mut spent = None;
@@ -242,7 +244,7 @@ fn launch(
         spent = Some(stage);
     }
     st.log_parts(Ledger::Command, game, Handoff::None, parts, &[])?;
-    st.voyage.apply(next);
+    st.story.voyage.apply(next);
     if let Some(stage) = spent {
         st.players.commit_player(player, stage, now);
     }
@@ -251,7 +253,7 @@ fn launch(
 
 /// 告诉玩家原因，命令按未执行处理。
 pub(super) fn refuse<T>(st: &mut AuthorityState, player: PlayerId, text: String) -> Result<T> {
-    st.chat.tell(player, text.clone())?;
+    st.online.chat.tell(player, text.clone())?;
     Err(anyhow!(text))
 }
 
@@ -263,5 +265,5 @@ pub(super) fn name_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<String> {
     if id == AIR {
         return Some("base:air".into());
     }
-    st.block_names.get(id.0 as usize).cloned()
+    st.catalog.block_names.get(id.0 as usize).cloned()
 }

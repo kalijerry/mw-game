@@ -248,8 +248,8 @@ pub(in crate::authority) fn maybe_fill_on_open(
     pos: [Coord; 3],
     kind: FrontierChestKind,
 ) -> Result<LootFillOutcome, String> {
-    let seed = st.world_info.0;
-    let preset = st.world_info.2.clone();
+    let seed = st.server.world_info.0;
+    let preset = st.server.world_info.2.clone();
     let now_ms = st.world.now_ms();
     let ext = mw_sites::SitePackExt::default();
     let chests = &mut st.dim.chests;

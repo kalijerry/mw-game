@@ -61,7 +61,7 @@ pub(in crate::authority) fn plan_use(
     player: PlayerId,
     pos: [Coord; 3],
 ) -> Result<Option<Used>> {
-    let name = |b: BlockId| st.block_names.get(b.0 as usize).map(String::as_str);
+    let name = |b: BlockId| st.catalog.block_names.get(b.0 as usize).map(String::as_str);
     if !views
         .terrain
         .block(pos)
@@ -107,14 +107,15 @@ pub(in crate::authority) fn plan_use(
             .map_err(|r| anyhow!("{r:?}"))?;
         stages.player = stage;
     }
-    let dim = st.dims.current(player).dim;
-    st.campfires.0.retain(|b| b.dim != dim || b.at != pos);
+    let dim = st.route.dims.current(player).dim;
+    st.tools.campfires.0.retain(|b| b.dim != dim || b.at != pos);
     if queue.is_empty() {
-        st.chat
+        st.online
+            .chat
             .tell(player, "火焰没有变色：这下面没有能认出来的矿".into())?;
     }
     // 队列为空时下一刻直接变回平常的颜色。
-    st.campfires.0.push(Burning {
+    st.tools.campfires.0.push(Burning {
         dim,
         at: pos,
         by: player,
@@ -168,7 +169,7 @@ pub(in crate::authority) fn block_at(snap: &TerrainSnapshot, at: [Coord; 3]) -> 
 
 fn survey(st: &AuthorityState, at: [Coord; 3]) -> Result<Vec<Flame>> {
     let snap = terrain(st)?;
-    let id = |name: &str| st.block_names.iter().position(|n| n == name);
+    let id = |name: &str| st.catalog.block_names.iter().position(|n| n == name);
     Ok(survey_with(
         |f| {
             id(f.ore_block)
@@ -183,21 +184,22 @@ fn survey(st: &AuthorityState, at: [Coord; 3]) -> Result<Vec<Flame>> {
 impl AuthorityState {
     /// 把 `at` 的篝火换成 `fire`；那里已经不是篝火返回假。
     fn recolor(&mut self, at: [Coord; 3], fire: &str) -> Result<bool> {
-        let now = block_at(terrain(self)?, at).and_then(|b| self.block_names.get(b.0 as usize));
+        let now =
+            block_at(terrain(self)?, at).and_then(|b| self.catalog.block_names.get(b.0 as usize));
         if !now.is_some_and(|n| is_campfire(n)) {
             return Ok(false);
         }
         if now.is_some_and(|n| n == fire) {
             return Ok(true);
         }
-        let id = self.block_names.iter().position(|n| n == fire);
+        let id = self.catalog.block_names.iter().position(|n| n == fire);
         let id = BlockId(u32::try_from(id.context("campfire block")?)?);
         self.land_bulk(&group(&[(at, id)]))
     }
 
     /// `by` 还在这堆火旁边。
     fn tending(&self, by: PlayerId, dim: &DimensionId, at: [Coord; 3]) -> bool {
-        if self.dims.current(by).dim != *dim {
+        if self.route.dims.current(by).dim != *dim {
             return false;
         }
         let snap = self.players.snap(by, self.player_feet(by));
@@ -210,10 +212,10 @@ impl AuthorityState {
     /// 推进变色的篝火：颜色到时换下一种，全部烧完变回来。
     pub(in crate::authority) fn step_campfires(&mut self) -> Result<()> {
         let now = self.world.now_ms();
-        for mut b in std::mem::take(&mut self.campfires.0) {
+        for mut b in std::mem::take(&mut self.tools.campfires.0) {
             let near = self.tending(b.by, &b.dim, b.at);
             if near && now < b.until_ms {
-                self.campfires.0.push(b);
+                self.tools.campfires.0.push(b);
                 continue;
             }
             let dim = b.dim.clone();
@@ -221,9 +223,9 @@ impl AuthorityState {
             let fire = flame.map_or(CAMPFIRE, |f| f.fire);
             let lit = self.in_dim(&dim, |st| st.recolor(b.at, fire))??;
             if let Some(flame) = flame.filter(|_| lit) {
-                self.chat.tell(b.by, note(flame, b.soil).into())?;
+                self.online.chat.tell(b.by, note(flame, b.soil).into())?;
                 b.until_ms = now + COLOR_MS;
-                self.campfires.0.push(b);
+                self.tools.campfires.0.push(b);
             }
         }
         Ok(())
@@ -231,7 +233,7 @@ impl AuthorityState {
 
     /// 全部篝火立刻变回平常的颜色。写存档前调用。
     pub(in crate::authority) fn settle_campfires(&mut self) -> Result<()> {
-        for b in std::mem::take(&mut self.campfires.0) {
+        for b in std::mem::take(&mut self.tools.campfires.0) {
             self.in_dim(&b.dim.clone(), |st| st.recolor(b.at, CAMPFIRE))??;
         }
         Ok(())

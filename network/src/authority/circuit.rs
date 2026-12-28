@@ -155,7 +155,7 @@ impl AuthorityState {
         let feet: Vec<Cell> = self
             .online_feet()
             .iter()
-            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+            .filter(|(id, _)| self.route.dims.current(*id).dim == self.route.cur_dim)
             .map(|(_, f)| f.map(|v| v.floor() as Coord))
             .collect();
         let now = self.world.now_ms();

@@ -108,7 +108,7 @@ fn a_running_machine_replays_to_the_same_state_as_the_live_run() {
         st.sync_factory().unwrap();
         let host = st.factory.as_mut().unwrap();
         assert_eq!(host.state_mut().industry.add_fuel(GEN, "coal", 64), 64);
-        st.handoff = Some(log);
+        st.storage.handoff = Some(log);
         let out = recover(&mut st, 0).unwrap();
         assert_eq!((out.redone, out.factory_ms), (1, at));
         let host = st.factory.as_mut().unwrap();

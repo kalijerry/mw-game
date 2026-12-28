@@ -43,7 +43,7 @@ fn joining_walking_and_rejoining_match_the_origin() -> Result<()> {
 fn without_a_world_spawn_the_player_still_lands_on_granted_ground() -> Result<()> {
     for at in places() {
         let mut site = site(at, &[])?;
-        site.st.spawn = None;
+        site.st.server.spawn = None;
         let [x, y, z] = site.join(ME)?;
         // 挑哪一格按离世界原点远近，两头选到的角不同；都得在出生区块的地面上。
         assert_eq!(y, 1.0, "区块 {at}");

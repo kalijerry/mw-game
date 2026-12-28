@@ -190,8 +190,8 @@ fn standing_on_a_turning_ring_follows_it_without_moving() -> Result<()> {
     assert!((11.0..15.0).contains(&gone), "{gone}");
     // 人在别的维度时，这个维度里同号的结构不能带着他走。
     let deep = DimensionId::parse("expedition:deep").unwrap();
-    rig.st.dims.declare(deep.clone());
-    rig.st.dims.switch(ME, deep).unwrap();
+    rig.st.route.dims.declare(deep.clone());
+    rig.st.route.dims.switch(ME, deep).unwrap();
     let last = rig.feet();
     rig.wait(1000);
     assert_eq!(rig.feet(), last);

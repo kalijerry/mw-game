@@ -13,9 +13,9 @@ pub(in crate::authority) fn placed(st: &mut AuthorityState, player: PlayerId, be
     let Some(factory) = st.factory.as_ref() else {
         return;
     };
-    let dim = st.cur_dim.as_str().to_owned();
+    let dim = st.route.cur_dim.as_str().to_owned();
     for id in before..factory.vault_next_order() {
-        st.quest.orders.insert((dim.clone(), id), player);
+        st.story.quest.orders.insert((dim.clone(), id), player);
     }
 }
 
@@ -26,7 +26,7 @@ pub(super) fn finished(st: &mut AuthorityState) -> Result<()> {
         done.extend(st.in_dim(&dim, take)?);
     }
     for key in done {
-        if let Some(player) = st.quest.orders.remove(&key) {
+        if let Some(player) = st.story.quest.orders.remove(&key) {
             record(st, player, Event::Signal(SIGNAL, 1));
         }
     }
@@ -34,7 +34,7 @@ pub(super) fn finished(st: &mut AuthorityState) -> Result<()> {
 }
 
 fn take(st: &mut AuthorityState) -> Vec<(String, u64)> {
-    let dim = st.cur_dim.as_str().to_owned();
+    let dim = st.route.cur_dim.as_str().to_owned();
     let ids = st.factory.as_mut().map(|f| f.take_finished_orders());
     let ids = ids.unwrap_or_default().into_iter();
     ids.map(|id| (dim.clone(), id)).collect()

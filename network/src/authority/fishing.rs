@@ -140,10 +140,10 @@ pub(super) fn hook(
     }
     let creative = st.creative(player);
     if let Some((p, said)) =
-        super::hand_use::drawer::plan_use(&st.block_names, views, player, creative, pos)?
+        super::hand_use::drawer::plan_use(&st.catalog.block_names, views, player, creative, pos)?
     {
         if let Some(said) = said {
-            st.chat.tell(player, said)?;
+            st.online.chat.tell(player, said)?;
         }
         return Ok(Some(Used::Commit(Box::new(p))));
     }
@@ -174,7 +174,7 @@ fn plan_use(
     let water = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize))
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize))
         .is_some_and(|n| n == "base:water");
     if !holding || !water {
         return Ok(None);
@@ -194,13 +194,15 @@ fn plan_use(
         revision,
         placements,
     });
-    let Some(cast) = st.angling.casts.remove(&player.0) else {
-        st.angling.cast(player, now);
-        st.chat.tell(player, "抛竿了，等鱼咬钩。".into())?;
+    let Some(cast) = st.tools.angling.casts.remove(&player.0) else {
+        st.tools.angling.cast(player, now);
+        st.online.chat.tell(player, "抛竿了，等鱼咬钩。".into())?;
         return Ok(Some(quiet));
     };
     if !cast.line.biting(now) {
-        st.chat.tell(player, "收竿了，什么也没钓到。".into())?;
+        st.online
+            .chat
+            .tell(player, "收竿了，什么也没钓到。".into())?;
         return Ok(Some(quiet));
     }
     let intent = Intent {
@@ -218,7 +220,7 @@ fn plan_use(
         player: stage,
         ..BaseStages::default()
     };
-    st.chat.tell(player, "钓到一条生鱼！".into())?;
+    st.online.chat.tell(player, "钓到一条生鱼！".into())?;
     Ok(Some(Used::Commit(Box::new(Planned {
         outcome: Outcome {
             stages,
@@ -235,12 +237,12 @@ fn plan_use(
 impl AuthorityState {
     /// 每个模拟刻：到点提醒在线玩家咬钩，错过的换下一口；离线的线保留待重连恢复。
     pub(super) fn tick_fishing(&mut self) {
-        if self.angling.casts.is_empty() {
+        if self.tools.angling.casts.is_empty() {
             return;
         }
         let now = self.world.now_ms();
         let online = self.online_players();
-        let angling = &mut self.angling;
+        let angling = &mut self.tools.angling;
         let mut biting = Vec::new();
         let mut missed = Vec::new();
         for (&p, cast) in &mut angling.casts {
@@ -259,6 +261,7 @@ impl AuthorityState {
         }
         for p in biting {
             if let Err(e) = self
+                .online
                 .chat
                 .tell(PlayerId(p), "有鱼咬钩了，快右键提竿！".into())
             {

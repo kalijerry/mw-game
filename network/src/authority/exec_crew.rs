@@ -40,7 +40,7 @@ pub(super) fn run_crew(
         Ok((_, text)) => text.clone(),
         Err(why) => format!("没有下达：{why}"),
     };
-    st.chat.tell(player, text)?;
+    st.online.chat.tell(player, text)?;
     super::exec_life::settle(st, who, now, done.map(|(receipt, _)| receipt))
 }
 
@@ -159,7 +159,7 @@ fn structure(st: &mut AuthorityState, at: [Coord; 3], with_hall: bool) -> Result
 /// 厂房终端处照图纸 `print` 还缺的格子。
 fn hall(st: &mut AuthorityState, at: [Coord; 3], print: u8, turn: u8) -> Result<BuildPlan> {
     let ground = st.crew_ground()?;
-    let name = st.block_at(at).and_then(|b| st.block_table.name(b));
+    let name = st.block_at(at).and_then(|b| st.catalog.block_table.name(b));
     let mut prints = hall_prints_of(name.unwrap_or_default());
     let print = prints.find(|(n, _)| *n == print).map(|(_, p)| p);
     let print = print.ok_or_else(|| anyhow!("这里没有能用这张图纸的厂房终端"))?;
@@ -190,7 +190,7 @@ fn may_build(st: &mut AuthorityState, player: PlayerId, plan: &BuildPlan) -> Res
     }
     let kinds: BTreeSet<BlockId> = plan.cells().iter().map(|c| c.1).collect();
     for block in kinds.into_iter().filter(|b| *b != AIR) {
-        let name = st.block_names.get(block.0 as usize);
+        let name = st.catalog.block_names.get(block.0 as usize);
         let item = name.and_then(|n| item_for_block(st.players.registry(), n));
         let item = item.ok_or_else(|| anyhow!("图里有不能放置的方块"))?;
         if let Some(why) = PlaceGate::blocked(&st.place_rules().as_ref(), player.0, &item) {
@@ -249,7 +249,7 @@ fn survey(
                     Some((p, chunk)) if p == pos => chunk,
                     _ => last.insert((pos, terrain.chunks.get(&pos))).1,
                 };
-                chunk.is_some_and(|c| st.block_table.is_solid(c.get(at.local())))
+                chunk.is_some_and(|c| st.catalog.block_table.is_solid(c.get(at.local())))
             })?;
             let pos = chunk_of_block(&[x, y, z]);
             let mine = match owned {

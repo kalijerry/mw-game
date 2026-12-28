@@ -18,7 +18,7 @@ pub(super) fn use_locator(
     pos: [Coord; 3],
 ) -> Result<CommandReceipt> {
     let (chunk, feet) = check_use_access(st, ticket, who, pos)?;
-    let anchor = st.mainline.anchor();
+    let anchor = st.story.mainline.anchor();
     let player_pos = [
         feet[0].floor() as Coord,
         feet[1].floor() as Coord,
@@ -27,10 +27,10 @@ pub(super) fn use_locator(
     let bearing = sanctum_bearing(player_pos, anchor);
     let receipt = next_receipt(st, chunk, 0);
 
-    let need_save = st.mainline.ledger.sanctum_anchor != Some(anchor)
-        || !st.mainline.ledger.has_milestone(MS_SANCTUM_LOCATED);
+    let need_save = st.story.mainline.ledger.sanctum_anchor != Some(anchor)
+        || !st.story.mainline.ledger.has_milestone(MS_SANCTUM_LOCATED);
     if need_save {
-        let mut next = st.mainline.ledger.clone();
+        let mut next = st.story.mainline.ledger.clone();
         next.sanctum_anchor = Some(anchor);
         next.mark_milestone(MS_SANCTUM_LOCATED)
             .map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -38,7 +38,7 @@ pub(super) fn use_locator(
     }
 
     let hint = bearing.format_hint();
-    st.chat.tell(
+    st.online.chat.tell(
         who.0,
         format!("终境圣所方位：{hint}（目标坐标层 y={}）", anchor[1]),
     )?;

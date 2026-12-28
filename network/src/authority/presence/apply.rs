@@ -31,11 +31,12 @@ impl AuthorityState {
             .authorize_any(ticket)
             .context("presence access denied")?;
         // 入队之后才发生的换维也使这条位姿作废：在写任何状态之前再判一次。
-        self.dims
+        self.route
+            .dims
             .admit(id, scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let digest = hash_ticket(ticket);
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.server.started.elapsed().as_millis() as u64;
         let ms = self.world.now_ms();
         if input.lease == 0 {
             return self.admit_presence(ticket, (id, generation, digest), input, meta, (now, ms));
@@ -62,7 +63,14 @@ impl AuthorityState {
             }
             let out_meta = meta.map(|_| {
                 let sp = pose.aboard.map(|a| a.space);
-                physics::server_meta(self.cur_dim.as_str(), sp, ms, p.version, p.mode, p.rel_vel)
+                physics::server_meta(
+                    self.route.cur_dim.as_str(),
+                    sp,
+                    ms,
+                    p.version,
+                    p.mode,
+                    p.rel_vel,
+                )
             });
             self.note_logout(id);
             self.leave(id);
@@ -87,7 +95,7 @@ impl AuthorityState {
         let out_meta = meta.map(|_| {
             let sp = pose.aboard.map(|a| a.space);
             physics::server_meta(
-                self.cur_dim.as_str(),
+                self.route.cur_dim.as_str(),
                 sp,
                 ms,
                 cur.version,
@@ -168,12 +176,12 @@ impl AuthorityState {
         );
         self.presence.1.remove(&id);
         self.presence.3.remove(&id);
-        let _ = self.forces.register_target(id.0, 1.0, None);
+        let _ = self.motion.forces.register_target(id.0, 1.0, None);
         self.grants.track_position(id, pose.feet);
         self.reconcile_residency();
         let out_meta = meta.map(|_| {
             let sp = pose.aboard.map(|a| a.space);
-            physics::server_meta(self.cur_dim.as_str(), sp, ms, version, mode, rel_vel)
+            physics::server_meta(self.route.cur_dim.as_str(), sp, ms, version, mode, rel_vel)
         });
         Ok((super::dig::quiet_presence(lease, 0, 0, pose), out_meta))
     }
@@ -190,9 +198,14 @@ impl AuthorityState {
         let p = &self.presence.0[&id];
         if let Some(m) = meta {
             let sp = proposed.aboard.map(|a| a.space);
-            if let Err(e) =
-                physics::verify_meta(self.cur_dim.as_str(), sp, ms, p.last_time_ms, p.version, m)
-            {
+            if let Err(e) = physics::verify_meta(
+                self.route.cur_dim.as_str(),
+                sp,
+                ms,
+                p.last_time_ms,
+                p.version,
+                m,
+            ) {
                 self.presence.2.record(super::stats::RejectReason::Other);
                 return Err(anyhow!("{e}"));
             }

@@ -30,7 +30,7 @@ impl AuthorityState {
             }
             let near = LocalTerrain::gather(
                 terrain,
-                &self.block_table,
+                &self.catalog.block_table,
                 &self.chunk_revs,
                 p.map(|v| v.saturating_sub(1)),
                 p.map(|v| v.saturating_add(1)),
@@ -64,14 +64,14 @@ impl AuthorityState {
         {
             let items = self.players.registry();
             for &(p, block) in decayed {
-                if let Some(name) = self.block_names.get(block.0 as usize) {
+                if let Some(name) = self.catalog.block_names.get(block.0 as usize) {
                     if let Some(sapling) = mw_sandbox::mapping::bonus_drop(items, name, p) {
                         to_spawn.push((p, sapling.to_owned()));
                     }
                 }
             }
             for &(p, block) in broke {
-                if let Some(name) = self.block_names.get(block.0 as usize) {
+                if let Some(name) = self.catalog.block_names.get(block.0 as usize) {
                     if mw_sandbox::mapping::is_shears_harvest(name) {
                         if let Some(base) = mw_sandbox::mapping::clear_drop(items, name) {
                             to_spawn.push((p, base.to_owned()));

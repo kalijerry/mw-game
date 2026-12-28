@@ -24,7 +24,8 @@ fn built(st: &AuthorityState, site: &Site) -> bool {
     landmarks(site).into_iter().all(|([x, y, z], cell)| {
         let p = BlockPos::new(x as Coord, y as Coord, z as Coord);
         terrain.chunks.get(&p.chunk()).is_some_and(|chunk| {
-            st.block_names
+            st.catalog
+                .block_names
                 .get(chunk.get(p.local()).0 as usize)
                 .is_some_and(|n| n == BLOCKS[cell as usize])
         })
@@ -34,14 +35,14 @@ fn built(st: &AuthorityState, site: &Site) -> bool {
 impl AuthorityState {
     pub(super) fn step_hamlets(&mut self) -> Result<()> {
         let now = self.world.now_ms();
-        if self.cur_dim != DimensionId::main() || now < self.wildlife.village.checked_ms {
+        if self.route.cur_dim != DimensionId::main() || now < self.wildlife.village.checked_ms {
             return Ok(());
         }
         self.wildlife.village.checked_ms = now + EVERY_MS;
-        if self.world_info.2 == mw_sites::FRONTIER_PRESET {
+        if self.server.world_info.2 == mw_sites::FRONTIER_PRESET {
             return super::frontier_villages::step_frontier_villages(self);
         }
-        let seed = self.angling.dim_seed(&self.cur_dim);
+        let seed = self.tools.angling.dim_seed(&self.route.cur_dim);
         let terrain = LayeredTerrain::default();
         for (_, feet) in self.online_feet() {
             let (x, z) = (feet[0].floor() as i64, feet[2].floor() as i64);

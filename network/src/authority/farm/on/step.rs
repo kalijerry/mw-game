@@ -104,7 +104,8 @@ impl AuthorityState {
         let mut edits = Vec::new();
         for (root, stage) in stepped.sync {
             let above = [root.x, root.y + 1, root.z];
-            let Some(name) = super::plan::block_name_in(snap, &self.block_names, above) else {
+            let Some(name) = super::plan::block_name_in(snap, &self.catalog.block_names, above)
+            else {
                 continue;
             };
             if let Some(next) = host.shown_block(root, &name, stage) {
@@ -112,8 +113,9 @@ impl AuthorityState {
             }
         }
         let now = time.to;
-        let name_at =
-            |p: BlockPos| super::plan::block_name_in(snap, &self.block_names, [p.x, p.y, p.z]);
+        let name_at = |p: BlockPos| {
+            super::plan::block_name_in(snap, &self.catalog.block_names, [p.x, p.y, p.z])
+        };
         for (pos, salt) in stepped.grow {
             let Some(name) = name_at(pos).filter(|n| is_sapling_block(n)) else {
                 continue;

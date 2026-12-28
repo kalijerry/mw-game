@@ -47,9 +47,9 @@ impl AuthorityState {
         let players: Vec<_> = self
             .online_feet()
             .into_iter()
-            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+            .filter(|(id, _)| self.route.dims.current(*id).dim == self.route.cur_dim)
             .collect();
-        let peaceful = self.srv_world.peaceful();
+        let peaceful = self.server.srv_world.peaceful();
         let passive: BTreeSet<PlayerId> = players
             .iter()
             .map(|&(id, _)| id)
@@ -108,7 +108,7 @@ impl AuthorityState {
         self.step_arrows(dt)?;
         let told = self.combat.as_mut().map(|c| std::mem::take(&mut c.told));
         for (player, text) in told.unwrap_or_default() {
-            let _ = self.chat.tell(player, text);
+            let _ = self.online.chat.tell(player, text);
         }
         Ok(())
     }

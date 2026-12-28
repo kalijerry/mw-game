@@ -36,7 +36,7 @@ pub(super) fn plan_use(
     let name = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize))
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize))
         .cloned()
         .unwrap_or_default();
     // 要换成的方块名和要告诉本人的话。
@@ -57,7 +57,7 @@ pub(super) fn plan_use(
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
     let line = match next {
         Some(next) => {
-            let id = st.block_names.iter().position(|n| *n == next);
+            let id = st.catalog.block_names.iter().position(|n| *n == next);
             let id = BlockId(u32::try_from(id.context("block not registered")?)?);
             let at = BlockPos::new(pos[0], pos[1], pos[2]);
             anyhow::ensure!(st.land_block_edits(vec![(at, id)]), "rejected: edit");
@@ -69,7 +69,7 @@ pub(super) fn plan_use(
         }
     };
     if let Some(line) = line {
-        st.chat.tell(player, line)?;
+        st.online.chat.tell(player, line)?;
     }
     let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     let (revision, t) = st

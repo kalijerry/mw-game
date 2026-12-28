@@ -9,7 +9,7 @@ use std::path::Path;
 
 pub(super) fn run(st: &mut AuthorityState, dir: &Path, stamp: u64, keep: usize) -> Result<String> {
     super::boundary::save_boundary(st, dir)?;
-    if let Some(log) = &mut st.handoff {
+    if let Some(log) = &mut st.storage.handoff {
         log.sync()?;
     }
     mw_save::backup::create_backup(dir, stamp, keep).context("world backup")

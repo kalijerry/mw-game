@@ -42,8 +42,14 @@ pub(in crate::authority) fn execute_sculpt(
     args: &[String],
 ) -> Result<ServerCommandReceipt> {
     let op = parse_op(args)?;
-    let key = (qualify("sculpt", &st.cur_dim), player.0);
-    let mut session = st.sculpt.sessions.get(&key).cloned().unwrap_or_default();
+    let key = (qualify("sculpt", &st.route.cur_dim), player.0);
+    let mut session = st
+        .tools
+        .sculpt
+        .sessions
+        .get(&key)
+        .cloned()
+        .unwrap_or_default();
 
     // 涉及读写世界的命令先确保选区内的已授权区块驻留（区域模式）。
     if let Some(chunks) = preflight_chunks(&session, &op) {
@@ -66,7 +72,7 @@ pub(in crate::authority) fn execute_sculpt(
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("terrain missing")?;
     let mut sw = ServerSculptWorld::new(st, terrain, reference, *ticket);
-    let reg = ServerBlockReg::new(&st.block_table, &st.block_names, reference);
+    let reg = ServerBlockReg::new(&st.catalog.block_table, &st.catalog.block_names, reference);
     let message = dispatch(st, player, &mut session, &mut sw, &reg, op)?;
     let message = truncate_utf8(&message, MAX_RECEIPT_MSG);
     let writes: Vec<([Coord; 3], mw_world::BlockId)> = sw
@@ -76,7 +82,7 @@ pub(in crate::authority) fn execute_sculpt(
         .collect();
 
     if writes.is_empty() {
-        st.sculpt.sessions.insert(key, session);
+        st.tools.sculpt.sessions.insert(key, session);
         let revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
         return Ok(ServerCommandReceipt {
             outcome: ServerCommandOutcome::Applied,
@@ -131,7 +137,7 @@ pub(in crate::authority) fn execute_sculpt(
     for chunk in dirty {
         st.mark_chunk_dirty(chunk);
     }
-    st.sculpt.sessions.insert(key, session);
+    st.tools.sculpt.sessions.insert(key, session);
     Ok(planned)
 }
 

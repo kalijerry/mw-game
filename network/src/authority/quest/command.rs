@@ -18,19 +18,19 @@ pub(super) fn run(st: &mut AuthorityState, player: PlayerId, command: &Command) 
             super::can_edit(st, player),
             "only the host or an admin can edit quests"
         );
-        return st.quest.edit(edit);
+        return st.story.quest.edit(edit);
     }
     let team = team_key(st, player);
     let held = super::watch::inventory(st, player);
-    let old = st.quest.ledger.team(team);
+    let old = st.story.quest.ledger.team(team);
     let mut next = old.clone();
     let outcome = next
         .execute(
-            &st.quest.book,
+            &st.story.quest.book,
             player.0,
             command,
             |key| held.get(key).copied().unwrap_or(0),
-            st.quest.clock(),
+            st.story.quest.clock(),
         )
         .map_err(|e| anyhow!("quest command refused: {e:?}"))?;
     super::realm::check_delivery(st, player, command, &next)?;
@@ -56,7 +56,7 @@ pub(super) fn run(st: &mut AuthorityState, player: PlayerId, command: &Command) 
         return Ok(());
     }
     let stage = st.players.plan_all(player, ops)?;
-    let mut parts = vec![st.quest.part(team, &changes)?];
+    let mut parts = vec![st.story.quest.part(team, &changes)?];
     parts.extend(st.player_part(player, &stage));
     let paid = (outcome.coins > 0).then(|| pay(st, player, outcome.coins));
     if let Some(village) = &paid {
@@ -69,7 +69,7 @@ pub(super) fn run(st: &mut AuthorityState, player: PlayerId, command: &Command) 
     }
     let now = st.world.now_ms();
     // 回执留空：这类操作不占任何会话账本里的操作号。
-    let who = (player, OpId(st.quest.rev + 1), now, Digest(0));
+    let who = (player, OpId(st.story.quest.rev + 1), now, Digest(0));
     st.log_parts(Receipts::Server, who, Handoff::None, parts, &[])?;
     if !Stage::is_empty(&stage) {
         st.players.commit_player(player, stage, now);
@@ -77,7 +77,7 @@ pub(super) fn run(st: &mut AuthorityState, player: PlayerId, command: &Command) 
     if let Some(village) = paid {
         st.wildlife.village = village;
     }
-    st.quest.apply(team, &changes);
+    st.story.quest.apply(team, &changes);
     Ok(())
 }
 

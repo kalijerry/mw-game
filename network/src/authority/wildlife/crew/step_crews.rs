@@ -10,7 +10,7 @@ impl AuthorityState {
             return Ok(());
         }
         let ground = self.crew_ground()?;
-        let depot_block = self.block_table.id(DEPOT_BLOCK);
+        let depot_block = self.catalog.block_table.id(DEPOT_BLOCK);
         let players: Vec<PlayerId> = self.wildlife.crews.works.keys().copied().collect();
         for player in players {
             let works = &mut self.wildlife.crews.works;
@@ -55,7 +55,8 @@ impl AuthorityState {
         if Some(now) != depot_block || !self.may_use_depot(player, depot) {
             work.crew.cancel();
             work.build = work.build.take().filter(|b| b.depot != depot);
-            self.chat
+            self.online
+                .chat
                 .tell(player, "工程仓不在了或不再归你使用，工程单位已收工".into())?;
             return Ok(());
         }
@@ -66,7 +67,7 @@ impl AuthorityState {
         let material = work.material.as_deref();
         let stock = Stock {
             depot,
-            material: material.and_then(|n| self.block_table.id(n)),
+            material: material.and_then(|n| self.catalog.block_table.id(n)),
             free: work.creative,
         };
         let build = work.build.as_mut().filter(|b| b.depot == depot);
@@ -76,7 +77,7 @@ impl AuthorityState {
         if work.build.as_ref().is_some_and(|b| b.remaining() == 0) {
             work.build = None;
             work.crew.set_standby(false);
-            self.chat.tell(player, "搭建完成".into())?;
+            self.online.chat.tell(player, "搭建完成".into())?;
         }
         let stall = work.crew.take_new_stall();
         let short = work.build.as_ref().map_or(Vec::new(), Build::missing);
@@ -85,7 +86,7 @@ impl AuthorityState {
                 "缺料暂停：{}。补进工程仓、附近箱子或库网后自动继续",
                 self.name_list(&short)
             );
-            self.chat.tell(player, text)?;
+            self.online.chat.tell(player, text)?;
             return Ok(());
         }
         let text = match stall {
@@ -94,7 +95,7 @@ impl AuthorityState {
             None if done => "工程单位已完工",
             None => return Ok(()),
         };
-        self.chat.tell(player, text.into())?;
+        self.online.chat.tell(player, text.into())?;
         Ok(())
     }
 
@@ -102,7 +103,7 @@ impl AuthorityState {
     pub(super) fn name_list(&self, short: &[(BlockId, u32)]) -> String {
         let items = self.players.registry();
         let name = |b: BlockId| {
-            let block = self.block_names.get(b.0 as usize)?;
+            let block = self.catalog.block_names.get(b.0 as usize)?;
             let item = mw_sandbox::mapping::item_for_block(items, block)?;
             Some(items.get(items.id(&item)?).name.clone())
         };

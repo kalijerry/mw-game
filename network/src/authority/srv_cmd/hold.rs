@@ -56,7 +56,7 @@ pub(in crate::authority) fn run(
         host || st.grants.is_admin(player),
         "only the host or an admin can use /tick"
     );
-    let hold = &mut st.srv_world.hold;
+    let hold = &mut st.server.srv_world.hold;
     let message = match op {
         TickOp::Freeze(on) => {
             *hold = Hold { held: on, steps: 0 };

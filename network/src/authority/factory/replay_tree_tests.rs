@@ -200,7 +200,7 @@ fn a_sorter_list_survives_a_crash_and_replays_to_the_same_chests() {
             .state
             .on_events(&host.mirror, &[], &mut host.containers);
         assert!(lost.is_empty());
-        st.handoff = Some(log);
+        st.storage.handoff = Some(log);
         let out = recover(&mut st, 0).unwrap();
         assert_eq!((out.redone, out.factory_ms), (1, at));
         let host = st.dim.factory.as_mut().unwrap();

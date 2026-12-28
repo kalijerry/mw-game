@@ -8,7 +8,7 @@ fn fluid_and_item_ports_replay_from_journal_exactly_once() {
     let logs = tempfile::tempdir().unwrap();
     let revs = [([0, 0, 0], 1)].into();
     let (mut before, snap, fluid) = build_port_server(store_dir.path(), true, 8, 2_000);
-    before.handoff = Some(HandoffLog::open(logs.path()).unwrap());
+    before.storage.handoff = Some(HandoffLog::open(logs.path()).unwrap());
     let mut now = 0;
     run_beats(&mut before, &snap, &revs, &mut now, 4);
     assert_eq!(net_totals(&mut before), (2_000, 8));
@@ -22,11 +22,11 @@ fn fluid_and_item_ports_replay_from_journal_exactly_once() {
     send_at(&mut before, 2, OUT, pick).unwrap();
     let expected_port = port_state(&mut before);
     assert!(!expected_port.0.is_empty() && expected_port.1 == "plank");
-    let log = before.handoff.take();
+    let log = before.storage.handoff.take();
 
     // 模拟崩溃后从旧存档点恢复：重放两条端口命令恰好一次。
     let (mut after, after_snap, _) = build_port_server(store_dir.path(), false, 0, 0);
-    after.handoff = log;
+    after.storage.handoff = log;
     recover(&mut after, 0).unwrap();
     assert_eq!(after.factory.as_ref().unwrap().vault_rev(), 2);
     assert_eq!(port_state(&mut after), expected_port);
@@ -37,9 +37,9 @@ fn fluid_and_item_ports_replay_from_journal_exactly_once() {
 
     // 二次重放：存档已到 rev=2，未截断的旧日志会被拒绝，导出口设置不会被再次翻转。
     save_checkpoint(store_dir.path(), &mut after);
-    let log = after.handoff.take();
+    let log = after.storage.handoff.take();
     let (mut third, _, _) = build_port_server(store_dir.path(), false, 0, 0);
-    third.handoff = log;
+    third.storage.handoff = log;
     assert!(recover(&mut third, 0).is_err());
     assert_eq!(third.factory.as_ref().unwrap().vault_rev(), 2);
     assert_eq!(port_state(&mut third), expected_port);

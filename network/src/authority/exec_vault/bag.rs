@@ -20,7 +20,10 @@ pub(super) fn moved(
         Ok(stage) => stage,
         Err(err) => {
             if matches!(action, VaultOp::Gear(GearOp::BulkLock { .. })) {
-                let _ = st.chat.tell(player, "巨库指定物品失败：物品不存在".into());
+                let _ = st
+                    .online
+                    .chat
+                    .tell(player, "巨库指定物品失败：物品不存在".into());
             }
             return Err(err);
         }

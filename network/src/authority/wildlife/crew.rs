@@ -136,7 +136,7 @@ impl AuthorityState {
     /// 在本维度的在线玩家和他们的位置。
     fn people_here(&self) -> Vec<(PlayerId, [f64; 3])> {
         let mut people = self.online_feet();
-        people.retain(|(p, _)| self.dims.current(*p).dim == self.cur_dim);
+        people.retain(|(p, _)| self.route.dims.current(*p).dim == self.route.cur_dim);
         people
     }
 
@@ -170,7 +170,7 @@ impl AuthorityState {
         tasks: Vec<Task>,
         material: Option<BlockId>,
     ) {
-        let name = material.and_then(|b| self.block_names.get(b.0 as usize).cloned());
+        let name = material.and_then(|b| self.catalog.block_names.get(b.0 as usize).cloned());
         let work = self.wildlife.crews.works.entry(player).or_default();
         if tasks.iter().any(|t| t.fill) {
             work.material = name;

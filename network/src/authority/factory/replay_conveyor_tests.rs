@@ -112,7 +112,7 @@ fn a_server_line_delivers_and_replays_to_the_same_ledger() {
             st.chests.containers.set_slots(arr(p), slots);
         }
         st.sync_factory().unwrap();
-        st.handoff = Some(log);
+        st.storage.handoff = Some(log);
         recover(&mut st, 0).unwrap();
         let host = st.dim.factory.as_mut().unwrap();
         assert_eq!(totals(host, &st.dim.chests.containers), want, "{when} 毫秒");

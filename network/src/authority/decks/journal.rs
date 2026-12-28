@@ -145,7 +145,7 @@ impl AuthorityState {
         let payload = encode(edits);
         let pre = self.decks.rev;
         let mut parts = vec![Part {
-            name: qualify(DECKS_DOMAIN, &self.cur_dim),
+            name: qualify(DECKS_DOMAIN, &self.route.cur_dim),
             pre,
             post: pre + 1,
             stage: encode_deltas(&deltas),
@@ -209,7 +209,8 @@ pub(in crate::authority) fn redo(
                 st.redo_works(works)?;
             }
         }
-        let blocks = crate::save_read::block_registry(st.block_names.iter().map(String::as_str))?;
+        let blocks =
+            crate::save_read::block_registry(st.catalog.block_names.iter().map(String::as_str))?;
         let decks = &mut st.decks;
         ensure!(decks.rev + 1 == post, "vehicle replay out of order");
         decks.apply(deltas, &blocks)?;

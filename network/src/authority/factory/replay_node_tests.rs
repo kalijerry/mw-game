@@ -139,7 +139,7 @@ fn node_cargo_in_the_pipe_replays_to_the_same_ledger() {
             st.chests.containers.set_slots(arr(p), slots);
         }
         st.sync_factory().unwrap();
-        st.handoff = Some(log);
+        st.storage.handoff = Some(log);
         let out = recover(&mut st, 0).unwrap();
         assert_eq!(out.factory_ms, at);
         let host = st.dim.factory.as_mut().unwrap();

@@ -30,11 +30,11 @@ fn format_wake_notice(asleep: usize, total: usize) -> String {
 
 impl AuthorityState {
     fn health_of(&self, player: PlayerId) -> u32 {
-        self.vitals.rec(player.0).map_or(0, |r| r.health())
+        self.life.vitals.rec(player.0).map_or(0, |r| r.health())
     }
 
     fn still_asleep(&self, player: PlayerId) -> bool {
-        let Some(s) = self.sleepers.get(&player) else {
+        let Some(s) = self.life.sleepers.get(&player) else {
             return false;
         };
         let moved = match (s.feet, self.player_feet(player)) {
@@ -50,7 +50,7 @@ impl AuthorityState {
         self.online_players()
             .into_iter()
             .map(PlayerId)
-            .filter(|&p| &self.dims.current(p).dim == dim)
+            .filter(|&p| &self.route.dims.current(p).dim == dim)
             .collect()
     }
 
@@ -63,7 +63,7 @@ impl AuthorityState {
 
     fn broadcast_sleep_notice(&mut self, peers: &[PlayerId], msg: &str) {
         for &p in peers {
-            if let Err(e) = self.chat.tell(p, msg.into()) {
+            if let Err(e) = self.online.chat.tell(p, msg.into()) {
                 eprintln!("mw-network: sleep progress notice skipped: {e:#}");
             }
         }
@@ -71,19 +71,19 @@ impl AuthorityState {
 
     /// `player` 现在躺下后，是否同维度在线的人全都睡着了。其他维度的玩家不参与。
     pub(super) fn all_asleep_with(&self, player: PlayerId) -> bool {
-        let dim = self.dims.current(player).dim;
+        let dim = self.route.dims.current(player).dim;
         self.online_players()
             .into_iter()
             .map(PlayerId)
-            .filter(|&p| p != player && self.dims.current(p).dim == dim)
+            .filter(|&p| p != player && self.route.dims.current(p).dim == dim)
             .all(|p| self.still_asleep(p))
     }
 
     /// 睡觉命令通过后记下这名玩家；白天用床只绑定重生点，不算躺下。跳夜后全体起身。
     pub(super) fn note_sleep(&mut self, player: PlayerId, bed: [Coord; 3], skipped: bool) {
-        let dim = self.dims.current(player).dim;
+        let dim = self.route.dims.current(player).dim;
         if skipped {
-            self.sleepers.clear();
+            self.life.sleepers.clear();
             // 跳夜时最后一名玩家也要收到人数，单人直接看到 1/1。
             let mut peers = self.dim_online_players(&dim);
             if !peers.contains(&player) {
@@ -99,7 +99,7 @@ impl AuthorityState {
                 feet: self.player_feet(player),
                 health: self.health_of(player),
             };
-            self.sleepers.insert(player, sleeper);
+            self.life.sleepers.insert(player, sleeper);
             if !was_asleep {
                 let (peers, asleep, total) = self.sleep_progress_in_dim(&dim);
                 let msg = format_sleep_notice(asleep, total);
@@ -110,15 +110,16 @@ impl AuthorityState {
 
     /// 天亮后旧的躺下记录作废；入夜期间检测到玩家起身时向同维玩家播报最新进度（幂等不刷屏）。
     pub(super) fn wake_at_day(&mut self) {
-        if self.sleepers.is_empty() {
+        if self.life.sleepers.is_empty() {
             return;
         }
         if !self.wildlife.is_night() {
-            self.sleepers.clear();
+            self.life.sleepers.clear();
             return;
         }
         let online = self.online_players();
         let woken: Vec<PlayerId> = self
+            .life
             .sleepers
             .keys()
             .copied()
@@ -129,8 +130,8 @@ impl AuthorityState {
         }
         let mut dims = BTreeSet::new();
         for p in woken {
-            self.sleepers.remove(&p);
-            dims.insert(self.dims.current(p).dim);
+            self.life.sleepers.remove(&p);
+            dims.insert(self.route.dims.current(p).dim);
         }
         for dim in dims {
             let (peers, asleep, total) = self.sleep_progress_in_dim(&dim);
@@ -179,17 +180,17 @@ mod tests {
         let p = PlayerId(1);
         st.note_sleep(p, [0, 64, 0], true);
         st.wake_at_day();
-        let batch = st.chat.poll_since(p, 0, 4);
+        let batch = st.online.chat.poll_since(p, 0, 4);
         assert_eq!(batch.messages.len(), 1);
         assert_eq!(batch.messages[0].text, "已入睡 1/1 名玩家，黑夜已跳过");
-        assert!(!st.chat.has_since(PlayerId(2), 0));
+        assert!(!st.online.chat.has_since(PlayerId(2), 0));
     }
 
     #[test]
     fn wake_at_day_removes_stale_sleeper_once_and_does_not_spam() {
         let mut st = test_state();
         let p = PlayerId(1);
-        st.sleepers.insert(
+        st.life.sleepers.insert(
             p,
             Sleeper {
                 bed: [0, 64, 0],
@@ -198,9 +199,9 @@ mod tests {
             },
         );
         st.wake_at_day();
-        assert!(st.sleepers.is_empty());
+        assert!(st.life.sleepers.is_empty());
         // 第二次调用应为空操作，不重复播报。
         st.wake_at_day();
-        assert!(st.sleepers.is_empty());
+        assert!(st.life.sleepers.is_empty());
     }
 }
