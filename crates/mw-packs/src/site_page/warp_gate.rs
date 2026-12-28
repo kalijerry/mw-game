@@ -103,7 +103,9 @@ fn berths(p: &mut SitePage, ring: &Ring) {
         let Some(b) = berth else { continue };
         let grade = ring.grades[usize::from(b.pos)];
         let sector = Sector::all().find(|s| {
-            s.kind == mw_mod_endgame_site::SectorKind::at(b.pos) && Some(s.grade) == grade
+            s.kind == mw_mod_endgame_site::SectorKind::at(b.pos)
+                && Some(s.grade) == grade
+                && s.prebuilt == b.prebuilt
         });
         if let Some(sector) = sector {
             item(p, side.key(), sector.item_key());
@@ -156,6 +158,7 @@ mod tests {
         ring.berths[1] = Some(Berth {
             pos: 3,
             testing: true,
+            prebuilt: false,
             at_ms: 5_000,
             lapse_ms: 1_200,
         });
@@ -205,7 +208,7 @@ mod tests {
         assert_eq!(value(&p, "warp_margin"), text("2"));
         assert_eq!(value(&p, "endgame_medals"), text("3 / 7"));
         // 东面工位占着、别的承力段还没上：能放的只有另外两个方位的承力段。
-        let want = ["a", "m", "b"].map(|g| format!("put:warp_sector_bearing_{g}:1"));
+        let want = ["a", "m", "b", "pre"].map(|g| format!("put:warp_sector_bearing_{g}:1"));
         assert_eq!(puts(&reading()), want);
         let mut short = reading();
         (short.ring.berths, short.ring.passed, short.fuel) = ([None; 4], 0xFFF, 4);

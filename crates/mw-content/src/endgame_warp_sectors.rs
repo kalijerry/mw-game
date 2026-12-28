@@ -86,6 +86,8 @@ pub(crate) fn item_rows() -> Vec<Value> {
             let key = format!("warp_sector_{}_{suffix}", k.key);
             out.push(item(key, format!("{}（{grade}档）", k.name), k.color, 16));
         }
+        let key = format!("warp_sector_{}_pre", k.key);
+        out.push(item(key, format!("{}（整段预装）", k.name), k.color, 16));
         let key = format!("warp_sector_{}_rework", k.key);
         out.push(item(key, format!("走样的{}", k.name), 0x80_70_68, 16));
     }

@@ -223,6 +223,10 @@ pub enum RailSetting {
     WaitFull(bool),
     /// `rpri:<0|1>`：优先线路。
     Priority(bool),
+    /// `rtake:<0..5>`：收哪种车的货，0 全收。
+    Takes(u16),
+    /// `rneed:<件>`：出货一侧少于这么多才往这里送，0 是有货就送。
+    Need(u16),
 }
 
 /// 车站设置文本的读法。
@@ -235,6 +239,8 @@ pub fn parse_rail(item: &str) -> Option<RailSetting> {
         "rslot" => Some(RailSetting::Slot(n)),
         "rwait" => flag.map(RailSetting::WaitFull),
         "rpri" => flag.map(RailSetting::Priority),
+        "rtake" => Some(RailSetting::Takes(n)),
+        "rneed" => Some(RailSetting::Need(n)),
         _ => None,
     }
 }

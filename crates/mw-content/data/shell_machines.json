@@ -776,6 +776,15 @@
    "output_cap": 64
   },
   {
+   "block": "base:cable_winder",
+   "station": "cable_winder",
+   "tier": 1,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
    "block": "base:anvil",
    "station": "anvil",
    "tier": 0,

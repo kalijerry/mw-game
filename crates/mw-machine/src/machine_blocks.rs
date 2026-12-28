@@ -84,9 +84,14 @@ const DEVICES: &[Spec] = &[
     spec("battery", Look::Capped, true, true, true),
 ];
 
-/// Conveyor belt, mechanical arm and quarry, four ways each, with their height in
+/// Conveyor belt, mechanical arm, quarry and cobble maker, four ways each, with their height in
 /// half sixteenths. Registered after everything else in this list.
-const CONVEYORS: &[(&str, u8)] = &[("conveyor", 14), ("robot_arm", 32), ("quarry", 32)];
+const CONVEYORS: &[(&str, u8)] = &[
+    ("conveyor", 14),
+    ("robot_arm", 32),
+    ("quarry", 32),
+    ("cobble_maker", 32),
+];
 /// 矿井井口旁的设备：扇风机、水泵、提升机，整格、不分朝向，登记在最后。
 const MINE_GEAR: &[Spec] = &[
     spec("mine_fan", Look::Faced, true, true, false),
