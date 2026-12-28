@@ -225,7 +225,7 @@ fn a_steam_engine_feeds_shafts_and_never_a_cable() {
         for _ in 0..20 {
             yard.state.advance(50).unwrap();
         }
-        let want = if runs { Motion::Run } else { Motion::Idle };
+        let want = if runs { Motion::Run } else { Motion::Unpowered };
         assert_eq!(yard.state.motion(fed), want, "{link} {fed:?}");
     }
 }

@@ -205,33 +205,9 @@ impl Play {
         self.overlay.update_goal(has, running);
     }
 
-    /// 管里在途的货和机器改过的进出面。单机读本机工厂线，联机读服务端回来的。
-    #[cfg(feature = "factory")]
+    /// 工厂线叠在画面上的小方块。
     pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
-        let marks: Vec<_> = self
-            .game
-            .pipe_cargo()
-            .into_iter()
-            .map(|c| mw_scene::scene::CargoMark {
-                cell: c.cell,
-                from: c.from,
-                to: c.to,
-                permille: c.permille,
-                count: c.count,
-                color: c.color,
-            })
-            .collect();
-        let mut cubes = mw_scene::scene::cargo_cubes(&marks);
-        cubes.extend(super::view::face_cubes(&self.game.face_marks()));
-        cubes.extend(crate::cart_cubes::cart_cubes(&self.game.carts()));
-        cubes.extend(crate::train_cubes::train_cubes(&self.game.trains()));
-        cubes.extend(crate::tag_plates::tag_cubes(&self.game.tag_plates()));
-        cubes
-    }
-
-    #[cfg(not(feature = "factory"))]
-    pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
-        Vec::new()
+        crate::factory_cubes::factory_cubes(&mut self.game)
     }
 }
 

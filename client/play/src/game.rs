@@ -61,6 +61,8 @@ pub struct VoxelGame {
     pub(crate) worn_armor: [Option<String>; 4],
     /// 镜头不随载具倾斜。
     pub(crate) level_view: bool,
+    /// 关掉「看得见的生产」的新增画面，见 [`VoxelGame::set_visible_production`]。
+    pub(crate) hide_production: bool,
     #[cfg(feature = "factory")]
     pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
     #[cfg_attr(not(feature = "factory"), allow(dead_code))]

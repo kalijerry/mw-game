@@ -1,4 +1,4 @@
-//! 机器动静查询（`MWM1`）：客户端报上看得见的机器主格，取回每台在转、停着还是故障，只用于画面。
+//! 机器动静查询（`MWM1`）：客户端报上看得见的机器主格，取回每台在转、停着还是停工（连原因），只用于画面。
 //!
 //! 请求为标记、32 字节票据和若干组三个小端 `i32` 坐标；回复按同样顺序每台一个字节，
 //! 编号见 [`Motion`]。没有授权的区块和没有机器的地方都答停着。
@@ -125,9 +125,11 @@ mod tests {
 
     #[test]
     fn replies_must_match_what_was_asked() {
-        let all = [Motion::Idle, Motion::Run, Motion::Fault];
-        assert_eq!(decode_reply(&[0, 1, 2], 3).unwrap(), all);
+        assert_eq!(
+            decode_reply(&[0, 1, 2, 3, 4, 5, 6], 7).unwrap(),
+            Motion::ALL
+        );
         assert!(decode_reply(&[0, 1], 3).is_err());
-        assert!(decode_reply(&[3], 1).is_err());
+        assert!(decode_reply(&[7], 1).is_err());
     }
 }

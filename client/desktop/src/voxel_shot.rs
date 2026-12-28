@@ -23,10 +23,12 @@ mod climb;
 mod dataset;
 mod demos;
 mod figures;
+mod film;
 mod fly;
 #[cfg(feature = "factory")]
 mod forge;
 mod hand;
+mod line;
 mod machines;
 mod mirror;
 mod rigs;
@@ -197,6 +199,9 @@ pub fn run(
                 }
                 stage.settle(&mut gpu);
             }
+        }
+        if let Some(dir) = env::var_os("MW_FILM") {
+            film::run(&mut stage, &mut gpu, time_of_day, Path::new(&dir))?;
         }
         let file = vista::tagged(path, &format!("-{i}"));
         stage.capture(&mut gpu, time_of_day, &file)?;

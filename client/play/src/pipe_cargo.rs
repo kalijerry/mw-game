@@ -157,6 +157,8 @@ fn advance(mut m: PipeCargo, ms: u32) -> PipeCargo {
 impl VoxelGame {
     fn since_marks(&self) -> u32 {
         match &self.remote_life {
+            // 出图工具拍短片：每帧之间隔着很久的渲染时间，不按墙钟往前推。
+            Some(_) if self.picture_clock_held() => 0,
             Some(life) => {
                 let at = life.marks_at;
                 at.map_or(0, |t| t.elapsed().as_millis().min(500) as u32)

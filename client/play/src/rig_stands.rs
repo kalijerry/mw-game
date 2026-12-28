@@ -88,6 +88,8 @@ pub(crate) struct RigStands {
     kinds: Option<HashMap<BlockId, Kind>>,
     chunks: BTreeMap<ChunkPos, BTreeMap<BlockPos, Spot>>,
     opened: Option<Instant>,
+    /// 出图工具钉住的画面时钟（毫秒），见 [`VoxelGame::hold_picture_clock`]。
+    held_ms: Option<u64>,
     moving: spectacles::Moving,
     lamps: lamps::Lamps,
     #[cfg(feature = "factory")]
@@ -227,6 +229,16 @@ fn key(p: BlockPos) -> u64 {
 }
 
 impl VoxelGame {
+    /// 出图工具逐帧拍短片时钉住画面时钟：机器动作和带上的货按给的毫秒走，不按墙钟。
+    pub fn hold_picture_clock(&mut self, ms: u64) {
+        self.dim.rigs.held_ms = Some(ms);
+    }
+
+    /// 画面时钟是否由出图工具钉着。
+    pub(crate) fn picture_clock_held(&self) -> bool {
+        self.dim.rigs.held_ms.is_some()
+    }
+
     /// 取出造型表，头一次用到时建好。用完要放回去。
     fn take_kinds(&mut self) -> HashMap<BlockId, Kind> {
         let kinds = self.dim.rigs.kinds.take();

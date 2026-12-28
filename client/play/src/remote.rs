@@ -161,6 +161,7 @@ impl VoxelGame {
             times: Default::default(),
             attack_cooldown_ms: 0,
             level_view: false,
+            hide_production: std::env::var_os("MW_VISIBLE").is_some_and(|v| v == "0"),
             #[cfg(feature = "factory")]
             copied_recipe: None,
             swept: None,
