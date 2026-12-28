@@ -20,8 +20,10 @@ def images():
     """脚本画的造型材质，转成工程文件里内嵌的图片（要 Pillow）。"""
     from pack_rig_tiles import tiles
 
+    from pack_naval_tiles import tiles as naval
+
     out = {}
-    for name, image in tiles(16).items():
+    for name, image in {**tiles(16), **naval()}.items():
         buffer = io.BytesIO()
         image.save(buffer, "PNG")
         out[name] = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
