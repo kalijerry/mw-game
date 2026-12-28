@@ -104,7 +104,14 @@ fn creative_identity_may_fly_at_cruise_speed() {
     let to = [20., 20., 0.];
     assert!(budget.consume(100, [0.; 3], to, true).is_some());
     assert!(budget.consume(100, [0.; 3], to, false).is_none());
-    assert!(budget.consume(100, [0.; 3], [90., 0., 0.], true).is_none());
+    assert!(budget.consume(100, [0.; 3], [900., 0., 0.], true).is_none());
+}
+
+#[test]
+fn a_lagging_server_clock_does_not_pull_creative_flight_back() {
+    // 客户端按 200 格每秒飞了 1 秒，服务端游戏时间只走了 100 毫秒。
+    let budget = Budget::new(0);
+    assert!(budget.consume(100, [0.; 3], [200., 0., 0.], true).is_some());
 }
 
 #[test]
