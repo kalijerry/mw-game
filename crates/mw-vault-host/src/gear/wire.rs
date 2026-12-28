@@ -146,6 +146,14 @@ impl GearOp {
             Self::PortCardsTake => {
                 w.u32(13);
             }
+            Self::MemoryCopy { slot, card } => {
+                w.u32(14).u32(u32::from(*slot));
+                put_carried(w, card);
+            }
+            Self::MemoryPaste { slot, card } => {
+                w.u32(15).u32(u32::from(*slot));
+                put_carried(w, card);
+            }
         }
     }
 
@@ -210,6 +218,14 @@ impl GearOp {
             11 => Self::DiskPartition { bay: get_card(r)? },
             12 => Self::PortCardAdd { slot: get_slot(r)? },
             13 => Self::PortCardsTake,
+            14 => Self::MemoryCopy {
+                slot: get_slot(r)?,
+                card: get_carried(r)?,
+            },
+            15 => Self::MemoryPaste {
+                slot: get_slot(r)?,
+                card: get_carried(r)?,
+            },
             _ => return Err("未知盘卡操作".into()),
         })
     }

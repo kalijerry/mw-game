@@ -18,11 +18,13 @@ mod fluid_ports;
 mod gear;
 mod keep;
 mod machine_ports;
+mod memory;
 mod net;
 mod op;
 mod op_codec;
 mod order;
 mod pocket;
+mod portable;
 mod ports;
 pub mod power_bridge;
 mod providers;
@@ -59,6 +61,7 @@ pub use fluid_bucket::{fluid_bucket_item, EMPTY_BUCKET, FLUID_BUCKETS, FLUID_BUC
 pub use fluid_ports::{Tanked, PORT_FLUID_ML};
 pub use gear::{BagMove, Carried, DraftNames, GearEnv, GearOp};
 pub use keep::MAX_KEEPS;
+pub use memory::{Setup, MEMORY_ENTRY, MEMORY_ITEM};
 pub use mw_mod_vault::{disk_for, Medium};
 pub use mw_rack::{Slot, Tier, Totals};
 pub use mw_rack_site::CabinetView;
@@ -72,6 +75,7 @@ pub use order::{OrderState, OrderView, PlanRow, PlanView};
 pub use pocket::{
     distance_squared, in_reach_of_point, POCKET_CHARGE, POCKET_ITEM, POCKET_RADIUS, POINT_BLOCK,
 };
+pub use portable::{portable_contents, portable_remove, portable_store, PORTABLE_ITEM};
 pub use ports::{
     port_batch, PortUse, PORT_BATCH, PORT_CARD_SLOTS, PORT_CATCH_UP_MS, PORT_PERIOD_MS, SPEED_CARD,
 };

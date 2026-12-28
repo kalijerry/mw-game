@@ -1,0 +1,1 @@
+play.combat.no_balls = 没有压缩弹丸

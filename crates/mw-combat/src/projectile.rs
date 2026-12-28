@@ -25,6 +25,10 @@ pub const CROSSBOW_LOAD_MS: u64 = 1_250;
 const BOW_SPEED: (i64, i64) = (16_000, 48_000);
 /// 弩的箭速（毫米/秒）。
 const CROSSBOW_SPEED: i64 = 54_000;
+/// 压缩炮的弹速（毫米/秒，暂定）。
+const CANNON_SPEED: i64 = 48_000;
+/// 压缩炮两发之间的间隔（毫秒，暂定）。
+pub const CANNON_REPEAT_MS: u64 = 800;
 
 /// 发射器。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,6 +37,8 @@ pub enum Launcher {
     Bow,
     /// 弩：先上弦，之后随时射。
     Crossbow,
+    /// 压缩炮：点一下射出一颗压缩弹丸，不用拉弦。
+    Cannon,
 }
 
 /// 箭的材料。
@@ -44,6 +50,8 @@ pub enum ArrowTier {
     Bronze,
     /// 钢箭。
     Steel,
+    /// 压缩炮的弹丸，打中就碎，不能回收。
+    Ball,
 }
 
 impl ArrowTier {
@@ -53,6 +61,7 @@ impl ArrowTier {
             Self::Flint => 4,
             Self::Bronze => 5,
             Self::Steel => 7,
+            Self::Ball => 8,
         }
     }
 }
@@ -72,6 +81,7 @@ pub fn release(launcher: Launcher, arrow: ArrowTier, held_ms: u64) -> Option<(i6
             Some((speed, damage.max(1)))
         }
         Launcher::Crossbow => (held_ms >= CROSSBOW_LOAD_MS).then_some((CROSSBOW_SPEED, full + 2)),
+        Launcher::Cannon => Some((CANNON_SPEED, full)),
     }
 }
 

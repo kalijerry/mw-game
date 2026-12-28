@@ -44,7 +44,7 @@ fn card_view(items: &ItemRegistry, bytes: &[u8]) -> Option<CardView> {
     })
 }
 
-/// 供料口挨着的第一台非库网方块的名称键。
+/// 供料口挨着的第一台非库网方块的名称键（带窗口的方块或工厂机器）。
 pub(crate) fn neighbor(
     world: &dyn BlockAccess,
     blocks: &dyn BlockRegistry,
@@ -62,7 +62,9 @@ pub(crate) fn neighbor(
         let id = world.block(at.offset(d))?;
         let def = blocks.def(id)?;
         let name = def.name.strip_prefix("base:").unwrap_or(&def.name);
-        (def.usable && !name.starts_with("vault_")).then(|| def.name.clone())
+        // 粉碎机这类工厂机器没有“可右键使用”的标记，按机器表认。
+        let machine = def.usable || mw_machine::is_device_block(&def.name);
+        (machine && !name.starts_with("vault_")).then(|| def.name.clone())
     })
 }
 
@@ -158,5 +160,25 @@ impl VaultNet {
                 None
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{BlockDef, Registry, World};
+
+    #[test]
+    fn a_factory_machine_beside_the_port_counts() {
+        let mut blocks = Registry::new();
+        let crusher = blocks.register(BlockDef::solid("base:crusher:south", 1));
+        let crusher = crusher.unwrap();
+        let mut world = World::new();
+        world.insert_chunk(mw_world::ChunkPos::new(0, 0, 0), Default::default());
+        let port = BlockPos::new(1, 1, 1);
+        assert_eq!(neighbor(&world, &blocks, port), None);
+        world.set_block(BlockPos::new(2, 1, 1), crusher);
+        let found = neighbor(&world, &blocks, port);
+        assert_eq!(found.as_deref(), Some("base:crusher:south"));
     }
 }

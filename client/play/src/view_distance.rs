@@ -92,12 +92,20 @@ impl VoxelGame {
 
     /// 装饰草的三圈范围，见 [`mw_stream::cover_rings`]；全 0 为关。
     pub fn set_ground_cover(&mut self, rings: mw_stream::CoverRings) {
-        self.dim.streamer.set_cover(rings);
+        let bare = self.edition.settings().rules.bare_ground;
+        self.dim
+            .streamer
+            .set_cover(if bare { [0; 3] } else { rings });
     }
 
     /// 草丛之间的空地是否也铺矮草。
     pub fn set_ground_carpet(&mut self, carpet: bool) {
         self.dim.streamer.set_carpet(carpet);
+    }
+
+    /// 这个版本是否只靠任务书引导，不显示通用的开局目标。
+    pub fn quests_only(&self) -> bool {
+        self.edition.settings().rules.quests_only
     }
 
     /// 当前水平加载半径（区块）。
