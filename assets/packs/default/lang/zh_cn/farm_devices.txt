@@ -1,0 +1,4 @@
+ui.site.value.placed_need_pond = 塘下 3×3 须全是水
+ui.site.value.placed_need_large_pond = 塘下 5×5 须全是水
+ui.site.value.placed_need_trap = 须挨着水
+ui.site.value.placed_need_sap_tap = 须水平挨着枫原木

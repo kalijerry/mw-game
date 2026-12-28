@@ -10824,7 +10824,7 @@
     },
     "base:conveyor": {
       "faces": {
-        "all": "iron_block"
+        "all": "rig_cast"
       },
       "feature": "factory",
       "model": "faces",
@@ -10832,7 +10832,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               1,
@@ -10841,13 +10841,13 @@
             ],
             "to": [
               3,
-              4,
+              3,
               3
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               1,
@@ -10856,13 +10856,13 @@
             ],
             "to": [
               3,
-              4,
+              3,
               15
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               13,
@@ -10871,13 +10871,13 @@
             ],
             "to": [
               15,
-              4,
+              3,
               3
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               13,
@@ -10886,28 +10886,15 @@
             ],
             "to": [
               15,
-              4,
+              3,
               15
             ]
           },
           {
             "faces": {
-              "all": "coal_block"
-            },
-            "from": [
-              2,
-              4,
-              0
-            ],
-            "to": [
-              14,
-              6,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "iron_block"
+              "all": "belt_rail_side",
+              "down": "rig_cast",
+              "up": "belt_rail_top"
             },
             "from": [
               0,
@@ -10922,7 +10909,9 @@
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "belt_rail_side",
+              "down": "rig_cast",
+              "up": "belt_rail_top"
             },
             "from": [
               14,
@@ -10937,47 +10926,48 @@
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_cast",
+              "up": "belt_slats"
             },
             "from": [
+              2,
               4,
-              6,
-              5
+              0
             ],
             "to": [
+              14,
               6,
-              7,
-              7
+              16
             ]
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_brass"
             },
             "from": [
-              10,
-              6,
-              5
+              2,
+              2,
+              2
             ],
             "to": [
-              12,
-              7,
-              7
+              14,
+              4,
+              5
             ]
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_brass"
             },
             "from": [
-              6,
-              6,
-              7
+              2,
+              2,
+              11
             ],
             "to": [
-              10,
-              7,
-              10
+              14,
+              4,
+              14
             ]
           }
         ]
@@ -10986,7 +10976,7 @@
     },
     "base:conveyor:east": {
       "faces": {
-        "all": "iron_block"
+        "all": "rig_cast"
       },
       "feature": "factory",
       "model": "faces",
@@ -10994,7 +10984,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               13,
@@ -11003,13 +10993,13 @@
             ],
             "to": [
               15,
-              4,
+              3,
               3
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               1,
@@ -11018,13 +11008,13 @@
             ],
             "to": [
               3,
-              4,
+              3,
               3
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               13,
@@ -11033,13 +11023,13 @@
             ],
             "to": [
               15,
-              4,
+              3,
               15
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               1,
@@ -11048,28 +11038,15 @@
             ],
             "to": [
               3,
-              4,
+              3,
               15
             ]
           },
           {
             "faces": {
-              "all": "coal_block"
-            },
-            "from": [
-              0,
-              4,
-              2
-            ],
-            "to": [
-              16,
-              6,
-              14
-            ]
-          },
-          {
-            "faces": {
-              "all": "iron_block"
+              "all": "belt_rail_side",
+              "down": "rig_cast",
+              "up": "belt_rail_top_east"
             },
             "from": [
               0,
@@ -11084,7 +11061,9 @@
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "belt_rail_side",
+              "down": "rig_cast",
+              "up": "belt_rail_top_east"
             },
             "from": [
               0,
@@ -11099,47 +11078,48 @@
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_cast",
+              "up": "belt_slats_east"
             },
             "from": [
-              9,
-              6,
-              4
+              0,
+              4,
+              2
             ],
             "to": [
-              11,
-              7,
-              6
+              16,
+              6,
+              14
             ]
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_brass"
             },
             "from": [
-              9,
-              6,
-              10
+              11,
+              2,
+              2
             ],
             "to": [
-              11,
-              7,
-              12
+              14,
+              4,
+              14
             ]
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_brass"
             },
             "from": [
-              6,
-              6,
-              6
+              2,
+              2,
+              2
             ],
             "to": [
-              9,
-              7,
-              10
+              5,
+              4,
+              14
             ]
           }
         ]
@@ -11148,7 +11128,7 @@
     },
     "base:conveyor:south": {
       "faces": {
-        "all": "iron_block"
+        "all": "rig_cast"
       },
       "feature": "factory",
       "model": "faces",
@@ -11156,7 +11136,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               13,
@@ -11165,13 +11145,13 @@
             ],
             "to": [
               15,
-              4,
+              3,
               15
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               13,
@@ -11180,13 +11160,13 @@
             ],
             "to": [
               15,
-              4,
+              3,
               3
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               1,
@@ -11195,13 +11175,13 @@
             ],
             "to": [
               3,
-              4,
+              3,
               15
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               1,
@@ -11210,28 +11190,15 @@
             ],
             "to": [
               3,
-              4,
+              3,
               3
             ]
           },
           {
             "faces": {
-              "all": "coal_block"
-            },
-            "from": [
-              2,
-              4,
-              0
-            ],
-            "to": [
-              14,
-              6,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "iron_block"
+              "all": "belt_rail_side",
+              "down": "rig_cast",
+              "up": "belt_rail_top_south"
             },
             "from": [
               14,
@@ -11246,7 +11213,9 @@
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "belt_rail_side",
+              "down": "rig_cast",
+              "up": "belt_rail_top_south"
             },
             "from": [
               0,
@@ -11261,47 +11230,48 @@
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_cast",
+              "up": "belt_slats_south"
             },
             "from": [
-              10,
-              6,
-              9
-            ],
-            "to": [
-              12,
-              7,
-              11
-            ]
-          },
-          {
-            "faces": {
-              "all": "planks"
-            },
-            "from": [
+              2,
               4,
-              6,
-              9
+              0
             ],
             "to": [
+              14,
               6,
-              7,
-              11
+              16
             ]
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_brass"
             },
             "from": [
-              6,
-              6,
-              6
+              2,
+              2,
+              11
             ],
             "to": [
-              10,
-              7,
-              9
+              14,
+              4,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "rig_brass"
+            },
+            "from": [
+              2,
+              2,
+              2
+            ],
+            "to": [
+              14,
+              4,
+              5
             ]
           }
         ]
@@ -11310,7 +11280,7 @@
     },
     "base:conveyor:west": {
       "faces": {
-        "all": "iron_block"
+        "all": "rig_cast"
       },
       "feature": "factory",
       "model": "faces",
@@ -11318,7 +11288,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               1,
@@ -11327,13 +11297,13 @@
             ],
             "to": [
               3,
-              4,
+              3,
               15
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               13,
@@ -11342,13 +11312,13 @@
             ],
             "to": [
               15,
-              4,
+              3,
               15
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               1,
@@ -11357,13 +11327,13 @@
             ],
             "to": [
               3,
-              4,
+              3,
               3
             ]
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_cast"
             },
             "from": [
               13,
@@ -11372,28 +11342,15 @@
             ],
             "to": [
               15,
-              4,
+              3,
               3
             ]
           },
           {
             "faces": {
-              "all": "coal_block"
-            },
-            "from": [
-              0,
-              4,
-              2
-            ],
-            "to": [
-              16,
-              6,
-              14
-            ]
-          },
-          {
-            "faces": {
-              "all": "iron_block"
+              "all": "belt_rail_side",
+              "down": "rig_cast",
+              "up": "belt_rail_top_west"
             },
             "from": [
               0,
@@ -11408,7 +11365,9 @@
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "belt_rail_side",
+              "down": "rig_cast",
+              "up": "belt_rail_top_west"
             },
             "from": [
               0,
@@ -11423,47 +11382,48 @@
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_cast",
+              "up": "belt_slats_west"
             },
             "from": [
-              5,
-              6,
-              10
+              0,
+              4,
+              2
             ],
             "to": [
-              7,
-              7,
-              12
+              16,
+              6,
+              14
             ]
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_brass"
             },
             "from": [
-              5,
-              6,
-              4
+              2,
+              2,
+              2
             ],
             "to": [
-              7,
-              7,
-              6
+              5,
+              4,
+              14
             ]
           },
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_brass"
             },
             "from": [
-              7,
-              6,
-              6
+              11,
+              2,
+              2
             ],
             "to": [
-              10,
-              7,
-              10
+              14,
+              4,
+              14
             ]
           }
         ]
@@ -16241,7 +16201,7 @@
     },
     "base:drive_shaft": {
       "faces": {
-        "all": "iron_block"
+        "all": "shaft_rod"
       },
       "feature": "factory",
       "model": "faces",
@@ -16249,7 +16209,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "iron_block"
+              "all": "shaft_rod"
             },
             "from": [
               0,
@@ -16264,7 +16224,7 @@
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "shaft_rod"
             },
             "from": [
               6,
@@ -16279,7 +16239,7 @@
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "shaft_rod"
             },
             "from": [
               6,
@@ -16290,6 +16250,21 @@
               10,
               10,
               16
+            ]
+          },
+          {
+            "faces": {
+              "all": "rig_brass"
+            },
+            "from": [
+              5,
+              5,
+              5
+            ],
+            "to": [
+              11,
+              11,
+              11
             ]
           }
         ]
@@ -19368,10 +19343,7 @@
     },
     "base:furnace": {
       "faces": {
-        "down": "furnace_side",
-        "front": "furnace_front",
-        "side": "furnace_side",
-        "up": "furnace_side"
+        "all": "hearth_brick"
       },
       "light": {
         "color": "#ff9a4a",
@@ -19382,7 +19354,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "furnace_side"
+              "all": "rig_cast"
             },
             "from": [
               0,
@@ -19391,94 +19363,184 @@
             ],
             "to": [
               16,
-              3,
+              2,
               16
             ]
           },
           {
             "faces": {
-              "all": "furnace_side"
+              "all": "hearth_brick"
             },
             "from": [
               1,
-              3,
+              2,
               1
             ],
             "to": [
               4,
-              9,
+              11,
               15
             ]
           },
           {
             "faces": {
-              "all": "furnace_side"
+              "all": "hearth_brick"
             },
             "from": [
               12,
-              3,
+              2,
               1
             ],
             "to": [
               15,
-              9,
+              11,
               15
             ]
           },
           {
             "faces": {
-              "all": "furnace_side",
-              "front": "furnace_fire"
+              "all": "hearth_brick"
             },
             "from": [
               4,
-              3,
+              2,
+              7
+            ],
+            "to": [
+              12,
+              11,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "hearth_brick"
+            },
+            "from": [
+              4,
+              9,
+              1
+            ],
+            "to": [
+              12,
+              11,
+              7
+            ]
+          },
+          {
+            "faces": {
+              "all": "hearth_fire"
+            },
+            "from": [
+              4,
+              2,
               6
             ],
+            "glow": true,
             "to": [
               12,
               9,
-              15
+              7
             ]
           },
           {
             "faces": {
-              "all": "furnace_side"
+              "all": "rig_brass"
             },
             "from": [
-              1,
-              9,
-              1
+              3,
+              2,
+              0
             ],
             "to": [
-              15,
-              13,
-              15
+              4,
+              9,
+              1
             ]
           },
           {
             "faces": {
-              "all": "furnace_side"
+              "all": "rig_brass"
+            },
+            "from": [
+              12,
+              2,
+              0
+            ],
+            "to": [
+              13,
+              9,
+              1
+            ]
+          },
+          {
+            "faces": {
+              "all": "rig_brass"
+            },
+            "from": [
+              3,
+              9,
+              0
+            ],
+            "to": [
+              13,
+              10,
+              1
+            ]
+          },
+          {
+            "faces": {
+              "all": "hearth_band"
             },
             "from": [
               0,
-              13,
+              11,
               0
             ],
             "to": [
               16,
-              14.5,
+              13,
               16
             ]
           },
           {
             "faces": {
-              "all": "furnace_side",
+              "all": "hearth_brick"
+            },
+            "from": [
+              2,
+              13,
+              2
+            ],
+            "to": [
+              14,
+              14,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "rig_cast"
+            },
+            "from": [
+              5,
+              14,
+              5
+            ],
+            "to": [
+              11,
+              15,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "rig_cast",
               "up": "soot"
             },
             "from": [
               4,
-              14.5,
+              15,
               4
             ],
             "to": [
@@ -19494,13 +19556,13 @@
             "flame": true,
             "from": [
               4.5,
-              3,
-              4.5
+              2,
+              3
             ],
             "to": [
               7.5,
-              6.5,
-              5.5
+              6,
+              4
             ]
           },
           {
@@ -19509,43 +19571,43 @@
             },
             "flame": true,
             "from": [
-              8,
-              3,
-              4.5
+              8.5,
+              2,
+              3
             ],
             "to": [
-              11,
-              6,
-              5.5
+              11.5,
+              5.5,
+              4
             ]
           },
           {
             "faces": {
-              "all": "iron_bar"
+              "all": "rig_cast"
             },
             "from": [
-              5.5,
-              3,
+              6,
+              2,
               2
             ],
             "to": [
-              6.5,
               7,
+              5,
               3
             ]
           },
           {
             "faces": {
-              "all": "iron_bar"
+              "all": "rig_cast"
             },
             "from": [
-              9.5,
-              3,
+              9,
+              2,
               2
             ],
             "to": [
-              10.5,
-              7,
+              10,
+              5,
               3
             ]
           }
@@ -29362,6 +29424,7 @@
       "faces": {
         "all": "plant_plate"
       },
+      "joins": "sheet",
       "model": "faces"
     },
     "base:player_sensor": {

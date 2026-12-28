@@ -3,7 +3,7 @@
 use crate::game::VoxelGame;
 use crate::look_extra::LookLine;
 use crate::look_remote::Content;
-use mw_factory_host::{CoolingCard, GridCard, LineCard, StorageCard};
+use mw_factory_host::{CoolingCard, GridCard, LineCard, StorageCard, SwitchCard};
 use mw_world::BlockPos;
 
 /// 毫单位换成整单位。
@@ -25,6 +25,9 @@ impl VoxelGame {
         }
         if let Some(Content::Grid(g)) = self.looked_content(pos) {
             return grid_lines(*g);
+        }
+        if let Some(Content::Switch(s)) = self.looked_content(pos) {
+            return switch_lines(*s);
         }
         let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
             return Vec::new();
@@ -50,6 +53,9 @@ impl VoxelGame {
         if let Some(c) = factory.cooling_card(pos) {
             return cooling_lines(c);
         }
+        if let Some(s) = factory.switch_card(pos) {
+            return switch_lines(s);
+        }
         if let Some(g) = factory.grid_card(pos) {
             return grid_lines(g);
         }
@@ -57,6 +63,17 @@ impl VoxelGame {
             .storage_card(pos)
             .map_or_else(Vec::new, storage_lines)
     }
+}
+
+/// 开关合着还是断开。
+fn switch_lines(s: SwitchCard) -> Vec<LookLine> {
+    let key = match (s.open, s.breaker) {
+        (true, true) => "play.switch.zone_open",
+        (false, true) => "play.switch.zone_closed",
+        (true, false) => "play.switch.open",
+        (false, false) => "play.switch.closed",
+    };
+    vec![LookLine::brief(crate::i18n::tr(key))]
 }
 
 /// 储能柜的电量与充放电两行。

@@ -19,7 +19,6 @@ pub(super) fn classify(kind: &str) -> SiteLayout {
     match kind {
         kind if console::spec(kind).is_some() => SiteLayout::Console,
         "station" => SiteLayout::PowerStation,
-        "plant" | "piece" | "part" => SiteLayout::Blueprint,
         "greenhouse_t3" | "greenhouse_t4" | "farm_manager" | "apiary_wood"
         | "apiary_industrial" | "pond" | "large_pond" | "trap" | "nursery" | "sap_tap"
         | "rain_catcher" | "planter" | "lab" => SiteLayout::BioFarm,

@@ -53,8 +53,8 @@
     "en": "Against the generator"
    },
    "desc": {
-    "zh": "紧挨着正在出力的燃料发电机放下。发电机闲着，锅炉就没电。",
-    "en": "It needs a working fuel generator beside it."
+    "zh": "紧挨着正在出力的燃料发电机放下。再贴一台管廊进口站能抽汽供热，抽多少少发多少。",
+    "en": "Put it beside a working fuel generator. A pipe inlet beside it takes steam, costing power."
    },
    "pos": [
     2,

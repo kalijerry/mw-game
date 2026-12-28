@@ -106,6 +106,10 @@ pub struct RecipeRow {
     pub inputs: Vec<(String, u32)>,
     /// 产出。
     pub outputs: Vec<(String, u32)>,
+    /// 流体输入：流体键与毫升。
+    pub fluid_inputs: Vec<(String, u32)>,
+    /// 流体产出。
+    pub fluid_outputs: Vec<(String, u32)>,
 }
 
 /// 发电机一侧的窗口内容。

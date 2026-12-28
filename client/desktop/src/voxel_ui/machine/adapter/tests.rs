@@ -20,11 +20,15 @@ fn window(state: WindowState) -> MachineWindow {
                 id: 7,
                 inputs: vec![("iron_ingot".into(), 2)],
                 outputs: vec![("gear".into(), 1)],
+                fluid_inputs: vec![],
+                fluid_outputs: vec![],
             },
             RecipeRow {
                 id: 9,
                 inputs: vec![("no_such_item".into(), 1)],
                 outputs: vec![("gear".into(), 1)],
+                fluid_inputs: vec![],
+                fluid_outputs: vec![],
             },
         ],
         choice: Some(7),
@@ -109,6 +113,8 @@ fn a_fluid_machine_shows_tanks_and_no_item_slots() {
         id: 1,
         inputs: vec![],
         outputs: vec![],
+        fluid_inputs: vec![],
+        fluid_outputs: vec![],
     }];
     let tank = |output, fluid: &str, amount| mw_play::SideTank {
         output,
