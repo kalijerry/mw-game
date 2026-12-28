@@ -1,0 +1,113 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "rig_steel_rivet_m",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "be3d1043-ee25-5b70-a8a7-2748f4cc1435",
+			"name": "rig_steel_rivet_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"be3d1043-ee25-5b70-a8a7-2748f4cc1435"
+	],
+	"textures": [
+		{
+			"uuid": "12f82c9f-5f86-5be5-9a57-e07476e12bef",
+			"name": "rig_steel_rivet_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABUElEQVR42sWXPQ7CMAyFfSxGbsHKzESFysBUdenCaRFSxY9k5MGVSZ3UcRp1eCiU8PLVcRIHBgTcUkAfHcLXoiGizqkTwnsCuCHgBeEjRc/WkObbIOAfAP1wRHieEUYStSVEn9DS4JrvDIA7sekV4UXfS9+ePMiLfRkiC6BVFHse9jEDUFgOCA8emNphHiwNFpsC8mIQ9p0ByM7caQcw7sGejHJ5aRDypVQAqdzBc6UCxMKbyvzeuUKSEeA/aztXaN47ZJqCElmiUBXAnQMheZupYoAS5QJmAUiTJqLcaFTLAWsUTMvQc/q5cmBYiIAGcRfqawOU7AGxqLkB1pqSKIB1GZXuC9WmoNpGFIY9dvYXAWiFwxr5YCpILCWZtyQ3lWSWqthzAFFlVaUqtmY/lXUEYaqKUxeTnE1H5gP7EkjyYrL51axJHLW1NAFQYyv9AO8KzFvL3l9gAAAAAElFTkSuQmCC",
+			"path": "",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true
+}
