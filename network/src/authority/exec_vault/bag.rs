@@ -3,11 +3,18 @@
 use super::super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_coord::Coord;
+use mw_items::split_resource_name;
 use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
 use mw_session::PlayerId;
 use mw_vault_host::{BagMove, Carried, GearOp, VaultOp};
 use mw_vault_host::{EMPTY_BUCKET, VAULT_CURSOR};
+
+/// 资源名还原成账本用的物品键。
+fn resource(name: &str) -> Result<ResKey> {
+    let (item, data) = split_resource_name(name).ok_or_else(|| anyhow!("物品名不对"))?;
+    Ok(ResKey::new(item, data.into_iter().collect()))
+}
 
 /// 单种物品的操作：背包差量、盘里做的部分和箱子差量。
 pub(super) fn moved(
@@ -93,20 +100,17 @@ pub(super) fn fill_carried(
 }
 
 /// 存取时背包一侧的差量；订单操作不动背包。放不下、格里不是这种物品或数量不够都拒绝。
-/// 只认不带附加数据的物品：网络按种类记数，带数据的（盘、卡、用过的工具）存进去会丢内容。
+/// 物品按资源名认：带附加数据的（用过的工具、有内容的盘）连数据一起搬。
 fn bag_stage(
     st: &mut AuthorityState,
     player: PlayerId,
     pos: [Coord; 3],
     action: &VaultOp,
 ) -> Result<Option<PlayerStage>> {
-    let plain = |item: &str| ResKey {
-        item: item.to_owned(),
-        data: Vec::new(),
-    };
+    let plain = |item: &str| ResKey::plain(item);
     let op = match action {
         VaultOp::Take { item, qty } => Op::Give {
-            key: plain(item),
+            key: resource(item)?,
             count: *qty,
         },
         VaultOp::TakeFluid {
@@ -126,12 +130,12 @@ fn bag_stage(
             }
         }
         VaultOp::Put { slot, item, qty } if *slot == VAULT_CURSOR => Op::TakeCursor {
-            key: plain(item),
+            key: resource(item)?,
             count: *qty,
         },
         VaultOp::Put { slot, item, qty } => Op::TakeSlot {
             slot: *slot,
-            key: plain(item),
+            key: resource(item)?,
             count: *qty,
         },
         VaultOp::Draw { .. } => bail!("成批取料只由工程单位发起"),

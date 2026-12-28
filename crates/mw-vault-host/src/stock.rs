@@ -60,7 +60,10 @@ impl VaultNet {
             craftable_only: false,
         };
         let entries = self.entries(term, &all, &|_, _| String::new())?;
-        let stock = entries.into_iter().filter(|e| e.medium == Medium::Item);
+        // 变体（带数据的）不算现货：要料的一方只认新的。
+        let stock = entries
+            .into_iter()
+            .filter(|e| e.medium == Medium::Item && (e.key as usize) < items.len());
         let row = |e: Entry| {
             let count = u32::try_from(e.count).unwrap_or(u32::MAX);
             (items.get(ItemId(e.key)).key.clone(), count)

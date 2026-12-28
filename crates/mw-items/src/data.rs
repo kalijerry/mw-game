@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
-use crate::item::{ItemRegistry, ItemStack};
+use crate::item::{ItemId, ItemRegistry, ItemStack};
 
 /// 附加数据句柄，只在同一份注册表内有效。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -20,6 +20,9 @@ pub type ItemData = BTreeMap<String, Vec<u8>>;
 pub(crate) struct DataTable {
     all: Vec<Arc<ItemData>>,
     by_value: HashMap<Arc<ItemData>, DataId>,
+    /// 库存资源的变体：下标即变体号，见 [`crate::resource`]。
+    variants: Vec<(ItemId, DataId)>,
+    variant_of: HashMap<(ItemId, DataId), u32>,
 }
 
 #[derive(Debug, Default)]
@@ -28,6 +31,18 @@ pub(crate) struct SharedTable(Mutex<DataTable>);
 impl SharedTable {
     fn lock(&self) -> std::sync::MutexGuard<'_, DataTable> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub(crate) fn variant(&self, item: ItemId, data: DataId) -> u32 {
+        let t = &mut *self.lock();
+        *t.variant_of.entry((item, data)).or_insert_with(|| {
+            t.variants.push((item, data));
+            (t.variants.len() - 1) as u32
+        })
+    }
+
+    pub(crate) fn variant_at(&self, index: u32) -> Option<(ItemId, DataId)> {
+        self.lock().variants.get(index as usize).copied()
     }
 }
 

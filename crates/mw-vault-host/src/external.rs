@@ -1,13 +1,12 @@
 //! 外接口（`vault_port_ext`）：紧挨着它的箱子并进同一张网络的终端。
 //!
 //! 东西仍放在箱子里，库网不留副本，所以不会多也不会少。终端看到的是盘与箱子的合计；
-//! 取出先从盘里拿，不够的从箱子拿；存入先进盘，装不下的进箱子。只认不带耐久和附加数据
-//! 的物品。订单、常备库存、导出口和工程单位仍只看盘。
+//! 取出先从盘里拿，不够的从箱子拿；存入先进盘，装不下的进箱子。带耐久和附加数据的物品
+//! 按内容另算一种（`ItemRegistry::resource_key`）。订单、常备库存、导出口和工程单位仍只看盘。
 
-use crate::ports::plain;
 use crate::sides::{beside, SIDES};
 use crate::VaultNet;
-use mw_items::{ItemId, ItemRegistry, ItemStack};
+use mw_items::ItemRegistry;
 use mw_mod_containers::hopper::{port, room, HopperWorld, Port};
 use mw_vault::access::Perm;
 use mw_vault::media::Medium;
@@ -129,8 +128,10 @@ pub fn box_stock(
     let mut out = BTreeMap::new();
     for &at in boxes {
         let slots = world.slots(at).unwrap_or_default();
-        for s in slots.iter().flatten().filter(|s| plain(s, items)) {
-            *out.entry(s.item.0).or_insert(0) += u64::from(s.count);
+        for s in slots.iter().flatten() {
+            if let Some(key) = items.resource_key(*s) {
+                *out.entry(key).or_insert(0) += u64::from(s.count);
+            }
         }
     }
     out
@@ -151,7 +152,7 @@ pub fn box_take(
         };
         let before = left;
         for slot in slots.iter_mut().rev() {
-            let Some(s) = slot.filter(|s| s.item.0 == key && plain(s, items)) else {
+            let Some(s) = slot.filter(|&s| items.resource_key(s) == Some(key)) else {
                 continue;
             };
             let got = u64::from(s.count).min(left) as u32;
@@ -165,7 +166,7 @@ pub fn box_take(
     n - left
 }
 
-/// 往 `boxes` 放至多 `n` 件，返回放进去的件数。不能按种类记数的物品不放。
+/// 往 `boxes` 放至多 `n` 件，返回放进去的件数。`key` 是资源键。
 pub fn box_put(
     world: &mut dyn HopperWorld,
     boxes: &[[Coord; 3]],
@@ -173,10 +174,9 @@ pub fn box_put(
     n: u64,
     items: &ItemRegistry,
 ) -> u64 {
-    let one = ItemStack::new(ItemId(key), 1);
-    if !plain(&one, items) {
+    let Some(one) = items.resource_stack(key) else {
         return 0;
-    }
+    };
     let mut left = n;
     for &at in boxes {
         let Some(mut slots) = world.slots(at) else {

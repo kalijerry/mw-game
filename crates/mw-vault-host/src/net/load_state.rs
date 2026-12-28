@@ -106,7 +106,7 @@ impl VaultNet {
             let read = read_entries(store, RACKS_DOMAIN, &mut self.pages).map_err(text)?;
             bytes = read.ok_or("目录读取后消失")?;
         }
-        let key_of = |n: &str| items.id(n).map(|i| i.0);
+        let key_of = |n: &str| items.resource_id(n);
         let racks = self.network.racks();
         let dropped = if paged {
             racks.load_entries(&decode_entries(&bytes)?, &key_of)?

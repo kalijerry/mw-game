@@ -3,7 +3,7 @@
 use crate::DiskUse;
 use crate::{OrderState, RemotePage, RemotePlan, VaultNet};
 use mw_factory_host::FactoryState;
-use mw_items::{ItemId, ItemRegistry};
+use mw_items::ItemRegistry;
 use mw_save::{Reader, Writer};
 use mw_vault::media::Medium;
 use mw_vault::terminal::Terminal;
@@ -13,6 +13,8 @@ use std::collections::BTreeMap;
 const VERSION: u32 = 4;
 /// 一次回复最多带的库存行数，超出时置 [`TerminalView::truncated`]。
 pub const MAX_LINES: usize = 2000;
+/// 库存行合计的字节上限。带数据的资源名长，整份回复要装得进一次查询。
+const MAX_LINE_BYTES: usize = 192 * 1024;
 
 /// 一行库存。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -193,8 +195,7 @@ impl VaultNet {
         if !self.site().online(term) {
             return None;
         }
-        let key_of =
-            |k: u32| ((k as usize) < items.len()).then(|| items.get(ItemId(k)).key.clone());
+        let key_of = |k: u32| items.resource_name(k);
         let name = |m: Medium, k: u32| match m {
             Medium::Item => key_of(k).unwrap_or_default(),
             Medium::Fluid => factory
@@ -225,8 +226,14 @@ impl VaultNet {
                 }),
             }
         }
-        let truncated = lines.len() > MAX_LINES;
-        lines.truncate(MAX_LINES);
+        let mut bytes = 0;
+        let fit = lines.iter().take(MAX_LINES).take_while(|l| {
+            bytes += l.key.len() + 16;
+            bytes <= MAX_LINE_BYTES
+        });
+        let fit = fit.count();
+        let truncated = fit < lines.len();
+        lines.truncate(fit);
         let orders = self
             .orders_view(term, items, world, factory)
             .into_iter()

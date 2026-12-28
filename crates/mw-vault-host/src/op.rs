@@ -170,8 +170,8 @@ impl VaultNet {
                     }
                     // 刚取出的放回原处。
                     for (item, qty) in &rows[..i] {
-                        if let Some(id) = items.id(item) {
-                            self.put(term, Medium::Item, id.0, u64::from(*qty));
+                        if let Some(key) = items.resource_id(item) {
+                            self.put(term, Medium::Item, key, u64::from(*qty));
                         }
                     }
                     return false;
@@ -179,7 +179,7 @@ impl VaultNet {
                 true
             }
             VaultOp::Put { item, qty, .. } => {
-                let Some(key) = items.id(item).map(|i| i.0) else {
+                let Some(key) = items.resource_id(item) else {
                     return false;
                 };
                 let n = u64::from(*qty);

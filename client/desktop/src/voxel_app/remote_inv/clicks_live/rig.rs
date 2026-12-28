@@ -112,6 +112,10 @@ impl Rig {
             let Applied::Left(ev) = apply_world(&mut self.game, &self.session, ev, open) else {
                 continue;
             };
+            eprintln!(
+                "DBG ev {}",
+                format!("{ev:?}").chars().take(100).collect::<String>()
+            );
             if let SessionEvent::CommandErr { error, .. } = &ev {
                 self.notices.push(error.clone());
             }
@@ -136,6 +140,14 @@ impl Rig {
     pub fn frame(&mut self, input: FrameInput) {
         self.receive();
         let out = self.vui.frame(&mut self.game, &input, DT);
+        if input.use_pressed {
+            eprintln!(
+                "DBG use target={:?} held={:?} furnace={:?}",
+                out.target.map(|h| h.cell),
+                self.vui.ui.with_survival(|s| s.inv.held().is_some()),
+                out.furnace
+            );
+        }
         self.eye = out.camera.eye.as_vec3();
         self.clock += 0.5;
         let raw = egui::RawInput {
@@ -144,10 +156,11 @@ impl Rig {
             events: std::mem::take(&mut self.events),
             ..Default::default()
         };
-        let ui = &mut self.vui.ui;
-        #[allow(deprecated)] // 桌面端界面吃的是整个上下文，和离屏出图同一种跑法。
-        let _ = self.egui.run(raw, |ctx| ui.run(ctx));
-        for action in self.vui.ui.take_actions() {
+        // 和桌面端走同一个入口：箱子窗口要借出容器才画得出来。
+        let _ = self
+            .vui
+            .run(&mut self.game, &self.egui, raw, &|_: &egui::Context| {});
+        for action in self.vui.take_actions() {
             self.vui.vault_action(&mut self.game, &action);
         }
         if !self.game.remote_ready() {
@@ -167,6 +180,15 @@ impl Rig {
         // 和桌面端一样每帧问载具：进场时客户端要等到这份回话才放开移动。
         self.session.ask_vehicles(self.game.vehicle_ask());
         self.session.steer(self.game.helm_ask());
+        // 挖放也照桌面端的顺序发出去：先选格，再发改动。
+        if let Some(cmd) = self.game.remote_select_cmd() {
+            self.session.send(mw_net_glue::session_cmd(cmd));
+        }
+        let session = &self.session;
+        self.game.send_remote_edits(|pos, block, click| {
+            let cmd = mw_net_glue::edit_cmd([pos.x, pos.y, pos.z], block, click);
+            session.send(cmd).map(|key| key.0)
+        });
         Wire {
             session: &self.session,
             vui: &mut self.vui,

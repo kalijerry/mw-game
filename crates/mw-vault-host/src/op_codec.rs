@@ -8,7 +8,8 @@ use crate::GearOp;
 use mw_save::{Reader, Writer};
 use mw_world::Face;
 
-const MAX_NAME: usize = 64;
+/// 存取的资源名带附加数据，比登记键长。
+const MAX_NAME: usize = mw_items::MAX_RESOURCE_NAME;
 /// 一趟最多取的种类数。
 const MAX_DRAW: u32 = 4096;
 

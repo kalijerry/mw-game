@@ -18,7 +18,6 @@ use mw_vault_site::Role;
 use mw_world::{BlockPos, WorldEvent};
 use std::collections::BTreeMap;
 mod import;
-pub(crate) use import::plain;
 
 /// 两次搬运之间的游戏毫秒数。
 pub const PORT_PERIOD_MS: u64 = 500;

@@ -2,7 +2,7 @@
 //!
 //! 服务端的内容和背包到了以后整份覆盖这里的结果；命令被拒时由转发层装回原背包。
 
-use mw_items::{ItemId, ItemStack};
+use mw_items::ItemStack;
 use mw_net::{RemoteLine, TerminalView, VaultOp, VAULT_CURSOR};
 use mw_play::VoxelGame;
 use mw_ui::Screen;
@@ -37,16 +37,23 @@ fn shift_stock(view: &mut TerminalView, key: &str, n: u64, add: bool) {
 
 impl VoxelUi {
     /// 取出：只要背包放得下的部分，服务端放不下整笔会拒绝。
-    pub(super) fn take_online(&mut self, game: &VoxelGame, at: [Coord; 3], id: ItemId, qty: u32) {
+    pub(super) fn take_online(
+        &mut self,
+        game: &VoxelGame,
+        at: [Coord; 3],
+        mut stack: ItemStack,
+        item: String,
+        qty: u32,
+    ) {
         let items = game.items();
+        stack.count = qty;
         let got = self.ui.with_survival(|s| {
-            let left = s.inv.give(items, ItemStack::new(id, qty));
+            let left = s.inv.give(items, stack);
             qty - left.map_or(0, |l| l.count)
         });
         if got == 0 {
             return;
         }
-        let item = items.get(id).key.clone();
         if let Some((_, _, view)) = self.online_terminal.open.as_mut() {
             shift_stock(view, &item, u64::from(got), false);
         }
@@ -74,8 +81,12 @@ impl VoxelUi {
                 s.inv.inv.set(usize::from(slot), rest);
             }
         });
-        if let Some((_, _, view)) = self.online_terminal.open.as_mut() {
-            shift_stock(view, &game.items().get(stack.item).key, u64::from(n), true);
+        let items = game.items();
+        let name = items
+            .resource_key(*stack)
+            .and_then(|k| items.resource_name(k));
+        if let Some((name, (_, _, view))) = name.zip(self.online_terminal.open.as_mut()) {
+            shift_stock(view, &name, u64::from(n), true);
         }
     }
 

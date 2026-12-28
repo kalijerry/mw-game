@@ -10,7 +10,7 @@ mod provider;
 
 use super::{filter, rows};
 use crate::voxel_ui::VoxelUi;
-use mw_items::{ItemId, ItemStack};
+use mw_items::ItemStack;
 use mw_net::{PlanAsk, TerminalView, VaultOp, MAX_MOVE_QTY, VAULT_CURSOR};
 use mw_play::{VaultFilter, VoxelGame};
 use mw_ui::{Screen, UiAction};
@@ -84,7 +84,7 @@ impl OnlineTerminal {
 }
 
 impl VoxelUi {
-    /// 排一条存入命令；带附加数据的物品网络不收，服务端也会拒绝。
+    /// 排一条存入命令。附加数据太大、记不下的物品网络不收。
     fn store_online(
         &mut self,
         game: &VoxelGame,
@@ -93,12 +93,17 @@ impl VoxelUi {
         stack: Option<ItemStack>,
         most: u32,
     ) {
-        let Some(stack) = stack.filter(|s| s.data.is_none()) else {
+        let items = game.items();
+        let Some(stack) = stack else {
+            return;
+        };
+        let key = items.resource_key(stack);
+        let Some(item) = key.and_then(|k| items.resource_name(k)) else {
             return;
         };
         let op = VaultOp::Put {
             slot,
-            item: game.items().get(stack.item).key.clone(),
+            item,
             qty: stack.count.min(most).min(MAX_MOVE_QTY),
         };
         self.online_terminal.ops.push((at, op));
