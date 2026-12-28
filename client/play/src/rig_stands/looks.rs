@@ -40,7 +40,7 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         std::mem::swap(&mut self.dim.rigs.told, &mut rigs.told);
         // 联机时没有本地模拟的钟，用真实时间；这里只决定画面。
-        let now_ms = match self.dim.simulation.now_ms() {
+        let now_ms = match rigs.held_ms.unwrap_or_else(|| self.dim.simulation.now_ms()) {
             0 => rigs
                 .opened
                 .get_or_insert_with(Instant::now)
@@ -95,9 +95,9 @@ impl VoxelGame {
             None => self.dim.rigs.told.motion(pos),
         };
         match motion {
-            Motion::Idle => Look::Idle,
             Motion::Run => Look::Run,
-            Motion::Fault => Look::Fault,
+            Motion::Blocked | Motion::WrongPower => Look::Fault,
+            Motion::Idle | Motion::Starved | Motion::Unpowered | Motion::Halted => Look::Idle,
         }
     }
 }

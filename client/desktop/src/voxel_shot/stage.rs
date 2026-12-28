@@ -125,6 +125,7 @@ impl Stage {
             )),
             ..Default::default()
         };
+        let cubes = crate::factory_cubes::factory_cubes(game);
         let frame = Frame {
             eye: out.camera.eye + glam::DVec3::Y * lift.unwrap_or(0.),
             forward: game.player().look.direction(),
@@ -133,7 +134,7 @@ impl Stage {
             landscape: &[],
             structures: &[],
             revision: 1,
-            moving: &[],
+            moving: &cubes,
             fov: 0.,
             far: 0.,
         };

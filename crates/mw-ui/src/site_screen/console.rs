@@ -9,12 +9,12 @@ use crate::tokens::{FONT_CAPTION, FONT_MICRO};
 use crate::widgets::{draw_focus_ring, ButtonVariant};
 
 fn placed(s: &SiteScreen, v: &ConsoleView) -> Placed {
-    place(v, s.tab, s.rect.x, s.rect.y, s.rect.w)
+    place(v, s.tab, s.rect.x, s.rect.y, s.rect.w, s.size.1)
 }
 
 pub(super) fn panel_rect(size: (f32, f32), v: &ConsoleView, tab: usize) -> Rect {
     let width = WIDTH.min((size.0 - 8.0).max(260.0));
-    let h = place(v, tab, 0.0, 0.0, width).height;
+    let h = place(v, tab, 0.0, 0.0, width, size.1).height;
     Rect::new(
         ((size.0 - width) / 2.0).floor().max(0.0),
         ((size.1 - h) / 2.0).floor().max(0.0),
@@ -261,9 +261,11 @@ pub(super) fn draw(s: &SiteScreen, v: &ConsoleView, out: &mut DrawList) {
             text(out, (r.x, r.y + 2.0), k, r.w, false, Align::Left);
             continue;
         }
-        text(out, (r.x, r.y + 2.0), k, r.w * 0.3, true, Align::Left);
+        // 半宽的行里标签常比内容长。
+        let split = if r.w < WIDTH / 2.0 { 0.6 } else { 0.3 };
+        text(out, (r.x, r.y + 2.0), k, r.w * split, true, Align::Left);
         let at = (r.right(), r.y + 2.0);
-        text(out, at, val, r.w * 0.7, false, Align::Right);
+        text(out, at, val, r.w * (1.0 - split), false, Align::Right);
     }
     for ((k, val), r) in v.readouts.iter().zip(&p.readouts) {
         text(out, (r.x, r.y + 2.0), k, r.w * 0.6, true, Align::Left);

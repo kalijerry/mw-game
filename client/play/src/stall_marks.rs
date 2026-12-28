@@ -1,11 +1,56 @@
-//! 世界里机器上方的停工提示：附近哪些机器没在生产、属于哪一类。
-//! 只有单机（本机跑工厂线）有数据；联机时服务端的原因在机器窗口里看。
+//! 停工提示与产线运转：附近哪些机器停工、为什么，和产线是不是自己动起来了。
+//!
+//! 原因由服务端说了算（和机器动作同一条查询 `MWM1`），单机联机走同一条路。
+//! 画成什么样由桌面客户端决定。
 
 use crate::game::VoxelGame;
+pub use mw_factory_host::Motion;
 use mw_player::cell_at;
 use mw_world::BlockPos;
 
+/// 只提示离玩家这么远（格）以内的机器。
+pub const STALL_RADIUS: f64 = 48.;
+/// 一次最多提示这么多台，近的优先。
+const MOST: usize = 64;
+
+/// 一台停工机器的提示。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StallSign {
+    /// 机器正上方的中点（机身顶面）。
+    pub top: [f64; 3],
+    pub why: Motion,
+}
+
 impl VoxelGame {
+    /// 「看得见的生产」总开关：停工提示等新增画面一起开关。默认开，环境变量
+    /// `MW_VISIBLE=0` 关掉，量性能时对比用。
+    pub fn set_visible_production(&mut self, on: bool) {
+        self.hide_production = !on;
+    }
+
+    pub fn visible_production(&self) -> bool {
+        !self.hide_production
+    }
+
+    /// 附近停工的机器，从近到远。总开关关着时为空。
+    pub fn stall_signs(&self) -> Vec<StallSign> {
+        if self.hide_production {
+            return Vec::new();
+        }
+        let eye = self.player().body.pos;
+        let mut signs: Vec<(f64, StallSign)> = self
+            .dim
+            .rigs
+            .stalled()
+            .filter_map(|(top, why)| {
+                let away = glam::DVec3::from_array(top).distance(eye);
+                (away <= STALL_RADIUS).then_some((away, StallSign { top, why }))
+            })
+            .collect();
+        signs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        signs.into_iter().take(MOST).map(|s| s.1).collect()
+    }
+
     /// 附近的产线自己动起来了，判法见 `Industry::line_running`。联机用服务端回的。
     pub fn line_running(&self) -> bool {
         if let Some(life) = &self.remote_life {

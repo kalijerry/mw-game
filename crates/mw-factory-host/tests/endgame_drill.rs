@@ -182,7 +182,7 @@ fn a_drill_waits_for_its_parts_and_its_switch() {
         s.flush();
         s.run(1000, 5_000);
         assert_eq!(s.ores(), [0, 0, 0], "缺 {name}");
-        assert_eq!(s.state.motion(DRILL), Motion::Idle);
+        assert_eq!(s.state.motion(DRILL), Motion::Halted, "缺配套算停着");
         assert!(lacks(&s));
         s.world.set_block(pos, id);
         s.flush();
