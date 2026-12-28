@@ -223,6 +223,13 @@ pub fn parse(line: &str) -> Result<Command, String> {
             [s] => switch(s).map(|v| Command::Cheats(Some(v))).ok_or_else(bad),
             _ => Err(bad()),
         },
+        "keepinventory" => match args.as_slice() {
+            [] => Ok(Command::KeepInventory(None)),
+            [s] => switch(s)
+                .map(|v| Command::KeepInventory(Some(v)))
+                .ok_or_else(bad),
+            _ => Err(bad()),
+        },
         "map" => no_args(Command::Map),
         "minimap" => match args.as_slice() {
             [] => Ok(Command::Minimap(None)),

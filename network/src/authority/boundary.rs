@@ -103,6 +103,7 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     let chests = st.chests.stage_save(&mut store)?;
     let vitals = st.life.vitals.stage_save(&mut store)?;
     let diets = st.life.diets.stage_save(&mut store)?;
+    st.server.srv_world.save_rules(&mut store)?;
     // 按编号记物品的域靠这张表换版不错位。
     let order = mw_items::encode_order(st.players.registry());
     store.write_state(mw_items::ORDER_DOMAIN, &order)?;
