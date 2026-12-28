@@ -1,4 +1,14 @@
-"""为铁甲舰工程稿写出独立贴图层和客户端 MW_RIGS 拍摄场景。用法见 art/ships/README.md。"""
+"""用桌面客户端拍摄铁甲舰九份工程稿。受损取自静态模型，未模拟炮击和进水。
+
+在仓库根目录运行 python3 -B tools/gen_naval_samples.py target/naval。
+设置环境变量 MW_PACK=target/naval 和 MW_RIGS=target/naval/ship.json，再运行
+mw-game --top --snapshot target/naval/frame.png。客户端按镜头名保存 PNG。
+
+更换 MW_RIGS 的文件名可拍其他场景。
+- ship.json 和 ship-hit.json 用同一组机位对照整舰与水线破口。
+- guns.json 和 parts.json 展示主炮受损前后以及副炮、烟囱、指挥塔与锚机。
+- plates.json 和 plates-near.json 对照铆接和焊接钢板的横竖铺法与损伤。
+"""
 import json
 import sys
 from pathlib import Path
