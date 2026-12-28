@@ -1,5 +1,5 @@
 {
- "chapters": [{"id":"machine:smart_crystal","title":{"zh":"水热长晶","en":"Hydrothermal growth"},"group":{"zh":"时代","en":"Eras"},"icon":"specialty_red_crystal","order":73}],
+ "chapters": [{"id":"machine:smart_crystal","title":{"zh":"水热长晶","en":"Hydrothermal growth"},"group":{"zh":"智能时代","en":"Smart age"},"icon":"specialty_red_crystal","order":73}],
  "quests": [
   {"id":"machine:ruby_feed","chapter":"machine:smart_crystal","title":{"zh":"红晶营养料","en":"Ruby nutrient mix"},"desc":{"zh":"红晶不必只靠野外采。氧化铝、石英粉和铬槽盐按比例在五档压力机上压成营养料。","en":"Red crystal need not come only from the wild. Press alumina, quartz powder and chrome salt into nutrient mix on a tier-five press."},"requires":["machine:w_bar"],"tasks":[{"type":"have","item":"ruby_feed","count":16}],"rewards":[{"type":"item","item":"plate_steel","count":2}],"pos":[0,0]},
   {"id":"machine:ruby_sinter","chapter":"machine:smart_crystal","title":{"zh":"营养烧结","en":"Sintered nutrient"},"desc":{"zh":"松散的料在釜里会沉成泥。进退火炉通氧气烧成块再用。","en":"Loose mix slumps to mud in the vessel. Sinter it in an annealing furnace under oxygen first."},"requires":["machine:ruby_feed"],"tasks":[{"type":"have","item":"ruby_nutrient","count":16}],"rewards":[{"type":"item","item":"brick","count":8}],"pos":[1,0]},

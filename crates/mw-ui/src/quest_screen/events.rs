@@ -110,7 +110,7 @@ impl QuestScreen {
                 let next = self.search.scroll as i64 + i64::from(d);
                 self.search.scroll = next.clamp(0, max as i64) as usize;
             } else {
-                let max = self.chapter_overflow();
+                let max = self.side_overflow();
                 self.view.chapter_scroll =
                     (self.view.chapter_scroll + d as f32 * 26.0).clamp(0.0, max);
             }
@@ -160,7 +160,7 @@ impl QuestScreen {
             };
         }
         if layout.side.contains(x, y) {
-            self.press_side();
+            return self.press_side();
         } else if layout.canvas.contains(x, y) {
             let node = self.node_at(layout, self.pointer);
             self.drag = Some(Drag {
@@ -173,23 +173,18 @@ impl QuestScreen {
         Vec::new()
     }
 
-    fn press_side(&mut self) {
+    fn press_side(&mut self) -> Vec<UiAction> {
         let layout = self.layout();
         let (x, y) = self.pointer;
-        if self.search.active() {
-            let hit = self.hit_rows(&layout).into_iter();
-            if let Some((q, _)) = hit.into_iter().find(|(_, r)| r.contains(x, y)) {
-                self.sounds.push(UiSound::Click);
-                self.jump(q);
-            }
-        } else if let Some((c, ..)) = self
-            .chapter_rows(&layout)
-            .into_iter()
-            .find(|(_, r, _)| r.contains(x, y))
-        {
-            self.sounds.push(UiSound::Tab);
-            self.show_chapter(c);
+        if !self.search.active() {
+            return self.press_chapters(&layout);
         }
+        let hit = self.hit_rows(&layout).into_iter();
+        if let Some((q, _)) = hit.into_iter().find(|(_, r)| r.contains(x, y)) {
+            self.sounds.push(UiSound::Click);
+            self.jump(q);
+        }
+        Vec::new()
     }
 
     /// 在画布上松手：没拖动过就当点了一下，拖的是节点就把它放下。

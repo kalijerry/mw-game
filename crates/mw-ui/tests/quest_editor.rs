@@ -182,6 +182,9 @@ fn chapters_of_one_group_sit_together() {
     let mut snap = snapshot(false);
     snap.book = Some(Layer::from_json(book).unwrap());
     rig.ui.set_quests(&snap);
+    // 别的组默认收着，点开才看得到里面的章节。
+    assert!(rig.find("乙章").is_none());
+    rig.tap("蜂");
     let y = |name| rig.find(name).unwrap().1;
     assert!(y("甲章") < y("丙章") && y("丙章") < y("乙章"));
     let heads = |name: &str| {

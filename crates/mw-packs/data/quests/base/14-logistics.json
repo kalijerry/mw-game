@@ -6,10 +6,7 @@
     "zh": "轨道与信号",
     "en": "Rails and signals"
    },
-   "group": {
-    "zh": "底座",
-    "en": "Base"
-   },
+   "group": {"zh": "交通运输", "en": "Transport"},
    "icon": "signal_wire",
    "order": 50
   }

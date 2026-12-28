@@ -119,40 +119,4 @@ impl QuestScreen {
         self.view.pan.1 += dy / old - dy / new;
         self.view.zoom = new;
     }
-
-    /// 章节栏里各行：`(章节下标, 行矩形, 这一行上面是否另起一组)`。只给看得见的。
-    pub(crate) fn chapter_rows(&self, layout: &Layout) -> Vec<(usize, Rect, bool)> {
-        let side = layout.side;
-        let mut y = side.y - self.view.chapter_scroll;
-        let mut group = None;
-        let mut rows = Vec::new();
-        for (i, c) in self.model.chapters.iter().enumerate() {
-            let g = c.group.get(&self.lang);
-            let head = !g.is_empty() && group != Some(g);
-            group = Some(g);
-            if head {
-                y += ROW * 0.75;
-            }
-            if y + ROW > side.y && y < side.bottom() {
-                rows.push((i, Rect::new(side.x, y, side.w, ROW - 2.0), head));
-            }
-            y += ROW;
-        }
-        rows
-    }
-
-    /// 章节栏内容比栏高出多少。
-    pub(crate) fn chapter_overflow(&self) -> f32 {
-        let mut h = 0.0;
-        let mut group = None;
-        for c in &self.model.chapters {
-            let g = c.group.get(&self.lang);
-            if !g.is_empty() && group != Some(g) {
-                h += ROW * 0.75;
-            }
-            group = Some(g);
-            h += ROW;
-        }
-        (h - self.layout().side.h).max(0.0)
-    }
 }

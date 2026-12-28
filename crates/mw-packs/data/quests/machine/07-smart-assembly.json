@@ -1,5 +1,5 @@
 {
- "chapters": [{"id":"machine:smart_assembly","title":{"zh":"装配线总装","en":"Final assembly"},"group":{"zh":"时代","en":"Eras"},"icon":"bench_rack","order":72}],
+ "chapters": [{"id":"machine:smart_assembly","title":{"zh":"装配线总装","en":"Final assembly"},"group":{"zh":"智能时代","en":"Smart age"},"icon":"bench_rack","order":72}],
  "quests": [
   {"id":"machine:bench_hub","chapter":"machine:smart_assembly","title":{"zh":"传动轮毂","en":"Drive hubs"},"desc":{"zh":"把钨齿轮固定在钢轴上，送去装减速箱。","en":"Mount tungsten gears on shafts for the reducer."},"requires":["machine:drive_t6"],"tasks":[{"type":"have","item":"bench_hub","count":8}],"rewards":[{"type":"item","item":"plate_steel","count":2}],"pos":[0,0]},
   {"id":"machine:bench_coil","chapter":"machine:smart_assembly","title":{"zh":"耐热绕组","en":"Heat resistant coils"},"desc":{"zh":"每组用两根精拉钨丝，另接一根引线。","en":"Wind two filaments per coil and add a lead."},"requires":["machine:w_filament"],"tasks":[{"type":"have","item":"bench_coil","count":8}],"rewards":[{"type":"item","item":"wire","count":2}],"pos":[0,1]},

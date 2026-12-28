@@ -1,5 +1,5 @@
 {
- "chapters": [{"id":"machine:smart_refractory","title":{"zh":"难熔件","en":"Refractory parts"},"group":{"zh":"时代","en":"Eras"},"icon":"die_tungsten","order":72}],
+ "chapters": [{"id":"machine:smart_refractory","title":{"zh":"难熔件","en":"Refractory parts"},"group":{"zh":"智能时代","en":"Smart age"},"icon":"die_tungsten","order":72}],
  "quests": [
   {"id":"machine:w_forge","chapter":"machine:smart_refractory","title":{"zh":"高温锻打","en":"Hot forging"},"desc":{"zh":"垂熔钨条先在五档压力机上锻密。锻坯带着应力，不能直接当锭用。","en":"Forge the sintered bar on a tier-five press. The billet is still stressed and cannot serve as an ingot."},"requires":["machine:w_bar"],"tasks":[{"type":"have","item":"w_forged","count":8}],"rewards":[{"type":"item","item":"plate_steel","count":2}],"pos":[0,0]},
   {"id":"machine:w_anneal_line","chapter":"machine:smart_refractory","title":{"zh":"退火间","en":"Annealing bay"},"desc":{"zh":"锻一道退一道。在锻压线旁放两台退火炉，接上氮气。","en":"Every forging pass needs an anneal. Set two annealing furnaces beside the press and pipe in nitrogen."},"requires":["machine:w_forge"],"tasks":[{"type":"place","block":"annealing_furnace","count":2}],"rewards":[{"type":"item","item":"brick","count":8}],"pos":[1,0]},

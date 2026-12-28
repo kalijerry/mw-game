@@ -6,10 +6,7 @@
     "zh": "超限件与路线",
     "en": "Oversize routes"
    },
-   "group": {
-    "zh": "底座",
-    "en": "Base"
-   },
+   "group": {"zh": "交通运输", "en": "Transport"},
    "icon": "haul_flatbed",
    "order": 31
   },
@@ -19,10 +16,7 @@
     "zh": "吊装与预拼",
     "en": "Lifting and assembly"
    },
-   "group": {
-    "zh": "底座",
-    "en": "Base"
-   },
+   "group": {"zh": "交通运输", "en": "Transport"},
    "icon": "haul_crane",
    "order": 32
   }

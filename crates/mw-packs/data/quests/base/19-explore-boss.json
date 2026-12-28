@@ -6,10 +6,7 @@
     "zh": "界核远征",
     "en": "Sanctum expedition"
    },
-   "group": {
-    "zh": "底座",
-    "en": "Base"
-   },
+   "group": {"zh": "探险", "en": "Exploration"},
    "icon": "echo_shard",
    "order": 41
   }

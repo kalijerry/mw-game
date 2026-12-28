@@ -1,7 +1,7 @@
 {
   "chapters": [
-    {"id": "machine:refractory", "title": {"zh": "耐火与炉衬", "en": "Refractories"}, "group": {"zh": "蒸汽冶金", "en": "Steam metallurgy"}, "icon": "firebrick", "order": 5},
-    {"id": "machine:coking", "title": {"zh": "焦化与炼钢", "en": "Coke and steel"}, "group": {"zh": "蒸汽冶金", "en": "Steam metallurgy"}, "icon": "coke", "order": 6}
+    {"id": "machine:refractory", "title": {"zh": "耐火与炉衬", "en": "Refractories"}, "group": {"zh": "蒸汽时代", "en": "Steam age"}, "icon": "firebrick", "order": 5},
+    {"id": "machine:coking", "title": {"zh": "焦化与炼钢", "en": "Coke and steel"}, "group": {"zh": "蒸汽时代", "en": "Steam age"}, "icon": "coke", "order": 6}
   ],
   "quests": [
     {"id": "machine:rf_fireclay", "chapter": "machine:refractory", "title": {"zh": "耐火黏土", "en": "Fireclay"}, "desc": {"zh": "黏土过粉碎机选出耐火黏土，炉子要用的砖从它开始。", "en": "Crush clay into fireclay; every furnace brick starts here."}, "pos": [0, 0], "requires": ["machine:m_assembler"], "tasks": [{"type": "have", "item": "fireclay", "count": 16}], "rewards": [{"type": "item", "item": "clay", "count": 16}]},

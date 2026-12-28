@@ -5,7 +5,7 @@ use mw_items::ItemRegistry;
 use super::geom::{Layout, ROW};
 use super::QuestScreen;
 use crate::bookmark_rail::truncate_text;
-use crate::draw::{Align, Color, DrawList, Rect};
+use crate::draw::{Align, DrawList, Rect};
 use crate::i18n::{tr, tr_args};
 use crate::measure::FallbackMeasure;
 use crate::theme::*;
@@ -36,7 +36,7 @@ impl QuestScreen {
             &FallbackMeasure,
             Breakpoint::Standard,
         );
-        let claimable: usize = self.marks.chapters.iter().map(|t| t.claimable).sum();
+        let claimable = self.claimable();
         let label = if claimable > 0 {
             tr_args("ui.quest.claim_all_n", &[("n", &claimable.to_string())])
         } else {
@@ -75,70 +75,6 @@ impl QuestScreen {
         } else {
             self.draw_detail(items, &layout, out);
         }
-    }
-
-    fn draw_chapters(&self, items: &ItemRegistry, layout: &Layout, out: &mut DrawList) {
-        out.push_clip(layout.side);
-        for (i, r, head) in self.chapter_rows(layout) {
-            let chapter = &self.model.chapters[i];
-            if head {
-                out.text(
-                    r.x + 2.0,
-                    r.y - ROW * 0.75 + 5.0,
-                    chapter.group.get(&self.lang),
-                    TEXT_SIZE - 1.0,
-                    TEXT_DIM,
-                    Align::Left,
-                );
-            }
-            let current = i == self.view.chapter;
-            let hover = r.contains(self.pointer.0, self.pointer.1);
-            out.fill(
-                r,
-                if current {
-                    PANEL_LIGHT
-                } else if hover {
-                    SLOT_HOVER
-                } else {
-                    SLOT
-                },
-            );
-            if current {
-                out.fill(Rect::new(r.x, r.y, 3.0, r.h), ACCENT);
-            }
-            if let Some(id) = items.id(&chapter.icon) {
-                let icon = Rect::new(r.x + 5.0, r.y + 3.0, r.h - 6.0, r.h - 6.0);
-                out.item(icon, id, Color::rgb(items.get(id).color));
-            }
-            let tally = self.marks.chapters[i];
-            let count = format!("{}/{}", tally.done, tally.total);
-            let count_w = crate::widgets::text_width(&count) + 8.0;
-            out.text(
-                r.right() - 5.0,
-                r.y + 6.0,
-                count,
-                TEXT_SIZE - 1.0,
-                if tally.total > 0 && tally.done == tally.total {
-                    GOOD
-                } else {
-                    TEXT_DIM
-                },
-                Align::Right,
-            );
-            let title = truncate_text(chapter.title.get(&self.lang), r.w - r.h - count_w - 8.0);
-            out.text(
-                r.x + r.h + 2.0,
-                r.y + 6.0,
-                title,
-                TEXT_SIZE,
-                TEXT,
-                Align::Left,
-            );
-            if tally.claimable > 0 {
-                out.fill(Rect::new(r.x + r.h - 6.0, r.y + 2.0, 7.0, 7.0), ENERGY);
-            }
-        }
-        out.pop_clip();
     }
 
     /// 搜索结果：每条两行，任务名和所在章节。

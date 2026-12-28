@@ -1,5 +1,5 @@
 {
- "chapters": [{"id":"machine:info_board","title":{"zh":"通孔电路板与贴片","en":"Through-hole boards and surface mounting"},"group":{"zh":"时代","en":"Eras"},"icon":"pcb_laminate","order":65}],
+ "chapters": [{"id":"machine:info_board","title":{"zh":"通孔电路板与贴片","en":"Through-hole boards and surface mounting"},"group":{"zh":"信息时代","en":"Information age"},"icon":"pcb_laminate","order":65}],
  "quests": [
   {"id":"machine:info_insulation_layer","chapter":"machine:info_board","title":{"zh":"绝缘层","en":"Insulating sheet"},"desc":{"zh":"装配机把橡胶板压在玻璃上，既能隔开铜层又能做电容。","en":"Laminate rubber and glass in an assembler for board insulation and capacitors."},"requires":["machine:ti_plate"],"tasks":[{"type":"have","item":"insulation_layer","count":4}],"rewards":[{"type":"item","item":"copper_plate","count":2}],"pos":[0,0]},
   {"id":"machine:info_copper_foil","chapter":"machine:info_board","title":{"zh":"冷压铜箔","en":"Cold rolled foil"},"desc":{"zh":"小批量用装配机压箔，两块铜板出四张。厂内压箔机产量翻倍。","en":"Roll two copper plates into four foils. The factory mill doubles this yield."},"requires":["machine:ti_plate"],"tasks":[{"type":"have","item":"copper_foil","count":4}],"rewards":[{"type":"item","item":"copper_plate","count":2}],"pos":[0,1]},

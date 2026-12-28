@@ -6,10 +6,7 @@
     "zh": "线路与车辆",
     "en": "Line and rolling stock"
    },
-   "group": {
-    "zh": "底座",
-    "en": "Base"
-   },
+   "group": {"zh": "交通运输", "en": "Transport"},
    "icon": "rail_loco_steam",
    "order": 28
   },
@@ -19,10 +16,7 @@
     "zh": "装卸与编组",
     "en": "Loading and marshalling"
    },
-   "group": {
-    "zh": "底座",
-    "en": "Base"
-   },
+   "group": {"zh": "交通运输", "en": "Transport"},
    "icon": "rail_wagon_bulk",
    "order": 29
   },
@@ -32,10 +26,7 @@
     "zh": "信号与运行图",
     "en": "Signals and timetable"
    },
-   "group": {
-    "zh": "底座",
-    "en": "Base"
-   },
+   "group": {"zh": "交通运输", "en": "Transport"},
    "icon": "rail_signal",
    "order": 30
   }

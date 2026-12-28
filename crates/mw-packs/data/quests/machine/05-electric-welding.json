@@ -7,8 +7,8 @@
     "en": "Electric era: filler and welding"
    },
    "group": {
-    "zh": "时代",
-    "en": "Eras"
+    "zh": "电气时代",
+    "en": "Electric age"
    },
    "icon": "stick_electrode",
    "order": 59
@@ -20,8 +20,8 @@
     "en": "Electric era: inspection and rework"
    },
    "group": {
-    "zh": "时代",
-    "en": "Eras"
+    "zh": "电气时代",
+    "en": "Electric age"
    },
    "icon": "pressure_weld",
    "order": 60

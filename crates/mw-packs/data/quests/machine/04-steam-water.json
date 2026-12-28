@@ -1,6 +1,6 @@
 {
   "chapters": [
-    {"id": "machine:steam_water", "title": {"zh": "锅炉与水汽", "en": "Boiler water and steam"}, "group": {"zh": "蒸汽冶金", "en": "Steam metallurgy"}, "icon": "pipe", "order": 7}
+    {"id": "machine:steam_water", "title": {"zh": "锅炉与水汽", "en": "Boiler water and steam"}, "group": {"zh": "蒸汽时代", "en": "Steam age"}, "icon": "pipe", "order": 7}
   ],
   "quests": [
     {"id": "machine:w_salt", "chapter": "machine:steam_water", "title": {"zh": "软水用盐", "en": "Salt for softening"}, "desc": {"zh": "软水器靠盐把硬水里的垢换出来，开机前先备一批。", "en": "The softener trades scale for salt, so stock up before starting it."}, "pos": [0, 0], "requires": ["machine:v_boiler"], "tasks": [{"type": "have", "item": "salt", "count": 32}], "rewards": [{"type": "item", "item": "pipe", "count": 8}]},
