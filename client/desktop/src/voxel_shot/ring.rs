@@ -178,6 +178,7 @@ impl Reel {
             seen,
             unseen,
             holding: Default::default(),
+            off_holding: Default::default(),
         };
         gpu.add_turned(&view::space_marks(game));
         view::set_crack(gpu, out, game);

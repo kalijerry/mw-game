@@ -114,9 +114,13 @@ impl Play {
             seen: Vec::new(),
             unseen: None,
             holding: self.peers.holding().clone(),
+            off_holding: self.peers.off_holding().clone(),
         };
         if let Some(key) = self.game.holding() {
             people.holding.insert(0, key.to_owned());
+        }
+        if let Some(key) = self.game.off_holding() {
+            people.off_holding.insert(0, key.to_owned());
         }
         match (out.vitals.dead, self.shows_self()) {
             (true, _) => {}

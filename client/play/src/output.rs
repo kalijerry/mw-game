@@ -94,6 +94,14 @@ impl crate::game::VoxelGame {
         held: Option<mw_world::BlockId>,
     ) {
         self.in_hand = self.holding_key(s, held);
+        self.in_off = s.and_then(|s| {
+            let key = &s.items.get(s.inv.off_held()?.item).key;
+            Some(if key.contains(':') {
+                key.clone()
+            } else {
+                format!("base:{key}")
+            })
+        });
         self.worn_armor = std::array::from_fn(|slot| {
             let s = s?;
             let stack = s.inv.armor.get(slot)?;

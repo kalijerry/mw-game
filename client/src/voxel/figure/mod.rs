@@ -63,6 +63,8 @@ pub struct Person {
     pub acting: bool,
     /// 右手里拿的东西。
     pub held: Option<DropShape>,
+    /// 左手（副手）里拿的东西。
+    pub off: Option<DropShape>,
     /// 四槽穿戴盔甲（头盔、胸甲、护腿、靴子）的驻留贴图槽。
     pub armor: ArmorTiles,
 }
@@ -88,6 +90,7 @@ impl Person {
             seated: false,
             acting: false,
             held: None,
+            off: None,
             armor: [None; 4],
         }
     }

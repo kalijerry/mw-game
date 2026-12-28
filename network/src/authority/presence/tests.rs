@@ -60,7 +60,10 @@ fn authorization_range_and_lease_are_all_required() -> Result<()> {
         };
         st.update_presence(&a, &DimScope::main(), input)
     };
-    assert_eq!(report(&mut st, 2)?.held, Some(vec![(2, "stone".into())]));
+    assert_eq!(
+        report(&mut st, 2)?.held,
+        Some(vec![(2, "stone".into(), String::new())])
+    );
     assert_eq!(report(&mut st, 3)?.held, None);
     // 同坐标但在另一个维度的玩家互不可见；回到同一维度后恢复。
     let deep = DimensionId::parse("expedition:deep").unwrap();

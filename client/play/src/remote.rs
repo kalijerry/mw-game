@@ -185,6 +185,7 @@ impl VoxelGame {
             magic: Default::default(),
             bio: Default::default(),
             in_hand: None,
+            in_off: None,
             worn_armor: Default::default(),
         }
         .with_container_guards())
