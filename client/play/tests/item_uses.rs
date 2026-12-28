@@ -38,7 +38,11 @@ fn unexplained() -> BTreeSet<String> {
             used.insert(r.station.clone());
             // 自己做自己（培养扩增之类）不算去处。
             let ins = r.ingredients();
-            used.extend(ins.iter().filter(|s| s.item != r.output.item).map(|s| key(s.item)));
+            used.extend(
+                ins.iter()
+                    .filter(|s| s.item != r.output.item)
+                    .map(|s| key(s.item)),
+            );
         }
         // 流体配方和工序表里还有别名键（如 plate_copper），折算成物品表的正名。
         let real = |k: &str| items.id(k).map_or_else(|| k.to_owned(), key);
@@ -46,7 +50,12 @@ fn unexplained() -> BTreeSet<String> {
             made.extend(r.items_out.iter().map(|(k, _)| real(k)));
             used.insert(r.station.clone());
             let own = |k: &str| r.items_out.iter().any(|(o, _)| o == k);
-            used.extend(r.items_in.iter().filter(|(k, _)| !own(k)).map(|(k, _)| real(k)));
+            used.extend(
+                r.items_in
+                    .iter()
+                    .filter(|(k, _)| !own(k))
+                    .map(|(k, _)| real(k)),
+            );
         }
         for step in mw_factory_host::plant_steps() {
             made.extend(step.outputs.iter().map(|(k, _)| real(k)));
@@ -85,7 +94,10 @@ fn registered() -> BTreeMap<String, (String, String)> {
             }
             let (item, rest) = line.split_once(' ').unwrap_or((line, ""));
             let entry = (file.clone(), rest.trim().to_owned());
-            assert!(out.insert(item.to_owned(), entry).is_none(), "{item} 登记了两次");
+            assert!(
+                out.insert(item.to_owned(), entry).is_none(),
+                "{item} 登记了两次"
+            );
         }
     }
     out
@@ -105,7 +117,10 @@ fn everything_craftable_has_a_use() {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for (item, (file, source)) in &listed {
         if file != "known_gaps.txt" {
-            assert!(repo.join(source).is_file(), "{file}：{item} 指向的 {source} 不存在");
+            assert!(
+                repo.join(source).is_file(),
+                "{file}：{item} 指向的 {source} 不存在"
+            );
         }
     }
 }
