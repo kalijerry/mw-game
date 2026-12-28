@@ -63,6 +63,8 @@ pub use mw_rack::{Slot, Tier, Totals};
 pub use mw_rack_site::CabinetView;
 pub use mw_vault::channels::Verdict;
 pub use mw_vault_site::SpatialError;
+/// 方块在库网里的身份，客户端画线缆臂时要问。
+pub use mw_vault_site::{role_of, Role};
 pub use net::VaultNet;
 pub use op::{VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR};
 pub use order::{OrderState, OrderView, PlanRow, PlanView};

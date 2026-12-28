@@ -133,15 +133,16 @@ pub fn shoot(
     }
 }
 
-/// 厂房里正在跑的搬运车和铁路上的列车，照定格那一刻的位置画。
+/// 厂房里正在跑的搬运车、铁路上的列车和蜂巢边的蜜蜂，照定格那一刻的位置画。
 #[cfg(feature = "factory")]
-pub(super) fn carts(game: &VoxelGame) -> Vec<Cube> {
+pub(super) fn carts(game: &mut VoxelGame) -> Vec<Cube> {
     let mut cubes = crate::cart_cubes::cart_cubes(&game.carts());
     cubes.extend(crate::train_cubes::train_cubes(&game.trains()));
+    cubes.extend(crate::bee_cubes::nearby_bees(game));
     cubes
 }
 
 #[cfg(not(feature = "factory"))]
-pub(super) fn carts(_: &VoxelGame) -> Vec<Cube> {
-    Vec::new()
+pub(super) fn carts(game: &mut VoxelGame) -> Vec<Cube> {
+    crate::bee_cubes::nearby_bees(game)
 }

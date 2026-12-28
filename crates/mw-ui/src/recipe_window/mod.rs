@@ -12,7 +12,8 @@ mod names;
 pub(crate) mod sources;
 mod tip;
 
-use mw_items::{Inventory, ItemId, StationBook};
+use mw_items::lookup::Stock;
+use mw_items::{ItemId, StationBook};
 
 use crate::ui_audio::UiSound;
 
@@ -102,7 +103,7 @@ impl RecipeWindow {
         item: ItemId,
         recipe_id: &str,
         data: &crate::Data,
-        inv: &Inventory,
+        inv: &dyn Stock,
         book: &StationBook,
     ) {
         self.open(Target::Item { item, uses: false });

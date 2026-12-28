@@ -1,6 +1,6 @@
 //! 配方窗口事件分发（含前后历史与收藏卡片按钮）及左收藏栏热键/查询路由。
 
-use mw_items::{Inventory, PlayerInv};
+use mw_items::PlayerInv;
 
 use crate::action::UiAction;
 use crate::bookmark_rail::RailLookup;
@@ -27,7 +27,8 @@ impl Ui {
         if !self.dock.window.is_open() {
             return None;
         }
-        let page = self.dock.window.page(data, &player.inv, &self.dock.book)?;
+        let stock = crate::card_stock::of(&self.screen, data, player);
+        let page = self.dock.window.page(data, &stock, &self.dock.book)?;
         if !self.dock.focus {
             if let Some((key, mods)) = ev.key_info() {
                 match key {

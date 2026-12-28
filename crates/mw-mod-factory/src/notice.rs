@@ -83,8 +83,13 @@ pub const LEVEL_NOTICES: [&str; 4] = [
     "play.factory.river.level3",
 ];
 
+/// 手筛了一下，这一批还没筛完。
+pub const SIEVE_STEP: &str = "play.factory.sieve.step";
+/// 手筛完了一批。
+pub const SIEVE_BATCH: &str = "play.factory.sieve.batch";
+
 /// 全部使用提示语键，顺序即编码。
-pub const USE_NOTICES: [&str; 42] = [
+pub const USE_NOTICES: [&str; 44] = [
     REMOTE_SELECTED,
     REMOTE_CANCELLED,
     REMOTE_PAIRED,
@@ -127,6 +132,8 @@ pub const USE_NOTICES: [&str; 42] = [
     BAND_NOTICES[1],
     BAND_NOTICES[2],
     BAND_NOTICES[3],
+    SIEVE_STEP,
+    SIEVE_BATCH,
 ];
 
 /// 提示语键对应的回执编码；不在表里为 0。

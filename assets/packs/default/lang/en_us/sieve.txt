@@ -1,0 +1,3 @@
+play.factory.wait.hand_sieve = No drive: right-click empty-handed to sift, or add a water wheel or wind hub
+play.factory.sieve.step = Sifted once, keep going
+play.factory.sieve.batch = Batch sifted

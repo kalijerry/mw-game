@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use mw_items::lookup::how_to_make;
-use mw_items::{BookmarkStore, GroupMode, Inventory, ItemId, Recipe};
+use mw_items::{BookmarkStore, GroupMode, ItemId, Recipe};
 
 use super::BookmarkRail;
 use crate::recipe_window::Card;
@@ -59,7 +59,7 @@ impl BookmarkRail {
         item: ItemId,
         chain: bool,
         data: &Data,
-        inv: &Inventory,
+        inv: &dyn mw_items::lookup::Stock,
     ) -> bool {
         let key = &data.items.get(item).key;
         let recipe = store

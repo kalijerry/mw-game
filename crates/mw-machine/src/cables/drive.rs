@@ -42,9 +42,9 @@ pub(super) struct Drives {
 type Turned = (Vec<BlockPos>, BTreeSet<BlockPos>);
 
 impl Drives {
-    /// Whether `block` is a wheel, engine, shaft or gearbox.
-    pub(super) fn has(&self, block: BlockId) -> bool {
-        self.kinds.contains_key(&block)
+    /// What kind of drive part `block` is, if it is one.
+    pub(super) fn part(&self, block: BlockId) -> Option<Part> {
+        self.kinds.get(&block).copied()
     }
 
     /// Track one block change. Returns whether a drive part appeared or went away.

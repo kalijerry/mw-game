@@ -38,6 +38,8 @@ pub struct Industry {
     pub(crate) panels: crate::control_room::Panels,
     /// 工厂控制器。
     pub(crate) controllers: crate::controllers::Controllers,
+    /// 能手筛的方块，见 `hand_sieve`。
+    pub(crate) sieve: Option<mw_world::BlockId>,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
     uses: Vec<crate::UseHandler>,
     /// 配对远程站时已选中的第一端；不存档，命令按日志顺序重放时结果一致。
@@ -63,6 +65,7 @@ impl Industry {
         self.feeders.bind_blocks(blocks);
         self.controllers.bind_blocks(blocks);
         self.stock.bind(blocks);
+        self.sieve = crate::hand_sieve::block(blocks);
         self.regulators.bind(blocks);
         self.panels.bind(blocks);
     }
@@ -93,11 +96,13 @@ impl Industry {
             regulators: Default::default(),
             panels: Default::default(),
             controllers: Default::default(),
+            sieve: None,
             uses: vec![
                 crate::crank::HANDLER,
                 crate::pump_drive::HANDLER,
                 crate::pipe_cycle::HANDLER,
                 crate::stock_watch::HANDLER,
+                crate::hand_sieve::HANDLER,
             ],
             pending_remote: None,
             notice: None,
@@ -232,6 +237,19 @@ impl Industry {
         let segment = *topology.segment_of.get(node)?;
         let have = topology.segment_tier[segment]?;
         Some(format!("{min}:{max}:{have}"))
+    }
+
+    /// `pos` 的机器或发电机所在线段有档位太低、因而不导电的电缆时，窗口要写的
+    /// `要几档:现在的电缆几档`。
+    pub(crate) fn weak_cable_note(&self, pos: BlockPos) -> Option<String> {
+        let factory = &self.shop.factory;
+        let grid = factory.plant.grid();
+        let node = match factory.power.source_at(pos) {
+            Some(source) => grid.spec().sources.get(source)?.port.node,
+            None => self.read_machine(pos, |m| m.voltage_range())?.0,
+        };
+        let (need, have) = grid.topology().weak_cable(&grid.spec().links, node)?;
+        Some(format!("{need}:{have}"))
     }
 
     /// 只读访问指定位置的机器，没有则返回 `None`。
