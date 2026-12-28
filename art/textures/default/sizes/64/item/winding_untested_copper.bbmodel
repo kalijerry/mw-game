@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "winding_untested_copper",
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"uuid": "4c250604-c2f9-5e6b-b7f7-2785501c3ea5",
+			"name": "winding_untested_copper",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"4c250604-c2f9-5e6b-b7f7-2785501c3ea5"
+	],
+	"textures": [
+		{
+			"uuid": "f9e82e36-179c-5e30-bdee-1fac9f2b72e4",
+			"name": "winding_untested_copper.png",
+			"source": "data:image/png;base64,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",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

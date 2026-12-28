@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"enameled_copper","resolution":{"width":16,"height":16},"elements":[{"uuid":"ce7c1f56-4270-5dc7-a1d7-ee65df31cb82","name":"enameled_copper","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["ce7c1f56-4270-5dc7-a1d7-ee65df31cb82"],"groups":[],"textures":[{"uuid":"0caea99e-eaf2-5cce-b040-6c5e8801b36b","id":"0","name":"enameled_copper.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAa0lEQVR4nGNgGGjAiMzZ2RX2nxhN7mWr4PqYqOoCBgYGhju9fv/FtLUYXl29hlWDSvEmFD0s6ArW7X3CkKGtxbBu7xOiXIBhQJCzDAqNDsq2ncNvwKgLSHcBSpxWBVkSlRLb1h2nXkoceAAA07QupPdVrsAAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "enameled_copper",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "ce7c1f56-4270-5dc7-a1d7-ee65df31cb82",
+			"name": "enameled_copper",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"ce7c1f56-4270-5dc7-a1d7-ee65df31cb82"
+	],
+	"textures": [
+		{
+			"uuid": "0caea99e-eaf2-5cce-b040-6c5e8801b36b",
+			"name": "enameled_copper.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABgUlEQVR4nGNgoBAwElKgLKbyH5l/99UdRqIMUIZqvHNvEwPD62tgsWs3XzD4xU1AMYgRl2awRgYGhpVztzDM23CSQVdNhcFUS5gh3E8JbhDIEEZcBihr6zP0lzsyaKlLMDCIakFccGQfmL588xtDdess7AYog2xv0mCYPvsew7l3DAyPFDQZkgLMwXKnr71luHzrDsPdqxdxe0EZZMDtmQwMN3cxvF28m2HVsR9gg0DASIiBoffxL5SAZMRm+9urzxiEtaUYGIy0GRjOXQXzr939ylB3joHh8b+/KAawYARAZCGD8M1dDIcbNjBcgXoDYjszw+N/qLajuEBZTOV/sSwbg474XwZbP1WibIe7QFlM5X9AYDBD7/q1DCet+MCuOByZxXDlJTNY0bl32G1H8UJPhSmYjrpyhyHAKZchM1WVQevqM4aQ1V/BNoOilYGB4T9eL2xaVMCgZeMETnmgxAKKb2xRh9UAmCEgGmQQTDMIbFi/FqtmDAPQDYIBXJqpAgApisvul2VTMQAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}
