@@ -7,7 +7,7 @@
 use mw_items::{Catalog, DataError};
 
 /// 换料的配方：标识（和旧配方相同）、用到的新材料、新配方。
-const SWAPS: [(&str, &[&str], &str); 9] = [
+const SWAPS: [(&str, &[&str], &str); 10] = [
     (
         "vehicle_engine",
         &["plate_steel", "linkage", "gear_brass"],
@@ -56,6 +56,14 @@ const SWAPS: [(&str, &[&str], &str); 9] = [
         r#"{"id": "vehicle_wing", "station": "workbench", "shape": ["AAA", "RRR"],
             "key": {"A": "plate_aluminum", "R": "rod_aluminum"},
             "output": {"item": "vehicle_wing", "count": 6}}"#,
+    ),
+    // 帆布蒙皮同样要铝板打骨架，产量翻倍。
+    (
+        "vehicle_wing_canvas",
+        &["plate_aluminum", "canvas"],
+        r#"{"id": "vehicle_wing_canvas", "station": "workbench", "shape": ["CCC", "AAA"],
+            "key": {"C": "canvas", "A": "plate_aluminum"},
+            "output": {"item": "vehicle_wing", "count": 12}}"#,
     ),
     (
         "vehicle_rotor",
