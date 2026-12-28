@@ -1,6 +1,7 @@
 //! 哪些方块有立体造型，各个朝向怎么摆。
 
 use mw_scene::voxel::models::Models;
+use mw_scene::voxel::rig::Voice;
 use mw_world::{BlockId, BlockRegistry, Body, Registry, Shape};
 use std::collections::HashMap;
 
@@ -19,6 +20,8 @@ pub(super) struct Kind {
     pub cycle: f32,
     /// 料位相对占地的西、下、北角，已按朝向转好。
     pub slot: Option<[f32; 3]>,
+    /// 干活时发哪一类声音。
+    pub voice: Voice,
     /// 机身正上方、正面外侧那两格，取光用。
     pub lit_from: [[i32; 3]; 2],
 }
@@ -69,6 +72,7 @@ pub(super) fn kinds_of(registry: &Registry, models: &Models) -> HashMap<BlockId,
                     high: shape.size[1],
                     cycle: shape.cycle().unwrap_or(0.),
                     slot: shape.slot_at((4 - turn % 4) % 4),
+                    voice: shape.voice(),
                     lit_from: [
                         [0, shape.size[1] as i32, 0],
                         mw_world::body::turned([0, 0, -1], turn),

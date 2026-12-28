@@ -14,6 +14,7 @@ mod anomaly;
 mod backend;
 mod blast;
 mod horn;
+mod machines;
 mod mining;
 mod settings;
 mod surroundings;
@@ -41,6 +42,7 @@ pub struct Sfx {
     weather: weather::WeatherSound,
     horn: horn::HornSound,
     turbine: turbine::TurbineSound,
+    machines: machines::MachineSounds,
     blast: blast::BlastSound,
     /// 已经响过的敲钟次数。
     rung: u32,
@@ -144,6 +146,7 @@ impl Sfx {
             weather: weather::WeatherSound::default(),
             horn: horn::HornSound::default(),
             turbine: turbine::TurbineSound::default(),
+            machines: machines::MachineSounds::default(),
             blast: blast::BlastSound::default(),
             rung: 0,
         }

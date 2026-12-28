@@ -18,6 +18,7 @@ mod spatial;
 mod stepper;
 pub mod synth;
 mod synth_dsp;
+mod synth_machine;
 mod synth_surface;
 mod synth_turbine;
 mod synth_ui;
@@ -26,7 +27,7 @@ mod vary;
 mod wav;
 
 pub use backend::{Backend, Category, Play, Recorder};
-pub use cue::{surface_of, Cue, Sound, Surface};
+pub use cue::{surface_of, Cue, MachineNoise, Sound, Surface};
 pub use mixer::Mixer;
 pub use registry::{attenuation, is_valid_sound_id, Channel, SoundDef, SoundRegistry};
 pub use space::{Space, Surroundings};

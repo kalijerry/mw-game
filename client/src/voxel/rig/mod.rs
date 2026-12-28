@@ -12,6 +12,8 @@ pub mod motion;
 mod occlude;
 mod solid;
 pub mod stage;
+mod voice;
+pub use voice::Voice;
 
 use crate::voxel::mesh::MeshPart;
 use glam::{DVec3, Mat4, Quat, Vec3};
@@ -106,6 +108,9 @@ pub struct Rig {
     /// 料位：手上在做的料露在哪，造型坐标里的一个点。没有就不露。
     #[serde(default)]
     pub slot: Option<[f32; 3]>,
+    /// 干活时发哪一类声音；不写按怎么动推，见 [`Rig::voice`]。
+    #[serde(default)]
+    pub voice: Option<Voice>,
 }
 
 /// 摆在世界里的一台。

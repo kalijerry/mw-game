@@ -30,6 +30,7 @@ mod spectacles;
 mod tether;
 #[cfg(feature = "factory")]
 mod told;
+mod voices;
 mod wires;
 
 pub(crate) use kinds::hide_blocks;

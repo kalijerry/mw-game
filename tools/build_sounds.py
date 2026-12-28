@@ -1,4 +1,4 @@
-"""生成默认资源包的程序化可爱风格音效（51 类、141 个变体）。
+"""生成默认资源包的程序化可爱风格音效（55 类、145 个变体）。
 
 零外部录音依赖，仅需 Python 标准库与 numpy；相同输入跨平台输出完全一致。
 爆炸声例外：由 build_blast_sounds.py 从录音剪出，这里不删它的文件，只在 sounds.txt 里登记。
@@ -62,6 +62,41 @@ def _turbine():
     return tiled * env
 
 
+# 与 client/audio/src/synth_machine.rs 对齐：总长 1.2s，每 1.0s 叠接一段，首尾各淡 0.2s。
+MACHINE_STEP_S = 1.0
+MACHINE_EDGE_S = 0.2
+MACHINE_DB = {"press": -17.0, "turn": -20.0, "shake": -20.0, "hum": -22.0}
+
+
+def _machine(kind):
+    """机器干活的一段短声：press 一下重击，turn 带齿的转动，shake 一阵阵哗啦，hum 低嗡。"""
+    step = samples_of(MACHINE_STEP_S)
+    n = samples_of(MACHINE_STEP_S + MACHINE_EDGE_S)
+    at = np.arange(step, dtype=np.float64) / RATE
+    rng = rng_for(f"machine.{kind}:0")
+
+    def tone(freq):
+        return np.sin(2.0 * np.pi * freq * at)
+
+    if kind == "press":
+        since = np.maximum(at - 0.4, 0.0)
+        ring = np.where(at >= 0.4, np.exp(-since * 14.0), 0.0)
+        body = ring * (tone(70) * 0.8 + tone(410) * 0.15 + _periodic_airflow(step, rng, 150, 2400) * 0.3)
+        body += tone(60) * 0.04
+    elif kind == "turn":
+        air = _periodic_airflow(step, rng, 200, 1400)
+        body = (tone(110) * 0.5 + tone(220) * 0.2 + air * 0.25) * (0.8 + 0.2 * tone(8))
+    elif kind == "shake":
+        body = _periodic_airflow(step, rng, 300, 2600) * (0.5 + 0.5 * tone(6)) ** 3
+    else:
+        body = tone(80) * 0.5 + tone(160) * 0.22 + _periodic_airflow(step, rng) * 0.12
+    tiled = level(warm_shape(body, drive=1.12), MACHINE_DB[kind])[np.arange(n) % step]
+    t = np.arange(n, dtype=np.float64) / RATE
+    env = np.minimum(t / MACHINE_EDGE_S, 1.0)
+    env = env * np.minimum((MACHINE_STEP_S + MACHINE_EDGE_S - t) / MACHINE_EDGE_S, 1.0)
+    return tiled * env
+
+
 def all_sounds():
     """返回全部定完响度的音效字典：{音效键: [采样数组...]}。"""
     raw = {}
@@ -70,6 +105,7 @@ def all_sounds():
     out = {key: [level(clip, db) for clip in clips] for key, (clips, db) in raw.items()}
     # 汽轮机已在周期体上定响度，避免二次压限破坏首尾线性叠接关系。
     out["turbine"] = [_turbine()]
+    out.update({f"machine.{k}": [_machine(k)] for k in MACHINE_DB})
     return out
 
 

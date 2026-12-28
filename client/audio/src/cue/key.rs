@@ -29,6 +29,7 @@ impl Sound {
             Self::Horn => "horn".into(),
             Self::Bell => "bell".into(),
             Self::Turbine => "turbine".into(),
+            Self::Machine(noise) => format!("machine.{}", noise.key()),
             Self::Blast => "blast.near".into(),
             Self::BlastFar => "blast.far".into(),
         }
@@ -51,6 +52,7 @@ impl Sound {
             | Self::Horn
             | Self::Bell
             | Self::Turbine
+            | Self::Machine(_)
             | Self::Blast
             | Self::BlastFar => crate::Category::Blocks,
             Self::Hurt | Self::Drown | Self::Death | Self::Eat => crate::Category::Player,

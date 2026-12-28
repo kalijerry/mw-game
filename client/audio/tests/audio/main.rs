@@ -1,6 +1,6 @@
 use mw_audio::{
-    surface_of, synth, Backend, Category, Cue, Mixer, Recorder, Sound, SoundTable, Stepper,
-    Surface, Surroundings,
+    surface_of, synth, Backend, Category, Cue, MachineNoise, Mixer, Recorder, Sound, SoundTable,
+    Stepper, Surface, Surroundings,
 };
 mod every_sound_has_recorded_files_in_the_default_pack_ops;
 
@@ -115,6 +115,10 @@ fn placeholder_sounds_are_deterministic_and_non_silent() {
             "horn",
             "bell",
             "turbine",
+            "machine.press",
+            "machine.turn",
+            "machine.shake",
+            "machine.hum",
         ]
         .map(str::to_string),
     );
