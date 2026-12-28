@@ -1,9 +1,13 @@
 # 服务器部件。
-mlb|mlb_12|server_mainboard|accel_mainboard | plaque leaf
-memory_stick | plaque herb
+mlb|mlb_12 | plate tubegreen
+server_mainboard | card leaf chip
+accel_mainboard | card violet chip
+memory_stick | rod herb
 psu_module | ingot slate
 cold_plate | plate copper
-server_bare|server_reject|retired_server | ingot steel
+server_bare | ingot steel
+server_reject | ingot amber
+retired_server | ingot bronze
 server_node_sched | plate leaf
 server_node_accel | plate violet
 server_node_air|heatsink_fin | plate steel
