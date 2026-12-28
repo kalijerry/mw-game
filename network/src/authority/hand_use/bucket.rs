@@ -55,7 +55,7 @@ pub(in crate::authority) fn plan_use(
             let cell = neighbor(pos, face).context("bad face")?;
             let free = name_at(cell)
                 .and_then(|n| blocks.lookup(n))
-                .is_some_and(|id| can_pour_into(blocks, id));
+                .is_some_and(|id| can_pour_into(blocks, id, source));
             if !free {
                 return Ok(None);
             }
