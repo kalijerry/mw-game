@@ -30,7 +30,7 @@ pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
         let (mut rows, actions) = order(&view.rows);
         let state = match view.state {
             PumpState::Broken => "broken",
-            PumpState::NoPower => "no_power",
+            PumpState::NoPower => "pump_no_power",
             PumpState::Pumping => "pumping",
             PumpState::Opening => "opening",
             PumpState::Open => "open",
