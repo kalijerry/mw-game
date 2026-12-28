@@ -1,44 +1,13 @@
 //! 机器窗口内容的文字：准星信息行与联机窗口共用，状态与原因只在这里翻成中文。
 
+mod paused;
+
 use mw_factory_host::{
     GridHealth, MachineWindow, PowerClass, WindowState, COLD_SHORT, CROWDED_IDLE, NIGHT_IDLE,
     NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SEA_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE,
     PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE,
     UNSTEADY_IDLE,
 };
-
-/// 停摆原因的文字，`reason` 是 [`MachineWindow::reason`] 的编码。
-fn paused_text(reason: u8) -> String {
-    let key = match reason {
-        1 => "play.factory.wait.overvoltage",
-        2 => "play.factory.wait.tier",
-        3 => "play.factory.wait.no_supply",
-        4 => "play.factory.wait.short",
-        5 => "play.factory.wait.port_limit",
-        6 => "play.factory.wait.overload",
-        7 => "play.factory.wait.remote_full",
-        8 => "play.factory.wait.terminal_full",
-        9 => "play.factory.wait.drive_away",
-        _ => "play.factory.wait.none",
-    };
-    crate::i18n::tr(key)
-}
-
-/// 电压不符：`spec` 是“最低:最高:现在接的”档位，写明要几档、接的几档。
-fn voltage_text(reason: u8, spec: &str) -> Option<String> {
-    let mut tiers = spec.split(':').map(|n| n.parse::<u8>().ok());
-    let (min, max, have) = (tiers.next()??, tiers.next()??, tiers.next()??);
-    let (key, need) = match reason {
-        1 => ("play.factory.wait.overvoltage_need", max.to_string()),
-        _ if min == 0 || min >= max => ("play.factory.wait.tier_need", max.to_string()),
-        _ => ("play.factory.wait.tier_need", format!("{min}–{max}")),
-    };
-    let have = have.to_string();
-    Some(crate::i18n::tr_args(
-        key,
-        &[("need", &need), ("have", &have)],
-    ))
-}
 
 /// 闲置原因的文字。`item` 把物品键换成显示名。
 fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
@@ -179,10 +148,7 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         }
         WindowState::Running => crate::i18n::tr("play.factory.running"),
         WindowState::Paused => {
-            let volts = matches!(w.reason, 1 | 2)
-                .then(|| voltage_text(w.reason, &w.reason_item))
-                .flatten();
-            let reason = volts.unwrap_or_else(|| paused_text(w.reason));
+            let reason = paused::text(w.reason, &w.reason_item);
             crate::i18n::tr_args("play.factory.paused", &[("reason", &reason)])
         }
         WindowState::Idle => {
