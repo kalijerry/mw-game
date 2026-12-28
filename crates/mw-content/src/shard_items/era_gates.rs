@@ -26,6 +26,8 @@ const ERA_GATES: &[(&str, &str)] = &[
     ("wafer_stepper_t5", "era_plan_info"),
     ("wafer_stepper_t6", "era_plan_info"),
     ("wafer_stepper_t7", "era_plan_info"),
+    // 七档执行件只在七档组件线上做。
+    ("component_line_controller_t7", "era_plan_beyond"),
 ];
 
 /// 给入口设备的装配配方加上图纸。

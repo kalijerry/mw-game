@@ -1,8 +1,12 @@
 {
  "machines": [
-  {"block": "base:tungsten_reducer_t5", "station": "tungsten_reducer", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [8000], "tanks_out": [4000]}
+  {"block": "base:tungsten_reducer_t5", "station": "tungsten_reducer", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [8000], "tanks_out": [4000]},
+  {"block": "base:star_fuser_t7", "station": "star_fuser_t7", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [8000], "tanks_out": []}
  ],
  "fluid_recipes": [
-  {"key": "reduce_tungsten", "station": "tungsten_reducer", "items": [["tungsten_oxide", 2]], "inputs": [["hydrogen", 1500]], "outputs": [["water", 500]], "item_outputs": [["powder_tungsten", 2]], "time_ms": 8000, "energy": 1280}
+  {"key": "reduce_tungsten", "station": "tungsten_reducer", "items": [["tungsten_oxide", 2]], "inputs": [["hydrogen", 1500]], "outputs": [["water", 500]], "item_outputs": [["powder_tungsten", 2]], "time_ms": 8000, "energy": 1280},
+  {"key": "fuse_casing_t7", "station": "star_fuser_t7", "items": [["casing_t6", 1], ["tungsten_platinum_shell", 1], ["stellar_particle", 4]], "inputs": [["molten_platinum", 400]], "outputs": [], "item_outputs": [["casing_t7", 1]], "time_ms": 15000, "energy": 2400},
+  {"key": "bond_board_t7", "station": "star_fuser_t7", "items": [["control_board_t6", 1], ["ceramic_substrate", 1], ["wire_platinum", 8]], "inputs": [["molten_platinum", 100]], "outputs": [], "item_outputs": [["control_board_t7", 1]], "time_ms": 10000, "energy": 1600},
+  {"key": "plate_drive_t7", "station": "star_fuser_t7", "items": [["drive_t6", 1], ["rotor_ground", 1], ["gear_platinum", 2]], "inputs": [["molten_platinum", 200]], "outputs": [], "item_outputs": [["drive_t7", 1]], "time_ms": 10000, "energy": 1600}
  ]
 }
