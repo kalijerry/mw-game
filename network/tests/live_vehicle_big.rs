@@ -4,6 +4,7 @@
 //! 挖放这一半用一千多格的船：现在的车队还不让改超过上限的载具（放开上限见 #5882）。
 //! 十一万格分段途中有改动的情形在 `mw-fleet` 的 `block_sync` 里核对。
 mod garage;
+#[allow(dead_code)]
 mod support;
 
 use anyhow::{ensure, Context, Result};
@@ -143,7 +144,7 @@ impl Sea {
             .await?
             .with_authority(me.up.auth.clone());
         let server = side.local_addr();
-        let serving = tokio::spawn(async move { side.run().await.map_err(anyhow::Error::from) });
+        let serving = tokio::spawn(async move { side.run().await });
         let line = netsim::Line {
             rtt_ms: 250,
             loss: 0.03,
