@@ -4,4 +4,5 @@
 mod devices;
 mod orders;
 mod patterns;
+mod predict;
 mod rig;
