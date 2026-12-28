@@ -98,8 +98,8 @@ pub struct HallView {
     pub busy: u64,
     /// 满载用电。
     pub demand: u64,
-    /// 累计出废品的设备型号与少出的件数，多的在前。
-    pub losses: Vec<(String, u64)>,
+    /// 累计出废品的设备型号、少出的件数、这种设备是不是靠工艺卡满产；多的在前。
+    pub losses: Vec<(String, u64, bool)>,
 }
 
 /// 厂内一个组件的只读状态，连同它所在的那一组。

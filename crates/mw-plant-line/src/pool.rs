@@ -5,6 +5,7 @@
 use mw_machine::Recipe;
 
 use crate::group::{DeviceKey, Group, GroupId};
+use crate::ledger::Res;
 use crate::line::Line;
 
 impl Line {
@@ -73,6 +74,29 @@ impl Line {
             _ => self.pool(&id.model).map(Group::busy).sum(),
         };
         group.devices() - busy.min(group.devices())
+    }
+
+    /// 闲着的工位组在等的料。共用的设备只要有一份配方在做或能开工就什么都不等；
+    /// 都开不了时只算上一次做的那份（没做过算编号最小的），没打算做的配方不催料。
+    pub fn wanting(&self, id: &GroupId) -> Vec<Res> {
+        if self.groups.get(id).is_none_or(|g| g.setup_ms == 0) {
+            return self.short(id).collect();
+        }
+        let same = self.groups.iter().filter(|(o, _)| o.model == id.model);
+        let ready = |o| self.short(o).next().is_none();
+        if same.into_iter().any(|(o, g)| g.busy() > 0 || ready(o)) {
+            return Vec::new();
+        }
+        let first = self.pool_ids(&id.model).next().map(|o| o.recipe);
+        let pick = self.last.get(&id.model).copied().or(first);
+        match pick == Some(id.recipe) {
+            true => self.short(id).collect(),
+            false => Vec::new(),
+        }
+    }
+
+    fn pool_ids<'a>(&'a self, model: &'a str) -> impl Iterator<Item = &'a GroupId> + 'a {
+        self.groups.keys().filter(move |o| o.model == model)
     }
 
     fn pool<'a>(&'a self, model: &'a str) -> impl Iterator<Item = &'a Group> + 'a {

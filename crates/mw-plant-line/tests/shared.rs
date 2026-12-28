@@ -101,3 +101,23 @@ fn short_batches_are_counted_and_saved() {
     back.restore(&line.save()).unwrap();
     assert_eq!(back.losses().collect::<Vec<_>>(), [("stepper", 1)]);
 }
+
+#[test]
+fn a_shared_station_only_asks_for_what_it_last_ran() {
+    let mut line = line(1);
+    let id = |recipe| GroupId {
+        model: "stepper".to_owned(),
+        recipe,
+    };
+    // 从没做过：只催编号最小那份的料。
+    assert_eq!(line.wanting(&id(1)), [Res::Item(10)]);
+    assert!(line.wanting(&id(2)).is_empty());
+    // 做着第二份时，第一份缺料也不催。
+    line.offer(Res::Item(11), 1);
+    line.advance(TICK_MS, &open());
+    assert!(line.wanting(&id(1)).is_empty());
+    // 停下以后催上一次做的那份。
+    line.advance(2000, &open());
+    assert!(line.wanting(&id(1)).is_empty());
+    assert_eq!(line.wanting(&id(2)), [Res::Item(11)]);
+}

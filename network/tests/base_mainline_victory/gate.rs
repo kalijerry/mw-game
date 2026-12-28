@@ -119,7 +119,7 @@ async fn back_home_with_relic(rig: Rig, start: [Coord; 3]) -> Result<()> {
 }
 
 #[tokio::test]
-async fn warden_stops_where_it_is_when_the_player_leaves() -> Result<()> {
+async fn leaving_clears_the_boss_bar_and_re_entry_starts_from_the_center() -> Result<()> {
     let rig = Rig::create_and_start().await?;
     enter(&rig).await?;
     wait(&rig, 4).await?;
@@ -128,6 +128,7 @@ async fn warden_stops_where_it_is_when_the_player_leaves() -> Result<()> {
     rig.tick(2)?;
     rig.cmd(AuthorityCommand::Respawn).await?;
     rig.join().await?;
+    assert!(!rig.hud().await?.0.boss_active, "回了主世界不再挂血条");
     // 没有玩家在场的几秒钟里场地照常结算。
     for _ in 0..60 {
         rig.tick(4)?;
@@ -136,10 +137,10 @@ async fn warden_stops_where_it_is_when_the_player_leaves() -> Result<()> {
     rig.use_block(gate_beside(&rig).await?, 2).await?;
     rig.join().await?;
     let later = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
-    let moved = (later.pos_mm[2] - walking.pos_mm[2]).abs();
+    let off = [later.pos_mm[0] - 500, later.pos_mm[2] - 500];
     assert!(
-        moved < 4_000,
-        "首领自己走了：{:?} -> {:?}",
+        off.iter().all(|d| d.abs() < 3_000),
+        "再进场时首领应回到中心附近：{:?} -> {:?}",
         walking.pos_mm,
         later.pos_mm
     );
