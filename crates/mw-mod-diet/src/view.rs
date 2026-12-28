@@ -13,7 +13,7 @@ pub struct FoodInfo {
     pub saturation: Option<u32>,
     /// 可选进食时长（毫秒）；缺省由宿主使用默认时长。
     pub eat_ms: Option<u32>,
-    /// 饱腹已满时是否仍允许食用。
+    /// 饱食度和饱和度都满时是否仍允许食用。
     pub always_edible: bool,
     /// 营养类别名，未知类别名被忽略（与现有进食一致）。
     pub groups: Vec<String>,

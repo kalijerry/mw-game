@@ -173,3 +173,16 @@ fn decodes_legacy_v1_hunger_bytes_without_error() {
     let decoded = Hunger::decode(&v1).expect("v1 hunger decodes");
     assert_eq!(decoded, Hunger::with_bar(12));
 }
+
+#[test]
+fn full_bar_still_takes_saturation_until_both_are_full() {
+    let mut h = Hunger::full();
+    assert!(!h.stuffed(), "饱食满、饱和 5.0 时还能吃");
+    h.eat_food(3, 6 * MILLI);
+    assert_eq!((h.bar, h.saturation), (MAX_FOOD, 11 * MILLI));
+    h.eat_food(8, 15 * MILLI);
+    assert_eq!(h.saturation, MAX_SATURATION);
+    assert!(h.stuffed());
+    h.exert(u64::from(EXHAUSTION_STEP));
+    assert!(!h.stuffed(), "掉了一点饱和度就又能吃");
+}

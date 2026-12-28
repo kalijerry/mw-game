@@ -218,8 +218,8 @@
         "en": "Buffers"
       },
       "desc": {
-        "zh": "任务量是所有步骤输入件数之和，超过暂存总量下不了单。",
-        "en": "A job's size is the sum of all step inputs and must fit the buffers."
+        "zh": "暂存块目前没有作用，不放也下得了大单。",
+        "en": "Buffer blocks have no effect yet; large orders work without them."
       },
       "pos": [
         4,
@@ -251,8 +251,8 @@
         "en": "Large buffers"
       },
       "desc": {
-        "zh": "整批订五档机器时换高档暂存块。",
-        "en": "For ordering whole tier five machines in one job."
+        "zh": "高档暂存块同样还没有作用。",
+        "en": "Larger buffers have no effect yet either."
       },
       "pos": [
         5,
@@ -419,8 +419,8 @@
         "en": "Speed cards"
       },
       "desc": {
-        "zh": "导入导出跟不上机器节拍时插。",
-        "en": "For ports that cannot keep up with machines."
+        "zh": "这张卡目前还没有接上作用，插了不会变快。",
+        "en": "This card has no effect yet and speeds nothing up."
       },
       "pos": [
         5,
