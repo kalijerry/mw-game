@@ -55,6 +55,17 @@ impl FreeModel {
         matches!(self, FreeModel::Sun | FreeModel::Wind)
     }
 
+    /// Whether the output is re-read from the blocks around it when they change.
+    pub(crate) fn reads_terrain(self) -> bool {
+        matches!(
+            self,
+            FreeModel::Flow { .. }
+                | FreeModel::Heat { .. }
+                | FreeModel::Tide { .. }
+                | FreeModel::Race
+        )
+    }
+
     /// Set the output of a source whose output never changes (nothing for the others).
     pub(crate) fn seed(self, grid: &mut mw_power::Grid, source: usize, max: u64) {
         if self == FreeModel::Constant {

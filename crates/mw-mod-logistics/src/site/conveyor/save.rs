@@ -56,7 +56,10 @@ impl Conveyor {
             cell.slots = [item(back)?, item(front)?];
             cells.push((BlockPos::new(num(x)?, num(y)?, num(z)?), cell));
         }
-        self.write().cells = cells.into_iter().collect();
+        let mut set = self.write();
+        set.cells = cells.into_iter().collect();
+        set.turned_from = None;
+        drop(set);
         self.dirty = true;
         Ok(())
     }
