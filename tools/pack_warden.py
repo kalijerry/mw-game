@@ -1,5 +1,5 @@
 """Skin tiles of the warden boss: layered ivory armour, indigo body, gold edge,
-crystal blade and a glowing core. `skin` paints the same patterns over other ramps. The client crops each face from the top-left
+crystal blade and a glowing core. `skin` paints the same patterns over other ramps, for this and other creatures. The client crops each face from the top-left
 corner by its real size, so every tile is a pattern that reads from there."""
 from pack_canvas import Canvas
 from pack_palette import ramp

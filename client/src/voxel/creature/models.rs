@@ -1,5 +1,6 @@
 //! 各种类的部件表。单位 1/40 格：脚底在原点，+X 是右侧，正面朝 -Z。
 
+use super::beasts::{CRAWLER, GLIDER};
 use super::pose::Bone::{self, Body, Head, LegBL, LegBR, LegFL, LegFR, Orbit, Tail, WingL, WingR};
 use super::Species;
 
@@ -25,7 +26,7 @@ pub(super) struct Part {
     pub glow: bool,
 }
 
-const fn p(bone: Bone, lo: [f32; 3], hi: [f32; 3], colour: Colour) -> Part {
+pub(super) const fn p(bone: Bone, lo: [f32; 3], hi: [f32; 3], colour: Colour) -> Part {
     Part {
         bone,
         lo,
@@ -35,7 +36,7 @@ const fn p(bone: Bone, lo: [f32; 3], hi: [f32; 3], colour: Colour) -> Part {
     }
 }
 
-const fn lit(bone: Bone, lo: [f32; 3], hi: [f32; 3]) -> Part {
+pub(super) const fn lit(bone: Bone, lo: [f32; 3], hi: [f32; 3]) -> Part {
     Part {
         bone,
         lo,
@@ -199,49 +200,6 @@ const SHOCKER: &[Part] = &[
     lit(Head, [-8.5, 56., -4.], [-4., 60., 0.5]),
     lit(Head, [4., 56., -4.], [8.5, 60., 0.5]),
     p(Tail, [-3., 16., 10.], [3., 22., 17.], Trim),
-];
-
-const CRAWLER: &[Part] = &[
-    p(Body, [-14., 7., -14.], [14., 15., 14.], Under),
-    p(Body, [-17., 12., -17.], [17., 21., 17.], Coat),
-    p(Body, [-13., 21., -13.], [13., 27., 13.], Trim),
-    p(Body, [-8., 27., -8.], [8., 31., 8.], Accent),
-    p(Head, [-9., 9., -26.], [9., 23., -12.], Under),
-    p(Head, [-7., 15., -27.], [-4., 19., -26.], Eye),
-    p(LegFL, [-14., 0., -14.], [-7., 12., -6.], Under),
-    p(LegFL, [-13., 0., -15.], [-8., 3., -14.], Dark),
-    p(LegBL, [-14., 0., 6.], [-7., 12., 14.], Under),
-    p(LegBL, [-13., 0., 5.], [-8., 3., 6.], Dark),
-    p(Head, [4., 15., -27.], [7., 19., -26.], Eye),
-    p(LegFR, [7., 0., -14.], [14., 12., -6.], Under),
-    p(LegFR, [8., 0., -15.], [13., 3., -14.], Dark),
-    p(LegBR, [7., 0., 6.], [14., 12., 14.], Under),
-    p(LegBR, [8., 0., 5.], [13., 3., 6.], Dark),
-];
-
-const GLIDER: &[Part] = &[
-    p(Body, [-12., 6., -9.], [12., 36., 10.], Coat),
-    p(Body, [-9., 8., -10.], [9., 33., -9.], Under),
-    p(Head, [-10., 34., -11.], [10., 52., 8.], Coat),
-    p(Head, [-3., 37., -16.], [3., 41., -11.], Accent),
-    p(Head, [-8., 41., -12.], [-4., 46., -11.], Eye),
-    p(LegFL, [-10., 0., -10.], [-2., 7., 3.], Accent),
-    p(Body, [-16., 19., -6.], [-12., 32., 1.], Dark),
-    p(WingL, [-18., 34., 2.], [-9., 38., 7.], Dark),
-    p(WingL, [-18., 15., 3.], [-9., 34., 6.], Trim),
-    p(WingL, [-27., 40., 2.], [-18., 44., 7.], Dark),
-    p(WingL, [-27., 22., 3.], [-18., 40., 6.], Trim),
-    p(WingL, [-36., 46., 2.], [-27., 50., 7.], Dark),
-    p(WingL, [-36., 29., 3.], [-27., 46., 6.], Trim),
-    p(Head, [4., 41., -12.], [8., 46., -11.], Eye),
-    p(LegFR, [2., 0., -10.], [10., 7., 3.], Accent),
-    p(Body, [12., 19., -6.], [16., 32., 1.], Dark),
-    p(WingR, [9., 34., 2.], [18., 38., 7.], Dark),
-    p(WingR, [9., 15., 3.], [18., 34., 6.], Trim),
-    p(WingR, [18., 40., 2.], [27., 44., 7.], Dark),
-    p(WingR, [18., 22., 3.], [27., 40., 6.], Trim),
-    p(WingR, [27., 46., 2.], [36., 50., 7.], Dark),
-    p(WingR, [27., 29., 3.], [36., 46., 6.], Trim),
 ];
 
 /// 瞬移者：细长的影子身形，独眼，身边绕着碎晶。

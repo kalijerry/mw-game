@@ -3,6 +3,7 @@
 //! 只有纯数据和纯函数。玩法层按种类名取 [`Species`]，按 [`Species::tile_names`] 找好
 //! 六张贴图的驻留槽，拼成 [`CreatureSkin`]；画法与玩家形象共用同一种盒子。
 
+mod beasts;
 pub mod herd;
 mod models;
 pub mod pack;
