@@ -1323,6 +1323,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-gunnery"
+version = "0.2.0"
+dependencies = [
+ "mw-armor",
+ "mw-coord",
+ "mw-motion",
+ "mw-physics",
+]
+
+[[package]]
 name = "mw-hamlet"
 version = "0.2.0"
 dependencies = [
