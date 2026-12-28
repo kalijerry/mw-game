@@ -73,6 +73,7 @@ from pack_factory_shell import factory_tiles
 from pack_signal_blocks import signal_tiles
 from pack_small_models import small_tiles
 from pack_steam import steam_tiles
+from pack_workshop import workshop_tiles
 from pack_templates import templates
 from pack_vault import vault_tiles
 from pack_vault_icons import vault_icons
@@ -122,6 +123,7 @@ def block_groups(size):
     """Still block tiles in three groups: drawn on the 16 px grid unless a finer painter exists, machines, and tubes."""
     legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **campfire_tiles(), **casting_tiles(), **chest_tiles(), **building_tiles(), **glass_tiles(), **grove_tiles(), **fitting_tiles(), **voyage_tiles(), **mainline_tiles()}
     legacy.update(charge_tiles())
+    legacy.update(workshop_tiles())
     legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
     legacy.update(specialty_tiles(size))
