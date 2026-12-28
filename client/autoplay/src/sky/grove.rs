@@ -22,6 +22,20 @@ impl Bot {
                 continue;
             }
             self.replant()?;
+            if std::env::var_os("MW_GROVE").is_some() {
+                let logs = self.growing("base:log");
+                eprintln!(
+                    "grove logs {logs:?} saplings {:?} leaves {} saps {} t {:.0}",
+                    self.growing("base:sapling_oak"),
+                    self.growing("base:leaves").len(),
+                    self.free("sapling_oak"),
+                    self.diary.all.total(),
+                );
+                for at in logs.iter().take(2) {
+                    let r = self.reach(*at).and_then(|()| self.break_cell(*at));
+                    eprintln!("grove cut {at:?} {r:?}");
+                }
+            }
             for _ in 0..200 {
                 self.tick(FrameInput::default());
             }

@@ -2,7 +2,6 @@
 
 use crate::bot::{Bot, Stuck};
 use crate::path::mid;
-use mw_player::FrameInput;
 use mw_world::BlockPos;
 
 /// 一次最多等这么多块，再多分几趟。
@@ -28,21 +27,21 @@ impl Bot {
         Ok(())
     }
 
+    /// 客户端只有开着箱子才看得见里面，所以先等够时间再开窗数。
     fn wait_tap(&mut self, chest: BlockPos, want: u32) -> Result<u32, Stuck> {
-        // 两秒一块，多给一分钟。
-        let limit = self.diary.all.secs.values().sum::<f64>() + f64::from(want) * 2.5 + 60.0;
-        loop {
+        let mut pause = f64::from(want) * 2.0;
+        for _ in 0..4 {
+            self.wait(pause as f32);
+            self.open(chest, |o| o.chest.is_some())?;
             let held = self.stored(chest, "cobble");
             if held >= want {
                 return Ok(held);
             }
-            if self.diary.all.secs.values().sum::<f64>() > limit {
-                return Err(format!("刷石机一直不出圆石（箱子里 {held} 块）"));
-            }
-            for _ in 0..20 {
-                self.tick(FrameInput::default());
-            }
+            pause = f64::from(want - held) * 2.0 + 10.0;
         }
+        // 这一套不出货：下回换个地方重摆。
+        self.tap = None;
+        Err("刷石机一直不出圆石".into())
     }
 
     /// 摆箱子和刷石机：人站在后头朝箱子看，刷石机就朝着箱子。
@@ -69,15 +68,21 @@ impl Bot {
                             why = e;
                             continue;
                         }
-                        match self
+                        let placed = self
                             .place_at("chest", chest)
-                            .and_then(|()| self.place_at("cobble_maker", maker))
-                        {
+                            .and_then(|()| self.place_at("cobble_maker", maker));
+                        match placed {
                             Ok(()) => {
                                 self.tap = Some(chest);
                                 return Ok(chest);
                             }
-                            Err(e) => return Err(e),
+                            Err(e) if self.have("chest") > 0 => why = e,
+                            // 箱子已经摆下了：收回来再换地方。
+                            Err(e) => {
+                                why = e;
+                                self.break_cell(chest)?;
+                                self.pick_up("chest", 0);
+                            }
                         }
                     }
                 }
