@@ -20,10 +20,16 @@ impl VaultScreen {
         self.rect.y + 58.0 + self.lines as f32 * PITCH - 2.0 + 8.0
     }
 
+    /// 合成区连同成品格在窗口里居中。
+    fn craft_x(&self) -> f32 {
+        let width = 3.0 * PITCH + 70.0 + CELL + 6.0;
+        (self.rect.x + (self.rect.w - width) / 2.0).floor()
+    }
+
     /// 合成格第 `i` 格（行优先）。
     pub fn craft_cell_rect(&self, i: usize) -> Rect {
         Rect::new(
-            self.rect.x + PAD + 16.0 + (i % 3) as f32 * PITCH,
+            self.craft_x() + (i % 3) as f32 * PITCH,
             self.area_y() + (i / 3) as f32 * PITCH,
             CELL,
             CELL,
@@ -33,7 +39,7 @@ impl VaultScreen {
     /// 成品格。
     pub fn result_rect(&self) -> Rect {
         Rect::new(
-            self.rect.x + PAD + 16.0 + 3.0 * PITCH + 70.0,
+            self.craft_x() + 3.0 * PITCH + 70.0,
             self.area_y() + PITCH,
             CELL + 6.0,
             CELL + 6.0,
