@@ -139,6 +139,18 @@ impl VaultNet {
         self.ports.filters.get(&pos).copied()
     }
 
+    /// 把导出口的指定整个换掉。
+    pub(crate) fn set_export(&mut self, pos: BlockPos, item: Option<ItemId>, fluid: Option<u32>) {
+        match item {
+            Some(item) => self.ports.filters.insert(pos, item),
+            None => self.ports.filters.remove(&pos),
+        };
+        match fluid {
+            Some(fluid) => self.ports.fluids.insert(pos, fluid),
+            None => self.ports.fluids.remove(&pos),
+        };
+    }
+
     /// 右键 `pos`。`name` 是该格方块名，`held` 是手上的物品种类。
     pub fn use_port(&mut self, pos: BlockPos, name: &str, held: Option<ItemId>) -> PortUse {
         match name {

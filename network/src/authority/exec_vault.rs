@@ -129,6 +129,10 @@ fn run(
     let order = host.vault_next_order();
     if disks.is_some_and(|op| !host.vault_apply(*pos, &op)) {
         st.void_logged(logged, player, op, now);
+        if matches!(action, VaultOp::Gear(GearOp::MemoryPaste { .. })) {
+            let line = "记忆卡贴不上：巨库里还有别的东西".to_owned();
+            let _ = st.online.chat.tell(player, line);
+        }
         if matches!(action, VaultOp::Gear(GearOp::BulkLock { .. })) {
             let _ = st
                 .online
@@ -160,6 +164,11 @@ fn run(
             .into(),
         )?;
     }
+    if let VaultOp::Gear(gear) = action {
+        if let Some(line) = memory_line(gear) {
+            st.online.chat.tell(player, line)?;
+        }
+    }
     if let VaultOp::Gear(GearOp::BulkLock { item }) = action {
         let line = match item.as_deref() {
             Some(key) => {
@@ -172,6 +181,18 @@ fn run(
         st.online.chat.tell(player, line)?;
     }
     Ok(receipt)
+}
+
+/// 记忆卡做完后告诉本人的话。
+fn memory_line(gear: &GearOp) -> Option<String> {
+    match gear {
+        GearOp::MemoryCopy { .. } => Some("记忆卡：已抄下这里的设置".into()),
+        GearOp::MemoryPaste { card, .. } => {
+            let name = mw_vault_host::Setup::of(card)?.name();
+            Some(format!("记忆卡：已把设置贴到{name}"))
+        }
+        _ => None,
+    }
 }
 
 /// 断面是改动世界里的线缆：要拿着库网扳手，并且这里许他改。

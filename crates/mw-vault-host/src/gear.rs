@@ -108,6 +108,20 @@ pub enum GearOp {
     },
     /// 取出接口里全部加速卡。
     PortCardsTake,
+    /// 把这一格的设置抄到背包第 `slot` 格的记忆卡上。
+    MemoryCopy {
+        /// 记忆卡所在的背包格。
+        slot: u16,
+        /// 卡的内容，服务端填写。
+        card: Carried,
+    },
+    /// 把背包第 `slot` 格记忆卡上的设置贴到这一格。
+    MemoryPaste {
+        /// 记忆卡所在的背包格。
+        slot: u16,
+        /// 卡的内容，服务端填写。
+        card: Carried,
+    },
 }
 
 /// 一次操作里背包的变化。
@@ -117,6 +131,8 @@ pub struct BagMove {
     pub take: Option<(u16, Carried)>,
     /// 收到些什么，每项一件。
     pub give: Vec<Carried>,
+    /// 原地改写第几格物品的附加数据：旧内容和新内容。
+    pub rewrite: Option<(u16, Carried, Carried)>,
 }
 
 /// 核对时要看的环境。
@@ -178,6 +194,10 @@ impl VaultNet {
             GearOp::PortFluid => self.is_port(pos),
             GearOp::PortItem { .. } => self.is_port(pos) || self.is_signal(pos),
             GearOp::PortCardAdd { .. } | GearOp::PortCardsTake => self.is_port(pos),
+            // 能不能抄贴由设置本身认。
+            GearOp::MemoryCopy { .. } | GearOp::MemoryPaste { .. } => {
+                self.is_port(pos) || self.is_signal(pos) || self.is_item_bulk(pos)
+            }
             // 放卡取卡也能直接对着装配台或供料口做，没接网也行。
             GearOp::CardInsert { provider, .. } | GearOp::CardEject { provider, .. }
                 if at(*provider) == pos && self.is_provider(pos) =>

@@ -76,6 +76,17 @@ impl OnlineTerminal {
         self.show_cards(pos);
     }
 
+    /// 记忆卡在背包第 `slot` 格：`copy` 时抄下这一格的设置，否则贴上去。
+    pub(super) fn memory(&mut self, pos: BlockPos, slot: u16, copy: bool) {
+        // 卡的内容由服务端按背包格填写。
+        let card = Default::default();
+        let op = VaultOp::Gear(match copy {
+            true => mw_net::GearOp::MemoryCopy { slot, card },
+            false => mw_net::GearOp::MemoryPaste { slot, card },
+        });
+        self.ops.push(([pos.x, pos.y, pos.z], op));
+    }
+
     /// 查一次接口里的加速卡。
     pub(super) fn show_cards(&mut self, pos: BlockPos) {
         self.port = Some(pos);

@@ -197,6 +197,7 @@ mod tests {
             "base:boat",
             "base:cart",
             "base:shot_arrow",
+            "base:shot_ball",
             "base:crew_truck",
         ] {
             assert_eq!(kind_of(name), MapMark::Other, "{name}");
