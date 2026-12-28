@@ -33,8 +33,8 @@ fn load(hall: &mut Hall, at: BlockPos, power: u64) {
 }
 
 /// 发电机给一台压机供电，锅炉贴着发电机；可选在锅炉另一侧贴进口站。
-/// 返回锅炉此刻能发的电和进口站里的蒸汽毫升数。
-fn run(inlet: bool) -> (u64, u32) {
+/// 返回锅炉此刻能发的电、进口站里的蒸汽毫升数和锅炉上一秒送出的量。
+fn run(inlet: bool) -> (u64, u32, u64) {
     let mut hall = Hall::open(None);
     let generator = BlockPos::new(2, 8, 8);
     let press = BlockPos::new(0, 8, 8);
@@ -55,14 +55,16 @@ fn run(inlet: bool) -> (u64, u32) {
         .state
         .industry
         .with_machine(hall.at(INLET), |m| m.tanks_in[0].read().unwrap().amount());
-    (boiler.unwrap().available, steam.unwrap_or(0))
+    let sent = hall.state.industry.steam_sent(hall.at(BOILER));
+    (boiler.unwrap().available, steam.unwrap_or(0), sent)
 }
 
 #[test]
 fn extraction_fills_the_inlet_and_costs_power() {
-    let (full, none) = run(false);
-    assert_eq!(none, 0);
-    let (less, steam) = run(true);
+    let (full, none, silent) = run(false);
+    assert_eq!((none, silent), (0, 0));
+    let (less, steam, sent) = run(true);
+    assert!(sent > 0, "锅炉读数要说得出它在抽汽");
     assert!(steam > 0, "进口站该收到蒸汽");
     assert!(full > 0 && less < full, "抽汽要少发电：{full} {less}");
 }

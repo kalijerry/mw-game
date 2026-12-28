@@ -281,6 +281,9 @@ impl PlantSite {
             before: hall.trial.before,
             after: hall.trial.before.and(hall.trial.usual),
             bottleneck: hall.gauge.found().cloned(),
+            unready: (hall.formed.is_some() && !matches!(stall, Some(Stall::Module(_))))
+                .then(|| hall.rigs.lacking().into_iter().next())
+                .flatten(),
             // 轮着做几份配方的设备在几个组里，按台数。
             devices: hall.placed.len() as u64,
             busy: groups().map(|g| g.busy()).sum(),

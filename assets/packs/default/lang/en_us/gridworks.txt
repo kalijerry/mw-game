@@ -22,3 +22,4 @@ play.switch.sync_wait = Both sides have sets running; in phase in about {seconds
 play.switch.sync_far = Frequencies too far apart: shed load or add power on the short side
 play.factory.switch.unsynced = Out of phase, the switch will not close (watch the countdown on it)
 play.factory.switch.slipping = Frequencies too far apart, the switch will not close: shed load or add power on the short side
+play.factory.steam_extracting = Extracting: sending {ml} mL of steam per second into the park inlet

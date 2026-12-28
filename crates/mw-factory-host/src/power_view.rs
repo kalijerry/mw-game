@@ -11,6 +11,11 @@ impl Industry {
         f.power.generator_view(f.plant.grid(), f.plant.flows(), pos)
     }
 
+    /// `pos` 处的余热锅炉上一秒抽走的蒸汽毫升数；没在抽汽为零。
+    pub fn steam_sent(&self, pos: BlockPos) -> u64 {
+        self.shop.factory.steam_sent(pos)
+    }
+
     /// 终端位置上的储能柜状态；不是储能柜返回 `None`。
     pub fn storage_status(&self, pos: BlockPos) -> Option<StorageView> {
         let f = &self.shop.factory;

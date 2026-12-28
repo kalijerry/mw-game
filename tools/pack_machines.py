@@ -3,6 +3,7 @@ with exact bevels, a dark recessed window carrying one crisp glowing symbol,
 vent slits and status lights. Every drawer takes a tile size and draws in design
 units, so the same art renders at 16, 32, 64 and beyond. The glow color is the
 role: amber power, cyan processing, violet storage."""
+from pack_canvas import Canvas
 from pack_palette import RAMPS
 from pack_surface import BODY, EDGE, LIGHT, SHADE, casing, status, window  # noqa: F401 re-exported
 
@@ -187,9 +188,17 @@ def side_port(size, trim):
 
 
 def plate(size):
-    c = casing(size, "top")
-    c.line((3, 3), (13, 13), 1, PEARL[1])
-    c.line((4, 3), (13, 12), 1, LIGHT)
+    """A clean steel plate: lit top and left, dark bottom and right, a bolt in each corner."""
+    steel = [(68, 75, 84, 255), (95, 104, 113, 255), (133, 142, 148, 255), (163, 170, 173, 255), (198, 203, 202, 255)]
+    c = Canvas(size)
+    c.rect(0, 0, 16, 16, steel[2])
+    c.rect(0, 0, 16, 1, steel[3])
+    c.rect(0, 0, 1, 16, steel[3])
+    c.rect(0, 15, 16, 16, steel[1])
+    c.rect(15, 0, 16, 16, steel[1])
+    for x, y in ((2, 2), (12, 2), (2, 12), (12, 12)):
+        c.rect(x, y, x + 2, y + 1, steel[4])
+        c.rect(x, y + 1, x + 2, y + 2, steel[0])
     return c
 
 

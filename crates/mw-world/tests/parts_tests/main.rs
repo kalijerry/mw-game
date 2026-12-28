@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use mw_world::*;
 mod rotated_y_also_turns_arms_ops;
+mod straight_group;
 
 /// 测试里的坐标按 1/16 写，这里放大成 1/32。
 fn h(a: [u8; 3]) -> [u8; 3] {

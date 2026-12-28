@@ -168,6 +168,15 @@ impl FactoryState {
         let oil = oil.filter(|_| state == WindowState::Running);
         let reason = oil.as_ref().map_or(reason, |_| crate::OIL_SHORT);
         let reason_item = oil.or(reason_item);
+        let steam = ind.steam_sent(pos);
+        let (state, reason, reason_item) = match steam {
+            0 => (state, reason, reason_item),
+            ml => (
+                WindowState::Running,
+                crate::STEAM_EXTRACTING,
+                Some(ml.to_string()),
+            ),
+        };
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         Some(MachineWindow {
             rev,

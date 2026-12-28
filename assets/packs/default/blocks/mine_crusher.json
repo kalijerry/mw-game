@@ -1,7 +1,7 @@
 {
   "base:mine_crusher": {
     "faces": {
-      "all": "iron_block"
+      "all": "rig_cast"
     },
     "feature": "factory",
     "model": "faces",
@@ -9,7 +9,7 @@
       "boxes": [
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             0,
@@ -24,7 +24,7 @@
         },
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             0,
@@ -39,7 +39,7 @@
         },
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             14,
@@ -54,7 +54,7 @@
         },
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             14,
@@ -69,7 +69,7 @@
         },
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             0,
@@ -114,7 +114,7 @@
         },
         {
           "faces": {
-            "all": "coal_block"
+            "all": "rig_graphite"
           },
           "from": [
             3,
@@ -129,7 +129,7 @@
         },
         {
           "faces": {
-            "all": "coal_block"
+            "all": "rig_graphite"
           },
           "from": [
             9,
@@ -144,7 +144,7 @@
         },
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             2,

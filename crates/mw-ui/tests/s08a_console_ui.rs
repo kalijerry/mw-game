@@ -185,6 +185,8 @@ fn machine_recipe_picker_supports_fuzzy_search_filter() {
                 tip: "铁矿 → 铁锭".into(),
                 inputs: vec![],
                 outputs: vec![],
+                fluid_inputs: vec![],
+                fluid_outputs: vec![],
             },
             RecipeOption {
                 id: 2,
@@ -192,6 +194,8 @@ fn machine_recipe_picker_supports_fuzzy_search_filter() {
                 tip: "铜锭 → 铜齿轮".into(),
                 inputs: vec![],
                 outputs: vec![],
+                fluid_inputs: vec![],
+                fluid_outputs: vec![],
             },
         ],
         current: None,

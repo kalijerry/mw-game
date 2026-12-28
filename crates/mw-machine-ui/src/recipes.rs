@@ -54,6 +54,8 @@ pub fn recipe_pick(
                 ),
                 inputs,
                 outputs,
+                fluid_inputs: fluid_in,
+                fluid_outputs: fluid_out,
             }
         })
         .collect();
