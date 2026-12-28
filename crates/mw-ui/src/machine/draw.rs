@@ -14,7 +14,7 @@ use crate::slots::{Region, Target};
 use crate::theme::PAD;
 use crate::tokens::{FONT_CAPTION, FONT_MICRO};
 use crate::ui_audio::UiSound;
-use crate::widgets::{draw_focus_ring, tooltip, ButtonVariant};
+use crate::widgets::{draw_focus_ring, grid_width, tooltip, ButtonVariant};
 use crate::Data;
 
 impl MachineScreen {
@@ -138,7 +138,7 @@ impl MachineScreen {
                 text,
                 FONT_CAPTION,
                 FontStyle::MonoNumeric,
-                Some((self.rect.w - 2.0 * PAD).max(40.0)),
+                Some(grid_width(9)),
                 tokens.text_secondary,
                 Align::Left,
             );

@@ -8,14 +8,14 @@ use crate::action::UiAction;
 use crate::anim::AlertPulse;
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
-use crate::inventory_layout::{machine_height, main_rows};
+use crate::inventory_layout::main_rows;
 use crate::machine_ctx::Ctx;
 use crate::machine_recipe;
 use crate::machine_status::BAR_SPACE;
 use crate::slots::{Region, SlotEvent, SlotPanel, Target};
 use crate::theme::*;
 use crate::ui_audio::UiSound;
-use crate::widgets::{grid_rects, grid_width};
+use crate::widgets::grid_rects;
 use crate::Data;
 
 pub use crate::machine_spec::{GaugeKind, GaugeSpec, MachineSpec, SlotRole, SlotSpec};
@@ -25,8 +25,10 @@ mod deposit;
 mod draw;
 mod gauges;
 mod model;
+mod place;
 use deposit::Deposit;
 pub use model::{MachineModel, ROW_HEIGHT};
+use place::Placement;
 
 pub struct MachineScreen {
     pub panel: SlotPanel,
@@ -67,7 +69,6 @@ impl MachineScreen {
         let spec = machine.spec();
         let step = SLOT_SIZE + SLOT_GAP;
         let main_rows = main_rows(capacity);
-        let w = grid_width(9) + 2.0 * PAD;
         let top = if machine.status().is_some() {
             BAR_SPACE
         } else {
@@ -78,14 +79,8 @@ impl MachineScreen {
         } else {
             0.0
         };
-        let h = machine_height(spec.height + top + below, capacity);
-        let rect = Rect::new(
-            ((size.0 - w) / 2.0).floor(),
-            ((size.1 - h) / 2.0).floor(),
-            w,
-            h,
-        );
-        let origin = (rect.x + PAD, rect.y + 28.0 + top);
+        let Placement { rect, origin, bag } =
+            place::place(size, top, spec.height + below, capacity);
         let mut slots: Vec<(Rect, Target)> = spec
             .slots
             .iter()
@@ -101,8 +96,7 @@ impl MachineScreen {
                 )
             })
             .collect();
-        let main_y = origin.1 + spec.height + below + 14.0;
-        for (i, r) in grid_rects(origin.0, main_y, 9, main_rows)
+        for (i, r) in grid_rects(bag.0, bag.1, 9, main_rows)
             .into_iter()
             .enumerate()
         {
@@ -116,7 +110,7 @@ impl MachineScreen {
                 ));
             }
         }
-        for (i, r) in grid_rects(origin.0, main_y + main_rows as f32 * step + 8.0, 9, 1)
+        for (i, r) in grid_rects(bag.0, bag.1 + main_rows as f32 * step + 8.0, 9, 1)
             .into_iter()
             .enumerate()
         {

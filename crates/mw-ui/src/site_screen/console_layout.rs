@@ -6,6 +6,7 @@ use crate::theme::PAD;
 
 pub(super) const WIDTH: f32 = 376.0;
 const GAP: f32 = 4.0;
+const NOTE_GAP: f32 = 12.0;
 const CAPTION_H: f32 = 16.0;
 const OPTION_H: f32 = 26.0;
 pub(super) const METER_H: f32 = 18.0;
@@ -37,8 +38,16 @@ pub(super) struct Placed {
     pub height: f32,
 }
 
-/// 以 `(x, y)` 为窗口左上角摆版。
-pub(super) fn place(v: &ConsoleView, tab: usize, x: f32, y: f32, width: f32) -> Placed {
+/// 以 `(x, y)` 为窗口左上角摆版；一列提示行放不进 `room` 这么高时改排两列。
+pub(super) fn place(v: &ConsoleView, tab: usize, x: f32, y: f32, width: f32, room: f32) -> Placed {
+    let one = arrange(v, tab, x, y, width, 1);
+    if one.height <= room || one.notes.len() < 2 {
+        return one;
+    }
+    arrange(v, tab, x, y, width, 2)
+}
+
+fn arrange(v: &ConsoleView, tab: usize, x: f32, y: f32, width: f32, note_columns: usize) -> Placed {
     let mut p = Placed::default();
     let left = x + PAD;
     let full = width - 2.0 * PAD;
@@ -53,10 +62,13 @@ pub(super) fn place(v: &ConsoleView, tab: usize, x: f32, y: f32, width: f32) -> 
         at += 28.0;
     }
     if tab == 0 {
-        for _ in &v.notes {
-            p.notes.push(Rect::new(left, at, full, ROW_H));
-            at += ROW_H;
+        let w = (full - NOTE_GAP * (note_columns - 1) as f32) / note_columns as f32;
+        for i in 0..v.notes.len() {
+            let x = left + (i % note_columns) as f32 * (w + NOTE_GAP);
+            let y = at + (i / note_columns) as f32 * ROW_H;
+            p.notes.push(Rect::new(x, y, w, ROW_H));
         }
+        at += v.notes.len().div_ceil(note_columns) as f32 * ROW_H;
         if v.progress.is_some() {
             p.progress = Some(Rect::new(left, at, full, 10.0));
             at += 16.0;
@@ -126,4 +138,22 @@ pub(super) fn place(v: &ConsoleView, tab: usize, x: f32, y: f32, width: f32) -> 
     p.close = Rect::new(left, at, full, OPTION_H);
     p.height = at + OPTION_H + PAD - y;
     p
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn long_notes_fold_into_two_columns_only_when_one_does_not_fit() {
+        let v = ConsoleView {
+            notes: vec![("a".into(), "b".into()); 9],
+            ..ConsoleView::default()
+        };
+        let tall = place(&v, 0, 0.0, 0.0, WIDTH, 800.0);
+        assert_eq!(tall.notes[1].x, tall.notes[0].x);
+        let short = place(&v, 0, 0.0, 0.0, WIDTH, tall.height - 1.0);
+        assert_eq!(short.notes[1].y, short.notes[0].y);
+        assert!(short.height < tall.height);
+    }
 }
