@@ -3,6 +3,10 @@ use super::{supply::PIPED, Rules};
 use mw_culture::{LabIo, VatIo};
 use mw_genome::Space;
 use std::collections::BTreeMap;
+/// 培养罐与实验台各自的满功率。
+pub const VAT_W: u32 = 32;
+pub const LAB_W: u32 = 200;
+
 #[derive(Clone)]
 pub(super) struct Inventory {
     pub vat_w: u32,
@@ -13,8 +17,8 @@ pub(super) struct Inventory {
 impl Inventory {
     pub fn new() -> Self {
         Self {
-            vat_w: 32,
-            lab_w: 200,
+            vat_w: VAT_W,
+            lab_w: LAB_W,
             nutrient: true,
             stock: BTreeMap::new(),
         }

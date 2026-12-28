@@ -25,6 +25,7 @@ mod charm;
 mod codec;
 mod desk;
 mod distill;
+mod distill_links;
 mod dye;
 mod enrich;
 mod furnace;
