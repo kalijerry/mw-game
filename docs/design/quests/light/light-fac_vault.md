@@ -1,6 +1,6 @@
 # 工厂：库网（light:fac_vault）
 
-共 73 个任务。本文件由任务数据生成，不要手改。
+共 75 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -38,8 +38,10 @@
 | light:vlt_auto_stock | 闭环产出 | light:vlt_auto_line | 交付 铁锭 ×256；交付 铜锭 ×128 | vault_resonite_dust ×4 |
 | light:vlt_speed | 加速卡 | light:vlt_cards | 持有 vault_card_speed ×8 | 齿轮 ×4 |
 | light:vlt_cap | 容量卡 | light:vlt_cards | 持有 vault_card_cap ×4 | vault_resonite_dust ×4 |
-| light:vlt_sig_port | 库存信号口（可选） | light:vlt_cards | 持有 vault_port_signal ×1 | vault_resonite ×4 |
+| light:vlt_sig_port | 信号卡和库存信号口（可选） | light:vlt_cards | 持有 vault_card_signal ×1；持有 vault_port_signal ×1 | vault_resonite ×4 |
+| light:vlt_entropy | 充能工具（可选） | light:vlt_stock | 持有 vault_tool_entropy ×1；持有 vault_tool_staff ×1 | 经验 17 |
 | light:vlt_tunnel_fluid | 流体隧道端点（可选） | light:vlt_tunnel、light:vlt_tank | 持有 vault_tunnel_fluid ×2 | 经验 17 |
+| light:vlt_fuzzy | 模糊卡（可选） | light:vlt_cards | 持有 vault_card_fuzzy ×1 | 经验 17 |
 | light:vlt_invert | 反相卡（可选） | light:vlt_cards | 持有 vault_card_invert ×1 | 经验 17 |
 | light:vlt_fluid_in | 流体入库（可选） | light:vlt_tank、light:vlt_cores | 放置 vault_port_in_fluid ×1；放置 water_pump_t1 ×1 | iron_tube ×4 |
 | light:vlt_remote_line | 远端矿点入库 | light:vlt_tunnel、light:vlt_auto_line | 放置 vault_tunnel_item ×1；放置 vault_port_in ×1；放置 crusher ×1 | 齿轮 ×4 |
@@ -63,7 +65,7 @@
 | light:vlt_card_proc | 加工工艺卡 | light:vlt_blank | 持有 vault_rcard_proc ×8 | iron_plate ×4 |
 | light:vlt_shell | 处理机壳 | light:vlt_blank | 持有 vault_proc_shell ×8 | 铁锭 ×4 |
 | light:vlt_range | 增程件（可选） | light:vlt_wireless | 持有 vault_card_range ×1 | 经验 23 |
-| light:vlt_pocket | 便携盘（可选） | light:vlt_wireless | 持有 vault_pocket_disk ×1 | 经验 23 |
+| light:vlt_pocket | 便携盘（可选） | light:vlt_wireless | 持有 vault_pocket_disk 或 vault_pocket_disk_fluid ×1 | 经验 23 |
 | light:vlt_bulk_fluid | 单液巨库控制器（可选） | light:vlt_bulk | 持有 vault_bulk_core_fluid ×1 | 经验 23 |
 | light:vlt_spatial_disk | 4³ 封存盘（可选） | light:vlt_spatial | 持有 vault_disk_region_1 ×1 | 经验 23 |
 | light:vlt_cannon | 压缩炮（可选） | light:vlt_condenser | 持有 vault_tool_cannon ×1 | 铁锭 ×4 |

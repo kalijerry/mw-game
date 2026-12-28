@@ -27,4 +27,3 @@ vault_tool_memory crates/mw-vault-host/src/memory.rs
 vault_tool_painter crates/mw-vault-host/src/tools.rs
 vault_tool_pocket crates/mw-vault-host/src/pocket.rs
 vault_tool_probe crates/mw-vault-host/src/tools.rs
-vault_tool_wrench crates/mw-vault-host/src/tools.rs
