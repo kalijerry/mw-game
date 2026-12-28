@@ -127,8 +127,9 @@ def export(selectors, png=False, folder=None, packs=PACKS):
 def conflicts(found):
     """同一张方块贴图在方块工程文件和这里画得不一样。"""
     out = []
-    for name, image in block_art.painted().items():
-        path = found.get("block/" + name)
+    for key, image in block_art.painted().items():
+        name, _, size = key.partition("@")  # 方块文件里单独画的细尺寸记成 `名@32`
+        path = found.get((f"sizes/{size}/" if size else "") + "block/" + name)
         if path:
             flat = texture_art.read(path)
             resized = image.resize(flat.size, Image.NEAREST)
