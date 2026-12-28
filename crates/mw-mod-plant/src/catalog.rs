@@ -29,6 +29,8 @@ pub struct DeviceSpec {
     /// 这条配方有没有工艺窗口（`mw_process_window`）。有窗口时首个产出按工艺卡定件数，
     /// 耗时和用电随卡的主方向变。
     pub window: bool,
+    /// 换代工位：装进来要先试产。
+    pub trial: bool,
     /// 分级设备没达到满产时，少出的件数换成哪种可回收废料；`None` 表示不返还。
     pub scrap: Option<ItemId>,
     /// 旁边要挨着哪些配套组件才开工；空着表示这一块就是整台。

@@ -13,8 +13,11 @@ use crate::crew::Crew;
 use crate::hall::Hall;
 use crate::haul::{Haul, Trip};
 use crate::site::PlantSite;
+use crate::trial::Trial;
 
-const VERSION: u8 = 7;
+const VERSION: u8 = 8;
+/// 还没记试产与前后对比的旧版本。
+const NO_TRIAL: u8 = 7;
 /// 还没记出料口轮次的旧版本，读得回来，轮次从零算。
 const NO_TURNS: u8 = 5;
 /// 还没有工艺卡的旧版本。
@@ -30,6 +33,7 @@ pub(crate) struct Saved {
     crew: Crew,
     off: BTreeSet<BlockPos>,
     cards: Library,
+    trial: Trial,
 }
 
 mod cards;
@@ -98,6 +102,11 @@ impl Reader<'_> {
                 cards::take(&mut self.0)?
             } else {
                 Library::default()
+            },
+            trial: if version > NO_TRIAL {
+                Trial::take(&mut self.0)?
+            } else {
+                Trial::default()
             },
         })
     }
@@ -196,6 +205,7 @@ fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
         put_pos(out, p);
     }
     cards::put(out, &saved.cards);
+    saved.trial.put(out);
 }
 
 impl Hall {
@@ -212,6 +222,7 @@ impl Hall {
             crew: self.crew,
             off: self.off.clone(),
             cards: self.cards.clone(),
+            trial: self.trial.clone(),
         }
     }
 }
@@ -278,6 +289,7 @@ impl PlantSite {
         hall.crew = saved.crew;
         hall.off = saved.off;
         hall.cards = saved.cards;
+        hall.trial = saved.trial;
         hall.formed = formed;
         hall.stale = hall.formed.is_some();
         hall

@@ -46,6 +46,11 @@ fn icon_of(items: &ItemRegistry, key: &str) -> Option<(ItemId, [u8; 3])> {
     Some((id?, color))
 }
 
+fn metered(page: &SitePage, key: &str) -> bool {
+    (key.starts_with("contract_need:") || key == "contract_crates")
+        && raw(page, key).is_some_and(|v| v.contains('/'))
+}
+
 /// 装取按钮按物品归成格子：取回、取出按钮的件数就是设备里现有的。
 fn cells(actions: &[SiteAction], items: &ItemRegistry, held: &dyn Fn(ItemId) -> u32) -> Vec<Cell> {
     let mut out: Vec<(String, Cell)> = Vec::new();
@@ -217,6 +222,12 @@ pub(super) fn build(
     let noted = |key: &str| {
         key.starts_with("warp_next_")
             || matches!(key, "warp_from" | "endgame_gap" | "endgame_excess")
+            || (key.starts_with("contract_")
+                && !matches!(
+                    key,
+                    "contract_state" | "contract_benches" | "contract_crates"
+                )
+                && !key.starts_with("contract_need:"))
     };
     let mut notes: Vec<_> = page
         .rows
@@ -233,6 +244,8 @@ pub(super) fn build(
         .skip(usize::from(spec.state))
         .filter(|((key, _), _)| {
             !noted(key)
+                // 画成量条的分项和箱数不再重复列出。
+                && !metered(page, key)
                 // `前缀_` 结尾的项按前缀算用过。
                 && !used.iter().any(|u| u == key || (u.ends_with('_') && key.starts_with(*u)))
         })

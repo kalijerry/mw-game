@@ -216,3 +216,27 @@ fn hall_goods_become_cells_and_shortfalls_become_meters() {
     assert_eq!(view.readouts, vec![("用电".into(), "120".into())]);
     assert!(view.notes.is_empty());
 }
+
+/// 合同台的分项画成量条，条款留在主页，没有一行丢掉。
+#[test]
+fn contract_lots_become_meters() {
+    let (items, _) = default_items().unwrap();
+    let words = |v: &str| SiteValue::Text(v.into());
+    let page = SitePage {
+        kind: "contract".into(),
+        rows: vec![
+            ("contract_state".into(), words("running")),
+            ("contract_need:iron_ingot".into(), words("4 / 16 (+2)")),
+            ("contract_pay:iron_ingot".into(), words("8")),
+        ],
+        actions: Vec::new(),
+    };
+    let rows: Vec<String> = ["状态：运行", "铁锭：4 / 16 (+2)", "本期货款 铁锭：8"]
+        .map(str::to_owned)
+        .into();
+    let v = build(&page, &rows, &[], &[], &items, &|_| 0);
+    assert_eq!(v.meters.len(), 1);
+    assert_eq!(v.meters[0].ratio, 0.25);
+    assert_eq!(v.notes.len(), 1);
+    assert!(v.readouts.is_empty());
+}

@@ -49,10 +49,12 @@ fn a_fast_converter_runs_only_beside_the_air_station() {
     let (mut hall, outlets) =
         open("retrofit_converter_fast+retrofit_air_station+plant_control+plant_power");
     hall.run(500);
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!(view.stall, Some(Stall::Trial), "{view:?}");
     pour(&mut hall, IRON, "molten_iron", 600);
     pour(&mut hall, OXYGEN, "oxygen", 300);
-    // 一批 4.8 秒。
-    hall.run(20_000);
+    // 试产两分钟，一批 4.8 秒。
+    hall.run(140_000);
     assert_eq!(poured(&hall, outlets), 600);
 }
 
