@@ -223,7 +223,6 @@ mod tests {
             busy: 3,
             demand: 12,
             losses: Vec::new(),
-            losses: Vec::new(),
         }
     }
 
