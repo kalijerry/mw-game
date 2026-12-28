@@ -139,7 +139,7 @@ fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
     {
         assert_eq!(
             plan.get("husbandry").unwrap().domains,
-            mw_mod_husbandry::MANIFEST.domains
+            mw_play::HUSBANDRY_MANIFEST.domains
         );
     }
 }

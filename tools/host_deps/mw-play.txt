@@ -8,7 +8,6 @@ mw-construct
 mw-content
 mw-core
 mw-crew
-mw-crops
 mw-diet
 mw-factory-host
 mw-fleet
@@ -23,6 +22,7 @@ mw-machine
 mw-motion
 mw-omni
 mw-pack-host
+mw-pack-view
 mw-packs
 mw-passengers
 mw-physics

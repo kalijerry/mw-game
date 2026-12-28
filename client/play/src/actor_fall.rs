@@ -5,12 +5,12 @@ use mw_behavior::Cell;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, Registry, World};
 
 #[cfg(feature = "husbandry")]
-use mw_mod_husbandry::host::walker;
+use mw_pack_view::is_walker;
 
 // 不带畜牧包的构建里没有牲畜，生物照旧落在水面上。
 #[cfg(not(feature = "husbandry"))]
-fn walker(_: &str) -> Option<(i32, i64)> {
-    None
+fn is_walker(_: &str) -> bool {
+    false
 }
 
 /// 生物认路和下落时看到的一格。整机按真实外形，其余方块按整格；没载入返回 `None`。
@@ -37,7 +37,7 @@ impl VoxelGame {
             .active_iter()
             .filter(|r| {
                 let kind = self.dim.actors.kind_name(r.kind);
-                kind.and_then(walker).is_some() && wet(r.pose.pos_mm)
+                kind.is_some_and(is_walker) && wet(r.pose.pos_mm)
             })
             .map(|r| r.id)
             .collect();

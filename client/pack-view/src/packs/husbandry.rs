@@ -45,7 +45,7 @@ impl GameplayPack for HusbandryPack {
     }
 
     fn manifest(&self) -> Option<mw_runtime::PackManifest> {
-        Some(crate::pack_manifest::HUSBANDRY_MANIFEST)
+        Some(mw_mod_husbandry::MANIFEST)
     }
 
     fn register_blocks(&self, registry: &mut Registry) -> Result<(), String> {

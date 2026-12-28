@@ -143,3 +143,30 @@ fn vault_without_factory_reports_dependency_error() {
     let err = resolve_pack_plan(&bad).unwrap_err();
     assert!(err.contains("工厂"), "{err}");
 }
+
+#[test]
+fn builtin_views_follow_features_and_mount_only_once() {
+    let mut packs: Vec<Box<dyn GameplayPack>> = vec![];
+    mw_play::packs::append_builtin_packs(&mut packs, &[]);
+    assert!(packs.is_empty());
+    let enabled = PackConfig::default().enabled_ids();
+    for _ in 0..2 {
+        mw_play::packs::append_builtin_packs(&mut packs, &enabled);
+    }
+    let ids = packs
+        .iter()
+        .map(|p| p.manifest().unwrap().id)
+        .collect::<Vec<_>>();
+    // 注册顺序决定物品和生物编号，不按名称排序。
+    let expected: &[&str] = &[
+        #[cfg(feature = "farm")]
+        "farm",
+        #[cfg(feature = "husbandry")]
+        "husbandry",
+        #[cfg(feature = "combat")]
+        "combat",
+        #[cfg(feature = "combat")]
+        "economy",
+    ];
+    assert_eq!(ids, expected);
+}

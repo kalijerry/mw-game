@@ -207,6 +207,14 @@ impl OpLog {
         0
     }
 
+    /// 此刻在事件 `t_us` 同一时间轴上的读数；没编进记录功能时是 0。
+    pub fn now_us(&self) -> u64 {
+        #[cfg(feature = "record")]
+        return self.inner.now_us();
+        #[cfg(not(feature = "record"))]
+        0
+    }
+
     /// 现在留着的事件，按记录顺序。
     pub fn events(&self) -> Vec<Event> {
         #[cfg(feature = "record")]

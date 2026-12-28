@@ -3475,6 +3475,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-pack-view"
+version = "0.2.0"
+dependencies = [
+ "mw-core",
+ "mw-crops",
+ "mw-items",
+ "mw-mod-combat",
+ "mw-mod-economy",
+ "mw-mod-farm",
+ "mw-mod-husbandry",
+ "mw-packs",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
@@ -3617,7 +3633,6 @@ dependencies = [
  "mw-content",
  "mw-core",
  "mw-crew",
- "mw-crops",
  "mw-diet",
  "mw-factory-host",
  "mw-fleet",
@@ -3636,11 +3651,9 @@ dependencies = [
  "mw-mod-containers",
  "mw-mod-diet",
  "mw-mod-drops",
- "mw-mod-economy",
  "mw-mod-environment",
  "mw-mod-farm",
  "mw-mod-fluidfield",
- "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-magic",
  "mw-mod-player",
@@ -3652,6 +3665,7 @@ dependencies = [
  "mw-omni",
  "mw-pack-host",
  "mw-pack-index",
+ "mw-pack-view",
  "mw-packs",
  "mw-passengers",
  "mw-physics",

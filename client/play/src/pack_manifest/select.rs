@@ -83,7 +83,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
 fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackConfig, String> {
     let mut cfg = PackConfig::sandbox_only();
     #[cfg(feature = "factory")]
-    let mut factory_parts = 0u8;
+    let mut factory_parts = 0usize;
     for entry in required {
         if entry.version != ENGINE_VERSION {
             return Err(format!(
@@ -93,8 +93,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
         }
         match entry.id.as_str() {
             #[cfg(feature = "factory")]
-            "blocks" | "endgame" | "fluidfield" | "logistics" | "machine" | "magic" | "power"
-            | "structure" => {
+            id if mw_pack_host::FACTORY_PACKS.contains(&id) => {
                 cfg.enable_factory = true;
                 factory_parts += 1;
             }
@@ -125,7 +124,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
         }
     }
     #[cfg(feature = "factory")]
-    if cfg.enable_factory && factory_parts != 8 {
+    if cfg.enable_factory && factory_parts != mw_pack_host::FACTORY_PACKS.len() {
         return Err("服务端工厂玩法包清单不完整".into());
     }
     Ok(cfg)
@@ -166,8 +165,7 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
         for (id, _) in saved.iter() {
             match id {
                 #[cfg(feature = "factory")]
-                "blocks" | "endgame" | "fluidfield" | "logistics" | "machine" | "magic"
-                | "power" | "structure" => {
+                id if mw_pack_host::FACTORY_PACKS.contains(&id) => {
                     cfg.enable_factory = true;
                 }
                 #[cfg(feature = "vault")]

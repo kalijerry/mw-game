@@ -22,7 +22,8 @@ pub(crate) fn actor_regs() -> Vec<ActorTypeReg> {
         .collect()
 }
 
-pub(crate) fn display_name(kind: &str) -> Option<String> {
+/// 牲畜或野生动物的本地化名称，无法识别时返回空。
+pub fn display_name(kind: &str) -> Option<String> {
     let key = match kind {
         ANIMAL_DAIRY_KIND => "play.husbandry.dairy",
         ANIMAL_FOWL_KIND => "play.husbandry.fowl",
