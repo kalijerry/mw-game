@@ -113,7 +113,9 @@ fn a_range_card_lets_the_pocket_terminal_reach_further() {
     };
     let walk_off = |rig: &mut Rig, to: [Coord; 3]| {
         let line = format!("/tp {} {} {}", to[0], to[1], to[2]);
-        rig.command(line, |r| (r.game.player().body.pos.z - to[2] as f64).abs() < 1.0);
+        rig.command(line, |r| {
+            (r.game.player().body.pos.z - to[2] as f64).abs() < 1.0
+        });
         rig.beats(10);
     };
     let home = rig.at([0, 0, 0]);
@@ -128,16 +130,24 @@ fn a_range_card_lets_the_pocket_terminal_reach_further() {
     rig.until("接入点那块载入", |r| r.game.block(point).is_some());
     rig.frame(click);
     rig.beats(20);
-    assert!(!matches!(rig.vui.ui.ui.screen, Screen::Vault(_)), "超过 16 格够不着");
+    assert!(
+        !matches!(rig.vui.ui.ui.screen, Screen::Vault(_)),
+        "超过 16 格够不着"
+    );
 
     walk_off(&mut rig, [home.x, home.y, home.z]);
     use_with(&mut rig, "vault_card_range", POINT);
     assert_eq!(rig.count("vault_card_range"), 0);
-    assert!(!matches!(rig.vui.ui.ui.screen, Screen::Vault(_)), "装卡不开终端");
+    assert!(
+        !matches!(rig.vui.ui.ui.screen, Screen::Vault(_)),
+        "装卡不开终端"
+    );
 
     rig.hold("vault_tool_pocket", 0);
     walk_off(&mut rig, [at.x, at.y, at.z]);
     rig.until("接入点那块载入", |r| r.game.block(point).is_some());
     rig.frame(click);
-    rig.until("开终端", |r| matches!(r.vui.ui.ui.screen, Screen::Vault(_)));
+    rig.until("开终端", |r| {
+        matches!(r.vui.ui.ui.screen, Screen::Vault(_))
+    });
 }

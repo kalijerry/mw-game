@@ -154,3 +154,43 @@ fn port_lists_decide_what_moves() {
     assert_eq!(in_chest(b, outbox, "dirt"), 10);
     assert_eq!(in_chest(b, outbox, "stone"), 10);
 }
+
+#[test]
+fn breaking_a_point_or_port_drops_its_cards() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    build(
+        b,
+        [-1, 0, 2],
+        &[
+            ([0, 0, 0], "base:vault_line_light"),
+            ([1, 0, 0], "base:vault_port_in"),
+            ([0, 1, 0], "base:vault_wireless_point"),
+        ],
+    );
+    for (rel, key) in [
+        ([0, 0, 2], "vault_card_cap"),
+        ([-1, 1, 2], "vault_card_range"),
+    ] {
+        b.hold(key, 1).unwrap();
+        let op = GearOp::PortCardAdd {
+            slot: slot_of(b, key),
+            card: Default::default(),
+        };
+        b.vault_op(b.at(rel[0], rel[1], rel[2]), VaultOp::Gear(op))
+            .unwrap();
+        b.until("卡装进去", |b| b.count(key) == 0).unwrap();
+        let [x, y, z] = rel.map(|v| v as f32);
+        b.aim([x + 0.5, y + 0.5, z]);
+        b.dig(rel).unwrap();
+        // 走到掉落处捡起来。
+        let at = b.at(rel[0], 0, rel[2]);
+        let (x, z) = (at.x as f64 + 0.5, at.z as f64 + 0.5);
+        b.command(format!("/tp {x} {} {z}", at.y), |b| {
+            (b.game.player().body.pos.z - z).abs() < 0.5
+        })
+        .unwrap();
+        b.beats_until("卡掉出来捡回", 200, |b| b.count(key) == 1)
+            .unwrap();
+    }
+}

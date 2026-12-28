@@ -35,11 +35,8 @@ survey_map_item
 tool_pick_survey
 upper_turbopump
 vault_breach_charge
-vault_card_cap
 vault_card_craft
 vault_card_fuzzy
-vault_card_invert
-vault_card_range
 vault_card_signal
 vault_card_speed
 vault_paint_ball_lit
