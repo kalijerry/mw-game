@@ -84,8 +84,8 @@ impl VaultNet {
         world: &mut dyn HopperWorld,
         items: &ItemRegistry,
     ) -> bool {
-        let list = self.port_items(pos).to_vec();
-        if list.is_empty() {
+        let wanted = self.wanted(pos, items);
+        if wanted.is_empty() {
             return false;
         }
         let here = [pos.x, pos.y, pos.z];
@@ -109,14 +109,13 @@ impl VaultNet {
                     let same = slots.iter().flatten().filter(|s| s.item == id);
                     same.map(|s| u64::from(s.count)).sum::<u64>()
                 };
-                let mut order = list.clone();
-                order.sort_by_key(|&id| held(id));
-                let sent = order.into_iter().find_map(|item| {
-                    let one = ItemStack::new(item, 1);
+                let mut order = wanted.clone();
+                order.sort_by_key(|&(_, one)| held(one.item));
+                let sent = order.into_iter().find_map(|(key, one)| {
                     // 燃料进熔炉的燃料槽，其余进原料槽。
-                    let into_top = fuel_burn_ms(&items.get(item).key).is_none();
+                    let into_top = fuel_burn_ms(&items.get(one.item).key).is_none();
                     let j = room(&slots, kind, into_top, &one, items)?;
-                    let taken = self.network.take(pos, Medium::Item, item.0, 1, 1);
+                    let taken = self.network.take(pos, Medium::Item, key, 1, 1);
                     matches!(taken, Some(Ok(1))).then_some((j, one))
                 });
                 let Some((j, one)) = sent else {

@@ -197,7 +197,22 @@ fn memory_line(gear: &GearOp) -> Option<String> {
             let name = mw_vault_host::Setup::of(card)?.name();
             Some(format!("记忆卡：已把设置贴到{name}"))
         }
+        GearOp::PortCardAdd { card, .. } if card.item != mw_vault_host::SPEED_CARD => {
+            Some(card_line(&card.item).to_owned())
+        }
         _ => None,
+    }
+}
+
+fn card_line(item: &str) -> &'static str {
+    use mw_vault_host::UpgradeCard as Card;
+    match Card::of(item) {
+        Some(Card::Capacity) => "容量卡已装上：多一个指定格",
+        Some(Card::Invert) => "反相卡已装上：名单里的不收",
+        Some(Card::Fuzzy) => "模糊卡已装上：用过的同种物品也送",
+        Some(Card::Craft) => "制作卡已装上：缺货时自动下单",
+        Some(Card::Signal) => "信号卡已装上：挨着点亮的信号件才工作",
+        _ => "功能卡已装上",
     }
 }
 

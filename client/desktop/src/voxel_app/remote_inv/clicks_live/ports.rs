@@ -88,7 +88,7 @@ fn walk_onto(rig: &mut Rig, rel: [i32; 3]) {
 }
 
 /// 对着接口按住左键，直到它没了。
-fn dig(rig: &mut Rig, rel: [i32; 3]) {
+pub(super) fn dig(rig: &mut Rig, rel: [i32; 3]) {
     let [x, y, z] = rel.map(|v| v as f32);
     let pos = rig.at(rel);
     rig.aim([x + 0.5, y + 0.5, z]);

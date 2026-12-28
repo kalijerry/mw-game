@@ -25,12 +25,13 @@ impl VoxelGame {
         port.is_some() && self.dim.streamer.world().block(pos) == port
     }
 
-    /// 这次右键是不是往 `pos` 装手上的卡：接口收加速、容量、反相卡，接入点收增程件。
+    /// 这次右键是不是往 `pos` 装手上的卡：接口收各种功能卡，接入点收增程件。
     pub fn fits_card(&self, pos: BlockPos, held: Option<ItemStack>) -> bool {
         let kind = held.and_then(|h| UpgradeCard::of(&self.items().get(h.item).key));
         kind.is_some_and(|k| match k {
             UpgradeCard::Range => self.online_point(pos),
             UpgradeCard::Invert => self.online_import_port(pos),
+            UpgradeCard::Fuzzy | UpgradeCard::Craft => self.online_export_port(pos),
             _ => self.online_card_port(pos),
         })
     }

@@ -26,14 +26,28 @@ pub enum UpgradeCard {
     Invert,
     /// 增程件：无线接入点每张扩大覆盖。
     Range,
+    /// 模糊卡：导出口把磨损或附加数据不同的同种物品也算上。
+    Fuzzy,
+    /// 制作卡：导出口缺货时自动下单。
+    Craft,
+    /// 信号卡：接口挨着点亮的信号件才工作。
+    Signal,
 }
 
 /// 一处方块里各种卡的张数，按 [`UpgradeCard::ALL`] 的顺序。
-pub(crate) type Cards = [u8; 4];
+pub(crate) type Cards = [u8; UpgradeCard::ALL.len()];
 
 impl UpgradeCard {
     /// 全部种类。
-    pub const ALL: [Self; 4] = [Self::Speed, Self::Capacity, Self::Invert, Self::Range];
+    pub const ALL: [Self; 7] = [
+        Self::Speed,
+        Self::Capacity,
+        Self::Invert,
+        Self::Range,
+        Self::Fuzzy,
+        Self::Craft,
+        Self::Signal,
+    ];
 
     /// 这种卡的物品登记键。
     pub fn item(self) -> &'static str {
@@ -42,6 +56,9 @@ impl UpgradeCard {
             Self::Capacity => "vault_card_cap",
             Self::Invert => "vault_card_invert",
             Self::Range => "vault_card_range",
+            Self::Fuzzy => "vault_card_fuzzy",
+            Self::Craft => "vault_card_craft",
+            Self::Signal => "vault_card_signal",
         }
     }
 
@@ -53,7 +70,7 @@ impl UpgradeCard {
     /// 一处最多装几张。
     pub fn max(self) -> u8 {
         match self {
-            Self::Invert => 1,
+            Self::Invert | Self::Fuzzy | Self::Craft | Self::Signal => 1,
             _ => PORT_CARD_SLOTS,
         }
     }
@@ -76,7 +93,7 @@ impl Ports {
         }
     }
 
-    /// 版本 4 只有加速卡张数。
+    /// 版本 4 只有加速卡张数，版本 5 是前四种。
     pub(super) fn load_cards(&mut self, r: &mut Reader<'_>, version: u8) -> Result<(), String> {
         for _ in 0..r.u32()? {
             let pos = r.pos()?;
@@ -84,7 +101,8 @@ impl Ports {
             if version == 4 {
                 cards[0] = u8::try_from(r.u32()?).map_err(|_| "库网接口卡数越界")?;
             } else {
-                for n in &mut cards {
+                let kinds = if version == 5 { 4 } else { cards.len() };
+                for n in &mut cards[..kinds] {
                     *n = r.u8()?;
                 }
             }
@@ -137,6 +155,7 @@ impl VaultNet {
         match kind {
             UpgradeCard::Range => block == point,
             UpgradeCard::Invert => block == import && self.is_port(pos),
+            UpgradeCard::Fuzzy | UpgradeCard::Craft => block == export && self.is_port(pos),
             _ => (block == import || block == export) && self.is_port(pos),
         }
     }

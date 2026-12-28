@@ -2,8 +2,14 @@
 
 use super::{PortUse, Ports, UpgradeCard, EXPORT, IMPORT};
 use crate::VaultNet;
-use mw_items::ItemId;
+use mw_factory_host::FactoryState;
+use mw_items::{ItemId, ItemRegistry, ItemStack};
+use mw_vault::media::Medium;
+use mw_vault::terminal::Terminal;
 use mw_world::BlockPos;
+
+/// 制作卡让库里备着的件数（暂定值）。
+const CRAFT_BATCH: u64 = 16;
 
 impl Ports {
     /// 导入口收不收 `item`：名单空着什么都收，否则只收名单里的；装了反相卡反过来。
@@ -16,6 +22,39 @@ impl VaultNet {
     /// `pos` 处接口指定的物品。
     pub fn port_items(&self, pos: BlockPos) -> &[ItemId] {
         self.ports.filters.get(&pos).map_or(&[], Vec::as_slice)
+    }
+
+    /// 导出口这一拍能送的东西：库网里的资源键和取出来是什么。
+    /// 装了模糊卡时，名单里物品的各种磨损和附加数据都算。
+    pub(super) fn wanted(&mut self, pos: BlockPos, items: &ItemRegistry) -> Vec<(u32, ItemStack)> {
+        let list = self.port_items(pos).to_vec();
+        if self.card_count(pos, UpgradeCard::Fuzzy) == 0 {
+            return list
+                .iter()
+                .map(|&id| (id.0, ItemStack::new(id, 1)))
+                .collect();
+        }
+        let entries = self
+            .network
+            .entries(pos, &Terminal::default(), &|_, k| k.to_string());
+        let stocked = entries.into_iter().flatten();
+        stocked
+            .filter(|e| e.medium == Medium::Item && e.count > 0)
+            .filter_map(|e| Some((e.key, items.resource_stack(e.key)?)))
+            .filter(|(_, stack)| list.contains(&stack.item))
+            .collect()
+    }
+
+    /// 制作卡：名单里的东西现存不足时下单补到一小批。在途的订单算在内，不会重复下。
+    pub(super) fn restock_port(
+        &mut self,
+        pos: BlockPos,
+        items: &ItemRegistry,
+        factory: Option<&FactoryState>,
+    ) {
+        for id in self.port_items(pos).to_vec() {
+            self.order_up_to(pos, id.0, CRAFT_BATCH, items, factory);
+        }
     }
 
     /// `pos` 处的导入口名单是不是“列出的不收”。

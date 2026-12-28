@@ -34,7 +34,7 @@ pub const PORT_BATCH: u32 = 4;
 const MAX_CATCH_UP: u64 = 20;
 /// 在这个时长内推进，即使起点落在两拍之间，也不会因补算上限漏拍。
 pub const PORT_CATCH_UP_MS: u64 = MAX_CATCH_UP * PORT_PERIOD_MS;
-const VERSION: u8 = 5;
+const VERSION: u8 = 6;
 pub(crate) const IMPORT: &str = "base:vault_port_in";
 pub(crate) const EXPORT: &str = "base:vault_port_out";
 
@@ -185,6 +185,10 @@ impl VaultNet {
         for _ in 0..beats {
             for &pos in &at {
                 let here = [pos.x, pos.y, pos.z];
+                let gated = self.card_count(pos, UpgradeCard::Signal) > 0;
+                if gated && !powered(world, here) {
+                    continue;
+                }
                 match world.block_name(here) {
                     Some(IMPORT) => {
                         moved |= self.import(pos, world, items, tanks.as_mut());
@@ -193,6 +197,10 @@ impl VaultNet {
                         }
                     }
                     Some(EXPORT) => {
+                        if self.card_count(pos, UpgradeCard::Craft) > 0 {
+                            let factory = tanks.as_ref().map(|t| &*t.0);
+                            self.restock_port(pos, items, factory);
+                        }
                         moved |= self.export(pos, world, items);
                         if let Some(t) = tanks.as_mut() {
                             moved |= self.export_fluid(pos, &|a, b| world.allows(a, b), t);
@@ -227,4 +235,15 @@ impl VaultNet {
         }
         &self.ports.at.1
     }
+}
+
+/// 挨着点亮的信号件、拉杆或按钮。亮没亮写在方块名上，重放时一样。
+fn powered(world: &dyn HopperWorld, here: [mw_world::Coord; 3]) -> bool {
+    SIDES.into_iter().any(|side| {
+        world.block_name(beside(here, side)).is_some_and(|name| {
+            let name = name.strip_prefix("base:").unwrap_or(name);
+            let source = ["signal", "lever", "button"];
+            name.ends_with("_on") && source.iter().any(|s| name.starts_with(s))
+        })
+    })
 }
