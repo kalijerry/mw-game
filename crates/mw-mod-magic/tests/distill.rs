@@ -10,7 +10,7 @@ fn n(out: Vec<u8>) -> u32 {
 fn ready() -> HerbDistillery {
     let mut d = HerbDistillery::place(&[]).unwrap();
     d.edit("herbs", &["2"]).unwrap();
-    d.edit("water", &["100"]).unwrap();
+    d.edit("pour", &["water", "100"]).unwrap();
     d
 }
 
@@ -49,16 +49,16 @@ fn batch_runs_only_when_powered_and_costs_8_per_second() {
 fn start_needs_stock_and_loading_is_capped() {
     let mut d = HerbDistillery::place(&[]).unwrap();
     d.edit("herbs", &["1"]).unwrap();
-    d.edit("water", &["100"]).unwrap();
+    d.edit("pour", &["water", "100"]).unwrap();
     let before = d.clone();
     assert!(d.edit("start", &[]).is_err()); // 药草差 1 束
     assert_eq!(d, before); // 不扣料
     assert_eq!(n(d.edit("herbs", &["20"]).unwrap()), 15); // 容量 16，已有 1
-    assert_eq!(n(d.edit("water", &["5000"]).unwrap()), 900); // 容量 1000，已有 100
+    assert_eq!(n(d.edit("pour", &["water", "5000"]).unwrap()), 1900); // 容量 2000，已有 100
     d.edit("start", &[]).unwrap();
     assert!(d.edit("start", &[]).is_err()); // 正在蒸馏
     assert_eq!(d.view().herbs, 14);
-    assert_eq!(d.view().water_ml, 900);
+    assert_eq!(d.view().water_ml, 1900);
     assert!(d.edit("power", &["2"]).is_err());
 }
 
@@ -77,7 +77,7 @@ fn save_round_trip_mid_batch_continues_the_same() {
     let bytes = a.encode();
     assert!(HerbDistillery::decode(&bytes[..bytes.len() - 1]).is_err());
     let mut bad = bytes.clone();
-    bad[13] = 7; // 供电标记
+    bad[17] = 7; // 供电标记
     assert!(HerbDistillery::decode(&bad).is_err());
 }
 
@@ -86,6 +86,18 @@ fn dismantle_lists_stock() {
     let mut d = ready();
     assert_eq!(
         String::from_utf8(d.dismantle(None).unwrap()).unwrap(),
-        "stock:herbs=2,water=100,extract=0"
+        "stock:herbs=2,water=100,extract=0,bucket=0"
     );
+}
+
+#[test]
+fn a_bucket_pours_a_thousand_and_hands_back_the_empty() {
+    let mut d = HerbDistillery::place(&[]).unwrap();
+    d.edit("store", &["bucket_water", "1"]).unwrap();
+    assert_eq!((d.view().water_ml, d.view().buckets), (1000, 1));
+    d.edit("store", &["bucket_water", "1"]).unwrap();
+    // 水箱 2000 已满，第三桶不收。
+    assert!(d.edit("store", &["bucket_water", "1"]).is_err());
+    d.edit("unload", &["bucket", "2"]).unwrap();
+    assert_eq!(d.view().buckets, 0);
 }

@@ -72,7 +72,7 @@ fn the_terminal_answers_with_its_page_and_takes_button_presses() {
     };
     let before = page(&host);
     assert!(check_in(&host.view(), &press("site:no_such_button")).is_err());
-    let checked = check_in(&host.view(), &press("site:power_on")).unwrap();
+    let checked = check_in(&host.view(), &press("site:nutrient_on")).unwrap();
     let mut stage = FactoryStage::default();
     apply_in(&host.view(), &mut stage, &checked.plan).unwrap();
     host.commit(&stage).unwrap();
