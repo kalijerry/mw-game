@@ -17,7 +17,8 @@ impl Regions {
         let Some(r) = self.of_mut(b) else {
             return Err(mw_armor::ArmorError::InvalidInput("没有这辆载具".into()));
         };
-        r.physics.attach_armor(b.craft, inputs, root, budget, tuning)
+        r.physics
+            .attach_armor(b.craft, inputs, root, budget, tuning)
     }
 
     pub fn detach_armor(&mut self, b: Body) {

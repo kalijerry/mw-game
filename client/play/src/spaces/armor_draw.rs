@@ -102,7 +102,10 @@ impl ArmorDrawHost {
         }
         // 焊好敲平后视图是空的，照样走一遍把旧的叠加层清掉。
         let view = fleet.armor_view(key, space, catalog).unwrap_or_default();
-        let seams = view.seams.iter().map(|m| (m.seam, (m.cell, face_of(m.normal))));
+        let seams = view
+            .seams
+            .iter()
+            .map(|m| (m.seam, (m.cell, face_of(m.normal))));
         self.set_seam_map(key, seams.collect());
         let dirty = self.ingest_state(key, &view.state, Some(space), Some(registry), place, lv);
         todo.extend(dirty);
@@ -200,9 +203,9 @@ impl VoxelGame {
     /// 一辆载具上凹了几块板、断了几条缝。
     pub fn hull_damage(&self, key: SpaceKey) -> (usize, usize) {
         let fleet = self.dim.spaces.yard.as_ref().map(|y| &y.fleet);
-        fleet
-            .and_then(|f| f.armor_state(key))
-            .map_or((0, 0), |s| (s.damaged_cell_count(), s.severed_seams().len()))
+        fleet.and_then(|f| f.armor_state(key)).map_or((0, 0), |s| {
+            (s.damaged_cell_count(), s.severed_seams().len())
+        })
     }
 
     /// 这一帧可见载具上的装甲裂缝和凹痕，交给渲染器叠在方块面上。

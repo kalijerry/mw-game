@@ -63,7 +63,11 @@ impl Fleet {
             };
             let budget = armor_budget(inputs.len());
             let tuning = ArmorTuning::default();
-            if self.physics.attach_armor(id, &inputs, root, budget, tuning).is_err() {
+            if self
+                .physics
+                .attach_armor(id, &inputs, root, budget, tuning)
+                .is_err()
+            {
                 continue;
             }
             let rec = self.armor.get_mut(&key);

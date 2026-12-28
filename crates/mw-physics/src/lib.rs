@@ -43,7 +43,6 @@ mod step;
 mod types;
 
 pub use armor::{ArmorMaterialDef, MAX_PLASTIC_DENT_RATIO};
-pub use registry_defaults::default_armor_material;
 pub use block_props::{BlockPhysicsDef, MaterialFamily};
 pub use frame::{
     drive_deriv, drive_spin_vectors, frame_accel, frame_accel_general, frame_sample_from_pose,
@@ -61,6 +60,7 @@ pub use medium::{
     DEFAULT_WATER_DENSITY,
 };
 pub use registry::{PhysicsRegistryBuilder, DEFAULT_MATERIAL_ID, PHYSICS_API_VERSION};
+pub use registry_defaults::default_armor_material;
 pub use registry_frozen::{OverrideRecord, PhysicsRegistry};
 pub use requests::{ForceAuthority, ForceQueue};
 pub use requests_support::{

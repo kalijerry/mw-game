@@ -31,7 +31,10 @@ fn hull(b: &mut Stepper) {
         fill(b, [2, y, -6], [2, y, -4], PLATE);
     }
     let at = b.at(CORE[0], CORE[1], CORE[2]);
-    let line = format!("/setblock {} {} {} base:vehicle_core:south", at.x, at.y, at.z);
+    let line = format!(
+        "/setblock {} {} {} base:vehicle_core:south",
+        at.x, at.y, at.z
+    );
     b.net.server_command(line);
     b.beats(10).unwrap();
 }
@@ -52,12 +55,19 @@ fn a_placed_plate_runs_the_way_it_was_extended() {
     // 先放在左边一格，这样从出生点看得见它右侧的面。
     b.aim([-0.5, 1.0, -2.5]);
     b.click().unwrap();
-    b.until("竖着铺下", |b| name(b, [-1, 1, -3]) == PLATE).unwrap();
+    b.until("竖着铺下", |b| name(b, [-1, 1, -3]) == PLATE)
+        .unwrap();
     b.aim([0.0, 1.5, -2.5]);
     b.click().unwrap();
-    b.until("横着接出去", |b| name(b, [0, 1, -3]).starts_with(PLATE))
-        .unwrap();
-    assert_eq!(name(&b, [0, 1, -3]), format!("{PLATE}:x"), "从侧面接出去的板顺着东西向");
+    b.until("横着接出去", |b| {
+        name(b, [0, 1, -3]).starts_with(PLATE)
+    })
+    .unwrap();
+    assert_eq!(
+        name(&b, [0, 1, -3]),
+        format!("{PLATE}:x"),
+        "从侧面接出去的板顺着东西向"
+    );
 }
 
 #[test]
@@ -77,8 +87,13 @@ fn a_hull_floats_takes_a_hit_leaks_and_is_welded() {
     };
     let key = b.net.command(launch).unwrap();
     b.settle().unwrap();
-    b.net.outcomes.remove(&key).expect("有回话").expect("能出发");
-    b.until("船出现了", |b| b.game.vehicles().len() == 1).unwrap();
+    b.net
+        .outcomes
+        .remove(&key)
+        .expect("有回话")
+        .expect("能出发");
+    b.until("船出现了", |b| b.game.vehicles().len() == 1)
+        .unwrap();
     let ship = b.game.vehicles()[0];
     // 出发那一刻船还没动：记下前舷下层一块板在船上的位置。
     let pose = b.game.vehicle_pose(ship).unwrap();

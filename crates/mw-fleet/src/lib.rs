@@ -17,9 +17,9 @@
 #![forbid(unsafe_code)]
 
 mod armor_fit;
-mod armor_view;
 mod armor_save;
 mod armor_sync;
+mod armor_view;
 mod bodies;
 mod catalog;
 mod catch;
@@ -52,12 +52,12 @@ mod slip;
 mod telemetry;
 
 pub use armor_fit::{armor_budget, FieldWork};
-pub use armor_view::{ArmorView, SeamMark};
 pub use armor_save::{
     armor_domain_raw_size, decode_armor_domain, encode_armor_domain, extract_armor, ArmorDomain,
     ARMOR_DOMAIN_VERSION, MINIMAL_ARMOR_DOMAIN_BYTES,
 };
 pub use armor_sync::{apply_armor_delta, pack_armor_delta, unpack_armor_delta, ArmorSyncTracker};
+pub use armor_view::{ArmorView, SeamMark};
 pub use bodies::orphans;
 pub use catalog::{
     aggregate_cargo_mass, armor_cell_input, armor_material_for_block, cargo_delta_for_cell,

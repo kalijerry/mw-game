@@ -11,7 +11,11 @@ use mw_armor::state::ArmorState;
 use mw_armor::topology::ArmorTopology;
 
 /// `old` 拓扑上的损伤换到 `new` 拓扑上；两边没有的格子和接缝丢掉。
-pub(crate) fn carry_state(old: &ArmorTopology, was: &ArmorState, new: &ArmorTopology) -> ArmorState {
+pub(crate) fn carry_state(
+    old: &ArmorTopology,
+    was: &ArmorState,
+    new: &ArmorTopology,
+) -> ArmorState {
     let mut state = ArmorState::new();
     for (&cell, &damage) in was.cells() {
         if new.strip_at(cell).is_some() {
@@ -20,9 +24,10 @@ pub(crate) fn carry_state(old: &ArmorTopology, was: &ArmorState, new: &ArmorTopo
     }
     for seam in new.seams() {
         let mates = old.seams_touching_cell(seam.cell_a).iter();
-        let Some(before) = mates.filter_map(|&id| old.seam(id)).find(|e| {
-            (e.cell_a, e.cell_b) == (seam.cell_a, seam.cell_b)
-        }) else {
+        let Some(before) = mates
+            .filter_map(|&id| old.seam(id))
+            .find(|e| (e.cell_a, e.cell_b) == (seam.cell_a, seam.cell_b))
+        else {
             continue;
         };
         let damage = was.seam_damage_q(before.id);
@@ -55,9 +60,10 @@ impl World {
         armor.state = saved.clone();
         armor.last_severed_count = armor.state.severed_seam_count();
         armor.collider_state = ArmorColliderState::default();
-        let rebuilt = armor
-            .collider_state
-            .sync_if_needed(&armor.state, &armor.topology, &armor.tuning);
+        let rebuilt =
+            armor
+                .collider_state
+                .sync_if_needed(&armor.state, &armor.topology, &armor.tuning);
         if apply_armor_breaches(&mut craft.holds, &armor.topology, &armor.state) {
             craft.hydro_cells = build_hydro_cells(&craft.grid, &craft.holds);
         }

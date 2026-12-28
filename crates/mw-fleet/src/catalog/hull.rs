@@ -20,7 +20,10 @@ pub const HULL_PLATES: [&str; 4] = [
 ];
 
 /// 是钢板的话返回族名和铺设方向。轴向族依次是沿 y、x、z。
-pub(super) fn plate(registry: &dyn BlockRegistry, id: BlockId) -> Option<(&'static str, StripAxis)> {
+pub(super) fn plate(
+    registry: &dyn BlockRegistry,
+    id: BlockId,
+) -> Option<(&'static str, StripAxis)> {
     let def = registry.def(id)?;
     let name = family(registry, def);
     let found = *HULL_PLATES.iter().find(|p| **p == name)?;
@@ -47,7 +50,10 @@ impl Catalog {
         for (p, block) in cells {
             if self.cell(block).is_some() {
                 let at = heading.turn(crate::ground::cell(p));
-                filled.insert(at, self.hull_plate(block).map(|(n, a)| (n, turn(a, heading))));
+                filled.insert(
+                    at,
+                    self.hull_plate(block).map(|(n, a)| (n, turn(a, heading))),
+                );
             }
         }
         let inputs = filled.iter().filter_map(|(&cell, plate)| {

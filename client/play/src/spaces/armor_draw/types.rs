@@ -1,8 +1,8 @@
 //! 载具装甲视觉缓存与爆裂粒子线索类型定义。
 
 use glam::{DVec3, Vec3};
-use mw_fleet::{SeamId};
-use mw_scene::scene::armor_overlay::{ArmorOverlayEntry};
+use mw_fleet::SeamId;
+use mw_scene::scene::armor_overlay::ArmorOverlayEntry;
 use mw_scene::voxel::armor_deform::ArmorFaceDeform;
 use mw_scene::voxel::Placement;
 use mw_space_store::SpaceKey;

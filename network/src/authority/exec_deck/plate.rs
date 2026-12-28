@@ -126,8 +126,7 @@ fn aim(
     (0..(RANGE / step) as u32)
         .map(|i| f64::from(i) * step)
         .find(|far| {
-            let c: [Coord; 3] =
-                std::array::from_fn(|i| (from[i] + way[i] * far).floor() as Coord);
+            let c: [Coord; 3] = std::array::from_fn(|i| (from[i] + way[i] * far).floor() as Coord);
             solid(BlockPos::new(c[0], c[1], c[2]))
         })
         .map(|far| (from, way, far))

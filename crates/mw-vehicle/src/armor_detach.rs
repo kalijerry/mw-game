@@ -100,14 +100,12 @@ pub(crate) fn apply_detached_fragments(
         (pose, p, q)
     };
     // 装甲条带之间断开不等于整块掉下来：还靠别的方块连着的留在车上。
-    let severed: BTreeSet<(LocalCell, LocalCell)> = craft.armor.as_ref().map_or_else(
-        BTreeSet::new,
-        |a| {
+    let severed: BTreeSet<(LocalCell, LocalCell)> =
+        craft.armor.as_ref().map_or_else(BTreeSet::new, |a| {
             let seams = a.state.severed_seams().iter();
             let edges = seams.filter_map(|&id| a.topology.seam(id));
             edges.map(|e| (e.cell_a, e.cell_b)).collect()
-        },
-    );
+        });
     let fragments: Vec<_> = fragments
         .into_iter()
         .filter(|cells| !held_on(&craft.grid, cells, &severed))

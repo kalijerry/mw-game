@@ -32,7 +32,11 @@ fn hull(half: i32, height: i32, long: i32, decks: i32) -> (Grid, Vec<CellInput>)
         CellInput {
             cell: c,
             material: MaterialId(PLATE.to_owned()),
-            axis: if normal[1] == 0 { StripAxis::Y } else { StripAxis::X },
+            axis: if normal[1] == 0 {
+                StripAxis::Y
+            } else {
+                StripAxis::X
+            },
             plate_normal: normal,
             thickness: 1.0,
             armor_def: default_armor_material(PLATE).expect("登记过"),
