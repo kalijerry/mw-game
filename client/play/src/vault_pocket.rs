@@ -5,6 +5,7 @@ use crate::game::VoxelGame;
 use crate::remote::WindowAsk;
 use crate::survival::Survival;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
+use mw_vault_host::MAX_POINT_RADIUS;
 use mw_vault_host::{distance_squared, in_reach_of_point, POCKET_ITEM, POCKET_RADIUS, POINT_BLOCK};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 
@@ -28,21 +29,27 @@ impl VoxelGame {
             p.y.floor() as Coord,
             p.z.floor() as Coord,
         );
-        let span = -POCKET_RADIUS..=POCKET_RADIUS;
         let world = self.dim.streamer.world();
-        let mut out = Vec::new();
-        for dx in span.clone() {
-            for dy in span.clone() {
-                for dz in span.clone() {
-                    let at = feet.offset([dx, dy, dz]);
-                    if in_reach_of_point(at, feet) && world.block(at) == Some(point) {
-                        out.push(at);
+        // 先找不装增程件也够得着的；一个没有才翻到最远处，够不够由服务端按张数定。
+        for radius in [i64::from(POCKET_RADIUS), MAX_POINT_RADIUS] {
+            let span = radius as i32;
+            let mut out = Vec::new();
+            for dx in -span..=span {
+                for dy in -span..=span {
+                    for dz in -span..=span {
+                        let at = feet.offset([dx, dy, dz]);
+                        if world.block(at) == Some(point) && in_reach_of_point(at, feet, radius) {
+                            out.push(at);
+                        }
                     }
                 }
             }
+            if !out.is_empty() {
+                out.sort_by_key(|&at| (distance_squared(at, feet), at.x, at.y, at.z));
+                return out;
+            }
         }
-        out.sort_by_key(|&at| (distance_squared(at, feet), at.x, at.y, at.z));
-        out
+        Vec::new()
     }
 
     /// 这一帧靠带着的东西开库网：随身终端找接入点，万象仪开上次那个。

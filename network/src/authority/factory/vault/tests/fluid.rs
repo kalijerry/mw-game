@@ -109,7 +109,7 @@ fn server_ports_move_cargo_and_take_commands() {
     assert_eq!(count(&chests, FROM), 0);
     assert!(view.lines.iter().any(|l| !l.fluid && l.count == 8));
     let port = |host: &mut FactoryHost| match host.vault_view(OUT, None).expect("port").page {
-        Some(RemotePage::Port { fluid, item, .. }) => (fluid, item),
+        Some(RemotePage::Port { fluid, items, .. }) => (fluid, items.concat()),
         other => panic!("{other:?}"),
     };
     assert_eq!(port(&mut host), Default::default());

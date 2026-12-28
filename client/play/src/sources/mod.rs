@@ -12,6 +12,7 @@ mod net_lab;
 mod orbit;
 
 pub use given::given_sources;
+pub use infusion::infusion_needs;
 
 use mw_items::source::{SourceBook, Way};
 use mw_items::{ItemRegistry, ItemStack, RecipeRegistry};

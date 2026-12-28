@@ -59,7 +59,7 @@ fn ground(st: &AuthorityState, item: &str) -> u32 {
 }
 
 fn left(st: &mut AuthorityState, pos: [Coord; 3]) -> u8 {
-    st.factory.as_ref().unwrap().vault_port_cards(pos)
+    st.factory.as_ref().unwrap().vault_cards(pos).len() as u8
 }
 
 fn check(st: &mut AuthorityState) {
@@ -79,7 +79,10 @@ fn ports_with_cards_break_by_digging_or_wrench_and_give_the_cards_back() {
     save_checkpoint(store_dir.path(), &mut st);
 
     let slot = 1;
-    let add = VaultOp::Gear(GearOp::PortCardAdd { slot });
+    let add = VaultOp::Gear(GearOp::PortCardAdd {
+        slot,
+        card: mw_vault_host::Carried::plain("vault_card_speed"),
+    });
     for (n, pos) in [(1, IN), (2, IN), (3, IN), (4, OUT)] {
         send_at(&mut st, n, pos, add.clone()).unwrap();
     }

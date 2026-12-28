@@ -4,6 +4,24 @@ use super::Book;
 use mw_items::source::Way;
 use mw_mod_magic::INFUSION_RECIPES;
 
+/// 配方 `id` 要的主材与副材；台上的物品（主材在前）已经对得上时为 `None`。
+pub fn infusion_needs(
+    id: &str,
+    on_table: &[String],
+) -> Option<(&'static str, &'static [(&'static str, usize)])> {
+    let r = INFUSION_RECIPES.iter().find(|r| r.id == id)?;
+    let mut have: Vec<&str> = on_table.iter().skip(1).map(String::as_str).collect();
+    let mut want: Vec<&str> = r
+        .sides
+        .iter()
+        .flat_map(|&(item, n)| std::iter::repeat_n(item, n))
+        .collect();
+    have.sort_unstable();
+    want.sort_unstable();
+    let fits = on_table.first().is_some_and(|c| c == r.main) && have == want;
+    (!fits).then_some((r.main, r.sides))
+}
+
 const TABLE: &str = "infusion_table_t1";
 const CAULDRON: &str = "brew_cauldron";
 const SEWING: &str = "sewing_table";

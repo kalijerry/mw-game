@@ -39,6 +39,8 @@ class Project:
         if "box" in solid:
             b = solid["box"]
             faces = {f: {"uv": [0, 0, 16, 16], "texture": self.texture(of_face(tex, f))} for f in FACES}
+            for f in solid.get("hide", ()):  # covered by other parts: the editor need not draw it
+                faces[f]["texture"] = None
             out.update(type="cube", box_uv=False, origin=turn["pivot"] if turn else [(b[k] + b[k + 3]) / 2 for k in range(3)],
                        faces=faces, **{"from": b[:3], "to": b[3:]})
             name = "box"
@@ -92,9 +94,19 @@ class Project:
 def project(name, rig):
     """一台造型的工程文件内容；`images(贴图名)` 在 [`embed`] 里给。"""
     p = Project(name, None)
-    outliner = []
+    outliner, folders = [], {}
     for n, group in enumerate(rig["groups"]):
         children = [p.element(s) for s in group["solids"]]
+        if path := group.get("name"):  # a still group under named folders, `a/b/c`
+            inside, key = outliner, ()
+            for part in path.split("/"):
+                key += (part,)
+                if key not in folders:
+                    folders[key] = p.bone(part, {}, [])
+                    inside.append(folders[key])
+                inside = folders[key]["children"]
+            inside += children
+            continue
         ops = group.get("ops") or [{}]
         label = f"part{n}" if group.get("ops") else f"body{n}"
         for level, op in enumerate(ops):
