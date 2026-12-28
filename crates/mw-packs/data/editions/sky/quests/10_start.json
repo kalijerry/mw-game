@@ -151,8 +151,8 @@
         "en": "Sieve"
       },
       "desc": {
-        "zh": "虚空里没有矿脉，矿石从筛网里出来。",
-        "en": "There are no veins in the void: ore comes out of the sieve."
+        "zh": "虚空里没有矿脉，矿石从筛网里出来。放进料后空手右键手筛，接上水车或风车就自己筛；蹲下空手右键取成品。",
+        "en": "There are no veins in the void: ore comes out of the sieve. Load it, then right-click empty-handed to sift, or drive it with a water wheel or wind hub. Sneak and right-click empty-handed to take the output."
       },
       "pos": [
         2,

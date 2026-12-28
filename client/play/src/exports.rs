@@ -81,7 +81,7 @@ pub use mw_actions::enchant::{
 };
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
-pub use mw_factory_host::{select_rule, SCRIPT_PREFIX};
+pub use mw_factory_host::{select_rule, HAND_SIEVE, SCRIPT_PREFIX};
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_pack_view::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};

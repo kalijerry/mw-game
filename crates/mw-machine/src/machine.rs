@@ -6,6 +6,7 @@ use crate::recipe::{FluidId, ItemId, Mode, Recipe};
 use mw_logistics::client::Shared;
 use mw_logistics::store::Tank;
 use mw_power::{Energy, LoadReq, Port, Wait};
+mod hand;
 mod start;
 
 /// Why a machine cannot start another batch right now.
