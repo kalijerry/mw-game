@@ -1,0 +1,5 @@
+ruby_feed | dust coral
+ruby_nutrient | ingot coral
+ruby_boule | rod coral
+ruby_seed | plate coral
+ruby_cluster | lump coral
