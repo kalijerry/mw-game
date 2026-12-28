@@ -16,6 +16,8 @@ fn chase_moves_toward_target_and_stops_at_range() {
     assert!(next.pos_mm[0] > start.pos_mm[0]);
     assert_eq!(next.pos_mm[2], 0);
     assert!(next.vel_mm_s[0] > 0);
+    // 朝向和其他生物一致：0 面朝 +Z，走向 +X 是 90 度。
+    assert_eq!(next.yaw_mdeg, 90_000);
 
     let diag = chase_pose(start, [-10.0, 65.0, 10.0], 2_800, 6.0, 50, |_| true).unwrap();
     assert!(diag.pos_mm[0] < 0);
@@ -31,7 +33,11 @@ fn chase_moves_toward_target_and_stops_at_range() {
 
 #[test]
 fn chase_respects_void_island_boundary_and_slides() {
-    let edge = pose_at(VOID_SAFE_CHASE_RADIUS * 1_000 + 950, 65_000, 0);
+    // 已经面朝目标（+X）且迈不出去：没有任何变化。
+    let edge = ActorPose {
+        yaw_mdeg: 90_000,
+        ..pose_at(VOID_SAFE_CHASE_RADIUS * 1_000 + 950, 65_000, 0)
+    };
     let blocked = chase_pose(edge, [40.0, 65.0, 0.0], 2_800, 6.0, 50, in_void_safe_arena);
     assert!(blocked.is_none());
 

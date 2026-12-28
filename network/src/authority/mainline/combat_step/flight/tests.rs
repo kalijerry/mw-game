@@ -29,6 +29,11 @@ fn steps_are_bounded_and_dives_stay_over_the_deck() {
     let next = toward(start, [0.5, 71.0, 0.5], CRUISE_MM_S, 100);
     assert_eq!(next.pos_mm, [500, 65_900, 500]);
     assert_eq!(next.vel_mm_s, [0, 9_000, 0]);
+    // 朝向和其他生物一致：0 面朝 +Z，飞向 +X 是 90 度。
+    assert_eq!(
+        toward(start, [10.5, 65.0, 0.5], CRUISE_MM_S, 100).yaw_mdeg,
+        90_000
+    );
     let [x, y, z] = dive_point([200.0, 10.0, 0.5]);
     assert!((x - 21.5).abs() < 1e-9 && y == 65.0 && z == 0.5);
 }

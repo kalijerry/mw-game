@@ -101,7 +101,7 @@ fn toward(pose: ActorPose, goal: [f64; 3], speed_mm_s: f64, dt_ms: u64) -> Actor
     let pos_mm: [Coord; 3] = [0, 1, 2].map(|i| pose.pos_mm[i] + (delta[i] * k).round() as Coord);
     let vel_mm_s = [0, 1, 2].map(|i| (delta[i] * k * 1_000.0 / dt_ms.max(1) as f64) as i32);
     let yaw_mdeg = if delta[0].hypot(delta[2]) > 1.0 {
-        (delta[2].atan2(delta[0]).to_degrees().rem_euclid(360.0) * 1_000.0).round() as i32
+        (delta[0].atan2(delta[2]).to_degrees().rem_euclid(360.0) * 1_000.0).round() as i32
     } else {
         pose.yaw_mdeg
     };

@@ -189,7 +189,7 @@ pub(super) fn chase_pose(
         return None;
     }
     let yaw_mdeg =
-        ((dz as f64).atan2(dx as f64).to_degrees().rem_euclid(360.0) * 1_000.0).round() as i32;
+        ((dx as f64).atan2(dz as f64).to_degrees().rem_euclid(360.0) * 1_000.0).round() as i32;
     let stop_mm = (stop_range_m * 1_000.0).max(0.0);
     if dist_mm <= stop_mm {
         if pose.vel_mm_s == [0; 3] && pose.yaw_mdeg == yaw_mdeg {
