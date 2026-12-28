@@ -103,3 +103,21 @@ fn a_brick_wall_keeps_the_room_steady() {
     s.put(at(22, 12), "dirt");
     assert!(s.unsteady(), "土堤不隔热");
 }
+
+#[test]
+fn the_researched_fitting_stays_locked_until_studied() {
+    let mut s = Site::new();
+    s.put(at(20, 12), LINE);
+    let lean = |s: &Site| {
+        let w = s.state.machine_window(at(20, 12), 0).unwrap();
+        let rod = s.state.industry.items().id("rod_tungsten").unwrap();
+        let rod = s.state.industry.items().get(rod).key.clone();
+        (w.recipes.iter()).any(|r| r.inputs.contains(&(rod.clone(), 6)))
+    };
+    assert!(!lean(&s), "没研究时不列省料做法");
+    s.state
+        .industry
+        .shop
+        .set_researched(["shardm_lab_actuator6"]);
+    assert!(lean(&s), "研究完才列出来");
+}

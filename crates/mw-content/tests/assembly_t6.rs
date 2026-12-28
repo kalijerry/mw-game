@@ -35,8 +35,12 @@ fn fitted_parts_need_a_steady_room_on_the_line() {
         let makers: Vec<_> = (book.fluids().iter())
             .filter(|r| r.items_out.iter().any(|(k, _)| k == piece))
             .collect();
-        assert_eq!(makers.len(), 1, "{piece} 只该有一条做法");
-        assert_eq!(makers[0].station, "component_line_controller_t6");
+        // 执行件另有一条研究后省料的做法，同样要恒温。
+        let ways = if piece == "actuator_t6" { 2 } else { 1 };
+        assert_eq!(makers.len(), ways, "{piece} 的做法数");
+        for maker in makers {
+            assert_eq!(maker.station, "component_line_controller_t6");
+        }
     }
 }
 
@@ -57,4 +61,15 @@ fn the_line_is_buildable_and_without_it_there_is_no_board() {
         assert!(with.contains(piece), "{piece} 从矿石做不出来");
         assert!(!without.contains(piece), "没有组件线也做得出 {piece}");
     }
+}
+
+#[test]
+fn every_way_to_an_actuator_needs_a_steady_room() {
+    let topic: serde_json::Value =
+        serde_json::from_str(include_str!("../data/topics/refractory.json")).unwrap();
+    let ways: Vec<_> = (topic["fluid_recipes"].as_array().unwrap().iter())
+        .filter(|r| r["item_outputs"][0][0] == "actuator_t6")
+        .collect();
+    assert_eq!(ways.len(), 2);
+    assert!(ways.iter().all(|r| r["steady"] == true), "{ways:?}");
 }
