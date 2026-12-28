@@ -20,6 +20,7 @@ CRATES = {
     "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-save", "mw-signal", "mw-world"}),
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
     "mw-cold": ("crates/mw-cold", {"mw-coord"}),
+    "mw-geartrain": ("crates/mw-geartrain", {"mw-coord"}),
     "mw-quantum": ("crates/mw-quantum", set()),
     "mw-decay": ("crates/mw-decay", {"mw-coord"}),
     "mw-river": ("crates/mw-river", set()),
@@ -81,7 +82,7 @@ CRATES = {
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
         "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-tolerance", "mw-power", "mw-sandbox", "mw-save", "mw-thermal",
-        "mw-world", "serde", "serde_json",
+        "mw-world", "mw-geartrain", "serde", "serde_json",
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),
     "mw-magic": ("crates/mw-magic", {"mw-power"}),

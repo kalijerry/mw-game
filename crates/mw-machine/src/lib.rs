@@ -104,7 +104,7 @@ mod view;
 pub mod wind;
 mod world_input;
 
-pub use cables::{
+pub use cables::{gear_blocks, GearAxis, GearFault, GearPart, GearSide, GearView, 
     BusBlock, BusRun, CableKind, CableMap, ConverterBlock, Cooling, GridHealth, Network,
     DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
 };

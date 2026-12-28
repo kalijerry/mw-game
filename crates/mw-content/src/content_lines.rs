@@ -19,6 +19,7 @@ pub(crate) struct LineParts {
     meters: Vec<BlockId>,
     shafts: Vec<BlockId>,
     gearboxes: Vec<BlockId>,
+    gears: Vec<(String, BlockId)>,
     converters: Vec<(BlockId, ConverterBlock)>,
     motors: Vec<(BlockId, u32, u8)>,
     baths: Vec<(BlockId, bool)>,
@@ -53,6 +54,12 @@ impl LineParts {
         }
         for name in gearboxes {
             self.gearboxes.push(block(name)?);
+        }
+        // 齿轮传动小样：方块登记了才接上。
+        for (name, _) in mw_machine::gear_blocks() {
+            if let Ok(id) = block(&name) {
+                self.gears.push((name, id));
+            }
         }
         Ok(())
     }
@@ -161,6 +168,9 @@ impl LineParts {
     }
 
     pub(crate) fn install(&self, factory: &mut Factory) {
+        for (name, b) in &self.gears {
+            factory.cables.register_gear_block(name, *b);
+        }
         for &(b, kind) in &self.tools {
             factory
                 .cables

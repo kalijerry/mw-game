@@ -127,6 +127,31 @@ const DEVICE_GLOW: &[(&str, u8, [u8; 3])] = &[
     ("smelting_furnace_t1", 7, [0xff, 0x9a, 0x4a]),
 ];
 
+/// 齿轮传动小样的方块，登记在最后。
+const GEAR_TRAIN: &[Spec] = &[
+    spec("gear_shaft_x", Look::Cube, true, false, false),
+    spec("gear_shaft_y", Look::Cube, true, false, false),
+    spec("gear_shaft_z", Look::Cube, true, false, false),
+    spec("gear_small_x", Look::Cube, true, false, false),
+    spec("gear_small_y", Look::Cube, true, false, false),
+    spec("gear_small_z", Look::Cube, true, false, false),
+    spec("gear_large_x", Look::Cube, true, false, false),
+    spec("gear_large_y", Look::Cube, true, false, false),
+    spec("gear_large_z", Look::Cube, true, false, false),
+    spec("gear_corner_nx_ny", Look::Cube, true, false, false),
+    spec("gear_corner_nx_py", Look::Cube, true, false, false),
+    spec("gear_corner_nx_nz", Look::Cube, true, false, false),
+    spec("gear_corner_nx_pz", Look::Cube, true, false, false),
+    spec("gear_corner_px_ny", Look::Cube, true, false, false),
+    spec("gear_corner_px_py", Look::Cube, true, false, false),
+    spec("gear_corner_px_nz", Look::Cube, true, false, false),
+    spec("gear_corner_px_pz", Look::Cube, true, false, false),
+    spec("gear_corner_ny_nz", Look::Cube, true, false, false),
+    spec("gear_corner_ny_pz", Look::Cube, true, false, false),
+    spec("gear_corner_py_nz", Look::Cube, true, false, false),
+    spec("gear_corner_py_pz", Look::Cube, true, false, false),
+];
+
 /// Names registered by [`register_machine_blocks`], in order.
 pub fn machine_block_names() -> impl Iterator<Item = String> {
     BUILDING
@@ -140,6 +165,7 @@ pub fn machine_block_names() -> impl Iterator<Item = String> {
                 .flat_map(|&(name, _)| WAYS.map(|way| format!("base:{name}{way}"))),
         )
         .chain(MINE_GEAR.iter().map(|s| format!("base:{}", s.name)))
+        .chain(GEAR_TRAIN.iter().map(|s| format!("base:{}", s.name)))
 }
 
 /// `(name, level, colour)` of every glowing block, names with the `base:` prefix.
@@ -163,6 +189,7 @@ pub fn register_machine_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Strin
     register_group(reg, DEVICES, &mut ids)?;
     register_conveyors(reg, &mut ids)?;
     register_group(reg, MINE_GEAR, &mut ids)?;
+    register_group(reg, GEAR_TRAIN, &mut ids)?;
     Ok(ids)
 }
 

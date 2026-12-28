@@ -146,7 +146,8 @@ impl CableMap {
                 (pos, node)
             })
             .collect();
-        let driven = self.drives.couple(&loose, bodies, &mut attach);
+        let mut driven = self.drives.couple(&loose, bodies, &mut attach);
+        self.gears.couple(&loose, &mut attach, &mut driven);
         let (bus_links, stations) = self.bus.links(
             &index,
             &bus,

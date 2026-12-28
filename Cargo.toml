@@ -125,6 +125,7 @@ mw-millrace = { path = "crates/mw-millrace" }
 mw-works = { path = "crates/mw-works" }
 mw-world = { path = "crates/mw-world" }
 mw-gates = { path = "crates/mw-gates" }
+mw-geartrain = { path = "crates/mw-geartrain" }
 mw-chronicle = { path = "crates/mw-chronicle" }
 mw-logistics = { path = "crates/mw-logistics" }
 mw-survey = { path = "crates/mw-survey" }

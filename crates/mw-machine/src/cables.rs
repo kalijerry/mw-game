@@ -12,6 +12,9 @@ mod bus_rules;
 mod converters;
 mod diode;
 mod drive;
+mod gears;
+pub use gears::{gear_blocks, GearView};
+pub use mw_geartrain::{Axis as GearAxis, Fault as GearFault, Part as GearPart, Side as GearSide};
 mod extra;
 mod health;
 mod local;
@@ -55,6 +58,7 @@ pub struct CableMap {
     transformers: transformer::Transformers,
     switches: switch::Switches,
     drives: drive::Drives,
+    gears: gears::Gears,
     motors: motor::Motors,
     plating: plating::Plating,
     tooling: tooling::Tooling,
@@ -241,6 +245,7 @@ impl CableMap {
                     changed |= self.transformers.set(pos, new);
                     changed |= self.switches.set(pos, new);
                     changed |= self.drives.set(pos, new);
+                    changed |= self.gears.set(pos, new);
                     changed |= self.motors.set(pos, new);
                     changed |= self.plating.set(pos, new);
                     changed |= self.tooling.set(pos, new);
@@ -255,6 +260,7 @@ impl CableMap {
                         changed |= self.transformers.reconcile(c, chunk);
                         changed |= self.switches.reconcile(c, chunk);
                         changed |= self.drives.reconcile(c, chunk);
+                        changed |= self.gears.reconcile(c, chunk);
                         changed |= self.motors.reconcile(c, chunk);
                         changed |= self.plating.reconcile(c, chunk);
                         changed |= self.tooling.reconcile(c, chunk);
