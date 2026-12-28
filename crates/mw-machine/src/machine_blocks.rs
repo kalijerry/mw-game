@@ -98,6 +98,7 @@ const MINE_GEAR: &[Spec] = &[
     spec("mine_pump", Look::Faced, true, true, false),
     spec("mine_hoist", Look::Faced, true, true, false),
     spec("mine_crusher", Look::Faced, true, true, false),
+    spec("mine_probe", Look::Faced, true, true, false),
 ];
 const WAYS: [&str; 4] = ["", ":east", ":south", ":west"];
 

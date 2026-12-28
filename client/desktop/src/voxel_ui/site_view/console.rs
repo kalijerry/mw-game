@@ -4,6 +4,7 @@
 //! 认不出的按钮照原样留在主页，不会丢。
 
 mod control_room;
+mod custom;
 mod specs;
 mod steps;
 
@@ -14,7 +15,6 @@ use mw_ui::i18n::{item_def_name, tr};
 use mw_ui::machine::Tone;
 use mw_ui::site_screen::{Cell, ChoiceOption, ChoiceRow, ConsoleView, Meter};
 pub(super) use specs::spec;
-use specs::Stored;
 
 fn raw<'a>(page: &'a SitePage, key: &str) -> Option<&'a str> {
     let value = &page.rows.iter().find(|r| r.0 == key)?.1;
@@ -145,11 +145,9 @@ pub(super) fn build(
             choices.push(row);
         }
     }
-    let (loops, overflow) = control_room::loops(page);
-    if !loops.is_empty() {
-        used.push("cr_loop");
-        choices.extend(loops);
-    }
+    let custom = custom::rows(page, actions, items);
+    used.extend(custom.used);
+    choices.extend(custom.choices);
     let mut meters = Vec::new();
     for g in spec.gauges {
         let Some((value, numbers)) = raw(page, g.row).and_then(|v| Some((v, pair(v)?))) else {
@@ -173,29 +171,36 @@ pub(super) fn build(
     }
     let mut cells = cells(actions, items, held);
     for s in spec.stored {
-        let (item, count, keys) = match *s {
-            Stored::Row(row, item) => (Some(item), raw(page, row), [row, row]),
-            Stored::Pair(what, n) => (raw(page, what), raw(page, n), [what, n]),
-        };
-        let Some((id, count)) = item.zip(count.and_then(|c| c.trim().parse().ok())) else {
-            continue;
-        };
-        let id = find_item(items, id).0;
-        let Some(cell) = cells.iter_mut().find(|c| id.is_some() && c.item == id) else {
-            continue;
-        };
-        cell.count = count;
-        used.extend(keys);
+        for (id, count, keys) in s.read(page) {
+            used.extend(keys);
+            let (item, color) = find_item(items, id);
+            match cells.iter_mut().find(|c| item.is_some() && c.item == item) {
+                Some(cell) => cell.count = count,
+                // 背包里没有、也就没有放入按钮时，台上有的照样画出来。
+                None if item.is_some() && count > 0 => cells.push(Cell {
+                    item,
+                    color,
+                    name: item.map_or_else(|| id.to_owned(), |id| item_def_name(items.get(id))),
+                    count,
+                    have: 0,
+                    put: None,
+                    take: None,
+                    take_label: String::new(),
+                }),
+                None => {}
+            }
+        }
     }
     let in_cells = |i: usize| cells.iter().any(|c| c.put == Some(i) || c.take == Some(i));
     let grouped = |i: usize| {
-        let key = &actions[i].key;
         in_cells(i)
-            || spec.steppers.iter().any(|s| steps::owns(s, key))
             || spec
-                .choices
+                .steppers
                 .iter()
-                .any(|c| c.options.iter().any(|o| o.0 == key))
+                .any(|s| steps::owns(s, &actions[i].key))
+            || choices
+                .iter()
+                .any(|c| c.options.iter().any(|o| o.action == Some(i)))
     };
     let mut readouts: Vec<_> = page
         .rows
@@ -205,7 +210,8 @@ pub(super) fn build(
         .filter(|((key, _), _)| !used.iter().any(|u| u == key))
         .map(|(_, row)| split_label_val(row))
         .collect();
-    readouts.extend(overflow);
+    readouts.extend(custom.readouts);
+    let extras = (0..actions.len()).filter(|&i| !grouped(i)).collect();
     ConsoleView {
         tabs: [
             tr("ui.site.console.tab_main"),
@@ -216,7 +222,7 @@ pub(super) fn build(
         progress,
         choices,
         meters,
-        extras: (0..actions.len()).filter(|&i| !grouped(i)).collect(),
+        extras,
         cells,
         readouts,
     }

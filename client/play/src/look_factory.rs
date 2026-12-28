@@ -70,6 +70,7 @@ impl VoxelGame {
         match self.looked_content(pos) {
             Some(Content::Machine(w)) => return self.window_lines(w, items),
             Some(Content::Quarry(q)) => return vec![LookLine::brief(quarry_text(*q))],
+            Some(Content::Probe(p)) => return crate::look_probe::probe_lines(p, items),
             _ => {}
         }
         Vec::new()

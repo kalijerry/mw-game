@@ -2,7 +2,9 @@
 //! 按钮从背包往进货格里放料。
 
 use super::super::{SiteAction, SitePage, SiteValue};
-use mw_mod_tether::{Anchor, AnchorView, Down, Pod, Ride, Stall, MAX_CLIMBERS, MAX_STATIONS};
+use mw_mod_tether::{
+    Anchor, AnchorView, Down, Pod, Ride, Stall, DOCK_SECTIONS, MAX_CLIMBERS, MAX_STATIONS,
+};
 
 /// 锚点的方块名。
 const ANCHOR: &str = "base:tether_anchor_t6";
@@ -44,6 +46,8 @@ pub fn tether_page(view: &AnchorView) -> SitePage {
         let stations = format!("{} / {MAX_STATIONS}", view.stations);
         rows.push(("tether_climbers".into(), text(climbers)));
         rows.push(("tether_stations".into(), text(stations)));
+        let dock = format!("{} / {DOCK_SECTIONS}", view.dock);
+        rows.push(("tether_dock".into(), text(dock)));
         let supply = if view.core {
             "tether_core_supply"
         } else {
@@ -84,6 +88,11 @@ fn cargo(ride: &Ride, coming_down: bool) -> &'static str {
         Pod::Fiber => "tether_pod_fiber",
         Pod::Alloy if goods => "tether_down_alloy",
         Pod::Alloy => "tether_pod_alloy",
+        Pod::Dock => "tether_pod_dock",
+        Pod::Assembly if goods => "tether_down_girder",
+        Pod::Assembly => "tether_pod_assembly",
+        Pod::Probe if goods => "tether_down_dust",
+        Pod::Probe => "tether_pod_probe",
     }
 }
 
@@ -111,6 +120,16 @@ fn puts(view: &AnchorView) -> Vec<SiteAction> {
     }
     for pod in ["power", "water", "crystal", "fiber", "alloy"] {
         out.push(put(&format!("tether_pod_{pod}"), 1));
+    }
+    let built = view.dock >= DOCK_SECTIONS;
+    if !built {
+        out.push(put("tether_pod_dock", 1));
+    }
+    if built && view.core {
+        out.push(put("tether_pod_assembly", 1));
+    }
+    if built {
+        out.push(put("tether_pod_probe", 1));
     }
     out
 }
