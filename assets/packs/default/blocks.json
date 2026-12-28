@@ -8,7 +8,8 @@
         "side": "tech_pearl_machine_thermo_crystal_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pearl_acclimator_t3"
     },
     "base:acid_converter": {
       "emission": 0.35,
