@@ -184,9 +184,11 @@ impl SlotPanel {
             }
             UiEvent::DoubleClick { shift: false } => {
                 self.drag = None;
-                if let Some(t) = self.hit().filter(|t| {
-                    !matches!(t.region, Region::Result | Region::Trinket | Region::Armor)
-                }) {
+                // 凑堆只有主背包和容器两处服务端认。
+                if let Some(t) = self
+                    .hit()
+                    .filter(|t| matches!(t.region, Region::Player | Region::Machine))
+                {
                     if let Some((inv, cur)) = ctx.parts(t.region) {
                         let before: Vec<u32> = (0..inv.len())
                             .map(|i| inv.get(i).map_or(0, |s| s.count))

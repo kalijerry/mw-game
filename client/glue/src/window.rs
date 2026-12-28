@@ -209,10 +209,25 @@ pub fn translate(ops: &[SlotOp], window: Window) -> Option<Vec<Action>> {
     ops.iter().map(|op| translate_one(op, window)).collect()
 }
 
-/// 逐条翻译，翻不了的跳过。联机用：服务端只收有对应命令的那部分，其余由服务端背包快照纠正。
+/// 本来就不经这里发的记录：件数为零的挪动什么也没发生；联机机器窗口里机器一侧的变化
+/// 和整格移入由窗口按件数差额发工厂命令。
+fn sent_elsewhere(op: &SlotOp, window: Window) -> bool {
+    let empty = op.count == 0 && matches!(op.kind, KIND_QUICK | KIND_PLACE | KIND_THROW);
+    let machine =
+        window == Window::Machine && (op.region == Region::Machine || op.kind == KIND_QUICK);
+    empty || machine
+}
+
+/// 逐条翻译，联机用。翻不了又没有别的去处的记录是界面和服务端对不上，见 [`crate::lost`]。
 pub fn translate_each(ops: &[SlotOp], window: Window) -> Vec<Action> {
     ops.iter()
-        .filter_map(|op| translate_one(op, window))
+        .filter_map(|op| {
+            let action = translate_one(op, window);
+            if action.is_none() && !sent_elsewhere(op, window) {
+                crate::lost::lost(format_args!("{window:?} {op:?}"));
+            }
+            action
+        })
         .collect()
 }
 

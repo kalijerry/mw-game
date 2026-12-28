@@ -8,7 +8,7 @@
 
 这里放建模软件的工程文件（`.bbmodel`）和以后的手绘原图。`assets/packs/default/` 是游戏读的成品，由脚本从原稿生成，不手改。
 
-目录按类别分：`machines/`、`ships/`、`blocks/`、`creatures/`、`buildings/`，有稿子时再建。目前能自动进游戏的是**机器造型格式**的东西（机器，以及按同一格式画的军舰等大件）、普通方块（见下面“方块”）和多方块建筑（见“多方块建筑”）；生物还不能转。
+目录按类别分：`machines/`、`ships/`、`blocks/`、`creatures/`、`players/`、`buildings/`，有稿子时再建。目前能自动进游戏的是**机器造型格式**的东西（机器，以及按同一格式画的军舰等大件）、普通方块（见下面“方块”）、多方块建筑（见“多方块建筑”）和生物、人物（见“生物和人物”）。
 
 ## 打开现有造型改
 
@@ -77,6 +77,15 @@
 - 名叫 `air` 的是挖空用的格子，默认藏起来。
 - 设备位置、镜头这类记录不在模型里，导回时清单里原来的照旧保留。
 - 只提交改过的建筑。生成脚本再跑时，同名模型的格子优先于脚本。
+
+
+## 生物和人物
+
+    python3 -B tools/entity_model.py export <名字>…   # 写到 art/creatures/、art/players/，要 Pillow
+    python3 -B tools/entity_model.py check <文件>
+    python3 -B tools/gen_default_pack.py
+
+能改什么、不能改什么见 [creatures/README.md](creatures/README.md)。
 
 ## 手里拿的东西
 
