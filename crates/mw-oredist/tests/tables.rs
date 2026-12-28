@@ -106,3 +106,12 @@ fn depths_spacing_windows_and_region_salts() {
         }
     }
 }
+
+/// 超越时代的自动金源挂在远外域铜矿根上（批量钻机、探矿钻和准星都按 `ore_root_7` 认）。
+#[test]
+fn the_gold_bearing_root_is_the_far_copper_deposit() {
+    let all = builtin_tables().unwrap();
+    let far = all.iter().find(|t| t.region == "far").unwrap();
+    let kind = far.kinds.iter().find(|k| k.root == 7).unwrap();
+    assert_eq!(kind.main.0, "ore_copper");
+}

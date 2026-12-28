@@ -57,12 +57,26 @@ fn a_driven_probe_counts_ore_and_finds_the_root_below_it() {
 }
 
 #[test]
+fn a_far_copper_root_is_reported_as_giving_gold() {
+    for (root, gold) in [("base:ore_root_7", true), ("base:ore_root_1", false)] {
+        let mut fx = deep_world();
+        driven_gear(&mut fx, "base:mine_probe", DRILL, DRIVE);
+        assert!(fx.reg.lookup(root).is_some(), "{root}");
+        fx.put(BlockPos::new(8, -22, 7), root);
+        fx.settle();
+        let found = fx.ind.conveyor.probe(&fx.world, DRILL).flatten().unwrap();
+        assert_eq!(found.root_gold, gold, "{root}: {found:?}");
+    }
+}
+
+#[test]
 fn the_card_round_trips_and_rejects_garbage() {
     let card = ProbeCard {
         driven: true,
         layers: 64,
         root: 41,
         root_ore: "iron_ore".into(),
+        root_gold: true,
         ores: vec![("iron_ore".into(), 7)],
     };
     let bytes = card.encode();

@@ -66,6 +66,8 @@ pub(super) struct Ground {
     fill: Option<BlockId>,
     /// 各种矿根，只给探矿钻认。
     pub(super) roots: std::collections::BTreeSet<BlockId>,
+    /// 批量钻机能钻出金的矿根（远外域铜矿根），只给探矿钻认。
+    pub(super) gold_root: Option<BlockId>,
     /// 可能是矿脉主矿的矿石，只给探矿钻认。
     pub(super) veins: BTreeMap<BlockId, &'static str>,
 }
@@ -76,6 +78,7 @@ impl Ground {
         let ores = GROUND.iter().filter(|g| g.0.starts_with("base:ore_"));
         let veins = ores.clone().chain(&DEEP_ONLY).chain(&ROOT_ONLY);
         Self {
+            gold_root: registry.lookup("base:ore_root_7"),
             veins: veins.filter_map(find).collect(),
             open: GROUND.iter().filter_map(find).collect(),
             deep: ores.chain(&DEEP_ONLY).filter_map(find).collect(),

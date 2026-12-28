@@ -8,3 +8,5 @@ play.probe.none = 脚下没有矿石
 play.probe.root = 矿根在地下第 {layer} 层
 play.probe.root_of = 地下第 {layer} 层有矿根，是{ore}大矿脉
 play.probe.no_root = 没有矿根，只是矿脉
+play.probe.gold = 批量钻机架在这个矿根上约一成出金
+play.root.gold = 批量钻机架在上面：铜七成、铁两成、金一成

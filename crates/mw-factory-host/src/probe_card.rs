@@ -16,6 +16,8 @@ pub struct ProbeCard {
     pub root: u32,
     /// 那个矿根所在矿脉的主矿物品键；空串表示认不出。
     pub root_ore: String,
+    /// 那个矿根架上批量钻机能不能出金。
+    pub root_gold: bool,
     /// 矿石的物品键和格数。
     pub ores: Vec<(String, u32)>,
 }
@@ -31,6 +33,7 @@ impl ProbeCard {
         let mut out = vec![TAG, u8::from(self.driven)];
         out.extend(self.layers.to_le_bytes());
         out.extend(self.root.to_le_bytes());
+        out.push(u8::from(self.root_gold));
         out.push(self.root_ore.len().min(255) as u8);
         out.extend(self.root_ore.bytes().take(255));
         out.push(self.ores.len().min(255) as u8);
@@ -58,6 +61,7 @@ impl ProbeCard {
         let driven = take(1)? == [1];
         let layers = number(take(4)?);
         let root = number(take(4)?);
+        let root_gold = take(1)? == [1];
         let len = usize::from(take(1)?[0]);
         let root_ore = String::from_utf8(take(len)?.to_vec()).map_err(|_| bad())?;
         let mut ores = Vec::new();
@@ -72,6 +76,7 @@ impl ProbeCard {
                 layers,
                 root,
                 root_ore,
+                root_gold,
                 ores,
             })
             .ok_or_else(bad)
@@ -89,6 +94,7 @@ impl FactoryState {
             layers: survey.layers,
             root: survey.root.unwrap_or(0),
             root_ore: survey.root_ore.unwrap_or_default().to_owned(),
+            root_gold: survey.root_gold,
             ores: survey
                 .ores
                 .into_iter()

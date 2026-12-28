@@ -17,6 +17,8 @@ pub struct Survey {
     pub root: Option<u32>,
     /// 那个矿根周围最多的矿，用来说清是哪种矿脉；周围挖空了为 `None`。
     pub root_ore: Option<&'static str>,
+    /// 那个矿根架上批量钻机能不能出金。
+    pub root_gold: bool,
     /// 各种矿石的物品键和格数，多的在前。
     pub ores: Vec<(&'static str, u32)>,
 }
@@ -43,6 +45,7 @@ impl Conveyor {
             if survey.root.is_none() && self.ground.roots.contains(&block) {
                 survey.root = Some(survey.layers);
                 survey.root_ore = self.vein_around(world, at.offset(o));
+                survey.root_gold = self.ground.gold_root == Some(block);
             }
             if let Some(&key) = self.ground.deep.get(&block) {
                 *found.entry(key).or_default() += 1;
