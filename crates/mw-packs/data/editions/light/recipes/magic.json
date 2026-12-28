@@ -48,7 +48,6 @@
   {"id": "magic_beam_turntable", "station": "workbench", "output": {"item": "beam_turntable", "count": 1}, "shapeless": ["plank", "plank", "copper_plate", "beam_relay"]},
   {"id": "magic_essence_field_meter", "station": "workbench", "output": {"item": "essence_field_meter", "count": 1}, "shapeless": ["glass", "quartz", "quartz", "copper_plate", "copper_plate"]},
   {"id": "magic_stabilizer_brick", "station": "workbench", "output": {"item": "stabilizer_brick", "count": 2}, "shapeless": ["stone", "stone", "quartz", "quartz", "iron_plate", "iron_plate"]},
-  {"id": "magic_stasis_crate", "station": "workbench", "output": {"item": "stasis_crate", "count": 1}, "shapeless": ["plank", "plank", "glass", "glass", "quartz", "copper_plate", "copper_plate"]},
   {"id": "magic_slow_transmuter", "station": "workbench", "output": {"item": "slow_transmuter", "count": 1}, "shapeless": ["stone", "stone", "glass", "quartz", "copper_plate", "copper_plate"]},
   {"id": "shardm_life_altar_rune_capacity", "station": "workbench", "output": {"item": "life_altar_rune_capacity", "count": 1}, "shapeless": ["copper_plate", "copper_plate", "copper_plate", "copper_plate", "rune_blank"]},
   {"id": "shardm_life_altar_rune_speed", "station": "workbench", "output": {"item": "life_altar_rune_speed", "count": 1}, "shapeless": ["iron_plate", "iron_plate", "iron_plate", "iron_plate", "rune_blank"]},

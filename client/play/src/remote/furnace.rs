@@ -3,13 +3,13 @@
 use crate::furnaces::Furnace;
 use crate::VoxelGame;
 use mw_mod_containers::Containers;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::BlockPos;
 
 impl VoxelGame {
     /// 这一格是不是熔炉方块。联机时窗口内容到了，据此选装箱子还是装熔炉。
     pub fn is_furnace_block(&self, pos: BlockPos) -> bool {
-        let furnace = self.registry.lookup(crate::furnaces::FURNACE_BLOCK);
-        furnace.is_some() && self.window_block(pos) == furnace
+        let blocks = crate::furnaces::furnace_blocks(&*self.registry);
+        self.window_block(pos).is_some_and(|b| blocks.contains(&b))
     }
 
     /// 联机时本机不跑模拟，窗口开着的熔炉按同一条规则往前推 `dt_ms` 毫秒，量表才会走动；
@@ -85,6 +85,7 @@ impl crate::remote_life::RemoteLife {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_world::BlockRegistry as _;
     use mw_world::Chunk;
 
     #[test]

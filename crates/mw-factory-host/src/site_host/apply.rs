@@ -26,8 +26,7 @@ impl SiteHost {
                         }
                     }
                     if let Some(b) = self.binding(new) {
-                        let args = self.place_args(new, &b);
-                        if let Err(e) = self.command(b.target, "place", pos, &args) {
+                        if let Err(e) = self.place(new, &b, pos) {
                             eprintln!("建立站点失败：{e}");
                         }
                     }
@@ -45,8 +44,7 @@ impl SiteHost {
                                     continue;
                                 };
                                 // 已有站点时被拒绝，不报错。
-                                let args = self.place_args(id, &b);
-                                let _ = self.command(b.target, "place", p, &args);
+                                let _ = self.place(id, &b, p);
                             }
                         }
                     }

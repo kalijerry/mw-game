@@ -1,6 +1,6 @@
 # 研究与谐质（magic:research）
 
-共 46 个任务。本文件由任务数据生成，不要手改。
+共 45 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,6 @@
 | magic:essence_pipe | 谐质管 | magic:essence_tank | 放置 essence_pipe ×8 | 铜锭 ×4 |
 | magic:harmony_alloy | 谐合金 | magic:resonance_crystal | 持有 harmony_alloy_ingot ×1 | 植物纤维 ×9 |
 | magic:infusion_t2 | 二级注谐台 | magic:resonance_crystal | 放置 infusion_table_t2 ×1 | rod_bronze ×2 |
-| magic:stasis_crate | 保鲜箱（可选） | magic:field_meter | 放置 stasis_crate ×1 | 经验 10 |
 | magic:slow_transmuter | 缓转台（可选） | magic:field_meter | 放置 slow_transmuter ×1 | 经验 10 |
 | magic:beam_relay | 光束中继 | magic:waste_power | 放置 beam_relay ×2 | 玻璃 ×4 |
 | magic:essence_pump | 谐质泵 | magic:essence_pipe | 放置 essence_pump ×1 | plate_bronze ×2 |
