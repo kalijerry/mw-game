@@ -15,6 +15,10 @@ use crate::vault::Stock;
 pub trait Endpoints {
     /// 机器还在不在。
     fn exists(&self, machine: MachineId) -> bool;
+    /// 送料前按工艺卡把机器调到位（要先选配方的工位在这里选）；默认什么都不用做。
+    fn prepare(&mut self, _machine: MachineId, _card: &Card) -> Result<(), Stall> {
+        Ok(())
+    }
     /// 整批送料：全部吃得下才动，否则一点不放。失败时给出原因。
     fn feed(&mut self, machine: MachineId, inputs: &[Amount]) -> Result<(), Stall>;
     /// 从输出口取走至多 `want`，返回取到的数量。
@@ -80,7 +84,10 @@ impl Dispatch {
                 continue;
             }
             if !fed {
-                match ends.feed(machine, &card.inputs) {
+                match ends
+                    .prepare(machine, &card)
+                    .and_then(|()| ends.feed(machine, &card.inputs))
+                {
                     Ok(()) => {
                         self.blocked.remove(&id);
                         let got = vec![0; card.outputs.len()];

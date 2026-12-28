@@ -31,6 +31,7 @@ impl FactoryState {
                 .collect(),
         });
         let diagnosis = ind.shop.diagnose(pos);
+        let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
         let fluid = |id: u32| ind.fluid_key(id).unwrap_or_default().to_owned();
         let (state, reason, reason_item, missing) = match diagnosis {
             None | Some(Diagnosis::NoRecipe) => {
@@ -41,6 +42,8 @@ impl FactoryState {
                     });
                 let code = if sink {
                     SINK_EMPTY_IDLE
+                } else if choice.is_none() && ind.shop.must_pick_at(pos) {
+                    PICK_RECIPE_IDLE
                 } else {
                     self.bare_reason(pos)
                 };
@@ -146,7 +149,6 @@ impl FactoryState {
                 fluid_outputs: fluids(&r.fluids.outputs),
             })
             .collect();
-        let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
         let faces = ind.read_machine(pos, |m| m.faces()).unwrap_or(0);
         // 发电设备没有机器诊断，按出力和停转原因给状态；其余读数件闲置且不给原因。
         // 有出力却没有配方的设备（蒸汽机）按出力说运行中；没有任何配方的件只说空闲。
@@ -191,6 +193,7 @@ impl FactoryState {
             generator,
             recipes,
             choice,
+            must_pick: ind.shop.must_pick_at(pos),
             valve: crate::valve::range(&self.powerplants, &ind.shop.factory, pos),
             meter,
             outages,

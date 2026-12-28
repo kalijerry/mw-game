@@ -182,7 +182,10 @@ impl Adapter {
             let fluids = (r.fluid_inputs.clone(), r.fluid_outputs.clone());
             Some((r.id, ids(&r.inputs)?, ids(&r.outputs)?, fluids))
         });
-        let pick = recipe_pick(items, rows, win.choice).filter(|_| shape == Shape::Machine);
+        let mut pick = recipe_pick(items, rows, win.choice).filter(|_| shape == Shape::Machine);
+        if let Some(pick) = &mut pick {
+            pick.must_pick = win.must_pick;
+        }
         let valve = win
             .valve
             .map(|(now, default, max)| ValveSetting { now, default, max })

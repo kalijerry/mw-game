@@ -21,6 +21,7 @@ fn window() -> MachineWindow {
             fluid_outputs: vec![],
         }],
         choice: Some(7),
+        must_pick: false,
         valve: None,
         meter: None,
         outages: None,

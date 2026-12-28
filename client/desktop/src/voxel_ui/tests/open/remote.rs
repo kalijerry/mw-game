@@ -18,6 +18,7 @@ pub(super) fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> Machine
         generator: None,
         recipes: vec![],
         choice: None,
+        must_pick: false,
         valve: None,
         meter: None,
         outages: None,

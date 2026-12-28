@@ -56,6 +56,7 @@ fn window() -> Vec<u8> {
         generator: None,
         recipes: vec![],
         choice: None,
+        must_pick: false,
         valve: None,
         meter: None,
         outages: None,

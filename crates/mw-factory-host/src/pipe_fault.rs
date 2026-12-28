@@ -36,6 +36,7 @@ impl FactoryState {
             generator: None,
             recipes: Vec::new(),
             choice: None,
+            must_pick: false,
             valve: None,
             meter: None,
             outages: None,

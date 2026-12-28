@@ -42,6 +42,7 @@ fn sample() -> MachineWindow {
             },
         ],
         choice: Some(9),
+        must_pick: false,
         valve: Some((200_000, 200_000, 300_000)),
         meter: None,
         outages: None,
@@ -63,6 +64,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
         reason_item: String::new(),
         recipes: vec![],
         choice: None,
+        must_pick: false,
         ..sample()
     };
     assert_eq!(MachineWindow::decode(&plain.encode()).unwrap(), plain);
@@ -104,11 +106,12 @@ fn truncated_extended_and_unknown_frames_are_rejected() {
 }
 
 #[test]
-fn the_recipe_choice_flag_is_zero_or_one() {
+fn the_recipe_choice_flag_keeps_must_pick_and_rejects_unknown_bits() {
     let plain = MachineWindow {
         generator: None,
         recipes: vec![],
         choice: None,
+        must_pick: false,
         valve: None,
         meter: None,
         ..sample()
@@ -120,6 +123,9 @@ fn the_recipe_choice_flag_is_zero_or_one() {
     let flag = bytes.len() - 98;
     assert_eq!(&bytes[flag..], &[0; 98]);
     bytes[flag] = 2;
+    let picky = MachineWindow::decode(&bytes).unwrap();
+    assert!(picky.must_pick && picky.choice.is_none());
+    bytes[flag] = 4;
     assert!(MachineWindow::decode(&bytes).is_err());
 }
 
