@@ -1,10 +1,11 @@
 """导出时内嵌的方块材质：默认材质包里有的用真贴图，没有的给一块纯色。只用标准库。"""
 import base64
 import hashlib
-import json
 import struct
 import zlib
 from pathlib import Path
+
+from pack_tables import read_blocks
 
 PACK = Path(__file__).resolve().parent.parent / "assets/packs/default"
 FACES = ("north", "south", "east", "west", "up", "down")
@@ -25,13 +26,6 @@ def _swatch(key):
 
     header = struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0)
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
-
-
-def blocks():
-    found = json.loads((PACK / "blocks.json").read_text("utf-8"))["blocks"]
-    for extra in sorted(PACK.glob("blocks/*.json")):
-        found.update(json.loads(extra.read_text("utf-8")))
-    return found
 
 
 def textures(key, known):

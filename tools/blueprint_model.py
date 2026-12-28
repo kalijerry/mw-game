@@ -14,6 +14,7 @@ from pathlib import Path
 import blueprint_art
 import blueprint_cells
 from box_list import _boxes
+from pack_tables import read_blocks
 
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "art" / "buildings"
@@ -38,7 +39,7 @@ def find(name):
 
 def model(name, groups):
     """分组格子 → 工程文件内容。同键的格子并成尽量大的长方体。"""
-    known = blueprint_art.blocks()
+    known = read_blocks(blueprint_art.PACK)
     pictures, faces_of, elements, outliner, bones = {}, {}, [], [], []
     count = 0
 
