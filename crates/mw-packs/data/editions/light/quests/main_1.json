@@ -1266,8 +1266,8 @@
     "en": "Import and export"
    },
    "desc": {
-    "zh": "导入口贴着线和箱子或漏斗，不用设置，每半秒把里面的东西搬进盘。它不从机器里直接抽，机器下面先接漏斗。",
-    "en": "Set the import port on the line against a chest or hopper; with no settings it moves the contents to disks twice a second. It cannot pull from machines, so put a hopper under them."
+    "zh": "导入口贴着线，再贴着箱子、漏斗或熔炉（只收产物），不用设置，自动搬进盘。并行熔炉、致密压缩机、批量钻机和鱼塘、采树液器这类农业设备贴着也能直接收；粉碎机、压机等普通机器收不到，先在机器下面接漏斗。",
+    "en": "Set the import port on the line against a chest, hopper or furnace (output only); it needs no settings. Parallel furnaces, dense compressors, bulk drills and farm devices such as fish ponds and sap taps can be taken from directly; ordinary machines like the crusher or press cannot, so put a hopper under them."
    },
    "pos": [
     14,
