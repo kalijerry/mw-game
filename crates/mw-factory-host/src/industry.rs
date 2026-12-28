@@ -225,6 +225,15 @@ impl Industry {
             .map(|l| l.kind)
     }
 
+    /// 电压不符时窗口要写的 `最低:最高:现在接的` 档位；线段上档位打架时为 `None`。
+    pub(crate) fn voltage_note(&self, pos: BlockPos) -> Option<String> {
+        let (node, min, max) = self.read_machine(pos, |m| m.voltage_range())?;
+        let topology = self.shop.factory.plant.grid().topology();
+        let segment = *topology.segment_of.get(node)?;
+        let have = topology.segment_tier[segment]?;
+        Some(format!("{min}:{max}:{have}"))
+    }
+
     /// 只读访问指定位置的机器，没有则返回 `None`。
     pub fn read_machine<R>(&self, pos: BlockPos, f: impl FnOnce(&Machine) -> R) -> Option<R> {
         self.shop.read_machine(pos, f)

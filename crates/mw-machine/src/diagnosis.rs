@@ -58,6 +58,12 @@ pub enum Diagnosis {
 }
 
 impl Machine {
+    /// 电网接线点，和这台机器接得上的电压档：`(接线点, 最低, 最高)`。最低为 0 表示没有下限。
+    pub fn voltage_range(&self) -> (usize, u8, u8) {
+        let min = self.candidate().map_or(0, |(_, tier)| tier);
+        (self.port.node, min, self.tier)
+    }
+
     /// 诊断当前状态。`candidates` 是没有订单时可考虑的配方，按优先顺序排列。
     pub fn diagnose<'a>(&self, candidates: impl IntoIterator<Item = &'a Recipe>) -> Diagnosis {
         let powered = |wait| match wait {
