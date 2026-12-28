@@ -1,6 +1,6 @@
 # 服务器装配（machine:info_server）
 
-共 23 个任务。本文件由任务数据生成，不要手改。
+共 24 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -26,4 +26,5 @@
 | machine:srv_sched_bench | 调度机装配台 | machine:srv_ship | 放置 dc_bench_sched ×1 | memory_stick ×4 |
 | machine:srv_air_rack | 风冷机柜 | machine:srv_ship | 放置 dc_rack_air ×1 | heatsink_fin ×4 |
 | machine:srv_sched_node | 调度型服务器 | machine:srv_sched_bench | 持有 server_node_sched ×2 | memory_stick ×4 |
+| machine:srv_retired | 退役回收 | machine:srv_air_rack | 持有 retired_server ×2 | copper_plate ×8 |
 | machine:srv_sched_rack | 调度机柜 | machine:srv_sched_node | 放置 dc_rack_sched ×1 | plate_steel ×16 |

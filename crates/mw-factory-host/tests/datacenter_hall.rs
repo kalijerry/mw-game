@@ -8,6 +8,8 @@ use mw_world::BlockPos;
 
 const TERMINAL: BlockPos = BlockPos::new(2, 2, 2);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
+/// 出料口：机柜换下的整机从这里走。
+const OUT: BlockPos = BlockPos::new(1, 2, 5);
 const WATER: BlockPos = BlockPos::new(1, 2, 4);
 
 /// 一间机房：一排装配台、两台机柜、一座冷却塔；墙上两台精密空调，地上铺几块防静电地板。
@@ -137,6 +139,9 @@ fn accelerator_and_air_cooled_racks_supply_compute() {
         true,
     );
     fill_water(&mut hall, 8_000);
+    hall.put(OUT, "port_item_out");
+    hall.flush();
+    hall.run(3_000);
     for key in ["server_node_accel", "server_node_air"] {
         let id = hall.item(key);
         let put = |m: &mut Machine| m.input.insert(id, 1);
@@ -153,6 +158,27 @@ fn accelerator_and_air_cooled_racks_supply_compute() {
         "{view:?}"
     );
     assert_eq!(tally.units, 6, "{view:?}");
+    // 服役期满的整机退到出料口，等着拉去拆解。
+    hall.run(240_000);
+    assert!(hall.output(OUT, "retired_server") >= 1);
+}
+
+/// 轻量版和空岛版的服务器用到底：跑完一批，出料口里什么也没有。
+#[test]
+fn light_editions_keep_their_servers() {
+    for (keep, left) in [(false, 1), (true, 0)] {
+        let mut hall = Hall::open(None);
+        hall.state.set_keep_servers(keep);
+        build_with(&mut hall, &["dc_rack_air+plant_control+plant_power"], true);
+        hall.put(OUT, "port_item_out");
+        hall.flush();
+        hall.run(3_000);
+        let id = hall.item("server_node_air");
+        let put = |m: &mut Machine| m.input.insert(id, 1);
+        assert_eq!(hall.state.industry.with_machine(IN, put), Some(1));
+        hall.run(300_000);
+        assert_eq!(hall.output(OUT, "retired_server"), left, "keep = {keep}");
+    }
 }
 
 /// 图纸搭出来的机房：条件齐、每个工位的配套都够。

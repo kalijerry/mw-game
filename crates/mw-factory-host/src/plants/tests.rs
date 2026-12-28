@@ -30,9 +30,8 @@ fn every_block_has_one_role() {
             }
             assert!(step.ms > 0, "{}", step.block);
             let made = step.outputs.len() + step.fluids_out.len();
-            // 只有火炬一类的设备和风冷机柜可以只吃不产：服务器在架上服役到报废，风冷不接水。
+            // 只有火炬一类的设备可以只吃不产。
             let burns = step.block.contains("flare") && !step.fluids_in.is_empty();
-            let burns = burns || step.block == "dc_rack_air";
             assert!(made > 0 || burns, "{}", step.block);
             assert!(!step.graded || !step.outputs.is_empty(), "{}", step.block);
         }

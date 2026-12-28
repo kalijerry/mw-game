@@ -99,6 +99,7 @@ pub(super) const PLANT: Plant = Plant {
             block: "dc_rack_sched",
             tier: 5,
             inputs: &[("server_node_sched", 1)],
+            outputs: &[("retired_server", 1)],
             fluids_in: &[("distilled_water", 4_000)],
             fluids_out: &[("warm_water", 4_000)],
             ms: 240_000,
@@ -126,6 +127,7 @@ pub(super) const PLANT: Plant = Plant {
             block: "dc_rack_accel",
             tier: 5,
             inputs: &[("server_node_accel", 1)],
+            outputs: &[("retired_server", 1)],
             fluids_in: &[("distilled_water", 8_000)],
             fluids_out: &[("warm_water", 8_000)],
             ms: 240_000,
@@ -147,6 +149,7 @@ pub(super) const PLANT: Plant = Plant {
             block: "dc_rack_air",
             tier: 5,
             inputs: &[("server_node_air", 1)],
+            outputs: &[("retired_server", 1)],
             ms: 240_000,
             power: 260,
             ..STEP
@@ -155,6 +158,7 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "dc_rack_t6",
             inputs: &[("server_node", 1)],
+            outputs: &[("retired_server", 1)],
             fluids_in: &[("distilled_water", 4_000)],
             fluids_out: &[("warm_water", 4_000)],
             ms: 240_000,
@@ -174,6 +178,7 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "dc_rack_optical",
             inputs: &[("server_node_optical", 1)],
+            outputs: &[("retired_server", 1)],
             fluids_in: &[("distilled_water", 8_000)],
             fluids_out: &[("warm_water", 8_000)],
             ms: 240_000,
@@ -197,6 +202,7 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "dc_rack_predictive",
             inputs: &[("server_node", 1)],
+            outputs: &[("retired_server", 1)],
             fluids_in: &[("distilled_water", 8_000), ("nutrient", 500)],
             fluids_out: &[("warm_water", 8_000)],
             ms: 480_000,
