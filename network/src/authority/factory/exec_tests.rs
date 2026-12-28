@@ -214,6 +214,7 @@ fn the_machine_request_carries_the_ticket_and_the_position() {
 }
 
 mod covers;
+mod cursor;
 mod dispatch;
 mod frequency;
 mod web_ops;

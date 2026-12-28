@@ -1,7 +1,8 @@
 //! 窗口里整格移进箱子（Shift 加点击背包格）。种类 5：`slot` 是主背包格序号，
 //! `count` 是界面看到的件数上限。实际件数取背包格现有数、`count` 与箱子放得下的最小值，
 //! 放不下的留在原格。箱子一侧用“放入”，先补同种未满格再填空格，与背包的移动规则一致。
-//! 熔炉不收整批放入：按格号挑第一个收得下的格（输出格不收，燃料格只收燃料），只填这一格。
+//! 熔炉不收整批放入：按格号挑第一个收得下的格（输出格不收，燃料格只收燃料，
+//! 只能当燃料的不进原料格），只填这一格。
 
 use crate::base::keys::res_key;
 use crate::base::player_ops::{player_part, Book};
@@ -19,10 +20,16 @@ use mw_world::Coord;
 pub(crate) const QUICK_IN: u8 = 5;
 
 /// 熔炉里接这一种物品的第一格和还放得下几件。
-fn furnace_slot(slots: &[Option<(ResKey, u32)>], key: &ResKey, cap: u32) -> Option<(u32, u32)> {
+fn furnace_slot(
+    slots: &[Option<(ResKey, u32)>],
+    key: &ResKey,
+    cap: u32,
+    fuel_only: bool,
+) -> Option<(u32, u32)> {
     slots.iter().zip(0u32..).find_map(|(have, slot)| {
         let barred = slot == FURNACE_OUTPUT_SLOT
-            || (slot == FURNACE_FUEL_SLOT && fuel_burn_ms(&key.item).is_none());
+            || (slot == FURNACE_FUEL_SLOT && fuel_burn_ms(&key.item).is_none())
+            || (slot < FURNACE_FUEL_SLOT && fuel_only);
         let room = match have {
             None => cap,
             Some((k, n)) if k == key => cap.saturating_sub(*n),
@@ -56,7 +63,12 @@ fn plan(
         .ok_or(Reject::Invalid("物品未登记"))?;
     let want = stack.count.min(op.count.max(1));
     if chest.is_furnace() {
-        let Some((slot, room)) = furnace_slot(&chest.keyed(), &key, top) else {
+        let Some((slot, room)) = furnace_slot(
+            &chest.keyed(),
+            &key,
+            top,
+            views.containers.fuel_only(&key.item),
+        ) else {
             return Err(Reject::NoSpace { key, short: want });
         };
         return Ok((key, want.min(room), Some(slot)));

@@ -111,6 +111,17 @@ impl Registry {
     pub fn team_name(&self, t: TeamId) -> Option<&str> {
         self.teams.get(&t).map(|team| team.name.as_str())
     }
+    /// Returns the team's owner if the team exists.
+    pub fn owner_of(&self, t: TeamId) -> Option<PlayerId> {
+        self.teams.get(&t).map(|team| team.owner)
+    }
+    /// Returns the team's players and their tiers in ascending player order.
+    pub fn roster(&self, t: TeamId) -> Vec<(PlayerId, Tier)> {
+        let all = self.players.iter();
+        all.filter(|(_, (id, _))| *id == t)
+            .map(|(&p, &(_, tier))| (p, tier))
+            .collect()
+    }
     /// Returns every `(player_id, team_id)` membership pair in ascending player order.
     pub fn memberships(&self) -> Vec<(PlayerId, TeamId)> {
         self.players.iter().map(|(&p, &(t, _))| (p, t)).collect()

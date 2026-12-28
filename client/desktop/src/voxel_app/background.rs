@@ -25,7 +25,7 @@ fn steps(elapsed: Duration) -> (u32, Duration) {
 }
 
 impl App {
-    fn pacer(&mut self) -> Option<(&mut Pacer, &Window)> {
+    pub(super) fn pacer(&mut self) -> Option<(&mut Pacer, &Window)> {
         match &mut self.scene {
             Some(Scene::Play(p)) => Some((&mut p.pacer, &p.window)),
             Some(Scene::Title(t)) => Some(t.pacer()),
@@ -57,17 +57,25 @@ impl App {
         }
         let mut flow = ControlFlow::Wait;
         let mut due = false;
+        let mut visible = false;
         if let Some((pacer, window)) = self.pacer() {
             // 最小化不一定在焦点事件之前生效，失焦期间补查；前台不查，省一次系统往返。
             if pacer.background() && pacer.refresh(window) {
                 window.request_redraw();
             }
+            visible = !pacer.hidden();
             if pacer.hidden() {
                 due = pacer.tick_due(Instant::now());
                 flow = ControlFlow::WaitUntil(pacer.next_tick());
             } else if pacer.background() || crate::agent::active() {
                 flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(50));
             }
+        }
+        if let Some(until) = self.watch_redraw(events, visible) {
+            flow = match flow {
+                ControlFlow::WaitUntil(t) => ControlFlow::WaitUntil(t.min(until)),
+                _ => ControlFlow::WaitUntil(until),
+            };
         }
         events.set_control_flow(flow);
         if crate::agent::active() {

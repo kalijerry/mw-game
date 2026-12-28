@@ -44,6 +44,7 @@ mod pick;
 pub(crate) mod players;
 mod quest_link;
 mod quick;
+mod redraw_watch;
 mod remote;
 #[cfg(feature = "factory")]
 pub(crate) const LOADED_SYNC_INTERVAL: std::time::Duration = remote::LOADED_SYNC_INTERVAL;

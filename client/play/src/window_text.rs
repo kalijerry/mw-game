@@ -44,6 +44,7 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         28 => output("play.factory.rig.no_stage", item(&w.reason_item)),
         29 => crate::i18n::tr("play.factory.block.forge_hatch"),
         49 => crate::i18n::tr("play.factory.block.station"),
+        mw_factory_host::WEAK_CABLE_IDLE => paused::weak_cable_text(&w.reason_item),
         COLD_SHORT => cold_text(&w.reason_item, "play.factory.cold.stopped"),
         32 => crate::i18n::tr("play.factory.beam.dark"),
         33 => crate::i18n::tr("play.factory.beam.weak"),

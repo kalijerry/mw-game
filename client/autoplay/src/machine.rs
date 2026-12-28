@@ -19,14 +19,14 @@ impl Bot {
         lots: u32,
         depth: u32,
     ) -> Result<(), Stuck> {
-        // 不耗电的工位（磨坊、手动筛）摆下就能用。
-        let at = if self.hand_run(w) {
+        // 不耗电的工位和手筛台摆下就能用。
+        let at = if station == "sieve" || self.hand_run(w) {
             self.station(station, depth)?
         } else {
             self.powered(station, depth)?
         };
         self.ensure_rig_modules(station, at, depth)?;
-        // 上一批留下的成品和余料会占住格子，也会让这台机器做成别的东西。
+        // 上一批的成品和余料会占住格子，让机器做成别的东西。
         self.collect(at)?;
         self.unload(at)?;
         self.choose(at, w, &w.inputs)?;
@@ -82,7 +82,9 @@ impl Bot {
         while spent < most {
             self.wait(1.0);
             spent += 1.0;
-            let made: u32 = self.window(at).map_or(0, |window| {
+            let shown = self.window(at);
+            self.sift_if_waiting(at, shown.as_ref())?;
+            let made: u32 = shown.map_or(0, |window| {
                 let ours = window.outputs.iter();
                 let ours = ours.filter(|(k, _)| product.as_ref() == Some(k));
                 ours.map(|(_, n)| *n).sum()
@@ -94,8 +96,7 @@ impl Bot {
                 self.stoke(at, depth)?;
             }
         }
-        let why = self.why(at);
-        let (cables, engines) = self.grid(at);
+        let (why, (cables, engines)) = (self.why(at), self.grid(at));
         let mut wires: Vec<&str> = cables
             .iter()
             .chain(&engines)

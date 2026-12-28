@@ -1,4 +1,4 @@
-//! 石器和青铜时代的闷炭、鞣皮、劈骨、石灰和筛砾：工位不接电，只放料就按默认配方出货。
+//! 石器和青铜时代的闷炭、鞣皮、劈骨、石灰和筛砾：工位不接电，只放料就按默认配方出货（筛分台要手筛）。
 #![cfg(feature = "factory")]
 
 use mw_play::Industry;
@@ -36,6 +36,10 @@ fn run(block: &str, inputs: &[(&str, u32)], secs: f32, outputs: &[&str]) -> Vec<
     }
     for _ in 0..(secs * 10.0) as u32 {
         ind.tick(0.1);
+        // 筛分台没接传动时要人手筛：等着手筛就右键一下。
+        if ind.usable(pos) {
+            ind.use_block(pos);
+        }
     }
     outputs
         .iter()

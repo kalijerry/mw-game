@@ -214,7 +214,8 @@ pub const STATION_BALANCE: &[StationBalance] = &[
     manual("lime_kiln", 10_000),
     manual("lime_pit", 6_000),
     powered("water_mill", 1, 1, 1_500),
-    manual("sieve", 4_000),
+    // 没接传动时靠右键手筛；接上水车、风车这类传动自己筛。
+    powered("sieve", 1, 1, 4_000),
     manual("crucible_furnace", 10_000),
     manual("grain_mill", 3_000),
     // 锻砧：铁器时代手工锻打工位，不耗电，耗时暂定（待平衡）。

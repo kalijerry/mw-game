@@ -1,8 +1,8 @@
 //! 联机机器窗口：内容以服务端的 [`MachineWindow`] 为准，打开前先查询。
 //!
 //! 窗口里的格子照常在本地预测。每帧画完后，把输入格、燃料格的增加翻成放入（加燃料）命令，
-//! 输出格的减少翻成取走命令，交给宿主发给服务端；命令落定后宿主重新查询并覆盖本机内容。
-//! 输入格里取出的东西没有对应命令，下一次刷新会放回去。
+//! 减少翻成取走、取回命令，交给宿主发给服务端；命令落定后宿主重新查询并覆盖本机内容。
+//! 经过鼠标的部分按鼠标上件数的增减认出来，命令带上 `mw_play::CMD_HAND`。
 
 use super::adapter::{Adapter, Cells, Shape};
 use crate::voxel_ui::{title, VoxelUi};
@@ -186,6 +186,7 @@ impl VoxelUi {
         let name = title(game, pos);
         let mut adapter = Adapter::with_cells(self.ui.items(), &machine.win, &name, machine.cells)
             .with_hall(game.has_hall(pos));
+        let before = self.ui.player().cursor.0;
         let ui = &mut self.ui;
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
@@ -201,23 +202,14 @@ impl VoxelUi {
         } else {
             KIND_INSERT
         };
-        let cmds = delta
-            .put
-            .into_iter()
-            .map(|(id, n)| (put_kind, id, n))
-            .chain(delta.took.into_iter().map(|(id, n)| (KIND_TAKE, id, n)))
-            .chain(
-                delta
-                    .withdrawn
-                    .into_iter()
-                    .map(|(id, n)| (KIND_WITHDRAW, id, n)),
-            )
-            .map(|(kind, id, count)| MachineCmd {
-                pos: at,
-                kind,
-                item: key(id),
-                count,
-            });
+        let after = self.ui.player().cursor.0;
+        let cmds = delta.commands(put_kind, before, after).into_iter();
+        let cmds = cmds.map(|(kind, id, count)| MachineCmd {
+            pos: at,
+            kind,
+            item: key(id),
+            count,
+        });
         self.local.machine_cmds.extend(cmds);
         if let Some(choice) = adapter.chosen {
             self.local.machine_cmds.push(MachineCmd {

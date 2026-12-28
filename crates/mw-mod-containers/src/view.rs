@@ -19,6 +19,10 @@ pub trait ContainersRead {
     fn pairs(&self) -> Option<&crate::Pairs> {
         None
     }
+    /// 这种物品是否只能当燃料、进不了熔炉原料槽；宿主没装名单时都不算。
+    fn fuel_only(&self, _item: &str) -> bool {
+        false
+    }
     /// 物品的单格堆叠上限，物品名未登记返回 `None`。键里的附加数据不影响上限。
     fn max_stack(&self, item: &str) -> Option<u32>;
 }
@@ -38,6 +42,9 @@ impl ContainersRead for Containers {
     }
     fn pairs(&self) -> Option<&crate::Pairs> {
         Some(Containers::pairs(self))
+    }
+    fn fuel_only(&self, item: &str) -> bool {
+        Containers::fuel_only(self).contains(item)
     }
     fn max_stack(&self, item: &str) -> Option<u32> {
         let id = self.items().id(item)?;

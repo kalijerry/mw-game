@@ -182,6 +182,24 @@ async fn a_bucket_scoops_a_source_and_pours_it_elsewhere() -> Result<()> {
     Ok(())
 }
 
+#[tokio::test]
+async fn a_full_bucket_pours_into_a_source_of_the_same_fluid() -> Result<()> {
+    let water = [3, 1, 2];
+    let (_home, c, _) = serve(0, Some((water, "base:water"))).await?;
+    c.submit_server_command(Mode::Tcp, OpId(1), "/give bucket_water 1")
+        .await?;
+    select(&c, 2, "bucket_water").await?;
+    // 点的是水下面的石头顶面，倒进去的那一格本来就是水源。
+    use_block(&c, 3, [3, 0, 2]).await?;
+    assert_eq!(held(&c, "bucket_water").await?.1, 0);
+    assert_eq!(held(&c, "bucket").await?.1, 1);
+    // 那一格还是水源，能再舀起来。
+    select(&c, 4, "bucket").await?;
+    use_block(&c, 5, water).await?;
+    assert_eq!(held(&c, "bucket_water").await?.1, 1);
+    Ok(())
+}
+
 async fn inventory(c: &LiveClient) -> Result<mw_items::PlayerInv> {
     let (_, snap) = c.fetch_inventory(Mode::Tcp).await?;
     let reg = mw_sandbox::builtin().map_err(|e| anyhow!("{e:?}"))?.0;

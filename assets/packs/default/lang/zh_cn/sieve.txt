@@ -1,0 +1,3 @@
+play.factory.wait.hand_sieve = 没接传动：空手右键手筛，或接上水车、风车让它自己筛
+play.factory.sieve.step = 筛了一下，再筛一下出货
+play.factory.sieve.batch = 筛好一批

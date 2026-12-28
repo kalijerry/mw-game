@@ -15,7 +15,17 @@
      "log_birch": 180,
      "log_pine": 180,
      "log_redwood": 180,
-     "log_steam": 180
+     "log_steam": 180,
+     "log_nut": 180,
+     "log_citrus": 180,
+     "log_maple": 180,
+     "log_giant": 180,
+     "log_fruit": 180,
+     "log_frost": 180,
+     "log_palm": 180,
+     "log_resin": 180,
+     "plank": 90,
+     "stick": 30
     }
    }
   },
@@ -34,7 +44,17 @@
      "log_birch": 240,
      "log_pine": 240,
      "log_redwood": 240,
-     "log_steam": 240
+     "log_steam": 240,
+     "log_nut": 240,
+     "log_citrus": 240,
+     "log_maple": 240,
+     "log_giant": 240,
+     "log_fruit": 240,
+     "log_frost": 240,
+     "log_palm": 240,
+     "log_resin": 240,
+     "plank": 120,
+     "stick": 40
     }
    }
   },
@@ -94,7 +114,7 @@
    "priority": 1,
    "free": "wind"
   },
-  {"block": "base:generator_rare_earth_t3", "tier": 3, "width": 1, "max_output": 360, "priority": 3, "fuel": {"tank_units": 460800, "items": {"coal": 1100, "charcoal": 880, "log": 330, "log_birch": 330, "log_pine": 330, "log_redwood": 330, "log_steam": 330}}},
+  {"block": "base:generator_rare_earth_t3", "tier": 3, "width": 1, "max_output": 360, "priority": 3, "fuel": {"tank_units": 460800, "items": {"coal": 1100, "charcoal": 880, "log": 330, "log_birch": 330, "log_pine": 330, "log_redwood": 330, "log_steam": 330, "log_nut": 330, "log_citrus": 330, "log_maple": 330, "log_giant": 330, "log_fruit": 330, "log_frost": 330, "log_palm": 330, "log_resin": 330, "plank": 165, "stick": 55}}},
   {
    "block": "base:wind_turbine_wood",
    "tier": 0,

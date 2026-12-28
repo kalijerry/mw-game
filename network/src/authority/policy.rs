@@ -102,6 +102,16 @@ impl SharedPolicy {
         self.read().display_names.get(&player).cloned()
     }
 
+    /// 叫这个名字（不分大小写）的全部玩家，按编号升序。
+    pub(crate) fn players_named(&self, name: &str) -> Vec<PlayerId> {
+        let want = name.to_lowercase();
+        let st = self.read();
+        let all = st.display_names.iter();
+        all.filter(|(_, n)| n.to_lowercase() == want)
+            .map(|(&id, _)| id)
+            .collect()
+    }
+
     pub(crate) fn set_admin(&self, player: PlayerId, is_admin: bool) {
         let mut st = self.write();
         if is_admin {

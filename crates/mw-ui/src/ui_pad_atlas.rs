@@ -205,7 +205,7 @@ impl Ui {
                     false,
                 );
                 if let Some(lk) = out.lookup {
-                    self.apply_rail_lookup(lk, data, &player.inv);
+                    self.apply_rail_lookup(lk, data, player);
                 }
                 let mut actions = out.actions;
                 if let Some(trigger) = out.chain_craft {

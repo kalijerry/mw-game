@@ -147,11 +147,13 @@ impl KeysPage {
         let map = s.keys.keymap();
         let want = self.search.to_lowercase();
         let found = |text: &str| text.to_lowercase().contains(&want);
+        // 名称认汉字、全拼和首字母；按键名按字面找。
+        let named = |key: &str| mw_items::name_matches(&crate::i18n::tr(key), &want);
         let keep = |a: &&ActionDef| {
             self.key_filter
                 .is_none_or(|k| mw_keymap::split_chord(map.binding(&a.id)).3 == k)
                 && (want.is_empty()
-                    || found(&crate::i18n::tr(&a.name))
+                    || named(&a.name)
                     || found(&crate::keybinds::key_label(map.binding(&a.id))))
         };
         // 冲突只算本场景自己的（含和全局撞的），继承来的不列。
@@ -171,7 +173,7 @@ impl KeysPage {
             .iter()
             .filter(|_| !self.only_conflicts)
             .filter(|f| self.key_filter.is_none_or(|k| f.codes.contains(&k)))
-            .filter(|f| want.is_empty() || found(&crate::i18n::tr(f.name)))
+            .filter(|f| want.is_empty() || named(f.name))
             .map(Row::Fixed);
         match self.tab {
             // 通用页短，写死的键放最前，一眼能看到。
