@@ -98,3 +98,5 @@ ui.site.console.plant_waiting = 等 {item}
 ui.site.console.piece_input = 进 {item}
 ui.site.console.piece_output = 出 {item}
 ui.site.console.crates = 成套箱
+ui.site.console.bay_put = 存货
+ui.site.console.bay_put_how = Shift 点背包里的货，或拖到窗口上
