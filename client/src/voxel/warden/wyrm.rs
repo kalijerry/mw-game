@@ -211,7 +211,7 @@ fn leg(rig: &mut Rig<'_>, body: Affine3A, m: &Motion, side: f32, z: f32, bulk: f
         body,
         [side * 16., -7., z],
         [
-            0.35 * back * (1. - tuck) + 1.0 * tuck * -1.,
+            0.35 * back * (1. - tuck) - tuck,
             0.,
             side * (0.14 + 0.5 * m.collapse),
         ],
