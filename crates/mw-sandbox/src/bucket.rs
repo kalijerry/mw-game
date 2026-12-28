@@ -27,7 +27,10 @@ pub fn poured_block(item: &str) -> Option<&'static str> {
         .map(|(_, block)| *block)
 }
 
-/// 现在是 `id` 的格子能不能倒进流体源：空气、不实心的非流体方块，或流动中的流体。
-pub fn can_pour_into(reg: &dyn BlockRegistry, id: BlockId) -> bool {
-    mw_world::fluid::replaceable(reg, id) || reg.fluid(id).is_some_and(|f| !f.is_source())
+/// 现在是 `id` 的格子能不能倒进名叫 `source` 的流体源：空气、不实心的非流体方块、流动中的流体，
+/// 或者本来就是这种源（倒进去没有变化，桶照样倒空）。
+pub fn can_pour_into(reg: &dyn BlockRegistry, id: BlockId, source: &str) -> bool {
+    mw_world::fluid::replaceable(reg, id)
+        || reg.fluid(id).is_some_and(|f| !f.is_source())
+        || reg.def(id).is_some_and(|d| d.name == source)
 }
