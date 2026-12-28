@@ -1,0 +1,3 @@
+play.look.culture.terminal = 右键打开实验室。可贴邻摆放：定向诱变舱、模板刻录台、培育槽
+play.look.culture.part = 贴着基因库终端摆放才起作用，操作在终端窗口里
+play.look.culture.folded = 单独摆放不运转，培养与改造在基因库终端里做

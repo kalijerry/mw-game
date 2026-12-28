@@ -6,14 +6,14 @@ use mw_world::BlockPos;
 
 impl VoxelGame {
     pub(crate) fn look_pack_block(&self, pos: BlockPos, block_id: &str) -> Vec<LookLine> {
+        let mut lines = crate::look_culture::lines(block_id);
         let state = self.dim.simulation.state();
         if state.packs.is_empty() {
-            return Vec::new();
+            return lines;
         }
         let world = self.dim.streamer.world();
         let registry = &*self.registry;
         let items = &state.base.items;
-        let mut lines = Vec::new();
         for pack in &state.packs {
             lines.extend(pack.look_block(pos, block_id, world, registry, items));
         }
