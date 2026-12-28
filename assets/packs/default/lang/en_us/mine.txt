@@ -8,3 +8,5 @@ play.probe.none = No ore underneath
 play.probe.root = Ore root at layer {layer}
 play.probe.root_of = Ore root at layer {layer}: a large {ore} vein
 play.probe.no_root = No ore root, only a vein
+play.probe.gold = A bulk drill on this root also brings up gold
+play.root.gold = Bulk drill output here: 7 copper, 2 iron, 1 gold
