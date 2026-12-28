@@ -26,7 +26,13 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow==13.0.0 numpy==2.5.3
-      - run: /tmp/pics/bin/python -W ignore -B tools/art_catalog.py /tmp/catalog
+      # 网页顶部的插件下载链接按本仓库地址现拼，源码里不写死。
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          home=$(gh api "repos/$GITHUB_REPOSITORY" --jq .html_url)
+          MW_ADDON_URL="$home/releases/download/blender-addon/mw_bbmodel_addon.zip" \
+            /tmp/pics/bin/python -W ignore -B tools/art_catalog.py /tmp/catalog
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: art-catalog

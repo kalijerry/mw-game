@@ -109,6 +109,8 @@ def apply(out, size, folder=ART):
         return
     out, base, books, painted = Path(out), baseline(), {}, {}
     for path in paths:
+        if path.parent.name == "players" and path.stem not in base.models["players"]:
+            continue  # 衣橱衣物，归 `outfit_art`
         kind, entry, pictures = read(base, path)
         if path.parent.name != FOLDERS[kind]:
             raise ModelError(f"{path.name} 要放在 art/{FOLDERS[kind]}/")
