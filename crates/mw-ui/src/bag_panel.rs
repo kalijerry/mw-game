@@ -1,23 +1,28 @@
-//! 机器窗口下方固定的背包和快捷栏，站点页、储罐页共用。
+//! 机器窗口带的背包和快捷栏，站点页、储罐页共用。
+//!
+//! 高度够就接在窗口下方；放不下摆在右侧。界面最小尺寸（`content_min`）两种都摆得开。
 //!
 //! 格子交互沿用 [`SlotPanel`]，记下的操作由宿主翻成动作。往设备里放料只交出
 //! [`UiAction::SitePress`]：Shift 点背包格，或把手上拿着的东西点到、拖到设备窗口上。
 //! 放之前手上的东西先回背包，扣多少仍由页面按钮决定。
 
 use mw_items::player::HOTBAR;
-use mw_items::{Cursor, Inventory, ItemId, ItemRegistry, PlayerInv};
+use mw_items::{ItemId, ItemRegistry, PlayerInv};
 
 use crate::action::UiAction;
 use crate::draw::{DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::slot_ops::{record, SlotOp, KIND_GRID_CLEAR};
 use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
-use crate::slots::{Containers, Region, SlotEvent, SlotPanel, Target};
+use crate::slots::{Region, SlotEvent, SlotPanel, Target};
 use crate::theme::{PAD, SLOT_SIZE};
 use crate::ui_audio::UiSound;
 
+mod containers;
 #[cfg(test)]
 mod tests;
+
+use containers::Main;
 
 const COLS: usize = 9;
 const PITCH: f32 = SLOT_SIZE + 2.0;
@@ -36,38 +41,17 @@ pub(crate) struct BagPanel {
     from: Option<usize>,
     /// 这次按下时刚拿起：拖到设备上松开就放进去。
     lifted: bool,
-}
-
-struct Main<'a>(&'a mut PlayerInv);
-
-impl Containers for Main<'_> {
-    fn parts(&mut self, region: Region) -> Option<(&mut Inventory, &mut Cursor)> {
-        (region == Region::Player).then_some((&mut self.0.inv, &mut self.0.cursor))
-    }
-
-    fn cursor(&mut self) -> &mut Cursor {
-        &mut self.0.cursor
-    }
-
-    // 主背包与快捷栏互相挪。
-    fn quick_move(&mut self, reg: &ItemRegistry, t: Target) {
-        let to = if t.index < HOTBAR {
-            HOTBAR..self.0.inv.len()
-        } else {
-            0..HOTBAR
-        };
-        mw_items::transfer::quick_move_within(reg, &mut self.0.inv, t.index, to);
-    }
-
-    fn take_result(&mut self, _reg: &ItemRegistry, _all: bool) {}
+    /// 摆在窗口右侧而不是下方。
+    side: bool,
 }
 
 fn main_rows(capacity: usize) -> usize {
     capacity.saturating_sub(HOTBAR).div_ceil(COLS)
 }
 
-/// 面板高度。
-pub(crate) fn height(capacity: usize) -> f32 {
+const WIDTH: f32 = COLS as f32 * PITCH - 2.0 + 2.0 * PAD;
+
+fn height(capacity: usize) -> f32 {
     HEAD + (main_rows(capacity) + 1) as f32 * PITCH + SPLIT + PAD
 }
 
@@ -80,9 +64,22 @@ impl BagPanel {
             capacity,
             from: None,
             lifted: false,
+            side: false,
         };
-        bag.place(screen.1);
+        bag.place(Rect::new(0.0, 0.0, screen.0, screen.1));
         bag
+    }
+
+    /// 按窗口自然高度决定背包摆下方还是右侧，返回留给窗口排版的区域。
+    pub(crate) fn fit(&mut self, window_h: f32) -> (f32, f32) {
+        let (w, h) = self.screen;
+        let below = height(self.capacity) + GAP;
+        self.side = window_h + below > h;
+        if self.side {
+            (w - WIDTH - GAP, h)
+        } else {
+            (w, h - below)
+        }
     }
 
     pub(crate) fn screen(&self) -> (f32, f32) {
@@ -93,12 +90,16 @@ impl BagPanel {
         self.capacity
     }
 
-    /// 贴着上方窗口的底边摆；放不下时贴屏幕底边。
-    pub(crate) fn place(&mut self, under: f32) {
-        let w = COLS as f32 * PITCH - 2.0 + 2.0 * PAD;
-        let h = height(self.capacity);
-        let x = ((self.screen.0 - w) / 2.0).floor();
-        let y = (under + GAP).min(self.screen.1 - h).max(0.0);
+    /// 贴着窗口的底边或右边摆；放不下时贴屏幕边。
+    pub(crate) fn place(&mut self, window: Rect) {
+        let (w, h) = (WIDTH, height(self.capacity));
+        let (x, y) = if self.side {
+            (window.right() + GAP, window.y)
+        } else {
+            (((self.screen.0 - w) / 2.0).floor(), window.bottom() + GAP)
+        };
+        let x = x.min(self.screen.0 - w).max(0.0);
+        let y = y.min(self.screen.1 - h).max(0.0);
         self.rect = Rect::new(x, y, w, h);
         let at = |col: usize, row_y: f32| {
             Rect::new(x + PAD + col as f32 * PITCH, row_y, SLOT_SIZE, SLOT_SIZE)

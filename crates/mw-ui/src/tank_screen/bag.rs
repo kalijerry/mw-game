@@ -4,7 +4,7 @@ use mw_items::{ItemRegistry, PlayerInv};
 
 use super::{frame, TankScreen};
 use crate::action::UiAction;
-use crate::bag_panel::{self, BagPanel};
+use crate::bag_panel::BagPanel;
 use crate::draw::DrawList;
 use crate::input::{Key, UiEvent};
 use crate::slot_ops::SlotOp;
@@ -15,14 +15,13 @@ impl TankScreen {
         self.bag.as_ref().map_or(self.size, |b| b.screen())
     }
 
-    /// 在页面下方接上背包，页面挪到上半部分。
+    /// 接上背包：页面下方放得下就放下方，否则放右侧。
     pub(crate) fn set_bag(&mut self, capacity: usize) {
         let screen = self.full();
-        let used = bag_panel::height(capacity) + bag_panel::GAP;
-        self.size = (screen.0, screen.1 - used);
-        self.rect = frame(self.size, self.rows.len());
         let mut bag = BagPanel::new(screen, capacity);
-        bag.place(self.rect.bottom());
+        self.size = bag.fit(frame(screen, self.rows.len()).h);
+        self.rect = frame(self.size, self.rows.len());
+        bag.place(self.rect);
         self.bag = Some(Box::new(bag));
     }
 
@@ -31,7 +30,7 @@ impl TankScreen {
         if let Some(mut b) = old.bag.take() {
             self.size = old.size;
             self.rect = frame(self.size, self.rows.len());
-            b.place(self.rect.bottom());
+            b.place(self.rect);
             self.bag = Some(b);
         }
     }

@@ -4,7 +4,7 @@ use mw_items::{ItemId, ItemRegistry, PlayerInv};
 
 use super::SiteScreen;
 use crate::action::UiAction;
-use crate::bag_panel::{self, BagPanel};
+use crate::bag_panel::BagPanel;
 use crate::draw::DrawList;
 use crate::input::{Key, UiEvent};
 use crate::slot_ops::SlotOp;
@@ -21,17 +21,25 @@ impl SiteScreen {
         self.bag.as_ref().map_or(self.size, |b| b.panel.screen())
     }
 
-    /// 在页面下方接上背包，页面挪到上半部分。
+    /// 接上背包：页面下方放得下就放下方，否则放右侧。
     pub(crate) fn set_bag(&mut self, capacity: usize, puts: Vec<(ItemId, usize)>) {
         let screen = self.full();
         let panel = match self.bag.take() {
             Some(b) if b.panel.capacity() == capacity => b.panel,
             _ => BagPanel::new(screen, capacity),
         };
-        let used = bag_panel::height(capacity) + bag_panel::GAP;
-        self.size = (screen.0, screen.1 - used);
-        self.bag = Some(Box::new(SiteBag { panel, puts }));
+        // 先按整屏排一遍量出页面自然高度，再决定背包摆哪边。
+        self.size = screen;
+        self.bag = None;
         let layers = std::mem::take(&mut self.layers);
+        self.lay_out(layers.clone());
+        let mut bag = SiteBag { panel, puts };
+        self.size = bag.panel.fit(self.rect.h);
+        self.bag = Some(Box::new(bag));
+        self.lay_out(layers);
+    }
+
+    fn lay_out(&mut self, layers: Vec<crate::site_diagram::Layer>) {
         self.relayout();
         if !layers.is_empty() {
             self.set_layers(layers);
@@ -39,9 +47,8 @@ impl SiteScreen {
     }
 
     pub(super) fn place_bag(&mut self) {
-        let under = self.rect.bottom();
         if let Some(b) = &mut self.bag {
-            b.panel.place(under);
+            b.panel.place(self.rect);
         }
     }
 
@@ -50,7 +57,6 @@ impl SiteScreen {
         if let Some(b) = old.bag.take() {
             let (capacity, puts) = (b.panel.capacity(), b.puts.clone());
             self.bag = Some(b);
-            self.size = old.size;
             self.set_bag(capacity, puts);
         }
     }
