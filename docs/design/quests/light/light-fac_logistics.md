@@ -42,7 +42,7 @@
 | light:log_quarry_line | 自动采沙线（可选） | light:log_quarry | 放置 采石机 ×1；放置 传送带 ×8；放置 crusher ×1 | plate_brass ×4 |
 | light:log_booster | 加速铁轨（可选） | light:log_cart | 持有 加速铁轨 ×8 | 铜锭 ×6 |
 | light:log_dock | 装卸码头（可选） | light:log_cart | 持有 dock_in ×1；持有 dock_out ×1 | circuit ×4 |
-| light:log_net_drawer | 抽屉墙入网 | light:log_drawer_wall | 放置 vault_port_ext ×1；放置 drawer_1 ×1 | 经验 14 |
+| light:log_net_drawer | 大宗料入网 | light:log_drawer_wall | 放置 vault_port_ext ×1；放置 drawer_1 ×1 | 经验 14 |
 | light:route_desk | 请求台模块（可选） | light:route_supply | route:module/desk ×1 | iron_plate ×8 |
 | light:log_drawer_up | 加深与换算（可选） | light:log_drawer_hub | 持有 drawer_depth_kit ×1；持有 drawer_convert ×1 | iron_plate ×4 |
 | light:log_auto_pipe | 自动搬运线 | light:log_extract、light:log_drawer_hub | 放置 pipe_extractor ×1；放置 clockwork_box ×1；放置 pipe_t1 ×8 | plate_brass ×4 |

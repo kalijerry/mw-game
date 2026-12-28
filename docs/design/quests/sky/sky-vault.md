@@ -1,6 +1,6 @@
 # 库网到第一次自动下单（sky:vault）
 
-共 37 个任务。本文件由任务数据生成，不要手改。
+共 38 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -29,14 +29,15 @@
 | sky:cores | 成型与拆解核心 | sky:line | 持有 vault_core_form ×8；持有 vault_core_break ×8 | vault_resonite ×4 |
 | sky:wrench | 线路扳手 | sky:line | 持有 vault_tool_wrench ×1 | wire ×16 |
 | sky:trunk | 干线（可选） | sky:line | 持有 vault_line_trunk ×16 | wire ×32 |
-| sky:brain | 制作核心 | sky:terminal | 持有 vault_proc_core_t1 ×1 | 经验 20 |
+| sky:brain | 处理核（可选） | sky:terminal | 持有 vault_proc_core_t1 ×1 | 经验 20 |
 | sky:feed | 供料口 | sky:terminal | 持有 vault_port_feed ×1 | 经验 20 |
 | sky:maker | 自动装配台 | sky:terminal、sky:assembler | 持有 vault_assembler ×1 | 经验 20 |
 | sky:card_asm | 装配工艺卡 | sky:blank | 持有 vault_rcard_asm ×8 | vault_rcard_blank ×8 |
 | sky:port_out | 出库喂料 | sky:cores、sky:ports | 放置 vault_port_out ×2；放置 漏斗 ×2 | wire ×4 |
+| sky:feed_term | 供料终端 | sky:feed、sky:maker | 持有 vault_term_feed ×1 | 经验 20 |
 | sky:sift_line | 筛料自动入库 | sky:port_out | 放置 sieve_t2 ×1；放置 漏斗 ×2；放置 vault_port_in ×1 | 砾石 ×128 |
 | sky:cards | 基础卡和高级卡（可选） | sky:port_out | 持有 vault_card_basic ×8；持有 vault_card_adv ×8 | iron_plate ×16 |
-| sky:first_order | 第一次自动下单 | sky:card_asm、sky:maker、sky:feed、sky:brain | vault:order_done ×1 | vault_disk_1 ×2；经验 60 |
+| sky:first_order | 第一次自动下单 | sky:card_asm、sky:maker、sky:feed、sky:feed_term | vault:order_done ×1 | vault_disk_1 ×2；经验 60 |
 | sky:sift_stock | 筛矿备料 | sky:sift_line | 交付 铁锭 ×64；交付 铜锭 ×64 | vault_resonite ×8；经验 30 |
 | sky:speed | 加速卡（可选） | sky:cards | 持有 vault_card_speed ×8 | 经验 20 |
 | sky:order_gears | 大批下单 | sky:first_order | 持有 齿轮 ×64；持有 circuit ×32 | iron_plate ×32 |
