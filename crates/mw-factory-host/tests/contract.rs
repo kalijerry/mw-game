@@ -153,3 +153,84 @@ fn a_project_ships_crates_to_the_site_and_survives_a_save() {
     assert_eq!(drain(&mut hall, SITE, "ingot_steel"), 32);
     assert_eq!(view(&hall).phase, (2, 3));
 }
+
+/// 只靠一台蒸汽机和一截传动轴给 `at` 供能，返回蒸汽机。
+fn shaft(hall: &mut Hall, at: BlockPos) -> BlockPos {
+    hall.put(at.offset([-1, 0, 0]), "drive_shaft");
+    let engine = at.offset([-2, 0, 0]);
+    hall.put(engine, "steam_engine_t1");
+    hall.run(100);
+    engine
+}
+
+/// 给蒸汽机添满汽再推进，隔五秒添一次。
+fn steam(hall: &mut Hall, engines: &[BlockPos], ms: u64) {
+    let steam = hall.state.industry.shop.fluid_id("steam").unwrap();
+    for _ in 0..ms.div_ceil(5_000) {
+        for &engine in engines {
+            let fill = |m: &mut mw_machine::Machine| {
+                m.tanks_in[0].write().unwrap().fill(steam, 16_000).unwrap();
+            };
+            hall.state.industry.with_machine(engine, fill).unwrap();
+        }
+        hall.run(ms.min(5_000));
+    }
+}
+
+/// 动力站工程接单时还没有电缆：合同台、检测台和工地台只靠轴传动，也能从接单走到完工。
+#[test]
+fn the_power_station_is_built_without_any_cable() {
+    let mut hall = open(None);
+    hall.put(DESK, "contract_desk");
+    hall.put(DESK.offset([0, 0, 2]), "contract_bench");
+    hall.put(SITE, "contract_site");
+    let engines = [shaft(&mut hall, DESK), shaft(&mut hall, SITE)];
+    steam(&mut hall, &engines, 1_000);
+    press(&mut hall, "contract_take:era_steam");
+    steam(&mut hall, &engines, 1_000);
+    assert_eq!(view(&hall).contract.as_deref(), Some("era_steam"));
+    for phase in 1..=2 {
+        assert_eq!(view(&hall).phase, (phase, 2));
+        for lot in view(&hall).lots {
+            for (item, need, ..) in lot.items {
+                let mut left = need as u32;
+                while left > 0 {
+                    let batch = left.min(64);
+                    give(&mut hall, DESK, &item, batch);
+                    left -= batch;
+                    steam(&mut hall, &engines, 200);
+                }
+            }
+        }
+        // 验收按批占检测台，一期要几十分钟游戏时间。
+        for _ in 0..90 {
+            if view(&hall).state == OfficeState::Shipping {
+                break;
+            }
+            steam(&mut hall, &engines, 60_000);
+        }
+        let crates = drain(&mut hall, DESK, "era_power_crate");
+        assert_eq!(crates, 4, "{:?}", view(&hall));
+        give(&mut hall, SITE, "era_power_crate", crates);
+        steam(&mut hall, &engines, 30_000);
+        let done = hall.state.take_contract_milestones();
+        let want = format!("phase:era_steam:{phase}");
+        assert!(done.contains(&want), "{done:?} {:?}", view(&hall));
+    }
+    assert_eq!(drain(&mut hall, SITE, "era_plan_electric"), 1, "图纸在工地台领");
+}
+
+#[test]
+fn a_desk_stops_when_its_shaft_is_broken() {
+    let mut hall = open(None);
+    hall.put(DESK, "contract_desk");
+    hall.put(DESK.offset([0, 0, 2]), "contract_bench");
+    let engines = [shaft(&mut hall, DESK)];
+    steam(&mut hall, &engines, 1_000);
+    press(&mut hall, "contract_take:era_steam");
+    steam(&mut hall, &engines, 1_000);
+    assert_ne!(view(&hall).state, OfficeState::NoPower);
+    hall.world.set_block(DESK.offset([-1, 0, 0]), AIR);
+    steam(&mut hall, &engines, 1_000);
+    assert_eq!(view(&hall).state, OfficeState::NoPower);
+}
