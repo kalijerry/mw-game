@@ -16,7 +16,7 @@ mod specimen;
 mod supply;
 mod view;
 use gene::Templates;
-use io::Inventory;
+use io::{Inventory, LAB_W, VAT_W};
 use mw_culture::{Lab, StallReason, Vat, VatStall};
 use mw_genome::{GeneBank, Genome};
 use mw_runtime::{
@@ -144,6 +144,15 @@ impl Site for Station {
             ("stock" | "take" | "unload", [id, n]) => {
                 self.io.transfer(id, parse(n)?, op == "stock", self.r)?
             }
+            // 宿主按电网分配喂 `power 0|1`；两个数的写法分路限功率，供测试与脚本。
+            ("power", [on]) => {
+                let on = match *on {
+                    "0" => false,
+                    "1" => true,
+                    _ => return Err("供电应为 0 或 1".into()),
+                };
+                (self.io.vat_w, self.io.lab_w) = if on { (VAT_W, LAB_W) } else { (0, 0) };
+            }
             ("power", [vat, lab]) => {
                 self.io.vat_w = parse(vat)?;
                 self.io.lab_w = parse(lab)?;
@@ -204,6 +213,7 @@ impl Site for Station {
             target: self.target(),
             stock: self.io.stock.clone(),
             energy: self.energy,
+            powered: self.io.vat_w > 0 || self.io.lab_w > 0,
             parts: Part::ALL
                 .into_iter()
                 .filter(|&p| self.parts.has(p))
