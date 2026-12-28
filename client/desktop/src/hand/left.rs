@@ -32,7 +32,7 @@ impl Left {
     /// 步进一帧。`main` 是右手这一帧的输入，走路、转头两只手一起。
     pub fn step(&mut self, stack: Option<ItemStack>, main: held::Input) -> held::Pose {
         let key = super::key_of(stack);
-        let count = stack.map_or(0, |s| u32::from(s.count));
+        let count = stack.map_or(0, |s| s.count);
         let used = key != 0 && self.stack.0 == key && count < self.stack.1;
         self.stack = (key, count);
         self.motion.step(&held::Input {
