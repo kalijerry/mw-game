@@ -1,0 +1,4 @@
+ui.site.value.placed_need_pond = Needs 3×3 water below
+ui.site.value.placed_need_large_pond = Needs 5×5 water below
+ui.site.value.placed_need_trap = Needs water next to it
+ui.site.value.placed_need_sap_tap = Needs a maple log beside it
