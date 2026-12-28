@@ -6,6 +6,7 @@
 画师不用自己跑：主干更新后由“美术总目录”工作流生成并发布。"""
 import io
 import json
+import os
 import sys
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
@@ -57,6 +58,7 @@ def build(out, entries, workers=None):
     items.sort(key=lambda i: (order.index(i["kind"]) if i["kind"] in order else len(order), i["id"]))
     kinds = {k: sources.FOLDERS.get(k, k) for k in order + sorted({i["kind"] for i in items} - set(order))}
     (out / "data.js").write_text(f"const KINDS = {json.dumps(kinds, ensure_ascii=False)};\n"
+                                 f"const ADDON = {json.dumps(os.environ.get('MW_ADDON_URL', ''))};\n"
                                  f"const ITEMS = {json.dumps(items, ensure_ascii=False, separators=(',', ':'))};\n", "utf-8")
     (out / "index.html").write_bytes(PAGE.read_bytes())
     return items

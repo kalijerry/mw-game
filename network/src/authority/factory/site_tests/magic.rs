@@ -30,20 +30,36 @@ fn run(host: &mut FactoryHost, kind: Kind, item: &str, n: u32) {
 fn herbs_go_into_the_distillery_and_extract_comes_back() {
     let (mut host, snap) = host_with_block("base:herb_distillery");
     run(&mut host, Kind::Insert, "herb_bundle", 2);
-    for key in ["water_100", "power_on", "start"] {
-        assert!(page(&host).actions.iter().any(|a| a.key == key), "{key}");
-        run(&mut host, Kind::Configure, &format!("site:{key}"), 1);
-    }
-    host.step(&snap, &BTreeMap::from([([0, 0, 0], 1)]), 30_000)
+    run(&mut host, Kind::Insert, "bucket_water", 1);
+    assert!(page(&host).actions.iter().any(|a| a.key == "start"));
+    run(&mut host, Kind::Configure, "site:start", 1);
+    // 没接线缆：一直没电，不出货。
+    let tick = BTreeMap::from([([0, 0, 0], 1)]);
+    host.step(&snap, &tick, 30_000).unwrap();
+    let stalled = page(&host)
+        .rows
+        .iter()
+        .any(|(k, v)| k == "still" && *v == mw_packs::SiteValue::Key("no_power".into()));
+    assert!(stalled);
+    // 电网供上电（宿主喂的就是这条命令）后蒸完这一批。
+    let at = BlockPos::new(TERMINAL.x, TERMINAL.y, TERMINAL.z);
+    let sites = host.state_mut().sites.as_mut().expect("站点已装配");
+    sites
+        .command(mw_packs::DISTILL_ID, "power", at, "1")
         .unwrap();
+    sites.advance(30_000).unwrap();
+    host.step(&snap, &tick, 1).unwrap();
     let (item, n) = page(&host)
         .actions
         .iter()
-        .find_map(|a| mw_packs::parse_take(&a.key))
+        .filter_map(|a| mw_packs::parse_take(&a.key))
+        .find(|(i, _)| *i == "herb_extract")
         .map(|(i, n)| (i.to_owned(), n))
         .expect("药草精应在出货盘");
     assert_eq!(item, "herb_extract");
     run(&mut host, Kind::Take, &item, n);
+    // 倒完水的空桶也能拿回来。
+    run(&mut host, Kind::Take, "bucket", 1);
     let left = page(&host).actions;
     assert!(!left.iter().any(|a| mw_packs::parse_take(&a.key).is_some()));
 }
