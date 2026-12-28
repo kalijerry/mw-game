@@ -47,7 +47,8 @@ pub const SAMPLE: Sample = Sample {
         ([-1, 1, 8], "fluid_pipe_t0"),
         ([41, 1, 9], "pipe_t0"),
         ([42, 1, 9], "pipe_t0"),
-        (CHIPS, "drawer_1"),
+        // 出料口还会退回用脏的掩模版，抽屉柜只认一种会被占住，所以用箱子。
+        (CHIPS, "chest"),
         ([41, 1, 2], "cable_t5"),
         ([42, 1, 2], "cable_t5"),
         ([43, 1, 2], "creative_source"),
