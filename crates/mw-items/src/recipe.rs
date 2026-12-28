@@ -35,7 +35,8 @@ pub enum Kind {
 pub struct Recipe {
     /// 配方标识，在配方表内唯一。
     pub id: String,
-    /// 制作地点：`hand`（随身 2×2）、`workbench`（3×3）或设备标识。
+    /// 制作地点：`hand`、`workbench` 或设备标识。前两者都是合成格配方，
+    /// 能不能在随身 2×2 做只看摆法大小，见 [`Recipe::fits_grid`]。
     pub station: String,
     /// 配方形式与输入。
     pub kind: Kind,
@@ -63,6 +64,21 @@ impl Recipe {
     /// 是否为合成格配方；设备加工返回 false。
     pub fn is_grid(&self) -> bool {
         !matches!(self.kind, Kind::Process { .. })
+    }
+
+    /// 是否归合成格做（制作地点为 `hand` 或 `workbench`），不管摆法多大。
+    pub fn on_grid_station(&self) -> bool {
+        self.is_grid() && (self.station == "hand" || self.station == "workbench")
+    }
+
+    /// 能否在边长 `dim` 的合成格里摆下：随身传 2，工作台传 3。
+    pub fn fits_grid(&self, dim: usize) -> bool {
+        self.on_grid_station()
+            && match &self.kind {
+                Kind::Shaped { w, h, .. } => *w <= dim && *h <= dim,
+                Kind::Shapeless(items) => items.len() <= dim * dim,
+                Kind::Process { .. } => false,
+            }
     }
 }
 

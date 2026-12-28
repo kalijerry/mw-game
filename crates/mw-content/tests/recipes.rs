@@ -26,7 +26,7 @@ fn shapeless_ignores_order_but_needs_exact_multiset() {
 }
 
 #[test]
-fn workbench_recipes_are_rejected_in_2x2_grid() {
+fn small_workbench_recipes_also_match_in_2x2_grid() {
     let (r, rec) = default_items().unwrap();
     let cases = [
         ("kiln_brick", ["cobble", "sand", "sand", "cobble"]),
@@ -43,7 +43,7 @@ fn workbench_recipes_are_rejected_in_2x2_grid() {
                 put(&mut large, &r, &[((i / 2) * 3 + i % 2, item)]);
             }
         }
-        assert!(small.find(&rec).is_none(), "{id} rejected in 2x2");
+        assert_eq!(small.find(&rec).unwrap().id, id, "{id} matches in 2x2");
         assert_eq!(large.find(&rec).unwrap().id, id, "{id} matches in 3x3");
     }
 }
