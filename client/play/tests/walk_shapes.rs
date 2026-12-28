@@ -15,7 +15,7 @@ use mw_stream::StreamConfig;
 use mw_world::walk::{is_barrier, raise_barrier, walk_boxes};
 use mw_world::{
     selection_boxes, Aabb, Arms, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos,
-    ChunkSource, PartBox, PartsShape, Shape, Tilt, World,
+    ChunkSource, PartBox, PartsShape, Shape, Tilt, World, STRAIGHT_GROUP,
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -158,6 +158,7 @@ fn rebuild_from_lists(real: &dyn BlockRegistry, shapes: &str, links: &str) -> Li
         let src = real.def(BlockId(i as u32)).unwrap();
         let mut def = BlockDef::solid(&src.name, 0);
         def.solid = src.solid;
+        def.state = src.state;
         let turned = || link_map.get(src.name.rsplit_once(':')?.0);
         let listed = link_map.get(src.name.as_str());
         def.link_groups = listed.or_else(turned).copied().unwrap_or(0);
@@ -232,7 +233,12 @@ fn partial_blocks_collide_where_they_are_drawn_and_the_server_agrees() {
             false => seen.clone(),
         };
         assert_eq!(walk, expected, "{}", def.name);
-        list.push(line(&def.name, &seen));
+        // 传动轴只列轮毂：单放时也画自己轴向的臂，臂由权威端现算。
+        let shaft = |p: &PartsShape| p.arms().is_some_and(|a| a.group == STRAIGHT_GROUP);
+        list.push(match &def.shape {
+            Shape::Parts(p) if shaft(p) => line(&def.name, p.core_aabbs()),
+            _ => line(&def.name, &seen),
+        });
         if let Shape::Parts(shape) = &def.shape {
             if let Some(arms) = shape.arms() {
                 let key = fmt_arms(arms);
