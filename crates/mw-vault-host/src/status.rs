@@ -27,6 +27,8 @@ pub fn decode_status(data: &[u8]) -> Option<Vec<String>> {
 /// 方块名或物品键的显示名；物品表里没有的原样给出。
 fn title(items: &ItemRegistry, key: &str) -> String {
     let short = key.strip_prefix("base:").unwrap_or(key);
+    // 朝向后缀不是物品键的一部分。
+    let short = short.split(':').next().unwrap_or(short);
     let found = items.id(short).map(|id| items.get(id).name.clone());
     found.unwrap_or_else(|| short.to_owned())
 }

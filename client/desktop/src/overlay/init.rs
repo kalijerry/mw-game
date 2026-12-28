@@ -56,6 +56,7 @@ impl Overlay {
             mini: Default::default(),
             cheats: persist::load_cheats(world.as_deref()),
             goal: goal::load(files.as_deref()),
+            quests_only: false,
             trial: None,
             map: map_draw::MapState::default(),
             docks: Vec::new(),
