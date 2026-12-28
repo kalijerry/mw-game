@@ -5,7 +5,6 @@ use crate::console_frame::{draw_console_card, draw_icon_badge, draw_segmented_ba
 use crate::draw::{Align, Color, DrawList, FontStyle, IconKind, Rect};
 use crate::metal::grouped;
 use crate::skin::Look;
-use crate::theme::PAD;
 use crate::tokens::{Radius, FONT_CAPTION, FONT_MICRO};
 use crate::widgets::fluid_bar::{draw_fluid_bar, FluidBarOrientation, FluidBarSpec};
 use crate::widgets::gauge::{draw_flow_bar, FlowState};
@@ -25,7 +24,7 @@ impl MachineScreen {
             return;
         }
         let tokens = out.look.tokens();
-        let w = (self.rect.w - 2.0 * PAD).max(60.0);
+        let w = crate::widgets::grid_width(9);
         let h = rows.len() as f32 * ROW_HEIGHT + 6.0;
         let card = Rect::new(self.origin.0, self.origin.1 - 2.0, w, h);
         draw_console_card(out, card, None);
