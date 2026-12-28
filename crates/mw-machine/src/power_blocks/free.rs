@@ -162,6 +162,12 @@ impl PowerBlocks {
         self.generators.get(&block)?.free.is_none().then_some(i)
     }
 
+    /// Fuel-burning generators: position and grid source.
+    pub(crate) fn burners(&self) -> impl Iterator<Item = (BlockPos, usize)> + '_ {
+        let at = self.at.keys();
+        at.filter_map(|&pos| Some((pos, self.burner_source(pos)?)))
+    }
+
     /// Whether `pos` holds a creative source.
     pub fn is_creative_at(&self, pos: BlockPos) -> bool {
         matches!(self.at.get(&pos), Some(&Terminal::Source(_, b))

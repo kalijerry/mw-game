@@ -827,6 +827,7 @@ dependencies = [
  "mw-runtime",
  "mw-sandbox",
  "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]

@@ -37,6 +37,10 @@ pub const KIT_NOTICES: [&str; 4] = [
 pub const SWITCH_OPEN: &str = "play.factory.switch.open";
 /// 线路开关接通。
 pub const SWITCH_CLOSED: &str = "play.factory.switch.closed";
+/// 联络开关两边还没同相，合不上。
+pub const SWITCH_UNSYNCED: &str = "play.factory.switch.unsynced";
+/// 联络开关两边频率差太大，合不上。
+pub const SWITCH_SLIPPING: &str = "play.factory.switch.slipping";
 
 /// 单向阀改为反方向（相对默认朝正轴一侧）。
 pub const DIODE_FLIPPED: &str = "play.factory.diode.flipped";
@@ -80,7 +84,7 @@ pub const LEVEL_NOTICES: [&str; 4] = [
 ];
 
 /// 全部使用提示语键，顺序即编码。
-pub const USE_NOTICES: [&str; 40] = [
+pub const USE_NOTICES: [&str; 42] = [
     REMOTE_SELECTED,
     REMOTE_CANCELLED,
     REMOTE_PAIRED,
@@ -99,6 +103,8 @@ pub const USE_NOTICES: [&str; 40] = [
     KIT_NOTICES[3],
     SWITCH_OPEN,
     SWITCH_CLOSED,
+    SWITCH_UNSYNCED,
+    SWITCH_SLIPPING,
     CREATIVE_NOTICES[0],
     CREATIVE_NOTICES[1],
     CREATIVE_NOTICES[2],

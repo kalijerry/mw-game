@@ -22,3 +22,6 @@ mw-player.workspace = true
 mw-runtime.workspace = true
 mw-sandbox.workspace = true
 mw-world.workspace = true
+
+[dev-dependencies]
+mw-worldgen.workspace = true

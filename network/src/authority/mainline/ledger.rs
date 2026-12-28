@@ -71,6 +71,11 @@ impl Default for MainlineHost {
 }
 
 impl MainlineHost {
+    /// 通关页的死亡次数；随主线账本一起存档。
+    pub(in crate::authority) fn note_death(&mut self) {
+        self.ledger.record_death();
+    }
+
     /// 从存档打开主线宿主；旧存档无该域时返回版本 1 的空账本。
     pub(in crate::authority) fn open(store: &mut dyn StateStore, seed: i64) -> Result<Self> {
         let ledger = match store.read_state(DOMAIN)? {

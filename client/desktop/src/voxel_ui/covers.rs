@@ -39,6 +39,9 @@ fn choice(label: &str, prefix: &str, names: &[&str], current: &str) -> FormField
     }
 }
 
+/// 泵件能选到第几个罐。分馏塔一类有好几个出料罐，副产物要靠这里逐个接出来。
+const OUTLETS: u32 = 8;
+
 fn number(label: &str, value: u32, min: u32, max: u32) -> FormField {
     FormField::Number {
         label: tr(label),
@@ -138,7 +141,7 @@ impl VoxelUi {
             };
             vec![
                 dir_field(pull),
-                number("ui.cover.outlet", outlet, 1, outlet.max(2)),
+                number("ui.cover.outlet", outlet, 1, outlet.max(OUTLETS)),
             ]
         } else if item == "cover_meter" {
             let (pull, mode, n, keys) = match &current {

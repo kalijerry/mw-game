@@ -204,6 +204,7 @@ fn step_warden(st: &mut AuthorityState, now_ms: u64) {
     let Some(mut warden) = st.mainline.ledger.warden.filter(WardenState::is_active) else {
         return;
     };
+    ai::recover(st);
     let players = ai::hostile_targets(st);
     let active = st.wildlife.active_of(ENTITY_SANCTUM_WARDEN);
     let fb = mw_runtime::ActorPose {

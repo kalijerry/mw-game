@@ -124,6 +124,8 @@ fn a_project_ships_crates_to_the_site_and_survives_a_save() {
     deliver(&mut hall);
     hall.run(600_000);
     assert_eq!(view(&hall).state, OfficeState::Shipping);
+    let sealed = view(&hall).lots;
+    assert!(sealed.iter().all(|l| l.items.iter().all(|i| i.2 == i.1)));
     assert_eq!(drain(&mut hall, DESK, "mine_rail_crate"), 2);
     give(&mut hall, SITE, "mine_rail_crate", 1);
     hall.run(200);
@@ -152,6 +154,9 @@ fn a_project_ships_crates_to_the_site_and_survives_a_save() {
         .all(|(p, name)| p.z > SITE.z && name.starts_with("base:")));
     assert_eq!(drain(&mut hall, SITE, "ingot_steel"), 32);
     assert_eq!(view(&hall).phase, (2, 3));
+    // 第二期还没发货，工地台仍认得这个项目。
+    let site = hall.state.contract_site_view(SITE).unwrap();
+    assert_eq!(site.projects, [("mine_rail".to_owned(), 2, 0, 2)]);
 }
 
 /// 只靠一台蒸汽机和一截传动轴给 `at` 供能，返回蒸汽机。

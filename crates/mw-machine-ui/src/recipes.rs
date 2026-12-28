@@ -1,37 +1,70 @@
 //! 机器窗口的配方选项：把配方的输入输出摆成按钮上的短名与悬停说明。
 
 use mw_items::{ItemId, ItemRegistry};
-use mw_ui::i18n::item_def_name;
+use mw_ui::i18n::{item_def_name, tr};
 use mw_ui::machine_recipe::{RecipeOption, RecipePick};
 
-/// 一条配方：编号、输入与产出（物品编号与件数）。
-pub type RecipeRow = (u32, Vec<(ItemId, u32)>, Vec<(ItemId, u32)>);
+/// 一批的流体进出：(流体键, 毫升)。
+pub type RecipeFluids = (Vec<(String, u32)>, Vec<(String, u32)>);
 
-fn list(items: &ItemRegistry, stacks: &[(ItemId, u32)]) -> String {
+/// 一条配方：编号、输入与产出（物品编号与件数）、流体进出。
+pub type RecipeRow = (u32, Vec<(ItemId, u32)>, Vec<(ItemId, u32)>, RecipeFluids);
+
+fn fluid_name(key: &str) -> String {
+    let lang = format!("play.fluid.{key}");
+    let name = tr(&lang);
+    if name == lang {
+        key.to_owned()
+    } else {
+        name
+    }
+}
+
+fn list(items: &ItemRegistry, stacks: &[(ItemId, u32)], fluids: &[(String, u32)]) -> String {
     let named = |&(id, n): &(ItemId, u32)| format!("{} ×{n}", item_def_name(items.get(id)));
-    stacks.iter().map(named).collect::<Vec<_>>().join(" + ")
+    let poured = |(key, n): &(String, u32)| format!("{} {n}", fluid_name(key));
+    let all = stacks.iter().map(named).chain(fluids.iter().map(poured));
+    all.collect::<Vec<_>>().join(" + ")
 }
 
 /// 由配方行建立选项；没有配方时为 `None`，窗口上就没有配方按钮。
+///
+/// 短名是主产物；只出流体的配方用流体名。几条配方主产物相同时，后面补上各自的流体出料。
 pub fn recipe_pick(
     items: &ItemRegistry,
     rows: impl IntoIterator<Item = RecipeRow>,
     current: Option<u32>,
 ) -> Option<RecipePick> {
-    let options: Vec<_> = rows
+    let known = |v: &[(ItemId, u32)]| v.iter().all(|(id, _)| (id.0 as usize) < items.len());
+    let mut fluid_tail = Vec::new();
+    let mut options: Vec<_> = rows
         .into_iter()
-        .filter(|(_, _, outputs)| outputs.iter().all(|(id, _)| (id.0 as usize) < items.len()))
-        .filter(|(_, inputs, _)| inputs.iter().all(|(id, _)| (id.0 as usize) < items.len()))
-        .map(|(id, inputs, outputs)| RecipeOption {
-            id,
-            label: outputs
-                .first()
-                .map_or_else(|| format!("#{id}"), |(o, _)| item_def_name(items.get(*o))),
-            tip: format!("{} → {}", list(items, &inputs), list(items, &outputs)),
-            inputs,
-            outputs,
+        .filter(|(_, inputs, outputs, _)| known(inputs) && known(outputs))
+        .map(|(id, inputs, outputs, (fluid_in, fluid_out))| {
+            let item = outputs.first().map(|(o, _)| item_def_name(items.get(*o)));
+            let fluid = fluid_out.first().map(|(key, _)| fluid_name(key));
+            fluid_tail.push(fluid.clone().filter(|_| item.is_some()));
+            RecipeOption {
+                id,
+                label: item.or(fluid).unwrap_or_else(|| format!("#{id}")),
+                tip: format!(
+                    "{} → {}",
+                    list(items, &inputs, &fluid_in),
+                    list(items, &outputs, &fluid_out)
+                ),
+                inputs,
+                outputs,
+            }
         })
         .collect();
+    let labels: Vec<_> = options.iter().map(|o| o.label.clone()).collect();
+    for (option, tail) in options.iter_mut().zip(fluid_tail) {
+        if let Some(tail) = tail {
+            if labels.iter().filter(|l| **l == option.label).count() > 1 {
+                option.label = format!("{} · {tail}", option.label);
+            }
+        }
+    }
     (!options.is_empty()).then_some(RecipePick { options, current })
 }
 
@@ -46,11 +79,34 @@ mod tests {
         )
         .unwrap();
         let (ingot, gear) = (items.id("ingot").unwrap(), items.id("gear").unwrap());
-        let pick = recipe_pick(&items, [(3, vec![(ingot, 2)], vec![(gear, 1)])], Some(3)).unwrap();
+        let row = |id, i, o| (id, i, o, RecipeFluids::default());
+        let one = row(3, vec![(ingot, 2)], vec![(gear, 1)]);
+        let pick = recipe_pick(&items, [one], Some(3)).unwrap();
         assert_eq!(pick.options[0].label, "齿轮");
         assert_eq!(pick.options[0].tip, "锭 ×2 → 齿轮 ×1");
         assert_eq!(pick.current, Some(3));
         assert!(recipe_pick(&items, [], None).is_none());
-        assert!(recipe_pick(&items, [(1, vec![(ItemId(99), 1)], vec![])], None).is_none());
+        let unknown = row(1, vec![(ItemId(99), 1)], vec![]);
+        assert!(recipe_pick(&items, [unknown], None).is_none());
+    }
+
+    #[test]
+    fn fluid_recipes_are_named_after_what_they_pour_out() {
+        let items =
+            ItemRegistry::from_json(r#"{"items":[{"key":"slag","name":"渣","category":"other"}]}"#)
+                .unwrap();
+        let slag = items.id("slag").unwrap();
+        let pour = |k: &str| vec![(k.to_owned(), 250)];
+        let rows = [
+            (100000, vec![], vec![], (pour("x_salt"), pour("x_acid"))),
+            (2, vec![], vec![(slag, 1)], (vec![], pour("x_acid"))),
+            (3, vec![], vec![(slag, 1)], (vec![], pour("x_gas"))),
+        ];
+        let pick = recipe_pick(&items, rows, None).unwrap();
+        // 语言表里没有的流体键原样显示。
+        assert_eq!(pick.options[0].label, "x_acid");
+        assert_eq!(pick.options[0].tip, "x_salt 250 → x_acid 250");
+        assert_eq!(pick.options[1].label, "渣 · x_acid");
+        assert_eq!(pick.options[2].label, "渣 · x_gas");
     }
 }

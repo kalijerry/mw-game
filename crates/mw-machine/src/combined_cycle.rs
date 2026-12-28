@@ -2,22 +2,61 @@
 //! generators beside it into more power. The warm-up rule lives in
 //! `mw_thermal::hrsg`; the warmth is kept in the source's fuel buffer, so it is
 //! saved with the rest of the power state. Applied on whole seconds only.
+//!
+//! A steam port is a machine beside a boiler whose first input tank takes
+//! extracted steam. The host says where the ports are; the boiler extracts only
+//! as much as they have room for, and generates that much less.
 
 use crate::factory::Factory;
-use mw_thermal::hrsg::{Hrsg, Pressure};
+use mw_logistics::store::Tank;
+use mw_thermal::hrsg::{Hrsg, Pressure, STEAM_ML_PER_POWER};
+use mw_world::BlockPos;
+use std::collections::BTreeSet;
+use std::sync::{Arc, RwLock};
+
+/// Where extracted steam may go. Derived from the host's state, not saved.
+#[derive(Default)]
+pub(crate) struct SteamPorts {
+    fluid: u32,
+    at: BTreeSet<BlockPos>,
+}
 
 /// What one boiler does in one second: grid source, new output, new warmth.
 pub(crate) struct Change {
     pub source: usize,
     pub output: u64,
     pub warmth: u64,
+    /// Millilitres of steam and the tanks that had room for them.
+    steam: (u64, Vec<Arc<RwLock<Tank>>>),
+}
+
+/// Room left for `fluid` in `tank`, in millilitres.
+fn room(tank: &RwLock<Tank>, fluid: u32) -> u64 {
+    let tank = tank.read().unwrap_or_else(|e| e.into_inner());
+    let other = tank.contents().is_some_and(|(held, _)| held != fluid);
+    if other {
+        0
+    } else {
+        u64::from(tank.space())
+    }
 }
 
 impl Factory {
+    /// Say which machines take steam of fluid `fluid` from a boiler beside
+    /// them. Replaces the previous set; call it again whenever it changes.
+    pub fn set_steam_ports(&mut self, fluid: u32, at: impl IntoIterator<Item = BlockPos>) {
+        self.steam_ports = SteamPorts {
+            fluid,
+            at: at.into_iter().collect(),
+        };
+    }
+
     pub(crate) fn combined_cycle_changes(&self, second: u64) -> Vec<Change> {
         let grid = self.plant.grid();
         let flows = self.plant.flows();
-        let mut claimed = std::collections::BTreeSet::new();
+        let mut claimed = BTreeSet::new();
+        let mut ported = BTreeSet::new();
+        let fluid = self.steam_ports.fluid;
         let mut out = Vec::new();
         for (pos, source, max, stages) in self.power.hrsg_units() {
             let exhaust: u64 = crate::world_input::FACES
@@ -35,17 +74,35 @@ impl Factory {
                 },
                 warmth_s: grid.fuel(source),
             };
-            let (power, _) = boiler.step(second, exhaust, 0);
+            let tanks: Vec<_> = crate::world_input::FACES
+                .into_iter()
+                .map(|d| pos.offset(d))
+                .filter(|p| self.steam_ports.at.contains(p) && ported.insert(*p))
+                .filter_map(|p| self.machine_tank(self.machines.machine_at(p)?, false, 0))
+                .collect();
+            let space: u64 = tanks.iter().map(|t| room(t, fluid)).sum();
+            let (power, heat) = boiler.step(second, exhaust, space / STEAM_ML_PER_POWER);
             out.push(Change {
                 source,
                 output: power.min(max),
                 warmth: boiler.warmth_s,
+                steam: (heat * STEAM_ML_PER_POWER, tanks),
             });
         }
         out
     }
 
     pub(crate) fn apply_combined_cycle(&mut self, changes: Vec<Change>) {
+        let fluid = self.steam_ports.fluid;
+        for (mut left, tanks) in changes.iter().map(|c| (c.steam.0, &c.steam.1)) {
+            for tank in tanks {
+                let take = u32::try_from(left).unwrap_or(u32::MAX);
+                if take > 0 && room(tank, fluid) > 0 {
+                    let mut tank = tank.write().unwrap_or_else(|e| e.into_inner());
+                    left -= u64::from(tank.fill(fluid, take).unwrap_or(0));
+                }
+            }
+        }
         let grid = self.plant.grid_mut();
         for c in changes {
             if grid.free_output(c.source) != c.output {

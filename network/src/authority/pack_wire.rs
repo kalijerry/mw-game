@@ -184,6 +184,8 @@ pub(super) fn open(
     table.learn_ring(registry, items);
     super::tool_use::add_specs(&mut table, block_names, registry, items);
     table.learn_packs(registry, items);
+    let edition = mw_packs::Edition::of_packs(plan.ordered.iter().map(|m| m.id));
+    table.sapling_floor = edition.settings().rules.sapling_floor;
     if plan.contains("machine") {
         super::block_table::warm_packs();
     }

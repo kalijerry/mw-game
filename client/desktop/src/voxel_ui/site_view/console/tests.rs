@@ -195,6 +195,28 @@ fn warehouse_stock_becomes_cells_and_orders_become_meters() {
     assert!(v.readouts.is_empty() && v.extras.is_empty());
 }
 
+#[test]
+fn hall_goods_become_cells_and_shortfalls_become_meters() {
+    let items = mw_items::ItemRegistry::default();
+    let page = SitePage {
+        kind: "plant".into(),
+        rows: vec![
+            ("plant_state".into(), SiteValue::Key("running".into())),
+            ("plant_clean".into(), SiteValue::Text("85% / 90%".into())),
+            ("plant_demand".into(), SiteValue::Text("120".into())),
+        ],
+        actions: Vec::new(),
+    };
+    let rows: Vec<String> = ["状态：运行", "洁净度：85% / 90%", "用电：120"]
+        .map(Into::into)
+        .into();
+    let view = build(&page, &rows, &[], &page.actions, &items, &|_| 0);
+    assert_eq!(view.meters.len(), 1);
+    assert_eq!(view.meters[0].tone, Tone::Blocked);
+    assert_eq!(view.readouts, vec![("用电".into(), "120".into())]);
+    assert!(view.notes.is_empty());
+}
+
 /// 合同台的分项画成量条，条款留在主页，没有一行丢掉。
 #[test]
 fn contract_lots_become_meters() {

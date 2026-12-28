@@ -28,7 +28,7 @@ fn site_kinds_route_to_their_specialized_layouts() {
         assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
     for k in ["plant", "piece", "part"] {
-        assert_eq!(classify(k), SiteLayout::Blueprint, "{k}");
+        assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
     for k in [
         "farm_manager",
@@ -190,4 +190,29 @@ fn textile_buttons_have_labels() {
         let text = super::super::site_research::button(key);
         assert!(!text.starts_with("ui.site."), "{text}");
     }
+}
+
+#[cfg(feature = "factory")]
+#[test]
+fn a_warehouse_takes_what_the_bag_holds() {
+    let game = crate::test_world::standing();
+    let mut vui = crate::voxel_ui::VoxelUi::new(&game).unwrap();
+    let id = vui.ui.items().id("coal").unwrap();
+    vui.ui.with_survival(|s| {
+        let _ = s.inv.inv.insert(s.items, mw_items::ItemStack::new(id, 5));
+    });
+    let page = SitePage {
+        kind: "bay".into(),
+        rows: Vec::new(),
+        actions: Vec::new(),
+    };
+    vui.show_site(&game, mw_world::BlockPos::new(0, 0, 0), &page, true);
+    assert!(vui.site_button("put:coal:5").is_some());
+    // 拿在手上时页面刷新，按钮还得在。
+    vui.ui.with_survival(|s| {
+        s.inv.cursor.0 = Some(mw_items::ItemStack::new(id, 5));
+        let _ = s.inv.inv.remove(id, 5);
+    });
+    vui.show_site(&game, mw_world::BlockPos::new(0, 0, 0), &page, false);
+    assert!(vui.site_button("put:coal:5").is_some());
 }
