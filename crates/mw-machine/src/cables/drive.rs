@@ -23,7 +23,7 @@ pub(super) enum Part {
     Source,
     /// A fuelled source that drives everything its shafts reach, never a cable.
     Engine,
-    /// Carries rotation along one axis only: 0 is y, 1 is x, 2 is z.
+    /// Along one axis only: 0 is y, 1 is x, 2 is z.
     Shaft(u8),
     Gearbox,
 }
@@ -222,11 +222,10 @@ impl Drives {
                     let n = pos.neighbor(face);
                     match self.at.get(&n) {
                         Some(Part::Gearbox) if seen.insert(n) => next.push((n, None)),
-                        // Crossing shafts stay separate, so shafts are not marked seen.
                         Some(&Part::Shaft(axis)) if axis == axis_of(face) => {
                             next.push((n, Some(face)))
                         }
-                        Some(_) => {}
+                        Some(_) => {} // Shafts are not marked seen: crossing ones stay apart.
                         None => {
                             if let Some(terminal) = free(n) {
                                 return Some(terminal);
@@ -241,7 +240,7 @@ impl Drives {
     }
 }
 
-/// The shaft axis that runs through `face`: 0 is y, 1 is x, 2 is z.
+/// The shaft axis (as in [`Part::Shaft`]) that runs through `face`.
 fn axis_of(face: Face) -> u8 {
     let (n, _, _) = face.axes();
     u8::from(n[0] != 0) + 2 * u8::from(n[2] != 0)
