@@ -16,6 +16,11 @@ impl AuthorityGrants {
         self.policy.display_name(player)
     }
 
+    /// 叫这个名字（不分大小写）的全部玩家，离线的账号也算。
+    pub(super) fn players_named(&self, name: &str) -> Vec<PlayerId> {
+        self.policy.players_named(name)
+    }
+
     /// 设置或取消管理员身份。
     pub fn set_admin(&self, player: PlayerId, is_admin: bool) {
         self.policy.set_admin(player, is_admin);

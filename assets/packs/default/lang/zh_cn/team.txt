@@ -1,0 +1,15 @@
+desk.team.added = 已把 {name} 拉进队伍（{role}）
+desk.team.created = 队伍已建好（编号 {id}）
+desk.team.group = {role}：{names}
+desk.team.guest = 访客
+desk.team.left = 你已退出队伍 {team}
+desk.team.member = 队员
+desk.team.no_player = 没有叫 {name} 的玩家
+desk.team.none = 你还没有队伍
+desk.team.owner = 队长
+desk.team.owner_stays = 队长不能退队
+desk.team.removed = 已把 {name} 移出队伍
+desk.team.roster = 队伍 {team}　{list}
+desk.team.same_name = 有多个叫 {name} 的玩家，请改写编号：{ids}
+desk.team.sep = ；
+desk.team.set = {name} 的身份改为{role}
