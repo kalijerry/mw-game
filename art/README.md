@@ -42,3 +42,18 @@
 | `[run]` `[idle]` `[fault]` | 组 | 只在运行、停机、故障时出现 |
 | `[always]` | 组 | 停机时也照常动 |
 | `[phase 0.5]` | 组 | 动画错开 0.5 秒开始 |
+
+## 手里拿的东西
+
+弓、弩、箭、剑、镐、斧、铲、锄、锤、矛这十样能改。背包里的平面图标另算，照旧交 PNG。
+
+    python3 -B tools/held_model.py export <名字>   # 写到 art/items/<名字>.bbmodel，要 Pillow
+    # 在建模软件里改，保存
+    python3 -B tools/held_model.py apply           # 转进游戏，再编译
+
+名字是 `bow crossbow arrow sword pickaxe axe shovel hoe hammer spear`。改过的工程文件和转出来的数据（`client/src/voxel/held/gear/models/`）一起提交；没改的别提交。
+
+- 原点是手握的那一点，Y 向上，正面（离开拿东西的人）是软件里的南，1 格 = 16。
+- 只能用长方体，组可以转角度。贴图只能用导出时带的那几种（`held_*`），游戏不读 UV；刃口和箭头那张按材质档自动换，所以一把剑改一次，木剑到钢剑一起变。
+- 弓和弩：`draw` 动画是拉弓，第 0 秒松手、第 1 秒拉满，每个组只放首尾两个旋转关键帧。
+- 名字带 `[tip]`、`[nock]`、`[bolt]`、`[off_hand]` 的小方块是定位点，不会画出来：弓弦从两个 `[tip]` 拉到 `[nock]`（放在拉满时的位置），`[bolt]` 是弩矢在拉满时的尾端，`[off_hand]` 是另一只手扶的地方。弓弦和弓弩上搭的箭由游戏自己画，箭用 `arrow` 这个造型；射出去在飞的箭不归这里改。
