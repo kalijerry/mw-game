@@ -74,7 +74,6 @@ fn make(part: &str, tier: u8, device: &str, parts: &[(&str, u32)], fluid: (&str,
 fn each_board_tier_has_its_own_process() {
     let caster = "base:caster_t2";
     let cell = "base:electrolyzer_t3";
-    let foundry = "base:foundry_controller_t3";
     make(
         "control_board",
         2,
@@ -107,7 +106,6 @@ fn each_board_tier_has_its_own_process() {
 
 #[test]
 fn each_drive_tier_has_its_own_process() {
-    let foundry = "base:foundry_controller_t3";
     let drive =
         |tier, device, parts: &[(&str, u32)], fluid| make("drive", tier, device, parts, fluid);
     drive(
