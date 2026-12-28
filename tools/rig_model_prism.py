@@ -152,13 +152,13 @@ def prism(element, names, who):
         tex["cap"] = end
     out = {"drum": drum, "tex": tex}
     turn = single_turn(element.get("rotation"), origin, who)
-    if squash != 1:  # 拉成椭圆的：起始角跟着形状走，不能用转角度代替
-        drum["stretch"] = [1, tidy(squash)]
+    tilted = turn and turn["axis"] != drum["axis"]
+    if squash != 1 or tilted:  # 拉成椭圆的、歪着摆的：起始角跟着形状走，不能用转角度代替
+        if squash != 1:
+            drum["stretch"] = [1, tidy(squash)]
         if abs(off) > .5:
             drum["phase"] = tidy(off)
     elif abs(off) > .5:
-        if turn and turn["axis"] != drum["axis"]:
-            raise ModelError(f"{who}：棱柱转得不正，只能绕一根轴转角度")
         centre = list(at)
         centre[axis] = tidy(sum(span) / 2)
         if turn:  # 同一根轴：两个角度加起来（绕自己轴心的那一点不改位置）
