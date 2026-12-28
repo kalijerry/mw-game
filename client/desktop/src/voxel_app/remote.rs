@@ -173,6 +173,8 @@ impl Play {
 
     pub(super) fn forward_remote_edit(&mut self) {
         self.forward_remote_select();
+        // 先交这一帧的位姿再发命令：右键要带上按下时是否潜行。
+        self.peers.send(&self.game, self.net.as_ref());
         let Some(session) = &self.net else { return };
         self.game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];

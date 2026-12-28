@@ -197,7 +197,6 @@ fn stone_era_earth_kiln_and_grain_mill_work_without_power_or_metal() {
     for k in [
         "earth_kiln",
         "brick",
-        "clay_jar",
         "cookware_clay_pot",
         "flower_pot",
         "tile_ceramic",

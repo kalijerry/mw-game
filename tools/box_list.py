@@ -47,3 +47,11 @@ def encode(cells):
             last = key
         lines.append(f"{x0} {y0} {z0} {x1} {y1} {z1}{flag}\n")
     return "".join(lines)
+
+
+def save(path, text):
+    """写一份清单。`art/buildings/` 里有同名工程文件时，格子以它为准。"""
+    from blueprint_model import ART, load, merged
+
+    model = ART / f"{path.stem}.bbmodel"
+    path.write_text(merged(text, load(model)) if model.exists() else text, encoding="utf-8")

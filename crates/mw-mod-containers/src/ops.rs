@@ -78,6 +78,32 @@ pub(crate) fn transfer(
 
 /// 一格内容由 `from` 换成 `to`：现有内容必须等于 `from`，`to` 不得超过单格上限
 /// （旧箱里超限的格子只许变少，不许变多）。
+/// 核对重排：格数相同、每格不超堆叠上限、每种物品总数不变。
+pub(crate) fn rearranged(old: &[Slot], new: &[Slot], max: Limit<'_>) -> Result<(), Reject> {
+    if old.len() != new.len() {
+        return Err(Reject::Conflict);
+    }
+    let mut left: Vec<(&ResKey, u64)> = Vec::new();
+    for (key, n) in old.iter().flatten() {
+        match left.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, have)) => *have += u64::from(*n),
+            None => left.push((key, u64::from(*n))),
+        }
+    }
+    for (key, n) in new.iter().flatten() {
+        if *n == 0 || *n > limit(max, key)? {
+            return Err(Reject::Invalid("整理后的数量无效"));
+        }
+        let have = left.iter_mut().find(|(k, _)| *k == key);
+        let (_, have) = have.ok_or(Reject::Conflict)?;
+        *have = have.checked_sub(u64::from(*n)).ok_or(Reject::Conflict)?;
+    }
+    if left.iter().any(|(_, n)| *n > 0) {
+        return Err(Reject::Conflict);
+    }
+    Ok(())
+}
+
 pub(crate) fn swap(
     img: &mut [Slot],
     slot: u32,

@@ -8,10 +8,13 @@ use crate::input::{Button, Key, UiEvent};
 use crate::slot_click::{click, finish_drag, held_count};
 pub use crate::slot_ops::SlotOp;
 use crate::slot_ops::{
-    record, record_n, KIND_CLICK, KIND_CRAFT, KIND_LOCK, KIND_QUICK, KIND_SORT, KIND_SWAP,
+    record, record_n, KIND_CLICK, KIND_CRAFT, KIND_GRID_CLEAR, KIND_LOCK, KIND_QUICK, KIND_SORT,
     KIND_THROW,
 };
 use crate::ui_audio::UiSound;
+mod keys;
+#[cfg(test)]
+mod keys_tests;
 mod move_all_same;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,6 +68,10 @@ pub trait Containers {
     fn click_slot(&mut self, _reg: &ItemRegistry, _t: Target) -> bool {
         false
     }
+    /// 这一区的格子能不能指着按数字键、副手键、丢弃键。
+    fn hand_keys(&self, _region: Region) -> bool {
+        true
+    }
     /// Shift 加左键的去向。
     fn quick_move(&mut self, reg: &ItemRegistry, t: Target);
     /// 点击成品格。`all` 为真时尽量连续制作。
@@ -101,6 +108,24 @@ pub struct SlotPanel {
 }
 
 impl SlotPanel {
+    /// 记一次整理：窗口上的整理按钮改的是箱格，联机要让服务端也排一遍。
+    pub(crate) fn record_sort(&mut self) {
+        let at = Target {
+            region: Region::Machine,
+            index: 0,
+        };
+        record(&mut self.ops, at, KIND_SORT, 0, 0);
+    }
+
+    /// 记一次关窗收回：手上那叠放回背包。
+    pub(crate) fn record_cursor_return(&mut self) {
+        let at = Target {
+            region: Region::Player,
+            index: 0,
+        };
+        record(&mut self.ops, at, KIND_GRID_CLEAR, 0, 0);
+    }
+
     pub fn new(slots: Vec<(Rect, Target)>) -> Self {
         Self {
             slots,
@@ -163,37 +188,45 @@ impl SlotPanel {
                     !matches!(t.region, Region::Result | Region::Trinket | Region::Armor)
                 }) {
                     if let Some((inv, cur)) = ctx.parts(t.region) {
+                        let before: Vec<u32> = (0..inv.len())
+                            .map(|i| inv.get(i).map_or(0, |s| s.count))
+                            .collect();
                         collect_to_cursor(reg, inv, cur);
-                        record(&mut self.ops, t, KIND_CLICK, 0, 2);
+                        // 箱子一侧按格记：服务端逐格把东西收到光标上。
+                        if t.region == Region::Machine {
+                            for (index, was) in before.into_iter().enumerate() {
+                                if inv.get(index).map_or(0, |s| s.count) < was {
+                                    let at = Target { index, ..t };
+                                    record(&mut self.ops, at, KIND_CLICK, 0, 2);
+                                }
+                            }
+                        } else {
+                            record(&mut self.ops, t, KIND_CLICK, 0, 2);
+                        }
                         ctx.changed();
                         self.sounds.push(UiSound::Click);
                         out.push(SlotEvent::Changed);
                     }
                 }
             }
-            UiEvent::Key(Key::Number(n)) if (1..=9).contains(&n) => {
-                if let Some(Target {
-                    region: Region::Player,
-                    index,
-                }) = self.hit()
-                {
-                    if let Some((inv, _)) = ctx.parts(Region::Player) {
-                        let (a, b) = (inv.get(index), inv.get(n as usize - 1));
-                        inv.set(index, b);
-                        inv.set(n as usize - 1, a);
-                        record(
-                            &mut self.ops,
-                            Target {
-                                region: Region::Player,
-                                index,
-                            },
-                            KIND_SWAP,
-                            n as u16 - 1,
-                            0,
-                        );
-                        self.sounds.push(UiSound::Click);
-                        out.push(SlotEvent::Changed);
-                    }
+            UiEvent::Key(key @ (Key::Number(1..=9) | Key::SwapHands)) => {
+                let other = match key {
+                    Key::Number(n) => Target {
+                        region: Region::Player,
+                        index: usize::from(n) - 1,
+                    },
+                    _ => Target {
+                        region: Region::Off,
+                        index: 0,
+                    },
+                };
+                if self.swap_with(reg, ctx, other) {
+                    out.push(SlotEvent::Changed);
+                }
+            }
+            UiEvent::Key(key @ (Key::Drop | Key::DropStack)) => {
+                if let Some(s) = self.drop_from(reg, ctx, key == Key::DropStack) {
+                    out.push(SlotEvent::Dropped(s));
                 }
             }
             _ => {}

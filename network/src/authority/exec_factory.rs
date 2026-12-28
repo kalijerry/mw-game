@@ -231,6 +231,10 @@ fn commit(
     {
         receipt.placements = host.take_use_notice();
     }
+    // 站点按钮被拒绝时世界不变，但要告诉按的人为什么。
+    if let Some(why) = host.take_site_refusal() {
+        st.online.chat.tell(player, format!("操作未执行：{why}"))?;
+    }
     st.players.commit_stage(player_stage, st.world.now_ms());
     Ok(receipt)
 }

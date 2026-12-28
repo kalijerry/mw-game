@@ -34,7 +34,7 @@ const GOODS: [Good; 9] = [
 ];
 
 /// 屏幕的用法。不用屏幕的老配方照样能做，这里一块屏出得更多。
-const USES: [Use; 3] = [
+const USES: [Use; 2] = [
     (
         "screen_info",
         ("info_screen", 4),
@@ -48,11 +48,6 @@ const USES: [Use; 3] = [
             ("control_board_t3", 1),
             ("plate_steel", 2),
         ],
-    ),
-    (
-        "screen_handheld",
-        ("handheld_info_screen", 1),
-        &[("display_panel_fine", 1), ("plate_plastic", 1)],
     ),
 ];
 

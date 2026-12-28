@@ -52,6 +52,8 @@ pub struct KeyMap {
     pub inventory: Option<K>,
     pub recipes: Option<K>,
     pub swap_hands: Option<K>,
+    /// 丢弃键，只在开着窗口时认；按着 Ctrl 丢整堆。
+    pub drop: Option<K>,
     /// 上面三个全局键各自要求的 `(ctrl, alt, shift)`；全假表示单键绑定。
     pub mods: [(bool, bool, bool); 3],
     /// 全部 `Scene::Window` 图鉴与收藏栏绑定，顺序与 [`LOOKUP_ACTIONS`] 一致。
@@ -68,6 +70,7 @@ impl Default for KeyMap {
             inventory: Some(K::E),
             recipes: Some(K::K),
             swap_hands: Some(K::F),
+            drop: Some(K::Q),
             mods: [(false, false, false); 3],
             lookup: default_lookup(),
         }
@@ -84,6 +87,7 @@ impl KeyMap {
             inventory: a,
             recipes: b,
             swap_hands: c,
+            drop: Some(K::Q),
             mods: split.map(|(ctrl, alt, shift, _)| (ctrl, alt, shift)),
             lookup: default_lookup(),
         }
@@ -106,6 +110,7 @@ impl KeyMap {
         };
         let mut out =
             Self::from_names(live(Action::Inventory), recipe_key, live(Action::SwapHands));
+        out.drop = parse_key(live(Action::Drop));
         out.lookup = std::array::from_fn(|i| {
             let action = LOOKUP_ACTIONS[i].0;
             let chord = if recipes_enabled && !binds.keymap().yields(&action.id()) {
@@ -153,11 +158,15 @@ impl KeyMap {
                 bind.matches(key, held, plain).then_some(ev)
             })
         };
+        let find_drop = || {
+            (self.drop == Some(key)).then_some(if held.ctrl { Key::DropStack } else { Key::Drop })
+        };
         if window_open {
             find_lookup(false)
                 .or_else(|| find_global(false))
                 .or_else(|| find_lookup(true))
                 .or_else(|| find_global(true))
+                .or_else(find_drop)
         } else {
             find_global(false).or_else(|| find_global(true))
         }

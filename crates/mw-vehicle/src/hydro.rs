@@ -9,14 +9,19 @@ use crate::cell::DIRS;
 use crate::flood::Hold;
 use crate::hydro_geom::{cell_submerged, HydroCell};
 use crate::propulsion::gas_lift_per_cell;
-use crate::skin::Face;
 use crate::tune::Tune;
+pub(crate) use bulk::HydroCells;
 use mw_physics::MediumSample;
 use rapier3d::prelude::Vector;
 use std::collections::BTreeSet;
-mod apply_buoyancy_ops;
-pub(crate) use apply_buoyancy_ops::apply_buoyancy;
-pub(crate) use apply_buoyancy_ops::apply_water_drag;
+mod bulk;
+mod buoyancy;
+mod drag;
+mod faces;
+mod tree;
+pub(crate) use buoyancy::apply_buoyancy;
+pub(crate) use drag::apply_water_drag;
+pub(crate) use faces::Skin;
 
 /// 水动力切向表面摩阻系数（相对法向压差阻力）。
 const SKIN_FRICTION_CD: f32 = 0.08;
@@ -81,3 +86,6 @@ impl Waterplane {
         )
     }
 }
+
+#[cfg(test)]
+mod bulk_tests;

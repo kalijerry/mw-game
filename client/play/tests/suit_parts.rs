@@ -6,10 +6,8 @@ fn suit_parts_are_craftable() {
     for key in [
         "suit_battery_t2",
         "suit_drill_t2",
-        "suit_thruster_t3",
         "suit_shield_chest_t4",
         "pack_expedition",
-        "area_link",
         "area_builder_l3",
     ] {
         let id = items.ids().find(|&i| items.get(i).key == key).unwrap();

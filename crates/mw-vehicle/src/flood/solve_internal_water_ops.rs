@@ -1,4 +1,4 @@
-//! 从 `flood` 拆出：`solve_internal_water`、`collect_openings`、`count_wall_faces` 等。
+//! 从 `flood` 拆出：`solve_internal_water`。
 
 use super::*;
 
@@ -15,12 +15,20 @@ pub(super) fn solve_internal_water(
         lo = lo.min(proj - 0.87);
         hi = hi.max(proj + 0.87);
     }
+    let ext = 0.5 * (local_n.x.abs() + local_n.y.abs() + local_n.z.abs());
+    // 离液面超过半个格对角投影的格子不用切：不是全满就是全空。
+    let fill = |d: f32| {
+        if d >= ext + 1e-3 {
+            (1.0, Vector::ZERO)
+        } else if d <= -ext - 1e-3 {
+            (0.0, Vector::ZERO)
+        } else {
+            cell_submerged(d, local_n)
+        }
+    };
     for _ in 0..SURFACE_ITERS {
         let mid = 0.5 * (lo + hi);
-        let vol: f32 = cells
-            .iter()
-            .map(|&c| cell_submerged(mid - c.dot(local_n), local_n).0)
-            .sum();
+        let vol: f32 = cells.iter().map(|&c| fill(mid - c.dot(local_n)).0).sum();
         if vol < v_flood {
             lo = mid;
         } else {
@@ -28,12 +36,11 @@ pub(super) fn solve_internal_water(
         }
     }
     let h_int = 0.5 * (lo + hi);
-    let ext = 0.5 * (local_n.x.abs() + local_n.y.abs() + local_n.z.abs());
     let (mut vol_sum, mut moment) = (0.0f32, Vector::ZERO);
     let (mut fs_a, mut sx, mut sz, mut sxx, mut szz) = (0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32);
     for &c in cells {
         let d_int = h_int - c.dot(local_n);
-        let (frac, off) = cell_submerged(d_int, local_n);
+        let (frac, off) = fill(d_int);
         if frac > 0.0 {
             vol_sum += frac;
             moment += (c + off) * frac;
@@ -62,57 +69,4 @@ pub(super) fn solve_internal_water(
         (0.0, 0.0)
     };
     (com, fs_i)
-}
-
-pub(super) fn collect_openings(
-    cells: &[Cell3],
-    set: &BTreeSet<Cell3>,
-    dense: &Dense,
-) -> Vec<Vector> {
-    let mut openings = Vec::new();
-    for &c in cells {
-        for d in DIRS {
-            let n = step(c, d);
-            if set.contains(&n) {
-                continue;
-            }
-            if dense.inside(n) && dense.watertight(dense.slot(n)) {
-                continue;
-            }
-            openings.push((center(c) + center(n)) * 0.5);
-        }
-    }
-    openings
-}
-
-pub(super) fn count_wall_faces(cells: &[Cell3], dense: &Dense) -> usize {
-    let mut count = 0;
-    for &c in cells {
-        for d in DIRS {
-            let n = step(c, d);
-            if dense.inside(n) && dense.watertight(dense.slot(n)) {
-                count += 1;
-            }
-        }
-    }
-    count
-}
-
-pub(super) fn best_overlap_flood(room_set: &BTreeSet<Cell3>, old: &[Hold]) -> f32 {
-    let mut best = (0usize, 0.0f32);
-    for h in old.iter().filter(|h| !h.gas) {
-        let overlap = h.raw_cells.iter().filter(|c| room_set.contains(*c)).count();
-        if overlap > best.0 {
-            best = (overlap, h.flood);
-        }
-    }
-    best.1
-}
-
-pub(super) fn mean_pos(cells: &[Vector]) -> Vector {
-    if cells.is_empty() {
-        return Vector::ZERO;
-    }
-    let sum: Vector = cells.iter().copied().sum();
-    sum / cells.len() as f32
 }

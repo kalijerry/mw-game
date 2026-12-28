@@ -66,14 +66,16 @@ impl OnlineTerminal {
         self.cards = false;
     }
 
-    /// 装一张加速卡（`slot` 是卡所在背包格），或 `None` 时全部取出；随后查一次现状。
+    /// 装一张功能卡（`slot` 是卡所在背包格），或 `None` 时全部取出。
     pub(super) fn port_cards(&mut self, pos: BlockPos, slot: Option<u16>) {
         let op = VaultOp::Gear(match slot {
-            Some(slot) => mw_net::GearOp::PortCardAdd { slot },
+            Some(slot) => mw_net::GearOp::PortCardAdd {
+                slot,
+                card: Default::default(),
+            },
             None => mw_net::GearOp::PortCardsTake,
         });
         self.ops.push(([pos.x, pos.y, pos.z], op));
-        self.show_cards(pos);
     }
 
     /// 记忆卡在背包第 `slot` 格：`copy` 时抄下这一格的设置，否则贴上去。
@@ -84,6 +86,13 @@ impl OnlineTerminal {
             true => mw_net::GearOp::MemoryCopy { slot, card },
             false => mw_net::GearOp::MemoryPaste { slot, card },
         });
+        self.ops.push(([pos.x, pos.y, pos.z], op));
+    }
+
+    /// 便携流体盘和储罐之间搬液体；盘在背包第 `slot` 格。
+    pub(super) fn disk_fluid(&mut self, pos: BlockPos, slot: u16, pour: bool) {
+        let card = Default::default();
+        let op = VaultOp::Gear(mw_net::GearOp::DiskFluid { slot, pour, card });
         self.ops.push(([pos.x, pos.y, pos.z], op));
     }
 

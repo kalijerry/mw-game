@@ -1,7 +1,7 @@
 //! 联机手持桶右键：只判断玩家指着什么，舀和倒由服务端按 `mw_sandbox::bucket` 裁决。
 
 use super::RemoteCmd;
-use crate::bucket_use::first_fluid;
+use crate::bucket_use::{first_fluid, first_source};
 use crate::game::VoxelGame;
 use crate::game_edit::face_of;
 use crate::survival::Survival;
@@ -27,7 +27,7 @@ impl VoxelGame {
         let cmd = if key == EMPTY_BUCKET {
             let eye = out.camera.eye.to_array();
             let dir = self.player().look.direction().to_array();
-            let Some((pos, true)) = first_fluid(self, eye, dir) else {
+            let Some(pos) = first_source(self, eye, dir) else {
                 return false;
             };
             RemoteCmd::Bucket {

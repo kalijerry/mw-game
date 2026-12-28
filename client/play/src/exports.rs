@@ -152,7 +152,7 @@ pub use {
 };
 
 #[cfg(feature = "factory")]
-pub use crate::sources::{given_sources, source_book, with_sources};
+pub use crate::sources::{given_sources, infusion_needs, source_book, with_sources};
 pub use mw_packs::lamps::Fixture as ControlledFixture;
 pub use mw_packs::quests;
 pub use mw_packs::Edition;

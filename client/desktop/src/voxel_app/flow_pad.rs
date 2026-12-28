@@ -197,6 +197,7 @@ impl Play {
             scroll: if active { raw_scroll + pad_step } else { 0 },
             slot_key: if active { raw_slot } else { None },
             holds_block: true,
+            hands_empty: false,
             block_passable: false,
             held_tool: None,
         }

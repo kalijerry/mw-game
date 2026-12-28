@@ -1,18 +1,21 @@
 //! 精确倾斜水线立方体截断、水密船壳格标注与船体投影足迹多点水面采样。
 use crate::body::Water;
 use crate::cell::Cell3;
+use crate::dense::Dense;
 use crate::flood::Hold;
 use crate::grid::{mid, Grid};
+use crate::hydro::HydroCells;
 use crate::skin::point;
 use crate::terrain::Ground;
 use rapier3d::prelude::{RigidBody, Vector};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 /// 退化平面容差（内部 `f64` 计算保证精度）。
 const PLANE_EPS: f64 = 1e-4;
 
 /// 实心方块的水动力几何缓存。
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(test, derive(PartialEq))]
 pub(crate) struct HydroCell {
     pub at: Vector,
     pub volume_fraction: f32,
@@ -23,31 +26,30 @@ pub(crate) struct HydroCell {
 }
 
 /// 构建实心格水动力缓存，标记位于任一非气室水密舱 26 邻域内的船壳壁格。
-pub(crate) fn build_hydro_cells(grid: &Grid, holds: &[Hold]) -> Vec<HydroCell> {
-    let mut cell_to_hold = BTreeMap::<Cell3, u32>::new();
-    for (idx, h) in holds.iter().enumerate() {
-        if h.gas {
-            continue;
-        }
-        for &c in &h.raw_cells {
-            cell_to_hold.insert(c, idx as u32);
+pub(crate) fn build_hydro_cells(grid: &Grid, holds: &[Hold]) -> HydroCells {
+    let Some(dense) = Dense::new(grid) else {
+        return HydroCells::default();
+    };
+    // 邻域要查几十次，按数组查比逐格翻有序表快得多。
+    let mut owner = vec![u32::MAX; dense.len()];
+    for (idx, h) in holds.iter().enumerate().filter(|(_, h)| !h.gas) {
+        for &c in h.raw_cells.iter().filter(|&&c| dense.inside(c)) {
+            owner[dense.slot(c)] = idx as u32;
         }
     }
+    let near: [isize; 27] = std::array::from_fn(|i| {
+        let i = i as i32;
+        dense.stride([i / 9 - 1, i / 3 % 3 - 1, i % 3 - 1])
+    });
     let mut out = Vec::new();
     for (c, cell) in grid.iter().filter(|(_, cell)| cell.solid) {
-        let mut wall_hold = u32::MAX;
-        if cell.watertight {
-            'search: for dx in -1..=1 {
-                for dy in -1..=1 {
-                    for dz in -1..=1 {
-                        if let Some(&hi) = cell_to_hold.get(&[c[0] + dx, c[1] + dy, c[2] + dz]) {
-                            wall_hold = hi;
-                            break 'search;
-                        }
-                    }
-                }
-            }
-        }
+        // 实心格在包围盒里，外面还有一圈空格，往任何邻格走都不出数组。
+        let own = dense.slot(c);
+        let mut near = near.iter().map(|&d| owner[own.wrapping_add_signed(d)]);
+        let wall_hold = match cell.watertight {
+            true => near.find(|&h| h != u32::MAX).unwrap_or(u32::MAX),
+            false => u32::MAX,
+        };
         out.push(HydroCell {
             at: point(mid(c)),
             volume_fraction: cell.volume_fraction.clamp(0.0, 1.0),
@@ -55,7 +57,7 @@ pub(crate) fn build_hydro_cells(grid: &Grid, holds: &[Hold]) -> Vec<HydroCell> {
             wall_hold,
         });
     }
-    out
+    HydroCells::new(out, holds)
 }
 
 /// 沿载具世界投影足迹多点（质心 + 八角点 + 底面四边中点）预检并构建按列查询的局地水场。

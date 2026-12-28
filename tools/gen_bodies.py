@@ -12,6 +12,7 @@ import math
 import sys
 from pathlib import Path
 
+from gen_bodies_extent import extent, swung
 from pack_rig_topics import topics, write_topics
 from rig_shapes import entered, written as shape_rows
 
@@ -21,17 +22,6 @@ B = 16
 FINE = 4  # samples along each side of a cell
 STEP = 3  # `mw_world::body::REACH`
 FULL = .16  # share of a cell the body must fill
-
-
-def swung(turn, p, back=False):
-    """Point `p` carried round the solid's own turn, or back again."""
-    a = math.radians(-turn["deg"] if back else turn["deg"])
-    i = "xyz".index(turn["axis"])
-    j, k = (i + 1) % 3, (i + 2) % 3
-    out, c = list(p), turn["pivot"]
-    u, v = p[j] - c[j], p[k] - c[k]
-    out[j], out[k] = c[j] + u * math.cos(a) - v * math.sin(a), c[k] + u * math.sin(a) + v * math.cos(a)
-    return out
 
 
 def holds(solid, x, y, z):
@@ -44,20 +34,8 @@ def holds(solid, x, y, z):
     i = "xyz".index(d["axis"])
     if not d["span"][0] <= p[i] < d["span"][1]:
         return False
-    return math.dist([p[k] for k in range(3) if k != i], [d["at"][k] for k in range(3) if k != i]) < d["radius"]
-
-
-def extent(solid):
-    if "turn" in solid:
-        lo, hi = extent({k: v for k, v in solid.items() if k != "turn"})
-        ends = [swung(solid["turn"], [(lo, hi)[n >> k & 1][k] for k in range(3)]) for n in range(8)]
-        return [min(p[k] for p in ends) for k in range(3)], [max(p[k] for p in ends) for k in range(3)]
-    if "box" in solid:
-        return solid["box"][:3], solid["box"][3:]
-    d = solid["drum"]
-    i = "xyz".index(d["axis"])
-    r = d["radius"]
-    return [d["span"][0] if k == i else d["at"][k] - r for k in range(3)], [d["span"][1] if k == i else d["at"][k] + r for k in range(3)]
+    off = [(p[(i + n) % 3] - d["at"][(i + n) % 3]) / s for n, s in zip((1, 2), d.get("stretch", (1, 1)))]
+    return math.hypot(*off) < d["radius"]
 
 
 def reached(taken, home):

@@ -78,8 +78,8 @@
         "en": "Paint"
       },
       "desc": {
-        "zh": "白涂料是底色，加染料调色。机器和墙面分色好认。",
-        "en": "White is the base; add dye. Colour marks machines and walls."
+        "zh": "白涂料出自化工控制器或调漆机，机器厂的喷漆线要用。",
+        "en": "White paint comes from the chemical controller or the paint mixer; paint lines need it."
       },
       "pos": [
         3,
@@ -92,14 +92,7 @@
         {
           "type": "have",
           "item": [
-            "paint_white",
-            "paint_black",
-            "paint_red",
-            "paint_orange",
-            "paint_yellow",
-            "paint_green",
-            "paint_blue",
-            "paint_purple"
+            "paint_white"
           ],
           "count": 16
         }
