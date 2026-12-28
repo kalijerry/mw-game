@@ -131,3 +131,30 @@ fn lava_veil_draws_when_head_in_lava() {
     info.in_lava = true;
     assert!(count(&info) > clear, "熔岩遮罩应额外绘制全屏橙红层");
 }
+
+#[test]
+fn death_chat_line_is_painted_above_the_death_veil() {
+    let (mut o, _g, _u) = rig();
+    o.on_death(&Death {
+        at: glam::DVec3::new(1., 70., 2.),
+        source: DamageSource::Fall,
+        relic: None,
+    });
+    let ctx = egui::Context::default();
+    let view = VitalsView {
+        dead: true,
+        ..VitalsView::default()
+    };
+    let shapes = super::tests::shapes_of(&o, &ctx, Some(view), None);
+    // 死亡画面的暗角是唯一铺满整屏的网格。
+    let veil = shapes.iter().rposition(
+        |s| matches!(&s.shape, egui::Shape::Mesh(m) if m.calc_bounds() == ctx.content_rect()),
+    );
+    let line = shapes.iter().position(
+        |s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text().contains("（1 70 2）")),
+    );
+    assert!(
+        line.expect("死亡行在聊天栏") > veil.expect("暗角"),
+        "暗角盖住了聊天栏"
+    );
+}

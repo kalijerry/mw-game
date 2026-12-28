@@ -262,3 +262,24 @@ fn a_worn_shield_charm_soaks_hits_on_the_server() {
     st.hurt(P, 8, DamageSource::Turret).unwrap();
     assert_eq!(health(&st), 17);
 }
+
+#[test]
+fn a_death_is_announced_to_everyone_else() {
+    let (mut st, _items) = host();
+    let other = PlayerId(2);
+    st.admit_player(other, None, SPOT, 0);
+    let rec = VitalsRec::fresh(&st.life.vitals.state.config().clone());
+    st.life.vitals.state.insert(other.0, rec, 0);
+    st.online.active_players.insert(other, 0);
+    st.grants.set_display_name(P, "阿一").unwrap();
+
+    st.hurt(P, 30, DamageSource::Fall).unwrap();
+
+    let texts = |st: &AuthorityState, who| {
+        let batch = st.online.chat.poll_since(who, 0, 16);
+        let texts = batch.messages.into_iter().map(|m| m.text);
+        texts.collect::<Vec<_>>()
+    };
+    assert_eq!(texts(&st, other), ["阿一 摔死了"]);
+    assert!(texts(&st, P).is_empty(), "死者自己那行由客户端写");
+}
