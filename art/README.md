@@ -8,6 +8,8 @@
 
 这里放建模软件的工程文件（`.bbmodel`）和以后的手绘原图。`assets/packs/default/` 是游戏读的成品，由脚本从原稿生成，不手改。
 
+两种建模软件都能用，原件都是同一个 `.bbmodel`：用 Blender 的画师装插件后直接打开和保存它，见 [tools/blender/README.md](../tools/blender/README.md)。
+
 目录按类别分：`machines/`、`ships/`、`blocks/`、`creatures/`、`players/`、`buildings/`，有稿子时再建。目前能自动进游戏的是**机器造型格式**的东西（机器，以及按同一格式画的军舰等大件）、普通方块（见下面“方块”）、多方块建筑（见“多方块建筑”）和生物、人物（见“生物和人物”）。
 
 ## 打开现有造型改
