@@ -16,18 +16,38 @@ impl ProviderScreen {
             Rect::new(0.0, 0.0, self.size.0, self.size.1),
             tokens.bg_scrim,
         );
-        metal_panel(out, self.rect, &crate::i18n::tr("ui.provider.title"));
+        let title = match &self.home {
+            Some(_) => self.groups[0].name.clone(),
+            None => crate::i18n::tr("ui.provider.title"),
+        };
+        metal_panel(out, self.rect, &title);
+        if let Some(home) = &self.home {
+            for (i, line) in home.lines.iter().enumerate() {
+                out.styled_text(
+                    self.rect.x + PAD,
+                    self.rect.y + 28.0 + i as f32 * super::home::LINE,
+                    line,
+                    FONT_CAPTION,
+                    FontStyle::Regular,
+                    Some(self.rect.w - 2.0 * PAD),
+                    tokens.text_secondary,
+                    Align::Left,
+                );
+            }
+        }
 
         let sb = self.search_rect();
-        let hint = crate::i18n::tr("ui.vault.search_hint");
-        text_field(
-            out,
-            sb,
-            &self.search,
-            &hint,
-            self.search_focused,
-            sb.contains(self.pointer.0, self.pointer.1),
-        );
+        if self.home.is_none() {
+            let hint = crate::i18n::tr("ui.vault.search_hint");
+            text_field(
+                out,
+                sb,
+                &self.search,
+                &hint,
+                self.search_focused,
+                sb.contains(self.pointer.0, self.pointer.1),
+            );
+        }
 
         if self.groups.is_empty() {
             let text = crate::i18n::tr("ui.provider.empty");
@@ -93,13 +113,15 @@ impl ProviderScreen {
                 }
             }
         }
-        let track = Rect::new(
-            self.rect.right() - PAD - BAR_W,
-            self.rect.y + TOP_Y,
-            BAR_W,
-            VISIBLE as f32 * GROUP_H - 4.0,
-        );
-        scrollbar(out, track, self.first, self.filtered.len(), VISIBLE);
+        if self.home.is_none() {
+            let track = Rect::new(
+                self.rect.right() - PAD - BAR_W,
+                self.rect.y + TOP_Y,
+                BAR_W,
+                VISIBLE as f32 * GROUP_H - 4.0,
+            );
+            scrollbar(out, track, self.first, self.filtered.len(), VISIBLE);
+        }
         self.draw_tip(items, out);
     }
 

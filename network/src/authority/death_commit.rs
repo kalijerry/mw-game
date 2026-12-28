@@ -157,6 +157,7 @@ impl AuthorityState {
             }
         }
         if died {
+            self.announce_death(who.0, cause);
             self.story.mainline.note_death();
             self.notify_players_changed();
         }
@@ -167,5 +168,20 @@ impl AuthorityState {
             Some(n) => Hurt::Died(n),
             None => Hurt::Survived,
         })
+    }
+
+    /// 向其他在线玩家的聊天栏播报死讯。死者自己那行由客户端写（带坐标），这里不重复发。
+    fn announce_death(&mut self, dead: PlayerId, cause: DamageSource) {
+        let name = self.grants.display_name(dead);
+        let name = name.unwrap_or_else(|| format!("玩家 #{}", dead.0));
+        let text = format!("{name} {}", cause.cause());
+        for other in self.online_players() {
+            if other == dead.0 {
+                continue;
+            }
+            if let Err(e) = self.online.chat.tell(PlayerId(other), text.clone()) {
+                eprintln!("mw-network: death notice skipped: {e:#}");
+            }
+        }
     }
 }

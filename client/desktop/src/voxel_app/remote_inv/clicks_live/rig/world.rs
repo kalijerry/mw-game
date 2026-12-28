@@ -11,7 +11,7 @@ pub(in super::super) const FEED: [i32; 3] = [1, 0, 2];
 pub(in super::super) const CABINET: [i32; 3] = [2, 0, 2];
 
 impl Rig {
-    fn set_block(&mut self, rel: [i32; 3], block: &str) {
+    pub(in super::super) fn set_block(&mut self, rel: [i32; 3], block: &str) {
         let pos = self.at(rel);
         let id = self.game.registry().lookup(block).expect(block);
         if self.game.block(pos) != Some(id) {

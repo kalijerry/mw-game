@@ -5,6 +5,77 @@ s y b 9 18 16 1.75 7 1.25 0
 s y b 9 18 16 46.25 7 1.25 0
 s y b 22 30 16 10 2 2 0
 
+lens_grinder
+s y b 8 10 8 8 7 7 0
+s y b 0 8 2 2 1 1 0
+s y b 0 8 14 2 1 1 0
+s y b 0 8 2 14 1 1 0
+s y b 0 8 14 14 1 1 0
+s y d 10 12 8 8 4.5 0
+s y b 10 16 13 3 1 1 0
+s y b 14 16 10 6 4 4 0
+s y d 11 14 8 8 1.5 0
+
+lens_polisher
+s y b 8 10 8 8 7 7 0
+s y b 0 8 2 2 1 1 0
+s y b 0 8 14 2 1 1 0
+s y b 0 8 2 14 1 1 0
+s y b 0 8 14 14 1 1 0
+s y d 10 11.5 8 8 4.5 0
+s y b 10 16 13 3 1 1 0
+s y b 14 16 10 6 4 4 0
+s y d 11 14 8 8 1.5 0
+
+coating_chamber
+s y b 0 4 8 8 7 7 0
+s y d 4 15 8 8 6.5 0
+s y b 7 11 1.3 8 0.5 2 0
+
+interferometer
+s y b 8 10 8 8 7 7 0
+s y b 0 8 2 2 1 1 0
+s y b 0 8 14 2 1 1 0
+s y b 0 8 2 14 1 1 0
+s y b 0 8 14 14 1 1 0
+s y b 10 15 4 4 2 2 0
+s y b 10 14 3 12 1 2 0
+s y b 10 15 12.5 13 1.5 1 0
+
+laser_cutter
+s y b 8 10 8 8 7 7 0
+s y b 0 8 2 2 1 1 0
+s y b 0 8 14 2 1 1 0
+s y b 0 8 2 14 1 1 0
+s y b 0 8 14 14 1 1 0
+s y b 10 11 8 8 5 6 0
+s y b 10 16 13 3 1 1 0
+s y b 14 16 10 6 4 4 0
+s y d 11 14 8 8 1.5 0
+
+laser_welder
+s y b 8 10 8 8 7 7 0
+s y b 0 8 2 2 1 1 0
+s y b 0 8 14 2 1 1 0
+s y b 0 8 2 14 1 1 0
+s y b 0 8 14 14 1 1 0
+s y b 10 12 8 5 4 2 0
+s y b 10 12 8 11 4 2 0
+s y b 10 16 13 3 1 1 0
+s y b 14 16 10 6 4 4 0
+s y d 11 14 8 8 1.5 0
+
+laser_marker
+s y b 8 10 8 8 7 7 0
+s y b 0 8 2 2 1 1 0
+s y b 0 8 14 2 1 1 0
+s y b 0 8 2 14 1 1 0
+s y b 0 8 14 14 1 1 0
+s y b 10 11 8 8 4 4 0
+s y b 10 16 13 3 1 1 0
+s y b 14 16 10 6 4 4 0
+s y d 11 14 8 8 1.5 0
+
 gas_laser
 s y b 0 3 24 8 23 7 0
 s z d 2 46 8 9 5 0
@@ -19,4 +90,63 @@ s z d 2 30 8 9 5 0
 s y b 3 6 5.5 8 1.5 6 0
 s y b 3 6 19.5 8 1.5 6 0
 s y b 6 12 1 8 1 3 0
+
+diode_laser
+s y b 0 3 8 8 7 7 0
+s z d 2 14 8 9 5 0
+s y b 3 6 5.5 8 1.5 6 0
+s y b 6 12 1 8 1 3 0
+
+mirror_gas
+s y b 0 2 8 8 5 5 0
+s y b 2 5 9 8 1 1 0
+s y b 5 14 7 8 1 5 20
+s y b 4 15 8 3 1 1 0
+s y b 4 15 8 13 1 1 0
+s y b 14.5 15.5 3.5 8 2.5 1 0
+
+mirror_crystal
+s y b 0 2 8 8 5 5 0
+s y b 2 5 9 8 1 1 0
+s y b 5 14 7 8 1 5 20
+s y b 4 15 8 3 1 1 0
+s y b 4 15 8 13 1 1 0
+s y b 14.5 15.5 3.5 8 2.5 1 0
+
+mirror_diode
+s y b 0 2 8 8 5 5 0
+s y b 2 5 9 8 1 1 0
+s y b 5 14 7 8 1 5 20
+s y b 4 15 8 3 1 1 0
+s y b 4 15 8 13 1 1 0
+s y b 14.5 15.5 3.5 8 2.5 1 0
+
+splitter_gas
+s y b 0 2 8 8 5 5 0
+s y b 2 5 9 8 1 1 0
+s y b 5 14 7 8 1 5 20
+s y b 4 15 8 3 1 1 0
+s y b 4 15 8 13 1 1 0
+s y b 14.5 15.5 3.5 8 2.5 1 0
+
+splitter_crystal
+s y b 0 2 8 8 5 5 0
+s y b 2 5 9 8 1 1 0
+s y b 5 14 7 8 1 5 20
+s y b 4 15 8 3 1 1 0
+s y b 4 15 8 13 1 1 0
+s y b 14.5 15.5 3.5 8 2.5 1 0
+
+splitter_diode
+s y b 0 2 8 8 5 5 0
+s y b 2 5 9 8 1 1 0
+s y b 5 14 7 8 1 5 20
+s y b 4 15 8 3 1 1 0
+s y b 4 15 8 13 1 1 0
+s y b 14.5 15.5 3.5 8 2.5 1 0
+
+isolation_pad
+s y b 0 5 8 8 8 8 0
+s y b 5 8 8 8 6 6 0
+s y b 8 16 8 8 8 8 0
 

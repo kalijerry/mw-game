@@ -175,8 +175,7 @@ impl VoxelGame {
             ask = self.pick_window(&input, &out, survival.as_deref());
             // 点着箱子、工作台这类开窗方块时开窗优先，与单机一致。
             if ask.is_empty() {
-                self.pick_remote_bucket(&input, &out, survival.as_deref());
-                self.pick_remote_rod(&input, &out, survival.as_deref());
+                self.pick_remote_held(&input, &out, survival.as_deref());
             }
             #[cfg(feature = "vault")]
             self.ask_carried_vault(&input, &out, survival.as_deref(), &mut ask, &mut notes);

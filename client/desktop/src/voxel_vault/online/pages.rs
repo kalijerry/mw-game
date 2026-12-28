@@ -1,12 +1,11 @@
 //! 联机的盘架、机柜、编码终端和供料终端：内容来自服务端，动作发成盘卡命令。
 
+use super::provider::{groups, home};
 use crate::voxel_ui::VoxelUi;
 use mw_items::{ItemId, PlayerInv};
 use mw_net::{Carried, DraftNames, GearOp, RemotePage, TerminalView, VaultOp};
 use mw_play::VoxelGame;
-use mw_ui::{
-    CabinetData, CabinetPart, CardGroup, CardRow, DriveDisk, PatternCells, PatternStatus, UiAction,
-};
+use mw_ui::{CabinetData, CabinetPart, DriveDisk, PatternCells, PatternStatus, UiAction};
 use mw_world::Coord;
 
 fn disks(game: &VoxelGame, page: &RemotePage) -> Option<Vec<Option<DriveDisk>>> {
@@ -26,40 +25,6 @@ fn disks(game: &VoxelGame, page: &RemotePage) -> Option<Vec<Option<DriveDisk>>> 
         })
     };
     Some(list.iter().map(|d| d.as_ref().and_then(disk)).collect())
-}
-
-fn groups(game: &VoxelGame, page: &RemotePage) -> Option<Vec<CardGroup>> {
-    let RemotePage::Providers(list) = page else {
-        return None;
-    };
-    let amounts = |named: &mw_net::RemoteNamed| {
-        named
-            .iter()
-            .filter_map(|(k, n)| Some((game.items().id(k)?.0, *n)))
-            .collect()
-    };
-    Some(
-        list.iter()
-            .map(|g| {
-                let key = g.block.strip_prefix("base:").unwrap_or(&g.block);
-                let name = game.items().id(key).map_or_else(
-                    || key.to_owned(),
-                    |id| mw_play::i18n::item_def_name(game.items().get(id)),
-                );
-                let slots = g
-                    .cards
-                    .iter()
-                    .map(|c| {
-                        c.as_ref().map(|c| CardRow {
-                            inputs: amounts(&c.inputs),
-                            outputs: amounts(&c.outputs),
-                        })
-                    })
-                    .collect();
-                CardGroup { name, slots }
-            })
-            .collect(),
-    )
 }
 
 fn cabinet(game: &VoxelGame, page: &RemotePage) -> Option<CabinetData> {
@@ -121,7 +86,10 @@ impl VoxelUi {
         let Some(page) = view.page.as_ref() else {
             return;
         };
-        if let Some(d) = disks(game, page) {
+        if let Some((group, lines)) = home(game, page) {
+            let capacity = self.ui.player().inv.len();
+            self.ui.ui.open_provider_home(group, lines, capacity);
+        } else if let Some(d) = disks(game, page) {
             self.ui.ui.open_drive(d);
         } else if let Some(g) = groups(game, page) {
             self.ui.ui.open_providers(g);
@@ -142,7 +110,9 @@ impl VoxelUi {
         let Some(page) = self.page().cloned() else {
             return;
         };
-        if let Some(d) = disks(game, &page) {
+        if let Some((group, lines)) = home(game, &page) {
+            self.ui.ui.set_provider_home(group, lines);
+        } else if let Some(d) = disks(game, &page) {
             self.ui.ui.set_drive_disks(d);
         } else if let Some(g) = groups(game, &page) {
             self.ui.ui.set_card_groups(g);
@@ -203,6 +173,15 @@ impl VoxelUi {
         self.pattern_status(game, cells, "");
     }
 
+    /// 选中的快捷栏格里是写好的工艺卡时给出格号。
+    fn held_card(&mut self, game: &VoxelGame) -> Option<u16> {
+        self.ui.with_survival(|s| {
+            let key = &game.items().get(s.inv.held()?.item).key;
+            matches!(key.as_str(), "vault_rcard_proc" | "vault_rcard_asm")
+                .then_some(s.inv.selected as u16)
+        })
+    }
+
     /// 这几种窗口的动作。返回是否处理过。
     pub(super) fn online_page_action(
         &mut self,
@@ -215,6 +194,7 @@ impl VoxelUi {
             .with_survival(|s| s.inv.held().map(|_| s.inv.selected as u16));
         let provider = |ui: &Self, group: usize| match ui.page() {
             Some(RemotePage::Providers(list)) => list.get(group).map(|g| g.pos),
+            Some(RemotePage::Provider { group: g, .. }) => Some(g.pos),
             _ => None,
         };
         let op = match action {
@@ -235,14 +215,27 @@ impl VoxelUi {
                 disk: Carried::default(),
             }),
             UiAction::PatternPut { group, slot } => {
+                let card = self.held_card(game);
+                if card.is_none() {
+                    let text = mw_ui::i18n::tr("ui.provider.need_card");
+                    self.online_terminal.set_notice(text);
+                }
                 provider(self, *group)
-                    .zip(held)
+                    .zip(card)
                     .map(|(provider, h)| GearOp::CardInsert {
                         provider,
                         card: *slot as u8,
                         slot: h,
                         stack: Carried::default(),
                     })
+            }
+            UiAction::CardPut { group, slot, bag } => {
+                provider(self, *group).map(|provider| GearOp::CardInsert {
+                    provider,
+                    card: *slot as u8,
+                    slot: *bag as u16,
+                    stack: Carried::default(),
+                })
             }
             UiAction::CabinetClick { slot } => Some(GearOp::CabinetClick {
                 socket: *slot as u8,

@@ -214,7 +214,8 @@ fn partial_blocks_collide_where_they_are_drawn_and_the_server_agrees() {
         if def.link_groups != north {
             link_lines.push(format!("link\t{}\t{:x}\n", def.name, def.link_groups));
         }
-        if !def.solid || matches!(def.shape, Shape::Full) {
+        // 有造型外形的机器按 [`mw_world::Hull`] 挡人和点选，两端同读，不走清单。
+        if !def.solid || matches!(def.shape, Shape::Full) || def.hull.is_some() {
             continue;
         }
         world.set_block(pos, id);
@@ -233,7 +234,6 @@ fn partial_blocks_collide_where_they_are_drawn_and_the_server_agrees() {
             false => seen.clone(),
         };
         assert_eq!(walk, expected, "{}", def.name);
-        // 传动轴只列轮毂：单放时也画自己轴向的臂，臂由权威端现算。
         let shaft = |p: &PartsShape| p.arms().is_some_and(|a| a.group == STRAIGHT_GROUP);
         list.push(match &def.shape {
             Shape::Parts(p) if shaft(p) => line(&def.name, p.core_aabbs()),
@@ -270,7 +270,7 @@ fn partial_blocks_collide_where_they_are_drawn_and_the_server_agrees() {
     let mut connected_count = 0;
     for id in (0..reg.len()).map(|i| BlockId(i as u32)) {
         let def = reg.def(id).unwrap();
-        if !def.solid || matches!(def.shape, Shape::Full) {
+        if !def.solid || matches!(def.shape, Shape::Full) || def.hull.is_some() {
             continue;
         }
         let mut isolated = World::new();

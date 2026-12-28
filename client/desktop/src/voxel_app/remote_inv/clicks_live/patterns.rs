@@ -96,3 +96,64 @@ fn clicks_write_a_pattern_card_take_it_out_and_put_it_back() {
     assert!(card_in_provider(&mut rig));
     rig.close_window();
 }
+
+/// 另放一台挨着线缆的装配台，正面朝着玩家。
+const ASM: [i32; 3] = [-3, 0, 2];
+
+fn asm_filled(rig: &mut Rig, filled: bool) {
+    rig.until("装配台窗口里的卡位", |r| {
+        match &r.vui.ui.ui.screen {
+            Screen::Providers(s) => s.is_home() && s.groups()[0].slots[0].is_some() == filled,
+            _ => false,
+        }
+    });
+}
+
+#[test]
+fn a_card_goes_into_an_assembler_by_hand_and_from_its_own_window() {
+    let mut rig = Rig::open();
+    rig.build();
+    rig.set_block(ASM, "base:vault_assembler");
+    rig.set_block([-3, 0, 3], "base:vault_line_light");
+    rig.beats(10);
+    write_stick_card(&mut rig);
+    rig.hold(CARD, 1);
+    rig.use_block(ASM);
+    rig.until("右键直接放进去", |r| r.count(CARD) == 0);
+
+    rig.empty_hand();
+    rig.use_block(ASM);
+    asm_filled(&mut rig, true);
+    click_card_slot(&mut rig);
+    rig.until("卡取回背包", |r| r.count(CARD) == 1);
+    asm_filled(&mut rig, false);
+
+    // 从背包里拿起卡，点到空卡位上。
+    let card = rig.game.items().id(CARD).unwrap();
+    let held = rig.vui.ui.with_survival(|s| {
+        (0..s.inv.inv.len()).find(|&i| s.inv.inv.get(i).is_some_and(|st| st.item == card))
+    });
+    let rect = match &rig.vui.ui.ui.screen {
+        Screen::Providers(s) => s.bag_slot_rect(held.expect("卡在背包里")),
+        _ => None,
+    };
+    rig.click(rect.expect("窗口带背包"));
+    click_card_slot(&mut rig);
+    rig.until("卡从背包放进去", |r| r.count(CARD) == 0);
+    asm_filled(&mut rig, true);
+    rig.close_window();
+}
+
+#[test]
+fn a_terminal_off_the_network_says_why() {
+    let mut rig = Rig::open();
+    rig.build();
+    rig.set_block([-3, 1, 2], "base:vault_term_feed");
+    rig.set_block([-3, 0, 2], "base:vault_term");
+    rig.beats(10);
+    rig.empty_hand();
+    rig.use_block([-3, 0, 2]);
+    rig.until("说出没接上的原因", |r| {
+        r.notices.iter().any(|n| n.contains("没接上库网"))
+    });
+}

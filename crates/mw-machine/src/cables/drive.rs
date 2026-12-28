@@ -31,7 +31,7 @@ pub(super) enum Part {
 #[derive(Default)]
 pub(super) struct Drives {
     kinds: BTreeMap<BlockId, Part>,
-    at: BTreeMap<BlockPos, Part>,
+    pub(super) at: BTreeMap<BlockPos, Part>,
     /// Terminals that only give power out (generators): rotation passes them by.
     pub(super) feeds: BTreeSet<BlockPos>,
     /// The last answer of [`Self::turned`] and the sources it was for.

@@ -260,7 +260,12 @@ impl Overlay {
         if info.vitals.is_some_and(|v| v.dead) {
             self.draw_death(ctx, screen, &pal, info.skin.as_deref(), info.pos);
         }
-        self.draw_chat(&p, &mut stage, &pal, info.command_card_top);
+        // 死亡画面的暗角与这层同级，会盖住聊天栏里的死因；死了就把聊天抬高一层。
+        let chat = match info.vitals.is_some_and(|v| v.dead) {
+            true => ctx.layer_painter(LayerId::new(Order::Tooltip, "mw-chat-dead".into())),
+            false => p.clone(),
+        };
+        self.draw_chat(&chat, &mut stage, &pal, info.command_card_top);
         self.draw_net_overlays(ctx, &p, &pal, screen);
         self.draw_waypoint_create(ctx, &pal);
         self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));

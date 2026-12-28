@@ -1,5 +1,6 @@
 //! 生存方块和物品。加用例只改这个目录。
 mod admin;
+mod armor_wear;
 mod bed_notice;
 mod buckets;
 mod build_area;

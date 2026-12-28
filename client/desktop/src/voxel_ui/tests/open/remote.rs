@@ -6,6 +6,7 @@ use mw_play::{GeneratorWindow, MachineWindow, WindowState};
 pub(super) fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> MachineWindow {
     let own = |v: &[(&str, u32)]| v.iter().map(|(k, n)| (k.to_string(), *n)).collect();
     MachineWindow {
+        feed: Default::default(),
         rev: 4,
         state: WindowState::Idle,
         reason: 1,

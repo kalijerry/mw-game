@@ -34,7 +34,7 @@
 | light:vlt_bench | 元件工作台 | light:vlt_disks | 持有 vault_cell_bench ×1 | 经验 17 |
 | light:vlt_disk2 | 二三级存储盘 | light:vlt_disks | 持有 vault_disk_2 或 vault_disk_3 ×1 | 铁锭 ×4 |
 | light:vlt_tank_big | 大流体盘（可选） | light:vlt_tank | 持有 vault_disk_fluid_2 或 vault_disk_fluid_3 或 vault_disk_fluid_4 或 vault_disk_fluid_5 ×1 | 经验 17 |
-| light:vlt_term | 分处取料点 | light:vlt_disks | 放置 vault_term ×1；放置 vault_rack ×1；放置 vault_disk_1 ×2 | vault_silicon ×4 |
+| light:vlt_term | 分处取料点 | light:vlt_disks | 放置 vault_term ×1；放置 vault_rack ×1；合成 vault_disk_1 ×2 | vault_silicon ×4 |
 | light:vlt_auto_stock | 闭环产出 | light:vlt_auto_line | 交付 铁锭 ×256；交付 铜锭 ×128 | vault_resonite_dust ×4 |
 | light:vlt_speed | 加速卡 | light:vlt_cards | 持有 vault_card_speed ×8 | 齿轮 ×4 |
 | light:vlt_cap | 容量卡 | light:vlt_cards | 持有 vault_card_cap ×4 | vault_resonite_dust ×4 |

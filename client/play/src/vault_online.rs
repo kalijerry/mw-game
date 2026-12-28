@@ -67,6 +67,11 @@ impl VoxelGame {
             "base:vault_bulk_core",
             "base:vault_port_out",
             "base:vault_port_signal",
+            "base:vault_port_feed",
+            "base:vault_assembler",
+            "base:vault_port_in",
+            "base:vault_port_ext",
+            "base:vault_port_ext_fluid",
         ]
         .iter()
         .any(|name| self.registry().lookup(name) == Some(id))
