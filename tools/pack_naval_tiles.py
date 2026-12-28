@@ -106,16 +106,20 @@ def cracked(im, r, seed, across):
     return im
 
 
-def popped(im, seed):
+def popped(im, seed, vertical):
     """Rivets sheared off: black holes with rust weeping under them."""
     im = im.copy()
     rnd = random.Random(seed)
     for x, y in rnd.sample([(2, 2), (7, 2), (12, 2), (2, 11), (7, 11), (12, 11)], 4):
+        # 竖铺先顺时针旋转 2×2 铆钉的左上角，锈水仍向下流。
+        if vertical:
+            x, y = 14 - y, x
         for dx in range(2):
             for dy in range(2):
                 im.putpixel((x + dx, y + dy), HOLE)
         im.putpixel((x + 2, y), BARE[2])
-        for dy in range(2, 2 + rnd.randrange(2, 5)):
+        # 竖铺两颗铆钉相距 5 像素，锈迹止于下一颗之前。
+        for dy in range(2, min(5 if vertical else 16, 2 + rnd.randrange(2, 5))):
             im.putpixel((x, min(15, y + dy)), mixed(im.getpixel((x, min(15, y + dy))), RUST[2 - dy % 2], .75))
     return im
 
@@ -179,6 +183,6 @@ def tiles():
                     hurt = {"dent": dented(out[name], r, n + len(half)), "crack": cracked(out[name], r, n * 3 + 1, way == "h"),
                             "scorch": scorched(out[name], n + 5)}
                     if kind == "riv":
-                        hurt["pop"] = popped(out[name], n + 2)
+                        hurt["pop"] = popped(out[name], n + 2, way == "v")
                     out.update({f"{name}_{k}": v for k, v in hurt.items()})
     return out
