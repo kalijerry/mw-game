@@ -20,6 +20,7 @@ mod decks;
 mod dim_tests;
 mod dims;
 mod fetcher;
+mod guns;
 mod helm;
 mod inspect;
 mod install;
@@ -61,8 +62,7 @@ use mw_network::sync::View;
 use mw_session::Outbox;
 use mw_world::{BlockRegistry, ChunkPos, Coord};
 use std::collections::{BTreeSet, HashMap, VecDeque};
-use std::sync::atomic::AtomicU64;
-use std::sync::{mpsc, Arc};
+use std::sync::{atomic::AtomicU64, mpsc, Arc};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc as tokio_mpsc;
 

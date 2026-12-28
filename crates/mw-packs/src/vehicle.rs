@@ -23,10 +23,9 @@ const FACED: [&str; 11] = [
 ];
 
 /// 空手右键有反应的部件：驾驶座能坐，对接口能打开看。
-const USABLE: [&str; 7] = [
+// 座圈只在出航后由炮位接管，不登记为需停工的地面设备。
+const USABLE: [&str; 5] = [
     "base:vehicle_core",
-    "base:gun_ring_light",
-    "base:gun_ring_heavy",
     "base:dock_out",
     "base:dock_in",
     "base:dock_fluid_out",

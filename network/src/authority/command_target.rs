@@ -31,6 +31,7 @@ impl AuthorityCommand {
             | Self::Boat { .. }
             | Self::Village { .. }
             | Self::Vehicle { .. }
+            | Self::Gun(_)
             | Self::Deck(_)
             | Self::FeedHound { .. }
             | Self::TendAnimal { .. }
@@ -74,6 +75,7 @@ impl AuthorityCommand {
                 | Self::TendAnimal { .. }
                 | Self::Boat { .. }
                 | Self::Vehicle { .. }
+                | Self::Gun(_)
                 | Self::Deck(_)
                 | Self::Village { .. }
                 // 铭刻只改自己的背包和历练，回执不带目标区块。
@@ -103,6 +105,7 @@ impl AuthorityCommand {
             | Self::Boat { .. }
             | Self::Village { .. }
             | Self::Vehicle { .. }
+            | Self::Gun(_)
             | Self::Deck(_)
             | Self::FeedHound { .. }
             | Self::TendAnimal { .. }

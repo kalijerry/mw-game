@@ -2,9 +2,12 @@
 
 pub use super::factory::SpilledFluid;
 pub use super::factory_query::MachineSnapshot;
+pub(crate) use super::gun_query::GUN_REQUEST;
 pub use super::handoff::{JournalMetricsSnapshot, JournalRetentionConfig};
 pub(crate) use super::mainline::MAINLINE_REQUEST;
 pub use super::mainline::MAX_MAINLINE_BYTES;
+pub use super::motion_query::MAX_MOTIONS;
+pub(crate) use super::motion_query::MOTION_REQUEST;
 pub use super::news::{News, Seen};
 pub use super::quest::sync::MAX_QUEST_BYTES;
 pub(crate) use super::quest::sync::QUEST_REQUEST;
@@ -17,6 +20,7 @@ pub use super::vault_query::VaultSnapshot;
 
 pub use super::face_codec::{decode_faces, encode_faces, MAX_FACES};
 pub use mw_actions::chain::ChainRules;
+pub use mw_gun_deck::{GunAction, GunFrame, GunOrder, GunState, Shot, Strike};
 pub use mw_mainline::{MainlineHudSnapshot, MainlineVictorySummary};
 pub use mw_packs::quests::{Command as QuestCommand, Snapshot as QuestSnapshot};
 pub use mw_packs::server::{

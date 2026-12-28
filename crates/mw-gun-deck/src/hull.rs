@@ -32,10 +32,10 @@ impl<'a> CraftHull<'a> {
             }
         }
         let corner = [origin.x, origin.y, origin.z].map(|v| v as f64);
-        let pose = Pose {
-            at: pose.point_out(corner),
-            ..pose
-        };
+        let pose = pose.carry(&Pose {
+            at: corner,
+            ..Pose::REST
+        });
         Self {
             id: HullId(id),
             space,
@@ -43,6 +43,25 @@ impl<'a> CraftHull<'a> {
             pose,
             step,
             bounds: (lo, hi),
+        }
+    }
+
+    /// 复用车队在方块变化时更新的包围盒（两头都含）。局部原点与附着空间原点重合。
+    #[must_use]
+    pub fn cached(
+        id: u64,
+        space: &'a Space,
+        pose: Pose,
+        step: u64,
+        (lo, hi): ([i32; 3], [i32; 3]),
+    ) -> Self {
+        Self {
+            id: HullId(id),
+            space,
+            origin: BlockPos::new(0, 0, 0),
+            pose,
+            step,
+            bounds: (lo, hi.map(|v| v.saturating_add(1))),
         }
     }
 
@@ -99,10 +118,10 @@ impl<W: BlockAccess + ?Sized, R: BlockRegistry + ?Sized> Terrain for Land<'_, W,
         let Some(id) = self.world.block(BlockPos::new(cell[0], cell[1], cell[2])) else {
             return Medium::Air;
         };
-        if self.registry.def(id).is_some_and(|d| d.solid) {
-            Medium::Solid
-        } else if self.registry.fluid(id).is_some() {
+        if self.registry.fluid_class(id) == Some(mw_world::FluidClass::Water) {
             Medium::Water
+        } else if self.registry.is_solid(id) || self.registry.is_liquid(id) {
+            Medium::Solid
         } else {
             Medium::Air
         }

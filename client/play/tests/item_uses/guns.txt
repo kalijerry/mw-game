@@ -1,0 +1,5 @@
+# 装填和开火时核对的四种炮弹。
+shell_light_ap network/src/authority/exec_gun.rs
+shell_light_he network/src/authority/exec_gun.rs
+shell_heavy_ap network/src/authority/exec_gun.rs
+shell_heavy_he network/src/authority/exec_gun.rs

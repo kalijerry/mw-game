@@ -1,9 +1,6 @@
-"""Looks of the vehicle parts: seat, wheel, engine, propellers, wing, fin, balloon cloth, burner, gyroscope electric motor and the three docking ports.
-
-Mirrors `mw_packs::vehicle`. In a facing block the -z side looks at the player who placed it, so a seat placed
-from behind has its back there. Final art is the art owner's.
-"""
+"""载具和舰炮部件的画法。带朝向的部件放下时，负 Z 面朝向玩家。"""
 from pack_canvas import Canvas
+from pack_gun_blocks import gun_blocks
 from pack_palette import RAMPS
 
 HULL, STEEL, WOOD = RAMPS["hull"], RAMPS["steel"], RAMPS["wood"]
@@ -277,17 +274,6 @@ def _dock(name):
     return _entry(boxes, side, front)
 
 
-def _gun_ring(width):
-    lo, hi = 8 - width, 8 + width
-    return [_box([0, 0, 0], [16, 3, 16], "vehicle_frame"), _box([lo, 3, lo], [hi, 10, hi], "vehicle_hub"),
-            _box([lo + 1, 10, lo + 1], [hi - 1, 16, hi - 1], "vehicle_frame")]
-
-
-def _gun_loader():
-    return [_box([1, 0, 1], [15, 4, 15], "vehicle_frame"), _box([3, 4, 3], [7, 14, 13], "vehicle_brass"),
-            _box([9, 4, 3], [13, 14, 13], "vehicle_brass"), _box([2, 14, 2], [14, 16, 14], "vehicle_frame")]
-
-
 def vehicle_blocks():
     """Entries without the base: prefix."""
     return {
@@ -308,8 +294,5 @@ def vehicle_blocks():
         "dock_power": _dock("dock_power"),
         "dock_fluid_out": _dock("dock_fluid_out"),
         "dock_fluid_in": _dock("dock_fluid_in"),
-        "gun_ring_light": _entry(_gun_ring(5), "vehicle_frame"),
-        "gun_ring_heavy": _entry(_gun_ring(7), "vehicle_frame"),
-        "gun_barrel": {"feature": "factory", "model": "faces", "faces": {"all": "vehicle_hub"}},
-        "gun_loader": _entry(_gun_loader(), "vehicle_brass"),
+        **gun_blocks(_box, _entry),
     }

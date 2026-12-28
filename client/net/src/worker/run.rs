@@ -94,6 +94,7 @@ pub(crate) fn run(
             diag: chunk_diag,
         }));
         let mut vehicles_watch = w.watch_vehicles(vehicle_rx.clone());
+        let mut guns_watch = w.watch_guns(vehicle_rx.clone());
         let mut helm_watch = w.send_helm(helm_rx.clone());
         let mut motions_watch = w.watch_motions(motion_rx.clone());
         let mut records_watch = w.watch_op_records();
@@ -115,12 +116,19 @@ pub(crate) fn run(
             }
             if w.sync_netsim(true).await {
                 vehicles_watch = w.watch_vehicles(vehicle_rx.clone());
+                guns_watch = w.watch_guns(vehicle_rx.clone());
                 helm_watch = w.send_helm(helm_rx.clone());
                 motions_watch = w.watch_motions(motion_rx.clone());
                 records_watch = w.watch_op_records();
             }
-            // 保留四个任务句柄直至会话结束或代理切换时被替换并中止旧任务。
-            let _ = (&vehicles_watch, &helm_watch, &motions_watch, &records_watch);
+            // 保留任务句柄直至会话结束或代理切换时被替换并中止旧任务。
+            let _ = (
+                &vehicles_watch,
+                &guns_watch,
+                &helm_watch,
+                &motions_watch,
+                &records_watch,
+            );
             if !w.connected {
                 w.batch = None;
                 if let Some(at) = w.next_retry_at {

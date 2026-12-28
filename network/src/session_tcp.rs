@@ -67,6 +67,7 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
         return EDITS;
     }
     if query.starts_with(crate::authority::WILDLIFE_REQUEST)
+        || query.starts_with(crate::authority::GUN_REQUEST)
         || query.starts_with(crate::sync::PARTITION_REQUEST)
     {
         return ACTORS;

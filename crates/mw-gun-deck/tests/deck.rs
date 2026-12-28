@@ -25,12 +25,8 @@ fn table() -> (Registry, [BlockId; 4]) {
     (registry, ids)
 }
 
-fn at(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos::new(
-        FAR + Coord::from(x),
-        64 + Coord::from(y),
-        Coord::from(z) - FAR,
-    )
+fn at(x: Coord, y: Coord, z: Coord) -> BlockPos {
+    BlockPos::new(FAR + x, 64 + y, z - FAR)
 }
 
 /// 一门朝 `+x` 的三节轻炮，座圈在 `(0, 1, 0)`。
@@ -102,4 +98,119 @@ fn a_shot_between_far_craft_breaks_the_cells_it_hits() {
     assert_eq!(broken.len(), 1, "{broken:?}");
     assert_eq!(broken[0], cell);
     assert_eq!(target.cell(cell).x, FAR + 40);
+}
+
+#[test]
+fn cached_inclusive_bounds_and_preview_match_a_moving_turret() {
+    let (registry, space) = gunboat();
+    let blocks = GunBlocks::read(&registry).unwrap();
+    let origin = BlockPos::new(0, 0, 0);
+    let seat = turrets(&space, &blocks, origin)[0];
+    let pose = Pose {
+        at: [20.0, 16.0, -22.0],
+        velocity: [1.0, 0.0, -2.0],
+        spin: [0.0, 0.04, 0.0],
+        ..Pose::REST
+    };
+    let bounds = ([1000, 64, -1000], [1003, 66, -1000]);
+    let ship = CraftHull::cached(2, &space, pose, 0, bounds);
+    assert_eq!(
+        ship.bounds(),
+        CraftHull::new(2, &space, origin, pose, 0).bounds()
+    );
+    let state = GunState {
+        space: 2,
+        ring: [FAR, 65, -FAR],
+        barrel: 3,
+        yaw: 3000,
+        pitch: -2500,
+        ..GunState::default()
+    };
+    let launch = state.launch(pose).unwrap();
+    assert!(GunState { barrel: 1, ..state }.launch(pose).is_none());
+    let mut guns = Gunnery::new();
+    let id = TurretId(1);
+    guns.add_turret(id, ship.id(), seat.mount).unwrap();
+    guns.aim(id, state.yaw, state.pitch).unwrap();
+    let round = Round {
+        caliber: Caliber::Light,
+        ammo: Ammo::Ap,
+    };
+    guns.supply(ship.id(), round, 1);
+    guns.load(id, round.ammo).unwrap();
+    let empty = mw_world::World::default();
+    let land = Land {
+        world: &empty,
+        registry: &registry,
+    };
+    guns.advance_to(4000, &land, &[&ship]);
+    let current = CraftHull::cached(2, &space, pose, guns.step(), bounds);
+    guns.fire(id, &current).unwrap();
+    let (_, _, actual) = guns.shells().next().unwrap();
+    assert_eq!(actual.at.cell, launch.at.cell);
+    for a in 0..3 {
+        assert!((actual.velocity[a] - launch.velocity[a]).abs() < 1e-10);
+        assert!((actual.at.off[a] - launch.at.off[a]).abs() < 1e-10);
+    }
+}
+
+#[test]
+fn underwater_ap_pierces_an_unarmored_wall_after_splash() {
+    use mw_world::{Chunk, ChunkPos};
+    let (mut registry, [_, barrel, loader, ring]) = table();
+    // 简化方块表也按液体分类识别水，不依赖具体的液位编号。
+    let mut water = BlockDef::solid("base:water", 0);
+    water.solid = false;
+    water.liquid = true;
+    let water = registry.register(water).unwrap();
+    let mut world = mw_world::World::default();
+    for x in 0..=2 {
+        world.insert_chunk(ChunkPos::new(x, 0, 0), Chunk::filled(water));
+    }
+    let land = Land {
+        world: &world,
+        registry: &registry,
+    };
+    assert_eq!(land.medium([15, 15, 0]), Medium::Water);
+    let mut ship = Space::default();
+    let origin = BlockPos::new(0, 0, 0);
+    ship.set(origin, loader);
+    ship.set(BlockPos::new(0, 1, 0), ring);
+    for x in 1..=4 {
+        ship.set(BlockPos::new(x, 2, 0), barrel);
+    }
+    let mut wall = Space::default();
+    wall.set(origin, loader);
+    let mut guns = Gunnery::new();
+    let gun = TurretId(4);
+    let blocks = GunBlocks::read(&registry).unwrap();
+    let mount = turrets(&ship, &blocks, origin)[0].mount;
+    let pose = |at| Pose { at, ..Pose::REST };
+    let boat = CraftHull::new(1, &ship, origin, pose([0., 15., 0.]), 0);
+    let target = CraftHull::new(2, &wall, origin, pose([23., 15., 0.]), 0);
+    let round = Round {
+        caliber: Caliber::Heavy,
+        ammo: Ammo::Ap,
+    };
+    guns.add_turret(gun, boat.id(), mount).unwrap();
+    guns.supply(boat.id(), round, 1);
+    guns.load(gun, Ammo::Ap).unwrap();
+    guns.aim(gun, 0, -5000).unwrap();
+    guns.advance_to(12000, &land, &[&boat, &target]);
+    guns.fire(gun, &boat).unwrap();
+    let events = guns.advance_to(13000, &land, &[&boat, &target]);
+    let [Event::Splash { shell, .. }, Event::Hit {
+        shell: next,
+        hull,
+        cell,
+        impact,
+        ..
+    }] = events[..]
+    else {
+        panic!("{events:?}")
+    };
+    assert_eq!(shell, next);
+    assert_eq!(hull, target.id());
+    assert_eq!(broken_cells(&target, cell, &impact), vec![[0, 0, 0]]);
+    assert_eq!(guns.tally(round).spent, 1);
 }

@@ -45,27 +45,10 @@ impl Gunnery {
         if march(pivot, ahead, |c| !mount.owns(c) && hull.solid(c)).is_some() {
             return Err(FireError::Blocked);
         }
-        let muzzle = [0, 1, 2].map(|a| pivot[a] + dir[a] * mount.reach());
-        let pose = hull.pose(self.step);
-        let arm = pose.way_out(muzzle);
-        let speed = mount.muzzle_speed();
-        let out = pose.way_out(dir);
-        // 船的平移和转动带给炮弹的速度，只用相对原点的力臂算，远处不丢精度。
-        let carried = [0, 1, 2].map(|a| {
-            let (b, c) = ((a + 1) % 3, (a + 2) % 3);
-            pose.velocity[a] + pose.spin[b] * arm[c] - pose.spin[c] * arm[b]
-        });
-        let origin = WorldPoint::new(
-            pose.at.map(|v| v.floor() as Coord),
-            pose.at.map(|v| v - v.floor()),
-        );
+        let flight = mount.launch(hull.pose(self.step), turret.yaw, turret.pitch);
         turret.breech = Breech::Empty;
         let shell = ShellId(self.next_shell);
         self.next_shell += 1;
-        let flight = Flight {
-            at: origin.moved(arm),
-            velocity: [0, 1, 2].map(|a| out[a] * speed + carried[a]),
-        };
         self.shells.insert(
             shell,
             Shell {
@@ -78,5 +61,31 @@ impl Gunnery {
             },
         );
         Ok(shell)
+    }
+}
+
+impl crate::Mount {
+    /// 按船体姿态、相对回转角和仰角得到初始弹道，供实射和预画共用。
+    #[must_use]
+    pub fn launch(self, pose: crate::Pose, yaw: crate::Angle, pitch: crate::Angle) -> Flight {
+        let dir = direction(self.facing().yaw() + yaw, pitch);
+        let pivot = self.pivot();
+        let muzzle = [0, 1, 2].map(|a| pivot[a] + dir[a] * self.reach());
+        let arm = pose.way_out(muzzle);
+        let speed = self.muzzle_speed();
+        let out = pose.way_out(dir);
+        // 船的平移和转动带给炮弹的速度，只用相对原点的力臂算，远处不丢精度。
+        let carried = [0, 1, 2].map(|a| {
+            let (b, c) = ((a + 1) % 3, (a + 2) % 3);
+            pose.velocity[a] + pose.spin[b] * arm[c] - pose.spin[c] * arm[b]
+        });
+        let origin = WorldPoint::new(
+            pose.at.map(|v| v.floor() as Coord),
+            pose.at.map(|v| v - v.floor()),
+        );
+        Flight {
+            at: origin.moved(arm),
+            velocity: [0, 1, 2].map(|a| out[a] * speed + carried[a]),
+        }
     }
 }

@@ -38,6 +38,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::CARGO_REQUEST
         || tag == crate::authority::DECKS_REQUEST
         || tag == crate::authority::VEHICLE_REQUEST
+        || tag == crate::authority::GUN_REQUEST
         || tag == crate::authority::HELM_REQUEST
         || tag == crate::authority::MOTION_REQUEST
         || tag == crate::authority::MAINLINE_REQUEST
@@ -241,6 +242,7 @@ impl Handlers {
             a::CARGO_REQUEST => live()?.respond_cargo(reader).await?,
             a::DECKS_REQUEST => live()?.respond_decks(reader).await?,
             a::VEHICLE_REQUEST => live()?.respond_vehicles(reader).await?,
+            a::GUN_REQUEST => live()?.respond_guns(reader).await?,
             a::HELM_REQUEST => live()?.respond_helm(reader).await?,
             a::MOTION_REQUEST => live()?.respond_motion(reader).await?,
             a::MAINLINE_REQUEST => live()?.respond_mainline(reader).await?,
