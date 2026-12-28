@@ -3,6 +3,8 @@
 mod access;
 mod appearance;
 pub mod audio;
+mod dev;
+pub use dev::dev_tools_default;
 mod audio_spatial;
 mod block_pack;
 mod control;
@@ -175,15 +177,12 @@ pub struct Settings {
     /// 追踪到屏幕侧栏的任务标识。
     #[serde(default)]
     pub tracked_quests: Vec<String>,
+    /// 任务书章节栏展开的分组；`None` 表示还没动过。
+    #[serde(default)]
+    pub quest_groups: Option<Vec<String>>,
     /// 查询栏收藏的物品标识，按收藏顺序。
     #[serde(default)]
     pub bookmarks: Vec<String>,
-}
-
-/// 开发者工具默认开不开。`build` 是编译时注入的构建标记：正式版是 `v` 开头的版本标签，
-/// 默认关；滚动版、实验版和本机编的开发版默认开。手机版没有调试器，默认关。
-pub fn dev_tools_default(build: Option<&str>) -> bool {
-    !cfg!(target_os = "android") && !build.is_some_and(|b| b.starts_with('v'))
 }
 
 impl Default for Settings {
@@ -235,6 +234,7 @@ impl Default for Settings {
             audio: audio::AudioSettings::default(),
             output_device: None,
             tracked_quests: Vec::new(),
+            quest_groups: None,
             bookmarks: Vec::new(),
         }
     }

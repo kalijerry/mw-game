@@ -20,6 +20,7 @@ impl Ui {
                     screen.lang = lang;
                     screen.tracked = self.settings.tracked_quests.clone();
                     screen.tracked.truncate(MAX_TRACKED);
+                    screen.view.open_groups = self.settings.quest_groups.clone();
                     self.quests = Some(Box::new(screen));
                 }
                 Vec::new()
@@ -84,6 +85,7 @@ impl Ui {
         }
         if actions.contains(&UiAction::QuestTracked) {
             self.settings.tracked_quests = quests.tracked.clone();
+            self.settings.quest_groups = quests.view.open_groups.clone();
         }
         actions
     }

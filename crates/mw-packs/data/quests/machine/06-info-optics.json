@@ -7,8 +7,8 @@
     "en": "Optics"
    },
    "group": {
-    "zh": "时代",
-    "en": "Eras"
+    "zh": "信息时代",
+    "en": "Information age"
    },
    "icon": "polished_flat",
    "order": 56
@@ -20,8 +20,8 @@
     "en": "Laser work"
    },
    "group": {
-    "zh": "时代",
-    "en": "Eras"
+    "zh": "信息时代",
+    "en": "Information age"
    },
    "icon": "laser_cutter",
    "order": 57

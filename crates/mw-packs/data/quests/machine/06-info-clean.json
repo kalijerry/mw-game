@@ -1,5 +1,5 @@
 {
- "chapters": [{"id":"machine:info_clean","title":{"zh":"洁净车间与超纯水","en":"Cleanrooms and ultrapure water"},"group":{"zh":"时代","en":"Eras"},"icon":"water_up","order":66}],
+ "chapters": [{"id":"machine:info_clean","title":{"zh":"洁净车间与超纯水","en":"Cleanrooms and ultrapure water"},"group":{"zh":"信息时代","en":"Information age"},"icon":"water_up","order":66}],
  "quests": [
   {"id":"machine:info_filter_t1","chapter":"machine:info_clean","title":{"zh":"砂滤芯","en":"Sand filter"},"desc":{"zh":"玻璃筒装砂和金属网，进水先经过粗滤。","en":"Pack sand and wire mesh into glass housings for intake filtration."},"requires":["machine:ti_plate"],"tasks":[{"type":"have","item":"filter_t1","count":4}],"rewards":[{"type":"item","item":"powder_resin","count":2}],"pos":[0,0]},
   {"id":"machine:info_fines_silicon","chapter":"machine:info_clean","title":{"zh":"碎晶分选","en":"Silicon fragments"},"desc":{"zh":"单机分选粗硅得碎晶，刻蚀次品也会回到这条线。","en":"Sort raw silicon into fragments. Rejected dies feed the same stream."},"requires":["machine:ti_plate"],"tasks":[{"type":"have","item":"fines_silicon","count":4}],"rewards":[{"type":"item","item":"wire","count":2}],"pos":[0,1]},

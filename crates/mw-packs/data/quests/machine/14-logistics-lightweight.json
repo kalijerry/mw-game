@@ -1,6 +1,6 @@
 {
   "chapters": [
-    {"id": "machine:lightweight", "title": {"zh": "轻量化载具", "en": "Lightweight vehicles"}, "group": {"zh": "底座", "en": "Base"}, "icon": "vehicle_hull_aluminum", "order": 26}
+    {"id": "machine:lightweight", "title": {"zh": "轻量化载具", "en": "Lightweight vehicles"}, "group": {"zh": "交通运输", "en": "Transport"}, "icon": "vehicle_hull_aluminum", "order": 26}
   ],
   "quests": [
     {"id": "machine:lw_alum", "chapter": "machine:lightweight", "title": {"zh": "铝蒙皮", "en": "Aluminium skin"}, "desc": {"zh": "铝板和铝杆拼成蒙皮，一格比钢铁轻得多，便宜好补。", "en": "Plate and rod make a skin far lighter than steel, cheap to patch."}, "pos": [0, 1], "tasks": [{"type": "craft", "item": "vehicle_hull_aluminum", "count": 8}], "rewards": [{"type": "item", "item": "plate_aluminum", "count": 4}]},

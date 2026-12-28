@@ -1,5 +1,5 @@
 {
- "chapters": [{"id":"machine:smart_tungsten","title":{"zh":"钨的精炼与回收","en":"Tungsten refining and recovery"},"group":{"zh":"时代","en":"Eras"},"icon":"w_apt","order":71}],
+ "chapters": [{"id":"machine:smart_tungsten","title":{"zh":"钨的精炼与回收","en":"Tungsten refining and recovery"},"group":{"zh":"智能时代","en":"Smart age"},"icon":"w_apt","order":71}],
  "quests": [
   {"id":"machine:w_feed","chapter":"machine:smart_tungsten","title":{"zh":"碱浸备料","en":"Leach stock"},"desc":{"zh":"分出四炉精矿和碱液，让洗盐工位连续进料。","en":"Set aside four charges of concentrate and lye to keep the wash stage fed."},"requires":["machine:tungsten_concentrate"],"tasks":[{"type":"have","item":"lye","count":8},{"type":"have","item":"tungsten_concentrate","count":32}],"rewards":[{"type":"item","item":"lye","count":2}],"pos":[0,0]},
   {"id":"machine:w_liquor","chapter":"machine:smart_tungsten","title":{"zh":"粗钨酸盐","en":"Crude tungstate"},"desc":{"zh":"五档化工控制器用碱液浸八份精矿，留出废水出口。","en":"Leach eight concentrates with lye and water in a tier-five chemical controller. Drain the waste."},"requires":["machine:w_feed"],"tasks":[{"type":"have","item":"w_liquor","count":8}],"rewards":[{"type":"item","item":"lye","count":2}],"pos":[1,0]},

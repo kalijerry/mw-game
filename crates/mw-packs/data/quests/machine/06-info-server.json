@@ -1,5 +1,5 @@
 {
- "chapters": [{"id":"machine:info_server","title":{"zh":"服务器装配","en":"Server assembly"},"group":{"zh":"时代","en":"Eras"},"icon":"server_mainboard","order":67}],
+ "chapters": [{"id":"machine:info_server","title":{"zh":"服务器装配","en":"Server assembly"},"group":{"zh":"信息时代","en":"Information age"},"icon":"server_mainboard","order":67}],
  "quests": [
   {"id":"machine:srv_press","chapter":"machine:info_server","title":{"zh":"多层板压机","en":"Multilayer press"},"desc":{"zh":"预浸布和铜箔叠起来热压成多层板。这是服务器的第一条支路。","en":"Press prepreg and copper foil into multilayer boards: the first branch of a server."},"requires":["machine:ti_plate"],"tasks":[{"type":"place","block":"board_press"}],"rewards":[{"type":"item","item":"copper_foil","count":16}],"pos":[0,0]},
   {"id":"machine:srv_mlb4","chapter":"machine:info_server","title":{"zh":"四层线路板","en":"Four-layer boards"},"desc":{"zh":"四层板给内存条和电源模块打底，先多压一些分给两条支路。","en":"Four-layer boards carry the memory sticks and power modules, so press enough for both."},"requires":["machine:srv_press"],"tasks":[{"type":"have","item":"mlb_4","count":8}],"rewards":[{"type":"item","item":"copper_foil","count":8}],"pos":[2,0]},

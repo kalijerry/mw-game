@@ -69,5 +69,6 @@ impl Ui {
             }
             Screen::Quick(s) => s.draw(out),
         }
+        self.draw_quest_button(out);
     }
 }

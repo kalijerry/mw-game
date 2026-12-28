@@ -1,6 +1,6 @@
 {
   "chapters": [
-    {"id": "machine:steam_timber", "title": {"zh": "木工厂", "en": "Timber works"}, "group": {"zh": "蒸汽冶金", "en": "Steam metallurgy"}, "icon": "plank", "order": 8}
+    {"id": "machine:steam_timber", "title": {"zh": "木工厂", "en": "Timber works"}, "group": {"zh": "蒸汽时代", "en": "Steam age"}, "icon": "plank", "order": 8}
   ],
   "quests": [
     {"id": "machine:t_retort", "chapter": "machine:steam_timber", "title": {"zh": "密闭干馏", "en": "Closed charring"}, "desc": {"zh": "土窑把焦油和木醋都烧掉了，砌一座铁罐干馏窑全收回来。", "en": "An open clamp burns off tar and vinegar. A sealed retort keeps them."}, "pos": [0, 0], "requires": ["machine:v_boiler"], "tasks": [{"type": "place", "block": "wood_retort"}], "rewards": [{"type": "item", "item": "firebrick", "count": 8}]},

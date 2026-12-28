@@ -7,8 +7,8 @@
         "en": "Steam era: machine tools"
       },
       "group": {
-        "zh": "时代",
-        "en": "Eras"
+        "zh": "蒸汽时代",
+        "en": "Steam age"
       },
       "icon": "mill_g1",
       "order": 43
@@ -20,8 +20,8 @@
         "en": "Steam era: standard parts"
       },
       "group": {
-        "zh": "时代",
-        "en": "Eras"
+        "zh": "蒸汽时代",
+        "en": "Steam age"
       },
       "icon": "ball_bearing",
       "order": 44

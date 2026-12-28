@@ -6,10 +6,7 @@
         "zh": "照明与勘量",
         "en": "Lights and survey"
       },
-      "group": {
-        "zh": "底座",
-        "en": "Base"
-      },
+      "group": {"zh": "装备与工具", "en": "Gear and tools"},
       "icon": "lens",
       "order": 23
     }

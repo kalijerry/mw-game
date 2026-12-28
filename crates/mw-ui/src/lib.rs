@@ -58,6 +58,7 @@ pub mod perf_screen;
 pub mod pixel;
 pub mod privacy;
 mod provider_screen;
+mod quest_entry;
 mod quest_screen;
 pub mod quick;
 pub mod recipe_card;

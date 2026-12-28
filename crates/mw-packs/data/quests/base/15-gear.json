@@ -6,10 +6,7 @@
     "zh": "装备与铭刻",
     "en": "Gear and inscription"
    },
-   "group": {
-    "zh": "底座",
-    "en": "Base"
-   },
+   "group": {"zh": "装备与工具", "en": "Gear and tools"},
    "icon": "iron_sword",
    "order": 60
   }

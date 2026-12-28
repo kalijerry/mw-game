@@ -13,6 +13,7 @@ mod geom;
 mod graph;
 mod model;
 mod search;
+mod side;
 mod text;
 pub(crate) mod tracker;
 
@@ -37,6 +38,8 @@ struct View {
     /// 多选一奖励选了第几项。
     picks: Vec<usize>,
     chapter_scroll: f32,
+    /// 章节栏里展开的分组；`None` 表示还没动过，只展开当前章节所在的组。
+    open_groups: Option<Vec<String>>,
     detail_scroll: f32,
 }
 
@@ -49,6 +52,7 @@ impl Default for View {
             selected: None,
             picks: Vec::new(),
             chapter_scroll: 0.0,
+            open_groups: None,
             detail_scroll: 0.0,
         }
     }
@@ -193,6 +197,11 @@ impl QuestScreen {
         Some(&self.model.quests[i].id)
     }
 
+    /// 全书现在有几个任务可领奖励。
+    pub(crate) fn claimable(&self) -> usize {
+        self.marks.chapters.iter().map(|t| t.claimable).sum()
+    }
+
     /// 追踪中的任务标识。
     pub fn tracked(&self) -> &[String] {
         &self.tracked
@@ -217,6 +226,7 @@ impl QuestScreen {
     /// 切到某一章，把图摆在画布中间偏左。
     fn show_chapter(&mut self, chapter: usize) {
         self.view.chapter = chapter;
+        self.reveal(chapter);
         self.view.selected = None;
         self.view.picks.clear();
         self.drag = None;

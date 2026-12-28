@@ -7,8 +7,8 @@
     "en": "Gallium arsenide"
    },
    "group": {
-    "zh": "时代",
-    "en": "Eras"
+    "zh": "信息时代",
+    "en": "Information age"
    },
    "icon": "rf_module",
    "order": 58
@@ -20,8 +20,8 @@
     "en": "Antennas"
    },
    "group": {
-    "zh": "时代",
-    "en": "Eras"
+    "zh": "信息时代",
+    "en": "Information age"
    },
    "icon": "antenna_mid",
    "order": 59
@@ -33,8 +33,8 @@
     "en": "Radio links"
    },
    "group": {
-    "zh": "时代",
-    "en": "Eras"
+    "zh": "信息时代",
+    "en": "Information age"
    },
    "icon": "radio_console",
    "order": 60

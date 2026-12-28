@@ -6,10 +6,7 @@
         "zh": "护符",
         "en": "Charms"
       },
-      "group": {
-        "zh": "底座",
-        "en": "Base"
-      },
+      "group": {"zh": "装备与工具", "en": "Gear and tools"},
       "icon": "charm_shield",
       "order": 24
     }

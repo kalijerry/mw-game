@@ -6,10 +6,7 @@
         "zh": "模块工具",
         "en": "Modular tools"
       },
-      "group": {
-        "zh": "底座",
-        "en": "Base"
-      },
+      "group": {"zh": "装备与工具", "en": "Gear and tools"},
       "icon": "tool_mattock",
       "order": 22
     }

@@ -1,6 +1,6 @@
 {
   "chapters": [
-    {"id": "machine:process_window", "title": {"zh": "试产与工艺卡", "en": "Trial runs and process cards"}, "group": {"zh": "时代", "en": "Eras"}, "icon": "process_library", "order": 196}
+    {"id": "machine:process_window", "title": {"zh": "试产与工艺卡", "en": "Trial runs and process cards"}, "group": {"zh": "信息时代", "en": "Information age"}, "icon": "process_library", "order": 196}
   ],
   "quests": [
     {

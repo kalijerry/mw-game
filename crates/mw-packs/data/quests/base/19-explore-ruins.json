@@ -1,5 +1,5 @@
 {
- "chapters": [{"id": "base:explore_ruins", "title": {"zh": "遗迹与谜题", "en": "Ruins and puzzles"}, "group": {"zh": "探险与维度", "en": "Exploration and dimensions"}, "icon": "ruin_map_item", "order": 1902}],
+ "chapters": [{"id": "base:explore_ruins", "title": {"zh": "遗迹与谜题", "en": "Ruins and puzzles"}, "group": {"zh": "探险", "en": "Exploration"}, "icon": "ruin_map_item", "order": 1902}],
  "quests": [
   {"id": "base:ruins_probe", "chapter": "base:explore_ruins", "title": {"zh": "探勘工具", "en": "Survey kit"}, "desc": {"zh": "两根木棍配铜锭和玻璃做探岩杆，用来校合井壁拓片。", "en": "Combine sticks, copper and glass to align the shaft rubbings."}, "pos": [0, 0], "requires": [], "tasks": [{"type": "craft", "item": "tool_probe_rod", "count": 1}], "rewards": [{"type": "item", "item": "stick", "count": 3}]},
   {"id": "base:ruins_powder", "chapter": "base:explore_ruins", "title": {"zh": "碾碎岩样", "en": "Crush rock samples"}, "desc": {"zh": "两份圆石和沙一起研磨，粉料分给钻液和回填工序。", "en": "Grind two cobbles with sand for cutting fluid and fill."}, "pos": [0, 3], "requires": [], "tasks": [{"type": "craft", "item": "stone_powder", "count": 6}], "rewards": [{"type": "item", "item": "clay", "count": 2}]},

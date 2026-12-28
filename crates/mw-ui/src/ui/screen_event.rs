@@ -13,6 +13,9 @@ impl Ui {
     ) -> Vec<UiAction> {
         let legacy = ev.legacy();
         let reduced = self.settings.accessibility.reduced_motion;
+        if let Some(actions) = self.quest_button_event(&legacy, data, player) {
+            return actions;
+        }
         let actions = match &mut self.screen {
             Screen::Hud => return self.hud_event(ev, data, player),
             Screen::Inventory(s) => s.event(&legacy, data, player),

@@ -1,4 +1,4 @@
-{"chapters": [{"id": "machine:smart_orbit", "title": {"zh": "轨道站", "en": "Orbital station"}, "group": {"zh": "时代", "en": "Eras"}, "icon": "orb_hub", "order": 76}],
+{"chapters": [{"id": "machine:smart_orbit", "title": {"zh": "轨道站", "en": "Orbital station"}, "group": {"zh": "智能时代", "en": "Smart age"}, "icon": "orb_hub", "order": 76}],
 "quests": [
 {"id": "machine:orb_ring", "chapter": "machine:smart_orbit", "title": {"zh": "捕获环", "en": "Capture ring"}, "desc": {"zh": "用钛杆支住环口，给各舱留出抓取点。", "en": "Brace the ring with titanium rods for capture."}, "pos": [0, 0], "requires": [], "tasks": [{"type": "signal", "key": "made:orb_ring"}], "rewards": [{"type": "item", "item": "plate_titanium", "count": 2}]},
 {"id": "machine:orb_hub", "chapter": "machine:smart_orbit", "title": {"zh": "对接核心舱", "en": "Docking hub"}, "desc": {"zh": "四只捕获环接上执行件，让核心能锁住来舱。", "en": "Fit actuators to four rings to latch incoming modules."}, "pos": [1, 0], "requires": ["machine:orb_ring"], "tasks": [{"type": "signal", "key": "made:orb_hub"}], "rewards": [{"type": "item", "item": "wire_tungsten", "count": 2}]},

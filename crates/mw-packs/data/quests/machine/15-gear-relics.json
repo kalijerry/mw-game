@@ -6,10 +6,7 @@
         "zh": "遗物与灯具",
         "en": "Relics and lamps"
       },
-      "group": {
-        "zh": "底座",
-        "en": "Base"
-      },
+      "group": {"zh": "装备与工具", "en": "Gear and tools"},
       "icon": "trinket_magnet_ring_1",
       "order": 24
     }
