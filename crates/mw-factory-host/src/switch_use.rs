@@ -1,9 +1,14 @@
 //! 右键线路开关：断开或接通这一段线路；右键单向阀：翻转方向。网络立即重建。
 //!
+//! 两边都有机组在转时，合闸要先对上相位：对不上就合不上，只给提示，不损坏。
+//!
 //! 开关状态按位置存档（域 `line-states`），单机与联机共用“使用方块”钩子，联机按工厂日志顺序执行。
 
 use crate::{Industry, UseHandler};
-use mw_mod_factory::{DIODE_DEFAULT, DIODE_FLIPPED, SWITCH_CLOSED, SWITCH_OPEN};
+use mw_machine::Tie;
+use mw_mod_factory::{
+    DIODE_DEFAULT, DIODE_FLIPPED, SWITCH_CLOSED, SWITCH_OPEN, SWITCH_SLIPPING, SWITCH_UNSYNCED,
+};
 use mw_world::BlockPos;
 
 fn usable(ind: &Industry, pos: BlockPos) -> bool {
@@ -11,6 +16,16 @@ fn usable(ind: &Industry, pos: BlockPos) -> bool {
 }
 
 fn act(ind: &mut Industry, pos: BlockPos) -> bool {
+    let second = ind.now_ms() / 1000;
+    let refused = match ind.shop.factory.tie_at(pos, second) {
+        Tie::Free | Tie::Ready { .. } => None,
+        Tie::Wait { .. } => Some(SWITCH_UNSYNCED),
+        Tie::TooFar => Some(SWITCH_SLIPPING),
+    };
+    if let Some(notice) = refused {
+        ind.set_notice(notice);
+        return true;
+    }
     let Some(open) = ind.shop.factory.toggle_switch(pos) else {
         return false;
     };
