@@ -1,10 +1,10 @@
 //! 登记表写不下的版面行：按页面内容现拼的几排指示或按钮。
 
-use super::control_room;
-use mw_items::ItemRegistry;
+use super::{control_room, field};
+use mw_items::{ItemId, ItemRegistry};
 use mw_play::{SiteAction, SitePage, SiteValue};
 use mw_ui::i18n::{item_def_name, tr, tr_args};
-use mw_ui::site_screen::{ChoiceOption, ChoiceRow};
+use mw_ui::site_screen::{Cell, ChoiceOption, ChoiceRow, Meter};
 
 /// 做菜、备料按钮一排几个。
 const PER_ROW: usize = 3;
@@ -15,10 +15,19 @@ pub(super) struct Custom {
     pub(super) choices: Vec<ChoiceRow>,
     pub(super) readouts: Vec<(String, String)>,
     pub(super) used: Vec<&'static str>,
+    pub(super) meters: Vec<Meter>,
+    pub(super) cells: Vec<Cell>,
 }
 
-pub(super) fn rows(page: &SitePage, actions: &[SiteAction], items: &ItemRegistry) -> Custom {
+pub(super) fn rows(
+    page: &SitePage,
+    actions: &[SiteAction],
+    items: &ItemRegistry,
+    held: &dyn Fn(ItemId) -> u32,
+) -> Custom {
     match &*page.kind {
+        "bay" => field::bay(page, actions, items, held),
+        "exp_depot" | "exp_pump" => field::orders(page, items),
         "control_room" => {
             let (choices, readouts) = control_room::loops(page);
             let used = if choices.is_empty() {
@@ -30,6 +39,7 @@ pub(super) fn rows(page: &SitePage, actions: &[SiteAction], items: &ItemRegistry
                 choices,
                 readouts,
                 used,
+                ..Custom::default()
             }
         }
         "garden" => Custom {
