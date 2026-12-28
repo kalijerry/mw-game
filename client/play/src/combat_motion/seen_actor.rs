@@ -60,10 +60,14 @@ impl VoxelGame {
 
     /// 刚被打死、还在播放倒地下沉缩小动画的生物。
     pub(crate) fn falling_actors(&self) -> Vec<(ActorRenderInstance, Tip)> {
-        self.dim
+        let mut falling = self
+            .dim
             .actors
             .motions
             .dying
-            .falling_at(Instant::now(), |id| self.actor_record(id).is_some())
+            .falling_at(Instant::now(), |id| self.actor_record(id).is_some());
+        // 守卫的倒下由它自己的造型播。
+        falling.retain(|(a, _)| !Self::is_warden(a));
+        falling
     }
 }

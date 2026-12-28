@@ -4,6 +4,7 @@
 //! with one block's tile; hostile mobs are blocky humanoids (`actor_humanoid`); no GPU type reaches the game logic.
 
 mod pose;
+mod warden;
 
 use crate::game::VoxelGame;
 use mw_scene::voxel::actor_anim::ActorAnim;

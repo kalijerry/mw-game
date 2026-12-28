@@ -51,6 +51,7 @@ pub mod submerged;
 mod tint;
 pub mod vehicle_mesh;
 pub mod vertex;
+pub mod warden;
 pub mod world_mesh;
 
 pub use dry_hull::{DryHull, PlacedHull};

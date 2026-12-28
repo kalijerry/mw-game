@@ -145,6 +145,15 @@ impl Stage {
         }
         moving.people.unseen = Some(game.own_person(false));
         moving.draw(gpu, game, &out.actors, &frame);
+        if env::var("MW_DEMO").as_deref() == Ok("mobs") {
+            super::mobs::show(gpu, game, None, 1)?;
+            if let Some(dir) = env::var_os("MW_MOB_FILM") {
+                return super::mobs::film(gpu, game, Path::new(&dir), |gpu, file| {
+                    let empty = ctx.run_ui(Default::default(), |_| {});
+                    gpu.draw(&frame, &ctx, empty, Some(file))
+                });
+            }
+        }
         if env::var("MW_DEMO").as_deref() == Ok("figures") {
             figures::lineup(gpu, game);
         } else if env::var("MW_DEMO").as_deref() == Ok("wardrobe") {
