@@ -135,9 +135,12 @@ impl Board {
                 (_, Check::None, Some(_)) => Sample::Collecting,
                 _ => Sample::Batches,
             };
+            // 封箱时台上的账已清，发货期间按收齐显示。
+            let sealed = p.stage == Stage::Shipping;
             let items = need.iter().map(|(item, &n)| {
                 let ok = state.accepted.get(item).copied().unwrap_or(0);
-                (item.clone(), n, ok, state.held(item) - ok)
+                let shown = if sealed { n } else { ok };
+                (item.clone(), n, shown, state.held(item) - ok)
             });
             let spec = lot.specs.get(state.spec).filter(|_| !swapped);
             lots.push(LotView {

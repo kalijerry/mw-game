@@ -124,6 +124,8 @@ fn a_project_ships_crates_to_the_site_and_survives_a_save() {
     deliver(&mut hall);
     hall.run(600_000);
     assert_eq!(view(&hall).state, OfficeState::Shipping);
+    let sealed = view(&hall).lots;
+    assert!(sealed.iter().all(|l| l.items.iter().all(|i| i.2 == i.1)));
     assert_eq!(drain(&mut hall, DESK, "mine_rail_crate"), 2);
     give(&mut hall, SITE, "mine_rail_crate", 1);
     hall.run(200);
