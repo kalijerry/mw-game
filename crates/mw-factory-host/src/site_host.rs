@@ -6,7 +6,7 @@
 //! 存档域名统一加 [`DOMAIN_PREFIX`] 前缀，不与别的运行时域冲突。
 //! 读档与写档见 `site_store`。单机与服务端的两个入口都经 [`crate::FactoryState`] 调用，不各接一套。
 
-use mw_runtime::{ModuleSet, RawCmd, World as Sim, WorldConfig};
+use mw_runtime::{CommandError, ModuleSet, RawCmd, World as Sim, WorldConfig};
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent, CHUNK_SIZE,
 };
@@ -174,7 +174,11 @@ impl SiteHost {
         self.sim
             .submit(cmd)
             .map(|r| r.output)
-            .map_err(|e| format!("站点命令被拒绝：{e:?}"))
+            // 站点自己给的原因原样交给玩家，其余是内部错误，带上类型好排查。
+            .map_err(|e| match e {
+                CommandError::Rejected(why) => why,
+                other => format!("站点命令被拒绝：{other:?}"),
+            })
     }
 
     /// 向不绑方块的世界级系统（团队研究、谐质装备之类）发一条命令，`text` 原样作为负载。
