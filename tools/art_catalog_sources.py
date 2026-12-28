@@ -15,7 +15,8 @@ FOLDERS = {"ships": "军舰", "machines": "机器", "blocks": "方块", "buildin
 
 CJK = "\u4e00-\u9fff"
 # 名字散在几处：内容表里的 `("键", "名"`、数据文件里的 `"键": "名"`。同一个键以靠前的来源为准。
-PAIRS = (("crates/*/src/**/*.rs", rf'\(\s*"(?:base:)?([a-z0-9_]+)",\s*"([^"\n{{}}]*[{CJK}][^"\n{{}}]*)"'),
+PAIRS = (("crates/mw-fauna/data/*.json", rf'"key":\s*"([a-z0-9_]+)",\s*"zh":\s*"([^"]+)"'),
+         ("crates/*/src/**/*.rs", rf'\(\s*"(?:base:)?([a-z0-9_]+)",\s*"([^"\n{{}}]*[{CJK}][^"\n{{}}]*)"'),
          ("crates/*/data/**/*.json", rf'"(?:base:)?([a-z0-9_]+)":\s*"([^"\n]{{0,11}}[{CJK}][^"\n]{{0,11}})"'))
 
 
