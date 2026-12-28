@@ -11,8 +11,8 @@ use std::borrow::Cow;
 const TERMINAL: &str = "base:plant_terminal_";
 /// 缺口一行一个坐标，最多列这么多行，其余只报总数。
 const GAP_ROWS: usize = 8;
-/// 缺的料最多列几样。
-const SHORT_ROWS: usize = 4;
+/// 缺的料最多列几样。页面能滚动；总装厂一类要十几样外购料，列少了末道缺什么就看不到。
+const SHORT_ROWS: usize = 24;
 const GAP: &str = "plant_gap";
 
 pub(super) fn is_block(block: &str) -> bool {
@@ -261,6 +261,14 @@ mod tests {
             row(&plant_page(&view(), Vec::new(), None, &[]), "plant_waiting"),
             None
         );
+    }
+
+    #[test]
+    fn a_hall_with_many_shortages_names_the_last_one_too() {
+        let short = (0..14).map(|n| (format!("part_{n}"), false)).collect();
+        let page = plant_page(&view(), short, None, &[]);
+        let last = SiteValue::Item("part_13".into());
+        assert!(page.rows.iter().any(|r| r.1 == last));
     }
 
     #[test]
