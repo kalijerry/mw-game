@@ -15,6 +15,13 @@ impl VoxelUi {
             ..
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
+        if let Some(said) = press_infusion::missing(
+            &action.key,
+            &self.site_at.as_ref()?.on_table,
+            self.ui.items(),
+        ) {
+            return Some(said);
+        }
         if action.key == ONE_CLICK || action.key == WITH_HALL {
             return self.press_build(game, pos, action.key == WITH_HALL);
         }

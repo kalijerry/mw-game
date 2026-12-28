@@ -42,13 +42,18 @@ impl SiteHost {
             .resolve(pos, key)
             .ok_or_else(|| format!("{pos:?} 处没有站点按钮 {key}"))?;
         if let Err(e) = self.command(&c.target, &c.op, pos, &c.args) {
-            eprintln!("{e}");
+            self.refusal = Some(e);
         }
         Ok(())
     }
 }
 
 impl crate::FactoryState {
+    /// 取走最近一次站点按钮被拒绝的原因。
+    pub fn take_site_refusal(&mut self) -> Option<String> {
+        self.sites.as_mut()?.refusal.take()
+    }
+
     /// 装配站点宿主。读档前调用，这样 [`crate::FactoryState::align`] 才能把站点读回来。
     pub fn install_sites(
         &mut self,

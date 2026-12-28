@@ -49,6 +49,8 @@ pub struct SiteHost {
     /// 绑定方块所在的状态族：按变体序号排列，只记有朝向等状态的方块。
     pub(crate) families: Vec<Vec<BlockId>>,
     pub(crate) resolver: Option<crate::SiteResolver>,
+    /// 最近一次按钮被站点拒绝的原因，宿主取走后告诉按按钮的人。
+    pub(crate) refusal: Option<String>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
     pub(crate) crafts: Vec<crate::craft_pump::CraftWatch>,
     pub(crate) feeds: Vec<crate::craft_pump::FeedWatch>,
@@ -110,6 +112,7 @@ impl SiteHost {
             blocked: None,
             families,
             resolver: None,
+            refusal: None,
             watches: Vec::new(),
             crafts: Vec::new(),
             feeds: Vec::new(),

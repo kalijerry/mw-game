@@ -13,6 +13,7 @@ use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::UiAction;
 use mw_world::BlockPos;
+mod press_infusion;
 mod press_site;
 
 /// 搬东西的按钮：文案键、物品名、件数。
@@ -49,6 +50,8 @@ pub(super) struct OpenSite {
     pub(super) gaps: Vec<BlockPos>,
     /// 玩家收起了缺口描边。
     pub(super) hidden: bool,
+    /// 注谐台上的物品，主材在前；别的页面为空。
+    on_table: Vec<String>,
 }
 
 /// 搭建清单上一键搭建按钮的键。
@@ -70,6 +73,7 @@ impl OpenSite {
             remote: false,
             gaps: Vec::new(),
             hidden: false,
+            on_table: Vec::new(),
         }
     }
 }
@@ -151,6 +155,7 @@ impl VoxelUi {
             remote,
             gaps,
             hidden,
+            on_table: press_infusion::on_table(&page),
         });
         // 厂房设备的每一块用自己的名字，别的站点用这类页面的名字。
         let title = match &*page.kind {
