@@ -2095,48 +2095,48 @@
           "parent": "body",
           "pivot": [
             0,
-            34,
-            -2
+            32,
+            -14
           ]
         },
         "tail": {
           "parent": "body",
           "pivot": [
             0,
-            19,
-            10
+            27,
+            14
           ]
         },
         "leg_fl": {
           "parent": "body",
           "pivot": [
             0,
-            15,
-            -7
+            16,
+            -8
           ]
         },
         "leg_fr": {
           "parent": "body",
           "pivot": [
             0,
-            15,
-            -7
+            16,
+            -8
           ]
         },
         "leg_bl": {
           "parent": "body",
           "pivot": [
             0,
-            15,
-            7
+            16,
+            9
           ]
         },
         "leg_br": {
           "parent": "body",
           "pivot": [
             0,
-            15,
-            7
+            16,
+            9
           ]
         },
         "wing_l": {
@@ -2166,168 +2166,243 @@
       },
       "parts": [
         {
-          "name": "leg_fl",
-          "parent": "leg_fl",
-          "from": [
-            -13,
-            0,
-            -10
-          ],
-          "to": [
-            -7,
-            15,
-            -4
-          ],
-          "texture": "dark"
-        },
-        {
-          "name": "leg_fr",
-          "parent": "leg_fr",
-          "from": [
-            7,
-            0,
-            -10
-          ],
-          "to": [
-            13,
-            15,
-            -4
-          ],
-          "texture": "dark"
-        },
-        {
-          "name": "leg_bl",
-          "parent": "leg_bl",
-          "from": [
-            -13,
-            0,
-            4
-          ],
-          "to": [
-            -7,
-            15,
-            10
-          ],
-          "texture": "dark"
-        },
-        {
-          "name": "leg_br",
-          "parent": "leg_br",
-          "from": [
-            7,
-            0,
-            4
-          ],
-          "to": [
-            13,
-            15,
-            10
-          ],
-          "texture": "dark"
-        },
-        {
-          "name": "body",
+          "name": "barrel",
           "parent": "body",
           "from": [
             -11,
-            12,
-            -10
+            13,
+            -8
           ],
           "to": [
             11,
-            34,
-            10
+            31,
+            15
           ],
           "texture": "coat"
         },
         {
-          "name": "band_low",
+          "name": "withers",
           "parent": "body",
           "from": [
-            -12,
+            -13,
+            19,
+            -12
+          ],
+          "to": [
+            13,
+            36,
+            0
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "belly",
+          "parent": "body",
+          "from": [
+            -9,
+            11,
+            -6
+          ],
+          "to": [
+            9,
+            13,
+            12
+          ],
+          "texture": "under"
+        },
+        {
+          "name": "band_front",
+          "parent": "body",
+          "from": [
+            -14,
             18,
-            -9
+            -5
           ],
           "to": [
-            12,
-            22,
-            9
+            14,
+            37,
+            -2
           ],
           "texture": "accent"
         },
         {
-          "name": "band_high",
+          "name": "band_rear",
           "parent": "body",
           "from": [
             -12,
-            27,
-            -9
+            12,
+            8
           ],
           "to": [
             12,
-            31,
-            9
+            32,
+            11
           ],
           "texture": "accent"
         },
         {
-          "name": "core_glow",
+          "name": "coil_base",
           "parent": "body",
           "from": [
             -4,
-            17,
-            -11
+            31,
+            2
           ],
           "to": [
             4,
-            25,
-            -10
+            35,
+            8
+          ],
+          "texture": "dark"
+        },
+        {
+          "name": "coil_low",
+          "parent": "body",
+          "from": [
+            -7,
+            35,
+            1
+          ],
+          "to": [
+            7,
+            37,
+            9
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "coil_mid",
+          "parent": "body",
+          "from": [
+            -5,
+            39,
+            2
+          ],
+          "to": [
+            5,
+            41,
+            8
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "spark",
+          "parent": "body",
+          "from": [
+            -2,
+            43,
+            3
+          ],
+          "to": [
+            2,
+            47,
+            7
           ],
           "texture": "eye",
           "glow": true
         },
         {
-          "name": "head",
+          "name": "neck",
+          "parent": "head",
+          "from": [
+            -6,
+            25,
+            -17
+          ],
+          "to": [
+            6,
+            37,
+            -11
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "skull",
           "parent": "head",
           "from": [
             -8,
-            33,
-            -11
+            27,
+            -26
           ],
           "to": [
             8,
-            44,
-            6
+            42,
+            -15
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "muzzle",
+          "parent": "head",
+          "from": [
+            -5,
+            24,
+            -32
+          ],
+          "to": [
+            5,
+            33,
+            -26
           ],
           "texture": "under"
         },
         {
-          "name": "brow",
+          "name": "nose",
           "parent": "head",
           "from": [
-            -9,
-            42,
-            -12
+            -3,
+            30,
+            -33
           ],
           "to": [
-            9,
-            46,
-            7
+            3,
+            32,
+            -32
           ],
-          "texture": "coat"
+          "texture": "dark"
+        },
+        {
+          "name": "forehead",
+          "parent": "head",
+          "from": [
+            -6,
+            39,
+            -27
+          ],
+          "to": [
+            6,
+            44,
+            -19
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "tail",
+          "parent": "tail",
+          "from": [
+            -3,
+            24,
+            14
+          ],
+          "to": [
+            3,
+            30,
+            21
+          ],
+          "texture": "under"
         },
         {
           "name": "eye_l",
           "parent": "head",
           "from": [
-            -5.5,
-            37,
-            -11.6
+            -7,
+            33,
+            -26.6
           ],
           "to": [
-            -2,
-            40,
-            -11
+            -4,
+            36,
+            -26
           ],
           "texture": "eye",
           "glow": true
@@ -2336,99 +2411,294 @@
           "name": "eye_r",
           "parent": "head",
           "from": [
-            2,
-            37,
-            -11.6
+            4,
+            33,
+            -26.6
           ],
           "to": [
-            5.5,
-            40,
-            -11
+            7,
+            36,
+            -26
           ],
           "texture": "eye",
           "glow": true
         },
         {
-          "name": "coil_l",
+          "name": "horn_root_l",
           "parent": "head",
           "from": [
-            -7.5,
-            46,
-            -3
+            -10,
+            39,
+            -22
           ],
           "to": [
             -5,
-            56,
-            -0.5
+            46,
+            -16
           ],
-          "texture": "accent"
+          "texture": "trim"
         },
         {
-          "name": "coil_r",
+          "name": "horn_root_r",
           "parent": "head",
           "from": [
             5,
+            39,
+            -22
+          ],
+          "to": [
+            10,
             46,
-            -3
-          ],
-          "to": [
-            7.5,
-            56,
-            -0.5
-          ],
-          "texture": "accent"
-        },
-        {
-          "name": "coil_tip_l",
-          "parent": "head",
-          "from": [
-            -8.5,
-            56,
-            -4
-          ],
-          "to": [
-            -4,
-            60,
-            0.5
-          ],
-          "texture": "eye",
-          "glow": true
-        },
-        {
-          "name": "coil_tip_r",
-          "parent": "head",
-          "from": [
-            4,
-            56,
-            -4
-          ],
-          "to": [
-            8.5,
-            60,
-            0.5
-          ],
-          "texture": "eye",
-          "glow": true
-        },
-        {
-          "name": "tail",
-          "parent": "tail",
-          "from": [
-            -3,
-            16,
-            10
-          ],
-          "to": [
-            3,
-            22,
-            17
+            -16
           ],
           "texture": "trim"
+        },
+        {
+          "name": "horn_back_l",
+          "parent": "head",
+          "from": [
+            -14,
+            40,
+            -18
+          ],
+          "to": [
+            -9,
+            45,
+            -10
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "horn_back_r",
+          "parent": "head",
+          "from": [
+            9,
+            40,
+            -18
+          ],
+          "to": [
+            14,
+            45,
+            -10
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "horn_drop_l",
+          "parent": "head",
+          "from": [
+            -17,
+            31,
+            -13
+          ],
+          "to": [
+            -12,
+            43,
+            -8
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "horn_drop_r",
+          "parent": "head",
+          "from": [
+            12,
+            31,
+            -13
+          ],
+          "to": [
+            17,
+            43,
+            -8
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "horn_hook_l",
+          "parent": "head",
+          "from": [
+            -18,
+            29,
+            -20
+          ],
+          "to": [
+            -13,
+            34,
+            -12
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "horn_hook_r",
+          "parent": "head",
+          "from": [
+            13,
+            29,
+            -20
+          ],
+          "to": [
+            18,
+            34,
+            -12
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "horn_tip_l",
+          "parent": "head",
+          "from": [
+            -18,
+            30,
+            -25
+          ],
+          "to": [
+            -14,
+            34,
+            -20
+          ],
+          "texture": "eye",
+          "glow": true
+        },
+        {
+          "name": "horn_tip_r",
+          "parent": "head",
+          "from": [
+            14,
+            30,
+            -25
+          ],
+          "to": [
+            18,
+            34,
+            -20
+          ],
+          "texture": "eye",
+          "glow": true
+        },
+        {
+          "name": "thigh_l",
+          "parent": "leg_fl",
+          "from": [
+            -14,
+            7,
+            -12
+          ],
+          "to": [
+            -7,
+            18,
+            -4
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "thigh_r",
+          "parent": "leg_fr",
+          "from": [
+            7,
+            7,
+            -12
+          ],
+          "to": [
+            14,
+            18,
+            -4
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "hoof_l",
+          "parent": "leg_fl",
+          "from": [
+            -14.5,
+            0,
+            -13
+          ],
+          "to": [
+            -6.5,
+            7,
+            -4
+          ],
+          "texture": "dark"
+        },
+        {
+          "name": "hoof_r",
+          "parent": "leg_fr",
+          "from": [
+            6.5,
+            0,
+            -13
+          ],
+          "to": [
+            14.5,
+            7,
+            -4
+          ],
+          "texture": "dark"
+        },
+        {
+          "name": "haunch_l",
+          "parent": "leg_bl",
+          "from": [
+            -13,
+            7,
+            5
+          ],
+          "to": [
+            -6,
+            19,
+            14
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "haunch_r",
+          "parent": "leg_br",
+          "from": [
+            6,
+            7,
+            5
+          ],
+          "to": [
+            13,
+            19,
+            14
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "hindhoof_l",
+          "parent": "leg_bl",
+          "from": [
+            -13.5,
+            0,
+            5
+          ],
+          "to": [
+            -5.5,
+            7,
+            14
+          ],
+          "texture": "dark"
+        },
+        {
+          "name": "hindhoof_r",
+          "parent": "leg_br",
+          "from": [
+            5.5,
+            0,
+            5
+          ],
+          "to": [
+            13.5,
+            7,
+            14
+          ],
+          "texture": "dark"
         }
       ]
     },
     "blinker": {
-      "lie_drop": 22,
+      "lie_drop": 6,
       "bones": {
         "body": {
           "parent": null,
@@ -2442,7 +2712,7 @@
           "parent": "body",
           "pivot": [
             0,
-            47,
+            33,
             0
           ]
         },
@@ -2458,23 +2728,23 @@
           "parent": "body",
           "pivot": [
             0,
-            26,
-            0
+            6,
+            -5
           ]
         },
         "leg_fr": {
           "parent": "body",
           "pivot": [
             0,
-            26,
-            0
+            6,
+            -5
           ]
         },
         "leg_bl": {
           "parent": "body",
           "pivot": [
             0,
-            26,
+            6,
             0
           ]
         },
@@ -2482,7 +2752,7 @@
           "parent": "body",
           "pivot": [
             0,
-            26,
+            6,
             0
           ]
         },
@@ -2490,7 +2760,7 @@
           "parent": "body",
           "pivot": [
             -7,
-            44.0,
+            30,
             0
           ]
         },
@@ -2498,7 +2768,7 @@
           "parent": "body",
           "pivot": [
             7,
-            44.0,
+            30,
             0
           ]
         },
@@ -2513,137 +2783,198 @@
       },
       "parts": [
         {
-          "name": "leg_l",
-          "parent": "leg_fl",
-          "from": [
-            -5,
-            0,
-            -2
-          ],
-          "to": [
-            -1.5,
-            26,
-            2
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "leg_r",
-          "parent": "leg_fr",
-          "from": [
-            1.5,
-            0,
-            -2
-          ],
-          "to": [
-            5,
-            26,
-            2
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "body",
+          "name": "hem",
           "parent": "body",
           "from": [
-            -6,
-            25,
-            -3.5
-          ],
-          "to": [
-            6,
-            46,
-            3.5
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "chest",
-          "parent": "body",
-          "from": [
-            -3,
-            30,
-            -4
-          ],
-          "to": [
+            -13,
             3,
-            42,
-            -3.5
-          ],
-          "texture": "under"
-        },
-        {
-          "name": "arm_l",
-          "parent": "wing_l",
-          "from": [
-            -10,
-            22,
-            -2
+            -11
           ],
           "to": [
-            -7,
-            45,
-            2
+            13,
+            8,
+            11
           ],
-          "texture": "dark"
+          "texture": "trim"
         },
         {
-          "name": "arm_r",
-          "parent": "wing_r",
+          "name": "skirt",
+          "parent": "body",
           "from": [
-            7,
-            22,
-            -2
+            -11,
+            8,
+            -9
           ],
           "to": [
-            10,
-            45,
-            2
-          ],
-          "texture": "dark"
-        },
-        {
-          "name": "head",
-          "parent": "head",
-          "from": [
-            -7,
-            48,
-            -6
-          ],
-          "to": [
-            7,
-            62,
-            6
+            11,
+            17,
+            9
           ],
           "texture": "coat"
         },
         {
-          "name": "crest",
-          "parent": "head",
+          "name": "waist",
+          "parent": "body",
           "from": [
             -8,
-            60,
+            17,
             -7
           ],
           "to": [
             8,
-            65,
+            27,
             7
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "sash",
+          "parent": "body",
+          "from": [
+            -9,
+            21,
+            -8
+          ],
+          "to": [
+            9,
+            24,
+            8
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "gem",
+          "parent": "body",
+          "from": [
+            -2,
+            20,
+            -9
+          ],
+          "to": [
+            2,
+            25,
+            -8
+          ],
+          "texture": "eye",
+          "glow": true
+        },
+        {
+          "name": "shoulders",
+          "parent": "body",
+          "from": [
+            -10,
+            27,
+            -7
+          ],
+          "to": [
+            10,
+            32,
+            7
+          ],
+          "texture": "under"
+        },
+        {
+          "name": "face",
+          "parent": "head",
+          "from": [
+            -8,
+            32,
+            -7
+          ],
+          "to": [
+            8,
+            45,
+            5
           ],
           "texture": "dark"
         },
         {
-          "name": "eye",
+          "name": "hood_top",
           "parent": "head",
           "from": [
-            -3.5,
-            52,
-            -6.8
+            -11,
+            45,
+            -10
           ],
           "to": [
-            3.5,
-            57,
-            -6
+            11,
+            50,
+            9
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "hood_back",
+          "parent": "head",
+          "from": [
+            -10,
+            31,
+            5
+          ],
+          "to": [
+            10,
+            45,
+            10
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "hood_brim",
+          "parent": "head",
+          "from": [
+            -11,
+            43,
+            -11
+          ],
+          "to": [
+            11,
+            45,
+            -9
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "hood_peak",
+          "parent": "head",
+          "from": [
+            -6,
+            50,
+            -4
+          ],
+          "to": [
+            6,
+            54,
+            9
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "hood_tip",
+          "parent": "head",
+          "from": [
+            -3,
+            52,
+            7
+          ],
+          "to": [
+            3,
+            56,
+            15
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "star",
+          "parent": "head",
+          "from": [
+            -2,
+            50,
+            -10.5
+          ],
+          "to": [
+            2,
+            54,
+            -9.5
           ],
           "texture": "eye",
           "glow": true
@@ -2652,13 +2983,13 @@
           "name": "shard_1",
           "parent": "orbit",
           "from": [
-            -17,
-            38,
+            -23,
+            30,
             -2
           ],
           "to": [
-            -13,
-            44,
+            -19,
+            38,
             2
           ],
           "texture": "eye",
@@ -2668,13 +2999,13 @@
           "name": "shard_2",
           "parent": "orbit",
           "from": [
-            13,
-            46,
+            19,
+            40,
             -2
           ],
           "to": [
-            16,
-            51,
+            22,
+            46,
             2
           ],
           "texture": "eye",
@@ -2685,16 +3016,168 @@
           "parent": "orbit",
           "from": [
             -2,
-            30,
-            13
+            24,
+            18
           ],
           "to": [
             2,
-            35,
-            16
+            30,
+            22
           ],
           "texture": "eye",
           "glow": true
+        },
+        {
+          "name": "eye_l",
+          "parent": "head",
+          "from": [
+            -6,
+            37,
+            -7.6
+          ],
+          "to": [
+            -2,
+            42,
+            -7
+          ],
+          "texture": "eye",
+          "glow": true
+        },
+        {
+          "name": "eye_r",
+          "parent": "head",
+          "from": [
+            2,
+            37,
+            -7.6
+          ],
+          "to": [
+            6,
+            42,
+            -7
+          ],
+          "texture": "eye",
+          "glow": true
+        },
+        {
+          "name": "hood_side_l",
+          "parent": "head",
+          "from": [
+            -11,
+            31,
+            -9
+          ],
+          "to": [
+            -8,
+            45,
+            6
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "hood_side_r",
+          "parent": "head",
+          "from": [
+            8,
+            31,
+            -9
+          ],
+          "to": [
+            11,
+            45,
+            6
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "foot_l",
+          "parent": "leg_fl",
+          "from": [
+            -8,
+            0,
+            -9
+          ],
+          "to": [
+            -3,
+            3,
+            -2
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "foot_r",
+          "parent": "leg_fr",
+          "from": [
+            3,
+            0,
+            -9
+          ],
+          "to": [
+            8,
+            3,
+            -2
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "sleeve_l",
+          "parent": "wing_l",
+          "from": [
+            -14,
+            20,
+            -4
+          ],
+          "to": [
+            -10,
+            31,
+            3
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "sleeve_r",
+          "parent": "wing_r",
+          "from": [
+            10,
+            20,
+            -4
+          ],
+          "to": [
+            14,
+            31,
+            3
+          ],
+          "texture": "trim"
+        },
+        {
+          "name": "hand_l",
+          "parent": "wing_l",
+          "from": [
+            -15,
+            15,
+            -5
+          ],
+          "to": [
+            -11,
+            20,
+            0
+          ],
+          "texture": "under"
+        },
+        {
+          "name": "hand_r",
+          "parent": "wing_r",
+          "from": [
+            11,
+            15,
+            -5
+          ],
+          "to": [
+            15,
+            20,
+            0
+          ],
+          "texture": "under"
         }
       ]
     },

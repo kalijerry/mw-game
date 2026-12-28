@@ -15,8 +15,6 @@ _SPECIES = {
     "hound": ("#c08a4e", "#ecd9b4", "#d9b34a", "#3b2a22", "#a8432c", "#1c1a18"),
     "dairy": ("#e8e0cf", "#d99c94", "#cdb98a", "#4a3a30", "#6e4a34", "#1c1a18"),
     "fowl": ("#ece6da", "#d6cbb4", "#c9402e", "#2e2a28", "#e59a2c", "#1c1a18"),
-    "shocker": ("#c7a555", "#e0c983", "#6f6a5e", "#3c3a36", "#b4673a", "#8ff0ff"),
-    "blinker": ("#2d2547", "#4a3d72", "#5c4a8a", "#191428", "#7a62b4", "#d59bff"),
     "fleece": ("#f0ede5", "#dec7ae", "#9c928a", "#403a36", "#f8f4e8", "#221c18"),
 }
 
@@ -29,6 +27,18 @@ _PATTERNED = {
                 ("#14100e", "#221b17", "#332922", "#45382e", "#58483b"),
                 ("#7a3d0a", "#b25f0c", "#e38a14", "#ffb52e", "#ffe08a"),
                 ("#2fbcd6", "#4fdbe8", "#8cf1f4", "#c4fbfb", "#f0ffff")),
+    "shocker": (("#2e3346", "#414862", "#576080", "#6f7a9c", "#8d99b8"),
+                ("#8a826e", "#aca48e", "#cbc4ae", "#e2dcc8", "#f4efdf"),
+                ("#5e3f16", "#93671f", "#c79632", "#e8c255", "#fae596"),
+                ("#101018", "#1a1b26", "#252736", "#333649", "#444860"),
+                ("#5a2a18", "#85422a", "#b4603a", "#d5845a", "#efb08a"),
+                ("#2fbcd6", "#4fdbe8", "#8cf1f4", "#c4fbfb", "#f0ffff")),
+    "blinker": (("#1d1838", "#2a2352", "#3a3170", "#4d4290", "#6658b0"),
+                ("#8d84b4", "#aaa2cc", "#c7c0e2", "#ddd8f0", "#f1eefc"),
+                ("#14606a", "#1e858c", "#2fabac", "#62cfc6", "#a8ece0"),
+                ("#07060e", "#0d0b18", "#141124", "#1d1933", "#282344"),
+                ("#7a5a1c", "#a98228", "#d5ab3e", "#efcd66", "#fbe9a6"),
+                ("#b56cf0", "#c98cff", "#dcb0ff", "#edd4ff", "#fbf2ff")),
     "glider": (("#231d45", "#332b60", "#46397c", "#5c4c98", "#7966b2"),
                ("#a8927a", "#cbb598", "#e6d3b4", "#f4e6cb", "#fff6e2"),
                ("#5a3f7a", "#7a589c", "#9c76bc", "#bd97d6", "#dcbcec"),
@@ -52,8 +62,10 @@ def _stone(tones):
 def _painters(species, ramps):
     tones = [ramp(*r) for r in ramps]
     painters = skin(*tones)
-    if species == "crawler":
-        painters[:4] = [_stone(t) for t in tones[:4]]
+    # Hide, cloth and stone stay calm; horns and feathers keep their bands.
+    calm = {"crawler": (0, 1, 2, 3), "shocker": (0, 1, 3), "blinker": (0, 1, 3)}
+    for k in calm.get(species, ()):
+        painters[k] = _stone(tones[k])
     return painters
 
 

@@ -1,7 +1,7 @@
 //! 各种类的部件表。单位 1/40 格：脚底在原点，+X 是右侧，正面朝 -Z。
 
-use super::beasts::{CRAWLER, GLIDER};
-use super::pose::Bone::{self, Body, Head, LegBL, LegBR, LegFL, LegFR, Orbit, Tail, WingL, WingR};
+use super::beasts::{BLINKER, CRAWLER, GLIDER, SHOCKER};
+use super::pose::Bone::{self, Body, Head, LegBL, LegBR, LegFL, LegFR, Tail, WingL, WingR};
 use super::Species;
 
 /// 颜色位，下标同 `TILE_SLOTS`。
@@ -179,43 +179,6 @@ const FLEECE: &[Part] = &[
     p(Head, [9.8, 28.2, -23.], [12.2, 30., -20.8], Trim),
     p(Tail, [-3.5, 22., 16.], [3.5, 28., 21.], Coat),
     p(Tail, [-2.5, 21.5, 20.2], [2.5, 26.5, 23.], Accent),
-];
-
-/// 震荡者：矮壮的四足电容体，胸口和两根线圈发光。
-const SHOCKER: &[Part] = &[
-    p(LegFL, [-13., 0., -10.], [-7., 15., -4.], Dark),
-    p(LegFR, [7., 0., -10.], [13., 15., -4.], Dark),
-    p(LegBL, [-13., 0., 4.], [-7., 15., 10.], Dark),
-    p(LegBR, [7., 0., 4.], [13., 15., 10.], Dark),
-    p(Body, [-11., 12., -10.], [11., 34., 10.], Coat),
-    p(Body, [-12., 18., -9.], [12., 22., 9.], Accent),
-    p(Body, [-12., 27., -9.], [12., 31., 9.], Accent),
-    lit(Body, [-4., 17., -11.], [4., 25., -10.]),
-    p(Head, [-8., 33., -11.], [8., 44., 6.], Under),
-    p(Head, [-9., 42., -12.], [9., 46., 7.], Coat),
-    lit(Head, [-5.5, 37., -11.6], [-2., 40., -11.]),
-    lit(Head, [2., 37., -11.6], [5.5, 40., -11.]),
-    p(Head, [-7.5, 46., -3.], [-5., 56., -0.5], Accent),
-    p(Head, [5., 46., -3.], [7.5, 56., -0.5], Accent),
-    lit(Head, [-8.5, 56., -4.], [-4., 60., 0.5]),
-    lit(Head, [4., 56., -4.], [8.5, 60., 0.5]),
-    p(Tail, [-3., 16., 10.], [3., 22., 17.], Trim),
-];
-
-/// 瞬移者：细长的影子身形，独眼，身边绕着碎晶。
-const BLINKER: &[Part] = &[
-    p(LegFL, [-5., 0., -2.], [-1.5, 26., 2.], Coat),
-    p(LegFR, [1.5, 0., -2.], [5., 26., 2.], Coat),
-    p(Body, [-6., 25., -3.5], [6., 46., 3.5], Coat),
-    p(Body, [-3., 30., -4.], [3., 42., -3.5], Under),
-    p(WingL, [-10., 22., -2.], [-7., 45., 2.], Dark),
-    p(WingR, [7., 22., -2.], [10., 45., 2.], Dark),
-    p(Head, [-7., 48., -6.], [7., 62., 6.], Coat),
-    p(Head, [-8., 60., -7.], [8., 65., 7.], Dark),
-    lit(Head, [-3.5, 52., -6.8], [3.5, 57., -6.]),
-    lit(Orbit, [-17., 38., -2.], [-13., 44., 2.]),
-    lit(Orbit, [13., 46., -2.], [16., 51., 2.]),
-    lit(Orbit, [-2., 30., 13.], [2., 35., 16.]),
 ];
 
 /// 一种生物的全部部件。
