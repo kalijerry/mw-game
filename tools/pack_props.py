@@ -52,7 +52,7 @@ def _bench_top(x, y):
         v += 0.14
     elif cx == 2 or cy == 2:
         v -= 0.08
-    return blend(WOOD, max(0.18, min(0.95, v + centered(h(x, y, 82), 0.06))))
+    return blend(WOOD, max(0.18, min(0.95, v)))
 
 
 def _bench_edge(x, y):
@@ -117,7 +117,7 @@ def _masonry(x, y):
         return SLATE[0]
     tone = 0.56 + centered(h(along // 8, row, 95), 0.24)
     edge = 0.18 if by == 0 else (0.10 if bx == 0 else (-0.10 if by == 2 else 0.0))
-    return blend(SLATE, max(0.24, min(0.95, tone + edge + centered(h(x, y, 96), 0.08))))
+    return blend(SLATE, max(0.24, min(0.95, tone + edge)))
 
 
 def _embers(x, y):

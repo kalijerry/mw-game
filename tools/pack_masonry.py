@@ -140,12 +140,9 @@ def veined(r, seed):
 
 
 def plate(r, seed):
-    """Smooth brushed metallic plate with satin bands and soft corner rivets (no dark pits)."""
+    """A clean metal plate with a framed edge and soft corner rivets (no dark pits, no grain)."""
     def color(x, y):
-        # Gentle horizontal satin sheen plus broad diagonal luster band
-        band = 0.08 if (x + y) in (7, 8, 9, 10) else (-0.04 if (x + y) in (21, 22) else 0.0)
-        sheen = centered(vnoise(x, y, seed, 4), 0.10) + centered(h(x // 4, y, seed + 1), 0.08)
-        c = blend(r, max(0.32, min(0.90, 0.58 + band + sheen)))
+        c = blend(r, 0.58)
         if (x, y) in ((2, 2), (13, 2), (2, 13), (13, 13)):
             return blend(r, 0.92)
         if (x, y) in ((2, 3), (13, 3), (2, 14), (13, 14)):
