@@ -2896,7 +2896,6 @@ ui.site.value.lit = 已点亮
 ui.site.value.dark = 停电
 ui.site.value.broken = 待修
 ui.site.value.no_power = 没有动力：接上电缆或传动
-ui.site.value.pump_no_power = 没有电，先让路灯亮起来
 ui.site.value.pumping = 抽水中
 ui.site.value.opening = 正在开闸
 ui.site.value.open = 检修道已开通
