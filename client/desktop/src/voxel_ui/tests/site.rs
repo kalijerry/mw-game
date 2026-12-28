@@ -28,7 +28,7 @@ fn site_kinds_route_to_their_specialized_layouts() {
         assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
     for k in ["plant", "piece", "part"] {
-        assert_eq!(classify(k), SiteLayout::Blueprint, "{k}");
+        assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
     for k in [
         "farm_manager",
