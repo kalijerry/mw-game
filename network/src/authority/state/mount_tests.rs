@@ -153,3 +153,20 @@ fn staging_lifts_the_resident_limit() -> Result<()> {
     assert_eq!(st.resident_limit_for_test(&centers), usual);
     Ok(())
 }
+
+#[test]
+fn a_batch_may_exceed_the_limit_until_trimmed() -> Result<()> {
+    let mut st = make_state_with_regional_players(&[(1, [1; 32])])?;
+    st.grants.set_view_radius([4, 2]);
+    let centers = st.grants.active_centers();
+    let limit = st.resident_limit_for_test(&centers);
+    let extra = 16;
+    for x in 1..(limit + extra) as i64 {
+        let pos = ChunkPos::new(x, 0, 0);
+        st.install_with_limit(pos, Chunk::default(), usize::MAX, &centers)?;
+    }
+    assert_eq!(st.resident.len(), limit + extra);
+    st.trim_resident(ChunkPos::new(0, 0, 0))?;
+    assert_eq!(st.resident.len(), limit);
+    Ok(())
+}

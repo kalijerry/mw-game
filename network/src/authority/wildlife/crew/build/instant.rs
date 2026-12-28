@@ -143,7 +143,7 @@ impl AuthorityState {
         if missing.is_empty() || !self.has_chunk_loader() {
             return Ok(0);
         }
-        self.ensure_resident_many(&missing, |_, _| {})
+        self.ensure_resident_many(&missing)
     }
 
     fn place_batch(

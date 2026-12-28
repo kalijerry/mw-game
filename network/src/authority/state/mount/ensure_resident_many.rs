@@ -8,23 +8,53 @@ impl AuthorityState {
     pub(in crate::authority) fn ensure_resident_many(
         &mut self,
         list: &[ChunkPos],
-        mut progress: impl FnMut(&mut Self, usize),
     ) -> Result<usize> {
+        self.install_many(list, None)
+    }
+
+    /// 同上，但这一批先不受常驻上限约束，一块也不淘汰。调用方读完这批后要调
+    /// [`Self::trim_resident`] 收回上限。
+    pub(in crate::authority) fn ensure_resident_over(
+        &mut self,
+        list: &[ChunkPos],
+    ) -> Result<usize> {
+        self.install_many(list, Some(usize::MAX))
+    }
+
+    /// 超出常驻上限的部分现在就淘汰掉；剩下的都不能丢时停手。
+    pub(in crate::authority) fn trim_resident(&mut self, incoming: ChunkPos) -> Result<()> {
+        let centers = self.active_centers();
+        let limit = self.resident_limit(&centers);
+        while self.resident.len() > limit {
+            let Some(old) = self.evict_candidate(&centers, incoming) else {
+                break;
+            };
+            self.evict(old)?;
+        }
+        Ok(())
+    }
+
+    fn install_many(&mut self, list: &[ChunkPos], limit: Option<usize>) -> Result<usize> {
         let loader =
             self.loaders.get(&self.cur_dim).cloned().ok_or_else(|| {
                 anyhow!("no chunk source for dimension {}", self.cur_dim.as_str())
             })?;
         let mut store = loader.open_store()?;
         let mut loaded = 0;
-        for (i, pos) in list.iter().enumerate() {
+        for pos in list {
             if self.publications.read().unwrap().contains_key(pos) {
                 loaded += 1;
                 continue;
             }
             match loader
                 .load_in(&mut store, *pos)
-                .and_then(|chunk| self.install(*pos, chunk))
-            {
+                .and_then(|chunk| match limit {
+                    Some(limit) => {
+                        let centers = self.active_centers();
+                        self.install_with_limit(*pos, chunk, limit, &centers)
+                    }
+                    None => self.install(*pos, chunk),
+                }) {
                 Ok(()) => loaded += 1,
                 Err(e) if e.downcast_ref::<mw_save::SaveError>().is_some() => {
                     let dim = self.cur_dim.clone();
@@ -32,7 +62,6 @@ impl AuthorityState {
                 }
                 Err(e) => eprintln!("mw-network: 区块 {pos:?} 没能登记为常驻：{e}"),
             }
-            progress(self, i + 1);
         }
         Ok(loaded)
     }

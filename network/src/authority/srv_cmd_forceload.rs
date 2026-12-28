@@ -145,7 +145,7 @@ pub(super) fn execute_forceload(
             let mut mount_note = String::new();
             if st.has_chunk_loader() {
                 let chunks = t.try_chunks()?;
-                let loaded = match st.ensure_resident_many(&chunks, |_, _| {}) {
+                let loaded = match st.ensure_resident_many(&chunks) {
                     Ok(n) => n,
                     Err(e) => {
                         st.load_tickets.remove(t.id);

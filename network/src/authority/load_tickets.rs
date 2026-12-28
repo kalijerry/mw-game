@@ -256,7 +256,7 @@ impl super::state::AuthorityState {
         if list.is_empty() {
             return Ok(());
         }
-        let loaded = self.ensure_resident_many(&list, |_, _| {})?;
+        let loaded = self.ensure_resident_many(&list)?;
         if loaded < list.len() {
             eprintln!("mw-network: 恢复加载票区块仅挂载 {loaded}/{}", list.len());
         }

@@ -87,7 +87,7 @@ impl AuthorityState {
             left_ms: EVERY_MS,
         };
         if !missing.is_empty() && self.has_chunk_loader() {
-            self.ensure_resident_many(&missing, |_, _| {})?;
+            self.ensure_resident_many(&missing)?;
         }
         Ok(())
     }
