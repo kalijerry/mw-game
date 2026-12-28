@@ -57,6 +57,38 @@ class Plan(unittest.TestCase):
             found = local.plan([f"crates/mw-factory-host/{path}"], set(), known, self.root)
             self.assertEqual(found["root"], [("mw-factory-host", ["hall_print"])])
 
+    def test_cross_workspace_pack_rules_and_json_without_public_names(self):
+        known = {**KNOWN, "mw-network": ("network", set()),
+                 "mw-pack-host": ("apps/mw-pack-host", set()), "mw-sandbox": ("crates/mw-sandbox", set())}
+        for test in ["pack_selection", "source_book", "ingredient_sources"]:
+            self.write(f"client/play/tests/{test}.rs", "")
+        for test in ["pack_handshake", "authority_packs"]:
+            self.write(f"network/tests/{test}.rs", "")
+        picked = local.plan(["apps/mw-pack-host/src/lib.rs"], set(), known, self.root)
+        self.assertEqual(picked["network"], [("mw-network", ["authority_packs", "pack_handshake"])])
+        self.assertEqual(picked["client"], [("mw-play", ["pack_selection"])])
+        picked = local.plan(["crates/mw-sandbox/data/themes/ruins.json"], set(), known, self.root)
+        self.assertEqual(picked, {"client": [("mw-play", ["ingredient_sources", "source_book"])]})
+        self.assertEqual(local.plan(["client/play/src/sources_old/mod.rs"], set(), known, self.root), {})
+
+    def test_state_regressions_take_priority_and_direct_test_is_kept(self):
+        required = {"live_dimension", "live_dim_factory", "live_journal", "save_fault_concurrent_take"}
+        for test in required | {f"state_{i}" for i in range(15)} | {"explicit"}:
+            self.write(f"network/tests/{test}.rs", "")
+        paths = ["network/src/authority/state.rs", "network/src/authority/state/dim_slot.rs",
+                 "network/tests/explicit.rs"]
+        picked = local.plan(paths, set(), {"mw-network": ("network", set())}, self.root)
+        tests = picked["network"][0][1]
+        self.assertTrue(required | {"explicit"} <= set(tests))
+        self.assertEqual(len(tests), local.LIMIT + 1)
+
+    def test_other_package_module_does_not_match_unrelated_manifest(self):
+        for i in range(12):
+            self.write(f"crates/mw-toy/tests/other_{i}.rs", "")
+        self.write("crates/mw-toy/tests/vacuum_status.rs", "")
+        picked = self.plan(["client/play/src/vacuum.rs", "crates/mw-toy/Cargo.toml"])
+        self.assertEqual(picked, {"mw-play": ["vacuum_pull"]})
+
     def test_docs_only_change_runs_nothing(self):
         self.assertEqual(self.plan(["docs/a.png"]), {})
 
