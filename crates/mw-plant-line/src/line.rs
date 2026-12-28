@@ -43,6 +43,8 @@ pub struct Line {
     held: BTreeSet<Res>,
     /// 共用工位上一批做的是哪份配方，按型号记。
     pub(crate) last: BTreeMap<String, u32>,
+    /// 各型号设备累计少出的件数。
+    pub(crate) lost: BTreeMap<String, u64>,
     intake_credit: u64,
     output_credit: u64,
     remainder_ms: u64,
@@ -76,6 +78,11 @@ impl Line {
             self.remainder_ms,
             self.tick,
         ] = v;
+    }
+
+    /// 各型号设备累计少出（按首个产物算）的件数，没出过废品的不列。
+    pub fn losses(&self) -> impl Iterator<Item = (&str, u64)> {
+        self.lost.iter().map(|(model, &n)| (model.as_str(), n))
     }
 
     /// 读取工位组。
@@ -256,6 +263,7 @@ impl Line {
             &mut self.groups,
             &mut self.ledger,
             &self.consumed,
+            &mut self.lost,
             conditions.power,
             TICK_MS + conditions.extra_ms,
         );

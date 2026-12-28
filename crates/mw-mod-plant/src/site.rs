@@ -246,6 +246,9 @@ impl PlantSite {
     pub fn view(&self, terminal: BlockPos) -> Option<HallView> {
         let hall = self.halls.get(&terminal)?;
         let groups = || hall.line.groups().map(|(_, g)| g);
+        let losses = hall.line.losses().map(|(m, n)| (m.to_owned(), n));
+        let mut losses: Vec<_> = losses.collect();
+        losses.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
         let checking = checking(&self.rooms, hall);
         let stall = hall.stall(checking);
         Some(HallView {
@@ -271,6 +274,7 @@ impl PlantSite {
             devices: hall.placed.len() as u64,
             busy: groups().map(|g| g.busy()).sum(),
             demand: hall.demand(),
+            losses,
         })
     }
 }

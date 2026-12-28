@@ -6,7 +6,7 @@ use crate::group::{Cohort, GroupId};
 use crate::ledger::{add, take, Res, Stock};
 use crate::line::Line;
 
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 
 struct Reader<'a>(&'a [u8]);
 
@@ -96,6 +96,12 @@ impl Line {
             out.extend(model.as_bytes());
             out.extend(recipe.to_le_bytes());
         }
+        out.extend((self.lost.len() as u32).to_le_bytes());
+        for (model, n) in &self.lost {
+            out.extend((model.len() as u32).to_le_bytes());
+            out.extend(model.as_bytes());
+            out.extend(n.to_le_bytes());
+        }
         out
     }
 
@@ -157,6 +163,10 @@ impl Line {
         self.last.clear();
         for _ in 0..r.u32()? {
             self.last.insert(r.name()?, r.u32()?);
+        }
+        self.lost.clear();
+        for _ in 0..r.u32()? {
+            self.lost.insert(r.name()?, r.u64()?);
         }
         r.0.is_empty().then_some(())
     }
