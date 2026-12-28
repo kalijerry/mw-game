@@ -6,7 +6,7 @@
 use crate::game::VoxelGame;
 pub use mw_factory_host::Motion;
 use mw_player::cell_at;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, BlockRegistry};
 
 /// 只提示离玩家这么远（格）以内的机器。
 pub const STALL_RADIUS: f64 = 48.;
@@ -14,6 +14,9 @@ pub const STALL_RADIUS: f64 = 48.;
 const MOST: usize = 64;
 /// 一次最多露这么多处料。
 const MOST_MATERIALS: usize = 256;
+
+/// 空着时不挂“缺料”箭头的方块：徒手喂料的小工位大多时候都空着，箭头只是挡视线。
+const QUIET_WHEN_EMPTY: &[&str] = &["base:sieve"];
 
 /// 一台停工机器的提示。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -44,13 +47,22 @@ impl VoxelGame {
             .dim
             .rigs
             .stalled()
-            .filter_map(|(top, why)| {
+            .filter_map(|(pos, top, why)| {
+                if why == Motion::Starved && self.quiet_when_empty(pos) {
+                    return None;
+                }
                 let away = glam::DVec3::from_array(top).distance(eye);
                 (away <= STALL_RADIUS).then_some((away, StallSign { top, why }))
             })
             .collect();
         signs.sort_by(|a, b| a.0.total_cmp(&b.0));
         signs.into_iter().take(MOST).map(|s| s.1).collect()
+    }
+
+    fn quiet_when_empty(&self, pos: BlockPos) -> bool {
+        let block = self.block(pos);
+        let name = block.and_then(|id| self.registry().def(id));
+        name.is_some_and(|d| QUIET_WHEN_EMPTY.contains(&d.name.as_str()))
     }
 
     /// 附近机器料位上该露的料：位置和颜色。总开关关着时为空。

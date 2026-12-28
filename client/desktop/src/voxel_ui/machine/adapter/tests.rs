@@ -5,6 +5,7 @@ use mw_play::{default_items, RecipeRow};
 
 fn window(state: WindowState) -> MachineWindow {
     MachineWindow {
+        feed: Default::default(),
         rev: 1,
         state,
         reason: 0,

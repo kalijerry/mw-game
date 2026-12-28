@@ -118,8 +118,8 @@
         "en": "Fiber"
       },
       "desc": {
-        "zh": "虚空里没有草丛。把木板和木棍搓开就有纤维，筛网和堆肥都要它。",
-        "en": "There is no grass out here. Shred a plank and a stick into fiber for meshes and compost."
+        "zh": "虚空里一开始没有草丛。背包合成里放一块木板和一根木棍得两份纤维，筛矿和堆肥都要它。",
+        "en": "There is no grass at first. A plank and a stick in your own crafting grid give two fiber, needed for sieving and compost."
       },
       "pos": [
         1,
@@ -183,8 +183,8 @@
         "en": "Mill"
       },
       "desc": {
-        "zh": "圆石进磨坊出砾石，砾石再磨一遍出沙。这两样是筛矿的原料。",
-        "en": "Cobble mills into gravel, gravel into sand. Both feed the sieve."
+        "zh": "磨坊不用动力。右键打开放圆石出砾石，把砾石再放进去出沙。这两样是筛矿的原料。",
+        "en": "The mill needs no power. Right-click: cobble gives gravel, and gravel fed again gives sand. Both are sieve stock."
       },
       "pos": [
         3,
@@ -215,8 +215,8 @@
         "en": "Gravel"
       },
       "desc": {
-        "zh": "磨一批砾石，拿到筛分台上筛。",
-        "en": "Mill a stack of gravel for the sieve."
+        "zh": "筛分台要料和筛材一起放：16 砾石配 2 纤维出铜、铁、锡矿；配 1 导线出锌、镍、铅、铝土矿。",
+        "en": "The sieve takes stock and mesh together: 16 gravel with 2 fiber gives copper, iron and tin ore; with 1 wire, zinc, nickel, lead and bauxite."
       },
       "pos": [
         4,
@@ -249,8 +249,8 @@
         "en": "First metal"
       },
       "desc": {
-        "zh": "筛砾石出铜矿，烧成铜锭。",
-        "en": "Sift gravel for copper ore and smelt it."
+        "zh": "16 砾石加 2 纤维过筛出铜矿，放熔炉烧成铜锭。",
+        "en": "Sieve 16 gravel with 2 fiber for copper ore, then smelt it."
       },
       "pos": [
         5,
@@ -282,8 +282,8 @@
         "en": "Ore hammer"
       },
       "desc": {
-        "zh": "手里拿着矿锤敲矿石，一份矿变两份粉，同样的砾石出的锭翻倍。",
-        "en": "An ore hammer turns one ore into two dusts, doubling the ingots from the same gravel."
+        "zh": "在合成格里把矿锤和铜矿或铁矿放在一起，出 2 份矿粉，锤子掉 1 点耐久；矿粉再进熔炉，一份矿出两锭。",
+        "en": "Put a hammer and copper or iron ore in the crafting grid for 2 dust, at 1 durability. Smelt the dust: two ingots per ore."
       },
       "pos": [
         6,
@@ -350,8 +350,8 @@
         "en": "Soil from compost"
       },
       "desc": {
-        "zh": "三份纤维加一根木棍沤成堆肥，堆肥合回泥土。泥土筛得出树苗、黏土和各种植物。",
-        "en": "Three fiber and a stick make compost, compost goes back into dirt, which sifts into saplings, clay and plants."
+        "zh": "三份纤维加一根木棍在合成格里出堆肥，工作台上四份堆肥摆 2×2 出 4 泥土。泥土配筛材过筛得树苗、黏土、草和花。",
+        "en": "Three fiber and a stick make compost; four compost in a square make 4 dirt. Sieve dirt with mesh for saplings, clay, grass and flowers."
       },
       "pos": [
         3,
@@ -384,8 +384,8 @@
         "en": "Wild hive"
       },
       "desc": {
-        "zh": "树苗围着原木合成野蜂巢，蜂场从这里开始。",
-        "en": "Saplings around a log make a wild hive, the start of an apiary."
+        "zh": "三棵橡树苗加一根原木，在合成格摆成 2×2 得野蜂巢。",
+        "en": "Three oak saplings and a log in a square make a wild hive."
       },
       "pos": [
         4,
