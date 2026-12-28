@@ -18,6 +18,9 @@ impl Bot {
             .registry()
             .def(block)
             .map_or(String::new(), |d| d.name.clone());
+        if self.sky {
+            return Err(format!("岛上没有 {name}"));
+        }
         let deep = name.contains("ore_") && self.best_tool(ToolKind::Pickaxe).is_some();
         let n = self.sense.trips.entry(block).or_default();
         *n += 1;

@@ -68,6 +68,14 @@ impl Halls for FactoryState {
 }
 
 impl FactoryState {
+    /// 按版本规则让机柜里的服务器用到底：不再退出退役整机。要在开始推进之前调用。
+    pub fn set_keep_servers(&mut self, keep: bool) {
+        let retired = self.industry.items().id("retired_server");
+        if let Some(id) = retired.filter(|_| keep) {
+            self.plant.site.drop_output(id.0);
+        }
+    }
+
     /// 此刻各台交换机柜能给库网的算力。库网宿主每步取一次。
     pub fn hall_compute(&self) -> HallCompute {
         let all = self.datacenters.0.sources(self).into_iter();

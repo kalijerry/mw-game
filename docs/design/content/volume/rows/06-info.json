@@ -163,7 +163,7 @@
       "name": "换型与追溯",
       "chain": "换型准备 → 批次记录 → 找出瓶颈工位 → 调整窗口",
       "quests": {"step": 4, "process": 5, "line": 7, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5434
     },
     {
@@ -205,14 +205,14 @@
       "name": "前段重复循环",
       "chain": "涂胶 → 曝光 → 显影 → 蚀刻或注入 → 去胶 → 清洗 → 量测，按层数走多遍",
       "quests": {"step": 0, "process": 8, "line": 5, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5434
     },
     {
       "name": "分选与混线",
       "chain": "晶圆测试 → 切割 → 按等级分选 → 封装 → 老化；几种产品共用机台",
       "quests": {"step": 0, "process": 6, "line": 5, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5434
     },
     {

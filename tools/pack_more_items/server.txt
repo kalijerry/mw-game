@@ -6,6 +6,7 @@ cold_plate
 server_mainboard
 server_bare
 server_reject
+retired_server
 server_node_sched
 mlb_12
 accel_mainboard

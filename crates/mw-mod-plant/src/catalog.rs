@@ -35,6 +35,17 @@ pub struct DeviceSpec {
     pub modules: Vec<Module>,
 }
 
+impl Catalog {
+    /// 从所有设备的配方里拿掉一种产物，给不要这种产物的版本用。
+    pub(crate) fn drop_output(&mut self, item: ItemId) {
+        for d in &mut self.devices {
+            for r in std::iter::once(&mut d.recipe).chain(&mut d.also) {
+                r.outputs.retain(|o| o.0 != item);
+            }
+        }
+    }
+}
+
 impl DeviceSpec {
     /// 这台设备做的全部配方，主配方在前。
     pub fn recipes(&self) -> impl Iterator<Item = &Recipe> {

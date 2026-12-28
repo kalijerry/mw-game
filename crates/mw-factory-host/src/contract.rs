@@ -62,7 +62,8 @@ impl Contracts {
         let book = mw_mod_contract::builtin_book().map_err(|e| e.to_string())?;
         Ok(Self {
             site: ContractSite::new(book, blocks, BLOCKS),
-            loads: CameraLoads::skipping(SEQ_BASE),
+            // 传动带动时检测台靠人手，只收合同台那一份电。
+            loads: CameraLoads::skipping(SEQ_BASE).on_drives(mw_mod_contract::DESK_POWER),
         })
     }
 
