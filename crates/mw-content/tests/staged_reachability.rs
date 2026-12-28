@@ -228,10 +228,10 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
         ("casing_t6", "component_line_controller_t6"),
         ("drive_t6", "component_line_controller_t6"),
         ("actuator_t6", "component_line_controller_t6"),
-        ("casing_t7", "foundry_controller_t3"),
-        ("control_board_t7", "foundry_controller_t3"),
+        ("casing_t7", "star_fuser_t7"),
+        ("control_board_t7", "star_fuser_t7"),
         ("drive_t5_prime", "run_in_bench"),
-        ("drive_t7", "foundry_controller_t3"),
+        ("drive_t7", "star_fuser_t7"),
     ] {
         assert!(
             book.fluids()
