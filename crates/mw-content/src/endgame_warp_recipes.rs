@@ -47,12 +47,6 @@ const GAP_RECIPES: &[(&str, &str, u64, Inputs)] = &[
     ),
     (
         "assembler",
-        "catalyst_regen_agent",
-        2,
-        &[("catalyst_precursor_t6", 1), ("powder_sulfur", 2)],
-    ),
-    (
-        "assembler",
         "catalyst_forge_energy_port_t7",
         1,
         &[("casing_t7", 2), ("drive_t7", 1)],

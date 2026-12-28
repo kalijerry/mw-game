@@ -221,8 +221,9 @@ fn drum(d: &Drum, paint: &mut Paint, body: u16, cap: u16, out: &mut MeshPart) {
     let (a, b) = (axis.zxy(), axis.yzx());
     let centre = Vec3::from(d.at) * (Vec3::ONE - axis);
     let n = d.sides.clamp(3, if paint.coarse { 8 } else { 32 });
-    let angle = |i: f32| (i + 0.5) / n as f32 * std::f32::consts::TAU;
-    let rim = |i: f32, r: f32| centre + (a * angle(i).cos() + b * angle(i).sin()) * r;
+    let angle = |i: f32| (i + 0.5) / n as f32 * std::f32::consts::TAU + d.phase.to_radians();
+    let [wide, tall] = d.stretch;
+    let rim = |i: f32, r: f32| centre + (a * angle(i).cos() * wide + b * angle(i).sin() * tall) * r;
     for i in 0..n {
         let i = i as f32;
         let (p, q) = (rim(i, d.radius), rim(i + 1., d.radius));

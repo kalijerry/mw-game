@@ -1,4 +1,4 @@
-//! 从 `flood` 拆出：`solve_internal_water`、`collect_openings`、`count_wall_faces` 等。
+//! 从 `flood` 拆出：`solve_internal_water`。
 
 use super::*;
 
@@ -62,57 +62,4 @@ pub(super) fn solve_internal_water(
         (0.0, 0.0)
     };
     (com, fs_i)
-}
-
-pub(super) fn collect_openings(
-    cells: &[Cell3],
-    set: &BTreeSet<Cell3>,
-    dense: &Dense,
-) -> Vec<Vector> {
-    let mut openings = Vec::new();
-    for &c in cells {
-        for d in DIRS {
-            let n = step(c, d);
-            if set.contains(&n) {
-                continue;
-            }
-            if dense.inside(n) && dense.watertight(dense.slot(n)) {
-                continue;
-            }
-            openings.push((center(c) + center(n)) * 0.5);
-        }
-    }
-    openings
-}
-
-pub(super) fn count_wall_faces(cells: &[Cell3], dense: &Dense) -> usize {
-    let mut count = 0;
-    for &c in cells {
-        for d in DIRS {
-            let n = step(c, d);
-            if dense.inside(n) && dense.watertight(dense.slot(n)) {
-                count += 1;
-            }
-        }
-    }
-    count
-}
-
-pub(super) fn best_overlap_flood(room_set: &BTreeSet<Cell3>, old: &[Hold]) -> f32 {
-    let mut best = (0usize, 0.0f32);
-    for h in old.iter().filter(|h| !h.gas) {
-        let overlap = h.raw_cells.iter().filter(|c| room_set.contains(*c)).count();
-        if overlap > best.0 {
-            best = (overlap, h.flood);
-        }
-    }
-    best.1
-}
-
-pub(super) fn mean_pos(cells: &[Vector]) -> Vector {
-    if cells.is_empty() {
-        return Vector::ZERO;
-    }
-    let sum: Vector = cells.iter().copied().sum();
-    sum / cells.len() as f32
 }

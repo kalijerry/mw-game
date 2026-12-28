@@ -64,21 +64,6 @@ fn a_component_line_makes_four_from_fifteen_plates_and_eight_rods() {
 }
 
 #[test]
-fn a_culture_controller_doubles_samples_on_nutrient() {
-    let mut shop = place("base:culture_controller_t2", 2);
-    put(&mut shop, "culture_sample", 1);
-    shop.advance(30_000).unwrap();
-    assert_eq!(made(&shop, "culture_sample"), 0, "没有营养液不开工");
-    let fluid = shop.fluid_id("nutrient").unwrap();
-    shop.with_machine(SPOT, |m| {
-        m.tanks_in[0].write().unwrap().fill(fluid, 100).unwrap();
-    })
-    .unwrap();
-    shop.advance(30_000).unwrap();
-    assert_eq!(made(&shop, "culture_sample"), 2);
-}
-
-#[test]
 fn a_culture_controller_brews_nutrient_from_distilled_water() {
     let mut shop = place("base:culture_controller_t2", 2);
     let water = shop.fluid_id("distilled_water").unwrap();

@@ -63,6 +63,8 @@ fn drum(axis: Axis, radius: f32, span: [f32; 2], sides: u32) -> Form {
         hollow: 0.,
         span,
         sides,
+        stretch: [1.; 2],
+        phase: 0.,
     })
 }
 

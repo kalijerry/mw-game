@@ -15,7 +15,7 @@ pub use sample::sample_byproducts;
 /// 产出、件数、材料。
 type Row = (&'static str, u64, &'static [(&'static str, u64)]);
 
-const ROWS: [Row; 14] = [
+const ROWS: [Row; 13] = [
     ("honey", 2, &[("comb_field", 1)]),
     ("fruit_puree", 2, &[("berry", 2)]),
     ("bone_meal", 2, &[("bone", 1)]),
@@ -41,7 +41,6 @@ const ROWS: [Row; 14] = [
     ),
     ("biomass", 2, &[("sawdust", 2), ("bone_meal", 1)]),
     ("acclimation_temp", 4, &[("honey", 2), ("sawdust", 2)]),
-    ("acclimation_humid", 4, &[("honey", 2), ("fruit_puree", 2)]),
 ];
 
 /// 材料或产出未登记的配方整条跳过。连同采样建档那一组。

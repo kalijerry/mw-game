@@ -55,14 +55,6 @@ fn earth_kiln_fires_clay_into_bricks_without_power() {
 }
 
 #[test]
-fn earth_kiln_fires_clay_into_pottery_without_power() {
-    assert_eq!(
-        run_unpowered("base:earth_kiln", &[("clay", 2)], 6.0, &["clay_jar"]),
-        [1]
-    );
-}
-
-#[test]
 fn earth_kiln_fires_clay_and_sand_into_ceramic_tile_without_power() {
     assert_eq!(
         run_unpowered(

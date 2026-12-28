@@ -12,6 +12,10 @@ pub const LOOK_NONE: u8 = 0xFF;
 /// 只交给服务端玩法包、从不放置的右键；包不理时服务端什么也不做。高低位组合不是合法的放置编码。
 pub const LOOK_USE_ONLY: u8 = 0xFE;
 
+/// 使用方块命令里 `hand` 字节的高位：按下右键那一刻正潜行。随命令一起走，
+/// 服务端不靠另一条通道晚到的位姿来判断。
+pub const HAND_SNEAK: u8 = 0x80;
+
 const HORIZONTAL: [Face; 4] = [Face::PosX, Face::NegX, Face::PosZ, Face::NegZ];
 
 impl Placement {

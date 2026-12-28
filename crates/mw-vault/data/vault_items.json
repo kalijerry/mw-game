@@ -64,41 +64,6 @@
    "color": 13489891
   },
   {
-   "key": "vault_stamp_silicon",
-   "name": "硅压模",
-   "category": "material",
-   "max_stack": 16,
-   "color": 13489891
-  },
-  {
-   "key": "vault_stamp_path",
-   "name": "路径压模",
-   "category": "material",
-   "max_stack": 16,
-   "color": 8054938
-  },
-  {
-   "key": "vault_stamp_count",
-   "name": "计数压模",
-   "category": "material",
-   "max_stack": 16,
-   "color": 16102716
-  },
-  {
-   "key": "vault_stamp_orch",
-   "name": "编排压模",
-   "category": "material",
-   "max_stack": 16,
-   "color": 8317680
-  },
-  {
-   "key": "vault_stamp_label",
-   "name": "铭牌压模",
-   "category": "material",
-   "max_stack": 16,
-   "color": 15260128
-  },
-  {
    "key": "vault_circuit_path",
    "name": "路径电路板",
    "category": "material",
@@ -281,25 +246,11 @@
    "color": 4886461
   },
   {
-   "key": "vault_paint_ball_lit",
-   "name": "光色染色球",
-   "category": "material",
-   "max_stack": 64,
-   "color": 16102716
-  },
-  {
    "key": "vault_matter_ball",
    "name": "压缩弹丸",
    "category": "material",
    "max_stack": 64,
    "color": 7896729
-  },
-  {
-   "key": "vault_breach_charge",
-   "name": "微型爆破包",
-   "category": "material",
-   "max_stack": 64,
-   "color": 15489640
   },
   {
    "key": "vault_tool_wrench",

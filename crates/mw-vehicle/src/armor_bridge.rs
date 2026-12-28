@@ -34,11 +34,10 @@ pub(crate) fn apply_armor_breaches(
         .iter_mut()
         .filter(|h| !h.gas && !h.raw_cells.is_empty())
     {
-        let room_set: BTreeSet<Cell3> = h.raw_cells.iter().copied().collect();
         for &(a, b) in &severed {
             let touches = [a, b]
                 .into_iter()
-                .any(|c| DIRS.iter().any(|&d| room_set.contains(&step(c, d))));
+                .any(|c| DIRS.iter().any(|&d| holds_cell(h, step(c, d))));
             if !touches {
                 continue;
             }
@@ -60,17 +59,14 @@ pub(crate) fn apply_armor_breaches(
     changed
 }
 
+/// 这个舱里有没有这一格。`raw_cells` 按坐标排好。
+fn holds_cell(h: &Hold, c: Cell3) -> bool {
+    h.raw_cells.binary_search(&c).is_ok()
+}
+
 /// 若已断开接缝切穿单格厚度的内部水密隔舱壁，则将隔舱两侧的非气囊舱室合并为单一连通舱室。
 fn merge_bridged_holds(holds: &mut Vec<Hold>, severed: &[(Cell3, Cell3)]) -> bool {
-    let mut cell_to_hold: BTreeMap<Cell3, usize> = BTreeMap::new();
-    for (idx, h) in holds.iter().enumerate() {
-        if h.gas {
-            continue;
-        }
-        for &c in &h.raw_cells {
-            cell_to_hold.insert(c, idx);
-        }
-    }
+    let owner = |c: Cell3| holds.iter().rposition(|h| !h.gas && holds_cell(h, c));
     let n = holds.len();
     let mut parent: Vec<usize> = (0..n).collect();
     let find = |parent: &mut [usize], mut x: usize| -> usize {
@@ -85,10 +81,7 @@ fn merge_bridged_holds(holds: &mut Vec<Hold>, severed: &[(Cell3, Cell3)]) -> boo
         for c in [a, b] {
             for d in AXES {
                 let neg = [-d[0], -d[1], -d[2]];
-                if let (Some(&h1), Some(&h2)) = (
-                    cell_to_hold.get(&step(c, d)),
-                    cell_to_hold.get(&step(c, neg)),
-                ) {
+                if let (Some(h1), Some(h2)) = (owner(step(c, d)), owner(step(c, neg))) {
                     let (r1, r2) = (find(&mut parent, h1), find(&mut parent, h2));
                     if r1 != r2 {
                         let (lo, hi) = (r1.min(r2), r1.max(r2));

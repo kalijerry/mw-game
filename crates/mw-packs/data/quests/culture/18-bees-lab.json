@@ -197,11 +197,6 @@
      "type": "craft",
      "item": "acclimation_temp",
      "count": 4
-    },
-    {
-     "type": "craft",
-     "item": "acclimation_humid",
-     "count": 4
     }
    ],
    "requires": [

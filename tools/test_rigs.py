@@ -8,6 +8,7 @@ except ImportError as error:
     raise unittest.SkipTest("Pillow is not installed") from error
 
 from gen_rigs import rigs
+from pack_naval_tiles import tiles as naval_tiles
 from pack_rig_tiles import tiles
 
 
@@ -47,7 +48,7 @@ class RigTest(unittest.TestCase):
 
     def test_every_tile_exists(self):
         used = {t for *_, s in self.solids() for t in s["tex"].values()}
-        self.assertEqual(used - set(tiles()), set())
+        self.assertEqual(used - set(tiles()) - set(naval_tiles()), set())
 
     def test_key_times_rise_and_span_the_period(self):
         for name, rig in self.rigs.items():

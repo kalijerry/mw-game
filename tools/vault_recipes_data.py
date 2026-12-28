@@ -46,9 +46,6 @@ def materials():
     for seed, crystal in (("resonite_seed", "resonite"), ("resonite_charged_seed", "resonite_charged"),
                           ("prism_seed", "prism_crystal")):
         proc("grow_" + crystal, "vault_growth_booster", ["@" + seed], crystal, 1, 15000, 60)
-    for stem, centre in (("silicon", "@silicon"), ("path", "circuit"), ("count", "gear"),
-                         ("orch", "@resonite_charged"), ("label", "stick")):
-        shaped("stamp_" + stem, ["PPP", "PXP", "PPP"], {"P": "plate", "X": centre})
     for kind, base in (("path", "copper_ingot"), ("count", "@resonite"), ("orch", "@resonite_charged")):
         proc("print_" + kind, "vault_stamper", [base], "circuit_" + kind, 1, 1800, 36)
         proc("make_proc_" + kind, "vault_stamper", ["@circuit_" + kind, "@silicon", ("wire", 2)],
@@ -64,9 +61,7 @@ def materials():
     free("rcard_proc", ["@rcard_blank", "@resonite_dust"], station="vault_term_card")
     free("pass_card", ["plate", "@silicon"])
     free("paint_ball", ["@resonite_dust", "sand", "@silicon"], 4)
-    free("paint_ball_lit", ["@paint_ball", "@resonite_charged"], 2)
     free("matter_ball", ["iron_ingot", "@resonite_dust"], 8)
-    free("breach_charge", ["coal", "@resonite_dust", "wire", "sand"])
 
 
 def cells():
