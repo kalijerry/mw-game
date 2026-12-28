@@ -3,6 +3,7 @@
 //! 分片里的方块是按占位整格方块登记的，默认不可使用；单机只对可使用的方块处理右键，
 //! 不补这一步，控制器和料口即使有窗口也打不开。
 
+use crate::site_page::unfaced;
 use mw_world::Registry;
 use std::collections::BTreeSet;
 
@@ -16,12 +17,4 @@ pub fn mark_windows(registry: &mut Registry) -> Result<(), String> {
         name == crate::GRINDSTONE || machines.contains(unfaced(name)) || crate::has_site_page(name)
     });
     Ok(())
-}
-
-/// 去掉朝向后缀：`base:spinner:east` 和 `base:spinner` 是同一台机器。
-pub(crate) fn unfaced(name: &str) -> &str {
-    match name.rsplit_once(':') {
-        Some((base, "east" | "south" | "west" | "up" | "down")) => base,
-        _ => name,
-    }
 }
