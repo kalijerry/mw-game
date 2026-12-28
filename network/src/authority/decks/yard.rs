@@ -10,7 +10,7 @@ use crate::authority::writers;
 use anyhow::{anyhow, Context, Result};
 use mw_coord::Coord;
 use mw_factory_host::PourClock;
-use mw_fleet::{Catalog, Docked, Fleet, Lost, Moved, Place, SpaceKey, Tune};
+use mw_fleet::{BlockLog, Catalog, Docked, Fleet, Lost, Moved, Place, SpaceKey, Tune};
 use mw_runtime::action::ResKey;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
 use mw_worldgen::Palette;
@@ -118,7 +118,8 @@ impl Decks {
                 eprintln!("mw-network: {} 辆载具读不懂，原样留在存档里", bad.len());
             }
             self.restore_loose_keys(&mut yard);
-            self.known = yard.fleet.keys().map(|k| (k, self.stamp)).collect();
+            let fresh = |k| (k, BlockLog::new(self.stamp));
+            self.known = yard.fleet.keys().map(fresh).collect();
             self.stamp += 1;
             self.yard = Some(yard);
         }

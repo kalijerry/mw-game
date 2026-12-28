@@ -39,10 +39,14 @@ async fn a_car_is_driven_parked_and_survives_a_crash() -> Result<()> {
     };
     let car = car.clone();
     assert_eq!((frame.driving, car.driver), (Some(car.key), Some(7)));
-    assert_eq!(car.blocks.as_ref().map(|b| b.cells.len()), Some(total));
+    assert_eq!(
+        car.blocks.as_ref().map(|b| b.blocks().cells.len()),
+        Some(total)
+    );
     // 手里那份没过时，就不再带方块。
     let known = VehicleAsk {
         known: vec![(car.key, car.revision)],
+        ..VehicleAsk::default()
     };
     let again = me.up.client.vehicles().fetch(Mode::Tcp, &known).await?;
     assert_eq!(again.vehicles[0].blocks, None);
@@ -61,7 +65,10 @@ async fn a_car_is_driven_parked_and_survives_a_crash() -> Result<()> {
     let frame = me.look(None).await?;
     assert_eq!(frame.vehicles.len(), 1, "车没回来");
     let car = frame.vehicles[0].clone();
-    assert_eq!(car.blocks.as_ref().map(|b| b.cells.len()), Some(total));
+    assert_eq!(
+        car.blocks.as_ref().map(|b| b.blocks().cells.len()),
+        Some(total)
+    );
     me.up.auth.save_at_boundary(&dir)?;
     assert_eq!(planks_on_disk(&dir)?, 0);
 
@@ -102,7 +109,10 @@ async fn a_kit_is_spent_once_and_the_truck_survives_a_crash() -> Result<()> {
     let total = mw_vehicle_plan::plan("truck").map_or(0, |p| p.cells().count());
     assert_eq!(frame.vehicles.len(), 1);
     let cells = |f: &mw_network::authority::VehicleFrame| {
-        f.vehicles[0].blocks.as_ref().map(|b| b.cells.len())
+        f.vehicles[0]
+            .blocks
+            .as_ref()
+            .map(|b| b.blocks().cells.len())
     };
     assert_eq!(cells(&frame), Some(total));
     assert_eq!(held(&me, KIT).await?, 0);
@@ -132,7 +142,10 @@ async fn blocks_are_dug_and_placed_aboard_and_survive_a_crash() -> Result<()> {
     let core = car.core.context("core")?;
     let beside = |d: [Coord; 3]| [0, 1, 2].map(|i| core[i] + d[i]);
     let cells = |f: &mw_network::authority::VehicleFrame| {
-        f.vehicles[0].blocks.as_ref().map(|b| b.cells.len())
+        f.vehicles[0]
+            .blocks
+            .as_ref()
+            .map(|b| b.blocks().cells.len())
     };
     // 站在车右边的地上：够不着左边的，够得着右边的，拆下来再补回去。
     let floor = beside([1, -1, -1]);

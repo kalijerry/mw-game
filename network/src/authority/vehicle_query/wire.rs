@@ -1,16 +1,14 @@
 //! 载具查询的字节格式，全部小端。长度先于分配核对，多余的字节一律拒绝。
+mod blocks;
 mod falls;
 use super::armor::{encode_armor_deltas, read_armor_deltas};
 use super::forms::{count, end, flag, level, option, put_pose, read_level, read_pose};
 use super::telemetry::{put_telemetry, read_telemetry};
 use anyhow::{anyhow, ensure, Result};
+use blocks::{put_cell, put_update, read_cell, read_update};
 pub(crate) use falls::MAX_SPACE_FALLS;
-use mw_fleet::{
-    Gauge, Heading, RiderView, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView, MOST,
-};
+use mw_fleet::{Gauge, Heading, Loading, RiderView, VehicleAsk, VehicleFrame, VehicleView};
 use mw_save::{Reader, Writer};
-use mw_space_store::Space;
-use std::collections::BTreeMap;
 
 /// 只回这么多格以内的载具。
 pub const VEHICLE_RANGE: f64 = 192.0;
@@ -18,28 +16,12 @@ pub const VEHICLE_RANGE: f64 = 192.0;
 pub(super) const MAX_VEHICLES: usize = 128;
 /// 一次回复最多多少只站在甲板上的生物。
 pub(crate) const MAX_RIDERS: usize = 256;
-/// 一次回复最多带多少格方块，至少装得下最大的一辆。
-pub(super) const MAX_CELLS: usize = MOST;
 /// 请求最长多少字节，不含标记和票据。
-pub(crate) const MAX_ASK: usize = 8 + 4 + MAX_VEHICLES * 12;
+pub(crate) const MAX_ASK: usize = 8 + 4 + 4 + MAX_VEHICLES * (12 + 18);
 /// 回复最长多少字节。
 pub(crate) const MAX_FRAME: usize = 1 << 20;
 /// 捎给玩家的话最长多少字节。
 const MAX_TOLD: usize = 512;
-
-pub(super) fn blocks_of(space: &Space, names: &[String]) -> VehicleBlocks {
-    let mut out = VehicleBlocks::default();
-    let mut index = BTreeMap::new();
-    for (p, block) in space.cells() {
-        let i = *index.entry(block).or_insert_with(|| {
-            let name = names.get(block.0 as usize);
-            out.names.push(name.cloned().unwrap_or_default());
-            (out.names.len() - 1) as u16
-        });
-        out.cells.push(([p.x, p.y, p.z], i));
-    }
-    out
-}
 
 /// 请求里票据之后的部分。
 pub(crate) fn encode_ask(ask: &VehicleAsk) -> Vec<u8> {
@@ -48,6 +30,12 @@ pub(crate) fn encode_ask(ask: &VehicleAsk) -> Vec<u8> {
     w.u32(known.len() as u32);
     for (key, revision) in known {
         w.u32(*key).u64(*revision);
+    }
+    let loading = &ask.loading[..ask.loading.len().min(MAX_VEHICLES)];
+    w.u32(loading.len() as u32);
+    for l in loading {
+        w.u32(l.key).u64(l.base);
+        put_cell(&mut w, l.after);
     }
     w.finish()
 }
@@ -61,6 +49,11 @@ fn read_ask(bytes: &[u8]) -> Result<VehicleAsk, String> {
     let mut ask = VehicleAsk::default();
     for _ in 0..count(&mut r, MAX_VEHICLES)? {
         ask.known.push((r.u32()?, r.u64()?));
+    }
+    for _ in 0..count(&mut r, MAX_VEHICLES)? {
+        let (key, base) = (r.u32()?, r.u64()?);
+        let after = read_cell(&mut r)?;
+        ask.loading.push(Loading { key, base, after });
     }
     end(&r)?;
     Ok(ask)
@@ -100,16 +93,7 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
             w.u8(level(x));
         }
         put_pose(&mut w, &v.pose);
-        option(&mut w, v.blocks.as_ref(), |w, b| {
-            w.u32(b.names.len() as u32);
-            for n in &b.names {
-                w.str(n);
-            }
-            w.u32(b.cells.len() as u32);
-            for (p, i) in &b.cells {
-                w.coords(*p).u32(u32::from(*i));
-            }
-        });
+        option(&mut w, v.blocks.as_ref(), put_update);
         option(&mut w, v.telemetry.as_ref(), put_telemetry);
     }
     w.u32(f.riders.len() as u32);
@@ -201,7 +185,7 @@ fn read_view(r: &mut Reader<'_>) -> Result<VehicleView, String> {
     let levers = [read_level(r)?, read_level(r)?, read_level(r)?];
     let pose = read_pose(r)?;
     let blocks = if flag(r)? {
-        Some(read_blocks(r)?)
+        Some(read_update(r)?)
     } else {
         None
     };
@@ -221,22 +205,6 @@ fn read_view(r: &mut Reader<'_>) -> Result<VehicleView, String> {
         blocks,
         telemetry,
     })
-}
-
-fn read_blocks(r: &mut Reader<'_>) -> Result<VehicleBlocks, String> {
-    let mut b = VehicleBlocks::default();
-    for _ in 0..count(r, MAX_CELLS)? {
-        b.names.push(r.str()?.to_owned());
-    }
-    for _ in 0..count(r, MAX_CELLS)? {
-        let at = r.coords()?;
-        let i = u16::try_from(r.u32()?).map_err(|_| "方块序号太大")?;
-        if usize::from(i) >= b.names.len() {
-            return Err("方块序号超出名单".into());
-        }
-        b.cells.push((at, i));
-    }
-    Ok(b)
 }
 
 #[cfg(test)]

@@ -2,7 +2,7 @@
 
 mod kit;
 
-use mw_fleet::{Heading, VehicleBlocks, VehicleFrame, VehicleView, CORE};
+use mw_fleet::{BlockUpdate, Heading, VehicleBlocks, VehicleFrame, VehicleView, CORE};
 use mw_gun_deck::{GunAction, GunFrame, GunOrder, GunState, Shot, Strike};
 use mw_motion::Pose;
 use mw_play::{RemoteCmd, VoxelGame};
@@ -42,25 +42,28 @@ fn scene() -> (VoxelGame, GunFrame) {
                 ..Pose::REST
             },
             telemetry: None,
-            blocks: Some(VehicleBlocks {
-                names: [
-                    CORE,
-                    "base:gun_loader",
-                    "base:gun_ring_light",
-                    "base:gun_barrel",
-                    "base:stone",
-                ]
-                .map(String::from)
-                .to_vec(),
-                cells: vec![
-                    ([1, 0, 0], 0),
-                    ([0, 0, 0], 1),
-                    ([0, 1, 0], 2),
-                    ([0, 2, 0], 4),
-                    ([0, 2, -1], 3),
-                    ([0, 2, -2], 3),
-                ],
-            }),
+            blocks: Some(BlockUpdate::whole(
+                1,
+                VehicleBlocks {
+                    names: [
+                        CORE,
+                        "base:gun_loader",
+                        "base:gun_ring_light",
+                        "base:gun_barrel",
+                        "base:stone",
+                    ]
+                    .map(String::from)
+                    .to_vec(),
+                    cells: vec![
+                        ([1, 0, 0], 0),
+                        ([0, 0, 0], 1),
+                        ([0, 1, 0], 2),
+                        ([0, 2, 0], 4),
+                        ([0, 2, -1], 3),
+                        ([0, 2, -2], 3),
+                    ],
+                },
+            )),
         }],
         ..Default::default()
     });

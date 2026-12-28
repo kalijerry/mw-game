@@ -42,6 +42,7 @@ mod yard;
 
 use super::wildlife::PhysicsBlocks;
 use journal::Delta;
+use mw_fleet::BlockLog;
 use mw_forge_ring::{Forge, Owner};
 use mw_motion::Time;
 use mw_session::PlayerId;
@@ -95,8 +96,8 @@ pub(super) struct Decks {
     pub(super) yard: Option<yard::Yard>,
     /// 每次方块变化加一，日志重放据此判断一条记录算没算进存档。
     rev: u64,
-    /// 日志和客户端已经知道的载具，以及各自最近一次改动的序号。
-    known: BTreeMap<SpaceKey, u64>,
+    /// 日志和客户端已经知道的载具，各自的方块修订和改过哪些格子。
+    known: BTreeMap<SpaceKey, BlockLog>,
     stamp: u64,
     /// 还没捎给玩家的话：命令为什么没成。
     told: BTreeMap<PlayerId, String>,
@@ -174,7 +175,12 @@ impl Decks {
 
     /// 一辆载具的方块和它们的修订。
     pub(super) fn craft(&self, key: SpaceKey) -> Option<(u64, &Space)> {
-        Some((*self.known.get(&key)?, self.spaces.get(key)?))
+        Some((self.known.get(&key)?.revision(), self.spaces.get(key)?))
+    }
+
+    /// 同上，连同改过哪些格子，给客户端拼方块用。
+    pub(super) fn craft_log(&mut self, key: SpaceKey) -> Option<(&mut BlockLog, &Space)> {
+        Some((self.known.get_mut(&key)?, self.spaces.get(key)?))
     }
 
     /// 方块绕过车队改过，下次用到时重新认领。

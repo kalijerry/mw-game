@@ -1,8 +1,10 @@
 //! 载具的位置查询（`MWU1`）：客户端每秒约二十次取回周围载具此刻的姿态。驾驶按键另走 [`helm`]。
 //!
-//! 方块只在客户端手里的那份过时时才带上，平时一辆不到一百字节。编解码在 [`wire`]。
+//! 方块只在客户端手里的那份过时时才带上，平时一辆不到一百字节；带什么见 [`blocks`]。
+//! 编解码在 [`wire`]。
 
 mod armor;
+mod blocks;
 mod forms;
 pub(super) mod helm;
 mod telemetry;
@@ -18,7 +20,7 @@ use super::state::{AuthorityState, SimRequest};
 use anyhow::{ensure, Context, Result};
 use mw_fleet::{SpaceFallView, VehicleAsk, VehicleFrame, VehicleView};
 use mw_world::BlockPos;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
@@ -68,7 +70,6 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
     let driving = yard.driven_by(player);
     frame.driving = driving.map(|k| k.0);
     frame.gauge = driving.map_or_else(Default::default, |k| yard.fleet.gauge(k, &yard.docked));
-    let known: BTreeMap<u32, u64> = ask.known.iter().copied().collect();
     let mut near: Vec<_> = yard
         .fleet
         .keys()
@@ -87,30 +88,27 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
         .collect();
     near.sort_by(|a, b| a.0.total_cmp(&b.0));
     near.truncate(wire::MAX_VEHICLES);
-    let mut room = wire::MAX_CELLS;
+    let mut updates = blocks::updates(st, ask, near.iter().map(|n| n.1));
     let mut visible_keys = Vec::with_capacity(near.len());
     let mut newcomers = BTreeSet::new();
     for (_, key, pose) in near {
         visible_hosts.insert(key.0);
-        let Some((revision, space)) = st.decks.craft(key) else {
+        let Some(update) = updates.remove(&key) else {
             continue;
         };
-        let stale = known.get(&key.0) != Some(&revision);
-        if !known.contains_key(&key.0) {
+        // 整船还没发全的先不发装甲，发全那一次按新来的补整份。
+        if update.whole {
+            visible_keys.push(key);
+        }
+        if update.newcomer {
             newcomers.insert(key);
         }
-        visible_keys.push(key);
-        let blocks = stale
-            .then(|| wire::blocks_of(space, &st.catalog.block_names))
-            // 近的先发，装不下的留到下一次。
-            .filter(|b| b.cells.len() <= room);
-        room -= blocks.as_ref().map_or(0, |b| b.cells.len());
         let Some(yard) = st.decks.yard.as_ref() else {
             break;
         };
         frame.vehicles.push(VehicleView {
             key: key.0,
-            revision,
+            revision: update.revision,
             core: yard.fleet.core(key).map(|p| [p.x, p.y, p.z]),
             heading: yard.fleet.heading(key).unwrap_or_default(),
             driver: yard.drivers.get(&key).map(|d| d.player.0),
@@ -119,7 +117,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
                 .controls(key)
                 .map_or([0.0; 3], |c| [c.throttle, c.steer, c.lift]),
             pose,
-            blocks,
+            blocks: update.blocks,
             telemetry: yard.fleet.telemetry_view(key),
         });
     }
