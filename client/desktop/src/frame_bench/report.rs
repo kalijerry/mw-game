@@ -24,9 +24,15 @@ const PHASES: [&str; 12] = [
 pub struct Samples {
     phases: [Vec<f32>; PHASES.len()],
     uploads: Vec<f32>,
+    /// 一帧从开始到显卡做完的墙钟时间。
+    wall: Vec<f32>,
 }
 
 impl Samples {
+    pub fn push_wall(&mut self, cost: Duration) {
+        self.wall.push(cost.as_secs_f32() * 1_000_000.);
+    }
+
     pub fn push(&mut self, layout: Duration, t: DrawTimes, upload: Option<Duration>) {
         let d = t.detail;
         let layout = layout.as_secs_f32() * 1000.;
@@ -102,6 +108,9 @@ pub fn rows(name: &str, stats: Option<VoxelStats>, rounds: &[Samples], edit: boo
     );
     for (i, phase) in PHASES.iter().enumerate() {
         out += &phase_row(phase, rounds.iter().map(|r| &r.phases[i]));
+    }
+    if rounds.iter().all(|r| !r.wall.is_empty()) {
+        out += &phase_row("整帧含显卡", rounds.iter().map(|r| &r.wall));
     }
     if edit {
         let measured: usize = rounds.iter().map(|r| r.uploads.len()).sum();

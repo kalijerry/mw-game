@@ -27,6 +27,8 @@ pub(super) struct RunSet {
     pub(super) cells: Cells,
     pub(super) stores: Stores,
     pub(super) moving: BTreeSet<BlockPos>,
+    /// `moving` 是按哪份直接带动格子算的；格子、刷石机或矿井设备一变就清掉。
+    pub(super) turned_from: Option<BTreeSet<BlockPos>>,
     /// 刷石机所在的格子：不靠传动，一直在转。
     pub(super) makers: BTreeSet<BlockPos>,
     /// 矿井设备的位置和种类；不存档，跟着方块走。
@@ -41,6 +43,11 @@ pub(super) struct RunSet {
 
 impl RunSet {
     pub(super) fn power(&mut self, direct: &BTreeSet<BlockPos>) {
+        // 宿主每拍都报一次；没变就不沿着全部传送带重算。
+        if self.turned_from.as_ref() == Some(direct) {
+            return;
+        }
+        self.turned_from = Some(direct.clone());
         self.moving = turned(&self.cells, direct);
         // 在传动算完之后加进来，免得刷石机白白带着旁边的传送带转。
         self.moving.extend(&self.makers);

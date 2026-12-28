@@ -35,6 +35,16 @@ fn sample_light(
     light
 }
 
+/// 蓄力的震荡者一闪一闪地发亮。
+fn charge_glow(kind: &str, anim: &ActorAnim, block: u8) -> u8 {
+    let lit = kind == "base:mob_shocker" && anim.coil > 0.2 && (anim.clock * 18.0).sin() > 0.0;
+    if lit {
+        255
+    } else {
+        block
+    }
+}
+
 impl VoxelGame {
     /// 面向合批生物渲染的零克隆入口：能合批的只构造借用 [`PoseInput`] 交给 `herd`，
     /// 仅对非生物、未合批及下落中的个体构造 owned [`ActorDraw`] 返回。
@@ -131,7 +141,7 @@ impl VoxelGame {
                     down,
                     tip,
                     anim,
-                    block_light: light.block * 17,
+                    block_light: charge_glow(kind, &anim, light.block * 17),
                     sky_light: light.sky * 17,
                     hurt,
                 });

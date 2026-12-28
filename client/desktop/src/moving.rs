@@ -13,6 +13,7 @@ use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::actor_anim::{ActorAnim, Animator};
+use mw_scene::voxel::actor_attack::Attacks;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::figure::{Dresser, FigureDraw, Gesture, GestureLayer, Person, Walkers};
 use mw_scene::voxel::parts::PartFrame;
@@ -141,6 +142,7 @@ pub struct Moving {
     meshes: Vec<ChunkMesh>,
     /// 生物的步子和转头。
     animator: Animator,
+    attacks: Attacks,
     /// 复用每帧动作缓冲。
     poses: Vec<ActorAnim>,
     /// 哪些生物要拼网格。
@@ -245,6 +247,7 @@ impl Moving {
         // 画不到的也照常迈步：步子按挪动累计，断了再转回来腿和头会跳一下。
         self.animator
             .update_into(dt, actors, Some(eye), &mut self.poses);
+        let actors = &*self.attacks.update(dt, actors, eye, &mut self.poses);
         let kept = self.keep.pick_indices(sight, actors);
         let (kept, wardens) =
             self.warden
