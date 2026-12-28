@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "planks_wooddoor_m",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "ce69eb8a-dd42-5629-aed4-296cb696beb9",
+			"name": "planks_wooddoor_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"ce69eb8a-dd42-5629-aed4-296cb696beb9"
+	],
+	"textures": [
+		{
+			"uuid": "de4757d4-c10d-5712-bc2b-9b4706e68b96",
+			"name": "planks_wooddoor_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+UlEQVR42p2TPYoCQRBG3yHMBsTEAziIE+xeSMwF8zERTD2AmZfYK2ywYCS4/gaKRoLBiCU1ds1qo27vBm+6pqb7wfB1EcF3BaYVmBsRzIzbvoeemaGPBDYJ7F8Rw85wvU0uGAiZvkTw9RcKQVfIRsI5FY7Kh6vrsFQiGCewTFzduK73grZw9AkWlGDyDlv76DaMQwRVmKMphAr6wqHjaAqHIoVQgR4cCiel819BKpxSX+BizAVvsHokiGHRfPYLJqjB4pXgaYx2B24JEeQpqKAnnC3/oat/E8QmaAlZGdYl+DRCrnIhCB2mB4P1I/DHuerhj7LrTXW9AOoyRfURXrd4AAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-model-client"
+}

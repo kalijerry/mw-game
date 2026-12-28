@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"door_oak_upper_m","resolution":{"width":32,"height":32},"elements":[{"uuid":"c95ec77a-4353-5961-ab67-13970f6dcc89","name":"door_oak_upper_m","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["c95ec77a-4353-5961-ab67-13970f6dcc89"],"groups":[],"textures":[{"uuid":"777dc705-1039-5135-85a7-9bd6daf458f7","id":"0","name":"door_oak_upper_m.png","width":32,"height":32,"uv_width":32,"uv_height":32,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA8klEQVR4nO2XzQ0CIRBG3xqPRguwCSzArcMmrMCzFdiRFqBNWIBmjx68QLKZ3QEXSZgYvxOB4WceMAzNDl5U1Kzm5ADzULhA12/YwmKsg7RL2WsK49ghIKV5+q29JGWHQFhZ8OQGj7EOB1gDPEX9Ce6xiRysxurtEEgpeF5a9glIz49+r/eFiNgloHk+Vb1xOhjGC7sE5D1P7XnumahO4L8A9QykYrvc86Vol7fG+beg9W/O2Xw+kKup8eJ3CORGSjsEPs3pSucFdghIOSWHQyEVsY/KDgGZr2tnYqN4elWy6DbxY6pOoAm/46k/oVKqTuANk3wwG0JoOuoAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "door_oak_upper_m",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "c95ec77a-4353-5961-ab67-13970f6dcc89",
+			"name": "door_oak_upper_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"c95ec77a-4353-5961-ab67-13970f6dcc89"
+	],
+	"textures": [
+		{
+			"uuid": "777dc705-1039-5135-85a7-9bd6daf458f7",
+			"name": "door_oak_upper_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEF0lEQVR42sWXWW8bVRSAv/8BEiBVaps9dtI0tE3jbcZbkhYJJCqkloRFYlOlVlWlglQVBGGR4IFfUvghPBSRUGKCG8cOjZeQkLTyw6XHc8a5GYZ0Eoh4+LyMr3y/OefMvfcwDOVxWB2FlTGoPAuLJ+BBP1R8BiwGoTIElWFYjUElDqsjf0euy5gVn34oPweLMs8kVOcMjVlDnXNQvQitKWhOQzMO5QlYT0NTyChOANciq+Qs8koBmkVv3PoMVK/AxhXYvGlof2FodwWKewXqvkBQJBMQsCZu5T06E8u1S7Bxx7D9sWH7a8POl4adbwyPbhoeXX8y+W1f4IIlEIPyWVhPQsOiKaQ8Gj5pJRNAfovDwznD5h1D+5bh8YeGHeFTQ/uq9739rS0goZpSgUmoZwJ3HYadjmAa5NppWJ+Exoxh4xXDH5cMG5cNW7OG7auG9o0wgUH4tQ+WBqE0EMJgCEPWe5Ae+OUY3H8Bfn4elsa8+mpd81NwFqozKiBpkMmPwb0eWIhCr9IHC/0WAwGOwz2RzEFjCloONGKw2hGY1uLxBeQPpqA0D/c/C2FemYCV87Ayb12z+Vx5FUqnPJFSVgXkhs9DjTMqkNNHplcFXoelH+Gn/UhALQVrTxv3ASyNRhHIH7FAP5RcaBQ14h2BF6EqRn4F9xyBwPuWgONFunPDE76AGLmWgBTN7BEI9HkCjYLOdc4WkB8kCicPIJCEtSgC78HSiArIQpXXiHcF8iECc9EEaocR8BeqMyIwDtWct7J1BE4cQCAVUeBdFeiFUloFpBbGVaCWVQFXBQZhYRJ+c6AmZGBNSFvINpzSFMSsz0FkrAvluAqk9EYdb6muIi+Ot+M1nF2BxQSUc7CWVVzFURnZ99O7AhVJh9SEFGYQJyDg6l4yJgLyktFdzhJYeCNCCvyoRElBTAWSnkCrK3DqfxJIewK1rkDSEhiChTcjCDj/UuC0CIyqQEIFjh9AwD2AwLC3e5b8eboCI14RthLeaaYr8FZEgUwEgXdCBFK+QByq7iEFsv+1QFprQAa/HVFA1okoArGAgNTCmC/gHFIgd0iBTJhAMiBwGUrfw+J3Ae5a5GA1+6RBuRu4HmQWSiECzdAInFTbC7D8knIRluX7jDKtTFkUlYKSV3KwnIXl+H4CmYDAM/DDUaACsgy3NAVrxAIp6Pcak98TUE94DUqHlHecXs8ojkddcKGehXpOyUO9oBQVFx4Ow4PkXoFaR8BfiOR9wGpM0vq4pK1GJOsdpzptWEEp6iFzP0RYBRqhAq/BxieGra8M27cNW7cMm7JFS2eTUJK7LdmeHjFrNaQFqyEtarOjh9567J8E5I+uGzavGf6cNzy+Ydj5yLD1MrRSVhR0Qjk/ypGq5Ucj0Ji2nhYBxxL4C7GzU35lFmPWAAAAAElFTkSuQmCC",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-model-client"
+}

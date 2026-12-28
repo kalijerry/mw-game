@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "planks_wooddoor_m",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "ce69eb8a-dd42-5629-aed4-296cb696beb9",
+			"name": "planks_wooddoor_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"ce69eb8a-dd42-5629-aed4-296cb696beb9"
+	],
+	"textures": [
+		{
+			"uuid": "de4757d4-c10d-5712-bc2b-9b4706e68b96",
+			"name": "planks_wooddoor_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACQUlEQVR42sWYz2oTURSHv4cYiGJaoT6AWopD27xQoDtBcOciUhDcdCmuuuvTCC2EbkqbJtkoWBcFF0lz5dg58eT23rkzSToufsmdO39+35y5c3JOyOCqBYM2XGdwnsEgpBZc+4odm9C59UQ2crjpwM0WDDvwy0r2rVPisQ0/ZRwEqHtBHzilUoB2sdOXbxo6puz4WATkMSwAPIOzJrQA8NUx+eiYGID+PozfwOg1DOVbJPO7MH4Jwx0Y6Vjmt+/XzjiHkY5lXs+1egBw4JiI3jl+94y+eFoF4NXijYQjIACfHDP5tvrgmB0X889hYAF2ishUBdi7n49HQHVQ6AlcbsCVKINTPwLLAuiCXIjAJvzI4JsYqan37PqPApDBhZjnZhFGFk9fTa1WBpAPnUgB+OYxgLyY13M/O25F/wVAjN8XkrECyEJMAmge2C9CWhfAmqu6jlsF+JuKlwHQtRDLA7m582PH1EohGgPoOaZHjjtRrwyg4wGIaR0AMY0BHDruDssAZKMqgJjWAXjrmFo9CoCa+4uwW3URpgDsa1gHQM7reub2NWwEQJJPtzC3iagSQCgRpQBUFiCUiucAoYKkCYB5TRgqSLQIWReAXqP051gAThyznlcZaUEi42UArIIAoYLEFiUqqRNWBdCSLBiBF15BsgUDLUxE9hFoRqzyFiQBpCB5Ct/zBsvyB/WAFol1OqNOTdnGJAoQ64xS3U6qU7Jq+52RH4Gyvm7dzekcQNtlaZ1DbXiZ2jXU+vcXwLw9/wM2yek5EEp3zQAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-model-client"
+}

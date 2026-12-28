@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "planks_oakupper",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "03f13b23-4610-5d5f-88ce-5adba7b48f8e",
+			"name": "planks_oakupper",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"03f13b23-4610-5d5f-88ce-5adba7b48f8e"
+	],
+	"textures": [
+		{
+			"uuid": "b482ced9-448d-5484-884a-f3469c8cf8cb",
+			"name": "planks_oakupper.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABD0lEQVR42pWToReCMBCHzRazxUKxrFAoFAplxUKhrFAolhULhWKxUCwWCoVCsZApFrPF/+V8N9/Nk8lTw/fG+233ve3GZjutoc0DaLIXdSosPOdgDTJLkxRO1QESNnbb0IEXH5M1XEsJuZg/BWEkLTpYmAWcWvkOVlBES6g2HoSr5V9YAdpIIFRhOQ1XaDLfwHMkFt5ngSyPoKoGutvdQALKaY4EW3/hCqgYF38TmB3gVZCACqbo8sAwKejM/+B/xRHs5coIsHG8WVSAOZ+bFPCz8h5gMc9/FtCRxvnbLXCBrlvYn3sLCcY5CoYifhdg+A+OAAPkUkr7TfQ6crKPghafKWP8IjFTqYK1CM2Iggc+CC07jfTANwAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-model-client"
+}

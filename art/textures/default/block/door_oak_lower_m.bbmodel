@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "door_oak_lower_m",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "e19f3718-aa83-51f8-9d91-05b7389ce681",
+			"name": "door_oak_lower_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"e19f3718-aa83-51f8-9d91-05b7389ce681"
+	],
+	"textures": [
+		{
+			"uuid": "1a8c59cd-b044-5e73-beea-15f79a7fa4eb",
+			"name": "door_oak_lower_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABAUlEQVR42p2SQU7CQBRA3yGIm27YuHIDTagJ9hoewugWTgAbw2U8gHfwABqocSMFIYSkCxK+fDq/GaWFwuLNn/yZefnz82lC8iRkr4K8eLThR4lgYViuDbNbmOlbdOkJ65GwuRdWV5AqEczLuHOoIIDJXvAgrAN4d/GtDjHMC4GzafKrDgeCEFITRDA9RnhK0IW0Bd96uevQveb0zAR/elAluIFxCyZnC/RBBxITmKRS4DfR/69fwf8e1BJ08rKnFwmsF/b3MsF+Eq/h0xeENagUnMOBQAcjzmf8KAMhM4bCphC4CwsjhqVhub6QPQtbi4VAS2nmsSCApIwGfBiPO8EvgiIs2uh0ic4AAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-model-client"
+}
