@@ -92,7 +92,7 @@ fn a_worn_tool_shows_in_the_terminal_and_survives_taking_and_storing() {
     let floor = rig.at([0, -1, 1]);
     rig.aim([0.5, 0.0, 1.5]);
     // 不用 until：它在两次判断之间插空白帧，按住的键一松挖掘进度就归零。
-    let held_tool = rig.vui.ui.with_survival(|s| mw_play::held_mining_tool(&s));
+    let held_tool = rig.vui.ui.with_survival(|s| mw_play::held_mining_tool(s));
     for _ in 0..400 {
         // 正式客户端由远端推进补上手持工具，这里的单帧要自己带。
         rig.frame(FrameInput {
