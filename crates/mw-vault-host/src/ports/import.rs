@@ -30,11 +30,12 @@ impl VaultNet {
         items: &ItemRegistry,
         mut sites: Option<&mut Tanked<'_>>,
     ) -> bool {
+        let batch = port_batch(self.port_cards(pos));
         let Some(mut stock) = self.network.stock(pos) else {
             return false;
         };
         let here = [pos.x, pos.y, pos.z];
-        let mut left = PORT_BATCH;
+        let mut left = batch;
         for side in SIDES {
             if left == 0 {
                 break;
@@ -76,7 +77,7 @@ impl VaultNet {
                 world.set_slots(near, slots);
             }
         }
-        left < PORT_BATCH
+        left < batch
     }
 
     pub(super) fn export(
@@ -93,7 +94,8 @@ impl VaultNet {
         // 燃料进熔炉的燃料槽，其余进原料槽。
         let into_top = fuel_burn_ms(&items.get(item).key).is_none();
         let key = item.0;
-        let mut left = PORT_BATCH;
+        let batch = port_batch(self.port_cards(pos));
+        let mut left = batch;
         for side in SIDES {
             let near = beside(here, side);
             let Some(kind) = world.block_name(near).and_then(port) else {
@@ -122,6 +124,6 @@ impl VaultNet {
                 world.set_slots(near, slots);
             }
         }
-        left < PORT_BATCH
+        left < batch
     }
 }

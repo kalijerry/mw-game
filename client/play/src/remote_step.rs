@@ -179,6 +179,8 @@ impl VoxelGame {
                 self.pick_remote_rod(&input, &out, survival.as_deref());
             }
             #[cfg(feature = "vault")]
+            self.ask_port_cards(&input, out.target, survival.as_deref(), &mut ask);
+            #[cfg(feature = "vault")]
             self.ask_carried_vault(&input, &out, survival.as_deref(), &mut ask, &mut notes);
             let ms = (dt.max(0.) * 1000.) as u32;
             self.tick_remote_eating(&input, survival.as_deref(), ms);

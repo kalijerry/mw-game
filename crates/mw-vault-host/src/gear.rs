@@ -100,6 +100,13 @@ pub enum GearOp {
         /// 物品登记键。
         item: String,
     },
+    /// 把背包第 `slot` 格的一张加速卡装进导入口或导出口。
+    PortCardAdd {
+        /// 主背包格序号。
+        slot: u16,
+    },
+    /// 取出接口里全部加速卡。
+    PortCardsTake,
 }
 
 /// 一次操作里背包的变化。
@@ -123,6 +130,8 @@ pub struct GearEnv<'a> {
     pub assembler: Option<BlockId>,
     /// 供料口的方块编号。
     pub feed_port: Option<BlockId>,
+    /// 导入口和导出口的方块编号。
+    pub ports: [Option<BlockId>; 2],
 }
 
 fn at(p: [Coord; 3]) -> BlockPos {
@@ -130,7 +139,7 @@ fn at(p: [Coord; 3]) -> BlockPos {
 }
 
 impl VaultNet {
-    /// `pos` 处存着会随方块丢下的东西：盘架里的盘、装配台与供料口里的卡、机柜里的部件。
+    /// `pos` 处存着会随方块丢下的东西：盘架里的盘、装配台与供料口里的卡、接口里的加速卡、机柜里的部件。
     pub fn holds_items(&mut self, pos: BlockPos) -> bool {
         let racks = self.racks();
         let stored = if racks.is_bulk(pos) {
@@ -143,6 +152,7 @@ impl VaultNet {
                 .providers
                 .get(pos)
                 .is_some_and(|p| p.cards.iter().any(Option::is_some))
+            || self.port_cards(pos) > 0
             || self
                 .cabinet(pos)
                 .is_some_and(|c| c.slots.iter().any(|s| !crate::slot_items(s).is_empty()))
@@ -162,6 +172,7 @@ impl VaultNet {
             GearOp::CabinetClick { .. } => self.cabinet(pos).is_some(),
             GearOp::PortFluid => self.is_port(pos),
             GearOp::PortItem { .. } => self.is_port(pos) || self.is_signal(pos),
+            GearOp::PortCardAdd { .. } | GearOp::PortCardsTake => self.is_port(pos),
             _ => self.is_terminal(pos) && self.site().online(pos),
         }
     }

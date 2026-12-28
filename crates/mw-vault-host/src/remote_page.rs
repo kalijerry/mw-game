@@ -85,8 +85,12 @@ pub enum RemotePage {
         /// 超量销毁是否开着。
         void_overflow: bool,
     },
-    /// 流体导出口。
+    /// 导入口或流体导出口。
     Port {
+        /// 是导入口；导入口没有指定项。
+        import: bool,
+        /// 装着的加速卡张数。
+        cards: u8,
         /// 正在送的液体登记名；没指定为空。
         fluid: String,
         /// 指定的物品登记键；没指定为空。
@@ -143,9 +147,12 @@ impl VaultNet {
         blocks: &dyn BlockRegistry,
     ) -> Option<RemotePage> {
         let block = world.block(pos).and_then(|id| blocks.def(id));
-        if block.is_some_and(|d| d.name == crate::ports::EXPORT) {
+        let import = block.is_some_and(|d| d.name == crate::ports::IMPORT);
+        if import || block.is_some_and(|d| d.name == crate::ports::EXPORT) {
             // 名称要工厂的液体表和物品表，由调用方填。
             return Some(RemotePage::Port {
+                import,
+                cards: self.port_cards(pos),
                 fluid: String::new(),
                 item: String::new(),
             });

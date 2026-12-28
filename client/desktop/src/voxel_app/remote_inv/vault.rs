@@ -87,11 +87,23 @@ impl Wire<'_> {
     /// 服务端终端内容到了。
     fn on_vault_contents(&mut self, pos: [Coord; 3], view: Option<TerminalView>) {
         let pos = BlockPos::new(pos[0], pos[1], pos[2]);
-        if let Some(RemotePage::Port { fluid, item }) = view.as_ref().and_then(|v| v.page.as_ref())
+        if let Some(RemotePage::Port {
+            import,
+            cards,
+            fluid,
+            item,
+        }) = view.as_ref().and_then(|v| v.page.as_ref())
         {
-            let asked = self.vui.port_asked();
-            let notice = self.game.port_notice(pos, fluid, item, asked);
-            self.notices.push(notice);
+            let only_cards = *import || self.vui.port_cards_asked();
+            if !only_cards {
+                let asked = self.vui.port_asked();
+                let notice = self.game.port_notice(pos, fluid, item, asked);
+                self.notices.push(notice);
+            }
+            if only_cards || *cards > 0 {
+                let notice = self.game.port_speed_notice(*import, *cards);
+                self.notices.push(notice);
+            }
             return;
         }
         if let Some(RemotePage::Bulk {
