@@ -13,10 +13,10 @@ struct Solid {
 }
 // 四张薄贴图，格式见 voxel/deferred.rs。
 struct Layers {
-    @location(0) albedo: vec4<f32>,  // 显示空间的颜色；a 是面法线的编号（normal_of）除以 255，转过角度的模型记 TURNED，大环记 LOFTY
+    @location(0) albedo: vec4<f32>,  // 显示空间的颜色；a 是面编号除以 255；拉丝纯金属另见 pack_brush，转动模型记 TURNED，大环记 LOFTY
     @location(1) shape: vec4<f32>,   // xy 折成正方形的像素法线，z 遮蔽（含缝隙），a 凹凸自己投下的影子（1 照得到）
     @location(2) light: vec4<f32>,   // 天光、方块光、发光（开方，1 是 64 倍）、透光
-    @location(3) material: vec4<f32>,// 粗糙度、金属、灯的高光（开方，1 是 LAMP_SHINE）、湿润
+    @location(3) material: vec4<f32>,// 粗糙度、金属（拉丝面存方向）、灯的高光（开方，1 是 LAMP_SHINE）、湿润
 }
 // 面不朝着编号能表示的方向，打光时改看像素法线；LOFTY 是大环上的面，见 air.wgsl。
 const TURNED = 255u;
@@ -197,6 +197,8 @@ fn solid_layers(i: Solid) -> Layers {
     let glow = select(skin.b, told, skin.a == 0.);
     o.light = vec4(i.light.x, lamp.block, glow, thin);
     o.material = vec4(rough, select(skin.g, 0., kind > 0u), sqrt(lamp.shine / LAMP_SHINE), wet);
+    if BRUSHED_LIGHT && brushed_tile(u32(fine.z * 255. + 0.5)) && on(FX_RELIEF) && away < RELIEF_FAR && wet < 0.5
+        && !slant && !sways && skin.a > 0.99 && steep == 0. && dot(n, to) < -0.2 { return pack_brush(o, f, n, code); }
     return o;
 }
 

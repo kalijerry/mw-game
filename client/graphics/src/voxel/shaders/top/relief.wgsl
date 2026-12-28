@@ -54,12 +54,20 @@ fn to_tile(f: Frame, d: vec3<f32>) -> vec3<f32> {
 }
 
 // 透光、渗水和像素级别挤在一个通道里，整层同一个值，取样不会混。
-fn thinness(packed: f32) -> f32 { return f32(u32(packed * 255. + 0.5) >> 4u) / 15.; }
+// 低四位为 7 的是整层不透光的拉丝金属，原级别放在高四位（surface_array/bind/brushed_metal.rs）。
+fn brushed_tile(bits: u32) -> bool { return (bits & 15u) == 7u; }
+fn thinness(packed: f32) -> f32 {
+    let bits = u32(packed * 255. + 0.5);
+    return select(f32(bits >> 4u) / 15., 0., brushed_tile(bits));
+}
 
 // 草皮和布这样的面，水会渗下去或挂在细丝上，只变湿，不积成一片水。
 fn soaks_up(packed: f32) -> bool { return (u32(packed * 255. + 0.5) & 8u) != 0u; }
 
-fn level_mark(tile: u32) -> u32 { return u32(detail_load(vec2(0), tile, 0).z * 255. + 0.5) & 7u; }
+fn level_mark(tile: u32) -> u32 {
+    let bits = u32(detail_load(vec2(0), tile, 0).z * 255. + 0.5);
+    return select(bits & 7u, bits >> 4u, brushed_tile(bits));
+}
 
 // 小贴图放大后，画上去的一个像素是一块相同的像素。在缩小后的那一级走，一步正好一块。
 fn drawn_level(tile: u32) -> i32 {

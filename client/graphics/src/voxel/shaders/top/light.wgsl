@@ -132,13 +132,26 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let lit = textureLoad(light_map, p, 0);
     let mat = textureLoad(material_map, p, 0);
     let shown = textureLoad(albedo_map, p, 0);
-    let code = u32(shown.a * 255. + 0.5);
-    let kind = select(0u, code - SOAKED, code > SOAKED && code < LOFTY);
-    let face = select(normal_of(select(code, 2u, kind > 0u)), unfold(shape.xy), code >= LOFTY);
-    let world = to + g.eye_time.xyz;
+    var code = u32(shown.a * 255. + 0.5);
+    let n = unfold(shape.xy);
     let v = -normalize(to);
+    var brush = vec4(0.);
+    var metal = mat.y;
+    if BRUSHED_LIGHT && (code == BRUSH_FACE || code == BRUSH_TURNED) {
+        code = select(lamp_face(n), TURNED, code == BRUSH_TURNED);
+        metal = 1.;
+        let fade = 1. - smoothstep(RELIEF_NEAR, RELIEF_FAR, length(to));
+        // 极光滑时保住太阳的最小尺寸；缩小后粗糙度升高、或水膜盖住细纹时渐退。
+        let polish = smoothstep(LEAST_ROUGH, 0.16, mat.x) * (1. - smoothstep(0.32, 0.48, mat.x));
+        // 贴着面看时许多条纹挤到一个像素里，移动时收回窄轴，避免亮边跳动。
+        let visible = smoothstep(0.2, 0.55, dot(n, v)) * (1. - smoothstep(0., 0.5, mat.w));
+        brush = unpack_brush(mat.y, n, fade * polish * visible);
+    }
+    let kind = select(0u, code - SOAKED, code > SOAKED && code < LOFTY);
+    let face = select(normal_of(select(code, 2u, kind > 0u)), n, code >= LOFTY);
+    let world = to + g.eye_time.xyz;
 
-    var skin = Skin(albedo(shown.rgb), unfold(shape.xy), mat.x, mat.y, lit.w);
+    var skin = Skin(albedo(shown.rgb), n, mat.x, metal, lit.w, brush);
     let standing = turf_pool(kind, to, lit.x);
     if standing.depth > 0. { skin.n = normalize(mix(skin.n, standing.n, smoothstep(0.1, 0.5, standing.depth))); }
     let pool = max(clamp(mat.w * 2. - 1., 0., 1.), standing.depth);

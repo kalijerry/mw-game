@@ -64,7 +64,7 @@ fn lit_at(uv: vec2<f32>, start: vec3<f32>) -> vec3<f32> {
     let n = unfold(shape.xy);
     // 树冠和直接看它时用同一份散光，不然水洼里的树是黑的。
     let mat = textureLoad(material_map, p, 0);
-    if canopied(Skin(c, n, mat.x, mat.y, lit.w)) > 0.5 {
+    if canopied(Skin(c, n, mat.x, mat.y, lit.w, vec4(0.))) > 0.5 {
         let ao = shape.z * clumped(to);
         return c * canopy_room(c) * max(received(world, n, lit, ao), leaked_in(c, lit.x) * ao);
     }
