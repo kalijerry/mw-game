@@ -30,6 +30,10 @@ pub struct Rules {
     pub sapling_floor: bool,
     /// 机柜里的服务器用到底，不退出退役整机。
     pub keep_servers: bool,
+    /// 草方块上不画装饰草：虚空开局里草要过筛得来，不能看着满地都是却拔不到。
+    pub bare_ground: bool,
+    /// 不显示左上角通用的开局目标，引导只看任务书。
+    pub quests_only: bool,
 }
 
 pub(super) const LIGHT_JSON: &str = include_str!("../../data/editions/light/edition.json");

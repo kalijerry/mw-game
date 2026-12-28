@@ -96,7 +96,20 @@ impl LookupDock {
             Some(p) => (p.well_hover.with_alpha(150), p.accent),
             None => (SLOT_HOVER.with_alpha(150), ACCENT),
         };
-        for (r, slot) in self.cells(rect, view, marks) {
+        let cells = self.cells(rect, view, marks);
+        if cells.is_empty() && !self.query.is_empty() {
+            out.styled_text(
+                rect.x + rect.w / 2.0,
+                rect.y + 40.0,
+                crate::i18n::tr("ui.widget.picker.no_match"),
+                TITLE_SIZE,
+                FontStyle::Regular,
+                Some((rect.w - 12.0).max(32.0)),
+                tokens.text_secondary,
+                Align::Center,
+            );
+        }
+        for (r, slot) in cells {
             let id = slot.item_id();
             if over(r) {
                 let look = out.lift_look();

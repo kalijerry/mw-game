@@ -164,3 +164,14 @@ fn a_carpet_fills_the_lawn_between_clumps_and_keeps_them() {
     assert!(clumps.is_subset(&full) && clumps.len() < full.len());
     assert_eq!(grown(1, false), grown(1, true), "稀疏档不铺");
 }
+
+#[test]
+fn blade_tips_stay_inside_their_texture() {
+    // 草尖压在贴图上沿时，循环采样会取到对面那一行草根。
+    let (r, w) = setup();
+    let m = mesh(&r, &w, 3);
+    for q in m.vertices.chunks(4).filter(|q| q[0].texture == SHEET) {
+        let top = q.iter().map(|v| v.uv[1]).fold(f32::MAX, f32::min);
+        assert!(top > 0., "{top}");
+    }
+}
