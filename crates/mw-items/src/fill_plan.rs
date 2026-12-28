@@ -213,29 +213,25 @@ pub fn sort_container_coords(origin: [Coord; 3], coords: &mut Vec<[Coord; 3]>) {
 
 /// 配方映射到 3×3 合成格槽位：`(grid_slot, item)`。不适配 `dim` 时返回 `None`。
 pub fn recipe_layout(recipe: &Recipe, dim: usize) -> Option<Vec<(usize, ItemId)>> {
-    if !recipe.is_grid() || !(2..=3).contains(&dim) {
-        return None;
-    }
-    let station_ok = recipe.station == "hand" || (dim >= 3 && recipe.station == "workbench");
-    if !station_ok {
+    if !(2..=3).contains(&dim) || !recipe.fits_grid(dim) {
         return None;
     }
     let at = |x: usize, y: usize| y * GRID_ROW + x;
     match &recipe.kind {
-        Kind::Shaped { w, h, cells } => (*w <= dim && *h <= dim).then(|| {
+        Kind::Shaped { w, cells, .. } => Some(
             cells
                 .iter()
                 .enumerate()
                 .filter_map(|(i, c)| c.map(|item| (at(i % w, i / w), item)))
-                .collect()
-        }),
-        Kind::Shapeless(items) => (items.len() <= dim * dim).then(|| {
+                .collect(),
+        ),
+        Kind::Shapeless(items) => Some(
             items
                 .iter()
                 .enumerate()
                 .map(|(i, &item)| (at(i % dim, i / dim), item))
-                .collect()
-        }),
+                .collect(),
+        ),
         Kind::Process { .. } => None,
     }
 }
