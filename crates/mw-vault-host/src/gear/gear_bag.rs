@@ -1,6 +1,7 @@
 //! 从 `gear` 拆出：`gear_bag`、`gear_apply`。
 
 use super::*;
+use crate::{PORT_CARD_SLOTS, SPEED_CARD};
 
 impl VaultNet {
     /// 核对操作并给出背包的变化；做不成时为 `None`，不改任何状态。
@@ -81,6 +82,21 @@ impl VaultNet {
             GearOp::PortItem { item } => {
                 items.id(item)?;
             }
+            GearOp::PortCardAdd { slot } => {
+                if !self.is_card_port(pos, env.world, env.ports)
+                    || self.port_cards(pos) >= PORT_CARD_SLOTS
+                {
+                    return None;
+                }
+                out.take = Some((*slot, Carried::plain(SPEED_CARD)));
+            }
+            GearOp::PortCardsTake => {
+                let n = self.port_cards(pos);
+                if n == 0 {
+                    return None;
+                }
+                out.give = vec![Carried::plain(SPEED_CARD); usize::from(n)];
+            }
             GearOp::CabinetClick { socket, slot, part } => {
                 return self.cabinet_bag(pos, usize::from(*socket), *slot, part, items);
             }
@@ -142,6 +158,8 @@ impl VaultNet {
                 self.cabinet_click(pos, usize::from(*socket), part, items)
             }
             GearOp::PortFluid => self.next_port_fluid(pos).is_some(),
+            GearOp::PortCardAdd { .. } => self.add_port_card(pos),
+            GearOp::PortCardsTake => self.clear_port_cards(pos),
             GearOp::PortItem { item } => items.id(item).is_some_and(|id| {
                 let name = match self.is_signal(pos) {
                     true => crate::signal_port::SIGNAL_BLOCK,

@@ -6,6 +6,7 @@ use crate::authority::handoff_replay::recover;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use mw_mod_containers::{Chest, Containers};
 mod fluid_and_item_ports_replay_from_journal_exactly_once_ops;
+mod speed_cards;
 
 const RACK: [Coord; 3] = [1, 1, 1];
 const LINE_A: [Coord; 3] = [2, 1, 1];
@@ -154,7 +155,7 @@ fn port_state(st: &mut AuthorityState) -> (String, String) {
         .unwrap()
         .page
     {
-        Some(RemotePage::Port { fluid, item }) => (fluid, item),
+        Some(RemotePage::Port { fluid, item, .. }) => (fluid, item),
         other => panic!("{other:?}"),
     }
 }

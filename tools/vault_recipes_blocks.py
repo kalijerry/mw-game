@@ -37,9 +37,8 @@ def devices():
     shaped("crank", ["S  ", "SII", "  I"], {"S": "stick", "I": "iron_ingot"})
     shaped("spatial_pylon", ["GRG", "RPR", "GRG"], {"G": "glass", "R": "@prism_crystal", "P": "@proc_count"}, 2)
     shaped("proc_shell", ["IPI", "PGP", "IPI"], {"I": "iron_ingot", "P": "plate", "G": "glass"}, 2)
-    for n, (part, chip) in enumerate([("part_cell_1", "proc_path"), ("part_cell_2", "proc_path"),
-                                      ("part_cell_3", "proc_count"), ("part_cell_4", "proc_orch")], 1):
-        free(f"proc_buffer_t{n}", ["@proc_shell", "@" + part])
+    # 暂存块还没有作用，先不给配方。
+    for n, chip in enumerate(["proc_path", "proc_path", "proc_count", "proc_orch"], 1):
         free(f"proc_core_t{n}", ["@proc_shell", "@" + chip] + (["@proc_core_t%d" % (n - 1)] if n > 1 else []))
 
     # Bulk storage: one controller and up to 500 storage blocks on top of it.

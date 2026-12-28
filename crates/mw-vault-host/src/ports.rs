@@ -2,7 +2,8 @@
 //!
 //! 导入口把邻格容器里的物品收进网络（熔炉只收输出槽）。导出口只送指定的那一种物品：
 //! 手持物品右键指定，再用同一种右键取消。容器的认法、熔炉进哪个槽和容器锁都沿用漏斗的规则。
-//! 按游戏时间每 [`PORT_PERIOD_MS`] 毫秒一拍，一个口一拍最多搬 [`PORT_BATCH`] 件（暂定值）。
+//! 按游戏时间每 [`PORT_PERIOD_MS`] 毫秒一拍，一个口一拍最多搬 [`PORT_BATCH`] 件（暂定值），
+//! 装了加速卡的口按张数翻倍，见 `ports/speed`。
 //! 带耐久或附加数据的物品不搬，网络只按种类记数。液体部分见 `fluid_ports`。
 
 use crate::fluid_ports::Tanked;
@@ -18,6 +19,8 @@ use mw_vault_site::Role;
 use mw_world::{BlockPos, WorldEvent};
 use std::collections::BTreeMap;
 mod import;
+mod speed;
+pub use speed::{port_batch, PORT_CARD_SLOTS, SPEED_CARD};
 
 /// 两次搬运之间的游戏毫秒数。
 pub const PORT_PERIOD_MS: u64 = 500;
@@ -27,8 +30,8 @@ pub const PORT_BATCH: u32 = 4;
 const MAX_CATCH_UP: u64 = 20;
 /// 在这个时长内推进，即使起点落在两拍之间，也不会因补算上限漏拍。
 pub const PORT_CATCH_UP_MS: u64 = MAX_CATCH_UP * PORT_PERIOD_MS;
-const VERSION: u8 = 3;
-const IMPORT: &str = "base:vault_port_in";
+const VERSION: u8 = 4;
+pub(crate) const IMPORT: &str = "base:vault_port_in";
 pub(crate) const EXPORT: &str = "base:vault_port_out";
 
 /// 右键导入口或导出口的结果，界面据此给提示。
@@ -54,6 +57,8 @@ pub(crate) struct Ports {
     filters: BTreeMap<BlockPos, ItemId>,
     /// 导出口指定的液体编号。
     pub(crate) fluids: BTreeMap<BlockPos, u32>,
+    /// 接口里装着的加速卡张数，零张不记。
+    pub(crate) cards: BTreeMap<BlockPos, u8>,
     carry_ms: u64,
     /// 网络里的接口位置，按拓扑版本缓存。
     at: (u64, Vec<BlockPos>),
@@ -74,6 +79,7 @@ impl Ports {
             if let WorldEvent::BlockChanged { pos, .. } = *event {
                 self.filters.remove(&pos);
                 self.fluids.remove(&pos);
+                self.cards.remove(&pos);
             }
         }
     }
@@ -90,13 +96,14 @@ impl Ports {
             w.pos(*pos).u32(fluid);
         }
         w.u64(self.carry_ms);
+        self.save_cards(&mut w);
         w.finish()
     }
 
     pub(crate) fn load(bytes: &[u8], items: &ItemRegistry) -> Result<Self, String> {
         let mut r = Reader::new(bytes);
         let version = r.u8()?;
-        if !matches!(version, 2 | VERSION) {
+        if !matches!(version, 2..=VERSION) {
             return Err("导出口存档版本不认识".into());
         }
         let mut out = Self::default();
@@ -113,11 +120,14 @@ impl Ports {
             out.fluids.insert(pos, r.u32()?);
         }
         // 旧档只保存了过滤器，沿用从整拍计时的行为。
-        if version == VERSION {
+        if version >= 3 {
             out.carry_ms = r.u64()?;
             if out.carry_ms >= PORT_PERIOD_MS {
                 return Err("库网接口余时越界".into());
             }
+        }
+        if version >= 4 {
+            out.load_cards(&mut r)?;
         }
         Ok(out)
     }
