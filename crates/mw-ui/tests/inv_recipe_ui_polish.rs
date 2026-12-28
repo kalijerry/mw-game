@@ -272,7 +272,7 @@ fn look_card_clamps_long_id_and_follows_look_palette() {
         &mut light,
     );
     assert!(
-        has_color(&light, card_bg(Look::Dark)),
-        "HUD 准星信息卡默认保持深色衬底"
+        has_color(&light, card_bg(Look::Light)),
+        "HUD 准星信息卡跟着外观走，和浅色皮肤底图配套"
     );
 }

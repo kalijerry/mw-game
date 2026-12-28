@@ -31,6 +31,12 @@ pub(crate) struct RemoteInv {
     pending: BTreeSet<PredictionId>,
     /// 最近一份服务端背包：是否创造、编码字节。
     latest: Option<(bool, Vec<u8>)>,
+    /// 最近一次装进界面的那份，本机先改过背包的命令被拒时装回去。
+    #[cfg(feature = "vault")]
+    adopted: Option<(bool, Vec<u8>)>,
+    /// 发出时本机已经先改了背包的命令。
+    #[cfg(feature = "vault")]
+    predicted: BTreeSet<PredictionId>,
     /// 已经问过服务端、等着开窗的箱子。
     awaiting_chest: Option<BlockPos>,
     /// 箱子或熔炉发过命令、吸物箱附近的掉落减少，等命令落定后重新取一次服务端内容。
@@ -99,8 +105,23 @@ impl RemoteInv {
         }
     }
 
+    /// 命令没成。本机先改过背包的话装回服务端上一份，返回是否如此。
+    pub(super) fn roll_back(&mut self, prediction: PredictionId) -> bool {
+        #[cfg(feature = "vault")]
+        if self.predicted.remove(&prediction) {
+            if self.latest.is_none() {
+                self.latest = self.adopted.clone();
+            }
+            return true;
+        }
+        let _ = prediction;
+        false
+    }
+
     /// 命令有了结论。返回它是否是这里发出的命令。
     pub(super) fn settle(&mut self, prediction: PredictionId) -> bool {
+        #[cfg(feature = "vault")]
+        self.predicted.remove(&prediction);
         self.pending.remove(&prediction)
     }
 }

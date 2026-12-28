@@ -1,0 +1,1 @@
+play.factory.wait.weak_cable = 电缆档位太低：这条线要 T{need} 以上的电缆，线上有 T{have} 的

@@ -188,7 +188,7 @@ pub use core_sample::{core_sample, CORE_SAMPLE_COUNT};
 pub use current::{charge_port, Current, DOCK_POWER, MOTOR_DRAW};
 pub use datacenter::HallCompute;
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
-pub use drive_takers::drive_takers;
+pub use drive_takers::{arm_rules, ArmRules};
 pub use face_mark::FaceMark;
 pub use fluid_mark::{fluid_color, FluidMark};
 pub use fuel::GeneratorFuel;
@@ -200,6 +200,7 @@ pub use machine_window::{
     CROWDED_IDLE, HAND_SIEVE, NIGHT_IDLE, NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SEA_IDLE,
     NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE,
     PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE, STEAM_EXTRACTING, UNSTEADY_IDLE,
+    WEAK_CABLE_IDLE, WEAK_CABLE_WAIT,
 };
 pub use meter_log::MeterReadout;
 pub use motion::{Beat, Motion, Sight};

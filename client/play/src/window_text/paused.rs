@@ -4,6 +4,9 @@ use mw_factory_host::PowerFeed;
 
 /// 停摆原因的文字，`reason` 是 [`mw_factory_host::MachineWindow::reason`] 的编码。
 pub(super) fn text(reason: u8, spec: &str, feed: PowerFeed) -> String {
+    if reason == mw_factory_host::WEAK_CABLE_WAIT {
+        return weak_cable_text(spec);
+    }
     let volts = matches!(reason, 1 | 2).then(|| voltage_text(reason, spec));
     let named = feed_key(reason, feed).map(crate::i18n::tr);
     volts
@@ -20,6 +23,15 @@ fn feed_key(reason: u8, feed: PowerFeed) -> Option<&'static str> {
         (PowerFeed::Loose, 3) => Some("play.factory.wait.no_motive"),
         _ => None,
     }
+}
+
+/// 电缆档位太低：`spec` 是“要几档:现在几档”。机器和发电机两张卡片共用。
+pub(super) fn weak_cable_text(spec: &str) -> String {
+    let (need, have) = spec.split_once(':').unwrap_or((spec, ""));
+    crate::i18n::tr_args(
+        "play.factory.wait.weak_cable",
+        &[("need", need), ("have", have)],
+    )
 }
 
 fn plain_text(reason: u8) -> String {

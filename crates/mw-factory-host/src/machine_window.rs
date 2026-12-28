@@ -197,5 +197,10 @@ pub const PIPE_LOOP_IDLE: u8 = 46;
 /// 余热锅炉正在抽汽：状态为运行，`reason_item` 是上一秒送出的毫升数。
 pub const STEAM_EXTRACTING: u8 = 61;
 
+/// 停摆原因码：线上有档位太低的电缆，电过不来。`reason_item` 是“要几档:现在几档”。
+pub const WEAK_CABLE_WAIT: u8 = 10;
+/// 发电设备的空闲原因码：出线的电缆档位太低。`reason_item` 同上。
+pub const WEAK_CABLE_IDLE: u8 = 62;
+
 #[cfg(test)]
 mod wait_tests;
