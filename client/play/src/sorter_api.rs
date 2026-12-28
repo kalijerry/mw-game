@@ -55,11 +55,15 @@ impl VoxelGame {
             .is_some_and(|id| self.block(p) == Some(id))
     }
 
-    /// 这一格是不是工厂控制器：右键开程序窗口。
+    /// 这一格是不是工厂控制器或调度控制器：右键开程序窗口。
     pub fn is_controller(&self, p: BlockPos) -> bool {
-        self.registry()
-            .lookup("base:controller")
-            .is_some_and(|id| self.block(p) == Some(id))
+        ["base:controller", "base:dispatch_controller"]
+            .iter()
+            .any(|key| {
+                self.registry()
+                    .lookup(key)
+                    .is_some_and(|id| self.block(p) == Some(id))
+            })
     }
 
     /// 调度节点不含扩位件的模块位数。

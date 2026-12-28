@@ -1,0 +1,6 @@
+ui.site.title.launch = 发射场
+ui.site.title.haul = 超限件发运场
+ui.site.title.antimatter = 反物质磁阱
+ui.site.title.antimatter_dock = 反物质转运台
+ui.site.title.arm = 注谐机械臂
+ui.controller.title_dispatch = 调度控制器
