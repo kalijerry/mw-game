@@ -21,6 +21,8 @@ use mw_world::{BlockId, BlockPos, ChunkPos, AIR, CHUNK_SIZE};
 mod plan_use_ops;
 pub(in crate::authority) use plan_use_ops::plan_use;
 pub(in crate::authority) use plan_use_ops::settle;
+mod adopt;
+pub(in crate::authority) use adopt::adopt_saplings;
 
 /// 命令开始前清掉上一次遗留的草稿。
 pub(in crate::authority) fn begin(st: &mut AuthorityState) {

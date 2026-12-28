@@ -38,6 +38,7 @@ async fn async_plant_rig() -> Result<(Rig, BlockId, BlockId)> {
     let mut store = DirStore::create_generational(&dir, &blocks, meta)?;
     let mut chunk: Chunk = crate::rig::ground();
     chunk.set(LocalPos::new(2, 0, 2), sand);
+    chunk.set(LocalPos::new(2, 1, 0), sand);
     store.begin_batch();
     store.put(POS, &chunk);
     let mut modules = ModuleSet::new();
@@ -169,5 +170,25 @@ async fn wild_cactus_plants_saves_and_grows_upward_like_shared_host() -> Result<
     let mut store = DirStore::open_readonly(&r.dir, &r.blocks)?;
     let persisted = store.read_state(FARM_PLOTS_DOMAIN)?.unwrap_or_default();
     assert_eq!(persisted, grown_bytes);
+    Ok(())
+}
+
+#[tokio::test]
+async fn sapling_put_down_against_a_side_face_is_still_tracked() -> Result<()> {
+    let (r, sapling_oak, _) = async_plant_rig().await?;
+    r.give("sapling_oak", 1).await?;
+    r.select(0).await?;
+    // 点 (2,1,0) 那块沙的西面，树苗落在西边的泥土上。
+    r.cmd(AuthorityCommand::Use {
+        pos: [2, 1, 0],
+        face: 1,
+        hand: 0,
+        look: mw_network::authority::LOOK_NONE,
+        expect_chunk_rev: 0,
+    })
+    .await?;
+    assert_eq!(r.block((1, 1, 0)).await?, sapling_oak);
+    let (bytes, _) = r.saved()?;
+    assert!(load_host(&bytes)?.sapling(BlockPos::new(1, 1, 0)).is_some());
     Ok(())
 }
