@@ -119,7 +119,9 @@ fn the_light_edition_makes_tier_seven_parts_without_the_fuser() {
     let (items, recipes) = mw_play::edition_items(Edition::Light).unwrap();
     let makers = |key: &str| recipes.makers(items.id(key).unwrap());
     for key in ["casing_t7", "control_board_t7", "drive_t7"] {
-        let elsewhere = makers(key).into_iter().any(|r| r.station != "star_fuser_t7");
+        let elsewhere = makers(key)
+            .into_iter()
+            .any(|r| r.station != "star_fuser_t7");
         assert!(elsewhere, "{key} 在轻量版没有别的做法");
     }
     let plan = items.id("era_plan_beyond").unwrap();
