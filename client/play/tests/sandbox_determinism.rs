@@ -70,3 +70,43 @@ fn default_features_preserve_deterministic_seed_behavior() {
     assert!(!sandbox.contains("vault"));
     assert!(!sandbox.contains("logistics"));
 }
+
+/// #5438 保留轻量版的十三条直接压制配方。完整版由压机和烧结炉出核。
+#[test]
+fn dense_cores_follow_the_selected_edition() {
+    use mw_factory_host::dense_works::{Aim, DenseIds, MATERIALS};
+    use mw_play::{edition_items, Edition};
+
+    let (items, recipes) = default_items().unwrap();
+    let full = recipe_tally(&items, &recipes);
+    let (light_items, light_recipes) = edition_items(Edition::Light).unwrap();
+    let light = recipe_tally(&light_items, &light_recipes);
+    DenseIds::resolve(|key| items.id(key).map(|id| id.0))
+        .expect("完整版的粉、坯、粉套和成品应齐全");
+    for key in [
+        "basalt",
+        "coal",
+        "copper",
+        "gold",
+        "iron",
+        "lead",
+        "nickel",
+        "quartz",
+        "red_crystal",
+        "resin",
+        "sulfur",
+        "tin",
+        "zinc",
+    ] {
+        let core = format!("dense_core_{key}");
+        let direct = format!("dense_compressor {core}");
+        assert_eq!(light.get(&direct), Some(&1), "轻量版 {core}");
+        assert!(!full.contains_key(&direct), "完整版不应直接压出 {core}");
+        let material = MATERIALS
+            .iter()
+            .find(|m| m.key == key)
+            .unwrap_or_else(|| panic!("缺少材料 {key}"));
+        assert!(material.takes(Aim::Storage));
+        assert_eq!(DenseIds::core(material, Aim::Storage), core);
+    }
+}
