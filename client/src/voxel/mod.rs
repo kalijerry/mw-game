@@ -52,6 +52,7 @@ mod tint;
 pub mod vehicle_mesh;
 pub mod vertex;
 pub mod world_mesh;
+pub mod world_view;
 
 pub use dry_hull::{DryHull, PlacedHull};
 pub use frustum::Frustum;
