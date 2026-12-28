@@ -75,6 +75,8 @@ pub(super) fn execute_command(
     let plain = chain_origin(cmd);
     let chain = plain.is_some();
     let cmd = plain.as_ref().unwrap_or(cmd);
+    let (bare, sneak) = split_sneak(cmd);
+    let cmd = bare.as_ref().unwrap_or(cmd);
     if super::quest::realm::sealed(st, player, cmd) {
         let why = Refusal::of(RefuseRule::Occupied);
         let saved = st.seal_not_executed(player, op, digest, why);
@@ -180,7 +182,7 @@ pub(super) fn execute_command(
         | AuthorityCommand::Use { .. }
         | AuthorityCommand::Pickup { .. }
         | AuthorityCommand::Container { .. } => {
-            super::exec_act::run_act(st, ticket, (player, op, digest), (cmd, chain), now)
+            super::exec_act::run_act(st, ticket, (player, op, digest), (cmd, chain, sneak), now)
         }
     };
     if done.is_ok() {
@@ -189,6 +191,18 @@ pub(super) fn execute_command(
         super::presence::ride_after(st, player, cmd);
     }
     done
+}
+
+/// 右键带来的潜行状态：返回去掉潜行位的命令（没带时不用换）和这一下潜没潜行。
+/// 不是右键时返回空，潜行照旧看位姿。
+fn split_sneak(cmd: &AuthorityCommand) -> (Option<AuthorityCommand>, Option<bool>) {
+    let mut bare = cmd.clone();
+    let AuthorityCommand::Use { hand, .. } = &mut bare else {
+        return (None, None);
+    };
+    let sneak = *hand & mw_world::HAND_SNEAK != 0;
+    *hand &= !mw_world::HAND_SNEAK;
+    (sneak.then_some(bare), Some(sneak))
 }
 
 fn chain_origin(cmd: &AuthorityCommand) -> Option<AuthorityCommand> {

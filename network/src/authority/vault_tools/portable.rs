@@ -41,7 +41,7 @@ pub(super) fn plan_use(
         };
         PlayerDomain::apply(views.player, &mut stage, &plan)
     };
-    let crouching = st.player_pose(player).is_some_and(|p| p.crouching);
+    let crouching = views.player.crouching(player.0);
     let (disk, line) = if crouching {
         let mut gone = Vec::new();
         for (item, count) in portable_contents(items, held) {
