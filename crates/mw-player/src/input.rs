@@ -29,6 +29,8 @@ pub struct FrameInput {
     pub scroll: i32,
     /// 数字键 0..=8 对应第 1 到第 9 格。
     pub slot_key: Option<usize>,
+    /// 主手和副手都空着：潜行右键照样使用方块。默认按拿着东西算。
+    pub hands_empty: bool,
     /// 手持物是否可放置的方块。
     pub holds_block: bool,
     /// 手持方块不挡身体（火把、花草之类）：可以放进自己站的格子。

@@ -7,10 +7,10 @@ use mw_play::OrderState;
 use mw_ui::{OrderPage, Screen};
 
 /// 够下一张 100 根的单，撤单时才有还没开的批次。
-const PLANKS: u64 = 64;
+pub(super) const PLANKS: u64 = 64;
 
 /// 插盘、装好木棍卡，在终端窗口里把一组木板点进网络。
-fn stocked() -> Rig {
+pub(super) fn stocked() -> Rig {
     let mut rig = Rig::open();
     rig.build();
     rig.hold("vault_disk_1", 1);
@@ -32,7 +32,7 @@ fn stocked() -> Rig {
     rig
 }
 
-fn open_terminal(rig: &mut Rig) {
+pub(super) fn open_terminal(rig: &mut Rig) {
     rig.use_block(TERM);
     rig.until("开终端", |r| {
         matches!(r.vui.ui.ui.screen, Screen::Vault(_))

@@ -90,6 +90,22 @@ fn load(have: &mut u32, cap: u32, n: u32) -> u32 {
     take
 }
 
+impl HerbDistillery {
+    /// 开一批缺什么：规则只报两样缺口的总数，玩家看不出缺的是哪样。
+    fn short_of(&self) -> Option<String> {
+        let herbs = DISTILL_HERBS.saturating_sub(self.herbs);
+        let water = DISTILL_WATER_ML.saturating_sub(self.water_ml);
+        let mut short = Vec::new();
+        if herbs > 0 {
+            short.push(format!("药草束 {herbs} 束"));
+        }
+        if water > 0 {
+            short.push(format!("水 {water} 毫升"));
+        }
+        (self.left_ms.is_none() && !short.is_empty()).then(|| format!("还缺{}", short.join("、")))
+    }
+}
+
 impl Site for HerbDistillery {
     const ID: &'static str = DISTILL_ID;
     type View = DistillView;
@@ -133,6 +149,9 @@ impl Site for HerbDistillery {
                 Ok(Vec::new())
             }
             ("start", []) => {
+                if let Some(short) = self.short_of() {
+                    return Err(short);
+                }
                 let (mut h, mut w) = (self.herbs, self.water_ml);
                 self.rule.start(&mut h, &mut w).map_err(|e| e.to_string())?;
                 (self.herbs, self.water_ml) = (h, w);

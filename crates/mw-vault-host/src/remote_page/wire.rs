@@ -14,11 +14,17 @@ impl RemotePage {
             Self::Port {
                 import,
                 cards,
+                slots,
+                invert,
                 fluid,
-                item,
+                items,
             } => {
                 w.u32(4).u32(u32::from(*import)).u32(u32::from(*cards));
-                w.bytes(fluid.as_bytes()).bytes(item.as_bytes());
+                w.u32(u32::from(*slots)).u32(u32::from(*invert));
+                w.bytes(fluid.as_bytes()).u32(items.len() as u32);
+                for item in items {
+                    w.bytes(item.as_bytes());
+                }
             }
             Self::Bulk {
                 layers,
@@ -101,8 +107,12 @@ impl RemotePage {
             4 => Self::Port {
                 import: r.u32()? != 0,
                 cards: u8::try_from(r.u32()?).map_err(|_| "卡数超限")?,
+                slots: u8::try_from(r.u32()?).map_err(|_| "指定格超限")?,
+                invert: r.u32()? != 0,
                 fluid: text(r)?,
-                item: text(r)?,
+                items: (0..count(r, usize::from(u8::MAX))?)
+                    .map(|_| text(r))
+                    .collect::<Result<_, String>>()?,
             },
             5 => Self::Signal {
                 item: text(r)?,

@@ -12,7 +12,7 @@ import math
 import numpy as np
 
 import gen_star_forge as kit
-from box_list import encode
+from box_list import encode, save
 from gen_star_forge import DATA, ball, beam, box, cells, line, put, rot, rotor, rotors, shell, torus
 from gen_star_forge_parts import houses, platform
 
@@ -189,12 +189,12 @@ def write():
     cx, cy, cz = CONTROLLER
     head = "# 由 tools/gen_gyro_forge.py 生成，不要手改。\n"
     still = {(x - cx, y - cy, z - cz): key for (x, y, z), key in cells.items()}
-    (DATA / "gyro_forge.txt").write_text(head + encode(still))
+    save(DATA / "gyro_forge.txt", head + encode(still))
     text = head
     for name, part in rotors.items():
         text += f"> {name}\n" + encode(part)
         print(f"{name}：{len(part)} 格")
-    (DATA / "gyro_forge_rotors.txt").write_text(text)
+    save(DATA / "gyro_forge_rotors.txt", text)
     count = {}
     for key in cells.values():
         count[key] = count.get(key, 0) + 1

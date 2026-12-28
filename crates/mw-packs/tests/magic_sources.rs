@@ -2,7 +2,7 @@
 //!
 //! 核对目标：
 //! - 谐场勘测仪、稳谐砖、保鲜箱、缓转台在 `magic_recipes.json` 有非调试配方且无无序配方撞车；
-//! - 便携祭坛在 `late_magic_recipes`、陶罐在土窑配方（`clay_jar_recipe`）、共振晶与谐合金锭在 `INFUSION_RECIPES`；
+//! - 便携祭坛在 `late_magic_recipes`、共振晶与谐合金锭在 `INFUSION_RECIPES`；
 //! - 全部研究耗材所需谐质均可由 `base_material_items()` 的基础材料覆盖；
 //! - 全部魔法站点页按钮可经 `describe_site` / `site_action` 正确解析，放置前置 `PlaceRules` 与研究一致。
 #![cfg(feature = "magic")]
@@ -100,7 +100,7 @@ fn key_magic_items_have_non_debug_sources_and_no_shapeless_collisions() {
         );
     }
 
-    // 便携祭坛在 late_magic_recipes，陶罐在土窑配方（clay_jar_recipe）。
+    // 便携祭坛在 late_magic_recipes。
     let late = mw_content::shard_items::late_magic_recipes(|_| true);
     assert!(late.contains("\"life_altar_portable\""));
     assert!(late.contains("\"life_altar_core_t2\""));
@@ -109,7 +109,6 @@ fn key_magic_items_have_non_debug_sources_and_no_shapeless_collisions() {
     assert!(late.contains("\"life_altar_rune_speed\""));
     assert!(late.contains("\"life_altar_rune_orb\""));
     assert!(late.contains("\"rune_blank\""));
-    assert!(mw_content::shard_items::clay_jar_recipe(&|_| true).is_some());
 
     // 共振晶与谐合金锭走注谐台配方。
     let infused: BTreeSet<&str> = INFUSION_RECIPES.iter().map(|r| r.id).collect();

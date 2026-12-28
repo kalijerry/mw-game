@@ -29,12 +29,9 @@ fn sneak_use(rig: &mut Rig, rel: [i32; 3]) {
     rig.aim([x + 0.5, y + 0.5, z]);
     let mut input = FrameInput::default();
     input.movement.sneak = true;
-    // 服务端要先收到潜行的位姿，右键才按潜行算。位姿走另一条通道、服务端走拍时才收，
-    // 所以边按住边走拍，和常开的服务端一样。
-    for _ in 0..10 {
+    // 服务端这时不走拍，收不到潜行的位姿：右键自己带着潜行状态才算得对。
+    for _ in 0..4 {
         rig.frame(input);
-        rig.server_tick();
-        std::thread::sleep(std::time::Duration::from_millis(10));
     }
     input.use_pressed = true;
     input.use_held = true;
@@ -92,7 +89,7 @@ fn walk_onto(rig: &mut Rig, rel: [i32; 3]) {
 }
 
 /// 对着接口按住左键，直到它没了。
-fn dig(rig: &mut Rig, rel: [i32; 3]) {
+pub(super) fn dig(rig: &mut Rig, rel: [i32; 3]) {
     let [x, y, z] = rel.map(|v| v as f32);
     let pos = rig.at(rel);
     rig.aim([x + 0.5, y + 0.5, z]);

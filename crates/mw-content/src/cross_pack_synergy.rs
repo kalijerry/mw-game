@@ -104,15 +104,6 @@ pub const CROSS_PACK_SYNERGIES: &[SynergyEntry] = &[
         "炽焰精华缩短七级催化前体工时。"
     ),
     syn_entry!(
-        "magic_herb_regen",
-        Magic,
-        "herb_extract",
-        "catalyst_regen_agent",
-        15,
-        20,
-        "草本提取液降低再生剂能耗。"
-    ),
-    syn_entry!(
         "bio_enzyme_t6",
         Bio,
         "strain_enzyme",
@@ -120,15 +111,6 @@ pub const CROSS_PACK_SYNERGIES: &[SynergyEntry] = &[
         30,
         20,
         "菌株酶加速并节能六级前体合成。"
-    ),
-    syn_entry!(
-        "bio_spore_regen",
-        Bio,
-        "specialty_near_spore_bloom",
-        "catalyst_regen_agent",
-        18,
-        12,
-        "孢子花副产物加快再生剂回收。"
     ),
     syn_entry!(
         "exp_reef_alloy",

@@ -2,7 +2,7 @@
 
 use super::*;
 use mw_play::FROM_CURSOR;
-use mw_ui::slot_ops::{KIND_OTHER, KIND_PALETTE, KIND_SWAP};
+use mw_ui::slot_ops::{KIND_OTHER, KIND_PALETTE};
 
 fn op(region: Region, kind: u8, slot: u16, button: u8, count: u32) -> SlotOp {
     SlotOp {
@@ -14,6 +14,8 @@ fn op(region: Region, kind: u8, slot: u16, button: u8, count: u32) -> SlotOp {
         count,
     }
 }
+
+mod box_gestures;
 
 const POS: [Coord; 3] = [4, 70, -2];
 
@@ -76,9 +78,8 @@ fn chest_slots_become_container_actions() {
 #[test]
 fn one_untranslatable_operation_makes_the_whole_batch_direct() {
     for bad in [
-        op(Region::Grid, KIND_SWAP, 0, 0, 0),
-        op(Region::Upgrade, KIND_SWAP, 0, 0, 0),
-        op(Region::Player, KIND_SWAP, 1, 0, 0),
+        op(Region::Grid, KIND_OTHER, 0, 0, 0),
+        op(Region::Upgrade, KIND_OTHER, 0, 0, 0),
         op(Region::Player, KIND_OTHER, 0, 0, 0),
         op(Region::Player, KIND_PLACE, 3, 0, 300),
         op(Region::Result, KIND_CLICK, 0, 0, 0),
@@ -86,11 +87,9 @@ fn one_untranslatable_operation_makes_the_whole_batch_direct() {
         let ops = [op(Region::Player, KIND_CLICK, 3, 0, 0), bad];
         assert_eq!(translate(&ops, Window::Inventory), None, "{bad:?}");
     }
-    // 熔炉窗口里整格移进去要按各格的角色挑格，箱格双击凑堆也表达不了。
+    // 熔炉窗口里整格移进去要按各格的角色挑格。
     let quick_in = [op(Region::Player, KIND_QUICK, 3, 0, 5)];
     assert!(translate(&quick_in, Window::Furnace(POS)).is_some());
-    let collect = [op(Region::Machine, KIND_CLICK, 3, 2, 0)];
-    assert_eq!(translate(&collect, Window::Container(POS)), None);
     // 箱子窗口的记录放到背包窗口里翻，箱格没有去处。
     let chest_op = [op(Region::Machine, KIND_CLICK, 3, 0, 0)];
     assert_eq!(translate(&chest_op, Window::Inventory), None);

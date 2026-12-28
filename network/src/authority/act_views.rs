@@ -53,6 +53,14 @@ impl PlayerRead for PlayerSnap {
     }
 }
 
+impl PlayerSnap {
+    /// 右键命令自己带了潜行状态时以它为准。
+    pub(super) fn sneaking(mut self, sneak: Option<bool>) -> Self {
+        self.crouching = sneak.unwrap_or(self.crouching);
+        self
+    }
+}
+
 impl Players {
     /// 取玩家副本。`feet` 是在线位置验证给出的脚底位置，给出时以它为权威位姿。
     pub(super) fn snap<F: Into<f64>>(&self, player: PlayerId, feet: Option<[F; 3]>) -> PlayerSnap {

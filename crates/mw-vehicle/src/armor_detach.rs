@@ -130,7 +130,7 @@ pub(crate) fn apply_detached_fragments(
         }
     }
     prune_craft_armor(craft, &detached_set);
-    world.settle(id, events);
+    world.settle(id, false, events);
 
     for fg in frag_grids {
         for part in fg.split() {

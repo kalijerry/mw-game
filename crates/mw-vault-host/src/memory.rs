@@ -15,10 +15,10 @@ pub const MEMORY_ENTRY: &str = "vault.memory";
 /// 一张记忆卡上记着的设置。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Setup {
-    /// 导出口：指定的物品和液体。
-    Export {
+    /// 导入口或导出口：指定名单和液体。
+    Port {
         /// 物品登记键。
-        item: Option<String>,
+        items: Vec<String>,
         /// 液体编号。
         fluid: Option<u32>,
     },
@@ -40,7 +40,7 @@ impl Setup {
     /// 这类设置的中文叫法。
     pub fn name(&self) -> &'static str {
         match self {
-            Self::Export { .. } => "导出口",
+            Self::Port { .. } => "接口",
             Self::Signal { .. } => "库存信号口",
             Self::Bulk { .. } => "物品巨库",
         }
@@ -49,8 +49,11 @@ impl Setup {
     fn encode(&self) -> Vec<u8> {
         let mut w = Writer::new();
         match self {
-            Self::Export { item, fluid } => {
-                w.u8(0).str(item.as_deref().unwrap_or(""));
+            Self::Port { items, fluid } => {
+                w.u8(0).u32(items.len() as u32);
+                for item in items {
+                    w.str(item);
+                }
                 w.u32(fluid.unwrap_or(u32::MAX));
             }
             Self::Signal { watch } => {
@@ -68,13 +71,15 @@ impl Setup {
     fn decode(bytes: &[u8]) -> Option<Self> {
         let mut r = Reader::new(bytes);
         let kind = r.u8().ok()?;
-        let item = String::from_utf8(r.bytes().ok()?.to_vec()).ok()?;
-        let item = Some(item).filter(|s| !s.is_empty());
+        let text = |r: &mut Reader<'_>| String::from_utf8(r.bytes().ok()?.to_vec()).ok();
+        if kind == 0 {
+            let n = r.u32().ok()?;
+            let items = (0..n).map(|_| text(&mut r)).collect::<Option<Vec<_>>>()?;
+            let fluid = Some(r.u32().ok()?).filter(|&f| f != u32::MAX);
+            return Some(Self::Port { items, fluid });
+        }
+        let item = Some(text(&mut r)?).filter(|s| !s.is_empty());
         Some(match kind {
-            0 => Self::Export {
-                item,
-                fluid: Some(r.u32().ok()?).filter(|&f| f != u32::MAX),
-            },
             1 => {
                 let target = r.u32().ok()?;
                 Self::Signal {
@@ -113,10 +118,10 @@ impl VaultNet {
             let watch = self.signal_watch(pos).map(|w| (key(w.0), w.1));
             return Some(Setup::Signal { watch });
         }
-        // 导入口也在接口表里；宿主核对背包时按方块挡掉它。
         if self.is_port(pos) {
-            return Some(Setup::Export {
-                item: self.port_item(pos).map(key),
+            let items = self.port_items(pos).iter().map(|&id| key(id)).collect();
+            return Some(Setup::Port {
+                items,
                 fluid: self.port_fluid(pos),
             });
         }
@@ -132,12 +137,15 @@ impl VaultNet {
 
     /// `setup` 能不能贴到 `pos`：种类要一致，记着的物品要还在物品表里。
     pub fn setup_fits(&mut self, pos: BlockPos, setup: &Setup, items: &ItemRegistry) -> bool {
-        let item = match setup {
-            Setup::Export { item, .. } | Setup::Bulk { item, .. } => item.as_ref(),
-            Setup::Signal { watch } => watch.as_ref().map(|w| &w.0),
-        };
+        let mut named: Vec<&String> = Vec::new();
+        match setup {
+            Setup::Port { items, .. } => named.extend(items),
+            Setup::Bulk { item, .. } => named.extend(item),
+            Setup::Signal { watch } => named.extend(watch.as_ref().map(|w| &w.0)),
+        }
         let here = self.setup_at(pos, items);
-        here.is_some_and(|s| s.name() == setup.name()) && item.is_none_or(|i| items.id(i).is_some())
+        here.is_some_and(|s| s.name() == setup.name())
+            && named.into_iter().all(|i| items.id(i).is_some())
     }
 
     /// 把 `setup` 贴到 `pos`。贴不上返回 `false`。
@@ -146,9 +154,9 @@ impl VaultNet {
             return false;
         }
         match setup {
-            Setup::Export { item, fluid } => {
-                let item = item.as_ref().and_then(|i| items.id(i));
-                self.set_export(pos, item, *fluid);
+            Setup::Port { items: list, fluid } => {
+                let list = list.iter().filter_map(|i| items.id(i)).collect();
+                self.set_filter(pos, list, *fluid);
                 true
             }
             Setup::Signal { watch } => {

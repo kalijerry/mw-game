@@ -1,1 +1,5 @@
 play.combat.no_balls = 没有压缩弹丸
+play.vault.port_takes_all = 这个导入口什么都收
+play.vault.port_accepts = 只收（{used}/{max}）：{items}
+play.vault.port_refuses = 不收（{used}/{max}）：{items}
+play.vault.port_list = 导出口指定（{used}/{max}）：{items}

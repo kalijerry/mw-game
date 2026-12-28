@@ -1,5 +1,5 @@
 {
-  "remove": [],
+  "remove": ["shardm_heating_element"],
   "replace": [
     {"id": "shardm_specialty_birch_curl", "station": "former_t1", "inputs": [{"item": "specialty_birch_curl", "count": 4}], "output": {"item": "insulator", "count": 2}, "time_ms": 4000, "energy": 80},
     {"id": "shardm_shell_shell_t1", "station": "assembler", "inputs": [{"item": "iron_plate", "count": 4}, {"item": "gear", "count": 2}, {"item": "circuit", "count": 1}, {"item": "drive_shaft", "count": 1}], "output": {"item": "shell_t1", "count": 4}, "time_ms": 5000, "energy": 100},

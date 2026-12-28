@@ -59,7 +59,7 @@ fn ground(st: &AuthorityState, item: &str) -> u32 {
 }
 
 fn left(st: &mut AuthorityState, pos: [Coord; 3]) -> u8 {
-    st.factory.as_ref().unwrap().vault_port_cards(pos)
+    st.factory.as_ref().unwrap().vault_cards(pos).len() as u8
 }
 
 fn check(st: &mut AuthorityState) {
@@ -79,7 +79,10 @@ fn ports_with_cards_break_by_digging_or_wrench_and_give_the_cards_back() {
     save_checkpoint(store_dir.path(), &mut st);
 
     let slot = 1;
-    let add = VaultOp::Gear(GearOp::PortCardAdd { slot });
+    let add = VaultOp::Gear(GearOp::PortCardAdd {
+        slot,
+        card: mw_vault_host::Carried::plain("vault_card_speed"),
+    });
     for (n, pos) in [(1, IN), (2, IN), (3, IN), (4, OUT)] {
         send_at(&mut st, n, pos, add.clone()).unwrap();
     }
@@ -101,4 +104,28 @@ fn ports_with_cards_break_by_digging_or_wrench_and_give_the_cards_back() {
     back.storage.handoff = log;
     recover(&mut back, 0).unwrap();
     check(&mut back);
+}
+
+#[test]
+fn the_wrench_goes_by_the_sneak_carried_on_the_click_not_the_pose() {
+    let store_dir = tempfile::tempdir().unwrap();
+    let logs = tempfile::tempdir().unwrap();
+    let (mut st, _, _) = build_port_server(store_dir.path(), true, 0, 0);
+    st.grants
+        .grant(hash_ticket(&KEY), ME, 1, ChunkPos::new(0, 0, 0))
+        .unwrap();
+    let stage = st.players.plan_give(ME, "wrench", 1).unwrap();
+    st.players.commit_stage(stage, 0);
+    st.storage.handoff = Some(HandoffLog::open(logs.path()).unwrap());
+    // 这个台架没有任何位姿上报，潜不潜行只能看命令。
+    assert!(act(&mut st, 1, right_click(IN)).is_err(), "没潜行不拆");
+    let sneaking = AuthorityCommand::Use {
+        pos: IN,
+        face: 2,
+        hand: mw_world::HAND_SNEAK,
+        look: LOOK_NONE,
+        expect_chunk_rev: 0,
+    };
+    act(&mut st, 2, sneaking).unwrap();
+    assert_eq!(ground(&st, "vault_port_in"), 1);
 }

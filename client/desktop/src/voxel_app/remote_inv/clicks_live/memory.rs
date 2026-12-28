@@ -21,7 +21,7 @@ fn locked(rig: &mut Rig, core: [i32; 3]) -> String {
 
 fn sends(rig: &mut Rig, port: [i32; 3]) -> String {
     match rig.server_view(port).page {
-        Some(RemotePage::Port { item, .. }) => item,
+        Some(RemotePage::Port { items, .. }) => items.concat(),
         other => panic!("不是接口内容：{other:?}"),
     }
 }

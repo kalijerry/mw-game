@@ -44,6 +44,21 @@ pub(crate) fn first_fluid_within(
     dir: [f32; 3],
     reach: f32,
 ) -> Option<(BlockPos, bool)> {
+    march(game, eye, dir, reach, false)
+}
+
+/// 空桶舀的那一格：视线穿过流动的部分，找第一个源方块。
+pub(crate) fn first_source(game: &VoxelGame, eye: [f64; 3], dir: [f32; 3]) -> Option<BlockPos> {
+    march(game, eye, dir, REACH, true).map(|(pos, _)| pos)
+}
+
+fn march(
+    game: &VoxelGame,
+    eye: [f64; 3],
+    dir: [f32; 3],
+    reach: f32,
+    sources_only: bool,
+) -> Option<(BlockPos, bool)> {
     let reg = game.registry();
     let hulls = game.dry_hulls();
     let mut last = None;
@@ -61,7 +76,9 @@ pub(crate) fn first_fluid_within(
                 return None;
             }
             if let Some(info) = reg.fluid(id) {
-                return Some((p, info.is_source()));
+                if info.is_source() || !sources_only {
+                    return Some((p, info.is_source()));
+                }
             }
             if reg.is_solid(id) {
                 return None;

@@ -95,14 +95,18 @@ pub enum RemotePage {
     },
     /// 导入口或流体导出口。
     Port {
-        /// 是导入口；导入口没有指定项。
+        /// 是导入口。
         import: bool,
         /// 装着的加速卡张数。
         cards: u8,
         /// 正在送的液体登记名；没指定为空。
         fluid: String,
-        /// 指定的物品登记键；没指定为空。
-        item: String,
+        /// 能指定几样。
+        slots: u8,
+        /// 导入口的名单是不是“列出的不收”。
+        invert: bool,
+        /// 指定的物品登记键。
+        items: Vec<String>,
     },
     /// 库存信号口。
     Signal {
@@ -161,8 +165,14 @@ impl VaultNet {
             return Some(RemotePage::Port {
                 import,
                 cards: self.port_cards(pos),
+                slots: self.filter_slots(pos),
+                invert: self.port_inverted(pos),
                 fluid: String::new(),
-                item: String::new(),
+                items: self
+                    .port_items(pos)
+                    .iter()
+                    .map(|&id| items.get(id).key.clone())
+                    .collect(),
             });
         }
         if block.is_some_and(|d| d.name == crate::signal_port::SIGNAL_BLOCK) {

@@ -1,1 +1,2 @@
 ui.site.value.pump_no_power = 没有电，先让路灯亮起来
+desk.vui.infusion_needs = {name}的料不对：主材要{main}，底座要{sides}。先放主材，多出来的撤下

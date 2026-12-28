@@ -90,13 +90,21 @@ impl Wire<'_> {
         if let Some(RemotePage::Port {
             import,
             cards,
+            slots,
+            invert,
             fluid,
-            item,
+            items,
         }) = view.as_ref().and_then(|v| v.page.as_ref())
         {
             let only_cards = *import || self.vui.port_cards_asked();
-            if !only_cards {
+            // 导出口只有一格时沿用单样的说法，名单多于一格时列出来。
+            let listed = *import || *slots > 1;
+            if listed && (!self.vui.port_cards_asked() || !items.is_empty()) {
+                let notice = self.game.port_list_notice(*import, *slots, *invert, items);
+                self.notices.push(notice);
+            } else if !only_cards {
                 let asked = self.vui.port_asked();
+                let item = items.first().map_or("", String::as_str);
                 let notice = self.game.port_notice(pos, fluid, item, asked);
                 self.notices.push(notice);
             }

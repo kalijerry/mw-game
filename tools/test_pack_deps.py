@@ -40,6 +40,8 @@ ALLOWED = {
     "pack_icon_kit": {"pack_palette", "pack_canvas", "pack_icon_tube"},
     "pack_icon_tube": {"pack_palette", "pack_canvas"},
     "pack_cleanroom": set(), "pack_rig_kit": set(), "pack_rocket_parts": {"pack_rig_kit"}, "pack_rig_tiles": {"pack_fine_plates", "pack_palette"},
+    "pack_naval_tiles": {"pack_palette"},
+    "pack_naval_lean": set(),
     "pack_rig_topics": set(), "pack_block_rigs": {"pack_rig_tiles", "pack_rig_topics"},
     "pack_surface": {"pack_palette", "pack_canvas"},
     "pack_tubes": {"pack_palette", "pack_canvas"},
@@ -289,6 +291,7 @@ class BoundaryTests(unittest.TestCase):
         # 机器造型每个主题一个文件，不用登记：只能用造型工具包、几个主题共用的箭体部件和别的主题（互相引用成环时导入就会失败）。
         topics = {name for name in names if name.startswith("pack_rigs_")}
         allowed = {name: {"pack_rig_kit", "pack_rocket_parts"} | topics - {name} for name in topics} | ALLOWED
+        allowed["pack_rigs_naval_ship"] |= {"pack_naval_lean"}  # 整舰拼装时合并、去掉看不见的面
         self.assertEqual(names, set(allowed))
         for name in names:
             text = (tools / (name + ".py")).read_text(encoding="utf-8")

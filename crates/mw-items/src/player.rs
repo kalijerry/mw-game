@@ -93,6 +93,11 @@ impl PlayerInv {
         self.off.get(0)
     }
 
+    /// 主手和副手都空着。
+    pub fn hands_empty(&self) -> bool {
+        self.held().is_none() && self.off_held().is_none()
+    }
+
     /// 主手和副手互换。
     pub fn swap_hands(&mut self) {
         let (main, off) = (self.inv.get(self.selected), self.off.get(0));
