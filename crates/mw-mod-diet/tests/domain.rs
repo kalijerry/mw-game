@@ -101,8 +101,7 @@ fn eat_matches_player_diet_api() {
     .unwrap();
     assert_eq!(d.get(1), Some(&direct));
     assert_eq!(d.rev(1), 2);
-    // 非食物与已饱均拒绝，状态不变。
-    let before = d.get(1).cloned();
+    // 非食物拒绝。
     assert!(run(
         &mut d,
         Op::Eat {
@@ -110,16 +109,17 @@ fn eat_matches_player_diet_api() {
         }
     )
     .is_err());
+    // 饱食度满、饱和度没满时照常能吃，两项都满才拒绝且状态不变。
     run(&mut d, Op::Refill).unwrap();
-    assert!(run(
-        &mut d,
-        Op::Eat {
-            food: ResKey::plain("apple")
-        }
-    )
-    .is_err());
-    assert_ne!(d.get(1), before.as_ref());
-    assert_eq!(d.get(1).unwrap().bar(), PlayerDiet::fresh().bar());
+    let apple = || Op::Eat {
+        food: ResKey::plain("apple"),
+    };
+    let meals = (0..20).take_while(|_| run(&mut d, apple()).is_ok()).count();
+    assert!(meals > 0 && meals < 20, "{meals}");
+    let full = d.get(1).cloned().unwrap();
+    assert_eq!((full.bar(), full.saturation()), (20, 20_000));
+    assert!(run(&mut d, apple()).is_err());
+    assert_eq!(d.get(1), Some(&full));
 }
 
 #[test]

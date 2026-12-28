@@ -23,8 +23,8 @@
         "en": "Auto assembler"
       },
       "desc": {
-        "zh": "装配卡由它直接执行。没有它终端只能存取，下不了单。",
-        "en": "It runs assembly cards. Without it the network only stores."
+        "zh": "装配台贴着线放。装配工艺卡用供料终端放进去，右键装配台本身放不了。材料从盘里取。",
+        "en": "Set the assembler on the line. Cards go in through the feed terminal, not by clicking the assembler. It takes materials from disks."
       },
       "pos": [
         0,
@@ -52,8 +52,8 @@
         "en": "Pattern terminal"
       },
       "desc": {
-        "zh": "选一条配方生成草稿写进空白卡。替代原料会默认填库存最多的那种，确认前看一眼。",
-        "en": "Draft a card from a recipe. Check the substitute it fills in before confirming."
+        "zh": "右键编码终端，切“合成”或“加工”，点左侧物品拿起再点格子放下，右键清格。写一张卡消耗一张空白卡。",
+        "en": "Right-click the encoding terminal, pick assembly or processing, click an item then a cell, right-click to clear. Each write uses one blank card."
       },
       "pos": [
         0,
@@ -120,8 +120,8 @@
         "en": "Feed port"
       },
       "desc": {
-        "zh": "加工卡插在供料口上，它把原料整批推给相邻机器，上一批没吃完不推下一批。",
-        "en": "Processing cards sit in feed ports, which push whole batches into the machine beside them."
+        "zh": "供料口同时贴着线和要干活的机器（熔炉、箱子不算），加工卡用供料终端放进去。机器要有动力。",
+        "en": "The feed port touches both the line and the working machine (not furnaces or chests); insert processing cards with the feed terminal. The machine needs power."
       },
       "pos": [
         1,
@@ -185,8 +185,8 @@
         "en": "First order"
       },
       "desc": {
-        "zh": "在终端下单，先看已有、需加工、缺口三列再确认。",
-        "en": "Order from the terminal; read what is on hand, to be made and missing before confirming."
+        "zh": "在终端下单：没库存的可制作物品左键点，有库存的中键点。没反应先查卡放没放进去、盘里料够不够、机器有没有动力。",
+        "en": "Order at a terminal: left-click a craftable item with no stock, middle-click one in stock. If nothing happens check the cards, the inputs on disks and machine power."
       },
       "pos": [
         3,
@@ -218,8 +218,8 @@
         "en": "Buffers"
       },
       "desc": {
-        "zh": "任务量是所有步骤输入件数之和，超过暂存总量下不了单。",
-        "en": "A job's size is the sum of all step inputs and must fit the buffers."
+        "zh": "暂存块目前没有作用，不放也下得了大单。",
+        "en": "Buffer blocks have no effect yet; large orders work without them."
       },
       "pos": [
         4,
@@ -251,8 +251,8 @@
         "en": "Large buffers"
       },
       "desc": {
-        "zh": "整批订五档机器时换高档暂存块。",
-        "en": "For ordering whole tier five machines in one job."
+        "zh": "高档暂存块同样还没有作用。",
+        "en": "Larger buffers have no effect yet either."
       },
       "pos": [
         5,
@@ -419,8 +419,8 @@
         "en": "Speed cards"
       },
       "desc": {
-        "zh": "导入导出跟不上机器节拍时插。",
-        "en": "For ports that cannot keep up with machines."
+        "zh": "这张卡目前还没有接上作用，插了不会变快。",
+        "en": "This card has no effect yet and speeds nothing up."
       },
       "pos": [
         5,
