@@ -89,18 +89,24 @@ impl VoxelUi {
                         }
                         notices.push(notice);
                     }
-                    // 接口没有窗口：手持加速卡装一张，潜行空手全部取出。
-                    None if game.online_card_port(pos)
-                        && (game.holds_speed_card(held) || game.takes_port_cards(held)) =>
+                    // 接口和接入点：手持功能卡装一张，潜行空手全部取出。
+                    None if game.fits_card(pos, held)
+                        || (game.takes_port_cards(held)
+                            && (game.online_card_port(pos) || game.online_point(pos))) =>
                     {
                         let slot = self.ui.with_survival(|s| s.inv.selected);
                         let add = held.map(|_| slot as u16);
                         self.online_terminal.port_cards(pos, add);
+                        // 接入点右键本来是开终端，装卸卡时不开。
+                        if game.online_card_port(pos) {
+                            self.online_terminal.show_cards(pos);
+                        }
                     }
-                    // 导入口别的右键只看装了几张卡。
-                    None if game.online_import_port(pos) => {
-                        self.online_terminal.show_cards(pos);
-                    }
+                    // 导入口空手只看现状，拿着东西改名单。
+                    None if game.online_import_port(pos) => match game.online_port_item(held) {
+                        Some(item) => self.online_terminal.use_port(pos, Some(item)),
+                        None => self.online_terminal.show_cards(pos),
+                    },
                     // 导出口没有窗口：空手右键换液体，随后问一次换成了什么。
                     None if game.online_export_port(pos) => {
                         let item = game.online_port_item(held);

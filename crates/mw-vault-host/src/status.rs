@@ -31,6 +31,11 @@ fn title(items: &ItemRegistry, key: &str) -> String {
     found.unwrap_or_else(|| short.to_owned())
 }
 
+fn names(list: &[mw_items::ItemId], items: &ItemRegistry) -> String {
+    let each = list.iter().map(|&id| title(items, &items.get(id).key));
+    each.collect::<Vec<_>>().join("、")
+}
+
 /// 六个方向里挨着的方块名（不含 `base:`）。
 fn around<'a>(
     world: &'a dyn BlockAccess,
@@ -110,14 +115,21 @@ impl VaultNet {
                     Some(n) => format!("把{}里的东西收进库网", title(items, n)),
                     None => "旁边没有箱子或熔炉；成批机器挨着时收它的出料".into(),
                 });
-            }
-            "vault_port_out" => lines.push(match self.port_item(pos) {
-                Some(id) => {
-                    let name = &items.get(id).key;
-                    format!("往旁边的箱子或机器里送：{}", title(items, name))
+                let list = self.port_items(pos);
+                if !list.is_empty() {
+                    let rule = if self.port_inverted(pos) {
+                        "不收"
+                    } else {
+                        "只收"
+                    };
+                    lines.push(format!("{rule}：{}", names(list, items)));
                 }
-                None => "还没指定物品：拿着要送的东西右键它".into(),
+            }
+            "vault_port_out" => lines.push(match self.port_items(pos) {
+                [] => "还没指定物品：拿着要送的东西右键它".into(),
+                list => format!("往旁边的箱子或机器里送：{}", names(list, items)),
             }),
+            "vault_wireless_point" => lines.push(format!("覆盖半径 {} 格", self.point_radius(pos))),
             "vault_port_ext" => {
                 let chests = around(world, blocks, pos).filter(|n| n.starts_with("chest"));
                 lines.push(match chests.count() {

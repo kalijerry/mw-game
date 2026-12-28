@@ -1,7 +1,7 @@
 //! 从 `gear` 拆出：`gear_bag`、`gear_apply`。
 
 use super::*;
-use crate::{Setup, MEMORY_ITEM, PORT_CARD_SLOTS, SPEED_CARD};
+use crate::{Setup, UpgradeCard, MEMORY_ITEM};
 
 impl VaultNet {
     /// 核对操作并给出背包的变化；做不成时为 `None`，不改任何状态。
@@ -80,25 +80,31 @@ impl VaultNet {
             }
             GearOp::BulkVoid | GearOp::PortFluid => {}
             GearOp::PortItem { item } => {
-                items.id(item)?;
+                let id = items.id(item)?;
+                // 信号口只看一样，不受指定格限制。
+                let slots = usize::from(self.filter_slots(pos));
+                let list = self.port_items(pos);
+                if !self.is_signal(pos) && slots > 1 && list.len() >= slots && !list.contains(&id) {
+                    return None;
+                }
             }
-            GearOp::PortCardAdd { slot } => {
-                if !self.is_card_port(pos, env.world, env.ports)
-                    || self.port_cards(pos) >= PORT_CARD_SLOTS
+            GearOp::PortCardAdd { slot, card } => {
+                let kind = UpgradeCard::of(&card.item)?;
+                if !self.takes_card(pos, kind, env.world, env.ports, env.point)
+                    || self.card_count(pos, kind) >= kind.max()
                 {
                     return None;
                 }
-                out.take = Some((*slot, Carried::plain(SPEED_CARD)));
+                out.take = Some((*slot, card.clone()));
             }
             GearOp::PortCardsTake => {
-                let n = self.port_cards(pos);
-                if n == 0 {
+                out.give = self.cards_at(pos).into_iter().map(Carried::plain).collect();
+                if out.give.is_empty() {
                     return None;
                 }
-                out.give = vec![Carried::plain(SPEED_CARD); usize::from(n)];
             }
             GearOp::MemoryCopy { slot, card } => {
-                if card.item != MEMORY_ITEM || env.world.block(pos) == env.ports[0] {
+                if card.item != MEMORY_ITEM {
                     return None;
                 }
                 let next = self.setup_at(pos, items)?.on(card);
@@ -109,7 +115,7 @@ impl VaultNet {
             }
             GearOp::MemoryPaste { card, .. } => {
                 let setup = Setup::of(card)?;
-                if env.world.block(pos) == env.ports[0] || !self.setup_fits(pos, &setup, items) {
+                if !self.setup_fits(pos, &setup, items) {
                     return None;
                 }
             }
@@ -174,8 +180,10 @@ impl VaultNet {
                 self.cabinet_click(pos, usize::from(*socket), part, items)
             }
             GearOp::PortFluid => self.next_port_fluid(pos).is_some(),
-            GearOp::PortCardAdd { .. } => self.add_port_card(pos),
-            GearOp::PortCardsTake => self.clear_port_cards(pos),
+            GearOp::PortCardAdd { card, .. } => {
+                UpgradeCard::of(&card.item).is_some_and(|k| self.add_card(pos, k))
+            }
+            GearOp::PortCardsTake => self.clear_cards(pos),
             GearOp::MemoryCopy { .. } => true,
             GearOp::MemoryPaste { card, .. } => {
                 Setup::of(card).is_some_and(|s| self.apply_setup(pos, &s, items))
@@ -183,6 +191,7 @@ impl VaultNet {
             GearOp::PortItem { item } => items.id(item).is_some_and(|id| {
                 let name = match self.is_signal(pos) {
                     true => crate::signal_port::SIGNAL_BLOCK,
+                    // 导入口和导出口改名单的做法一样。
                     false => crate::ports::EXPORT,
                 };
                 self.use_port(pos, name, Some(id)) != crate::PortUse::Nothing

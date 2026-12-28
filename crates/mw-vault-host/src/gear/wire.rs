@@ -140,8 +140,9 @@ impl GearOp {
             Self::DiskPartition { bay } => {
                 w.u32(11).u32(u32::from(*bay));
             }
-            Self::PortCardAdd { slot } => {
+            Self::PortCardAdd { slot, card } => {
                 w.u32(12).u32(u32::from(*slot));
+                put_carried(w, card);
             }
             Self::PortCardsTake => {
                 w.u32(13);
@@ -216,7 +217,10 @@ impl GearOp {
             9 => Self::BulkVoid,
             10 => Self::DiskPriority { bay: get_card(r)? },
             11 => Self::DiskPartition { bay: get_card(r)? },
-            12 => Self::PortCardAdd { slot: get_slot(r)? },
+            12 => Self::PortCardAdd {
+                slot: get_slot(r)?,
+                card: get_carried(r)?,
+            },
             13 => Self::PortCardsTake,
             14 => Self::MemoryCopy {
                 slot: get_slot(r)?,

@@ -18,9 +18,13 @@ use mw_vault::media::Medium;
 use mw_vault_site::Role;
 use mw_world::{BlockPos, WorldEvent};
 use std::collections::BTreeMap;
+mod cards;
+mod filter;
 mod import;
-mod speed;
-pub use speed::{port_batch, PORT_CARD_SLOTS, SPEED_CARD};
+pub(crate) use cards::Cards;
+pub use cards::{
+    port_batch, UpgradeCard, MAX_POINT_RADIUS, PORT_CARD_SLOTS, RANGE_STEP, SPEED_CARD,
+};
 
 /// 两次搬运之间的游戏毫秒数。
 pub const PORT_PERIOD_MS: u64 = 500;
@@ -30,7 +34,7 @@ pub const PORT_BATCH: u32 = 4;
 const MAX_CATCH_UP: u64 = 20;
 /// 在这个时长内推进，即使起点落在两拍之间，也不会因补算上限漏拍。
 pub const PORT_CATCH_UP_MS: u64 = MAX_CATCH_UP * PORT_PERIOD_MS;
-const VERSION: u8 = 4;
+const VERSION: u8 = 5;
 pub(crate) const IMPORT: &str = "base:vault_port_in";
 pub(crate) const EXPORT: &str = "base:vault_port_out";
 
@@ -39,11 +43,13 @@ pub(crate) const EXPORT: &str = "base:vault_port_out";
 pub enum PortUse {
     /// 这一格不是导入口也不是导出口。
     Nothing,
-    /// 导入口没有设置。
+    /// 空手查看导入口。
     Import,
-    /// 导出口指定了这种物品。
+    /// 指定格都占着，加不进去。
+    Full,
+    /// 接口指定了这种物品。
     Set(ItemId),
-    /// 导出口取消了指定。
+    /// 接口取消了这种物品。
     Cleared,
     /// 空手查看导出口当前指定的物品。
     Shows(Option<ItemId>),
@@ -53,12 +59,12 @@ pub enum PortUse {
 
 #[derive(Default)]
 pub(crate) struct Ports {
-    /// 导出口指定的物品。
-    filters: BTreeMap<BlockPos, ItemId>,
+    /// 接口指定的物品，空名单不记。
+    filters: BTreeMap<BlockPos, Vec<ItemId>>,
     /// 导出口指定的液体编号。
     pub(crate) fluids: BTreeMap<BlockPos, u32>,
-    /// 接口里装着的加速卡张数，零张不记。
-    pub(crate) cards: BTreeMap<BlockPos, u8>,
+    /// 接口和接入点里装着的功能卡，一张没有的不记。
+    pub(crate) cards: BTreeMap<BlockPos, Cards>,
     carry_ms: u64,
     /// 网络里的接口位置，按拓扑版本缓存。
     at: (u64, Vec<BlockPos>),
@@ -88,8 +94,11 @@ impl Ports {
         let mut w = Writer::new();
         w.u8(VERSION);
         w.u32(self.filters.len() as u32);
-        for (pos, &item) in &self.filters {
-            w.pos(*pos).str(&items.get(item).key);
+        for (pos, list) in &self.filters {
+            w.pos(*pos).u32(list.len() as u32);
+            for &item in list {
+                w.str(&items.get(item).key);
+            }
         }
         w.u32(self.fluids.len() as u32);
         for (pos, &fluid) in &self.fluids {
@@ -109,10 +118,16 @@ impl Ports {
         let mut out = Self::default();
         for _ in 0..r.u32()? {
             let pos = r.pos()?;
-            let key = std::str::from_utf8(r.bytes()?).map_err(|e| e.to_string())?;
-            // 物品表里已经没有的指定直接丢掉。
-            if let Some(item) = items.id(key) {
-                out.filters.insert(pos, item);
+            // 版本 5 之前一个口只有一样。
+            let n = if version >= 5 { r.u32()? } else { 1 };
+            let mut list = Vec::new();
+            for _ in 0..n {
+                let key = std::str::from_utf8(r.bytes()?).map_err(|e| e.to_string())?;
+                // 物品表里已经没有的指定直接丢掉。
+                list.extend(items.id(key));
+            }
+            if !list.is_empty() {
+                out.filters.insert(pos, list);
             }
         }
         for _ in 0..r.u32()? {
@@ -127,50 +142,13 @@ impl Ports {
             }
         }
         if version >= 4 {
-            out.load_cards(&mut r)?;
+            out.load_cards(&mut r, version)?;
         }
         Ok(out)
     }
 }
 
 impl VaultNet {
-    /// `pos` 处的导出口现在指定的物品。
-    pub fn port_item(&self, pos: BlockPos) -> Option<ItemId> {
-        self.ports.filters.get(&pos).copied()
-    }
-
-    /// 把导出口的指定整个换掉。
-    pub(crate) fn set_export(&mut self, pos: BlockPos, item: Option<ItemId>, fluid: Option<u32>) {
-        match item {
-            Some(item) => self.ports.filters.insert(pos, item),
-            None => self.ports.filters.remove(&pos),
-        };
-        match fluid {
-            Some(fluid) => self.ports.fluids.insert(pos, fluid),
-            None => self.ports.fluids.remove(&pos),
-        };
-    }
-
-    /// 右键 `pos`。`name` 是该格方块名，`held` 是手上的物品种类。
-    pub fn use_port(&mut self, pos: BlockPos, name: &str, held: Option<ItemId>) -> PortUse {
-        match name {
-            IMPORT => PortUse::Import,
-            crate::signal_port::SIGNAL_BLOCK => self.use_signal(pos, held),
-            EXPORT => match held {
-                None => PortUse::Shows(self.ports.filters.get(&pos).copied()),
-                Some(item) if self.ports.filters.get(&pos) == Some(&item) => {
-                    self.ports.filters.remove(&pos);
-                    PortUse::Cleared
-                }
-                Some(item) => {
-                    self.ports.filters.insert(pos, item);
-                    PortUse::Set(item)
-                }
-            },
-            _ => PortUse::Nothing,
-        }
-    }
-
     /// 记下的摆放里 `pos` 是不是库网接口。联机命令用它认导出口。
     pub(crate) fn is_port(&mut self, pos: BlockPos) -> bool {
         self.port_positions().contains(&pos)

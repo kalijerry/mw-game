@@ -165,7 +165,13 @@ fn run(
         )?;
     }
     if let VaultOp::Gear(gear) = action {
-        if let Some(line) = memory_line(gear) {
+        let point = st.factory.as_ref().filter(|f| f.vault_is_point(*pos));
+        let range = matches!(gear, GearOp::PortCardAdd { .. } | GearOp::PortCardsTake);
+        let line = match point.filter(|_| range) {
+            Some(f) => Some(format!("接入点覆盖半径 {} 格", f.vault_point_radius(*pos))),
+            None => memory_line(gear),
+        };
+        if let Some(line) = line {
             st.online.chat.tell(player, line)?;
         }
     }

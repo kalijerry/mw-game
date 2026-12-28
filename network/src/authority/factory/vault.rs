@@ -38,6 +38,7 @@ pub(super) struct ServerVault {
     providers: [Option<BlockId>; 2],
     /// 导入口与导出口的方块编号。
     ports: [Option<BlockId>; 2],
+    point: Option<BlockId>,
     /// 查询供料终端时认方块名用。
     blocks: blocks::Defs,
     /// 写操作计数，随存档写出；崩溃重放按它判断日志记录是否已含。
@@ -98,6 +99,7 @@ impl FactoryHost {
                 recipes: Arc::clone(&tables.recipes),
                 providers,
                 ports: ["base:vault_port_in", "base:vault_port_out"].map(|n| registry.lookup(n)),
+                point: registry.lookup(mw_vault_host::POINT_BLOCK),
                 blocks: blocks::Defs::copy(registry),
                 rev,
             });
@@ -119,10 +121,7 @@ impl FactoryHost {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let v = self.vault.as_mut()?;
         let mut page = v.net.remote_page(at, &v.items, &self.mirror, &v.blocks);
-        if let Some(RemotePage::Port { fluid, item, .. }) = page.as_mut() {
-            if let Some(id) = v.net.port_item(at) {
-                *item = v.items.get(id).key.clone();
-            }
+        if let Some(RemotePage::Port { fluid, .. }) = page.as_mut() {
             let key = v.net.port_fluid(at);
             let key = key.and_then(|k| self.state.industry.fluid_key(k));
             *fluid = key.unwrap_or_default().to_owned();
@@ -168,10 +167,11 @@ impl FactoryHost {
         v.is_some_and(|v| v.net.holds_stuck_items(at))
     }
 
-    /// `pos` 处接口里的加速卡张数。
-    pub(in crate::authority) fn vault_port_cards(&self, pos: [Coord; 3]) -> u8 {
+    /// `pos` 处接口或接入点里装着的功能卡，按物品键逐张列出。
+    pub(in crate::authority) fn vault_cards(&self, pos: [Coord; 3]) -> Vec<&'static str> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
-        self.vault.as_ref().map_or(0, |v| v.net.port_cards(at))
+        let v = self.vault.as_ref();
+        v.map_or_else(Vec::new, |v| v.net.cards_at(at))
     }
 
     /// `pos` 处是在线的库网终端。
@@ -221,6 +221,7 @@ impl FactoryHost {
             assembler: v.providers[0],
             feed_port: v.providers[1],
             ports: v.ports,
+            point: v.point,
         };
         v.net
             .gear_bag(BlockPos::new(pos[0], pos[1], pos[2]), op, &env)

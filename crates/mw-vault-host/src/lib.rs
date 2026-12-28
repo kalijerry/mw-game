@@ -77,7 +77,8 @@ pub use pocket::{
 };
 pub use portable::{portable_contents, portable_remove, portable_store, PORTABLE_ITEM};
 pub use ports::{
-    port_batch, PortUse, PORT_BATCH, PORT_CARD_SLOTS, PORT_CATCH_UP_MS, PORT_PERIOD_MS, SPEED_CARD,
+    port_batch, PortUse, UpgradeCard, MAX_POINT_RADIUS, PORT_BATCH, PORT_CARD_SLOTS,
+    PORT_CATCH_UP_MS, PORT_PERIOD_MS, RANGE_STEP, SPEED_CARD,
 };
 pub use providers::{CardView, ProviderView};
 pub use region::{

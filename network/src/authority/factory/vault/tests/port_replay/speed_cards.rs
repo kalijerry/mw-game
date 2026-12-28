@@ -28,7 +28,11 @@ fn speed_cards_double_the_port_rate_and_survive_replay_and_reopen() {
     before.players.commit_stage(stage, 0);
     save_checkpoint(store_dir.path(), &mut before);
 
-    let add = VaultOp::Gear(GearOp::PortCardAdd { slot: 0 });
+    // 卡的内容平时由服务端按背包格填，这里直接给。
+    let add = VaultOp::Gear(GearOp::PortCardAdd {
+        slot: 0,
+        card: mw_vault_host::Carried::plain(CARD),
+    });
     let take = VaultOp::Gear(GearOp::PortCardsTake);
     for op in [&add, &take] {
         assert_eq!(VaultOp::decode(&op.encode()).unwrap(), *op);

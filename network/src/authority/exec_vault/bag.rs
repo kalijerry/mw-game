@@ -92,6 +92,7 @@ pub(super) fn fill_carried(
     let (slot, to) = match &mut out {
         VaultOp::Gear(GearOp::RackInsert { slot, disk, .. }) => (*slot, disk),
         VaultOp::Gear(GearOp::CardInsert { slot, stack, .. }) => (*slot, stack),
+        VaultOp::Gear(GearOp::PortCardAdd { slot, card }) => (*slot, card),
         VaultOp::Gear(GearOp::MemoryCopy { slot, card }) => (*slot, card),
         VaultOp::Gear(GearOp::MemoryPaste { slot, card }) => (*slot, card),
         VaultOp::Gear(GearOp::CabinetClick { slot, part, .. }) => {
