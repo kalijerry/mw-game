@@ -1,7 +1,7 @@
 //! 材质图在显存里的纹理数组，分页和层号与颜色数组相同，只有最高档建。
 use super::clear::media;
 use super::geometry_group::Traced;
-use super::layers::{pages, PAGE, PAGES};
+use super::layers::{pages, ATLAS, PAGE, PAGES};
 use super::pack::ShaderPack;
 use super::surface::{mips, Surface, SurfaceMips};
 use super::textures::{array_view, page, TileArray, TileSet};
@@ -35,6 +35,10 @@ impl IceLayers {
     /// 认不出的层保留完整绘制。
     pub fn contains(&self, layer: u16) -> bool {
         let layer = usize::from(layer);
+        // 图集里的块没有材质。
+        if (ATLAS..usize::from(u16::MAX)).contains(&layer) {
+            return false;
+        }
         self.0
             .get(layer / PAGE)
             .and_then(|page| page.get(layer % PAGE))
@@ -141,9 +145,10 @@ fn array_entry(binding: u32) -> BindGroupLayoutEntry {
     }
 }
 
-/// 只有颜色时的绑定布局：两页颜色和采样器。
+/// 只有颜色时的绑定布局：两页颜色、图集和采样器。
 pub(super) fn tile_entries() -> Vec<BindGroupLayoutEntry> {
     let mut entries = COLOR.map(array_entry).to_vec();
+    entries.push(array_entry(super::atlas::BINDING));
     entries.push(BindGroupLayoutEntry {
         binding: 1,
         visibility: ShaderStages::FRAGMENT,
@@ -181,6 +186,10 @@ impl TileArray {
     /// 对应 [`tile_entries`]。
     pub(super) fn entries(&self) -> Vec<BindGroupEntry<'_>> {
         let mut entries = bound(COLOR, &self.views).to_vec();
+        entries.push(BindGroupEntry {
+            binding: super::atlas::BINDING,
+            resource: BindingResource::TextureView(&self.atlas.view),
+        });
         entries.push(BindGroupEntry {
             binding: 1,
             resource: BindingResource::Sampler(&self.sampler),

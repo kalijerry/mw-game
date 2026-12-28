@@ -41,7 +41,12 @@ pub(super) fn run(cfg: &BenchCfg, prep: &PreparedWorld, shot: &Path) -> Result<R
         &prep.world.game.tile_names(),
     );
     let tiles_count = set.layers.len();
-    renderer.set_tiles(&TileSet::new(set.size, set.layers))?;
+    // 这个后端没有图集，手画机器的整张贴图按缺失贴图传。
+    let plain = (set.size * set.size * 4) as usize;
+    let missing = set.layers.first().cloned().unwrap_or_default();
+    let layers = set.layers.into_iter();
+    let layers = layers.map(|l| if l.len() == plain { l } else { missing.clone() });
+    renderer.set_tiles(&TileSet::new(set.size, layers.collect()))?;
     let tiles_upload_ms = t_tiles.elapsed().as_secs_f64() * 1000.0;
 
     let t_chunks = Instant::now();

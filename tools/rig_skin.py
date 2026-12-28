@@ -1,7 +1,8 @@
 """手画的展开贴图 → 机器造型里带坐标的面片。
 
 名字不是 `rig_` 开头的贴图算展开图：按工程文件里每个面的 UV 取样，切成不超过 16 格见方的小块，
-拼进这台造型自己的几张材质层（`rig_art_<造型名>_<序号>`），游戏不用认识整张大图。
+拼进这台造型自己的几张整块贴图（`rig_art_<造型名>_<序号>`，4×4 张材质层大小），游戏不用认识整张大图。
+整块贴图进客户端的图集，不占方块贴图层。
 排版只看几何和 UV，只用标准库；真正取像素（[`paint`]）才要 Pillow。坐标单位 1/16 格。"""
 import base64
 import io
@@ -11,6 +12,7 @@ import sys
 from gen_bodies_extent import swung
 
 PAGE = 16  # 一层的边长（按 16 像素材质计，也是一小块最多几格）
+BLOCK = 64  # 一张整块贴图的边长，同上；客户端按 4 层宽取样，见 client/graphics 的 atlas.wgsl
 # 方块每个面从外面看的左上、右上、左下、右下角：每项是 (x, y, z) 取大端（1）还是小端（0）。
 CORNERS = {
     "east": ((1, 1, 1), (1, 1, 0), (1, 0, 1), (1, 0, 0)),
@@ -195,13 +197,13 @@ def even(n):
 
 
 def pack(keys):
-    """小块拼进层里，位置和占地都对齐到偶数：缩小一级时不和邻居串色。返回 {键: (层, x, y)} 和层数。"""
+    """小块拼进整块贴图，位置和占地都对齐到偶数：缩小一级时不和邻居串色。返回 {键: (第几块, x, y)} 和块数。"""
     places, shelves, heights = {}, [], []  # 架子：[层, 顶, 高, 已用宽]；heights 是每层已经占掉的高
     for key in sorted(keys, key=lambda k: (-k[2], -k[1], k)):
         rw, rh = even(key[1]), even(key[2])
-        shelf = next((s for s in shelves if s[2] >= rh and s[3] + rw <= PAGE), None)
+        shelf = next((s for s in shelves if s[2] >= rh and s[3] + rw <= BLOCK), None)
         if not shelf:
-            page = next((p for p, used in enumerate(heights) if used + rh <= PAGE), len(heights))
+            page = next((p for p, used in enumerate(heights) if used + rh <= BLOCK), len(heights))
             if page == len(heights):
                 heights.append(0)
             shelf = [page, heights[page], rh, 0]
@@ -235,7 +237,7 @@ def layout(name, rig):
 
 
 def paint(name, places, pages, images, size=16):
-    """画出这台造型的材质层：`images` 是 {贴图序号: data: 地址}，`size` 是层边长。"""
+    """画出这台造型的整块贴图：`images` 是 {贴图序号: data: 地址}，`size` 是一层材质的边长。"""
     from PIL import Image
 
     sheets, k = {}, size // PAGE
@@ -244,7 +246,7 @@ def paint(name, places, pages, images, size=16):
         if not source.startswith("data:image/png;base64,"):
             raise ValueError("展开贴图要存在工程文件里（在软件里右键贴图，选择内嵌后另存）")
         sheets[index] = Image.open(io.BytesIO(base64.b64decode(source.split(",", 1)[1]))).convert("RGBA")
-    out = [Image.new("RGBA", (size, size), (0, 0, 0, 255)) for _ in range(pages)]
+    out = [Image.new("RGBA", (BLOCK * k, BLOCK * k), (0, 0, 0, 255)) for _ in range(pages)]
     for key, (page, x, y) in places.items():
         sheet, w, h, at00, atw, ath, (u0, v0, u1, v1) = key
         image = sheets[sheet]

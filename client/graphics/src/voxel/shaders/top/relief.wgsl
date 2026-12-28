@@ -7,22 +7,27 @@
 @group(1) @binding(6) var details_more: texture_2d_array<f32>;
 
 fn tile_grad(uv: vec2<f32>, tile: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+    if tile >= ATLAS { return textureSampleGrad(atlas, tile_sampler, atlas_uv(uv, tile), atlas_layer(tile), x * ATLAS_STEP, y * ATLAS_STEP); }
     if tile >= PAGE { return textureSampleGrad(tiles_more, tile_sampler, uv, tile - PAGE, x, y); }
     return textureSampleGrad(tiles, tile_sampler, uv, tile, x, y);
 }
-fn surface_grad(uv: vec2<f32>, tile: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+fn surface_grad(uv: vec2<f32>, at: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+    let tile = mapless(at);
     if tile >= PAGE { return textureSampleGrad(surfaces_more, tile_sampler, uv, tile - PAGE, x, y); }
     return textureSampleGrad(surfaces, tile_sampler, uv, tile, x, y);
 }
-fn detail_grad(uv: vec2<f32>, tile: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+fn detail_grad(uv: vec2<f32>, at: u32, x: vec2<f32>, y: vec2<f32>) -> vec4<f32> {
+    let tile = mapless(at);
     if tile >= PAGE { return textureSampleGrad(details_more, tile_sampler, uv, tile - PAGE, x, y); }
     return textureSampleGrad(details, tile_sampler, uv, tile, x, y);
 }
-fn surface_load(p: vec2<i32>, tile: u32, level: i32) -> vec4<f32> {
+fn surface_load(p: vec2<i32>, at: u32, level: i32) -> vec4<f32> {
+    let tile = mapless(at);
     if tile >= PAGE { return textureLoad(surfaces_more, p, tile - PAGE, level); }
     return textureLoad(surfaces, p, tile, level);
 }
-fn detail_load(p: vec2<i32>, tile: u32, level: i32) -> vec4<f32> {
+fn detail_load(p: vec2<i32>, at: u32, level: i32) -> vec4<f32> {
+    let tile = mapless(at);
     if tile >= PAGE { return textureLoad(details_more, p, tile - PAGE, level); }
     return textureLoad(details, p, tile, level);
 }

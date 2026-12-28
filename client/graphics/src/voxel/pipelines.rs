@@ -32,7 +32,7 @@ pub(super) fn build(
     device: &Device,
     queue: &Queue,
     output: Output,
-    (tiles, per_page): (&TileSet, usize),
+    (tiles, blocks, per_page): (&TileSet, &[Vec<u8>], usize),
     pack: &ShaderPack,
 ) -> Result<Built, String> {
     crate::guarded(device, || {
@@ -90,7 +90,7 @@ pub(super) fn build(
         let dynamic_origin_group = origin_group(&dynamic_origin);
         let array = {
             mw_trace::zone!("load.color-upload");
-            TileArray::new(device, queue, tiles, per_page)
+            TileArray::new(device, queue, tiles, per_page, blocks)
         };
         let heavens = Heavens::new(device);
         let mut first = vec![

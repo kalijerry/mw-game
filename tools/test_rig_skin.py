@@ -31,7 +31,15 @@ class RigSkinTest(unittest.TestCase):
     def test_long_faces_are_cut_into_layer_sized_pieces(self):
         solid, _, _ = laid(model(box=(0, 0, 0, 40, 8, 8)))
         self.assertEqual(len(solid["skin"]), 4 * 3 + 2)
-        self.assertTrue(all(0 <= n <= 32 for f in solid["skin"] for v in f["v"] for n in v[3:]))
+        self.assertTrue(all(0 <= n <= 128 for f in solid["skin"] for v in f["v"] for n in v[3:]))
+
+    def test_many_pieces_share_one_whole_block(self):
+        data = model(box=(0, 0, 0, 48, 48, 48))
+        for face in data["elements"][0]["faces"].values():
+            face["uv"] = [0, 0, 16, 16]
+        solid, places, pages = laid(data)
+        self.assertEqual(pages, 1)  # 六个面各 48 见方，54 块小层大小的图，只有不同的才占地方
+        self.assertLessEqual(len(places), 16)
 
     def test_a_clear_name_keeps_the_ready_made_materials(self):
         data = model()
@@ -53,6 +61,7 @@ class RigSkinTest(unittest.TestCase):
             north = next(f["v"] for f in solid["skin"] if all(v[2] == 0 for v in f["v"]))
             x, y, _, u, v = next(p for p in north if (p[0], p[1]) == (east, 8))
             inside = (u // 2 - (u > min(q[3] for q in north)), v // 2 - (v > min(q[4] for q in north)))
+            self.assertEqual(tiles["rig_art_t_0"].size, (64, 64))
             self.assertEqual(tiles["rig_art_t_0"].getpixel(inside), (255, 0, 0, 255), f"{rotation} {north}")
 
 

@@ -38,10 +38,10 @@ impl VoxelRenderer {
                 layers.dropped
             );
         }
-        let tiles = &layers.set;
+        let (tiles, blocks) = (&layers.set, layers.atlas.as_slice());
         let indices = quads::index_buffer(device);
         let mut fallback = None;
-        let built = match pipelines::build(device, queue, output, (tiles, per_page), pack) {
+        let built = match pipelines::build(device, queue, output, (tiles, blocks, per_page), pack) {
             Err(e)
                 if pack.tier != pack::Tier::Baseline
                     || pack.origin != ShaderPack::builtin().origin =>
@@ -52,7 +52,7 @@ impl VoxelRenderer {
                 ));
                 let builtin = ShaderPack::builtin();
                 (
-                    pipelines::build(device, queue, output, (tiles, per_page), &builtin)?,
+                    pipelines::build(device, queue, output, (tiles, blocks, per_page), &builtin)?,
                     builtin,
                 )
             }

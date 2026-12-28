@@ -50,6 +50,8 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
     let sampler = BindingType::Sampler(SamplerBindingType::Filtering);
     entries.push(traced(4 + PAGES as u32, sampler));
     entries.push(super::movers::entry());
+    // 图集排在会动的模型后面。
+    entries.push(traced(super::movers::BINDING + 1 - TRACED_BINDING, color));
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("geometry layers"),
         entries: &entries,
@@ -79,6 +81,7 @@ pub(super) struct Traced {
     pages: [TextureView; PAGES],
     sampler: Sampler,
     movers: Buffer,
+    atlas: TextureView,
 }
 
 impl Traced {
@@ -89,6 +92,7 @@ impl Traced {
             pages: tiles.views.clone(),
             sampler: tiles.sampler.clone(),
             movers: movers.clone(),
+            atlas: tiles.atlas.view.clone(),
         }
     }
 
@@ -104,6 +108,7 @@ impl Traced {
         Self {
             buffers: [(); 4].map(|()| empty.clone()),
             pages: [(); PAGES].map(|()| blank.clone()),
+            atlas: blank.clone(),
             sampler: device.create_sampler(&SamplerDescriptor::default()),
             movers: empty,
         }
@@ -130,6 +135,7 @@ pub(super) fn group(
         resources.extend(t.pages.iter().map(BindingResource::TextureView));
         resources.push(BindingResource::Sampler(&t.sampler));
         resources.push(t.movers.as_entire_binding());
+        resources.push(BindingResource::TextureView(&t.atlas));
     }
     let entries: Vec<_> = (0..)
         .zip(resources)

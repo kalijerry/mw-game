@@ -59,7 +59,7 @@ def main(args):
                 except ValueError as error:
                     sys.exit(f"{path.name}：{error}")
             solids = sum(len(g["solids"]) for g in rig["groups"])
-            print(f"{path.name}：可以进游戏，占 {rig['size']} 格，{len(rig['groups'])} 组 {solids} 个部件" + (f"，展开图占 {pages} 层材质" if pages else ""))
+            print(f"{path.name}：可以进游戏，占 {rig['size']} 格，{len(rig['groups'])} 组 {solids} 个部件" + (f"，展开图拼成 {pages} 张整块贴图" if pages else ""))
     else:
         sys.exit(__doc__)
 
