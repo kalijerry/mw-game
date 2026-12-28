@@ -39,11 +39,18 @@ pub(crate) fn rooms_in(dense: &Dense) -> Vec<Room> {
     let mut lip: Vec<u32> = (0..dense.len()).map(wall).collect();
     let strides = dense.strides();
     // 外圈都连通，从最低的一角开始即可。
-    let mut heap = BinaryHeap::new();
+    // 水位只升不降，按高度分桶和整个排一个堆的次序一样，堆小得多。
+    let floor = dense.at(0)[1];
+    let mut heaps: Vec<BinaryHeap<Reverse<usize>>> = vec![BinaryHeap::new(); dense.height()];
     lip[0] = 0;
-    heap.push(Reverse((dense.at(0)[1], 0usize)));
-    while let Some(Reverse((level, i))) = heap.pop() {
-        let c = dense.at(i);
+    heaps[0].push(Reverse(0usize));
+    let mut low = 0;
+    while low < heaps.len() {
+        let Some(Reverse(i)) = heaps[low].pop() else {
+            low += 1;
+            continue;
+        };
+        let (c, level) = (dense.at(i), floor + low as i32);
         for (d, stride) in DIRS.iter().zip(strides) {
             let n = step(c, *d);
             if !dense.inside(n) {
@@ -54,7 +61,7 @@ pub(crate) fn rooms_in(dense: &Dense) -> Vec<Room> {
                 continue;
             }
             lip[j] = if n[1] >= level { j as u32 } else { lip[i] };
-            heap.push(Reverse((level.max(n[1]), j)));
+            heaps[(level.max(n[1]) - floor) as usize].push(Reverse(j));
         }
     }
     collect(dense, &lip)

@@ -22,6 +22,8 @@ pub(crate) enum Button {
     Right,
     /// 从光标放下指定件数（拖放分配用）。
     Place(u32),
+    /// 双击凑堆：把这一格里同种的东西收到光标上，收到满叠为止。
+    Collect,
 }
 
 const NOOP: Reject = Reject::Invalid("点选没有变化");
@@ -128,6 +130,15 @@ pub(crate) fn click(
             )
         }
         (Button::Place(_), None, _) => Err(Reject::Missing),
+        (Button::Collect, Some((ck, cn)), Some((sk, sn))) if ck == sk => {
+            let moved = cap(ck)?.saturating_sub(*cn).min(*sn);
+            done(
+                slot.clone(),
+                cur.clone(),
+                some(sk, sn - moved),
+                some(ck, cn + moved),
+            )
+        }
         _ => Err(NOOP),
     }
 }

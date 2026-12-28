@@ -45,6 +45,31 @@ impl Dense {
         Some(d)
     }
 
+    /// 和 `old` 相比内容变了的格子，两边包围盒可以不同。
+    pub fn changed(&self, old: &Dense) -> Vec<Cell3> {
+        if self.lo == old.lo && self.size == old.size {
+            let pairs = self.cells.iter().zip(&old.cells).enumerate();
+            return pairs
+                .filter(|(_, (a, b))| a != b)
+                .map(|(i, _)| self.at(i))
+                .collect();
+        }
+        let kind = |d: &Dense, c| if d.inside(c) { d.cells[d.slot(c)] } else { 0 };
+        let new = (0..self.len()).filter(|&i| self.cells[i] != 0);
+        let mut out: Vec<Cell3> = new
+            .map(|i| self.at(i))
+            .filter(|&c| kind(self, c) != kind(old, c))
+            .collect();
+        let gone = (0..old.len()).filter(|&i| old.cells[i] != 0);
+        out.extend(gone.map(|i| old.at(i)).filter(|&c| kind(self, c) == 0));
+        out
+    }
+
+    /// 竖直方向多少层。
+    pub fn height(&self) -> usize {
+        self.size[1]
+    }
+
     /// 数组多长。
     pub fn len(&self) -> usize {
         self.cells.len()

@@ -55,6 +55,10 @@ pub enum Key {
     Inventory,
     Recipes,
     SwapHands,
+    /// 指着格子丢出一件。
+    Drop,
+    /// 指着格子丢出整堆（丢弃键加 Ctrl）。
+    DropStack,
     Number(u8),
     Left,
     Right,

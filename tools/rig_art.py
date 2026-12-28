@@ -1,6 +1,6 @@
 """`art/` 里的工程文件接进造型生成。只用标准库。
 
-`art/**/<造型名>.bbmodel` 和脚本造型同名就顶替它，方块、占格照旧；新名字要在旁边放
+`art/machines/`、`art/ships/` 里的 `<造型名>.bbmodel`（别的目录是别的格式，各有脚本）和脚本造型同名就顶替它，方块、占格照旧；新名字要在旁边放
 `<造型名>.json`，写 `blocks`（方块名列表），可选 `size`、`slot`、`voice`。"""
 import base64
 import json
@@ -12,11 +12,13 @@ from gen_bodies_extent import extent
 from rig_model_import import ModelError, rig_groups
 
 ART = Path(__file__).resolve().parent.parent / "art"
+FOLDERS = ("machines", "ships")  # 机器造型格式的目录
 
 
 def files(folder=ART):
     found = {}
-    for path in sorted(folder.glob("**/*.bbmodel")):
+    paths = [p for kind in FOLDERS for p in (folder / kind).glob("**/*.bbmodel")] + [*folder.glob("*.bbmodel")]
+    for path in sorted(paths):
         if path.stem in found:
             raise ModelError(f"art/ 里有两个 {path.stem}.bbmodel")
         found[path.stem] = path
@@ -50,9 +52,11 @@ def load(path, original=None):
         rig["groups"] = groups
         for group in groups:
             for solid in [] if group.get("ops") or group.get("when") else group["solids"]:
+                if "box" not in solid or "turn" in solid:
+                    continue  # 和 `test_rigs` 同一条规矩：圆柱和斜件可以探出去一点
                 lo, hi = extent(solid)
                 if lo[1] < -.01 or any(lo[k] < -1 or hi[k] > rig["size"][k] * 16 + 1 for k in (0, 2)):
-                    raise ModelError(f"静止部件超出占地 {rig['size']}（原点是西下北角）：{[*lo, *hi]}")
+                    raise ModelError(f"有个不动的方块超出了这台机器占的 {rig['size']} 格（模型要画在原点往东、往南这一侧）：从 {lo} 到 {hi}")
         return rig
     except (ModelError, KeyError, IndexError, json.JSONDecodeError) as error:
         raise ModelError(f"{path.name}：{error}") from error

@@ -48,16 +48,17 @@ def prism(solid):
         d = solid["drum"]
         a = "xyz".index(d["axis"])
         u, v = (a + 1) % 3, (a + 2) % 3
-        if not turn or turn["axis"] == d["axis"]:
+        if "stretch" not in d and (not turn or turn["axis"] == d["axis"]):
             at = list(d["at"])
             if turn:
                 at = around(turn, at)
             return kind, a, *d["span"], ("d", at[u], at[v], d["radius"], d["hollow"])
-        # A leaning drum: a box a little slimmer than the drum.
+        # A leaning or oval drum: a box a little slimmer than the drum.
         lo, hi, r = [0, 0, 0], [0, 0, 0], d["radius"] * .9
+        wide = dict(zip((u, v), d.get("stretch", (1, 1))))
         lo[a], hi[a] = d["span"]
         for k in (u, v):
-            lo[k], hi[k] = d["at"][k] - r, d["at"][k] + r
+            lo[k], hi[k] = d["at"][k] - r * wide[k], d["at"][k] + r * wide[k]
     else:
         lo, hi = solid["box"][:3], solid["box"][3:]
     a = "xyz".index(turn["axis"]) if turn else 1

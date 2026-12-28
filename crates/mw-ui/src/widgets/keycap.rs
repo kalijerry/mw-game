@@ -18,6 +18,8 @@ pub fn key_short_label(key: Key) -> &'static str {
         Key::Inventory => "E",
         Key::Recipes => "R",
         Key::SwapHands => "F",
+        Key::Drop => "Q",
+        Key::DropStack => "Ctrl+Q",
         Key::Number(1) => "1",
         Key::Number(2) => "2",
         Key::Number(3) => "3",

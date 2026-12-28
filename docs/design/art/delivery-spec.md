@@ -2,6 +2,8 @@
 
 写给不看代码的美术。总清单和进度在仓库的“美术资源总表”Issue，逐张贴图清单在 [redraw/catalog.csv](redraw/catalog.csv)，画风见 [style-guide](style-guide.md)。
 
+**贴图和模型统一用建模软件做，原件是 `.bbmodel`**，约定和当前能自动进游戏的种类见 [art/README.md](../../../art/README.md)；下面各节里还没接上工程文件的种类照旧交。评审样品直接发 `.bbmodel`。
+
 **所有美术必须自绘自录。** 不能使用、描摹或改色其他游戏的贴图、模型、动画和音效，也不能用来源和授权说不清的素材。
 
 ## 0. 怎么交
@@ -87,6 +89,8 @@
 - 创造模式里搭好，用选区权杖（`//pos1`、`//pos2`）框住，输入 `//export 名字`。文件写到存档目录的 `exports/`。
 - `.vox` 体素文件用 `python3 -B tools/vox_to_boxlist.py 模型.vox 对照表.txt -o 清单.txt` 转换，对照表一行一个 `#RRGGBB 方块键名`。
 - 手写。
+
+已有清单用建模软件改：导出成 `.bbmodel`、改完一条命令写回，见 [art/README.md](../../../art/README.md) 的“多方块建筑”。新建筑也能直接用长方体搭，写回时指定清单路径。
 
 想在游戏里检查清单，把它放进 `exports/`，输入 `//import 名字`，再用蓝图工具放出来。游戏里没有的键会跳过。
 

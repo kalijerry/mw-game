@@ -16,6 +16,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import block_art
 from pack_villager import villager_tiles
 from pack_camera_blocks import camera_tiles
 from pack_campfire import campfire_tiles
@@ -180,6 +181,8 @@ def generate(out, size=16, repaint=None):
         hand = {n: refine(img, size, "casing", rounded=hand_rounded(n)) for n, img in hand.items()}
     machines.update(hand)
     tubes.update({n: hand[n] for n in hand if n in tubes})
+    for name, img in block_art.tiles(size).items():  # art/blocks/ 里画过的盖过一切脚本贴图
+        (foliage if name in foliage else machines)[name] = img
     if repaint:
         legacy = {n: upscale(i, size // i.width) for n, i in legacy.items()}
         legacy, machines, tubes, foliage = ({n: repaint(n, i) for n, i in group.items()} for group in (legacy, machines, tubes, foliage))
@@ -226,9 +229,9 @@ def generate(out, size=16, repaint=None):
     save(upscale(atlas, k), out / "font" / "default.png")
     # Surfaces are judged on the shipped 16 px tiles; larger tiles share those maps.
     shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
-    surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, own_art.__contains__, not repaint)))
+    surfaces = maps(out / "textures" / "block", block_art.table(blocks()), *(() if size == TILE else (shipped, own_art.__contains__, not repaint)))
     write_maps(out / "textures" / "block", surfaces)
-    write_manifests(out, advance, size, templates(), with_rigs(with_emission(blocks(), surfaces)))
+    write_manifests(out, advance, size, templates(), with_rigs(with_emission(block_art.table(blocks()), surfaces)))
     write_rigs(out)
     write_creature_models(out)
     write_player_models(out)
