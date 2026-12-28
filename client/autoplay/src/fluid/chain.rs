@@ -1,7 +1,7 @@
 //! 把一条流体做法展成接管图：从源头机器一级接一级流到出成品的那台。
 //!
 //! 只读流体配方表，不认识世界和玩家。主线上进两种流体的级，第二种各另起一条支线；
-//! 主线和支线内部只从上一级的第一个输出罐取（管子默认只抽那一个），支线末端可以取第二个罐。
+//! 主线内部只从上一级的第一个输出罐取（管子默认只抽那一个）；支线内部和支线末端可以取第二个罐。
 
 use mw_items::FluidRecipe;
 use std::collections::BTreeSet;
@@ -21,6 +21,8 @@ pub(crate) struct Stage {
     pub(crate) ml_in: u32,
     /// 跑一次出多少（件或毫升）。
     pub(crate) out: u32,
+    /// 下一级从这台的第几个输出罐取，从 1 起；只有支线内部会不是 1。
+    pub(crate) feed: u8,
     /// 这台机器出的、火炬烧得掉的流体：（第几个输出罐，从 1 起；跑一次的毫升数）。
     pub(crate) gases: Vec<(u8, u32)>,
     /// 要接火炬的输出罐；由 [`super::vent`] 按要跑的次数定。
@@ -187,6 +189,7 @@ impl Catalog<'_> {
                 .collect(),
             ml_in: r.fluids_in.first().map_or(0, |(_, n)| *n),
             out,
+            feed: 1,
             gases: self.gases(r),
             vent: None,
         };
@@ -202,7 +205,14 @@ impl Catalog<'_> {
         };
         // 先展开上游，支线就按接进主线的先后排好。
         let inner = branch.as_deref_mut();
-        let (mut line, _) = self.source(fluid, 1, used, inner)?;
+        let (mut line, feed) = match self.source(fluid, 1, used, inner) {
+            // 支线内部两级之间贴得了泵件：头一个罐出不了的，第二个罐也行（焦炉煤气）。
+            Err(_) if branch.is_none() => self.source(fluid, 2, used, None)?,
+            other => other?,
+        };
+        if let Some(last) = line.last_mut() {
+            last.feed = feed;
+        }
         if let (Some((other, ml)), Some(sides)) = (second, branch) {
             // 支线末端贴得了泵件，第二个输出罐也取得到。
             let (stages, outlet) = self.source(other, 2, used, None)?;
