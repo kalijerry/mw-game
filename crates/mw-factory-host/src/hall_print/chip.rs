@@ -27,6 +27,7 @@ pub(super) const CHIP: HallPrint = HallPrint {
         ([52, 1, 8], "wafer_implanter_t5:south"),
         ([56, 1, 8], "plant_control:south"),
         ([59, 1, 8], "plant_power:south"),
+        ([62, 1, 8], "layer_etcher_t5:south"),
         ([4, 1, 16], "wafer_etcher_t5"),
         ([8, 1, 16], "wafer_etcher_t5"),
         ([11, 1, 16], "plant_control"),

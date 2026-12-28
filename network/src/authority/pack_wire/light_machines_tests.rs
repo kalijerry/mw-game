@@ -22,15 +22,11 @@ fn light() -> (ItemRegistry, RecipeRegistry) {
 /// 主世界矿脉里能挖到、但通用原料表没列的矿。
 const VEIN_ORES: [&str; 3] = ["ore_gold", "ore_lead", "ore_silver"];
 
-/// 三档执行件在电解机里硬化（流体配方，这里的可达性不算流体产线），当作已经拿到；
-/// 轻量版的四到六档执行件拿它起步。
-const FROM_FLUID_LINE: [&str; 1] = ["actuator_t3"];
-
 /// 不经过厂房和流体产线拿得到的物品键。钨矿要到远外域采。
 fn reach(items: &ItemRegistry, recipes: &RecipeRegistry) -> BTreeSet<String> {
     let raw = [HOME_RAW, VAULT_RAW, FAR_RAW];
     let raw = raw.iter().flat_map(|list| list.split_whitespace());
-    let raw = raw.chain(VEIN_ORES).chain(FROM_FLUID_LINE);
+    let raw = raw.chain(VEIN_ORES);
     let single = |station: &str| !FLUID_LINE.iter().any(|p| station.starts_with(p));
     reachable_from(items, recipes, raw, single).unwrap()
 }

@@ -968,6 +968,11 @@ terminal 23 1 47
 + plant_power:south 106 1 23
 + mask_writer_t5:south 102 1 22
 + mask_writer_t5:south 106 1 22
++ plant_control:south 113 1 23
++ plant_power:south 117 1 23
++ layer_etcher_t5:south 113 1 22
++ layer_etcher_t5:south 116 1 22
++ mask_cleaner_t5:south 119 1 22
 + plant_control:south 38 1 33
 + plant_power:south 42 1 33
 + wafer_stepper_t5:south 39 1 32

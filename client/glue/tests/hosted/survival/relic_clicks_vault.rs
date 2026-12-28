@@ -27,7 +27,14 @@ fn a_sealed_chest_is_filled_by_the_first_click_only() {
     let at = visit(b, [-31, 43, -458], "base:ruin_sealed_chest");
     right_click(b, at);
     assert_eq!(b.game.block(at), Some(b.block_id("base:chest")));
-    let loot = [("iron_axe", 1), ("iron_ingot", 7), ("roast_meat", 6)];
+    let loot = [
+        ("iron_axe", 1),
+        ("iron_ingot", 7),
+        ("roast_meat", 6),
+        // 遗迹残件（#5152）。
+        ("ruin_scrap_casing", 1),
+        ("ruin_scrap_valve", 1),
+    ];
     let loot = loot.map(|(k, n)| (k.to_owned(), n));
     assert_eq!(contents(b, at), loot);
 
