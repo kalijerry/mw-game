@@ -190,6 +190,8 @@ impl Player {
             frame_dt,
         );
         let body = (!input.block_passable).then(|| self.body.aabb(&self.cfg));
+        // 潜行只在手里拿着东西时绕过方块自己的右键。
+        let sneak = sneak && !input.hands_empty;
         let action = if !input.use_pressed && !input.use_held {
             self.use_latch = None;
             None

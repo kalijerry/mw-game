@@ -245,7 +245,8 @@ impl BagPanel {
                 self.forward(ev, reg, player);
                 None
             }
-            UiEvent::DoubleClick { .. } | UiEvent::Key(Key::Number(_)) => {
+            UiEvent::DoubleClick { .. }
+            | UiEvent::Key(Key::Number(_) | Key::SwapHands | Key::Drop | Key::DropStack) => {
                 self.panel.hit()?;
                 Some(self.forward(ev, reg, player))
             }
