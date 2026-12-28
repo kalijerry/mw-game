@@ -8,6 +8,8 @@ use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 脚下这么深以内有实地就算落地，格。
 const GROUND_REACH: [f64; 2] = [0.1, 0.9];
+/// 炽隙守卫自带的暖光下限：堡垒里没有天光，不垫一层就只剩一团黑影。
+const SENTINEL_GLOW: u8 = 10 * 17;
 
 impl VoxelGame {
     /// 守卫六张贴图的驻留槽；内容包缺任何一张返回空。
@@ -78,7 +80,7 @@ impl VoxelGame {
             feet: seen.feet,
             yaw: seen.yaw,
             hurt: seen.hurt,
-            light: seen.light,
+            light: [seen.light[0].max(SENTINEL_GLOW), seen.light[1]],
         }
     }
 }
