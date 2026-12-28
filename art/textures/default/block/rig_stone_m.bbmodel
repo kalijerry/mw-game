@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"rig_stone_m","resolution":{"width":16,"height":16},"elements":[{"uuid":"c6801fcf-6583-5b08-8e25-8ac7730a30f1","name":"rig_stone_m","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["c6801fcf-6583-5b08-8e25-8ac7730a30f1"],"groups":[],"textures":[{"uuid":"5d588321-89e2-5f91-994e-febccf5b18d1","id":"0","name":"rig_stone_m.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAiElEQVR4nGOsZ2D4zgAFsxgYLmQzMBgw4ABTGRgupKHJs6Ar+oRLNw7ARKJ6DMAoycBwnCIDchkY/uOSXMPAcMKbgcECl/xWBoYTLIT8TEh+kIXBGgaGE+jxjAxmMTBcCEELE4JhgA7Q1Q+CMEjAkw52MjCcSGFgMMElP4eB4QxGXkAHgz8dAACviR3vdyoYOQAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "rig_stone_m",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "c6801fcf-6583-5b08-8e25-8ac7730a30f1",
+			"name": "rig_stone_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"c6801fcf-6583-5b08-8e25-8ac7730a30f1"
+	],
+	"textures": [
+		{
+			"uuid": "5d588321-89e2-5f91-994e-febccf5b18d1",
+			"name": "rig_stone_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABa0lEQVR42m3TQW/TQBCG4Sf1kromJUdOIHGIlAN/gwN/H3GI1EPVVoAiCyU0NHZcp+UQT7W12NPuzH4zntffTr7QJAroORrWDXXDdskC8juv9omi57inD3HDYUY1pYMh10NFuucANZuUi5sh8Zf9cN7P6RsOU8qSYsexyJqk3zyEqGELLbuSS9jwiLOWruMpbwApFy5ZxHxTnvc8/eJHxxTuuIvC0WTylS7GuOX6I5+iekUaA1xxFY16ji8MajY5BzgygWLECAJkyunDO97Gvj0Bew5xzP44sGg4pEjMqBq2j//plv2VbRQIXar5OUDrWnYV6YY6F8Raslhx9Yf1mnXJ5SR3InxnNaeKC59ZRi6c+sqJY5eFYM77W67HLh2+7AEuOE9j6uVpxj7ie/pqgB2xC85frByHoXLbjcBlb8HAqnxD0cY4NZsZVU46t3J0ghlVR3vPWeQmH/iW2zhAxXPObTs/FZhGfE71D5cl1NHbvqWjAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

@@ -1,0 +1,143 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "rig_stone_m",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"name": "rig_stone_m",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			},
+			"type": "cube",
+			"uuid": "913ff566-b7ea-4ae8-b752-28cfa1fbf6ee"
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"913ff566-b7ea-4ae8-b752-28cfa1fbf6ee"
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "rig_stone_m.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "1c7dc03e-d810-4055-a4a6-e4370661ae26",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB/ElEQVR42i3T3Y7bNhiE4YcUJfl3N3G6RRsECHoPvf+L6HFPGjSbItutk+zakmWJ7AHNE4LAhwFn5v3Cb/yTyQ3nOw4z88AwUVa4MkfKiWHN+kLuKWt2gZjes55Ynjm9YxMJkfuRMlI29c6f+fSBh5mmpUQCctxQrlwWlokcKS0uKORXlpH5DXcv/GgIV0IgzIgjYU9/5dISCgbKHblUsdDRdLQnLomSEKuNkAayesonHkdKTxx46VmV+t7PVbxMt0wycaGkZ74ONaD9PfstETKX97w9007ME8eJ8xe+7ihYF0o68CHRlNpEuPmfriwnmkTa0m3pGsYzAvMjj2/5mNaEhXKhLNhUsXCrNkVyIm5I2L0jnDkO/PwTuzTWwVjIV8zkzGXNekNX3QjnmlPOeGQ4cDirqjly3hIT2574F08P3F1u6S4soSa/ZKZIOTLtaMOv/FFqJW0hr+n+4/WeVcf9zPSNbyiFHIg9fVObyuF3Xv/mz1/42BO2lDPNxHjkuWXzwGGpYCVVxIZ4oqSh+mgT147NgDviD/qO1Rv6XNvQE1akL8xuMMU9Za7empESMFUC4xrfyUsFqHznemXZE3NdATHU5ckNMZJfyKeK8bIijZxTnQkN8ciyMF8qkTl95ikTnvg3V5BSR//C0mBkCJyWGlqZyO3tVyeu/wPgJP2JbXrtwwAAAABJRU5ErkJggg=="
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}
