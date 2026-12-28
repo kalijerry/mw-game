@@ -79,7 +79,7 @@ def document(history):
            "[说明](../guides/factory-bench.md)。范围是同一提交几次运行的最小值到最大值。"]
     for i in range(len(history) - 1, -1, -1):
         row = history[i]
-        out += ["", f"## {row['date']} {short(row['commit'])}（{row['host']}，{row['runs']} 次）", "", table(row)]
+        out += ["", f"## {row['date']} {short(row['commit'])}（{row['host']}，{row['runs']} 次）", "", *([row["note"], ""] if row.get("note") else []), table(row)]
         old = previous(history[:i], row)
         for r in regressions(old, row) if old else []:
             out += ["", f"- 变慢：{int(r['size']):,} 台的{r['title']} {r['before']} → {r['after']}"

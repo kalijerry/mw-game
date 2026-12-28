@@ -148,6 +148,7 @@ def main(argv=None):
     parser.add_argument("--frames", action="store_true", help="量每帧耗时")
     parser.add_argument("--record", action="store_true", help="写进历史记录")
     parser.add_argument("--host", help="这台机器在记录里的名字，只和同名的记录比")
+    parser.add_argument("--note", help="随记录写一句这次测的是什么")
     parser.add_argument("--out-dir", default="target/factory-bench")
     parser.add_argument("--bisect", nargs=2, metavar=("旧提交", "新提交"))
     parser.add_argument("--metric", default="10000:sim_ms.p50", help="规模:指标键")
@@ -165,6 +166,8 @@ def main(argv=None):
         "commit": commit_label(), "host": host_label(args), "runs": args.runs,
         "sizes": {n: factory_report.ranges(r) for n, r in results.items()},
     }
+    if args.note:
+        row["note"] = args.note
     (out / "results.json").write_text(json.dumps({"row": row, "runs": results}, ensure_ascii=False, indent=1),
                                       encoding="utf-8")
     history_path = ROOT / "docs/perf/factory-bench.jsonl"
