@@ -234,10 +234,9 @@ impl BagPanel {
                 let (x, y) = self.panel.pointer;
                 let target = player.cursor.0.and_then(|c| press_of(c.item));
                 if let Some(i) = target {
-                    if lifted && button == Button::Left && window.contains(x, y) {
-                        if self.put_back(reg, player) {
-                            return Some(vec![UiAction::SitePress(i)]);
-                        }
+                    let onto = lifted && button == Button::Left && window.contains(x, y);
+                    if onto && self.put_back(reg, player) {
+                        return Some(vec![UiAction::SitePress(i)]);
                     }
                 }
                 self.forward(ev, reg, player);
