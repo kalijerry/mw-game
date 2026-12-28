@@ -20,7 +20,8 @@ impl CombatHost {
                 end,
                 arrow: *arrow,
             });
-            if let Some(ShotEnd::Block { cell, .. }) = end {
+            let stays = arrow.tier != ArrowTier::Ball;
+            if let Some(ShotEnd::Block { cell, .. }) = end.filter(|_| stays) {
                 let age_ms = 0;
                 let arrow = *arrow;
                 stuck.insert(

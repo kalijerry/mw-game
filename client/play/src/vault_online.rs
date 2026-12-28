@@ -68,6 +68,7 @@ impl VoxelGame {
             "base:vault_term_feed",
             "base:vault_rack",
             "base:vault_bulk_core",
+            "base:vault_port_in",
             "base:vault_port_out",
             "base:vault_port_signal",
             "base:vault_port_feed",

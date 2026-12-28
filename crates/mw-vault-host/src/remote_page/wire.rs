@@ -11,8 +11,14 @@ impl RemotePage {
     pub(crate) fn write(&self, w: &mut Writer) {
         match self {
             Self::Cabinet(c) => c.write(w),
-            Self::Port { fluid, item } => {
-                w.u32(4).bytes(fluid.as_bytes()).bytes(item.as_bytes());
+            Self::Port {
+                import,
+                cards,
+                fluid,
+                item,
+            } => {
+                w.u32(4).u32(u32::from(*import)).u32(u32::from(*cards));
+                w.bytes(fluid.as_bytes()).bytes(item.as_bytes());
             }
             Self::Bulk {
                 layers,
@@ -93,6 +99,8 @@ impl RemotePage {
             ),
             3 => Self::Cabinet(RemoteCabinet::read(r)?),
             4 => Self::Port {
+                import: r.u32()? != 0,
+                cards: u8::try_from(r.u32()?).map_err(|_| "卡数超限")?,
                 fluid: text(r)?,
                 item: text(r)?,
             },

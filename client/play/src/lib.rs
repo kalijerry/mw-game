@@ -222,9 +222,13 @@ mod vault_cards;
 #[cfg(feature = "vault")]
 mod vault_disks;
 #[cfg(feature = "vault")]
+mod vault_memory;
+#[cfg(feature = "vault")]
 mod vault_online;
 #[cfg(feature = "vault")]
 mod vault_pocket;
+#[cfg(feature = "vault")]
+mod vault_port;
 #[cfg(feature = "vault")]
 mod vault_region;
 mod vault_tools;

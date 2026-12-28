@@ -101,6 +101,27 @@ pub enum GearOp {
         /// 物品登记键。
         item: String,
     },
+    /// 把背包第 `slot` 格的一张加速卡装进导入口或导出口。
+    PortCardAdd {
+        /// 主背包格序号。
+        slot: u16,
+    },
+    /// 取出接口里全部加速卡。
+    PortCardsTake,
+    /// 把这一格的设置抄到背包第 `slot` 格的记忆卡上。
+    MemoryCopy {
+        /// 记忆卡所在的背包格。
+        slot: u16,
+        /// 卡的内容，服务端填写。
+        card: Carried,
+    },
+    /// 把背包第 `slot` 格记忆卡上的设置贴到这一格。
+    MemoryPaste {
+        /// 记忆卡所在的背包格。
+        slot: u16,
+        /// 卡的内容，服务端填写。
+        card: Carried,
+    },
 }
 
 /// 一次操作里背包的变化。
@@ -110,6 +131,8 @@ pub struct BagMove {
     pub take: Option<(u16, Carried)>,
     /// 收到些什么，每项一件。
     pub give: Vec<Carried>,
+    /// 原地改写第几格物品的附加数据：旧内容和新内容。
+    pub rewrite: Option<(u16, Carried, Carried)>,
 }
 
 /// 核对时要看的环境。
@@ -124,6 +147,8 @@ pub struct GearEnv<'a> {
     pub assembler: Option<BlockId>,
     /// 供料口的方块编号。
     pub feed_port: Option<BlockId>,
+    /// 导入口和导出口的方块编号。
+    pub ports: [Option<BlockId>; 2],
 }
 
 fn at(p: [Coord; 3]) -> BlockPos {
@@ -131,8 +156,13 @@ fn at(p: [Coord; 3]) -> BlockPos {
 }
 
 impl VaultNet {
-    /// `pos` 处存着会随方块丢下的东西：盘架里的盘、装配台与供料口里的卡、机柜里的部件。
+    /// `pos` 处存着会随方块丢下的东西：盘架里的盘、装配台与供料口里的卡、接口里的加速卡、机柜里的部件。
     pub fn holds_items(&mut self, pos: BlockPos) -> bool {
+        self.port_cards(pos) > 0 || self.holds_stuck_items(pos)
+    }
+
+    /// `pos` 处存着拆方块时还掉不出来的东西。接口里的加速卡不算：拆接口时一起掉出来。
+    pub fn holds_stuck_items(&mut self, pos: BlockPos) -> bool {
         let racks = self.racks();
         let stored = if racks.is_bulk(pos) {
             racks.disk(pos, 0).is_some_and(|d| d.used() > 0)
@@ -163,6 +193,11 @@ impl VaultNet {
             GearOp::CabinetClick { .. } => self.cabinet(pos).is_some(),
             GearOp::PortFluid => self.is_port(pos),
             GearOp::PortItem { .. } => self.is_port(pos) || self.is_signal(pos),
+            GearOp::PortCardAdd { .. } | GearOp::PortCardsTake => self.is_port(pos),
+            // 能不能抄贴由设置本身认。
+            GearOp::MemoryCopy { .. } | GearOp::MemoryPaste { .. } => {
+                self.is_port(pos) || self.is_signal(pos) || self.is_item_bulk(pos)
+            }
             // 放卡取卡也能直接对着装配台或供料口做，没接网也行。
             GearOp::CardInsert { provider, .. } | GearOp::CardEject { provider, .. }
                 if at(*provider) == pos && self.is_provider(pos) =>

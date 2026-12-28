@@ -1,6 +1,7 @@
 //! 从 `gear` 拆出：`gear_bag`、`gear_apply`。
 
 use super::*;
+use crate::{Setup, MEMORY_ITEM, PORT_CARD_SLOTS, SPEED_CARD};
 
 impl VaultNet {
     /// 核对操作并给出背包的变化；做不成时为 `None`，不改任何状态。
@@ -81,6 +82,37 @@ impl VaultNet {
             GearOp::PortItem { item } => {
                 items.id(item)?;
             }
+            GearOp::PortCardAdd { slot } => {
+                if !self.is_card_port(pos, env.world, env.ports)
+                    || self.port_cards(pos) >= PORT_CARD_SLOTS
+                {
+                    return None;
+                }
+                out.take = Some((*slot, Carried::plain(SPEED_CARD)));
+            }
+            GearOp::PortCardsTake => {
+                let n = self.port_cards(pos);
+                if n == 0 {
+                    return None;
+                }
+                out.give = vec![Carried::plain(SPEED_CARD); usize::from(n)];
+            }
+            GearOp::MemoryCopy { slot, card } => {
+                if card.item != MEMORY_ITEM || env.world.block(pos) == env.ports[0] {
+                    return None;
+                }
+                let next = self.setup_at(pos, items)?.on(card);
+                // 卡上已经是这份设置时什么都不用改。
+                if next != *card {
+                    out.rewrite = Some((*slot, card.clone(), next));
+                }
+            }
+            GearOp::MemoryPaste { card, .. } => {
+                let setup = Setup::of(card)?;
+                if env.world.block(pos) == env.ports[0] || !self.setup_fits(pos, &setup, items) {
+                    return None;
+                }
+            }
             GearOp::CabinetClick { socket, slot, part } => {
                 return self.cabinet_bag(pos, usize::from(*socket), *slot, part, items);
             }
@@ -142,6 +174,12 @@ impl VaultNet {
                 self.cabinet_click(pos, usize::from(*socket), part, items)
             }
             GearOp::PortFluid => self.next_port_fluid(pos).is_some(),
+            GearOp::PortCardAdd { .. } => self.add_port_card(pos),
+            GearOp::PortCardsTake => self.clear_port_cards(pos),
+            GearOp::MemoryCopy { .. } => true,
+            GearOp::MemoryPaste { card, .. } => {
+                Setup::of(card).is_some_and(|s| self.apply_setup(pos, &s, items))
+            }
             GearOp::PortItem { item } => items.id(item).is_some_and(|id| {
                 let name = match self.is_signal(pos) {
                     true => crate::signal_port::SIGNAL_BLOCK,

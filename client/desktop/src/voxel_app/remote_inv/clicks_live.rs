@@ -2,8 +2,10 @@
 //! 鼠标点击，命令经桌面端自己的转发发出。`rig` 是台架，其余模块按玩法分。
 
 mod devices;
+mod memory;
 mod orders;
 mod patterns;
+mod ports;
 mod predict;
 mod rig;
 mod tools;

@@ -165,6 +165,21 @@ impl VaultNet {
         self.signal_watch(pos)
     }
 
+    /// 把信号口看的东西整个换掉。
+    pub(crate) fn put_signal(&mut self, pos: BlockPos, watch: Option<(ItemId, u32)>) {
+        let Some((item, target)) = watch else {
+            self.signals.watches.remove(&pos);
+            return;
+        };
+        let level = strength(self.disk_total(pos, item.0), target);
+        let watch = Watch {
+            item,
+            target,
+            level,
+        };
+        self.signals.watches.insert(pos, watch);
+    }
+
     /// 联机右键信号口时发给客户端的现状。
     pub(crate) fn signal_page(&self, pos: BlockPos, items: &ItemRegistry) -> RemotePage {
         let watch = self.signal_watch(pos);

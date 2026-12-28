@@ -124,6 +124,10 @@ impl VoxelGame {
         if ask.is_empty() && empty && pipe {
             ask.opened = Some(at);
         }
+        #[cfg(feature = "vault")]
+        self.ask_port_cards(input, out.target, survival, &mut ask);
+        #[cfg(feature = "vault")]
+        self.ask_memory_copy(input, out.target, survival, &mut ask);
         ask
     }
 

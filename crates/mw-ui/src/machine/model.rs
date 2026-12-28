@@ -21,6 +21,11 @@ pub trait MachineModel {
     fn accepts(&self, _slot: usize, _item: ItemId) -> bool {
         true
     }
+    /// Shift 点击要不要自动放进这一格。手动摆放仍按 [`MachineModel::accepts`]；
+    /// 加工设备只收用得上的料，别的物品留在背包和快捷栏之间挪。
+    fn quick_accepts(&self, slot: usize, item: ItemId) -> bool {
+        self.accepts(slot, item)
+    }
     /// 窗口上是否显示“整理”按钮。箱子这类纯存放的容器返回 true。
     fn sortable(&self) -> bool {
         false

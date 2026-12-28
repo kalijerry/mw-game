@@ -213,7 +213,10 @@ impl Overlay {
 
     /// 加载页预排字形和局内绘制都读取当前目标，不推进进度。
     pub(crate) fn goal_text(&self, creative: bool) -> Option<(String, String)> {
-        let step = self.goal.current().filter(|_| !creative && !self.debug)?;
+        let step = self
+            .goal
+            .current()
+            .filter(|_| !creative && !self.debug && !self.quests_only)?;
         const KEYS: [&str; FIRST_LINE_STEPS] = [
             "desk.goal.bench",
             "desk.goal.pick",

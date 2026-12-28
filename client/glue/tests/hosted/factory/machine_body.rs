@@ -4,17 +4,23 @@ use crate::{world, World};
 use mw_player::FrameInput;
 
 /// 从南边朝北走（按不按跳），走 `n` 帧后停下，返回脚相对出生点的位置。
+///
+/// 走路时一帧配一拍、步子按虚拟时钟记：按墙钟记的话，测试里帧挨得太近会漏步，
+/// 服务端只拿到首尾两点，跳上去的弧线就被当成穿过了机器。
 fn walk_north(w: &mut World, jump: bool, n: usize) -> [f32; 3] {
     let b = &mut w.bench;
+    b.net.enable_virtual_clock();
     b.aim([0.5, 1.62, -20.]);
     let mut input = FrameInput::default();
     input.movement.forward = 1.;
     input.movement.jump = jump;
     for _ in 0..n {
         frame(b, input);
+        b.net.tick().unwrap();
     }
     for _ in 0..20 {
         frame(b, FrameInput::default());
+        b.net.tick().unwrap();
     }
     b.settle().unwrap();
     b.beats(10).unwrap();
@@ -48,6 +54,6 @@ fn a_player_stands_on_top_of_a_small_machine_at_its_own_height() {
         }
     }
     let [_, y, z] = walk_north(&mut w, true, 10);
-    assert!(z < -1. && z > -5., "走到了管子上方，z={z}");
+    assert!(z < -1. && z > -5., "走到了机器上方，z={z}");
     assert!((y - 0.625).abs() < 0.02, "站在造型顶上，y={y}");
 }

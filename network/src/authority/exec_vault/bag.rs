@@ -47,7 +47,18 @@ fn key(c: Carried) -> ResKey {
 /// 一件进、一件出合成一次背包操作，这样腾出的格子能接住换回来的东西。
 /// 只收不交时逐件发放（机柜里拆下的服务器有好几件）。
 fn gear_ops(moved: BagMove) -> Vec<Op> {
-    let BagMove { take, mut give } = moved;
+    let BagMove {
+        take,
+        mut give,
+        rewrite,
+    } = moved;
+    if let Some((slot, from, to)) = rewrite {
+        return vec![Op::RewriteSlot {
+            slot,
+            from: key(from),
+            to: key(to),
+        }];
+    }
     let Some((slot, take)) = take else {
         return give
             .into_iter()
@@ -81,6 +92,8 @@ pub(super) fn fill_carried(
     let (slot, to) = match &mut out {
         VaultOp::Gear(GearOp::RackInsert { slot, disk, .. }) => (*slot, disk),
         VaultOp::Gear(GearOp::CardInsert { slot, stack, .. }) => (*slot, stack),
+        VaultOp::Gear(GearOp::MemoryCopy { slot, card }) => (*slot, card),
+        VaultOp::Gear(GearOp::MemoryPaste { slot, card }) => (*slot, card),
         VaultOp::Gear(GearOp::CabinetClick { slot, part, .. }) => {
             // 空格就是空手。
             let held = slot.and_then(|s| st.players.held_in(player, s));
@@ -152,9 +165,13 @@ fn bag_stage(
                 .factory
                 .as_mut()
                 .ok_or_else(|| anyhow!("no factory line"))?;
-            let moved = host
-                .vault_gear_bag(pos, gear)
-                .ok_or_else(|| anyhow!("做不了这个操作"))?;
+            let Some(moved) = host.vault_gear_bag(pos, gear) else {
+                if matches!(gear, GearOp::MemoryPaste { .. }) {
+                    let line = "记忆卡上没有能贴到这里的设置".to_owned();
+                    let _ = st.online.chat.tell(player, line);
+                }
+                bail!("做不了这个操作");
+            };
             let ops = gear_ops(moved);
             if ops.is_empty() {
                 return Ok(None);

@@ -127,6 +127,13 @@ const DEVICE_GLOW: &[(&str, u8, [u8; 3])] = &[
     ("smelting_furnace_t1", 7, [0xff, 0x9a, 0x4a]),
 ];
 
+/// Whether `name` (`base:` prefix, any facing) is one of the factory devices.
+pub fn is_device_block(name: &str) -> bool {
+    let short = name.strip_prefix("base:").unwrap_or(name);
+    let short = short.split(':').next().unwrap_or(short);
+    DEVICES.iter().any(|s| s.name == short)
+}
+
 /// Names registered by [`register_machine_blocks`], in order.
 pub fn machine_block_names() -> impl Iterator<Item = String> {
     BUILDING

@@ -21,11 +21,12 @@ fn short(name: &str) -> &str {
     name.split(':').next().unwrap_or(name)
 }
 
-/// 潜行右键能整个拆下的方块：机器和能开窗的设备、传动件、传送带、电缆和管道。门和床除外。
+/// 潜行右键能整个拆下的方块：机器和能开窗的设备、传动件、传送带、电缆和管道、装卡的库网接口。
+/// 门和床除外。
 pub fn wrench_removes(def: &BlockDef) -> bool {
     let name = short(&def.name);
     let furniture = name.contains("door") || name == "bed" || name.starts_with("bed_");
-    let line = ["drive_shaft", "gearbox"].contains(&name)
+    let line = ["drive_shaft", "gearbox", "vault_port_in", "vault_port_out"].contains(&name)
         || FACED_LINE.contains(&name)
         || name.contains("cable")
         || name.contains("pipe");
