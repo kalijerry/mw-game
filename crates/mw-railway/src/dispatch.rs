@@ -14,6 +14,8 @@ use crate::{yard, Pos};
 const PATIENCE: u64 = 10;
 /// 多少格线路用一份燃料。
 const FUEL_SPAN: u64 = 128;
+/// 起点站给机车留够这么多趟往返的燃料，多出来的才当货装走。
+const FUEL_RESERVE: u64 = 8;
 /// 一份水和柴油的毫升数。
 const WATER: u64 = 200;
 const DIESEL: u64 = 100;
@@ -155,8 +157,10 @@ impl Railway {
             Loco::Diesel => vec![(Cargo::Fluid(self.rules.diesel), units * DIESEL)],
             Loco::Electric => Vec::new(),
         };
+        // 煤、水、柴油也能当货运：先给自己留够几趟，免得把燃料全运走。
+        let kept: Vec<(Cargo, u64)> = fuel.iter().map(|&(c, n)| (c, n * FUEL_RESERVE)).collect();
         let before = self.trains.get(&home)?.loaded();
-        let blocked = self.fill(home, here, (&mine, &theirs), &fuel, io);
+        let blocked = self.fill(home, here, (&mine, &theirs), &kept, io);
         let train = self.trains.get_mut(&home)?;
         // 还在往上装就不算等。
         train.waited = if train.loaded() > before {
@@ -182,7 +186,7 @@ impl Railway {
         let goal_station = if train.away { home } else { partner };
         // 设了缺货量时，对面要的都装上了也算装满。
         let train = self.trains.get(&home)?;
-        let sated = self.sated(goal_station, train, &fuel, here, io);
+        let sated = self.sated(goal_station, train, &kept, here, io);
         let full = sated || train.cars.iter().all(|c| c.room(spare) == 0);
         let (slot, wait_full) = self
             .stations

@@ -6,6 +6,7 @@
 mod control_room;
 mod custom;
 mod field;
+mod rail;
 mod specs;
 mod steps;
 

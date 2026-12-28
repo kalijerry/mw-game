@@ -3,6 +3,7 @@
 
 use crate::site::{within, Railway};
 use crate::stock::{Loco, Wagon};
+use crate::train::Train;
 use crate::train::{Phase, UNIT};
 use crate::Pos;
 
@@ -56,6 +57,9 @@ impl Railway {
             within(head, center, radius)
         });
         near.map(|t| {
+            if t.path.len() == 1 {
+                return self.parked(t);
+            }
             let tail = t.tail();
             let at = (t.head / UNIT) as usize;
             let end = (at + AHEAD).min(t.path.len() - 1);
@@ -80,5 +84,35 @@ impl Railway {
             }
         })
         .collect()
+    }
+
+    /// 停站的列车没有走过的路可依：车厢顺着站台边的铁轨排开，只用来画，不占分区。
+    fn parked(&self, t: &Train) -> TrainMark {
+        let mut trail = vec![t.path[0]];
+        let start = (0..4).find(|&d| self.track.next(t.path[0], d).is_some());
+        let mut way = start.unwrap_or(0);
+        while trail.len() <= t.cars.len() {
+            let at = trail[trail.len() - 1];
+            // 直、右、左：弯道上接着排，走到轨头为止。
+            let step = [way, (way + 1) % 4, (way + 3) % 4]
+                .into_iter()
+                .find_map(|d| Some((d, self.track.next(at, d)?)));
+            match step {
+                Some((d, n)) if !trail.contains(&n) => {
+                    (way, trail) = (d, [trail, vec![n]].concat())
+                }
+                _ => break,
+            }
+        }
+        trail.reverse();
+        let head = (trail.len() as u64 - 1) * UNIT;
+        TrainMark {
+            loco: t.loco,
+            cars: t.cars.iter().map(|c| (c.wagon, c.loaded() > 0)).collect(),
+            trail,
+            head,
+            stop: head,
+            speed: 0,
+        }
     }
 }
