@@ -4,7 +4,6 @@
 //! 纯函数：给出脚底位置、朝向和 [`WardenPose`]，往网格里添盒子。单位 1/40 格，正面朝 -Z。
 
 mod motion;
-mod rig;
 #[cfg(test)]
 mod tests;
 mod track;
@@ -13,8 +12,12 @@ mod wyrm;
 pub use motion::WardenAction;
 pub use track::{WardenSight, WardenTracker};
 
+use crate::voxel::boxes::Rig;
 use crate::voxel::mesh::{ChunkMesh, MeshPart};
 use crate::voxel::CHUNK;
+
+/// 整只放大的倍数：首领要比玩家高出一大截。
+const SIZE: f32 = 1.35;
 
 /// 走这套造型的生物种类名。
 pub const WARDEN_KIND: &str = "base:sanctum_warden";
@@ -74,7 +77,7 @@ fn push_warden(out: &mut MeshPart, feet: [f32; 3], draw: &WardenDraw) {
         motion = motion::of(&old, draw.clock).toward(motion, k);
     }
     let first = out.vertices.len();
-    let mut rig = rig::Rig::new(out, feet, draw.yaw, draw.tiles, draw.light);
+    let mut rig = Rig::new(out, feet, draw.yaw, draw.tiles, draw.light, SIZE);
     wyrm::build(&mut rig, &motion);
     if draw.hurt > 0. {
         for v in &mut out.vertices[first..] {

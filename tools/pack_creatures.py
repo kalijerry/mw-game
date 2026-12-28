@@ -5,6 +5,7 @@ All colours and figures are original to this pack."""
 from pack_canvas import Canvas
 from pack_fauna import PALETTE
 from pack_palette import h, ramp
+from pack_sentinel import sentinel_tiles
 from pack_warden import warden_tiles
 
 _SLOTS = ("coat", "under", "trim", "dark", "accent", "eye")
@@ -53,5 +54,6 @@ def creature_tiles(size):
     for n, (name, colour) in enumerate(PALETTE.items()):
         out[f"creature_c_{name}"] = _tile(colour, 700 + n)(size)
     out.update(warden_tiles(size))
+    out.update(sentinel_tiles(size))
     out["creature_hurt"] = _tile("#d2483a", 590)(size)
     return out

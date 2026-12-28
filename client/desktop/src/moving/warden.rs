@@ -1,8 +1,9 @@
-//! 把守卫从通用生物里挑出来，按它自己的动作推断和造型画。
+//! 把两种守卫从通用生物里挑出来，按它们自己的动作推断和造型画。
 
 use mw_play::VoxelGame;
 use mw_scene::voxel::actor_anim::ActorAnim;
 use mw_scene::voxel::actors::ActorRenderInstance;
+use mw_scene::voxel::sentinel::{sentinel_mesh, SentinelTracker};
 use mw_scene::voxel::warden::{warden_mesh, WardenTracker};
 use mw_scene::voxel::{actor_mesh, ChunkMesh};
 
@@ -10,6 +11,7 @@ use mw_scene::voxel::{actor_mesh, ChunkMesh};
 #[derive(Default)]
 pub struct Warden {
     tracker: WardenTracker,
+    sentinels: SentinelTracker,
     others: Vec<usize>,
 }
 
@@ -29,9 +31,9 @@ impl Warden {
     ) -> (&[usize], Vec<ChunkMesh>) {
         self.others.clear();
         self.others.extend(
-            kept.iter()
-                .copied()
-                .filter(|&i| !VoxelGame::is_warden(&actors[i])),
+            kept.iter().copied().filter(|&i| {
+                !VoxelGame::is_warden(&actors[i]) && !VoxelGame::is_sentinel(&actors[i])
+            }),
         );
         let sights: Vec<_> = actors
             .iter()
@@ -44,6 +46,17 @@ impl Warden {
             let shield = game.mainline_hud().boss_shielded();
             for draw in self.tracker.update(dt, &sights, shield, eye, tiles) {
                 meshes = actor_mesh::merge_dynamic(meshes, vec![warden_mesh(&draw, revision)]);
+            }
+        }
+        let sights: Vec<_> = actors
+            .iter()
+            .zip(anims)
+            .filter(|(a, _)| VoxelGame::is_sentinel(a))
+            .map(|(a, anim)| game.sentinel_sight(a, anim.yaw.unwrap_or(a.yaw)))
+            .collect();
+        if let Some(tiles) = game.sentinel_tiles() {
+            for draw in self.sentinels.update(dt, &sights, eye, tiles) {
+                meshes = actor_mesh::merge_dynamic(meshes, vec![sentinel_mesh(&draw, revision)]);
             }
         }
         (&self.others, meshes)

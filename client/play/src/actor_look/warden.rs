@@ -1,7 +1,8 @@
-//! 界核守卫不走通用生物造型：这里给它的专用模块备齐贴图和这一帧看到的样子。
+//! 界核守卫和炽隙守卫不走通用生物造型：这里给它们的专用模块备齐贴图和这一帧看到的样子。
 
 use crate::game::VoxelGame;
 use mw_scene::voxel::actors::ActorRenderInstance;
+use mw_scene::voxel::sentinel::{SentinelSight, SENTINEL_KIND, SENTINEL_TILE_SLOTS};
 use mw_scene::voxel::warden::{WardenSight, WARDEN_KIND, WARDEN_TILE_SLOTS};
 use mw_world::{BlockPos, BlockRegistry, Coord};
 
@@ -49,6 +50,35 @@ impl VoxelGame {
             grounded: GROUND_REACH.iter().any(|&d| solid(cell(-d))),
             hurt: self.actor_hurt(actor.id),
             light: [light.block * 17, light.sky * 17],
+        }
+    }
+
+    /// 炽隙守卫六张贴图的驻留槽；内容包缺任何一张返回空。
+    pub fn sentinel_tiles(&self) -> Option<[u16; 6]> {
+        let mut tiles = [0; 6];
+        for (slot, name) in tiles.iter_mut().zip(SENTINEL_TILE_SLOTS) {
+            let id = self
+                .models
+                .icon_id(&format!("base:creature_sentinel_{name}"))?;
+            *slot = self.slots.slot(id);
+        }
+        Some(tiles)
+    }
+
+    /// 实例是不是归专用造型画的炽隙守卫。
+    pub fn is_sentinel(actor: &ActorRenderInstance) -> bool {
+        actor.kind_name == SENTINEL_KIND
+    }
+
+    /// 一只炽隙守卫这一帧的位置、受击和亮度。
+    pub fn sentinel_sight(&self, actor: &ActorRenderInstance, yaw: f32) -> SentinelSight {
+        let seen = self.warden_sight(actor, yaw);
+        SentinelSight {
+            id: seen.id,
+            feet: seen.feet,
+            yaw: seen.yaw,
+            hurt: seen.hurt,
+            light: seen.light,
         }
     }
 }

@@ -1,7 +1,7 @@
 //! 方案甲“界翼”：象牙石甲、靛蓝身子、金棱，长颈长尾，一对晶刃翼。
 
 use super::motion::Motion;
-use super::rig::{joint, Rig, Tile};
+use crate::voxel::boxes::{joint, Rig, Tile};
 use glam::Affine3A;
 use std::f32::consts::{FRAC_PI_4, TAU};
 use Tile::{Blade, Body, Core, Deep, Gold, Plate};

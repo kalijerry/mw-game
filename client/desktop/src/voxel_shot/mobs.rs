@@ -1,7 +1,7 @@
 //! `MW_DEMO=mobs`：在面前的平地上摆生物，给造型出对比图和动作片。
 //!
 //! `MW_MOBS="种类@右移,前距[,转角[,离地]];…"`，种类省略 `base:` 前缀，转角是度，0 为正对镜头。
-//! 守卫写成 `sanctum_warden:动作:秒数:盾`，后三项可省。
+//! 守卫写成 `sanctum_warden:动作:秒数:盾`，炽隙守卫写成 `rift_sentinel:动作:秒数`，后几项可省。
 //! 设了 `MW_MOB_FILM=目录` 就按 `MW_FILM` 给的动作表逐帧拍片。
 
 use glam::Vec3;
@@ -9,7 +9,9 @@ use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::voxel::actor_mesh;
 use mw_scene::voxel::actors::ActorRenderInstance;
+use mw_scene::voxel::sentinel::{sentinel_mesh, SentinelAction, SentinelDraw, SentinelPose};
 use mw_scene::voxel::warden::{warden_mesh, WardenAction, WardenDraw, WardenPose};
+use mw_scene::voxel::ChunkMesh;
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 片子的帧率。
@@ -32,7 +34,6 @@ pub(super) fn stage(game: &mut VoxelGame) {
 /// 半宽与身高，米；须与各种类登记的碰撞规格一致。
 fn size(kind: &str) -> (f32, f32) {
     match kind {
-        "rift_sentinel" => (0.4, 1.9),
         "fauna_work_hound" => (0.4, 1.1),
         "animal_dairy" | "mount" => (0.45, 1.4),
         "animal_fowl" => (0.25, 0.6),
@@ -141,6 +142,37 @@ fn wardens(
     Ok(out)
 }
 
+/// 名单里的炽隙守卫。
+fn sentinels(game: &VoxelGame, items: &[Item], revision: u64) -> Result<Vec<ChunkMesh>, String> {
+    let tiles = game.sentinel_tiles().ok_or("材质包缺炽隙守卫贴图")?;
+    let mut out = Vec::new();
+    for item in items {
+        let mut parts = item.kind.split(':');
+        if parts.next() != Some("rift_sentinel") {
+            continue;
+        }
+        let action = match parts.next().unwrap_or("idle") {
+            "idle" => SentinelAction::Idle,
+            "walk" => SentinelAction::Walk,
+            "attack" => SentinelAction::Attack,
+            "die" => SentinelAction::Die,
+            name => return Err(format!("没有这个动作：{name}")),
+        };
+        let time = parts.next().and_then(|v| v.parse().ok()).unwrap_or(0.);
+        let draw = SentinelDraw {
+            feet: item.at.to_array(),
+            yaw: item.yaw,
+            pose: SentinelPose { action, time },
+            stride: 1.3,
+            hurt: 0.,
+            tiles,
+            light: [0, 255],
+        };
+        out.push(sentinel_mesh(&draw, revision));
+    }
+    Ok(out)
+}
+
 /// 按 `MW_MOBS` 摆出生物，画进 `gpu`。
 pub(super) fn show(
     gpu: &mut Renderer,
@@ -152,7 +184,9 @@ pub(super) fn show(
     let actors: Vec<ActorRenderInstance> = items
         .iter()
         .enumerate()
-        .filter(|(_, item)| !item.kind.starts_with("sanctum_warden"))
+        .filter(|(_, item)| {
+            !item.kind.starts_with("sanctum_warden") && !item.kind.starts_with("rift_sentinel")
+        })
         .map(|(i, item)| {
             let (half_width, height) = size(&item.kind);
             ActorRenderInstance {
@@ -169,6 +203,9 @@ pub(super) fn show(
     let mut meshes = actor_mesh::actor_meshes(&game.actor_draws(&actors), revision);
     for draw in wardens(game, &items, over)? {
         meshes = actor_mesh::merge_dynamic(meshes, vec![warden_mesh(&draw, revision)]);
+    }
+    for mesh in sentinels(game, &items, revision)? {
+        meshes = actor_mesh::merge_dynamic(meshes, vec![mesh]);
     }
     let people = crate::moving::People {
         seen: Vec::new(),

@@ -67,7 +67,7 @@ impl VoxelGame {
             .dying
             .falling_at(Instant::now(), |id| self.actor_record(id).is_some());
         // 守卫的倒下由它自己的造型播。
-        falling.retain(|(a, _)| !Self::is_warden(a));
+        falling.retain(|(a, _)| !Self::is_warden(a) && !Self::is_sentinel(a));
         falling
     }
 }

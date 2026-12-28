@@ -1,4 +1,5 @@
-//! 搭部件的工具：坐标系一层套一层，盒子按实际大小取贴图，像素大小处处一致。
+//! 搭专用造型（首领守卫、炽隙守卫）用的工具：坐标系一层套一层，盒子按实际大小取贴图，
+//! 像素大小处处一致。
 
 use crate::voxel::drops::FACES;
 use crate::voxel::mesh::MeshPart;
@@ -8,8 +9,6 @@ use std::f32::consts::PI;
 
 /// 模型单位换成格；40 单位一格，也正好铺一张贴图。
 const UNIT: f32 = 1. / 40.;
-/// 整只放大的倍数：首领要比玩家高出一大截。
-const SIZE: f32 = 1.35;
 
 /// 贴图位。
 #[derive(Clone, Copy)]
@@ -43,9 +42,10 @@ impl<'a> Rig<'a> {
         yaw: f32,
         tiles: [u16; 6],
         light: [u8; 2],
+        size: f32,
     ) -> Self {
         let turn = Quat::from_rotation_y(yaw + PI);
-        let root = Affine3A::from_scale_rotation_translation(Vec3::splat(SIZE), turn, feet.into());
+        let root = Affine3A::from_scale_rotation_translation(Vec3::splat(size), turn, feet.into());
         Self {
             out,
             root,
