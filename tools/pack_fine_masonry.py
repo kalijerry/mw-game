@@ -107,8 +107,7 @@ class FineMasonry:
         size = self.size
 
         def color(xd, yd, x, y):
-            stroke = h((x + int(h(y, 0, seed + 2) * size)) % size // (3 * size // TILE), y, seed)
-            c = blend(r, 0.5 + centered(stroke, 0.2) + centered(noise(xd, yd, seed + 3, 4), 0.1))
+            c = blend(r, 0.55)
             for cx, cy in ((2.5, 2.5), (13.5, 2.5), (2.5, 13.5), (13.5, 13.5)):
                 dx, dy = xd - cx, yd - cy
                 if math.hypot(dx, dy) < 0.95:
