@@ -201,22 +201,37 @@ mod tests {
             crate::registry_setup::build_with(&models, true, false, &[]).unwrap();
         let groups = |n: &str| {
             registry
-                .def(registry.lookup(n).unwrap())
+                .def(registry.lookup(n).unwrap_or_else(|| panic!("{n}")))
                 .unwrap()
                 .link_groups
         };
-        assert_eq!(groups("base:press"), super::links::ALL_GROUPS);
-        assert_eq!(groups("base:generator"), super::links::ALL_GROUPS);
+        let shaft_bit = 1 << mw_world::STRAIGHT_GROUP;
+        assert_eq!(groups("base:press"), 0b111 | shaft_bit);
+        assert_eq!(groups("base:generator"), 0b111);
         assert_eq!(groups("base:cable"), 0);
-        // 传动轴自成直传组：只有变速箱接它的臂，机器壳和电缆不接。
+        // 传动轴自成直传组：接得了动力的方块才接它的臂，发电机和电缆不接。
         let shaft = registry.def(registry.lookup("base:drive_shaft").unwrap());
         let mw_world::Shape::Parts(shaft) = &shaft.unwrap().shape else {
             panic!("传动轴不是连接件");
         };
         assert_eq!(shaft.arms().unwrap().group, mw_world::STRAIGHT_GROUP);
-        let shaft_bit = 1 << mw_world::STRAIGHT_GROUP;
-        assert!(groups("base:gearbox") & shaft_bit != 0);
-        assert_eq!(groups("base:press") & shaft_bit, 0);
+        for takes in [
+            "base:gearbox",
+            "base:press",
+            "base:waterwheel_t0",
+            "base:wind_hub",
+            "base:battery",
+        ] {
+            assert!(groups(takes) & shaft_bit != 0, "{takes} 应接传动轴");
+        }
+        for not in ["base:generator", "base:cable", "base:stone"] {
+            assert_eq!(groups(not) & shaft_bit, 0, "{not} 不该接传动轴");
+        }
+        // 低三位依次是电缆、物品管、流体管。
+        assert_eq!(groups("base:gearbox") & 0b111, 0);
+        assert_eq!(groups("base:plant_wall") & 0b111, 0);
+        assert_eq!(groups("base:chest") & 0b111, 0b110);
+        assert_eq!(groups("base:waterwheel_t0") & 0b111, 0b001);
     }
 
     #[cfg(feature = "vault")]
@@ -236,5 +251,20 @@ mod tests {
         let (red_trunk, blue) = ("base:vault_line_trunk_red", "base:vault_line_light_blue");
         assert!(shows(plain, red) && shows(red, plain) && shows(red, red_trunk));
         assert!(!shows(red, blue) && !shows(blue, red));
+        for takes in [
+            "base:vault_hub_core",
+            "base:vault_rack",
+            "base:vault_port_ext",
+        ] {
+            // 第 3、4 位是没染色和红色的线。
+            assert_eq!(def(takes).link_groups & 0b11000, 0b11000, "{takes}");
+        }
+        for not in ["base:chest", "base:press", "base:vault_proc_core_t1"] {
+            assert_eq!(
+                def(not).link_groups & (0b111_1111 << 3),
+                0,
+                "{not} 不该接库网线"
+            );
+        }
     }
 }

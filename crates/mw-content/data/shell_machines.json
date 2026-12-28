@@ -1690,7 +1690,7 @@
   {
    "block": "base:sieve",
    "station": "sieve",
-   "tier": 0,
+   "tier": 1,
    "slots": 1,
    "width": 1,
    "input_cap": 64,

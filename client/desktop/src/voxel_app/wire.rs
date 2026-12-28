@@ -114,7 +114,14 @@ impl Wire<'_> {
                 // 进食、开门、睡觉被拒时说明原因。
                 let tell = self.inv.take_tell(prediction);
                 self.game.remote_refused(tell);
+                // 库网存取本机已经先改了画面，被拒要装回去并说明。
+                let undone = self.inv.roll_back(prediction);
                 if self.inv.settle(prediction) {
+                    if undone {
+                        self.notices
+                            .push(tr_args("desk.net.cmd_err", &[("error", &error)]));
+                        return Handled::Done;
+                    }
                     // 右键没有处理者的方块也会发使用命令，被拒是常事，不提示。
                     if !matches!(tell, Tell::Quiet | Tell::Use) {
                         self.notices

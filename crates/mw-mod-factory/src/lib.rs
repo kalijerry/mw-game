@@ -32,8 +32,8 @@ pub use launch_op::{launch_item, parse_launch, LaunchOrder, LAUNCH_PREFIX};
 pub use notice::{
     use_notice_code, use_notice_key, BAND_NOTICES, CREATIVE_NOTICES, DIODE_DEFAULT, DIODE_FLIPPED,
     KIT_NOTICES, LEVEL_NOTICES, LIMIT_NOTICES, LIMIT_STEPS, PRIORITY_NOTICES, REMOTE_CANCELLED,
-    REMOTE_FAILED, REMOTE_PAIRED, REMOTE_SELECTED, REMOTE_UNPAIRED, SWITCH_CLOSED, SWITCH_OPEN,
-    SWITCH_SLIPPING, SWITCH_UNSYNCED, USE_NOTICES,
+    REMOTE_FAILED, REMOTE_PAIRED, REMOTE_SELECTED, REMOTE_UNPAIRED, SIEVE_BATCH, SIEVE_STEP,
+    SWITCH_CLOSED, SWITCH_OPEN, SWITCH_SLIPPING, SWITCH_UNSYNCED, USE_NOTICES,
 };
 pub use op::{bay_item, parse_bay, BAY_PREFIX};
 pub use op::{charge_item, parse_charge, CHARGE_PREFIX};
@@ -56,6 +56,10 @@ pub use route_remote::{
 };
 pub use stage::{Applied, FactoryStage};
 pub use view::FactoryRead;
+
+/// 线上种类字节的标志位：放入、加燃料、取走、取回这四种带上它，物品的来处或去处就是
+/// 发令玩家鼠标上拿着的那一堆，不是背包。工厂域的暂存差量不受影响。
+pub const HAND: u8 = 0x80;
 
 /// 域名，与日志里工厂域的名字一致。
 pub const FACTORY_ID: &str = "base:factory";

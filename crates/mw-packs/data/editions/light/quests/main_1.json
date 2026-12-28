@@ -1398,12 +1398,12 @@
    "id": "light:brain",
    "chapter": "light:first_order_road",
    "title": {
-    "zh": "制作核心",
-    "en": "Crafting core"
+    "zh": "处理核",
+    "en": "Processing core"
    },
    "desc": {
-    "zh": "负责算清一张单要哪些中间件。",
-    "en": "Works out every part an order needs."
+    "zh": "处理核贴着枢纽核放，只增加能同时做的订单数，不放也能下单。",
+    "en": "Set against a hub core to run more orders at once; orders work without it."
    },
    "pos": [
     16,
@@ -1412,10 +1412,43 @@
    "requires": [
     "light:terminal"
    ],
+   "optional": true,
    "tasks": [
     {
      "type": "have",
      "item": "vault_proc_core_t1"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "light:feed_term",
+   "chapter": "light:first_order_road",
+   "title": {
+    "zh": "供料终端",
+    "en": "Feed terminal"
+   },
+   "desc": {
+    "zh": "工艺卡靠它放进去。先把卡放在快捷栏选中格，右键打开，点对应设备下面的空格。合成卡放装配台，加工卡放供料口。",
+    "en": "This is how cards go in. Select the card in your hotbar, right-click and click an empty cell under a device. Assembly cards go to the assembler, processing cards to the feed port."
+   },
+   "pos": [
+    16,
+    0
+   ],
+   "requires": [
+    "light:maker",
+    "light:feed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "vault_term_feed"
     }
    ],
    "rewards": [
@@ -1444,7 +1477,7 @@
     "light:card_term",
     "light:maker",
     "light:feed",
-    "light:brain"
+    "light:feed_term"
    ],
    "tasks": [
     {

@@ -53,8 +53,10 @@ fn a_line_is_joined_and_a_corner_is_not() {
 }
 
 #[test]
-fn a_lone_shaft_shows_the_axis_held_at_both_ends() {
+fn an_arm_stops_at_a_block_that_cannot_take_drive() {
     assert_eq!(mask_of(&[], &[FLOOR]), 0, "平放在地上只有轮毂");
     let between = [[1, 0, 0], [-1, 0, 0], FLOOR];
-    assert_eq!(mask_of(&[], &between), 0b000011, "两台机器中间的一根");
+    assert_eq!(mask_of(&[], &between), 0, "两头都接不了，不画臂");
+    let one_side = mask_of(&[[-1, 0, 0]], &[[1, 0, 0]]);
+    assert_eq!(one_side, 0b000010, "只朝接得上的那头伸臂");
 }

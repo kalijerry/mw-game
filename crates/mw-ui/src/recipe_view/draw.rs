@@ -1,7 +1,7 @@
 //! 配方查询页的绘制逻辑（复用统一 `recipe_card` 卡片组件、`search_field` 与 `tab_styled`）。
 
-use mw_items::lookup::{how_to_make, used_for};
-use mw_items::{Inventory, ItemRegistry, ItemStack};
+use mw_items::lookup::{how_to_make, used_for, Stock};
+use mw_items::{ItemRegistry, ItemStack};
 
 use super::{Mode, RecipeScreen, COLS};
 use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
@@ -14,7 +14,7 @@ use crate::Data;
 
 impl RecipeScreen {
     /// 绘制全屏配方查询页（零发声）。
-    pub fn draw(&self, data: &Data, inv: &Inventory, out: &mut DrawList) {
+    pub fn draw(&self, data: &Data, inv: &dyn Stock, out: &mut DrawList) {
         let reg = data.items;
         let tokens = out.look.tokens();
         out.fill(

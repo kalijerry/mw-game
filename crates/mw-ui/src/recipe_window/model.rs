@@ -1,8 +1,8 @@
 //! 把查询目标整理成页签和当前页的卡片。手搓与工作台合并成一个“合成”页签，
 //! 每种设备一个页签，设备的物品配方和流体配方放在一起。
 
-use mw_items::lookup::{availability, how_to_make, used_for};
-use mw_items::{FluidRecipe, Inventory, ItemId, ItemStack, Kind, Recipe, StationBook};
+use mw_items::lookup::{availability, how_to_make, used_for, Stock};
+use mw_items::{FluidRecipe, ItemId, ItemStack, Kind, Recipe, StationBook};
 
 use super::sources::{self, is_pseudo, Origin};
 use super::{RecipeWindow, Target, PER_PAGE};
@@ -17,7 +17,7 @@ pub enum Cell {
     Empty,
     Item {
         stack: ItemStack,
-        /// 背包里不够。
+        /// 手头不够。
         missing: bool,
     },
     Fluid {
@@ -88,7 +88,7 @@ impl Entry<'_> {
 fn entries<'a>(
     target: &Target,
     data: &Data<'a>,
-    inv: &Inventory,
+    inv: &dyn Stock,
     book: &'a StationBook,
 ) -> Vec<Entry<'a>> {
     let fluids = book.fluids().iter();
@@ -143,7 +143,7 @@ fn entries<'a>(
     }
 }
 
-fn card(entry: &Entry, data: &Data, inv: &Inventory, book: &StationBook) -> Card {
+fn card(entry: &Entry, data: &Data, inv: &dyn Stock, book: &StationBook) -> Card {
     match entry {
         Entry::Items(r) => item_card(r, inv),
         Entry::Fluid(f) => fluid_card(f, data, book),
@@ -151,7 +151,7 @@ fn card(entry: &Entry, data: &Data, inv: &Inventory, book: &StationBook) -> Card
     }
 }
 
-fn item_card(r: &Recipe, inv: &Inventory) -> Card {
+fn item_card(r: &Recipe, inv: &dyn Stock) -> Card {
     let avail = availability(r, inv);
     let cell = |stack: ItemStack| Cell::Item {
         stack,
@@ -229,7 +229,7 @@ fn fluid_card(f: &FluidRecipe, data: &Data, book: &StationBook) -> Card {
 
 impl RecipeWindow {
     /// 当前页；窗口没开时为 `None`。`data` 的配方表应已按范围过滤。
-    pub fn page(&self, data: &Data, inv: &Inventory, book: &StationBook) -> Option<Page> {
+    pub fn page(&self, data: &Data, inv: &dyn Stock, book: &StationBook) -> Option<Page> {
         let v = self.history.current()?;
         let all = entries(&v.target, data, inv, book);
         let mut categories: Vec<String> = Vec::new();

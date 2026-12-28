@@ -34,6 +34,10 @@ impl SmelterBlocks {
         }
     }
 
+    pub(super) fn port_blocks(&self) -> Vec<BlockId> {
+        self.ports.keys().copied().collect()
+    }
+
     pub(super) fn controller_tier(&self, block: BlockId) -> Option<u8> {
         self.controllers.get(&block).copied()
     }

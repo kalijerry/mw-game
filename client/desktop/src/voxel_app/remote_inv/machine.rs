@@ -189,7 +189,10 @@ impl Wire<'_> {
             return;
         }
         // 创造电源也报出力，但右键是换档，不开那个空窗口。
-        let data = data.filter(|_| !(open && self.game.switches_on_use(pos)));
+        let data = data.filter(|d| {
+            let sifts = self.vui.hand_is_empty() && self.game.sifts_by_hand(pos, d);
+            !(open && (sifts || self.game.switches_on_use(pos)))
+        });
         let Some(data) = data else {
             // 右键的不是机器：不开窗，改试一次通用的“使用方块”；窗口开着的机器没了就关窗。
             if open && self.game.is_aboard(pos) {

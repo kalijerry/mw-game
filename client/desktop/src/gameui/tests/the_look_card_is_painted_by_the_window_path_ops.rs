@@ -92,6 +92,17 @@ fn typing_delegates_to_vault_pattern_and_order_focus_state() {
     assert!(!ui.typing());
     assert!(matches!(ui.ui.screen, Screen::Vault(_)));
 
+    // 没点搜索框时 E 直接关窗；点了之后 E 是打字，窗口留着。
+    // 换个点按，连着点同一处会算双击。
+    let again = mw_ui::Rect::new(vault_search.x, vault_search.y, 30.0, vault_search.h);
+    click_screen(&mut ui, again);
+    assert!(ui.typing());
+    frame(&mut ui, vec![key(Key::E)]);
+    assert!(matches!(ui.ui.screen, Screen::Vault(_)));
+    frame(&mut ui, vec![key(Key::Escape)]);
+    frame(&mut ui, vec![key(Key::E)]);
+    assert!(matches!(ui.ui.screen, Screen::Hud));
+
     // PatternScreen：未点搜索框时 typing() == false，点击后 true，按 Esc 恢复 false。
     let pattern = PatternScreen::new(size, &ui.items, PatternStatus::default());
     let pat_search = pattern.search_rect();

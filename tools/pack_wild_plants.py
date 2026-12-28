@@ -15,7 +15,10 @@ BAMBOO = ramp("#3e5a1e", "#5c7e28", "#7ea236", "#a2c24e", "#cade7c")
 MARSH = ramp("#2c3a20", "#43552c", "#5c723a", "#7a9250", "#a0b474")
 HEATH = ramp("#4a2a4e", "#6e3e70", "#965a94", "#bc80b6", "#dea8d4")
 STEAMY = ramp("#2a4a4a", "#3c6664", "#548480", "#74a69e", "#a2ccc0")
-COMB = {"wild_hive_marsh": (MARSH, "#20281a"), "wild_hive_deep": (RAMPS["basalt"], "#e08a2e"),
+FIELD_WAX = ramp("#6e460c", "#8a5a10", "#b8841e", "#daa830", "#f0c040")
+SHADE_WAX = ramp("#38381a", "#4a4a1c", "#6c6a2a", "#8e8a38", "#b0a848")
+COMB = {"wild_hive_field": (FIELD_WAX, "#8a5a10"), "wild_hive_shade": (SHADE_WAX, "#4a4a1c"),
+        "wild_hive_marsh": (MARSH, "#20281a"), "wild_hive_deep": (RAMPS["basalt"], "#e08a2e"),
         "wild_hive_frost": (RAMPS["snow"], "#3a6a94")}
 
 DYED_BLOOMS = {"flower_" + name: (shades(color), RAMPS["gold"][3], 1221 + i) for i, (name, color) in enumerate(DYES.items())
@@ -149,11 +152,21 @@ def wild_tiles(size):
     return out
 
 
+# 一层层收口的蜂窝：脚、鼓起的肚子、两级收顶和尖。肚子那层四面都有巢门，从哪边看都认得出。
+HIVE_TIERS = ((3, 0, 3), (1, 3, 10), (2, 10, 13), (4, 13, 15), (6, 15, 16))
+
+
+def _hive(name):
+    side = name + "_side"
+    return [{"from": [inset, low, inset], "to": [16 - inset, high, 16 - inset],
+             "faces": {"all": name + "_front", "up": side, "down": side} if inset == 1 else {"all": side}}
+            for inset, low, high in HIVE_TIERS]
+
+
 def wild_blocks():
     b = {name: {"model": "cross", "render": "cutout", "texture": name} for name in _crosses(16)}
     for name in COMB:
         side = name + "_side"
-        b[name] = {"feature": "factory", "model": "faces", "faces": {"front": name + "_front", "side": side, "up": side, "down": side},
-                   "parts": {"boxes": [{"from": [1, 0, 1], "to": [15, 13, 15], "faces": {"all": side, "front": name + "_front"}},
-                                       {"from": [3, 13, 3], "to": [13, 16, 13], "faces": {"all": side}}]}}
+        b[name] = {"model": "faces", "render": "cutout", "faces": {"front": name + "_front", "side": side, "up": side, "down": side},
+                   "parts": {"boxes": _hive(name)}}
     return b

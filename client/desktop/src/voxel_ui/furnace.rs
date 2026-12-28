@@ -2,9 +2,10 @@
 //! 不依赖 `mw-machine-ui` 或工厂玩法包。
 
 use super::{title, VoxelUi};
-use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
+use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack, RecipeRegistry};
 use mw_play::{
-    fuel_burn_ms, Furnace, VoxelGame, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
+    fuel_burn_ms, is_fuel_only, Furnace, VoxelGame, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT,
+    FURNACE_SLOTS,
 };
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec, Tone};
@@ -55,12 +56,17 @@ fn layout(title: &str) -> MachineSpec {
 struct FurnaceAdapter<'a> {
     furnace: &'a mut Furnace,
     items: &'a ItemRegistry,
+    recipes: &'a RecipeRegistry,
     spec: MachineSpec,
     slots: Inventory,
 }
 
 impl<'a> FurnaceAdapter<'a> {
-    fn new(furnace: &'a mut Furnace, items: &'a ItemRegistry, title: &str) -> Self {
+    fn new(
+        furnace: &'a mut Furnace,
+        (items, recipes): (&'a ItemRegistry, &'a RecipeRegistry),
+        title: &str,
+    ) -> Self {
         let mut slots = Inventory::new(FURNACE_SLOTS);
         for i in 0..FURNACE_SLOTS {
             let s = furnace.slot(i);
@@ -69,6 +75,7 @@ impl<'a> FurnaceAdapter<'a> {
         Self {
             furnace,
             items,
+            recipes,
             spec: layout(title),
             slots,
         }
@@ -143,7 +150,7 @@ impl MachineModel for FurnaceAdapter<'_> {
 
     fn accepts(&self, slot: usize, item: ItemId) -> bool {
         match slot {
-            0 | 1 => true,
+            0 | 1 => !is_fuel_only(&self.items.get(item).key, item, self.recipes),
             FURNACE_FUEL_SLOT => fuel_burn_ms(&self.items.get(item).key).is_some(),
             FURNACE_OUTPUT_SLOT => false,
             _ => false,
@@ -158,11 +165,11 @@ impl VoxelUi {
         };
         let name = title(game, pos);
         let capacity = self.ui.player().inv.len();
-        let items = game.items();
+        let catalog = (game.items(), game.recipes());
         let mut furnace = shared.write().unwrap_or_else(|e| e.into_inner());
         self.ui
             .ui
-            .open_machine(&FurnaceAdapter::new(&mut furnace, items, &name), capacity);
+            .open_machine(&FurnaceAdapter::new(&mut furnace, catalog, &name), capacity);
         self.furnace = Some(pos);
         self.ui.notify(UiAction::Opened);
     }
@@ -185,9 +192,9 @@ impl VoxelUi {
             return None;
         };
         let ui = &mut self.ui;
-        let items = game.items();
+        let catalog = (game.items(), game.recipes());
         let mut furnace = shared.write().unwrap_or_else(|e| e.into_inner());
-        let mut adapter = FurnaceAdapter::new(&mut furnace, items, &name);
+        let mut adapter = FurnaceAdapter::new(&mut furnace, catalog, &name);
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
             ui.run_with(c, Some(&mut adapter));
@@ -201,7 +208,7 @@ impl VoxelUi {
 
 #[test]
 fn furnace_window_maps_every_slot_including_the_output_without_rebuilding_stacks() {
-    let (items, _) = mw_play::default_items().unwrap();
+    let (items, recipes) = mw_play::default_items().unwrap();
     let mut f = Furnace::new();
     let tool = ItemStack::new(items.id("wooden_pick").unwrap(), 1);
     for i in 0..FURNACE_SLOTS {
@@ -209,7 +216,7 @@ fn furnace_window_maps_every_slot_including_the_output_without_rebuilding_stacks
         f.set_slot(i, Some(s), 1);
     }
     let old = f.clone();
-    let mut adapter = FurnaceAdapter::new(&mut f, &items, "test");
+    let mut adapter = FurnaceAdapter::new(&mut f, (&items, &recipes), "test");
     for i in 0..FURNACE_SLOTS {
         assert_eq!(adapter.inv().get(i), old.slot(i));
     }
@@ -221,4 +228,23 @@ fn furnace_window_maps_every_slot_including_the_output_without_rebuilding_stacks
     assert_eq!(f.inputs, old.inputs);
     assert_eq!(f.fuel, old.fuel);
     assert_eq!(f.output, None);
+}
+
+#[test]
+fn the_input_takes_coal_only_in_editions_whose_recipes_use_it() {
+    use mw_play::Edition;
+    for edition in Edition::ALL {
+        let (items, recipes) = mw_play::edition_items(edition).unwrap();
+        let mut f = Furnace::new();
+        let adapter = FurnaceAdapter::new(&mut f, (&items, &recipes), "test");
+        for key in ["coal", "charcoal"] {
+            let item = items.id(key).unwrap();
+            assert_eq!(
+                adapter.accepts(0, item),
+                edition != Edition::Full,
+                "{edition:?} {key}"
+            );
+            assert!(adapter.accepts(FURNACE_FUEL_SLOT, item));
+        }
+    }
 }

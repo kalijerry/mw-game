@@ -21,6 +21,10 @@ impl KeysPage {
         self.note.clear();
         self.listening = None;
         self.search_focus = hit(g.search);
+        // 搜索找的是整个列表：之前在键盘图上点中的键不能继续挡着。
+        if self.search_focus && self.key_filter.take().is_some() {
+            self.scroll = 0;
+        }
         if hit(g.conflicts) {
             self.only_conflicts = !self.only_conflicts;
             self.scroll = 0;
@@ -33,6 +37,7 @@ impl KeysPage {
         if let Some((area, unit)) = g.board {
             if let Some(c) = caps().find(|c| hit(cap_rect(area, unit, *c))) {
                 self.key_filter = (self.key_filter != Some(c.3)).then_some(c.3);
+                self.search.clear();
                 self.scroll = 0;
             }
         }

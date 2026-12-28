@@ -15,6 +15,12 @@ use mw_ui::UiAction;
 use mw_world::BlockPos;
 
 impl VoxelUi {
+    /// 快捷栏当前格是空的。
+    pub fn hand_is_empty(&mut self) -> bool {
+        self.ui
+            .with_survival(|s| s.inv.inv.get(s.inv.selected).is_none())
+    }
+
     pub(super) fn open_machine(&mut self, game: &mut VoxelGame, pos: BlockPos) {
         self.open_meter(game, pos);
     }
