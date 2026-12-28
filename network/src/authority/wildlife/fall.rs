@@ -136,8 +136,6 @@ impl Wildlife {
             "base:shot_arrow",
             BOAT_KIND,
             CART_KIND,
-            // 首领自己飞，重力归它的招式管。
-            mw_mainline::ENTITY_SANCTUM_WARDEN,
         ];
         let fallen: Vec<(u64, ActorPose)> = self
             .actors
