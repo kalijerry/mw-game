@@ -4,7 +4,7 @@
 # 每个平台留最近 KEEP 份。需要有发布写权限的 gh 登录。
 set -euo pipefail
 stamp="${1:?缺少构建标记}" run="${2:?缺少运行号}" sha="${3:?缺少提交号}"
-keep="${SYMBOLS_KEEP:-60}"
+keep="${SYMBOLS_KEEP:-5}"
 shift 3
 platforms=("$@")
 [[ ${#platforms[@]} -gt 0 ]] || platforms=(windows-x64 linux-x64)

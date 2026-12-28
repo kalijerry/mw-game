@@ -85,7 +85,6 @@ class NightlyAudit(unittest.TestCase):
 case "$*" in
     'release view nightly --json targetCommitish --jq .targetCommitish') echo "$CURRENT" ;;
     'release view nightly --json body --jq .body') echo 原发布说明 ;;
-    'release upload nightly mw-audit-report.zip --clobber') echo upload >> actions ;;
     'release edit nightly --notes-file '*) cat "$5" >> actions ;;
     *) exit 99 ;;
 esac
@@ -104,9 +103,8 @@ esac
                                cwd=self.root, env=env, check=True)
                 result = actions.read_text(encoding="utf-8")
                 if current == SHA and status:
-                    self.assertEqual(result.count("upload"), 1)
                     self.assertIn("原发布说明", result)
                     self.assertIn("失败", result)
                     self.assertIn(self.archive.name, result)
                 else:
-                    self.assertEqual(result, "upload\n" if current == SHA else "")
+                    self.assertEqual(result, "")
