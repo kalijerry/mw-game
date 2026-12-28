@@ -208,6 +208,15 @@ mod tests {
         assert_eq!(groups("base:press"), super::links::ALL_GROUPS);
         assert_eq!(groups("base:generator"), super::links::ALL_GROUPS);
         assert_eq!(groups("base:cable"), 0);
+        // 传动轴自成直传组：只有变速箱接它的臂，机器壳和电缆不接。
+        let shaft = registry.def(registry.lookup("base:drive_shaft").unwrap());
+        let mw_world::Shape::Parts(shaft) = &shaft.unwrap().shape else {
+            panic!("传动轴不是连接件");
+        };
+        assert_eq!(shaft.arms().unwrap().group, mw_world::STRAIGHT_GROUP);
+        let shaft_bit = 1 << mw_world::STRAIGHT_GROUP;
+        assert!(groups("base:gearbox") & shaft_bit != 0);
+        assert_eq!(groups("base:press") & shaft_bit, 0);
     }
 
     #[cfg(feature = "vault")]

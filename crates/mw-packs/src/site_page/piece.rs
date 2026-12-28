@@ -74,21 +74,29 @@ pub fn piece_page(view: &PieceView, name: impl Fn(Res) -> Option<(String, bool)>
         rows.push(("piece_data".into(), key("piece_unlinked")));
     }
     let mut row = |k: &'static str, v: SiteValue| rows.push((k.into(), v));
-    let mut goods = |list: &[(Res, u64)], what: &'static str, held: &'static str| {
-        for &(res, n) in list {
-            if let Some((key, fluid)) = name(res) {
-                let value = match fluid {
-                    true => SiteValue::Fluid(key),
-                    false => SiteValue::Item(key),
-                };
-                row(what, value);
-                row(held, text((n / res.per_piece().max(1)).to_string()));
-            }
+    // 料写“现存 / 一批要”，产物只写现存。
+    let mut goods = |res: Res, n: u64, need: Option<u64>, what: &'static str| {
+        if let Some((key, fluid)) = name(res) {
+            let value = match fluid {
+                true => SiteValue::Fluid(key),
+                false => SiteValue::Item(key),
+            };
+            row(what, value);
+            let per = res.per_piece().max(1);
+            let held = match need {
+                Some(need) => format!("{} / {}", n / per, need.div_ceil(per)),
+                None => (n / per).to_string(),
+            };
+            row("piece_held", text(held));
         }
     };
     if matches!(view.module, None | Some(Module::Loader)) {
-        goods(&view.inputs, "piece_input", "piece_held");
-        goods(&view.outputs, "piece_output", "piece_held");
+        for &(res, n, need) in &view.inputs {
+            goods(res, n, Some(need), "piece_input");
+        }
+        for &(res, n) in &view.outputs {
+            goods(res, n, None, "piece_output");
+        }
     }
     if view.module.is_some() {
         row(

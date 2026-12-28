@@ -175,6 +175,8 @@ pub const PIPE_CROWDED_IDLE: u8 = 44;
 pub const PIPE_BRANCH_IDLE: u8 = 45;
 /// 流体管首尾成环，或管上的箭头方向打架。
 pub const PIPE_LOOP_IDLE: u8 = 46;
+/// 余热锅炉正在抽汽：状态为运行，`reason_item` 是上一秒送出的毫升数。
+pub const STEAM_EXTRACTING: u8 = 61;
 
 #[cfg(test)]
 mod wait_tests;

@@ -63,10 +63,11 @@ impl AuthorityState {
         let mut to_spawn: Vec<(Pos, String)> = Vec::new();
         {
             let items = self.players.registry();
+            let floor = self.block_table.sapling_floor;
             for &(p, block) in decayed {
                 if let Some(name) = self.block_names.get(block.0 as usize) {
-                    if let Some(sapling) = mw_sandbox::mapping::bonus_drop(items, name, p) {
-                        to_spawn.push((p, sapling.to_owned()));
+                    for bonus in mw_sandbox::mapping::leaf_bonus(items, name, p, floor) {
+                        to_spawn.push((p, bonus.to_owned()));
                     }
                 }
             }
@@ -76,7 +77,7 @@ impl AuthorityState {
                         if let Some(base) = mw_sandbox::mapping::clear_drop(items, name) {
                             to_spawn.push((p, base.to_owned()));
                         }
-                        if let Some(bonus) = mw_sandbox::mapping::bonus_drop(items, name, p) {
+                        for bonus in mw_sandbox::mapping::leaf_bonus(items, name, p, floor) {
                             to_spawn.push((p, bonus.to_owned()));
                         }
                     } else if !mw_sandbox::mapping::is_no_drop(name) {

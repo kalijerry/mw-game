@@ -90,3 +90,26 @@ fn a_heat_recovering_caster_sends_steam_out() {
     assert_eq!(outlets.into_iter().map(read).sum::<u32>(), 300);
     assert_eq!(hall.output(out, "ingot_steel"), 3);
 }
+
+#[test]
+fn recovered_steam_reaches_the_corridor_through_an_ordinary_pipe() {
+    let (mut hall, outlets) = open("retrofit_heat_steel+plant_control+plant_power");
+    // 蒸汽从哪个出液口出来都行，两个口都接上。
+    let inlets = outlets.map(|at| {
+        hall.put(at.offset([1, 0, 0]), "fluid_pipe_t2");
+        hall.put(at.offset([2, 0, 0]), "park_inlet");
+        at.offset([2, 0, 0])
+    });
+    hall.put(BlockPos::new(outlets[0].x, 2, 6), "port_item_out");
+    hall.run(500);
+    pour(&mut hall, IRON, "molten_steel", 300);
+    pour(&mut hall, OXYGEN, "water", 300);
+    hall.run(160_000);
+    let steam = hall.state.industry.shop.fluid_id("steam").unwrap();
+    let held = |at: BlockPos| {
+        let tank = |m: &Machine| m.tanks_in[0].read().unwrap().contents();
+        let found = hall.state.industry.read_machine(at, tank).flatten();
+        found.filter(|h| h.0 == steam).map_or(0, |(_, ml)| ml)
+    };
+    assert_eq!(inlets.into_iter().map(held).sum::<u32>(), 300);
+}

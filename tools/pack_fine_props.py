@@ -63,13 +63,12 @@ def _bevel(c, xd, yd, box, px, light=0.22, dark=0.28):
 
 def _chest(size, kind, colors, strap, lid):
     px = TILE / size
-    planks = boards(size, colors, 91) if kind == "boards" else None
 
     def color(xd, yd, x, y):
         for left in (2, 12):
             if left <= xd < left + 2:
-                c = pick(strap, 0.56 + centered(h(x // 2, y // 5, 93), 0.12))
-                dx, dy = xd - left - 1, yd % 6 - 3.5
+                c = pick(strap, 0.62)
+                dx, dy = xd - left - 1, yd % 8 - 3.5
                 away = math.hypot(dx, dy)
                 if away < 0.62:
                     return strap[4] if dx + dy < 0.15 else strap[2]
@@ -79,12 +78,12 @@ def _chest(size, kind, colors, strap, lid):
                 break
         else:
             shade = 0.3 if 0 <= xd - 4 < px or 0 <= xd - 14 < px else 0  # the strap's shadow
-            if planks:
-                c = planks.getpixel((x, y))
+            if kind == "boards":
+                c = colors[0] if yd % 4 >= 4 - max(px, 0.5) else pick(colors, 0.7 if yd % 4 < px else 0.54)
             elif yd % 8 >= 8 - max(px, 0.5):
                 c = colors[0]
             else:
-                c = pick(colors, 0.54 + centered(h((x + int(h(y, 2, 92) * size)) % size // 8, y, 92), 0.16) + (0.2 if yd % 8 < px else 0))
+                c = pick(colors, 0.74 if yd % 8 < px else 0.54)
             c = mixed(c, DARK, shade)
         if lid:
             return _bevel(c, xd, yd, (0, 0, 16, 16), px)
@@ -96,7 +95,7 @@ def _latch(size, colors):
     px = TILE / size
 
     def color(xd, yd, x, y):
-        c = _bevel(pick(colors, 0.62 + centered(h(x // 3, y, 94), 0.1)), xd, yd, (6, 5, 10, 9), px, 0.4, 0.4)
+        c = _bevel(pick(colors, 0.62), xd, yd, (6, 5, 10, 9), px, 0.4, 0.4)
         hole = math.hypot(xd - 8, yd - 6.8) < 0.7 or abs(xd - 8) < 0.3 and 6.8 <= yd < 8.2
         return colors[0] if hole else c
     return tile(size, color)
@@ -193,7 +192,7 @@ def _ladder(size, rail, rung):
 
 
 def _storage(size, ramp, seed):
-    """A framed block of raw material: brushed metal, or lumps for coal."""
+    """A framed block of raw material: a clean riveted plate for metals, lumps for coal."""
     px = TILE / size
 
     def color(xd, yd, x, y):
@@ -206,8 +205,11 @@ def _storage(size, ramp, seed):
         if ramp is RAMPS["coal"]:
             tone, dx, dy, gap = chip(xd, yd, seed, 16 / 6)
             return ramp[0] if gap < px else pick(ramp, 0.42 + centered(tone, 0.3) + 0.3 * lit(dx, dy, 1.4))
-        v = 0.66 + centered(h((x + int(h(y, 3, seed) * size)) % size // 9, y, seed), 0.2) + centered(noise(xd, yd, seed + 1, 4), 0.12)
-        return blend(ramp, round(v * 14) / 14)
+        if 3 <= xd % 9 < 4 and 3 <= yd % 9 < 4:
+            return ramp[1]  # rivets
+        if 5 <= xd < 11 and 5 <= yd < 11:
+            return ramp[2] if min(xd, yd) < 5 + px else ramp[4] if max(xd, yd) >= 11 - px else ramp[3]
+        return ramp[3]
     return tile(size, color)
 
 

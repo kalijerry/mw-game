@@ -39,9 +39,9 @@ def hoppers():
     spouts = {"hopper": ([6, 4, 0], [10, 8, 4]), "hopper_east": ([12, 4, 6], [16, 8, 10]),
               "hopper_south": ([6, 4, 12], [10, 8, 16]), "hopper_west": ([0, 4, 6], [4, 8, 10]),
               "hopper_floor": ([6, 0, 6], [10, 4, 10])}
-    bowl = [box([0, 10, 0], [16, 16, 16], "iron_block"), box([4, 4, 4], [12, 10, 12], "iron_block")]
-    return {key: {"model": "faces", "render": "cutout", "faces": {"all": "iron_block"},
-                  "parts": {"boxes": bowl + [box(lo, hi, "iron_block")]}}
+    bowl = [box([0, 10, 0], [16, 16, 16], "rig_steel"), box([4, 4, 4], [12, 10, 12], "rig_cast")]
+    return {key: {"model": "faces", "render": "cutout", "faces": {"all": "rig_steel"},
+                  "parts": {"boxes": bowl + [box(lo, hi, "rig_brass")]}}
             for key, (lo, hi) in spouts.items()}
 
 
@@ -56,16 +56,17 @@ def small_models():
     out["pressure_plate_steel"] = entry([box([1, 0, 1], [15, 1, 15], "plate")], "plate")
     out["wireless_lever"] = lever("glass")
     out.update(hoppers())
-    # A shaft carries rotation along whichever straight line it sits on, so it shows
-    # a bar on every axis; a gearbox is a banded box.
-    out["drive_shaft"] = entry([box([0, 6, 6], [16, 10, 10], "shaft_rod"), box([6, 0, 6], [10, 16, 10], "shaft_rod"),
-                                box([6, 6, 0], [10, 10, 16], "shaft_rod"), box([5, 5, 5], [11, 11, 11], "rig_brass")],
-                               "shaft_rod")
-    out["gearbox"] = entry([box([2, 2, 2], [14, 14, 14], "planks"), box([0, 5, 5], [16, 11, 11], "iron_block"),
-                            box([5, 0, 5], [11, 16, 11], "iron_block"), box([5, 5, 0], [11, 11, 16], "iron_block")], "iron_block")
+    # A shaft carries rotation straight through, so it is a brass hub with an arm to
+    # each neighbour in line (`mw_world::STRAIGHT_GROUP`); a gearbox is a banded box.
+    out["drive_shaft"] = entry([], "shaft_rod")
+    out["drive_shaft"]["parts"] = {
+        "core": [box([5, 5, 5], [11, 11, 11], "rig_brass")],
+        "arm": [box([11, 6, 6], [16, 10, 10], "shaft_rod"), box([15, 5, 5], [16, 11, 11], "rig_cast")]}
+    out["gearbox"] = entry([box([2, 2, 2], [14, 14, 14], "rig_timber"), box([0, 5, 5], [16, 11, 11], "rig_brass"),
+                            box([5, 0, 5], [11, 16, 11], "rig_brass"), box([5, 5, 0], [11, 11, 16], "rig_brass")],
+                           "rig_brass")
     # The auto crafter is a base block too: a bench top on a metal body.
-    out["crafter"] = {"model": "faces", "faces": {"up": "workbench_top", "down": "iron_block",
-                                                  "side": "iron_block"}}
+    out["crafter"] = {"model": "faces", "faces": {"up": "workbench_top", "down": "plate", "side": "plate"}}
     return out
 
 

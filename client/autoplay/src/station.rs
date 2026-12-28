@@ -61,6 +61,20 @@ impl Bot {
         Ok(())
     }
 
+    /// 按名字从出货格取至多 `n` 件，返回背包多了几件。没有机器窗口的台子走这里。
+    pub(crate) fn take_named(&mut self, at: BlockPos, key: &str, n: u32) -> u32 {
+        let had = self.have(key);
+        if self.order(at, TAKE, key, n).is_ok() {
+            for _ in 0..200 {
+                if self.have(key) != had {
+                    break;
+                }
+                self.tick(FrameInput::default());
+            }
+        }
+        self.have(key).saturating_sub(had)
+    }
+
     /// 在窗口里点成品取走；多方块控制器蹲下右键不给快捷取件，走这里。
     pub(crate) fn take_outputs(&mut self, at: BlockPos) -> Result<(), Stuck> {
         let made = self.window(at).map_or(Vec::new(), |w| w.outputs);

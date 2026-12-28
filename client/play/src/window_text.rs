@@ -158,6 +158,9 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
             let why = why.collect::<Vec<_>>().join(" / ");
             crate::i18n::tr_args("play.factory.oil.short", &[("why", &why)])
         }
+        WindowState::Running if w.reason == mw_factory_host::STEAM_EXTRACTING => {
+            crate::i18n::tr_args("play.factory.steam_extracting", &[("ml", &w.reason_item)])
+        }
         WindowState::Running => crate::i18n::tr("play.factory.running"),
         WindowState::Paused => {
             let reason = paused_text(w.reason);

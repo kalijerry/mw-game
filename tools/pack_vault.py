@@ -15,7 +15,8 @@ def seed_of(name):
 
 
 def shell(seed, kind, accent=None):
-    img = noise_tile(PEARL[2:5], seed, contrast=0.16)
+    img = new_tile()
+    img.paste(PEARL[3], (0, 0, TILE, TILE))  # flat plate, the frame and grooves carry the form
     for i in range(1, TILE - 1):
         img.putpixel((i, 1), PEARL[4])
         img.putpixel((1, i), PEARL[4])

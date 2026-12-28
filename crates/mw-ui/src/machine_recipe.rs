@@ -26,6 +26,9 @@ pub struct RecipeOption {
     pub inputs: Vec<(ItemId, u32)>,
     /// 一批的产物。
     pub outputs: Vec<(ItemId, u32)>,
+    /// 一批进出的流体：(流体键, 毫升)。
+    pub fluid_inputs: Vec<(String, u32)>,
+    pub fluid_outputs: Vec<(String, u32)>,
 }
 
 /// 窗口的配方选项与当前选择。

@@ -11,7 +11,7 @@ use crate::factory::Factory;
 use mw_logistics::store::Tank;
 use mw_thermal::hrsg::{Hrsg, Pressure, STEAM_ML_PER_POWER};
 use mw_world::BlockPos;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 
 /// Where extracted steam may go. Derived from the host's state, not saved.
@@ -19,11 +19,14 @@ use std::sync::{Arc, RwLock};
 pub(crate) struct SteamPorts {
     fluid: u32,
     at: BTreeSet<BlockPos>,
+    /// Millilitres each boiler sent in the last whole second.
+    sent: BTreeMap<BlockPos, u64>,
 }
 
 /// What one boiler does in one second: grid source, new output, new warmth.
 pub(crate) struct Change {
     pub source: usize,
+    pos: BlockPos,
     pub output: u64,
     pub warmth: u64,
     /// Millilitres of steam and the tanks that had room for them.
@@ -45,10 +48,14 @@ impl Factory {
     /// Say which machines take steam of fluid `fluid` from a boiler beside
     /// them. Replaces the previous set; call it again whenever it changes.
     pub fn set_steam_ports(&mut self, fluid: u32, at: impl IntoIterator<Item = BlockPos>) {
-        self.steam_ports = SteamPorts {
-            fluid,
-            at: at.into_iter().collect(),
-        };
+        self.steam_ports.fluid = fluid;
+        self.steam_ports.at = at.into_iter().collect();
+    }
+
+    /// Millilitres of steam the boiler at `pos` sent to its ports in the last
+    /// whole second; zero when it is not extracting.
+    pub fn steam_sent(&self, pos: BlockPos) -> u64 {
+        self.steam_ports.sent.get(&pos).copied().unwrap_or(0)
     }
 
     pub(crate) fn combined_cycle_changes(&self, second: u64) -> Vec<Change> {
@@ -84,6 +91,7 @@ impl Factory {
             let (power, heat) = boiler.step(second, exhaust, space / STEAM_ML_PER_POWER);
             out.push(Change {
                 source,
+                pos,
                 output: power.min(max),
                 warmth: boiler.warmth_s,
                 steam: (heat * STEAM_ML_PER_POWER, tanks),
@@ -103,6 +111,11 @@ impl Factory {
                 }
             }
         }
+        self.steam_ports.sent = changes
+            .iter()
+            .filter(|c| c.steam.0 > 0)
+            .map(|c| (c.pos, c.steam.0))
+            .collect();
         let grid = self.plant.grid_mut();
         for c in changes {
             if grid.free_output(c.source) != c.output {
