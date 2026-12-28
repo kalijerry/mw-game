@@ -159,6 +159,7 @@ fn waving_changes_the_mesh_without_moving_the_held_block() {
             block_light: 0,
             sky_light: 255,
             held_outline: Vec::new(),
+            off_outline: Vec::new(),
             model: None,
             outfit: None,
         };

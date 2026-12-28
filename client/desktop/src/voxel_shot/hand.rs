@@ -1,4 +1,5 @@
 //! 截图里的第一人称手：`MW_HAND=torch` 让镜头拿着某样物品（写 `empty` 是空手）；
+//! `MW_HAND_OFF` 给左手一样东西；
 //! `MW_HAND_FILM=目录` 按固定脚本换东西、挥动、吃东西，逐帧存成 PNG 供拼成短片。
 
 use crate::hand::{Hand, View};
@@ -47,6 +48,11 @@ pub fn place(
     let view = View {
         outfit,
         held: stack(game, key)?,
+        // `MW_HAND_OFF=torch` 让左手也拿一样。
+        off: match std::env::var("MW_HAND_OFF") {
+            Ok(key) => stack(game, &key)?,
+            Err(_) => None,
+        },
         items: game.items(),
         eye: frame.eye,
         forward: frame.forward,

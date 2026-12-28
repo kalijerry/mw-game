@@ -57,6 +57,7 @@ pub struct VoxelGame {
     pub(crate) attack_cooldown_ms: u64,
     /// 手里拿着的东西的键，画自己的身体时用。
     pub(crate) in_hand: Option<String>,
+    pub(crate) in_off: Option<String>,
     /// 四槽穿戴盔甲的键（带 `base:`），画自己第三人称时用。
     pub(crate) worn_armor: [Option<String>; 4],
     /// 镜头不随载具倾斜。

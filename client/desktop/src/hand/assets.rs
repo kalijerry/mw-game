@@ -2,6 +2,8 @@
 
 use glam::{Mat4, Vec3};
 use mw_graphics::voxel::{block_icon::icon_boxes, compose::Image, pack_load::PackStack};
+use mw_items::{ItemRegistry, ItemStack};
+use mw_play::VoxelGame;
 use mw_scene::voxel::figure::Style;
 use mw_scene::voxel::held::{self, Grip, Quad, ARM_IMAGES};
 use mw_scene::voxel::parts_spec::Templates;
@@ -57,6 +59,25 @@ impl Assets {
     pub fn block_names(&self) -> Vec<String> {
         let table = self.blocks["blocks"].as_object();
         table.into_iter().flat_map(|t| t.keys().cloned()).collect()
+    }
+
+    /// 一叠物品拿在手上的样子：先按方块，再按器具，最后是图标薄片。
+    pub fn thing(
+        &self,
+        game: &VoxelGame,
+        items: &ItemRegistry,
+        stack: ItemStack,
+        draw: f32,
+    ) -> Option<Thing> {
+        let def = items.get(stack.item);
+        let name = game
+            .bindings()
+            .block_of(stack.item)
+            .and_then(|b| mw_world::BlockRegistry::def(game.registry(), b))
+            .map(|d| d.name.clone());
+        name.and_then(|n| self.block(&n))
+            .or_else(|| self.gear(&def.key, draw))
+            .or_else(|| self.item(&def.key, def.icon_name()))
     }
 
     /// 自制款可以只给一张袖子或手套。每个部位独立回退到第三人称基础款、默认款、纯色。

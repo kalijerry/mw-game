@@ -172,6 +172,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
             }
             let walking = crate::moving::People {
                 holding: Default::default(),
+                off_holding: Default::default(),
                 seen: people(&scene, base.as_vec3(), t - shot.from),
                 unseen: None,
             };

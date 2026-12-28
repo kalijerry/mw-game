@@ -23,8 +23,10 @@ const SWING: Duration = Duration::from_millis(400);
 pub(super) struct Peers {
     connected: bool,
     visible: BTreeMap<u64, Track>,
-    /// 谁手里拿着什么，物品键带 `base:`。
+    /// 谁主手里拿着什么，物品键带 `base:`。
     held: BTreeMap<u64, String>,
+    /// 谁副手里拿着什么。
+    off: BTreeMap<u64, String>,
     /// 本机最近一次挥手持续到什么时候。
     swing_until: Option<Instant>,
     /// 谁身上穿着什么盔甲，物品键带 `base:`。
@@ -56,16 +58,22 @@ impl Peers {
     fn forget(&mut self) {
         self.visible.clear();
         self.held.clear();
+        self.off.clear();
         self.armor.clear();
         self.digs.clear();
     }
 
     /// 服务端发来的手持名单，整份替换。
-    pub(super) fn hold(&mut self, list: Vec<(u64, String)>) {
-        let keyed = list
-            .into_iter()
-            .map(|(id, key)| (id, format!("base:{key}")));
-        self.held = keyed.collect();
+    pub(super) fn hold(&mut self, list: mw_net::HeldList) {
+        self.held.clear();
+        self.off.clear();
+        for (id, main, off) in list {
+            for (hand, key) in [(&mut self.held, main), (&mut self.off, off)] {
+                if !key.is_empty() {
+                    hand.insert(id, format!("base:{key}"));
+                }
+            }
+        }
     }
 
     /// 服务端发来的穿戴名单，整份替换。
@@ -79,6 +87,10 @@ impl Peers {
     /// 宿主按它取第三人称的手持模型。
     pub(super) fn holding(&self) -> &BTreeMap<u64, String> {
         &self.held
+    }
+
+    pub(super) fn off_holding(&self) -> &BTreeMap<u64, String> {
+        &self.off
     }
 
     /// 换维度：旧维度里的玩家不再可见，等新维度的可见集合到达。
