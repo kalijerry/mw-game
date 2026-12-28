@@ -44,7 +44,7 @@ pub(super) enum Polled {
         /// 问完这一批区块花了多久。
         took: Duration,
     },
-    Cargo(Option<WorkshopMarks>),
+    Cargo(Option<Box<WorkshopMarks>>),
     Decks(Box<Decks>, Vec<SessionEvent>),
     Chat(anyhow::Result<ChatBatch>),
     Roster(anyhow::Result<RosterSnapshot>),
@@ -230,7 +230,7 @@ impl Worker {
             }
             Polled::Cargo(marks) => {
                 if let Some(marks) = marks {
-                    self.emit(SessionEvent::PipeCargo(marks));
+                    self.emit(SessionEvent::PipeCargo(*marks));
                 }
             }
             Polled::Decks(state, events) => {
