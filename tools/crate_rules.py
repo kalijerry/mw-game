@@ -55,6 +55,7 @@ CRATES = {
     "mw-enclosure": ("crates/mw-enclosure", {"mw-world"}),
     "mw-endgame": ("crates/mw-endgame", {"mw-coord"}),
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-coord", "mw-endgame", "mw-power"}),
+    "mw-enemy-ship": ("crates/mw-enemy-ship", {"mw-gunnery", "mw-motion"}),
     "mw-expedition": ("crates/mw-expedition", {"mw-world", "mw-worldgen"}),
     "mw-extraction": ("crates/mw-extraction", set()),
     "mw-heavyhaul": ("crates/mw-heavyhaul", {"mw-coord"}),
