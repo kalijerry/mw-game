@@ -20,7 +20,6 @@ use mw_world::{BlockPos, WorldEvent};
 use std::collections::BTreeMap;
 mod import;
 mod speed;
-pub(crate) use import::plain;
 pub use speed::{port_batch, PORT_CARD_SLOTS, SPEED_CARD};
 
 /// 两次搬运之间的游戏毫秒数。

@@ -3,20 +3,14 @@
 use super::*;
 use mw_vault::vault::Stock;
 
-/// 只有不带耐久和附加数据的物品能按种类记数。
-pub(crate) fn plain(stack: &ItemStack, items: &ItemRegistry) -> bool {
-    stack.data.is_none() && items.max_stack(stack.item) > 1
-}
-
 // 同一口相邻的箱子和站点共用一个额度。只从来源扣掉实际入库的件数。
 fn accept(stock: &mut dyn Stock, items: &ItemRegistry, left: &mut u32, stack: ItemStack) -> u32 {
-    if *left == 0 || !plain(&stack, items) {
+    // 带数据的物品按内容另算一种；数据太大记不下的留在来源。
+    let Some(key) = items.resource_key(stack).filter(|_| *left > 0) else {
         return 0;
-    }
+    };
     let want = stack.count.min(*left);
-    let rest = stock
-        .insert(Medium::Item, stack.item.0, u64::from(want))
-        .rest;
+    let rest = stock.insert(Medium::Item, key, u64::from(want)).rest;
     let taken = want - rest as u32;
     *left -= taken;
     taken

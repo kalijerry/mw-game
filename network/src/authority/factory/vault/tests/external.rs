@@ -4,6 +4,7 @@ use super::*;
 use crate::authority::hash_ticket;
 use crate::authority::terrain::bulk::group;
 use mw_items::ItemStack;
+use std::sync::Arc;
 
 fn boxed(st: &AuthorityState) -> u32 {
     let slots = st.chests.containers.get(BOX).unwrap().slots();
@@ -134,4 +135,83 @@ fn a_full_omni_opens_the_network_you_docked_at_from_anywhere() {
     core.survival.inv.remove(item, 1);
     st.players.state.insert(far.0, core, 0);
     assert!(!reaches(&st, far, TERM));
+}
+
+/// 终端里各行 `copper_hammer` 的资源名和件数。
+fn hammers(st: &mut AuthorityState) -> Vec<(String, u64)> {
+    let (_, extra) = st
+        .dim
+        .factory
+        .as_mut()
+        .unwrap()
+        .vault_external(TERM, &mut st.dim.chests.containers);
+    let host = st.factory.as_mut().unwrap();
+    let view = host.vault_view_with(TERM, None, &extra).unwrap();
+    assert_eq!(TerminalView::decode(&view.encode()), Ok(view.clone()));
+    let lines = view.lines.into_iter();
+    let found = lines.filter(|l| l.key.starts_with("copper_hammer"));
+    found.map(|l| (l.key, l.count)).collect()
+}
+
+#[test]
+fn a_worn_tool_is_listed_apart_and_keeps_its_wear_through_take_and_put() {
+    let (_dir, mut st) = server();
+    // 箱子和背包各用一份物品表，和开服时一样：附加数据的句柄互不相通。
+    let items = Arc::new(st.players.registry().fresh());
+    st.chests = crate::authority::chests::ChestHost::new(items.clone());
+    let chest = mw_mod_containers::Chest::from_slots(vec![None; 27], items.clone());
+    st.chests.containers.insert(BOX, chest);
+    let id = items.id("copper_hammer").expect("铜矿锤在物品表里");
+    let fresh = ItemStack::new(id, 1);
+    let worn = items.with_entry(
+        fresh,
+        mw_items::TOOL_WEAR_KEY,
+        Some(32u32.to_le_bytes().into()),
+    );
+    let mut slots = vec![None; 27];
+    slots[0] = Some(worn);
+    slots[1] = Some(fresh);
+    st.chests.containers.set_slots(BOX, slots);
+    let name = "copper_hammer#tool.wear=20000000";
+    let both = |st: &mut AuthorityState| {
+        let mut rows = hammers(st);
+        rows.sort();
+        rows
+    };
+    let expected = vec![("copper_hammer".to_owned(), 1), (name.to_owned(), 1)];
+    assert_eq!(both(&mut st), expected, "新的和用过的分开两行");
+
+    let take = VaultOp::Take {
+        item: name.into(),
+        qty: 1,
+    };
+    send(&mut st, 1, take.clone()).unwrap();
+    assert_eq!(hammers(&mut st), vec![("copper_hammer".to_owned(), 1)]);
+    let held = |st: &AuthorityState| {
+        let core = st.players.core(ME).unwrap();
+        let inv = &core.inv(mw_mod_player::Mode::Survival).inv;
+        let found = inv.slots().iter().enumerate();
+        found
+            .filter_map(|(i, s)| Some((i, (*s)?)))
+            .find(|(_, s)| st.players.registry().get(s.item).key == "copper_hammer")
+    };
+    let (slot, stack) = held(&st).expect("进了背包");
+    let wear = st.players.registry().entry(stack, mw_items::TOOL_WEAR_KEY);
+    assert_eq!(wear, Some(32u32.to_le_bytes().to_vec()), "耐久原样带回");
+    assert!(send(&mut st, 2, take.clone()).is_err(), "只有这一把");
+
+    // 存回去先进盘，数据不丢。
+    let put = VaultOp::Put {
+        slot: slot as u16,
+        item: name.into(),
+        qty: 1,
+    };
+    send(&mut st, 3, put).unwrap();
+    assert!(held(&st).is_none());
+    assert_eq!(boxed(&st), 1, "进了盘，不在箱子里");
+    assert_eq!(both(&mut st), expected);
+    send(&mut st, 4, take).unwrap();
+    let (_, stack) = held(&st).unwrap();
+    let wear = st.players.registry().entry(stack, mw_items::TOOL_WEAR_KEY);
+    assert_eq!(wear, Some(32u32.to_le_bytes().to_vec()));
 }

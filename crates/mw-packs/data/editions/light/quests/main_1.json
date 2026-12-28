@@ -1339,8 +1339,8 @@
     "en": "Auto assembler"
    },
    "desc": {
-    "zh": "装配台贴着线放。装配工艺卡用供料终端放进去，右键装配台本身放不了。材料从盘里取。",
-    "en": "Set the assembler on the line. Cards go in through the feed terminal, not by clicking the assembler. It takes materials from disks."
+    "zh": "装配台贴着线放。手持装配工艺卡右键装配台直接放进去，空手右键开卡窗口；供料终端也能放。材料从盘里取。",
+    "en": "Set the assembler on the line. Right-click it holding an assembly card to insert it, or empty-handed to open its card window; the feed terminal works too. It takes materials from disks."
    },
    "pos": [
     15,
@@ -1371,8 +1371,8 @@
     "en": "Feed port"
    },
    "desc": {
-    "zh": "供料口同时贴着线和要干活的机器（熔炉、箱子不算），加工卡用供料终端放进去。机器要有动力。",
-    "en": "The feed port touches both the line and the working machine (not furnaces or chests); insert processing cards with the feed terminal. The machine needs power."
+    "zh": "供料口同时贴着线和要干活的机器（熔炉、箱子不算）。手持加工工艺卡右键供料口放进去，空手右键开卡窗口。机器要有动力。",
+    "en": "The feed port touches both the line and the working machine (not furnaces or chests). Right-click it holding a processing card to insert, or empty-handed to open its cards. The machine needs power."
    },
    "pos": [
     15,
@@ -1434,8 +1434,8 @@
     "en": "Feed terminal"
    },
    "desc": {
-    "zh": "工艺卡靠它放进去。先把卡放在快捷栏选中格，右键打开，点对应设备下面的空格。合成卡放装配台，加工卡放供料口。",
-    "en": "This is how cards go in. Select the card in your hotbar, right-click and click an empty cell under a device. Assembly cards go to the assembler, processing cards to the feed port."
+    "zh": "在一处管所有装配台和供料口的工艺卡：卡放在快捷栏选中格，右键终端，点对应设备下面的空格放入，点有卡的格子取下。列表里没有的设备没接在同一张网上。",
+    "en": "Manage every assembler and feed port from one place: select a card in your hotbar, right-click the terminal and click an empty cell under a device; click a filled cell to take it back. A missing device is not on the same net."
    },
    "pos": [
     16,

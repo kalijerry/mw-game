@@ -29,7 +29,7 @@
 | sky:v_dock | 装卸站 | sky:v_island | 放置 dock_in ×1；放置 dock_out ×1 | 漏斗 ×2 |
 | sky:b_honey | 蜂蜜 | sky:b_yard | 持有 honey ×8 | 玻璃 ×8 |
 | sky:b_wax | 攒蜂蜡 | sky:b_spin | 持有 beeswax ×8 | beeswax ×4 |
-| sky:p_meal | 做顿热乎的 | sky:p_mill、sky:p_board | 放置 cookware_earth_oven ×1；交付 dish_bake_wheat ×4 | flour_wheat ×16；经验 30 |
+| sky:p_meal | 做顿热乎的 | sky:p_mill、sky:p_board | 持有 cookware_earth_oven ×1；交付 dish_bake_wheat ×4 | flour_wheat ×16；经验 30 |
 | sky:v_dock_more | 液体和电也能运（可选） | sky:v_dock | 放置 dock_fluid_in 或 dock_fluid_out 或 dock_power ×2 | iron_plate ×16 |
 | sky:b_supply | 常备：蜂蜜供货 | sky:b_honey | 交付 honey ×16 | 经验 30 |
 | sky:b_frame | 装一个蜂框 | sky:b_wax | 持有 hive_frame_yield ×1 | comb_field ×8 |

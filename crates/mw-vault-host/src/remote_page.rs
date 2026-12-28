@@ -11,7 +11,6 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 mod cabinet;
 mod wire;
 
-const MAX_NAME: usize = 64;
 /// 一份供料终端内容最多带的组数。
 const MAX_GROUPS: usize = 256;
 /// 一组或一张卡最多带的条目数。
@@ -118,7 +117,7 @@ pub enum RemotePage {
 
 fn text(r: &mut Reader<'_>) -> Result<String, String> {
     let b = r.bytes()?;
-    if b.len() > MAX_NAME * 2 {
+    if b.len() > mw_items::MAX_RESOURCE_NAME {
         return Err("名称过长".into());
     }
     String::from_utf8(b.to_vec()).map_err(|e| e.to_string())
@@ -171,10 +170,10 @@ impl VaultNet {
         }
         if self.site().bulk_medium(pos) == Some(Medium::Item) {
             let view = self.bulk_view(pos)?;
-            let item = view.locked.filter(|&k| (k as usize) < items.len());
+            let item = view.locked.and_then(|k| items.resource_name(k));
             return Some(RemotePage::Bulk {
                 layers: view.layers,
-                item: item.map_or_else(String::new, |k| items.get(ItemId(k)).key.clone()),
+                item: item.unwrap_or_default(),
                 used: view.used,
                 cap: view.capacity,
                 void_overflow: view.void_overflow,
