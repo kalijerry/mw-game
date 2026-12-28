@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "iron_axe",
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"uuid": "a39872f7-ce27-5afa-b979-c15d0b477c32",
+			"name": "iron_axe",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"a39872f7-ce27-5afa-b979-c15d0b477c32"
+	],
+	"textures": [
+		{
+			"uuid": "beaa1402-7973-51ab-bc9d-7e5175e63bca",
+			"name": "iron_axe.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACXklEQVR42u2asUoDQRCG71UUG7FJIWmCIIKlYKH4ACms02lhb2El1ja2toKFjeATWPgEaquNticT+cPvMJvbEyW7OzswhJAjyfftv7u3IU1Tq1atWrUWXx+fL620O2D09cNT+/j61rqCBjhaBBQrIQa8WAEMLoAWeLEJsEZdgxc7DUIjbIEXLyAGvigJFvjp5c20Y+CLEwD4LgFFpACrPeI+PrroLSBrCbzdCbwWYMkIiQkJeL8/aZOOPgAgwJLAoPNe00kQeOm7yahNWgDDswBrpEPp0GuJQOvOAr5vAkICtIStpdVpJzXvQwJCIrrk6GkFCcnA69EHVGxv70+mzUIAi9esxTFLeACFGmlgeMQ9dodYiACey10CBqO9WfP76Cki18oo85zXEpISEAM/731EiBbAEvRUkGu1xIXUX8CLRKTCksCNz5Jrk0lBSAC+dOy5ISSBHwHPiUhCQmi+9z00WRJ4hwC83jGSkIARtxa50Ly3ToyWBA2vt80k1oO+a8ft8TeoHmmWiEQBXicjmcXwNwIsCbzg8ZaJ57xdZgsvxfv62e7mDJLh9XSxUpEtvPT5zmAGwxJCYCwhe3gIYAkbyyudYFnD44cMhsepDgKaUsuCPxyupXWs/U94CGB4CKjwpcMD3GXs3cJz5N3AP18dtG7hBU4ESLuDlwON3MQAVNoNvNzDiwDp8XD9h4Ti4WXURYBuF/CIPSTI6HO7ij1EsAB3sWcJbmNf7HFWbm449nrEi4497ukhwV3s9T8y3MQ+JEBLaDwUfsDgdgM/T0LjrVzD16pVq1atWmXVFyZQ0K/zHrTQAAAAAElFTkSuQmCC",
+			"path": "",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

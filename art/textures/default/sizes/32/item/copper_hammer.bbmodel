@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "copper_hammer",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "15fe470d-3c68-5e2f-bd80-00c40ba282c0",
+			"name": "copper_hammer",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"15fe470d-3c68-5e2f-bd80-00c40ba282c0"
+	],
+	"textures": [
+		{
+			"uuid": "0a9de4c8-64ae-5d1a-be6f-b6e852f4eb5f",
+			"name": "copper_hammer.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABP0lEQVR42u2XMUsDQRCF769E0ng2CcghESGkDAQiCBaWgqlTWmgpCKniT7DLLwgkTUDs/Be2QoQU6Va+hXdsDpVAbueaG3gsexy8NzNvhrskqaOOA8J9LxzYvj26Ssgh/nq59DAVAZnIP+469gJELISV4M47y/G5mw5acUTN+q0dAdyBKgMQ0GscxxHwdNbOSQW1wcwTN2nqBPkAYUAiTPygdnBSckoPuZ5HF6B2QKYKqC0yaLR2bN6f89KHlSgK4B32Rqnkk2HXze+vHKeyhzQUI29EMSW9vjhqegGcmPG3MS3uh1Li8/XaL5lRduLJ99kTVKYU8vXqwTsd8r8WDdUIvVAquTKPtuX+6znkoDJy88wZs0rJGTEAsTk543WbneZzbp455MCUnDFTxoK52wFVIPtKPrVxO6h/Ouqwih/L3YzHZM7EmwAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}
