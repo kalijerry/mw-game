@@ -87,7 +87,11 @@ pub(super) fn link_fences(registry: &mut Registry) -> Result<(), String> {
         let whole = def.solid && matches!(def.shape, Shape::Full);
         let fence = whole && def.opaque || def.name.starts_with("base:fence_gate_");
         let pane = whole && (def.opaque || def.translucent);
-        let groups = u32::from(fence) << FENCE_GROUP | u32::from(pane) << PANE_GROUP;
+        // 传动轴的臂只接变速箱（和别的传动轴）；两端伸进机器由直传组的规则画出。
+        let gearbox = def.name == "base:gearbox";
+        let groups = u32::from(fence) << FENCE_GROUP
+            | u32::from(pane) << PANE_GROUP
+            | u32::from(gearbox) << mw_world::STRAIGHT_GROUP;
         if groups != 0 {
             registry.update(id, |d| d.link_groups |= groups)?;
         }
@@ -100,10 +104,6 @@ const VAULT_GROUP: u8 = 3;
 /// 上面全部连接组的掩码。
 #[cfg(feature = "factory")]
 pub(super) const ALL_GROUPS: u32 = 0b11_1111_1111;
-
-/// 机器壳接受的臂：上面的连接组，加传动轴。
-#[cfg(feature = "factory")]
-pub(super) const MACHINE_GROUPS: u32 = ALL_GROUPS | 1 << mw_world::STRAIGHT_GROUP;
 
 /// 没染色的库网线缆接受任何颜色的臂，染色的另外接受没染色的。
 #[cfg(feature = "vault")]
@@ -125,7 +125,7 @@ pub fn link_vault_lines(registry: &mut Registry) -> Result<(), String> {
     Ok(())
 }
 
-/// 机器壳接受全部连接组和传动轴的臂：线缆、管道和轴朝相邻机器伸出连接。管线方块自己有臂，不在此列。
+/// 机器壳接受全部连接组的臂：线缆和管道朝相邻机器伸出连接。管线方块自己有臂，不在此列。
 #[cfg(feature = "factory")]
 pub fn link_machines(
     registry: &mut Registry,
@@ -141,7 +141,7 @@ pub fn link_machines(
             None => false,
         };
         if is_machine {
-            registry.update(id, |def| def.link_groups |= MACHINE_GROUPS)?;
+            registry.update(id, |def| def.link_groups |= ALL_GROUPS)?;
         }
     }
     Ok(())

@@ -215,23 +215,34 @@ fn parts_of(registry: &dyn BlockRegistry, id: BlockId) -> Option<&PartsShape> {
     }
 }
 
-/// 直传组（传动轴用）：转动只走直线，所以拐角不画成连上。
+/// 直传组（传动轴用）：转动只走直线，见 [`straight_mask`]。
 pub const STRAIGHT_GROUP: u8 = 28;
 
-/// 只在一根轴线上有邻居时照画；几根轴线上都有邻居时，只留两头都接着的轴线。
-fn straight_only(mask: u8) -> u8 {
-    // `Face::ALL` 里相对的两面挨着排，每两位是一根轴线。
-    let axes = [0b000011, 0b001100, 0b110000];
-    if axes.iter().filter(|&&a| mask & a != 0).count() < 2 {
-        return mask;
+/// `Face::ALL` 里相对的两面挨着排，每两位是一根轴线。
+const AXES: [u8; 3] = [0b000011, 0b001100, 0b110000];
+
+/// 直传组画哪些臂。只在一根轴线上接着同组方块时画整根轴线，两端直接伸进旁边的机器；
+/// 几根轴线上都接着时只画两头都接着的，所以拐角两段各自断开。一个也没接着时，
+/// `solid` 里唯一一根两头都顶着实体方块的轴线才画。
+fn straight_mask(linked: u8, solid: u8) -> u8 {
+    let used: Vec<u8> = AXES.into_iter().filter(|a| linked & a != 0).collect();
+    match used[..] {
+        [] => {
+            let held: Vec<u8> = AXES.into_iter().filter(|a| solid & a == *a).collect();
+            if held.len() == 1 {
+                held[0]
+            } else {
+                0
+            }
+        }
+        [axis] => axis,
+        _ => used.iter().filter(|&&a| linked & a == a).sum(),
     }
-    let through = axes.iter().filter(|&&a| mask & a == a);
-    through.fold(0, |out, &a| out | a)
 }
 
 /// 方块 `pos` 的连接掩码：第 i 位表示朝 `Face::ALL[i]` 方向有连接。
 /// 相邻方块是同一连接组的多盒子方块，或其 `link_groups` 含本组时连接。无臂的形状返回 0。
-/// [`STRAIGHT_GROUP`] 另外只留直线贯通的方向。
+/// [`STRAIGHT_GROUP`] 另按 [`straight_mask`] 处理。
 pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, pos: BlockPos) -> u8 {
     let Some(id) = world.block(pos) else {
         return 0;
@@ -239,7 +250,7 @@ pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, po
     let Some(arms) = parts_of(registry, id).and_then(|p| p.arms()) else {
         return 0;
     };
-    let mut mask = 0;
+    let (mut mask, mut solid) = (0, 0);
     let cut = world.cut_faces(pos);
     for (i, f) in Face::ALL.iter().enumerate() {
         // 任一侧断开就不连。`i ^ 1` 是对面的下标。
@@ -252,15 +263,15 @@ pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, po
         let same = parts_of(registry, nb)
             .and_then(|p| p.arms())
             .is_some_and(|a| a.group == arms.group);
-        let linked = registry
-            .def(nb)
-            .is_some_and(|d| d.link_groups & (1 << arms.group) != 0);
+        let def = registry.def(nb);
+        solid |= u8::from(def.is_some_and(|d| d.solid)) << i;
+        let linked = def.is_some_and(|d| d.link_groups & (1 << arms.group) != 0);
         if same || linked {
             mask |= 1 << i;
         }
     }
     if arms.group == STRAIGHT_GROUP {
-        return straight_only(mask);
+        return straight_mask(mask, solid);
     }
     mask
 }
