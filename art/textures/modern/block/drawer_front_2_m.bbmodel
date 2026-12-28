@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"drawer_front_2_m","resolution":{"width":32,"height":32},"elements":[{"uuid":"3f0ca9fe-da98-5368-8d08-a406d484742e","name":"drawer_front_2_m","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["3f0ca9fe-da98-5368-8d08-a406d484742e"],"groups":[],"textures":[{"uuid":"accc6589-737a-5a9a-837f-4c6fb0490867","id":"0","name":"drawer_front_2_m.png","width":32,"height":32,"uv_width":32,"uv_height":32,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAmklEQVR4nO2XwQ2AIAxFP8arLqADObIDOYEu4MnLT0iJVPio/0QTSMtrKRAmYEdFdTWdA0B/DRZgKOl4BQ5AicAl74IYyd7I1iPgLYuoPgHOYUyxnfJ6nqdPwJKV4/ZqwMqZt/QIcKfKFRNlW4/AXDgAPQJPV71cJ/wDuN0JvebpEUhV6mlp7zbkiK0XUW7f0Cfw+vdA+Pzv+ASjTxfn65bnIAAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "drawer_front_2_m",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "3f0ca9fe-da98-5368-8d08-a406d484742e",
+			"name": "drawer_front_2_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"3f0ca9fe-da98-5368-8d08-a406d484742e"
+	],
+	"textures": [
+		{
+			"uuid": "accc6589-737a-5a9a-837f-4c6fb0490867",
+			"name": "drawer_front_2_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABTklEQVR42u2XPY7CMBCF3zFWaE9As30kmtSpInERxBFyjdwhN9iegoqKgtIboa0CioQoBo02rMCxjX+SuKH4ZCWeOE8zY78ECdDmQJs4khuwfY6v0U00sUCnpPkENlPyLyB5ELAEfscmBYRWQAbUqSOZBl18AhyMAjKLRQvCSWZFONkIfinA8LAoCJeScKk08BzHhAoQKkoCrQn03bHpxkqCYzhWt453CSrCtSCcy7/xulLA99eEM8fqyuddgpzQ8Es+gJ0JjuFYuXzWGZBS9nQ9B35sUKQ+qAd62TC8WNm8oRkYlKBz4KGhhC9GAXeFIQRlILoZvd3Q1dlG2QU2i8RwQ+HohtpzxNcNaw83rKO64eA9EOiGwzShgxtqvxtjuGFwBsSQ9ATklrsgfbFFDbHTuqENSgEzYDslvRLcWQDHMen9nMp/x1/AfkxkATcaxPJ98bBHeQAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "MCP client"
+}
