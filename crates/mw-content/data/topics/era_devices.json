@@ -1,7 +1,7 @@
 {
  "machines": [
   {"block": "base:tungsten_reducer_t5", "station": "tungsten_reducer", "tier": 5, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [8000], "tanks_out": [4000]},
-  {"block": "base:star_fuser_t7", "station": "star_fuser_t7", "tier": 7, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [8000], "tanks_out": []}
+  {"block": "base:star_fuser_t7", "station": "star_fuser_t7", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [8000], "tanks_out": []}
  ],
  "fluid_recipes": [
   {"key": "reduce_tungsten", "station": "tungsten_reducer", "items": [["tungsten_oxide", 2]], "inputs": [["hydrogen", 1500]], "outputs": [["water", 500]], "item_outputs": [["powder_tungsten", 2]], "time_ms": 8000, "energy": 1280},
