@@ -7,6 +7,7 @@
 //! `--mode factory` 走工业八时代里程碑；`--mode base` 走纯底座（零玩法包）四幕主线试玩；`--resume` 配合 `--save` 从检查点续跑。
 
 mod cli;
+mod plan;
 mod tree;
 mod works_run;
 
@@ -23,6 +24,7 @@ use mw_autoplay::goals_light::{LIGHT_GOALS, LIGHT_ORDER_GOAL};
 use mw_autoplay::goals_side::SIDE_GOALS;
 use mw_autoplay::goals_sky::sky_goals;
 use mw_stream::StreamConfig;
+use plan::run_plan;
 use std::path::Path;
 use std::time::Instant;
 use works_run::run_works;
@@ -65,23 +67,6 @@ fn main() -> Result<(), String> {
         return run_batch(seeds, &opts);
     }
     run_single(&opts)
-}
-
-fn run_plan(dir: &Path, seed: i64, item: &str, light: bool, sky: bool) -> Result<(), String> {
-    let cfg = StreamConfig {
-        radius_h: 5,
-        radius_v: 3,
-        ..StreamConfig::default()
-    };
-    let bot = if sky {
-        Bot::spawn_sky(dir, seed, cfg)?
-    } else if light {
-        Bot::spawn_light(dir, seed, cfg)?
-    } else {
-        Bot::spawn(dir, seed, cfg)?
-    };
-    tree::plan(&bot, item, 0);
-    Ok(())
 }
 
 fn run_attempt(
