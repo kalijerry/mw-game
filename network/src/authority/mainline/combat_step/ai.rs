@@ -84,16 +84,14 @@ pub(super) fn recover(st: &mut AuthorityState) {
     );
 }
 
-/// 首领场地台面上一层：掉到它下面就算离场。
-fn off_stage(cell: [Coord; 3], buried: bool) -> bool {
-    buried || cell[1] <= VOID_ARENA_CENTER[1] || !in_void_safe_arena(cell)
+/// 飞到台面以下或场地外面就算离场。
+fn off_stage(cell: [Coord; 3]) -> bool {
+    cell[1] <= VOID_ARENA_CENTER[1] || !in_void_safe_arena(cell)
 }
 
-/// 首领已经离开场地或嵌进方块里（打不到了）就送回场地中心。
+/// 首领已经离场（打不到了，比如旧存档里飘出去的）就送回场地中心。
 pub(super) fn bring_back(st: &mut AuthorityState, id: u64, pose: &mut ActorPose) {
-    let cell = pose.pos_mm.map(|c| c.div_euclid(1_000));
-    let buried = block_name_at(st, cell).is_some_and(|name| name != "base:air");
-    if !off_stage(cell, buried) {
+    if !off_stage(pose.pos_mm.map(|c| c.div_euclid(1_000))) {
         return;
     }
     pose.pos_mm = [500, 65_000, 500];
@@ -101,18 +99,14 @@ pub(super) fn bring_back(st: &mut AuthorityState, id: u64, pose: &mut ActorPose)
     st.wildlife.stride(id, *pose);
 }
 
-/// 朝 `feet` 走一拍。圣所首领身宽近两格，只看中心格会把身子探进掩体里，藏起来看不见。
+/// 朝 `feet` 走一拍。
 pub(super) fn pursue(
     st: &mut AuthorityState,
     (id, pose): (u64, &mut ActorPose),
     feet: [f64; 3],
     (speed, hit_range): (i64, f64),
-    void_arena: bool,
 ) {
-    let can = |cell| match void_arena {
-        true => body_fits(st, cell),
-        false => can_stand_at(st, cell, false),
-    };
+    let can = |cell| can_stand_at(st, cell, false);
     if let Some(next) = chase_pose(*pose, feet, speed, hit_range, CHASE_STEP_MS, can) {
         st.wildlife.stride(id, next);
         *pose = next;
@@ -128,21 +122,13 @@ pub(super) fn recall(st: &mut AuthorityState, arena: &DimensionId) -> Result<()>
     {
         return Ok(());
     }
+    st.mainline.flight = Default::default();
     st.in_dim(arena, |st| {
         for (id, mut pose) in st.wildlife.active_of(ENTITY_SANCTUM_WARDEN) {
             pose.pos_mm = [500, 65_000, 500];
             pose.vel_mm_s = [0; 3];
             st.wildlife.stride(id, pose);
         }
-    })
-}
-
-/// 首领脚下格连同四周一圈都能站，身子才不会插进旁边的方块。
-pub(super) fn body_fits(st: &AuthorityState, [x, y, z]: [Coord; 3]) -> bool {
-    (-1..=1).all(|dx: Coord| {
-        (-1..=1).all(|dz: Coord| {
-            can_stand_at(st, [x.saturating_add(dx), y, z.saturating_add(dz)], true)
-        })
     })
 }
 

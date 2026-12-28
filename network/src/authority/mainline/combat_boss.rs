@@ -6,22 +6,18 @@ use crate::authority::combat::base_combat::{apply_fall_crit, is_fall_crit};
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::handoff::Ledger;
 use crate::authority::state::AuthorityState;
-use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{bail, Context, Result};
 use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mainline::{
-    melee_damage, portal_pit_cells, void_sanctum_crystal_positions, BLOCK_RETURN_PORTAL,
-    ENTITY_RIFT_SENTINEL, ENTITY_SANCTUM_WARDEN, ITEM_CINDER_SHARD, ITEM_RIFT_DUST,
-    ITEM_SANCTUM_TROPHY, MS_RIFT_SENTINEL_DEFEATED, RIFT_SENTINEL_MAX_HP, VOID_ARENA_CENTER,
-    VOID_SANCTUM_DIM,
+    melee_damage, void_sanctum_crystal_positions, ENTITY_RIFT_SENTINEL, ENTITY_SANCTUM_WARDEN,
+    ITEM_CINDER_SHARD, ITEM_RIFT_DUST, MS_RIFT_SENTINEL_DEFEATED, RIFT_SENTINEL_MAX_HP,
+    VOID_ARENA_CENTER, VOID_SANCTUM_DIM,
 };
 use mw_mod_player::Op;
 use mw_runtime::action::ResKey;
-use mw_runtime::{ActorPose, ActorSpec, RawCmd, Residency};
+use mw_runtime::{ActorPose, ActorSpec, Residency};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::BlockPos;
-use std::collections::BTreeSet;
 
 /// 炽隙守卫实体碰撞规格。
 pub(in crate::authority) const RIFT_SENTINEL_SPEC: ActorSpec = ActorSpec {
@@ -37,6 +33,10 @@ pub(in crate::authority) const SANCTUM_WARDEN_SPEC: ActorSpec = ActorSpec {
     speed_mm_s: 2800,
     residency: Residency::Persistent,
 };
+
+mod warden;
+use warden::attack_warden;
+pub(in crate::authority) use warden::shoot_warden;
 
 const PLAYER_SWING_COOLDOWN_MS: u64 = 400;
 const MELEE_REACH: f64 = 5.5;
@@ -137,105 +137,6 @@ fn attack_sentinel(
     st.mainline.sentinel_hp.remove(&actor_id);
     st.mainline.sentinel_next_ms.remove(&actor_id);
     st.wildlife.kill(actor_id);
-    Ok(receipt)
-}
-
-fn attack_warden(
-    st: &mut AuthorityState,
-    ticket: &[u8; 32],
-    who: (PlayerId, OpId, u64, Digest),
-    actor_id: u64,
-) -> Result<CommandReceipt> {
-    let (player, op, now, _) = who;
-    let (pose, raw) = prepare_hit(st, ticket, player, now, actor_id)?;
-    sync_crystals(st)?;
-    let mut next_ledger = st.mainline.ledger.clone();
-    let Some(mut warden) = next_ledger.warden else {
-        bail!("sanctum warden state missing");
-    };
-    let hit = warden.apply_hit(raw);
-    next_ledger.warden = Some(warden);
-    let chunk = crate::coords::chunk_of_mm(pose.pos_mm);
-    let (mut terrain_payload, mut touched, mut trophy_stage) = (None, BTreeSet::new(), None);
-    let mut added = 0u64;
-    if hit.defeated {
-        let out = next_ledger.record_warden_defeat();
-        if out.grant_trophy {
-            trophy_stage = Some(st.players.plan_all(
-                player,
-                vec![give(ITEM_SANCTUM_TROPHY, 1), give("echo_shard", 2)],
-            )?);
-        }
-        if out.open_return_portal {
-            let mut lines = Vec::with_capacity(9);
-            for cell in portal_pit_cells(VOID_ARENA_CENTER) {
-                touched.insert(BlockPos::new(cell[0], cell[1], cell[2]).chunk());
-                lines.push(format!(
-                    "place {} {} {} {BLOCK_RETURN_PORTAL}",
-                    cell[0], cell[1], cell[2]
-                ));
-                added += 1;
-            }
-            terrain_payload = Some(lines.join("\n").into_bytes());
-        }
-    }
-    let placements = st
-        .world
-        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-        .map_or(0, |(_, t)| t.placements);
-    let receipt = CommandReceipt {
-        chunk,
-        revision: u64::from(hit.remaining_hp),
-        placements: placements + added,
-    };
-    let mut parts = vec![st.mainline.part(&next_ledger)?];
-    if let Some(stage) = trophy_stage.as_ref() {
-        parts.extend(st.player_part(player, stage));
-    }
-    if let Some(payload) = terrain_payload.as_ref() {
-        parts.push(st.world_part(TERRAIN_ID, (player.0, op.0), payload));
-    }
-    let logged = st.log_parts(
-        Ledger::Command,
-        who,
-        Handoff::None,
-        parts,
-        &receipt.encode(),
-    )?;
-    if let Some(payload) = terrain_payload {
-        let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
-        if let Err(e) = st.world.submit(RawCmd {
-            target: TERRAIN_ID.into(),
-            player: player.0,
-            op: op.0,
-            expected_revision,
-            payload,
-        }) {
-            st.void_logged(logged, player, op, now);
-            bail!("return portal submit failed: {e:?}");
-        }
-    }
-    if let Some(stage) = trophy_stage {
-        st.players.commit_player(player, stage, st.world.now_ms());
-    }
-    ledger::apply(&mut st.mainline, next_ledger);
-    for cc in touched {
-        st.mark_chunk_dirty(cc);
-    }
-    if hit.entered_phase2 {
-        super::combat_step::broadcast_dim_notice(
-            st,
-            "界核守卫进入二阶段：攻击速度与伤害大幅提升！",
-        );
-    }
-    if hit.defeated {
-        st.wildlife.kill(actor_id);
-        let _ = st
-            .chat
-            .tell(player, "归途星门已开启！再战炽隙守卫可取得界鸣片。".into());
-    } else {
-        st.wildlife.mark_hurt(actor_id);
-    }
     Ok(receipt)
 }
 

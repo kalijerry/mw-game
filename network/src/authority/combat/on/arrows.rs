@@ -3,6 +3,7 @@
 use super::ground::ServerGround;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::handoff::Ledger;
+use crate::authority::mainline::combat_boss::{shoot_warden, SANCTUM_WARDEN_SPEC};
 use crate::authority::presence::motion;
 use crate::authority::quest::watch as quest;
 use crate::authority::state::AuthorityState;
@@ -212,12 +213,19 @@ impl AuthorityState {
             .into_iter()
             .filter(|(_, species, _)| species.starts_with("base:animal_"))
             .filter_map(|(id, _, _)| Some((id, wildlife.actor_record(id)?.pose)));
+        let warden = wildlife.active_of(mw_mainline::ENTITY_SANCTUM_WARDEN);
+        let boss = SANCTUM_WARDEN_SPEC;
         mobs.into_iter()
             .map(|(id, pose)| shot_target(id, &pose, &MOB_SPEC))
             .chain(
                 hounds
                     .into_iter()
                     .map(|(id, pose)| shot_target(id, &pose, &HOUND_SPEC)),
+            )
+            .chain(
+                warden
+                    .into_iter()
+                    .map(move |(id, pose)| shot_target(id, &pose, &boss)),
             )
             .chain(animals.map(|(id, pose)| shot_target(id, &pose, &ANIMAL_SPEC)))
             .collect()
@@ -240,6 +248,13 @@ impl AuthorityState {
         let Some(rec) = self.wildlife.actor_record(id) else {
             return Ok(());
         };
+        if self
+            .wildlife
+            .is_kind(id, mw_mainline::ENTITY_SANCTUM_WARDEN)
+        {
+            let (owner, damage) = (PlayerId(flight.arrow.owner), flight.arrow.damage);
+            return shoot_warden(self, owner, id, damage);
+        }
         if self.wildlife.is_kind(id, HOUND_KIND) {
             if self
                 .combat

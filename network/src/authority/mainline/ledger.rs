@@ -49,6 +49,8 @@ pub(in crate::authority) struct MainlineHost {
     pub(super) cinder_return_placed: bool,
     /// 待交由 `life_tick` 结算的主线敌怪/首领命中队列。
     pub(super) pending_hits: Vec<MobHit>,
+    /// 界核守卫的飞行进度（内存态）。
+    pub(super) flight: super::combat_step::flight::Flight,
 }
 
 impl Default for MainlineHost {
@@ -66,6 +68,7 @@ impl Default for MainlineHost {
             guards_seeded: false,
             cinder_return_placed: false,
             pending_hits: Vec::new(),
+            flight: Default::default(),
         }
     }
 }
@@ -107,6 +110,7 @@ impl MainlineHost {
             guards_seeded: false,
             cinder_return_placed: false,
             pending_hits: Vec::new(),
+            flight: Default::default(),
         })
     }
 
