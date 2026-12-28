@@ -83,10 +83,12 @@ const ROSTER_TTL_MS: u64 = 15_000;
 
 /// 当前在线名单。
 pub(super) fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
-    let now = st.started.elapsed().as_millis() as u64;
-    st.active_players
+    let now = st.server.started.elapsed().as_millis() as u64;
+    st.online
+        .active_players
         .retain(|_, last| now.saturating_sub(*last) <= ROSTER_TTL_MS);
     let players: Vec<PlayerId> = st
+        .online
         .active_players
         .keys()
         .copied()
@@ -97,7 +99,7 @@ pub(super) fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
         .map(|&id| st.grants.display_name(id).unwrap_or_default())
         .collect();
     RosterSnapshot {
-        revision: st.next_scene_rev.saturating_sub(1),
+        revision: st.online.next_scene_rev.saturating_sub(1),
         players,
         names,
     }

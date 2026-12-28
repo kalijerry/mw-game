@@ -15,7 +15,7 @@ fn replay_advances_the_factory_to_the_last_heartbeat() {
     for now in [1000, 2000, 3000] {
         log.beat(now).unwrap();
     }
-    st.handoff = Some(log);
+    st.storage.handoff = Some(log);
     let out = recover(&mut st, 0).unwrap();
     assert_eq!(out.factory_ms, 3000);
     assert_eq!(st.factory.as_ref().unwrap().clock_ms(), 3000);
@@ -47,7 +47,7 @@ fn a_logged_command_is_redone_and_the_clock_ends_at_the_later_heartbeat() {
     })
     .unwrap();
     log.beat(4000).unwrap();
-    st.handoff = Some(log);
+    st.storage.handoff = Some(log);
     let out = recover(&mut st, 0).unwrap();
     assert_eq!((out.redone, out.factory_ms), (1, 4000));
     let host = st.factory.as_mut().unwrap();
@@ -73,7 +73,7 @@ fn replay_never_moves_the_clock_back() {
     let mut st = host_state(Some(host));
     let mut log = HandoffLog::open(dir.path()).unwrap();
     log.beat(2000).unwrap();
-    st.handoff = Some(log);
+    st.storage.handoff = Some(log);
     recover(&mut st, 0).unwrap();
     assert_eq!(st.factory.as_ref().unwrap().clock_ms(), 9000);
 }

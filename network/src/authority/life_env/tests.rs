@@ -161,14 +161,15 @@ fn effect_test_host(feet: [f64; 3], health: u32) -> super::super::state::Authori
         )
         .unwrap();
     st.stand_for_test(p, feet);
-    st.diets
+    st.life
+        .diets
         .state
         .insert(p.0, PlayerDiet::new(Intensity::Standard));
-    let cfg = st.vitals.state.config().clone();
+    let cfg = st.life.vitals.state.config().clone();
     let mut rec = VitalsRec::fresh(&cfg);
     rec.snap.health = health;
-    st.vitals.state.insert(p.0, rec, 0);
-    st.active_players.insert(p, 0);
+    st.life.vitals.state.insert(p.0, rec, 0);
+    st.online.active_players.insert(p, 0);
     st
 }
 
@@ -248,7 +249,7 @@ fn host_regeneration_heals_via_tick_and_caps_at_max() {
     let mut st = effect_test_host([1.5, 1.0, 1.5], 18);
     st.apply_status_effect(p, StatusKind::Regeneration, 0, 10_000);
     st.tick_status_effects(p, 10_000, 10_000).unwrap();
-    assert_eq!(st.vitals.rec(p.0).unwrap().health(), 20);
+    assert_eq!(st.life.vitals.rec(p.0).unwrap().health(), 20);
     assert!(st.status_effects(p).is_none());
 }
 
@@ -260,7 +261,7 @@ fn host_poison_damages_via_tick_and_leaves_one_hp() {
     let mut st = effect_test_host([1.5, 1.0, 1.5], 5);
     st.apply_status_effect(p, StatusKind::Poison, 0, 10_000);
     st.tick_status_effects(p, 10_000, 10_000).unwrap();
-    assert_eq!(st.vitals.rec(p.0).unwrap().health(), 1);
-    assert!(!st.vitals.rec(p.0).unwrap().is_dead());
+    assert_eq!(st.life.vitals.rec(p.0).unwrap().health(), 1);
+    assert!(!st.life.vitals.rec(p.0).unwrap().is_dead());
     assert!(st.status_effects(p).is_none());
 }

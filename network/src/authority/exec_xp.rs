@@ -36,8 +36,8 @@ fn block_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<(String, u32)> {
     let cell = BlockPos::new(pos[0], pos[1], pos[2]);
     let chunk = snap.chunks.get(&cell.chunk())?;
     let id = chunk.get(cell.local());
-    let name = st.block_names.get(id.0 as usize)?.clone();
-    let hardness_ms = st.block_table.spec(id).map_or(0, |s| s.hardness_ms);
+    let name = st.catalog.block_names.get(id.0 as usize)?.clone();
+    let hardness_ms = st.catalog.block_table.spec(id).map_or(0, |s| s.hardness_ms);
     Some((name, hardness_ms))
 }
 
@@ -98,7 +98,7 @@ pub(super) fn settle(
             pos,
             name,
             hardness_ms,
-        } => st.xp.settle_break(pos, hardness_ms, &name),
+        } => st.life.xp.settle_break(pos, hardness_ms, &name),
         XpBefore::Use {
             pos,
             face,
@@ -107,7 +107,7 @@ pub(super) fn settle(
             if let Some(target) = face_neighbor(pos, face) {
                 if let Some((name, _)) = block_at(st, target) {
                     if prev_block.as_deref() != Some(name.as_str()) {
-                        st.xp.mark_placed(target, &name);
+                        st.life.xp.mark_placed(target, &name);
                     }
                 }
             }
@@ -141,6 +141,7 @@ pub(super) fn merge_craft_xp(
     };
     let after = inv_counts(after_core.active(), st.players.registry());
     let total = st
+        .life
         .xp
         .claim_first_craft_diff(player.0, &before, &after, st.players.registry());
     if total > 0 {

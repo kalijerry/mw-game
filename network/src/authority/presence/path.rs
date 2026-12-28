@@ -57,17 +57,6 @@ impl Walk {
 }
 
 impl AuthorityState {
-    #[cfg(test)]
-    pub(in crate::authority) fn follow_path(
-        &mut self,
-        ticket: &[u8; 32],
-        scope: &DimScope,
-        path: &PlayerPath,
-    ) -> Result<Presence> {
-        self.follow_path_ext(ticket, scope, path, None)
-            .map(|(reply, _)| reply)
-    }
-
     /// 逐步核对一段路，可选携带并回执版本化 [`MoveMeta`]。
     pub(super) fn follow_path_ext(
         &mut self,
@@ -81,11 +70,12 @@ impl AuthorityState {
             .grants
             .authorize_any(ticket)
             .context("presence access denied")?;
-        self.dims
+        self.route
+            .dims
             .admit(id, scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let digest = super::hash_ticket(ticket);
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.server.started.elapsed().as_millis() as u64;
         let ms = self.world.now_ms();
         let claimed = if let Some(m) = meta {
             let p = self.presence.0.get(&id).context("expired presence")?;
@@ -93,8 +83,8 @@ impl AuthorityState {
                 .steps
                 .last()
                 .and_then(|s| s.pose.aboard.map(|a| a.space));
-            physics::verify_path_meta(self.cur_dim.as_str(), sp, ms, p.last_time_ms, p.version, m)
-                .map_err(|e| {
+            let dim = self.route.cur_dim.as_str();
+            physics::verify_path_meta(dim, sp, ms, p.last_time_ms, p.version, m).map_err(|e| {
                 self.presence.2.record(RejectReason::Other);
                 anyhow::anyhow!("{e}")
             })?
@@ -117,7 +107,8 @@ impl AuthorityState {
         let pose = self.pose_now(id, p);
         let out_meta = meta.map(|_| {
             let sp = pose.aboard.map(|a| a.space);
-            physics::server_meta(self.cur_dim.as_str(), sp, ms, p.version, p.mode, p.rel_vel)
+            let dim = self.route.cur_dim.as_str();
+            physics::server_meta(dim, sp, ms, p.version, p.mode, p.rel_vel)
         });
         Ok((
             Presence {

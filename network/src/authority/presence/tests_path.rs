@@ -199,7 +199,7 @@ fn a_blocked_step_waits_while_an_edit_is_on_its_way() -> Result<()> {
     let steps = rig.steps(&[[2.2, 1., 1.5], [3.2, 1., 1.5]]);
     let seen = rig.send(steps.clone(), true);
     assert_eq!((seen.turn, seen.sequence), (0, 1), "先不判错");
-    rig.st.started -= Duration::from_millis(3100);
+    rig.st.server.started -= Duration::from_millis(3100);
     rig.st.presence.0.get_mut(&ME).unwrap().last_ms += 3100;
     let seen = rig.send(steps, true);
     assert_eq!((seen.turn, seen.sequence), (1, 1), "等太久就判错");

@@ -55,7 +55,7 @@ impl AuthorityState {
             return;
         };
         let notice = format_factory_victory(&ev);
-        if let Err(e) = self.chat.system_notice(notice) {
+        if let Err(e) = self.online.chat.system_notice(notice) {
             eprintln!("mw-network: 工业通关系统通知发送失败：{e:#}");
         }
     }

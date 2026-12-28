@@ -34,17 +34,17 @@ impl Site {
     fn new(blocks: &[[Coord; 3]]) -> Result<Self> {
         let mut rig = rig(&[], blocks)?;
         // 租约按运行时钟算；测试里停住钟，机器再忙也不会过期。
-        rig.st.started.set_paused(true);
-        let now = rig.st.started.elapsed().as_millis() as u64;
+        rig.st.server.started.set_paused(true);
+        let now = rig.st.server.started.elapsed().as_millis() as u64;
         let log = tempfile::tempdir()?;
-        rig.st.handoff = Some(HandoffLog::open(log.path())?);
+        rig.st.storage.handoff = Some(HandoffLog::open(log.path())?);
         rig.st.admit_player(ME, None, [0.5, 1.0, 0.5], now);
         let mut all = Registry::new();
         all.register(BlockDef::solid("base:stone", 1)).unwrap();
         let items = mw_sandbox::builtin().unwrap().0;
-        let mut table = BlockTable::build(&rig.st.block_names, &items)?;
+        let mut table = BlockTable::build(&rig.st.catalog.block_names, &items)?;
         table.learn_ring(&all, &items);
-        rig.st.block_table = Arc::new(table);
+        rig.st.catalog.block_table = Arc::new(table);
         Ok(Self {
             rig,
             op: 0,
@@ -204,7 +204,7 @@ fn what_is_dug_off_the_ring_drops_inside_its_space() -> Result<()> {
     let st = &site.rig.st;
     let snap = st.world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
     assert_eq!(snap.drops.len(), 1);
-    let here = DropLocation::in_space(st.cur_dim.as_str(), site.rig.space);
+    let here = DropLocation::in_space(st.route.cur_dim.as_str(), site.rig.space);
     assert_eq!(snap.location_of(snap.drops[0].id), here, "不得漏到主世界");
     let mid = pos.map(|v| v as f64 + 0.5);
     let off = |i: usize| (snap.drops[0].pos[i] - mid[i]).abs();
@@ -218,7 +218,7 @@ fn a_full_bag_leaves_the_drop_aboard_until_there_is_room() -> Result<()> {
     assert!(site.rig.ride([0.0; 3])?);
     // 零重力、零初速、零冷却的一件，停在身边。
     let [x, y, z] = site.rig.start.map(|v| (f64::from(v) * 1000.0) as i64);
-    let (dim, space) = (site.rig.st.cur_dim.clone(), site.rig.space);
+    let (dim, space) = (site.rig.st.route.cur_dim.clone(), site.rig.space);
     let (x, y) = (x + 1000, y + 500);
     let line = format!(
         "spawn_in {x} {y} {z} 0 0 0 2 1 0 {} 1 {space} space:{space}",

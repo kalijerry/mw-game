@@ -73,7 +73,7 @@ fn random_command_sequence_matches_full_rebuild_byte_for_byte() {
     let mut expected_rev: BTreeMap<ChunkPos, u64> = positions.iter().map(|&p| (p, 1)).collect();
     for _ in 0..40 {
         let pick = next_u64() % 3;
-        let prev_rev = st.next_scene_rev;
+        let prev_rev = st.online.next_scene_rev;
         let mut expected_dirty = BTreeSet::new();
         if pick == 0 {
             let cx = (next_u64() % 6) as i32;
@@ -135,8 +135,8 @@ fn random_command_sequence_matches_full_rebuild_byte_for_byte() {
                     (expected_rev[&pos], 0),
                     &terrain.chunks,
                     Some(&snap),
-                    &st.blocks,
-                    &st.items,
+                    &st.catalog.blocks,
+                    &st.catalog.items,
                     true,
                 )
                 .unwrap();
@@ -167,7 +167,7 @@ fn alternating_refresh_and_save_boundary_decouple_dirty_sets() {
     let mut store = FailingStore::new(true);
     assert!(save_boundary_with(
         &st.dim.world,
-        &st.sessions,
+        &st.online.sessions,
         &mut st.dim.dirty_chunks,
         &mut store
     )
@@ -183,7 +183,7 @@ fn alternating_refresh_and_save_boundary_decouple_dirty_sets() {
     store.fail_flush = false;
     save_boundary_with(
         &st.dim.world,
-        &st.sessions,
+        &st.online.sessions,
         &mut st.dim.dirty_chunks,
         &mut store,
     )
@@ -196,7 +196,7 @@ fn alternating_refresh_and_save_boundary_decouple_dirty_sets() {
     place(&mut st, 2, 2, 2, 3);
     save_boundary_with(
         &st.dim.world,
-        &st.sessions,
+        &st.online.sessions,
         &mut st.dim.dirty_chunks,
         &mut store,
     )

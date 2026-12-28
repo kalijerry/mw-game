@@ -47,7 +47,7 @@ fn place(st: &mut AuthorityState, at: BlockPos, name: &str) {
 fn block(st: &AuthorityState, at: BlockPos) -> String {
     let snap = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap();
     let BlockId(id) = snap.1.chunks[&at.chunk()].get(at.local());
-    st.block_names[id as usize].clone()
+    st.catalog.block_names[id as usize].clone()
 }
 
 fn world() -> (tempfile::TempDir, std::path::PathBuf, BlockPos) {

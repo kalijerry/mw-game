@@ -70,7 +70,7 @@ impl AuthorityState {
             let toward = port.toward;
             Some(Mouth { toward, trade })
         };
-        let named = |b: BlockId| mouth(self.block_names.get(b.0 as usize)?);
+        let named = |b: BlockId| mouth(self.catalog.block_names.get(b.0 as usize)?);
         let mut aboard = self.decks.running.find(named).peekable();
         let Some(yard) = self.decks.yard.as_ref().filter(|_| aboard.peek().is_some()) else {
             return Ok(Vec::new());

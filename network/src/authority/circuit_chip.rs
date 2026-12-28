@@ -153,7 +153,10 @@ fn commit(
     let site = st.circuit.site_mut();
     let sheet = site.draft(*pos, *from)?;
     let name = site.filled(*pos).context("not a chip")?.name();
-    ensure!(st.block_names.contains(&name), "block state not in world");
+    ensure!(
+        st.catalog.block_names.contains(&name),
+        "block state not in world"
+    );
     let payload = format!("place {} {} {} {name}", pos[0], pos[1], pos[2]).into_bytes();
     let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
     let (_, terrain) = st
@@ -171,7 +174,7 @@ fn commit(
     cells::put(&mut stage, *pos);
     stage.extend_from_slice(&sheet);
     let part = Part {
-        name: qualify(DOMAIN, &st.cur_dim),
+        name: qualify(DOMAIN, &st.route.cur_dim),
         pre: rev,
         post: rev + 1,
         stage,

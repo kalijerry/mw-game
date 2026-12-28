@@ -46,21 +46,21 @@ impl AuthorityState {
         now_ms: u64,
     ) {
         self.players.admit(player, stored, spawn, now_ms);
-        self.vitals.admit(player.0, now_ms);
-        self.diets.admit(player.0);
+        self.life.vitals.admit(player.0, now_ms);
+        self.life.diets.admit(player.0);
     }
 
     pub(super) fn world_spawn(&self) -> [f64; 3] {
-        self.spawn.map_or([0.5, 80.0, 0.5], |p| {
+        self.server.spawn.map_or([0.5, 80.0, 0.5], |p| {
             [p[0] as f64 + 0.5, p[1] as f64, p[2] as f64 + 0.5]
         })
     }
 
     /// 读已存分片；没有记录返回 `None`，分片损坏则报错，不当作首次登录。
     pub(super) fn load_player_shard(&mut self, player: PlayerId) -> Result<Option<PlayerState>> {
-        let names = self.block_names.iter().skip(1).map(String::as_str);
+        let names = self.catalog.block_names.iter().skip(1).map(String::as_str);
         let reg = block_registry(std::iter::once("base:air").chain(names))?;
-        let mut store = DirStore::open_readonly(&self.save_dir, &reg)?;
+        let mut store = DirStore::open_readonly(&self.storage.save_dir, &reg)?;
         match load_saved_player(&mut store, self.players.registry(), player) {
             Ok(state) => Ok(state),
             // 旧布局没有代文件，无法保存玩家分片，只能按新玩家处理。

@@ -87,13 +87,13 @@ fn machine(st: &mut AuthorityState) -> (u32, String) {
 fn a_crash_replays_the_same_switching_and_the_circuit_takes_over_again() {
     let dir = tempfile::tempdir().unwrap();
     let mut live = state(&LINE);
-    live.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    live.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     run(&mut live, 20_000);
     let want = machine(&mut live);
-    live.handoff.take();
+    live.storage.handoff.take();
 
     let mut back = state(&LINE);
-    back.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    back.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     let out = recover(&mut back, 0).unwrap();
     // 每 0.9 秒两次翻转，20 秒里至少交换过三十多次。
     assert!(out.redone > 30, "{out:?}");
@@ -137,7 +137,7 @@ fn a_second_crash_does_not_use_the_reading_dropped_after_the_first() {
     let dir = tempfile::tempdir().unwrap();
     let log = || Some(HandoffLog::open(dir.path()).unwrap());
     let mut live = state(&SWITCHED);
-    live.handoff = log();
+    live.storage.handoff = log();
     // 停住一阵，接通到刚取样，立刻断开并崩溃：路上留着一条“接通”。
     for (until, lever) in [
         (2_000, "base:lever"),
@@ -148,18 +148,18 @@ fn a_second_crash_does_not_use_the_reading_dropped_after_the_first() {
         edit(&mut live, LEVER, lever);
     }
     run(&mut live, 5_100);
-    live.handoff.take();
+    live.storage.handoff.take();
 
     let mut once = state(&SWITCHED);
-    once.handoff = log();
+    once.storage.handoff = log();
     recover(&mut once, 0).unwrap();
     run(&mut once, 20_000);
     assert!(stopped(&once, POS));
     let want = machine(&mut once);
-    once.handoff.take();
+    once.storage.handoff.take();
 
     let mut twice = state(&SWITCHED);
-    twice.handoff = log();
+    twice.storage.handoff = log();
     recover(&mut twice, 0).unwrap();
     assert_eq!(machine(&mut twice), want);
 }

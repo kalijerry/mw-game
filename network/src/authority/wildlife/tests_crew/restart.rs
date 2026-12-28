@@ -74,14 +74,14 @@ fn a_damaged_record_is_dropped_not_fatal() {
 fn a_crash_replays_to_the_same_ground_and_stock() {
     let dir = tempfile::tempdir().unwrap();
     let mut st = host(1);
-    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     send(&mut st, P, 1, work([8, 8], [11, 11], Job::Dig(3))).unwrap();
     run(&mut st, 60);
     let dug = 48 - st.crew_remaining(P);
     assert!(dug > 5, "{dug}");
-    drop(st.handoff.take());
+    drop(st.storage.handoff.take());
     let mut back = host(1);
-    back.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    back.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     recover(&mut back, 0).unwrap();
     let cells = |st: &AuthorityState| -> Vec<_> {
         let area = (0..16 * 16 * 32).map(|i| [i % 16, i / 256, i / 16 % 16]);

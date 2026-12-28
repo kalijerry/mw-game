@@ -31,14 +31,15 @@ pub(super) const MAX_CATCH_UP: u64 = 120;
 impl AuthorityState {
     /// 在线且已入场的玩家：有位姿租约，或最近有命令与查询。
     pub(super) fn online_players(&self) -> BTreeSet<u64> {
-        let wall = self.started.elapsed().as_millis() as u64;
+        let wall = self.server.started.elapsed().as_millis() as u64;
         let active = self
+            .online
             .active_players
             .iter()
             .filter(|(_, &at)| wall.saturating_sub(at) <= ONLINE_TTL_MS)
             .map(|(&p, _)| p);
         let seen = self.presence.ids().chain(active);
-        seen.filter(|p| self.vitals.rec(p.0).is_some() && self.diets.get(p.0).is_some())
+        seen.filter(|p| self.life.vitals.rec(p.0).is_some() && self.life.diets.get(p.0).is_some())
             .map(|p| p.0)
             .collect()
     }
@@ -51,15 +52,15 @@ impl AuthorityState {
         let slot = now / QUANTUM_MS;
         let online = self.online_players();
         let mut hits = self.collect_mob_hits(&online);
-        self.diets.clock.retain(|p, _| online.contains(p));
+        self.life.diets.clock.retain(|p, _| online.contains(p));
         for player in online {
             let mut queue = hits.remove(&player).unwrap_or_default();
-            let Some(&seen) = self.diets.clock.get(&player) else {
-                self.diets.clock.insert(player, slot);
+            let Some(&seen) = self.life.diets.clock.get(&player) else {
+                self.life.diets.clock.insert(player, slot);
                 self.apply_mob_hits(player, &mut queue, None);
                 continue;
             };
-            self.diets.clock.insert(player, slot);
+            self.life.diets.clock.insert(player, slot);
             for done in seen + 1..=seen + slot.saturating_sub(seen).min(MAX_CATCH_UP) {
                 // 第 `done` 格结束于 `done * QUANTUM_MS`：此前发生的命中先扣，再推进这一格。
                 self.apply_mob_hits(player, &mut queue, Some(done * QUANTUM_MS));
@@ -81,11 +82,11 @@ impl AuthorityState {
 
     /// 推进一名玩家一格。死亡中的玩家时间不流逝，直接略过。
     fn advance_life(&mut self, player: PlayerId, now: u64) -> Result<()> {
-        if self.vitals.rec(player.0).is_none_or(|r| r.is_dead()) {
+        if self.life.vitals.rec(player.0).is_none_or(|r| r.is_dead()) {
             return Ok(());
         }
         let env = self.surroundings(player);
-        let mut act = self.diets.take_activity(player.0);
+        let mut act = self.life.diets.take_activity(player.0);
         // 带着万象仪时活动不耗饱食。
         if self.omni_carried(player) {
             act = Default::default();

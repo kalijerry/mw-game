@@ -69,7 +69,7 @@ fn state_with_blocks(
         Default::default(),
         Default::default(),
     );
-    st.save_dir = dir.path().to_path_buf();
+    st.storage.save_dir = dir.path().to_path_buf();
     st.players = Players::new(Arc::new(p_items), Arc::new(p_recipes));
     st.chunk_revs = revs;
     st.factory = Some(host);
@@ -101,17 +101,17 @@ fn take_cmd(pos: BlockPos, item: &str, n: u32, expect_rev: u64) -> AuthorityComm
 }
 
 fn prep_op(st: &mut AuthorityState, p: PlayerId, tok: u64, op: OpId, d: Digest) {
-    match st.sessions.phase(p) {
+    match st.online.sessions.phase(p) {
         Phase::Connecting => {
-            st.sessions.secure_verified(p);
-            st.sessions.authenticated(p, tok).unwrap();
+            st.online.sessions.secure_verified(p);
+            st.online.sessions.authenticated(p, tok).unwrap();
         }
         Phase::Suspended { since_ms } => {
-            st.sessions.resume(p, tok, 0, since_ms, 0).unwrap();
+            st.online.sessions.resume(p, tok, 0, since_ms, 0).unwrap();
         }
         _ => {}
     }
-    st.sessions.submit(p, op, d).unwrap();
+    st.online.sessions.submit(p, op, d).unwrap();
 }
 
 #[test]

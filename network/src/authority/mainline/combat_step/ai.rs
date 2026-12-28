@@ -19,12 +19,14 @@ const MAX_CHASE_STEP_MS: i64 = 250;
 
 /// 和平难度下的守卫不追击玩家，也不触发攻击冷却。
 pub(super) fn hostile_targets(st: &AuthorityState) -> Vec<(PlayerId, [f64; 3])> {
-    if st.srv_world.peaceful() {
+    if st.server.srv_world.peaceful() {
         return Vec::new();
     }
     st.online_feet()
         .into_iter()
-        .filter(|(id, _)| st.dims.current(*id).dim == st.cur_dim && !is_creative(st, *id))
+        .filter(|(id, _)| {
+            st.route.dims.current(*id).dim == st.route.cur_dim && !is_creative(st, *id)
+        })
         .collect()
 }
 
@@ -33,11 +35,11 @@ pub(in crate::authority::mainline) fn broadcast_dim_notice(st: &mut AuthoritySta
     let recipients: Vec<PlayerId> = st
         .online_feet()
         .into_iter()
-        .filter(|(id, _)| st.dims.current(*id).dim == st.cur_dim)
+        .filter(|(id, _)| st.route.dims.current(*id).dim == st.route.cur_dim)
         .map(|(id, _)| id)
         .collect();
     for player in recipients {
-        let _ = st.chat.tell(player, msg.to_owned());
+        let _ = st.online.chat.tell(player, msg.to_owned());
     }
 }
 
@@ -70,7 +72,7 @@ pub(super) fn recover(st: &mut AuthorityState) {
     if !st.wildlife.active_of(ENTITY_SANCTUM_WARDEN).is_empty()
         || !here
             .iter()
-            .any(|(id, _)| st.dims.current(*id).dim == st.cur_dim)
+            .any(|(id, _)| st.route.dims.current(*id).dim == st.route.cur_dim)
     {
         return;
     }
@@ -124,7 +126,7 @@ pub(super) fn recall(st: &mut AuthorityState, arena: &DimensionId) -> Result<()>
     let online = st.online_feet();
     if online
         .iter()
-        .any(|(id, _)| st.dims.current(*id).dim == *arena)
+        .any(|(id, _)| st.route.dims.current(*id).dim == *arena)
     {
         return Ok(());
     }

@@ -138,7 +138,7 @@ impl AuthorityState {
         stage: &mw_mod_containers::ContainersStage,
     ) -> Option<crate::authority::handoff_hook::Part> {
         self.dim.chests.part(stage).map(|mut part| {
-            part.name = qualify(&part.name, &self.cur_dim);
+            part.name = qualify(&part.name, &self.route.cur_dim);
             part
         })
     }
@@ -149,23 +149,23 @@ impl AuthorityState {
         stage: &mw_mod_factory::FactoryStage,
     ) -> Option<crate::authority::handoff_hook::Part> {
         self.dim.factory.as_ref()?.part(stage).map(|mut part| {
-            part.name = qualify(&part.name, &self.cur_dim);
+            part.name = qualify(&part.name, &self.route.cur_dim);
             part
         })
     }
 
     /// 当前维度的出生点（脚下方块坐标）：主维度取世界元数据，额外维度取维度定义，可能没有。
     pub(in crate::authority) fn spawn_point(&self) -> Option<[i64; 3]> {
-        if self.cur_dim.is_main() {
-            self.spawn
+        if self.route.cur_dim.is_main() {
+            self.server.spawn
         } else {
-            self.dim_spawns.get(&self.cur_dim).copied()
+            self.route.dim_spawns.get(&self.route.cur_dim).copied()
         }
     }
 
     /// 已建成实例的额外维度，升序。
     pub(in crate::authority) fn extra_dims(&self) -> Vec<DimensionId> {
-        self.parked.keys().cloned().collect()
+        self.route.parked.keys().cloned().collect()
     }
 
     /// 各维度的战斗宿主：当前换入的这一份和停放着的。
@@ -173,7 +173,7 @@ impl AuthorityState {
     pub(in crate::authority) fn combats_mut(
         &mut self,
     ) -> impl Iterator<Item = &mut crate::authority::combat::CombatServer> {
-        let parked = self.parked.values_mut().map(|slot| &mut slot.combat);
+        let parked = self.route.parked.values_mut().map(|slot| &mut slot.combat);
         std::iter::once(&mut self.dim.combat)
             .chain(parked)
             .filter_map(Option::as_mut)
@@ -185,21 +185,22 @@ impl AuthorityState {
         dim: &DimensionId,
         f: impl FnOnce(&mut Self) -> R,
     ) -> Result<R> {
-        if *dim == self.cur_dim {
+        if *dim == self.route.cur_dim {
             return Ok(f(self));
         }
         // 没有实例的维度对请求方就是被拒绝，与门禁里“未挂载”的表现一致。
         let mut slot = self
+            .route
             .parked
             .remove(dim)
             .ok_or(crate::RequestError::Rejected)?;
         std::mem::swap(&mut self.dim, &mut slot);
-        let prev = std::mem::replace(&mut self.cur_dim, dim.clone());
+        let prev = std::mem::replace(&mut self.route.cur_dim, dim.clone());
         let out = f(self);
-        self.cur_dim = prev;
+        self.route.cur_dim = prev;
         std::mem::swap(&mut self.dim, &mut slot);
         // 换回后 `slot` 里是 `dim` 自己的字段，按它的标识重新停放。
-        self.parked.insert(dim.clone(), slot);
+        self.route.parked.insert(dim.clone(), slot);
         Ok(out)
     }
 
@@ -208,7 +209,7 @@ impl AuthorityState {
         if let Some(host) = &mut self.dim.factory {
             host.close_frequency_window(player);
         }
-        for slot in self.parked.values_mut() {
+        for slot in self.route.parked.values_mut() {
             if let Some(host) = &mut slot.factory {
                 host.close_frequency_window(player);
             }

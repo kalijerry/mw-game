@@ -1,11 +1,9 @@
 //! 服务端的谐导棒右键：充谐、装棒头、修补、催长。算哪几格换成什么在 `mw_sandbox::wand`，与单机同一份。
 
 use super::FactoryHost;
-use crate::authority::exec_act::Planned;
-use crate::authority::fishing::Used;
-use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::authority::CommandReceipt;
+use crate::authority::{exec_act::Planned, fishing::Used, state::AuthorityState};
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
@@ -99,7 +97,7 @@ pub(in crate::authority) fn plan_use(
     let at_charger = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize))
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize))
         .is_some_and(|n| n == mw_packs::CHARGER_BLOCK);
     let main = &active.inv;
     let mut taken = None;
@@ -145,7 +143,8 @@ pub(in crate::authority) fn plan_use(
     })
     .map_err(|r| anyhow!("rejected: {r:?}"))?;
     if edits.is_empty() {
-        st.chat
+        st.online
+            .chat
             .tell(player, "台上没有能收的谐质，或没有可装棒头的棒。".into())?;
         return quiet(st, pos).map(Some);
     }

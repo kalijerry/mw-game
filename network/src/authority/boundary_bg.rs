@@ -43,12 +43,12 @@ impl Request {
 
 /// 上一次还没写完，或者还有世界通知没送达，就什么都不做，返回 `None`。
 fn start(st: &mut AuthorityState, dir: PathBuf, queue: Arc<Queue>) -> Result<Option<Outcome>> {
-    if st.saving.pending.is_some() || boundary::awaiting(st) {
+    if st.storage.saving.pending.is_some() || boundary::awaiting(st) {
         return Ok(None);
     }
     let (batch, marks) = boundary::stage(st, &dir)?;
-    st.saving.serial += 1;
-    let serial = st.saving.serial;
+    st.storage.saving.serial += 1;
+    let serial = st.storage.saving.serial;
     let spawned = std::thread::Builder::new()
         .name("mw-save".into())
         .spawn(move || {
@@ -63,7 +63,7 @@ fn start(st: &mut AuthorityState, dir: PathBuf, queue: Arc<Queue>) -> Result<Opt
         }
     };
     let (done, outcome) = mpsc::channel();
-    st.saving.pending = Some(Pending {
+    st.storage.saving.pending = Some(Pending {
         serial,
         writer,
         marks,
@@ -74,14 +74,14 @@ fn start(st: &mut AuthorityState, dir: PathBuf, queue: Arc<Queue>) -> Result<Opt
 
 /// 第 `serial` 次写完了。已经被 [`finish`] 收走的不再管。
 pub(super) fn written(st: &mut AuthorityState, serial: u64) {
-    if (st.saving.pending.as_ref()).is_some_and(|p| p.serial == serial) {
+    if (st.storage.saving.pending.as_ref()).is_some_and(|p| p.serial == serial) {
         finish(st);
     }
 }
 
 /// 有正在写的就等它写完并登记结果。
 pub(super) fn finish(st: &mut AuthorityState) {
-    let Some(p) = st.saving.pending.take() else {
+    let Some(p) = st.storage.saving.pending.take() else {
         return;
     };
     let res = p

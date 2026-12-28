@@ -126,10 +126,10 @@ fn extra_dim_preserves_cross_dim_cabin_and_custom_frame_isolation() {
         }
         assert_eq!(snap.location_of(4), DropLocation::overworld());
         // 切换 cur_dim 到主世界（不切换 world），不得拾取 base:other 掉落物。
-        st.cur_dim = DimensionId::main();
+        st.route.cur_dim = DimensionId::main();
         let mut expect = Vec::new();
         assert!(plan_pickup(st, p, 0, 0, &mut expect).is_err());
-        st.cur_dim = other.clone();
+        st.route.cur_dim = other.clone();
     })
     .unwrap();
 }
@@ -154,14 +154,14 @@ fn extra_dim_throw_payload_and_same_dim_merge() {
         DropsDomain::apply(&view, &mut s, &plan).unwrap();
         s
     };
-    st.explicit_items = true;
+    st.catalog.explicit_items = true;
     let main_bytes = exec_throw::payload_in(&st, None, None, &stage).unwrap();
     assert!(std::str::from_utf8(&main_bytes)
         .unwrap()
         .starts_with("spawn "));
 
     st.in_dim(&other, |st| {
-        st.explicit_items = true;
+        st.catalog.explicit_items = true;
         st.sync_drop_fields();
         let outer_bytes = exec_throw::payload_in(st, None, None, &stage).unwrap();
         let outer_text = std::str::from_utf8(&outer_bytes).unwrap();

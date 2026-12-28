@@ -22,7 +22,7 @@ fn send(
     op: u64,
     cmd: &AuthorityCommand,
 ) -> anyhow::Result<CommandReceipt> {
-    let scope = st.dims.current(ME);
+    let scope = st.route.dims.current(ME);
     execute_command(
         st,
         &KEY,
@@ -46,7 +46,7 @@ fn place_card_break_and_rebuild_in_one_tick() {
         st.players.give(ME, SNAPSHOT_CARD, 1, 0).unwrap();
         // 拆除产物先掉在地上（400 ms 延迟），同刻重建需备用第二台吸物箱。
         st.players.give(ME, "chest_vacuum", 2, 0).unwrap();
-        st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+        st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
         st
     };
     let mut st = initial();

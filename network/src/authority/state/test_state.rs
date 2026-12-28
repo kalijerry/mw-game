@@ -1,9 +1,12 @@
 //! 发布测试用的最小宿主。
 use super::*;
+use crate::authority::srv_cmd_parse::ServerWorldState;
 use crate::authority::wildlife::Wildlife;
 use crate::sync::{Entity, Publication};
 use mw_runtime::World;
-use mw_session::Config as SessionConfig;
+use mw_session::{Config as SessionConfig, Server as SessionServer};
+use mw_world::NameTable;
+use std::collections::BTreeMap;
 use std::sync::RwLock;
 impl AuthorityState {
     pub(in crate::authority) fn for_test(
@@ -63,78 +66,97 @@ impl AuthorityState {
         };
         Self {
             dim,
-            custom: Default::default(),
-            custom_swings: Default::default(),
-            chat: Default::default(),
-            bells: Default::default(),
-            campfires: Default::default(),
-            armor_ench: Default::default(),
-            casting: Default::default(),
-            omni: Default::default(),
-            area: Default::default(),
-            sculpt: Default::default(),
-            news: Default::default(),
-            angling: super::super::fishing::Angling::new(0, true),
-            world_info: (0, 1, "standard".into()),
-            dims: Default::default(),
-            cur_dim: mw_worldgen::dimension::DimensionId::main(),
-            parked: Default::default(),
-            maker: None,
-            dim_spawns: Default::default(),
-            voyage: Default::default(),
-            supply: Default::default(),
-            mainline: Default::default(),
-            quest: Default::default(),
-            sleepers: Default::default(),
-            loaders: Default::default(),
-            presence: Default::default(),
-            op_records: Default::default(),
-            inspect_log: Default::default(),
             players: {
                 let (items, recipes) = mw_sandbox::builtin().unwrap();
                 super::super::players::Players::new(Arc::new(items), Arc::new(recipes))
             },
-            vitals: Default::default(),
-            diets: super::super::diet::DietHost::new(
-                &mw_sandbox::builtin().unwrap().0,
-                mw_mod_diet::Intensity::Relaxed,
-                Default::default(),
-            ),
-            world_seed: 0,
-            xp: Default::default(),
-            dig: Default::default(),
-            save_dir: std::path::PathBuf::new(),
-            spawn: None,
-            pack_history: Default::default(),
-            economy: None,
-            waypoints: None,
-            claims: None,
-            handoff: None,
-            sessions: SessionServer::new(SessionConfig::default()),
-            srv_sessions: SessionServer::new(SessionConfig::default()),
-            srv_world: ServerWorldState::default(),
-            block_table: Arc::new(
-                super::super::block_table::BlockTable::build(
-                    blocks.names(),
-                    &mw_sandbox::builtin().unwrap().0,
-                )
-                .unwrap(),
-            ),
-            physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),
-            gravity: Default::default(),
-            forces: super::super::forces::ForceHost::new(initial_ms),
-            block_names: blocks.names().to_vec(),
-            blocks,
-            items,
             grants: AuthorityGrants::new(),
-            dwell: mw_world::DwellTracker::new(mw_world::DEFAULT_DWELL_MS),
-            active_players: BTreeMap::new(),
-            next_scene_rev: 2,
-            drops_enabled: true,
-            explicit_items: true,
-            started: Default::default(),
-            saving: Default::default(),
-            unreadable: Default::default(),
+            presence: Default::default(),
+            packs: super::shared::PackHost {
+                economy: None,
+                waypoints: None,
+                claims: None,
+                custom: Default::default(),
+                custom_swings: Default::default(),
+            },
+            debug: Default::default(),
+            life: super::shared::PlayerLife {
+                vitals: Default::default(),
+                diets: super::super::diet::DietHost::new(
+                    &mw_sandbox::builtin().unwrap().0,
+                    mw_mod_diet::Intensity::Relaxed,
+                    Default::default(),
+                ),
+                xp: Default::default(),
+                dig: Default::default(),
+                armor_ench: Default::default(),
+                sleepers: Default::default(),
+            },
+            storage: super::shared::Persistence {
+                save_dir: std::path::PathBuf::new(),
+                pack_history: Default::default(),
+                handoff: None,
+                saving: Default::default(),
+                unreadable: Default::default(),
+            },
+            online: super::shared::Sessions {
+                sessions: SessionServer::new(SessionConfig::default()),
+                srv_sessions: SessionServer::new(SessionConfig::default()),
+                active_players: BTreeMap::new(),
+                chat: Default::default(),
+                news: Default::default(),
+                next_scene_rev: 2,
+            },
+            server: super::shared::ServerWorld {
+                spawn: None,
+                world_seed: 0,
+                world_info: (0, 1, "standard".into()),
+                srv_world: ServerWorldState::default(),
+                started: Default::default(),
+            },
+            tools: super::shared::Interactions {
+                bells: Default::default(),
+                campfires: Default::default(),
+                casting: Default::default(),
+                omni: Default::default(),
+                area: Default::default(),
+                sculpt: Default::default(),
+                angling: super::super::fishing::Angling::new(0, true),
+            },
+            catalog: super::shared::Catalog {
+                block_table: Arc::new(
+                    super::super::block_table::BlockTable::build(
+                        blocks.names(),
+                        &mw_sandbox::builtin().unwrap().0,
+                    )
+                    .unwrap(),
+                ),
+                block_names: blocks.names().to_vec(),
+                blocks,
+                items,
+                drops_enabled: true,
+                explicit_items: true,
+            },
+            motion: super::shared::Motion {
+                physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),
+                gravity: Default::default(),
+                forces: super::super::forces::ForceHost::new(initial_ms),
+            },
+            route: super::shared::Dimensions {
+                cur_dim: mw_worldgen::dimension::DimensionId::main(),
+                dims: Default::default(),
+                parked: Default::default(),
+                maker: None,
+                dim_spawns: Default::default(),
+                loaders: Default::default(),
+                dwell: mw_world::DwellTracker::new(mw_world::DEFAULT_DWELL_MS),
+            },
+            story: super::shared::Progression {
+                voyage: Default::default(),
+                supply: Default::default(),
+                mainline: Default::default(),
+                quest: Default::default(),
+            },
         }
     }
 
@@ -154,7 +176,7 @@ impl AuthorityState {
         .unwrap();
         let circuit = super::super::circuit::CircuitHost::open(
             &mut mw_runtime::MemoryStore::default(),
-            &self.block_names,
+            &self.catalog.block_names,
         )
         .unwrap();
         let chests = super::super::chests::ChestHost::new(Arc::clone(self.chests.items()));
@@ -173,6 +195,6 @@ impl AuthorityState {
         slot.decks.set_dim_gravity(field);
         slot.space_drops.set_dim(id.as_str());
         slot.space_drops.set_dim_gravity(accel);
-        self.parked.insert(id, slot);
+        self.route.parked.insert(id, slot);
     }
 }

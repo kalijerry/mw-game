@@ -18,14 +18,14 @@ fn chunk_of_feet(feet: [f64; 3]) -> Option<ChunkPos> {
 impl AuthorityState {
     /// 按当前维度在线玩家位置推进一步停留留存计时（毫秒）。
     pub(in crate::authority) fn step_dwell(&mut self, dt_ms: u64) {
-        if dt_ms == 0 || self.dwell.threshold_ms() == 0 {
+        if dt_ms == 0 || self.route.dwell.threshold_ms() == 0 {
             return;
         }
-        let cur = self.cur_dim.clone();
+        let cur = self.route.cur_dim.clone();
         let centers: Vec<ChunkPos> = self
             .online_feet()
             .into_iter()
-            .filter(|(id, _)| self.dims.current(*id).dim == cur)
+            .filter(|(id, _)| self.route.dims.current(*id).dim == cur)
             .filter_map(|(_, feet)| chunk_of_feet(feet))
             .collect();
         self.step_dwell_with(&centers, dt_ms);
@@ -34,13 +34,14 @@ impl AuthorityState {
     /// 使用给定玩家所在区块列表推进当前维度的停留留存计时（毫秒）。
     /// 同一增量内多名玩家覆盖同一区块只累计一次；新留存区块仅加入 `dirty_chunks`。
     pub(in crate::authority) fn step_dwell_with(&mut self, centers: &[ChunkPos], dt_ms: u64) {
-        if dt_ms == 0 || self.dwell.threshold_ms() == 0 || centers.is_empty() {
+        if dt_ms == 0 || self.route.dwell.threshold_ms() == 0 || centers.is_empty() {
             return;
         }
         let newly = {
             let pubs = self.dim.publications.read().unwrap();
-            self.dwell
-                .advance_loaded(self.cur_dim.as_str(), centers, dt_ms, |p| {
+            self.route
+                .dwell
+                .advance_loaded(self.route.cur_dim.as_str(), centers, dt_ms, |p| {
                     pubs.contains_key(&p)
                 })
         };

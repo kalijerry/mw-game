@@ -50,11 +50,11 @@ fn start(focus: (u8, Focus, usize), charge: u32) -> (AuthorityState, BlockId) {
     let mut st =
         AuthorityState::for_test(world, names, raw, Default::default(), Default::default());
     let (items, recipes) = pack_wire::build(&whole_plan()).unwrap();
-    st.block_table = pack_wire::open(
+    st.catalog.block_table = pack_wire::open(
         &whole_plan(),
         &mut MemoryStore::default(),
         &items,
-        (&st.block_names, &reg),
+        (&st.catalog.block_names, &reg),
         1,
         0,
     )
@@ -90,7 +90,7 @@ fn use_floor(st: &mut AuthorityState) -> bool {
         look: LOOK_NONE,
         expect_chunk_rev: 0,
     };
-    let scope = st.dims.current(ME);
+    let scope = st.route.dims.current(ME);
     let bytes = cmd.encode().unwrap();
     let done = execute_command(st, &KEY, OpId(1), &scope, &bytes, &cmd, cmd.chunk_pos());
     st.step_world().unwrap();
@@ -145,7 +145,7 @@ fn block(st: &AuthorityState, [x, y, z]: [Coord; 3]) -> String {
     let (_, snap) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap();
     let pos = BlockPos::new(x, y, z);
     let id = snap.chunks[&pos.chunk()].get(pos.local());
-    st.block_names[id.0 as usize].to_string()
+    st.catalog.block_names[id.0 as usize].to_string()
 }
 
 #[test]

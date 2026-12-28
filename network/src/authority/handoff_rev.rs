@@ -33,24 +33,24 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
     } else if name == super::vitals::JOURNAL_DOMAIN {
         // 体征与玩家表同时入场；崩溃前的伤害与死亡只在日志里，修订从分片起算。
         st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
-        Ok(st.vitals.stable_rev(rec.player))
+        Ok(st.life.vitals.stable_rev(rec.player))
     } else if name == super::diet::JOURNAL_DOMAIN {
         st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
-        Ok(st.diets.stable_rev(rec.player))
+        Ok(st.life.diets.stable_rev(rec.player))
     } else if name == super::wildlife::village::DOMAIN {
         Ok(st.wildlife.village.rev)
     } else if name == super::voyage_ledger::DOMAIN {
-        Ok(st.voyage.rev)
+        Ok(st.story.voyage.rev)
     } else if name == super::supply::DOMAIN {
-        Ok(st.supply.rev)
+        Ok(st.story.supply.rev)
     } else if name == super::quest::DOMAIN {
         Ok(super::quest::current_rev(st))
     } else if name == super::mainline::ledger::DOMAIN {
         Ok(super::mainline::ledger::current_rev(st))
     } else if name == super::hand_use::casting::DOMAIN {
-        Ok(st.casting.rev)
+        Ok(st.tools.casting.rev)
     } else if name == super::hand_use::omni::DOMAIN {
-        Ok(st.omni.rev)
+        Ok(st.tools.omni.rev)
     } else if name == ENV_JOURNAL_DOMAIN {
         // 环境域修订不跨重启，且时间与天气的管理命令不进日志：睡觉跳夜以太阳偏移（补码）作修订，
         // 等于提交后的值算已含，其余一律当作未含而重做（绝对写入），不因环境偏离而拒绝开服。

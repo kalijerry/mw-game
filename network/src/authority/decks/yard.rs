@@ -136,7 +136,7 @@ impl AuthorityState {
         if !self.decks.any_craft() {
             return Ok(());
         }
-        self.dim.decks.ready(&self.block_names)?;
+        self.dim.decks.ready(&self.catalog.block_names)?;
         let now = self.world.now_ms();
         self.check_drivers(now);
         let (_, terrain) = self
@@ -146,7 +146,7 @@ impl AuthorityState {
             .context("missing terrain snapshot")?;
         let pre_poses = self.space_drop_poses();
         let decks = &mut self.dim.decks;
-        let ring_decks = decks.ring_decks(now, &self.physics);
+        let ring_decks = decks.ring_decks(now, &self.motion.physics);
         let yard = decks.yard.as_mut().context("fleet missing")?;
         yard.observe(terrain);
         yard.fleet.set_ring_decks(ring_decks);
@@ -191,7 +191,7 @@ impl AuthorityState {
     /// 撞碎的方块变成掉落物，规则与爆炸相同。
     pub(in crate::authority) fn spill(&mut self, lost: &[Lost]) -> Result<()> {
         for l in lost {
-            let name = self.block_names.get(l.block.0 as usize);
+            let name = self.catalog.block_names.get(l.block.0 as usize);
             let item = name
                 .and_then(|n| mw_sandbox::mapping::drop_for_block(self.players.registry(), n))
                 .and_then(|item| table_index(self, &ResKey::plain(item)));

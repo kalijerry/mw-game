@@ -51,7 +51,7 @@ impl AuthorityState {
         if snap.locs.is_empty() {
             return Vec::new();
         }
-        let dim = self.cur_dim.as_str();
+        let dim = self.route.cur_dim.as_str();
         let keys: BTreeSet<SpaceKey> = snap
             .locs
             .values()
@@ -80,7 +80,7 @@ impl AuthorityState {
         if snap.locs.is_empty() {
             return None;
         }
-        let dim = self.cur_dim.as_str();
+        let dim = self.route.cur_dim.as_str();
         let mut lines = Vec::new();
         for d in &snap.drops {
             let loc = snap.location_of(d.id);
@@ -128,7 +128,7 @@ impl AuthorityState {
         else {
             return Ok(());
         };
-        let dim = self.cur_dim.as_str();
+        let dim = self.route.cur_dim.as_str();
         let here = DropLocation::in_space(dim, key.0);
         let aboard = snap.drops.iter();
         let aboard = aboard.filter(|d| snap.location_of(d.id).same_space(&here));
@@ -202,7 +202,7 @@ impl AuthorityState {
         if snap.locs.is_empty() {
             return Ok(());
         }
-        let dim = self.cur_dim.as_str();
+        let dim = self.route.cur_dim.as_str();
         let mut lines = Vec::new();
         for d in &snap.drops {
             let loc = snap.location_of(d.id);

@@ -101,7 +101,7 @@ pub(in crate::authority) fn run(
         Err(e) => {
             let why = Refusal::from_error(&e);
             let saved = st.seal_not_executed(player, op, digest, why);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())
         }

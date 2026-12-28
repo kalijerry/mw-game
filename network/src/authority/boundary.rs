@@ -90,10 +90,10 @@ pub(super) fn stage(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks
 
 fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     st.note_positions();
-    if let Some(web) = &st.srv_world.web {
+    if let Some(web) = &st.server.srv_world.web {
         web.shared().save();
     }
-    let names = st.block_names.iter().skip(1).map(String::as_str);
+    let names = st.catalog.block_names.iter().skip(1).map(String::as_str);
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
     let mut store = DirStore::open(dir, &reg)?;
     store.begin_batch();
@@ -101,24 +101,24 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     // 容器、体征、饮食分片与玩家分片、世界同一批次，只写有变化的。
     st.dim.chests.catch_up_all(st.dim.world.now_ms());
     let chests = st.chests.stage_save(&mut store)?;
-    let vitals = st.vitals.stage_save(&mut store)?;
-    let diets = st.diets.stage_save(&mut store)?;
+    let vitals = st.life.vitals.stage_save(&mut store)?;
+    let diets = st.life.diets.stage_save(&mut store)?;
     // 按编号记物品的域靠这张表换版不错位。
     let order = mw_items::encode_order(st.players.registry());
     store.write_state(mw_items::ORDER_DOMAIN, &order)?;
-    super::packs::save(&mut store, &st.world, &st.pack_history)?;
+    super::packs::save(&mut store, &st.world, &st.storage.pack_history)?;
     st.wildlife.save(&mut store)?;
     st.load_tickets.save(&mut store)?;
     st.circuit.save(&mut store)?;
-    st.area.save(&mut store)?;
+    st.tools.area.save(&mut store)?;
     st.decks.save(&mut store, &reg)?;
-    st.voyage.save(&mut store)?;
-    st.supply.save(&mut store)?;
-    st.mainline.save(&mut store)?;
-    st.quest.save(&mut store)?;
-    st.casting.save(&mut store)?;
-    st.omni.save(&mut store)?;
-    st.angling.save(&mut store)?;
+    st.story.voyage.save(&mut store)?;
+    st.story.supply.save(&mut store)?;
+    st.story.mainline.save(&mut store)?;
+    st.story.quest.save(&mut store)?;
+    st.tools.casting.save(&mut store)?;
+    st.tools.omni.save(&mut store)?;
+    st.tools.angling.save(&mut store)?;
     if let Some(farm) = &st.farm {
         farm.save(&mut store)?;
     }
@@ -128,28 +128,34 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     if let Some(combat) = &st.combat {
         combat.save(&mut store)?;
     }
-    if let Some(economy) = &st.economy {
+    if let Some(economy) = &st.packs.economy {
         economy.save(&mut store)?;
     }
-    if let Some(waypoints) = &st.waypoints {
+    if let Some(waypoints) = &st.packs.waypoints {
         waypoints.save(&mut store)?;
     }
-    if let Some(claims) = &st.claims {
+    if let Some(claims) = &st.packs.claims {
         claims.save(&mut store)?;
     }
     if let Some(factory) = &mut st.factory {
         factory.save(&mut store)?;
     }
     // 玩家分片与世界同一批次提交，所以本代已含日志里到当前最后一条为止的全部记录。
-    if let Some(log) = &st.handoff {
+    if let Some(log) = &st.storage.handoff {
         store.write_state(super::handoff::JOURNAL_DOMAIN, &log.state_bytes())?;
     }
-    if let Some(maker) = &st.maker {
+    if let Some(maker) = &st.route.maker {
         maker.stage(&mut store)?;
     }
     let dims = stage_extra_dims(st, &mut store, &reg)?;
-    let srv = Some(&st.srv_sessions);
-    let main = stage_world(&st.world, &st.sessions, srv, &st.dirty_chunks, &mut store)?;
+    let srv = Some(&st.online.srv_sessions);
+    let main = stage_world(
+        &st.world,
+        &st.online.sessions,
+        srv,
+        &st.dirty_chunks,
+        &mut store,
+    )?;
     let main = Arc::new(main);
     let batch = Batch {
         store,
@@ -178,8 +184,8 @@ pub(super) fn settle(st: &mut AuthorityState, marks: Marks, written: Result<()>)
         return written;
     }
     st.players.mark_saved(&marks.players);
-    st.vitals.mark_saved(&marks.vitals);
-    st.diets.mark_saved(&marks.diets);
+    st.life.vitals.mark_saved(&marks.vitals);
+    st.life.diets.mark_saved(&marks.diets);
     for d in marks.dims {
         let _ = st.in_dim(&d.dim, |st| {
             settle_chunks(&st.dim.world, &mut st.dim.dirty_chunks, &d.chunks);
@@ -192,7 +198,7 @@ pub(super) fn settle(st: &mut AuthorityState, marks: Marks, written: Result<()>)
     if let Some(rev) = marks.chests {
         st.chests.mark_saved(rev);
     }
-    if let Some(log) = &mut st.handoff {
+    if let Some(log) = &mut st.storage.handoff {
         log.prune_after_checkpoint(&marks.dir);
     }
     Ok(())

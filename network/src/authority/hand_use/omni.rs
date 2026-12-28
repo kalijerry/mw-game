@@ -93,9 +93,9 @@ pub(in crate::authority) fn redo(
     stage: &[u8],
     post_rev: u64,
 ) -> Result<()> {
-    st.omni.load(stage)?;
-    if st.omni.rev != post_rev {
-        bail!("domain {DOMAIN} redone to revision {}", st.omni.rev);
+    st.tools.omni.load(stage)?;
+    if st.tools.omni.rev != post_rev {
+        bail!("domain {DOMAIN} redone to revision {}", st.tools.omni.rev);
     }
     Ok(())
 }
@@ -122,14 +122,20 @@ pub(in crate::authority) fn apply(
         "够不着万象仪"
     );
     let id = block_at(terrain(st)?, pos);
-    let name = id.and_then(|id| st.block_names.get(id.0 as usize));
+    let name = id.and_then(|id| st.catalog.block_names.get(id.0 as usize));
     ensure!(name.is_some_and(|n| n == OMNI_BLOCK), "那里没有放着万象仪");
     let core = st.players.state.core(player.0).context("player missing")?;
     let held = core.active().held().map(|s| {
         let key = st.players.registry().get(s.item).key.clone();
         (key, s.data.is_some())
     });
-    let mut record = st.omni.records.get(&player.0).cloned().unwrap_or_default();
+    let mut record = st
+        .tools
+        .omni
+        .records
+        .get(&player.0)
+        .cloned()
+        .unwrap_or_default();
     let refused = |why: mw_omni::Refusal| anyhow!(why.message());
     let (op, said) = match verb {
         "insert" => {
@@ -160,26 +166,26 @@ pub(in crate::authority) fn apply(
         .players
         .plan_all(player, vec![op])
         .context("背包放不下或手上的东西不够")?;
-    let mut next = st.omni.records.clone();
+    let mut next = st.tools.omni.records.clone();
     next.insert(player.0, record);
     let part = Part {
         name: DOMAIN.to_owned(),
-        pre: st.omni.rev,
-        post: st.omni.rev + 1,
-        stage: encode(st.omni.rev + 1, &next),
+        pre: st.tools.omni.rev,
+        post: st.tools.omni.rev + 1,
+        stage: encode(st.tools.omni.rev + 1, &next),
     };
     let mut parts = vec![part];
     parts.extend(st.player_part(player, &stage));
     let who = (
         PlayerId(WRITER),
-        OpId(st.omni.rev + 1),
+        OpId(st.tools.omni.rev + 1),
         st.world.now_ms(),
         Digest(0),
     );
     st.log_parts(Ledger::Server, who, Handoff::None, parts, &[])?;
-    st.omni.rev += 1;
-    st.omni.records = next;
+    st.tools.omni.rev += 1;
+    st.tools.omni.records = next;
     st.players.commit_player(player, stage, now);
-    st.chat.tell(player, said.into())?;
+    st.online.chat.tell(player, said.into())?;
     Ok(())
 }

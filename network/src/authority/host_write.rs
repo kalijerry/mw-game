@@ -68,7 +68,7 @@ impl AuthorityState {
         (item, count): (u32, u32),
     ) -> Result<bool> {
         let [x, y, z] = pos.map(|v| v * 1000 + 500);
-        let loc = DropLocation::in_space(self.cur_dim.as_str(), space);
+        let loc = DropLocation::in_space(self.route.cur_dim.as_str(), space);
         let (dim, frame) = (&loc.dim, &loc.frame);
         let line = format!("spawn_in {x} {y} {z} 0 0 0 {item} {count} 400 {dim} 1 {space} {frame}");
         let payload = line.into_bytes();

@@ -44,7 +44,8 @@ fn markers_match(st: &AuthorityState, meta: &VillageBlueprintMeta) -> bool {
         && meta.anchor_markers.iter().all(|&([x, y, z], kind)| {
             let p = BlockPos::new(x as Coord, y as Coord, z as Coord);
             terrain.chunks.get(&p.chunk()).is_some_and(|chunk| {
-                st.block_names
+                st.catalog
+                    .block_names
                     .get(chunk.get(p.local()).0 as usize)
                     .is_some_and(|n| kind.block_names().contains(&n.as_str()))
             })
@@ -53,7 +54,7 @@ fn markers_match(st: &AuthorityState, meta: &VillageBlueprintMeta) -> bool {
 
 /// 在 `"frontier"` 预设下执行幂等聚落发现与村民入住。
 pub(super) fn step_frontier_villages(st: &mut AuthorityState) -> Result<()> {
-    let seed = st.angling.dim_seed(&st.cur_dim);
+    let seed = st.tools.angling.dim_seed(&st.route.cur_dim);
     for (_, feet) in st.online_feet() {
         let center = [feet[0].floor() as i64, feet[2].floor() as i64];
         for meta in nearby_village_metas(seed, center) {

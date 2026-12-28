@@ -166,7 +166,7 @@ pub(in crate::authority) fn run(
                 count,
             }));
             // 精英奖励袋：在账本副本上开袋，袋内物品并入同一次入包；入包失败时账本副本不换入。
-            let bag = match st.economy.as_ref() {
+            let bag = match st.packs.economy.as_ref() {
                 Some(eco) if affixes > 0 => {
                     let dist = horizontal_blocks(mob.pos_mm.map(i64::from));
                     Some(
@@ -226,7 +226,7 @@ pub(in crate::authority) fn run(
     if let Some(combat) = st.combat.as_mut() {
         combat.host = draft;
     }
-    if let (Some(eco), Some(ledger)) = (st.economy.as_mut(), eco_draft) {
+    if let (Some(eco), Some(ledger)) = (st.packs.economy.as_mut(), eco_draft) {
         eco.host = ledger;
     }
     let at = mob.pos_mm.map(|v| v.div_euclid(1_000));
@@ -247,7 +247,7 @@ pub(in crate::authority) fn run(
         }
     }
     if let Some(name) = broken {
-        st.chat.tell(player, format!("{name}用坏了"))?;
+        st.online.chat.tell(player, format!("{name}用坏了"))?;
     }
     Ok(receipt)
 }

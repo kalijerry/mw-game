@@ -141,7 +141,7 @@ impl AuthorityState {
         if let Some(blocks) = slot {
             return Ok(blocks.clone());
         }
-        let built = Arc::new(PhysicsBlocks::build(&self.block_names)?);
+        let built = Arc::new(PhysicsBlocks::build(&self.catalog.block_names)?);
         Ok(slot.insert(built).clone())
     }
 

@@ -22,14 +22,14 @@ impl AuthorityState {
         let Some(factory) = self.dim.factory.as_mut() else {
             return;
         };
-        let table = &self.block_table;
+        let table = &self.catalog.block_table;
         let (changes, torn) = factory.take_torn(|b| table.body(b));
         if torn.clear.is_empty() {
             return;
         }
         let edits = torn.clear.iter().map(|&p| (p, mw_world::AIR)).collect();
         let landed = self.land_block_edits(edits);
-        let names = &self.block_names;
+        let names = &self.catalog.block_names;
         if let Some(factory) = self.dim.factory.as_mut() {
             if landed {
                 factory.refund_fallen(&torn.fallen, |b| names.get(b.0 as usize).cloned());
@@ -53,7 +53,7 @@ impl AuthorityState {
         let mut lines = Vec::new();
         let mut chunks = BTreeSet::new();
         for &(pos, id) in &edits {
-            let Some(name) = self.block_names.get(id.0 as usize) else {
+            let Some(name) = self.catalog.block_names.get(id.0 as usize) else {
                 continue;
             };
             lines.push(format!("place {} {} {} {name}", pos.x, pos.y, pos.z));
@@ -100,11 +100,12 @@ impl AuthorityState {
                     .take(super::service::inspect::MAX_BATCH_RECORD)
                 {
                     let name = self
+                        .catalog
                         .block_names
                         .get(id.0 as usize)
                         .map_or("?", String::as_str);
                     let arr = [pos.x, pos.y, pos.z];
-                    self.inspect_log.record(
+                    self.debug.inspect_log.record(
                         now,
                         mw_optrace::history::HistoryTarget::Block(arr),
                         mw_optrace::history::ChangeCause::Machine {

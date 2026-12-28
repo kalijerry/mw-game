@@ -113,10 +113,13 @@ fn plan(
     let mut taken = HashSet::new();
     let mut sets = Vec::new();
     for (pos, name) in list {
-        let Some(id) = st.block_table.id(name) else {
+        let Some(id) = st.catalog.block_table.id(name) else {
             continue;
         };
-        if id == AIR || name == mw_factory_host::VACUUM_BLOCK || !st.block_names.contains(name) {
+        if id == AIR
+            || name == mw_factory_host::VACUUM_BLOCK
+            || !st.catalog.block_names.contains(name)
+        {
             continue;
         }
         let empty = st
@@ -149,7 +152,11 @@ fn plan(
             continue;
         }
         for part in &parts {
-            let fill = st.block_table.id(&part.name).context("占位方块未登记")?;
+            let fill = st
+                .catalog
+                .block_table
+                .id(&part.name)
+                .context("占位方块未登记")?;
             taken.insert(part.at);
             sets.push((part.at, fill));
         }
@@ -180,14 +187,19 @@ fn apply(
     let mut boxes = ContainersStage::default();
     let mut vacant = Vec::new();
     for &(pos, id) in &sets {
-        let name = st.block_table.name(id).unwrap_or_default().to_owned();
+        let name = st
+            .catalog
+            .block_table
+            .name(id)
+            .unwrap_or_default()
+            .to_owned();
         if mw_mod_containers::lock_slots(&name).is_some() {
             boxes.set_access(pos, Some(mw_mod_containers::Access::placed(player.0)));
         }
         vacant.push((pos, name));
     }
     st.chests
-        .create_placed(&st.block_table, &sets, &mut boxes)?;
+        .create_placed(&st.catalog.block_table, &sets, &mut boxes)?;
     let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
     let before = st
         .world
@@ -223,7 +235,7 @@ fn apply(
     }
     st.dim.chests.commit(boxes, st.dim.world.now_ms());
     for (pos, name) in &vacant {
-        st.xp.mark_placed(*pos, name);
+        st.life.xp.mark_placed(*pos, name);
     }
     for &pos in edits.keys() {
         st.mark_chunk_dirty(pos);

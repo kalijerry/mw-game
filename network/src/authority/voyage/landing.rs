@@ -14,11 +14,12 @@ const SKY: i32 = 128;
 
 /// 载入当前维度里主世界出生点那一列（连右边两格），返回它的水平坐标。
 fn load_column(st: &mut AuthorityState) -> Result<[Coord; 2]> {
-    let spawn = st.spawn.unwrap_or_default().map(|v| v as Coord);
+    let spawn = st.server.spawn.unwrap_or_default().map(|v| v as Coord);
     let (mut x, mut z) = (spawn[0], spawn[2]);
     // 浮礁带大半是虚空：挪到最近的那座岛上。
-    if st.cur_dim.as_str() == mw_voyage::reef::DIMENSION {
-        let seed = mw_worldgen::dimension::derive_seed(st.world_seed as i64, &st.cur_dim);
+    if st.route.cur_dim.as_str() == mw_voyage::reef::DIMENSION {
+        let seed =
+            mw_worldgen::dimension::derive_seed(st.server.world_seed as i64, &st.route.cur_dim);
         let Some((a, b)) = mw_voyage::reef::landing_column(seed, x, z) else {
             bail!("附近没有浮礁");
         };
@@ -43,13 +44,14 @@ fn floor(st: &AuthorityState, x: Coord, z: Coord) -> Option<i32> {
 /// 从没去过、也没有出生点的额外维度（例如没坐远行舱就 `/dim` 过去）：先定一个出生点，
 /// 不然没有任何区块可站，客户端永远进不去。
 pub(in crate::authority) fn seed_spawn(st: &mut AuthorityState) -> Result<()> {
-    if st.cur_dim.is_main() || st.spawn_point().is_some() {
+    if st.route.cur_dim.is_main() || st.spawn_point().is_some() {
         return Ok(());
     }
     let [x, z] = load_column(st)?;
     if let Some(stand) = floor(st, x, z) {
-        st.dim_spawns
-            .insert(st.cur_dim.clone(), [x, i64::from(stand), z]);
+        st.route
+            .dim_spawns
+            .insert(st.route.cur_dim.clone(), [x, i64::from(stand), z]);
     }
     Ok(())
 }
@@ -88,7 +90,8 @@ pub(super) fn place_beacon(
         bail!("beacon submit failed: {e:?}");
     }
     st.mark_chunk_dirty(chunk);
-    st.dim_spawns
-        .insert(st.cur_dim.clone(), [x, i64::from(stand), z]);
+    st.route
+        .dim_spawns
+        .insert(st.route.cur_dim.clone(), [x, i64::from(stand), z]);
     Ok(())
 }

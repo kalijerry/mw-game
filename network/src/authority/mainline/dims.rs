@@ -111,7 +111,7 @@ pub(super) struct DimTransfer<'a> {
 /// 执行带交接日志与 `DimGate` 代次递增的维度切换。
 pub(super) fn switch_player_dim(st: &mut AuthorityState, req: DimTransfer<'_>) -> Result<()> {
     let (player, op, now, _) = req.who;
-    if !st.dims.is_mounted(&req.target) {
+    if !st.route.dims.is_mounted(&req.target) {
         bail!("dimension not mounted: {}", req.target.as_str());
     }
     let pre_player = st.players.stable_rev(player);
@@ -122,19 +122,19 @@ pub(super) fn switch_player_dim(st: &mut AuthorityState, req: DimTransfer<'_>) -
         stage: encode_dim_stage(req.target.as_str(), req.leave),
     }];
     let mainline_part = match req.mainline_next.as_ref() {
-        Some(next) => Some(st.mainline.part(next)?),
+        Some(next) => Some(st.story.mainline.part(next)?),
         None => None,
     };
     if let Some(part) = mainline_part {
         parts.push(part);
     }
     let logged = st.log_parts(req.ledger_kind, req.who, Handoff::None, parts, req.receipt)?;
-    if let Err(e) = st.dims.switch(player, req.target.clone()) {
+    if let Err(e) = st.route.dims.switch(player, req.target.clone()) {
         st.void_logged(logged, player, op, now);
         bail!("dimension switch failed: {e}");
     }
     if let Some(next) = req.mainline_next {
-        ledger::apply(&mut st.mainline, next);
+        ledger::apply(&mut st.story.mainline, next);
     }
     st.ensure_factory_in(&req.target)?;
     if let Some(feet) = req.landing_override {
@@ -148,7 +148,7 @@ pub(super) fn switch_player_dim(st: &mut AuthorityState, req: DimTransfer<'_>) -
         .landing_override
         .or_else(|| st.players.remembered(player, req.target.as_str()))
         .or_else(|| {
-            let spawn = st.dim_spawns.get(&req.target)?;
+            let spawn = st.route.dim_spawns.get(&req.target)?;
             Some([0, 1, 2].map(|k| spawn[k] as f64 + if k == 1 { 1.0 } else { 0.5 }))
         });
     if let Some(feet) = landing {
@@ -157,7 +157,7 @@ pub(super) fn switch_player_dim(st: &mut AuthorityState, req: DimTransfer<'_>) -
             st.reconcile_residency();
         });
     }
-    st.mainline.set_portal_cooldown(player, req.now_ms);
+    st.story.mainline.set_portal_cooldown(player, req.now_ms);
     Ok(())
 }
 

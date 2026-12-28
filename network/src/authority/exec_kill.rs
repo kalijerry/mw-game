@@ -19,7 +19,12 @@ pub(super) fn run_kill(
     who: (PlayerId, OpId, u64, Digest),
 ) -> Result<ServerCommandReceipt> {
     st.ensure_player(player, ticket, who.2)?;
-    let health = st.vitals.rec(player.0).context("vitals missing")?.health();
+    let health = st
+        .life
+        .vitals
+        .rec(player.0)
+        .context("vitals missing")?
+        .health();
     let plan = st.plan_hurt(player, health.max(1), DamageSource::Command)?;
     let notice = plan.notice;
     let message = match notice {
@@ -36,7 +41,7 @@ pub(super) fn run_kill(
     };
     let receipt = ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,
-        revision: st.vitals.stable_rev(player.0) + 1,
+        revision: st.life.vitals.stable_rev(player.0) + 1,
         chunk: notice.and_then(|n| n.relic).map(|p| chunk_of_block(&p)),
         message,
     };

@@ -37,7 +37,7 @@ pub(super) fn ground(st: &AuthorityState, a: [Coord; 3], b: [Coord; 3]) -> Resul
     let lo = std::array::from_fn(|i| a[i].min(b[i]));
     let hi = std::array::from_fn(|i| a[i].max(b[i]));
     let snapshot = st.terrain_snapshot()?;
-    let table = &st.block_table;
+    let table = &st.catalog.block_table;
     Ok(LocalTerrain::gather(
         snapshot,
         table,

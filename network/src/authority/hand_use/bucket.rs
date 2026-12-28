@@ -38,7 +38,10 @@ pub(in crate::authority) fn plan_use(
     let blocks = reference()?;
     let name_at = |p| {
         let id = views.terrain.block(p)?;
-        st.block_names.get(id.0 as usize).map(String::as_str)
+        st.catalog
+            .block_names
+            .get(id.0 as usize)
+            .map(String::as_str)
     };
     // 舀的是点中的流体格；倒进的是点中方块朝命中面的相邻格。
     let (cell, block, swapped) = match poured {

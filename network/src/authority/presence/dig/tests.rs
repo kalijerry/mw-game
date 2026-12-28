@@ -67,7 +67,7 @@ fn authority_relays_dig_stages_throttles_pushes_and_rejects_bad_targets() -> Res
     let (mut st, a, _) = rig()?;
     let rx = st.subscribe_players(a, DimScope::main())?;
     let seq0 = rx.borrow().0;
-    let now = st.started.elapsed().as_millis() as u64;
+    let now = st.server.started.elapsed().as_millis() as u64;
     let seen = st.visible(PlayerId(1), &a);
     let stone = DigMark {
         space: None,

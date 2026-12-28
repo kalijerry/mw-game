@@ -10,7 +10,7 @@ fn exact_pulse_between_ticks_and_on_boundaries() {
             let mut st = server(&[A], dt, n);
             spawn(&mut st, 1200, 0, 2, 500);
             spawn(&mut st, 4500, 1, 7, 550);
-            st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+            st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
             st
         };
         let mut st = initial();

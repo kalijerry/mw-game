@@ -141,8 +141,12 @@ pub(in crate::authority) fn run(
     line: &str,
 ) -> Result<ServerCommandReceipt> {
     let at = st.player_feet(player);
-    let dim = st.dims.current(player).dim.as_str().to_owned();
-    let w = st.waypoints.as_mut().context("waypoints are not enabled")?;
+    let dim = st.route.dims.current(player).dim.as_str().to_owned();
+    let w = st
+        .packs
+        .waypoints
+        .as_mut()
+        .context("waypoints are not enabled")?;
     let (message, changed) = w.run((player.0, &dim, at), line)?;
     w.rev += u64::from(changed);
     Ok(ServerCommandReceipt {

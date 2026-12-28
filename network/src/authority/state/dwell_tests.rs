@@ -124,11 +124,11 @@ fn server_config_exposes_default_and_custom_dwell_threshold() {
     cfg.dwell_retain_ms = 0;
 
     let mut st = test_state(&[ChunkPos::new(0, 0, 0)]);
-    st.dwell.set_threshold_ms(cfg.dwell_retain_ms);
+    st.route.dwell.set_threshold_ms(cfg.dwell_retain_ms);
     st.step_dwell_with(&[ChunkPos::new(0, 0, 0)], 500_000);
     assert!(st.dirty_chunks.is_empty());
 
-    st.dwell.set_threshold_ms(5_000);
+    st.route.dwell.set_threshold_ms(5_000);
     st.step_dwell_with(&[ChunkPos::new(0, 0, 0)], 5_000);
     assert!(st.dirty_chunks.contains(&ChunkPos::new(0, 0, 0)));
 }

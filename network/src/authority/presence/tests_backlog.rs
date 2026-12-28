@@ -6,7 +6,7 @@ use std::time::Duration;
 #[test]
 fn a_busy_server_does_not_drop_players_still_in_the_queue() -> Result<()> {
     let mut rig = rig(&[])?;
-    let later = |rig: &mut Rig, ms| rig.st.started -= Duration::from_millis(ms);
+    let later = |rig: &mut Rig, ms| rig.st.server.started -= Duration::from_millis(ms);
     rig.st.heard_everyone();
     // 请求一直排着队，时间早过了租约：上报可能就在队里，不算掉线。
     later(&mut rig, LEASE_MS + 1_000);
@@ -23,7 +23,7 @@ fn a_busy_server_does_not_drop_players_still_in_the_queue() -> Result<()> {
 fn a_server_that_never_catches_up_still_drops_players() -> Result<()> {
     let mut rig = rig(&[])?;
     rig.st.heard_everyone();
-    rig.st.started -= Duration::from_millis(BACKLOG_MS + LEASE_MS + 1_000);
+    rig.st.server.started -= Duration::from_millis(BACKLOG_MS + LEASE_MS + 1_000);
     rig.st.expire_players();
     assert!(!rig.st.presence.has_lease(ME));
     Ok(())

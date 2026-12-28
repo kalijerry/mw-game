@@ -21,8 +21,8 @@ fn wearing(ench: &[(&str, u8)]) -> (AuthorityState, Arc<ItemRegistry>, PlayerId,
         at[2] as f64 / 1_000.0,
     ];
     st.admit_player(p, None, feet, 0);
-    let rec = VitalsRec::fresh(st.vitals.state.config());
-    st.vitals.state.insert(p.0, rec, 0);
+    let rec = VitalsRec::fresh(st.life.vitals.state.config());
+    st.life.vitals.state.insert(p.0, rec, 0);
     let mut data = EnchantData {
         version: 1,
         imprints_used: 0,

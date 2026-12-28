@@ -29,7 +29,7 @@ fn site() -> AuthorityState {
     let mut st = host_with(3, &names);
     creative(&mut st, P);
     let terminal = format!("base:{}", print().terminal_block);
-    let terminal = st.block_table.id(&terminal).unwrap();
+    let terminal = st.catalog.block_table.id(&terminal).unwrap();
     st.land_bulk(&group(&[(POST_AT, terminal)])).unwrap();
     st
 }

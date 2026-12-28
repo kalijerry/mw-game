@@ -22,8 +22,8 @@ fn setup(feet: [f64; 3], mode: Mode) -> AuthorityState {
     let mut st = host(2, &corridor());
     st.admit_player(P, None, feet, 0);
     st.stand_for_test(P, feet);
-    let cfg = st.vitals.state.config().clone();
-    st.vitals.state.insert(P.0, VitalsRec::fresh(&cfg), 0);
+    let cfg = st.life.vitals.state.config().clone();
+    st.life.vitals.state.insert(P.0, VitalsRec::fresh(&cfg), 0);
     let mut core = PlayerCore::new(Pose {
         pos: feet,
         yaw: 0.0,
@@ -38,11 +38,14 @@ fn setup(feet: [f64; 3], mode: Mode) -> AuthorityState {
 fn blast_records_knockback_for_near_damage_and_outer_ring_hits() {
     // 近圈（扣血 + 击退）：爆炸在 x=8，玩家在 x=11.5。
     let mut st = setup([11.5, 8.0, 8.5], Mode::Survival);
-    let full = st.vitals.rec(P.0).unwrap().health();
+    let full = st.life.vitals.rec(P.0).unwrap().health();
     st.ignite_charges(P, &[BOMB], 50).unwrap();
     run(&mut st, 12);
-    assert!(st.vitals.rec(P.0).unwrap().health() < full, "近圈应扣血");
-    let near: Vec<_> = st.vitals.recent_hurts(P.0).copied().collect();
+    assert!(
+        st.life.vitals.rec(P.0).unwrap().health() < full,
+        "近圈应扣血"
+    );
+    let near: Vec<_> = st.life.vitals.recent_hurts(P.0).copied().collect();
     assert!(
         near.iter().any(|h| h.source == DamageSource::Explosion
             && h.amount > 0
@@ -51,18 +54,18 @@ fn blast_records_knockback_for_near_damage_and_outer_ring_hits() {
     );
 
     // 外圈（force 1..=12，damage == 0）：重摆炸药，玩家退到 8 格空气外（dx=8，force=6）。
-    st.vitals.clear_hurts(P.0);
+    st.life.vitals.clear_hurts(P.0);
     st.land_bulk(&group(&[(BOMB, CHARGE)])).unwrap();
     st.stand_for_test(P, [16.5, 8.0, 8.5]);
-    let before = st.vitals.rec(P.0).unwrap().health();
+    let before = st.life.vitals.rec(P.0).unwrap().health();
     st.ignite_charges(P, &[BOMB], 50).unwrap();
     run(&mut st, 15);
     assert_eq!(
-        st.vitals.rec(P.0).unwrap().health(),
+        st.life.vitals.rec(P.0).unwrap().health(),
         before,
         "外圈冲击波不应扣血"
     );
-    let outer: Vec<_> = st.vitals.recent_hurts(P.0).copied().collect();
+    let outer: Vec<_> = st.life.vitals.recent_hurts(P.0).copied().collect();
     assert!(
         outer.iter().any(|h| h.source == DamageSource::Explosion
             && h.amount == 0
@@ -74,9 +77,9 @@ fn blast_records_knockback_for_near_damage_and_outer_ring_hits() {
 #[test]
 fn creative_player_gets_no_outer_ring_blast_knockback() {
     let mut st = setup([16.5, 8.0, 8.5], Mode::Creative);
-    let full = st.vitals.rec(P.0).unwrap().health();
+    let full = st.life.vitals.rec(P.0).unwrap().health();
     st.ignite_charges(P, &[BOMB], 50).unwrap();
     run(&mut st, 15);
-    assert_eq!(st.vitals.rec(P.0).unwrap().health(), full);
-    assert_eq!(st.vitals.recent_hurts(P.0).count(), 0);
+    assert_eq!(st.life.vitals.rec(P.0).unwrap().health(), full);
+    assert_eq!(st.life.vitals.recent_hurts(P.0).count(), 0);
 }

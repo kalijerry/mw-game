@@ -168,13 +168,13 @@ fn stationary_drops_hundred_ticks_reencode_zero_chunks() {
         .map(|i| make_drop(i + 1, [((i % 10) * 16 + 2) as f64, 1.0, 2.0], 0, 1))
         .collect();
     let (mut st, _) = build_fixture(&positions, drops);
-    let start_rev = st.next_scene_rev;
+    let start_rev = st.online.next_scene_rev;
     for _ in 0..100 {
         st.world.step().unwrap();
         assert_eq!(refresh_publications(&mut st).unwrap(), 0);
     }
     assert_eq!(st.encoded_chunks, 0);
-    assert_eq!(st.next_scene_rev, start_rev);
+    assert_eq!(st.online.next_scene_rev, start_rev);
 }
 
 #[test]
@@ -229,7 +229,7 @@ fn encoding_failure_leaves_publications_and_revision_untouched() {
     let (mut st, _) = build_fixture(&BTreeSet::from([p0, p1]), Vec::new());
     let before_p0 = st.publications.read().unwrap()[&p0].reply_for_test([0; 32]);
     let before_p1 = st.publications.read().unwrap()[&p1].reply_for_test([0; 32]);
-    let rev_before = st.next_scene_rev;
+    let rev_before = st.online.next_scene_rev;
 
     place(&mut st, 1, 1, 1, 1);
     place(&mut st, 17, 1, 1, 2);
@@ -243,7 +243,7 @@ fn encoding_failure_leaves_publications_and_revision_untouched() {
     })
     .unwrap_err();
     assert!(err.to_string().contains("injected"));
-    assert_eq!(st.next_scene_rev, rev_before);
+    assert_eq!(st.online.next_scene_rev, rev_before);
     assert_eq!(st.encoded_chunks, 0);
     assert_eq!(st.publish_dirty, BTreeSet::from([p0, p1]));
     assert_eq!(

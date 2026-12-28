@@ -65,17 +65,18 @@ pub(super) fn settle(
     match done {
         Ok(receipt) => {
             let saved = st
+                .online
                 .sessions
                 .commit(player, op, receipt.encode().to_vec())
                 .map_err(|_| anyhow!("session commit failed"));
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Ok(receipt)
         }
         Err(e) => {
             let why = Refusal::from_error(&e);
             let saved = st.seal_not_executed(player, op, digest, why);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())
         }
@@ -118,6 +119,7 @@ fn commit(
         .iter()
         .map(|(p, b)| {
             let name = st
+                .catalog
                 .block_names
                 .get(b.0 as usize)
                 .ok_or_else(|| anyhow!("block"))?;
@@ -139,7 +141,7 @@ fn commit(
             st.players.stable_rev(player) + 1,
             u64::from(!Stage::is_empty(&env)),
         ),
-        _ => (st.diets.stable_rev(player.0) + 1, placed),
+        _ => (st.life.diets.stable_rev(player.0) + 1, placed),
     };
     let expected = CommandReceipt {
         chunk,
@@ -148,7 +150,7 @@ fn commit(
     };
     let mut parts: Vec<Part> = Vec::new();
     parts.extend(st.player_part(player, &player_stage));
-    parts.extend(st.diets.part(player.0, &diet));
+    parts.extend(st.life.diets.part(player.0, &diet));
     parts.extend(env_part(st, &env));
     if let Some(payload) = &world_write {
         parts.push(st.world_part(TERRAIN_ID, (player.0, op.0), payload));
@@ -177,7 +179,7 @@ fn commit(
     // 世界写者已成功；玩家、饮食与环境的提交对已核对的修订不可失败。
     let at = st.world.now_ms();
     st.players.commit_stage(player_stage, at);
-    st.diets.commit(diet, at);
+    st.life.diets.commit(diet, at);
     if !Stage::is_empty(&env) {
         mw_mod_environment::commit(st.wildlife.environment_state_mut(), &env);
         st.wildlife.refresh_environment();
@@ -194,13 +196,13 @@ fn commit(
             } else {
                 "靠着篝火睡到了天亮（没有床，重生点不变）"
             };
-            if let Err(e) = st.chat.tell(player, said.into()) {
+            if let Err(e) = st.online.chat.tell(player, said.into()) {
                 eprintln!("mw-network: sleep notice skipped: {e:#}");
             }
         }
     }
     if matches!(cmd, AuthorityCommand::Eat { .. }) {
-        st.diets.mark_ate(player.0, st.world.now_ms());
+        st.life.diets.mark_ate(player.0, st.world.now_ms());
     }
     Ok(expected)
 }
@@ -208,10 +210,11 @@ fn commit(
 /// `at` 处是床，不是能靠着过夜的篝火。
 fn is_bed_at(st: &AuthorityState, at: [Coord; 3]) -> bool {
     let block = st.terrain_snapshot().ok().and_then(|snapshot| {
-        let terrain = LocalTerrain::gather(snapshot, &st.block_table, &st.chunk_revs, at, at);
+        let terrain =
+            LocalTerrain::gather(snapshot, &st.catalog.block_table, &st.chunk_revs, at, at);
         terrain.block(at)
     });
-    let name = block.and_then(|b| st.block_names.get(b.0 as usize));
+    let name = block.and_then(|b| st.catalog.block_names.get(b.0 as usize));
     name.is_some_and(|n| mw_sandbox::bed::is_bed(n))
 }
 

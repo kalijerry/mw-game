@@ -34,14 +34,14 @@ pub(in crate::authority) fn plan_use(
     let snap = terrain(st)?;
     let found = assay(
         |name| {
-            let index = st.block_names.iter().position(|n| n == name);
+            let index = st.catalog.block_names.iter().position(|n| n == name);
             index.and_then(|i| u32::try_from(i).ok()).map(BlockId)
         },
         |p: BlockPos| block_at(snap, [p.x, p.y, p.z]),
         BlockPos::new(pos[0], pos[1], pos[2]),
     );
     let placements = snap.placements;
-    st.chat.tell(player, describe(found))?;
+    st.online.chat.tell(player, describe(found))?;
     let chunk = BlockPos::new(pos[0], pos[1], pos[2]).chunk();
     let (revision, _) = st
         .world

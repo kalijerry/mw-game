@@ -13,8 +13,8 @@ pub(super) fn attach_and_recover(
     host: dim_build::Host<'_>,
     (applied_upto, replay_before): (u64, u64),
 ) -> Result<BTreeMap<mw_worldgen::dimension::DimensionId, DimHandle>> {
-    state.quest.build(save_dir);
-    state.maker = Some(dim_new::Maker::new(save_dir, &host));
+    state.story.quest.build(save_dir);
+    state.route.maker = Some(dim_new::Maker::new(save_dir, &host));
     let handles = dim_build::attach(state, dimensions, save_dir, host)?;
     // 先重放交接日志，再开放入场。
     let replay_start = std::time::Instant::now();
@@ -22,7 +22,7 @@ pub(super) fn attach_and_recover(
         crate::authority::handoff_replay::recover_before(state, applied_upto, replay_before)
             .map_err(|e| e.context(crate::authority::handoff::JournalUnusable))?;
     let replay_us = replay_start.elapsed().as_micros() as u64;
-    if let Some(log) = &mut state.handoff {
+    if let Some(log) = &mut state.storage.handoff {
         let ops = replayed.redone + replayed.skipped + replayed.sealed;
         log.record_startup_replay(replay_us, ops);
     }

@@ -12,7 +12,7 @@ use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mainline::{
     decode_ledger, encode_ledger, sanctum_anchor, MainlineHudSnapshot, MainlineLedger,
-    MainlineVictorySummary, MAINLINE_SAVE_DOMAIN, PORTAL_COOLDOWN_MS,
+    MainlineVictorySummary, WardenState, MAINLINE_SAVE_DOMAIN, PORTAL_COOLDOWN_MS,
 };
 use mw_save::StateStore;
 use mw_session::{Digest, OpId, PlayerId};
@@ -71,6 +71,16 @@ impl Default for MainlineHost {
 }
 
 impl MainlineHost {
+    /// 新放出的守卫按 `hp` 记满血。
+    pub(super) fn full_hp(&mut self, id: u64, hp: u32) {
+        self.sentinel_hp.insert(id, hp);
+    }
+
+    /// 正在交战中的首领。
+    pub(super) fn active_warden(&self) -> Option<WardenState> {
+        self.ledger.warden.filter(WardenState::is_active)
+    }
+
     /// 通关页的死亡次数；随主线账本一起存档。
     pub(in crate::authority) fn note_death(&mut self) {
         self.ledger.record_death();
@@ -188,9 +198,9 @@ pub(super) fn commit_ledger(
     next: MainlineLedger,
     receipt: &[u8],
 ) -> Result<()> {
-    let part = st.mainline.part(&next)?;
+    let part = st.story.mainline.part(&next)?;
     st.log_parts(ledger_kind, who, Handoff::None, vec![part], receipt)?;
-    apply(&mut st.mainline, next);
+    apply(&mut st.story.mainline, next);
     Ok(())
 }
 
@@ -222,12 +232,12 @@ pub(in crate::authority) fn redo(
     if rev != post_rev {
         bail!("domain {DOMAIN} redone to revision {rev}, expected {post_rev}");
     }
-    st.mainline.rev = rev;
-    st.mainline.ledger = ledger;
+    st.story.mainline.rev = rev;
+    st.story.mainline.ledger = ledger;
     Ok(())
 }
 
 /// 崩溃重放时读取主线账本当前单调修订号。
 pub(in crate::authority) fn current_rev(st: &AuthorityState) -> u64 {
-    st.mainline.rev
+    st.story.mainline.rev
 }

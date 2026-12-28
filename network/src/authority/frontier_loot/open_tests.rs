@@ -49,7 +49,7 @@ fn state_for_loot(seed: i64, pos: [Coord; 3], kind: FrontierChestKind) -> Author
     let item_names = Arc::new(NameTable::from_names(Vec::new()));
     let pubs = Arc::new(RwLock::new(BTreeMap::new()));
     let mut st = AuthorityState::for_test(world, blocks, item_names, pubs, BTreeMap::new());
-    st.world_info = (seed, mw_sites::SITE_VERSION, FRONTIER_PRESET.to_owned());
+    st.server.world_info = (seed, mw_sites::SITE_VERSION, FRONTIER_PRESET.to_owned());
     st.chests = ChestHost::new(items);
     st
 }

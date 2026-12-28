@@ -24,7 +24,11 @@ pub(super) fn run(
     who: Who,
     cheat: Cheat,
 ) -> Result<ServerCommandReceipt> {
-    st.ensure_player(player, ticket, st.started.elapsed().as_millis() as u64)?;
+    st.ensure_player(
+        player,
+        ticket,
+        st.server.started.elapsed().as_millis() as u64,
+    )?;
     let done = Done::Applied(cheat);
     match cheat {
         Cheat::Gamemode(m) => {
@@ -112,7 +116,7 @@ pub(super) fn run(
             Ok(receipt)
         }
         Cheat::Seed => {
-            let (seed, version, preset) = st.world_info.clone();
+            let (seed, version, preset) = st.server.world_info.clone();
             Ok(reply(&Done::Seed {
                 seed,
                 version,
@@ -120,7 +124,7 @@ pub(super) fn run(
             }))
         }
         Cheat::Diet => {
-            let view = st.diets.view(player.0, st.creative(player));
+            let view = st.life.diets.view(player.0, st.creative(player));
             let d = view.get(player.0).context("no diet record")?;
             Ok(reply(&Done::Diet(super::diet::summary(d))))
         }
@@ -162,7 +166,7 @@ fn refill(st: &AuthorityState, player: PlayerId) -> Result<DietStage> {
         expect_rev: None,
         op: DietOp::Refill,
     };
-    let view = st.diets.view(player.0, true);
+    let view = st.life.diets.view(player.0, true);
     let checked = DietDomain::check(&view, &intent).map_err(|r| anyhow!("refill: {r:?}"))?;
     let mut diet = DietStage::default();
     DietDomain::apply(&view, &mut diet, &checked.plan).map_err(|r| anyhow!("refill: {r:?}"))?;
@@ -181,17 +185,17 @@ fn work_up_hunger(st: &mut AuthorityState, who: Who, done: &Done) -> Result<Serv
         expect_rev: None,
         op: DietOp::Exert(exert),
     };
-    let view = st.diets.view(player.0, st.creative(player));
+    let view = st.life.diets.view(player.0, st.creative(player));
     let checked = DietDomain::check(&view, &intent).map_err(|r| anyhow!("exert: {r:?}"))?;
     let mut diet = DietStage::default();
     DietDomain::apply(&view, &mut diet, &checked.plan).map_err(|r| anyhow!("exert: {r:?}"))?;
     let receipt = reply(done);
-    let parts: Vec<_> = st.diets.part(player.0, &diet).into_iter().collect();
+    let parts: Vec<_> = st.life.diets.part(player.0, &diet).into_iter().collect();
     if !parts.is_empty() {
         let none = mw_journal::Handoff::None;
         st.log_parts(Ledger::Server, who, none, parts, &receipt.encode()?)?;
         let now = st.world.now_ms();
-        st.diets.commit(diet, now);
+        st.life.diets.commit(diet, now);
     }
     Ok(receipt)
 }
@@ -208,20 +212,20 @@ fn player_op(
     let stage = st.players.plan(player, op, None)?;
     let receipt = reply(done);
     let mut parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
-    parts.extend(st.diets.part(player.0, &diet));
+    parts.extend(st.life.diets.part(player.0, &diet));
     if !parts.is_empty() {
         let none = mw_journal::Handoff::None;
         st.log_parts(Ledger::Server, who, none, parts, &receipt.encode()?)?;
         let now = st.world.now_ms();
         st.players.commit_player(player, stage, now);
-        st.diets.commit(diet, now);
+        st.life.diets.commit(diet, now);
     }
     Ok(receipt)
 }
 
 fn heal(st: &mut AuthorityState, who: Who, n: Option<u32>) -> Result<ServerCommandReceipt> {
     let player = who.0;
-    let rec = *st.vitals.rec(player.0).context("vitals missing")?;
+    let rec = *st.life.vitals.rec(player.0).context("vitals missing")?;
     ensure!(!rec.is_dead(), "player already dead");
     let intent = VitalsIntent {
         player: player.0,
@@ -230,13 +234,13 @@ fn heal(st: &mut AuthorityState, who: Who, n: Option<u32>) -> Result<ServerComma
             amount: n.unwrap_or(u32::MAX),
         },
     };
-    let checked = mw_mod_vitals::VitalsDomain::check(&st.vitals.state, &intent)
+    let checked = mw_mod_vitals::VitalsDomain::check(&st.life.vitals.state, &intent)
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
     let mut stage = mw_mod_vitals::VitalsStage::default();
-    mw_mod_vitals::VitalsDomain::apply(&st.vitals.state, &mut stage, &checked.plan)
+    mw_mod_vitals::VitalsDomain::apply(&st.life.vitals.state, &mut stage, &checked.plan)
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
     let now = st.world.now_ms();
-    let mut after = st.vitals.state.clone();
+    let mut after = st.life.vitals.state.clone();
     mw_mod_vitals::commit(&mut after, stage.clone(), now);
     let healed = after
         .rec(player.0)
@@ -244,10 +248,10 @@ fn heal(st: &mut AuthorityState, who: Who, n: Option<u32>) -> Result<ServerComma
     // 本来就是满的：没有变化，不写日志。
     let receipt = reply(&Done::Applied(Cheat::Heal(Some(healed))));
     if healed > 0 && !stage.is_empty() {
-        let part = st.vitals.part(player.0, &stage, None);
+        let part = st.life.vitals.part(player.0, &stage, None);
         let none = mw_journal::Handoff::None;
         st.log_parts(Ledger::Server, who, none, vec![part], &receipt.encode()?)?;
-        st.vitals.commit(player.0, stage, None, now);
+        st.life.vitals.commit(player.0, stage, None, now);
     }
     Ok(receipt)
 }
@@ -255,21 +259,25 @@ fn heal(st: &mut AuthorityState, who: Who, n: Option<u32>) -> Result<ServerComma
 /// 主世界在有领地包时记进领地域（与单机一致），其余维度记进路标域。
 fn set_home(st: &mut AuthorityState, player: PlayerId) -> Result<()> {
     let [x, y, z] = feet(st, player)?.map(|v| v.floor() as Coord);
-    let dim = st.dims.current(player).dim.clone();
+    let dim = st.route.dims.current(player).dim.clone();
     if dim.is_main() {
         let now = st.world.now_ms();
-        if let Some(claims) = st.claims.as_mut() {
+        if let Some(claims) = st.packs.claims.as_mut() {
             return claims.set_home(player, now, [x, y, z]);
         }
     }
-    let w = st.waypoints.as_mut().context("waypoints are not enabled")?;
+    let w = st
+        .packs
+        .waypoints
+        .as_mut()
+        .context("waypoints are not enabled")?;
     w.set_home(player.0, dim.as_str(), [x, y, z])
 }
 
 fn home(st: &AuthorityState, player: PlayerId) -> Option<[Coord; 3]> {
-    let dim = st.dims.current(player).dim.clone();
-    match st.claims.as_ref().filter(|_| dim.is_main()) {
+    let dim = st.route.dims.current(player).dim.clone();
+    match st.packs.claims.as_ref().filter(|_| dim.is_main()) {
         Some(claims) => claims.home(player),
-        None => st.waypoints.as_ref()?.home(player.0, dim.as_str()),
+        None => st.packs.waypoints.as_ref()?.home(player.0, dim.as_str()),
     }
 }

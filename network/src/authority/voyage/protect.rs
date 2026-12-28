@@ -40,11 +40,11 @@ impl AuthorityState {
         dt_ms: u64,
         now: u64,
     ) -> Result<()> {
-        let dim = self.dims.current(player).dim.clone();
+        let dim = self.route.dims.current(player).dim.clone();
         let ship = Ship::of_dimension(dim.as_str());
-        let alive = self.vitals.rec(player.0).is_some_and(|r| !r.is_dead());
+        let alive = self.life.vitals.rec(player.0).is_some_and(|r| !r.is_dead());
         let (Some(ship), true) = (ship, alive) else {
-            self.voyage.gauges.remove(&player.0);
+            self.story.voyage.gauges.remove(&player.0);
             return Ok(());
         };
         // 位置还没报上来（刚到、刚重连）：这一格不扣，额度留着。
@@ -76,17 +76,18 @@ impl AuthorityState {
             Place::Outdoors
         };
         let mut gauge: Gauge = self
+            .story
             .voyage
             .gauges
             .get(&player.0)
             .copied()
             .unwrap_or_default();
-        let fresh = !self.voyage.gauges.contains_key(&player.0);
+        let fresh = !self.story.voyage.gauges.contains_key(&player.0);
         let event = gauge.step(&ship.env, &suit, place, dt_ms);
         let secs = protect::stay_secs(&ship.env, &suit, gauge.units());
         if fresh {
             let text = format!("外域环境：按现在的防护，户外约能待 {secs} 秒。返航点旁恢复。");
-            self.chat.tell(player, text)?;
+            self.online.chat.tell(player, text)?;
         }
         if place == Place::Outdoors && refill && gauge.wants_recharge() {
             let used = Op::Take {
@@ -102,16 +103,16 @@ impl AuthorityState {
             self.log_parts(Ledger::Server, who, Handoff::None, parts, &[])?;
             self.players.commit_player(player, stage, now);
             gauge.recharge(&ship.env, &suit);
-            self.chat.tell(player, "用掉一个补给包。".into())?;
+            self.online.chat.tell(player, "用掉一个补给包。".into())?;
         } else if let Event::Below(percent) = event {
             if gauge_item {
                 let text = format!("防护额度不足 {percent}%，约还能待 {secs} 秒。");
-                self.chat.tell(player, text)?;
+                self.online.chat.tell(player, text)?;
             } else if percent == 25 {
-                self.chat.tell(player, "防护额度快用完了。".into())?;
+                self.online.chat.tell(player, "防护额度快用完了。".into())?;
             }
         }
-        self.voyage.gauges.insert(player.0, gauge);
+        self.story.voyage.gauges.insert(player.0, gauge);
         if event == Event::Recall && gauge.units() == 0 {
             self.recall(player, dim, feet, homing, now)?;
         }
@@ -127,7 +128,7 @@ impl AuthorityState {
         homing: bool,
         now: u64,
     ) -> Result<()> {
-        let beacon = self.dim_spawns.get(&dim).copied().filter(|_| homing);
+        let beacon = self.route.dim_spawns.get(&dim).copied().filter(|_| homing);
         if let Some(at) = beacon {
             let land = [at[0] as f64 + 0.5, at[1] as f64 + 1.0, at[2] as f64 + 0.5];
             self.grants.track_position(player, land);
@@ -135,14 +136,16 @@ impl AuthorityState {
                 st.place_player(player, land);
                 st.reconcile_residency();
             })?;
-            self.chat
+            self.online
+                .chat
                 .tell(player, "防护额度耗尽，回舱信号器把你带回了返航点。".into())?;
             return Ok(());
         }
-        self.voyage.gauges.remove(&player.0);
+        self.story.voyage.gauges.remove(&player.0);
         let who = (player, OpId(0), now, Digest(0));
         travel(self, who, DimensionId::main(), feet, &[])?;
-        self.chat
+        self.online
+            .chat
             .tell(player, "防护额度耗尽，已把你送回本土。".into())?;
         Ok(())
     }

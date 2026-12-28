@@ -36,10 +36,10 @@ pub(in crate::authority) fn run(
     );
     let message = match op {
         QuestsOp::Reload => {
-            st.quest.reload()?;
+            st.story.quest.reload()?;
             "quest book reloaded".to_owned()
         }
-        QuestsOp::Export => format!("quest book exported to {}", st.quest.export()?),
+        QuestsOp::Export => format!("quest book exported to {}", st.story.quest.export()?),
     };
     Ok(ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,

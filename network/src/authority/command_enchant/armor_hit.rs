@@ -30,7 +30,7 @@ impl AuthorityState {
     }
 
     fn try_retaliate(&mut self, player: PlayerId, raw: u32, cause: DamageSource) -> Result<()> {
-        let alive = self.vitals.rec(player.0).is_some_and(|r| !r.is_dead());
+        let alive = self.life.vitals.rec(player.0).is_some_and(|r| !r.is_dead());
         if raw == 0 || cause.bypasses_armor() || !alive {
             return Ok(());
         }
@@ -47,7 +47,7 @@ impl AuthorityState {
             .active()
             .armor_enchant_summary(self.players.registry(), worn);
         let now = self.world.now_ms();
-        let rt = self.armor_ench.runtime.entry(player.0).or_default();
+        let rt = self.life.armor_ench.runtime.entry(player.0).or_default();
         let attacker = match cause {
             DamageSource::Mob(id) if ench.thorn_damage > 0 => Some(id),
             _ => None,

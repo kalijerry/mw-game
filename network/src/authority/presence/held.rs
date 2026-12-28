@@ -37,7 +37,7 @@ impl AuthorityState {
                 Some((p.id, items.get(stack.item).key.clone()))
             })
             .collect();
-        let ms = self.started.elapsed().as_millis() as u64;
+        let ms = self.server.started.elapsed().as_millis() as u64;
         self.presence.0.get_mut(&id)?.told.news(now, ms)
     }
 }

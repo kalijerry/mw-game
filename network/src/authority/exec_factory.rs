@@ -44,10 +44,11 @@ pub(super) fn run_factory_cmd(
     match commit(st, (player, op, now, digest), cmd, outcome) {
         Ok(receipt) => {
             let saved = st
+                .online
                 .sessions
                 .commit(player, op, receipt.encode().to_vec())
                 .map_err(|_| anyhow!("session commit failed"));
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Ok(receipt)
         }
@@ -62,7 +63,7 @@ fn reject(
     why: &anyhow::Error,
 ) -> Result<CommandReceipt> {
     let saved = st.seal_not_executed(player, op, digest, Refusal::from_error(why));
-    st.sessions.disconnected(player, now);
+    st.online.sessions.disconnected(player, now);
     saved?;
     Err(crate::RequestError::Rejected.into())
 }
@@ -113,16 +114,16 @@ fn plan(
     let terrain = if let Some((cell, _)) = seat {
         let space = st.decks.pocket_space(*pos);
         let space = space.ok_or_else(|| anyhow!("载具不在了"))?;
-        LocalTerrain::of_space(space, &st.block_table, cell, cell)
+        LocalTerrain::of_space(space, &st.catalog.block_table, cell, cell)
     } else if mw_actions::factory::without_terrain(kind, *pos, item) {
-        LocalTerrain::empty(&st.block_table)
+        LocalTerrain::empty(&st.catalog.block_table)
     } else {
         LocalTerrain::gather(
             st.world
                 .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
                 .ok_or_else(|| anyhow!("terrain unavailable"))?
                 .1,
-            &st.block_table,
+            &st.catalog.block_table,
             &st.chunk_revs,
             pos.map(|c| c.saturating_sub(coord(REACH_PAD))),
             pos.map(|c| c.saturating_add(coord(REACH_PAD))),

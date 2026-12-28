@@ -40,7 +40,7 @@ fn test_state(claims: Option<ClaimsServer>, grants: AuthorityGrants) -> Authorit
         Arc::new(RwLock::new(BTreeMap::new())),
         BTreeMap::new(),
     );
-    st.claims = claims;
+    st.packs.claims = claims;
     st.grants = grants;
     st
 }

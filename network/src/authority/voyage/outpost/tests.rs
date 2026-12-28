@@ -59,15 +59,15 @@ fn inside(hole: bool) -> AuthorityState {
     let mut all_names: Vec<String> = vec!["base:air".into(), "base:stone".into()];
     all_names.extend(outpost::blocks().map(String::from));
     let names = NameTable::from_names(all_names.clone());
-    st.block_names = all_names;
+    st.catalog.block_names = all_names;
     let mut set = ModuleSet::new();
     let home = (ChunkPos::new(0, 0, 0), chunk(&names, hole));
     set.add(TerrainModule::new(names, [home].into()));
     let world = set.build(WorldConfig::default()).unwrap();
     let id = DimensionId::parse(DIM).unwrap();
     st.add_extra_dim_for_test(id.clone(), world, Default::default());
-    st.dims.mount(id.clone());
-    st.dims.switch(P, id.clone()).unwrap();
+    st.route.dims.mount(id.clone());
+    st.route.dims.switch(P, id.clone()).unwrap();
     st.players.change_dimension(P, DIM, Some(SPOT));
     let ticket = hash_ticket(&[P.0 as u8; 32]);
     st.grants
@@ -104,7 +104,10 @@ fn a_sealed_outpost_shelters_and_feeds() {
     let mut st = inside(false);
     open(&mut st, 1);
     run(&mut st, 900);
-    assert!(!st.dims.current(P).dim.is_main(), "没有防护服也住得下");
+    assert!(
+        !st.route.dims.current(P).dim.is_main(),
+        "没有防护服也住得下"
+    );
     open(&mut st, 2);
     assert!(dried(&st) > 0);
 }
@@ -115,7 +118,7 @@ fn a_leaking_room_does_not_shelter() {
     let mut st = inside(true);
     open(&mut st, 1);
     run(&mut st, 201);
-    assert!(st.dims.current(P).dim.is_main());
+    assert!(st.route.dims.current(P).dim.is_main());
 }
 
 #[test]
@@ -125,11 +128,14 @@ fn a_returning_pod_carries_ice_from_the_home_chest() {
     let ice = items.id("ice").unwrap();
     let mut site = outpost::fresh();
     site.water = 0;
-    st.voyage.outposts.insert((DIM.to_owned(), SITE), site);
+    st.story
+        .voyage
+        .outposts
+        .insert((DIM.to_owned(), SITE), site);
     let mut chest = mw_mod_containers::Chest::new(9, items);
     chest.give(mw_items::ItemStack::new(ice, 64));
     let mut chests = [([0, 0, 0], chest)];
-    let water = |st: &AuthorityState| st.voyage.outposts[&(DIM.to_owned(), SITE)].water;
+    let water = |st: &AuthorityState| st.story.voyage.outposts[&(DIM.to_owned(), SITE)].water;
 
     // 没有货舱到家，或者到家的是别处的舱，这里都收不到。
     st.resupply_outposts(DIM, 0, &mut chests, Some(ice));
@@ -149,9 +155,9 @@ fn stations_read_this_second_share_water() {
     full.water = 3600;
     let mut empty = outpost::fresh();
     empty.water = 0;
-    st.voyage.outposts.insert(rich.clone(), full);
-    st.voyage.outposts.insert(dry.clone(), empty);
-    let water = |st: &AuthorityState, k| st.voyage.outposts[k].water;
+    st.story.voyage.outposts.insert(rich.clone(), full);
+    st.story.voyage.outposts.insert(dry.clone(), empty);
+    let water = |st: &AuthorityState, k| st.story.voyage.outposts[k].water;
 
     // 有一座没读到（区块没载着）时不匀。
     st.share_outposts(std::slice::from_ref(&dry));

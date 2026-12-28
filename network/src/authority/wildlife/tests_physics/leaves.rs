@@ -162,7 +162,7 @@ fn decayed_leaves_spawn_sapling_at_hit_coord_after_player_zero_cmd() {
     .unwrap();
     let (items, recipes) = cat.build().unwrap();
     st.players = crate::authority::players::Players::new(Arc::new(items), Arc::new(recipes));
-    st.explicit_items = true;
+    st.catalog.explicit_items = true;
     // 先让物理宿主观察到完整树木并建立 seen 基线，随后以 player: 0 模拟 setblock 砍掉原木。
     run(&mut st, 60, 120);
     assert_eq!(at_in(&st, c0, 0, 6, 3), leaves);

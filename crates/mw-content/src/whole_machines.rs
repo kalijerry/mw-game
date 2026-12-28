@@ -1,81 +1,14 @@
 //! 整件放下的大型设备：每个主题一张“编号、名字、配料”的表，登记成方块、物品和配方。
 //!
-//! 加一个主题：写一个 `主题_items.rs`，导出 `TOPIC`，在 [`TOPICS`] 按名字加一行。
+//! 加一个主题：写一个 `主题_items.rs`，导出 `TOPIC`，在 `lib.rs` 的 `whole_machine_topics!` 末尾追加一行。
 //! 方块、物品、配方、玩法包、资源包外观和数量测试都从这张总表读，不用另外登记。
 
 use crate::shard_items::{assembled_cost, PROVISIONAL_PREFIX, STEP_MS};
+use crate::WHOLE_MACHINE_TOPICS as TOPICS;
 use mw_items::{Catalog, DataError};
 use mw_machine::machine_bodies::register_machine;
 use mw_world::{BlockId, BlockRegistry, Registry, TextureLayout};
 use serde_json::{json, Value};
-
-/// 全部主题，按模块名排序，一行一个；先后就是登记顺序。
-const TOPICS: &[Topic] = &[
-    crate::additive_items::TOPIC,
-    crate::ceramic_items::TOPIC,
-    crate::aircraft_items::TOPIC,
-    crate::antimatter_items::TOPIC,
-    crate::bio_items::TOPIC,
-    crate::cement_items::TOPIC,
-    crate::chip_sort_items::TOPIC,
-    crate::textile_mill_items::TOPIC,
-    crate::coke_items::TOPIC,
-    crate::cold_items::TOPIC,
-    crate::crystal_items::TOPIC,
-    crate::contract_items::TOPIC,
-    crate::composite_items::TOPIC,
-    crate::paper_items::TOPIC,
-    crate::steam_water_items::TOPIC,
-    crate::tape_items::TOPIC,
-    crate::copperworks_items::TOPIC,
-    crate::datacenter_items::TOPIC,
-    crate::beam_items::TOPIC,
-    crate::rf_items::TOPIC,
-    crate::display_items::TOPIC,
-    crate::disposal_items::TOPIC,
-    crate::era_device_items::TOPIC,
-    crate::extraction_items::TOPIC,
-    crate::instrument_items::TOPIC,
-    crate::gate_items::TOPIC,
-    crate::gather_items::TOPIC,
-    crate::giant_items::TOPIC,
-    crate::haul_items::TOPIC,
-    crate::isotope_items::TOPIC,
-    crate::nanocarbon_items::TOPIC,
-    crate::tether_items::TOPIC,
-    crate::optics_items::TOPIC,
-    crate::server_items::TOPIC,
-    crate::orbit_station_items::TOPIC,
-    crate::orbital_items::TOPIC,
-    crate::park_items::TOPIC,
-    crate::orbital_works_items::TOPIC,
-    crate::launch_stack_items::TOPIC,
-    crate::photovoltaic_items::TOPIC,
-    crate::press_line_items::TOPIC,
-    crate::process_items::TOPIC,
-    crate::railway_items::TOPIC,
-    crate::rare_earth_items::TOPIC,
-    crate::refractory_items::TOPIC,
-    crate::retrofit_items::TOPIC,
-    crate::rig_stage_items::TOPIC,
-    crate::robot_items::TOPIC,
-    crate::reactor_material_items::TOPIC,
-    crate::secondary_items::TOPIC,
-    crate::rocket_items::TOPIC,
-    crate::steelworks_items::TOPIC,
-    crate::dense_works_items::TOPIC,
-    crate::quantum_items::TOPIC,
-    crate::superheavy_items::TOPIC,
-    crate::timber_items::TOPIC,
-    crate::seawater_items::TOPIC,
-    crate::waterworks_items::TOPIC,
-    crate::welding_items::TOPIC,
-    crate::gridworks_items::TOPIC,
-    crate::switchyard_items::TOPIC,
-    crate::gridline_items::TOPIC,
-    crate::driveline_items::TOPIC,
-    crate::board_items::TOPIC,
-];
 
 /// 一个主题登记的东西。
 pub(crate) struct Topic {

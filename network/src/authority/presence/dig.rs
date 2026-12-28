@@ -53,7 +53,7 @@ impl AuthorityState {
     ) -> Result<(Presence, Option<MoveMeta>)> {
         let out = self.follow_path_ext(ticket, scope, path, meta)?;
         if let Some((id, _)) = self.grants.authorize_any(ticket) {
-            let now = self.started.elapsed().as_millis() as u64;
+            let now = self.server.started.elapsed().as_millis() as u64;
             self.record_dig(id, dig, now);
         }
         Ok(out)
@@ -128,7 +128,7 @@ impl AuthorityState {
 
     /// 按当前可见玩家与区块权限过滤出新鲜的挖掘裂纹名单（按玩家号升序）。
     pub(super) fn dig_list(&self, ticket: &[u8; 32], seen: &[VisiblePlayer]) -> DigList {
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.server.started.elapsed().as_millis() as u64;
         self.dig_list_at(ticket, seen, now)
     }
 
@@ -161,7 +161,7 @@ impl AuthorityState {
         seen: &[VisiblePlayer],
     ) -> Option<DigList> {
         let now = self.dig_list(ticket, seen);
-        let ms = self.started.elapsed().as_millis() as u64;
+        let ms = self.server.started.elapsed().as_millis() as u64;
         self.presence.0.get_mut(&id)?.told_dig.news(now, ms)
     }
 }

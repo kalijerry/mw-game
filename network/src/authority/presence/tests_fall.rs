@@ -12,8 +12,9 @@ fn falling_hurts_when_every_step_arrives_on_its_own() -> Result<()> {
     let mut rig = rig_from_blocks(&floor, [0.5, 9.0, 0.5])?;
     // 进场补上玩家和体征，扣血才有地方记。
     rig.st.admit_player(ME, None, Default::default(), 0);
-    let cfg = rig.st.vitals.state.config().clone();
+    let cfg = rig.st.life.vitals.state.config().clone();
     rig.st
+        .life
         .vitals
         .state
         .insert(ME.0, mw_mod_vitals::VitalsRec::fresh(&cfg), 0);
@@ -30,7 +31,7 @@ fn falling_hurts_when_every_step_arrives_on_its_own() -> Result<()> {
         };
         rig.st.update_presence(&TICKET, &DimScope::main(), input)?;
     }
-    let health = rig.st.vitals.rec(ME.0).map(|r| r.health());
+    let health = rig.st.life.vitals.rec(ME.0).map(|r| r.health());
     assert!(health.is_some_and(|h| h < 20), "血量 {health:?}");
     Ok(())
 }

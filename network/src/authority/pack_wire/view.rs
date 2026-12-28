@@ -58,15 +58,15 @@ impl<'a> View<'a> {
         home: Option<[Coord; 3]>,
     ) -> Self {
         Self {
-            dimension: st.cur_dim.as_str(),
+            dimension: st.route.cur_dim.as_str(),
             terrain: st
                 .world
                 .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
                 .map(|(_, t)| t),
-            names: &st.block_names,
+            names: &st.catalog.block_names,
             items: &st.players.reg,
             wildlife: &st.wildlife,
-            drops_enabled: st.drops_enabled,
+            drops_enabled: st.catalog.drops_enabled,
             home,
             player,
             staged: Staged::default(),
@@ -210,7 +210,7 @@ impl Effects {
             st.wildlife.pack_set_pose(id, pose);
         }
         for (player, line) in self.0.said {
-            st.chat.tell(PlayerId(player), line)?;
+            st.online.chat.tell(PlayerId(player), line)?;
         }
         Ok(())
     }

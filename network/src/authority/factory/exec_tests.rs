@@ -90,15 +90,15 @@ pub(super) fn send(
     op: u64,
     c: &AuthorityCommand,
 ) -> anyhow::Result<crate::authority::command::CommandReceipt> {
-    if matches!(st.sessions.phase(ME), Phase::Suspended { .. }) {
-        st.sessions.resume(ME, 1, 0, 0, 0).unwrap();
+    if matches!(st.online.sessions.phase(ME), Phase::Suspended { .. }) {
+        st.online.sessions.resume(ME, 1, 0, 0, 0).unwrap();
     } else {
-        st.sessions.secure_verified(ME);
-        st.sessions.authenticated(ME, 1).unwrap();
+        st.online.sessions.secure_verified(ME);
+        st.online.sessions.authenticated(ME, 1).unwrap();
     }
     let digest = Digest(op);
     assert!(matches!(
-        st.sessions.submit(ME, OpId(op), digest),
+        st.online.sessions.submit(ME, OpId(op), digest),
         Ok(Admit::New)
     ));
     run_factory_cmd(st, &[0; 32], (ME, OpId(op), digest), c, 0)

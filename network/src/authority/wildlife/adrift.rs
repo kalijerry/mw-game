@@ -62,14 +62,14 @@ impl AuthorityState {
         let view = WorldView::new(&land, &*blocks);
         let rails = Rails {
             land: Land(terrain),
-            names: &self.block_names,
+            names: &self.catalog.block_names,
         };
         let dt = self.world.tick_ms() as f32 / 1_000.0;
         for (id, old) in boats {
             let known = &mut self.dim.wildlife.adrift.boats;
             let vel = known.remove(&id).unwrap_or_default();
             let (at, yaw) = (old.pos_mm, old.yaw_mdeg);
-            let (pos_mm, vel) = drift_boat(&view, &self.physics, at, yaw, vel, dt);
+            let (pos_mm, vel) = drift_boat(&view, &self.motion.physics, at, yaw, vel, dt);
             known.extend(vel.map(|v| (id, v)));
             self.dim.wildlife.put(id, old, pos_mm, yaw);
         }
@@ -77,7 +77,7 @@ impl AuthorityState {
             let known = &mut self.dim.wildlife.adrift.carts;
             let was = known.remove(&id);
             let at = (old.pos_mm, old.yaw_mdeg);
-            let (pos_mm, yaw, now) = drift_cart(&view, &rails, &self.physics, at, was, dt);
+            let (pos_mm, yaw, now) = drift_cart(&view, &rails, &self.motion.physics, at, was, dt);
             known.extend(now.map(|c| (id, c)));
             self.dim.wildlife.put(id, old, pos_mm, yaw);
         }

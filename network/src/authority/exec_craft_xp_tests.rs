@@ -24,7 +24,7 @@ fn first_craft_xp_keeps_receipt_revision_aligned_for_chained_inv() {
         BTreeMap::new(),
     );
     let dir = tempfile::tempdir().unwrap();
-    st.save_dir = dir.path().to_path_buf();
+    st.storage.save_dir = dir.path().to_path_buf();
     let player = PlayerId(9);
     let ticket = [0x99u8; 32];
     st.grants

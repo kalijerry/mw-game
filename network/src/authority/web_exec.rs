@@ -30,7 +30,13 @@ pub(super) fn chunk_of(pos: [Coord; 3]) -> ChunkPos {
 impl AuthorityState {
     /// 每刻执行网页排进来的指令，并回复等待的网关线程。
     pub(super) fn run_web_jobs(&mut self) {
-        let Some(jobs) = self.srv_world.web.as_ref().map(|w| w.shared().ops().take()) else {
+        let Some(jobs) = self
+            .server
+            .srv_world
+            .web
+            .as_ref()
+            .map(|w| w.shared().ops().take())
+        else {
             return;
         };
         for job in jobs {
@@ -161,8 +167,8 @@ impl AuthorityState {
     }
 
     pub(super) fn next_web_op(&mut self) -> u64 {
-        self.srv_world.web_ops += 1;
-        self.srv_world.web_ops
+        self.server.srv_world.web_ops += 1;
+        self.server.srv_world.web_ops
     }
 
     /// 核对授权、规则，先写日志再提交工厂域。失败时状态不变。

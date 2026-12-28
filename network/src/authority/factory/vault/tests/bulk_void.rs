@@ -7,7 +7,7 @@ use crate::authority::terrain::bulk::group;
 fn a_player_turns_destroying_on_and_reads_the_state_back() {
     const CORE: [Coord; 3] = [2, 1, 0];
     let (_dir, mut st) = server();
-    let block = st.block_table.id("base:vault_bulk_core").unwrap();
+    let block = st.catalog.block_table.id("base:vault_bulk_core").unwrap();
     st.land_bulk(&group(&[(CORE, block)])).unwrap();
     st.sync_factory().unwrap();
     let host = st.factory.as_mut().unwrap();
@@ -39,7 +39,7 @@ fn a_player_turns_destroying_on_and_reads_the_state_back() {
 fn locking_a_bulk_vault_over_the_wire_sends_success_and_failure_receipts() {
     const CORE: [Coord; 3] = [4, 1, 3];
     let (_dir, mut st) = server();
-    let block = st.block_table.id("base:vault_bulk_core").unwrap();
+    let block = st.catalog.block_table.id("base:vault_bulk_core").unwrap();
     st.land_bulk(&group(&[(CORE, block)])).unwrap();
     st.sync_factory().unwrap();
     let core = BlockPos::new(CORE[0], CORE[1], CORE[2]);
@@ -49,7 +49,7 @@ fn locking_a_bulk_vault_over_the_wire_sends_success_and_failure_receipts() {
         })
     };
     let latest_chat = |st: &AuthorityState, since: u64| {
-        let batch = st.chat.poll_since(ME, since, 16);
+        let batch = st.online.chat.poll_since(ME, since, 16);
         let texts: Vec<String> = batch.messages.into_iter().map(|m| m.text).collect();
         (batch.latest_seq, texts)
     };

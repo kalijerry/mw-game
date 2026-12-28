@@ -33,7 +33,7 @@ impl AuthorityState {
         // 编号只在所在维度里有意义；换进来的不是那个维度时用上次算好的位置。
         if let Some(a) = pose
             .aboard
-            .filter(|_| self.dims.current(id).dim == self.cur_dim)
+            .filter(|_| self.route.dims.current(id).dim == self.route.cur_dim)
         {
             if let Some(deck) = self.decks.at(a.space, self.world.now_ms()) {
                 pose.feet = deck.placed.point_out(wide(a.feet));
@@ -55,7 +55,7 @@ impl AuthorityState {
         let ms = self.world.now_ms();
         let adrift = |(&id, e): (&PlayerId, &Entry)| {
             // 编号只在所在维度里有意义，别的维度推进时查不到这座结构，不能当它没了。
-            let here = self.dims.current(id).dim == self.cur_dim;
+            let here = self.route.dims.current(id).dim == self.route.cur_dim;
             let a = e.pose.aboard.filter(|_| here && self.live(id, e))?;
             let deck = self.decks.at(a.space, ms);
             let still = deck.is_some_and(|d| held(self, &d, &a));

@@ -30,8 +30,8 @@ pub(in crate::authority) fn parts(
     pos: [Coord; 3],
     block: &str,
 ) -> Result<Vec<Part>> {
-    let id = st.block_table.id(block);
-    let Some(Body::Home(cells)) = id.and_then(|id| st.block_table.body(id)) else {
+    let id = st.catalog.block_table.id(block);
+    let Some(Body::Home(cells)) = id.and_then(|id| st.catalog.block_table.body(id)) else {
         return Ok(Vec::new());
     };
     let terrain = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID);
@@ -43,7 +43,7 @@ pub(in crate::authority) fn parts(
             .and_then(|(_, t)| t.chunks.get(&at.chunk()))
             .map(|chunk| chunk.get(at.local()));
         let name = fill_name(cell.link);
-        ensure!(st.block_names.contains(&name), "占位方块未登记");
+        ensure!(st.catalog.block_names.contains(&name), "占位方块未登记");
         Ok(Part {
             at: [at.x, at.y, at.z],
             name,
@@ -75,10 +75,10 @@ pub(in crate::authority) fn clears(
     let Some(old_id) = block_at(st, pos) else {
         return Vec::new();
     };
-    if st.block_table.id(new_block) == Some(old_id) {
+    if st.catalog.block_table.id(new_block) == Some(old_id) {
         return Vec::new();
     }
-    let Some(Body::Home(cells)) = st.block_table.body(old_id) else {
+    let Some(Body::Home(cells)) = st.catalog.block_table.body(old_id) else {
         return Vec::new();
     };
     let home = BlockPos::new(pos[0], pos[1], pos[2]);
@@ -88,7 +88,7 @@ pub(in crate::authority) fn clears(
             let at = home.offset(cell.at);
             let coords = [at.x, at.y, at.z];
             let now = block_at(st, coords)?;
-            (st.block_table.body(now) == Some(Body::Fill(cell.link))).then_some(coords)
+            (st.catalog.block_table.body(now) == Some(Body::Fill(cell.link))).then_some(coords)
         })
         .collect()
 }

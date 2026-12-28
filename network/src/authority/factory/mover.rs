@@ -81,7 +81,11 @@ pub(in crate::authority) fn plan_use(
     let (cell, block, next, factory) = match &load {
         None => {
             let id = views.terrain.block(pos).context("block missing")?;
-            let name = st.block_names.get(id.0 as usize).context("block name")?;
+            let name = st
+                .catalog
+                .block_names
+                .get(id.0 as usize)
+                .context("block name")?;
             let name = name.clone();
             let blocks = reference()?;
             let big = blocks.lookup(&name).is_some_and(|i| match blocks.body(i) {
@@ -121,7 +125,7 @@ pub(in crate::authority) fn plan_use(
             let free = views
                 .terrain
                 .block(cell)
-                .and_then(|b| st.block_names.get(b.0 as usize))
+                .and_then(|b| st.catalog.block_names.get(b.0 as usize))
                 .is_some_and(|n| n == "base:air");
             if !free || stands_in(st, views, cell) {
                 return tell(st, player, pos, "这一面外面没有空位放机器。");
@@ -170,13 +174,13 @@ fn tell(
     pos: [Coord; 3],
     why: &str,
 ) -> Result<Option<Used>> {
-    st.chat.tell(player, why.into())?;
+    st.online.chat.tell(player, why.into())?;
     super::wand::quiet(st, pos).map(Some)
 }
 
 /// 有没有在线玩家正站在这一格里。
 fn stands_in(st: &AuthorityState, views: &BaseViews<'_>, cell: [Coord; 3]) -> bool {
-    st.active_players.keys().any(|&p| {
+    st.online.active_players.keys().any(|&p| {
         let Some(feet) = crate::authority::factory_query::feet_of(st, p) else {
             return views.player.core(p.0).is_none();
         };

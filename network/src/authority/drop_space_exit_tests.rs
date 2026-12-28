@@ -61,7 +61,7 @@ fn make_state(floor_y: i32) -> AuthorityState {
         .unwrap();
     let pub_map = Arc::new(std::sync::RwLock::new(BTreeMap::new()));
     let mut st = AuthorityState::for_test(world, names, items, pub_map, BTreeMap::new());
-    st.block_table = table;
+    st.catalog.block_table = table;
     st.drop_field = field;
     st.space_drops = space_drops;
     st.sync_drop_fields();

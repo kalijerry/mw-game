@@ -81,12 +81,12 @@ fn post(addr: SocketAddr, path: &str, token: &str, body: &str) -> String {
 fn a_command_resent_after_a_restart_is_answered_from_the_journal() {
     let (journal, save) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let mut before = state();
-    before.handoff = Some(HandoffLog::open(journal.path()).unwrap());
+    before.storage.handoff = Some(HandoffLog::open(journal.path()).unwrap());
     run(&mut before, &order(2), "route:order:copper_dust:4");
 
     // 重启：新状态重放日志。网关目录是空的，模拟回执还没来得及写盘就崩溃。
     let mut after = state();
-    after.handoff = before.handoff.take();
+    after.storage.handoff = before.storage.handoff.take();
     recover(&mut after, 0).unwrap();
     let setup = WebSetup::new("127.0.0.1:0".parse().unwrap(), false, save.path()).unwrap();
     let shared = Shared::open(&setup).unwrap();

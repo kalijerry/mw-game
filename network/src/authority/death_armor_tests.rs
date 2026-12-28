@@ -42,10 +42,10 @@ fn host() -> (AuthorityState, Arc<ItemRegistry>) {
     );
     st.players = super::players::Players::new(items.clone(), recipes);
     st.admit_player(P, None, SPOT, 0);
-    let cfg = st.vitals.state.config().clone();
+    let cfg = st.life.vitals.state.config().clone();
     let rec = VitalsRec::fresh(&cfg);
-    st.vitals.state.insert(P.0, rec, 0);
-    st.active_players.insert(P, 0);
+    st.life.vitals.state.insert(P.0, rec, 0);
+    st.online.active_players.insert(P, 0);
     (st, items)
 }
 
@@ -78,7 +78,10 @@ fn authority_armor_mitigates_damage_and_wears_in_same_step() {
     let expected_wear = mw_items::ArmorStats::durability_wear(raw);
 
     st.hurt(P, raw, DamageSource::Mob(7)).unwrap();
-    assert_eq!(st.vitals.rec(P.0).unwrap().health(), 20 - expected_taken);
+    assert_eq!(
+        st.life.vitals.rec(P.0).unwrap().health(),
+        20 - expected_taken
+    );
     for slot in 0..4 {
         let stack = st
             .players
@@ -94,7 +97,10 @@ fn authority_armor_mitigates_damage_and_wears_in_same_step() {
 
     // 同一刻无敌时间内再命中：不扣血也不额外磨损。
     st.hurt(P, raw, DamageSource::Mob(7)).unwrap();
-    assert_eq!(st.vitals.rec(P.0).unwrap().health(), 20 - expected_taken);
+    assert_eq!(
+        st.life.vitals.rec(P.0).unwrap().health(),
+        20 - expected_taken
+    );
     for slot in 0..4 {
         let stack = st
             .players
@@ -172,7 +178,7 @@ fn authority_bypass_sources_skip_armor_and_wear() {
     equip_set(&mut st, &items, "heavy_iron");
 
     st.hurt(P, 5, DamageSource::Fall).unwrap();
-    assert_eq!(st.vitals.rec(P.0).unwrap().health(), 15);
+    assert_eq!(st.life.vitals.rec(P.0).unwrap().health(), 15);
     for slot in 0..4 {
         let stack = st
             .players
@@ -188,7 +194,7 @@ fn authority_bypass_sources_skip_armor_and_wear() {
 
     st.world.advance(1000).unwrap();
     st.hurt(P, 4, DamageSource::Command).unwrap();
-    assert_eq!(st.vitals.rec(P.0).unwrap().health(), 11);
+    assert_eq!(st.life.vitals.rec(P.0).unwrap().health(), 11);
     for slot in 0..4 {
         let stack = st
             .players
@@ -219,7 +225,7 @@ fn authority_armor_breaks_on_lethal_or_final_hit_and_keeps_relic_flow() {
 
     // 致死一击：头盔在同一步磨损碎裂，且遗物流程正常办完。
     st.hurt(P, 30, DamageSource::Mob(3)).unwrap();
-    let rec = st.vitals.rec(P.0).unwrap();
+    let rec = st.life.vitals.rec(P.0).unwrap();
     assert!(rec.is_dead() && rec.relic_done);
     assert!(
         st.players

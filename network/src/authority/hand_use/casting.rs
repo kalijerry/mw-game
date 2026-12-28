@@ -106,22 +106,28 @@ pub(in crate::authority) fn redo(
     stage: &[u8],
     post_rev: u64,
 ) -> Result<()> {
-    st.casting.load(stage)?;
-    if st.casting.rev != post_rev {
-        bail!("domain {DOMAIN} redone to revision {}", st.casting.rev);
+    st.tools.casting.load(stage)?;
+    if st.tools.casting.rev != post_rev {
+        bail!(
+            "domain {DOMAIN} redone to revision {}",
+            st.tools.casting.rev
+        );
     }
     Ok(())
 }
 
 fn name_at(st: &AuthorityState, at: [Coord; 3]) -> Option<&str> {
     let id = block_at(terrain(st).ok()?, at)?;
-    st.block_names.get(id.0 as usize).map(String::as_str)
+    st.catalog
+        .block_names
+        .get(id.0 as usize)
+        .map(String::as_str)
 }
 
 /// `chunk` 里的地形改过了：那里已经不是砂床的位置，挖的槽跟着没了。
 /// 日志重做走同一条地形写入路径，所以这一步不单独记日志。
 pub(in crate::authority) fn forget_broken(st: &mut AuthorityState, chunk: ChunkPos) {
-    let Some(beds) = st.casting.dims.get(st.cur_dim.as_str()) else {
+    let Some(beds) = st.tools.casting.dims.get(st.route.cur_dim.as_str()) else {
         return;
     };
     let gone: Vec<_> = beds
@@ -129,7 +135,7 @@ pub(in crate::authority) fn forget_broken(st: &mut AuthorityState, chunk: ChunkP
         .filter(|&[x, y, z]| BlockPos::new(x, y, z).chunk() == chunk)
         .filter(|&at| name_at(st, at).is_some_and(|name| name != CASTING_BED))
         .collect();
-    if let Some(beds) = st.casting.dims.get_mut(st.cur_dim.as_str()) {
+    if let Some(beds) = st.tools.casting.dims.get_mut(st.route.cur_dim.as_str()) {
         gone.into_iter().for_each(|at| beds.remove(at));
     }
 }
@@ -137,7 +143,7 @@ pub(in crate::authority) fn forget_broken(st: &mut AuthorityState, chunk: ChunkP
 /// 当前维度 `pos` 处砂床的窗口字节；那里不是砂床返回 `None`。
 pub(in crate::authority) fn window(st: &AuthorityState, pos: [Coord; 3]) -> Option<Vec<u8>> {
     let bed = name_at(st, pos) == Some(CASTING_BED);
-    bed.then(|| mw_casting::window(&st.casting.view(st.cur_dim.as_str()), pos))
+    bed.then(|| mw_casting::window(&st.tools.casting.view(st.route.cur_dim.as_str()), pos))
 }
 
 /// 执行一条砂床意图：`set` 只存砂床，`pour` 存了再浇一炉。
@@ -159,8 +165,8 @@ pub(in crate::authority) fn apply(
         "够不着砂床"
     );
     ensure!(name_at(st, pos) == Some(CASTING_BED), "那里没有砂床");
-    let dim = st.cur_dim.as_str().to_owned();
-    let mut next = st.casting.dims.clone();
+    let dim = st.route.cur_dim.as_str().to_owned();
+    let mut next = st.tools.casting.dims.clone();
     let beds = next.entry(dim).or_default();
     beds.set(pos, bed.clone());
     let mut ops = Vec::new();
@@ -195,9 +201,9 @@ pub(in crate::authority) fn apply(
     }
     let part = Part {
         name: DOMAIN.to_owned(),
-        pre: st.casting.rev,
-        post: st.casting.rev + 1,
-        stage: encode(st.casting.rev + 1, &next),
+        pre: st.tools.casting.rev,
+        post: st.tools.casting.rev + 1,
+        stage: encode(st.tools.casting.rev + 1, &next),
     };
     let mut parts = vec![part];
     let mut spent = None;
@@ -211,13 +217,13 @@ pub(in crate::authority) fn apply(
     }
     let who = (
         PlayerId(WRITER),
-        OpId(st.casting.rev + 1),
+        OpId(st.tools.casting.rev + 1),
         st.world.now_ms(),
         Digest(0),
     );
     st.log_parts(Ledger::Server, who, Handoff::None, parts, &[])?;
-    st.casting.rev += 1;
-    st.casting.dims = next;
+    st.tools.casting.rev += 1;
+    st.tools.casting.dims = next;
     if let Some(stage) = spent {
         st.players.commit_player(player, stage, now);
     }

@@ -16,7 +16,11 @@ impl AuthorityState {
                 .terrain
                 .iter()
                 .map(|(p, b)| {
-                    let name = self.block_names.get(b.0 as usize).context("block name")?;
+                    let name = self
+                        .catalog
+                        .block_names
+                        .get(b.0 as usize)
+                        .context("block name")?;
                     Ok(format!("place {} {} {} {name}", p[0], p[1], p[2]))
                 })
                 .collect::<Result<Vec<_>>>()?;
@@ -31,12 +35,12 @@ impl AuthorityState {
         let mut parts = Vec::new();
         parts.extend(self.player_part(player, &step.player));
         if let Some((stage, notice)) = &step.vitals {
-            parts.push(self.vitals.part(player.0, stage, *notice));
+            parts.push(self.life.vitals.part(player.0, stage, *notice));
         }
         parts.extend(
             step.diet
                 .iter()
-                .filter_map(|d| self.diets.part(player.0, d)),
+                .filter_map(|d| self.life.diets.part(player.0, d)),
         );
         if let Some((target, writer, payload)) = &world_write {
             parts.push(self.world_part(target, *writer, payload));
@@ -61,10 +65,10 @@ impl AuthorityState {
         self.players.commit_stage(step.player, at);
         self.chests.commit(step.containers, at);
         if let Some((stage, notice)) = step.vitals {
-            self.vitals.commit(player.0, stage, notice, at);
+            self.life.vitals.commit(player.0, stage, notice, at);
         }
         if let Some(stage) = step.diet {
-            self.diets.commit(stage, at);
+            self.life.diets.commit(stage, at);
         }
         let touched: std::collections::BTreeSet<ChunkPos> = step
             .terrain
@@ -92,11 +96,12 @@ impl AuthorityState {
             .is_some_and(|core| core.active().loadout(self.players.registry()).shielded());
         if !worn || matches!(cause, DamageSource::Command | DamageSource::Void) {
             if !worn {
-                self.vitals.shields.remove(&player.0);
+                self.life.vitals.shields.remove(&player.0);
             }
             return amount;
         }
-        self.vitals
+        self.life
+            .vitals
             .shields
             .entry(player.0)
             .or_default()

@@ -111,7 +111,7 @@ impl AuthorityState {
         let occupied = self.occupied_spaces();
         let mut any_space_change = false;
         for key in keys {
-            let Some(env) = self.dim.decks.fall_env(key, now_ms, &self.physics) else {
+            let Some(env) = self.dim.decks.fall_env(key, now_ms, &self.motion.physics) else {
                 continue;
             };
             if !self.fall_space_active(key, env.placed, &occupied, sim_range.as_ref()) {
@@ -155,12 +155,12 @@ impl AuthorityState {
         let mut set: BTreeSet<u32> = self
             .online_feet()
             .into_iter()
-            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+            .filter(|(id, _)| self.route.dims.current(*id).dim == self.route.cur_dim)
             .filter_map(|(id, _)| self.aboard(id).map(|a| a.space))
             .collect();
         if let Some(yard) = self.decks.yard.as_ref() {
             for (&key, driver) in &yard.drivers {
-                if self.dims.current(driver.player).dim == self.cur_dim {
+                if self.route.dims.current(driver.player).dim == self.route.cur_dim {
                     set.insert(key.0);
                 }
             }
@@ -192,7 +192,7 @@ impl AuthorityState {
     ) -> StepOutcome {
         let ext_g = self.decks.ring_external_gravity(key);
         let ring = self.decks.rings.get(&key).copied();
-        let physics = &self.physics;
+        let physics = &self.motion.physics;
         let vehicle_env = if ring.is_none() {
             self.decks.fall_env(key, now_ms, physics)
         } else {

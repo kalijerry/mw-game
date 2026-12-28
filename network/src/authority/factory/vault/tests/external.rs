@@ -53,7 +53,11 @@ fn the_pocket_terminal_reaches_a_wireless_point_from_further_away() {
     let at = ChunkPos::new(0, 0, 0);
     st.grants.grant(hash_ticket(&[7; 32]), ME, 1, at).unwrap();
     st.wildlife.load(at);
-    let block = st.block_table.id("base:vault_wireless_point").unwrap();
+    let block = st
+        .catalog
+        .block_table
+        .id("base:vault_wireless_point")
+        .unwrap();
     st.land_bulk(&group(&[(POINT, block)])).unwrap();
     st.sync_factory().unwrap();
     let far = PlayerId(8);
@@ -110,10 +114,10 @@ fn a_full_omni_opens_the_network_you_docked_at_from_anywhere() {
         st.players.commit_stage(stage, 0);
     };
     give(&mut st);
-    st.omni.insert_for_test(far, mw_omni::CORES[0]);
+    st.tools.omni.insert_for_test(far, mw_omni::CORES[0]);
     st.factory.as_mut().unwrap().vault_dock(far.0, TERM);
     assert!(!reaches(&st, far, TERM), "一件核心只解锁复制");
-    st.omni.insert_for_test(far, mw_omni::CORES[1]);
+    st.tools.omni.insert_for_test(far, mw_omni::CORES[1]);
     assert!(reaches(&st, far, TERM));
     assert!(!only_by_pocket(&st, far, TERM), "万象仪不耗终端的电");
     // 没亲自绑定过的人，插满了也打不开。
@@ -121,8 +125,8 @@ fn a_full_omni_opens_the_network_you_docked_at_from_anywhere() {
     st.players.admit(other, None, [500.5, 1.0, 500.5], 0);
     let stage = st.players.plan_give(other, mw_omni::ITEM, 1).unwrap();
     st.players.commit_stage(stage, 0);
-    st.omni.insert_for_test(other, mw_omni::CORES[0]);
-    st.omni.insert_for_test(other, mw_omni::CORES[1]);
+    st.tools.omni.insert_for_test(other, mw_omni::CORES[0]);
+    st.tools.omni.insert_for_test(other, mw_omni::CORES[1]);
     assert!(!reaches(&st, other, TERM));
     // 丢下万象仪立即失效。
     let item = st.players.registry().id(mw_omni::ITEM).unwrap();

@@ -25,7 +25,7 @@ pub(in crate::authority) fn plan_use(
     let name = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize));
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize));
     if name.map(String::as_str) != Some(mw_packs::GRINDSTONE) {
         return Ok(None);
     }
@@ -93,7 +93,7 @@ fn hint(
     chunk: mw_world::ChunkPos,
     message: &str,
 ) -> Result<Option<Used>> {
-    st.chat.tell(player, message.into())?;
+    st.online.chat.tell(player, message.into())?;
     let (revision, terrain) = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)

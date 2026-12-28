@@ -135,7 +135,7 @@ impl AuthorityState {
         }
         let blocks = self.deck_blocks()?;
         let factory = self.factory.as_ref().map(|f| f.state());
-        let ids = (0..self.block_names.len() as u32).map(BlockId);
+        let ids = (0..self.catalog.block_names.len() as u32).map(BlockId);
         let rides = ids.map(|id| factory.is_some_and(|f| f.rides(&*blocks, id)));
         let rides = Arc::new(rides.collect());
         Ok(self.decks.running.rides.insert(rides).clone())
@@ -196,7 +196,12 @@ impl AuthorityState {
             return Ok(shown.clone());
         }
         let rides = self.rides_aboard()?;
-        let holds = |id| self.block_table.spec(id).is_some_and(|s| carries(&s));
+        let holds = |id| {
+            self.catalog
+                .block_table
+                .spec(id)
+                .is_some_and(|s| carries(&s))
+        };
         let ids = (0..).map(BlockId).zip(rides.iter());
         let shown = Arc::new(ids.map(|(id, runs)| *runs || holds(id)).collect());
         Ok(self.decks.running.shown.insert(shown).clone())

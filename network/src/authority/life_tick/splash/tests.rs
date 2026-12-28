@@ -26,7 +26,7 @@ fn state() -> AuthorityState {
         Default::default(),
     );
     let (items, recipes) = pack_wire::build(&plan).unwrap();
-    st.diets = DietHost::new(&items, Intensity::Standard, Default::default());
+    st.life.diets = DietHost::new(&items, Intensity::Standard, Default::default());
     st.players = Players::new(Arc::new(items), Arc::new(recipes));
     let spots = [(ME, 0.5), (NEAR, 6.5), (FAR, 20.5)];
     for (who, x) in spots {
@@ -34,13 +34,13 @@ fn state() -> AuthorityState {
             .grant([who.0 as u8; 32], who, 1, ChunkPos::new(0, 0, 0))
             .unwrap();
         st.admit_player(who, None, [x, 1.0, 0.5], 0);
-        st.active_players.insert(who, 0);
+        st.online.active_players.insert(who, 0);
     }
     st
 }
 
 fn speed(st: &AuthorityState, who: PlayerId) -> i32 {
-    let diet = st.diets.get(who.0).unwrap();
+    let diet = st.life.diets.get(who.0).unwrap();
     let rules = DietRules {
         nutrients: true,
         variety: true,

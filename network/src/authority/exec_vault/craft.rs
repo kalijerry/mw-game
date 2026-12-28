@@ -96,7 +96,7 @@ pub(super) fn plan(
             Ok(stage) => break stage,
             Err(_) if times > 1 => times -= 1,
             Err(err) => {
-                let _ = st.chat.tell(player, "背包放不下".into());
+                let _ = st.online.chat.tell(player, "背包放不下".into());
                 return Err(err);
             }
         }

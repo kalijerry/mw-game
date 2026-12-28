@@ -143,7 +143,7 @@ pub(in crate::authority) fn shoot(
     draft.track_arrow(id, arrow);
     st.combat.as_mut().context("combat")?.host = draft;
     if let Some(name) = broken {
-        st.chat.tell(player, format!("{name}用坏了"))?;
+        st.online.chat.tell(player, format!("{name}用坏了"))?;
     }
     Ok(receipt)
 }
@@ -230,7 +230,7 @@ impl AuthorityState {
                 // 射中靶块：接通信号，把累计次数告诉射手。
                 if let Some(hits) = self.circuit.site_mut().strike(cell) {
                     let text = format!("靶块中箭，累计 {hits} 次");
-                    self.chat.tell(PlayerId(flight.arrow.owner), text)?;
+                    self.online.chat.tell(PlayerId(flight.arrow.owner), text)?;
                 }
                 return Ok(());
             }

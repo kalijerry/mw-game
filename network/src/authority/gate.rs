@@ -15,7 +15,7 @@ impl AuthorityState {
 
     /// 放置被前置条件挡下时发一条系统公告。研究是全队共享的，公开无妨。
     pub(super) fn notice_blocked(&mut self, why: &str) {
-        let _ = self.chat.system_notice(format!("放置被拒绝：{why}"));
+        let _ = self.online.chat.system_notice(format!("放置被拒绝：{why}"));
     }
 
     /// 要放下的方块里有炸药时，按服务器的炸药开关核对；点着的炸药只能点出来，不能直接摆。
@@ -25,7 +25,7 @@ impl AuthorityState {
         placed: &[([Coord; 3], BlockId)],
     ) -> Result<()> {
         for name in [CHARGE_LIT_BLOCK, CHARGE_BLOCK] {
-            let id = self.block_table.id(name);
+            let id = self.catalog.block_table.id(name);
             if id.is_some() && placed.iter().any(|&(_, b)| Some(b) == id) {
                 self.gate_charge_name(player, name)?;
             }

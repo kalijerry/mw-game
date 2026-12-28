@@ -31,18 +31,19 @@ pub(super) fn run_intent(
                 placements: 0,
             };
             let saved = st
+                .online
                 .sessions
                 .commit(player, op, receipt.encode().to_vec())
                 .map_err(|_| anyhow!("session commit failed"));
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Ok(receipt)
         }
         Err(why) => {
-            let _ = st.chat.system_notice(format!("操作未执行：{why}"));
+            let _ = st.online.chat.system_notice(format!("操作未执行：{why}"));
             let refusal = Refusal::from_error(&why);
             let saved = st.seal_not_executed(player, op, digest, refusal);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())
         }

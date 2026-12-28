@@ -43,22 +43,22 @@ impl Scene<'_> {
         self.land()?;
         let st = &mut *self.st;
         let mut memory = Memory::default();
-        let names = st.block_names.iter().skip(1).map(String::as_str);
+        let names = st.catalog.block_names.iter().skip(1).map(String::as_str);
         let reg = crate::save_read::block_registry(std::iter::once("base:air").chain(names))?;
         let store: &mut dyn StateStore = &mut memory;
         st.dim.chests.catch_up_all(st.dim.world.now_ms());
         st.chests.stage_save(store)?;
-        st.vitals.stage_save(store)?;
-        st.diets.stage_save(store)?;
+        st.life.vitals.stage_save(store)?;
+        st.life.diets.stage_save(store)?;
         st.wildlife.save(store)?;
         st.load_tickets.save(store)?;
         st.circuit.save(store)?;
-        st.area.save(store)?;
+        st.tools.area.save(store)?;
         st.decks.save(store, &reg)?;
-        st.voyage.save(store)?;
-        st.casting.save(store)?;
-        st.omni.save(store)?;
-        st.angling.save(store)?;
+        st.story.voyage.save(store)?;
+        st.tools.casting.save(store)?;
+        st.tools.omni.save(store)?;
+        st.tools.angling.save(store)?;
         if let Some(farm) = &st.farm {
             farm.save(store)?;
         }
@@ -68,13 +68,13 @@ impl Scene<'_> {
         if let Some(combat) = &st.combat {
             combat.save(store)?;
         }
-        if let Some(economy) = &st.economy {
+        if let Some(economy) = &st.packs.economy {
             economy.save(store)?;
         }
-        if let Some(waypoints) = &st.waypoints {
+        if let Some(waypoints) = &st.packs.waypoints {
             waypoints.save(store)?;
         }
-        if let Some(claims) = &st.claims {
+        if let Some(claims) = &st.packs.claims {
             claims.save(store)?;
         }
         if let Some(factory) = &mut st.factory {

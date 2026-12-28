@@ -137,7 +137,7 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?
             .1;
-        let names = &self.block_names;
+        let names = &self.catalog.block_names;
         Ok(move |[x, y, z]: [Coord; 3]| {
             let chunk = ChunkPos::new(
                 x.div_euclid(coord(CHUNK_SIZE)),
