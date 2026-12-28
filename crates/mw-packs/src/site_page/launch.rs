@@ -104,7 +104,7 @@ pub fn launch_page(
             "0"
         }
     };
-    let modules = [1, 2, 4, 8].map(attached).join(" / ");
+    let modules = [1, 2, 4, 8].map(attached).concat();
     row("launch_modules", SiteValue::Text(modules));
     row("launch_power_batches", text(orbit.power));
     row("launch_air_batches", text(orbit.oxygen));
