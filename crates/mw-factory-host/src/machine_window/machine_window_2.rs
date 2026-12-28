@@ -47,7 +47,9 @@ impl FactoryState {
                 (WindowState::Idle, code, None, vec![])
             }
             Some(Diagnosis::Running) => {
-                let (code, note) = self.cold_note(pos).unwrap_or((0, None));
+                let drifting = ind.read_machine(pos, |m| m.drifting()) == Some(true);
+                let drift = drifting.then_some((UNSTEADY_IDLE, None));
+                let (code, note) = drift.or_else(|| self.cold_note(pos)).unwrap_or((0, None));
                 (WindowState::Running, code, note, vec![])
             }
             Some(Diagnosis::NoPower(w)) => {

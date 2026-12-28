@@ -89,6 +89,11 @@ impl Machine {
         self.unsteady
     }
 
+    /// 在制批次里有没有热源旁开工的降级批次。
+    pub fn drifting(&self) -> bool {
+        (self.batches.iter()).any(|b| self.standoff.drift.contains(&b.recipe_id))
+    }
+
     /// 这条配方在现在的冷热下能不能做：恒温做法怕热源，降级做法只在有热源时走。
     pub fn suits_climate(&self, recipe: u32) -> bool {
         let barred = match self.unsteady {
