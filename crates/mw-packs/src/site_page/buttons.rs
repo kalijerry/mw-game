@@ -19,6 +19,7 @@ fn moves(verb: &str, item: &str, n: u32) -> SiteAction {
 
 impl SitePage {
     /// 列一个放入按钮，一次放 `n` 件。
+    #[cfg(any(feature = "machine", feature = "plant"))]
     pub(crate) fn add_put(&mut self, item: &str, n: u32) {
         self.actions.push(moves("put:", item, n));
     }
