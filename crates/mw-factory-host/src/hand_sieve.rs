@@ -14,14 +14,17 @@ pub(crate) fn block(blocks: &dyn BlockRegistry) -> Option<mw_world::BlockId> {
 }
 
 impl Industry {
+    /// 这一格是不是能用手筛的筛分台。
+    pub(crate) fn is_sieve(&self, pos: BlockPos) -> bool {
+        self.read_machine(pos, |m| {
+            m.recipe_block().is_some() && m.recipe_block() == self.sieve
+        })
+        .unwrap_or(false)
+    }
+
     /// 这一格是不是正等着人手的筛分台：料齐了、输出放得下，但没有东西带动它。
     pub(crate) fn waits_for_hand(&self, pos: BlockPos) -> bool {
-        let sieve = self
-            .read_machine(pos, |m| {
-                m.recipe_block().is_some() && m.recipe_block() == self.sieve
-            })
-            .unwrap_or(false);
-        sieve && matches!(self.shop.diagnose(pos), Some(Diagnosis::NoPower(_)))
+        self.is_sieve(pos) && matches!(self.shop.diagnose(pos), Some(Diagnosis::NoPower(_)))
     }
 }
 

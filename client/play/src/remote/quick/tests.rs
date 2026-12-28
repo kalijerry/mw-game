@@ -3,6 +3,7 @@ use mw_factory_host::{GeneratorWindow, RecipeRow, WindowState};
 
 fn window() -> MachineWindow {
     MachineWindow {
+        feed: Default::default(),
         rev: 1,
         state: WindowState::Idle,
         reason: 0,

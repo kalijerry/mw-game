@@ -138,7 +138,7 @@ fn probe_wrench_cutter_and_compass_work_on_the_block_in_front() {
     build(b, [0, -1, 0], &[([0, 0, 0], "base:vault_rack")]);
     let said = use_tool(b, "vault_tool_probe", below);
     assert!(
-        said.iter().any(|t| t == "离线：没有挨着任何线缆或控制核"),
+        said.iter().any(|t| t.starts_with("没接上库网：六个面")),
         "{said:?}"
     );
     assert!(matches!(view(b, below).page, Some(RemotePage::Drive(_))));

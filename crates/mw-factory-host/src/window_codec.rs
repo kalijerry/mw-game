@@ -1,10 +1,10 @@
 //! 机器窗口的规范小端编码：版本字节在前，解码拒绝截断与多余字节。
 
 use crate::machine_window::{GeneratorWindow, MachineWindow, MissingRow, RecipeRow, WindowState};
-use crate::{GridHealth, MeterReadout};
+use crate::{GridHealth, MeterReadout, PowerFeed};
 use mw_world::{put_pos, BlockPos};
 
-const VERSION: u8 = 12;
+const VERSION: u8 = 13;
 
 mod reader;
 use reader::Reader;
@@ -39,6 +39,7 @@ impl MachineWindow {
         out.extend(self.progress.1.to_le_bytes());
         out.extend(self.energy.to_le_bytes());
         out.extend(self.faces.to_le_bytes());
+        out.push(self.feed as u8);
         put_stacks(&mut out, &self.inputs, |o, n| o.extend(n.to_le_bytes()));
         put_stacks(&mut out, &self.outputs, |o, n| o.extend(n.to_le_bytes()));
         match &self.generator {
@@ -138,6 +139,13 @@ impl MachineWindow {
         let progress = (r.u64()?, r.u64()?);
         let energy = r.u64()?;
         let faces = r.u16()?;
+        let feed = match r.u8()? {
+            0 => PowerFeed::Unneeded,
+            1 => PowerFeed::Cable,
+            2 => PowerFeed::Drive,
+            3 => PowerFeed::Loose,
+            _ => return Err("未知的动力来源".into()),
+        };
         let inputs = r.stacks(Reader::u32)?;
         let outputs = r.stacks(Reader::u32)?;
         let generator = match r.u8()? {
@@ -218,6 +226,7 @@ impl MachineWindow {
             outages,
             pumped,
             faces,
+            feed,
             tanks,
             page,
         })

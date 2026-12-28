@@ -48,6 +48,7 @@ fn sample() -> MachineWindow {
         outages: None,
         pumped: None,
         faces: 0x0c01,
+        feed: mw_factory_host::PowerFeed::Drive,
         tanks: Vec::new(),
         page: Vec::new(),
     }
@@ -86,7 +87,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[12, 2, 3]);
+    assert_eq!(&bytes[..3], &[13, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 

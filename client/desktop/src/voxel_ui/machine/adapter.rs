@@ -4,7 +4,7 @@ mod look;
 mod size;
 
 use super::generator::layout as generator_layout;
-use look::{readout, readout_layout, tone};
+use look::{name_power, readout, readout_layout, tone};
 use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_machine_ui::{fill, recipe_pick, sized_layout, totals, IN_SLOTS, OUT_SLOTS};
 use mw_play::window_text::{meter_lines, outage_lines, pumped_lines, status_text};
@@ -139,7 +139,8 @@ impl Adapter {
                 let mut tanks = size::tank_cells(win);
                 size::name_wanted(&mut tanks, win);
                 tank_levels = size::levels(win);
-                let spec = sized_layout(name, ins, outs, &tanks);
+                let mut spec = sized_layout(name, ins, outs, &tanks);
+                name_power(&mut spec, win.feed);
                 (spec, shown_in, shown_out, Vec::new(), gauges)
             }
             (Shape::Fuel, Some(g)) => {

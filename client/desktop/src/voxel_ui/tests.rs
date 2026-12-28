@@ -117,6 +117,7 @@ fn a_machine_window_closes_when_the_server_no_longer_has_the_machine() {
     let ctx = egui::Context::default();
     vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
     let win = MachineWindow {
+        feed: mw_play::PowerFeed::Cable,
         rev: 1,
         state: WindowState::Idle,
         reason: 1,

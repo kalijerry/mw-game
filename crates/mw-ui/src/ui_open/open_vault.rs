@@ -62,6 +62,19 @@ impl Ui {
         self.screen = Screen::Providers(Box::new(ProviderScreen::new(self.size, groups)));
     }
 
+    /// 打开装配台或供料口自己的窗口；`capacity` 是背包格数。
+    pub fn open_provider_home(&mut self, group: CardGroup, lines: Vec<String>, capacity: usize) {
+        let screen = ProviderScreen::home(self.size, group, lines, capacity);
+        self.screen = Screen::Providers(Box::new(screen));
+    }
+
+    /// 单台窗口开着时换上新内容。
+    pub fn set_provider_home(&mut self, group: CardGroup, lines: Vec<String>) {
+        if let Screen::Providers(s) = &mut self.screen {
+            s.set_home(group, lines);
+        }
+    }
+
     /// 换上处理后的分组。供料终端没开着时什么也不做。
     pub fn set_card_groups(&mut self, groups: Vec<CardGroup>) {
         if let Screen::Providers(s) = &mut self.screen {

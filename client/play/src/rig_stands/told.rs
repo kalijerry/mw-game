@@ -117,8 +117,8 @@ impl super::RigStands {
         })
     }
 
-    /// 停工机器的机身顶面中点和原因。
-    pub(crate) fn stalled(&self) -> impl Iterator<Item = ([f64; 3], Motion)> + '_ {
+    /// 停工机器的主格、机身顶面中点和原因。
+    pub(crate) fn stalled(&self) -> impl Iterator<Item = (BlockPos, [f64; 3], Motion)> + '_ {
         let spots = self.chunks.values().flat_map(|c| c.iter());
         spots.filter_map(|(pos, spot)| {
             let why = self.told.motion(*pos);
@@ -132,7 +132,7 @@ impl super::RigStands {
                 corner.y as f64 + f64::from(spot.kind.high),
                 corner.z as f64 + d / 2.,
             ];
-            Some((top, why))
+            Some((*pos, top, why))
         })
     }
 }

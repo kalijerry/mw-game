@@ -105,6 +105,12 @@ pub enum UiAction {
         group: usize,
         slot: usize,
     },
+    /// 把背包第 `bag` 格的工艺卡放进第 `group` 组的第 `slot` 个卡位。
+    CardPut {
+        group: usize,
+        slot: usize,
+        bag: usize,
+    },
     /// 库网终端：给这种物品下单。
     OrderOpen {
         item: u32,

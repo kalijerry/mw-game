@@ -1,2 +1,7 @@
 ui.machine.tank_empty = 空
 ui.machine.inventory = 背包
+ui.machine.gauge_drive = 传动
+ui.machine.gauge_motive = 动力
+play.factory.wait.no_drive = 没有传动
+play.factory.wait.drive_short = 传动不够分
+play.factory.wait.no_motive = 没有动力：接上电缆或传动

@@ -120,6 +120,28 @@ impl Wire<'_> {
             self.notices.push(notice);
             return;
         }
+        if let Some(RemotePage::Provider { group, .. }) =
+            view.as_ref().and_then(|v| v.page.as_ref())
+        {
+            if let Some(slot) = self.vui.take_card_insert(pos) {
+                let (card, notice) = self.game.online_card_slot(&group.cards);
+                if let Some(card) = card {
+                    self.vui.push_card_insert(pos, slot, card);
+                }
+                self.notices.push(notice);
+                return;
+            }
+        }
+        if let Some(RemotePage::Notice(lines)) = view.as_ref().and_then(|v| v.page.as_ref()) {
+            // 刷新时重复的同一句不再弹；开着的窗口关掉。
+            let asked = self.inv.vault.awaiting == Some(pos);
+            if asked || self.vui.online_vault_pos() == Some(pos) {
+                self.notices.push(lines.join("；"));
+            }
+            self.inv.vault.awaiting = None;
+            self.vui.adopt_remote_vault(self.game, pos, None, false);
+            return;
+        }
         if let Some(RemotePage::Drive(bays)) = view.as_ref().and_then(|v| v.page.as_ref()) {
             if let Some(slot) = self.vui.take_disk_insert(pos) {
                 let (bay, notice) = self.game.online_disk_bay(bays);

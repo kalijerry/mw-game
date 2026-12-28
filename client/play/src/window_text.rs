@@ -150,7 +150,7 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         }
         WindowState::Running => crate::i18n::tr("play.factory.running"),
         WindowState::Paused => {
-            let reason = paused::text(w.reason, &w.reason_item);
+            let reason = paused::text(w.reason, &w.reason_item, w.feed);
             crate::i18n::tr_args("play.factory.paused", &[("reason", &reason)])
         }
         WindowState::Idle => {

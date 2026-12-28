@@ -45,7 +45,11 @@ fn card_view(items: &ItemRegistry, bytes: &[u8]) -> Option<CardView> {
 }
 
 /// 供料口挨着的第一台非库网方块的名称键。
-fn neighbor(world: &dyn BlockAccess, blocks: &dyn BlockRegistry, at: BlockPos) -> Option<String> {
+pub(crate) fn neighbor(
+    world: &dyn BlockAccess,
+    blocks: &dyn BlockRegistry,
+    at: BlockPos,
+) -> Option<String> {
     let steps = [
         [1, 0, 0],
         [-1, 0, 0],
@@ -76,30 +80,41 @@ impl VaultNet {
             .site()
             .peers_of(term)
             .into_iter()
-            .filter_map(|pos| {
-                let block = &blocks.def(world.block(pos)?)?.name;
-                let processing = block.ends_with("vault_port_feed");
-                if !processing && !block.ends_with("vault_assembler") {
-                    return None;
-                }
-                let named = processing
-                    .then(|| neighbor(world, blocks, pos))
-                    .flatten()
-                    .unwrap_or_else(|| block.clone());
-                let stored = self.providers.get(pos);
-                let cards = (0..CARD_SLOTS)
-                    .map(|i| card_view(items, stored?.cards[i].as_deref()?))
-                    .collect();
-                Some(ProviderView {
-                    pos,
-                    name: title(&named),
-                    processing,
-                    cards,
-                })
-            })
+            .filter_map(|pos| self.provider_view(pos, items, world, blocks, title))
             .collect();
         out.sort_by(|a, b| a.name.cmp(&b.name).then(a.pos.cmp(&b.pos)));
         out
+    }
+
+    /// `pos` 这一台装配台或供料口的卡位；别的方块为 `None`。
+    pub fn provider_view(
+        &mut self,
+        pos: BlockPos,
+        items: &ItemRegistry,
+        world: &dyn BlockAccess,
+        blocks: &dyn BlockRegistry,
+        title: &dyn Fn(&str) -> String,
+    ) -> Option<ProviderView> {
+        let block = &blocks.def(world.block(pos)?)?.name;
+        let processing = block.ends_with("vault_port_feed");
+        if !processing && !block.ends_with("vault_assembler") {
+            return None;
+        }
+        let named = processing
+            .then(|| neighbor(world, blocks, pos))
+            .flatten()
+            .unwrap_or_else(|| block.clone());
+        let stored = self.providers.get(pos);
+        // 一张卡都没放过时库网里没有这一格的记录，卡位全空。
+        let cards = (0..CARD_SLOTS)
+            .map(|i| card_view(items, stored.and_then(|p| p.cards[i].as_deref())?))
+            .collect();
+        Some(ProviderView {
+            pos,
+            name: title(&named),
+            processing,
+            cards,
+        })
     }
 
     /// 把手上的卡放进 `pos` 这个装配台或供料口的空位。卡的种类要和方块对得上。
