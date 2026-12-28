@@ -32,7 +32,7 @@ pub const FURNACE_INPUT_CAP: u32 = 64;
 /// 蒸馏器自带的药草容量（束，暂定，待平衡）。
 pub const DISTILL_HERB_CAP: u32 = 16;
 /// 蒸馏器自带的水箱容量（毫升，暂定，待平衡）。
-pub const DISTILL_WATER_CAP_ML: u32 = 1000;
+pub const DISTILL_WATER_CAP_ML: u32 = 2000;
 
 /// 研究台一台最多登记的样本数（暂定，待平衡）。
 pub const MAX_SAMPLES: usize = 256;

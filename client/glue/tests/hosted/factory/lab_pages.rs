@@ -42,7 +42,7 @@ fn terminal_page_appears_persists_and_disappears() {
     // 新站点：实验台空闲，培养罐还没接种所以停机。
     assert_eq!(value(&mut bench, p, "lab"), key("idle"));
     assert_eq!(value(&mut bench, p, "vat"), key("stalled"));
-    press(&mut bench, p, "power_on");
+    press(&mut bench, p, "nutrient_on");
     bench.close(&dir).unwrap();
     let mut bench = Stepper::open(&dir, view()).unwrap();
     run_ms(&mut bench, 250);
