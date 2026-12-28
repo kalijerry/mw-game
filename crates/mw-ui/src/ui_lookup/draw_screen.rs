@@ -38,7 +38,8 @@ impl Ui {
             inv: &player.inv,
         };
         out.set_look(self.settings.look());
-        let page = self.dock.window.page(&data, &player.inv, &self.dock.book);
+        let stock = crate::card_stock::of(&self.screen, &data, player);
+        let page = self.dock.window.page(&data, &stock, &self.dock.book);
         if page.is_some() {
             out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         }

@@ -100,7 +100,7 @@ impl VaultScreen {
         }
     }
 
-    fn joint_counts(&self, player: &PlayerInv) -> BTreeMap<ItemId, u64> {
+    pub(crate) fn joint_counts(&self, player: &PlayerInv) -> BTreeMap<ItemId, u64> {
         let mut map = BTreeMap::new();
         for (&id, &cnt) in &self.catalog_stock {
             if cnt > 0 {

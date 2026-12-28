@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::inventory::Inventory;
 use crate::item::{ItemId, ItemRegistry, ItemStack};
 use crate::recipe::{Recipe, RecipeRegistry};
@@ -11,13 +13,31 @@ pub struct Availability {
     pub missing: Vec<ItemStack>,
 }
 
-/// 对照背包计算配方的缺料；材料齐全时 craftable 为真。
-pub fn availability(recipe: &Recipe, inv: &Inventory) -> Availability {
+/// 缺料判断眼里的“手头有多少”：单个背包，或调用方汇总好的多处库存。
+pub trait Stock {
+    /// 这件物品现有多少个。
+    fn amount(&self, item: ItemId) -> u32;
+}
+
+impl Stock for Inventory {
+    fn amount(&self, item: ItemId) -> u32 {
+        self.count(item)
+    }
+}
+
+impl Stock for BTreeMap<ItemId, u32> {
+    fn amount(&self, item: ItemId) -> u32 {
+        self.get(&item).copied().unwrap_or(0)
+    }
+}
+
+/// 对照现有库存计算配方的缺料；材料齐全时 craftable 为真。
+pub fn availability(recipe: &Recipe, inv: &dyn Stock) -> Availability {
     let missing: Vec<ItemStack> = recipe
         .ingredients()
         .into_iter()
         .filter_map(|need| {
-            let have = inv.count(need.item);
+            let have = inv.amount(need.item);
             (have < need.count).then(|| ItemStack::new(need.item, need.count - have))
         })
         .collect();
@@ -86,7 +106,7 @@ pub fn search_with_names(
 pub fn how_to_make<'a>(
     recipes: &'a RecipeRegistry,
     item: ItemId,
-    inv: &Inventory,
+    inv: &dyn Stock,
 ) -> Vec<(&'a Recipe, Availability)> {
     let mut list: Vec<_> = recipes
         .makers(item)
@@ -101,7 +121,7 @@ pub fn how_to_make<'a>(
 pub fn used_for<'a>(
     recipes: &'a RecipeRegistry,
     item: ItemId,
-    inv: &Inventory,
+    inv: &dyn Stock,
 ) -> Vec<(&'a Recipe, Availability)> {
     let mut list: Vec<_> = recipes
         .uses(item)
