@@ -42,14 +42,34 @@ const WEST: [i32; 3] = [-1, 0, 0];
 fn a_shaft_only_reaches_along_its_own_axis() {
     let x = 0b000011;
     assert_eq!(mask_of(X, &[(EAST, X)], &[FLOOR]), x);
-    assert_eq!(mask_of(X, &[(EAST, X), ([0, 0, 1], Z)], &[]), x, "旁边横着的轴不接");
-    assert_eq!(mask_of(Z, &[(EAST, X)], &[]), 0b110000, "东边的轴不在自己的方向上");
+    assert_eq!(
+        mask_of(X, &[(EAST, X), ([0, 0, 1], Z)], &[]),
+        x,
+        "旁边横着的轴不接"
+    );
+    assert_eq!(
+        mask_of(Z, &[(EAST, X)], &[]),
+        0b110000,
+        "东边的轴不在自己的方向上"
+    );
     assert_eq!(mask_of(X, &[], &[]), x, "单独一根也看得出方向");
 }
 
 #[test]
 fn an_arm_stops_at_a_block_that_cannot_take_drive() {
-    assert_eq!(mask_of(X, &[(WEST, X)], &[EAST]), 0b000010, "只朝接得上的那头伸臂");
-    assert_eq!(mask_of(X, &[(EAST, Z)], &[]), 0b000010, "横在前面的轴接不上");
-    assert_eq!(mask_of(X, &[], &[EAST, WEST]), 0b000011, "两头都堵住时整根照画");
+    assert_eq!(
+        mask_of(X, &[(WEST, X)], &[EAST]),
+        0b000010,
+        "只朝接得上的那头伸臂"
+    );
+    assert_eq!(
+        mask_of(X, &[(EAST, Z)], &[]),
+        0b000010,
+        "横在前面的轴接不上"
+    );
+    assert_eq!(
+        mask_of(X, &[], &[EAST, WEST]),
+        0b000011,
+        "两头都堵住时整根照画"
+    );
 }

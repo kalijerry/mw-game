@@ -189,6 +189,29 @@ async fn a_placed_furnace_takes_inputs_burns_with_game_time_and_gives_back_outpu
 }
 
 #[tokio::test]
+async fn coal_only_goes_into_the_fuel_slot() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    make_save(&dir, None)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let up = start(&dir, &id).await?;
+    let c = &up.client;
+    setup(c).await?;
+    c.submit_command(Mode::Tcp, OpId(10), &select(1)).await?;
+    for (op, input) in [(11, 0), (12, 1)] {
+        let put = container(1, input, 1);
+        assert!(c.submit_command(Mode::Tcp, OpId(op), &put).await.is_err());
+    }
+    // 整格移进去（种类 5，背包格 1 的煤）落在燃料格。
+    c.submit_command(Mode::Tcp, OpId(13), &container(5, 1, 2))
+        .await?;
+    let (slots, _) = look(c, Mode::Tcp).await?.unwrap();
+    assert_eq!(slots, vec![None, None, cell("coal", 2), None]);
+    crash(up).await;
+    Ok(())
+}
+
+#[tokio::test]
 async fn furnace_contents_and_burn_survive_a_save_and_a_restart() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");

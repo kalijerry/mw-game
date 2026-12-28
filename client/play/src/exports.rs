@@ -35,8 +35,9 @@ pub use crate::expedition_hud::{
 };
 pub use crate::far_terrain::{FarTerrain, HamletClearings};
 pub use crate::furnaces::{
-    fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
-    FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
+    fuel_burn_ms, is_fuel_only, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces,
+    SharedFurnace, FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT,
+    FURNACE_SLOTS,
 };
 pub use crate::fx_events::FxEvent;
 pub use crate::game::{FrameOutput, LoadingReadiness, VoxelGame};

@@ -18,6 +18,7 @@ use mw_coord::Coord;
 use serde::{Deserialize, Serialize};
 
 use crate::bom::ProcessKind;
+use crate::recipe::Recipe;
 
 pub use error::PreflightError;
 pub use plan::{plan_chain_group, plan_chain_recipe, plan_chain_targets};
@@ -51,9 +52,9 @@ pub enum ChainModeKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WorkstationTier {
-    /// 随身 2×2 手工合成，仅允许 `station == "hand"`。
+    /// 随身 2×2 手工合成，做得了 2×2 摆得下的合成格配方。
     Hand2x2,
-    /// 3×3 工作台，允许 `"hand"` 与 `"workbench"`。
+    /// 3×3 工作台，做得了全部合成格配方。
     Workbench3x3,
 }
 
@@ -75,12 +76,9 @@ impl WorkstationTier {
         }
     }
 
-    /// 判定给定工位标识是否在当前等级允许直接执行。
-    pub fn allows_station(self, station: &str) -> bool {
-        match self {
-            Self::Hand2x2 => station == "hand",
-            Self::Workbench3x3 => station == "hand" || station == "workbench",
-        }
+    /// 判定给定配方是否在当前等级允许直接执行。
+    pub fn allows(self, recipe: &Recipe) -> bool {
+        recipe.fits_grid(usize::from(self.dim()))
     }
 }
 

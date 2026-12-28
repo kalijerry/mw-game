@@ -17,7 +17,7 @@ pub trait FurnaceSlots: Send + Sync {
 }
 
 /// 放入规则，开服时按物品表和配方表算好：燃料先进燃料格，能烧炼的进原料格。
-/// 两样都是的（煤、原木）燃料格放不下了才进原料格。
+/// 两样都是的（原木，以及有配方拿煤当料时的煤）燃料格放不下了才进原料格。
 pub struct FurnaceRules {
     /// 能放进熔炉的物品：能否烧炼、能否当燃料、单格上限。
     takes: BTreeMap<u32, (bool, bool, u32)>,
