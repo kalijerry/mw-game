@@ -4,20 +4,32 @@ mod mirror_sample;
 
 use common::{Yard, CAR};
 use mw_fleet::{
-    Controls, Fleet, Heading, Playback, SpaceKey, Spaces, Tune, VehicleBlocks, VehicleFrame,
-    VehicleView,
+    BlockUpdate, Controls, Fleet, Heading, Playback, SpaceKey, Spaces, Tune, VehicleBlocks,
+    VehicleFrame, VehicleView,
 };
 use mw_world::{BlockPos, BlockRegistry, AIR};
+
+/// 一次带齐的整船。
+fn whole(blocks: VehicleBlocks) -> BlockUpdate {
+    BlockUpdate::Page {
+        base: 1,
+        after: None,
+        last: true,
+        blocks,
+    }
+}
 
 fn frame(y: &Yard, key: SpaceKey, now_ms: u64, blocks: bool) -> VehicleFrame {
     let cells = y.spaces.get(key).unwrap().cells();
     let name = |id| y.registry.def(id).unwrap().name.clone();
-    let blocks = blocks.then(|| VehicleBlocks {
-        names: cells.iter().map(|(_, id)| name(*id)).collect(),
-        cells: (0..)
-            .zip(&cells)
-            .map(|(i, (p, _))| ([p.x, p.y, p.z], i))
-            .collect(),
+    let blocks = blocks.then(|| {
+        whole(VehicleBlocks {
+            names: cells.iter().map(|(_, id)| name(*id)).collect(),
+            cells: (0..)
+                .zip(&cells)
+                .map(|(i, (p, _))| ([p.x, p.y, p.z], i))
+                .collect(),
+        })
     });
     let c = y.fleet.controls(key).unwrap();
     let view = VehicleView {
@@ -146,7 +158,7 @@ fn a_guess_shows_at_once_and_gives_way_to_the_server() {
     // 服务端也改了：有了结果，之后不再换回去。
     assert!(playback.guess(&mut spaces, key, at, AIR));
     let mut done = frame(&y, key, 9050, true);
-    if let Some(blocks) = &mut done.vehicles[0].blocks {
+    if let Some(BlockUpdate::Page { blocks, .. }) = &mut done.vehicles[0].blocks {
         blocks.cells.retain(|(p, _)| *p != [at.x, at.y, at.z]);
     }
     take(&mut playback, &mut spaces, &done);
@@ -227,9 +239,11 @@ fn idle_polling_gap_does_not_stall_short_loose_drop_after_wakeup() {
 
     // 第 2750 ms 刚从空闲唤醒出现一个短距无核心下落体（3 格高度，约 400 ms 落完）。
     let key = SpaceKey(9);
-    let sand_blocks = || VehicleBlocks {
-        names: vec!["base:stone".to_owned()],
-        cells: vec![([0, 0, 0], 0)],
+    let sand_blocks = || {
+        whole(VehicleBlocks {
+            names: vec!["base:stone".to_owned()],
+            cells: vec![([0, 0, 0], 0)],
+        })
     };
     let mut shown_ys = Vec::new();
     for step in 0..=7u64 {

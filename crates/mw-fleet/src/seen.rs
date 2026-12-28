@@ -10,6 +10,19 @@ use mw_world::Coord;
 pub struct VehicleAsk {
     /// 手里已有的载具编号和方块修订，没变的不用再发方块。
     pub known: Vec<(u32, u64)>,
+    /// 整船方块还在分批取的。
+    pub loading: Vec<Loading>,
+}
+
+/// 整船方块取到哪了。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Loading {
+    /// 载具编号。
+    pub key: u32,
+    /// 第一批时的修订。取完后手里算这一版，之后改过的再按变化补。
+    pub base: u64,
+    /// 已经收到的最后一格。
+    pub after: [Coord; 3],
 }
 
 /// 玩家周围的载具。没列出来的就是没了，或走远了。
@@ -93,13 +106,57 @@ pub struct VehicleView {
     pub levers: [f32; 3],
     /// 姿态和速度。
     pub pose: Pose,
-    /// 全部方块；手里那份没过时就不带。
-    pub blocks: Option<VehicleBlocks>,
+    /// 方块的变化或整船的一段；手里那份没过时、或这次装不下时不带。
+    pub blocks: Option<BlockUpdate>,
     /// 服务端权威遥测与五大物理中心快照（紧凑编码，可选）。
     pub telemetry: Option<TelemetryView>,
 }
 
-/// 一辆载具的方块。
+/// 这次带给客户端的方块。
+#[derive(Clone, Debug, PartialEq)]
+pub enum BlockUpdate {
+    /// 整船的一段，按坐标升序。
+    Page {
+        /// 第一段时的修订，各段相同。
+        base: u64,
+        /// 接在哪一格后面；第一段没有。
+        after: Option<[Coord; 3]>,
+        /// 到这一段就全了。
+        last: bool,
+        /// 这一段的格子。
+        blocks: VehicleBlocks,
+    },
+    /// 某一版以来变过的格子，拆掉的记成空气。
+    Changes {
+        /// 从哪一版起。
+        since: u64,
+        /// 变过的格子现在是什么。
+        blocks: VehicleBlocks,
+    },
+}
+
+impl BlockUpdate {
+    /// 一段就带齐的整船，收下后是第 `revision` 版。
+    #[must_use]
+    pub fn whole(revision: u64, blocks: VehicleBlocks) -> Self {
+        Self::Page {
+            base: revision,
+            after: None,
+            last: true,
+            blocks,
+        }
+    }
+
+    /// 带来的格子。
+    #[must_use]
+    pub fn blocks(&self) -> &VehicleBlocks {
+        match self {
+            Self::Page { blocks, .. } | Self::Changes { blocks, .. } => blocks,
+        }
+    }
+}
+
+/// 一些方块。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct VehicleBlocks {
     /// 用到的方块名。

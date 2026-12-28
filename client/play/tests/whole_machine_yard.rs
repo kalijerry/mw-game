@@ -4,7 +4,7 @@
 
 mod rig_yard;
 use glam::{DVec3, Mat4, Vec3};
-use mw_fleet::{Heading, VehicleBlocks, VehicleFrame, VehicleView};
+use mw_fleet::{BlockUpdate, Heading, VehicleBlocks, VehicleFrame, VehicleView};
 use mw_motion::{Pose, Quat};
 use mw_scene::voxel::{rig::crowd::Viewpoint, rig::Look, Frustum};
 use mw_world::BlockPos;
@@ -108,7 +108,7 @@ fn a_machine_on_a_vehicle_is_drawn_where_the_vehicle_is() {
             driver: None,
             levers: [0.0; 3],
             pose,
-            blocks: (step == 0).then(|| blocks.clone()),
+            blocks: (step == 0).then(|| BlockUpdate::whole(1, blocks.clone())),
             telemetry: None,
         };
         yard.view.apply_remote_vehicles(&VehicleFrame {

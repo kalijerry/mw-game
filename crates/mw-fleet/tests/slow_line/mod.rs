@@ -1,8 +1,8 @@
 //! 服务端的车和客户端手里的车，中间隔一条慢线路。
 use crate::common::Yard;
 use mw_fleet::{
-    Controls, Fleet, Heading, HelmAsk, HelmTell, Playback, Scene, SpaceKey, Spaces, Tune,
-    VehicleBlocks, VehicleFrame, VehicleView,
+    BlockUpdate, Controls, Fleet, Heading, HelmAsk, HelmTell, Playback, Scene, SpaceKey, Spaces,
+    Tune, VehicleBlocks, VehicleFrame, VehicleView,
 };
 use mw_world::BlockRegistry;
 use std::collections::VecDeque;
@@ -90,12 +90,17 @@ impl Line {
         let view = |key: SpaceKey| {
             let cells = y.spaces.get(key).unwrap().cells();
             let name = |id| y.registry.def(id).unwrap().name.clone();
-            let blocks = blocks.then(|| VehicleBlocks {
-                names: cells.iter().map(|(_, id)| name(*id)).collect(),
-                cells: (0..)
-                    .zip(&cells)
-                    .map(|(i, (p, _))| ([p.x, p.y, p.z], i))
-                    .collect(),
+            let blocks = blocks.then(|| BlockUpdate::Page {
+                base: 1,
+                after: None,
+                last: true,
+                blocks: VehicleBlocks {
+                    names: cells.iter().map(|(_, id)| name(*id)).collect(),
+                    cells: (0..)
+                        .zip(&cells)
+                        .map(|(i, (p, _))| ([p.x, p.y, p.z], i))
+                        .collect(),
+                },
             });
             VehicleView {
                 key: key.0,

@@ -100,9 +100,7 @@ impl VoxelGame {
     /// 下一次问服务端时带什么。还没进场时为 `None`，不用问。
     pub fn vehicle_ask(&self) -> Option<VehicleAsk> {
         let yard = self.dim.spaces.yard.as_ref()?;
-        self.remote_ready().then(|| VehicleAsk {
-            known: yard.online.playback.known(),
-        })
+        self.remote_ready().then(|| yard.online.playback.ask())
     }
 
     /// 联机时的每帧驾驶，与单机的 `drive` 对应。
