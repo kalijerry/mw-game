@@ -78,10 +78,10 @@ let (items, recipes) = catalog.build()?;
 
 1. 写 `tools/pack_rigs_主题.py`。`RIGS` 是造型名到制作函数，`BLOCKS` 是方块名到造型名。由客户端代码自己摆放的部件写进 `LOOSE`。
 2. 占格默认是整个外框。大件写 `CELLS = "shape"`，只占机身填到的格子；有原地转动的滚筒写 `"spun"`；方块由别的模块登记占格时写 `None`。外框里要空出的格子写进 `GAPS`。字段说明见 [`pack_rig_topics.py`](../../tools/pack_rig_topics.py)。
-3. 造型就是碰撞：静止的部件看着多大就挡多大，人能站上去、从底下走过去，准星也只点得到有东西的地方。
+3. 造型就是碰撞，一格的机器也一样：静止的部件看着多大就挡多大，人能站上去、从底下走过去，准星也只点得到有东西的地方。
    - 梯子用 `pack_rig_kit.py` 的 `ladder`，部件带 `"use": "climb"`，贴着往前走就能爬。顶端和要上的平台齐平。
    - 只是装饰、不该绊人的部件用 `trim` 包一层，带 `"use": "trim"`。
-   - 会移动的部件不挡人，准星在它停着的位置点得中；只在运转时出现的部件既不挡人也点不中；原地转的滚筒照圆筒挡。
+   - 会移动的部件不挡人，准星在它停着的位置点得中；只在某些状态出现的部件不挡人，停机时看得见的点得中，只在运转时出现的点不中；原地转的滚筒照圆筒挡。
    - 走道净宽至少 `ROOM`（14，即 0.875 格）。圆平台的护栏用 `ring_rail`，梯子口写进 `gates`。
 4. 在仓库根目录跑 `python3 tools/gen_bodies.py` 和 `python3 tools/gen_default_pack.py`，提交新生成的 `crates/mw-machine/data/bodies/主题.txt`、`crates/mw-machine/data/shapes/主题.txt` 和 `assets/packs/default/models/rigs/主题.json`，以及 `assets/packs/default/blocks/`、`models/icons/` 下自己那几个小文件。方块表和图标表的主表只减不增，新条目一条一个文件；读表用 `mw_pack_index` 或 `tools/pack_tables.py`，不要直接读主表。
 5. 本机跑 `cd tools && python3 -m unittest test_rigs test_pack_deps test_bodies test_pack_surfaces`。这几项在“命名与结构”中因缺 Pillow 跳过，由“材质包一致性”工作流（`pack-art.yml`，只在版本标签和手动启动时跑）固定 `pillow==13.0.0` 执行（`test_bodies` 在其他检查中覆盖）。

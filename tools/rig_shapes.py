@@ -8,7 +8,8 @@ a part really enters. What a solid is for is said in the rig itself, with `"use"
 - `"climb"`: solid, and a player pressed against it climbs;
 - `"trim"`: only there to be seen.
 
-Parts that travel or shake never block anybody, but the crosshair still finds them where they rest."""
+Parts that travel or shake never block anybody, nor do still ones that are only shown in some states,
+but the crosshair finds all that can be seen while the machine stands idle, where it rests."""
 import math
 
 B = 16
@@ -34,9 +35,10 @@ def still(rig):
 
 
 def moving(rig):
-    """What travels, shakes or swings while also being there when the machine stands still, where it rests."""
-    drums = [id(s) for s in spun_drums(rig)]
-    return [s for g in rig["groups"] if g.get("ops") and "idle" in g.get("when", ["idle"]) for s in g["solids"] if id(s) not in drums]
+    """What is there when the machine stands still without blocking anybody: parts that travel, shake or swing,
+    where they rest, and parts shown only in some states."""
+    taken = {id(s) for s in [*still(rig), *spun_drums(rig)]}
+    return [s for g in rig["groups"] if "idle" in g.get("when", ["idle"]) for s in g["solids"] if id(s) not in taken]
 
 
 def prism(solid):

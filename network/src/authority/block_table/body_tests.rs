@@ -73,3 +73,26 @@ fn whole_machines_have_the_same_shape_as_in_a_local_game() {
         assert!(partly > 50, "大多数格子不是满的，实际 {partly} 格");
     }
 }
+
+/// 一格的机器也按造型挡人和点选，不再是整格。
+#[test]
+fn a_one_cell_machine_is_as_big_as_it_looks() {
+    let (reg, t) = tables();
+    let block = reg.lookup("base:generator_t2").unwrap();
+    let at = BlockPos::new(4, 4, 4);
+    let mut world = mw_world::World::new();
+    world.insert_chunk(
+        mw_world::ChunkPos::new(0, 0, 0),
+        mw_world::Chunk::filled(AIR),
+    );
+    world.set_block_with(at, block, &reg);
+    let seen = mw_world::selection_boxes(&world, &reg, at).expect("外形不是整格");
+    assert!(!seen.contains(&mw_world::state::Aabb::FULL));
+    let local = mw_world::walk::walk_boxes(&world, &reg, at).unwrap();
+    assert!(!local.is_empty());
+    assert_eq!(t.walk_boxes(&world, at).as_slice(), &local[..]);
+    assert_eq!(
+        t.sight_at(&world, at),
+        mw_world::hull_sight(&world, &reg, at).unwrap()
+    );
+}
