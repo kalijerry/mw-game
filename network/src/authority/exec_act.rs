@@ -31,7 +31,7 @@ pub(super) fn run_act(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
     who: (PlayerId, OpId, Digest),
-    (cmd, chain): (&AuthorityCommand, bool),
+    (cmd, chain, sneak): (&AuthorityCommand, bool, Option<bool>),
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
@@ -45,7 +45,7 @@ pub(super) fn run_act(
         st,
         ticket,
         (player, op, now, digest),
-        (cmd, chain),
+        (cmd, chain, sneak),
         &mut dug,
     );
     match done {

@@ -18,6 +18,7 @@ use solve_internal_water_ops::best_overlap_flood;
 use solve_internal_water_ops::collect_openings;
 use solve_internal_water_ops::count_wall_faces;
 use solve_internal_water_ops::mean_pos;
+use solve_internal_water_ops::owners;
 use solve_internal_water_ops::solve_internal_water;
 
 /// 孔口流量系数 / 单步最大归一化进水率 / 排水速率 / 液面二分次数 / 晃动阻尼。
@@ -63,11 +64,12 @@ pub(crate) fn build_holds(rooms: &[Room], grid: &Grid, dense: &Dense, old: &[Hol
     let mut claimed: BTreeSet<Cell3> = BTreeSet::new();
     let mut out = Vec::with_capacity(rooms.len());
 
+    let owner = owners(old);
     for r in rooms {
         let room_set: BTreeSet<Cell3> = r.cells.iter().copied().collect();
         let openings = collect_openings(&r.cells, &room_set, dense);
         claimed.extend(r.cells.iter().copied());
-        let flood = best_overlap_flood(&room_set, old);
+        let flood = best_overlap_flood(&r.cells, &owner, old);
         let cells: Vec<Vector> = r.cells.iter().map(|&c| center(c)).collect();
         let avg = mean_pos(&cells);
         out.push(Hold {

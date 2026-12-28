@@ -35,10 +35,20 @@ impl NetSession {
         let at_ms = std::time::UNIX_EPOCH
             .elapsed()
             .map_or(0, |d| d.as_millis() as u64);
-        let msg = WorkerMsg::SendCmd(prediction, cmd, at_ms);
+        let msg = WorkerMsg::SendCmd(prediction, self.with_sneak(cmd), at_ms);
         self.cmd_tx.send(msg).ok()?;
         self.walk.asked(prediction);
         Some(prediction)
+    }
+
+    /// 右键带上此刻是否潜行：位姿走另一条通道，可能比命令晚到。
+    fn with_sneak(&self, mut cmd: SessionCmd) -> SessionCmd {
+        if let SessionCmd::UseBlock { hand, .. } = &mut cmd {
+            if self.pose.borrow().1.is_some_and(|p| p.crouching) {
+                *hand |= mw_world::HAND_SNEAK;
+            }
+        }
+        cmd
     }
 
     fn note_sending(&self, id: PredictionId, cmd: &SessionCmd, target: Option<[f64; 3]>) {
