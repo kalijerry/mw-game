@@ -3308,13 +3308,16 @@ dependencies = [
 name = "mw-net-glue"
 version = "0.2.0"
 dependencies = [
+ "anyhow",
  "glam 0.29.3",
  "mw-command",
  "mw-content",
+ "mw-coord",
  "mw-crew",
  "mw-factory-host",
  "mw-items",
  "mw-local-host",
+ "mw-machine",
  "mw-mod-containers",
  "mw-net",
  "mw-net-glue",
@@ -3331,6 +3334,7 @@ dependencies = [
  "mw-vitals",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
  "tempfile",
 ]
 

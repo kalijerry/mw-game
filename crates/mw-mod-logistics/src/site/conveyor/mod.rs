@@ -163,14 +163,13 @@ impl Conveyor {
     fn place(&mut self, pos: BlockPos, block: BlockId) -> Option<Dropped> {
         let maker = self.makers.contains(&block);
         let mut set = self.write();
-        if maker {
-            set.makers.insert(pos);
-        } else {
-            set.makers.remove(&pos);
-        }
-        match self.gear.get(&block) {
-            Some(&kind) => set.gear.insert(pos, kind),
-            None => set.gear.remove(&pos),
+        let maker_changed = match maker {
+            true => set.makers.insert(pos),
+            false => set.makers.remove(&pos),
+        };
+        let gear_changed = match self.gear.get(&block) {
+            Some(&kind) => set.gear.insert(pos, kind) != Some(kind),
+            None => set.gear.remove(&pos).is_some(),
         };
         let (changed, back) = match self.blocks.get(&block) {
             Some(&(arm, digs, i)) => {
@@ -184,6 +183,9 @@ impl Conveyor {
                 None => (false, None),
             },
         };
+        if changed || maker_changed || gear_changed {
+            set.turned_from = None;
+        }
         drop(set);
         self.dirty |= changed;
         back

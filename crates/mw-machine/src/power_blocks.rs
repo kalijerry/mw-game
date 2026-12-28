@@ -53,6 +53,8 @@ pub struct PowerBlocks {
     generators: BTreeMap<BlockId, GeneratorKind>,
     storages: BTreeMap<BlockId, StorageKind>,
     at: BTreeMap<BlockPos, Terminal>,
+    /// Sources in `at` whose output is read from the terrain around them.
+    sited: std::collections::BTreeSet<BlockPos>,
     pub(crate) observed: crate::factory::Terminals,
     /// Open sky above each sun-driven source.
     pub(crate) sky: PanelSky,

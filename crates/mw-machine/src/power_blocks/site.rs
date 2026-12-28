@@ -37,17 +37,9 @@ impl PowerBlocks {
     /// Whether any terrain-driven generator kind exists, so callers can skip the
     /// grid when nothing could change.
     pub fn has_site_sources(&self) -> bool {
-        self.generators.values().any(|g| {
-            matches!(
-                g.free,
-                Some(
-                    FreeModel::Flow { .. }
-                        | FreeModel::Heat { .. }
-                        | FreeModel::Tide { .. }
-                        | FreeModel::Race
-                )
-            )
-        })
+        self.generators
+            .values()
+            .any(|g| g.free.is_some_and(FreeModel::reads_terrain))
     }
 
     /// Recompute the terrain-driven sources the events touch. Call after sync.
@@ -65,8 +57,9 @@ impl PowerBlocks {
         self.refresh_races(grid, world, events);
         let mut changes = Vec::new();
         let mut tides = Vec::new();
-        for (&pos, terminal) in &self.at {
-            let Terminal::Source(i, block) = *terminal else {
+        // Only the terrain-driven ones: a large factory has a hundred thousand terminals.
+        for &pos in &self.sited {
+            let Some(&Terminal::Source(i, block)) = self.at.get(&pos) else {
                 continue;
             };
             let Some(g) = self.generators.get(&block) else {

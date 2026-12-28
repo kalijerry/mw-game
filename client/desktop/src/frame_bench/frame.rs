@@ -125,9 +125,12 @@ impl Rig {
         });
         let layout = t0.elapsed();
         self.gpu.draw(&frame, &self.ctx, full, file)?;
+        let times = self.gpu.draw_times();
+        self.gpu.wait_idle()?;
         if let Some(samples) = samples {
-            samples.push(layout, self.gpu.draw_times(), upload);
+            samples.push(layout, times, upload);
+            samples.push_wall(t0.elapsed());
         }
-        self.gpu.wait_idle()
+        Ok(())
     }
 }

@@ -6,6 +6,10 @@ rust-version.workspace = true
 publish.workspace = true
 
 [[example]]
+name = "factory_bench"
+required-features = ["headless"]
+
+[[example]]
 name = "load_bench"
 required-features = ["headless"]
 
@@ -40,6 +44,10 @@ mw-local-host = { path = "../host" }
 mw-net = { path = "../net", features = ["trace"] }
 mw-mod-containers = { path = "../../crates/mw-mod-containers" }
 mw-net-glue = { path = ".", features = ["headless"] }
+anyhow = "1"
+serde_json.workspace = true
+mw-coord = { path = "../../crates/mw-coord" }
+mw-machine = { path = "../../crates/mw-machine" }
 mw-command = { path = "../../crates/mw-command" }
 mw-content = { path = "../../crates/mw-content" }
 mw-crew = { path = "../../crates/mw-crew" }

@@ -13,6 +13,7 @@ use super::CableMap;
 use crate::bodies::Bodies;
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Mutex;
 
 /// How many shaft and gearbox cells one source can turn through (provisional).
 pub(super) const SHAFT_REACH: u32 = 16;
@@ -30,15 +31,28 @@ pub(super) enum Part {
 pub(super) struct Drives {
     kinds: BTreeMap<BlockId, Part>,
     at: BTreeMap<BlockPos, Part>,
+    /// The last answer of [`Self::turned`] and the sources it was for.
+    last: Mutex<Option<Turned>>,
 }
+
+/// Turning sources, and every drive cell they reach.
+type Turned = (Vec<BlockPos>, BTreeSet<BlockPos>);
 
 impl Drives {
     /// Track one block change. Returns whether a drive part appeared or went away.
     pub(super) fn set(&mut self, pos: BlockPos, block: BlockId) -> bool {
-        match self.kinds.get(&block) {
+        let changed = match self.kinds.get(&block) {
             Some(&part) => self.at.insert(pos, part) != Some(part),
             None => self.at.remove(&pos).is_some(),
+        };
+        if changed {
+            self.forget();
         }
+        changed
+    }
+
+    fn forget(&mut self) {
+        *self.last.get_mut().unwrap_or_else(|e| e.into_inner()) = None;
     }
 
     /// Make the parts recorded in one loaded chunk match its blocks.
@@ -71,6 +85,9 @@ impl Drives {
         }
         for (p, part) in found {
             changed |= self.at.insert(p, part) != Some(part);
+        }
+        if changed {
+            self.forget();
         }
         changed
     }
@@ -156,9 +173,15 @@ impl Drives {
 
     /// Every cell outside the drive that rotation from a turning source gets to.
     pub(super) fn turned(&self, turning: impl Fn(BlockPos) -> bool) -> BTreeSet<BlockPos> {
-        let mut out = BTreeSet::new();
         let sources = self.at.iter().filter(|(_, &p)| p == Part::Source);
-        for source in sources.map(|(p, _)| *p).filter(|&p| turning(p)) {
+        let on: Vec<BlockPos> = sources.map(|(p, _)| *p).filter(|&p| turning(p)).collect();
+        // Asked every tick: only walk the shafts again when the wheels or parts changed.
+        let mut last = self.last.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((_, out)) = last.as_ref().filter(|(sources, _)| *sources == on) {
+            return out.clone();
+        }
+        let mut out = BTreeSet::new();
+        for &source in &on {
             // Returning `None` keeps the search going past every cell it finds.
             let cells = std::cell::RefCell::new(&mut out);
             self.reach(source, |n| {
@@ -166,6 +189,7 @@ impl Drives {
                 None
             });
         }
+        *last = Some((on, out.clone()));
         out
     }
 
