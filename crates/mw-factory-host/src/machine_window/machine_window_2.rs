@@ -58,6 +58,9 @@ impl FactoryState {
                 if code == 3 && ind.shop.factory.cables.touches_source(pos) {
                     code = 9;
                 }
+                if matches!(code, 3 | 9) && ind.waits_for_hand(pos) {
+                    code = HAND_SIEVE;
+                }
                 // 1 过压、2 档位不符：把要几档、接的几档一起带给窗口。
                 let mut note = matches!(code, 1 | 2)
                     .then(|| ind.voltage_note(pos))

@@ -14,6 +14,19 @@ const CHOOSE: u8 = 3;
 const WITHDRAW: u8 = 4;
 
 impl Bot {
+    /// 窗口说筛分台在等人手筛就右键一下。
+    pub(crate) fn sift_if_waiting(
+        &mut self,
+        at: BlockPos,
+        shown: Option<&MachineWindow>,
+    ) -> Result<(), Stuck> {
+        if shown.is_some_and(|w| w.reason == mw_play::HAND_SIEVE) {
+            self.order(at, USE, "use", 1)?;
+            self.diary.all.clicks += 1;
+        }
+        Ok(())
+    }
+
     /// `at` 处机器的窗口内容；那里不是机器为 `None`。
     pub(crate) fn window(&mut self, at: BlockPos) -> Option<MachineWindow> {
         self.await_server();

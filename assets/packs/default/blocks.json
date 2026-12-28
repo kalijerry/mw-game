@@ -58698,29 +58698,459 @@
       "texture": "wild_herb_patch"
     },
     "base:wild_hive_deep": {
-      "model": "cross",
-      "render": "cutout",
-      "texture": "wild_hive_deep"
+      "faces": {
+        "down": "wild_hive_deep_side",
+        "front": "wild_hive_deep_front",
+        "side": "wild_hive_deep_side",
+        "up": "wild_hive_deep_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "wild_hive_deep_side"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              3,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_deep_front",
+              "down": "wild_hive_deep_side",
+              "up": "wild_hive_deep_side"
+            },
+            "from": [
+              1,
+              3,
+              1
+            ],
+            "to": [
+              15,
+              10,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_deep_side"
+            },
+            "from": [
+              2,
+              10,
+              2
+            ],
+            "to": [
+              14,
+              13,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_deep_side"
+            },
+            "from": [
+              4,
+              13,
+              4
+            ],
+            "to": [
+              12,
+              15,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_deep_side"
+            },
+            "from": [
+              6,
+              15,
+              6
+            ],
+            "to": [
+              10,
+              16,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:wild_hive_field": {
-      "model": "cross",
-      "render": "cutout",
-      "texture": "wild_hive_field"
+      "faces": {
+        "down": "wild_hive_field_side",
+        "front": "wild_hive_field_front",
+        "side": "wild_hive_field_side",
+        "up": "wild_hive_field_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "wild_hive_field_side"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              3,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_field_front",
+              "down": "wild_hive_field_side",
+              "up": "wild_hive_field_side"
+            },
+            "from": [
+              1,
+              3,
+              1
+            ],
+            "to": [
+              15,
+              10,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_field_side"
+            },
+            "from": [
+              2,
+              10,
+              2
+            ],
+            "to": [
+              14,
+              13,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_field_side"
+            },
+            "from": [
+              4,
+              13,
+              4
+            ],
+            "to": [
+              12,
+              15,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_field_side"
+            },
+            "from": [
+              6,
+              15,
+              6
+            ],
+            "to": [
+              10,
+              16,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:wild_hive_frost": {
-      "model": "cross",
-      "render": "cutout",
-      "texture": "wild_hive_frost"
+      "faces": {
+        "down": "wild_hive_frost_side",
+        "front": "wild_hive_frost_front",
+        "side": "wild_hive_frost_side",
+        "up": "wild_hive_frost_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "wild_hive_frost_side"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              3,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_frost_front",
+              "down": "wild_hive_frost_side",
+              "up": "wild_hive_frost_side"
+            },
+            "from": [
+              1,
+              3,
+              1
+            ],
+            "to": [
+              15,
+              10,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_frost_side"
+            },
+            "from": [
+              2,
+              10,
+              2
+            ],
+            "to": [
+              14,
+              13,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_frost_side"
+            },
+            "from": [
+              4,
+              13,
+              4
+            ],
+            "to": [
+              12,
+              15,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_frost_side"
+            },
+            "from": [
+              6,
+              15,
+              6
+            ],
+            "to": [
+              10,
+              16,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:wild_hive_marsh": {
-      "model": "cross",
-      "render": "cutout",
-      "texture": "wild_hive_marsh"
+      "faces": {
+        "down": "wild_hive_marsh_side",
+        "front": "wild_hive_marsh_front",
+        "side": "wild_hive_marsh_side",
+        "up": "wild_hive_marsh_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "wild_hive_marsh_side"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              3,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_marsh_front",
+              "down": "wild_hive_marsh_side",
+              "up": "wild_hive_marsh_side"
+            },
+            "from": [
+              1,
+              3,
+              1
+            ],
+            "to": [
+              15,
+              10,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_marsh_side"
+            },
+            "from": [
+              2,
+              10,
+              2
+            ],
+            "to": [
+              14,
+              13,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_marsh_side"
+            },
+            "from": [
+              4,
+              13,
+              4
+            ],
+            "to": [
+              12,
+              15,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_marsh_side"
+            },
+            "from": [
+              6,
+              15,
+              6
+            ],
+            "to": [
+              10,
+              16,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:wild_hive_shade": {
-      "model": "cross",
-      "render": "cutout",
-      "texture": "wild_hive_shade"
+      "faces": {
+        "down": "wild_hive_shade_side",
+        "front": "wild_hive_shade_front",
+        "side": "wild_hive_shade_side",
+        "up": "wild_hive_shade_side"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "wild_hive_shade_side"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              3,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_shade_front",
+              "down": "wild_hive_shade_side",
+              "up": "wild_hive_shade_side"
+            },
+            "from": [
+              1,
+              3,
+              1
+            ],
+            "to": [
+              15,
+              10,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_shade_side"
+            },
+            "from": [
+              2,
+              10,
+              2
+            ],
+            "to": [
+              14,
+              13,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_shade_side"
+            },
+            "from": [
+              4,
+              13,
+              4
+            ],
+            "to": [
+              12,
+              15,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "wild_hive_shade_side"
+            },
+            "from": [
+              6,
+              15,
+              6
+            ],
+            "to": [
+              10,
+              16,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:wild_maple": {
       "model": "cross",

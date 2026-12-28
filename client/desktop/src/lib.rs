@@ -7,11 +7,12 @@
 
 mod agent;
 mod audit;
+#[cfg(feature = "factory")]
+mod bee_cubes;
 mod bench;
 mod blast_view;
 mod block_colors;
 mod block_icons;
-#[cfg(feature = "factory")]
 mod cart_cubes;
 mod debug_marks;
 mod debugger;
