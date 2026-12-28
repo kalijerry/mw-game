@@ -75,6 +75,16 @@ pub struct Drum {
     /// 沿轴的起止。
     pub span: [f32; 2],
     pub sides: u32,
+    /// 两根垂直轴（`axis` 的下一根、下下根）方向各拉到几倍，做椭圆截面。
+    #[serde(default = "round")]
+    pub stretch: [f32; 2],
+    /// 棱的起始角往后转多少度，先转再拉。
+    #[serde(default)]
+    pub phase: f32,
+}
+
+fn round() -> [f32; 2] {
+    [1.; 2]
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]

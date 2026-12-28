@@ -1,7 +1,7 @@
 //! 机身内部的明暗：缝隙和墙角压暗，被别的实体完全贴住的面不出。
 
 use super::{Form, Group};
-use glam::Vec3;
+use glam::{Vec3, Vec3Swizzles};
 
 /// 离面多远取样，造型单位。
 const REACH: f32 = 0.9;
@@ -20,8 +20,10 @@ impl Around {
                 Form::Drum(d) if d.hollow > 0. => None,
                 Form::Drum(d) => {
                     let (axis, r) = (d.axis.unit(), d.radius * 0.7);
-                    let lo = Vec3::from(d.at) * (Vec3::ONE - axis) - (Vec3::ONE - axis) * r;
-                    let hi = Vec3::from(d.at) * (Vec3::ONE - axis) + (Vec3::ONE - axis) * r;
+                    let [wide, tall] = d.stretch;
+                    let across = d.axis.unit().zxy() * wide + d.axis.unit().yzx() * tall;
+                    let lo = Vec3::from(d.at) * (Vec3::ONE - axis) - across * r;
+                    let hi = Vec3::from(d.at) * (Vec3::ONE - axis) + across * r;
                     let (lo, hi) = (lo + axis * d.span[0], hi + axis * d.span[1]);
                     Some([lo.x, lo.y, lo.z, hi.x, hi.y, hi.z])
                 }
