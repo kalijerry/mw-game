@@ -203,12 +203,21 @@ pub(super) fn build(
                 .iter()
                 .any(|c| c.options.iter().any(|o| o.action == Some(i)))
     };
+    // 这几行放在主页状态下面，不进读数页。
+    let noted = |key: &str| key.starts_with("warp_next_") || key == "warp_from";
+    let notes = page
+        .rows
+        .iter()
+        .zip(rows)
+        .filter(|((key, _), _)| noted(key))
+        .map(|(_, row)| split_label_val(row))
+        .collect();
     let mut readouts: Vec<_> = page
         .rows
         .iter()
         .zip(rows)
         .skip(usize::from(spec.state))
-        .filter(|((key, _), _)| !used.iter().any(|u| u == key))
+        .filter(|((key, _), _)| !noted(key) && !used.iter().any(|u| u == key))
         .map(|(_, row)| split_label_val(row))
         .collect();
     readouts.extend(custom.readouts);
@@ -221,6 +230,7 @@ pub(super) fn build(
         status: (status, right),
         tone: tones.first().copied().unwrap_or_default(),
         progress,
+        notes,
         choices,
         meters,
         extras,

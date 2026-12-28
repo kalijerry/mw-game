@@ -154,14 +154,19 @@ fn nearest_and_chase(
         .iter()
         .copied()
         .min_by(|a, b| dist_sq_mm(pose.pos_mm, a.1).total_cmp(&dist_sq_mm(pose.pos_mm, b.1)));
-    if let (Some(id), Some((_, feet))) = (mob, near) {
-        if dist_sq_mm(pose.pos_mm, feet) <= aggro * aggro {
-            let can = |cell| ai::can_stand_at(st, cell, void_arena);
-            if let Some(next) = ai::chase_pose(pose, feet, spd, hit_r, ai::CHASE_STEP_MS, can) {
-                st.wildlife.stride(id, next);
-                pose = next;
-            }
+    let feet = near
+        .map(|(_, feet)| feet)
+        .filter(|f| dist_sq_mm(pose.pos_mm, *f) <= aggro * aggro);
+    if let Some(id) = mob {
+        if void_arena {
+            ai::bring_back(st, id, &mut pose);
         }
+        // 没有可追的人就停下：留着上一步的速度，身体会一直滑出场地。
+        let Some(feet) = feet else {
+            ai::halt(st, id, &mut pose);
+            return (near, pose);
+        };
+        ai::pursue(st, (id, &mut pose), feet, (spd, hit_r), void_arena);
     }
     (near, pose)
 }

@@ -14,6 +14,7 @@ fn powered(device: &str, tier: u8) -> (Workshop, BlockPos) {
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
     register_shell_blocks(&mut reg).unwrap();
+    mw_content::whole_machines::register_blocks(&mut reg).unwrap();
     let mut shop = Workshop::new(&reg).unwrap();
     shop.advance(200_000).unwrap();
     let mut world = World::new();
@@ -173,7 +174,7 @@ fn a_sixth_tier_casing_blank_is_sintered_with_tungsten_powder() {
 
 #[test]
 fn a_seventh_tier_casing_is_infused_with_platinum_and_star_particles() {
-    let (mut shop, spot) = powered("base:foundry_controller_t3", 3);
+    let (mut shop, spot) = powered("base:star_fuser_t7", 3);
     let platinum = shop.fluid_id("molten_platinum").unwrap();
     let base = shop.items().id("casing_t6").unwrap().0;
     let shell = shop.items().id("tungsten_platinum_shell").unwrap().0;
@@ -182,7 +183,8 @@ fn a_seventh_tier_casing_is_infused_with_platinum_and_star_particles() {
     let want = shop
         .recipes_at(spot)
         .into_iter()
-        .find(|r| r.outputs.first().is_some_and(|o| o.0 == out))
+        // 炉子上还有一次出四件的批量做法，这里只核对出一件的基础做法。
+        .find(|r| r.outputs.first().is_some_and(|o| (o.0, o.1) == (out, 1)))
         .expect("机壳有浸渗配方")
         .id;
     shop.set_recipe_choice(spot, Some(want)).unwrap();

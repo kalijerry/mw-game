@@ -224,7 +224,11 @@ impl Plant {
     pub(super) fn all_steps(&self) -> impl Iterator<Item = &'static Step> {
         let name = self.name;
         let line = LINES.iter().filter(move |(plant, _)| *plant == name);
-        self.steps.iter().chain(line.map(|(_, step)| step))
+        let line = line.map(|(_, step)| step);
+        self.steps
+            .iter()
+            .chain(line)
+            .chain(super::retrofit::steps(name))
     }
 }
 

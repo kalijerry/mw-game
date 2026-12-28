@@ -113,6 +113,9 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("wafer_l1_ready", 4)],
             ms: 16_000,
             power: 50,
+            // 层间就检一道：洁净度不够，偏了的在这里挑出来返工，不带到第二层。
+            graded: true,
+            scrap: "wafer_rework",
             ..STEP
         },
         Step {
@@ -141,6 +144,8 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("wafer_g2_checked", 7), ("wafer_rework", 1)],
             ms: 16_000,
             power: 100,
+            graded: true,
+            scrap: "wafer_rework",
             ..STEP
         },
         Step {

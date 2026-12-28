@@ -151,3 +151,38 @@ fn a_cobble_maker_fills_a_chest_without_any_drive() {
     let got = chests.get(dest).unwrap().count_of(cobble);
     assert!((8..=10).contains(&got), "20 秒进箱 {got} 块");
 }
+
+#[test]
+fn a_cobble_maker_feeds_any_touching_chest_and_prefers_its_nozzle() {
+    let reg = registry();
+    let run = |chests_at: &[BlockPos]| -> Vec<u32> {
+        let mut chunk = Chunk::filled(AIR);
+        let maker = reg.lookup("base:cobble_maker:west").unwrap();
+        chunk.set(at(14, 1, 1).local(), maker);
+        for pos in chests_at {
+            chunk.set(pos.local(), reg.lookup("base:chest").unwrap());
+        }
+        let terrain = TerrainSnapshot {
+            log: Default::default(),
+            placements: 0,
+            chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+        };
+        let revs = BTreeMap::from([([0, 0, 0], 1)]);
+        let items = pack_wire::build(&plan()).unwrap().0;
+        let mut chests = Containers::new(Arc::new(items));
+        let mut live = line_host();
+        let cobble = live.state_mut().industry.items().id("cobble").unwrap().0;
+        for now in (0..=20_000).step_by(100) {
+            live.step_chests(&terrain, &revs, now, &mut chests).unwrap();
+            live.take_looks();
+        }
+        let got = |p: &BlockPos| chests.get(arr(*p)).map_or(0, |c| c.count_of(cobble));
+        chests_at.iter().map(got).collect()
+    };
+    // 出料口在 +x；放置者那一侧（-x）和头顶也要出货。
+    assert!(run(&[at(13, 1, 1)])[0] >= 8);
+    assert!(run(&[at(14, 2, 1)])[0] >= 8);
+    let both = run(&[at(13, 1, 1), at(15, 1, 1)]);
+    assert_eq!(both[0], 0);
+    assert!(both[1] >= 8);
+}

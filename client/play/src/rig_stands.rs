@@ -28,6 +28,7 @@ mod spectacles;
 mod tether;
 #[cfg(feature = "factory")]
 mod told;
+mod wires;
 
 pub(crate) use kinds::hide_blocks;
 use kinds::{kinds_of, Kind};

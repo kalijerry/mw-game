@@ -69,7 +69,9 @@ impl Workshop {
         power.install(&mut factory);
         crate::glow::alias_glow_blocks(&mut factory, blocks);
         factory.register_bodies(blocks);
-        let research = researched::Research::new(recipes);
+        let tables = [&content, &chem, &shell, &shell_chem, &power];
+        let research =
+            researched::Research::new(recipes, tables.into_iter().flat_map(|t| t.labs()));
         let mut defaults = auto_marks::default_ids(&items, recipes)?;
         defaults.retain(|id| !research.all().contains(id));
         let choices = choices::Choices::new(

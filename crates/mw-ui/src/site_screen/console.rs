@@ -232,6 +232,12 @@ pub(super) fn draw(s: &SiteScreen, v: &ConsoleView, out: &mut DrawList) {
             button(s, out, *r, label, Some(i), false);
         }
     }
+    let lines = v.notes.iter().zip(&p.notes);
+    for ((k, val), r) in lines {
+        text(out, (r.x, r.y + 2.0), k, r.w * 0.3, true, Align::Left);
+        let at = (r.right(), r.y + 2.0);
+        text(out, at, val, r.w * 0.7, false, Align::Right);
+    }
     for ((k, val), r) in v.readouts.iter().zip(&p.readouts) {
         text(out, (r.x, r.y + 2.0), k, r.w * 0.6, true, Align::Left);
         text(

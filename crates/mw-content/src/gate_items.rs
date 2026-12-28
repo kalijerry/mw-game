@@ -31,7 +31,7 @@ const fn with_tools<const N: usize, const M: usize>(
 }
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 22] = [
+const MACHINES: [Entry; 23] = [
     ("gate_line_steel", "钢铁厂桁段专用线", &LINE),
     ("gate_line_cement", "水泥厂门座专用线", &LINE),
     ("gate_line_alum", "铝厂环轨专用线", &LINE),
@@ -54,6 +54,11 @@ const MACHINES: [Entry; 22] = [
     ("gate_crane", "跃迁门吊机", &CRANE),
     ("gate_chiller", "跃迁门冷源车", &CHILLER),
     ("gate_surge_bank", "跃迁门蓄能组", &parts_t7(96, 16, 16)),
+    (
+        "gate_rail",
+        "跃迁门工地轨道",
+        &[("plate_steel", 8), ("casing_t7", 1)],
+    ),
 ];
 
 /// 登记用的一份，列在 [`crate::whole_machines`] 的总表里。

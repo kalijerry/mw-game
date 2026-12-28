@@ -3,6 +3,7 @@
 //! 界面不认识站点规则。外壳给出脱敏视图数据或已本地化的行与按钮文字，点按钮只回报序号
 //! （[`UiAction::SitePress`]），页面不关，外壳执行后重新摆页。
 
+mod bag;
 mod bio;
 mod blueprint;
 mod blueprint_layout;
@@ -83,6 +84,8 @@ pub struct SiteScreen {
     pub(super) sub_scroll: usize,
     /// 控制台版面当前页签。
     pub(super) tab: usize,
+    /// 窗口下方的背包；有它时 `size` 只剩上半部分。
+    pub(super) bag: Option<Box<bag::SiteBag>>,
 }
 
 impl SiteScreen {
@@ -112,6 +115,7 @@ impl SiteScreen {
             bp_mode_seg: SegmentedState::new(0),
             sub_scroll: 0,
             tab: 0,
+            bag: None,
         }
     }
 
@@ -182,6 +186,7 @@ impl SiteScreen {
         let shrunk = text - (self.rows_bottom() - self.rect.y - 28.0);
         self.rect.h += extra + crate::theme::PAD - shrunk;
         self.rect.y = ((self.size.1 - self.rect.h) / 2.0).floor().max(0.0);
+        self.place_bag();
     }
 
     pub(super) fn relayout(&mut self) {
@@ -201,6 +206,7 @@ impl SiteScreen {
                     general::layout(self.size, self.rows.len(), self.buttons.len(), self.grid);
             }
         }
+        self.place_bag();
     }
 
     pub(super) fn rows_bottom(&self) -> f32 {

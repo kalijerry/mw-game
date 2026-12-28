@@ -18,6 +18,7 @@ const FITTED: Aids = Aids {
     cranes: 0b1111,
     chillers: 0b1111,
     surge: false,
+    rail: false,
 };
 
 fn sector(kind: SectorKind, grade: Grade) -> Sector {

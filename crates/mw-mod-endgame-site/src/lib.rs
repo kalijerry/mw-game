@@ -103,6 +103,7 @@ pub use mw_endgame::warp_gate::ring::{Berth, Ring as GateRing, CHECK_MS, HOIST_M
 pub use mw_endgame::warp_gate::sector::{
     side_of, Grade as SectorGrade, Sector, SectorKind, SECTOR_COUNT,
 };
+pub use mw_endgame::warp_gate::supply::next_needed;
 pub use mw_endgame::warp_gate::voyage::{contract, Voyage, VOYAGE_LEVELS, VOYAGE_MS};
 pub use mw_endgame::warp_gate::{
     Aids, Refusal, Side, WarpGateBlocked, WarpStep, WARP_FUEL_REQUIRED, WARP_POWER_TIER,
@@ -121,7 +122,9 @@ pub use vault_parts::VaultParts;
 pub use vault_signal::{VaultSignals, VAULT_SIGNAL_PORT};
 pub use view::EndgameView;
 pub use warp_gate::{FactoryVictory, WarpGateReading, WarpGateSite, WARP_GATE_CORE};
-pub use warp_gate_aids::{aid_offset, chiller_offset, GATE_CHILLER, GATE_CRANE, GATE_SURGE_BANK};
+pub use warp_gate_aids::{
+    aid_offset, chiller_offset, rail_offsets, GATE_CHILLER, GATE_CRANE, GATE_RAIL, GATE_SURGE_BANK,
+};
 pub use warp_gate_cargo::WarpGateIds;
 pub use warp_gate_client::WarpMilestones;
 
