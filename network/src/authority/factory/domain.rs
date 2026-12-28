@@ -129,6 +129,7 @@ impl FactoryHost {
             .or_else(|| Some(self.state.probe_card(&self.mirror, at)?.encode()))
             .or_else(|| Some(self.state.cooling_card(at)?.encode()))
             .or_else(|| Some(self.state.grid_card(at)?.encode()))
+            .or_else(|| Some(self.state.switch_card(at)?.encode()))
             .or_else(|| Some(self.works_page(at)?.encode()))
             .or_else(|| Some(self.endgame_page(at)?.encode()))
             .or_else(|| {

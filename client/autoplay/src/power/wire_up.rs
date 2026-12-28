@@ -2,7 +2,21 @@
 
 use super::*;
 
+/// 接电失败里只有这一种是换个地方能解决的。
+pub(crate) const NO_ROOM: &str = "旁边没地方接电";
+
 impl Bot {
+    /// 把一排格子和它们头顶挖空。
+    pub(crate) fn level(&mut self, row: &[BlockPos]) -> Result<(), Stuck> {
+        for p in row.iter().flat_map(|p| [p.offset([0, 1, 0]), *p]) {
+            if self.is_solid(p) {
+                self.reach(p)?;
+                self.break_cell(p)?;
+            }
+        }
+        Ok(())
+    }
+
     /// 在机器旁边按工位档位接上电缆（必要时加变压器）和发电机。
     pub(crate) fn wire_up(&mut self, station: &str, at: BlockPos, depth: u32) -> Result<(), Stuck> {
         let line = wire_line_for(station);
@@ -72,7 +86,7 @@ impl Bot {
         for item in &need {
             self.release(item, 1);
         }
-        Err(format!("{} 旁边没地方接电", self.name(at)))
+        Err(format!("{} {NO_ROOM}", self.name(at)))
     }
 
     /// 走到摆得下 `at` 的地方：离得合适，而且看得见要贴的地面。

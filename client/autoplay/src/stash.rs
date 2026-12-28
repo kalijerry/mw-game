@@ -91,7 +91,7 @@ impl Bot {
 
     /// 这一格眼下用不着：不是留用的，不是垫脚、烧火和随身的家当，也不是最好的那把工具。
     fn spare(&self, slot: usize, key: &str) -> bool {
-        const CARRY: [&str; 8] = [
+        const CARRY: [&str; 9] = [
             "cobble",
             "coal",
             "charcoal",
@@ -100,6 +100,7 @@ impl Bot {
             "plank",
             "stick",
             "workbench",
+            "sapling_oak",
         ];
         let kept = self.kept.get(key).is_some_and(|n| *n > 0);
         let sought = self.chasing.iter().any(|k| k == key);
