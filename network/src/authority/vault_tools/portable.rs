@@ -47,7 +47,7 @@ pub(super) fn plan_use(
         for (item, count) in portable_contents(items, held) {
             let key = ResKey::plain(items.get(item).key.clone());
             let mut left = u32::try_from(count).unwrap_or(u32::MAX);
-            let mut chunk = left.min(u32::from(items.get(item).max_stack));
+            let mut chunk = left.min(items.get(item).max_stack);
             let mut given = 0;
             // 整堆放不下就减半再试，直到一件也放不进。
             while chunk > 0 {
@@ -101,8 +101,10 @@ pub(super) fn plan_use(
     })
     .map_err(|r| anyhow!("{r:?}"))?;
     st.online.chat.tell(player, line)?;
-    let mut stages = BaseStages::default();
-    stages.player = stage;
+    let stages = BaseStages {
+        player: stage,
+        ..Default::default()
+    };
     let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     Ok(Some(Used::Commit(Box::new(Planned {
         outcome: Outcome {
@@ -127,7 +129,7 @@ fn main_bag(items: &ItemRegistry, player: &mw_items::player::PlayerInv) -> Vec<(
         if stack.data.is_some() || items.tool_durability(stack).is_some() {
             continue;
         }
-        let count = u32::from(stack.count);
+        let count = stack.count;
         match out.iter_mut().find(|o| o.0 == stack.item) {
             Some(o) => o.1 += count,
             None => out.push((stack.item, count)),

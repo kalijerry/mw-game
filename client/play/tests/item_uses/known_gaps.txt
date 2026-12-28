@@ -50,6 +50,5 @@ vault_stamp_orch
 vault_stamp_path
 vault_stamp_silicon
 vault_tool_entropy
-vault_tool_memory
 vault_tool_staff
 wrench

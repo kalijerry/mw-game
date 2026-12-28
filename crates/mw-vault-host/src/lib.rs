@@ -18,6 +18,7 @@ mod fluid_ports;
 mod gear;
 mod keep;
 mod machine_ports;
+mod memory;
 mod net;
 mod op;
 mod op_codec;
@@ -60,6 +61,7 @@ pub use fluid_bucket::{fluid_bucket_item, EMPTY_BUCKET, FLUID_BUCKETS, FLUID_BUC
 pub use fluid_ports::{Tanked, PORT_FLUID_ML};
 pub use gear::{BagMove, Carried, DraftNames, GearEnv, GearOp};
 pub use keep::MAX_KEEPS;
+pub use memory::{Setup, MEMORY_ENTRY, MEMORY_ITEM};
 pub use mw_mod_vault::{disk_for, Medium};
 pub use mw_rack::{Slot, Tier, Totals};
 pub use mw_rack_site::CabinetView;

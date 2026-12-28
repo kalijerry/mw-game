@@ -35,9 +35,9 @@ pub const ACTOR_KINDS: [&str; 9] = [
     MOB_BLINKER_KIND,
     HOUND_KIND,
     super::arrows::ARROW_KIND,
-    super::arrows::BALL_KIND,
     MOB_CRAWLER_KIND,
     MOB_GLIDER_KIND,
+    super::arrows::BALL_KIND,
 ];
 /// 驯服工作犬喂的物品键名（物品表里的 `base:fat`）。
 pub const HOUND_TAME_ITEM: &str = "fat";
