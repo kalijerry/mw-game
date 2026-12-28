@@ -23,12 +23,16 @@ const PHASES: [&[(&str, u32)]; 2] = [
 const CRATE: &str = "era_power_crate";
 const CRATES: u32 = 4;
 const PLAN: &str = "era_plan_electric";
+/// 工地收齐每一期后发的货款。
+const REWARDS: [(&str, u32); 2] = [("ingot_copper", 128), (PLAN, 1)];
 /// 绕多少电缆；和原来直接发的一批一样多。
 const CABLES: u32 = 64;
 /// 开工前背包至少空这么多格。
 const SLOTS: usize = 14;
-/// 工地台要离合同台这么远以上，多走几格留余量。
-const SITE_AWAY: i32 = 56;
+/// 合同要求工地台离合同台至少这么远（水平）。
+const SITE_MIN: i64 = 48;
+/// 摆工地台前往外走这么远：台位会在身边十几格内找平地、摆不成还要挪窝，得留够余量。
+const SITE_AWAY: i32 = 76;
 /// 一期从交齐到发箱最多等这么多游戏秒。
 const PATIENCE: f64 = 18_000.0;
 
@@ -61,6 +65,10 @@ impl Bot {
         let away = desk.home.offset([SITE_AWAY, 0, 0]);
         self.go(crate::path::mid(away), &move |_, p| p.x >= away.x)?;
         let site = self.steam_rig("contract_site")?;
+        let (dx, dz) = (site.home.x - desk.home.x, site.home.z - desk.home.z);
+        if dx * dx + dz * dz < SITE_MIN * SITE_MIN {
+            return Err(format!("工地台离合同台只有 ({dx}, {dz})，不够远，不会收货"));
+        }
         self.order_at(&desk, "contract_take:era_steam")?;
         for (at, lot) in PHASES.iter().enumerate() {
             for &(item, n) in *lot {
@@ -69,9 +77,9 @@ impl Bot {
             self.note_station(format!("动力站第 {} 期交齐", at + 1));
             self.await_output(&desk, CRATE, CRATES)?;
             self.note_station(format!("动力站第 {} 期发箱", at + 1));
-            self.hand_over(&site)?;
+            self.hand_over(&site, REWARDS[at])?;
+            self.note_station(format!("动力站第 {} 期工地收下", at + 1));
         }
-        self.await_output(&site, PLAN, 1)?;
         self.wind_first_cables()?;
         let got = self.have("cable").saturating_sub(before);
         self.book.mark_stocked(&self.items, "cable");
@@ -95,25 +103,23 @@ impl Bot {
         Err(why)
     }
 
-    /// 把成套箱放进工地台，直到它收走：传动冷着时放进去会原样躺着。
-    fn hand_over(&mut self, site: &Rig) -> Result<(), Stuck> {
-        for round in 0..20 {
-            self.tend(site, 16)?;
+    /// 把成套箱放进工地台，等这一期的货款出来：出了货款才算它收下了。
+    fn hand_over(&mut self, site: &Rig, reward: (&str, u32)) -> Result<(), Stuck> {
+        // 去工地的路上可能摔死，箱子进了遗物箱：取回来再交。夜里取不了，等天亮。
+        for _ in 0..20 {
             self.face(site.home)?;
-            if self.have(CRATE) > 0 {
-                self.insert(site.home, CRATE, self.have(CRATE))?;
+            if self.have(CRATE) >= CRATES {
+                break;
             }
-            self.wait(60.0);
-            let held = self.have(CRATE);
-            let _ = self.withdraw(site.home, CRATE, CRATES);
-            self.wait(1.0);
-            let still = self.have(CRATE).saturating_sub(held);
-            self.note_station(format!("工地台第 {} 分钟还剩 {still} 箱没收", round + 1));
-            if still == 0 {
-                return Ok(());
+            self.fetch_grave();
+            if self.have(CRATE) < CRATES {
+                self.wait(60.0);
             }
         }
-        Err("工地台一直不收成套箱".to_owned())
+        self.tend(site, 16)?;
+        self.face(site.home)?;
+        self.insert(site.home, CRATE, CRATES)?;
+        self.await_output(site, reward.0, reward.1)
     }
 
     /// 按台子页面上的按钮。
