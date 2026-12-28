@@ -3,7 +3,9 @@
 use super::{control_room, raw};
 use mw_play::{SitePage, SiteValue};
 
+mod endgame;
 mod small;
+use endgame::{CATALYST, COMPUTE, TETHER, TOWER, TRAP};
 use small::{DYE, ENRICH, GARDEN, GENERATOR, KITCHEN, SEWING};
 
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
@@ -244,6 +246,11 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "dock" => Some(&DOCK),
         "rail" => Some(&RAIL),
         "haul" => Some(&HAUL),
+        "vault_tower" => Some(&TOWER),
+        "catalyst_forge" => Some(&CATALYST),
+        "tether" => Some(&TETHER),
+        "compute" => Some(&COMPUTE),
+        "antimatter" => Some(&TRAP),
         _ => None,
     }
 }

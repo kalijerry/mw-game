@@ -17,9 +17,7 @@ fn act(key: &str) -> SiteAction {
 
 #[test]
 fn site_kinds_route_to_their_specialized_layouts() {
-    for k in ["vault_tower", "resolver", "catalyst_forge"] {
-        assert_eq!(classify(k), SiteLayout::General, "{k}");
-    }
+    assert_eq!(classify("resolver"), SiteLayout::General);
     assert_eq!(classify("station"), SiteLayout::PowerStation);
     for k in ["plant", "piece", "part"] {
         assert_eq!(classify(k), SiteLayout::Blueprint, "{k}");
@@ -72,6 +70,9 @@ fn site_kinds_route_to_their_specialized_layouts() {
     }
     // 单台小型发生器不是整厂电力，走控制台版面。
     for k in ["generator", "sewing", "enrich", "dye", "garden", "kitchen"] {
+        assert_eq!(classify(k), SiteLayout::Console, "{k}");
+    }
+    for k in ["vault_tower", "catalyst_forge", "tether", "compute", "antimatter"] {
         assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
 }

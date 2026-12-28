@@ -203,7 +203,10 @@ pub(super) fn build(
                 .any(|c| c.options.iter().any(|o| o.action == Some(i)))
     };
     // 这几行放在主页状态下面，不进读数页。
-    let noted = |key: &str| key.starts_with("warp_next_") || key == "warp_from";
+    let noted = |key: &str| {
+        key.starts_with("warp_next_")
+            || matches!(key, "warp_from" | "endgame_gap" | "endgame_excess")
+    };
     let notes = page
         .rows
         .iter()
