@@ -1,5 +1,6 @@
 //! 从 `machine_window` 拆出：`machine_window`。
 
+use super::PowerFeed;
 use super::*;
 
 impl FactoryState {
@@ -146,6 +147,17 @@ impl FactoryState {
                 fluid_outputs: fluids(&r.fluids.outputs),
             })
             .collect();
+        let needs = ind
+            .shop
+            .recipes_at(pos)
+            .iter()
+            .any(|r| r.modes.iter().any(|m| m.power > 0));
+        let feed = match ind.shop.factory.power_feed(pos) {
+            _ if !needs => PowerFeed::Unneeded,
+            mw_machine::Feed::Cable => PowerFeed::Cable,
+            mw_machine::Feed::Drive => PowerFeed::Drive,
+            mw_machine::Feed::Nothing => PowerFeed::Loose,
+        };
         let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
         let faces = ind.read_machine(pos, |m| m.faces()).unwrap_or(0);
         // 发电设备没有机器诊断，按出力和停转原因给状态；其余读数件闲置且不给原因。
@@ -191,6 +203,7 @@ impl FactoryState {
             generator,
             recipes,
             choice,
+            feed,
             valve: crate::valve::range(&self.powerplants, &ind.shop.factory, pos),
             meter,
             outages,

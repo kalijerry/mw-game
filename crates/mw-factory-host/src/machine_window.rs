@@ -66,12 +66,28 @@ pub struct MachineWindow {
     pub outages: Option<Vec<OutageRow>>,
     /// 抽水蓄能站的读数；不是蓄能站为 `None`。
     pub pumped: Option<PumpedReadout>,
+    /// 动力从哪来，窗口左边那一栏按它起名。
+    pub feed: PowerFeed,
     /// 六个面进出的打包值（见 `mw_machine::Machine::faces`）；不是机器或全通为 0。
     pub faces: u16,
     /// 机器自带的小储罐，输入在前。
     pub tanks: Vec<crate::SideTank>,
     /// 这台机器有专用页面时，页面的编码（`mw_packs::SitePage`），客户端改开那一页；没有为空。
     pub page: Vec<u8>,
+}
+
+/// 机器窗口里的动力来源。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PowerFeed {
+    /// 配方不耗动力（徒手、漏斗喂料的工位），窗口不画动力条。
+    #[default]
+    Unneeded = 0,
+    /// 贴着电缆。
+    Cable = 1,
+    /// 水轮、风机或轴系带动。
+    Drive = 2,
+    /// 要动力但什么都没接。
+    Loose = 3,
 }
 
 /// 窗口里列出的一条停摆记录。

@@ -1,9 +1,25 @@
 //! 暂停原因的文字：按原因编码翻译，电压不符时带上档位。
 
+use mw_factory_host::PowerFeed;
+
 /// 停摆原因的文字，`reason` 是 [`mw_factory_host::MachineWindow::reason`] 的编码。
-pub(super) fn text(reason: u8, spec: &str) -> String {
+pub(super) fn text(reason: u8, spec: &str, feed: PowerFeed) -> String {
     let volts = matches!(reason, 1 | 2).then(|| voltage_text(reason, spec));
-    volts.flatten().unwrap_or_else(|| plain_text(reason))
+    let named = feed_key(reason, feed).map(crate::i18n::tr);
+    volts
+        .flatten()
+        .or(named)
+        .unwrap_or_else(|| plain_text(reason))
+}
+
+/// 靠传动或什么都没接的机器，缺动力时不说“供电”。
+fn feed_key(reason: u8, feed: PowerFeed) -> Option<&'static str> {
+    match (feed, reason) {
+        (PowerFeed::Drive, 3) => Some("play.factory.wait.no_drive"),
+        (PowerFeed::Drive, 4) => Some("play.factory.wait.drive_short"),
+        (PowerFeed::Loose, 3) => Some("play.factory.wait.no_motive"),
+        _ => None,
+    }
 }
 
 fn plain_text(reason: u8) -> String {

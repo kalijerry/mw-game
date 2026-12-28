@@ -92,6 +92,17 @@ impl Drives {
         changed
     }
 
+    /// Whether any drive part sits at `pos`.
+    pub(super) fn is_part_at(&self, pos: BlockPos) -> bool {
+        self.at.contains_key(&pos)
+    }
+
+    /// Every wheel, hub and engine.
+    pub(super) fn sources(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        let turns = |p: &Part| matches!(p, Part::Source | Part::Engine);
+        self.at.iter().filter(move |e| turns(e.1)).map(|e| *e.0)
+    }
+
     /// Whether the terminal at `pos` is an engine, which cables pass by.
     pub(super) fn is_engine(&self, pos: BlockPos) -> bool {
         self.at.get(&pos) == Some(&Part::Engine)

@@ -24,7 +24,7 @@ fn split(machine: &dyn MachineModel) -> [Option<Rect>; 2] {
     let slot = |s: &crate::machine_spec::SlotSpec| Rect::new(s.x, s.y, SLOT_SIZE, SLOT_SIZE);
     let mut work = spec.slots.iter().map(slot).fold(None, union);
     let mut side = None;
-    for g in &spec.gauges {
+    for g in spec.gauges.iter().filter(|g| g.rect.w > 0.0) {
         if g.kind == GaugeKind::Progress {
             // 进度条下面还有一行百分比。
             let r = Rect::new(g.rect.x, g.rect.y, g.rect.w, g.rect.h + 16.0);

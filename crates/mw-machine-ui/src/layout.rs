@@ -36,6 +36,10 @@ const ONE_ROW_TOP: f32 = 17.0;
 const WIDE: usize = 9;
 /// 进度条左右两端。
 const BAR: (f32, f32) = (136.0, 216.0);
+/// 供电条的左缘与宽。
+const POWER: (f32, f32) = (4.0, 12.0);
+/// 供电条让出这一条后，进料格子最左只能到这里。
+const INPUT_LEFT: f32 = POWER.0 + POWER.1 + 6.0;
 
 /// 一侧几列几行物品格。
 fn grid(n: usize) -> (usize, usize) {
@@ -82,15 +86,18 @@ pub fn sized_layout(title: &str, inputs: usize, outputs: usize, tanks: &[TankCel
         side_height(outputs, true, of(true)),
     ];
     let height = (need[0].max(need[1]) + 12.0).max(MIN_HEIGHT);
+    // 进料三列时格子会顶到供电条上：缩短进度条，把进料整体右移。
+    let widest = grid(inputs).0 as f32 * PITCH - 3.0;
+    let bar = BAR.0.max(INPUT_LEFT + widest + 16.0);
     let mut slots = Vec::new();
     let mut gauges = vec![
         GaugeSpec {
-            rect: Rect::new(BAR.0, 30.0, BAR.1 - BAR.0, 10.0),
+            rect: Rect::new(bar, 30.0, BAR.1 - bar, 10.0),
             kind: GaugeKind::Progress,
             label: mw_ui::i18n::tr("ui.machine.gauge_progress"),
         },
         GaugeSpec {
-            rect: Rect::new(10.0, 6.0, 12.0, height - 12.0),
+            rect: Rect::new(POWER.0, 6.0, POWER.1, height - 12.0),
             kind: GaugeKind::Energy,
             label: mw_ui::i18n::tr("ui.machine.gauge_power"),
         },
@@ -103,7 +110,7 @@ pub fn sized_layout(title: &str, inputs: usize, outputs: usize, tanks: &[TankCel
         let left = if output {
             BAR.1 + 16.0
         } else {
-            BAR.0 - 16.0 - width
+            bar - 16.0 - width
         };
         // 只有一排格子时和进度条对齐，否则上下居中。
         let top = if rows == 1 && of(output) == 0 {
@@ -135,7 +142,7 @@ pub fn sized_layout(title: &str, inputs: usize, outputs: usize, tanks: &[TankCel
         let start = if output {
             BAR.1 + 16.0
         } else {
-            BAR.0 - 16.0 - across * pitch
+            bar - 16.0 - across * pitch
         };
         for (i, tank) in side.into_iter().enumerate() {
             let x = start + (i % per) as f32 * pitch + (pitch - TANK.0) / 2.0;
@@ -152,6 +159,18 @@ pub fn sized_layout(title: &str, inputs: usize, outputs: usize, tanks: &[TankCel
         height,
         slots,
         gauges,
+    }
+}
+
+/// 不用电的机器不画供电条。量表的次序不变，只把它收成零尺寸。
+pub fn hide_power(spec: &mut MachineSpec) {
+    for g in spec
+        .gauges
+        .iter_mut()
+        .filter(|g| g.kind == GaugeKind::Energy)
+    {
+        g.rect = Rect::new(0.0, 0.0, 0.0, 0.0);
+        g.label = String::new();
     }
 }
 
