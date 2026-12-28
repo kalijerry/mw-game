@@ -17,7 +17,12 @@ fn pane(i: Thick, shown: vec4<f32>, n: vec3<f32>) -> Slab {
 fn marks_at(p: vec2<i32>) -> vec2<f32> {
     // 出了画面读到的是零，当作没有。
     if any(p < vec2(0)) || any(p >= vec2<i32>(textureDimensions(marks))) { return vec2(60000.); }
-    var m = textureLoad(marks, p, 0).xy;
+    return mended(p, textureLoad(marks, p, 0).xy);
+}
+
+// `m` 是这个像素上已经读出来的。
+fn mended(p: vec2<i32>, seen: vec2<f32>) -> vec2<f32> {
+    var m = seen;
     if m.x < 50000. { return m; }
     let last = vec2<i32>(textureDimensions(marks)) - 1;
     for (var k = 0; k < 4; k++) {
@@ -39,9 +44,11 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     let wide = uv_step(dpdx(i.uv), dpdy(i.uv));
     let far_x = dpdx(ahead);
     let far_y = dpdy(ahead);
-    let mark = marks_at(vec2<i32>(i.clip.xy));
+    // 先只读这一个像素，分到另一遍去画的不用再看四周。
+    let own_mark = textureLoad(marks, vec2<i32>(i.clip.xy), 0).xy;
     let slack = 0.01 + 0.002 * ahead;
-    if (mark.g < 50000. && ahead < mark.g - slack) != before_water { discard; }
+    if (own_mark.g < 50000. && ahead < own_mark.g - slack) != before_water { discard; }
+    let mark = mended(vec2<i32>(i.clip.xy), own_mark);
     if (ahead < mark.r) != nearest { discard; }
     if medium > 0u && !front { discard; }
     // 边框已经当实心的画过了。

@@ -137,7 +137,7 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, x: v
     var echo = Echo(vec3(0.), 0., 0., vec3(0.));
     if shine > 0.03 && far < 160. {
         // 几乎贴着面看时，一个像素里挤着好几格的倒影，找到的只是碎片。
-        echo = echo_in(i.near + i.normal * 0.02, r, 1., ICE_STEPS, 0.);
+        echo = clear_echo(i.near + i.normal * 0.02, r, ICE_STEPS);
         mirrored_light = mix(mirrored_light, echo.color, echo.seen * smoothstep(0.03, 0.09, c));
     }
     mirrored_light = with_self(mirrored_light, i.near + i.normal * 0.02, r, echo);

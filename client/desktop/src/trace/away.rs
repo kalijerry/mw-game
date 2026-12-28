@@ -12,6 +12,8 @@ static IDLE: AtomicU64 = AtomicU64::new(0);
 struct Last {
     at: Instant,
     away: bool,
+    /// 上一帧整帧做完的时刻。
+    ended: Option<Instant>,
 }
 
 static LAST: Mutex<Option<Last>> = Mutex::new(None);
@@ -28,10 +30,22 @@ pub fn begin(now: Instant) {
     let before = last.replace(Last {
         at: now,
         away: false,
+        ended: None,
     });
-    if let Some(from) = before.filter(|l| l.away).map(|l| l.at) {
-        trace::past("away", from, now);
-        waited(now.saturating_duration_since(from));
+    let Some(before) = before else { return };
+    if before.away {
+        trace::past("away", before.at, now);
+        waited(now.saturating_duration_since(before.at));
+    } else if let Some(ended) = before.ended {
+        trace::past("outside", ended, now);
+    }
+}
+
+/// 一帧整个做完时调用。从这里到下一帧开头记成 `outside`：系统消息、拖动窗口、代理命令和存盘都在这一段，
+/// 不记的话，停在这里的长帧看不出原因。
+pub fn ended(now: Instant) {
+    if let Some(last) = LAST.lock().ok().as_mut().and_then(|l| l.as_mut()) {
+        last.ended = Some(now);
     }
 }
 
@@ -42,6 +56,7 @@ pub fn entered() {
         *last = Some(Last {
             at: Instant::now(),
             away: false,
+            ended: None,
         });
     }
     take();

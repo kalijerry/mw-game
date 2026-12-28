@@ -6,6 +6,10 @@ const CRACK_FAR = 40.;    // 这么远以外不再往里看，只留平均的发
 const LINE_FAR = 110.;    // 冰面上的裂口看得到多远
 const BUBBLE_CELL = 0.34;
 
+// 周围九格大致由近到远排，朝 `p` 偏的那边为正：自己、(1,0)、(0,1)、(1,1)、(-1,0)、(0,-1)、(-1,1)、(1,-1)、(-1,-1)。
+// 每两位存一个数加一，低位在前。
+const NEAR_FIRST = vec2(33945u, 8613u);
+
 struct Block {
     id: vec2<i32>,
     next: vec2<i32>,
@@ -21,43 +25,69 @@ fn block_at(p: vec2<f32>) -> Block {
     var two = 9.;
     var centre = vec2(0.);
     var other = vec2(0.);
-    for (var y = -1; y <= 1; y++) {
-        for (var x = -1; x <= 1; x++) {
-            let c = cell + vec2(x, y);
-            let seed = vec2(cell_hash(c), cell_hash(c + vec2(371, 113)));
-            let at = vec2(f32(x), f32(y)) + 0.1 + 0.8 * seed;
-            let d = distance(at, f);
-            if d < one {
-                two = one;
-                b.next = b.id;
-                other = centre;
-                one = d;
-                centre = at;
-                b.id = c;
-            } else if d < two {
-                two = d;
-                b.next = c;
-                other = at;
-            }
+    // 先看自己这格和 `p` 偏向的那几格，最近的两个多半就在里面。
+    let side = select(vec2(-1), vec2(1), f >= vec2(0.5));
+    for (var k = 0; k < 9; k++) {
+        let o = (vec2<i32>((NEAR_FIRST >> vec2(u32(k) * 2u)) & vec2(3u)) - 1) * side;
+        let corner = vec2<f32>(o);
+        // 中心点只落在格子里 0.1 到 0.9 之间。整格都比第二近的还远就不用算。
+        let short = max(max(corner + 0.1 - f, f - corner - 0.9), vec2(0.));
+        if dot(short, short) >= two * two { continue; }
+        let c = cell + o;
+        let seed = vec2(cell_hash(c), cell_hash(c + vec2(371, 113)));
+        let at = corner + 0.1 + 0.8 * seed;
+        let d = distance(at, f);
+        if d < one {
+            two = one;
+            b.next = b.id;
+            other = centre;
+            one = d;
+            centre = at;
+            b.id = c;
+        } else if d < two {
+            two = d;
+            b.next = c;
+            other = at;
         }
     }
     b.gap = (two * two - one * one) / (2. * max(distance(centre, other), 1e-3));
     return b;
 }
 
-// 连续的随机起伏，0 到 1。
-fn smooth_noise(p: vec2<f32>) -> f32 {
-    let c = vec2<i32>(floor(p));
+// 一格四个角上的随机数。
+struct Corners { cell: vec2<i32>, low: vec2<f32>, high: vec2<f32> }
+
+fn corners_of(c: vec2<i32>) -> Corners {
+    return Corners(c, vec2(cell_hash(c), cell_hash(c + vec2(1, 0))), vec2(cell_hash(c + vec2(0, 1)), cell_hash(c + vec2(1, 1))));
+}
+
+fn between(p: vec2<f32>, k: Corners) -> f32 {
     let f = fract(p);
     let s = f * f * (3. - 2. * f);
-    return mix(mix(cell_hash(c), cell_hash(c + vec2(1, 0)), s.x),
-        mix(cell_hash(c + vec2(0, 1)), cell_hash(c + vec2(1, 1)), s.x), s.y);
+    return mix(mix(k.low.x, k.low.y, s.x), mix(k.high.x, k.high.y, s.x), s.y);
+}
+
+// 连续的随机起伏，0 到 1。
+fn smooth_noise(p: vec2<f32>) -> f32 { return between(p, corners_of(vec2<i32>(floor(p)))); }
+
+// 裂纹面的毛边用到的两处起伏。沿视线挨着的几步多半在同一格里，角上的数留着接着用。
+struct Ragged { x: Corners, z: Corners }
+
+fn ragged_places(p: vec3<f32>) -> vec4<f32> { return vec4(p.xz * 2.3, p.zx * 2.3 + 17.); }
+
+fn ragged_from(p: vec3<f32>) -> Ragged {
+    let c = vec4<i32>(floor(ragged_places(p)));
+    return Ragged(corners_of(c.xy), corners_of(c.zw));
 }
 
 // 裂纹面微微弯着往下走。
-fn crack_plan(p: vec3<f32>, size: f32) -> vec2<f32> {
+fn crack_plan(p: vec3<f32>, size: f32, kept: ptr<function, Ragged>) -> vec2<f32> {
     let bend = vec2(sin(p.y * 1.3 + p.z * 0.7), cos(p.y * 1.1 + p.x * 0.8)) * 0.05;
-    let ragged = vec2(smooth_noise(p.xz * 2.3), smooth_noise(p.zx * 2.3 + 17.)) * 0.07;
+    let at = ragged_places(p);
+    let c = vec4<i32>(floor(at));
+    if any(c.xy != (*kept).x.cell) { (*kept).x = corners_of(c.xy); }
+    if any(c.zw != (*kept).z.cell) { (*kept).z = corners_of(c.zw); }
+    let ragged = vec2(between(at.xy, (*kept).x), between(at.zw, (*kept).z)) * 0.07;
     return (p.xz + bend + ragged) / size;
 }
 
@@ -112,12 +142,13 @@ fn inner_of(start: vec3<f32>, dir: vec3<f32>, path: f32, fade: f32, width: f32, 
     let lines = 1. - smoothstep(LINE_FAR * 0.4, LINE_FAR, away);
     let reach = min(path, CRACK_DEEP);
     if lines > 0. && reach > 0. {
+        var kept = ragged_from(start);
         for (var layer = 0; layer < 2; layer++) {
             let size = select(0.85, 2.7, layer == 0);
             let full = select(0.05, 0.17, layer == 0);
             let strength = full * seen;
             if seen <= 0. && layer == 1 { break; }
-            var last = block_at(crack_plan(start, size));
+            var last = block_at(crack_plan(start, size, &kept));
             // 冰面上露出来的裂口是一条亮线。
             // 大约一格像素宽，不做渐变，和方块贴图一样是一格格画出来的。
             let line = step(last.gap * size, width * 0.55) * min(1., pow(0.05 / max(width, 1e-4), 0.6));
@@ -131,7 +162,7 @@ fn inner_of(start: vec3<f32>, dir: vec3<f32>, path: f32, fade: f32, width: f32, 
                 if before >= reach { break; }
                 // 离边还远就大步走，走到边上再细走：既不漏掉小块，也不用抖动去遮。
                 let t = min(before + max(last.gap * size * 0.9 / across, reach / f32(steps) * 0.3), reach);
-                let now = block_at(crack_plan(start + dir * t, size));
+                let now = block_at(crack_plan(start + dir * t, size, &kept));
                 if any(now.id != last.id) {
                     // 两头离边各多远，按比例找到穿过去的地方。
                     let at = mix(before, t, last.gap / max(last.gap + now.gap, 1e-4));
