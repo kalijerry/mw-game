@@ -105,6 +105,6 @@ esac
                 if current == SHA and status:
                     self.assertIn("原发布说明", result)
                     self.assertIn("失败", result)
-                    self.assertIn(self.archive.name, result)
+                    self.assertIn(NAME, result)
                 else:
                     self.assertEqual(result, "")
