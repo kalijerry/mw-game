@@ -84,3 +84,20 @@ fn saving_midway_changes_nothing() {
     b.advance(9000, &open());
     assert_eq!(a.save(), b.save());
 }
+
+#[test]
+fn short_batches_are_counted_and_saved() {
+    let mut line = line(1);
+    line.offer(Res::Item(10), 1);
+    let mut conditions = open();
+    let id = GroupId {
+        model: "stepper".to_owned(),
+        recipe: 1,
+    };
+    conditions.open.insert(id, vec![(Res::Item(11), 0)]);
+    line.advance(1100, &conditions);
+    assert_eq!(line.losses().collect::<Vec<_>>(), [("stepper", 1)]);
+    let mut back = self::line(1);
+    back.restore(&line.save()).unwrap();
+    assert_eq!(back.losses().collect::<Vec<_>>(), [("stepper", 1)]);
+}
