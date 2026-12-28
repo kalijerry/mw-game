@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"copper_hammer","resolution":{"width":16,"height":16},"elements":[{"uuid":"15fe470d-3c68-5e2f-bd80-00c40ba282c0","name":"copper_hammer","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["15fe470d-3c68-5e2f-bd80-00c40ba282c0"],"groups":[],"textures":[{"uuid":"0a9de4c8-64ae-5d1a-be6f-b6e852f4eb5f","id":"0","name":"copper_hammer.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdUlEQVR4nGNgoBAwEqPo046K/zA2n0cHih4mUjS/unqN4U6v339keYIGIGuGAWRDiPICuq3r9j5hYGBgYCjbdo6RKBeoFG+CWwTTDANEGbCzK+y/SvEmRnTNRIGdXWEozu/yMvrf5WX0H5d6vJopsnlU82AGAEE1OL46bnNzAAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "copper_hammer",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "15fe470d-3c68-5e2f-bd80-00c40ba282c0",
+			"name": "copper_hammer",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"15fe470d-3c68-5e2f-bd80-00c40ba282c0"
+	],
+	"textures": [
+		{
+			"uuid": "0a9de4c8-64ae-5d1a-be6f-b6e852f4eb5f",
+			"name": "copper_hammer.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAr0lEQVR42mNgoCX4/3H3/x9H6v5TpPnt5MD/Z9Os/pOteZWXARiDxCf5GhBnELLmaC0tsAtgYm0WhoQNAWmAaQbRyF4hygAQAGmGGQbSBOKT5AoQ+HKs8/+OypD/6WbaYE0kuWRPofV/UKCBNMPEQN4BaSZowJPF4f9BBiBrRjYEr+YPB2vBmp0UNUlPQCD/9gQ4/LdVUiFdM0hjspkJeZpBfgbZTpZmWBIly8/UAAB2RaT7jeL2ywAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

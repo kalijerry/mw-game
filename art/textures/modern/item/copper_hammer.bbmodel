@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"copper_hammer","resolution":{"width":32,"height":32},"elements":[{"uuid":"15fe470d-3c68-5e2f-bd80-00c40ba282c0","name":"copper_hammer","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["15fe470d-3c68-5e2f-bd80-00c40ba282c0"],"groups":[],"textures":[{"uuid":"0a9de4c8-64ae-5d1a-be6f-b6e852f4eb5f","id":"0","name":"copper_hammer.png","width":32,"height":32,"uv_width":32,"uv_height":32,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACDklEQVR4nO2UsW7TUBSGvyS2EyZUlQUJqQMDL8BTMMAAzDwAG1FVIXdnqpj6AJUQiuQIIR6hEgvqUFyCVFQ1SitRkubGSZyS2E58GYKtFKdNmtxmof9iObk+/3d+n2P435VSWczf2ZSj98bDlxPrKwHwv7yVAF23BUDO0IbFby1NhEirAACQ3llsHMn5+hlRzMsLHgEUJODvbErZdQDo+X1yhka19I2snoaMAQMfbXkF+j7LzzYSflqi4hyKEsjqabwgJJsBMgZ9UaHWCsY+o2YG/qbQ/PE98Z8XhMM0AO323UQKyrZAFPOy3zoZC3AkAnJ6itJenaV7Kzx+sxX7Kl1DUczLfkfAwI87PxY+pb36uXOjEMq2INJxrQMQmwPo2RwAQThciIP9cnxe6RBG71cU87J8WEl0rqeTgStLwLZMaVumjEAq1Yt7C0LFALZlSq/jUD6sxL893Sik7tx/EMcfXcVZyNrH7TiKuQFsy5TdZpWftTZP1t6dy3jg9ai3f6NncwRej5YXov0TzFxbYFumbJ6e4Lh+wnxUn16/kAf7ZV592E6cmRkg6vxXo3ep+STN9ApUmc8EoNL8ygCqzeEKMxCZi3bAo/yWsk/4VIV2C6vScx2lnU8NsFtYle2GoNro8Xz9vVJzmDADtmVKz3VwXP9azC8FuI6BmxpgUeZjARZpPhYAWJj5jW4E8AdAfSP9ddUT3gAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "copper_hammer",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "15fe470d-3c68-5e2f-bd80-00c40ba282c0",
+			"name": "copper_hammer",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"15fe470d-3c68-5e2f-bd80-00c40ba282c0"
+	],
+	"textures": [
+		{
+			"uuid": "0a9de4c8-64ae-5d1a-be6f-b6e852f4eb5f",
+			"name": "copper_hammer.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABN0lEQVR42u2XvUoDQRSF80AiqQYiaaJrJ9gIsQjsI9gELGxsgrW1zVbWeQJJGQgxb+Az2FgYAhO/DWeZBBXBmbvNXDiEXQLfub8knU6OHP8I/zHztZYT3w78C7yuru1NABP8bXy6M2FpQGBJZvSe77zen/nn0UkaUy/D3p4BnpEqgzBwdeTSGHg67zdQSW1QJZK35MY5LwmKMaRnk3lQOwBTdgRc75MbUDtkImyPBjRZOzarx6b0AoZzEW4ItyI6fP5Q+qq8aLIHGprRjUgylPT68rhbG+CTYfxuTQ/vQ5R4n5b1kbkrXA3/y52gMlHgn4vdkQH+06GhGuEsRIUr82RX7reeA0etwc0zZ81ahbNiCLA5nPW6LQbNnptnDhyZwlkzZSyZTzuiCmTfyk9tph3lPx05rGILUQ+pD/s7rqEAAAAASUVORK5CYII=",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

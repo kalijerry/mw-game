@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"iron_axe","resolution":{"width":16,"height":16},"elements":[{"uuid":"a39872f7-ce27-5afa-b979-c15d0b477c32","name":"iron_axe","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["a39872f7-ce27-5afa-b979-c15d0b477c32"],"groups":[],"textures":[{"uuid":"beaa1402-7973-51ab-bc9d-7e5175e63bca","id":"0","name":"iron_axe.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA2UlEQVR4nGNgoBAw4pO0cAr5j8w/sW8NXvUYmt9++fX/7Zdf/y/dffl/xfYz/9ENxOkCC6eQ/1s3LWN4+vI9AwMDA8O1W48Zrl+/xcDAwMCwc8s6FJcw4dN87dZjuOYTc4oZGBgYGBSU1RiUNMz+4zQAHcA0F4ZZMrzf2sTw4O4tFHkWbJpgtlcVZjGoMj1mKAyzZLhz7znD3msvGL7z8zHcu3EK7gWcYfDq2SMUzdN3X2e4+vwD8bHgriX5f0dD0P8pcZb/tSUFMEJ/VDM1NcOAtqQA+ZopAQA33ZGbyV9kLgAAAABJRU5ErkJggg=="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "iron_axe",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "a39872f7-ce27-5afa-b979-c15d0b477c32",
+			"name": "iron_axe",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"a39872f7-ce27-5afa-b979-c15d0b477c32"
+	],
+	"textures": [
+		{
+			"uuid": "beaa1402-7973-51ab-bc9d-7e5175e63bca",
+			"name": "iron_axe.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqElEQVR42mNgoCX4+u3pfxi+9Oz9/455W/+TpBGkCYTXHLkG1uwaWvifKM3oGpMrpoA1P1kc/p8ozTCNyJqRxXEagG4rDIP4IHGQQTA+XgNgtsL83BPg8H9HZQiYDZPDaQB6YO0ptP4/ydfgf7qZNuEAhNkO44MCDWQAUZphziNbMzL4cLCWfM2gwAIFmq2SCumaQRqTzUzI0wzyM9k2gwDIv2RrpgQAAJLJ1uRojuxlAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}
