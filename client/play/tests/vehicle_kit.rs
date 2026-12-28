@@ -14,15 +14,16 @@ fn every_plan_has_an_item() {
 #[test]
 fn parts_wait_for_their_era() {
     let (items, recipes) = default_items().unwrap();
-    let uses = |part: &str| -> Vec<&str> {
+    let uses = |part: &str| -> Vec<Vec<&str>> {
         let id = items.id(part).unwrap();
-        let mut made = recipes.all().iter().filter(|r| r.output.item == id);
-        let r = made.next().expect("有配方");
-        assert!(made.next().is_none(), "{part} 不止一条配方");
-        r.ingredients()
-            .iter()
-            .map(|i| items.get(i.item).key.as_str())
-            .collect()
+        let made = recipes.all().iter().filter(|r| r.output.item == id);
+        made.map(|r| {
+            r.ingredients()
+                .iter()
+                .map(|i| items.get(i.item).key.as_str())
+                .collect()
+        })
+        .collect()
     };
     for (part, metal) in [
         ("vehicle_engine", "plate_steel"),
@@ -31,7 +32,10 @@ fn parts_wait_for_their_era() {
         ("vehicle_rotor", "plate_aluminum"),
         ("vehicle_gyro", "gear_aluminum"),
     ] {
-        assert!(uses(part).contains(&metal), "{part}");
+        let ways = uses(part);
+        assert!(!ways.is_empty(), "{part} 没有配方");
+        // 可以有几条做法，但每一条都要用到这一档的金属。
+        assert!(ways.iter().all(|way| way.contains(&metal)), "{part}");
     }
     for id in ["car", "truck", "digger", "boat", "airship"] {
         let parts = mw_vehicle_plan::plan(id).unwrap().parts();

@@ -47,17 +47,17 @@ const MACHINES: [Entry; 24] = [
     ),
     (
         "retrofit_reduction_fast",
-        "提速电解槽",
+        "提速还原电解槽",
         &station("retrofit_kit_fast"),
     ),
     (
         "retrofit_reduction_saver",
-        "节电电解槽",
+        "节电还原电解槽",
         &station("retrofit_kit_saver"),
     ),
     (
         "retrofit_reduction_lean",
-        "省料电解槽",
+        "省料还原电解槽",
         &station("retrofit_kit_lean"),
     ),
     (

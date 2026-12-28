@@ -11,3 +11,5 @@ play.grid.blocked = Inspection aisle beside the bay is blocked
 play.grid.broken = Line breaks at the tower at {x}, {y}, {z}: span too long, misaligned or needs a corner tower
 play.grid.no_far_bay = No bay beyond the end tower at {x}, {y}, {z}
 play.grid.far_bay = The far bay at {x}, {y}, {z} is not laid out right
+play.fluid.transformer_oil = Transformer Oil
+play.fluid.transformer_oil_used = Used Transformer Oil
