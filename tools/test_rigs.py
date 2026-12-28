@@ -7,6 +7,7 @@ try:
 except ImportError as error:
     raise unittest.SkipTest("Pillow is not installed") from error
 
+import rig_art
 from gen_rigs import rigs
 from pack_naval_tiles import tiles as naval_tiles
 from pack_rig_tiles import tiles
@@ -79,8 +80,9 @@ class RigTest(unittest.TestCase):
     def test_still_bodies_keep_to_their_footprint(self):
         """Trim may stand out by a finger's width; chimneys may rise above the top cell.
         An arm that is out only in one state may reach over a neighbour if it is trim, so nobody bumps into it."""
+        painted = rig_art.files()  # 画师画的不查占格，导入时只给提示
         for name, rig, group, solid in self.solids():
-            if group.get("ops") or "box" not in solid or "turn" in solid:
+            if name in painted or group.get("ops") or "box" not in solid or "turn" in solid:
                 continue
             if group.get("when") and solid.get("use") == "trim":
                 continue

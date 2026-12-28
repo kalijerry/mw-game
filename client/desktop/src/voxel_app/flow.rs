@@ -194,7 +194,7 @@ impl Play {
     pub(super) fn update_goal(&mut self) {
         let ui = &self.vui.ui;
         // 开着格子窗口时右侧是物品列表，小地图和坐标让开。
-        self.overlay.window_open = ui.window_open();
+        self.overlay.window_open = ui.window_open() || ui.ui.site_open();
         self.overlay.quests_only = self.game.quests_only();
         if ui.mode() == crate::survival::Mode::Creative {
             return;

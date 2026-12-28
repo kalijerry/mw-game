@@ -28,9 +28,11 @@ def lone_pixels(tile):
 @unittest.skipIf(Image is None, "Pillow is not installed")
 class CleanPlates(unittest.TestCase):
     def test_no_scattered_grain(self):
+        import art_painted  # 要 Pillow
+
         names = sorted({path.stem for pattern in CLEAN for path in BLOCK.glob(pattern + ".png")
-                        if not path.stem.endswith("_m")} - set(SIGNS))
-        self.assertGreater(len(names), 60)
+                        if not path.stem.endswith("_m")} - set(SIGNS) - art_painted.names())
+        self.assertGreater(len(names), 40)
         noisy = {}
         for name in names:
             with Image.open(BLOCK / (name + ".png")) as raw:

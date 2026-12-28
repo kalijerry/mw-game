@@ -165,7 +165,7 @@ fn port_state(st: &mut AuthorityState) -> (String, String) {
         .unwrap()
         .page
     {
-        Some(RemotePage::Port { fluid, item, .. }) => (fluid, item),
+        Some(RemotePage::Port { fluid, items, .. }) => (fluid, items.concat()),
         other => panic!("{other:?}"),
     }
 }

@@ -165,7 +165,13 @@ fn run(
         )?;
     }
     if let VaultOp::Gear(gear) = action {
-        if let Some(line) = memory_line(gear) {
+        let point = st.factory.as_ref().filter(|f| f.vault_is_point(*pos));
+        let range = matches!(gear, GearOp::PortCardAdd { .. } | GearOp::PortCardsTake);
+        let line = match point.filter(|_| range) {
+            Some(f) => Some(format!("接入点覆盖半径 {} 格", f.vault_point_radius(*pos))),
+            None => memory_line(gear),
+        };
+        if let Some(line) = line {
             st.online.chat.tell(player, line)?;
         }
     }
@@ -187,11 +193,28 @@ fn run(
 fn memory_line(gear: &GearOp) -> Option<String> {
     match gear {
         GearOp::MemoryCopy { .. } => Some("记忆卡：已抄下这里的设置".into()),
+        GearOp::DiskFluid { pour: false, .. } => Some("液体抽进了便携流体盘，潜行右键倒回".into()),
+        GearOp::DiskFluid { pour: true, .. } => Some("便携流体盘里的液体倒进了储罐".into()),
         GearOp::MemoryPaste { card, .. } => {
             let name = mw_vault_host::Setup::of(card)?.name();
             Some(format!("记忆卡：已把设置贴到{name}"))
         }
+        GearOp::PortCardAdd { card, .. } if card.item != mw_vault_host::SPEED_CARD => {
+            Some(card_line(&card.item).to_owned())
+        }
         _ => None,
+    }
+}
+
+fn card_line(item: &str) -> &'static str {
+    use mw_vault_host::UpgradeCard as Card;
+    match Card::of(item) {
+        Some(Card::Capacity) => "容量卡已装上：多一个指定格",
+        Some(Card::Invert) => "反相卡已装上：名单里的不收",
+        Some(Card::Fuzzy) => "模糊卡已装上：用过的同种物品也送",
+        Some(Card::Craft) => "制作卡已装上：缺货时自动下单",
+        Some(Card::Signal) => "信号卡已装上：挨着点亮的信号件才工作",
+        _ => "功能卡已装上",
     }
 }
 

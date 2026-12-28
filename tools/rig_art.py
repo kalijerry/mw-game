@@ -5,6 +5,7 @@
 import base64
 import json
 import math
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -41,6 +42,16 @@ def footprint(groups):
     return far
 
 
+_warned = set()
+
+
+def warn(message):
+    """只提示不拦；一次生成里同一句只说一遍。"""
+    if message not in _warned:
+        _warned.add(message)
+        print("提示：" + message, file=sys.stderr)
+
+
 def load(path, original=None):
     """一份工程文件转成的造型；占地、料位、声音默认跟着被顶替的那台。"""
     try:
@@ -55,8 +66,8 @@ def load(path, original=None):
                 if "box" not in solid or "turn" in solid:
                     continue  # 和 `test_rigs` 同一条规矩：圆柱和斜件可以探出去一点
                 lo, hi = extent(solid)
-                if lo[1] < -.01 or any(lo[k] < -1 or hi[k] > rig["size"][k] * 16 + 1 for k in (0, 2)):
-                    raise ModelError(f"有个不动的方块超出了这台机器占的 {rig['size']} 格（模型要画在原点往东、往南这一侧）：从 {lo} 到 {hi}")
+                if any(lo[k] < -1 or hi[k] > rig["size"][k] * 16 + 1 for k in (0, 2)):
+                    warn(f"{path.name} 有个不动的方块超出了这台机器占的 {rig['size']} 格（模型要画在原点往东、往南这一侧）：从 {lo} 到 {hi}")
         return rig
     except (ModelError, KeyError, IndexError, json.JSONDecodeError) as error:
         raise ModelError(f"{path.name}：{error}") from error

@@ -5,7 +5,7 @@ use mw_player::FrameInput;
 
 /// 物品标识里带 `sword` 的算剑类武器：拿着它左键不是破坏方块。
 pub fn is_weapon(key: &str) -> bool {
-    key.contains("sword") || key.contains("blade_cleaver_")
+    key.contains("sword") || key.contains("blade_cleaver_") || key == "vault_tool_staff"
 }
 
 /// 将物品定义里的工具规格转换为世界层挖掘工具参数。

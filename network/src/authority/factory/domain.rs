@@ -48,6 +48,11 @@ impl FactoryHost {
             .map_or(0, mw_mod_factory::use_notice_code)
     }
 
+    /// 刚提交的站点按钮被拒绝的原因。
+    pub(in crate::authority) fn take_site_refusal(&mut self) -> Option<String> {
+        self.state.take_site_refusal()
+    }
+
     /// 工厂域修订。
     pub(in crate::authority) fn rev(&self) -> u64 {
         self.rev

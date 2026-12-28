@@ -42,6 +42,12 @@ impl FactoryHost {
     }
 
     /// `pos` 处是不是无线接入点。
+    /// `pos` 处无线接入点的覆盖半径，格。
+    pub(in crate::authority) fn vault_point_radius(&self, pos: [Coord; 3]) -> i64 {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        self.vault.as_ref().map_or(0, |v| v.net.point_radius(at))
+    }
+
     pub(in crate::authority) fn vault_is_point(&self, pos: [Coord; 3]) -> bool {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         self.vault.as_ref().is_some_and(|v| {

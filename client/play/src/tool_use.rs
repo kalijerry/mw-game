@@ -58,6 +58,9 @@ impl VoxelGame {
                     tools::PROBE => def.name.starts_with("base:vault_"),
                     tools::CUTTER => tools::recut(&def.name).is_some(),
                     tools::PAINTER => tools::repaint(&def.name).is_some(),
+                    tools::ENTROPY => {
+                        tools::entropy(&def.name, self.player.body.crouching).is_some()
+                    }
                     // 区域封存盘点封存口。
                     key => {
                         def.name == mw_vault_host::REGION_PORT
