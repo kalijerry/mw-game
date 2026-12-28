@@ -47,8 +47,8 @@ const MACHINE: i32 = 5;
 const SINK: i32 = 10;
 /// 主排最西头离玩家往东几格，和往南几格。
 const START: [i32; 2] = [-11, 6];
-/// 锅炉从冷到热约 100 秒，再让货走满整条线。
-const WARM_BEATS: usize = 2600;
+/// 锅炉从冷到热约 100 秒，之后一分钟出一批汽：走过两批，管路才看得出节奏。
+const WARM_BEATS: usize = 4600;
 
 pub(super) fn build(scene: &mut Scene<'_>, feet: Cell) {
     for x in -18..=20 {
@@ -92,13 +92,7 @@ pub(super) fn build(scene: &mut Scene<'_>, feet: Cell) {
     }
     put(scene, wheel, "waterwheel_t1");
 
-    if std::env::var_os("MW_NO_COAL").is_none() {
-        for boiler in boilers {
-            if let Err(e) = scene.feed(boiler, "coal", 64) {
-                eprintln!("锅炉没添上煤：{e:#}");
-            }
-        }
-    }
+    stoke(scene, &boilers);
     beats(scene, WARM_BEATS);
     choose(scene, |seg| at(seg.at + MACHINE, 0));
     if std::env::var_os("MW_STARVE").is_none() {
@@ -108,9 +102,23 @@ pub(super) fn build(scene: &mut Scene<'_>, feet: Cell) {
             }
         }
     }
+    // 预热把第一炉煤烧得差不多了，拍之前再添一次。
+    stoke(scene, &boilers);
     beats(scene, 200);
     for seg in &SEGMENTS {
         report(scene, at(seg.at + MACHINE, 0), at(seg.at + SINK, 0), seg);
+    }
+}
+
+/// 给锅炉添煤；`MW_NO_COAL=1` 时不添。
+fn stoke(scene: &mut Scene<'_>, boilers: &[Cell]) {
+    if std::env::var_os("MW_NO_COAL").is_some() {
+        return;
+    }
+    for &boiler in boilers {
+        if let Err(e) = scene.feed(boiler, "coal", 64) {
+            eprintln!("锅炉没添上煤：{e:#}");
+        }
     }
 }
 
@@ -147,8 +155,10 @@ fn report(scene: &mut Scene<'_>, machine: Cell, sink: Cell, seg: &Segment) {
     let state = factory.industry.shop.diagnose(at);
     let motion = factory.motion(at);
     eprintln!(
-        "{}: 成品 {done:?}，{motion:?} {state:?}，带上 {} 包",
+        "{}: 成品 {done:?}，{motion:?} {state:?}，带上 {} 包，管里 {} 格（在流 {}）",
         seg.machine,
-        factory.industry.pipe_cargo_marks().len()
+        factory.industry.pipe_cargo_marks().len(),
+        factory.fluid_marks().len(),
+        factory.fluid_marks().iter().filter(|m| m.flowing).count()
     );
 }

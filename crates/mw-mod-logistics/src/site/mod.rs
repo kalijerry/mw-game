@@ -33,7 +33,7 @@ pub use covers::{
 };
 pub use endpoint::{open_device, open_store};
 pub use feeder::Feeders;
-pub use fluid_pipes::FluidPipes;
+pub use fluid_pipes::{FlowPlace, FluidPipes};
 pub use inline::{Inline, InlineCfg, InlineKind, RecipeInputs};
 pub use moves::Moves;
 /// 调度网的模块与扩位件规则，设置调度节点时用。
