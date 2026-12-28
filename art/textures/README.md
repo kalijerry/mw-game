@@ -29,6 +29,9 @@
 
 在仓库根目录运行。导出支持包、目录、具体贴图或带 `*` 的名字。已有原件不会被覆盖。整包导出不会自动导出精度目录，想取某一档的成品时在选择路径里写上 `sizes`。
 
+方块工程里只有颜色图时，可以单独取同名材质图，例如下面的 `stone_m`。也可以用 `'default/block/*_m'` 选择整组材质图。
+
+    python3 -B tools/texture_model.py export default/block/stone_m
     python3 -B tools/texture_model.py export default/item/iron_ingot
     python3 -B tools/texture_model.py export --png default/gui
     python3 -B tools/texture_model.py export default/sizes/32/item/iron_ingot

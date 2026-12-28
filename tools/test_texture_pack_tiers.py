@@ -145,6 +145,19 @@ class Tiers(unittest.TestCase):
             path.write_text(json.dumps(model.project(path.stem, source)), "utf-8")
             self.assertTrue(art.same(source, art.read(path)), key)
 
+    def test_export_a_surface_even_when_the_block_owns_the_color(self):
+        pack = self.packs / "default"
+        data = {"blocks": {"stone": {"faces": {"all": "stone"}}}}
+        (pack / "blocks.json").write_text(json.dumps(data), "utf-8")
+        picture(pack / "textures/block/stone.png", 16, (40, 54, 63, 255))
+        want = maps(pack / "textures/block/stone_m.png", 16)
+        self.assertEqual(model.export(["default"], folder=self.art, packs=self.packs), (0, 0, 2))
+        self.assertEqual(model.export(["default/block/stone_m"], folder=self.art, packs=self.packs), (1, 0, 0))
+        self.assertFalse((self.art / "default/block/stone.bbmodel").exists())
+        surface = self.art / "default/block/stone_m.bbmodel"
+        self.assertEqual(art.read(surface).tobytes(), want.tobytes())
+        self.assertEqual(art.overlay(pack, folder=self.art), set())
+
     def test_export_an_explicit_tier_as_a_project(self):
         (self.packs / "default/blocks.json").write_text('{"blocks":{}}', "utf-8")
         path = self.packs / "modern/sizes/16/textures/block/stone.png"

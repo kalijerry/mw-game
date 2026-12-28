@@ -108,8 +108,10 @@ def export(selectors, png=False, folder=None, packs=PACKS):
         if not picked:
             raise texture_art.TextureError(f"{selector} 没有挑中任何贴图")
         have = texture_art.sources(pack, folder)
+        # 方块工程带颜色图，不带材质图。点名取 _m 时允许单独导出，整包仍沿用原有分工。
+        surfaces = rest.startswith("block/") and rest.endswith("_m")
         for key in picked:
-            if pack == "default" and not key.startswith("sizes/") and owned_elsewhere(key, names):
+            if pack == "default" and not surfaces and not key.startswith("sizes/") and owned_elsewhere(key, names):
                 elsewhere += 1
             elif key in have:
                 kept += 1
