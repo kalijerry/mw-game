@@ -4,6 +4,7 @@ mod dense;
 mod drops;
 mod garden;
 mod given;
+mod habitat;
 mod infusion;
 mod kitchen;
 mod loot;
@@ -14,6 +15,7 @@ pub use given::given_sources;
 
 use mw_items::source::{SourceBook, Way};
 use mw_items::{ItemRegistry, ItemStack, RecipeRegistry};
+use std::collections::BTreeSet;
 
 /// 说明文字在语言表里的键前缀。
 const NOTE: &str = "ui.source.";
@@ -27,7 +29,11 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     let mut b = Book {
         items,
         out: SourceBook::default(),
+        home: Default::default(),
+        outer: Default::default(),
     };
+    // 先登记分布：有了它，后面笼统的“世界里开采或采集”就不再重复。
+    habitat::add(&mut b);
     b.add(
         "vault_pedestal",
         Way::Interact,
@@ -108,11 +114,23 @@ pub fn with_sources(
 struct Book<'a> {
     items: &'a ItemRegistry,
     out: SourceBook,
+    /// 已经写明主世界分布的物品。
+    home: BTreeSet<String>,
+    /// 已经写明外域分布的物品。
+    outer: BTreeSet<String>,
 }
 
 impl Book<'_> {
     fn add(&mut self, item: &str, way: Way, needs: &[&str], suffix: &str) {
         if self.items.id(item).is_none() || needs.iter().any(|n| self.items.id(n).is_none()) {
+            return;
+        }
+        let repeats = match suffix {
+            "world" | "mine_ore" | "mine_plant" => self.home.contains(item),
+            "outer" => self.outer.contains(item),
+            _ => false,
+        };
+        if needs.is_empty() && repeats {
             return;
         }
         self.out.add(item, way, needs, &note(suffix));

@@ -121,7 +121,22 @@ fn recipe_card(
             draw_avail_pill(out, place.arrow.right() + 18.0, place.arrow.y - 18.0, ok);
         }
     }
-    if let Some(note) = &card.note {
+    if !card.details.is_empty() {
+        // 行数多时从产物格下面排起，卡片高度见 `layout`。
+        let top = place.rect.y + 48.0;
+        for (i, line) in card.details.iter().enumerate() {
+            out.styled_text(
+                place.rect.x + 8.0,
+                top + i as f32 * 12.0,
+                line.clone(),
+                FONT_MICRO,
+                FontStyle::Regular,
+                Some(place.rect.w - 16.0),
+                tokens.text_secondary,
+                Align::Left,
+            );
+        }
+    } else if let Some(note) = &card.note {
         out.styled_text(
             place.rect.x + 8.0,
             place.rect.bottom() - 20.0,

@@ -40,3 +40,34 @@ fn source_and_use_tabs_follow_recipes() {
     assert!(card.note.is_some() && card.recipe.is_none());
     assert!(matches!(&card.outputs[0], Cell::Item { stack, .. } if stack.item == id("gear")));
 }
+
+#[test]
+fn habitat_card_lists_heights_and_tool() {
+    let w = world();
+    let item = w.items.id("gear").unwrap();
+    let mut book = StationBook::default();
+    let habitat = mw_items::source::Habitat {
+        place: "ui.habitat.place.outcrop".into(),
+        heights: Some((1, 84)),
+        peak: Some((9, 26)),
+        biomes: Vec::new(),
+        except: false,
+        tool: None,
+    };
+    book.sources.add_habitat("gear", "ui.source.world", habitat);
+    // 没有配方时只剩来历页签。
+    let empty = mw_items::RecipeRegistry::default();
+    let d = Data {
+        items: &w.items,
+        recipes: &empty,
+    };
+    let mut win = RecipeWindow::default();
+    win.open(Target::Item { item, uses: false });
+    let page = win.page(&d, &Inventory::new(36), &book).unwrap();
+    let lines = &page.cards.last().unwrap().details;
+    assert_eq!(lines.len(), 3, "{lines:?}");
+    assert!(
+        lines[1].contains("84") && lines[1].contains("26"),
+        "{lines:?}"
+    );
+}

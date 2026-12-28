@@ -1,6 +1,6 @@
 //! “获取方式”和“其他用途”两个页签：配方表之外的来历，取自配方站资料里的来源表。
 
-use mw_items::source::{SourceBook, Use};
+use mw_items::source::{Habitat, SourceBook, Use};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
 use super::{Card, Cell};
@@ -20,6 +20,7 @@ pub(crate) struct Origin<'a> {
     needs: &'a [String],
     product: Option<ItemId>,
     note: &'a str,
+    habitat: Option<&'a Habitat>,
     pub(super) category: &'static str,
 }
 
@@ -36,6 +37,7 @@ pub(crate) fn origins<'a>(
             needs: &u.source.needs,
             product: u.product.and_then(|p| reg.id(p)),
             note: &u.source.note,
+            habitat: None,
             category: OTHER_USES,
         };
         book.uses(key).into_iter().map(origin).collect()
@@ -46,6 +48,7 @@ pub(crate) fn origins<'a>(
                 needs: &s.needs,
                 product: Some(item),
                 note: &s.note,
+                habitat: s.habitat.as_ref(),
                 category: SOURCES,
             })
             .collect()
@@ -80,5 +83,46 @@ pub(crate) fn card(origin: &Origin<'_>, reg: &ItemRegistry) -> Card {
         craftable: None,
         min_tier: None,
         note: Some(crate::i18n::tr(origin.note)),
+        details: origin.habitat.map_or_else(Vec::new, |h| details(h, reg)),
     }
+}
+
+/// 分布写成几行字：高度、生态、工具。
+fn details(h: &Habitat, reg: &ItemRegistry) -> Vec<String> {
+    use crate::i18n::{tr, tr_args};
+    let mut lines = vec![tr(&h.place)];
+    if let Some((low, high)) = h.heights {
+        let (low, high) = (low.to_string(), high.to_string());
+        let mut line = tr_args("ui.habitat.heights", &[("low", &low), ("high", &high)]);
+        if let Some((a, b)) = h.peak {
+            let (a, b) = (a.to_string(), b.to_string());
+            line.push_str(&tr_args("ui.habitat.peak", &[("low", &a), ("high", &b)]));
+        }
+        lines.push(line);
+    }
+    let names: Vec<String> = h.biomes.iter().map(|k| tr(k)).collect();
+    let head = if h.except {
+        "ui.habitat.except"
+    } else {
+        "ui.habitat.biomes"
+    };
+    if names.is_empty() {
+        let any = tr("ui.habitat.any_biome");
+        lines.push(tr_args(head, &[("list", &any)]));
+    } else {
+        // 每行最多放四个，写不下的另起一行。
+        for (i, group) in names.chunks(4).enumerate() {
+            let list = group.join(&tr("ui.habitat.separator"));
+            lines.push(if i == 0 {
+                tr_args(head, &[("list", &list)])
+            } else {
+                list
+            });
+        }
+    }
+    if let Some(tool) = h.tool.as_deref().and_then(|k| reg.id(k)) {
+        let name = crate::i18n::item_def_name(reg.get(tool));
+        lines.push(tr_args("ui.habitat.tool", &[("tool", &name)]));
+    }
+    lines
 }

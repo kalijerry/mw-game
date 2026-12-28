@@ -5,7 +5,7 @@ use crate::hash::{below, hash2, hash3};
 use crate::palette::{BlockId, Palette};
 use crate::terrain::HeightSource;
 
-const CELL: i64 = 96;
+pub(crate) const CELL: i64 = 96;
 const MARGIN: i64 = 16;
 pub const MAX_RADIUS: i64 = 14;
 

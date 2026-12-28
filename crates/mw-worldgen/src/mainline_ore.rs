@@ -31,10 +31,10 @@ pub const RIFT_STONE_MIN_Y: Coord = 10;
 /// 裂隙岩脉最高生成高度（围绕 `LAKE_TOP = 14`）。
 pub const RIFT_STONE_MAX_Y: Coord = 18;
 
-const DEEP_CRYSTAL_PERMILLE: u64 = 550;
-const DEEP_CRYSTAL_RADIUS: Coord = 2;
-const RIFT_SEAM_PERMILLE: u64 = 500;
-const RIFT_SEAM_RADIUS: Coord = 2;
+pub(crate) const DEEP_CRYSTAL_PERMILLE: u64 = 550;
+pub(crate) const DEEP_CRYSTAL_RADIUS: Coord = 2;
+pub(crate) const RIFT_SEAM_PERMILLE: u64 = 500;
+pub(crate) const RIFT_SEAM_RADIUS: Coord = 2;
 const RIFT_LAVA_RIM_PCT: u64 = 45;
 
 struct VeinSpec {

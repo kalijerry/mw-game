@@ -255,13 +255,15 @@ pub fn draw_button(out: &mut DrawList, rect: Rect, label: &str, opts: &ButtonOpt
         draw_double_focus_ring(out, draw_r, radius, tokens);
     }
     let font_size = FONT_TITLE.min(rect.h.max(FONT_CAPTION));
+    // 单个符号的小方钮不留边距，不然“+”这类会被裁成空白。
+    let pad = if label.chars().count() == 1 { 0.0 } else { 8.0 };
     out.styled_text(
         draw_r.x + draw_r.w * 0.5,
         draw_r.y + (draw_r.h - font_size) * 0.5,
         label,
         font_size,
         FontStyle::Semibold,
-        Some((draw_r.w - 8.0).max(0.0)),
+        Some((draw_r.w - pad).max(0.0)),
         fg,
         Align::Center,
     );

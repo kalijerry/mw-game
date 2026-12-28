@@ -6,7 +6,7 @@
 use crate::generator::{GenCtx, Stage};
 use crate::hash::hash2;
 use crate::ores::{DepositKind, DepositSource, ScatteredDeposits};
-use crate::palette::BlockId;
+use crate::palette::{BlockId, Palette};
 use crate::stages::OreStage;
 use crate::terrain::HeightSource;
 use crate::{ChunkAccess, WorldGen};
@@ -86,15 +86,14 @@ pub const HOME_ORE_BLOCKS: [&str; 5] = [
 /// 在 `ores` 之后挂上四种矿脉。`ids` 顺序同 [`HOME_ORE_BLOCKS`]，没登记的矿种跳过；
 /// 一种都没有时什么也不挂。
 pub fn mount(world: &mut WorldGen, ids: [Option<BlockId>; 5]) {
-    let deposits = deposits(world, ids);
+    let deposits = deposits(&world.palette, ids);
     if !deposits.kinds.is_empty() {
         world.insert_after("ores", Box::new(HomeOres(deposits)));
     }
 }
 
-fn deposits(world: &WorldGen, ids: [Option<BlockId>; 5]) -> ScatteredDeposits {
+pub(crate) fn deposits(p: &Palette, ids: [Option<BlockId>; 5]) -> ScatteredDeposits {
     let [bauxite, silver, chromium, uranium, fluorite] = ids;
-    let p = &world.palette;
     let [iron, copper, tin, zinc, nickel, quartz] = [0, 1, 3, 4, 5, 7].map(|i| p.ore[i]);
     let kind = |weight, (y_min, y_max), radius, main: BlockId, companions, trace, root: usize| {
         DepositKind {
@@ -129,7 +128,6 @@ fn deposits(world: &WorldGen, ids: [Option<BlockId>; 5]) -> ScatteredDeposits {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::palette::Palette;
     use mw_world::{BlockDef, BlockRegistry, Registry};
 
     #[test]
@@ -143,8 +141,14 @@ mod tests {
             reg.lookup(n)
         });
         let mut world = WorldGen::standard(2026, palette.clone());
-        let found =
-            deposits(&world, ids).anchors_in(2026, &*world.height, -1024, -1024, 1024, 1024);
+        let found = deposits(&world.palette, ids).anchors_in(
+            2026,
+            &*world.height,
+            -1024,
+            -1024,
+            1024,
+            1024,
+        );
         for kind in 0..4 {
             assert!(found.iter().any(|d| d.kind == kind), "{kind}");
         }
