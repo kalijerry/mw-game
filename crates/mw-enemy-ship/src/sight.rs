@@ -61,12 +61,14 @@ pub struct Contact {
 }
 
 impl Contact {
-    /// 包围盒里某个高度处的中心点（世界坐标）；`height` 0 是船底，1 是顶。
-    pub(crate) fn point(&self, height: f64) -> [f64; 3] {
+    /// 相对本舰原点的瞄准点。`height` 0 是船底，1 是顶。
+    pub(crate) fn relative_point(&self, origin: [f64; 3], height: f64) -> [f64; 3] {
         let (low, high) = self.bounds;
         let mid = |a: usize| (f64::from(low[a]) + f64::from(high[a])) / 2.0;
-        let y = f64::from(low[1]) + f64::from(high[1] - low[1]) * height;
-        self.pose.point_out([mid(0), y, mid(2)])
+        let y = f64::from(low[1]) + (f64::from(high[1]) - f64::from(low[1])) * height;
+        // 先减掉两个世界原点，再加转过的局部偏移，避免远处瞄准点丢精度。
+        let offset = self.pose.way_out([mid(0), y, mid(2)]);
+        [0, 1, 2].map(|a| self.pose.at[a] - origin[a] + offset[a])
     }
 }
 

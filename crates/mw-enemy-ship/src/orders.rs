@@ -19,6 +19,17 @@ pub enum Telegraph {
 }
 
 impl Telegraph {
+    /// 按剩余动力限制前进车钟。动力不足慢进时仍可用最低一档。
+    pub(crate) fn limited(self, mobility: f64) -> Self {
+        match self {
+            Self::Stop | Self::Astern => self,
+            _ if mobility <= 0.0 => Self::Stop,
+            _ if mobility < 0.65 => Self::Slow,
+            Self::Full if mobility < 1.0 => Self::Half,
+            _ => self,
+        }
+    }
+
     /// 对应的油门，`-1` 到 `1`。
     #[must_use]
     pub const fn throttle(self) -> f32 {

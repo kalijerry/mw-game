@@ -33,7 +33,7 @@ fn ballistic(gun: &Gun) -> Ballistic {
     Ballistic {
         speed: mount.muzzle_speed(),
         reach: mount.reach(),
-        spec: mount.caliber().spec(),
+        caliber: mount.caliber(),
     }
 }
 
@@ -54,8 +54,8 @@ fn geometry(
     lead_s: f64,
 ) -> ([f64; 2], f64, f64) {
     let own = &sight.own.pose;
-    let pivot = own.point_out(gun.turret.mount.pivot());
-    let aim = target.point(aim_height(ammo));
+    let pivot = own.way_out(gun.turret.mount.pivot());
+    let aim = target.relative_point(own.at, aim_height(ammo));
     let to = [0, 1, 2].map(|a| {
         let drift = target.pose.velocity[a] - own.velocity[a];
         aim[a] - pivot[a] + drift * lead_s
@@ -124,8 +124,8 @@ pub(crate) fn correct(
     let misses = off_target(sight, target);
     // 同一批里有命中，说明偏得不多，少改一些。
     let step = skill.correction / sight.falls.len().max(1) as f64;
-    for axis in 0..2 {
-        memory.correction[axis] -= misses[axis] * step;
+    for (correction, miss) in memory.correction.iter_mut().zip(misses) {
+        *correction -= miss * step;
     }
 }
 
@@ -144,9 +144,10 @@ fn off_target(sight: &Sight, target: &Contact) -> [f64; 2] {
     let Some((pitch, _)) = shot.lay(along, rise) else {
         return sum;
     };
-    let pivot = sight.own.pose.point_out(gun.turret.mount.pivot());
+    let pivot = sight.own.pose.way_out(gun.turret.mount.pivot());
     for fall in sight.falls.iter().filter(|f| !f.hit) {
-        let to = fall.at.from_origin(pivot);
+        let at = fall.at.from_origin(sight.own.pose.at);
+        let to = [0, 1, 2].map(|a| at[a] - pivot[a]);
         // 打得正的弹越过瞄准高度后还会飞一段才落水，和这个“本该落在哪”比。
         let (Some(expect), Some(higher)) = (
             shot.fall_range(pitch, to[1]),
@@ -171,10 +172,7 @@ pub(crate) fn man(
     skill: &SkillSpec,
     seed: u64,
 ) -> Vec<GunOrder> {
-    let distance = {
-        let to = target.point(0.5);
-        flat_len([0, 1, 2].map(|a| to[a] - sight.own.pose.at[a]))
-    };
+    let distance = flat_len(target.relative_point(sight.own.pose.at, 0.5));
     let wanted = if distance <= AP_RANGE {
         Ammo::Ap
     } else {
@@ -194,7 +192,9 @@ pub(crate) fn man(
         };
         let pick = [wanted, other].into_iter().find(|a| stock(*a) > 0);
         let chambered = gun.turret.chambered().map(|r| r.ammo);
-        let ammo = chambered.or(pick).unwrap_or(wanted);
+        let Some(ammo) = chambered.or(pick) else {
+            continue;
+        };
         let shots = memory.shots.get(&gun.id).copied().unwrap_or(0);
         let roll = |axis: u64| noise(seed, gun.id.0, u64::from(shots), axis) * skill.scatter;
         let error = [0, 1].map(|a| memory.bias[a] + roll(a as u64) + memory.correction[a]);
@@ -217,6 +217,7 @@ pub(crate) fn man(
             Breech::Loaded(loaded) if Some(loaded) != pick && pick == Some(wanted) => {
                 orders.push(GunOrder::Unload(gun.id));
                 orders.push(GunOrder::Load(gun.id, wanted));
+                pending |= lay.is_some();
             }
             Breech::Loaded(_) => {
                 let Some(lay) = lay else { continue };

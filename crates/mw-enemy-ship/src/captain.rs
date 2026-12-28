@@ -13,7 +13,7 @@ pub const DECIDE_MS: u64 = 500;
 
 /// 浸水到这里就弃船。
 const ABANDON: f64 = 0.85;
-/// 撤退后浸水降回这么多才回头再战。
+/// 撤退后浸水降到撤退线以下这么多才回头再战。
 const RALLY: f64 = 0.15;
 
 /// 现在在做什么。
@@ -110,8 +110,10 @@ impl Captain {
         self.memory.due_ms = (sight.now_ms / DECIDE_MS + 1) * DECIDE_MS;
         let memory = &mut self.memory;
         let flooding = sight.own.condition.flooding;
+        let mobility = sight.own.condition.mobility;
         if flooding >= ABANDON {
             memory.phase = Phase::Abandon;
+            memory.salvo_since = None;
             return Some(Orders::default());
         }
         let Some(target) = sight.target else {
@@ -119,7 +121,7 @@ impl Captain {
             memory.target_velocity = None;
             memory.salvo_since = None;
             return Some(Orders {
-                telegraph: Telegraph::Slow,
+                telegraph: Telegraph::Slow.limited(mobility),
                 ..Orders::default()
             });
         };
@@ -153,7 +155,7 @@ impl Captain {
         gunner::correct(memory, sight, &target, &skill, self.seed);
         let guns = gunner::man(memory, sight, &target, &skill, self.seed);
         Some(Orders {
-            telegraph,
+            telegraph: telegraph.limited(mobility),
             rudder,
             guns,
         })

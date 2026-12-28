@@ -28,26 +28,37 @@ pub struct Ship {
     pub at: [f64; 3],
     pub heading: f64,
     pub speed: f64,
-    pub cells: BTreeSet<[i32; 3]>,
+    cells: BTreeSet<[i32; 3]>,
+    bounds: ([i32; 3], [i32; 3]),
 }
 
 impl Ship {
     /// 宽 9、高 6、长 101 的船壳。
     pub fn new(id: u64, at: [f64; 3], heading: f64) -> Self {
-        let mut cells = BTreeSet::new();
-        for x in -4..=4 {
-            for y in -2..4 {
-                for z in -50..=50 {
-                    cells.insert([x, y, z]);
-                }
-            }
-        }
-        Self {
+        let mut ship = Self {
             id,
             at,
             heading,
             speed: 0.0,
-            cells,
+            cells: BTreeSet::new(),
+            bounds: ([i32::MAX; 3], [i32::MIN; 3]),
+        };
+        for x in -4..=4 {
+            for y in -2..4 {
+                for z in -50..=50 {
+                    ship.add([x, y, z]);
+                }
+            }
+        }
+        ship
+    }
+
+    // 只在组装时更新包围盒，避免每发弹每个物理步重扫船壳。
+    fn add(&mut self, cell: [i32; 3]) {
+        self.cells.insert(cell);
+        for (axis, value) in cell.into_iter().enumerate() {
+            self.bounds.0[axis] = self.bounds.0[axis].min(value);
+            self.bounds.1[axis] = self.bounds.1[axis].max(value + 1);
         }
     }
 
@@ -88,15 +99,7 @@ impl Hull for Ship {
     }
 
     fn bounds(&self) -> ([i32; 3], [i32; 3]) {
-        let mut lo = [i32::MAX; 3];
-        let mut hi = [i32::MIN; 3];
-        for c in &self.cells {
-            for a in 0..3 {
-                lo[a] = lo[a].min(c[a]);
-                hi[a] = hi[a].max(c[a] + 1);
-            }
-        }
-        (lo, hi)
+        self.bounds
     }
 
     fn solid(&self, cell: [i32; 3]) -> bool {
@@ -143,7 +146,9 @@ impl Battle {
                 part(PartKind::Loader, [0, 4, z]),
             ];
             parts.extend((1..=6).map(|k| part(PartKind::Barrel, [dx * k, 6, z])));
-            enemy.cells.extend(parts.iter().map(|p| p.cell));
+            for part in &parts {
+                enemy.add(part.cell);
+            }
             let mount = Mount::assemble(&parts).unwrap();
             assert_eq!(mount.facing(), facing);
             guns.add_turret(TurretId(n as u64), enemy.id(), mount)
@@ -200,19 +205,24 @@ impl Battle {
         (toward - self.enemy.heading + 180.0).rem_euclid(360.0) - 180.0
     }
 
+    /// 固定两船当前姿态，给舰长指定时刻的炮塔和落点。
+    pub fn sight_at<'a>(&self, now_ms: u64, guns: &'a [Gun], falls: &'a [Fall]) -> Sight<'a> {
+        Sight {
+            now_ms,
+            own: OwnShip {
+                pose: self.enemy.pose_now(),
+                condition: self.condition,
+                guns,
+            },
+            target: self.visible.then(|| self.player.contact()),
+            falls,
+        }
+    }
+
     /// 走一个决策周期。
     pub fn tick(&mut self) {
         let views = self.gun_views();
-        let sight = Sight {
-            now_ms: self.now_ms,
-            own: OwnShip {
-                pose: self.enemy.contact().pose,
-                condition: self.condition,
-                guns: &views,
-            },
-            target: self.visible.then(|| self.player.contact()),
-            falls: &self.falls,
-        };
+        let sight = self.sight_at(self.now_ms, &views, &self.falls);
         if let Some(orders) = self.captain.decide(&sight) {
             self.falls.clear();
             for (_, shell) in orders.man_guns(&mut self.guns, &self.enemy) {
