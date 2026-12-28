@@ -7,6 +7,7 @@ mod chain;
 mod drive;
 mod layout;
 mod place;
+mod rig;
 mod run;
 mod spacing;
 mod taps;
@@ -17,6 +18,7 @@ use crate::bot::{Bot, Stuck};
 use crate::know::{How, Way};
 pub(crate) use chain::{runs, side_lots, Catalog, Plan, Stage};
 use mw_items::{FluidRecipe, StationBook};
+pub(crate) use rig::Rig;
 use std::collections::BTreeMap;
 use vent::FLARE;
 

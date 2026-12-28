@@ -38,6 +38,7 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 | --- | --- |
 | `steam_line` | 发整件大机器、锅炉、蒸汽机和料，代玩自己摆线经传动轴带动，炼焦、熄焦、炼铁铸锭（见下节） |
 | `steel_line` | 发机器、创造电源和料，高炉铁水加空分氧气进转炉，铸出钢锭 |
+| `power_station` | 发货物和设备，蒸汽动力站工程从接单到绕出第一批电缆 |
 | `steel_hot_blast` | 发机器、创造电源和料，焦炉煤气烧热风炉，热风进转炉 |
 | `steel_steam` | 发机器和料，蒸汽传动炼钢，氧气由一档电解机从水里出 |
 | `aluminum_line` | 发机器、电和原料，铝土矿到铝板，阳极块用二档装配机 |
@@ -101,6 +102,8 @@ cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --t
 `--works steam_line` 是蒸汽线的验收：焦炉出热焦，熄焦塔出焦炭，高炉接铸锭模出铁锭。这一项里调成和平、不过夜，水装在桶里发下来（超平坦世界没有水面）。
 
 `--works steel_line` 是炼钢的验收：高炉出铁水进转炉，空分机的氧气从北面支线进去，钢水接铸锭模。用创造电源接电。`steel_hot_blast` 的支线是焦炉和热风炉两台整机，支线整排往北让开机器往南伸的格。`steel_steam` 走蒸汽传动，支线排在主线北面，变速箱从西头绕过去。
+
+`--works power_station` 走工程合同：两张台子和绕缆机靠蒸汽传动，不用电缆。里程碑跑法进电气时代时走同一套（手里没电缆、没摆过绕缆机才做，不算在里程碑时限里，约四个游戏小时、真实几分钟），见[明细](../design/content/volume/autoplay/power_station.md)。
 
 `--works tungsten_plate` 是这套摆线的验收：浸出、还原、烧结、浇铸四步都走到，料和机器是作弊发的。
 

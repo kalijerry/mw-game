@@ -128,7 +128,7 @@ pub use {
         CameraActor, CameraActorKind, CameraScene, CameraView, CameraVolume, GeneratorFuel,
         GeneratorWindow, HallPrint, HaulSetting, Industry, MachineWindow, MissingRow, PipeWindow,
         RailSetting, RecipeRow, RocketAct, RocketMark, SideTank, TankCell, TankWindow, TetherMark,
-        WindowState, FILTER_PREFIX, HALL_PRINTS, LAUNCH_PREFIX, LIST_PREFIX,
+        WindowState, FILTER_PREFIX, HALL_PRINTS, LAUNCH_PREFIX, LIST_PREFIX, SITE_SPEC,
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,

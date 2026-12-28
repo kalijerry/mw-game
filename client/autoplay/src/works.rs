@@ -13,6 +13,7 @@ mod light_omni;
 mod light_real;
 mod outside;
 mod particle;
+mod power_station;
 mod report;
 mod rubber;
 mod steam;
