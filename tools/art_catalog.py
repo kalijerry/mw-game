@@ -3,7 +3,7 @@
 
     python3 -B tools/art_catalog.py <输出目录>
 
-画师不用自己跑：主干更新后由“美术总目录”工作流生成并发布。"""
+画师不用自己跑：“美术总目录”工作流每小时生成并发布一次。"""
 import io
 import json
 import os
