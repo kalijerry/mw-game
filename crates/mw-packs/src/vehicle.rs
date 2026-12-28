@@ -23,8 +23,10 @@ const FACED: [&str; 11] = [
 ];
 
 /// 空手右键有反应的部件：驾驶座能坐，对接口能打开看。
-const USABLE: [&str; 5] = [
+const USABLE: [&str; 7] = [
     "base:vehicle_core",
+    "base:gun_ring_light",
+    "base:gun_ring_heavy",
     "base:dock_out",
     "base:dock_in",
     "base:dock_fluid_out",
@@ -32,7 +34,11 @@ const USABLE: [&str; 5] = [
 ];
 
 /// 四面一样的部件。
-const PLAIN: [&str; 5] = [
+const PLAIN: [&str; 9] = [
+    "base:gun_ring_light",
+    "base:gun_ring_heavy",
+    "base:gun_barrel",
+    "base:gun_loader",
     "base:vehicle_rotor",
     "base:vehicle_wing",
     "base:vehicle_envelope",
@@ -91,7 +97,15 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
         {"key": "vehicle_motor", "name": "载具电动机", "category": "device", "max_stack": 16, "color": 4163770},
         {"key": "dock_power", "name": "充电口", "category": "device", "max_stack": 16, "color": 15116854},
         {"key": "dock_fluid_out", "name": "供液口", "category": "device", "max_stack": 16, "color": 14191146},
-        {"key": "dock_fluid_in", "name": "受液口", "category": "device", "max_stack": 16, "color": 4886210}]}"#;
+        {"key": "dock_fluid_in", "name": "受液口", "category": "device", "max_stack": 16, "color": 4886210},
+        {"key": "gun_ring_light", "name": "轻炮座圈", "category": "device", "max_stack": 16, "color": 6121086},
+        {"key": "gun_ring_heavy", "name": "重炮座圈", "category": "device", "max_stack": 16, "color": 4010560},
+        {"key": "gun_barrel", "name": "炮管", "category": "device", "max_stack": 64, "color": 5134440},
+        {"key": "gun_loader", "name": "装填位", "category": "device", "max_stack": 16, "color": 12085308},
+        {"key": "shell_light_ap", "name": "轻穿甲弹", "category": "device", "max_stack": 64, "color": 12607056},
+        {"key": "shell_light_he", "name": "轻高爆弹", "category": "device", "max_stack": 64, "color": 14715682},
+        {"key": "shell_heavy_ap", "name": "重穿甲弹", "category": "device", "max_stack": 16, "color": 9080726},
+        {"key": "shell_heavy_he", "name": "重高爆弹", "category": "device", "max_stack": 16, "color": 11286066}]}"#;
     let recipes = r#"{"recipes": [
         {"id": "vehicle_core", "station": "workbench", "shape": ["C  ", "CGI", "PPP"],
          "key": {"C": "cloth_red", "G": "gear", "I": "iron_ingot", "P": "plank"},
@@ -137,7 +151,25 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
          "output": {"item": "dock_fluid_out", "count": 1}},
         {"id": "dock_fluid_in", "station": "workbench", "shape": ["ILI", "IBI", "IGI"],
          "key": {"I": "iron_ingot", "B": "bucket", "L": "glass", "G": "gear"},
-         "output": {"item": "dock_fluid_in", "count": 1}}]}"#;
+         "output": {"item": "dock_fluid_in", "count": 1}},
+        {"id": "gun_ring_light", "station": "workbench", "shape": ["IGI", "I I", "III"],
+         "key": {"I": "iron_ingot", "G": "gear"}, "output": {"item": "gun_ring_light", "count": 1}},
+        {"id": "gun_ring_heavy", "station": "workbench", "shape": ["IGI", "GRG", "III"],
+         "key": {"I": "iron_ingot", "G": "gear", "R": "gun_ring_light"},
+         "output": {"item": "gun_ring_heavy", "count": 1}},
+        {"id": "gun_barrel", "station": "workbench", "shape": ["III", "   ", "III"],
+         "key": {"I": "iron_ingot"}, "output": {"item": "gun_barrel", "count": 2}},
+        {"id": "gun_loader", "station": "workbench", "shape": ["I I", "IGI", "PPP"],
+         "key": {"I": "iron_ingot", "G": "gear", "P": "plank"},
+         "output": {"item": "gun_loader", "count": 1}},
+        {"id": "shell_light_ap", "station": "workbench", "shape": [" I ", "ICI", " C "],
+         "key": {"I": "iron_ingot", "C": "charcoal"}, "output": {"item": "shell_light_ap", "count": 4}},
+        {"id": "shell_light_he", "station": "workbench", "shape": [" C ", "ICI", " C "],
+         "key": {"I": "iron_ingot", "C": "charcoal"}, "output": {"item": "shell_light_he", "count": 4}},
+        {"id": "shell_heavy_ap", "station": "workbench", "shape": ["III", "ICI", "CCC"],
+         "key": {"I": "iron_ingot", "C": "charcoal"}, "output": {"item": "shell_heavy_ap", "count": 2}},
+        {"id": "shell_heavy_he", "station": "workbench", "shape": ["ICI", "CCC", "ICI"],
+         "key": {"I": "iron_ingot", "C": "charcoal"}, "output": {"item": "shell_heavy_he", "count": 2}}]}"#;
     catalog.append(items, recipes)?;
     catalog.append(KITS, r#"{"recipes": []}"#)
 }
