@@ -243,6 +243,15 @@ impl VoxelGame {
         self.dim.rigs.held_ms = Some(ms);
     }
 
+    /// 画面动画走到第几毫秒：钉住时按钉的值，否则从头一次用起算墙钟。
+    pub(crate) fn picture_ms(&mut self) -> u64 {
+        let rigs = &mut self.dim.rigs;
+        rigs.held_ms.unwrap_or_else(|| {
+            let opened = rigs.opened.get_or_insert_with(Instant::now);
+            opened.elapsed().as_millis() as u64
+        })
+    }
+
     /// 画面时钟是否由出图工具钉着。
     pub(crate) fn picture_clock_held(&self) -> bool {
         self.dim.rigs.held_ms.is_some()

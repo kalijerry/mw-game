@@ -152,6 +152,8 @@ impl FluidPipes {
 }
 
 mod fluid_transit;
+mod view;
+pub use view::FlowPlace;
 
 mod ends;
 mod haul;

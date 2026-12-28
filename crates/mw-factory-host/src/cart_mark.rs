@@ -103,6 +103,8 @@ impl CartMark {
 pub struct WorkshopMarks {
     /// 管里的货。
     pub cargo: Vec<CargoMark>,
+    /// 有液体的流体管格。
+    pub fluids: Vec<crate::FluidMark>,
     /// 改过进出面的机器。
     pub faces: Vec<FaceMark>,
     /// 厂房里的搬运车。

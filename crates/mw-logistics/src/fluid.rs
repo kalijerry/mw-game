@@ -38,6 +38,8 @@ pub struct FluidLine {
     budget: Vec<u32>,
     entry_budget: u32,
     fluid: Option<FluidId>,
+    /// What moved lately, for pictures. Not saved.
+    pulse: pulse::Pulse,
     pending_ms: u64,
     now_ms: u64,
     /// Hottest fluid this line accepts.
@@ -59,6 +61,7 @@ impl FluidLine {
             budget: vec![0; n],
             entry_budget: 0,
             fluid: None,
+            pulse: Default::default(),
             pending_ms: 0,
             now_ms: 0,
             rating: Heat::Extreme,
@@ -279,6 +282,9 @@ impl FluidLine {
                 pulled = k;
             }
         }
+        if let Some(f) = self.fluid.filter(|_| moved > 0 || pulled > 0) {
+            self.pulse.note(f, self.now_ms);
+        }
         if self.in_transit() == 0 {
             self.fluid = None;
         }
@@ -288,5 +294,6 @@ impl FluidLine {
     }
 }
 
+mod pulse;
 mod state;
 pub use state::FluidLineState;

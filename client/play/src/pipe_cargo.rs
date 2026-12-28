@@ -4,8 +4,8 @@
 
 use crate::game::VoxelGame;
 pub use mw_factory_host::{
-    item_color, CargoMark as PipeCargo, CartMark, FaceMark, Loco, RocketMark, ShipMark, TetherMark,
-    TrainMark, Wagon, WireMark, WorkshopMarks,
+    item_color, CargoMark as PipeCargo, CartMark, FaceMark, FluidMark as PipeFlow, Loco,
+    RocketMark, ShipMark, TetherMark, TrainMark, Wagon, WireMark, WorkshopMarks,
 };
 pub use mw_machine::{FaceMode, FACE_STEPS};
 use mw_player::cell_at;
@@ -24,6 +24,26 @@ impl VoxelGame {
             return Vec::new();
         };
         life.marks.cargo.iter().map(|m| advance(*m, ms)).collect()
+    }
+
+    /// 现在有液体的流体管格。单机读本机工厂，联机是最近一次服务端回来的。总开关关着时为空。
+    pub fn pipe_flows(&self) -> Vec<PipeFlow> {
+        if !self.visible_production() {
+            return Vec::new();
+        }
+        match (
+            &self.remote_life,
+            self.dim.simulation.state().factory.as_ref(),
+        ) {
+            (Some(life), _) => life.marks.fluids.clone(),
+            (None, Some(factory)) => factory.fluid_marks(),
+            (None, None) => Vec::new(),
+        }
+    }
+
+    /// 画液流动画用的毫秒数。
+    pub fn flow_clock_ms(&mut self) -> u64 {
+        self.picture_ms()
     }
 
     /// 附近厂房里的搬运车。单机读本机工厂，联机是最近一次服务端回来的。

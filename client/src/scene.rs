@@ -24,7 +24,7 @@ pub struct Frame<'a> {
     pub far: f32,
 }
 
-pub use cargo::{cargo_cubes, fluid_cubes, CargoMark, FluidMark};
+pub use cargo::{cargo_cubes, flow_cubes, CargoMark, FluidMark};
 pub use stall::{stall_cubes, Sign};
 
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -4,8 +4,10 @@
 //! 且区块在该玩家授权范围内的货，最多 [`MAX_MARKS`] 包，离中心近的优先。没有工厂线时回空表。
 //! 回复第一个字节是附近产线在不在动，接着各段见 `dock_codec`、`label_codec`、`cut_codec`、`face_codec`、`cart_codec`、`ship_codec` 等，后面是货：
 //! `数量 u32 · 每包 [格 3×i32 · 标志 u8（1 有来向，2 有去向）· 来向 3×i32? · 去向 3×i32? ·
-//! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
+//! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。货前面是流体管段，见 `flow_codec`。
 
+mod cargo_codec;
+mod flow_codec;
 mod rocket_codec;
 mod tether_codec;
 mod train_codec;
@@ -20,7 +22,9 @@ use super::service::AuthorityService;
 use super::ship_codec::{decode_ships, encode_ships, MAX_SHIPS, MAX_SHIP_BYTES};
 use super::state::{AuthorityState, SimRequest};
 use crate::cells;
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
+pub use cargo_codec::{decode_marks, encode_marks};
+use flow_codec::{decode_flows, encode_flows, MAX_FLOWS, MAX_FLOW_BYTES};
 use mw_coord::{coord, Coord};
 use mw_factory_host::{CargoMark, ShipMark, WorkshopMarks};
 use rocket_codec::{decode_rockets, encode_rockets, MAX_ROCKETS, MAX_ROCKET_BYTES};
@@ -37,73 +41,6 @@ pub const MAX_MARKS: usize = 1024;
 pub const RADIUS: i32 = 48;
 /// 货船又大又远也看得见，水平这么多格以内都回。
 pub const SHIP_RADIUS: i32 = 320;
-const MAX_ENTRY: usize = 3 * cells::BYTES + 1 + 2 + 2 + 2 + 4;
-
-/// 编码为规范小端字节。
-pub fn encode_marks(marks: &[CargoMark]) -> Result<Vec<u8>> {
-    ensure!(marks.len() <= MAX_MARKS, "too many cargo marks");
-    let mut out = Vec::with_capacity(4 + marks.len() * MAX_ENTRY);
-    out.extend_from_slice(&(marks.len() as u32).to_le_bytes());
-    for m in marks {
-        out.extend_from_slice(&cells::bytes(m.cell));
-        out.push(u8::from(m.from.is_some()) | (u8::from(m.to.is_some()) << 1));
-        for side in [m.from, m.to].into_iter().flatten() {
-            out.extend_from_slice(&cells::bytes(side));
-        }
-        out.extend_from_slice(&(m.permille.min(1000) as u16).to_le_bytes());
-        out.extend_from_slice(&(m.rate.min(u32::from(u16::MAX)) as u16).to_le_bytes());
-        out.extend_from_slice(&(m.count.min(u32::from(u16::MAX)) as u16).to_le_bytes());
-        out.extend_from_slice(&m.color.to_le_bytes());
-    }
-    Ok(out)
-}
-
-struct Cur<'a>(&'a [u8]);
-
-impl Cur<'_> {
-    fn take(&mut self, n: usize) -> Result<&[u8]> {
-        ensure!(self.0.len() >= n, "truncated cargo reply");
-        let (a, b) = self.0.split_at(n);
-        self.0 = b;
-        Ok(a)
-    }
-    fn pos(&mut self) -> Result<[Coord; 3]> {
-        cells::only(self.take(cells::BYTES)?)
-    }
-}
-
-/// 解码并拒绝超量、截断、多余字节和未知标志。
-pub fn decode_marks(bytes: &[u8]) -> Result<Vec<CargoMark>> {
-    let mut r = Cur(bytes);
-    let n = u32::from_le_bytes(r.take(4)?.try_into()?) as usize;
-    ensure!(n <= MAX_MARKS, "too many cargo marks");
-    let mut out = Vec::with_capacity(n);
-    for _ in 0..n {
-        let cell = r.pos()?;
-        let flags = r.take(1)?[0];
-        if flags > 3 {
-            bail!("invalid cargo flags");
-        }
-        let from = if flags & 1 != 0 { Some(r.pos()?) } else { None };
-        let to = if flags & 2 != 0 { Some(r.pos()?) } else { None };
-        let permille = u32::from(u16::from_le_bytes(r.take(2)?.try_into()?));
-        let rate = u32::from(u16::from_le_bytes(r.take(2)?.try_into()?));
-        let count = u32::from(u16::from_le_bytes(r.take(2)?.try_into()?));
-        let color = u32::from_le_bytes(r.take(4)?.try_into()?);
-        out.push(CargoMark {
-            cell,
-            from,
-            to,
-            permille: permille.min(1000),
-            rate,
-            count,
-            color,
-        });
-    }
-    ensure!(r.0.is_empty(), "trailing cargo bytes");
-    Ok(out)
-}
-
 /// 从回复流读出各段，长度先于分配被限制。
 pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<WorkshopMarks> {
     let mut bytes = Vec::new();
@@ -120,7 +57,8 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
                 + MAX_TRAIN_BYTES
                 + MAX_WIRE_BYTES
                 + 5
-                + MAX_MARKS * MAX_ENTRY
+                + MAX_FLOW_BYTES
+                + MAX_MARKS * cargo_codec::MAX_ENTRY
                 + 1) as u64,
         )
         .read_to_end(&mut bytes)
@@ -136,9 +74,11 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
     let (rockets, rest) = decode_rockets(rest)?;
     let (tethers, rest) = decode_tethers(rest)?;
     let (wires, rest) = decode_wires(rest)?;
-    let (trains, cargo) = decode_trains(rest)?;
+    let (trains, rest) = decode_trains(rest)?;
+    let (fluids, cargo) = decode_flows(rest)?;
     Ok(WorkshopMarks {
         cargo: decode_marks(cargo)?,
+        fluids,
         faces,
         carts,
         docks,
@@ -216,7 +156,12 @@ pub(super) fn answer(
     let mut trains: Vec<_> = trains.filter_map(|m| visible(m, seen)).collect();
     trains.sort_by_key(|m| dist(m.trail[(m.head / 1000) as usize]));
     trains.truncate(MAX_TRAINS);
+    let mut fluids = host.fluid_marks();
+    fluids.retain(|m| near(m.cell) && seen(&m.cell));
+    fluids.sort_by_key(|m| (dist(m.cell), m.cell));
+    fluids.truncate(MAX_FLOWS);
     Ok(WorkshopMarks {
+        fluids,
         cargo: marks,
         faces,
         carts,
@@ -279,6 +224,7 @@ impl AuthorityService {
         out.extend(encode_tethers(&marks.tethers));
         out.extend(encode_wires(&marks.wires));
         out.extend(encode_trains(&marks.trains));
+        out.extend(encode_flows(&marks.fluids));
         out.extend(encode_marks(&marks.cargo)?);
         Ok(out)
     }

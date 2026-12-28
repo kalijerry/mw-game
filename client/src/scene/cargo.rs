@@ -15,15 +15,25 @@ pub struct CargoMark {
     pub color: u32,
 }
 
-/// Fill level of one fluid pipe cell.
+/// Liquid in one pipe cell, running from `from` to `to` when `flowing`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FluidMark {
     pub cell: [Coord; 3],
-    pub fill_permille: u32,
+    pub from: Option<[Coord; 3]>,
+    pub to: Option<[Coord; 3]>,
     pub color: u32,
+    pub flowing: bool,
 }
 
-const PIPE_SIDE: f32 = 0.5;
+/// A liquid band hugs the outside of the pipe, a little wider than the pipe
+/// itself so the pipe's own walls do not hide it.
+const BAND_SIDE: f32 = 0.54;
+/// Length of one band along the pipe.
+const BAND_LONG: f32 = 0.12;
+/// Bands in one cell.
+const BANDS: u32 = 2;
+/// Liquid runs this many cells a second on screen, whatever the real rate.
+const FLOW_CELLS_PER_S: u64 = 1;
 
 fn center(c: [Coord; 3]) -> [f32; 3] {
     c.map(|v| v as f32 + 0.5)
@@ -65,21 +75,46 @@ pub fn cargo_cubes(marks: &[CargoMark]) -> Vec<Cube> {
         .collect()
 }
 
-/// A liquid column rising from the pipe floor. Empty pipes draw nothing.
-pub fn fluid_cubes(marks: &[FluidMark]) -> Vec<Cube> {
+/// The axis the pipe runs along where `drop` sits: toward the neighbour of the
+/// half it is in.
+fn run_axis(m: &CargoMark) -> Option<usize> {
+    let side = if m.permille < 500 {
+        m.from.or(m.to)
+    } else {
+        m.to.or(m.from)
+    }?;
+    (0..3).find(|&i| side[i] != m.cell[i])
+}
+
+/// Coloured bands marching along each pipe cell. A flowing cell moves them
+/// downstream with `ms`; a standing one holds them still.
+pub fn flow_cubes(marks: &[FluidMark], ms: u64) -> Vec<Cube> {
+    let gap = 1_000 / BANDS;
+    let step = ((ms * FLOW_CELLS_PER_S) % u64::from(gap)) as u32;
     marks
         .iter()
-        .filter(|m| m.fill_permille > 0)
-        .map(|m| {
-            let h = PIPE_SIDE * m.fill_permille.min(1_000) as f32 / 1_000.;
-            let [x, y, z] = center(m.cell);
-            let floor = y - PIPE_SIDE / 2.;
-            Cube {
-                center: [f64::from(x), f64::from(floor + h / 2.), f64::from(z)],
-                size: [PIPE_SIDE * 0.8, h, PIPE_SIDE * 0.8],
-                color: m.color,
-                glow: 0.1,
-            }
+        .flat_map(|m| {
+            (0..BANDS).map(move |i| {
+                let at = if m.flowing { step } else { gap / 2 };
+                let band = CargoMark {
+                    cell: m.cell,
+                    from: m.from,
+                    to: m.to,
+                    permille: at + i * gap,
+                    count: 1,
+                    color: m.color,
+                };
+                let mut size = [BAND_SIDE; 3];
+                if let Some(axis) = run_axis(&band) {
+                    size[axis] = BAND_LONG;
+                }
+                Cube {
+                    center: position(&band).map(f64::from),
+                    size,
+                    color: m.color,
+                    glow: if m.flowing { 0.4 } else { 0. },
+                }
+            })
         })
         .collect()
 }
@@ -140,17 +175,19 @@ mod tests {
     }
 
     #[test]
-    fn fluid_rises_from_the_floor_and_empty_draws_nothing() {
-        let mk = |f| FluidMark {
-            cell: [0, 0, 0],
-            fill_permille: f,
+    fn drops_run_downstream_and_stand_still_when_the_flow_stops() {
+        let mark = |flowing| FluidMark {
+            cell: [1, 0, 0],
+            from: Some([0, 0, 0]),
+            to: Some([2, 0, 0]),
             color: 0x2060ff,
+            flowing,
         };
-        assert!(fluid_cubes(&[mk(0)]).is_empty());
-        let half = fluid_cubes(&[mk(500)])[0];
-        let full = fluid_cubes(&[mk(1_000)])[0];
-        let bottom = |c: &Cube| c.center[1] - f64::from(c.size[1]) / 2.;
-        assert_eq!(bottom(&half), bottom(&full));
-        assert_eq!(half.size[1] * 2., full.size[1]);
+        let x = |flowing, ms| flow_cubes(&[mark(flowing)], ms)[0].center[0];
+        assert!(x(true, 300) > x(true, 100), "downstream is +x");
+        assert_eq!(x(false, 100), x(false, 700));
+        let bands = flow_cubes(&[mark(true)], 0);
+        assert_eq!(bands.len(), 2);
+        assert_eq!(bands[0].size, [BAND_LONG, BAND_SIDE, BAND_SIDE]);
     }
 }

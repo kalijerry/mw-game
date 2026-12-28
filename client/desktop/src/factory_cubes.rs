@@ -2,7 +2,7 @@
 //! 游戏窗口和无窗口出图共用这一份，出的图才和玩家看到的一样。
 
 use mw_play::VoxelGame;
-use mw_scene::scene::{CargoMark, Cube};
+use mw_scene::scene::{CargoMark, Cube, FluidMark};
 
 /// 料位上那块料的边长。
 #[cfg(feature = "factory")]
@@ -24,6 +24,18 @@ pub(crate) fn factory_cubes(game: &mut VoxelGame) -> Vec<Cube> {
         })
         .collect();
     let mut cubes = mw_scene::scene::cargo_cubes(&marks);
+    let flows: Vec<_> = game
+        .pipe_flows()
+        .into_iter()
+        .map(|f| FluidMark {
+            cell: f.cell,
+            from: f.from,
+            to: f.to,
+            color: f.color,
+            flowing: f.flowing,
+        })
+        .collect();
+    cubes.extend(mw_scene::scene::flow_cubes(&flows, game.flow_clock_ms()));
     cubes.extend(crate::voxel_view::face_cubes(&game.face_marks()));
     cubes.extend(crate::cart_cubes::cart_cubes(&game.carts()));
     cubes.extend(crate::train_cubes::train_cubes(&game.trains()));
