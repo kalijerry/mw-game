@@ -17,7 +17,7 @@ fn act(key: &str) -> SiteAction {
 
 #[test]
 fn site_kinds_route_to_their_specialized_layouts() {
-    for k in ["vault_tower", "resolver", "catalyst_forge"] {
+    for k in ["vault_tower", "catalyst_forge"] {
         assert_eq!(classify(k), SiteLayout::General, "{k}");
     }
     assert_eq!(classify("station"), SiteLayout::PowerStation);
@@ -61,17 +61,21 @@ fn site_kinds_route_to_their_specialized_layouts() {
     ] {
         assert_eq!(classify(k), SiteLayout::EssenceResearch, "{k}");
     }
-    for k in [
-        "puzzle_sudoku",
-        "puzzle_sequence",
-        "puzzle_sweep",
-        "bay",
-        "exp_depot",
-    ] {
+    for k in ["puzzle_sudoku", "puzzle_sequence", "puzzle_sweep"] {
         assert_eq!(classify(k), SiteLayout::General, "{k}");
     }
     // 单台小型发生器不是整厂电力，走控制台版面。
-    for k in ["generator", "sewing", "enrich", "dye", "garden", "kitchen"] {
+    for k in [
+        "generator",
+        "sewing",
+        "enrich",
+        "dye",
+        "garden",
+        "kitchen",
+        "bay",
+        "resolver",
+        "exp_depot",
+    ] {
         assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
 }

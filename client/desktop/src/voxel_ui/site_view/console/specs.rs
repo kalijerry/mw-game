@@ -3,7 +3,9 @@
 use super::{control_room, raw};
 use mw_play::{SitePage, SiteValue};
 
+mod field;
 mod small;
+use field::{BAY, EXP_DEPOT, EXP_LOCKER, EXP_PUMP, RESOLVER};
 use small::{DYE, ENRICH, GARDEN, GENERATOR, KITCHEN, SEWING};
 
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
@@ -239,6 +241,11 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "dye" => Some(&DYE),
         "garden" => Some(&GARDEN),
         "kitchen" => Some(&KITCHEN),
+        "bay" => Some(&BAY),
+        "resolver" => Some(&RESOLVER),
+        "exp_depot" => Some(&EXP_DEPOT),
+        "exp_pump" => Some(&EXP_PUMP),
+        "exp_locker" => Some(&EXP_LOCKER),
         "warp_gate" => Some(&WARP),
         "launch" => Some(&LAUNCH),
         "dock" => Some(&DOCK),
