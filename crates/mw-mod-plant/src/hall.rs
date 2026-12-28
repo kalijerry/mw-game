@@ -10,10 +10,11 @@ use mw_world::{BlockId, BlockPos, Coord};
 
 use crate::aisle::Aisles;
 use crate::bottleneck::Gauge;
-use crate::catalog::Catalog;
+use crate::catalog::{Catalog, Part};
 use crate::crew::Crew;
 use crate::haul::{Floor, Haul, LOAD};
 use crate::survey::Survey;
+use crate::trial::Trial;
 use crate::view::{HallIo, PortKind};
 use mw_plant_parts::Rigs;
 mod conditions;
@@ -67,6 +68,8 @@ pub(crate) struct Hall {
     pub aisles: Aisles,
     /// 岗位上有谁。
     pub crew: Crew,
+    /// 换代工位的试产与改造前后的账。
+    pub trial: Trial,
     /// 按实际记录找瓶颈；不入档。
     pub gauge: Gauge,
     /// 固化在这台终端里的工艺卡。
@@ -122,6 +125,7 @@ impl Hall {
             haul: Haul::default(),
             aisles: Aisles::default(),
             crew: Crew::default(),
+            trial: Trial::default(),
             gauge: Gauge::default(),
             cards: Library::default(),
             linked: BTreeSet::new(),
@@ -206,6 +210,7 @@ impl Hall {
         idle.extend(self.off_lane.iter().filter_map(|p| devices.remove(p)));
         self.exposed = crate::exclusion::exposed(catalog, &self.pieces);
         idle.extend(self.exposed.iter().filter_map(|p| devices.remove(p)));
+        self.hold_for_trial(catalog, &mut devices, &mut idle);
         let idle = idle.iter().filter_map(|&i| catalog.devices.get(i));
         self.line.hold(
             idle.flat_map(|d| d.recipes().flat_map(inputs))
@@ -221,6 +226,33 @@ impl Hall {
         }
         self.devices = devices;
         self.assign(catalog);
+    }
+
+    /// 有新换代工位就开始试产；试产中的换代工位挪进停着的那一堆。
+    fn hold_for_trial(
+        &mut self,
+        catalog: &Catalog,
+        devices: &mut BTreeMap<BlockPos, usize>,
+        idle: &mut BTreeSet<usize>,
+    ) {
+        let new = |block: &BlockId| match catalog.part(*block) {
+            Some(Part::Device(i)) => catalog.devices[i].trial,
+            _ => false,
+        };
+        // 还没清点完时部件不全，不据此判断。
+        if self.formed.is_some() && self.survey.is_none() {
+            let here = self.pieces.iter().filter(|(_, b)| new(b));
+            self.trial.present(here.map(|(&p, _)| p).collect());
+        }
+        if self.trial.left > 0 {
+            devices.retain(|_, i| {
+                let held = catalog.devices[*i].trial;
+                if held {
+                    idle.insert(*i);
+                }
+                !held
+            });
+        }
     }
 
     pub(crate) fn filter_draw(&self) -> u64 {

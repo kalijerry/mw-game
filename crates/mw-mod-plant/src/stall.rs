@@ -48,7 +48,9 @@ impl Hall {
                 return Some(Stall::SwitchedOff);
             }
             let lacking = self.rigs.lacking().into_iter().next();
-            return Some(lacking.map_or(Stall::NoDevices, Stall::Module));
+            let trial = (self.trial.left > 0).then_some(Stall::Trial);
+            let other = trial.unwrap_or(Stall::NoDevices);
+            return Some(lacking.map_or(other, Stall::Module));
         }
         if self.line.groups().any(|(_, g)| g.busy() > 0) {
             return None;

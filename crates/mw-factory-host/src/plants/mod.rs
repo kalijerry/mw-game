@@ -190,6 +190,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 graded: step.graded,
                 precision: step.precision,
                 window: step.window,
+                trial: step.trial,
                 scrap: industry.items().id(step.scrap).map(|i| i.0),
                 modules: step.modules.to_vec(),
             });
