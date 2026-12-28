@@ -184,11 +184,13 @@ impl MachineScreen {
             return Vec::new();
         }
         if matches!(ev, UiEvent::Key(Key::Inventory | Key::Escape)) {
-            let rest = player
-                .cursor
-                .0
-                .take()
-                .and_then(|s| player.give(data.items, s));
+            let held = player.cursor.0.take();
+            let carried = held.is_some();
+            let rest = held.and_then(|s| player.give(data.items, s));
+            // 联机时手上那叠要让服务端也收回。
+            if carried && rest.is_none() {
+                self.panel.record_cursor_return();
+            }
             // 地面还不能保存附加数据，满包时维持界面和光标上的余量。
             if let Some(stack) = rest.filter(|s| s.data.is_some()) {
                 player.cursor.0 = Some(stack);

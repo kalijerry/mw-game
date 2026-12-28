@@ -8,7 +8,8 @@ use crate::input::{Button, Key, UiEvent};
 use crate::slot_click::{click, finish_drag, held_count};
 pub use crate::slot_ops::SlotOp;
 use crate::slot_ops::{
-    record, record_n, KIND_CLICK, KIND_CRAFT, KIND_LOCK, KIND_QUICK, KIND_SORT, KIND_THROW,
+    record, record_n, KIND_CLICK, KIND_CRAFT, KIND_GRID_CLEAR, KIND_LOCK, KIND_QUICK, KIND_SORT,
+    KIND_THROW,
 };
 use crate::ui_audio::UiSound;
 mod keys;
@@ -115,6 +116,15 @@ impl SlotPanel {
             index: 0,
         };
         record(&mut self.ops, at, KIND_SORT, 0, 0);
+    }
+
+    /// 记一次关窗收回：手上那叠放回背包。
+    pub(crate) fn record_cursor_return(&mut self) {
+        let at = Target {
+            region: Region::Player,
+            index: 0,
+        };
+        record(&mut self.ops, at, KIND_GRID_CLEAR, 0, 0);
     }
 
     pub fn new(slots: Vec<(Rect, Target)>) -> Self {
