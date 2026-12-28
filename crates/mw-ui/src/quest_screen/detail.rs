@@ -220,11 +220,19 @@ impl QuestScreen {
                 out.item(cell.inset(2.0), id, Color::rgb(items.get(id).color));
                 x += ICON + 6.0;
             }
-            let side_w = if row.side.is_empty() {
+            let mut side_w = if row.side.is_empty() {
                 0.0
             } else {
                 text_width(&row.side) + 8.0
             };
+            // 能查配方的行挂一个小按钮样子的标记，整行都能点。
+            if matches!(row.hit, RowHit::Recipe(_)) {
+                let label = tr("ui.quest.recipe");
+                let w = text_width(&label) + 10.0;
+                let chip = Rect::new(r.right() - side_w - w - 2.0, r.y + 3.0, w, ICON - 4.0);
+                button(out, chip, &label, hover, true);
+                side_w += w + 6.0;
+            }
             let y = r.y + if row.icon.is_some() { 6.0 } else { 2.0 };
             let room = r.right() - x - side_w;
             let text = crate::bookmark_rail::truncate_text(&row.text, room);
