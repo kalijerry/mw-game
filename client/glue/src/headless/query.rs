@@ -13,6 +13,11 @@ impl Headless {
         done.map_err(|e| format!("{e:#}"))
     }
 
+    /// 本会话按消息种类累计的收发字节；还没连上时为 `None`。
+    pub fn traffic(&self) -> Option<std::sync::Arc<mw_net::Traffic>> {
+        self.session.traffic()
+    }
+
     /// 给进程内服务换上连锁挖掘规则；画面那边用 `VoxelGame::set_chain_rules` 设同一份。
     pub fn set_chain_rules(&self, rules: mw_play::ChainRules) -> Result<(), String> {
         let set = self.auth.set_chain_rules(rules);

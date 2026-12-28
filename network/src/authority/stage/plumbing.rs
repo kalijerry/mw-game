@@ -52,10 +52,17 @@ impl Scene<'_> {
 
     /// 给管道格 `from` 定流向相邻的 `toward`。
     pub fn arrow(&mut self, from: [Coord; 3], toward: [Coord; 3]) -> Result<()> {
-        let [a, b] = [from, toward].map(|p| BlockPos::new(p[0], p[1], p[2]));
+        self.arrows(&[(from, toward)])
+    }
+
+    /// 同 [`Self::arrow`]，一批只同步一次工厂线；成千上万条管线用它。
+    pub fn arrows(&mut self, all: &[([Coord; 3], [Coord; 3])]) -> Result<()> {
         self.factory()?;
         let host = self.st.factory.as_mut().context("没开工厂包")?;
-        ensure!(host.set_arrow(a, b), "管道 {from:?} 定不了方向");
+        for &(from, toward) in all {
+            let [a, b] = [from, toward].map(|p| BlockPos::new(p[0], p[1], p[2]));
+            ensure!(host.set_arrow(a, b), "管道 {from:?} 定不了方向");
+        }
         Ok(())
     }
 
