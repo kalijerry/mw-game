@@ -61,6 +61,8 @@ pub struct Content {
     storages: Vec<(BlockId, StorageKind)>,
     pub(crate) machines: Vec<(BlockId, MachineKind)>,
     pub(crate) warmups: Vec<(BlockId, u64)>,
+    /// 带流体的研究配方：配方键和机器里的配方号。
+    pub(crate) labs: std::collections::BTreeSet<(String, u32)>,
     /// 机器方块里要拉开距离的配方。
     pub(crate) standoffs: Vec<(BlockId, mw_machine::Standoff)>,
     pub(crate) heat_links: Vec<(BlockId, std::collections::BTreeSet<u32>)>,
@@ -77,6 +79,11 @@ pub struct Content {
 }
 
 impl Content {
+    /// 带流体的研究配方，见 [`crate::shard_items::research_recipe_ids`]。
+    pub fn labs(&self) -> impl Iterator<Item = &(String, u32)> {
+        self.labs.iter()
+    }
+
     pub fn load(
         items: &ItemRegistry,
         recipes: &RecipeRegistry,
