@@ -6,7 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:  # 命名检查那个任务不装 Pillow；材质包检查会跑到这里
+    raise unittest.SkipTest("Pillow is not installed")
 
 from entity_art import ART, FOLDERS, apply, baseline, read
 from entity_model_export import project
