@@ -61,19 +61,11 @@ fn spills(views: &BaseViews<'_>, player: u64, spec: &BreakSpec) -> bool {
     !views.creative(player) && mw_mod_containers::drawer_spec(&spec.name).is_some()
 }
 
-/// 固定掉落之外的那一份；开了保苗规则时，保苗格的树叶没掉出东西也补一株树苗。
+/// 固定掉落之外的那几份，见 [`mw_sandbox::mapping::leaf_bonus`]。
 fn push_bonus(views: &BaseViews<'_>, block: &str, pos: [Coord; 3], out: &mut Vec<(ResKey, u32)>) {
     let reg = views.player.registry();
-    let mut bonus = mw_sandbox::mapping::bonus_drop(reg, block, pos);
-    if views.terrain.sapling_floor() {
-        // 果树叶这一格本来掉果子时，树苗另给。
-        if let Some(sapling) = mw_sandbox::mapping::floor_sapling(reg, block, pos) {
-            if bonus != Some(sapling) {
-                out.extend(bonus.take().map(|b| (ResKey::plain(b), 1)));
-                bonus = Some(sapling);
-            }
-        }
-    }
+    let floor = views.terrain.sapling_floor();
+    let bonus = mw_sandbox::mapping::leaf_bonus(reg, block, pos, floor);
     out.extend(bonus.map(|b| (ResKey::plain(b), 1)));
 }
 
