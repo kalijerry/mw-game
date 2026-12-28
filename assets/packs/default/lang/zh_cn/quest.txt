@@ -1,0 +1,2 @@
+ui.quest.click_again = 再点一下查配方
+ui.quest.recipe = 配方

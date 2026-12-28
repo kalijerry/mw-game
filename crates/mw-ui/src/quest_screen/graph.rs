@@ -25,6 +25,17 @@ impl QuestScreen {
             .or_else(|| items.id(&self.model.chapters[self.model.chapter_of(quest)?].icon))
     }
 
+    /// 再点一下这个节点会查哪件物品的配方：只算选中着的，章节图标这种代用的不算。
+    pub(crate) fn lookup_on_click(&self, items: &ItemRegistry, quest: usize) -> Option<ItemId> {
+        if self.editor.on || self.view.selected != Some(quest) {
+            return None;
+        }
+        let q = &self.model.quests[quest];
+        items
+            .id(&q.icon)
+            .or_else(|| q.tasks.iter().find_map(|t| task_item(items, t)))
+    }
+
     pub(crate) fn draw_graph(&self, items: &ItemRegistry, layout: &Layout, out: &mut DrawList) {
         let canvas = layout.canvas;
         out.fill(canvas, SLOT);
@@ -45,8 +56,13 @@ impl QuestScreen {
         }
         if let Some(i) = hover.filter(|_| self.drag.is_none_or(|d| !d.moved)) {
             let title = self.model.quests[i].title.get(&self.lang);
+            let again = crate::i18n::tr("ui.quest.click_again");
+            let mut lines = vec![title];
+            if self.lookup_on_click(items, i).is_some() {
+                lines.push(&again);
+            }
             out.pop_clip();
-            crate::widgets::tooltip_lines(out, &[title], self.pointer.0, self.pointer.1, self.size);
+            crate::widgets::tooltip_lines(out, &lines, self.pointer.0, self.pointer.1, self.size);
             return;
         }
         out.pop_clip();

@@ -27,7 +27,7 @@ impl QuestScreen {
             } => return self.press(items),
             UiEvent::Release {
                 button: Button::Left,
-            } => return self.release(),
+            } => return self.release(items),
             UiEvent::Scroll(d) => self.scroll(items, d),
             UiEvent::Key(Key::Escape) => return self.back(),
             UiEvent::Key(Key::Inventory) if !self.search.focused => return self.close(),
@@ -188,7 +188,7 @@ impl QuestScreen {
     }
 
     /// 在画布上松手：没拖动过就当点了一下，拖的是节点就把它放下。
-    fn release(&mut self) -> Vec<UiAction> {
+    fn release(&mut self, items: &ItemRegistry) -> Vec<UiAction> {
         let Some(drag) = self.drag.take() else {
             return Vec::new();
         };
@@ -201,7 +201,11 @@ impl QuestScreen {
             Some(i) if self.editor.linking => return self.link_from(i),
             Some(i) => {
                 self.sounds.push(UiSound::Click);
-                self.select(i);
+                // 已经选中的再点一下，直接查图标上这件物品的配方。
+                match self.lookup_on_click(items, i) {
+                    Some(item) => self.lookup = Some(item),
+                    None => self.select(i),
+                }
             }
             None => {
                 self.view.selected = None;
