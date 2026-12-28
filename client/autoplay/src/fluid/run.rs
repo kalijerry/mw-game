@@ -21,7 +21,8 @@ impl Bot {
         w: &Way,
         depth: u32,
     ) -> Result<(), Stuck> {
-        let plan = self.layout(line);
+        let mut plan = self.layout(line);
+        plan.taps = self.taps(line, &plan);
         let steam = plan.boiler.is_some();
         let mut need: BTreeMap<&str, u32> = BTreeMap::new();
         for (k, _) in &plan.pieces {
@@ -30,7 +31,8 @@ impl Bot {
         for link in &plan.links {
             *need.entry(INLET_COVER).or_default() += 1 + u32::from(link.outlet > 1);
         }
-        let covers = plan.vents.iter().filter(|v| v.1 > 1).count() as u32;
+        let covers = plan.vents.iter().filter(|v| v.1 > 1).count() + plan.taps.len();
+        let covers = covers as u32;
         if covers > 0 {
             *need.entry(INLET_COVER).or_default() += covers;
         }
@@ -142,8 +144,11 @@ impl Bot {
         for (stage, &pos) in line.iter().zip(&at) {
             let big = steam || self.footprint(&stage.machine).len() > 1;
             self.attend(pos, big)?;
-            self.collect(pos)?;
-            self.unload(pos)?;
+            let done = self.collect(pos).and_then(|()| self.unload(pos));
+            // 支线整机的主格可能四面被自己和电挡着：剩料拆机时一起收回，不算失败。
+            if pos == target || !big {
+                done?;
+            }
         }
         made
     }
@@ -210,7 +215,11 @@ impl Bot {
     /// 走到能开这台机器窗口的地方。整机走到它北面：正面朝着这边，也不会钻进机器和传动中间。
     fn attend(&mut self, at: BlockPos, north: bool) -> Result<(), Stuck> {
         match north {
-            true => self.go_north(at),
+            true => {
+                // 北面被支线占着时站过去也看不见：再就近找个看得见的地方。
+                let north = self.go_north(at);
+                self.face(at).or(north)
+            }
             false => self.face(at),
         }
     }
@@ -221,9 +230,12 @@ impl Bot {
         if big {
             return self.insert(at, key, n);
         }
-        if self.feed(at, key, n).is_ok() {
+        if self.feed(at, key, n).is_ok() || self.insert(at, key, n).is_ok() {
             return Ok(());
         }
+        // 从旁边看过去被细管半挡着时服务端不认：站到机器顶上往下点。
+        let above = at.offset([0, 1, 0]);
+        let _ = self.go(crate::path::mid(above), &move |_, p| p == above);
         self.insert(at, key, n)
     }
 

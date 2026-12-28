@@ -1,4 +1,4 @@
 {
-  "goal": null,
-  "rules": {"chain_mining": true, "flat_busbars": true, "free_gathering": true}
+  "goal": "sky:finale",
+  "rules": {"chain_mining": true, "flat_busbars": true, "free_gathering": true, "keep_servers": true}
 }

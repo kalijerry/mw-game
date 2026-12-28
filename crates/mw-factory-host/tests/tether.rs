@@ -108,3 +108,29 @@ fn a_finished_cable_takes_a_climber_and_then_pods() {
     assert_eq!(read, Some((1, 2)));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_dock_is_built_up_the_cable_and_sends_big_parts_down() {
+    let mut hall = open();
+    hall.put(AT, "tether_anchor_t6");
+    hall.put(AT.offset([-1, 0, 0]), "cable_t6");
+    hall.put(AT.offset([-2, 0, 0]), "creative_source");
+    hall.run(100);
+    give(&mut hall, "tether_segment", 38);
+    hall.run(38 * 60_000 + 1_000);
+    give(&mut hall, "tether_climber", 1);
+    give(&mut hall, "tether_core", 1);
+    give(&mut hall, "tether_pod_dock", 4);
+    hall.run(12 * 38 * 60_000);
+    assert_eq!(hall.state.tether_view(AT).map(|v| v.dock), Some(4));
+
+    // 装配要轨道站有电有氧；没对接时原舱带回。
+    give(&mut hall, "tether_pod_assembly", 1);
+    hall.run(3 * 38 * 60_000);
+    let id = hall.item("tether_pod_assembly");
+    let kept = hall
+        .state
+        .industry
+        .read_machine(AT, |unit| unit.output.count(id));
+    assert_eq!(kept, Some(1));
+}

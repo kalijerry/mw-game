@@ -1,6 +1,10 @@
 //! 哪些页面换成控制台版面，以及各自的状态行、多选一、量条和格子件数从哪读。
 
-use super::control_room;
+use super::{control_room, raw};
+use mw_play::{SitePage, SiteValue};
+
+mod small;
+use small::{DYE, ENRICH, GARDEN, GENERATOR, KITCHEN, SEWING};
 
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
 pub(in super::super) struct Choice {
@@ -22,6 +26,37 @@ pub(in super::super) enum Stored {
     Row(&'static str, &'static str),
     /// 一行写是什么，另一行写几件。
     Pair(&'static str, &'static str),
+    /// 每一行的键是“前缀 + 物品名”，值是件数。
+    Prefix(&'static str),
+}
+
+impl Stored {
+    /// 读出（物品名、件数、用掉的行键）。
+    pub(super) fn read<'a>(&self, page: &'a SitePage) -> Vec<(&'a str, u32, Vec<&'a str>)> {
+        let count = |text: Option<&str>| text.and_then(|t| t.trim().parse().ok());
+        match *self {
+            Stored::Row(row, item) => count(raw(page, row))
+                .map(|n| (item, n, vec![row]))
+                .into_iter()
+                .collect(),
+            Stored::Pair(what, number) => raw(page, what)
+                .zip(count(raw(page, number)))
+                .map(|(item, n)| (item, n, vec![what, number]))
+                .into_iter()
+                .collect(),
+            Stored::Prefix(prefix) => page
+                .rows
+                .iter()
+                .filter_map(|(key, value)| {
+                    let item = key.strip_prefix(prefix)?;
+                    let SiteValue::Text(n) = value else {
+                        return None;
+                    };
+                    Some((item, count(Some(n))?, vec![&**key]))
+                })
+                .collect(),
+        }
+    }
 }
 
 /// 一类页面的版面登记。
@@ -33,7 +68,23 @@ pub(in super::super) struct Spec {
     pub(super) right: &'static str,
     pub(super) progress: bool,
     pub(super) choices: &'static [Choice],
+    pub(super) steppers: &'static [Stepper],
     pub(super) gauges: &'static [Gauge],
+}
+
+/// 一个能加减的数：按钮键是“前缀 + 目标值”，当前值在 `row` 行。
+pub(super) struct Stepper {
+    pub(super) caption: &'static str,
+    pub(super) row: &'static str,
+    pub(super) prefix: &'static str,
+}
+
+const fn stepper(caption: &'static str, row: &'static str, prefix: &'static str) -> Stepper {
+    Stepper {
+        caption,
+        row,
+        prefix,
+    }
 }
 
 const fn gauge(row: &'static str, label: &'static str, limit: bool) -> Gauge {
@@ -45,6 +96,7 @@ const QUANTUM: Spec = Spec {
     stored: &[],
     right: "q_left",
     progress: false,
+    steppers: &[],
     choices: &[
         Choice {
             caption: "ui.site.console.next_task",
@@ -79,6 +131,7 @@ const GRAVITY: Spec = Spec {
     stored: &[],
     right: "gravity_stage",
     progress: true,
+    steppers: &[],
     choices: &[Choice {
         caption: "ui.site.console.grade",
         row: "gravity_grade",
@@ -95,63 +148,82 @@ const GRAVITY: Spec = Spec {
     ],
 };
 
-const GENERATOR: Spec = Spec {
+const WARP: Spec = Spec {
     state: true,
-    stored: &[Stored::Pair("input_item", "input_count")],
-    right: "gen_output",
+    stored: &[],
+    right: "warp_step",
     progress: false,
     choices: &[],
+    steppers: &[],
+    gauges: &[
+        gauge("warp_sectors", "ui.site.console.sectors", false),
+        gauge("warp_fuel", "ui.site.console.fuel", false),
+        gauge("warp_charge", "ui.site.console.charge", false),
+    ],
+};
+
+const LAUNCH: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "launch_clock",
+    progress: false,
+    choices: &[],
+    steppers: &[],
+    gauges: &[gauge("launch_filled", "ui.site.console.propellant", false)],
+};
+
+const DOCK: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "dock_cranes",
+    progress: false,
+    choices: &[],
+    steppers: &[stepper("ui.site.console.route", "dock_route", "lane:")],
     gauges: &[],
 };
 
-const SEWING: Spec = Spec {
-    state: false,
-    stored: &[
-        Stored::Row("cloth", "cloth"),
-        Stored::Row("bronze", "plate_bronze"),
-        Stored::Row("steel", "plate_steel"),
-    ],
-    right: "",
+const RAIL: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "rail_train",
     progress: false,
-    // 每样衣物一行三档，按钮上只写用料。
-    choices: &[
-        Choice {
-            caption: "ui.site.console.sew_jacket",
-            row: "",
-            options: &[
-                ("sew_jacket", "", "ui.site.console.sew_jacket_t1"),
-                ("sew_jacket_t2", "", "ui.site.console.sew_jacket_t2"),
-                ("sew_jacket_t3", "", "ui.site.console.sew_jacket_t3"),
-            ],
-        },
-        Choice {
-            caption: "ui.site.console.sew_hood",
-            row: "",
-            options: &[
-                ("sew_hood", "", "ui.site.console.sew_small_t1"),
-                ("sew_hood_t2", "", "ui.site.console.sew_small_t2"),
-                ("sew_hood_t3", "", "ui.site.console.sew_small_t3"),
-            ],
-        },
-        Choice {
-            caption: "ui.site.console.sew_gloves",
-            row: "",
-            options: &[
-                ("sew_gloves", "", "ui.site.console.sew_small_t1"),
-                ("sew_gloves_t2", "", "ui.site.console.sew_small_t2"),
-                ("sew_gloves_t3", "", "ui.site.console.sew_small_t3"),
-            ],
-        },
-    ],
+    choices: &[Choice {
+        caption: "ui.site.console.interval",
+        row: "rail_slot",
+        options: &[
+            ("rslot:0", "rail_when_full", "ui.site.value.rail_when_full"),
+            ("rslot:30", "30", "ui.site.console.s30"),
+            ("rslot:60", "60", "ui.site.console.s60"),
+            ("rslot:120", "120", "ui.site.console.s120"),
+            ("rslot:300", "300", "ui.site.console.s300"),
+        ],
+    }],
+    steppers: &[stepper("ui.site.console.line", "rail_line", "rline:")],
     gauges: &[],
 };
 
-const ENRICH: Spec = Spec {
-    state: false,
-    stored: &[Stored::Pair("ore", "ore_count")],
-    right: "rigid",
+const HAUL: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "haul_progress",
     progress: false,
-    choices: &[],
+    choices: &[Choice {
+        caption: "ui.site.console.shipment",
+        row: "haul_job",
+        options: &[
+            (
+                "hjob:0",
+                "haul_job_transformer",
+                "ui.site.value.haul_job_transformer",
+            ),
+            (
+                "hjob:1",
+                "haul_job_section",
+                "ui.site.value.haul_job_section",
+            ),
+        ],
+    }],
+    steppers: &[stepper("ui.site.console.parts", "haul_parts", "hparts:")],
     gauges: &[],
 };
 
@@ -164,6 +236,14 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "generator" => Some(&GENERATOR),
         "sewing" => Some(&SEWING),
         "enrich" => Some(&ENRICH),
+        "dye" => Some(&DYE),
+        "garden" => Some(&GARDEN),
+        "kitchen" => Some(&KITCHEN),
+        "warp_gate" => Some(&WARP),
+        "launch" => Some(&LAUNCH),
+        "dock" => Some(&DOCK),
+        "rail" => Some(&RAIL),
+        "haul" => Some(&HAUL),
         _ => None,
     }
 }

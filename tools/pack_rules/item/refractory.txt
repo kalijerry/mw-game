@@ -5,3 +5,8 @@ casing_blank | plate slate
 casing_off | plate amber
 drive_off | ring amber
 actuator_off | flask amber
+bond_coat_powder | lump slate
+sx_cast | ingot slate
+sx_stripped | ingot steel
+sx_blank | plate steel
+turbine_blade_sx | plate amber

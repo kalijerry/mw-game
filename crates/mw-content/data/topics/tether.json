@@ -1,4 +1,5 @@
 {
+  "given": [["orb_girder", "Plant", "orbital_station"]],
   "names": {
     "tether_anchor_t6": "缆绳锚点",
     "tether_segment": "缆段",
@@ -9,6 +10,10 @@
     "tether_pod_fiber": "缆运拉丝舱",
     "tether_pod_alloy": "缆运熔滴舱",
     "tether_pod_power": "缆运电池舱",
-    "tether_pod_water": "缆运水舱"
+    "tether_pod_water": "缆运水舱",
+    "tether_pod_dock": "缆运舱段",
+    "tether_pod_assembly": "缆运装配舱",
+    "tether_pod_probe": "缆运探测器",
+    "orb_girder": "失重整环梁"
   }
 }

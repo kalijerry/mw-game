@@ -6,6 +6,7 @@ mod cable;
 mod core_fuel;
 mod driveworks;
 mod driveworks5;
+mod driveworks_heat;
 mod electric_process;
 pub use electric_process::electric_byproducts;
 mod generator;
@@ -44,5 +45,6 @@ pub(super) fn apply(
     machining::add_machining(catalog, exists)?;
     driveworks::add_driveworks(catalog, exists)?;
     driveworks5::add_driveworks5(catalog, exists)?;
+    driveworks_heat::add_driveworks_heat(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }

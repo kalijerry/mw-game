@@ -1,0 +1,3 @@
+dl_billet_furnace_t4|dl_temper_line_t4 | hull control flame amber
+dl_forge_press_t4|dl_gear_center_t4|dl_box_cell_t4 | hull machine press amber
+dl_drive_line_t4|dl_run_in_t4 | hull machine press amber

@@ -68,6 +68,8 @@ impl FactoryHost {
                 .set_free_gathering(edition.settings().rules.free_gathering);
             h.state
                 .set_simple_mining(edition.settings().rules.simple_mining);
+            h.state
+                .set_keep_servers(edition.settings().rules.keep_servers);
             h.open_vault(plan, registry, tables, store);
             h.rev = rev;
             h.resume = match saved_chunks {

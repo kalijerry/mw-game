@@ -133,6 +133,13 @@
    "category": "other",
    "max_stack": 1,
    "color": 16769162
+  },
+  {
+   "key": "sanctum_gate",
+   "name": "圣所之门",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8084479
   }
  ],
  "recipes": [
@@ -275,6 +282,7 @@
   "rift_stone": "主世界深层或炽裂隙的裂隙石（需深晶镐开采）",
   "cinder_shard": "在炽裂隙击败炽核守卫掉落",
   "rift_dust": "在炽裂隙击败炽核守卫掉落",
-  "sanctum_trophy": "在终境圣所击败界核守卫获得"
+  "sanctum_trophy": "在终境圣所击败界核守卫获得",
+  "sanctum_gate": "空岛版在工作台合成"
  }
 }
