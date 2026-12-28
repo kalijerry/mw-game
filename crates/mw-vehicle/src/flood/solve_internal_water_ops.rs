@@ -1,6 +1,7 @@
 //! 从 `flood` 拆出：`solve_internal_water`、`collect_openings`、`count_wall_faces` 等。
 
 use super::*;
+use std::collections::{BTreeMap, HashMap};
 
 /// 求解舱内积水体积 `v_flood` 在局部上方向 `local_n` 下的水平自由液面位置、质心与自由液面二次矩。
 pub(super) fn solve_internal_water(
@@ -98,15 +99,30 @@ pub(super) fn count_wall_faces(cells: &[Cell3], dense: &Dense) -> usize {
     count
 }
 
-pub(super) fn best_overlap_flood(room_set: &BTreeSet<Cell3>, old: &[Hold]) -> f32 {
+pub(super) fn best_overlap_flood(room: &[Cell3], owner: &HashMap<Cell3, u32>, old: &[Hold]) -> f32 {
+    let mut shared = BTreeMap::<u32, usize>::new();
+    for c in room {
+        if let Some(&i) = owner.get(c) {
+            *shared.entry(i).or_default() += 1;
+        }
+    }
+    // 按旧舱室顺序比较，重叠一样多时取靠前的。
     let mut best = (0usize, 0.0f32);
-    for h in old.iter().filter(|h| !h.gas) {
-        let overlap = h.raw_cells.iter().filter(|c| room_set.contains(*c)).count();
+    for (i, overlap) in shared {
         if overlap > best.0 {
-            best = (overlap, h.flood);
+            best = (overlap, old[i as usize].flood);
         }
     }
     best.1
+}
+
+/// 旧水舱的每一格属于第几个舱。只建一次，免得新舱和旧舱两两比对。
+pub(super) fn owners(old: &[Hold]) -> HashMap<Cell3, u32> {
+    old.iter()
+        .enumerate()
+        .filter(|(_, h)| !h.gas)
+        .flat_map(|(i, h)| h.raw_cells.iter().map(move |&c| (c, i as u32)))
+        .collect()
 }
 
 pub(super) fn mean_pos(cells: &[Vector]) -> Vector {
