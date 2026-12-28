@@ -2,6 +2,7 @@
 //! 要通液体和气体的几道在 `data/gate_chem.json`；扇区件见 `endgame_warp_sectors`。
 
 use crate::endgame_forge_recipes::Inputs;
+use crate::shard_items::component_recipes::actuator_t7_line;
 use crate::shard_items::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
 use serde_json::{json, Value};
 
@@ -63,8 +64,11 @@ fn row(id: String, station: &str, made: &str, count: u64, inputs: &[(&str, u64)]
 
 /// 专用件的配方行。
 pub(crate) fn recipes() -> impl Iterator<Item = Value> {
-    STEPS.into_iter().map(|(station, made, n, inputs)| {
-        let id = format!("{PROVISIONAL_PREFIX}gate_{made}");
-        row(id, station, made, n, inputs)
-    })
+    STEPS
+        .into_iter()
+        .map(|(station, made, n, inputs)| {
+            let id = format!("{PROVISIONAL_PREFIX}gate_{made}");
+            row(id, station, made, n, inputs)
+        })
+        .chain(std::iter::once(actuator_t7_line()))
 }
