@@ -1,5 +1,6 @@
 //! 权威挖掘、放置与拾取：触达、工具、库存、抢拾与同号重放，双传输一致。
 
+mod crowding;
 mod rig;
 
 use anyhow::Result;
