@@ -52,6 +52,35 @@ fn transfers_become_cells_and_nothing_is_dropped() {
     assert_eq!(v.extras, [3]);
 }
 
+/// 加减按钮排成一行：当前值居中，归零写“关”，不落到整行按钮里。
+#[test]
+fn number_steps_form_one_row_around_the_current_value() {
+    let (items, _) = default_items().unwrap();
+    let page = SitePage {
+        kind: "dock".into(),
+        rows: vec![
+            ("dock_state".into(), SiteValue::Key("running".into())),
+            ("dock_route".into(), SiteValue::Text("5".into())),
+        ],
+        actions: Vec::new(),
+    };
+    let rows: Vec<String> = ["状态：运行", "航线号：5"].map(str::to_owned).into();
+    let actions: Vec<_> = ["lane:4", "lane:6", "lane:15", "lane:0"].map(act).into();
+    let v = build(&page, &rows, &[], &actions, &items, &|_| 0);
+    let row = &v.choices[0].options;
+    let got: Vec<_> = row.iter().map(|o| (o.action, o.selected)).collect();
+    let want = [
+        (Some(3), false),
+        (Some(0), false),
+        (None, true),
+        (Some(1), false),
+        (Some(2), false),
+    ];
+    assert_eq!(got, want);
+    assert_eq!((&*row[1].label, &*row[2].label), ("-1", "5"));
+    assert!(v.extras.is_empty() && v.readouts.is_empty());
+}
+
 /// 没有状态行的页面：件数从页面行进格子，两种存入件数都在，缝制按钮按衣物分行。
 #[test]
 fn sewing_shows_stored_counts_and_one_row_per_garment() {

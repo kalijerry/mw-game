@@ -1,7 +1,7 @@
 //! 跃迁门的页面：走到哪一步、要多少电、断供还能撑多久，环图、各工位和勋章。
 
 use super::endgame::{item, page as site, text};
-use super::SitePage;
+use super::{SitePage, SiteValue};
 use mw_mod_endgame_site::{
     contract, Commission, GateRing as Ring, Medal, Sector, Side, Voyage, WarpGateBlocked,
     WarpGateReading, WarpStep, CHARGE_STAGES, CHECK_MS, HOIST_MS, SECTOR_COUNT, VOYAGE_LEVELS,
@@ -76,7 +76,9 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
     for medal in Medal::ALL {
         let done = r.medals_mask & medal.bit() != 0;
         let row = if done { "medal_done" } else { "medal_missing" };
-        item(&mut p, row, medal.id().trim_start_matches("base:"));
+        // 勋章是记账标记，多数没有对应物品，名字从语言表取。
+        let name = format!("warp_{}", medal.id().trim_start_matches("base:"));
+        p.rows.push((row.into(), SiteValue::Key(name.into())));
     }
     p
 }
@@ -103,7 +105,9 @@ fn berths(p: &mut SitePage, ring: &Ring) {
         let Some(b) = berth else { continue };
         let grade = ring.grades[usize::from(b.pos)];
         let sector = Sector::all().find(|s| {
-            s.kind == mw_mod_endgame_site::SectorKind::at(b.pos) && Some(s.grade) == grade
+            s.kind == mw_mod_endgame_site::SectorKind::at(b.pos)
+                && Some(s.grade) == grade
+                && s.prebuilt == b.prebuilt
         });
         if let Some(sector) = sector {
             item(p, side.key(), sector.item_key());
@@ -139,7 +143,6 @@ fn voyage(p: &mut SitePage, v: &Voyage) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::SiteValue;
     use super::*;
     use mw_mod_endgame_site::{Aids, Berth, SectorGrade as Grade, SectorKind};
 
@@ -156,6 +159,7 @@ mod tests {
         ring.berths[1] = Some(Berth {
             pos: 3,
             testing: true,
+            prebuilt: false,
             at_ms: 5_000,
             lapse_ms: 1_200,
         });
@@ -205,7 +209,7 @@ mod tests {
         assert_eq!(value(&p, "warp_margin"), text("2"));
         assert_eq!(value(&p, "endgame_medals"), text("3 / 7"));
         // 东面工位占着、别的承力段还没上：能放的只有另外两个方位的承力段。
-        let want = ["a", "m", "b"].map(|g| format!("put:warp_sector_bearing_{g}:1"));
+        let want = ["a", "m", "b", "pre"].map(|g| format!("put:warp_sector_bearing_{g}:1"));
         assert_eq!(puts(&reading()), want);
         let mut short = reading();
         (short.ring.berths, short.ring.passed, short.fuel) = ([None; 4], 0xFFF, 4);

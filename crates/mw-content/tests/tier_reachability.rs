@@ -188,7 +188,13 @@ fn wheels_come_first_and_the_generator_waits_for_brass() {
     }
     assert!(!by_hand.contains("generator"), "发电机不该在黄铜之前");
     // 直接带动只够一档机器。
-    let driven = ["furnace", "press", "assembler", "alloyer_t1"];
+    let driven = [
+        "furnace",
+        "press",
+        "assembler",
+        "alloyer_t1",
+        "cable_winder",
+    ];
     let have = reachable_with(|s| driven.contains(&s));
     for k in ["waterwheel_t1", "plate_brass", "generator"] {
         assert!(have.contains(k), "只靠水车带动做不出 {k}");

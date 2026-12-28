@@ -40,7 +40,6 @@ assembler busbar_terminal_t4 1
 assembler busbar_terminal_t5 1
 assembler busbar_terminal_t6 1
 assembler busbar_terminal_t7 1
-assembler cable 1
 assembler cable_junction 1
 assembler cable_support 1
 assembler cable_t1 1
@@ -531,7 +530,6 @@ furnace_t2 copper_ingot 1
 furnace_t2 ingot_lead 1
 furnace_t2 iron_ingot 1
 hand button 1
-hand cable 1
 hand campfire 1
 hand carpet_black 1
 hand carpet_blue 1

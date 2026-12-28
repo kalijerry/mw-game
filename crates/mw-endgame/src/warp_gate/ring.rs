@@ -1,6 +1,7 @@
 //! 环的装配：扇区件上环、吊装、单独试。每个方位一个工位，最多同时开三个。
 //!
 //! 供能段和控制段要等本方位的承力段试过才能上。吊装要本方位有吊机，单独试要有冷源车。
+//! 整段预装件出厂前试过，吊完就算过。
 //! 吊到一半断供超时，只有那一件走样退下来；试到一半断供超时从头再试。
 
 use super::commission::Commission;
@@ -20,6 +21,8 @@ pub struct Berth {
     pub pos: u8,
     /// 吊完了，在单独试。
     pub testing: bool,
+    /// 整段预装件：吊完直接算过。
+    pub prebuilt: bool,
     pub at_ms: u64,
     pub lapse_ms: u64,
 }
@@ -134,6 +137,7 @@ impl Ring {
         self.grades[usize::from(pos)] = Some(sector.grade);
         self.berths[side_of(pos) as usize] = Some(Berth {
             pos,
+            prebuilt: sector.prebuilt,
             ..Berth::default()
         });
         Ok(pos)
@@ -198,7 +202,7 @@ impl Ring {
             if held {
                 b.lapse_ms = b.lapse_ms.saturating_sub(ms);
                 b.at_ms += ms;
-                if done && b.testing {
+                if done && (b.testing || b.prebuilt) {
                     self.passed |= 1 << b.pos;
                     self.berths[side as usize] = None;
                     continue;

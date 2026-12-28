@@ -6,6 +6,7 @@
 mod control_room;
 mod custom;
 mod specs;
+mod steps;
 
 use super::{find_item, split_label_val};
 use mw_items::{ItemId, ItemRegistry};
@@ -138,6 +139,12 @@ pub(super) fn build(
             options,
         });
     }
+    for stepper in spec.steppers {
+        if let Some(row) = steps::row(page, actions, stepper) {
+            used.push(stepper.row);
+            choices.push(row);
+        }
+    }
     let custom = custom::rows(page, actions, items);
     used.extend(custom.used);
     choices.extend(custom.choices);
@@ -187,6 +194,10 @@ pub(super) fn build(
     let in_cells = |i: usize| cells.iter().any(|c| c.put == Some(i) || c.take == Some(i));
     let grouped = |i: usize| {
         in_cells(i)
+            || spec
+                .steppers
+                .iter()
+                .any(|s| steps::owns(s, &actions[i].key))
             || choices
                 .iter()
                 .any(|c| c.options.iter().any(|o| o.action == Some(i)))

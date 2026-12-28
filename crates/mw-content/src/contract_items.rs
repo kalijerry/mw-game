@@ -44,6 +44,7 @@ pub(crate) const TOPIC: Topic = Topic {
         ("offshore_platform_crate", "海上平台成套箱", 0x3C_6E_8E),
         ("maglev_trunk_crate", "磁浮干线成套箱", 0x7A_7E_9E),
         ("sky_array_crate", "望远镜阵成套箱", 0x5A_4C_8E),
+        ("era_power_crate", "蒸汽动力站成套箱", 0x8A_5A_3C),
         ("era_grid_crate", "区域电网成套箱", 0x6E_6E_8A),
         ("era_fab_crate", "晶圆厂成套箱", 0x5A_8A_7E),
         ("era_station_crate", "轨道站成套箱", 0x7A_5A_8A),

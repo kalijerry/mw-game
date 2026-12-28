@@ -65,9 +65,7 @@ fn site_kinds_route_to_their_specialized_layouts() {
         "puzzle_sudoku",
         "puzzle_sequence",
         "puzzle_sweep",
-        "dock",
         "bay",
-        "launch",
         "exp_depot",
     ] {
         assert_eq!(classify(k), SiteLayout::General, "{k}");

@@ -25,7 +25,7 @@
       "station": "workbench",
       "shape": ["CC", "CC"],
       "key": {"C": "compost"},
-      "output": {"item": "dirt", "count": 1}
+      "output": {"item": "dirt", "count": 4}
     }
   ]
 }

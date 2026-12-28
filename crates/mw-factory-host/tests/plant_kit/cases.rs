@@ -198,3 +198,27 @@ pub const TEXTILE: Case = Case {
     made: ("canvas", 30),
     ms: 180_000,
 };
+
+/// 钢锭 16 配 1 副锻模锻出 16 件，一半调质成轴，一半配焦炭 4 做齿轮；两批箱体出 4 台减速箱，
+/// 总装出 4 台驱动件（润滑脂 4）。另一边 8 件半成品用润滑脂 2 跑合出 7 件优级。
+/// 用油：调质和齿轮各 1 批，淬火油共 2000；齿轮一批冷却液 500。
+pub const DRIVELINE: Case = Case {
+    print: "driveline_hall",
+    goods: &[
+        ("ingot_steel", 16),
+        ("forging_die", 1),
+        ("coke", 4),
+        ("housing_machined", 4),
+        ("ball_bearing", 16),
+        ("rubber_gasket", 4),
+        ("drive_t3", 4),
+        ("motor_constant", 4),
+        ("coupling_t4", 4),
+        ("brake_t4", 4),
+        ("lubricating_grease", 6),
+        ("drive_blank_t5", 8),
+    ],
+    fluids: &[("quench_oil", 2_000), ("cutting_coolant", 500)],
+    made: ("drive_t4", 4),
+    ms: 300_000,
+};

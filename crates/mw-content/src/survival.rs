@@ -32,7 +32,7 @@ pub const PLANT_PARTS: &str = "transformer_unit";
 
 /// 时代大工程结给的工艺图纸。本包看不到合同，可达性核对把它们当外部供料；工程要的货不靠自己
 /// 那张图纸做出来，由客户端的 `era_parts` 核对。
-pub const ERA_PLANS: &str = "era_plan_info era_plan_smart era_plan_beyond";
+pub const ERA_PLANS: &str = "era_plan_electric era_plan_info era_plan_smart era_plan_beyond";
 
 /// 时代入口设备的工位名。
 const ERA_STATIONS: [&str; 1] = ["tungsten_reducer"];
