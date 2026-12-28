@@ -4,6 +4,7 @@ use super::super::remote::{KIND_TAKE, KIND_WITHDRAW};
 use super::*;
 use mw_items::ItemStack;
 use mw_play::CMD_HAND;
+use mw_ui::slots::KeyMode;
 
 impl Deltas {
     /// 翻成 (命令种类, 物品编号, 件数)。`before`、`after` 是画这一帧前后鼠标上拿着的那堆：
@@ -46,6 +47,13 @@ impl Deltas {
 }
 
 impl MachineModel for Adapter {
+    fn hand_keys(&self) -> KeyMode {
+        match self.shape {
+            Shape::Free => KeyMode::Off,
+            _ => KeyMode::Paced,
+        }
+    }
+
     fn tone(&self) -> Tone {
         self.tone
     }
