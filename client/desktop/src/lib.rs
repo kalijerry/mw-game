@@ -18,6 +18,7 @@ mod debugger;
 mod diag;
 mod dual_bench;
 mod extensions;
+mod factory_cubes;
 mod far_view;
 mod fast_raster;
 pub mod fitting;

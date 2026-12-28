@@ -1,6 +1,6 @@
 //! 要世界走拍的 `MW_DEMO` 布景：在本进程服务端上搭，画面这边照常收区块。
 
-use super::{circuit, demos, machines, stage::Stage};
+use super::{circuit, demos, line, machines, stage::Stage};
 use mw_net_glue::Scene;
 use mw_world::{coord, BlockPos, Coord};
 
@@ -38,6 +38,7 @@ pub(super) fn build(kind: &str, stage: &mut Stage) -> Result<bool, String> {
         "early" => machines::early,
         "assembly" => machines::assembly,
         "plate_line" => machines::plate_line,
+        "line" => line::build,
         "steelworks" => machines::steelworks,
         _ => return Ok(false),
     };
