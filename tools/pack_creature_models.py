@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from pack_creature_beasts import BLINKER, CRAWLER, GLIDER, SHOCKER
+from pack_creature_people import ARCHER, WANDERER
 from pack_creature_plans import build
 from pack_fauna import records, tiles, write_names
 
@@ -201,6 +202,8 @@ def creature_models():
             "blinker": {"lie_drop": 6, "bones": _bones([33, 0], [30, 3], 6, -5, 0, 30), "parts": _parts(BLINKER)},
             "crawler": {"lie_drop": 10, "bones": _bones([17, -12], [12, 14], 11, -10, 10), "parts": _parts(CRAWLER)},
             "glider": {"lie_drop": 16, "bones": _bones([35, -2], [12, 8], 10, 0, 0, 31), "parts": _parts(GLIDER)},
+            "wanderer": {"lie_drop": 20, "bones": _bones([48, -1], [30, 3], 22, 0, 0, 44), "parts": _parts(WANDERER)},
+            "archer": {"lie_drop": 20, "bones": _bones([46, 0], [30, 3], 22, 0, 0, 43), "parts": _parts(ARCHER)},
             **wild,
         },
     }

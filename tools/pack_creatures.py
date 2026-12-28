@@ -39,6 +39,18 @@ _PATTERNED = {
                 ("#07060e", "#0d0b18", "#141124", "#1d1933", "#282344"),
                 ("#7a5a1c", "#a98228", "#d5ab3e", "#efcd66", "#fbe9a6"),
                 ("#b56cf0", "#c98cff", "#dcb0ff", "#edd4ff", "#fbf2ff")),
+    "wanderer": (("#2b1d12", "#40291a", "#5a3c25", "#765133", "#946b46"),
+                 ("#6d5a3c", "#8f7a54", "#b19a6e", "#ccb78c", "#e3d3ac"),
+                 ("#263a16", "#395521", "#50732f", "#6c9341", "#8fb45a"),
+                 ("#110d09", "#1d160f", "#2a2016", "#3a2c1f", "#4d3b2a"),
+                 ("#7a4a22", "#a8692f", "#d18c42", "#eaaf63", "#f8d394"),
+                 ("#f08a10", "#ffaa1c", "#ffc62e", "#ffe05c", "#fff4a8")),
+    "archer": (("#13261f", "#1d392e", "#294e3f", "#386652", "#4c8168"),
+               ("#7d6a4c", "#a18c66", "#c3ad84", "#dbc8a2", "#eee0c2"),
+               ("#3a2314", "#55341e", "#73482a", "#926039", "#b07c4e"),
+               ("#0c0d10", "#15171c", "#20232a", "#2d3139", "#3c414b"),
+               ("#6e3010", "#9d4718", "#cc6524", "#e8893c", "#f7b066"),
+               ("#2fbcd6", "#4fdbe8", "#8cf1f4", "#c4fbfb", "#f0ffff")),
     "glider": (("#231d45", "#332b60", "#46397c", "#5c4c98", "#7966b2"),
                ("#a8927a", "#cbb598", "#e6d3b4", "#f4e6cb", "#fff6e2"),
                ("#5a3f7a", "#7a589c", "#9c76bc", "#bd97d6", "#dcbcec"),
@@ -63,7 +75,8 @@ def _painters(species, ramps):
     tones = [ramp(*r) for r in ramps]
     painters = skin(*tones)
     # Hide, cloth and stone stay calm; horns and feathers keep their bands.
-    calm = {"crawler": (0, 1, 2, 3), "shocker": (0, 1, 3), "blinker": (0, 1, 3)}
+    calm = {"crawler": (0, 1, 2, 3), "shocker": (0, 1, 3), "blinker": (0, 1, 3),
+            "wanderer": (0, 1, 3), "archer": (0, 1, 3)}
     for k in calm.get(species, ()):
         painters[k] = _stone(tones[k])
     return painters
