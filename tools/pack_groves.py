@@ -3,6 +3,7 @@
 Trees reuse the bark, sawn end and leaf patterns of `pack_terrain` with their own
 colors. Fruit trees carry their fruit in the foliage. Tiles are 16-native."""
 import pack_masonry as m
+import pack_ore_clumps
 from pack_fine_terrain import set_nuggets
 from pack_palette import RAMPS, TILE, centered, h, mixed, pick, ramp, vnoise
 from pack_patterns import pattern_kit
@@ -204,7 +205,10 @@ def grove_tiles(size=TILE):
         t["dye_" + name] = _wool(shades(color), 901 + i * 3)
     for prefix, table in (("ore_", ORES), ("outcrop_", OUTCROPS)):
         for name, (colors, seed) in table.items():
-            t[prefix + name] = nuggets(kit.stone(), colors, seed, 6 if prefix == "ore_" else 9, k)
+            if prefix == "ore_":
+                t[prefix + name] = pack_ore_clumps.ore(kit.stone(), name)
+            else:
+                t[prefix + name] = nuggets(kit.stone(), colors, seed, 9, k)
     t["soil_bog"] = _soil_clod(PEAT, 751, 0.44)
     t["soil_humus"] = _soil_clod(HUMUS, 753, 0.48)
     t["farmland_top"], t["farmland_rich_top"] = _farmland(RAMPS["soil"], 755), _farmland(HUMUS, 757)
