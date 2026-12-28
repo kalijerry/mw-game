@@ -4,7 +4,12 @@ use super::*;
 
 impl Ui {
     /// 执行左栏点击条目产出的配方/用途查询请求。
-    pub(crate) fn apply_rail_lookup(&mut self, lookup: RailLookup, data: &Data, inv: &Inventory) {
+    pub(crate) fn apply_rail_lookup(
+        &mut self,
+        lookup: RailLookup,
+        data: &Data,
+        player: &PlayerInv,
+    ) {
         match lookup {
             RailLookup::Item { key, uses } => {
                 if let Some(id) = data.items.id(&key) {
@@ -21,9 +26,10 @@ impl Ui {
                 output_key,
             } => {
                 if let Some(id) = data.items.id(&output_key) {
+                    let stock = crate::card_stock::of(&self.screen, data, player);
                     self.dock
                         .window
-                        .open_recipe(id, &recipe_id, data, inv, &self.dock.book);
+                        .open_recipe(id, &recipe_id, data, &stock, &self.dock.book);
                 }
             }
         }
@@ -84,9 +90,10 @@ impl Ui {
             }
         }
         let item = self.hovered(data, player, machine)?;
+        let stock = crate::card_stock::of(&self.screen, data, player);
         let changed =
             self.rail
-                .save_item_recipe(&mut self.bookmarks, item, action == 2, data, &player.inv);
+                .save_item_recipe(&mut self.bookmarks, item, action == 2, data, &stock);
         Some(if changed {
             vec![UiAction::BookmarksChanged]
         } else {
