@@ -22,3 +22,4 @@ play.switch.sync_wait = 两边都有机组在转，约 {seconds} 秒后同相
 play.switch.sync_far = 两边频率差太大：先让缺电的一边减负载或加发电
 play.factory.switch.unsynced = 两边还没同相，合不上闸（看开关上的倒计时）
 play.factory.switch.slipping = 两边频率差太大，合不上闸：先让缺电的一边减负载或加发电
+play.factory.steam_extracting = 正在抽汽：每秒送 {ml} 毫升蒸汽进管廊进口站
