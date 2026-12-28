@@ -176,3 +176,55 @@ fn graphics_tab_has_four_sections_and_accessibility_toggles_reduced_motion() {
         .iter()
         .any(|c| matches!(c, DrawCmd::PushClip { .. })));
 }
+
+#[test]
+fn pack_sliders_respond_to_mouse_and_single_column_arrow_keys() {
+    use crate::settings::BlockPack;
+    let mut page = SettingsPage::default();
+    let mut s = Settings::default();
+    let size = (400., 720.);
+    let g = page.geo(size, &s);
+    assert_eq!(g.cols, 1);
+    let entries = page.entries(&s);
+    let index = |field| {
+        entries
+            .iter()
+            .position(|e| *e == Entry::Cell(Cell::Field(field)))
+            .unwrap()
+    };
+    let click = |page: &mut SettingsPage, s: &mut Settings, field, t: f32| {
+        let idx = index(field);
+        page.ensure_entry_visible(&g, &entries, idx);
+        let bar = SettingsPage::slider(page.cell_rect_in(&g, &entries, idx).unwrap());
+        let pos = (bar.x + t * bar.w, bar.y + bar.h / 2.);
+        assert_eq!(page.press(&g, pos, s), Outcome::Changed);
+        page.dragging = None;
+    };
+    let mut focus = GridFocus::new(g.cols, entries.len(), true);
+    for (at, pack) in [(1., BlockPack::Modern), (0., BlockPack::Classic)] {
+        click(&mut page, &mut s, Field::BlockPack, at);
+        assert_eq!(s.block_pack, pack);
+        for (i, expected) in [16, 32, 64, 128, 256].into_iter().enumerate() {
+            click(&mut page, &mut s, Field::TextureSize, i as f32 / 4.);
+            assert_eq!(s.pack_size(), expected);
+        }
+        focus.index = index(Field::TextureSize);
+        page.focus = Some(focus);
+        for expected in [128, 64, 32, 16] {
+            page.event(size, (0., 0.), &UiEvent::Key(Key::Left), &mut s);
+            assert_eq!(s.pack_size(), expected);
+        }
+        page.event(size, (0., 0.), &UiEvent::Key(Key::Right), &mut s);
+        assert_eq!(s.pack_size(), 32);
+    }
+    focus.index = index(Field::BlockPack);
+    page.focus = Some(focus);
+    for (key, pack) in [
+        (Key::Right, BlockPack::Modern),
+        (Key::Left, BlockPack::Classic),
+    ] {
+        page.event(size, (0., 0.), &UiEvent::Key(key), &mut s);
+        assert_eq!(s.block_pack, pack);
+        assert_eq!(s.pack_size(), 32);
+    }
+}

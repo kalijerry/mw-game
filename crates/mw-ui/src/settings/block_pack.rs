@@ -1,43 +1,37 @@
-//! 自带的三套材质包。存盘用名字，认不出的名字按经典版。
+//! 两套内置材质共用精度档位。旧设置里的浮雕版按写实版读取。
 
 use super::{Field, Settings};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case", from = "String")]
+#[serde(rename_all = "snake_case", from = "serde_json::Value")]
 pub enum BlockPack {
-    /// 像素颗粒感，默认 16 像素，配经典浅灰界面。
+    /// 像素版，直接使用默认包。
     #[default]
     Classic,
-    /// 32 像素平滑明亮，配现代扁平界面。
+    /// 写实版，在默认包上叠加写实贴图。
     Modern,
-    /// 写实版再加鼓起版的砖、土、石：整块凸起、缝更深。
-    Relief,
 }
 
 impl BlockPack {
-    /// 从下到上叠在默认包上面的目录名；经典版就是默认包本身。
+    /// 从下到上叠在默认包上面的目录名。
     pub fn layers(self) -> &'static [&'static str] {
         match self {
             Self::Classic => &[],
             Self::Modern => &["modern"],
-            Self::Relief => &["modern", "relief"],
         }
     }
 
-    /// 这套包能选的精度（一格方块的贴图边长，像素）。
+    /// 一格方块的贴图边长，单位为像素。
     pub fn sizes(self) -> &'static [u32] {
-        match self {
-            Self::Classic => &[16, 32, 64],
-            Self::Modern | Self::Relief => &[64, 128, 256],
-        }
+        &[16, 32, 64, 128, 256]
     }
 
-    /// 没选过精度，或选的值不归这套包时用哪一档。
+    /// 没选过精度或旧值无效时的默认档。
     pub fn default_size(self) -> u32 {
         match self {
             Self::Classic => 16,
-            Self::Modern | Self::Relief => 256,
+            Self::Modern => 256,
         }
     }
 
@@ -45,25 +39,21 @@ impl BlockPack {
         match self {
             Self::Classic => "settings.val.pack_classic",
             Self::Modern => "settings.val.pack_modern",
-            Self::Relief => "settings.val.pack_relief",
         }
     }
 
     pub(super) fn fraction(self) -> f32 {
         match self {
             Self::Classic => 0.0,
-            Self::Modern => 0.5,
-            Self::Relief => 1.0,
+            Self::Modern => 1.0,
         }
     }
 
     pub(super) fn at(fraction: f32) -> Self {
-        if fraction < 0.25 {
+        if fraction < 0.5 {
             Self::Classic
-        } else if fraction < 0.75 {
-            Self::Modern
         } else {
-            Self::Relief
+            Self::Modern
         }
     }
 }
@@ -71,11 +61,25 @@ impl BlockPack {
 impl From<String> for BlockPack {
     fn from(name: String) -> Self {
         match name.as_str() {
-            "modern" => Self::Modern,
-            "relief" => Self::Relief,
+            "modern" | "relief" => Self::Modern,
             _ => Self::Classic,
         }
     }
+}
+
+impl From<serde_json::Value> for BlockPack {
+    fn from(value: serde_json::Value) -> Self {
+        match value {
+            serde_json::Value::String(name) => name.into(),
+            _ => Self::default(),
+        }
+    }
+}
+
+/// 精度字段损坏时单独退回自动档，保留其余偏好。
+pub(super) fn read_size<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
+    let value = serde_json::Value::deserialize(d)?;
+    Ok(value.as_u64().and_then(|n| n.try_into().ok()).unwrap_or(0))
 }
 
 impl Settings {
@@ -126,45 +130,84 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::i18n;
 
     #[test]
-    fn the_choice_survives_the_slider_and_the_file() {
-        let mut s = Settings::default();
-        assert_eq!(s.block_pack, BlockPack::Classic);
-        for (at, pack) in [(0.5, BlockPack::Modern), (1.0, BlockPack::Relief)] {
+    fn both_packs_round_trip_every_size_and_keep_it_when_switching() {
+        for (at, pack) in [(0.0, BlockPack::Classic), (1.0, BlockPack::Modern)] {
+            let mut s = Settings::default();
             s.set_fraction(Field::BlockPack, at);
-            let saved = Settings::from_json(&s.to_json()).unwrap();
-            assert_eq!(saved.block_pack, pack);
-            assert_eq!(saved.fraction(Field::BlockPack), at);
+            for (i, size) in [16, 32, 64, 128, 256].into_iter().enumerate() {
+                let t = i as f32 / 4.0;
+                s.set_fraction(Field::TextureSize, t);
+                let mut saved = Settings::from_json(&s.to_json()).unwrap();
+                assert_eq!(saved.block_pack, pack);
+                assert_eq!(saved.fraction(Field::BlockPack), at);
+                assert_eq!(saved.texture_size, size);
+                assert_eq!(saved.fraction(Field::TextureSize), t);
+                assert_eq!(
+                    saved.value_text(Field::TextureSize),
+                    format!("{size}×{size}")
+                );
+                saved.set_fraction(Field::BlockPack, 1.0 - at);
+                assert_ne!(saved.block_pack, pack);
+                assert_eq!(saved.pack_size(), size);
+                assert_eq!(
+                    Settings::from_json(&saved.to_json()).unwrap().pack_size(),
+                    size
+                );
+            }
         }
     }
 
     #[test]
-    fn each_pack_keeps_to_its_own_sizes() {
-        let mut s = Settings {
-            block_pack: BlockPack::Modern,
-            ..Settings::default()
-        };
-        assert_eq!(s.pack_size(), 256);
-        s.set_fraction(Field::TextureSize, 0.5);
+    fn both_languages_show_the_two_choices() {
+        for (locale, pixel, realistic) in [
+            ("zh_cn", "像素版", "写实版"),
+            ("en_us", "Pixel", "Realistic"),
+        ] {
+            i18n::with_override(i18n::build_localizer(locale, &[]), || {
+                let mut s = Settings::default();
+                for (t, expected) in [
+                    (0.0, pixel),
+                    (0.49, pixel),
+                    (0.5, realistic),
+                    (1.0, realistic),
+                ] {
+                    s.set_fraction(Field::BlockPack, t);
+                    assert_eq!(s.value_text(Field::BlockPack), expected);
+                }
+            });
+        }
+    }
+
+    #[test]
+    fn old_relief_preferences_only_load_modern_over_the_default() {
+        let s = Settings::from_json(r#"{"block_pack":"relief","texture_size":128}"#).unwrap();
+        assert_eq!(s.block_pack, BlockPack::Modern);
+        assert_eq!(s.block_pack.layers(), &["modern"]);
         assert_eq!(s.pack_size(), 128);
-        assert_eq!(Settings::from_json(&s.to_json()).unwrap().pack_size(), 128);
-        // 128 不归像素版，回到它的默认档；三档都选得到。
-        s.block_pack = BlockPack::Classic;
-        assert_eq!(s.pack_size(), 16);
-        for (at, size) in [(0.0, 16), (0.5, 32), (1.0, 64)] {
-            s.set_fraction(Field::TextureSize, at);
-            assert_eq!(s.pack_size(), size);
-        }
+        assert_eq!(serde_json::to_value(&s).unwrap()["block_pack"], "modern");
     }
 
     #[test]
-    fn unknown_and_missing_names_mean_classic() {
-        for text in [r#"{"block_pack": "later"}"#, "{}"] {
-            assert_eq!(
-                Settings::from_json(text).unwrap().block_pack,
-                BlockPack::Classic
-            );
+    fn missing_or_invalid_preferences_fall_back_independently() {
+        for text in [r#"{"block_pack":"later"}"#, r#"{"block_pack":false}"#, "{}"] {
+            let s = Settings::from_json(text).unwrap();
+            assert_eq!(s.block_pack, BlockPack::Classic);
+            assert!(s.block_pack.layers().is_empty());
+            assert_eq!(s.pack_size(), 16);
+        }
+        let mut s = Settings::default();
+        s.set_fraction(Field::BlockPack, 1.0);
+        assert_eq!(s.pack_size(), 256);
+        for value in ["0", "48", "512", "-1", "null", r#""large""#] {
+            let json = format!(r#"{{"block_pack":"modern","texture_size":{value}}}"#);
+            let mut saved = Settings::from_json(&json).unwrap();
+            assert_eq!(saved.block_pack, BlockPack::Modern);
+            assert_eq!(saved.pack_size(), 256);
+            saved.set_fraction(Field::BlockPack, 0.0);
+            assert_eq!(saved.pack_size(), 16);
         }
     }
 }
