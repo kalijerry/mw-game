@@ -5,6 +5,7 @@ mod apply;
 mod armor;
 mod arrive;
 mod budget;
+mod crowding;
 mod dig;
 mod fall;
 mod frame_drift;
