@@ -35,7 +35,7 @@ jobs:
           if site=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null); then
             pages=true
             old=$(curl -sSfL "${site%/}/built.txt?t=$(date +%s)" 2>/dev/null || true)
-            if [[ "$TRIGGER" == schedule && "$old" =~ ^[0-9a-f]{40}$ ]] \
+            if [[ "$TRIGGER" == schedule && "$old" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] \
               && git fetch -q --depth=1 origin "$old" \
               && git diff --quiet "$old" HEAD -- \
                    art tools assets/packs/default crates/mw-factory-host/data/prints; then
