@@ -26,6 +26,11 @@ impl Tier {
         }
     }
 
+    /// 冰和玻璃在画面里找不找倒影，与 `shaders/top/steps_*.wgsl` 的 `ICE_STEPS`、`GLASS_STEPS` 一致。
+    pub(super) fn seeks_in_clear(self) -> bool {
+        matches!(self, Self::High | Self::Top)
+    }
+
     /// 这一档画多细。只有先写几何贴图的档位用得上。
     pub fn detail(self) -> Detail {
         let top = Detail {

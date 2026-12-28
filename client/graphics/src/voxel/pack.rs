@@ -103,6 +103,7 @@ macro_rules! layered_with {
             "shaders/top/water_refract.wgsl",
             "shaders/top/clear_marks.wgsl",
             "shaders/top/clear_cracks.wgsl",
+            "shaders/top/clear_echo.wgsl",
             "shaders/top/clear_body.wgsl",
             "shaders/top/glass_frame.wgsl",
             "shaders/top/clear_glass.wgsl",

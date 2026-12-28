@@ -54,3 +54,9 @@ fn mirrored_in(i: Water, to: vec3<f32>, r: vec3<f32>, sky: vec3<f32>, planar: ve
     }
     return c;
 }
+
+// 从上面看水面反多少光。河湖比真水反得多：真水斜着看下去大半是暗的，水面和天色就分开了，
+// 不好看。这是画面上的取舍，大海仍按真水算；晨雾里河面映得更多，背着太阳的一边才不发暗。
+fn mirror_share(c: f32, sea: f32) -> f32 {
+    return mix(0.07 + 0.93 * pow(clamp(1. - c, 0., 1.), 3.2 - 2.2 * misty() * risen()), fresnel(c), sea);
+}

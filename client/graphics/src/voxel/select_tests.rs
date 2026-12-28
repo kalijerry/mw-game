@@ -198,8 +198,8 @@ fn plan_translucent_pair_matches_separate_passes() {
             0,
             Sheets {
                 clear: true,
-                ice: false,
                 wet: false,
+                ..Default::default()
             },
         ),
         (
@@ -207,8 +207,8 @@ fn plan_translucent_pair_matches_separate_passes() {
             1,
             Sheets {
                 clear: false,
-                ice: false,
                 wet: true,
+                ..Default::default()
             },
         ),
         (
@@ -218,6 +218,7 @@ fn plan_translucent_pair_matches_separate_passes() {
                 clear: true,
                 ice: true,
                 wet: true,
+                ..Default::default()
             },
         ),
         (
@@ -225,8 +226,8 @@ fn plan_translucent_pair_matches_separate_passes() {
             2,
             Sheets {
                 clear: true,
-                ice: false,
                 wet: false,
+                ..Default::default()
             },
         ),
         (
@@ -234,8 +235,8 @@ fn plan_translucent_pair_matches_separate_passes() {
             2,
             Sheets {
                 clear: false,
-                ice: false,
                 wet: true,
+                ..Default::default()
             },
         ),
     ];
@@ -280,8 +281,8 @@ fn empty_chunk_replaced_in_place_becomes_visible_without_camera_move() {
             translucent: Some(sample(2, 11)),
             sheets: Sheets {
                 clear: true,
-                ice: false,
                 wet: false,
+                ..Default::default()
             },
             lamps: Vec::new(),
         },
