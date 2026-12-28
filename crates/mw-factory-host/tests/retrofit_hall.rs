@@ -49,10 +49,12 @@ fn a_fast_converter_runs_only_beside_the_air_station() {
     let (mut hall, outlets) =
         open("retrofit_converter_fast+retrofit_air_station+plant_control+plant_power");
     hall.run(500);
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!(view.stall, Some(Stall::Trial), "{view:?}");
     pour(&mut hall, IRON, "molten_iron", 600);
     pour(&mut hall, OXYGEN, "oxygen", 300);
-    // 一批 4.8 秒。
-    hall.run(20_000);
+    // 试产两分钟，一批 4.8 秒。
+    hall.run(140_000);
     assert_eq!(poured(&hall, outlets), 600);
 }
 
@@ -66,4 +68,25 @@ fn poured(hall: &Hall, outlets: [BlockPos; 2]) -> u32 {
         held.map_or(0, |(_, ml)| ml)
     };
     outlets.into_iter().map(read).sum()
+}
+
+#[test]
+fn a_heat_recovering_caster_sends_steam_out() {
+    let (mut hall, outlets) = open("retrofit_heat_steel+plant_control+plant_power");
+    let out = BlockPos::new(outlets[0].x, 2, 6);
+    hall.put(out, "port_item_out");
+    hall.run(500);
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!(view.stall, Some(Stall::Trial), "{view:?}");
+    pour(&mut hall, IRON, "molten_steel", 300);
+    pour(&mut hall, OXYGEN, "water", 300);
+    hall.run(140_000);
+    let steam = hall.state.industry.shop.fluid_id("steam").unwrap();
+    let read = |at: BlockPos| {
+        let tank = |m: &Machine| m.tanks_out[0].read().unwrap().contents();
+        let held = hall.state.industry.read_machine(at, tank).flatten();
+        held.filter(|h| h.0 == steam).map_or(0, |(_, ml)| ml)
+    };
+    assert_eq!(outlets.into_iter().map(read).sum::<u32>(), 300);
+    assert_eq!(hall.output(out, "ingot_steel"), 3);
 }

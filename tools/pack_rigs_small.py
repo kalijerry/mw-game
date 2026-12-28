@@ -33,11 +33,11 @@ def kiln():
 def _roller(z):
     """Toothed discs side by side, each turned a little further than the last."""
     axis = (0, 7.2, z)
-    out = [drum("x", axis, 2, (3, 11.5), "cast", sides=10)]
+    out = [drum("x", axis, 2, (3, 11.5), "graphite", sides=10)]
     for n in range(5):
         x = 3.2 + n * 1.7
         out.append(drum("x", axis, 2.5, (x, x + 1), "steel", sides=10))
-        out += [box(x + .1, 7.2 + 2.1, z - .55, x + .9, 7.2 + 3.5, z + .55, "bright", turn=("x", 60 * k + 24 * n, axis)) for k in range(6)]
+        out += [box(x + .1, 7.2 + 2.1, z - .55, x + .9, 7.2 + 3.5, z + .55, "steel", turn=("x", 60 * k + 24 * n, axis)) for k in range(6)]
     return out
 
 
@@ -46,14 +46,17 @@ def crusher():
     def tilted(x0, x1, z0, z1, turn):
         return box(x0, 11.5, z0, x1, 16.5, z1, "steel_rivet", turn=turn)
     body = group([
-        box(0, 0, 0, 16, 2, 16, "cast"), box(0.5, 2, 0.5, 3, 11, 15.5, "green_rivet"),
-        box(11.5, 2, 0.5, 14, 11, 15.5, "green_rivet"), box(3, 2, 12.5, 11.5, 11, 15.5, "green"),
-        box(3, 2, 1, 11.5, 3, 12.5, "hazard"), box(3, 9.7, 0.5, 11.5, 11.4, 1.6, "brass"),
-        box(0, 11, 0, 14.4, 12, 1.4, "cast_rivet"), box(0, 11, 14.6, 14.4, 12, 16, "cast_rivet"),
+        box(0, 0, 0, 16, 2, 16, "cast"), box(0.5, 2, 0.5, 3, 11, 15.5, "steel_rivet"),
+        box(11.5, 2, 0.5, 14, 11, 15.5, "steel_rivet"), box(3, 2, 12.5, 11.5, 11, 15.5, "timber"),
+        box(3, 2, 1, 11.5, 3, 12.5, "chute"), box(3, 9.7, 0.5, 11.5, 11.4, 1.6, "brass"),
+        box(0, 11, 0, 14.4, 12, 1.4, "brass"), box(0, 11, 14.6, 14.4, 12, 16, "brass"),
         box(0, 11, 1.4, 1.4, 12, 14.6, "cast"), box(13, 11, 1.4, 14.4, 12, 14.6, "cast"),
         # discharge chute
-        box(3.4, 2.2, 0, 11.1, 2.8, 3, "bright", turn=("x", -14, (7, 2.5, 3))),
+        box(3.4, 2.2, 0, 11.1, 2.8, 3, "steel", turn=("x", -14, (7, 2.5, 3))),
         drum("x", (0, 7.2, 4.3), 1.6, (0, .6), "brass", sides=8), drum("x", (0, 7.2, 9.7), 1.6, (0, .6), "brass", sides=8),
+        # a brass rim round the mouth of the hopper gives the top its thickness
+        box(0, 15.6, -0.4, 14.4, 17, 1.2, "brass"), box(0, 15.6, 14.8, 14.4, 17, 16.4, "brass"),
+        box(0, 15.6, 1.2, 1.4, 17, 14.8, "brass"), box(13, 15.6, 1.2, 14.4, 17, 14.8, "brass"),
     ])
     hopper = group([tilted(1, 13.4, 1, 1.8, ("x", 18, (7, 11.5, 1.4))), tilted(1, 13.4, 14.2, 15, ("x", -18, (7, 11.5, 14.6))),
                     tilted(.8, 1.6, 1.6, 14.4, ("z", -14, (1.2, 11.5, 8))), tilted(12.8, 13.6, 1.6, 14.4, ("z", 14, (13.2, 11.5, 8)))])

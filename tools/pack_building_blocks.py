@@ -6,6 +6,7 @@ import pack_masonry as m
 from pack_lantern import lantern_blocks
 from pack_palette import RAMPS
 from pack_patterns import SMALL, pattern_kit
+from pack_workshop import surfaces
 
 STEEL, SLATE, GLASS = RAMPS["steel"], RAMPS["slate"], RAMPS["glass"]
 VIOLET, GLOW, GOLD, AMBER = RAMPS["violet"], RAMPS["glow"], RAMPS["gold"], RAMPS["amber"]
@@ -99,7 +100,7 @@ SHAPES = {"deco_slab": ("deco_stone_brick", SLAB), "deco_stairs": ("deco_stone_b
 
 def building_tiles(size=16):
     kit = pattern_kit(size)
-    out = {**_cubes(kit), **_panes(kit)}
+    out = {**_cubes(kit), **_panes(kit), **surfaces(size)}
     for name, (side, end) in _columns(kit).items():
         out[name + "_side"], out[name + "_end"] = side, end
     return out

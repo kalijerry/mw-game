@@ -66,9 +66,9 @@ def _edge(ramp):
 
 
 def glass_tiles(size=TILE):
-    out = {"glass_edge": _edge(RAMPS["glass"])}
-    if size > TILE:  # the small clear pane is drawn by `pack_extra`
-        out["glass"] = _fine_glass(RAMPS["glass"], size, 0)
+    edge = new_tile()
+    edge.paste((169, 194, 198, 255), (0, 0, TILE, TILE))
+    out = {"glass_edge": edge}
     for color in COLORS:
         ramp = _ramp(color)
         out[f"glass_{color}"], out[f"glass_edge_{color}"] = _glass(ramp, size), _edge(ramp)

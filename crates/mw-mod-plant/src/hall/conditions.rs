@@ -124,6 +124,14 @@ impl Hall {
         conditions.held = stuck.map(|(&r, _)| r).collect();
         self.line.advance(TICK_MS, &conditions);
         self.gauge.record(&self.line, &conditions);
+        if self.formed.is_some() && !checking && power >= self.demand() {
+            let draw = self.line.groups().map(|(_, g)| g.busy() * g.power()).sum();
+            let shipped = self.haul.shipped.values().sum::<u64>() / 100;
+            let lost = self.line.losses().map(|(_, n)| n).sum();
+            if self.trial.tick(draw, shipped, lost) {
+                self.sync_devices(catalog, self.rigs.ready());
+            }
+        }
         let floor = Floor {
             catalog,
             ports: &self.ports,

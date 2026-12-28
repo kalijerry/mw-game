@@ -84,10 +84,14 @@ fn device(view: &FarmDeviceView) -> SitePage {
         _ => (true, None),
     };
     if needs_around {
-        let state = if view.placed_well {
-            "placed_ok"
-        } else {
-            "placed_bad"
+        // 不符合时直接说缺什么。
+        let state = match view.kind {
+            _ if view.placed_well => "placed_ok",
+            "pond" => "placed_need_pond",
+            "large_pond" => "placed_need_large_pond",
+            "trap" => "placed_need_trap",
+            "sap_tap" => "placed_need_sap_tap",
+            _ => "placed_bad",
         };
         rows.push(("farm_place".into(), SiteValue::Key(state.into())));
     }

@@ -157,6 +157,8 @@ pub const NO_SURFACE_IDLE: u8 = 38;
 pub const NIGHT_IDLE: u8 = 39;
 /// 取水口不在海面上，或离排水口太近。
 pub const NO_SEA_IDLE: u8 = 47;
+/// 车站和发运场没有配方，状态在自己的页面里看。
+pub const STATION_IDLE: u8 = 49;
 /// 潮汐机周围没有海水、高度不对，或正逢平潮。
 pub const NO_TIDE_IDLE: u8 = 40;
 /// 余热回收机六个面上没有在用电的机器。

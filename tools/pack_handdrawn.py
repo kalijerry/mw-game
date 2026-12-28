@@ -39,7 +39,7 @@ NEW = frozenset({"air_shower_active", "air_shower_closed", "air_shower_open", "c
                  *(f"filter_t{tier}{state}" for tier in (1, 2, 3) for state in ("", "_active"))})
 NAMES = frozenset({f"{m}_{face}" for m in MACHINES for face in FACES}
                   | {f"plant_{part}_{face}" for part in PARTS for face in FACES}
-                  | {"plant_window", "plant_plate", "plant_plate_brick", "solar_panel_t1_side", "solar_panel_t1_top", *BLOCKS}) | NEW
+                  | {"plant_window", "plant_plate_brick", "solar_panel_t1_side", "solar_panel_t1_top", *BLOCKS}) | NEW
 
 
 def load(name):

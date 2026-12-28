@@ -1,13 +1,16 @@
 //! 哪些页面换成控制台版面，以及各自的状态行、多选一、量条和格子件数从哪读。
 
+use super::rail::RAIL;
 use super::{control_room, raw};
 use mw_play::{SitePage, SiteValue};
 
 mod endgame;
 mod field;
+mod grow;
 mod small;
 use endgame::{CATALYST, COMPUTE, TETHER, TOWER, TRAP};
 use field::{BAY, EXP_DEPOT, EXP_LOCKER, EXP_PUMP, RESOLVER};
+use grow::{APIARY_INDUSTRIAL, CHARGER, GREENHOUSE_T3, GREENHOUSE_T4};
 use small::{DYE, ENRICH, GARDEN, GENERATOR, KITCHEN, SEWING};
 
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
@@ -83,7 +86,11 @@ pub(super) struct Stepper {
     pub(super) prefix: &'static str,
 }
 
-const fn stepper(caption: &'static str, row: &'static str, prefix: &'static str) -> Stepper {
+pub(super) const fn stepper(
+    caption: &'static str,
+    row: &'static str,
+    prefix: &'static str,
+) -> Stepper {
     Stepper {
         caption,
         row,
@@ -186,26 +193,6 @@ const DOCK: Spec = Spec {
     gauges: &[],
 };
 
-const RAIL: Spec = Spec {
-    state: true,
-    stored: &[],
-    right: "rail_train",
-    progress: false,
-    choices: &[Choice {
-        caption: "ui.site.console.interval",
-        row: "rail_slot",
-        options: &[
-            ("rslot:0", "rail_when_full", "ui.site.value.rail_when_full"),
-            ("rslot:30", "30", "ui.site.console.s30"),
-            ("rslot:60", "60", "ui.site.console.s60"),
-            ("rslot:120", "120", "ui.site.console.s120"),
-            ("rslot:300", "300", "ui.site.console.s300"),
-        ],
-    }],
-    steppers: &[stepper("ui.site.console.line", "rail_line", "rline:")],
-    gauges: &[],
-};
-
 const HAUL: Spec = Spec {
     state: true,
     stored: &[],
@@ -228,6 +215,17 @@ const HAUL: Spec = Spec {
         ],
     }],
     steppers: &[stepper("ui.site.console.parts", "haul_parts", "hparts:")],
+    gauges: &[],
+};
+
+/// 合同台、工地台：状态下面是合同条款，分项量条在 `custom` 里拼。
+const CONTRACT: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "",
+    progress: false,
+    choices: &[],
+    steppers: &[],
     gauges: &[],
 };
 
@@ -267,11 +265,16 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "dock" => Some(&DOCK),
         "rail" => Some(&RAIL),
         "haul" => Some(&HAUL),
+        "charger" => Some(&CHARGER),
+        "greenhouse_t3" => Some(&GREENHOUSE_T3),
+        "greenhouse_t4" => Some(&GREENHOUSE_T4),
+        "apiary_industrial" => Some(&APIARY_INDUSTRIAL),
         "vault_tower" => Some(&TOWER),
         "catalyst_forge" => Some(&CATALYST),
         "tether" => Some(&TETHER),
         "compute" => Some(&COMPUTE),
         "antimatter" => Some(&TRAP),
+        "contract" | "contract_site" => Some(&CONTRACT),
         _ => None,
     }
 }

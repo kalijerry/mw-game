@@ -28,6 +28,7 @@ mod site;
 mod stall;
 mod survey;
 mod switch;
+mod trial;
 mod turn;
 mod view;
 mod zone;

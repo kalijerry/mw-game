@@ -1,26 +1,29 @@
 """The whole-plate look of formed multi-block casings.
 
-A formed structure draws its casing as merged plates (`mw_world::model`). Casing plates use `Fit::Frame`: a
-fixed-width framed panel (bright top-left rim, dark bottom-right rim, faint body gradient) whose border keeps
-its width at any plate size. Kiln bricks use `Fit::Tile` with a seamless running-bond brick tile. Rim widths are whole 16-grid units, so they are crisp at
-16 pixels and anti-aliased at higher resolutions, as the style guide asks. Output is deterministic.
+Casing plates join with their neighbours into one framed wall; kiln bricks are a seamless running
+bond. The style rules are in docs/guides/art-style.md. Output is deterministic.
 """
 from pack_canvas import Canvas
-from pack_palette import RAMPS
+from pack_palette import RAMPS, mixed, ramp
 
-HULL, STEEL = RAMPS["hull"], RAMPS["steel"]
+# muted bronze, light enough to read on a whole wall under indoor lamps
+BRONZE = ramp("#52473e", "#766555", "#917d69", "#a99581", "#c4b29e")
+BRONZE_BAND = mixed(BRONZE[2], BRONZE[3], 0.5)
 
 
 def plate(size):
-    """Frame plate: the outline and bright/dark rims are the outer 2 grid units on every side
-    (`mw_world::model_frame::EDGE`), the body in between is a plain faint gradient that may stretch."""
+    """Bronze casing with one riveted band. Plates join into a sheet (`"joins": "sheet"`), so only the
+    outermost ring is frame and rows and columns 1..14 run on into the next block."""
     c = Canvas(size)
-    c.rect(0, 0, 16, 16, HULL[0])  # outline
-    c.gradient(1, 1, 15, 15, STEEL[2], STEEL[1])  # body, faintly darker toward the bottom
-    c.rect(1, 1, 15, 2, STEEL[3])  # bright rim: top, left
-    c.rect(1, 1, 2, 15, STEEL[3])
-    c.rect(1, 14, 15, 15, HULL[2])  # dark rim: bottom, right
-    c.rect(14, 1, 15, 15, HULL[2])
+    c.rect(0, 0, 16, 16, BRONZE[0])  # frame
+    c.rect(1, 1, 15, 15, BRONZE[2])
+    c.rect(0, 6, 16, 7, BRONZE[3])  # the band reaches the edge; the frame is cut where plates join
+    c.rect(0, 7, 16, 9, BRONZE_BAND)
+    c.rect(0, 9, 16, 10, BRONZE[1])
+    for x, y, tone in ((7, 7, 4), (8, 7, 3), (7, 8, 3), (8, 8, 0)):
+        c.pixel(x, y, BRONZE[tone])
+    for x in (0, 15):
+        c.rect(x, 0, x + 1, 16, BRONZE[0])
     return c
 
 
@@ -49,7 +52,7 @@ def plate_tiles(size=16):
 
 def plate_entry():
     """blocks.json entry of `base:plate_casing`: the same tile on every face."""
-    return {"model": "faces", "faces": {"all": "plant_plate"}}
+    return {"model": "faces", "faces": {"all": "plant_plate"}, "joins": "sheet"}
 
 
 def plate_brick_entry():
