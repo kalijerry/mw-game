@@ -68,11 +68,12 @@ fn site_kinds_route_to_their_specialized_layouts() {
         "bay",
         "kitchen",
         "exp_depot",
-        "sewing",
-        // 单台小型发生器不是整厂电力，用普通状态行。
-        "generator",
     ] {
         assert_eq!(classify(k), SiteLayout::General, "{k}");
+    }
+    // 单台小型发生器不是整厂电力，走控制台版面。
+    for k in ["generator", "sewing", "enrich"] {
+        assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
 }
 

@@ -170,30 +170,38 @@ pub(super) fn draw(s: &SiteScreen, v: &ConsoleView, out: &mut DrawList) {
     let t = out.look.tokens();
     let p = placed(s, v);
     draw_panel_shell(out, s.rect, &s.title, t.accent_primary.fg, None);
-    for (i, (r, label)) in p.tabs.iter().zip(&v.tabs).enumerate() {
+    for (i, (r, label)) in p
+        .tabs
+        .iter()
+        .zip(&v.tabs)
+        .enumerate()
+        .filter(|_| !v.readouts.is_empty())
+    {
         button(s, out, *r, label, Some(usize::MAX), i == s.tab);
     }
     let (fg, bg, _) = tone_colors(out, v.tone);
-    out.fill(p.status, bg);
-    out.fill(Rect::new(p.status.x, p.status.y, 3.0, p.status.h), fg);
-    let y = p.status.y + 5.0;
-    let half = p.status.w * 0.6;
-    text(
-        out,
-        (p.status.x + 8.0, y),
-        &v.status.0,
-        half,
-        false,
-        Align::Left,
-    );
-    text(
-        out,
-        (p.status.right() - 6.0, y),
-        &v.status.1,
-        p.status.w - half,
-        false,
-        Align::Right,
-    );
+    if p.status.h > 0.0 {
+        out.fill(p.status, bg);
+        out.fill(Rect::new(p.status.x, p.status.y, 3.0, p.status.h), fg);
+        let y = p.status.y + 5.0;
+        let half = p.status.w * 0.6;
+        text(
+            out,
+            (p.status.x + 8.0, y),
+            &v.status.0,
+            half,
+            false,
+            Align::Left,
+        );
+        text(
+            out,
+            (p.status.right() - 6.0, y),
+            &v.status.1,
+            p.status.w - half,
+            false,
+            Align::Right,
+        );
+    }
     if let (Some(r), Some(f)) = (p.progress, v.progress) {
         bar(out, r, f, fg);
     }

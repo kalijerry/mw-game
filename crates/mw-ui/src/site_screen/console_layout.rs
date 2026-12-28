@@ -37,12 +37,16 @@ pub(super) fn place(v: &ConsoleView, tab: usize, x: f32, y: f32, width: f32) -> 
     let mut p = Placed::default();
     let left = x + PAD;
     let full = width - 2.0 * PAD;
-    for (i, r) in p.tabs.iter_mut().enumerate() {
+    // 没有读数就不摆页签，没有状态就不留状态行。
+    let pages = !v.readouts.is_empty();
+    for (i, r) in p.tabs.iter_mut().enumerate().filter(|_| pages) {
         *r = Rect::new(x + width - PAD - (2 - i) as f32 * 52.0, y + 4.0, 50.0, 20.0);
     }
     let mut at = y + 30.0;
-    p.status = Rect::new(left, at, full, 22.0);
-    at += 28.0;
+    if !v.status.0.is_empty() || !v.status.1.is_empty() {
+        p.status = Rect::new(left, at, full, 22.0);
+        at += 28.0;
+    }
     if tab == 0 {
         if v.progress.is_some() {
             p.progress = Some(Rect::new(left, at, full, 10.0));

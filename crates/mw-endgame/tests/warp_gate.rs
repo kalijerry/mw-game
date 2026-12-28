@@ -21,7 +21,7 @@ const FITTED: Aids = Aids {
 };
 
 fn sector(kind: SectorKind, grade: Grade) -> Sector {
-    Sector { kind, grade }
+    Sector::loose(kind, grade)
 }
 
 fn high(kind: SectorKind) -> Sector {
@@ -250,4 +250,18 @@ fn save_and_load_round_trips_and_rejects_nonsense() {
     bad.commission.trial = true;
     assert!(back.load(bad).is_err());
     assert_eq!(back, gate, "拒绝时原样不动");
+}
+
+/// 整段预装件吊上去就算过：没有冷源车也能合上这一位。
+#[test]
+fn a_prebuilt_sector_needs_no_site_test() {
+    let mut gate = WarpGateState::new();
+    gate.set_aids(Aids {
+        chillers: 0,
+        ..FITTED
+    });
+    let pos = gate.place(Sector::prebuilt(SectorKind::Bearing)).unwrap();
+    run(&mut gate, 0, 30_000, 7_000, true, false);
+    assert!(gate.ring().is_passed(pos));
+    assert_eq!(gate.ring().open(), 0);
 }

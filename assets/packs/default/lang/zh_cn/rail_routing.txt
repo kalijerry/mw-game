@@ -1,0 +1,12 @@
+ui.site.row.rail_take = 只收：{v}
+ui.site.row.rail_need = 缺货量：{v} 件
+ui.site.row.rail_stops = 目的地：{v} 座
+ui.site.value.rail_kind_1 = 散货
+ui.site.value.rail_kind_2 = 流体
+ui.site.value.rail_kind_3 = 冷藏货
+ui.site.value.rail_kind_4 = 集装箱货
+ui.site.value.rail_kind_5 = 长大件
+ui.site.act.rail_take_all = 什么货都收
+ui.site.act.rail_take = 只收{n}
+ui.site.act.rail_need_off = 有货就送
+ui.site.act.rail_need = 少于 {n} 件才送

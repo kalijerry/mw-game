@@ -1,6 +1,6 @@
 # 信号与运行图（machine:rail_signal）
 
-共 13 个任务。本文件由任务数据生成，不要手改。
+共 15 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -17,3 +17,5 @@
 | machine:rail_busy | 三车同线网 | machine:rail_blocks | rail:busy ×1 | rail_signal ×8 |
 | machine:rail_express | 优先线路 | machine:rail_blocks | rail:express ×5 | plate_brass ×16 |
 | machine:rail_fast | 高频班次 | machine:rail_streak | rail:fast ×10 | circuit ×4 |
+| machine:rail_split | 一站发两地 | machine:rail_blocks | rail:split ×6 | rail_station ×1 |
+| machine:rail_demand | 缺多少补多少 | machine:rail_split | rail:demand ×5 | gear_brass ×12 |

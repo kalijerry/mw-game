@@ -6,6 +6,8 @@ use mw_ui::i18n::tr;
 use mw_ui::site_screen::{ChoiceOption, ChoiceRow};
 
 pub(super) const SPEC: Spec = Spec {
+    state: true,
+    stored: &[],
     right: "cr_count",
     progress: false,
     choices: &[],

@@ -81,6 +81,27 @@ fn number_steps_form_one_row_around_the_current_value() {
     assert!(v.extras.is_empty() && v.readouts.is_empty());
 }
 
+/// 没有状态行的页面：件数从页面行进格子，两种存入件数都在，缝制按钮按衣物分行。
+#[test]
+fn sewing_shows_stored_counts_and_one_row_per_garment() {
+    let (items, _) = default_items().unwrap();
+    let words = |v: &str| SiteValue::Text(v.into());
+    let page = SitePage {
+        kind: "sewing".into(),
+        rows: vec![("cloth".into(), words("6"))],
+        actions: Vec::new(),
+    };
+    let actions = [act("put:cloth:4"), act("put:cloth:8"), act("sew_hood_t2")];
+    let rows = ["布：6".to_owned()];
+    let v = build(&page, &rows, &[], &actions, &items, &|_| 9);
+    assert_eq!(v.status, (String::new(), String::new()));
+    assert_eq!((v.cells.len(), v.cells[0].count), (1, 6));
+    assert_eq!((v.cells[0].put, v.cells[0].take), (Some(0), Some(1)));
+    assert_eq!(v.choices.len(), 3);
+    assert_eq!(v.choices[1].options[1].action, Some(2));
+    assert!(v.readouts.is_empty() && v.extras.is_empty());
+}
+
 #[test]
 fn control_room_loops_become_on_off_rows_and_overflow_goes_to_readouts() {
     let rows: Vec<_> = (0..8)
