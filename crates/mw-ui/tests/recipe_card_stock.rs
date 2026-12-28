@@ -3,6 +3,7 @@ use mw_items::PlayerInv;
 use mw_ui::lookup_dock::DockMode;
 use mw_ui::{Data, Settings, Ui};
 mod common;
+#[allow(dead_code)]
 mod dock_helpers;
 use common::*;
 use dock_helpers::*;
