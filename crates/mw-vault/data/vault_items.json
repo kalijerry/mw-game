@@ -204,11 +204,32 @@
    "color": 10915060
   },
   {
+   "key": "vault_card_signal",
+   "name": "信号卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15489640
+  },
+  {
    "key": "vault_card_invert",
    "name": "反相卡",
    "category": "material",
    "max_stack": 64,
    "color": 4013391
+  },
+  {
+   "key": "vault_card_fuzzy",
+   "name": "模糊卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_card_craft",
+   "name": "制作卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8054938
   },
   {
    "key": "vault_card_range",
@@ -281,6 +302,13 @@
    "color": 10915060
   },
   {
+   "key": "vault_tool_entropy",
+   "name": "熵变臂",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 15489640
+  },
+  {
    "key": "vault_tool_cannon",
    "name": "压缩炮",
    "category": "tool",
@@ -288,11 +316,25 @@
    "color": 7896729
   },
   {
+   "key": "vault_tool_staff",
+   "name": "充能手杖",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 8317680
+  },
+  {
    "key": "vault_pocket_disk",
    "name": "便携存储盘",
    "category": "tool",
    "max_stack": 1,
    "color": 10915060
+  },
+  {
+   "key": "vault_pocket_disk_fluid",
+   "name": "便携流体盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4886461
   },
   {
    "key": "vault_disk_creative",

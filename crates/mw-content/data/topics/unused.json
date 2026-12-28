@@ -18,17 +18,11 @@
     "tool_pick_survey",
     "survey_scroll",
     "vault_breach_charge",
-    "vault_card_craft",
-    "vault_card_fuzzy",
-    "vault_card_signal",
     "vault_paint_ball_lit",
-    "vault_pocket_disk_fluid",
     "vault_stamp_count",
     "vault_stamp_label",
     "vault_stamp_orch",
     "vault_stamp_path",
-    "vault_stamp_silicon",
-    "vault_tool_entropy",
-    "vault_tool_staff"
+    "vault_stamp_silicon"
   ]
 }

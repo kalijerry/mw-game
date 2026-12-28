@@ -33,7 +33,10 @@ ITEMS = [
     ("card_adv", "高级卡", "material", "card", A, 64),
     ("card_speed", "加速卡", "material", "card", G, 64),
     ("card_cap", "容量卡", "material", "card", V, 64),
+    ("card_signal", "信号卡", "material", "card", R, 64),
     ("card_invert", "反相卡", "material", "card", "coal", 64),
+    ("card_fuzzy", "模糊卡", "material", "card", F, 64),
+    ("card_craft", "制作卡", "material", "card", T, 64),
     ("card_range", "增程件", "material", "card", Q, 64),
     ("paint_ball", "染色球", "material", "orb", W, 64),
     ("matter_ball", "压缩弹丸", "material", "orb", "slate", 64),
@@ -44,8 +47,11 @@ ITEMS = [
     ("tool_cutter", "晶体切割刀", "tool", "tool", Q, 1),
     ("tool_compass", "矿脉罗盘", "tool", "tool", A, 1),
     ("tool_pocket", "随身终端", "tool", "tool", V, 1),
+    ("tool_entropy", "熵变臂", "tool", "tool", R, 1),
     ("tool_cannon", "压缩炮", "tool", "tool", "slate", 1),
+    ("tool_staff", "充能手杖", "tool", "tool", G, 1),
     ("pocket_disk", "便携存储盘", "tool", "disk", V, 1),
+    ("pocket_disk_fluid", "便携流体盘", "tool", "disk", W, 1),
     ("disk_creative", "创造存储盘", "tool", "disk", R, 1),
 ]
 # Parts and disks by tier: (stem, display, accent, capacity text, tiers)

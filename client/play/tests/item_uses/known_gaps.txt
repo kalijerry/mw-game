@@ -17,5 +17,11 @@ realm_trophy_5
 realm_trophy_6
 upper_turbopump
 vault_card_cap
+vault_card_craft
+vault_card_fuzzy
 vault_card_invert
 vault_card_range
+vault_card_signal
+vault_pocket_disk_fluid
+vault_tool_entropy
+vault_tool_staff

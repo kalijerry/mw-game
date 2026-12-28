@@ -957,6 +957,20 @@
    }
   },
   {
+   "id": "vault_pocket_disk_fluid",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_tank_1",
+    "vault_cell_screen",
+    "vault_proc_path"
+   ],
+   "output": {
+    "item": "vault_pocket_disk_fluid",
+    "count": 1
+   }
+  },
+  {
    "id": "vault_card_basic",
    "station": "workbench",
    "shapeless": [
@@ -1010,6 +1024,19 @@
    }
   },
   {
+   "id": "vault_card_signal",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_basic",
+    "wire",
+    "wire"
+   ],
+   "output": {
+    "item": "vault_card_signal",
+    "count": 1
+   }
+  },
+  {
    "id": "vault_card_invert",
    "station": "workbench",
    "shapeless": [
@@ -1018,6 +1045,31 @@
    ],
    "output": {
     "item": "vault_card_invert",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_card_fuzzy",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_basic",
+    "glass",
+    "vault_prism_dust"
+   ],
+   "output": {
+    "item": "vault_card_fuzzy",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_card_craft",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_adv",
+    "workbench"
+   ],
+   "output": {
+    "item": "vault_card_craft",
     "count": 1
    }
   },
@@ -1134,6 +1186,19 @@
    }
   },
   {
+   "id": "vault_tool_entropy",
+   "station": "workbench",
+   "shapeless": [
+    "vault_tool_wrench",
+    "vault_proc_orch",
+    "vault_resonite_charged"
+   ],
+   "output": {
+    "item": "vault_tool_entropy",
+    "count": 1
+   }
+  },
+  {
    "id": "vault_tool_cannon",
    "station": "workbench",
    "shapeless": [
@@ -1144,6 +1209,20 @@
    ],
    "output": {
     "item": "vault_tool_cannon",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_staff",
+   "station": "workbench",
+   "shapeless": [
+    "vault_resonite_charged",
+    "vault_proc_orch",
+    "stick",
+    "vault_twin_core"
+   ],
+   "output": {
+    "item": "vault_tool_staff",
     "count": 1
    }
   },
