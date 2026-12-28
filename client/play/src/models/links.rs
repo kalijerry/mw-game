@@ -105,6 +105,29 @@ const VAULT_GROUP: u8 = 3;
 #[cfg(feature = "factory")]
 pub(super) const ALL_GROUPS: u32 = 0b11_1111_1111;
 
+/// 库网线只接得上控制核和占通道的设备，规则在 [`mw_vault_host::role_of`]；
+/// 箱子、机器这些要经外接口一类的设备才进网，线不朝它们伸臂。
+#[cfg(feature = "vault")]
+fn link_vault_devices(registry: &mut Registry) -> Result<(), String> {
+    use mw_vault_host::{role_of, Role};
+    const BITS: u32 = 0b111_1111 << VAULT_GROUP;
+    for i in 0..registry.len() {
+        let id = mw_world::BlockId(i as u32);
+        let Some(def) = registry.def(id) else {
+            continue;
+        };
+        let role = role_of(&def.name);
+        // 线缆之间的接法按颜色另算。
+        if matches!(role, Some(Role::Line(..))) {
+            continue;
+        }
+        let takes = matches!(role, Some(Role::Core | Role::Device(_)));
+        let bits = if takes { BITS } else { 0 };
+        registry.update(id, |d| d.link_groups = d.link_groups & !BITS | bits)?;
+    }
+    Ok(())
+}
+
 /// 没染色的库网线缆接受任何颜色的臂，染色的另外接受没染色的。
 #[cfg(feature = "vault")]
 pub fn link_vault_lines(registry: &mut Registry) -> Result<(), String> {
@@ -122,7 +145,7 @@ pub fn link_vault_lines(registry: &mut Registry) -> Result<(), String> {
         };
         registry.set_link_groups(id, groups)?;
     }
-    Ok(())
+    link_vault_devices(registry)
 }
 
 /// 机器壳接受全部连接组的臂：线缆和管道朝相邻机器伸出连接。管线方块自己有臂，不在此列。
