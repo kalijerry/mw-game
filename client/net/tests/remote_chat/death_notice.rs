@@ -62,7 +62,11 @@ fn die_and_respawn(
                     height = ledge.map(|at| at[1]);
                 }
                 SessionEvent::Died { .. } => died = true,
-                SessionEvent::ChatMessage { sender, text, .. } if sender == PlayerId(0) => {
+                SessionEvent::ChatMessage {
+                    sender: PlayerId(0),
+                    text,
+                    ..
+                } => {
                     own.push(text);
                 }
                 _ => {}
