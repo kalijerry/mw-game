@@ -130,14 +130,14 @@ fn cell(s: &SiteScreen, out: &mut DrawList, c: &Cell, slot: Rect, take: Rect) {
         );
     }
     let mid = slot.x + slot.w / 2.0;
-    text(
-        out,
-        (mid, slot.bottom() + 2.0),
-        &c.name,
-        68.0,
-        true,
-        Align::Center,
-    );
+    // 括号里的档位单独起一行，长名字截掉后几个格子就分不清了。
+    let (head, tail) = c.name.split_at(c.name.find('（').unwrap_or(c.name.len()));
+    for (line, part) in [head, tail].into_iter().enumerate() {
+        if !part.is_empty() {
+            let y = slot.bottom() + 2.0 + 12.0 * line as f32;
+            text(out, (mid, y), part, 68.0, true, Align::Center);
+        }
+    }
     if c.take.is_some() {
         button(s, out, take, &c.take_label, c.take, false);
     }

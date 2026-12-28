@@ -11,6 +11,7 @@ pub(super) const SPEC: Spec = Spec {
     right: "cr_count",
     progress: false,
     choices: &[],
+    steppers: &[],
     gauges: &[],
 };
 
