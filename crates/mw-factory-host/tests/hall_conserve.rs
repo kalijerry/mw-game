@@ -1,6 +1,7 @@
 //! 厂房货物守恒：往进料口放料，厂房取走，中间反复存盘重开，最后拆终端清点，一件不多一件不少。
 
 mod hall_kit;
+#[allow(dead_code)] // 这里只用搭厂房那部分
 mod works_kit;
 
 use hall_kit::Hall;
