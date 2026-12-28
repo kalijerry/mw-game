@@ -120,3 +120,10 @@ fn clicking_elsewhere_does_nothing() {
     );
     assert!(acts.is_empty());
 }
+
+#[test]
+fn the_bag_key_closes_the_page_like_escape() {
+    let (mut ui, mut p, w) = open();
+    let ev = UiEvent::Key(mw_ui::Key::Inventory);
+    assert_eq!(send(&mut ui, &mut p, &w, ev), vec![UiAction::Closed]);
+}

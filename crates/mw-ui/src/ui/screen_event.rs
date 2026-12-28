@@ -11,6 +11,13 @@ impl Ui {
         player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
+        let close = UiEvent::Key(Key::Escape);
+        let bag = matches!(ev.key_info(), Some((Key::Inventory, _)));
+        let ev = if bag && self.screen.bag_key_closes() {
+            &close
+        } else {
+            ev
+        };
         let legacy = ev.legacy();
         let reduced = self.settings.accessibility.reduced_motion;
         if let Some(actions) = self.quest_button_event(&legacy, data, player) {

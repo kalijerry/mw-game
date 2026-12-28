@@ -15,6 +15,7 @@ use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
 pub(super) use size::Cells;
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 mod deltas;
 
 /// 一帧的差额，各为 (物品编号, 件数)。
@@ -59,6 +60,8 @@ pub(super) struct Adapter {
     /// 摆了几个输入格和输出格。
     pub(super) cells: Cells,
     fuels: Vec<ItemId>,
+    /// 这台机器各条配方要的物品；空表示它不按配方收料。
+    ingredients: BTreeSet<u32>,
     status: String,
     tone: Tone,
     /// 只有加工机器有读数行。
@@ -200,6 +203,12 @@ impl Adapter {
             cells,
             tank_levels,
             fuels,
+            ingredients: win
+                .recipes
+                .iter()
+                .flat_map(|r| r.inputs.iter().filter_map(|(key, _)| items.id(key)))
+                .map(|id| id.0)
+                .collect(),
             status,
             tone: tone(win),
             readout: (shape == Shape::Machine && !readout_only(win))

@@ -191,3 +191,14 @@ fn moves_through_the_cursor_carry_the_hand_flag() {
     let got = quick.commands(KIND_INSERT, None, None);
     assert_eq!(got, vec![(KIND_TAKE, 3, 5)]);
 }
+
+#[test]
+fn shift_click_only_moves_ingredients_into_a_machine() {
+    let (items, _) = default_items().unwrap();
+    let a = Adapter::new(&items, &window(WindowState::Idle), "装配机");
+    let ingot = items.id("iron_ingot").unwrap();
+    let chest = items.id("chest").unwrap();
+    assert!(a.quick_accepts(0, ingot));
+    assert!(!a.quick_accepts(0, chest), "配方用不上的东西不自动塞进去");
+    assert!(a.accepts(0, chest), "手动摆放不受限");
+}
