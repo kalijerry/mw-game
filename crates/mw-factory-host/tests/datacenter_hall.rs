@@ -163,6 +163,24 @@ fn accelerator_and_air_cooled_racks_supply_compute() {
     assert!(hall.output(OUT, "retired_server") >= 1);
 }
 
+/// 轻量版和空岛版的服务器用到底：跑完一批，出料口里什么也没有。
+#[test]
+fn light_editions_keep_their_servers() {
+    for (keep, left) in [(false, 1), (true, 0)] {
+        let mut hall = Hall::open(None);
+        hall.state.set_keep_servers(keep);
+        build_with(&mut hall, &["dc_rack_air+plant_control+plant_power"], true);
+        hall.put(OUT, "port_item_out");
+        hall.flush();
+        hall.run(3_000);
+        let id = hall.item("server_node_air");
+        let put = |m: &mut Machine| m.input.insert(id, 1);
+        assert_eq!(hall.state.industry.with_machine(IN, put), Some(1));
+        hall.run(300_000);
+        assert_eq!(hall.output(OUT, "retired_server"), left, "keep = {keep}");
+    }
+}
+
 /// 图纸搭出来的机房：条件齐、每个工位的配套都够。
 #[test]
 fn the_printed_rooms_have_every_station_served() {
