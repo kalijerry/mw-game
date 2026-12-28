@@ -123,9 +123,10 @@ impl Conveyor {
         self.read().cells.get(&pos).copied()
     }
 
-    /// 一个都没有时宿主不必算传动。
+    /// 一个都没有时宿主不必算传动。矿井设备也算：只摆一台探矿钻时照样要知道它接没接上。
     pub fn is_empty(&self) -> bool {
-        self.read().cells.is_empty()
+        let set = self.read();
+        set.cells.is_empty() && set.gear.is_empty()
     }
 
     /// 宿主给出传动直接碰到的格子。
