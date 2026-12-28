@@ -7,7 +7,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "steel",
         Step {
             block: "retrofit_converter_fast",
-            fluids_in: &[("molten_iron", 585), ("oxygen", 295)],
+            fluids_in: &[("molten_iron", 600), ("oxygen", 300)],
             fluids_out: &[("molten_steel", 600)],
             ms: 4_800,
             power: 90,
@@ -18,7 +18,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "steel",
         Step {
             block: "retrofit_converter_saver",
-            fluids_in: &[("molten_iron", 585), ("oxygen", 295)],
+            fluids_in: &[("molten_iron", 600), ("oxygen", 300)],
             fluids_out: &[("molten_steel", 600)],
             ms: 7_200,
             power: 39,
@@ -29,7 +29,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "steel",
         Step {
             block: "retrofit_converter_lean",
-            fluids_in: &[("molten_iron", 540), ("oxygen", 270)],
+            fluids_in: &[("molten_iron", 600), ("oxygen", 240)],
             fluids_out: &[("molten_steel", 600)],
             ms: 7_200,
             power: 57,
@@ -41,8 +41,8 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         Step {
             block: "retrofit_cell_fast",
             inputs: &[("copper_anode", 31)],
-            fluids_in: &[("sulfuric_acid", 700)],
-            outputs: &[("copper_cathode", 32), ("anode_slime", 8)],
+            fluids_in: &[("sulfuric_acid", 800)],
+            outputs: &[("copper_cathode", 28), ("anode_slime", 8)],
             ms: 153_600,
             power: 90,
             ..FAST
@@ -53,8 +53,8 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         Step {
             block: "retrofit_cell_saver",
             inputs: &[("copper_anode", 31)],
-            fluids_in: &[("sulfuric_acid", 700)],
-            outputs: &[("copper_cathode", 32), ("anode_slime", 8)],
+            fluids_in: &[("sulfuric_acid", 800)],
+            outputs: &[("copper_cathode", 28), ("anode_slime", 8)],
             ms: 230_400,
             power: 39,
             ..SAVER
@@ -66,7 +66,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
             block: "retrofit_cell_lean",
             inputs: &[("copper_anode", 29)],
             fluids_in: &[("sulfuric_acid", 600)],
-            outputs: &[("copper_cathode", 32), ("anode_slime", 8)],
+            outputs: &[("copper_cathode", 28), ("anode_slime", 4)],
             ms: 230_400,
             power: 57,
             ..LEAN
@@ -76,7 +76,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "alum",
         Step {
             block: "retrofit_reduction_fast",
-            inputs: &[("alumina", 31), ("coke", 8)],
+            inputs: &[("alumina", 32), ("coke", 8)],
             fluids_out: &[("molten_aluminum", 3_200)],
             ms: 76_800,
             power: 450,
@@ -87,7 +87,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "alum",
         Step {
             block: "retrofit_reduction_saver",
-            inputs: &[("alumina", 31), ("coke", 8)],
+            inputs: &[("alumina", 32), ("coke", 8)],
             fluids_out: &[("molten_aluminum", 3_200)],
             ms: 115_200,
             power: 195,
@@ -98,7 +98,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "alum",
         Step {
             block: "retrofit_reduction_lean",
-            inputs: &[("alumina", 29), ("coke", 6)],
+            inputs: &[("alumina", 32), ("coke", 6)],
             fluids_out: &[("molten_aluminum", 3_200)],
             ms: 115_200,
             power: 285,
@@ -142,7 +142,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "glass",
         Step {
             block: "retrofit_melter_fast",
-            inputs: &[("glass_batch", 39), ("coal", 4)],
+            inputs: &[("glass_batch", 40), ("coal", 4)],
             outputs: &[("glass_gob", 40)],
             ms: 9_600,
             power: 300,
@@ -153,7 +153,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "glass",
         Step {
             block: "retrofit_melter_saver",
-            inputs: &[("glass_batch", 39), ("coal", 4)],
+            inputs: &[("glass_batch", 40), ("coal", 4)],
             outputs: &[("glass_gob", 40)],
             ms: 14_400,
             power: 130,
@@ -164,7 +164,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "glass",
         Step {
             block: "retrofit_melter_lean",
-            inputs: &[("glass_batch", 36), ("coal", 3)],
+            inputs: &[("glass_batch", 40), ("coal", 2)],
             outputs: &[("glass_gob", 40)],
             ms: 14_400,
             power: 190,
@@ -175,7 +175,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "refinery",
         Step {
             block: "retrofit_cracker_fast",
-            fluids_in: &[("heavy_oil", 485), ("hydrogen", 95)],
+            fluids_in: &[("heavy_oil", 500), ("hydrogen", 100)],
             fluids_out: &[("light_oil", 600)],
             ms: 7_200,
             power: 90,
@@ -186,7 +186,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "refinery",
         Step {
             block: "retrofit_cracker_saver",
-            fluids_in: &[("heavy_oil", 485), ("hydrogen", 95)],
+            fluids_in: &[("heavy_oil", 500), ("hydrogen", 100)],
             fluids_out: &[("light_oil", 600)],
             ms: 10_800,
             power: 39,
@@ -197,7 +197,7 @@ pub(in crate::plants) const STATIONS: &[(&str, Step)] = &[
         "refinery",
         Step {
             block: "retrofit_cracker_lean",
-            fluids_in: &[("heavy_oil", 440), ("hydrogen", 90)],
+            fluids_in: &[("heavy_oil", 500), ("hydrogen", 70)],
             fluids_out: &[("light_oil", 600)],
             ms: 10_800,
             power: 57,
