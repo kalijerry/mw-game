@@ -153,7 +153,7 @@ def block_groups(size):
         **farm_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
-        **{n: upscale(img, size // TILE) for n, img in rig_block_tiles().items()},
+        **{n: upscale(img, size // img.width) for n, img in rig_block_tiles(size).items()},
         **lantern_tiles(size),
     }
     return legacy, machines, tube_tiles(size)
