@@ -20,12 +20,21 @@ PACK = Path(__file__).resolve().parent.parent / "assets/packs/default"
 
 
 def source(name):
-    """默认包里这张贴图，优先 32 那一档。"""
-    for folder in (PACK / "sizes/32/textures/block", PACK / "textures/block"):
-        path = folder / f"{name}.png"
-        if path.exists():
-            return path
+    """默认档（16 像素）的这张贴图。"""
+    path = PACK / "textures/block" / f"{name}.png"
+    if path.exists():
+        return path
     raise block_art.BlockError(f"默认包里没有贴图 {name}")
+
+
+def finer(name):
+    """32、64 档里不是简单放大默认档的那几张：它们有自己的画法，一起放进工程文件。"""
+    for size in block_art.FINER:
+        path = PACK / f"sizes/{size}/textures/block/{name}.png"
+        if path.exists():
+            with Image.open(path) as own, Image.open(source(name)) as base:
+                if block_art.mark(own.convert("RGBA")) != block_art.mark(block_art.scaled(name, base.convert("RGBA"), size)):
+                    yield f"{name}@{size}", path
 
 
 def uvs(lo, hi):
@@ -59,8 +68,9 @@ class Project:
 
     def textures(self):
         out = []
-        for i, name in enumerate(self.names):
-            path = source(name)
+        every = [(name, source(name)) for name in self.names]
+        every += [extra for name in self.names for extra in finer(name)]
+        for i, (name, path) in enumerate(every):
             with Image.open(path) as image:
                 width, height = image.size
             out.append({"uuid": self.uid("texture " + name), "id": str(i), "name": name + ".png", "width": width, "height": height,

@@ -93,6 +93,7 @@ class RigModelTest(unittest.TestCase):
                     for old, new in zip(groups, got):
                         self.assertEqual(sorted(old.get("when", [])), sorted(new.get("when", [])))
                         self.assertEqual(bool(old.get("always")), bool(new.get("always")))
+                        self.assertEqual(bool(old.get("ops")), bool(new.get("ops")), "会动的部件读回成了静止的")
                         self.assertTrue(same(pose(old.get("ops", [])), pose(new.get("ops", []))), "动作变了")
                         for a, b in zip(old["solids"], new["solids"], strict=True):
                             for x, y in zip(shape(a), shape(b)):
