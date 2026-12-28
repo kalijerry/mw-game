@@ -90,9 +90,9 @@ impl FactoryHost {
         self.state.with_covers(at, self.rev, data)
     }
 
-    /// 某坐标机器此刻在转、停着还是故障。
-    pub(in crate::authority) fn motion(&self, pos: mw_world::BlockPos) -> mw_factory_host::Motion {
-        self.state.motion(pos)
+    /// 某坐标机器给画面看的状态和节拍。
+    pub(in crate::authority) fn sight(&self, pos: mw_world::BlockPos) -> mw_factory_host::Sight {
+        self.state.sight(pos)
     }
 
     pub(in crate::authority) fn window_for(

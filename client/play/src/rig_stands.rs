@@ -12,6 +12,8 @@ use mw_world::{WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, HashMap};
 use std::time::Instant;
 
+#[cfg(feature = "factory")]
+mod beat;
 mod cranes;
 mod decks;
 mod kinds;
@@ -161,6 +163,7 @@ impl RigStands {
         every: impl Fn(ChunkPos) -> Option<u64>,
         seat: impl Fn(BlockPos, &Kind) -> Option<([f64; 3], Quat)>,
         mut probe: impl FnMut(BlockPos, &[[i32; 3]; 2]) -> (Look, [u8; 2]),
+        follow: impl Fn(BlockPos, f32, u64) -> Option<u64>,
     ) -> Vec<Stand> {
         let mut out = Vec::new();
         #[cfg(feature = "factory")]
@@ -180,6 +183,12 @@ impl RigStands {
                 (spot.clock.look, spot.light) = probe(*pos, &spot.kind.lit_from);
             }
             spot.clock.run(now_ms);
+            // 知道手上那批走到哪的机器，动作跟着批走。
+            if spot.clock.look == Look::Run && spot.kind.cycle > 0. {
+                if let Some(ran) = follow(*pos, spot.kind.cycle, spot.clock.ran_ms) {
+                    spot.clock.ran_ms = ran % WRAP_MS;
+                }
+            }
             #[cfg(feature = "factory")]
             if let Some(clock) = self.lines.as_ref().and_then(|l| l.clock(*pos)) {
                 spot.clock.look = clock.look;

@@ -263,7 +263,7 @@ pub use motion_query::MAX_MOTIONS;
 pub(crate) use motion_query::MOTION_REQUEST;
 pub use mw_accounts::{self as accounts_api};
 pub use mw_crew::Order as CrewOrder;
-pub use mw_factory_host::{CargoMark, CartMark, FaceMark, Motion, WorkshopMarks};
+pub use mw_factory_host::{Beat, CargoMark, CartMark, FaceMark, Motion, Sight, WorkshopMarks};
 pub use mw_fleet::{
     DeckEdit, HelmAsk, HelmTell, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView,
 };
