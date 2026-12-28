@@ -6,12 +6,17 @@ use std::sync::OnceLock;
 
 use mw_items::source::Way;
 
-/// 旧表加上主题文件里登记的全部直接来源：`(物品, 大类, 说明的语言条目后缀)`。
+/// 汇总旧表、遗迹宝箱和主题文件的直接来源：`(物品, 大类, 说明的语言条目后缀)`。
 pub fn given_sources() -> &'static [(&'static str, Way, &'static str)] {
     static ALL: OnceLock<Vec<(&str, Way, &str)>> = OnceLock::new();
     ALL.get_or_init(|| {
         let old = LEGACY.iter().copied();
-        old.chain(mw_content::topic_given()).collect()
+        // 只认底座声明且实际会装箱的材料。跨层重复只计一次，普通补给不跳过配方前置。
+        let mut declared = mw_content::survival::theme_source_keys("ruins");
+        let ruins = mw_ruins::home_loot_items()
+            .filter(|&item| declared.remove(item))
+            .map(|item| (item, Way::Structure, "ruin_chest"));
+        old.chain(ruins).chain(mw_content::topic_given()).collect()
     })
 }
 
@@ -28,13 +33,6 @@ given! {
     "realm_ground_4" World "realm_halls"; "specialty_realm_4" World "realm_halls";
     "realm_ground_5" World "realm_halls"; "specialty_realm_5" World "realm_halls";
     "realm_ground_6" World "realm_halls"; "specialty_realm_6" World "realm_halls";
-    "ruin_trace" Structure "ruin_chest";
-    "ruin_scrap_gear" Structure "ruin_chest";
-    "ruin_scrap_motor" Structure "ruin_chest";
-    "ruin_scrap_board" Structure "ruin_chest";
-    "ruin_scrap_coil" Structure "ruin_chest";
-    "ruin_scrap_valve" Structure "ruin_chest";
-    "ruin_scrap_casing" Structure "ruin_chest";
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world"; "dirt" World "world";
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "chitin" Mob "mob"; "membrane" Mob "mob"; "shock_powder" Mob "mob";

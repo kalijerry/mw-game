@@ -97,3 +97,39 @@ fn every_machine_can_be_built() {
     assert!(new.is_empty(), "生存里造不出来的机器：{new:?}");
     assert!(fixed.is_empty(), "这些已经造得出来，从清单删掉：{fixed:?}");
 }
+
+/// 四层遗迹各自的保底材料。普通补给仍须通过原来的配方链检查。
+#[test]
+fn ruin_chest_roots_match_the_four_floors() {
+    use mw_items::source::Way;
+
+    let expected = [
+        "ruin_trace",
+        "ruin_scrap_gear",
+        "ruin_scrap_motor",
+        "ruin_scrap_board",
+        "ruin_scrap_coil",
+        "ruin_scrap_valve",
+        "ruin_scrap_casing",
+    ];
+    let mut roots = Vec::new();
+    for &(item, way, note) in mw_play::given_sources() {
+        if note == "ruin_chest" {
+            assert_eq!(way, Way::Structure);
+            roots.push(item);
+        }
+    }
+    assert_eq!(roots, expected);
+
+    // 铁镐是普通补给，和保底材料一样能查到箱子，但没有混入上面的配方起点。
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    for item in expected.into_iter().chain(["iron_pick"]) {
+        let count = book
+            .of(item)
+            .iter()
+            .filter(|s| s.way == Way::Structure && s.note == "ui.source.ruin_chest")
+            .count();
+        assert_eq!(count, 1, "{item}");
+    }
+}

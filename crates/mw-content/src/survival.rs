@@ -140,13 +140,29 @@ pub fn reachable_with_fluids<'a>(
     Ok((have, fluids.into_iter().map(str::to_owned).collect()))
 }
 
+fn sources(text: &str) -> impl Iterator<Item = (String, String)> {
+    serde_json::from_str::<serde_json::Value>(text)
+        .ok()
+        .and_then(|v| v.get("sources")?.as_object().cloned())
+        .into_iter()
+        .flatten()
+        .filter_map(|(item, how)| Some((item, how.as_str()?.to_owned())))
+}
+
 /// 底座各主题 `sources` 段：`(物品, 从哪来)`，给物品来源查询用。
 pub fn theme_sources() -> Vec<(String, String)> {
     mw_sandbox::THEMES
         .iter()
-        .filter_map(|(_, text)| serde_json::from_str::<serde_json::Value>(text).ok())
-        .filter_map(|v| v.get("sources")?.as_object().cloned())
-        .flatten()
-        .filter_map(|(item, how)| Some((item, how.as_str()?.to_owned())))
+        .flat_map(|(_, text)| sources(text))
+        .collect()
+}
+
+/// 指定底座主题声明了非配方来源的物品键。按主题标识选取，不依赖说明文字。
+pub fn theme_source_keys(theme: &str) -> BTreeSet<String> {
+    mw_sandbox::THEMES
+        .iter()
+        .filter(|(name, _)| *name == theme)
+        .flat_map(|(_, text)| sources(text))
+        .map(|(item, _)| item)
         .collect()
 }
