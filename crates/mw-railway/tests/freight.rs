@@ -216,3 +216,21 @@ fn stopping_a_line_returns_the_empty_train() {
     assert_eq!((yard.got(a, STEAM), yard.got(a, BULK)), (1, 2));
     assert!(r.view(a).unwrap().train.is_none());
 }
+
+#[test]
+fn a_parked_train_is_drawn_stretched_along_the_track() {
+    let (mut r, a, _) = straight(200);
+    let mut yard = Yard::default();
+    yard.steam_train(a, BULK, 3);
+    run(&mut r, &mut yard, 1);
+    let mark = r.marks(a, 400).remove(0);
+    let cars: Vec<_> = (0..=mark.cars.len()).map(|c| mark.pose(c).0).collect();
+    assert_eq!(cars.len(), 4);
+    for pair in cars.windows(2) {
+        assert_eq!(
+            (pair[0][0] - pair[1][0]).abs(),
+            1.0,
+            "车厢一节挨一节：{cars:?}"
+        );
+    }
+}

@@ -79,6 +79,14 @@ fn a_running_hall_still_says_what_some_stations_wait_for() {
 }
 
 #[test]
+fn a_hall_with_many_shortages_names_the_last_one_too() {
+    let short = (0..14).map(|n| (format!("part_{n}"), false)).collect();
+    let page = plant_page(&view(), short, None, &[]);
+    let last = SiteValue::Item("part_13".into());
+    assert!(page.rows.iter().any(|r| r.1 == last));
+}
+
+#[test]
 fn a_blocked_hall_names_what_is_stuck() {
     let view = HallView {
         stall: Some(Stall::Output(mw_mod_plant::Res::Fluid(3))),

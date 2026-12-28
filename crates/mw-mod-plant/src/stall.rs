@@ -79,7 +79,7 @@ impl Hall {
     /// 闲着的工位在等的、厂里自己不产的料，不重复：要玩家送来的就是这些。厂里产的只是还没轮到，不算。
     pub fn waiting(&self) -> Vec<Res> {
         let idle = self.line.groups().filter(|(_, g)| g.busy() == 0);
-        let lacking = idle.flat_map(|(id, _)| self.line.short(id));
+        let lacking = idle.flat_map(|(id, _)| self.line.wanting(id));
         let mut out = Vec::new();
         for res in lacking.filter(|&res| !self.line.makes(res)) {
             if !out.contains(&res) {

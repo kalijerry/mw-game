@@ -104,6 +104,8 @@ pub struct SiteView {
     pub water: bool,
     /// 认这里的项目：名字、第几期、收到几箱、要几箱。
     pub projects: Vec<(String, usize, u64, u64)>,
+    /// 这里还要收的成套箱：物品名和还差几箱。
+    pub wants: Vec<(String, u64)>,
     /// 还有多少格没长出来。
     pub building: usize,
 }
@@ -181,6 +183,7 @@ impl Board {
     /// `at` 处工地台的现状；那里不是工地台为 `None`。
     pub fn site_view(&self, book: &Book, at: Pos) -> Option<SiteView> {
         let desk = &self.sites.iter().find(|s| s.0 == at)?.1;
+        let mut wants = Vec::new();
         let projects: Vec<(String, usize, u64, u64)> = self
             .active
             .iter()
@@ -192,8 +195,12 @@ impl Board {
                     None => crate::site::fits(rule, p.packed_at, at, desk.water),
                 };
                 let phase = c.phases.get(p.phase)?;
-                (p.stage == Stage::Shipping && here)
-                    .then(|| (id.clone(), p.phase + 1, p.received, phase.crates))
+                if p.stage != Stage::Shipping || !here {
+                    return None;
+                }
+                let left = phase.crates.saturating_sub(p.received);
+                wants.push((rule.crate_item.clone(), left));
+                Some((id.clone(), p.phase + 1, p.received, phase.crates))
             })
             .collect();
         let state = match (desk.powered, projects.is_empty()) {
@@ -205,6 +212,7 @@ impl Board {
             state,
             water: desk.water,
             projects,
+            wants,
             building: self.builds.len(),
         })
     }

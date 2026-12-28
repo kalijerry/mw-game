@@ -2,7 +2,7 @@
 //!
 //! 单机直接读，联机由服务端算好随 `MWG1` 回给客户端；高度只在这里算，两边画得一样。
 
-use mw_mod_tether::MAX_CLIMBERS;
+use mw_mod_tether::{Down, Pod, Ride, MAX_CLIMBERS};
 use mw_world::{coord, BlockPos, Coord};
 
 use crate::FactoryState;
@@ -25,6 +25,12 @@ pub struct TetherMark {
     pub stations: u8,
     /// 缆里穿了导电芯。
     pub core: bool,
+    /// 缆顶接上了几段舱。
+    pub dock: u8,
+    /// 正往上送舱段的车，按位记。
+    pub sections: u8,
+    /// 吊着整环梁下行的车，按位记。
+    pub girders: u8,
     /// 单程毫秒。
     pub total_ms: u32,
     /// 每台爬升器这一班走了多少毫秒，前一半上行后一半下行；在地面为 `None`。
@@ -79,6 +85,14 @@ impl TetherMark {
     }
 }
 
+/// 哪几台车上的货合 `which`，按位记。
+fn bits(cars: &[Option<Ride>; MAX_CLIMBERS], which: impl Fn(Ride) -> bool) -> u8 {
+    let all = cars.iter().enumerate();
+    all.fold(0, |bits, (n, c)| {
+        bits | u8::from(c.is_some_and(&which)) << n
+    })
+}
+
 impl FactoryState {
     /// 锚点在 `center` 水平 `radius` 格以内、放过缆的缆绳。
     pub fn tether_marks(&self, center: [Coord; 3], radius: i32) -> Vec<TetherMark> {
@@ -97,11 +111,14 @@ impl FactoryState {
                 climbers: v.climbers,
                 stations: v.stations,
                 core: v.core,
+                dock: v.dock,
+                sections: bits(&v.cars, |r| r.pod == Pod::Dock),
+                girders: bits(&v.cars, |r| {
+                    r.pod == Pod::Assembly && r.back == Some(Down::Goods)
+                }),
                 total_ms: ms(v.one_way_ms),
                 cars: v.cars.map(|c| c.map(|r| ms(r.ms))),
-                down: v.cars.iter().enumerate().fold(0, |bits, (n, c)| {
-                    bits | u8::from(c.is_some_and(|r| r.back.is_some())) << n
-                }),
+                down: bits(&v.cars, |r| r.back.is_some()),
                 moving: v.stall.is_none(),
             })
             .collect()
@@ -121,6 +138,9 @@ mod tests {
             climbers: 2,
             stations: 1,
             core: false,
+            dock: 0,
+            sections: 0,
+            girders: 0,
             total_ms: 1_000,
             cars: [Some(0), Some(1_000), None],
             down: 0b10,

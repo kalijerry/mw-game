@@ -93,6 +93,10 @@ impl Hall {
             supply.airflow = supply.airflow.saturating_sub(carts * 20);
             self.air.advance(TICK_MS, supply);
         }
+        // 读档后生产状态还没接回：车先停在路上。这时到站的货记进空账本，接回时会被整个盖掉。
+        if self.saved_line.is_some() {
+            return;
+        }
         let floor = Floor {
             catalog,
             ports: &self.ports,

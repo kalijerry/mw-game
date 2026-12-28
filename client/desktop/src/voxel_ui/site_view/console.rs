@@ -5,6 +5,8 @@
 
 mod control_room;
 mod custom;
+mod field;
+mod rail;
 mod specs;
 mod steps;
 
@@ -36,6 +38,11 @@ fn ratio((have, total): (f32, f32)) -> f32 {
     } else {
         (have / total).clamp(0.0, 1.0)
     }
+}
+
+fn icon_of(items: &ItemRegistry, key: &str) -> Option<(ItemId, [u8; 3])> {
+    let (id, color) = find_item(items, key);
+    Some((id?, color))
 }
 
 /// 装取按钮按物品归成格子：取回、取出按钮的件数就是设备里现有的。
@@ -132,6 +139,7 @@ pub(super) fn build(
                 label: tr(label),
                 selected: current == Some(value),
                 action: actions.iter().position(|a| a.key == key),
+                item: specs::icon(key).and_then(|k| icon_of(items, k)),
             })
             .collect();
         choices.push(ChoiceRow {
@@ -145,7 +153,7 @@ pub(super) fn build(
             choices.push(row);
         }
     }
-    let custom = custom::rows(page, actions, items);
+    let custom = custom::rows(page, actions, items, held);
     used.extend(custom.used);
     choices.extend(custom.choices);
     let mut meters = Vec::new();
@@ -191,6 +199,8 @@ pub(super) fn build(
             }
         }
     }
+    cells.extend(custom.cells);
+    meters.extend(custom.meters);
     let in_cells = |i: usize| cells.iter().any(|c| c.put == Some(i) || c.take == Some(i));
     let grouped = |i: usize| {
         in_cells(i)
@@ -203,7 +213,10 @@ pub(super) fn build(
                 .any(|c| c.options.iter().any(|o| o.action == Some(i)))
     };
     // 这几行放在主页状态下面，不进读数页。
-    let noted = |key: &str| key.starts_with("warp_next_") || key == "warp_from";
+    let noted = |key: &str| {
+        key.starts_with("warp_next_")
+            || matches!(key, "warp_from" | "endgame_gap" | "endgame_excess")
+    };
     let notes = page
         .rows
         .iter()
@@ -216,7 +229,11 @@ pub(super) fn build(
         .iter()
         .zip(rows)
         .skip(usize::from(spec.state))
-        .filter(|((key, _), _)| !noted(key) && !used.iter().any(|u| u == key))
+        .filter(|((key, _), _)| {
+            !noted(key)
+                // `前缀_` 结尾的项按前缀算用过。
+                && !used.iter().any(|u| u == key || (u.ends_with('_') && key.starts_with(*u)))
+        })
         .map(|(_, row)| split_label_val(row))
         .collect();
     readouts.extend(custom.readouts);

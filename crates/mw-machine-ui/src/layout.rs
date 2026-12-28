@@ -32,6 +32,8 @@ const TANK_ROW: f32 = 84.0;
 const MIN_HEIGHT: f32 = 90.0;
 /// 单排物品格的顶，格子中线对着进度条。
 const ONE_ROW_TOP: f32 = 17.0;
+/// 整宽摆开时一行几格。
+const WIDE: usize = 9;
 /// 进度条左右两端。
 const BAR: (f32, f32) = (136.0, 216.0);
 
@@ -61,6 +63,9 @@ pub fn layout(title: &str) -> MachineSpec {
 /// `spec.slots` 先是 `inputs` 个输入格，再是 `outputs` 个输出格；
 /// `spec.gauges` 先是进度和供电，之后按 `tanks` 的顺序每槽一个。
 pub fn sized_layout(title: &str, inputs: usize, outputs: usize, tanks: &[TankCell]) -> MachineSpec {
+    if tanks.is_empty() && (inputs == 0 && outputs > WIDE || outputs == 0 && inputs > WIDE) {
+        return storage_layout(title, inputs, outputs);
+    }
     let of = |output: bool| tanks.iter().filter(|t| t.output == output).count();
     let need = [
         side_height(inputs, of(false)),
@@ -132,6 +137,33 @@ pub fn sized_layout(title: &str, inputs: usize, outputs: usize, tanks: &[TankCel
         height,
         slots,
         gauges,
+    }
+}
+
+/// 只有一侧有货且超过九格：九格一行整宽摆开，进度和供电量表不画。
+fn storage_layout(title: &str, inputs: usize, outputs: usize) -> MachineSpec {
+    let (count, role) = if inputs == 0 {
+        (outputs, SlotRole::Output)
+    } else {
+        (inputs, SlotRole::Input)
+    };
+    let slots = (0..count)
+        .map(|i| SlotSpec {
+            x: 2.0 + (i % WIDE) as f32 * PITCH,
+            y: 6.0 + (i / WIDE) as f32 * PITCH,
+            role,
+        })
+        .collect();
+    let hidden = |kind: GaugeKind| GaugeSpec {
+        rect: Rect::new(0.0, 0.0, 0.0, 0.0),
+        kind,
+        label: String::new(),
+    };
+    MachineSpec {
+        title: title.to_string(),
+        height: 12.0 + count.div_ceil(WIDE) as f32 * PITCH,
+        slots,
+        gauges: vec![hidden(GaugeKind::Progress), hidden(GaugeKind::Energy)],
     }
 }
 
