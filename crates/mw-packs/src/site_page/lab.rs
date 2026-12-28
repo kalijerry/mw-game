@@ -1,6 +1,7 @@
 //! 基因实验室页面：培养罐与实验台状态、耗材放入、个体放取、取样与基因杂交预览。
 
 use super::{SiteAction, SitePage, SiteValue};
+use crate::LabPart;
 use mw_runtime::{Coord, World};
 
 const LOCI: [&str; 6] = [
@@ -87,7 +88,7 @@ pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
         (None, true) => "busy",
         (None, false) => "idle",
     };
-    let vat_state = if view.vat_stall.is_some() {
+    let vat_state = if view.vat_stall.is_some() || !view.has_vat() {
         "stalled"
     } else {
         "running"
@@ -100,7 +101,7 @@ pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
         args: "".into(),
     };
     let mut supplies = Vec::new();
-    if view.needs_strain() {
+    if view.needs_strain() && view.has_vat() {
         supplies.extend(
             [
                 "yeast",
@@ -112,7 +113,7 @@ pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
             ]
             .map(|s| put(format!("strain_{s}"), 1)),
         );
-    } else {
+    } else if !view.needs_strain() {
         supplies.push(act("strain_out", "remove", ""));
     }
     supplies
@@ -180,14 +181,17 @@ pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
         page.rows.push(("cross_preview".into(), preview));
     }
     if let Some((_, hex)) = specimen {
-        if view.target.is_some() {
+        let has = |part| view.parts.contains(&part);
+        if view.target.is_some() && has(LabPart::Injector) {
             page.actions.push(act("inject", "inject_first", ""));
         }
-        page.actions
-            .push(act("acclimate_temp", "acclimate_first", "temp_tol"));
-        page.actions
-            .push(act("acclimate_humid", "acclimate_first", "humid_tol"));
-        for locus in LOCI {
+        if has(LabPart::Acclimator) {
+            page.actions
+                .push(act("acclimate_temp", "acclimate_first", "temp_tol"));
+            page.actions
+                .push(act("acclimate_humid", "acclimate_first", "humid_tol"));
+        }
+        for locus in LOCI.into_iter().filter(|_| has(LabPart::Sampler)) {
             page.actions.push(SiteAction {
                 key: format!("sample_{locus}").into(),
                 target: CULTURE_ID.into(),
