@@ -9,6 +9,7 @@
 
 mod haul;
 mod outages;
+mod rails;
 mod sectors;
 
 use mw_factory_host::{FactoryState, Medal};

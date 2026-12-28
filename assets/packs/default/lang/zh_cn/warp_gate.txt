@@ -26,3 +26,5 @@ ui.site.row.warp_east = 东面工位：{v}
 ui.site.row.warp_south = 南面工位：{v}
 ui.site.row.warp_west = 西面工位：{v}
 ui.site.row.warp_hoisting_pct = 吊装进度：{v}
+ui.site.row.warp_rail = 工地轨道：{v}
+ui.site.value.warp_rail_on = 已连成一圈

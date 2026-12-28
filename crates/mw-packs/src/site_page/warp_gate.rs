@@ -1,11 +1,11 @@
 //! 跃迁门的页面：走到哪一步、要多少电、断供还能撑多久，环图、各工位和勋章。
 
 use super::endgame::{item, page as site, text};
-use super::SitePage;
+use super::{SitePage, SiteValue};
 use mw_mod_endgame_site::{
     contract, Commission, GateRing as Ring, Medal, Sector, Side, Voyage, WarpGateBlocked,
-    WarpGateReading, WarpStep, CHARGE_STAGES, CHECK_MS, HOIST_MS, SECTOR_COUNT, VOYAGE_LEVELS,
-    VOYAGE_MS, WARP_FUEL_REQUIRED,
+    WarpGateReading, WarpStep, CHARGE_STAGES, SECTOR_COUNT, VOYAGE_LEVELS, VOYAGE_MS,
+    WARP_FUEL_REQUIRED,
 };
 
 /// 星核燃料的物品键。
@@ -51,6 +51,10 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
     let passed = r.ring.passed.count_ones();
     text(&mut p, "warp_sectors", format!("{passed} / {SECTOR_COUNT}"));
     text(&mut p, "warp_ring", ring_map(&r.ring));
+    if r.aids.rail {
+        let on = SiteValue::Key("warp_rail_on".into());
+        p.rows.push(("warp_rail".into(), on));
+    }
     berths(&mut p, &r.ring);
     let fuel = format!("{} / {WARP_FUEL_REQUIRED}", r.fuel);
     text(&mut p, "warp_fuel", fuel);
@@ -110,12 +114,12 @@ fn berths(p: &mut SitePage, ring: &Ring) {
         if let Some(sector) = sector {
             item(p, side.key(), sector.item_key());
         }
-        let (row, total) = if b.testing {
-            ("warp_testing", CHECK_MS)
+        let row = if b.testing {
+            "warp_testing"
         } else {
-            ("warp_hoisting_pct", HOIST_MS)
+            "warp_hoisting_pct"
         };
-        text(p, row, format!("{}%", b.at_ms * 100 / total));
+        text(p, row, format!("{}%", b.at_ms * 100 / b.duration()));
     }
 }
 
@@ -141,7 +145,6 @@ fn voyage(p: &mut SitePage, v: &Voyage) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::SiteValue;
     use super::*;
     use mw_mod_endgame_site::{Aids, Berth, SectorGrade as Grade, SectorKind};
 
@@ -159,6 +162,8 @@ mod tests {
             pos: 3,
             testing: true,
             prebuilt: false,
+            tool: Some(Side::East),
+            away: 0,
             at_ms: 5_000,
             lapse_ms: 1_200,
         });
@@ -173,6 +178,7 @@ mod tests {
                 cranes: 0b1111,
                 chillers: 0b1111,
                 surge: false,
+                rail: false,
             },
             voyage: Default::default(),
             activated_at_ms: None,
@@ -237,7 +243,9 @@ mod tests {
         (lit.step, lit.blocked) = (None, Some(WarpGateBlocked::AlreadyActivated));
         lit.activated_at_ms = Some(1);
         lit.voyage.running = true;
-        let mut all = vec![reading(), hoist, idle, trial, charge, lit];
+        let mut railed = idle;
+        railed.aids.rail = true;
+        let mut all = vec![railed, reading(), hoist, idle, trial, charge, lit];
         for side in Side::ALL {
             let mut crane = hoist;
             crane.blocked = Some(WarpGateBlocked::NoCrane(side));
