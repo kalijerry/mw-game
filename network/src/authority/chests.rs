@@ -83,6 +83,7 @@ impl ChestHost {
                 .decode_furnaces(&bytes)
                 .map_err(|e| anyhow!("furnaces 存档域损坏：{e}"))?;
         }
+        let kinds = store.read_state(super::chests_furnace::KINDS_STATE)?;
         let rev = match store.read_state(CHESTS_REV_STATE)? {
             Some(bytes) => u64::from_le_bytes(
                 bytes
@@ -92,7 +93,7 @@ impl ChestHost {
             ),
             None => 0,
         };
-        Ok(Self {
+        let mut host = Self {
             containers,
             rev,
             saved: rev,
@@ -100,7 +101,12 @@ impl ChestHost {
             pages,
             loot_chests: Default::default(),
             loot_ledger: Default::default(),
-        })
+        };
+        if let Some(bytes) = kinds {
+            host.load_kinds(&bytes)
+                .map_err(|e| anyhow!("furnace_kinds 存档域损坏：{e}"))?;
+        }
+        Ok(host)
     }
 
     /// 没有待写回的内容（测试用）。
@@ -162,6 +168,9 @@ impl ChestHost {
             let drawer = mw_mod_containers::drawer_spec(&spec.name);
             if spec.container.is_none() && slots.unwrap_or(0) == 0 {
                 continue;
+            }
+            if spec.container == Some(mw_mod_terrain::ContainerKind::Furnace) {
+                self.register_furnace_block(pos, &spec.name);
             }
             let snap = self.snap(&[pos]);
             if snap.chest(pos).is_some() {
@@ -231,6 +240,7 @@ impl ChestHost {
             .encode_furnaces()
             .map_err(|e| anyhow!("熔炉无法编码，保持脏状态：{e}"))?;
         store.write_state(super::chests_furnace::FURNACES_STATE, &furnaces)?;
+        store.write_state(super::chests_furnace::KINDS_STATE, &self.encode_kinds())?;
         let records = self
             .containers
             .disposals

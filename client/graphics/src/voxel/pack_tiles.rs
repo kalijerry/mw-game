@@ -152,6 +152,22 @@ impl PackStack {
             let surface = self.surface_of(look, size, SHEET_BLOCKS, glow);
             return (image, surface);
         }
+        if name.starts_with(PAINTED) {
+            let found = self.texture(name).map(|i| i.first_frame());
+            let found = found.filter(|i| i.width == i.height && i.width.is_power_of_two());
+            if let Some(image) = found {
+                let most = size * PAINTED_WIDE;
+                let image = match image.width > most {
+                    true => image.resized(most),
+                    false => image,
+                };
+                let surface = Surface {
+                    atlas: true,
+                    ..Surface::default()
+                };
+                return (image, surface);
+            }
+        }
         let found = self.texture(name).map(|i| i.first_frame().resized(size));
         if found.is_none() {
             log.push(format!("找不到贴图 {name}"));
@@ -231,6 +247,11 @@ impl PackStack {
         surface
     }
 }
+
+/// 手画机器的整张贴图用这个前缀起名（`tools/rig_skin.py`），不缩放到一层大小，进图集。
+const PAINTED: &str = "rig_art_";
+/// 图集一块最多是一层的几倍宽。
+const PAINTED_WIDE: u32 = 4;
 
 /// A texel of a layer that has no map of its own: rough, not metal, dark, at the surface.
 const PLAIN: [u8; 4] = [26, 0, 0, 255];

@@ -132,6 +132,8 @@ pub enum AuthorityCommand {
     },
     /// 站在载具或大环上挖一格或放一格。
     Deck(mw_fleet::DeckEdit),
+    /// 指定船上座圈的舰炮操作，装填、瞄准、退弹或开火。
+    Gun(mw_gun_deck::GunOrder),
     /// 指挥台上的工程命令：对圈出的区域挖、填、整平，或全部撤销。填方用手持的方块。
     Crew {
         /// 指挥台方块的世界坐标。

@@ -1,0 +1,5 @@
+# 舰炮炮弹。
+shell_light_ap | rod copper
+shell_light_he | rod amber
+shell_heavy_ap | rod steel
+shell_heavy_he | rod slate

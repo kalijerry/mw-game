@@ -90,17 +90,17 @@ fn items_and_placement_items_are_appended_with_chinese_names() {
     let m = append_extra_items(&mut c, &known, MAGIC_GROUPS).unwrap();
     // 终局 item 80 = 33+21+8+13+11+12 减 17 件展示物和 1 件没用的催化剂，block 143 = 32+45+41+31，再减去停用的 6 个。
     // 魔法 23 组：item 176 不含停用项（组间无重复），block 129 = 各组 block 之和，其中 essence_pot、infusion_pedestal_center、infusion_pedestal_side 3 个由玩法模块声明，跳过。
-    // 故放置物品 129 - 3 = 126，跳过数为 3。停用的 18 个（见 shard_items/retired.rs）不再登记。
+    // 故放置物品 129 - 3 - 停用方块 = 121，跳过数为 3。停用的 18 个（见 shard_items/retired.rs）不再登记。
     assert_eq!(
         (e.items_added, e.placement_items_added, e.skipped),
         (80, 143, 0)
     );
     assert_eq!(
         (m.items_added, m.placement_items_added, m.skipped),
-        (176, 122, 3)
+        (176, 121, 3)
     );
     let (reg, _) = c.build().unwrap();
-    assert_eq!(reg.len(), before + 80 + 143 + 176 + 122);
+    assert_eq!(reg.len(), before + 80 + 143 + 176 + 121);
     // 顺序：同表内先全部 item，再全部放置物品，保持分组内条目顺序。
     let mut expect = keys(ENDGAME_GROUPS, "item");
     let retired: BTreeSet<_> = mw_content::retired_keys().collect();
@@ -145,7 +145,7 @@ fn no_key_collides_with_industry_shards_or_each_other() {
             }
         }
     }
-    assert_eq!(all.len(), 80 + 143 + 176 + 125);
+    assert_eq!(all.len(), 80 + 143 + 176 + 124);
 }
 
 #[test]
@@ -156,7 +156,7 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     let second = register_extra_blocks(&mut reg, MAGIC_GROUPS).unwrap();
     // 156 个终局方块（含跃迁门核心、四种引力加工设备、统筹台和厂务口），加整件放下的大型设备；后者的数量从总表数，加设备不用改这里。
     let whole: Vec<_> = mw_content::whole_machines::machine_keys().collect();
-    assert_eq!((first.len(), second.len()), (156 + whole.len(), 122));
+    assert_eq!((first.len(), second.len()), (156 + whole.len(), 121));
     // 能转向的各多三个朝向，个数从登记出来的“朝东”那一份数，加机器不用改这里；头一次登记时带上
     // 共用的占位格（7×7×4 去掉主格自己）。
     let names: Vec<_> = (base..reg.len())

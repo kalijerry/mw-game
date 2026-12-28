@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "planks_wooddoor",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "082e712b-e4ac-5939-b929-d70c8d7f77e3",
+			"name": "planks_wooddoor",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"082e712b-e4ac-5939-b929-d70c8d7f77e3"
+	],
+	"textures": [
+		{
+			"uuid": "b374c410-8fae-55f4-b66a-ea782f561fde",
+			"name": "planks_wooddoor.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA/ElEQVR42p2TIRaDMAxAa6ZnMBgMBlMzg6mpqcFgajCYmpkZDBqDwWBmuMH0rrFD7CTZSxgdFMbrJj6EwvskTcO6LIE8ZNDn3NKqxDJfX6BHGF6qNIRGxrvUIrLg8/2i6MesrioSiOg3rKDQBQx9B1oXBDxKujcqJmQc2XQxxpJXAiGzFd4Cw49UF3343iCMfQRFdACGC74CYwxIlRExT8cM8IV3BiqDrm0IjP8STJu9EGAbJ8FVnzYFWCqmvVnCJMCTtyf42ka9gY+AuoACUxrb/+eQbp4DV3A7y1GQcAF5wCBgH3yOshX4DpM7WAuBO864kXPcUaY1zUnwAu3m1jPuSCdUAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-model-client"
+}

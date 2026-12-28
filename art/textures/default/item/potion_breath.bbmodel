@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_breath",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "2d1f7ead-17de-5257-bd76-4ea24b9c301b",
+			"name": "potion_breath",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"2d1f7ead-17de-5257-bd76-4ea24b9c301b"
+	],
+	"textures": [
+		{
+			"uuid": "4fbeae7d-812a-50d1-978a-408f68be6d3e",
+			"name": "potion_breath.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABPklEQVR4nGNgGGjAiEvi/7nU/+9Ov2E4fuERw+ErPxg6D1/FqpYFm+C+tx//fxP6x3BRnonhqsIdhrtCVxkMWY/9P79vBk4LMUBI9aL//z9v/b8l0/i/oVPGfwYcgAmXhPKhTgaG2xvAbJHHZ4kPg5DqRf8XtvgynHzHxHD6zB2w2OlDV8H03ePHGNC9wYhN8xWGtwxLv34Giy068QBMfzj0kCHkrxCGISzYnOW+9zJYAzI42ejDYBsykUEbXxiY2mmDnQ7SDNKQV2YPFhewk2cwr9+CNQxYkDkgv7YzP2L42hjPIBhSBxbLW5gE9wZBA0AAZLvg9DqGjIVJYD5IM0gM5JoZ8XcZCMaCoVPG/6uCrAy/tJXBTo+zUIAbpNi2E38swAAoNkDhYWqiAo5KkNfOrJzO8ODOceJTIt0AAJ68jF+9gXmzAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-editor"
+}

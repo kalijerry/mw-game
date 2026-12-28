@@ -168,7 +168,7 @@ fn upload(mut set: TileSet) -> Result<(), String> {
                     layers: set.layers.drain(..take).collect(),
                     surfaces: Vec::new(),
                 };
-                arrays.push(TileArray::new(&device, &queue, &batch, limit));
+                arrays.push(TileArray::new(&device, &queue, &batch, limit, &[]));
                 queue.submit([]);
                 let _ = device.poll(wgpu::PollType::wait_indefinitely());
             }

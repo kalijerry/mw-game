@@ -81,8 +81,10 @@ fn far_gap(at: vec3<f32>, n: vec3<f32>, coarse: f32, wide: f32) -> bool {
     let eye = floor(g.eye_time.xyz);
     let base = vec3<i32>(eye) + vec3(g.origin.x, 0, g.origin.z) * 4096;
     let local = at + (g.eye_time.xyz - eye) - n * 0.02;
-    let fine = select(4, 8, wide < 0.11);
+    // 各团枝叶错开换孔的距离，免得镜头前后一挪，整面树冠同时换一套孔。
+    let clump = puff(base, local, 2, 3);
+    let fine = select(4, 8, wide < 0.08 + 0.03 * clump);
     let c = base * fine + vec3<i32>(floor(local * f32(fine)));
-    let loose = mix(0.5, 1.5, smoothstep(0.3, 0.7, puff(base, local, 2, 3)));
+    let loose = mix(0.5, 1.5, smoothstep(0.3, 0.7, clump));
     return cell_hash(c.xz + c.y * vec2(37, 101)) < FAR_GAPS * loose * part;
 }

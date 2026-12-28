@@ -19,6 +19,9 @@ impl VoxelGame {
         expand: bool,
         held: Option<MiningTool>,
     ) -> Option<LookInfo> {
+        if let Some(card) = self.gun_card() {
+            return Some(card);
+        }
         let (eye, way) = self.gaze();
         let (eye, dir) = (eye.to_array(), way.to_array());
         let aboard = self.aimed_space_block();

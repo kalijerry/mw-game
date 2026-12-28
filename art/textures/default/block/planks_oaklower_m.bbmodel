@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "planks_oaklower_m",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "3494db2b-cbbd-5c79-b482-3696259766bb",
+			"name": "planks_oaklower_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"3494db2b-cbbd-5c79-b482-3696259766bb"
+	],
+	"textures": [
+		{
+			"uuid": "ae640552-afd1-5902-a405-70fa812d41df",
+			"name": "planks_oaklower_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABAElEQVR42pWSQWrCUBBA3yFKN9m46aobDZiA5hoeQuzWnqBuSi/TA/QOPUBFI240pkoRsgg4Zegfa0KiyeLxP/NnHjPDpwNxCLveH99KAHvDYu+CGB+CPAmZ1uLBUgVDSJWghntIlJHw8ybkU+F4FkSQevDZhLFw9OBrXCWIYN0EzdWuKwUBbK/hO4EPSWEHJhhA0oWNJg8ceteYvrUSdGH5CIvWAis2QR9i19FtweW8lx2Ud1BYYp1A5++7cWoF9hPLAtuFzd5Y4DfABA+wKgjacBbMhPxFyIwQ0mtEjoLgVTg9C5mdIeyVCA6GxRz/gomQ38Hc8CCuogOrErEKfgHYqizam3g4eAAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-model-client"
+}

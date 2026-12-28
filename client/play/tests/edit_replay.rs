@@ -1,5 +1,5 @@
 //! 已载入的平地上重放车体进出、权威重发、成片填充、爆炸与蓝图落地。
-use mw_fleet::{Heading, VehicleBlocks, VehicleFrame, VehicleView, CORE};
+use mw_fleet::{BlockUpdate, Heading, VehicleBlocks, VehicleFrame, VehicleView, CORE};
 use mw_motion::{Pose, Quat};
 use mw_play::{PackConfig, VoxelGame};
 use mw_player::FrameInput;
@@ -77,10 +77,13 @@ fn craft(g: &mut VoxelGame, appear: bool) {
                 velocity: [0.; 3],
                 spin: [0.; 3],
             },
-            blocks: Some(VehicleBlocks {
-                names: vec![CORE.into(), "base:stone".into()],
-                cells,
-            }),
+            blocks: Some(BlockUpdate::whole(
+                1,
+                VehicleBlocks {
+                    names: vec![CORE.into(), "base:stone".into()],
+                    cells,
+                },
+            )),
             telemetry: None,
         });
     }

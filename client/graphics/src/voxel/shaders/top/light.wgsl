@@ -107,6 +107,8 @@ fn gleaming(v: vec3<f32>, n: vec3<f32>) -> f32 {
 
 // 相对相机的一点上水膜厚不厚：草根低的地方存得住水，反光连成片；高出来的地方只挂着水珠，亮带在那里断开。
 fn filmed(at: vec3<f32>) -> f32 {
+    // 此时 gleaming 的低太阳权重已经为零，省下两次三维噪声。
+    if g.sun.y >= 0.5 { return 1.; }
     let eye = floor(g.eye_time.xyz);
     let base = vec3<i32>(eye) + vec3(g.origin.x, 0, g.origin.z) * 4096;
     let local = at + (g.eye_time.xyz - eye);

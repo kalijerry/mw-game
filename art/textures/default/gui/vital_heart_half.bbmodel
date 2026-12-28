@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "vital_heart_half",
+	"resolution": {
+		"width": 11,
+		"height": 11
+	},
+	"elements": [
+		{
+			"uuid": "5a338087-3b15-589f-8308-0e67894af187",
+			"name": "vital_heart_half",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						11,
+						11
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						11,
+						11
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"5a338087-3b15-589f-8308-0e67894af187"
+	],
+	"textures": [
+		{
+			"uuid": "025beb5e-6e1e-508f-b9dd-ebdd0c34a177",
+			"name": "vital_heart_half.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAALCAYAAACprHcmAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAACRSURBVChTY2BgYGDgEZD8D8MgPgxgiIMY/5Mz//+fNRFMwyRAtG90ARibOoZAxOGKv96B4FkTwRIgBUqaZmAapAGhGGQqTHFy5v/FIhZghdgVJ2f+/2rqDcc3lJzgimEa4IpBkrgUo5gM8wyyBphiDIXIwQRyK0gxiMapEAZgGkAYr0IYACnIEDIkrBAGcCkEADtooWXNyp2MAAAAAElFTkSuQmCC",
+			"width": 11,
+			"height": 11,
+			"uv_width": 11,
+			"uv_height": 11,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "mcp-client"
+}

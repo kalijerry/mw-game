@@ -1,22 +1,53 @@
 name: 美术总目录
-# 主干上的模型、贴图或生成它们的脚本变了就重新生成。网页打包挂在本次运行的附件里；
-# 仓库设置里开了 Pages（来源选工作流部署）时同时发布成网页，没开就只有附件。
+# 每小时看一次：网页上那份生成之后美术相关文件变过才重新生成并发布，没变直接跳过。批量合美术改动时
+# 不会一个改动跑一次。手动触发总是重新生成。网页打包挂在本次运行的附件里；仓库设置里开了 Pages
+#（来源选工作流部署）时同时发布成网页，没开就只有附件。
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'art/**'
-      - 'tools/**'
-      - 'assets/packs/default/**'
-      - 'crates/mw-factory-host/data/prints/**'
+  schedule:
+    - cron: '23 * * * *'
 permissions:
   contents: read
 concurrency:
   group: art-catalog
-  cancel-in-progress: false  # 正在生成的让它做完，排队的只留最新一次
+  cancel-in-progress: false  # 一次只跑一个；正在发布的让它做完，更早排队的自动取消
 jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      pages: ${{ steps.ask.outputs.pages }}
+      build: ${{ steps.ask.outputs.build }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      # 网页根目录的 built.txt 记着它是从哪个提交生成的；读不到就当作要重新生成。
+      - id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          pages=false build=true
+          if site=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null); then
+            pages=true
+            old=$(curl -sSfL "${site%/}/built.txt?t=$(date +%s)" 2>/dev/null || true)
+            if [[ "$TRIGGER" == schedule && "$old" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] \
+              && git fetch -q --depth=1 origin "$old" \
+              && git diff --quiet "$old" HEAD -- \
+                   art tools assets/packs/default crates/mw-factory-host/data/prints; then
+              build=false
+              echo "上次发布（$old）后美术相关文件没变，跳过。"
+            fi
+          fi
+          echo "pages=$pages" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
   build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
@@ -26,7 +57,14 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow==13.0.0 numpy==2.5.3
-      - run: /tmp/pics/bin/python -W ignore -B tools/art_catalog.py /tmp/catalog
+      # 网页顶部的插件下载链接按本仓库地址现拼，源码里不写死。
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          home=$(gh api "repos/$GITHUB_REPOSITORY" --jq .html_url)
+          MW_ADDON_URL="$home/releases/download/blender-addon/mw_bbmodel_addon.zip" \
+            /tmp/pics/bin/python -W ignore -B tools/art_catalog.py /tmp/catalog
+      - run: git rev-parse HEAD > /tmp/catalog/built.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: art-catalog
@@ -39,21 +77,9 @@ jobs:
           name: art-site
           path: /tmp/artifact.tar
           retention-days: 1
-  enabled:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      pages: read
-    outputs:
-      pages: ${{ steps.ask.outputs.pages }}
-    steps:
-      - id: ask
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1 && echo pages=true >> "$GITHUB_OUTPUT" || echo pages=false >> "$GITHUB_OUTPUT"
   publish:
-    needs: [build, enabled]
-    if: needs.enabled.outputs.pages == 'true'
+    needs: [check, build]
+    if: needs.check.outputs.pages == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

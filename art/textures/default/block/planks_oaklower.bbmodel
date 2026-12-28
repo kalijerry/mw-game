@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "planks_oaklower",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "4461f178-9f02-5ff0-a34e-5cf03c520c80",
+			"name": "planks_oaklower",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"4461f178-9f02-5ff0-a34e-5cf03c520c80"
+	],
+	"textures": [
+		{
+			"uuid": "f527064f-a502-58a4-9263-c008a6be0c1d",
+			"name": "planks_oaklower.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABFklEQVR42pWTIZODMBBGMTU1NRgMBoOJwWBiMDExNRgMJqYGU4PB1NTUnDlzpuZMzZkzmJqamv6mvflys5S00EnFmzCb8IZv2QSnTU57HVO/LehYZ5aTyQe4Rv36zq2mVEjaiCUF2ITgutP0VQn6WCeTmHRhWYYp9W1EUqq7AAdkHHmRiJyyKLTrk+DSaS+USOi209MCzjwHzkJw6ZTbAxagqegF6ue2sOAZNey9JdirmDoZvS/gl1lw0Mn/7/URjPOOv+CxB04T5wTI/9vI1wKexEcB94KzewvmJnEMC5ps5Qqw4csgqMqKyhGfZfoSjuIITG1IFnpYfxppwQ1luAYgGgS4lmoVUCtDyxFDNMG3yR0QHYI/UwcLSZLLYOgAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-model-client"
+}

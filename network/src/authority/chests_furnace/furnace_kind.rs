@@ -46,6 +46,7 @@ const RAW_FOODS: &[&str] = &[
     "raw_venison",
     "raw_kelp",
     "raw_potato",
+    "egg",
 ];
 
 impl FurnaceKind {
@@ -225,6 +226,7 @@ mod tests {
             "raw_chicken",
             "raw_mutton",
             "raw_potato",
+            "egg",
             "base:raw_fish",
         ] {
             assert!(

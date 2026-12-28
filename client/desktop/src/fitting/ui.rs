@@ -1,16 +1,22 @@
 //! 试衣间只占标题页，不启动世界。重读在后台进行，同一时间只允许一个候选目录。
 use super::{Catalog, Motion, Room};
 use crate::{storage, voxel_pack};
-use egui::{vec2, Align2, Color32, FontId, Rect, TextureHandle, TextureOptions, Ui};
+use egui::{vec2, TextureHandle, Ui};
+mod canvas;
+mod options;
 use mw_ui::i18n::tr;
 use std::thread::JoinHandle;
 
-/// 打开后仅保留一张贴图，重读时继续显示上一份可用造型。
+/// 复用预览贴图，编辑时另持一张小色卡，重读时继续显示上一份可用造型。
 #[derive(Default)]
 pub struct Window {
     room: Option<Room>,
     loading: Option<JoinHandle<Result<Catalog, String>>>,
     search: String,
+    swatches: Option<TextureHandle>,
+    saved: bool,
+    reload_failed: bool,
+    focused: bool,
     motion: Motion,
     problem: Option<String>,
     image: Option<TextureHandle>,
@@ -36,7 +42,12 @@ impl Window {
     fn load(&mut self) {
         if self.loading.is_none() {
             let layers = voxel_pack::stack_dirs();
-            self.loading = Some(std::thread::spawn(move || Catalog::read(&layers)));
+            let root = self
+                .room
+                .as_ref()
+                .and_then(|r| r.catalog.root.clone())
+                .or_else(|| storage::directory().ok());
+            self.loading = Some(std::thread::spawn(move || Catalog::read(&layers, root)));
         }
     }
 
@@ -50,6 +61,7 @@ impl Window {
             .unwrap()
             .join()
             .unwrap_or_else(|_| Err(tr("desk.fitting.load_error")));
+        self.reload_failed = result.is_err();
         match result {
             Ok(catalog) => {
                 if let Some(room) = &mut self.room {
@@ -67,27 +79,38 @@ impl Window {
         }
     }
 
-    /// 绘制一帧。仅点击应用时调用保存函数，返回真表示可以关闭。
+    /// 仅在目录页应用时写偏好。编辑页取消只丢弃副本。
     pub fn show(&mut self, root: &mut Ui, save: impl FnOnce(&str) -> Result<(), String>) -> bool {
         self.poll();
         let screen = root.ctx().content_rect();
-        let bg = root.painter();
-        bg.rect_filled(screen, 0., root.visuals().panel_fill);
+        root.painter()
+            .rect_filled(screen, 0., root.visuals().panel_fill);
         let outer = screen.shrink(12.);
-        let split = outer.right() - (outer.width() * 0.36).clamp(218., 372.);
-        let view = Rect::from_min_max(outer.min, egui::pos2(split - 12., outer.bottom()));
-        let right = Rect::from_min_max(egui::pos2(split, outer.top()), outer.max);
+        let mut view = outer;
+        let mut right = outer;
+        if outer.width() < 500. && outer.height() > 440. {
+            view.max.y = outer.top() + outer.height() * 0.4;
+            right.min.y = view.bottom() + 8.;
+        } else {
+            let width = (outer.width() * 0.36)
+                .clamp(256., 372.)
+                .min(outer.width() * 0.68);
+            right.min.x = outer.right() - width;
+            view.max.x = right.left() - 12.;
+        }
         let opts = |rect| egui::UiBuilder::new().max_rect(rect);
+        let escape = root.input(|i| i.key_pressed(egui::Key::Escape))
+            && !self.focused
+            && !root.ctx().egui_wants_keyboard_input()
+            && !egui::Popup::is_any_open(root.ctx());
         if view.width() > 1. {
             root.scope_builder(opts(view), |ui| self.canvas(ui, view));
         }
-        let close = root.input(|i| i.key_pressed(egui::Key::Escape));
+        let editing = self.room.as_ref().is_some_and(|r| r.editor.is_some());
         let mut apply = false;
         let mut cancel = false;
-        let footer = Rect::from_min_size(
-            right.left_bottom() - vec2(0., 36.),
-            vec2(right.width(), 36.),
-        );
+        let mut footer = right;
+        footer.min.y = right.bottom() - 36.;
         root.scope_builder(opts(footer), |ui| {
             ui.horizontal(|ui| {
                 let size = vec2(
@@ -97,160 +120,87 @@ impl Window {
                 cancel = ui
                     .add_sized(size, egui::Button::new(tr("desk.fitting.cancel")))
                     .clicked();
+                let key = if editing {
+                    "desk.fitting.save_as"
+                } else {
+                    "desk.fitting.apply"
+                };
                 ui.add_enabled_ui(
-                    self.loading.is_none() && self.problem.is_none() && self.room.is_some(),
+                    self.loading.is_none() && self.room.is_some() && !self.reload_failed,
                     |ui| {
                         apply = ui
-                            .add_sized(
-                                size,
-                                egui::Button::new(tr("desk.fitting.apply")).selected(true),
-                            )
+                            .add_sized(size, egui::Button::new(tr(key)).selected(true))
                             .clicked();
                     },
                 );
             });
         });
-        let panel = Rect::from_min_max(right.min, right.right_bottom() - vec2(0., 46.));
+        let mut panel = right;
+        panel.max.y = footer.top() - 8.;
+        if let Some(editor) = self.room.as_mut().and_then(|r| r.editor.as_mut()) {
+            let mut name = panel;
+            name.min.y = name.bottom() - 28.;
+            root.scope_builder(opts(name), |ui| {
+                ui.add_sized(
+                    name.size(),
+                    egui::TextEdit::singleline(&mut editor.name)
+                        .id_salt("copy-name")
+                        .hint_text(tr("desk.fitting.name"))
+                        .char_limit(64),
+                );
+            });
+            panel.max.y = name.top() - 6.;
+            if let Some(error) = &editor.error {
+                let mut note = panel;
+                note.min.y = note.bottom() - 38.;
+                root.scope_builder(opts(note), |ui| {
+                    egui::ScrollArea::vertical()
+                        .id_salt("error")
+                        .show(ui, |ui| {
+                            ui.colored_label(ui.visuals().error_fg_color, error);
+                        });
+                });
+                panel.max.y = note.top() - 4.;
+            }
+        }
         root.scope_builder(opts(panel), |ui| {
             egui::ScrollArea::vertical()
+                .id_salt(("fitting", editing))
                 .auto_shrink([false, false])
                 .show(ui, |ui| self.options(ui));
         });
-        if cancel || close {
+        // 输入系统在帧开始时处理 Esc，文字框此时可能已失焦。
+        self.focused =
+            root.ctx().egui_wants_keyboard_input() || egui::Popup::is_any_open(root.ctx());
+        if cancel || escape {
+            if editing {
+                self.room.as_mut().unwrap().editor = None;
+                self.swatches = None;
+                self.painted = None;
+                return false;
+            }
             return true;
         }
         if apply {
-            if let Some(room) = &self.room {
-                match room.apply(save) {
-                    Ok(()) => return true,
-                    Err(e) => self.problem = Some(e),
+            if let Some(room) = &mut self.room {
+                if editing {
+                    match room.save_copy() {
+                        Ok(()) => {
+                            self.swatches = None;
+                            self.search.clear();
+                            self.saved = true;
+                            self.painted = None;
+                        }
+                        Err(e) => room.editor.as_mut().unwrap().error = Some(e),
+                    }
+                } else {
+                    match room.apply(save) {
+                        Ok(()) => return true,
+                        Err(e) => self.problem = Some(e),
+                    }
                 }
             }
         }
         false
-    }
-
-    fn options(&mut self, ui: &mut Ui) {
-        ui.heading(tr("ui.title.fitting"));
-        ui.add_space(5.);
-        ui.horizontal_wrapped(|ui| {
-            if self.loading.is_some() {
-                ui.spinner();
-                ui.label(tr("desk.fitting.loading"));
-            } else if ui.button(tr("desk.fitting.reload")).clicked() {
-                self.load();
-            }
-        });
-        if let Some(err) = &self.problem {
-            ui.colored_label(ui.visuals().error_fg_color, err);
-            if self.room.is_some() {
-                ui.label(tr("desk.fitting.retained"));
-            }
-        }
-        let Some(room) = &mut self.room else { return };
-        ui.separator();
-        ui.horizontal_wrapped(|ui| {
-            for (mode, key) in [
-                (Motion::Idle, "desk.fitting.idle"),
-                (Motion::Run, "desk.fitting.run"),
-                (Motion::Jump, "desk.fitting.jump"),
-            ] {
-                ui.selectable_value(&mut self.motion, mode, tr(key));
-            }
-        });
-        ui.add(
-            egui::Slider::new(&mut room.yaw, 0.0..=std::f32::consts::TAU)
-                .show_value(false)
-                .text(tr("desk.fitting.turn")),
-        );
-        ui.add(
-            egui::Slider::new(&mut room.zoom, 0.45..=2.)
-                .show_value(false)
-                .text(tr("desk.fitting.zoom")),
-        );
-        ui.separator();
-        ui.add(
-            egui::TextEdit::singleline(&mut self.search)
-                .desired_width(f32::INFINITY)
-                .char_limit(48)
-                .hint_text(tr("desk.fitting.search")),
-        );
-        ui.add_space(4.);
-        let mut choice = None;
-        let mut found = false;
-        for id in room.ids(&self.search) {
-            found = true;
-            let label = room.catalog.book.outfit(id).map_or_else(
-                || tr(&format!("desk.outfit.{id}")),
-                |look| look.name.clone(),
-            );
-            let line = format!("{label}\n{id}");
-            let b = egui::Button::selectable(id == room.selected(), line);
-            if ui.add_sized([ui.available_width(), 42.], b).clicked() {
-                choice = Some(id.to_owned());
-            }
-        }
-        if !found {
-            ui.label(tr("desk.fitting.no_matches"));
-        }
-        if let Some(id) = choice {
-            room.select(&id);
-            self.painted = None;
-        }
-    }
-
-    fn canvas(&mut self, ui: &mut Ui, rect: Rect) {
-        let response = ui.allocate_rect(rect, egui::Sense::drag());
-        let painter = ui.painter().with_clip_rect(rect);
-        painter.rect_filled(rect, 8., Color32::from_rgb(26, 37, 47));
-        let Some(room) = &mut self.room else { return };
-        let mut yaw = room.yaw;
-        let mut zoom = room.zoom;
-        if response.dragged() {
-            yaw += response.drag_delta().x * 0.013;
-        }
-        if response.hovered() {
-            zoom *= ui.input(|i| (0.002 * i.smooth_scroll_delta.y).exp());
-        }
-        room.camera(yaw, zoom);
-        let now = ui.input(|i| i.time);
-        let elapsed = self.painted.map_or(0., |last| now - last);
-        if self.painted.is_none() || elapsed >= 1. / 30. {
-            let pixels = room.picture(self.motion, elapsed as f32);
-            if let Some(image) = &mut self.image {
-                image.set_partial([0, 0], pixels, TextureOptions::NEAREST);
-            } else {
-                self.image = Some(ui.ctx().load_texture(
-                    "fitting",
-                    pixels,
-                    TextureOptions::NEAREST,
-                ));
-            }
-            self.painted = Some(now);
-        }
-        let h = (rect.height() - 48.).min(rect.width() * 1.25).max(1.);
-        let target = Rect::from_center_size(rect.center(), vec2(0.8 * h, h));
-        if let Some(image) = &self.image {
-            painter.image(
-                image.id(),
-                target,
-                Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1., 1.)),
-                Color32::WHITE,
-            );
-        }
-        painter.text(
-            rect.center_top() + vec2(0., 8.),
-            Align2::CENTER_TOP,
-            room.selected(),
-            FontId::monospace(14.),
-            Color32::from_rgb(180, 225, 216),
-        );
-        painter.text(
-            rect.center_bottom() - vec2(0., 8.),
-            Align2::CENTER_BOTTOM,
-            tr("desk.fitting.hint"),
-            FontId::proportional(13.),
-            Color32::from_gray(211),
-        );
     }
 }

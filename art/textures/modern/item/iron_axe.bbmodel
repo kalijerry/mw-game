@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "iron_axe",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "a39872f7-ce27-5afa-b979-c15d0b477c32",
+			"name": "iron_axe",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"a39872f7-ce27-5afa-b979-c15d0b477c32"
+	],
+	"textures": [
+		{
+			"uuid": "beaa1402-7973-51ab-bc9d-7e5175e63bca",
+			"name": "iron_axe.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABNElEQVR42u2WMQ/BUBSF/SARk0FiECaRGBglncRqM1gMxB/wAywsFos/YJIIq80sJokB05PT5MjNazvg9TbCTU4qTes799z3XppK/etb63o7Gmp/uphE4AAvtwdfaiZs8Hi+0jMg4fhNuFSsBmTn7F6aiDUFdCyhVGc0DRjB87t+yZwXnnEePYCUbYIpQDDQK+eM0+gJk6q3BoEEqEbagYEoOMBQodL2RQO872xR2nD8uf0MDHAMmDvi57icjIBwgMISgmBMJiPH4sREGJz3mZKEy4UZ9e7HJaO214RMJLazAfOeNfOh46GR2ODoHnDsdSfb7ZW6b4bPg+a34InGzgNGHb4eeWbiVX11y0V9eC2T9cG4QuqdA04Dqiud3at3zm0GA+qds7DVnH7RvFPq+/xfSdUDb9IYgZOFuykAAAAASUVORK5CYII=",
+			"path": "",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-mcp-client"
+}

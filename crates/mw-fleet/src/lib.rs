@@ -49,6 +49,7 @@ mod rehome;
 mod run;
 mod seen;
 mod slip;
+mod sync;
 mod telemetry;
 
 pub use armor_fit::{armor_budget, FieldWork};
@@ -82,9 +83,10 @@ pub use park::{Cleared, Parked, Stuck};
 pub use pocket::{pocket, pocketed, PINNED};
 pub use run::Outcome;
 pub use seen::{
-    ArmorDeltaView, DeckEdit, RiderView, SpaceFallView, VehicleAsk, VehicleBlocks, VehicleFrame,
-    VehicleView,
+    ArmorDeltaView, BlockUpdate, DeckEdit, Loading, RiderView, SpaceFallView, VehicleAsk,
+    VehicleBlocks, VehicleFrame, VehicleView,
 };
+pub use sync::{BlockLog, Have, Room, MOST_CHANGES, PAGE_CELLS, REPLY_RUNS};
 pub use telemetry::TelemetryView;
 // 宿主接线要用到的上下游类型。
 pub use mw_armor::shell::{ShellImpact, ShellKind};

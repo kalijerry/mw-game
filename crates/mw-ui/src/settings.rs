@@ -103,7 +103,8 @@ pub struct Settings {
     pub backend_override: bool,
     /// 材质包，下次进世界生效。
     pub block_pack: BlockPack,
-    /// 材质精度，像素；0 或不归当前包时用默认档，见 [`Settings::pack_size`]。
+    /// 材质精度，像素；0 或无效值用默认档，见 [`Settings::pack_size`]。
+    #[serde(deserialize_with = "block_pack::read_size")]
     pub texture_size: u32,
     /// 近处的树叶画成伸出方块的叶簇。
     pub bushy_leaves: bool,

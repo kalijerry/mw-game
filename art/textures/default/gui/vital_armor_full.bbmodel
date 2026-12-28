@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "vital_armor_full",
+	"resolution": {
+		"width": 11,
+		"height": 11
+	},
+	"elements": [
+		{
+			"uuid": "f98a44f2-1ddf-56e1-aa90-7fd3d3ac4a49",
+			"name": "vital_armor_full",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						11,
+						11
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						11,
+						11
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"f98a44f2-1ddf-56e1-aa90-7fd3d3ac4a49"
+	],
+	"textures": [
+		{
+			"uuid": "cb09655d-7a04-5cdf-ac9a-db55663734f8",
+			"name": "vital_armor_full.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAALCAYAAACprHcmAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAACkSURBVChTY2CAAh4Byf+4MEwNXOHbf7/geP/Nu/871u4D0yAM1wBigARAihwTWuCKQHRCy0I4G6wBphgkAVKs4xD///+xMDANEoNphisGCcAVPpkNxl9nGoD5IHGsikEKwIo/Hvh/NU3p/2InWbjT4IqRnQDWcCwMrBhmslNKO6onYRpANMxEkGIJNXvswQcLAZhGrAphACQBswXGRleDAXApAgDAmM/8IDnQiwAAAABJRU5ErkJggg==",
+			"path": "",
+			"width": 11,
+			"height": 11,
+			"uv_width": 11,
+			"uv_height": 11,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "mcp-client"
+}

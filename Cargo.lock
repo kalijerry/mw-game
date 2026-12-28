@@ -1163,6 +1163,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-enemy-ship"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "mw-gunnery",
+ "mw-motion",
+]
+
+[[package]]
 name = "mw-expedition"
 version = "0.2.0"
 dependencies = [
@@ -1320,6 +1329,16 @@ name = "mw-gridstore"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+]
+
+[[package]]
+name = "mw-gun-deck"
+version = "0.2.0"
+dependencies = [
+ "mw-gunnery",
+ "mw-motion",
+ "mw-space-store",
+ "mw-world",
 ]
 
 [[package]]

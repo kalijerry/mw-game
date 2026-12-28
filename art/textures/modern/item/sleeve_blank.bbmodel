@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "sleeve_blank",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "d7ba1c7a-30ad-58db-9a90-fba21468009b",
+			"name": "sleeve_blank",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"d7ba1c7a-30ad-58db-9a90-fba21468009b"
+	],
+	"textures": [
+		{
+			"uuid": "3b41ad19-4b27-5833-910d-2a90b0538830",
+			"name": "sleeve_blank.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAGGSURBVFhH7ZQxTsNAEEVzEkoiQUOJ6OhyBoS4BW3EEbgDtFyCMgUnoKGmpKA0+ZbeavgeO2ubUHmkr9ib3flvZne9Wi2xxIhodtum+Xjul/7fbRtfNytI/Pm4afV+f1We0ffLbSsfmwVDVW6WCYBMk7rSfL0V86w6V2aIRkNg7pU4yOvNRbsdbIkbY86aaohoPpQwk8PG+QKtBgDCAQ7JgRDmVQAPl2e/rlQmr2xI2ipJ65Tb/TpRAGwrvKVujlEmclQB3K3X5YBh7C11cwd42py34lzoWePK7X6dEKWkpCSIygzdFJFL4/qtBogm8TD6vjMeATBF1yenBaIKQBMxoAOx7d5+74BMZCrpWRoFwGQlBSB2QKaYxYoxiu+TAag0HsYI0Ff9EABj7tcJTcQ42wL++xcAILIO+A3oM/8TAK5gPIC11UcAyf06oQXHAqjqwDEAuFVVAAqoo/kUAH93n8FgsZL3fQkPgcQPkuevDhK7gQNQJabI882OWGFs76Q2L7HEPn4A+ecNaqpTA58AAAAASUVORK5CYII=",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "fluid_pipe_t4_glow_m",
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"uuid": "69434f75-719e-527f-857a-10d1e9abeb31",
+			"name": "fluid_pipe_t4_glow_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"69434f75-719e-527f-857a-10d1e9abeb31"
+	],
+	"textures": [
+		{
+			"uuid": "cbdfbeb0-8725-5d9d-83a2-c0c49a2b9448",
+			"name": "fluid_pipe_t4_glow_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABCElEQVR4nOXaQW7DIBBG4ceL73+4nqXbmshSKllRuykJg/t/K+PNAAbEjNw+4JN5GnB7PPdHm1P7sD+130rCSTgJJ+EknISTcBJOwkk4CSfhLIx9ToTKSDgLYvYf2iWp8GFjrmNgXyxEwkk4CSfhJJyEk3ASTsJJuO0FWdm0e/sv2ugE3C5+t3dkEvwHOf3wCuizg75RrzgDVtJmb4FOvaE+SLhtka84qletgJ16++gK2Lm+P4/BwcArbJ+hPmyLDOKyZ8DlSTgJJ+EknISTcBJOwm0FBYvnGt75Fjf9Bwmpr9q007vv/kyrUkk4C2MvkYRJOAkn4SSchJNwEk7CSTgJJ+Gs7kC1OxYGIkoeLw5MAAAAAElFTkSuQmCC",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "无头建模助手"
+}

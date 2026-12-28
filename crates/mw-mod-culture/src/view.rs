@@ -2,6 +2,7 @@
 use super::{CultureMilestones, Part};
 use mw_culture::{StallReason, VatStall};
 use mw_genome::Genome;
+use mw_runtime::sites::power_link::Powered;
 use mw_runtime::sites::world_link::{WorldRequest, WorldRequests};
 use std::collections::BTreeMap;
 
@@ -34,6 +35,8 @@ pub struct CultureView {
     pub stock: BTreeMap<String, u32>,
     /// 累计耗电，瓦毫秒。
     pub energy: u64,
+    /// 上次喂入的供电状态。
+    pub powered: bool,
     /// 终端旁接着的部件。
     pub parts: Vec<Part>,
     /// 各位点在模板草稿里选了什么。
@@ -46,5 +49,17 @@ pub struct CultureView {
 impl WorldRequests for CultureView {
     fn world_requests(&self) -> Vec<WorldRequest> {
         self.requests.clone()
+    }
+}
+/// 整站向电网要的功率（暂定）：一台燃料炉带得动。罐与实验台内部仍按各自的瓦数结算。
+const GRID_DEMAND: u64 = 16;
+
+impl Powered for CultureView {
+    fn demand_per_s(&self) -> u64 {
+        GRID_DEMAND
+    }
+
+    fn powered(&self) -> bool {
+        self.powered
     }
 }

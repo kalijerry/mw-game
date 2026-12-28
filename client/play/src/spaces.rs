@@ -13,6 +13,7 @@ mod edit;
 mod fall;
 mod fleet;
 mod frontier_landmarks;
+mod guns;
 mod hamlet_landmarks;
 #[cfg(feature = "factory")]
 mod landmark;
@@ -98,6 +99,8 @@ pub(crate) struct SpaceHost {
     told: Option<remote::Told>,
     /// 车队。
     yard: Option<fleet::Yard>,
+    /// 当前维度的炮位和舰炮快照。
+    guns: guns::Guns,
     /// 附着空间内的重力方块物理与渲染宿主。
     fall: fall::FallHost,
     /// 载具和大环上的机器，工厂知道哪些。

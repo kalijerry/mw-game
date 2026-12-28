@@ -8,6 +8,7 @@ mod landing;
 mod outpost;
 mod protect;
 mod tap;
+use crate::authority::recovery::{Refusal, RefuseRule};
 use landing::place_beacon;
 pub(super) use landing::seed_spawn;
 
@@ -254,7 +255,8 @@ fn launch(
 /// 告诉玩家原因，命令按未执行处理。
 pub(super) fn refuse<T>(st: &mut AuthorityState, player: PlayerId, text: String) -> Result<T> {
     st.online.chat.tell(player, text.clone())?;
-    Err(anyhow!(text))
+    let told = Refusal::of(RefuseRule::Told);
+    Err(anyhow::Error::new(told).context(text))
 }
 
 /// 当前维度里已驻留区块中某格的方块名；区块没载入时返回 `None`。

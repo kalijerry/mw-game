@@ -10,6 +10,7 @@ use crate::slot_ops::{
     record, record_palette, KIND_CLICK, PALETTE_FILL, PALETTE_GIVE, PALETTE_LEFT, PALETTE_RIGHT,
     PALETTE_TRASH,
 };
+use crate::slots::clone_full;
 use crate::slots::{Region, Target};
 use crate::theme::*;
 use crate::widgets::scrollbar_thumb_rect;
@@ -164,6 +165,12 @@ impl CreativeScreen {
             record_palette(&mut self.ops, 0, PALETTE_TRASH);
             p.cursor.0 = None;
         } else if let Some(i) = self.hotbar(panel).iter().position(|r| r.contains(x, y)) {
+            if b == Button::Middle {
+                if let (Some(s), None) = (p.inv.get(i), p.cursor.0) {
+                    clone_full(&mut self.ops, reg, &mut p.cursor, s);
+                }
+                return;
+            }
             let at = Target {
                 region: Region::Player,
                 index: i,

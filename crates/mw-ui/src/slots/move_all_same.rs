@@ -1,6 +1,7 @@
 //! 从 `slots` 拆出：`move_all_same`、`press`。
 
 use super::*;
+use crate::slot_ops::{record_palette, PALETTE_FILL};
 
 impl SlotPanel {
     /// Shift+双击：把同一区域里与被点格相同的物品全部快速转移。
@@ -73,7 +74,17 @@ impl SlotPanel {
             return;
         };
         if button == Button::Middle {
-            if t.region == Region::Player {
+            if self.clone_on_middle {
+                if t.region != Region::Result && ctx.cursor().0.is_none() {
+                    let held = ctx.parts(t.region).and_then(|(inv, _)| inv.get(t.index));
+                    if let Some(s) = held {
+                        if clone_full(&mut self.ops, reg, ctx.cursor(), s) {
+                            self.sounds.push(UiSound::Click);
+                            out.push(SlotEvent::Changed);
+                        }
+                    }
+                }
+            } else if t.region == Region::Player {
                 record(&mut self.ops, t, KIND_LOCK, 0, 0);
                 out.push(SlotEvent::ToggleLock(t.index));
             }
@@ -100,4 +111,19 @@ impl SlotPanel {
         self.sounds.push(UiSound::Click);
         out.push(SlotEvent::Changed);
     }
+}
+
+/// 照着 `like` 往空光标上放一整组，服务端走创造取物的“取满”。带附加数据的物品取不出原样，不复制。
+pub(crate) fn clone_full(
+    ops: &mut Vec<SlotOp>,
+    reg: &ItemRegistry,
+    cursor: &mut Cursor,
+    like: ItemStack,
+) -> bool {
+    if like.data.is_some() {
+        return false;
+    }
+    record_palette(ops, like.item.0, PALETTE_FILL);
+    cursor.0 = Some(like.with_count(reg.max_stack(like.item)));
+    true
 }

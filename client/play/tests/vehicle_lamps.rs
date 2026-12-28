@@ -3,7 +3,7 @@
 
 mod rig_yard;
 
-use mw_fleet::{Heading, VehicleBlocks, VehicleFrame, VehicleView, CORE, WHEEL};
+use mw_fleet::{BlockUpdate, Heading, VehicleBlocks, VehicleFrame, VehicleView, CORE, WHEEL};
 use mw_motion::{Pose, Quat};
 use mw_play::{spaces::SpaceFrame, VoxelGame};
 use mw_world::BlockPos;
@@ -41,7 +41,7 @@ fn draw(game: &mut VoxelGame, step: u64, revision: u64, lit: Option<bool>) -> Sp
             driver: None,
             levers: [0.; 3],
             pose,
-            blocks: lit.map(body),
+            blocks: lit.map(|lit| BlockUpdate::whole(revision, body(lit))),
             telemetry: None,
         }],
         ..Default::default()

@@ -1,8 +1,8 @@
 //! 冻结期间的控制指令、断线作废排队输入与镜像保护回归测试。
 use super::common::{Yard, CAR};
 use mw_fleet::{
-    decode_note, Controls, Fleet, Heading, Playback, SpaceKey, Spaces, Tune, VehicleBlocks,
-    VehicleFrame, VehicleView,
+    decode_note, BlockUpdate, Controls, Fleet, Heading, Playback, SpaceKey, Spaces, Tune,
+    VehicleBlocks, VehicleFrame, VehicleView,
 };
 use mw_world::BlockRegistry;
 
@@ -35,7 +35,12 @@ fn mirror_frame(y: &Yard, key: SpaceKey, now_ms: u64, controls: Controls) -> Veh
             driver: Some(1),
             levers: [controls.throttle, controls.steer, controls.lift],
             pose: y.fleet.pose(key).unwrap(),
-            blocks: Some(blocks),
+            blocks: Some(BlockUpdate::Page {
+                base: 1,
+                after: None,
+                last: true,
+                blocks,
+            }),
             telemetry: None,
         }],
         ..VehicleFrame::default()

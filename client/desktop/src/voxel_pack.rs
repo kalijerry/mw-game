@@ -199,8 +199,9 @@ fn read_models(keep: impl FnOnce(pack_load::PackStack, Templates, &str)) -> (Mod
             }
             let mut warnings = load_entity_models(&dir, &mut models);
             for layer in stack_dirs() {
-                load_wardrobe(&layer, &mut models.figures, &mut warnings);
+                let _ = load_wardrobe(&layer, &mut models.figures, &mut warnings);
             }
+            crate::fitting::load_personal(&mut models.figures, &mut warnings);
             Ok((models, warnings))
         });
     match built {
@@ -236,7 +237,7 @@ pub(crate) fn load_wardrobe(
     dir: &Path,
     figures: &mut mw_scene::voxel::figure::FigureBook,
     warnings: &mut Vec<String>,
-) {
+) -> Option<String> {
     use mw_scene::voxel::figure::wardrobe::MAX_WARDROBE_BYTES;
     use std::io::{ErrorKind, Read};
     let path = dir.join("models/wardrobe.json");
@@ -245,7 +246,7 @@ pub(crate) fn load_wardrobe(
         || !fs::read_to_string(dir.join("pack.json"))
             .is_ok_and(|m| mw_scene::voxel::resource::parse_manifest(&m).is_ok())
     {
-        return;
+        return None;
     }
     let mut text = String::new();
     let read = fs::File::open(&path).and_then(|f| {
@@ -253,15 +254,21 @@ pub(crate) fn load_wardrobe(
             .read_to_string(&mut text)
     });
     match read {
-        Ok(_) => warnings.extend(
-            figures
-                .add_wardrobe(&text)
-                .into_iter()
-                .map(|e| format!("{}：{e}", path.display())),
-        ),
+        Ok(_) => {
+            let errors = figures.add_wardrobe(&text);
+            if errors.is_empty() {
+                return Some(text);
+            }
+            warnings.extend(
+                errors
+                    .into_iter()
+                    .map(|e| format!("{}：{e}", path.display())),
+            );
+        }
         Err(e) if e.kind() == ErrorKind::NotFound => {}
         Err(e) => warnings.push(format!("{}：{e}", path.display())),
     }
+    None
 }
 
 #[cfg(all(test, feature = "factory"))]

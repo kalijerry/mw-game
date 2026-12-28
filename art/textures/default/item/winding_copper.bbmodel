@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "winding_copper",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "956ce6db-75ce-547d-ba97-39e77d152d10",
+			"name": "winding_copper",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"956ce6db-75ce-547d-ba97-39e77d152d10"
+	],
+	"textures": [
+		{
+			"uuid": "f472193f-cd63-5abb-a30c-c834fe2c5009",
+			"name": "winding_copper.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABf0lEQVR4nGNgoBAwInOUxVT+I/PvvrrDiE8cBJjQTbxzsoPhzpZgBmLFWTBEXp9mcPTbgOkiJHG8BqjlXmTY9PwUw/brt8H8w3vPMNg6mzCYN89liNi3lGGqQwSKekYYA2QbyIkgAwSVFMFi0lb6DE+PXYQrfn/vPkPhn0cMvY9/wcOBBa759kyGtzWlDP/uf2LQe/UI4u/9+xi4oJpVOJkZjIQYGMKsOBgYjjEw9DKo/AcZwgI3fnk/w7W7X8HM/V9/Yfj18de/DAwMbAwMx34wnHuHJqkspvL///01YIweZejqVkzs+n91xxS4OhaY5LWbLxjmrX/MQAicvvaWYd6Gk3A+C4yh9WAHQyXbMwZQROFyRbEsG4PO4w0MHx8wM9xFN+DwptsMWsrckMSi7sbAcHMXA8O5q2C5t1efgcPnyksGhisvmXFH43wTZrAhyACiEaEJFICgQIZFI0ZeADkTphAE7nz/C45CGPvxv78oeQHFAJghuIMQNSNRBQAAv8GuuppzL7IAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}

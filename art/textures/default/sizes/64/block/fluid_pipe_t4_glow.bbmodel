@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "fluid_pipe_t4_glow",
+	"resolution": {
+		"width": 64,
+		"height": 64
+	},
+	"elements": [
+		{
+			"uuid": "9c1ff617-aa44-55f7-9fa3-75e3a85f3ae6",
+			"name": "fluid_pipe_t4_glow",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						64,
+						64
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"9c1ff617-aa44-55f7-9fa3-75e3a85f3ae6"
+	],
+	"textures": [
+		{
+			"uuid": "a785d8df-9839-5d3f-af8e-06a398db549a",
+			"name": "fluid_pipe_t4_glow.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABc0lEQVR4nOXasUoDQRSF4T/HKS10CxFiIbKYzlcQDPgePqO1L+ATqIhYmMZCG0slchcWBG2ciTMr54OwJGGYe3eanTM72z+9WFPJx94xO2dL5n3HcrHL1e0rq/uX4b+3h6fh+v54O1y3nu+q1CTMCXPCnDAnzAlzwpwwJ8wJc8KcMKdWE8dGaAqEuVR7wmHb23fftsEttsJhVjMPmCJhTpgT5oQ5YU6YE+aEOWFOmEtxXFWi5nP7T0rrT3FWlys2MuvGNyAdLtg+OsgfP++7/Nn7jpvrS1panJ8UjU9xSpsbZoxb2paihnERc3pJU0lmNiGnl1Syil/DjFaihlXBeGEuTWEVS5X0oJKJxwyvpdIa0hSaKFXSg/7zU+AmakhTaKJUSQ/CnDAnzAlzwpwwJ8wJc8Jcqh1gRoYXMdZUXpAQlY0BZsRY8Ynv429xczaR9P6GMKdWE+cEmH9BmBPmhDlhTpgT5oQ5YU6YE+aEObUuoLVPwMtut2dtr3YAAAAASUVORK5CYII=",
+			"width": 64,
+			"height": 64,
+			"uv_width": 64,
+			"uv_height": 64,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "无头建模助手"
+}

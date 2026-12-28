@@ -2442,6 +2442,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-gun-deck"
+version = "0.2.0"
+dependencies = [
+ "mw-gunnery",
+ "mw-motion",
+ "mw-space-store",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-gunnery"
+version = "0.2.0"
+dependencies = [
+ "mw-armor",
+ "mw-coord",
+ "mw-motion",
+]
+
+[[package]]
 name = "mw-hamlet"
 version = "0.2.0"
 dependencies = [
@@ -3362,6 +3381,8 @@ dependencies = [
  "mw-factory-host",
  "mw-fleet",
  "mw-forge-ring",
+ "mw-gun-deck",
+ "mw-gunnery",
  "mw-hamlet",
  "mw-items",
  "mw-journal",
@@ -3639,6 +3660,8 @@ dependencies = [
  "mw-fluidfield",
  "mw-forge-ring",
  "mw-gear",
+ "mw-gun-deck",
+ "mw-gunnery",
  "mw-hamlet",
  "mw-items",
  "mw-landmark",

@@ -2,6 +2,7 @@
 mod air;
 mod arena;
 pub mod armor_overlay;
+mod atlas;
 pub mod batch;
 #[cfg(test)]
 mod batch_tests;

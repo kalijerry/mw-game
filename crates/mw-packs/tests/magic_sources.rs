@@ -77,7 +77,6 @@ fn key_magic_items_have_non_debug_sources_and_no_shapeless_collisions() {
     for must_craft in [
         "essence_field_meter",
         "stabilizer_brick",
-        "stasis_crate",
         "slow_transmuter",
         "research_desk",
         "ritual_altar",

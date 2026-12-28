@@ -15,11 +15,18 @@ def check_surfaces(pack, errors):
             if img.mode != "RGBA" or img.size != color.size:
                 errors.append(f"{path.name}: must be RGBA and {color.size} like its color texture")
                 continue
-            metal, height = img.getchannel("G"), img.getchannel("A")
-        if any(metal.histogram()[1:255]):
-            errors.append(f"{path.name}: metal (green) must be 0 or 255")
-        if height.getextrema()[0] < 1:
-            errors.append(f"{path.name}: height (alpha) must be 1 to 255")
+            errors.extend(channel_errors(img, path.name))
+
+
+def channel_errors(img, name):
+    """检查四通道数据，避免把没有高度的三通道原稿当成全高材质。"""
+    if img.mode != "RGBA":
+        yield f"{name}: surface map must be RGBA"
+        return
+    if any(img.getchannel("G").histogram()[1:255]):
+        yield f"{name}: metal (green) must be 0 or 255"
+    if img.getchannel("A").getextrema()[0] < 1:
+        yield f"{name}: height (alpha) must be 1 to 255"
 
 
 def check_surface_fields(key, spec, errors):

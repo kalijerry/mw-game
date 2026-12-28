@@ -139,6 +139,7 @@ impl AuthorityCommand {
                     pos: cells::only(&input[5..])?,
                 })
             }
+            super::super::gun_query::order::TAG => super::super::gun_query::order::decode(input),
             super::super::command_deck::TAG => super::super::command_deck::decode(input),
             super::super::command_shoot::TAG => super::super::command_shoot::decode(input),
             super::super::command_enchant::TAG => {

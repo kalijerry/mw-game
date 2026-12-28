@@ -6,6 +6,7 @@ use crate::machine_recipe::RecipePick;
 use crate::machine_spec::MachineSpec;
 use crate::machine_status::Tone;
 use crate::machine_valve::ValveSetting;
+use crate::slots::KeyMode;
 
 /// 只读文字行的行高（像素）。
 pub const ROW_HEIGHT: f32 = 16.0;
@@ -29,6 +30,14 @@ pub trait MachineModel {
     /// 窗口上是否显示“整理”按钮。箱子这类纯存放的容器返回 true。
     fn sortable(&self) -> bool {
         false
+    }
+    /// 指着机器格按数字键、副手键、丢弃键怎么执行。
+    fn hand_keys(&self) -> KeyMode {
+        if self.sortable() {
+            KeyMode::Now
+        } else {
+            KeyMode::Off
+        }
     }
     /// 窗口内容区逐行显示的只读文字（每行高 [`ROW_HEIGHT`]）；默认没有。
     fn rows(&self) -> &[String] {

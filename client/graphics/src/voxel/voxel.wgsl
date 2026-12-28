@@ -26,10 +26,12 @@ struct Globals {
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
 @group(1) @binding(4) var tiles_more: texture_2d_array<f32>;
+@group(1) @binding(15) var atlas: texture_2d_array<f32>; // 手画机器的整张贴图，见 atlas.wgsl
 
 // 层号到 2048 换到第二页。层号整个三角形都一样，分支里取样的导数仍然对。
 const PAGE: u32 = 2048u;
 fn tile_color(uv: vec2<f32>, tile: u32) -> vec4<f32> {
+    if tile >= ATLAS { return textureSampleBias(atlas, tile_sampler, atlas_uv(uv, tile), atlas_layer(tile), g.range.w); }
     if tile >= PAGE { return textureSampleBias(tiles_more, tile_sampler, uv, tile - PAGE, g.range.w); }
     return textureSampleBias(tiles, tile_sampler, uv, tile, g.range.w);
 }

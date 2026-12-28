@@ -1063,48 +1063,6 @@
    ]
   },
   {
-   "id": "light:w_stasis",
-   "chapter": "light:magic_craft",
-   "title": {
-    "zh": "保鲜储藏",
-    "en": "Stasis storage"
-   },
-   "desc": {
-    "zh": "保鲜箱里的食物不腐，做好的菜放里面。",
-    "en": "Food in the crate does not spoil."
-   },
-   "pos": [
-    1,
-    1
-   ],
-   "requires": [
-    "light:w_altar",
-    "light:k_soup"
-   ],
-   "tasks": [
-    {
-     "type": "place",
-     "block": "stasis_crate"
-    },
-    {
-     "type": "have",
-     "item": [
-      "dish_soup_pumpkin",
-      "dish_soup_potato",
-      "dish_soup_tomato"
-     ],
-     "count": 16
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "produce_tomato",
-     "count": 8
-    }
-   ]
-  },
-  {
    "id": "light:w_transmute",
    "chapter": "light:magic_craft",
    "title": {

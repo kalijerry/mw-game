@@ -31,6 +31,7 @@ impl Ui {
             crate::inventory_screen::InventoryScreen::new(self.size, if workbench { 3 } else { 2 });
         inv.set_show_diet(!workbench && !self.creative);
         inv.set_diet(self.diet);
+        inv.panel.clone_on_middle = self.creative;
         self.screen = Screen::Inventory(Box::new(inv));
     }
 

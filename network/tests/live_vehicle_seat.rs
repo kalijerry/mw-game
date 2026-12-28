@@ -48,7 +48,10 @@ async fn the_driver_digs_and_places_while_the_car_is_still_moving() -> Result<()
     assert_eq!(frame.driving, Some(car_view.key));
 
     let cells = |f: &mw_network::authority::VehicleFrame| {
-        f.vehicles[0].blocks.as_ref().map(|b| b.cells.len())
+        f.vehicles[0]
+            .blocks
+            .as_ref()
+            .map(|b| b.blocks().cells.len())
     };
     // 坐着、开着：贴着旁边的地板放回挖掉的那一格。
     me.edit(car_view.key, beside([1, -1, -1]), 0, None).await?;

@@ -9,6 +9,7 @@ use mw_play::{
 };
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec, Tone};
+use mw_ui::slots::KeyMode;
 use mw_ui::{Rect, UiAction};
 use mw_world::BlockPos;
 
@@ -146,6 +147,11 @@ impl MachineModel for FurnaceAdapter<'_> {
             let secs = format!("{:.1}", self.furnace.fuel_left_ms as f64 / 1000.0);
             tr_args("ui.machine.furnace_fuel_left", &[("secs", &secs)])
         })
+    }
+
+    // 熔炉格的点选有对应的服务端命令，按键拆出来的点选当场就能发。
+    fn hand_keys(&self) -> KeyMode {
+        KeyMode::Now
     }
 
     fn accepts(&self, slot: usize, item: ItemId) -> bool {
