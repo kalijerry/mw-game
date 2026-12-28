@@ -49,6 +49,26 @@ impl Stage {
 
     /// 存档里先在 `mount`（毫米）站一只上好鞍的坐骑。
     pub fn open_with(mode: Mode, line: Option<netsim::Line>, mount: Option<[Coord; 3]>) -> Self {
+        Self::open_map(
+            mode,
+            line,
+            mount,
+            terrain,
+            Vec::new(),
+            [12, i64::from(FLOOR), 9],
+        )
+    }
+
+    pub fn open_map(
+        mode: Mode,
+        line: Option<netsim::Line>,
+        mount: Option<[Coord; 3]>,
+        terrain: impl FnOnce(
+            &mw_world::Registry,
+        ) -> std::collections::BTreeMap<mw_world::ChunkPos, mw_world::Chunk>,
+        packs: Vec<mw_runtime::PackManifest>,
+        spawn: [Coord; 3],
+    ) -> Self {
         let home = tempfile::tempdir().unwrap();
         let dir = home.path().join("live");
         let probe = RemoteChunkSource::pair().0;
@@ -61,7 +81,7 @@ impl Stage {
         )
         .unwrap();
         let meta = WorldMeta {
-            spawn: Some([12, i64::from(FLOOR), 9]),
+            spawn: Some(spawn),
             ..WorldMeta::default()
         };
         let mut store = DirStore::create_generational(&dir, blocks.registry(), meta).unwrap();
@@ -86,7 +106,9 @@ impl Stage {
         for id in 1..=2 {
             grants.grant_commands(PlayerId(id), [CommandPerm::Give]);
         }
-        let bus = AuthorityService::open(AuthorityConfig::new(&dir, grants)).unwrap();
+        let mut cfg = AuthorityConfig::new(&dir, grants);
+        cfg.packs = packs;
+        let bus = AuthorityService::open(cfg).unwrap();
         let id = Identity::load_or_create(&home.path().join("cert")).unwrap();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let server = rt
@@ -109,7 +131,7 @@ impl Stage {
         let addr = proxy.as_ref().map_or(real, |p| p.addr);
         let all = keys.map(|ticket| {
             Client::join(RemoteConfig {
-                expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
+                expected_packs: bus.requirements().clone(),
                 appearance_pack: None,
                 addr,
                 trust: Trust::Pinned(id.fingerprint()),

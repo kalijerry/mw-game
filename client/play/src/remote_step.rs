@@ -4,8 +4,7 @@ use crate::{
     survival::{Hand, Survival},
 };
 use mw_player::{FrameInput, UseAction};
-use mw_world::BlockPos;
-use mw_world::BlockRegistry as _;
+use mw_world::{BlockPos, BlockRegistry as _};
 
 impl VoxelGame {
     pub(crate) fn remote_step(

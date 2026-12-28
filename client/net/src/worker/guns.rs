@@ -2,7 +2,8 @@
 
 use super::vehicles::Watching;
 use super::{Duration, Instant, SessionEvent, Worker};
-use crate::{Transport, VehicleAsk};
+use crate::{CommandFailure, PredictionId, Transport, VehicleAsk};
+use mw_network::authority::{AuthorityCommand, GunAction};
 use tokio::sync::watch;
 use tokio::task::JoinSet;
 use tokio::time::MissedTickBehavior;
@@ -13,6 +14,33 @@ const IDLE: Duration = Duration::from_millis(500);
 const PIPELINE: usize = 4;
 
 impl Worker {
+    /// 瞄准时会连续修正。同一炮位只替换队尾还没有操作号的角度，不跨过装填、开火或其他操作。
+    pub(super) fn replace_aim(&mut self, prediction: PredictionId, cmd: &AuthorityCommand) -> bool {
+        let AuthorityCommand::Gun(new) = cmd else {
+            return false;
+        };
+        let Some((id, AuthorityCommand::Gun(old))) = self.queued_cmds.back_mut() else {
+            return false;
+        };
+        if old.space != new.space
+            || old.ring != new.ring
+            || !matches!(old.action, GunAction::Aim { .. })
+            || !matches!(new.action, GunAction::Aim { .. })
+        {
+            return false;
+        }
+        let dropped = std::mem::replace(id, prediction);
+        *old = *new;
+        self.emit(SessionEvent::CommandErr {
+            prediction: dropped,
+            op: None,
+            failure: CommandFailure::NotSent,
+            error: super::attacks::REAIMED.to_owned(),
+            refusal: None,
+        });
+        true
+    }
+
     pub(super) fn watch_guns(&self, mut scene: watch::Receiver<Option<VehicleAsk>>) -> Watching {
         let client = self.client.clone();
         let (mode, events) = (self.cfg.mode, self.event_tx.clone());
