@@ -8,6 +8,7 @@
 import sys
 from pathlib import Path
 
+from box_list import save
 from campus_kit import Site
 from campus_package_halls import HALLS, links
 from campus_package_yard import BOARD, capacitors, crystal, fingers, resistor, silkscreen, small_parts, substation, traces
@@ -51,7 +52,7 @@ def main():
     s.view("dusk", (70, 60, 56), (-10, 4, -50), 18.2)
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(s.text(TOOL), encoding="utf-8")
+    save(out, s.text(TOOL))
     print(out, len(s.cells), len(s.stands), out.stat().st_size)
 
 

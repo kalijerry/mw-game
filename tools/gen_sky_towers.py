@@ -8,6 +8,7 @@
 import sys
 from pathlib import Path
 
+from box_list import save
 from campus_kit import Site
 
 OUT = Path(__file__).resolve().parent.parent / "client/play/data/sky_towers.txt"
@@ -224,5 +225,5 @@ if __name__ == "__main__":
     # 空气格只在盖掉别的东西时有用，新世界里本来就是空的。
     site = design()
     site.cells = {at: key for at, key in site.cells.items() if key != "air"}
-    out.write_text(site.text("gen_sky_towers.py"), encoding="utf-8")
+    save(out, site.text("gen_sky_towers.py"))
     print(f"{len(site.cells)} 格，最高 {max(y for _, y, _ in site.cells)}，{out.stat().st_size // 1024} KB")

@@ -8,7 +8,7 @@
 
 from pathlib import Path
 
-from box_list import encode
+from box_list import encode, save
 from gen_nuclear_plant_parts import (
     AIR, ASPHALT, BASE, COLD, COLUMN, CONCRETE, GLASS, GRATE, HOT, PANEL, RAIL, ROOF, STEEL, TRIM, TRUSS,
     VENT, box, cells, disc, gate, lamp_post, lattice_stack, put, sealed_gate, shell, stairs, walls)
@@ -202,7 +202,7 @@ def write():
     """地面以上的空气格不写：样板建在平地上，本来就是空的；挖下去的池子要写。"""
     kept = {p: key for p, key in cells.items() if key != AIR or p[1] <= 0}
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("# 由 tools/gen_nuclear_plant.py 生成，不要手改。\n" + encode(kept), encoding="utf-8")
+    save(OUT, "# 由 tools/gen_nuclear_plant.py 生成，不要手改。\n" + encode(kept))
     return len(kept)
 
 
