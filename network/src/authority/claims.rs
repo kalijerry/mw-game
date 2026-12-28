@@ -11,6 +11,9 @@
 //!     避免玩家圈占授权文件禁止其编辑的区域。
 //! - 存档：独占 `claims_state` 域，随权威安全边界批次一起写出，损坏时拒绝开服。
 
+mod team;
+pub(super) use team::parse_team;
+
 use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use crate::web::{ClaimArea, ClaimView};
@@ -132,33 +135,6 @@ pub(super) fn parse_claim(op: &str, args: &[&str]) -> Result<super::srv_cmd::Ser
     Ok(super::srv_cmd::ServerCommand::Claim(line))
 }
 
-/// 服务端解析 `/team`：支持建队、邀请、改档、移除成员与网页公开开关。
-pub(super) fn parse_team(args: &[&str]) -> Result<super::srv_cmd::ServerCommand> {
-    let line = match args {
-        [name] => format!("team {name}"),
-        ["invite", who, tier] if matches!(*tier, "guest" | "member") => {
-            let id: u64 = who.parse()?;
-            format!("invite {id} {tier}")
-        }
-        ["tier", who, tier] if matches!(*tier, "guest" | "member") => {
-            let id: u64 = who.parse()?;
-            format!("tier {id} {tier}")
-        }
-        ["remove", who] => {
-            let id: u64 = who.parse()?;
-            format!("remove {id}")
-        }
-        ["public", flag] if matches!(*flag, "on" | "off" | "true" | "false") => {
-            format!("public {flag}")
-        }
-        _ => anyhow::bail!(
-            "usage: /team <name> | invite <id> <guest|member> | tier <id> <guest|member> | remove <id> | public <on|off>"
-        ),
-    };
-    ensure!(line.len() <= 128, "team command too long");
-    Ok(super::srv_cmd::ServerCommand::Claim(line))
-}
-
 fn chunk_at(pos: [f64; 3]) -> (Coord, Coord, Coord) {
     (
         (pos[0].floor() as Coord).div_euclid(coord(CHUNK_SIZE)),
@@ -200,23 +176,26 @@ pub(super) fn run(
             }
         }
     };
+    // 队伍命令里写的是玩家名，先换成编号并拟好回话。
+    let (payload, reply) = team::prepare(st, player, &payload)?;
     let c = st.packs.claims.as_mut().context("claims are not enabled")?;
-    let out = c
-        .state
-        .apply(player.0, now, &payload)
-        .map_err(|e| anyhow!(e))?;
-    c.rev += 1;
-    let message = if payload.starts_with("team ") && out.len() == 4 {
-        let id = u32::from_le_bytes(out.try_into().expect("team id"));
-        format!("team #{id} created")
-    } else {
-        format!("ok: {payload}")
-    };
+    let mut message = format!("ok: {payload}");
+    if !payload.is_empty() {
+        let out = c
+            .state
+            .apply(player.0, now, &payload)
+            .map_err(|e| anyhow!(e))?;
+        c.rev += 1;
+        if payload.starts_with("team ") && out.len() == 4 {
+            let id = u32::from_le_bytes(out.try_into().expect("team id"));
+            message = format!("team #{id} created");
+        }
+    }
     Ok(ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,
         revision: c.rev,
         chunk: None,
-        message,
+        message: reply.unwrap_or(message),
     })
 }
 

@@ -10,10 +10,63 @@ pub(crate) fn server_words(message: &str) -> Option<String> {
         .or_else(|| refusal(message))
         .or_else(|| summary(message))
         .or_else(|| report(message))
+        .or_else(|| team(message))
 }
 
-/// 指定的玩家不在线。
+/// `/team` 的结果。
+fn team(message: &str) -> Option<String> {
+    let rest = message.strip_prefix("team ")?;
+    let role = |r: &str| match r {
+        "owner" => Some(tr("desk.team.owner")),
+        "member" => Some(tr("desk.team.member")),
+        "guest" => Some(tr("desk.team.guest")),
+        _ => None,
+    };
+    if let Some(list) = rest.strip_prefix("roster ") {
+        let (name, groups) = list.split_once(": ")?;
+        let groups: Option<Vec<String>> = groups
+            .split("; ")
+            .map(|group| {
+                let (r, names) = group.split_once('=')?;
+                Some(tr_args(
+                    "desk.team.group",
+                    &[("role", &role(r)?), ("names", names)],
+                ))
+            })
+            .collect();
+        let list = groups?.join(&tr("desk.team.sep"));
+        let args = [("team", name), ("list", &list)];
+        return Some(tr_args("desk.team.roster", &args));
+    }
+    if let Some(name) = rest.strip_prefix("left ") {
+        return Some(tr_args("desk.team.left", &[("team", name)]));
+    }
+    if let Some(name) = rest.strip_prefix("removed ") {
+        return Some(tr_args("desk.team.removed", &[("name", name)]));
+    }
+    for (verb, link, key) in [
+        ("added ", " as ", "desk.team.added"),
+        ("set ", " to ", "desk.team.set"),
+    ] {
+        if let Some((name, r)) = rest.strip_prefix(verb).and_then(|w| w.split_once(link)) {
+            let args = [("name", name), ("role", &role(r)?)];
+            return Some(tr_args(key, &args));
+        }
+    }
+    let id = rest.strip_prefix('#')?.strip_suffix(" created")?;
+    Some(tr_args("desk.team.created", &[("id", id)]))
+}
+
+/// 指定的玩家不在线或不认识。
 fn missing(message: &str) -> Option<String> {
+    if let Some((_, name)) = message.split_once("no player named ") {
+        return Some(tr_args("desk.team.no_player", &[("name", name)]));
+    }
+    if let Some((_, rest)) = message.split_once("several players named ") {
+        let (name, ids) = rest.split_once(", use ")?;
+        let args = [("name", name), ("ids", ids)];
+        return Some(tr_args("desk.team.same_name", &args));
+    }
     let (_, rest) = message.split_once("no online player named ")?;
     let (name, list) = rest.split_once(" (online: ")?;
     let list = list.split(')').next()?;
@@ -47,6 +100,8 @@ fn refusal(message: &str) -> Option<String> {
         ("player has not joined", "desk.net.not_joined"),
         ("no such waypoint", "desk.net.no_waypoint"),
         ("request rejected", "desk.net.rejected"),
+        ("you are not in a team", "desk.team.none"),
+        ("the team owner cannot leave", "desk.team.owner_stays"),
     ]
     .iter()
     .find(|(said, _)| message.contains(said))
@@ -113,6 +168,16 @@ mod tests {
             "gamemode creative -> guest, third",
             "no online player named bob (online: host, guest)",
             "request rejected",
+            "team #1 created",
+            "team added bob as member",
+            "team set bob to guest",
+            "team removed bob",
+            "team left north",
+            "team roster north: owner=alice; member=bob, carol",
+            "no player named bob",
+            "several players named bob, use #2, #3",
+            "you are not in a team",
+            "the team owner cannot leave",
         ] {
             let words = server_words(said);
             assert!(words.is_some_and(|w| w != said), "{said}");
