@@ -1,19 +1,16 @@
 //! 登记铁轨、车站、装卸设备和变电所；列车归起点站。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use mw_coord::{delta, gap_sq};
+use mw_coord::gap_sq;
 
 use crate::route::RoutePlan;
-use crate::station::{Equipment, Rules, Stall, StationView, MAX_LINE};
+use crate::station::{Equipment, Rules, Stall, StationView};
 use crate::stock::{Cargo, Loco, Wagon};
 use crate::track::{Rail, Track, WAYS};
 use crate::train::{Phase, Train};
 use crate::Pos;
-
-/// 装卸设备离车站最远多少格（水平）。
-pub(crate) const REACH: i32 = 24;
 
 /// 起终点到线路和线路条件。
 type Surveys = BTreeMap<(Pos, Pos), Option<(Arc<[Pos]>, RoutePlan)>>;
@@ -24,6 +21,10 @@ pub(crate) struct Station {
     pub slot: u16,
     pub full: bool,
     pub priority: bool,
+    /// 收哪种车的货，见 [`Railway::set_takes`]。
+    pub takes: u8,
+    /// 缺货量，见 [`Railway::set_need`]。
+    pub need: u16,
     /// 不入档，每秒重算。
     pub stall: Option<Stall>,
 }
@@ -98,13 +99,13 @@ impl Railway {
     /// 拆掉一座车站，返回跟着它掉落的货和车辆（车辆按物品编号）。
     /// 起点站拆掉时整列车连货退回，不丢东西。
     pub fn remove_station(&mut self, at: Pos) -> Vec<(Cargo, u64)> {
-        let partner = self.partner(at);
+        let home = self.home(at).filter(|&h| {
+            let train = &self.trains[&h];
+            // 拆掉起点站、正开往的目的地，或者线上只剩这一对时整列车退回。
+            h == at || train.dest == at || self.destinations(h, train.dest).len() < 2
+        });
         self.stations.remove(&at);
         let mut back = BTreeMap::new();
-        let home = [Some(at), partner]
-            .into_iter()
-            .flatten()
-            .find(|p| self.trains.contains_key(p));
         if let Some(train) = home.and_then(|h| self.trains.remove(&h)) {
             *back.entry(self.loco_item(train.loco)).or_default() += 1;
             for car in train.cars {
@@ -117,6 +118,7 @@ impl Railway {
                 *back.entry(Cargo::Item(self.rules.ash)).or_default() += train.ash;
             }
         }
+        self.retarget();
         back.into_iter().collect()
     }
 
@@ -159,37 +161,6 @@ impl Railway {
         self.substations.keys().copied()
     }
 
-    /// 设线路号，0 是停用（停在起点站的空车退回出货一侧）。
-    /// 号太大、不是车站、车在外面或车上有货时返回 `false`。
-    pub fn set_line(&mut self, at: Pos, line: u16) -> bool {
-        let Some(old) = self.stations.get(&at).map(|s| s.line) else {
-            return false;
-        };
-        if line > MAX_LINE {
-            return false;
-        }
-        if old == line {
-            return true;
-        }
-        let home = self.home(at);
-        let busy = home
-            .and_then(|h| self.trains.get(&h))
-            .is_some_and(|t| t.phase == Phase::Running || t.away || t.loaded() > 0);
-        if busy {
-            return false;
-        }
-        if line != 0 {
-            // 换号时列车跟着起点站走，同号对端照旧。
-            if home.is_some_and(|h| h != at) {
-                return false;
-            }
-        }
-        if let Some(s) = self.stations.get_mut(&at) {
-            s.line = line;
-        }
-        true
-    }
-
     /// 车站边上的轨格：四面同层或低一层。
     pub(crate) fn platform(&self, at: Pos) -> Option<Pos> {
         [0i64, -1].into_iter().find_map(|dy| {
@@ -198,63 +169,6 @@ impl Railway {
                 self.track.get(p).map(|_| p)
             })
         })
-    }
-
-    /// 同号的全部车站，按坐标排序。
-    pub(crate) fn same_line(&self, line: u16) -> impl Iterator<Item = Pos> + '_ {
-        self.stations
-            .iter()
-            .filter(move |(_, s)| line > 0 && s.line == line)
-            .map(|(&p, _)| p)
-    }
-
-    /// 同线的另一座车站；号上多于两座时只认坐标靠前的两座。
-    pub fn partner(&self, at: Pos) -> Option<Pos> {
-        let line = self.stations.get(&at)?.line;
-        let mut pair = self.same_line(line).take(2);
-        let (a, b) = (pair.next()?, pair.next()?);
-        match at {
-            p if p == a => Some(b),
-            p if p == b => Some(a),
-            _ => None,
-        }
-    }
-
-    /// `at` 这条线的列车归哪座车站。
-    pub(crate) fn home(&self, at: Pos) -> Option<Pos> {
-        [Some(at), self.partner(at)]
-            .into_iter()
-            .flatten()
-            .find(|p| self.trains.contains_key(p))
-    }
-
-    /// `station` 名下各种设备的台数；设备归最近的车站。
-    pub(crate) fn equipment_of(&self, station: Pos) -> [u32; 6] {
-        let mut out = [0; 6];
-        for (&at, kind) in &self.equipment {
-            let far = |s: Pos| gap_sq(s[0], at[0]) + gap_sq(s[2], at[2]);
-            let near = self.stations.keys().map(|&s| (far(s), s)).min();
-            if near.is_some_and(|(_, s)| s == station && within(s, at, REACH)) {
-                out[Equipment::ALL.iter().position(|e| e == kind).unwrap_or(0)] += 1;
-            }
-        }
-        out
-    }
-
-    /// 能给长 `length` 格的线路供电的变电所够不够：每 256 格要一座，离线路 8 格以内。
-    pub(crate) fn supplied(&self, path: &[Pos]) -> bool {
-        let need = (path.len() as u64).div_ceil(256).max(1);
-        let near: BTreeSet<Pos> = self
-            .substations
-            .iter()
-            .filter(|(s, &on)| {
-                on && path
-                    .iter()
-                    .any(|p| within(*p, **s, 8) && delta(p[1], s[1]).abs() <= 8)
-            })
-            .map(|(&s, _)| s)
-            .collect();
-        near.len() as u64 >= need
     }
 
     pub(crate) fn loco_item(&self, loco: Loco) -> Cargo {
@@ -277,6 +191,9 @@ impl Railway {
             slot: station.slot,
             full: station.full,
             priority: station.priority,
+            takes: station.takes,
+            need: station.need,
+            stops: self.members(station.line).len() as u8,
             streak: train.map_or(0, |(_, t)| t.streak),
             partner: self.partner(at),
             train: train.map(|(_, t)| {

@@ -35,7 +35,7 @@ impl Hall {
             let spec = catalog
                 .devices
                 .iter()
-                .find(|d| d.model == id.model && d.recipe.id == id.recipe & !TUNED);
+                .find(|d| d.model == id.model && d.recipes().any(|r| r.id == id.recipe & !TUNED));
             let mut outputs = Vec::new();
             if let Some(spec) = spec.filter(|s| s.graded || s.window) {
                 outputs = group.nominal_outputs();
@@ -119,6 +119,7 @@ impl Hall {
         let stuck = delivered.filter(|(r, &n)| n >= outlets * PORT_RATE * r.per_piece());
         conditions.held = stuck.map(|(&r, _)| r).collect();
         self.line.advance(TICK_MS, &conditions);
+        self.gauge.record(&self.line, &conditions);
         let floor = Floor {
             catalog,
             ports: &self.ports,

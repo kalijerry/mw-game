@@ -1,4 +1,4 @@
-//! 工业终局流程：星际微粒收集、致密核压缩、星核燃料合成、跃迁门搭建装料、逐段验收与五档充能点火。
+//! 工业终局流程：星际微粒收集、致密核压缩、星核燃料合成、跃迁门搭建装料、十二扇区上环与五档充能点火。
 //! 规则常量与 `crates/mw-endgame/src/warp_gate.rs` 及 `crates/mw-content/src/endgame_warp_recipes.rs` 一致。
 
 use crate::bot::{Bot, Stuck};
@@ -23,17 +23,27 @@ pub const WARP_GATE_CORE: &str = "warp_gate_core";
 pub const WARP_FUEL_REQUIRED: u32 = 10;
 /// 跃迁门点火所需最低电网档位。
 pub const WARP_POWER_TIER: u8 = 5;
-/// 五档电网下从开始验收到点亮的时长（毫秒）：四段验收各 20 秒、试点火 15 秒、五级充能各 12 秒。
-pub const WARP_CHARGE_MS: u64 = 155_000;
-/// 跃迁门四分段物品键（顺序固定）。
-pub const WARP_SEGMENTS: [&str; 4] = [
-    "warp_seg_structure",
-    "warp_seg_power",
-    "warp_seg_control",
-    "warp_seg_assembly",
+/// 五档电网下从放入扇区件到点亮的大致时长（毫秒）：环约 300 秒、试点火 15 秒、五级充能 60 秒。
+pub const WARP_CHARGE_MS: u64 = 375_000;
+/// 环上要的扇区件（顺序固定），每种 [`SECTORS_EACH`] 件。
+pub const WARP_SECTORS: [&str; 3] = [
+    "warp_sector_bearing_a",
+    "warp_sector_power_a",
+    "warp_sector_control_a",
 ];
-/// 权威服务端发出的终局通关通知前缀。
-pub const FACTORY_VICTORY_PREFIX: &str = "factory_victory:";
+/// 每种扇区件要几件。
+pub const SECTORS_EACH: u32 = 4;
+/// 吊机和冷源车相对门核心的位置，四个方位各一台。
+const TOOLS: [(&str, [[i32; 3]; 4]); 2] = [
+    ("gate_crane", [[0, 0, -2], [2, 0, 0], [0, 0, 2], [-2, 0, 0]]),
+    (
+        "gate_chiller",
+        [[2, 0, -2], [2, 0, 2], [-2, 0, 2], [-2, 0, -2]],
+    ),
+];
+mod notice;
+use notice::victory_since;
+pub use notice::{parse_factory_victory_notice, FACTORY_VICTORY_PREFIX};
 
 /// 终局点火流程的阶段状态机。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,15 +54,15 @@ pub enum EndgamePhase {
     CompressCore,
     /// 使用 `star_fuel_synthesizer` 合成 10 份 `star_core_fuel`。
     SynthesizeFuel,
-    /// 制备跃迁门四个分段。
-    CraftSegments,
+    /// 制备十二个扇区件。
+    CraftSectors,
     /// 摆放 `warp_gate_core`。
     PlaceWarpGate,
     /// 接入五档电网（`cable_t5` + `transformer_t5`）。
     WireTierFivePower,
-    /// 装入四分段与 10 份星核燃料。
+    /// 装入扇区件与 10 份星核燃料。
     LoadGate,
-    /// 在五档电网下验收、试点火并充能。
+    /// 在五档电网下上环、试点火并充能。
     ChargeGate,
     /// 已触发 `factory_victory`。
     Victory,
@@ -71,8 +81,8 @@ pub struct EndgamePlan {
     pub dense_cores: u32,
     /// 已合成/备好的星核燃料数。
     pub fuel_ready: u32,
-    /// 已装入跃迁门核心的分段位掩码（`0b1111` 为全齐）。
-    pub segments_mask: u8,
+    /// 已装入跃迁门核心的扇区件数，与 [`WARP_SECTORS`] 同序。
+    pub sectors_loaded: [u32; 3],
     /// 已装入跃迁门核心的燃料数。
     pub fuel_loaded: u32,
     /// 当前接入电网档位。
@@ -92,7 +102,7 @@ impl EndgamePlan {
             particles: 0,
             dense_cores: 0,
             fuel_ready: 0,
-            segments_mask: 0,
+            sectors_loaded: [0; 3],
             fuel_loaded: 0,
             grid_tier: 0,
             charge_ms: 0,
@@ -116,17 +126,17 @@ impl EndgamePlan {
         }
     }
 
-    /// 记录合成完成的星核燃料数；达到 [`WARP_FUEL_REQUIRED`] 后进入分段制备阶段。
+    /// 记录合成完成的星核燃料数；达到 [`WARP_FUEL_REQUIRED`] 后进入扇区制备阶段。
     pub fn record_fuel(&mut self, count: u32) {
         self.fuel_ready = self.fuel_ready.saturating_add(count);
         if self.phase == EndgamePhase::SynthesizeFuel && self.fuel_ready >= WARP_FUEL_REQUIRED {
-            self.phase = EndgamePhase::CraftSegments;
+            self.phase = EndgamePhase::CraftSectors;
         }
     }
 
-    /// 标记四个分段均已备齐。
-    pub fn mark_segments_ready(&mut self) {
-        if self.phase == EndgamePhase::CraftSegments {
+    /// 标记扇区件均已备齐。
+    pub fn mark_sectors_ready(&mut self) {
+        if self.phase == EndgamePhase::CraftSectors {
             self.phase = EndgamePhase::PlaceWarpGate;
         }
     }
@@ -147,18 +157,18 @@ impl EndgamePlan {
         }
     }
 
-    /// 装入一段跃迁门分段，全部四段与 10 份燃料齐备时转入充能阶段。
-    pub fn load_segment(&mut self, item: &str) -> bool {
+    /// 装入一件扇区件，十二件与 10 份燃料齐备时转入充能阶段。
+    pub fn load_sector(&mut self, item: &str) -> bool {
         let key = crate::rigs::strip_ns(item);
-        let Some(idx) = WARP_SEGMENTS.iter().position(|&s| s == key) else {
+        let Some(idx) = WARP_SECTORS.iter().position(|&s| s == key) else {
             return false;
         };
-        self.segments_mask |= 1 << idx;
+        self.sectors_loaded[idx] = (self.sectors_loaded[idx] + 1).min(SECTORS_EACH);
         self.maybe_start_charging();
         true
     }
 
-    /// 装入星核燃料，全部四段与 10 份燃料齐备时转入充能阶段。
+    /// 装入星核燃料，全部扇区件与 10 份燃料齐备时转入充能阶段。
     pub fn load_fuel(&mut self, count: u32) {
         self.fuel_loaded = self.fuel_loaded.saturating_add(count);
         self.maybe_start_charging();
@@ -166,7 +176,7 @@ impl EndgamePlan {
 
     fn maybe_start_charging(&mut self) {
         if self.phase == EndgamePhase::LoadGate
-            && self.segments_mask == 0b1111
+            && self.sectors_loaded == [SECTORS_EACH; 3]
             && self.fuel_loaded >= WARP_FUEL_REQUIRED
         {
             self.phase = EndgamePhase::ChargeGate;
@@ -205,9 +215,9 @@ impl EndgamePlan {
     /// 返回终局核心尚未装入的物品与数量清单。
     pub fn missing_gate_loads(&self) -> Vec<(&'static str, u32)> {
         let mut out = Vec::new();
-        for (idx, &seg) in WARP_SEGMENTS.iter().enumerate() {
-            if (self.segments_mask & (1 << idx)) == 0 {
-                out.push((seg, 1));
+        for (&sector, &n) in WARP_SECTORS.iter().zip(&self.sectors_loaded) {
+            if n < SECTORS_EACH {
+                out.push((sector, SECTORS_EACH - n));
             }
         }
         if self.fuel_loaded < WARP_FUEL_REQUIRED {
@@ -222,36 +232,13 @@ impl EndgamePlan {
     }
 }
 
-/// 解析权威服务端发来的 `factory_victory:<at_ms>:<medals_csv>` 系统通知。
-pub fn parse_factory_victory_notice(text: &str) -> Option<(u64, Vec<String>)> {
-    let rest = text.trim().strip_prefix(FACTORY_VICTORY_PREFIX)?;
-    let (at_raw, medals_raw) = rest.split_once(':')?;
-    let at_ms = at_raw.parse::<u64>().ok()?;
-    let medals = medals_raw
-        .split(',')
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned)
-        .collect();
-    Some((at_ms, medals))
-}
-
-fn victory_since(told: &[String], first: usize) -> Option<u64> {
-    told.iter().skip(first).find_map(|text| {
-        let (at, medals) = parse_factory_victory_notice(text)?;
-        medals
-            .iter()
-            .any(|m| m == "base:medal_warp_gate")
-            .then_some(at)
-    })
-}
-
 impl Bot {
-    /// 执行终局跃迁门搭建、五档供电、装料与验收充能点火流程（供命令行入口调用）。
+    /// 执行终局跃迁门搭建、五档供电、装料与充能点火流程（供命令行入口调用）。
     pub fn run_factory_ignition(&mut self) -> Result<EndgamePlan, Stuck> {
         self.ignite_warp_gate(0)
     }
 
-    /// 摆放 `warp_gate_core`，补齐五档供电，装入四分段与 10 份星核燃料，并等验收、试点火和充能走完。
+    /// 摆放 `warp_gate_core`，补齐五档供电，装入扇区件与 10 份星核燃料，并等验收、试点火和充能走完。
     pub(crate) fn ignite_warp_gate(&mut self, depth: u32) -> Result<EndgamePlan, Stuck> {
         let gate_pos = match self.placed(WARP_GATE_CORE) {
             Some(pos) => pos,
@@ -270,16 +257,24 @@ impl Bot {
         }
         plan.set_grid_tier(WARP_POWER_TIER);
 
-        for seg in WARP_SEGMENTS {
-            self.obtain(seg, 1, depth + 1)?;
-            self.feed(gate_pos, seg, 1)?;
-            plan.load_segment(seg);
+        for (tool, offsets) in TOOLS {
+            for offset in offsets {
+                self.obtain(tool, 1, depth + 1)?;
+                self.place_at(tool, gate_pos.offset(offset))?;
+            }
+        }
+        for sector in WARP_SECTORS {
+            self.obtain(sector, SECTORS_EACH, depth + 1)?;
+            self.feed(gate_pos, sector, SECTORS_EACH)?;
+            for _ in 0..SECTORS_EACH {
+                plan.load_sector(sector);
+            }
         }
         self.obtain(STAR_CORE_FUEL, WARP_FUEL_REQUIRED, depth + 1)?;
         let first = self.link.net.told.len();
         plan.load_fuel(self.feed(gate_pos, STAR_CORE_FUEL, WARP_FUEL_REQUIRED)?);
-        // 全程 155 秒，比等一次回话久得多，分几轮等。
-        for _ in 0..10 {
+        // 全程六分钟多，比等一次回话久得多，分几轮等。
+        for _ in 0..30 {
             if self.frames_until(|l| victory_since(&l.net.told, first).is_some()) {
                 break;
             }

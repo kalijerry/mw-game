@@ -3,8 +3,9 @@
 use crate::know::{How, Way};
 use mw_items::{ItemRegistry, Kind, RecipeRegistry};
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
-/// 从工位名解析档位（如 `crusher_t3` -> `3`，`electrolyzer_t4` -> `4`，无后缀返回 `1`）。
+/// 从工位名解析档位（如 `crusher_t3` -> `3`，`electrolyzer_t4` -> `4`，无后缀按机器数据，至少 `1`）。
 pub(crate) fn station_tier(name: &str) -> u8 {
     let key = crate::rigs::strip_ns(name);
     if let Some((_, suffix)) = key.rsplit_once("_t") {
@@ -14,7 +15,15 @@ pub(crate) fn station_tier(name: &str) -> u8 {
             }
         }
     }
-    1
+    // 名字里没档位的机器也可能是高档的（退火炉是三档），按机器数据认。
+    book_tier(key).filter(|t| *t > 1).unwrap_or(1)
+}
+
+fn book_tier(key: &str) -> Option<u8> {
+    static BOOK: OnceLock<Option<mw_items::StationBook>> = OnceLock::new();
+    BOOK.get_or_init(|| mw_play::station_book().ok())
+        .as_ref()?
+        .tier(key)
 }
 
 /// 按工位档位返回匹配的电缆物品键（1 档使用默认 `cable`，其余使用 `cable_t0..=cable_t7`）。

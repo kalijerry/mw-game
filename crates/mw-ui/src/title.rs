@@ -34,7 +34,9 @@ mod polish_tests;
 mod trials;
 mod trials_draw;
 
-pub use action::{ConnectMode, PackSelection, TitleAction, TrialGroup, WorldProfileKind};
+pub use action::{
+    ConnectMode, EditionChoice, PackSelection, TitleAction, TrialGroup, WorldProfileKind,
+};
 pub use crash_banner::CrashBanner;
 pub use credits::CreditsPage;
 pub use manage_types::{WorldEntry, WorldHealthBadge};

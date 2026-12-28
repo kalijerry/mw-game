@@ -126,6 +126,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "bucket_hydrogen",
         "bucket_oxygen",
         "bucket_crude_oil",
+        // 刷石机只在空岛版有配方（editions/sky/recipes/start.json）。
+        "cobble_maker",
     ];
     // 工业分片物品里许多是开采或机器产出，对应方块与机器接入前没有来源，
     // 这里只统计数量；旧表物品仍须有来源。

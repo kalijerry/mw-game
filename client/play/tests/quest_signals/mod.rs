@@ -1,5 +1,8 @@
 //! 任务书里 `signal` 条件能用的计数名。
 
+mod world_keys;
+pub use world_keys::{DIMENSIONS, MOBS};
+
 const SIGNALS: &[&str] = &[
     "vault:order_done",
     "park:high_steam",
@@ -125,6 +128,15 @@ const SIGNALS: &[&str] = &[
     "vehicle:travel_water",
     "vehicle:travel_air",
     "vehicle:hauled",
+    "haul:delivered/transformer",
+    "haul:delivered/section",
+    "haul:delivered/warp_bearing",
+    "haul:delivered/warp_power",
+    "haul:delivered/warp_control",
+    "haul:water",
+    "haul:road",
+    "haul:tandem",
+    "haul:split",
     "rail:hauled",
     "rail:on_time",
     "rail:fast",
@@ -135,6 +147,8 @@ const SIGNALS: &[&str] = &[
     "rail:meet",
     "rail:busy",
     "rail:express",
+    "rail:split",
+    "rail:demand",
     "rail:trip/steam",
     "rail:trip/diesel",
     "rail:trip/electric",

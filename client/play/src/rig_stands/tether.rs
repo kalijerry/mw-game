@@ -79,7 +79,7 @@ fn stands(
             0.
         };
         stand(2_000 + n as u64, CLIMBER, height, aside);
-        if mark.loaded(gone) {
+        if mark.loaded(n, gone) {
             stand(3_000 + n as u64, POD, height, aside);
         }
     }

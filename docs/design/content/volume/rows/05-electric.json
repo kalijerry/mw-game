@@ -13,7 +13,7 @@
       "name": "高压器材制造",
       "chain": "瓷土制坯、上釉、烧成 → 耐压试验；油浸变压器 → 真空注油 → 滤油；铁塔角钢 → 冲孔 → 镀锌",
       "quests": {"step": 6, "process": 3, "line": 3, "plant": 1},
-      "state": "部分",
+      "state": "补齐",
       "issue": 5432
     },
     {
@@ -216,7 +216,7 @@
       "name": "送变电成片施工",
       "chain": "选线 → 立塔 → 放线 → 变电站装配 → 分段投运",
       "quests": {"step": 0, "process": 4, "line": 3, "plant": 1},
-      "state": "没有",
+      "state": "补齐",
       "issue": 5432
     },
     {

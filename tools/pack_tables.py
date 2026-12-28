@@ -52,7 +52,8 @@ def _write(path, data, sort_keys=False):
 
 def _split(out, folder, entries, kept):
     """`entries` 是 {键: 小文件内容}；主表没有的键各写一份，多出来的旧小文件删掉。"""
-    wanted = {key.removeprefix("base:"): body for key, body in entries.items() if key not in kept}
+    # 冒号在部分系统上不能做文件名（朝向变体的键带冒号）。
+    wanted = {key.removeprefix("base:").replace(":", "."): body for key, body in entries.items() if key not in kept}
     for old in (Path(out) / folder).glob("*.json"):
         if old.stem not in wanted:
             old.unlink()

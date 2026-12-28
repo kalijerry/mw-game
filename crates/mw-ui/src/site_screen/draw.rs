@@ -1,7 +1,7 @@
 //! 站点页绘制分发入口：按当前专题视图派发到 5 大专题或结构化通用基座（零发声）。
 
 use super::model::SiteView;
-use super::{bio, blueprint, essence, general, power, trade, SiteScreen};
+use super::{bio, blueprint, console, essence, general, power, trade, SiteScreen};
 use crate::draw::{DrawList, Rect};
 
 impl SiteScreen {
@@ -18,6 +18,7 @@ impl SiteScreen {
             SiteView::Bio(v) => bio::draw(self, v, out),
             SiteView::Essence(v) => essence::draw(self, v, out),
             SiteView::Trade(v) => trade::draw(self, v, out),
+            SiteView::Console(v) => console::draw(self, v, out),
             SiteView::General(v) => general::draw(self, v, out),
         }
     }

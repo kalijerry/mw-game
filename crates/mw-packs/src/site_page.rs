@@ -24,6 +24,8 @@ mod compute;
 #[cfg(feature = "plant")]
 mod contract;
 #[cfg(feature = "plant")]
+mod control_room;
+#[cfg(feature = "plant")]
 mod dock;
 #[cfg(feature = "machine")]
 mod endgame;
@@ -39,6 +41,8 @@ mod generator;
 mod gravity;
 #[cfg(feature = "farm")]
 mod greenhouse;
+#[cfg(feature = "plant")]
+mod haul;
 #[cfg(feature = "research")]
 mod industry_research;
 #[cfg(feature = "magic")]
@@ -106,9 +110,13 @@ pub use compute::compute_page;
 #[cfg(feature = "plant")]
 pub use contract::{contract_page, contract_site_page, with_ride};
 #[cfg(feature = "plant")]
+pub use control_room::{control_room_page, ControlLoop};
+#[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
 pub use endgame::{dense_works_page, endgame_page, hot_line_page, quantum_page};
+#[cfg(feature = "plant")]
+pub use haul::haul_page;
 #[cfg(feature = "plant")]
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]

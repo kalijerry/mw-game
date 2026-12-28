@@ -26,7 +26,7 @@ impl CreatePage {
                 self.focus = Some(self.focus.map_or(create_idx, |i| (i + 1) % count));
             }
             UiEvent::Key(Key::Enter) => match self.focus {
-                Some(0) => self.click_edition_index(usize::from(!self.light)),
+                Some(0) => self.click_edition_index((self.edition as usize + 1) % 3),
                 Some(1) => {
                     self.creative = !self.creative;
                     self.sounds.push(UiSound::Tab);
@@ -73,7 +73,7 @@ impl CreatePage {
                 if self.body_rect().contains(x, y) {
                     let edition = self.edition_segmented();
                     if edition.contains(x, y) {
-                        let rects = segment_rects(edition, 2);
+                        let rects = segment_rects(edition, 3);
                         let idx = rects
                             .iter()
                             .position(|r| x >= r.x && x < r.right())

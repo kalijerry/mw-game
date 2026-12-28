@@ -2,6 +2,7 @@
 burn_in_oven_t5 | hull control flame amber
 chip_sorter_t5 | hull control chip glow
 mask_cleaner_t5 | hull control drop slate
+layer_etcher_t5 | hull control flame copper
 wafer_gauge_t5 | hull control chip slate
 trim_etcher_t5 | hull control flame slate
 resist_stripper_t5 | hull control drop amber

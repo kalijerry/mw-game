@@ -192,6 +192,26 @@ pub fn parse_lane(item: &str) -> Option<u16> {
     item.strip_prefix(LANE_PREFIX)?.parse().ok()
 }
 
+/// 发运场的一项设置。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HaulSetting {
+    /// `hjob:<号>`：发哪一种大件。
+    Job(u8),
+    /// `hparts:<段数>`：拆成几段运。
+    Parts(u8),
+}
+
+/// 发运场设置文本的读法。
+pub fn parse_haul(item: &str) -> Option<HaulSetting> {
+    let (head, value) = item.split_once(':')?;
+    let n: u8 = value.parse().ok()?;
+    match head {
+        "hjob" => Some(HaulSetting::Job(n)),
+        "hparts" => Some(HaulSetting::Parts(n)),
+        _ => None,
+    }
+}
+
 /// 货运车站的一项设置。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RailSetting {
@@ -203,6 +223,10 @@ pub enum RailSetting {
     WaitFull(bool),
     /// `rpri:<0|1>`：优先线路。
     Priority(bool),
+    /// `rtake:<0..5>`：收哪种车的货，0 全收。
+    Takes(u16),
+    /// `rneed:<件>`：出货一侧少于这么多才往这里送，0 是有货就送。
+    Need(u16),
 }
 
 /// 车站设置文本的读法。
@@ -215,6 +239,8 @@ pub fn parse_rail(item: &str) -> Option<RailSetting> {
         "rslot" => Some(RailSetting::Slot(n)),
         "rwait" => flag.map(RailSetting::WaitFull),
         "rpri" => flag.map(RailSetting::Priority),
+        "rtake" => Some(RailSetting::Takes(n)),
+        "rneed" => Some(RailSetting::Need(n)),
         _ => None,
     }
 }

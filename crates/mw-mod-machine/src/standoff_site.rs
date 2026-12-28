@@ -4,7 +4,10 @@
 //!
 //! 只在相关区域有方块变化或区块载入时重查，结果只由方块摆法决定。标记随机器存档；
 //! 要读的格子还没载入时沿用上次的结果。
+//!
+//! 看冷热的机器（[`mw_machine::Machine::has_climate`]）由 [`crate::climate_site`] 一并处理。
 
+use crate::climate_site::ClimateSite;
 use mw_machine::Factory;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::BTreeSet;
@@ -21,16 +24,17 @@ const BANKS: [&str; 2] = ["base:dirt", "base:grass"];
 pub struct StandoffSite {
     banks: Vec<BlockId>,
     hazards: BTreeSet<BlockPos>,
+    climate: ClimateSite,
 }
 
 /// 从原点到 `(dx, dz)` 这条水平线经过的中间格（不含两端）。
-fn between(dx: i64, dz: i64) -> impl Iterator<Item = (i64, i64)> {
+pub(crate) fn between(dx: i64, dz: i64) -> impl Iterator<Item = (i64, i64)> {
     let steps = dx.abs().max(dz.abs());
     let at = move |d: i64, i: i64| (2 * d * i + steps).div_euclid(2 * steps);
     (1..steps).map(move |i| (at(dx, i), at(dz, i)))
 }
 
-fn shifted(p: BlockPos, dx: i64, dy: i64, dz: i64) -> BlockPos {
+pub(crate) fn shifted(p: BlockPos, dx: i64, dy: i64, dz: i64) -> BlockPos {
     BlockPos::new(p.x + dx, p.y + dy, p.z + dz)
 }
 
@@ -46,11 +50,13 @@ impl StandoffSite {
         Self {
             banks: BANKS.iter().filter_map(|n| blocks.lookup(n)).collect(),
             hazards: BTreeSet::new(),
+            climate: ClimateSite::new(blocks),
         }
     }
 
     /// 处理世界变化；要在工厂的机器表处理完同一批事件之后调用。
     pub fn apply(&mut self, factory: &mut Factory, world: &World, events: &[WorldEvent]) {
+        self.climate.apply(factory, world, events);
         let mut stale = BTreeSet::new();
         for event in events {
             match *event {

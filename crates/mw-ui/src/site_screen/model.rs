@@ -20,6 +20,8 @@ pub enum SiteLayout {
     EssenceResearch,
     /// 村民交易双栏界面。
     Trade,
+    /// 状态、多选一、量条与装取格的控制台。
+    Console,
     /// 升级版结构化通用站点卡片基座（解谜盘面、港口、立库、灶台、发射场等）。
     #[default]
     General,
@@ -33,6 +35,7 @@ pub enum SiteView {
     Bio(BioView),
     Essence(EssenceView),
     Trade(TradeView),
+    Console(super::console_model::ConsoleView),
     General(GeneralView),
 }
 
@@ -51,6 +54,7 @@ impl SiteView {
             Self::Bio(_) => SiteLayout::BioFarm,
             Self::Essence(_) => SiteLayout::EssenceResearch,
             Self::Trade(_) => SiteLayout::Trade,
+            Self::Console(_) => SiteLayout::Console,
             Self::General(_) => SiteLayout::General,
         }
     }

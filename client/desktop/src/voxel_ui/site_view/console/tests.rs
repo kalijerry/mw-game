@@ -1,0 +1,97 @@
+use super::*;
+use mw_play::default_items;
+
+fn act(key: &str) -> SiteAction {
+    SiteAction {
+        key: key.to_owned().into(),
+        target: "".into(),
+        op: "".into(),
+        args: "".into(),
+    }
+}
+
+/// 装取按钮归成格子，当前项高亮，没归类的按钮和行都不丢。
+#[test]
+fn transfers_become_cells_and_nothing_is_dropped() {
+    let (items, _) = default_items().unwrap();
+    let key = |k: &str| SiteValue::Key(k.to_owned().into());
+    let words = |v: &str| SiteValue::Text(v.into());
+    let page = SitePage {
+        kind: "quantum_cabinet".into(),
+        rows: vec![
+            ("endgame_state".into(), key("running")),
+            ("q_next".into(), key("q_ratio")),
+            ("q_heat".into(), words("500 / 400")),
+            ("q_demand".into(), words("1800")),
+        ],
+        actions: Vec::new(),
+    };
+    let rows: Vec<String> = [
+        "状态：运行",
+        "下一道：材料配比",
+        "热：500 / 400",
+        "耗电：1800",
+    ]
+    .map(str::to_owned)
+    .into();
+    let actions = [
+        act("quantum_task:1"),
+        act("put:problem_tape:1"),
+        act("draw:problem_tape:3"),
+        act("something_else"),
+    ];
+    let actions: Vec<_> = actions.into_iter().collect();
+    let v = build(&page, &rows, &[], &actions, &items, &|_| 2);
+    assert_eq!(v.cells.len(), 1);
+    assert_eq!((v.cells[0].count, v.cells[0].have), (3, 2));
+    assert_eq!((v.cells[0].put, v.cells[0].take), (Some(1), Some(2)));
+    let task = &v.choices[0].options;
+    assert!(task[0].selected && task[1].action == Some(0) && task[2].action.is_none());
+    assert_eq!(v.meters[0].tone, Tone::Blocked);
+    assert_eq!(v.readouts, [("耗电".to_owned(), "1800".to_owned())]);
+    assert_eq!(v.extras, [3]);
+}
+
+/// 没有状态行的页面：件数从页面行进格子，两种存入件数都在，缝制按钮按衣物分行。
+#[test]
+fn sewing_shows_stored_counts_and_one_row_per_garment() {
+    let (items, _) = default_items().unwrap();
+    let words = |v: &str| SiteValue::Text(v.into());
+    let page = SitePage {
+        kind: "sewing".into(),
+        rows: vec![("cloth".into(), words("6"))],
+        actions: Vec::new(),
+    };
+    let actions = [act("put:cloth:4"), act("put:cloth:8"), act("sew_hood_t2")];
+    let rows = ["布：6".to_owned()];
+    let v = build(&page, &rows, &[], &actions, &items, &|_| 9);
+    assert_eq!(v.status, (String::new(), String::new()));
+    assert_eq!((v.cells.len(), v.cells[0].count), (1, 6));
+    assert_eq!((v.cells[0].put, v.cells[0].take), (Some(0), Some(1)));
+    assert_eq!(v.choices.len(), 3);
+    assert_eq!(v.choices[1].options[1].action, Some(2));
+    assert!(v.readouts.is_empty() && v.extras.is_empty());
+}
+
+#[test]
+fn control_room_loops_become_on_off_rows_and_overflow_goes_to_readouts() {
+    let rows: Vec<_> = (0..8)
+        .map(|i| {
+            let value = format!("kiln.steady.{}", u8::from(i != 1));
+            ("cr_loop".into(), SiteValue::Text(value))
+        })
+        .collect();
+    let page = SitePage {
+        kind: "control_room".into(),
+        rows,
+        actions: vec![act("control_room_stop")],
+    };
+    let text: Vec<String> = page.rows.iter().map(|r| r.0.to_string()).collect();
+    let (items, _) = default_items().unwrap();
+    let view = build(&page, &text, &[], &page.actions, &items, &|_| 0);
+    assert_eq!(view.choices.len(), 6);
+    assert!(view.choices[0].options[0].selected);
+    assert!(view.choices[1].options[1].selected);
+    assert_eq!(view.readouts.len(), 2);
+    assert_eq!(view.extras, [0], "开停车按钮留在主页");
+}

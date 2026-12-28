@@ -10,8 +10,33 @@ stellar_ring_cryo | lump glass
 stellar_bearing | gear gold
 stellar_ribbon | rod amber
 stellar_core | coil amber
-warp_seg_structure_light | plaque pearl grid
-warp_seg_structure_rework | plaque slate
-warp_seg_power_rework | coil slate
-warp_seg_control_rework | card slate
-warp_seg_assembly_rework | plaque slate gear
+warp_sector_bearing_a | plaque pearl grid
+warp_sector_bearing_m | plaque slate
+warp_sector_bearing_b | plaque slate
+warp_sector_bearing_pre | plaque pearl
+warp_sector_bearing_rework | plaque violet
+warp_sector_power_a | coil amber grid
+warp_sector_power_m | coil amber
+warp_sector_power_b | coil slate
+warp_sector_power_pre | coil pearl
+warp_sector_power_rework | coil violet
+warp_sector_control_a | card teal grid
+warp_sector_control_m | card teal
+warp_sector_control_b | card slate
+warp_sector_control_pre | card pearl
+warp_sector_control_rework | card violet
+warp_truss_b | plaque slate gear
+warp_footing_b | lump slate
+warp_ring_rail_b | gear slate
+warp_window_b | plate slate
+warp_hull_b | plaque slate grid
+warp_bus_b | plaque slate
+warp_reserve_b | device slate
+warp_trickle_b | plate slate
+warp_fuel_gland_b | device slate
+warp_cold_b | card slate chip
+warp_logic_b | card slate chip
+warp_field_board_b | card slate chip
+warp_console_b | device slate
+warp_solver_b | device slate
+warp_grating_b | plate slate grid

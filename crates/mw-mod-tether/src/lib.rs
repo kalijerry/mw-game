@@ -8,6 +8,7 @@
 //!   上行耗电，到顶经 [`AnchorIo::deliver`] 交给轨道站，再空车下来。轨道站归宿主；
 //! - 装一座会车站（[`AnchorIo::take_station`]）多跑一台爬升器，最多 [`MAX_CLIMBERS`] 台，
 //!   按固定班表发车，只在会车站交错；
+//! - 加工舱到站做一批微重力加工，下行车把成品带回锚点出货格（[`AnchorIo::unload`]）；
 //! - 穿上导电芯（[`AnchorIo::take_core`]）后爬升比激光照射省电，下行车制动的电抵掉上行车的一部分。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
@@ -18,7 +19,7 @@ mod save;
 mod site;
 mod view;
 
-pub use climb::{Pod, MAX_CLIMBERS, MAX_STATIONS, POD_KG};
+pub use climb::{Down, Pod, MAX_CLIMBERS, MAX_STATIONS, POD_KG};
 pub use mw_tether::Anchor;
 pub use site::{
     AnchorIo, AnchorView, Ride, Scrapped, Stall, TetherSite, ANCHOR_POWER, DESIGN_KG, LOWER_MS,

@@ -1,0 +1,2 @@
+ui.title.edition_sky = Sky island
+item.cobble_maker = Cobble maker

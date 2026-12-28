@@ -37,6 +37,7 @@ mw-mod-launch = { path = "../mw-mod-launch" }
 mw-mod-seaport = { path = "../mw-mod-seaport" }
 mw-mod-cold = { path = "../mw-mod-cold" }
 mw-mod-rail = { path = "../mw-mod-rail" }
+mw-mod-haul = { path = "../mw-mod-haul" }
 mw-mod-datacenter = { path = "../mw-mod-datacenter" }
 mw-beam = { path = "../mw-beam" }
 mw-antimatter.workspace = true
@@ -50,6 +51,7 @@ mw-mod-bioprocess = { path = "../mw-mod-bioprocess" }
 mw-mod-contract = { path = "../mw-mod-contract" }
 mw-mod-utility = { path = "../mw-mod-utility" }
 mw-mod-highbay = { path = "../mw-mod-highbay" }
+mw-mod-gridline = { path = "../mw-mod-gridline" }
 mw-mod-tether = { path = "../mw-mod-tether" }
 mw-plant-hall = { path = "../mw-plant-hall" }
 mw-plant-line = { path = "../mw-plant-line" }

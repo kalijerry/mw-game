@@ -11535,6 +11535,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:tether_pod_alloy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:tether_pod_crystal",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:tether_pod_fiber",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:tether_pod_power",
       "texture": "item/parcel"
     },
@@ -13107,7 +13119,15 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_bus_b",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:warp_cold",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_cold_b",
       "texture": "item/circuit"
     },
     {
@@ -13115,7 +13135,15 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_console_b",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:warp_field_board",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_field_board_b",
       "texture": "item/circuit"
     },
     {
@@ -13123,11 +13151,23 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:warp_footing_b",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:warp_fuel_gland",
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_fuel_gland_b",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:warp_grating",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:warp_grating_b",
       "texture": "item/plate"
     },
     {
@@ -13139,11 +13179,19 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_hull_b",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:warp_lifter",
       "texture": "item/gear"
     },
     {
       "key": "base:warp_logic",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_logic_b",
       "texture": "item/circuit"
     },
     {
@@ -13155,6 +13203,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_reserve_b",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:warp_rigger",
       "texture": "item/parcel"
     },
@@ -13163,40 +13215,56 @@
       "texture": "item/gear"
     },
     {
-      "key": "base:warp_seg_assembly",
+      "key": "base:warp_ring_rail_b",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:warp_sector_bearing_a",
       "texture": "item/parcel"
     },
     {
-      "key": "base:warp_seg_assembly_rework",
+      "key": "base:warp_sector_bearing_b",
       "texture": "item/parcel"
     },
     {
-      "key": "base:warp_seg_control",
+      "key": "base:warp_sector_bearing_m",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_sector_bearing_rework",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_sector_control_a",
       "texture": "item/circuit"
     },
     {
-      "key": "base:warp_seg_control_rework",
+      "key": "base:warp_sector_control_b",
       "texture": "item/circuit"
     },
     {
-      "key": "base:warp_seg_power",
+      "key": "base:warp_sector_control_m",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_sector_control_rework",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_sector_power_a",
       "texture": "item/wire"
     },
     {
-      "key": "base:warp_seg_power_rework",
+      "key": "base:warp_sector_power_b",
       "texture": "item/wire"
     },
     {
-      "key": "base:warp_seg_structure",
-      "texture": "item/parcel"
+      "key": "base:warp_sector_power_m",
+      "texture": "item/wire"
     },
     {
-      "key": "base:warp_seg_structure_light",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:warp_seg_structure_rework",
-      "texture": "item/parcel"
+      "key": "base:warp_sector_power_rework",
+      "texture": "item/wire"
     },
     {
       "key": "base:warp_shard",
@@ -13207,7 +13275,15 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_solver_b",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:warp_trickle",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:warp_trickle_b",
       "texture": "item/plate"
     },
     {
@@ -13215,7 +13291,15 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_truss_b",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:warp_window",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:warp_window_b",
       "texture": "item/plate"
     },
     {

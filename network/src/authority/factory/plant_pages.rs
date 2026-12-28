@@ -17,9 +17,14 @@ impl FactoryHost {
     /// `at` 处厂房终端、厂内设备或港口调度台的页面，单独放着的设备说该放到哪；都不是为 `None`。
     pub(super) fn plant_page(&self, at: BlockPos) -> Option<SitePage> {
         let state = &self.state;
+        if let Some(view) = state.industry.control_room_view(at) {
+            let loops: Vec<_> = view.loops.iter().map(control_loop).collect();
+            return Some(mw_packs::control_room_page(view.stopped, &loops));
+        }
         if let Some(view) = state.plant_view(at) {
             let short = state.plant_short(&view);
-            let mut page = mw_packs::plant_page(&view, short, &state.plant_prints(at));
+            let neck = state.plant_neck_res(&view);
+            let mut page = mw_packs::plant_page(&view, short, neck, &state.plant_prints(at));
             if let Some(bench) = state.process_bench(at) {
                 mw_packs::add_bench(&mut page, &bench);
             }
@@ -60,6 +65,9 @@ impl FactoryHost {
         }
         if let Some(view) = state.rail_view(at) {
             return Some(mw_packs::rail_page(&view));
+        }
+        if let Some(view) = state.haul_view(at) {
+            return Some(mw_packs::haul_page(&view));
         }
         if state.is_launch_part(at) {
             let rocket = |kind| FactoryState::rocket_key(kind).map(str::to_owned);
@@ -123,6 +131,9 @@ impl FactoryHost {
         if let Some(view) = self.state.rail_view(at) {
             window.page = mw_packs::rail_page(&view).encode();
         }
+        if let Some(view) = self.state.haul_view(at) {
+            window.page = mw_packs::haul_page(&view).encode();
+        }
         Some(window)
     }
 
@@ -155,7 +166,9 @@ impl FactoryHost {
 
     /// 铁路上次以来交货换成的任务计数。
     pub(in crate::authority) fn take_rail_signals(&mut self) -> Vec<(String, u32)> {
-        self.state.take_rail_signals()
+        let mut out = self.state.take_rail_signals();
+        out.extend(self.state.take_haul_signals());
+        out
     }
 
     /// `center` 水平 `radius` 格以内的列车。
@@ -183,5 +196,26 @@ impl FactoryHost {
         radius: i32,
     ) -> Vec<TetherMark> {
         self.state.tether_marks(center, radius)
+    }
+}
+
+/// 回路读数换成页面用的语言条目后缀。
+fn control_loop(l: &mw_factory_host::LoopReading) -> mw_packs::ControlLoop {
+    use mw_factory_host::{Effect, Process};
+    mw_packs::ControlLoop {
+        process: match l.process {
+            Process::Cooling => "cooling",
+            Process::Distilling => "distilling",
+            Process::Electrolysis => "electrolysis",
+            Process::Kiln => "kiln",
+        },
+        effect: match l.effect {
+            None => "untuned",
+            Some(Effect::Steady) => "steady",
+            Some(Effect::Plain) => "plain",
+            Some(Effect::Degraded) => "degraded",
+            Some(Effect::Tripped) => "tripped",
+        },
+        running: l.running,
     }
 }

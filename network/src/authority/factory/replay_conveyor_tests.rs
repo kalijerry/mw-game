@@ -118,3 +118,36 @@ fn a_server_line_delivers_and_replays_to_the_same_ledger() {
         assert_eq!(totals(host, &st.dim.chests.containers), want, "{when} 毫秒");
     }
 }
+
+#[test]
+fn a_cobble_maker_fills_a_chest_without_any_drive() {
+    let dest = arr(DEST);
+    let terrain = {
+        let reg = registry();
+        let mut chunk = Chunk::filled(AIR);
+        for (name, pos) in [
+            ("base:cobble_maker:west", at(14, 1, 1)),
+            ("base:chest", DEST),
+        ] {
+            let block = reg.lookup(name).unwrap_or_else(|| panic!("缺少 {name}"));
+            chunk.set(pos.local(), block);
+        }
+        TerrainSnapshot {
+            log: Default::default(),
+            placements: 0,
+            chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+        }
+    };
+    let revs = BTreeMap::from([([0, 0, 0], 1)]);
+    let mut chests = server_chests();
+    let mut live = line_host();
+    let cobble = live.state_mut().industry.items().id("cobble").unwrap().0;
+    for now in (0..=20_000).step_by(100) {
+        live.step_chests(&terrain, &revs, now, &mut chests).unwrap();
+        // 刷石机不改地形。
+        assert!(live.take_looks().is_empty());
+    }
+    // 每两秒一块，头一个间隔和最后在手里的那块不算整数，只核对大致产量。
+    let got = chests.get(dest).unwrap().count_of(cobble);
+    assert!((8..=10).contains(&got), "20 秒进箱 {got} 块");
+}

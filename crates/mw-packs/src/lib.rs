@@ -197,6 +197,7 @@ pub use site_page::add_machine_rows;
 #[cfg(feature = "plant")]
 #[rustfmt::skip] // 一行一个、按名排序：几条线同时加页面才不会撞在同一行。
 pub use site_page::{
+    ControlLoop,
     SWITCH_OFF,
     SWITCH_ON,
     add_bench,
@@ -207,8 +208,10 @@ pub use site_page::{
     compute_page,
     contract_page,
     contract_site_page,
+    control_room_page,
     dock_page,
     gap_cell,
+    haul_page,
     launch_page,
     lone_page,
     park_page,

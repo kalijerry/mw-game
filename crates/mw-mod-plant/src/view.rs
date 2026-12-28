@@ -90,6 +90,8 @@ pub struct HallView {
     pub required: u8,
     /// 嵌套层数。
     pub depth: usize,
+    /// 最近一分钟记录里的瓶颈工位；还没记满或看不出时为 `None`。
+    pub bottleneck: Option<crate::Bottleneck>,
     /// 台数。
     pub devices: u64,
     /// 在制批数。

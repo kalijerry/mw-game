@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mw_world::{BlockId, BlockPos, BlockRegistry, WorldEvent};
 
+use crate::Model;
+
 /// 一个在跑的机柜给多少算力（暂定）。
 pub const UNITS_PER_RACK: u32 = 2;
 /// 几个在跑的机柜多给一路订单调度（暂定）。
@@ -46,6 +48,10 @@ pub struct Tally {
     pub optical: u32,
     /// 调度机柜总数。
     pub sched: u32,
+    /// 加速型机柜总数。
+    pub accel: u32,
+    /// 风冷机柜总数。
+    pub air: u32,
     /// 接上了光纤的光互连机柜数。
     pub linked: u32,
     /// 在跑但摆得不好（挤在一起或网线太长）而只给一半算力的机柜数。
@@ -72,13 +78,13 @@ pub struct Source {
 pub struct DataSite {
     switch_ids: BTreeSet<BlockId>,
     rack_ids: BTreeSet<BlockId>,
-    sched_ids: BTreeSet<BlockId>,
+    model_ids: BTreeMap<BlockId, Model>,
     optical_ids: BTreeSet<BlockId>,
     pub(crate) optical: BTreeSet<BlockPos>,
     pub(crate) switches: BTreeSet<BlockPos>,
     pub(crate) racks: BTreeSet<BlockPos>,
-    /// 调度机柜：同时记在 `racks` 里，这里只区分分型。由方块事件和存档认出。
-    pub(crate) sched: BTreeSet<BlockPos>,
+    /// 分型机柜：同时记在 `racks` 里，这里只记型号。由方块事件和存档认出。
+    pub(crate) models: BTreeMap<BlockPos, Model>,
 }
 
 impl DataSite {
@@ -109,13 +115,15 @@ impl DataSite {
         self
     }
 
-    /// 认一种调度机柜：算力少、订单调度路数多。
-    pub fn also_sched(mut self, blocks: &dyn BlockRegistry, rack: &str) -> Self {
+    /// 认一种分型机柜。
+    pub fn also_model(mut self, blocks: &dyn BlockRegistry, rack: &str, model: Model) -> Self {
         if let Some(first) = blocks.lookup(&format!("base:{rack}")) {
             let n = blocks.state(first).map_or(1, |s| s.kind.variants());
-            let ids: Vec<_> = (0..n).map(|i| BlockId(first.0 + u32::from(i))).collect();
-            self.sched_ids.extend(ids.iter().copied());
-            self.rack_ids.extend(ids);
+            for i in 0..n {
+                let id = BlockId(first.0 + u32::from(i));
+                self.rack_ids.insert(id);
+                self.model_ids.insert(id, model);
+            }
         }
         self
     }
@@ -130,8 +138,11 @@ impl DataSite {
                 (&self.switch_ids, &mut self.switches),
                 (&self.rack_ids, &mut self.racks),
                 (&self.optical_ids, &mut self.optical),
-                (&self.sched_ids, &mut self.sched),
             ];
+            match self.model_ids.get(&new) {
+                Some(&model) => self.models.insert(pos, model),
+                None => self.models.remove(&pos),
+            };
             for (ids, placed) in known {
                 if ids.contains(&new) {
                     placed.insert(pos);
@@ -153,21 +164,23 @@ impl DataSite {
             let tally = out.entry(hall).or_default();
             let running = u32::from(halls.running(rack));
             let fast = u32::from(linked.contains(&rack));
+            let model = self.models.get(&rack).copied();
             tally.racks += 1;
             tally.optical += u32::from(self.optical.contains(&rack));
             tally.linked += fast;
+            tally.sched += u32::from(model == Some(Model::Sched));
+            tally.accel += u32::from(model == Some(Model::Accel));
+            tally.air += u32::from(model == Some(Model::Air));
             tally.running += running;
-            let slow = u32::from(running == 1 && self.badly_placed(rack, hall, halls));
-            let sched = self.sched.contains(&rack);
-            let full = match sched {
-                true => UNITS_PER_SCHED,
-                false => UNITS_PER_RACK + fast * (UNITS_PER_LINKED - UNITS_PER_RACK),
-            };
-            tally.sched += u32::from(sched);
+            let crowd = Model::crowded(model);
+            let slow = u32::from(running == 1 && self.badly_placed(rack, hall, halls, crowd));
             tally.throttled += slow;
+            let (mut full, mut lanes) = Model::supply(model);
+            // 接上光纤的一台算力是三倍，订单调度上顶两台。
+            if fast == 1 {
+                (full, lanes) = (UNITS_PER_LINKED, 2);
+            }
             tally.units += running * (full >> slow);
-            // 接上光纤的一台在订单调度上顶两台，调度机柜顶四台。
-            let lanes = if sched { SCHED_WEIGHT } else { 1 + fast };
             tally.slots += running * lanes;
         }
         for (&hall, t) in &mut out {
@@ -179,15 +192,21 @@ impl DataSite {
         out
     }
 
-    /// 机柜摆得好不好：四面里挤了 [`CROWDED_SIDES`] 台以上，或本间有交换机柜但最近的一台
+    /// 机柜摆得好不好：四面里挤了 `crowd` 台以上（见 [`crate::Model`]），或本间有交换机柜但最近的一台
     /// 超出 [`CABLE_REACH`]。只看位置，换掉一台只影响它和它的邻居。
-    fn badly_placed(&self, rack: BlockPos, hall: BlockPos, halls: &dyn Halls) -> bool {
+    fn badly_placed(
+        &self,
+        rack: BlockPos,
+        hall: BlockPos,
+        halls: &dyn Halls,
+        crowd: usize,
+    ) -> bool {
         let sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
         let taken = sides.iter().filter(|&&(x, z)| {
             let next = rack.offset([x, 0, z]);
             self.racks.contains(&next) || self.optical.contains(&next)
         });
-        if taken.count() >= CROWDED_SIDES {
+        if taken.count() >= crowd {
             return true;
         }
         let mut reach = self

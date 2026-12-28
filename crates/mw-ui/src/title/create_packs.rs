@@ -7,7 +7,7 @@ use crate::tokens::{Radius, FONT_BODY, FONT_CAPTION};
 use crate::widgets::{draw_focus_ring, draw_segmented, segment_rects, SegmentedState};
 
 impl CreatePage {
-    /// 版本二选一，排在最上面：建好后不能改。
+    /// 版本三选一，排在最上面：建好后不能改。
     pub(super) fn draw_edition(
         &self,
         out: &mut DrawList,
@@ -28,12 +28,13 @@ impl CreatePage {
         let labels = [
             crate::i18n::tr("ui.title.edition_full"),
             crate::i18n::tr("ui.title.edition_light"),
+            crate::i18n::tr("ui.title.edition_sky"),
         ];
         let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
-        let mut state = SegmentedState::new(usize::from(self.light));
+        let mut state = SegmentedState::new(self.edition as usize);
         state.focused = self.focus == Some(0);
         if hover(seg) {
-            state.hover = segment_rects(seg, 2)
+            state.hover = segment_rects(seg, 3)
                 .iter()
                 .position(|r| self.pointer.0 >= r.x && self.pointer.0 < r.right());
         }

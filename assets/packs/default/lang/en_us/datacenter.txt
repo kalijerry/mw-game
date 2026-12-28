@@ -1,2 +1,4 @@
 ui.site.row.compute_sched = Scheduling racks: {v}
 ui.site.row.compute_throttled = Racks at half for bad placement: {v}
+ui.site.row.compute_accel = Accelerator racks: {v}
+ui.site.row.compute_air = Air-cooled racks: {v}

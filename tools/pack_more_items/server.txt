@@ -7,3 +7,8 @@ server_mainboard
 server_bare
 server_reject
 server_node_sched
+mlb_12
+accel_mainboard
+heatsink_fin
+server_node_accel
+server_node_air

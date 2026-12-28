@@ -163,6 +163,23 @@ impl ConnectMode {
     }
 }
 
+/// 新建世界页的版本选项，顺序即界面顺序。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum EditionChoice {
+    /// 完整版。
+    #[default]
+    Full,
+    /// 轻量版。
+    Light,
+    /// 空岛版。
+    Sky,
+}
+
+impl EditionChoice {
+    /// 全部选项。
+    pub const ALL: [Self; 3] = [Self::Full, Self::Light, Self::Sky];
+}
+
 /// 标题菜单交给游戏处理的结果。
 #[derive(Clone, Debug, PartialEq)]
 pub enum TitleAction {
@@ -179,8 +196,8 @@ pub enum TitleAction {
         flat: bool,
         /// 新建世界选定的可选玩法包开关。
         packs: PackSelection,
-        /// 版本是否选了轻量版；`false` 是完整版。轻量版一定启用工厂。
-        light: bool,
+        /// 新建世界选定的版本。轻量版和空岛版一定启用工厂。
+        edition: EditionChoice,
     },
     /// 载入最近一次游玩的世界。
     Continue,

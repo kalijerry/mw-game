@@ -8,6 +8,7 @@ import math
 
 from PIL import Image
 
+import pack_ore_clumps
 from pack_palette import RAMPS, TILE, blend, centered, even_wood, h, leaning, pick
 from pack_terrain import BARK_RIBS, ORES, PEBBLE
 
@@ -276,16 +277,9 @@ def set_nuggets(base, colors, spots):
     return img
 
 
-def ore(base, name, spec):
-    ramp_name, seed, density = spec
-    spots = [((cx + int(h(cx, cy, seed + 3) * 3) + 1), (cy + int(h(cx, cy, seed + 4) * 3) + 1), h(cx, cy, seed + 5))
-             for cy in range(2, TILE, 5) for cx in range(2, TILE, 5) if h(cx, cy, seed) < density + 0.2]
-    return set_nuggets(base, RAMPS[ramp_name], spots)
-
-
 def fine_tiles(size):
     rock = stone(size)
     return {"stone": rock, "dirt": dirt(size), "grass_top": grass_top(size), "grass_side_overlay": grass_side_overlay(size),
             "sand": sand(size), "gravel": gravel(size), "snow": snow(size), "log_side": bark(size, RAMPS["bark"], 51), "log_top": cut_end(size, RAMPS["bark"], RAMPS["wood"]),
             "planks": boards(size, RAMPS["wood"], 61), "leaves": leaf_tile(size, RAMPS["gray_tint"], 71),
-            **{"ore_" + name: ore(rock, name, spec) for name, spec in ORES.items()}}
+            **{"ore_" + name: pack_ore_clumps.ore(rock, name) for name in ORES}}

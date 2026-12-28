@@ -3,8 +3,9 @@
 //! 厂房状态不在站点模拟里，由工厂宿主查出 [`HallView`] 交进来；单机与服务端用同一份。
 
 use super::{SiteAction, SitePage, SiteValue};
-use mw_mod_plant::{Capability, HallView, Missing, Module, Stall};
+use mw_mod_plant::{Capability, Cause, HallView, Missing, Module, Stall};
 use mw_world::BlockPos;
+use std::borrow::Cow;
 
 /// 终端方块名的前缀，后接厂房类型。
 const TERMINAL: &str = "base:plant_terminal_";
@@ -67,9 +68,52 @@ fn stall(s: Option<Stall>) -> SiteValue {
     SiteValue::Key(key.into())
 }
 
-/// 厂房页面。`short` 是缺的或堵住的那种料的稳定键与是否流体。
+/// 物料行的值。
+fn good((key, fluid): (String, bool)) -> SiteValue {
+    match fluid {
+        true => SiteValue::Fluid(key),
+        false => SiteValue::Item(key),
+    }
+}
+
+/// 瓶颈那几行：哪道工序、为什么、几道在等它。`res` 是原因里那种料的稳定键与是否流体。
+fn neck(view: &HallView, res: Option<(String, bool)>) -> Vec<(Cow<'static, str>, SiteValue)> {
+    let Some(neck) = &view.bottleneck else {
+        return Vec::new();
+    };
+    let cause = match neck.cause {
+        Cause::Full => (
+            "plant_neck_full",
+            SiteValue::Text(format!("{}%", neck.load)),
+        ),
+        Cause::Input(_) => match res {
+            Some(res) => ("plant_neck_input", good(res)),
+            None => return Vec::new(),
+        },
+        Cause::Output(_) => match res {
+            Some(res) => ("plant_neck_output", good(res)),
+            None => return Vec::new(),
+        },
+    };
+    let mut rows = vec![
+        ("plant_neck".into(), SiteValue::Item(neck.model.clone())),
+        (cause.0.into(), cause.1),
+    ];
+    if neck.waiters > 0 {
+        let n = SiteValue::Text(neck.waiters.to_string());
+        rows.push(("plant_neck_waiters".into(), n));
+    }
+    rows
+}
+
+/// 厂房页面。`short` 是缺的或堵住的那种料的稳定键与是否流体，`neck_res` 是瓶颈原因里的那种料。
 /// `prints` 是这种终端能用的图纸，厂房还没成形或里面还没有设备时各给一个按钮。
-pub fn plant_page(view: &HallView, short: Vec<(String, bool)>, prints: &[&str]) -> SitePage {
+pub fn plant_page(
+    view: &HallView,
+    short: Vec<(String, bool)>,
+    neck_res: Option<(String, bool)>,
+    prints: &[&str],
+) -> SitePage {
     let mut rows = vec![("plant_state".into(), stall(view.stall))];
     let mut text = |key: &'static str, v: String| rows.push((key.into(), SiteValue::Text(v)));
     if !view.gaps.is_empty() {
@@ -109,14 +153,13 @@ pub fn plant_page(view: &HallView, short: Vec<(String, bool)>, prints: &[&str]) 
         Some(_) => None,
     };
     if let Some(label) = label {
-        let named = short.into_iter().take(SHORT_ROWS).map(|(key, fluid)| {
-            let value = match fluid {
-                true => SiteValue::Fluid(key),
-                false => SiteValue::Item(key),
-            };
-            (label.into(), value)
-        });
+        let named = short.into_iter().take(SHORT_ROWS);
+        let named = named.map(|res| (label.into(), good(res)));
         rows.splice(1..1, named);
+    }
+    // 整厂停着时看停工原因，旧记录不摆出来。
+    if view.stall.is_none() {
+        rows.extend(neck(view, neck_res));
     }
     SitePage {
         kind: "plant".into(),
@@ -161,6 +204,7 @@ mod tests {
             cleanliness: 97,
             required: 90,
             depth: 1,
+            bottleneck: None,
             devices: 4,
             busy: 3,
             demand: 12,
@@ -181,7 +225,7 @@ mod tests {
             gaps: gaps.clone(),
             ..view()
         };
-        let page = SitePage::decode(&plant_page(&view, Vec::new(), &[]).encode()).unwrap();
+        let page = SitePage::decode(&plant_page(&view, Vec::new(), None, &[]).encode()).unwrap();
         assert_eq!(row(&page, "plant_gaps"), Some(SiteValue::Text("20".into())));
         let cells: Vec<_> = page
             .rows
@@ -198,7 +242,7 @@ mod tests {
             stall: Some(Stall::Input(mw_mod_plant::Res::Item(3))),
             ..view()
         };
-        let page = plant_page(&view, vec![("rod_silicon".into(), false)], &[]);
+        let page = plant_page(&view, vec![("rod_silicon".into(), false)], None, &[]);
         assert_eq!(page.rows[0].1, SiteValue::Key("plant_input".into()));
         assert_eq!(page.rows[1].1, SiteValue::Item("rod_silicon".into()));
         assert_eq!(
@@ -210,11 +254,11 @@ mod tests {
     /// 别的工位还在做，整厂算在生产，但缺的那样照样写出来。
     #[test]
     fn a_running_hall_still_says_what_some_stations_wait_for() {
-        let page = plant_page(&view(), vec![("paint_white".into(), false)], &[]);
+        let page = plant_page(&view(), vec![("paint_white".into(), false)], None, &[]);
         assert_eq!(page.rows[1].0, "plant_waiting");
         assert_eq!(page.rows[1].1, SiteValue::Item("paint_white".into()));
         assert_eq!(
-            row(&plant_page(&view(), Vec::new(), &[]), "plant_waiting"),
+            row(&plant_page(&view(), Vec::new(), None, &[]), "plant_waiting"),
             None
         );
     }
@@ -225,7 +269,7 @@ mod tests {
             stall: Some(Stall::Output(mw_mod_plant::Res::Fluid(3))),
             ..view()
         };
-        let page = plant_page(&view, vec![("light_gas".into(), true)], &[]);
+        let page = plant_page(&view, vec![("light_gas".into(), true)], None, &[]);
         assert_eq!(page.rows[0].1, SiteValue::Key("plant_output".into()));
         assert_eq!(page.rows[1].0, "plant_blocked");
         assert_eq!(page.rows[1].1, SiteValue::Fluid("light_gas".into()));

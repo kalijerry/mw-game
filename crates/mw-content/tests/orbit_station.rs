@@ -42,7 +42,7 @@ fn station_outputs_are_exclusive_and_the_gate_uses_a_reference() {
         ],
     );
     check(
-        "warp_seg_control",
+        "warp_sector_control_a",
         &[("orb_reference", 1), ("control_board_t7", 2)],
     );
 }

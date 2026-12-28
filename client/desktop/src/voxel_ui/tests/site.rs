@@ -70,11 +70,12 @@ fn site_kinds_route_to_their_specialized_layouts() {
         "launch",
         "kitchen",
         "exp_depot",
-        "sewing",
-        // 单台小型发生器不是整厂电力，用普通状态行。
-        "generator",
     ] {
         assert_eq!(classify(k), SiteLayout::General, "{k}");
+    }
+    // 单台小型发生器不是整厂电力，走控制台版面。
+    for k in ["generator", "sewing", "enrich"] {
+        assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
 }
 
@@ -103,7 +104,7 @@ fn station_and_research_pages_translate_to_rich_views() {
         "涡轮 2 台：缺汽".into(),
     ];
     let tones = vec![Tone::Quiet, Tone::Running, Tone::Waiting];
-    let view = build_view(&station, &rows, &tones, &station.actions, &items);
+    let view = build_view(&station, &rows, &tones, &station.actions, &items, &|_| 0);
     let SiteView::Power(pv) = view else {
         panic!("expected power view")
     };
@@ -136,7 +137,14 @@ fn station_and_research_pages_translate_to_rich_views() {
         "c".into(),
     ];
     let r_tones = vec![Tone::Quiet; 4];
-    let rv = build_view(&research, &r_rows, &r_tones, &research.actions, &items);
+    let rv = build_view(
+        &research,
+        &r_rows,
+        &r_tones,
+        &research.actions,
+        &items,
+        &|_| 0,
+    );
     let SiteView::Essence(ev) = rv else {
         panic!("expected essence view")
     };
@@ -155,6 +163,7 @@ fn station_and_research_pages_translate_to_rich_views() {
         &[Tone::Quiet],
         &idle.actions,
         &items,
+        &|_| 0,
     );
     let SiteView::Power(ipv) = iv else {
         panic!("expected power view")

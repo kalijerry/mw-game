@@ -1,0 +1,286 @@
+{
+  "quests": [
+    {
+      "id": "endgame:sector_bearing",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "承力扇区",
+        "en": "Bearing sector"
+      },
+      "desc": {
+        "zh": "门架、门座、环轨、观察窗、舱段加七档机壳和星熔轴承，预拼成一件。环上要四件。",
+        "en": "Truss, footing, rail, window and hull with tier 7 casings and stellar bearings. The ring needs four."
+      },
+      "pos": [
+        12,
+        2
+      ],
+      "requires": [
+        "endgame:warp_truss",
+        "endgame:warp_footing",
+        "endgame:warp_ring_rail",
+        "endgame:warp_window",
+        "endgame:warp_hull",
+        "endgame:casing_t7",
+        "endgame:bearing"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_sector_bearing_a",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:sector_power",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "供能扇区",
+        "en": "Power sector"
+      },
+      "desc": {
+        "zh": "母排、电池柜、光伏翼、燃料舱和冷源橇，由七档驱动件带动。环上要四件。",
+        "en": "Busbar, batteries, solar wing, fuel bay and cold skid on tier 7 drives. The ring needs four."
+      },
+      "pos": [
+        12,
+        4
+      ],
+      "requires": [
+        "endgame:warp_bus",
+        "endgame:warp_reserve",
+        "endgame:warp_trickle",
+        "endgame:warp_fuel_gland",
+        "endgame:warp_cold",
+        "endgame:drive_t7",
+        "endgame:magnet"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_sector_power_a",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:sector_control",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "控制扇区",
+        "en": "Control sector"
+      },
+      "desc": {
+        "zh": "电子链最深的一种，还要一颗基准球。环上要四件。",
+        "en": "The deepest electronics chain, plus a reference orb. The ring needs four."
+      },
+      "pos": [
+        12,
+        6
+      ],
+      "requires": [
+        "endgame:warp_logic",
+        "endgame:warp_field_board",
+        "endgame:warp_console",
+        "endgame:warp_solver",
+        "endgame:warp_grating",
+        "endgame:control_t7",
+        "endgame:magnet"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_sector_control_a",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:down_parts",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "降档件",
+        "en": "Downgraded pieces"
+      },
+      "desc": {
+        "zh": "专用线每批出一件正品、一件降档件。降档件别扔，混档和乙档扇区用得上。",
+        "en": "Each line run gives one good piece and one downgraded one. Keep the latter for mixed and B sectors."
+      },
+      "pos": [
+        14,
+        8
+      ],
+      "requires": [
+        "endgame:sector_bearing"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_truss_b",
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sand",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:sector_mixed",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "混档扇区",
+        "en": "Mixed sector"
+      },
+      "desc": {
+        "zh": "后两件换成降档件。它能挨着甲档，也能挨着乙档，是两者之间的过渡。",
+        "en": "The last two pieces are downgraded. It may sit beside either A or B sectors."
+      },
+      "pos": [
+        16,
+        8
+      ],
+      "requires": [
+        "endgame:down_parts"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_sector_power_m",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:sector_low",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "乙档扇区",
+        "en": "Grade B sector"
+      },
+      "desc": {
+        "zh": "全用降档件，把富余的料用掉，但只能挨着乙档和混档。",
+        "en": "All downgraded pieces. It uses up the surplus but only fits beside B or mixed sectors."
+      },
+      "pos": [
+        18,
+        9
+      ],
+      "requires": [
+        "endgame:sector_mixed"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_sector_control_b",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:sector_whole",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "整段发运",
+        "en": "Whole sector by road"
+      },
+      "desc": {
+        "zh": "承力段的料可以直接进发运场，整段运到门边。出厂前试过，吊上去就算过，省掉冷源车。件宽五格，重一百一十吨，要两台大吊机抬。",
+        "en": "Feed a bearing sector to the haul yard and move it whole. It was tested at the works, so hoisting is enough. It is five wide and 110 t: two heavy cranes."
+      },
+      "pos": [
+        16,
+        10
+      ],
+      "requires": [
+        "endgame:sector_mixed"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "haul:delivered/warp_bearing",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:sector_whole_power",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "整段供能段",
+        "en": "Whole power sector"
+      },
+      "desc": {
+        "zh": "供能段的现场试验最费电。整段发来就不用在门上带载试，一台大吊机靠近就位座吊得起。",
+        "en": "The site test of a power sector draws the most. A whole one skips it; one heavy crane close to the pad can lift it."
+      },
+      "pos": [
+        18,
+        11
+      ],
+      "requires": [
+        "endgame:sector_whole"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "haul:delivered/warp_power",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    }
+  ]
+}

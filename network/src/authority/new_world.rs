@@ -16,7 +16,7 @@ use mw_worldgen::versioning::{write_pin, GeneratorPin, DEFAULT_PRESET};
 use mw_worldgen::StarterOre;
 use mw_worldgen::{
     encode_overrides, new_world_with, Palette, SerialDispatch, SpawnPreset, FLAT_PRESET,
-    FLAT_SURFACE,
+    FLAT_SURFACE, SKYBLOCK_PRESET,
 };
 use std::path::Path;
 
@@ -150,7 +150,7 @@ fn pick_spawn(seed: i64, preset: &str) -> Result<([i64; 3], String)> {
     let palette = Palette::register(&mut scratch).map_err(anyhow::Error::msg)?;
     let fixed = |y: i64| Ok(([0, y, 0], encode_overrides(&[])));
     match preset {
-        FLAT_PRESET | EXPEDITION_PRESET => return fixed(FLAT_SURFACE),
+        FLAT_PRESET | EXPEDITION_PRESET | SKYBLOCK_PRESET => return fixed(FLAT_SURFACE),
         DEFAULT_PRESET => {}
         other => {
             let vista = mw_worldgen::Vista::from_preset(other)
@@ -201,7 +201,12 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
     );
     let plan = pack_plan(spec.packs.as_deref(), spec.edition)?;
     let blocks = block_registry(&plan).map_err(anyhow::Error::msg)?;
-    if spec.preset == EXPEDITION_PRESET {
+    // 空岛版只有一种地形，选了版本就定了预设。
+    let preset = match spec.edition {
+        Edition::Sky => SKYBLOCK_PRESET,
+        Edition::Full | Edition::Light => &spec.preset,
+    };
+    if preset == EXPEDITION_PRESET {
         for name in mw_packs::expedition::STAGE_BLOCKS {
             ensure!(
                 blocks.lookup(name).is_some(),
@@ -209,7 +214,7 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
             );
         }
     }
-    let (spawn, overrides) = pick_spawn(spec.seed, &spec.preset)?;
+    let (spawn, overrides) = pick_spawn(spec.seed, preset)?;
     let mut meta = WorldMeta {
         seed: spec.seed,
         spawn: Some(spawn),
@@ -217,7 +222,7 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
     };
     meta.records.insert("overrides".into(), overrides);
     let pin = GeneratorPin {
-        preset: spec.preset.clone(),
+        preset: preset.to_owned(),
         ..GeneratorPin::default()
     };
     write_pin(&mut meta.records, &pin);
