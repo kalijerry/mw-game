@@ -18,13 +18,13 @@
 | light:g_stairs | 屋顶与台阶 | light:g_door | 放置 木楼梯 或 碎石楼梯 或 木台阶 或 碎石台阶 或 石台阶 ×24 | 木板 ×32 |
 | light:g_fence | 围院子 | light:g_door | 放置 木栅栏 ×24；放置 木栅栏门 ×2 | 木棒 ×32 |
 | light:x_fargrove | 异域树林 | light:x_resin | 放置 sapling_frost 或 sapling_giant 或 sapling_palm 或 蒸汽树苗 ×12 | 桦木原木 ×32 |
-| light:d_pantry | 备餐间 | light:d_hall | 放置 cabinet ×4；放置 clay_jar ×4 | salt ×8 |
+| light:d_pantry | 备餐间 | light:d_hall | 放置 cabinet ×4；持有 clay_jar ×4 | salt ×8 |
 | light:d_indoor | 室内照明 | light:d_street | 放置 ceiling_lamp ×8 | 铜锭 ×8 |
 | light:d_glass | 彩窗立面 | light:g_window、light:g_palette | 放置 无缝玻璃 或 白色无缝玻璃 或 黑色无缝玻璃 或 红色无缝玻璃 或 橙色无缝玻璃 或 黄色无缝玻璃 或 绿色无缝玻璃 或 蓝色无缝玻璃 或 紫色无缝玻璃 或 无缝玻璃板 或 白色无缝玻璃板 或 黑色无缝玻璃板 或 红色无缝玻璃板 或 橙色无缝玻璃板 或 黄色无缝玻璃板 或 绿色无缝玻璃板 或 蓝色无缝玻璃板 或 紫色无缝玻璃板 ×24 | 细沙 ×32 |
 | light:d_post | 指挥台 | light:g_homes、light:press | 放置 command_post ×1 | 木板 ×64 |
 | light:d_tape | 量一块地 | light:d_control | 持有 measure_tape ×1 | 火把 ×16 |
 | light:s_farmer | 和农人做买卖 | light:s_first_trade、light:g_farmer | village:traded/farmer_wheat ×4 | 小麦种子 ×16 |
-| light:gap_paint | 刷一面彩墙（可选） | light:g_palette、light:fac_chem | 放置 paint_white 或 paint_black 或 paint_red 或 paint_orange 或 paint_yellow 或 paint_green 或 paint_blue 或 paint_purple ×32 | 经验 10 |
+| light:gap_paint | 调出彩色涂料（可选） | light:g_palette、light:fac_chem | 持有 paint_white 或 paint_black 或 paint_red 或 paint_orange 或 paint_yellow 或 paint_green 或 paint_blue 或 paint_purple ×32 | 经验 10 |
 | light:g_furnish | 起居 | light:g_window、light:g_stairs | 放置 桌子 ×1；放置 椅子 或 木凳 ×4 | 木棒 ×16 |
 | light:g_access | 上下通路 | light:g_fence | 放置 木梯 ×8；放置 木活板门 ×2 | 木板 ×16 |
 | light:g_streetlamp | 路灯 | light:g_fence、light:iron | 放置 灯笼 ×8；放置 木栅栏 ×8 | 火把 ×32 |

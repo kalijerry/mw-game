@@ -1,0 +1,17 @@
+# 厨房：用途写在代码里的物品和接手它的文件。
+cocoa_powder crates/mw-mod-diet/src/kitchen_station.rs
+cookware_board crates/mw-diet/src/bio_garden_and_dishes_1.rs
+cookware_clay_pot crates/mw-diet/src/dish.rs
+cookware_earth_oven crates/mw-diet/src/dish.rs
+cookware_ferment_jar crates/mw-diet/src/dish.rs
+cookware_icebox crates/mw-diet/src/bio_cls_dish_later_1.rs
+cookware_juicer crates/mw-diet/src/dish.rs
+cookware_pan crates/mw-diet/src/dish.rs
+cookware_steamer crates/mw-diet/src/bio_cls_dish_later_1.rs
+fish_raw crates/mw-mod-diet/src/kitchen_station.rs
+flour_barley crates/mw-mod-diet/src/kitchen_station.rs
+flour_maize crates/mw-mod-diet/src/kitchen_station.rs
+flour_rice crates/mw-mod-diet/src/kitchen_station.rs
+flour_rye crates/mw-mod-diet/src/kitchen_station.rs
+flour_wheat crates/mw-mod-diet/src/kitchen_station.rs
+produce_shroom crates/mw-mod-diet/src/kitchen_station.rs
