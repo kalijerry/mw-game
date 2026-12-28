@@ -4,6 +4,7 @@ use super::{control_room, field};
 use mw_items::{ItemId, ItemRegistry};
 use mw_play::{SiteAction, SitePage, SiteValue};
 use mw_ui::i18n::{item_def_name, tr, tr_args};
+use mw_ui::machine::Tone;
 use mw_ui::site_screen::{Cell, ChoiceOption, ChoiceRow, Meter};
 
 /// 做菜、备料按钮一排几个。
@@ -42,6 +43,10 @@ pub(super) fn rows(
                 ..Custom::default()
             }
         }
+        "contract" | "contract_site" => Custom {
+            meters: deliveries(page, items),
+            ..Custom::default()
+        },
         "garden" => Custom {
             choices: beds(page, items),
             ..Custom::default()
@@ -52,6 +57,37 @@ pub(super) fn rows(
         },
         _ => Custom::default(),
     }
+}
+
+/// “交到 / 要交”的行：按物品的分项和工地的成套箱各画一条量条。
+fn deliveries(page: &SitePage, items: &ItemRegistry) -> Vec<Meter> {
+    page.rows
+        .iter()
+        .filter_map(|(key, value)| {
+            let SiteValue::Text(text) = value else {
+                return None;
+            };
+            let label = match key.strip_prefix("contract_need:") {
+                Some(id) => name(items, id),
+                None if key == "contract_crates" => tr("ui.site.console.crates"),
+                None => return None,
+            };
+            let (have, rest) = text.split_once('/')?;
+            // 后面可能跟着“(+在检件数)”。
+            let need = rest.split_whitespace().next()?;
+            let (have, need): (f32, f32) = (have.trim().parse().ok()?, need.parse().ok()?);
+            Some(Meter {
+                label,
+                value: text.clone(),
+                ratio: (have / need.max(1.0)).clamp(0.0, 1.0),
+                tone: if have >= need {
+                    Tone::Running
+                } else {
+                    Tone::Blocked
+                },
+            })
+        })
+        .collect()
 }
 
 fn name(items: &ItemRegistry, id: &str) -> String {

@@ -92,3 +92,4 @@ ui.site.console.sew_hood_t3 = 三级帽
 ui.site.console.sew_gloves_t1 = 工装手套
 ui.site.console.sew_gloves_t2 = 二级手套
 ui.site.console.sew_gloves_t3 = 三级手套
+ui.site.console.crates = 成套箱

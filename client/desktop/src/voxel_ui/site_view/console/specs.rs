@@ -218,6 +218,17 @@ const HAUL: Spec = Spec {
     gauges: &[],
 };
 
+/// 合同台、工地台：状态下面是合同条款，分项量条在 `custom` 里拼。
+const CONTRACT: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "",
+    progress: false,
+    choices: &[],
+    steppers: &[],
+    gauges: &[],
+};
+
 /// 多选一按钮上的图标：（按钮键，物品键）。
 const ICONS: &[(&str, &str)] = &[
     ("sew_jacket", "work_jacket_t1"),
@@ -263,6 +274,7 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "tether" => Some(&TETHER),
         "compute" => Some(&COMPUTE),
         "antimatter" => Some(&TRAP),
+        "contract" | "contract_site" => Some(&CONTRACT),
         _ => None,
     }
 }
