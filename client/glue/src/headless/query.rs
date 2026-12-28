@@ -13,6 +13,24 @@ impl Headless {
         done.map_err(|e| format!("{e:#}"))
     }
 
+    /// 和游戏里的自动存档走同一条路：模拟线程取状态，写盘在后台。调用返回时状态已取完。
+    /// 返回的闭包在写完后给出结果，没写完给 `None`；整个返回值为 `None` 表示这一拍不能存。
+    #[allow(clippy::type_complexity)]
+    pub fn save_behind(
+        &self,
+        dir: &std::path::Path,
+    ) -> Result<Option<Box<dyn Fn() -> Option<Result<(), String>>>>, String> {
+        use std::sync::mpsc::TryRecvError;
+        let started = self.auth.save_behind(dir).map_err(|e| format!("{e:#}"))?;
+        Ok(started.map(|rx| {
+            Box::new(move || match rx.try_recv() {
+                Ok(done) => Some(done.map_err(|e| format!("{e:#}"))),
+                Err(TryRecvError::Empty) => None,
+                Err(TryRecvError::Disconnected) => Some(Err("存档线程没有回话".into())),
+            }) as Box<dyn Fn() -> Option<Result<(), String>>>
+        }))
+    }
+
     /// 本会话按消息种类累计的收发字节；还没连上时为 `None`。
     pub fn traffic(&self) -> Option<std::sync::Arc<mw_net::Traffic>> {
         self.session.traffic()

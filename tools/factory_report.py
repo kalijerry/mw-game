@@ -9,6 +9,7 @@ METRICS = [
     ("frame_total_ms", "整帧含显卡 P50 ms", 1, 0.20),
     ("heap_bytes", "内存 MB", 1 << 20, 0.10),
     ("save_ms", "存档 ms", 1, 0.25),
+    ("autosave_stall_ms", "自动存档停顿 ms", 1, 0.25),
     ("load_ms", "读档 ms", 1, 0.25),
     ("save_bytes", "存档 MB", 1 << 20, 0.10),
     ("net_up_bps", "上行 KB/s", 1024, 0.15),
