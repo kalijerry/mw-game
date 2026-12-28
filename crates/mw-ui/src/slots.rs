@@ -14,7 +14,6 @@ use crate::slot_ops::{
 use crate::ui_audio::UiSound;
 mod keys;
 #[cfg(test)]
-#[path = "slots/keys_tests.rs"]
 mod keys_tests;
 mod move_all_same;
 
