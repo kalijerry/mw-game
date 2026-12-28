@@ -162,7 +162,8 @@ impl Play {
             Key::KeyP => self.open_palette(),
             Key::KeyN | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),
             Key::F2 => self.shot = true,
-            Key::F13 => self.game.toggle_crawl(),
+            // 开着窗口时（比如在工作台搜索框里打字）L 只是一个字母。
+            Key::F13 if !self.vui.ui.open() => self.game.toggle_crawl(),
             Key::F9 => self.open_debugger(),
             Key::F7 => self.toggle_look_panel(),
             Key::F8 if self.locked && !self.vui.ui.open() && self.overlay.victory_shown => {
