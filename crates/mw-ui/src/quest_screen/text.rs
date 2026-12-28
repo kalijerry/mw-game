@@ -78,6 +78,11 @@ pub(crate) fn task_item(items: &ItemRegistry, task: &Task) -> Option<ItemId> {
     let keys = match task {
         Task::Have { item, .. } | Task::Submit { item, .. } | Task::Craft { item, .. } => item,
         Task::Place { block, .. } | Task::Break { block, .. } => block,
+        // 机器产出的计数写作 `made:<物品>`，后面可带 `/<用料>`。
+        Task::Signal { key, .. } => {
+            let made = key.strip_prefix("made:")?;
+            return items.id(made.split('/').next()?);
+        }
         _ => return None,
     };
     keys.all().iter().find_map(|k| items.id(k))

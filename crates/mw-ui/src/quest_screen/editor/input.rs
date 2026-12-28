@@ -243,8 +243,11 @@ impl QuestScreen {
             return Vec::new();
         }
         quest.pos = pos;
-        self.submit(Edit::SetQuest {
+        let mut out = self.submit(Edit::SetQuest {
             quest: Box::new(quest),
-        })
+        });
+        // 动手摆过的章节以后照摆的来。
+        out.extend(self.change_chapter(|c| c.manual_layout = true));
+        out
     }
 }

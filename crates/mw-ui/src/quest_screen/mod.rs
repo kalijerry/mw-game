@@ -11,6 +11,7 @@ mod editor;
 mod events;
 mod geom;
 mod graph;
+mod layout;
 mod model;
 mod search;
 mod side;
@@ -230,28 +231,7 @@ impl QuestScreen {
         self.view.selected = None;
         self.view.picks.clear();
         self.drag = None;
-        let canvas = self.layout().canvas;
-        let zoom = self.view.zoom;
-        let mut min = (f32::MAX, f32::MAX);
-        let mut max = (f32::MIN, f32::MIN);
-        for &i in self.model.views.get(chapter).map_or(&[][..], |v| &v.quests) {
-            let (x, y) = geom::at(self.model.quests[i].pos);
-            min = (min.0.min(x), min.1.min(y));
-            max = (max.0.max(x), max.1.max(y));
-        }
-        if min.0 > max.0 {
-            self.view.pan = (0.0, 0.0);
-            return;
-        }
-        // 放得下就居中，放不下就从左上角看起。
-        let centre = |lo: f32, hi: f32, room: f32| {
-            let half = room / zoom / 2.0;
-            ((lo + hi) / 2.0).min(lo + half - geom::STEP)
-        };
-        self.view.pan = (
-            centre(min.0, max.0, canvas.w),
-            centre(min.1, max.1, canvas.h),
-        );
+        self.fit();
     }
 
     /// 选中一个任务并让它出现在画布中间。
@@ -262,7 +242,7 @@ impl QuestScreen {
             }
         }
         self.select(quest);
-        self.view.pan = geom::at(self.model.quests[quest].pos);
+        self.view.pan = self.spot(quest);
     }
 
     fn select(&mut self, quest: usize) {

@@ -230,6 +230,9 @@ pub struct Chapter {
     /// 排序值，小的在前。
     #[serde(default)]
     pub order: i32,
+    /// 节点按任务里写的 `pos` 摆；不写时窗口按前置关系自动排版。
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub manual_layout: bool,
 }
 
 /// 一个任务节点。
