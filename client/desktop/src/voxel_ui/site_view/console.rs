@@ -5,6 +5,7 @@
 
 mod control_room;
 mod custom;
+mod field;
 mod rail;
 mod specs;
 mod steps;
@@ -146,7 +147,7 @@ pub(super) fn build(
             choices.push(row);
         }
     }
-    let custom = custom::rows(page, actions, items);
+    let custom = custom::rows(page, actions, items, held);
     used.extend(custom.used);
     choices.extend(custom.choices);
     let mut meters = Vec::new();
@@ -192,6 +193,8 @@ pub(super) fn build(
             }
         }
     }
+    cells.extend(custom.cells);
+    meters.extend(custom.meters);
     let in_cells = |i: usize| cells.iter().any(|c| c.put == Some(i) || c.take == Some(i));
     let grouped = |i: usize| {
         in_cells(i)
@@ -217,7 +220,11 @@ pub(super) fn build(
         .iter()
         .zip(rows)
         .skip(usize::from(spec.state))
-        .filter(|((key, _), _)| !noted(key) && !used.iter().any(|u| u == key))
+        .filter(|((key, _), _)| {
+            !noted(key)
+                // `前缀_` 结尾的项按前缀算用过。
+                && !used.iter().any(|u| u == key || (u.ends_with('_') && key.starts_with(*u)))
+        })
         .map(|(_, row)| split_label_val(row))
         .collect();
     readouts.extend(custom.readouts);

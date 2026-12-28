@@ -2,10 +2,12 @@
 
 use crate::authority::mainline::{block_name_at, is_creative};
 use crate::authority::state::AuthorityState;
+use anyhow::Result;
 use mw_coord::Coord;
-use mw_mainline::VOID_ARENA_CENTER;
+use mw_mainline::{ENTITY_SANCTUM_WARDEN, VOID_ARENA_CENTER};
 use mw_runtime::ActorPose;
 use mw_session::PlayerId;
+use mw_worldgen::dimension::DimensionId;
 
 /// 终境浮岛安全追击半径（相对竞技场中心保留 1 格余量，避免边缘滑出虚空）。
 pub(super) const VOID_SAFE_CHASE_RADIUS: i64 = 23;
@@ -88,6 +90,24 @@ pub(super) fn pursue(
         st.wildlife.stride(id, next);
         *pose = next;
     }
+}
+
+/// 场地里没人时有人进场：首领回到中心，免得一落地就挨打。
+pub(super) fn recall(st: &mut AuthorityState, arena: &DimensionId) -> Result<()> {
+    let online = st.online_feet();
+    if online
+        .iter()
+        .any(|(id, _)| st.dims.current(*id).dim == *arena)
+    {
+        return Ok(());
+    }
+    st.in_dim(arena, |st| {
+        for (id, mut pose) in st.wildlife.active_of(ENTITY_SANCTUM_WARDEN) {
+            pose.pos_mm = [500, 65_000, 500];
+            pose.vel_mm_s = [0; 3];
+            st.wildlife.stride(id, pose);
+        }
+    })
 }
 
 /// 首领脚下格连同四周一圈都能站，身子才不会插进旁边的方块。
