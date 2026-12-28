@@ -4,21 +4,14 @@
 //! - 船体水密壁被破坏后保留原舱室为破损舱（`breached = true`），通过破口按孔口公式真实灌水；
 //! - 进水以 [`CargoMassDelta`] 形式叠加真实质量与惯量，并按倾斜水平面计算实时重心与自由液面惯性矩。
 use crate::body::Frame;
-use crate::cell::{Cell3, DIRS};
-use crate::dense::Dense;
-use crate::grid::{step, Grid};
+use crate::cell::Cell3;
 use crate::hydro_geom::cell_submerged;
 use crate::mass_cache::CargoMassDelta;
-use crate::seal::Room;
-use crate::skin::center;
 use rapier3d::prelude::Vector;
-use std::collections::BTreeSet;
+mod rebuild;
 mod solve_internal_water_ops;
-use solve_internal_water_ops::best_overlap_flood;
-use solve_internal_water_ops::collect_openings;
-use solve_internal_water_ops::count_wall_faces;
-use solve_internal_water_ops::mean_pos;
-use solve_internal_water_ops::owners;
+pub(crate) use rebuild::build_holds;
+use rebuild::mean_pos;
 use solve_internal_water_ops::solve_internal_water;
 
 /// 孔口流量系数 / 单步最大归一化进水率 / 排水速率 / 液面二分次数 / 晃动阻尼。
@@ -32,6 +25,7 @@ const SLOSH_DAMP: f32 = 0.35;
 
 /// 一个水密舱室、破损进水舱或气囊气室。
 #[derive(Clone, Debug)]
+#[cfg_attr(test, derive(PartialEq))]
 pub(crate) struct Hold {
     /// 全部敞开/破损边沿面中心（载具局部坐标）。
     pub openings: Vec<Vector>,
@@ -56,67 +50,6 @@ impl Hold {
     pub fn volume(&self) -> f32 {
         self.cells.len() as f32
     }
-}
-
-/// 根据新拓扑 `rooms` 与旧舱室列表 `old` 构建最新 `Hold` 列表，同时保留破损进水舱。
-pub(crate) fn build_holds(rooms: &[Room], grid: &Grid, dense: &Dense, old: &[Hold]) -> Vec<Hold> {
-    let bounds = grid.bounds();
-    let mut claimed: BTreeSet<Cell3> = BTreeSet::new();
-    let mut out = Vec::with_capacity(rooms.len());
-
-    let owner = owners(old);
-    for r in rooms {
-        let room_set: BTreeSet<Cell3> = r.cells.iter().copied().collect();
-        let openings = collect_openings(&r.cells, &room_set, dense);
-        claimed.extend(r.cells.iter().copied());
-        let flood = best_overlap_flood(&r.cells, &owner, old);
-        let cells: Vec<Vector> = r.cells.iter().map(|&c| center(c)).collect();
-        let avg = mean_pos(&cells);
-        out.push(Hold {
-            openings,
-            raw_cells: r.cells.clone(),
-            cells,
-            gas: r.gas,
-            breached: false,
-            flood,
-            flood_center: avg,
-            free_surface_i: (0.0, 0.0),
-        });
-    }
-
-    // 追踪因船壳破洞而不再被 `rooms_in` 识别为水密的旧舱室，以破损舱身份真实灌水。
-    let Some((lo, hi)) = bounds else { return out };
-    for o in old.iter().filter(|h| !h.gas && !h.raw_cells.is_empty()) {
-        let lost: Vec<Cell3> = o
-            .raw_cells
-            .iter()
-            .copied()
-            .filter(|&c| {
-                !claimed.contains(&c)
-                    && (0..3).all(|i| c[i] >= lo[i] && c[i] <= hi[i])
-                    && (!dense.inside(c) || !dense.solid(dense.slot(c)))
-            })
-            .collect();
-        if lost.is_empty() || count_wall_faces(&lost, dense) < 3 {
-            continue;
-        }
-        let lost_set: BTreeSet<Cell3> = lost.iter().copied().collect();
-        let openings = collect_openings(&lost, &lost_set, dense);
-        let cells: Vec<Vector> = lost.iter().map(|&c| center(c)).collect();
-        let avg = mean_pos(&cells);
-        claimed.extend(lost.iter().copied());
-        out.push(Hold {
-            openings,
-            raw_cells: lost,
-            cells,
-            gas: false,
-            breached: true,
-            flood: o.flood,
-            flood_center: avg,
-            free_surface_i: (0.0, 0.0),
-        });
-    }
-    out
 }
 
 /// 推进各舱室进排水、更新内部倾斜液面质心与自由液面二次矩，并施加晃动阻尼力矩。

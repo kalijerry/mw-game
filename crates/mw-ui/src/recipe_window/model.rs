@@ -6,6 +6,7 @@ use mw_items::{FluidRecipe, ItemId, ItemStack, Kind, Recipe, StationBook};
 
 use super::sources::{self, is_pseudo, Origin};
 use super::{RecipeWindow, Target, PER_PAGE};
+use crate::recipe_card::grid_cells;
 use crate::Data;
 
 /// 合成页签的内部标识。
@@ -157,33 +158,25 @@ fn item_card(r: &Recipe, inv: &dyn Stock) -> Card {
         stack,
         missing: avail.missing.iter().any(|m| m.item == stack.item),
     };
-    let one = |i: ItemId| cell(ItemStack::new(i, 1));
-    let (inputs, shapeless, process) = match &r.kind {
-        Kind::Shaped { w, cells, .. } => {
-            let mut grid = vec![Cell::Empty; 9];
-            for (i, c) in cells.iter().enumerate() {
-                let at = (i / w) * 3 + i % w;
-                if let (Some(item), Some(slot)) = (c, grid.get_mut(at)) {
-                    *slot = one(*item);
-                }
-            }
-            (grid, false, None)
+    let (inputs, process) = match (grid_cells(&r.kind), &r.kind) {
+        (Some(grid), _) => {
+            let one = |c: Option<ItemId>| c.map_or(Cell::Empty, |i| cell(ItemStack::new(i, 1)));
+            (grid.into_iter().map(one).collect(), None)
         }
-        Kind::Shapeless(items) => {
-            let mut grid: Vec<Cell> = items.iter().map(|&i| one(i)).collect();
-            grid.resize(9, Cell::Empty);
-            (grid, true, None)
-        }
-        Kind::Process {
-            inputs,
-            time_ms,
-            energy,
-        } => (
+        (
+            None,
+            Kind::Process {
+                inputs,
+                time_ms,
+                energy,
+            },
+        ) => (
             inputs.iter().map(|&s| cell(s)).collect(),
-            false,
             Some((*time_ms, *energy)),
         ),
+        (None, _) => (Vec::new(), None),
     };
+    let shapeless = matches!(r.kind, Kind::Shapeless(_));
     Card {
         recipe: Some(r.id.clone()),
         inputs,

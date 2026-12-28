@@ -7,6 +7,7 @@
 import sys
 from pathlib import Path
 
+from box_list import save
 from campus_kit import Site
 
 OUT = Path(__file__).resolve().parent.parent / "client/showcase/data/campus/battery.txt"
@@ -211,7 +212,7 @@ def main():
     s.view("night", (-96, 56, 108), (20, 10, -24), 19.3)
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(s.text("gen_campus_battery.py"), encoding="utf-8")
+    save(out, s.text("gen_campus_battery.py"))
     print(out, len(s.cells), out.stat().st_size)
 
 

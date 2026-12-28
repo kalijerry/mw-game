@@ -7,6 +7,7 @@
 import sys
 from pathlib import Path
 
+from box_list import save
 from campus_kit import Site
 from campus_rocket_halls import HALLS, fuel_hall
 from campus_rocket_yard import LINE, PAD, control, crawlerway, farm, garden, pad, stands
@@ -54,7 +55,7 @@ def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     out.parent.mkdir(parents=True, exist_ok=True)
     s.pad = (PAD, 1, LINE + 7)
-    out.write_text(s.text(TOOL), encoding="utf-8")
+    save(out, s.text(TOOL))
     print(out, len(s.cells), len(s.stands), out.stat().st_size)
 
 

@@ -4,14 +4,16 @@ use super::*;
 
 impl World {
     /// 格子变过之后：重算质量和外形，处理断开，运动状态按质心守恒。
-    pub(crate) fn settle(&mut self, id: CraftId, events: &mut Vec<Event>) {
+    ///
+    /// `joined` 表示已经确认还连成一整块，不用再整辆查。
+    pub(crate) fn settle(&mut self, id: CraftId, joined: bool, events: &mut Vec<Event>) {
         let Some(craft) = self.crafts.get(&id) else {
             return;
         };
         let pose = self.pose_of(craft);
         let b = &self.bodies[craft.body];
         let (at, turn) = (b.translation(), *b.rotation());
-        if craft.grid.is_whole() && craft.grid.is_body() {
+        if (joined || craft.grid.is_whole()) && craft.grid.is_body() {
             if let Some(craft) = self.crafts.get_mut(&id) {
                 craft.refresh(&self.tune);
             }

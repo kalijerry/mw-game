@@ -71,6 +71,16 @@ pub enum Intent {
         /// 预期修订。
         expect: Option<u64>,
     },
+    /// 整箱重排（整理）：`to` 是排好后的各格内容，每种物品的总数必须不变。
+    /// 只收普通箱子（熔炉、抽屉柜不收）。
+    Arrange {
+        /// 坐标。
+        pos: [Coord; 3],
+        /// 各格新内容，长度等于格数。
+        to: Vec<Option<(ResKey, u32)>>,
+        /// 预期修订。
+        expect: Option<u64>,
+    },
     /// 放入一批物品（遗物箱），整批放得下才成功。
     Put {
         /// 坐标。
@@ -124,6 +134,13 @@ pub enum Plan {
         from: Option<(ResKey, u32)>,
         /// 新内容。
         to: Option<(ResKey, u32)>,
+    },
+    /// 整箱重排。
+    Arrange {
+        /// 坐标。
+        pos: [Coord; 3],
+        /// 各格新内容。
+        to: Vec<Option<(ResKey, u32)>>,
     },
     /// 放入。
     Put {

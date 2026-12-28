@@ -7,6 +7,7 @@
 import sys
 from pathlib import Path
 
+from box_list import save
 from campus_alum_yard import office_block
 from campus_glass_halls import HALLS
 from campus_glass_yard import furnace_back, heaps, rack_yard
@@ -36,7 +37,7 @@ def main():
     s.view("shop", (94, 8, -12), (74, 2, -30), 12.0)
     s.view("racks", (-60, 14, -2), (-94, 2, -28), 16.5)
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
-    out.write_text(s.text(TOOL), encoding="utf-8")
+    save(out, s.text(TOOL))
     print(out, len(s.cells), len(s.stands), out.stat().st_size)
 
 

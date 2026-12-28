@@ -4,7 +4,7 @@
 //! 有/无序标记、缺料 `func_danger` 框线与等宽耗能/功率/时长脚标。
 
 use mw_items::lookup::Availability;
-use mw_items::{ItemRegistry, ItemStack, Kind, Recipe};
+use mw_items::{ItemId, ItemRegistry, ItemStack, Kind, Recipe};
 
 use crate::draw::{Align, Color, DrawList, FontStyle, IconKind, Rect};
 use crate::pixel::{raised, sunken, ART, RAISED, SUNKEN};
@@ -16,6 +16,27 @@ use crate::widgets::{
 };
 mod draw_ops;
 pub use draw_ops::draw;
+
+/// 合成配方在 3×3 格里按行排开的摆法，无序配方从左上角依次放；设备加工没有摆法。
+pub(crate) fn grid_cells(kind: &Kind) -> Option<[Option<ItemId>; 9]> {
+    let mut grid = [None; 9];
+    match kind {
+        Kind::Shaped { w, cells, .. } => {
+            for (i, c) in cells.iter().enumerate() {
+                if let Some(slot) = grid.get_mut((i / w) * 3 + i % w) {
+                    *slot = *c;
+                }
+            }
+        }
+        Kind::Shapeless(items) => {
+            for (slot, &item) in grid.iter_mut().zip(items) {
+                *slot = Some(item);
+            }
+        }
+        Kind::Process { .. } => return None,
+    }
+    Some(grid)
+}
 
 /// 加工配方的功率：整批能量除以耗时（秒）。
 pub(crate) fn power(energy: u32, time_ms: u32) -> String {
