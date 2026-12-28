@@ -1,5 +1,6 @@
 //! 建厂跑法的结果：一项一行，写成和里程碑报告一样的 JSON，好用同一个脚本汇成明细表。
 
+use super::steel::Steel;
 use crate::bot::{Bot, Stuck};
 use crate::diary::clock;
 
@@ -15,7 +16,13 @@ pub struct Outcome {
 }
 
 /// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
-const WORKS: [(&str, &str, &str, &str); 14] = [
+const WORKS: [(&str, &str, &str, &str); 15] = [
+    (
+        "steel_hot_blast",
+        "电气",
+        "热风炼钢：焦炉煤气烧热风炉，热风进转炉（作弊发机器、电源和料）",
+        "",
+    ),
     (
         "steel_steam",
         "蒸汽",
@@ -112,8 +119,9 @@ impl Bot {
             "step_up" => self.run_step_up(),
             "step_up_five" => self.run_step_up_five(),
             "steam_line" => self.run_steam(),
-            "steel_line" => self.run_steel(false),
-            "steel_steam" => self.run_steel(true),
+            "steel_line" => self.run_steel(Steel::Oxygen),
+            "steel_hot_blast" => self.run_steel(Steel::HotBlast),
+            "steel_steam" => self.run_steel(Steel::Steam),
             "rubber_line" => self.run_rubber(),
             "aluminum_line" => self.run_aluminum(),
             _ => self.raise_hall(id, seed).and_then(|h| self.run_hall(&h)),
