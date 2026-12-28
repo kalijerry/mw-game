@@ -156,6 +156,14 @@ impl MachineModel for FurnaceAdapter<'_> {
             _ => false,
         }
     }
+
+    fn quick_accepts(&self, slot: usize, item: ItemId) -> bool {
+        let smelts = || {
+            let mut recipes = self.recipes.at_station("furnace");
+            recipes.any(|r| r.ingredients().iter().any(|s| s.item == item))
+        };
+        self.accepts(slot, item) && (slot == FURNACE_FUEL_SLOT || smelts())
+    }
 }
 
 impl VoxelUi {
