@@ -35,11 +35,12 @@ impl FactoryHost {
         }
         if let Some(view) = state.contract_view(at) {
             let rides = state.contract_ride(at).is_some();
-            return Some(mw_packs::with_ride(mw_packs::contract_page(&view), rides));
+            let page = self.with_slots(at, mw_packs::contract_page(&view));
+            return Some(mw_packs::with_ride(page, rides));
         }
         if let Some(view) = state.contract_site_view(at) {
             let rides = state.contract_ride(at).is_some();
-            let page = mw_packs::contract_site_page(&view);
+            let page = self.with_slots(at, mw_packs::contract_site_page(&view));
             return Some(mw_packs::with_ride(page, rides));
         }
         if let Some(view) = state.bay_view(at) {
@@ -89,6 +90,15 @@ impl FactoryHost {
         }
         let view = state.plant_piece(at)?;
         Some(mw_packs::piece_page(&view, |res| state.res_key(res)))
+    }
+
+    /// 台子没有机器窗口：出货格的取出和进货格里剩料的取回列在它自己的页面上。
+    fn with_slots(&self, at: BlockPos, mut page: SitePage) -> SitePage {
+        if let Some(window) = self.state.machine_window(at, self.rev) {
+            page.add_stock(&window.outputs);
+            page.add_held(&window.inputs);
+        }
+        page
     }
 
     pub(in crate::authority) fn take_park_milestones(&mut self) -> Vec<&'static str> {
