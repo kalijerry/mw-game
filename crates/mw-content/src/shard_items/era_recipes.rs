@@ -217,24 +217,6 @@ pub fn era_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         .collect()
 }
 
-/// 陶罐（`clay_jar`）归属魔法后期分组 `magic-life-essence-altar-later`，
-/// 在 `shard_extra` 接入该分组后再挂到土窑配方下。
-pub fn clay_jar_recipe(exists: &impl Fn(&str) -> bool) -> Option<Value> {
-    if !exists("clay") || !exists("clay_jar") {
-        return None;
-    }
-    let b = station_balance(EARTH_KILN_STATION)?;
-    let ms = 4_000;
-    Some(json!({
-        "id": format!("{PROVISIONAL_PREFIX}era_kiln_clay_jar"),
-        "station": EARTH_KILN_STATION,
-        "output": {"item": "clay_jar", "count": 1},
-        "inputs": [{"item": "clay", "count": 2}],
-        "time_ms": ms,
-        "energy": energy_for(b, ms),
-    }))
-}
-
 /// 磨坊配方的第二产出（麸皮）：`(配方编号, 物品键, 数量)`。与 [`era_recipes`] 同源。
 pub fn era_byproducts(exists: &impl Fn(&str) -> bool) -> Vec<(String, String, u32)> {
     usable(exists)

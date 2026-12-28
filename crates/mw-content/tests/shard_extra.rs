@@ -88,19 +88,19 @@ fn items_and_placement_items_are_appended_with_chinese_names() {
     let before = known.len();
     let e = append_extra_items(&mut c, &known, ENDGAME_GROUPS).unwrap();
     let m = append_extra_items(&mut c, &known, MAGIC_GROUPS).unwrap();
-    // 终局 item 81 = 33+21+8+13+11+12 减 17 件展示物，block 143 = 32+45+41+31，再减去停用的 6 个。
-    // 魔法 23 组：item 197 = 各组 item 之和（组间无重复），block 129 = 各组 block 之和，其中 essence_pot、infusion_pedestal_center、infusion_pedestal_side 3 个由玩法模块声明，跳过。
+    // 终局 item 80 = 33+21+8+13+11+12 减 17 件展示物和 1 件没用的催化剂，block 143 = 32+45+41+31，再减去停用的 6 个。
+    // 魔法 23 组：item 176 不含停用项（组间无重复），block 129 = 各组 block 之和，其中 essence_pot、infusion_pedestal_center、infusion_pedestal_side 3 个由玩法模块声明，跳过。
     // 故放置物品 129 - 3 = 126，跳过数为 3。停用的 18 个（见 shard_items/retired.rs）不再登记。
     assert_eq!(
         (e.items_added, e.placement_items_added, e.skipped),
-        (81, 143, 0)
+        (80, 143, 0)
     );
     assert_eq!(
         (m.items_added, m.placement_items_added, m.skipped),
-        (177, 122, 3)
+        (176, 122, 3)
     );
     let (reg, _) = c.build().unwrap();
-    assert_eq!(reg.len(), before + 81 + 143 + 177 + 122);
+    assert_eq!(reg.len(), before + 80 + 143 + 176 + 122);
     // 顺序：同表内先全部 item，再全部放置物品，保持分组内条目顺序。
     let mut expect = keys(ENDGAME_GROUPS, "item");
     let retired: BTreeSet<_> = mw_content::retired_keys().collect();
@@ -145,7 +145,7 @@ fn no_key_collides_with_industry_shards_or_each_other() {
             }
         }
     }
-    assert_eq!(all.len(), 81 + 143 + 177 + 125);
+    assert_eq!(all.len(), 80 + 143 + 176 + 125);
 }
 
 #[test]

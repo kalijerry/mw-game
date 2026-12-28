@@ -194,91 +194,6 @@
    }
   },
   {
-   "id": "vault_stamp_silicon",
-   "station": "workbench",
-   "shape": [
-    "PPP",
-    "PXP",
-    "PPP"
-   ],
-   "key": {
-    "P": "plate",
-    "X": "vault_silicon"
-   },
-   "output": {
-    "item": "vault_stamp_silicon",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_stamp_path",
-   "station": "workbench",
-   "shape": [
-    "PPP",
-    "PXP",
-    "PPP"
-   ],
-   "key": {
-    "P": "plate",
-    "X": "circuit"
-   },
-   "output": {
-    "item": "vault_stamp_path",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_stamp_count",
-   "station": "workbench",
-   "shape": [
-    "PPP",
-    "PXP",
-    "PPP"
-   ],
-   "key": {
-    "P": "plate",
-    "X": "gear"
-   },
-   "output": {
-    "item": "vault_stamp_count",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_stamp_orch",
-   "station": "workbench",
-   "shape": [
-    "PPP",
-    "PXP",
-    "PPP"
-   ],
-   "key": {
-    "P": "plate",
-    "X": "vault_resonite_charged"
-   },
-   "output": {
-    "item": "vault_stamp_orch",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_stamp_label",
-   "station": "workbench",
-   "shape": [
-    "PPP",
-    "PXP",
-    "PPP"
-   ],
-   "key": {
-    "P": "plate",
-    "X": "stick"
-   },
-   "output": {
-    "item": "vault_stamp_label",
-    "count": 1
-   }
-  },
-  {
    "id": "vault_print_path",
    "station": "vault_stamper",
    "inputs": [
@@ -547,18 +462,6 @@
    }
   },
   {
-   "id": "vault_paint_ball_lit",
-   "station": "workbench",
-   "shapeless": [
-    "vault_paint_ball",
-    "vault_resonite_charged"
-   ],
-   "output": {
-    "item": "vault_paint_ball_lit",
-    "count": 2
-   }
-  },
-  {
    "id": "vault_matter_ball",
    "station": "workbench",
    "shapeless": [
@@ -568,20 +471,6 @@
    "output": {
     "item": "vault_matter_ball",
     "count": 8
-   }
-  },
-  {
-   "id": "vault_breach_charge",
-   "station": "workbench",
-   "shapeless": [
-    "coal",
-    "vault_resonite_dust",
-    "wire",
-    "sand"
-   ],
-   "output": {
-    "item": "vault_breach_charge",
-    "count": 1
    }
   },
   {
@@ -1068,20 +957,6 @@
    }
   },
   {
-   "id": "vault_pocket_disk_fluid",
-   "station": "workbench",
-   "shapeless": [
-    "vault_cell_shell",
-    "vault_part_tank_1",
-    "vault_cell_screen",
-    "vault_proc_path"
-   ],
-   "output": {
-    "item": "vault_pocket_disk_fluid",
-    "count": 1
-   }
-  },
-  {
    "id": "vault_card_basic",
    "station": "workbench",
    "shapeless": [
@@ -1135,19 +1010,6 @@
    }
   },
   {
-   "id": "vault_card_signal",
-   "station": "workbench",
-   "shapeless": [
-    "vault_card_basic",
-    "wire",
-    "wire"
-   ],
-   "output": {
-    "item": "vault_card_signal",
-    "count": 1
-   }
-  },
-  {
    "id": "vault_card_invert",
    "station": "workbench",
    "shapeless": [
@@ -1156,31 +1018,6 @@
    ],
    "output": {
     "item": "vault_card_invert",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_card_fuzzy",
-   "station": "workbench",
-   "shapeless": [
-    "vault_card_basic",
-    "glass",
-    "vault_prism_dust"
-   ],
-   "output": {
-    "item": "vault_card_fuzzy",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_card_craft",
-   "station": "workbench",
-   "shapeless": [
-    "vault_card_adv",
-    "workbench"
-   ],
-   "output": {
-    "item": "vault_card_craft",
     "count": 1
    }
   },
@@ -1297,19 +1134,6 @@
    }
   },
   {
-   "id": "vault_tool_entropy",
-   "station": "workbench",
-   "shapeless": [
-    "vault_tool_wrench",
-    "vault_proc_orch",
-    "vault_resonite_charged"
-   ],
-   "output": {
-    "item": "vault_tool_entropy",
-    "count": 1
-   }
-  },
-  {
    "id": "vault_tool_cannon",
    "station": "workbench",
    "shapeless": [
@@ -1320,20 +1144,6 @@
    ],
    "output": {
     "item": "vault_tool_cannon",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_tool_staff",
-   "station": "workbench",
-   "shapeless": [
-    "vault_resonite_charged",
-    "vault_proc_orch",
-    "stick",
-    "vault_twin_core"
-   ],
-   "output": {
-    "item": "vault_tool_staff",
     "count": 1
    }
   },

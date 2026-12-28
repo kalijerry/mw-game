@@ -77,13 +77,13 @@ pub use balance::{
 pub use battery_recipes::battery_recipes;
 pub use charge_recipes::charge_recipes;
 pub use comb_recipes::{comb_byproducts, comb_recipes, COMB_STATION};
-pub use component_recipes::{component_recipes, culture_supply_recipes, line_station};
+pub use component_recipes::{component_recipes, line_station};
 pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
 };
 pub use era_recipes::{
-    clay_jar_recipe, era_byproducts, era_recipes, EARTH_KILN_STATION, GRAIN_MILL_STATION,
+    era_byproducts, era_recipes, EARTH_KILN_STATION, GRAIN_MILL_STATION,
 };
 pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
 pub use forging_recipes::{
@@ -261,7 +261,6 @@ pub fn append_shard_items(
     report.tool_recipes = append(&mut recipes, tool_recipes(&all_known));
     recipes.extend(chip_board_recipes::chip_board_recipes(&all_known));
     report.component_recipes = append(&mut recipes, component_recipes(&all_known));
-    report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
     let harvest = |k: &str| all_known(k) || known.id(k).is_some(); // 小麦由农耕包登记
     recipes.extend(plain_recipes::plain_recipes(&all_known, &harvest));
     recipes.extend(chem::recipes(&all_known));

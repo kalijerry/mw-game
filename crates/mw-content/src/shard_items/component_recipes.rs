@@ -168,18 +168,3 @@ pub fn actuator_t7_line() -> Value {
     row(id, &line_station(7), "actuator_t7", 4, &need, BATCH_MS)
 }
 
-/// 首件菌种样本的手工配方。营养液与培养翻倍是流体配方，在化工表里。
-pub fn culture_supply_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
-    if !(exists("culture_sample") && exists("bone_meal")) {
-        return Vec::new();
-    }
-    let id = format!("{PROVISIONAL_PREFIX}culture_sample");
-    vec![row(
-        id,
-        "assembler",
-        "culture_sample",
-        1,
-        &[("bone_meal", 8)],
-        PIECE_MS,
-    )]
-}

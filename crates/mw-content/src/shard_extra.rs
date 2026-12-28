@@ -189,7 +189,6 @@ pub fn append_extra_items(
     };
     if groups.iter().any(|g| g.name == ALTAR_LATER_GROUP) {
         let has = |k: &str| catalog.has_item(k) || taken.contains(k);
-        recipes.extend(crate::shard_items::clay_jar_recipe(&has));
     }
     catalog.append(
         &json!({ "items": rows }).to_string(),

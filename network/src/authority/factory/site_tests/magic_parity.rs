@@ -36,7 +36,6 @@ fn magic_recipes_load_on_server_pack_plan() {
         "stasis_crate",
         "slow_transmuter",
         "life_altar_portable",
-        "clay_jar",
         "resonance_crystal",
     ] {
         let id = items

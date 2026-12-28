@@ -6093,31 +6093,6 @@
    "energy": 80
   },
   {
-   "key": "culture_double",
-   "station": "culture_controller_t2",
-   "inputs": [
-    [
-     "nutrient",
-     100
-    ]
-   ],
-   "outputs": [],
-   "items": [
-    [
-     "culture_sample",
-     1
-    ]
-   ],
-   "item_outputs": [
-    [
-     "culture_sample",
-     2
-    ]
-   ],
-   "time_ms": 10000,
-   "energy": 200
-  },
-  {
    "key": "server_compute_t2",
    "station": "server_room_controller_t2",
    "inputs": [
