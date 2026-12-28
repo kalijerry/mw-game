@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"rig_darkwood","resolution":{"width":16,"height":16},"elements":[{"uuid":"125b3d8e-ef91-54d4-82c1-a3c143740ae1","name":"rig_darkwood","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["125b3d8e-ef91-54d4-82c1-a3c143740ae1"],"groups":[],"textures":[{"uuid":"b4e7e044-a4b7-55dd-88e0-98821241617a","id":"0","name":"rig_darkwood.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAUElEQVR4nGPsSPP9/+zFBwZyAcuzFx8YXrz7hiJ47dlHBicdSRRxbGIvP/1kYCLbaigYNWDUgFEDIICFgQGSq5CBMA8Hw8UH7wmKvf3ygwEA2FUktaZaYNMAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "rig_darkwood",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "125b3d8e-ef91-54d4-82c1-a3c143740ae1",
+			"name": "rig_darkwood",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"125b3d8e-ef91-54d4-82c1-a3c143740ae1"
+	],
+	"textures": [
+		{
+			"uuid": "b4e7e044-a4b7-55dd-88e0-98821241617a",
+			"name": "rig_darkwood.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABP0lEQVR42pWTP0sDQRDFJ0Q9yJk/HBZpgoiNpFNIE7CzSG9pZedH8DP4AcVKkRQGCYd6XJKLCRveyhsm6x3Rae52dvZ3N2/e1h5ur1z6NRPER/7tn5N0KWe9WJJWQ57fPjXXTQ6kE+8LY/y+kNr99dDhJS/WEkf1n41pIcN+2xcgsJdmK+kfN/w6y9eaVwATgABgiy2Aa9R5wN1o4CwRG9NsJSfdyBcDljT3dgOwQPwHgDoFoLB3FEkzrsvj60xbgHhsC7pAaOY8gBqUAdgaAsXnp4diBVfA0zjXCZQBcGC+dL4t+1e/ADjMdv48RmgAIgJGCQEU14rIMeOcAtiCNRL/LPQBAS+TYruF0EgWbEdbOsYyIxEAbfC1yinYXqsAmIzVRZ1YdZlCH4T3Q6dwc3nh+HUGBIOpbJ45HkTAGxvpwpT1GG8INQAAAABJRU5ErkJggg==",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "无头建模助手"
+}
