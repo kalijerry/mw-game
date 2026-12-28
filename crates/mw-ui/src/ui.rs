@@ -204,6 +204,7 @@ impl Ui {
         self.dock.window.close();
         let mut screen = MachineScreen::new(self.size, machine, capacity);
         screen.set_reduced_motion(self.settings.accessibility.reduces_motion());
+        screen.panel.clone_on_middle = self.creative;
         self.screen = Screen::Machine(Box::new(screen));
     }
 }

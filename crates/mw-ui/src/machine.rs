@@ -175,7 +175,10 @@ impl MachineScreen {
             if !self.reduced_motion && machine.tone() == Tone::Running {
                 self.phase = (self.phase + dt * 1.4).rem_euclid(1.0);
             }
-            return Vec::new();
+            let mut ctx = Ctx { player, machine };
+            let dropped = self.panel.step(data.items, &mut ctx);
+            self.sounds.extend(self.panel.take_sounds());
+            return dropped.into_iter().map(UiAction::Drop).collect();
         }
         if self.picker.is_some() {
             if let Some(sound) = self.picker_event(ev, machine) {
