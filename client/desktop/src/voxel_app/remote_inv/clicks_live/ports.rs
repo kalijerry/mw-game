@@ -62,7 +62,9 @@ fn clicks_fit_speed_cards_into_ports_and_take_them_back() {
         assert_eq!(rig.count(CARD), before - 4);
         assert_eq!(cards(&mut rig, port), 4);
         rig.until("提示速度", |r| {
-            r.notices.iter().any(|n| n.contains("4/4") && n.contains("128"))
+            r.notices
+                .iter()
+                .any(|n| n.contains("4/4") && n.contains("128"))
         });
 
         rig.empty_hand();

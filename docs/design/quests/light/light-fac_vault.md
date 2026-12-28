@@ -1,6 +1,6 @@
 # 工厂：库网（light:fac_vault）
 
-共 77 个任务。本文件由任务数据生成，不要手改。
+共 75 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -71,10 +71,8 @@
 | light:vlt_cannon | 压缩炮（可选） | light:vlt_condenser | 持有 vault_tool_cannon ×1 | 铁锭 ×4 |
 | light:vlt_order_cell | 装配单元 | light:vlt_card_asm、light:vlt_port_out | 放置 vault_assembler ×2；放置 vault_term_craft ×1 | wire ×4 |
 | light:vlt_proc_cell | 加工单元 | light:vlt_card_proc、light:vlt_port_out | 放置 vault_port_feed ×2；放置 press ×1；放置 former_t1 ×1 | 齿轮 ×4 |
-| light:vlt_buffer | 64 件暂存块 | light:vlt_shell | 持有 vault_proc_buffer_t1 ×4 | 经验 26 |
 | light:vlt_core | 1 路处理核 | light:vlt_shell | 放置 vault_proc_core_t1 ×3 | 经验 26 |
 | light:vlt_order_gears | 大批下单 | light:vlt_order_cell、light:vlt_proc_cell | 持有 齿轮 ×128；持有 circuit ×64 | wire ×4 |
-| light:vlt_buffer_up | 高档暂存块（可选） | light:vlt_buffer | 持有 vault_proc_buffer_t2 或 vault_proc_buffer_t3 或 vault_proc_buffer_t4 ×1 | 经验 29 |
 | light:vlt_core_up | 高档处理核（可选） | light:vlt_core | 持有 vault_proc_core_t2 或 vault_proc_core_t3 或 vault_proc_core_t4 ×1 | 经验 29 |
 | light:vlt_auto_plate | 线杆下单位 | light:vlt_order_cell、light:vlt_proc_cell | 放置 vault_port_feed ×1；放置 wire_drawer_t1 ×1；放置 lathe_t1 ×1 | 铜锭 ×4 |
 | light:vlt_order_parts | 部件订单 | light:vlt_order_gears | 持有 casing_t1 ×32；持有 drive_t1 ×16 | iron_rod ×4 |
