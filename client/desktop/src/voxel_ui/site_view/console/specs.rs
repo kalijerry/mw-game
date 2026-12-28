@@ -227,6 +227,20 @@ const HAUL: Spec = Spec {
     gauges: &[],
 };
 
+/// 多选一按钮上的图标：（按钮键，物品键）。
+const ICONS: &[(&str, &str)] = &[
+    ("sew_jacket", "work_jacket_t1"),
+    ("sew_jacket_t2", "work_jacket_t2"),
+    ("sew_jacket_t3", "work_jacket_t3"),
+    ("sew_hood", "work_hood_t1"),
+    ("sew_hood_t2", "work_hood_t2"),
+    ("sew_hood_t3", "work_hood_t3"),
+];
+
+pub(in super::super) fn icon(action: &str) -> Option<&'static str> {
+    ICONS.iter().find(|i| i.0 == action).map(|i| i.1)
+}
+
 /// 这类页面的登记；没登记的照旧版面。
 pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
     match kind {

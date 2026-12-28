@@ -38,6 +38,11 @@ fn ratio((have, total): (f32, f32)) -> f32 {
     }
 }
 
+fn icon_of(items: &ItemRegistry, key: &str) -> Option<(ItemId, [u8; 3])> {
+    let (id, color) = find_item(items, key);
+    Some((id?, color))
+}
+
 /// 装取按钮按物品归成格子：取回、取出按钮的件数就是设备里现有的。
 fn cells(actions: &[SiteAction], items: &ItemRegistry, held: &dyn Fn(ItemId) -> u32) -> Vec<Cell> {
     let mut out: Vec<(String, Cell)> = Vec::new();
@@ -132,6 +137,7 @@ pub(super) fn build(
                 label: tr(label),
                 selected: current == Some(value),
                 action: actions.iter().position(|a| a.key == key),
+                item: specs::icon(key).and_then(|k| icon_of(items, k)),
             })
             .collect();
         choices.push(ChoiceRow {

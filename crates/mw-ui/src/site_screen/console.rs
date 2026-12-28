@@ -209,6 +209,11 @@ pub(super) fn draw(s: &SiteScreen, v: &ConsoleView, out: &mut DrawList) {
         text(out, *at, &row.caption, s.rect.w - 20.0, true, Align::Left);
         for (option, r) in row.options.iter().zip(rects) {
             button(s, out, *r, &option.label, option.action, option.selected);
+            if let Some((id, color)) = option.item {
+                let side = r.h - 4.0;
+                let at = Rect::new(r.x + 2.0, r.y + 2.0, side, side);
+                draw_item_badge(out, at, Some(id), color);
+            }
         }
     }
     for (m, r) in v.meters.iter().zip(&p.meters) {

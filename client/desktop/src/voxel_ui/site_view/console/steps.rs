@@ -39,13 +39,13 @@ pub(super) fn row(page: &SitePage, actions: &[SiteAction], s: &Stepper) -> Optio
             format!("{:+}", i64::from(n) - i64::from(now))
         },
         selected: false,
-        action: Some(i),
+        action: Some(i), item: None,
     };
     let mut options: Vec<_> = steps.iter().filter(|x| x.0 < now).map(option).collect();
     options.push(ChoiceOption {
         label: show(now),
         selected: true,
-        action: None,
+        action: None, item: None,
     });
     options.extend(steps.iter().filter(|x| x.0 > now).map(option));
     Some(ChoiceRow {

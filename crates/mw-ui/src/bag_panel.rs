@@ -29,6 +29,8 @@ const PITCH: f32 = SLOT_SIZE + 2.0;
 const HEAD: f32 = 26.0;
 /// 主背包与快捷栏之间的空隙。
 const SPLIT: f32 = 6.0;
+/// 背包接在下方时，屏幕上下至少各留这么多。
+const MARGIN: f32 = 8.0;
 /// 背包面板与上方窗口之间的空隙。
 pub(crate) const GAP: f32 = 4.0;
 
@@ -74,7 +76,7 @@ impl BagPanel {
     pub(crate) fn fit(&mut self, window_h: f32) -> (f32, f32) {
         let (w, h) = self.screen;
         let below = height(self.capacity) + GAP;
-        self.side = window_h + below > h;
+        self.side = window_h + below + 2.0 * MARGIN > h;
         if self.side {
             (w - WIDTH - GAP, h)
         } else {
