@@ -90,6 +90,8 @@ pub(super) struct App {
     pub(super) tier: mw_graphics::voxel::pack::Tier,
     /// 系统收回了窗口（手机切到后台），见 `lifecycle.rs`。
     pub(super) asleep: bool,
+    /// 重画链兜底，见 `redraw_watch.rs`。
+    pub(super) redraw: super::redraw_watch::RedrawWatch,
     /// 代理控制状态（任务队列、平滑操作原语与加载页监测）。
     pub(super) agent: crate::agent::shell_pump::AgentHost,
     /// 全局单调递增的加载任务编号，保证过期结果被丢弃。
@@ -133,31 +135,9 @@ impl App {
             },
         }
     }
-}
 
-impl ApplicationHandler for App {
-    fn resumed(&mut self, events: &ActiveEventLoop) {
-        if self.scene.is_none() {
-            match Shell::open_sized_with_backend(events, self.compat, [1280., 800.], self.backend)
-                .and_then(|(shell, notice)| TitleScene::new_with_notice(shell, notice))
-            {
-                Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
-                Err(e) => self.fail(events, e),
-            }
-        } else if let Err(e) = self.wake() {
-            self.fail(events, e);
-        }
-    }
-
-    fn suspended(&mut self, _: &ActiveEventLoop) {
-        self.sleep();
-    }
-
-    fn about_to_wait(&mut self, events: &ActiveEventLoop) {
-        self.idle(events);
-    }
-
-    fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+    /// 把窗口事件交给当前场景。
+    pub(super) fn handle_window_event(&mut self, events: &ActiveEventLoop, event: WindowEvent) {
         self.track_window(&event);
         if self.asleep && matches!(event, WindowEvent::RedrawRequested) {
             return;
@@ -203,6 +183,33 @@ impl ApplicationHandler for App {
             None => {}
         }
     }
+}
+
+impl ApplicationHandler for App {
+    fn resumed(&mut self, events: &ActiveEventLoop) {
+        if self.scene.is_none() {
+            match Shell::open_sized_with_backend(events, self.compat, [1280., 800.], self.backend)
+                .and_then(|(shell, notice)| TitleScene::new_with_notice(shell, notice))
+            {
+                Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
+                Err(e) => self.fail(events, e),
+            }
+        } else if let Err(e) = self.wake() {
+            self.fail(events, e);
+        }
+    }
+
+    fn suspended(&mut self, _: &ActiveEventLoop) {
+        self.sleep();
+    }
+
+    fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        self.idle(events);
+    }
+
+    fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        self.deliver(events, event);
+    }
 
     fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, event: DeviceEvent) {
         if let (Some(Scene::Play(play)), DeviceEvent::MouseMotion { delta: (x, y) }) =
@@ -236,6 +243,7 @@ pub(crate) fn run_with_backend(
         backend,
         tier,
         asleep: false,
+        redraw: Default::default(),
         agent: Default::default(),
         next_job_id: 1,
     };
