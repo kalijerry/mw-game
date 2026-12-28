@@ -101,18 +101,29 @@ pub enum GearOp {
         /// 物品登记键。
         item: String,
     },
-    /// 把背包第 `slot` 格的一张加速卡装进导入口或导出口。
+    /// 把背包第 `slot` 格的一张功能卡装进接口或无线接入点。
     PortCardAdd {
         /// 主背包格序号。
         slot: u16,
+        /// 卡的内容，服务端填写。
+        card: Carried,
     },
-    /// 取出接口里全部加速卡。
+    /// 取出这一格里全部功能卡。
     PortCardsTake,
     /// 把这一格的设置抄到背包第 `slot` 格的记忆卡上。
     MemoryCopy {
         /// 记忆卡所在的背包格。
         slot: u16,
         /// 卡的内容，服务端填写。
+        card: Carried,
+    },
+    /// 背包第 `slot` 格的便携流体盘和这一格储罐之间搬液体。
+    DiskFluid {
+        /// 盘所在的背包格。
+        slot: u16,
+        /// 为真时倒进储罐，否则抽进盘。
+        pour: bool,
+        /// 盘的内容，服务端填写。
         card: Carried,
     },
     /// 把背包第 `slot` 格记忆卡上的设置贴到这一格。
@@ -149,6 +160,10 @@ pub struct GearEnv<'a> {
     pub feed_port: Option<BlockId>,
     /// 导入口和导出口的方块编号。
     pub ports: [Option<BlockId>; 2],
+    /// 无线接入点的方块编号。
+    pub point: Option<BlockId>,
+    /// 目标格是储罐时它现在的样子。
+    pub tank: Option<crate::TankNow>,
 }
 
 fn at(p: [Coord; 3]) -> BlockPos {
@@ -156,12 +171,12 @@ fn at(p: [Coord; 3]) -> BlockPos {
 }
 
 impl VaultNet {
-    /// `pos` 处存着会随方块丢下的东西：盘架里的盘、装配台与供料口里的卡、接口里的加速卡、机柜里的部件。
+    /// `pos` 处存着会随方块丢下的东西：盘架里的盘、装配台与供料口里的卡、接口和接入点里的功能卡、机柜里的部件。
     pub fn holds_items(&mut self, pos: BlockPos) -> bool {
-        self.port_cards(pos) > 0 || self.holds_stuck_items(pos)
+        !self.cards_at(pos).is_empty() || self.holds_stuck_items(pos)
     }
 
-    /// `pos` 处存着拆方块时还掉不出来的东西。接口里的加速卡不算：拆接口时一起掉出来。
+    /// `pos` 处存着拆方块时还掉不出来的东西。功能卡不算：拆掉时一起掉出来。
     pub fn holds_stuck_items(&mut self, pos: BlockPos) -> bool {
         let racks = self.racks();
         let stored = if racks.is_bulk(pos) {
@@ -193,7 +208,11 @@ impl VaultNet {
             GearOp::CabinetClick { .. } => self.cabinet(pos).is_some(),
             GearOp::PortFluid => self.is_port(pos),
             GearOp::PortItem { .. } => self.is_port(pos) || self.is_signal(pos),
-            GearOp::PortCardAdd { .. } | GearOp::PortCardsTake => self.is_port(pos),
+            GearOp::PortCardAdd { .. } | GearOp::PortCardsTake => {
+                self.is_port(pos) || self.is_terminal(pos)
+            }
+            // 是不是储罐要问工厂，`gear_bag` 里看。
+            GearOp::DiskFluid { .. } => true,
             // 能不能抄贴由设置本身认。
             GearOp::MemoryCopy { .. } | GearOp::MemoryPaste { .. } => {
                 self.is_port(pos) || self.is_signal(pos) || self.is_item_bulk(pos)
