@@ -49,8 +49,8 @@ impl SimState {
                 station: recipe.station.clone(),
             });
         }
-        if !tier.allows_station(&recipe.station) {
-            return Err(if recipe.station == "workbench" {
+        if !tier.allows(recipe) {
+            return Err(if recipe.on_grid_station() {
                 PreflightError::NeedsWorkbench {
                     recipe_id: recipe.id.clone(),
                 }

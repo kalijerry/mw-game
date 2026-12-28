@@ -221,21 +221,14 @@ pub const STRAIGHT_GROUP: u8 = 28;
 /// `Face::ALL` 里相对的两面挨着排，每两位是一根轴线。
 const AXES: [u8; 3] = [0b000011, 0b001100, 0b110000];
 
-/// 直传组画哪些臂。只在一根轴线上接着同组方块时画整根轴线，两端直接伸进旁边的方块；
-/// 几根轴线上都接着时只画两头都接着的，所以拐角两段各自断开。一个也没接着时，
-/// `solid` 里唯一一根两头都顶着实体方块的轴线才画。
-fn straight_mask(linked: u8, solid: u8) -> u8 {
+/// 直传组画哪些臂。只在一根轴线上接着时，接着的一头画臂，另一头对着空处也画（轴头露在外面），
+/// 对着接不了的实体方块（`blocked`）不画；几根轴线上都接着时只画两头都接着的，
+/// 所以拐角两段各自断开。一个也没接着时只有轮毂。
+fn straight_mask(linked: u8, blocked: u8) -> u8 {
     let used: Vec<u8> = AXES.into_iter().filter(|a| linked & a != 0).collect();
     match used[..] {
-        [] => {
-            let held: Vec<u8> = AXES.into_iter().filter(|a| solid & a == *a).collect();
-            if held.len() == 1 {
-                held[0]
-            } else {
-                0
-            }
-        }
-        [axis] => axis,
+        [] => 0,
+        [axis] => axis & (linked | !blocked),
         _ => used.iter().filter(|&&a| linked & a == a).sum(),
     }
 }
@@ -250,11 +243,12 @@ pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, po
     let Some(arms) = parts_of(registry, id).and_then(|p| p.arms()) else {
         return 0;
     };
-    let (mut mask, mut solid) = (0, 0);
+    let (mut mask, mut blocked) = (0, 0);
     let cut = world.cut_faces(pos);
     for (i, f) in Face::ALL.iter().enumerate() {
         // 任一侧断开就不连。`i ^ 1` 是对面的下标。
         if cut & (1 << i) != 0 || world.cut_faces(pos.neighbor(*f)) & (1 << (i ^ 1)) != 0 {
+            blocked |= 1 << i;
             continue;
         }
         let Some(nb) = world.block(pos.neighbor(*f)) else {
@@ -264,14 +258,14 @@ pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, po
             .and_then(|p| p.arms())
             .is_some_and(|a| a.group == arms.group);
         let def = registry.def(nb);
-        solid |= u8::from(def.is_some_and(|d| d.solid)) << i;
+        blocked |= u8::from(def.is_some_and(|d| d.solid)) << i;
         let linked = def.is_some_and(|d| d.link_groups & (1 << arms.group) != 0);
         if same || linked {
             mask |= 1 << i;
         }
     }
     if arms.group == STRAIGHT_GROUP {
-        return straight_mask(mask, solid);
+        return straight_mask(mask, blocked);
     }
     mask
 }

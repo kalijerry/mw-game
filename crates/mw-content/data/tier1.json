@@ -12,7 +12,7 @@
       "priority": 3,
       "fuel": {
         "tank_units": 38400,
-        "items": { "coal": 600, "charcoal": 480, "log": 180, "log_birch": 180, "log_pine": 180, "log_redwood": 180, "log_steam": 180 }
+        "items": { "coal": 600, "charcoal": 480, "log": 180, "log_birch": 180, "log_pine": 180, "log_redwood": 180, "log_steam": 180, "log_nut": 180, "log_citrus": 180, "log_maple": 180, "log_giant": 180, "log_fruit": 180, "log_frost": 180, "log_palm": 180, "log_resin": 180, "plank": 90, "stick": 30 }
       }
     },
     {

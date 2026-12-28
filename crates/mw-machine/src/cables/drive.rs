@@ -31,6 +31,8 @@ pub(super) enum Part {
 pub(super) struct Drives {
     kinds: BTreeMap<BlockId, Part>,
     at: BTreeMap<BlockPos, Part>,
+    /// Terminals that only give power out (generators): rotation passes them by.
+    pub(super) feeds: BTreeSet<BlockPos>,
     /// The last answer of [`Self::turned`] and the sources it was for.
     last: Mutex<Option<Turned>>,
 }
@@ -39,6 +41,11 @@ pub(super) struct Drives {
 type Turned = (Vec<BlockPos>, BTreeSet<BlockPos>);
 
 impl Drives {
+    /// Whether `block` is a wheel, engine, shaft or gearbox.
+    pub(super) fn has(&self, block: BlockId) -> bool {
+        self.kinds.contains_key(&block)
+    }
+
     /// Track one block change. Returns whether a drive part appeared or went away.
     pub(super) fn set(&mut self, pos: BlockPos, block: BlockId) -> bool {
         let changed = match self.kinds.get(&block) {
@@ -116,7 +123,8 @@ impl Drives {
             // wind hub touches cells of its own.
             let next = self.reach(*drive, |n| {
                 let n = bodies.home(n).unwrap_or(n);
-                (n != *drive && loose.contains(&n) && !taken.contains(&n)).then_some(n)
+                let open = loose.contains(&n) && !self.feeds.contains(&n);
+                (n != *drive && open && !taken.contains(&n)).then_some(n)
             });
             if let (Some(machine), Some(&node)) = (next, attach.get(drive)) {
                 attach.insert(machine, node);
@@ -157,7 +165,7 @@ impl Drives {
             // Returning `None` keeps the search going past every machine.
             self.reach(engine, |n| {
                 let n = bodies.home(n).unwrap_or(n);
-                if loose.contains(&n) {
+                if loose.contains(&n) && !self.feeds.contains(&n) {
                     joined.borrow_mut().extend(attach.get(&n).copied());
                 }
                 None

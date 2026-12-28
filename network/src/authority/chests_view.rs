@@ -13,6 +13,7 @@ pub(super) struct ChestSnap {
     disposals: mw_mod_containers::disposal::Disposals,
     items: Arc<ItemRegistry>,
     pairs: mw_mod_containers::Pairs,
+    fuel_only: Arc<std::collections::BTreeSet<String>>,
     chests: BTreeMap<[Coord; 3], Chest>,
     access: BTreeMap<[Coord; 3], Arc<mw_mod_containers::Access>>,
     revs: BTreeMap<[Coord; 3], u64>,
@@ -30,6 +31,7 @@ impl ChestSnap {
             disposals: Default::default(),
             items: src.items().clone(),
             pairs: src.pairs().clone(),
+            fuel_only: src.fuel_only().clone(),
             chests: BTreeMap::new(),
             access: BTreeMap::new(),
             revs: BTreeMap::new(),
@@ -72,6 +74,9 @@ impl ContainersRead for ChestSnap {
     }
     fn pairs(&self) -> Option<&mw_mod_containers::Pairs> {
         Some(&self.pairs)
+    }
+    fn fuel_only(&self, item: &str) -> bool {
+        self.fuel_only.contains(item)
     }
     fn chest(&self, pos: [Coord; 3]) -> Option<&Chest> {
         self.chests.get(&pos)

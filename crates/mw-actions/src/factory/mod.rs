@@ -13,6 +13,7 @@
 
 mod cover;
 mod frequency;
+mod hand;
 mod held;
 mod modules;
 mod request;
@@ -25,8 +26,10 @@ mod web;
 
 pub use cover::is_cover_spec;
 pub use frequency::check_frequency_chest;
+pub use hand::run_factory_hand;
 pub use mw_mod_factory::{
-    decode_bind, machine_tier, tier_name, FactoryOp, Kind, BIND_KEY, PROGRAM_KEY, SPECIMEN_REQUEST,
+    decode_bind, machine_tier, tier_name, FactoryOp, Kind, BIND_KEY, HAND, PROGRAM_KEY,
+    SPECIMEN_REQUEST,
 };
 use mw_world::Coord;
 pub use request::FactoryRequest;

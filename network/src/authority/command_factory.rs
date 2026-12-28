@@ -3,6 +3,8 @@
 //! | 标签 | 内容 |
 //! | --- | --- |
 //! | 18 | `u8` 种类 · 3×`Coord` 机器坐标 · `u64` 预期工厂修订 · `u32` 件数 · `u16` 物品名长度 · 物品名 |
+//!
+//! 放入、加燃料、取走、取回的种类字节可带 [`mw_mod_factory::HAND`]：物品走鼠标上那堆而不是背包。
 
 use super::command::{AuthorityCommand, MAX_CMD_LEN};
 use crate::cells;
@@ -67,7 +69,7 @@ impl AuthorityCommand {
     pub(super) fn decode_factory(input: &[u8]) -> Result<Self> {
         let (&kind, rest) = input.split_first().context("truncated factory command")?;
         ensure!(
-            mw_mod_factory::Kind::from_code(kind).is_some(),
+            mw_mod_factory::Kind::from_wire(kind).is_some(),
             "unknown factory kind"
         );
         let (pos, rest) = cells::split(rest)?;

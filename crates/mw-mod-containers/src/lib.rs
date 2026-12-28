@@ -53,7 +53,8 @@ pub use convert::{
 };
 pub use domain::ContainersDomain;
 pub use furnace::{
-    fuel_burn_ms, Burn, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
+    fuel_burn_ms, fuel_only_items, is_fuel_only, Burn, FURNACE_FUEL_SLOT, FURNACE_INPUTS,
+    FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
 pub use furnace_save::FURNACES_VERSION;
 pub use furnace_sim::step_furnace;

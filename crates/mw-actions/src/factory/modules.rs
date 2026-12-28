@@ -3,6 +3,7 @@
 //! 与面件同一套记账（[`super::cover::settle`]）。创造模式不动背包。
 
 use super::cover::settle;
+use super::hand::Stock;
 use super::run::run_checked;
 use super::{FactoryRequest, FactoryStages, FactoryViews};
 use crate::base::player_ops::Book;
@@ -41,7 +42,7 @@ pub(super) fn run(
         .core(req.player)
         .is_some_and(|c| c.mode == Mode::Creative);
     if delta.is_empty() || creative {
-        return run_checked(v, req);
+        return run_checked(v, req, Stock::Bag);
     }
     let checked = check_in(
         v.factory,

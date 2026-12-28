@@ -121,6 +121,9 @@ fn check(
     }
     if let Some(id) = st.catalog.block_table.id(block) {
         st.gate_charges(player, &[(*pos, id)])?;
+        let fill = |p: &whole_cells::Part| Some((p.at, st.catalog.block_table.id(&p.name)?));
+        let all: Vec<_> = parts.iter().filter_map(fill).chain([(*pos, id)]).collect();
+        st.ensure_unoccupied(player, &all)?;
     }
     if st.chests.containers.locks.get(*pos).is_some() || st.chests.containers.get(*pos).is_some() {
         return Err(refuse(RefuseRule::Occupied));

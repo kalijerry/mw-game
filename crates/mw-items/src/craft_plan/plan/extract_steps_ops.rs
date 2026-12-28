@@ -15,7 +15,7 @@ pub(crate) fn extract_steps(
         };
         let runs = u32::try_from(node.runs).unwrap_or(u32::MAX);
         let recipe = recipes.get(rid);
-        if let Some(r) = recipe.filter(|r| r.is_grid() && !tier.allows_station(&r.station)) {
+        if let Some(r) = recipe.filter(|r| r.is_grid() && !tier.allows(r)) {
             return Err(PreflightError::NeedsWorkbench {
                 recipe_id: r.id.clone(),
             });

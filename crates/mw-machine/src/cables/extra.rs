@@ -4,10 +4,20 @@
 
 use crate::Factory;
 use mw_power::Power;
-use mw_world::BlockPos;
+use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeSet;
 
 impl Factory {
+    /// Whether `block` can take part in mechanical drive: a drive part, a machine,
+    /// or a store a wheel can charge. A generator only gives power out. Hosts that
+    /// draw through terminals of their own add their blocks to this.
+    pub fn takes_drive(&self, block: BlockId) -> bool {
+        let base = self.machines.base(self.base_block(block));
+        self.cables.drives.has(block)
+            || self.machines.is_machine(base)
+            || self.power.is_storage(base)
+    }
+
     /// Replace the set of extra terminals. The network is rebuilt only when the
     /// set changes; an equal set leaves wiring and the local-edit layout alone.
     pub fn set_extra_terminals(&mut self, terminals: &[BlockPos]) {

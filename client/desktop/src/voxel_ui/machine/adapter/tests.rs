@@ -156,3 +156,38 @@ fn a_port_shows_every_stack_it_holds() {
     w.outputs = vec![("iron_ingot".into(), 64 * 14)];
     assert_eq!((cells(&w).inputs, cells(&w).outputs), (0, 14));
 }
+
+#[test]
+fn moves_through_the_cursor_carry_the_hand_flag() {
+    use crate::voxel_ui::machine::{KIND_INSERT, KIND_TAKE, KIND_WITHDRAW};
+    use mw_items::{ItemId, ItemStack};
+    use mw_play::CMD_HAND;
+    let stack = |count| {
+        Some(ItemStack {
+            item: ItemId(3),
+            count,
+            data: Default::default(),
+        })
+    };
+    // 右键输入格拿起一半：鼠标上多了两件。
+    let half = Deltas {
+        withdrawn: vec![(3, 2)],
+        ..Default::default()
+    };
+    let got = half.commands(KIND_INSERT, None, stack(2));
+    assert_eq!(got, vec![(KIND_WITHDRAW | CMD_HAND, 3, 2)]);
+    // 拿着时右键放一个：从鼠标上走。
+    let one = Deltas {
+        put: vec![(3, 1)],
+        ..Default::default()
+    };
+    let got = one.commands(KIND_INSERT, stack(2), stack(1));
+    assert_eq!(got, vec![(KIND_INSERT | CMD_HAND, 3, 1)]);
+    // Shift 点击取走：鼠标没变，照旧进背包。
+    let quick = Deltas {
+        took: vec![(3, 5)],
+        ..Default::default()
+    };
+    let got = quick.commands(KIND_INSERT, None, None);
+    assert_eq!(got, vec![(KIND_TAKE, 3, 5)]);
+}

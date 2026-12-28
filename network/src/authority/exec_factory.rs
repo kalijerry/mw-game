@@ -12,7 +12,9 @@ use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::BaseViews;
-use mw_actions::factory::{run_factory, FactoryRequest, FactoryStages, FactoryViews};
+use mw_actions::factory::{
+    run_factory, run_factory_hand, FactoryRequest, FactoryStages, FactoryViews,
+};
 use mw_actions::Outcome;
 use mw_coord::coord;
 use mw_journal::Handoff;
@@ -88,7 +90,7 @@ fn plan(
     if !st.chests.containers.locks.allows(*pos, player.0) {
         bail!("容器已上锁");
     }
-    let kind = Kind::from_code(*kind).ok_or_else(|| anyhow!("unknown factory kind"))?;
+    let (kind, hand) = Kind::from_wire(*kind).ok_or_else(|| anyhow!("unknown factory kind"))?;
     st.ensure_player(player, ticket, now)?;
     if kind == Kind::Upgrade {
         super::exec_upgrade::admit(st, ticket, player, cmd)?;
@@ -164,7 +166,8 @@ fn plan(
         },
         expect,
     };
-    run_factory(&views, &req).map_err(|r| anyhow!("rejected: {r:?}"))
+    let run = if hand { run_factory_hand } else { run_factory };
+    run(&views, &req).map_err(|r| anyhow!("rejected: {r:?}"))
 }
 
 /// 先日志，再工厂域，最后玩家域。
