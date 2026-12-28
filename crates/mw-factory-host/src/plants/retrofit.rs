@@ -16,6 +16,7 @@ pub(super) use list::STATIONS;
 
 const BASE: Step = Step {
     tier: 5,
+    trial: true,
     ..Step::EMPTY
 };
 
