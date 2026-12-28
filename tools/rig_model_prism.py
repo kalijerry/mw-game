@@ -13,9 +13,10 @@ def ring(drum, i, r, along):
     """第 `i` 条棱在半径 `r`、轴向 `along` 处的点。"""
     axis = "xyz".index(drum["axis"])
     a, b = plane(axis)
-    angle = (i + .5) / drum["sides"] * TAU
+    angle = (i + .5) / drum["sides"] * TAU + math.radians(drum.get("phase", 0))
+    wide, tall = drum.get("stretch", (1, 1))
     p = [0, 0, 0]
-    p[axis], p[a], p[b] = along, drum["at"][a] + math.cos(angle) * r, drum["at"][b] + math.sin(angle) * r
+    p[axis], p[a], p[b] = along, drum["at"][a] + math.cos(angle) * r * wide, drum["at"][b] + math.sin(angle) * r * tall
     return p
 
 
@@ -57,8 +58,36 @@ def mesh(drum, side, cap, origin):
     return points, faces
 
 
+def hull(points):
+    """平面点集的凸包顶点。"""
+    points = sorted(set(points))
+    turn = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    out = []
+    for run in (points, points[::-1]):
+        half = []
+        for p in run:
+            while len(half) > 1 and turn(half[-2], half[-1], p) <= 1e-3:
+                half.pop()
+            half.append(p)
+        out += half[:-1]
+    return out
+
+
+def semi_axes(flat):
+    """外圈的点落在 (x/A)² + (y/B)² = 1 上，最小二乘求 A、B；四棱解不定，按外框算。"""
+    rows = [(x * x, y * y) for x, y in hull(flat)]
+    xx, yy, xy = sum(u * u for u, _ in rows), sum(v * v for _, v in rows), sum(u * v for u, v in rows)
+    x1, y1 = sum(u for u, _ in rows), sum(v for _, v in rows)
+    det = xx * yy - xy * xy
+    if det > 1e-6 * xx * yy:
+        p, q = (x1 * yy - y1 * xy) / det, (y1 * xx - x1 * xy) / det
+        if p > 0 and q > 0:
+            return p ** -.5, q ** -.5
+    return tuple(max(abs(p[k]) for p in flat) * math.sqrt(2) for k in (0, 1))
+
+
 def shape(points, axis):
-    """这些点若是绕 `axis` 的正棱柱，给出 (圆心, 半径, 内径, 起止, 边数, 偏角)。"""
+    """这些点若是绕 `axis` 的棱柱，给出 (圆心, 半径, 内径, 起止, 边数, 偏角, 第二根轴的拉伸)。"""
     levels = sorted({round(p[axis], 1) for p in points})
     if len(levels) != 2:
         return None
@@ -66,9 +95,16 @@ def shape(points, axis):
     mid = [(min(p[k] for p in points) + max(p[k] for p in points)) / 2 for k in range(3)]
     for k in (a, b):  # 奇数边的外框不对称，用平均值定圆心
         mid[k] = sum(p[k] for p in points) / len(points)
+    flat = [(round(p[a] - mid[a], 3), round(p[b] - mid[b], 3)) for p in points]
+    if len(hull(flat)) < 3:
+        return None
+    wide, tall = semi_axes(flat)
+    squash = tall / wide
+    if abs(squash - 1) < .01:
+        squash = 1
     ends = []
     for level in levels:
-        here = [(math.hypot(p[a] - mid[a], p[b] - mid[b]), math.atan2(p[b] - mid[b], p[a] - mid[a])) for p in points if abs(p[axis] - level) < .06]
+        here = [(math.hypot(p[a] - mid[a], (p[b] - mid[b]) / squash), math.atan2((p[b] - mid[b]) / squash, p[a] - mid[a])) for p in points if abs(p[axis] - level) < .06]
         radius = max(r for r, _ in here)
         outer = sorted(t % TAU for r, t in here if radius - r < .1)
         inner = [r for r, _ in here if .1 < r < radius - .1]
@@ -86,7 +122,7 @@ def shape(points, axis):
         return None
     off = (t0 - step / 2 + step / 2) % step - step / 2
     span = [min(p[axis] for p in points), max(p[axis] for p in points)]
-    return mid, r0, h0, span, n0, math.degrees(off)
+    return mid, r0, h0, span, n0, math.degrees(off), squash
 
 
 def prism(element, names, who):
@@ -99,8 +135,8 @@ def prism(element, names, who):
     order = sorted(range(3), key=lambda k: not hint.endswith("_" + "xyz"[k]))
     found = next(((k, s) for k in order if (s := shape(points, k))), None)
     if not found:
-        raise ModelError(f"{who}：网格只认正棱柱（圆柱、圆筒），别的形状请用方块拼")
-    axis, (mid, radius, hollow, span, sides, off) = found
+        raise ModelError(f"{who}：这个网格认不出来。游戏只收圆柱和圆筒（整根拉宽、拉高、拉扁都行），单独拖过顶点或歪着拉的进不了，请撤回那一步或用方块拼")
+    axis, (mid, radius, hollow, span, sides, off, squash) = found
     a, b = plane(axis)
     ids = element["vertices"]
     body, cap = [], []
@@ -116,7 +152,11 @@ def prism(element, names, who):
         tex["cap"] = end
     out = {"drum": drum, "tex": tex}
     turn = single_turn(element.get("rotation"), origin, who)
-    if abs(off) > .5:
+    if squash != 1:  # 拉成椭圆的：起始角跟着形状走，不能用转角度代替
+        drum["stretch"] = [1, tidy(squash)]
+        if abs(off) > .5:
+            drum["phase"] = tidy(off)
+    elif abs(off) > .5:
         if turn and turn["axis"] != drum["axis"]:
             raise ModelError(f"{who}：棱柱转得不正，只能绕一根轴转角度")
         centre = list(at)

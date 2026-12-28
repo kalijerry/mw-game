@@ -65,8 +65,9 @@ def shape(solid):
     else:
         d = solid["drum"]
         a, others = "xyz".index(d["axis"]), [k for k in range(3) if k != "xyz".index(d["axis"])]
-        look = [tex.get("all"), tex.get("cap", tex.get("all"))]
-        where = [a, d["sides"], d["radius"], d.get("hollow", 0), *d["span"], *(d["at"][k] for k in others)]
+        look = [tex.get("all"), tex.get("cap", tex.get("all")), d.get("phase", 0) % (360 / d["sides"])]
+        wide = dict(zip(((a + 1) % 3, (a + 2) % 3), d.get("stretch", (1, 1))))
+        where = [a, d["sides"], *(d["radius"] * wide[k] for k in others), d.get("hollow", 0), *d["span"], *(d["at"][k] for k in others)]
     spun = [turn["axis"], turn["deg"], *turn["pivot"]] if turn else []
     return [look, bool(solid.get("glow")), solid.get("use")], [*where], spun
 
@@ -109,6 +110,22 @@ class RigModelTest(unittest.TestCase):
                 rig_art.apply({}, Path(folder))
             path.with_suffix(".json").write_text('{"blocks":["toy_block"]}', "utf-8")
             self.assertEqual(rig_art.apply({}, Path(folder))["art"].BLOCKS, {"toy_block": "toy"})
+
+    def test_a_stretched_cylinder_stays_a_drum(self):
+        """编辑器里整根拉宽的圆柱：读回来是同一个椭圆，不管几条边、顶点从哪起排。"""
+        for sides in (4, 5, 8, 12, 16):
+            for phase in (0, 180 / sides):
+                drum = {"axis": "y", "at": [8, 0, 8], "radius": 6, "hollow": 0, "span": [0, 4], "sides": sides, "stretch": [1.7, 1], "phase": phase}
+                rig = {"size": [1, 1, 1], "groups": [{"solids": [{"drum": drum, "tex": {"all": "rig_stone"}}]}]}
+                (got,), = [g["solids"] for g in back("toy", rig)]
+                model = embed("toy", {**rig, "groups": [{"solids": [got]}]}, {})
+                with self.subTest(sides=sides, phase=phase):
+                    old = embed("toy", rig, {})["elements"][0]
+                    a, b = ([[o + c for o, c in zip(e["origin"], v)] for v in e["vertices"].values()] for e in (old, model["elements"][0]))
+                    for point in a:
+                        turn = model["elements"][0]["rotation"]
+                        there = b if not any(turn) else [swung({"axis": "y", "deg": turn[1], "pivot": model["elements"][0]["origin"]}, q) for q in b]
+                        self.assertTrue(any(math.dist(point, q) < .05 for q in there), f"{point} 不见了")
 
     def test_mistakes_name_the_part(self):
         rig = {"size": [1, 1, 1], "groups": [{"solids": [{"box": [0, 0, 0, 16, 4, 16], "tex": {"all": "rig_stone"}}]}]}
