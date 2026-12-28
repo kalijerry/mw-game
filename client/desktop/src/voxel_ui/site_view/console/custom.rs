@@ -94,7 +94,7 @@ fn beds(page: &SitePage, items: &ItemRegistry) -> Vec<ChoiceRow> {
             ChoiceOption {
                 label: format!("{} {mark}{text}", i + 1),
                 selected: i + 1 == selected,
-                action: None,
+                action: None, item: None,
             }
         })
         .collect();
@@ -116,7 +116,7 @@ fn kitchen(actions: &[SiteAction], items: &ItemRegistry) -> Vec<ChoiceRow> {
                 Some(ChoiceOption {
                     label: name(items, made),
                     selected: false,
-                    action: Some(i),
+                    action: Some(i), item: None,
                 })
             })
             .collect()
@@ -127,7 +127,7 @@ fn kitchen(actions: &[SiteAction], items: &ItemRegistry) -> Vec<ChoiceRow> {
             Some(ChoiceOption {
                 label: tr(&format!("ui.site.act.{key}")),
                 selected: false,
-                action: Some(actions.iter().position(|a| a.key == key)?),
+                action: Some(actions.iter().position(|a| a.key == key)?), item: None,
             })
         })
         .collect();
