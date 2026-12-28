@@ -61,6 +61,22 @@ fn spills(views: &BaseViews<'_>, player: u64, spec: &BreakSpec) -> bool {
     !views.creative(player) && mw_mod_containers::drawer_spec(&spec.name).is_some()
 }
 
+/// 固定掉落之外的那一份；开了保苗规则时，保苗格的树叶没掉出东西也补一株树苗。
+fn push_bonus(views: &BaseViews<'_>, block: &str, pos: [Coord; 3], out: &mut Vec<(ResKey, u32)>) {
+    let reg = views.player.registry();
+    let mut bonus = mw_sandbox::mapping::bonus_drop(reg, block, pos);
+    if views.terrain.sapling_floor() {
+        // 果树叶这一格本来掉果子时，树苗另给。
+        if let Some(sapling) = mw_sandbox::mapping::floor_sapling(reg, block, pos) {
+            if bonus != Some(sapling) {
+                out.extend(bonus.take().map(|b| (ResKey::plain(b), 1)));
+                bonus = Some(sapling);
+            }
+        }
+    }
+    out.extend(bonus.map(|b| (ResKey::plain(b), 1)));
+}
+
 /// 生存模式下挖掘 `pos` 处方块应产出的全部物品（单机、服务端与地面掉落模式共用）。
 ///
 /// 剪刀完整回收与普通清理互斥；创造模式、`BREAK_NO_DROP` 和显式无掉落为空（精准塑形除外）。
@@ -102,9 +118,7 @@ fn planned_drops(
                 if let Some(base) = mw_sandbox::mapping::clear_drop(reg, &spec.name) {
                     out.push((ResKey::plain(base), 1));
                 }
-                if let Some(bonus) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, pos) {
-                    out.push((ResKey::plain(bonus), 1));
-                }
+                push_bonus(views, &spec.name, pos, &mut out);
             }
         }
         mw_sandbox::mapping::DropRule::Default(_)
@@ -116,9 +130,7 @@ fn planned_drops(
             for (item, count) in spec.drops.iter().filter(|(_, n)| *n > 0) {
                 out.push((ResKey::plain(item.clone()), *count));
             }
-            if let Some(bonus) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, pos) {
-                out.push((ResKey::plain(bonus), 1));
-            }
+            push_bonus(views, &spec.name, pos, &mut out);
         }
     }
     match dig {

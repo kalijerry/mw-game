@@ -40,6 +40,7 @@ pub fn reg(with_farm: bool) -> Arc<ItemRegistry> {
 pub struct Flat {
     pub blocks: BTreeMap<[Coord; 3], BlockId>,
     pub state: TerrainState,
+    pub sapling_floor: bool,
 }
 
 impl TerrainRead for Flat {
@@ -75,6 +76,9 @@ impl TerrainRead for Flat {
             drops: Vec::new(),
             container: None,
         })
+    }
+    fn sapling_floor(&self) -> bool {
+        self.sapling_floor
     }
     fn solid(&self, pos: [Coord; 3]) -> bool {
         self.blocks.contains_key(&pos)

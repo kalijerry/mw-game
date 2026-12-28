@@ -98,3 +98,5 @@ ui.site.console.plant_waiting = Waits: {item}
 ui.site.console.piece_input = In: {item}
 ui.site.console.piece_output = Out: {item}
 ui.site.console.crates = Crates
+ui.site.console.bay_put = Store
+ui.site.console.bay_put_how = Shift-click or drag from your bag
