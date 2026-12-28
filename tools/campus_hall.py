@@ -6,6 +6,7 @@
 import re
 from pathlib import Path
 
+from box_list import save
 from campus_kit import Site
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -175,4 +176,4 @@ class Hall:
         t = self.terminal
         body = f"last {x1 - x0} {self.top} {z1 - z0}\nterminal {t[0] - x0} {t[1]} {t[2] - z0}\n" + body
         PRINTS.mkdir(parents=True, exist_ok=True)
-        (PRINTS / f"{self.name}.txt").write_text(f"{head}\n{body}", encoding="utf-8")
+        save(PRINTS / f"{self.name}.txt", f"{head}\n{body}")

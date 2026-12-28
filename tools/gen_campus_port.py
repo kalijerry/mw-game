@@ -7,6 +7,7 @@
 import sys
 from pathlib import Path
 
+from box_list import save
 from campus_car_yard import PAVE
 from campus_kit import Site
 from campus_port_yard import ORANGE, Shore, basin, desk, lighthouse, quay, stacks, tower, truck, warehouse, yard_crane
@@ -73,7 +74,7 @@ def main():
     s.view("dusk", (-70, 22, 66), (6, 10, 8), 18.3)
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(s.text(TOOL) + "".join(f"~ {x} {y} {z} {n}\n" for (x, y, z), n in s.routes), encoding="utf-8")
+    save(out, s.text(TOOL) + "".join(f"~ {x} {y} {z} {n}\n" for (x, y, z), n in s.routes))
     print(out, len(s.cells), len(s.stands), out.stat().st_size)
 
 

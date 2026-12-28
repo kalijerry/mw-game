@@ -7,6 +7,7 @@
 import sys
 from pathlib import Path
 
+from box_list import save
 from campus_car_yard import PAVE
 from campus_kit import Site
 from campus_robot_halls import HALLS
@@ -51,7 +52,7 @@ def main():
     s.view("dusk", (60, 26, 70), (-10, 8, -14), 18.1)
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(s.text(TOOL), encoding="utf-8")
+    save(out, s.text(TOOL))
     print(out, len(s.cells), len(s.stands), out.stat().st_size)
 
 
