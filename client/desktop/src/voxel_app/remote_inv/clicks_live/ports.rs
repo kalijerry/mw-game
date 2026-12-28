@@ -30,7 +30,7 @@ fn sneak_use(rig: &mut Rig, rel: [i32; 3]) {
     let mut input = FrameInput::default();
     input.movement.sneak = true;
     for _ in 0..4 {
-        rig.frame(input.clone());
+        rig.frame(input);
     }
     input.use_pressed = true;
     input.use_held = true;
