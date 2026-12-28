@@ -87,6 +87,7 @@ pub const LIGHT_GOALS: &[Goal] = &[
         ],
         60,
     ),
+    goal("库网", "供料终端", &[("vault_term_feed", 1)], 30),
     goal("库网", LIGHT_ORDER_GOAL, &[], 30),
 ];
 
