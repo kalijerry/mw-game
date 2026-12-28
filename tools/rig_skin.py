@@ -6,6 +6,7 @@
 import base64
 import io
 import math
+import sys
 
 from gen_bodies_extent import swung
 
@@ -256,7 +257,7 @@ def paint(name, places, pages, images, size=16):
                 tile.putpixel((i, j), image.getpixel((min(int(u * image.width + 1e-6), image.width - 1),
                                                       min(int(v * image.height + 1e-6), image.height - 1))))
         if tile.getchannel("A").getextrema()[1] == 0:
-            raise ValueError("有个面贴的地方是全透明的（还没画）")
+            print(f"提示：{name} 有个面贴的地方是全透明的（还没画）", file=sys.stderr)
         # 凑成偶数多出来的那一行或一列，照抄边上的像素。
         if w % 2:
             out[page].paste(tile.crop((w * k - k, 0, w * k, h * k)), ((x + w) * k, y * k))
