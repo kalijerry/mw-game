@@ -52,6 +52,10 @@ pub struct ActorAnim {
     pub yaw: Option<f32>,
     /// 这只生物自己的钟，秒；摇尾、浮件按它走。
     pub clock: f32,
+    /// 出手前的收身、拉弓或蓄力，0..=1，见 [`crate::voxel::actor_attack`]。
+    pub coil: f32,
+    /// 扑出去或松弦，0..=1。
+    pub lunge: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -201,6 +205,7 @@ impl Animator {
                     head_pitch: 0.0,
                     yaw: Some(s.yaw),
                     clock: own,
+                    ..ActorAnim::default()
                 });
                 continue;
             }
@@ -221,6 +226,7 @@ impl Animator {
                 head_pitch: s.head[1],
                 yaw: Some(s.yaw),
                 clock: own,
+                ..ActorAnim::default()
             });
         }
         self.scratch = std::mem::replace(&mut self.states, next);

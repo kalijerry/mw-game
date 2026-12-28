@@ -216,7 +216,7 @@ pub(super) fn joints(species: Species, lie_drop: f32, anim: &ActorAnim, down: bo
         0.
     };
     let bob = (t * 2.).sin() * 2. * UNIT;
-    [
+    let mut out = [
         look,
         nod,
         wag,
@@ -227,7 +227,11 @@ pub(super) fn joints(species: Species, lie_drop: f32, anim: &ActorAnim, down: bo
         within_turn(t * 1.4),
         sink,
         sink + bob,
-    ]
+    ];
+    if !down {
+        super::strike::apply(species, anim, &mut out);
+    }
+    out
 }
 
 /// 远距简化模型的关节量：不做三角函数运算，只保留倒地时的下沉量。

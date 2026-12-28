@@ -46,6 +46,7 @@ fn poses(skin: &CreatureSkin) -> Vec<ActorDraw> {
         head_pitch: -0.4,
         yaw: Some(yaw),
         clock,
+        ..ActorAnim::default()
     };
     let still = ActorAnim::default();
     let up = Tip::default();

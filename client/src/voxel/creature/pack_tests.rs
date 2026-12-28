@@ -62,6 +62,7 @@ fn default_pack_creatures_match_builtin_geometry_exactly() {
         head_pitch: -0.25,
         yaw: Some(0.9),
         clock: 1.7,
+        ..ActorAnim::default()
     };
     for species in Species::ALL {
         let model = book.get(species).expect("默认包应包含全部生物种类");
