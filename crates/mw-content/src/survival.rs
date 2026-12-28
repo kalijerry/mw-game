@@ -35,7 +35,7 @@ pub const PLANT_PARTS: &str = "transformer_unit";
 pub const ERA_PLANS: &str = "era_plan_info era_plan_smart era_plan_beyond";
 
 /// 时代入口设备的工位名。
-const ERA_STATIONS: [&str; 1] = ["tungsten_reducer"];
+const ERA_STATIONS: [&str; 2] = ["tungsten_reducer", "star_fuser_t7"];
 
 /// 发电设备出的流体不在配方表里：`(要摆的方块, 要的流体, 出的流体)`。
 /// 点着一代聚变环、接上等离子涡轮，热等离子进涡轮，冷却等离子从涡轮出口接走。

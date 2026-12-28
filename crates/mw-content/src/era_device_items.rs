@@ -3,7 +3,7 @@
 
 use crate::whole_machines::{Entry, Topic};
 
-const MACHINES: [Entry; 1] = [(
+const MACHINES: [Entry; 2] = [(
     "tungsten_reducer_t5",
     "钨还原炉",
     &[
@@ -11,6 +11,15 @@ const MACHINES: [Entry; 1] = [(
         ("gear_titanium", 4),
         ("control_board_t5", 2),
         ("era_plan_smart", 1),
+    ],
+), (
+    "star_fuser_t7",
+    "星铂熔接炉",
+    &[
+        ("casing_t6", 4),
+        ("control_board_t6", 2),
+        ("plate_platinum", 16),
+        ("era_plan_beyond", 1),
     ],
 )];
 

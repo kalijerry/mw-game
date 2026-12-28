@@ -35,7 +35,11 @@ pub(super) fn projects() -> Vec<Step> {
 #[test]
 fn without_a_plan_the_next_era_does_not_start() {
     assert!(lost(&steps(true)).is_empty());
-    let gates: [(&str, &[&str]); 2] = [("era_plan_info", &INFO), ("era_plan_smart", &SMART)];
+    let gates: [(&str, &[&str]); 3] = [
+        ("era_plan_info", &INFO),
+        ("era_plan_smart", &SMART),
+        ("era_plan_beyond", &BEYOND),
+    ];
     for (plan, keys) in gates {
         let mut all = steps(true);
         all.retain(|(_, _, out, _)| !out.iter().any(|k| k == plan));
@@ -46,6 +50,16 @@ fn without_a_plan_the_next_era_does_not_start() {
     }
 }
 
+const BEYOND: [&str; 8] = [
+    "超越：warp_gate_core",
+    "超越：warp_sector_bearing_a",
+    "超越：warp_sector_power_a",
+    "超越：warp_sector_control_a",
+    "casing_t7",
+    "control_board_t7",
+    "drive_t7",
+    "actuator_t7",
+];
 const INFO: [&str; 4] = [
     "信息：ic_g2",
     "control_board_t5",
@@ -97,4 +111,20 @@ fn the_light_edition_builds_the_same_machines_without_a_plan() {
         assert_eq!(parts.remove("era_plan_info"), Some(1), "{id} 不要图纸");
     }
     assert_eq!(full, inputs(Edition::Light));
+}
+
+/// 轻量版的七档件不用星铂熔接炉，组件线控制器也不要图纸。
+#[test]
+fn the_light_edition_makes_tier_seven_parts_without_the_fuser() {
+    let (items, recipes) = mw_play::edition_items(Edition::Light).unwrap();
+    let makers = |key: &str| recipes.makers(items.id(key).unwrap());
+    for key in ["casing_t7", "control_board_t7", "drive_t7"] {
+        let elsewhere = makers(key).into_iter().any(|r| r.station != "star_fuser_t7");
+        assert!(elsewhere, "{key} 在轻量版没有别的做法");
+    }
+    let plan = items.id("era_plan_beyond").unwrap();
+    for r in makers("component_line_controller_t7") {
+        let asks = r.ingredients().iter().any(|s| s.item == plan);
+        assert!(!asks, "{} 要图纸", r.id);
+    }
 }
