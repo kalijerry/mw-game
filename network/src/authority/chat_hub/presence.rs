@@ -1,13 +1,13 @@
 //! 进出服务器向其他在线玩家播报。“在线”沿用体征推进的判定（位姿租约或最近活跃），
 //! 所以断线要过活跃时限才报离开，短暂重连不刷屏。
 
-use super::state::AuthorityState;
+use crate::authority::state::AuthorityState;
 use mw_session::PlayerId;
 use std::collections::BTreeSet;
 
 impl AuthorityState {
     /// 与上一刻的在线名单比对，多出来的和少掉的各说一声。
-    pub(super) fn announce_presence(&mut self, online: &BTreeSet<u64>) {
+    pub(in crate::authority) fn announce_presence(&mut self, online: &BTreeSet<u64>) {
         let came = online.difference(&self.online.announced).copied();
         let came = came.map(|p| (p, "进入了游戏"));
         let went = self.online.announced.difference(online).copied();
@@ -28,7 +28,7 @@ impl AuthorityState {
 
 #[cfg(test)]
 mod tests {
-    use super::super::life_tick_tests::{host, run, P};
+    use crate::authority::life_tick_tests::{host, run, P};
     use mw_mod_diet::Intensity;
     use mw_session::PlayerId;
 
