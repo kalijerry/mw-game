@@ -94,8 +94,8 @@ pub fn component_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     let mut out = Vec::new();
     for tier in 1..=7u8 {
         let station = line_station(tier.max(*LINE_TIERS.start()));
-        // 六档执行件走恒温总装。
-        if tier >= LINE_ONLY_ACTUATOR && tier != 6 {
+        // 六档执行件走恒温总装；七档要渗氮柔轮，见 `actuator_t7_line`。
+        if (LINE_ONLY_ACTUATOR..6).contains(&tier) {
             out.extend(line_actuator(exists, tier, &station));
         }
         for (name, need) in parts(tier) {
@@ -148,19 +148,24 @@ fn line_actuator(exists: &impl Fn(&str) -> bool, tier: u8, station: &str) -> Opt
         format!("actuator_t{tier}"),
         format!("actuator_t{}", tier - 1),
     );
-    let mut need = vec![(base.as_str(), 4), (rod, 8), (gear, 4)];
-    // 七档的关节靠渗氮柔轮减速，齿轮换下。
-    if tier == 7 {
-        need = vec![
-            (base.as_str(), 4),
-            (rod, 4),
-            ("flexspline", 4),
-            ("lubricating_grease", 1),
-        ];
-    }
+    let need = [(base.as_str(), 4), (rod, 8), (gear, 4)];
     let ready = exists(&piece) && need.iter().all(|(k, _)| exists(k));
     let id = format!("{PROVISIONAL_PREFIX}line_{piece}");
     ready.then(|| row(id, station, &piece, 4, &need, BATCH_MS))
+}
+
+/// 七档执行件的总装：关节靠渗氮柔轮减速，齿轮换下。
+/// 柔轮由终局内容登记，分片装配时还没有它，所以这条由终局配方来接。
+pub fn actuator_t7_line() -> Value {
+    let [_, _, rod] = METALS[6];
+    let need = [
+        ("actuator_t6", 4),
+        (rod, 4),
+        ("flexspline", 4),
+        ("lubricating_grease", 1),
+    ];
+    let id = format!("{PROVISIONAL_PREFIX}line_actuator_t7");
+    row(id, &line_station(7), "actuator_t7", 4, &need, BATCH_MS)
 }
 
 /// 首件菌种样本的手工配方。营养液与培养翻倍是流体配方，在化工表里。
