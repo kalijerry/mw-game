@@ -102,7 +102,12 @@ impl Site for Station {
             lab_stall: None,
             last_job: JobKind::Sample,
             milestones: CultureMilestones::default(),
-            parts: Parts::default(),
+            // 放下就看一次周围，不用等第一个扫描周期。
+            parts: {
+                let mut parts = Parts::default();
+                parts.look(0);
+                parts
+            },
             templates: Templates::default(),
         })
     }
