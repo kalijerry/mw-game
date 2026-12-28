@@ -133,7 +133,12 @@ fn cell(s: &SiteScreen, out: &mut DrawList, c: &Cell, slot: Rect, take: Rect, na
     }
     let mid = slot.x + slot.w / 2.0;
     // 括号里的档位单独起一行，长名字截掉后几个格子就分不清了。
-    let (head, tail) = c.name.split_at(c.name.find('（').unwrap_or(c.name.len()));
+    // “某某：哪一种”同样分两行。
+    let cut = match c.name.find('：') {
+        Some(i) => i + '：'.len_utf8(),
+        None => c.name.find('（').unwrap_or(c.name.len()),
+    };
+    let (head, tail) = c.name.split_at(cut);
     for (line, part) in [head, tail].into_iter().enumerate() {
         if named && !part.is_empty() {
             let y = slot.bottom() + 2.0 + 12.0 * line as f32;

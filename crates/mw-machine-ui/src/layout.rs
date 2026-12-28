@@ -48,9 +48,19 @@ fn grid(n: usize) -> (usize, usize) {
     (cols, n.div_ceil(cols))
 }
 
-/// 一侧内容的高：物品格在上，液槽每排两个在下。
-fn side_height(items: usize, tanks: usize) -> f32 {
-    grid(items).1 as f32 * PITCH + tanks.div_ceil(2) as f32 * TANK_ROW
+/// 一排放几个液槽：产物超过四个时三个一排，窗口才不会高出屏幕。
+fn tanks_across(output: bool, tanks: usize) -> usize {
+    if output && tanks > 4 {
+        3
+    } else {
+        2
+    }
+}
+
+/// 一侧内容的高：物品格在上，液槽在下。
+fn side_height(items: usize, output: bool, tanks: usize) -> f32 {
+    let rows = tanks.div_ceil(tanks_across(output, tanks));
+    grid(items).1 as f32 * PITCH + rows as f32 * TANK_ROW
 }
 
 /// 机器窗口的槽位与量表布局：四格输入、四格输出。不知道机器用几格时用它。
@@ -68,8 +78,8 @@ pub fn sized_layout(title: &str, inputs: usize, outputs: usize, tanks: &[TankCel
     }
     let of = |output: bool| tanks.iter().filter(|t| t.output == output).count();
     let need = [
-        side_height(inputs, of(false)),
-        side_height(outputs, of(true)),
+        side_height(inputs, false, of(false)),
+        side_height(outputs, true, of(true)),
     ];
     let height = (need[0].max(need[1]) + 12.0).max(MIN_HEIGHT);
     let mut slots = Vec::new();
@@ -115,17 +125,22 @@ pub fn sized_layout(title: &str, inputs: usize, outputs: usize, tanks: &[TankCel
         }
         let y = top + rows as f32 * PITCH;
         let side: Vec<_> = tanks.iter().filter(|t| t.output == output).collect();
-        let pitch = if output { 52.0 } else { 46.0 };
-        let across = side.len().min(2) as f32;
+        let per = tanks_across(output, side.len());
+        let pitch = match (output, per) {
+            (true, 2) => 52.0,
+            (true, _) => 40.0,
+            _ => 46.0,
+        };
+        let across = side.len().min(per) as f32;
         let start = if output {
             BAR.1 + 16.0
         } else {
             BAR.0 - 16.0 - across * pitch
         };
         for (i, tank) in side.into_iter().enumerate() {
-            let x = start + (i % 2) as f32 * pitch + (pitch - TANK.0) / 2.0;
+            let x = start + (i % per) as f32 * pitch + (pitch - TANK.0) / 2.0;
             cells.push(GaugeSpec {
-                rect: Rect::new(x, y + (i / 2) as f32 * TANK_ROW, TANK.0, TANK.1),
+                rect: Rect::new(x, y + (i / per) as f32 * TANK_ROW, TANK.0, TANK.1),
                 kind: GaugeKind::Fluid(tank.color),
                 label: tank.name.clone(),
             });
