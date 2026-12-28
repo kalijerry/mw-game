@@ -8,6 +8,8 @@ use mw_ui::i18n::tr;
 
 /// 一侧最多摆这么多格。
 const MOST: usize = 9;
+/// 进出料口这类没有配方的设备只有一侧有货时，整宽摆开的上限。
+const MOST_HELD: usize = 27;
 
 /// 输入格与输出格数。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,20 +20,19 @@ pub(in super::super) struct Cells {
 
 impl Cells {
     /// 配方里用料和产物最多的种数，再保证现有存货都摆得下。
-    /// 没有配方也没有液槽的设备说不准收什么，照旧摆四格对四格。
+    /// 没有配方也没有液槽的设备说不准收什么，至少四格对四格，存货更多就按存货加格。
     pub(in super::super) fn of(items: &ItemRegistry, win: &MachineWindow) -> Self {
-        if win.recipes.is_empty() && win.tanks.is_empty() {
-            return Self {
-                inputs: IN_SLOTS,
-                outputs: OUT_SLOTS,
-            };
-        }
-        let side = |held: &[(String, u32)], input: bool| {
-            let stacks: usize = held
-                .iter()
+        let count = |held: &[(String, u32)]| -> usize {
+            held.iter()
                 .filter_map(|(key, n)| Some(n.div_ceil(items.max_stack(items.id(key)?))))
                 .map(|n| n as usize)
-                .sum();
+                .sum()
+        };
+        if win.recipes.is_empty() && win.tanks.is_empty() {
+            return Self::held(count(&win.inputs), count(&win.outputs));
+        }
+        let side = |held: &[(String, u32)], input: bool| {
+            let stacks = count(held);
             let most = win.recipes.iter().map(|r| {
                 let list = if input { &r.inputs } else { &r.outputs };
                 let has = |k: &str| held.iter().any(|h| h.0 == k);
@@ -48,6 +49,19 @@ impl Cells {
         Self {
             inputs: side(&win.inputs, true),
             outputs: side(&win.outputs, false),
+        }
+    }
+
+    /// 只按存货摆。一侧超过九格而另一侧空着时，空的一侧让出位置整宽摆开。
+    fn held(inputs: usize, outputs: usize) -> Self {
+        let side = |have: usize, other: usize, base: usize| match (have, other) {
+            (0, o) if o > MOST => 0,
+            (h, 0) => h.clamp(base, MOST_HELD),
+            (h, _) => h.clamp(base, MOST),
+        };
+        Self {
+            inputs: side(inputs, outputs, IN_SLOTS),
+            outputs: side(outputs, inputs, OUT_SLOTS),
         }
     }
 

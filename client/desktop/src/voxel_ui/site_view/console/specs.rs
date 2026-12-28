@@ -3,8 +3,10 @@
 use super::{control_room, raw};
 use mw_play::{SitePage, SiteValue};
 
+mod endgame;
 mod field;
 mod small;
+use endgame::{CATALYST, COMPUTE, TETHER, TOWER, TRAP};
 use field::{BAY, EXP_DEPOT, EXP_LOCKER, EXP_PUMP, RESOLVER};
 use small::{DYE, ENRICH, GARDEN, GENERATOR, KITCHEN, SEWING};
 
@@ -229,6 +231,20 @@ const HAUL: Spec = Spec {
     gauges: &[],
 };
 
+/// 多选一按钮上的图标：（按钮键，物品键）。
+const ICONS: &[(&str, &str)] = &[
+    ("sew_jacket", "work_jacket_t1"),
+    ("sew_jacket_t2", "work_jacket_t2"),
+    ("sew_jacket_t3", "work_jacket_t3"),
+    ("sew_hood", "work_hood_t1"),
+    ("sew_hood_t2", "work_hood_t2"),
+    ("sew_hood_t3", "work_hood_t3"),
+];
+
+pub(in super::super) fn icon(action: &str) -> Option<&'static str> {
+    ICONS.iter().find(|i| i.0 == action).map(|i| i.1)
+}
+
 /// 这类页面的登记；没登记的照旧版面。
 pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
     match kind {
@@ -251,6 +267,11 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "dock" => Some(&DOCK),
         "rail" => Some(&RAIL),
         "haul" => Some(&HAUL),
+        "vault_tower" => Some(&TOWER),
+        "catalyst_forge" => Some(&CATALYST),
+        "tether" => Some(&TETHER),
+        "compute" => Some(&COMPUTE),
+        "antimatter" => Some(&TRAP),
         _ => None,
     }
 }

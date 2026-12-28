@@ -39,6 +39,11 @@ fn ratio((have, total): (f32, f32)) -> f32 {
     }
 }
 
+fn icon_of(items: &ItemRegistry, key: &str) -> Option<(ItemId, [u8; 3])> {
+    let (id, color) = find_item(items, key);
+    Some((id?, color))
+}
+
 /// 装取按钮按物品归成格子：取回、取出按钮的件数就是设备里现有的。
 fn cells(actions: &[SiteAction], items: &ItemRegistry, held: &dyn Fn(ItemId) -> u32) -> Vec<Cell> {
     let mut out: Vec<(String, Cell)> = Vec::new();
@@ -133,6 +138,7 @@ pub(super) fn build(
                 label: tr(label),
                 selected: current == Some(value),
                 action: actions.iter().position(|a| a.key == key),
+                item: specs::icon(key).and_then(|k| icon_of(items, k)),
             })
             .collect();
         choices.push(ChoiceRow {
@@ -206,7 +212,10 @@ pub(super) fn build(
                 .any(|c| c.options.iter().any(|o| o.action == Some(i)))
     };
     // 这几行放在主页状态下面，不进读数页。
-    let noted = |key: &str| key.starts_with("warp_next_") || key == "warp_from";
+    let noted = |key: &str| {
+        key.starts_with("warp_next_")
+            || matches!(key, "warp_from" | "endgame_gap" | "endgame_excess")
+    };
     let notes = page
         .rows
         .iter()

@@ -48,6 +48,7 @@ pub(super) fn loops(page: &SitePage) -> (Vec<ChoiceRow>, Vec<(String, String)>) 
             }),
             selected: running == on,
             action: None,
+            item: None,
         };
         if rows.len() < SHOWN {
             rows.push(ChoiceRow {
