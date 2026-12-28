@@ -6,15 +6,27 @@
 /// 本代启用的包。记录缺失时才兼容历史字段，空串表示明确选择纯底座。
 pub const ACTIVE_KEY: &str = "packs.active";
 
+/// 工厂总开关对应的完整清单，顺序沿用客户端历史登记顺序。
+pub const FACTORY_PACKS: &[&str] = &[
+    "blocks",
+    "endgame",
+    "fluidfield",
+    "logistics",
+    "machine",
+    "magic",
+    "power",
+    "structure",
+];
+
 /// 世界配置沿用工厂总开关，实际握手清单仍逐项列出接线模块与版本。
 pub fn profile_packs(plan: &mw_runtime::PackPlan) -> std::collections::BTreeSet<String> {
     plan.ordered
         .iter()
         .map(|m| {
-            match m.id {
-                "blocks" | "endgame" | "fluidfield" | "logistics" | "machine" | "magic"
-                | "power" | "structure" => "factory",
-                id => id,
+            if FACTORY_PACKS.contains(&m.id) {
+                "factory"
+            } else {
+                m.id
             }
             .to_owned()
         })

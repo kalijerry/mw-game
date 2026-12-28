@@ -50,3 +50,38 @@ fn the_server_edition_reaches_the_client() {
         assert_eq!(got.edition, edition);
     }
 }
+
+/// 按历史清单独立核对开关、读档和握手，缺少任何一项都不能开始联机。
+#[cfg(feature = "factory")]
+#[test]
+fn factory_group_round_trip_and_partial_rejection() {
+    use mw_runtime::{PackRequirements, SavedPacks, ENGINE_VERSION};
+
+    let expected = [
+        "blocks",
+        "endgame",
+        "fluidfield",
+        "logistics",
+        "machine",
+        "magic",
+        "power",
+        "structure",
+    ];
+    let cfg = mw_play::PackConfig::from_flags(true, false, false, false, false);
+    assert_eq!(cfg.enabled_ids(), expected);
+    let plan = resolve_pack_plan(&cfg).unwrap();
+    let saved = SavedPacks::from_plan(&plan);
+    assert_eq!(
+        mw_play::pack_config_from_saved(&saved).enabled_ids(),
+        expected
+    );
+    let req = PackRequirements::from_plan(ENGINE_VERSION, &plan);
+    let restore = mw_play::pack_config_from_requirements;
+    assert_eq!(restore(&req).unwrap().enabled_ids(), expected);
+    for missing in expected {
+        let mut entries = req.required.clone();
+        entries.retain(|entry| entry.id != missing);
+        let partial = PackRequirements::from_entries(ENGINE_VERSION, entries);
+        assert!(restore(&partial).is_err(), "{missing}");
+    }
+}
