@@ -22,6 +22,7 @@ from pack_campfire import campfire_tiles
 from pack_casting import casting_tiles
 from pack_command_blocks import command_tiles
 from pack_vehicle_blocks import vehicle_tiles
+from pack_hull import hull_icons, hull_tiles
 from pack_voyage import voyage_tiles
 from pack_mainline import mainline_tiles
 from pack_mainline_icons import mainline_icons
@@ -144,6 +145,7 @@ def block_groups(size):
         **camera_tiles(size),
         **command_tiles(size),
         **vehicle_tiles(size),
+        **hull_tiles(size),
         **tech_tiles(size, blocks()),
         **expedition_tiles(size),
         **small_tiles(size),
@@ -195,7 +197,7 @@ def generate(out, size=16, repaint=None):
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tubes}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **mainline_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
-    drawn.update({name: icon_tiles[name] for name in FLAT_ICONS} | hand_icons())
+    drawn.update({name: icon_tiles[name] for name in FLAT_ICONS} | hand_icons() | hull_icons())
     drawn.update(table_icons(["omni_instrument", *("omni_core_" + k for k in "factory magic kitchen apiary expedition voyage village".split())], TILE))  # theme items with their own look
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate

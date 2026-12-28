@@ -124,7 +124,7 @@ impl World {
             self.colliders
                 .remove(h, &mut self.islands, &mut self.bodies, &mut self.soft, true);
         }
-        if let Some(c) = craft.collider() {
+        for c in craft.colliders() {
             let h = self
                 .colliders
                 .insert_with_parent(c, craft.body, &mut self.bodies);

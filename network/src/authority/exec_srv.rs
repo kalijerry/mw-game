@@ -151,6 +151,7 @@ fn run_inner(
         ServerCommand::Tick(op) => super::srv_cmd::hold::run(st, player, *op),
         ServerCommand::Quests(op) => super::srv_cmd::quests::run(st, player, *op),
         ServerCommand::Summon(cmd) => super::srv_cmd::summon::run(st, player, cmd),
+        ServerCommand::Shell(power) => super::exec_deck::plate::run_shell(st, player, *power),
         ServerCommand::Locate(target) => super::srv_cmd::extra::run_locate(st, player, *target),
         ServerCommand::Difficulty(diff) => super::srv_cmd::extra::run_difficulty(st, *diff),
         ServerCommand::Tp { pos } => {

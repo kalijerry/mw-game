@@ -92,10 +92,9 @@ impl SpaceHost {
             } else {
                 dirty
             };
-            if let Some(st) = yard.fleet.armor_state(key) {
-                let (ad, as_) = (&mut self.armor_draw, Some(st));
-                ad.sync_into(key, as_, space, registry, place, drawn.light, &mut todo);
-            }
+            let armor = (&yard.fleet, &yard.catalog);
+            let ad = &mut self.armor_draw;
+            ad.sync_fleet(armor, key, space, registry, place, drawn.light, &mut todo);
             visible.push(key);
             self.restaged.extend(todo.iter().map(|c| (key, *c)));
             let shell = Shell {

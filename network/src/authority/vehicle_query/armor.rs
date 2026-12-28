@@ -5,7 +5,7 @@
 //!   有限浮点、规范序、尾随字节与元数据一致性；
 //! - 完好载具不生成任何条目（空列表仅编码 4 字节计数 `0`）。
 use crate::authority::vehicle_query::forms::{count, flag};
-use mw_fleet::{unpack_armor_delta, ArmorBudgetConfig, ArmorDeltaView};
+use mw_fleet::{unpack_armor_delta, ArmorDeltaView};
 use mw_save::{Reader, Writer};
 
 /// 单帧最多携带多少条载具装甲增量或全量快照。
@@ -40,7 +40,7 @@ pub(super) fn read_armor_deltas(r: &mut Reader<'_>) -> Result<Vec<ArmorDeltaView
     if total == 0 {
         return Ok(Vec::new());
     }
-    let budget = ArmorBudgetConfig::default();
+    let budget = mw_fleet::armor_budget(1 << 21);
     let mut out = Vec::with_capacity(total);
     for _ in 0..total {
         let key = r.u32()?;

@@ -161,7 +161,7 @@ impl VehicleNote {
 impl Fleet {
     /// 读档后把扩展区中的 `mw:armor\0` 稀疏损伤域或未知版本原始字节挂回载具侧车。
     pub(crate) fn restore_armor(&mut self, key: SpaceKey, ext: &[u8]) {
-        let budget = ArmorBudgetConfig::default();
+        let budget = crate::armor_fit::decode_budget();
         match extract_armor(ext, &budget) {
             Ok(ArmorDomain::Absent) => {}
             Ok(ArmorDomain::Known(state)) => {

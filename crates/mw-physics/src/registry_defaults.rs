@@ -126,6 +126,70 @@ const DEFAULT_ARMOR_MATERIALS: &[(&str, ArmorMaterialDef)] = &[
     ),
     ("base:iron_block", ArmorMaterialDef::baseline_steel()),
     (
+        "base:iron_hull_riveted",
+        ArmorMaterialDef {
+            along_stiffness_scale: 0.9,
+            across_stiffness_scale: 0.30,
+            along_toughness_scale: 0.85,
+            across_toughness_scale: 0.42,
+            yield_threshold: 0.8,
+            seam_efficiency: 0.55,
+            ricochet_cos_threshold: 0.26,
+            ricochet_restitution: 0.35,
+            spall_factor: 0.2,
+            max_plastic_dent: 0.32,
+            hardening_slope: 0.2,
+        },
+    ),
+    (
+        "base:iron_hull_welded",
+        ArmorMaterialDef {
+            along_stiffness_scale: 0.9,
+            across_stiffness_scale: 0.30,
+            along_toughness_scale: 0.85,
+            across_toughness_scale: 0.42,
+            yield_threshold: 0.8,
+            seam_efficiency: 0.82,
+            ricochet_cos_threshold: 0.26,
+            ricochet_restitution: 0.35,
+            spall_factor: 0.2,
+            max_plastic_dent: 0.32,
+            hardening_slope: 0.2,
+        },
+    ),
+    (
+        "base:steel_hull_riveted",
+        ArmorMaterialDef {
+            along_stiffness_scale: 1.2,
+            across_stiffness_scale: 0.40,
+            along_toughness_scale: 1.35,
+            across_toughness_scale: 0.68,
+            yield_threshold: 1.4,
+            seam_efficiency: 0.68,
+            ricochet_cos_threshold: 0.26,
+            ricochet_restitution: 0.35,
+            spall_factor: 0.2,
+            max_plastic_dent: 0.24,
+            hardening_slope: 0.2,
+        },
+    ),
+    (
+        "base:steel_hull_welded",
+        ArmorMaterialDef {
+            along_stiffness_scale: 1.2,
+            across_stiffness_scale: 0.40,
+            along_toughness_scale: 1.35,
+            across_toughness_scale: 0.68,
+            yield_threshold: 1.4,
+            seam_efficiency: 0.92,
+            ricochet_cos_threshold: 0.26,
+            ricochet_restitution: 0.35,
+            spall_factor: 0.2,
+            max_plastic_dent: 0.24,
+            hardening_slope: 0.2,
+        },
+    ),
+    (
         "base:alloy_skin",
         ArmorMaterialDef {
             along_stiffness_scale: 0.90,
@@ -197,4 +261,11 @@ pub(crate) fn register_defaults(builder: &mut PhysicsRegistryBuilder) {
             source_pack: "base".to_owned(),
         });
     }
+}
+
+/// 底座自带的装甲材料；没有装配物理注册表的宿主按这张表查。
+#[must_use]
+pub fn default_armor_material(id: &str) -> Option<ArmorMaterialDef> {
+    let found = DEFAULT_ARMOR_MATERIALS.iter().find(|(n, _)| *n == id);
+    found.map(|(_, def)| *def)
 }

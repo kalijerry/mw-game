@@ -262,9 +262,11 @@ impl MetalHost {
             self.renderer.set_turned(&turned);
             let cracks = crate::voxel_view::build_cracks(out, game, others);
             self.renderer.set_cracks(&cracks);
+            self.renderer.set_armor_overlay(Some(game.armor_overlay()));
         } else {
             self.renderer.set_turned(&[]);
             self.renderer.set_cracks(&[]);
+            self.renderer.set_armor_overlay(None);
         }
     }
 

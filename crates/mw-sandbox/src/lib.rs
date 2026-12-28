@@ -16,6 +16,7 @@ pub mod doors;
 pub mod enchant;
 pub mod fishing;
 mod glass;
+mod hull;
 pub mod hopper;
 mod ice;
 pub mod layout_card;

@@ -16,6 +16,8 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod armor_fit;
+mod armor_view;
 mod armor_save;
 mod armor_sync;
 mod bodies;
@@ -49,6 +51,8 @@ mod seen;
 mod slip;
 mod telemetry;
 
+pub use armor_fit::{armor_budget, FieldWork};
+pub use armor_view::{ArmorView, SeamMark};
 pub use armor_save::{
     armor_domain_raw_size, decode_armor_domain, encode_armor_domain, extract_armor, ArmorDomain,
     ARMOR_DOMAIN_VERSION, MINIMAL_ARMOR_DOMAIN_BYTES,
@@ -58,7 +62,7 @@ pub use bodies::orphans;
 pub use catalog::{
     aggregate_cargo_mass, armor_cell_input, armor_material_for_block, cargo_delta_for_cell,
     shape_volume_fraction, strip_orientation_from_def, CargoMassSource, Catalog, BURNER, CORE,
-    ENGINE, ENVELOPE, FIN, GYRO, MOTOR, PROPELLER, ROTOR, WHEEL, WING,
+    ENGINE, ENVELOPE, FIN, GYRO, HULL_PLATES, MOTOR, PROPELLER, ROTOR, WHEEL, WING,
 };
 pub use catch::catches;
 pub use deploy::Kit;
@@ -83,6 +87,7 @@ pub use seen::{
 };
 pub use telemetry::TelemetryView;
 // 宿主接线要用到的上下游类型。
+pub use mw_armor::shell::{ShellImpact, ShellKind};
 pub use mw_armor::{ArmorBudgetConfig, ArmorState, CellDamage, SeamId};
 pub use mw_physics::{
     AtmosphereProfile, DimensionId, FrameSample, GravitySample, MediumField, MediumSample,

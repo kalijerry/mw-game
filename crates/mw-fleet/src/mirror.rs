@@ -183,7 +183,7 @@ impl Playback {
             motion::apply_motion(fleet, key, frame.now_ms, v.pose);
             telemetry::apply_telemetry(fleet, key, v);
         }
-        let armor_budget = mw_armor::ArmorBudgetConfig::default();
+        let armor_budget = crate::armor_fit::decode_budget();
         for delta in &frame.armor_deltas {
             let _ = fleet.apply_armor_delta_view(delta, &armor_budget);
         }

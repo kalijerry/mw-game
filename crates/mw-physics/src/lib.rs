@@ -43,6 +43,7 @@ mod step;
 mod types;
 
 pub use armor::{ArmorMaterialDef, MAX_PLASTIC_DENT_RATIO};
+pub use registry_defaults::default_armor_material;
 pub use block_props::{BlockPhysicsDef, MaterialFamily};
 pub use frame::{
     drive_deriv, drive_spin_vectors, frame_accel, frame_accel_general, frame_sample_from_pose,

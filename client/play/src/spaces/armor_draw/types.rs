@@ -1,8 +1,8 @@
 //! 载具装甲视觉缓存与爆裂粒子线索类型定义。
 
 use glam::{DVec3, Vec3};
-use mw_fleet::{ArmorState, SeamId};
-use mw_scene::scene::armor_overlay::{ArmorOverlayEntry, ArmorOverlayList};
+use mw_fleet::{SeamId};
+use mw_scene::scene::armor_overlay::{ArmorOverlayEntry};
 use mw_scene::voxel::armor_deform::ArmorFaceDeform;
 use mw_scene::voxel::Placement;
 use mw_space_store::SpaceKey;
@@ -37,14 +37,12 @@ pub struct ArmorFxCue {
 
 /// 单辆载具的装甲叠加层与增量变化缓存。
 pub(super) struct VehicleArmorVisual {
-    pub(super) mirror: ArmorState,
     pub(super) last_rev: u64,
     pub(super) last_sig: (usize, usize, usize, usize),
     pub(super) last_dents: BTreeMap<[i32; 3], i16>,
     pub(super) last_severed: BTreeSet<SeamId>,
     pub(super) deforms: BTreeMap<ChunkPos, Vec<ArmorFaceDeform>>,
     pub(super) entries: Vec<ArmorOverlayEntry>,
-    pub(super) overlay: ArmorOverlayList,
     pub(super) place: Placement,
     pub(super) light: [f32; 2],
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
@@ -53,14 +51,12 @@ pub(super) struct VehicleArmorVisual {
 impl Default for VehicleArmorVisual {
     fn default() -> Self {
         Self {
-            mirror: ArmorState::new(),
             last_rev: 0,
             last_sig: (0, 0, 0, 0),
             last_dents: BTreeMap::new(),
             last_severed: BTreeSet::new(),
             deforms: BTreeMap::new(),
             entries: Vec::new(),
-            overlay: ArmorOverlayList::new(),
             place: Placement::REST,
             light: [0.0, 1.0],
             dirty_chunks: BTreeSet::new(),

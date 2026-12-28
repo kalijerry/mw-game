@@ -1,0 +1,10 @@
+{
+  "base:iron_hull_welded": {
+    "faces": {
+      "down": "hull_iron_end",
+      "side": "hull_iron_welded",
+      "up": "hull_iron_end"
+    },
+    "model": "faces"
+  }
+}

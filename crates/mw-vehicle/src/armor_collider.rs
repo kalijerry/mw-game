@@ -5,8 +5,7 @@
 //! 高频重建 Rapier 合并体素碰撞体。
 //!
 //! - 无越阈凹陷格时退回标准单一体素碰撞体，保持与既有 `mw-vehicle` 完全一致。
-//! - 存在越阈凹陷格时构造 `Compound(合并体素, 局部退让/外凸立方体)`，使碰撞体自身位姿
-//!   与刚体完全对齐，同时兼容 [`crate::grazing::GrazingContactHook`] 与既有撞击破坏判定。
+//! - 存在越阈凹陷格时，合并体素之外给每个凹陷格单挂一个退让/外凸立方体，兼容 [`crate::grazing::GrazingContactHook`] 与既有撞击破坏判定。
 use crate::armor::CraftArmor;
 use crate::cell::Cell3;
 use crate::grid::Grid;
@@ -14,9 +13,7 @@ use mw_armor::config::ArmorTuning;
 use mw_armor::state::ArmorState;
 use mw_armor::topology::ArmorTopology;
 use mw_armor::types::LocalCell;
-use rapier3d::prelude::{
-    ActiveHooks, Collider, ColliderBuilder, IVector, Pose, SharedShape, Vector,
-};
+use rapier3d::prelude::{ActiveHooks, Collider, ColliderBuilder, IVector, Vector};
 use std::collections::BTreeMap;
 
 /// 已越阈凹陷格再次触发碰撞体更新所需的最小量化凹陷变化量（对应约 `0.05` 格）。
@@ -79,10 +76,11 @@ pub(crate) fn clearance_offset(cell: Cell3, state: &ArmorState, tuning: &ArmorTu
     (f32::from(state.dent_q(cell)) / scale).clamp(-max_ratio, max_ratio)
 }
 
-/// 为载具构建融合了超阈值局部凹陷几何的 Rapier 碰撞体。
+/// 为载具构建碰撞体：没凹的格合成一个体素碰撞体，越阈凹陷的格各自一个立方体。
 ///
-/// 无装甲或无越阈凹陷格时直接生成单一体素碰撞体（零额外开销）。
-pub(crate) fn build_armor_collider(grid: &Grid, armor: Option<&CraftArmor>) -> Option<Collider> {
+/// 立方体单独挂在刚体上，不和体素拼成一个组合碰撞体：组合体和地形的体素之间算不出接触，
+/// 凹了一块板的船会穿过地面掉下去。
+pub(crate) fn build_armor_colliders(grid: &Grid, armor: Option<&CraftArmor>) -> Vec<Collider> {
     let mut intact_voxels = Vec::new();
     let mut dented_shapes = Vec::new();
     let committed = armor.map(|a| a.collider_state.committed());
@@ -99,36 +97,19 @@ pub(crate) fn build_armor_collider(grid: &Grid, armor: Option<&CraftArmor>) -> O
         intact_voxels.push(IVector::new(cell[0], cell[1], cell[2]));
     }
 
-    if dented_shapes.is_empty() {
-        return (!intact_voxels.is_empty()).then(|| {
-            ColliderBuilder::voxels(Vector::splat(1.0), &intact_voxels)
-                .friction(0.5)
-                .density(0.0)
-                .active_hooks(ActiveHooks::MODIFY_SOLVER_CONTACTS)
-                .build()
-        });
-    }
-
-    let mut parts: Vec<(Pose, SharedShape)> = Vec::with_capacity(dented_shapes.len() + 1);
-    if !intact_voxels.is_empty() {
-        parts.push((
-            Pose::IDENTITY,
-            SharedShape::voxels(Vector::splat(1.0), &intact_voxels),
-        ));
-    }
-    for s in dented_shapes {
-        parts.push((
-            Pose::from_translation(s.center),
-            SharedShape::cuboid(s.half_extents.x, s.half_extents.y, s.half_extents.z),
-        ));
-    }
-    Some(
-        ColliderBuilder::compound(parts)
-            .friction(0.5)
+    let dress = |b: ColliderBuilder| {
+        b.friction(0.5)
             .density(0.0)
             .active_hooks(ActiveHooks::MODIFY_SOLVER_CONTACTS)
-            .build(),
-    )
+            .build()
+    };
+    let voxels = (!intact_voxels.is_empty())
+        .then(|| dress(ColliderBuilder::voxels(Vector::splat(1.0), &intact_voxels)));
+    let dents = dented_shapes.into_iter().map(|s| {
+        let half = s.half_extents;
+        dress(ColliderBuilder::cuboid(half.x, half.y, half.z).translation(s.center))
+    });
+    voxels.into_iter().chain(dents).collect()
 }
 
 /// 根据量化凹陷值与板面外法线计算单格退让/外凸立方体局部几何。

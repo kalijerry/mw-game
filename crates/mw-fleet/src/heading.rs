@@ -59,6 +59,12 @@ impl Heading {
         }
     }
 
+    /// 空间里的一个点或方向换到物理坐标。
+    pub(crate) fn turn_point(self, p: [f32; 3]) -> [f32; 3] {
+        let q = self.quat().apply(p.map(f64::from));
+        q.map(|v| v as f32)
+    }
+
     /// 转回去。
     pub(crate) fn back(self, c: Cell3) -> Cell3 {
         self.opposite().turn(c)
@@ -67,6 +73,17 @@ impl Heading {
     /// 物理坐标里的一个方向，换到空间坐标。
     pub(crate) fn back_way(self, way: [f64; 3]) -> [f64; 3] {
         self.opposite().quat().apply(way)
+    }
+
+    /// 物理坐标里的格子法线换回空间坐标。
+    pub(crate) fn back_dir(self, [x, y, z]: [i8; 3]) -> [i8; 3] {
+        let way = self.back_way([x, y, z].map(f64::from));
+        way.map(|v| v.round() as i8)
+    }
+
+    /// 物理坐标里的偏移换回空间坐标。
+    pub(crate) fn back_offset(self, offset: [f32; 3]) -> [f32; 3] {
+        self.back_way(offset.map(f64::from)).map(|v| v as f32)
     }
 
     fn opposite(self) -> Self {

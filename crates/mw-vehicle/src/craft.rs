@@ -1,7 +1,7 @@
 //! 一辆载具：格子、求解器里的刚体，以及从格子算出来的缓存。
 use crate::armor::CraftArmor;
 use crate::armor_bridge::apply_armor_breaches;
-use crate::armor_collider::build_armor_collider;
+use crate::armor_collider::build_armor_colliders;
 use crate::cell::Cell3;
 use crate::centers::{ForceLedger, PhysicalCenters, VehicleTelemetry};
 use crate::dense::Dense;
@@ -234,8 +234,8 @@ impl Craft {
     /// 装配体与无核心下落体统一使用精确 `1.0` 格边长体素外形，并开启
     /// [`ActiveHooks::MODIFY_SOLVER_CONTACTS`] 由 [`crate::grazing::GrazingContactHook`]
     /// 过滤棱边幽灵推测接触，避免几何缩水造成落地沉陷或叠放穿插。
-    pub fn collider(&self) -> Option<Collider> {
-        build_armor_collider(&self.grid, self.armor.as_ref())
+    pub fn colliders(&self) -> Vec<Collider> {
+        build_armor_colliders(&self.grid, self.armor.as_ref())
     }
 
     pub fn full_lift(&self, med: &MediumSample, tune: &Tune) -> f32 {

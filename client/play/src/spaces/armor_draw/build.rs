@@ -214,10 +214,16 @@ fn append_pure_seams(
         }
         let axis_vec = cell_strip_vec(space, registry, cell);
         let clamped = face.min(5);
+        let strip_axis = project_strip_axis(axis_vec, clamped);
+        // 接缝沿条带走：条带竖着时裂缝在左右两边，横着时在上下两边。
+        let seam_mask = match strip_axis {
+            OverlayStripAxis::V => SEAM_NEG_U | SEAM_POS_U,
+            OverlayStripAxis::U => SEAM_NEG_V | SEAM_POS_V,
+        };
         entries.push(ArmorOverlayEntry {
             cell: cell.map(i64::from),
             face: clamped,
-            strip_axis: project_strip_axis(axis_vec, clamped),
+            strip_axis,
             damage: if severed {
                 1.0
             } else {
@@ -225,7 +231,7 @@ fn append_pure_seams(
             },
             dent: 0.0,
             scorch: 0.0,
-            seam_mask: SEAM_NEG_U | SEAM_POS_U,
+            seam_mask,
             light,
             placement: place,
         });

@@ -7,6 +7,9 @@ use crate::state::ArmorState;
 use crate::topology::ArmorTopology;
 use crate::types::{AnchorId, ArmorEvent, SeamEdge, SeamId};
 
+/// 接缝效率到这个数的是焊缝：裂在原地，不像铆钉线那样一路拉开。
+pub const WELDED_EFFICIENCY: f32 = 0.8;
+
 /// 将刚断开接缝沿条带主轴相邻的共线接缝按确定性升序压入待撕裂队列。
 ///
 /// 若当前接缝本身已处于止裂锚点处，则不向相邻接缝传导撕裂前沿。
@@ -106,6 +109,9 @@ fn find_arresting_anchor(
 
 /// 查找同一对平行条带之间沿主轴 `±1` 紧邻的共线接缝（按 [`SeamId`] 升序返回）。
 fn continuation_seams(topology: &ArmorTopology, edge: &SeamEdge) -> Vec<SeamId> {
+    if edge.efficiency >= WELDED_EFFICIENCY {
+        return Vec::new();
+    }
     let u = edge.axis.unit_vec();
     let mut next = Vec::with_capacity(2);
     for sign in [-1_i32, 1_i32] {

@@ -29,6 +29,7 @@ impl Fleet {
             .edit(id, b.heading.turn(cell(at)), catalog.cell(block))
             .ok()?;
         let mut out = Outcome::default();
+        self.fitted.remove(&key);
         self.apply(spaces, catalog, (id.region, &events), &mut out);
         if let (Some(b), Some(space)) = (self.berths.get_mut(&key), spaces.get(key)) {
             b.core = b.core.filter(|c| catalog.is_core(space.get(*c)));
