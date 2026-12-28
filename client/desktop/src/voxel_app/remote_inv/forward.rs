@@ -149,6 +149,10 @@ impl Wire<'_> {
         let Some((creative, data)) = self.inv.latest.take() else {
             return;
         };
+        #[cfg(feature = "vault")]
+        {
+            self.inv.adopted = Some((creative, data.clone()));
+        }
         match self.vui.ui.adopt_server_inventory(&data, creative) {
             Ok(selected) => self.game.adopt_server_selection(selected),
             Err(e) => eprintln!("服务端背包无法装入：{e}"),

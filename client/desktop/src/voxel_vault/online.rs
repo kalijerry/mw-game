@@ -5,6 +5,7 @@ mod disk;
 mod dispatch;
 mod order;
 mod pages;
+mod predict;
 mod provider;
 
 use super::{filter, rows};
@@ -101,6 +102,7 @@ impl VoxelUi {
             qty: stack.count.min(most).min(MAX_MOVE_QTY),
         };
         self.online_terminal.ops.push((at, op));
+        self.predict_put(game, slot, &stack, stack.count.min(most).min(MAX_MOVE_QTY));
     }
 }
 

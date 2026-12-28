@@ -70,6 +70,65 @@ fn the_look_card_draws_icon_and_lines_only_while_no_screen_is_open() {
     );
 }
 
+/// 窗口路径先画信息卡、再画常驻界面，卡片的皮肤贴图按清单最后的外观取。
+/// 每种外观下，卡上的字都要和这张底图同色系的底色拉开对比。
+#[test]
+fn the_look_card_text_stays_readable_on_its_skin_in_every_look() {
+    use mw_items::PlayerInv;
+    use mw_ui::draw::{Color, DrawCmd};
+    use mw_ui::settings::{UiBrightness, UiStyle};
+    use mw_ui::{Data, DrawList, LookCard, Ui};
+    fn luminance(c: Color) -> f32 {
+        let channel = |v: u8| {
+            let x = f32::from(v) / 255.0;
+            if x <= 0.03928 {
+                x / 12.92
+            } else {
+                ((x + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * channel(c.0) + 0.7152 * channel(c.1) + 0.0722 * channel(c.2)
+    }
+    let (items, recipes) = builtin().unwrap();
+    let data = Data {
+        items: &items,
+        recipes: &recipes,
+    };
+    let lines = ["草方块", "base:grass · 来源 base", "硬度 1"];
+    for (style, brightness) in [
+        (UiStyle::Modern, UiBrightness::Dark),
+        (UiStyle::Modern, UiBrightness::Light),
+        (UiStyle::Classic, UiBrightness::Dark),
+        (UiStyle::Glass, UiBrightness::Dark),
+    ] {
+        let mut settings = Settings::default();
+        settings.appearance.style = style;
+        settings.appearance.brightness = brightness;
+        let mut ui = Ui::new((800., 600.), settings);
+        ui.set_look(Some(LookCard {
+            icon: None,
+            lines: lines.map(String::from).to_vec(),
+        }));
+        let mut out = DrawList::default();
+        ui.draw_screen(&data, &PlayerInv::new(), None, &mut out);
+        ui.draw_hud(&data, &PlayerInv::new(), (800., 600.), true, &mut out);
+        let ground = luminance(out.look().tokens().surface_elevated);
+        let mut seen = 0;
+        for cmd in &out.cmds {
+            let DrawCmd::Text { text, color, .. } = cmd else {
+                continue;
+            };
+            if lines.contains(&text.as_str()) {
+                let ink = luminance(*color);
+                let ratio = (ink.max(ground) + 0.05) / (ink.min(ground) + 0.05);
+                assert!(ratio >= 4.5, "{:?} {text}: {ratio:.2}", out.look());
+                seen += 1;
+            }
+        }
+        assert_eq!(seen, lines.len());
+    }
+}
+
 #[test]
 fn food_items_show_satiety_saturation_and_nutrition_groups() {
     let _switch = tips_switch();

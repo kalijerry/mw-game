@@ -19,7 +19,7 @@ pub struct Food {
     /// 可选进食时长（毫秒）；缺省为 [`DEFAULT_EAT_MS`]。
     #[serde(default)]
     pub eat_ms: Option<u32>,
-    /// 饱腹已满时是否仍允许食用，默认 `false`。
+    /// 饱食度和饱和度都满时是否仍允许食用，默认 `false`。
     #[serde(default)]
     pub always_edible: bool,
 }
