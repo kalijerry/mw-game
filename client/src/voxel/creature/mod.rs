@@ -11,6 +11,7 @@ mod pack_parse;
 mod people;
 mod pose;
 mod shape;
+mod strike;
 
 pub use pack::{CreatureBook, CreatureModel, CreaturePart};
 pub use pose::{Bone, BoneSpec, BONES};
