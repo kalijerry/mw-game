@@ -137,7 +137,13 @@ impl Bot {
         if tank.fuel.0 * 3 > tank.fuel.1 {
             return Ok(());
         }
-        let burns: Vec<String> = tank.fuel_items.into_iter().map(|(k, _)| k).collect();
+        // 木板和木棒能量太少，攒半组也顶不了多久，代玩不拿它们当燃料。
+        let burns: Vec<String> = tank
+            .fuel_items
+            .into_iter()
+            .map(|(k, _)| k)
+            .filter(|k| k != "plank" && k != "stick")
+            .collect();
         let have = burns.iter().find(|k| self.free(k) >= FUEL / 2).cloned();
         let key = match have {
             Some(k) => k,
