@@ -1,1 +1,113 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"rig_steel_rivet_m","resolution":{"width":16,"height":16},"elements":[{"uuid":"be3d1043-ee25-5b70-a8a7-2748f4cc1435","name":"rig_steel_rivet_m","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["be3d1043-ee25-5b70-a8a7-2748f4cc1435"],"groups":[],"textures":[{"uuid":"12f82c9f-5f86-5be5-9a57-e07476e12bef","id":"0","name":"rig_steel_rivet_m.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHUlEQVR4nGNs+s/wn4ECwESJ5lEDRg0YNWAwGQAAZyoCoKkFCWoAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "rig_steel_rivet_m",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "be3d1043-ee25-5b70-a8a7-2748f4cc1435",
+			"name": "rig_steel_rivet_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"be3d1043-ee25-5b70-a8a7-2748f4cc1435"
+	],
+	"textures": [
+		{
+			"uuid": "12f82c9f-5f86-5be5-9a57-e07476e12bef",
+			"name": "rig_steel_rivet_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAyklEQVR42o2SvQ7CMBCD/UiMjDwHKxtDJIYwZGCoKrUbL4tA/OnQSbnqapK0w1elqev4WmMUfJirY1wAeukEchDcFV0zKcO6YAa60Qukz4LkXjJO+ZnXzQwugu9Z8NwLblEghjdhXeARdHMLPBLFH9zadNGPYCdEmtmMSmmUo+A1M/DEBqaZJehy1KHxF9h4Mlg6KVVM/75BSVhKkThB60Ox0VBKwA2rjRGdLrWaWIu8uom1+KuaWOuDrnfAWzUbUBNDAW2Zwnt8/wNQOHCvwP08EwAAAABJRU5ErkJggg==",
+			"path": "",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true
+}
