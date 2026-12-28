@@ -57,10 +57,16 @@ elif tag not in rel:
 elif op == "view":
     if option("--json") == "assets":
         print("\\n".join(rel[tag]["assets"]))
+    elif option("--json") == "body":
+        print(rel[tag].get("body", ""))
     else:
         print(rel[tag]["sha"])
 elif op == "upload":
-    rel[tag]["assets"].append(os.path.basename(args[3]))
+    for file in args[3:]:
+        if not file.startswith("--"):
+            rel[tag]["assets"].append(os.path.basename(file))
+elif op == "download":
+    open(os.path.join(option("--dir"), option("--pattern")), "w").close()
 elif op == "delete":
     del rel[tag]
 elif op == "edit":
@@ -69,6 +75,8 @@ elif op == "edit":
     if new != tag and new in rel:
         sys.exit(1)
     item = rel.pop(tag)
+    if "--notes-file" in args:
+        item["body"] = open(option("--notes-file")).read()
     if "--draft=false" in args:
         item["draft"] = False
     item["sha"] = option("--target", item["sha"])
@@ -177,6 +185,20 @@ class ReleaseScript(unittest.TestCase):
         code, after = self.run_script("publish", before, running=["3"])
         self.assertEqual(code, 0)
         self.assertEqual(sorted(after), ["nightly", "nightly-staging-3"])
+
+    def test_keeps_previous_macos_packages(self):
+        mac = ["mw-nightly-macos-arm64.zip", "mw-server-macos-arm64.zip"]
+        before = self.ready()
+        before["nightly"] = release("0123abcd99", assets=ASSETS + mac)
+        code, after = self.run_script("publish", before)
+        self.assertEqual(code, 0)
+        self.assertEqual(sorted(after["nightly"]["assets"]), sorted(ASSETS + mac))
+        self.assertIn("- macOS 包：版本 0123abcd（", after["nightly"]["body"])
+        # 连着两版没编出来，写的仍是包自己的版本。
+        again = {"nightly": after["nightly"], "nightly-staging-2": release("new", True)}
+        code, after = self.run_script("publish", dict(again, nightly=dict(again["nightly"], sha="mid")))
+        self.assertEqual(code, 0)
+        self.assertIn("- macOS 包：版本 0123abcd（", after["nightly"]["body"])
 
     def test_older_run_never_replaces_newer(self):
         before = self.ready()

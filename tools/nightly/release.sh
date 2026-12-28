@@ -126,6 +126,8 @@ publish)
         echo "草稿产物不齐，保留上一版。" >&2
         exit 1
     }
+    # 带不过去只少一个 macOS 下载项，不拦发版。
+    bash "$(dirname "$0")/macos.sh" carry "$staging" || echo "上一份 macOS 包没带到新版。" >&2
     if public nightly; then
         if public nightly-previous; then
             gh release delete nightly-previous --cleanup-tag --yes
