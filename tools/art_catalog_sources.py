@@ -69,10 +69,20 @@ def originals(names):
     ships = ship_notes()
     for path in sorted(ART.rglob("*.bbmodel")):
         kind = path.relative_to(ART).parts[0]
-        stem = path.stem
+        # 平面贴图不同包、不同目录里有同名的，用相对路径区分。
+        stem = path.relative_to(ART / kind).with_suffix("").as_posix() if kind == "textures" else path.stem
         beside = path.with_suffix(".json")
         note = beside.read_text("utf-8") if beside.exists() else None
-        yield kind, stem, ships.get(stem) or names.get(stem, stem), path.read_text("utf-8"), note, True
+        yield kind, stem, ships.get(stem) or names.get(path.stem, stem), path.read_text("utf-8"), note, True
+
+
+def painted(names):
+    """`art/textures/` 里直接交 PNG 的原件，包成工程文件给人打开。"""
+    import texture_model
+
+    for path in sorted((ART / "textures").rglob("*.png")):
+        stem = path.relative_to(ART / "textures").with_suffix("").as_posix()
+        yield "textures", stem, names.get(path.stem, stem), compact(texture_model.project(path.stem, path)), None, True
 
 
 def rigs(names, have):
@@ -135,13 +145,40 @@ def held(names, have):
             yield "items", name, names.get(name, name), compact(model), None, False
 
 
-SCRIPTED = (rigs, blocks, buildings, held)
+def entities(names, have):
+    import entity_art
+    from entity_model_export import project
+
+    base = entity_art.baseline()
+    for folder, kind in entity_art.FOLDERS.items():
+        for name in base.models[folder]:
+            if (kind, name) not in have:
+                yield kind, name, names.get(name, name), compact(project(base, folder, name)), None, False
+
+
+def textures(names, have):
+    import texture_art
+    import texture_model
+
+    carried = texture_model.carried()
+    for pack in texture_art.PACKS:
+        files = texture_model.shipped(pack)
+        for key in texture_model.select("", sorted(files)):
+            full = f"{pack}/{key}"
+            if pack == "default" and texture_model.owned_elsewhere(key, carried) or ("textures", full) in have:
+                continue
+            leaf = key.rsplit("/", 1)[-1]
+            title = names.get(leaf.removesuffix("_m"), leaf)
+            yield "textures", full, title, compact(texture_model.project(leaf, files[key])), None, False
+
+
+SCRIPTED = (rigs, blocks, buildings, held, entities, textures)
 
 
 def entries():
     names = chinese()
     have = set()
-    for entry in originals(names):
+    for entry in [*originals(names), *painted(names)]:
         have.add(entry[:2])
         yield entry
     for source in SCRIPTED:

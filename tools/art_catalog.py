@@ -22,6 +22,7 @@ def write(out, entry):
     kind, stem, name, text, note, original = entry
     if note is None:
         file = f"files/{kind}/{stem}.bbmodel"
+        (out / file).parent.mkdir(parents=True, exist_ok=True)
         (out / file).write_text(text, "utf-8")
     else:  # 带旁注的两个文件打成一个包
         file = f"files/{kind}/{stem}.zip"
@@ -30,10 +31,14 @@ def write(out, entry):
             pack.writestr(f"{stem}.json", note)
     thumb = f"thumbs/{kind}/{stem}.png"
     try:
-        image = render(json.loads(text))
+        model = json.loads(text)
+        if kind == "textures":
+            model["elements"] = []  # 平面贴图直接摆正面
+        image = render(model)
     except (ValueError, KeyError, IndexError, TypeError, OSError) as error:  # 画不出小图不挡下载
         print(f"提示：{stem} 画不出小图：{error}", file=sys.stderr)
         image = render({})
+    (out / thumb).parent.mkdir(parents=True, exist_ok=True)
     data = io.BytesIO()
     image.quantize(64).save(data, "PNG", optimize=False)
     (out / thumb).write_bytes(data.getvalue())
