@@ -8,3 +8,7 @@ tether_pod_fiber | plaque teal gear
 tether_pod_alloy | plaque copper gear
 tether_pod_power | plaque bronze battery
 tether_pod_water | plaque teal snow
+tether_pod_dock | plaque slate gear
+tether_pod_assembly | plaque amber gear
+tether_pod_probe | plaque violet gear
+orb_girder | emblem amber hex

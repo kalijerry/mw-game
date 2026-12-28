@@ -44,6 +44,7 @@ pub(super) fn layout(line: &[Stage], shapes: &[Vec<[i32; 3]>]) -> Layout {
         boiler: None,
         bulk: Vec::new(),
         links: Vec::new(),
+        taps: Vec::new(),
         vents: Vec::new(),
         boosted: false,
     };
@@ -149,6 +150,7 @@ mod tests {
             inputs: Vec::new(),
             ml_in: 0,
             out: 1,
+            feed: 1,
             gases: Vec::new(),
             vent: None,
         }

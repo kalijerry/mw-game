@@ -116,6 +116,8 @@ mod look_harvest;
 mod look_info;
 mod look_pack;
 mod look_pin;
+#[cfg(feature = "factory")]
+mod look_probe;
 pub use look_pin::AimTarget;
 pub mod bio_hud;
 pub mod expedition_hud;

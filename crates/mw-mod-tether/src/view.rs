@@ -31,6 +31,7 @@ impl State {
             climbers: self.climbers,
             stations: self.stations,
             core: self.core,
+            dock: self.dock,
             cars: self.cars.map(|c| {
                 c.map(|h| Ride {
                     pod: h.pod,

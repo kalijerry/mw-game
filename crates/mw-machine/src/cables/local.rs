@@ -24,6 +24,7 @@ impl Junction {
 
 pub(super) struct Layout {
     nodes: CableIndex,
+    attach: BTreeMap<BlockPos, usize>,
     joints: Vec<Junction>,
     removed: Option<(BlockPos, BlockId)>,
     grid: Weak<()>,
@@ -66,6 +67,7 @@ impl Factory {
         self.bind_tooling();
         self.cables.layout = Some(Layout {
             nodes,
+            attach: net.attach,
             joints,
             removed: None,
             grid: self.plant.grid().layout_token(),
@@ -112,6 +114,18 @@ impl Factory {
             return None;
         }
         layout.nodes.get(pos)
+    }
+
+    /// Node of the machine terminal at `pos` in the current layout: the cable
+    /// it touches, the drive that turns it, or one of its own with no power.
+    pub fn terminal_node(&self, pos: BlockPos) -> Option<usize> {
+        let layout = self.cables.layout.as_ref()?;
+        if !layout.grid.ptr_eq(&self.plant.grid().layout_token())
+            || !layout.machines.ptr_eq(&self.machines.layout_token())
+        {
+            return None;
+        }
+        layout.attach.get(&pos).copied()
     }
 
     pub(crate) fn try_cable_edit(&mut self, events: &[WorldEvent]) -> bool {

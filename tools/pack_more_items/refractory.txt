@@ -5,3 +5,8 @@ casing_blank_t6
 casing_off_t6
 drive_off_t6
 actuator_off_t6
+bond_coat_powder
+sx_cast
+sx_stripped
+sx_blank
+turbine_blade_sx

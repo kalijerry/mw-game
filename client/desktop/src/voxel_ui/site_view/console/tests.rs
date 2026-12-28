@@ -124,3 +124,37 @@ fn control_room_loops_become_on_off_rows_and_overflow_goes_to_readouts() {
     assert_eq!(view.readouts.len(), 2);
     assert_eq!(view.extras, [0], "开停车按钮留在主页");
 }
+
+/// 灶台：料仓件数进格子，没有放入按钮的也画；做菜、换菜单排成行；苗床四格一排。
+#[test]
+fn kitchen_and_garden_get_their_own_rows() {
+    let (items, _) = default_items().unwrap();
+    let words = |v: &str| SiteValue::Text(v.into());
+    let page = SitePage {
+        kind: "kitchen".into(),
+        rows: vec![("pantry:bread".into(), words("4"))],
+        actions: Vec::new(),
+    };
+    let actions = [act("kitchen_kind"), act("cook:bread"), act("kitchen_empty")];
+    let v = build(&page, &["料仓".to_owned()], &[], &actions, &items, &|_| 0);
+    assert_eq!((v.cells[0].count, v.cells[0].put), (4, None));
+    let picked: Vec<_> = v.choices.iter().map(|c| c.options[0].action).collect();
+    assert_eq!(picked, [Some(0), Some(1)]);
+    assert_eq!(v.extras, [2]);
+
+    let page = SitePage {
+        kind: "garden".into(),
+        rows: vec![
+            ("garden_selected".into(), words("2")),
+            ("garden_open".into(), words("1 / 0")),
+            ("garden_safe".into(), words("2 / 40")),
+        ],
+        actions: Vec::new(),
+    };
+    let rows = ["当前格：2", "开放：1 / 0", "已隔离：2 / 40"].map(str::to_owned);
+    let v = build(&page, &rows, &[], &[act("garden_next")], &items, &|_| 0);
+    let beds = &v.choices[0].options;
+    assert_eq!(beds.len(), 2);
+    assert!(beds[1].selected && !beds[0].selected);
+    assert_eq!((v.extras.as_slice(), v.readouts.len()), (&[0][..], 3));
+}
