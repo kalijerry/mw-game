@@ -48,6 +48,7 @@ pub struct Pieces {
 fn solid(form: Form, all: &str, cap: &str) -> Solid {
     let named = [("all", all), ("cap", cap)];
     Solid {
+        skin: Vec::new(),
         form,
         tex: named.map(|(k, v)| (k.to_string(), v.to_string())).into(),
         turn: None,
@@ -63,6 +64,8 @@ fn drum(axis: Axis, radius: f32, span: [f32; 2], sides: u32) -> Form {
         hollow: 0.,
         span,
         sides,
+        stretch: [1.; 2],
+        phase: 0.,
     })
 }
 

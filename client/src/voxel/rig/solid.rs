@@ -2,7 +2,7 @@
 //! 所以多小的面都有完整的亮边和暗边，几十台机器可以共用同一批贴图。
 
 use super::occlude::Around;
-use super::{Drum, Form, Slots, Solid};
+use super::{skin, Drum, Form, Slots, Solid};
 use crate::voxel::drops::FACES;
 use crate::voxel::mesh::MeshPart;
 use crate::voxel::vertex::{flags, turned_normal, ChunkVertex};
@@ -43,6 +43,11 @@ struct Paint<'a> {
 
 pub(super) fn push(s: &Solid, world: Mat4, style: &Style, out: &mut MeshPart) {
     let light = style.light;
+    if !s.skin.is_empty() {
+        let near = style.near.filter(|_| s.turn.is_none() && !s.glow);
+        skin::push(&s.skin, world, style.slots, light, s.glow, near, out);
+        return;
+    }
     let world = s.turn.map_or(world, |t| {
         let p = Vec3::from(t.pivot);
         let turn = Mat4::from_axis_angle(t.axis.unit(), t.deg.to_radians());
@@ -221,8 +226,9 @@ fn drum(d: &Drum, paint: &mut Paint, body: u16, cap: u16, out: &mut MeshPart) {
     let (a, b) = (axis.zxy(), axis.yzx());
     let centre = Vec3::from(d.at) * (Vec3::ONE - axis);
     let n = d.sides.clamp(3, if paint.coarse { 8 } else { 32 });
-    let angle = |i: f32| (i + 0.5) / n as f32 * std::f32::consts::TAU;
-    let rim = |i: f32, r: f32| centre + (a * angle(i).cos() + b * angle(i).sin()) * r;
+    let angle = |i: f32| (i + 0.5) / n as f32 * std::f32::consts::TAU + d.phase.to_radians();
+    let [wide, tall] = d.stretch;
+    let rim = |i: f32, r: f32| centre + (a * angle(i).cos() * wide + b * angle(i).sin() * tall) * r;
     for i in 0..n {
         let i = i as f32;
         let (p, q) = (rim(i, d.radius), rim(i + 1., d.radius));

@@ -1,10 +1,10 @@
 //! 随身终端：手持它在无线接入点附近右键，就打开那张网络的终端。
 //!
-//! 接入点本身按终端算，占一条通道；覆盖半径取 `mw_vault` 的基础值。
+//! 接入点本身按终端算，占一条通道；覆盖半径取 `mw_vault` 的基础值，装增程件扩大。
 //!
 //! 绑定和电量按玩家记，不记在物品上：带着随身终端到任意终端或接入点跟前右键一次，
 //! 就绑定那张网并充满电。经随身终端存取物品一次耗一格电，打开和查看不耗。
-//! 绑定过以后随身终端只连那张网；绑定处的终端拆掉了就等于没绑定。增程件还没接。
+//! 绑定过以后随身终端只连那张网；绑定处的终端拆掉了就等于没绑定。
 
 use crate::VaultNet;
 use mw_save::{Reader, StateStore, Writer};
@@ -26,8 +26,8 @@ pub const POINT_BLOCK: &str = "base:vault_wireless_point";
 pub const POCKET_RADIUS: i32 = BASE_RADIUS as i32;
 
 /// 站在 `feet` 这一格能否用到 `point` 处的接入点。
-pub fn in_reach_of_point(point: BlockPos, feet: BlockPos) -> bool {
-    distance_squared(point, feet) <= BASE_RADIUS * BASE_RADIUS
+pub fn in_reach_of_point(point: BlockPos, feet: BlockPos, radius: i64) -> bool {
+    distance_squared(point, feet) <= radius * radius
 }
 
 /// 两格之间直线距离的平方，太远时停在最大值。

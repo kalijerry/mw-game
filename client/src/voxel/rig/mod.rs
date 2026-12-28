@@ -10,9 +10,11 @@ pub mod craft;
 pub mod crowd;
 pub mod motion;
 mod occlude;
+mod skin;
 mod solid;
 pub mod stage;
 mod voice;
+pub use skin::Facet;
 pub use voice::Voice;
 
 use crate::voxel::mesh::MeshPart;
@@ -43,6 +45,9 @@ pub struct Solid {
     /// 方盒的两角，或棱柱的包围信息，见 [`Form`]。
     #[serde(flatten)]
     pub form: Form,
+    /// 手画展开图的面片；有它就照它画，`form` 只管占位、明暗和图标。
+    #[serde(default)]
+    pub skin: Vec<Facet>,
     /// 各面的贴图名；键为 `all`、`side`、`up`、`down`、`north`、`south`、`east`、`west`。棱柱用 `all` 与 `cap`。
     pub tex: BTreeMap<String, String>,
     /// 自身转角：轴、度数、支点。
@@ -75,6 +80,16 @@ pub struct Drum {
     /// 沿轴的起止。
     pub span: [f32; 2],
     pub sides: u32,
+    /// 两根垂直轴（`axis` 的下一根、下下根）方向各拉到几倍，做椭圆截面。
+    #[serde(default = "round")]
+    pub stretch: [f32; 2],
+    /// 棱的起始角往后转多少度，先转再拉。
+    #[serde(default)]
+    pub phase: f32,
+}
+
+fn round() -> [f32; 2] {
+    [1.; 2]
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -215,6 +230,8 @@ pub fn textures(rigs: &BTreeMap<String, Rig>) -> Vec<String> {
         .values()
         .flat_map(|r| &r.groups)
         .flat_map(|g| &g.solids);
-    let names: std::collections::BTreeSet<_> = solids.flat_map(|s| s.tex.values()).collect();
+    let names: std::collections::BTreeSet<_> = solids
+        .flat_map(|s| s.tex.values().chain(s.skin.iter().map(|f| &f.tile)))
+        .collect();
     names.into_iter().cloned().collect()
 }

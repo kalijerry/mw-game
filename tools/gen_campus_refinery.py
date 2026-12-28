@@ -8,6 +8,7 @@ import math
 import sys
 from pathlib import Path
 
+from box_list import save
 from campus_kit import Site
 
 OUT = Path(__file__).resolve().parent.parent / "client/showcase/data/campus/refinery.txt"
@@ -256,7 +257,7 @@ def main():
     s.view("night", (-90, 48, 84), (10, 22, -36), 19.2)
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(s.text("gen_campus_refinery.py"), encoding="utf-8")
+    save(out, s.text("gen_campus_refinery.py"))
     print(out, len(s.cells), out.stat().st_size)
 
 

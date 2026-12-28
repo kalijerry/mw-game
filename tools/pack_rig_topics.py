@@ -10,16 +10,28 @@ Besides `RIGS` (name to maker) a topic may say
   leaves the cells to the module that registers the block;
 - `GAPS`: for `"box"`, rig name to the cells that stay free, counted from west, bottom, north.
 
+Project files under `art/` replace a rig of the same name, or add new ones (see `rig_art`).
+
 A topic without `BLOCKS` and `LOOSE` holds samples and parts for others; the pack leaves it out."""
 import importlib
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 
 def topics():
     """Every `pack_rigs_<topic>.py` by topic. 按文件名找，新加一组机器造型只要加一个文件。"""
     names = sorted(path.stem for path in Path(__file__).resolve().parent.glob("pack_rigs_*.py"))
-    return {name.removeprefix("pack_rigs_"): importlib.import_module(name) for name in names}
+    modules = {name.removeprefix("pack_rigs_"): importlib.import_module(name) for name in names}
+    import rig_art  # 放在里面：`rig_art` 要用 `gen_bodies_extent`，后者不该反过来依赖主题
+
+    return rig_art.apply({topic: _copy(module) for topic, module in modules.items()})
+
+
+def _copy(module):
+    """主题的副本：`art/` 顶替造型时不改到已导入的模块。"""
+    fields = {k: getattr(module, k) for k in ("BLOCKS", "LOOSE", "CELLS", "GAPS", "ICONS") if hasattr(module, k)}
+    return SimpleNamespace(RIGS=dict(module.RIGS), **fields)
 
 
 def write_topics(folder, suffix, texts):

@@ -218,7 +218,7 @@ impl VaultNet {
 
     /// 现存加在途不到 `target` 就下差额；料不够时一半再一半地下。
     /// 返回下没下成；不缺或终端没有库存视图时为 `None`。
-    fn order_up_to(
+    pub(crate) fn order_up_to(
         &mut self,
         term: BlockPos,
         key: Key,

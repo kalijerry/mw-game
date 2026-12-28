@@ -2,35 +2,68 @@
 
 use super::hud::HudInfo;
 use super::theme_bridge::{mono_font, paint_hud_skin, semibold_font, HudPalette};
-use egui::{Align2, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
+use egui::{Align2, FontId, LayerId, Order, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_hudlayout::{Layer, Shift, Stage};
 use mw_ui::NoticeLevel;
 
 /// 绘制多条堆叠语义 Toast 与独立时间暂停徽章。
-pub(super) fn draw_toasts(p: &Painter, stage: &mut Stage, pal: &HudPalette, info: &HudInfo) {
+/// `over_window`：有窗口开着时提到屏幕顶端、画在窗口之上，免得被背包盖住。
+pub(super) fn draw_toasts(
+    p: &Painter,
+    stage: &mut Stage,
+    pal: &HudPalette,
+    info: &HudInfo,
+    over_window: bool,
+) {
+    let top_layer;
+    let p = if over_window {
+        let id = LayerId::new(Order::Tooltip, "mw-toast".into());
+        top_layer = p.ctx().layer_painter(id);
+        &top_layer
+    } else {
+        p
+    };
     let screen = super::stage::from_layout(stage.screen());
     if !info.toasts.is_empty() {
         let gap = 4.0;
-        let card_h = 28.0;
-        let n = info.toasts.len().min(3);
-        let max_w = (screen.width() - 32.0).clamp(140.0, 290.0);
+        let max_w = (screen.width() - 32.0).clamp(140.0, 420.0);
+        // 长句折行，卡片高度跟着文字走。
+        let cards: Vec<_> = info
+            .toasts
+            .iter()
+            .take(3)
+            .map(|item| {
+                let text = if item.count > 1 {
+                    format!("{} ×{}", item.text, item.count)
+                } else {
+                    item.text.clone()
+                };
+                let fg = pal.text_primary.gamma_multiply(item.alpha.clamp(0.0, 1.0));
+                let font = FontId::proportional(13.0);
+                let galley = p.layout(text, font, fg, max_w - 20.0);
+                (item, (galley.size().y + 12.0).max(28.0), galley, fg)
+            })
+            .collect();
         let extra = if info.toast_queued > 0 { 20.0 } else { 0.0 };
-        let total_h = n as f32 * card_h + (n.saturating_sub(1) as f32) * gap + extra;
+        let gaps = cards.len().saturating_sub(1) as f32 * gap;
+        let total_h = cards.iter().map(|c| c.1).sum::<f32>() + gaps + extra;
+        let (top, shift) = if over_window {
+            (screen.top() + 36.0, Shift::Down)
+        } else {
+            (screen.bottom() - 96.0 - total_h, Shift::Up)
+        };
         let want = Rect::from_min_size(
-            Pos2::new(
-                (screen.center().x - max_w * 0.5).floor(),
-                screen.bottom() - 96.0 - total_h,
-            ),
+            Pos2::new((screen.center().x - max_w * 0.5).floor(), top),
             egui::vec2(max_w, total_h),
         );
         let area = super::stage::from_layout(stage.place(
             "notice",
             Layer::Toast,
             super::stage::to_layout(want),
-            Shift::Up,
+            shift,
         ));
         let mut y = area.top();
-        for item in info.toasts.iter().take(3) {
+        for (item, card_h, galley, fg) in cards {
             let a = item.alpha.clamp(0.0, 1.0);
             if a <= 0.01 {
                 continue;
@@ -54,17 +87,10 @@ pub(super) fn draw_toasts(p: &Painter, stage: &mut Stage, pal: &HudPalette, info
                 pal.r2,
                 Some(bar_c),
             );
-            let text = if item.count > 1 {
-                format!("{} ×{}", item.text, item.count)
-            } else {
-                item.text.clone()
-            };
-            let fg = pal.text_primary.gamma_multiply(a);
-            p.text(
-                Pos2::new(card.left() + 10.0, card.center().y),
-                Align2::LEFT_CENTER,
-                text,
-                FontId::proportional(13.0),
+            let at = card.left() + 10.0;
+            p.galley(
+                Pos2::new(at, card.center().y - galley.size().y * 0.5),
+                galley,
                 fg,
             );
             y += card_h + gap;

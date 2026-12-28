@@ -3,12 +3,11 @@
 use super::*;
 
 mod chain;
-
 pub(super) fn check_and_commit(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
     who: (PlayerId, OpId, u64, Digest),
-    (cmd, chain): (&AuthorityCommand, bool),
+    (cmd, chain, sneak): (&AuthorityCommand, bool, Option<bool>),
     dug: &mut Option<mw_actions::enchant::DigTuning>,
 ) -> Result<CommandReceipt> {
     if let Some(done) = super::super::voyage::use_block(st, ticket, who, cmd)? {
@@ -22,7 +21,8 @@ pub(super) fn check_and_commit(
     }
     let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
-    let snap = st.players.snap_pose(player, st.player_pose(player));
+    let (pose, players) = (st.player_pose(player), &st.players);
+    let snap = players.snap_pose(player, pose).sneaking(sneak);
     let feet = mw_mod_player::PlayerRead::core(&snap, player.0)
         .map(|c| c.pose.pos)
         .ok_or_else(|| anyhow!("player missing"))?;

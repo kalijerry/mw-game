@@ -1,1 +1,5 @@
 play.combat.no_balls = No matter balls
+play.vault.port_takes_all = This import port takes everything
+play.vault.port_accepts = Takes only ({used}/{max}): {items}
+play.vault.port_refuses = Refuses ({used}/{max}): {items}
+play.vault.port_list = Export list ({used}/{max}): {items}

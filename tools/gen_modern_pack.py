@@ -16,6 +16,7 @@ from PIL import Image, ImageEnhance
 
 import pack_hd
 import pack_hd_chunky
+import texture_art
 from pack_hd_materials import material
 from pack_palette import save
 
@@ -89,9 +90,11 @@ def write(out, relief_out=None):
         if not keeps_default(path.stem) and not path.stem.endswith("_m"):
             save(polish(Image.open(path).convert("RGBA")), items / path.name)
     _write_manifest(out, manifest("modern", "Modern", "Pixel colors with fine relief and polished metal."))
+    texture_art.overlay(out, "modern")
     if relief_out:
         _blocks(Path(relief_out), True)
         _write_manifest(Path(relief_out), manifest("relief", "Relief", "Blockier, deeper bricks, soil and rock."))
+        texture_art.overlay(relief_out, "relief")
 
 
 if __name__ == "__main__":

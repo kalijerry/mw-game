@@ -25,6 +25,8 @@ impl VaultNet {
         mut sites: Option<&mut Tanked<'_>>,
     ) -> bool {
         let batch = port_batch(self.port_cards(pos));
+        let (list, invert) = (self.port_items(pos).to_vec(), self.port_inverted(pos));
+        let admits = |item| Ports::admits(&list, invert, item);
         let Some(mut stock) = self.network.stock(pos) else {
             return false;
         };
@@ -45,7 +47,9 @@ impl VaultNet {
                 if let Some((factory, terrain)) = sites.as_deref_mut() {
                     let at = BlockPos::new(near[0], near[1], near[2]);
                     factory.ship_to_port(terrain, at, |key, count| {
-                        let Some(id) = items.id(key) else { return 0 };
+                        let Some(id) = items.id(key).filter(|&id| admits(id)) else {
+                            return 0;
+                        };
                         accept(&mut stock, items, &mut left, ItemStack::new(id, count))
                     });
                 }
@@ -58,7 +62,7 @@ impl VaultNet {
             for (i, slot) in slots.iter_mut().enumerate() {
                 let Some(stack) = *slot else { continue };
                 let output_only = kind == Port::Furnace && i != FURNACE_OUTPUT_SLOT as usize;
-                if output_only {
+                if output_only || !admits(stack.item) {
                     continue;
                 }
                 let taken = accept(&mut stock, items, &mut left, stack);
@@ -80,14 +84,11 @@ impl VaultNet {
         world: &mut dyn HopperWorld,
         items: &ItemRegistry,
     ) -> bool {
-        let Some(&item) = self.ports.filters.get(&pos) else {
+        let wanted = self.wanted(pos, items);
+        if wanted.is_empty() {
             return false;
-        };
+        }
         let here = [pos.x, pos.y, pos.z];
-        let one = ItemStack::new(item, 1);
-        // 燃料进熔炉的燃料槽，其余进原料槽。
-        let into_top = fuel_burn_ms(&items.get(item).key).is_none();
-        let key = item.0;
         let batch = port_batch(self.port_cards(pos));
         let mut left = batch;
         for side in SIDES {
@@ -103,10 +104,21 @@ impl VaultNet {
             };
             let mut changed = false;
             while left > 0 {
-                let Some(j) = room(&slots, kind, into_top, &one, items) else {
-                    break;
+                // 箱里数量最少的先送，几样东西轮着补齐；一样送不了换下一样。
+                let held = |id| {
+                    let same = slots.iter().flatten().filter(|s| s.item == id);
+                    same.map(|s| u64::from(s.count)).sum::<u64>()
                 };
-                let Some(Ok(1)) = self.network.take(pos, Medium::Item, key, 1, 1) else {
+                let mut order = wanted.clone();
+                order.sort_by_key(|&(_, one)| held(one.item));
+                let sent = order.into_iter().find_map(|(key, one)| {
+                    // 燃料进熔炉的燃料槽，其余进原料槽。
+                    let into_top = fuel_burn_ms(&items.get(one.item).key).is_none();
+                    let j = room(&slots, kind, into_top, &one, items)?;
+                    let taken = self.network.take(pos, Medium::Item, key, 1, 1);
+                    matches!(taken, Some(Ok(1))).then_some((j, one))
+                });
+                let Some((j, one)) = sent else {
                     break;
                 };
                 let count = slots[j].map_or(0, |s| s.count) + 1;

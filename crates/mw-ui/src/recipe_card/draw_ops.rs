@@ -18,8 +18,14 @@ pub fn draw(
     let step = SLOT_SIZE + SLOT_GAP;
     let card_w = (right - x).max(160.0);
     let per_row = (((card_w - 16.0 - SLOT_SIZE - 26.0) / step).floor() as usize).clamp(1, 4);
+    // 合成配方照 3×3 摆法画；设备加工没有摆法，逐样列投入和数量。
+    let grid = grid_cells(&r.kind);
     let needs = r.ingredients();
-    let rows = needs.len().div_ceil(per_row).max(1);
+    let rows = if grid.is_some() {
+        3
+    } else {
+        needs.len().div_ceil(per_row).max(1)
+    };
     let has_process = matches!(r.kind, Kind::Process { .. });
     let card_h = 30.0 + rows as f32 * step + if has_process { 24.0 } else { 10.0 };
     let card = Rect::new(x, y, card_w, card_h);
@@ -72,19 +78,37 @@ pub fn draw(
 
     // 材料槽 + 成品槽。
     let grid_y = card.y + 28.0;
-    for (i, need) in needs.iter().enumerate() {
-        let rect = Rect::new(
-            inner_x + (i % per_row) as f32 * step,
-            grid_y + (i / per_row) as f32 * step,
+    let missing = |item| avail.missing.iter().any(|m| m.item == item);
+    let at = |i: usize, cols: usize| {
+        Rect::new(
+            inner_x + (i % cols) as f32 * step,
+            grid_y + (i / cols) as f32 * step,
             SLOT_SIZE,
             SLOT_SIZE,
-        );
-        let missing = avail.missing.iter().any(|m| m.item == need.item);
-        draw_recipe_slot(out, reg, rect, Some(*need), missing, false);
-    }
-    let out_rect = Rect::new(inner_r - SLOT_SIZE, grid_y, SLOT_SIZE, SLOT_SIZE);
+        )
+    };
+    // 合成格的成品和箭头对着中间一行，加工配方对着第一行。
+    let (out_y, arrow_x) = match grid {
+        Some(cells) => {
+            for (i, cell) in cells.into_iter().enumerate() {
+                let stack = cell.map(|item| ItemStack::new(item, 1));
+                draw_recipe_slot(out, reg, at(i, 3), stack, cell.is_some_and(missing), false);
+            }
+            let left = inner_x + 3.0 * step;
+            let right = inner_r - SLOT_SIZE;
+            (grid_y + step, (left + right - 14.0) / 2.0)
+        }
+        None => {
+            for (i, need) in needs.iter().enumerate() {
+                let rect = at(i, per_row);
+                draw_recipe_slot(out, reg, rect, Some(*need), missing(need.item), false);
+            }
+            (grid_y, inner_r - SLOT_SIZE - 18.0)
+        }
+    };
+    let out_rect = Rect::new(inner_r - SLOT_SIZE, out_y, SLOT_SIZE, SLOT_SIZE);
     out.icon(
-        Rect::new(out_rect.x - 18.0, out_rect.y + 11.0, 14.0, 14.0),
+        Rect::new(arrow_x, out_rect.y + 11.0, 14.0, 14.0),
         IconKind::ArrowRight,
         tokens.text_secondary,
     );

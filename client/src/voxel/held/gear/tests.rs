@@ -1,6 +1,7 @@
 //! 器具模型的几何约定。
 
 use super::*;
+use glam::Vec3;
 
 const ALL: [GearKind; 10] = [
     GearKind::Bow,

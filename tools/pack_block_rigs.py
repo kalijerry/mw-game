@@ -1,6 +1,11 @@
 """Which blocks of the default pack stand in the world as a machine rig.
 
 What a topic file may say is in `pack_rig_topics`."""
+import io
+
+from PIL import Image
+
+import rig_art
 from gen_rigs import dump
 from pack_rig_tiles import tiles
 from pack_rig_topics import topics, write_topics
@@ -31,9 +36,21 @@ def _shapes():
 
 
 def rig_block_tiles(size=16):
-    """The tiles the shipped rigs use."""
-    used = {t for shapes in _shapes().values() for rig in shapes.values() for g in rig["groups"] for s in g["solids"] for t in s["tex"].values()}
-    return {name: image for name, image in tiles(size).items() if name in used}
+    """The tiles the shipped rigs use; hand-painted sheets come already at `size`."""
+    solids = [s for shapes in _shapes().values() for rig in shapes.values() for g in rig["groups"] for s in g["solids"]]
+    used = {t for s in solids for t in [*s["tex"].values(), *(f["t"] for f in s.get("skin", ()))]}
+    out = {name: image for name, image in tiles(size).items() if name in used}
+    drawn = rig_art.tiles()
+    painted = rig_art.sheet_tiles(size)
+    for name in sorted(used - set(tiles(size)) - set(painted)):  # 脚本里没有的材质，用工程文件自带的那张
+        if name not in drawn:
+            raise ValueError(f"造型用了不存在的材质 {name}")
+        image = Image.open(io.BytesIO(drawn[name])).convert("RGBA")
+        if image.size != (16, 16):
+            raise ValueError(f"新材质 {name} 要 16×16，现在是 {image.size}")
+        out[name] = image
+    out.update((name, image) for name, image in painted.items() if name in used)
+    return out
 
 
 def with_rigs(table):

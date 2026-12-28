@@ -4,7 +4,7 @@
 //! 界面照常在本地预测，同时记下每个操作（见 `mw_ui::slot_ops`）。这里只翻有对应动作的
 //! 那部分：玩家主背包格的点选、双击凑堆、连续拖放、快速移动，以及箱子窗口里箱格的
 //! 点选、按格放下与快速取出，以及箱子和熔炉窗口里把整格背包物品快速移进去。只要有一个操作
-//! 没有对应动作（数字键互换……），整批返回 `None`，单机宿主按原来的
+//! 没有对应动作，整批返回 `None`，单机宿主按原来的
 //! 直接写路径处理，不会只执行一半。
 
 pub mod chain;
@@ -68,6 +68,10 @@ const BOX_RIGHT: u8 = 3;
 const BOX_PLACE: u8 = 4;
 /// 整格移进箱子，`slot` 是主背包格。
 const BOX_QUICK_IN: u8 = 5;
+/// 双击凑堆：从这一格收到光标上。
+const BOX_COLLECT: u8 = 7;
+/// 整理整只箱子。
+const BOX_SORT: u8 = 8;
 
 fn inv(kind: u8, op: &SlotOp, slot2: u16, button: u8) -> Action {
     Action::Inv(InvOp {
@@ -191,6 +195,8 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
                 KIND_CLICK if op.button == 1 => Some(boxed(BOX_RIGHT, 0)),
                 KIND_PLACE if op.count > 0 => Some(boxed(BOX_PLACE, op.count)),
                 KIND_QUICK if op.count > 0 => Some(boxed(BOX_TAKE, op.count)),
+                KIND_CLICK if op.button == 2 => Some(boxed(BOX_COLLECT, 0)),
+                KIND_SORT => Some(boxed(BOX_SORT, 0)),
                 _ => None,
             }
         }
@@ -203,10 +209,25 @@ pub fn translate(ops: &[SlotOp], window: Window) -> Option<Vec<Action>> {
     ops.iter().map(|op| translate_one(op, window)).collect()
 }
 
-/// 逐条翻译，翻不了的跳过。联机用：服务端只收有对应命令的那部分，其余由服务端背包快照纠正。
+/// 本来就不经这里发的记录：件数为零的挪动什么也没发生；联机机器窗口里机器一侧的变化
+/// 和整格移入由窗口按件数差额发工厂命令。
+fn sent_elsewhere(op: &SlotOp, window: Window) -> bool {
+    let empty = op.count == 0 && matches!(op.kind, KIND_QUICK | KIND_PLACE | KIND_THROW);
+    let machine =
+        window == Window::Machine && (op.region == Region::Machine || op.kind == KIND_QUICK);
+    empty || machine
+}
+
+/// 逐条翻译，联机用。翻不了又没有别的去处的记录是界面和服务端对不上，见 [`crate::lost`]。
 pub fn translate_each(ops: &[SlotOp], window: Window) -> Vec<Action> {
     ops.iter()
-        .filter_map(|op| translate_one(op, window))
+        .filter_map(|op| {
+            let action = translate_one(op, window);
+            if action.is_none() && !sent_elsewhere(op, window) {
+                crate::lost::lost(format_args!("{window:?} {op:?}"));
+            }
+            action
+        })
         .collect()
 }
 

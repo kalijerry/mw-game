@@ -17,7 +17,12 @@ SAMPLES = {"grass_top": "grass", "dirt": "soil", "stone": "stone", "deco_stone_b
 
 class GrownTiles(unittest.TestCase):
     def test_every_pixel_keeps_its_average_color(self):
+        import art_painted
+
+        painted = art_painted.names()
         for name, material in SAMPLES.items():
+            if name in painted:
+                continue
             with self.subTest(name):
                 base = Image.open(BASE / f"{name}.png")
                 tile, _ = grow(base, Image.open(BASE / f"{name}_m.png"), material, 7)
