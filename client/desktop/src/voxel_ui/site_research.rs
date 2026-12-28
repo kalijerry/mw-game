@@ -82,9 +82,8 @@ pub(super) fn button(key: &str) -> String {
 impl VoxelUi {
     /// 按研究页按钮；失败时返回给玩家看的提示。联机时结论由服务端用聊天栏告知。
     pub(super) fn press_research(&mut self, game: &mut VoxelGame, key: &str) -> Option<String> {
-        let slot = self
-            .ui
-            .with_survival(|s| s.inv.held().map_or(0, |_| s.inv.selected));
+        // 发快捷栏选中格；空着就让服务端如实说没有物品，不能退回第一格。
+        let slot = self.ui.with_survival(|s| s.inv.selected);
         let (verb, arg) = match key.strip_prefix("unlock:") {
             Some(id) => ("unlock", id.to_owned()),
             None => ("register", slot.to_string()),

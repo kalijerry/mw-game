@@ -202,6 +202,15 @@ fn taller_towers_recover_more_solvent() {
     for (tier, ml) in [(2, 600), (3, 700)] {
         let (mut shop, spot) = place(&format!("base:tower_controller_t{tier}"));
         fill(&shop, spot, "waste_solvent", 1000);
+        if shop.must_pick_at(spot) {
+            let solvent = shop.fluid_id("solvent").unwrap();
+            let wanted = shop
+                .recipes_at(spot)
+                .into_iter()
+                .find(|r| r.fluids.outputs.first().is_some_and(|o| o.0 == solvent));
+            shop.set_recipe_choice(spot, Some(wanted.unwrap().id))
+                .unwrap();
+        }
         shop.advance(9_000).unwrap();
         let got = shop
             .read_machine(spot, |m| m.tanks_out[0].read().unwrap().contents())

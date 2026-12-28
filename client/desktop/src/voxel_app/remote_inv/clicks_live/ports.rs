@@ -29,8 +29,12 @@ fn sneak_use(rig: &mut Rig, rel: [i32; 3]) {
     rig.aim([x + 0.5, y + 0.5, z]);
     let mut input = FrameInput::default();
     input.movement.sneak = true;
-    for _ in 0..4 {
+    // 服务端要先收到潜行的位姿，右键才按潜行算。位姿走另一条通道、服务端走拍时才收，
+    // 所以边按住边走拍，和常开的服务端一样。
+    for _ in 0..10 {
         rig.frame(input);
+        rig.server_tick();
+        std::thread::sleep(std::time::Duration::from_millis(10));
     }
     input.use_pressed = true;
     input.use_held = true;

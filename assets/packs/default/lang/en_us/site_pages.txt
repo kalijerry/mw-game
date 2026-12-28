@@ -1,0 +1,1 @@
+ui.site.value.pump_no_power = No power; light the street first
