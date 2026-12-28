@@ -9,6 +9,8 @@
 //! - 装一座会车站（[`AnchorIo::take_station`]）多跑一台爬升器，最多 [`MAX_CLIMBERS`] 台，
 //!   按固定班表发车，只在会车站交错；
 //! - 加工舱到站做一批微重力加工，下行车把成品带回锚点出货格（[`AnchorIo::unload`]）；
+//! - 舱段舱接成轨道船坞的转运仓（[`DOCK_SECTIONS`] 段）；接齐后能放探测器带星尘回来，
+//!   再穿了导电芯就能把失重装配的整体大件吊下来；
 //! - 穿上导电芯（[`AnchorIo::take_core`]）后爬升比激光照射省电，下行车制动的电抵掉上行车的一部分。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
@@ -25,10 +27,13 @@ pub use site::{
     AnchorIo, AnchorView, Ride, Scrapped, Stall, TetherSite, ANCHOR_POWER, DESIGN_KG, LOWER_MS,
 };
 
+/// 船坞转运仓要接几段舱段（暂定）。
+pub const DOCK_SECTIONS: u8 = 4;
+
 /// 玩法包静态清单。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     id: "tether",
-    version: mw_runtime::SemVer::new(0, 2, 0),
+    version: mw_runtime::SemVer::new(0, 3, 0),
     engine_min: mw_runtime::SemVer::new(0, 2, 0),
     deps: &[],
     conflicts: &[],
