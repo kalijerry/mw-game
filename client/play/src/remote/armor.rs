@@ -69,7 +69,7 @@ mod tests {
             use_pressed: true,
             ..Default::default()
         };
-        let mut s = Survival {
+        let s = Survival {
             inv: &mut inv,
             items: &items,
             mode: Mode::Survival,
