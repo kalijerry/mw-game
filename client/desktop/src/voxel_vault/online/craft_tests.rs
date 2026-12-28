@@ -1,6 +1,7 @@
 //! 联机库网终端合成、连锁合成与 BOM 多目标工单预演/派发测试。
 
 use super::*;
+use mw_items::ItemId;
 use mw_items::{ItemStack, Kind};
 use mw_net::{RemoteLine, RemotePlan};
 use mw_player::FrameInput;

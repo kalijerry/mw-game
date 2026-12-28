@@ -4,7 +4,7 @@
 
 use super::FactoryHost;
 use mw_coord::Coord;
-use mw_items::ItemStack;
+use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_containers::hopper::{port, HopperWorld};
 use mw_mod_containers::{Chest, Containers};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
@@ -13,6 +13,8 @@ pub(super) struct PortWorld<'a> {
     pub(super) world: &'a World,
     pub(super) blocks: &'a dyn BlockRegistry,
     pub(super) chests: &'a mut Containers,
+    /// 库网自己的物品表。和箱子那份互不相通，进出时附加数据的句柄要换过来。
+    pub(super) items: &'a ItemRegistry,
 }
 
 fn at(p: [Coord; 3]) -> BlockPos {
@@ -29,10 +31,14 @@ impl HopperWorld for PortWorld<'_> {
         self.block_name(pos).and_then(port)?;
         // 换算抽屉按小件记数，口不直接改。
         let chest = self.chests.get(pos).filter(|c| !Chest::converting(c))?;
-        Some(chest.slots().to_vec())
+        let own = |s: ItemStack| self.items.adopt(s, chest.items());
+        Some(chest.slots().iter().map(|s| s.map(own)).collect())
     }
 
     fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>) {
+        let theirs = std::sync::Arc::clone(self.chests.items());
+        let back = |s: ItemStack| theirs.adopt(s, self.items);
+        let slots = slots.into_iter().map(|s| s.map(back)).collect();
         self.chests.set_slots(pos, slots);
     }
 
@@ -94,6 +100,7 @@ impl FactoryHost {
             world: &self.mirror,
             blocks: &v.blocks,
             chests,
+            items: &v.items,
         };
         let tanks = (&mut self.state, &self.mirror);
         v.net.tick_ports(&mut world, &v.items, dt_ms, Some(tanks))

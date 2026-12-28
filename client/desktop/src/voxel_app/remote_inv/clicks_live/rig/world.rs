@@ -86,6 +86,11 @@ impl Rig {
         self.press_slot(slot);
     }
 
+    /// 服务端走一拍，客户端不插空白帧：按住的键不会松开。
+    pub fn server_tick(&mut self) {
+        self.auth.tick().expect("推进");
+    }
+
     /// 准星对着一台设备的正面按右键。
     pub fn use_block(&mut self, rel: [i32; 3]) {
         let [x, y, z] = rel.map(|v| v as f32);

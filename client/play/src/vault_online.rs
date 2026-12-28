@@ -28,10 +28,13 @@ impl VoxelGame {
                     };
                     (id, name)
                 } else {
-                    let id = items.id(key)?;
-                    (id.0, crate::i18n::item_def_name(items.get(id)))
+                    let id = items.resource_id(key)?;
+                    let stack = items.resource_stack(id)?;
+                    (id, crate::i18n::item_def_name(items.get(stack.item)))
                 };
-                mw_items::pinyin::match_name_or_key(&name, key, &f.search)
+                // 搜索只认名字和登记键，不搜资源名里的数据。
+                let base = key.split_once('#').map_or(key, |k| k.0);
+                mw_items::pinyin::match_name_or_key(&name, base, &f.search)
                     .is_some()
                     .then_some(VaultLine {
                         key: id,

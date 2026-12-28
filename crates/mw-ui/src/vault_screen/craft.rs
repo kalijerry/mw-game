@@ -4,7 +4,7 @@
 //! 成品预览后用 [`VaultScreen::set_preview`] 换上；点成品交出 [`UiAction::VaultCraft`]，
 //! 由外壳从网络取料。
 
-use mw_items::{ItemId, ItemRegistry};
+use mw_items::{is_variant, ItemId, ItemRegistry};
 
 use super::*;
 use crate::draw::{Align, Color, DrawList, FontStyle, IconKind};
@@ -62,7 +62,9 @@ impl VaultScreen {
     pub(super) fn pick_ghost(&mut self) {
         let (x, y) = self.pointer;
         if let Some(i) = (0..COLS * self.lines).find(|&i| self.cell_rect(i).contains(x, y)) {
-            if let Some(row) = self.row_at(i).filter(|r| !r.fluid) {
+            // 合成只认新物品：带数据的那几行选不进合成区。
+            let plain = |r: &&VaultRow| !r.fluid && !is_variant(r.key);
+            if let Some(row) = self.row_at(i).filter(plain) {
                 self.ghost = Some(row.key);
             }
         }
