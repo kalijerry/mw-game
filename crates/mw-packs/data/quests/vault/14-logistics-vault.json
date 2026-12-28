@@ -438,8 +438,8 @@
         "en": "Light line"
       },
       "desc": {
-        "zh": "接单个设备。带的通道有限，设备多了要换干线。",
-        "en": "Connects single devices. Its channels are limited; busy runs need trunk line."
+        "zh": "接设备的线。通道数和干线一样，不够时靠枢纽核，不靠换线。",
+        "en": "Connects devices. It carries as many channels as trunk line; add hub cores when they run out."
       },
       "pos": [
         1,
@@ -725,8 +725,8 @@
         "en": "External storage"
       },
       "desc": {
-        "zh": "现成的箱子和抽屉墙直接算进库存，不用搬家。",
-        "en": "Counts existing chests and drawer walls as stock, with nothing to move."
+        "zh": "贴着现成的箱子就能在终端看和取，不用搬家；抽屉柜接不上。",
+        "en": "Set against existing chests to browse and take from them. Drawers do not connect."
       },
       "pos": [
         5,

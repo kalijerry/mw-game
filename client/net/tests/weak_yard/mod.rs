@@ -135,7 +135,7 @@ impl Yard {
         let spawn: BTreeSet<ChunkPos> =
             [-1, 1].map(|dy| BlockPos::new(x, y + dy, z).chunk()).into();
         grants
-            .open_to(Arc::new(accounts), spawn, Vec::<String>::new())
+            .open_to(Arc::new(accounts), spawn, ["me".to_owned()])
             .unwrap();
         let auth = AuthorityService::open(AuthorityConfig::new(&save, grants)).unwrap();
         let id = Identity::load_or_create(&home.join("id")).unwrap();
@@ -146,7 +146,7 @@ impl Yard {
                 .with_authority(auth.clone());
             let addr = server.local_addr();
             tokio::spawn(server.run());
-            auth.spawn_ticker(Duration::from_millis(50));
+            auth.spawn_ticker(Duration::from_millis(env("TICK_MS", 50)));
             if tcp {
                 netsim::tcp(addr, line).await.unwrap()
             } else {

@@ -1,6 +1,6 @@
 use crate::{
     Activity, ExhaustionRates, RegenMode, EXHAUSTION_STEP, FAST_REGEN_FOOD, INITIAL_SATURATION,
-    MAX_FOOD, MILLI, NORMAL_REGEN_FOOD, SPRINT_MIN_FOOD,
+    MAX_FOOD, MAX_SATURATION, MILLI, NORMAL_REGEN_FOOD, SPRINT_MIN_FOOD,
 };
 
 /// 历史饮食强度枚举（为存档与配置兼容保留；运行规则已统一为双层活动消耗）。
@@ -116,6 +116,11 @@ impl Hunger {
             .min(u64::from(MAX_FOOD)) as u8;
         let cap = u32::from(self.bar) * MILLI;
         self.saturation = self.saturation.saturating_add(saturation_milli).min(cap);
+    }
+
+    /// 饱食度和饱和度是否都已到顶，再吃普通食物什么也不会涨。
+    pub fn stuffed(&self) -> bool {
+        self.bar >= MAX_FOOD && self.saturation >= MAX_SATURATION
     }
 
     /// 以默认系数进食（饱和度 = `satiety * 0.8` 点）。
