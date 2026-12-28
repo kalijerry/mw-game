@@ -159,6 +159,7 @@ const SHAFT_DRIVEN: &[&str] = &[
 /// 只有这些是电气设备。其余蒸汽时代及以前的机器一律经传动轴，配方里不要电缆。
 const ELECTRIC: &[&str] = &[
     "generator",
+    "hand_crank",
     "turbine",
     "transformer",
     "battery",

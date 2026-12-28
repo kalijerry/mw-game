@@ -1,0 +1,260 @@
+{
+  "chapters": [
+    {
+      "id": "sky:power",
+      "title": {
+        "zh": "电气",
+        "en": "Electricity"
+      },
+      "group": "主线",
+      "icon": "generator",
+      "order": 20
+    }
+  ],
+  "quests": [
+    {
+      "id": "sky:gear",
+      "chapter": "sky:power",
+      "title": {
+        "zh": "传动件",
+        "en": "Drive parts"
+      },
+      "desc": {
+        "zh": "齿轮、联动件和传动轴，动力装置和机器都从这几样开始。",
+        "en": "Gears, linkages and shafts go into every engine and machine."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [
+        "sky:iron"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "gear",
+          "count": 4
+        },
+        {
+          "type": "have",
+          "item": "linkage",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "sky:first_power",
+      "chapter": "sky:power",
+      "title": {
+        "zh": "第一份动力",
+        "en": "First power"
+      },
+      "desc": {
+        "zh": "岛上的水池能推水轮，高处可以架风机。先让一样转起来。",
+        "en": "The island pool can drive a waterwheel, or put a wind hub up high. Get one turning."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "sky:gear"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "waterwheel_t0",
+            "wind_hub",
+            "waterwheel_t1"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "drive_shaft",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "sky:crusher",
+      "chapter": "sky:power",
+      "title": {
+        "zh": "粉碎机",
+        "en": "Crusher"
+      },
+      "desc": {
+        "zh": "接上动力后自己砸矿，不用再一锤一锤敲。",
+        "en": "With power it crushes ore for you instead of the hammer."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "sky:first_power"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "crusher"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cobble",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "sky:press",
+      "chapter": "sky:power",
+      "title": {
+        "zh": "压机",
+        "en": "Press"
+      },
+      "desc": {
+        "zh": "铁板和线是发电机和筛分机的主料。",
+        "en": "Plates and wire are the bulk of generators and powered sieves."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "sky:crusher"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "iron_plate",
+          "count": 8
+        },
+        {
+          "type": "have",
+          "item": "wire",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "sky:generator",
+      "chapter": "sky:power",
+      "title": {
+        "zh": "发电机",
+        "en": "Generator"
+      },
+      "desc": {
+        "zh": "把转动变成电。之后的机器按电力排。",
+        "en": "Turns rotation into electricity, which later machines run on."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "sky:press"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "generator"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "sky:cable",
+      "chapter": "sky:power",
+      "title": {
+        "zh": "接上电",
+        "en": "Wire it up"
+      },
+      "desc": {
+        "zh": "拉电缆把发电机和用电的机器连起来。",
+        "en": "Run cable from the generator to your machines."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "sky:generator"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "cable",
+            "cable_t0"
+          ],
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "sky:auto_screen",
+      "chapter": "sky:power",
+      "title": {
+        "zh": "电动筛分",
+        "en": "Powered sieving"
+      },
+      "desc": {
+        "zh": "筛分机吃电自己筛，一份料出的矿比手筛多，还能筛出金银钨这些稀有矿。",
+        "en": "The powered sieve works on its own, yields more per load and reaches rare ores."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "sky:cable"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "sieve_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gravel",
+          "count": 32
+        }
+      ]
+    }
+  ]
+}

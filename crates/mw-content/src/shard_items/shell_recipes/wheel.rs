@@ -32,6 +32,11 @@ pub(super) fn wheel(key: &str) -> Option<Value> {
             ["SLS", " A ", "C C"],
             json!({"S": "stick", "L": "linkage", "A": "anvil", "C": "cobble"}),
         ),
+        "cable_winder" => (
+            ["GNG", "SPS", "III"],
+            json!({"G": "gear", "N": "era_plan_electric", "S": "drive_shaft",
+                   "P": "plate_brass", "I": "iron_plate"}),
+        ),
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),

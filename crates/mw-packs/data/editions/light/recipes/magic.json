@@ -1,6 +1,7 @@
 {
  "remove": ["asm_wand_cap_t1", "asm_wand_cap_t2", "asm_wand_cap_t3"],
  "replace": [
+  {"id": "magic_essence_generator", "station": "workbench", "output": {"item": "essence_generator", "count": 1}, "shapeless": ["iron_plate", "iron_plate", "iron_plate", "iron_plate", "quartz", "quartz", "glass"]},
   {"id": "magic_essence_tank", "station": "workbench", "output": {"item": "essence_tank", "count": 1}, "shapeless": ["glass", "glass", "copper_plate", "copper_plate", "copper_plate", "copper_plate"]},
   {"id": "magic_essence_furnace", "station": "workbench", "output": {"item": "essence_furnace", "count": 1}, "shapeless": ["stone", "stone", "stone", "stone", "copper_plate", "copper_plate", "copper_plate"]},
   {"id": "magic_infusion_table_t1", "station": "workbench", "output": {"item": "infusion_table_t1", "count": 1}, "shapeless": ["plank", "plank", "plank", "quartz", "copper_plate", "copper_plate", "copper_plate"]},

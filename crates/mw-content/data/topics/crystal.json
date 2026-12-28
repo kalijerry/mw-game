@@ -1,0 +1,17 @@
+{
+  "fluids": ["mineral_liquor", "spent_mineral_liquor"],
+  "dump_fluids": ["spent_mineral_liquor"],
+  "machines": [
+    {"block": "base:hydro_autoclave_t6", "station": "hydro_autoclave", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]}
+  ],
+  "fluid_recipes": [
+    {"key":"press_ruby_feed","station":"press","min_tier":5,"items":[["alumina",2],["powder_quartz",2],["chrome_salt",1]],"inputs":[],"outputs":[],"item_outputs":[["ruby_feed",2]],"time_ms":8000,"energy":960},
+    {"key":"sinter_ruby_nutrient","station":"annealing_furnace","items":[["ruby_feed",2]],"inputs":[["oxygen",500]],"outputs":[],"item_outputs":[["ruby_nutrient",2]],"time_ms":16000,"energy":1280},
+    {"key":"fuse_ruby_boule","station":"annealing_furnace","items":[["alumina",4],["chrome_salt",1]],"inputs":[["oxygen",1000]],"outputs":[],"item_outputs":[["ruby_boule",1]],"time_ms":32000,"energy":2560},
+    {"key":"slice_ruby_seed","station":"surface_grinder","items":[["ruby_boule",1]],"inputs":[["water",500]],"outputs":[],"item_outputs":[["ruby_seed",4]],"time_ms":12000,"energy":960},
+    {"key":"mix_mineral_liquor","station":"chem_controller","items":[["lye",2]],"inputs":[["water",1000]],"outputs":[["mineral_liquor",1000]],"time_ms":6000,"energy":240},
+    {"key":"grow_ruby_cluster","station":"hydro_autoclave","items":[["ruby_nutrient",4],["ruby_seed",1]],"inputs":[["mineral_liquor",1000]],"outputs":[["spent_mineral_liquor",1000]],"item_outputs":[["ruby_cluster",1]],"heat_linked":true,"time_ms":240000,"energy":9600},
+    {"key":"cut_ruby_cluster","station":"surface_grinder","items":[["ruby_cluster",1]],"inputs":[["water",500]],"outputs":[],"item_outputs":[["specialty_red_crystal",6],["ruby_seed",1]],"time_ms":12000,"energy":960},
+    {"key":"refresh_mineral_liquor","station":"chem_controller","items":[["lye",1]],"inputs":[["spent_mineral_liquor",1000]],"outputs":[["mineral_liquor",1000]],"time_ms":8000,"energy":320}
+  ]
+}

@@ -220,6 +220,7 @@ pub const STATION_BALANCE: &[StationBalance] = &[
     // 锻砧：铁器时代手工锻打工位，不耗电，耗时暂定（待平衡）。
     manual("anvil", 3_000),
     powered("trip_hammer", 1, 1, 3_000),
+    powered("cable_winder", 1, 1, 2_000),
     // 终局机器（分片只给批量与工时，功率全部暂定）：致密压缩机五档、星核燃料合成器六档。
     powered("dense_compressor", 5, 4, 100_000),
     powered("star_fuel_synthesizer", 6, 6, 20_000),

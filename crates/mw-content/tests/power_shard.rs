@@ -198,3 +198,20 @@ fn steam_boilers_close_the_loop_with_steam_engines_and_all_logs() {
         );
     }
 }
+
+/// 带动传动轴的动力源最高二档：更高档的机器靠轴开不了工，绕不过电缆。
+#[test]
+fn no_shaft_source_reaches_past_tier_two() {
+    let power: serde_json::Value = serde_json::from_str(POWER_SHARD_JSON).unwrap();
+    let gens = power["fluid_generators"].as_array().unwrap();
+    for g in gens.iter().filter(|g| g["shaft"] == true) {
+        let block = g["block"].as_str().unwrap();
+        let tier = block
+            .rsplit_once("_t")
+            .and_then(|(_, t)| t.parse::<u8>().ok());
+        assert!(
+            tier.is_some_and(|t| t <= 2),
+            "{block} 能带轴又超过二档，要重查电缆入口"
+        );
+    }
+}
