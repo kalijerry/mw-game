@@ -351,8 +351,8 @@
         "en": "Speed cards"
       },
       "desc": {
-        "zh": "手持加速卡右键导入口或导出口装进去，每装一张搬得快一倍，最多 4 张（从每秒 8 件到 128 件）。潜行空手右键取出；接口里有卡时拆不掉。",
-        "en": "Right-click an import or export port holding a card to fit it. Each card doubles its speed, up to 4 (8 to 128 items/s). Sneak-right-click empty-handed to remove them; a port with cards cannot be broken."
+        "zh": "手持加速卡右键导入口或导出口装进去，每装一张搬得快一倍，最多 4 张（从每秒 8 件到 128 件）。潜行空手右键取出；拆掉接口时卡会一起掉出来。",
+        "en": "Right-click an import or export port holding a card to fit it. Each card doubles its speed, up to 4 (8 to 128 items/s). Sneak-right-click empty-handed to remove them; breaking the port drops its cards too."
       },
       "pos": [
         5,

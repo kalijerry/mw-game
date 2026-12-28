@@ -142,6 +142,11 @@ fn at(p: [Coord; 3]) -> BlockPos {
 impl VaultNet {
     /// `pos` 处存着会随方块丢下的东西：盘架里的盘、装配台与供料口里的卡、接口里的加速卡、机柜里的部件。
     pub fn holds_items(&mut self, pos: BlockPos) -> bool {
+        self.port_cards(pos) > 0 || self.holds_stuck_items(pos)
+    }
+
+    /// `pos` 处存着拆方块时还掉不出来的东西。接口里的加速卡不算：拆接口时一起掉出来。
+    pub fn holds_stuck_items(&mut self, pos: BlockPos) -> bool {
         let racks = self.racks();
         let stored = if racks.is_bulk(pos) {
             racks.disk(pos, 0).is_some_and(|d| d.used() > 0)
@@ -153,7 +158,6 @@ impl VaultNet {
                 .providers
                 .get(pos)
                 .is_some_and(|p| p.cards.iter().any(Option::is_some))
-            || self.port_cards(pos) > 0
             || self
                 .cabinet(pos)
                 .is_some_and(|c| c.slots.iter().any(|s| !crate::slot_items(s).is_empty()))
