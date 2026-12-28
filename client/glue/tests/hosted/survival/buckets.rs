@@ -105,3 +105,19 @@ fn an_empty_bucket_reaches_the_source_behind_flowing_water() {
     right_click(b, spot);
     assert_eq!(b.count("bucket_water"), 1, "舀到的是水源");
 }
+
+#[test]
+fn sneaking_with_empty_hands_still_opens_the_chest() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    let chest = crate::feet(b).offset([0, -1, 0]);
+    set(b, chest, "base:chest");
+    crate::look_down(b);
+    let mut input = FrameInput::default();
+    input.movement.sneak = true;
+    b.frame(input);
+    input.use_pressed = true;
+    input.use_held = true;
+    b.frame(input);
+    b.until("开箱", |b| b.opened == Some(chest)).unwrap();
+}
