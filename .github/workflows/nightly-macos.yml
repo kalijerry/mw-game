@@ -1,7 +1,8 @@
 name: 滚动版 macOS 补传
 # macOS 机器常分不到，所以不让它挡发布：滚动版那一轮结束后在这里单独编（只出 Apple 芯片版），
 # 再补传到公开的 nightly。提交号和构建标记都从公开版读；已经有包就什么也不做。
-# 这里失败可直接重跑失败任务，或在 Actions 页面手动运行。
+# 分不到机器时任务 15 分钟后被取消，由 nightly-macos-retry.yml 自动重跑失败的任务；
+# 打包不需要 macOS，在 Linux 上做。也可在 Actions 页面手动运行。
 on:
   workflow_run:
     workflows: [滚动测试版]
@@ -59,7 +60,7 @@ jobs:
   package:
     needs: [check, build]
     name: mw-nightly-macos-arm64
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
