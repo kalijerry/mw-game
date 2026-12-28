@@ -170,3 +170,35 @@ fn the_short_editions_keep_the_old_cable_and_generators() {
         }
     }
 }
+
+/// 轨道站从接单到拿图纸用到的东西（每个分项的每种规格、三种台子、成套箱、加印料、六档供电和搬运）
+/// 在拿不到超越图纸时照样齐全，所以一样都不依赖七档件和星铂熔接炉。
+#[test]
+fn the_station_project_never_waits_for_tier_seven() {
+    let mut all = steps(false);
+    all.retain(|(_, _, out, _)| !out.iter().any(|k| k == "era_plan_beyond"));
+    let have = reached(&all);
+    for key in ["casing_t7", "control_board_t7", "drive_t7", "star_fuser_t7"] {
+        assert!(!have.contains(key), "{key} 不该在图纸之前拿到");
+    }
+    let book = mw_factory_host::builtin_book().unwrap();
+    let project = book.get("era_smart").unwrap();
+    let specs = (project.phases.iter())
+        .flat_map(|p| &p.lots)
+        .flat_map(|l| &l.specs);
+    let mut need: Vec<&str> = specs
+        .flat_map(|s| s.items.keys().map(String::as_str))
+        .collect();
+    need.extend(["contract_desk", "contract_bench", "contract_site"]);
+    need.extend(["era_station_crate", "paper", "coal"]);
+    need.extend([
+        "generator",
+        "cable",
+        "cable_t6",
+        "transformer_t6",
+        "pipe",
+        "conveyor",
+    ]);
+    let short: Vec<_> = need.iter().filter(|k| !have.contains(**k)).collect();
+    assert!(short.is_empty(), "轨道站会锁死，做不出：{short:?}");
+}
