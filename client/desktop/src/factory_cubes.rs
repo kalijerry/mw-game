@@ -1,4 +1,4 @@
-//! 工厂线叠在画面上的小方块：带和管里的货、机器进出面、搬运车、列车和标签牌。
+//! 叠在画面上的小方块：带和管里的货、机器进出面、搬运车、列车、标签牌和蜂巢边的蜜蜂。
 //! 游戏窗口和无窗口出图共用这一份，出的图才和玩家看到的一样。
 
 use mw_play::VoxelGame;
@@ -47,6 +47,7 @@ pub(crate) fn factory_cubes(game: &mut VoxelGame) -> Vec<Cube> {
         color,
         glow: 0.15,
     }));
+    cubes.extend(crate::bee_cubes::nearby_bees(game));
     cubes
 }
 
@@ -74,6 +75,6 @@ fn stall_cubes(game: &VoxelGame) -> Vec<Cube> {
 }
 
 #[cfg(not(feature = "factory"))]
-pub(crate) fn factory_cubes(_: &mut VoxelGame) -> Vec<Cube> {
-    Vec::new()
+pub(crate) fn factory_cubes(game: &mut VoxelGame) -> Vec<Cube> {
+    crate::bee_cubes::nearby_bees(game)
 }
