@@ -8,6 +8,7 @@ use mw_tether::{Climber, Direction, Trip};
 use mw_world::BlockPos;
 
 use crate::site::{AnchorIo, State};
+use crate::DOCK_SECTIONS;
 
 /// 一舱货的重量，公斤（暂定）。
 pub const POD_KG: u32 = 10_000;
@@ -29,12 +30,19 @@ pub enum Pod {
     Fiber,
     /// 熔滴舱：带均质合金下来。
     Alloy,
+    /// 舱段：上去接成轨道船坞的转运仓。
+    Dock,
+    /// 装配舱：在船坞里失重装配整体大件，带下来。
+    Assembly,
+    /// 探测器舱：从船坞放出深空探测器，带采到的星尘下来。
+    Probe,
 }
 
 impl Pod {
     /// 要在站上加工、带货下来的舱。
     pub fn processes(self) -> bool {
-        matches!(self, Pod::Crystal | Pod::Fiber | Pod::Alloy)
+        use Pod::{Alloy, Assembly, Crystal, Fiber, Probe};
+        matches!(self, Crystal | Fiber | Alloy | Assembly | Probe)
     }
 }
 
@@ -109,6 +117,23 @@ impl State {
         (slot + round - self.clock) % round
     }
 
+    /// 现在发不发这种舱：舱段够数了不再发；大件要转运仓接齐、靠导电芯制动下行；
+    /// 探测器只要转运仓。
+    fn wants(&self, pod: Pod) -> bool {
+        let built = self.dock >= DOCK_SECTIONS;
+        match pod {
+            Pod::Dock => {
+                let top = self.top();
+                let cars = self.cars.iter().flatten();
+                let flying = cars.filter(|h| h.pod == Pod::Dock && h.ms < top).count();
+                usize::from(self.dock) + flying < usize::from(DOCK_SECTIONS)
+            }
+            Pod::Assembly => built && self.core,
+            Pod::Probe => built,
+            _ => true,
+        }
+    }
+
     /// 车都在地面时装上进货格里等着的会车站和爬升器。
     fn fit(&mut self, at: BlockPos, io: &mut dyn AnchorIo) {
         if self.cars.iter().any(Option::is_some) {
@@ -142,7 +167,8 @@ impl State {
             let hold = self.refit_waiting(at, io);
             for car in 0..usize::from(self.climbers) {
                 if !hold && self.cars[car].is_none() && self.until_slot(car) == 0 {
-                    self.cars[car] = io.take_pod(at).map(|pod| Haul {
+                    let next = io.take_pod(at, &|pod| self.wants(pod));
+                    self.cars[car] = next.map(|pod| Haul {
                         pod,
                         ms: 0,
                         back: None,
@@ -186,7 +212,13 @@ impl State {
                 }
                 haul.ms += step;
                 if haul.ms == top {
-                    let taken = io.deliver(haul.pod);
+                    // 舱段直接接到船坞上，不经轨道站。
+                    let taken = if haul.pod == Pod::Dock {
+                        self.dock = self.dock.saturating_add(1);
+                        true
+                    } else {
+                        io.deliver(haul.pod)
+                    };
                     haul.back = match (taken, haul.pod.processes()) {
                         (true, true) => Some(Down::Goods),
                         (true, false) => None,

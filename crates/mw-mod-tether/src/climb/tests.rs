@@ -41,8 +41,8 @@ impl AnchorIo for Yard {
     fn has_core(&mut self, _: BlockPos) -> bool {
         false
     }
-    fn take_pod(&mut self, _: BlockPos) -> Option<Pod> {
-        pop(&mut self.pods).then_some(self.kind)
+    fn take_pod(&mut self, _: BlockPos, wanted: &dyn Fn(Pod) -> bool) -> Option<Pod> {
+        (wanted(self.kind) && pop(&mut self.pods)).then_some(self.kind)
     }
     fn deliver(&mut self, _: Pod) -> bool {
         self.delivered += 1;
@@ -188,4 +188,26 @@ fn a_process_pod_brings_goods_down_and_waits_until_they_fit() {
     yard.full = true;
     s.run(AT(), top * 3, &mut yard);
     assert_eq!(yard.unloaded, [Down::Goods, Down::Pod]);
+}
+
+#[test]
+fn the_dock_takes_four_sections_then_opens_probe_and_assembly() {
+    let round = one_way(Anchor::Plain.segments()) * 2;
+    let mut s = anchored();
+    let mut io = yard(1, 0, 1);
+    io.kind = Pod::Probe;
+    s.run(AT(), round, &mut io);
+    assert_eq!(io.pods, 1, "船坞没建好不发探测器");
+    io.kind = Pod::Dock;
+    io.pods = 9;
+    s.run(AT(), round * 6, &mut io);
+    assert_eq!((s.dock, io.pods, io.delivered), (4, 5, 0));
+    io.kind = Pod::Assembly;
+    io.pods = 1;
+    s.run(AT(), round, &mut io);
+    assert_eq!(io.pods, 1, "没穿导电芯吊不下大件");
+    s.core = true;
+    s.run(AT(), round, &mut io);
+    assert_eq!((io.pods, io.delivered), (0, 1));
+    assert_eq!(io.unloaded, [Down::Goods]);
 }
