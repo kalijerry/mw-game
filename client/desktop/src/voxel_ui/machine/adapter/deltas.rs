@@ -78,6 +78,10 @@ impl MachineModel for Adapter {
             Shape::Free => false,
         }
     }
+    fn quick_accepts(&self, slot: usize, item: ItemId) -> bool {
+        let wanted = self.ingredients.is_empty() || self.ingredients.contains(&item.0);
+        self.accepts(slot, item) && (self.shape != Shape::Machine || wanted)
+    }
     fn rows(&self) -> &[String] {
         &self.rows
     }
