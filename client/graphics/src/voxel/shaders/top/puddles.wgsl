@@ -103,7 +103,7 @@ fn cloth_film(kind: u32, s: Skin, v: vec3<f32>, wet: f32) -> vec3<f32> {
     if kind != CLOTH || wet <= 0. { return vec3(0.); }
     if layered_rain() {
         // 薄膜跨过纤维，掠射角主要由布面决定。只补现有环境反射没算到的份额。
-        let edge = 1. - clamp(mix(v.y, dot(s.n, v), 0.25), 0., 1.);
+        let edge = 1. - clamp(mix(v.y, facing_eye(s, v), 0.25), 0.02, 1.);
         let along = max(-dot(v.xz, g.sun.xz), 0.);
         let facing = 0.25 + 0.75 * along * along * day.haze.w;
         let water = 0.02 + 0.98 * edge * edge * edge * edge * edge;

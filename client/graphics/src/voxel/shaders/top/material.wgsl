@@ -145,6 +145,7 @@ fn soaked(s: Skin, wet: f32, pool: f32) -> Skin {
     let porous = smoothstep(0.35, 0.95, s.rough) * (1. - s.metal);
     let damp = max(wet, pool);
     // 孔隙先吸水，湿透时仍用原来的饱和色。金属不染色，混合像素按非金属占比算。
+    // 仅在这里通过 layered_rain 读取效果开关，关闭时与原来的湿润响应一致。
     let layered = layered_rain() && s.thin <= 0.;
     if porous > 0. {
         let absorbed = damp + select(0., 0.5 * damp * (1. - damp), layered);
