@@ -30,13 +30,8 @@ impl World {
             }
             self.bodies[c.body].wake_up(true);
         }
-        let water = hydro_geom::water_footprint(
-            c.grid.bounds(),
-            &self.bodies[c.body],
-            ground,
-            grav_vec,
-            c.reach,
-        );
+        let water =
+            hydro_geom::water_footprint(c.bounds, &self.bodies[c.body], ground, grav_vec, c.reach);
         let mut f = Frame::new(&self.bodies[c.body], water);
         let (mut holds, rho_w) = (std::mem::take(&mut c.holds), med.water_density as f32);
         let (deltas, fm) = flood::step_holds(&mut holds, &mut f, dt, tune.gravity, rho_w);
