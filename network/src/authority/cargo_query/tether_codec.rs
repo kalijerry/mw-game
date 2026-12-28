@@ -1,5 +1,5 @@
 //! `MWG1` 回复里的缆绳段：`数量 u32 · 每个 [根部 3×坐标 · 总段数 u8 · 已放 u8 · 车数 u8 ·
-//! 会车站数 u8 · 导电芯 u8 · 单程毫秒 u32 · 在走 u8 · 每台车 [空 0／在途 1／带货下行 2 u8 · 已走毫秒 u32]]`，小端。
+//! 会车站数 u8 · 导电芯 u8 · 舱段数 u8 · 送舱段的车 u8 · 吊环梁的车 u8 · 单程毫秒 u32 · 在走 u8 · 每台车 [空 0／在途 1／带货下行 2 u8 · 已走毫秒 u32]]`，小端。
 
 use anyhow::{ensure, Context, Result};
 use mw_factory_host::{TetherMark, MAX_CLIMBERS};
@@ -10,7 +10,7 @@ use crate::cells;
 pub const MAX_TETHERS: usize = 16;
 const POS: usize = cells::BYTES;
 const CAR: usize = 1 + 4;
-const HEAD: usize = 5 + 4 + 1;
+const HEAD: usize = 5 + 3 + 4 + 1;
 const ENTRY: usize = POS + HEAD + MAX_CLIMBERS * CAR;
 pub(crate) const MAX_TETHER_BYTES: usize = 4 + MAX_TETHERS * ENTRY;
 
@@ -23,6 +23,7 @@ pub fn encode_tethers(marks: &[TetherMark]) -> Vec<u8> {
         out.extend(cells::bytes(m.base));
         out.extend([m.segments, m.lowered, m.climbers, m.stations]);
         out.push(u8::from(m.core));
+        out.extend([m.dock, m.sections, m.girders]);
         out.extend(m.total_ms.to_le_bytes());
         out.push(u8::from(m.moving));
         for (n, car) in m.cars.into_iter().enumerate() {
@@ -44,14 +45,15 @@ pub fn decode_tethers(bytes: &[u8]) -> Result<(Vec<TetherMark>, &[u8])> {
         .context("truncated tethers")?;
     let marks = body.chunks_exact(ENTRY).map(|raw| {
         let tail = &raw[POS..];
-        let total_ms = u32::from_le_bytes(tail[5..9].try_into()?);
+        let total_ms = u32::from_le_bytes(tail[8..12].try_into()?);
         let (climbers, stations) = (tail[2], tail[3]);
         ensure!(
             tail[1] <= tail[0]
                 && usize::from(climbers) <= MAX_CLIMBERS
                 && usize::from(stations) < MAX_CLIMBERS
                 && tail[4] < 2
-                && tail[9] < 2,
+                && tail[5] <= mw_factory_host::DOCK_SECTIONS
+                && tail[12] < 2,
             "invalid tether"
         );
         let mut cars = [None; MAX_CLIMBERS];
@@ -72,10 +74,13 @@ pub fn decode_tethers(bytes: &[u8]) -> Result<(Vec<TetherMark>, &[u8])> {
             climbers,
             stations,
             core: tail[4] == 1,
+            dock: tail[5],
+            sections: tail[6],
+            girders: tail[7],
             total_ms,
             cars,
             down,
-            moving: tail[9] == 1,
+            moving: tail[12] == 1,
         })
     });
     Ok((marks.collect::<Result<_>>()?, rest))
@@ -94,6 +99,9 @@ mod tests {
             climbers: 2,
             stations: 1,
             core: true,
+            dock: 3,
+            sections: 0b10,
+            girders: 0b01,
             total_ms: 2_280_000,
             cars: [Some(3_000_000), Some(0), None],
             down: 0b01,
