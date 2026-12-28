@@ -164,7 +164,7 @@ fn a_banned_player_loses_web_access_at_once() {
 fn the_journal_replays_web_ops_to_the_same_factory_state() {
     let dir = tempfile::tempdir().unwrap();
     let mut st = state();
-    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     allowed(&mut st);
     for action in [
         op(Kind::Configure, "route:order:copper_dust:4"),
@@ -178,7 +178,7 @@ fn the_journal_replays_web_ops_to_the_same_factory_state() {
     assert!(run(&mut st, PLAYER, op(Kind::Configure, "disk:write")).is_err());
     let (rev, lines) = (st.factory.as_ref().unwrap().rev(), config(&st));
     let mut replay = state();
-    replay.handoff = st.handoff.take();
+    replay.storage.handoff = st.storage.handoff.take();
     let redone = recover(&mut replay, 0).unwrap().redone;
     assert_eq!(redone as u64, rev, "one journal record per applied change");
     assert_eq!(replay.factory.as_ref().unwrap().rev(), rev);

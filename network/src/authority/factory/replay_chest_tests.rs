@@ -163,7 +163,7 @@ fn goods_moved_into_a_server_chest_replay_to_the_same_content() {
             .state
             .on_events(&host.mirror, &[], &mut host.containers);
         assert!(lost.is_empty());
-        st.handoff = Some(log);
+        st.storage.handoff = Some(log);
         let out = recover(&mut st, 0).unwrap();
         assert_eq!((out.redone, out.factory_ms), (1, at));
         let host = st.dim.factory.as_mut().unwrap();

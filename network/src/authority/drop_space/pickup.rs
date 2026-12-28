@@ -71,7 +71,7 @@ pub(in crate::authority) fn plan_pickup(
             ..Refusal::of(RefuseRule::TargetGone)
         })?;
     let loc = snapshot.location_of(drop_id);
-    let dim = st.cur_dim.as_str();
+    let dim = st.route.cur_dim.as_str();
     let aboard = st.aboard(player);
     let player_loc = match aboard {
         Some(a) => DropLocation::in_space(dim, a.space),
@@ -80,7 +80,7 @@ pub(in crate::authority) fn plan_pickup(
     if !loc.same_space(&player_loc) {
         bail!("drop in different space");
     }
-    let mut pile = stack_of(view, &st.items, st.players.registry())
+    let mut pile = stack_of(view, &st.catalog.items, st.players.registry())
         .ok_or_else(|| anyhow!("drop item unknown"))?;
     let outer_feet = st
         .player_feet(player)
@@ -94,7 +94,7 @@ pub(in crate::authority) fn plan_pickup(
         let eye = [local_feet[0], local_feet[1] + 1.62, local_feet[2]];
         if space_occluded(
             &st.decks,
-            &st.block_table,
+            &st.catalog.block_table,
             space_id,
             eye,
             pile.pos,

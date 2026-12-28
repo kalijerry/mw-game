@@ -141,9 +141,9 @@ fn let_go_adrift_skips_players_in_other_dimensions() -> Result<()> {
     let saved = rig.st.presence.0[&ME].pose.aboard;
     assert!(saved.is_some());
 
-    // 模拟 tick_extra 切到另一个维度：self.cur_dim 改变，玩家仍处于原维度，不得误清 aboard。
+    // 模拟 tick_extra 切到另一个维度：self.route.cur_dim 改变，玩家仍处于原维度，不得误清 aboard。
     let prev_dim = std::mem::replace(
-        &mut rig.st.cur_dim,
+        &mut rig.st.route.cur_dim,
         crate::dimension::DimensionId::parse("expedition:other").unwrap(),
     );
     rig.st.let_go_adrift();
@@ -151,7 +151,7 @@ fn let_go_adrift_skips_players_in_other_dimensions() -> Result<()> {
         rig.st.presence.0[&ME].pose.aboard, saved,
         "其他维度不得清掉主维度玩家的大环附着"
     );
-    rig.st.cur_dim = prev_dim;
+    rig.st.route.cur_dim = prev_dim;
     rig.st.let_go_adrift();
     assert_eq!(rig.st.presence.0[&ME].pose.aboard, saved);
     Ok(())

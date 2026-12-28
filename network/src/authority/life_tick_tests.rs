@@ -47,12 +47,12 @@ pub(super) fn host(level: Intensity, health: u32) -> AuthorityState {
         Default::default(),
     );
     st.admit_player(P, None, SPOT, 0);
-    st.diets.state.insert(P.0, PlayerDiet::new(level));
-    let cfg = st.vitals.state.config().clone();
+    st.life.diets.state.insert(P.0, PlayerDiet::new(level));
+    let cfg = st.life.vitals.state.config().clone();
     let mut rec = VitalsRec::fresh(&cfg);
     rec.snap.health = health;
-    st.vitals.state.insert(P.0, rec, 0);
-    st.active_players.insert(P, 0);
+    st.life.vitals.state.insert(P.0, rec, 0);
+    st.online.active_players.insert(P, 0);
     st
 }
 
@@ -65,7 +65,7 @@ pub(super) fn run(st: &mut AuthorityState, step: u64, total: u64) {
 }
 
 pub(super) fn health(st: &AuthorityState) -> u32 {
-    st.vitals.rec(P.0).unwrap().health()
+    st.life.vitals.rec(P.0).unwrap().health()
 }
 
 #[test]
@@ -74,19 +74,25 @@ fn the_same_game_time_gives_the_same_state_at_any_step_size() {
     for step in [50, 250, 1000] {
         let mut st = host(Intensity::Standard, 10);
         run(&mut st, 1000, 1000); // 先让玩家有基线，之后的推进量只看游戏时间。
-        let start = st.diets.clock[&P.0];
+        let start = st.life.diets.clock[&P.0];
         run(&mut st, step, 8000);
-        assert_eq!(st.diets.clock[&P.0] - start, 8, "{step}: 八个整秒");
+        assert_eq!(st.life.diets.clock[&P.0] - start, 8, "{step}: 八个整秒");
         // 前 2 秒满饱食+饱和度快速回血（10 -> 12 -> 14，耗光饱和度），随后常规每 4 秒 1 点（14 -> 15）。
         assert_eq!(health(&st), 15, "{step}");
         assert!(
-            st.diets.get(P.0).unwrap().bar() < 20,
+            st.life.diets.get(P.0).unwrap().bar() < 20,
             "回血应消耗饱和度与饱食度"
         );
         run(&mut st, step, 232_000);
         // 饱和度耗尽后常规回血至 16 HP（饱食度降至 16，低于 18 停止自然回复），三种步长完全一致。
-        assert_eq!((health(&st), st.diets.get(P.0).unwrap().bar()), (16, 16));
-        seen.push((st.diets.get(P.0).unwrap().clone(), st.diets.stable_rev(P.0)));
+        assert_eq!(
+            (health(&st), st.life.diets.get(P.0).unwrap().bar()),
+            (16, 16)
+        );
+        seen.push((
+            st.life.diets.get(P.0).unwrap().clone(),
+            st.life.diets.stable_rev(P.0),
+        ));
     }
     assert!(
         seen.windows(2).all(|w| w[0] == w[1]),
@@ -98,27 +104,27 @@ fn the_same_game_time_gives_the_same_state_at_any_step_size() {
 #[test]
 fn time_before_a_player_is_online_is_not_made_up_and_dead_players_stop() {
     let mut st = host(Intensity::Standard, 10);
-    st.active_players.clear();
+    st.online.active_players.clear();
     run(&mut st, 1000, 10_000);
     assert_eq!(
-        (health(&st), st.diets.stable_rev(P.0)),
+        (health(&st), st.life.diets.stable_rev(P.0)),
         (10, 0),
         "没人在线不推进"
     );
-    st.active_players.insert(P, 0);
+    st.online.active_players.insert(P, 0);
     run(&mut st, 1000, 1000); // 入线的这一刻只立基线。
-    assert_eq!((health(&st), st.diets.stable_rev(P.0)), (10, 0));
+    assert_eq!((health(&st), st.life.diets.stable_rev(P.0)), (10, 0));
     run(&mut st, 1000, 8000);
     assert_eq!(
-        (health(&st), st.diets.stable_rev(P.0)),
+        (health(&st), st.life.diets.stable_rev(P.0)),
         (15, 8),
         "前 2 秒快回至 14，随后常规回血至 15"
     );
     st.hurt(P, 15, DamageSource::Command).unwrap();
-    assert!(st.vitals.rec(P.0).unwrap().is_dead());
-    let rev = st.diets.stable_rev(P.0);
+    assert!(st.life.vitals.rec(P.0).unwrap().is_dead());
+    let rev = st.life.diets.stable_rev(P.0);
     run(&mut st, 1000, 5000);
-    assert_eq!(st.diets.stable_rev(P.0), rev, "死亡后时间不再流逝");
+    assert_eq!(st.life.diets.stable_rev(P.0), rev, "死亡后时间不再流逝");
 }
 
 #[test]
@@ -127,7 +133,7 @@ fn standing_in_lava_kills_inside_the_tick_and_the_diet_moves_with_it() {
     let env = st.surroundings_at([3.5, 1.0, 3.5]).unwrap();
     assert!(env.in_lava && !env.in_water);
     let mut quanta = 0;
-    while !st.vitals.rec(P.0).unwrap().is_dead() {
+    while !st.life.vitals.rec(P.0).unwrap().is_dead() {
         let plan = st
             .plan_tick(P, 1000, env, mw_mod_diet::Activity::default())
             .unwrap();
@@ -141,14 +147,18 @@ fn standing_in_lava_kills_inside_the_tick_and_the_diet_moves_with_it() {
         quanta += 1;
         assert!(quanta <= 3, "20 点生命每 500 ms 掉 4 点，3 秒内必死");
     }
-    let rec = st.vitals.rec(P.0).unwrap();
+    let rec = st.life.vitals.rec(P.0).unwrap();
     assert_eq!(
         (rec.death_seq, rec.relic_done),
         (1, true),
         "遗物在同一次提交里办完"
     );
-    assert_eq!(st.diets.stable_rev(P.0), quanta, "每一步饮食都随体征推进");
-    assert_eq!(st.vitals.notice(P.0).map(|n| n.seq), Some(1));
+    assert_eq!(
+        st.life.diets.stable_rev(P.0),
+        quanta,
+        "每一步饮食都随体征推进"
+    );
+    assert_eq!(st.life.vitals.notice(P.0).map(|n| n.seq), Some(1));
 }
 
 #[test]
@@ -170,10 +180,10 @@ fn surroundings_follow_the_blocks_around_the_feet() {
 fn server_activity_drains_saturation_and_food_and_clears_pending() {
     let mut st = host(Intensity::Standard, 20);
     run(&mut st, 1000, 1000); // 立基线
-    let before = st.diets.get(P.0).unwrap().clone();
+    let before = st.life.diets.get(P.0).unwrap().clone();
     assert_eq!((before.bar(), before.saturation()), (20, 5_000));
     // 疾跑 40 m（4.0 消耗）+ 跳跃 20 次（1.0 消耗）= 5.0 消耗，扣减饱和度。
-    st.diets.record_activity(
+    st.life.diets.record_activity(
         P.0,
         mw_mod_diet::Activity {
             sprint_mm: 40_000,
@@ -182,7 +192,7 @@ fn server_activity_drains_saturation_and_food_and_clears_pending() {
         },
     );
     run(&mut st, 1000, 1000);
-    let after = st.diets.get(P.0).unwrap();
+    let after = st.life.diets.get(P.0).unwrap();
     assert!(
         after.saturation() < before.saturation(),
         "权威活动消耗应扣减饱和度"
@@ -191,7 +201,7 @@ fn server_activity_drains_saturation_and_food_and_clears_pending() {
     let sat_after = after.saturation();
     let bar_after = after.bar();
     run(&mut st, 1000, 1000);
-    let idle = st.diets.get(P.0).unwrap();
+    let idle = st.life.diets.get(P.0).unwrap();
     assert_eq!((idle.bar(), idle.saturation()), (bar_after, sat_after));
 }
 
@@ -200,22 +210,23 @@ fn a_carried_omni_instrument_keeps_activity_free() {
     let mut st = host(Intensity::Standard, 20);
     st.players.give(P, mw_omni::ITEM, 1, 0).unwrap();
     run(&mut st, 1000, 1000);
-    let before = st.diets.get(P.0).unwrap().saturation();
+    let before = st.life.diets.get(P.0).unwrap().saturation();
     let act = mw_mod_diet::Activity {
         sprint_mm: 40_000,
         ..Default::default()
     };
-    st.diets.record_activity(P.0, act);
+    st.life.diets.record_activity(P.0, act);
     run(&mut st, 1000, 1000);
-    assert_eq!(st.diets.get(P.0).unwrap().saturation(), before);
+    assert_eq!(st.life.diets.get(P.0).unwrap().saturation(), before);
 }
 
 #[test]
 fn low_food_blocks_sprint_flag() {
     let mut st = host(Intensity::Standard, 20);
-    assert!(!st.diets.sprint_blocked(P.0));
-    st.diets
+    assert!(!st.life.diets.sprint_blocked(P.0));
+    st.life
+        .diets
         .state
         .insert(P.0, PlayerDiet::from_text("standard 6").unwrap());
-    assert!(st.diets.sprint_blocked(P.0));
+    assert!(st.life.diets.sprint_blocked(P.0));
 }

@@ -27,7 +27,7 @@ pub(super) fn pick(
     let core = st.players.core(player)?;
     let items = st.players.registry();
     let held = core.active().held().map(|h| items.get(h.item).key.as_str());
-    let rules = st.srv_world.chain.holding(held);
+    let rules = st.server.srv_world.chain.holding(held);
     let creative = core.mode == Mode::Creative;
     let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
     let at = |c: [Coord; 3]| -> Option<BlockId> {
@@ -35,11 +35,11 @@ pub(super) fn pick(
         Some(terrain.chunks.get(&cell.chunk())?.get(cell.local()))
     };
     let kind = at(origin)?;
-    let name = st.block_names.get(kind.0 as usize)?;
+    let name = st.catalog.block_names.get(kind.0 as usize)?;
     if !chains(name) {
         return None;
     }
-    let fed = match st.diets.get(player.0) {
+    let fed = match st.life.diets.get(player.0) {
         Some(diet) if !creative => {
             rules.fed_cells(diet.bar(), diet.saturation(), diet.exhaustion())
         }
@@ -53,7 +53,11 @@ pub(super) fn pick(
     Some(Picked {
         cells,
         name: name.clone(),
-        hardness_ms: st.block_table.spec(kind).map_or(0, |s| s.hardness_ms),
+        hardness_ms: st
+            .catalog
+            .block_table
+            .spec(kind)
+            .map_or(0, |s| s.hardness_ms),
     })
 }
 
@@ -67,8 +71,8 @@ pub(super) fn settle(
     if st.creative(player) || done.is_empty() {
         return;
     }
-    let per = st.srv_world.chain.hunger_micro;
-    st.diets.record_activity(
+    let per = st.server.srv_world.chain.hunger_micro;
+    st.life.diets.record_activity(
         player.0,
         mw_mod_diet::Activity {
             extra_micro: per.saturating_mul(u32::try_from(done.len()).unwrap_or(u32::MAX)),
@@ -78,6 +82,7 @@ pub(super) fn settle(
     let mut xp = 0u64;
     for cell in done {
         let base = st
+            .life
             .xp
             .settle_break(cell.pos, picked.hardness_ms, &picked.name);
         xp = xp.saturating_add(

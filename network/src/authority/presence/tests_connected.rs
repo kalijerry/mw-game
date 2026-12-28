@@ -79,7 +79,10 @@ fn adjacent_fences_block_the_gap_but_allow_walking_beside_them() -> Result<()> {
     // 栅栏连接后自身盒子高度仍按 48/32（1.5 格）抬高，与客户端 walk_boxes 一致。
     let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap();
     let view = motion::TerrainView(&terrain.chunks);
-    let fence_boxes = st.block_table.walk_boxes(&view, BlockPos::new(1, 1, 2));
+    let fence_boxes = st
+        .catalog
+        .block_table
+        .walk_boxes(&view, BlockPos::new(1, 1, 2));
     assert!(fence_boxes.as_slice().iter().all(|b| b.max[1] == 48));
     // 单独一根木栅栏不伸臂，x=2.0 留出的缝隙仍能走过。
     let solo = state_with(&[(1, 1, 2, 2), (3, 1, 2, 2)])?;
@@ -120,7 +123,8 @@ fn connected_cables_pipes_and_vault_lines_match_link_rules() -> Result<()> {
     let boxes_at = |st: &AuthorityState, x: i32| {
         let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap();
         let view = motion::TerrainView(&terrain.chunks);
-        st.block_table
+        st.catalog
+            .block_table
             .walk_boxes(&view, BlockPos::new(coord(x), 1, 2))
             .as_slice()
             .to_vec()

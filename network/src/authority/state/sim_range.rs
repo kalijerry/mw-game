@@ -178,7 +178,7 @@ impl AuthorityState {
         let centers: Vec<ChunkPos> = self
             .online_feet()
             .into_iter()
-            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+            .filter(|(id, _)| self.route.dims.current(*id).dim == self.route.cur_dim)
             .map(|(_, feet)| {
                 let [x, y, z] = feet.map(|v| v.floor() as Coord);
                 BlockPos::new(x, y, z).chunk()
@@ -197,7 +197,7 @@ impl AuthorityState {
 
     /// 计算当前维度内允许推进掉落物物理的附着空间集合（有人乘载 ∪ 外层几何与模拟范围相交）。
     fn active_drop_spaces(&self, range: &SimRange) -> BTreeSet<DropLocation> {
-        let dim = self.cur_dim.as_str();
+        let dim = self.route.cur_dim.as_str();
         let now_ms = self.world.now_ms();
         if self.decks.all(now_ms).next().is_none() {
             return BTreeSet::new();
@@ -205,7 +205,7 @@ impl AuthorityState {
         let occupied: BTreeSet<u32> = self
             .online_feet()
             .into_iter()
-            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+            .filter(|(id, _)| self.route.dims.current(*id).dim == self.route.cur_dim)
             .filter_map(|(id, _)| self.aboard(id).map(|a| a.space))
             .collect();
         self.decks

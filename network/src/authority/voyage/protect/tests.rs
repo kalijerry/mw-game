@@ -32,8 +32,8 @@ fn out_there(dim: &str, items: &[&str]) -> AuthorityState {
     let id = DimensionId::parse(dim).unwrap();
     let world = ModuleSet::new().build(WorldConfig::default()).unwrap();
     st.add_extra_dim_for_test(id.clone(), world, Default::default());
-    st.dims.declare(id.clone());
-    st.dims.switch(P, id.clone()).unwrap();
+    st.route.dims.declare(id.clone());
+    st.route.dims.switch(P, id.clone()).unwrap();
     st.players.change_dimension(P, id.as_str(), Some(SPOT));
     let ticket = hash_ticket(&[P.0 as u8; 32]);
     st.grants
@@ -53,10 +53,10 @@ fn spend(st: &mut AuthorityState, secs: u64) {
 fn an_unprotected_player_is_sent_home_when_the_quota_runs_out() {
     let mut st = out_there("base:near", &[]);
     spend(&mut st, 199);
-    assert_eq!(st.voyage.gauges[&P.0].units(), 3);
+    assert_eq!(st.story.voyage.gauges[&P.0].units(), 3);
     spend(&mut st, 1);
-    assert!(st.dims.current(P).dim.is_main());
-    assert!(!st.voyage.gauges.contains_key(&P.0));
+    assert!(st.route.dims.current(P).dim.is_main());
+    assert!(!st.story.voyage.gauges.contains_key(&P.0));
 }
 
 #[test]
@@ -70,9 +70,9 @@ fn a_full_suit_lasts_and_a_recharge_pack_is_used_when_low() {
     let mut st = out_there("base:near", &worn);
     spend(&mut st, 451);
     // 满额 600、每秒 1：掉到 150 以下时用掉唯一的补给包，补 300。
-    assert_eq!(st.voyage.gauges[&P.0].units(), 449);
+    assert_eq!(st.story.voyage.gauges[&P.0].units(), 449);
     spend(&mut st, 448);
-    assert!(!st.dims.current(P).dim.is_main());
+    assert!(!st.route.dims.current(P).dim.is_main());
     spend(&mut st, 1);
-    assert!(st.dims.current(P).dim.is_main());
+    assert!(st.route.dims.current(P).dim.is_main());
 }

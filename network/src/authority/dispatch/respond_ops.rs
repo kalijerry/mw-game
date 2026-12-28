@@ -64,9 +64,9 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
                 .authorize_any(&ticket)
                 .context("chat access denied")
                 .and_then(|(player, _)| {
-                    let now = st.started.elapsed().as_millis() as u64;
-                    st.active_players.insert(player, now);
-                    st.chat.send(player, msg_id, kind, text)
+                    let now = st.server.started.elapsed().as_millis() as u64;
+                    st.online.active_players.insert(player, now);
+                    st.online.chat.send(player, msg_id, kind, text)
                 });
             let _ = reply.send(res);
         }
@@ -81,9 +81,9 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
                 .authorize_any(&ticket)
                 .context("chat access denied")
                 .map(|(player, _)| {
-                    let now = st.started.elapsed().as_millis() as u64;
-                    st.active_players.insert(player, now);
-                    st.chat.poll_since(player, since_seq, max_count)
+                    let now = st.server.started.elapsed().as_millis() as u64;
+                    st.online.active_players.insert(player, now);
+                    st.online.chat.poll_since(player, since_seq, max_count)
                 });
             let _ = reply.send(res);
         }
@@ -103,7 +103,7 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
                 .map_or(0, |(_, s)| s.placements);
             let _ = reply.send(Ok(count));
         }
-        SimRequest::ChainRules(rules) => st.srv_world.chain = rules,
+        SimRequest::ChainRules(rules) => st.server.srv_world.chain = rules,
         SimRequest::TakeSpilledFluids(reply) => {
             let _ = reply.send(Ok(super::super::factory::take_all_spilled_fluids(st)));
         }
@@ -171,8 +171,8 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
                 .authorize_any(&ticket)
                 .context("death notice access denied")
                 .and_then(|(player, _)| {
-                    let now = st.started.elapsed().as_millis() as u64;
-                    st.active_players.insert(player, now);
+                    let now = st.server.started.elapsed().as_millis() as u64;
+                    st.online.active_players.insert(player, now);
                     st.ensure_player(player, &ticket, now)?;
                     use super::super::death_query::{answer, status};
                     Ok((answer(st, player, after), status(st, player)))
@@ -185,8 +185,8 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
                 .authorize_any(&ticket)
                 .context("inventory access denied")
                 .and_then(|(player, _)| {
-                    let now = st.started.elapsed().as_millis() as u64;
-                    st.active_players.insert(player, now);
+                    let now = st.server.started.elapsed().as_millis() as u64;
+                    st.online.active_players.insert(player, now);
                     st.ensure_player(player, &ticket, now)?;
                     super::super::inv_query::snapshot(st, player)
                 });
@@ -198,8 +198,8 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
                 .authorize_any(&ticket)
                 .context("roster access denied")
                 .map(|(player, _)| {
-                    let now = st.started.elapsed().as_millis() as u64;
-                    st.active_players.insert(player, now);
+                    let now = st.server.started.elapsed().as_millis() as u64;
+                    st.online.active_players.insert(player, now);
                     roster_snapshot(st)
                 });
             let _ = reply.send(res);

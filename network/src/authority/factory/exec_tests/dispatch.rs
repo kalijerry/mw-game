@@ -113,7 +113,7 @@ fn check_disks(st: &AuthorityState) {
 fn disk_write_copy_and_load_replay_across_player_and_factory_domains() {
     let dir = tempfile::tempdir().unwrap();
     let mut st = setup(DISK, 2);
-    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     for (i, (pos, action, rev)) in [
         (POS, "route:add:desk", 1),
         (POS, "route:order:copper_dust:4", 2),
@@ -133,7 +133,7 @@ fn disk_write_copy_and_load_replay_across_player_and_factory_domains() {
     }
     check_disks(&st);
     let mut replay = setup(DISK, 2);
-    replay.handoff = st.handoff.take();
+    replay.storage.handoff = st.storage.handoff.take();
     assert_eq!(recover(&mut replay, 0).unwrap().redone, 6);
     check_disks(&replay);
 }
@@ -203,7 +203,7 @@ fn check_remote(st: &AuthorityState) {
 fn remote_order_journal_replays_only_the_approved_orders_and_one_binding() {
     let dir = tempfile::tempdir().unwrap();
     let mut st = setup(REMOTE, 2);
-    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     assert_eq!(configure(&mut st, 1, POS, "route:add:desk").unwrap(), 1);
     assert_eq!(configure(&mut st, 2, POS, "remote:bind").unwrap(), 1);
     // 台中心 (2.5, 1.5)，水平 64 格整。高度和普通触达不限制手持订单。
@@ -212,7 +212,7 @@ fn remote_order_journal_replays_only_the_approved_orders_and_one_binding() {
     assert_eq!(configure(&mut st, 4, POS, ORDER).unwrap(), 3);
     check_remote(&st);
     let mut replay = setup(REMOTE, 2);
-    replay.handoff = st.handoff.take();
+    replay.storage.handoff = st.storage.handoff.take();
     assert_eq!(recover(&mut replay, 0).unwrap().redone, 4);
     check_remote(&replay);
 }

@@ -27,7 +27,7 @@ pub(super) fn go_home(st: &mut AuthorityState, ticket: &[u8; 32], player: Player
         }
         if home.is_none() {
             let gone = "绑定的床铺已损坏或移除，已回到世界出生点";
-            st.chat.tell(player, gone.into())?;
+            st.online.chat.tell(player, gone.into())?;
         }
     }
     let (home, feet) = match home {
@@ -41,12 +41,13 @@ pub(super) fn go_home(st: &mut AuthorityState, ticket: &[u8; 32], player: Player
             (main, feet)
         }
     };
-    let now = st.started.elapsed().as_millis() as u64;
+    let now = st.server.started.elapsed().as_millis() as u64;
     let who = (player, OpId(0), now, Digest(0));
     // 分两条记：先换维（记下离开处），再把目的维度的落点记成床顶。
     let leave = st.player_feet(player);
     st.log_dimension(who, home.as_str(), leave, &[])?;
-    st.dims
+    st.route
+        .dims
         .switch(player, home.clone())
         .map_err(|e| anyhow!("dimension switch failed: {e}"))?;
     st.players.change_dimension(player, home.as_str(), leave);
@@ -68,7 +69,7 @@ pub(in super::super) fn bed_stands(st: &AuthorityState, bed: [Coord; 3]) -> bool
     let Ok(snapshot) = st.terrain_snapshot() else {
         return false;
     };
-    let terrain = LocalTerrain::gather(snapshot, &st.block_table, &st.chunk_revs, bed, bed);
+    let terrain = LocalTerrain::gather(snapshot, &st.catalog.block_table, &st.chunk_revs, bed, bed);
     let block = terrain.block(bed);
     block.is_some()
         && (mw_sandbox::bed::names().any(|n| terrain.block_id(&n) == block)
@@ -90,13 +91,13 @@ pub(super) fn commit(
     let placements = st.terrain_snapshot().map_or(0, |t| t.placements);
     let expected = CommandReceipt {
         chunk: ChunkPos::new(0, 0, 0),
-        revision: st.vitals.stable_rev(player.0) + 1,
+        revision: st.life.vitals.stable_rev(player.0) + 1,
         placements,
     };
     let mut parts = Vec::new();
     parts.extend(st.player_part(player, &stage));
-    parts.push(st.vitals.part(player.0, &vitals, None));
-    parts.extend(st.diets.part(player.0, &diet));
+    parts.push(st.life.vitals.part(player.0, &vitals, None));
+    parts.extend(st.life.diets.part(player.0, &diet));
     st.log_parts(
         Ledger::Command,
         who,
@@ -107,9 +108,9 @@ pub(super) fn commit(
     // 日志已落：玩家、体征与饮食的提交对已核对的修订不可失败。
     let at = st.world.now_ms();
     st.players.commit_stage(stage, at);
-    st.vitals.commit(player.0, vitals, None, at);
-    st.vitals.clear_hurts(player.0);
-    st.diets.commit(diet, at);
+    st.life.vitals.commit(player.0, vitals, None, at);
+    st.life.vitals.clear_hurts(player.0);
+    st.life.diets.commit(diet, at);
     // 计划阶段已核对在线位姿与落点，同一线程上不会失败。
     st.place_player(player, feet);
     if let Some(combat) = st.dim.combat.as_mut() {

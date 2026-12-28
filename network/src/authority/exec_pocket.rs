@@ -92,7 +92,7 @@ pub(super) fn run_pocket(
     ensure!(kind <= mw_actions::LAST_POCKET_MOVE, "载具上的容器不能上锁");
     let (cell, feet) = within(st, player, at)?;
     let space = st.decks.pocket_space(at).context("没有这辆载具")?;
-    let terrain = LocalTerrain::of_space(space, &st.block_table, cell, cell);
+    let terrain = LocalTerrain::of_space(space, &st.catalog.block_table, cell, cell);
     let snap = st.players.snap(player, Some(closer(feet, cell)));
     let now_ms = st.world.now_ms();
     let boxes = st.chests.snap_as(at, cell, now_ms);

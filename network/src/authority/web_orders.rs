@@ -65,7 +65,13 @@ impl AuthorityState {
 
     /// 给正在看下单页的账户收集它能用的终端。
     pub(super) fn publish_web_orders(&mut self) {
-        let Some(shared) = self.srv_world.web.as_ref().map(|w| w.shared().clone()) else {
+        let Some(shared) = self
+            .server
+            .srv_world
+            .web
+            .as_ref()
+            .map(|w| w.shared().clone())
+        else {
             return;
         };
         for account in shared.orders().wanted() {

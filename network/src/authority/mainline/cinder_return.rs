@@ -88,17 +88,17 @@ fn portal_status(was_placed: bool, repair_empty: bool) -> PortalEnsureResult {
 fn notify_portal_rebuilt(st: &mut AuthorityState) {
     let players: Vec<PlayerId> = st.online_feet().into_iter().map(|(id, _)| id).collect();
     for player in players {
-        let _ = st.chat.tell(player, REBUILD_NOTICE.into());
+        let _ = st.online.chat.tell(player, REBUILD_NOTICE.into());
     }
 }
 
 /// 抵达炽隙维度时：核对并在缺失/受损时兜底重建安全返程门，同时按需播种裂隙堡垒守卫。
 pub(super) fn ensure_cinder_arrival(st: &mut AuthorityState, target: &DimensionId) -> Result<()> {
-    if !st.dims.is_mounted(target) {
+    if !st.route.dims.is_mounted(target) {
         bail!("cinder_rift dimension not mounted");
     }
-    let was_placed = st.mainline.cinder_return_placed;
-    let need_guards = !st.mainline.guards_seeded || st.mainline.sentinel_hp.is_empty();
+    let was_placed = st.story.mainline.cinder_return_placed;
+    let need_guards = !st.story.mainline.guards_seeded || st.story.mainline.sentinel_hp.is_empty();
     let (portal_state, seeded) = st.in_dim(target, |st| {
         let portal_state = match place_cinder_return_portal(st, was_placed) {
             Ok(state) => state,
@@ -107,7 +107,7 @@ pub(super) fn ensure_cinder_arrival(st: &mut AuthorityState, target: &DimensionI
                 PortalEnsureResult::Skipped
             }
         };
-        let did_guards = if need_guards && !st.srv_world.peaceful() {
+        let did_guards = if need_guards && !st.server.srv_world.peaceful() {
             combat_boss::seed_cinder_guards(st)
         } else {
             false
@@ -116,16 +116,16 @@ pub(super) fn ensure_cinder_arrival(st: &mut AuthorityState, target: &DimensionI
     })?;
     match portal_state {
         PortalEnsureResult::Intact | PortalEnsureResult::PlacedInitial => {
-            st.mainline.cinder_return_placed = true;
+            st.story.mainline.cinder_return_placed = true;
         }
         PortalEnsureResult::Rebuilt => {
-            st.mainline.cinder_return_placed = true;
+            st.story.mainline.cinder_return_placed = true;
             notify_portal_rebuilt(st);
         }
         PortalEnsureResult::Skipped => {}
     }
     if seeded {
-        st.mainline.guards_seeded = true;
+        st.story.mainline.guards_seeded = true;
     }
     Ok(())
 }

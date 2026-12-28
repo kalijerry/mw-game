@@ -11,6 +11,7 @@ impl AuthorityState {
     /// 每刻答复排队的快照请求。
     pub(super) fn run_web_snapshots(&mut self) {
         let Some(jobs) = self
+            .server
             .srv_world
             .web
             .as_ref()

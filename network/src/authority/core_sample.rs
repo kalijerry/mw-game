@@ -28,7 +28,7 @@ pub(super) fn plan_use(
     let Some(key) = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize))
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize))
         .and_then(|name| core_sample(&views.player.registry().get(held.item).key, name))
     else {
         return Ok(None);
@@ -58,7 +58,7 @@ pub(super) fn plan_use(
     let checked = PlayerDomain::check(views.player, &intent).map_err(|r| anyhow!("{r:?}"))?;
     let mut stage = PlayerStage::default();
     PlayerDomain::apply(views.player, &mut stage, &checked.plan).map_err(|r| anyhow!("{r:?}"))?;
-    st.chat.tell(player, "取到区域样本。".into())?;
+    st.online.chat.tell(player, "取到区域样本。".into())?;
     Ok(Some(Planned {
         outcome: Outcome {
             stages: BaseStages {

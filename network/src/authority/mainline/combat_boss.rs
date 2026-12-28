@@ -70,7 +70,7 @@ pub(in crate::authority) fn on_block_broken(
     st: &mut AuthorityState,
     cmd: &AuthorityCommand,
 ) -> Result<()> {
-    if st.cur_dim.as_str() != VOID_SANCTUM_DIM {
+    if st.route.cur_dim.as_str() != VOID_SANCTUM_DIM {
         return Ok(());
     }
     let AuthorityCommand::Break { pos, .. } = *cmd else {
@@ -98,6 +98,7 @@ fn attack_sentinel(
     let (player, _, now, _) = who;
     let (pose, raw) = prepare_hit(st, ticket, player, now, actor_id)?;
     let hp = st
+        .story
         .mainline
         .sentinel_hp
         .entry(actor_id)
@@ -114,7 +115,7 @@ fn attack_sentinel(
         st.wildlife.mark_hurt(actor_id);
         return Ok(receipt);
     }
-    let mut next_ledger = st.mainline.ledger.clone();
+    let mut next_ledger = st.story.mainline.ledger.clone();
     next_ledger
         .mark_milestone(MS_RIFT_SENTINEL_DEFEATED)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -123,7 +124,7 @@ fn attack_sentinel(
         drops.push(give("echo_shard", 1));
     }
     let stage = st.players.plan_all(player, drops)?;
-    let mut parts = vec![st.mainline.part(&next_ledger)?];
+    let mut parts = vec![st.story.mainline.part(&next_ledger)?];
     parts.extend(st.player_part(player, &stage));
     st.log_parts(
         Ledger::Command,
@@ -133,9 +134,9 @@ fn attack_sentinel(
         &receipt.encode(),
     )?;
     st.players.commit_player(player, stage, st.world.now_ms());
-    ledger::apply(&mut st.mainline, next_ledger);
-    st.mainline.sentinel_hp.remove(&actor_id);
-    st.mainline.sentinel_next_ms.remove(&actor_id);
+    ledger::apply(&mut st.story.mainline, next_ledger);
+    st.story.mainline.sentinel_hp.remove(&actor_id);
+    st.story.mainline.sentinel_next_ms.remove(&actor_id);
     st.wildlife.kill(actor_id);
     Ok(receipt)
 }
@@ -149,7 +150,7 @@ fn attack_warden(
     let (player, op, now, _) = who;
     let (pose, raw) = prepare_hit(st, ticket, player, now, actor_id)?;
     sync_crystals(st)?;
-    let mut next_ledger = st.mainline.ledger.clone();
+    let mut next_ledger = st.story.mainline.ledger.clone();
     let Some(mut warden) = next_ledger.warden else {
         bail!("sanctum warden state missing");
     };
@@ -188,7 +189,7 @@ fn attack_warden(
         revision: u64::from(hit.remaining_hp),
         placements: placements + added,
     };
-    let mut parts = vec![st.mainline.part(&next_ledger)?];
+    let mut parts = vec![st.story.mainline.part(&next_ledger)?];
     if let Some(stage) = trophy_stage.as_ref() {
         parts.extend(st.player_part(player, stage));
     }
@@ -218,7 +219,7 @@ fn attack_warden(
     if let Some(stage) = trophy_stage {
         st.players.commit_player(player, stage, st.world.now_ms());
     }
-    ledger::apply(&mut st.mainline, next_ledger);
+    ledger::apply(&mut st.story.mainline, next_ledger);
     for cc in touched {
         st.mark_chunk_dirty(cc);
     }
@@ -231,6 +232,7 @@ fn attack_warden(
     if hit.defeated {
         st.wildlife.kill(actor_id);
         let _ = st
+            .online
             .chat
             .tell(player, "归途星门已开启！再战炽隙守卫可取得界鸣片。".into());
     } else {
@@ -247,8 +249,8 @@ fn prepare_hit(
     actor_id: u64,
 ) -> Result<(ActorPose, u32)> {
     st.ensure_player(player, ticket, now)?;
-    let clock = st.mainline.clock();
-    if let Some(&until) = st.mainline.player_swing_ms.get(&player.0) {
+    let clock = st.story.mainline.clock();
+    if let Some(&until) = st.story.mainline.player_swing_ms.get(&player.0) {
         if clock < until {
             bail!("attack on cooldown");
         }
@@ -261,7 +263,8 @@ fn prepare_hit(
     if dist_sq > MELEE_REACH * MELEE_REACH {
         bail!("out of reach");
     }
-    st.mainline
+    st.story
+        .mainline
         .player_swing_ms
         .insert(player.0, clock.saturating_add(PLAYER_SWING_COOLDOWN_MS));
     let held = st
@@ -271,7 +274,7 @@ fn prepare_hit(
         .map(|s| st.players.registry().weapon_key(s));
     let crit = player_is_falling_crit(st, player, feet);
     if crit {
-        let _ = st.chat.tell(player, "下落暴击！".into());
+        let _ = st.online.chat.tell(player, "下落暴击！".into());
     }
     Ok((
         rec.pose,

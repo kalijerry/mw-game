@@ -60,7 +60,7 @@ impl AuthorityState {
         let now = self.world.now_ms();
         let weather = mw_world::environment::WeatherRegistry::new();
         let raining = self.wildlife.environment().view(&weather).precipitation >= 50;
-        let (seed, main) = (self.wildlife.seed() as i64, self.cur_dim.is_main());
+        let (seed, main) = (self.wildlife.seed() as i64, self.route.cur_dim.is_main());
         // 拉得动转盘的只有大牲口。
         let animals: Vec<mw_world::BlockPos> = self
             .wildlife
@@ -189,7 +189,7 @@ impl AuthorityState {
             return Ok(());
         }
         let now = self.world.now_ms();
-        match self.handoff.as_mut() {
+        match self.storage.handoff.as_mut() {
             Some(log) => log.beat(now),
             None => Ok(()),
         }

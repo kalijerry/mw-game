@@ -11,7 +11,7 @@ impl AuthorityState {
         let allowance = self.allowance(id);
         // 饿着肚子跑不快，坐在船、矿车和坐骑上不靠腿。
         let on_foot = !self.wildlife.rides(id.0);
-        let starved = on_foot && self.diets.sprint_blocked(id.0) && !self.omni_carried(id);
+        let starved = on_foot && self.life.diets.sprint_blocked(id.0) && !self.omni_carried(id);
         let horiz_cap = if !creative && starved {
             self.hungry_cap(id)
         } else {

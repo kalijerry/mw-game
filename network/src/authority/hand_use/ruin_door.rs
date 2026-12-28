@@ -27,7 +27,7 @@ pub(in crate::authority) fn plan_use(
     let Some(name) = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize))
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize))
         .map(String::as_str)
     else {
         return Ok(None);
@@ -56,7 +56,7 @@ pub(in crate::authority) fn plan_use(
         bail!("stale chunk revision");
     }
     if let Err(err) = result {
-        st.chat.tell(player, err.message())?;
+        st.online.chat.tell(player, err.message())?;
         let (revision, t) = st
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -67,7 +67,7 @@ pub(in crate::authority) fn plan_use(
             placements: t.placements,
         })));
     }
-    st.chat.tell(player, "已切开遗迹封门".into())?;
+    st.online.chat.tell(player, "已切开遗迹封门".into())?;
     let mut stages = BaseStages::default();
     stages.terrain.set(pos, AIR);
     Ok(Some(Used::Commit(Box::new(Planned {

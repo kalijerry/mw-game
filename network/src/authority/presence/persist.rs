@@ -167,7 +167,7 @@ pub(super) fn resolve_restore(
     saved: &SavedPresence,
     now_ms: u64,
 ) -> Option<(PlayerPose, [f32; 3], MotionMode, u64)> {
-    if saved.dim != st.cur_dim.as_str() {
+    if saved.dim != st.route.cur_dim.as_str() {
         return None;
     }
     if let Some(a) = saved.aboard {

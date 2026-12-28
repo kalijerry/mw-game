@@ -18,8 +18,8 @@ fn go(r: &mut Rig, [x, y]: [f64; 2], each: f64, n: u8) -> (f64, u32) {
 fn a_hungry_player_still_boards_and_rides() -> Result<()> {
     let mut r = rig(&[])?;
     let hungry = mw_mod_diet::PlayerDiet::from_text("standard 6").expect("饱食");
-    r.st.diets.state.insert(ME.0, hungry);
-    assert!(r.st.diets.sprint_blocked(ME.0));
+    r.st.life.diets.state.insert(ME.0, hungry);
+    assert!(r.st.life.diets.sprint_blocked(ME.0));
     let mount =
         r.st.wildlife
             .spawn_vehicle(MOUNT_KIND, [4_500, 1_000, 1_500], 0);

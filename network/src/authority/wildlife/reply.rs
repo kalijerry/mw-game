@@ -12,7 +12,8 @@ pub(in crate::authority) fn reply_for(
             .grants
             .authorize_any(query.ticket())
             .context("invalid ticket")?;
-        st.dims
+        st.route
+            .dims
             .admit(player, scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
     }

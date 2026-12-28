@@ -71,10 +71,10 @@ pub(in crate::authority) fn use_block(
 /// 每拍推进当前维度的主线逻辑：踏入传送门检测、守卫刷出/AI、晶柱状态核对与首领推进。
 pub(in crate::authority) fn step_mainline(st: &mut AuthorityState) -> Result<()> {
     let now_ms = st.world.now_ms();
-    if st.cur_dim.is_main() {
-        st.mainline.world_ms = now_ms;
+    if st.route.cur_dim.is_main() {
+        st.story.mainline.world_ms = now_ms;
     }
-    let clock = st.mainline.clock();
+    let clock = st.story.mainline.clock();
     portal::step_portals(st, clock)?;
     combat_boss::step_entities(st, clock)?;
     Ok(())
@@ -82,7 +82,7 @@ pub(in crate::authority) fn step_mainline(st: &mut AuthorityState) -> Result<()>
 
 /// 取出主线敌怪/首领产生的待结算玩家命中。
 pub(in crate::authority) fn take_hits(st: &mut AuthorityState) -> Vec<super::combat::MobHit> {
-    std::mem::take(&mut st.mainline.pending_hits)
+    std::mem::take(&mut st.story.mainline.pending_hits)
 }
 
 /// 玩家当前主手持物的稳定键（未持物或不在场时为 `None`）。
@@ -100,7 +100,7 @@ pub(super) fn block_name_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<Stri
     if id == AIR {
         return Some("base:air".to_owned());
     }
-    st.block_names.get(id.0 as usize).cloned()
+    st.catalog.block_names.get(id.0 as usize).cloned()
 }
 
 /// 检查玩家能否触及且有权编辑目标格（与远行控制台保持同一触达余量）。

@@ -61,6 +61,7 @@ impl AuthorityState {
     ) -> Result<HurtPlan> {
         ensure!(amount > 0, "damage must be positive");
         let rec = *self
+            .life
             .vitals
             .rec(player.0)
             .ok_or_else(|| anyhow!("player not present"))?;
@@ -99,7 +100,7 @@ impl AuthorityState {
         activity: mw_mod_diet::Activity,
     ) -> Result<HurtPlan> {
         ensure!(
-            self.vitals.rec(player.0).map(|r| r.is_dead()) == Some(false),
+            self.life.vitals.rec(player.0).map(|r| r.is_dead()) == Some(false),
             "player absent or dead"
         );
         let tick = LifeAction::Tick {
@@ -119,6 +120,7 @@ impl AuthorityState {
         wear_raw: Option<u32>,
     ) -> Result<HurtPlan> {
         let rec = *self
+            .life
             .vitals
             .rec(player.0)
             .ok_or_else(|| anyhow!("player not present"))?;
@@ -130,15 +132,15 @@ impl AuthorityState {
             .ok_or_else(|| anyhow!("player not present"))?;
         let mut plan = HurtPlan::default();
         let now = self.world.now_ms();
-        let diet = self.diets.view(player.0, core.mode == Mode::Creative);
+        let diet = self.life.diets.view(player.0, core.mode == Mode::Creative);
         let env = env_stub()?;
-        let mut scratch = VitalsState::new(self.vitals.state.config().clone());
+        let mut scratch = VitalsState::new(self.life.vitals.state.config().clone());
         scratch.insert(player.0, rec, now);
         let cause = super::death_query::cause_of(&scratch, player.0, &action);
         let snap = self.players.snap(player, None::<[f64; 3]>);
         let empty_terrain = LocalTerrain::gather(
             self.terrain_snapshot()?,
-            &self.block_table,
+            &self.catalog.block_table,
             &self.chunk_revs,
             [0; 3],
             [-1; 3],

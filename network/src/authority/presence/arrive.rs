@@ -99,7 +99,7 @@ mod tests {
             Default::default(),
             Default::default(),
         );
-        st.spawn = Some([2, 0, 2]);
+        st.server.spawn = Some([2, 0, 2]);
         st.grants.grant(hash_ticket(&ticket), me, 1, pos)?;
         let scope = crate::dimension::DimScope::main();
         let joined = st.update_presence(&ticket, &scope, Default::default())?;

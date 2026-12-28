@@ -9,7 +9,7 @@ impl AuthorityState {
         id: PlayerId,
         feet: [F; 3],
     ) {
-        let ms = self.started.elapsed().as_millis() as u64;
+        let ms = self.server.started.elapsed().as_millis() as u64;
         let pose = PlayerPose {
             feet: feet.map(Into::into),
             ..Default::default()

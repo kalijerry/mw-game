@@ -166,18 +166,18 @@ fn a_crash_in_the_middle_of_a_blast_never_digs_or_drops_more() {
     for more in [4, 8] {
         let dir = tempfile::tempdir().unwrap();
         let mut st = host(4, &put);
-        st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+        st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
         st.ignite_charges(P, &sites, 50).unwrap();
         run(&mut st, 3);
         let mut store = MemoryStore::default();
         st.wildlife.save(&mut store).unwrap();
         run(&mut st, more);
         let before = dug(&st);
-        drop(st.handoff.take());
+        drop(st.storage.handoff.take());
         let mut back = host(4, &put);
         back.wildlife =
             Wildlife::open(&mut store, 0, 150, &BTreeSet::new(), Default::default()).unwrap();
-        back.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+        back.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
         recover(&mut back, 0).unwrap();
         assert_eq!(dug(&back), before);
         let after = finish(&mut back);
@@ -194,10 +194,10 @@ fn a_death_that_cannot_be_settled_does_not_stop_the_world() {
     let bomb = [2, 0, 8];
     let mut st = host(1, &[(bomb, CHARGE)]);
     st.admit_player(P, None, [0.5, 0.5, 8.5], 0);
-    let cfg = st.vitals.state.config().clone();
+    let cfg = st.life.vitals.state.config().clone();
     let mut rec = mw_mod_vitals::VitalsRec::fresh(&cfg);
     rec.snap.health = 1;
-    st.vitals.state.insert(P.0, rec, 0);
+    st.life.vitals.state.insert(P.0, rec, 0);
     st.stand_for_test(P, [0.5, 0.5, 8.5]);
     st.ignite_charges(P, &[bomb], 50).unwrap();
     run(&mut st, 10);

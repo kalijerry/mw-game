@@ -46,7 +46,7 @@ pub(super) fn run_inv(
         Err(e) => {
             let why = Refusal::from_error(&e);
             let saved = st.seal_not_executed(player, op, digest, why);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())
         }
@@ -77,15 +77,16 @@ pub(super) fn commit_player_stage(
         &bytes,
     );
     if let Err(e) = st.log_applied(&record) {
-        st.sessions.abort(player, op);
-        st.sessions.disconnected(player, now);
+        st.online.sessions.abort(player, op);
+        st.online.sessions.disconnected(player, now);
         return Err(e);
     }
     let revision = st.players.commit_player(player, stage, now);
     debug_assert_eq!(revision, receipt.revision);
-    st.sessions
+    st.online
+        .sessions
         .commit(player, op, receipt.encode().to_vec())
         .map_err(|_| anyhow!("session commit failed"))?;
-    st.sessions.disconnected(player, now);
+    st.online.sessions.disconnected(player, now);
     Ok(receipt)
 }

@@ -93,13 +93,13 @@ impl Watch {
             let _ = self.reply.send(Err(anyhow!("news access denied")));
             return;
         };
-        let now = st.started.elapsed().as_millis() as u64;
-        st.active_players.insert(player, now);
+        let now = st.server.started.elapsed().as_millis() as u64;
+        st.online.active_players.insert(player, now);
         if let Err(e) = st.ensure_player(player, &self.ticket, now) {
             let _ = self.reply.send(Err(e));
             return;
         }
-        if let Some(old) = st.news.waiting.insert(player, self) {
+        if let Some(old) = st.online.news.waiting.insert(player, self) {
             let scenes = old.seen.scenes;
             let _ = old.reply.send(Ok(News::none(scenes)));
         }
@@ -109,14 +109,14 @@ impl Watch {
 
 /// 一拍或一条命令之后：看看谁等的东西变了。
 pub(in crate::authority) fn tell_all(st: &mut AuthorityState) {
-    let players: Vec<_> = st.news.waiting.keys().copied().collect();
+    let players: Vec<_> = st.online.news.waiting.keys().copied().collect();
     for player in players {
         tell(st, player);
     }
 }
 
 fn tell(st: &mut AuthorityState, player: PlayerId) {
-    let Some(watch) = st.news.waiting.remove(&player) else {
+    let Some(watch) = st.online.news.waiting.remove(&player) else {
         return;
     };
     if watch.reply.is_closed() {
@@ -132,7 +132,10 @@ fn tell(st: &mut AuthorityState, player: PlayerId) {
             scenes: news.scenes,
             ..watch.seen
         };
-        st.news.waiting.insert(player, Watch { seen, ..watch });
+        st.online
+            .news
+            .waiting
+            .insert(player, Watch { seen, ..watch });
     } else {
         let _ = watch.reply.send(Ok(news));
     }
@@ -147,9 +150,9 @@ fn compare(st: &mut AuthorityState, player: PlayerId, watch: &Watch) -> News {
     });
     let died = super::death_query::answer(st, player, seen.death).seq > seen.death;
     let status = fingerprint(&super::death_query::status(st, player));
-    let waypoints = st.waypoints.as_ref().and_then(|w| {
+    let waypoints = st.packs.waypoints.as_ref().and_then(|w| {
         let stamp = w.revision() + 1;
-        let home = st.claims.as_ref().and_then(|c| c.home(player));
+        let home = st.packs.claims.as_ref().and_then(|c| c.home(player));
         (seen.waypoints != stamp).then(|| (stamp, w.book_of(player.0, home)))
     });
     let lit = nearby_fuses(st, player, watch);
@@ -159,7 +162,7 @@ fn compare(st: &mut AuthorityState, player: PlayerId, watch: &Watch) -> News {
         fuses,
         inventory,
         life: died || status != seen.status,
-        chat: st.chat.has_since(player, seen.chat),
+        chat: st.online.chat.has_since(player, seen.chat),
         scenes,
         chunks,
     }
@@ -193,7 +196,7 @@ fn changed_chunks(
     player: PlayerId,
     watch: &Watch,
 ) -> (Vec<(ChunkPos, u64)>, u64) {
-    let (from, end) = (watch.seen.scenes, st.news.cursor());
+    let (from, end) = (watch.seen.scenes, st.online.news.cursor());
     // 第一次问，或游标来自上一次开服：从现在算起。
     if from == 0 || from >= end {
         return (Vec::new(), end);
@@ -205,9 +208,9 @@ fn changed_chunks(
     let center = super::presence::chunk_of(feet);
     let [h, v] = st.grants.view_of(player).map(|r| i64::from(r) + 1);
     let near = |a: Coord, b: Coord, r| (a - b).abs() <= r;
-    let first = st.news.log.partition_point(|(seq, _)| *seq < from);
+    let first = st.online.news.log.partition_point(|(seq, _)| *seq < from);
     let mut found = BTreeMap::new();
-    for (seq, change) in st.news.log.range(first..) {
+    for (seq, change) in st.online.news.log.range(first..) {
         let pos = change.pos;
         let shown = change.dim == dim
             && near(pos.x, center.x, h)

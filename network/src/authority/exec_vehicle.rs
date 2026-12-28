@@ -31,7 +31,10 @@ fn block_below(st: &AuthorityState, at: [f64; 3], down: f64) -> Option<&str> {
     let c = [at[0], at[1] - down, at[2]].map(|v| v.floor() as Coord);
     let p = BlockPos::new(c[0], c[1], c[2]);
     let id = terrain.chunks.get(&p.chunk())?.get(p.local());
-    st.block_names.get(id.0 as usize).map(String::as_str)
+    st.catalog
+        .block_names
+        .get(id.0 as usize)
+        .map(String::as_str)
 }
 
 /// 这个船底位置下面是不是水。

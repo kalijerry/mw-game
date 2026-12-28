@@ -64,7 +64,7 @@ impl AuthorityState {
     /// 登录握手时恢复玩家上次所在的维度。该维度当前未挂载（或存档里的标识已无效）时，
     /// 回到主维度并把这次回退写进日志，保证分片与门禁一致。
     pub(super) fn restore_dimension(&mut self, player: PlayerId, ticket: &[u8; 32]) -> Result<()> {
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.server.started.elapsed().as_millis() as u64;
         self.ensure_player(player, ticket, now)?;
         let stored = self.players.dimension(player).to_owned();
         if stored == mw_player_store::MAIN_DIMENSION {
@@ -73,12 +73,12 @@ impl AuthorityState {
         let parsed = DimensionId::parse(&stored).ok();
         let restored = parsed
             .as_ref()
-            .is_some_and(|id| self.dims.restore(player, id.clone()));
+            .is_some_and(|id| self.route.dims.restore(player, id.clone()));
         if restored {
             if let Some(id) = parsed {
                 self.ensure_factory_in(&id)?;
             }
-        } else if self.dims.current(player).dim.as_str() != stored {
+        } else if self.route.dims.current(player).dim.as_str() != stored {
             let who = (player, OpId(0), now, Digest(0));
             self.log_dimension(who, mw_player_store::MAIN_DIMENSION, None, &[])
                 .context("dimension fallback")?;

@@ -35,9 +35,16 @@ impl AuthorityState {
     }
 
     fn install_many(&mut self, list: &[ChunkPos], limit: Option<usize>) -> Result<usize> {
-        let loader =
-            self.loaders.get(&self.cur_dim).cloned().ok_or_else(|| {
-                anyhow!("no chunk source for dimension {}", self.cur_dim.as_str())
+        let loader = self
+            .route
+            .loaders
+            .get(&self.route.cur_dim)
+            .cloned()
+            .ok_or_else(|| {
+                anyhow!(
+                    "no chunk source for dimension {}",
+                    self.route.cur_dim.as_str()
+                )
             })?;
         let mut store = loader.open_store()?;
         let mut loaded = 0;
@@ -57,7 +64,7 @@ impl AuthorityState {
                 }) {
                 Ok(()) => loaded += 1,
                 Err(e) if e.downcast_ref::<mw_save::SaveError>().is_some() => {
-                    let dim = self.cur_dim.clone();
+                    let dim = self.route.cur_dim.clone();
                     self.report_unreadable_chunk(&dim, *pos, &format!("{e:#}"), &[]);
                 }
                 Err(e) => eprintln!("mw-network: 区块 {pos:?} 没能登记为常驻：{e}"),
@@ -74,7 +81,7 @@ impl AuthorityState {
     pub(super) fn resident_limit(&self, centers: &[ChunkPos]) -> usize {
         // 布景先整片载入再一次落地，中途淘汰了还没改过的块，整批写入会被拒收。
         // 有玩家在场时他的视野已经占掉大半上限，大厂区必然撞上。
-        if self.srv_world.staging {
+        if self.server.srv_world.staging {
             return usize::MAX;
         }
         let active = centers.len().max(self.presence.len());

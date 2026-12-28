@@ -125,13 +125,13 @@ impl AuthorityService {
                     (thread_clock, replay_before),
                 ) {
                     Ok((mut st, budget, packs, handles)) => {
-                        let jm = st.handoff.as_ref().map(|h| h.metrics_handle());
+                        let jm = st.storage.handoff.as_ref().map(|h| h.metrics_handle());
                         let _ = ready_tx.send(Ok((budget, packs, st.main_loader(), handles, jm)));
                         super::web_step::attach(&mut st, thread_web);
                         st.presence.2 = thread_rejects;
-                        st.op_records = thread_records;
-                        st.inspect_log = thread_inspect;
-                        if let Some(maker) = &mut st.maker {
+                        st.debug.op_records = thread_records;
+                        st.debug.inspect_log = thread_inspect;
+                        if let Some(maker) = &mut st.route.maker {
                             maker.publish = Some((thread_extra, budget));
                         }
                         st

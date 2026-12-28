@@ -23,7 +23,7 @@ pub(super) fn only_by_pocket(st: &AuthorityState, player: PlayerId, pos: [Coord;
 
 /// 站在终端跟前查看时，带着随身终端就绑定这张网并充满。
 pub(super) fn dock(st: &mut AuthorityState, player: PlayerId, pos: [Coord; 3]) {
-    let omni = st.omni.can_vault(player) && has(st, player, mw_omni::ITEM);
+    let omni = st.tools.omni.can_vault(player) && has(st, player, mw_omni::ITEM);
     if !super::factory_query::in_reach(st, player, pos) || !(carried(st, player) || omni) {
         return;
     }
@@ -48,7 +48,7 @@ fn has(st: &AuthorityState, player: PlayerId, key: &str) -> bool {
 
 /// 带着插满核心的万象仪：亲自绑定过的那张网在哪儿都打得开，不耗电。
 fn through_omni(st: &AuthorityState, player: PlayerId, pos: [Coord; 3]) -> bool {
-    st.omni.can_vault(player)
+    st.tools.omni.can_vault(player)
         && has(st, player, mw_omni::ITEM)
         && st
             .factory

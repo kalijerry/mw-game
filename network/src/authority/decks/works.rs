@@ -29,7 +29,7 @@ impl AuthorityState {
         if let Some(blocks) = &self.decks.blocks {
             return Ok(blocks.clone());
         }
-        let built = PhysicsBlocks::build_with(&self.block_names, Some(packs()?))?;
+        let built = PhysicsBlocks::build_with(&self.catalog.block_names, Some(packs()?))?;
         Ok(self.decks.blocks.insert(Arc::new(built)).clone())
     }
 
@@ -247,7 +247,7 @@ impl AuthorityState {
         let names: BTreeSet<&str> = idle
             .iter()
             .filter(|b| factory.is_some_and(|f| f.loses(blocks, **b)))
-            .filter_map(|b| self.block_names.get(b.0 as usize))
+            .filter_map(|b| self.catalog.block_names.get(b.0 as usize))
             .filter_map(|n| mw_sandbox::mapping::drop_for_block(items, n))
             .filter_map(|key| items.id(&key))
             .map(|id| items.get(id).name.as_str())

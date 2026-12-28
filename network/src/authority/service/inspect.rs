@@ -105,7 +105,11 @@ pub(in crate::authority) fn answer(
         .authorize_any(ticket)
         .context("inspect access denied")?;
     let is_host = st.grants.is_host(player);
-    if !st.inspect_log.allows(is_host, st.op_records.is_shared()) {
+    if !st
+        .debug
+        .inspect_log
+        .allows(is_host, st.debug.op_records.is_shared())
+    {
         return Ok(None);
     }
     Ok(Some(snapshot(st, target)))
@@ -118,7 +122,7 @@ pub(in crate::authority) fn snapshot(
 ) -> InspectSnapshot {
     let now_ms = st.world.now_ms();
     let mut snap = InspectSnapshot::new(target, now_ms);
-    snap.history = st.inspect_log.for_target(target, MAX_INSPECT_HISTORY);
+    snap.history = st.debug.inspect_log.for_target(target, MAX_INSPECT_HISTORY);
     match target {
         HistoryTarget::Block(pos) => fill_block(st, pos, &mut snap),
         HistoryTarget::Entity(id) => fill_mob(st, now_ms, id, &mut snap),
@@ -140,7 +144,7 @@ fn fill_block(st: &AuthorityState, pos: [Coord; 3], snap: &mut InspectSnapshot) 
     let terrain = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID);
     let block_name = terrain.and_then(|(_, t)| {
         let id = t.chunks.get(&chunk_pos)?.get(block_pos.local());
-        st.block_names.get(id.0 as usize).cloned()
+        st.catalog.block_names.get(id.0 as usize).cloned()
     });
     match block_name {
         Some(name) => snap.state_lines.push(("id".into(), name)),
@@ -190,6 +194,7 @@ fn fill_drop(st: &AuthorityState, id: u64, snap: &mut InspectSnapshot) {
         return;
     };
     let item_name = st
+        .catalog
         .items
         .names()
         .get(view.item as usize)

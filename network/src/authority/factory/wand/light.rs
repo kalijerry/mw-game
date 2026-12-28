@@ -28,7 +28,11 @@ pub(super) fn light(
     };
     let [x, y, z] = pos;
     let above = [x, y + 1, z];
-    let torch = st.block_names.iter().position(|n| n == "base:torch");
+    let torch = st
+        .catalog
+        .block_names
+        .iter()
+        .position(|n| n == "base:torch");
     let free = views.terrain.block(above) == Some(BlockId(0));
     let (Some(torch), true, true) = (torch, free, views.terrain.solid(pos)) else {
         return Ok(None);

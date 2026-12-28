@@ -103,7 +103,7 @@ fn host_with(side: i32, blocks: &[&str]) -> AuthorityState {
         build_publications(&all, (1, 0), chunks, None, &names, &items, true).unwrap();
     let published = Arc::new(std::sync::RwLock::new(published));
     let mut st = AuthorityState::for_test(world, names, items, published, drops);
-    st.explicit_items = true;
+    st.catalog.explicit_items = true;
     st.grants = grants;
     all.into_iter().for_each(|at| st.wildlife.load(at));
     let set = [(POST_AT, POST), (DEPOT_AT, DEPOT)];
@@ -141,14 +141,14 @@ fn send(st: &mut AuthorityState, who: PlayerId, op: u64, order: Order) -> Result
         post: POST_AT,
         order,
     };
-    if matches!(st.sessions.phase(who), Phase::Suspended { .. }) {
-        st.sessions.resume(who, 1, 0, 0, 0).unwrap();
+    if matches!(st.online.sessions.phase(who), Phase::Suspended { .. }) {
+        st.online.sessions.resume(who, 1, 0, 0, 0).unwrap();
     } else {
-        st.sessions.secure_verified(who);
-        st.sessions.authenticated(who, 1).unwrap();
+        st.online.sessions.secure_verified(who);
+        st.online.sessions.authenticated(who, 1).unwrap();
     }
     let digest = Digest(op);
-    st.sessions.submit(who, OpId(op), digest).unwrap();
+    st.online.sessions.submit(who, OpId(op), digest).unwrap();
     run_crew(st, &[who.0 as u8; 32], (who, OpId(op), digest), &cmd, 0)
 }
 
@@ -182,7 +182,7 @@ fn put_stock(st: &mut AuthorityState, item: &str, count: u32) {
 }
 
 fn told(st: &AuthorityState, who: PlayerId) -> String {
-    let batch = st.chat.poll_since(who, 0, 64);
+    let batch = st.online.chat.poll_since(who, 0, 64);
     let texts: Vec<_> = batch.messages.iter().map(|m| m.text.clone()).collect();
     texts.join("\n")
 }

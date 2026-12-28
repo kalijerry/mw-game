@@ -131,23 +131,34 @@ impl AuthorityState {
                 pos.z
             )
         };
-        if self.unreadable.logged.insert((dim_key.clone(), region)) {
+        if self
+            .storage
+            .unreadable
+            .logged
+            .insert((dim_key.clone(), region))
+        {
             eprintln!("mw-network: {msg}");
         }
         let mut notified = false;
         if players.is_empty() {
-            if self.unreadable.told.insert((PlayerId(0), dim_key, region)) {
-                let _ = self.chat.system_notice(msg);
+            if self
+                .storage
+                .unreadable
+                .told
+                .insert((PlayerId(0), dim_key, region))
+            {
+                let _ = self.online.chat.system_notice(msg);
                 notified = true;
             }
         } else {
             for &player in players {
                 if self
+                    .storage
                     .unreadable
                     .told
                     .insert((player, dim_key.clone(), region))
                 {
-                    let _ = self.chat.tell(player, msg.clone());
+                    let _ = self.online.chat.tell(player, msg.clone());
                     notified = true;
                 }
             }
@@ -162,16 +173,23 @@ impl AuthorityState {
         if self.is_resident(pos) {
             return Ok(());
         }
-        let loader =
-            self.loaders.get(&self.cur_dim).cloned().ok_or_else(|| {
-                anyhow!("no chunk source for dimension {}", self.cur_dim.as_str())
+        let loader = self
+            .route
+            .loaders
+            .get(&self.route.cur_dim)
+            .cloned()
+            .ok_or_else(|| {
+                anyhow!(
+                    "no chunk source for dimension {}",
+                    self.route.cur_dim.as_str()
+                )
             })?;
         self.install(pos, loader.load(pos)?)
     }
 
     /// 当前维度是否配置了按需加载的区块来源（区域模式）。
     pub(in crate::authority) fn has_chunk_loader(&self) -> bool {
-        self.loaders.contains_key(&self.cur_dim)
+        self.route.loaders.contains_key(&self.route.cur_dim)
     }
 
     /// 区块此刻是否常驻。

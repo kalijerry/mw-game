@@ -10,9 +10,9 @@ fn rig(start: [f64; 3]) -> Result<Rig> {
         .collect();
     let mut rig = rig_from_blocks(&floor, start)?;
     rig.st.admit_player(ME, None, Default::default(), 0);
-    let cfg = rig.st.vitals.state.config().clone();
+    let cfg = rig.st.life.vitals.state.config().clone();
     let fresh = mw_mod_vitals::VitalsRec::fresh(&cfg);
-    rig.st.vitals.state.insert(ME.0, fresh, 0);
+    rig.st.life.vitals.state.insert(ME.0, fresh, 0);
     Ok(rig)
 }
 
@@ -51,7 +51,7 @@ fn fall(carried: bool, drop_at: Option<f64>) -> Result<u32> {
         }
         go(&mut rig, sequence, [0.5, y, 0.5])?;
     }
-    Ok(rig.st.vitals.rec(ME.0).map(|r| r.health()).unwrap())
+    Ok(rig.st.life.vitals.rec(ME.0).map(|r| r.health()).unwrap())
 }
 
 #[test]

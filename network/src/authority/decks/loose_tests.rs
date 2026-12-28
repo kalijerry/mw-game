@@ -83,7 +83,7 @@ fn frame_of(st: &AuthorityState, known: &[(u32, u64)]) -> VehicleFrame {
     let known: BTreeMap<u32, u64> = known.iter().copied().collect();
     let mut frame = VehicleFrame {
         now_ms: st.world.now_ms(),
-        dim: st.cur_dim.as_str().to_owned(),
+        dim: st.route.cur_dim.as_str().to_owned(),
         ..VehicleFrame::default()
     };
     let Some(yard) = st.decks.yard.as_ref() else {
@@ -99,7 +99,7 @@ fn frame_of(st: &AuthorityState, known: &[(u32, u64)]) -> VehicleFrame {
         let blocks = (known.get(&key.0) != Some(&revision)).then(|| {
             let mut b = VehicleBlocks::default();
             for (p, id) in space.cells() {
-                let name = st.block_names[id.0 as usize].clone();
+                let name = st.catalog.block_names[id.0 as usize].clone();
                 let idx = match b.names.iter().position(|n| *n == name) {
                     Some(i) => i,
                     None => {

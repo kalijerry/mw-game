@@ -88,7 +88,7 @@ impl AuthorityState {
             let left = build.remaining();
             *slot = None;
             let text = format!("已离开创造模式，剩下的 {left} 格不再放");
-            self.chat.tell(player, text)?;
+            self.online.chat.tell(player, text)?;
             return Ok(());
         }
         if job.wait > 0 {
@@ -102,7 +102,7 @@ impl AuthorityState {
         if left == 0 {
             *slot = None;
             self.free_walled()?;
-            self.chat.tell(player, "搭建完成".into())?;
+            self.online.chat.tell(player, "搭建完成".into())?;
         } else if left < before || loaded > 0 {
             job.idle = 0;
         } else if left <= BATCH {
@@ -111,7 +111,7 @@ impl AuthorityState {
             if job.idle == STUCK {
                 self.free_walled()?;
                 let text = format!("还有 {left} 格被占住或站着人，让开后自动补上");
-                self.chat.tell(player, text)?;
+                self.online.chat.tell(player, text)?;
             }
         }
         Ok(())
@@ -119,7 +119,8 @@ impl AuthorityState {
 
     fn free_walled(&mut self) -> Result<()> {
         for player in self.unwall(&self.people_here()) {
-            self.chat
+            self.online
+                .chat
                 .tell(player, "你被围住了，已挪到旁边的空处".into())?;
         }
         Ok(())

@@ -33,7 +33,7 @@ pub(in crate::authority) struct ArmorHost {
 impl AuthorityState {
     /// `player` 此刻被不稳定诅咒停用的护甲槽。
     pub(in crate::authority) fn suspended_armor(&self, player: PlayerId) -> [bool; 4] {
-        let kept = self.armor_ench.suspended.get(&player.0);
+        let kept = self.life.armor_ench.suspended.get(&player.0);
         kept.copied().unwrap_or_default()
     }
 
@@ -64,7 +64,7 @@ impl AuthorityState {
                 .armor_enchant_summary(reg, self.suspended_armor(id));
             let survival = core.mode != Mode::Creative;
             let held = std::array::from_fn(|i| ench.has_unstable[i] && !ench.active[i]);
-            self.armor_ench.suspended.insert(id.0, held);
+            self.life.armor_ench.suspended.insert(id.0, held);
             let Some(pose) = self.player_pose(id) else {
                 continue;
             };
@@ -73,7 +73,7 @@ impl AuthorityState {
             if radii == (0, 0) || !survival || still {
                 continue;
             }
-            let dim = self.dims.current(id).dim.clone();
+            let dim = self.route.dims.current(id).dim.clone();
             let feet = pose.feet.map(|c| c.floor() as Coord);
             self.in_dim(&dim, |st| st.freeze(&dim, feet, radii, now))??;
         }
@@ -90,7 +90,10 @@ impl AuthorityState {
         let reg = reference()?;
         let snap = terrain(self)?;
         let fluid = |at| {
-            let name = self.block_names.get(block_at(snap, at)?.0 as usize)?;
+            let name = self
+                .catalog
+                .block_names
+                .get(block_at(snap, at)?.0 as usize)?;
             reg.fluid_class(reg.lookup(name)?)
         };
         let mut sets = Vec::new();
@@ -98,7 +101,7 @@ impl AuthorityState {
         for (at, class) in stride_cells(feet, frost, magma, fluid) {
             let new = stride_blocks(class)
                 .iter()
-                .find_map(|want| self.block_names.iter().position(|n| n == want));
+                .find_map(|want| self.catalog.block_names.iter().position(|n| n == want));
             if let (Some(new), Some(old)) = (new, block_at(snap, at)) {
                 sets.push((at, BlockId(new as u32)));
                 was.push(old);
@@ -107,7 +110,7 @@ impl AuthorityState {
         if sets.is_empty() || !self.land_bulk(&group(&sets))? {
             return Ok(());
         }
-        let temp = &mut self.armor_ench.temp;
+        let temp = &mut self.life.armor_ench.temp;
         let i = temp.iter().position(|(d, _)| d == dim).unwrap_or_else(|| {
             temp.push((dim.clone(), TempBlockTracker::default()));
             temp.len() - 1
@@ -126,7 +129,7 @@ impl AuthorityState {
     }
 
     fn thaw(&mut self, now: u64, all: bool) -> Result<()> {
-        let mut temp = std::mem::take(&mut self.armor_ench.temp);
+        let mut temp = std::mem::take(&mut self.life.armor_ench.temp);
         for (dim, tracker) in &mut temp {
             let due = tracker.drain_expired(if all { u64::MAX } else { now });
             if due.is_empty() {
@@ -150,7 +153,7 @@ impl AuthorityState {
             })??;
         }
         temp.retain(|(_, t)| !t.is_empty());
-        self.armor_ench.temp = temp;
+        self.life.armor_ench.temp = temp;
         Ok(())
     }
 }

@@ -35,7 +35,7 @@ impl Scene<'_> {
         let mut boxes = ContainersStage::default();
         self.st
             .chests
-            .create_placed(&self.st.block_table, &[(home, id)], &mut boxes)?;
+            .create_placed(&self.st.catalog.block_table, &[(home, id)], &mut boxes)?;
         let parts = self.st.chest_part(&boxes).into_iter().collect();
         self.st.commit_decks(None, &Default::default(), parts)?;
         self.st.dim.chests.commit(boxes, self.st.dim.world.now_ms());
@@ -47,7 +47,12 @@ impl Scene<'_> {
     pub fn block_on_ring(&mut self, key: u32, cell: [Coord; 3]) -> Result<Option<String>> {
         let at = BlockPos::new(cell[0], cell[1], cell[2]);
         let space = self.st.decks.ring(SpaceKey(key)).context("没有这座环")?.1;
-        Ok(self.st.block_names.get(space.get(at).0 as usize).cloned())
+        Ok(self
+            .st
+            .catalog
+            .block_names
+            .get(space.get(at).0 as usize)
+            .cloned())
     }
 
     /// 载具或大环 `key` 上的一格，里面的东西记在哪个坐标。用法同 [`Self::put_on_ring`] 返回的。

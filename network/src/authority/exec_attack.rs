@@ -36,7 +36,7 @@ pub(super) fn run_attack(
     match ran {
         Ok(receipt) => {
             if !st.creative(player) {
-                st.diets.record_activity(
+                st.life.diets.record_activity(
                     player.0,
                     mw_mod_diet::Activity {
                         attacks: 1,
@@ -45,17 +45,18 @@ pub(super) fn run_attack(
                 );
             }
             let saved = st
+                .online
                 .sessions
                 .commit(player, op, receipt.encode().to_vec())
                 .map_err(|_| anyhow!("session commit failed"));
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Ok(receipt)
         }
         Err(e) => {
             let why = Refusal::from_error(&e);
             let saved = st.seal_not_executed(player, op, digest, why);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())
         }

@@ -32,12 +32,12 @@ pub(super) fn check_delivery(
         .player_feet(player)
         .map(|p| p.map(|v| v.floor() as Coord));
     ensure!(
-        st.dims.current(player).dim.as_str() == "base:overworld"
+        st.route.dims.current(player).dim.as_str() == "base:overworld"
             && feet.and_then(zone) == Some(n)
             && has_altar(st, n),
         "请到对应矿厅交付"
     );
-    let q = st.quest.book.quest(quest).expect("validated quest");
+    let q = st.story.quest.book.quest(quest).expect("validated quest");
     ensure!(
         next.state(q) == QuestState::Done,
         "请备齐整批试炼物资再交付"
@@ -55,12 +55,13 @@ pub(in crate::authority) fn sealed(
         return false;
     };
     let Some(n) = zone(*pos) else { return false };
-    if st.cur_dim.as_str() != "base:overworld" || st.creative(player) || !has_altar(st, n) {
+    if st.route.cur_dim.as_str() != "base:overworld" || st.creative(player) || !has_altar(st, n) {
         return false;
     }
     let team = team_key(st, player);
-    st.quest
+    st.story
+        .quest
         .book
         .quest(&trial(n))
-        .is_some_and(|q| st.quest.ledger.team(team).state(q) != QuestState::Done)
+        .is_some_and(|q| st.story.quest.ledger.team(team).state(q) != QuestState::Done)
 }

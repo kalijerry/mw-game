@@ -31,59 +31,65 @@ pub(super) fn execute_server_command(
             .can_edit(ticket, chunk)
             .context("chunk access denied")?;
     }
-    let now = st.started.elapsed().as_millis() as u64;
-    st.active_players.insert(player, now);
+    let now = st.server.started.elapsed().as_millis() as u64;
+    st.online.active_players.insert(player, now);
     let mut digest_input = Vec::with_capacity(4 + 8 + raw_line.len());
     digest_input.extend_from_slice(b"MWX1");
     digest_input.extend_from_slice(&generation.to_le_bytes());
     digest_input.extend_from_slice(raw_line.as_bytes());
     let digest = mw_session::digest(&digest_input);
 
-    st.srv_sessions.expire(player, now);
-    if matches!(st.srv_sessions.phase(player), Phase::Suspended { .. }) {
-        st.srv_sessions
+    st.online.srv_sessions.expire(player, now);
+    if matches!(
+        st.online.srv_sessions.phase(player),
+        Phase::Suspended { .. }
+    ) {
+        st.online
+            .srv_sessions
             .resume(player, generation, 0, now, 0)
             .map_err(|_| anyhow!("resume denied"))?;
     } else {
-        st.srv_sessions.secure_verified(player);
-        st.srv_sessions
+        st.online.srv_sessions.secure_verified(player);
+        st.online
+            .srv_sessions
             .authenticated(player, generation)
             .map_err(|_| anyhow!("login denied"))?;
     }
-    let replay = match st.srv_sessions.submit(player, op, digest) {
+    let replay = match st.online.srv_sessions.submit(player, op, digest) {
         Ok(Admit::New) => None,
         Ok(Admit::Replay(receipt)) => Some(ServerCommandReceipt::decode(&receipt.to_bytes())?),
         Ok(Admit::InFlight) => {
-            st.srv_sessions.disconnected(player, now);
+            st.online.srv_sessions.disconnected(player, now);
             return Err(crate::RequestError::Busy.into());
         }
         Ok(Admit::Stale { .. }) => {
-            st.srv_sessions.disconnected(player, now);
+            st.online.srv_sessions.disconnected(player, now);
             return Err(crate::RequestError::ResyncRequired.into());
         }
         _ => {
-            st.srv_sessions.disconnected(player, now);
+            st.online.srv_sessions.disconnected(player, now);
             bail!("command rejected or conflicted");
         }
     };
     if let Some(receipt) = replay {
-        st.srv_sessions.disconnected(player, now);
+        st.online.srv_sessions.disconnected(player, now);
         return Ok(receipt);
     }
     let res = run_inner(st, player, ticket, (op, digest, now), cmd);
     let receipt = match res {
         Ok(r) => r,
         Err(err) => {
-            st.srv_sessions.abort(player, op);
-            st.srv_sessions.disconnected(player, now);
+            st.online.srv_sessions.abort(player, op);
+            st.online.srv_sessions.disconnected(player, now);
             return Err(err);
         }
     };
     let encoded = receipt.encode()?;
-    st.srv_sessions
+    st.online
+        .srv_sessions
         .commit(player, op, encoded)
         .map_err(|_| anyhow!("session commit failed"))?;
-    st.srv_sessions.disconnected(player, now);
+    st.online.srv_sessions.disconnected(player, now);
     Ok(receipt)
 }
 
@@ -99,7 +105,11 @@ fn run_inner(
         ServerCommand::SetBlock { pos, block } => run_setblock(st, who, *pos, block),
         ServerCommand::Give { item, count, ench } => {
             let now = st.world.now_ms();
-            st.ensure_player(player, ticket, st.started.elapsed().as_millis() as u64)?;
+            st.ensure_player(
+                player,
+                ticket,
+                st.server.started.elapsed().as_millis() as u64,
+            )?;
             let stage = st
                 .players
                 .plan_give_with(player, item, *count, ench.as_deref())?;
@@ -145,6 +155,7 @@ fn run_inner(
         ServerCommand::Difficulty(diff) => super::srv_cmd::extra::run_difficulty(st, *diff),
         ServerCommand::Tp { pos } => {
             let rev = st
+                .server
                 .srv_world
                 .teleport_revision
                 .checked_add(1)
@@ -158,7 +169,7 @@ fn run_inner(
                 "teleport coordinates out of range"
             );
             super::presence::arrive(st, player, *pos)?;
-            st.srv_world.teleport_revision = rev;
+            st.server.srv_world.teleport_revision = rev;
             Ok(ServerCommandReceipt {
                 outcome: ServerCommandOutcome::Applied,
                 revision: rev,
@@ -216,7 +227,7 @@ fn run_dim(
     // 离开处只在位姿有效时才有：没有已发布位姿的玩家不记。
     let leave = st.player_feet(player);
     let logged = st.log_dimension(who, dim, leave, &receipt.encode()?)?;
-    if let Err(e) = st.dims.switch(player, id.clone()) {
+    if let Err(e) = st.route.dims.switch(player, id.clone()) {
         st.void_logged(logged, player, who.1, who.2);
         bail!("dimension switch failed: {e}");
     }

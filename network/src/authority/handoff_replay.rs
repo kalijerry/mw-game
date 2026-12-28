@@ -65,7 +65,7 @@ pub(super) fn recover_before(
     applied_upto: u64,
     before: u64,
 ) -> Result<Replayed> {
-    let Some(log) = st.handoff.as_ref() else {
+    let Some(log) = st.storage.handoff.as_ref() else {
         return Ok(Replayed::default());
     };
     let records = read_all(log, applied_upto)?;
@@ -91,7 +91,7 @@ pub(super) fn recover_before(
             _ if voided.contains(&rec.seq) => out.voided += 1,
             Kind::Sealed => {
                 let (_, digest, _) = split_output(&rec.output)?;
-                st.sessions.replay_commit(
+                st.online.sessions.replay_commit(
                     PlayerId(rec.player),
                     OpId(rec.op),
                     digest,
@@ -195,13 +195,13 @@ fn redo(
             st.players
                 .commit_player(PlayerId(rec.player), stage, rec.now_ms);
         } else if d.name == super::vitals::JOURNAL_DOMAIN {
-            st.vitals.redo(rec.player, &d.stage, rec.now_ms)?;
-            if st.vitals.stable_rev(rec.player) != d.post_rev {
+            st.life.vitals.redo(rec.player, &d.stage, rec.now_ms)?;
+            if st.life.vitals.stable_rev(rec.player) != d.post_rev {
                 bail!("domain {} redone to revision {}", d.name, d.post_rev);
             }
         } else if d.name == super::diet::JOURNAL_DOMAIN {
-            st.diets.redo(rec.player, &d.stage, rec.now_ms)?;
-            if st.diets.stable_rev(rec.player) != d.post_rev {
+            st.life.diets.redo(rec.player, &d.stage, rec.now_ms)?;
+            if st.life.diets.stable_rev(rec.player) != d.post_rev {
                 bail!("domain {} redone to revision {}", d.name, d.post_rev);
             }
         } else if d.name == super::wildlife::village::DOMAIN {
@@ -277,8 +277,8 @@ fn redo(
     redo_world_parts(st, world_parts)?;
     // 回执在写日志时就已确定，重放原样放回，所以原号重试得到崩溃前的结果。
     let sessions = match ledger {
-        Ledger::Command => Some(&mut st.sessions),
-        Ledger::Server => Some(&mut st.srv_sessions),
+        Ledger::Command => Some(&mut st.online.sessions),
+        Ledger::Server => Some(&mut st.online.srv_sessions),
         // 网页回执归网关，已在 `recover` 里收集。
         Ledger::Web => None,
     };

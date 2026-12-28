@@ -77,11 +77,11 @@ pub(super) fn server(positions: &[[Coord; 3]], tick_ms: u32, threads: usize) -> 
         grouped,
     );
     let (items, recipes) = pack_wire::catalog(&plan(), None, &[], &Default::default()).unwrap();
-    st.block_table = pack_wire::open(
+    st.catalog.block_table = pack_wire::open(
         &plan(),
         &mut MemoryStore::default(),
         &items,
-        (&st.block_names, &reg),
+        (&st.catalog.block_names, &reg),
         1,
         0,
     )
@@ -166,7 +166,7 @@ fn card_and_batch_replay_after_physics_merge() {
         spawn(&mut st, 1370, 0, 2, 0);
         spawn(&mut st, 4500, 0, 4, 0);
         spawn(&mut st, 5500, 1, 7, 0);
-        st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+        st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
         st
     };
     let mut live = initial();

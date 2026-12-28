@@ -69,7 +69,7 @@ fn build_platform_world(plan: PackPlan, platform_y: i32) -> (AuthorityState, Ser
         .unwrap();
     let pub_map = Arc::new(std::sync::RwLock::new(BTreeMap::new()));
     let mut st = AuthorityState::for_test(world, blocks, items, pub_map, BTreeMap::new());
-    st.block_table = table;
+    st.catalog.block_table = table;
     st.drop_field = field.clone();
     st.space_drops = space_drops;
     st.sync_drop_fields();
@@ -184,7 +184,7 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
     // `group_drops_with_meta` 在空间未加载时不会把局部坐标误当成普通世界坐标发布。
     let grouped = group_drops_with_meta(
         snap,
-        &st.items,
+        &st.catalog.items,
         true,
         DROP_DEFAULT_DIM,
         &st.decks,
@@ -217,13 +217,13 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
     assert_eq!(after.drops[0].count, 3);
     assert!(after.location_of(0).is_overworld());
     // 跨维度不得拾取普通世界掉落物（即使同为 space: None）。
-    st.cur_dim = mw_worldgen::dimension::DimensionId::parse("base:other").unwrap();
+    st.route.cur_dim = mw_worldgen::dimension::DimensionId::parse("base:other").unwrap();
     let mut cross_dim = Vec::new();
     assert!(
         plan_pickup(&st, PlayerId(10), 0, 0, &mut cross_dim).is_err(),
         "non-main dimension player must not pick up overworld drop"
     );
-    st.cur_dim = mw_worldgen::dimension::DimensionId::main();
+    st.route.cur_dim = mw_worldgen::dimension::DimensionId::main();
     let mut missing = Vec::new();
     let err = plan_pickup(&st, PlayerId(10), 999, 0, &mut missing)
         .err()
@@ -238,7 +238,7 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
     assert_eq!(refusal.object, 999);
     let grouped = group_drops_with_meta(
         after,
-        &st.items,
+        &st.catalog.items,
         true,
         DROP_DEFAULT_DIM,
         &st.decks,
@@ -249,7 +249,7 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
     .unwrap();
     let chunk1 = mw_world::ChunkPos::new(1, 0, 0);
     let entity = &grouped[&chunk1][&0];
-    let decoded = decode_drop_any(&entity.data, st.items.names().len() as u32).unwrap();
+    let decoded = decode_drop_any(&entity.data, st.catalog.items.names().len() as u32).unwrap();
     assert!(matches!(decoded, DecodedDrop::Legacy(p) if p.count == 3));
     // 非默认参考系携带完整的 v2 扩展元数据（维度、参考系、采样时刻与版本）。
     let rev = st.world.revision(DROPS_ID).unwrap();
@@ -265,7 +265,7 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
     let framed = st.world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
     let grouped = group_drops_with_meta(
         framed,
-        &st.items,
+        &st.catalog.items,
         true,
         DROP_DEFAULT_DIM,
         &st.decks,
@@ -274,7 +274,11 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
         |_| true,
     )
     .unwrap();
-    let meta = decode_drop_meta(&grouped[&chunk1][&0].data, st.items.names().len() as u32).unwrap();
+    let meta = decode_drop_meta(
+        &grouped[&chunk1][&0].data,
+        st.catalog.items.names().len() as u32,
+    )
+    .unwrap();
     assert_eq!(meta.dim, DROP_DEFAULT_DIM);
     assert_eq!(meta.frame, "custom:frame");
     assert_eq!(meta.space_id, None);

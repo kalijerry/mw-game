@@ -80,9 +80,9 @@ impl AuthorityState {
             let near = centers.iter().map(|&c| p.dist_sq(c)).min();
             near.unwrap_or_else(|| p.dist_sq(incoming))
         };
-        let dims = &self.dims;
+        let dims = &self.route.dims;
         let (mut outside, farthest) = self.grants.with_active_windows(
-            |id| dims.current(id).dim == self.cur_dim,
+            |id| dims.current(id).dim == self.route.cur_dim,
             |is_in_window| {
                 let mut outside: Vec<Order> = Vec::new();
                 let mut farthest = None;

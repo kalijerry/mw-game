@@ -131,12 +131,17 @@ fn source_tag(source: DamageSource) -> &'static str {
 /// 本玩家此刻的体征与饮食文本：首行 `生命 氧气毫秒`，次行饮食记录，后续可选 0..=4 行 `hurt ...`。
 pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
     use std::fmt::Write;
-    let Some(rec) = st.vitals.rec(player.0) else {
+    let Some(rec) = st.life.vitals.rec(player.0) else {
         return String::new();
     };
-    let diet = st.diets.get(player.0).map(|d| d.text()).unwrap_or_default();
+    let diet = st
+        .life
+        .diets
+        .get(player.0)
+        .map(|d| d.text())
+        .unwrap_or_default();
     let mut out = format!("{} {}\n{diet}", rec.health(), rec.air_ms());
-    for h in st.vitals.recent_hurts(player.0) {
+    for h in st.life.vitals.recent_hurts(player.0) {
         let [vx, vy, vz] = h.knockback_mm_s;
         let (has_from, [fx, fy, fz]) = match h.from_mm {
             Some(pos) => (1u8, pos),
@@ -158,9 +163,10 @@ pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
 /// 在模拟线程上鉴权并读取：只回比 `after` 新的最近一次死亡，且玩家此刻仍是死亡状态。
 /// 重生之后旧通知不再发出，重连或重启的客户端不会把已活过来的玩家当成死者。
 pub(super) fn answer(st: &mut AuthorityState, player: PlayerId, after: u64) -> DeathNotice {
-    st.vitals
+    st.life
+        .vitals
         .notice(player.0)
-        .filter(|_| st.vitals.rec(player.0).is_some_and(|r| r.is_dead()))
+        .filter(|_| st.life.vitals.rec(player.0).is_some_and(|r| r.is_dead()))
         .filter(|n| n.seq > after)
         .unwrap_or(DeathNotice::NONE)
 }

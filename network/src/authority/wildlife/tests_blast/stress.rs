@@ -26,7 +26,7 @@ fn stress(title: &str, sites: &[[Coord; 3]], signal: bool) {
     let put: Vec<_> = sites.iter().map(|&p| (p, CHARGE)).collect();
     let dir = tempfile::tempdir().unwrap();
     let mut st = host(8, &put);
-    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     // 开服头一刻各系统要把现有区块过一遍，不算在爆炸头上。
     run(&mut st, 3);
     let lit = if signal {

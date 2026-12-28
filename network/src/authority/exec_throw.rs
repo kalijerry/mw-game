@@ -67,7 +67,7 @@ pub(super) fn payload(
     let aboard_loc = st
         .aboard(player)
         .filter(|_| matches!(cmd, super::AuthorityCommand::Throw { .. }))
-        .map(|a| mw_mod_drops::DropLocation::in_space(st.cur_dim.as_str(), a.space));
+        .map(|a| mw_mod_drops::DropLocation::in_space(st.route.cur_dim.as_str(), a.space));
     payload_in(st, aboard_loc.as_ref(), None, stage)
 }
 
@@ -112,7 +112,7 @@ pub(super) fn spawn_line(
     let mm = |v: [f64; 3]| v.map(|c| (c * 1000.0).round() as i64);
     let ([x, y, z], [u, v, w]) = (mm(pos), mm(vel));
     let head = format!("{x} {y} {z} {u} {v} {w} {item} {count} {delay_ms}");
-    let cur_dim = st.cur_dim.as_str();
+    let cur_dim = st.route.cur_dim.as_str();
     match loc {
         Some(l) => match l.space {
             Some(space) => format!("spawn_in {head} {} 1 {space} {}", l.dim, l.frame),

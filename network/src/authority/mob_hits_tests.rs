@@ -42,11 +42,15 @@ fn play(st: &mut AuthorityState, step: u64, until: u64, hits: &[(u64, u32)]) {
 #[test]
 fn a_hit_costs_health_and_pauses_regeneration() {
     let mut st = armed(20);
-    let rev = st.vitals.stable_rev(P.0);
+    let rev = st.life.vitals.stable_rev(P.0);
     hit(&mut st, 1100, 3);
     run(&mut st, 1000, 1000);
     assert_eq!(health(&st), 17, "20 - 3，刚受伤不回复");
-    assert_eq!(st.vitals.stable_rev(P.0), rev + 2, "一次受伤加一格推进");
+    assert_eq!(
+        st.life.vitals.stable_rev(P.0),
+        rev + 2,
+        "一次受伤加一格推进"
+    );
 }
 
 #[test]
@@ -57,7 +61,7 @@ fn a_long_tick_applies_each_hit_before_the_quantum_it_falls_in() {
     hit(&mut st, 1200, 3);
     run(&mut st, 3000, 3000);
     assert_eq!(health(&st), 13, "20 - 3 - 4；最后一击后只过了两格，不回复");
-    let rec = st.vitals.rec(P.0).unwrap();
+    let rec = st.life.vitals.rec(P.0).unwrap();
     assert_eq!(
         rec.snap.since_hurt_ms, 2000,
         "第二击落在第 3 格之前，其后两格各一秒"
@@ -83,7 +87,10 @@ fn the_same_hits_give_the_same_vitals_at_any_step_size() {
         play(&mut st, step, 7000, &hits);
         // 20 - 6 - 5；末次受伤后只过去 3000 ms，仍不回复。
         assert_eq!(health(&st), 9, "{step}");
-        seen.push((*st.vitals.rec(P.0).unwrap(), st.vitals.stable_rev(P.0)));
+        seen.push((
+            *st.life.vitals.rec(P.0).unwrap(),
+            st.life.vitals.stable_rev(P.0),
+        ));
     }
     assert!(seen.windows(2).all(|w| w[0] == w[1]), "{seen:?}");
 }
@@ -107,22 +114,22 @@ fn a_lethal_hit_finishes_the_relic_in_the_same_commit_and_later_hits_drop() {
     hit(&mut st, 1500, 10);
     hit(&mut st, 1600, 4);
     run(&mut st, 1000, 1000);
-    let rec = st.vitals.rec(P.0).unwrap();
+    let rec = st.life.vitals.rec(P.0).unwrap();
     assert!(rec.is_dead());
     assert_eq!((rec.death_seq, rec.relic_done), (1, true));
-    let notice = st.vitals.notice(P.0).unwrap();
+    let notice = st.life.vitals.notice(P.0).unwrap();
     assert_eq!((notice.seq, notice.moved), (1, 5), "五件物品搬走");
     let at = notice.relic.expect("遗物箱已放");
     assert!(st.chests.lookup(at).0.is_some(), "箱子登记在死亡处");
-    let rev = st.vitals.stable_rev(P.0);
+    let rev = st.life.vitals.stable_rev(P.0);
     hit(&mut st, 2100, 4);
     run(&mut st, 1000, 3000);
     assert_eq!(
-        st.vitals.stable_rev(P.0),
+        st.life.vitals.stable_rev(P.0),
         rev,
         "死者的命中丢弃，死后时间不流逝"
     );
-    assert_eq!(st.vitals.rec(P.0).unwrap().death_seq, 1);
+    assert_eq!(st.life.vitals.rec(P.0).unwrap().death_seq, 1);
 }
 
 #[test]
@@ -132,22 +139,23 @@ fn creative_and_offline_players_ignore_hits() {
     core.mode = Mode::Creative;
     st.players.state.insert(P.0, core, 0);
     hit(&mut st, 1100, 7);
-    let before = st.vitals.stable_rev(P.0);
+    let before = st.life.vitals.stable_rev(P.0);
     run(&mut st, 1000, 1000);
     assert_eq!(health(&st), 20, "创造模式免伤");
     assert_eq!(
-        st.vitals.stable_rev(P.0),
+        st.life.vitals.stable_rev(P.0),
         before + 1,
         "只有一格推进，没有受伤的提交"
     );
 
     let mut st = armed(20);
-    st.active_players.clear();
+    st.online.active_players.clear();
     hit(&mut st, 1100, 7);
     run(&mut st, 1000, 1000);
     assert_eq!(health(&st), 20, "离线玩家的命中丢弃");
-    st.active_players
-        .insert(P, st.started.elapsed().as_millis() as u64);
+    st.online
+        .active_players
+        .insert(P, st.server.started.elapsed().as_millis() as u64);
     run(&mut st, 1000, 2000);
     assert_eq!(health(&st), 20, "命中不会留到玩家再次上线");
 }
@@ -171,7 +179,7 @@ fn mob_hit_emits_hurt_line_in_status_skips_invuln_and_clears_on_respawn() {
     );
 
     // 清空受击记录后状态回到两行，且下次命中序号单调递增为 2。
-    st.vitals.clear_hurts(P.0);
+    st.life.vitals.clear_hurts(P.0);
     assert_eq!(super::death_query::status(&st, P).lines().count(), 2);
     hit(&mut st, 2200, 2);
     run(&mut st, 1000, 1000);

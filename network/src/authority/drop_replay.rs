@@ -26,7 +26,8 @@ pub(super) fn header(st: &AuthorityState, bytes: &mut Vec<u8>) {
         };
         bytes.extend(anchor.to_le_bytes());
         bytes.extend(
-            st.handoff
+            st.storage
+                .handoff
                 .as_ref()
                 .map_or(0, |log| log.first_seq)
                 .to_le_bytes(),

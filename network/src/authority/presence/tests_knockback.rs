@@ -48,12 +48,12 @@ fn starving_player_receiving_mob_knockback_is_not_rejected_for_speed() {
         .grant(hash_ticket(&ticket), me, 1, origin)
         .unwrap();
     st.players.admit(me, None, [2.5, 1.0, 2.5], 0);
-    st.vitals.admit(me.0, 0);
+    st.life.vitals.admit(me.0, 0);
     let diet = PlayerDiet::from_text("standard 0").expect("valid starving diet");
-    st.diets.state.insert(me.0, diet);
-    st.diets.present.insert(me.0);
+    st.life.diets.state.insert(me.0, diet);
+    st.life.diets.present.insert(me.0);
     assert!(
-        st.diets.sprint_blocked(me.0),
+        st.life.diets.sprint_blocked(me.0),
         "饥饿应触发禁疾跑 5.8 m/s 上限"
     );
 

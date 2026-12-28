@@ -127,6 +127,17 @@ impl Players {
 }
 
 impl AuthorityState {
+    #[cfg(test)]
+    pub(in crate::authority) fn follow_path(
+        &mut self,
+        ticket: &[u8; 32],
+        scope: &crate::dimension::DimScope,
+        path: &PlayerPath,
+    ) -> Result<Presence> {
+        self.follow_path_ext(ticket, scope, path, None)
+            .map(|(reply, _)| reply)
+    }
+
     /// 仅使用通过服务端校验的脚底位置，双精度。未入场、过期或已撤权时不可用于授权。
     pub(super) fn player_feet(&self, id: PlayerId) -> Option<[f64; 3]> {
         self.player_pose(id).map(|p| p.feet)
@@ -172,13 +183,13 @@ impl AuthorityState {
 
     /// 已到的玩家请求都处理完了：到此刻还没上报的人，是真的没有上报。
     pub(in crate::authority) fn heard_everyone(&mut self) {
-        self.presence.4 = Some(self.started.elapsed().as_millis() as u64);
+        self.presence.4 = Some(self.server.started.elapsed().as_millis() as u64);
     }
 
     /// 判断谁不在了用的时刻。请求排着队时停在上次处理完的时候：
     /// 上报可能早就到了，只是还没轮到，不能算他掉线。
     fn heard_ms(&self) -> u64 {
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.server.started.elapsed().as_millis() as u64;
         let floor = now.saturating_sub(BACKLOG_MS);
         self.presence.4.map_or(now, |at| at.max(floor))
     }
@@ -196,7 +207,7 @@ impl AuthorityState {
     /// 刷新已在场玩家的租约时间戳；仅在入场前已核验在线的耗时同步指令完成后调用。
     /// 不新建条目，也不绕过 `grants.still_visible` 的撤权校验。
     pub(in crate::authority) fn renew_lease(&mut self, id: PlayerId) {
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.server.started.elapsed().as_millis() as u64;
         if let Some(entry) = self.presence.0.get_mut(&id) {
             entry.last_ms = now;
         }
@@ -207,7 +218,7 @@ impl AuthorityState {
             return Vec::new();
         };
         // 不同维度的玩家互不可见，同坐标也不会串。
-        let here = self.dims.current(id).dim;
+        let here = self.route.dims.current(id).dim;
         self.presence
             .0
             .iter()
@@ -215,8 +226,8 @@ impl AuthorityState {
                 if other == id
                     || !p.published
                     || !self.live(other, p)
-                    || self.dims.current(other).dim != here
-                    || self.vitals.rec(other.0).is_some_and(|r| r.is_dead())
+                    || self.route.dims.current(other).dim != here
+                    || self.life.vitals.rec(other.0).is_some_and(|r| r.is_dead())
                 {
                     return None;
                 }

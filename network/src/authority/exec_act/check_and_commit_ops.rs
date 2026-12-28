@@ -106,13 +106,11 @@ pub(super) fn check_and_commit(
             bail!(Refusal::of(RefuseRule::NoAccess));
         }
     }
-    let (snapshot, table) = (
-        st.world
-            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-            .ok_or_else(|| anyhow!("terrain unavailable"))?
-            .1,
-        &st.block_table,
-    );
+    let (_, snapshot) = st
+        .world
+        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+        .ok_or_else(|| anyhow!("terrain unavailable"))?;
+    let table = &st.catalog.block_table;
     let terrain = match action {
         Action::Pickup { .. } => {
             LocalTerrain::gather(snapshot, table, &st.chunk_revs, [0; 3], [-1; 3])
@@ -229,9 +227,9 @@ pub(super) fn check_and_commit(
         action,
         expect,
     };
-    let mut dig = st.dig.get(&player.0).copied().unwrap_or_default();
+    let mut dig = st.life.dig.get(&player.0).copied().unwrap_or_default();
     let world = mw_actions::enchant::DigWorld {
-        seed: st.world_seed,
+        seed: st.server.world_seed,
         now_ms: req.now_ms,
         recipes: st.players.recipes.clone(),
     };
@@ -272,8 +270,9 @@ pub(super) fn check_and_commit(
     if matches!(req.action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
         st.gate_charges(player, &placed)?;
+        let table = &st.catalog.block_table;
         st.chests
-            .create_placed(&st.block_table, &placed, &mut outcome.stages.containers)?;
+            .create_placed(table, &placed, &mut outcome.stages.containers)?;
     }
     let (extra, effects) = break_hook
         .taken
@@ -293,7 +292,7 @@ pub(super) fn check_and_commit(
         tx.commit();
     }
     if tuning.is_some() {
-        st.dig.insert(player.0, dig);
+        st.life.dig.insert(player.0, dig);
         *dug = tuning;
     }
     Ok(receipt)

@@ -42,7 +42,10 @@ pub(in crate::authority) fn peek_break(
     let (_, snap) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
     let at = BlockPos::new(pos[0], pos[1], pos[2]);
     let chunk = snap.chunks.get(&at.chunk())?;
-    let name = st.block_names.get(chunk.get(at.local()).0 as usize)?;
+    let name = st
+        .catalog
+        .block_names
+        .get(chunk.get(at.local()).0 as usize)?;
     (name == TROUGH_BLOCK).then_some(Broken { pos })
 }
 
@@ -80,7 +83,7 @@ pub(in crate::authority) fn plan_use(
     let name = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize));
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize));
     if let Some(species) = name.and_then(|n| wild_hive_species(n)) {
         return super::hive::plan_hive(views, player, species, pos, expect_rev).map(Some);
     }

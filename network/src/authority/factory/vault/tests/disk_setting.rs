@@ -7,7 +7,7 @@ use crate::authority::terrain::bulk::group;
 fn priority_and_partition_change_over_the_wire_and_stay_on_the_disk() {
     const RACK: [Coord; 3] = [2, 1, 0];
     let (_dir, mut st) = server();
-    let block = st.block_table.id("base:vault_rack").unwrap();
+    let block = st.catalog.block_table.id("base:vault_rack").unwrap();
     st.land_bulk(&group(&[(RACK, block)])).unwrap();
     st.sync_factory().unwrap();
     let plank = st.players.registry().id("plank").unwrap().0;

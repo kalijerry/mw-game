@@ -22,7 +22,7 @@ impl AuthorityState {
     /// 真实时间，和世界时钟差多少，机器就会少做或多做多少，取走成品的记录便重做不了。
     pub(super) fn log_applied(&mut self, op: &AppliedOp<'_>) -> Result<Logged> {
         let now_ms = self.world.now_ms();
-        match self.handoff.as_mut() {
+        match self.storage.handoff.as_mut() {
             Some(log) => Ok(Logged(Some(log.applied(&AppliedOp {
                 now_ms,
                 ..op.clone()
@@ -34,7 +34,7 @@ impl AuthorityState {
     /// 日志已写但世界提交失败：写作废标记，恢复时跳过该条。
     pub(super) fn void_logged(&mut self, logged: Logged, player: PlayerId, op: OpId, _now: u64) {
         let now = self.world.now_ms();
-        if let (Some(log), Logged(Some(seq))) = (self.handoff.as_mut(), logged) {
+        if let (Some(log), Logged(Some(seq))) = (self.storage.handoff.as_mut(), logged) {
             // 作废标记写不进去时服务无法保证重放正确，停在这里比悄悄继续安全。
             log.voided(player.0, op.0, now, seq)
                 .expect("journal void marker");
@@ -49,15 +49,16 @@ impl AuthorityState {
         digest: Digest,
         why: Refusal,
     ) -> Result<()> {
-        self.op_records.refused(player, op, why);
+        self.debug.op_records.refused(player, op, why);
         let now = self.world.now_ms();
-        if let Some(log) = self.handoff.as_mut() {
+        if let Some(log) = self.storage.handoff.as_mut() {
             if let Err(e) = log.sealed(player.0, op.0, now, digest) {
-                self.sessions.abort(player, op);
+                self.online.sessions.abort(player, op);
                 return Err(e);
             }
         }
-        self.sessions
+        self.online
+            .sessions
             .commit(player, op, why.sealed())
             .map_err(|_| anyhow!("session commit failed"))
     }
@@ -134,7 +135,7 @@ impl AuthorityState {
         }
         stage.extend_from_slice(payload);
         Part {
-            name: super::state::qualify(name, &self.cur_dim),
+            name: super::state::qualify(name, &self.route.cur_dim),
             pre,
             post: pre + 1,
             stage,
@@ -152,7 +153,7 @@ impl AuthorityState {
     ) -> Result<Logged> {
         // 回执属于发令人的会话，重放时不能放进被作用玩家的账本。
         let receipt = match ledger {
-            Ledger::Server if self.srv_world.on_behalf => &[],
+            Ledger::Server if self.server.srv_world.on_behalf => &[],
             _ => receipt,
         };
         self.log_applied(&Self::record(ledger, who, handoff, parts, receipt))

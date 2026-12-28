@@ -32,7 +32,7 @@ impl AuthorityState {
         );
         let terrain = LocalTerrain::gather(
             self.terrain_snapshot()?,
-            &self.block_table,
+            &self.catalog.block_table,
             &self.chunk_revs,
             lo,
             hi,

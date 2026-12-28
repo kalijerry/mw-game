@@ -95,7 +95,7 @@ impl AuthorityState {
     /// 只读访问本服启动时冻结的物理注册表（与单机同源）。
     #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn physics_registry(&self) -> &PhysicsRegistry {
-        &self.physics
+        &self.motion.physics
     }
 
     /// 经冻结物理注册表解析指定位置脚下地面的有效材质（含 `base:player` 配对覆盖）。
@@ -115,7 +115,7 @@ impl AuthorityState {
                 .at(key, self.world.now_ms())
                 .and_then(|deck| {
                     let b = deck.space.get(BlockPos::new(cell[0], cell[1], cell[2]));
-                    self.block_table.name(b)
+                    self.catalog.block_table.name(b)
                 })
                 .unwrap_or("")
         } else {
@@ -133,16 +133,17 @@ impl AuthorityState {
                         cell[2].rem_euclid(coord(CHUNK_SIZE)) as u8,
                     );
                     let b = snap.chunks.get(&cp)?.get(lp);
-                    self.block_table.name(b)
+                    self.catalog.block_table.name(b)
                 })
                 .unwrap_or("")
         };
-        let (mat_id, _) = block_material(&self.physics, name);
+        let (mat_id, _) = block_material(&self.motion.physics, name);
         let player_id = MaterialId("base:player".to_owned());
         let effective = self
+            .motion
             .physics
             .resolve_pair(&player_id, &mat_id)
-            .unwrap_or_else(|_| self.physics.material_or_default(&mat_id));
+            .unwrap_or_else(|_| self.motion.physics.material_or_default(&mat_id));
         (mat_id, effective)
     }
 
@@ -154,7 +155,9 @@ impl AuthorityState {
         mass: f64,
         allowed_packs: Option<BTreeSet<String>>,
     ) -> Result<(), PhysicsError> {
-        self.forces.register_target(target_id, mass, allowed_packs)
+        self.motion
+            .forces
+            .register_target(target_id, mass, allowed_packs)
     }
 
     /// 提交一次冲量或持续力请求（按当前权威游戏时刻与单调提交序入队）。
@@ -164,13 +167,14 @@ impl AuthorityState {
         request: ForceRequest,
     ) -> Result<bool, PhysicsError> {
         let now_ms = self.world.now_ms();
-        self.forces.submit(now_ms, request)
+        self.motion.forces.submit(now_ms, request)
     }
 
     /// 结算 `[last_ms, world.now_ms())` 内的受力队列并把速度增量写入在线玩家 `rel_vel`。
     pub(super) fn step_forces(&mut self) -> Result<()> {
         let now_ms = self.world.now_ms();
         let settlements = self
+            .motion
             .forces
             .settle_to(now_ms)
             .map_err(|e| anyhow::anyhow!("force settle failed: {e}"))?
@@ -185,18 +189,18 @@ impl AuthorityState {
     /// 最近一次权威 tick 的受力结算结果。
     #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn last_force_settlements(&self) -> &[ForceSettlement] {
-        &self.forces.last_settlements
+        &self.motion.forces.last_settlements
     }
 
     /// 待结算的一次性冲量数。
     #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn pending_impulse_count(&self) -> usize {
-        self.forces.queue.pending_impulse_count()
+        self.motion.forces.queue.pending_impulse_count()
     }
 
     /// 当前活跃的持续力数。
     #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn active_force_count(&self) -> usize {
-        self.forces.queue.active_force_count()
+        self.motion.forces.queue.active_force_count()
     }
 }

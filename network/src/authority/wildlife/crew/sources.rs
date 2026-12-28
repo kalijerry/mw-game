@@ -44,7 +44,7 @@ impl Sources {
                     }
                     if st.chests.containers.get(at).is_some() {
                         let block = st.block_at(at);
-                        let name = block.and_then(|b| st.block_names.get(b.0 as usize));
+                        let name = block.and_then(|b| st.catalog.block_names.get(b.0 as usize));
                         let plain = name.is_some_and(|n| port(n) == Some(Port::Store));
                         if plain && st.may_use_depot(player, at) {
                             boxes.push(at);

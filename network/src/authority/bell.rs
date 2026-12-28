@@ -45,14 +45,14 @@ fn hearers(bell: [Coord; 3], ringer: PlayerId, players: &[(PlayerId, [f64; 3])])
 /// `ringer` 按响了 `pos` 处的门铃。
 pub(super) fn ring(st: &mut AuthorityState, ringer: PlayerId, pos: [Coord; 3]) -> Result<()> {
     let now = st.world.now_ms();
-    if !st.bells.strike(ringer, now) {
+    if !st.tools.bells.strike(ringer, now) {
         return Ok(());
     }
-    let here = st.dims.current(ringer).dim;
+    let here = st.route.dims.current(ringer).dim;
     let mut players = st.online_feet();
-    players.retain(|(id, _)| st.dims.current(*id).dim == here);
+    players.retain(|(id, _)| st.route.dims.current(*id).dim == here);
     for id in hearers(pos, ringer, &players) {
-        st.chat.tell(id, "附近的门铃响了：叮！".into())?;
+        st.online.chat.tell(id, "附近的门铃响了：叮！".into())?;
     }
     Ok(())
 }

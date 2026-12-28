@@ -79,7 +79,7 @@ fn page(st: &AuthorityState) -> Vec<u8> {
 fn round_trip(block: &str, setup: &[(&str, &str)], take: &str, put: &str, item: &str) {
     let dir = tempfile::tempdir().unwrap();
     let mut live = station(block, setup);
-    live.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    live.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     assert!(!press(&mut live, 1, put), "背包里没有个体时放不进");
     assert!(press(&mut live, 2, take));
     assert_eq!(carried(&live, item), 1);
@@ -90,10 +90,10 @@ fn round_trip(block: &str, setup: &[(&str, &str)], take: &str, put: &str, item: 
     assert!(press(&mut live, 4, take));
     assert_eq!(carried(&live, item), 1);
     let want = page(&live);
-    drop(live.handoff.take());
+    drop(live.storage.handoff.take());
 
     let mut again = station(block, setup);
-    again.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    again.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     let out = recover(&mut again, 0).unwrap();
     assert_eq!(out.redone, 3);
     assert_eq!(carried(&again, item), 1);

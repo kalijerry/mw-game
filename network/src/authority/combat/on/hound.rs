@@ -232,6 +232,6 @@ pub(in crate::authority) fn feed(
             crate::authority::quest::watch::signal(st, player, "combat:hound_tamed", 1);
         }
     }
-    let _ = st.chat.tell(player, text);
+    let _ = st.online.chat.tell(player, text);
     Ok(receipt)
 }

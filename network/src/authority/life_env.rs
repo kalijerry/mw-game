@@ -26,7 +26,7 @@ impl AuthorityState {
             regen: true,
             ..Surroundings::default()
         };
-        let base_air = self.vitals.state.config().max_air_ms;
+        let base_air = self.life.vitals.state.config().max_air_ms;
         let max_air_ms = self.players.state.core(player.0).map_or(base_air, |c| {
             let reg = self.players.registry();
             let air = c.active().loadout(reg).breath_ms(base_air);
@@ -41,7 +41,7 @@ impl AuthorityState {
             .state
             .core(player.0)
             .is_none_or(|c| c.mode == Mode::Creative);
-        let here = self.cur_dim.is_main() && self.dims.current(player).dim.is_main();
+        let here = self.route.cur_dim.is_main() && self.route.dims.current(player).dim.is_main();
         let mut env = match (self.player_feet(player), creative, here) {
             (Some(feet), false, true) => {
                 let eye = self.player_pose(player).map_or_else(
@@ -85,7 +85,7 @@ impl AuthorityState {
     }
 
     fn fell_from_sanctum(&self, player: PlayerId, feet: [f64; 3]) -> bool {
-        self.dims.current(player).dim.as_str() == mw_mainline::VOID_SANCTUM_DIM
+        self.route.dims.current(player).dim.as_str() == mw_mainline::VOID_SANCTUM_DIM
             && feet[1] < f64::from(VOID_Y)
     }
 
@@ -101,12 +101,13 @@ impl AuthorityState {
         let cell = feet.map(|c| c.floor() as Coord);
         let lo = cell.map(|c| c - 2);
         let hi = cell.map(|c| c + 3);
-        let terrain = LocalTerrain::gather(snap, &self.block_table, &self.chunk_revs, lo, hi);
+        let terrain =
+            LocalTerrain::gather(snap, &self.catalog.block_table, &self.chunk_revs, lo, hi);
         let kind = |dy: f64| {
             let at = [feet[0], feet[1] + dy, feet[2]].map(|c| c.floor() as Coord);
             let id = terrain
                 .block(at)
-                .and_then(|b| self.block_names.get(b.0 as usize))
+                .and_then(|b| self.catalog.block_names.get(b.0 as usize))
                 .and_then(|name| reg.lookup(name));
             let class = id.and_then(|id| reg.fluid_class(id));
             let def = id.and_then(|id| reg.def(id));
@@ -161,7 +162,8 @@ impl AuthorityState {
         amplifier: u8,
         duration_ms: u64,
     ) -> bool {
-        self.vitals
+        self.life
+            .vitals
             .effects
             .entry(player.0)
             .or_default()
@@ -170,13 +172,13 @@ impl AuthorityState {
 
     /// 只读查询玩家当前生效中的定时状态效果容器。
     pub(super) fn status_effects(&self, player: PlayerId) -> Option<&StatusEffects> {
-        self.vitals.effects.get(&player.0)
+        self.life.vitals.effects.get(&player.0)
     }
 
     /// 可变获取玩家定时状态效果容器（不存在时自动创建）。
     #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn status_effects_mut(&mut self, player: PlayerId) -> &mut StatusEffects {
-        self.vitals.effects.entry(player.0).or_default()
+        self.life.vitals.effects.entry(player.0).or_default()
     }
 
     /// 按游戏时间推进玩家定时状态效果并结算再生/中毒生命变化。
@@ -188,17 +190,17 @@ impl AuthorityState {
     ) -> anyhow::Result<()> {
         use mw_runtime::action::Stage;
         use mw_runtime::Domain;
-        let Some(rec) = self.vitals.rec(player.0).copied() else {
+        let Some(rec) = self.life.vitals.rec(player.0).copied() else {
             return Ok(());
         };
-        let max_hp = self.vitals.state.config().max_health;
+        let max_hp = self.life.vitals.state.config().max_health;
         let delta = {
-            let Some(fx) = self.vitals.effects.get_mut(&player.0) else {
+            let Some(fx) = self.life.vitals.effects.get_mut(&player.0) else {
                 return Ok(());
             };
             let (_, delta) = apply_effect_tick_hp(rec.health(), max_hp, elapsed_ms, fx);
             if fx.is_empty() {
-                self.vitals.effects.remove(&player.0);
+                self.life.vitals.effects.remove(&player.0);
             }
             delta
         };
@@ -223,13 +225,13 @@ impl AuthorityState {
             expect_rev: None,
             op,
         };
-        let checked = mw_mod_vitals::VitalsDomain::check(&self.vitals.state, &intent)
+        let checked = mw_mod_vitals::VitalsDomain::check(&self.life.vitals.state, &intent)
             .map_err(|r| anyhow::anyhow!("status effect rejected: {r:?}"))?;
         let mut stage = mw_mod_vitals::VitalsStage::default();
-        mw_mod_vitals::VitalsDomain::apply(&self.vitals.state, &mut stage, &checked.plan)
+        mw_mod_vitals::VitalsDomain::apply(&self.life.vitals.state, &mut stage, &checked.plan)
             .map_err(|r| anyhow::anyhow!("status effect rejected: {r:?}"))?;
         if !stage.is_empty() {
-            let part = self.vitals.part(player.0, &stage, None);
+            let part = self.life.vitals.part(player.0, &stage, None);
             let who = (player, mw_session::OpId(0), now, mw_session::Digest(0));
             self.log_parts(
                 super::handoff::Ledger::Server,
@@ -238,7 +240,7 @@ impl AuthorityState {
                 vec![part],
                 &[],
             )?;
-            self.vitals.commit(player.0, stage, None, now);
+            self.life.vitals.commit(player.0, stage, None, now);
         }
         Ok(())
     }

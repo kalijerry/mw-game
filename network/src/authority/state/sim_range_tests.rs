@@ -93,7 +93,7 @@ fn grant_player(st: &mut AuthorityState, id: PlayerId, feet: [f32; 3]) {
 fn far_unoccupied_ring_and_vehicle_freeze_while_occupied_and_forced_stay_active() {
     let mut st = build_state();
     // 1. 启动一辆位于原点附近的真实载具（空间编号从 1 开始）。
-    let names = st.block_names.clone();
+    let names = st.catalog.block_names.clone();
     let (craft_id, world) = st
         .decks
         .launch_car_for_test(&names, mw_fleet::UniformGravity::overworld());

@@ -71,9 +71,9 @@ fn parse_player_id(raw: &str) -> Result<PlayerId> {
 }
 
 fn evict_player(st: &mut AuthorityState, target: PlayerId) {
-    st.sessions.force_close(target);
-    st.srv_sessions.force_close(target);
-    st.active_players.remove(&target);
+    st.online.sessions.force_close(target);
+    st.online.srv_sessions.force_close(target);
+    st.online.active_players.remove(&target);
 }
 
 pub(super) fn execute_admin(
@@ -89,7 +89,7 @@ pub(super) fn execute_admin(
             } else {
                 format!("kicked player #{}: {reason}", target.0)
             };
-            let _ = st.chat.system_notice(msg.clone());
+            let _ = st.online.chat.system_notice(msg.clone());
             msg
         }
         ServerCommand::Ban { target, reason } => {
@@ -101,7 +101,7 @@ pub(super) fn execute_admin(
             } else {
                 format!("banned player #{}: {reason}", target.0)
             };
-            let _ = st.chat.system_notice(msg.clone());
+            let _ = st.online.chat.system_notice(msg.clone());
             msg
         }
         ServerCommand::Unban { target } => {
@@ -141,8 +141,8 @@ pub(super) fn execute_admin(
         }
         _ => bail!("not an admin command"),
     };
-    let rev = st.srv_world.admin_revision.saturating_add(1);
-    st.srv_world.admin_revision = rev;
+    let rev = st.server.srv_world.admin_revision.saturating_add(1);
+    st.server.srv_world.admin_revision = rev;
     Ok(ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,
         revision: rev,

@@ -188,9 +188,9 @@ pub(super) fn commit_ledger(
     next: MainlineLedger,
     receipt: &[u8],
 ) -> Result<()> {
-    let part = st.mainline.part(&next)?;
+    let part = st.story.mainline.part(&next)?;
     st.log_parts(ledger_kind, who, Handoff::None, vec![part], receipt)?;
-    apply(&mut st.mainline, next);
+    apply(&mut st.story.mainline, next);
     Ok(())
 }
 
@@ -222,12 +222,12 @@ pub(in crate::authority) fn redo(
     if rev != post_rev {
         bail!("domain {DOMAIN} redone to revision {rev}, expected {post_rev}");
     }
-    st.mainline.rev = rev;
-    st.mainline.ledger = ledger;
+    st.story.mainline.rev = rev;
+    st.story.mainline.ledger = ledger;
     Ok(())
 }
 
 /// 崩溃重放时读取主线账本当前单调修订号。
 pub(in crate::authority) fn current_rev(st: &AuthorityState) -> u64 {
-    st.mainline.rev
+    st.story.mainline.rev
 }

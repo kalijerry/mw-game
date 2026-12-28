@@ -20,7 +20,7 @@ pub(super) fn own_depot(
     post: [Coord; 3],
     from: &str,
 ) -> Result<[Coord; 3]> {
-    let block = st.block_table.id(DEPOT_BLOCK);
+    let block = st.catalog.block_table.id(DEPOT_BLOCK);
     let depot = nearest_depot(post, |p| block.is_some() && st.block_at(p) == block)
         .ok_or_else(|| anyhow!("{from} 8 格内没有工程仓"))?;
     if !st.may_use_depot(player, depot) {
@@ -46,7 +46,7 @@ pub(super) fn creative(st: &AuthorityState, player: PlayerId) -> bool {
 /// 人要站在指挥台前，台子也确实在那里。
 pub(super) fn at_post(st: &AuthorityState, player: PlayerId, post: [Coord; 3]) -> Result<()> {
     near(st, player, post)?;
-    let block = st.block_table.id(POST_BLOCK);
+    let block = st.catalog.block_table.id(POST_BLOCK);
     if block.is_none() || st.block_at(post) != block {
         bail!("这里没有指挥台");
     }

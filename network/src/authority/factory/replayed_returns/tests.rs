@@ -29,7 +29,7 @@ fn break_then_vacuum_replays_without_another_spawn() {
     let other = MACHINE.offset([1, 0, 0]);
     let initial = || {
         let mut st = server(&[BOX], 50, 1);
-        let block = st.block_table.id("base:crusher").unwrap();
+        let block = st.catalog.block_table.id("base:crusher").unwrap();
         st.land_block_edits(vec![(MACHINE, block), (other, block)]);
         refresh_publications(&mut st).unwrap();
         st.sync_factory().unwrap();
@@ -38,7 +38,7 @@ fn break_then_vacuum_replays_without_another_spawn() {
         ind.with_machine(MACHINE, |m| m.input.insert(ore, 7))
             .unwrap();
         ind.with_machine(other, |m| m.input.insert(ore, 5)).unwrap();
-        st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+        st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
         st
     };
     let mut live = initial();
@@ -81,7 +81,7 @@ fn only_the_logged_pile_leaves_the_queue_and_replay_is_idempotent() {
             .unwrap()
             .pending
             .push_back(([3, 1, 1], "copper_ore".into(), 70));
-        st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+        st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
         st
     };
     let mut live = initial();
@@ -161,7 +161,7 @@ fn another_crash_after_the_world_clock_catches_up_preserves_other_drops() {
             .unwrap()
             .pending
             .push_back(([3, 1, 1], "copper_ore".into(), 7));
-        st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+        st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
         st
     };
     let mut live = initial();

@@ -26,7 +26,7 @@ pub(super) fn issuer_dim(
     let current = st
         .grants
         .authorize_any(ticket)
-        .map(|(player, _)| st.dims.current(player).dim);
+        .map(|(player, _)| st.route.dims.current(player).dim);
     match current {
         Some(dim) if st.extra_dims().contains(&dim) => dim,
         _ => mw_worldgen::dimension::DimensionId::main(),

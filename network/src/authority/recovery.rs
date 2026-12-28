@@ -101,7 +101,7 @@ impl Query {
             .grants
             .authorize_any(&self.ticket)
             .context("invalid ticket")?;
-        let table = st.sessions.operations();
+        let table = st.online.sessions.operations();
         let mut out = Vec::new();
         if let Some((op, scope, raw)) = &self.command {
             let cmd = AuthorityCommand::decode(raw)?;
@@ -126,7 +126,8 @@ impl Query {
             feet.into_iter().for_each(|c| out.extend(c.to_le_bytes()));
             out.extend(table.high_water(player).0.to_le_bytes());
             out.extend(
-                st.srv_sessions
+                st.online
+                    .srv_sessions
                     .operations()
                     .high_water(player)
                     .0
