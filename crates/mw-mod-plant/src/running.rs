@@ -67,12 +67,15 @@ impl PlantSite {
             .stations
             .iter()
             .filter(|(p, _)| module.is_some() || **p == pos);
-        let (mut inputs, mut outputs) = (BTreeSet::new(), BTreeSet::new());
+        let (mut needs, mut outputs) = (BTreeMap::new(), BTreeSet::new());
         for recipe in shown.filter_map(|(_, i)| spec(i)).flat_map(|s| s.recipes()) {
             let item = |&(id, _): &(u32, u32)| Res::Item(id);
             let fluid = |&(id, _): &(u32, u32)| Res::Fluid(id);
-            inputs.extend(recipe.inputs.iter().map(item));
-            inputs.extend(recipe.fluids.inputs.iter().map(fluid));
+            let fluids = recipe.fluids.inputs.iter().map(|e| (fluid(e), e.1));
+            for (res, n) in recipe.inputs.iter().map(|e| (item(e), e.1)).chain(fluids) {
+                let most = needs.entry(res).or_insert(0);
+                *most = u64::from(n).max(*most);
+            }
             outputs.extend(recipe.outputs.iter().map(item));
             outputs.extend(recipe.fluids.outputs.iter().map(fluid));
         }
@@ -106,7 +109,7 @@ impl PlantSite {
             off: rig.off.len(),
             lacking,
             demand: demand.map(|m| m.power).sum(),
-            inputs: inputs.into_iter().map(held).collect(),
+            inputs: needs.into_iter().map(|(r, n)| (r, held(r).1, n)).collect(),
             outputs: outputs.into_iter().map(held).collect(),
         })
     }

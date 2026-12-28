@@ -91,6 +91,7 @@ pub(super) fn plant(
                 let (label, value) = split_label_val(line);
                 match numbers.filter(|_| out.meters.len() < METERS) {
                     Some(n) => out.meters.push(Meter {
+                        item: None,
                         label,
                         value,
                         ratio: ratio(n),
@@ -138,10 +139,27 @@ pub(super) fn piece(
                 if prefix.is_some() || key == "piece_stage" =>
             {
                 let number = rows.next_if(|((k, _), _)| k == "piece_held" || k == "piece_count");
-                let count = match number {
-                    Some(((_, SiteValue::Text(n)), _)) => n.parse().unwrap_or(0),
-                    _ => 0,
+                let held_text = match number {
+                    Some(((_, SiteValue::Text(n)), _)) => n.as_str(),
+                    _ => "0",
                 };
+                if let Some((have, need)) = pair(held_text) {
+                    // 要用的料一行一样：图标、名字、现存 / 要，不够的标红。
+                    let (name, color) = find_item(items, id);
+                    out.meters.push(Meter {
+                        item: name.map(|i| (i, color)),
+                        label: split_label_val(line).1,
+                        value: held_text.to_owned(),
+                        ratio: ratio((have, need)),
+                        tone: if have >= need {
+                            Tone::Running
+                        } else {
+                            Tone::Blocked
+                        },
+                    });
+                    continue;
+                }
+                let count = held_text.parse().unwrap_or(0);
                 if !good(&mut out, id, prefix, count, items, held) {
                     let line = split_label_val(line);
                     out.readouts.push((line.0, format!("{} ×{count}", line.1)));

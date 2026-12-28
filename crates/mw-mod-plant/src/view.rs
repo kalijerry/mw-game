@@ -137,8 +137,8 @@ pub struct PieceView {
     pub lacking: BTreeSet<Module>,
     /// 组里配套齐全的工位满载用电。
     pub demand: u64,
-    /// 要用的料与厂里现存多少；是工位时只列它自己的。
-    pub inputs: Vec<(Res, u64)>,
+    /// 要用的料、厂里现存多少、一批最多要多少；是工位时只列它自己的。
+    pub inputs: Vec<(Res, u64, u64)>,
     /// 做出的东西与厂里现存多少；范围同上。
     pub outputs: Vec<(Res, u64)>,
 }
