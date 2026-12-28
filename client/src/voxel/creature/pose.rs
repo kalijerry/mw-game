@@ -72,7 +72,8 @@ pub(super) fn builtin_lie(species: Species) -> f32 {
         Species::Shocker => 11.,
         Species::Crawler => 10.,
         Species::Glider => 16.,
-        Species::Blinker => 22.,
+        Species::Blinker => 6.,
+        Species::Wanderer | Species::Archer => 20.,
         // 野生动物只走材质包部件表，用不到内置值。
         Species::Wild(_) => 0.,
     }
@@ -85,10 +86,12 @@ pub(super) fn builtin_bones(species: Species) -> [BoneSpec; BONES] {
         Species::Dairy | Species::Mount => ([39., -22.], [41., 22.], 23., -17., 15., 44.),
         Species::Fowl => ([17., -6.], [15., 7.], 8., 0., 0., 16.),
         Species::Fleece => ([28., -16.], [25., 16.], 16., -9.75, 9.25, 44.),
-        Species::Shocker => ([34., -2.], [19., 10.], 15., -7., 7., 44.),
+        Species::Shocker => ([32., -14.], [27., 14.], 16., -8., 9., 44.),
         Species::Crawler => ([17., -12.], [12., 14.], 11., -10., 10., 44.),
         Species::Glider => ([35., -2.], [12., 8.], 10., 0., 0., 31.),
-        Species::Blinker => ([47., 0.], [30., 3.], 26., 0., 0., 44.),
+        Species::Blinker => ([33., 0.], [30., 3.], 6., -5., 0., 30.),
+        Species::Wanderer => ([48., -1.], [30., 3.], 22., 0., 0., 44.),
+        Species::Archer => ([46., 0.], [30., 3.], 22., 0., 0., 43.),
         Species::Wild(_) => ([0., 0.], [0., 0.], 0., 0., 0., 0.),
     };
     let b = |pivot| BoneSpec {
@@ -197,7 +200,12 @@ pub(super) fn joints(species: Species, lie_drop: f32, anim: &ActorAnim, down: bo
     let wing = if flaps(species) {
         swing.abs() * 1.2
     } else {
-        swing * 0.8 + (t * 1.7).sin() * 0.06
+        // 直立的两种敌怪挥拳、拉弓也用这对手臂。
+        let strike = match species {
+            Species::Wanderer | Species::Archer => anim.arm,
+            _ => 0.,
+        };
+        swing * 0.8 + (t * 1.7).sin() * 0.06 + strike
     };
     let sink = if down {
         -lie_drop * UNIT

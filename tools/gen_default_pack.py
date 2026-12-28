@@ -59,7 +59,6 @@ import pack_ruin_icons
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
-from pack_mobs import mob_tiles
 from pack_player import player_tiles
 from pack_creatures import creature_tiles
 from pack_creature_models import write_creature_models
@@ -208,7 +207,7 @@ def generate(out, size=16, repaint=None):
     hand_drawn = set(drawn) | set(native) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
     drawn.update(fallback_icons(registered_items(), hand_drawn | pack_ruin_icons.theme_keys().intersection(shard_item_keys()), size))
-    skins = [mob_tiles, creature_tiles, player_tiles, villager_tiles, gear_tiles]  # they ride the icon table, so the client finds them by key
+    skins = [creature_tiles, player_tiles, villager_tiles, gear_tiles]  # they ride the icon table, so the client finds them by key
     worn = {name: img for tiles in skins for name, img in tiles(size).items()}
     if size > TILE and not repaint:
         small = {name: img for name, img in drawn.items() if img.width == TILE} | rack_icons(icon_tiles, TILE)
