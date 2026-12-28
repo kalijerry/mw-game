@@ -23,8 +23,8 @@
         "en": "Auto assembler"
       },
       "desc": {
-        "zh": "装配台贴着线放。装配工艺卡用供料终端放进去，右键装配台本身放不了。材料从盘里取。",
-        "en": "Set the assembler on the line. Cards go in through the feed terminal, not by clicking the assembler. It takes materials from disks."
+        "zh": "装配台贴着线放。手持装配工艺卡右键装配台直接放进去，空手右键开卡窗口；供料终端也能放。材料从盘里取。",
+        "en": "Set the assembler on the line. Right-click it holding an assembly card to insert it, or empty-handed to open its card window; the feed terminal works too. It takes materials from disks."
       },
       "pos": [
         0,
@@ -120,8 +120,8 @@
         "en": "Feed port"
       },
       "desc": {
-        "zh": "供料口同时贴着线和要干活的机器（熔炉、箱子不算），加工卡用供料终端放进去。机器要有动力。",
-        "en": "The feed port touches both the line and the working machine (not furnaces or chests); insert processing cards with the feed terminal. The machine needs power."
+        "zh": "供料口同时贴着线和要干活的机器（熔炉、箱子不算）。手持加工工艺卡右键供料口放进去，空手右键开卡窗口。机器要有动力。",
+        "en": "The feed port touches both the line and the working machine (not furnaces or chests). Right-click it holding a processing card to insert, or empty-handed to open its cards. The machine needs power."
       },
       "pos": [
         1,
