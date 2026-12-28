@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bench_exec  # noqa: E402
 import bench_judge  # noqa: E402
+import mixed_report  # noqa: E402
 import check_scale_slope  # noqa: E402
 
 
@@ -52,9 +53,9 @@ def main(argv=None):
         (out / "report.md").write_text("\n\n".join(text) + "\n", encoding="utf-8")
 
     if not args.skip_mixed:
-        sizes = "1000,10000,100000" if args.full else "1000,10000"
-        for storage, name in (([], "mixed-factory.json"), (["--no-storage"], "mixed-factory-no-storage.json")):
-            failed |= cargo(ROOT, ["-p", "mw-headless", "--example", "mixed_factory", "--", "--sizes", sizes, *storage, "--check", "--out", str(out / name)]) != 0
+        sizes = (1000, 10000, 100000) if args.full else (1000, 10000)
+        example = ["-p", "mw-headless", "--example", "mixed_factory", "--"]
+        failed |= not mixed_report.measure(out, sizes, lambda options: cargo(ROOT, [*example, *options]))
 
     if not args.skip_mem:
         lines = []
