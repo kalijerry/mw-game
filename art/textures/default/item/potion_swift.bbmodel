@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"potion_swift","resolution":{"width":16,"height":16},"elements":[{"uuid":"24639649-529d-5b5c-b13a-0e5dc7f16d3d","name":"potion_swift","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["24639649-529d-5b5c-b13a-0e5dc7f16d3d"],"groups":[],"textures":[{"uuid":"686cde0e-a60c-56db-a7ea-2f3ab8de9610","id":"0","name":"potion_swift.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABL0lEQVR4nGNgGGjAiEtCX1riPzL/4tMXWNUy4TO9LMaEoSzGhHQXTFmz9T8DAwODrrkZAwMDA8Plk6cYGBgYGHJCvDHUs2AzQF2Ql0FTUxPOV7YyY7h+/TpWF2B4Ycqarf/Z1DQZek8xMPSeYmBI2/CVgZWFieGThBzcZTgNmLJm639dczMGITaI8M1nXxnmh/AyBE+6wNC//C6DpKY2hiFM2DSXr/0M1wwDXx5fZWju2oRhCEYYlK/9zMDAwMAwP4SXIXHNZ4ZPz+5i9TuGC3JCvBkvnzzFUO7LDZeEaf7y+CoDj6w2Q22ZH8Pz61dRYgMlDGCGJNszMARPusDw5fFVuFxhpDKGZpxgypqt/w8+fv3fpmbvf4P4Sf8PPn79H1sMMDDgScroGoiyeUAAADrwdiRhpSKyAAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_swift",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "24639649-529d-5b5c-b13a-0e5dc7f16d3d",
+			"name": "potion_swift",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"24639649-529d-5b5c-b13a-0e5dc7f16d3d"
+	],
+	"textures": [
+		{
+			"uuid": "686cde0e-a60c-56db-a7ea-2f3ab8de9610",
+			"name": "potion_swift.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABR0lEQVR4nGNgGGjAiEvi/7nU/+9Ov2E4fuERw+ErPxg6D1/FqpYFm+C+tx//fxP6x3BRnonhqsIdhrtCVxkMWY/9P79vBiNRBuwMsGJw3NbF4PhwA8O3DecY3l35wXDmOR9xXgipXvR/YYsvw8l3TGD+6TN3GE4fugpm3z1+jAHdFSzYNGffF2CIlmFgWPqEgYFB1Yjh0iMDhj+HHzEYWUKCB9kQRnTNhnP4wIrBptvKMdyM2AFmK2drMTA/OMCgb8uM4hImmAGmdtpwZ6Novr2BQc37FVwzSB3OMOjcefb/XKhz7069hpAAGVJgxcDDchIjDJiQOeXuxox6D5aCbQM5GWQzTDPIdqKBoVPGf1W7+f9BiUlt9t//SnH3/4PEiDeBARKou3/9/59w7z9ezVgTEgiAQvrcfm2GL4euMrx/dJEky+kLAC78m3L5sP6uAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-editor"
+}
