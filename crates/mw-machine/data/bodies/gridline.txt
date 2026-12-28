@@ -1,0 +1,17 @@
+line_tower_straight_t4 1 1 1
+#
+
+line_tower_corner_t4 1 1 1
+#
+
+line_tower_terminal_t4 1 1 1
+#
+
+line_bay_t4 1 1 1
+#
+
+bay_switch_t4 1 1 1
+#
+
+bay_transformer_t4 1 1 1
+#
