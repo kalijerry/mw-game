@@ -36,17 +36,20 @@ def _shapes():
 
 
 def rig_block_tiles(size=16):
-    """The tiles the shipped rigs use."""
-    used = {t for shapes in _shapes().values() for rig in shapes.values() for g in rig["groups"] for s in g["solids"] for t in s["tex"].values()}
+    """The tiles the shipped rigs use; hand-painted sheets come already at `size`."""
+    solids = [s for shapes in _shapes().values() for rig in shapes.values() for g in rig["groups"] for s in g["solids"]]
+    used = {t for s in solids for t in [*s["tex"].values(), *(f["t"] for f in s.get("skin", ()))]}
     out = {name: image for name, image in tiles(size).items() if name in used}
     drawn = rig_art.tiles()
-    for name in sorted(used - set(tiles(size))):  # 脚本里没有的材质，用工程文件自带的那张
+    painted = rig_art.sheet_tiles(size)
+    for name in sorted(used - set(tiles(size)) - set(painted)):  # 脚本里没有的材质，用工程文件自带的那张
         if name not in drawn:
             raise ValueError(f"造型用了不存在的材质 {name}")
         image = Image.open(io.BytesIO(drawn[name])).convert("RGBA")
         if image.size != (16, 16):
             raise ValueError(f"新材质 {name} 要 16×16，现在是 {image.size}")
         out[name] = image
+    out.update((name, image) for name, image in painted.items() if name in used)
     return out
 
 
