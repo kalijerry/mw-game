@@ -16,6 +16,7 @@ clean_iron crates/mw-mod-dense/src/ids.rs
 clean_lead crates/mw-mod-dense/src/ids.rs
 clean_nickel crates/mw-mod-dense/src/ids.rs
 clean_quartz crates/mw-mod-dense/src/ids.rs
+clean_red_crystal crates/mw-mod-dense/src/ids.rs
 clean_resin crates/mw-mod-dense/src/ids.rs
 clean_sulfur crates/mw-mod-dense/src/ids.rs
 clean_tin crates/mw-mod-dense/src/ids.rs
