@@ -1,5 +1,7 @@
 //! 实时权威服务端聊天广播与去重缓冲（运行在独占模拟线程上）。
 
+mod presence;
+
 use super::chat::{ChatBatch, ChatKind, ChatMessage, ChatSendAck, MAX_CHAT_HISTORY, MAX_CHAT_POLL};
 use anyhow::{ensure, Context, Result};
 use mw_session::{digest, Digest, PlayerId};
