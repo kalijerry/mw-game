@@ -215,8 +215,23 @@ fn parts_of(registry: &dyn BlockRegistry, id: BlockId) -> Option<&PartsShape> {
     }
 }
 
+/// 直传组（传动轴用）：转动只走直线，所以拐角不画成连上。
+pub const STRAIGHT_GROUP: u8 = 28;
+
+/// 只在一根轴线上有邻居时照画；几根轴线上都有邻居时，只留两头都接着的轴线。
+fn straight_only(mask: u8) -> u8 {
+    // `Face::ALL` 里相对的两面挨着排，每两位是一根轴线。
+    let axes = [0b000011, 0b001100, 0b110000];
+    if axes.iter().filter(|&&a| mask & a != 0).count() < 2 {
+        return mask;
+    }
+    let through = axes.iter().filter(|&&a| mask & a == a);
+    through.fold(0, |out, &a| out | a)
+}
+
 /// 方块 `pos` 的连接掩码：第 i 位表示朝 `Face::ALL[i]` 方向有连接。
 /// 相邻方块是同一连接组的多盒子方块，或其 `link_groups` 含本组时连接。无臂的形状返回 0。
+/// [`STRAIGHT_GROUP`] 另外只留直线贯通的方向。
 pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, pos: BlockPos) -> u8 {
     let Some(id) = world.block(pos) else {
         return 0;
@@ -243,6 +258,9 @@ pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, po
         if same || linked {
             mask |= 1 << i;
         }
+    }
+    if arms.group == STRAIGHT_GROUP {
+        return straight_only(mask);
     }
     mask
 }

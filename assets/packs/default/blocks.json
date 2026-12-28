@@ -16206,13 +16206,13 @@
       "feature": "factory",
       "model": "faces",
       "parts": {
-        "boxes": [
+        "arm": [
           {
             "faces": {
               "all": "shaft_rod"
             },
             "from": [
-              0,
+              11,
               6,
               6
             ],
@@ -16224,34 +16224,21 @@
           },
           {
             "faces": {
-              "all": "shaft_rod"
+              "all": "rig_cast"
             },
             "from": [
-              6,
-              0,
-              6
+              15,
+              5,
+              5
             ],
             "to": [
-              10,
               16,
-              10
+              11,
+              11
             ]
-          },
-          {
-            "faces": {
-              "all": "shaft_rod"
-            },
-            "from": [
-              6,
-              6,
-              0
-            ],
-            "to": [
-              10,
-              10,
-              16
-            ]
-          },
+          }
+        ],
+        "core": [
           {
             "faces": {
               "all": "rig_brass"
@@ -20245,7 +20232,7 @@
     },
     "base:gearbox": {
       "faces": {
-        "all": "iron_block"
+        "all": "rig_brass"
       },
       "feature": "factory",
       "model": "faces",
@@ -20253,7 +20240,7 @@
         "boxes": [
           {
             "faces": {
-              "all": "planks"
+              "all": "rig_timber"
             },
             "from": [
               2,
@@ -20268,7 +20255,7 @@
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_brass"
             },
             "from": [
               0,
@@ -20283,7 +20270,7 @@
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_brass"
             },
             "from": [
               5,
@@ -20298,7 +20285,7 @@
           },
           {
             "faces": {
-              "all": "iron_block"
+              "all": "rig_brass"
             },
             "from": [
               5,

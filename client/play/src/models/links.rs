@@ -4,13 +4,16 @@ use mw_circuit::Piece;
 use mw_world::{BlockRegistry, Registry, Shape};
 
 /// 管线方块的连接组：同组的互相连接。电缆 0，物品管 1，流体管 2，
-/// 库网线缆没染色是 3，染色的从 4 起每色一组。信号线每色一组，栅栏自成一组，见 [`link_fences`]。
+/// 库网线缆没染色是 3，染色的从 4 起每色一组。信号线每色一组，传动轴和栅栏各自成一组，见 [`link_fences`]。
 pub fn conduit_group(name: &str) -> u8 {
     if name.starts_with("base:fence_") || name == "base:pen_fence" {
         return FENCE_GROUP;
     }
     if name.starts_with("base:glass_pane") || name.starts_with("base:sheet_glass_pane") {
         return PANE_GROUP;
+    }
+    if name == "base:drive_shaft" {
+        return mw_world::STRAIGHT_GROUP;
     }
     if name.starts_with("base:rail") {
         return RAIL_GROUP;
@@ -98,6 +101,10 @@ const VAULT_GROUP: u8 = 3;
 #[cfg(feature = "factory")]
 pub(super) const ALL_GROUPS: u32 = 0b11_1111_1111;
 
+/// 机器壳接受的臂：上面的连接组，加传动轴。
+#[cfg(feature = "factory")]
+pub(super) const MACHINE_GROUPS: u32 = ALL_GROUPS | 1 << mw_world::STRAIGHT_GROUP;
+
 /// 没染色的库网线缆接受任何颜色的臂，染色的另外接受没染色的。
 #[cfg(feature = "vault")]
 pub fn link_vault_lines(registry: &mut Registry) -> Result<(), String> {
@@ -118,7 +125,7 @@ pub fn link_vault_lines(registry: &mut Registry) -> Result<(), String> {
     Ok(())
 }
 
-/// 机器壳接受全部连接组的臂：线缆和管道朝相邻机器伸出连接。管线方块自己有臂，不在此列。
+/// 机器壳接受全部连接组和传动轴的臂：线缆、管道和轴朝相邻机器伸出连接。管线方块自己有臂，不在此列。
 #[cfg(feature = "factory")]
 pub fn link_machines(
     registry: &mut Registry,
@@ -134,7 +141,7 @@ pub fn link_machines(
             None => false,
         };
         if is_machine {
-            registry.update(id, |def| def.link_groups |= ALL_GROUPS)?;
+            registry.update(id, |def| def.link_groups |= MACHINE_GROUPS)?;
         }
     }
     Ok(())
