@@ -8,19 +8,83 @@
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
-mod additive_items;
-mod aircraft_items;
-mod antimatter_items;
-mod beam_items;
-mod bio_items;
-mod board_items;
+// 主题模块和登记顺序只写一遍。重复模块会在编译时被拒绝。
+macro_rules! whole_machine_topics {
+    ($($name:ident,)+) => {
+        $(mod $name;)+
+        const WHOLE_MACHINE_TOPICS: &[whole_machines::Topic] = &[$($name::TOPIC,)+];
+    };
+}
+
+// 一行一个，新增主题只往末尾追加。历史顺序决定方块和物品编号，资源包工具也读这份清单。
+whole_machine_topics! {
+    additive_items,
+    ceramic_items,
+    aircraft_items,
+    antimatter_items,
+    bio_items,
+    cement_items,
+    chip_sort_items,
+    textile_mill_items,
+    coke_items,
+    cold_items,
+    crystal_items,
+    contract_items,
+    composite_items,
+    paper_items,
+    steam_water_items,
+    tape_items,
+    copperworks_items,
+    datacenter_items,
+    beam_items,
+    rf_items,
+    display_items,
+    disposal_items,
+    era_device_items,
+    extraction_items,
+    instrument_items,
+    gate_items,
+    gather_items,
+    giant_items,
+    haul_items,
+    isotope_items,
+    nanocarbon_items,
+    tether_items,
+    optics_items,
+    server_items,
+    orbit_station_items,
+    orbital_items,
+    park_items,
+    orbital_works_items,
+    launch_stack_items,
+    photovoltaic_items,
+    press_line_items,
+    process_items,
+    railway_items,
+    rare_earth_items,
+    refractory_items,
+    rig_stage_items,
+    robot_items,
+    reactor_material_items,
+    secondary_items,
+    rocket_items,
+    steelworks_items,
+    dense_works_items,
+    quantum_items,
+    superheavy_items,
+    timber_items,
+    seawater_items,
+    waterworks_items,
+    welding_items,
+    gridworks_items,
+    switchyard_items,
+    gridline_items,
+    driveline_items,
+    board_items,
+}
+
 pub mod catalog;
-mod cement_items;
-mod ceramic_items;
 mod chem_extra;
-mod coke_items;
-mod cold_items;
-mod composite_items;
 mod content;
 mod content_bus;
 mod content_cooler;
@@ -30,17 +94,10 @@ mod content_lines;
 mod content_recipes;
 mod content_shell;
 mod content_unmade;
-mod contract_items;
-mod copperworks_items;
 pub mod cross_pack_synergy;
-mod crystal_items;
 mod data;
-mod datacenter_items;
 mod defaults;
-mod dense_works_items;
-mod display_items;
 mod disposal;
-mod disposal_items;
 mod endgame_catalyst_recipes;
 mod endgame_degenerate;
 mod endgame_dense_works;
@@ -51,51 +108,16 @@ mod endgame_resolver_recipes;
 mod endgame_scale;
 mod endgame_vault_parts;
 mod endgame_warp_parts;
-mod era_device_items;
-mod isotope_items;
-mod launch_stack_items;
-mod textile_mill_items;
 pub use endgame_warp_parts::GATE_PIECES;
-mod driveline_items;
 pub mod endgame_warp_recipes;
 mod endgame_warp_sectors;
 mod endgame_works;
 pub mod extraction;
-mod extraction_items;
 mod fluids;
-mod gate_items;
-mod gather_items;
-mod giant_items;
-mod gridline_items;
-mod gridworks_items;
-mod haul_items;
-mod instrument_items;
 pub mod logistics_blocks;
-mod nanocarbon_items;
-mod optics_items;
-mod orbit_station_items;
-mod orbital_items;
-mod orbital_works_items;
-mod paper_items;
-mod park_items;
-mod photovoltaic_items;
 mod power_shard;
 pub mod precision;
-mod press_line_items;
-mod process_items;
-mod quantum_items;
-mod railway_items;
-mod rare_earth_items;
-mod reactor_material_items;
-mod refractory_items;
 mod resolver_atlas;
-mod rf_items;
-mod rig_stage_items;
-mod robot_items;
-mod rocket_items;
-mod seawater_items;
-mod secondary_items;
-mod server_items;
 pub mod shard;
 pub mod shard_alias;
 pub mod shard_blocks;
@@ -103,24 +125,14 @@ pub mod shard_extra;
 mod shard_extra_gear;
 mod shard_extra_textile;
 pub mod shard_items;
-mod steam_water_items;
-mod superheavy_items;
-mod switchyard_items;
-mod tape_items;
-mod tether_items;
-mod timber_items;
 // 设计清单的验收用。
 pub use contract_items::{CONTRACT_BOOKS, CONTRACT_SERVICES};
 pub use shard_items::retired_keys;
 pub mod shard_names;
 mod station_book;
-mod steelworks_items;
 pub mod survival;
 mod topics;
 pub use topics::topic_given;
-mod chip_sort_items;
-mod waterworks_items;
-mod welding_items;
 pub mod whole_machines;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};
