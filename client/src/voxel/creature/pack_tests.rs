@@ -50,6 +50,13 @@ fn assert_meshes_exact(a: &MeshPart, b: &MeshPart, label: &str) {
     }
 }
 
+fn redrawn(key: &str) -> bool {
+    let art = concat!(env!("CARGO_MANIFEST_DIR"), "/../art/creatures");
+    std::path::Path::new(art)
+        .join(format!("{key}.bbmodel"))
+        .exists()
+}
+
 #[test]
 fn default_pack_creatures_match_builtin_geometry_exactly() {
     let (book, warnings) = CreatureBook::parse(DEFAULT_JSON);
@@ -65,6 +72,10 @@ fn default_pack_creatures_match_builtin_geometry_exactly() {
         ..ActorAnim::default()
     };
     for species in Species::ALL {
+        // 美术在 art/ 里改过的造型本来就和内置的不一样。
+        if redrawn(species.key()) || (species == Species::Mount && redrawn("dairy")) {
+            continue;
+        }
         let model = book.get(species).expect("默认包应包含全部生物种类");
         for (name, anim, down) in [
             ("stand", ActorAnim::default(), false),

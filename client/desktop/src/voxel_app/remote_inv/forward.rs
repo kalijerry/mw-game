@@ -14,6 +14,8 @@ impl Wire<'_> {
     pub(crate) fn forward(&mut self, dt: f32) {
         // 窗口里的格子操作经共用的翻译层变成动作，背包与箱格动作都按序发给服务端。
         let window = self.vui.window();
+        #[cfg(test)]
+        mw_net_glue::fail_on_lost_ops();
         // 丢出的方向取发出这一刻的视线。
         let aim = self.game.throw_aim();
         let ops = self.vui.ui.take_slot_ops();
