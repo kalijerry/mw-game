@@ -12,12 +12,12 @@ use std::time::Instant;
 const PLATE: &str = "base:iron_hull_riveted";
 
 /// 敞口铁船：底板横着铺、四舷竖着铺的铆接板。
-fn hull(half: i32, height: i32, long: i32) -> (Grid, Vec<CellInput>) {
+fn hull(half: i32, height: i32, long: i32, decks: i32) -> (Grid, Vec<CellInput>) {
     let mut grid = Grid::new();
     let cell = Cell::block(1.0, 120.0);
     fill(&mut grid, [-half, 0, -long], [half, height, long], cell);
     for x in (-half + 1)..half {
-        for y in 1..=height {
+        for y in (1..=height).filter(|y| y % decks != 0) {
             for z in (-long + 1)..long {
                 grid.remove([x, y, z]);
             }
@@ -25,7 +25,7 @@ fn hull(half: i32, height: i32, long: i32) -> (Grid, Vec<CellInput>) {
     }
     let plates = grid.iter().map(|(c, _)| {
         let normal = match c {
-            [_, 0, _] => [0, 1, 0],
+            [x, y, z] if y % decks == 0 && x.abs() < half && z.abs() < long => [0, 1, 0],
             [x, _, _] if x.abs() == half => [1, 0, 0],
             _ => [0, 0, 1],
         };
@@ -75,7 +75,7 @@ fn shell(z: f32) -> ShellImpact {
 }
 
 fn volley(half: i32) -> ArmorState {
-    let (grid, plates) = hull(half, 4, 12);
+    let (grid, plates) = hull(half, 4, 12, 16);
     let (mut world, id) = afloat(grid, &plates);
     for z in [-3.5, 0.5, 4.5] {
         world.apply_shell_impacts(id, &[shell(z)]);
@@ -93,8 +93,9 @@ fn the_same_volley_leaves_the_same_damage() {
 #[test]
 #[ignore = "量耗时用"]
 fn big_hulls_report_their_cost() {
-    for (half, height, long) in [(12, 6, 48), (20, 10, 100), (30, 14, 300)] {
-        let (grid, plates) = hull(half, height, long);
+    // 三艘分别约 4 千、2 万、10 万块钢板，大的靠多层甲板堆出来。
+    for (half, height, long, decks) in [(12, 6, 48, 16), (16, 9, 80, 3), (30, 17, 90, 3)] {
+        let (grid, plates) = hull(half, height, long, decks);
         let n = plates.len();
         let at = Instant::now();
         let (mut world, id) = afloat(grid, &plates);
@@ -106,8 +107,9 @@ fn big_hulls_report_their_cost() {
         let at = Instant::now();
         world.apply_shell_impacts(id, &[shell(3.5)]);
         let again = at.elapsed();
-        println!(
-            "钢板 {n}：挂载 {attach:?}，第一发 {hit:?}（断缝 {cut}），第二发 {again:?}"
-        );
+        let at = Instant::now();
+        world.step(&common::Land::sky());
+        let step = at.elapsed();
+        println!("钢板 {n}：挂载 {attach:?}，第一发 {hit:?}（断缝 {cut}），第二发 {again:?}，之后一步 {step:?}");
     }
 }

@@ -81,35 +81,41 @@ pub(crate) fn clearance_offset(cell: Cell3, state: &ArmorState, tuning: &ArmorTu
 /// 立方体单独挂在刚体上，不和体素拼成一个组合碰撞体：组合体和地形的体素之间算不出接触，
 /// 凹了一块板的船会穿过地面掉下去。
 pub(crate) fn build_armor_colliders(grid: &Grid, armor: Option<&CraftArmor>) -> Vec<Collider> {
-    let mut intact_voxels = Vec::new();
-    let mut dented_shapes = Vec::new();
-    let committed = armor.map(|a| a.collider_state.committed());
-
-    for (cell, _) in grid.iter().filter(|(_, c)| c.solid) {
-        if let (Some(arm), Some(map)) = (armor, committed) {
-            if let Some(&dent_q) = map.get(&cell) {
-                if let Some(shape) = dent_shape(cell, dent_q, &arm.topology, &arm.tuning) {
-                    dented_shapes.push(shape);
-                    continue;
-                }
-            }
-        }
-        intact_voxels.push(IVector::new(cell[0], cell[1], cell[2]));
-    }
-
-    let dress = |b: ColliderBuilder| {
-        b.friction(0.5)
-            .density(0.0)
-            .active_hooks(ActiveHooks::MODIFY_SOLVER_CONTACTS)
-            .build()
-    };
+    let dents = dent_colliders(grid, armor);
+    let intact_voxels: Vec<IVector> = grid
+        .iter()
+        .filter(|(cell, c)| c.solid && !dents.contains_key(cell))
+        .map(|(cell, _)| IVector::new(cell[0], cell[1], cell[2]))
+        .collect();
     let voxels = (!intact_voxels.is_empty())
         .then(|| dress(ColliderBuilder::voxels(Vector::splat(1.0), &intact_voxels)));
-    let dents = dented_shapes.into_iter().map(|s| {
-        let half = s.half_extents;
-        dress(ColliderBuilder::cuboid(half.x, half.y, half.z).translation(s.center))
-    });
-    voxels.into_iter().chain(dents).collect()
+    voxels.into_iter().chain(dents.into_values()).collect()
+}
+
+/// 越阈凹陷的格各自的立方体，按格子排。
+pub(crate) fn dent_colliders(grid: &Grid, armor: Option<&CraftArmor>) -> BTreeMap<Cell3, Collider> {
+    let Some(arm) = armor else {
+        return BTreeMap::new();
+    };
+    arm.collider_state
+        .committed()
+        .iter()
+        .filter(|(&cell, _)| grid.get(cell).is_some_and(|c| c.solid))
+        .filter_map(|(&cell, &dent_q)| {
+            let s = dent_shape(cell, dent_q, &arm.topology, &arm.tuning)?;
+            let half = s.half_extents;
+            let cuboid = ColliderBuilder::cuboid(half.x, half.y, half.z).translation(s.center);
+            Some((cell, dress(cuboid)))
+        })
+        .collect()
+}
+
+fn dress(builder: ColliderBuilder) -> Collider {
+    builder
+        .friction(0.5)
+        .density(0.0)
+        .active_hooks(ActiveHooks::MODIFY_SOLVER_CONTACTS)
+        .build()
 }
 
 /// 根据量化凹陷值与板面外法线计算单格退让/外凸立方体局部几何。
