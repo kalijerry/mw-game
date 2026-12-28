@@ -234,6 +234,19 @@ impl Industry {
         Some(format!("{min}:{max}:{have}"))
     }
 
+    /// `pos` 的机器或发电机所在线段有档位太低、因而不导电的电缆时，窗口要写的
+    /// `要几档:现在的电缆几档`。
+    pub(crate) fn weak_cable_note(&self, pos: BlockPos) -> Option<String> {
+        let factory = &self.shop.factory;
+        let grid = factory.plant.grid();
+        let node = match factory.power.source_at(pos) {
+            Some(source) => grid.spec().sources.get(source)?.port.node,
+            None => self.read_machine(pos, |m| m.voltage_range())?.0,
+        };
+        let (need, have) = grid.topology().weak_cable(&grid.spec().links, node)?;
+        Some(format!("{need}:{have}"))
+    }
+
     /// 只读访问指定位置的机器，没有则返回 `None`。
     pub fn read_machine<R>(&self, pos: BlockPos, f: impl FnOnce(&Machine) -> R) -> Option<R> {
         self.shop.read_machine(pos, f)

@@ -146,6 +146,21 @@ impl Topology {
         }
     }
 
+    /// Why nothing reaches `node` although its segment is fed: the lowest rating
+    /// among the cables of that segment that are below its tier, as
+    /// `(needed, found)`. `None` when every cable there is rated high enough.
+    pub fn weak_cable(&self, links: &[Link], node: usize) -> Option<(u8, u8)> {
+        let segment = *self.segment_of.get(node)?;
+        let need = self.segment_tier[segment]?;
+        let found = links.iter().filter_map(|link| match link.kind {
+            LinkKind::Cable { rated_tier } if self.segment_of[link.a] == segment => {
+                (rated_tier < need).then_some(rated_tier)
+            }
+            _ => None,
+        });
+        Some((need, found.min()?))
+    }
+
     /// Whether a link carries energy. A cable below its segment's tier and a
     /// transformer joining the wrong tiers are both out of service.
     pub fn link_usable(&self, link: &Link) -> bool {
