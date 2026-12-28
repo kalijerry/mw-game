@@ -80,7 +80,9 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
     for medal in Medal::ALL {
         let done = r.medals_mask & medal.bit() != 0;
         let row = if done { "medal_done" } else { "medal_missing" };
-        item(&mut p, row, medal.id().trim_start_matches("base:"));
+        // 勋章是记账标记，多数没有对应物品，名字从语言表取。
+        let name = format!("warp_{}", medal.id().trim_start_matches("base:"));
+        p.rows.push((row.into(), SiteValue::Key(name.into())));
     }
     p
 }

@@ -1,0 +1,2 @@
+ui.source.sky_craft = Crafted at the workbench in the sky island edition
+item.sanctum_gate = Sanctum Gate

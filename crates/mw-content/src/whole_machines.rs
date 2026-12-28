@@ -72,6 +72,7 @@ const TOPICS: &[Topic] = &[
     crate::gridworks_items::TOPIC,
     crate::switchyard_items::TOPIC,
     crate::gridline_items::TOPIC,
+    crate::driveline_items::TOPIC,
     crate::board_items::TOPIC,
 ];
 

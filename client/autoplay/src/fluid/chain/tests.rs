@@ -249,3 +249,40 @@ fn the_unused_gas_of_a_long_run_is_flared() {
     let vents: Vec<_> = plan.main.iter().map(|s| s.vent).collect();
     assert_eq!(vents, [None, Some(2), None]);
 }
+
+/// 支线里的气在第二个罐（焦炉煤气）：那一级记下从第二个罐接。
+#[test]
+fn a_branch_may_draw_from_the_second_tank_between_its_own_stages() {
+    let fluids = vec![
+        recipe("furnace", &[], &[("ore", 1)], &[("iron", 500)], &[]),
+        recipe(
+            "oven",
+            &[],
+            &[("coal", 4)],
+            &[("tar", 200), ("gas", 600)],
+            &[],
+        ),
+        recipe("stove", &[("gas", 400)], &[], &[("blast", 1200)], &[]),
+        recipe(
+            "converter",
+            &[("iron", 500), ("blast", 1200)],
+            &[],
+            &[],
+            &[("steel", 1)],
+        ),
+    ];
+    let machine = |r: &FluidRecipe| r.station.clone();
+    let cost = |_: &str| 1.0;
+    let book = Catalog {
+        fluids: &fluids,
+        machine: &machine,
+        cost: &cost,
+    };
+    let inputs = inputs(&[("iron", 500), ("blast", 1200)]);
+    let plan = book.plan("steel", &inputs, &[]).unwrap();
+    let side = &plan.sides[0];
+    let stages = side.stages.iter();
+    let feeds: Vec<_> = stages.map(|s| (s.machine.as_str(), s.feed)).collect();
+    assert_eq!(feeds, [("oven", 2), ("stove", 1)]);
+    assert_eq!(side.outlet, 1);
+}

@@ -33,7 +33,23 @@ pub(in super::super) struct Spec {
     pub(super) right: &'static str,
     pub(super) progress: bool,
     pub(super) choices: &'static [Choice],
+    pub(super) steppers: &'static [Stepper],
     pub(super) gauges: &'static [Gauge],
+}
+
+/// 一个能加减的数：按钮键是“前缀 + 目标值”，当前值在 `row` 行。
+pub(super) struct Stepper {
+    pub(super) caption: &'static str,
+    pub(super) row: &'static str,
+    pub(super) prefix: &'static str,
+}
+
+const fn stepper(caption: &'static str, row: &'static str, prefix: &'static str) -> Stepper {
+    Stepper {
+        caption,
+        row,
+        prefix,
+    }
 }
 
 const fn gauge(row: &'static str, label: &'static str, limit: bool) -> Gauge {
@@ -45,6 +61,7 @@ const QUANTUM: Spec = Spec {
     stored: &[],
     right: "q_left",
     progress: false,
+    steppers: &[],
     choices: &[
         Choice {
             caption: "ui.site.console.next_task",
@@ -79,6 +96,7 @@ const GRAVITY: Spec = Spec {
     stored: &[],
     right: "gravity_stage",
     progress: true,
+    steppers: &[],
     choices: &[Choice {
         caption: "ui.site.console.grade",
         row: "gravity_grade",
@@ -100,6 +118,7 @@ const GENERATOR: Spec = Spec {
     stored: &[Stored::Pair("input_item", "input_count")],
     right: "gen_output",
     progress: false,
+    steppers: &[],
     choices: &[],
     gauges: &[],
 };
@@ -113,6 +132,7 @@ const SEWING: Spec = Spec {
     ],
     right: "",
     progress: false,
+    steppers: &[],
     // 每样衣物一行三档，按钮上只写用料。
     choices: &[
         Choice {
@@ -151,7 +171,87 @@ const ENRICH: Spec = Spec {
     stored: &[Stored::Pair("ore", "ore_count")],
     right: "rigid",
     progress: false,
+    steppers: &[],
     choices: &[],
+    gauges: &[],
+};
+
+const WARP: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "warp_step",
+    progress: false,
+    choices: &[],
+    steppers: &[],
+    gauges: &[
+        gauge("warp_sectors", "ui.site.console.sectors", false),
+        gauge("warp_fuel", "ui.site.console.fuel", false),
+        gauge("warp_charge", "ui.site.console.charge", false),
+    ],
+};
+
+const LAUNCH: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "launch_clock",
+    progress: false,
+    choices: &[],
+    steppers: &[],
+    gauges: &[gauge("launch_filled", "ui.site.console.propellant", false)],
+};
+
+const DOCK: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "dock_cranes",
+    progress: false,
+    choices: &[],
+    steppers: &[stepper("ui.site.console.route", "dock_route", "lane:")],
+    gauges: &[],
+};
+
+const RAIL: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "rail_train",
+    progress: false,
+    choices: &[Choice {
+        caption: "ui.site.console.interval",
+        row: "rail_slot",
+        options: &[
+            ("rslot:0", "rail_when_full", "ui.site.value.rail_when_full"),
+            ("rslot:30", "30", "ui.site.console.s30"),
+            ("rslot:60", "60", "ui.site.console.s60"),
+            ("rslot:120", "120", "ui.site.console.s120"),
+            ("rslot:300", "300", "ui.site.console.s300"),
+        ],
+    }],
+    steppers: &[stepper("ui.site.console.line", "rail_line", "rline:")],
+    gauges: &[],
+};
+
+const HAUL: Spec = Spec {
+    state: true,
+    stored: &[],
+    right: "haul_progress",
+    progress: false,
+    choices: &[Choice {
+        caption: "ui.site.console.shipment",
+        row: "haul_job",
+        options: &[
+            (
+                "hjob:0",
+                "haul_job_transformer",
+                "ui.site.value.haul_job_transformer",
+            ),
+            (
+                "hjob:1",
+                "haul_job_section",
+                "ui.site.value.haul_job_section",
+            ),
+        ],
+    }],
+    steppers: &[stepper("ui.site.console.parts", "haul_parts", "hparts:")],
     gauges: &[],
 };
 
@@ -164,6 +264,11 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "generator" => Some(&GENERATOR),
         "sewing" => Some(&SEWING),
         "enrich" => Some(&ENRICH),
+        "warp_gate" => Some(&WARP),
+        "launch" => Some(&LAUNCH),
+        "dock" => Some(&DOCK),
+        "rail" => Some(&RAIL),
+        "haul" => Some(&HAUL),
         _ => None,
     }
 }
