@@ -121,7 +121,9 @@ pub use vault_parts::VaultParts;
 pub use vault_signal::{VaultSignals, VAULT_SIGNAL_PORT};
 pub use view::EndgameView;
 pub use warp_gate::{FactoryVictory, WarpGateReading, WarpGateSite, WARP_GATE_CORE};
-pub use warp_gate_aids::{aid_offset, chiller_offset, GATE_CHILLER, GATE_CRANE, GATE_SURGE_BANK};
+pub use warp_gate_aids::{
+    aid_offset, chiller_offset, rail_offsets, GATE_CHILLER, GATE_CRANE, GATE_RAIL, GATE_SURGE_BANK,
+};
 pub use warp_gate_cargo::WarpGateIds;
 pub use warp_gate_client::WarpMilestones;
 

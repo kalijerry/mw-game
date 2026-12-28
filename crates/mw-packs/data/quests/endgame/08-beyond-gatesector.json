@@ -281,6 +281,39 @@
           "count": 32
         }
       ]
+    },
+    {
+      "id": "endgame:site_rail",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "工地轨道",
+        "en": "Site track"
+      },
+      "desc": {
+        "zh": "门核心下一层、离中心两格铺一圈十六段轨道。连通后闲着的吊机和冷源车能开到别的方位，每四分之一圈多花十秒。少造几台，就多等一会儿。",
+        "en": "Lay sixteen rails one block below the core, two out from it. Idle cranes and coolant carts then drive to other sides, ten seconds per quarter turn. Fewer machines, more waiting."
+      },
+      "pos": [
+        16,
+        12
+      ],
+      "requires": [
+        "endgame:sector_mixed"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "gate_rail",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
     }
   ]
 }
