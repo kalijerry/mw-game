@@ -4,6 +4,7 @@
     python3 -B tools/texture_model.py export <选择>…          # 写到 art/textures/，已有的不覆盖
     python3 -B tools/texture_model.py export --png <选择>…    # 要 PNG（给只用画图软件的画师）
     python3 -B tools/texture_model.py check                   # art/textures/ 能不能进游戏
+    python3 -B tools/texture_model.py tiers modern/block/stone # 分档查来源和成品
 
 选择可以是整包 `default`、目录 `default/item`、单张 `default/gui/button`，或带 `*` 的写法
 `'default/block/oak_*'`。用法见 `art/textures/README.md`。"""
@@ -20,6 +21,7 @@ from PIL import Image
 
 import block_art
 import texture_art
+import texture_tiers
 from check_pack import check_pack
 from pack_tables import read_blocks
 
@@ -107,7 +109,7 @@ def export(selectors, png=False, folder=None, packs=PACKS):
             raise texture_art.TextureError(f"{selector} 没有挑中任何贴图")
         have = texture_art.sources(pack, folder)
         for key in picked:
-            if pack == "default" and owned_elsewhere(key, names):
+            if pack == "default" and not key.startswith("sizes/") and owned_elsewhere(key, names):
                 elsewhere += 1
             elif key in have:
                 kept += 1
@@ -156,16 +158,27 @@ def check(folder=None, packs=PACKS):
         readable = True
         for key, path in found.items():
             count += 1
-            if texture_art.packed(key) is None:
+            base = key
+            sized = key.startswith("sizes/")
+            if (texture_art.packed(key) is None or sized and
+                    (pack == "relief" or pack == "default" and key.startswith("sizes/16/"))):
                 errors.append(f"{path}: 放错目录了，游戏读不到")
+                readable = False
                 continue
             try:
-                texture_art.read(path)
+                image = texture_art.read(path)
+                if sized:
+                    _, size, base = key.split("/", 2)
+                    for error in texture_tiers.errors(base, image, size):
+                        raise texture_art.TextureError(f"{path}: {error}")
+                    if base.startswith("block/") and base.endswith("_m") and key[:-2] not in found:
+                        if size in texture_tiers.sparse_sizes(pack) or key[:-2] not in known:
+                            raise texture_art.TextureError(f"{path}: 同档缺少颜色图 {base[:-2]}")
             except texture_art.TextureError as error:
                 errors.append(str(error))
                 readable = False
                 continue
-            if key not in known:
+            if key not in known and base not in known:
                 notes.append(f"{path}: 包里原来没有这张，要程序用到它才看得见")
         if not readable:
             continue
@@ -176,9 +189,43 @@ def check(folder=None, packs=PACKS):
             copy = Path(tmp) / pack
             shutil.copytree(packs / pack, copy, ignore=shutil.ignore_patterns("sounds", "sizes"))
             before = set(check_pack(copy))
-            texture_art.overlay(copy, pack, folder=folder)
+            try:
+                texture_art.overlay(copy, pack, folder=folder)
+            except texture_art.TextureError as error:
+                errors.append(str(error))
+                continue
             errors += [f"{pack}: {e}" for e in check_pack(copy) if e not in before]
     return errors, notes, count
+
+
+def tiers(selector, folder=None, packs=PACKS):
+    """逐档列出同名色图及材质图的原件路径和生成后的实际读取位置。"""
+    pack, _, key = selector.partition("/")
+    if pack not in ("default", "modern") or not key.startswith(("block/", "item/")) or not texture_art.packed(key):
+        raise texture_art.TextureError("请输入 default/block/stone 这样的包名、种类和贴图名")
+    found = texture_art.sources(pack, folder)
+    key = key.removesuffix("_m") if key.startswith("block/") else key
+    root = packs / pack
+    for size in texture_art.SIZES:
+        prefix = f"sizes/{size}/"
+        specific = prefix + key
+        for which in ([key, key + "_m"] if key.startswith("block/") else [key]):
+            art = found.get(prefix + which)
+            color = root / texture_art.packed(specific)
+            loaded = prefix + which if color.exists() else which
+            final = root / texture_art.packed(loaded)
+            if art:
+                source = art.relative_to(folder or texture_art.ART).as_posix()
+            elif specific in found:
+                source = "此档未单独画材质"
+            elif pack == "default" and size in ("32", "64"):
+                source = "脚本生成或沿用改过的 16 档"
+            elif which in found:
+                source = found[which].relative_to(folder or texture_art.ART).as_posix()
+            else:
+                source = "根目录生成图或下层包"
+            target = final.relative_to(packs).as_posix() if final.is_file() else "无对应成品"
+            yield f"{size:>3} {which}  {source}  →  {target}"
 
 
 def main(args):
@@ -186,6 +233,9 @@ def main(args):
         if args[:1] == ["export"] and [a for a in args[1:] if a != "--png"]:
             written, kept, elsewhere = export([a for a in args[1:] if a != "--png"], "--png" in args)
             print(f"写了 {written} 个原件；{kept} 个已经有原件没覆盖；{elsewhere} 个归方块或生物原件管，跳过")
+        elif len(args) == 2 and args[0] == "tiers":
+            for line in tiers(args[1]):
+                print(line)
         elif args == ["check"]:
             errors, notes, count = check()
             for note in notes:

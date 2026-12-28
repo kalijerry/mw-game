@@ -1,7 +1,7 @@
 """`art/textures/` 里的平面贴图原件接进材质包生成（要 Pillow）。
 
 原件按包放：`art/textures/<包名>/item/…`、`gui/`、`block/`、`colormaps/`、`font/`、`templates/`，
-默认包单独画的细尺寸放 `default/sizes/32|64/item|block/`。每张是同名的 `.png` 或 `.bbmodel`，二选一。
+单独画的精度档放 `<包名>/sizes/<档>/item|block/`。每张是同名的 `.png` 或 `.bbmodel`，二选一。
 文件在就以它为准；没改过的和脚本画的逐像素相同，什么都不会重写。约定见 `art/textures/README.md`。"""
 import base64
 import io
@@ -10,11 +10,13 @@ from pathlib import Path
 
 from PIL import Image
 
+import texture_tiers
+from texture_tiers import SIZES
+
 ART = Path(__file__).resolve().parent.parent / "art/textures"
 PACKS = ("default", "modern", "relief")
 TEXTURE_KINDS = ("item", "block", "gui")  # 包里在 textures/ 下面的几类
 OTHER_KINDS = ("colormaps", "font", "templates")
-SIZES = ("32", "64")
 PNG_URL = "data:image/png;base64,"
 
 
@@ -28,7 +30,7 @@ def packed(key):
     prefix = []
     if parts[0] == "sizes" and len(parts) > 2 and parts[1] in SIZES:
         prefix, parts = parts[:2], parts[2:]
-    if len(parts) < 2:
+    if len(parts) != 2 or prefix and parts[0] not in ("block", "item"):
         return None
     if parts[0] in TEXTURE_KINDS:
         parts = ["textures", *parts]
@@ -74,6 +76,8 @@ def read(path):
     try:
         data = embedded(path) if path.suffix == ".bbmodel" else path.read_bytes()
         with Image.open(io.BytesIO(data)) as image:
+            if path.parent.name == "block" and path.stem.endswith("_m") and image.mode != "RGBA":
+                raise TextureError(f"{path}: 材质图要有 RGBA 四个通道")
             return image.convert("RGBA")
     except OSError as error:
         raise TextureError(f"{path}: 读不了这张图（{error}）") from error
@@ -86,19 +90,21 @@ def same(path, image):
         return old.size == image.size and old.convert("RGBA").tobytes() == image.tobytes()
 
 
-def overlay(out, pack="default", size=16, only=lambda key: True, changed=frozenset(), folder=None):
-    """把原件盖到生成好的包 `out` 上，返回和脚本画的不一样的原件名。
+def _layer(found, size, changed=()):
+    """选同档的单件。默认包 32、64 未另画的，只有小图改过才由小图放大。"""
+    prefix = f"sizes/{size}/"
+    exact = {k[len(prefix):]: (p, 1) for k, p in found.items() if k.startswith(prefix)}
+    base = {}
+    for key in changed:
+        if key not in found or not key.startswith(("item/", "block/")):
+            continue
+        if key.endswith("_m") and key[:-2] in exact:
+            continue  # 新色图不借用小档的旧材质
+        base[key] = (found[key], int(size) // 16)
+    return {**base, **exact}
 
-    默认包生成 32、64 时用 `sizes/<档>/` 下单独画的原件；没单独画、而 16 那张改过的
-    （名字在 `changed` 里），由 16 的原件放大。"""
-    found = sources(pack, folder)
-    scale = size // 16 if pack == "default" else 1
-    if scale == 1:
-        picked = {k: (p, 1) for k, p in found.items() if not k.startswith("sizes/")}
-    else:
-        picked = {k: (found[k], scale) for k in changed if k in found and k.split("/")[0] in ("item", "block")}
-        prefix = f"sizes/{size}/"
-        picked.update({k.removeprefix(prefix): (p, 1) for k, p in found.items() if k.startswith(prefix)})
+
+def _write(out, picked, only, size=None, sparse=False):
     differ = set()
     for key, (path, k) in sorted(picked.items()):
         relative = packed(key)
@@ -106,12 +112,58 @@ def overlay(out, pack="default", size=16, only=lambda key: True, changed=frozens
             continue
         image = read(path)
         if k > 1:
-            image = image.resize((image.width * k, image.height * k), Image.NEAREST)
-        dest = Path(out) / relative
-        if not same(dest, image):
+            target = (image.width * k, image.height * k)
+            image = Image.merge("RGBA", [c.resize(target, Image.NEAREST) for c in image.split()])
+        for error in texture_tiers.errors(key, image, size):
+            raise TextureError(f"{path}: {error}")
+        dest = out / relative
+        if key.startswith("block/") and key.endswith("_m"):
+            color = out / packed(key[:-2])
+            if (sparse and key[:-2] not in picked) or not color.is_file():
+                raise TextureError(f"{path}: 同档缺少颜色图 {color.name}")
+            with Image.open(color) as original:
+                if original.size != image.size:
+                    raise TextureError(f"{path}: 材质图应与颜色图 {color.name} 同尺寸 {original.size}")
+        different = not same(dest, image)
+        if block_color(key) and key + "_m" not in picked and (different or sparse):
+            # 单独换色不继承原画的凹凸轮廓。默认包先换色再按新图生成材质。
+            (out / packed(key + "_m")).unlink(missing_ok=True)
+        if different:
             dest.parent.mkdir(parents=True, exist_ok=True)
             image.save(dest, format="PNG")
             differ.add(key)
+    return differ
+
+
+def _all(key):
+    return True
+
+
+def overlay(out, pack="default", size=None, only=_all, changed=frozenset(), folder=None):
+    """盖到生成好的包上，返回本次改动的根目录贴图名，供默认包的 32、64 档使用。
+
+    默认包根目录是 16，写实包根目录保留原来的混合精度。无完整生成流程的档只写单独画过的图，
+    其余由客户端沿用包内原图。单独传入非根目录的档时，out 是该档的输出目录。
+    """
+    out = Path(out)
+    found = sources(pack, folder)
+    if size is not None and (size != 16 or pack == "modern"):
+        if str(size) not in SIZES:
+            raise TextureError(f"没有 {size} 档")
+        return _write(out, _layer(found, size, changed if pack == "default" else ()), only, size,
+                      str(size) in texture_tiers.sparse_sizes(pack))
+    root = {key: (path, 1) for key, path in found.items() if not key.startswith("sizes/")}
+    differ = _write(out, root, only, 16 if pack == "default" else None)
+    if only is _all:
+        for tier in texture_tiers.sparse_sizes(pack):
+            dest = out / "sizes" / tier
+            picked = _layer(found, tier)
+            _write(dest, picked, only, tier, sparse=True)
+            # 此处只同步独立分档的生成物，不能清空默认包 32、64 档的脚本输出。
+            for kind in ("block", "item"):
+                for path in (dest / "textures" / kind).glob("*.png"):
+                    if f"{kind}/{path.stem}" not in picked:
+                        path.unlink()
     return differ
 
 

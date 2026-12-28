@@ -1,4 +1,4 @@
-"""Writes the modern pack and its second look: `python3 -B tools/gen_modern_pack.py [directory [relief]]`.
+"""Writes the modern pack. Supply a second directory only to rebuild the archived look: `python3 -B tools/gen_modern_pack.py [directory [relief]]`.
 
 The modern pack is the realistic one, a layer over the default pack. Its block tiles are grown from the
 32 px pixel tiles, one pixel to an 8x8 patch of the same color, with the shape in the material map; tiles
@@ -97,6 +97,9 @@ def write(out, relief_out=None):
         texture_art.overlay(relief_out, "relief")
 
 
+def main(args):
+    write(*(args or [ROOT / "assets/packs/modern"]))
+
+
 if __name__ == "__main__":
-    args = sys.argv[1:] or [ROOT / "assets/packs/modern", ROOT / "assets/packs/relief"]
-    write(*args)
+    main(sys.argv[1:])
