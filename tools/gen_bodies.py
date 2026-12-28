@@ -141,12 +141,11 @@ def texts():
 
 
 def shapes(module):
-    """The parts of every machine of more than one cell. A machine of one cell stays a plain full block."""
+    """The parts of every machine. One of a single cell is bumped into and pointed at by its look too."""
     out = []
     for name in dict.fromkeys(module.BLOCKS.values()):
         rig = module.RIGS[name]()
-        if rig["size"] != [1, 1, 1]:
-            out.append("\n".join([" ".join(block for block, worn in module.BLOCKS.items() if worn == name), *shape_rows(rig)]))
+        out.append("\n".join([" ".join(block for block, worn in module.BLOCKS.items() if worn == name), *shape_rows(rig)]))
     return "\n\n".join(out) + "\n\n" if out else ""
 
 

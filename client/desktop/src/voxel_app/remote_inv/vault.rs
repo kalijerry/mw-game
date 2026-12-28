@@ -45,8 +45,12 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         }
     }
     for (pos, op) in ops {
+        let moves = matches!(op, VaultOp::Take { .. } | VaultOp::Put { .. });
         if let Some(key) = session.send(SessionCmd::Vault { pos, op }) {
             inv.pending.insert(key);
+            if moves {
+                inv.predicted.insert(key);
+            }
             inv.vault.dirty = true;
         }
     }
@@ -114,6 +118,28 @@ impl Wire<'_> {
             self.inv.vault.awaiting = None;
             let notice = self.game.signal_port_notice(item, *target, *level);
             self.notices.push(notice);
+            return;
+        }
+        if let Some(RemotePage::Provider { group, .. }) =
+            view.as_ref().and_then(|v| v.page.as_ref())
+        {
+            if let Some(slot) = self.vui.take_card_insert(pos) {
+                let (card, notice) = self.game.online_card_slot(&group.cards);
+                if let Some(card) = card {
+                    self.vui.push_card_insert(pos, slot, card);
+                }
+                self.notices.push(notice);
+                return;
+            }
+        }
+        if let Some(RemotePage::Notice(lines)) = view.as_ref().and_then(|v| v.page.as_ref()) {
+            // 刷新时重复的同一句不再弹；开着的窗口关掉。
+            let asked = self.inv.vault.awaiting == Some(pos);
+            if asked || self.vui.online_vault_pos() == Some(pos) {
+                self.notices.push(lines.join("；"));
+            }
+            self.inv.vault.awaiting = None;
+            self.vui.adopt_remote_vault(self.game, pos, None, false);
             return;
         }
         if let Some(RemotePage::Drive(bays)) = view.as_ref().and_then(|v| v.page.as_ref()) {

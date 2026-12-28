@@ -1,2 +1,7 @@
 ui.machine.tank_empty = Empty
 ui.machine.inventory = Inventory
+ui.machine.gauge_drive = Drive
+ui.machine.gauge_motive = Power source
+play.factory.wait.no_drive = No drive
+play.factory.wait.drive_short = Not enough drive to go round
+play.factory.wait.no_motive = Nothing powers it: connect a cable or a drive

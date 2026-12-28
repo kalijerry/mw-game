@@ -5,6 +5,7 @@
 //! [`ProviderScreen::set_groups`] 换上新状态。过滤不改变动作回报的真实组下标。
 
 mod draw;
+mod home;
 #[cfg(test)]
 mod tests;
 
@@ -55,6 +56,8 @@ pub struct ProviderScreen {
     size: (f32, f32),
     pointer: (f32, f32),
     sounds: Vec<UiSound>,
+    /// 单台窗口才有：现状行和背包。
+    home: Option<Box<home::Home>>,
 }
 
 impl ProviderScreen {
@@ -79,6 +82,7 @@ impl ProviderScreen {
             size,
             pointer: (0.0, 0.0),
             sounds: Vec::new(),
+            home: None,
         }
     }
 
@@ -179,10 +183,16 @@ impl ProviderScreen {
         self.filtered.len().saturating_sub(VISIBLE)
     }
 
+    /// 分组区域离窗口顶边的距离。
+    fn top(&self) -> f32 {
+        let home = self.home.as_ref();
+        home.map_or(TOP_Y, |h| 30.0 + h.lines.len() as f32 * home::LINE)
+    }
+
     fn group_rect(&self, row: usize) -> Rect {
         Rect::new(
             self.rect.x + PAD - 2.0,
-            self.rect.y + TOP_Y + row as f32 * GROUP_H,
+            self.rect.y + self.top() + row as f32 * GROUP_H,
             COLS as f32 * PITCH + 2.0,
             GROUP_H - 3.0,
         )
@@ -192,7 +202,7 @@ impl ProviderScreen {
     pub fn slot_rect(&self, row: usize, slot: usize) -> Rect {
         Rect::new(
             self.rect.x + PAD + slot as f32 * PITCH,
-            self.rect.y + TOP_Y + row as f32 * GROUP_H + HEAD,
+            self.rect.y + self.top() + row as f32 * GROUP_H + HEAD,
             CELL,
             CELL,
         )
@@ -237,7 +247,8 @@ impl ProviderScreen {
                 self.first = (self.first as i64 + i64::from(d)).clamp(0, max) as usize;
             }
             UiEvent::Press { button, .. } if button != Button::Middle => {
-                let hit_search = button == Button::Left
+                let hit_search = self.home.is_none()
+                    && button == Button::Left
                     && self.search_rect().contains(self.pointer.0, self.pointer.1);
                 if hit_search {
                     if !self.search_focused {

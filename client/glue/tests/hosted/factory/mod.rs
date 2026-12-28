@@ -21,6 +21,7 @@ mod lab_pages;
 mod lab_supplies;
 mod layout_card;
 mod look_readonly;
+mod machine_body;
 mod machine_hand;
 mod machine_kit;
 mod machine_open;

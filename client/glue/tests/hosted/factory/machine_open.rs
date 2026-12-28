@@ -1,5 +1,5 @@
 //! 右键机器：开窗、放料取货、复制配方、缺料清单。
-use super::machine_kit::{click, contents, order, place, window, CHOOSE, CONFIGURE, FUEL};
+use super::machine_kit::{aim_top, click, contents, order, place, window, CHOOSE, CONFIGURE, FUEL};
 use crate::{creative, world};
 use mw_play::{CellState, PlanSheet};
 use mw_world::{BlockRegistry, AIR};
@@ -15,7 +15,7 @@ fn right_clicking_a_machine_while_holding_one_opens_it_in_either_mode() {
         }
         let at = place(b, [1, 0, -1], "base:press");
         b.hold("press", 3).unwrap();
-        b.aim([1.5, 0.99, -0.5]);
+        aim_top(b, at);
         assert_eq!(click(b, false), Some(at), "生存={survival}：右键应打开窗口");
         b.sync(at).unwrap();
         assert_eq!(
@@ -36,7 +36,7 @@ fn right_click_feeds_a_machine_and_sneak_click_collects_without_a_window() {
     let recipe = window(b, at).recipes.remove(0);
     let need = recipe.inputs[0].0.clone();
     b.hold(&need, 5).unwrap();
-    b.aim([1.5, 0.99, -0.5]);
+    aim_top(b, at);
     assert_eq!(click(b, false), None, "放料时不开窗口");
     b.until("手里的料放进去了", |b| b.count(&need) == 0)
         .unwrap();
@@ -50,7 +50,7 @@ fn right_click_feeds_a_machine_and_sneak_click_collects_without_a_window() {
     let ready = window(b, at).outputs;
     assert!(ready.iter().map(|(_, n)| n).sum::<u32>() > 0, "应有成品");
     let before: Vec<u32> = ready.iter().map(|(k, _)| b.count(k)).collect();
-    b.aim([1.5, 0.99, -0.5]);
+    aim_top(b, at);
     assert_eq!(click(b, true), None);
     assert!(window(b, at).outputs.is_empty());
     for ((key, n), had) in ready.iter().zip(before) {
@@ -67,7 +67,7 @@ fn the_flow_wrench_copies_a_recipe_choice_from_one_machine_to_the_next() {
     let id = window(b, at).recipes[0].id;
     order(b, at, CHOOSE, &format!("recipe:{id}"), 1);
     b.hold("flow_tool", 1).unwrap();
-    b.aim([1.5, 0.99, -0.5]);
+    aim_top(b, at);
     click(b, true);
     order(b, at, CHOOSE, "recipe:auto", 1);
     order(b, at, CONFIGURE, "faces:0", 1);

@@ -24,7 +24,7 @@ impl Junction {
 
 pub(super) struct Layout {
     nodes: CableIndex,
-    attach: BTreeMap<BlockPos, usize>,
+    pub(super) attach: BTreeMap<BlockPos, usize>,
     joints: Vec<Junction>,
     removed: Option<(BlockPos, BlockId)>,
     grid: Weak<()>,

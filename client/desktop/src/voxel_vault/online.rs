@@ -5,6 +5,8 @@ mod disk;
 mod dispatch;
 mod order;
 mod pages;
+mod predict;
+mod provider;
 
 use super::{filter, rows};
 use crate::voxel_ui::VoxelUi;
@@ -26,6 +28,8 @@ pub(crate) struct OnlineTerminal {
     asked: bool,
     /// 手持盘右键了盘架，等盘架内容到了再插：盘架位置和背包格。
     disk: Option<(BlockPos, u16)>,
+    /// 手持工艺卡右键了装配台或供料口，等卡位内容到了再放：位置和背包格。
+    card: Option<(BlockPos, u16)>,
     /// 正开着的终端：位置、查询条件、最近一次内容。
     open: Option<(BlockPos, VaultFilter, TerminalView)>,
     /// 等着发给服务端的操作。
@@ -98,6 +102,7 @@ impl VoxelUi {
             qty: stack.count.min(most).min(MAX_MOVE_QTY),
         };
         self.online_terminal.ops.push((at, op));
+        self.predict_put(game, slot, &stack, stack.count.min(most).min(MAX_MOVE_QTY));
     }
 }
 

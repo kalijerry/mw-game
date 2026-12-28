@@ -1,5 +1,5 @@
 //! 手持工具和机器对着机器的右键：切面、复制设置、原地换档。
-use super::machine_kit::{click, order, place, window, CONFIGURE, INSERT};
+use super::machine_kit::{aim_top, click, order, place, window, CONFIGURE, INSERT};
 use crate::world;
 
 /// 手里拿流向扳手、没复制过设置时，右键点到的面换一种进出；潜行复制后右键粘到别处。
@@ -10,7 +10,7 @@ fn the_flow_wrench_turns_the_clicked_face_and_copies_it() {
     let at = place(b, [1, 0, -1], "base:crusher");
     b.hold("flow_tool", 1).unwrap();
     // 从斜上方点顶面（面号 2）。
-    b.aim([1.5, 0.99, -0.5]);
+    aim_top(b, at);
     assert_eq!(click(b, false), None, "扳手切面时不开窗口");
     assert_eq!(window(b, at).faces, 1 << 4);
     b.beats_until("画面读得到改过的面", 100, |b| {

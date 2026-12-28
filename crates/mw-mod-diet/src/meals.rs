@@ -36,7 +36,7 @@ pub(super) fn serve(
     } else {
         let n = m.bag.get_mut(key).filter(|n| **n > 0).ok_or("没有该成菜")?;
         if !m.diet.eat(&dish.key, dish.base_satiety, &dish.categories) {
-            return Err("饱腹已满".into());
+            return Err("饱食度和饱和度都已满".into());
         }
         *n -= 1;
         if *n == 0 {

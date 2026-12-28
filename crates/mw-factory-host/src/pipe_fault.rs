@@ -24,6 +24,7 @@ impl FactoryState {
             Skipped::Loop | Skipped::ArrowConflict(_) => PIPE_LOOP_IDLE,
         };
         Some(MachineWindow {
+            feed: Default::default(),
             rev,
             state: WindowState::Idle,
             reason,

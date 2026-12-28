@@ -127,6 +127,7 @@ impl Play {
             | UiAction::PatternWrite(_)
             | UiAction::PatternTake { .. }
             | UiAction::PatternPut { .. }
+            | UiAction::CardPut { .. }
             | UiAction::OrderOpen { .. }
             | UiAction::OrderJobs
             | UiAction::OrderPlan { .. }

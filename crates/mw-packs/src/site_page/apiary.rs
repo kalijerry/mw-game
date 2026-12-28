@@ -90,10 +90,13 @@ fn page(v: &HusbandrySnapshot) -> SitePage {
     ];
     let mut actions = Vec::new();
     if v.industrial {
-        rows.push((
-            "hive_power".into(),
-            text(format!("{} / {}", v.apiary.power, v.apiary.need_w)),
-        ));
+        // 没装耗电模块的蜂场不用接电，不列供电。
+        if v.apiary.need_w > 0 {
+            rows.push((
+                "hive_power".into(),
+                text(format!("{} / {}", v.apiary.power, v.apiary.need_w)),
+            ));
+        }
         actions.push(act("hive_breed".into(), "apiary", "breed"));
         rows.push(("hive_mutagen".into(), text(v.apiary.mutagen)));
         actions.push(put("mutagen"));

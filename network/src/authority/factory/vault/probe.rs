@@ -1,8 +1,7 @@
-//! 探针读数：通道结果、本网通道用量、没接上的设备位置。内容与单机一致。
+//! 探针读数与准星状况：接没接上、本网通道用量、没接上的设备位置。
 
 use super::super::FactoryHost;
 use mw_coord::Coord;
-use mw_vault_host::Verdict;
 use mw_world::BlockPos;
 
 /// 没接上通道的设备最多列出几台。
@@ -30,6 +29,14 @@ impl FactoryHost {
             .collect()
     }
 
+    /// 准星看着库网方块时回的状况，编成查询回复；别的方块为 `None`。
+    pub(in crate::authority) fn vault_status_card(&self, pos: [Coord; 3]) -> Option<Vec<u8>> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let v = self.vault.as_ref()?;
+        let lines = v.net.status_lines(at, &v.items, &self.mirror, &v.blocks)?;
+        Some(mw_vault_host::encode_status(&lines))
+    }
+
     /// `pos` 处的探针读数；服务端没装库网返回 `None`。
     pub(in crate::authority) fn vault_probe(&mut self, pos: [Coord; 3]) -> Option<String> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
@@ -38,9 +45,9 @@ impl FactoryHost {
         if site.role_at(at).is_none() {
             return Some("这里不是库网的线缆、控制核或设备".into());
         }
-        let mut lines: Vec<String> = net.verdict(at).iter().map(verdict_text).collect();
+        let v = self.vault.as_ref()?;
+        let mut lines = v.net.status_lines(at, &v.items, &self.mirror, &v.blocks)?;
         if let Some(usage) = site.usage_at(at) {
-            lines.push(format!("通道已用 {} / {}", usage.used, usage.total));
             let places: Vec<String> = usage
                 .offline
                 .iter()
@@ -48,20 +55,10 @@ impl FactoryHost {
                 .filter_map(|&id| site.device_pos(id))
                 .map(|p| format!("({}, {}, {})", p.x, p.y, p.z))
                 .collect();
-            if !usage.offline.is_empty() {
-                let count = usage.offline.len();
-                lines.push(format!("{count} 台设备没接上：{}", places.join(" ")));
+            if !places.is_empty() {
+                lines.push(format!("没接上的在 {}", places.join(" ")));
             }
         }
         Some(lines.join(" · "))
-    }
-}
-
-fn verdict_text(v: &Verdict) -> String {
-    match v {
-        Verdict::Online { hops } => format!("在线，距离 {hops} 格线缆"),
-        Verdict::NoChannel => "离线：全网通道已满，需要更多控制核".into(),
-        Verdict::NeedsController => "离线：小网设备超过 6 台，需要控制核".into(),
-        Verdict::Unreachable => "离线：没有挨着任何线缆或控制核".into(),
     }
 }

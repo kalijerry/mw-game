@@ -164,6 +164,10 @@ pub(super) fn answer(
         let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
         found.data = st.farm.as_ref().and_then(|f| f.card(at));
     }
+    // 库网方块的接网状况也借这条查询。
+    if found.data.is_none() && !held {
+        found.data = st.factory.as_ref().and_then(|f| f.vault_status_card(pos));
+    }
     Ok(found)
 }
 

@@ -26,6 +26,26 @@ pub fn frame(b: &mut Stepper, input: FrameInput) -> FrameOutput {
     out
 }
 
+/// 准星从上面对准机器的某一块顶面。机器按造型点选，整格的顶面上未必有东西。
+pub fn aim_top(b: &mut Stepper, at: BlockPos) {
+    let mut boxes = b.game.outline_groups([at.x, at.y, at.z]).concat();
+    boxes.sort_by(|a, c| c.1[1].total_cmp(&a.1[1]));
+    let origin = b.at(0, 0, 0);
+    let cell = [at.x - origin.x, at.y - origin.y, at.z - origin.z].map(|v| v as f32);
+    for (lo, hi) in boxes {
+        b.aim([
+            cell[0] + (lo[0] + hi[0]) / 2.,
+            cell[1] + hi[1] - 0.001,
+            cell[2] + (lo[2] + hi[2]) / 2.,
+        ]);
+        let hit = frame(b, FrameInput::default()).target;
+        if hit.is_some_and(|h| h.cell.to_array() == [at.x, at.y, at.z] && h.normal.y == 1) {
+            return;
+        }
+    }
+    panic!("从这里点不到机器的顶面");
+}
+
 /// 朝准星点一下右键。窗口内容到了按快速操作处理；返回最后要开窗的那台。
 pub fn click(b: &mut Stepper, sneak: bool) -> Option<BlockPos> {
     let mut input = FrameInput {
