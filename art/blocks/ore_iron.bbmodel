@@ -1,0 +1,149 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "base:ore_iron",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "90803c63-cb92-5f69-8d18-d25af1f795c4",
+			"name": "block",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"90803c63-cb92-5f69-8d18-d25af1f795c4"
+	],
+	"textures": [
+		{
+			"uuid": "ff326daf-d4c7-5d14-b5c5-79c241012a57",
+			"name": "ore_iron.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABCklEQVR42oVTOwrCUBDcA4mIXYr0FhHEA9ilELSxs0oheAIFCw9gK9h7BhsbSy9gYf9kFuax2WywGEje28/M7D6p61Vqmn0HOAem1Tz5GN4BYn+A7/2QnuetJjIZwNltXbVicS82sBiVKb2uGrgsx7kjz6Pi4iseZ0WaDIatTqfNQhPfl53eo3ivhMgPAKx8skpggKXotQJgBXhvJGv/PLQAaLJbn3mIA3IBaEQCL5BEE+mJZUqTtQApIQhMqNMbacdpvZBIJ77pCRlRamcK0YbRExbh+NjETkv8BtIT/KMAkulJJEmiDYQnpIsza5qfSmbgtYGqNZOU7abmt9C3hRFl/0rlX5BtEOEH2YxR/VWyeaUAAAAASUVORK5CYII=",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "80254a56-ef75-5f38-847e-544b94226f9d",
+			"name": "ore_iron@32.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC40lEQVR42o1XvWqVQRTcBwoiaTRginSCVxAfQLCIYDAQ7KxSBHwCBQkWlraCYOkzCGJjFfICFvY3zOIss7NzbiwO373ft3t+58yebcfHr7aU8/O3Q/ju8ebp8t3X6nrugaT1bq8lB1wRnVBn+D8Zr765w92Byks+/35/1+XXxzfbrxcvolI+YRTrxvrTzbQGcnn5qQt/t6RIDWx/fxkKXx7uT99SibAeht8/OejrU8mmEvgLPs+en4zooZQRJcV4cj3WUlIm3KGWao7fH14/W6Kn8Yd7d5ZMcP32z4++B0avP1/0vdinmJgw4IocfBo1DXuZ6ACjpXEI/3vmKK2qJx3AJhrfHD2KxiEHdw+HERhk5vBOAwDwlgwQwamVvBWrbPG/RryrZBMIvWeVSCqj6R3W06hmDlKR2IIBpI3ggxBI4ACIZsxJB6JGUbKK5Pi7uQJFMh0gmMgDroh1hahxdaBix8ZI0Mc0roLoFd10xJmPda/wwYAITn5v2vdXP79Ni6BQDSuwaESN07GEp0RMwwFmgIrIaEi9O+Sodp7wU5KsyExyLQNv3scAmvbybQ44TzjgiCdvywmEKvgIZ0i9Wn9X4Gd+QrumPZWqeU8jCjrATBB4qb0SuagDul+zxWN5mgfoDNsJjrjBxBODKwRcxFRVulGCasDQXlYHKp6gITqgZ4NjZKFibxuvr84HE1ckxvyXbu530Lk0b5tqiARPjAHFjCvKtc0gFWams0CNqlJyPx1AWvuZcLqZph46oGDzEzVNXaMLlKN1/NIBohuXNiIFM/1pcIHe+/ceRIwtA4nPdE6xDi4Y8TMiTU7prJiO42oGrBSyNVlvzosVI6ZANAsLE6ZJRsuEd/yW2stTvOusWOaBxO0+lpENE094N6WZkriA9NOwupKldqyuW+nqVV3ZNKNwov3PhVQpupoFq3OhuhtOF5NdUe1yourxdImtbs8tXUirSZjzn872t52KKUB14gaPwFQ/V0OIPgAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "1",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		},
+		{
+			"uuid": "9dd9a97e-8d88-5e68-8fa3-0e6a29bd2f73",
+			"name": "ore_iron@64.png",
+			"source": "data:image/png;base64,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",
+			"width": 64,
+			"height": 64,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "2",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "MCP client"
+}
