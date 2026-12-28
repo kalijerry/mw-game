@@ -10,13 +10,12 @@ impl VoxelRenderer {
     }
 
     /// 会动的格子，掉落物、生物等动态模型，成批的机器部件和生物，以及玻璃的边框。
-    pub(crate) fn draw_models(&self, pass: &mut RenderPass<'_>) {
+    /// 紧接同一通道的 draw_opaque。运动空间和动态模型仅替换第 2 组原点。
+    pub(in super::super) fn draw_models(&self, pass: &mut RenderPass<'_>) {
         if !self.spaces.all.is_empty() {
-            self.bind_solid(pass, &self.active().opaque);
             self.record_spaces(pass);
         }
         if self.dynamic.has_draw() {
-            self.bind_solid(pass, &self.active().opaque);
             pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
             self.dynamic.draw(pass);
         }
@@ -26,7 +25,8 @@ impl VoxelRenderer {
             .active()
             .frames
             .as_ref()
-            .filter(|_| self.sheets().clear)
+            // 静止世界的边框计划已按 clear 筛过，运动空间单独判断。
+            .filter(|_| !self.selection.frames.cmds.is_empty() || self.spaces.sheets().clear)
         {
             self.bind_solid(pass, frames);
             self.record_frames(pass, &self.selection.frames);
@@ -43,7 +43,7 @@ impl VoxelRenderer {
         self.record_clear_spaces(pass, 2);
     }
 
-    /// 不透明区块之后的部分：动态网格、`far` 画的远处景物、天空、半透明区块。
+    /// 紧接同一通道的 draw_opaque，接着画动态网格、`far` 画的远处景物、天空、半透明区块。
     pub(crate) fn draw_rest(
         &self,
         pass: &mut RenderPass<'_>,
