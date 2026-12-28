@@ -117,3 +117,46 @@ async fn back_home_with_relic(rig: Rig, start: [Coord; 3]) -> Result<()> {
     let _ = rig.save_and_close()?;
     Ok(())
 }
+
+#[tokio::test]
+async fn warden_stops_where_it_is_when_the_player_leaves() -> Result<()> {
+    let rig = Rig::create_and_start().await?;
+    enter(&rig).await?;
+    wait(&rig, 4).await?;
+    let walking = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
+    rig.srv("/kill").await?;
+    rig.tick(2)?;
+    rig.cmd(AuthorityCommand::Respawn).await?;
+    rig.join().await?;
+    // 没有玩家在场的几秒钟里场地照常结算。
+    for _ in 0..60 {
+        rig.tick(4)?;
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    rig.use_block(gate_beside(&rig).await?, 2).await?;
+    rig.join().await?;
+    let later = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
+    let moved = (later.pos_mm[2] - walking.pos_mm[2]).abs();
+    assert!(
+        moved < 4_000,
+        "首领自己走了：{:?} -> {:?}",
+        walking.pos_mm,
+        later.pos_mm
+    );
+    let _ = rig.save_and_close()?;
+    Ok(())
+}
+
+async fn wait(rig: &Rig, steps: u32) -> Result<()> {
+    for _ in 0..steps {
+        rig.keepalive().await?;
+        rig.tick(4)?;
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    Ok(())
+}
+
+async fn gate_beside(rig: &Rig) -> Result<[Coord; 3]> {
+    let start = rig.join().await?.map(|c| c.floor() as Coord);
+    Ok([start[0] + 2, start[1], start[2]])
+}
