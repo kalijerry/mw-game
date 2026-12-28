@@ -149,6 +149,21 @@ fn resetting_one_scene_leaves_the_others_alone() {
 }
 
 #[test]
+fn searching_is_not_limited_to_the_key_picked_on_the_board() {
+    let mut p = Page::open(Settings::default());
+    p.click("F4", 0.0);
+    assert!(!p.has(&mw_ui_name(Action::Drop)), "只看绑在 F4 上的动作");
+    p.click("搜索动作", 0.0);
+    for c in "丢出".chars() {
+        p.send(UiEvent::Char(c));
+    }
+    assert!(p.has(&mw_ui_name(Action::Drop)), "搜的是整个列表");
+    // 反过来点一个键，搜索词让位。
+    p.click("F4", 0.0);
+    assert!(p.has("任务书"));
+}
+
+#[test]
 fn delete_and_backspace_bind_and_only_the_row_button_unbinds() {
     let mut p = Page::open(Settings::default());
     p.click("搜索动作", 0.0);
