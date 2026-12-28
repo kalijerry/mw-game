@@ -53,6 +53,7 @@ fn habitat_card_lists_heights_and_tool() {
         biomes: Vec::new(),
         except: false,
         tool: None,
+        amount: Some(2500),
     };
     book.sources.add_habitat("gear", "ui.source.world", habitat);
     // 没有配方时只剩来历页签。
@@ -65,7 +66,7 @@ fn habitat_card_lists_heights_and_tool() {
     win.open(Target::Item { item, uses: false });
     let page = win.page(&d, &Inventory::new(36), &book).unwrap();
     let lines = &page.cards.last().unwrap().details;
-    assert_eq!(lines.len(), 3, "{lines:?}");
+    assert_eq!(lines.len(), 4, "{lines:?}");
     assert!(
         lines[1].contains("84") && lines[1].contains("26"),
         "{lines:?}"

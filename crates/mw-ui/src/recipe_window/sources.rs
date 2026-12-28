@@ -1,6 +1,6 @@
 //! “获取方式”和“其他用途”两个页签：配方表之外的来历，取自配方站资料里的来源表。
 
-use mw_items::source::{Habitat, SourceBook, Use};
+use mw_items::source::{ChestOdds, Habitat, SourceBook, Use};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
 use super::{Card, Cell};
@@ -21,6 +21,7 @@ pub(crate) struct Origin<'a> {
     product: Option<ItemId>,
     note: &'a str,
     habitat: Option<&'a Habitat>,
+    chests: &'a [ChestOdds],
     pub(super) category: &'static str,
 }
 
@@ -38,6 +39,7 @@ pub(crate) fn origins<'a>(
             product: u.product.and_then(|p| reg.id(p)),
             note: &u.source.note,
             habitat: None,
+            chests: &[],
             category: OTHER_USES,
         };
         book.uses(key).into_iter().map(origin).collect()
@@ -49,6 +51,7 @@ pub(crate) fn origins<'a>(
                 product: Some(item),
                 note: &s.note,
                 habitat: s.habitat.as_ref(),
+                chests: &s.chests,
                 category: SOURCES,
             })
             .collect()
@@ -83,8 +86,30 @@ pub(crate) fn card(origin: &Origin<'_>, reg: &ItemRegistry) -> Card {
         craftable: None,
         min_tier: None,
         note: Some(crate::i18n::tr(origin.note)),
-        details: origin.habitat.map_or_else(Vec::new, |h| details(h, reg)),
+        details: origin
+            .habitat
+            .map_or_else(|| chest_lines(origin.chests), |h| details(h, reg)),
     }
+}
+
+/// 箱子几率写成几行字：先说箱子在哪，再一处一行。
+fn chest_lines(chests: &[ChestOdds]) -> Vec<String> {
+    use crate::i18n::{tr, tr_args};
+    if chests.is_empty() {
+        return Vec::new();
+    }
+    let lines = chests.iter().map(|c| {
+        let chance = (c.permyriad / 100).to_string();
+        let count = if c.min == c.max {
+            c.min.to_string()
+        } else {
+            format!("{}–{}", c.min, c.max)
+        };
+        let place = tr(&c.place);
+        let args = [("place", &*place), ("chance", &*chance), ("count", &*count)];
+        tr_args("ui.chest.odds", &args)
+    });
+    std::iter::once(tr("ui.chest.ruins")).chain(lines).collect()
 }
 
 /// 分布写成几行字：高度、生态、工具。
@@ -99,6 +124,15 @@ fn details(h: &Habitat, reg: &ItemRegistry) -> Vec<String> {
             line.push_str(&tr_args("ui.habitat.peak", &[("low", &a), ("high", &b)]));
         }
         lines.push(line);
+    }
+    if let Some(amount) = h.amount {
+        lines.push(if amount >= 700 {
+            let n = ((amount + 500) / 1000).to_string();
+            tr_args("ui.habitat.common", &[("count", &n)])
+        } else {
+            let n = (1000 + amount / 2) / amount.max(1);
+            tr_args("ui.habitat.rare", &[("chunks", &n.to_string())])
+        });
     }
     let names: Vec<String> = h.biomes.iter().map(|k| tr(k)).collect();
     let head = if h.except {

@@ -42,6 +42,11 @@ impl OreProfile {
         }
     }
 
+    /// 一个区块竖列（16×16 格宽、从底到顶）里平均有几块。
+    pub fn per_column(&self) -> f64 {
+        self.per_y.iter().sum::<f64>() * 256.0
+    }
+
     /// 出现的最低和最高高度。
     pub fn range(&self) -> Option<(i64, i64)> {
         let low = self.per_y.iter().position(|&v| v > 0.0)?;

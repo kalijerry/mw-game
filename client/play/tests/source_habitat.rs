@@ -1,7 +1,7 @@
 //! 世界里生成的东西要写明高度和生态，并且和生成器的实际结果对得上。
 
 use mw_items::source::Habitat;
-use mw_world::{ChunkPos, LocalPos, Registry};
+use mw_world::{BlockRegistry, ChunkPos, LocalPos, Registry};
 use mw_worldgen::{Palette, WorldGen};
 
 fn habitats(item: &str) -> Vec<Habitat> {
@@ -25,8 +25,15 @@ fn ores_state_heights_and_tool() {
     let mut reg = Registry::new();
     let palette = Palette::register(&mut reg).unwrap();
     let ore = palette.ore[0];
-    let world = WorldGen::standard(2026, palette);
-    let mut found = 0;
+    let ids = mw_worldgen::home_ores::HOME_ORE_BLOCKS.map(|n| {
+        reg.lookup(n)
+            .or_else(|| reg.register(mw_world::BlockDef::solid(n, 1)).ok())
+    });
+    // 和宿主一样挂上各个矿脉阶段。
+    let mut world = WorldGen::standard(2026, palette);
+    mw_worldgen::home_ores::mount(&mut world, ids);
+    mw_worldgen::abundance::mount(&mut world);
+    let mut found = 0u32;
     for (cx, cz) in (-8..8).flat_map(|x| (-8..8).map(move |z| (x, z))) {
         for cy in 0..7 {
             let chunk = world.chunk(ChunkPos::new(cx, cy, cz));
@@ -45,6 +52,13 @@ fn ores_state_heights_and_tool() {
         }
     }
     assert!(found > 0);
+    // 写明的常见程度和实际生成的数量是一个量级（这里取了 256 个区块竖列）。
+    let said = f64::from(iron.amount.unwrap()) / 1000.0;
+    let real = f64::from(found) / 256.0;
+    assert!(
+        real > said * 0.6 && real < said * 1.6,
+        "写 {said}，实际 {real}"
+    );
 }
 
 #[test]
@@ -73,6 +87,32 @@ fn every_habitat_line_has_text() {
         }
     }
     assert!(seen > 40, "{seen}");
+}
+
+#[test]
+fn ruin_chests_state_odds_and_empty_chests_are_not_listed() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    let cards: Vec<_> = book
+        .of("iron_ingot")
+        .iter()
+        .filter(|s| s.note.ends_with("_chest"))
+        .collect();
+    // 只剩地下遗迹一张，逐层写几率。
+    assert_eq!(cards.len(), 1, "{cards:?}");
+    let layers: Vec<_> = cards[0]
+        .chests
+        .iter()
+        .map(|c| (c.place.as_str(), c.permyriad, c.min, c.max))
+        .collect();
+    assert_eq!(
+        layers,
+        [
+            ("ui.chest.ruin2", 4000, 1, 3),
+            ("ui.chest.ruin3", 10000, 2, 6),
+            ("ui.chest.ruin4", 10000, 6, 12),
+        ]
+    );
 }
 
 /// 打印全部分布，人工核对用。

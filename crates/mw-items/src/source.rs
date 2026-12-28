@@ -40,6 +40,21 @@ pub struct Habitat {
     pub except: bool,
     /// 至少要用的工具（物品标识）。
     pub tool: Option<String>,
+    /// 多常见：平均每个区块竖列里的块数，乘 1000；地表的东西没有。
+    pub amount: Option<u32>,
+}
+
+/// 一处箱子开出某样东西的几率。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChestOdds {
+    /// 哪一处箱子，语言条目键。
+    pub place: String,
+    /// 每个箱子里有它的万分率。
+    pub permyriad: u16,
+    /// 有的时候最少几个。
+    pub min: u32,
+    /// 有的时候最多几个。
+    pub max: u32,
 }
 
 /// 一种来源。
@@ -53,6 +68,8 @@ pub struct Source {
     pub note: String,
     /// 世界生成的分布；别的来历没有。
     pub habitat: Option<Habitat>,
+    /// 箱子来历逐处的几率；别的来历是空的。
+    pub chests: Vec<ChestOdds>,
 }
 
 /// 一件物品的一种“其他用途”：经由 `source` 得到 `product`；烧掉之类没有产物。
@@ -79,6 +96,7 @@ impl SourceBook {
             needs: needs.iter().map(|&s| s.to_owned()).collect(),
             note: note.to_owned(),
             habitat: None,
+            chests: Vec::new(),
         };
         self.push(item, source);
     }
@@ -90,6 +108,19 @@ impl SourceBook {
             needs: Vec::new(),
             note: note.to_owned(),
             habitat: Some(habitat),
+            chests: Vec::new(),
+        };
+        self.push(item, source);
+    }
+
+    /// 登记 `item` 能从哪些箱子里开出来。
+    pub fn add_chest(&mut self, item: &str, note: &str, chests: Vec<ChestOdds>) {
+        let source = Source {
+            way: Way::Structure,
+            needs: Vec::new(),
+            note: note.to_owned(),
+            habitat: None,
+            chests,
         };
         self.push(item, source);
     }
@@ -110,6 +141,7 @@ impl SourceBook {
             needs: vec![item.to_owned()],
             note: note.to_owned(),
             habitat: None,
+            chests: Vec::new(),
         };
         self.burns.insert(item.to_owned(), source);
     }
