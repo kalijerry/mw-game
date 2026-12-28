@@ -181,6 +181,7 @@ impl Bot {
     /// 推进一帧。先等脚边的地形载入，那段时间不算进游戏时间。
     pub fn tick(&mut self, input: FrameInput) {
         self.await_ground();
+        let input = self.guard(input);
         if input.use_pressed || (input.attack_held && !self.held_attack) {
             self.diary.all.clicks += 1;
         }

@@ -178,7 +178,8 @@ impl Adapter {
             let ids = |v: &[(String, u32)]| -> Option<Vec<_>> {
                 v.iter().map(|(k, n)| Some((items.id(k)?, *n))).collect()
             };
-            Some((r.id, ids(&r.inputs)?, ids(&r.outputs)?))
+            let fluids = (r.fluid_inputs.clone(), r.fluid_outputs.clone());
+            Some((r.id, ids(&r.inputs)?, ids(&r.outputs)?, fluids))
         });
         let pick = recipe_pick(items, rows, win.choice).filter(|_| shape == Shape::Machine);
         let valve = win

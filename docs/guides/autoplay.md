@@ -173,7 +173,7 @@ cargo run --release --manifest-path client/Cargo.toml -p mw-autoplay -- \
 ./client/target/release/mw-autoplay --edition sky --seed 2026 --loud --out sky.md
 ```
 
-代玩在这个版本里不挖岛身，也不出岛找东西（`sky/`）：原木靠砍树补种，圆石靠刷石机接箱子，矿靠磨坊和筛子。不领任务奖励。现在能从空手走到组装机和硅片；电动筛分机之后还没走通，岛上摆不开接电的机器。
+代玩在这个版本里不挖岛身，也不出岛找东西（`sky/`）：原木靠砍树补种，圆石靠刷石机接箱子，矿靠磨坊和筛子。不领任务奖励。校准时长用 `--peaceful`。现在能从空手走到组装机和硅片；之后常因原木断供停住，第一次自动下单还没走通。
 
 ## 它守的规矩
 

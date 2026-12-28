@@ -13,7 +13,7 @@ mod converters;
 mod diode;
 mod drive;
 mod extra;
-mod health;
+pub(crate) mod health;
 mod local;
 mod marks;
 mod meter;

@@ -273,3 +273,19 @@ fn armor_clicks_and_quick_moves_become_section_seven_and_skip_place() {
     let place = [op(Region::Armor, KIND_PLACE, 0, 0, 1)];
     assert_eq!(translate(&place, Window::Inventory), None);
 }
+
+#[test]
+fn closing_a_window_with_a_backpack_returns_the_held_stack_on_the_server() {
+    let ops = [op(
+        Region::Player,
+        mw_ui::slot_ops::KIND_GRID_CLEAR,
+        0,
+        0,
+        0,
+    )];
+    let got = translate_each(&ops, Window::Inventory);
+    assert!(
+        matches!(got[..], [Action::Inv(InvOp { kind: 7, .. })]),
+        "{got:?}"
+    );
+}

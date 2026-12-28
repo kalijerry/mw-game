@@ -7,11 +7,14 @@ use mw_runtime::{Coord, World};
 pub(super) fn describe(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     let (_, view) = sim.snapshot::<ResearchSnapshot>()?;
     view.terminals.binary_search(&pos).ok()?;
-    let list = |parts: Vec<String>| {
+    // 一项一行：挤成一行会被窗口截断，看不到要放什么样品。
+    let mut rows = Vec::new();
+    let mut add = |key: &'static str, parts: Vec<String>| {
         if parts.is_empty() {
-            SiteValue::Key("empty".into())
-        } else {
-            SiteValue::Text(parts.join("，"))
+            rows.push((key.into(), SiteValue::Key("empty".into())));
+        }
+        for text in parts {
+            rows.push((key.into(), SiteValue::Text(text)));
         }
     };
     let jobs = view
@@ -24,21 +27,20 @@ pub(super) fn describe(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
             format!("{name} {percent}%")
         })
         .collect();
+    add("ir_job", jobs);
     let wanted = view
         .wanted
         .iter()
         .map(|w| {
             let sample = mw_content::shard_names::zh_name(&w.sample).unwrap_or(&w.sample);
-            format!("{}（{sample}）", w.name)
+            format!("{}（放入{sample}，研究台 {} 档起）", w.name, w.tier)
         })
         .collect();
+    add("ir_next", wanted);
+    add("ir_done", view.done_names.clone());
     Some(SitePage {
         kind: "industry_research".into(),
-        rows: vec![
-            ("ir_job".into(), list(jobs)),
-            ("ir_next".into(), list(wanted)),
-            ("ir_done".into(), list(view.done_names.clone())),
-        ],
+        rows,
         actions: Vec::new(),
     })
 }

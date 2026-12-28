@@ -42,7 +42,7 @@ fn bag_puts(items: &ItemRegistry, actions: &[mw_play::SiteAction]) -> Vec<(ItemI
 #[derive(Clone)]
 pub(super) struct OpenSite {
     pos: BlockPos,
-    actions: Vec<mw_play::SiteAction>,
+    pub(super) actions: Vec<mw_play::SiteAction>,
     /// 内容来自服务端时，按钮也要发给服务端。
     remote: bool,
     /// 页面列出的厂房缺口，关窗后仍在世界里高亮，补好或换看别的站点时更新。
@@ -167,6 +167,10 @@ impl VoxelUi {
         let view = super::site_view::build_view(page, &rows, &tones, acts, items, &held);
         self.ui.ui.set_site_view(view);
         self.ui.ui.set_site_grid(cells.count());
+        // 仓库什么货都收：存入按钮按背包现拼，只给背包用，版面上不画。
+        if page.kind == "bay" {
+            self.deposit_puts();
+        }
         let puts = bag_puts(self.ui.items(), &self.site_at.as_ref().unwrap().actions);
         let capacity = self.ui.player().inv.len();
         self.ui.ui.set_site_bag(capacity, puts);
