@@ -36,6 +36,8 @@ const RECIPE: FurnaceRecipe = FurnaceRecipe {
     duration_ms: 1000,
     power: 8,
 };
+/// 单格温控炉。
+const FURNACE: &str = "base:smelting_furnace_t1";
 const SLOTS: usize = 4;
 const COOL_MS: u64 = 500;
 
@@ -77,7 +79,7 @@ impl ThermalSite {
         Self {
             controller: blocks.lookup("base:kiln_ctrl"),
             smelters: SmelterBlocks::new(blocks),
-            furnace: blocks.lookup("base:smelting_furnace_t1"),
+            furnace: blocks.lookup(FURNACE),
             rack: blocks.lookup("base:cooling_rack"),
             loads,
             racks: BTreeMap::new(),
@@ -87,6 +89,13 @@ impl ThermalSite {
             looks: looks::Looks::new(blocks),
             needs_check: BTreeSet::new(),
         }
+    }
+
+    /// 从电网取电的炉子和能量口方块。
+    pub fn terminal_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
+        let mut all = SmelterBlocks::new(blocks).port_blocks();
+        all.extend(blocks.lookup(FURNACE));
+        all
     }
 
     /// 是不是这里管的方块（底座方块编号）。
