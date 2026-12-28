@@ -19,7 +19,7 @@ pub fn mark_windows(registry: &mut Registry) -> Result<(), String> {
 }
 
 /// 去掉朝向后缀：`base:spinner:east` 和 `base:spinner` 是同一台机器。
-fn unfaced(name: &str) -> &str {
+pub(crate) fn unfaced(name: &str) -> &str {
     match name.rsplit_once(':') {
         Some((base, "east" | "south" | "west" | "up" | "down")) => base,
         _ => name,

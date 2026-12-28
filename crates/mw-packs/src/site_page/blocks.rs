@@ -1,8 +1,8 @@
 //! 有站点页的方块判定。联机客户端据此决定右键时向服务端查询。
 
-/// 有站点页的方块名。联机客户端据此决定右键时向服务端查询。
+/// 有站点页的方块名（各朝向都算）。联机客户端据此决定右键时向服务端查询。
 pub fn has_site_page(block: &str) -> bool {
-    match block {
+    match crate::usable::unfaced(block) {
         #[cfg(feature = "culture")]
         crate::LAB_TERMINAL_BLOCK => true,
         #[cfg(feature = "research")]
