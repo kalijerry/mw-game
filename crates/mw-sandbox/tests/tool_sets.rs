@@ -27,13 +27,13 @@ fn every_material_has_a_craftable_tool_set() {
 #[test]
 fn tools_follow_legacy_items_and_keep_existing_pack_positions() {
     let (plain, _) = mw_sandbox::builtin().unwrap();
-    // 前面的主题共 290 项，旧工具后紧接爆破主题，万象仪、七件核心和 15 样地貌带特产排在工具组之前。
+    // 前面的主题共 291 项，旧工具后紧接爆破主题，万象仪、七件核心和 15 样地貌带特产排在工具组之前。
     for (key, index) in [
         ("tnt", 126),
         ("sanctum_trophy", 288),
-        ("wooden_sword", 312),
-        ("wooden_hoe", 316),
-        ("shield_wood", 320),
+        ("wooden_sword", 313),
+        ("wooden_hoe", 317),
+        ("shield_wood", 321),
     ] {
         assert_eq!(plain.id(key), Some(mw_items::ItemId(index)), "{key}");
     }
@@ -46,8 +46,8 @@ fn tools_follow_legacy_items_and_keep_existing_pack_positions() {
     mw_sandbox::append_tool_tail(&mut catalog).unwrap();
     mw_sandbox::append_tool_tail(&mut catalog).unwrap();
     let (mixed, recipes) = catalog.build().unwrap();
-    assert_eq!(mixed.id("wooden_hoe"), Some(mw_items::ItemId(312)));
-    assert_eq!(mixed.id("wooden_sword"), Some(mw_items::ItemId(316)));
+    assert_eq!(mixed.id("wooden_hoe"), Some(mw_items::ItemId(313)));
+    assert_eq!(mixed.id("wooden_sword"), Some(mw_items::ItemId(317)));
     assert_eq!(mixed.len(), plain.len());
     assert_eq!(recipes.makers(mixed.id("iron_hoe").unwrap()).len(), 1);
 }

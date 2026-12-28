@@ -49,6 +49,7 @@ fn everything_survives_without_terrain() {
     let base = reachable_from(&items, &normal, raw, |_| true).unwrap();
     let have = reachable_from(&sky_items, &sky, START.split_whitespace(), |_| true).unwrap();
     assert!(have.contains("sieve"), "起岛造不出筛分台");
+    assert!(have.contains("sanctum_gate"), "起岛造不出圣所之门");
     let lost: BTreeSet<&str> = base.difference(&have).map(String::as_str).collect();
     let decor: BTreeSet<&str> = DECOR.split_whitespace().collect();
     assert_eq!(lost, decor, "空岛版多出或少了拿不到的东西");

@@ -1,0 +1,2 @@
+ui.source.sky_craft = 空岛版在工作台合成
+item.sanctum_gate = 圣所之门

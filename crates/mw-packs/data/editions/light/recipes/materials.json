@@ -2,9 +2,6 @@
   "remove": [],
   "replace": [],
   "add": [
-    {"id": "shardm_line_drive_t6", "station": "component_line_controller_t6", "output": {"item": "drive_t6", "count": 4}, "inputs": [{"item": "drive_t5", "count": 4}, {"item": "actuator_t5", "count": 4}, {"item": "gear_tungsten", "count": 8}, {"item": "rod_tungsten", "count": 4}, {"item": "tube_tungsten", "count": 4}], "time_ms": 24000, "energy": 480},
-    {"id": "shardm_line_actuator_t6", "station": "component_line_controller_t6", "output": {"item": "actuator_t6", "count": 4}, "inputs": [{"item": "actuator_t5", "count": 4}, {"item": "rod_tungsten", "count": 8}, {"item": "gear_tungsten", "count": 4}], "time_ms": 12000, "energy": 240},
-    {"id": "shardm_lab_actuator6", "station": "component_line_controller_t6", "output": {"item": "actuator_t6", "count": 4}, "inputs": [{"item": "actuator_t5", "count": 4}, {"item": "rod_tungsten", "count": 6}, {"item": "gear_tungsten", "count": 3}], "time_ms": 8000, "energy": 160},
     {"id": "light_sinter_tungsten", "station": "alloyer_t2", "inputs": [{"item": "powder_tungsten", "count": 1}], "output": {"item": "ingot_tungsten", "count": 1}, "time_ms": 5000, "energy": 100},
     {"id": "light_alloy_silicon", "station": "alloyer_t2", "inputs": [{"item": "sand", "count": 4}, {"item": "coal", "count": 1}], "output": {"item": "boule_silicon", "count": 1}, "time_ms": 5000, "energy": 100},
     {"id": "light_alloy_steel", "station": "alloyer_t1", "inputs": [{"item": "iron_ingot", "count": 3}, {"item": "coal", "count": 1}], "output": {"item": "ingot_steel", "count": 3}, "time_ms": 5000, "energy": 100},
