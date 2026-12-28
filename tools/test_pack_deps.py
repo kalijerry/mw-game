@@ -40,6 +40,7 @@ ALLOWED = {
     "pack_icon_kit": {"pack_palette", "pack_canvas", "pack_icon_tube"},
     "pack_icon_tube": {"pack_palette", "pack_canvas"},
     "pack_cleanroom": set(), "pack_rig_kit": set(), "pack_rocket_parts": {"pack_rig_kit"}, "pack_rig_tiles": {"pack_fine_plates", "pack_palette"},
+    "pack_naval_tiles": {"pack_palette"},
     "pack_rig_topics": set(), "pack_block_rigs": {"pack_rig_tiles", "pack_rig_topics"},
     "pack_surface": {"pack_palette", "pack_canvas"},
     "pack_tubes": {"pack_palette", "pack_canvas"},
