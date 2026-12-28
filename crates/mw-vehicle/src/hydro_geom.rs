@@ -3,6 +3,7 @@ use crate::body::Water;
 use crate::cell::Cell3;
 use crate::flood::Hold;
 use crate::grid::{mid, Grid};
+use crate::hydro::HydroCells;
 use crate::skin::point;
 use crate::terrain::Ground;
 use rapier3d::prelude::{RigidBody, Vector};
@@ -23,7 +24,7 @@ pub(crate) struct HydroCell {
 }
 
 /// 构建实心格水动力缓存，标记位于任一非气室水密舱 26 邻域内的船壳壁格。
-pub(crate) fn build_hydro_cells(grid: &Grid, holds: &[Hold]) -> Vec<HydroCell> {
+pub(crate) fn build_hydro_cells(grid: &Grid, holds: &[Hold]) -> HydroCells {
     let mut cell_to_hold = BTreeMap::<Cell3, u32>::new();
     for (idx, h) in holds.iter().enumerate() {
         if h.gas {
@@ -55,7 +56,7 @@ pub(crate) fn build_hydro_cells(grid: &Grid, holds: &[Hold]) -> Vec<HydroCell> {
             wall_hold,
         });
     }
-    out
+    HydroCells::new(out, holds)
 }
 
 /// 沿载具世界投影足迹多点（质心 + 八角点 + 底面四边中点）预检并构建按列查询的局地水场。
