@@ -1,6 +1,6 @@
 # 第一章：到自动下单（light:first_order_road）
 
-共 42 个任务。本文件由任务数据生成，不要手改。
+共 43 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -44,5 +44,6 @@
 | light:card_term | 编码终端 | light:terminal | 持有 vault_term_card ×1；持有 vault_rcard_blank ×4 | vault_rcard_blank ×4 |
 | light:maker | 自动装配台 | light:terminal、light:assembler | 持有 vault_assembler ×1 | 经验 20 |
 | light:feed | 供料口 | light:terminal | 持有 vault_port_feed ×1 | 经验 20 |
-| light:brain | 制作核心 | light:terminal | 持有 vault_proc_core_t1 ×1 | 经验 20 |
-| light:first_order | 第一次自动下单 | light:card_term、light:maker、light:feed、light:brain | vault:order_done ×1 | 任选：vault_disk_1 ×2 / vault_card_speed ×2 / generator ×2 |
+| light:feed_term | 供料终端 | light:maker、light:feed | 持有 vault_term_feed ×1 | 经验 20 |
+| light:brain | 处理核（可选） | light:terminal | 持有 vault_proc_core_t1 ×1 | 经验 20 |
+| light:first_order | 第一次自动下单 | light:card_term、light:maker、light:feed、light:feed_term | vault:order_done ×1 | 任选：vault_disk_1 ×2 / vault_card_speed ×2 / generator ×2 |
