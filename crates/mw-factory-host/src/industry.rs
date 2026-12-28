@@ -38,6 +38,8 @@ pub struct Industry {
     pub(crate) panels: crate::control_room::Panels,
     /// 工厂控制器。
     pub(crate) controllers: crate::controllers::Controllers,
+    /// 能手筛的方块，见 `hand_sieve`。
+    pub(crate) sieve: Option<mw_world::BlockId>,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
     uses: Vec<crate::UseHandler>,
     /// 配对远程站时已选中的第一端；不存档，命令按日志顺序重放时结果一致。
@@ -63,6 +65,7 @@ impl Industry {
         self.feeders.bind_blocks(blocks);
         self.controllers.bind_blocks(blocks);
         self.stock.bind(blocks);
+        self.sieve = crate::hand_sieve::block(blocks);
         self.regulators.bind(blocks);
         self.panels.bind(blocks);
     }
@@ -93,11 +96,13 @@ impl Industry {
             regulators: Default::default(),
             panels: Default::default(),
             controllers: Default::default(),
+            sieve: None,
             uses: vec![
                 crate::crank::HANDLER,
                 crate::pump_drive::HANDLER,
                 crate::pipe_cycle::HANDLER,
                 crate::stock_watch::HANDLER,
+                crate::hand_sieve::HANDLER,
             ],
             pending_remote: None,
             notice: None,
