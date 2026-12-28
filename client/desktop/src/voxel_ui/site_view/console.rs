@@ -118,8 +118,7 @@ pub(super) fn build(
     held: &dyn Fn(ItemId) -> u32,
 ) -> ConsoleView {
     // 种植装置装上一种以后只剩一个按钮，固定登记，版面不跟着变。
-    let plain =
-        spec(&page.kind).is_none() || matches!(page.kind.as_str(), "dense_press" | "planter");
+    let plain = spec(&page.kind).is_none() || matches!(&*page.kind, "dense_press" | "planter");
     let spec = spec(&page.kind).unwrap_or(&specs::PLAIN);
     let mut used = vec![spec.right];
     let status = rows
