@@ -154,7 +154,7 @@ def block_groups(size):
         **farm_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
-        **{n: upscale(img, size // img.width) for n, img in rig_block_tiles(size).items()},
+        **{n: upscale(img, max(1, size // img.width)) for n, img in rig_block_tiles(size).items()},  # 手画的整块贴图本来就大于一层
         **lantern_tiles(size),
     }
     return legacy, machines, tube_tiles(size)

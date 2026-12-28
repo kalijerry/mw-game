@@ -56,6 +56,11 @@ impl VoxelRenderer {
         self.fallback.as_deref()
     }
 
+    /// 手画机器贴图缩小了或没装下时给玩家看的话。
+    pub fn atlas_note(&self) -> Option<&str> {
+        self.surfaces.tiles().atlas.note.as_deref()
+    }
+
     /// 这一帧的全局量和最高档的天空与主光，给叠在画面上的东西受光。
     pub(crate) fn light_buffers(&self) -> (&Buffer, &Buffer) {
         (&self.globals, self.heavens.block())

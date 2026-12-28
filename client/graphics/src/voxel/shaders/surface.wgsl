@@ -9,21 +9,22 @@ const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.);
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
 @group(1) @binding(4) var tiles_more: texture_2d_array<f32>;
+@group(1) @binding(15) var atlas: texture_2d_array<f32>; // 手画机器的整张贴图，见 atlas.wgsl
 
-// 层号到 2048 换到第二页。层号整个三角形都一样，分支里取样的导数仍然对。
-const PAGE: u32 = 2048u;
+const PAGE: u32 = 2048u; // 层号到这里换到第二页；整个三角形都一样，分支里取样的导数仍然对
 fn tile_color(uv: vec2<f32>, tile: u32) -> vec4<f32> {
+    if tile >= ATLAS { return textureSampleBias(atlas, tile_sampler, atlas_uv(uv, tile), atlas_layer(tile), g.range.w); }
     if tile >= PAGE { return textureSampleBias(tiles_more, tile_sampler, uv, tile - PAGE, g.range.w); }
     return textureSampleBias(tiles, tile_sampler, uv, tile, g.range.w);
 }
 fn tile_alpha(uv: vec2<f32>, tile: u32) -> f32 {
+    if tile >= ATLAS { return textureSampleLevel(atlas, tile_sampler, atlas_uv(uv, tile), atlas_layer(tile), 0.).a; }
     if tile >= PAGE { return textureSampleLevel(tiles_more, tile_sampler, uv, tile - PAGE, 0.).a; }
     return textureSampleLevel(tiles, tile_sampler, uv, tile, 0.).a;
 }
 // 每次绘制一个区块原点，用首实例编号取。
 @group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
-// 区块所在格子的摆放：格子坐标到世界坐标，这一帧和上一帧。静止世界的恒为单位矩阵。
-// 编号让开 water.wgsl 在同一组里用的 1 到 6。
+// 区块所在格子的摆放：格子坐标到世界坐标，这一帧和上一帧。静止世界的恒为单位矩阵。编号让开 water.wgsl 在同一组里用的 1 到 6。
 struct Space { now: mat4x4<f32>, was: mat4x4<f32>, ring: vec4<f32> }
 @group(2) @binding(7) var<uniform> space: Space;
 @group(3) @binding(0) var shadow_map: texture_depth_2d;
@@ -93,7 +94,6 @@ fn ring_normal(code: u32, p: vec3<f32>) -> vec3<f32> {
     if code < 250u { n = along; } else if code >= 252u { n = cross(along, up); }
     return select(n, -n, (code & 1u) != 0u);
 }
-
 // 格子里的点、面朝的方向换到世界。
 fn settled(p: vec3<f32>) -> vec3<f32> { return (space.now * vec4(p, 1.)).xyz; }
 fn face_normal(i: In, inst: u32) -> vec3<f32> {

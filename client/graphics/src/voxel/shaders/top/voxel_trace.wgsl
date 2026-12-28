@@ -1,5 +1,4 @@
-// 画面里找不到倒影时，在体素网格里沿反射方向找。空区块和区块里空的 4×4×4 小块一步跨过。
-// 网格布局见 grid.rs；没有网格时绑的是全零的小缓冲，步数为 0，不进循环。
+// 画面里找不到倒影时，在体素网格里沿反射方向找。空区块和区块里空的 4×4×4 小块一步跨过。网格布局见 grid.rs；没有网格时绑的是全零的小缓冲，步数为 0，不进循环。
 struct GridSlot { chunk: vec3<i32>, filled: i32, mask: vec4<u32> } // mask.z 等待首次写入，mask.w 已就绪
 struct Tracing {
     steps: f32,
@@ -16,6 +15,7 @@ struct Tracing {
 @group(1) @binding(10) var grid_tiles: texture_2d_array<f32>;
 @group(1) @binding(11) var grid_tiles_more: texture_2d_array<f32>;
 @group(1) @binding(12) var grid_sampler: sampler;
+@group(1) @binding(14) var grid_atlas: texture_2d_array<f32>;
 
 const GRID_SPAN = vec3<i32>(16, 8, 16);
 const GRID_LEAFY = 1u << 24u;     // 贴图有洞，透明处穿过去
@@ -45,6 +45,7 @@ fn grid_cell(v: vec3<i32>) -> u32 {
 
 // 贴图第 `level` 层的颜色。编号与 surface.wgsl 相同，2048 起在第二页。
 fn grid_tile(uv: vec2<f32>, tile: u32, level: f32) -> vec4<f32> {
+    if tile >= ATLAS { return textureSampleLevel(grid_atlas, grid_sampler, atlas_uv(uv, tile), atlas_layer(tile), level); }
     if tile >= PAGE { return textureSampleLevel(grid_tiles_more, grid_sampler, uv, tile - PAGE, level); }
     return textureSampleLevel(grid_tiles, grid_sampler, uv, tile, level);
 }
@@ -69,8 +70,7 @@ fn scattered(n: vec3<f32>, alpha: f32, pixel: vec2<f32>, part_here: f32, count_h
     return normalize(n + (side * cos(turn) + cross(n, side) * sin(turn)) * far);
 }
 
-// 没有时域累积时，把 2×2 个像素各自找到的倒影平均。`shape` 是法线和粗糙度，`ahead` 是深度，
-// 差得多的不是同一个面，不掺进来。要在各像素都会走到的地方调用。
+// 没有时域累积时，把 2×2 个像素各自找到的倒影平均。`shape` 是法线和粗糙度，`ahead` 是深度，差得多的不是同一个面，不掺进来。要在各像素都会走到的地方调用。
 fn quad_mean(light: vec3<f32>, shape: vec4<f32>, ahead: f32, pixel: vec2<f32>) -> vec3<f32> {
     let side = 1. - 2. * (floor(pixel) - floor(pixel * 0.5) * 2.);
     let bend = vec2(dot(abs(dpdxFine(shape)), vec4(1.)), dot(abs(dpdyFine(shape)), vec4(1.)));

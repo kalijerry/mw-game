@@ -13,7 +13,7 @@ pub struct Facet {
     /// 贴图名。
     #[serde(rename = "t")]
     pub tile: String,
-    /// 顶点：`[x, y, z, u, v]`，位置是造型单位（部件自身的转角已经算进去），贴图坐标 0..=32。
+    /// 顶点：`[x, y, z, u, v]`，位置是造型单位（部件自身的转角已经算进去），贴图坐标每 32 是一张材质层宽，整块贴图里 0..=128。
     #[serde(rename = "v")]
     pub verts: Vec<[f32; 5]>,
 }

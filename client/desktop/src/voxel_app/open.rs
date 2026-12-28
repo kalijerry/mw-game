@@ -102,6 +102,11 @@ impl Play {
             let text = mw_ui::i18n::tr_args("desk.pack.stale", &[("count", &count)]);
             play.push_notice_for(text, Duration::from_secs(30));
         }
+        let gpu = play.gpu.as_wgpu_mut();
+        let note = gpu.and_then(|g| g.voxels()?.0.atlas_note().map(String::from));
+        if let Some(note) = note {
+            play.push_notice_for(note, Duration::from_secs(30));
+        }
         play.init_settings();
         play.sync_cursor();
         play

@@ -1,4 +1,5 @@
 //! Block texture arrays: one square RGBA layer per tile id, with mip levels.
+use super::atlas::Atlas;
 use super::layers::{pages, PAGES};
 use super::surface::Surface;
 use wgpu::*;
@@ -45,12 +46,16 @@ impl TileSet {
     }
 
     pub fn is_valid(&self) -> bool {
+        let whole = |i: usize| self.surfaces.get(i).is_some_and(|s| s.atlas);
+        let square = |l: &[u8]| {
+            let side = (l.len() / 4).isqrt();
+            side.is_power_of_two() && side * side * 4 == l.len()
+        };
         self.size > 0
             && !self.layers.is_empty()
-            && self
-                .layers
-                .iter()
-                .all(|l| l.len() == (self.size * self.size * 4) as usize)
+            && self.layers.iter().enumerate().all(|(i, l)| {
+                l.len() == (self.size * self.size * 4) as usize || (whole(i) && square(l))
+            })
     }
 }
 
@@ -93,6 +98,8 @@ const BATCH: usize = 128;
 /// The colour pages and their sampler.
 pub struct TileArray {
     pub views: [TextureView; PAGES],
+    /// 整张贴图的图集。
+    pub atlas: Atlas,
     pub sampler: Sampler,
     /// 线性加各向异性，只给 `shaders/tile_smooth.wgsl` 用。
     pub smooth: Sampler,
@@ -127,7 +134,14 @@ pub(super) fn array_view(texture: &Texture) -> TextureView {
 
 impl TileArray {
     /// `per_page` is how many layers one texture array holds on this device.
-    pub fn new(device: &Device, queue: &Queue, set: &TileSet, per_page: usize) -> Self {
+    /// `blocks` 是整张贴图的块，见 [`Atlas`]。
+    pub fn new(
+        device: &Device,
+        queue: &Queue,
+        set: &TileSet,
+        per_page: usize,
+        blocks: &[Vec<u8>],
+    ) -> Self {
         assert!(
             set.is_valid(),
             "tile set layers must be square RGBA of equal size"
@@ -190,6 +204,7 @@ impl TileArray {
         });
         Self {
             views,
+            atlas: Atlas::new(device, queue, blocks),
             sampler,
             smooth,
         }

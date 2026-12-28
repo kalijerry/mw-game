@@ -47,9 +47,11 @@ def hand_rounded(name):
 def painted_tiles(size):
     """Tiles with a painter of their own for large sizes."""
     groves = {n: img for n, img in grove_tiles(size).items() if img.width == size}
-    rigs = refine_all(rig_block_tiles(size), [rig_block_tiles()], size, material_of)
+    used = rig_block_tiles(size)
+    painted = {n: img for n, img in used.items() if n.startswith("rig_art_")}  # 手画的整块贴图按原画，不再加细
+    rigs = refine_all({n: img for n, img in used.items() if n not in painted}, [rig_block_tiles()], size, material_of)
     drawn = {**fine_tiles(size), **flats(size), **building_tiles(size), **glass_tiles(size), **groves, **tree_tiles(size), **fine_props(size), **rigs}
-    return {name: upscale(img, size // img.width) for name, img in drawn.items()}  # one plain color stays small until here
+    return {name: upscale(img, size // img.width) for name, img in drawn.items()} | painted  # one plain color stays small until here
 
 
 def finer(groups_at, size):
