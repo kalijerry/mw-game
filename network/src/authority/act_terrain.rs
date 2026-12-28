@@ -121,6 +121,10 @@ impl TerrainRead for LocalTerrain {
         }
     }
 
+    fn sapling_floor(&self) -> bool {
+        self.table.sapling_floor
+    }
+
     fn solid(&self, pos: BlockPos) -> bool {
         self.block(pos).is_some_and(|b| self.table.is_solid(b))
     }
