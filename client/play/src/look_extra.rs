@@ -15,28 +15,7 @@ pub struct LookTarget<'a> {
     pub id: &'a str,
 }
 
-/// 面板上的一行。`detail` 为真的只在按住 Shift 展开时显示。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LookLine {
-    pub text: String,
-    pub detail: bool,
-}
-
-impl LookLine {
-    pub fn brief(text: impl Into<String>) -> Self {
-        Self {
-            text: text.into(),
-            detail: false,
-        }
-    }
-
-    pub fn detail(text: impl Into<String>) -> Self {
-        Self {
-            text: text.into(),
-            detail: true,
-        }
-    }
-}
+pub use mw_pack_view::LookLine;
 
 /// 别的模块登记的额外行提供者。随世界借给模拟线程，不能捕获仅主线程可用的资源。
 pub type LookProvider = Box<dyn Fn(&LookTarget<'_>) -> Vec<LookLine> + Send>;

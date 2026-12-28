@@ -84,7 +84,7 @@ pub use mw_diet::Intensity;
 pub use mw_factory_host::{select_rule, SCRIPT_PREFIX};
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
-pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
+pub use mw_pack_view::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{ActorSpec, Residency};
 pub use mw_runtime::{

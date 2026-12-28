@@ -27,7 +27,7 @@ impl VoxelGame {
             let wild = self
                 .block(at)
                 .and_then(|b| self.registry.def(b))
-                .is_some_and(|d| mw_mod_husbandry::wild_hive_species(&d.name).is_some());
+                .is_some_and(|d| mw_pack_view::is_wild_hive(&d.name));
             if !wild || held == Some("tool_hive_scoop") {
                 return false;
             }

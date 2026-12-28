@@ -142,6 +142,10 @@ APPS = {
         "mw-stream", "mw-ui", "mw-world",
     }),
     "mw-rehearsal-web": ("apps/mw-rehearsal-web", {"mw-rehearsal", "serde_json"}),
+    "mw-pack-view": ("client/pack-view", {
+        "mw-core", "mw-crops", "mw-items", "mw-mod-combat", "mw-mod-economy",
+        "mw-mod-farm", "mw-mod-husbandry", "mw-packs", "mw-runtime", "mw-world",
+    }),
     "mw-scene": ("client", {"glam", "mw-player", "mw-world", "serde", "serde_json"}),
     "mw-relayd": ("apps/mw-relayd", {"mw-relay"}),
     "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}),

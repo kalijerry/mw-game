@@ -15,7 +15,7 @@ impl GameplayPack for CombatPack {
     }
 
     fn manifest(&self) -> Option<mw_runtime::PackManifest> {
-        Some(crate::pack_manifest::COMBAT_MANIFEST)
+        Some(mw_mod_combat::MANIFEST)
     }
 
     fn register_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {

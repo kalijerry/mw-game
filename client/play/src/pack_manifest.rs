@@ -18,7 +18,7 @@ pub use mw_mod_combat::MANIFEST as COMBAT_MANIFEST;
 #[cfg(feature = "farm")]
 pub use mw_mod_farm::MANIFEST as FARM_MANIFEST;
 #[cfg(feature = "husbandry")]
-pub use mw_mod_husbandry::MANIFEST as HUSBANDRY_MANIFEST;
+pub use mw_pack_view::HUSBANDRY_MANIFEST;
 
 /// 按当前玩法包配置收集对应的静态清单列表（纯底座配置返回空切片）。
 pub fn pack_manifests_for(config: &PackConfig) -> Result<Vec<PackManifest>, String> {

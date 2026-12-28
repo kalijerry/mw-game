@@ -25,13 +25,14 @@ factory = [
 ]
 # 库网配方依赖工厂材料与设备（见 docs/guides/content-registration.md）。
 vault = ["factory", "dep:mw-vault", "dep:mw-vault-host", "mw-packs/vault"]
-farm = ["dep:mw-crops", "dep:mw-mod-farm", "mw-packs/farm"]
-husbandry = ["dep:mw-mod-husbandry", "mw-packs/husbandry"]
+farm = ["dep:mw-mod-farm", "mw-pack-view/farm"]
+husbandry = ["mw-pack-view/husbandry"]
 # 时间线录制，含运行内核每个系统的耗时。
 trace = ["mw-trace/record", "mw-runtime/telemetry"]
-combat = ["dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/combat", "mw-packs/economy"]
+combat = ["dep:mw-mod-combat", "mw-pack-view/combat"]
 
 [dependencies]
+mw-pack-view = { path = "../pack-view" }
 mw-behavior = { path = "../../crates/mw-behavior" }
 mw-pack-host = { path = "../../apps/mw-pack-host" }
 mw-packs = { path = "../../crates/mw-packs", features = ["waypoints", "area", "claims", "diet", "survey"] }
@@ -102,11 +103,8 @@ mw-fluidfield = { path = "../../crates/mw-fluidfield", optional = true }
 
 mw-vault = { path = "../../crates/mw-vault", optional = true }
 mw-vault-host = { path = "../../crates/mw-vault-host", optional = true }
-mw-crops = { path = "../../crates/mw-crops", optional = true }
 mw-mod-farm = { path = "../../crates/mw-mod-farm", optional = true }
-mw-mod-husbandry = { path = "../../crates/mw-mod-husbandry", optional = true }
 mw-mod-combat = { path = "../../crates/mw-mod-combat", optional = true }
-mw-mod-economy = { path = "../../crates/mw-mod-economy", optional = true }
 
 [dev-dependencies]
 mw-pack-index = { path = "../../crates/mw-pack-index" }

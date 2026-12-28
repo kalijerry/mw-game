@@ -8,7 +8,8 @@ use mw_mod_farm::CellView;
 
 pub(crate) use mw_mod_farm::host::crop_stage_of;
 
-pub(crate) fn format_look(
+/// 按农田读数格式化准星文字，供本机和远端快照共用。
+pub fn format_look(
     cell: &CellView,
     crop: Option<&FieldCrop>,
     block_id: &str,

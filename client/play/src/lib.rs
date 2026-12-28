@@ -145,7 +145,7 @@ mod pack;
 mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
-pub mod packs;
+pub use mw_pack_view::packs;
 #[cfg(feature = "vault")]
 mod pattern_preview;
 mod physics_api;
