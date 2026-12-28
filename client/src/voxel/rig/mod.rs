@@ -124,6 +124,13 @@ pub struct Placed {
 }
 
 impl Rig {
+    /// 干活时一轮动作多少秒：会动的部件里最长的周期。没有会动的部件为 `None`。
+    pub fn cycle(&self) -> Option<f32> {
+        let working = |g: &&Group| !g.always && g.shown(Look::Run);
+        let ops = self.groups.iter().filter(working).flat_map(|g| &g.ops);
+        ops.map(Op::period).reduce(f32::max)
+    }
+
     /// 静止的部分加进 `out`，坐标相对 `origin`。`slots` 是贴图名到驻留槽位的表。
     pub fn still(&self, p: &Placed, origin: [f64; 3], slots: &Slots, out: &mut MeshPart) {
         let world = self.stand(p, origin);

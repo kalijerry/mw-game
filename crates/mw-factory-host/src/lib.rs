@@ -197,7 +197,7 @@ pub use machine_window::{
     SINK_EMPTY_IDLE, STEAM_EXTRACTING, UNSTEADY_IDLE,
 };
 pub use meter_log::MeterReadout;
-pub use motion::Motion;
+pub use motion::{Beat, Motion, Sight};
 pub use mw_camera::{
     Actor as CameraActor, ActorKind as CameraActorKind, Scene as CameraScene,
     Volume as CameraVolume,

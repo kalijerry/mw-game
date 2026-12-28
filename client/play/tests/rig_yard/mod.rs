@@ -137,7 +137,7 @@ impl Yard {
         std::thread::sleep(Duration::from_millis(210));
         let told: Vec<_> = at
             .iter()
-            .map(|&p| ([p.x, p.y, p.z], self.state.motion(p)))
+            .map(|&p| ([p.x, p.y, p.z], self.state.sight(p)))
             .collect();
         self.view.tell_motions(&told);
         self.view.frame(&Default::default(), 1. / 60.);

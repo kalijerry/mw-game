@@ -53,17 +53,23 @@ impl VoxelGame {
             let at = [corner.x, corner.y, corner.z].map(|v| v as f64);
             Some((at, glam::Quat::IDENTITY))
         };
-        let mut out = rigs.stands(now_ms, every, seat, |pos, lit_from| {
-            let level = |off: &[i32; 3]| {
-                let p = pos.offset(*off);
-                self.light_at(CellVec::new(p.x, p.y, p.z))
-            };
-            let lit = lit_from.iter().filter_map(level);
-            let light = lit.fold([0; 2], |[b, s]: [u8; 2], l| {
-                [b.max(l.block * 17), s.max(l.sky * 17)]
-            });
-            (self.machine_look(pos), light)
-        });
+        let mut out = rigs.stands(
+            now_ms,
+            every,
+            seat,
+            |pos, lit_from| {
+                let level = |off: &[i32; 3]| {
+                    let p = pos.offset(*off);
+                    self.light_at(CellVec::new(p.x, p.y, p.z))
+                };
+                let lit = lit_from.iter().filter_map(level);
+                let light = lit.fold([0; 2], |[b, s]: [u8; 2], l| {
+                    [b.max(l.block * 17), s.max(l.sky * 17)]
+                });
+                (self.machine_look(pos), light)
+            },
+            |pos, cycle, ran| self.follow_beat(pos, cycle, ran),
+        );
         #[cfg(feature = "factory")]
         std::mem::swap(&mut self.dim.rigs.told, &mut rigs.told);
         self.dim.rigs = rigs;
@@ -80,6 +86,21 @@ impl VoxelGame {
             out.retain(|s| s.placed.at[1] <= top as f64);
         }
         out
+    }
+
+    #[cfg(not(feature = "factory"))]
+    fn follow_beat(&self, _: BlockPos, _: f32, _: u64) -> Option<u64> {
+        None
+    }
+
+    /// 按手上那批的进度，答出动作时间该走到哪（毫秒）。
+    #[cfg(feature = "factory")]
+    fn follow_beat(&self, pos: BlockPos, cycle: f32, ran_ms: u64) -> Option<u64> {
+        let (done, seconds) = match self.dim.simulation.state().factory.as_ref() {
+            Some(factory) => super::beat::exact(factory.beat(pos))?,
+            None => self.dim.rigs.told.progress(pos)?,
+        };
+        Some(super::beat::follow(ran_ms, done, seconds, cycle))
     }
 
     #[cfg(not(feature = "factory"))]

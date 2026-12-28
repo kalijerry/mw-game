@@ -2,8 +2,9 @@
 //!
 //! 只记当前维度的；换维度时随 [`super::RigStands`] 一起丢掉。
 
+use super::beat::Pace;
 use crate::game::VoxelGame;
-use mw_factory_host::Motion;
+use mw_factory_host::{Motion, Sight};
 use mw_world::{BlockPos, Coord};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -15,6 +16,8 @@ const EVERY: Duration = Duration::from_millis(500);
 #[derive(Default)]
 pub(super) struct Told {
     motions: HashMap<BlockPos, Motion>,
+    /// 手上有批的机器走到哪了、什么时候听说的。
+    paces: HashMap<BlockPos, (Pace, Instant)>,
     asked: Option<Instant>,
     /// 一次问不完时，下次从第几台接着问。
     from: usize,
@@ -23,6 +26,22 @@ pub(super) struct Told {
 impl Told {
     pub fn motion(&self, pos: BlockPos) -> Motion {
         self.motions.get(&pos).copied().unwrap_or_default()
+    }
+
+    /// 此刻估计做完了多少（0 到 1）和这批要几秒。
+    pub fn progress(&self, pos: BlockPos) -> Option<(f32, f32)> {
+        let (pace, at) = self.paces.get(&pos)?;
+        Some(pace.now(at.elapsed().as_secs_f32()))
+    }
+
+    fn hear(&mut self, pos: BlockPos, sight: Sight, at: Instant) {
+        self.motions.insert(pos, sight.motion);
+        let before = self.paces.get(&pos);
+        let since = before.map(|(p, t)| (*p, at.duration_since(*t).as_secs_f32()));
+        match Pace::heard(since, sight.beat) {
+            Some(pace) => self.paces.insert(pos, (pace, at)),
+            None => self.paces.remove(&pos),
+        };
     }
 
     /// 从 `all` 里轮流取最多 `most` 台。
@@ -58,16 +77,18 @@ impl VoxelGame {
         // 拆掉的不再记着。
         if rigs.told.motions.len() > 2 * all.len() + most {
             rigs.told.motions.clear();
+            rigs.told.paces.clear();
         }
         (!all.is_empty()).then(|| rigs.told.turn(&all, most))
     }
 
     /// 收下服务端的回答。
-    pub fn tell_motions(&mut self, told: &[([Coord; 3], Motion)]) {
-        let told = told
-            .iter()
-            .map(|(p, m)| (BlockPos::new(p[0], p[1], p[2]), *m));
-        self.dim.rigs.told.motions.extend(told);
+    pub fn tell_motions(&mut self, told: &[([Coord; 3], Sight)]) {
+        let at = Instant::now();
+        for (p, sight) in told {
+            let pos = BlockPos::new(p[0], p[1], p[2]);
+            self.dim.rigs.told.hear(pos, *sight, at);
+        }
     }
 }
 

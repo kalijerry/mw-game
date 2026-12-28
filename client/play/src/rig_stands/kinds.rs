@@ -15,6 +15,8 @@ pub(super) struct Kind {
     pub span: [u32; 2],
     /// 占地几格高。
     pub high: u32,
+    /// 一轮动作多少秒，0 表示没有会动的部件。
+    pub cycle: f32,
     /// 机身正上方、正面外侧那两格，取光用。
     pub lit_from: [[i32; 3]; 2],
 }
@@ -63,6 +65,7 @@ pub(super) fn kinds_of(registry: &Registry, models: &Models) -> HashMap<BlockId,
                         _ => [shape.size[2], shape.size[0]],
                     },
                     high: shape.size[1],
+                    cycle: shape.cycle().unwrap_or(0.),
                     lit_from: [
                         [0, shape.size[1] as i32, 0],
                         mw_world::body::turned([0, 0, -1], turn),

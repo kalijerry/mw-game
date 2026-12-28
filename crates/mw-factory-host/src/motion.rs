@@ -44,7 +44,59 @@ impl Motion {
     }
 }
 
+/// 正在做的这一批走到哪了，画面按它对动作节拍。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Beat {
+    /// 做完的份额，0 到 65535。
+    pub done: u16,
+    /// 这一批要多久，单位 0.1 秒；0 表示手上没有在做的批。
+    pub tenths: u16,
+}
+
+impl Beat {
+    /// 由已走和全长的毫秒数算出。
+    pub fn of(progress_ms: u64, duration_ms: u64) -> Self {
+        if duration_ms == 0 {
+            return Self::default();
+        }
+        let done = u128::from(progress_ms.min(duration_ms)) * u128::from(u16::MAX);
+        Self {
+            done: (done / u128::from(duration_ms)) as u16,
+            tenths: (duration_ms / 100).clamp(1, u64::from(u16::MAX)) as u16,
+        }
+    }
+}
+
+/// 画面看到的一台机器。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Sight {
+    /// 在转、停着还是停工。
+    pub motion: Motion,
+    /// 手上那批走到哪了。
+    pub beat: Beat,
+}
+
 impl FactoryState {
+    /// `pos` 这台机器的状态和节拍。
+    pub fn sight(&self, pos: BlockPos) -> Sight {
+        Sight {
+            motion: self.motion(pos),
+            beat: self.beat(pos),
+        }
+    }
+
+    /// 手上第一批的节拍；不是机器或没在做时全为 0。
+    pub fn beat(&self, pos: BlockPos) -> Beat {
+        let first = |m: &mw_machine::Machine| {
+            use mw_machine::MachineView as _;
+            let batches = m.batches();
+            let batch = batches.first()?;
+            Some(Beat::of(batch.progress_ms, batch.duration_ms))
+        };
+        let read = self.industry.shop.read_machine(pos, first);
+        read.flatten().unwrap_or_default()
+    }
+
     /// `pos` 这台机器、发电机或厂内设备的状态。
     pub fn motion(&self, pos: BlockPos) -> Motion {
         // 归厂房统一推进的设备只看厂房；它自己的机器状态那时一直是缺料，停工原因在厂房终端里看。
