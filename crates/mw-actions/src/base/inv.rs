@@ -1,11 +1,13 @@
 //! 背包点选与箱包互转。箱包互转的 `kind`：0 取出整份、1 放入手持、
 //! 2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件（与光标交互用同一套规则）、
-//! 5 整格移进箱子（见 `quick`）、6 背包升级的一键存入（见 `deposit`）。
+//! 5 整格移进箱子（见 `quick`）、6 背包升级的一键存入（见 `deposit`）、
+//! 7 双击凑堆（逐格收到光标上）、8 整理整箱（见 `sort_box`）。
 
 use crate::base::cursor::{click, Button, Click};
 use crate::base::deposit;
 use crate::base::player_ops::{player_part, Book};
 use crate::base::quick;
+use crate::base::sort_box;
 use crate::base::{BasePlans, BaseViews};
 use crate::{ContainerOp, InvOp, Part};
 use mw_mod_containers::{ContainersDomain, Dir, Intent as BoxIntent};
@@ -125,6 +127,9 @@ fn resolve(
     }
 }
 
+/// 双击凑堆的种类编号。
+const COLLECT: u8 = 7;
+
 /// 光标点选：箱格与光标各算一次结果，两侧分别核对。返回实际操作的格号与结果。
 fn cursor_click(
     views: &BaseViews<'_>,
@@ -135,6 +140,7 @@ fn cursor_click(
     let button = match op.kind {
         2 => Button::Left,
         3 => Button::Right,
+        COLLECT => Button::Collect,
         _ => Button::Place(op.count),
     };
     let chest = views.containers.chest(pos).ok_or(Reject::Missing)?;
@@ -181,6 +187,9 @@ pub(crate) fn check_boxes(
     if op.kind == deposit::DEPOSIT {
         return deposit::check_boxes(views, player, pos, plans);
     }
+    if op.kind == sort_box::SORT {
+        return sort_box::check_boxes(views, player, pos, plans);
+    }
     if op.kind >= 2 {
         let (slot, c) = cursor_click(views, player, pos, op)?;
         let intent = BoxIntent::Swap {
@@ -220,6 +229,9 @@ pub(crate) fn check_transfer(
     }
     if op.kind == deposit::DEPOSIT {
         return deposit::check_transfer(views, player, pos, plans);
+    }
+    if op.kind == sort_box::SORT {
+        return sort_box::check_transfer(views, player, plans);
     }
     if op.kind >= 2 {
         let (_, c) = cursor_click(views, player, pos, op)?;

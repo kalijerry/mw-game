@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from box_list import encode
+from box_list import encode, save
 
 DATA = Path(__file__).resolve().parent.parent / "crates/mw-structure/data"
 CORE_Y = 112
@@ -171,14 +171,14 @@ def write_rotors():
     for name, part in rotors.items():
         text += f"> {name}\n" + encode(part)
         print(f"{name}：{len(part)} 格")
-    (DATA / "star_forge_rotors.txt").write_text(text)
+    save(DATA / "star_forge_rotors.txt", text)
 
 
 def write():
     cx, cy, cz = CONTROLLER
     moved = {(x - cx, y - cy, z - cz): key for (x, y, z), key in cells.items()}
     text = "# 由 tools/gen_star_forge.py 生成，不要手改。\n" + encode(moved)
-    (DATA / "star_forge.txt").write_text(text)
+    save(DATA / "star_forge.txt", text)
     print(f"{len(cells)} 格，{text.count(chr(10))} 行")
 
 

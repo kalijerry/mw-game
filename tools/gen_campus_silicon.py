@@ -7,6 +7,7 @@
 import sys
 from pathlib import Path
 
+from box_list import save
 from campus_chip_halls import HALLS
 from campus_kit import Site
 
@@ -102,7 +103,7 @@ def main():
     s.view("tower", (-78, 16, 0), (-101, 27, -40), 18.3)
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(s.text("gen_campus_silicon.py"), encoding="utf-8")
+    save(out, s.text("gen_campus_silicon.py"))
     print(out, len(s.cells), out.stat().st_size)
 
 

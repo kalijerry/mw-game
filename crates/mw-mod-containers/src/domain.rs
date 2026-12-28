@@ -145,6 +145,15 @@ fn run(
             }
             Ok((Write::Image(img), rows))
         }
+        Plan::Arrange { pos, to } => {
+            let chest = view.chest(*pos).ok_or(Reject::Missing)?;
+            if chest.is_furnace() || cap.is_some() || conv.is_some() {
+                return Err(Reject::Invalid("这个容器不能整理"));
+            }
+            let img = image(view, stage, *pos).ok_or(Reject::Missing)?;
+            ops::rearranged(&img, to, max)?;
+            Ok((Write::Image(to.clone()), Vec::new()))
+        }
         Plan::Put { pos, stacks } => {
             let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
             if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
@@ -187,6 +196,7 @@ fn plan_pos(plan: &Plan) -> Option<[Coord; 3]> {
         Plan::Clear { pos, .. }
         | Plan::Transfer { pos, .. }
         | Plan::Swap { pos, .. }
+        | Plan::Arrange { pos, .. }
         | Plan::Put { pos, .. } => Some(*pos),
     }
 }
@@ -246,7 +256,10 @@ impl Domain for ContainersDomain {
         }
         let pos = match plan {
             Plan::Create { pos, .. } | Plan::Clear { pos, .. } => *pos,
-            Plan::Transfer { pos, .. } | Plan::Put { pos, .. } | Plan::Swap { pos, .. } => *pos,
+            Plan::Transfer { pos, .. }
+            | Plan::Put { pos, .. }
+            | Plan::Swap { pos, .. }
+            | Plan::Arrange { pos, .. } => *pos,
         };
         stage.put(pos, write);
         Ok(())

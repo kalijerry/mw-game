@@ -10,6 +10,7 @@
 import sys
 from pathlib import Path
 
+from box_list import save
 from campus_car_halls import DARK, HALLS, METAL, links
 from campus_car_yard import PAVE, greens, office, parking, towers, track
 from campus_kit import Site
@@ -74,7 +75,7 @@ def main():
     s.view("dusk", (-110, 60, 120), (30, 6, -20), 18.25)
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(s.text("gen_campus_car.py"), encoding="utf-8")
+    save(out, s.text("gen_campus_car.py"))
     print(out, len(s.cells), len(s.stands), out.stat().st_size)
 
 

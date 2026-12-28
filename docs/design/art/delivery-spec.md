@@ -90,6 +90,8 @@
 - `.vox` 体素文件用 `python3 -B tools/vox_to_boxlist.py 模型.vox 对照表.txt -o 清单.txt` 转换，对照表一行一个 `#RRGGBB 方块键名`。
 - 手写。
 
+已有清单用建模软件改：导出成 `.bbmodel`、改完一条命令写回，见 [art/README.md](../../../art/README.md) 的“多方块建筑”。新建筑也能直接用长方体搭，写回时指定清单路径。
+
 想在游戏里检查清单，把它放进 `exports/`，输入 `//import 名字`，再用蓝图工具放出来。游戏里没有的键会跳过。
 
 - 样例：[pump_house.txt](samples/multiblock/pump_house.txt)。

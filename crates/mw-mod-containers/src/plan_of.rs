@@ -78,6 +78,11 @@ pub(crate) fn plan_of(
             };
             (plan, *pos, *expect)
         }
+        Intent::Arrange { pos, to, expect } => {
+            let norm = |(k, n): &(ResKey, u32)| (ResKey::new(k.item.clone(), k.data.clone()), *n);
+            let to = to.iter().map(|s| s.as_ref().map(norm)).collect();
+            (Plan::Arrange { pos: *pos, to }, *pos, *expect)
+        }
         Intent::Put {
             pos,
             stacks,

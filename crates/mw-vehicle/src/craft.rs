@@ -8,12 +8,12 @@ use crate::dense::Dense;
 use crate::drive::{Controls, Works};
 use crate::flood::{build_holds, Hold};
 use crate::grid::{mid, Grid};
-use crate::hydro::HydroStatus;
-use crate::hydro_geom::{build_hydro_cells, HydroCell};
+use crate::hydro::{HydroCells, HydroStatus, Skin};
+use crate::hydro_geom::build_hydro_cells;
 use crate::mass_cache::CargoMassDelta;
 use crate::propulsion::gas_lift_per_cell;
 use crate::seal::rooms_in;
-use crate::skin::{faces, point, Face};
+use crate::skin::{faces, point};
 use crate::terrain::SIDE;
 use crate::tune::Tune;
 use crate::wheel::{self, Press, Wheel};
@@ -57,8 +57,8 @@ pub(crate) struct Craft {
     pub works: Works,
     /// 电动机一共分到几台的电。
     pub current: f32,
-    pub faces: Vec<Face>,
-    pub hydro_cells: Vec<HydroCell>,
+    pub faces: Skin,
+    pub hydro_cells: HydroCells,
     pub holds: Vec<Hold>,
     pub flood_deltas: Vec<CargoMassDelta>,
     pub flood_mass: f32,
@@ -66,6 +66,8 @@ pub(crate) struct Craft {
     pub last_ledger: ForceLedger,
     pub mass: f32,
     pub center: Vector,
+    /// 格子的包围盒，每步要用，重算缓存时记下。
+    pub bounds: Option<(Cell3, Cell3)>,
     pub heat: f32,
     /// 质心到最远格角的距离，用来决定装入多大范围的地形。
     pub reach: f32,
@@ -97,8 +99,8 @@ impl Craft {
             wheels: Vec::new(),
             works: Works::default(),
             current: 0.0,
-            faces: Vec::new(),
-            hydro_cells: Vec::new(),
+            faces: Skin::default(),
+            hydro_cells: HydroCells::default(),
             holds: Vec::new(),
             flood_deltas: Vec::new(),
             flood_mass: 0.0,
@@ -106,6 +108,7 @@ impl Craft {
             last_ledger: ForceLedger::default(),
             mass: 0.0,
             center: Vector::ZERO,
+            bounds: None,
             heat: 0.0,
             reach: 1.0,
             pieces: Vec::new(),
@@ -133,7 +136,7 @@ impl Craft {
             return;
         };
         let rooms = rooms_in(&dense);
-        self.faces = faces(&self.grid, &dense, &rooms);
+        self.faces = Skin::new(faces(&self.grid, &dense, &rooms));
         let changed = self.dense.as_ref().map(|old| dense.changed(old));
         let old = std::mem::take(&mut self.holds);
         self.holds = build_holds(rooms, &self.grid, &dense, old, changed.as_deref());
@@ -144,7 +147,8 @@ impl Craft {
         }
         self.hydro_cells = build_hydro_cells(&self.grid, &self.holds);
         self.sync_flood_cache();
-        if let Some((lo, hi)) = self.grid.bounds() {
+        self.bounds = self.grid.bounds();
+        if let Some((lo, hi)) = self.bounds {
             let far = |i: usize| (hi[i] as f32 + 1.0 - m.center[i]).max(m.center[i] - lo[i] as f32);
             self.reach = Vector::new(far(0), far(1), far(2)).length();
         }

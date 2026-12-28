@@ -9,7 +9,11 @@ pub(super) struct Main<'a>(pub(super) &'a mut PlayerInv);
 
 impl Containers for Main<'_> {
     fn parts(&mut self, region: Region) -> Option<(&mut Inventory, &mut Cursor)> {
-        (region == Region::Player).then_some((&mut self.0.inv, &mut self.0.cursor))
+        match region {
+            Region::Player => Some((&mut self.0.inv, &mut self.0.cursor)),
+            Region::Off => Some((&mut self.0.off, &mut self.0.cursor)),
+            _ => None,
+        }
     }
 
     fn cursor(&mut self) -> &mut Cursor {
