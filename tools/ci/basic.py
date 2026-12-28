@@ -31,10 +31,12 @@ SERVER_SMOKE = ["cargo", "test", "--locked", "-p", "mw-network", "--lib", "--", 
 # 内容改动会让别处的料断了来源、配方装不上、行走表或任务质量对不上，只有下面这些集成测试看得出来，
 # 主干上反复因此变红。都是秒级的，改到内容时在 PR 上跑。
 RECIPE_PATHS = ("crates/mw-content/", "crates/mw-packs/data/", "crates/mw-packs/src/",
-                "crates/mw-factory-host/src/plants/", "client/play/tests/recipe_gain/")
+                "crates/mw-factory-host/src/plants/", "client/play/tests/recipe_gain/",
+                "crates/mw-items/", "crates/mw-vault/", "crates/mw-sandbox/src/mapping",
+                "client/play/tests/item_uses")
 RECIPE_SMOKE = ["cargo", "test", "--locked", "-p", "mw-play", "--test", "ingredient_sources",
                 "--test", "magic_recipes", "--test", "walk_shapes", "--test", "quest_data",
-                "--test", "recipe_gain"]
+                "--test", "recipe_gain", "--test", "item_uses"]
 CONTENT_SMOKE = [("mw-content", ["reachability", "era_materials"]),
                  ("mw-mod-machine", ["part_recast", "shell_parallel"])]
 
