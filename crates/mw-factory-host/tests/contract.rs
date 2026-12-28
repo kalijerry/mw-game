@@ -152,6 +152,9 @@ fn a_project_ships_crates_to_the_site_and_survives_a_save() {
         .all(|(p, name)| p.z > SITE.z && name.starts_with("base:")));
     assert_eq!(drain(&mut hall, SITE, "ingot_steel"), 32);
     assert_eq!(view(&hall).phase, (2, 3));
+    // 第二期还没发货，工地台仍认得这个项目。
+    let site = hall.state.contract_site_view(SITE).unwrap();
+    assert_eq!(site.projects, [("mine_rail".to_owned(), 2, 0, 2)]);
 }
 
 /// 只靠一台蒸汽机和一截传动轴给 `at` 供能，返回蒸汽机。

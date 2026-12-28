@@ -187,13 +187,16 @@ impl Board {
             .filter_map(|(id, p)| {
                 let c = book.get(id)?;
                 let rule = c.site.as_ref()?;
+                // 认准了这处工地的项目，两期之间也列着；还没认地的只在发货时列。
                 let here = match p.site {
                     Some((locked, _)) => locked == at,
-                    None => crate::site::fits(rule, p.packed_at, at, desk.water),
+                    None => {
+                        p.stage == Stage::Shipping
+                            && crate::site::fits(rule, p.packed_at, at, desk.water)
+                    }
                 };
                 let phase = c.phases.get(p.phase)?;
-                (p.stage == Stage::Shipping && here)
-                    .then(|| (id.clone(), p.phase + 1, p.received, phase.crates))
+                here.then(|| (id.clone(), p.phase + 1, p.received, phase.crates))
             })
             .collect();
         let state = match (desk.powered, projects.is_empty()) {
