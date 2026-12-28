@@ -156,6 +156,7 @@ mod tests {
             climbers: 0,
             stations: 0,
             core: false,
+            dock: 0,
             cars: Default::default(),
             one_way_ms: 0,
             stall: None,
