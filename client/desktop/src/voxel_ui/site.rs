@@ -155,7 +155,7 @@ impl VoxelUi {
             remote,
             gaps,
             hidden,
-            on_table: press_infusion::on_table(&page),
+            on_table: press_infusion::on_table(page),
         });
         // 厂房设备的每一块用自己的名字，别的站点用这类页面的名字。
         let title = match &*page.kind {
