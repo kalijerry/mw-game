@@ -55,7 +55,7 @@ class NativeRelease(unittest.TestCase):
         self.root = root = Path(temp.name)
         (root / "tools/release").mkdir(parents=True)
         for script in ["native.sh", "symbols.sh", "smoke.sh", "assemble.sh", "prune_deps.sh", "package.sh",
-                       "windows_upscale.sh", "server_package.sh", "开服说明.txt"]:
+                       "windows_upscale.sh", "server_package.sh", "开服说明.txt", "zip_dir.py"]:
             shutil.copy(RELEASE / script, root / "tools/release")
         for directory in ["client", "network", "bin"]:
             (root / directory).mkdir()
@@ -139,9 +139,15 @@ class NativeRelease(unittest.TestCase):
             self.execute("native", step)
         self.assertNotIn("--target ", (self.root / "commands").read_text().splitlines()[0])
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
-        self.script("bin/ditto", 'test -x "$4/mw-mcp" || test -x "$4/mw-server"')
         self.package_files()
         self.execute("package", "bundle", "README.txt", "build test")
+        # 这一步在发版时跑在 Linux 上，执行位要在压缩包里保住。
+        for name, programs in [("bundle", ["mw-game", "mw-network", "mw-mcp"]),
+                               ("mw-server-bundle", ["mw-server"])]:
+            with zipfile.ZipFile(self.root / f"{name}.zip") as archive:
+                for program in programs:
+                    self.assertTrue(archive.getinfo(f"{name}/{program}").external_attr >> 16 & 0o111)
+                self.assertIn(f"{name}/第三方许可证.txt", archive.namelist())
 
     def test_assemble_requires_each_binary_once(self):
         for job, names in [("client", ["mw-game"]), ("server", ["mw-network", "mw-mcp", "mw-relayd"]),

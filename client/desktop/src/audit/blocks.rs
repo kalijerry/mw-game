@@ -207,7 +207,9 @@ impl Audit {
             });
             if missing {
                 self.fail(&format!("{name} 右键前整机主格已丢失"));
-            } else if name != "base:creative_source" && (machine || station)
+            } else if name != "base:creative_source"
+                && !mw_play::is_status_only(name)
+                && (machine || station)
                 || name == "base:generator"
             {
                 // 创造电源右键直接换档，没有窗口。

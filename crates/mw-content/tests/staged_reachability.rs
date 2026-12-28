@@ -7,7 +7,7 @@
 //!    此时库网成品、钨及六/七档组件仍不可达。
 //! 2. 本土 + 库网（`VAULT_RAW`）：库网自动存储与合成终端可达；钨及六/七档组件仍不可达。
 //! 3. 本土 + 库网 + 远外域（`FAR_RAW`）：钨及六档组件、微粒收集器可达；七档组件仍不可达。
-//! 4. 补入微粒收集器产物（`SITE_RAW`）：七档组件可达；另核对 `whole_machines` 的 59 件厂内料均已登记。
+//! 4. 补入微粒收集器产物（`SITE_RAW`）：七档组件可达；另核对 `whole_machines` 的轨道料和厂内料均已登记。
 
 use std::collections::BTreeSet;
 
@@ -267,17 +267,15 @@ fn whole_machine_goods_and_key_late_lines_are_registered() {
     let (items, _) = mw_content::default_items().unwrap();
     let (orbital, goods): (Vec<_>, Vec<_>) =
         mw_content::whole_machines::goods_keys().partition(|k| k.starts_with("orb_"));
-    // 四组舱段各 4 件、两组补给各 3 件、三组实验各 4 件、两件标定成品、一件失重整环梁。
-    assert_eq!(orbital.len(), 4 * 4 + 2 * 3 + 3 * 4 + 2 + 1);
-
-    // 加厂房只会增多，这里守住下限和不重名，不写死总数。
-    assert!(
-        goods.len() >= 172,
-        "whole_machines 成品变少了：{}",
-        goods.len()
-    );
-    let unique: std::collections::BTreeSet<_> = goods.iter().collect();
-    assert_eq!(unique.len(), goods.len(), "whole_machines 成品重名");
+    fn check_keys(keys: &[&str], minimum: usize, group: &str) {
+        assert!(keys.len() >= minimum, "{group}变少了，共 {} 件", keys.len());
+        let unique: std::collections::BTreeSet<_> = keys.iter().collect();
+        assert_eq!(unique.len(), keys.len(), "{group}重名");
+    }
+    // 四组舱段、两组补给、三组实验、两件标定成品和失重整环梁。
+    check_keys(&orbital, 4 * 4 + 2 * 3 + 3 * 4 + 2 + 1, "轨道料");
+    assert!(orbital.contains(&"orb_girder"), "缺少失重整环梁");
+    check_keys(&goods, 172, "厂内料");
     for key in [
         "server_node",
         "rocket_sounding",
