@@ -20,8 +20,8 @@
         "en": "The island tree"
       },
       "desc": {
-        "zh": "砍树拿原木。树叶会掉树苗，先补种，木头是一切的起点。",
-        "en": "Chop logs. Leaves drop saplings, so replant first: wood starts everything."
+        "zh": "砍树拿原木，先补种。树叶很少掉树苗，本任务奖励的树苗是保底，木头是一切的起点。",
+        "en": "Chop logs and replant first. Leaves rarely drop saplings, so the reward saplings are your backup: wood starts everything."
       },
       "pos": [
         0,
@@ -350,8 +350,8 @@
         "en": "Soil from compost"
       },
       "desc": {
-        "zh": "纤维沤成堆肥，堆肥合回泥土。泥土筛得出树苗、黏土和各种植物。",
-        "en": "Fiber rots into compost and compost back into dirt, which sifts into saplings, clay and plants."
+        "zh": "三份纤维加一根木棍沤成堆肥，堆肥合回泥土。泥土筛得出树苗、黏土和各种植物。",
+        "en": "Three fiber and a stick make compost, compost goes back into dirt, which sifts into saplings, clay and plants."
       },
       "pos": [
         3,
