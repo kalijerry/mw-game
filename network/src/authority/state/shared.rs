@@ -57,6 +57,8 @@ pub(in crate::authority) struct Sessions {
     pub(in crate::authority) srv_sessions: SessionServer,
     pub(in crate::authority) active_players: BTreeMap<PlayerId, u64>,
     pub(in crate::authority) chat: ChatHub,
+    /// 已经向大家报过在线的玩家。
+    pub(in crate::authority) announced: std::collections::BTreeSet<u64>,
     pub(in crate::authority) news: crate::authority::news::NewsHost,
     pub(in crate::authority) next_scene_rev: u64,
 }
@@ -140,6 +142,7 @@ impl Sessions {
             ),
             active_players: BTreeMap::new(),
             chat: ChatHub::default(),
+            announced: Default::default(),
             news: Default::default(),
             next_scene_rev: initial_revision.saturating_add(1),
         }

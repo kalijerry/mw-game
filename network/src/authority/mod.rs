@@ -195,6 +195,7 @@ pub(crate) use presence::{PushReceiver, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST, P
 mod load_tickets;
 #[cfg(test)]
 mod load_tickets_tests;
+mod presence_news;
 mod queue;
 mod recovery;
 mod respond;

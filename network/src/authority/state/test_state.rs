@@ -104,6 +104,7 @@ impl AuthorityState {
                 srv_sessions: SessionServer::new(SessionConfig::default()),
                 active_players: BTreeMap::new(),
                 chat: Default::default(),
+                announced: Default::default(),
                 news: Default::default(),
                 next_scene_rev: 2,
             },

@@ -51,6 +51,7 @@ impl AuthorityState {
         let now = self.world.now_ms();
         let slot = now / QUANTUM_MS;
         let online = self.online_players();
+        self.announce_presence(&online);
         let mut hits = self.collect_mob_hits(&online);
         self.life.diets.clock.retain(|p, _| online.contains(p));
         for player in online {
