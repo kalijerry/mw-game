@@ -6,8 +6,10 @@ use crate::skin::point;
 use crate::terrain::Parts;
 use crate::world::{vector, Event, World};
 use mw_motion::Pose;
-use rapier3d::prelude::{ColliderHandle, RigidBodyBuilder, Rotation, Vector};
+use rapier3d::prelude::{RigidBodyBuilder, Rotation, Vector};
 use std::collections::BTreeSet;
+mod attach;
+mod joined;
 mod settle;
 
 /// 一条边最长多少格。
@@ -113,30 +115,6 @@ impl World {
         id
     }
 
-    /// 按当前格子重建碰撞外形和质量。
-    pub(crate) fn attach(&mut self, id: CraftId) {
-        let Some(craft) = self.crafts.get(&id) else {
-            return;
-        };
-        let old: Vec<ColliderHandle> = self.bodies[craft.body].colliders().to_vec();
-        for h in old {
-            self.owners.remove(&h);
-            self.colliders
-                .remove(h, &mut self.islands, &mut self.bodies, &mut self.soft, true);
-        }
-        if let Some(c) = craft.collider() {
-            let h = self
-                .colliders
-                .insert_with_parent(c, craft.body, &mut self.bodies);
-            self.owners.insert(h, id);
-        }
-        if let Some(m) = craft.mass_properties() {
-            let b = &mut self.bodies[craft.body];
-            b.set_additional_mass_properties(m, true);
-            b.recompute_mass_properties_from_colliders(&self.colliders);
-        }
-    }
-
     /// 移除一辆，返回它的格子。
     pub fn remove(&mut self, id: CraftId) -> Option<Grid> {
         self.motion.remove(&id);
@@ -186,6 +164,7 @@ impl World {
             .filter_map(|(_, c)| c.as_ref())
             .try_for_each(check_cell)?;
         let undo = craft.grid.edit_many(changes);
+        let joined = joined::still_whole(&craft.grid, &undo);
         if !craft.grid.is_empty() {
             if let Err(e) = check_size(&craft.grid) {
                 let back: Vec<_> = undo.into_iter().rev().collect();
@@ -194,7 +173,7 @@ impl World {
             }
         }
         let mut events = Vec::new();
-        self.settle(id, &mut events);
+        self.settle(id, joined, &mut events);
         Ok(events)
     }
 }

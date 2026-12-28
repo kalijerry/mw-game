@@ -163,6 +163,10 @@ fn run(size: [i32; 3]) {
     println!("八发齐射 首轮 {first:.1} ms，最慢 {worst:.1} ms，断缝 {cut}");
     let (mid, max) = steps(&mut world, 120);
     let flood = world.hydro_status(id).map_or(0.0, |h| h.flood_mass);
+    let start = Instant::now();
+    let done = world.edit(id, at, None);
+    let note = if done.is_ok() { "" } else { "（被拒）" };
+    println!("中弹后拆一格 {:.1} ms{note}", ms(start));
     println!("中弹后物理步 中位 {mid:.2} ms，最大 {max:.2} ms，进水质量 {flood:.0}");
 }
 
