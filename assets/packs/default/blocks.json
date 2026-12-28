@@ -12796,24 +12796,50 @@
       "rig": "drum_mill"
     },
     "base:cryo_pipe": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_lines_crystal",
-        "side": "tech_hull_machine_lines_crystal",
-        "up": "tech_hull_top"
+      "arm": "rig_light",
+      "core": "rig_light",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 6.0,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "rig_light",
+          "glow": "rig_cyan",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "rig_white",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
       },
-      "model": "faces"
+      "radius_px": 3
     },
     "base:cryo_pipe_vacuum": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_lines_crystal",
-        "side": "tech_hull_machine_lines_crystal",
-        "up": "tech_hull_top"
+      "arm": "rig_light",
+      "core": "rig_light",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5.0,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "rig_light",
+          "glow": "rig_cyan",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "rig_bright",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
       },
-      "model": "faces"
+      "radius_px": 4
     },
     "base:crystal_laser": {
       "emission": 0.35,
@@ -53709,34 +53735,73 @@
       "model": "faces"
     },
     "base:transfer_node": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_swap_violet",
-        "side": "tech_hull_port_swap_violet",
-        "up": "tech_hull_top"
+      "arm": "pipe_t3_arm",
+      "core": "rig_violet",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 4.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "rig_violet",
+          "glow": "pipe_t3_glow",
+          "hi": 13,
+          "hit": 11.5,
+          "lo": 3,
+          "lot": 4.5,
+          "rail": "pipe_t3_rail",
+          "ring": "tube_ring_t3"
+        },
+        "template": "conduit_2"
       },
-      "model": "faces"
+      "radius_px": 5
     },
     "base:transfer_node_even": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_swap_amber",
-        "side": "tech_hull_port_swap_amber",
-        "up": "tech_hull_top"
+      "arm": "pipe_t3_arm",
+      "core": "rig_brass",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 4.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "rig_brass",
+          "glow": "pipe_t3_glow",
+          "hi": 13,
+          "hit": 11.5,
+          "lo": 3,
+          "lot": 4.5,
+          "rail": "pipe_t3_rail",
+          "ring": "tube_ring_t3"
+        },
+        "template": "conduit_2"
       },
-      "model": "faces"
+      "radius_px": 5
     },
     "base:transfer_node_near": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_arrow_out_teal",
-        "side": "tech_hull_port_arrow_out_teal",
-        "up": "tech_hull_top"
+      "arm": "pipe_t3_arm",
+      "core": "rig_green",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 4.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "rig_green",
+          "glow": "pipe_t3_glow",
+          "hi": 13,
+          "hit": 11.5,
+          "lo": 3,
+          "lot": 4.5,
+          "rail": "pipe_t3_rail",
+          "ring": "tube_ring_t3"
+        },
+        "template": "conduit_2"
       },
-      "model": "faces"
+      "radius_px": 5
     },
     "base:transfer_retriever": {
       "emission": 0.35,
