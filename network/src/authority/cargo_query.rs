@@ -24,7 +24,7 @@ use anyhow::{bail, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_factory_host::{CargoMark, ShipMark, WorkshopMarks};
 use rocket_codec::{decode_rockets, encode_rockets, MAX_ROCKETS, MAX_ROCKET_BYTES};
-use tether_codec::{decode_tethers, encode_tethers, MAX_TETHERS, MAX_TETHER_BYTES};
+use tether_codec::{decode_tethers, encode_tethers, visible_cell, MAX_TETHERS, MAX_TETHER_BYTES};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 use train_codec::{decode_trains, encode_trains, visible, MAX_TRAINS, MAX_TRAIN_BYTES};
@@ -211,7 +211,7 @@ pub(super) fn answer(
     rockets.truncate(MAX_ROCKETS);
     let mut tethers = host.tether_marks(center, SHIP_RADIUS);
     tethers.retain(|m| {
-        let chunk = super::command::chunk_of_block(&m.base);
+        let chunk = super::command::chunk_of_block(&visible_cell(m, center));
         st.grants.authorize(ticket, chunk).is_some()
     });
     tethers.sort_by_key(|m| dist(m.base));

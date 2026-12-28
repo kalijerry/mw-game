@@ -73,7 +73,7 @@ fn stands(
         stand(4_000 + n as u64, SECTION, top, at);
     }
     if mark.dock >= DOCK_SECTIONS {
-        stand(4_100, HUB, top + 3., [0., 0.]);
+        stand(4_100, HUB, top, [0., 0.]);
     }
     // 在地面的几台叠在一处，只画一台。
     let mut parked = false;

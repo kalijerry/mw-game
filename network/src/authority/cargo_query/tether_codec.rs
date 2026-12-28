@@ -2,6 +2,7 @@
 //! 会车站数 u8 · 导电芯 u8 · 舱段数 u8 · 送舱段的车 u8 · 吊环梁的车 u8 · 单程毫秒 u32 · 在走 u8 · 每台车 [空 0／在途 1／带货下行 2 u8 · 已走毫秒 u32]]`，小端。
 
 use anyhow::{ensure, Context, Result};
+use mw_coord::Coord;
 use mw_factory_host::{TetherMark, MAX_CLIMBERS};
 
 use crate::cells;
@@ -86,6 +87,12 @@ pub fn decode_tethers(bytes: &[u8]) -> Result<(Vec<TetherMark>, &[u8])> {
     Ok((marks.collect::<Result<_>>()?, rest))
 }
 
+/// 缆比订阅范围高得多：按缆上和玩家同高的格子判能不能看见，在缆顶也看得见。
+pub(super) fn visible_cell(mark: &TetherMark, center: [Coord; 3]) -> [Coord; 3] {
+    let [x, y, z] = mark.base;
+    [x, center[1].clamp(y, y + mark.cable()[1] as Coord), z]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,5 +122,10 @@ mod tests {
             assert!(decode_tethers(&bytes[..cut]).is_err());
         }
         assert!(decode_tethers(&u32::MAX.to_le_bytes()).is_err());
+        // 缆下面、半中间、顶上面看过来，判的都是缆上最近的那一高度。
+        for (up, seen) in [(-10, 0), (20, 20), (9_000, 608)] {
+            let y = mark.base[1] + seen;
+            assert_eq!(visible_cell(&mark, [0, mark.base[1] + up, 0])[1], y);
+        }
     }
 }

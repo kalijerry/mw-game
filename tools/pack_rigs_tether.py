@@ -65,12 +65,14 @@ def tether_dock_section():
 
 
 def tether_dock_hub():
-    """The finished depot: a corridor ring joining the four sections, with a mast at each corner."""
-    ring = [box(16, 0, z, 160, 8, z + 10, "steel_rivet") for z in (16, 150)]
-    ring += [box(x, 0, 26, x + 10, 8, 150, "steel_rivet") for x in (16, 150)]
-    masts = [box(x, 8, z, x + 4, 40, z + 4, "bright") for x in (19, 153) for z in (19, 153)]
-    bands = [box(16, 8, z, 160, 9, z + 2, "hazard") for z in (16, 158)]
-    return rig((11, 3, 11), group(ring + masts + bands), *lamp(20, 42, 20), *lamp(154, 42, 154))
+    """The finished depot: a corridor ring joining the four sections, held on a neck above the cable end."""
+    ring = [box(16, 48, z, 160, 56, z + 10, "steel_rivet") for z in (16, 150)]
+    ring += [box(x, 48, 26, x + 10, 56, 150, "steel_rivet") for x in (16, 150)]
+    masts = [box(x, 56, z, x + 4, 88, z + 4, "bright") for x in (19, 153) for z in (19, 153)]
+    bands = [box(16, 56, z, 160, 57, z + 2, "hazard") for z in (16, 158)]
+    spokes = [box(26, 49, 85, 150, 53, 91, "cast_rivet"), box(85, 49, 26, 91, 53, 150, "cast_rivet")]
+    neck = [box(84, 0, 84, 92, 49, 92, "cast_rivet"), box(78, 44, 78, 98, 56, 98, "bright")]
+    return rig((11, 6, 11), group(ring + masts + bands + spokes + neck), *lamp(20, 90, 20), *lamp(154, 90, 154))
 
 
 def tether_girder_load():
@@ -82,7 +84,7 @@ def tether_girder_load():
     return rig((7, 2, 7), group(ring + straps + spokes))
 
 
-LOOSE = ("tether_dock_section", "tether_dock_hub", "tether_girder_load","tether_cable", "tether_cable_core", "tether_climber_car", "tether_climber_pod", "tether_waystation")
+LOOSE = ("tether_dock_section", "tether_dock_hub", "tether_girder_load", "tether_cable", "tether_cable_core", "tether_climber_car", "tether_climber_pod", "tether_waystation")
 RIGS = {"tether_dock_section": tether_dock_section, "tether_dock_hub": tether_dock_hub,
         "tether_girder_load": tether_girder_load,
         "tether_anchor_t6": tether_anchor_t6, "tether_cable": tether_cable, "tether_cable_core": tether_cable_core,
