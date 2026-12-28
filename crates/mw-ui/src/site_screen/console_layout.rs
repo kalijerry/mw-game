@@ -12,7 +12,7 @@ pub(super) const METER_H: f32 = 18.0;
 pub(super) const ROW_H: f32 = 18.0;
 pub(super) const CELL: f32 = 36.0;
 const CELL_PITCH: f32 = 70.0;
-const CELL_BLOCK: f32 = 72.0;
+const CELL_BLOCK: f32 = 84.0;
 const PER_LINE: usize = 5;
 
 /// 一页上各块的位置；不在当前页的东西不占地方。
@@ -37,12 +37,16 @@ pub(super) fn place(v: &ConsoleView, tab: usize, x: f32, y: f32, width: f32) -> 
     let mut p = Placed::default();
     let left = x + PAD;
     let full = width - 2.0 * PAD;
-    for (i, r) in p.tabs.iter_mut().enumerate() {
+    // 没有读数就不摆页签，没有状态就不留状态行。
+    let pages = !v.readouts.is_empty();
+    for (i, r) in p.tabs.iter_mut().enumerate().filter(|_| pages) {
         *r = Rect::new(x + width - PAD - (2 - i) as f32 * 52.0, y + 4.0, 50.0, 20.0);
     }
     let mut at = y + 30.0;
-    p.status = Rect::new(left, at, full, 22.0);
-    at += 28.0;
+    if !v.status.0.is_empty() || !v.status.1.is_empty() {
+        p.status = Rect::new(left, at, full, 22.0);
+        at += 28.0;
+    }
     if tab == 0 {
         if v.progress.is_some() {
             p.progress = Some(Rect::new(left, at, full, 10.0));
@@ -70,7 +74,7 @@ pub(super) fn place(v: &ConsoleView, tab: usize, x: f32, y: f32, width: f32) -> 
                 let cx = start + (i % PER_LINE) as f32 * CELL_PITCH;
                 let cy = at + (i / PER_LINE) as f32 * CELL_BLOCK;
                 let slot = Rect::new(cx + (CELL_PITCH - CELL) / 2.0, cy, CELL, CELL);
-                let take = Rect::new(cx + 11.0, cy + CELL + 15.0, CELL_PITCH - 22.0, 18.0);
+                let take = Rect::new(cx + 11.0, cy + CELL + 27.0, CELL_PITCH - 22.0, 18.0);
                 p.cells.push((slot, take));
             }
             at += v.cells.len().div_ceil(PER_LINE) as f32 * CELL_BLOCK;

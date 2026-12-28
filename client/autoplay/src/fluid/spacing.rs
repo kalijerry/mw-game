@@ -1,0 +1,43 @@
+//! 一排机器沿 x 轴怎么排开。
+
+/// 主线各级主格的东西位置：西头在原点，相邻两台至少隔 `gap - 1` 节管。
+pub(super) fn spread(shapes: &[Vec<[i32; 3]>], gap: i32) -> Vec<i32> {
+    let mut west = 0;
+    let mut out = Vec::new();
+    for (i, cells) in shapes.iter().enumerate() {
+        let xs = cells.iter().map(|c| c[0]);
+        let (min, max) = (xs.clone().min().unwrap_or(0), xs.max().unwrap_or(0));
+        let x = if i == 0 { 0 } else { west - min };
+        out.push(x);
+        west = x + max + gap;
+    }
+    out
+}
+
+/// 给每条支线排出各级的东西位置，末级正对着主线第 `join` 级。`spans` 是（接入级、级数），
+/// 按接入级从西到东。和前一条支线挨着时，把这一级起的主线整段往东挪。
+pub(super) fn make_room(xs: &mut [i32], spans: &[(usize, usize)], gap: i32) -> Vec<Vec<i32>> {
+    let mut taken: Option<i32> = None;
+    let mut rows = Vec::new();
+    for &(join, len) in spans {
+        let reach = gap * (len as i32 - 1);
+        let short = taken.map_or(0, |end| end + gap - (xs[join] - reach));
+        xs[join..].iter_mut().for_each(|x| *x += short.max(0));
+        let first = xs[join] - reach;
+        rows.push((0..len as i32).map(|i| first + gap * i).collect());
+        taken = Some(xs[join]);
+    }
+    rows
+}
+
+/// 支线整机要多让出的位置：最宽那台比一格多几格、最深那台往南多伸几格。
+pub(super) fn bulge(shapes: &[Vec<[i32; 3]>]) -> (i32, i32) {
+    let extent = |axis: usize| {
+        let one = shapes.iter().map(move |cells| {
+            let at = cells.iter().map(|c| c[axis]);
+            at.clone().max().unwrap_or(0) - at.min().unwrap_or(0)
+        });
+        one.max().unwrap_or(0)
+    };
+    (extent(0), extent(2))
+}

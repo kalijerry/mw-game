@@ -7,7 +7,9 @@
 //! 4. 带不动供能段单独试、充能中途断电的情形见 `outages`；
 //! 5. 存读档后通关状态、勋章与超大 64 位 `Coord` 坐标完整保留，不再重复触发通关事件。
 
+mod haul;
 mod outages;
+mod rails;
 mod sectors;
 
 use mw_factory_host::{FactoryState, Medal};

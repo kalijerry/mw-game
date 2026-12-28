@@ -64,11 +64,18 @@ impl Bot {
                 // 立管和火炬悬在机器顶上，贴着下面那件点上去。
                 false if d[1] > 0 => self.vent_piece(plan, item, at, *d),
                 false if item == SHORE_PUMP => self.place_on_water(item, at),
+                false if plan.taps.iter().any(|t| t.0 == *d) => self
+                    .side_tap(plan, at, *d)
+                    .and_then(|()| self.place_from_south(item, at)),
                 false if plan.boosted => self.place_firmly(item, at),
                 false => self.place_from_south(item, at),
             });
             if big && done.is_ok() {
-                self.claim(origin, plan, true);
+                // 只记这一件占的格：还没摆的整件先记上，走路会绕开，站位就没了。
+                for c in self.footprint(item).into_iter().skip(1) {
+                    let p = at.offset(c);
+                    self.mine.insert([p.x, p.y, p.z]);
+                }
             }
             if let Err(e) = done {
                 self.claim(origin, plan, false);
@@ -114,7 +121,7 @@ impl Bot {
     }
 
     /// 流体管默认走第一个罐：在接管面贴泵件，把这根管指到第 `outlet` 个进料罐或输出罐。
-    fn pump_cover(
+    pub(super) fn pump_cover(
         &mut self,
         machine: BlockPos,
         face: u8,
@@ -193,7 +200,8 @@ impl Bot {
     pub(super) fn go_north(&mut self, at: BlockPos) -> Result<(), Stuck> {
         let goal = crate::path::mid(at.offset([0, 0, -3]));
         self.go(goal, &move |_, p| {
-            p.x == at.x && (at.z - 3..=at.z - 2).contains(&p.z)
+            // 不许比机器低：不限高度时会原地挖下去一格，后面那排件脚下就空了。
+            p.x == at.x && p.y >= at.y && (at.z - 3..=at.z - 2).contains(&p.z)
         })
     }
 

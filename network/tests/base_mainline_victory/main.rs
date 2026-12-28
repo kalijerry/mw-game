@@ -1,5 +1,6 @@
 //! 纯底座（`packs: Some(vec![])`，零可选玩法包）四幕主线端到端通关与重启幂等集成测试。
 
+mod gate;
 mod helpers;
 mod rig;
 
@@ -30,7 +31,6 @@ async fn pure_base_completes_four_acts_and_persists_victory_idempotently() -> Re
         rig.auth.dimensions().is_mounted(&void_id),
         "纯底座必须自动挂载 base:void_sanctum"
     );
-
     let start = rig.join().await?;
     let base: [Coord; 3] = [
         start[0].floor() as Coord + 3,

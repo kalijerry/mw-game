@@ -1537,6 +1537,24 @@
     "item": "mine_crusher",
     "count": 1
    }
+  },
+  {
+   "id": "mine_probe",
+   "station": "workbench",
+   "shape": [
+    "ISI",
+    " L ",
+    " I "
+   ],
+   "key": {
+    "I": "iron_plate",
+    "L": "linkage",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "mine_probe",
+    "count": 1
+   }
   }
  ]
 }

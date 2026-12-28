@@ -1,14 +1,17 @@
 //! 控制室页面：每条回路一行“开 / 停”指示，放不下的进读数页。
 
-use super::Spec;
+use super::specs::Spec;
 use mw_play::{SitePage, SiteValue};
 use mw_ui::i18n::tr;
 use mw_ui::site_screen::{ChoiceOption, ChoiceRow};
 
 pub(super) const SPEC: Spec = Spec {
+    state: true,
+    stored: &[],
     right: "cr_count",
     progress: false,
     choices: &[],
+    steppers: &[],
     gauges: &[],
 };
 

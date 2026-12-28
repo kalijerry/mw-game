@@ -18,18 +18,23 @@ const SEGMENT: &str = "tether_segment";
 const CLIMBER: &str = "tether_climber";
 const STATION: &str = "tether_station";
 const CORE: &str = "tether_core";
-const PODS: [(&str, Pod); 5] = [
+const PODS: [(&str, Pod); 8] = [
     ("tether_pod_power", Pod::Power),
     ("tether_pod_water", Pod::Water),
     ("tether_pod_crystal", Pod::Crystal),
     ("tether_pod_fiber", Pod::Fiber),
     ("tether_pod_alloy", Pod::Alloy),
+    ("tether_pod_dock", Pod::Dock),
+    ("tether_pod_assembly", Pod::Assembly),
+    ("tether_pod_probe", Pod::Probe),
 ];
-/// 加工舱在站上做出的成品和件数，和同类微重力火箭带回的一样多。
-const GOODS: [(Pod, &str, u32); 3] = [
+/// 各种舱带下来的东西和件数；前三种和同类微重力火箭带回的一样多。
+const GOODS: [(Pod, &str, u32); 5] = [
     (Pod::Crystal, "orb_crystal", 4),
     (Pod::Fiber, "orb_fiber", 8),
     (Pod::Alloy, "orb_alloy", 2),
+    (Pod::Assembly, "orb_girder", 1),
+    (Pod::Probe, "stellar_particle", 8),
 ];
 /// 用电登记的序号从这里起，与探头、站点、港口、仓库、发射场错开。
 const SEQ_BASE: u32 = 1 << 25;
@@ -47,8 +52,8 @@ struct Items {
     climber: Option<u32>,
     station: Option<u32>,
     core: Option<u32>,
-    pods: [Option<u32>; 5],
-    goods: [Option<u32>; 3],
+    pods: [Option<u32>; 8],
+    goods: [Option<u32>; 5],
 }
 
 impl Items {
@@ -118,11 +123,11 @@ impl AnchorIo for Slots<'_> {
         self.holds(anchor, self.items.core)
     }
 
-    fn take_pod(&mut self, anchor: BlockPos) -> Option<Pod> {
+    fn take_pod(&mut self, anchor: BlockPos, wanted: &dyn Fn(Pod) -> bool) -> Option<Pod> {
         let pods = self.items.pods;
         let mut found = PODS.iter().zip(pods);
         found
-            .find(|(_, item)| self.take_one(anchor, *item))
+            .find(|((_, pod), item)| wanted(*pod) && self.take_one(anchor, *item))
             .map(|(&(_, pod), _)| pod)
     }
 
@@ -130,8 +135,10 @@ impl AnchorIo for Slots<'_> {
         // 电池和水随时都收；加工要站已对接、有电有氧。
         let cargo = match pod {
             Pod::Power => Cargo::Batteries,
+            // 舱段不经过这里。
+            Pod::Dock => return true,
             Pod::Water => Cargo::Water,
-            Pod::Crystal | Pod::Fiber | Pod::Alloy => Cargo::Process,
+            Pod::Crystal | Pod::Fiber | Pod::Alloy | Pod::Assembly | Pod::Probe => Cargo::Process,
         };
         self.launch.supply(cargo)
     }
@@ -188,6 +195,8 @@ impl Tether {
             add(ids.climber, u32::from(g.climbers));
             add(ids.station, u32::from(g.stations));
             add(ids.core, u32::from(g.core));
+            let sections = PODS.iter().position(|(_, p)| *p == Pod::Dock);
+            add(sections.and_then(|at| ids.pods[at]), u32::from(g.dock));
             for (&(_, pod), id) in PODS.iter().zip(ids.pods) {
                 let lost = g.pods.iter().filter(|p| **p == Some(pod)).count();
                 add(id, lost as u32);

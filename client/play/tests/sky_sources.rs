@@ -49,6 +49,7 @@ fn everything_survives_without_terrain() {
     let base = reachable_from(&items, &normal, raw, |_| true).unwrap();
     let have = reachable_from(&sky_items, &sky, START.split_whitespace(), |_| true).unwrap();
     assert!(have.contains("sieve"), "起岛造不出筛分台");
+    assert!(have.contains("sanctum_gate"), "起岛造不出圣所之门");
     let lost: BTreeSet<&str> = base.difference(&have).map(String::as_str).collect();
     let decor: BTreeSet<&str> = DECOR.split_whitespace().collect();
     assert_eq!(lost, decor, "空岛版多出或少了拿不到的东西");
@@ -89,5 +90,22 @@ fn each_mesh_selects_its_own_recipe() {
             });
             assert!(bare.is_none(), "{} 会被单料配方抢先", r.id);
         }
+    }
+}
+
+/// 起步不能绕圈：怪物、种植、工序这些“直接来源”一个都不算，只靠起岛物资和配方，
+/// 就得做得出筛分台和第一张筛网。
+#[test]
+fn the_first_sieve_needs_nothing_sifted() {
+    let (items, recipes) = mw_play::edition_items(Edition::Sky).unwrap();
+    let mut early = RecipeRegistry::default();
+    for r in recipes.all() {
+        if !r.station.starts_with("sieve") {
+            early.add(r.clone()).unwrap();
+        }
+    }
+    let have = reachable_from(&items, &early, START.split_whitespace(), |_| true).unwrap();
+    for key in ["sieve", "fiber"] {
+        assert!(have.contains(key), "不靠筛分拿不到 {key}");
     }
 }

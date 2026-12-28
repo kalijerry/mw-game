@@ -27,7 +27,7 @@ mod transit;
 pub use buffers::Buffers;
 pub use conduits::{Conduits, LabelerAction};
 pub use containers::{ChestAccess, Containers, DeviceOpen};
-pub use conveyor::Conveyor;
+pub use conveyor::{Conveyor, Survey};
 pub use covers::{
     CoverCfg, CoverError, CoverLinks, Covers, FaceKey, MeterMode, SignalSource, FACES,
 };

@@ -19,6 +19,7 @@ mod composite;
 mod copper;
 mod datacenter;
 mod display;
+mod driveline;
 mod gate;
 mod glass;
 mod gridworks;
@@ -168,6 +169,14 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 }
                 Zone::Heat | Zone::Finish => {
                     out.hot.insert(out.devices.len());
+                }
+                Zone::Press => {
+                    out.hot.insert(out.devices.len());
+                    out.shaking.insert(out.devices.len());
+                }
+                Zone::Precision => {
+                    out.hot.insert(out.devices.len());
+                    out.sensitive.insert(out.devices.len());
                 }
             }
             if let Some(limit) = precision::water_limit(step.block) {

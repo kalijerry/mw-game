@@ -592,6 +592,13 @@
    "category": "block",
    "max_stack": 64,
    "color": 7171437
+  },
+  {
+   "key": "mine_probe",
+   "name": "探矿钻",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8026746
   }
  ]
 }

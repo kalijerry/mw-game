@@ -32,6 +32,11 @@ pub struct PlantSite {
 }
 
 impl PlantSite {
+    /// 让所有工序都不再产出 `item`。要在开始推进之前调用。
+    pub fn drop_output(&mut self, item: mw_machine::ItemId) {
+        self.catalog.drop_output(item);
+    }
+
     /// 以宿主装配的对照表建立。
     pub fn new(catalog: Catalog) -> Self {
         Self {

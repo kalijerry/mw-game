@@ -218,6 +218,40 @@
           "count": 4
         }
       ]
+    },
+    {
+      "id": "machine:mixed_bins",
+      "chapter": "machine:info_waferlot",
+      "title": {
+        "zh": "几代芯片混线分级",
+        "en": "Mixed-line binning"
+      },
+      "desc": {
+        "zh": "三、四代用载带贴片机做待测件，和二代共用老化炉、分选机。料换一种停一会儿，攒够一炉再换。",
+        "en": "Later generations share the oven and sorter."
+      },
+      "pos": [
+        6,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "carrier_bonder_t6"
+        },
+        {
+          "type": "have",
+          "item": "ic_g3_prime",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lead_frame",
+          "count": 16
+        }
+      ]
     }
   ]
 }

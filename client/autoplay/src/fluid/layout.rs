@@ -8,6 +8,7 @@
 //! 占好几格的机器按占格错开，电接在整件背后。
 //! 蒸汽时代的机器往往占好几格，正面朝北摆开，传动和锅炉都在南面背后，见 [`super::drive`]。
 
+use super::spacing::{bulge, make_room, spread};
 use super::{drive, Plan, Stage, SHORE_PUMP};
 use crate::bot::Bot;
 use mw_world::{BlockRegistry, Body};
@@ -38,6 +39,8 @@ pub(super) struct Layout {
     pub(super) bulk: Vec<[i32; 3]>,
     /// 接支线时，最后几件是各支线的那节管：摆它之前先在两头的机器上贴泵件指定罐号。
     pub(super) links: Vec<Link>,
+    /// 支线内部要抽第二个罐的管：管的位置和罐号，泵件贴在它西边机器上。
+    pub(super) taps: Vec<([i32; 3], u8)>,
     /// 通火炬的立管：管的位置和它抽机器的第几个输出罐。
     pub(super) vents: Vec<([i32; 3], u8)>,
     /// 经变压器升压的电力线：大件先摆、最后拆。
@@ -100,17 +103,28 @@ impl Bot {
             .iter()
             .map(|s| (s.join, s.stages.len()))
             .collect();
-        let rows = make_room(&mut xs, &spans, gap);
+        let stages = line.sides.iter().flat_map(|s| &s.stages);
+        let bodies: Vec<_> = stages.map(|s| self.footprint(&s.machine)).collect();
+        let (wide, deep) = bulge(&bodies);
+        // 支线整机往南伸，整排往北让，接管仍在 z=-1。
+        let north = -2 - deep;
+        let rows = make_room(&mut xs, &spans, gap + wide);
         for (side, row) in line.sides.iter().zip(&rows) {
-            self.row(&side.stages, (row, -2, -1), &mut pieces, &mut homes);
-            self.flares(&side.stages, row, -2, &mut pieces, &mut vents);
+            self.row(&side.stages, (row, north, -1), &mut pieces, &mut homes);
+            self.flares(&side.stages, row, north, &mut pieces, &mut vents);
         }
+        let beside = pieces.len();
         self.row(&line.main, (&xs, 0, 1), &mut pieces, &mut homes);
         self.flares(&line.main, &xs, 0, &mut pieces, &mut vents);
+        // 支线有整机时挡着主线整机北面摆件时站的地方：主线先摆，支线后摆。
+        if bodies.iter().any(|c| c.len() > 1) && shapes.iter().any(|c| c.len() > 1) {
+            pieces.rotate_left(beside);
+        }
         let mut bulk = Vec::new();
-        for (cells, &x) in shapes.iter().zip(&xs) {
+        let placed = bodies.iter().chain(&shapes);
+        for (cells, home) in placed.zip(&homes) {
             let others = cells.iter().filter(|&&c| c != [0, 0, 0]);
-            bulk.extend(others.map(|c| [x + c[0], c[1], c[2]]));
+            bulk.extend(others.map(|c| [home[0] + c[0], c[1], home[2] + c[2]]));
         }
         if boosted {
             // 大件先摆，离主线远的在前。
@@ -127,6 +141,7 @@ impl Bot {
             boiler: None,
             bulk,
             vents,
+            taps: Vec::new(),
             links: line
                 .sides
                 .iter()
@@ -231,36 +246,6 @@ impl Bot {
             }
         }
     }
-}
-
-/// 主线各级主格的东西位置：西头在原点，相邻两台至少隔 `gap - 1` 节管。
-fn spread(shapes: &[Vec<[i32; 3]>], gap: i32) -> Vec<i32> {
-    let mut west = 0;
-    let mut out = Vec::new();
-    for (i, cells) in shapes.iter().enumerate() {
-        let xs = cells.iter().map(|c| c[0]);
-        let (min, max) = (xs.clone().min().unwrap_or(0), xs.max().unwrap_or(0));
-        let x = if i == 0 { 0 } else { west - min };
-        out.push(x);
-        west = x + max + gap;
-    }
-    out
-}
-
-/// 给每条支线排出各级的东西位置，末级正对着主线第 `join` 级。`spans` 是（接入级、级数），
-/// 按接入级从西到东。和前一条支线挨着时，把这一级起的主线整段往东挪。
-fn make_room(xs: &mut [i32], spans: &[(usize, usize)], gap: i32) -> Vec<Vec<i32>> {
-    let mut taken: Option<i32> = None;
-    let mut rows = Vec::new();
-    for &(join, len) in spans {
-        let reach = gap * (len as i32 - 1);
-        let short = taken.map_or(0, |end| end + gap - (xs[join] - reach));
-        xs[join..].iter_mut().for_each(|x| *x += short.max(0));
-        let first = xs[join] - reach;
-        rows.push((0..len as i32).map(|i| first + gap * i).collect());
-        taken = Some(xs[join]);
-    }
-    rows
 }
 
 impl Layout {

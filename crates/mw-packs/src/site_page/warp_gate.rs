@@ -1,11 +1,11 @@
 //! 跃迁门的页面：走到哪一步、要多少电、断供还能撑多久，环图、各工位和勋章。
 
 use super::endgame::{item, page as site, text};
-use super::SitePage;
+use super::{SitePage, SiteValue};
 use mw_mod_endgame_site::{
     contract, Commission, GateRing as Ring, Medal, Sector, Side, Voyage, WarpGateBlocked,
-    WarpGateReading, WarpStep, CHARGE_STAGES, CHECK_MS, HOIST_MS, SECTOR_COUNT, VOYAGE_LEVELS,
-    VOYAGE_MS, WARP_FUEL_REQUIRED,
+    WarpGateReading, WarpStep, CHARGE_STAGES, SECTOR_COUNT, VOYAGE_LEVELS, VOYAGE_MS,
+    WARP_FUEL_REQUIRED,
 };
 
 /// 星核燃料的物品键。
@@ -51,6 +51,10 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
     let passed = r.ring.passed.count_ones();
     text(&mut p, "warp_sectors", format!("{passed} / {SECTOR_COUNT}"));
     text(&mut p, "warp_ring", ring_map(&r.ring));
+    if r.aids.rail {
+        let on = SiteValue::Key("warp_rail_on".into());
+        p.rows.push(("warp_rail".into(), on));
+    }
     berths(&mut p, &r.ring);
     let fuel = format!("{} / {WARP_FUEL_REQUIRED}", r.fuel);
     text(&mut p, "warp_fuel", fuel);
@@ -76,7 +80,9 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
     for medal in Medal::ALL {
         let done = r.medals_mask & medal.bit() != 0;
         let row = if done { "medal_done" } else { "medal_missing" };
-        item(&mut p, row, medal.id().trim_start_matches("base:"));
+        // 勋章是记账标记，多数没有对应物品，名字从语言表取。
+        let name = format!("warp_{}", medal.id().trim_start_matches("base:"));
+        p.rows.push((row.into(), SiteValue::Key(name.into())));
     }
     p
 }
@@ -103,17 +109,19 @@ fn berths(p: &mut SitePage, ring: &Ring) {
         let Some(b) = berth else { continue };
         let grade = ring.grades[usize::from(b.pos)];
         let sector = Sector::all().find(|s| {
-            s.kind == mw_mod_endgame_site::SectorKind::at(b.pos) && Some(s.grade) == grade
+            s.kind == mw_mod_endgame_site::SectorKind::at(b.pos)
+                && Some(s.grade) == grade
+                && s.prebuilt == b.prebuilt
         });
         if let Some(sector) = sector {
             item(p, side.key(), sector.item_key());
         }
-        let (row, total) = if b.testing {
-            ("warp_testing", CHECK_MS)
+        let row = if b.testing {
+            "warp_testing"
         } else {
-            ("warp_hoisting_pct", HOIST_MS)
+            "warp_hoisting_pct"
         };
-        text(p, row, format!("{}%", b.at_ms * 100 / total));
+        text(p, row, format!("{}%", b.at_ms * 100 / b.duration()));
     }
 }
 
@@ -139,7 +147,6 @@ fn voyage(p: &mut SitePage, v: &Voyage) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::SiteValue;
     use super::*;
     use mw_mod_endgame_site::{Aids, Berth, SectorGrade as Grade, SectorKind};
 
@@ -156,6 +163,9 @@ mod tests {
         ring.berths[1] = Some(Berth {
             pos: 3,
             testing: true,
+            prebuilt: false,
+            tool: Some(Side::East),
+            away: 0,
             at_ms: 5_000,
             lapse_ms: 1_200,
         });
@@ -170,6 +180,7 @@ mod tests {
                 cranes: 0b1111,
                 chillers: 0b1111,
                 surge: false,
+                rail: false,
             },
             voyage: Default::default(),
             activated_at_ms: None,
@@ -205,7 +216,7 @@ mod tests {
         assert_eq!(value(&p, "warp_margin"), text("2"));
         assert_eq!(value(&p, "endgame_medals"), text("3 / 7"));
         // 东面工位占着、别的承力段还没上：能放的只有另外两个方位的承力段。
-        let want = ["a", "m", "b"].map(|g| format!("put:warp_sector_bearing_{g}:1"));
+        let want = ["a", "m", "b", "pre"].map(|g| format!("put:warp_sector_bearing_{g}:1"));
         assert_eq!(puts(&reading()), want);
         let mut short = reading();
         (short.ring.berths, short.ring.passed, short.fuel) = ([None; 4], 0xFFF, 4);
@@ -234,7 +245,9 @@ mod tests {
         (lit.step, lit.blocked) = (None, Some(WarpGateBlocked::AlreadyActivated));
         lit.activated_at_ms = Some(1);
         lit.voyage.running = true;
-        let mut all = vec![reading(), hoist, idle, trial, charge, lit];
+        let mut railed = idle;
+        railed.aids.rail = true;
+        let mut all = vec![railed, reading(), hoist, idle, trial, charge, lit];
         for side in Side::ALL {
             let mut crane = hoist;
             crane.blocked = Some(WarpGateBlocked::NoCrane(side));

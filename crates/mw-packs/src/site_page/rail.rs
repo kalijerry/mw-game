@@ -1,6 +1,6 @@
 //! 货运车站的页面：线路号、发车间隔、对面车站、列车和装卸设备；停着时先说缺什么。
 //!
-//! 按钮键就是要发的设置文本（`rline:`、`rslot:`、`rwait:`、`rpri:` 加数字），客户端原样发给车站。
+//! 按钮键就是要发的设置文本（`rline:`、`rslot:`、`rwait:`、`rpri:`、`rtake:`、`rneed:` 加数字），客户端原样发给车站。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_rail::{Stall as RailStall, StationView, LOCOS, MAX_LINE, WAGONS};
@@ -12,6 +12,8 @@ const LINE: &str = "rline:";
 const SLOT: &str = "rslot:";
 /// 可选的发车间隔，秒；0 是装满就走。
 const SLOTS: [u16; 5] = [0, 30, 60, 120, 300];
+/// 可选的缺货量，件；0 是有货就送。
+const NEEDS: [u16; 4] = [0, 64, 256, 1024];
 /// 装卸设备的物品键，顺序同车站视图里的台数。
 const GEAR: [&str; 6] = [
     "rail_chute",
@@ -56,8 +58,9 @@ fn button(prefix: &str, n: u16) -> SiteAction {
     }
 }
 
-/// 换线路号（前后各一号、前后各十号、停用）和换发车间隔的按钮。
-fn actions(line: u16, slot: u16, full: bool, priority: bool) -> Vec<SiteAction> {
+/// 换线路号（前后各一号、前后各十号、停用）、发车间隔、收哪种货和缺货量的按钮。
+fn actions(view: &StationView) -> Vec<SiteAction> {
+    let (line, slot, full, priority) = (view.line, view.slot, view.full, view.priority);
     let mut lines: Vec<u16> = [-10, -1, 1, 10]
         .into_iter()
         .filter_map(|step| line.checked_add_signed(step))
@@ -72,6 +75,10 @@ fn actions(line: u16, slot: u16, full: bool, priority: bool) -> Vec<SiteAction> 
     if line > 0 {
         out.push(button("rwait:", u16::from(!full)));
         out.push(button("rpri:", u16::from(!priority)));
+        let kinds = WAGONS.len() as u16 + 1;
+        out.push(button("rtake:", (u16::from(view.takes) + 1) % kinds));
+        let needs = NEEDS.into_iter().filter(|&n| n != view.need);
+        out.extend(needs.map(|n| button("rneed:", n)));
     }
     out
 }
@@ -94,6 +101,16 @@ pub fn rail_page(view: &StationView) -> SitePage {
         row("rail_slot".into(), slot);
         if view.full {
             row("rail_rule".into(), SiteValue::Key("rail_wait_full".into()));
+        }
+        if view.takes > 0 {
+            let kind = format!("rail_kind_{}", view.takes);
+            row("rail_take".into(), SiteValue::Key(kind.into()));
+        }
+        if view.need > 0 {
+            row("rail_need".into(), text(view.need.to_string()));
+        }
+        if view.stops > 2 {
+            row("rail_stops".into(), text((view.stops - 1).to_string()));
         }
         if view.priority {
             row("rail_rule".into(), SiteValue::Key("rail_priority".into()));
@@ -128,7 +145,7 @@ pub fn rail_page(view: &StationView) -> SitePage {
     SitePage {
         kind: "rail".into(),
         rows,
-        actions: actions(view.line, view.slot, view.full, view.priority),
+        actions: actions(view),
     }
 }
 
@@ -137,7 +154,22 @@ mod tests {
     use super::*;
 
     fn keys(line: u16, slot: u16) -> Vec<String> {
-        let all = actions(line, slot, false, true);
+        let all = actions(&StationView {
+            line,
+            slot,
+            full: false,
+            priority: true,
+            takes: 5,
+            need: 64,
+            stops: 2,
+            streak: 0,
+            partner: None,
+            train: None,
+            running: false,
+            here: false,
+            equipment: [0; 6],
+            stall: None,
+        });
         all.iter().map(|a| a.key.to_string()).collect()
     }
 
@@ -155,7 +187,11 @@ mod tests {
                 "rslot:120",
                 "rslot:300",
                 "rwait:1",
-                "rpri:0"
+                "rpri:0",
+                "rtake:0",
+                "rneed:0",
+                "rneed:256",
+                "rneed:1024"
             ]
         );
     }

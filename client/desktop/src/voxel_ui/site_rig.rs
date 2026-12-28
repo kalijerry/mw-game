@@ -123,6 +123,8 @@ fn rail_order(key: &str) -> Option<(&'static str, u16)> {
             "ui.site.act.rail_wait_on",
             on.into(),
         ),
+        R::Takes(n) => pick("ui.site.act.rail_take_all", "ui.site.act.rail_take", n),
+        R::Need(n) => pick("ui.site.act.rail_need_off", "ui.site.act.rail_need", n),
         R::Priority(on) => pick(
             "ui.site.act.rail_pri_off",
             "ui.site.act.rail_pri_on",
@@ -140,7 +142,14 @@ pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
         return Some(tr(&format!("ui.site.act.{}", key.replace(':', "_"))));
     }
     if let Some((text, n)) = rail_order(key) {
-        return Some(tr_args(text, &[("n", &n.to_string())]));
+        let n = match mw_play::parse_rail(key) {
+            // 车种按名字说。
+            Some(mw_play::RailSetting::Takes(n)) if n > 0 => {
+                tr(&format!("ui.site.value.rail_kind_{n}"))
+            }
+            _ => n.to_string(),
+        };
+        return Some(tr_args(text, &[("n", &n)]));
     }
     if let Some(set) = mw_play::parse_haul(key) {
         return Some(match set {
@@ -157,13 +166,15 @@ pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
 }
 
 impl VoxelUi {
-    /// 灶台和培养站页列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
+    /// 灶台、培养站、染缸和苗床列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
     pub(super) fn held_puts(&mut self, kind: &str, actions: &mut Vec<SiteAction>) {
-        if kind != "kitchen" && kind != "lab" {
+        if !["kitchen", "lab", "dye", "garden"].contains(&kind) {
             return;
         }
         self.ui.with_survival(|s| {
             actions.retain(|a| match mw_play::parse_put(&a.key) {
+                // 染缸的水桶格子一直留着，空手打开也看得出要先加水。
+                Some(("bucket_water", _)) => true,
                 Some((item, _)) => s.items.id(item).is_some_and(|id| s.inv.inv.count(id) > 0),
                 None => true,
             });
