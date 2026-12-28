@@ -65,6 +65,7 @@ CRATES = {
     "mw-forge-ring": ("crates/mw-forge-ring", {"mw-motion", "mw-physics", "mw-ring", "mw-space-store", "mw-space-walk", "mw-structure", "mw-world"}),
     "mw-gear": ("crates/mw-gear", {"mw-coord", "serde", "serde_json"}),
     "mw-genome": ("crates/mw-genome", {"serde", "serde_json"}),
+    "mw-gunnery": ("crates/mw-gunnery", {"mw-armor", "mw-coord", "mw-motion"}),
     "mw-gridstore": ("crates/mw-gridstore", {"mw-coord"}),
     "mw-husbandry": ("crates/mw-husbandry", {"mw-genome", "serde", "serde_json"}),
     "mw-individual": ("crates/mw-individual", {"mw-genome", "mw-items"}),

@@ -1,4 +1,4 @@
-//! 基因实验室耗材配方覆盖：确保耐温/耐湿驯化剂、蜂蜜、果泥、骨粉、生物质与三大菌种都有自然获取来源。
+//! 基因实验室耗材配方覆盖：确保耐温驯化剂、蜂蜜、果泥、骨粉、生物质与三大菌种都有自然获取来源。
 
 #[test]
 fn lab_supply_and_bootstrap_items_have_hand_recipes() {
@@ -12,7 +12,6 @@ fn lab_supply_and_bootstrap_items_have_hand_recipes() {
         "strain_culture",
         "biomass",
         "acclimation_temp",
-        "acclimation_humid",
     ];
     for key in expected {
         assert!(items.id(key).is_some(), "缺少已登记物品 {key}");

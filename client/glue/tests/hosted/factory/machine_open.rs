@@ -35,6 +35,8 @@ fn right_click_feeds_a_machine_and_sneak_click_collects_without_a_window() {
     let at = place(b, [1, 0, -1], "base:press");
     let recipe = window(b, at).recipes.remove(0);
     let need = recipe.inputs[0].0.clone();
+    // 冲压机里同样的料能做几种东西，先选好。
+    order(b, at, CHOOSE, &format!("recipe:{}", recipe.id), 1);
     b.hold(&need, 5).unwrap();
     aim_top(b, at);
     assert_eq!(click(b, false), None, "放料时不开窗口");

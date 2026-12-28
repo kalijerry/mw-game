@@ -51,6 +51,17 @@ fn build(device: &str, saved: Option<(u64, &mut MemoryStore)>) -> (Workshop, Blo
     (shop, spot)
 }
 
+/// 重油加氢能走几条裂解，选出轻油的那条。
+fn pick_light_oil(shop: &mut Workshop, spot: BlockPos) {
+    let (oil, gas) = (shop.fluid_id("light_oil"), shop.fluid_id("hydrogen"));
+    let wanted = shop.recipes_at(spot).into_iter().find(|r| {
+        r.fluids.outputs.first().map(|o| o.0) == oil
+            && r.fluids.inputs.iter().any(|i| Some(i.0) == gas)
+    });
+    shop.set_recipe_choice(spot, Some(wanted.unwrap().id))
+        .unwrap();
+}
+
 fn item(shop: &Workshop, key: &str) -> u32 {
     shop.items()
         .id(key)
@@ -64,6 +75,7 @@ fn chem_controller_cracks_heavy_oil_with_hydrogen() {
     // 氢只够一批轻裂解（20 毫升），重油有 500 毫升：应出一批 250 毫升轻油。
     fill(&mut shop, spot, 0, "heavy_oil", 500);
     fill(&mut shop, spot, 1, "hydrogen", 20);
+    pick_light_oil(&mut shop, spot);
     shop.advance(10_000).unwrap();
     assert_eq!(out_tank(&shop, spot, 0), Some(("light_oil".into(), 250)));
     let left = shop
@@ -158,6 +170,7 @@ fn chem_controller_survives_save_and_load_mid_batch() {
         |s, p| {
             fill(s, p, 0, "heavy_oil", 500);
             fill(s, p, 1, "hydrogen", 40);
+            pick_light_oil(s, p);
         },
         3_000,
     );
@@ -175,6 +188,12 @@ fn assembly_line_survives_save_and_load_mid_batch() {
                 }
             })
             .unwrap();
+            let circuit = item(s, "circuit");
+            let wanted = s.recipes_at(p).into_iter().find(|r| {
+                r.outputs.first().is_some_and(|&(i, _)| i == circuit)
+                    && r.inputs.iter().any(|&(i, _)| i == ids[0])
+            });
+            s.set_recipe_choice(p, Some(wanted.unwrap().id)).unwrap();
         },
         1_500,
     );

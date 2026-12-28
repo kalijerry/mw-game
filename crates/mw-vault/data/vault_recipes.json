@@ -194,91 +194,6 @@
    }
   },
   {
-   "id": "vault_stamp_silicon",
-   "station": "workbench",
-   "shape": [
-    "PPP",
-    "PXP",
-    "PPP"
-   ],
-   "key": {
-    "P": "plate",
-    "X": "vault_silicon"
-   },
-   "output": {
-    "item": "vault_stamp_silicon",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_stamp_path",
-   "station": "workbench",
-   "shape": [
-    "PPP",
-    "PXP",
-    "PPP"
-   ],
-   "key": {
-    "P": "plate",
-    "X": "circuit"
-   },
-   "output": {
-    "item": "vault_stamp_path",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_stamp_count",
-   "station": "workbench",
-   "shape": [
-    "PPP",
-    "PXP",
-    "PPP"
-   ],
-   "key": {
-    "P": "plate",
-    "X": "gear"
-   },
-   "output": {
-    "item": "vault_stamp_count",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_stamp_orch",
-   "station": "workbench",
-   "shape": [
-    "PPP",
-    "PXP",
-    "PPP"
-   ],
-   "key": {
-    "P": "plate",
-    "X": "vault_resonite_charged"
-   },
-   "output": {
-    "item": "vault_stamp_orch",
-    "count": 1
-   }
-  },
-  {
-   "id": "vault_stamp_label",
-   "station": "workbench",
-   "shape": [
-    "PPP",
-    "PXP",
-    "PPP"
-   ],
-   "key": {
-    "P": "plate",
-    "X": "stick"
-   },
-   "output": {
-    "item": "vault_stamp_label",
-    "count": 1
-   }
-  },
-  {
    "id": "vault_print_path",
    "station": "vault_stamper",
    "inputs": [
@@ -547,18 +462,6 @@
    }
   },
   {
-   "id": "vault_paint_ball_lit",
-   "station": "workbench",
-   "shapeless": [
-    "vault_paint_ball",
-    "vault_resonite_charged"
-   ],
-   "output": {
-    "item": "vault_paint_ball_lit",
-    "count": 2
-   }
-  },
-  {
    "id": "vault_matter_ball",
    "station": "workbench",
    "shapeless": [
@@ -568,20 +471,6 @@
    "output": {
     "item": "vault_matter_ball",
     "count": 8
-   }
-  },
-  {
-   "id": "vault_breach_charge",
-   "station": "workbench",
-   "shapeless": [
-    "coal",
-    "vault_resonite_dust",
-    "wire",
-    "sand"
-   ],
-   "output": {
-    "item": "vault_breach_charge",
-    "count": 1
    }
   },
   {

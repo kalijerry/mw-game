@@ -201,6 +201,13 @@ fn replacing_and_removing_a_machine_rebinds_only_the_current_position() {
     };
     assert!(shop.factory.on_events(&world, &[duplicate]).is_empty());
     assert_eq!(shop.factory.machines.machine_at(at(2)), id);
+    // 铁锭在冲压机里能做几种东西，先选齿轮。
+    let wanted = shop
+        .recipes_at(at(2))
+        .into_iter()
+        .find(|r| r.outputs.first().is_some_and(|o| o.0 == gear))
+        .unwrap();
+    shop.set_recipe_choice(at(2), Some(wanted.id)).unwrap();
     shop.advance(2_000).unwrap();
     assert_eq!(shop.read_machine(at(2), |m| m.output.count(gear)), Some(1));
     assert_eq!(shop.read_machine(at(2), |m| m.input.count(ore)), Some(2));

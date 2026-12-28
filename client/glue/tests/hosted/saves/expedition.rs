@@ -11,6 +11,7 @@ use mw_world::{coord, BlockPos, AIR};
 const INSERT: u8 = 0;
 const FUEL: u8 = 1;
 const TAKE: u8 = 2;
+const CHOOSE: u8 = 3;
 const CONFIGURE: u8 = 6;
 
 const Y: i32 = 65;
@@ -165,6 +166,17 @@ fn one_trip_through_the_district() {
     b.beats(10).unwrap();
     // 流向指向 +x（成品箱）。
     act(&mut b, at(3), CONFIGURE, "arrow:0", 1);
+    // 铁锭在冲压机里能做几种东西，先选齿轮。
+    let data = b.machine(at(2)).unwrap().expect("冲压机应有窗口内容");
+    let (_, inner) = mw_play::LockWindow::window(&data).unwrap();
+    let gear = mw_play::MachineWindow::decode(inner)
+        .unwrap()
+        .recipes
+        .iter()
+        .find(|r| r.outputs.iter().any(|(k, _)| k.ends_with("gear")))
+        .unwrap()
+        .id;
+    act(&mut b, at(2), CHOOSE, &format!("recipe:{gear}"), 1);
     give(&mut b, "coal", 8);
     act(&mut b, generator, FUEL, "coal", 8);
     b.until("煤进了发电机", |b| b.count("coal") == 0).unwrap();

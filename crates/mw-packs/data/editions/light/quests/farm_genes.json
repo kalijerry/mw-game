@@ -92,40 +92,6 @@
    ]
   },
   {
-   "id": "light:g_humid",
-   "chapter": "light:farm_genes",
-   "title": {
-    "zh": "耐湿驯化剂",
-    "en": "Humidity agent"
-   },
-   "desc": {
-    "zh": "让后代适应更干或更湿的地方。",
-    "en": "Adapts offspring to drier or wetter places."
-   },
-   "pos": [
-    1,
-    2
-   ],
-   "requires": [
-    "light:g_cultures",
-    "light:b_honey"
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": "acclimation_humid",
-     "count": 8
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "honey",
-     "count": 8
-    }
-   ]
-  },
-  {
    "id": "light:g_bank",
    "chapter": "light:farm_genes",
    "title": {
@@ -179,11 +145,6 @@
     {
      "type": "place",
      "block": "sampler_t2"
-    },
-    {
-     "type": "have",
-     "item": "culture_sample",
-     "count": 4
     }
    ],
    "rewards": [
@@ -290,8 +251,7 @@
     {
      "type": "have",
      "item": [
-      "acclimation_temp",
-      "acclimation_humid"
+      "acclimation_temp"
      ],
      "count": 16
     }

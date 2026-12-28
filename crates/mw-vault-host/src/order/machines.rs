@@ -93,7 +93,7 @@ impl Endpoints for Machines<'_> {
         }
     }
 
-    /// 要先选配方的工位（锻砧）按这张卡的料和主产物点上配方。格里还有别的做法的料就等着。
+    /// 按料自动做不出订单那条配方的机器，按这张卡的料和主产物点上配方。格里还有别的做法的料就等着。
     fn prepare(&mut self, machine: MachineId, card: &Card) -> Result<(), Stall> {
         let pos = self.place(machine).ok_or(Stall::Isolated)?;
         let ids = |v: &[Amount]| -> BTreeSet<u32> {
@@ -107,9 +107,6 @@ impl Endpoints for Machines<'_> {
             .collect();
         let factory = self.factory.as_deref_mut().ok_or(Stall::Isolated)?;
         let shop = &mut factory.industry.shop;
-        if !shop.must_pick_at(pos) {
-            return Ok(());
-        }
         let fits: Vec<_> = shop
             .recipes_at(pos)
             .into_iter()
@@ -127,6 +124,9 @@ impl Endpoints for Machines<'_> {
         let Some(recipe) = wanted else {
             return Ok(());
         };
+        if !shop.needs_choice_at(pos, recipe.id) {
+            return Ok(());
+        }
         let held = shop.read_machine(pos, |m| (m.recipe_choice(), !m.input.items().is_empty()));
         match held {
             Some((choice, _)) if choice == Some(recipe.id) => Ok(()),

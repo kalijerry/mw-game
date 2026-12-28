@@ -1,8 +1,8 @@
 //! 自动选料的标记：默认配方优先做，手动配方从不自动做，有的工位整台都要先选配方。
 use std::collections::BTreeSet;
 
-/// 不按料自动选配方的工位：玩家（或下单的自动化）指定做什么才开工。锻砧和装配机上
-/// 同样的料能做出不止一种东西，按料自动会做错。
+/// 整台都不按料自动选配方的工位：玩家（或下单的自动化）指定做什么才开工。锻砧、装配机和
+/// 装配线上的配方大多共用料。别的机器只在投的料能做出几种东西时要先选，见 `choices/rivals`。
 pub(super) const PICK_FIRST: &[&str] = &[
     "base:anvil",
     "base:assembler",
@@ -13,6 +13,11 @@ pub(super) const PICK_FIRST: &[&str] = &[
     "base:assembler_t6",
     "base:assembler_t7",
     "base:assembler_t8",
+    "base:assembly_line_controller_t3",
+    "base:assembly_line_controller_t4",
+    "base:assembly_line_controller_t5",
+    "base:assembly_line_controller_t6",
+    "base:assembly_line_controller_t7",
 ];
 
 /// 默认配方的编号：输出物品命中 `mw_content::DefaultRecipes` 的配方，编号即配方表序号。

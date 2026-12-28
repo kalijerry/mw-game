@@ -65,6 +65,8 @@
 
 ### 3.5 多格机器造型和可动部件
 
+可以直接交建模软件的工程文件（`.bbmodel`），放在仓库的 `art/` 下，程序侧用脚本转进游戏，画法和名字标记见 [art/README.md](../../../art/README.md)。现有的机器也能导出成工程文件打开改。原稿在 `art/`，`assets/packs/default/` 里的成品由脚本生成，不手改。
+
 游戏读 `models/rigs/<主题>.json`。样例 [art_sample.json](samples/rig/art_sample.json) 是一台 2×2×1 的小机器，有转轮、冲头和运行灯。
 
 - 每台：`size`（东西、上下、南北各几格）加若干 `groups`。
