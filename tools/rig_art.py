@@ -1,6 +1,6 @@
 """`art/` 里的工程文件接进造型生成。只用标准库。
 
-`art/**/<造型名>.bbmodel` 和脚本造型同名就顶替它，方块、占格照旧；新名字要在旁边放
+`art/machines/`、`art/ships/` 里的 `<造型名>.bbmodel`（别的目录是别的格式，各有脚本）和脚本造型同名就顶替它，方块、占格照旧；新名字要在旁边放
 `<造型名>.json`，写 `blocks`（方块名列表），可选 `size`、`slot`、`voice`。"""
 import base64
 import json
@@ -12,11 +12,13 @@ from gen_bodies_extent import extent
 from rig_model_import import ModelError, rig_groups
 
 ART = Path(__file__).resolve().parent.parent / "art"
+FOLDERS = ("machines", "ships")  # 机器造型格式的目录
 
 
 def files(folder=ART):
     found = {}
-    for path in sorted(folder.glob("**/*.bbmodel")):
+    paths = [p for kind in FOLDERS for p in (folder / kind).glob("**/*.bbmodel")] + [*folder.glob("*.bbmodel")]
+    for path in sorted(paths):
         if path.stem in found:
             raise ModelError(f"art/ 里有两个 {path.stem}.bbmodel")
         found[path.stem] = path
