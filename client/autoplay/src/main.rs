@@ -51,7 +51,9 @@ fn main() -> Result<(), String> {
     }
     if opts.plan.is_some() {
         let item = opts.plan.as_deref().unwrap();
-        return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item, opts.light, opts.sky));
+        return with_temp_dir(opts.seed, 0, |d| {
+            run_plan(d, opts.seed, item, opts.light, opts.sky)
+        });
     }
     if let Some(names) = &opts.works {
         return run_works(&opts, names);

@@ -34,11 +34,13 @@ impl Bot {
 
     fn loose(&self, id: ItemId) -> Option<Vec3> {
         let me = self.feet();
+        // 掉进虚空的别追。
+        let floor = if self.sky { me.y - 4.0 } else { f32::MIN };
         self.game
             .loose_items()
             .filter(|d| d.item == id.0)
             .map(|d| Vec3::from(d.pos.map(|v| v as f32)))
-            .filter(|p| p.distance(me) < 16.0)
+            .filter(|p| p.distance(me) < 16.0 && p.y > floor)
             .min_by(|a, b| a.distance(me).total_cmp(&b.distance(me)))
     }
 }

@@ -8,8 +8,6 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_play::VoxelGame;
 use mw_world::{BlockId, BlockRegistry};
 
-/// 岛上现成能挖的方块。
-const ISLAND: [&str; 3] = ["base:leaves", "base:dirt", "base:grass"];
 /// 刷石机两秒一块。
 const TAP_SECS: f64 = 2.0;
 /// 原木算上补种和等它长。
@@ -26,10 +24,8 @@ impl Book {
         recipes: &RecipeRegistry,
     ) {
         let blocks = game.registry();
-        self.keep(|w| match w.how {
-            How::Dig(id, _) => blocks.def(id).is_some_and(|d| ISLAND.contains(&d.name.as_str())),
-            _ => true,
-        });
+        // 岛身就是立脚地，挖了长不回来：现成的方块一样都不挖。
+        self.keep(|w| !matches!(w.how, How::Dig(..)));
         if let Some(leaves) = (0..blocks.len())
             .map(|i| BlockId(i as u32))
             .find(|&id| blocks.def(id).is_some_and(|d| d.name == "base:leaves"))
