@@ -1,0 +1,1301 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "naval_plate_weld_h_hit",
+	"model_identifier": "",
+	"visible_box": [
+		1,
+		1,
+		0
+	],
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"name": "外板",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				16,
+				0,
+				12
+			],
+			"to": [
+				32,
+				16,
+				16
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				}
+			},
+			"type": "cube",
+			"uuid": "5aa26f09-d1c2-4e87-a164-340d4c13f3fc"
+		},
+		{
+			"name": "焊波1",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				29.75,
+				1.5,
+				11.6
+			],
+			"to": [
+				31.75,
+				3,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "57892f14-c80c-49d0-9d28-12b7412b899c"
+		},
+		{
+			"name": "焊波2",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				25.75,
+				1.5,
+				11.6
+			],
+			"to": [
+				27.75,
+				3,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "756a1dd3-b7ff-4616-a16e-2a52af0da239"
+		},
+		{
+			"name": "焊波3",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				21.75,
+				1.5,
+				11.6
+			],
+			"to": [
+				23.75,
+				3,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "120eb46d-4218-4680-81c9-6476e6655834"
+		},
+		{
+			"name": "焊波4",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				17.75,
+				1.5,
+				11.6
+			],
+			"to": [
+				19.75,
+				3,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "b5536303-ba40-47f2-859b-da3fd0649264"
+		},
+		{
+			"name": "端焊缝1",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				29.5,
+				13.75,
+				11.6
+			],
+			"to": [
+				31,
+				15.75,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "2326d905-dea9-4615-ba5b-3062a7b1ab3b"
+		},
+		{
+			"name": "端焊缝2",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				29.5,
+				9.75,
+				11.6
+			],
+			"to": [
+				31,
+				11.75,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "53591c67-bec1-451b-bfc1-b18d6f1eba6f"
+		},
+		{
+			"name": "端焊缝3",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				29.5,
+				5.75,
+				11.6
+			],
+			"to": [
+				31,
+				7.75,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "98c449b4-a5de-41ea-bbbb-f7fbee179541"
+		},
+		{
+			"name": "外板",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				0,
+				0,
+				12
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 3
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 1
+				}
+			},
+			"type": "cube",
+			"uuid": "f9039259-0459-4d70-a056-7a0a36f5d2d7"
+		},
+		{
+			"name": "焊波1",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				13.75,
+				1.5,
+				11.6
+			],
+			"to": [
+				15.75,
+				3,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "faa1ac5d-bb9b-4145-b7c4-60f08a5f8419"
+		},
+		{
+			"name": "焊波2",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				9.75,
+				1.5,
+				11.6
+			],
+			"to": [
+				11.75,
+				3,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "612ff1d8-df1e-4e65-9efc-c6741312393f"
+		},
+		{
+			"name": "焊波3",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				5.75,
+				1.5,
+				11.6
+			],
+			"to": [
+				7.75,
+				3,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "7cab47e0-264c-4c0a-bb37-4a5d98c8093a"
+		},
+		{
+			"name": "焊波4",
+			"box_uv": false,
+			"rescale": false,
+			"locked": false,
+			"light_emission": 0,
+			"render_order": "default",
+			"allow_mirror_modeling": true,
+			"from": [
+				1.75,
+				1.5,
+				11.6
+			],
+			"to": [
+				3.75,
+				3,
+				12
+			],
+			"autouv": 0,
+			"color": 0,
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 2
+				}
+			},
+			"type": "cube",
+			"uuid": "1cbeb4ee-2fae-4f4d-a341-034d2a26673c"
+		}
+	],
+	"groups": [
+		{
+			"name": "接缝端",
+			"uuid": "829dfe44-d039-41a6-8ed0-e661a8aa53a1",
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"export": true,
+			"visibility": true,
+			"mirror_uv": false,
+			"reset": false,
+			"color": 0,
+			"autouv": 0,
+			"shade": true,
+			"locked": false
+		},
+		{
+			"name": "延伸端",
+			"uuid": "ec8f54e4-6f8c-4fa5-a8ac-5409055f3fac",
+			"origin": [
+				32,
+				16,
+				12
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"export": true,
+			"visibility": true,
+			"mirror_uv": false,
+			"reset": false,
+			"color": 0,
+			"autouv": 0,
+			"shade": true,
+			"locked": false
+		}
+	],
+	"outliner": [
+		{
+			"uuid": "829dfe44-d039-41a6-8ed0-e661a8aa53a1",
+			"isOpen": false,
+			"children": [
+				"5aa26f09-d1c2-4e87-a164-340d4c13f3fc",
+				"57892f14-c80c-49d0-9d28-12b7412b899c",
+				"756a1dd3-b7ff-4616-a16e-2a52af0da239",
+				"120eb46d-4218-4680-81c9-6476e6655834",
+				"b5536303-ba40-47f2-859b-da3fd0649264",
+				"2326d905-dea9-4615-ba5b-3062a7b1ab3b",
+				"53591c67-bec1-451b-bfc1-b18d6f1eba6f",
+				"98c449b4-a5de-41ea-bbbb-f7fbee179541"
+			]
+		},
+		{
+			"uuid": "ec8f54e4-6f8c-4fa5-a8ac-5409055f3fac",
+			"isOpen": false,
+			"children": [
+				"f9039259-0459-4d70-a056-7a0a36f5d2d7",
+				"faa1ac5d-bb9b-4145-b7c4-60f08a5f8419",
+				"612ff1d8-df1e-4e65-9efc-c6741312393f",
+				"7cab47e0-264c-4c0a-bb37-4a5d98c8093a",
+				"1cbeb4ee-2fae-4f4d-a341-034d2a26673c"
+			]
+		}
+	],
+	"textures": [
+		{
+			"path": "",
+			"name": "rig_nv_turret_weld_h_a_crack.png",
+			"folder": "",
+			"namespace": "",
+			"id": "0",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "2ac4c3b4-6b3d-4b58-b52b-0a93db23e048",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABMUlEQVR4nKWTvUoDQRSFvw0Ljr7AbAIpkibdsmwRhDQ2agg2EQs7i23yFOl8BVmEsdFOUAsL0domRdzYbZMUgchiK2S6tQiz5EcSVw8M3HPnnjN3hjvWxfVNCnB/94gsOuRFoSRlbtGCwSRJGI7Gfzawf0oKIbJYa73ZoFopM3gbbBTp6WreLknJJEl+0SyIbbGSK3x9fjAcjTk7adFs+OipztY6NBs+ANaW2EmVCgmCDgBKhTy99hcKDTcigCDooFSI5e7upXHUo+bVAYijHkqFK4UmNqh5deKoh/Xw/JJ2u+fIooMsOtxeXa5t3Rzk+h7v/Wg2Bwetw9kjCZEVLAtM7Poeru9lJgtzoLXONg3m+fIegLXfPk3X9rwBdvv4iOVZyMNtgPn/UK2Uc/F/X+Ebo0+GvVzVxfwAAAAASUVORK5CYII="
+		},
+		{
+			"path": "",
+			"name": "rig_graphite.png",
+			"folder": "",
+			"namespace": "",
+			"id": "1",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "66abc3de-cbc4-4d82-92b3-aee712ecf3a5",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGMMjsr4/+TRfQZyAcuTR/cZPn54R5bmr18+MTCRbTUUjBowasCoARDAwsAAyVXkgO/fvjAAAPh6EuiybUvSAAAAAElFTkSuQmCC"
+		},
+		{
+			"path": "",
+			"name": "rig_steel.png",
+			"folder": "",
+			"namespace": "",
+			"id": "2",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "bc2d1b4b-300b-40a3-a01e-8c7acf335e0a",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGM8dvrU/7v3HzOQC1ju3n/M8OjJc7I037p1l4GJbKuhYNSAUQNGDYAAFgYGSK4iBzx9/JgBAFkaEzY2GSRnAAAAAElFTkSuQmCC"
+		},
+		{
+			"path": "",
+			"name": "rig_nv_turret_weld_h_b_crack.png",
+			"folder": "",
+			"namespace": "",
+			"id": "3",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "5adaeca9-31f9-4ad5-877b-69da39c34c9b",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABDklEQVR4nK2TPWrDQBCFPwVBxrmAIZAiKfzTCLGFEFKTJqAijV2lcKfGuPJxRGBzgVwgF0ijQgh3apIiYNAJtJ1ShBXIDgGhTPXeMm/2zVvW2ez2LSPqYoz4Xwa4QwWmMR2WiQwfIBPp8fEZJLECIIkVSax6Fn91IIKIYHXOpVy1Wmek6RYArTPe3otOkMSq41YEkKZbtM5wvPC+rcqcuR8AUJU5WmdnjRbbmvsBVZnjbHb79lCUeMoH4PXl+c8V7EWe8jkU5U+Is+UC0xhMY7qGU4HFQRQSRCEiQhCF5884Wy563Dqz2Jh+yM7D6mnUX3BX60eup1OOdd0dDuEuwLGu+fj8AuDu9mYQH73CNwxYaslQ37KjAAAAAElFTkSuQmCC"
+		}
+	],
+	"variable_placeholders": "",
+	"variable_placeholder_buttons": [],
+	"timeline_setups": [],
+	"unhandled_root_fields": {},
+	"ai_used": true,
+	"ai_agents": "naval"
+}

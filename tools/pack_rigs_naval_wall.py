@@ -3,7 +3,9 @@
 What a hit does follows the way the plates were laid: a riveted wall unzips along its seam and loses
 rivets, a welded one splits through the plate along its grain. Samples only (no `BLOCKS`)."""
 import random
+from functools import partial
 
+import rig_art
 from pack_rig_kit import box, group, rig
 from pack_rigs_naval import tile
 
@@ -56,3 +58,10 @@ def panel(kind, way, hurt):
 
 RIGS = {f"naval_wall_{k}_{w}{'_hit' if h else ''}": (lambda k=k, w=w, h=h: panel(k, w, h))
         for k in ("riv", "weld") for w in ("h", "v") for h in (False, True)}
+
+# 单板只有工程稿。作为拼装件随主题读取，不登记方块，也不随默认材质包分发。
+PLATES = ("riv_h", "riv_v", "weld_h", "weld_v")
+for joint in PLATES:
+    for suffix in ("", "_hit"):
+        name = f"naval_plate_{joint}{suffix}"
+        RIGS[name] = partial(rig_art.load, rig_art.ART / "ships" / f"{name}.bbmodel")

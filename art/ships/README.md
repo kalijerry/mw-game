@@ -12,6 +12,10 @@
 | `naval_anchor_gear.bbmodel` | 锚机和锚 |
 | `naval_tower.bbmodel` | 指挥塔、舰桥和桅杆 |
 | `naval_plates.bbmodel` | 钢板对比墙。正面从左到右为铆接横铺、铆接竖铺、焊接横铺、焊接竖铺。上排完好，下排受损 |
+| `naval_plate_riv_h.bbmodel`、`naval_plate_riv_v.bbmodel` | 两格铆接板，横铺和竖铺。对应的 `_hit` 稿沿接缝翻开，保留未脱落的钉头 |
+| `naval_plate_weld_h.bbmodel`、`naval_plate_weld_v.bbmodel` | 两格焊接板，横铺和竖铺。对应的 `_hit` 稿沿板材铺向开裂 |
+
+拼船壳时直接用单板。完好板正面朝北，背面位于 Z = 16。横铺占 2 × 1 × 1 格，竖铺占 1 × 2 × 1 格。沿长边每隔 32 单位复制一块，下一排或下一列错开 16 单位即可错缝。受损时换用文件名带 `_hit` 的对应板件，保持原点和朝向不变。用 `tools/gen_naval_samples.py` 的 `panels.json` 场景检查拼接。
 
 - 1 格 = 16 单位。整舰的舰艏朝 X 正向，水线离模型底约 3 格。
 - 整舰是由单件拼成的一份模型，改单件不会自动带到整舰里。
