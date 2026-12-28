@@ -162,8 +162,8 @@ pub use site_screen::{SiteLayout, SiteScreen, SiteView};
 pub use tank_screen::{TankRow, TankScreen};
 pub use title::LanEntry;
 pub use title::{
-    ConnectMode, CrashBanner, CreditsPage, PackSelection, Title, TitleAction, TrialGroup,
-    WorldEntry, WorldHealthBadge, WorldProfileKind,
+    ConnectMode, CrashBanner, CreditsPage, EditionChoice, PackSelection, Title, TitleAction,
+    TrialGroup, WorldEntry, WorldHealthBadge, WorldProfileKind,
 };
 pub use tokens::{
     Breakpoint, ColorToken, Elevation, Radius, SemanticColor, ThemeTokens, TypeScale,

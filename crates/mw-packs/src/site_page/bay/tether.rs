@@ -2,7 +2,7 @@
 //! 按钮从背包往进货格里放料。
 
 use super::super::{SiteAction, SitePage, SiteValue};
-use mw_mod_tether::{Anchor, AnchorView, Pod, Stall, MAX_CLIMBERS, MAX_STATIONS};
+use mw_mod_tether::{Anchor, AnchorView, Down, Pod, Ride, Stall, MAX_CLIMBERS, MAX_STATIONS};
 
 /// 锚点的方块名。
 const ANCHOR: &str = "base:tether_anchor_t6";
@@ -52,17 +52,13 @@ pub fn tether_page(view: &AnchorView) -> SitePage {
         rows.push(("tether_supply".into(), key(supply)));
     }
     for ride in view.cars.iter().flatten() {
-        let cargo = match ride.pod {
-            Pod::Power => "tether_pod_power",
-            Pod::Water => "tether_pod_water",
-        };
         let top = view.one_way_ms.max(1);
         let (way, gone) = if ride.ms < top {
             ("↑", ride.ms)
         } else {
             ("↓", top * 2 - ride.ms)
         };
-        rows.push(("tether_cargo".into(), key(cargo)));
+        rows.push(("tether_cargo".into(), key(cargo(ride, ride.ms >= top))));
         let height = format!("{way} {}%", gone * 100 / top);
         rows.push(("tether_height".into(), text(height)));
     }
@@ -70,6 +66,24 @@ pub fn tether_page(view: &AnchorView) -> SitePage {
         kind: "tether".into(),
         rows,
         actions: puts(view),
+    }
+}
+
+/// 这班车上挂着什么。
+fn cargo(ride: &Ride, coming_down: bool) -> &'static str {
+    let goods = ride.back == Some(Down::Goods);
+    if coming_down && ride.back.is_none() {
+        return "tether_empty";
+    }
+    match ride.pod {
+        Pod::Power => "tether_pod_power",
+        Pod::Water => "tether_pod_water",
+        Pod::Crystal if goods => "tether_down_crystal",
+        Pod::Crystal => "tether_pod_crystal",
+        Pod::Fiber if goods => "tether_down_fiber",
+        Pod::Fiber => "tether_pod_fiber",
+        Pod::Alloy if goods => "tether_down_alloy",
+        Pod::Alloy => "tether_pod_alloy",
     }
 }
 
@@ -95,7 +109,8 @@ fn puts(view: &AnchorView) -> Vec<SiteAction> {
     if !view.core {
         out.push(put("tether_core", 1));
     }
-    out.push(put("tether_pod_power", 1));
-    out.push(put("tether_pod_water", 1));
+    for pod in ["power", "water", "crystal", "fiber", "alloy"] {
+        out.push(put(&format!("tether_pod_{pod}"), 1));
+    }
     out
 }

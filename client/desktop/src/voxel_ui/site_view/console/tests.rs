@@ -80,3 +80,26 @@ fn number_steps_form_one_row_around_the_current_value() {
     assert_eq!((&*row[1].label, &*row[2].label), ("-1", "5"));
     assert!(v.extras.is_empty() && v.readouts.is_empty());
 }
+
+#[test]
+fn control_room_loops_become_on_off_rows_and_overflow_goes_to_readouts() {
+    let rows: Vec<_> = (0..8)
+        .map(|i| {
+            let value = format!("kiln.steady.{}", u8::from(i != 1));
+            ("cr_loop".into(), SiteValue::Text(value))
+        })
+        .collect();
+    let page = SitePage {
+        kind: "control_room".into(),
+        rows,
+        actions: vec![act("control_room_stop")],
+    };
+    let text: Vec<String> = page.rows.iter().map(|r| r.0.to_string()).collect();
+    let (items, _) = default_items().unwrap();
+    let view = build(&page, &text, &[], &page.actions, &items, &|_| 0);
+    assert_eq!(view.choices.len(), 6);
+    assert!(view.choices[0].options[0].selected);
+    assert!(view.choices[1].options[1].selected);
+    assert_eq!(view.readouts.len(), 2);
+    assert_eq!(view.extras, [0], "开停车按钮留在主页");
+}

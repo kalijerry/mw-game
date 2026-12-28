@@ -35,6 +35,10 @@ impl PlantSite {
         let Some(spec) = self.catalog.devices.get(*index) else {
             return false;
         };
+        if !spec.also.is_empty() {
+            let ahead = hall.devices.range(..pos).filter(|(_, i)| *i == index);
+            return hall.line.busy_of(&spec.model) > ahead.count() as u64;
+        }
         let mut groups = hall.line.groups();
         let group = hall.placed.get(&pos);
         let own = groups.find(|(id, _)| id.model == spec.model && Some(&id.recipe) == group);
@@ -64,7 +68,7 @@ impl PlantSite {
             .iter()
             .filter(|(p, _)| module.is_some() || **p == pos);
         let (mut inputs, mut outputs) = (BTreeSet::new(), BTreeSet::new());
-        for recipe in shown.filter_map(|(_, i)| Some(&spec(i)?.recipe)) {
+        for recipe in shown.filter_map(|(_, i)| spec(i)).flat_map(|s| s.recipes()) {
             let item = |&(id, _): &(u32, u32)| Res::Item(id);
             let fluid = |&(id, _): &(u32, u32)| Res::Fluid(id);
             inputs.extend(recipe.inputs.iter().map(item));

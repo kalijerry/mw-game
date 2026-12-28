@@ -5,6 +5,9 @@
     "tether_climber": "货运爬升器",
     "tether_station": "缆上会车站",
     "tether_core": "缆用导电芯",
+    "tether_pod_crystal": "缆运长晶舱",
+    "tether_pod_fiber": "缆运拉丝舱",
+    "tether_pod_alloy": "缆运熔滴舱",
     "tether_pod_power": "缆运电池舱",
     "tether_pod_water": "缆运水舱"
   }

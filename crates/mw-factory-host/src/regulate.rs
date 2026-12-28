@@ -140,6 +140,13 @@ impl Regulators {
         self.knobs.get(&pos).copied()
     }
 
+    /// 这个调节器认出的工艺和结论。
+    pub(crate) fn reading(&self, pos: BlockPos) -> Option<(Process, Option<Effect>)> {
+        let process = *self.seen.get(&pos)?;
+        let effect = self.knobs(pos).map(|k| judge(process, k).1);
+        Some((process, effect))
+    }
+
     pub(crate) fn set(&mut self, pos: BlockPos, knobs: [u8; 3]) {
         self.knobs.insert(pos, knobs);
     }
@@ -196,6 +203,14 @@ impl Industry {
             let id = self.shop.factory.machines.machine_at(at)?;
             Some((at, id, *self.regulators.kinds.get(&block)?))
         })
+    }
+
+    /// 全部接着机器的调节器和那台机器的编号。
+    pub(crate) fn instrumented(&self) -> Vec<(BlockPos, usize)> {
+        let dials = self.regulators.seen.keys();
+        dials
+            .filter_map(|&dial| Some((dial, self.regulated_by(dial)?.1)))
+            .collect()
     }
 
     /// 按调节器现在的旋钮给旁边机器设系数；控制室停着的机器系数归零。

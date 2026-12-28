@@ -4,6 +4,7 @@ use mw_ui::keybinds::accessibility::Accessibility;
 use mw_ui::keybinds::gamepad::PadButton;
 use mw_ui::keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadState};
 use mw_ui::pad_nav::{route_pad_frame, PadRoute, StickNav};
+use mw_ui::EditionChoice;
 use mw_ui::{
     Action, DrawCmd, DrawList, Key, PackSelection, Settings, Title, TitleAction, UiEvent,
     WorldProfileKind,
@@ -99,7 +100,7 @@ fn gamepad_only_creates_a_new_world_from_title_even_with_existing_save() {
                 husbandry: true,
                 combat: true,
             },
-            light: false,
+            edition: EditionChoice::Full,
         }]
     );
     assert_eq!(adapter.prompt_mode, InputPromptMode::Gamepad);

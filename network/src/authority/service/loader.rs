@@ -163,6 +163,7 @@ impl Loader {
                         });
                         mw_worldgen::mainline::dress_overworld(&mut world, mainline_blocks, anchor);
                         mw_worldgen::home_ores::mount(&mut world, home_ores);
+                        mw_worldgen::abundance::mount(&mut world);
                         Ok(world)
                     }
                     mw_worldgen::mainline::CINDER_RIFT_PRESET => {
@@ -179,14 +180,21 @@ impl Loader {
                             mainline_blocks,
                         ))
                     }
-                    mw_sites::FRONTIER_PRESET => Ok(mw_sites::dress_frontier(
-                        restore_world(seed, palette.clone(), overrides.clone()),
-                        preset,
-                        |n| site_ids.get(n).copied(),
-                    )),
+                    mw_sites::FRONTIER_PRESET => {
+                        let mut world = mw_sites::dress_frontier(
+                            restore_world(seed, palette.clone(), overrides.clone()),
+                            preset,
+                            |n| site_ids.get(n).copied(),
+                        );
+                        mw_worldgen::abundance::mount(&mut world);
+                        Ok(world)
+                    }
                     // 功能试玩等单机存档钉选的超平坦预设，服务端同样能续生成。
                     mw_worldgen::FLAT_PRESET => {
                         Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
+                    }
+                    mw_worldgen::SKYBLOCK_PRESET => {
+                        Ok(mw_worldgen::WorldGen::skyblock(seed, palette.clone()))
                     }
                     mw_ruins::PLOT_PRESET => mw_ruins::plot_dim_world(seed, palette.clone()),
                     _ => match mw_voyage::capsule::Ship::of_preset(preset) {

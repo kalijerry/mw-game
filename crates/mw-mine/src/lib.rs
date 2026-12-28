@@ -2,6 +2,7 @@
 //!
 //! 采石机正下方每层 [`LAYER`] 格。第 [`VENT_FROM`] 层起是深部，要扇风机；
 //! 第 [`DRAIN_FROM`] 层起还要水泵。深部每往下八层提升要多花时间，装了提升机就没有这一项。
+//! 提升机旁再配井下破碎机，碎矿装得满箕斗，深部还能快四分之一；没有提升机时它不起作用。
 //! 深部不回填时按房柱法开采，留下矿柱（见 [`is_pillar`]）；回填了才能全采。
 //! 用药包则是分段采法：不留矿柱、快一倍，但有一部分矿石采丢了（见 [`sublevel_loses`]）。
 //! 数值全部暂定。
@@ -26,6 +27,8 @@ pub struct Services {
     pub pump: bool,
     /// 提升机。
     pub hoist: bool,
+    /// 井下破碎机。
+    pub crusher: bool,
 }
 
 /// 第 `index` 格在第几层。
@@ -43,8 +46,12 @@ pub fn lacking(index: u32, s: Services) -> (bool, bool) {
 pub fn interval_ms(base: u64, index: u32, s: Services) -> u64 {
     let layer = layer(index);
     let mut ms = base;
-    if layer >= VENT_FROM && !s.hoist {
-        ms += base / 8 * (u64::from((layer - VENT_FROM) / 8) + 1);
+    if layer >= VENT_FROM {
+        if !s.hoist {
+            ms += base / 8 * (u64::from((layer - VENT_FROM) / 8) + 1);
+        } else if s.crusher {
+            ms -= base / 4;
+        }
     }
     if lacking(index, s) != (false, false) {
         ms *= STARVED_FACTOR;
@@ -72,11 +79,13 @@ mod tests {
         fan: false,
         pump: false,
         hoist: false,
+        crusher: false,
     };
     const ALL: Services = Services {
         fan: true,
         pump: true,
         hoist: true,
+        crusher: false,
     };
 
     fn at(layer: u32) -> u32 {
@@ -95,6 +104,21 @@ mod tests {
         assert_eq!(interval_ms(2000, at(32), fan), 2250);
         assert_eq!(interval_ms(2000, at(48), fan), (2000 + 750) * 3);
         assert_eq!(interval_ms(2000, at(63), ALL), 2000);
+    }
+
+    #[test]
+    fn a_crusher_only_helps_when_there_is_a_hoist_to_fill() {
+        let crushed = Services {
+            crusher: true,
+            ..ALL
+        };
+        assert_eq!(interval_ms(2000, at(40), crushed), 1500);
+        assert_eq!(interval_ms(2000, at(31), crushed), 2000);
+        let no_hoist = Services {
+            hoist: false,
+            ..crushed
+        };
+        assert_eq!(interval_ms(2000, at(32), no_hoist), 2250);
     }
 
     #[test]

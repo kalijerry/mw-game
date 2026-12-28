@@ -3,7 +3,7 @@
 use mw_tether::Anchor;
 use mw_world::{BlockAccess, BlockId, BlockPos, Coord, World, WorldEvent};
 
-use crate::climb::one_way;
+use crate::climb::{one_way, Down};
 use crate::site::{at, key, Scrapped, State, TetherSite};
 
 /// 到这个高度算山顶（暂定）。
@@ -65,7 +65,13 @@ impl TetherSite {
                     climbers: gone.climbers,
                     stations: gone.stations,
                     core: gone.core,
-                    pods: gone.cars.map(|c| c.filter(|h| h.ms < top).map(|h| h.pod)),
+                    pods: gone.cars.map(|c| {
+                        c.filter(|h| h.ms < top || h.back == Some(Down::Pod))
+                            .map(|h| h.pod)
+                    }),
+                    goods: gone
+                        .cars
+                        .map(|c| c.filter(|h| h.back == Some(Down::Goods)).map(|h| h.pod)),
                 });
             }
         } else if !self.anchors.contains_key(&key(pos)) {

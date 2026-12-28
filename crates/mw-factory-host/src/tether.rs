@@ -5,7 +5,7 @@
 use mw_items::ItemRegistry;
 use mw_machine::{Dropped, Factory};
 use mw_mod_launch::Cargo;
-use mw_mod_tether::{AnchorIo, AnchorView, Pod, TetherSite};
+use mw_mod_tether::{AnchorIo, AnchorView, Down, Pod, TetherSite};
 use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
 
 use crate::camera_power::CameraLoads;
@@ -18,9 +18,18 @@ const SEGMENT: &str = "tether_segment";
 const CLIMBER: &str = "tether_climber";
 const STATION: &str = "tether_station";
 const CORE: &str = "tether_core";
-const PODS: [(&str, Pod); 2] = [
+const PODS: [(&str, Pod); 5] = [
     ("tether_pod_power", Pod::Power),
     ("tether_pod_water", Pod::Water),
+    ("tether_pod_crystal", Pod::Crystal),
+    ("tether_pod_fiber", Pod::Fiber),
+    ("tether_pod_alloy", Pod::Alloy),
+];
+/// 加工舱在站上做出的成品和件数，和同类微重力火箭带回的一样多。
+const GOODS: [(Pod, &str, u32); 3] = [
+    (Pod::Crystal, "orb_crystal", 4),
+    (Pod::Fiber, "orb_fiber", 8),
+    (Pod::Alloy, "orb_alloy", 2),
 ];
 /// 用电登记的序号从这里起，与探头、站点、港口、仓库、发射场错开。
 const SEQ_BASE: u32 = 1 << 25;
@@ -38,7 +47,20 @@ struct Items {
     climber: Option<u32>,
     station: Option<u32>,
     core: Option<u32>,
-    pods: [Option<u32>; 2],
+    pods: [Option<u32>; 5],
+    goods: [Option<u32>; 3],
+}
+
+impl Items {
+    fn pod(&self, pod: Pod) -> Option<u32> {
+        let at = PODS.iter().position(|(_, p)| *p == pod)?;
+        self.pods[at]
+    }
+
+    fn goods(&self, pod: Pod) -> Option<(u32, u32)> {
+        let at = GOODS.iter().position(|(p, ..)| *p == pod)?;
+        Some((self.goods[at]?, GOODS[at].2))
+    }
 }
 
 struct Slots<'a> {
@@ -104,13 +126,33 @@ impl AnchorIo for Slots<'_> {
             .map(|(&(_, pod), _)| pod)
     }
 
-    fn deliver(&mut self, pod: Pod) {
-        // 电池和水随时都收。
+    fn deliver(&mut self, pod: Pod) -> bool {
+        // 电池和水随时都收；加工要站已对接、有电有氧。
         let cargo = match pod {
             Pod::Power => Cargo::Batteries,
             Pod::Water => Cargo::Water,
+            Pod::Crystal | Pod::Fiber | Pod::Alloy => Cargo::Process,
         };
-        self.launch.supply(cargo);
+        self.launch.supply(cargo)
+    }
+
+    fn unload(&mut self, anchor: BlockPos, pod: Pod, back: Down) -> bool {
+        let found = match back {
+            Down::Goods => self.items.goods(pod),
+            Down::Pod => self.items.pod(pod).map(|id| (id, 1)),
+        };
+        // 物品表里没有的东西卸掉，别把车扣住。
+        let Some((item, n)) = found else {
+            return true;
+        };
+        let put = self.industry.with_machine(anchor, |m| {
+            let fits = m.output.space(item) >= n;
+            if fits {
+                m.output.insert(item, n);
+            }
+            fits
+        });
+        put.unwrap_or(false)
     }
 }
 
@@ -127,6 +169,7 @@ impl Tether {
                     station: id(STATION),
                     core: id(CORE),
                     pods: PODS.map(|(key, _)| id(key)),
+                    goods: GOODS.map(|(_, key, _)| id(key)),
                 }
             },
         }
@@ -148,6 +191,11 @@ impl Tether {
             for (&(_, pod), id) in PODS.iter().zip(ids.pods) {
                 let lost = g.pods.iter().filter(|p| **p == Some(pod)).count();
                 add(id, lost as u32);
+            }
+            for pod in g.goods.into_iter().flatten() {
+                if let Some((id, n)) = ids.goods(pod) {
+                    add(Some(id), n);
+                }
             }
             (!items.is_empty()).then(|| Dropped {
                 pos: g.pos,

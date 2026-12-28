@@ -15,6 +15,7 @@
 #![forbid(unsafe_code)]
 
 mod circuit;
+mod climate_site;
 mod cmd;
 mod decode;
 mod encode;

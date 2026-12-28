@@ -127,6 +127,7 @@ WIRING = {
     "mw-mod-haul": ("crates/mw-mod-haul", {"mw-runtime", "mw-heavyhaul", "mw-world"}),
     "mw-mod-contract": ("crates/mw-mod-contract", {"mw-content", "mw-runtime", "mw-contract", "mw-megaproject", "mw-world", "serde", "serde_json"}),
     "mw-mod-rail": ("crates/mw-mod-rail", {"mw-runtime", "mw-railway", "mw-world"}),
+    "mw-mod-gridline": ("crates/mw-mod-gridline", {"mw-runtime", "mw-gridline", "mw-world"}),
     "mw-mod-highbay": ("crates/mw-mod-highbay", {"mw-runtime", "mw-high-bay", "mw-world"}),
     "mw-mod-antimatter": ("crates/mw-mod-antimatter", {"mw-antimatter", "mw-runtime", "mw-world"}),
     "mw-mod-tether": ("crates/mw-mod-tether", {"mw-runtime", "mw-tether", "mw-world"}),

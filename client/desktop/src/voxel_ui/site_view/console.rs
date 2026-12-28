@@ -8,6 +8,8 @@ mod steps;
 
 pub(super) use specs::spec;
 
+mod control_room;
+
 use super::{find_item, split_label_val};
 use mw_items::{ItemId, ItemRegistry};
 use mw_play::{SiteAction, SitePage, SiteValue};
@@ -131,6 +133,11 @@ pub(super) fn build(
             choices.push(row);
         }
     }
+    let (loops, overflow) = control_room::loops(page);
+    if !loops.is_empty() {
+        used.push("cr_loop");
+        choices.extend(loops);
+    }
     let mut meters = Vec::new();
     for g in spec.gauges {
         let Some((value, numbers)) = raw(page, g.row).and_then(|v| Some((v, pair(v)?))) else {
@@ -163,7 +170,7 @@ pub(super) fn build(
                 .iter()
                 .any(|c| c.options.iter().any(|o| o.0 == key))
     };
-    let readouts = page
+    let mut readouts: Vec<_> = page
         .rows
         .iter()
         .zip(rows)
@@ -171,6 +178,7 @@ pub(super) fn build(
         .filter(|((key, _), _)| !used.iter().any(|u| u == key))
         .map(|(_, row)| split_label_val(row))
         .collect();
+    readouts.extend(overflow);
     ConsoleView {
         tabs: [
             tr("ui.site.console.tab_main"),

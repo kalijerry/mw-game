@@ -9,6 +9,7 @@ use mw_process_window::Library;
 use mw_world::{BlockId, BlockPos, Coord};
 
 use crate::aisle::Aisles;
+use crate::bottleneck::Gauge;
 use crate::catalog::Catalog;
 use crate::crew::Crew;
 use crate::haul::{Floor, Haul, LOAD};
@@ -64,6 +65,8 @@ pub(crate) struct Hall {
     pub aisles: Aisles,
     /// 岗位上有谁。
     pub crew: Crew,
+    /// 按实际记录找瓶颈；不入档。
+    pub gauge: Gauge,
     /// 固化在这台终端里的工艺卡。
     pub cards: Library,
     /// 接到工艺库的机台，只有它们用得上卡；清点时重算，不入档。
@@ -116,6 +119,7 @@ impl Hall {
             haul: Haul::default(),
             aisles: Aisles::default(),
             crew: Crew::default(),
+            gauge: Gauge::default(),
             cards: Library::default(),
             linked: BTreeSet::new(),
             placed: BTreeMap::new(),
@@ -169,6 +173,7 @@ impl Hall {
             let _ = self
                 .line
                 .add_device(stand_in(i), &spec.model, &spec.recipe, 0);
+            self.add_alternates(stand_in(i), spec);
             if let Some(recipe) = self.tuned(spec) {
                 let at = stand_in(catalog.devices.len() + i);
                 let _ = self.line.add_device(at, &spec.model, &recipe, 0);
@@ -197,8 +202,11 @@ impl Hall {
         self.exposed = crate::exclusion::exposed(catalog, &self.pieces);
         idle.extend(self.exposed.iter().filter_map(|p| devices.remove(p)));
         let idle = idle.iter().filter_map(|&i| catalog.devices.get(i));
-        self.line
-            .hold(idle.flat_map(|d| inputs(&d.recipe)).map(|i| i.0).collect());
+        self.line.hold(
+            idle.flat_map(|d| d.recipes().flat_map(inputs))
+                .map(|i| i.0)
+                .collect(),
+        );
         self.linked = self.linked_devices(catalog, &devices);
         for (&pos, index) in &self.devices {
             if devices.get(&pos) != Some(index) {
@@ -220,7 +228,6 @@ impl Hall {
         if self.formed.is_none() || self.yields_to.is_some() {
             return 0;
         }
-        let devices = self.line.groups().map(|(_, g)| g.devices() * g.power());
-        self.filter_draw() + devices.sum::<u64>()
+        self.filter_draw() + self.line.full_power()
     }
 }

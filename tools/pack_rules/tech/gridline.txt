@@ -1,0 +1,2 @@
+line_tower_straight_t4|line_tower_corner_t4|line_tower_terminal_t4 | hull port drop slate
+line_bay_t4|bay_switch_t4|bay_transformer_t4 | hull control flame amber

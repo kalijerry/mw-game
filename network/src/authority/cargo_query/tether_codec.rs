@@ -1,5 +1,5 @@
 //! `MWG1` 回复里的缆绳段：`数量 u32 · 每个 [根部 3×坐标 · 总段数 u8 · 已放 u8 · 车数 u8 ·
-//! 会车站数 u8 · 导电芯 u8 · 单程毫秒 u32 · 在走 u8 · 每台车 [在途 u8 · 已走毫秒 u32]]`，小端。
+//! 会车站数 u8 · 导电芯 u8 · 单程毫秒 u32 · 在走 u8 · 每台车 [空 0／在途 1／带货下行 2 u8 · 已走毫秒 u32]]`，小端。
 
 use anyhow::{ensure, Context, Result};
 use mw_factory_host::{TetherMark, MAX_CLIMBERS};
@@ -25,8 +25,9 @@ pub fn encode_tethers(marks: &[TetherMark]) -> Vec<u8> {
         out.push(u8::from(m.core));
         out.extend(m.total_ms.to_le_bytes());
         out.push(u8::from(m.moving));
-        for car in m.cars {
-            out.push(u8::from(car.is_some()));
+        for (n, car) in m.cars.into_iter().enumerate() {
+            out.push(car.map_or(0, |_| 1 + (m.down >> n & 1)));
+
             out.extend(car.unwrap_or(0).to_le_bytes());
         }
     }
@@ -54,13 +55,15 @@ pub fn decode_tethers(bytes: &[u8]) -> Result<(Vec<TetherMark>, &[u8])> {
             "invalid tether"
         );
         let mut cars = [None; MAX_CLIMBERS];
+        let mut down = 0;
         for (n, raw) in tail[HEAD..].chunks_exact(CAR).enumerate() {
             let gone = u32::from_le_bytes(raw[1..].try_into()?);
             ensure!(
-                raw[0] < 2 && gone <= total_ms.saturating_mul(2),
+                raw[0] < 3 && gone <= total_ms.saturating_mul(2),
                 "invalid tether car"
             );
-            cars[n] = (raw[0] == 1).then_some(gone);
+            cars[n] = (raw[0] > 0).then_some(gone);
+            down |= u8::from(raw[0] == 2) << n;
         }
         Ok(TetherMark {
             base: cells::only(&raw[..POS])?,
@@ -71,6 +74,7 @@ pub fn decode_tethers(bytes: &[u8]) -> Result<(Vec<TetherMark>, &[u8])> {
             core: tail[4] == 1,
             total_ms,
             cars,
+            down,
             moving: tail[9] == 1,
         })
     });
@@ -92,6 +96,7 @@ mod tests {
             core: true,
             total_ms: 2_280_000,
             cars: [Some(3_000_000), Some(0), None],
+            down: 0b01,
             moving: true,
         };
         let mut bytes = encode_tethers(&[mark]);

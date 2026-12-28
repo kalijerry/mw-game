@@ -1,5 +1,7 @@
 //! 各类页面的版面登记。
 
+use super::control_room;
+
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
 pub(super) struct Choice {
     pub(super) caption: &'static str,
@@ -171,6 +173,7 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "quantum_cabinet" | "quantum_annealer" => Some(&QUANTUM),
         "gravity_press" => Some(&GRAVITY),
         "warp_gate" => Some(&WARP),
+        "control_room" => Some(&control_room::SPEC),
         "launch" => Some(&LAUNCH),
         "dock" => Some(&DOCK),
         "rail" => Some(&RAIL),

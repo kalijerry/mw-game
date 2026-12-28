@@ -1,7 +1,7 @@
 //! 巨型工厂厂房在工厂运行态里的接线：事件、退货与只读查询。
 
 use mw_machine::Dropped;
-use mw_mod_plant::{HallView, PieceView, Stall};
+use mw_mod_plant::{Cause, HallView, PieceView, Stall};
 use mw_plant_line::Res;
 use mw_world::{BlockPos, World, WorldEvent};
 
@@ -71,6 +71,14 @@ impl FactoryState {
         };
         let all = held.iter().chain(&view.waiting);
         all.filter_map(|&res| self.res_key(res)).collect()
+    }
+
+    /// 瓶颈原因里那种料的稳定键与是否流体；不缺不堵时为 `None`。
+    pub fn plant_neck_res(&self, view: &HallView) -> Option<(String, bool)> {
+        match view.bottleneck.as_ref()?.cause {
+            Cause::Input(res) | Cause::Output(res) => self.res_key(res),
+            Cause::Full => None,
+        }
     }
 
     /// `pos` 这个组件（厂房里的工位，或哪里的配套）的状态；不是为 `None`。
