@@ -34,10 +34,6 @@ impl Bot {
         for (item, _) in &plan.pieces {
             *need.entry(item.as_str()).or_default() += 1;
         }
-        self.give("bucket_water", 1)?;
-        for (item, n) in need {
-            self.give(item, n)?;
-        }
         // 野外地形高低不平：可能走不过去，水坑也可能漏。摆不成、抽不上水都换个地方。
         let boiler = plan.boiler.ok_or("台位里没有锅炉")?;
         let mut why = String::new();
@@ -50,8 +46,14 @@ impl Bot {
                 let _ = self.go(crate::path::mid(away), &move |_, p| {
                     (p.x - away.x).abs() <= 2 && (p.z - away.z).abs() <= 2
                 });
-                // 上一处的桶可能倒掉了水。
-                self.give("bucket_water", 1)?;
+            }
+            // 上一处的桶可能倒掉了水，拆回来的零件也可能没捡全：缺多少补多少。
+            self.give("bucket_water", 1)?;
+            for (&item, &n) in &need {
+                let held = self.have(item);
+                if held < n {
+                    self.give(item, n - held)?;
+                }
             }
             let origin = match self.lay(&plan, false) {
                 Ok(origin) => origin,

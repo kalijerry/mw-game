@@ -140,7 +140,8 @@ fn run_attempt(
         bot.chasing.clear();
         bot.sense.trips.clear();
         // 动力站工程要几个小时游戏时间，不算在这个里程碑的时限里。
-        if g.era == "电气" && !opts.light {
+        // 轻量版和空岛版的电缆能手搓，不用做动力站工程。
+        if g.era == "电气" && !opts.light && !opts.sky {
             bot.first_cables()?;
         }
         bot.deadline = bot.diary.all.total() + f64::from(g.minutes) * 60.0;
