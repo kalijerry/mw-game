@@ -175,15 +175,15 @@
     {
       "name": "难熔件与单晶件",
       "chain": "钨坯烧结 → 高温锻 → 退火；单晶铸造 → 去壳 → 固溶 → 热障涂层",
-      "quests": {"step": 0, "process": 6, "line": 4, "plant": 1},
-      "state": "部分",
+      "quests": {"step": 0, "process": 10, "line": 5, "plant": 1},
+      "state": "能做出",
       "issue": 5436
     },
     {
       "name": "精密总装与红晶",
       "chain": "超精磨 → 恒温选配 → 总装 → 检定；水热釜长红晶",
-      "quests": {"step": 0, "process": 6, "line": 4, "plant": 1},
-      "state": "部分",
+      "quests": {"step": 0, "process": 10, "line": 5, "plant": 1},
+      "state": "能做出",
       "issue": 5436
     },
     {
