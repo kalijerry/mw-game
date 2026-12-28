@@ -8,11 +8,14 @@ mod endgame;
 mod field;
 mod grow;
 mod hall;
+mod plain;
 mod small;
 use endgame::{CATALYST, COMPUTE, TETHER, TOWER, TRAP};
 use field::{BAY, EXP_DEPOT, EXP_LOCKER, EXP_PUMP, RESOLVER};
 use grow::{APIARY_INDUSTRIAL, CHARGER, GREENHOUSE_T3, GREENHOUSE_T4};
 use hall::{PART, PIECE, PLANT};
+pub(super) use plain::PLAIN;
+use plain::PRESS;
 use small::{DYE, ENRICH, GARDEN, GENERATOR, KITCHEN, SEWING};
 
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
@@ -251,6 +254,7 @@ pub(in super::super) fn icon(action: &str) -> Option<&'static str> {
 /// 这类页面的登记；没登记的照旧版面。
 pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
     match kind {
+        "dense_press" => Some(&PRESS),
         "quantum_cabinet" | "quantum_annealer" => Some(&QUANTUM),
         "gravity_press" => Some(&GRAVITY),
         "control_room" => Some(&control_room::SPEC),

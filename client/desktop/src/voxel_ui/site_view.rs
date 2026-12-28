@@ -15,9 +15,9 @@ use mw_ui::site_screen::{
 };
 
 /// 根据 `SitePage.kind` 归类到对应专题布局。
-pub(super) fn classify(kind: &str) -> SiteLayout {
+pub(super) fn classify(kind: &str, actions: &[SiteAction]) -> SiteLayout {
     match kind {
-        kind if console::spec(kind).is_some() => SiteLayout::Console,
+        kind if console::spec(kind).is_some() || console::crowded(actions) => SiteLayout::Console,
         "station" => SiteLayout::PowerStation,
         "greenhouse_t3" | "greenhouse_t4" | "farm_manager" | "apiary_wood"
         | "apiary_industrial" | "pond" | "large_pond" | "trap" | "nursery" | "sap_tap"
@@ -170,7 +170,7 @@ pub(super) fn build_view(
     items: &ItemRegistry,
     held: &dyn Fn(ItemId) -> u32,
 ) -> SiteView {
-    match classify(&page.kind) {
+    match classify(&page.kind, actions) {
         SiteLayout::PowerStation => SiteView::Power(power::build(page, rows, tones, actions)),
         SiteLayout::Blueprint => {
             SiteView::Blueprint(build_blueprint(page, rows, tones, actions, items))

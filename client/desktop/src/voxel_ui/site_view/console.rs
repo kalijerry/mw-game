@@ -19,6 +19,15 @@ use mw_ui::machine::Tone;
 use mw_ui::site_screen::{Cell, ChoiceOption, ChoiceRow, ConsoleView, Meter};
 pub(super) use specs::spec;
 
+/// 存入按钮多到排不下的页面，没登记版面也换成控制台版面，按钮收成格子。
+pub(super) fn crowded(actions: &[SiteAction]) -> bool {
+    let puts = actions.iter().filter_map(|a| mw_play::parse_put(&a.key));
+    puts.map(|p| p.0)
+        .collect::<std::collections::BTreeSet<_>>()
+        .len()
+        >= 6
+}
+
 fn raw<'a>(page: &'a SitePage, key: &str) -> Option<&'a str> {
     let value = &page.rows.iter().find(|r| r.0 == key)?.1;
     match value {
@@ -108,7 +117,8 @@ pub(super) fn build(
     items: &ItemRegistry,
     held: &dyn Fn(ItemId) -> u32,
 ) -> ConsoleView {
-    let spec = spec(&page.kind).expect("只有登记过的页面走控制台版面");
+    let plain = spec(&page.kind).is_none() || page.kind == "dense_press";
+    let spec = spec(&page.kind).unwrap_or(&specs::PLAIN);
     let mut used = vec![spec.right];
     let status = rows
         .first()
@@ -177,6 +187,7 @@ pub(super) fn build(
         // 余量类的行本来就该往下掉，不按“不够”标红。
         let good = good || g.row == "gravity_margin" || g.row == "gravity_ring_life";
         meters.push(Meter {
+            item: None,
             label: tr(g.label),
             value: value.to_owned(),
             ratio: ratio(numbers),
@@ -218,9 +229,12 @@ pub(super) fn build(
                 .iter()
                 .any(|c| c.options.iter().any(|o| o.action == Some(i)))
     };
-    // 这几行放在主页状态下面，不进读数页。
+    // 这几行放在主页状态下面，不进读数页；没登记版面的页面前几行都放主页。
+    let rows_after_status = page.rows.iter().skip(usize::from(spec.state));
+    let first: Vec<&str> = rows_after_status.take(5).map(|r| &*r.0).collect();
     let noted = |key: &str| {
-        key.starts_with("warp_next_")
+        (plain && first.contains(&key))
+            || key.starts_with("warp_next_")
             || matches!(key, "warp_from" | "endgame_gap" | "endgame_excess")
             || (key.starts_with("contract_")
                 && !matches!(

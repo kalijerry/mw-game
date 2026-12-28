@@ -78,6 +78,7 @@ pub(super) fn orders(page: &SitePage, items: &ItemRegistry) -> Custom {
             continue;
         }
         out.meters.push(Meter {
+            item: None,
             label: name(items, id),
             value: text.clone(),
             ratio: ratio(numbers),

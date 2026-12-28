@@ -107,12 +107,14 @@ fn button(s: &SiteScreen, out: &mut DrawList, r: Rect, label: &str, i: Option<us
     }
 }
 
-fn cell(s: &SiteScreen, out: &mut DrawList, c: &Cell, slot: Rect, take: Rect) {
+fn cell(s: &SiteScreen, out: &mut DrawList, c: &Cell, slot: Rect, take: Rect, named: bool) {
     let t = out.look.tokens();
     draw_item_badge(out, slot, c.item, c.color);
     // 设备里没有、背包里也没有的格子压暗。
     if c.count == 0 && c.have == 0 {
-        out.fill(slot.inset(1.0), t.surface_recessed.with_alpha(180));
+        // 密排时格子下没有名字，压得太暗就认不出是什么。
+        let alpha = if named { 180 } else { 90 };
+        out.fill(slot.inset(1.0), t.surface_recessed.with_alpha(alpha));
     }
     if c.count > 0 {
         let n = c.count.to_string();
@@ -133,7 +135,7 @@ fn cell(s: &SiteScreen, out: &mut DrawList, c: &Cell, slot: Rect, take: Rect) {
     // 括号里的档位单独起一行，长名字截掉后几个格子就分不清了。
     let (head, tail) = c.name.split_at(c.name.find('（').unwrap_or(c.name.len()));
     for (line, part) in [head, tail].into_iter().enumerate() {
-        if !part.is_empty() {
+        if named && !part.is_empty() {
             let y = slot.bottom() + 2.0 + 12.0 * line as f32;
             text(out, (mid, y), part, 68.0, true, Align::Center);
         }
@@ -184,7 +186,12 @@ pub(super) fn draw(s: &SiteScreen, v: &ConsoleView, out: &mut DrawList) {
         out.fill(p.status, bg);
         out.fill(Rect::new(p.status.x, p.status.y, 3.0, p.status.h), fg);
         let y = p.status.y + 5.0;
-        let half = p.status.w * 0.6;
+        // 右侧没字时左边用满整行。
+        let half = if v.status.1.is_empty() {
+            p.status.w - 14.0
+        } else {
+            p.status.w * 0.6
+        };
         text(
             out,
             (p.status.x + 8.0, y),
@@ -217,7 +224,13 @@ pub(super) fn draw(s: &SiteScreen, v: &ConsoleView, out: &mut DrawList) {
         }
     }
     for (m, r) in v.meters.iter().zip(&p.meters) {
-        text(out, (r.x, r.y + 3.0), &m.label, 76.0, true, Align::Left);
+        let mut left = r.x;
+        if let Some((id, color)) = m.item {
+            draw_item_badge(out, Rect::new(left, r.y + 1.0, 16.0, 16.0), Some(id), color);
+            left += 18.0;
+        }
+        let width = r.x + 76.0 - left;
+        text(out, (left, r.y + 3.0), &m.label, width, true, Align::Left);
         let track = Rect::new(r.x + 80.0, r.y + 4.0, r.w - 174.0, 9.0);
         bar(out, track, m.ratio, tone_colors(out, m.tone).0);
         text(
@@ -230,7 +243,7 @@ pub(super) fn draw(s: &SiteScreen, v: &ConsoleView, out: &mut DrawList) {
         );
     }
     for (c, (slot, take)) in v.cells.iter().zip(&p.cells) {
-        cell(s, out, c, *slot, *take);
+        cell(s, out, c, *slot, *take, !p.compact);
     }
     for (&i, r) in v.extras.iter().zip(&p.extras) {
         if let Some(label) = s.buttons.get(i) {
@@ -239,6 +252,10 @@ pub(super) fn draw(s: &SiteScreen, v: &ConsoleView, out: &mut DrawList) {
     }
     let lines = v.notes.iter().zip(&p.notes);
     for ((k, val), r) in lines {
+        if val.is_empty() {
+            text(out, (r.x, r.y + 2.0), k, r.w, false, Align::Left);
+            continue;
+        }
         text(out, (r.x, r.y + 2.0), k, r.w * 0.3, true, Align::Left);
         let at = (r.right(), r.y + 2.0);
         text(out, at, val, r.w * 0.7, false, Align::Right);

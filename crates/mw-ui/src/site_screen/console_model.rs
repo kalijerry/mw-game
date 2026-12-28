@@ -44,6 +44,8 @@ pub struct ChoiceOption {
 /// “够不够”量条。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Meter {
+    /// 标签前画的物品图标和缺图时的颜色。
+    pub item: Option<(ItemId, [u8; 3])>,
     pub label: String,
     pub value: String,
     pub ratio: f32,

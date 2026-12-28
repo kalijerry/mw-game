@@ -83,6 +83,7 @@ fn deliveries(page: &SitePage, items: &ItemRegistry) -> Vec<Meter> {
             let need = rest.split_whitespace().next()?;
             let (have, need): (f32, f32) = (have.trim().parse().ok()?, need.parse().ok()?);
             Some(Meter {
+                item: None,
                 label,
                 value: text.clone(),
                 ratio: (have / need.max(1.0)).clamp(0.0, 1.0),
