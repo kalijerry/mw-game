@@ -63,7 +63,6 @@ whole_machine_topics! {
     railway_items,
     rare_earth_items,
     refractory_items,
-    retrofit_items,
     rig_stage_items,
     robot_items,
     reactor_material_items,
@@ -82,6 +81,7 @@ whole_machine_topics! {
     gridline_items,
     driveline_items,
     board_items,
+    retrofit_items,
 }
 
 pub mod catalog;
