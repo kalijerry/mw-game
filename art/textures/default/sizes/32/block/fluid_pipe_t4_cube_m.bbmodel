@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "fluid_pipe_t4_cube_m",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "b1a634ce-b999-5875-a37b-4945cbab289c",
+			"name": "fluid_pipe_t4_cube_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"b1a634ce-b999-5875-a37b-4945cbab289c"
+	],
+	"textures": [
+		{
+			"uuid": "57150d7b-e67b-5e8c-895e-db4123dcd62f",
+			"name": "fluid_pipe_t4_cube_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABxUlEQVR4nO1WwUoDMRB9s00tiqAiHjwIvQmCHyJ49hMEQfwF8eQPCIKf0LPgb3gSvBUUehDUglQXu428mpEYtrtZWqjIPliSTWbz3kwmk5UTYIA5IpkneS2gjsCfiIApmnwAhrMg2SrgMWUfbwc2d0DK9shitecEbgLmUvDK/g7Q8u3vS5wwEQ78VKoukJJYx0ms/QOLFbYdQb/tRCxFrG1iBITk54LnPJtDizUK8UXMREA3h/wiIDgG0ivBS1URUnQXMAkzIPPJQ+IQFEIR7FNEA2gUJWGCSOSEveG+F+8Zg5EYAFnMukmZgZ90zntx5NY9PsSP0L7F8tQ50AOGC9+EIUJydShbB5p8eYqIgkF1qJg8UTo+il3MlBnkeJ9N2DoJo7IxWWR8DnQEfT/DHcnI81ITcBzuU+BT7a8Fb1MLUOjRcrBB/1dUdi2aj5H3iJTVAd4FrP8sLjxaN4J3zp25RFOo5yRneyv4YCHiGkV1QMoE6MeshnqsVESIkDxcY6pT0AZa3FOK2LNY1PEw1D55DEysoS+CfQrhOW8BkgKWxGpTZU1TZhD+lLC2522Djlf9iTFFk0V792/+CZNaAOotwHzxBXoNk2PFRqxBAAAAAElFTkSuQmCC",
+			"path": "",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "无头建模助手"
+}

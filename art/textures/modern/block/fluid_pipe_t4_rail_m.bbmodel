@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"fluid_pipe_t4_rail_m","resolution":{"width":32,"height":32},"elements":[{"uuid":"8210d2ce-144b-582a-ab66-fa2145efa25d","name":"fluid_pipe_t4_rail_m","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,32,32],"texture":0},"south":{"uv":[0,0,32,32],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["8210d2ce-144b-582a-ab66-fa2145efa25d"],"groups":[],"textures":[{"uuid":"f27c8117-329c-5fdd-9d67-57e0da53bb8a","id":"0","name":"fluid_pipe_t4_rail_m.png","width":32,"height":32,"uv_width":32,"uv_height":32,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAWUlEQVR4nO3VsQ3AIBAEwcWiCPdfg0twMXSB84cUX7KXwQeMTnrRnskkmCv5uAABAgQA9LdlAfkGgFHu7nI+Oo83IECAgM66tzVH5/EGBAjY/Ya/Jt6AAAEfseAJBw50ZMAAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "fluid_pipe_t4_rail_m",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "8210d2ce-144b-582a-ab66-fa2145efa25d",
+			"name": "fluid_pipe_t4_rail_m",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"8210d2ce-144b-582a-ab66-fa2145efa25d"
+	],
+	"textures": [
+		{
+			"uuid": "f27c8117-329c-5fdd-9d67-57e0da53bb8a",
+			"name": "fluid_pipe_t4_rail_m.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA/UlEQVR4nO1XwQ3CMAw8G4OEYA0WgNHYiW1gAdYAIUGbILfNi7hJoVKRmvv6HF/q1ufSEbijBweP5Q2oHLC4EipkYOchDNRbQM6EVx+XMTG4CMDcWyApggdo3fIo99BNezHS3J8FKHhA8Y6vyMqhk8czFgjqLxSP52LvserU+FhcdMjEAvrYh97cggP8w6gjOuGMvFGKh7OsOpI7Xr9FqoWMicFFAEoLJgYXAZgYogukZak8khk5NJuviwpgoO7xgrH8wFt1RFfnaMaIZqSuatWR1N4e/BwD2jEkh3P9PNpAm9/k5HAlRaBumejZGz6gL1z4M/r7z5CLAMy9BW8uT0EQyaL9NwAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "无头建模助手"
+}

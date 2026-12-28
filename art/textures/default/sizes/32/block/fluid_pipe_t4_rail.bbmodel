@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "fluid_pipe_t4_rail",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "5c1215e8-a3e7-57e1-8d47-0ec56cdde02d",
+			"name": "fluid_pipe_t4_rail",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"5c1215e8-a3e7-57e1-8d47-0ec56cdde02d"
+	],
+	"textures": [
+		{
+			"uuid": "8a57225a-b15b-589a-a807-0373b73eb104",
+			"name": "fluid_pipe_t4_rail.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABPUlEQVR4nGNU0LH8z4AHhKXnMOzevJ1BXE6B4caJvQzEAA0LZ4aXjx4wuPp6MqyaOQWvWiaGAQZMow5gGOlRwEJIQaH0DAYjlecMZ26eYrjBIEyUoTr3VzEkqP9jsJd+yLBqsIcAY9nkpf9x+RwELOv+UGTB8SZIIPc/zcAqzwIqZLABULBDgChFDji4B2LO7jvY7WEBlXDYACjOqQHO3ITEsrgidnsYCRXFtAZMA2n5qANGQ2A0BEZDAARYQA1IXFUqCKx5SVwVjAuEiL8F01cUw7DKs4Bar9gAqD6HOIAi+xlMoObsvYPdHhZQ0xkbADUmwOAQZdWxvYskmD6n6UleZXS8iQVcpYJqNWKjAxTsIJ+DLCfUnmBiGOxtwv6nGeDGBLg+f0lczwiU4EBxDgn20Z4Rw+BOA0wj3gEAB1Be9Kc29dUAAAAASUVORK5CYII=",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "无头建模助手"
+}
