@@ -56,6 +56,17 @@ impl Kind {
         }
     }
 
+    /// 还原窗口命令的种类字节：返回种类和是否带 [`crate::HAND`]。不搬物品的种类不许带。
+    pub fn from_wire(code: u8) -> Option<(Self, bool)> {
+        let hand = code & crate::HAND != 0;
+        let kind = Self::from_code(code & !crate::HAND)?;
+        let moves = matches!(
+            kind,
+            Self::Insert | Self::Fuel | Self::Take | Self::Withdraw
+        );
+        (moves || !hand).then_some((kind, hand))
+    }
+
     /// 按一字节编码还原种类，未知编码为 `None`。
     pub fn from_code(code: u8) -> Option<Self> {
         Some(match code {

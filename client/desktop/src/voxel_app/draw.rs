@@ -15,6 +15,7 @@ impl Play {
         let whole = mw_telemetry::trace::Span::named("main");
         let dt = self.catch_up(now, self.pacer.background())?;
         begin_chunk_diag(&mut self.game, self.net.as_ref(), self.host.is_some());
+        let was_open = self.vui.ui.open();
         self.poll_remote();
         let input = self.sample(dt);
         self.sweep(&input, dt);
@@ -57,7 +58,7 @@ impl Play {
         let notice = self.notice_line(now);
         timed("look", || self.update_look(&out, input.movement.sneak));
         let cargo = timed("cargo", || self.cargo_marks());
-        let (mut raw, camera) = (self.egui_input(), self.camera_view(&out));
+        let (mut raw, camera) = (self.egui_input(was_open), self.camera_view(&out));
         let k = self.window.scale_factor() as f32;
         let logical_size = (size.width as f32 / k, size.height as f32 / k);
         // 当前结算关闭后再取下一份，避免多个弹窗争用同一帧输入。

@@ -1,5 +1,6 @@
 //! 按表驱动工厂窗口操作：守卫 → 检查 → 合并核对 → 应用。
 
+use super::hand::{self, Stock};
 use super::{FactoryPlans, FactoryRequest, FactoryStages, FactoryViews};
 use crate::base::player_ops::{player_part, Book};
 use crate::reach::{check_aim_within, terrain_sight, Sight};
@@ -78,11 +79,12 @@ pub fn run_factory(
 pub(super) fn run_checked(
     views: &FactoryViews<'_>,
     req: &FactoryRequest,
+    stock: Stock,
 ) -> Result<Outcome<FactoryStages>, Reject> {
     let mut plans = FactoryPlans::default();
     let mut parts = Vec::with_capacity(ORDER.len());
     for domain in ORDER {
-        parts.push(check(views, req, domain, &mut plans)?);
+        parts.push(check(views, req, stock, domain, &mut plans)?);
     }
     let merged = merge_allowed(&[], parts, &req.expect, views)?;
     let mut stages = FactoryStages::default();
@@ -104,7 +106,7 @@ pub(super) fn run_checked(
 }
 
 /// 机器方块要在玩家触达与视线内，与箱子一样。
-fn guard(v: &FactoryViews<'_>, req: &FactoryRequest) -> Result<(), Reject> {
+pub(super) fn guard(v: &FactoryViews<'_>, req: &FactoryRequest) -> Result<(), Reject> {
     let eye = v.base.eye(req.player).ok_or(Reject::Missing)?;
     let pos = v.seat.unwrap_or(req.action.pos);
     let aim = [pos];
@@ -115,12 +117,13 @@ fn guard(v: &FactoryViews<'_>, req: &FactoryRequest) -> Result<(), Reject> {
 fn check(
     v: &FactoryViews<'_>,
     req: &FactoryRequest,
+    stock: Stock,
     domain: &'static str,
     plans: &mut FactoryPlans,
 ) -> Result<Part, Reject> {
     match domain {
-        FACTORY => check_factory(v, req, plans),
-        PLAYER => check_player(v, req, plans),
+        FACTORY => check_factory(v, req, stock, plans),
+        PLAYER => check_player(v, req, stock, plans),
         _ => Err(Reject::Invalid("操作表与接线不符")),
     }
 }
@@ -133,25 +136,36 @@ fn key_of(name: &str) -> ResKey {
 fn check_factory(
     v: &FactoryViews<'_>,
     req: &FactoryRequest,
+    stock: Stock,
     plans: &mut FactoryPlans,
 ) -> Result<Part, Reject> {
     let mut op = req.action.clone();
     op.item = key_of(&op.item).item;
     // 放入与加燃料不能超过背包里的现有量。取走先按输出口库存、再按背包空位截断，装不下的
     // 留在机器里；一件都装不下时不截断，由玩家域整条拒绝。
+    let key = key_of(&op.item);
     if matches!(op.kind, Kind::Insert | Kind::Fuel) {
-        let stock = v
-            .stock(&Place::Inventory(req.player), &key_of(&op.item))
-            .ok_or(Reject::Missing)?;
-        op.n = op.n.min(u32::try_from(stock.max(0)).unwrap_or(u32::MAX));
+        let have = match stock {
+            Stock::Bag => {
+                let n = v.stock(&Place::Inventory(req.player), &key);
+                u32::try_from(n.ok_or(Reject::Missing)?.max(0)).unwrap_or(u32::MAX)
+            }
+            Stock::Hand => hand::count(v, req.player, &key)?.ok_or(Reject::Missing)?,
+        };
+        op.n = op.n.min(have);
     }
     if matches!(op.kind, Kind::Take | Kind::Withdraw) {
         let stored = v.factory.room(op.kind, op.pos, &op.item).unwrap_or(0);
         let wanted = op.n.min(stored);
-        if let Some(room) = v.base.room_for(req.player, &key_of(&op.item), wanted) {
-            if room > 0 {
-                op.n = room;
+        match stock {
+            Stock::Bag => {
+                if let Some(room) = v.base.room_for(req.player, &key, wanted) {
+                    if room > 0 {
+                        op.n = room;
+                    }
+                }
             }
+            Stock::Hand => op.n = hand::room(v, req.player, &key, wanted)?,
         }
     }
     let checked = check_in(
@@ -169,11 +183,19 @@ fn check_factory(
 fn check_player(
     v: &FactoryViews<'_>,
     req: &FactoryRequest,
+    stock: Stock,
     plans: &mut FactoryPlans,
 ) -> Result<Part, Reject> {
     let plan = plans.factory.as_ref().ok_or(Reject::Missing)?;
     let FactoryOp { kind, item, n, .. } = &plan.op;
     let op = match kind {
+        Kind::Take | Kind::Withdraw if stock == Stock::Hand => {
+            hand::give(v, req.player, key_of(item), *n)?
+        }
+        Kind::Insert | Kind::Fuel if stock == Stock::Hand => Op::TakeCursor {
+            key: key_of(item),
+            count: *n,
+        },
         Kind::Take | Kind::Withdraw => Op::Give {
             key: key_of(item),
             count: *n,
