@@ -156,11 +156,20 @@ fn clicks_frequency_window_changes_code_and_persists_after_reopen() {
 
 #[test]
 fn clicks_controller_window_names_device_and_persists_after_reopen() {
-    let mut rig = Rig::open(37277);
+    controller_window_names_device(37277, "base:controller");
+}
+
+#[test]
+fn clicks_dispatch_controller_opens_the_program_window() {
+    controller_window_names_device(37278, "base:dispatch_controller");
+}
+
+fn controller_window_names_device(seed: i64, block: &str) {
+    let mut rig = Rig::open(seed);
     rig.clear_stage();
     let ctrl = [0, 0, 2];
     let chest = [1, 0, 2];
-    rig.set_block(ctrl, "base:controller");
+    rig.set_block(ctrl, block);
     rig.set_block(chest, "base:chest");
     rig.beats(5);
 
@@ -169,6 +178,12 @@ fn clicks_controller_window_names_device_and_persists_after_reopen() {
     rig.until("打开控制器窗口", |r| {
         matches!(r.vui.ui.ui.screen, Screen::External) && r.has_egui_text(&tr("ui.controller.save"))
     });
+    let title = if block == "base:dispatch_controller" {
+        "ui.controller.title_dispatch"
+    } else {
+        "ui.controller.title"
+    };
+    assert!(rig.has_egui_text(&tr(title)), "窗口标题应认得是哪种控制器");
     // 给相连的箱子起名并点保存。
     let hint = tr("ui.controller.name_hint");
     rig.click_egui_text(&hint);

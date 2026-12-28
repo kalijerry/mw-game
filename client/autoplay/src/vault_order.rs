@@ -119,14 +119,22 @@ impl Bot {
             .filter(|&(x, z)| z != 0 || !(-4..=1).contains(&x))
             .collect();
         near.sort_by_key(|&(x, z)| x * x + z * z);
-        let origin = near
-            .into_iter()
-            .map(|(x, z)| me.offset([x, 0, z]))
-            .find(|&at| {
-                (0..4).all(|x| {
-                    let p = at.offset([x, 0, 0]);
-                    self.is_solid(p.offset([0, -1, 0])) && self.stands(p)
-                })
+        let spots: Vec<BlockPos> = near.iter().map(|&(x, z)| me.offset([x, 0, z])).collect();
+        let row = |at: BlockPos| layout(at).map(|(_, p)| p);
+        let floored = |bot: &Self, at| {
+            let cells = row(at);
+            cells.iter().all(|p| bot.is_solid(p.offset([0, -1, 0])))
+        };
+        let flat = spots
+            .iter()
+            .copied()
+            .find(|&at| floored(self, at) && row(at).iter().all(|p| self.stands(*p)));
+        // 没有现成的平地就挖出一块：地面实、只是上面堆着东西的地方。
+        let origin = flat
+            .or_else(|| {
+                let dug = spots.iter().copied();
+                dug.filter(|&at| at != me)
+                    .find(|&at| floored(self, at) && self.level(&row(at)).is_ok())
             })
             .ok_or("身边没有放得下一排库网的平地")?;
         let parts = layout(origin);

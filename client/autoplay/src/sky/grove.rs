@@ -8,7 +8,9 @@ use mw_world::{BlockPos, Coord};
 const SPAN: Coord = 8;
 const HEIGHTS: std::ops::RangeInclusive<Coord> = 64..=76;
 /// 同时种几棵。
-const PLOTS: usize = 2;
+const PLOTS: usize = 3;
+/// 敲树叶时最多收这么多棵苗。
+const STOCK: u32 = 32;
 
 impl Bot {
     /// 让背包里没留用的原木到 `n` 根。
@@ -18,7 +20,12 @@ impl Bot {
                 return Err(format!("超过时限还差 {} 根原木", n - self.free("log")));
             }
             let had = self.free("log");
+            let felled = self.growing("base:log").len();
             if self.harvest("base:log", "log", n) && self.free("log") > had {
+                // 树干砍掉就趁早把树叶敲了：树苗是这座岛唯一补不回来的东西。
+                if self.growing("base:log").len() < felled && self.growing("base:log").is_empty() {
+                    self.harvest("base:leaves", "sapling_oak", STOCK);
+                }
                 continue;
             }
             self.replant()?;
@@ -68,6 +75,7 @@ impl Bot {
             return Ok(());
         }
         let need = (PLOTS - planted) as u32;
+        self.fetch("sapling_oak", need);
         if self.free("sapling_oak") < need {
             self.harvest("base:leaves", "sapling_oak", need);
         }

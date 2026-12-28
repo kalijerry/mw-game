@@ -93,6 +93,10 @@ impl Hall {
             supply.airflow = supply.airflow.saturating_sub(carts * 20);
             self.air.advance(TICK_MS, supply);
         }
+        // 读档后生产状态还没接回：车先停在路上。这时到站的货记进空账本，接回时会被整个盖掉。
+        if self.saved_line.is_some() {
+            return;
+        }
         let floor = Floor {
             catalog,
             ports: &self.ports,
@@ -120,6 +124,14 @@ impl Hall {
         conditions.held = stuck.map(|(&r, _)| r).collect();
         self.line.advance(TICK_MS, &conditions);
         self.gauge.record(&self.line, &conditions);
+        if self.formed.is_some() && !checking && power >= self.demand() {
+            let draw = self.line.groups().map(|(_, g)| g.busy() * g.power()).sum();
+            let shipped = self.haul.shipped.values().sum::<u64>() / 100;
+            let lost = self.line.losses().map(|(_, n)| n).sum();
+            if self.trial.tick(draw, shipped, lost) {
+                self.sync_devices(catalog, self.rigs.ready());
+            }
+        }
         let floor = Floor {
             catalog,
             ports: &self.ports,

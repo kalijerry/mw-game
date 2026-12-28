@@ -44,7 +44,7 @@ else
         chmod +x "$d/mw-agent"
     fi
     if [[ "$RUNNER_OS" == macOS ]]; then
-        ditto -c -k --keepParent "$d" "$d.zip"
+        python3 -B tools/release/zip_dir.py "$d" "$d.zip"
         echo "asset=$d.zip" >> "$MW_OUTPUT"
     else
         tar czf "$d.tar.gz" "$d"

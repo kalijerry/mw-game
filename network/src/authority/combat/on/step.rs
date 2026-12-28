@@ -63,12 +63,13 @@ impl AuthorityState {
             })
             .collect();
         let sites = self.factory.as_ref().and_then(|f| f.state().sites.as_ref());
-        let quiet = sites.map(|s| mw_packs::quiet_zones(s.sim()));
+        let mut quiet = sites.map_or_else(Vec::new, |s| mw_packs::quiet_zones(s.sim()));
+        quiet.extend(super::sites::arena_quiet(self.cur_dim.as_str()));
         let Some(combat) = self.dim.combat.as_mut() else {
             return Ok(());
         };
         combat.passive = passive;
-        combat.host.set_quiet_zones(quiet.unwrap_or_default());
+        combat.host.set_quiet_zones(quiet);
         let (_, snap) = self
             .dim
             .world

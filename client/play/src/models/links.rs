@@ -24,7 +24,16 @@ pub fn conduit_group(name: &str) -> u8 {
     }
     // 冷却水管和冷管按流体管接臂。
     let coolant = name.starts_with("base:cooling_water_") || name.starts_with("base:cold_");
-    if name.contains("fluid_pipe") || coolant {
+    // 分配型的传输节点接物品管的臂；低温管只和低温管相接。
+    let node = matches!(
+        name,
+        "base:transfer_node" | "base:transfer_node_near" | "base:transfer_node_even"
+    );
+    if name.starts_with("base:cryo_pipe") {
+        CRYO_GROUP
+    } else if node {
+        1
+    } else if name.contains("fluid_pipe") || coolant {
         2
     } else {
         u8::from(name.contains("pipe"))
@@ -52,6 +61,9 @@ pub(super) fn link_signals(registry: &mut Registry) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// 低温管自成一组。
+const CRYO_GROUP: u8 = 23;
 
 /// 铁轨自成一组：两种铁轨互相接上。
 const RAIL_GROUP: u8 = 29;

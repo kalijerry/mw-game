@@ -55,8 +55,39 @@ def tether_waystation():
     return rig((7, 2, 7), group(deck + rails + posts + siding + ties), *lamp(4, 34, 4), *lamp(108, 34, 108))
 
 
-LOOSE = ("tether_cable", "tether_cable_core", "tether_climber_car", "tether_climber_pod", "tether_waystation")
-RIGS = {"tether_anchor_t6": tether_anchor_t6, "tether_cable": tether_cable, "tether_cable_core": tether_cable_core,
+def tether_dock_section():
+    """One pressurised section of the orbital depot: a drum with end hatches and a solar wing on each side."""
+    hull = [drum("x", (0, 24, 24), 11, (6, 42), "bright", "steel_rivet", sides=12)]
+    hatches = [drum("x", (0, 24, 24), 6, (x, x + 4), "hazard", "cast", sides=10) for x in (2, 42)]
+    wings = [box(10, 23, z, 38, 25, z + 11, "graphite") for z in (0, 37)]
+    ribs = [box(x, 12, 12, x + 2, 36, 36, "cast_rivet") for x in (14, 32)]
+    return rig((3, 3, 3), group(hull + hatches + wings + ribs), *lamp(24, 37, 24))
+
+
+def tether_dock_hub():
+    """The finished depot: a corridor ring joining the four sections, held on a neck above the cable end."""
+    ring = [box(16, 48, z, 160, 56, z + 10, "steel_rivet") for z in (16, 150)]
+    ring += [box(x, 48, 26, x + 10, 56, 150, "steel_rivet") for x in (16, 150)]
+    masts = [box(x, 56, z, x + 4, 88, z + 4, "bright") for x in (19, 153) for z in (19, 153)]
+    bands = [box(16, 56, z, 160, 57, z + 2, "hazard") for z in (16, 158)]
+    spokes = [box(26, 49, 85, 150, 53, 91, "cast_rivet"), box(85, 49, 26, 91, 53, 150, "cast_rivet")]
+    neck = [box(84, 0, 84, 92, 49, 92, "cast_rivet"), box(78, 44, 78, 98, 56, 98, "bright")]
+    return rig((11, 6, 11), group(ring + masts + bands + spokes + neck), *lamp(20, 90, 20), *lamp(154, 90, 154))
+
+
+def tether_girder_load():
+    """The seamless ring girder slung flat under the climber, with four straps up to its frames."""
+    ring = [box(4, 2, z, 108, 14, z + 12, "coil") for z in (4, 96)]
+    ring += [box(x, 2, 16, x + 12, 14, 96, "coil") for x in (4, 96)]
+    straps = [box(x, 14, z, x + 3, 30, z + 3, "cast") for x in (38, 71) for z in (38, 71)]
+    spokes = [box(16, 13, 54, 96, 16, 58, "hazard"), box(54, 13, 16, 58, 16, 96, "hazard")]
+    return rig((7, 2, 7), group(ring + straps + spokes))
+
+
+LOOSE = ("tether_dock_section", "tether_dock_hub", "tether_girder_load", "tether_cable", "tether_cable_core", "tether_climber_car", "tether_climber_pod", "tether_waystation")
+RIGS = {"tether_dock_section": tether_dock_section, "tether_dock_hub": tether_dock_hub,
+        "tether_girder_load": tether_girder_load,
+        "tether_anchor_t6": tether_anchor_t6, "tether_cable": tether_cable, "tether_cable_core": tether_cable_core,
         "tether_climber_car": tether_climber_car, "tether_climber_pod": tether_climber_pod,
         "tether_waystation": tether_waystation}
 BLOCKS = {"tether_anchor_t6": "tether_anchor_t6"}
