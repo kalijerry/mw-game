@@ -6,7 +6,7 @@ set -euo pipefail
   printf '滚动测试版，每日自动更新，**不稳定**。\n\n'
   echo "- 提交：${1:?缺少提交号}"
   echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M') UTC"
-  echo "- macOS 包在发布后单独编译补传；列表里暂时没有 macOS 文件，就是还没拿到构建机器。"
+  echo "- macOS 包：暂时没有，发布后单独编译补传。"
   echo
   echo "请整包解压到新的空文件夹，不要只换 exe：新程序配旧的 assets 文件夹会缺画面。"
   echo "玩游戏下载 mw-nightly 包运行 mw-game；只开服下载 mw-server 包，说明在包里。开服机和客户端请用同一版一起更新，新旧版本不能混着联机。"
