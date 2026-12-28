@@ -27,6 +27,10 @@ pub(super) fn bay(
         used: vec!["bay_stored", "bay_count", "bay_inbound", "bay_outbound"],
         ..Custom::default()
     };
+    out.notes.push((
+        tr("ui.site.console.bay_put"),
+        tr("ui.site.console.bay_put_how"),
+    ));
     let mut rows = page.rows.iter().peekable();
     while let Some((key, value)) = rows.next() {
         let SiteValue::Item(id) = value else {
