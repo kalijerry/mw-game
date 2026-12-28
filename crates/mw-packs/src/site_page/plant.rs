@@ -160,6 +160,11 @@ pub fn plant_page(
             text(key, format!("{} / {} / {}", r.made, r.power, r.lost));
         }
     }
+    // 试产完到记满第一分钟之间，说明“改造后”什么时候出数。
+    if view.trial == 0 && view.before.is_some() && view.after.is_none() {
+        let wait = SiteValue::Key("plant_after_wait".into());
+        rows.push(("plant_after_pending".into(), wait));
+    }
     // 哪道工序在出废品、怎么改：靠工艺卡的设备洁净度够了还出就是没固化卡，别的设备只看洁净度。
     for (model, lost, carded) in view.losses.iter().take(LOSS_ROWS) {
         rows.push(("plant_loss_at".into(), SiteValue::Item(model.clone())));
@@ -169,6 +174,10 @@ pub fn plant_page(
             false => "plant_hint_clean",
         };
         rows.push(("plant_hint".into(), SiteValue::Key(hint.into())));
+    }
+    // 换上的新工位占地不同，原来的配套可能够不着：别的工位还在干活时停工原因里看不到。
+    if let Some(m) = view.unready {
+        rows.insert(1, ("plant_unready".into(), lacking(m)));
     }
     let label = match view.stall {
         Some(Stall::Input(_)) => Some("plant_short"),

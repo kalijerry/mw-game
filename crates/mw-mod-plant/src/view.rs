@@ -88,6 +88,8 @@ pub struct HallView {
     pub after: Option<Rate>,
     /// 现在卡在哪；正常生产为 `None`。
     pub stall: Option<Stall>,
+    /// 别的工位照常干活、但有工位缺配套停着时，缺的那一样。整厂因缺配套停工时看 `stall`。
+    pub unready: Option<Module>,
     /// 有工位闲着在等的、要从外面送来的料；别的工位还在做时也列出来。开不了工另有原因时是空的。
     pub waiting: Vec<Res>,
     /// 开着的门数。
