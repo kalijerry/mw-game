@@ -30,6 +30,8 @@ pub(super) struct ServerWorldState {
     pub(super) difficulty: mw_cheats::Difficulty,
     /// 难度变更修订号。
     pub(super) difficulty_revision: u64,
+    /// 死亡不掉落（`/keepinventory`）；从没设过为 `None`，按关处理，也不写进存档。
+    pub(super) keep_inventory: Option<bool>,
     /// 连锁挖掘规则：按本局版本开关，开服的一侧可以换。不进存档。
     pub(super) chain: mw_actions::chain::ChainRules,
 }

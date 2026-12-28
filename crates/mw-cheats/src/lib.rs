@@ -125,6 +125,8 @@ pub enum Cheat {
     Seed,
     /// 查看饮食状态。
     Diet,
+    /// 死亡不掉落，整个世界生效并随存档保存；`None` 为查询。
+    KeepInventory(Option<bool>),
     /// 先饿一截，带的饭菜马上能吃（试玩场景进场用）。
     Hunger,
     /// 在北边放一辆现成的载具，值是 `mw_vehicle_plan::PLANS` 里的编号。
@@ -152,6 +154,7 @@ impl Cheat {
             Self::Cheats(_) => "cheats",
             Self::Seed => "seed",
             Self::Diet => "diet",
+            Self::KeepInventory(_) => "keepinventory",
             Self::Hunger => "hunger",
             Self::Vehicle(_) => "vehicle",
             Self::Ring(_) => "ring",
@@ -163,7 +166,13 @@ impl Cheat {
     pub fn privileged(&self) -> bool {
         !matches!(
             self,
-            Self::SetHome | Self::Home | Self::Spawn | Self::Cheats(_) | Self::Seed | Self::Diet
+            Self::SetHome
+                | Self::Home
+                | Self::Spawn
+                | Self::Cheats(_)
+                | Self::Seed
+                | Self::Diet
+                | Self::KeepInventory(None)
         )
     }
 }

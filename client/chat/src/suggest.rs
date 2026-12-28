@@ -38,7 +38,7 @@ pub fn suggest_for(line: &str, allow_cheats: bool) -> Vec<String> {
             (Some("time"), 1) => TIMES.to_vec(),
             (Some("time"), 2) if words.get(1) == Some(&"set") => TIME_VALUES.to_vec(),
             (Some("weather"), 1) => WEATHERS.to_vec(),
-            (Some("fly" | "minimap" | "cheats"), 1) => SWITCH.to_vec(),
+            (Some("fly" | "minimap" | "cheats" | "keepinventory"), 1) => SWITCH.to_vec(),
             (Some("waypoint"), 1) => WAYPOINT.to_vec(),
             (Some("forceload"), 1) => crate::forceload::SUBCMDS.to_vec(),
             (Some("tp" | "give"), 1) => SELECTORS.to_vec(),

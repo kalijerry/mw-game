@@ -50,6 +50,7 @@ impl Scene<'_> {
         st.chests.stage_save(store)?;
         st.life.vitals.stage_save(store)?;
         st.life.diets.stage_save(store)?;
+        st.server.srv_world.save_rules(store)?;
         st.wildlife.save(store)?;
         st.load_tickets.save(store)?;
         st.circuit.save(store)?;
