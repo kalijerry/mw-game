@@ -43,6 +43,8 @@ pub struct Card {
     pub min_tier: Option<u8>,
     /// 配方表之外的来历说明；有它的卡片不是配方。
     pub note: Option<String>,
+    /// 来历卡的分布说明，一项一行；有它时不另画 `note`。
+    pub details: Vec<String>,
 }
 
 /// 当前页。
@@ -194,6 +196,7 @@ fn item_card(r: &Recipe, inv: &Inventory) -> Card {
         craftable: Some(avail.craftable),
         min_tier: None,
         note: None,
+        details: Vec::new(),
     }
 }
 
@@ -220,6 +223,7 @@ fn fluid_card(f: &FluidRecipe, data: &Data, book: &StationBook) -> Card {
         craftable: None,
         min_tier: Some(f.min_tier).filter(|&t| t > book.tier(&f.station).unwrap_or(0)),
         note: None,
+        details: Vec::new(),
     }
 }
 

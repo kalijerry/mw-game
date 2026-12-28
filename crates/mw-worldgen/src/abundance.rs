@@ -14,7 +14,7 @@ use crate::WorldGen;
 pub const STAGE: &str = "abundant-ores";
 
 /// 小矿团：`(矿石序号, 最低, 最高, 每个 16³ 单元出现的千分点)`。序号见 [`crate::palette::ORE_NAMES`]。
-const CLUSTERS: [(usize, i64, i64, u64); 8] = [
+pub(crate) const CLUSTERS: [(usize, i64, i64, u64); 8] = [
     (2, 24, 79, 420), // 煤
     (0, 8, 71, 360),  // 铁
     (1, 24, 79, 300), // 铜
@@ -24,15 +24,15 @@ const CLUSTERS: [(usize, i64, i64, u64); 8] = [
     (7, 5, 47, 90),   // 石英
     (6, 5, 31, 90),   // 硫
 ];
-const CLUSTER_RADIUS: i64 = 2;
+pub(crate) const CLUSTER_RADIUS: i64 = 2;
 
 /// 大矿脉的格距、离格边的最小距离和出现率。
-const CELL: i64 = 64;
+pub(crate) const CELL: i64 = 64;
 const MARGIN: i64 = 8;
-const PRESENCE_PERCENT: u64 = 80;
+pub(crate) const PRESENCE_PERCENT: u64 = 80;
 
 /// 离地表至少这么多格，地表层保持完整。
-const COVER: i64 = 4;
+pub(crate) const COVER: i64 = 4;
 
 /// 见模块说明。
 pub struct AbundantOreStage {

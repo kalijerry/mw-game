@@ -13,7 +13,7 @@ use crate::palette::BlockId;
 use crate::terrain::SEA_LEVEL;
 
 /// 地貌带的地表装饰表：（植物，千分之几）。按表顺序累计，掷出千分点落在哪一项就用哪一项。
-fn table(biome: Biome) -> &'static [(Flora, u64)] {
+pub(crate) fn table(biome: Biome) -> &'static [(Flora, u64)] {
     use Flora::*;
     match biome {
         Biome::Meadow => &[
@@ -123,7 +123,7 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
 }
 
 /// 水边芦苇的百分比。
-fn shore_reeds(biome: Biome) -> u64 {
+pub(crate) fn shore_reeds(biome: Biome) -> u64 {
     match biome {
         Biome::Wetland => 22,
         Biome::Rainforest => 16,
@@ -136,7 +136,7 @@ fn shore_reeds(biome: Biome) -> u64 {
 const SEAGRASS_DEPTH: i64 = 9;
 
 /// 浅水底海草的百分比：冷水和赤砂带不长。
-fn seagrass(biome: Biome) -> u64 {
+pub(crate) fn seagrass(biome: Biome) -> u64 {
     match biome {
         Biome::Tundra | Biome::Taiga | Biome::SnowRidge | Biome::RedSand => 0,
         Biome::Wetland | Biome::Rainforest => 18,

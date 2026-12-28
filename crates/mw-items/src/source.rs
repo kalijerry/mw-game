@@ -25,6 +25,23 @@ pub enum Way {
     Fuel,
 }
 
+/// 世界里生成的东西长在哪。文字都是语言条目键。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Habitat {
+    /// 哪个世界、哪一层。
+    pub place: String,
+    /// 出现的最低和最高高度；地表的东西没有。
+    pub heights: Option<(i64, i64)>,
+    /// 最多的那一段高度。
+    pub peak: Option<(i64, i64)>,
+    /// 生态；空的表示不限。
+    pub biomes: Vec<String>,
+    /// `biomes` 列的是“除了这些”。
+    pub except: bool,
+    /// 至少要用的工具（物品标识）。
+    pub tool: Option<String>,
+}
+
 /// 一种来源。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Source {
@@ -34,6 +51,8 @@ pub struct Source {
     pub needs: Vec<String>,
     /// 说明的语言条目键；界面查不到时原样显示。
     pub note: String,
+    /// 世界生成的分布；别的来历没有。
+    pub habitat: Option<Habitat>,
 }
 
 /// 一件物品的一种“其他用途”：经由 `source` 得到 `product`；烧掉之类没有产物。
@@ -59,7 +78,24 @@ impl SourceBook {
             way,
             needs: needs.iter().map(|&s| s.to_owned()).collect(),
             note: note.to_owned(),
+            habitat: None,
         };
+        self.push(item, source);
+    }
+
+    /// 登记 `item` 在世界里的分布。
+    pub fn add_habitat(&mut self, item: &str, note: &str, habitat: Habitat) {
+        let source = Source {
+            way: Way::World,
+            needs: Vec::new(),
+            note: note.to_owned(),
+            habitat: Some(habitat),
+        };
+        self.push(item, source);
+    }
+
+    fn push(&mut self, item: &str, source: Source) {
+        let way = source.way;
         let list = self.by_item.entry(item.to_owned()).or_default();
         if !list.contains(&source) {
             let at = list.partition_point(|s| s.way <= way);
@@ -73,6 +109,7 @@ impl SourceBook {
             way: Way::Fuel,
             needs: vec![item.to_owned()],
             note: note.to_owned(),
+            habitat: None,
         };
         self.burns.insert(item.to_owned(), source);
     }

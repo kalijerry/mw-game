@@ -39,6 +39,7 @@ pub mod fluid_markers;
 pub mod fluids;
 pub mod generator;
 pub mod guarantee;
+pub mod habitat;
 mod harvest;
 pub mod hash;
 pub mod home_ores;
