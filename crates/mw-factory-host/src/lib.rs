@@ -84,6 +84,7 @@ mod plants;
 mod pour;
 mod power_view;
 mod priority_use;
+mod probe_card;
 mod process;
 mod pump_drive;
 mod pumped_store;
@@ -108,6 +109,7 @@ pub use mw_mod_contract::{
     SiteView as ContractSiteView,
 };
 pub use oilfield::OIL_SHORT;
+pub use probe_card::ProbeCard;
 pub use rules::select_rule;
 mod contract;
 mod park;

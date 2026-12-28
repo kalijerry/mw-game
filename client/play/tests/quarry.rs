@@ -2,103 +2,13 @@
 //! 采石机：水车带动时往下挖天然地层，货进旁边的箱子；别人搭的方块原样留着。
 
 mod power_support;
+mod quarry_fx;
 
 use mw_logistics::store::ItemStore;
-use mw_play::{Conduits, Containers, Industry};
-use mw_world::Registry;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
-use power_support::{blocks, Mem};
-
-const AT: BlockPos = BlockPos::new(8, 20, 8);
-const CHEST: BlockPos = BlockPos::new(9, 20, 8);
-const WHEEL: BlockPos = BlockPos::new(8, 20, 9);
-
-struct Fx {
-    reg: Registry,
-    world: World,
-    ind: Industry,
-    cond: Conduits,
-    cont: Containers,
-}
-
-impl Fx {
-    fn new(wheel: bool) -> Self {
-        let reg = blocks();
-        let ind = Industry::new(&reg).unwrap();
-        let cond = Conduits::new(&reg);
-        let cont = Containers::new(&reg, 64);
-        let mut world = World::new();
-        world.insert_chunk(ChunkPos::new(0, 1, 0), Chunk::filled(AIR));
-        world.drain_events();
-        let mut fx = Self {
-            reg,
-            world,
-            ind,
-            cond,
-            cont,
-        };
-        // 第一层：一圈石头里夹一块木板和一块铜矿。
-        for x in 6..=10 {
-            for z in 6..=10 {
-                fx.put(BlockPos::new(x, 19, z), "base:stone");
-            }
-        }
-        fx.put(BlockPos::new(7, 19, 6), "base:planks");
-        fx.put(BlockPos::new(6, 19, 6), "base:ore_copper");
-        fx.put(AT, "base:quarry:west");
-        fx.put(CHEST, "base:chest");
-        if wheel {
-            fx.put(WHEEL, "base:waterwheel_t1");
-            for (x, y, z) in [(8, 21, 9), (7, 20, 9), (9, 20, 9), (8, 20, 10)] {
-                fx.put(BlockPos::new(x, y, z), "base:water");
-            }
-        }
-        assert!(fx.settle().is_empty());
-        fx
-    }
-
-    fn put(&mut self, pos: BlockPos, name: &str) {
-        let id = self
-            .reg
-            .lookup(name)
-            .unwrap_or_else(|| panic!("缺少 {name}"));
-        self.world.set_block(pos, id);
-    }
-
-    fn settle(&mut self) -> Vec<(u32, u32)> {
-        let events = self.world.drain_events();
-        self.cond.on_events(&self.world, &events);
-        let mut drops = self.cont.on_events(&self.world, &events);
-        drops.extend(self.ind.apply_with_pipes(
-            &self.world,
-            &mut self.cond,
-            &mut self.cont,
-            &events,
-        ));
-        drops.into_iter().flat_map(|d| d.items).collect()
-    }
-
-    fn run(&mut self, steps: u32) {
-        for _ in 0..steps {
-            self.ind.tick(0.1);
-            for (pos, id) in self.ind.dig_quarries(&self.world) {
-                self.world.set_block(pos, id);
-            }
-            self.settle();
-        }
-    }
-
-    fn count(&mut self, key: &str) -> u32 {
-        let item = self.ind.items().id(key).unwrap().0;
-        let chest = self.cont.chest_at(&self.world, CHEST).unwrap();
-        let n = chest.read().unwrap().count_of(item);
-        n
-    }
-
-    fn is(&self, pos: BlockPos, name: &str) -> bool {
-        self.world.block(pos) == self.reg.lookup(name)
-    }
-}
+use mw_play::Industry;
+use mw_world::{BlockAccess, BlockPos, ChunkPos, AIR};
+use power_support::Mem;
+use quarry_fx::*;
 
 #[test]
 fn a_driven_quarry_digs_ground_and_leaves_built_blocks() {
@@ -172,17 +82,6 @@ fn a_charged_quarry_is_faster_and_loses_every_fourth_cell() {
     );
 }
 
-/// 采石机下面接上三层空区块。
-fn deep_world() -> Fx {
-    let mut fx = Fx::new(true);
-    for y in [0, -1, -2] {
-        fx.world
-            .insert_chunk(ChunkPos::new(0, y, 0), Chunk::filled(AIR));
-    }
-    fx.world.drain_events();
-    fx
-}
-
 /// 第 39 层的两格铁矿：一格在矿柱位置上，一格不在。
 const PILLAR: BlockPos = BlockPos::new(8, -20, 8);
 const STOPE: BlockPos = BlockPos::new(7, -20, 8);
@@ -247,18 +146,6 @@ fn simple_mining_stops_at_the_deep_layers_without_backfill() {
     fx.run(2000);
     assert!(fx.is(STOPE, "base:ore_iron"));
     assert_eq!(fx.ind.conveyor.mine_lack(AT), None);
-}
-
-/// 装一台设备和带它的水车，水车除设备那一面外浸在水里。
-fn driven_gear(fx: &mut Fx, name: &str, at: BlockPos, wheel: BlockPos) {
-    fx.put(at, name);
-    fx.put(wheel, "base:waterwheel_t1");
-    for [dx, dy, dz] in [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]] {
-        let side = wheel.offset([dx, dy, dz]);
-        if fx.world.block(side) == Some(AIR) {
-            fx.put(side, "base:water");
-        }
-    }
 }
 
 /// 井下破碎机配上提升机，深部挖到同一格用的时间更短。
