@@ -7,8 +7,10 @@ if [[ "$RUNNER_OS" == Windows && ( -e "$d" || -e "$d.zip" ) ]]; then
     echo "请使用新的 Windows 客户端输出目录和归档名：$d" >&2
     exit 1
 fi
-mkdir -p "$d/assets/packs"
-cp -r assets/packs/default assets/packs/modern assets/packs/relief "$d/assets/packs/"
+# 不复用上次打包的材质目录，避免归档带上已经下架的层。
+mkdir -p "$d/assets"
+mkdir "$d/assets/packs"
+cp -r assets/packs/default assets/packs/modern "$d/assets/packs/"
 cp -r assets/fonts "$d/assets/"
 # 开源库要求随副本附版权与许可声明。
 cp THIRD_PARTY_LICENSES.txt "$d/第三方许可证.txt"
