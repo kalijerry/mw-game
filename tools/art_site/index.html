@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>美术总目录</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0; font: 14px/1.5 system-ui, sans-serif; }
+header { position: sticky; top: 0; background: Canvas; padding: 10px 16px; border-bottom: 1px solid GrayText; }
+h1 { font-size: 18px; margin: 0 0 6px; }
+input { width: min(360px, 100%); padding: 6px 8px; font: inherit; }
+button { font: inherit; margin: 6px 4px 0 0; padding: 3px 10px; cursor: pointer; }
+button[aria-pressed=true] { font-weight: 700; border-width: 2px; }
+main { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; padding: 14px 16px; }
+a { display: block; text-decoration: none; color: inherit; border: 1px solid GrayText; border-radius: 6px; padding: 8px; text-align: center; overflow-wrap: anywhere; }
+a:hover { border-color: LinkText; }
+img { width: 144px; height: 144px; image-rendering: auto; }
+small { display: block; opacity: .65; }
+#more { margin: 0 16px 24px; }
+</style>
+<header>
+<h1>美术总目录</h1>
+<input id="q" type="search" placeholder="按中文名或英文名搜索">
+<div id="tabs"></div>
+<small>点一项下载工程文件，用建模软件 5.0 以上打开。方块下载的是压缩包，里面两个文件要放在一起。</small>
+</header>
+<main id="list"></main>
+<button id="more">再显示一些</button>
+<script src="data.js"></script>
+<script>
+const STEP = 200;
+let kind = "", shown = STEP;
+const q = document.getElementById("q"), list = document.getElementById("list"), more = document.getElementById("more");
+function matching() {
+  const words = q.value.trim().toLowerCase();
+  return ITEMS.filter(i => (!kind || i.kind === kind) && (!words || (i.name + " " + i.id).toLowerCase().includes(words)));
+}
+function card(item) {
+  const a = document.createElement("a");
+  a.href = item.file;
+  a.download = item.file.split("/").pop();
+  const img = document.createElement("img");
+  img.src = item.thumb; img.loading = "lazy"; img.alt = "";
+  const name = document.createElement("div");
+  name.textContent = item.name;
+  const note = document.createElement("small");
+  note.textContent = item.id + (item.original ? " · 原件" : " · 由脚本生成");
+  a.append(img, name, note);
+  return a;
+}
+function draw() {
+  const found = matching();
+  list.replaceChildren(...found.slice(0, shown).map(card));
+  more.hidden = found.length <= shown;
+}
+for (const [key, label] of [["", "全部"], ...Object.entries(KINDS)]) {
+  const count = ITEMS.filter(i => !key || i.kind === key).length;
+  if (!count) continue;
+  const b = document.createElement("button");
+  b.textContent = label + " " + count;
+  b.setAttribute("aria-pressed", key === kind);
+  b.onclick = () => {
+    kind = key; shown = STEP;
+    for (const other of b.parentNode.children) other.setAttribute("aria-pressed", other === b);
+    draw();
+  };
+  document.getElementById("tabs").append(b);
+}
+q.oninput = () => { shown = STEP; draw(); };
+more.onclick = () => { shown += STEP; draw(); };
+draw();
+</script>
+</html>
