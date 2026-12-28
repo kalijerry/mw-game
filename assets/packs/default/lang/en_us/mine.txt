@@ -1,3 +1,9 @@
 play.quarry.no_fan = Deep level, no ventilation: output limited. Run a mine fan by the quarry
 play.quarry.no_pump = Deep level, no drainage: output limited. Run a mine pump by the quarry
 play.quarry.no_fan_no_pump = Deep level, no ventilation or drainage: output limited. Run a mine fan and pump by the quarry
+play.probe.idle = The probe drill has no drive
+play.probe.depth = Probed {depth} layers down
+play.probe.ores = Metal ore: {list}
+play.probe.none = No metal ore underneath
+play.probe.root = Ore root at layer {layer}
+play.probe.no_root = No ore root, only a vein

@@ -104,6 +104,10 @@ const SKY_RECIPES: &[Overrides] = &[
         "machine",
         include_str!("../data/editions/sky/recipes/gate.json"),
     ),
+    (
+        "machine",
+        include_str!("../data/editions/sky/recipes/final.json"),
+    ),
 ];
 
 /// 轻量版的任务层：`data/editions/light/quests/` 下每个文件一层，按文件名排序，由构建脚本收集。
