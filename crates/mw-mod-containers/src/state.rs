@@ -4,7 +4,7 @@ use crate::{Burn, Chest, ContainersStage, Write};
 use mw_items::{ItemData, ItemRegistry, ItemStack};
 use mw_runtime::action::ResKey;
 use mw_runtime::Coord;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// 当前世界的全部箱子与遗物箱，按坐标索引。
@@ -15,6 +15,8 @@ pub struct Containers {
     items: Arc<ItemRegistry>,
     /// 换算抽屉的物品对，不落盘，由宿主按配方表装上。
     pairs: crate::Pairs,
+    /// 只能当燃料的物品名，不落盘，同样由宿主按配方表装上。
+    fuel_only: Arc<BTreeSet<String>>,
     pub(crate) chests: BTreeMap<[Coord; 3], Chest>,
     revs: BTreeMap<[Coord; 3], u64>,
     changes: crate::changes::Changes,
@@ -28,6 +30,7 @@ impl Containers {
         Self {
             items,
             pairs: Default::default(),
+            fuel_only: Default::default(),
             locks: Default::default(),
             chests: BTreeMap::new(),
             revs: BTreeMap::new(),
@@ -44,6 +47,16 @@ impl Containers {
     /// 换算抽屉的物品对。
     pub fn pairs(&self) -> &crate::Pairs {
         &self.pairs
+    }
+
+    /// 装上只能当燃料的物品名单，见 [`crate::fuel_only_items`]。
+    pub fn set_fuel_only(&mut self, keys: BTreeSet<String>) {
+        self.fuel_only = Arc::new(keys);
+    }
+
+    /// 只能当燃料的物品名单。
+    pub fn fuel_only(&self) -> &Arc<BTreeSet<String>> {
+        &self.fuel_only
     }
 
     /// 物品登记表。

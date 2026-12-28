@@ -87,6 +87,11 @@ fn claim_and_team_commands_parse_and_default_permission_is_enabled() {
     assert!(AuthorityGrants::new().has_command(PlayerId(5), CommandPerm::Claim));
     assert!(ServerCommand::parse("/claim 1").is_err());
     assert!(ServerCommand::parse("/team public maybe").is_err());
+    assert!(ServerCommand::parse("/team invite").is_err());
+    assert_eq!(
+        ServerCommand::parse("/team invite Bob member").unwrap(),
+        ServerCommand::Claim("invite Bob member".into())
+    );
 }
 
 #[test]
@@ -159,4 +164,35 @@ fn web_claims_and_persistence_filter_private_and_survive_reopen() {
     store.set(reopened.web_claims());
     assert!(store.of(1).is_empty());
     assert!(store.of(3).is_empty());
+}
+
+#[test]
+fn team_commands_take_player_names_and_members_can_list_and_leave() {
+    let grants = AuthorityGrants::new();
+    for (id, name) in [(1, "Alice"), (2, "Bob"), (3, "Sam"), (4, "sam")] {
+        grants.set_display_name(PlayerId(id), name).unwrap();
+    }
+    let mut st = test_state(Some(server()), grants);
+    let mut say = |id, line: &str| match run(&mut st, PlayerId(id), line) {
+        Ok(done) => done.message,
+        Err(e) => e.to_string(),
+    };
+    assert_eq!(say(1, "list"), "you are not in a team");
+    say(1, "team north");
+    assert_eq!(say(1, "invite bob member"), "team added Bob as member");
+    assert_eq!(say(1, "invite #3 guest"), "team added Sam as guest");
+    assert_eq!(
+        say(1, "invite sam member"),
+        "several players named sam, use #3, #4"
+    );
+    assert_eq!(say(1, "invite carol member"), "no player named carol");
+    assert_eq!(
+        say(2, "list"),
+        "team roster north: owner=Alice; member=Bob; guest=Sam"
+    );
+    assert_eq!(say(1, "leave"), "the team owner cannot leave");
+    assert_eq!(say(2, "leave"), "team left north");
+    assert_eq!(say(2, "list"), "you are not in a team");
+    assert_eq!(say(1, "remove #3"), "team removed Sam");
+    assert_eq!(say(1, "list"), "team roster north: owner=Alice");
 }

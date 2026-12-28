@@ -35,8 +35,9 @@ pub use crate::expedition_hud::{
 };
 pub use crate::far_terrain::{FarTerrain, HamletClearings};
 pub use crate::furnaces::{
-    fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
-    FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
+    fuel_burn_ms, is_fuel_only, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces,
+    SharedFurnace, FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT,
+    FURNACE_SLOTS,
 };
 pub use crate::fx_events::FxEvent;
 pub use crate::game::{FrameOutput, LoadingReadiness, VoxelGame};
@@ -81,7 +82,7 @@ pub use mw_actions::enchant::{
 };
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
-pub use mw_factory_host::{select_rule, SCRIPT_PREFIX};
+pub use mw_factory_host::{select_rule, HAND_SIEVE, SCRIPT_PREFIX};
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_pack_view::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
@@ -121,7 +122,7 @@ pub use {
     crate::remote::{QuickCmd, QuickReply},
     crate::site_api::goods_name,
     crate::structure_view::{CellState, PlanCell, PlanSheet},
-    mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
+    mw_actions::factory::{decode_bind, BIND_KEY, HAND as CMD_HAND, PROGRAM_KEY},
     mw_factory_host::{
         camera_volume, filter_item, lane_item, list_item, parse_haul, parse_lane, parse_launch,
         parse_rail, parse_rule, recipe_item, rule_item, switch_item, use_notice_key, valve_item,

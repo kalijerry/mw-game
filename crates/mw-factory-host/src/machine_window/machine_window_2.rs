@@ -59,6 +59,9 @@ impl FactoryState {
                 if code == 3 && ind.shop.factory.cables.touches_source(pos) {
                     code = 9;
                 }
+                if matches!(code, 3 | 9) && ind.waits_for_hand(pos) {
+                    code = HAND_SIEVE;
+                }
                 // 1 过压、2 档位不符：把要几档、接的几档一起带给窗口。
                 let note = matches!(code, 1 | 2).then(|| ind.voltage_note(pos));
                 (WindowState::Paused, code, note.flatten(), vec![])
@@ -156,6 +159,8 @@ impl FactoryState {
             _ if !needs => PowerFeed::Unneeded,
             mw_machine::Feed::Cable => PowerFeed::Cable,
             mw_machine::Feed::Drive => PowerFeed::Drive,
+            // 没接传动的筛分台是手筛的，用不着动力条。
+            mw_machine::Feed::Nothing if ind.is_sieve(pos) => PowerFeed::Unneeded,
             mw_machine::Feed::Nothing => PowerFeed::Loose,
         };
         let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();

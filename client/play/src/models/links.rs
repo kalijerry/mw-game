@@ -144,5 +144,18 @@ pub fn link_machines(
             registry.update(id, |def| def.link_groups |= ALL_GROUPS)?;
         }
     }
+    link_drives(registry)
+}
+
+/// 传动轴只朝接得了动力的方块伸臂。哪些接得了由工厂的接线规则决定，不另列名单。
+#[cfg(feature = "factory")]
+fn link_drives(registry: &mut Registry) -> Result<(), String> {
+    // 没开工厂线的方块表里没有传动轴。
+    if registry.lookup("base:drive_shaft").is_none() {
+        return Ok(());
+    }
+    for id in mw_factory_host::drive_takers(registry)? {
+        registry.update(id, |def| def.link_groups |= 1 << mw_world::STRAIGHT_GROUP)?;
+    }
     Ok(())
 }

@@ -213,6 +213,20 @@ fn clicking_a_required_item_opens_recipes_and_closing_returns() {
 }
 
 #[test]
+fn clicking_the_selected_node_again_opens_its_recipe() {
+    let mut rig = Rig::new();
+    let (x, y) = rig.node("base:two");
+    rig.click(x, y);
+    assert!(matches!(rig.ui.screen, Screen::Quests));
+    let (x, y) = rig.node("base:two");
+    rig.click(x, y);
+    assert!(matches!(rig.ui.screen, Screen::Recipes(_)));
+    rig.send(UiEvent::Key(Key::Escape));
+    assert!(matches!(rig.ui.screen, Screen::Quests));
+    assert_eq!(rig.selected().as_deref(), Some("base:two"));
+}
+
+#[test]
 fn tracked_quests_are_saved_and_listed_on_the_hud() {
     let mut rig = Rig::new();
     let (x, y) = rig.node("base:two");

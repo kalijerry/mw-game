@@ -116,6 +116,8 @@ pub enum Command {
     Spawnpoint,
     /// 查看饮食状态。
     Diet,
+    /// 死亡不掉落；`None` 为查询。
+    KeepInventory(Option<bool>),
     /// 换到指定维度，不存在就创建；`None` 列出维度。名字没写命名空间时由执行方补 `base:`。
     Dim(Option<String>),
     /// 可以走上去的大环。
@@ -187,6 +189,7 @@ impl Command {
             Self::Heal(_) => "heal",
             Self::Spawnpoint => "spawnpoint",
             Self::Diet => "diet",
+            Self::KeepInventory(_) => "keepinventory",
             Self::Dim(_) => "dim",
             Self::Ring(_) => "ring",
             Self::Vehicle(_) => "vehicle",
@@ -234,6 +237,7 @@ impl Command {
             Self::Cheats(v) => Cheat::Cheats(v),
             Self::Seed => Cheat::Seed,
             Self::Diet => Cheat::Diet,
+            Self::KeepInventory(v) => Cheat::KeepInventory(v),
             Self::Ring(RingOp::Build) => Cheat::Ring(RingCmd::Build),
             Self::Ring(RingOp::Clear) => Cheat::Ring(RingCmd::Clear),
             Self::Vehicle(Some(ref kind)) => return Cheat::parse("vehicle", &[kind])?,

@@ -113,6 +113,12 @@ impl Conveyor {
         }
     }
 
+    /// 靠传动走的方块（刷石机不用传动）。要先 [`Self::bind_blocks`]。
+    pub fn driven_blocks(&self) -> impl Iterator<Item = BlockId> + '_ {
+        let all = self.blocks.keys().copied();
+        all.filter(|id| !self.makers.contains(id))
+    }
+
     /// 按版本规则关掉矿井的分层限产和房柱法。
     pub fn set_simple_mining(&mut self, simple: bool) {
         self.simple_mining = simple;

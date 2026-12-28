@@ -85,6 +85,10 @@ pub trait HopperWorld {
     fn halted(&self, _hopper: [Coord; 3]) -> bool {
         false
     }
+    /// 这种物品是否只能当燃料：是的话从上方进不了熔炉原料槽，默认都不是。
+    fn fuel_only(&self, _item: &str) -> bool {
+        false
+    }
 }
 
 /// 从普通容器以外的出货盘预留一件通过空位检查的成品，不能反向投料。
@@ -172,6 +176,9 @@ fn transfer(
         }
         let Some(stack) = a[i] else { continue };
         if stack.count <= fresh.get(&(from, i)).copied().unwrap_or(0) {
+            continue;
+        }
+        if target == Port::Furnace && down && world.fuel_only(&items.get(stack.item).key) {
             continue;
         }
         let Some(j) = room(&b, target, down, &stack, items) else {

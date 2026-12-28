@@ -113,7 +113,7 @@ impl Ui {
         }
         if rail_out.consumed {
             if let Some(lookup) = rail_out.lookup {
-                self.apply_rail_lookup(lookup, &scoped_data, &player.inv);
+                self.apply_rail_lookup(lookup, &scoped_data, player);
             }
             let mut actions = rail_out.actions;
             if let Some(trigger) = rail_out.chain_craft {

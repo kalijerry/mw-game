@@ -63,3 +63,20 @@ fn manual_view_and_request_use_the_same_budget() {
     assert_eq!((requested.sim, requested.chunks), (4, 3));
     assert_eq!((cfg.threads, cfg.max_generating), (3, 12));
 }
+
+#[test]
+fn window_opened_by_right_click_ignores_that_press() {
+    let pos = egui::pos2(40., 40.);
+    let button = |pressed| egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Secondary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let mut events = vec![egui::Event::PointerMoved(pos), button(true), button(false)];
+    drop_opening_press(&mut events);
+    let out = mw_uipaint::Translator::new(1.).translate_in(&events, 0., false, true);
+    assert!(out.iter().all(|e| e.press_info().is_none()), "{out:?}");
+    // 指针位置要留下，不然新窗口里不动鼠标就点不中。
+    assert!(out.iter().any(|e| matches!(e, mw_ui::UiEvent::Move { .. })));
+}

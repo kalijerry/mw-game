@@ -153,10 +153,14 @@ impl Ui {
             .get(key)
             .and_then(|rid| data.recipes.get(rid))
             .or_else(|| {
-                how_to_make(data.recipes, item, &player.inv)
-                    .into_iter()
-                    .find(|(r, _)| r.is_grid())
-                    .map(|(r, _)| r)
+                how_to_make(
+                    data.recipes,
+                    item,
+                    &crate::card_stock::of(&self.screen, data, player),
+                )
+                .into_iter()
+                .find(|(r, _)| r.is_grid())
+                .map(|(r, _)| r)
             });
         let (Screen::Inventory(screen), Some(recipe)) = (&mut self.screen, recipe) else {
             self.push_sound(UiSound::Denied);
@@ -199,9 +203,10 @@ impl Ui {
             PadQuickAction::SaveRecipe | PadQuickAction::SaveChain => {
                 let Some(id) = item else { return vec![] };
                 let chain = act == PadQuickAction::SaveChain;
+                let stock = crate::card_stock::of(&self.screen, data, player);
                 if self
                     .rail
-                    .save_item_recipe(&mut self.bookmarks, id, chain, data, &player.inv)
+                    .save_item_recipe(&mut self.bookmarks, id, chain, data, &stock)
                 {
                     vec![UiAction::BookmarksChanged]
                 } else {

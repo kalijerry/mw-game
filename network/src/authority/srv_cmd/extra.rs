@@ -1,16 +1,46 @@
-//! `/locate` 与 `/difficulty` 服务端执行逻辑及解析/定位单元测试。
+//! `/locate` 与 `/difficulty` 服务端执行逻辑及解析/定位单元测试；随存档保存的世界规则。
 
 use super::{ServerCommandOutcome, ServerCommandReceipt};
+use crate::authority::srv_cmd_parse::ServerWorldState;
 use crate::authority::state::AuthorityState;
 use anyhow::{Context, Result};
 use mw_cheats::{Difficulty, LocateTarget};
 use mw_coord::Coord;
 use mw_hamlet::sites_in;
 use mw_mainline::{sanctum_anchor, sanctum_bearing};
+use mw_save::StateStore;
 use mw_session::PlayerId;
 use mw_worldgen::terrain::LayeredTerrain;
 
 const VILLAGE_SEARCH_RADIUS: Coord = 1280;
+
+/// 死亡不掉落的存档域：一个字节，0 关 1 开。
+const KEEP_INVENTORY_DOMAIN: &str = "authority-keep-inventory";
+
+impl ServerWorldState {
+    pub(in crate::authority) fn keeps_inventory(&self) -> bool {
+        self.keep_inventory == Some(true)
+    }
+
+    /// 开服时读回随存档保存的规则；内容认不得就拒绝开服，免得悄悄按默认掉落。
+    pub(in crate::authority) fn load_rules(mut self, store: &mut dyn StateStore) -> Result<Self> {
+        self.keep_inventory = match store.read_state(KEEP_INVENTORY_DOMAIN)?.as_deref() {
+            None => None,
+            Some([0]) => Some(false),
+            Some([1]) => Some(true),
+            Some(_) => anyhow::bail!("bad keep-inventory rule in save"),
+        };
+        Ok(self)
+    }
+
+    /// 与世界同一批次写出。
+    pub(in crate::authority) fn save_rules(&self, store: &mut dyn StateStore) -> Result<()> {
+        if let Some(on) = self.keep_inventory {
+            store.write_state(KEEP_INVENTORY_DOMAIN, &[u8::from(on)])?;
+        }
+        Ok(())
+    }
+}
 
 pub(in crate::authority) fn run_locate(
     st: &AuthorityState,

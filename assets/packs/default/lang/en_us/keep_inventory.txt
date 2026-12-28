@@ -1,0 +1,4 @@
+chat.cmd.keepinventory.help = Keep your items on death (whole world); no argument shows the current state
+chat.arg.keepinventory.state = Turn it on or off (omit to check)
+desk.exec.keep_inventory_on = Keep inventory on death is on
+desk.exec.keep_inventory_off = Keep inventory on death is off

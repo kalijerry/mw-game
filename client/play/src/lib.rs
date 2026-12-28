@@ -122,6 +122,7 @@ mod look_probe;
 pub use look_pin::AimTarget;
 pub mod bio_hud;
 pub mod expedition_hud;
+mod hive_bees;
 #[cfg(feature = "vault")]
 mod hive_locator;
 mod instrument;

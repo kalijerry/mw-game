@@ -132,9 +132,13 @@ impl Play {
     }
 
     /// 本帧交给界面库的输入。刚被叠加界面用掉的按键和文字不再往下传。
-    pub(super) fn egui_input(&mut self) -> egui::RawInput {
+    /// `was_open` 是本帧开头有没有界面开着：这批输入发生时看到的画面。
+    pub(super) fn egui_input(&mut self, was_open: bool) -> egui::RawInput {
         let mut raw = self.gui.take_egui_input(&self.window);
         raw.events.extend(crate::agent::take_egui_events());
+        if !was_open && self.vui.ui.open() {
+            drop_opening_press(&mut raw.events);
+        }
         let victory = self.overlay.victory_open();
         if (self.overlay.take_swallow() | self.command.take_swallow()) && !victory {
             raw.events.retain(|e| {
@@ -161,6 +165,13 @@ impl Play {
         hud.fps_line = self.fps_line();
         hud.fps = self.display.fps();
     }
+}
+
+/// 本帧才打开的窗口不接打开它的那次按下：那一下已经用在世界里的方块上，
+/// 再交给窗口会点中指针底下的格子（右键开工作台会把那一叠对半拿起）。
+/// 之后到的松开事件没有对应的按下，界面不会动作。
+fn drop_opening_press(events: &mut Vec<egui::Event>) {
+    events.retain(|e| !matches!(e, egui::Event::PointerButton { pressed: true, .. }));
 }
 
 /// 蓬松树叶的范围（区块）。再远叶簇只剩几个像素，换回方块树叶省显卡。

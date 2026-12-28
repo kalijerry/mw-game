@@ -133,6 +133,15 @@ impl VoxelGame {
         source.is_some() && self.block(at) == source
     }
 
+    /// 空手右键这台机器是手筛而不是开窗：`data` 是服务端回的窗口内容。
+    /// 车上的机器停工，照常开窗。
+    #[cfg(feature = "factory")]
+    pub fn sifts_by_hand(&self, at: BlockPos, data: &[u8]) -> bool {
+        let inner = crate::LockWindow::window(data).map(|(_, inner)| inner);
+        let window = inner.and_then(mw_factory_host::MachineWindow::decode);
+        !self.is_aboard(at) && window.is_ok_and(|w| w.reason == mw_factory_host::HAND_SIEVE)
+    }
+
     /// 这一格是不是储罐；工厂包没编进来时永远不是。
     fn vault_here(&self, id: mw_world::BlockId) -> bool {
         #[cfg(feature = "vault")]

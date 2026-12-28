@@ -1,0 +1,15 @@
+desk.team.added = Added {name} to the team as {role}
+desk.team.created = Team created (#{id})
+desk.team.group = {role}: {names}
+desk.team.guest = guest
+desk.team.left = You left team {team}
+desk.team.member = member
+desk.team.no_player = No player named {name}
+desk.team.none = You are not in a team
+desk.team.owner = owner
+desk.team.owner_stays = The team owner cannot leave
+desk.team.removed = Removed {name} from the team
+desk.team.roster = Team {team} - {list}
+desk.team.same_name = Several players are named {name}, use a number: {ids}
+desk.team.sep = ; 
+desk.team.set = {name} is now {role}

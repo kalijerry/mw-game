@@ -33,6 +33,7 @@ fn plain_text(reason: u8) -> String {
         7 => "play.factory.wait.remote_full",
         8 => "play.factory.wait.terminal_full",
         9 => "play.factory.wait.drive_away",
+        mw_factory_host::HAND_SIEVE => "play.factory.wait.hand_sieve",
         _ => "play.factory.wait.none",
     };
     crate::i18n::tr(key)

@@ -97,7 +97,10 @@ impl ChestHost {
     pub(super) fn with_sim(mut self, recipes: Arc<RecipeRegistry>, now_ms: u64) -> Self {
         self.containers
             .set_pairs(mw_mod_containers::pairs(&recipes));
-        let items = self.containers.items();
+        let items = self.containers.items().clone();
+        self.containers
+            .set_fuel_only(mw_mod_containers::fuel_only_items(&items, &recipes));
+        let items = &items;
         self.sim.blast_recipes = Some(filtered_recipes(items, &recipes, FurnaceKind::Blast));
         self.sim.smoker_recipes = Some(filtered_recipes(items, &recipes, FurnaceKind::Smoker));
         self.sim.recipes = Some(recipes);

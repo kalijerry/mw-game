@@ -137,6 +137,13 @@ pub const SPECS: &[Spec] = &[
         privileged: false,
     },
     Spec {
+        name: "keepinventory",
+        aliases: &[],
+        usage: "/keepinventory [on|off]",
+        help: "chat.cmd.keepinventory.help",
+        privileged: true,
+    },
+    Spec {
         name: "map",
         aliases: &[],
         usage: "/map",
