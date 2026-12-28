@@ -1,7 +1,6 @@
-//! 从 `flood` 拆出：`solve_internal_water`、`collect_openings`、`count_wall_faces` 等。
+//! 从 `flood` 拆出：`solve_internal_water`。
 
 use super::*;
-use std::collections::{BTreeMap, HashMap};
 
 /// 求解舱内积水体积 `v_flood` 在局部上方向 `local_n` 下的水平自由液面位置、质心与自由液面二次矩。
 pub(super) fn solve_internal_water(
@@ -70,72 +69,4 @@ pub(super) fn solve_internal_water(
         (0.0, 0.0)
     };
     (com, fs_i)
-}
-
-pub(super) fn collect_openings(
-    cells: &[Cell3],
-    set: &BTreeSet<Cell3>,
-    dense: &Dense,
-) -> Vec<Vector> {
-    let mut openings = Vec::new();
-    for &c in cells {
-        for d in DIRS {
-            let n = step(c, d);
-            if set.contains(&n) {
-                continue;
-            }
-            if dense.inside(n) && dense.watertight(dense.slot(n)) {
-                continue;
-            }
-            openings.push((center(c) + center(n)) * 0.5);
-        }
-    }
-    openings
-}
-
-pub(super) fn count_wall_faces(cells: &[Cell3], dense: &Dense) -> usize {
-    let mut count = 0;
-    for &c in cells {
-        for d in DIRS {
-            let n = step(c, d);
-            if dense.inside(n) && dense.watertight(dense.slot(n)) {
-                count += 1;
-            }
-        }
-    }
-    count
-}
-
-pub(super) fn best_overlap_flood(room: &[Cell3], owner: &HashMap<Cell3, u32>, old: &[Hold]) -> f32 {
-    let mut shared = BTreeMap::<u32, usize>::new();
-    for c in room {
-        if let Some(&i) = owner.get(c) {
-            *shared.entry(i).or_default() += 1;
-        }
-    }
-    // 按旧舱室顺序比较，重叠一样多时取靠前的。
-    let mut best = (0usize, 0.0f32);
-    for (i, overlap) in shared {
-        if overlap > best.0 {
-            best = (overlap, old[i as usize].flood);
-        }
-    }
-    best.1
-}
-
-/// 旧水舱的每一格属于第几个舱。只建一次，免得新舱和旧舱两两比对。
-pub(super) fn owners(old: &[Hold]) -> HashMap<Cell3, u32> {
-    old.iter()
-        .enumerate()
-        .filter(|(_, h)| !h.gas)
-        .flat_map(|(i, h)| h.raw_cells.iter().map(move |&c| (c, i as u32)))
-        .collect()
-}
-
-pub(super) fn mean_pos(cells: &[Vector]) -> Vector {
-    if cells.is_empty() {
-        return Vector::ZERO;
-    }
-    let sum: Vector = cells.iter().copied().sum();
-    sum / cells.len() as f32
 }

@@ -84,6 +84,10 @@ pub(crate) struct Craft {
     pub loose: bool,
     /// 可选稀疏各向异性装甲状态与拓扑（未挂接时为 `None`，零额外开销）。
     pub armor: Option<CraftArmor>,
+    /// 上次重算时铺开的格子，下次比出改了哪些。
+    dense: Option<Dense>,
+    /// 改过、碰撞外形还没跟上的格子。
+    pub reshaped: Vec<Cell3>,
 }
 
 impl Craft {
@@ -114,6 +118,8 @@ impl Craft {
             presses: Vec::new(),
             loose,
             armor: None,
+            dense: None,
+            reshaped: Vec::new(),
         };
         c.refresh(tune);
         c
@@ -131,8 +137,11 @@ impl Craft {
         };
         let rooms = rooms_in(&dense);
         self.faces = Skin::new(faces(&self.grid, &dense, &rooms));
+        let changed = self.dense.as_ref().map(|old| dense.changed(old));
         let old = std::mem::take(&mut self.holds);
-        self.holds = build_holds(&rooms, &self.grid, &dense, &old);
+        self.holds = build_holds(rooms, &self.grid, &dense, old, changed.as_deref());
+        self.reshaped.extend(changed.into_iter().flatten());
+        self.dense = Some(dense);
         if let Some(a) = &self.armor {
             apply_armor_breaches(&mut self.holds, &a.topology, &a.state);
         }
@@ -144,12 +153,31 @@ impl Craft {
             self.reach = Vector::new(far(0), far(1), far(2)).length();
         }
         let mut boxes: BTreeMap<Cell3, (Cell3, Cell3)> = BTreeMap::new();
-        for (c, _) in self.grid.iter() {
-            let (lo, hi) = boxes.entry(c.map(|v| v.div_euclid(SIDE))).or_insert((c, c));
+        let grow = |(lo, hi): &mut (Cell3, Cell3), c: Cell3| {
             for i in 0..3 {
                 lo[i] = lo[i].min(c[i]);
                 hi[i] = hi[i].max(c[i]);
             }
+        };
+        // 按坐标顺序遍历时同一段的格子多半连着来，攒完一串再查一次表。
+        let mut run: Option<(Cell3, (Cell3, Cell3))> = None;
+        for (c, _) in self.grid.iter() {
+            let key = c.map(|v| v.div_euclid(SIDE));
+            match &mut run {
+                Some((k, b)) if *k == key => grow(b, c),
+                _ => {
+                    if let Some((k, b)) = run.replace((key, (c, c))) {
+                        let into = boxes.entry(k).or_insert(b);
+                        grow(into, b.0);
+                        grow(into, b.1);
+                    }
+                }
+            }
+        }
+        if let Some((k, b)) = run {
+            let into = boxes.entry(k).or_insert(b);
+            grow(into, b.0);
+            grow(into, b.1);
         }
         self.pieces = boxes
             .into_values()

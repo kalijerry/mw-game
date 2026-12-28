@@ -13,6 +13,7 @@ use rapier3d::prelude::Vector;
 const CLOSE: f32 = 1e-4;
 
 /// 同一个舱壁归属下的实心格合计。
+#[cfg_attr(test, derive(Debug, PartialEq))]
 struct Share {
     hold: u32,
     count: f32,
@@ -22,6 +23,7 @@ struct Share {
 }
 
 #[derive(Default)]
+#[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) struct Solids {
     shares: Vec<Share>,
     /// 舱壁格中心的包围盒，算干舷用。
@@ -57,6 +59,7 @@ impl Sum<HydroCell> for Solids {
 }
 
 #[derive(Default)]
+#[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) struct Air {
     count: f32,
     at: Vector,
@@ -71,6 +74,7 @@ impl Sum<Vector> for Air {
 
 /// 浮力用的格子缓存。
 #[derive(Default)]
+#[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) enum HydroCells {
     /// 还没建。
     #[default]

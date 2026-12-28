@@ -7,6 +7,7 @@ use rapier3d::prelude::Vector;
 
 /// 露在外面的一个面。
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(test, derive(PartialEq))]
 pub(crate) struct Face {
     pub at: Vector,
     pub dir: u8,

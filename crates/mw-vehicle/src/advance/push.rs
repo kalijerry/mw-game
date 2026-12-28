@@ -140,7 +140,7 @@ impl World {
             }
         }
         for id in hurt {
-            self.settle(id, &mut events);
+            self.settle(id, false, &mut events);
         }
         events.extend(hit.ground.iter().map(|&c| Event::GroundBroken(c)));
         events

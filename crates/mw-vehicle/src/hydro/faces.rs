@@ -9,6 +9,7 @@ use rapier3d::prelude::Vector;
 
 /// 一个面，或同一朝向、同样浸水的一组面。
 #[derive(Clone, Copy, Default)]
+#[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) struct Patch {
     pub dir: u8,
     /// 面积形心（载具局部坐标）。
@@ -38,6 +39,7 @@ impl Patch {
 
 /// 六个朝向各一组。
 #[derive(Default)]
+#[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) struct Sides([Patch; 6]);
 
 impl Sum<Face> for Sides {
@@ -55,6 +57,7 @@ impl Sum<Face> for Sides {
 }
 
 /// 阻力用的外表面缓存。舵面和翼面的宽面由 `aero.rs` 结算，这里不留。
+#[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) enum Skin {
     Each(Vec<Face>),
     Bulk(Tree<Face, Sides>),

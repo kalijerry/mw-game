@@ -18,6 +18,7 @@ pub(crate) trait Sum<T>: Default {
 }
 
 /// 一组点：中心点的包围盒、在 [`Tree::items`] 里的范围和汇总量。
+#[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) struct Node<A> {
     lo: Vector,
     hi: Vector,
@@ -26,6 +27,7 @@ pub(crate) struct Node<A> {
 }
 
 /// 按位置分好组的点。
+#[cfg_attr(test, derive(Debug, PartialEq))]
 pub(crate) struct Tree<T, A> {
     pub items: Vec<T>,
     /// 每块：整块的节点和它的各层。
@@ -60,37 +62,79 @@ fn node<T, A: Sum<T>>(all: &[T], range: Range<usize>, at: impl Fn(&T) -> Vector)
     }
 }
 
-/// 相同键的连续段。
-fn runs<T>(all: &[T], range: Range<usize>, key: impl Fn(&T) -> [i32; 3]) -> Vec<Range<usize>> {
-    let mut out: Vec<Range<usize>> = Vec::new();
-    for i in range {
-        match out.last_mut() {
-            Some(r) if key(&all[r.start]) == key(&all[i]) => r.end = i + 1,
-            _ => out.push(i..i + 1),
-        }
-    }
-    out
+/// 向下取整。分组要对几十万个点做，不走库函数。
+fn floor(v: f32) -> i32 {
+    let i = v as i32;
+    i - i32::from(v < i as f32)
 }
 
-impl<T, A: Sum<T>> Tree<T, A> {
-    /// 分组。同一组里保持原来的先后次序。
-    pub fn new(mut items: Vec<T>, at: impl Fn(&T) -> Vector + Copy) -> Self {
-        let block = |t: &T| {
+/// 按（块，层）做计数排序，返回排好的点和每个层的结束位置（每块固定 8 层，空层也占位）。
+/// 改一格要重新分组，十万格时比比较排序快得多。
+fn sorted<T: Copy>(items: Vec<T>, at: impl Fn(&T) -> Vector) -> (Vec<T>, Vec<usize>) {
+    let Some(&first) = items.first() else {
+        return (items, Vec::new());
+    };
+    let side = BLOCK as i32;
+    let cells: Vec<[i32; 3]> = items
+        .iter()
+        .map(|t| {
             let p = at(t);
-            [p.x, p.y, p.z].map(|v| (v / BLOCK).floor() as i32)
-        };
-        let layer = |t: &T| [at(t).y.floor() as i32, 0, 0];
-        items.sort_by_cached_key(|t| (block(t), layer(t)));
-        let blocks = runs(&items, 0..items.len(), block)
-            .into_iter()
-            .map(|r| {
-                let layers = runs(&items, r.clone(), layer)
-                    .into_iter()
-                    .map(|l| node(&items, l, at))
-                    .collect();
-                (node(&items, r, at), layers)
-            })
-            .collect();
+            [floor(p.x), floor(p.y), floor(p.z)]
+        })
+        .collect();
+    let (mut lo, mut hi) = (cells[0], cells[0]);
+    for c in &cells {
+        for i in 0..3 {
+            lo[i] = lo[i].min(c[i]);
+            hi[i] = hi[i].max(c[i]);
+        }
+    }
+    let lo = lo.map(|v| v.div_euclid(side));
+    let size: [usize; 3] = std::array::from_fn(|i| (hi[i].div_euclid(side) - lo[i] + 1) as usize);
+    let bins: Vec<u32> = cells
+        .iter()
+        .map(|c| {
+            let [x, y, z] = std::array::from_fn(|i| (c[i].div_euclid(side) - lo[i]) as usize);
+            let layer = c[1].rem_euclid(side) as usize;
+            (((x * size[1] + y) * size[2] + z) * side as usize + layer) as u32
+        })
+        .collect();
+    let mut next = vec![0usize; size.iter().product::<usize>() * side as usize];
+    for &bin in &bins {
+        next[bin as usize] += 1;
+    }
+    let mut from = 0;
+    for slot in &mut next {
+        (*slot, from) = (from, from + *slot);
+    }
+    let mut out = vec![first; items.len()];
+    for (item, bin) in items.into_iter().zip(bins) {
+        out[next[bin as usize]] = item;
+        next[bin as usize] += 1;
+    }
+    // 放完后每个位置正好是该层的结束处。
+    (out, next)
+}
+
+impl<T: Copy, A: Sum<T>> Tree<T, A> {
+    /// 分组。同一组里保持原来的先后次序。
+    pub fn new(items: Vec<T>, at: impl Fn(&T) -> Vector + Copy) -> Self {
+        let (items, ends) = sorted(items, at);
+        let mut blocks = Vec::new();
+        let mut from = 0;
+        for layers in ends.chunks(BLOCK as usize) {
+            let start = from;
+            let mut nodes = Vec::new();
+            for &end in layers {
+                if end > from {
+                    nodes.push(node(&items, from..end, at));
+                    from = end;
+                }
+            }
+            if from > start {
+                blocks.push((node(&items, start..from, at), nodes));
+            }
+        }
         Self { items, blocks }
     }
 
