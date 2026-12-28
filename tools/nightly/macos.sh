@@ -33,7 +33,8 @@ attach)
     gh run download "$run" --pattern 'bin-macos-arm64-*' --dir "$RUNNER_TEMP/parts"
     MW_OUTPUT="$RUNNER_TEMP/env" bash tools/release/assemble.sh "$RUNNER_TEMP/parts"
     while IFS='=' read -r key value; do export "$key=$value"; done <"$RUNNER_TEMP/env"
-    MW_OUTPUT="$RUNNER_TEMP/packages" bash tools/release/package.sh mw-nightly-macos-arm64 \
+    # 打包只是拷文件和压缩，放在 Linux 上做，不为它再等一次 macOS 机器；按目标系统出包。
+    RUNNER_OS=macOS MW_OUTPUT="$RUNNER_TEMP/packages" bash tools/release/package.sh mw-nightly-macos-arm64 \
         tools/nightly/README-测试版.txt "build $MW_BUILD commit $sha"
     while IFS='=' read -r key value; do export "$key=$value"; done <"$RUNNER_TEMP/packages"
     current="$(field targetCommitish .targetCommitish)"
