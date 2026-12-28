@@ -127,6 +127,11 @@ impl FactoryState {
         if bare && outages.is_none() && pumped.is_none() {
             return None;
         }
+        let fluids = |v: &[(u32, u32)]| {
+            v.iter()
+                .map(|&(f, n)| (ind.fluid_key(f).unwrap_or_default().to_owned(), n))
+                .collect()
+        };
         let recipes: Vec<RecipeRow> = ind
             .shop
             .recipes_at(pos)
@@ -135,6 +140,8 @@ impl FactoryState {
                 id: r.id,
                 inputs: stacks(r.inputs.iter().map(|&(i, n)| (i, n)).collect()),
                 outputs: stacks(r.outputs.iter().map(|&(i, n)| (i, n)).collect()),
+                fluid_inputs: fluids(&r.fluids.inputs),
+                fluid_outputs: fluids(&r.fluids.outputs),
             })
             .collect();
         let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();

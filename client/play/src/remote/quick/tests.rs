@@ -17,6 +17,8 @@ fn window() -> MachineWindow {
             id: 7,
             inputs: vec![("iron_ore".into(), 1)],
             outputs: vec![("iron_ingot".into(), 1)],
+            fluid_inputs: vec![],
+            fluid_outputs: vec![],
         }],
         choice: Some(7),
         valve: None,
