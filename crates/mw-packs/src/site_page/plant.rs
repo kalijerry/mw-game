@@ -60,6 +60,7 @@ fn stall(s: Option<Stall>) -> SiteValue {
         Some(Stall::OffLane) => "plant_off_lane",
         Some(Stall::Exposed) => "plant_exposed",
         Some(Stall::Spark) => "plant_spark",
+        Some(Stall::Shaken) => "plant_shaken",
         Some(Stall::Shared(_)) => "plant_shared",
         Some(Stall::Input(_)) => "plant_input",
         Some(Stall::Output(_)) => "plant_output",
