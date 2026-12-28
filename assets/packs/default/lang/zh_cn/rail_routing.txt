@@ -10,3 +10,6 @@ ui.site.act.rail_take_all = 什么货都收
 ui.site.act.rail_take = 只收{n}
 ui.site.act.rail_need_off = 有货就送
 ui.site.act.rail_need = 少于 {n} 件才送
+ui.trial.rail.name = 铁路分线
+ui.trial.rail.desc = 一座起点站给两座车站送砾石，缺多少送多少
+ui.trial.rail.hint = 面前三座车站同在 1 号线上，左边是起点站，列车轮流开往另外两座。那两座分别设了缺货量 128 和 64 件，送够就不再发车；从出货格里取走一些，列车会再送来。右键车站改线路号、班次、发车条件、收货种类和缺货量。

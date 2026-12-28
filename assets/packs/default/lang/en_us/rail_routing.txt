@@ -10,3 +10,6 @@ ui.site.act.rail_take_all = Accept anything
 ui.site.act.rail_take = Accept {n} only
 ui.site.act.rail_need_off = Send whenever there is cargo
 ui.site.act.rail_need = Send only below {n}
+ui.trial.rail.name = Branching rail line
+ui.trial.rail.desc = One yard supplies two stations, only as much as they are short of
+ui.trial.rail.hint = The three stations ahead share line 1; the left one is the origin and the train serves the other two in turn. They want 128 and 64 pieces kept in stock, and the train stops coming once they have them. Take some from a station output and it brings more. Right-click a station to change its line, timetable, departure rule, accepted goods and stock level.
