@@ -6,7 +6,7 @@
 clippy 和单元测试由 PR 的“基本检查”跑，这里不重复。格式只要几秒，先查，
 范围和 PR 检查一样。测试的挑法：
 改到的测试文件；改到的包里和改动同名、或引用了改动名字的测试。
-每个包最多挑 LIMIT 个。全部集成测试由主干每天的完整测试覆盖，--all 只在排查它变红时用。
+每个包优先挑固定场景，再按相关度补到 LIMIT 个。全部集成测试由主干每天的完整测试覆盖，--all 只在排查它变红时用。
 """
 
 import argparse
@@ -23,9 +23,26 @@ SMALL = 6  # 包里总共就这么几个测试时全跑。
 RARE = 10  # 出现在超过这么多个测试里的名字太常见，说明不了相关。
 # 改动会经由这两个包进到游戏和服务端，别的包改了公开名字时也到这里找测试。
 HOSTS = ("mw-play", "mw-network")
-# 按文件名对不上的固定搭配：(包名, 改到的路径, 要跑的测试)。
+# 跨包行为不能只靠模块同名命中。路径相对仓库根目录，目录以 / 结尾。
+PACK_GROUP = ("apps/mw-pack-host/src/", "crates/mw-packs/src/builtin.rs")
+STATE = "network/src/authority/state.rs"
 ALWAYS = (
-    ("mw-factory-host", ("src/plants/", "src/hall_print/"), "hall_print"),
+    ("mw-factory-host", ("crates/mw-factory-host/src/plants/", "crates/mw-factory-host/src/hall_print/"),
+     ("hall_print",)),
+    ("mw-play", ("client/play/src/sources/", "crates/mw-content/src/topics.rs",
+                 "crates/mw-content/src/survival.rs", "crates/mw-sandbox/data/themes/ruins.json",
+                 "crates/mw-ruins/src/home.rs"), ("ingredient_sources", "source_book")),
+    ("mw-play", PACK_GROUP + ("client/play/src/pack/enabled_ids.rs", "client/play/src/pack_manifest.rs",
+                              "client/play/src/pack_manifest/"), ("pack_selection",)),
+    ("mw-network", PACK_GROUP + ("network/src/authority/packs.rs",), ("authority_packs", "pack_handshake")),
+    ("mw-network", ("network/src/authority/pack_wire.rs", "network/src/authority/pack_wire/",
+                    "crates/mw-packs/src/server.rs", "crates/mw-packs/src/server/"), ("custom_pack_e2e",)),
+    ("mw-network", (STATE, "network/src/authority/state/dim_slot.rs", "network/src/authority/dim_route.rs",
+                    "network/src/authority/tick.rs"), ("live_dimension", "live_dim_factory")),
+    ("mw-network", (STATE, "network/src/authority/state/shared.rs", "network/src/authority/handoff.rs",
+                    "network/src/authority/handoff/", "network/src/authority/recovery.rs",
+                    "network/src/authority/recovery/", "crates/mw-journal/src/"),
+     ("live_journal", "save_fault_concurrent_take")),
 )
 PUBLIC = re.compile(r"^[+-]\s*pub(?:\([^)]*\))?\s+(?:const\s+|async\s+|unsafe\s+)*(?:fn|struct|enum|trait|const|static|type)\s+(\w+)")
 
@@ -102,8 +119,13 @@ def plan(files, names, known, root=ROOT, everything=False):
         if found:
             owners.setdefault(max(found)[1], []).append(path)
     modules = set().union(*(stems(owners[p], known[p][0]) for p in owners)) if owners else set()
+    fixed = {}
+    for owner, paths, tests in ALWAYS:
+        if owner in known and any(f == p or (p.endswith("/") and f.startswith(p)) for f in code for p in paths):
+            fixed.setdefault(owner, set()).update(tests)
     result = {}
-    for package in sorted(set(owners) | (set(HOSTS) & set(known) if names or modules else set())):
+    hosts = set(HOSTS) & set(known) if names or modules else set()
+    for package in sorted(set(owners) | hosts | set(fixed)):
         folder = known[package][0]
         found = targets(folder, root)
         if not found:
@@ -114,14 +136,16 @@ def plan(files, names, known, root=ROOT, everything=False):
             picked = set(texts)
         else:
             picked = direct(mine, folder, texts)
+            required = fixed.get(package, set()) & texts.keys()
+            picked |= required
             source = any(not f.startswith(folder + "/tests/") for f in mine)
             if source and len(texts) <= SMALL:
                 picked |= set(texts)
             elif source or not mine:
-                picked |= set(related(texts, modules, names)[:LIMIT])
-        for owner, parts, test in ALWAYS:
-            if owner == package and test in texts and any(p in f for f in mine for p in parts):
-                picked.add(test)
+                # 只有宿主需要跨包追踪同名模块，避免把其他包的 state 等误当作本包改动。
+                scope = modules if package in HOSTS else stems(mine, folder)
+                extra = [n for n in related(texts, scope, names) if n not in picked]
+                picked.update(extra[:max(0, LIMIT - len(required))])
         if picked:
             result.setdefault(basic.workspace_of(folder), []).append((package, sorted(picked)))
     return result
