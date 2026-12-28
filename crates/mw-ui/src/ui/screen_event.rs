@@ -11,6 +11,10 @@ impl Ui {
         player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
+        // 背包键和 Esc 一样关窗。打字时宿主按文字送来，走不到这里。
+        let esc = UiEvent::Key(Key::Escape);
+        let shut = matches!(ev.key_info(), Some((Key::Inventory, _))) && self.screen.esc_alias();
+        let ev = if shut { &esc } else { ev };
         let legacy = ev.legacy();
         let reduced = self.settings.accessibility.reduced_motion;
         if let Some(actions) = self.quest_button_event(&legacy, data, player) {
@@ -104,5 +108,27 @@ impl Ui {
     ) {
         self.draw_hud(data, player, self.size, !self.creative, out);
         self.draw_screen(data, player, machine, out);
+    }
+}
+
+impl Screen {
+    /// 自己不认背包键、由背包键代按 Esc 的窗口。
+    fn esc_alias(&self) -> bool {
+        matches!(
+            self,
+            Screen::Vault(_)
+                | Screen::Drive(_)
+                | Screen::Cabinet(_)
+                | Screen::Pattern(_)
+                | Screen::Providers(_)
+                | Screen::Order(_)
+                | Screen::Tank(_)
+                | Screen::Site(_)
+                | Screen::Disposal(_)
+                | Screen::List(_)
+                | Screen::Form(_)
+                | Screen::Route(_)
+                | Screen::Fleet(_)
+        )
     }
 }

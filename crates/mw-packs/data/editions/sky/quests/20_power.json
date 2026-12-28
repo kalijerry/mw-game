@@ -58,8 +58,8 @@
         "en": "First power"
       },
       "desc": {
-        "zh": "岛上的水池能推水轮，高处可以架风机。先让一样转起来。",
-        "en": "The island pool can drive a waterwheel, or put a wind hub up high. Get one turning."
+        "zh": "岛上水池边摆水轮，或在露天高处摆风机。轮子贴着机器摆就直接带动它，不用电缆；隔开的用传动轴直线连过去，拐弯放变速箱。\n水轮周围一圈（含斜角）要有至少两格水。",
+        "en": "Put a waterwheel by the island pool, or a wind hub under open sky. Touching a machine it drives it directly, no cable; over a gap run drive shafts in a straight line and turn with a gearbox.\nA waterwheel needs two water cells around it, corners included."
       },
       "pos": [
         1,
@@ -94,8 +94,8 @@
         "en": "Crusher"
       },
       "desc": {
-        "zh": "接上动力后自己砸矿，不用再一锤一锤敲。",
-        "en": "With power it crushes ore for you instead of the hammer."
+        "zh": "让水轮或风机贴着它。右键打开放矿，也可以上面放漏斗喂、下面放漏斗接。\n不转时对着动力装置看，会写停工原因。",
+        "en": "Set a wheel or wind hub against it. Right-click to load ore, or feed with a hopper on top and drain with one below.\nIf it stops, look at the engine to read why."
       },
       "pos": [
         2,
@@ -164,8 +164,8 @@
         "en": "Generator"
       },
       "desc": {
-        "zh": "把转动变成电。之后的机器按电力排。",
-        "en": "Turns rotation into electricity, which later machines run on."
+        "zh": "烧煤、木炭、原木这类燃料发电，右键打开放燃料。贴着机器就能直接带它，远一点的用电缆接。\n不出电先看燃料，再看有没有机器在用电。",
+        "en": "Burns coal, charcoal, logs and the like; right-click to add fuel. It drives a touching machine, or reaches farther ones by cable.\nNo output: check fuel, then whether anything is drawing power."
       },
       "pos": [
         4,
@@ -196,8 +196,8 @@
         "en": "Wire it up"
       },
       "desc": {
-        "zh": "拉电缆把发电机和用电的机器连起来。",
-        "en": "Run cable from the generator to your machines."
+        "zh": "电缆从发电机拉到机器边上即可。不同电压档的机器分开接网。\n水轮和风机一接电缆就只出自身那点电，单带一台机器时直接贴着摆更好。",
+        "en": "Run cable from the generator to your machines. Keep machine tiers on separate nets.\nA wheel on a cable gives only its own small output, so for one machine set it against the machine."
       },
       "pos": [
         5,
@@ -232,8 +232,8 @@
         "en": "Tier two generator"
       },
       "desc": {
-        "zh": "电动筛分机要二级电压：工作台用发电机、铁板和导线合出二级发电机。它和筛分机单独接一张网，别和粉碎机等一级机器连在一起。",
-        "en": "The powered sieve needs tier two: craft the tier two generator from a generator, iron plates and wire. Give it and the sieve their own cable run, apart from tier one machines."
+        "zh": "电动筛分机要二级电压：工作台用发电机、铁板和导线合出二级发电机（照样右键加燃料）。用电缆把它和筛分机单独接一张网，别和一级机器连在一起。\n不想烧燃料，也可以把金属水轮贴着筛分机摆。",
+        "en": "The powered sieve needs tier two: craft the tier two generator from a generator, iron plates and wire, and fuel it the same way. Cable it to the sieve on their own net, apart from tier one.\nWithout fuel, set a metal waterwheel against the sieve."
       },
       "pos": [
         6,

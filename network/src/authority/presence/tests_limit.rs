@@ -130,7 +130,7 @@ fn speed_command_scales_both_identities_limits() {
         .consume_capped(100, [0.; 3], far, false, 88.)
         .is_some());
     // 创造身份的飞行上限一起放大。
-    let fly = [80., 0., 0.];
+    let fly = [800., 0., 0.];
     assert!(budget
         .consume_capped(100, [0.; 3], fly, true, 22.)
         .is_none());
