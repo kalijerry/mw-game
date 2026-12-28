@@ -22,6 +22,9 @@ impl VoxelUi {
         ) {
             return Some(said);
         }
+        if let Some(said) = self.nothing_to_put(&action.key) {
+            return Some(said);
+        }
         if action.key == ONE_CLICK || action.key == WITH_HALL {
             return self.press_build(game, pos, action.key == WITH_HALL);
         }
