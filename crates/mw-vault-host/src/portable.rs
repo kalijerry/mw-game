@@ -3,11 +3,11 @@
 
 use crate::{Medium, DISK_ENTRY};
 use mw_factory_host::FactoryState;
-use mw_world::{BlockPos, World};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 use mw_mod_vault::disk_for;
 use mw_vault::media::Store;
 use mw_vault_site::{decode_disk, encode_disk};
+use mw_world::{BlockPos, World};
 
 /// 便携存储盘的物品登记键。
 pub const PORTABLE_ITEM: &str = "vault_pocket_disk";

@@ -35,17 +35,11 @@ survey_map_item
 tool_pick_survey
 upper_turbopump
 vault_breach_charge
-vault_card_craft
-vault_card_fuzzy
-vault_card_signal
 vault_card_speed
 vault_paint_ball_lit
-vault_pocket_disk_fluid
 vault_stamp_count
 vault_stamp_label
 vault_stamp_orch
 vault_stamp_path
 vault_stamp_silicon
-vault_tool_entropy
-vault_tool_staff
 wrench

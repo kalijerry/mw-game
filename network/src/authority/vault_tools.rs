@@ -58,7 +58,11 @@ pub(super) fn plan_use(
             let cool = st.player_pose(player).is_some_and(|p| p.crouching);
             match tools::entropy(&name, cool) {
                 Some(next) => {
-                    let line = if cool { "冷却了一下" } else { "加热了一下" };
+                    let line = if cool {
+                        "冷却了一下"
+                    } else {
+                        "加热了一下"
+                    };
                     (Some(next.to_owned()), Some(line.to_owned()))
                 }
                 None => return Ok(None),

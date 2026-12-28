@@ -50,10 +50,11 @@ impl FactoryHost {
         };
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         if let VaultOp::Gear(GearOp::DiskFluid { pour, card, .. }) = op {
-            let moved = mw_vault_host::tank_now(&mut self.state, &self.mirror, at).and_then(|now| {
-                let disk = card.stack(&v.items)?;
-                mw_vault_host::portable_pour(&v.items, disk, now, *pour)
-            });
+            let moved =
+                mw_vault_host::tank_now(&mut self.state, &self.mirror, at).and_then(|now| {
+                    let disk = card.stack(&v.items)?;
+                    mw_vault_host::portable_pour(&v.items, disk, now, *pour)
+                });
             let Some(moved) = moved else {
                 return false;
             };

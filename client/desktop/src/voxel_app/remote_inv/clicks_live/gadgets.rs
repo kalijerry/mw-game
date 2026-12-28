@@ -103,7 +103,9 @@ fn the_entropy_tool_heats_and_cools_a_block() {
     use_with(&mut rig, "vault_tool_entropy", SPOT);
     rig.until("圆石烧成石头", |r| r.game.block(pos) == Some(stone));
     sneak_use(&mut rig, SPOT);
-    rig.until("石头冻裂成圆石", |r| r.game.block(pos) == Some(cobble));
+    rig.until("石头冻裂成圆石", |r| {
+        r.game.block(pos) == Some(cobble)
+    });
 }
 
 #[test]
