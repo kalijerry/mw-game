@@ -1,5 +1,5 @@
 //! 培养罐和实验室共享站点仓库、分路限功率，批次输入由规则库一次扣除。
-//! 操作后跟 x y z。place 建站，inoculate 菌种，store 物品 件数（从背包放入，菌种即接种），stock/take 物品 数量，power 罐瓦数 实验室瓦数，
+//! 操作后跟 x y z。place 建站，inoculate 菌种，store 物品 件数（从背包放入，菌种即接种），stock/take 物品 数量，unload 物品 件数（出货），power 罐瓦数 实验室瓦数，
 //! temp 温度，nutrient 开关。实验个体是蜂（十六进制基因组，记作 g）：sample g 位点，inject g 位点 性状，
 //! load queen|drone g 放入个体，eject 取出第一只。next_target 换注入目标，inject_first 与 acclimate_first 位点 改造第一只。acclimate g 位点，mutagen 母 父，grow 各位点性状 性别，incubate 菌种。collect 序号 返回基因组字节。
 #![warn(missing_docs)]
@@ -135,7 +135,8 @@ impl Site for Station {
                 self.settle();
                 return Ok(id.into_bytes());
             }
-            ("stock" | "take", [id, n]) => {
+            // unload：宿主把成品搬进出货盘。
+            ("stock" | "take" | "unload", [id, n]) => {
                 self.io.transfer(id, parse(n)?, op == "stock", self.r)?
             }
             ("power", [vat, lab]) => {

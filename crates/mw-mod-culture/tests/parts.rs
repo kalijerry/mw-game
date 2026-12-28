@@ -147,4 +147,7 @@ fn every_step_has_its_own_part() {
     assert!(lab.run("incubate 0 0 0 leach"));
     lab.world.advance(600_000).unwrap();
     assert_eq!(lab.view().stock.get("strain_leach"), Some(&1));
+    // 发酵缸一批吃 4 果泥，培养箱一管只吃 1 果泥、1 蜂蜜（暂定）。
+    assert_eq!(lab.view().stock.get("fruit_puree"), Some(&195));
+    assert_eq!(lab.view().stock.get("honey"), Some(&99));
 }

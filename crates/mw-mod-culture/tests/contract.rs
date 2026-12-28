@@ -205,4 +205,8 @@ fn lactic_bacteria_turn_milk_into_cheese_that_ships_out() {
         stock.iter().any(|(k, n)| k == "cheese" && *n > 0),
         "{stock:?}"
     );
+    // 宿主用 unload 把成品搬进出货盘。
+    let n = stock.iter().find(|(k, _)| k == "cheese").unwrap().1;
+    assert!(run(&mut w, 200, &format!("unload 0 0 0 cheese {n}")));
+    assert!(!snap(&w).stock.contains_key("cheese"));
 }

@@ -5,20 +5,36 @@ use crate::{CultureView, LabPart, LAB_ID};
 
 pub(super) fn describe(view: &CultureView, page: &mut SitePage) {
     let has = |part| view.parts.contains(&part);
-    for (row, part) in [
-        ("part_chamber", LabPart::Chamber),
-        ("part_writer", LabPart::Writer),
-        ("part_vat", LabPart::Vat),
-        ("part_sampler", LabPart::Sampler),
-        ("part_injector", LabPart::Injector),
-        ("part_acclimator", LabPart::Acclimator),
-        ("part_incubator", LabPart::Incubator),
-        ("part_ferment", LabPart::Ferment),
-        ("part_culture", LabPart::Culture),
-    ] {
-        let state = if has(part) { "attached" } else { "missing" };
-        page.rows.push((row.into(), SiteValue::Key(state.into())));
+    // 缺的部件排在最前，几台拼一行：一行最多九个字，再长窗口里会被截断。
+    let mut missing: Vec<&str> = [
+        (LabPart::Sampler, "取样台"),
+        (LabPart::Injector, "注入台"),
+        (LabPart::Acclimator, "驯化舱"),
+        (LabPart::Incubator, "培养箱"),
+        (LabPart::Chamber, "定向诱变舱"),
+        (LabPart::Writer, "模板刻录台"),
+        (LabPart::Vat, "培育槽"),
+    ]
+    .into_iter()
+    .filter(|&(part, _)| !has(part))
+    .map(|(_, name)| name)
+    .collect();
+    if !view.has_vat() {
+        missing.insert(0, "培养罐或发酵缸");
     }
+    let mut lines: Vec<String> = Vec::new();
+    for name in missing {
+        match lines.last_mut() {
+            Some(line) if line.chars().count() + 1 + name.chars().count() <= 9 => {
+                *line = format!("{line}、{name}");
+            }
+            _ => lines.push(name.into()),
+        }
+    }
+    let rows = lines
+        .into_iter()
+        .map(|line| ("lab_missing".into(), SiteValue::Text(line)));
+    page.rows.splice(0..0, rows);
     let mut act = |key: &'static str, op: &'static str, args: &'static str| {
         page.actions.push(SiteAction {
             key: key.into(),
