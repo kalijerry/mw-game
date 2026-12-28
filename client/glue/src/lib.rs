@@ -10,6 +10,7 @@ mod command;
 mod edit;
 #[cfg(feature = "headless")]
 mod headless;
+mod lost;
 mod scene;
 #[cfg(feature = "headless")]
 mod stepper;
@@ -20,6 +21,7 @@ pub use command::session_cmd;
 pub use edit::edit_cmd;
 #[cfg(feature = "headless")]
 pub use headless::{CustomPacks, Died, Headless, Outcome, VaultReply};
+pub use lost::fail_on_lost_ops;
 /// 进程内布景，只给开发工具用（[`Headless::stage`]）。
 #[cfg(feature = "headless")]
 pub use mw_network::authority::Scene;

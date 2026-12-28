@@ -95,6 +95,7 @@ impl Stepper {
         view: StreamConfig,
         custom: CustomPacks,
     ) -> Result<Self, String> {
+        crate::fail_on_lost_ops();
         let meta = mw_save::read_world_meta(dir).map_err(|e| e.to_string())?;
         let floor = meta.spawn.ok_or("world has no spawn point")?;
         let (net, game) = Headless::open_packs(models, dir, view, true, custom)?;
