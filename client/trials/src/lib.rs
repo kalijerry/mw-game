@@ -26,6 +26,7 @@ mod list;
 mod map;
 mod monitor;
 mod planter;
+mod rail;
 mod rites;
 mod scenes;
 mod simple;
