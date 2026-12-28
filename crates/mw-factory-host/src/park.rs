@@ -14,7 +14,18 @@ impl FactoryState {
         let industry = &self.industry;
         self.park
             .tick(&industry.shop.factory, now, |id| industry.fluid_key(id));
-        self.park.slice_left(now)
+        let slice = self.park.slice_left(now);
+        self.offer_steam_ports();
+        slice
+    }
+
+    /// 贴着余热锅炉的进口站收抽出来的蒸汽。
+    fn offer_steam_ports(&mut self) {
+        let Some(steam) = self.industry.shop.fluid_id("steam") else {
+            return;
+        };
+        let inlets = self.park.inlets();
+        self.industry.shop.factory.set_steam_ports(steam, inlets);
     }
 
     /// `pos` 处管廊站的页面数据；不是进出口站或气柜为 `None`。

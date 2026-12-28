@@ -27,6 +27,8 @@ pub struct Factory {
     pub machines: BlockEntities,
     pub power: PowerBlocks,
     pub plant: Plant,
+    /// Machines that take extracted boiler steam.
+    pub(crate) steam_ports: crate::combined_cycle::SteamPorts,
     /// Electric motors aboard vehicles.
     pub(crate) motors: crate::motors::Motors,
     /// Look variants (see `mw_world::glow`) to the block they look like.
@@ -40,6 +42,7 @@ impl Factory {
             machines: BlockEntities::default(),
             power: PowerBlocks::default(),
             plant,
+            steam_ports: Default::default(),
             motors: Default::default(),
             glow: Default::default(),
         }
