@@ -131,6 +131,23 @@ pub(super) fn frame_with2(
     vitals: Option<mw_play::VitalsView>,
     hunger: Option<mw_play::HungerView>,
 ) -> usize {
+    let shapes = shapes_of(o, ctx, vitals, hunger);
+    ctx.tessellate(shapes, 1.0)
+        .iter()
+        .map(|p| match &p.primitive {
+            egui::epaint::Primitive::Mesh(m) => m.vertices.len(),
+            _ => 0,
+        })
+        .sum()
+}
+
+/// 一帧画出的图形，按绘制先后排列。
+pub(super) fn shapes_of(
+    o: &Overlay,
+    ctx: &egui::Context,
+    vitals: Option<mw_play::VitalsView>,
+    hunger: Option<mw_play::HungerView>,
+) -> Vec<egui::epaint::ClippedShape> {
     let info = hud_for(glam::DVec3::new(10.5, 64., -3.2), vitals, hunger);
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
@@ -139,14 +156,7 @@ pub(super) fn frame_with2(
         )),
         ..Default::default()
     };
-    let out = ctx.run_ui(raw, |root| o.draw(root.ctx(), &info));
-    ctx.tessellate(out.shapes, 1.0)
-        .iter()
-        .map(|p| match &p.primitive {
-            egui::epaint::Primitive::Mesh(m) => m.vertices.len(),
-            _ => 0,
-        })
-        .sum()
+    ctx.run_ui(raw, |root| o.draw(root.ctx(), &info)).shapes
 }
 
 #[test]
