@@ -202,7 +202,7 @@ pub(super) fn state_mismatch(input: &AlertInput, th: &Thresholds) -> Option<Aler
         .filter(|s| s.op != 0)
         .map(|s| (s.op, s))
         .collect();
-    let mut worst_pos: Option<(f64, u64, &'static str)> = None;
+    let mut worst_pos: Option<(f64, u64)> = None;
     for o in &input.ops {
         let Some(&s) = server_by_op.get(&o.op) else {
             continue;
@@ -227,16 +227,16 @@ pub(super) fn state_mismatch(input: &AlertInput, th: &Thresholds) -> Option<Aler
                 },
             });
         }
-        for (kind, a, b) in [("自身", o.own, s.own), ("目标", o.target, s.target)] {
-            if let (Some(a), Some(b)) = (a, b) {
-                let d = dist3(a, b);
-                if d >= th.pos_mismatch_blocks && worst_pos.is_none_or(|(best, _, _)| d > best) {
-                    worst_pos = Some((d, o.trace, kind));
-                }
+        // 不比自身位置：客户端记的是按键那一帧，服务端记的是最近一次上报到的位置，不是同一时刻，
+        // 飞行时必然差出一两格。走路真的对不上由服务端拉回（移动被拒）来报。
+        if let (Some(a), Some(b)) = (o.target, s.target) {
+            let d = dist3(a, b);
+            if d >= th.pos_mismatch_blocks && worst_pos.is_none_or(|(best, _)| d > best) {
+                worst_pos = Some((d, o.trace));
             }
         }
     }
-    let (d, trace, kind) = worst_pos?;
+    let (d, trace) = worst_pos?;
     let severity = if d >= th.pos_mismatch_high_blocks {
         Severity::High
     } else {
@@ -249,7 +249,7 @@ pub(super) fn state_mismatch(input: &AlertInput, th: &Thresholds) -> Option<Aler
         threshold: th.pos_mismatch_blocks,
         unit: "格",
         detail: format!(
-            "两端{kind}位置偏差 {d:.2} 格（阈值 {:.2} 格）",
+            "两端目标位置偏差 {d:.2} 格（阈值 {:.2} 格）",
             th.pos_mismatch_blocks
         ),
         cause: "客户端与服务端对同一时刻的位置认知偏移过大，可能延迟补偿异常或同步丢包".to_owned(),
