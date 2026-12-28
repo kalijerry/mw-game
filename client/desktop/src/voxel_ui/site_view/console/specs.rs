@@ -5,9 +5,11 @@ use mw_play::{SitePage, SiteValue};
 
 mod endgame;
 mod field;
+mod hall;
 mod small;
 use endgame::{CATALYST, COMPUTE, TETHER, TOWER, TRAP};
 use field::{BAY, EXP_DEPOT, EXP_LOCKER, EXP_PUMP, RESOLVER};
+use hall::{PART, PIECE, PLANT};
 use small::{DYE, ENRICH, GARDEN, GENERATOR, KITCHEN, SEWING};
 
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
@@ -239,6 +241,9 @@ const ICONS: &[(&str, &str)] = &[
     ("sew_hood", "work_hood_t1"),
     ("sew_hood_t2", "work_hood_t2"),
     ("sew_hood_t3", "work_hood_t3"),
+    ("sew_gloves", "work_gloves_t1"),
+    ("sew_gloves_t2", "work_gloves_t2"),
+    ("sew_gloves_t3", "work_gloves_t3"),
 ];
 
 pub(in super::super) fn icon(action: &str) -> Option<&'static str> {
@@ -258,6 +263,9 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "garden" => Some(&GARDEN),
         "kitchen" => Some(&KITCHEN),
         "bay" => Some(&BAY),
+        "plant" => Some(&PLANT),
+        "piece" => Some(&PIECE),
+        "part" => Some(&PART),
         "resolver" => Some(&RESOLVER),
         "exp_depot" => Some(&EXP_DEPOT),
         "exp_pump" => Some(&EXP_PUMP),

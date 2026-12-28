@@ -6,6 +6,7 @@
 mod control_room;
 mod custom;
 mod field;
+mod hall;
 mod specs;
 mod steps;
 
@@ -152,7 +153,7 @@ pub(super) fn build(
             choices.push(row);
         }
     }
-    let custom = custom::rows(page, actions, items, held);
+    let custom = custom::rows(page, rows, actions, items, held);
     used.extend(custom.used);
     choices.extend(custom.choices);
     let mut meters = Vec::new();
@@ -216,13 +217,14 @@ pub(super) fn build(
         key.starts_with("warp_next_")
             || matches!(key, "warp_from" | "endgame_gap" | "endgame_excess")
     };
-    let notes = page
+    let mut notes: Vec<_> = page
         .rows
         .iter()
         .zip(rows)
         .filter(|((key, _), _)| noted(key))
         .map(|(_, row)| split_label_val(row))
         .collect();
+    notes.extend(custom.notes);
     let mut readouts: Vec<_> = page
         .rows
         .iter()

@@ -19,7 +19,7 @@ fn act(key: &str) -> SiteAction {
 fn site_kinds_route_to_their_specialized_layouts() {
     assert_eq!(classify("station"), SiteLayout::PowerStation);
     for k in ["plant", "piece", "part"] {
-        assert_eq!(classify(k), SiteLayout::Blueprint, "{k}");
+        assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
     for k in [
         "greenhouse_t3",

@@ -1,6 +1,6 @@
 //! 登记表写不下的版面行：按页面内容现拼的几排指示或按钮。
 
-use super::{control_room, field};
+use super::{control_room, field, hall};
 use mw_items::{ItemId, ItemRegistry};
 use mw_play::{SiteAction, SitePage, SiteValue};
 use mw_ui::i18n::{item_def_name, tr, tr_args};
@@ -17,15 +17,21 @@ pub(super) struct Custom {
     pub(super) used: Vec<&'static str>,
     pub(super) meters: Vec<Meter>,
     pub(super) cells: Vec<Cell>,
+    /// 主页状态下面的提示行。
+    pub(super) notes: Vec<(String, String)>,
 }
 
 pub(super) fn rows(
     page: &SitePage,
+    text: &[String],
     actions: &[SiteAction],
     items: &ItemRegistry,
     held: &dyn Fn(ItemId) -> u32,
 ) -> Custom {
     match &*page.kind {
+        "plant" => hall::plant(page, text, items, held),
+        "piece" => hall::piece(page, text, items, held),
+        "part" => hall::part(page, text),
         "bay" => field::bay(page, actions, items, held),
         "exp_depot" | "exp_pump" => field::orders(page, items),
         "control_room" => {
