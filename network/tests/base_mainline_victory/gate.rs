@@ -5,7 +5,8 @@ use super::rig::Rig;
 use anyhow::Result;
 use mw_coord::Coord;
 use mw_mainline::{
-    BLOCK_SANCTUM_PORTAL, ENTITY_SANCTUM_WARDEN, ITEM_CRYSTAL_SWORD, VOID_SANCTUM_DIM,
+    void_sanctum_crystal_positions, BLOCK_SANCTUM_PORTAL, ENTITY_SANCTUM_WARDEN,
+    ITEM_CRYSTAL_SWORD, VOID_ARENA_CENTER, VOID_SANCTUM_DIM,
 };
 use mw_network::authority::AuthorityCommand;
 
@@ -69,20 +70,29 @@ async fn enter(rig: &Rig) -> Result<[Coord; 3]> {
 }
 
 #[tokio::test]
-async fn warden_never_stands_inside_cover() -> Result<()> {
+async fn warden_flies_while_shielded_and_lands_after_the_crystals_break() -> Result<()> {
     let rig = Rig::create_and_start().await?;
     enter(&rig).await?;
-    rig.srv("/gamemode survival").await?;
-    // 玩家留在入场点，首领从中心追过来，正对面就是一座晶柱底座。
-    for step in 0..40 {
-        rig.keepalive().await?;
-        rig.tick(4)?;
-        std::thread::sleep(std::time::Duration::from_millis(100));
-        let at = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
-        let cell = at.pos_mm.map(|c| c.div_euclid(1_000));
-        let block = rig.block_name_at(cell).await?;
-        assert_eq!(block, "base:air", "第 {step} 步首领在 {:?}", at.pos_mm);
+    wait(&rig, 15).await?;
+    let flying = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
+    assert!(
+        flying.pos_mm[1] > 68_000,
+        "护盾在时应在空中：{:?}",
+        flying.pos_mm
+    );
+    for cell in void_sanctum_crystal_positions(VOID_ARENA_CENTER) {
+        rig.setblock(cell, "base:air").await?;
     }
+    wait(&rig, 20).await?;
+    let down = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
+    assert_eq!(down.pos_mm, [500, 65_000, 500], "破盾后应落在场中");
+    wait(&rig, 35).await?;
+    let again = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
+    assert!(
+        again.pos_mm[1] > 66_000,
+        "落地一阵后应重新起飞：{:?}",
+        again.pos_mm
+    );
     let _ = rig.save_and_close()?;
     Ok(())
 }
