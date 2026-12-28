@@ -80,6 +80,23 @@ impl Game {
         Ok((sim.as_secs_f64() * 1e3, frame.as_secs_f64() * 1e3))
     }
 
+    /// 再跑一会儿让区块重新变脏，做一次自动存档。返回（发起时模拟线程被占住多久，到写完一共多久）。
+    fn autosave(&mut self, dir: &Path) -> Result<(f64, f64), String> {
+        for _ in 0..100 {
+            self.beat()?;
+        }
+        let start = Instant::now();
+        let done = self.net.save_behind(dir)?.ok_or("这一拍不能自动存档")?;
+        let stall = start.elapsed().as_secs_f64() * 1e3;
+        loop {
+            self.beat()?;
+            if let Some(result) = done() {
+                result?;
+                return Ok((stall, start.elapsed().as_secs_f64() * 1e3));
+            }
+        }
+    }
+
     fn traffic(&self) -> (u64, u64) {
         let taken = self.net.traffic().map(|t| t.take()).unwrap_or_default();
         taken
@@ -224,7 +241,10 @@ pub fn run(dir: &Path, opt: &Options) -> Result<Value, String> {
     g.net.save(dir)?;
     let save_ms = start.elapsed().as_secs_f64() * 1e3;
 
+    let (autosave_stall_ms, autosave_ms) = g.autosave(dir)?;
+
     Ok(json!({
+        "autosave_stall_ms": autosave_stall_ms, "autosave_ms": autosave_ms,
         "machines": opt.machines, "ticks": opt.ticks, "working": working,
         "sim_ms": dist(sim), "client_ms": dist(frame),
         "heap_bytes": live, "heap_peak_bytes": peak, "rss_bytes": rss,

@@ -58,6 +58,8 @@ impl StandoffSite {
     pub fn apply(&mut self, factory: &mut Factory, world: &World, events: &[WorldEvent]) {
         self.climate.apply(factory, world, events);
         let mut stale = BTreeSet::new();
+        // 有区块载入就全部重查一遍；逐个事件抄一遍清单，成批载入时是平方级的。
+        let mut all = false;
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, .. } => {
@@ -79,10 +81,14 @@ impl StandoffSite {
                         }
                     }
                     // 邻近区块来了，隔离区也许第一次看得全。
-                    stale.extend(self.hazards.iter().copied());
+                    all = true;
                 }
                 WorldEvent::ChunkUnloaded(_) => {}
             }
+        }
+        if all {
+            // 本批里被拆掉的机器仍在 `stale` 里，照样查一遍（查不到机器就跳过）。
+            stale.extend(self.hazards.iter().copied());
         }
         for hazard in stale {
             self.check(factory, world, hazard);

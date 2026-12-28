@@ -11,6 +11,9 @@ pub(super) const FACTORY_WRITER: u64 = crate::authority::writers::FACTORY;
 /// 世界账本按写者与操作号去重。退货按掉落域修订编号，不能与按地形修订编号的外观共用写者。
 pub(super) const RETURN_WRITER: u64 = crate::authority::writers::RETURNS;
 
+/// 开服登记工厂区块时一批的块数。常驻数最多比上限多出这么多。
+const RESUME_BATCH: usize = 8192;
+
 /// 能拉畜力转盘的牲口。
 const DRAUGHT: [&str; 2] = ["base:animal_dairy", "base:animal_fleece"];
 
@@ -193,24 +196,23 @@ impl AuthorityState {
     }
 
     /// 开服后把存档里记着的含工厂方块的区块登记为常驻，再同步镜像。区块读不出来只记一行，不挡开服。
-    /// 区块很多时分批同步，免得登记途中被淘汰的区块没来得及进镜像。
+    /// 一次同步要过一遍全厂，所以一大批同步一次。同步之前这批不淘汰，免得没进镜像就被丢掉。
     pub(super) fn resume_factory_chunks(&mut self) -> Result<usize> {
         let Some(list) = self.factory.as_mut().map(|f| f.take_resume()) else {
             return Ok(0);
         };
         let started = std::time::Instant::now();
-        let mut failed = None;
-        let loaded = self.ensure_resident_many(&list, |st, done| {
-            if done % 256 == 0 {
-                if let Err(e) = st.sync_factory() {
-                    failed.get_or_insert(e);
-                }
+        let mut loaded = 0;
+        for batch in list.chunks(RESUME_BATCH) {
+            loaded += self.ensure_resident_over(batch)?;
+            self.sync_factory()?;
+            if let Some(&last) = batch.last() {
+                self.trim_resident(last)?;
             }
-        })?;
-        if let Some(e) = failed {
-            return Err(e);
         }
-        self.sync_factory()?;
+        if list.is_empty() {
+            self.sync_factory()?;
+        }
         if !list.is_empty() {
             eprintln!(
                 "mw-network: 工厂区块 {loaded}/{} 个已登记为常驻，用时 {:?}",
