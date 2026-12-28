@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "cylinder_liner",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "d9fdbb9e-87e8-5a20-9a48-8fb83088c12a",
+			"name": "cylinder_liner",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"d9fdbb9e-87e8-5a20-9a48-8fb83088c12a"
+	],
+	"textures": [
+		{
+			"uuid": "1ac8969f-2f8c-5940-bb25-94d3234c71c9",
+			"name": "cylinder_liner.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAHOSURBVFhH7ZYxTsNAEEVzCnokbhCJM6TKERAVV4COKyCRU4DEKYAr0EBJQ4NERxX0Iz3r+9vOrp2kQfnSCEdZz38zO7tkNjtqpN6/f9aK14+v3sj1OwvDi5tVKxaXt624e3pu4uHlbT9AMr6+f2wZns2XTcwXV00kkCAAybxFUbXMlUwGbrwNQLB6T53QZwEAkz6DkjkJlHAqAAWMAnDiIYCT0/MOjGIIwGcj/TryiWb4BCBTRa5P0QkA2EpFFQD75gCqLteVRCfIIXMVkus6EgBDSOSaWrn5KADo6YReroVhHVuBMUc513ekdvsgAeEXDa31UHI/FVTNaVHOmhnayAG8eh9QD8yoduh0pM+goAbCAegAQWu9Axjn5/TZKl72U6EK3TwBchs4unrO/EVhTvswojOY+3cYegCT+YtyY7ZC4RV6exV5Q3oRmb8oAGSu1vv+e9XZ9gRgXeYvKgEYRD37IPaBHAxg/fu56UTfEKb5wQDyJPxfAF7um4GxAHrO/EUxWLsCKCZ1QAkw0F+u5BoALiE9T+6ApIR0gH9MmGKMuVfODajvJpsjEvELCZgE8GdF7U+4KimxV40J2+CVe2SevcgBfN8ByPVHlfQHs7XbQkX6Lq8AAAAASUVORK5CYII=",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}
