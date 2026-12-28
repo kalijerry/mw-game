@@ -33,7 +33,7 @@ fn swarm(cell: [Coord; 3], ms: u64) -> impl Iterator<Item = Cube> {
         let next = path(cell, roll, ms + 60);
         let ahead = [next[0] - now[0], next[2] - now[2]];
         // 翅膀上下两个姿势来回换。
-        let up = (ms / 45 + u64::from(i)) % 2 == 0;
+        let up = (ms / 45 + u64::from(i)).is_multiple_of(2);
         bee(now, ahead, up)
     })
 }
