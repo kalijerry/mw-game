@@ -47,7 +47,8 @@ pub(super) fn loops(page: &SitePage) -> (Vec<ChoiceRow>, Vec<(String, String)>) 
                 "ui.site.value.cr_off"
             }),
             selected: running == on,
-            action: None, item: None,
+            action: None,
+            item: None,
         };
         if rows.len() < SHOWN {
             rows.push(ChoiceRow {

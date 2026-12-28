@@ -72,7 +72,13 @@ fn site_kinds_route_to_their_specialized_layouts() {
     for k in ["generator", "sewing", "enrich", "dye", "garden", "kitchen"] {
         assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
-    for k in ["vault_tower", "catalyst_forge", "tether", "compute", "antimatter"] {
+    for k in [
+        "vault_tower",
+        "catalyst_forge",
+        "tether",
+        "compute",
+        "antimatter",
+    ] {
         assert_eq!(classify(k), SiteLayout::Console, "{k}");
     }
 }
