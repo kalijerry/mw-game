@@ -19,7 +19,7 @@ impl AuthorityState {
         let online = self.online_feet();
         let people = online
             .into_iter()
-            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+            .filter(|(id, _)| self.route.dims.current(*id).dim == self.route.cur_dim)
             .map(|(_, feet)| feet)
             .collect();
         let Some(pens) = self.dim.husbandry.as_mut() else {

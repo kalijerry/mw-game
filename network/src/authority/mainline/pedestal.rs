@@ -29,18 +29,19 @@ pub(super) fn light_pedestal(
 ) -> Result<CommandReceipt> {
     let (chunk, _) = check_use_access(st, ticket, who, pos)?;
     let (player, op, now, _) = who;
-    let anchor = st.mainline.anchor();
-    let mut next_ledger = st.mainline.ledger.clone();
+    let anchor = st.story.mainline.anchor();
+    let mut next_ledger = st.story.mainline.ledger.clone();
     next_ledger.sanctum_anchor = Some(anchor);
     let outcome = next_ledger.light_pedestal_at(anchor, pos);
     match outcome {
         PedestalOutcome::InvalidTarget => {
-            st.chat
+            st.online
+                .chat
                 .tell(player, "该门座不属于主世界终境圣所。".into())?;
             bail!("invalid sanctum pedestal");
         }
         PedestalOutcome::AlreadyLit => {
-            st.chat.tell(player, "该门座已经点亮。".into())?;
+            st.online.chat.tell(player, "该门座已经点亮。".into())?;
             bail!("pedestal already lit");
         }
         PedestalOutcome::Lit { .. } | PedestalOutcome::PortalOpened { .. } => {}
@@ -83,7 +84,7 @@ pub(super) fn light_pedestal(
     let receipt = next_receipt(st, chunk, writes.len() as u64);
     let mut parts = vec![
         st.world_part(TERRAIN_ID, (player.0, op.0), &payload),
-        st.mainline.part(&next_ledger)?,
+        st.story.mainline.part(&next_ledger)?,
     ];
     if let Some(stage) = key_stage.as_ref() {
         parts.extend(st.player_part(player, stage));
@@ -109,17 +110,19 @@ pub(super) fn light_pedestal(
     if let Some(stage) = key_stage {
         st.players.commit_player(player, stage, now);
     }
-    ledger::apply(&mut st.mainline, next_ledger);
+    ledger::apply(&mut st.story.mainline, next_ledger);
     for cc in touched {
         st.mark_chunk_dirty(cc);
     }
     match outcome {
         PedestalOutcome::Lit { lit_count } => {
-            st.chat
+            st.online
+                .chat
                 .tell(player, format!("已点亮圣所门座（{lit_count}/4）"))?;
         }
         PedestalOutcome::PortalOpened { .. } => {
-            st.chat
+            st.online
+                .chat
                 .tell(player, "四座门座已全部点亮，终境圣所传送门开启！".into())?;
         }
         _ => {}

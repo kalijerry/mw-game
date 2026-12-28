@@ -25,7 +25,7 @@ pub(super) fn plan_use(
     let name = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize));
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize));
     if name.is_none_or(|n| n != mw_ruins::CHEST_BLOCK) {
         return Ok(None);
     }
@@ -43,12 +43,16 @@ pub(super) fn plan_use(
     if expect_rev != 0 && views.terrain.chunk_rev([x, y, z]) != Some(expect_rev) {
         bail!("stale chunk revision");
     }
-    let chest = st.block_names.iter().position(|n| n == "base:chest");
+    let chest = st
+        .catalog
+        .block_names
+        .iter()
+        .position(|n| n == "base:chest");
     let chest = BlockId(chest.context("chest block missing")? as u32);
     let mut stages = BaseStages::default();
     stages.terrain.set(pos, chest);
     let loot = mw_ruins::home_chest_loot(
-        st.angling.dim_seed(&st.cur_dim),
+        st.tools.angling.dim_seed(&st.route.cur_dim),
         &LayeredTerrain::default(),
         pos.map(i64::from),
     );

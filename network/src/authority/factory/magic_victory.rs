@@ -63,7 +63,7 @@ impl AuthorityState {
             return;
         };
         let notice = format_magic_victory(&ev);
-        if let Err(e) = self.chat.system_notice(notice) {
+        if let Err(e) = self.online.chat.system_notice(notice) {
             eprintln!("mw-network: 魔法通关系统通知发送失败：{e:#}");
         }
     }

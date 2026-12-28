@@ -22,7 +22,7 @@ fn send(
     op: u64,
     cmd: &AuthorityCommand,
 ) -> anyhow::Result<CommandReceipt> {
-    let scope = st.dims.current(ME);
+    let scope = st.route.dims.current(ME);
     execute_command(
         st,
         &KEY,
@@ -43,7 +43,7 @@ fn start(dir: &std::path::Path, tool: &str) -> AuthorityState {
     st.players.admit(ME, None, [1.5, 1.0, 1.5], 0);
     st.players.give(ME, tool, 1, 0).unwrap();
     st.players.give(ME, "cable_t0", 2, 0).unwrap();
-    st.handoff = Some(HandoffLog::open(dir).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(dir).unwrap());
     st
 }
 
@@ -97,7 +97,8 @@ fn ground_count(st: &AuthorityState, item: &str) -> u32 {
     snap.drops
         .iter()
         .filter(|d| {
-            st.items
+            st.catalog
+                .items
                 .names()
                 .get(d.item as usize)
                 .is_some_and(|n| n == item || n == &full)

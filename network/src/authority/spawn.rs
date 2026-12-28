@@ -35,7 +35,7 @@ fn searchable(pos: ChunkPos) -> bool {
 /// 再次是授权块里的安全地面。与单机的落点规则一致。
 pub(super) fn landing_feet(st: &AuthorityState, ticket: &[u8; 32]) -> Result<[f64; 3]> {
     if let Some((player, _)) = st.grants.authorize_any(ticket) {
-        let remembered = st.players.remembered(player, st.cur_dim.as_str());
+        let remembered = st.players.remembered(player, st.route.cur_dim.as_str());
         if let Some(feet) = remembered {
             if super::presence::clear(st, ticket, feet, feet) {
                 return Ok(feet);
@@ -51,13 +51,17 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
     let Some((player, _)) = st.grants.authorize_any(ticket) else {
         return;
     };
-    if st.players.remembered(player, st.cur_dim.as_str()).is_none() {
+    if st
+        .players
+        .remembered(player, st.route.cur_dim.as_str())
+        .is_none()
+    {
         // 失败就按原样往下走，落点查找会给出拒绝原因。
         let _ = super::voyage::seed_spawn(st);
     }
     // 站在区块边上时身体压着几列，少载一列落点核对就不过。
     let mut chunks = std::collections::BTreeSet::new();
-    if let Some(p) = st.players.remembered(player, st.cur_dim.as_str()) {
+    if let Some(p) = st.players.remembered(player, st.route.cur_dim.as_str()) {
         if st.grants.approach(player, p) && !st.presence.has_lease(player) {
             st.note_approach(player);
         }
@@ -65,7 +69,7 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
     }
     if let Some([x, y, z]) = st.spawn_point().filter(|p| usable(*p)) {
         // 头一次进额外维度：落脚处可能离玩家原来的位置很远，兴趣范围先挪过去。
-        let first = chunks.is_empty() && !st.cur_dim.is_main();
+        let first = chunks.is_empty() && !st.route.cur_dim.is_main();
         if first
             && st.grants.approach(player, [x as f64, y as f64, z as f64])
             && !st.presence.has_lease(player)
@@ -116,16 +120,16 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
     };
     let safe = |floor: BlockPos| {
         allowed(floor).is_some_and(|id| {
-            let name = st.block_names.get(id.0 as usize);
+            let name = st.catalog.block_names.get(id.0 as usize);
             match name.and_then(|n| ground.lookup(n)) {
                 Some(known) => ground.is_solid(known) && !ground.is_liquid(known),
                 // 内容包的方块（厂房地板、外壳）不在地形表里：按服务端的整格碰撞认。
-                None => st.block_table.collision_boxes(id) == [Aabb::FULL],
+                None => st.catalog.block_table.collision_boxes(id) == [Aabb::FULL],
             }
         })
             // 脚泡在一格深的静水里也站得住，头要露在外面。
             && allowed(floor.offset([0, 1, 0])).is_some_and(|id| {
-                id == AIR || st.block_names.get(id.0 as usize).is_some_and(|n| n == "base:water")
+                id == AIR || st.catalog.block_names.get(id.0 as usize).is_some_and(|n| n == "base:water")
             })
             && allowed(floor.offset([0, 2, 0])) == Some(AIR)
     };
@@ -203,7 +207,7 @@ mod tests {
                 Default::default(),
                 Default::default(),
             );
-            st.spawn = Some([0, 0, 0]);
+            st.server.spawn = Some([0, 0, 0]);
             st.grants.grant(hash_ticket(&ticket), PlayerId(1), 1, pos)?;
             if with_ground {
                 assert_eq!(find_spawn(&st, &ticket)?, BlockPos::new(5, 1, 0));
@@ -240,7 +244,7 @@ mod tests {
                 Default::default(),
                 Default::default(),
             );
-            st.spawn = Some([0, 0, 0]);
+            st.server.spawn = Some([0, 0, 0]);
             st.grants.grant(hash_ticket(&ticket), PlayerId(1), 1, pos)?;
             let found = find_spawn(&st, &ticket);
             assert_eq!(found.is_ok(), stands, "{column:?}");

@@ -79,15 +79,15 @@ pub(in crate::authority) fn answer(
         .grants
         .authorize_any(ticket)
         .context("quest access denied")?;
-    let now = st.started.elapsed().as_millis() as u64;
-    st.active_players.insert(player, now);
+    let now = st.server.started.elapsed().as_millis() as u64;
+    st.online.active_players.insert(player, now);
     st.ensure_player(player, ticket, now)?;
     if let Some(command) = command {
         super::command::run(st, player, &command)?;
     }
     let team = super::team_key(st, player);
     let can_edit = super::can_edit(st, player);
-    let host = &st.quest;
+    let host = &st.story.quest;
     Ok(Snapshot {
         revision: host.revision,
         player: player.0,

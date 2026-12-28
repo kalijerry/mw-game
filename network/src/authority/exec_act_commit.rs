@@ -102,6 +102,7 @@ fn commit_all(
             .iter()
             .map(|(p, b)| {
                 let name = st
+                    .catalog
                     .block_names
                     .get(b.0 as usize)
                     .ok_or_else(|| anyhow!("block"))?;
@@ -218,10 +219,11 @@ fn commit_all(
         .take(super::service::inspect::MAX_BATCH_RECORD)
     {
         let name = st
+            .catalog
             .block_names
             .get(block.0 as usize)
             .map_or("?", String::as_str);
-        st.inspect_log.record(
+        st.debug.inspect_log.record(
             commit_ms,
             mw_optrace::history::HistoryTarget::Block(pos),
             mw_optrace::history::ChangeCause::Player {
@@ -234,7 +236,7 @@ fn commit_all(
     for (pos, block) in terrain.iter() {
         st.track_vacuum_block(
             pos,
-            Some(block) == st.block_table.id(mw_factory_host::VACUUM_BLOCK),
+            Some(block) == st.catalog.block_table.id(mw_factory_host::VACUUM_BLOCK),
         );
     }
     let touched: BTreeSet<ChunkPos> = terrain.iter().map(|(p, _)| chunk_of_cell(p)).collect();
@@ -283,7 +285,7 @@ pub(super) fn after_dig(st: &mut AuthorityState, player: PlayerId, dug: &DigTuni
             blocks_broken: dug.exhaustion(),
             ..Default::default()
         };
-        st.diets.record_activity(player.0, activity);
+        st.life.diets.record_activity(player.0, activity);
     }
     if dug.burns() {
         st.hurt(player, 1, mw_mod_vitals::DamageSource::Fire)?;

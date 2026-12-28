@@ -95,7 +95,7 @@ fn server(dir: &Path, fresh: bool) -> AuthorityState {
     for dim in [DimensionId::main(), far()] {
         let mut store = open(&dir.join(dim.as_str().replace(':', "_")), &reg, fresh);
         if dim.is_main() {
-            st.supply = SupplyHost::open(&mut store).unwrap();
+            st.story.supply = SupplyHost::open(&mut store).unwrap();
         }
         let host = FactoryHost::for_plan(&plan, &reg, (1, 0), &mut store);
         let mut host = host.unwrap().expect("工厂");
@@ -128,7 +128,7 @@ fn save(dir: &Path, st: &mut AuthorityState) {
     for dim in [DimensionId::main(), far()] {
         let mut store = open(&dir.join(dim.as_str().replace(':', "_")), &reg, false);
         if dim.is_main() {
-            st.supply.save(&mut store).unwrap();
+            st.story.supply.save(&mut store).unwrap();
         }
         st.in_dim(&dim, |st| {
             st.factory.as_mut().unwrap().save(&mut store).unwrap();
@@ -187,7 +187,7 @@ fn a_capsule_feeds_the_other_dimension_and_returns() {
     run(&mut st, 65);
     assert_eq!(stock(&mut st, &far(), T5), 1);
     assert_eq!(stock(&mut st, &far(), "iron_ingot"), 2_000);
-    assert!(st.supply.trips.all().is_empty());
+    assert!(st.story.supply.trips.all().is_empty());
 }
 
 #[test]
@@ -197,16 +197,19 @@ fn a_crash_in_flight_loses_and_copies_nothing() {
     let main = DimensionId::main();
     let mut before = stocked(dir.path());
     save(dir.path(), &mut before);
-    before.handoff = Some(HandoffLog::open(logs.path()).unwrap());
+    before.storage.handoff = Some(HandoffLog::open(logs.path()).unwrap());
     run(&mut before, 30);
-    assert_eq!(before.supply.trips.all().len(), 1);
-    let log = before.handoff.take();
+    assert_eq!(before.story.supply.trips.all().len(), 1);
+    let log = before.storage.handoff.take();
 
     // 存档还停在发车之前：货在路上这件事只在日志里。
     let mut after = server(dir.path(), false);
-    after.handoff = log;
+    after.storage.handoff = log;
     recover(&mut after, 0).unwrap();
-    assert_eq!(after.supply.trips.all(), before.supply.trips.all());
+    assert_eq!(
+        after.story.supply.trips.all(),
+        before.story.supply.trips.all()
+    );
     assert_eq!(stock(&mut after, &far(), "iron_ingot"), 2_000);
     assert_eq!(stock(&mut after, &far(), T5), 0);
     run(&mut after, 180);
@@ -217,6 +220,6 @@ fn a_crash_in_flight_loses_and_copies_nothing() {
     // 正常关服再开：账跟着存档走。
     save(dir.path(), &mut after);
     let mut third = server(dir.path(), false);
-    assert_eq!(third.supply.rev, after.supply.rev);
+    assert_eq!(third.story.supply.rev, after.story.supply.rev);
     assert_eq!(stock(&mut third, &main, "iron_ingot"), 1_000);
 }

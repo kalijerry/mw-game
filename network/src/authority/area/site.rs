@@ -33,13 +33,13 @@ pub(super) fn admit(
     let (AreaJob::Fill(item) | AreaJob::Replace(item)) = job else {
         return Ok(());
     };
-    let here = st.dims.current(player).dim;
+    let here = st.route.dims.current(player).dim;
     let covered = st.online_feet().into_iter().any(|(id, f)| {
         let (lo, hi) = (
             [f[0] - 0.3, f[1], f[2] - 0.3],
             [f[0] + 0.3, f[1] + 1.8, f[2] + 0.3],
         );
-        st.dims.current(id).dim == here
+        st.route.dims.current(id).dim == here
             && (0..3).all(|i| hi[i] > a[i].min(b[i]) as f64 && lo[i] < (a[i].max(b[i]) + 1) as f64)
     });
     ensure!(!covered, "有人站在选区里");
@@ -98,7 +98,7 @@ impl<'a> Site<'a> {
 
     /// 整格的实心或半透明方块，且拆装它不牵涉机器、容器、液体和多格结构；规则同单机。
     fn plain(&self, block: BlockId) -> Option<ItemId> {
-        let name = self.st.block_names.get(block.0 as usize)?;
+        let name = self.st.catalog.block_names.get(block.0 as usize)?;
         let def = self.reference.def(self.reference.lookup(name)?)?;
         let whole = def.solid && (def.opaque || def.translucent);
         let ok = block != AIR
@@ -106,7 +106,7 @@ impl<'a> Site<'a> {
             && !def.usable
             && !def.liquid
             && def.break_ms != UNBREAKABLE
-            && self.st.block_table.body(block).is_none()
+            && self.st.catalog.block_table.body(block).is_none()
             && mw_mod_blocks::door_boxes(name).is_none()
             && mw_mod_containers::lock_slots(name).is_none();
         let items = self.st.players.registry();
@@ -141,7 +141,7 @@ impl AreaWorld for Site<'_> {
     fn block_of(&self, item: ItemId) -> Option<BlockId> {
         let key = &self.st.players.registry().get(item).key;
         let name = mw_sandbox::mapping::block_for_item(self.reference, key)?;
-        self.st.block_table.id(&name)
+        self.st.catalog.block_table.id(&name)
     }
 }
 

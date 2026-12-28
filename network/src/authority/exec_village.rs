@@ -57,7 +57,7 @@ fn apply(
         bail!("not a village command");
     };
     // 额外维度里暂时不住村民：日志里的村庄域只认主世界。
-    ensure!(st.cur_dim == DimensionId::main(), "no villagers here");
+    ensure!(st.route.cur_dim == DimensionId::main(), "no villagers here");
     st.ensure_player(player, ticket, now)?;
     let feet = st.player_feet(player).context("not placed yet")?;
     let at = if op == INVITE {

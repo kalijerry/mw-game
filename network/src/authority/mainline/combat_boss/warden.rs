@@ -40,7 +40,7 @@ pub(in crate::authority) fn shoot_warden(
     };
     let who = (
         PlayerId(MAINLINE),
-        OpId(st.mainline.rev + 1),
+        OpId(st.story.mainline.rev + 1),
         st.world.now_ms(),
         Digest(0),
     );
@@ -65,7 +65,7 @@ fn settle_warden(
 ) -> Result<CommandReceipt> {
     let (writer, op, now, _) = who;
     sync_crystals(st)?;
-    let mut next_ledger = st.mainline.ledger.clone();
+    let mut next_ledger = st.story.mainline.ledger.clone();
     let Some(mut warden) = next_ledger.warden else {
         bail!("sanctum warden state missing");
     };
@@ -104,7 +104,7 @@ fn settle_warden(
         revision: u64::from(hit.remaining_hp),
         placements: placements + added,
     };
-    let mut parts = vec![st.mainline.part(&next_ledger)?];
+    let mut parts = vec![st.story.mainline.part(&next_ledger)?];
     if let Some(stage) = trophy_stage.as_ref() {
         parts.extend(st.player_part(player, stage));
     }
@@ -128,7 +128,7 @@ fn settle_warden(
     if let Some(stage) = trophy_stage {
         st.players.commit_player(player, stage, st.world.now_ms());
     }
-    ledger::apply(&mut st.mainline, next_ledger);
+    ledger::apply(&mut st.story.mainline, next_ledger);
     for cc in touched {
         st.mark_chunk_dirty(cc);
     }
@@ -138,6 +138,7 @@ fn settle_warden(
     if hit.defeated {
         st.wildlife.kill(actor_id);
         let _ = st
+            .online
             .chat
             .tell(player, "归途星门已开启！再战炽隙守卫可取得界鸣片。".into());
     } else {

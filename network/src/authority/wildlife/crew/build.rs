@@ -181,7 +181,7 @@ impl Site for Settled<'_> {
 
 /// 放下这种方块要用的物品。
 fn item_of(st: &AuthorityState, block: BlockId) -> Option<String> {
-    let name = st.block_names.get(block.0 as usize)?;
+    let name = st.catalog.block_names.get(block.0 as usize)?;
     mw_sandbox::mapping::item_for_block(st.players.registry(), name)
 }
 

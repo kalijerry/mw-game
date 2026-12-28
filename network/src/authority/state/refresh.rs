@@ -66,15 +66,15 @@ where
     // 掉落物只是挪了位置时不通知，照旧由客户端复查；多了、少了才通知。
     let mut news = dirty.clone();
     let new_drops: Option<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> = if drops_changed {
-        let grouped = if st.drops_enabled {
+        let grouped = if st.catalog.drops_enabled {
             let now_ms = st.world.now_ms();
-            let dim = st.cur_dim.as_str();
-            let version = st.next_scene_rev;
+            let dim = st.route.cur_dim.as_str();
+            let version = st.online.next_scene_rev;
             match st.world.snapshot_of::<DropsSnapshot>(DROPS_ID) {
                 Some((_, snap)) => group_drops_with_meta(
                     snap,
-                    &st.items,
-                    st.explicit_items,
+                    &st.catalog.items,
+                    st.catalog.explicit_items,
                     dim,
                     &st.decks,
                     now_ms,
@@ -125,7 +125,7 @@ where
         return Ok(0);
     }
 
-    let rev = st.next_scene_rev;
+    let rev = st.online.next_scene_rev;
     let next_scene_rev = rev.checked_add(1).context("scene revision overflow")?;
 
     // 短读锁仅复制 Arc<Publication> 引用，不阻塞网络读线程编码。
@@ -165,10 +165,19 @@ where
             entities,
             tones: match &base {
                 Some(b) => b.tones(),
-                None => st.loaders.get(&st.cur_dim).and_then(|l| l.tones(pos)),
+                None => st
+                    .route
+                    .loaders
+                    .get(&st.route.cur_dim)
+                    .and_then(|l| l.tones(pos)),
             },
         };
-        let encoded = encode_one(base.as_deref(), scene, &st.blocks, &st.items)?;
+        let encoded = encode_one(
+            base.as_deref(),
+            scene,
+            &st.catalog.blocks,
+            &st.catalog.items,
+        )?;
         staged.push((pos, Arc::new(encoded)));
     }
 
@@ -190,8 +199,10 @@ where
         st.residency.note_added(pos);
     }
 
-    st.next_scene_rev = next_scene_rev;
-    st.news.note(&st.cur_dim, rev, news.into_iter());
+    st.online.next_scene_rev = next_scene_rev;
+    st.online
+        .news
+        .note(&st.route.cur_dim, rev, news.into_iter());
     st.published_beams = beams;
     st.last_terrain_rev = cur_terrain;
     st.last_drops_rev = cur_drops;

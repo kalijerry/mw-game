@@ -13,12 +13,12 @@ const VICTORY_PREFIX: &str = "edition_victory:";
 
 /// 主维度每拍调用一次。
 pub(in crate::authority) fn step(st: &mut AuthorityState) -> Result<()> {
-    st.quest.world_ms = st.world.now_ms();
-    let now = st.quest.clock();
-    if now < st.quest.next_step_ms {
+    st.story.quest.world_ms = st.world.now_ms();
+    let now = st.story.quest.clock();
+    if now < st.story.quest.next_step_ms {
         return Ok(());
     }
-    st.quest.next_step_ms = now + EVERY_MS;
+    st.story.quest.next_step_ms = now + EVERY_MS;
     super::orders::finished(st)?;
     super::gate::progress(st)?;
     super::works::progress(st)?;
@@ -27,15 +27,15 @@ pub(in crate::authority) fn step(st: &mut AuthorityState) -> Result<()> {
     super::dense_works::progress(st)?;
     super::contract::progress(st)?;
     super::park::progress(st)?;
-    let online: Vec<PlayerId> = st.active_players.keys().copied().collect();
+    let online: Vec<PlayerId> = st.online.active_players.keys().copied().collect();
     for player in online {
         let team = team_key(st, player);
         let held = watch::inventory(st, player);
         let at = st
             .player_feet(player)
             .map(|f| [f[0].floor() as Coord, f[2].floor() as Coord]);
-        let dim = st.dims.current(player).dim;
-        let host = &mut st.quest;
+        let dim = st.route.dims.current(player).dim;
+        let host = &mut st.story.quest;
         let progress = host.ledger.team_mut(team);
         progress.refresh(&host.book, now);
         progress.observe_held(&host.book, |k| held.get(k).copied().unwrap_or(0), now);
@@ -44,7 +44,9 @@ pub(in crate::authority) fn step(st: &mut AuthorityState) -> Result<()> {
         }
         let done = host.goal.as_deref();
         if let Some(at) = done.and_then(|goal| progress.announce(goal, player.0)) {
-            st.chat.tell(player, format!("{VICTORY_PREFIX}{at}"))?;
+            st.online
+                .chat
+                .tell(player, format!("{VICTORY_PREFIX}{at}"))?;
         }
     }
     Ok(())

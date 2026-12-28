@@ -36,7 +36,7 @@ pub(super) fn ensure_void_arrival(
     next_ledger: &mut MainlineLedger,
     now_ms: u64,
 ) -> Result<()> {
-    if !st.dims.is_mounted(target) {
+    if !st.route.dims.is_mounted(target) {
         bail!("void_sanctum dimension not mounted");
     }
     ai::recall(st, target)?;
@@ -69,7 +69,7 @@ pub(super) fn seed_cinder_guards(st: &mut AuthorityState) -> bool {
     if !st.wildlife.active_of(ENTITY_RIFT_SENTINEL).is_empty() {
         return true;
     }
-    let seed = mw_worldgen::dimension::derive_seed(st.mainline.seed, &st.cur_dim);
+    let seed = mw_worldgen::dimension::derive_seed(st.story.mainline.seed, &st.route.cur_dim);
     let mut spawned = false;
     for [x, y, z] in cinder_citadel_guard_spawns(seed) {
         let chunk = BlockPos::new(x, y, z).chunk();
@@ -80,7 +80,7 @@ pub(super) fn seed_cinder_guards(st: &mut AuthorityState) -> bool {
             st.wildlife
                 .spawn_with(ENTITY_RIFT_SENTINEL, pos_mm, Residency::Persistent)
         {
-            st.mainline.sentinel_hp.insert(id, RIFT_SENTINEL_MAX_HP);
+            st.story.mainline.full_hp(id, RIFT_SENTINEL_MAX_HP);
             spawned = true;
         }
     }
@@ -89,7 +89,7 @@ pub(super) fn seed_cinder_guards(st: &mut AuthorityState) -> bool {
 
 /// 按游戏时间推进当前维度的主线敌怪/首领 AI、晶柱回血与攻击冷却。
 pub(super) fn step_entities(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
-    match st.cur_dim.as_str() {
+    match st.route.cur_dim.as_str() {
         CINDER_RIFT_DIM => step_sentinels(st, now_ms),
         VOID_SANCTUM_DIM => sync_crystals(st).map(|()| step_warden(st, now_ms)),
         _ => Ok(()),
@@ -100,7 +100,7 @@ pub(super) use ai::broadcast_dim_notice;
 
 /// 检查已驻留的 4 根护盾晶柱方块，若被破坏则同步掩码并写入交接日志。
 pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
-    let Some(mut warden) = st.mainline.ledger.warden.filter(WardenState::is_active) else {
+    let Some(mut warden) = st.story.mainline.active_warden() else {
         return Ok(());
     };
     let prev_alive = warden.crystals_alive();
@@ -122,7 +122,7 @@ pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
     if !changed {
         return Ok(());
     }
-    let mut next = st.mainline.ledger.clone();
+    let mut next = st.story.mainline.ledger.clone();
     if warden.crystals_alive() == 0 {
         next.mark_milestone(MS_CRYSTALS_BROKEN)
             .map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -130,7 +130,7 @@ pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
     next.warden = Some(warden);
     let w = (
         PlayerId(MAINLINE),
-        OpId(st.mainline.rev + 1),
+        OpId(st.story.mainline.rev + 1),
         st.world.now_ms(),
         Digest(0),
     );
@@ -172,10 +172,11 @@ fn step_sentinels(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
         let (Some((t, feet)), pose) = nearest_and_chase(st, &players, id, pose, rng) else {
             continue;
         };
-        let ready = now_ms >= st.mainline.sentinel_next_ms.get(&id).copied().unwrap_or(0);
+        let next = &mut st.story.mainline.sentinel_next_ms;
+        let ready = now_ms >= next.get(&id).copied().unwrap_or(0);
         if ready && dist_sq_mm(pose.pos_mm, feet) <= SENTINEL_HIT_RANGE * SENTINEL_HIT_RANGE {
             let next_ms = now_ms.saturating_add(RIFT_SENTINEL_ATTACK_COOLDOWN_MS);
-            st.mainline.sentinel_next_ms.insert(id, next_ms);
+            next.insert(id, next_ms);
             queue_mob_hit(
                 st,
                 (now_ms, id, t),
@@ -189,7 +190,7 @@ fn step_sentinels(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
 }
 
 fn step_warden(st: &mut AuthorityState, now_ms: u64) {
-    let Some(mut warden) = st.mainline.ledger.warden.filter(WardenState::is_active) else {
+    let Some(mut warden) = st.story.mainline.active_warden() else {
         return;
     };
     ai::recover(st);
@@ -211,7 +212,7 @@ fn step_warden(st: &mut AuthorityState, now_ms: u64) {
     let in_range = now_move == flight::Move::Grounded
         && near.is_some_and(|(_, f)| dist_sq_mm(pose.pos_mm, f) <= sq(WARDEN_HIT_RANGE));
     let action = warden.advance(now_ms, in_range);
-    st.mainline.ledger.warden = Some(warden);
+    st.story.mainline.ledger.warden = Some(warden);
     let swung = near.filter(|_| in_range && action.attack_damage > 0);
     let hit = swung
         .map(|t| (t, action.attack_damage))
@@ -276,11 +277,11 @@ fn queue_mob_hit(
                 st.players.commit_player(player, stage, st.world.now_ms());
             }
         }
-        let _ = st.chat.tell(player, "盾牌格挡！".into());
+        let _ = st.online.chat.tell(player, "盾牌格挡！".into());
     }
     if damage > 0 {
         let knockback_mm_s = bc::base_knockback_mm_s(-dx, -dz, kb.0, kb.1);
-        st.mainline.pending_hits.push(MobHit {
+        st.story.mainline.pending_hits.push(MobHit {
             at_ms: now_ms,
             mob,
             player,

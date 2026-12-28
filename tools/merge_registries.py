@@ -11,6 +11,8 @@ import tempfile
 import tomllib
 from pathlib import Path
 
+from pack_whole_machines import topic_names
+
 WIRING_RULES = "tools/wiring_rules.py"
 PACKS_MANIFEST = "crates/mw-packs/Cargo.toml"
 HOST_DIR = "tools/host_deps/"
@@ -104,10 +106,10 @@ def three_way(base, ours, theirs):
 
 
 # 只是往里添行的清单：两边各加各的就都留下（主干在前）。
+CONTENT_LIB = "crates/mw-content/src/lib.rs"
 ADD_ONLY = (
-    "crates/mw-content/src/lib.rs",
+    CONTENT_LIB,
     "crates/mw-content/src/shard_items/groups.rs",
-    "crates/mw-content/src/whole_machines.rs",
     "crates/mw-factory-host/src/hall_print/list.rs",
     "crates/mw-factory-host/src/plants/list.rs",
     "crates/mw-factory-host/src/plants/mod.rs",
@@ -224,6 +226,15 @@ def resolve(path, base, ours, theirs):
         return None if merged is None else {path: merged}
     if path in ADD_ONLY:
         merged = add_both(base, ours, theirs)
+        if path == CONTENT_LIB and merged is not None and "whole_machine_topics!" in merged:
+            # 只能接在主干主题后。旧双登记分支、重复主题或重排留给人工核对。
+            try:
+                old, mine, main, result = map(topic_names, (base, ours, theirs, merged))
+            except ValueError:
+                return None
+            n = len(old)
+            if mine[:n] != old or main[:n] != old or result != main + mine[n:]:
+                return None
         return None if merged is None else {path: merged}
     if path in (PACKS_LIB, STATE_SAVE):
         sides = unify_pages(base, ours, theirs) if path == PACKS_LIB else map(glob_domains, (base, ours, theirs))

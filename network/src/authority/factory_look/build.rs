@@ -30,7 +30,7 @@ impl AuthorityState {
             };
             taken += 1;
             let free = there == "base:air" || there.starts_with("base:water");
-            let id = self.block_names.iter().position(|n| n == block);
+            let id = self.catalog.block_names.iter().position(|n| n == block);
             match id.filter(|_| free) {
                 Some(id) => edits.push((pos, mw_world::BlockId(id as u32))),
                 None => settled.push(pos),

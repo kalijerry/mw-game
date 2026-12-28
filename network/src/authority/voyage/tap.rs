@@ -32,6 +32,7 @@ pub(super) fn draw(
     }
     let world_ms = st.world.now_ms();
     let mut charge = *st
+        .story
         .voyage
         .clusters
         .get(&pos)
@@ -69,7 +70,7 @@ pub(super) fn draw(
         &receipt.encode(),
     )?;
     st.players.commit_player(player, stage, now);
-    st.voyage.clusters.insert(pos, charge);
+    st.story.voyage.clusters.insert(pos, charge);
     Ok(())
 }
 

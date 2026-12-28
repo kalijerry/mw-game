@@ -85,7 +85,7 @@ impl Yard<'_> {
         // 放下的是箱子就同时建好空容器。
         self.st
             .chests
-            .create_placed(&self.st.block_table, &set, &mut drawn.boxes)?;
+            .create_placed(&self.st.catalog.block_table, &set, &mut drawn.boxes)?;
         let (edits, net) = (group(&set), drawn.net.as_ref());
         self.st.land_bulk_drawing(&edits, drawn.boxes, net)?;
         Ok(())

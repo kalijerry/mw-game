@@ -2,7 +2,6 @@
 use super::{build_post, dim_build, AuthorityState, Built};
 use crate::authority::fishing::Angling;
 use crate::authority::{
-    chat_hub::ChatHub,
     pack_wire::{content, Tables},
     packs::Resolved,
     pool::prepare_world,
@@ -17,7 +16,6 @@ use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore};
-use mw_session::{Config as SessionConfig, Server as SessionServer};
 use mw_world::{ChunkPos, NameTable};
 use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
 use std::collections::{BTreeMap, BTreeSet};
@@ -79,19 +77,9 @@ pub(in crate::authority) fn build_state(
             ..Default::default()
         })
         .map_err(|e| anyhow!("authority world build {e:?}"))?;
-    let mut sessions = SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
-    let mut srv_sessions =
-        SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
+    let mut online = super::shared::Sessions::new(&ledger, cfg.initial_revision);
     if packs.load(&mut world, &mut store)? {
-        if let Some(bytes) = store.read_state("authority-sessions")? {
-            sessions =
-                SessionServer::restore_in(SessionConfig::default(), &bytes, Arc::clone(&ledger), 1)
-                    .map_err(|e| anyhow!("authority session restore {e:?}"))?;
-        }
-        if let Some(bytes) = store.read_state("authority-server-cmds")? {
-            srv_sessions = SessionServer::restore_in(SessionConfig::default(), &bytes, ledger, 1)
-                .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
-        }
+        online.restore(&mut store, ledger)?;
     }
     let order = store.read_state(mw_items::ORDER_DOMAIN)?;
     let order = order.map_or(Ok(Vec::new()), |b| mw_items::decode_order(&b));
@@ -221,65 +209,77 @@ pub(in crate::authority) fn build_state(
             combat,
             factory_lazy: None,
         },
-        economy: hosts.economy,
-        waypoints: hosts.waypoints,
-        claims: hosts.claims,
-        quest: hosts.quest,
-        custom,
-        custom_swings: Default::default(),
-        spawn: save.meta.spawn,
-        presence: Default::default(),
-        op_records: Default::default(),
-        inspect_log: Default::default(),
         players: super::super::players::Players::for_world(item_reg, recipes, &save.meta.records),
-        vitals,
-        diets,
-        world_seed: save.meta.seed as u64,
-        xp: Default::default(),
-        dig: Default::default(),
-        save_dir: cfg.save_dir.clone(),
-        pack_history: packs.history,
-        handoff: Some(handoff),
-        sessions,
-        srv_sessions,
-        chat: ChatHub::default(),
-        bells: Default::default(),
-        campfires: Default::default(),
-        armor_ench: Default::default(),
-        casting: crate::authority::hand_use::casting::CastingHost::open(&mut store)?,
-        omni: crate::authority::hand_use::omni::OmniHost::open(&mut store)?,
-        area: crate::authority::area::AreaLog::open(&mut store)?,
-        sculpt: Default::default(),
-        news: Default::default(),
-        angling: Angling::open(save.meta.seed, pin.preset == DEFAULT_PRESET, &mut store)?,
-        world_info: (save.meta.seed, pin.version, pin.preset),
-        srv_world: ServerWorldState::for_plan(&packs.plan),
-        blocks,
-        items,
-        block_table,
-        physics,
-        gravity: Default::default(),
-        forces: crate::authority::forces::ForceHost::new(initial_ms),
-        block_names,
         grants: cfg.grants,
-        dims: Arc::clone(&dims),
-        cur_dim: mw_worldgen::dimension::DimensionId::main(),
-        parked: BTreeMap::new(),
-        maker: None,
-        dim_spawns: BTreeMap::new(),
-        voyage: crate::authority::voyage_ledger::VoyageHost::open(&mut store)?,
-        supply: crate::authority::supply::SupplyHost::open(&mut store)?,
-        mainline,
-        loaders: BTreeMap::new(),
-        dwell: mw_world::DwellTracker::new(cfg.dwell_retain_ms),
-        active_players: BTreeMap::new(),
-        sleepers: BTreeMap::new(),
-        next_scene_rev: cfg.initial_revision.saturating_add(1),
-        drops_enabled,
-        explicit_items,
-        started: clock,
-        saving: Default::default(),
-        unreadable: Default::default(),
+        presence: Default::default(),
+        packs: super::shared::PackHost {
+            economy: hosts.economy,
+            waypoints: hosts.waypoints,
+            claims: hosts.claims,
+            custom,
+            custom_swings: Default::default(),
+        },
+        debug: Default::default(),
+        life: super::shared::PlayerLife {
+            vitals,
+            diets,
+            xp: Default::default(),
+            dig: Default::default(),
+            armor_ench: Default::default(),
+            sleepers: BTreeMap::new(),
+        },
+        storage: super::shared::Persistence {
+            save_dir: cfg.save_dir.clone(),
+            pack_history: packs.history,
+            handoff: Some(handoff),
+            saving: Default::default(),
+            unreadable: Default::default(),
+        },
+        online,
+        tools: super::shared::Interactions {
+            bells: Default::default(),
+            campfires: Default::default(),
+            casting: crate::authority::hand_use::casting::CastingHost::open(&mut store)?,
+            omni: crate::authority::hand_use::omni::OmniHost::open(&mut store)?,
+            area: crate::authority::area::AreaLog::open(&mut store)?,
+            sculpt: Default::default(),
+            angling: Angling::open(save.meta.seed, pin.preset == DEFAULT_PRESET, &mut store)?,
+        },
+        server: super::shared::ServerWorld {
+            spawn: save.meta.spawn,
+            world_seed: save.meta.seed as u64,
+            world_info: (save.meta.seed, pin.version, pin.preset),
+            srv_world: ServerWorldState::for_plan(&packs.plan),
+            started: clock,
+        },
+        catalog: super::shared::Catalog {
+            block_table,
+            block_names,
+            blocks,
+            items,
+            drops_enabled,
+            explicit_items,
+        },
+        motion: super::shared::Motion {
+            physics,
+            gravity: Default::default(),
+            forces: crate::authority::forces::ForceHost::new(initial_ms),
+        },
+        route: super::shared::Dimensions {
+            cur_dim: mw_worldgen::dimension::DimensionId::main(),
+            dims: Arc::clone(&dims),
+            parked: BTreeMap::new(),
+            maker: None,
+            dim_spawns: BTreeMap::new(),
+            loaders: BTreeMap::new(),
+            dwell: mw_world::DwellTracker::new(cfg.dwell_retain_ms),
+        },
+        story: super::shared::Progression {
+            voyage: crate::authority::voyage_ledger::VoyageHost::open(&mut store)?,
+            supply: crate::authority::supply::SupplyHost::open(&mut store)?,
+            mainline,
+            quest: hosts.quest,
+        },
     };
     let handles = build_post::attach_and_recover(
         &mut state,

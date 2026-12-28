@@ -62,7 +62,7 @@ impl AuthorityState {
             let low = [at[0], at[1] + 0.05, at[2]];
             let mut blocks = |p: BlockPos| {
                 terrain.chunks.get(&p.chunk())?;
-                Some(self.block_table.walk_boxes(&view, p))
+                Some(self.catalog.block_table.walk_boxes(&view, p))
             };
             Footing {
                 water: exec_vehicle::afloat(self, at),

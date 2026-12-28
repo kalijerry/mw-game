@@ -205,7 +205,7 @@ impl CombatServer {
 impl crate::authority::state::AuthorityState {
     /// `/summon` 生成工作犬后立即登记进战斗宿主，喂食与生存攻击不必等下一拍。
     pub(in crate::authority) fn track_summoned(&mut self, kind: &str, id: u64) {
-        if kind != mw_mod_combat::host::HOUND_KIND || !self.cur_dim.is_main() {
+        if kind != mw_mod_combat::host::HOUND_KIND || !self.route.cur_dim.is_main() {
             return;
         }
         let now = self.world.now_ms();
@@ -261,7 +261,7 @@ impl crate::authority::state::AuthorityState {
         let targets: Vec<_> = self
             .online_feet()
             .into_iter()
-            .filter(|(pid, _)| self.dims.current(*pid).dim == self.cur_dim)
+            .filter(|(pid, _)| self.route.dims.current(*pid).dim == self.route.cur_dim)
             .filter(|(pid, _)| !combat.passive.contains(pid))
             .map(|(pid, feet)| mw_mod_combat::host::Target {
                 key: pid.0,

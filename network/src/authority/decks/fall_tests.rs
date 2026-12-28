@@ -77,7 +77,7 @@ pub(in crate::authority) fn build_host() -> AuthorityState {
         .unwrap();
     let mut st =
         AuthorityState::for_test(world, names, items, Default::default(), Default::default());
-    st.block_table = table;
+    st.catalog.block_table = table;
     st.drop_field = field;
     st.space_drops = space_drops;
     st

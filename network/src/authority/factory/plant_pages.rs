@@ -1,19 +1,13 @@
-//! 厂房和港口给联机玩家看的：终端、设备和调度台的页面，搬运车和货船的位置。页面描述与单机同一份。
+//! 只读选择工厂页面。先查终端和整厂，再查单独摆放的部件。机器窗口保留专用页面和库存按钮。
+mod marks;
+mod operations;
 
 use super::FactoryHost;
-use mw_coord::Coord;
-use mw_factory_host::{
-    CartMark, FactoryState, MachineWindow, RocketMark, ShipMark, TetherMark, TrainMark,
-};
+use mw_factory_host::{FactoryState, MachineWindow};
 use mw_packs::SitePage;
 use mw_world::{BlockAccess, BlockPos};
 
 impl FactoryHost {
-    /// 从 `at` 旁边的磁阱给回本土的货舱取一份推进剂；不够返回 `false`。
-    pub(in crate::authority) fn take_freight_propellant(&mut self, at: BlockPos) -> bool {
-        self.state.take_freight_propellant(at)
-    }
-
     /// `at` 处厂房终端、厂内设备或港口调度台的页面，单独放着的设备说该放到哪；都不是为 `None`。
     pub(super) fn plant_page(&self, at: BlockPos) -> Option<SitePage> {
         let state = &self.state;
@@ -101,25 +95,6 @@ impl FactoryHost {
         page
     }
 
-    pub(in crate::authority) fn take_park_milestones(&mut self) -> Vec<&'static str> {
-        self.state.take_park_milestones()
-    }
-
-    /// 合同验收后还没长出来的方块。
-    pub(in crate::authority) fn contract_builds(
-        &self,
-    ) -> impl Iterator<Item = (BlockPos, &str)> + '_ {
-        self.state.contract_builds()
-    }
-
-    pub(in crate::authority) fn contract_built(&mut self, cells: &[BlockPos]) {
-        self.state.contract_built(cells);
-    }
-
-    pub(in crate::authority) fn take_contract_milestones(&mut self) -> Vec<String> {
-        self.state.take_contract_milestones()
-    }
-
     /// `at` 处终局设备的页面。
     pub(super) fn endgame_page(&self, at: BlockPos) -> Option<SitePage> {
         let hot = self.state.hot_line_view(at);
@@ -160,66 +135,6 @@ impl FactoryHost {
         let desk = state.works_desk(at);
         let desk = desk.map(|view| mw_packs::works_page(&view, name));
         desk.or_else(|| Some(mw_packs::depot_page(&state.works_depot(at)?, name)))
-    }
-
-    /// `center` 各轴 `radius` 格以内的搬运车。
-    pub(in crate::authority) fn cart_marks(
-        &self,
-        center: [Coord; 3],
-        radius: i32,
-    ) -> Vec<CartMark> {
-        self.state.cart_marks(center, radius)
-    }
-
-    /// `center` 水平 `radius` 格以内的货船。
-    pub(in crate::authority) fn ship_marks(
-        &self,
-        center: [Coord; 3],
-        radius: i32,
-    ) -> Vec<ShipMark> {
-        self.state.ship_marks(center, radius)
-    }
-
-    /// 铁路上次以来交货换成的任务计数。
-    pub(in crate::authority) fn take_rail_signals(&mut self) -> Vec<(String, u32)> {
-        let mut out = self.state.take_rail_signals();
-        out.extend(self.state.take_haul_signals());
-        out
-    }
-
-    /// `center` 水平 `radius` 格以内的列车。
-    pub(in crate::authority) fn train_marks(
-        &self,
-        center: [Coord; 3],
-        radius: i32,
-    ) -> Vec<TrainMark> {
-        self.state.train_marks(center, radius)
-    }
-
-    /// 发射台在 `center` 水平 `radius` 格以内的火箭和转运车。
-    pub(in crate::authority) fn rocket_marks(
-        &self,
-        center: [Coord; 3],
-        radius: i32,
-    ) -> Vec<RocketMark> {
-        self.state.rocket_marks(center, radius)
-    }
-
-    /// `center` 附近的缆绳和爬升器。
-    pub(in crate::authority) fn tether_marks(
-        &self,
-        center: [Coord; 3],
-        radius: i32,
-    ) -> Vec<TetherMark> {
-        self.state.tether_marks(center, radius)
-    }
-
-    pub(in crate::authority) fn wire_marks(
-        &self,
-        center: [Coord; 3],
-        radius: i32,
-    ) -> Vec<mw_factory_host::WireMark> {
-        self.state.wire_marks(center, radius)
     }
 }
 

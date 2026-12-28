@@ -41,7 +41,7 @@ pub(super) fn run_place(
         Err(e) => {
             let why = Refusal::from_error(&e);
             let saved = st.seal_not_executed(player, op, digest, why);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())
         }
@@ -90,12 +90,12 @@ fn check(
         .map(|chunk| {
             let cell = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
             let old = chunk.get(cell.local());
-            Some(old) != st.block_table.id(block)
-                && Some(old) != st.block_table.id(mw_factory_host::VACUUM_BLOCK)
+            Some(old) != st.catalog.block_table.id(block)
+                && Some(old) != st.catalog.block_table.id(mw_factory_host::VACUUM_BLOCK)
                 && (block != mw_factory_host::VACUUM_BLOCK || old == mw_world::AIR)
         });
     let refuse = |rule| anyhow::Error::from(Refusal::of(rule));
-    if !st.block_names.contains(block) {
+    if !st.catalog.block_names.contains(block) {
         return Err(refuse(RefuseRule::NotPlaceable));
     }
     if st.grants.can_edit(ticket, target).is_none() || !st.claims_allow_edit(player, *pos) {
@@ -119,7 +119,7 @@ fn check(
     if !parts.iter().all(open) {
         return Err(refuse(RefuseRule::NoRoom));
     }
-    if let Some(id) = st.block_table.id(block) {
+    if let Some(id) = st.catalog.block_table.id(block) {
         st.gate_charges(player, &[(*pos, id)])?;
     }
     if st.chests.containers.locks.get(*pos).is_some() || st.chests.containers.get(*pos).is_some() {
@@ -138,7 +138,7 @@ fn check(
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?
             .1,
-        &st.block_table,
+        &st.catalog.block_table,
         &st.chunk_revs,
         [0; 3],
         [-1; 3],
@@ -179,9 +179,9 @@ fn check(
     if mw_mod_containers::lock_slots(block).is_some() {
         boxes_stage.set_access(*pos, Some(mw_mod_containers::Access::placed(player.0)));
     }
-    if let Some(id) = st.block_table.id(block) {
+    if let Some(id) = st.catalog.block_table.id(block) {
         st.chests
-            .create_placed(&st.block_table, &[(*pos, id)], &mut boxes_stage)?;
+            .create_placed(&st.catalog.block_table, &[(*pos, id)], &mut boxes_stage)?;
     }
     Ok((stage, boxes_stage, parts))
 }
@@ -222,8 +222,8 @@ fn submit(
             &expected.encode(),
         )
         .inspect_err(|_| {
-            st.sessions.abort(player, op);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.abort(player, op);
+            st.online.sessions.disconnected(player, now);
         })?;
     let res = st.world.submit(RawCmd {
         target: TERRAIN_ID.into(),
@@ -236,8 +236,8 @@ fn submit(
         Ok(r) => r,
         Err(err) => {
             st.void_logged(logged, player, op, now);
-            st.sessions.abort(player, op);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.abort(player, op);
+            st.online.sessions.disconnected(player, now);
             return Err(anyhow!("command failed: {err:?}"));
         }
     };
@@ -248,8 +248,8 @@ fn submit(
     st.dim.chests.commit(boxes, st.dim.world.now_ms());
     if let AuthorityCommand::PlaceBlock { pos, block } = cmd {
         st.track_vacuum_block(*pos, block == mw_factory_host::VACUUM_BLOCK);
-        st.xp.mark_placed(*pos, block);
-        st.inspect_log.record(
+        st.life.xp.mark_placed(*pos, block);
+        st.debug.inspect_log.record(
             st.world.now_ms(),
             mw_optrace::history::HistoryTarget::Block(*pos),
             mw_optrace::history::ChangeCause::Player {
@@ -259,10 +259,11 @@ fn submit(
             format!("place {block}"),
         );
     }
-    st.sessions
+    st.online
+        .sessions
         .commit(player, op, receipt.encode().to_vec())
         .map_err(|_| anyhow!("session commit failed"))?;
-    st.sessions.disconnected(player, now);
+    st.online.sessions.disconnected(player, now);
     if world_receipt.revision > expected_revision {
         for part in &fills {
             st.mark_chunk_dirty(whole_cells::chunk_of(part.at));

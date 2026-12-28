@@ -65,7 +65,7 @@ fn apply(
                 far.sqrt() <= f64::from(block_reach() + REACH_SLACK),
                 "太远了"
             );
-            let yard = st.dim.decks.ready(&st.block_names)?;
+            let yard = st.dim.decks.ready(&st.catalog.block_names)?;
             let taken = yard.drivers.get(&key).is_some_and(|d| d.player != player);
             ensure!(!taken, "有人正在开");
             if op == 3 {
@@ -114,8 +114,8 @@ fn launch(
     let blocks = st.deck_blocks()?;
     let rides = st.rides_aboard()?;
     let boxes = &st.dim.chests.containers;
-    let table = &st.block_table;
-    let yard = st.dim.decks.ready(&st.block_names)?;
+    let table = &st.catalog.block_table;
+    let yard = st.dim.decks.ready(&st.catalog.block_names)?;
     let catalog = &yard.catalog;
     // 箱子和熔炉带着东西走，其余能右键打开的先停工；上了锁的和内容搬不走的容器不行。
     let idle = RefCell::new(BTreeSet::new());
@@ -177,7 +177,7 @@ fn deploy(
     let spent = super::exec_vehicle::stage_item(st, player, &item, false)?;
     let world = st.piece_of_world(&around)?;
     let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
-    st.dim.decks.ready(&st.block_names)?;
+    st.dim.decks.ready(&st.catalog.block_names)?;
     let (yard, spaces) = st.decks.parts().context("fleet missing")?;
     yard.fleet
         .deploy(&world, spaces, &yard.catalog, &kit, (at, heading), &free)?;

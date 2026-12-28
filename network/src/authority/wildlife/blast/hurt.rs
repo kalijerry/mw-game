@@ -53,7 +53,7 @@ impl AuthorityState {
     pub(super) fn settle_blast(&mut self) -> Result<()> {
         let mut hurt = Vec::new();
         for (player, feet) in self.online_feet() {
-            if self.dims.current(player).dim != self.cur_dim {
+            if self.route.dims.current(player).dim != self.route.cur_dim {
                 continue;
             }
             let body = [feet[0], feet[1] + 0.9, feet[2]].map(|v| v.floor() as Coord);
@@ -79,7 +79,7 @@ impl AuthorityState {
             }
             if let Some((_, hit)) = combined {
                 if (hit.damage > 0 || hit.force > 0)
-                    && self.vitals.rec(player.0).is_some_and(|r| !r.is_dead())
+                    && self.life.vitals.rec(player.0).is_some_and(|r| !r.is_dead())
                 {
                     hurt.push((player, feet, hit));
                 }
@@ -107,7 +107,7 @@ impl AuthorityState {
                     .core(player.0)
                     .is_some_and(|core| core.mode == Mode::Creative);
                 if !creative && knockback_mm_s != [0; 3] {
-                    self.vitals.record_hurt(
+                    self.life.vitals.record_hurt(
                         player.0,
                         DamageSource::Explosion,
                         0,

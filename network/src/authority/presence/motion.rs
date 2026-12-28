@@ -114,7 +114,7 @@ fn clear_where(
                 last_chunk = Some(p.chunk());
             }
             terrain.chunks.get(&p.chunk())?;
-            Some(st.block_table.walk_boxes(&view, p))
+            Some(st.catalog.block_table.walk_boxes(&view, p))
         },
         from,
         to,

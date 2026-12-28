@@ -50,10 +50,11 @@ pub(super) fn run_chain_craft(
     match crate::authority::exec_act_commit::commit(st, (player, op, now, digest), cmd, planned) {
         Ok(receipt) => {
             let saved = st
+                .online
                 .sessions
                 .commit(player, op, receipt.encode().to_vec())
                 .map_err(|_| anyhow!("session commit failed"));
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             Ok(receipt)
         }
@@ -104,7 +105,7 @@ fn plan_chain_craft(
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .ok_or_else(|| anyhow!("terrain unavailable"))?
             .1,
-        &st.block_table,
+        &st.catalog.block_table,
         &st.chunk_revs,
         [0; 3],
         [-1; 3],

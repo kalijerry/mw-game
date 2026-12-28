@@ -168,14 +168,14 @@ fn send_at(
     pos: [Coord; 3],
     op: VaultOp,
 ) -> anyhow::Result<CommandReceipt> {
-    if matches!(st.sessions.phase(ME), Phase::Suspended { .. }) {
-        st.sessions.resume(ME, 1, 0, 0, 0).unwrap();
+    if matches!(st.online.sessions.phase(ME), Phase::Suspended { .. }) {
+        st.online.sessions.resume(ME, 1, 0, 0, 0).unwrap();
     } else {
-        st.sessions.secure_verified(ME);
-        st.sessions.authenticated(ME, 1).unwrap();
+        st.online.sessions.secure_verified(ME);
+        st.online.sessions.authenticated(ME, 1).unwrap();
     }
     assert!(matches!(
-        st.sessions.submit(ME, OpId(n), Digest(n)),
+        st.online.sessions.submit(ME, OpId(n), Digest(n)),
         Ok(Admit::New)
     ));
     let cmd = AuthorityCommand::Vault { pos, op };

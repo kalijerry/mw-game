@@ -66,7 +66,12 @@ impl<'a> Yard<'a> {
         }
         let mut boxes = ContainersStage::default();
         if !self.stock.free {
-            let spoil = self.st.block_table.spec(now).map_or(vec![], |s| s.drops);
+            let spoil = self
+                .st
+                .catalog
+                .block_table
+                .spec(now)
+                .map_or(vec![], |s| s.drops);
             if !spoil.is_empty() {
                 match supply_stage(&self.st.chests.containers, self.stock.depot, &spoil, None) {
                     Some(stage) => boxes = stage,
@@ -88,7 +93,7 @@ impl<'a> Yard<'a> {
         };
         let mut boxes = ContainersStage::default();
         if !self.stock.free {
-            let name = self.st.block_names.get(block.0 as usize);
+            let name = self.st.catalog.block_names.get(block.0 as usize);
             let items = self.st.players.registry();
             let item = name.and_then(|n| mw_sandbox::mapping::item_for_block(items, n));
             let taken = item.and_then(|i| {
@@ -159,7 +164,14 @@ impl Site for Yard<'_> {
     }
 
     fn standable(&self, [x, y, z]: [Coord; 3]) -> bool {
-        let solid = |y| Some(self.st.block_table.is_solid(self.st.block_at([x, y, z])?));
+        let solid = |y| {
+            Some(
+                self.st
+                    .catalog
+                    .block_table
+                    .is_solid(self.st.block_at([x, y, z])?),
+            )
+        };
         solid(y - 1) == Some(true) && solid(y) == Some(false) && solid(y + 1) == Some(false)
     }
 }

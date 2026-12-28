@@ -31,7 +31,7 @@ pub(super) fn open_port(
     receipt: &[u8],
 ) -> Result<()> {
     let player = who.0;
-    let dim = st.cur_dim.clone();
+    let dim = st.route.cur_dim.clone();
     let Some(ship) = Ship::of_dimension(dim.as_str()).filter(|s| s.ore.is_some()) else {
         return refuse(st, player, "货运发射台要搭在能采矿的外域".into());
     };
@@ -53,12 +53,12 @@ pub(super) fn open_port(
     }
     let drills = count_drills(st, at, ship);
     let key = dim.as_str().to_owned();
-    let mut next = st.voyage.stations.clone();
+    let mut next = st.story.voyage.stations.clone();
     let station = next.entry(key).or_default();
     if drills == 0 && station.port.is_none() {
         return refuse(st, player, "附近没有搭在露头上的钻机".into());
     }
-    let now = st.voyage.clock();
+    let now = st.story.voyage.clock();
     station.freight.set_drills(now, drills);
     station.port = Some(console);
     let f = &station.freight;
@@ -69,8 +69,8 @@ pub(super) fn open_port(
         f.in_transit(),
         f.next_ms.saturating_sub(now) / 1000
     );
-    let part = st.voyage.part(&next)?;
-    let game = (who.0, who.1, st.voyage.world_ms, who.3);
+    let part = st.story.voyage.part(&next)?;
+    let game = (who.0, who.1, st.story.voyage.world_ms, who.3);
     st.log_parts(
         Ledger::Command,
         game,
@@ -78,8 +78,8 @@ pub(super) fn open_port(
         vec![part],
         receipt,
     )?;
-    st.voyage.apply(next);
-    st.chat.tell(player, text)?;
+    st.story.voyage.apply(next);
+    st.online.chat.tell(player, text)?;
     Ok(())
 }
 
@@ -115,24 +115,31 @@ impl AuthorityState {
     /// 每秒一次，停在主维度时调：各外域发射台发货、到货。
     pub(super) fn step_freight(&mut self) -> Result<()> {
         let world_ms = self.world.now_ms();
-        self.voyage.world_ms = world_ms;
-        let now = self.voyage.clock();
+        self.story.voyage.world_ms = world_ms;
+        let now = self.story.voyage.clock();
         let second = now / 1000;
-        if std::mem::replace(&mut self.voyage.last_step, second) == second {
+        if std::mem::replace(&mut self.story.voyage.last_step, second) == second {
             return Ok(());
         }
         self.step_outposts()?;
-        if self.voyage.stations.values().all(|s| s.port.is_none()) {
+        if self
+            .story
+            .voyage
+            .stations
+            .values()
+            .all(|s| s.port.is_none())
+        {
             return Ok(());
         }
-        let mut next = self.voyage.stations.clone();
+        let mut next = self.story.voyage.stations.clone();
         let before = self.home_chests();
         let mut chests = before.clone();
         let mut landed = 0u32;
-        let sites = self.voyage.outposts.clone();
+        let sites = self.story.voyage.outposts.clone();
         let mut supplied = 0u32;
         // 推进剂从本土起航控制台旁的磁阱取。
         let console = self
+            .story
             .voyage
             .stations
             .get(DimensionId::main().as_str())
@@ -186,25 +193,29 @@ impl AuthorityState {
                 || a.freight.next_ms != b.freight.next_ms
                 || a.freight.pods != b.freight.pods
         };
-        let durable = next
-            .iter()
-            .any(|(k, s)| self.voyage.stations.get(k).is_none_or(|old| moved(old, s)));
+        let durable = next.iter().any(|(k, s)| {
+            self.story
+                .voyage
+                .stations
+                .get(k)
+                .is_none_or(|old| moved(old, s))
+        });
         let chest_part = self.chest_part(&stage);
         if !durable && chest_part.is_none() {
-            self.voyage.stations = next;
+            self.story.voyage.stations = next;
             return Ok(());
         }
         let mut parts: Vec<Part> = chest_part.into_iter().collect();
-        parts.push(self.voyage.part(&next)?);
+        parts.push(self.story.voyage.part(&next)?);
         let writer = PlayerId(super::writers::VOYAGE);
-        let who = (writer, OpId(self.voyage.rev + 1), world_ms, Digest(0));
+        let who = (writer, OpId(self.story.voyage.rev + 1), world_ms, Digest(0));
         let logged = self.log_parts(Ledger::Server, who, mw_journal::Handoff::None, parts, &[]);
         if let Err(e) = logged {
-            self.voyage.outposts = sites;
+            self.story.voyage.outposts = sites;
             return Err(e);
         }
         self.chests.commit(stage, world_ms);
-        self.voyage.apply(next);
+        self.story.voyage.apply(next);
         if landed > 0 {
             super::quest::watch::signal_online(self, "voyage:cargo_landed", landed);
         }
@@ -216,7 +227,7 @@ impl AuthorityState {
 
     /// 本土起航控制台四面的箱子（熔炉不算），拷出来改。
     fn home_chests(&self) -> Vec<([Coord; 3], Chest)> {
-        let home = self.voyage.stations.get(DimensionId::main().as_str());
+        let home = self.story.voyage.stations.get(DimensionId::main().as_str());
         let Some([x, y, z]) = home.and_then(|s| s.site) else {
             return Vec::new();
         };

@@ -75,11 +75,11 @@ pub(super) fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [
             return Vec::new();
         };
         let id = chunk.get(p.local());
-        if [x, y, z] == pos && st.block_table.is_solid(id) {
+        if [x, y, z] == pos && st.catalog.block_table.is_solid(id) {
             return vec![mw_world::state::Aabb::FULL];
         }
         let view = super::presence::TerrainView(&terrain.chunks);
-        st.block_table.sight_at(&view, p)
+        st.catalog.block_table.sight_at(&view, p)
     })
     .is_ok()
 }

@@ -34,9 +34,9 @@ impl ResidencyCache {
 impl AuthorityState {
     /// 当前维度中所有活跃玩家视野窗口的中心区块（确定性升序）。
     pub(in crate::authority) fn active_centers(&self) -> Vec<ChunkPos> {
-        let dim = &self.cur_dim;
+        let dim = &self.route.cur_dim;
         self.grants
-            .active_centers_in(|id| self.dims.current(id).dim == *dim)
+            .active_centers_in(|id| self.route.dims.current(id).dim == *dim)
     }
 
     /// 区块在当前维度是否处于强制加载集合（含 #2774 加载票）。
@@ -63,9 +63,9 @@ impl AuthorityState {
         if self.is_force_loaded(pos) {
             return true;
         }
-        let dim = &self.cur_dim;
+        let dim = &self.route.cur_dim;
         self.grants
-            .in_active_window(pos, |id| self.dims.current(id).dim == *dim)
+            .in_active_window(pos, |id| self.route.dims.current(id).dim == *dim)
     }
 
     /// 对账当前维度的活跃集与最近使用游戏时间戳：
@@ -73,8 +73,8 @@ impl AuthorityState {
     /// - 发生变化时全量对账，并先把延迟的活跃时刻补写给离开窗口的活跃区块，保持淘汰次序一致。
     pub(in crate::authority) fn reconcile_residency(&mut self) {
         let now_ms = self.world.now_ms();
-        let dim = self.cur_dim.clone();
-        let dims = &self.dims;
+        let dim = self.route.cur_dim.clone();
+        let dims = &self.route.dims;
         let key = ResidencyKey {
             window: self
                 .grants
@@ -172,7 +172,7 @@ impl AuthorityState {
         };
         let force_loaded = &self.force_loaded;
         let load_tickets = &self.load_tickets;
-        let dims = &self.dims;
+        let dims = &self.route.dims;
         let wildlife = &self.wildlife;
         let (to_park, to_wake, to_stamp) = self.grants.with_active_windows(
             |id| dims.current(id).dim == *dim,

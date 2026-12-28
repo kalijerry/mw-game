@@ -49,7 +49,7 @@ impl Scene<'_> {
         let full = format!("base:{name}");
         let id = [name, full.as_str()]
             .into_iter()
-            .find_map(|n| self.st.block_names.iter().position(|b| b == n))
+            .find_map(|n| self.st.catalog.block_names.iter().position(|b| b == n))
             .with_context(|| format!("没有方块 {name}"))?;
         Ok(BlockId(id as u32))
     }
@@ -61,7 +61,7 @@ impl Scene<'_> {
         let (_, terrain) = snap.context("missing terrain snapshot")?;
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let id = terrain.chunks.get(&at.chunk()).map(|c| c.get(at.local()));
-        Ok(id.and_then(|b| self.st.block_names.get(b.0 as usize).cloned()))
+        Ok(id.and_then(|b| self.st.catalog.block_names.get(b.0 as usize).cloned()))
     }
 
     /// 把摆下的方块落进世界。
@@ -94,7 +94,7 @@ impl Scene<'_> {
         let mut boxes = ContainersStage::default();
         self.st
             .chests
-            .create_placed(&self.st.block_table, &sets, &mut boxes)?;
+            .create_placed(&self.st.catalog.block_table, &sets, &mut boxes)?;
         self.st.dim.chests.commit(boxes, self.st.dim.world.now_ms());
         refresh_publications(self.st)?;
         // 工厂线马上认下新摆的机器和空箱子，之后装进箱子的东西才算“箱子变了”。
@@ -234,13 +234,13 @@ impl AuthorityService {
     ) -> Result<R> {
         let (reply, rx) = mpsc::channel();
         let job: Job = Box::new(move |st| {
-            st.srv_world.staging = true;
+            st.server.srv_world.staging = true;
             let mut scene = Scene {
                 st,
                 pending: BTreeMap::new(),
             };
             let out = work(&mut scene).and_then(|r| scene.land().map(|()| r));
-            scene.st.srv_world.staging = false;
+            scene.st.server.srv_world.staging = false;
             let _ = reply.send(out);
         });
         ensure!(

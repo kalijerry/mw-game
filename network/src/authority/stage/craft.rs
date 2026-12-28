@@ -23,7 +23,7 @@ impl Scene<'_> {
 
     /// 当前维度从此没有行星重力。
     pub fn weightless(&mut self) {
-        let dim = self.st.cur_dim.as_str().to_owned();
+        let dim = self.st.route.cur_dim.as_str().to_owned();
         self.st.set_dimension_gravity(dim, UniformGravity::zero());
     }
 }

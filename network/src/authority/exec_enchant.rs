@@ -28,7 +28,7 @@ pub(super) fn run_enchant_cmd(
         Err(e) => {
             let why = Refusal::from_error(&e);
             let saved = st.seal_not_executed(player, op, digest, why);
-            st.sessions.disconnected(player, now);
+            st.online.sessions.disconnected(player, now);
             saved?;
             return Err(crate::RequestError::Rejected.into());
         }
@@ -68,8 +68,8 @@ fn plan(
         .1;
     let lo = [pos[0] - 4, pos[1] - 1, pos[2] - 4];
     let hi = [pos[0] + 4, pos[1] + 2, pos[2] + 4];
-    let terrain = LocalTerrain::gather(snapshot, &st.block_table, &st.chunk_revs, lo, hi);
-    let op = cmd.into_op(offer_seed(st.world_seed));
+    let terrain = LocalTerrain::gather(snapshot, &st.catalog.block_table, &st.chunk_revs, lo, hi);
+    let op = cmd.into_op(offer_seed(st.server.world_seed));
     let outcome = run_enchant(&st.players.state, player.0, &terrain, &op, None)
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
     Ok(outcome.stage)

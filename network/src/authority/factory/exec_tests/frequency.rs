@@ -68,7 +68,7 @@ fn check(st: &AuthorityState) {
 fn frequency_commands_replay_both_domains_in_order() {
     let mut st = setup();
     let dir = tempfile::tempdir().unwrap();
-    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     for (i, (pos, spec)) in [
         (CHEST, "freq:pair:999"),
         (CHEST, "freq:put:999:copper_ore:9"),
@@ -85,12 +85,12 @@ fn frequency_commands_replay_both_domains_in_order() {
             assert_eq!(window(&st, HAND).stock, None);
         }
         if i == 3 {
-            st.sessions.resume(ME, 1, 0, 0, 0).unwrap();
+            st.online.sessions.resume(ME, 1, 0, 0, 0).unwrap();
             assert!(matches!(
-                st.sessions.submit(ME, OpId(4), Digest(4)),
+                st.online.sessions.submit(ME, OpId(4), Digest(4)),
                 Ok(Admit::Replay(_))
             ));
-            st.sessions.disconnected(ME, 0);
+            st.online.sessions.disconnected(ME, 0);
             assert_eq!(window(&st, HAND).charge, Some(15));
             assert_eq!(
                 window(&st, HAND).stock,
@@ -100,7 +100,7 @@ fn frequency_commands_replay_both_domains_in_order() {
     }
     check(&st);
     let mut replay = setup();
-    replay.handoff = st.handoff.take();
+    replay.storage.handoff = st.storage.handoff.take();
     assert_eq!(recover(&mut replay, 0).unwrap().redone, 6);
     check(&replay);
 }
@@ -196,13 +196,13 @@ fn frequency_close_after_switching_slots_still_revokes_the_paid_window() {
 fn frequency_leave_and_replay_keep_the_charge_and_goods_but_close_the_window() {
     let mut st = setup();
     let dir = tempfile::tempdir().unwrap();
-    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     open_and_deposit(&mut st);
 
     // 未发关窗命令就中断。离场和重放都应清掉临时许可，重放的最后一笔存入仍须落账。
     st.leave(ME);
     let mut replay = setup();
-    replay.handoff = st.handoff.take();
+    replay.storage.handoff = st.storage.handoff.take();
     assert_eq!(recover(&mut replay, 0).unwrap().redone, 4);
     for state in [&st, &replay] {
         let pouch = window(state, HAND);
@@ -244,7 +244,7 @@ fn published_chest() -> AuthorityState {
 fn frequency_replacing_the_last_chest_twice_before_a_tick_revokes_access_even_on_replay() {
     let mut st = published_chest();
     let dir = tempfile::tempdir().unwrap();
-    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     open_and_deposit(&mut st);
     replace(&mut st, 2, "base:crusher");
     assert!(!window(&st, HAND).paired);
@@ -252,7 +252,7 @@ fn frequency_replacing_the_last_chest_twice_before_a_tick_revokes_access_even_on
     replace(&mut st, 3, "base:freq_chest");
     // 两次改格之间没有 Tick，工厂镜像前后看到同一个方块，不能让新箱继承旧配对。
     let mut replay = published_chest();
-    replay.handoff = st.handoff.take();
+    replay.storage.handoff = st.storage.handoff.take();
     assert_eq!(recover(&mut replay, 0).unwrap().redone, 6);
     for state in [&st, &replay] {
         assert_eq!(window(state, CHEST).code, 0);

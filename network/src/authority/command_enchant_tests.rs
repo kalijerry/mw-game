@@ -123,8 +123,8 @@ fn server_and_shared_singleplayer_path_match_bit_for_bit_and_reject_duplicates()
         BTreeMap::new(),
     );
     let dir = tempfile::tempdir().unwrap();
-    st.save_dir = dir.path().to_path_buf();
-    st.world_seed = 987_654_321;
+    st.storage.save_dir = dir.path().to_path_buf();
+    st.server.world_seed = 987_654_321;
 
     let player = PlayerId(7);
     let ticket = [0x42u8; 32];
@@ -166,7 +166,7 @@ fn server_and_shared_singleplayer_path_match_bit_for_bit_and_reject_duplicates()
     mirror_cells.insert([1, 64, 1], BlockId(1));
     mirror_cells.insert([3, 64, 1], BlockId(2));
     let mirror = MirrorTerrain {
-        table: st.block_table.clone(),
+        table: st.catalog.block_table.clone(),
         cells: mirror_cells,
     };
     let (sp_res, sp_offers) = preview_at(
@@ -175,7 +175,7 @@ fn server_and_shared_singleplayer_path_match_bit_for_bit_and_reject_duplicates()
         &mirror,
         [1, 64, 1],
         0,
-        offer_seed(st.world_seed),
+        offer_seed(st.server.world_seed),
     )
     .unwrap();
     let sp_out = run_enchant(
@@ -186,7 +186,7 @@ fn server_and_shared_singleplayer_path_match_bit_for_bit_and_reject_duplicates()
             table_pos: [1, 64, 1],
             slot: 0,
             route_index: 0,
-            world_seed: offer_seed(st.world_seed),
+            world_seed: offer_seed(st.server.world_seed),
         },
         None,
     )

@@ -143,7 +143,7 @@ impl AuthorityState {
                     .map(|(at, key, count)| (*at, key.clone(), (*count).min(PILE)));
                 self.finish_return(index);
                 if let Some((at, key, pile)) = note {
-                    self.inspect_log.record(
+                    self.debug.inspect_log.record(
                         now,
                         mw_optrace::history::HistoryTarget::Block(at),
                         mw_optrace::history::ChangeCause::Machine {

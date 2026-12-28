@@ -53,15 +53,15 @@ fn a_web_order_is_replayed_from_the_journal_exactly_once() {
     let journal = tempfile::tempdir().unwrap();
     let (_a, mut before) = server();
     allow(&mut before);
-    before.handoff = Some(HandoffLog::open(journal.path()).unwrap());
+    before.storage.handoff = Some(HandoffLog::open(journal.path()).unwrap());
     run(&mut before, 1, sticks(4)).unwrap();
     let left = planks(&mut before);
 
     let (_b, mut after) = server();
-    after.handoff = before.handoff.take();
+    after.storage.handoff = before.storage.handoff.take();
     recover(&mut after, 0).unwrap();
     assert_eq!((planks(&mut after), orders(&mut after)), (left, 1));
-    assert_eq!(after.srv_world.web_done.len(), 1, "回执交还网关");
+    assert_eq!(after.server.srv_world.web_done.len(), 1, "回执交还网关");
 }
 
 #[test]

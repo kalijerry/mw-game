@@ -130,9 +130,9 @@ fn encode(
 
 /// 重放日志里的整份账。
 pub(super) fn redo(st: &mut AuthorityState, stage: &[u8], post_rev: u64) -> Result<()> {
-    st.voyage.load(stage)?;
-    if st.voyage.rev != post_rev {
-        bail!("domain {DOMAIN} redone to revision {}", st.voyage.rev);
+    st.story.voyage.load(stage)?;
+    if st.story.voyage.rev != post_rev {
+        bail!("domain {DOMAIN} redone to revision {}", st.story.voyage.rev);
     }
     Ok(())
 }

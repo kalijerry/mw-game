@@ -116,7 +116,7 @@ pub(super) fn run_area(
         Ok((_, text)) => text.clone(),
         Err(why) => why.to_string(),
     };
-    st.chat.tell(player, text)?;
+    st.online.chat.tell(player, text)?;
     super::exec_life::settle(st, who, now, done.map(|(receipt, _)| receipt))
 }
 
@@ -158,9 +158,9 @@ fn apply(
         (None, false) => Some(AreaJob::Clear),
         (None, true) => None,
     };
-    let name = qualify(DOMAIN, &st.cur_dim);
+    let name = qualify(DOMAIN, &st.route.cur_dim);
     let key = (name.clone(), player.0);
-    let mut tool = match st.area.tools.get(&key) {
+    let mut tool = match st.tools.area.tools.get(&key) {
         Some(tool) => tool.fork().map_err(anyhow::Error::msg)?,
         None => AreaTool::default(),
     };
@@ -217,7 +217,7 @@ fn apply(
     let payload = encode(&edits);
     let mut parts = vec![st.world_part(TERRAIN_ID, (HOST_WRITER, writer_op), &payload)];
     parts.extend(st.player_part(player, &stage));
-    let rev = st.area.rev;
+    let rev = st.tools.area.rev;
     let mut delta = player.0.to_le_bytes().to_vec();
     delta.extend(tool.delta(ran));
     parts.push(Part {
@@ -246,8 +246,8 @@ fn apply(
     }
     let at = st.world.now_ms();
     st.players.commit_player(player, stage, at);
-    st.area.tools.insert(key, tool);
-    st.area.rev = rev + 1;
+    st.tools.area.tools.insert(key, tool);
+    st.tools.area.rev = rev + 1;
     for &pos in edits.keys() {
         st.mark_chunk_dirty(pos);
     }
@@ -256,18 +256,18 @@ fn apply(
 
 /// 重放用：账本域的当前修订。
 pub(super) fn current_rev(st: &AuthorityState) -> u64 {
-    st.area.rev
+    st.tools.area.rev
 }
 
 /// 重放用：把日志里的那一步做到账本上。
 pub(super) fn redo(st: &mut AuthorityState, name: &str, stage: &[u8], post: u64) -> Result<()> {
     split_qualified(name)?;
-    ensure!(st.area.rev + 1 == post, "area builder replay");
+    ensure!(st.tools.area.rev + 1 == post, "area builder replay");
     let (player, delta) = stage.split_first_chunk::<8>().context("area stage")?;
     let key = (name.to_owned(), u64::from_le_bytes(*player));
     let now = st.world.now_ms();
-    let tool = st.area.tools.entry(key).or_default();
+    let tool = st.tools.area.tools.entry(key).or_default();
     tool.redo(delta, now).map_err(anyhow::Error::msg)?;
-    st.area.rev = post;
+    st.tools.area.rev = post;
     Ok(())
 }

@@ -7,7 +7,7 @@ use mw_session::{Digest, OpId, PlayerId};
 impl AuthorityState {
     /// 登记一次仅由 `fetch_spawn` 打开的临时着陆视距，便于客户端中途断线时超时回收。
     pub(in crate::authority) fn note_approach(&mut self, id: PlayerId) {
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.server.started.elapsed().as_millis() as u64;
         self.presence.1.insert(id, now);
     }
 
@@ -16,9 +16,9 @@ impl AuthorityState {
         self.presence.0.remove(&id);
         self.presence.1.remove(&id);
         self.presence.5.remove(id);
-        self.forces.remove_target(id.0);
-        self.vitals.clear_hurts(id.0);
-        self.active_players.remove(&id);
+        self.motion.forces.remove_target(id.0);
+        self.life.vitals.clear_hurts(id.0);
+        self.online.active_players.remove(&id);
         self.grants.clear_position(id);
         self.reconcile_residency();
         self.notify_players_changed();
@@ -35,7 +35,7 @@ impl AuthorityState {
             self.note_logout(id);
             self.leave(id);
         }
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.server.started.elapsed().as_millis() as u64;
         let stale: Vec<_> = self
             .presence
             .1
@@ -84,7 +84,7 @@ impl AuthorityState {
         {
             return;
         }
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.server.started.elapsed().as_millis() as u64;
         let who = (id, OpId(0), now, Digest(0));
         // 日志写失败时保留旧的记录位置，不影响下线。
         if self.log_dimension(who, &dim, Some(feet), &[]).is_ok() {

@@ -119,8 +119,8 @@ pub(in crate::authority) fn touched(
         AuthorityCommand::PlaceBlock { pos, .. } | AuthorityCommand::Factory { pos, .. } => *pos,
         _ => return,
     };
-    let dim = st.cur_dim.as_str().to_owned();
-    let made = &mut st.quest.made;
+    let dim = st.route.cur_dim.as_str().to_owned();
+    let made = &mut st.story.quest.made;
     if made.touched.len() >= TOUCHED {
         made.touched.clear();
     }
@@ -129,12 +129,12 @@ pub(in crate::authority) fn touched(
 
 /// 工厂推进之后调用，当前维度。
 pub(in crate::authority) fn sample(st: &mut AuthorityState) {
-    if !st.quest.made.wanted || st.active_players.is_empty() {
+    if !st.story.quest.made.wanted || st.online.active_players.is_empty() {
         return;
     }
-    let dim = st.cur_dim.as_str().to_owned();
-    let now = st.quest.clock();
-    let (next, after) = (st.quest.made.turns.get(&dim).copied()).unwrap_or_default();
+    let dim = st.route.cur_dim.as_str().to_owned();
+    let now = st.story.quest.clock();
+    let (next, after) = (st.story.quest.made.turns.get(&dim).copied()).unwrap_or_default();
     if now < next {
         return;
     }
@@ -144,14 +144,15 @@ pub(in crate::authority) fn sample(st: &mut AuthorityState) {
     };
     let read = factory.machine_outputs(after, PER_STEP);
     let cursor = (read.len() == PER_STEP).then(|| read[PER_STEP - 1].pos);
-    st.quest
+    st.story
+        .quest
         .made
         .turns
         .insert(dim.clone(), (now + EVERY_MS, cursor));
     for machine in read {
         let spot = (dim.clone(), [machine.pos.x, machine.pos.y, machine.pos.z]);
-        st.quest.made.claim(&spot);
-        let made = &mut st.quest.made;
+        st.story.quest.made.claim(&spot);
+        let made = &mut st.story.quest.made;
         // 第一次见到或换了一台机器时只记底数。
         let now_doing = batch(&machine);
         let kept = machine.running.then(|| batch(&machine));
@@ -165,7 +166,7 @@ pub(in crate::authority) fn sample(st: &mut AuthorityState) {
         // 上次读时在做的那批才是刚做完的；那时空着就按现在的。
         let counts = signals(was_doing.as_ref().unwrap_or(&now_doing), batches);
         if let Some(team) = owner_team(st, &spot, machine.pos) {
-            let host = &mut st.quest;
+            let host = &mut st.story.quest;
             for (signal, n) in &counts {
                 let event = Event::Signal(signal, *n);
                 host.ledger.team_mut(team).record(&host.book, event, now);
@@ -176,13 +177,13 @@ pub(in crate::authority) fn sample(st: &mut AuthorityState) {
 
 /// 这个位置的产出记给谁；认不出归属时为空。
 pub(super) fn owner_team(st: &mut AuthorityState, spot: &Spot, pos: BlockPos) -> Option<u64> {
-    if let Some(&player) = st.quest.made.owners.get(spot) {
+    if let Some(&player) = st.story.quest.made.owners.get(spot) {
         return Some(team_key(st, PlayerId(player)));
     }
-    if let Some(team) = st.claims.as_ref().and_then(|c| c.owner_at(pos)) {
+    if let Some(team) = st.packs.claims.as_ref().and_then(|c| c.owner_at(pos)) {
         return Some(TEAM_BIT | team);
     }
-    let online: Vec<PlayerId> = st.active_players.keys().copied().collect();
+    let online: Vec<PlayerId> = st.online.active_players.keys().copied().collect();
     let all: BTreeSet<u64> = online.into_iter().map(|p| team_key(st, p)).collect();
     all.first().copied().filter(|_| all.len() == 1)
 }

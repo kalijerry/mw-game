@@ -35,7 +35,7 @@ impl AuthorityState {
         if missing.is_empty() {
             return;
         }
-        let names = self.block_names.iter().map(String::as_str);
+        let names = self.catalog.block_names.iter().map(String::as_str);
         let done = crate::save_read::block_registry(names).and_then(|blocks| {
             let mut all = missing.into_iter();
             all.try_for_each(|forge| self.decks.raise(forge, &blocks).map(|_| ()))

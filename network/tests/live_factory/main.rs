@@ -18,6 +18,7 @@ use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, LocalPos, Regi
 use std::path::Path;
 use std::sync::Arc;
 mod an_unfinished_controller_answers_with_its_build_list_ops;
+mod plant_pages;
 
 const TICKET: [u8; 32] = [61; 32];
 const AT: ChunkPos = ChunkPos::new(0, 0, 0);
@@ -36,11 +37,17 @@ fn plan_ids() -> Vec<mw_runtime::PackManifest> {
 
 /// 带机器方块的存档：方块表按装配计划注册，粉碎机放在 `MACHINE`。
 fn make_save(dir: &Path) -> Result<Registry> {
+    make_save_for(dir, plan_ids(), "base:crusher")
+}
+
+fn make_save_for(
+    dir: &Path,
+    ordered: Vec<mw_runtime::PackManifest>,
+    machine: &str,
+) -> Result<Registry> {
     let mut blocks = Registry::new();
     blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
-    let plan = mw_runtime::PackPlan {
-        ordered: plan_ids(),
-    };
+    let plan = mw_runtime::PackPlan { ordered };
     for stage in [
         mw_packs::BlockStage::Foundation,
         mw_packs::BlockStage::Structures,
@@ -58,8 +65,8 @@ fn make_save(dir: &Path) -> Result<Registry> {
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
     chunk.set(LocalPos::new(0, 0, 0), BlockId(1));
-    let crusher = blocks.lookup("base:crusher").expect("crusher block");
-    chunk.set(LocalPos::new(2, 1, 1), crusher);
+    let block = blocks.lookup(machine).expect("machine block");
+    chunk.set(LocalPos::new(2, 1, 1), block);
     let ctrl = blocks.lookup("base:kiln_ctrl").expect("kiln controller");
     chunk.set(LocalPos::new(4, 1, 1), ctrl);
     store.begin_batch();
@@ -79,11 +86,15 @@ struct Up {
 }
 
 async fn start(dir: &Path, id: &Identity) -> Result<Up> {
+    start_with(dir, id, plan_ids()).await
+}
+
+async fn start_with(dir: &Path, id: &Identity, packs: Vec<mw_runtime::PackManifest>) -> Result<Up> {
     let mut grants = AuthorityGrants::new();
     grants.grant(hash_ticket(&TICKET), PlayerId(7), 1, AT)?;
     grants.grant_commands(PlayerId(7), [CommandPerm::Give]);
     let mut cfg = AuthorityConfig::new(dir, grants);
-    cfg.packs = plan_ids();
+    cfg.packs = packs;
     let auth = AuthorityService::open(cfg)?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, id)
         .await?

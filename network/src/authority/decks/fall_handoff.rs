@@ -85,7 +85,12 @@ impl AuthorityState {
     }
 
     fn spawn_broken_space_fall(&mut self, broken: BrokenBlock) -> Result<()> {
-        let Some(name) = self.block_names.get(broken.block.0 as usize).cloned() else {
+        let Some(name) = self
+            .catalog
+            .block_names
+            .get(broken.block.0 as usize)
+            .cloned()
+        else {
             return Ok(());
         };
         let Some(item_key) = mw_sandbox::mapping::drop_for_block(self.players.registry(), &name)
@@ -102,7 +107,7 @@ impl AuthorityState {
 
     fn handoff_exited_space_falls(&mut self, exited: Vec<ExitedBody>) -> Result<()> {
         let mut any_spawned = false;
-        let ready_ok = self.dim.decks.ready(&self.block_names).is_ok();
+        let ready_ok = self.dim.decks.ready(&self.catalog.block_names).is_ok();
         for body in exited {
             let cells: Vec<_> = body
                 .cells
@@ -138,7 +143,8 @@ impl AuthorityState {
             } else {
                 // 车队配额满或不可搬运时安全退化为外层世界掉落物，确保不静默丢块。
                 for c in &body.cells {
-                    let Some(name) = self.block_names.get(c.block.0 as usize).cloned() else {
+                    let Some(name) = self.catalog.block_names.get(c.block.0 as usize).cloned()
+                    else {
                         continue;
                     };
                     let Some(item_key) =

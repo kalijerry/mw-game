@@ -91,7 +91,7 @@ impl AuthorityState {
                 .iter()
                 .take(crate::authority::service::inspect::MAX_BATCH_RECORD)
             {
-                self.inspect_log.record(
+                self.debug.inspect_log.record(
                     now,
                     mw_optrace::history::HistoryTarget::Block(pos),
                     mw_optrace::history::ChangeCause::Blast { owner: owner_id },

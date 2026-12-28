@@ -51,17 +51,17 @@ impl AuthorityState {
                     food: ResKey::new(key.to_owned(), Vec::new()),
                 },
             };
-            let view = self.diets.view(player.0, false);
+            let view = self.life.diets.view(player.0, false);
             let checked =
                 DietDomain::check(&view, &intent).map_err(|r| anyhow!("splash: {r:?}"))?;
             let mut diet = DietStage::default();
             DietDomain::apply(&view, &mut diet, &checked.plan)
                 .map_err(|r| anyhow!("splash: {r:?}"))?;
-            let parts: Vec<_> = self.diets.part(player.0, &diet).into_iter().collect();
+            let parts: Vec<_> = self.life.diets.part(player.0, &diet).into_iter().collect();
             let who = (player, OpId(0), now, Digest(0));
             self.log_parts(Ledger::Server, who, mw_journal::Handoff::None, parts, &[])?;
             let at = self.world.now_ms();
-            self.diets.commit(diet, at);
+            self.life.diets.commit(diet, at);
         }
         Ok(())
     }

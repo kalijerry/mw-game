@@ -26,7 +26,7 @@ pub(super) fn plan_use(
     player: PlayerId,
     pos: [Coord; 3],
 ) -> Result<Option<Used>> {
-    if !st.angling.has_home_ruins(&st.cur_dim) {
+    if !st.tools.angling.has_home_ruins(&st.route.cur_dim) {
         return Ok(None);
     }
     let core = views.player.core(player.0).context("player missing")?;
@@ -37,7 +37,7 @@ pub(super) fn plan_use(
     let archive = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize))
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize))
         .is_some_and(|n| n == ARCHIVE_BLOCK);
     let lines = if archive {
         let eye = views.eye(player.0).context("player missing")?;
@@ -47,12 +47,12 @@ pub(super) fn plan_use(
     } else if holding {
         let feet = views.eye(player.0).context("player missing")?;
         let from = [feet[0], feet[2]].map(|v| v.floor() as i64);
-        vec![bearing(st.angling.dim_seed(&st.cur_dim), from)]
+        vec![bearing(st.tools.angling.dim_seed(&st.route.cur_dim), from)]
     } else {
         return Ok(None);
     };
     for line in lines {
-        st.chat.tell(player, line)?;
+        st.online.chat.tell(player, line)?;
     }
     let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     let (revision, t) = st
@@ -84,7 +84,7 @@ fn read_archive(
     pos: [Coord; 3],
 ) -> Result<Vec<String>> {
     let empty = || vec!["柜里的记录已经读不出来了。".to_owned()];
-    let seed = st.angling.dim_seed(&st.cur_dim);
+    let seed = st.tools.angling.dim_seed(&st.route.cur_dim);
     let height = LayeredTerrain::default();
     let Some((ruin, kind)) = home_archive_at(seed, &height, pos.map(i64::from)) else {
         return Ok(empty());
@@ -112,10 +112,10 @@ fn read_archive(
             let with: Vec<_> = m.companions.iter().map(|&c| ore(c)).collect();
             line.push_str(&format!("，伴生 {}", with.join(" ")));
         }
-        if let Some(w) = st.waypoints.as_mut() {
+        if let Some(w) = st.packs.waypoints.as_mut() {
             w.record_ore(
                 player.0,
-                st.cur_dim.as_str(),
+                st.route.cur_dim.as_str(),
                 &format!("{name}矿床 {x} {z}"),
                 m.pos,
             );

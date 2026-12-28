@@ -73,9 +73,9 @@ impl SupplyHost {
 
 /// 重放日志里的整份账。
 pub(super) fn redo(st: &mut AuthorityState, stage: &[u8], post_rev: u64) -> Result<()> {
-    st.supply.load(stage)?;
-    if st.supply.rev != post_rev {
-        bail!("domain {DOMAIN} redone to revision {}", st.supply.rev);
+    st.story.supply.load(stage)?;
+    if st.story.supply.rev != post_rev {
+        bail!("domain {DOMAIN} redone to revision {}", st.story.supply.rev);
     }
     Ok(())
 }
@@ -105,7 +105,7 @@ impl Hands<'_> {
         let Some(vault) = vault.flatten() else {
             return false;
         };
-        let host = &self.st.supply;
+        let host = &self.st.story.supply;
         let rev = host.rev + 1;
         let book = Part {
             name: DOMAIN.to_owned(),
@@ -117,7 +117,7 @@ impl Hands<'_> {
         let who = (writer, OpId(rev), host.world_ms, Digest(0));
         let none = mw_journal::Handoff::None;
         let logged = (self.st).log_parts(Ledger::Server, who, none, vec![vault, book], &[]);
-        self.st.supply.rev = rev;
+        self.st.story.supply.rev = rev;
         // 库网已经动了，账也要跟上；日志的错交给调用方停服。
         self.failed = logged.err();
         true
@@ -181,21 +181,21 @@ impl Yard for Hands<'_> {
 impl AuthorityState {
     /// 每秒一次，停在主维度时调：收发各维度的胶囊。
     pub(super) fn step_supply(&mut self) -> Result<()> {
-        self.supply.world_ms = self.world.now_ms();
-        let now = self.supply.clock();
+        self.story.supply.world_ms = self.world.now_ms();
+        let now = self.story.supply.clock();
         let second = now / 1_000;
-        if std::mem::replace(&mut self.supply.last_step, second) == second {
+        if std::mem::replace(&mut self.story.supply.last_step, second) == second {
             return Ok(());
         }
         // 借出来推进：每一步还要读账的修订和时钟。
-        let mut trips = std::mem::take(&mut self.supply.trips);
+        let mut trips = std::mem::take(&mut self.story.supply.trips);
         let mut hands = Hands {
             st: self,
             failed: None,
         };
         let landed = trips.tick(now, &mut hands);
         let failed = hands.failed;
-        self.supply.trips = trips;
+        self.story.supply.trips = trips;
         if let Some(e) = failed {
             return Err(e);
         }

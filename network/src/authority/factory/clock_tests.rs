@@ -104,7 +104,7 @@ fn imported_vacuum_keeps_266ms_until_next_pulse_even_after_crash() {
                 payload: b"spawn 2500 1500 1500 0 0 0 0 3 0".to_vec(),
             })
             .unwrap();
-        st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+        st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
         st
     };
     let mut st = initial();

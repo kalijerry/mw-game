@@ -199,7 +199,7 @@ pub(in crate::authority) fn signal_online(st: &mut AuthorityState, key: &str, n:
     if n == 0 {
         return;
     }
-    let online: Vec<PlayerId> = st.active_players.keys().copied().collect();
+    let online: Vec<PlayerId> = st.online.active_players.keys().copied().collect();
     let mut teams = std::collections::BTreeMap::new();
     for player in online {
         teams.entry(team_key(st, player)).or_insert(player);
@@ -223,8 +223,8 @@ pub(in crate::authority) fn shot(
 
 pub(super) fn record(st: &mut AuthorityState, player: PlayerId, event: Event<'_>) {
     let team = team_key(st, player);
-    let now = st.quest.clock();
-    let host = &mut st.quest;
+    let now = st.story.quest.clock();
+    let host = &mut st.story.quest;
     host.ledger.team_mut(team).record(&host.book, event, now);
 }
 

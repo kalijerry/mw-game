@@ -51,9 +51,10 @@ impl AuthorityState {
         let Some(lazy) = self.factory_lazy.take() else {
             return Ok(());
         };
-        let reg = crate::save_read::block_registry(self.block_names.iter().map(String::as_str))?;
-        let mut store = DirStore::open_readonly(&self.save_dir, &reg)?;
-        let slug = self.cur_dim.file_slug();
+        let reg =
+            crate::save_read::block_registry(self.catalog.block_names.iter().map(String::as_str))?;
+        let mut store = DirStore::open_readonly(&self.storage.save_dir, &reg)?;
+        let slug = self.route.cur_dim.file_slug();
         let opened = store.in_dimension(&slug, |s| {
             crate::authority::factory::FactoryHost::for_plan_ordered(
                 &lazy.plan,
@@ -80,7 +81,7 @@ pub(super) fn attach(
     let mut handles = BTreeMap::new();
     if regional {
         let main = Loader::open(dir.to_path_buf())?;
-        st.loaders.insert(DimensionId::main(), Arc::new(main));
+        st.route.loaders.insert(DimensionId::main(), Arc::new(main));
     }
     for def in defs.iter().filter(|d| !d.id.is_main()) {
         handles.insert(def.id.clone(), mount(st, def, dir, &host)?);
@@ -115,16 +116,16 @@ pub(super) fn mount(
         host.regional,
     )?);
     if let Some(spawn) = def.spawn {
-        st.dim_spawns.insert(def.id.clone(), spawn);
+        st.route.dim_spawns.insert(def.id.clone(), spawn);
     }
-    st.parked.insert(def.id.clone(), slot);
-    st.loaders.insert(def.id.clone(), Arc::clone(&loader));
+    st.route.parked.insert(def.id.clone(), slot);
+    st.route.loaders.insert(def.id.clone(), Arc::clone(&loader));
     if !host.regional {
         for &pos in host.positions {
             st.in_dim(&def.id, |st| st.ensure_resident(pos))??;
         }
     }
-    st.dims.mount(def.id.clone());
+    st.route.dims.mount(def.id.clone());
     Ok(DimHandle { pubs, loader })
 }
 
@@ -134,20 +135,24 @@ fn build_slot(
     dir: &Path,
     host: &Host<'_>,
 ) -> Result<DimensionState> {
-    let drop_field =
-        crate::authority::drop_field::ServerDropField::with_table(Arc::clone(&st.block_table));
+    let drop_field = crate::authority::drop_field::ServerDropField::with_table(Arc::clone(
+        &st.catalog.block_table,
+    ));
     let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
     space_drops.set_dim(def.id.as_str());
     let drop_sim_gate = mw_mod_drops::SimGate::new();
     let mut set = ModuleSet::new();
-    set.add(TerrainModule::new((*st.blocks).clone(), BTreeMap::new()));
+    set.add(TerrainModule::new(
+        (*st.catalog.blocks).clone(),
+        BTreeMap::new(),
+    ));
     // 玩法包与主维度同一份装配计划：每个维度的世界里各有一份玩法域状态。
     let plan = st.world.pack_plan().cloned();
-    if st.drops_enabled {
+    if st.catalog.drops_enabled {
         crate::authority::pack_wire::add_drops_with_field(
             &mut set,
             plan.as_ref(),
-            &st.blocks,
+            &st.catalog.blocks,
             None,
             Arc::new(drop_field.clone()),
             Arc::new(space_drops.clone()),
@@ -163,7 +168,7 @@ fn build_slot(
             ..Default::default()
         })
         .map_err(|e| anyhow!("dimension {} world build {e:?}", def.id.as_str()))?;
-    let reg = crate::save_read::block_registry(st.block_names.iter().map(String::as_str))?;
+    let reg = crate::save_read::block_registry(st.catalog.block_names.iter().map(String::as_str))?;
     let mut store = DirStore::open_readonly(dir, &reg)?;
     let slug = def.id.file_slug();
     let saved = store.in_dimension(&slug, |s| s.read_state("runtime-meta"))?;
@@ -179,7 +184,7 @@ fn build_slot(
     let wildlife = store.in_dimension(&slug, |s| {
         let kinds = plan
             .as_ref()
-            .map(|p| crate::authority::pack_wire::content::actor_kinds(p, &st.custom));
+            .map(|p| crate::authority::pack_wire::content::actor_kinds(p, &st.packs.custom));
         Wildlife::open_with(
             s,
             mw_worldgen::dimension::derive_seed(host.seed, &def.id),
@@ -190,7 +195,7 @@ fn build_slot(
         )
     })?;
     let circuit = store.in_dimension(&slug, |s| {
-        crate::authority::circuit::CircuitHost::open(s, &st.block_names)
+        crate::authority::circuit::CircuitHost::open(s, &st.catalog.block_names)
     })?;
     let decks = store.in_dimension(&slug, |s| {
         crate::authority::decks::Decks::open_in(s, &reg, def.id.as_str())
@@ -235,7 +240,7 @@ fn build_slot(
     let (mut farm, mut husbandry, mut combat) = (None, None, None);
     if let Some(plan) = &plan {
         let seed = mw_worldgen::dimension::derive_seed(host.seed, &def.id);
-        let (items, names, now) = (st.chests.items(), &st.block_names, world.now_ms());
+        let (items, names, now) = (st.chests.items(), &st.catalog.block_names, world.now_ms());
         farm = store.in_dimension(&slug, |s| {
             crate::authority::farm::FarmServer::open(plan, s, items, names, seed, now)
         })?;

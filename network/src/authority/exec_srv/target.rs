@@ -61,6 +61,7 @@ pub(super) fn teleport(
                 };
                 let dim = dim_of(st, issuer);
                 let [x, y, z] = st
+                    .packs
                     .waypoints
                     .as_ref()
                     .and_then(|w| w.named(issuer.0, dim.as_str(), mark))
@@ -97,14 +98,14 @@ fn each(
     let alone = ids == [issuer];
     let (mut mine, mut others, mut failed) = (None, Vec::new(), Vec::new());
     for id in ids {
-        st.srv_world.on_behalf = id != issuer;
+        st.server.srv_world.on_behalf = id != issuer;
         let result = apply(st, id);
-        st.srv_world.on_behalf = false;
+        st.server.srv_world.on_behalf = false;
         match result {
             Ok(done) if id == issuer => mine = Some(done),
             Ok(done) => {
                 others.push((name_of(st, id), done.message.clone()));
-                st.chat.tell(id, done.message)?;
+                st.online.chat.tell(id, done.message)?;
             }
             Err(e) if alone => return Err(e),
             Err(e) => failed.push(format!("{}: {e}", name_of(st, id))),
@@ -127,7 +128,7 @@ fn each(
     match mine {
         // 发令人自己那份要让客户端照做，汇总另发一条。
         Some(mine) => {
-            st.chat.tell(issuer, summary)?;
+            st.online.chat.tell(issuer, summary)?;
             Ok(mine)
         }
         None => Ok(receipt(summary)),
@@ -154,7 +155,7 @@ fn move_to(
     // 换维和 `/dim` 一样：先记日志再切门禁，落点记成对方在目标维度的上次位置，入场时回到那里。
     let logged_as = (id, who.1, who.2, who.3);
     let logged = st.log_dimension(logged_as, dim.as_str(), leave, &[])?;
-    if let Err(e) = st.dims.switch(id, dim.clone()) {
+    if let Err(e) = st.route.dims.switch(id, dim.clone()) {
         st.void_logged(logged, id, who.1, who.2);
         bail!("dimension switch failed: {e}");
     }
@@ -196,7 +197,7 @@ fn name_of(st: &AuthorityState, id: PlayerId) -> String {
 }
 
 fn dim_of(st: &AuthorityState, id: PlayerId) -> DimensionId {
-    let dim = st.dims.current(id).dim;
+    let dim = st.route.dims.current(id).dim;
     match st.extra_dims().contains(&dim) {
         true => dim,
         false => DimensionId::main(),

@@ -152,7 +152,7 @@ impl AuthorityState {
         let at = host.clock_ms();
         let rev = self.circuit.link.rev;
         let part = Part {
-            name: qualify(DOMAIN, &self.cur_dim),
+            name: qualify(DOMAIN, &self.route.cur_dim),
             pre: rev,
             post: rev + 1,
             stage,

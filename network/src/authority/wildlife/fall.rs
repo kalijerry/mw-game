@@ -59,11 +59,11 @@ impl AuthorityState {
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
-        let ground = Ground::new(&terrain.chunks, &self.block_table);
+        let ground = Ground::new(&terrain.chunks, &self.catalog.block_table);
         let cells = |p: [Coord; 3]| ground.block(p).map(|id| ground.cell(p, id));
         let mut skip_husbandry = false;
         if let Some(husbandry) = self.dim.husbandry.as_mut() {
-            let fence = self.block_table.id(FENCE);
+            let fence = self.catalog.block_table.id(FENCE);
             let fenced = |p: [Coord; 3]| {
                 let id = ground.block(p)?;
                 if Some(id) == fence {
@@ -93,25 +93,25 @@ impl AuthorityState {
 
     /// 主维度在线玩家的脚位，毫米。
     fn people_feet(&self) -> Vec<[Coord; 3]> {
-        if !self.cur_dim.is_main() {
+        if !self.route.cur_dim.is_main() {
             return Vec::new();
         }
         self.online_feet()
             .into_iter()
-            .filter(|(id, _)| self.dims.current(*id).dim.is_main())
+            .filter(|(id, _)| self.route.dims.current(*id).dim.is_main())
             .map(|(_, feet)| feet.map(|v| (v * 1_000.0) as Coord))
             .collect()
     }
 
     /// 手里拿着饲料的在线玩家脚位，毫米。牲畜只在主维度认饲料。
     fn fodder_holders(&self) -> Vec<[Coord; 3]> {
-        if !self.cur_dim.is_main() {
+        if !self.route.cur_dim.is_main() {
             return Vec::new();
         }
         let items = self.players.registry();
         self.online_feet()
             .into_iter()
-            .filter(|(id, _)| self.dims.current(*id).dim.is_main())
+            .filter(|(id, _)| self.route.dims.current(*id).dim.is_main())
             .filter(|(id, _)| {
                 let held = self.players.core(*id).and_then(|c| c.active().held());
                 held.is_some_and(|s| items.get(s.item).key == FODDER)

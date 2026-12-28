@@ -10,7 +10,7 @@ fn crew_stress() {
     for crews in [1, 8, 32] {
         let dir = tempfile::tempdir().unwrap();
         let mut st = host(8);
-        st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+        st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
         // 创造模式不受仓容限制，能一直挖；日志和地形写入与生存一样。
         let all: Vec<ChunkPos> = st.wildlife.loaded.iter().copied().collect();
         let mut slowest_order = 0f64;

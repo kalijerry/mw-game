@@ -115,10 +115,10 @@ fn can_edit(st: &AuthorityState, player: PlayerId) -> bool {
 
 /// 玩家现在记进度用的键；刚入队时把单独做过的并进队伍。
 fn team_key(st: &mut AuthorityState, player: PlayerId) -> u64 {
-    let team = st.claims.as_ref().and_then(|c| c.team_of(player));
+    let team = st.packs.claims.as_ref().and_then(|c| c.team_of(player));
     let key = team.map_or(player.0, |t| TEAM_BIT | t);
-    if st.quest.teams.insert(player, key) != Some(key) {
-        st.quest.ledger.join(player.0, key);
+    if st.story.quest.teams.insert(player, key) != Some(key) {
+        st.story.quest.ledger.join(player.0, key);
     }
     key
 }
@@ -139,13 +139,13 @@ impl AuthorityState {
         let book = serde_json::json!({"chapters": [chapter], "quests": quests}).to_string();
         let (book, problems) = Book::build(&[Layer::from_json(&book).unwrap()]);
         assert!(problems.is_empty());
-        self.quest.book = book;
-        self.active_players.insert(PlayerId(1), 0);
+        self.story.quest.book = book;
+        self.online.active_players.insert(PlayerId(1), 0);
     }
 
     /// 测试用：玩家 1 完成了这条任务没有。
     pub(in crate::authority) fn quest_done_for_test(&mut self, id: &str) -> bool {
         let team = team_key(self, PlayerId(1));
-        self.quest.ledger.team_mut(team).rounds(id) > 0
+        self.story.quest.ledger.team_mut(team).rounds(id) > 0
     }
 }

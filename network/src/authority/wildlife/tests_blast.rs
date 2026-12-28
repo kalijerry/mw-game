@@ -79,7 +79,7 @@ fn host(side: i32, put: &[([Coord; 3], BlockId)]) -> AuthorityState {
         build_publications(&all, (1, 0), chunks, None, &names, &items, true).unwrap();
     let published = Arc::new(std::sync::RwLock::new(published));
     let mut st = AuthorityState::for_test(world, names, items, published, drops);
-    st.explicit_items = true;
+    st.catalog.explicit_items = true;
     st.grants = grants;
     st
 }
@@ -185,16 +185,17 @@ fn the_switch_decides_who_may_use_charges_and_puts_fuses_out() {
 fn players_near_the_blast_are_hurt_and_far_ones_are_not() {
     let mut st = host(1, &[(BOMB, CHARGE)]);
     st.admit_player(P, None, [9.5, 8.0, 8.5], 0);
-    let cfg = st.vitals.state.config().clone();
-    st.vitals
+    let cfg = st.life.vitals.state.config().clone();
+    st.life
+        .vitals
         .state
         .insert(P.0, mw_mod_vitals::VitalsRec::fresh(&cfg), 0);
-    let full = st.vitals.rec(P.0).unwrap().health();
+    let full = st.life.vitals.rec(P.0).unwrap().health();
     for (feet, hurt) in [([1.5, 1.0, 1.5], false), ([9.5, 8.0, 8.5], true)] {
         st.stand_for_test(P, feet);
         st.ignite_charges(P, &[BOMB], 50).unwrap();
         run(&mut st, 8);
-        assert_eq!(st.vitals.rec(P.0).unwrap().health() < full, hurt);
+        assert_eq!(st.life.vitals.rec(P.0).unwrap().health() < full, hurt);
         st.land_bulk(&crate::authority::terrain::bulk::group(&[(BOMB, CHARGE)]))
             .unwrap();
     }
@@ -223,12 +224,12 @@ fn a_crash_after_the_blast_replays_to_the_same_world() {
     let dir = tempfile::tempdir().unwrap();
     let put: Vec<_> = (4..12).map(|x| ([x, 8, 8], CHARGE)).collect();
     let mut st = host(1, &put);
-    st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    st.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     st.ignite_charges(P, &[[4, 8, 8]], 50).unwrap();
     run(&mut st, 20);
-    drop(st.handoff.take());
+    drop(st.storage.handoff.take());
     let mut back = host(1, &put);
-    back.handoff = Some(HandoffLog::open(dir.path()).unwrap());
+    back.storage.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     recover(&mut back, 0).unwrap();
     assert!(dropped(&st) > 0);
     assert_eq!(dropped(&back), dropped(&st));

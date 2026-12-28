@@ -90,7 +90,7 @@ impl OpRecords {
 }
 
 fn now_us(st: &AuthorityState) -> u64 {
-    st.started.elapsed().as_micros() as u64
+    st.server.started.elapsed().as_micros() as u64
 }
 
 /// 开始判定：记下此刻认定的位置和冷却。返回值交给 [`finish`]。
@@ -101,7 +101,7 @@ pub(in crate::authority) fn begin(
     cmd: &AuthorityCommand,
 ) -> Option<PlayerId> {
     let (player, _) = st.grants.authorize_any(ticket)?;
-    if !st.op_records.allows(st.grants.is_host(player)) {
+    if !st.debug.op_records.allows(st.grants.is_host(player)) {
         return None;
     }
     use AuthorityCommand as C;
@@ -119,7 +119,7 @@ pub(in crate::authority) fn begin(
         _ => None,
     };
     let (started, game, own) = (now_us(st), st.world.now_ms(), st.player_feet(player));
-    st.op_records.open(player, op, |r| {
+    st.debug.op_records.open(player, op, |r| {
         (r.started_us, r.game_ms, r.action) = (started, game, action);
         (r.own, r.target, r.cooldown_left_ms) = (own, target, cooldown);
     });
@@ -142,7 +142,7 @@ pub(in crate::authority) fn finish(
         Err(_) => Outcome::Unknown,
     };
     let ended = now_us(st);
-    st.op_records.open(player, op, |r| {
+    st.debug.op_records.open(player, op, |r| {
         (r.ended_us, r.outcome) = (ended, outcome);
     });
 }

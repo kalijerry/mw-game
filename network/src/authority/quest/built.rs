@@ -48,10 +48,10 @@ pub(super) fn sample(st: &mut AuthorityState, dim: &str, now: u64) {
     let (halls, structures) = (factory.plant_shipments(), factory.structure_tally());
     for (at, name, goods) in halls {
         let spot = (dim.to_owned(), [at.x, at.y, at.z]);
-        st.quest.made.claim(&spot);
+        st.story.quest.made.claim(&spot);
         let mut all = 0;
         for (key, total) in goods {
-            let seen = &mut st.quest.made.built().shipped;
+            let seen = &mut st.story.quest.made.built().shipped;
             let had = seen.insert((spot.clone(), key.clone()), total);
             // 读数从载入时的零起算；变小说明换了一座，只记底数。
             let new = total.saturating_sub(had.unwrap_or(0));
@@ -70,20 +70,25 @@ pub(super) fn sample(st: &mut AuthorityState, dim: &str, now: u64) {
     }
     for (at, id) in structures {
         let spot = (dim.to_owned(), [at.x, at.y, at.z]);
-        st.quest.made.claim(&spot);
+        st.story.quest.made.claim(&spot);
         let Some(id) = id else {
             // 散了就忘掉：任务解锁前搭好的，拆一块装回去还能记上。
-            st.quest.made.built().formed.retain(|(s, _)| *s != spot);
+            st.story
+                .quest
+                .made
+                .built()
+                .formed
+                .retain(|(s, _)| *s != spot);
             continue;
         };
         let name = id.strip_prefix("base:").unwrap_or(&id);
         let key = (spot.clone(), name.to_owned());
-        if st.quest.made.built().formed.contains(&key) {
+        if st.story.quest.made.built().formed.contains(&key) {
             continue;
         }
         let signal = format!("structure:formed/{name}");
         if record(st, &spot, at, &signal, 1, now) {
-            st.quest.made.built().formed.insert(key);
+            st.story.quest.made.built().formed.insert(key);
         }
     }
 }
@@ -100,7 +105,7 @@ fn record(
     let Some(team) = owner_team(st, spot, at) else {
         return false;
     };
-    let host = &mut st.quest;
+    let host = &mut st.story.quest;
     let event = Event::Signal(signal, n);
     host.ledger.team_mut(team).record(&host.book, event, now);
     true

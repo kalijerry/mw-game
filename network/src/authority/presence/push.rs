@@ -99,7 +99,8 @@ impl AuthorityState {
             .grants
             .authorize_any(&ticket)
             .context("presence push access denied")?;
-        self.dims
+        self.route
+            .dims
             .admit(player, &scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let dim = scope.dim.clone();
@@ -152,7 +153,7 @@ impl AuthorityState {
                 .grants
                 .authorize_any(&ticket)
                 .is_some_and(|(p, _)| p == id)
-                && self.dims.admit(id, &scope).is_ok();
+                && self.route.dims.admit(id, &scope).is_ok();
             if !allowed {
                 stale.push(id);
                 continue;

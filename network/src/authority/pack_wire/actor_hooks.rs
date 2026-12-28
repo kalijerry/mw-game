@@ -37,7 +37,7 @@ pub(in crate::authority) fn on_actor(
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
 ) -> ActorHook {
-    if st.custom.is_empty() {
+    if st.packs.custom.is_empty() {
         return ActorHook::Continue(None);
     }
     let (actor, attack) = match *cmd {
@@ -92,8 +92,12 @@ fn run(
     }
     if attack && !st.claim_swing(player) {
         let now = st.world.now_ms();
-        let due = st.custom_swings.get(&player.0).map_or(0, |t| t + SWING_MS);
-        st.custom_swings.insert(player.0, due.max(now));
+        let due = st
+            .packs
+            .custom_swings
+            .get(&player.0)
+            .map_or(0, |t| t + SWING_MS);
+        st.packs.custom_swings.insert(player.0, due.max(now));
     }
     effects.finish(st)?;
     tx.commit();
@@ -124,7 +128,7 @@ fn aimed(st: &AuthorityState, player: PlayerId, actor: u64) -> Result<Option<[Co
         .ok_or_else(|| anyhow!("terrain unavailable"))?;
     let lo = [0, 1, 2].map(|k| a[k].min(b[k]) - 1);
     let hi = [0, 1, 2].map(|k| a[k].max(b[k]) + 1);
-    let terrain = LocalTerrain::gather(snapshot, &st.block_table, &st.chunk_revs, lo, hi);
+    let terrain = LocalTerrain::gather(snapshot, &st.catalog.block_table, &st.chunk_revs, lo, hi);
     let boxes = terrain_sight(&terrain, &[]);
     let tall = f64::from(st.wildlife.actor_height_mm(actor)) / 1_000.0;
     let seen = [0.5, 0.9, 0.1]
@@ -139,6 +143,7 @@ fn swing_ready(st: &AuthorityState, player: PlayerId) -> Result<()> {
     let left = match st.attack_cooldown_left(player) {
         Some(left) => u64::from(left),
         None => st
+            .packs
             .custom_swings
             .get(&player.0)
             .map_or(0, |&last| (last + need).saturating_sub(st.world.now_ms())),
@@ -157,9 +162,9 @@ impl AuthorityState {
     /// 每个固定步长推进各自定义包。一个包出错只丢它这一步的改动。
     pub(in crate::authority) fn step_packs(&mut self) -> Result<()> {
         let now = self.world.now_ms();
-        for index in 0..self.custom.len() {
+        for index in 0..self.packs.custom.len() {
             let mut view = View::new(self, None, None);
-            let ran = self.custom.step(index, &mut view, now);
+            let ran = self.packs.custom.step(index, &mut view, now);
             let effects = view.into_effects();
             let tx = match ran {
                 Ok(tx) => tx,

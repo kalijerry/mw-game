@@ -142,7 +142,8 @@ impl AuthorityState {
         self.board_relic(who.0, aboard, notice);
         if hit_landed {
             let kb = if died { [0; 3] } else { impact.knockback_mm_s };
-            self.vitals
+            self.life
+                .vitals
                 .record_hurt(who.0 .0, cause, taken, kb, impact.from_mm);
             if !died && kb != [0; 3] {
                 let now_ms = self.world.now_ms();
@@ -150,13 +151,13 @@ impl AuthorityState {
             }
         }
         if let (true, Some(at)) = (died, death_at) {
-            let dim = self.dims.current(who.0).dim.as_str().to_owned();
-            if let Some(w) = self.waypoints.as_mut() {
+            let dim = self.route.dims.current(who.0).dim.as_str().to_owned();
+            if let Some(w) = self.packs.waypoints.as_mut() {
                 w.record_death(who.0 .0, &dim, at);
             }
         }
         if died {
-            self.mainline.note_death();
+            self.story.mainline.note_death();
             self.notify_players_changed();
         }
         if !hit_landed {

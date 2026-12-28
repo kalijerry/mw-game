@@ -67,12 +67,12 @@ pub(in crate::authority) fn redo(
     ensure!(rev == post_rev, "{DOMAIN} stage revision mismatch");
     let team = u64::from_le_bytes(stage[8..16].try_into()?);
     let changes: Progress = serde_json::from_slice(&stage[16..]).context("decode quest stage")?;
-    st.quest.ledger.team_mut(team).apply(&changes);
-    st.quest.rev = rev;
+    st.story.quest.ledger.team_mut(team).apply(&changes);
+    st.story.quest.rev = rev;
     Ok(())
 }
 
 /// 当前修订号。
 pub(in crate::authority) fn current_rev(st: &AuthorityState) -> u64 {
-    st.quest.rev
+    st.story.quest.rev
 }

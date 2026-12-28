@@ -66,7 +66,7 @@ fn real_drops_module_stationary_drops_reencode_zero_chunks() {
     }
     let initial = refresh_publications(&mut st).unwrap();
     assert_eq!(initial, 2);
-    let rev_after_settle = st.next_scene_rev;
+    let rev_after_settle = st.online.next_scene_rev;
     let encoded_after_settle = st.encoded_chunks;
 
     for _ in 0..100 {
@@ -74,7 +74,7 @@ fn real_drops_module_stationary_drops_reencode_zero_chunks() {
         assert_eq!(refresh_publications(&mut st).unwrap(), 0);
     }
     assert_eq!(st.encoded_chunks, encoded_after_settle);
-    assert_eq!(st.next_scene_rev, rev_after_settle);
+    assert_eq!(st.online.next_scene_rev, rev_after_settle);
 }
 
 #[test]

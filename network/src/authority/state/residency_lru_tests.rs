@@ -119,10 +119,13 @@ fn dirty_exact_grant_and_force_loaded_are_protected() -> Result<()> {
 fn dim_slot_isolates_residency_and_lru_timestamps() -> Result<()> {
     let mut st = build_state([1, 1])?;
     let deep = DimensionId::parse("expedition:deep").unwrap();
-    st.dims.declare(deep.clone());
-    st.dims.mount(deep.clone());
+    st.route.dims.declare(deep.clone());
+    st.route.dims.mount(deep.clone());
     let mut modules = ModuleSet::new();
-    modules.add(TerrainModule::new((*st.blocks).clone(), Default::default()));
+    modules.add(TerrainModule::new(
+        (*st.catalog.blocks).clone(),
+        Default::default(),
+    ));
     let deep_world = modules.build(WorldConfig::default()).unwrap();
     let deep_wildlife = Wildlife::open(
         &mut MemoryStore::default(),
@@ -140,7 +143,7 @@ fn dim_slot_isolates_residency_and_lru_timestamps() -> Result<()> {
         None,
         Default::default(),
     );
-    st.parked.insert(deep.clone(), slot);
+    st.route.parked.insert(deep.clone(), slot);
 
     let p = ChunkPos::new(2, 0, 0);
     st.world.step().unwrap();
@@ -157,7 +160,7 @@ fn dim_slot_isolates_residency_and_lru_timestamps() -> Result<()> {
         assert!(!st.is_force_loaded(p));
         st.world.step().unwrap();
         st.world.step().unwrap();
-        st.dims.switch(PLAYER, deep.clone()).unwrap();
+        st.route.dims.switch(PLAYER, deep.clone()).unwrap();
         st.grants.track_position(PLAYER, center_feet(p));
         st.install_with_limit(p, Chunk::default(), 16, &st.active_centers())?;
         st.reconcile_residency();
@@ -170,6 +173,6 @@ fn dim_slot_isolates_residency_and_lru_timestamps() -> Result<()> {
     assert!(st.is_force_loaded(p));
     assert!(!st
         .grants
-        .in_active_window(p, |id| st.dims.current(id).dim == st.cur_dim));
+        .in_active_window(p, |id| st.route.dims.current(id).dim == st.route.cur_dim));
     Ok(())
 }

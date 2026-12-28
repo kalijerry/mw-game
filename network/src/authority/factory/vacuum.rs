@@ -51,9 +51,9 @@ impl AuthorityState {
         }
         if let Some((_, drops)) = self.world.snapshot_of::<DropsSnapshot>(DROPS_ID) {
             self.space_drops.sync(
-                self.cur_dim.as_str(),
+                self.route.cur_dim.as_str(),
                 &self.decks,
-                &self.block_table,
+                &self.catalog.block_table,
                 self.world.now_ms(),
                 drops.locs.values().cloned(),
             );
@@ -112,7 +112,7 @@ impl AuthorityState {
             site.skip_to(now);
             return Ok(());
         };
-        let dim = self.cur_dim.as_str();
+        let dim = self.route.cur_dim.as_str();
         let outer = || {
             let in_reach = snap.drops.iter().filter(|d| {
                 let loc = snap.location_of(d.id);
@@ -145,7 +145,8 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain")?;
         let p = BlockPos::new(pos[0], pos[1], pos[2]);
-        let wrong_block = |id| !group[0].any_chest && self.block_table.id(VACUUM_BLOCK) != Some(id);
+        let wrong_block =
+            |id| !group[0].any_chest && self.catalog.block_table.id(VACUUM_BLOCK) != Some(id);
         if terrain
             .chunks
             .get(&p.chunk())
@@ -164,7 +165,7 @@ impl AuthorityState {
         let player = self.players.snap(PlayerId(WRITER), None::<[f64; 3]>);
         let terrain = LocalTerrain::gather(
             terrain,
-            &self.block_table,
+            &self.catalog.block_table,
             &self.chunk_revs,
             [0; 3],
             [-1; 3],
@@ -192,7 +193,7 @@ impl AuthorityState {
             let Ok(i) = snap.drops.binary_search_by_key(&id, |d| d.id) else {
                 continue;
             };
-            let Some(pile) = stack_of(&snap.drops[i], &self.items, items) else {
+            let Some(pile) = stack_of(&snap.drops[i], &self.catalog.items, items) else {
                 continue;
             };
             let (count, key) = (pile.count, pile.key.clone());
@@ -236,6 +237,7 @@ impl AuthorityState {
         // 有些堆在两次场景发布之间生成又被吸走。此时只推进在线列表携带的修订，
         // 使打开窗口的客户端能刷新内容，无需重编码或重发未改变的整个区块。
         let next_revision = self
+            .online
             .next_scene_rev
             .checked_add(1)
             .context("scene revision overflow")?;
@@ -259,7 +261,7 @@ impl AuthorityState {
             return Err(anyhow!("vacuum commit: {e:?}"));
         }
         self.chests.commit(stages.containers, now);
-        self.next_scene_rev = next_revision;
+        self.online.next_scene_rev = next_revision;
         Ok(())
     }
 }

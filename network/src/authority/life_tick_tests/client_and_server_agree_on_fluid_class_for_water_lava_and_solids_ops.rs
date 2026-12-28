@@ -55,8 +55,9 @@ fn a_hungry_wearer_of_the_nourish_charm_is_fed_by_the_server() {
     let (charm, bread) = (reg.id("charm_nourish").unwrap(), reg.id("bread").unwrap());
     let recipes = RecipeRegistry::from_json(&reg, r#"{"recipes":[]}"#).unwrap();
     let mut st = host(Intensity::Standard, 20);
-    st.diets = super::super::diet::DietHost::new(&reg, Intensity::Standard, Default::default());
-    st.diets.admit(P.0);
+    st.life.diets =
+        super::super::diet::DietHost::new(&reg, Intensity::Standard, Default::default());
+    st.life.diets.admit(P.0);
     let mut core = st.players.state.core(P.0).unwrap().clone();
     st.players = super::super::players::Players::new(Arc::new(reg), Arc::new(recipes));
     core.active_mut()
@@ -68,15 +69,15 @@ fn a_hungry_wearer_of_the_nourish_charm_is_fed_by_the_server() {
     hungry.exert_micro(400_000_000);
     let before = hungry.bar();
     assert!(before < 10, "{before}");
-    st.diets.state.insert(P.0, hungry);
+    st.life.diets.state.insert(P.0, hungry);
     run(&mut st, 1000, 3000);
     let left = st.players.state.core(P.0).unwrap().active().inv.get(0);
     assert_eq!(left.map(|s| s.count), Some(3));
-    assert!(st.diets.get(P.0).unwrap().bar() > before);
+    assert!(st.life.diets.get(P.0).unwrap().bar() > before);
     // 冷却中不会接着吃。
     let mut hungry = PlayerDiet::new(Intensity::Standard);
     hungry.exert_micro(400_000_000);
-    st.diets.state.insert(P.0, hungry);
+    st.life.diets.state.insert(P.0, hungry);
     run(&mut st, 1000, 1000);
     let left = st.players.state.core(P.0).unwrap().active().inv.get(0);
     assert_eq!(left.map(|s| s.count), Some(3));

@@ -120,7 +120,7 @@ pub(super) fn step(
     near: Option<(PlayerId, [f64; 3])>,
     now_ms: u64,
 ) -> (Move, Option<(PlayerId, [f64; 3])>) {
-    let mut flight = st.mainline.flight;
+    let mut flight = st.story.mainline.flight;
     if flight.since_ms.is_none() || flight.shielded != shielded {
         flight = Flight {
             since_ms: Some(now_ms),
@@ -157,7 +157,7 @@ pub(super) fn step(
         now_move == Move::Dive && !flight.struck && d2 <= DIVE_HIT_RANGE * DIVE_HIT_RANGE
     });
     flight.struck |= hit.is_some();
-    st.mainline.flight = flight;
+    st.story.mainline.flight = flight;
     (now_move, hit)
 }
 

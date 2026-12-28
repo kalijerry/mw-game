@@ -25,10 +25,10 @@ pub(super) fn run_setblock(
         bail!("请先拆除原有箱罐");
     }
     let expected_revision = st.world.revision(TERRAIN_ID).context("terrain missing")?;
-    let block = super::super::cmd_names::block_name(&st.block_names, block)?;
+    let block = super::super::cmd_names::block_name(&st.catalog.block_names, block)?;
     st.gate_charge_name(who.0, &block)?;
     let old_id = whole_cells::block_at(st, pos);
-    let new_id = st.block_table.id(&block);
+    let new_id = st.catalog.block_table.id(&block);
     // 换掉整机主格时清掉它原来的占位格（跳过领地不允许改的）。
     let mut old_fills = whole_cells::clears(st, pos, &block);
     old_fills.retain(|&at| st.claims_allow_edit(who.0, at));
@@ -120,7 +120,7 @@ fn stage_container(
         return Ok(());
     }
     if let Some(existing) = st.chests.lookup(pos).0 {
-        let spec = new_id.and_then(|id| st.block_table.spec(id));
+        let spec = new_id.and_then(|id| st.catalog.block_table.spec(id));
         let slots = spec
             .as_ref()
             .and_then(|s| mw_mod_containers::lock_slots(&s.name));
@@ -165,7 +165,7 @@ fn stage_container(
         }
     } else if let Some(id) = new_id {
         st.chests
-            .create_placed(&st.block_table, &[(pos, id)], boxes)?;
+            .create_placed(&st.catalog.block_table, &[(pos, id)], boxes)?;
     }
     Ok(())
 }
@@ -178,7 +178,7 @@ fn other_halves(st: &AuthorityState, pos: [Coord; 3], block: &str) -> Result<Vec
         .context("terrain missing")?;
     let near = LocalTerrain::gather(
         terrain,
-        &st.block_table,
+        &st.catalog.block_table,
         &st.chunk_revs,
         pos.map(|v| v.saturating_sub(1)),
         pos.map(|v| v.saturating_add(1)),
@@ -186,7 +186,7 @@ fn other_halves(st: &AuthorityState, pos: [Coord; 3], block: &str) -> Result<Vec
     let Some(old) = mw_mod_terrain::TerrainRead::block(&near, pos) else {
         return Ok(Vec::new());
     };
-    if st.block_table.id(block) == Some(old) {
+    if st.catalog.block_table.id(block) == Some(old) {
         return Ok(Vec::new());
     }
     let others = mw_mod_terrain::partner_clears(&near, pos, old)

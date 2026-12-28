@@ -60,7 +60,7 @@ fn apply(
     let (player, op, _) = who;
     st.ensure_player(player, ticket, now)?;
     let key = SpaceKey(space);
-    st.dim.decks.ready(&st.block_names)?;
+    st.dim.decks.ready(&st.catalog.block_names)?;
     let aboard = st.aboard(player).filter(|a| a.space == space);
     let ring = st.decks.ring(key).is_some();
     let world = st.player_feet(player).context("player missing")?;
@@ -103,7 +103,7 @@ fn apply(
     };
     let lo = [0, 1, 2].map(|i| pos[i].min(foot[i]) - coord(margin));
     let hi = [0, 1, 2].map(|i| pos[i].max(foot[i] + 2) + coord(margin));
-    let terrain = LocalTerrain::of_space(cells, &st.block_table, lo, hi);
+    let terrain = LocalTerrain::of_space(cells, &st.catalog.block_table, lo, hi);
     ensure!(put.is_none() || face < BREAK_NO_DROP, "点的面不对");
     let snap = st.players.snap(player, Some(feet));
     let rules = st.place_rules();
@@ -143,7 +143,7 @@ fn apply(
     let stages = run_base(&views, &req).map_err(explain)?.stages;
     // 整机的其余各格也要拆掉，接不住东西。
     let left = |p: BlockPos| stages.terrain.iter().all(|(at, _)| at != [p.x, p.y, p.z]);
-    let solid = |p, b| st.block_table.is_solid(b) && left(p);
+    let solid = |p, b| st.catalog.block_table.is_solid(b) && left(p);
     let caught = || mw_fleet::catches(cells, BlockPos::new(pos[0], pos[1], pos[2]), solid);
     let inside = ring || aboard.is_some() && caught();
     let outside = (!inside).then_some(spot);
@@ -168,7 +168,8 @@ fn apply(
             check_put(st, key, at, block, (player, feet))?;
         }
         let new: Vec<_> = sets.iter().map(|&(p, b)| (pouch(p), b)).collect();
-        st.chests.create_placed(&st.block_table, &new, &mut boxes)?;
+        st.chests
+            .create_placed(&st.catalog.block_table, &new, &mut boxes)?;
     }
     let old = super::exec_deck_drops::read_old(st, key, &spots, ring);
     let pre_poses = if ring {

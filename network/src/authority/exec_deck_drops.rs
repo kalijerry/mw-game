@@ -33,7 +33,7 @@ pub(super) fn build_payload(
             super::exec_throw::payload_in(st, None, Some(mid), stage)?
         }
         None => {
-            let loc = DropLocation::in_space(st.cur_dim.as_str(), space);
+            let loc = DropLocation::in_space(st.route.cur_dim.as_str(), space);
             super::exec_throw::payload_in(st, Some(&loc), None, stage)?
         }
     };
