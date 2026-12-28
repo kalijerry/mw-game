@@ -53,9 +53,9 @@ fn a_one_block_wall_stops_the_shell() {
 }
 
 #[test]
-fn a_short_shot_splashes_before_the_hull_behind_it() {
+fn a_short_shot_sinks_before_the_hull_behind_it() {
     let events = shoot([0.0; 3], target(5000.0), 1000);
-    let [Event::Splash { at, .. }] = events[..] else {
+    let [Event::Splash { at, .. }, Event::Sunk { .. }] = events[..] else {
         panic!("{events:?}");
     };
     assert_eq!(at.cell[1], -3, "{at:?}");
@@ -124,4 +124,38 @@ fn armor_rules_agree_on_the_struck_cell() {
     .unwrap();
     assert_eq!(hit.cell, cell);
     assert!(hit.penetrated && !hit.ricochet, "{hit:?}");
+}
+
+#[test]
+fn an_armor_piercing_shell_hits_below_the_waterline() {
+    let (ship, mut guns) = armed([0.0; 3]);
+    let target = target(66.0);
+    let sea = Sea { level: 0 };
+    guns.fire(TURRET, &ship).unwrap();
+    let events = guns.advance_to(20_000, &sea, &[&target, &ship]);
+    let [Event::Splash { .. }, Event::Hit { cell, impact, .. }] = events[..] else {
+        panic!("{events:?}");
+    };
+    assert!(cell[1] < 0, "{cell:?}");
+    let full = Caliber::Light.spec().base_speed;
+    assert!(impact.penetration > 0.0);
+    assert!(impact.penetration < (full / 90.0) as f32 * LIGHT_AP.spec().penetration);
+}
+
+#[test]
+fn high_explosive_bursts_on_the_surface() {
+    let he = Round {
+        caliber: Caliber::Light,
+        ammo: Ammo::He,
+    };
+    let (ship, mut guns) = armed([0.0; 3]);
+    let sea = Sea { level: 0 };
+    guns.unload(TURRET).unwrap();
+    guns.supply(ship.id(), he, 1);
+    guns.load(TURRET, Ammo::He).unwrap();
+    guns.advance_to(8000, &sea, &[&ship]);
+    guns.fire(TURRET, &ship).unwrap();
+    let events = guns.advance_to(20_000, &sea, &[&target(66.0), &ship]);
+    assert!(matches!(events[..], [Event::Splash { .. }]), "{events:?}");
+    assert_eq!(guns.tally(he).spent, 1);
 }

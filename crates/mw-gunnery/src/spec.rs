@@ -75,6 +75,8 @@ pub struct ShellSpec {
     pub blast_radius: f32,
     /// 接触持续时间（秒）。
     pub contact_s: f32,
+    /// 入水后还能走多少格；0 表示触水即炸。
+    pub water_range: f64,
     /// 穿甲弹按撞击速度相对它折算侵彻和冲量；高爆弹为 `None`。
     pub reference_speed: Option<f64>,
 }
@@ -120,18 +122,19 @@ impl Round {
     /// 这发弹的命中数值。
     #[must_use]
     pub const fn spec(self) -> ShellSpec {
-        let (penetration, impulse, blast_radius, contact_s, reference_speed) =
+        let (penetration, impulse, blast_radius, contact_s, water_range, reference_speed) =
             match (self.caliber, self.ammo) {
-                (Caliber::Light, Ammo::Ap) => (0.8, 20.0, 0.0, 0.008, Some(90.0)),
-                (Caliber::Light, Ammo::He) => (0.2, 25.0, 1.5, 0.02, None),
-                (Caliber::Heavy, Ammo::Ap) => (2.4, 70.0, 0.0, 0.012, Some(95.0)),
-                (Caliber::Heavy, Ammo::He) => (0.5, 90.0, 3.0, 0.03, None),
+                (Caliber::Light, Ammo::Ap) => (0.8, 20.0, 0.0, 0.008, 4.0, Some(90.0)),
+                (Caliber::Light, Ammo::He) => (0.2, 25.0, 1.5, 0.02, 0.0, None),
+                (Caliber::Heavy, Ammo::Ap) => (2.4, 70.0, 0.0, 0.012, 8.0, Some(95.0)),
+                (Caliber::Heavy, Ammo::He) => (0.5, 90.0, 3.0, 0.03, 0.0, None),
             };
         ShellSpec {
             penetration,
             impulse,
             blast_radius,
             contact_s,
+            water_range,
             reference_speed,
         }
     }

@@ -104,6 +104,8 @@ pub(crate) struct Shell {
     pub age: u32,
     /// 是否已经飞出过本船包围盒；之前不与本船相撞。
     pub clear: bool,
+    /// 入水后还能走的格数；`None` 表示还没入水。
+    pub water_left: Option<f64>,
 }
 
 /// 一局里的全部舰炮状态。

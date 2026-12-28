@@ -76,7 +76,7 @@ pub enum Event {
         /// 弹种。
         round: Round,
     },
-    /// 落水。
+    /// 入水。穿甲弹还会在水里走一段，之后可能打中船体；高爆弹就此结束。
     Splash {
         /// 炮弹。
         shell: ShellId,
@@ -84,6 +84,11 @@ pub enum Event {
         at: WorldPoint,
         /// 弹种。
         round: Round,
+    },
+    /// 穿甲弹在水里走完了射程。
+    Sunk {
+        /// 炮弹。
+        shell: ShellId,
     },
     /// 飞行超时作废。
     Expired {

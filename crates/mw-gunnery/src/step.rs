@@ -57,12 +57,11 @@ impl Gunnery {
         let step = self.step;
         let books = &mut self.books;
         self.shells.retain(|id, shell| {
-            let end = advance_one(*id, shell, step, terrain, hulls);
-            if let Some(event) = end {
-                events.push(event);
+            let ended = advance_one(*id, shell, step, terrain, hulls, events);
+            if ended {
                 books.entry(shell.round).or_default()[1] += 1;
             }
-            end.is_none()
+            !ended
         });
     }
 }
@@ -76,14 +75,18 @@ struct Struck<'a> {
     delta: [f64; 3],
 }
 
-/// 让一发弹走一步；返回值非空表示它的飞行结束了。
+/// 入水瞬间速度剩下的比例。
+const WATER_SLOWING: f64 = 0.5;
+
+/// 让一发弹走一步；返回真表示它的飞行结束了。
 fn advance_one(
     id: ShellId,
     shell: &mut Shell,
     step: u64,
     terrain: &dyn Terrain,
     hulls: &[&dyn Hull],
-) -> Option<Event> {
+    events: &mut Vec<Event>,
+) -> bool {
     let from = shell.flight.at;
     let by = shell.flight.step(shell.round.caliber.spec().drag);
     let to = shell.flight.at;
@@ -116,27 +119,51 @@ fn advance_one(
     shell.clear |= !inside_owner;
 
     let absolute = |c: [i32; 3]| [0, 1, 2].map(|i| from.cell[i].saturating_add(coord(c[i])));
-    let ground = march(from.off, by, |c| terrain.medium(absolute(c)) != Medium::Air);
-    if let Some(g) = ground {
-        if struck.as_ref().is_none_or(|s| g.t < s.touch.t) {
-            let cell: [Coord; 3] = absolute(g.cell);
-            let at = from.moved(by.map(|v| v * g.t));
-            let round = shell.round;
-            return Some(if terrain.medium(cell) == Medium::Water {
-                Event::Splash {
-                    shell: id,
-                    at,
-                    round,
-                }
-            } else {
-                Event::Ground {
-                    shell: id,
-                    cell,
-                    at,
-                    round,
-                }
-            });
+    let wet = shell.water_left.is_some();
+    let ground = march(from.off, by, |c| match terrain.medium(absolute(c)) {
+        Medium::Air => false,
+        Medium::Water => !wet,
+        Medium::Solid => true,
+    });
+    // 同一步里地形和船都碰到时取先到的；同时到达算打中船。
+    let ground = ground.filter(|g| struck.as_ref().is_none_or(|s| g.t < s.touch.t));
+    let reached = ground
+        .as_ref()
+        .map(|g| g.t)
+        .or(struck.as_ref().map(|s| s.touch.t));
+    if let Some(left) = shell.water_left {
+        let path = by.iter().map(|v| v * v).sum::<f64>().sqrt() * reached.unwrap_or(1.0);
+        if path > left {
+            events.push(Event::Sunk { shell: id });
+            return true;
         }
+        shell.water_left = Some(left - path);
+    }
+    let round = shell.round;
+    if let Some(g) = ground {
+        let cell: [Coord; 3] = absolute(g.cell);
+        let at = from.moved(by.map(|v| v * g.t));
+        if terrain.medium(cell) != Medium::Water {
+            events.push(Event::Ground {
+                shell: id,
+                cell,
+                at,
+                round,
+            });
+            return true;
+        }
+        events.push(Event::Splash {
+            shell: id,
+            at,
+            round,
+        });
+        // 停在刚入水处，下一步从水里接着走。
+        shell.flight.at = at.moved(by.map(|v| v * 1e-6));
+        shell.flight.velocity = shell.flight.velocity.map(|v| v * WATER_SLOWING);
+        let range = round.spec().water_range;
+        shell.water_left = Some(range);
+        shell.age += 1;
+        return range <= 0.0;
     }
     if let Some(Struck {
         touch,
@@ -147,18 +174,23 @@ fn advance_one(
     {
         let at = from.moved(by.map(|v| v * touch.t));
         let hit = [0, 1, 2].map(|i| start[i] + delta[i] * touch.t);
-        return Some(Event::Hit {
+        events.push(Event::Hit {
             shell: id,
             hull: hull.id(),
             cell: touch.cell,
             face: touch.face,
             at,
-            round: shell.round,
+            round,
             impact: impact(shell, hit, delta),
         });
+        return true;
     }
     shell.age += 1;
-    (shell.age >= MAX_LIFE_STEPS).then_some(Event::Expired { shell: id })
+    if shell.age < MAX_LIFE_STEPS {
+        return false;
+    }
+    events.push(Event::Expired { shell: id });
+    true
 }
 
 /// 世界点换到某步姿态下的船体局部坐标。

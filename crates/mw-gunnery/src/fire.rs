@@ -74,6 +74,7 @@ impl Gunnery {
                 flight,
                 age: 0,
                 clear: false,
+                water_left: None,
             },
         );
         Ok(shell)
