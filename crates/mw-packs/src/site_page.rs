@@ -91,6 +91,8 @@ mod station;
 mod textile;
 #[cfg(feature = "machine")]
 mod warp_gate;
+#[cfg(feature = "machine")]
+mod warp_supply;
 mod wire;
 #[cfg(feature = "machine")]
 mod works;

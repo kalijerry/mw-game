@@ -4,7 +4,7 @@
 //! 本模块为纯规则：只使用整数毫秒游戏时间，不读取墙钟或线程；与巨构分档提量
 //! （`endgame_scale`）解耦，使单人生存与自动代玩均可可达地完成跃迁门激活并触发通关。
 //!
-//! 扇区件见 [`sector`]，吊装和单独试见 [`ring`]，工地轨道见 [`rail`]，点火见 [`commission`]，远航见 [`voyage`]。
+//! 扇区件见 [`sector`]，吊装和单独试见 [`ring`]，工地轨道见 [`rail`]，供货节拍见 [`supply`]，点火见 [`commission`]，远航见 [`voyage`]。
 
 pub mod commission;
 mod fittings;
@@ -12,6 +12,7 @@ pub mod rail;
 pub mod ring;
 pub mod sector;
 mod side;
+pub mod supply;
 pub mod voyage;
 use commission::Commission;
 pub use commission::WarpStep;
