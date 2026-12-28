@@ -1,7 +1,7 @@
 //! 服务端进食：饮食域核对能吃、玩家域扣一件，同一次提交；同号重放回原回执，被拒不改状态，
 //! 饮食按玩家分片落盘，重启保留，崩溃后由日志重放。期望值按饮食规则手推，不取自实现。
 //!
-//! 规则：标准强度饱腹条上限 20，莓果饱足 3，烤肉饱足 6，满了不能吃；每吃一次饮食稳定修订加一。
+//! 规则：标准强度饱腹条上限 20，莓果饱足 3，烤肉饱足 6，饱食度和饱和度都满了才不能吃；每吃一次饮食稳定修订加一。
 
 use anyhow::Result;
 use mw_network::{
@@ -83,18 +83,30 @@ async fn eating_takes_one_item_feeds_by_its_satiety_and_replays_the_same_receipt
     Ok(())
 }
 
+/// 饱食度 20、饱和度 20.0 的分片文本。
+fn stuffed() -> String {
+    let mut d = mw_mod_diet::PlayerDiet::fresh();
+    assert!(d.eat_food("base:berry", 0, 20_000, false, &[]));
+    d.text()
+}
+
+fn saved(text: &str) -> (u8, u32) {
+    let d = mw_mod_diet::PlayerDiet::from_text(text).expect("饮食文本");
+    (d.bar(), d.saturation())
+}
+
 #[tokio::test]
 async fn refused_meals_change_nothing_and_stay_refused_under_the_same_operation() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let blocks = make_save(&dir)?;
-    seed_diet(&dir, &blocks, 0, "standard 20")?;
+    seed_diet(&dir, &blocks, 0, &stuffed())?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let u = up(&dir, &id).await?;
     give(&u.client, 1, "berry", 2).await?;
     give(&u.client, 2, "cobble", 5).await?;
 
-    // 饱腹已满、不是食物、空格：都被拒，背包不动，同号重试仍被拒并核账为未执行。
+    // 两项都满、不是食物、空格：都被拒，背包不动，同号重试仍被拒并核账为未执行。
     for (op, item) in [(3, "berry"), (4, "cobble")] {
         assert!(eat(&u, op, item, Mode::Tcp).await.is_err(), "{item}");
         assert!(eat(&u, op, item, Mode::Quic).await.is_err(), "{item}");
@@ -107,9 +119,9 @@ async fn refused_meals_change_nothing_and_stay_refused_under_the_same_operation(
     assert_eq!(find(&u.client, "berry").await?.1, 2);
     assert_eq!(find(&u.client, "cobble").await?.1, 5);
     u.auth.save_at_boundary(&dir)?;
-    let (rev, text) = diet_on_disk(&dir, &blocks).unwrap_or((0, "standard 20".into()));
+    let (rev, text) = diet_on_disk(&dir, &blocks).unwrap_or((0, stuffed()));
     assert_eq!(rev, 0, "没有写过分片或修订不变");
-    assert!(text.starts_with("standard 20"));
+    assert_eq!(saved(&text), (20, 20_000));
     u.handle.abort();
     Ok(())
 }
@@ -121,10 +133,13 @@ async fn new_players_start_with_full_unified_hunger_and_legacy_relaxed_migrates(
     let blocks = make_save(&dir)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let u = up(&dir, &id).await?;
-    give(&u.client, 1, "berry", 1).await?;
-    // 统一生存规则下新玩家饱腹 20（满），满饱腹不能吃。
-    assert!(eat(&u, 2, "berry", Mode::Tcp).await.is_err());
+    give(&u.client, 1, "berry", 2).await?;
+    // 新玩家饱食 20、饱和 5.0：饱食满了也还能吃，只涨饱和度。
+    eat(&u, 2, "berry", Mode::Tcp).await?;
     assert_eq!(find(&u.client, "berry").await?.1, 1);
+    u.auth.save_at_boundary(&dir)?;
+    let (bar, saturation) = saved(&diet_on_disk(&dir, &blocks)?.1);
+    assert!(bar == 20 && saturation > 5_000, "{bar} {saturation}");
     u.handle.abort();
     drop(u);
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
@@ -138,7 +153,7 @@ async fn new_players_start_with_full_unified_hunger_and_legacy_relaxed_migrates(
     })
     .await?;
     give(&u.client, 1, "berry", 1).await?;
-    assert!(eat(&u, 2, "berry", Mode::Tcp).await.is_err());
+    eat(&u, 2, "berry", Mode::Tcp).await?;
     u.auth.save_at_boundary(&dir2)?;
     u.handle.abort();
     Ok(())

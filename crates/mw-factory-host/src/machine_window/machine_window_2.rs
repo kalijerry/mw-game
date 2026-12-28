@@ -58,9 +58,21 @@ impl FactoryState {
                 if code == 3 && ind.shop.factory.cables.touches_source(pos) {
                     code = 9;
                 }
+                if matches!(code, 3 | 9) && ind.waits_for_hand(pos) {
+                    code = HAND_SIEVE;
+                }
                 // 1 过压、2 档位不符：把要几档、接的几档一起带给窗口。
-                let note = matches!(code, 1 | 2).then(|| ind.voltage_note(pos));
-                (WindowState::Paused, code, note.flatten(), vec![])
+                let mut note = matches!(code, 1 | 2)
+                    .then(|| ind.voltage_note(pos))
+                    .flatten();
+                // 接了线却不通：线上有低于这条线电压档的电缆。
+                if let Some(weak) = matches!(code, 3 | 9)
+                    .then(|| ind.weak_cable_note(pos))
+                    .flatten()
+                {
+                    (code, note) = (WEAK_CABLE_WAIT, Some(weak));
+                }
+                (WindowState::Paused, code, note, vec![])
             }
             Some(Diagnosis::TierTooLow) => (WindowState::Idle, 2, None, vec![]),
             Some(Diagnosis::Missing(list)) => {
@@ -161,6 +173,12 @@ impl FactoryState {
             (None, None) if recipes.is_empty() => (WindowState::Idle, NO_RECIPE_IDLE),
             (None, None) => (state, 0),
         };
+        // 发电机说没人用电时，先看是不是出线的电缆档位太低。
+        let weak = (generator.is_some() && (state, reason) == (WindowState::Idle, 12))
+            .then(|| ind.weak_cable_note(pos))
+            .flatten();
+        let reason = weak.as_ref().map_or(reason, |_| WEAK_CABLE_IDLE);
+        let reason_item = weak.or(reason_item);
         // 大堆芯不在合格的反应堆厂房里时限了功率，让玩家知道为什么。
         let (state, reason) = plant_reason(&self.powerplants, pos).unwrap_or((state, reason));
         let reason_item = missing_part(&self.powerplants, pos).or(reason_item);

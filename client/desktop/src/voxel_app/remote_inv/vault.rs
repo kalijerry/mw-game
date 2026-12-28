@@ -45,8 +45,12 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         }
     }
     for (pos, op) in ops {
+        let moves = matches!(op, VaultOp::Take { .. } | VaultOp::Put { .. });
         if let Some(key) = session.send(SessionCmd::Vault { pos, op }) {
             inv.pending.insert(key);
+            if moves {
+                inv.predicted.insert(key);
+            }
             inv.vault.dirty = true;
         }
     }

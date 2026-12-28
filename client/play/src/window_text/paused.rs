@@ -2,8 +2,20 @@
 
 /// 停摆原因的文字，`reason` 是 [`mw_factory_host::MachineWindow::reason`] 的编码。
 pub(super) fn text(reason: u8, spec: &str) -> String {
+    if reason == mw_factory_host::WEAK_CABLE_WAIT {
+        return weak_cable_text(spec);
+    }
     let volts = matches!(reason, 1 | 2).then(|| voltage_text(reason, spec));
     volts.flatten().unwrap_or_else(|| plain_text(reason))
+}
+
+/// 电缆档位太低：`spec` 是“要几档:现在几档”。机器和发电机两张卡片共用。
+pub(super) fn weak_cable_text(spec: &str) -> String {
+    let (need, have) = spec.split_once(':').unwrap_or((spec, ""));
+    crate::i18n::tr_args(
+        "play.factory.wait.weak_cable",
+        &[("need", need), ("have", have)],
+    )
 }
 
 fn plain_text(reason: u8) -> String {
@@ -17,6 +29,7 @@ fn plain_text(reason: u8) -> String {
         7 => "play.factory.wait.remote_full",
         8 => "play.factory.wait.terminal_full",
         9 => "play.factory.wait.drive_away",
+        mw_factory_host::HAND_SIEVE => "play.factory.wait.hand_sieve",
         _ => "play.factory.wait.none",
     };
     crate::i18n::tr(key)

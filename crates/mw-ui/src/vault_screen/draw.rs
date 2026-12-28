@@ -74,6 +74,10 @@ impl VaultScreen {
                 self.draw_row(out, items, r, row);
             }
         }
+        // 不用翻页时滑条不画，留一条空槽，右边不至于空着一块。
+        if self.total_rows() <= self.lines {
+            well(out, self.track(), false);
+        }
         scrollbar(out, self.track(), self.first, self.total_rows(), self.lines);
         self.draw_disks(out);
         self.draw_craft(items, out);

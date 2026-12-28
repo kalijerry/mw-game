@@ -105,6 +105,29 @@ const VAULT_GROUP: u8 = 3;
 #[cfg(feature = "factory")]
 pub(super) const ALL_GROUPS: u32 = 0b11_1111_1111;
 
+/// 库网线只接得上控制核和占通道的设备，规则在 [`mw_vault_host::role_of`]；
+/// 箱子、机器这些要经外接口一类的设备才进网，线不朝它们伸臂。
+#[cfg(feature = "vault")]
+fn link_vault_devices(registry: &mut Registry) -> Result<(), String> {
+    use mw_vault_host::{role_of, Role};
+    const BITS: u32 = 0b111_1111 << VAULT_GROUP;
+    for i in 0..registry.len() {
+        let id = mw_world::BlockId(i as u32);
+        let Some(def) = registry.def(id) else {
+            continue;
+        };
+        let role = role_of(&def.name);
+        // 线缆之间的接法按颜色另算。
+        if matches!(role, Some(Role::Line(..))) {
+            continue;
+        }
+        let takes = matches!(role, Some(Role::Core | Role::Device(_)));
+        let bits = if takes { BITS } else { 0 };
+        registry.update(id, |d| d.link_groups = d.link_groups & !BITS | bits)?;
+    }
+    Ok(())
+}
+
 /// 没染色的库网线缆接受任何颜色的臂，染色的另外接受没染色的。
 #[cfg(feature = "vault")]
 pub fn link_vault_lines(registry: &mut Registry) -> Result<(), String> {
@@ -122,7 +145,7 @@ pub fn link_vault_lines(registry: &mut Registry) -> Result<(), String> {
         };
         registry.set_link_groups(id, groups)?;
     }
-    Ok(())
+    link_vault_devices(registry)
 }
 
 /// 机器壳接受全部连接组的臂：线缆和管道朝相邻机器伸出连接。管线方块自己有臂，不在此列。
@@ -144,18 +167,31 @@ pub fn link_machines(
             registry.update(id, |def| def.link_groups |= ALL_GROUPS)?;
         }
     }
-    link_drives(registry)
+    apply_arm_rules(registry)
 }
 
-/// 传动轴只朝接得了动力的方块伸臂。哪些接得了由工厂的接线规则决定，不另列名单。
+/// 传动轴只朝接得了动力的方块伸臂；电缆和管道不朝明显接不了的伸臂。取舍跟着工厂的接线登记走。
 #[cfg(feature = "factory")]
-fn link_drives(registry: &mut Registry) -> Result<(), String> {
+fn apply_arm_rules(registry: &mut Registry) -> Result<(), String> {
     // 没开工厂线的方块表里没有传动轴。
     if registry.lookup("base:drive_shaft").is_none() {
         return Ok(());
     }
-    for id in mw_factory_host::drive_takers(registry)? {
+    let rules = mw_factory_host::arm_rules(registry)?;
+    for id in rules.drive {
         registry.update(id, |def| def.link_groups |= 1 << mw_world::STRAIGHT_GROUP)?;
+    }
+    for id in rules.no_cable {
+        registry.update(id, |def| def.link_groups &= !CABLE_BIT)?;
+    }
+    for id in rules.no_pipe {
+        registry.update(id, |def| def.link_groups &= !PIPE_BITS)?;
     }
     Ok(())
 }
+
+/// 电缆的连接组位，和物品管、流体管的连接组位。
+#[cfg(feature = "factory")]
+const CABLE_BIT: u32 = 1;
+#[cfg(feature = "factory")]
+const PIPE_BITS: u32 = 0b110;

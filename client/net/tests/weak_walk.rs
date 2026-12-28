@@ -1,7 +1,8 @@
 //! 弱网走路实测：真实服务端、真实会话和真实的桌面端移动，中间夹 `mw_network::netsim`。
 //! 数出人被拉回几次、每次多远。默认忽略，手动跑：
 //! `WEAK_RTT=250 WEAK_LOSS=0.03 cargo test --release -p mw-net --test weak_walk -- --ignored --nocapture`
-//! 加 `WEAK_TCP=1` 走 TCP。
+//! 加 `WEAK_TCP=1` 走 TCP；加 `WEAK_FLY=1` 改为创造飞行（疾飞和冲刺交替）；
+//! `TICK_MS=200` 让服务端游戏时间走得比墙钟慢，模拟服务器卡顿。
 #[allow(dead_code)] // 与其他弱网测试共用，各用其中一部分
 mod weak_yard;
 
@@ -90,6 +91,8 @@ fn weak_walk() {
     let (mut start, mut last, mut synced) = (None, Instant::now(), Instant::now());
     let mut walker = Walker::default();
     let (mut walked, mut replies) = (0f32, 0);
+    let fly = env("WEAK_FLY", 0) == 1;
+    let mut asked: Option<Instant> = None;
     let mut pulls: Vec<(f32, f32)> = Vec::new();
     let mut drops = 0;
     let opened = Instant::now();
@@ -110,7 +113,9 @@ fn weak_walk() {
                     drops += 1;
                     game.suspend_remote();
                 }
-                SessionEvent::Presence { correction, .. } => {
+                SessionEvent::Presence {
+                    correction, why, ..
+                } => {
                     replies += 1;
                     if let Some(c) = correction {
                         let before = game.player().body.pos;
@@ -119,7 +124,7 @@ fn weak_walk() {
                         let far = game.player().body.pos.distance(before) as f32;
                         let at = start.map_or(0., |t| t.elapsed().as_secs_f32());
                         println!(
-                            "{at:6.2} 秒 拉回 {far:.2} 格，从 {before:.2} 到 {:?}",
+                            "{at:6.2} 秒 拉回 {far:.2} 格，从 {before:.2} 到 {:?} {why:?}",
                             c.pose.feet
                         );
                         pulls.push((at, far));
@@ -130,11 +135,32 @@ fn weak_walk() {
         }
         let dt = last.elapsed().as_secs_f32();
         last = Instant::now();
-        let input = if start.is_some() {
+        let mut input = if start.is_some() {
             walker.input(&game, dt)
         } else {
             FrameInput::default()
         };
+        if fly && start.is_some() {
+            let since = *asked.get_or_insert_with(|| {
+                me.session.send_server_command("/gamemode creative");
+                Instant::now()
+            });
+            let t = since.elapsed().as_secs_f32();
+            // 先等服务端切好模式，再起飞升高，之后每 4 秒换一次平飞、疾飞、冲刺。
+            if t < 3. {
+                input = FrameInput::default();
+            } else {
+                game.allow_flight(true);
+                game.set_cruise(true);
+                if !game.flying() {
+                    game.set_flying(true);
+                }
+                let phase = (t / 4.) as u32 % 4;
+                game.set_dash(phase == 3);
+                input.movement.jump = t < 6.;
+                input.movement.sprint = phase % 2 == 1;
+            }
+        }
         let before = game.player().body.pos;
         game.frame(&input, dt);
         if game.remote_ready() {

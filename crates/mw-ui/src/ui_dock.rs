@@ -8,7 +8,6 @@ use crate::input::{Key, UiEvent};
 use crate::layout_3col::{compute_responsive, Layout3Col};
 use crate::lookup_dock::{placement_from, DockView, Placement};
 use crate::machine::MachineModel;
-use crate::skin::Look;
 use crate::ui::{Data, Screen, Ui};
 
 /// 转发给未改动的 `flow_view` 前，将新增窗口图鉴键与修饰键变体映射为旧版等价事件。
@@ -78,11 +77,9 @@ impl Ui {
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
     ) {
-        let active_look = match self.screen {
-            // 准星信息卡沿用默认暗色；「玻璃」跟着换。
-            Screen::Hud if self.settings.look() != Look::Glass => Look::default(),
-            _ => self.settings.look(),
-        };
+        // 准星信息卡也跟着设置走：皮肤贴图按整张清单最后的外观取，卡片文字若另用暗色，
+        // 浅色底图上就成了浅字。
+        let active_look = self.settings.look();
         let mut list = DrawList {
             look: active_look,
             ..DrawList::default()

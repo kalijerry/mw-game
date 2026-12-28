@@ -21,6 +21,7 @@
     "count": 8
    },
    "time_ms": 8000,
+   "energy": 160,
    "extra": [
     {
      "item": "iron_ore",
@@ -50,6 +51,7 @@
     "count": 6
    },
    "time_ms": 8000,
+   "energy": 160,
    "extra": [
     {
      "item": "iron_ore",
@@ -157,6 +159,7 @@
     "count": 8
    },
    "time_ms": 8000,
+   "energy": 160,
    "extra": [
     {
      "item": "quartz",
@@ -190,6 +193,7 @@
     "count": 8
    },
    "time_ms": 8000,
+   "energy": 160,
    "extra": [
     {
      "item": "ore_fluorite",
@@ -223,6 +227,7 @@
     "count": 6
    },
    "time_ms": 8000,
+   "energy": 160,
    "extra": [
     {
      "item": "grass",
@@ -280,6 +285,7 @@
     "count": 1
    },
    "time_ms": 8000,
+   "energy": 160,
    "extra": [
     {
      "item": "specialty_blue_flax",
@@ -443,6 +449,7 @@
     "count": 2
    },
    "time_ms": 8000,
+   "energy": 160,
    "extra": [
     {
      "item": "clump_rock",
