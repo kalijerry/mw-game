@@ -32,7 +32,7 @@ fn run(diet: &mut PlayerDiet, act: &Act) -> Result<(), Reject> {
             groups,
         } => {
             if !diet.eat_food(key, *satiety, *saturation, *always_edible, groups) {
-                return Err(Reject::Invalid("饱腹已满"));
+                return Err(Reject::Invalid("饱食度和饱和度都已满"));
             }
         }
     }
