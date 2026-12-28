@@ -4,6 +4,7 @@
 
 pub mod action;
 pub mod anim;
+mod bag_panel;
 pub mod bio_hud;
 pub mod bookmark_rail;
 pub mod cabinet_screen;
