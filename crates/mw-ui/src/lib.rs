@@ -79,6 +79,7 @@ pub mod slot_ops;
 pub mod slot_view;
 pub mod slots;
 mod tank_screen;
+mod text_select;
 pub mod theme;
 pub mod tips;
 mod tips_build;

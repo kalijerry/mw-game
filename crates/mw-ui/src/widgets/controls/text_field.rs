@@ -36,6 +36,13 @@ pub fn text_field(
     };
     let tx = rect.x + 6.0;
     let ty = rect.y + (rect.h - TEXT_SIZE) / 2.0;
+    if focused {
+        out.edit.focused_len = text.chars().count();
+        if out.edit.select_all && !text.is_empty() {
+            let w = crate::widgets::text_width(text).min((rect.right() - 4.0 - tx).max(0.0));
+            out.fill(Rect::new(tx, ty - 1.0, w, TEXT_SIZE + 2.0), ACCENT_DIM);
+        }
+    }
     out.text(tx, ty, shown, TEXT_SIZE, color, Align::Left);
     if focused {
         let caret_x = if text.is_empty() {
@@ -126,7 +133,19 @@ pub fn search_field(
         } else {
             tokens.text_primary
         };
+        if focused {
+            out.edit.focused_len = text.chars().count();
+        }
         out.with_clip(clip, |out| {
+            if focused && out.edit.select_all && !text.is_empty() {
+                let mark = Rect::new(
+                    text_x - scroll_x,
+                    rect.y + (rect.h - TEXT_SIZE) * 0.5 - 1.0,
+                    measured_w,
+                    TEXT_SIZE + 2.0,
+                );
+                out.fill(mark, tokens.accent_primary.border);
+            }
             out.styled_text(
                 text_x - scroll_x,
                 rect.y + (rect.h - TEXT_SIZE) * 0.5,

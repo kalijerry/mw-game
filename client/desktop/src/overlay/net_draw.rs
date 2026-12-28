@@ -33,7 +33,7 @@ pub struct NetHudState {
     pub kind: NetBadgeKind,
     pub label: String,
     pub detail: Option<String>,
-    pub players: Vec<u64>,
+    pub players: Vec<(u64, String)>,
     pub revision: u64,
     pub show_modal: bool,
 }
@@ -75,7 +75,7 @@ impl Overlay {
         state.show_modal = show_modal;
     }
 
-    pub fn set_net_roster(&mut self, revision: u64, players: Vec<u64>) {
+    pub fn set_net_roster(&mut self, revision: u64, players: Vec<(u64, String)>) {
         let state = self.net.get_or_insert_with(NetHudState::connecting);
         state.revision = revision;
         state.players = players;

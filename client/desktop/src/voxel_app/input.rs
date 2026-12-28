@@ -89,7 +89,9 @@ impl Play {
         let keys = &self.vui.ui.ui.settings.keys;
         // 聊天框开着时键盘只属于输入：不经过改键翻译，输入法组字期间的编辑键留给输入法。
         if self.overlay.chat.is_open() {
-            if !(self.preedit && is_edit_key(raw)) {
+            if down && chord == "Ctrl+KeyA" {
+                self.overlay.chat.select_all();
+            } else if !(self.preedit && is_edit_key(raw)) {
                 self.press_key(raw, text, repeat, down);
             }
             return;

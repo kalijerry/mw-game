@@ -20,6 +20,26 @@ impl Ui {
         ev: &UiEvent,
         data: &Data,
         player: &mut PlayerInv,
+        mut machine: Option<&mut dyn MachineModel>,
+    ) -> Vec<UiAction> {
+        let Some(erase) = self.text_sel.filter(ev) else {
+            return vec![];
+        };
+        let mut actions = Vec::new();
+        let back = UiEvent::Key(Key::Backspace);
+        for _ in 0..erase {
+            let m = machine.as_mut().map(|m| &mut **m as &mut dyn MachineModel);
+            actions.extend(self.dispatch(&back, data, player, m));
+        }
+        actions.extend(self.dispatch(ev, data, player, machine));
+        actions
+    }
+
+    fn dispatch(
+        &mut self,
+        ev: &UiEvent,
+        data: &Data,
+        player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
         if let UiEvent::Tick { dt } = *ev {
