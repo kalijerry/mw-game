@@ -113,6 +113,7 @@ impl GameUi {
             Screen::Form(f) => f.typing(),
             Screen::Vault(v) => v.is_search_focused() || self.ui.dock_typing(),
             Screen::Pattern(p) => p.is_search_focused() || self.ui.dock_typing(),
+            Screen::Providers(p) => p.is_search_focused() || self.ui.dock_typing(),
             Screen::Order(o) => o.typing(),
             Screen::Creative(c) => c.typing() || self.ui.dock_typing(),
             Screen::Route(r) => r.typing(),

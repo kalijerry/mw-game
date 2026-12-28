@@ -89,12 +89,7 @@ impl VoxelUi {
                 let def = game.items().get(ItemId(*key));
                 let most = u64::from(def.max_stack.min(MAX_MOVE_QTY));
                 let qty = (*amount).min(most) as u32;
-                if qty > 0 {
-                    let item = def.key.clone();
-                    self.online_terminal
-                        .ops
-                        .push((at, VaultOp::Take { item, qty }));
-                }
+                self.take_online(game, at, ItemId(*key), qty);
             }
             UiAction::VaultTake {
                 fluid: true,
@@ -113,11 +108,13 @@ impl VoxelUi {
             UiAction::VaultPut { slot } => {
                 let stack = self.ui.with_survival(|s| s.inv.inv.get(*slot));
                 self.store_online(game, at, *slot as u16, stack, u32::MAX);
+                self.redraw_online(game);
             }
             UiAction::VaultPutCursor { one } => {
                 let held = self.ui.with_survival(|s| s.inv.cursor.0);
                 let most = if *one { 1 } else { u32::MAX };
                 self.store_online(game, at, VAULT_CURSOR, held, most);
+                self.redraw_online(game);
             }
             _ => self.online_order_action(game, at, action),
         }
