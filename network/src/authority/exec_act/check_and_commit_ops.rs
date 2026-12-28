@@ -32,7 +32,6 @@ pub(super) fn check_and_commit(
         AuthorityCommand::Break { pos, .. } if chain => chain::pick(st, ticket, player, pos),
         _ => None,
     };
-    // 目标区块、请求动作与需要拷贝的方块范围。
     let (action, chunk, cells) = match *cmd {
         AuthorityCommand::Break {
             pos,
@@ -143,8 +142,8 @@ pub(super) fn check_and_commit(
             drops: &drops,
             gate: &rules.as_ref(),
         };
-        let sneaking = snap.crouching(player.0);
-        super::super::tool_use::resolve(&probe, player, sneaking, table, action)
+        let crouch = snap.crouching(player.0);
+        super::super::tool_use::resolve(&probe, player, crouch, table, action)
     };
     let views = BaseViews {
         player: &snap,

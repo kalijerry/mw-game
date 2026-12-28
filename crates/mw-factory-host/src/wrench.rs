@@ -1,19 +1,19 @@
-//! 扳手（`wrench`、`tool_wrench`）对方块做什么：右键换朝向，潜行右键整个拆下。
+//! 扳手（`wrench`）对方块做什么：右键换朝向，潜行右键整个拆下。
 //!
 //! 只做判断：拆下走挖掘那条路（机器里的东西照挖掘掉出来），换朝向由服务端改写地形，
 //! 同一台机器换朝向时工厂线保留里面的东西。
 
 use mw_world::{BlockDef, BlockId, BlockRegistry, Body, StateKind};
 
-/// 两把通用扳手的物品键。
-pub const WRENCHES: [&str; 2] = ["wrench", "tool_wrench"];
+/// 多用扳手的物品键。
+pub const WRENCH: &str = "wrench";
 
 /// 分朝向、没有整机外形的工业方块（族的本名，不带 `base:`）。
 const FACED_LINE: [&str; 4] = ["conveyor", "robot_arm", "quarry", "cobble_maker"];
 
 /// `item` 是不是扳手。
 pub fn is_wrench(item: &str) -> bool {
-    WRENCHES.contains(&item)
+    item == WRENCH
 }
 
 fn short(name: &str) -> &str {

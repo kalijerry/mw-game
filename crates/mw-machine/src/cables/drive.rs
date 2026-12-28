@@ -221,14 +221,12 @@ impl Drives {
                 {
                     let n = pos.neighbor(face);
                     match self.at.get(&n) {
-                        Some(Part::Source | Part::Engine) => {}
                         Some(Part::Gearbox) if seen.insert(n) => next.push((n, None)),
                         // Crossing shafts stay separate, so shafts are not marked seen.
                         Some(&Part::Shaft(axis)) if axis == axis_of(face) => {
                             next.push((n, Some(face)))
                         }
-                        Some(Part::Shaft(_)) => {}
-                        Some(Part::Gearbox) => {}
+                        Some(_) => {}
                         None => {
                             if let Some(terminal) = free(n) {
                                 return Some(terminal);
@@ -243,13 +241,10 @@ impl Drives {
     }
 }
 
-/// The shaft axis that runs through `face`.
+/// The shaft axis that runs through `face`: 0 is y, 1 is x, 2 is z.
 fn axis_of(face: Face) -> u8 {
-    match face {
-        Face::PosY | Face::NegY => 0,
-        Face::PosX | Face::NegX => 1,
-        Face::PosZ | Face::NegZ => 2,
-    }
+    let (n, _, _) = face.axes();
+    u8::from(n[0] != 0) + 2 * u8::from(n[2] != 0)
 }
 
 impl CableMap {

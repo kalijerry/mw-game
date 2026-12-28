@@ -261,4 +261,4 @@ pub use vacuum::{
 };
 pub use window::FactoryView;
 pub use world_pump::WorldAccess;
-pub use wrench::{is_wrench, wrench_removes, wrench_turns, WRENCHES};
+pub use wrench::{is_wrench, wrench_removes, wrench_turns, WRENCH};
