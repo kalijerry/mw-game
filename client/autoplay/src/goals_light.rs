@@ -83,6 +83,7 @@ pub const LIGHT_GOALS: &[Goal] = &[
         &[
             ("vault_assembler", 1),
             ("vault_port_feed", 1),
+            ("vault_term_feed", 1),
             ("vault_proc_core_t1", 1),
         ],
         60,
