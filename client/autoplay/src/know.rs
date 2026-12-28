@@ -21,6 +21,10 @@ pub enum How {
     Cast(usize),
     /// 机器加工，值是工位名与配方标识。
     Machine(String, String),
+    /// 空岛的树场：砍了再种。
+    Grove,
+    /// 空岛的刷石机：往前面的箱子出圆石。
+    Tap,
     /// 熔铸线：化料的机器、浇铸的机器，再加铸成什么。做法里排在第一的是要化的料，后面的是底坯。
     Melt(String, String, String),
 }
@@ -39,13 +43,24 @@ pub struct Way {
 }
 
 impl Way {
+    /// 不要料的做法。
+    pub(crate) fn bare(how: How, out: u32, secs: f64) -> Self {
+        Self {
+            how,
+            inputs: Vec::new(),
+            out,
+            secs,
+        }
+    }
+
     /// 要用的工位物品；手工和挖掘没有。
     pub fn station(&self) -> Option<&str> {
         match &self.how {
             How::Smelt(_) => Some("furnace"),
             How::Cast(_) => Some("casting_bed"),
             How::Machine(s, _) | How::Melt(_, s, _) => Some(s),
-            How::Dig(..) | How::Grid(_) => None,
+            How::Tap => Some("cobble_maker"),
+            How::Dig(..) | How::Grid(_) | How::Grove => None,
         }
     }
 
@@ -85,6 +100,17 @@ impl Book {
         };
         book.price(items);
         book
+    }
+
+    /// 只留下合用的做法。
+    pub(crate) fn keep(&mut self, want: impl Fn(&Way) -> bool) {
+        self.ways.values_mut().for_each(|l| l.retain(&want));
+        self.cost.clear();
+    }
+
+    /// 补一条做法。记完要调 [`Self::price`]。
+    pub(crate) fn add(&mut self, item: &str, way: Way) {
+        self.ways.entry(item.to_owned()).or_default().push(way);
     }
 
     /// 有了一台工位，从此用它不再算置办的价。
@@ -139,7 +165,8 @@ impl Book {
                 .first()
                 .map_or(NEVER, |k| self.cost(k)),
             How::Dig(..) => 0.0,
-            How::Grid(_) => 0.0,
+            How::Grid(_) | How::Grove => 0.0,
+            How::Tap => self.cost("cobble_maker") + self.cost("chest"),
             How::Smelt(_) => self.cost("furnace"),
             How::Cast(_) => self.cost("casting_bed"),
             How::Machine(station, _) => self.cost(station),
@@ -176,7 +203,7 @@ impl Book {
     }
 
     /// 反复松弛到不再变便宜。
-    fn price(&mut self, items: &ItemRegistry) {
+    pub(crate) fn price(&mut self, items: &ItemRegistry) {
         for _ in 0..200 {
             let mut moved = false;
             let keys: Vec<String> = self.ways.keys().cloned().collect();

@@ -21,6 +21,7 @@ use mw_autoplay::goals::GOALS;
 use mw_autoplay::goals_factory::{needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
 use mw_autoplay::goals_light::{LIGHT_GOALS, LIGHT_ORDER_GOAL};
 use mw_autoplay::goals_side::SIDE_GOALS;
+use mw_autoplay::goals_sky::sky_goals;
 use mw_stream::StreamConfig;
 use std::path::Path;
 use std::time::Instant;
@@ -31,7 +32,7 @@ fn default_target(opts: &Opts) -> &str {
         FACTORY_ENDGAME_GOAL
     } else if opts.base {
         "通关"
-    } else if opts.light {
+    } else if opts.light || opts.sky {
         LIGHT_ORDER_GOAL
     } else {
         "铁粉"
@@ -132,6 +133,7 @@ fn run_attempt(
     }
     let goals = match (opts.factory, opts.light) {
         _ if opts.side => SIDE_GOALS,
+        _ if opts.sky => sky_goals(),
         (true, _) => FACTORY_GOALS,
         (_, true) => LIGHT_GOALS,
         _ => GOALS,
@@ -150,7 +152,7 @@ fn run_attempt(
         let leg_clock = Instant::now();
         let mut stuck = None;
         let mut stuck_pos = None;
-        if g.era != "石器" {
+        if g.era != "石器" && !opts.sky {
             bot.kit();
         }
         if opts.factory && needs_far_voyage(g.era, g.name) {
@@ -171,7 +173,7 @@ fn run_attempt(
                 }
             }
         }
-        if stuck.is_none() && opts.light && g.name == LIGHT_ORDER_GOAL {
+        if stuck.is_none() && (opts.light || opts.sky) && g.name == LIGHT_ORDER_GOAL {
             if let Err(e) = bot.run_first_order() {
                 let c = bot.cell();
                 stuck = Some(e);
