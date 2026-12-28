@@ -93,10 +93,25 @@ class RigModelTest(unittest.TestCase):
                     for old, new in zip(groups, got):
                         self.assertEqual(sorted(old.get("when", [])), sorted(new.get("when", [])))
                         self.assertEqual(bool(old.get("always")), bool(new.get("always")))
+                        self.assertEqual(bool(old.get("ops")), bool(new.get("ops")), "会动的部件读回成了静止的")
                         self.assertTrue(same(pose(old.get("ops", [])), pose(new.get("ops", []))), "动作变了")
                         for a, b in zip(old["solids"], new["solids"], strict=True):
                             for x, y in zip(shape(a), shape(b)):
                                 self.assertTrue(same(x, y), f"{a} → {b}")
+
+    def test_named_folders_nest_and_hidden_faces_keep_their_look(self):
+        def part(x, **extra):
+            return {"box": [x, 0, 0, x + 4, 4, 4], "tex": {"all": "rig_stone"}, **extra}
+
+        rig = {"size": [1, 1, 1], "groups": [{"name": "船壳/左舷", "solids": [part(0, hide=["up", "north"])]},
+                                             {"name": "船壳/右舷", "solids": [part(4)]}, {"name": "甲板", "solids": [part(8)]}]}
+        model = embed("x", rig, {})
+        self.assertEqual([g["name"] for g in model["groups"]], ["船壳", "左舷", "右舷", "甲板"])
+        self.assertEqual(len(model["outliner"]), 2)
+        self.assertIsNone(model["elements"][0]["faces"]["up"]["texture"])
+        got = rig_groups(model)
+        self.assertEqual([g["solids"][0]["box"][0] for g in got], [0, 4, 8])
+        self.assertEqual(got[0]["solids"][0]["tex"], {"all": "rig_stone"})
 
     def test_an_art_file_replaces_the_rig_of_its_name(self):
         rig = {"size": [1, 1, 1], "groups": [{"solids": [{"box": [0, 0, 0, 16, 4, 16], "tex": {"all": "rig_stone"}}]}]}

@@ -11,6 +11,8 @@ pub const PROBE: &str = "vault_tool_probe";
 pub const CUTTER: &str = "vault_tool_cutter";
 /// 染色器。
 pub const PAINTER: &str = "vault_tool_painter";
+/// 熵变臂。
+pub const ENTROPY: &str = "vault_tool_entropy";
 /// 共鸣矿罗盘。
 pub const ORE_COMPASS: &str = "vault_tool_compass";
 
@@ -38,6 +40,19 @@ pub fn repaint(name: &str) -> Option<(String, &'static str)> {
     Some(match next.checked_sub(1) {
         Some(i) => (format!("{base}_{}", LINE_COLORS[i]), LINE_COLORS[i]),
         None => (base.to_owned(), "none"),
+    })
+}
+
+/// 熵变臂点一下之后的方块名：右键加热，潜行右键冷却；没有变化返回 `None`。
+pub fn entropy(name: &str, cool: bool) -> Option<&'static str> {
+    Some(match (name, cool) {
+        ("base:cobble", false) => "base:stone",
+        ("base:sand", false) => "base:glass",
+        ("base:ice" | "base:snow", false) => "base:water",
+        ("base:stone", true) => "base:cobble",
+        ("base:lava", true) => "base:stone",
+        ("base:water", true) => "base:ice",
+        _ => return None,
     })
 }
 

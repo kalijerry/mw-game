@@ -183,6 +183,33 @@ def house(hurt):
     return out
 
 
+def sections(hurt):
+    """The hull's solids under the names the whole-ship model groups them by, bow (high x) first."""
+    def along(s):
+        x = (s["box"][0] + s["box"][3]) / 2 if "box" in s else (s["drum"]["at"][0])
+        return "舰艏段" if x > 1270 else "舰艉段" if x < 260 else "舰中段"
+
+    out = {}
+    put = lambda path, s: out.setdefault(path, []).append(s)
+    for side, board in ((-1, "左舷"), (1, "右舷")):
+        for s in plates(side, hurt):
+            tex = s["tex"]["all"]
+            kind = "钢板" if tex.startswith("rig_nv_") else "装甲带螺栓" if tex == "rig_steel" else "护木舷缘和栏杆"
+            if kind == "钢板" and not hurt:  # the inner face looks into the closed hull
+                s["hide"] = ["north" if side > 0 else "south"]
+            put(f"船壳/{board}/{along(s)}/{kind}", s)
+        for s in portholes(side, hurt):
+            put(f"船壳/{board}/{along(s)}/舷窗", s)
+    for s in deck(hurt):
+        put(f"甲板/{along(s)}", s)
+    for s in ends():
+        put("舰艏柱和舰艉板", s)
+    if hurt:  # only the breach shows the inside
+        out["破口内的船舱"] = inside(hurt)
+    out["甲板室和甲板杂件"] = house(hurt)
+    return sorted(out.items(), key=lambda kv: kv[0].split("/")[0])
+
+
 def hull(hurt=False):
     solids = [s for side in (-1, 1) for s in plates(side, hurt) + portholes(side, hurt)]
     solids += deck(hurt) + ends() + inside(hurt) + house(hurt)

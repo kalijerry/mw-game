@@ -123,7 +123,10 @@ def rotation_op(animator, pivot, period, phase, who):
     keys, ease = track(animator, "rotation", who)
     axes = [a for a in range(3) if any(abs(v[a]) > 1e-4 for _, v in keys)]
     if not axes:
-        return []
+        if not keys:
+            return []
+        # 全是零的摆动也要留着：脚本用它把一块标成“会动的”，不参加碰撞和占格检查。
+        return [{"swing": {"axis": "x", "pivot": pivot, "curve": curve(keys, [0] * len(keys), period, False, phase)}}]
     if len(axes) > 1:
         raise ModelError(f"{who}：一层组只能绕一根轴转，两根轴就套两层组")
     axis = axes[0]
@@ -139,7 +142,8 @@ def rotation_op(animator, pivot, period, phase, who):
 def slide_ops(animator, period, phase, who):
     keys, ease = track(animator, "position", who)
     if not any(abs(c) > 1e-4 for _, v in keys for c in v):
-        return []
+        # 原地不动的平移和缩放同样要留着，理由见 rotation_op。
+        return [{"slide": {"dir": [1, 0, 0], "curve": curve(keys, [0] * len(keys), period, False, phase)}}] if keys else []
     far = max((v for _, v in keys), key=lambda v: math.hypot(*v))
     sign = 1 if max(far, key=abs) > 0 else -1
     way = [sign * c / math.hypot(*far) for c in far]
@@ -153,7 +157,7 @@ def slide_ops(animator, period, phase, who):
 
 def swell_op(animator, pivot, period, phase, who):
     keys, ease = track(animator, "scale", who)
-    if not keys or all(abs(c - 1) < 1e-4 for _, v in keys for c in v):
+    if not keys:
         return []
     if any(max(v) - min(v) > 1e-4 for _, v in keys):
         raise ModelError(f"{who}：缩放只能三个方向一起")

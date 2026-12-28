@@ -43,6 +43,28 @@ class BlockArtTest(unittest.TestCase):
             put(folder, "leaves", model, note)
             self.assertEqual(block_art.tiles(16, Path(folder))["leaves"].size, (16, 16))
 
+    def test_each_size_keeps_its_own_drawing(self):
+        model, note = build("base:planks", self.blocks["base:planks"])
+        names = [block_art.stem(t) for t in model["textures"]]
+        self.assertIn("planks@32", names)
+        with tempfile.TemporaryDirectory() as folder:
+            paint = lambda name, colour: self.paint(model["textures"][names.index(name)], colour)
+            paint("planks", (1, 2, 3, 255))
+            put(folder, "planks", model, note)
+            self.assertEqual(block_art.tiles(32, Path(folder))["planks"].getpixel((0, 0)), (1, 2, 3, 255))  # 没单独画的跟着 16 走
+            paint("planks@32", (4, 5, 6, 255))
+            put(folder, "planks", model, note)
+            self.assertEqual(block_art.tiles(32, Path(folder))["planks"].getpixel((0, 0)), (4, 5, 6, 255))
+            self.assertEqual(block_art.tiles(16, Path(folder))["planks"].getpixel((0, 0)), (1, 2, 3, 255))
+
+    @staticmethod
+    def paint(texture, colour):
+        image = block_art.picture(texture)
+        image.putpixel((0, 0), colour)
+        data = io.BytesIO()
+        image.save(data, "PNG")
+        texture["source"] = "data:image/png;base64," + base64.b64encode(data.getvalue()).decode()
+
     def test_painted_textures_and_moved_boxes_come_back(self):
         key = next(k for k, v in self.blocks.items() if "boxes" in v.get("parts", {}))
         model, note = build(key, self.blocks[key])

@@ -14,7 +14,7 @@ from PIL import Image
 ART = Path(__file__).resolve().parent.parent / "art/blocks"
 PACK = Path(__file__).resolve().parent.parent / "assets/packs/default"
 FACES = ("north", "south", "east", "west", "up", "down")
-SIZE = 32  # 工程文件里贴图的标准边长
+FINER = (32, 64)  # 另有单独画法时，工程文件里另存一张 `<贴图名>@32`、`@64`
 
 
 class BlockError(ValueError):
@@ -56,8 +56,14 @@ def files(folder=ART):
     return out
 
 
+def split(key):
+    """`planks@32` → ("planks", 32)；默认档没有后缀。"""
+    name, _, size = key.partition("@")
+    return name, int(size) if size.isdigit() else None
+
+
 def painted(folder=ART):
-    """画过或新增的贴图：名字 → 原图。两个文件把同一张画得不一样就报错。"""
+    """画过或新增的贴图：名字（可带 `@32`、`@64`）→ 原图。两个文件把同一张画得不一样就报错。"""
     out, owner = {}, {}
     for name, model, note in files(folder):
         for texture in model.get("textures", []):
@@ -65,7 +71,9 @@ def painted(folder=ART):
             key = stem(texture)
             if note["textures"].get(key) == mark(image):
                 continue
-            sides = (32, 64, 128) if wide(key) else (16, 32, 64)
+            base, size = split(key)
+            across = 2 if wide(base) else 1
+            sides = [s * across for s in ((size,) if size else (16, 32, 64))]
             if image.width not in sides:
                 raise BlockError(f"{name}：贴图 {key} 宽要是 {sides}，现在是 {image.width}")
             if key in out and mark(out[key]) != mark(image):
@@ -74,10 +82,17 @@ def painted(folder=ART):
     return out
 
 
+def scaled(name, image, size):
+    across = 2 if wide(name) else 1
+    return image.resize((size * across, image.height * size * across // image.width), Image.NEAREST)
+
+
 def tiles(size, folder=ART):
-    """画过的贴图放大缩小到 `size` 这一档（像素画，用最近邻）。"""
-    return {key: image.resize((size * across, image.height * size * across // image.width), Image.NEAREST)
-            for key, image in painted(folder).items() for across in [2 if wide(key) else 1]}
+    """`size` 这一档要换掉的贴图：默认档画过的缩放过来（像素画，用最近邻），这一档单独画过的优先。"""
+    drawn = painted(folder)
+    out = {key: scaled(key, image, size) for key, image in drawn.items() if split(key)[1] is None}
+    out.update({split(key)[0]: image for key, image in drawn.items() if split(key)[1] == size})
+    return out
 
 
 def names(element, textures):

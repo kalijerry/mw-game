@@ -177,7 +177,7 @@ fn ports_read_old_filters_and_reject_invalid_clock_values() {
         .u32(7);
     store.write_state("vault-ports", &old.finish()).unwrap();
     assert!(net.load_state(&mut store, &items).is_empty());
-    assert_eq!(net.port_item(RACK), Some(items.id("stone").unwrap()));
+    assert_eq!(net.port_items(RACK), [items.id("stone").unwrap()]);
     assert_eq!(net.port_fluid(TRAP), Some(7));
     let mut invalid = Writer::new();
     invalid.u8(3).u32(0).u32(0).u64(500);

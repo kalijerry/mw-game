@@ -57,19 +57,22 @@ fn through_omni(st: &AuthorityState, player: PlayerId, pos: [Coord; 3]) -> bool 
 }
 
 fn through_pocket(st: &AuthorityState, player: PlayerId, pos: [Coord; 3]) -> bool {
-    let point = st
-        .factory
-        .as_ref()
-        .is_some_and(|f| f.vault_is_point(pos) && f.vault_accepts(player.0, pos));
-    let carried = carried(st, player);
-    let feet = super::factory_query::feet_of(st, player);
-    point
-        && carried
-        && feet.is_some_and(|f| {
-            let [x, y, z] = f.map(|v| v.floor() as Coord);
-            in_reach_of_point(
-                BlockPos::new(pos[0], pos[1], pos[2]),
-                BlockPos::new(x, y, z),
-            )
-        })
+    pocket_point(st, player, pos).is_some_and(|(within, _)| within)
+}
+
+/// 带着随身终端问一个能连的接入点时：够不够得着，和它的覆盖半径。
+pub(super) fn pocket_point(
+    st: &AuthorityState,
+    player: PlayerId,
+    pos: [Coord; 3],
+) -> Option<(bool, i64)> {
+    let f = st.factory.as_ref()?;
+    if !(f.vault_is_point(pos) && f.vault_accepts(player.0, pos) && carried(st, player)) {
+        return None;
+    }
+    let radius = f.vault_point_radius(pos);
+    let feet = super::factory_query::feet_of(st, player)?.map(|v| v.floor() as Coord);
+    let point = BlockPos::new(pos[0], pos[1], pos[2]);
+    let feet = BlockPos::new(feet[0], feet[1], feet[2]);
+    Some((in_reach_of_point(point, feet, radius), radius))
 }

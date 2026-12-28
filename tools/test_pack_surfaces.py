@@ -9,6 +9,7 @@ try:
 except ImportError:  # the naming job runs without the imaging library
     raise unittest.SkipTest("Pillow is not installed")
 
+import art_painted
 from check_pack import check_pack
 from check_surfaces import check_surface_fields, check_surfaces
 import pack_handdrawn
@@ -24,6 +25,7 @@ CLASSIC = maps(TILES["default"], BLOCKS)  # raises when a tile has no rule
 MODERN = {p.stem[:-2]: Image.open(p).convert("RGBA") for p in TILES["modern"].glob("*_m.png") if p.stem[:-2] in CLASSIC}
 
 LOOKS = surface_looks(BLOCKS)
+PAINTED = art_painted.names()  # 画师画过的不查画风
 
 
 def share(img, channel, at_least=1):
@@ -77,15 +79,15 @@ class Surfaces(unittest.TestCase):
 
     def test_common_blocks_have_texture_to_touch(self):
         for found in (CLASSIC, MODERN):
-            for name, depth in (("deco_stone_brick", 36), ("rubble", 36), ("planks", 12), ("log_side", 8)):  # joints deep enough to cast a shadow; wood keeps to fine seams, deeper ones turn into black slots by lamplight
+            for name, depth in (p for p in (("deco_stone_brick", 36), ("rubble", 36), ("planks", 12), ("log_side", 8)) if p[0] not in PAINTED):  # joints deep enough to cast a shadow; wood keeps to fine seams, deeper ones turn into black slots by lamplight
                 self.assertLess(found[name].getchannel("A").getextrema()[0], 255 - depth, name)
-            for name in ("planks", "log_side"):  # but wood does not fall apart into splinters
+            for name in {"planks", "log_side"} - PAINTED:  # but wood does not fall apart into splinters
                 self.assertGreater(found[name].getchannel("A").getextrema()[0], 255 - 60, name)
-            for name in ("sand", "red_sand", "snow", "dirt", "concrete", "stone"):  # neither blank nor ledges
+            for name in {"sand", "red_sand", "snow", "dirt", "concrete", "stone"} - PAINTED:  # neither blank nor ledges
                 self.assertTrue(5 <= 255 - found[name].getchannel("A").getextrema()[0] <= 50, name)
 
     def test_plain_modern_ground_is_not_a_web_of_steps(self):
-        for name in ("dirt", "sand", "snow", "concrete"):
+        for name in {"dirt", "sand", "snow", "concrete"} - PAINTED:
             a = MODERN[name].getchannel("A")
             size = a.width
             steps = [abs(a.getpixel((x, y)) - a.getpixel(at)) >= 5 for y in range(size) for x in range(size) for at in ((x - 1, y), (x, y - 1)) if min(at) >= 0]
@@ -94,6 +96,8 @@ class Surfaces(unittest.TestCase):
     def test_joints_are_where_they_are_drawn(self):
         for found in (CLASSIC, MODERN):
             for name, level in (("ruin_brick", 225), ("chest_front", 230), ("kitchen_floor", 225)):
+                if name in PAINTED:
+                    continue
                 sunk = 1 - share(found[name], "A", level)
                 self.assertTrue(0.08 < sunk < 0.5, (name, sunk))
 
@@ -107,7 +111,7 @@ class Surfaces(unittest.TestCase):
         for found, tiles in ((CLASSIC, "default"),):  # the modern stone and ores carry their own grain
             stone = found["stone"].tobytes()
             for path in TILES[tiles].glob("ore_*.png"):
-                if path.stem.endswith("_m") or path.stem.startswith("ore_root"):
+                if path.stem.endswith("_m") or path.stem.startswith("ore_root") or PAINTED & {path.stem, "stone"}:
                     continue
                 art = [Image.open(TILES["default"] / (n + ".png")).convert("RGB").resize(found["stone"].size, Image.NEAREST).tobytes()
                        for n in (path.stem, "stone")]
