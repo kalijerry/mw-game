@@ -14,6 +14,7 @@ from pathlib import Path
 import rig_art
 from pack_rig_topics import topics
 from rig_model_export import embed
+from rig_skin import paint
 
 
 def images():
@@ -50,9 +51,15 @@ def main(args):
     elif len(args) > 1 and args[0] == "check":
         rigs = {n: make for module in topics().values() for n, make in module.RIGS.items()}
         for path in map(Path, args[1:]):
-            rig = rig_art.load(path, rigs[path.stem]() if path.stem in rigs else None)
+            rig, places, pages, model = rig_art.read(path, rigs[path.stem]() if path.stem in rigs else None)
+            if pages:  # 展开图真画一遍，全透明的面在这里报
+                images = {i: t.get("source") for i, t in enumerate(model["textures"])}
+                try:
+                    paint(path.stem, places, pages, images)
+                except ValueError as error:
+                    sys.exit(f"{path.name}：{error}")
             solids = sum(len(g["solids"]) for g in rig["groups"])
-            print(f"{path.name}：可以进游戏，占 {rig['size']} 格，{len(rig['groups'])} 组 {solids} 个部件")
+            print(f"{path.name}：可以进游戏，占 {rig['size']} 格，{len(rig['groups'])} 组 {solids} 个部件" + (f"，展开图占 {pages} 层材质" if pages else ""))
     else:
         sys.exit(__doc__)
 

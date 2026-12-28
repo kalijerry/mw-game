@@ -40,7 +40,9 @@ def write(out):
     textures.mkdir(parents=True, exist_ok=True)
     (out / "pack.json").write_text(json.dumps(MANIFEST, indent=2) + "\n", encoding="utf-8")
     (out / "rigs.json").write_text(dump(rigs()), encoding="utf-8")
-    for name, image in tiles().items():
+    import rig_art  # 放在里面：`rig_art` 间接用到本模块
+
+    for name, image in {**tiles(), **rig_art.sheet_tiles()}.items():
         image.save(textures / f"{name}.png")
 
 
