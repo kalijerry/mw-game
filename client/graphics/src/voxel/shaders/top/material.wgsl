@@ -144,11 +144,15 @@ fn soaked(s: Skin, wet: f32, pool: f32) -> Skin {
     // 越粗糙的东西孔隙越多，吸水越多。
     let porous = smoothstep(0.35, 0.95, s.rough) * (1. - s.metal);
     let damp = max(wet, pool);
-    o.albedo = mix(s.albedo, pow(s.albedo, vec3(1.35)) * 0.62, damp * porous);
-    // 只是潮了还不反光，表面裹上一层水才变光滑。
-    let film = smoothstep(0.6, 1., damp);
-    // 叶子上的水聚成珠子，不会铺成一层，整片叶子不像镜面。
-    o.rough = mix(s.rough, min(s.rough, select(0.3, select(0.55, 1., s.rough > 0.95), s.thin > 0.)), film * 0.85);
+    // 孔隙先吸水，湿透时仍用原来的饱和色。金属不染色，混合像素按非金属占比算。
+    let layered = layered_rain() && s.thin <= 0.;
+    if porous > 0. {
+        let absorbed = damp + select(0., 0.5 * damp * (1. - damp), layered);
+        o.albedo = mix(s.albedo, pow(s.albedo, vec3(1.35)) * 0.62, absorbed * porous);
+    }
+    // 叶子只挂水珠。实心面的薄膜还顺着纹理，积水才逐渐盖平它。
+    let limit = select(0.3, select(0.55, 1., s.rough > 0.95), s.thin > 0.);
+    o.rough = film_rough(s.rough, limit, damp, pool, layered);
     o.rough = mix(o.rough, 0.06, pool);
     o.metal = s.metal * (1. - pool);
     return o;
