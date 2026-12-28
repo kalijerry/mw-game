@@ -85,6 +85,8 @@ impl QuestScreen {
         };
         self.view.detail_scroll = 0.0;
         self.refresh_marks();
+        // 编辑时按格子摆，坐标换了一套，重新对准。
+        self.fit();
     }
 
     /// 做一条改动。写进去会出毛病（比如前置成环）时不发，响一声拒绝。
@@ -195,6 +197,7 @@ impl QuestScreen {
                 group: group.unwrap_or_default(),
                 icon: String::new(),
                 order: order.unwrap_or(0).saturating_add(10),
+                manual_layout: false,
             },
         });
         if let Some(c) = self.model.chapters.iter().position(|c| c.id == id) {

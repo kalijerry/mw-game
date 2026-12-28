@@ -2,6 +2,9 @@
 
 use mw_quest::{Book, Chapter, Progress, Quest, QuestState};
 use std::collections::HashMap;
+use std::sync::OnceLock;
+
+use super::layout::{self, Placed};
 
 /// 一个章节里要画的东西。
 #[derive(Debug, Default)]
@@ -9,6 +12,8 @@ pub(crate) struct ChapterView {
     pub(crate) quests: Vec<usize>,
     /// 本章内的连线：`(前置, 后续)`。
     pub(crate) edges: Vec<(usize, usize)>,
+    /// 第一次看这一章时才排版。
+    placed: OnceLock<Placed>,
 }
 
 /// 按下标访问的整本书。
@@ -18,6 +23,8 @@ pub(crate) struct Model {
     pub(crate) views: Vec<ChapterView>,
     pub(crate) quests: Vec<Quest>,
     by_id: HashMap<String, usize>,
+    /// 每个任务在本章里的序号。
+    slot: Vec<usize>,
 }
 
 /// 同一分组的章节排在一起：组按它第一个章节的先后，组内保持书里的顺序。
@@ -46,10 +53,12 @@ impl Model {
             .map(|(i, c)| (c.id.as_str(), i))
             .collect();
         let mut views: Vec<ChapterView> = chapters.iter().map(|_| Default::default()).collect();
+        let mut slot = vec![0; quests.len()];
         for (i, q) in quests.iter().enumerate() {
             let Some(&c) = at.get(q.chapter.as_str()) else {
                 continue;
             };
+            slot[i] = views[c].quests.len();
             views[c].quests.push(i);
             for r in &q.requires {
                 if let Some(&from) = by_id.get(r) {
@@ -64,7 +73,22 @@ impl Model {
             views,
             quests,
             by_id,
+            slot,
         }
+    }
+
+    /// 任务所在章节的排版和它在里面的序号。
+    pub(crate) fn placed(&self, quest: usize) -> Option<(&Placed, usize)> {
+        let chapter = self.chapter_of(quest)?;
+        let view = self.views.get(chapter)?;
+        let placed = view.placed.get_or_init(|| {
+            let mut parents = vec![Vec::new(); view.quests.len()];
+            for &(from, to) in &view.edges {
+                parents[self.slot[to]].push(self.slot[from]);
+            }
+            layout::place(&parents)
+        });
+        Some((placed, self.slot[quest]))
     }
 
     pub(crate) fn index(&self, id: &str) -> Option<usize> {
