@@ -6,12 +6,12 @@ use mw_endgame::warp_gate::commission::Commission;
 use mw_endgame::warp_gate::ring::{Berth, Ring};
 use mw_endgame::warp_gate::sector::{Grade, SECTOR_COUNT};
 use mw_endgame::warp_gate::voyage::Voyage;
-use mw_endgame::warp_gate::{WarpGateSaved, WarpGateState};
+use mw_endgame::warp_gate::{Side, WarpGateSaved, WarpGateState};
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
 /// 存档格式版本号。
-const SAVE_VERSION: u8 = 5;
+const SAVE_VERSION: u8 = 6;
 
 impl WarpGateSite {
     /// 编码跃迁门状态、通关记录与终局勋章簿。
@@ -150,6 +150,7 @@ fn write_ring(w: &mut Writer, ring: &Ring) {
             Some(b) => {
                 w.u8(1).u8(b.pos).u8(u8::from(b.testing));
                 w.u8(u8::from(b.prebuilt));
+                w.u8(b.tool.map_or(0, |s| s as u8 + 1)).u8(b.away);
                 w.u64(b.at_ms).u64(b.lapse_ms);
             }
             None => {
@@ -179,6 +180,15 @@ fn read_ring(r: &mut Reader) -> Result<Ring, String> {
                 pos: r.u8().map_err(cut)?,
                 testing: r.u8().map_err(cut)? != 0,
                 prebuilt: r.u8().map_err(cut)? != 0,
+                tool: match r.u8().map_err(cut)? {
+                    0 => None,
+                    n => Some(
+                        *Side::ALL
+                            .get(usize::from(n - 1))
+                            .ok_or("跃迁门工装方位非法")?,
+                    ),
+                },
+                away: r.u8().map_err(cut)?,
                 at_ms: r.u64().map_err(cut)?,
                 lapse_ms: r.u64().map_err(cut)?,
             });

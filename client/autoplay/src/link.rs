@@ -24,6 +24,8 @@ pub(crate) enum Start {
     Full,
     /// 轻量版。
     Light,
+    /// 空岛版：虚空起始岛。
+    Sky,
     /// 纯底座，不带任何可选玩法包。
     Base,
 }
@@ -71,6 +73,7 @@ impl Link {
             match start {
                 Start::Full => {}
                 Start::Light => spec.edition = mw_packs::Edition::Light,
+                Start::Sky => spec.edition = mw_packs::Edition::Sky,
                 Start::Base => spec.packs = Some(Vec::new()),
             }
             mw_local_host::create(dir, &spec)?;

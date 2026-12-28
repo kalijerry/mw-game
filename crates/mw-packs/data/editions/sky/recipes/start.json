@@ -14,6 +14,18 @@
       "output": {"item": "cobble_maker", "count": 1}
     },
     {
+      "id": "sky_compost",
+      "station": "hand",
+      "shapeless": ["fiber", "fiber", "fiber", "stick"],
+      "output": {"item": "compost", "count": 1}
+    },
+    {
+      "id": "sky_generator_t2",
+      "station": "workbench",
+      "shapeless": ["generator", "iron_plate", "iron_plate", "iron_plate", "iron_plate", "wire", "wire", "wire", "wire"],
+      "output": {"item": "generator_t2", "count": 1}
+    },
+    {
       "id": "sky_wild_hive_field",
       "station": "workbench",
       "shape": ["SS", "SL"],

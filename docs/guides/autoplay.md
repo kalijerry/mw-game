@@ -165,6 +165,16 @@ cargo run --release --manifest-path client/Cargo.toml -p mw-autoplay -- \
 
 里程碑的件数照轻量版第一章主线的持有条件给，`goals_light/tests.rs` 核对订单任务的全部前置都有里程碑覆盖。最后一步摆一排库网、写一张木棍的工艺卡、下单，只认任务书记下的 `light:first_order`，手里拿到东西不算。`--from 里程碑` 在这张表上不能用来直接测最后一步：成品一次发完时背包放不下，有些持有条件记不上。
 
+## 空岛版
+
+`--edition sky` 开空岛版世界，里程碑在 `client/autoplay/src/goals_sky.rs`：起步几步是空岛自己的，从“齿轮和连杆”起沿用轻量版。
+
+```sh
+./client/target/release/mw-autoplay --edition sky --seed 2026 --loud --out sky.md
+```
+
+代玩在这个版本里不挖岛身，也不出岛找东西（`sky/`）：原木靠砍树补种，圆石靠刷石机接箱子，矿靠磨坊和筛子。不领任务奖励。现在能从空手走到组装机和硅片；电动筛分机之后还没走通，岛上摆不开接电的机器。
+
 ## 它守的规矩
 
 - 只用玩家有的入口：每帧键鼠输入、背包点击、机器窗口上的按钮。不发物品，不传送，不改世界。

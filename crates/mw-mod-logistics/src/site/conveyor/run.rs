@@ -12,6 +12,16 @@ use std::collections::{BTreeMap, BTreeSet};
 /// 按（本格，对面格）找存储句柄。
 pub(super) type Stores = BTreeMap<(BlockPos, BlockPos), Shared<dyn ItemStore>>;
 
+/// 刷石机正面收不下时依次试的其余方向：下、北、东、南、西、上。顺序固定，结果可复现。
+pub(super) const SIDES: [[i32; 3]; 6] = [
+    [0, -1, 0],
+    [0, 0, -1],
+    [1, 0, 0],
+    [0, 0, 1],
+    [-1, 0, 0],
+    [0, 1, 0],
+];
+
 #[derive(Default)]
 pub(super) struct RunSet {
     pub(super) cells: Cells,
@@ -36,6 +46,24 @@ impl RunSet {
         self.moving.extend(&self.makers);
         let gear = self.gear.keys().filter(|p| direct.contains(p));
         self.driven = gear.copied().collect();
+    }
+
+    /// 刷石机手里的圆石交给挨着的容器：先出料口那面，再按 [`SIDES`]。
+    /// 出料口前面是传送带时这里交不出去，留给传送带那一步。
+    fn unload_makers(&mut self) {
+        for &pos in self.makers.intersection(&self.moving) {
+            let Some(cell) = self.cells.get_mut(&pos) else {
+                continue;
+            };
+            let Some(item) = cell.slots[0] else {
+                continue;
+            };
+            let ends = std::iter::once(cell.front(pos)).chain(SIDES.map(|s| pos.offset(s)));
+            let mut doors = Doors(&self.stores);
+            if ends.into_iter().any(|to| doors.give(to, pos, item)) {
+                cell.slots[0] = None;
+            }
+        }
     }
 
     /// 有货可走，或有在转的机械臂要看看身后。
@@ -103,6 +131,7 @@ impl PowerClient for SharedRuns {
             return;
         }
         set.last_ms = now_ms;
+        set.unload_makers();
         step(&mut set.cells, &set.moving, &mut Doors(&set.stores));
     }
 }

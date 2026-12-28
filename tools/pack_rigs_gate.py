@@ -40,6 +40,14 @@ def surge():
     return rig((1, 2, 1), group(plate + cans + straps + bar), on, lamp(8, 25, 2))
 
 
+def rail():
+    """A floor slab with two bright rails; cranes and coolant carts stand on it. 1 x 1 x 1."""
+    solids = [box(0, 0, 0, 16, 14, 16, "graphite")]
+    solids += [box(x, 14, 0, x + 2, 16, 16, "bright") for x in (3, 11)]
+    solids += [box(0, 14, z, 16, 15, z + 2, "timber") for z in (2, 8, 13)]
+    return rig((1, 1, 1), group(solids))
+
+
 def beam(tex):
     """A lattice girder lying along the bed."""
     chords = [box(20, y, z, 92, y + 3, z + 3, tex) for y in (14, 26) for z in (26, 40)]
@@ -116,7 +124,7 @@ LINES = {
 }
 
 
-RIGS = {"gate_crane": crane, "gate_chiller": chiller, "gate_surge_bank": surge}
+RIGS = {"gate_crane": crane, "gate_chiller": chiller, "gate_surge_bank": surge, "gate_rail": rail}
 RIGS.update({f"gate_line_{name}": (lambda spec=spec: line(*spec)) for name, spec in LINES.items()})
 BLOCKS = {name: name for name in RIGS}
 CELLS = "shape"
