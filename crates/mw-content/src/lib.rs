@@ -33,6 +33,7 @@ mod content_unmade;
 mod contract_items;
 mod copperworks_items;
 pub mod cross_pack_synergy;
+mod crystal_items;
 mod data;
 mod datacenter_items;
 mod defaults;

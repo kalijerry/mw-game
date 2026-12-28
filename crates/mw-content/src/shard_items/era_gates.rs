@@ -4,8 +4,9 @@
 
 use serde_json::{json, Value};
 
-/// 三张工艺图纸：键、中文名、颜色。
-const PLANS: [(&str, &str, u32); 3] = [
+/// 四张工艺图纸：键、中文名、颜色。
+const PLANS: [(&str, &str, u32); 4] = [
+    ("era_plan_electric", "电气时代工艺图纸", 0xb0_70_30),
     ("era_plan_info", "信息时代工艺图纸", 0x38_70_b0),
     ("era_plan_smart", "智能时代工艺图纸", 0x70_48_a8),
     ("era_plan_beyond", "超越时代工艺图纸", 0xb0_88_30),
@@ -19,7 +20,7 @@ pub(super) fn item_rows() -> impl Iterator<Item = Value> {
     })
 }
 
-/// `(设备, 图纸)`。
+/// `(设备, 图纸)`。绕缆机是工作台摆法，图纸直接写在它的摆法里。
 const ERA_GATES: &[(&str, &str)] = &[
     // 三档光刻机都要：只挡五档的话，更高档的光刻机能绕过去。
     ("wafer_stepper_t5", "era_plan_info"),

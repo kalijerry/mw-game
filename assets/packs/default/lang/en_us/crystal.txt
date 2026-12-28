@@ -1,0 +1,2 @@
+play.fluid.mineral_liquor = Mineralizer Liquor
+play.fluid.spent_mineral_liquor = Spent Growth Liquor

@@ -4932,6 +4932,16 @@
         "template": "tag_plate"
       }
     },
+    "base:cable_winder": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_link_amber",
+        "side": "tech_brass_machine_link_amber",
+        "up": "tech_brass_top"
+      },
+      "model": "faces"
+    },
     "base:cactus": {
       "faces": {
         "down": "cactus_top",
