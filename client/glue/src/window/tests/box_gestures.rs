@@ -19,3 +19,11 @@ fn chest_double_click_and_sort_reach_the_server() {
     };
     assert_eq!(got, [boxed(7, 3), boxed(8, 0)]);
 }
+
+#[test]
+fn only_ops_sent_another_way_are_skipped_quietly() {
+    let empty = op(Region::Player, KIND_QUICK, 3, 0, 0);
+    let machine = op(Region::Machine, KIND_CLICK, 1, 0, 0);
+    assert!(translate_each(&[empty], Window::Container(POS)).is_empty());
+    assert!(translate_each(&[machine], Window::Machine).is_empty());
+}

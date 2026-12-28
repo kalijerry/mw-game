@@ -113,6 +113,12 @@ impl Wire<'_> {
                 // 背包与拾取没有画面预测；抢拾失败很常见，不打扰玩家。
                 // 进食、开门、睡觉被拒时说明原因。
                 let tell = self.inv.take_tell(prediction);
+                // 正式游戏里也留底：多数是常事，对不上本机画面时靠它查。
+                crate::diag::log(
+                    mw_telemetry::Level::Warn,
+                    "net",
+                    &format!("服务端拒绝操作（{tell:?}）：{error}"),
+                );
                 self.game.remote_refused(tell);
                 // 库网存取本机已经先改了画面，被拒要装回去并说明。
                 let undone = self.inv.roll_back(prediction);
