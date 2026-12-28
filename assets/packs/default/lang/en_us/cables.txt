@@ -1,0 +1,1 @@
+play.factory.wait.weak_cable = Cable tier too low: this line needs T{need} cable or higher, but has T{have}
