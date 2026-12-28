@@ -89,6 +89,11 @@ fn holding_food_eats_once_per_full_hold_and_never_in_creative() {
     game.tick_remote_eating(&FrameInput::default(), Some(&s), 1);
     game.tick_remote_eating(&hold, Some(&s), EAT_MS / 2);
     assert!(game.remote_use_cmds().is_empty(), "松手后重新计时");
+    let mut full = mw_mod_diet::PlayerDiet::fresh();
+    full.eat_food("bread", 0, 20_000, false, &[]);
+    game.apply_remote_status(&format!("20 15000\n{}", full.text()));
+    game.tick_remote_eating(&hold, Some(&s), EAT_MS * 2);
+    assert!(game.remote_use_cmds().is_empty(), "两项都满不读条");
     s.mode = Mode::Creative;
     game.tick_remote_eating(&hold, Some(&s), EAT_MS);
     assert!(game.remote_use_cmds().is_empty(), "创造模式不吃");

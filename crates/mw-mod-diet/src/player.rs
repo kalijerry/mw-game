@@ -82,6 +82,10 @@ impl PlayerDiet {
     pub fn saturation(&self) -> u32 {
         self.hunger.saturation
     }
+    /// 饱食度和饱和度是否都满了，只有 `always_edible` 的东西还能入口。
+    pub fn stuffed(&self) -> bool {
+        self.hunger.stuffed()
+    }
     /// 当下隐藏消耗累计值（微点，`0..EXHAUSTION_STEP`）。
     pub fn exhaustion(&self) -> u32 {
         self.hunger.exhaustion()
@@ -119,7 +123,7 @@ impl PlayerDiet {
     pub fn exert_micro(&mut self, micro: u64) {
         self.hunger.exert(micro);
     }
-    /// 按显式饱足、饱和度与满饱食可食标记进食。
+    /// 按显式饱足、饱和度与吃撑可食标记进食。饱食度满而饱和度未满时照常能吃。
     pub fn eat_food(
         &mut self,
         key: &str,
@@ -128,7 +132,7 @@ impl PlayerDiet {
         always_edible: bool,
         groups: &[Category],
     ) -> bool {
-        if !always_edible && self.bar() >= MAX_FOOD {
+        if !always_edible && self.stuffed() {
             return false;
         }
         if self.drink(key) {
@@ -142,7 +146,7 @@ impl PlayerDiet {
         self.savor(key);
         true
     }
-    /// 饱腹未满且实际吃掉一份时记录营养和多样性（饱和度按类别默认系数推导）。
+    /// 实际吃掉一份时记录营养和多样性，两项都满则不吃（饱和度按类别默认系数推导）。
     pub fn eat(&mut self, key: &str, satiety: u32, groups: &[Category]) -> bool {
         let sat = default_saturation_milli(satiety, groups);
         self.eat_food(key, satiety, sat, false, groups)
