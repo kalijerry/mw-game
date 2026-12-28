@@ -1,7 +1,8 @@
 //! 联机与只读窗口的状态色、读数行和版面。
 
 use super::readout_only;
-use mw_play::{MachineWindow, WindowState};
+use mw_machine_ui::hide_power;
+use mw_play::{MachineWindow, PowerFeed, WindowState};
 use mw_ui::i18n::tr_args;
 use mw_ui::machine::{GaugeKind, GaugeSpec, MachineSpec, Tone, ROW_HEIGHT};
 use mw_ui::Rect;
@@ -17,6 +18,20 @@ pub(super) fn tone(win: &MachineWindow) -> Tone {
         }
         (WindowState::Idle, 6 | 20 | 22) => Tone::Quiet,
         (WindowState::Idle, _) => Tone::Waiting,
+    }
+}
+
+/// 动力条按实际接的动力起名；不耗动力的机器不画。
+pub(super) fn name_power(spec: &mut MachineSpec, feed: PowerFeed) {
+    let key = match feed {
+        PowerFeed::Unneeded => return hide_power(spec),
+        PowerFeed::Cable => "ui.machine.gauge_power",
+        PowerFeed::Drive => "ui.machine.gauge_drive",
+        PowerFeed::Loose => "ui.machine.gauge_motive",
+    };
+    let bars = spec.gauges.iter_mut();
+    for g in bars.filter(|g| g.kind == GaugeKind::Energy) {
+        g.label = mw_ui::i18n::tr(key);
     }
 }
 

@@ -107,7 +107,7 @@ pub mod wind;
 mod world_input;
 
 pub use cables::{
-    BusBlock, BusRun, CableKind, CableMap, ConverterBlock, Cooling, GridHealth, Network,
+    BusBlock, BusRun, CableKind, CableMap, ConverterBlock, Cooling, Feed, GridHealth, Network,
     DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
 };
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};

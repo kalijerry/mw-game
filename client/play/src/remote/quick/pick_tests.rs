@@ -44,6 +44,7 @@ fn catalog() -> ItemRegistry {
 
 fn window() -> Vec<u8> {
     MachineWindow {
+        feed: Default::default(),
         rev: 1,
         state: WindowState::Idle,
         reason: 0,
