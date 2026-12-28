@@ -38,9 +38,7 @@ impl VoxelGame {
         #[cfg(feature = "farm")]
         let basket = crate::basket::use_basket(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
-        input.hands_empty = survival
-            .as_deref()
-            .is_some_and(|s| s.inv.held().is_none() && s.inv.off.get(0).is_none());
+        input.hands_empty = survival.as_deref().is_some_and(|s| s.inv.hands_empty());
         input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         #[cfg(feature = "combat")]
         let shot = self.tick_bow(
