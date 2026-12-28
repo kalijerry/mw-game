@@ -112,6 +112,14 @@ fn assembly_line_runs_as_many_batches_at_once_as_its_tier() {
             m.insert(plate, 3);
         })
         .unwrap();
+        if shop.must_pick_at(spot) {
+            let wanted = shop.recipes_at(spot).into_iter().find(|r| {
+                r.outputs.first().is_some_and(|&(i, _)| i == circuit)
+                    && r.inputs.iter().any(|&(i, _)| i == wire)
+            });
+            shop.set_recipe_choice(spot, Some(wanted.unwrap().id))
+                .unwrap();
+        }
         // 一批 3 秒、出 2 个电路：留 4 秒余量只够并行的三批做完一轮。
         shop.advance(4_000).unwrap();
         shop.with_machine(spot, |m| m.output.count(circuit))

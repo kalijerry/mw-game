@@ -38,6 +38,8 @@ pub struct RecipePick {
     pub options: Vec<RecipeOption>,
     /// 当前指定的配方，`None` 为按库存自动选。
     pub current: Option<u32>,
+    /// 要先选配方才开工：列表里没有“自动”这一项。
+    pub must_pick: bool,
 }
 
 impl RecipePick {
@@ -98,18 +100,19 @@ fn draw(
     let rect = button_rect(origin);
     let hover = rect.contains(pointer.0, pointer.1);
     let cur = pick.current_option();
-    let label = cur.map_or_else(
-        || crate::i18n::tr("ui.machine.recipe_auto"),
-        |o| o.label.clone(),
-    );
+    let (auto, auto_tip) = match pick.must_pick {
+        true => ("ui.machine.recipe_pick", "ui.machine.recipe_pick_tip"),
+        false => ("ui.machine.recipe_auto", "ui.machine.recipe_auto_tip"),
+    };
+    let label = cur.map_or_else(|| crate::i18n::tr(auto), |o| o.label.clone());
     draw_console_button(
         out,
         rect,
         &label,
-        if cur.is_some() {
-            ButtonVariant::Secondary
-        } else {
-            ButtonVariant::Ghost
+        match (cur.is_some(), pick.must_pick) {
+            (true, _) => ButtonVariant::Secondary,
+            (false, true) => ButtonVariant::Primary,
+            (false, false) => ButtonVariant::Ghost,
         },
         Some(IconKind::Process),
         hover,
@@ -117,10 +120,7 @@ fn draw(
     );
     if hover {
         let hint = crate::i18n::tr("ui.machine.recipe_hint");
-        let tip = cur.map_or_else(
-            || crate::i18n::tr("ui.machine.recipe_auto_tip"),
-            |o| o.tip.clone(),
-        );
+        let tip = cur.map_or_else(|| crate::i18n::tr(auto_tip), |o| o.tip.clone());
         tooltip_lines(out, &[&hint, &tip], pointer.0, pointer.1, screen);
     }
 }

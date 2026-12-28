@@ -41,7 +41,7 @@ pub(crate) fn clear_rect(window: Rect, query: &str) -> Option<Rect> {
 fn filtered_entries<'a>(pick: &'a RecipePick, query: &str) -> Vec<Option<&'a RecipeOption>> {
     let q = query.trim();
     let mut entries: Vec<Option<&'a RecipeOption>> = Vec::new();
-    if q.is_empty() {
+    if q.is_empty() && !pick.must_pick {
         entries.push(None);
     }
     for opt in &pick.options {

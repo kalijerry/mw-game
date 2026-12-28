@@ -130,6 +130,7 @@ fn a_machine_window_closes_when_the_server_no_longer_has_the_machine() {
         generator: None,
         recipes: Vec::new(),
         choice: None,
+        must_pick: false,
         valve: None,
         meter: None,
         outages: None,

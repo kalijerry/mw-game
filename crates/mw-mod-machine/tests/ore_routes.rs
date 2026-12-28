@@ -43,6 +43,19 @@ fn id(key: &str) -> u32 {
     default_items().unwrap().0.id(key).unwrap().0
 }
 
+/// 要先选配方的机器点上用 `first` 做 `out` 的那条。
+fn pick(shop: &mut Workshop, spot: BlockPos, first: &str, out: &str) {
+    if !shop.must_pick_at(spot) {
+        return;
+    }
+    let (first, out) = (id(first), id(out));
+    let wanted = shop.recipes_at(spot).into_iter().find(|r| {
+        r.inputs.iter().any(|&(i, _)| i == first) && r.outputs.iter().any(|&(i, _)| i == out)
+    });
+    shop.set_recipe_choice(spot, Some(wanted.unwrap().id))
+        .unwrap();
+}
+
 /// 放一台机器，灌齐一批的各样投料，推进 30 秒，返回各产物的件数；投料须用尽。
 fn batch(device: &str, inputs: &[(&str, u32)], outs: &[&str]) -> Vec<u32> {
     // 供电档位须和机器一致：键尾的档位数，没有的按三档。
@@ -56,6 +69,7 @@ fn batch(device: &str, inputs: &[(&str, u32)], outs: &[&str]) -> Vec<u32> {
             "{device} 收 {key}"
         );
     }
+    pick(&mut shop, spot, inputs[0].0, outs[0]);
     shop.advance(30_000).unwrap();
     for (key, _) in inputs {
         let item = id(key);
