@@ -16,7 +16,7 @@ fn turned_machines_load_and_survive_reopen() {
         "drying_rack",
         "sawmill_t1",
         "centrifuge_t1",
-        "mixer_t1",
+        "mixer_t2",
     ];
     // 都在东边：朝东看着放，机器正面朝西，不是默认的朝北。
     let cells = [(3, -2), (3, -1), (3, 0), (3, 1), (3, 2), (2, 0)];

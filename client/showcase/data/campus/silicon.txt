@@ -4863,6 +4863,11 @@ view tower -78 16 0 -29.9 13.41 18.3
 + plant_power:south 45 1 -48
 + mask_writer_t5:south 41 1 -49
 + mask_writer_t5:south 45 1 -49
++ plant_control:south 52 1 -48
++ plant_power:south 56 1 -48
++ layer_etcher_t5:south 52 1 -49
++ layer_etcher_t5:south 55 1 -49
++ mask_cleaner_t5:south 58 1 -49
 + plant_control:south -23 1 -38
 + plant_power:south -19 1 -38
 + wafer_stepper_t5:south -22 1 -39

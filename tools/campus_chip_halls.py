@@ -6,11 +6,11 @@ PULL, CLEAN, IMPLANT, COAT = "crystal_puller_t5", "wafer_cleaner_t5", "wafer_imp
 SAW, STEP, ETCH = ([f"wafer_{k}_t{t}" for t in (5, 6, 7)] for k in ("saw", "stepper", "etcher"))
 STAMP, DIE, WIRE, MOLD, TRIM = (f"{k}_t5" for k in ("frame_stamper", "die_bonder", "wire_bonder", "mold_press", "trim_tester"))
 FLIP, STACK = "flip_bonder_t6", "stack_bonder_t7"
-WIDE = widths("chip", "package")
+WIDE = widths("chip", "package", "chip_sort")
 # 各种工位的 (宽, 用电)。用电照 plants/silicon.rs、plants/pack.rs：没写明的是 5 档的 100、封装的 60。
 CHIP = {b: (WIDE[b], 100) for b in (PULL, IMPLANT)} | {b: (WIDE[b], 50) for b in (CLEAN, COAT)}
-MASK = "mask_writer_t5"
-CHIP |= {MASK: (WIDE[MASK], 100)}
+MASK, LAYER, WASH = "mask_writer_t5", "layer_etcher_t5", "mask_cleaner_t5"
+CHIP |= {MASK: (WIDE[MASK], 100), LAYER: (WIDE[LAYER], 50), WASH: (WIDE[WASH], 50)}
 CHIP |= {b: (WIDE[b], n * (5 + i)) for kind, n in ((SAW, 20), (STEP, 20), (ETCH, 10)) for i, b in enumerate(kind)}
 PACK = {b: (WIDE[b], 60) for b in (STAMP, DIE, WIRE, MOLD, TRIM)} | {FLIP: (WIDE[FLIP], 120), STACK: (WIDE[STACK], 240)}
 # 晶圆厂房：南墙外是参观廊，屋顶以上是风机层。
@@ -71,7 +71,7 @@ def fab(s):
     hall = Hall(s, "chip_fab", FAB_X, FAB_Z, CEILING + 1, "plant_terminal_wafer")
     hall.per_fan = 1900
     lines(hall, ([PULL] * 4, [PULL] * 4, SAW, [CLEAN] * 3, [IMPLANT] * 3, [IMPLANT] * 3), -56, -60, CHIP)
-    lines(hall, ([COAT] * 4, [COAT] * 4, [IMPLANT] * 3, *([kind] * 3 for kind in ETCH), [MASK] * 2), -56, -49, CHIP)
+    lines(hall, ([COAT] * 4, [COAT] * 4, [IMPLANT] * 3, *([kind] * 3 for kind in ETCH), [MASK] * 2, [LAYER] * 2 + [WASH]), -56, -49, CHIP)
     litho_room(s, (-27, 26), (-45, -28), 8, (-43, -39, -35, -31), ((-27, (-38, -36)), (26, (-38, -36))))
     lines(hall, [[STEP[0]] * 3] * 3, -24, -39, CHIP, 2), lines(hall, [[kind] * 3 for kind in STEP], -24, -31, CHIP, 2)
     for left in (-56, 29):
