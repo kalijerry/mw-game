@@ -1,5 +1,6 @@
 //! 一台机器的动力从哪来：贴着的电缆、带着它的传动，还是什么都没接。
 
+use super::drive::{Drives, Part};
 use super::CableMap;
 use crate::Factory;
 use mw_world::{BlockPos, Face};
@@ -43,6 +44,19 @@ impl CableMap {
         };
         let mut sources = self.drives.sources();
         sources.any(|p| layout.attach.get(&p) == Some(&node))
+    }
+}
+
+impl Drives {
+    /// Whether any drive part sits at `pos`.
+    pub(super) fn is_part_at(&self, pos: BlockPos) -> bool {
+        self.at.contains_key(&pos)
+    }
+
+    /// Every wheel, hub and engine.
+    pub(super) fn sources(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        let turns = |p: &Part| matches!(p, Part::Source | Part::Engine);
+        self.at.iter().filter(move |e| turns(e.1)).map(|e| *e.0)
     }
 }
 

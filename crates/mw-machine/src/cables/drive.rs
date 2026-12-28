@@ -30,7 +30,7 @@ pub(super) enum Part {
 #[derive(Default)]
 pub(super) struct Drives {
     kinds: BTreeMap<BlockId, Part>,
-    at: BTreeMap<BlockPos, Part>,
+    pub(super) at: BTreeMap<BlockPos, Part>,
     /// Terminals that only give power out (generators): rotation passes them by.
     pub(super) feeds: BTreeSet<BlockPos>,
     /// The last answer of [`Self::turned`] and the sources it was for.
@@ -97,17 +97,6 @@ impl Drives {
             self.forget();
         }
         changed
-    }
-
-    /// Whether any drive part sits at `pos`.
-    pub(super) fn is_part_at(&self, pos: BlockPos) -> bool {
-        self.at.contains_key(&pos)
-    }
-
-    /// Every wheel, hub and engine.
-    pub(super) fn sources(&self) -> impl Iterator<Item = BlockPos> + '_ {
-        let turns = |p: &Part| matches!(p, Part::Source | Part::Engine);
-        self.at.iter().filter(move |e| turns(e.1)).map(|e| *e.0)
     }
 
     /// Whether the terminal at `pos` is an engine, which cables pass by.
