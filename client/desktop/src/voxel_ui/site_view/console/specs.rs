@@ -3,8 +3,10 @@
 use super::{control_room, raw};
 use mw_play::{SitePage, SiteValue};
 
+mod field;
 mod grow;
 mod small;
+use field::{BAY, EXP_DEPOT, EXP_LOCKER, EXP_PUMP, RESOLVER};
 use grow::{APIARY_INDUSTRIAL, CHARGER, GREENHOUSE_T3, GREENHOUSE_T4};
 use small::{DYE, ENRICH, GARDEN, GENERATOR, KITCHEN, SEWING};
 
@@ -241,6 +243,11 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "dye" => Some(&DYE),
         "garden" => Some(&GARDEN),
         "kitchen" => Some(&KITCHEN),
+        "bay" => Some(&BAY),
+        "resolver" => Some(&RESOLVER),
+        "exp_depot" => Some(&EXP_DEPOT),
+        "exp_pump" => Some(&EXP_PUMP),
+        "exp_locker" => Some(&EXP_LOCKER),
         "warp_gate" => Some(&WARP),
         "launch" => Some(&LAUNCH),
         "dock" => Some(&DOCK),

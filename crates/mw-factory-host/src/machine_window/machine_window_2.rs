@@ -143,6 +143,10 @@ impl FactoryState {
         // 有出力却没有配方的设备（蒸汽机）按出力说运行中；没有任何配方的件只说空闲。
         let (state, reason) = match (&machine, ind.generator_status(pos)) {
             (Some(_), Some(g)) if g.output > 0 && recipes.is_empty() => source_state(&g),
+            // 进出料口也是机器，但没有配方可选：只说空闲。
+            (Some(_), _) if recipes.is_empty() && (state, reason) == (WindowState::Idle, 1) => {
+                (state, NO_RECIPE_IDLE)
+            }
             (Some(_), _) => (state, reason),
             (None, Some(g)) => source_state(&g),
             (None, None) if recipes.is_empty() => (WindowState::Idle, NO_RECIPE_IDLE),
