@@ -24,6 +24,22 @@ fn paused_text(reason: u8) -> String {
     crate::i18n::tr(key)
 }
 
+/// 电压不符：`spec` 是“最低:最高:现在接的”档位，写明要几档、接的几档。
+fn voltage_text(reason: u8, spec: &str) -> Option<String> {
+    let mut tiers = spec.split(':').map(|n| n.parse::<u8>().ok());
+    let (min, max, have) = (tiers.next()??, tiers.next()??, tiers.next()??);
+    let (key, need) = match reason {
+        1 => ("play.factory.wait.overvoltage_need", max.to_string()),
+        _ if min == 0 || min >= max => ("play.factory.wait.tier_need", max.to_string()),
+        _ => ("play.factory.wait.tier_need", format!("{min}–{max}")),
+    };
+    let have = have.to_string();
+    Some(crate::i18n::tr_args(
+        key,
+        &[("need", &need), ("have", &have)],
+    ))
+}
+
 /// 闲置原因的文字。`item` 把物品键换成显示名。
 fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
     let output = |key: &str, name: String| crate::i18n::tr_args(key, &[("name", &name)]);
@@ -160,7 +176,10 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         }
         WindowState::Running => crate::i18n::tr("play.factory.running"),
         WindowState::Paused => {
-            let reason = paused_text(w.reason);
+            let volts = matches!(w.reason, 1 | 2)
+                .then(|| voltage_text(w.reason, &w.reason_item))
+                .flatten();
+            let reason = volts.unwrap_or_else(|| paused_text(w.reason));
             crate::i18n::tr_args("play.factory.paused", &[("reason", &reason)])
         }
         WindowState::Idle => {
