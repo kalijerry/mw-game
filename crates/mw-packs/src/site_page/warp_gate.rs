@@ -1,7 +1,7 @@
 //! 跃迁门的页面：走到哪一步、要多少电、断供还能撑多久，环图、各工位和勋章。
 
 use super::endgame::{item, page as site, text};
-use super::SitePage;
+use super::{SitePage, SiteValue};
 use mw_mod_endgame_site::{
     contract, Commission, GateRing as Ring, Medal, Sector, Side, Voyage, WarpGateBlocked,
     WarpGateReading, WarpStep, CHARGE_STAGES, CHECK_MS, HOIST_MS, SECTOR_COUNT, VOYAGE_LEVELS,
@@ -76,7 +76,9 @@ pub(super) fn page(r: &WarpGateReading) -> SitePage {
     for medal in Medal::ALL {
         let done = r.medals_mask & medal.bit() != 0;
         let row = if done { "medal_done" } else { "medal_missing" };
-        item(&mut p, row, medal.id().trim_start_matches("base:"));
+        // 勋章是记账标记，多数没有对应物品，名字从语言表取。
+        let name = format!("warp_{}", medal.id().trim_start_matches("base:"));
+        p.rows.push((row.into(), SiteValue::Key(name.into())));
     }
     p
 }
@@ -141,7 +143,6 @@ fn voyage(p: &mut SitePage, v: &Voyage) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::SiteValue;
     use super::*;
     use mw_mod_endgame_site::{Aids, Berth, SectorGrade as Grade, SectorKind};
 
