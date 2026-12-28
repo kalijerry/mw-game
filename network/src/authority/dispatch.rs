@@ -102,6 +102,7 @@ pub(super) enum SimRequest {
     DecksQuery(super::decks_query::Query),
     VehicleQuery(super::vehicle_query::Query),
     Steer(super::vehicle_query::helm::Steer),
+    GunQuery(super::gun_query::Query),
     MotionQuery(super::motion_query::Query),
     Quest {
         ticket: [u8; 32],

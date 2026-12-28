@@ -96,6 +96,7 @@ pub fn apply_world(
             }
             return Applied::Players { players, received };
         }
+        SessionEvent::Guns(frame) => game.apply_guns(frame),
         SessionEvent::Helm(tell) => game.apply_helm(&tell),
         SessionEvent::Vehicles(frame) => {
             session.refresh_chunks(game.apply_remote_vehicles(&frame));

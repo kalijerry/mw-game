@@ -111,6 +111,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Vehicle { .. } => {
             super::exec_fleet::run_fleet(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Gun(_) => {
+            super::exec_gun::run_gun(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Deck(_) => {
             super::exec_deck::run_deck(st, ticket, (player, op, digest), cmd, now)
         }

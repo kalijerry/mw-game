@@ -40,6 +40,10 @@ pub struct Client {
     /// 服务端背包的修订号，场景里最近的掉落物。
     pub inventory: u64,
     pub drop: Option<u64>,
+    pub command: Option<(bool, String)>,
+    /// 最新权威舰炮快照，和曾实际看到过在飞的弹号。
+    pub guns: mw_network::authority::GunFrame,
+    pub shots: std::collections::BTreeSet<u64>,
     /// 最近一次右键打开的箱子。
     pub opened: Option<BlockPos>,
     /// 右键的机器，服务端已经答话。这里的服务端不带工厂，内容在服务端自己的测试里核对。
@@ -74,6 +78,9 @@ impl Client {
             dt: 0.0,
             tells: String::new(),
             inventory: 0,
+            command: None,
+            guns: Default::default(),
+            shots: Default::default(),
             drop: None,
             opened: None,
             machine: None,
@@ -120,6 +127,11 @@ impl Client {
                     });
                     game.apply_remote_wildlife(view.serial, view.revision, view.env, all);
                 }
+                SessionEvent::Guns(frame) => {
+                    self.shots.extend(frame.shells.iter().map(|s| s.id));
+                    self.guns = frame.clone();
+                    game.apply_guns(frame);
+                }
                 SessionEvent::Helm(tell) => {
                     self.tells = format!(
                         "{} {} {} {:.1}",
@@ -157,6 +169,9 @@ impl Client {
                 }
                 SessionEvent::MachineQueryFailed { error, .. } => println!("机器打不开：{error}"),
                 SessionEvent::ChestQueryFailed { error, .. } => println!("打不开：{error}"),
+                SessionEvent::ServerCommandResult { ok, message, .. } => {
+                    self.command = Some((ok, message));
+                }
                 SessionEvent::CommandErr { error, .. } => println!("被拒：{error}"),
                 _ => {}
             }
@@ -185,6 +200,7 @@ impl Client {
         for cmd in game.remote_use_cmds() {
             let cmd = match cmd {
                 RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
+                RemoteCmd::Gun(order) => SessionCmd::Gun(order),
                 RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
                 RemoteCmd::Deck(edit) => SessionCmd::Deck(edit),
                 _ => continue,

@@ -30,6 +30,7 @@ impl SessionCmd {
             Self::Shoot { dir, held_ms } => AuthorityCommand::Shoot { dir, held_ms },
             Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
             Self::Vehicle { op, id, pos } => AuthorityCommand::Vehicle { op, id, pos },
+            Self::Gun(order) => AuthorityCommand::Gun(order),
             Self::Deck(edit) => AuthorityCommand::Deck(edit),
             Self::Crew { post, order } => AuthorityCommand::Crew { post, order },
             Self::Village {

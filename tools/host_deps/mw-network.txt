@@ -18,6 +18,8 @@ mw-crew
 mw-factory-host
 mw-fleet
 mw-forge-ring
+mw-gun-deck
+mw-gunnery
 mw-hamlet
 mw-items
 mw-journal

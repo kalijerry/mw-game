@@ -23,6 +23,9 @@ impl VoxelGame {
         let Some(block) = self.space_block(key, cell) else {
             return false;
         };
+        if self.open_gun(key, cell, block) {
+            return true;
+        }
         let Some(cargo) = self.dim.spaces.yard.as_ref().map(|y| &y.cargo) else {
             return false;
         };

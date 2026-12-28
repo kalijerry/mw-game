@@ -44,8 +44,15 @@ impl Yard {
 }
 
 impl VoxelGame {
-    /// 全部载具的车轮和桨，和掉落物一样每帧重传。
+    /// 全部载具的车轮、桨和舰炮轨迹，和掉落物一样每帧重传。
     pub fn vehicle_pieces(&self, revision: u64) -> Vec<ChunkMesh> {
+        mw_scene::voxel::actor_mesh::merge_dynamic(
+            self.moving_pieces(revision),
+            self.gun_meshes(revision),
+        )
+    }
+
+    fn moving_pieces(&self, revision: u64) -> Vec<ChunkMesh> {
         let host = &self.dim.spaces;
         let Some(yard) = host.yard.as_ref().filter(|y| !y.fleet.is_empty()) else {
             return Vec::new();

@@ -1,0 +1,65 @@
+# --flat --creative。只用设置方块准备浅水靶场、无装甲靶船和炮舰支架。
+{"cmd":"agent.command","text":"/clear"}
+{"cmd":"agent.command","text":"/fly on"}
+{"cmd":"agent.command","text":"/tp 2.5 69 -20.5"}
+{"cmd":"agent.set_blocks","min":[-2,65,-24],"max":[2,65,-20],"block":"iron_block"}
+{"cmd":"agent.set_blocks","min":[-2,66,-24],"max":[2,66,-24],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-2,66,-20],"max":[2,66,-20],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-2,66,-23],"max":[-2,66,-21],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[2,66,-23],"max":[2,66,-21],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-2,67,-24],"max":[2,67,-20],"block":"planks"}
+{"cmd":"agent.command","text":"/setblock 0 68 -22 vehicle_core"}
+{"cmd":"agent.look","at":[0.5,68.5,-21.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.wait","seconds":0.8}
+{"cmd":"agent.act","sneak":true}
+{"cmd":"agent.wait","seconds":0.8}
+{"cmd":"agent.command","text":"/tp 2.5 69 -16"}
+{"cmd":"agent.set_blocks","min":[-2,65,-24],"max":[2,66,-16],"block":"water"}
+{"cmd":"agent.command","text":"/tp 2.25 68 0.1"}
+{"cmd":"agent.command","text":"/fly on"}
+{"cmd":"agent.set_blocks","min":[-1,65,-4],"max":[2,65,1],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[0,66,-4],"max":[0,67,-1],"block":"planks"}
+{"cmd":"agent.command","text":"/setblock 2 66 1 vehicle_core"}
+{"cmd":"agent.command","text":"/give gun_loader 1"}
+{"cmd":"agent.command","text":"/give gun_ring_heavy 1"}
+{"cmd":"agent.command","text":"/give gun_barrel 4"}
+{"cmd":"agent.command","text":"/give shell_heavy_ap 3"}
+{"cmd":"agent.inventory"}
+# 数字键换槽，右键将六个部件放到甲板和支架上，炮管从远向近放，避免挡住准星。
+{"cmd":"agent.act","slot":0}
+{"cmd":"agent.look","at":[0.5,66,0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.act","slot":1}
+{"cmd":"agent.look","at":[0.5,67,0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.act","slot":2}
+{"cmd":"agent.look","at":[0.5,68,-3.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.look","at":[0.5,68,-2.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.look","at":[0.5,68,-1.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.look","at":[0.5,68,-0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.blocks","min":[0,66,-4],"max":[0,68,0]}
+# 右键启动炮舰，潜行离开驾驶座，再右键座圈。
+{"cmd":"agent.act","slot":8}
+{"cmd":"agent.look","at":[2.5,66.5,1.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.wait","seconds":1.0}
+{"cmd":"agent.act","sneak":true}
+{"cmd":"agent.wait","seconds":1.0}
+{"cmd":"agent.look","at":[0.5,67.5,0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.wait","seconds":0.5}
+# 沿负 Z，压低炮口五度，右键装填。靶船近侧在 Z=-19，水面在 Y=67。
+{"cmd":"agent.look","yaw":0,"pitch":-0.08726646}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.wait","seconds":13.0}
+{"cmd":"agent.inventory"}
+{"cmd":"agent.act","attack":true}
+{"cmd":"agent.wait","seconds":3.0}
+{"cmd":"agent.inventory"}
+{"cmd":"agent.act","sneak":true}
+{"cmd":"agent.quit"}

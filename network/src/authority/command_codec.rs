@@ -117,6 +117,7 @@ impl AuthorityCommand {
                 cells::put(&mut out, *pos);
                 Ok(out)
             }
+            Self::Gun(order) => Ok(super::gun_query::order::encode(order)),
             Self::Deck(edit) => Ok(super::command_deck::encode(edit)),
             Self::Shoot { dir, held_ms } => Ok(super::command_shoot::encode(dir, *held_ms)),
             Self::Enchant(cmd) => super::command_enchant_codec::encode(cmd),

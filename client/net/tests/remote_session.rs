@@ -15,9 +15,8 @@ use mw_play::{PackConfig, VoxelGame};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
-use std::path::Path;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
+use std::{path::Path, sync::Arc};
 
 const TICKET: [u8; 32] = [42; 32];
 const ORIGIN_CHUNK: ChunkPos = ChunkPos::new(0, 0, 0);
@@ -92,6 +91,7 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 SessionEvent::Mainline { .. } => "Mainline".into(),
                 SessionEvent::Fuses(list) => format!("Fuses({})", list.len()),
                 SessionEvent::Wildlife(_) | SessionEvent::ActorDeaths(_) => "Wildlife".into(),
+                SessionEvent::Guns(f) => format!("Guns({})", f.step),
                 SessionEvent::Helm(t) => format!("Helm({})", t.step),
                 SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),
                 SessionEvent::Motions(m) => format!("Motions({})", m.len()),
