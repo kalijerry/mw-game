@@ -95,7 +95,7 @@ pub fn component_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     for tier in 1..=7u8 {
         let station = line_station(tier.max(*LINE_TIERS.start()));
         // 六档执行件走恒温总装；七档要渗氮柔轮，见 `actuator_t7_line`。
-        if tier >= LINE_ONLY_ACTUATOR && tier < 6 {
+        if (LINE_ONLY_ACTUATOR..6).contains(&tier) {
             out.extend(line_actuator(exists, tier, &station));
         }
         for (name, need) in parts(tier) {
