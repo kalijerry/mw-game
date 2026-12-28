@@ -4,13 +4,17 @@ use mw_items::RecipeRegistry;
 use std::{collections::BTreeSet, sync::Arc};
 
 pub(super) struct Research {
-    /// 研究配方的编号与配方表序号。
+    /// 研究配方的编号与机器里的配方号。
     ids: Vec<(String, u32)>,
     open: Arc<BTreeSet<u32>>,
 }
 
 impl Research {
-    pub(super) fn new(recipes: &RecipeRegistry) -> Self {
+    /// `labs` 是带流体的研究配方，它们不在物品配方表里。
+    pub(super) fn new<'a>(
+        recipes: &RecipeRegistry,
+        labs: impl IntoIterator<Item = &'a (String, u32)>,
+    ) -> Self {
         let names: BTreeSet<String> = mw_content::shard_items::research_recipe_ids()
             .into_iter()
             .collect();
@@ -20,6 +24,7 @@ impl Research {
             .enumerate()
             .filter(|(_, r)| names.contains(&r.id))
             .map(|(i, r)| (r.id.clone(), i as u32))
+            .chain(labs.into_iter().cloned())
             .collect();
         Self {
             ids,

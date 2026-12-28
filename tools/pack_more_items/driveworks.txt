@@ -21,3 +21,10 @@ gearset_matched
 gearbox_t5
 drive_blank_t5
 drive_t5_prime
+billet_overburnt
+forging_upset
+shaft_carburized
+shaft_quenched
+shaft_hardened
+housing_weldment
+flawed_weldment

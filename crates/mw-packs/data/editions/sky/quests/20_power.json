@@ -225,6 +225,38 @@
       ]
     },
     {
+      "id": "sky:generator_t2",
+      "chapter": "sky:power",
+      "title": {
+        "zh": "二级发电机",
+        "en": "Tier two generator"
+      },
+      "desc": {
+        "zh": "电动筛分机要二级电压：工作台用发电机、铁板和导线合出二级发电机。它和筛分机单独接一张网，别和粉碎机等一级机器连在一起。",
+        "en": "The powered sieve needs tier two: craft the tier two generator from a generator, iron plates and wire. Give it and the sieve their own cable run, apart from tier one machines."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "sky:cable"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "generator_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 16
+        }
+      ]
+    },
+    {
       "id": "sky:auto_screen",
       "chapter": "sky:power",
       "title": {
@@ -236,11 +268,11 @@
         "en": "The powered sieve works on its own, yields more per load and reaches rare ores."
       },
       "pos": [
-        6,
+        7,
         0
       ],
       "requires": [
-        "sky:cable"
+        "sky:generator_t2"
       ],
       "tasks": [
         {

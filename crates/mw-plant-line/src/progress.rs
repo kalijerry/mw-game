@@ -12,6 +12,7 @@ pub(crate) fn progress(
     groups: &mut BTreeMap<GroupId, Group>,
     ledger: &mut Ledger,
     consumed: &BTreeSet<Res>,
+    lost: &mut BTreeMap<String, u64>,
     mut power: u64,
     pace_ms: u64,
 ) {
@@ -33,6 +34,7 @@ pub(crate) fn progress(
     }
     for (id, group) in groups.iter_mut() {
         let duration = group.mode.duration_ms;
+        let nominal = group.nominal_outputs().first().copied();
         let before = std::mem::take(&mut group.running);
         for (i, cohort) in before.into_iter().enumerate() {
             let on = powered.get(&(id.clone(), i)).copied().unwrap_or(0);
@@ -59,6 +61,14 @@ pub(crate) fn progress(
                 };
                 push(&mut group.running, moved);
                 continue;
+            }
+            // 首个产物少出的件数记到这种设备头上，供终端指出哪道工序在出废品。
+            if let Some((res, full)) = nominal {
+                let made = cohort.outputs.iter().find(|o| o.0 == res);
+                let short = made.map_or(0, |o| full.saturating_sub(o.1));
+                if short > 0 {
+                    *lost.entry(id.model.clone()).or_default() += short * on;
+                }
             }
             for &(res, k) in &cohort.outputs {
                 take(&mut ledger.reserved, res, k * on);

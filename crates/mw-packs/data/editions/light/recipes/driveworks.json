@@ -1,7 +1,8 @@
 {
   "remove": [
     "shardm_part_casing_t4",
-    "shardm_part_drive_t4"
+    "shardm_part_drive_t4",
+    "shardm_line_actuator_t4_hard"
   ],
   "replace": [
     {

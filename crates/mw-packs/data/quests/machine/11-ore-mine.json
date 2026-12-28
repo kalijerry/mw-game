@@ -237,6 +237,38 @@
    "requires": [
     "machine:mine_hoist"
    ]
+  },
+  {
+   "id": "machine:mine_probe",
+   "chapter": "machine:ore_mine",
+   "title": {
+    "zh": "探矿钻",
+    "en": "Probe drill"
+   },
+   "desc": {
+    "zh": "下挖之前先探：接上传动的探矿钻，准星上列出脚下六十四层里的金属矿，以及有没有矿根。把采石机放在它探过的位置，挖到的就是这些。",
+    "en": "Look before you dig: a driven probe drill lists the metal ore in the sixty-four layers below it, and whether there is an ore root. A quarry put where it stood digs exactly that."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "mine_probe"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "conveyor",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:mine_charge"
+   ]
   }
  ]
 }

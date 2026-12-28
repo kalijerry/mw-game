@@ -1,0 +1,288 @@
+{
+  "chapters": [
+    {
+      "id": "sky:final",
+      "title": {
+        "zh": "终章",
+        "en": "Finale"
+      },
+      "group": "主线",
+      "icon": "sanctum_gate",
+      "order": 50
+    }
+  ],
+  "quests": [
+    {
+      "id": "sky:arm",
+      "chapter": "sky:final",
+      "title": {
+        "zh": "整备武装",
+        "en": "Arm up"
+      },
+      "desc": {
+        "zh": "首领会还手。下去之前先打一把铁剑和一件胸甲，带够吃的。",
+        "en": "The warden fights back. Bring an iron sword, a chestplate and food."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [
+        "sky:first_order"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "iron_sword"
+        },
+        {
+          "type": "have",
+          "item": [
+            "iron_chestplate",
+            "crystal_chestplate"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "torch",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "sky:deep_crystal",
+      "chapter": "sky:final",
+      "title": {
+        "zh": "深层晶体",
+        "en": "Deep crystal"
+      },
+      "desc": {
+        "zh": "圣所之门的四角要深层晶体，从筛网里出。",
+        "en": "The gate corners take deep crystal, sifted out of the sieve."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "sky:first_order"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "deep_crystal",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gravel",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "sky:chips",
+      "chapter": "sky:final",
+      "title": {
+        "zh": "门上的芯片",
+        "en": "Gate chips"
+      },
+      "desc": {
+        "zh": "门的四边要二代芯片，让产线和库网替你做。",
+        "en": "The gate edges take second-generation chips. Let your line and storage network make them."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "requires": [
+        "sky:first_order"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ic_g2",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "sky:gate",
+      "chapter": "sky:final",
+      "title": {
+        "zh": "圣所之门",
+        "en": "Sanctum gate"
+      },
+      "desc": {
+        "zh": "在工作台合出门，放在岛上。走进去就到终境圣所，和平难度进不去。",
+        "en": "Craft the gate and set it on the island. Walking in takes you to the sanctum; peaceful difficulty is refused."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "sky:arm",
+        "sky:deep_crystal",
+        "sky:chips"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "sanctum_gate"
+        },
+        {
+          "type": "visit",
+          "dimension": "base:void_sanctum"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "torch",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "sky:warden",
+      "chapter": "sky:final",
+      "title": {
+        "zh": "终境守卫",
+        "en": "The warden"
+      },
+      "desc": {
+        "zh": "先拆给它回血的水晶，再打守卫。胜利后带走奖杯，走返回门回岛。",
+        "en": "Break the crystals that heal it, then fight. Take the trophy home through the return gate."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "sky:gate"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "sanctum_trophy"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "sky:core_expedition",
+      "chapter": "sky:final",
+      "title": {
+        "zh": "探险核心",
+        "en": "Expedition core"
+      },
+      "desc": {
+        "zh": "奖杯、深层晶体和寻路处理器在组装机里合成。",
+        "en": "Combine the trophy, deep crystal and path processors in an assembler."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "sky:warden"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "omni_core_expedition"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "sky:core_factory",
+      "chapter": "sky:final",
+      "title": {
+        "zh": "工厂核心",
+        "en": "Factory core"
+      },
+      "desc": {
+        "zh": "电路、铁板、齿轮和编排处理器大批投料，让库网自动备齐。",
+        "en": "Feed circuits, plates, gears and processors in bulk; let the network gather them."
+      },
+      "pos": [
+        4,
+        4
+      ],
+      "requires": [
+        "sky:first_order"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "omni_core_factory"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    },
+    {
+      "id": "sky:finale",
+      "chapter": "sky:final",
+      "title": {
+        "zh": "虚空之上",
+        "en": "Above the void"
+      },
+      "desc": {
+        "zh": "两件核心都到手：从一棵树开始的岛，已经有了自己的工厂和战利品。",
+        "en": "Both cores in hand: the island that began as one tree now has a factory and a trophy."
+      },
+      "pos": [
+        6,
+        3
+      ],
+      "requires": [
+        "sky:core_expedition",
+        "sky:core_factory"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "omni_core_expedition"
+        },
+        {
+          "type": "have",
+          "item": "omni_core_factory"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 200
+        }
+      ]
+    }
+  ]
+}

@@ -129,6 +129,12 @@ impl Bot {
             }
             return self.dig_for(item, *block, n);
         }
+        if w.how == How::Tap {
+            return self.tap_cobble(n, depth);
+        }
+        if w.how == How::Grove {
+            return self.fell(n);
+        }
         let mut redo = 0;
         while self.free(item) < n {
             let before = self.free(item);
@@ -209,7 +215,7 @@ impl Bot {
             How::Machine(..) if is_fluid_way(w) => self.run_fluid(w, lots, depth),
             How::Machine(station, _) => self.process(station, w, lots, depth),
             How::Melt(from, to, _) => self.pour(from, to, w, lots, depth),
-            How::Dig(..) => Ok(()),
+            How::Dig(..) | How::Grove | How::Tap => Ok(()),
         }
     }
 }

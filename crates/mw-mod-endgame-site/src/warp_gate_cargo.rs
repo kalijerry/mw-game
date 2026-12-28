@@ -2,7 +2,7 @@
 
 use mw_endgame::warp_gate::sector::{Sector, SectorKind};
 use mw_endgame::warp_gate::voyage::contract;
-use mw_endgame::warp_gate::WarpGateState;
+use mw_endgame::warp_gate::{supply, WarpGateState};
 use mw_machine::Machine;
 
 /// 跃迁门用到的宿主物品编号。
@@ -62,6 +62,26 @@ impl WarpGateIds {
     }
 
     /// 搬一轮。
+    /// 门口在等上环的件数，按段型。
+    pub(crate) fn waiting(&self, m: &Machine) -> [u8; 3] {
+        let mut n = [0u32; 3];
+        for &(sector, id) in &self.sectors {
+            n[sector.kind as usize] += m.input.count(id);
+        }
+        n.map(|n| n.min(u32::from(u8::MAX)) as u8)
+    }
+
+    /// 堆场只收环上还缺的件数：多出来的留在上游，不在门口越堆越多。
+    fn fit_yard(&self, state: &WarpGateState, m: &mut Machine) {
+        let waiting = self.waiting(m);
+        for &(sector, id) in &self.sectors {
+            let kind = sector.kind;
+            let want = supply::lacking(state.ring(), kind);
+            let room = u32::from(want.saturating_sub(waiting[kind as usize]));
+            m.input.set_capacity(id, m.input.count(id) + room);
+        }
+    }
+
     pub(crate) fn exchange(&self, state: &mut WarpGateState, m: &mut Machine) {
         for (kind, id) in SectorKind::ALL.into_iter().zip(self.rework) {
             if let Some(id) = id {
@@ -80,6 +100,7 @@ impl WarpGateIds {
                 let _ = state.place(sector);
             }
         }
+        self.fit_yard(state, m);
         if let Some(fuel) = self.fuel {
             let have = m.input.count(fuel);
             if have > 0 && m.input.extract(fuel, have) == have {

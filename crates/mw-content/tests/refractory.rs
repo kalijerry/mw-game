@@ -82,3 +82,35 @@ fn the_fitting_line_has_a_good_and_a_degraded_way_for_each_part() {
     // 驱动件的料里含执行件那一套，五样齐了要先做驱动件。
     assert!(find("drive_t6") < find("actuator_t6"));
 }
+
+#[test]
+fn single_crystal_is_a_longer_way_that_needs_fewer_blades() {
+    let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
+    let have = mw_content::survival::reachable_from(&items, &recipes, raw(), |_| true).unwrap();
+    for key in ["sx_cast", "sx_stripped", "sx_blank", "turbine_blade_sx"] {
+        assert!(have.contains(key), "{key} 从原料做不出来");
+    }
+    let book = mw_content::station_book().unwrap();
+    let need = |out: &str, blade: &str| -> Vec<u32> {
+        (book.fluids().iter())
+            .filter(|r| r.items_out.iter().any(|(k, _)| k == out))
+            .flat_map(|r| r.items_in.iter().filter(|(k, _)| k == blade))
+            .map(|(_, n)| *n)
+            .collect()
+    };
+    assert_eq!(need("upper_turbopump", "turbine_blade"), [4]);
+    assert_eq!(need("upper_turbopump", "turbine_blade_sx"), [2]);
+    // 两种涂层：原来的厚层只用氧化铝；薄层少一半氧化铝，要粘结层和冷却水。
+    let coat: Vec<_> = (book.fluids().iter())
+        .filter(|r| r.items_out.iter().any(|(k, _)| k == "turbine_blade"))
+        .filter(|r| r.items_in.iter().any(|(k, _)| k == "cast_blade"))
+        .collect();
+    let of = |i: usize, key: &str| {
+        let found = coat[i].items_in.iter().find(|(k, _)| k == key);
+        found.map_or(0, |(_, n)| *n)
+    };
+    let water = |i: usize| coat[i].fluids_in.iter().any(|(f, _)| f == "water");
+    assert_eq!(coat.len(), 2);
+    assert!(of(0, "alumina") > of(1, "alumina") && !water(0) && water(1));
+    assert!(of(0, "bond_coat_powder") == 0 && of(1, "bond_coat_powder") > 0);
+}

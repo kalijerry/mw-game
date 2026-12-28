@@ -14,6 +14,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod dig;
+mod probe;
+pub use probe::Survey;
 mod run;
 mod save;
 mod view;
@@ -38,12 +40,15 @@ const KINDS: [(&str, bool, bool); 3] = [
 /// 刷石机：和采石机一样往前递货，但不用传动，也不往下挖。
 const MAKER: &str = "base:cobble_maker";
 /// 矿井设备，下标即 [`mw_mine::Services`] 里的顺序。
-const GEAR: [&str; 4] = [
+const GEAR: [&str; 5] = [
     "base:mine_fan",
     "base:mine_pump",
     "base:mine_hoist",
     "base:mine_crusher",
+    "base:mine_probe",
 ];
+/// 探矿钻在 [`GEAR`] 里的下标。
+const PROBE: usize = 4;
 
 /// 世界里所有传送带、机械臂、采石机与刷石机。
 pub struct Conveyor {
@@ -221,7 +226,8 @@ impl Conveyor {
         }
         let ends: Vec<(BlockPos, BlockPos, bool)> = {
             let set = self.read();
-            let outside = |p: BlockPos| !set.cells.contains_key(&p);
+            let cells = &set.cells;
+            let outside = move |p: BlockPos| !cells.contains_key(&p);
             set.cells
                 .iter()
                 .filter(|(&p, _)| world.block(p).is_some())
@@ -229,7 +235,11 @@ impl Conveyor {
                     let take =
                         (c.arm && !c.digs && outside(c.back(p))).then(|| (p, c.back(p), true));
                     let give = outside(c.front(p)).then(|| (p, c.front(p), false));
-                    take.into_iter().chain(give)
+                    // 刷石机往挨着的任何一只容器出货，六面都开句柄。
+                    let sides = set.makers.contains(&p).then_some(run::SIDES);
+                    let sides = sides.into_iter().flatten().map(move |s| p.offset(s));
+                    let sides = sides.filter(|&e| outside(e)).map(move |e| (p, e, false));
+                    take.into_iter().chain(give).chain(sides)
                 })
                 .collect()
         };

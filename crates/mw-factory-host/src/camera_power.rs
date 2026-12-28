@@ -47,6 +47,9 @@ pub(crate) struct CameraLoads {
     installed: bool,
     /// 端口序号从 `SEQ` 往下再错开这么多，几份登记表互不重号。
     skip: u32,
+    /// 没贴线缆的用电方还认传动：按机器端子自己的节点申请，轴或水车风车带得到就有电。
+    /// 这时最多要这么多，一台轴引擎带得起。
+    drive_cap: Option<Power>,
 }
 
 struct Client {
@@ -98,6 +101,12 @@ impl CameraLoads {
         }
     }
 
+    /// 让这份登记表里的用电方也能吃传动轴和水车风车的动力；它们得是机器。
+    pub(crate) fn on_drives(mut self, cap: Power) -> Self {
+        self.drive_cap = Some(cap);
+        self
+    }
+
     /// 已求解过的各位置是否分足。
     pub(crate) fn results(&self) -> Vec<(BlockPos, bool)> {
         lock(&self.loads)
@@ -135,7 +144,12 @@ impl CameraLoads {
                     let mut near = AROUND.iter().map(|d| cell.offset(*d));
                     near.find_map(|p| factory.cable_node(p))
                 };
-                let node = beside(pos).or_else(|| body(pos).into_iter().find_map(beside));
+                let mut node = beside(pos).or_else(|| body(pos).into_iter().find_map(beside));
+                let mut demand = demand;
+                if let (None, Some(cap)) = (node, self.drive_cap) {
+                    node = factory.terminal_node(pos);
+                    demand = demand.min(cap);
+                }
                 Load {
                     pos,
                     demand,
