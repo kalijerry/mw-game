@@ -39,9 +39,9 @@ def hoppers():
     spouts = {"hopper": ([6, 4, 0], [10, 8, 4]), "hopper_east": ([12, 4, 6], [16, 8, 10]),
               "hopper_south": ([6, 4, 12], [10, 8, 16]), "hopper_west": ([0, 4, 6], [4, 8, 10]),
               "hopper_floor": ([6, 0, 6], [10, 4, 10])}
-    bowl = [box([0, 10, 0], [16, 16, 16], "iron_block"), box([4, 4, 4], [12, 10, 12], "iron_block")]
-    return {key: {"model": "faces", "render": "cutout", "faces": {"all": "iron_block"},
-                  "parts": {"boxes": bowl + [box(lo, hi, "iron_block")]}}
+    bowl = [box([0, 10, 0], [16, 16, 16], "rig_steel"), box([4, 4, 4], [12, 10, 12], "rig_cast")]
+    return {key: {"model": "faces", "render": "cutout", "faces": {"all": "rig_steel"},
+                  "parts": {"boxes": bowl + [box(lo, hi, "rig_brass")]}}
             for key, (lo, hi) in spouts.items()}
 
 
@@ -66,8 +66,7 @@ def small_models():
                             box([5, 0, 5], [11, 16, 11], "rig_brass"), box([5, 5, 0], [11, 11, 16], "rig_brass")],
                            "rig_brass")
     # The auto crafter is a base block too: a bench top on a metal body.
-    out["crafter"] = {"model": "faces", "faces": {"up": "workbench_top", "down": "iron_block",
-                                                  "side": "iron_block"}}
+    out["crafter"] = {"model": "faces", "faces": {"up": "workbench_top", "down": "plate", "side": "plate"}}
     return out
 
 

@@ -1,7 +1,7 @@
 {
   "base:mine_probe": {
     "faces": {
-      "all": "iron_block"
+      "all": "rig_cast"
     },
     "feature": "factory",
     "model": "faces",
@@ -9,7 +9,7 @@
       "boxes": [
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             2,
@@ -24,7 +24,7 @@
         },
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             2,
@@ -39,7 +39,7 @@
         },
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             12,
@@ -54,7 +54,7 @@
         },
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             12,
@@ -84,7 +84,7 @@
         },
         {
           "faces": {
-            "all": "iron_block"
+            "all": "rig_cast"
           },
           "from": [
             6,
@@ -99,7 +99,7 @@
         },
         {
           "faces": {
-            "all": "coal_block"
+            "all": "rig_graphite"
           },
           "from": [
             7,
