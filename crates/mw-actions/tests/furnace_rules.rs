@@ -110,3 +110,24 @@ fn pauses_on_fuel_exhaustion_and_resumes_when_refueled() {
     step_ms(&mut slots, &mut burn, &items, &recipes, 2_000);
     assert_eq!(slots[OUTPUT], stack(&items, "iron_ingot", 1));
 }
+
+/// 没有配方拿煤当料时煤只能当燃料；有这样的配方（轻量版的硅片）时原料槽照收。
+#[test]
+fn coal_is_fuel_only_unless_a_furnace_recipe_uses_it() {
+    let (items, recipes) = mw_sandbox::builtin().unwrap();
+    let fuel_only = mw_mod_containers::fuel_only_items(&items, &recipes);
+    for key in ["coal", "charcoal", "plank", "stick"] {
+        assert!(fuel_only.contains(key), "{key}");
+    }
+    // 原木还能烧成木炭。
+    assert!(!fuel_only.contains("log"));
+
+    let uses_coal = RecipeRegistry::from_json(
+        &items,
+        r#"{"recipes": [{"id": "coal_input", "station": "furnace",
+            "inputs": [{"item": "sand", "count": 2}, {"item": "coal", "count": 1}],
+            "time_ms": 6000, "energy": 0, "output": {"item": "glass", "count": 1}}]}"#,
+    )
+    .unwrap();
+    assert!(!mw_mod_containers::fuel_only_items(&items, &uses_coal).contains("coal"));
+}

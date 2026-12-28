@@ -94,7 +94,7 @@ fn run(
         } => {
             let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
             if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
-                furnace::admit(*slot, *dir, key)?;
+                furnace::admit(*slot, *dir, key, view.fuel_only(&key.item))?;
             }
             match (conv, cap) {
                 (Some(conv), Some(cap)) => {
@@ -124,7 +124,8 @@ fn run(
         } => {
             let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
             if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
-                furnace::admit_swap(*slot, from, to)?;
+                let fuel_only = to.as_ref().is_some_and(|(k, _)| view.fuel_only(&k.item));
+                furnace::admit_swap(*slot, from, to, fuel_only)?;
             }
             match (conv, cap) {
                 (Some(conv), Some(cap)) => {

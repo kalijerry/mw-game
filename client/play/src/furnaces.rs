@@ -23,7 +23,7 @@ pub const FURNACE_OUTPUT_SLOT: usize = 3;
 pub const FURNACE_SLOTS: usize = 4;
 
 /// 默认燃料燃烧时长表（毫秒），与容器域共用同一张表。
-pub use mw_mod_containers::fuel_burn_ms;
+pub use mw_mod_containers::{fuel_burn_ms, is_fuel_only};
 
 /// 与背包共享附加数据句柄的熔炉槽。
 pub type FurnaceStack = mw_items::ItemStack;

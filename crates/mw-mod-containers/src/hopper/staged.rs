@@ -42,6 +42,10 @@ impl<'a, N: Fn([Coord; 3]) -> Option<&'a str>, H: Fn([Coord; 3]) -> bool> Hopper
     fn halted(&self, hopper: [Coord; 3]) -> bool {
         (self.halted)(hopper)
     }
+
+    fn fuel_only(&self, item: &str) -> bool {
+        self.state.fuel_only().contains(item)
+    }
 }
 
 /// 全部漏斗搬运一个周期、再让 `docks`（发货口，收货口）各送一批的差量。`name` 给出已加载格子的方块名，`halted` 给出被停住的漏斗。
