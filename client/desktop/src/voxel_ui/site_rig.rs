@@ -203,7 +203,7 @@ impl VoxelUi {
             let put = |id| {
                 let def = s.items.get(id);
                 let held = cursor.filter(|c| c.item == id).map_or(0, |c| c.count);
-                let n = (s.inv.inv.count(id) + u32::from(held)).min(u32::from(def.max_stack));
+                let n = (s.inv.inv.count(id) + held).min(def.max_stack);
                 SiteAction {
                     key: format!("put:{}:{n}", def.key).into(),
                     target: "".into(),
