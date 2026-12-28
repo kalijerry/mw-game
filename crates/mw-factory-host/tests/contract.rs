@@ -217,7 +217,11 @@ fn the_power_station_is_built_without_any_cable() {
         let want = format!("phase:era_steam:{phase}");
         assert!(done.contains(&want), "{done:?} {:?}", view(&hall));
     }
-    assert_eq!(drain(&mut hall, SITE, "era_plan_electric"), 1, "图纸在工地台领");
+    assert_eq!(
+        drain(&mut hall, SITE, "era_plan_electric"),
+        1,
+        "图纸在工地台领"
+    );
 }
 
 #[test]
