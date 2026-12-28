@@ -1,0 +1,6 @@
+item.iron_hull_riveted = Riveted iron hull plate
+item.iron_hull_welded = Welded iron hull plate
+item.steel_hull_riveted = Riveted steel hull plate
+item.steel_hull_welded = Welded steel hull plate
+item.hull_hammer = Plate hammer
+item.welding_torch = Welding torch
