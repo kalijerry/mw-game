@@ -51,7 +51,10 @@ async fn placed_gate_leads_to_the_warden_and_death_keeps_progress() -> Result<()
     let again = rig.hud().await?.0;
     assert!(again.boss_active);
     assert_eq!(again.boss_hp, before.boss_hp);
-    let _ = rig.save_and_close()?;
+    let dir = rig.save_dir();
+    let _home = rig.save_and_close()?;
+    let ledger = super::helpers::read_ledger_at(&dir)?;
+    assert_eq!(ledger.death_count, 1, "通关页要数得出死过几次");
     Ok(())
 }
 
