@@ -1,6 +1,7 @@
 //! 哪些页面换成控制台版面，以及各自的状态行、多选一、量条和格子件数从哪读。
 
 use super::control_room;
+use super::rail::RAIL;
 
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
 pub(in super::super) struct Choice {
@@ -44,7 +45,11 @@ pub(super) struct Stepper {
     pub(super) prefix: &'static str,
 }
 
-const fn stepper(caption: &'static str, row: &'static str, prefix: &'static str) -> Stepper {
+pub(super) const fn stepper(
+    caption: &'static str,
+    row: &'static str,
+    prefix: &'static str,
+) -> Stepper {
     Stepper {
         caption,
         row,
@@ -207,26 +212,6 @@ const DOCK: Spec = Spec {
     progress: false,
     choices: &[],
     steppers: &[stepper("ui.site.console.route", "dock_route", "lane:")],
-    gauges: &[],
-};
-
-const RAIL: Spec = Spec {
-    state: true,
-    stored: &[],
-    right: "rail_train",
-    progress: false,
-    choices: &[Choice {
-        caption: "ui.site.console.interval",
-        row: "rail_slot",
-        options: &[
-            ("rslot:0", "rail_when_full", "ui.site.value.rail_when_full"),
-            ("rslot:30", "30", "ui.site.console.s30"),
-            ("rslot:60", "60", "ui.site.console.s60"),
-            ("rslot:120", "120", "ui.site.console.s120"),
-            ("rslot:300", "300", "ui.site.console.s300"),
-        ],
-    }],
-    steppers: &[stepper("ui.site.console.line", "rail_line", "rline:")],
     gauges: &[],
 };
 

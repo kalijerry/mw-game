@@ -4,6 +4,7 @@
 //! 认不出的按钮照原样留在主页，不会丢。
 
 mod control_room;
+mod rail;
 mod specs;
 mod steps;
 
