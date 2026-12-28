@@ -39,6 +39,9 @@ const ALWAYS: u8 = 4;
 const MAX_TUFTS: u32 = 512;
 /// 贴图上每簇左右各让开这么多，整数部分才不会串到下一档。
 const INSET: f32 = 1. / 128.;
+/// 草尖那一边往贴图里收半个纹素（按最小的 32 像素贴图算）。方块贴图是循环采样的，
+/// 压在边上会取到对面那一行草根，远看是草丛上方一道道虚线。
+const TOP_INSET: f32 = 1. / 64.;
 
 /// 一片立着的面片。
 struct Blade {
@@ -87,7 +90,10 @@ fn stand(b: &Blade, look: &Look, mesh: &mut MeshData) {
                 b.foot[1] + b.tall * up as f32,
                 b.foot[2] + sin * along + b.lean[1] * up as f32,
             ],
-            uv: [b.u[side] + f32::from(b.rank), b.v[1 - up]],
+            uv: [
+                b.u[side] + f32::from(b.rank),
+                b.v[1 - up] + TOP_INSET * up as f32,
+            ],
             face: LIT_FACE,
             texture: look.texture,
             ao: if up == 0 { 2 } else { 0 },

@@ -62,6 +62,18 @@ impl RecipeScreen {
                 self.selected == Some(id),
             );
         }
+        if self.results.is_empty() {
+            out.styled_text(
+                search_box.x,
+                search_box.bottom() + 12.0,
+                crate::i18n::tr("ui.widget.picker.no_match"),
+                FONT_CAPTION,
+                FontStyle::Regular,
+                Some(search_box.w),
+                tokens.text_secondary,
+                Align::Left,
+            );
+        }
         for (i, key) in [
             "ui.recipe.tab.how",
             "ui.recipe.tab.used",
