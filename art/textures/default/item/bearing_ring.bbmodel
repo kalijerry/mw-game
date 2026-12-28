@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"bearing_ring","resolution":{"width":16,"height":16},"elements":[{"uuid":"152fd0cc-50f9-54ed-905d-13afc09c4872","name":"bearing_ring","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["152fd0cc-50f9-54ed-905d-13afc09c4872"],"groups":[],"textures":[{"uuid":"e9569ca3-b270-5fc8-ad8b-8cbcfa0d58ca","id":"0","name":"bearing_ring.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqklEQVR4nGNgoBAw4pKobZ//H8Y+duQgw96tC7CqRRFE1oQLoBvGRIpmBgYGBisbewZn7wS4WhZcCjesWcZw+exuuE3IFljZ2DPs3boA1QX4NDMwMDA0VyZiDQMmdNOxacZmCMwbGC7ApRkXwOoFkg04duQgZQYgxyu+6ESWg+nB6gVshqCnTBhACVUrG3uCToZpxnDB3q0LGAmFBbpmFBegA+Tkiq6JqgAAM/FWiaT3EjMAAAAASUVORK5CYII="}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "bearing_ring",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "152fd0cc-50f9-54ed-905d-13afc09c4872",
+			"name": "bearing_ring",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"152fd0cc-50f9-54ed-905d-13afc09c4872"
+	],
+	"textures": [
+		{
+			"uuid": "e9569ca3-b270-5fc8-ad8b-8cbcfa0d58ca",
+			"name": "bearing_ring.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAADASURBVDhPY2AYlOD2q4//d5y9+3/Sqn0oGF0dBgBp+v3j+X90Awo6FoD5IHGcBoEkQZrNPVPBWNXQE45B/IDURrBmkEEgNopmmM0wzSiSSABmCMgyFHUwp4FsQ9GBBcC8g2IAzJ/4bIcBkGUYamHOAjkRnytgAQkLI7gESCNyDIAMRA5IZL9jtQgWyiCnwUIaFivo0QpzPoZLYZIgGmQYLEaQMUgTSA0Io2iGAZhCZNfADMZpMzaAnIiQMbq6wQEAtKUloePzZpkAAAAASUVORK5CYII=",
+			"path": "",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "AI art assistant"
+}
