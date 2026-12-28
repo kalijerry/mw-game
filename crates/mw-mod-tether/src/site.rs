@@ -35,8 +35,8 @@ pub trait AnchorIo {
     fn take_core(&mut self, anchor: BlockPos) -> bool;
     /// 进货格里有没有导电芯。
     fn has_core(&mut self, anchor: BlockPos) -> bool;
-    /// 从进货格取走一个货舱。
-    fn take_pod(&mut self, anchor: BlockPos) -> Option<Pod>;
+    /// 从进货格取走一个 `wanted` 认的货舱。
+    fn take_pod(&mut self, anchor: BlockPos, wanted: &dyn Fn(Pod) -> bool) -> Option<Pod>;
     /// 货舱到了轨道站；站上收不下返回假，原舱带回。
     fn deliver(&mut self, pod: Pod) -> bool;
     /// 下行车落地，把带回的东西放进锚点出货格；放不下返回假。
@@ -77,6 +77,8 @@ pub struct AnchorView {
     pub stations: u8,
     /// 缆里穿了导电芯。
     pub core: bool,
+    /// 船坞转运仓接上了几段，满 [`crate::DOCK_SECTIONS`] 段算建成。
+    pub dock: u8,
     /// 每台爬升器这一班；在地面为 `None`。
     pub cars: [Option<Ride>; MAX_CLIMBERS],
     /// 这根缆上爬升器单程要多少毫秒。
@@ -107,6 +109,8 @@ pub struct Scrapped {
     pub stations: u8,
     /// 导电芯。
     pub core: bool,
+    /// 船坞上接好的舱段数。
+    pub dock: u8,
     /// 还没送到和原样带回的货舱。
     pub pods: [Option<Pod>; MAX_CLIMBERS],
     /// 加工好还没卸下的成品，按做它的舱记。
@@ -122,6 +126,7 @@ pub(crate) struct State {
     pub(crate) climbers: u8,
     pub(crate) stations: u8,
     pub(crate) core: bool,
+    pub(crate) dock: u8,
     pub(crate) cars: [Option<Haul>; MAX_CLIMBERS],
     /// 班表的钟，一个来回一圈。
     pub(crate) clock: u64,
@@ -136,6 +141,7 @@ impl State {
             climbers: 0,
             stations: 0,
             core: false,
+            dock: 0,
             cars: [None; MAX_CLIMBERS],
             clock: 0,
         }

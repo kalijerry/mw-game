@@ -50,6 +50,7 @@ pub(crate) enum Content {
     Storage(mw_factory_host::StorageCard),
     Line(mw_factory_host::LineCard),
     Quarry(mw_factory_host::QuarryCard),
+    Probe(mw_factory_host::ProbeCard),
     Cooling(mw_factory_host::CoolingCard),
     Grid(mw_factory_host::GridCard),
     #[cfg(feature = "farm")]
@@ -75,7 +76,9 @@ impl VoxelGame {
             || self.farm_here(block)
             || self.fluid_pipe_here(block)
             // 采石机也不能右键，深部缺设备时要在准星上说明。
-            || self.registry().def(block).is_some_and(|d| d.name.starts_with("base:quarry"))
+            || self.registry().def(block).is_some_and(|d| {
+                d.name.starts_with("base:quarry") || d.name == "base:mine_probe"
+            })
             // 母线、出线间隔、变流柜和逆变站不能右键，状态要在准星上说明。
             || self.registry().def(block).is_some_and(|d| {
                 ["busbar", "line_bay", "rectifier_", "frequency_drive", "central_inverter"]
@@ -116,6 +119,7 @@ impl VoxelGame {
 
     /// 装下服务端回的 `pos` 处窗口内容；不是机器也不是储罐就清掉。
     pub fn install_looked_machine(&mut self, pos: BlockPos, data: Option<&[u8]>) {
+        use mw_factory_host::ProbeCard;
         use mw_factory_host::{
             CoolingCard, GridCard, LineCard, MachineWindow, PipeWindow, QuarryCard, StorageCard,
             TankWindow,
@@ -145,6 +149,9 @@ impl VoxelGame {
             }
             if GridCard::is_grid(d) {
                 return GridCard::decode(d).ok().map(Content::Grid);
+            }
+            if ProbeCard::is_probe(d) {
+                return ProbeCard::decode(d).ok().map(Content::Probe);
             }
             let machine = MachineWindow::decode(d).ok()?;
             Some(Content::Machine(Box::new(machine)))

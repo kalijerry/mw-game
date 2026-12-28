@@ -66,3 +66,12 @@ fn the_fourth_tier_bench_grades_seven_drives_in_eight_prime() {
     let out = ["drive_t5_prime", "drive_t5"];
     assert_eq!(run("base:run_in_bench_t4", &parts, None, out), [7, 1]);
 }
+
+/// 四档钢板焊接箱体和钛箱体一样过探伤。
+#[test]
+fn one_welded_housing_in_eight_fails_inspection() {
+    let parts = [("plate_steel", 16), ("rod_steel", 4)];
+    let out = ["housing_weldment", "flawed_weldment"];
+    let weld = run("base:case_welder_t4", &parts, Some("nitrogen"), out);
+    assert_eq!(weld, [7, 1]);
+}

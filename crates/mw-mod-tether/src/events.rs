@@ -65,6 +65,7 @@ impl TetherSite {
                     climbers: gone.climbers,
                     stations: gone.stations,
                     core: gone.core,
+                    dock: gone.dock,
                     pods: gone.cars.map(|c| {
                         c.filter(|h| h.ms < top || h.back == Some(Down::Pod))
                             .map(|h| h.pod)

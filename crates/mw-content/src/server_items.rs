@@ -47,7 +47,7 @@ const MACHINES: [Entry; 5] = [
 ];
 
 /// 厂内流转的料：编号、名字、颜色。
-const GOODS: [Good; 11] = [
+const GOODS: [Good; 12] = [
     ("mlb_4", "四层线路板", 0x2f_8f_5a),
     ("mlb_8", "八层线路板", 0x1f_6f_4a),
     ("mlb_12", "十二层线路板", 0x12_52_36),
@@ -59,6 +59,7 @@ const GOODS: [Good; 11] = [
     ("server_mainboard", "服务器主板", 0x27_5c_40),
     ("server_bare", "待老化服务器", 0x6a_72_7c),
     ("server_reject", "老化不合格整机", 0x7a_4a_40),
+    ("retired_server", "退役整机", 0x55_58_60),
 ];
 
 /// 登记用的一份，列在 [`crate::whole_machines`] 的总表里。

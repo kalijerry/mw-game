@@ -538,6 +538,143 @@
           "count": 2
         }
       ]
+    },
+    {
+      "id": "machine:overburnt",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "猛火快烧",
+        "en": "Fast heating"
+      },
+      "desc": {
+        "zh": "钢锭掺焦炭猛烧，一炉出得快一倍，但八件里固定有一件过烧。过烧坯只能回炉。",
+        "en": "Coke heating doubles throughput, but one billet in eight always overburns and can only be remelted."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "billet_overburnt",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:forge_furnace"
+      ]
+    },
+    {
+      "id": "machine:forging_upset",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "镦拔提高锻比",
+        "en": "Upset forging"
+      },
+      "desc": {
+        "zh": "锻件在锻锤上再镦拔一遍，两件并一件，锻比够高才经得起渗碳。",
+        "en": "Work two forgings into one on the trip hammer. Only a high forge ratio takes carburising."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "forging_upset",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:forging"
+      ]
+    },
+    {
+      "id": "machine:shaft_hardened",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "做耐磨轴",
+        "en": "Wear shafts"
+      },
+      "desc": {
+        "zh": "镦拔锻件先渗碳、再淬火、最后低温回火。工序多，但减速箱和执行件少用一半的轴。",
+        "en": "Carburise, quench, then temper low. It takes longer, but gearboxes and actuators need half as many shafts."
+      },
+      "pos": [
+        5,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "shaft_hardened",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:forging_upset",
+        "machine:heat_treat"
+      ]
+    },
+    {
+      "id": "machine:welded_housing",
+      "chapter": "machine:electric_driveworks",
+      "title": {
+        "zh": "焊接箱体",
+        "en": "Welded housings"
+      },
+      "desc": {
+        "zh": "钢板焊箱体不用铝水。四档焊机八件过七件，探伤不过的补焊。",
+        "en": "Weld housings from steel plate instead of casting aluminium. The tier 4 welder passes seven in eight; repair the rest."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "case_welder_t4"
+        },
+        {
+          "type": "submit",
+          "item": "housing_weldment",
+          "count": 7
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 4
+        }
+      ],
+      "requires": [
+        "machine:housing"
+      ]
     }
   ]
 }

@@ -1,7 +1,11 @@
 //! 哪些页面换成控制台版面，以及各自的状态行、多选一、量条和格子件数从哪读。
 
-use super::control_room;
 use super::rail::RAIL;
+use super::{control_room, raw};
+use mw_play::{SitePage, SiteValue};
+
+mod small;
+use small::{DYE, ENRICH, GARDEN, GENERATOR, KITCHEN, SEWING};
 
 /// 一组多选一：标题键、当前值在哪一行、各项的（按钮键、行值、文字键）。
 pub(in super::super) struct Choice {
@@ -23,6 +27,37 @@ pub(in super::super) enum Stored {
     Row(&'static str, &'static str),
     /// 一行写是什么，另一行写几件。
     Pair(&'static str, &'static str),
+    /// 每一行的键是“前缀 + 物品名”，值是件数。
+    Prefix(&'static str),
+}
+
+impl Stored {
+    /// 读出（物品名、件数、用掉的行键）。
+    pub(super) fn read<'a>(&self, page: &'a SitePage) -> Vec<(&'a str, u32, Vec<&'a str>)> {
+        let count = |text: Option<&str>| text.and_then(|t| t.trim().parse().ok());
+        match *self {
+            Stored::Row(row, item) => count(raw(page, row))
+                .map(|n| (item, n, vec![row]))
+                .into_iter()
+                .collect(),
+            Stored::Pair(what, number) => raw(page, what)
+                .zip(count(raw(page, number)))
+                .map(|(item, n)| (item, n, vec![what, number]))
+                .into_iter()
+                .collect(),
+            Stored::Prefix(prefix) => page
+                .rows
+                .iter()
+                .filter_map(|(key, value)| {
+                    let item = key.strip_prefix(prefix)?;
+                    let SiteValue::Text(n) = value else {
+                        return None;
+                    };
+                    Some((item, count(Some(n))?, vec![&**key]))
+                })
+                .collect(),
+        }
+    }
 }
 
 /// 一类页面的版面登记。
@@ -118,69 +153,6 @@ const GRAVITY: Spec = Spec {
     ],
 };
 
-const GENERATOR: Spec = Spec {
-    state: true,
-    stored: &[Stored::Pair("input_item", "input_count")],
-    right: "gen_output",
-    progress: false,
-    steppers: &[],
-    choices: &[],
-    gauges: &[],
-};
-
-const SEWING: Spec = Spec {
-    state: false,
-    stored: &[
-        Stored::Row("cloth", "cloth"),
-        Stored::Row("bronze", "plate_bronze"),
-        Stored::Row("steel", "plate_steel"),
-    ],
-    right: "",
-    progress: false,
-    steppers: &[],
-    // 每样衣物一行三档，按钮上只写用料。
-    choices: &[
-        Choice {
-            caption: "ui.site.console.sew_jacket",
-            row: "",
-            options: &[
-                ("sew_jacket", "", "ui.site.console.sew_jacket_t1"),
-                ("sew_jacket_t2", "", "ui.site.console.sew_jacket_t2"),
-                ("sew_jacket_t3", "", "ui.site.console.sew_jacket_t3"),
-            ],
-        },
-        Choice {
-            caption: "ui.site.console.sew_hood",
-            row: "",
-            options: &[
-                ("sew_hood", "", "ui.site.console.sew_small_t1"),
-                ("sew_hood_t2", "", "ui.site.console.sew_small_t2"),
-                ("sew_hood_t3", "", "ui.site.console.sew_small_t3"),
-            ],
-        },
-        Choice {
-            caption: "ui.site.console.sew_gloves",
-            row: "",
-            options: &[
-                ("sew_gloves", "", "ui.site.console.sew_small_t1"),
-                ("sew_gloves_t2", "", "ui.site.console.sew_small_t2"),
-                ("sew_gloves_t3", "", "ui.site.console.sew_small_t3"),
-            ],
-        },
-    ],
-    gauges: &[],
-};
-
-const ENRICH: Spec = Spec {
-    state: false,
-    stored: &[Stored::Pair("ore", "ore_count")],
-    right: "rigid",
-    progress: false,
-    steppers: &[],
-    choices: &[],
-    gauges: &[],
-};
-
 const WARP: Spec = Spec {
     state: true,
     stored: &[],
@@ -249,6 +221,9 @@ pub(in super::super) fn spec(kind: &str) -> Option<&'static Spec> {
         "generator" => Some(&GENERATOR),
         "sewing" => Some(&SEWING),
         "enrich" => Some(&ENRICH),
+        "dye" => Some(&DYE),
+        "garden" => Some(&GARDEN),
+        "kitchen" => Some(&KITCHEN),
         "warp_gate" => Some(&WARP),
         "launch" => Some(&LAUNCH),
         "dock" => Some(&DOCK),
