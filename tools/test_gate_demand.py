@@ -6,6 +6,7 @@ import unittest
 
 import gate_demand
 import gate_demand_model as model
+import gate_demand_projects as projects
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -89,6 +90,49 @@ class HandChains(unittest.TestCase):
         self.assertAlmostEqual(model.gain_loops(data)[0][0], 1.25)
         plan, _ = run(lines, {"plate": 5})
         self.assertAlmostEqual(plan.raw["ore"], 4)
+
+
+class Projects(unittest.TestCase):
+    LINES = [
+        "raw\tore",
+        "raw\tpaper",
+        recipe("press", "plate", 1, "ore*2"),
+        recipe("mill", "beam", 1, "ore*1"),
+        recipe("bench", "stepper", 1, "ore*1,era_plan_next*1"),
+    ]
+    ORDERS = [
+        {
+            "id": "yard",
+            "kind": "project",
+            "requires": [],
+            "phases": [
+                {
+                    "lots": [{"id": "frame", "specs": [{"items": {"plate": 8}}, {"items": {"beam": 6}}]}],
+                    "reward": {"era_plan_next": 1},
+                }
+            ],
+        },
+        {
+            "id": "print",
+            "kind": "small",
+            "requires": ["yard"],
+            "phases": [{"lots": [{"id": "a", "specs": [{"items": {"paper": 4}}]}], "reward": {"era_plan_next": 1}}],
+        },
+    ]
+
+    def test_project_is_done_once_and_the_plan_is_printed(self):
+        # 工程一次收 6 根便宜的梁；三台设备各要一张图纸，每张 4 张纸，工程不重做。
+        data, eras = projects.join(model.parse("\n".join(self.LINES)), self.ORDERS)
+        self.assertEqual(eras, {"era:yard": 1})
+        raws = model.natural(data)
+        pick = model.choose(data, raws, "material")
+        plan = model.solve(data, raws, pick, {"stepper": 3, **eras})
+        self.assertAlmostEqual(plan.raw["ore"], 3 + 6)
+        self.assertAlmostEqual(plan.raw["paper"], 12)
+
+    def test_project_nobody_waits_for_is_not_a_target(self):
+        data = model.parse("\n".join(self.LINES[:4]))
+        self.assertEqual(projects.join(data, self.ORDERS)[1], {})
 
 
 class SourceLists(unittest.TestCase):
