@@ -48,7 +48,8 @@ impl Trial {
         if now.difference(&self.known).next().is_some() {
             // 试产中又添一座，还算同一轮。
             if self.left == 0 {
-                self.before = self.usual.take().or(self.before);
+                let shipped = self.usual.take().filter(|r| r.made > 0);
+                self.before = shipped.or(self.before);
             }
             self.left = TRIAL_TICKS;
         }
@@ -73,7 +74,8 @@ impl Trial {
                 power: self.power / self.ticks,
                 lost: lost.saturating_sub(self.mark.1),
             };
-            if rate.made > self.usual.map_or(0, |r| r.made) {
+            // 一件没出也记：出货口堵了的话，对比里要看得到是 0。
+            if self.usual.is_none_or(|r| rate.made > r.made) {
                 self.usual = Some(rate);
             }
             (self.ticks, self.power) = (0, 0);
@@ -139,6 +141,18 @@ mod tests {
             done |= trial.tick(10, i * per_tick, 0);
         }
         done
+    }
+
+    #[test]
+    fn a_minute_that_ships_nothing_is_still_reported_but_never_becomes_the_baseline() {
+        let mut t = Trial::default();
+        run(&mut t, WINDOW_TICKS, 2);
+        let old = t.usual;
+        t.present([at(1)].into());
+        run(&mut t, TRIAL_TICKS + WINDOW_TICKS, 0);
+        assert_eq!(t.usual.map(|r| r.made), Some(0));
+        t.present([at(1), at(2)].into());
+        assert_eq!(t.before, old);
     }
 
     #[test]
