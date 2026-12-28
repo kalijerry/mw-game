@@ -94,12 +94,6 @@ fn water_place(i: In, inst: u32, wet: u32) -> vec3<f32> {
     return Water(on_film(p), p, vec2(f32(i.l.w), f32(i.l.z)) / 255., face_normal(i, inst), wet, p - g.eye_time.xyz, flow_of(i.a.yz, wet));
 }
 
-// 从上面看水面反多少光。河湖比真水反得多：真水斜着看下去大半是暗的，水面和天色就分开了，
-// 不好看。这是画面上的取舍，大海仍按真水算；晨雾里河面映得更多，背着太阳的一边才不发暗。
-fn mirror_share(c: f32, sea: f32) -> f32 {
-    return mix(0.07 + 0.93 * pow(clamp(1. - c, 0., 1.), 3.2 - 2.2 * misty() * risen()), fresnel(c), sea);
-}
-
 fn grain(at: vec2<f32>) -> f32 {
     return fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))));
 }
@@ -126,6 +120,7 @@ struct WaterSeen {
 fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     // 以水面朝外的方向为 y 的坐标系，竖直的侧面和水平的水面用同一套算法。
     let up = i.facing;
+    let pressed = i.wet == 2u && up.y > 0.5; // 压在冰或玻璃底下的顶面
     // 会动的格子可以倾斜，所以要投影到水面里再归一。
     let side = normalize(select(vec3(1., 0., 0.) - up * up.x, vec3(up.z, 0., -up.x), abs(up.y) < 0.5));
     let frame = mat3x3<f32>(side, up, cross(side, up));
@@ -149,8 +144,8 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     let fade = sky_blend(to);
     let veil = water_veil(fade);
     if v.y <= 0. {
-        // 压在冰底下的水面：水和冰折射得差不多，从水里看不到这层界面。
-        if i.wet == 2u && up.y > 0.5 { discard; }
+        // 水和冰折射得差不多，从水里看不到这层界面。
+        if pressed { discard; }
         let c = water_from_below(i, frame, to, place, major, minor, veil);
         return WaterSeen(vec4(mix(c, fade.rgb, fade.a), 1.), vec4(i.light, 0., 0.));
     }
@@ -160,7 +155,8 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     let speck = grain(i.clip.xy + 5.588238 * f32(g.origin.w)) - 0.5;
     let away_by = far * (1. + 0.4 * speck);
     let far_cap = select(select(select(TAPS_WAVE, 4, far >= 32.), 2, away_by >= 80.), 1, away_by >= 160.);
-    let max_taps = min(select(TAPS_WAVE, TAPS_RUN, any(i.flow != vec2(0.))), far_cap);
+    // 压着的水面没有风浪，波形取两段、水底看一次就够，多取看不出差别。
+    let max_taps = min(select(select(TAPS_WAVE, TAPS_RUN, any(i.flow != vec2(0.))), 2, pressed), far_cap);
     let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, max_taps), lively);
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
     let width = 1.4 * max(minor, len / f32(max(taps, 1)));
@@ -271,7 +267,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     // 折射：一个像素里各段波面偏的方向不同，各看一次水底再平均，远处才不碎成一粒粒。
     // 远处偏移小于亚像素且菲涅尔反光占主导，按距离限制折射采样次数。
     var under = below.rgb;
-    let look_cap = select(select(LOOKS, 2, far >= 24.), 1, far >= 64.);
+    let look_cap = select(select(LOOKS, 2, far >= 24.), 1, pressed || far >= 64.);
     let looks = select(clamp(taps, 1, look_cap), 0, below.a > 0.);
     var base: Refraction;
     if looks > 0 { base = refraction_at(i, v, to, veil); }

@@ -5,16 +5,16 @@
 //! 水前面的。每次先把背后的颜色和深度复制一份来读。复制出来的是自己的一份，不能和水共用：
 //! 水下的通道要读画水之前的那份。画面里没有冰和玻璃时这里一步都不做。
 use super::chunk_table::Sheets;
+use super::sky_probe::SkyProbe;
 use super::water::Behind;
 use super::{batch, VoxelRenderer};
 use crate::gpu_timer::GpuTimer;
-use crate::pipeline::Output;
-use crate::targets;
 use bytemuck::bytes_of;
 use wgpu::*;
 
 mod draw_clear;
 pub(super) mod media;
+mod nearest;
 pub(super) mod pipelines;
 mod soften;
 
@@ -35,7 +35,13 @@ pub(super) struct Clear {
     behind: Behind,
     soften: soften::Soften,
     steps: soften::Steps,
-    marks: TextureView,
+    nearest: nearest::Nearest,
+    nearest_steps: nearest::Steps,
+    /// 前几帧水后面有没有看得见的冰和玻璃，没有就不备那一遍的底图。
+    beyond: SkyProbe,
+    beyond_hidden: bool,
+    /// 第 0 级是 [`MARKS`] 说的距离，往下各级见 `nearest.rs`。
+    marks: Texture,
     table: Buffer,
     sampler: Sampler,
     /// 绑定组依赖的原点缓冲，换新时重建。
@@ -57,8 +63,14 @@ impl VoxelRenderer {
         }
         let origins = self.origins.buffer().clone();
         let kept = self.clear.take();
-        let clear = match kept {
-            Some(c) if c.behind.fits(color) && c.origins == origins => c,
+        let mut clear = match kept {
+            Some(c)
+                if c.behind.fits(color)
+                    && c.origins == origins
+                    && c.marks.mip_level_count() == self.mark_levels(color) =>
+            {
+                c
+            }
             _ => match crate::guarded(device, || self.new_clear(device, color, depth, origins)) {
                 Ok(c) => {
                     self.spaces.all.values_mut().for_each(|s| s.clear = None);
@@ -71,6 +83,7 @@ impl VoxelRenderer {
                 }
             },
         };
+        clear.beyond_hidden = clear.beyond.begin_frame(device);
         let table = media::Table {
             liquids: self.water.liquids.0,
             items: self.surfaces.media(),
@@ -98,6 +111,10 @@ impl VoxelRenderer {
         self.clear = Some(clear);
     }
 
+    fn mark_levels(&self, color: &Texture) -> u32 {
+        nearest::levels(color.size(), self.tier().seeks_in_clear())
+    }
+
     fn new_clear(
         &self,
         device: &Device,
@@ -108,14 +125,18 @@ impl VoxelRenderer {
         let behind = Behind::new(device, color, depth, soften::LEVELS);
         let soften = soften::Soften::new(device, color.format());
         let steps = soften.steps(device, &behind.color);
-        let output = Output {
+        let marks = device.create_texture(&TextureDescriptor {
+            label: Some("clear marks"),
+            size: color.size(),
+            mip_level_count: self.mark_levels(color),
+            sample_count: 1,
+            dimension: TextureDimension::D2,
             format: MARKS,
-            samples: 1,
-        };
-        let size = [color.width(), color.height()];
-        let usage = TextureUsages::TEXTURE_BINDING;
-        let marks = targets::texture(device, "clear marks", size, output, usage)
-            .create_view(&Default::default());
+            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let nearest = nearest::Nearest::new(device);
+        let nearest_steps = nearest.steps(device, &marks, &behind.depth, &self.lens);
         let table = device.create_buffer(&BufferDescriptor {
             label: Some("clear media"),
             size: std::mem::size_of::<media::Table>() as u64,
@@ -135,6 +156,10 @@ impl VoxelRenderer {
             behind,
             soften,
             steps,
+            nearest,
+            nearest_steps,
+            beyond: SkyProbe::new(device),
+            beyond_hidden: false,
             marks,
             table,
             sampler,
@@ -146,13 +171,13 @@ impl VoxelRenderer {
     fn clear_groups(
         &self,
         device: &Device,
-        (behind, marks, table, sampler): (&Behind, &TextureView, &Buffer, &Sampler),
+        (behind, marks, table, sampler): (&Behind, &Texture, &Buffer, &Sampler),
         [origins, place]: [&Buffer; 2],
     ) -> [BindGroup; 2] {
-        let [color, depth] =
-            [&behind.color, &behind.depth].map(|t| t.create_view(&Default::default()));
+        let [color, depth, marks] =
+            [&behind.color, &behind.depth, marks].map(|t| t.create_view(&Default::default()));
         // 记距离的那一步不读距离，先拿颜色占着位置。
-        [&color, marks].map(|marks| {
+        [&color, &marks].map(|marks| {
             let entries = [
                 (0, origins.as_entire_binding()),
                 (1, BindingResource::TextureView(&color)),
