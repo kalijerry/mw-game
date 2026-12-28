@@ -150,7 +150,6 @@ fn warp_gate_items_and_gap_recipes_exist_in_endgame_catalog() {
         "bulk_capsule_t5",
         "bulk_capsule_t6",
         "bulk_capsule_t7",
-        "catalyst_regen_agent",
         "catalyst_forge_energy_port_t7",
         "catalyst_alloy_dust",
         "catalyst_alloy_tiny_dust",

@@ -16,6 +16,7 @@ clean_iron crates/mw-mod-dense/src/ids.rs
 clean_lead crates/mw-mod-dense/src/ids.rs
 clean_nickel crates/mw-mod-dense/src/ids.rs
 clean_quartz crates/mw-mod-dense/src/ids.rs
+clean_red_crystal crates/mw-mod-dense/src/ids.rs
 clean_resin crates/mw-mod-dense/src/ids.rs
 clean_sulfur crates/mw-mod-dense/src/ids.rs
 clean_tin crates/mw-mod-dense/src/ids.rs
@@ -129,3 +130,4 @@ vehicle_kit_digger crates/mw-factory-host/src/plants/car.rs
 vehicle_kit_plane crates/mw-factory-host/src/plants/air.rs
 vehicle_kit_truck crates/mw-factory-host/src/plants/car.rs
 wand_wood crates/mw-packs/src/area.rs
+wrench crates/mw-factory-host/src/wrench.rs
