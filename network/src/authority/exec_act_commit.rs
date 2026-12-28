@@ -20,6 +20,8 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 use std::collections::BTreeSet;
 
+mod port_spill;
+
 /// 通过核对、等待提交的操作。
 pub(super) struct Planned {
     pub(super) outcome: Outcome<BaseStages>,
@@ -90,6 +92,7 @@ fn commit_all(
     (extra, factory): (Option<Vec<u8>>, FactoryStage),
 ) -> Result<CommandReceipt> {
     let (player, op, now, _) = who;
+    let spilled = port_spill::plan(st, player, &stages.terrain)?;
     let BaseStages {
         player: player_stage,
         terrain,
@@ -115,7 +118,7 @@ fn commit_all(
         true => None,
         false => Some(super::exec_throw::payload(st, player, cmd, &drops)?),
     };
-    if let Some(extra) = extra {
+    for extra in extra.into_iter().chain(spilled.lines()) {
         let all = fallen.get_or_insert_with(Vec::new);
         if !all.is_empty() {
             all.push(b'\n');
@@ -150,6 +153,7 @@ fn commit_all(
     // 工厂差量排在地形前面：重放时先搬内容，再动方块。
     let mut parts = Vec::new();
     parts.extend(st.factory_part(&factory));
+    parts.extend(spilled.part(st));
     for (target, payload) in &world_writes {
         parts.push(st.world_part(target, (player.0, op.0), payload));
     }
@@ -207,6 +211,7 @@ fn commit_all(
         }
     }
     // 世界写者已成功；玩家表与容器的提交对已核对的修订不可失败。
+    spilled.apply(st);
     if let Some(host) = st.dim.factory.as_mut() {
         // 只会是整体搬迁（或空差量）：搬停放内容不会失败。
         host.commit(&factory)?;

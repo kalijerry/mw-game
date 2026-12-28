@@ -982,10 +982,6 @@ workbench vault_prism_block_slab 1
 workbench vault_prism_block_stairs 1
 workbench vault_prism_dust 1
 workbench vault_prism_seed 1
-workbench vault_proc_buffer_t1 1
-workbench vault_proc_buffer_t2 1
-workbench vault_proc_buffer_t3 1
-workbench vault_proc_buffer_t4 1
 workbench vault_proc_core_t1 1
 workbench vault_proc_core_t2 1
 workbench vault_proc_core_t3 1

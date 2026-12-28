@@ -2,7 +2,8 @@
 //!
 //! 导入口把邻格储罐里的液体收进流体盘和单液巨库。导出口只往邻格储罐送指定的那一种：
 //! 导出口挨着储罐时空手右键，在网络里现有的液体之间轮换，转一圈回到“不送液体”。
-//! 节拍与物品共用（见 `ports`），一个口一拍最多搬 [`PORT_FLUID_ML`] 毫升（暂定值）。
+//! 节拍与物品共用（见 `ports`），一个口一拍最多搬 [`PORT_FLUID_ML`] 毫升（暂定值），
+//! 装了加速卡的口和物品一样按张数翻倍。
 //! 液体在库网里用工厂的液体编号记，和储罐存档一致。
 
 use crate::VaultNet;
@@ -45,7 +46,8 @@ impl VaultNet {
         allows: &Allows<'_>,
         (factory, world): &mut Tanked<'_>,
     ) -> bool {
-        let mut left = PORT_FLUID_ML;
+        let batch = PORT_FLUID_ML << self.port_cards(pos);
+        let mut left = batch;
         for near in tanks_near(pos, allows, factory, world) {
             let Some(tank) = factory.tanks.tank_at(world, near) else {
                 continue;
@@ -69,7 +71,7 @@ impl VaultNet {
                 break;
             }
         }
-        left < PORT_FLUID_ML
+        left < batch
     }
 
     pub(crate) fn export_fluid(
@@ -81,7 +83,8 @@ impl VaultNet {
         let Some(&fluid) = self.ports.fluids.get(&pos) else {
             return false;
         };
-        let mut left = PORT_FLUID_ML;
+        let batch = PORT_FLUID_ML << self.port_cards(pos);
+        let mut left = batch;
         for near in tanks_near(pos, allows, factory, world) {
             let Some(tank) = factory.tanks.tank_at(world, near) else {
                 continue;
@@ -106,7 +109,7 @@ impl VaultNet {
                 break;
             }
         }
-        left < PORT_FLUID_ML
+        left < batch
     }
 
     /// `pos` 处的导出口现在指定的液体。

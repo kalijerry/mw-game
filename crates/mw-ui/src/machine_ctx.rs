@@ -59,13 +59,11 @@ impl Containers for Ctx<'_> {
                     return;
                 };
                 for i in 0..self.machine.spec().slots.len() {
-                    let ok = self.allows(
-                        Target {
-                            region: Region::Machine,
-                            index: i,
-                        },
-                        s.item,
-                    );
+                    let target = Target {
+                        region: Region::Machine,
+                        index: i,
+                    };
+                    let ok = self.allows(target, s.item) && self.machine.quick_accepts(i, s.item);
                     if ok {
                         match self.machine.inv_mut().insert_into(reg, s, i..i + 1) {
                             Some(rest) => s = rest,

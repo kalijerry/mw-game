@@ -56,10 +56,9 @@ fn rejected_meals_take_nothing() {
     // 吃饱了不能再吃：面包留在背包里。
     let mut w = World::new();
     w.join(ME, &[("bread", 2)]);
-    w.diet.insert(
-        ME,
-        mw_mod_diet::PlayerDiet::new(mw_mod_diet::Intensity::Standard),
-    );
+    let mut stuffed = mw_mod_diet::PlayerDiet::new(mw_mod_diet::Intensity::Standard);
+    assert!(stuffed.eat_food("base:bread", 0, 20_000, false, &[]));
+    w.diet.insert(ME, stuffed);
     let before = w.digest();
     let req = w.request(ME, eat(0));
     assert!(matches!(w.exec(&req), Err(Reject::Invalid(_))));
