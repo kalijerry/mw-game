@@ -103,6 +103,9 @@ pub struct Rig {
     /// 占用的格数：东西、上下、南北。
     pub size: [u32; 3],
     pub groups: Vec<Group>,
+    /// 料位：手上在做的料露在哪，造型坐标里的一个点。没有就不露。
+    #[serde(default)]
+    pub slot: Option<[f32; 3]>,
 }
 
 /// 摆在世界里的一台。
@@ -145,6 +148,21 @@ impl Rig {
         for s in self.groups.iter().filter(shown).flat_map(|g| &g.solids) {
             solid::push(s, world, &style, out);
         }
+    }
+
+    /// 料位相对占用范围西、下、北角在哪（格），朝向按 `turns` 转好。
+    pub fn slot_at(&self, turns: u8) -> Option<[f32; 3]> {
+        let placed = Placed {
+            at: [0.; 3],
+            turns,
+            tilt: Quat::IDENTITY,
+            look: Look::Run,
+            seconds: 0.,
+            clock: 0.,
+            light: [0; 2],
+        };
+        let point = Vec3::from(self.slot?);
+        Some(self.stand(&placed, [0.; 3]).transform_point3(point).into())
     }
 
     /// 造型单位到网格坐标：绕占用范围的中心转，转完仍贴着 `at` 那个角。

@@ -78,7 +78,8 @@ def crusher():
                           slide((0, 0, -1), curve(1.2, [(0, 0), (1.2, 4)], phase=phase)),
                           slide((0, -1, 0), curve(1.2, [(0, 0), (.4, 1.2), (1.2, 2.6)], phase=phase)),
                           swell((x, 3, 2), curve(1.2, [(0, 1), (1.1, 1), (1.2, .2)], phase=phase)), when=["run"]))
-    return rig((1, 1, 1), body, hopper, front, back, fly, lumps, grit, lamp(12.8, 12, 15.2))
+    return rig((1, 1, 1), body, hopper, front, back, fly, lumps, grit, lamp(12.8, 12, 15.2),
+               slot=(7.2, 16, 8))
 
 
 HIT = 1.0  # when the ram meets the work, in a two-second loop

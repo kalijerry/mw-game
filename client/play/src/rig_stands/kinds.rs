@@ -17,6 +17,8 @@ pub(super) struct Kind {
     pub high: u32,
     /// 一轮动作多少秒，0 表示没有会动的部件。
     pub cycle: f32,
+    /// 料位相对占地的西、下、北角，已按朝向转好。
+    pub slot: Option<[f32; 3]>,
     /// 机身正上方、正面外侧那两格，取光用。
     pub lit_from: [[i32; 3]; 2],
 }
@@ -66,6 +68,7 @@ pub(super) fn kinds_of(registry: &Registry, models: &Models) -> HashMap<BlockId,
                     },
                     high: shape.size[1],
                     cycle: shape.cycle().unwrap_or(0.),
+                    slot: shape.slot_at((4 - turn % 4) % 4),
                     lit_from: [
                         [0, shape.size[1] as i32, 0],
                         mw_world::body::turned([0, 0, -1], turn),

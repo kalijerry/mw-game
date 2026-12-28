@@ -1,7 +1,8 @@
 //! 机器动静查询（`MWM1`）：客户端报上看得见的机器主格，取回每台在转、停着还是停工（连原因）和手上那批的节拍，只用于画面。
 //!
 //! 请求为标记、32 字节票据和若干组三个小端 `i32` 坐标；回复按同样顺序每台
-//! [`SIGHT`] 个字节：状态编号（见 [`Motion`](mw_factory_host::Motion)），再是节拍 [`Beat`] 的两个小端 `u16`。
+//! [`SIGHT`] 个字节：状态编号（见 [`Motion`](mw_factory_host::Motion)），再是节拍 [`Beat`] 的两个小端 `u16`，
+//! 最后三个字节是手上那种料的颜色（全 0 为没有）。
 //! 没有授权的区块和没有机器的地方都答停着。
 
 use super::service::AuthorityService;
@@ -18,7 +19,7 @@ pub(crate) const MOTION_REQUEST: &[u8; 4] = b"MWM1";
 /// 一次最多问多少台。连同票据仍在单个请求的长度上限之内。
 pub const MAX_MOTIONS: usize = 512;
 /// 回复里一台机器的字节数。
-pub(super) const SIGHT: usize = 5;
+pub(super) const SIGHT: usize = 8;
 /// 一个坐标的字节数。
 const CELL: usize = cells::BYTES;
 
@@ -63,7 +64,8 @@ pub(super) fn answer(
 fn encode(sight: Sight) -> [u8; SIGHT] {
     let [a, b] = sight.beat.done.to_le_bytes();
     let [c, d] = sight.beat.tenths.to_le_bytes();
-    [sight.motion as u8, a, b, c, d]
+    let [_, r, g, blue] = sight.holds.to_be_bytes();
+    [sight.motion as u8, a, b, c, d, r, g, blue]
 }
 
 /// 请求全文。超出 [`MAX_MOTIONS`] 的不发。
@@ -97,7 +99,12 @@ pub(crate) fn decode_reply(bytes: &[u8], asked: usize) -> Result<Vec<Sight>> {
             tenths: u16::from_le_bytes([raw[3], raw[4]]),
         };
         let motion = Motion::from_code(raw[0]).context("unknown machine motion")?;
-        Ok(Sight { motion, beat })
+        let holds = u32::from_be_bytes([0, raw[5], raw[6], raw[7]]);
+        Ok(Sight {
+            motion,
+            beat,
+            holds,
+        })
     };
     bytes.chunks_exact(SIGHT).map(one).collect()
 }
@@ -145,10 +152,11 @@ mod tests {
         let sent = Motion::ALL.map(|motion| Sight {
             motion,
             beat: Beat::of(u64::from(motion as u8) * 700, 6_000),
+            holds: u32::from(motion as u8) * 0x0012_3456 % 0x0100_0000,
         });
         let raw: Vec<u8> = sent.iter().flat_map(|s| encode(*s)).collect();
         assert_eq!(decode_reply(&raw, sent.len()).unwrap(), sent);
         assert!(decode_reply(&raw[..SIGHT * 2], 3).is_err());
-        assert!(decode_reply(&[7, 0, 0, 0, 0], 1).is_err());
+        assert!(decode_reply(&[7, 0, 0, 0, 0, 0, 0, 0], 1).is_err());
     }
 }
