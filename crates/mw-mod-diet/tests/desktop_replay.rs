@@ -45,8 +45,10 @@ fn menu_kitchen_and_segmented_decay() {
         assert!(w
             .submit(cmd(&w, 6, "prepare 1 base:dish_drink_berry"))
             .is_err());
+        // 先吃到饱食度和饱和度都满，再吃这杯就会被拒。
+        w.submit(cmd(&w, 7, "eat 1 base:feast 20 grain")).unwrap();
         assert!(w
-            .submit(cmd(&w, 7, "consume 1 base:dish_drink_berry"))
+            .submit(cmd(&w, 8, "consume 1 base:dish_drink_berry"))
             .is_err());
         if threads == 1 {
             w.advance(480000).unwrap();
@@ -59,9 +61,9 @@ fn menu_kitchen_and_segmented_decay() {
         assert_eq!(s.players[0].hunger_bar, 20, "饱食不再按时间被动衰减");
         assert!(s.players[0].bag.len() == 1);
         assert!(w
-            .submit(cmd(&w, 8, "consume 1 base:dish_drink_berry"))
+            .submit(cmd(&w, 9, "consume 1 base:dish_drink_berry"))
             .is_err());
-        w.submit(cmd(&w, 9, "kitchen_water 10")).unwrap();
+        w.submit(cmd(&w, 10, "kitchen_water 10")).unwrap();
         assert_eq!(*baseline.get_or_insert(w.digest()), w.digest());
     }
 }
