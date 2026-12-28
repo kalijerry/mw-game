@@ -166,13 +166,15 @@ pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
 }
 
 impl VoxelUi {
-    /// 灶台和培养站页列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
+    /// 灶台、培养站、染缸和苗床列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
     pub(super) fn held_puts(&mut self, kind: &str, actions: &mut Vec<SiteAction>) {
-        if kind != "kitchen" && kind != "lab" {
+        if !["kitchen", "lab", "dye", "garden"].contains(&kind) {
             return;
         }
         self.ui.with_survival(|s| {
             actions.retain(|a| match mw_play::parse_put(&a.key) {
+                // 染缸的水桶格子一直留着，空手打开也看得出要先加水。
+                Some(("bucket_water", _)) => true,
                 Some((item, _)) => s.items.id(item).is_some_and(|id| s.inv.inv.count(id) > 0),
                 None => true,
             });
