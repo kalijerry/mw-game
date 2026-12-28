@@ -206,6 +206,15 @@ pub fn home_loot_items() -> impl Iterator<Item = &'static str> {
     LOOT.iter().flat_map(|t| t.iter().map(|&(item, ..)| item))
 }
 
+/// 每层箱子里每样东西的出货表：（层号，物品，最少，最多，每个箱子出现的万分率）。
+pub fn home_loot_odds() -> impl Iterator<Item = (u8, &'static str, u32, u32, u16)> {
+    (1u8..).zip(LOOT).flat_map(|(layer, table)| {
+        table
+            .iter()
+            .map(move |&(item, min, max, chance)| (layer, item, min, max, chance))
+    })
+}
+
 fn layer_loot(r: &dyn Rolls, [x, y, z]: [i64; 3], layer: u8) -> Vec<LootStack> {
     let Some(table) = usize::from(layer).checked_sub(1).and_then(|i| LOOT.get(i)) else {
         return Vec::new();

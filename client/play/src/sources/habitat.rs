@@ -70,6 +70,7 @@ fn home(b: &mut Book<'_>, blocks: &Registry) {
             biomes: listed,
             except,
             tool,
+            amount: None,
         };
         b.out.add_habitat(&item, &note("world"), habitat);
         b.home.insert(item);
@@ -121,6 +122,7 @@ fn underground(
         biomes: Vec::new(),
         except: false,
         tool: tool.clone(),
+        amount: Some((profile.per_column() * 1000.0).round() as u32),
     };
     b.out.add_habitat(item, &note("world"), habitat);
 }

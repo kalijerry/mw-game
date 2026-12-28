@@ -130,7 +130,10 @@ impl Book<'_> {
             "outer" => self.outer.contains(item),
             _ => false,
         };
-        if needs.is_empty() && repeats {
+        // 遗迹箱子已经带几率登记过的，不再补一张空卡。
+        let listed =
+            suffix == "ruin_chest" && self.out.of(item).iter().any(|s| !s.chests.is_empty());
+        if listed || (needs.is_empty() && repeats) {
             return;
         }
         self.out.add(item, way, needs, &note(suffix));

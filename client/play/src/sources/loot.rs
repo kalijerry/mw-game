@@ -1,54 +1,25 @@
-//! 结构里的箱子：默认世界的地下遗迹，和边境世界的据点。
+//! 结构里的箱子：默认世界的地下遗迹。几率直接取遗迹的出货表。
+//!
+//! 边境世界据点的箱子不登记：建世界时选不到那种地形，宿主也没有给那些箱子装货。
 
-use super::Book;
-use mw_items::source::Way;
+use std::collections::BTreeMap;
 
-/// 据点箱子按种子抽取，抽这么多座就能见全各种物品。
-const SAMPLES: u64 = 64;
+use super::{note, Book};
+use mw_items::source::ChestOdds;
 
 pub(super) fn add(b: &mut Book<'_>) {
-    for item in mw_ruins::home_loot_items() {
-        b.add(item, Way::Structure, &[], "ruin_chest");
+    let mut found: BTreeMap<&str, Vec<ChestOdds>> = BTreeMap::new();
+    for (layer, item, min, max, permyriad) in mw_ruins::home_loot_odds() {
+        found.entry(item).or_default().push(ChestOdds {
+            place: format!("ui.chest.ruin{layer}"),
+            permyriad,
+            min,
+            max,
+        });
     }
-    sites(b);
-}
-
-fn sites(b: &mut Book<'_>) {
-    use mw_sites as s;
-    let huts = [
-        (s::CHEST_FISHERY_MAIN, "hut_chest"),
-        (s::CHEST_FISHERY_SUNKEN, "hut_chest"),
-        (s::CHEST_QUARRY_ORE, "hut_chest"),
-        (s::CHEST_CANOPY_SUPPLY, "hut_chest"),
-        (s::CHEST_TUNDRA_LARDER, "hut_chest"),
-        (s::CHEST_WINDCATCHER_WATER, "hut_chest"),
-        (s::CHEST_KILN_FUEL, "hut_chest"),
-    ];
-    let towers = [
-        s::CHEST_BEACON_SUPPLY,
-        s::CHEST_OBS_ARCHIVE,
-        s::CHEST_VIADUCT_HANGING,
-        s::CHEST_GEOTHERMAL_CACHE,
-        s::CHEST_SKYWATCH_TOP_A,
-        s::CHEST_SKYWATCH_TOP_B,
-    ];
-    let dungeons = (0x201..=0x20C).chain(0x211..=0x214);
-    let version = s::SITE_VERSION;
-    for site in 0..SAMPLES {
-        for (tag, note) in huts {
-            for e in s::hut_chest_loot(0, version, site, tag) {
-                b.add(e.item, Way::Structure, &[], note);
-            }
-        }
-        for tag in towers {
-            for e in s::tower_chest_loot(0, version, site, tag) {
-                b.add(e.item, Way::Structure, &[], "tower_chest");
-            }
-        }
-        for tag in dungeons.clone() {
-            for e in s::dungeon_chest_loot(0, version, site, 0, tag) {
-                b.add(e.item, Way::Structure, &[], "dungeon_chest");
-            }
+    for (item, chests) in found {
+        if b.items.id(item).is_some() {
+            b.out.add_chest(item, &note("ruin_chest"), chests);
         }
     }
 }
