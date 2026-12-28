@@ -6,24 +6,6 @@ use super::super::set_recipes::{rows_to_recipes, Row};
 
 const ROWS: &[Row] = &[
     (
-        "survey_scroll",
-        2,
-        &["P P", " I ", "P P"],
-        &[("P", "cloth"), ("I", "iron_ingot")],
-    ),
-    (
-        "survey_map_item",
-        1,
-        &["PPP", "PSP", "PPP"],
-        &[("P", "cloth"), ("S", "survey_scroll")],
-    ),
-    (
-        "tool_pick_survey",
-        1,
-        &["AAC", " R ", " R "],
-        &[("A", "plate_aluminum"), ("C", "circuit"), ("R", "iron_rod")],
-    ),
-    (
         "measure_tape",
         1,
         &["CC", " I"],

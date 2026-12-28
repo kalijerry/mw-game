@@ -39,6 +39,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     fn buffer(id: &str) -> bool {
         id.starts_with("vault_proc_buffer_t")
     }
+    // 产物已经停用的旧配方随产物一起撤掉。
+    let dropped = |r: &mw_items::Recipe| {
+        mw_content::shard_items::is_retired(&original.get(r.output.item).key)
+    };
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);
@@ -53,6 +57,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let old_order: Vec<_> = original
         .ids()
         .map(|id| original.get(id).key.as_str())
+        .filter(|k| !mw_content::shard_items::is_retired(k))
         .collect();
     assert_eq!(kept, old_order);
     let end = order.iter().rposition(|k| is_old(k)).unwrap();
@@ -62,6 +67,9 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
 
     for id in original.ids() {
         let old = original.get(id);
+        if mw_content::shard_items::is_retired(&old.key) {
+            continue;
+        }
         let expected_id = items.id(&old.key).unwrap();
         let cur = items.get(expected_id);
         let is_pick = matches!(
@@ -115,6 +123,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .uses(id)
             .into_iter()
             .filter(|r| !gated(r) && !retired(&r.id))
+            .filter(|r| !dropped(r))
             .map(|r| recipe_signature(&original, r))
             .collect();
         assert_eq!(uses, old_uses, "使用 {}", old.key);
@@ -166,7 +175,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let old_sigs: Vec<_> = old_recipes
         .all()
         .iter()
-        .filter(|r| !gated(r) && !retired(&r.id))
+        .filter(|r| !gated(r) && !retired(&r.id) && !dropped(r))
         .map(|r| recipe_signature(&original, r))
         .collect();
     assert_eq!(cur_without_added, old_sigs);

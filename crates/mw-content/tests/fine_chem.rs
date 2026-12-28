@@ -23,7 +23,6 @@ fn benzene_reaches_four_dyes_step_by_step() {
         ("aniline", "dye_blue"),
         ("solvent", "paint_base"),
         ("paint_base", "paint_white"),
-        ("paint_base", "paint_red"),
     ] {
         assert!(makes(from, to), "{from} 做不出 {to}");
     }
@@ -54,7 +53,7 @@ fn dye_coupling_asks_for_a_wash_between_colors() {
             (r["key"].as_str().unwrap(), ms("time_ms"), ms("flush_ms"))
         })
         .collect();
-    assert_eq!(washed.len(), 10, "四种染料加六色涂料");
+    assert_eq!(washed.len(), 5, "四种染料加白涂料");
     for (key, time, flush) in washed {
         assert_eq!(flush, time * 2, "{key}");
     }
@@ -73,5 +72,5 @@ fn chem_controllers_get_the_wash_table() {
     let (items, recipes) = mw_content::default_items().unwrap();
     let content = mw_content::Content::load_shell_chem(&items, &recipes, &reg).unwrap();
     let kettle = reg.lookup("base:chem_controller_t3").unwrap();
-    assert_eq!(content.flush_for(kettle).map(|f| f.len()), Some(10));
+    assert_eq!(content.flush_for(kettle).map(|f| f.len()), Some(5));
 }

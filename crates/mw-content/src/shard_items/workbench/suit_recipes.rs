@@ -25,12 +25,6 @@ const ROWS: &[Row] = &[
         ],
     ),
     (
-        "suit_thruster_t3",
-        1,
-        &["T T", "TCT", "R R"],
-        &[("T", "plate_titanium"), ("C", "circuit"), ("R", "pipe")],
-    ),
-    (
         "suit_shield_chest_t4",
         1,
         &["T T", "TCT", "TWT"],
@@ -41,12 +35,6 @@ const ROWS: &[Row] = &[
         1,
         &["CRC", "CHC", "CCC"],
         &[("C", "cloth"), ("R", "rope"), ("H", "chest")],
-    ),
-    (
-        "area_link",
-        1,
-        &[" C ", "AWA"],
-        &[("C", "circuit"), ("A", "plate_aluminum"), ("W", "wire")],
     ),
     (
         "area_builder_l3",
