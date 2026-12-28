@@ -3,8 +3,9 @@
 #[test]
 fn survey_parts_are_craftable() {
     let (items, recipes) = mw_play::default_items().unwrap();
-    for key in ["gate_address_book"] {
-        let id = items.ids().find(|&i| items.get(i).key == key).unwrap();
-        assert!(!recipes.makers(id).is_empty(), "{key} 没有配方");
-    }
+    let id = items
+        .ids()
+        .find(|&i| items.get(i).key == "gate_address_book")
+        .unwrap();
+    assert!(!recipes.makers(id).is_empty(), "gate_address_book 没有配方");
 }
