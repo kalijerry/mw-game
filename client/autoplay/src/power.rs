@@ -69,7 +69,11 @@ impl Bot {
         let (cables, engines) = self.grid(at);
         let mut at = at;
         if cables.is_empty() {
-            if self.wire_up(station, at, depth).is_err() {
+            if let Err(e) = self.wire_up(station, at, depth) {
+                // 缺接线的料和地方窄不是一回事：拆机器也变不出料。
+                if !e.ends_with(wire_up::NO_ROOM) {
+                    return Err(e);
+                }
                 // 旁边摆满了接不上电：拆了换个宽敞处。
                 self.uproot(at, station)?;
                 at = self.set_with_room(station)?;
@@ -157,17 +161,6 @@ impl Bot {
             }
         }
         self.set_near(station)
-    }
-
-    /// 把一排格子和它们头顶挖空。
-    pub(crate) fn level(&mut self, row: &[BlockPos]) -> Result<(), Stuck> {
-        for p in row.iter().flat_map(|p| [p.offset([0, 1, 0]), *p]) {
-            if self.is_solid(p) {
-                self.reach(p)?;
-                self.break_cell(p)?;
-            }
-        }
-        Ok(())
     }
 
     /// 顺着电缆摸一遍，返回这台机器连着的电缆和发电机（兼容 `cable_t*` 与 `generator_t*`）。
