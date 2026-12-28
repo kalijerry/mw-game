@@ -25,30 +25,18 @@ fn sink_smooth(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32, wide: f32) -
     let most = RELIEF_DEPTH * shrink;
     let lean = length(go);
     let travel = lean * most;
-    // 屏幕像素和步长都限制高度图的精度。只在两级交界附近过渡，步长也跟着连续变化。
-    let size = f32(textureDimensions(surfaces).x);
-    let span = max(wide, travel / SMOOTH_STEPS) * size;
-    let lod = clamp(log2(max(span, 1.)), f32(drawn_level(tile)), f32(textureNumLevels(surfaces) - 1u));
-    let level = floor(lod) + smoothstep(0.375, 0.625, fract(lod));
-    let texel = exp2(level) / size;
-    // 留下不足一步的尾段，视角稍变时前面的采样点就不会跟着取整改排。
+    // 步数不够时看粗一级。整条视线用同一级高度，免得在细棱上忽深忽浅。
+    let level = level_for(max(wide, travel / SMOOTH_STEPS), drawn_level(tile));
+    let texel = 1. / f32(textureDimensions(surfaces, level).x);
+    // 只在末尾截短最后一步，视角稍变时前面的采样点就不会跟着取整而移动。
     let steps = clamp(travel / texel, 6., SMOOTH_STEPS);
     let pace = most / steps;
     var z = 0.;
-    var gap = 0.;
+    var gap = hollow_smooth(uv, tile, level) * shrink; // 视线还高出表面多少
     var previous = 0.;
-    // 第 0 次取入口高度，之后最多走 SMOOTH_STEPS 步。浅纹最易跳动，只给前四个点混合两级。
-    for (var k = 0.; k <= ceil(steps); k += 1.) {
-        let next = min(k * pace, most);
-        let p = uv + go * next;
-        let sample_level = select(round(lod), level, k < 4.);
-        var h: f32;
-        if tile >= PAGE {
-            h = textureSampleLevel(surfaces_more, smooth_sampler, p, tile - PAGE, sample_level).a;
-        } else {
-            h = textureSampleLevel(surfaces, smooth_sampler, p, tile, sample_level).a;
-        }
-        let left = (1. - h) * most - next;
+    for (var k = 0.; k < steps && gap > 0.; k += 1.) {
+        let next = min(z + pace, most);
+        let left = hollow_smooth(uv + go * next, tile, level) * shrink - next;
         let drop = gap - left - (next - z); // 扣掉视线下降的距离，平底不算陡壁
         if left <= 0. {
             // 两步之间按直线估落点。落在陡壁上时往坑里退一点再取颜色，斜着看细缝才不会只剩对面的边。
@@ -63,7 +51,7 @@ fn sink_smooth(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32, wide: f32) -
             }
             break;
         }
-        previous = max(drop, 0.);
+        previous = drop;
         z = next;
         gap = left;
     }
