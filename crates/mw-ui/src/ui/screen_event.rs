@@ -62,7 +62,7 @@ impl Ui {
             Screen::Drive(s) => s.event(&legacy),
             Screen::Cabinet(s) => s.event(&legacy),
             Screen::Pattern(s) => s.event(ev, data.items),
-            Screen::Providers(s) => s.event_with_items(&legacy, data.items),
+            Screen::Providers(s) => s.event_with_bag(&legacy, data.items, player),
             Screen::Order(s) => {
                 if let UiEvent::Tick { dt } = *ev {
                     s.tick(dt, reduced);

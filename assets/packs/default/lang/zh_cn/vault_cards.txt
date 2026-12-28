@@ -1,0 +1,7 @@
+ui.provider.hint.proc = 放加工卡：Shift 点背包里的卡，或拿起卡点空格子；点卡取下
+ui.provider.hint.asm = 放装配卡：Shift 点背包里的卡，或拿起卡点空格子；点卡取下
+ui.provider.need_card = 手上不是写好的工艺卡
+play.vault.card_put = 卡已放进去
+play.vault.card_full = 卡位满了，右键空手打开取下几张
+play.vault.card_wants_port = 这是加工卡，要放进供料口，不是装配台
+play.vault.card_wants_asm = 这是装配卡，要放进装配台，不是供料口
