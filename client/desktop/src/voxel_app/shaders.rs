@@ -235,9 +235,13 @@ impl Play {
         let tier = from_host_tier(self.gpu.active_tier());
         let layered = self.gpu.is_layered();
         let s = &mut self.vui.ui.ui.settings;
-        s.upscale.auto_scale = (self.shaders.auto).choose(size, tier, !self.shaders.unavailable);
         // 低档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
         s.upscale.needs_smoothing = layered;
+        let automatic = s.upscale.scale.is_none()
+            && s.upscale.temporal()
+            && !self.shaders.unavailable
+            && self.gpu.capabilities().upscale;
+        s.upscale.auto_scale = self.shaders.auto.choose(size, tier, automatic);
         let u = s.upscale;
         // 插帧要用超分的运动信息，测试时临时打开插帧也要它。
         let temporal = u.temporal() || wants_gen;

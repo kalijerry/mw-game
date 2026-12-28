@@ -28,18 +28,26 @@ impl Play {
         }
         let asked = settings.upscale.temporal == Some(true);
         let automatic = settings.upscale.scale.is_none();
-        if automatic && !self.shaders.unavailable && self.gpu.render_size().1.is_some() {
+        let (render, problem) = self.gpu.render_size();
+        if automatic && !self.shaders.unavailable && problem.is_some() {
             self.shaders.unavailable = true;
             self.apply_quality();
             return;
         }
-        // 玩家自己选了比例时的耗时说明不了原生分辨率有多慢。
-        let slow = |ms| automatic && self.shaders.auto.observe(ms);
-        if self.gpu.gpu_ms().is_some_and(slow) {
-            self.apply_quality();
-            return;
+        if automatic && !self.shaders.unavailable {
+            let playing = actual.is_some() && !self.pacer.background() && !self.vui.ui.paused();
+            let ms = if playing { self.gpu.gpu_ms() } else { None };
+            if self.shaders.auto.observe(
+                std::time::Instant::now(),
+                render,
+                self.game.active_dimension().as_str(),
+                ms,
+            ) {
+                self.apply_quality();
+                return;
+            }
         }
-        if !asked || self.shaders.warned || self.gpu.render_size().1.is_none() {
+        if !asked || self.shaders.warned || problem.is_none() {
             return;
         }
         self.shaders.warned = true;
