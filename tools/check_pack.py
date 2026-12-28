@@ -9,6 +9,7 @@ from PIL import Image
 from check_entity_models import check_entity_models
 from check_icons import check_icons
 from check_surfaces import check_surface_fields, check_surfaces
+from texture_tiers import check_sizes
 from check_templates import LIMITS, check_tilt, expand
 from check_ui_env import check_environment, check_gui_assets, check_gui_tokens, check_vector_fonts
 from pack_tables import read_blocks
@@ -234,6 +235,7 @@ def check_pack(pack):
                 if im.size != (32, 32):
                     errors.append(f"colormaps/{cmap}.png must be 32x32")
     check_surfaces(pack, errors); check_entity_models(pack, errors)
+    check_sizes(pack, errors)
     check_gui(pack, errors); check_layers(pack, errors); check_fonts(pack, errors)
     check_environment(pack, errors)
     return errors
