@@ -19,7 +19,16 @@ BRICK = jointed(60, 56, lift=12, vary=50, fiber=1)
 WOOD = jointed(15, 60, lift=3, vary=16, fiber=5)
 NO_MAP = re.compile(r"water|lava|break_stage_\d+|tag_icon_\d+|rig_(cyan|ember|fire|gauge|hot|lamp_[a-z]+|light|puff|screen|smoke|spark)")  # drawn by the water and lava passes, an overlay of the plate below, or lit by the rig itself
 RULES = [(re.compile(p), kind) for p, kind in (
-    (r"rig_(brass|bright|bronze|coil(_across)?|copper|steel|steel_rivet|thread)", flat(150, metal=255)),
+    (r"rig_(brass|bright|bronze|coil(_across)?|copper|steel|steel_rivet|thread)", flat(130, metal=255)),
+    # the hand-built workshop blocks: clean faces, metal only a little glossy, a matte floor and wall
+    (r"belt_rail_(side|top)(_[a-z]+)?|shaft_rod", flat(120, metal=255)),
+    (r"belt_slats(_[a-z]+)?", flat(45)),
+    (r"hearth_band", flat(80)),
+    (r"hearth_brick", BRICK),
+    (r"hearth_fire", glowing(20, 0.35)),
+    (r"plant_plate", flat(70, metal=255)),
+    (r"polished_stone", jointed(12, 40)),
+    (r"concrete", jointed(12, 25)),
     (r"rig_(brick|stone)", BRICK),
     (r"rig_(board|darkwood|timber)", WOOD),
     (r"rig_ore", ROCK),
@@ -67,7 +76,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
      r"|realm_seal_stone|dam_wall_block|wax|polished_(stone|limestone)|lime_plaster_wall", grain(16, 170, 3)),
     (r"(harmony|deco_(catalyst|primal|stellar))_alloy_block", brushed(12, 198, streak=8, metal_seams=True)),
     (r"iron_block|bronze_cast|copper_block|metal_block|plate|door_lock|grate_[a-z]+|floor_grate"
-     r"|chest_(iron|t3)_.*|chest_copper_latch|freq_chest_.*|deco_[a-z]+_alloy_.*|plant_plate", brushed(48, 176)),
+     r"|chest_(iron|t3)_.*|chest_copper_latch|freq_chest_.*|deco_[a-z]+_alloy_.*", brushed(48, 176)),
     (r"bar_[a-z]+|iron_bar|gold_bar|gold_plaque|chest_latch|wire_strip|exp_sluice", flat(196, metal=255)),
     (r"lantern_(iron|side|side_hung)|hazard|warning_sign|stripe_floor|tag_plate_edge", flat(120)),
     (r"glass(_edge)?(_[a-z]+)?|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window|factory_plant_(window_band|glass)", GLASS),

@@ -166,9 +166,17 @@ pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
 }
 
 impl VoxelUi {
-    /// 灶台、培养站、染缸和苗床列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
+    /// 灶台、培养站、染缸、苗床和合同台列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
     pub(super) fn held_puts(&mut self, kind: &str, actions: &mut Vec<SiteAction>) {
-        if !["kitchen", "lab", "dye", "garden"].contains(&kind) {
+        const HELD: [&str; 6] = [
+            "kitchen",
+            "lab",
+            "dye",
+            "garden",
+            "contract",
+            "contract_site",
+        ];
+        if !HELD.contains(&kind) {
             return;
         }
         self.ui.with_survival(|s| {
@@ -179,6 +187,35 @@ impl VoxelUi {
                 None => true,
             });
         });
+    }
+
+    /// 给背包里的每样东西添一个放进开着这台设备进料格的按钮，一次最多一组。
+    pub(super) fn deposit_puts(&mut self) {
+        let puts = self.ui.with_survival(|s| {
+            let mut ids: Vec<_> = (0..s.inv.inv.len())
+                .filter_map(|i| Some(s.inv.inv.get(i)?.item))
+                .collect();
+            // 页面定时刷新时货可能正拿在手上，这样东西的按钮不能丢。
+            let cursor = s.inv.cursor.0;
+            ids.extend(cursor.map(|c| c.item));
+            ids.sort_by_key(|id| id.0);
+            ids.dedup();
+            let put = |id| {
+                let def = s.items.get(id);
+                let held = cursor.filter(|c| c.item == id).map_or(0, |c| c.count);
+                let n = (s.inv.inv.count(id) + held).min(def.max_stack);
+                SiteAction {
+                    key: format!("put:{}:{n}", def.key).into(),
+                    target: "".into(),
+                    op: "".into(),
+                    args: "".into(),
+                }
+            };
+            ids.into_iter().map(put).collect::<Vec<_>>()
+        });
+        if let Some(site) = self.site_at.as_mut() {
+            site.actions.extend(puts);
+        }
     }
 
     /// 启动、停机或换航线。不是这类按钮返回 `None`，交给别的处理；否则返回失败提示（没有失败为空）。

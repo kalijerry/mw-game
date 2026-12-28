@@ -149,9 +149,11 @@ impl MainlineLedger {
         (self.milestones_mask & bits) == bits
     }
 
-    /// 记录一次玩家死亡（饱和自增）。
+    /// 记录一次玩家死亡（饱和自增）；通关后结算数字不再变。
     pub fn record_death(&mut self) {
-        self.death_count = self.death_count.saturating_add(1);
+        if !self.cleared {
+            self.death_count = self.death_count.saturating_add(1);
+        }
     }
 
     /// 按编号点亮圣所门座，凑齐 4 座时自动置位 [`MS_ALL_PEDESTALS_LIT`]。

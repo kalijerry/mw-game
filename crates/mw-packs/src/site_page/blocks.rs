@@ -1,8 +1,16 @@
 //! 有站点页的方块判定。联机客户端据此决定右键时向服务端查询。
 
-/// 有站点页的方块名。联机客户端据此决定右键时向服务端查询。
+/// 去掉朝向后缀：`base:spinner:east` 和 `base:spinner` 是同一台机器。
+pub(crate) fn unfaced(name: &str) -> &str {
+    match name.rsplit_once(':') {
+        Some((base, "east" | "south" | "west" | "up" | "down")) => base,
+        _ => name,
+    }
+}
+
+/// 有站点页的方块名（各朝向都算）。联机客户端据此决定右键时向服务端查询。
 pub fn has_site_page(block: &str) -> bool {
-    match block {
+    match unfaced(block) {
         #[cfg(feature = "culture")]
         crate::LAB_TERMINAL_BLOCK => true,
         #[cfg(feature = "research")]

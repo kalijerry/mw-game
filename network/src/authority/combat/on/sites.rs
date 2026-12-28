@@ -177,3 +177,8 @@ impl CombatServer {
             .collect()
     }
 }
+
+/// 圣所整座场地都是首领战，不刷普通敌怪。
+pub(super) fn arena_quiet(dim: &str) -> Option<([mw_coord::Coord; 3], u32)> {
+    (dim == mw_mainline::VOID_SANCTUM_DIM).then_some((mw_mainline::VOID_ARENA_CENTER, 96))
+}

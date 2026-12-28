@@ -1,0 +1,3 @@
+play.look.culture.terminal = Right-click to open the lab. Place next to it: mutagen chamber, template writer, growth vat
+play.look.culture.part = Works only next to the gene bank terminal; operate it from the terminal
+play.look.culture.folded = Does nothing on its own; culturing is done at the gene bank terminal

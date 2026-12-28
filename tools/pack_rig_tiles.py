@@ -9,43 +9,37 @@ from functools import partial
 from PIL import Image
 
 import pack_fine_plates as fine
-from pack_palette import RAMPS, h, mixed as _mix, ramp, upscale
+from pack_palette import RAMPS, mixed as _mix, ramp, upscale
 
 R = RAMPS
-MACHINE = ramp("#1f3a34", "#2c5046", "#3b6858", "#4f836d", "#72a68a")
-REDPAINT = ramp("#4a1a1c", "#6f2624", "#96352c", "#b84a38", "#dc7455")
-CAST = ramp("#23262e", "#30343e", "#3f4450", "#525866", "#737a8a")
-STEEL = ramp("#3c4350", "#596272", "#7a8494", "#9aa4b2", "#c6ced8")
-BRASS = ramp("#5a3d18", "#8a6426", "#b98c36", "#dcb557", "#f7e096")
-BRONZE = ramp("#4a2c1a", "#744625", "#9c6434", "#c0864a", "#e4b476")
-BRICK = ramp("#4b2620", "#74382a", "#96503a", "#b26a4c", "#cf8d69")
+# Few colors, shared with the hand-drawn blocks (docs/guides/art-style.md): cool steel, dark iron,
+# brass, warm wood, brick and one muted accent red. Each ramp runs dark to light.
+STEEL = ramp("#444b54", "#5f6871", "#858e94", "#a3aaad", "#c6cbca")
+CAST = ramp("#27282c", "#35373c", "#474a50", "#5c6066", "#74797d")
+BRASS = ramp("#664323", "#8f6531", "#b98b45", "#d6ae62", "#edd391")
+WOOD = ramp("#49311f", "#62442b", "#805b39", "#9b744a", "#b58e5f")
+BRICK = ramp("#5f3226", "#86422f", "#a35339", "#b96a47", "#cd8a62")
+REDPAINT = ramp("#4f201d", "#6e2b25", "#93392e", "#b14936", "#c96245")
+MACHINE = ramp("#2f3f3a", "#3f554d", "#536c60", "#687f70", "#859887")
+BRONZE = ramp("#4a3324", "#6d4b30", "#8f6840", "#ab8555", "#cfab78")
 WHITE = ramp("#7d8794", "#a5aeba", "#c4cbd4", "#dbe0e6", "#f6f8fa")
-GRAY = ramp("#4d5563", "#6b7483", "#87909f", "#a3abb8", "#c8cfd8")
+GRAY = ramp("#53575d", "#6f747a", "#8a8f93", "#a5a9aa", "#c8cacb")
 BLACK = ramp("#14161b", "#1d2027", "#282c35", "#373c47", "#535a68")
 CANVAS = ramp("#96794a", "#bf9f68", "#dcc08a", "#ecd7a8", "#f8ebca")
 LEATHER = ramp("#3a2219", "#573426", "#744a34", "#906246", "#b3855f")
 
 
-def _base(r, seed, rough=0.5, mid=2):
-    """Bevelled plate with a little grain; `rough` is how much the grain shows."""
-    im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            n = h(x, y, seed)
-            c = r[mid]
-            if n > 1 - 0.16 * rough:
-                c = _mix(r[mid], r[mid + 1], 0.45)
-            elif n < 0.16 * rough:
-                c = _mix(r[mid], r[mid - 1], 0.45)
-            if x == 15 or y == 15:
-                c = r[mid - 1]
-            if x == 0 or y == 0:
-                c = r[mid + 1]
-            if (x, y) == (0, 0):
-                c = r[min(4, mid + 2)]
-            if (x, y) == (15, 15):
-                c = r[max(0, mid - 2)]
-            im.putpixel((x, y), c)
+def _base(r, mid=2):
+    """A clean plate: one flat color, a lit top and left edge, a dark bottom and right edge."""
+    im = Image.new("RGBA", (16, 16), r[mid])
+    for k in range(16):
+        im.putpixel((k, 15), r[mid - 1])
+        im.putpixel((15, k), r[mid - 1])
+    for k in range(16):
+        im.putpixel((k, 0), r[mid + 1])
+        im.putpixel((0, k), r[mid + 1])
+    im.putpixel((0, 0), r[min(4, mid + 2)])
+    im.putpixel((15, 15), r[max(0, mid - 2)])
     return im
 
 
@@ -62,30 +56,44 @@ def _rivets(im, r):
     return im
 
 
-def _brick(r, seed):
+def _brick(r):
+    """Four courses of running-bond brick: two tones, a lit top row, mortar between."""
     im = Image.new("RGBA", (16, 16), r[0])
     for row in range(4):
         shift = 0 if row % 2 else 4
         for x in range(16):
             for y in range(3):
-                bx = (x + shift) % 8
-                if bx == 7:
+                if (x + shift) % 8 == 7:
                     continue
-                tone = h((x + shift) // 8, row, seed)
-                c = _mix(r[2], r[3] if tone > .5 else r[1], abs(tone - .5))
-                if y == 0:
-                    c = _mix(c, r[4], .4)
-                im.putpixel((x, row * 4 + y), c)
+                tone = 2 if ((x + shift) // 8 % 2 + row) % 3 else 3
+                im.putpixel((x, row * 4 + y), _mix(r[tone], r[4], .4) if y == 0 else r[tone])
     return im
 
 
-def _timber(r, seed):
-    im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            grain = h(x // 5, y, seed)
-            c = _mix(r[2], r[1] if grain < .4 else r[3], .55 * abs(grain - .5) * 2)
-            im.putpixel((x, y), r[3] if y == 0 or x == 0 else r[1] if y == 15 or x == 15 else c)
+def _timber(r):
+    """Upright boards: a shaded seam with a lit edge beside it."""
+    im = _base(r)
+    for x in (5, 10):
+        _rect(im, x, 1, x + 1, 15, r[0])
+        _rect(im, x + 1, 1, x + 2, 15, r[3])
+    return im
+
+
+def _slats(r):
+    """Cross slats of a rubber belt, one every four rows."""
+    im = Image.new("RGBA", (16, 16), r[1])
+    for y in range(0, 16, 4):
+        for k, c in ((0, r[3]), (1, r[2]), (3, r[0])):
+            _rect(im, 0, y + k, 16, y + k + 1, c)
+    return im
+
+
+def _ripples(r, mid):
+    """Liquid surface: two short bright lines and their shadows."""
+    im = Image.new("RGBA", (16, 16), r[mid])
+    for x, y in ((3, 4), (8, 11)):
+        _rect(im, x, y, x + 5, y + 1, r[mid + 1])
+        _rect(im, x + 1, y + 1, x + 6, y + 2, r[mid - 1])
     return im
 
 
@@ -102,17 +110,17 @@ def _hazard():
     im = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            im.putpixel((x, y), R["amber"][3] if (x + y) % 8 < 4 else BLACK[1])
+            im.putpixel((x, y), HAZARD[3] if (x + y) % 8 < 4 else CAST[1])
     return im
 
 
-def _glow(colors, seed):
-    """Hot surface: brightest in the middle, flecked toward the rim."""
+def _glow(colors):
+    """Hot surface: rings from a dark rim to the brightest middle."""
     im = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            n = h(x // 2, y // 2, seed)
-            im.putpixel((x, y), colors[min(len(colors) - 1, int(n * len(colors)))])
+            ring = min(x, y, 15 - x, 15 - y)
+            im.putpixel((x, y), colors[min(len(colors) - 1, ring // 2)])
     return im
 
 
@@ -138,7 +146,7 @@ def _gauge():
 
 
 def _vent(r):
-    im = _base(r, 40)
+    im = _base(r)
     for y in range(3, 14, 3):
         _rect(im, 2, y, 14, y + 1, r[0])
         _rect(im, 2, y + 1, 14, y + 2, r[3])
@@ -155,7 +163,7 @@ def _screen():
 
 
 def _board():
-    im = _base(ramp("#0f3a2a", "#17533a", "#1f7050", "#2f9068", "#58b98c"), 51)
+    im = _base(ramp("#0f3a2a", "#17533a", "#1f7050", "#2f9068", "#58b98c"))
     rnd = random.Random(5)
     for _ in range(9):
         x, y = rnd.randrange(1, 14), rnd.randrange(1, 14)
@@ -167,6 +175,7 @@ def _board():
 # glowing tiles are drawn brighter than white by the renderer, so they start from the dark end
 FIRE = [R["amber"][k] for k in (0, 1, 1, 2, 3)]
 HOT = [R["amber"][k] for k in (1, 1, 2)]
+HAZARD = [BRASS[2]] * 5
 
 
 def tiles(size=16):
@@ -175,32 +184,32 @@ def tiles(size=16):
     if size > 16:
         drawn = [partial(fine.base, size), fine.rivets, partial(fine.brick, size), partial(fine.timber, size), partial(fine.vent, size)]
     base, rivets, brick, timber, vent = drawn
-    hazard = fine.hazard(size, R["amber"], BLACK) if size > 16 else _hazard()
+    hazard = fine.hazard(size, HAZARD, CAST) if size > 16 else _hazard()
     out = {
-        "brick": brick(BRICK, 3), "stone": brick(R["slate"], 4), "timber": timber(R["wood"], 5),
-        "darkwood": timber(R["bark"], 6), "leather": _stripes(LEATHER, LEATHER, 2, True),
-        "bronze": base(BRONZE, 7), "copper": base(R["copper"], 8), "brass": base(BRASS, 9),
-        "cast": base(CAST, 10, 1), "cast_rivet": rivets(base(CAST, 10, 1), CAST),
-        "steel": base(STEEL, 11), "steel_rivet": rivets(base(STEEL, 11), STEEL),
-        "bright": base(STEEL, 12, .4, 3), "green": base(MACHINE, 13, .6),
-        "green_rivet": rivets(base(MACHINE, 13, .6), MACHINE), "red": base(REDPAINT, 14, .6),
-        "white": base(WHITE, 15, .25), "gray": base(GRAY, 16, .3), "graphite": base(BLACK, 17, .5),
+        "brick": brick(BRICK), "stone": brick(R["slate"]), "timber": timber(WOOD),
+        "darkwood": timber(R["bark"]), "leather": _stripes(LEATHER, LEATHER, 2, True),
+        "bronze": base(BRONZE), "copper": base(R["copper"]), "brass": base(BRASS),
+        "cast": base(CAST), "cast_rivet": rivets(base(CAST), CAST),
+        "steel": base(STEEL), "steel_rivet": rivets(base(STEEL), STEEL),
+        "bright": base(STEEL, 3), "green": base(MACHINE),
+        "green_rivet": rivets(base(MACHINE), MACHINE), "red": base(REDPAINT),
+        "white": base(WHITE), "gray": base(GRAY), "graphite": base(BLACK),
         "vent": vent(CAST), "vent_white": vent(WHITE), "coil": _stripes(R["copper"], BRONZE, 1),
         "coil_across": _stripes(R["copper"], BRONZE, 1, True), "thread": _stripes(STEEL, CAST, 1),
-        "canvas": base(CANVAS, 29, 1.2),
-        "belt": base(BLACK, 18, .8, 1), "hazard": hazard, "soot": base(R["coal"], 19, 1, 1),
+        "chute": _stripes(CAST, CAST, 2, True), "canvas": base(CANVAS),
+        "belt": _slats(CAST), "hazard": hazard, "soot": base(R["coal"], 1),
         "gauge": _gauge(), "screen": _screen(), "board": _board(),
-        "fire": _glow(FIRE, 20), "hot": _glow(HOT, 21), "ember": _glow([R["amber"][0], R["amber"][1], R["coal"][1]], 22),
-        "dull": _glow([R["amber"][0], R["amber"][1], R["amber"][1]], 28),
+        "fire": _glow(FIRE), "hot": _glow(HOT), "ember": _glow([R["coal"][1], R["amber"][0], R["amber"][1]]),
+        "dull": _glow([R["amber"][0], R["amber"][1], R["amber"][1]]),
         "spark": _flat(R["amber"][2]), "cyan": _flat(R["glow"][1], R["glow"][2]),
         "violet": _flat(R["violet"][1], R["violet"][2]), "light": _flat(WHITE[4]),
         "lamp_green": _flat(R["tubegreen"][1], R["tubegreen"][2]),
         "lamp_amber": _flat(R["amber"][1], R["amber"][2]), "lamp_red": _flat(R["crystal"][1], R["crystal"][2]),
-        "ore": base(R["iron"], 23, 2), "ingot": base(R["tin"], 24, .3, 3), "puff": _flat((238, 240, 244, 255)),
-        "smoke": base(R["coal"], 25, 1, 3), "ceramic": base(R["quartz"], 26, .2, 3),
-        "water": base(ramp("#1d4a63", "#2a6580", "#3a809a", "#55a0b5", "#8cc8d4"), 30, .6, 3),
-        "slurry": base(ramp("#3a2b20", "#523d2c", "#6b513a", "#836648", "#a08260"), 31, .8, 2),
-        "froth": base(ramp("#8d9088", "#a9ada2", "#c2c6ba", "#d8dbd0", "#eef0e8"), 32, 1.4),
-        "void": base(R["violet"], 27, .5, 1),
+        "ore": base(R["iron"]), "ingot": base(R["tin"], 3), "puff": _flat((238, 240, 244, 255)),
+        "smoke": base(R["coal"], 3), "ceramic": base(R["quartz"], 3),
+        "water": _ripples(ramp("#1d4a63", "#2a6580", "#3a809a", "#55a0b5", "#8cc8d4"), 2),
+        "slurry": _ripples(ramp("#3a2b20", "#523d2c", "#6b513a", "#836648", "#a08260"), 2),
+        "froth": _ripples(ramp("#8d9088", "#a9ada2", "#c2c6ba", "#d8dbd0", "#eef0e8"), 2),
+        "void": base(R["violet"], 1),
     }
     return {"rig_" + k: upscale(v, size // v.width) for k, v in out.items()}

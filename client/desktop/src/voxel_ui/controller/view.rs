@@ -22,7 +22,11 @@ impl Panel {
         let keep_open = show_console_modal(
             ctx,
             "mw_controller_console",
-            &tr("ui.controller.title"),
+            &tr(if self.dispatch {
+                "ui.controller.title_dispatch"
+            } else {
+                "ui.controller.title"
+            }),
             look,
             548.0,
             |body, tokens, classic| {

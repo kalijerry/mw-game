@@ -208,7 +208,7 @@ impl Audit {
         })?;
         let data = self.link.asked.take().and_then(|(_, d)| d.flatten());
         #[cfg(feature = "factory")]
-        let data = data.filter(|d| !mw_play::is_storage_card(d)).and_then(|d| {
+        let data = data.filter(|d| !mw_play::is_look_only(d)).and_then(|d| {
             match mw_play::PipeWindow::split_covers(&d) {
                 Ok((_, inner)) => (!inner.is_empty()).then(|| inner.to_vec()),
                 Err(_) => Some(d),

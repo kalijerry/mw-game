@@ -67,6 +67,8 @@ impl Ui {
         match &mut self.screen {
             Screen::Inventory(s) => std::mem::take(&mut s.panel.ops),
             Screen::Vault(s) => s.take_ops(),
+            Screen::Site(s) => s.take_ops(),
+            Screen::Tank(s) => s.take_ops(),
             Screen::Machine(s) => std::mem::take(&mut s.panel.ops),
             Screen::Creative(s) => {
                 let mut ops = std::mem::take(&mut s.inner.panel.ops);

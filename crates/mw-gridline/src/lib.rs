@@ -11,7 +11,7 @@
 mod route;
 mod station;
 
-pub use route::{trace, Fault, Line};
+pub use route::{trace, walk, Fault, Line, Walk};
 pub use station::{commission_ms, ringed};
 
 pub use mw_coord::Coord;

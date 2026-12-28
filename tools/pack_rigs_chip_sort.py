@@ -89,6 +89,19 @@ def layer_etcher():
     return rig((3, 3, 2), group(solids), rest, glow, lamp(42, 30, 26))
 
 
-RIGS = {"layer_etcher": layer_etcher, "wafer_gauge": wafer_gauge, "trim_etcher": trim_etcher, "resist_stripper": resist_stripper, "mask_cleaner": mask_cleaner, "burn_in_oven": burn_in_oven, "chip_sorter": chip_sorter}
-BLOCKS = {"layer_etcher_t5": "layer_etcher", "wafer_gauge_t5": "wafer_gauge", "trim_etcher_t5": "trim_etcher", "resist_stripper_t5": "resist_stripper", "mask_cleaner_t5": "mask_cleaner", "burn_in_oven_t5": "burn_in_oven", "chip_sorter_t5": "chip_sorter"}
+def carrier_bonder():
+    """A tape feeder runs past a placement head. 4 x 3 x 2."""
+    solids = [
+        *cabinet(0, 0, 4, 64, 14, 30), box(2, 14, 12, 62, 16, 22, "graphite"),
+        drum("x", (0, 24, 17), 8, (2, 6), "lamp_amber", sides=16), drum("x", (0, 24, 17), 8, (58, 62), "gray", sides=16),
+        box(20, 30, 24, 44, 40, 30, "white"), box(20, 14, 24, 24, 30, 28, "steel"), box(40, 14, 24, 44, 30, 28, "steel"),
+    ]
+    head = group([box(28, 24, 14, 36, 30, 22, "white"), box(30, 18, 16, 34, 24, 20, "bright")],
+                 slide((0, 1, 0), curve(1.2, [(0, 0), (.4, -2), (.8, 0), (1.2, 0)], ease=True)), when=RUN)
+    rest = group([box(52, 14, 6, 60, 20, 10, "graphite")])
+    return rig((4, 3, 2), group(solids), rest, head, lamp(56, 40, 26))
+
+
+RIGS = {"carrier_bonder": carrier_bonder, "layer_etcher": layer_etcher, "wafer_gauge": wafer_gauge, "trim_etcher": trim_etcher, "resist_stripper": resist_stripper, "mask_cleaner": mask_cleaner, "burn_in_oven": burn_in_oven, "chip_sorter": chip_sorter}
+BLOCKS = {"carrier_bonder_t6": "carrier_bonder", "carrier_bonder_t7": "carrier_bonder", "layer_etcher_t5": "layer_etcher", "wafer_gauge_t5": "wafer_gauge", "trim_etcher_t5": "trim_etcher", "resist_stripper_t5": "resist_stripper", "mask_cleaner_t5": "mask_cleaner", "burn_in_oven_t5": "burn_in_oven", "chip_sorter_t5": "chip_sorter"}
 CELLS = "shape"

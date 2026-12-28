@@ -98,6 +98,8 @@ impl VoxelUi {
             ],
         );
         self.ui.ui.open_tank(tr("ui.tank.title"), rows, total);
+        let capacity = self.ui.player().inv.len();
+        self.ui.ui.set_tank_bag(capacity);
         if open {
             self.ui.notify(UiAction::Opened);
         }

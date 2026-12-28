@@ -85,6 +85,15 @@ impl UtilitySite {
         (!matches!(part, Part::Pipe(_))).then_some(part)
     }
 
+    /// 所有进口站的位置。
+    pub fn inlets(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        let inlet = |&part: &usize| CATALOG[part].1 == Part::Inlet;
+        self.pieces
+            .iter()
+            .filter(move |(_, part)| inlet(part))
+            .map(|(&pos, _)| pos)
+    }
+
     /// `pos` 这个站最近一次搬运的结果。
     pub fn reading(&self, pos: BlockPos) -> Reading {
         self.readings.get(&pos).copied().unwrap_or_default()

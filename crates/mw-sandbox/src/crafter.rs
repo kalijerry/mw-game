@@ -15,5 +15,6 @@ pub fn register_crafter_block(reg: &mut Registry) -> Result<BlockId, String> {
     let [side, _, top, _, bottom, _] = def.textures;
     def.textures = [side, side, top, bottom, side, side];
     def.break_ms = 900;
+    def.usable = true;
     reg.register(def)
 }

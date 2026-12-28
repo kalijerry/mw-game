@@ -29,10 +29,23 @@ pub struct DeviceSpec {
     /// 这条配方有没有工艺窗口（`mw_process_window`）。有窗口时首个产出按工艺卡定件数，
     /// 耗时和用电随卡的主方向变。
     pub window: bool,
+    /// 换代工位：装进来要先试产。
+    pub trial: bool,
     /// 分级设备没达到满产时，少出的件数换成哪种可回收废料；`None` 表示不返还。
     pub scrap: Option<ItemId>,
     /// 旁边要挨着哪些配套组件才开工；空着表示这一块就是整台。
     pub modules: Vec<Module>,
+}
+
+impl Catalog {
+    /// 从所有设备的配方里拿掉一种产物，给不要这种产物的版本用。
+    pub(crate) fn drop_output(&mut self, item: ItemId) {
+        for d in &mut self.devices {
+            for r in std::iter::once(&mut d.recipe).chain(&mut d.also) {
+                r.outputs.retain(|o| o.0 != item);
+            }
+        }
+    }
 }
 
 impl DeviceSpec {

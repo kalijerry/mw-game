@@ -42,6 +42,7 @@ impl Content {
             flushes: vec![],
             standoffs: vec![],
             heat_links: vec![],
+            labs: Default::default(),
             bulks: vec![],
             world_inputs: vec![],
             controlled: vec![],
@@ -183,6 +184,9 @@ impl Content {
                     flush.insert(fluid_base + n as u32, u64::from(r.flush_ms));
                 }
                 standoff.note(fluid_base + n as u32, r.standoff, r.steady);
+                if r.key.starts_with("shardm_lab_") {
+                    out.labs.insert((r.key.clone(), fluid_base + n as u32));
+                }
                 if r.heat_linked {
                     heat.insert(fluid_base + n as u32);
                 }

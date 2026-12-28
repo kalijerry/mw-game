@@ -51,6 +51,9 @@ impl Bot {
         if self.in_built(at) {
             return Err(format!("{at:?} 是厂房的一部分，不挖"));
         }
+        if self.holds_island(at) {
+            return Err("不挖岛身".into());
+        }
         // 整机挖掉任何一格整件就没了。
         let ours = self.mine.contains(&[at.x, at.y, at.z]);
         if ours && self.name(at).starts_with("base:body_") {

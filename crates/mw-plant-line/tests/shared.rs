@@ -84,3 +84,40 @@ fn saving_midway_changes_nothing() {
     b.advance(9000, &open());
     assert_eq!(a.save(), b.save());
 }
+
+#[test]
+fn short_batches_are_counted_and_saved() {
+    let mut line = line(1);
+    line.offer(Res::Item(10), 1);
+    let mut conditions = open();
+    let id = GroupId {
+        model: "stepper".to_owned(),
+        recipe: 1,
+    };
+    conditions.open.insert(id, vec![(Res::Item(11), 0)]);
+    line.advance(1100, &conditions);
+    assert_eq!(line.losses().collect::<Vec<_>>(), [("stepper", 1)]);
+    let mut back = self::line(1);
+    back.restore(&line.save()).unwrap();
+    assert_eq!(back.losses().collect::<Vec<_>>(), [("stepper", 1)]);
+}
+
+#[test]
+fn a_shared_station_only_asks_for_what_it_last_ran() {
+    let mut line = line(1);
+    let id = |recipe| GroupId {
+        model: "stepper".to_owned(),
+        recipe,
+    };
+    // 从没做过：只催编号最小那份的料。
+    assert_eq!(line.wanting(&id(1)), [Res::Item(10)]);
+    assert!(line.wanting(&id(2)).is_empty());
+    // 做着第二份时，第一份缺料也不催。
+    line.offer(Res::Item(11), 1);
+    line.advance(TICK_MS, &open());
+    assert!(line.wanting(&id(1)).is_empty());
+    // 停下以后催上一次做的那份。
+    line.advance(2000, &open());
+    assert!(line.wanting(&id(1)).is_empty());
+    assert_eq!(line.wanting(&id(2)), [Res::Item(11)]);
+}

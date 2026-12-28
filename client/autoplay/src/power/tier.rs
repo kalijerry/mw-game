@@ -8,6 +8,10 @@ use std::sync::OnceLock;
 /// 从工位名解析档位（如 `crusher_t3` -> `3`，`electrolyzer_t4` -> `4`，无后缀按机器数据，至少 `1`）。
 pub(crate) fn station_tier(name: &str) -> u8 {
     let key = crate::rigs::strip_ns(name);
+    // 机器档位是它最高能吃的电；电动筛分机用电小，一档线就带得动。
+    if key == "sieve_t2" {
+        return 1;
+    }
     if let Some((_, suffix)) = key.rsplit_once("_t") {
         if !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()) {
             if let Ok(t) = suffix.parse::<u8>() {

@@ -67,6 +67,10 @@ pub struct Bot {
     /// 自己摆的箱子。
     pub(crate) stashes: Vec<crate::stash::Stash>,
     pub(crate) stowing: bool,
+    /// 空岛版：四周是虚空，不出岛去找东西。
+    pub(crate) sky: bool,
+    /// 空岛刷石机出货的箱子。
+    pub(crate) tap: Option<mw_world::BlockPos>,
     /// 正在浮上去换气。
     pub(crate) surfacing: bool,
     /// 走砸过的格和次数，找路时绕着点。
@@ -122,6 +126,8 @@ impl Bot {
             skip_night_wait: false,
             stashes: Vec::new(),
             stowing: false,
+            tap: None,
+            sky: false,
             surfacing: false,
             sore: BTreeMap::new(),
             held_attack: false,
@@ -175,6 +181,7 @@ impl Bot {
     /// 推进一帧。先等脚边的地形载入，那段时间不算进游戏时间。
     pub fn tick(&mut self, input: FrameInput) {
         self.await_ground();
+        let input = self.guard(input);
         if input.use_pressed || (input.attack_held && !self.held_attack) {
             self.diary.all.clicks += 1;
         }

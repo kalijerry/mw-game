@@ -89,7 +89,7 @@ impl Gauge {
             if let Some(res) = line.blocked(id) {
                 *tally.blocked.entry(res).or_default() += 1;
             } else if busy < tally.stations {
-                if let Some(res) = line.short(id).next() {
+                if let Some(&res) = line.wanting(id).first() {
                     *tally.starved.entry(res).or_default() += 1;
                 }
             }

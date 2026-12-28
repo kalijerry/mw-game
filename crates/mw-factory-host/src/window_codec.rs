@@ -4,7 +4,7 @@ use crate::machine_window::{GeneratorWindow, MachineWindow, MissingRow, RecipeRo
 use crate::{GridHealth, MeterReadout};
 use mw_world::{put_pos, BlockPos};
 
-const VERSION: u8 = 11;
+const VERSION: u8 = 12;
 
 mod reader;
 use reader::Reader;
@@ -58,6 +58,8 @@ impl MachineWindow {
             out.extend(r.id.to_le_bytes());
             put_stacks(&mut out, &r.inputs, |o, n| o.extend(n.to_le_bytes()));
             put_stacks(&mut out, &r.outputs, |o, n| o.extend(n.to_le_bytes()));
+            put_stacks(&mut out, &r.fluid_inputs, |o, n| o.extend(n.to_le_bytes()));
+            put_stacks(&mut out, &r.fluid_outputs, |o, n| o.extend(n.to_le_bytes()));
         }
         out.push(u8::from(self.valve.is_some()));
         let (now, default, max) = self.valve.unwrap_or_default();
@@ -160,6 +162,8 @@ impl MachineWindow {
                 id: r.u32()?,
                 inputs: r.stacks(Reader::u32)?,
                 outputs: r.stacks(Reader::u32)?,
+                fluid_inputs: r.stacks(Reader::u32)?,
+                fluid_outputs: r.stacks(Reader::u32)?,
             });
         }
         let has_valve = r.u8()?;

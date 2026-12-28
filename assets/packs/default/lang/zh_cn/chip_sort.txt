@@ -1,0 +1,5 @@
+ui.site.row.plant_loss_at = 出废品的工序：{v}
+ui.site.row.plant_loss = 累计少出：{v} 件
+ui.site.row.plant_hint = 怎么改：{v}
+ui.site.value.plant_hint_clean = 洁净度不满，加过滤单元和排风扇
+ui.site.value.plant_hint_card = 厂房里放工艺库并接数据线，再到调参台固化工艺卡

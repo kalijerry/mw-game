@@ -20,11 +20,15 @@ fn window(state: WindowState) -> MachineWindow {
                 id: 7,
                 inputs: vec![("iron_ingot".into(), 2)],
                 outputs: vec![("gear".into(), 1)],
+                fluid_inputs: vec![],
+                fluid_outputs: vec![],
             },
             RecipeRow {
                 id: 9,
                 inputs: vec![("no_such_item".into(), 1)],
                 outputs: vec![("gear".into(), 1)],
+                fluid_inputs: vec![],
+                fluid_outputs: vec![],
             },
         ],
         choice: Some(7),
@@ -109,6 +113,8 @@ fn a_fluid_machine_shows_tanks_and_no_item_slots() {
         id: 1,
         inputs: vec![],
         outputs: vec![],
+        fluid_inputs: vec![],
+        fluid_outputs: vec![],
     }];
     let tank = |output, fluid: &str, amount| mw_play::SideTank {
         output,
@@ -136,4 +142,17 @@ fn slots_follow_the_recipes_and_leave_room_for_what_is_missing() {
     w.inputs = vec![("iron_ingot".into(), items.max_stack(ingot) + 1)];
     let a = Adapter::new(&items, &w, "装配机");
     assert_eq!((a.cells.inputs, a.cells.outputs), (3, 1));
+}
+
+/// 进出料口没有配方：存货几种就画几格，超过九格整宽摆开。
+#[test]
+fn a_port_shows_every_stack_it_holds() {
+    let (items, _) = default_items().unwrap();
+    let mut w = window(WindowState::Idle);
+    w.recipes.clear();
+    let cells = |w: &MachineWindow| size::Cells::of(&items, w);
+    w.outputs = vec![("iron_ingot".into(), 64 * 7)];
+    assert_eq!((cells(&w).inputs, cells(&w).outputs), (4, 7));
+    w.outputs = vec![("iron_ingot".into(), 64 * 14)];
+    assert_eq!((cells(&w).inputs, cells(&w).outputs), (0, 14));
 }

@@ -156,6 +156,7 @@ impl AuthorityState {
             }
         }
         if died {
+            self.mainline.note_death();
             self.notify_players_changed();
         }
         if !hit_landed {

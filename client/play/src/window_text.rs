@@ -58,6 +58,7 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         27 => missing_part_text(&w.reason_item, item),
         28 => output("play.factory.rig.no_stage", item(&w.reason_item)),
         29 => crate::i18n::tr("play.factory.block.forge_hatch"),
+        49 => crate::i18n::tr("play.factory.block.station"),
         COLD_SHORT => cold_text(&w.reason_item, "play.factory.cold.stopped"),
         32 => crate::i18n::tr("play.factory.beam.dark"),
         33 => crate::i18n::tr("play.factory.beam.weak"),
@@ -147,6 +148,9 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
     match w.state {
         WindowState::Running if w.reason == COLD_SHORT => {
             cold_text(&w.reason_item, "play.factory.cold.slowed")
+        }
+        WindowState::Running if w.reason == UNSTEADY_IDLE => {
+            crate::i18n::tr("play.factory.drifting")
         }
         WindowState::Running if w.reason == mw_factory_host::OIL_SHORT => {
             let why = w.reason_item.split(',');

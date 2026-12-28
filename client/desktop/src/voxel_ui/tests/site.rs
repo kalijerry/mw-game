@@ -17,29 +17,31 @@ fn act(key: &str) -> SiteAction {
 
 #[test]
 fn site_kinds_route_to_their_specialized_layouts() {
-    for k in ["vault_tower", "resolver", "catalyst_forge"] {
-        assert_eq!(classify(k), SiteLayout::General, "{k}");
-    }
-    assert_eq!(classify("station"), SiteLayout::PowerStation);
-    for k in ["plant", "piece", "part"] {
-        assert_eq!(classify(k), SiteLayout::Blueprint, "{k}");
-    }
+    assert_eq!(classify("station", &[]), SiteLayout::PowerStation);
+    // 这几类已换成控制台版面。
     for k in [
         "greenhouse_t3",
         "greenhouse_t4",
+        "apiary_industrial",
+        "charger",
+    ] {
+        assert_eq!(classify(k, &[]), SiteLayout::Console, "{k}");
+    }
+    for k in ["plant", "piece", "part"] {
+        assert_eq!(classify(k, &[]), SiteLayout::Console, "{k}");
+    }
+    for k in [
         "farm_manager",
         "apiary_wood",
-        "apiary_industrial",
         "pond",
         "large_pond",
         "trap",
         "nursery",
         "sap_tap",
         "rain_catcher",
-        "planter",
         "lab",
     ] {
-        assert_eq!(classify(k), SiteLayout::BioFarm, "{k}");
+        assert_eq!(classify(k, &[]), SiteLayout::BioFarm, "{k}");
     }
     for k in [
         "altar",
@@ -50,7 +52,6 @@ fn site_kinds_route_to_their_specialized_layouts() {
         "essence_port",
         "essence_bench",
         "beam",
-        "charger",
         "brew",
         "distill",
         "life_core",
@@ -59,20 +60,33 @@ fn site_kinds_route_to_their_specialized_layouts() {
         "research",
         "industry_research",
     ] {
-        assert_eq!(classify(k), SiteLayout::EssenceResearch, "{k}");
+        assert_eq!(classify(k, &[]), SiteLayout::EssenceResearch, "{k}");
     }
-    for k in [
-        "puzzle_sudoku",
-        "puzzle_sequence",
-        "puzzle_sweep",
-        "bay",
-        "exp_depot",
-    ] {
-        assert_eq!(classify(k), SiteLayout::General, "{k}");
+    for k in ["puzzle_sudoku", "puzzle_sequence", "puzzle_sweep"] {
+        assert_eq!(classify(k, &[]), SiteLayout::General, "{k}");
     }
     // 单台小型发生器不是整厂电力，走控制台版面。
-    for k in ["generator", "sewing", "enrich", "dye", "garden", "kitchen"] {
-        assert_eq!(classify(k), SiteLayout::Console, "{k}");
+    for k in [
+        "generator",
+        "sewing",
+        "enrich",
+        "dye",
+        "garden",
+        "kitchen",
+        "bay",
+        "resolver",
+        "exp_depot",
+    ] {
+        assert_eq!(classify(k, &[]), SiteLayout::Console, "{k}");
+    }
+    for k in [
+        "vault_tower",
+        "catalyst_forge",
+        "tether",
+        "compute",
+        "antimatter",
+    ] {
+        assert_eq!(classify(k, &[]), SiteLayout::Console, "{k}");
     }
 }
 
@@ -175,4 +189,29 @@ fn textile_buttons_have_labels() {
         let text = super::super::site_research::button(key);
         assert!(!text.starts_with("ui.site."), "{text}");
     }
+}
+
+#[cfg(feature = "factory")]
+#[test]
+fn a_warehouse_takes_what_the_bag_holds() {
+    let game = crate::test_world::standing();
+    let mut vui = crate::voxel_ui::VoxelUi::new(&game).unwrap();
+    let id = vui.ui.items().id("coal").unwrap();
+    vui.ui.with_survival(|s| {
+        let _ = s.inv.inv.insert(s.items, mw_items::ItemStack::new(id, 5));
+    });
+    let page = SitePage {
+        kind: "bay".into(),
+        rows: Vec::new(),
+        actions: Vec::new(),
+    };
+    vui.show_site(&game, mw_world::BlockPos::new(0, 0, 0), &page, true);
+    assert!(vui.site_button("put:coal:5").is_some());
+    // 拿在手上时页面刷新，按钮还得在。
+    vui.ui.with_survival(|s| {
+        s.inv.cursor.0 = Some(mw_items::ItemStack::new(id, 5));
+        let _ = s.inv.inv.remove(id, 5);
+    });
+    vui.show_site(&game, mw_world::BlockPos::new(0, 0, 0), &page, false);
+    assert!(vui.site_button("put:coal:5").is_some());
 }

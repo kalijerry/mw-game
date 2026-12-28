@@ -46,7 +46,7 @@ pub use crate::load_tickets::LOCAL_TICKET_OWNER;
 pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
 pub use crate::look_info::LookInfo;
 #[cfg(feature = "factory")]
-pub use crate::look_remote::is_storage_card;
+pub use crate::look_remote::{is_look_only, is_status_only};
 pub use crate::magic_hud::{MagicHudState, MagicVictorySummary, MagicWarpSeverity};
 pub use crate::mainline_hud::{
     has_factory_pack_id, MainlineHudState, MainlineSnapshotInput, MainlineVictorySummary,
@@ -129,6 +129,7 @@ pub use {
         GeneratorWindow, HallPrint, HaulSetting, Industry, MachineWindow, MissingRow, PipeWindow,
         RailSetting, RecipeRow, RocketAct, RocketMark, SideTank, TankCell, TankWindow, TetherMark,
         WindowState, FILTER_PREFIX, HALL_PRINTS, LAUNCH_PREFIX, LIST_PREFIX, SITE_SPEC,
+        UNSTEADY_IDLE,
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,

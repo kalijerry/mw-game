@@ -11,8 +11,12 @@ use std::borrow::Cow;
 const TERMINAL: &str = "base:plant_terminal_";
 /// 缺口一行一个坐标，最多列这么多行，其余只报总数。
 const GAP_ROWS: usize = 8;
-/// 缺的料最多列几样。
-const SHORT_ROWS: usize = 4;
+/// 最多列几道出废品的工序。
+/// 洁净度到这个百分数就满产。
+const FULL_CLEAN: u8 = 99;
+const LOSS_ROWS: usize = 3;
+/// 缺的料最多列几样。页面能滚动；总装厂一类要十几样外购料，列少了末道缺什么就看不到。
+const SHORT_ROWS: usize = 24;
 const GAP: &str = "plant_gap";
 
 pub(super) fn is_block(block: &str) -> bool {
@@ -55,6 +59,7 @@ fn stall(s: Option<Stall>) -> SiteValue {
         Some(Stall::Power) => "plant_power",
         Some(Stall::Dirty) => "plant_dirty",
         Some(Stall::NoDevices) => "plant_empty",
+        Some(Stall::Trial) => "plant_on_trial",
         Some(Stall::Module(m)) => return lacking(m),
         Some(Stall::SwitchedOff) => "piece_off",
         Some(Stall::OffLane) => "plant_off_lane",
@@ -146,6 +151,25 @@ pub fn plant_page(
         text("plant_devices", format!("{} / {}", view.busy, view.devices));
         text("plant_demand", view.demand.to_string());
     }
+    if view.trial > 0 {
+        text("plant_trial", view.trial.to_string());
+    }
+    let rates = [("plant_before", view.before), ("plant_after", view.after)];
+    for (key, rate) in rates {
+        if let Some(r) = rate {
+            text(key, format!("{} / {} / {}", r.made, r.power, r.lost));
+        }
+    }
+    // 哪道工序在出废品、怎么改：靠工艺卡的设备洁净度够了还出就是没固化卡，别的设备只看洁净度。
+    for (model, lost, carded) in view.losses.iter().take(LOSS_ROWS) {
+        rows.push(("plant_loss_at".into(), SiteValue::Item(model.clone())));
+        rows.push(("plant_loss".into(), SiteValue::Text(lost.to_string())));
+        let hint = match *carded && view.cleanliness >= FULL_CLEAN {
+            true => "plant_hint_card",
+            false => "plant_hint_clean",
+        };
+        rows.push(("plant_hint".into(), SiteValue::Key(hint.into())));
+    }
     let label = match view.stall {
         Some(Stall::Input(_)) => Some("plant_short"),
         Some(Stall::Output(_)) => Some("plant_blocked"),
@@ -188,90 +212,4 @@ pub fn gap_cell(key: &str, value: &SiteValue) -> Option<BlockPos> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn view() -> HallView {
-        HallView {
-            terminal: BlockPos::new(0, 0, 0),
-            checking: false,
-            formed: true,
-            gaps: Vec::new(),
-            stall: None,
-            waiting: Vec::new(),
-            open_doors: 0,
-            missing: Vec::new(),
-            cleanliness: 97,
-            required: 90,
-            depth: 1,
-            bottleneck: None,
-            devices: 4,
-            busy: 3,
-            demand: 12,
-        }
-    }
-
-    fn row(page: &SitePage, key: &str) -> Option<SiteValue> {
-        let mut rows = page.rows.iter();
-        rows.find(|r| r.0 == key).map(|r| r.1.clone())
-    }
-
-    #[test]
-    fn a_leaking_hall_lists_its_gaps_through_the_wire() {
-        let gaps: Vec<_> = (0..20).map(|x| BlockPos::new(x, -3, 7)).collect();
-        let view = HallView {
-            formed: false,
-            stall: Some(Stall::Open),
-            gaps: gaps.clone(),
-            ..view()
-        };
-        let page = SitePage::decode(&plant_page(&view, Vec::new(), None, &[]).encode()).unwrap();
-        assert_eq!(row(&page, "plant_gaps"), Some(SiteValue::Text("20".into())));
-        let cells: Vec<_> = page
-            .rows
-            .iter()
-            .filter_map(|(k, v)| gap_cell(k, v))
-            .collect();
-        assert_eq!(cells, gaps[..GAP_ROWS]);
-        assert_eq!(row(&page, "plant_devices"), None);
-    }
-
-    #[test]
-    fn a_starved_hall_names_what_it_lacks() {
-        let view = HallView {
-            stall: Some(Stall::Input(mw_mod_plant::Res::Item(3))),
-            ..view()
-        };
-        let page = plant_page(&view, vec![("rod_silicon".into(), false)], None, &[]);
-        assert_eq!(page.rows[0].1, SiteValue::Key("plant_input".into()));
-        assert_eq!(page.rows[1].1, SiteValue::Item("rod_silicon".into()));
-        assert_eq!(
-            row(&page, "plant_clean"),
-            Some(SiteValue::Text("97% / 90%".into()))
-        );
-    }
-
-    /// 别的工位还在做，整厂算在生产，但缺的那样照样写出来。
-    #[test]
-    fn a_running_hall_still_says_what_some_stations_wait_for() {
-        let page = plant_page(&view(), vec![("paint_white".into(), false)], None, &[]);
-        assert_eq!(page.rows[1].0, "plant_waiting");
-        assert_eq!(page.rows[1].1, SiteValue::Item("paint_white".into()));
-        assert_eq!(
-            row(&plant_page(&view(), Vec::new(), None, &[]), "plant_waiting"),
-            None
-        );
-    }
-
-    #[test]
-    fn a_blocked_hall_names_what_is_stuck() {
-        let view = HallView {
-            stall: Some(Stall::Output(mw_mod_plant::Res::Fluid(3))),
-            ..view()
-        };
-        let page = plant_page(&view, vec![("light_gas".into(), true)], None, &[]);
-        assert_eq!(page.rows[0].1, SiteValue::Key("plant_output".into()));
-        assert_eq!(page.rows[1].0, "plant_blocked");
-        assert_eq!(page.rows[1].1, SiteValue::Fluid("light_gas".into()));
-    }
-}
+mod tests;

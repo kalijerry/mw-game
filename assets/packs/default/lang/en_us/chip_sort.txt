@@ -1,0 +1,5 @@
+ui.site.row.plant_loss_at = Losing yield at: {v}
+ui.site.row.plant_loss = Pieces short so far: {v}
+ui.site.row.plant_hint = Fix: {v}
+ui.site.value.plant_hint_clean = Air not clean enough: add filters and exhaust
+ui.site.value.plant_hint_card = Add a process library and data line, then fix a card at the tuning bench

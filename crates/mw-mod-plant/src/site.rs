@@ -32,6 +32,11 @@ pub struct PlantSite {
 }
 
 impl PlantSite {
+    /// 让所有工序都不再产出 `item`。要在开始推进之前调用。
+    pub fn drop_output(&mut self, item: mw_machine::ItemId) {
+        self.catalog.drop_output(item);
+    }
+
     /// 以宿主装配的对照表建立。
     pub fn new(catalog: Catalog) -> Self {
         Self {
@@ -246,6 +251,12 @@ impl PlantSite {
     pub fn view(&self, terminal: BlockPos) -> Option<HallView> {
         let hall = self.halls.get(&terminal)?;
         let groups = || hall.line.groups().map(|(_, g)| g);
+        let devices = &self.catalog.devices;
+        let carded = |m: &str| devices.iter().any(|d| d.model == m && d.window);
+        let losses = hall.line.losses();
+        let losses = losses.map(|(m, n)| (m.to_owned(), n, carded(m)));
+        let mut losses: Vec<_> = losses.collect();
+        losses.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
         let checking = checking(&self.rooms, hall);
         let stall = hall.stall(checking);
         Some(HallView {
@@ -266,11 +277,15 @@ impl PlantSite {
             cleanliness: hall.air.percent(),
             required: hall.required,
             depth: hall.depth,
+            trial: hall.trial.left.div_ceil(20),
+            before: hall.trial.before,
+            after: hall.trial.before.and(hall.trial.usual),
             bottleneck: hall.gauge.found().cloned(),
             // 轮着做几份配方的设备在几个组里，按台数。
             devices: hall.placed.len() as u64,
             busy: groups().map(|g| g.busy()).sum(),
             demand: hall.demand(),
+            losses,
         })
     }
 }

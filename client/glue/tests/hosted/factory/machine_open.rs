@@ -85,7 +85,7 @@ fn right_clicking_a_battery_asks_for_its_window() {
     let at = place(b, [1, 0, -1], "base:battery");
     b.aim([1.5, 0.99, -0.5]);
     assert_eq!(click(b, false), Some(at));
-    assert!(mw_play::is_storage_card(&contents(b, at)));
+    assert!(mw_play::is_look_only(&contents(b, at)));
 }
 
 /// 没搭完的控制器空手右键列出缺料。
@@ -102,4 +102,18 @@ fn an_unfinished_controller_opens_its_missing_list() {
     assert!(plan.cells.contains(&(at, CellState::Present)));
     let missing = plan.cells.iter().filter(|c| c.1 != CellState::Present);
     assert_eq!(missing.count(), 16);
+}
+
+/// 右键分区开关：客户端先问窗口，服务端回的是只给信息卡的开关读数。
+#[test]
+fn a_zone_breaker_answers_with_its_state_for_the_info_card() {
+    let mut w = world(7);
+    let b = &mut w.bench;
+    let at = place(b, [1, 0, -1], "base:zone_breaker");
+    b.aim([1.5, 0.99, -0.5]);
+    assert_eq!(click(b, false), Some(at));
+    let data = contents(b, at);
+    assert!(mw_play::is_look_only(&data));
+    let card = mw_factory_host::SwitchCard::decode(&data).unwrap();
+    assert!(card.breaker && !card.open);
 }

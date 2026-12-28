@@ -15,11 +15,10 @@ use mw_ui::site_screen::{
 };
 
 /// 根据 `SitePage.kind` 归类到对应专题布局。
-pub(super) fn classify(kind: &str) -> SiteLayout {
+pub(super) fn classify(kind: &str, actions: &[SiteAction]) -> SiteLayout {
     match kind {
-        kind if console::spec(kind).is_some() => SiteLayout::Console,
+        kind if console::spec(kind).is_some() || console::crowded(actions) => SiteLayout::Console,
         "station" => SiteLayout::PowerStation,
-        "plant" | "piece" | "part" => SiteLayout::Blueprint,
         "greenhouse_t3" | "greenhouse_t4" | "farm_manager" | "apiary_wood"
         | "apiary_industrial" | "pond" | "large_pond" | "trap" | "nursery" | "sap_tap"
         | "rain_catcher" | "planter" | "lab" => SiteLayout::BioFarm,
@@ -78,8 +77,9 @@ fn build_blueprint(
     let mut notes = Vec::new();
     for (i, ((key, val), text)) in page.rows.iter().zip(rows).enumerate() {
         let tone = tones.get(i).copied().unwrap_or(Tone::Quiet);
-        // 调参台选中的设备只是一行说明，不是缺的料。
-        if let (SiteValue::Item(k), false) = (val, key == "proc_machine") {
+        // 调参台选中的设备、出废品的工序只是说明，不是缺的料；要按原顺序和后面几行挨着。
+        let note = matches!(&**key, "proc_machine" | "plant_loss_at");
+        if let (SiteValue::Item(k), false) = (val, note) {
             let (id, color) = find_item(items, k);
             bp_items.push(BlueprintItem {
                 item: id,
@@ -170,7 +170,7 @@ pub(super) fn build_view(
     items: &ItemRegistry,
     held: &dyn Fn(ItemId) -> u32,
 ) -> SiteView {
-    match classify(&page.kind) {
+    match classify(&page.kind, actions) {
         SiteLayout::PowerStation => SiteView::Power(power::build(page, rows, tones, actions)),
         SiteLayout::Blueprint => {
             SiteView::Blueprint(build_blueprint(page, rows, tones, actions, items))

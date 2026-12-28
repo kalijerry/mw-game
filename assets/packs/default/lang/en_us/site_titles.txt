@@ -1,0 +1,6 @@
+ui.site.title.launch = Launch site
+ui.site.title.haul = Heavy-haul yard
+ui.site.title.antimatter = Antimatter trap
+ui.site.title.antimatter_dock = Antimatter transfer dock
+ui.site.title.arm = Infusion arm
+ui.controller.title_dispatch = Dispatch controller

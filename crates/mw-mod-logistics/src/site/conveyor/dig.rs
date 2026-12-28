@@ -37,6 +37,15 @@ const DEEP_ONLY: [(&str, &str); 3] = [
     ("base:ore_silver", "ore_silver"),
     ("base:ore_gold", "ore_gold"),
 ];
+/// 采石机挖不了、但会当矿脉主矿的金属矿；探矿钻认矿根周围是什么时要用。
+const ROOT_ONLY: [(&str, &str); 6] = [
+    ("base:ore_bauxite", "ore_bauxite"),
+    ("base:ore_chromium", "ore_chromium"),
+    ("base:ore_uranium", "ore_uranium"),
+    ("base:ore_titanium", "ore_titanium"),
+    ("base:ore_tungsten", "ore_tungsten"),
+    ("base:ore_iridium", "ore_iridium"),
+];
 /// 矿根方块 `ore_root_0` 起的个数。
 const ROOTS: u8 = 12;
 /// 刷石机出的物品键。
@@ -57,13 +66,20 @@ pub(super) struct Ground {
     fill: Option<BlockId>,
     /// 各种矿根，只给探矿钻认。
     pub(super) roots: std::collections::BTreeSet<BlockId>,
+    /// 批量钻机能钻出金的矿根（远外域铜矿根），只给探矿钻认。
+    pub(super) gold_root: Option<BlockId>,
+    /// 可能是矿脉主矿的矿石，只给探矿钻认。
+    pub(super) veins: BTreeMap<BlockId, &'static str>,
 }
 
 impl Ground {
     pub(super) fn bind(registry: &dyn BlockRegistry) -> Self {
         let find = |&(block, item): &(&str, &'static str)| Some((registry.lookup(block)?, item));
         let ores = GROUND.iter().filter(|g| g.0.starts_with("base:ore_"));
+        let veins = ores.clone().chain(&DEEP_ONLY).chain(&ROOT_ONLY);
         Self {
+            gold_root: registry.lookup("base:ore_root_7"),
+            veins: veins.filter_map(find).collect(),
             open: GROUND.iter().filter_map(find).collect(),
             deep: ores.chain(&DEEP_ONLY).filter_map(find).collect(),
             fill: registry.lookup("base:stone"),

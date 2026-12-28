@@ -60,6 +60,8 @@ impl FactoryState {
     pub(crate) fn bare_reason(&self, pos: BlockPos) -> u8 {
         if self.catalyst_forges.is_hatch(pos) {
             29
+        } else if self.rail_view(pos).is_some() || self.haul_view(pos).is_some() {
+            crate::machine_window::STATION_IDLE
         } else {
             1
         }

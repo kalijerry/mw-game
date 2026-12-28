@@ -75,10 +75,11 @@ pub(super) fn build(
         }
         let (lbl, dv) = split_label_val(text);
         if key == "ir_job" || key == "ir_next" || key == "ir_done" {
-            let state = match key.as_ref() {
-                "ir_done" => ResearchNodeState::Unlocked,
-                "ir_job" => ResearchNodeState::Ready,
-                _ => ResearchNodeState::Locked,
+            // 进行中的不能标“可解锁”：看板上没有按钮，做完自己解锁。
+            let state = if key == "ir_done" {
+                ResearchNodeState::Unlocked
+            } else {
+                ResearchNodeState::Locked
             };
             if dv != tr("ui.site.value.empty") && !dv.is_empty() {
                 nodes.push(ResearchNode {

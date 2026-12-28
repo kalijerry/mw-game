@@ -40,6 +40,13 @@ fn kind(k: Kind) -> &'static str {
     }
 }
 
+/// 还差 `left` 件时列一个放入按钮；手上有多少放多少，服务端按背包和格子余量截断。
+fn put(page: &mut SitePage, item: &str, left: u64) {
+    if left > 0 {
+        page.add_put(item, u32::try_from(left).unwrap_or(u32::MAX));
+    }
+}
+
 struct Page(SitePage);
 
 impl Page {
@@ -162,6 +169,10 @@ pub fn contract_page(view: &OfficeView) -> SitePage {
             .actions
             .truncate(if view.offered > 1 { 2 } else { 1 });
     } else if view.can_cancel {
+        // 还在收货：分项里没交够的料各给一个放入按钮。
+        for (item, need, ok, waiting) in view.lots.iter().flat_map(|l| &l.items) {
+            put(&mut page.0, item, need.saturating_sub(ok + waiting));
+        }
         page.0.actions.push(button("contract_cancel".to_owned()));
     }
     page.0
@@ -194,5 +205,63 @@ pub fn contract_site_page(view: &SiteView) -> SitePage {
     if view.building > 0 {
         page.text("contract_building".into(), view.building.to_string());
     }
+    for (item, left) in &view.wants {
+        put(&mut page.0, item, *left);
+    }
     page.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn keys(page: &SitePage) -> Vec<&str> {
+        page.actions.iter().map(|a| &*a.key).collect()
+    }
+
+    #[test]
+    fn a_signed_desk_asks_for_what_is_still_missing() {
+        let lot = LotView {
+            id: "parts".into(),
+            spec: None,
+            items: vec![
+                ("gear_steel".into(), 16, 4, 2),
+                ("rod_steel".into(), 8, 8, 0),
+            ],
+            sample: Sample::Batches,
+            can_cycle: false,
+            can_sample: false,
+            swap: None,
+        };
+        let view = OfficeView {
+            state: OfficeState::Gathering,
+            benches: 1,
+            contract: Some("spares_steam".into()),
+            signed: true,
+            kind: Some(Kind::Small),
+            phase: (1, 1),
+            site: None,
+            crates: 0,
+            reward: Default::default(),
+            lots: vec![lot],
+            can_cancel: true,
+            offered: 1,
+        };
+        assert_eq!(
+            keys(&contract_page(&view)),
+            ["put:gear_steel:10", "contract_cancel"]
+        );
+    }
+
+    #[test]
+    fn a_site_waiting_for_crates_asks_for_them() {
+        let view = SiteView {
+            state: SiteState::Receiving,
+            water: false,
+            projects: vec![("era_steam".into(), 1, 1, 4)],
+            wants: vec![("era_power_crate".into(), 3)],
+            building: 0,
+        };
+        assert_eq!(keys(&contract_site_page(&view)), ["put:era_power_crate:3"]);
+    }
 }

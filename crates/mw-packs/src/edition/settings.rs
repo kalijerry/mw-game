@@ -26,6 +26,10 @@ pub struct Rules {
     pub free_gathering: bool,
     /// 矿井不分层限产、不用房柱法，深部只在垫了充填料时挖。
     pub simple_mining: bool,
+    /// 拆树叶时固定的一部分格子一定掉树苗，见 `mw_sandbox::mapping::floor_sapling`。
+    pub sapling_floor: bool,
+    /// 机柜里的服务器用到底，不退出退役整机。
+    pub keep_servers: bool,
 }
 
 pub(super) const LIGHT_JSON: &str = include_str!("../../data/editions/light/edition.json");

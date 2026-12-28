@@ -2,14 +2,14 @@
 //!
 //! 请求为标记、32 字节票据与三个小端 `i32` 的中心方块坐标。服务端只回中心附近 [`RADIUS`] 格内、
 //! 且区块在该玩家授权范围内的货，最多 [`MAX_MARKS`] 包，离中心近的优先。没有工厂线时回空表。
-//! 回复第一个字节是附近产线在不在动，接着是停靠点段（见 `dock_codec`）、标签段（见 `label_codec`）、断面段（见 `cut_codec`）、机器进出面段（见 `face_codec`）、
-//! 搬运车段（见 `cart_codec`）和货船段（见 `ship_codec`），后面是货：
+//! 回复第一个字节是附近产线在不在动，接着各段见 `dock_codec`、`label_codec`、`cut_codec`、`face_codec`、`cart_codec`、`ship_codec` 等，后面是货：
 //! `数量 u32 · 每包 [格 3×i32 · 标志 u8（1 有来向，2 有去向）· 来向 3×i32? · 去向 3×i32? ·
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
 
 mod rocket_codec;
 mod tether_codec;
 mod train_codec;
+mod wire_codec;
 
 use super::cart_codec::{decode_carts, encode_carts, MAX_CARTS, MAX_CART_BYTES};
 use super::cut_codec::{decode_cuts, encode_cuts, MAX_CUT_BYTES};
@@ -24,10 +24,11 @@ use anyhow::{bail, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_factory_host::{CargoMark, ShipMark, WorkshopMarks};
 use rocket_codec::{decode_rockets, encode_rockets, MAX_ROCKETS, MAX_ROCKET_BYTES};
-use tether_codec::{decode_tethers, encode_tethers, MAX_TETHERS, MAX_TETHER_BYTES};
+use tether_codec::{decode_tethers, encode_tethers, visible_cell, MAX_TETHERS, MAX_TETHER_BYTES};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 use train_codec::{decode_trains, encode_trains, visible, MAX_TRAINS, MAX_TRAIN_BYTES};
+use wire_codec::{decode_wires, encode_wires, MAX_WIRE_BYTES};
 
 pub(crate) const CARGO_REQUEST: &[u8; 4] = b"MWG1";
 /// 回复里最多的货包数。
@@ -117,6 +118,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
                 + MAX_ROCKET_BYTES
                 + MAX_TETHER_BYTES
                 + MAX_TRAIN_BYTES
+                + MAX_WIRE_BYTES
                 + 5
                 + MAX_MARKS * MAX_ENTRY
                 + 1) as u64,
@@ -133,6 +135,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
     let (ships, rest) = decode_ships(rest)?;
     let (rockets, rest) = decode_rockets(rest)?;
     let (tethers, rest) = decode_tethers(rest)?;
+    let (wires, rest) = decode_wires(rest)?;
     let (trains, cargo) = decode_trains(rest)?;
     Ok(WorkshopMarks {
         cargo: decode_marks(cargo)?,
@@ -142,6 +145,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
         ships,
         rockets,
         tethers,
+        wires,
         trains,
         labels,
         cuts,
@@ -181,46 +185,34 @@ pub(super) fn answer(
             .authorize(ticket, super::command::chunk_of_block(&m.cell))
             .is_some()
     });
+    let seen = |c: &[Coord; 3]| {
+        let chunk = super::command::chunk_of_block(c);
+        st.grants.authorize(ticket, chunk).is_some()
+    };
     // 两头、转折点和现在所在的区块都要在授权范围内，路线不透露看不到的地方。
     let mut carts = host.cart_marks(center, RADIUS);
     carts.retain(|m| {
         let here = m.position().map(|v| v.floor() as Coord);
-        [m.from, m.to, here].iter().chain(&m.route).all(|c| {
-            let chunk = super::command::chunk_of_block(c);
-            st.grants.authorize(ticket, chunk).is_some()
-        })
+        [m.from, m.to, here].iter().chain(&m.route).all(seen)
     });
     carts.sort_by_key(|m| dist(m.position().map(|v| v.floor() as Coord)));
     carts.truncate(MAX_CARTS);
     // 船现在所在的区块要在授权范围内；两头的船位不必，船总得开到看不见的地方去。
     let mut ships = host.ship_marks(center, SHIP_RADIUS);
     let place = |m: &ShipMark| m.pose().at.map(|v| v.floor() as Coord);
-    ships.retain(|m| {
-        let chunk = super::command::chunk_of_block(&place(m));
-        st.grants.authorize(ticket, chunk).is_some()
-    });
+    ships.retain(|m| seen(&place(m)));
     ships.sort_by_key(|m| dist(place(m)));
     ships.truncate(MAX_SHIPS);
     // 火箭看台子所在的区块：飞得再高也算在台子名下。
     let mut rockets = host.rocket_marks(center, SHIP_RADIUS);
-    rockets.retain(|m| {
-        let chunk = super::command::chunk_of_block(&m.pad);
-        st.grants.authorize(ticket, chunk).is_some()
-    });
+    rockets.retain(|m| seen(&m.pad));
     rockets.sort_by_key(|m| dist(m.pad));
     rockets.truncate(MAX_ROCKETS);
     let mut tethers = host.tether_marks(center, SHIP_RADIUS);
-    tethers.retain(|m| {
-        let chunk = super::command::chunk_of_block(&m.base);
-        st.grants.authorize(ticket, chunk).is_some()
-    });
+    tethers.retain(|m| seen(&visible_cell(m, center)));
     tethers.sort_by_key(|m| dist(m.base));
     tethers.truncate(MAX_TETHERS);
     let trains = host.train_marks(center, SHIP_RADIUS).into_iter();
-    let seen = |c: &[Coord; 3]| {
-        let chunk = super::command::chunk_of_block(c);
-        st.grants.authorize(ticket, chunk).is_some()
-    };
     let mut trains: Vec<_> = trains.filter_map(|m| visible(m, seen)).collect();
     trains.sort_by_key(|m| dist(m.trail[(m.head / 1000) as usize]));
     trains.truncate(MAX_TRAINS);
@@ -233,6 +225,7 @@ pub(super) fn answer(
         rockets,
         tethers,
         trains,
+        wires: wire_codec::granted(st, ticket, host.wire_marks(center, SHIP_RADIUS)),
         labels: host.label_marks(center),
         cuts: host.vault_cuts(center, RADIUS),
         running: host.line_running(center),
@@ -284,6 +277,7 @@ impl AuthorityService {
         out.extend(encode_ships(&marks.ships));
         out.extend(encode_rockets(&marks.rockets));
         out.extend(encode_tethers(&marks.tethers));
+        out.extend(encode_wires(&marks.wires));
         out.extend(encode_trains(&marks.trains));
         out.extend(encode_marks(&marks.cargo)?);
         Ok(out)

@@ -25,6 +25,14 @@ impl Bot {
         Self::spawn_mode(dir, seed, cfg, Start::Light)
     }
 
+    /// 开一个空岛版新世界。
+    pub fn spawn_sky(dir: &Path, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
+        let mut bot = Self::spawn_mode(dir, seed, cfg, Start::Sky)?;
+        bot.sky = true;
+        bot.book.island(&bot.game, &bot.items, &bot.recipes);
+        Ok(bot)
+    }
+
     /// 用纯底座（`packs: Some(vec![])`，零可选玩法包）在空目录 `dir` 里新开一局生存。
     pub fn spawn_base(dir: &Path, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
         Self::spawn_mode(dir, seed, cfg, Start::Base)

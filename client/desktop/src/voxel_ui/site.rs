@@ -8,6 +8,7 @@ use super::site_gaps::{self, gaps};
 use super::site_rig::{self, cell_face};
 use super::site_tone::tone;
 use super::{site_research, site_station, MachineCmd, VoxelUi};
+use mw_items::{ItemId, ItemRegistry};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::UiAction;
@@ -22,11 +23,26 @@ fn transfer(key: &str) -> Option<(&'static str, &str, u32)> {
         .or_else(|| mw_play::parse_draw(key).map(|(item, n)| ("ui.site.act.draw", item, n)))
 }
 
+/// 背包里每样能放的东西对应哪个按钮；有几档件数时取件数多的。
+fn bag_puts(items: &ItemRegistry, actions: &[mw_play::SiteAction]) -> Vec<(ItemId, usize)> {
+    let mut all: Vec<(ItemId, u32, usize)> = actions
+        .iter()
+        .enumerate()
+        .filter_map(|(i, a)| {
+            let (key, n) = mw_play::parse_put(&a.key)?;
+            let id = items.id(key).or_else(|| items.id(&format!("base:{key}")))?;
+            Some((id, n, i))
+        })
+        .collect();
+    all.sort_by_key(|&(_, n, _)| std::cmp::Reverse(n));
+    all.into_iter().map(|(id, _, i)| (id, i)).collect()
+}
+
 /// 开着的站点页。
 #[derive(Clone)]
 pub(super) struct OpenSite {
     pos: BlockPos,
-    actions: Vec<mw_play::SiteAction>,
+    pub(super) actions: Vec<mw_play::SiteAction>,
     /// 内容来自服务端时，按钮也要发给服务端。
     remote: bool,
     /// 页面列出的厂房缺口，关窗后仍在世界里高亮，补好或换看别的站点时更新。
@@ -151,6 +167,13 @@ impl VoxelUi {
         let view = super::site_view::build_view(page, &rows, &tones, acts, items, &held);
         self.ui.ui.set_site_view(view);
         self.ui.ui.set_site_grid(cells.count());
+        // 仓库什么货都收：存入按钮按背包现拼，只给背包用，版面上不画。
+        if page.kind == "bay" {
+            self.deposit_puts();
+        }
+        let puts = bag_puts(self.ui.items(), &self.site_at.as_ref().unwrap().actions);
+        let capacity = self.ui.player().inv.len();
+        self.ui.ui.set_site_bag(capacity, puts);
     }
 
     /// 开着的页面上键为 `key` 的按钮是第几个。

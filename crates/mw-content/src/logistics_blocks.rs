@@ -51,15 +51,16 @@ fn block(key: String, look: LogisticsLook) -> LogisticsBlock {
 
 /// 提供放置物品的物流方块，按登记顺序排列。
 pub fn logistics_blocks() -> Vec<LogisticsBlock> {
-    let mut blocks = world_blocks();
+    let mut blocks = registered_blocks();
     blocks.retain(|b| !crate::shard_items::retired::LEGACY.contains(&b.key.as_str()));
     blocks.retain(|b| !crate::shard_items::retired::BREEDING.contains(&b.key.as_str()));
     blocks.retain(|b| !crate::shard_items::retired::vault::VAULT_LEGACY.contains(&b.key.as_str()));
     blocks
 }
 
-/// 保留兼容方块，避免旧世界中后续方块编号错位。
-fn world_blocks() -> Vec<LogisticsBlock> {
+/// 实际登记进方块表的全部物流方块，按登记顺序；比 [`logistics_blocks`] 多出停用后仍占着
+/// 编号的兼容方块，避免旧世界中后续方块编号错位。
+pub fn registered_blocks() -> Vec<LogisticsBlock> {
     let mut out = Vec::new();
     for t in 1..=3 {
         out.push(block(format!("chest_t{t}"), LogisticsLook::Chest));
@@ -175,7 +176,7 @@ pub fn register_where(
 ) -> Result<Vec<BlockId>, String> {
     let mut slots = reg.texture_slots();
     let mut ids = Vec::new();
-    for b in world_blocks() {
+    for b in registered_blocks() {
         if !wanted(&b.key) || reg.lookup(&b.id).is_some() {
             continue;
         }

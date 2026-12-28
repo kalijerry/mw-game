@@ -91,7 +91,7 @@ impl Bot {
 
     /// 这一格眼下用不着：不是留用的，不是垫脚、烧火和随身的家当，也不是最好的那把工具。
     fn spare(&self, slot: usize, key: &str) -> bool {
-        const CARRY: [&str; 8] = [
+        const CARRY: [&str; 9] = [
             "cobble",
             "coal",
             "charcoal",
@@ -100,6 +100,7 @@ impl Bot {
             "plank",
             "stick",
             "workbench",
+            "sapling_oak",
         ];
         let kept = self.kept.get(key).is_some_and(|n| *n > 0);
         let sought = self.chasing.iter().any(|k| k == key);
@@ -116,6 +117,32 @@ impl Bot {
             .filter_map(|k| self.best_tool(k))
             .any(|(at, _)| at == slot);
         !best
+    }
+
+    /// 箱子里现在有几件 `item`。
+    pub(crate) fn stored(&mut self, at: BlockPos, item: &str) -> u32 {
+        let (Ok(id), Some(chest)) = (self.id(item), self.game.chest_at(at)) else {
+            return 0;
+        };
+        let chest = chest.read().unwrap_or_else(|e| e.into_inner());
+        let slots = chest.slots().iter().flatten();
+        slots.filter(|s| s.item == id).map(|s| s.count).sum()
+    }
+
+    /// 记下 `at` 处箱子有多少存货，取的时候走同一条路。它不当杂物箱用。
+    pub(crate) fn note_store(&mut self, at: BlockPos, item: &str, n: u32) {
+        let i = match self.stashes.iter().position(|s| s.at == at) {
+            Some(i) => i,
+            None => {
+                self.stashes.push(Stash {
+                    at,
+                    goods: BTreeMap::new(),
+                    used: SLOTS,
+                });
+                self.stashes.len() - 1
+            }
+        };
+        self.stashes[i].goods.insert(item.to_owned(), n);
     }
 
     /// 箱子里记得有 `item` 就去取，取多少算多少。

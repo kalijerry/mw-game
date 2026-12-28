@@ -5,6 +5,9 @@
 
 mod control_room;
 mod custom;
+mod field;
+mod hall;
+mod rail;
 mod specs;
 mod steps;
 
@@ -15,6 +18,15 @@ use mw_ui::i18n::{item_def_name, tr};
 use mw_ui::machine::Tone;
 use mw_ui::site_screen::{Cell, ChoiceOption, ChoiceRow, ConsoleView, Meter};
 pub(super) use specs::spec;
+
+/// 存入按钮多到排不下的页面，没登记版面也换成控制台版面，按钮收成格子。
+pub(super) fn crowded(actions: &[SiteAction]) -> bool {
+    let puts = actions.iter().filter_map(|a| mw_play::parse_put(&a.key));
+    puts.map(|p| p.0)
+        .collect::<std::collections::BTreeSet<_>>()
+        .len()
+        >= 6
+}
 
 fn raw<'a>(page: &'a SitePage, key: &str) -> Option<&'a str> {
     let value = &page.rows.iter().find(|r| r.0 == key)?.1;
@@ -36,6 +48,16 @@ fn ratio((have, total): (f32, f32)) -> f32 {
     } else {
         (have / total).clamp(0.0, 1.0)
     }
+}
+
+fn icon_of(items: &ItemRegistry, key: &str) -> Option<(ItemId, [u8; 3])> {
+    let (id, color) = find_item(items, key);
+    Some((id?, color))
+}
+
+fn metered(page: &SitePage, key: &str) -> bool {
+    (key.starts_with("contract_need:") || key == "contract_crates")
+        && raw(page, key).is_some_and(|v| v.contains('/'))
 }
 
 /// 装取按钮按物品归成格子：取回、取出按钮的件数就是设备里现有的。
@@ -95,7 +117,9 @@ pub(super) fn build(
     items: &ItemRegistry,
     held: &dyn Fn(ItemId) -> u32,
 ) -> ConsoleView {
-    let spec = spec(&page.kind).expect("只有登记过的页面走控制台版面");
+    // 种植装置装上一种以后只剩一个按钮，固定登记，版面不跟着变。
+    let plain = spec(&page.kind).is_none() || matches!(&*page.kind, "dense_press" | "planter");
+    let spec = spec(&page.kind).unwrap_or(&specs::PLAIN);
     let mut used = vec![spec.right];
     let status = rows
         .first()
@@ -132,6 +156,7 @@ pub(super) fn build(
                 label: tr(label),
                 selected: current == Some(value),
                 action: actions.iter().position(|a| a.key == key),
+                item: specs::icon(key).and_then(|k| icon_of(items, k)),
             })
             .collect();
         choices.push(ChoiceRow {
@@ -145,7 +170,7 @@ pub(super) fn build(
             choices.push(row);
         }
     }
-    let custom = custom::rows(page, actions, items);
+    let custom = custom::rows(page, rows, actions, items, held);
     used.extend(custom.used);
     choices.extend(custom.choices);
     let mut meters = Vec::new();
@@ -163,6 +188,7 @@ pub(super) fn build(
         // 余量类的行本来就该往下掉，不按“不够”标红。
         let good = good || g.row == "gravity_margin" || g.row == "gravity_ring_life";
         meters.push(Meter {
+            item: None,
             label: tr(g.label),
             value: value.to_owned(),
             ratio: ratio(numbers),
@@ -191,6 +217,8 @@ pub(super) fn build(
             }
         }
     }
+    cells.extend(custom.cells);
+    meters.extend(custom.meters);
     let in_cells = |i: usize| cells.iter().any(|c| c.put == Some(i) || c.take == Some(i));
     let grouped = |i: usize| {
         in_cells(i)
@@ -202,12 +230,40 @@ pub(super) fn build(
                 .iter()
                 .any(|c| c.options.iter().any(|o| o.action == Some(i)))
     };
+    // 这几行放在主页状态下面，不进读数页；没登记版面的页面前几行都放主页。
+    let rows_after_status = page.rows.iter().skip(usize::from(spec.state));
+    let first: Vec<&str> = rows_after_status.take(5).map(|r| &*r.0).collect();
+    let noted = |key: &str| {
+        (plain && first.contains(&key))
+            || key.starts_with("warp_next_")
+            || matches!(key, "warp_from" | "endgame_gap" | "endgame_excess")
+            || (key.starts_with("contract_")
+                && !matches!(
+                    key,
+                    "contract_state" | "contract_benches" | "contract_crates"
+                )
+                && !key.starts_with("contract_need:"))
+    };
+    let mut notes: Vec<_> = page
+        .rows
+        .iter()
+        .zip(rows)
+        .filter(|((key, _), _)| noted(key))
+        .map(|(_, row)| split_label_val(row))
+        .collect();
+    notes.extend(custom.notes);
     let mut readouts: Vec<_> = page
         .rows
         .iter()
         .zip(rows)
         .skip(usize::from(spec.state))
-        .filter(|((key, _), _)| !used.iter().any(|u| u == key))
+        .filter(|((key, _), _)| {
+            !noted(key)
+                // 画成量条的分项和箱数不再重复列出。
+                && !metered(page, key)
+                // `前缀_` 结尾的项按前缀算用过。
+                && !used.iter().any(|u| u == key || (u.ends_with('_') && key.starts_with(*u)))
+        })
         .map(|(_, row)| split_label_val(row))
         .collect();
     readouts.extend(custom.readouts);
@@ -220,6 +276,7 @@ pub(super) fn build(
         status: (status, right),
         tone: tones.first().copied().unwrap_or_default(),
         progress,
+        notes,
         choices,
         meters,
         extras,
