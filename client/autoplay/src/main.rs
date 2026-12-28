@@ -161,6 +161,9 @@ fn run_attempt(
         if g.era != "石器" && !opts.sky {
             bot.kit();
         }
+        if g.era == "电气" && !opts.light {
+            bot.power_station_cable()?;
+        }
         if opts.factory && needs_far_voyage(g.era, g.name) {
             let console = bot.placed("voyage_console").unwrap_or_else(|| bot.cell());
             if let Err(e) = bot.run_far_voyage_step(console, 0) {

@@ -110,6 +110,7 @@ impl Audit {
 
     /// 等区块与光照流水线空闲、玩家站稳。
     pub fn settle(&mut self) {
+        self.pass_ui();
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
         let mut calm = 0;
         while std::time::Instant::now() < deadline && calm < 20 {
@@ -138,6 +139,12 @@ impl Audit {
     /// 按一个界面键并立刻让界面处理掉（否则事件会留到下一次绘制才生效）。
     pub fn press(&mut self, key: mw_ui::Key) {
         self.vui.ui.push_events([mw_ui::UiEvent::Key(key)]);
+        self.pass_ui();
+    }
+
+    /// 只跑一遍界面逻辑，不画。界面第一次跑会按窗口大小重排并关掉开着的窗口，
+    /// 所以进世界后要先跑一次，免得第一张窗口截图是空的。
+    pub fn pass_ui(&mut self) {
         let raw = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,

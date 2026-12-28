@@ -1,5 +1,6 @@
 # 晶圆厂分选段的芯片。
 ic_burned | card copper
+ic_raw | card slate
 photomask_dirty | plate slate
 wafer_l1 | plate slate
 wafer_l1_ready | plate copper

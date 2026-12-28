@@ -64,6 +64,11 @@ pub const GRADED: &[Graded] = &[
         full_tier: 5,
         scrap: "flawed_case_t5",
     },
+    Graded {
+        product: "housing_weldment",
+        full_tier: 5,
+        scrap: "flawed_weldment",
+    },
     // 跑合试验分级：合格里挑优级，挑不上的就是普通五档驱动件。
     Graded {
         product: "drive_t5_prime",

@@ -1,4 +1,4 @@
-//! 存档：每个锚点的位置、类型、放下的段数和手上这一段的进度，会车站、导电芯、爬升器、班表和在途货舱。
+//! 存档：每个锚点的位置、类型、放下的段数和手上这一段的进度，会车站、导电芯、船坞舱段、爬升器、班表和在途货舱。
 
 use std::collections::BTreeMap;
 
@@ -7,9 +7,19 @@ use mw_world::{put_pos, take_pos, BlockPos};
 
 use crate::climb::{one_way, Down, Haul, Pod, MAX_STATIONS};
 use crate::site::{key, State, TetherSite, LOWER_MS};
+use crate::DOCK_SECTIONS;
 
-const VERSION: u8 = 5;
-const PODS: [Pod; 5] = [Pod::Power, Pod::Water, Pod::Crystal, Pod::Fiber, Pod::Alloy];
+const VERSION: u8 = 6;
+const PODS: [Pod; 8] = [
+    Pod::Power,
+    Pod::Water,
+    Pod::Crystal,
+    Pod::Fiber,
+    Pod::Alloy,
+    Pod::Dock,
+    Pod::Assembly,
+    Pod::Probe,
+];
 const BACKS: [Option<Down>; 3] = [None, Some(Down::Goods), Some(Down::Pod)];
 const KINDS: [Anchor; 3] = [Anchor::Sea, Anchor::Plain, Anchor::Mountain];
 
@@ -24,7 +34,7 @@ impl TetherSite {
             out.push(kind.unwrap_or(1) as u8);
             out.extend(s.cable.lowered().to_le_bytes());
             out.extend(s.running.map_or(u64::MAX, |ms| ms).to_le_bytes());
-            out.extend([s.climbers, s.stations, u8::from(s.core)]);
+            out.extend([s.climbers, s.stations, u8::from(s.core), s.dock]);
             out.extend(s.clock.to_le_bytes());
             for car in s.cars {
                 // 0 是空车位；货舱和下行货按表里的位置记。
@@ -67,12 +77,13 @@ fn read(mut r: &[u8]) -> Option<BTreeMap<[mw_world::Coord; 3], State>> {
         (0..lowered).for_each(|_| state.lower_one());
         let running = u64::from_le_bytes(take(&mut r)?);
         state.running = (running != u64::MAX).then_some(running);
-        let [climbers, stations, core] = take(&mut r)?;
-        if stations > MAX_STATIONS || climbers > stations + 1 {
+        let [climbers, stations, core, dock] = take(&mut r)?;
+        if stations > MAX_STATIONS || climbers > stations + 1 || dock > DOCK_SECTIONS {
             return None;
         }
         (state.climbers, state.stations) = (climbers, stations);
         state.core = core != 0;
+        state.dock = dock;
         let round = one_way(state.cable.anchor().segments()) * 2;
         state.clock = u64::from_le_bytes(take(&mut r)?);
         for car in 0..state.cars.len() {

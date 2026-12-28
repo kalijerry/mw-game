@@ -8,6 +8,8 @@ mod drive;
 mod layout;
 mod place;
 mod run;
+mod spacing;
+mod taps;
 mod vent;
 mod water;
 

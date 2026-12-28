@@ -6,6 +6,7 @@ mod cable;
 mod core_fuel;
 mod driveworks;
 mod driveworks5;
+mod driveworks_heat;
 mod electric_process;
 pub use electric_process::electric_byproducts;
 mod generator;
@@ -20,6 +21,7 @@ mod vault_ordering;
 mod vault_silicon;
 mod wafer_scrap;
 mod well_drilling;
+mod winder;
 
 /// 逐组替换。缺新材料的组保持原样，所以只装部分内容时仍做得出来。
 pub(super) fn apply(
@@ -33,6 +35,7 @@ pub(super) fn apply(
     wafer_scrap::crush_fines(catalog, exists)?;
     generator::wait_for_brass(catalog, exists)?;
     cable::wait_for_brass(catalog, exists)?;
+    winder::move_cable(catalog, exists)?;
     insulation::wait_for_rubber(catalog, exists)?;
     electric_process::split_steps(catalog, exists)?;
     stainless::refine_stainless(catalog, exists)?;
@@ -42,5 +45,6 @@ pub(super) fn apply(
     machining::add_machining(catalog, exists)?;
     driveworks::add_driveworks(catalog, exists)?;
     driveworks5::add_driveworks5(catalog, exists)?;
+    driveworks_heat::add_driveworks_heat(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }

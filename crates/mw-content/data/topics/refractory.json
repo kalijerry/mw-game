@@ -14,6 +14,14 @@
     {"key":"drift_actuator_t6","station":"component_line_controller_t6","items":[["actuator_t5",4],["rod_tungsten",8],["gear_tungsten",4]],"inputs":[],"outputs":[],"item_outputs":[["actuator_off_t6",4]],"time_ms":24000,"energy":960,"steady":false},
     {"key":"strip_casing_off_t6","station":"assembler","min_tier":5,"items":[["casing_off_t6",1]],"inputs":[],"outputs":[],"item_outputs":[["casing_t5",1],["powder_tungsten",4]],"time_ms":8000,"energy":320},
     {"key":"strip_drive_off_t6","station":"assembler","min_tier":5,"items":[["drive_off_t6",1]],"inputs":[],"outputs":[],"item_outputs":[["drive_t5",1],["powder_tungsten",1]],"time_ms":8000,"energy":320},
-    {"key":"strip_actuator_off_t6","station":"assembler","min_tier":5,"items":[["actuator_off_t6",1]],"inputs":[],"outputs":[],"item_outputs":[["actuator_t5",1],["powder_tungsten",1]],"time_ms":8000,"energy":320}
+    {"key":"strip_actuator_off_t6","station":"assembler","min_tier":5,"items":[["actuator_off_t6",1]],"inputs":[],"outputs":[],"item_outputs":[["actuator_t5",1],["powder_tungsten",1]],"time_ms":8000,"energy":320},
+    {"key":"atomize_bond_coat","station":"foundry_controller_t3","min_tier":5,"items":[["nickel_master_alloy",1]],"inputs":[["nitrogen",1000]],"outputs":[],"item_outputs":[["bond_coat_powder",4]],"time_ms":8000,"energy":960},
+    {"key":"coat_blade_thin","station":"foundry_controller_t3","min_tier":5,"items":[["cast_blade",8],["bond_coat_powder",4],["alumina",8]],"inputs":[["nitrogen",4000],["water",8000]],"outputs":[],"item_outputs":[["turbine_blade",8]],"time_ms":16000,"energy":960},
+    {"key":"solidify_sx","station":"foundry_controller_t3","min_tier":6,"items":[["superalloy_ingot",4],["ceramic_shell",1]],"inputs":[["water",3000]],"outputs":[],"item_outputs":[["sx_cast",1],["gating_scrap",3]],"time_ms":40000,"energy":7680,"standoff":true},
+    {"key":"strip_sx_shell","station":"chem_controller","min_tier":5,"items":[["sx_cast",1]],"inputs":[["water",500]],"outputs":[],"item_outputs":[["sx_stripped",1],["alumina",1]],"time_ms":8000,"energy":480},
+    {"key":"solution_sx","station":"annealing_furnace","items":[["sx_stripped",1]],"inputs":[["nitrogen",1000]],"outputs":[],"item_outputs":[["sx_blank",1]],"time_ms":40000,"energy":1600},
+    {"key":"coat_sx","station":"foundry_controller_t3","min_tier":6,"items":[["sx_blank",4],["bond_coat_powder",4],["alumina",12]],"inputs":[["nitrogen",4000]],"outputs":[],"item_outputs":[["turbine_blade_sx",4]],"time_ms":32000,"energy":1920},
+    {"key":"assemble_turbopump_sx","station":"stw_pump_rig","items":[["turbine_blade_sx",2],["gear_ground",2],["shaft_tempered",1]],"inputs":[["oxygen",1000]],"outputs":[],"item_outputs":[["upper_turbopump",1]],"time_ms":40000,"energy":1200},
+    {"key":"rotor_from_sx_blade","station":"assembler","min_tier":5,"items":[["turbine_rotor_refractory",1],["turbine_blade_sx",2]],"inputs":[],"outputs":[],"item_outputs":[["turbine_rotor_superalloy",1]],"time_ms":12000,"energy":480}
   ]
 }

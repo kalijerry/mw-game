@@ -1,5 +1,13 @@
 # 晶圆厂分选段的芯片。
 ic_burned
+ic_g3_raw
+ic_g4_raw
+ic_g3_burned
+ic_g4_burned
+ic_g3_prime
+ic_g4_prime
+ic_g3_down
+ic_g4_down
 photomask_dirty
 wafer_l1
 wafer_l1_ready

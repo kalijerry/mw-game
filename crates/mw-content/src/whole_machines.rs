@@ -21,6 +21,7 @@ const TOPICS: &[Topic] = &[
     crate::textile_mill_items::TOPIC,
     crate::coke_items::TOPIC,
     crate::cold_items::TOPIC,
+    crate::crystal_items::TOPIC,
     crate::contract_items::TOPIC,
     crate::composite_items::TOPIC,
     crate::paper_items::TOPIC,
@@ -71,6 +72,7 @@ const TOPICS: &[Topic] = &[
     crate::gridworks_items::TOPIC,
     crate::switchyard_items::TOPIC,
     crate::gridline_items::TOPIC,
+    crate::driveline_items::TOPIC,
     crate::board_items::TOPIC,
 ];
 

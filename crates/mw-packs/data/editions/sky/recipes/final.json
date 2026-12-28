@@ -1,0 +1,29 @@
+{
+  "add": [
+    {
+      "id": "sky_core_factory",
+      "station": "assembler",
+      "inputs": [
+        {"item": "circuit", "count": 32},
+        {"item": "iron_plate", "count": 64},
+        {"item": "gear", "count": 64},
+        {"item": "vault_proc_orch", "count": 4}
+      ],
+      "time_ms": 20000,
+      "energy": 240,
+      "output": {"item": "omni_core_factory", "count": 1}
+    },
+    {
+      "id": "sky_core_expedition",
+      "station": "assembler",
+      "inputs": [
+        {"item": "sanctum_trophy", "count": 1},
+        {"item": "deep_crystal", "count": 8},
+        {"item": "vault_proc_path", "count": 4}
+      ],
+      "time_ms": 20000,
+      "energy": 240,
+      "output": {"item": "omni_core_expedition", "count": 1}
+    }
+  ]
+}
