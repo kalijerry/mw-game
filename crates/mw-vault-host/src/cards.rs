@@ -13,9 +13,11 @@ use mw_vault::Key;
 pub const CARD_ENTRY: &str = "vault.card";
 const ASM: &str = "vault_rcard_asm";
 const PROC: &str = "vault_rcard_proc";
+/// 装配卡每批的实际用时。
+const ASSEMBLY_MS: u64 = 1_000;
 /// 加工卡没有配方时长可抄时的预计用时，只用于超时提示：超过三倍才算超时。
 /// 机器一批要几秒到几十秒，给短了会在正常加工时就报“超时未出货”。
-const DEFAULT_MS: u64 = 20_000;
+const PROCESS_MS: u64 = 20_000;
 
 /// 一格摆放：物品编号与数量。
 pub type Cell = Option<(u32, u32)>;
@@ -116,7 +118,10 @@ pub fn card_of(recipes: &RecipeRegistry, draft: &PatternDraft) -> Result<Card, P
         priority: 0,
         inputs,
         outputs,
-        duration_ms: DEFAULT_MS,
+        duration_ms: match kind {
+            CardKind::Assembly => ASSEMBLY_MS,
+            CardKind::Process => PROCESS_MS,
+        },
         machine: None,
         maybe: Vec::new(),
     })

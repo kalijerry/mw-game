@@ -32,7 +32,7 @@ const SAMPLES: &[&str] = &[
     "zinc_ore",
     "nickel_ore",
     "iron_ingot",
-    "ingot_copper",
+    "copper_ingot",
     "ingot_tin",
     "ingot_bronze",
     "ingot_brass",
