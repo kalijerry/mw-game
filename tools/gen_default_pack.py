@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import block_art
+import texture_art
 from pack_villager import villager_tiles
 from pack_camera_blocks import camera_tiles
 from pack_campfire import campfire_tiles
@@ -63,6 +64,8 @@ from pack_machines_heavy import heavy_machine_tiles
 from pack_player import player_tiles
 from pack_creatures import creature_tiles
 from pack_creature_models import write_creature_models
+from entity_art import apply as apply_entity_art
+from outfit_art import apply as apply_outfit_art
 from pack_player_models import write_player_models
 from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, blocks, write_manifests
@@ -151,7 +154,7 @@ def block_groups(size):
         **farm_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
-        **{n: upscale(img, size // TILE) for n, img in rig_block_tiles().items()},
+        **{n: upscale(img, size // img.width) for n, img in rig_block_tiles(size).items()},
         **lantern_tiles(size),
     }
     return legacy, machines, tube_tiles(size)
@@ -160,8 +163,11 @@ def block_groups(size):
 FINER = (32, 64)  # sizes besides 16 that ship with the pack
 
 
-def generate(out, size=16, repaint=None):
-    """`repaint(name, tile)` may replace every still block tile; icons of blocks then show the new tile."""
+def generate(out, size=16, repaint=None, changed=frozenset()):
+    """`repaint(name, tile)` may replace every still block tile; icons of blocks then show the new tile.
+
+    Originals in `art/textures/default` win over the script. Returns the names of those that differ from it;
+    pass them as `changed` to a finer size so that it enlarges the ones without a drawing of their own."""
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
@@ -226,6 +232,9 @@ def generate(out, size=16, repaint=None):
         save(img, out / "textures" / "gui" / (name + ".png"))
     atlas, advance = build_font()
     save(upscale(atlas, k), out / "font" / "default.png")
+    painted = set()
+    if not repaint:  # block colors first: surface maps and block icons are made from them
+        painted = texture_art.overlay(out, size=size, only=texture_art.block_color, changed=changed)
     # Surfaces are judged on the shipped 16 px tiles; larger tiles share those maps.
     shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
     surfaces = maps(out / "textures" / "block", block_art.table(blocks()), *(() if size == TILE else (shipped, own_art.__contains__, not repaint)))
@@ -234,6 +243,8 @@ def generate(out, size=16, repaint=None):
     write_rigs(out)
     write_creature_models(out)
     write_player_models(out)
+    apply_entity_art(out, size)  # art/ 里的生物和人物盖过脚本造型，要在图标表之前
+    apply_outfit_art(out)
     # Block items without a hand-drawn icon, and every prop: an isometric view of the block itself.
     modeled = block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()])
     for name, img in modeled.items():
@@ -252,13 +263,16 @@ def generate(out, size=16, repaint=None):
         (out / "textures" / "item" / (name + ".png")).write_bytes(
             (out / "textures" / (source + ".png")).read_bytes())
     write_icons(out, size, {name: drop_icon(name) for name in table if name != "parcel"})
+    if not repaint:
+        painted |= texture_art.overlay(out, size=size, changed=changed)
+    return painted
 
 
-def generate_finer(out, size):
+def generate_finer(out, size, changed=frozenset()):
     """Only the textures of one finer size: block table, models, font and interface art stay those of the pack."""
     dest = Path(out) / "sizes" / str(size)
     with tempfile.TemporaryDirectory() as tmp:
-        generate(tmp, size)
+        generate(tmp, size, changed=changed)
         shutil.rmtree(dest, ignore_errors=True)
         for kind in ("block", "item"):
             shutil.copytree(Path(tmp) / "textures" / kind, dest / "textures" / kind)
@@ -269,7 +283,7 @@ if __name__ == "__main__":
     size = int(args[args.index("--size") + 1]) if "--size" in args else None
     paths = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--size")]
     out = paths[0] if paths else "assets/packs/default"
-    generate(out, size or TILE)
+    changed = generate(out, size or TILE)
     if size is None:  # after the small tiles: the finer surfaces are judged on those
         with ProcessPoolExecutor(len(FINER)) as pool:
-            list(pool.map(generate_finer, [out] * len(FINER), FINER))
+            list(pool.map(generate_finer, [out] * len(FINER), FINER, [changed] * len(FINER)))

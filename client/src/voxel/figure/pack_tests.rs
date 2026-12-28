@@ -51,6 +51,13 @@ fn assert_meshes_exact(a: &MeshPart, b: &MeshPart, label: &str) {
     }
 }
 
+fn redrawn(key: &str) -> bool {
+    let art = concat!(env!("CARGO_MANIFEST_DIR"), "/../art/players");
+    std::path::Path::new(art)
+        .join(format!("{key}.bbmodel"))
+        .exists()
+}
+
 #[test]
 fn default_pack_players_match_builtin_geometry_exactly() {
     let (book, warnings) = FigureBook::parse(DEFAULT_JSON);
@@ -69,6 +76,10 @@ fn default_pack_players_match_builtin_geometry_exactly() {
         elbow: [0.35, 0.5],
     };
     for style in Style::ALL {
+        // 美术在 art/ 里改过的造型本来就和内置的不一样。
+        if redrawn(style.key()) {
+            continue;
+        }
         let model = book.get(style).expect("默认包应包含全部人物外观");
         for (name, pose) in [("stand", Pose::default()), ("walk", walking)] {
             let builtin = render(style, pose, None);

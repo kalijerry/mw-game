@@ -11,7 +11,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent
 PACKAGE = "mw_bbmodel"
 # 机器造型的检查器一起带上，导出时能当场告诉画师哪里进不了游戏。
-RULES = ("rig_model_import.py", "rig_model_prism.py")
+RULES = ("rig_model_import.py", "rig_model_prism.py", "rig_skin.py", "gen_bodies_extent.py")
 
 
 def build(folder):

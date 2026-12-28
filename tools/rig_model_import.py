@@ -6,6 +6,7 @@ import math
 import re
 
 from rig_model_prism import prism
+from rig_skin import cube_faces, is_sheet, mesh_faces
 
 FACES = ("north", "south", "east", "west", "up", "down")
 USES = ("climb", "trim")
@@ -74,6 +75,8 @@ def solid(element, textures):
         out = prism(element, face_names(element, textures), who)
     else:
         return None  # 定位点之类只给编辑器用
+    if any(map(is_sheet, face_names(element, textures).values())):  # 手画的展开图：照 UV 画
+        out["faces"] = cube_faces(element) if kind == "cube" else wrapped(element, out["drum"])
     marks = tags(element.get("name"))
     if "glow" in marks:
         out["glow"] = True
@@ -81,6 +84,14 @@ def solid(element, textures):
         if use in marks:
             out["use"] = use
     return out
+
+
+def wrapped(element, drum):
+    """圆柱网格的面；内壁和外壁按离轴远近分。"""
+    mid = list(drum["at"])
+    mid["xyz".index(drum["axis"])] = sum(drum["span"]) / 2
+    inner = (drum["radius"] + drum["hollow"]) / 2 if drum["hollow"] else 0
+    return mesh_faces(element, drum["axis"], mid, inner * min(1, *drum.get("stretch", (1, 1))))
 
 
 def number(point, key, who):
@@ -187,8 +198,8 @@ def rig_groups(model):
     if float(model.get("meta", {}).get("format_version", "0")) < 5:
         raise ModelError("工程文件格式太旧，请用 5.0 以上的版本打开后另存一次")
     textures = [re.sub(r"\.png$", "", t["name"]) for t in model.get("textures", [])]
-    if bad := [t for t in textures if not re.fullmatch(r"rig_[a-z0-9_]+", t)]:
-        raise ModelError(f"贴图名要以 rig_ 开头、只用小写英文数字下划线：{bad}")
+    if bad := [t for t in textures if t.startswith("rig_") and not re.fullmatch(r"rig_[a-z0-9_]+", t)]:
+        raise ModelError(f"rig_ 开头的现成材质名只用小写英文数字下划线：{bad}")
     elements = {e["uuid"]: e for e in model.get("elements", [])}
     groups = {g["uuid"]: g for g in model.get("groups", [])}
     animations = model.get("animations", [])

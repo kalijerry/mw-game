@@ -153,6 +153,8 @@ pub fn enabled(args: &[std::ffi::OsString]) -> bool {
 /// 初始化代理状态（仅在启用时调用一次）。
 pub fn init(on: bool) {
     if on {
+        // 代理开的客户端是拿来走查的：操作丢了直接失败。
+        mw_net_glue::fail_on_lost_ops();
         let _ = HUB.set(AgentHub {
             mailbox: Mailbox::new(),
             inner: Mutex::new(AgentShared::default()),
