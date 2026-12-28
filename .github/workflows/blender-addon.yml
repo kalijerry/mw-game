@@ -1,0 +1,47 @@
+name: 建模插件
+# 插件或它带的检查代码变了就重新打包，放到固定标签 blender-addon 的发布里，下载链接不变。
+# 只标预发布、不占“最新版本”；滚动版和其他工作流只删自己的标签，碰不到它。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/blender/**'
+      - 'tools/blender_addon.py'
+      - 'tools/rig_model_import.py'
+      - 'tools/rig_model_prism.py'
+      - 'tools/rig_skin.py'
+      - 'tools/gen_bodies_extent.py'
+permissions:
+  contents: write
+concurrency:
+  group: blender-addon
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tools -p 'test_blender_*.py'
+      - run: python3 -B tools/blender_addon.py /tmp/addon
+      # 覆盖上传而不是删了重建，链接不会有打不开的空档。
+      - name: 发布
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          notes="Blender 插件，直接打开和保存 art/ 里的 .bbmodel。需要 Blender 5.0 以上。
+          安装：编辑 → 偏好设置 → 插件 → 右上角箭头 → 从磁盘安装，选下面的压缩包（不用解压）。
+          用法见仓库 tools/blender/README.md。版本：${GITHUB_SHA::8}"
+          title="Blender 建模插件"
+          if gh release view blender-addon --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload blender-addon /tmp/addon/mw_bbmodel_addon.zip --clobber --repo "$GITHUB_REPOSITORY"
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/blender-addon" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit blender-addon --repo "$GITHUB_REPOSITORY" --title "$title" --notes "$notes" --prerelease
+          else
+            gh release create blender-addon /tmp/addon/mw_bbmodel_addon.zip --repo "$GITHUB_REPOSITORY" \
+              --prerelease --latest=false --target "$GITHUB_SHA" --title "$title" --notes "$notes"
+          fi

@@ -4,8 +4,10 @@
 
 ## 安装（一次）
 
-1. 在仓库根目录运行 `python3 -B tools/blender_addon.py`，得到 `mw_bbmodel_addon.zip`（也可以找别人发给你这个压缩包）。
+1. 在本仓库发布页的“Blender 建模插件”里下载 `mw_bbmodel_addon.zip`，不用解压。下载链接固定，拿到的总是最新版；美术总目录网页顶部也有这个链接。
 2. Blender 里：编辑 → 偏好设置 → 插件 → 右上角箭头 → 从磁盘安装，选这个压缩包。
+
+插件更新后重新下载、再装一次即可。自己打包：在仓库根目录运行 `python3 -B tools/blender_addon.py`。
 
 ## 用法
 
