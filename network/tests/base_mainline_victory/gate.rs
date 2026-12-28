@@ -5,7 +5,8 @@ use super::rig::Rig;
 use anyhow::Result;
 use mw_coord::Coord;
 use mw_mainline::{
-    BLOCK_SANCTUM_PORTAL, ENTITY_SANCTUM_WARDEN, ITEM_CRYSTAL_SWORD, VOID_SANCTUM_DIM,
+    void_sanctum_crystal_positions, BLOCK_SANCTUM_PORTAL, ENTITY_SANCTUM_WARDEN,
+    ITEM_CRYSTAL_SWORD, VOID_ARENA_CENTER, VOID_SANCTUM_DIM,
 };
 use mw_network::authority::AuthorityCommand;
 
@@ -69,20 +70,29 @@ async fn enter(rig: &Rig) -> Result<[Coord; 3]> {
 }
 
 #[tokio::test]
-async fn warden_never_stands_inside_cover() -> Result<()> {
+async fn warden_flies_while_shielded_and_lands_after_the_crystals_break() -> Result<()> {
     let rig = Rig::create_and_start().await?;
     enter(&rig).await?;
-    rig.srv("/gamemode survival").await?;
-    // 玩家留在入场点，首领从中心追过来，正对面就是一座晶柱底座。
-    for step in 0..40 {
-        rig.keepalive().await?;
-        rig.tick(4)?;
-        std::thread::sleep(std::time::Duration::from_millis(100));
-        let at = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
-        let cell = at.pos_mm.map(|c| c.div_euclid(1_000));
-        let block = rig.block_name_at(cell).await?;
-        assert_eq!(block, "base:air", "第 {step} 步首领在 {:?}", at.pos_mm);
+    wait(&rig, 15).await?;
+    let flying = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
+    assert!(
+        flying.pos_mm[1] > 68_000,
+        "护盾在时应在空中：{:?}",
+        flying.pos_mm
+    );
+    for cell in void_sanctum_crystal_positions(VOID_ARENA_CENTER) {
+        rig.setblock(cell, "base:air").await?;
     }
+    wait(&rig, 20).await?;
+    let down = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
+    assert_eq!(down.pos_mm, [500, 65_000, 500], "破盾后应落在场中");
+    wait(&rig, 35).await?;
+    let again = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
+    assert!(
+        again.pos_mm[1] > 66_000,
+        "落地一阵后应重新起飞：{:?}",
+        again.pos_mm
+    );
     let _ = rig.save_and_close()?;
     Ok(())
 }
@@ -147,6 +157,40 @@ async fn leaving_clears_the_boss_bar_and_re_entry_starts_from_the_center() -> Re
         walking.pos_mm,
         later.pos_mm
     );
+    let _ = rig.save_and_close()?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn an_iron_sword_alone_wins_in_a_few_landings() -> Result<()> {
+    let rig = Rig::create_and_start().await?;
+    enter(&rig).await?;
+    // 创造模式只为让首领打不死测试角色；伤害和生存一样。两种模式的背包分开，先切再给。
+    rig.srv("/gamemode creative").await?;
+    rig.give("iron_sword", 1).await?;
+    rig.select_item("iron_sword").await?;
+    for cell in void_sanctum_crystal_positions(VOID_ARENA_CENTER) {
+        rig.setblock(cell, "base:air").await?;
+    }
+    let (mut landings, mut down, mut hits) = (0, false, 0);
+    for _ in 0..400 {
+        if !rig.hud().await?.0.boss_active {
+            break;
+        }
+        rig.keepalive().await?;
+        let at = rig.find_actor([0, 65, 0], ENTITY_SANCTUM_WARDEN).await?;
+        let grounded = at.pos_mm == [500, 65_000, 500];
+        landings += u32::from(grounded && !down);
+        down = grounded;
+        if grounded {
+            rig.tp([2, 65, 0]).await?;
+            hits += u32::from(rig.attack(at.id).await.is_ok());
+        }
+        // 每 0.6 秒挥一下，比连点慢。
+        rig.tick(12)?;
+    }
+    assert!(!rig.hud().await?.0.boss_active, "铁剑打不完：{hits} 击");
+    assert!(landings <= 4, "要落地 {landings} 次，太久了");
     let _ = rig.save_and_close()?;
     Ok(())
 }

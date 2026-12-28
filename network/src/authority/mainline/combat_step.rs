@@ -7,10 +7,10 @@ use anyhow::{bail, Result};
 use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mainline::{
-    void_sanctum_crystal_positions, MainlineLedger, WardenState, BLOCK_SANCTUM_CRYSTAL,
-    CINDER_RIFT_DIM, ENTITY_RIFT_SENTINEL, ENTITY_SANCTUM_WARDEN, MS_CRYSTALS_BROKEN,
-    RIFT_SENTINEL_ATTACK_COOLDOWN_MS, RIFT_SENTINEL_DAMAGE, RIFT_SENTINEL_MAX_HP,
-    VOID_ARENA_CENTER, VOID_SANCTUM_DIM,
+    void_sanctum_crystal_positions, MainlineLedger, WardenPhase, WardenState,
+    BLOCK_SANCTUM_CRYSTAL, CINDER_RIFT_DIM, ENTITY_RIFT_SENTINEL, ENTITY_SANCTUM_WARDEN,
+    MS_CRYSTALS_BROKEN, RIFT_SENTINEL_ATTACK_COOLDOWN_MS, RIFT_SENTINEL_DAMAGE,
+    RIFT_SENTINEL_MAX_HP, VOID_ARENA_CENTER, VOID_SANCTUM_DIM, WARDEN_P1_DAMAGE, WARDEN_P2_DAMAGE,
 };
 use mw_mod_player::Op;
 use mw_runtime::Residency;
@@ -19,6 +19,7 @@ use mw_world::BlockPos;
 use mw_worldgen::{dimension::DimensionId, mainline_cinder::cinder_citadel_guard_spawns};
 
 mod ai;
+pub(in crate::authority::mainline) mod flight;
 
 const SENTINEL_AGGRO_RANGE: f64 = 24.0;
 const SENTINEL_HIT_RANGE: f64 = 2.6;
@@ -146,29 +147,17 @@ pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
 fn nearest_and_chase(
     st: &mut AuthorityState,
     players: &[(PlayerId, [f64; 3])],
-    mob: Option<u64>,
+    id: u64,
     mut pose: mw_runtime::ActorPose,
     (aggro, hit_r, spd): (f64, f64, i64),
-    void_arena: bool,
 ) -> (Option<(PlayerId, [f64; 3])>, mw_runtime::ActorPose) {
-    let near = players
-        .iter()
-        .copied()
-        .min_by(|a, b| dist_sq_mm(pose.pos_mm, a.1).total_cmp(&dist_sq_mm(pose.pos_mm, b.1)));
-    let feet = near
-        .map(|(_, feet)| feet)
-        .filter(|f| dist_sq_mm(pose.pos_mm, *f) <= aggro * aggro);
-    if let Some(id) = mob {
-        if void_arena {
-            ai::bring_back(st, id, &mut pose);
-        }
-        // 没有可追的人就停下：留着上一步的速度，身体会一直滑出场地。
-        let Some(feet) = feet else {
-            ai::halt(st, id, &mut pose);
-            return (near, pose);
-        };
-        ai::pursue(st, (id, &mut pose), feet, (spd, hit_r), void_arena);
-    }
+    let near = nearest(players, pose.pos_mm);
+    // 没有可追的人就停下：留着上一步的速度，身体会一直滑出去。
+    let Some((_, feet)) = near.filter(|(_, f)| dist_sq_mm(pose.pos_mm, *f) <= sq(aggro)) else {
+        ai::halt(st, id, &mut pose);
+        return (near, pose);
+    };
+    ai::pursue(st, (id, &mut pose), feet, (spd, hit_r));
     (near, pose)
 }
 
@@ -180,8 +169,7 @@ fn step_sentinels(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
             SENTINEL_HIT_RANGE,
             SENTINEL_SPEED_MM_S,
         );
-        let (Some((t, feet)), pose) = nearest_and_chase(st, &players, Some(id), pose, rng, false)
-        else {
+        let (Some((t, feet)), pose) = nearest_and_chase(st, &players, id, pose, rng) else {
             continue;
         };
         let next = &mut st.story.mainline.sentinel_next_ms;
@@ -207,39 +195,51 @@ fn step_warden(st: &mut AuthorityState, now_ms: u64) {
     };
     ai::recover(st);
     let players = ai::hostile_targets(st);
-    let active = st.wildlife.active_of(ENTITY_SANCTUM_WARDEN);
-    let fb = mw_runtime::ActorPose {
-        pos_mm: [500, 65_000, 500],
-        vel_mm_s: [0; 3],
-        yaw_mdeg: 0,
+    let Some((mob_id, mut pose)) = st
+        .wildlife
+        .active_of(ENTITY_SANCTUM_WARDEN)
+        .first()
+        .copied()
+    else {
+        return;
     };
-    let (mob_id, pose) = active.first().copied().unwrap_or((0, fb));
-    let rng = (
-        WARDEN_AGGRO_RANGE,
-        WARDEN_HIT_RANGE,
-        warden.movement_speed_mm_s(),
-    );
-    let (near, pose) = nearest_and_chase(
-        st,
-        &players,
-        (!active.is_empty()).then_some(mob_id),
-        pose,
-        rng,
-        true,
-    );
-    let in_range = near
-        .is_some_and(|(_, f)| dist_sq_mm(pose.pos_mm, f) <= WARDEN_HIT_RANGE * WARDEN_HIT_RANGE);
+    ai::bring_back(st, mob_id, &mut pose);
+    let near = nearest(&players, pose.pos_mm)
+        .filter(|(_, f)| dist_sq_mm(pose.pos_mm, *f) <= sq(WARDEN_AGGRO_RANGE));
+    let shielded = warden.shield_active();
+    let (now_move, dived) = flight::step(st, (mob_id, &mut pose), shielded, near, now_ms);
+    // 只有落地时才用原来的近身蓄力攻击；空中靠俯冲撞人。
+    let in_range = now_move == flight::Move::Grounded
+        && near.is_some_and(|(_, f)| dist_sq_mm(pose.pos_mm, f) <= sq(WARDEN_HIT_RANGE));
     let action = warden.advance(now_ms, in_range);
     st.story.mainline.ledger.warden = Some(warden);
-    if let (Some((t, feet)), true, true) = (near, in_range, action.attack_damage > 0) {
-        queue_mob_hit(
-            st,
-            (now_ms, mob_id, t),
-            (pose.pos_mm, feet),
-            action.attack_damage,
-            WARDEN_KB,
-        );
+    let swung = near.filter(|_| in_range && action.attack_damage > 0);
+    let hit = swung
+        .map(|t| (t, action.attack_damage))
+        .or(dived.map(|t| (t, strike_damage(&warden))));
+    if let Some(((t, feet), damage)) = hit {
+        let who = (now_ms, mob_id, t);
+        queue_mob_hit(st, who, (pose.pos_mm, feet), damage, WARDEN_KB);
     }
+}
+
+/// 俯冲撞上一下的伤害，和落地时那一击一样。
+fn strike_damage(warden: &WardenState) -> u32 {
+    match warden.phase {
+        WardenPhase::Phase2 => WARDEN_P2_DAMAGE,
+        _ => WARDEN_P1_DAMAGE,
+    }
+}
+
+fn sq(v: f64) -> f64 {
+    v * v
+}
+
+fn nearest(players: &[(PlayerId, [f64; 3])], from: [Coord; 3]) -> Option<(PlayerId, [f64; 3])> {
+    players
+        .iter()
+        .copied()
+        .min_by(|a, b| dist_sq_mm(from, a.1).total_cmp(&dist_sq_mm(from, b.1)))
 }
 
 fn queue_mob_hit(
