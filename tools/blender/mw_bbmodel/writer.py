@@ -240,7 +240,8 @@ def save(path):
         if old and all(abs(a - b) < 1e-3 for a, b in zip(origin, old.get("origin") or (0, 0, 0))):
             origin = old.get("origin", origin)  # 只差单精度误差
         entry = {**(old or {}), "uuid": ident, "name": name, "origin": origin}
-        entry.setdefault("rotation", [0, 0, 0])
+        if old is None:
+            entry["rotation"] = [0, 0, 0]
         groups[ident] = entry
         children.setdefault(holder(empty, bones), []).append(ident)
 
