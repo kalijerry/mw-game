@@ -166,9 +166,17 @@ pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
 }
 
 impl VoxelUi {
-    /// 灶台、培养站、染缸和苗床列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
+    /// 灶台、培养站、染缸、苗床和合同台列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
     pub(super) fn held_puts(&mut self, kind: &str, actions: &mut Vec<SiteAction>) {
-        if !["kitchen", "lab", "dye", "garden"].contains(&kind) {
+        const HELD: [&str; 6] = [
+            "kitchen",
+            "lab",
+            "dye",
+            "garden",
+            "contract",
+            "contract_site",
+        ];
+        if !HELD.contains(&kind) {
             return;
         }
         self.ui.with_survival(|s| {
