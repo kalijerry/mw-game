@@ -29,10 +29,10 @@ impl VoxelGame {
         let at = self.pouch(key, cell);
         let opened = if cargo.bench == Some(block) {
             Some(Opened::Bench)
-        } else if cargo.furnace == Some(block) && self.remote_life.is_some() {
+        } else if cargo.furnaces.contains(&block) && self.remote_life.is_some() {
             // 联机时内容到了再装，见 `install_remote_furnace`。
             Some(Opened::Furnace(at))
-        } else if cargo.furnace == Some(block) {
+        } else if cargo.furnaces.contains(&block) {
             None
         } else if cargo.chests.contains(&block) && self.remote_life.is_some() {
             // 联机时内容到了再装，见 `install_remote_chest`。

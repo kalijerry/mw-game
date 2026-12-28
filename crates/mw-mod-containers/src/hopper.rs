@@ -55,7 +55,7 @@ pub enum Port {
 
 /// 方块名对应的搬运种类；不能对接返回 `None`。
 pub fn port(name: &str) -> Option<Port> {
-    if name == "base:furnace" {
+    if matches!(name, "base:furnace" | "base:blast_furnace" | "base:smoker") {
         Some(Port::Furnace)
     } else if name == CRAFTER_BLOCK {
         Some(Port::Crafter)

@@ -67,9 +67,11 @@ pub enum RefuseRule {
     NoRoom,
     /// 服务端那里的区块还没载入。
     NotLoaded,
+    /// 原因已经用聊天消息告诉玩家，客户端不再另弹提示。
+    Told,
 }
 
-const RULES: [RefuseRule; 20] = [
+const RULES: [RefuseRule; 21] = [
     RefuseRule::Unknown,
     RefuseRule::OutOfReach,
     RefuseRule::Cooldown,
@@ -90,6 +92,7 @@ const RULES: [RefuseRule; 20] = [
     RefuseRule::Locked,
     RefuseRule::NoRoom,
     RefuseRule::NotLoaded,
+    RefuseRule::Told,
 ];
 
 /// 一次拒绝的原因。没有数值的规则把 `actual`、`limit` 填零。
@@ -116,9 +119,14 @@ impl Refusal {
         }
     }
 
+    /// 原因是否已经在聊天里说过。
+    pub fn told_in_chat(&self) -> bool {
+        self.rule == RefuseRule::Told
+    }
+
     /// 给 AI 读的记录字段（总单 mw-diag/1），数值带单位。
     pub fn fields(&self) -> String {
-        const NAMES: [&str; 20] = [
+        const NAMES: [&str; 21] = [
             "unknown",
             "out_of_reach",
             "cooldown",
@@ -139,6 +147,7 @@ impl Refusal {
             "locked",
             "no_room",
             "not_loaded",
+            "told",
         ];
         let rule = NAMES[self.rule as usize];
         let (actual, limit) = (self.actual, self.limit);
@@ -267,6 +276,7 @@ impl fmt::Display for Refusal {
             RefuseRule::Locked => f.write_str("还没解锁"),
             RefuseRule::NoRoom => f.write_str("旁边地方不够，整件放不下"),
             RefuseRule::NotLoaded => f.write_str("那里还没载入好"),
+            RefuseRule::Told => f.write_str("原因见聊天消息"),
         }
     }
 }
