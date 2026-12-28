@@ -95,6 +95,7 @@ pub(super) fn fill_carried(
         VaultOp::Gear(GearOp::PortCardAdd { slot, card }) => (*slot, card),
         VaultOp::Gear(GearOp::MemoryCopy { slot, card }) => (*slot, card),
         VaultOp::Gear(GearOp::MemoryPaste { slot, card }) => (*slot, card),
+        VaultOp::Gear(GearOp::DiskFluid { slot, card, .. }) => (*slot, card),
         VaultOp::Gear(GearOp::CabinetClick { slot, part, .. }) => {
             // 空格就是空手。
             let held = slot.and_then(|s| st.players.held_in(player, s));

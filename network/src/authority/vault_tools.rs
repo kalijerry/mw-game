@@ -34,7 +34,7 @@ pub(super) fn plan_use(
         return Ok(None);
     };
     let tool = views.player.registry().get(held.item).key.as_str();
-    if ![tools::PROBE, tools::PAINTER, tools::CUTTER].contains(&tool) {
+    if ![tools::PROBE, tools::PAINTER, tools::CUTTER, tools::ENTROPY].contains(&tool) {
         return Ok(None);
     }
     let name = views
@@ -54,6 +54,16 @@ pub(super) fn plan_use(
             Some((next, shade)) => (Some(next), Some(painted(shade))),
             None => return Ok(None),
         },
+        tools::ENTROPY => {
+            let cool = st.player_pose(player).is_some_and(|p| p.crouching);
+            match tools::entropy(&name, cool) {
+                Some(next) => {
+                    let line = if cool { "冷却了一下" } else { "加热了一下" };
+                    (Some(next.to_owned()), Some(line.to_owned()))
+                }
+                None => return Ok(None),
+            }
+        }
         _ => return Ok(None),
     };
     let eye = views.eye(player.0).context("player missing")?;

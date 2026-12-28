@@ -214,7 +214,9 @@ impl FactoryHost {
         op: &GearOp,
     ) -> Option<BagMove> {
         let v = self.vault.as_mut()?;
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let env = GearEnv {
+            tank: mw_vault_host::tank_now(&mut self.state, &self.mirror, at),
             items: &v.items,
             recipes: &v.recipes,
             world: &self.mirror,

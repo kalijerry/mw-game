@@ -200,12 +200,18 @@ pub const COMBAT_RECIPES_JSON: &str = r#"{
   ]
 }"#;
 
+/// 库网的充能手杖：打得重，推得远。
+pub const CHARGED_STAFF: &str = "vault_tool_staff";
+/// 充能手杖的伤害。
+pub const CHARGED_STAFF_DAMAGE: u32 = 8;
+
 /// 手持物品对应的单次攻击伤害。
 pub fn weapon_damage(key: Option<&str>) -> u32 {
     match key {
         Some(IRON_SWORD) => IRON_SWORD_DAMAGE,
         Some(COPPER_SWORD | BRONZE_SWORD) => COPPER_SWORD_DAMAGE,
         Some(STONE_SWORD) => STONE_SWORD_DAMAGE,
+        Some(CHARGED_STAFF) => CHARGED_STAFF_DAMAGE,
         Some(WOODEN_SWORD) => WOODEN_SWORD_DAMAGE,
         Some(k) => mw_gear::tools_modular_tools_later::cleaver_damage(k).unwrap_or(FIST_DAMAGE),
         _ => FIST_DAMAGE,
@@ -214,7 +220,7 @@ pub fn weapon_damage(key: Option<&str>) -> u32 {
 
 /// 打中一下，手里的剑磨掉多少耐久；别的手持物不磨。
 pub fn weapon_wear(key: Option<&str>) -> u32 {
-    u32::from(weapon_damage(key) > FIST_DAMAGE)
+    u32::from(key != Some(CHARGED_STAFF) && weapon_damage(key) > FIST_DAMAGE)
 }
 
 /// 铁剑击退参数：比木剑略强。
@@ -228,6 +234,11 @@ pub const IRON_SWORD_KNOCKBACK: mw_combat::KnockbackProfile = mw_combat::Knockba
 pub fn weapon_knockback(key: Option<&str>) -> mw_combat::KnockbackProfile {
     match key {
         Some(IRON_SWORD) => IRON_SWORD_KNOCKBACK,
+        Some(CHARGED_STAFF) => mw_combat::KnockbackProfile {
+            horiz_mm_s: 9_000,
+            vert_mm_s: 3_500,
+            sprint_horiz_mm_s: 2_000,
+        },
         _ => mw_combat::DEFAULT_WEAPON_KNOCKBACK,
     }
 }

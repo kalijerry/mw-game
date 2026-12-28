@@ -155,6 +155,10 @@ impl GearOp {
                 w.u32(15).u32(u32::from(*slot));
                 put_carried(w, card);
             }
+            Self::DiskFluid { slot, pour, card } => {
+                w.u32(16).u32(u32::from(*slot)).u32(u32::from(*pour));
+                put_carried(w, card);
+            }
         }
     }
 
@@ -228,6 +232,11 @@ impl GearOp {
             },
             15 => Self::MemoryPaste {
                 slot: get_slot(r)?,
+                card: get_carried(r)?,
+            },
+            16 => Self::DiskFluid {
+                slot: get_slot(r)?,
+                pour: r.u32()? != 0,
                 card: get_carried(r)?,
             },
             _ => return Err("未知盘卡操作".into()),

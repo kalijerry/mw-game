@@ -61,6 +61,12 @@ impl VoxelUi {
                     self.online_terminal.memory(pos, slot as u16, copy);
                     return;
                 }
+                if game.holds_fluid_disk(held) {
+                    let slot = self.ui.with_survival(|s| s.inv.selected);
+                    let pour = game.player().body.crouching;
+                    self.online_terminal.disk_fluid(pos, slot as u16, pour);
+                    return;
+                }
                 if let Some(toggle) = game.online_bulk_look(pos, held) {
                     self.online_terminal.bulk_look(pos, toggle);
                     return;

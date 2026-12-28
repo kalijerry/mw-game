@@ -113,6 +113,14 @@ impl VaultNet {
                     out.rewrite = Some((*slot, card.clone(), next));
                 }
             }
+            GearOp::DiskFluid { slot, pour, card } => {
+                if card.item != crate::PORTABLE_FLUID_ITEM {
+                    return None;
+                }
+                let disk = card.stack(items)?;
+                let moved = crate::portable_pour(items, disk, env.tank?, *pour)?;
+                out.rewrite = Some((*slot, card.clone(), Carried::of(items, moved.disk)));
+            }
             GearOp::MemoryPaste { card, .. } => {
                 let setup = Setup::of(card)?;
                 if !self.setup_fits(pos, &setup, items) {
@@ -184,7 +192,8 @@ impl VaultNet {
                 UpgradeCard::of(&card.item).is_some_and(|k| self.add_card(pos, k))
             }
             GearOp::PortCardsTake => self.clear_cards(pos),
-            GearOp::MemoryCopy { .. } => true,
+            // 储罐由宿主改。
+            GearOp::MemoryCopy { .. } | GearOp::DiskFluid { .. } => true,
             GearOp::MemoryPaste { card, .. } => {
                 Setup::of(card).is_some_and(|s| self.apply_setup(pos, &s, items))
             }

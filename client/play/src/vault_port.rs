@@ -91,6 +91,11 @@ impl VoxelGame {
         crate::i18n::tr_args(head, &args)
     }
 
+    /// 手上是不是便携流体盘。
+    pub fn holds_fluid_disk(&self, held: Option<ItemStack>) -> bool {
+        held.is_some_and(|h| self.items().get(h.item).key == mw_vault_host::PORTABLE_FLUID_ITEM)
+    }
+
     /// 潜行右键不算“使用方块”，空手对着接口时另行认出来。
     pub(crate) fn ask_port_cards(
         &self,
@@ -100,6 +105,14 @@ impl VoxelGame {
         ask: &mut WindowAsk,
     ) {
         let held = survival.and_then(|s| s.inv.held());
+        if let Some(hit) = target.filter(|_| input.use_pressed && self.holds_fluid_disk(held)) {
+            let at = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+            if self.tank_here(at) {
+                ask.vault = Some(at);
+                ask.tank = None;
+                return;
+            }
+        }
         let Some(hit) = target.filter(|_| input.use_pressed && self.takes_port_cards(held)) else {
             return;
         };

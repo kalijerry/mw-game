@@ -2,6 +2,8 @@
 //! 潜行右键倒回背包。内容记在物品上，规则与普通盘相同（一级盘的种类和总量上限）。
 
 use crate::{Medium, DISK_ENTRY};
+use mw_factory_host::FactoryState;
+use mw_world::{BlockPos, World};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 use mw_mod_vault::disk_for;
 use mw_vault::media::Store;
@@ -65,4 +67,78 @@ pub fn portable_remove(
         }
     }
     Some(write(items, disk, &store))
+}
+
+/// 便携流体盘的物品登记键。
+pub const PORTABLE_FLUID_ITEM: &str = "vault_pocket_disk_fluid";
+
+/// 一个储罐现在装着什么（液体编号和毫升）和容量。
+pub type TankNow = (Option<(u32, u32)>, u32);
+
+/// 流体盘和储罐之间搬一次：新的盘内容，以及储罐要放出或收进多少。
+pub struct DiskPour {
+    /// 搬完之后的盘。
+    pub disk: ItemStack,
+    /// 液体编号。
+    pub fluid: u32,
+    /// 毫升。
+    pub ml: u32,
+}
+
+/// `pour` 为假时把储罐里的液体抽进盘，为真时从盘里倒进储罐。什么都搬不动为 `None`。
+pub fn portable_pour(
+    items: &ItemRegistry,
+    disk: ItemStack,
+    (held, capacity): TankNow,
+    pour: bool,
+) -> Option<DiskPour> {
+    let fresh = disk_for("vault_disk_fluid_1")?;
+    let mut store = match items.entry(disk, DISK_ENTRY) {
+        Some(bytes) => decode_disk(&bytes, &|_| None).ok()?.0,
+        None => fresh,
+    };
+    let (fluid, ml) = if pour {
+        let fits = |f: u32| held.is_none_or(|(h, _)| h == f);
+        let (fluid, stored) = store.contents().find(|&(f, _)| fits(f))?;
+        let room = capacity.saturating_sub(held.map_or(0, |h| h.1));
+        let ml = u32::try_from(stored).unwrap_or(u32::MAX).min(room);
+        store.extract(fluid, u64::from(ml));
+        (fluid, ml)
+    } else {
+        let (fluid, amount) = held?;
+        let taken = store.insert(fluid, u64::from(amount)).taken;
+        (fluid, u32::try_from(taken).unwrap_or(amount))
+    };
+    (ml > 0).then(|| DiskPour {
+        disk: write(items, disk, &store),
+        fluid,
+        ml,
+    })
+}
+
+/// 储罐 `pos` 现在的样子；那一格不是储罐为 `None`。
+pub fn tank_now(factory: &mut FactoryState, world: &World, pos: BlockPos) -> Option<TankNow> {
+    let tank = factory.tanks.tank_at(world, pos)?;
+    let tank = tank.read().ok()?;
+    Some((tank.contents(), tank.capacity()))
+}
+
+/// 按 [`portable_pour`] 算出的结果改储罐。
+pub fn tank_move(
+    factory: &mut FactoryState,
+    world: &World,
+    pos: BlockPos,
+    moved: &DiskPour,
+    pour: bool,
+) {
+    let Some(tank) = factory.tanks.tank_at(world, pos) else {
+        return;
+    };
+    let Ok(mut tank) = tank.write() else { return };
+    if pour {
+        // 装不装得下算的时候已经看过。
+        let _ = tank.fill(moved.fluid, moved.ml);
+    } else {
+        tank.drain(moved.ml);
+    }
 }

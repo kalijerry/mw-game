@@ -89,6 +89,13 @@ impl OnlineTerminal {
         self.ops.push(([pos.x, pos.y, pos.z], op));
     }
 
+    /// 便携流体盘和储罐之间搬液体；盘在背包第 `slot` 格。
+    pub(super) fn disk_fluid(&mut self, pos: BlockPos, slot: u16, pour: bool) {
+        let card = Default::default();
+        let op = VaultOp::Gear(mw_net::GearOp::DiskFluid { slot, pour, card });
+        self.ops.push(([pos.x, pos.y, pos.z], op));
+    }
+
     /// 查一次接口里的加速卡。
     pub(super) fn show_cards(&mut self, pos: BlockPos) {
         self.port = Some(pos);

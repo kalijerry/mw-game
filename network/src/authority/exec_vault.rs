@@ -193,6 +193,8 @@ fn run(
 fn memory_line(gear: &GearOp) -> Option<String> {
     match gear {
         GearOp::MemoryCopy { .. } => Some("记忆卡：已抄下这里的设置".into()),
+        GearOp::DiskFluid { pour: false, .. } => Some("液体抽进了便携流体盘，潜行右键倒回".into()),
+        GearOp::DiskFluid { pour: true, .. } => Some("便携流体盘里的液体倒进了储罐".into()),
         GearOp::MemoryPaste { card, .. } => {
             let name = mw_vault_host::Setup::of(card)?.name();
             Some(format!("记忆卡：已把设置贴到{name}"))

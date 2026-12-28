@@ -4,6 +4,7 @@
 mod auto_cards;
 mod cards;
 mod devices;
+mod gadgets;
 mod memory;
 mod orders;
 mod patterns;

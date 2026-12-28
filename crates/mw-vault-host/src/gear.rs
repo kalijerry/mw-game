@@ -117,6 +117,15 @@ pub enum GearOp {
         /// 卡的内容，服务端填写。
         card: Carried,
     },
+    /// 背包第 `slot` 格的便携流体盘和这一格储罐之间搬液体。
+    DiskFluid {
+        /// 盘所在的背包格。
+        slot: u16,
+        /// 为真时倒进储罐，否则抽进盘。
+        pour: bool,
+        /// 盘的内容，服务端填写。
+        card: Carried,
+    },
     /// 把背包第 `slot` 格记忆卡上的设置贴到这一格。
     MemoryPaste {
         /// 记忆卡所在的背包格。
@@ -153,6 +162,8 @@ pub struct GearEnv<'a> {
     pub ports: [Option<BlockId>; 2],
     /// 无线接入点的方块编号。
     pub point: Option<BlockId>,
+    /// 目标格是储罐时它现在的样子。
+    pub tank: Option<crate::TankNow>,
 }
 
 fn at(p: [Coord; 3]) -> BlockPos {
@@ -200,6 +211,8 @@ impl VaultNet {
             GearOp::PortCardAdd { .. } | GearOp::PortCardsTake => {
                 self.is_port(pos) || self.is_terminal(pos)
             }
+            // 是不是储罐要问工厂，`gear_bag` 里看。
+            GearOp::DiskFluid { .. } => true,
             // 能不能抄贴由设置本身认。
             GearOp::MemoryCopy { .. } | GearOp::MemoryPaste { .. } => {
                 self.is_port(pos) || self.is_signal(pos) || self.is_item_bulk(pos)

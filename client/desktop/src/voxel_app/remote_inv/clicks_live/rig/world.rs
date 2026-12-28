@@ -20,6 +20,19 @@ impl Rig {
         }
     }
 
+    /// 给一格液体管道指方向（窗口里的设置命令，不属于被测操作）。
+    pub fn point_pipe(&mut self, rel: [i32; 3], arrow: &str) {
+        let pos = self.at(rel);
+        self.session.send(mw_net::SessionCmd::Factory {
+            pos: [pos.x, pos.y, pos.z],
+            kind: 6,
+            item: arrow.to_owned(),
+            count: 1,
+            expect_rev: 0,
+        });
+        self.beats(10);
+    }
+
     /// 铺地、清空、摆好设备和装配台。
     pub fn build(&mut self) {
         for dx in -3..=3 {
