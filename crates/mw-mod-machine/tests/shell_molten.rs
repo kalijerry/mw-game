@@ -54,7 +54,7 @@ fn cast(molten: &str, ml: u32, out: &str, pick: bool) -> u32 {
     let fluid = shop.fluid_id(molten).unwrap();
     let item = shop.items().id(out).unwrap().0;
     if pick {
-        // 同一种熔融流体能铸多种形态，默认铸锭；其余形态由玩家选配方。
+        // 同一种熔融流体能铸多种形态，由玩家选配方。
         let want = shop
             .recipes_at(spot)
             .into_iter()
@@ -74,8 +74,9 @@ fn cast(molten: &str, ml: u32, out: &str, pick: bool) -> u32 {
 }
 
 #[test]
-fn a_caster_casts_ingots_by_default_and_other_forms_when_picked() {
-    assert_eq!(cast("molten_bronze", 100, "ingot_bronze", false), 1);
+fn a_caster_casts_the_picked_form_and_waits_without_one() {
+    assert_eq!(cast("molten_bronze", 100, "ingot_bronze", false), 0);
+    assert_eq!(cast("molten_bronze", 100, "ingot_bronze", true), 1);
     assert_eq!(cast("molten_bronze", 100, "plate_bronze", true), 1);
     assert_eq!(cast("molten_bronze", 300, "gear_bronze", true), 1);
     assert_eq!(cast("molten_bronze", 100, "rod_bronze", true), 2);

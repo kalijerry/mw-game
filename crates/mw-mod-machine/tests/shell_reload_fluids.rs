@@ -59,6 +59,15 @@ fn reload_keeps(device: &str, fluid: Option<(&str, u32)>) {
     if let Some((f, ml)) = fluid {
         fill(&mut shop, spot, 0, f, ml);
     }
+    if shop.must_pick_at(spot) {
+        let hydrogen = shop.fluid_id("hydrogen").unwrap();
+        let wanted = shop
+            .recipes_at(spot)
+            .into_iter()
+            .find(|r| r.fluids.outputs.first().is_some_and(|o| o.0 == hydrogen));
+        shop.set_recipe_choice(spot, Some(wanted.unwrap().id))
+            .unwrap();
+    }
     shop.advance(6_000).unwrap();
     let snap = |s: &Workshop| s.read_machine(spot, Machine::capture).unwrap();
     let before = snap(&shop);

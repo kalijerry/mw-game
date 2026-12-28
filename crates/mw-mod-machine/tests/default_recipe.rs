@@ -1,4 +1,4 @@
-//! 默认配方：放什么料就按该料的默认配方加工，不用先选；手动选中后锁定。
+//! 放什么料就做什么：只有一种结果时自动做，能做出几种东西时先选；手动选中后锁定。
 use mw_machine::{register_machine_blocks, Block, ItemIo, MachineView, Status};
 use mw_mod_machine::Workshop;
 use mw_world::{coord, BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
@@ -49,37 +49,26 @@ fn crusher_turns_an_ingot_into_dust_without_choosing() {
 }
 
 #[test]
-fn default_recipe_of_a_shared_input_is_gear_and_tube_needs_a_pick() {
+fn a_shared_input_waits_for_a_pick() {
     let (mut shop, _) = powered("base:former_t1");
     let ingot = id(&shop, "iron_ingot");
-    let default = shop.default_recipe_at(at(2), ingot).unwrap();
-    let rows = shop.recipes_at(at(2));
-    let names: std::collections::BTreeMap<u32, String> = rows
-        .iter()
-        .map(|r| {
-            (
-                r.id,
-                shop.items()
-                    .get(mw_items::ItemId(r.outputs[0].0))
-                    .key
-                    .clone(),
-            )
-        })
-        .collect();
-    let out = |rid: u32| names[&rid].clone();
-    assert!(out(default).starts_with("gear"));
-    // 两块锭够做管但不够做齿轮：默认配方挡住了同料的其余配方，机器等料而不是改做管。
+    assert_eq!(shop.default_recipe_at(at(2), ingot), None);
+    assert!(!shop.must_pick_at(at(2)));
     feed(&mut shop, "iron_ingot", 2);
     shop.advance(30_000).unwrap();
+    assert!(shop.must_pick_at(at(2)));
     assert_eq!(out_count(&shop, "iron_tube"), 0);
     // 手动选中管后锁定，按所选配方做。
-    let tube = rows
-        .iter()
-        .find(|r| r.inputs.first().map(|i| i.0) == Some(ingot) && out(r.id) == "iron_tube")
+    let out = id(&shop, "iron_tube");
+    let tube = shop
+        .recipes_at(at(2))
+        .into_iter()
+        .find(|r| r.inputs.first().map(|i| i.0) == Some(ingot) && r.outputs[0].0 == out)
         .unwrap()
         .id;
     shop.set_recipe_choice(at(2), Some(tube)).unwrap();
     shop.advance(30_000).unwrap();
+    assert!(!shop.must_pick_at(at(2)));
     assert_eq!(out_count(&shop, "iron_tube"), 1);
 }
 

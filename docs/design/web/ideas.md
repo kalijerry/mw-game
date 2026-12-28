@@ -11,7 +11,7 @@
 | 游戏内入口 | 网页指令 | 说明 |
 | --- | --- | --- |
 | 调度网请求桌（`base:route_node` 网络里的请求桌） | `PlaceOrder { desk, item, qty }` | 走请求桌已有的设置与账本（发出、收到、失败），网页显示同一份账本 |
-| 机器选配方 | `SetRecipe { machine, recipe }` | 与游戏内机器窗口选配方同一条设置命令；“同料多产物默认出默认产物”的规则不变 |
+| 机器选配方 | `SetRecipe { machine, recipe }` | 与游戏内机器窗口选配方同一条设置命令；同料能做出几种东西时要先选配方，规则与游戏内一致 |
 | 库网终端与制作处理器（`mw-vault`） | `PlaceOrder { terminal, recipe, qty }` | 制作处理器接好后启用 |
 | 产量目标 | `SetTarget { item, keep_at_least }` | 低于下限自动向上面任一入口下单 |
 

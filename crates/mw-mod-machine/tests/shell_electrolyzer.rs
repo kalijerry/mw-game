@@ -53,6 +53,15 @@ fn run(device: &str, water: u32, ms: u64) -> (Tank, Tank) {
         m.tanks_in[0].write().unwrap().fill(id, water).unwrap();
     })
     .unwrap();
+    if shop.must_pick_at(spot) {
+        let hydrogen = shop.fluid_id("hydrogen").unwrap();
+        let wanted = shop
+            .recipes_at(spot)
+            .into_iter()
+            .find(|r| r.fluids.outputs.first().is_some_and(|o| o.0 == hydrogen));
+        shop.set_recipe_choice(spot, Some(wanted.unwrap().id))
+            .unwrap();
+    }
     shop.advance(ms).unwrap();
     (tank_out(&shop, spot, 0), tank_out(&shop, spot, 1))
 }

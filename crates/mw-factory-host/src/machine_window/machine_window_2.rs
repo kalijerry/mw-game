@@ -34,6 +34,9 @@ impl FactoryState {
         let diagnosis = ind.shop.diagnose(pos);
         let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
         let fluid = |id: u32| ind.fluid_key(id).unwrap_or_default().to_owned();
+        // 投的料能做出几种东西时，缺料提示让位给“先选配方”。
+        let unpicked = choice.is_none() && ind.shop.must_pick_at(pos);
+        let diagnosis = diagnosis.filter(|d| !(unpicked && matches!(d, Diagnosis::Missing(_))));
         let (state, reason, reason_item, missing) = match diagnosis {
             None | Some(Diagnosis::NoRecipe) => {
                 let recipes = ind.shop.recipes_at(pos);
@@ -43,7 +46,7 @@ impl FactoryState {
                     });
                 let code = if sink {
                     SINK_EMPTY_IDLE
-                } else if choice.is_none() && ind.shop.must_pick_at(pos) {
+                } else if unpicked {
                     PICK_RECIPE_IDLE
                 } else {
                     self.bare_reason(pos)
