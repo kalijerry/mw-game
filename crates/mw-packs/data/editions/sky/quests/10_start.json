@@ -50,8 +50,8 @@
         "en": "Cobble maker"
       },
       "desc": {
-        "zh": "原木和木棍就能合。摆下后不用动力，一直向正面递圆石，前面接一只箱子。",
-        "en": "Made from logs and sticks. It needs no power and keeps feeding cobble out of its front; put a chest there."
+        "zh": "原木和木棍就能合。摆下后不用动力，圆石自动放进挨着它的箱子，哪一面都行。",
+        "en": "Made from logs and sticks. It needs no power and puts cobble into a chest touching it, on any side."
       },
       "pos": [
         1,
