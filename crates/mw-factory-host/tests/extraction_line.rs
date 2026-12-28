@@ -115,6 +115,19 @@ impl Site {
             .unwrap()
     }
 
+    /// 萃取级的同一种混料能分出几种氧化物，先选要哪一种。
+    fn pick(&mut self, out: &str) {
+        let out = self.state.industry.items().id(out).unwrap().0;
+        let head = at(HEAD_X, 4, 4);
+        let shop = &mut self.state.industry.shop;
+        let recipes = shop.recipes_at(head);
+        let wanted = recipes
+            .iter()
+            .find(|r| r.outputs.first().is_some_and(|o| o.0 == out))
+            .unwrap();
+        shop.set_recipe_choice(head, Some(wanted.id)).unwrap();
+    }
+
     fn pin_fine_split(&mut self) {
         let head = at(HEAD_X, 4, 4);
         let shop = &mut self.state.industry.shop;
@@ -148,6 +161,7 @@ fn a_short_line_stands_idle_until_enough_stages_are_added() {
     let mut s = Site::new();
     s.stages(1, need - 1);
     s.load("light_earth_mix", 8);
+    s.pick("oxide_samarium");
     s.state.advance(30_000).unwrap();
     assert_eq!(s.out("oxide_samarium"), 0);
     s.stages(need, need);

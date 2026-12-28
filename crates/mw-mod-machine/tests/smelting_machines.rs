@@ -44,6 +44,16 @@ fn id(key: &str) -> u32 {
     default_items().unwrap().0.id(key).unwrap().0
 }
 
+/// 尾砂能分出几种粉，分离机要先选收哪一种。
+fn pick_iron_dust(shop: &mut Workshop, spot: BlockPos) {
+    let (tail, dust) = (id("tailings"), id("iron_dust"));
+    let wanted = shop.recipes_at(spot).into_iter().find(|r| {
+        r.inputs.iter().any(|&(i, _)| i == tail) && r.outputs.iter().any(|&(i, _)| i == dust)
+    });
+    shop.set_recipe_choice(spot, Some(wanted.unwrap().id))
+        .unwrap();
+}
+
 /// 灌 `n` 份 `input`，推进 `ms` 毫秒，返回 (各产出件数, 剩余原料)。
 fn run(
     device: &str,
@@ -55,6 +65,9 @@ fn run(
 ) -> (Vec<u32>, u32) {
     let (mut shop, spot) = place(device, tier, wired);
     assert!(shop.is_machine(spot), "{device} 放下后应登记为机器");
+    if input.0 == "tailings" {
+        pick_iron_dust(&mut shop, spot);
+    }
     let key = id(input.0);
     assert_eq!(
         shop.with_machine(spot, |m| m.insert(key, input.1)),
@@ -161,6 +174,7 @@ fn washer_tailings_feed_the_separator_without_losing_any() {
     assert_eq!(taken, 4);
 
     let (mut sep, s) = place("base:separator_t3", 3, true);
+    pick_iron_dust(&mut sep, s);
     assert_eq!(sep.with_machine(s, |m| m.insert(tail, taken)), Some(4));
     sep.advance(7_000).unwrap();
     let dust = sep

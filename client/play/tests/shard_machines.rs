@@ -168,6 +168,15 @@ mod smelting_line {
         let key = items.id(input.0).unwrap().0;
         ind.with_machine(at(2), |m| mw_machine::ItemIo::insert(m, key, input.1))
             .unwrap();
+        // 投的料能做出几种东西时，先选第一样要数的产物。
+        if ind.shop.must_pick_at(at(2)) {
+            let first = items.id(outs[0]).unwrap().0;
+            let wanted = ind.shop.recipes_at(at(2)).into_iter().find(|r| {
+                r.inputs.iter().any(|&(i, _)| i == key) && r.outputs.iter().any(|o| o.0 == first)
+            });
+            let id = wanted.unwrap().id;
+            ind.shop.set_recipe_choice(at(2), Some(id)).unwrap();
+        }
         ind.tick(secs);
         outs.iter()
             .map(|o| {
