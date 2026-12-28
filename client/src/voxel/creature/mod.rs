@@ -3,10 +3,12 @@
 //! 只有纯数据和纯函数。玩法层按种类名取 [`Species`]，按 [`Species::tile_names`] 找好
 //! 六张贴图的驻留槽，拼成 [`CreatureSkin`]；画法与玩家形象共用同一种盒子。
 
+mod beasts;
 pub mod herd;
 mod models;
 pub mod pack;
 mod pack_parse;
+mod people;
 mod pose;
 mod shape;
 
@@ -40,13 +42,15 @@ pub enum Species {
     Blinker,
     Crawler,
     Glider,
+    Wanderer,
+    Archer,
     /// 材质包里的野生动物，值是它在 [`CreatureBook`] 里的序号。
     Wild(u16),
 }
 
 impl Species {
     /// 内置造型的种类。
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 11] = [
         Self::Hound,
         Self::Dairy,
         Self::Mount,
@@ -56,6 +60,8 @@ impl Species {
         Self::Blinker,
         Self::Crawler,
         Self::Glider,
+        Self::Wanderer,
+        Self::Archer,
     ];
 
     /// 内置种类在 [`Self::ALL`] 中的固定下标；野生动物返回 `None`。
@@ -75,6 +81,8 @@ impl Species {
             Self::Blinker => "blinker",
             Self::Crawler => "crawler",
             Self::Glider => "glider",
+            Self::Wanderer => "wanderer",
+            Self::Archer => "archer",
             Self::Wild(_) => "",
         }
     }
@@ -91,6 +99,8 @@ impl Species {
             "base:mob_crawler" => Some(Self::Crawler),
             "base:mob_glider" => Some(Self::Glider),
             "base:mob_blinker" => Some(Self::Blinker),
+            "base:mob_wanderer" => Some(Self::Wanderer),
+            "base:mob_wanderer_ranged" => Some(Self::Archer),
             _ => None,
         }
     }
@@ -106,6 +116,8 @@ impl Species {
             Self::Blinker => "blinker",
             Self::Crawler => "crawler",
             Self::Glider => "glider",
+            Self::Wanderer => "wanderer",
+            Self::Archer => "archer",
             Self::Wild(_) => "",
         };
         TILE_SLOTS.map(|slot| format!("base:creature_{set}_{slot}"))

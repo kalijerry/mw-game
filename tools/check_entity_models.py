@@ -13,6 +13,8 @@ CREATURE_SPECIES = {
     "crawler": "crawler",
     "glider": "glider",
     "blinker": "blinker",
+    "wanderer": "wanderer",
+    "archer": "archer",
 }
 CREATURE_BONES = {"body", "head", "tail", "leg_fl", "leg_fr", "leg_bl", "leg_br", "wing_l", "wing_r", "orbit"}
 CREATURE_SLOT_ORDER = ("coat", "under", "trim", "dark", "accent", "eye")

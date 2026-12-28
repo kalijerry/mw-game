@@ -273,3 +273,18 @@ fn an_instance_is_three_rows_then_light() {
     assert!((x - 10.).abs() < 1e-5, "第一行末尾是西边的坐标，实为 {x}");
     assert_eq!(bytes[48..], [7, 9, 0, 0]);
 }
+
+#[test]
+fn the_working_cycle_is_the_longest_moving_period() {
+    let rigs = parse(
+        r#"{"a":{"size":[1,1,1],"groups":[
+            {"solids":[],"ops":[{"spin":{"axis":"x","pivot":[0,0,0],"period":-1.2}}]},
+            {"solids":[],"ops":[{"spin":{"axis":"x","pivot":[0,0,0],"period":2.4}}],"when":["run"]},
+            {"solids":[],"ops":[{"spin":{"axis":"x","pivot":[0,0,0],"period":9}}],"when":["fault"]},
+            {"solids":[],"ops":[{"spin":{"axis":"x","pivot":[0,0,0],"period":7}}],"always":true}
+        ]},"b":{"size":[1,1,1],"groups":[]}}"#,
+    )
+    .unwrap();
+    assert_eq!(rigs["a"].cycle(), Some(2.4));
+    assert_eq!(rigs["b"].cycle(), None);
+}

@@ -80,6 +80,14 @@ impl MachineView for Machine {
     }
 }
 
+impl Machine {
+    /// The first input of the first running batch, for showing what is being worked on.
+    pub fn working_input(&self) -> Option<ItemId> {
+        let batch = self.batches.iter().next()?;
+        batch.inputs.first().map(|input| input.0)
+    }
+}
+
 impl ItemIo for Machine {
     fn insert(&mut self, item: ItemId, n: u32) -> u32 {
         self.input.insert(item, n)

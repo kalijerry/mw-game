@@ -4,6 +4,7 @@
 //! with one block's tile; hostile mobs are blocky humanoids (`actor_humanoid`); no GPU type reaches the game logic.
 
 mod pose;
+mod warden;
 
 use crate::game::VoxelGame;
 use mw_scene::voxel::actor_anim::ActorAnim;
@@ -236,51 +237,6 @@ impl VoxelGame {
                     arm: slot("villager_arm")?,
                     leg: slot("villager_leg")?,
                     arm_pitch: [0.0, 0.0],
-                })
-            }
-            "base:mob_wanderer" => {
-                let (side, back) = (slot("walker_head_side")?, slot("walker_head_back")?);
-                let torso_side = slot("walker_torso_side")?;
-                Some(ActorSkin {
-                    head: [
-                        side,
-                        side,
-                        slot("walker_head_bottom")?,
-                        slot("walker_head_bottom")?,
-                        slot("walker_face")?,
-                        back,
-                    ],
-                    cap: Some([slot("cap_front")?, slot("cap_side")?, slot("cap_top")?]),
-                    torso: [
-                        torso_side,
-                        torso_side,
-                        torso_side,
-                        torso_side,
-                        slot("walker_torso_front")?,
-                        slot("walker_torso_back")?,
-                    ],
-                    arm: slot("walker_arm")?,
-                    leg: slot("walker_leg")?,
-                    arm_pitch: [-1.35, -1.45],
-                })
-            }
-            "base:mob_wanderer_ranged" => {
-                let side = slot("archer_head_side")?;
-                let torso_side = slot("archer_torso_side")?;
-                Some(ActorSkin {
-                    head: [side, side, side, side, slot("archer_face")?, side],
-                    cap: None,
-                    torso: [
-                        torso_side,
-                        torso_side,
-                        torso_side,
-                        torso_side,
-                        slot("archer_torso_front")?,
-                        torso_side,
-                    ],
-                    arm: slot("archer_arm")?,
-                    leg: slot("archer_leg")?,
-                    arm_pitch: [-1.2, -0.3],
                 })
             }
             _ => None,

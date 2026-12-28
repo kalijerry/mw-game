@@ -1,4 +1,4 @@
-//! 基因工业场景：终端和贴着它的三台部件都摆上了。
+//! 基因工业场景：终端和它的部件都摆上了。
 
 mod served;
 
@@ -6,7 +6,7 @@ use mw_world::coord;
 use served::Served;
 
 #[test]
-fn the_gene_trial_has_a_terminal_with_three_parts() {
+fn the_gene_trial_has_a_terminal_with_its_parts() {
     let trial = Served::trial("genes");
     let [fx, fy, fz] = trial.spawn();
     let seen = trial.stage(move |s| {
@@ -28,6 +28,11 @@ fn the_gene_trial_has_a_terminal_with_three_parts() {
         "base:mutagen_chamber_t4",
         "base:template_writer_t4",
         "base:growth_vat_t5",
+        "base:sampler_t2",
+        "base:injector_t2",
+        "base:acclimator_t3",
+        "base:incubator_t2",
+        "base:culture_vat_t3",
     ] {
         assert!(seen.contains(part), "缺 {part}：{seen:?}");
     }

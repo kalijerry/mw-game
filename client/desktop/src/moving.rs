@@ -7,6 +7,7 @@ mod held_outline;
 mod keep;
 mod outfit;
 pub(crate) mod stock;
+mod warden;
 
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
@@ -146,6 +147,8 @@ pub struct Moving {
     keep: keep::Keep,
     /// 合批画的生物。
     creatures: creatures::Creatures,
+    /// 首领守卫，单独的造型。
+    warden: warden::Warden,
     /// 玩家。
     cast: Cast,
     /// 这一帧的玩家名单，[`Moving::draw`] 之前填。
@@ -243,6 +246,9 @@ impl Moving {
         self.animator
             .update_into(dt, actors, Some(eye), &mut self.poses);
         let kept = self.keep.pick_indices(sight, actors);
+        let (kept, wardens) =
+            self.warden
+                .show(game, actors, kept, &self.poses, dt, eye, self.revision);
         let monitors = game.monitors();
         let creatures = self.creatures.show_game(
             gpu,
@@ -258,6 +264,7 @@ impl Moving {
             drops::drop_meshes(&game.drop_instances(), self.revision),
             creatures,
         );
+        let meshes = actor_mesh::merge_dynamic(meshes, wardens);
         self.meshes = actor_mesh::merge_dynamic(meshes, game.vehicle_pieces(self.revision));
     }
 

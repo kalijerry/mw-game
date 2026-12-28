@@ -34,7 +34,8 @@ def bronze():
     hammer = group([box(7.4, 11, 5.4, 8.6, 12.2, 15.4, "timber"), box(6, 10.2, 4.4, 10, 13, 7.4, "bronze"),
                     box(6.3, 9.9, 4.7, 9.7, 10.2, 7.1, "brass")],
                    swing("x", pivot, curve(BEAT, [(0, 34), (.8, 40), (HIT, 0), (1.15, 1), (1.3, 8), (BEAT, 34)])))
-    return rig((1, 1, 1), still, hammer, work((8, 9.9, 6.6), 1.4, 7, 1.2, .5), sparks((8, 10.4, 6), BEAT, HIT, 4, count=5))
+    return rig((1, 1, 1), still, hammer, work((8, 9.9, 6.6), 1.4, 7, 1.2, .5), sparks((8, 10.4, 6), BEAT, HIT, 4, count=5),
+               slot=(4.4, 11.4, 9.4))
 
 
 def iron():

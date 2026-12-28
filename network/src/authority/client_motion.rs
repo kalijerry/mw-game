@@ -1,12 +1,12 @@
 //! 客户端的机器动静查询（`MWM1`）。
 
 use super::client::LiveClient;
-use super::motion_query::{decode_reply, request_bytes, MAX_MOTIONS};
+use super::motion_query::{decode_reply, request_bytes, MAX_MOTIONS, SIGHT};
 use crate::session::Session;
 use crate::{limits::REQUEST_DEADLINE, Mode};
 use anyhow::{Context, Result};
 use mw_coord::Coord;
-use mw_factory_host::Motion;
+use mw_factory_host::Sight;
 use std::sync::Arc;
 use tokio::io::AsyncReadExt;
 use tokio::time::timeout;
@@ -29,12 +29,12 @@ impl LiveClient {
 
 impl MotionClient {
     /// 这些主格上的机器此刻的状态，顺序同 `cells`，只答前 [`MAX_MOTIONS`] 台。
-    pub async fn fetch(&self, mode: Mode, cells: &[[Coord; 3]]) -> Result<Vec<Motion>> {
+    pub async fn fetch(&self, mode: Mode, cells: &[[Coord; 3]]) -> Result<Vec<Sight>> {
         let asked = cells.len().min(MAX_MOTIONS);
         let req = request_bytes(&self.ticket, cells);
         let (_, reply) = self.session.request(mode, &req).await?;
         let mut bytes = Vec::new();
-        let mut reply = reply.take(MAX_MOTIONS as u64 + 1);
+        let mut reply = reply.take((MAX_MOTIONS * SIGHT) as u64 + 1);
         timeout(REQUEST_DEADLINE, reply.read_to_end(&mut bytes))
             .await
             .context("motion request timed out")??;

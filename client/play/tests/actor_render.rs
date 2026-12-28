@@ -1,4 +1,4 @@
-//! 生物画面：敌怪用材质包里的人形皮肤、被动生物仍是方块；区块光照没算完时露天生物不画纯黑。
+//! 生物画面：敌怪用专门的部件造型、无造型的仍是方块；区块光照没算完时露天生物不画纯黑。
 //! 只查画面数据，用一个收不到任何区块的联机端，不开服务。
 mod kit;
 
@@ -35,19 +35,17 @@ fn instance(kind: &str, y: f64) -> ActorRenderInstance {
 
 #[cfg(feature = "factory")]
 #[test]
-fn walker_and_archer_have_skins_and_passive_actors_stay_boxes() {
+fn walker_and_archer_have_creature_models_and_passive_actors_stay_boxes() {
     let draws = game(&pack_models()).actor_draws(&[
         instance("base:mob_wanderer", 40.0),
         instance("base:mob_wanderer_ranged", 40.0),
         instance("base:wanderer", 40.0),
     ]);
-    let walker = draws[0].skin.expect("walker skin");
-    let archer = draws[1].skin.expect("archer skin");
-    assert!(walker.cap.is_some() && archer.cap.is_none());
-    assert!(walker.head.iter().chain(&walker.torso).all(|&t| t != 0));
-    assert!(archer.head.iter().chain(&archer.torso).all(|&t| t != 0));
-    assert_ne!(walker.arm, archer.arm);
-    assert!(draws[2].skin.is_none());
+    let walker = draws[0].creature.as_ref().expect("walker model");
+    let archer = draws[1].creature.as_ref().expect("archer model");
+    assert!(walker.tiles.iter().chain(&archer.tiles).all(|&t| t != 0));
+    assert_ne!(walker.species, archer.species);
+    assert!(draws[2].skin.is_none() && draws[2].creature.is_none());
 }
 
 #[test]

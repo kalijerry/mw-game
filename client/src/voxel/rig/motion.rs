@@ -83,6 +83,16 @@ fn about(pivot: [f32; 3], m: Mat4) -> Mat4 {
 }
 
 impl Op {
+    /// 一轮多少秒。
+    pub fn period(&self) -> f32 {
+        match self {
+            Op::Spin { period, .. } => period.abs(),
+            Op::Swing { curve, .. } | Op::Slide { curve, .. } | Op::Swell { curve, .. } => {
+                curve.period
+            }
+        }
+    }
+
     /// `seconds` 时的变换。
     pub fn at(&self, seconds: f32) -> Mat4 {
         match self {

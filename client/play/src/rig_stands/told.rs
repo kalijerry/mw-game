@@ -2,8 +2,9 @@
 //!
 //! 只记当前维度的；换维度时随 [`super::RigStands`] 一起丢掉。
 
+use super::beat::Pace;
 use crate::game::VoxelGame;
-use mw_factory_host::Motion;
+use mw_factory_host::{Motion, Sight};
 use mw_world::{BlockPos, Coord};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -15,6 +16,10 @@ const EVERY: Duration = Duration::from_millis(500);
 #[derive(Default)]
 pub(super) struct Told {
     motions: HashMap<BlockPos, Motion>,
+    /// 手上有批的机器走到哪了、什么时候听说的。
+    paces: HashMap<BlockPos, (Pace, Instant)>,
+    /// 手上在做的料的颜色。
+    holds: HashMap<BlockPos, u32>,
     asked: Option<Instant>,
     /// 一次问不完时，下次从第几台接着问。
     from: usize,
@@ -23,6 +28,26 @@ pub(super) struct Told {
 impl Told {
     pub fn motion(&self, pos: BlockPos) -> Motion {
         self.motions.get(&pos).copied().unwrap_or_default()
+    }
+
+    /// 此刻估计做完了多少（0 到 1）和这批要几秒。
+    pub fn progress(&self, pos: BlockPos) -> Option<(f32, f32)> {
+        let (pace, at) = self.paces.get(&pos)?;
+        Some(pace.now(at.elapsed().as_secs_f32()))
+    }
+
+    fn hear(&mut self, pos: BlockPos, sight: Sight, at: Instant) {
+        self.motions.insert(pos, sight.motion);
+        match sight.holds {
+            0 => self.holds.remove(&pos),
+            color => self.holds.insert(pos, color),
+        };
+        let before = self.paces.get(&pos);
+        let since = before.map(|(p, t)| (*p, at.duration_since(*t).as_secs_f32()));
+        match Pace::heard(since, sight.beat) {
+            Some(pace) => self.paces.insert(pos, (pace, at)),
+            None => self.paces.remove(&pos),
+        };
     }
 
     /// 从 `all` 里轮流取最多 `most` 台。
@@ -58,16 +83,57 @@ impl VoxelGame {
         // 拆掉的不再记着。
         if rigs.told.motions.len() > 2 * all.len() + most {
             rigs.told.motions.clear();
+            rigs.told.paces.clear();
+            rigs.told.holds.clear();
         }
         (!all.is_empty()).then(|| rigs.told.turn(&all, most))
     }
 
     /// 收下服务端的回答。
-    pub fn tell_motions(&mut self, told: &[([Coord; 3], Motion)]) {
-        let told = told
-            .iter()
-            .map(|(p, m)| (BlockPos::new(p[0], p[1], p[2]), *m));
-        self.dim.rigs.told.motions.extend(told);
+    pub fn tell_motions(&mut self, told: &[([Coord; 3], Sight)]) {
+        let at = Instant::now();
+        for (p, sight) in told {
+            let pos = BlockPos::new(p[0], p[1], p[2]);
+            self.dim.rigs.told.hear(pos, *sight, at);
+        }
+    }
+}
+
+impl super::RigStands {
+    /// 有料位的机器此刻该露的料：位置和颜色。`local` 是出图工具直接读本机工厂的口子。
+    pub(crate) fn materials<'a>(
+        &'a self,
+        local: impl Fn(BlockPos) -> Option<u32> + 'a,
+    ) -> impl Iterator<Item = ([f64; 3], u32)> + 'a {
+        let spots = self.chunks.values().flat_map(|c| c.iter());
+        spots.filter_map(move |(pos, spot)| {
+            let slot = spot.kind.slot?;
+            let told = self.told.holds.get(pos).copied().unwrap_or(0);
+            let color = local(*pos).unwrap_or(told);
+            let corner = pos.offset(spot.kind.corner);
+            let corner = [corner.x, corner.y, corner.z];
+            let at = std::array::from_fn(|i| corner[i] as f64 + f64::from(slot[i]));
+            (color != 0).then_some((at, color))
+        })
+    }
+
+    /// 停工机器的机身顶面中点和原因。
+    pub(crate) fn stalled(&self) -> impl Iterator<Item = ([f64; 3], Motion)> + '_ {
+        let spots = self.chunks.values().flat_map(|c| c.iter());
+        spots.filter_map(|(pos, spot)| {
+            let why = self.told.motion(*pos);
+            if matches!(why, Motion::Idle | Motion::Run) {
+                return None;
+            }
+            let corner = pos.offset(spot.kind.corner);
+            let [w, d] = spot.kind.span.map(f64::from);
+            let top = [
+                corner.x as f64 + w / 2.,
+                corner.y as f64 + f64::from(spot.kind.high),
+                corner.z as f64 + d / 2.,
+            ];
+            Some((top, why))
+        })
     }
 }
 

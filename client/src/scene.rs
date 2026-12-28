@@ -3,6 +3,7 @@ pub mod armor_overlay;
 mod cargo;
 pub mod crack;
 pub mod outline;
+mod stall;
 
 use glam::{DVec3, Vec3};
 
@@ -24,6 +25,7 @@ pub struct Frame<'a> {
 }
 
 pub use cargo::{cargo_cubes, fluid_cubes, CargoMark, FluidMark};
+pub use stall::{stall_cubes, Sign};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cube {
