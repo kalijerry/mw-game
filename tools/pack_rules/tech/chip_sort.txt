@@ -1,6 +1,8 @@
 # 晶圆厂分选段的设备。
 burn_in_oven_t5 | hull control flame amber
 chip_sorter_t5 | hull control chip glow
+carrier_bonder_t6 | hull control chip amber
+carrier_bonder_t7 | hull control chip copper
 mask_cleaner_t5 | hull control drop slate
 layer_etcher_t5 | hull control flame copper
 wafer_gauge_t5 | hull control chip slate
