@@ -50,9 +50,11 @@ def load(path, original=None):
         rig["groups"] = groups
         for group in groups:
             for solid in [] if group.get("ops") or group.get("when") else group["solids"]:
+                if "box" not in solid or "turn" in solid:
+                    continue  # 和 `test_rigs` 同一条规矩：圆柱和斜件可以探出去一点
                 lo, hi = extent(solid)
                 if lo[1] < -.01 or any(lo[k] < -1 or hi[k] > rig["size"][k] * 16 + 1 for k in (0, 2)):
-                    raise ModelError(f"静止部件超出占地 {rig['size']}（原点是西下北角）：{[*lo, *hi]}")
+                    raise ModelError(f"有个不动的方块超出了这台机器占的 {rig['size']} 格（模型要画在原点往东、往南这一侧）：从 {lo} 到 {hi}")
         return rig
     except (ModelError, KeyError, IndexError, json.JSONDecodeError) as error:
         raise ModelError(f"{path.name}：{error}") from error

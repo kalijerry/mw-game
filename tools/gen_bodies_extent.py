@@ -23,4 +23,5 @@ def extent(solid):
     d = solid["drum"]
     i = "xyz".index(d["axis"])
     r = d["radius"]
-    return [d["span"][0] if k == i else d["at"][k] - r for k in range(3)], [d["span"][1] if k == i else d["at"][k] + r for k in range(3)]
+    wide = {(i + n) % 3: r * s for n, s in zip((1, 2), d.get("stretch", (1, 1)))}
+    return [d["span"][0] if k == i else d["at"][k] - wide[k] for k in range(3)], [d["span"][1] if k == i else d["at"][k] + wide[k] for k in range(3)]

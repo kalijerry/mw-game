@@ -34,7 +34,8 @@ def holds(solid, x, y, z):
     i = "xyz".index(d["axis"])
     if not d["span"][0] <= p[i] < d["span"][1]:
         return False
-    return math.dist([p[k] for k in range(3) if k != i], [d["at"][k] for k in range(3) if k != i]) < d["radius"]
+    off = [(p[(i + n) % 3] - d["at"][(i + n) % 3]) / s for n, s in zip((1, 2), d.get("stretch", (1, 1)))]
+    return math.hypot(*off) < d["radius"]
 
 
 def reached(taken, home):
