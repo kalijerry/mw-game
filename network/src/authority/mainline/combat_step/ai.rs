@@ -5,8 +5,9 @@ use crate::authority::state::AuthorityState;
 use anyhow::Result;
 use mw_coord::Coord;
 use mw_mainline::{ENTITY_SANCTUM_WARDEN, VOID_ARENA_CENTER};
-use mw_runtime::ActorPose;
+use mw_runtime::{ActorPose, Residency};
 use mw_session::PlayerId;
+use mw_world::BlockPos;
 use mw_worldgen::dimension::DimensionId;
 
 /// 终境浮岛安全追击半径（相对竞技场中心保留 1 格余量，避免边缘滑出虚空）。
@@ -62,11 +63,37 @@ pub(super) fn halt(st: &mut AuthorityState, id: u64, pose: &mut ActorPose) {
     }
 }
 
-/// 首领已经跑到场地外面或嵌进方块里（打不到了）就送回场地中心。
+/// 场地里有人、首领却不在活跃个体里（掉出去后连区块一起停放了）：在中心重新站起来。
+/// 血量和护盾记在主线账本里，不受影响。
+pub(super) fn recover(st: &mut AuthorityState) {
+    let here = st.online_feet();
+    if !st.wildlife.active_of(ENTITY_SANCTUM_WARDEN).is_empty()
+        || !here
+            .iter()
+            .any(|(id, _)| st.dims.current(*id).dim == st.cur_dim)
+    {
+        return;
+    }
+    st.wildlife
+        .clear_around(&[ENTITY_SANCTUM_WARDEN], [0.5, 65.0, 0.5], 1e9);
+    st.wildlife.load(BlockPos::new(0, 65, 0).chunk());
+    let _ = st.wildlife.spawn_with(
+        ENTITY_SANCTUM_WARDEN,
+        [500, 65_000, 500],
+        Residency::Persistent,
+    );
+}
+
+/// 首领场地台面上一层：掉到它下面就算离场。
+fn off_stage(cell: [Coord; 3], buried: bool) -> bool {
+    buried || cell[1] <= VOID_ARENA_CENTER[1] || !in_void_safe_arena(cell)
+}
+
+/// 首领已经离开场地或嵌进方块里（打不到了）就送回场地中心。
 pub(super) fn bring_back(st: &mut AuthorityState, id: u64, pose: &mut ActorPose) {
     let cell = pose.pos_mm.map(|c| c.div_euclid(1_000));
     let buried = block_name_at(st, cell).is_some_and(|name| name != "base:air");
-    if in_void_safe_arena(cell) && !buried {
+    if !off_stage(cell, buried) {
         return;
     }
     pose.pos_mm = [500, 65_000, 500];

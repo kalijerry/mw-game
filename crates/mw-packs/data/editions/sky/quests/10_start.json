@@ -20,8 +20,8 @@
         "en": "The island tree"
       },
       "desc": {
-        "zh": "砍树拿原木，先补种。树叶很少掉树苗，本任务奖励的树苗是保底，木头是一切的起点。",
-        "en": "Chop logs and replant first. Leaves rarely drop saplings, so the reward saplings are your backup: wood starts everything."
+        "zh": "砍树拿原木，先补种。把树叶拆干净，每棵树至少掉两株树苗。木头是一切的起点。",
+        "en": "Chop logs and replant first. Strip the leaves: every tree drops at least two saplings. Wood starts everything."
       },
       "pos": [
         0,

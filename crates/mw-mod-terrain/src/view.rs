@@ -62,6 +62,11 @@ pub trait TerrainRead {
     }
     /// 按稳定名称解析方块编号，未登记返回 `None`。
     fn block_id(&self, name: &str) -> Option<BlockId>;
+    /// 本局是否开着保苗规则：拆树叶时，固定的一部分格子一定掉树苗
+    /// （`mw_sandbox::mapping::floor_sapling`）。默认不开。
+    fn sapling_floor(&self) -> bool {
+        false
+    }
     /// 手持方块 `block` 按命中面编号和放置环境编码（`mw_world::Placement::to_code`）选出的
     /// 状态族变体。编码或面编号不合法返回 `None`。默认不分变体，原样返回。
     fn placed_variant(&self, block: BlockId, _face: u8, _look: u8) -> Option<BlockId> {

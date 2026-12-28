@@ -85,3 +85,12 @@ fn warden_phase2_and_shield_break_trigger_once() {
     let hit = warden.apply_hit(10);
     assert!(!hit.entered_phase2);
 }
+
+#[test]
+fn a_warden_below_the_deck_or_past_the_rim_is_off_stage() {
+    assert!(!off_stage([0, 65, 0], false));
+    assert!(off_stage([0, 64, 0], false), "掉到台面里");
+    assert!(off_stage([0, -200, 0], false), "掉进虚空");
+    assert!(off_stage([30, 65, 0], false), "飘出场地");
+    assert!(off_stage([0, 65, 0], true), "嵌进方块");
+}

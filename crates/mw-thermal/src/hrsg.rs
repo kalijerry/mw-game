@@ -33,6 +33,9 @@ impl Pressure {
     }
 }
 
+/// 少发一份电、抽出多少毫升蒸汽（待平衡）。
+pub const STEAM_ML_PER_POWER: u64 = 20;
+
 /// 一台余热锅炉。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Hrsg {

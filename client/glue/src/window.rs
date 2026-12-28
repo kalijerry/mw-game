@@ -101,6 +101,8 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
                 aim: [0, 0],
             }),
             KIND_LOCK => Some(inv(INV_LOCK, op, 0, 0)),
+            // 带背包的站点、储罐和库网窗口关窗时，记在背包区：手上那叠要让服务端也收回。
+            KIND_GRID_CLEAR => Some(inv(INV_GRID_CLEAR, op, 0, 0)),
             KIND_PLACE => place(op, SECTION_MAIN),
             KIND_DRAG => Some(inv(INV_DRAG, op, op.slot2, op.button)),
             KIND_QUICK => match window {

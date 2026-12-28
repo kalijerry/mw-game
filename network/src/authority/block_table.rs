@@ -54,6 +54,8 @@ pub(super) struct BlockTable {
     submerged: Vec<Option<BlockId>>,
     bodies: Vec<Option<Body>>,
     ring: ring::RingRules,
+    /// 本局版本的保苗规则，装配时按清单设。
+    pub(super) sapling_floor: bool,
     /// 生物按格认路时整格看是什么。
     treads: Vec<mw_behavior::Cell>,
 }
@@ -76,6 +78,7 @@ impl BlockTable {
             submerged: Vec::new(),
             bodies: Vec::with_capacity(names.len()),
             ring: Default::default(),
+            sapling_floor: false,
             treads: Vec::with_capacity(names.len()),
         };
         for (i, name) in names.iter().enumerate() {

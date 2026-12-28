@@ -134,6 +134,12 @@ impl CableMap {
         self.switches.at.contains_key(&pos)
     }
 
+    /// Whether the switch at `pos` opens by itself on a lasting shortage.
+    pub fn is_breaker_at(&self, pos: BlockPos) -> bool {
+        let at = self.switches.at.get(&pos);
+        at.is_some_and(|b| self.switches.breakers.contains(b))
+    }
+
     /// Whether the switch at `pos` is open.
     pub fn switch_open(&self, pos: BlockPos) -> bool {
         self.switches.is_open(pos)

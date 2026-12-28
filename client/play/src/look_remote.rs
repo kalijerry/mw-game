@@ -6,7 +6,7 @@ use crate::game::VoxelGame;
 use mw_world::BlockRegistry;
 use mw_world::{BlockId, BlockPos};
 
-/// 不能右键、状态只在准星上说明的方块：母线、出线间隔、变流柜和逆变站。
+/// 没有窗口、状态只在准星上说明的方块：母线、出线间隔、变流柜、逆变站和线路开关。
 /// 试玩自查据此不要求它们开窗。
 pub fn is_status_only(name: &str) -> bool {
     [
@@ -15,6 +15,8 @@ pub fn is_status_only(name: &str) -> bool {
         "rectifier_",
         "frequency_drive",
         "central_inverter",
+        "grid_switch",
+        "zone_breaker",
     ]
     .iter()
     .any(|k| name.contains(k))
@@ -67,6 +69,7 @@ pub(crate) enum Content {
     Probe(mw_factory_host::ProbeCard),
     Cooling(mw_factory_host::CoolingCard),
     Grid(mw_factory_host::GridCard),
+    Switch(mw_factory_host::SwitchCard),
     #[cfg(feature = "farm")]
     Farm(mw_mod_farm::host::FarmCard),
 }
@@ -132,7 +135,7 @@ impl VoxelGame {
         use mw_factory_host::ProbeCard;
         use mw_factory_host::{
             CoolingCard, GridCard, LineCard, MachineWindow, PipeWindow, QuarryCard, StorageCard,
-            TankWindow,
+            SwitchCard, TankWindow,
         };
         let split = data.and_then(|d| PipeWindow::split_covers(d).ok());
         let readout = split.as_ref().and_then(|(lines, _)| readout_of(pos, lines));
@@ -159,6 +162,9 @@ impl VoxelGame {
             }
             if GridCard::is_grid(d) {
                 return GridCard::decode(d).ok().map(Content::Grid);
+            }
+            if SwitchCard::is_switch(d) {
+                return SwitchCard::decode(d).ok().map(Content::Switch);
             }
             if ProbeCard::is_probe(d) {
                 return ProbeCard::decode(d).ok().map(Content::Probe);
@@ -210,8 +216,9 @@ impl VoxelGame {
     }
 }
 
-/// 这段查询回复是不是储能柜内容（只供信息卡，不开窗）。
+/// 这段查询回复是不是只给信息卡、没有窗口的内容（储能柜、线路开关）：
+/// 右键这类方块要当作“使用”，不能当成开窗。
 #[cfg(feature = "factory")]
-pub fn is_storage_card(data: &[u8]) -> bool {
-    mw_factory_host::StorageCard::is_storage(data)
+pub fn is_look_only(data: &[u8]) -> bool {
+    mw_factory_host::StorageCard::is_storage(data) || mw_factory_host::SwitchCard::is_switch(data)
 }
