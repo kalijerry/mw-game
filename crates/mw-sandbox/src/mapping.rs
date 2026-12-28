@@ -118,7 +118,8 @@ pub fn is_no_drop(block: &str) -> bool {
 }
 
 pub use crate::mapping_trees::{
-    graft_native, graft_sapling, LEAF_FRUIT, LEAF_SAPLINGS, NATIVE_SAPLING, SHEARS_HARVEST,
+    floor_sapling, graft_native, graft_sapling, LEAF_FRUIT, LEAF_SAPLINGS, NATIVE_SAPLING,
+    SHEARS_HARVEST,
 };
 
 /// 能藏着野生麦种的草。
