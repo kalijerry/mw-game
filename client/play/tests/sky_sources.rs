@@ -91,3 +91,20 @@ fn each_mesh_selects_its_own_recipe() {
         }
     }
 }
+
+/// 起步不能绕圈：怪物、种植、工序这些“直接来源”一个都不算，只靠起岛物资和配方，
+/// 就得做得出筛分台和第一张筛网。
+#[test]
+fn the_first_sieve_needs_nothing_sifted() {
+    let (items, recipes) = mw_play::edition_items(Edition::Sky).unwrap();
+    let mut early = RecipeRegistry::default();
+    for r in recipes.all() {
+        if !r.station.starts_with("sieve") {
+            early.add(r.clone()).unwrap();
+        }
+    }
+    let have = reachable_from(&items, &early, START.split_whitespace(), |_| true).unwrap();
+    for key in ["sieve", "fiber"] {
+        assert!(have.contains(key), "不靠筛分拿不到 {key}");
+    }
+}
