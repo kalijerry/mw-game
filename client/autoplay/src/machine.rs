@@ -2,7 +2,8 @@
 
 use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
-use crate::know::Way;
+use crate::know::{How, Way};
+use mw_items::Kind;
 use mw_player::FrameInput;
 use mw_world::BlockPos;
 
@@ -18,7 +19,12 @@ impl Bot {
         lots: u32,
         depth: u32,
     ) -> Result<(), Stuck> {
-        let at = self.powered(station, depth)?;
+        // 不耗电的工位（磨坊、手动筛）摆下就能用。
+        let at = if self.hand_run(w) {
+            self.station(station, depth)?
+        } else {
+            self.powered(station, depth)?
+        };
         self.ensure_rig_modules(station, at, depth)?;
         // 上一批留下的成品和余料会占住格子，也会让这台机器做成别的东西。
         self.collect(at)?;
@@ -38,6 +44,14 @@ impl Bot {
         self.collect(at)?;
         self.unload(at)?;
         made
+    }
+
+    fn hand_run(&self, w: &Way) -> bool {
+        let How::Machine(_, id) = &w.how else {
+            return false;
+        };
+        let recipe = self.recipes.get(id);
+        recipe.is_some_and(|r| matches!(r.kind, Kind::Process { energy: 0, .. }))
     }
 
     /// 开窗口把原料格里剩下的料拿回背包，每种算点一下。背包放不下的留在机器里。
