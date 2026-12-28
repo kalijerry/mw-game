@@ -40,6 +40,7 @@ impl Factory {
         all.sort();
         all.dedup();
         self.cables.refresh_skeleton();
+        self.cables.drives.feeds = self.power.feed_positions();
         let (mut net, nodes) = self.cables.indexed_network(&all, &self.machines.bodies);
         for (pos, node) in &mut self.cables.extra {
             *node = net.attach[pos];

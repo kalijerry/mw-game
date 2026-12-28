@@ -6,7 +6,7 @@ use super::{GeneratorKind, PowerBlocks, Terminal};
 use crate::cables::Network;
 use crate::solar::FreeModel;
 use mw_power::{rated_power, Grid, Power};
-use mw_world::BlockPos;
+use mw_world::{BlockId, BlockPos};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The tier of machine every wheel and wind hub can run directly.
@@ -50,6 +50,20 @@ impl Driven {
 }
 
 impl PowerBlocks {
+    /// Whether `block` stores power.
+    pub(crate) fn is_storage(&self, block: BlockId) -> bool {
+        self.storages.contains_key(&block)
+    }
+
+    /// Terminals that only give power out: generator blocks and host sources.
+    pub(crate) fn feed_positions(&self) -> BTreeSet<BlockPos> {
+        let blocks = self.at.iter();
+        let blocks = blocks.filter(|(_, t)| matches!(t, Terminal::Source(..)));
+        let sites = self.site.positions();
+        let sites = sites.filter(|&p| self.site_source(p).is_some());
+        blocks.map(|(&p, _)| p).chain(sites).collect()
+    }
+
     /// Whether the source at `pos` turns: a wind hub under open sky, or a water
     /// wheel the terrain is feeding. Read from the terrain alone, not from the
     /// output at this second, so it does not depend on how time is sliced.
