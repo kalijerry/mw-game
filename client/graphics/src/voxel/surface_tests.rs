@@ -251,3 +251,18 @@ fn steep_ridges_are_bounded_and_skip_wettable_or_clear_surfaces() {
     assert_eq!(rough(Soaks::Turf, 0), 0);
     assert_eq!(rough(Soaks::No, 1), 0);
 }
+
+#[test]
+fn resolved_diagonal_slopes_do_not_count_twice() {
+    let rough = |heights: [u8; 4]| {
+        let map = four(|x, y| [230, 255, 0, heights[((x + y) % 4) as usize]]);
+        let made = mips(&Surface::new(Some(map), 1, 1, OPAQUE), &[255; 16], 4);
+        made.material[1]
+            .chunks_exact(4)
+            .map(|t| t[0])
+            .collect::<Vec<_>>()
+    };
+    // 奇数行斜纹同时抬高 12，隔一个点的高度差不变，法线仍相同。
+    // 第二张的逐点坡度反号，但整片已有的法线方差更大，不能再加一遍。
+    assert_eq!(rough([200, 200, 160, 190]), rough([200, 212, 160, 202]));
+}
