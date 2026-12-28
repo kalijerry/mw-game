@@ -197,6 +197,7 @@ TEST_ONLY = {
     "mw-desktop": {"mw-network", "mw-space-store", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content", "mw-fluidfield", "serde_json"},
+    "mw-gunnery": {"mw-physics"},
     "mw-research": {"serde_json"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
     "mw-local-host": {"mw-journal", "tempfile"},
