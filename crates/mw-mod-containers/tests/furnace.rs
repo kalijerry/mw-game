@@ -223,3 +223,26 @@ fn cursor_swaps_follow_the_same_slot_rules() {
         Err(Reject::Invalid("输出槽不接收放入"))
     );
 }
+
+/// 名单里只能当燃料的物品进不了原料槽，燃料槽照收；早先放在原料槽的还能取走。
+#[test]
+fn input_slots_refuse_fuel_only_items() {
+    let mut c = world();
+    run(&mut c, &put(1, "coal")).unwrap();
+    c.set_fuel_only(["coal".to_string()].into());
+    let refused = Err(Reject::Invalid("该物品只能当燃料"));
+    assert_eq!(run(&mut c, &put(0, "coal")), refused);
+    assert_eq!(run(&mut c, &put(1, "coal")), refused);
+    let one = |k: &str| Some((ResKey::plain(k), 1));
+    let swap = |slot, from, to| Intent::Swap {
+        pos: POS,
+        slot,
+        from,
+        to,
+        expect: None,
+    };
+    assert_eq!(run(&mut c, &swap(0, None, one("coal"))), refused);
+    assert!(run(&mut c, &swap(1, one("coal"), None)).is_ok());
+    assert!(run(&mut c, &put(2, "coal")).is_ok());
+    assert!(run(&mut c, &put(0, "iron_ore")).is_ok());
+}

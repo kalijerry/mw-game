@@ -4,7 +4,9 @@
 //! 域只管槽位与燃烧状态的存取、核对和存档，不推进燃烧：推进仍由宿主的模拟步完成。
 
 use crate::Dir;
+use mw_items::{ItemId, ItemRegistry, RecipeRegistry};
 use mw_runtime::action::{Reject, ResKey};
+use std::collections::BTreeSet;
 
 /// 输入槽个数。
 pub const FURNACE_INPUTS: usize = 2;
@@ -44,8 +46,30 @@ pub fn fuel_burn_ms(key: &str) -> Option<u64> {
     }
 }
 
-/// 熔炉槽位的放入规则：输出槽只出不进，燃料槽只收燃料，输入槽不限。取出不受限。
-pub(crate) fn admit(slot: u32, dir: Dir, key: &ResKey) -> Result<(), Reject> {
+/// 只能当燃料的物品：是燃料，又没有哪条熔炉配方拿它当料。原料槽不收这种物品。
+pub fn is_fuel_only(key: &str, item: ItemId, recipes: &RecipeRegistry) -> bool {
+    fuel_burn_ms(key).is_some()
+        && !recipes
+            .at_station("furnace")
+            .any(|r| r.ingredients().iter().any(|s| s.item == item))
+}
+
+/// 按配方表算出全部只能当燃料的物品名，交给 [`crate::Containers::set_fuel_only`]。
+pub fn fuel_only_items(items: &ItemRegistry, recipes: &RecipeRegistry) -> BTreeSet<String> {
+    items
+        .ids()
+        .filter(|&id| is_fuel_only(&items.get(id).key, id, recipes))
+        .map(|id| items.get(id).key.clone())
+        .collect()
+}
+
+fn is_input(slot: u32) -> bool {
+    slot < FURNACE_FUEL_SLOT
+}
+
+/// 熔炉槽位的放入规则：输出槽只出不进，燃料槽只收燃料，输入槽不收只能当燃料的物品。
+/// 取出不受限。
+pub(crate) fn admit(slot: u32, dir: Dir, key: &ResKey, fuel_only: bool) -> Result<(), Reject> {
     if dir == Dir::ToPlayer {
         return Ok(());
     }
@@ -54,27 +78,29 @@ pub(crate) fn admit(slot: u32, dir: Dir, key: &ResKey) -> Result<(), Reject> {
         FURNACE_FUEL_SLOT if fuel_burn_ms(&key.item).is_none() => {
             Err(Reject::Invalid("该物品不是燃料"))
         }
+        s if is_input(s) && fuel_only => Err(Reject::Invalid("该物品只能当燃料")),
         _ => Ok(()),
     }
 }
 
-/// 光标点选（`Swap`）的放入规则：槽里换成 `to`。输出槽只能减少同种物品，燃料槽只收燃料。
+/// 光标点选（`Swap`）的放入规则：槽里换成 `to`。输出槽只能减少同种物品，燃料槽只收燃料，
+/// 输入槽里只能当燃料的物品也只能减少。
 pub(crate) fn admit_swap(
     slot: u32,
     from: &Option<(ResKey, u32)>,
     to: &Option<(ResKey, u32)>,
+    fuel_only: bool,
 ) -> Result<(), Reject> {
     let Some((key, n)) = to else {
         return Ok(());
     };
+    let shrinks = matches!(from, Some((have, left)) if have == key && n <= left);
     match slot {
-        FURNACE_OUTPUT_SLOT => match from {
-            Some((have, left)) if have == key && n <= left => Ok(()),
-            _ => Err(Reject::Invalid("输出槽不接收放入")),
-        },
+        FURNACE_OUTPUT_SLOT if !shrinks => Err(Reject::Invalid("输出槽不接收放入")),
         FURNACE_FUEL_SLOT if fuel_burn_ms(&key.item).is_none() => {
             Err(Reject::Invalid("该物品不是燃料"))
         }
+        s if is_input(s) && fuel_only && !shrinks => Err(Reject::Invalid("该物品只能当燃料")),
         _ => Ok(()),
     }
 }
