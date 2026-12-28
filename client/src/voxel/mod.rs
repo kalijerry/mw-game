@@ -56,6 +56,7 @@ pub mod vehicle_mesh;
 pub mod vertex;
 pub mod warden;
 pub mod world_mesh;
+pub mod world_view;
 
 pub use dry_hull::{DryHull, PlacedHull};
 pub use frustum::Frustum;

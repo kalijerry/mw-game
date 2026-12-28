@@ -5,20 +5,7 @@ use mw_player::CellVec;
 use mw_world::{BlockPos, BlockRegistry};
 use mw_worldgen::climate::{Biome, ClimateSource, LatticeClimate};
 
-/// 一格的光照，各 0 到 15。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LightLevels {
-    pub sky: u8,
-    pub block: u8,
-}
-
-/// 把一格的光照字节拆成天光（高四位）和方块光（低四位）。
-pub fn unpack_light(byte: u8) -> LightLevels {
-    LightLevels {
-        sky: byte >> 4,
-        block: byte & 0x0f,
-    }
-}
+pub use mw_scene::voxel::world_view::{unpack_light, LightLevels};
 
 fn biome_id(biome: Biome) -> &'static str {
     match biome {
@@ -52,9 +39,7 @@ impl VoxelGame {
 
     /// 某格的光照；区块或光照数据没加载返回 `None`。
     pub fn light_at(&self, cell: CellVec) -> Option<LightLevels> {
-        let pos = BlockPos::new(cell.x, cell.y, cell.z);
-        let data = self.dim.streamer.world().light_chunk(pos.chunk())?;
-        Some(unpack_light(data[pos.local().index()]))
+        self.world_view().light_at(cell)
     }
 
     /// 地表按哪个种子生成：联机以服务端给的为准。
