@@ -37,7 +37,7 @@ fn ores_state_heights_and_tool() {
                     z: (i / 16 % 16) as u8,
                 };
                 if chunk.get(at) == ore {
-                    let y = cy as i64 * 16 + i64::from(at.y);
+                    let y = cy * 16 + i64::from(at.y);
                     assert!((low..=high).contains(&y), "y={y} 不在 {low}..={high}");
                     found += 1;
                 }
