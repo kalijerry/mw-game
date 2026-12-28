@@ -134,6 +134,7 @@ impl FactoryHost {
                 ..TerminalView::default()
             });
         }
+        // 装配台、供料口和接口的页面不需要终端的库存清单。
         if !v.net.is_terminal(at) {
             return None;
         }

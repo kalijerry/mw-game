@@ -11,7 +11,7 @@ mod readout;
 mod recipes;
 mod tanks;
 
-pub use layout::{fill, layout, sized_layout, totals, TankCell, IN_SLOTS, OUT_SLOTS};
+pub use layout::{fill, hide_power, layout, sized_layout, totals, TankCell, IN_SLOTS, OUT_SLOTS};
 pub use recipes::{recipe_pick, RecipeFluids, RecipeRow};
 
 use std::cmp::Ordering;

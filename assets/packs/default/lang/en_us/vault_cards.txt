@@ -1,0 +1,7 @@
+ui.provider.hint.proc = Processing cards: shift-click one in your bag, or drop it on a slot
+ui.provider.hint.asm = Assembly cards: shift-click one in your bag, or drop it on a slot
+ui.provider.need_card = You are not holding a written card
+play.vault.card_put = Card inserted
+play.vault.card_full = All card slots are full
+play.vault.card_wants_port = Processing cards go into a feed port, not an assembler
+play.vault.card_wants_asm = Assembly cards go into an assembler, not a feed port

@@ -12,9 +12,10 @@ pub use carried::Carried;
 pub use draft::DraftNames;
 
 use crate::{card_stack, disk_stack, read_card, stack_disk, written_card};
-use crate::{VaultNet, CARD_ENTRY};
+use crate::{Role, VaultNet, CARD_ENTRY};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_vault::card::CardKind;
+use mw_vault::channels::DeviceKind;
 use mw_vault::media::Medium;
 use mw_vault_site::{CARD_SLOTS, SLOTS};
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, Coord};
@@ -173,12 +174,25 @@ impl VaultNet {
             GearOp::PortFluid => self.is_port(pos),
             GearOp::PortItem { .. } => self.is_port(pos) || self.is_signal(pos),
             GearOp::PortCardAdd { .. } | GearOp::PortCardsTake => self.is_port(pos),
+            // 放卡取卡也能直接对着装配台或供料口做，没接网也行。
+            GearOp::CardInsert { provider, .. } | GearOp::CardEject { provider, .. }
+                if at(*provider) == pos && self.is_provider(pos) =>
+            {
+                true
+            }
             _ => self.is_terminal(pos) && self.site().online(pos),
         }
     }
 
-    fn card_at(&mut self, term: BlockPos, provider: BlockPos, card: u8) -> Option<Option<&[u8]>> {
-        if usize::from(card) >= CARD_SLOTS || !self.site().peers_of(term).contains(&provider) {
+    /// `pos` 处是装配台或供料口。
+    pub fn is_provider(&self, pos: BlockPos) -> bool {
+        self.site().role_at(pos) == Some(Role::Device(DeviceKind::Feed))
+    }
+
+    fn card_at(&mut self, at: BlockPos, provider: BlockPos, card: u8) -> Option<Option<&[u8]>> {
+        let own = at == provider && self.is_provider(at);
+        let reached = own || self.site().peers_of(at).contains(&provider);
+        if usize::from(card) >= CARD_SLOTS || !reached {
             return None;
         }
         let stored = self.providers.get(provider);

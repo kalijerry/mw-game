@@ -547,8 +547,8 @@
     "en": "First power"
    },
    "desc": {
-    "zh": "水轮要流水，风机要露天，选离家近的。",
-    "en": "Wheels want flowing water, turbines want open sky. Pick what is near home."
+    "zh": "轮子贴着机器摆就直接带动，不用电缆；隔开的用传动轴直线连过去。水轮周围一圈要有水，风机头顶要露天。",
+    "en": "Set a wheel against a machine to drive it with no cable, or bridge a gap with straight drive shafts. A waterwheel needs water around it, a wind hub open sky."
    },
    "pos": [
     6,
@@ -754,8 +754,8 @@
     "en": "Generator"
    },
    "desc": {
-    "zh": "只用铁和铜。烧煤，走到哪放到哪。",
-    "en": "Iron and copper only. Burns coal and goes anywhere."
+    "zh": "烧煤、木炭、原木这类燃料发电，右键打开放燃料。不出电先看燃料，再看有没有机器在用电。",
+    "en": "Burns coal, charcoal or logs; right-click to add fuel. No output: check fuel, then whether anything draws power."
    },
    "pos": [
     9,
@@ -1167,8 +1167,8 @@
     "en": "Hub core"
    },
    "desc": {
-    "zh": "库网的中心，一座基地一个。",
-    "en": "The heart of the vault. One per base."
+    "zh": "不放枢纽核时一张网最多 6 件设备，一个核带 32 件。库网不用通电。",
+    "en": "Without a hub core a net holds 6 devices; each core carries 32. The vault needs no power."
    },
    "pos": [
     13,
@@ -1198,8 +1198,8 @@
     "en": "Rack and disk"
    },
    "desc": {
-    "zh": "盘放进机柜，所有东西收进一处。",
-    "en": "Slot disks into the rack and keep everything in one place."
+    "zh": "盘架贴着线放。快捷栏选中存储盘，右键盘架，点一个空位插进去。没插盘就没地方存。",
+    "en": "Set the rack on the line. Select a disk in the hotbar, right-click the rack and click an empty bay. No disk, no storage."
    },
    "pos": [
     13,
@@ -1234,8 +1234,8 @@
     "en": "Crafting terminal"
    },
    "desc": {
-    "zh": "直接用库里的材料合成，不用再翻箱子。",
-    "en": "Craft straight from storage. No more digging through chests."
+    "zh": "终端贴着线放，右键打开看库存、取放。看不到东西先查线有没有接上、盘架里有没有盘。",
+    "en": "Set the terminal on the line and right-click to browse and take. Nothing shown: check the line and the disks."
    },
    "pos": [
     14,
@@ -1266,8 +1266,8 @@
     "en": "Import and export"
    },
    "desc": {
-    "zh": "让机器自己把成品送进库，把原料取出来。",
-    "en": "Let machines push products in and pull ingredients out."
+    "zh": "导入口贴着线，再贴着箱子、漏斗或熔炉（只收产物），不用设置，自动搬进盘。并行熔炉、致密压缩机、批量钻机和鱼塘、采树液器这类农业设备贴着也能直接收；粉碎机、压机等普通机器收不到，先在机器下面接漏斗。",
+    "en": "Set the import port on the line against a chest, hopper or furnace (output only); it needs no settings. Parallel furnaces, dense compressors, bulk drills and farm devices such as fish ponds and sap taps can be taken from directly; ordinary machines like the crusher or press cannot, so put a hopper under them."
    },
    "pos": [
     14,
@@ -1302,8 +1302,8 @@
     "en": "Card encoder"
    },
    "desc": {
-    "zh": "把一条配方写在工艺卡上，库网照着做。",
-    "en": "Write a recipe on a card and the vault will follow it."
+    "zh": "右键编码终端，切“合成”或“加工”，点左侧物品拿起再点格子放下，右键清格。写一张卡消耗一张空白卡。",
+    "en": "Right-click the encoding terminal, pick assembly or processing, click an item then a cell, right-click to clear. Each write uses one blank card."
    },
    "pos": [
     15,
@@ -1339,8 +1339,8 @@
     "en": "Auto assembler"
    },
    "desc": {
-    "zh": "照工艺卡干活的那双手。",
-    "en": "The hands that follow the card."
+    "zh": "装配台贴着线放。装配工艺卡用供料终端放进去，右键装配台本身放不了。材料从盘里取。",
+    "en": "Set the assembler on the line. Cards go in through the feed terminal, not by clicking the assembler. It takes materials from disks."
    },
    "pos": [
     15,
@@ -1371,8 +1371,8 @@
     "en": "Feed port"
    },
    "desc": {
-    "zh": "工艺卡放这里，它把材料送给旁边的机器。",
-    "en": "Holds the cards and hands materials to the machine beside it."
+    "zh": "供料口同时贴着线和要干活的机器（熔炉、箱子不算），加工卡用供料终端放进去。机器要有动力。",
+    "en": "The feed port touches both the line and the working machine (not furnaces or chests); insert processing cards with the feed terminal. The machine needs power."
    },
    "pos": [
     15,
@@ -1466,8 +1466,8 @@
     "en": "First automatic order"
    },
    "desc": {
-    "zh": "在终端里点一件东西，等它自己做好送回库里。七条支线从这里同时开放，先走哪条都行。",
-    "en": "Order something at the terminal and let it arrive on its own. Seven branches open from here, in any order."
+    "zh": "在终端下单：没库存的可制作物品左键点，有库存的中键点。没反应先查卡放没放进去、盘里料够不够、机器有没有动力。",
+    "en": "Order at a terminal: left-click a craftable item with no stock, middle-click one in stock. If nothing happens check the cards, the inputs on disks and machine power."
    },
    "pos": [
     17,

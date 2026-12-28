@@ -57,17 +57,17 @@ impl RemotePage {
             Self::Providers(groups) => {
                 w.u32(2).u32(groups.len().min(MAX_GROUPS) as u32);
                 for g in groups.iter().take(MAX_GROUPS) {
-                    w.coords(g.pos)
-                        .bytes(g.block.as_bytes())
-                        .u32(g.cards.len() as u32);
-                    for card in &g.cards {
-                        w.u32(u32::from(card.is_some()));
-                        if let Some(c) = card {
-                            put_named(w, &c.inputs);
-                            put_named(w, &c.outputs);
-                        }
-                    }
+                    put_group(w, g);
                 }
+            }
+            Self::Provider { group, status } => {
+                w.u32(7);
+                put_group(w, group);
+                put_lines(w, status);
+            }
+            Self::Notice(lines) => {
+                w.u32(8);
+                put_lines(w, lines);
             }
         }
     }
@@ -92,25 +92,11 @@ impl RemotePage {
                     .collect::<Result<_, String>>()?,
             ),
             1 => Self::Encoder { blanks: r.u64()? },
-            2 => {
-                let mut groups = Vec::new();
-                for _ in 0..count(r, MAX_GROUPS)? {
-                    let pos = r.coords()?;
-                    let block = text(r)?;
-                    let mut cards = Vec::new();
-                    for _ in 0..count(r, MAX_PARTS)? {
-                        cards.push(match r.u32()? {
-                            0 => None,
-                            _ => Some(RemoteCard {
-                                inputs: get_named(r)?,
-                                outputs: get_named(r)?,
-                            }),
-                        });
-                    }
-                    groups.push(RemoteProvider { pos, block, cards });
-                }
-                Self::Providers(groups)
-            }
+            2 => Self::Providers(
+                (0..count(r, MAX_GROUPS)?)
+                    .map(|_| get_group(r))
+                    .collect::<Result<_, String>>()?,
+            ),
             3 => Self::Cabinet(RemoteCabinet::read(r)?),
             4 => Self::Port {
                 import: r.u32()? != 0,
@@ -130,7 +116,63 @@ impl RemotePage {
                 cap: r.u64()?,
                 void_overflow: r.u32()? != 0,
             },
+            7 => Self::Provider {
+                group: get_group(r)?,
+                status: get_lines(r)?,
+            },
+            8 => Self::Notice(get_lines(r)?),
             _ => return Err("未知库网窗口".into()),
         })
     }
+}
+
+/// 一行状态最多的字节数。
+const MAX_LINE: usize = 256;
+
+fn put_lines(w: &mut Writer, lines: &[String]) {
+    w.u32(lines.len().min(MAX_PARTS) as u32);
+    for line in lines.iter().take(MAX_PARTS) {
+        w.bytes(line.as_bytes());
+    }
+}
+
+fn get_lines(r: &mut Reader<'_>) -> Result<Vec<String>, String> {
+    (0..count(r, MAX_PARTS)?)
+        .map(|_| {
+            let b = r.bytes()?;
+            if b.len() > MAX_LINE {
+                return Err("状态行过长".into());
+            }
+            String::from_utf8(b.to_vec()).map_err(|e| e.to_string())
+        })
+        .collect()
+}
+
+fn put_group(w: &mut Writer, g: &RemoteProvider) {
+    w.coords(g.pos)
+        .bytes(g.block.as_bytes())
+        .u32(g.cards.len() as u32);
+    for card in &g.cards {
+        w.u32(u32::from(card.is_some()));
+        if let Some(c) = card {
+            put_named(w, &c.inputs);
+            put_named(w, &c.outputs);
+        }
+    }
+}
+
+fn get_group(r: &mut Reader<'_>) -> Result<RemoteProvider, String> {
+    let pos = r.coords()?;
+    let block = text(r)?;
+    let mut cards = Vec::new();
+    for _ in 0..count(r, MAX_PARTS)? {
+        cards.push(match r.u32()? {
+            0 => None,
+            _ => Some(RemoteCard {
+                inputs: get_named(r)?,
+                outputs: get_named(r)?,
+            }),
+        });
+    }
+    Ok(RemoteProvider { pos, block, cards })
 }

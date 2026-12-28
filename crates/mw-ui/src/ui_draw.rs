@@ -60,7 +60,10 @@ impl Ui {
             Screen::Drive(s) => s.draw(data.items, out),
             Screen::Cabinet(s) => s.draw(data.items, out),
             Screen::Pattern(s) => s.draw(data.items, out),
-            Screen::Providers(s) => s.draw(data.items, out),
+            Screen::Providers(s) => {
+                s.draw(data.items, out);
+                s.draw_bag(data.items, player, out);
+            }
             Screen::Order(s) => s.draw(data.items, out),
             Screen::Menu(s) => s.draw(out),
             Screen::Quests => {

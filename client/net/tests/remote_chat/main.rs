@@ -13,6 +13,7 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
+mod death_notice;
 mod wait_for_peer_ops;
 
 fn ticket_hex(id: u8) -> String {
@@ -56,15 +57,29 @@ fn pair() -> (NetSession, NetSession, Room) {
     let root = home.path();
     let mut registry = Registry::new();
     let stone = registry.register(BlockDef::solid("base:stone", 1)).unwrap();
+    let mut molten = BlockDef::solid("base:lava", 3);
+    (molten.solid, molten.liquid) = (false, true);
+    let lava = registry.register(molten).unwrap();
     let mut chunk = Chunk::default();
     chunk.set(LocalPos::new(2, 1, 3), stone);
     chunk.set(LocalPos::new(10, 1, 3), stone);
+    for x in 6..9 {
+        for z in 6..9 {
+            chunk.set(LocalPos::new(x, 0, z), stone);
+        }
+    }
+    for x in 12..16 {
+        for z in 12..16 {
+            chunk.set(LocalPos::new(x, 0, z), stone);
+            chunk.set(LocalPos::new(x, 1, z), lava);
+        }
+    }
     let mut store = DirStore::create(root.join("save"), &registry, WorldMeta::default()).unwrap();
     store.put(ChunkPos::new(0, 0, 0), &chunk);
     store.flush().unwrap();
     drop(store);
     let access = format!(
-        "revision 1\n{} 7 1 0 0 0\n{} 8 1 0 0 0\nallow 7 setblock\nallow 7 tp\nname 7 林间\nname 8 岩石\n",
+        "revision 1\n{} 7 1 0 0 0\n{} 8 1 0 0 0\nallow 7 setblock\nallow 7 tp\nallow 7 give\nname 7 林间\nname 8 岩石\n",
         ticket_hex(7),
         ticket_hex(8)
     );
