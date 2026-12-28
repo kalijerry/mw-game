@@ -32,6 +32,17 @@ class BlockArtTest(unittest.TestCase):
                 model, note = build(key, look)
                 self.assertEqual(block_art.entry(look, model, note), look)
 
+    def test_painted_leaves_keep_their_width(self):
+        model, note = build("base:leaves", self.blocks["base:leaves"])
+        with tempfile.TemporaryDirectory() as folder:
+            image = block_art.picture(model["textures"][0])
+            image.putpixel((0, 0), (1, 2, 3, 255))
+            data = io.BytesIO()
+            image.save(data, "PNG")
+            model["textures"][0]["source"] = "data:image/png;base64," + base64.b64encode(data.getvalue()).decode()
+            put(folder, "leaves", model, note)
+            self.assertEqual(block_art.tiles(16, Path(folder))["leaves"].size, (16, 16))
+
     def test_painted_textures_and_moved_boxes_come_back(self):
         key = next(k for k, v in self.blocks.items() if "boxes" in v.get("parts", {}))
         model, note = build(key, self.blocks[key])

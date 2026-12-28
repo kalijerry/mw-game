@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image
 
 ART = Path(__file__).resolve().parent.parent / "art/blocks"
-WIDE = ("leaves", "grass_card", "petal")  # 两格宽的叶簇、草片
+PACK = Path(__file__).resolve().parent.parent / "assets/packs/default"
 FACES = ("north", "south", "east", "west", "up", "down")
 SIZE = 32  # 工程文件里贴图的标准边长
 
@@ -37,6 +37,15 @@ def stem(texture):
     return texture["name"].removesuffix(".png")
 
 
+def wide(name):
+    """默认包里这张贴图是两格宽的叶簇、草片吗。看原图宽度，不看名字（整格树叶 `leaves` 是一格宽）。"""
+    path = PACK / "textures/block" / f"{name}.png"
+    if not path.exists():
+        return False
+    with Image.open(path) as image:
+        return image.width == 32
+
+
 def files(folder=ART):
     out = []
     for path in sorted(folder.glob("*.bbmodel")):
@@ -56,7 +65,7 @@ def painted(folder=ART):
             key = stem(texture)
             if note["textures"].get(key) == mark(image):
                 continue
-            sides = (32, 64, 128) if key.startswith(WIDE) else (16, 32, 64)
+            sides = (32, 64, 128) if wide(key) else (16, 32, 64)
             if image.width not in sides:
                 raise BlockError(f"{name}：贴图 {key} 宽要是 {sides}，现在是 {image.width}")
             if key in out and mark(out[key]) != mark(image):
@@ -67,8 +76,8 @@ def painted(folder=ART):
 
 def tiles(size, folder=ART):
     """画过的贴图放大缩小到 `size` 这一档（像素画，用最近邻）。"""
-    return {key: image.resize((size * wide, image.height * size * wide // image.width), Image.NEAREST)
-            for key, image in painted(folder).items() for wide in [2 if key.startswith(WIDE) else 1]}
+    return {key: image.resize((size * across, image.height * size * across // image.width), Image.NEAREST)
+            for key, image in painted(folder).items() for across in [2 if wide(key) else 1]}
 
 
 def names(element, textures):
