@@ -19,6 +19,3 @@ upper_turbopump
 vault_card_cap
 vault_card_invert
 vault_card_range
-vault_pocket_disk
-vault_tool_cannon
-vault_tool_memory

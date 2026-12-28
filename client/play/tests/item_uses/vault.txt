@@ -17,10 +17,13 @@ vault_disk_fluid_7 crates/mw-mod-vault/src/lib.rs
 vault_disk_region_1 crates/mw-vault-host/src/region.rs
 vault_disk_region_2 crates/mw-vault-host/src/region.rs
 vault_disk_region_3 crates/mw-vault-host/src/region.rs
+vault_pocket_disk crates/mw-vault-host/src/portable.rs
 vault_rcard_asm crates/mw-vault-host/src/cards.rs
 vault_rcard_proc crates/mw-vault-host/src/cards.rs
+vault_tool_cannon crates/mw-mod-combat/src/host/arrows.rs
 vault_tool_compass crates/mw-vault-host/src/tools.rs
 vault_tool_cutter crates/mw-vault-host/src/tools.rs
+vault_tool_memory crates/mw-vault-host/src/memory.rs
 vault_tool_painter crates/mw-vault-host/src/tools.rs
 vault_tool_pocket crates/mw-vault-host/src/pocket.rs
 vault_tool_probe crates/mw-vault-host/src/tools.rs

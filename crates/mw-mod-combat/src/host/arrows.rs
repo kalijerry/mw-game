@@ -4,7 +4,7 @@
 
 use super::driver::{CombatHost, Strike};
 use mw_combat::projectile::{
-    release, ArrowTier, Launcher, Shot, ShotEnd, ShotTarget, CROSSBOW_LOAD_MS,
+    release, ArrowTier, Launcher, Shot, ShotEnd, ShotTarget, CANNON_REPEAT_MS, CROSSBOW_LOAD_MS,
 };
 use mw_runtime::{ActorPose, ActorSpec, Coord, Residency};
 use std::collections::BTreeMap;
@@ -12,6 +12,12 @@ mod fly_arrows;
 
 /// 飞着的箭在生物台账里的种类名。
 pub const ARROW_KIND: &str = "base:shot_arrow";
+/// 飞着的压缩弹丸的种类名。
+pub const BALL_KIND: &str = "base:shot_ball";
+/// 压缩炮的物品名。
+pub const CANNON_ITEM: &str = "vault_tool_cannon";
+/// 压缩炮吃的弹药。
+pub const BALL_ITEM: &str = "vault_matter_ball";
 /// 弓的物品名。
 pub const BOW_ITEM: &str = "bow";
 /// 弩的物品名。
@@ -34,6 +40,7 @@ pub fn launcher_of(item: &str) -> Option<Launcher> {
     match item {
         BOW_ITEM => Some(Launcher::Bow),
         CROSSBOW_ITEM => Some(Launcher::Crossbow),
+        CANNON_ITEM => Some(Launcher::Cannon),
         _ => None,
     }
 }
@@ -45,9 +52,20 @@ pub const ARROW_ITEMS: [(&str, ArrowTier); 3] = [
     ("arrow_flint", ArrowTier::Flint),
 ];
 
-/// 物品是哪一档箭。
-pub fn arrow_of(item: &str) -> Option<ArrowTier> {
-    ARROW_ITEMS.iter().find(|a| a.0 == item).map(|a| a.1)
+/// 这种发射器能用的弹药，从好到差排。
+pub fn ammo_of(launcher: Launcher) -> &'static [(&'static str, ArrowTier)] {
+    match launcher {
+        Launcher::Bow | Launcher::Crossbow => &ARROW_ITEMS,
+        Launcher::Cannon => &[(BALL_ITEM, ArrowTier::Ball)],
+    }
+}
+
+/// 飞出去的东西在台账里的种类名。
+pub fn shot_kind(tier: ArrowTier) -> &'static str {
+    match tier {
+        ArrowTier::Ball => BALL_KIND,
+        _ => ARROW_KIND,
+    }
 }
 
 /// 这一档箭的物品名，落地回收用。
@@ -164,6 +182,7 @@ impl CombatHost {
         let repeat = match launcher {
             Launcher::Bow => BOW_REPEAT_MS,
             Launcher::Crossbow => CROSSBOW_LOAD_MS,
+            Launcher::Cannon => CANNON_REPEAT_MS,
         };
         self.arrows.ready_at.insert(owner, now_ms + repeat);
         let shot = Shot::new(eye_mm, dir, speed);

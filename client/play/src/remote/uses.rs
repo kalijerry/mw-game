@@ -112,7 +112,7 @@ impl VoxelGame {
         true
     }
 
-    /// 手持遗迹指南针右键、点着的不是可交互方块：问服务端最近遗迹的方位。
+    /// 手持遗迹指南针或便携存储盘右键、点着的不是可交互方块：交给服务端。
     pub(crate) fn pick_remote_compass(
         &mut self,
         use_pressed: bool,
@@ -122,7 +122,7 @@ impl VoxelGame {
         let held = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item)));
         if !use_pressed
             || matches!(action, Some(UseAction::Use(_)))
-            || held.is_none_or(|d| d.key != "ruin_compass")
+            || held.is_none_or(|d| d.key != "ruin_compass" && d.key != "vault_pocket_disk")
         {
             return false;
         }

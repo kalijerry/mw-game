@@ -5,6 +5,7 @@ use crate::authority::handoff::HandoffLog;
 use crate::authority::handoff_replay::recover;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use mw_mod_containers::{Chest, Containers};
+mod break_ports;
 mod fluid_and_item_ports_replay_from_journal_exactly_once_ops;
 mod speed_cards;
 
@@ -91,15 +92,24 @@ fn build_port_server(
         (*names).clone(),
         [(ChunkPos::new(0, 0, 0), chunk.clone())].into(),
     ));
+    // 掉落域和掉落要用的物品表：拆方块的测试要看地上掉了什么。
+    pack_wire::add_drops(&mut set, Some(&plan), &names, None);
+    let dropped = "base:plank,vault_card_speed,vault_port_in,vault_port_out,vault_rack";
+    let dropped = NameTable::from_names(dropped.split(',').map(String::from).collect());
     let rt_world = set.build(WorldConfig::default()).unwrap();
     let published = crew::resident(&rt_world, &names);
     let mut st = AuthorityState::for_test(
         rt_world,
         names,
-        Arc::new(NameTable::from_names(vec!["base:plank".to_owned()])),
+        Arc::new(dropped),
         published,
         Default::default(),
     );
+    let mut memory = mw_runtime::MemoryStore::default();
+    let (specs, seed) = (&st.catalog.block_names, (1, 0));
+    st.catalog.block_table = pack_wire::open(&plan, &mut memory, &items, (specs, &reg), seed.0, 0)
+        .unwrap()
+        .1;
     st.factory = FactoryHost::for_plan(&plan, &reg, (1, 0), &mut store).unwrap();
     st.players = Players::new(Arc::new(items.fresh()), Arc::new(recipes));
     st.players.admit(ME, None, [3.5, 2.0, 0.5], 0);

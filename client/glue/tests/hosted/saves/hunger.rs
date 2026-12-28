@@ -1,4 +1,4 @@
-//! 饥饿与进食：饿了才吃得下，长按吃满才扣一件，进食减速，低饱腹不能疾跑。
+//! 饥饿与进食：饱食度和饱和度都满才吃不下，长按吃满才扣一件，进食减速，低饱腹不能疾跑。
 use crate::world;
 use mw_net_glue::Stepper;
 use mw_player::FrameInput;
@@ -75,25 +75,35 @@ fn berries_are_eaten_after_a_full_hold_and_not_when_full() {
     b.until("饱腹增加", |b| b.game.hunger_view().bar > before)
         .unwrap();
 
-    for _ in 0..12 {
-        if b.game.hunger_view().bar == b.game.hunger_view().max {
+    // 饱食满了还要接着吃，直到饱和度也满。
+    let stuffed = |b: &Stepper| {
+        let h = b.game.hunger_view();
+        h.bar == h.max && h.saturation == u32::from(h.max) * 1_000
+    };
+    let mut ate_on_full_bar = false;
+    for _ in 0..15 {
+        if stuffed(b) {
             break;
         }
+        let full_bar = b.game.hunger_view().bar == b.game.hunger_view().max;
+        let count = b.count("berry");
         // 两餐之间要隔一段游戏时间。
         b.beats(40).unwrap();
         hold_use(b, full_hold);
         b.frame(FrameInput::default());
         b.settle().unwrap();
         catch_up(b);
+        ate_on_full_bar |= full_bar && b.count("berry") < count;
     }
-    assert_eq!(b.game.hunger_view().bar, b.game.hunger_view().max);
+    assert!(ate_on_full_bar, "饱食满、饱和未满时照常能吃");
+    assert!(stuffed(b), "{:?}", b.game.hunger_view());
     let left = b.count("berry");
     b.beats(40).unwrap();
     hold_use(b, full_hold * 2);
     b.frame(FrameInput::default());
     b.settle().unwrap();
     catch_up(b);
-    assert_eq!(b.count("berry"), left, "吃饱了不再吃");
+    assert_eq!(b.count("berry"), left, "两项都满不再吃");
 }
 
 #[test]

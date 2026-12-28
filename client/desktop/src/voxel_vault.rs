@@ -56,6 +56,11 @@ impl VoxelUi {
         if let Some(pos) = at {
             if self.is_online() {
                 let held = self.ui.with_survival(|s| s.inv.held());
+                if let Some(copy) = game.online_memory_use(pos, held) {
+                    let slot = self.ui.with_survival(|s| s.inv.selected);
+                    self.online_terminal.memory(pos, slot as u16, copy);
+                    return;
+                }
                 if let Some(toggle) = game.online_bulk_look(pos, held) {
                     self.online_terminal.bulk_look(pos, toggle);
                     return;

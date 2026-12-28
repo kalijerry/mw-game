@@ -179,6 +179,7 @@ impl VoxelGame {
             block_tiles: Default::default(),
             fx: Default::default(),
             chain: crate::actions::chain::ChainState::for_edition(edition),
+            edition,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             mainline: Default::default(),
             expedition: Default::default(),

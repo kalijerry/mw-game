@@ -127,6 +127,8 @@ pub struct Overlay {
     claims: claims::ClaimsEntry,
     /// 本机网页控制台，设置了 `MW_WEB_CONSOLE_PORT` 才有。
     web: Option<web_console::WebConsole>,
+    /// 版本只靠任务书引导时不画开局目标。
+    pub(crate) quests_only: bool,
     /// 开局目标进度。
     goal: mw_play::first_line::FirstLine,
     /// 正在试玩的场景标识，和进场时要一直挂着的说明。

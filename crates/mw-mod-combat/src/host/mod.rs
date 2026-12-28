@@ -54,8 +54,8 @@ mod tests_suffocate;
 
 pub use ai::{AiOutput, MobHit, Target};
 pub use arrows::{
-    arrow_item, arrow_of, launcher_of, shot_target, Arrow, Flight, Volley, ARROW_ITEMS, ARROW_KIND,
-    ARROW_SPEC, BOW_ITEM, CROSSBOW_ITEM,
+    ammo_of, arrow_item, launcher_of, shot_kind, shot_target, Arrow, Flight, Volley, ARROW_ITEMS,
+    ARROW_KIND, ARROW_SPEC, BALL_ITEM, BALL_KIND, BOW_ITEM, CANNON_ITEM, CROSSBOW_ITEM,
 };
 pub use burst::Burst;
 pub use cadence::ATTACK_JITTER_MS;
