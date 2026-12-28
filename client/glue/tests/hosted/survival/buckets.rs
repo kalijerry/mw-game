@@ -92,3 +92,16 @@ fn right_clicking_a_chest_with_a_water_bucket_only_opens_the_chest() {
     assert_eq!(b.game.block(above), Some(mw_world::AIR), "开箱时不倒水");
     assert_eq!(b.count("bucket_water"), 1, "开箱时不耗水桶");
 }
+
+#[test]
+fn an_empty_bucket_reaches_the_source_behind_flowing_water() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    b.hold("bucket", 1).unwrap();
+    let spot = cell_ahead(b, 1.2);
+    set(b, spot, "base:water");
+    // 等水流开：视线先穿过流动格才碰到源。
+    b.beats(100).unwrap();
+    right_click(b, spot);
+    assert_eq!(b.count("bucket_water"), 1, "舀到的是水源");
+}
