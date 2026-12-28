@@ -218,6 +218,8 @@ mod vacuum;
 #[cfg(feature = "vault")]
 mod vault_api;
 #[cfg(feature = "vault")]
+mod vault_cards;
+#[cfg(feature = "vault")]
 mod vault_disks;
 #[cfg(feature = "vault")]
 mod vault_online;
