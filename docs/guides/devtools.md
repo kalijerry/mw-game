@@ -40,6 +40,8 @@ cargo build --release -p mw-mcp
 
 探针开启时，游戏一直在内存里保留最近几秒的时间线：主循环各段、游戏一步的各部分、运行内核的每个系统、每个区块后台任务。某一帧超过 50 毫秒时，把前后几秒存到探针目录（默认是系统临时目录下的 `mw-probe`）的 `trace` 子目录，名为 `hitch-序号.mwtrace`，只留最近 8 份。同一次连续卡顿 10 秒内只存一份。
 
+主线程上 `main` 是整帧，长的话说明停在里面还没细分的地方。`outside` 是两帧之间，系统消息、拖动窗口、代理命令和存盘都在这里。`pace` 和 `away` 是主动等待，不算慢。
+
 用调试器窗口查看，滚动版压缩包里自带 `mw-inspector`（Windows 为 `mw-inspector.exe`），源码构建用 `cargo build --release -p mw-inspector`（在 `client` 目录下）：
 
 ```bash

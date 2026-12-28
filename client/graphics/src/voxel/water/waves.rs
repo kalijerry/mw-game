@@ -37,6 +37,8 @@ struct Table {
     starts: [[f32; 4]; LAYERS],
     /// 液体的贴图层，见 `water::Liquids`。
     liquids: [u32; 4],
+    /// 第一个数：视野里透明的面只有冰时为 1，冰底下的水面可以画得省一些。
+    iced: [u32; 4],
 }
 
 /// 一列波。
@@ -111,6 +113,7 @@ fn table(waves: &[Vec<Wave>]) -> Table {
         lost: std::array::from_fn(|mip| std::array::from_fn(|layer| lost(mip, layer))),
         starts: [[0.; 4]; LAYERS],
         liquids: [u32::MAX; 4],
+        iced: [0; 4],
     }
 }
 
@@ -224,11 +227,15 @@ impl Waves {
     }
 
     /// 渲染原点和液体贴图层，每帧都要写。
-    pub fn aim(&self, queue: &Queue, origin: Origin, liquids: [u32; 4]) {
+    pub fn aim(&self, queue: &Queue, origin: Origin, liquids: [u32; 4], iced: bool) {
         let write = |at: usize, data: &[u8]| queue.write_buffer(&self.table, at as u64, data);
         write(
             std::mem::offset_of!(Table, liquids),
             bytemuck::cast_slice(&liquids),
+        );
+        write(
+            std::mem::offset_of!(Table, iced),
+            bytemuck::bytes_of(&u32::from(iced)),
         );
         write(
             std::mem::offset_of!(Table, starts),

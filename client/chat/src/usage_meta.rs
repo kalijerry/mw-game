@@ -108,6 +108,10 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
     su("pos", &[]),
     su("seed", &[]),
     su("cheats", &[p("state", "[on|off]", "chat.arg.cheats.state")]),
+    su(
+        "keepinventory",
+        &[p("state", "[on|off]", "chat.arg.keepinventory.state")],
+    ),
     su("map", &[]),
     su(
         "minimap",

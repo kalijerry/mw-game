@@ -115,6 +115,11 @@ impl Overlay {
                     "desk.exec.cheats_off"
                 })
             }
+            Cheat::KeepInventory(on) => tr(if on == Some(true) {
+                "desk.exec.keep_inventory_on"
+            } else {
+                "desk.exec.keep_inventory_off"
+            }),
             Cheat::Vehicle(kind) => tr_args("desk.exec.vehicle_built", &[("kind", kind)]),
             Cheat::Ring(RingCmd::Build) => tr("desk.exec.ring_built"),
             // 这几条的回执另有格式。

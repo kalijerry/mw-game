@@ -115,6 +115,7 @@ impl Cheat {
             "cheats" => toggle(args).map(Self::Cheats),
             "seed" => bare(Self::Seed),
             "diet" => bare(Self::Diet),
+            "keepinventory" => toggle(args).map(Self::KeepInventory),
             "hunger" => bare(Self::Hunger),
             "vehicle" => match args {
                 [k] => PLANS
@@ -139,7 +140,9 @@ impl Cheat {
         let on_off = |on: bool| if on { "on" } else { "off" };
         let arg = match *self {
             Self::Gamemode(m) => Some(m.word().to_owned()),
-            Self::Fly(v) | Self::Cheats(v) => v.map(|on| on_off(on).to_owned()),
+            Self::Fly(v) | Self::Cheats(v) | Self::KeepInventory(v) => {
+                v.map(|on| on_off(on).to_owned())
+            }
             Self::Speed(k) => Some(k.to_string()),
             Self::Gravity(v) => v.map(|old| if old { "32" } else { "20" }.to_owned()),
             Self::TntSpeed(n) => Some(n.to_string()),
@@ -182,6 +185,8 @@ mod tests {
             Cheat::Cheats(None),
             Cheat::Seed,
             Cheat::Diet,
+            Cheat::KeepInventory(None),
+            Cheat::KeepInventory(Some(true)),
             Cheat::Hunger,
             Cheat::Vehicle("boat"),
             Cheat::Ring(RingCmd::Build),

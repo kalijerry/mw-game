@@ -1,0 +1,4 @@
+chat.cmd.keepinventory.help = 开关死亡不掉落（整个世界生效）；不带参数时查看
+chat.arg.keepinventory.state = 开启或关闭（省略则查看当前状态）
+desk.exec.keep_inventory_on = 死亡不掉落已开启
+desk.exec.keep_inventory_off = 死亡不掉落已关闭

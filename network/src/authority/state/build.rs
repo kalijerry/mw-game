@@ -249,7 +249,7 @@ pub(in crate::authority) fn build_state(
             spawn: save.meta.spawn,
             world_seed: save.meta.seed as u64,
             world_info: (save.meta.seed, pin.version, pin.preset),
-            srv_world: ServerWorldState::for_plan(&packs.plan),
+            srv_world: ServerWorldState::for_plan(&packs.plan).load_rules(&mut store)?,
             started: clock,
         },
         catalog: super::shared::Catalog {

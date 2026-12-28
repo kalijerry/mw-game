@@ -23,7 +23,7 @@ impl Liquids {
         v.flags & flags::EMISSIVE == 0 && liquid()
     }
 
-    /// 上传时一次认出水、其他半透明面和其中要画冰的面。
+    /// 上传时一次认出水、其他半透明面，以及其中哪些是冰。
     pub fn sort(&self, part: &MeshPart, layers: &LayerTable, ice: &IceLayers) -> Sheets {
         let mut seen = Sheets::default();
         for v in &part.vertices {
@@ -31,9 +31,11 @@ impl Liquids {
                 seen.wet = true;
             } else {
                 seen.clear = true;
-                seen.ice = seen.ice || ice.contains(layers.layer(v.tile));
+                let icy = ice.contains(layers.layer(v.tile));
+                seen.ice |= icy;
+                seen.glass |= !icy;
             }
-            if seen.wet && seen.ice {
+            if seen.wet && seen.ice && seen.glass {
                 break;
             }
         }

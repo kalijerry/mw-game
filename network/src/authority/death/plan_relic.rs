@@ -16,7 +16,8 @@ impl AuthorityState {
             .state
             .core(player.0)
             .ok_or_else(|| anyhow!("player not present"))?;
-        let survival = core.mode == Mode::Survival;
+        // 开了死亡不掉落时和创造一样：不放箱、不散落，只标记已办。
+        let loses = core.mode == Mode::Survival && !self.server.srv_world.keeps_inventory();
         // 权威位姿：在线位置验证过的脚底位置，没有则用玩家表里的位姿；掉出世界改在出生点。
         let feet = self.player_feet(player).unwrap_or(core.pose.pos);
         let base = if feet[1] < 1.0 {
@@ -37,7 +38,7 @@ impl AuthorityState {
             lo,
             hi,
         );
-        let wants = survival && !death_scatter::belongings(self, player).is_empty();
+        let wants = loses && !death_scatter::belongings(self, player).is_empty();
         let site = wants
             .then(|| death_site::find(self, player, home, &terrain))
             .flatten();
@@ -103,7 +104,7 @@ impl AuthorityState {
             first.terrain = relic.terrain.iter().collect();
             first.containers = relic.containers;
             first.handoff = Handoff::Relic;
-        } else if survival {
+        } else if loses {
             // 没放成箱：散在原地；散不下的种类留在身上，只标记已办。
             let mut steps =
                 death_scatter::plan(self, player, [base[0], base[1] + 0.5, base[2]])?.into_iter();

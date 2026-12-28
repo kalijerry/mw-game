@@ -169,6 +169,44 @@ async fn crash_before_the_boundary_replays_the_death_without_double_effects() ->
 }
 
 #[tokio::test]
+async fn keepinventory_keeps_everything_and_survives_a_restart() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    make_save(&dir, None)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut g = grants()?;
+    g.grant_commands(PlayerId(7), [CommandPerm::Give, CommandPerm::Creative]);
+    let u = start(&dir, &id, g, A).await?;
+    let run = |op, line| u.client.submit_server_command(Mode::Tcp, OpId(op), line);
+    load_up(&u.client).await?;
+    assert_eq!(
+        run(3, "/keepinventory").await?.1.message,
+        "/keepinventory off"
+    );
+    assert_eq!(
+        run(4, "/keepinventory on").await?.1.message,
+        "/keepinventory on"
+    );
+    let dead = kill(&u.client, 5, Mode::Tcp).await?;
+    assert_eq!(dead.message, "killed, death 1 relic none moved 0");
+    assert_eq!(held(&u.client, "cobble").await?, 70);
+    assert_eq!(held(&u.client, "stone").await?, 3);
+    u.auth.save_at_boundary(&dir)?;
+    crash(u).await;
+
+    // 重开后开关还在；没给 Creative 权限的人能查不能改。
+    let u = up(&dir, &id).await?;
+    let run = |op, line| u.client.submit_server_command(Mode::Tcp, OpId(op), line);
+    assert_eq!(
+        run(6, "/keepinventory").await?.1.message,
+        "/keepinventory on"
+    );
+    assert!(run(7, "/keepinventory off").await.is_err());
+    u.handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
 async fn corrupt_vitals_refuse_to_start_but_missing_ones_are_new_players() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");

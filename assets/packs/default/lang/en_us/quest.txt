@@ -1,0 +1,2 @@
+ui.quest.click_again = Click again for the recipe
+ui.quest.recipe = Recipe

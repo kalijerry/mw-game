@@ -39,6 +39,8 @@ pub(super) struct Sheets {
     pub clear: bool,
     /// 冰等会散射的介质，是 clear 的子集。
     pub ice: bool,
+    /// 其余透明的面，也是 clear 的子集。
+    pub glass: bool,
     /// 水。发光的液体算在上一种里。
     pub wet: bool,
 }
@@ -48,6 +50,7 @@ impl Sheets {
         Self {
             clear: self.clear || other.clear,
             ice: self.ice || other.ice,
+            glass: self.glass || other.glass,
             wet: self.wet || other.wet,
         }
     }

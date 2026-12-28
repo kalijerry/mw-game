@@ -11,6 +11,8 @@ impl Play {
         }
         let now = Instant::now();
         crate::trace::begin(now);
+        // 整帧一段，里面没细分的时间会算在它自己头上。
+        let whole = mw_telemetry::trace::Span::named("main");
         let dt = self.catch_up(now, self.pacer.background())?;
         begin_chunk_diag(&mut self.game, self.net.as_ref(), self.host.is_some());
         let was_open = self.vui.ui.open();
@@ -213,6 +215,8 @@ impl Play {
         self.watch_quality();
         self.limit_rate();
         self.window.request_redraw();
+        drop(whole);
+        crate::trace::ended(Instant::now());
         Ok(())
     }
 }
