@@ -1,1 +1,114 @@
-{"meta":{"format_version":"5.0","model_format":"free","box_uv":false},"name":"potion_breath","resolution":{"width":16,"height":16},"elements":[{"uuid":"2d1f7ead-17de-5257-bd76-4ea24b9c301b","name":"potion_breath","type":"cube","box_uv":false,"from":[0,0,8],"to":[16,16,8],"origin":[8,8,8],"faces":{"north":{"uv":[0,0,16,16],"texture":0},"south":{"uv":[0,0,16,16],"texture":0},"east":{"uv":[0,0,0,0],"texture":null},"west":{"uv":[0,0,0,0],"texture":null},"up":{"uv":[0,0,0,0],"texture":null},"down":{"uv":[0,0,0,0],"texture":null}}}],"outliner":["2d1f7ead-17de-5257-bd76-4ea24b9c301b"],"groups":[],"textures":[{"uuid":"4fbeae7d-812a-50d1-978a-408f68be6d3e","id":"0","name":"potion_breath.png","width":16,"height":16,"uv_width":16,"uv_height":16,"source":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABGklEQVR4nGNgGGjAiEtCX1riPzL/4tMXWNUy4TO9LMaEoSzGhHQXTFmz9T8DAwODrrkZAwMDA8Plk6cYGBgYGHJCvDHUY3UBssI3n77i1IzTBbv3HvqvqamJInb9+nUGV2c7wi6YsmbrfzY1TYYO1v8MrCxMDDFPnjLEPHnK8ElCDu41nAZMWbP1v665GYMQGxPDlfvPGMIfPGb4dP0Ww0oFWYbWM6cYJDW1MQzBGga5Dx8zrFSQhfM9t+9l+Hb9JjaluKPRc/teOHu7pzMuZZgGvPn0leHT9VsMDAwMDC/WbWZgYGBgsO+bRpwBOSHejM+vX2Xod3LEUDgzO4Ph+fWrGNGJNyH9ZmZlYGBgYGD9+xtuAU6nDBgAAM5xXAokJuXDAAAAAElFTkSuQmCC"}]}
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_breath",
+	"resolution": {
+		"width": 16,
+		"height": 16
+	},
+	"elements": [
+		{
+			"uuid": "2d1f7ead-17de-5257-bd76-4ea24b9c301b",
+			"name": "potion_breath",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"2d1f7ead-17de-5257-bd76-4ea24b9c301b"
+	],
+	"textures": [
+		{
+			"uuid": "4fbeae7d-812a-50d1-978a-408f68be6d3e",
+			"name": "potion_breath.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABPklEQVR4nGNgGGjAiEvi/7nU/+9Ov2E4fuERw+ErPxg6D1/FqpYFm+C+tx//fxP6x3BRnonhqsIdhrtCVxkMWY/9P79vBk4LMUBI9aL//z9v/b8l0/i/oVPGfwYcgAmXhPKhTgaG2xvAbJHHZ4kPg5DqRf8XtvgynHzHxHD6zB2w2OlDV8H03ePHGNC9wYhN8xWGtwxLv34Giy068QBMfzj0kCHkrxCGISzYnOW+9zJYAzI42ejDYBsykUEbXxiY2mmDnQ7SDNKQV2YPFhewk2cwr9+CNQxYkDkgv7YzP2L42hjPIBhSBxbLW5gE9wZBA0AAZLvg9DqGjIVJYD5IM0gM5JoZ8XcZCMaCoVPG/6uCrAy/tJXBTo+zUIAbpNi2E38swAAoNkDhYWqiAo5KkNfOrJzO8ODOceJTIt0AAJ68jF+9gXmzAAAAAElFTkSuQmCC",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-editor"
+}

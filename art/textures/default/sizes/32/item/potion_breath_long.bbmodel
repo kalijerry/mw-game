@@ -1,0 +1,114 @@
+{
+	"meta": {
+		"format_version": "5.0",
+		"model_format": "free",
+		"box_uv": false
+	},
+	"name": "potion_breath_long",
+	"resolution": {
+		"width": 32,
+		"height": 32
+	},
+	"elements": [
+		{
+			"uuid": "b69cc220-6615-55cc-a2ad-c1c516a0eb0c",
+			"name": "potion_breath_long",
+			"origin": [
+				8,
+				8,
+				8
+			],
+			"type": "cube",
+			"from": [
+				0,
+				0,
+				8
+			],
+			"to": [
+				16,
+				16,
+				8
+			],
+			"box_uv": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					],
+					"texture": 0
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				},
+				"down": {
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					],
+					"texture": null
+				}
+			}
+		}
+	],
+	"groups": [],
+	"outliner": [
+		"b69cc220-6615-55cc-a2ad-c1c516a0eb0c"
+	],
+	"textures": [
+		{
+			"uuid": "9acf1ed5-0155-5d31-9e7e-19f4ff1353b4",
+			"name": "potion_breath_long.png",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACm0lEQVR4nGNgGOmAkRxNWzKN/yPzJ+5hAtO7b58m2TwWUjW4qpr+NzOVAbPv3voApmO1XkFlTf+T6ggWUh2AbDEI3L7+iuE8zH5aA6fizv9f/3+B433fnmNgUX03lOghBBhJsbymOY7BnJMXzJ94+hZc7syxcwwmVkYMFjqSDCeuPGfoT61geH1xFyPVo6CldhEDyBHIFqOyjcCWkwIYSVLNwMAQUr3of1aRP5h9+swdCH3oKsPd48fA7PP7ZpBkJhPDAANGUvO/d18rQuDBJoZ3R24wnDr9Esz1KLRncPM7TVJ5wEJKIrwU7srgyKEG5p/8/pnhxGcxhjNfzzEwaEHUnP9sxMCbbcQgOl/wP1UToVNx5//NPWkMVxjeMlxheMHw9Ts3TrWg3AACh+czEOUIFgYywFHm5xCGPgODoT7EwsWPPzFcYfgEZusMpUTIQqzCiafvMzQ8QxQ+cLD4KJjiynRi+LboIJitY0R8GLAwkBJcV6BBjwQ4Mp0YPhx6yMAFE3hFWsXAQqzCrk8PUfj/zt8D09/O32NgA9EPHpBkMckOKOOTZ2higFjytjoBTINyBQjYhkwky/ckOQDd58gWg+N/+j4IuySUAcRipZUDQEB67wG4hZQCFnI1/tJWhrO56O2AOAsFBgYQhoJobl4GW2iIfOtZzeDj4cRwmGYOiLVmmBE/D8zMWJgEZs8Acb5CEiSpgIlkDVeeMzAZKoFxO7cCPBEyiImR5QAWUjX805GEsyu/PgCnhcPOugz2Jx4w/CPDAYyktgkznt3EkHtw5QU8dLx4eBkOz19FdJuQiVgH7OstZwS1CWdIqWPIKehIgOk6N3uSLAcBktuEsGb3yuML4WKwljAIkGI5WQ5AdwgMkGrxKGCAAgBCeAlUTgYj1gAAAABJRU5ErkJggg==",
+			"width": 32,
+			"height": 32,
+			"uv_width": 32,
+			"uv_height": 32,
+			"id": "0",
+			"path": "",
+			"relative_path": "",
+			"internal": true,
+			"saved": false,
+			"layers_enabled": false
+		}
+	],
+	"ai_used": true,
+	"ai_agents": "headless-editor"
+}
