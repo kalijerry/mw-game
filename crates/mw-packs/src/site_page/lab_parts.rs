@@ -9,6 +9,12 @@ pub(super) fn describe(view: &CultureView, page: &mut SitePage) {
         ("part_chamber", LabPart::Chamber),
         ("part_writer", LabPart::Writer),
         ("part_vat", LabPart::Vat),
+        ("part_sampler", LabPart::Sampler),
+        ("part_injector", LabPart::Injector),
+        ("part_acclimator", LabPart::Acclimator),
+        ("part_incubator", LabPart::Incubator),
+        ("part_ferment", LabPart::Ferment),
+        ("part_culture", LabPart::Culture),
     ] {
         let state = if has(part) { "attached" } else { "missing" };
         page.rows.push((row.into(), SiteValue::Key(state.into())));
@@ -21,6 +27,16 @@ pub(super) fn describe(view: &CultureView, page: &mut SitePage) {
             args: args.into(),
         });
     };
+    if has(LabPart::Incubator) {
+        for (key, strain) in [
+            ("incubate_yeast", "yeast"),
+            ("incubate_enzyme", "enzyme"),
+            ("incubate_culture", "culture"),
+            ("incubate_leach", "leach"),
+        ] {
+            act(key, "incubate", strain);
+        }
+    }
     if has(LabPart::Chamber) && view.has_pair() {
         act("mutate", "mutate_first", "");
     }

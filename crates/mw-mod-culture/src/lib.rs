@@ -109,6 +109,9 @@ impl Site for Station {
     fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
         if op == "world" {
             self.parts.answer(self.at, args)?;
+            // 只有发酵缸时按手工缸算。
+            self.vat.set_hand(!self.parts.has(Part::Culture));
+            self.settle();
             return Ok(vec![]);
         }
         if self.gene_edit(op, args)? {
@@ -116,11 +119,9 @@ impl Site for Station {
             return Ok(vec![]);
         }
         match (op, args) {
-            ("inoculate", [key]) => self.vat.inoculate(self.r.strain(key)?, self.at)?,
+            ("inoculate", [key]) => self.inoculate(key)?,
             ("store", [id, n]) => match id.strip_prefix(supply::STRAIN_PREFIX) {
-                Some(strain) if parse::<u32>(n)? == 1 => {
-                    self.vat.inoculate(self.r.strain(strain)?, self.at)?
-                }
+                Some(strain) if parse::<u32>(n)? == 1 => self.inoculate(strain)?,
                 Some(_) => return Err("一次接种一份菌种".into()),
                 None => self.io.transfer(id, parse(n)?, true, self.r)?,
             },
@@ -197,7 +198,7 @@ impl Site for Station {
             target: self.target(),
             stock: self.io.stock.clone(),
             energy: self.energy,
-            parts: [Part::Chamber, Part::Writer, Part::Vat]
+            parts: Part::ALL
                 .into_iter()
                 .filter(|&p| self.parts.has(p))
                 .collect(),

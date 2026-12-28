@@ -72,6 +72,19 @@ impl Vat {
             at: 0,
         }
     }
+    /// 换缸：手工缸只做一组、用环境温度、不耗电、用时加倍。进行中的批次按原样做完。
+    pub fn set_hand(&mut self, hand: bool) {
+        self.hand = hand;
+    }
+    /// 缸停用时只拨时钟：这段时间不产出，菌群不增不减。
+    pub fn skip_to(&mut self, now_ms: u64) {
+        self.at = self.at.max(now_ms);
+        self.colony.at = self.colony.at.max(now_ms);
+    }
+    /// 是否已经接种。
+    pub fn has_strain(&self) -> bool {
+        self.strain.is_some()
+    }
     pub fn inoculate(&mut self, strain: &str, now_ms: u64) -> Result<(), String> {
         if self.strain.is_some() || strain.is_empty() || now_ms < self.at {
             return Err("invalid inoculation".into());
@@ -191,7 +204,9 @@ impl Vat {
     }
 
     fn tick(&mut self, at: u64, r: &VatRules, io: &dyn VatIo) {
-        if !self.hand {
+        if self.hand {
+            self.colony.at = self.colony.at.max(at);
+        } else {
             self.colony
                 .advance_to(at, io.nutrient_supplied(), r.colony_cap);
         }

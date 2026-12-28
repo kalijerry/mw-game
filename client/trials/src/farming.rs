@@ -59,13 +59,18 @@ pub(crate) fn bees(scene: &mut Scene<'_>) -> Result<()> {
     Ok(())
 }
 
-/// 基因工业：终端左、右、后各贴一台部件，两侧各一个野蜂巢供取样。
+/// 基因工业：终端和八台部件挤在一起，两侧各一个野蜂巢供取样。
 pub(crate) fn genes(scene: &mut Scene<'_>) -> Result<()> {
     for (x, z, block) in [
         (0, -3, "gene_bank_t2"),
         (-1, -3, "mutagen_chamber_t4"),
         (1, -3, "template_writer_t4"),
         (0, -4, "growth_vat_t5"),
+        (-2, -3, "sampler_t2"),
+        (-1, -4, "injector_t2"),
+        (2, -3, "acclimator_t3"),
+        (1, -4, "incubator_t2"),
+        (0, -5, "culture_vat_t3"),
     ] {
         scene.put(at(x, 1, z), block)?;
     }

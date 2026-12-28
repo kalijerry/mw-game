@@ -27,6 +27,13 @@ fn run(w: &mut World, op: u64, cmd: &str) -> bool {
     assert_eq!(w.submit(c).unwrap(), r);
     true
 }
+/// 把九种部件全贴上：推进 1 毫秒让站点排出读取请求，再答复它。
+fn attach_all(w: &mut World, op: u64) {
+    w.advance(1).unwrap();
+    let mut names = mw_mod_culture::PART_BLOCKS.to_vec();
+    names.resize(24, "other");
+    assert!(run(w, op, &format!("world 0 0 0 0 {}", names.join(" "))));
+}
 fn snap(w: &World) -> &CultureView {
     &w.snapshot::<CultureSnapshot>().unwrap().1[&mw_runtime::BlockPos::new(0, 0, 0)]
 }
@@ -36,6 +43,9 @@ fn compare(commands: &[&str], split: u64, end: u64) -> World {
         let mut w = world(threads);
         for (i, cmd) in commands.iter().enumerate() {
             assert!(run(&mut w, i as u64 + 1, cmd), "{cmd}");
+            if i == 0 {
+                attach_all(&mut w, 100);
+            }
         }
         if threads == 1 {
             w.advance(end).unwrap();
@@ -131,13 +141,7 @@ fn pause_does_not_double_charge() {
         bee("shade", "work100")
     );
     assert!(run(&mut w, 100, "place 0 0 0"));
-    w.advance(1).unwrap();
-    // 诱变要终端旁有诱变舱：答复第一次邻格读取。
-    assert!(run(
-        &mut w,
-        101,
-        "world 0 0 0 0 base:mutagen_chamber_t4 other other other other other"
-    ));
+    attach_all(&mut w, 101);
     for (i, c) in ["stock 0 0 0 mutagen 1", &cross].iter().enumerate() {
         assert!(run(&mut w, i as u64 + 1, c));
     }
@@ -163,6 +167,7 @@ fn rework_consumes_the_specimen_and_returns_it_with_its_sex() {
     for (i, cmd) in ["place 0 0 0", &load].iter().enumerate() {
         assert!(run(&mut w, i as u64 + 1, cmd), "{cmd}");
     }
+    attach_all(&mut w, 100);
     // 基因库是空的，注不了，个体还在。
     assert!(!run(&mut w, 3, "inject_first 0 0 0"));
     assert_eq!(snap(&w).genomes.len(), 1);
@@ -190,6 +195,9 @@ fn lactic_bacteria_turn_milk_into_cheese_that_ships_out() {
     ];
     for (i, cmd) in commands.iter().enumerate() {
         assert!(run(&mut w, i as u64 + 1, cmd), "{cmd}");
+        if i == 0 {
+            attach_all(&mut w, 100);
+        }
     }
     w.advance(3_600_000).unwrap();
     let stock = snap(&w).stock();
