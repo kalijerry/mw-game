@@ -7,6 +7,8 @@ use std::collections::BTreeSet;
 
 use mw_plant_parts::Module;
 
+use crate::trial::Rate;
+
 /// 出入口种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum PortKind {
@@ -47,6 +49,8 @@ pub enum Stall {
     Dirty,
     /// 厂内没有设备。
     NoDevices,
+    /// 换代工位在试产。
+    Trial,
     /// 设备都停着，旁边缺这种配套组件。
     Module(Module),
     /// 设备都停着，旁边的控制柜关着。
@@ -76,6 +80,12 @@ pub struct HallView {
     pub formed: bool,
     /// 缺口坐标。
     pub gaps: Vec<BlockPos>,
+    /// 换代工位试产还剩多少秒；没在试产为 0。
+    pub trial: u64,
+    /// 改造前出货最多的一分钟；没改造过为 `None`。
+    pub before: Option<Rate>,
+    /// 试产完以后出货最多的一分钟。
+    pub after: Option<Rate>,
     /// 现在卡在哪；正常生产为 `None`。
     pub stall: Option<Stall>,
     /// 有工位闲着在等的、要从外面送来的料；别的工位还在做时也列出来。开不了工另有原因时是空的。
@@ -98,8 +108,8 @@ pub struct HallView {
     pub busy: u64,
     /// 满载用电。
     pub demand: u64,
-    /// 累计出废品的设备型号与少出的件数，多的在前。
-    pub losses: Vec<(String, u64)>,
+    /// 累计出废品的设备型号、少出的件数、这种设备是不是靠工艺卡满产；多的在前。
+    pub losses: Vec<(String, u64, bool)>,
 }
 
 /// 厂内一个组件的只读状态，连同它所在的那一组。

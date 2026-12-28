@@ -11,6 +11,10 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
     match key.as_ref() {
         "stalled"
         | "placed_bad"
+        | "placed_need_pond"
+        | "placed_need_large_pond"
+        | "placed_need_trap"
+        | "placed_need_sap_tap"
         | "plant_open"
         | "plant_conditions"
         | "plant_door"

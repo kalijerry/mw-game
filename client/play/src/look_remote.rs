@@ -6,6 +6,22 @@ use crate::game::VoxelGame;
 use mw_world::BlockRegistry;
 use mw_world::{BlockId, BlockPos};
 
+/// 没有窗口、状态只在准星上说明的方块：母线、出线间隔、变流柜、逆变站和线路开关。
+/// 试玩自查据此不要求它们开窗。
+pub fn is_status_only(name: &str) -> bool {
+    [
+        "busbar",
+        "line_bay",
+        "rectifier_",
+        "frequency_drive",
+        "central_inverter",
+        "grid_switch",
+        "zone_breaker",
+    ]
+    .iter()
+    .any(|k| name.contains(k))
+}
+
 /// 准星问到了哪一步。
 #[derive(Default)]
 pub(crate) struct Looked {
@@ -81,19 +97,7 @@ impl VoxelGame {
                 d.name.starts_with("base:quarry") || d.name == "base:mine_probe"
             })
             // 母线、出线间隔、变流柜和逆变站不能右键，状态要在准星上说明。
-            || self.registry().def(block).is_some_and(|d| {
-                [
-                    "busbar",
-                    "line_bay",
-                    "rectifier_",
-                    "frequency_drive",
-                    "central_inverter",
-                    "grid_switch",
-                    "zone_breaker",
-                ]
-                    .iter()
-                    .any(|k| d.name.contains(k))
-            });
+            || self.registry().def(block).is_some_and(|d| is_status_only(&d.name));
         if let Some(life) = self.remote_life.as_mut() {
             life.looked.chest = boxed.then_some(pos);
             #[cfg(feature = "factory")]

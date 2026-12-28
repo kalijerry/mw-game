@@ -14,7 +14,7 @@ const fn station(kit: &'static str) -> [(&'static str, u32); 4] {
     ]
 }
 
-const MACHINES: [Entry; 24] = [
+const MACHINES: [Entry; 28] = [
     (
         "retrofit_converter_fast",
         "提速转炉",
@@ -47,17 +47,17 @@ const MACHINES: [Entry; 24] = [
     ),
     (
         "retrofit_reduction_fast",
-        "提速电解槽",
+        "提速还原电解槽",
         &station("retrofit_kit_fast"),
     ),
     (
         "retrofit_reduction_saver",
-        "节电电解槽",
+        "节电还原电解槽",
         &station("retrofit_kit_saver"),
     ),
     (
         "retrofit_reduction_lean",
-        "省料电解槽",
+        "省料还原电解槽",
         &station("retrofit_kit_lean"),
     ),
     (
@@ -120,6 +120,10 @@ const MACHINES: [Entry; 24] = [
         "省料蚀刻线",
         &station("retrofit_kit_lean"),
     ),
+    ("retrofit_heat_steel", "余热连铸机", &parts(32, 6, 2)),
+    ("retrofit_heat_copper", "余热铜杆铸机", &parts(32, 6, 2)),
+    ("retrofit_heat_alum", "余热铝铸机", &parts(32, 6, 2)),
+    ("retrofit_heat_cement", "余热篦冷机", &parts(32, 6, 2)),
     ("retrofit_air_station", "集中空压机", &parts(24, 8, 2)),
     ("retrofit_vfd_cabinet", "变频控制柜", &parts(16, 6, 3)),
     ("retrofit_feeder", "计量回收给料器", &parts(20, 8, 2)),

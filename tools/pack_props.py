@@ -6,6 +6,7 @@ part of its tile the box covers, so tiles are painted with the model in mind. Th
 from pack_chests import mix, rim
 from pack_palette import RAMPS, TILE, blend, centered, h, new_tile, pick, ramp
 from pack_terrain import plank_color
+from pack_workshop import furnace_boxes
 
 WOOD, STEEL, SLATE, AMBER = RAMPS["wood"], RAMPS["steel"], RAMPS["slate"], RAMPS["amber"]
 LEG = ramp("#38231c", "#523326", "#6c4532", "#865a40", "#a27252")
@@ -242,17 +243,6 @@ def _workbench():
             *legs, _box([3, 8, 1.5], [13, 13, 14.5], drawer), _box([2, 2, 2], [14, 3.5, 14], "bench_board")]
 
 
-def _furnace():
-    stone = "furnace_side"
-    return [_box([0, 0, 0], [16, 3, 16], stone),
-            _box([1, 3, 1], [4, 9, 15], stone), _box([12, 3, 1], [15, 9, 15], stone),
-            _box([4, 3, 6], [12, 9, 15], {"all": stone, "front": "furnace_fire"}),
-            _box([1, 9, 1], [15, 13, 15], stone), _box([0, 13, 0], [16, 14.5, 16], stone),
-            _box([4, 14.5, 4], [12, 16, 12], {"all": stone, "up": "soot"}),
-            _tongue([4.5, 3, 4.5], [7.5, 6.5, 5.5]), _tongue([8, 3, 4.5], [11, 6, 5.5]),
-            *[_box([x, 3, 2], [x + 1, 7, 3], "iron_bar") for x in (5.5, 9.5)]]
-
-
 def _tongue(lo, hi, faces="torch_flame"):
     return {**_box(lo, hi, faces), "flame": True}
 
@@ -273,8 +263,8 @@ def _ladder(rail, width):
 def prop_blocks():
     b = {"workbench": {"model": "faces", "faces": {"up": "workbench_top", "down": "bench_board", "side": "workbench_side"},
                        "parts": {"boxes": _workbench()}},
-         "furnace": {"model": "faces", "faces": {"front": "furnace_front", "side": "furnace_side", "up": "furnace_side",
-                                                 "down": "furnace_side"}, "parts": {"boxes": _furnace()}}}
+         "furnace": {"model": "faces", "faces": {"all": "hearth_brick"},
+                     "parts": {"boxes": furnace_boxes(_box, _tongue)}}}
     # The torch is a five-variant family: north, east, south, west wall and floor.
     # Wall variants are authored on the north wall and turned.
     for turns, label in enumerate(("north", "east", "south", "west", "floor")):

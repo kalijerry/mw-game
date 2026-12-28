@@ -43,7 +43,7 @@ pub(crate) const TOPIC: Topic = Topic {
         ("orb_crucible", "悬浮生长盒", 0xa8_99_cf),
         ("orb_crystal_ship", "长晶火箭", 0x71_aa_c6),
         ("orb_crystal", "无重力晶片", 0xe1_b2_50),
-        ("orb_preform", "光纤预制棒", 0x83_c1_a4),
+        ("orb_preform", "失重光纤预制棒", 0x83_c1_a4),
         ("orb_spool", "恒张力卷筒", 0xa8_99_cf),
         ("orb_fiber_ship", "拉丝火箭", 0x71_aa_c6),
         ("orb_fiber", "低损光纤", 0xe1_b2_50),

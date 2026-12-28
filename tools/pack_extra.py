@@ -99,18 +99,16 @@ def frost_moss():
 
 
 def glass():
-    """Crisp light-framed glass with subtle corner notches and delicate diagonal glints."""
-    img, c = new_tile(), RAMPS["glass"]
+    """A clear pane: a thin frame lit on two sides and one short diagonal glint, nothing else."""
+    img = new_tile()
     for i in range(TILE):
-        top_bot = c[3] if 1 <= i <= 14 else c[1]
-        img.putpixel((i, 0), top_bot)
-        img.putpixel((i, 15), c[1] if 1 <= i <= 14 else c[0])
-        img.putpixel((0, i), c[3] if 1 <= i <= 14 else c[1])
-        img.putpixel((15, i), c[1] if 1 <= i <= 14 else c[0])
-    for p in ((1, 1), (14, 1), (1, 14), (14, 14)):
-        img.putpixel(p, c[2])
-    for x, y in ((3, 5), (4, 4), (5, 3), (4, 5), (10, 12), (11, 11), (12, 10)):
-        img.putpixel((x, y), c[4] if (x + y) % 2 == 0 else c[3])
+        img.putpixel((i, 15), (142, 167, 174, 255))
+        img.putpixel((15, i), (142, 167, 174, 255))
+    for i in range(TILE - 1):
+        img.putpixel((i, 0), (207, 224, 226, 255))
+        img.putpixel((0, i), (207, 224, 226, 255))
+    for x, y, alpha in ((3, 5, 150), (4, 4, 150), (5, 3, 150), (4, 6, 80), (5, 5, 80)):
+        img.putpixel((x, y), (234, 246, 246, alpha))
     return img
 
 

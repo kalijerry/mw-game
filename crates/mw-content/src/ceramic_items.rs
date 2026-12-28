@@ -53,7 +53,7 @@ const MACHINES: [Entry; 28] = [
 /// 厂内流转的料和成品。
 const GOODS: [Good; 22] = [
     ("cer_sin_powder", "氮化硅粉", 0xb0_b0_b8),
-    ("cer_sic_powder", "碳化硅粉", 0x50_5a_60),
+    ("cer_sic_powder", "陶瓷用碳化硅粉", 0x50_5a_60),
     ("cer_zr_powder", "稳定氧化锆粉", 0xe8_e4_d8),
     ("cer_sin_granule", "氮化硅造粒料", 0x9c_9c_a6),
     ("cer_sic_granule", "碳化硅造粒料", 0x46_4e_54),

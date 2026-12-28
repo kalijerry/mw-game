@@ -1,12 +1,12 @@
 """Material plates of the machine rigs above 16 px: `pack_rig_tiles` with more pixels per plate.
 
 Same names, colors and layout as the small tiles. The bevel stays one design unit wide, so faces of
-any size still join; inside it a plate gets brushed strokes, small dents and round rivets."""
+any size still join; a plate stays one flat color inside it and its rivets are round."""
 import math
 
 from PIL import Image
 
-from pack_palette import TILE, centered, h, mixed
+from pack_palette import TILE, mixed
 
 
 def _tile(size, color):
@@ -26,23 +26,9 @@ def _bevel(r, mid, x, y, size, c):
     return c
 
 
-def base(size, r, seed, rough=0.5, mid=2):
-    """Bevelled plate: brushed strokes, and dents with a lit lower lip; `rough` is how much of both shows."""
-    k = size // TILE
-    dents = [(2 + h(i, 1, seed) * 12, 2 + h(i, 2, seed) * 12, 0.35 + h(i, 3, seed) * 0.5) for i in range(round(2 + 7 * rough))]
-
-    def color(x, y, xd, yd):
-        stroke = h((x + int(h(y, 0, seed + 1) * size)) % size // (3 * k), y, seed)
-        grain = h(x, y, seed + 2)
-        lift = centered(stroke, 0.5 * rough) + (0.34 if grain > 1 - 0.07 * rough else -0.34 if grain < 0.07 * rough else 0)
-        for dx, dy, reach in dents:
-            across, down = xd - dx, (yd - dy) * 1.8
-            if across * across + down * down < reach * reach:
-                lift = -0.5 if down < reach * 0.3 else 0.5
-        lift = max(-1, min(1, round(lift * 8) / 8))
-        c = mixed(r[mid], r[mid + 1] if lift > 0 else r[max(0, mid - 1)], abs(lift))
-        return _bevel(r, mid, x, y, size, c)
-    return _tile(size, color)
+def base(size, r, mid=2):
+    """A clean bevelled plate."""
+    return _tile(size, lambda x, y, xd, yd: _bevel(r, mid, x, y, size, r[mid]))
 
 
 def rivets(img, r):
@@ -59,8 +45,8 @@ def rivets(img, r):
     return img
 
 
-def brick(size, r, seed):
-    """Bricks of two shades with chipped corners and a speckled face."""
+def brick(size, r):
+    """Bricks of two tones with a lit top row."""
     k = size // TILE
 
     def color(x, y, xd, yd):
@@ -69,45 +55,32 @@ def brick(size, r, seed):
         down = yd % 4
         if along >= 7.25 or down >= 3.25:
             return r[0]
-        number = int((xd + (0 if row % 2 else 4)) // 8) % 2
-        corner = min(along, 7.25 - along) + min(down, 3.25 - down)
-        if corner < 0.8 * h(number * 4 + (along > 3.6) * 2 + (down > 1.6), row, seed + 5):
-            return r[0]
-        tone = h(number, row, seed)
-        c = mixed(r[2], r[3] if tone > .5 else r[1], abs(tone - .5) + 0.1)
-        speck = h(x // max(1, k // 2), y // max(1, k // 2), seed + 6)
+        tone = 2 if (int((xd + (0 if row % 2 else 4)) // 8) % 2 + row) % 3 else 3
         if down * k < 1 or along * k < 1:
-            return mixed(c, r[4], .4)
-        if (3.25 - down) * k < 1:
-            return mixed(c, r[0], .3)
-        return mixed(c, r[4], .16) if speck > .86 else mixed(c, r[0], .22) if speck < .12 else c
+            return mixed(r[tone], r[4], .4)
+        return mixed(r[tone], r[0], .3) if (3.25 - down) * k < 1 else r[tone]
     return _tile(size, color)
 
 
-def timber(size, r, seed):
-    """A beam with long grain lines."""
-    k = size // TILE
-
+def timber(size, r):
+    """Upright boards with a shaded seam and a lit edge beside it."""
     def color(x, y, xd, yd):
-        grain = h((x + int(h(y, 7, seed) * size)) % size // (5 * k), y, seed)
-        c = mixed(r[2], r[1] if grain < .4 else r[3], .55 * abs(grain - .5) * 2)
+        c = r[2]
+        for seam in (5, 10):
+            if 1 <= yd < 15 and seam <= xd < seam + 2:
+                c = r[0] if xd < seam + 0.75 else r[3]
         return _bevel(r, 2, x, y, size, c)
     return _tile(size, color)
 
 
 def hazard(size, light, dark):
-    """Painted stripes, worn along their edges."""
-    def color(x, y, xd, yd):
-        along = (xd + yd) % 8
-        worn = min(along % 4, 4 - along % 4) < 0.5 and h(x, y, 33) > 0.8 or h(x // 2, y // 2, 34) > 0.985
-        c = light[3] if along < 4 else dark[1]
-        return mixed(c, light[1] if along < 4 else dark[3], 0.5) if worn else c
-    return _tile(size, color)
+    """Painted stripes."""
+    return _tile(size, lambda x, y, xd, yd: light[3] if (xd + yd) % 8 < 4 else dark[1])
 
 
 def vent(size, r):
     """Slats: each a dark gap, a lit lip and the plain plate."""
-    img, k = base(size, r, 40), size // TILE
+    img, k = base(size, r), size // TILE
     for top in range(3, 14, 3):
         for y in range(top * k, (top + 2) * k):
             for x in range(2 * k, 14 * k):

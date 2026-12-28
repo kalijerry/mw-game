@@ -8,6 +8,7 @@ rides at half height, so the arm leaves the middle open. Final art is the art ow
 """
 
 WAYS = ("", ":east", ":south", ":west")
+DIRECTED = ("belt_slats", "belt_rail_top")
 
 
 def _turn(lo, hi, turns):
@@ -22,7 +23,10 @@ def _family(name, boxes, tex):
         parts = []
         for lo, hi, face in boxes:
             a, b = _turn(lo, hi, turns)
-            parts.append({"from": a, "to": b, "faces": {"all": face}})
+            faces = face if isinstance(face, dict) else {"all": face}
+            # A tile that has a direction is turned with the box (`pack_workshop.TURNS`).
+            faces = {k: v + way.replace(":", "_") if v in DIRECTED else v for k, v in faces.items()}
+            parts.append({"from": a, "to": b, "faces": faces})
         out[name + way] = {"feature": "factory", "model": "faces", "render": "cutout",
                            "faces": {"all": tex}, "parts": {"boxes": parts}}
     return out
@@ -56,12 +60,12 @@ def _gear():
 
 def conveyor_models():
     """Entries without the base: prefix."""
-    belt = [([x, 0, z], [x + 2, 4, z + 2], "iron_block") for x in (1, 13) for z in (1, 13)]
-    belt += [([2, 4, 0], [14, 6, 16], "coal_block"),
-             ([0, 3, 0], [2, 7, 16], "iron_block"), ([14, 3, 0], [16, 7, 16], "iron_block")]
-    # A chevron pointing the way the cargo goes.
-    belt += [([4, 6, 5], [6, 7, 7], "planks"), ([10, 6, 5], [12, 7, 7], "planks"),
-             ([6, 6, 7], [10, 7, 10], "planks")]
+    # Iron legs, two steel rails, a slatted belt with a chevron pointing the way, brass rollers.
+    belt = [([x, 0, z], [x + 2, 3, z + 2], "rig_cast") for x in (1, 13) for z in (1, 13)]
+    rail = {"all": "belt_rail_side", "up": "belt_rail_top", "down": "rig_cast"}
+    belt += [([x, 3, 0], [x + 2, 7, 16], rail) for x in (0, 14)]
+    belt += [([2, 4, 0], [14, 6, 16], {"all": "rig_cast", "up": "belt_slats"})]
+    belt += [([2, 2, z], [14, 4, z + 3], "rig_brass") for z in (2, 11)]
     arm = [([1, 0, 1], [15, 3, 15], "iron_block"),
            ([0, 3, 6], [2, 14, 10], "iron_block"), ([14, 3, 6], [16, 14, 10], "iron_block"),
            ([2, 12, 7], [14, 14, 9], "planks"), ([7, 14, 2], [9, 16, 15], "iron_block"),
@@ -75,6 +79,6 @@ def conveyor_models():
     maker = [([0, 0, 0], [16, 4, 16], "iron_block"), ([0, 4, 0], [4, 14, 16], "water"),
              ([12, 4, 0], [16, 14, 16], "lava"), ([4, 4, 0], [12, 10, 10], "coal_block"),
              ([0, 14, 0], [16, 16, 16], "iron_block"), ([5, 4, 10], [11, 8, 16], "iron_block")]
-    return {**_gear(), **_family("conveyor", belt, "iron_block"), **_family("robot_arm", arm, "iron_block"),
+    return {**_gear(), **_family("conveyor", belt, "rig_cast"), **_family("robot_arm", arm, "iron_block"),
             **_family("quarry", quarry, "iron_block"),
             **_family("cobble_maker", maker, "coal_block")}

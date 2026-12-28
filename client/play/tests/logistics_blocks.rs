@@ -1,7 +1,9 @@
 #![cfg(feature = "factory")]
 //! 物流分片方块接进单机：高档箱罐是真的容器，封闭与宽口物品管像同档物品管一样搬货。
 
-use mw_content::logistics_blocks::register_logistics_blocks;
+use mw_content::logistics_blocks::{
+    logistics_blocks, register_logistics_blocks, registered_blocks,
+};
 use mw_machine::register_machine_blocks;
 use mw_play::{ChestStack, Chests, Conduits, Containers, Industry};
 use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
@@ -94,20 +96,26 @@ fn sealed_and_wide_pipes_are_registered_after_the_old_blocks_with_items() {
     register_machine_blocks(&mut reg).unwrap();
     let old = reg.len();
     let ids = register_logistics_blocks(&mut reg).unwrap();
-    // 三档箱 + 两档罐 + 八档大容量罐 + 三种管各八档 + 筛管、限量管、抽取管。
-    // 再加调度节点 1 个，抽屉柜 3 种与联柜器（分片 logistics-drawers），以及换算抽屉。
-    // 另加后期物流分组的 44 个占位方块：drawers 5、machine-covers 4、misc 29、routed-pipes 2、x 4。
-    // 再加生物类后期分组的 54 个占位方块：场地 23、机器 31（推导见 mw-content 的 legacy_catalog 测试）。
-    // 再加生物类首期 14 个分组的 91 个占位方块（93 减去归属玩法包的 trough、pen_fence）。
-    // 工具单另撤下六个无行为的占位方块。
+    // 数量和顺序都照登记表推出来：机器分片先占掉的同名方块跳过，其余一个不漏地接在后面。
+    let names: Vec<&str> = ids
+        .iter()
+        .map(|id| reg.def(*id).map_or("", |d| d.name.as_str()))
+        .collect();
+    let listed: Vec<String> = registered_blocks()
+        .into_iter()
+        .map(|b| b.id)
+        .filter(|id| reg.lookup(id).is_some_and(|found| found.0 >= old as u32))
+        .collect();
+    assert_eq!(names, listed);
+    for shown in logistics_blocks() {
+        assert!(reg.lookup(&shown.id).is_some(), "缺方块 {}", shown.id);
+    }
+    // 带朝向的方块各多占几个变体；`ids` 只记每族首个。
+    let turns = |id| reg.state(id).map_or(1, |s| usize::from(s.kind.variants()));
     assert_eq!(
-        ids.len(),
-        3 + 2 + 8 + 24 + 7 + 2 + 1 + 5 + 44 + 50 + 91 + 54 + 91 + 2 - 6 - 2 - 16 - 22 + 2 - 6 // 减掉删掉的物流方块（#4868 前后两批）、两种荧光灯和 16 种没接规则的方块（#4874），加就近、均衡节点
-                                                                                              // 50 含窗口数独板与液位显示板，末尾的 2 是控制器与控制线缆
+        reg.len(),
+        old + ids.iter().map(|id| turns(*id)).sum::<usize>()
     );
-    // 四种直插方块是六向状态族，各多占 5 个朝向变体；六台有立体造型的机器各多占 3 个水平朝向。
-    // `ids` 只记每族首个。
-    assert_eq!(reg.len(), old + ids.len() + 4 * 5 + 6 * 3);
     assert!(register_logistics_blocks(&mut reg).unwrap().is_empty());
     let (items, _) = mw_content::default_items().unwrap();
     for key in [

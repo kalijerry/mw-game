@@ -77,6 +77,8 @@ impl Device {
 #[derive(Default)]
 pub(super) struct Panel {
     pub(super) pos: Option<BlockPos>,
+    /// 开着的是调度控制器，标题不同。
+    pub(super) dispatch: bool,
     /// 正在用 Luau 编辑；否则是句式。
     pub(super) luau: bool,
     generation: u64,
@@ -198,6 +200,8 @@ impl VoxelUi {
     /// 打开控制器窗口；`config` 是这一格现有的设置文本行。
     pub(super) fn show_controller(&mut self, game: &VoxelGame, pos: BlockPos, config: &[String]) {
         self.controller.pos = Some(pos);
+        self.controller.dispatch =
+            game.block(pos) == game.registry().lookup("base:dispatch_controller");
         let names = ItemNames::new(self.ui.items());
         self.controller
             .load(&names, config, |at| block_name(game, &names, at));

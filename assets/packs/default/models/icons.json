@@ -6912,7 +6912,7 @@
     },
     {
       "key": "base:memory_stick",
-      "texture": "item/parcel"
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:milk",
@@ -6968,11 +6968,11 @@
     },
     {
       "key": "base:mlb_4",
-      "texture": "item/parcel"
+      "texture": "item/plate"
     },
     {
       "key": "base:mlb_8",
-      "texture": "item/parcel"
+      "texture": "item/plate"
     },
     {
       "key": "base:mob_archer_arm",
@@ -10484,7 +10484,7 @@
     },
     {
       "key": "base:server_mainboard",
-      "texture": "item/parcel"
+      "texture": "item/circuit"
     },
     {
       "key": "base:server_node",

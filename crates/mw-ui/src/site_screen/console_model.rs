@@ -37,6 +37,8 @@ pub struct ChoiceOption {
     pub label: String,
     pub selected: bool,
     pub action: Option<usize>,
+    /// 按钮左侧画的物品图标和缺图时的颜色。
+    pub item: Option<(ItemId, [u8; 3])>,
 }
 
 /// “够不够”量条。
