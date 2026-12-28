@@ -38,6 +38,17 @@ def git(*args, cwd=ROOT):
                           text=True, encoding="utf-8").stdout.strip()
 
 
+def commit_label():
+    """记主干上的提交：分支上的提交合并后就找不到了，二分要从主干起步。"""
+    head = git("rev-parse", "HEAD")
+    try:
+        base = git("merge-base", "HEAD", "origin/main")
+    except subprocess.CalledProcessError:
+        base = head
+    clean = base == head and not git("status", "--porcelain", "--untracked-files=no")
+    return base if clean else base + "+改动"
+
+
 def build(root, frames):
     client = root / "client"
     sh(["cargo", "build", "--release", "--locked", "-p", "mw-net-glue", "--features", "headless",
@@ -147,10 +158,9 @@ def main(argv=None):
         return bisect(args, out)
 
     results = measure(ROOT, out, [int(n) for n in args.sizes.split(",")], args)
-    dirty = "+改动" if git("status", "--porcelain", "--untracked-files=no") else ""
     row = {
         "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
-        "commit": git("rev-parse", "HEAD") + dirty, "host": host_label(args), "runs": args.runs,
+        "commit": commit_label(), "host": host_label(args), "runs": args.runs,
         "sizes": {n: factory_report.ranges(r) for n, r in results.items()},
     }
     (out / "results.json").write_text(json.dumps({"row": row, "runs": results}, ensure_ascii=False, indent=1),

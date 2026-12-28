@@ -16,6 +16,11 @@ METRICS = [
 ]
 
 
+def short(commit):
+    """提交缩写；带本地改动的保留标记。"""
+    return commit[:9] + commit[40:]
+
+
 def pick(result, key):
     """按点分键取一次结果里的数；没量到为 None。"""
     for part in key.split("."):
@@ -74,11 +79,11 @@ def document(history):
            "[说明](../guides/factory-bench.md)。范围是同一提交几次运行的最小值到最大值。"]
     for i in range(len(history) - 1, -1, -1):
         row = history[i]
-        out += ["", f"## {row['date']} {row['commit'][:9]}（{row['host']}，{row['runs']} 次）", "", table(row)]
+        out += ["", f"## {row['date']} {short(row['commit'])}（{row['host']}，{row['runs']} 次）", "", table(row)]
         old = previous(history[:i], row)
         for r in regressions(old, row) if old else []:
             out += ["", f"- 变慢：{int(r['size']):,} 台的{r['title']} {r['before']} → {r['after']}"
-                    f"（对比 {old['commit'][:9]}）"]
+                    f"（对比 {short(old['commit'])}）"]
     return "\n".join(out) + "\n"
 
 
