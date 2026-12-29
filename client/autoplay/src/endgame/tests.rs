@@ -109,3 +109,29 @@ fn ignition_requires_a_new_warp_medal_notice() {
     told.push("factory_victory:456:other,base:medal_warp_gate".into());
     assert_eq!(victory_since(&told, first), Some(456));
 }
+
+#[test]
+fn first_voyage_matches_quest_and_contract_constants() {
+    assert_eq!(VOYAGE_FUEL_REQUIRED, 1);
+    assert_eq!(VOYAGE_DURATION_MS, 60_000);
+    assert_eq!(
+        VOYAGE_CONTRACT_0,
+        &[("plate_steel", 64), ("profile_aluminum", 32)]
+    );
+    let raw = include_str!("../../../../crates/mw-packs/data/quests/endgame/08-beyond-gate.json");
+    let layer: serde_json::Value = serde_json::from_str(raw).expect("08-beyond-gate.json 可解析");
+    let quest = layer["quests"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|q| q["id"] == VOYAGE_QUEST)
+        .expect("应包含 endgame:voyage 任务");
+    let reqs = quest["requires"].as_array().expect("应有 requires");
+    assert!(reqs.iter().any(|r| r == "endgame:ignite"));
+    let has_signal = quest["tasks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|t| t["type"] == "signal" && t["key"] == VOYAGE_SIGNAL && t["count"] == 1);
+    assert!(has_signal, "{VOYAGE_QUEST} 应监听 {VOYAGE_SIGNAL} ×1");
+}

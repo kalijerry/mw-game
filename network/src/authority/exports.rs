@@ -1,5 +1,8 @@
 //! 从 `authority` 根模块转出的辅助公共类型，保持 `mod.rs` 在行数上限内。
 
+pub use super::decks::enemy_ships::{
+    blueprints::BLUEPRINT_IDS as ENEMY_BLUEPRINT_IDS, EnemyShipSpec, EnemyShipView,
+};
 pub use super::factory::SpilledFluid;
 pub use super::factory_query::MachineSnapshot;
 pub(crate) use super::gun_query::GUN_REQUEST;

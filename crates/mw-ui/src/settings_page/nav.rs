@@ -68,6 +68,10 @@ impl SettingsPage {
                 self.sounds.push(UiSound::Click);
                 Outcome::OpenPadBinds
             }
+            Entry::Cell(Cell::SoundMute) => {
+                self.sounds.push(UiSound::Click);
+                Outcome::OpenSoundMute
+            }
             Entry::Cell(Cell::PerfTest) => {
                 self.sounds.push(UiSound::Click);
                 Outcome::OpenPerf
@@ -223,6 +227,10 @@ impl SettingsPage {
             Some(Entry::Cell(Cell::PadBinds)) => {
                 self.sounds.push(UiSound::Click);
                 Outcome::OpenPadBinds
+            }
+            Some(Entry::Cell(Cell::SoundMute)) => {
+                self.sounds.push(UiSound::Click);
+                Outcome::OpenSoundMute
             }
             Some(Entry::Cell(Cell::PerfTest)) => {
                 self.sounds.push(UiSound::Click);

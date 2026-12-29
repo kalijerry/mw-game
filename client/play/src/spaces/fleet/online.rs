@@ -113,6 +113,7 @@ impl VoxelGame {
         self.dim.spaces.riders.follow(dt);
         self.dim.spaces.fall.follow_remote(dt);
         if self.dim.spaces.quiet() && !(input.use_pressed || input.attack_held) {
+            self.dim.spaces.naval_fx.tick(dt);
             return input;
         }
         self.check_driver(&mut input);
@@ -135,6 +136,7 @@ impl VoxelGame {
             yard.turn_blades(now_ms);
         }
         self.follow_seat(now_ms);
+        self.tick_naval_fx(dt);
         input
     }
 
@@ -181,6 +183,7 @@ impl VoxelGame {
         host.riders = Default::default();
         host.rider.forget_path();
         host.fall.clear_remote();
+        host.naval_fx.reset();
         let Some(yard) = host.yard.as_mut() else {
             return;
         };

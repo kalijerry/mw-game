@@ -137,3 +137,48 @@ fn a_dock_sends_a_batch_only_from_out_to_in() {
     w.locked.push(to);
     assert!(!step_docks(&mut w, &[(from, to)], &items), "锁住的口不收");
 }
+
+#[test]
+fn hopper_stage_observed_reports_exact_moves_and_skips_halted() {
+    let items = items();
+    let mut state = crate::Containers::new(std::sync::Arc::new(items));
+    let stone = state.items().id("stone").unwrap();
+    let coal = state.items().id("coal").unwrap();
+    state.set_slots([0, 2, 0], vec![Some(ItemStack::new(stone, 2))]);
+    state.set_slots([0, 1, 0], {
+        let mut s = vec![None; HOPPER_SLOTS];
+        s[0] = Some(ItemStack::new(coal, 1));
+        s
+    });
+    state.set_slots([0, 0, 0], vec![None; 27]);
+    let names = |p: [Coord; 3]| match p {
+        [0, 2, 0] | [0, 0, 0] => Some("base:chest"),
+        [0, 1, 0] => Some("base:hopper_floor"),
+        _ => None,
+    };
+
+    let (_, halted_moves) =
+        hopper_stage_observed(&state, names, |_| true, &[], None, &mut |_, _| None);
+    assert!(halted_moves.is_empty(), "信号停住的漏斗不记录搬运");
+
+    let (stage, moves) =
+        hopper_stage_observed(&state, names, |_| false, &[], None, &mut |_, _| None);
+    assert!(!stage.writes.is_empty());
+    assert_eq!(
+        moves,
+        vec![
+            HopperMove {
+                hopper: [0, 1, 0],
+                from: [0, 1, 0],
+                to: [0, 0, 0],
+                item: coal,
+            },
+            HopperMove {
+                hopper: [0, 1, 0],
+                from: [0, 2, 0],
+                to: [0, 1, 0],
+                item: stone,
+            },
+        ]
+    );
+}

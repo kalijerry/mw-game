@@ -41,7 +41,9 @@ impl VaultNet {
             }
             GearOp::CardWrite { draft, blank } => {
                 let draft = draft.resolve(items)?;
-                let card = written_card(items, env.recipes, &draft)?;
+                let none = |_: &str| None;
+                let fluid_id = env.fluid_id.unwrap_or(&none);
+                let card = written_card_with(items, env.recipes, &draft, fluid_id)?;
                 out.give.push(Carried::of(items, card));
                 match blank {
                     Some(slot) => out.take = Some((*slot, Carried::plain(BLANK))),

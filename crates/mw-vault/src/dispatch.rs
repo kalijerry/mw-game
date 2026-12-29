@@ -3,12 +3,13 @@
 //! 只认 [`Endpoints`]，单机和服务端各接各的机器。送出多少、收回多少都记在 [`Dispatch`] 里并随档保存，
 //! 原料在任一时刻只在一处：引擎暂扣、机器里、或公共存储。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::card::{Amount, Card, CardKind, MachineId};
 use crate::codec::{In, Out};
 use crate::engine::{Engine, Stall};
 use crate::job::{JobId, Receipt, State};
+use crate::media::Medium;
 use crate::vault::Stock;
 
 /// 供料口后面的机器。
@@ -25,6 +26,16 @@ pub trait Endpoints {
     fn collect(&mut self, machine: MachineId, want: Amount) -> u64;
     /// 机器当前停着的原因；正常运转为 `None`。
     fn stalled(&self, machine: MachineId) -> Option<Stall>;
+    /// 收回机器出料格和输出罐里不属于当前批次待收清单 `keep` 的副产物、容器或余量。
+    /// 返回是否仍有没能放进库网的余量。
+    fn reclaim(
+        &mut self,
+        _machine: MachineId,
+        _keep: &BTreeMap<(Medium, u32), u64>,
+        _vault: &mut dyn Stock,
+    ) -> bool {
+        false
+    }
 }
 
 /// 一批交给机器后的进度。
@@ -39,9 +50,16 @@ pub struct Dispatch {
     sent: BTreeMap<(JobId, u64), Sent>,
     /// 送不进料的批次和原因，只用于界面。
     blocked: BTreeMap<(JobId, u64), Stall>,
+    /// 上一轮回收副产物后仍有余量留在机器里的机器。
+    reclaim: BTreeSet<MachineId>,
 }
 
 impl Dispatch {
+    /// 取走上一轮没能把副产物全部收回库网的机器，供宿主在后续拍子重试。
+    pub fn take_reclaim(&mut self) -> BTreeSet<MachineId> {
+        std::mem::take(&mut self.reclaim)
+    }
+
     /// 这一批是否已经送进机器。
     pub fn fed(&self, job: JobId, batch: u64) -> bool {
         self.sent.contains_key(&(job, batch))
@@ -103,6 +121,7 @@ impl Dispatch {
                 continue;
             };
             let mut done = true;
+            let mut keep: BTreeMap<(Medium, u32), u64> = BTreeMap::new();
             for (slot, want) in card.outputs.iter().enumerate() {
                 let have = sent.got[slot];
                 if have == want.qty {
@@ -122,7 +141,13 @@ impl Dispatch {
                     debug_assert!(taken, "收齐的输出槽引擎应当认");
                 } else {
                     done = false;
+                    *keep.entry((want.medium, want.key)).or_default() += want.qty - sent.got[slot];
                 }
+            }
+            if ends.reclaim(machine, &keep, vault) {
+                self.reclaim.insert(machine);
+            } else {
+                self.reclaim.remove(&machine);
             }
             if done {
                 self.forget(id);

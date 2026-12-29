@@ -42,6 +42,7 @@ struct PortState {
     input: Inventory,
     output: Inventory,
     faces: u16,
+    allowed_inputs: Option<Arc<[ItemId]>>,
     given: DeltaBuf,
     taken: DeltaBuf,
 }
@@ -53,6 +54,7 @@ impl PortState {
             input: machine.input.clone(),
             output: machine.output.clone(),
             faces: machine.faces(),
+            allowed_inputs: machine.allowed_inputs.clone(),
             given: DeltaBuf::Empty,
             taken: DeltaBuf::Empty,
         }
@@ -146,6 +148,7 @@ impl PortHandle {
             s.input.copy_from(&machine.input);
             s.output.copy_from(&machine.output);
             s.faces = machine.faces();
+            s.allowed_inputs = machine.allowed_inputs.clone();
             self.0.dirty.store(false, Ordering::Release);
             // 产物槽全空时取不出东西，不必惊动等货的管线。
             if s.output.stock().next().is_some() {
@@ -163,7 +166,10 @@ impl PortHandle {
             return 0;
         }
         let mut s = write_lock(&self.0.state);
-        if !s.alive || !s.open(side, false) {
+        if !s.alive
+            || !s.open(side, false)
+            || !crate::recipe_filter::allows_item(s.allowed_inputs.as_deref(), stack.item)
+        {
             return 0;
         }
         let n = s.input.insert(stack.item, stack.count);

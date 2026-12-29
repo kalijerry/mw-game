@@ -83,6 +83,31 @@ pub(crate) fn collapse_penalty(
     extra
 }
 
+/// 下跳 `k` 格（1..=3）的额外代价（秒）：鼓励走一格台阶，避免在洞穴/坡边连续跳深坑摔死。
+pub(crate) fn drop_cost(k: i32) -> f32 {
+    match k {
+        ..=1 => 0.15,
+        2 => 1.2,
+        _ => 3.5,
+    }
+}
+
+/// 决定单步走位的 `(sneak, sprint)`：
+/// 爬高时不蹲（避免卡在 1 格台阶边超时），临崖时不冲刺（避免踩空摔落）。
+pub(crate) fn stride_stance(
+    drop: bool,
+    wet: bool,
+    climbing: bool,
+    by_cliff: bool,
+    run: bool,
+    on: f32,
+    food: u8,
+) -> (bool, bool) {
+    let sneak = !drop && !wet && !climbing && by_cliff;
+    let sprint = run && !by_cliff && !climbing && on > 0.95 && food > 16;
+    (sneak, sprint)
+}
+
 impl Map<'_> {
     fn cell(&self, p: BlockPos) -> Cell {
         let Some(id) = self.bot.game.block(p) else {
@@ -210,6 +235,41 @@ mod tests {
         assert!(
             collapse_penalty(true, false, 1) > collapse_penalty(true, false, 0),
             "侧向邻接砂层应叠加惩罚"
+        );
+    }
+
+    #[test]
+    fn drop_cost_penalizes_multi_block_drops() {
+        assert_eq!(drop_cost(1), 0.15);
+        assert!(drop_cost(2) > drop_cost(1) * 4.0);
+        assert!(drop_cost(3) > drop_cost(2) * 2.0);
+    }
+
+    #[test]
+    fn stride_stance_disables_sneak_on_climb_and_sprint_on_cliff() {
+        // 平地临崖：蹲行保命且禁冲刺。
+        assert_eq!(
+            stride_stance(false, false, false, true, true, 1.0, 20),
+            (true, false)
+        );
+        // 临崖爬台阶：不蹲不冲刺，避免卡边超时。
+        assert_eq!(
+            stride_stance(false, false, true, true, true, 1.0, 20),
+            (false, false)
+        );
+        // 安全平地且饱食：正常冲刺。
+        assert_eq!(
+            stride_stance(false, false, false, false, true, 1.0, 20),
+            (false, true)
+        );
+        // 下落或水中：不蹲。
+        assert_eq!(
+            stride_stance(true, false, false, true, false, 1.0, 20),
+            (false, false)
+        );
+        assert_eq!(
+            stride_stance(false, true, false, true, false, 1.0, 20),
+            (false, false)
         );
     }
 }

@@ -47,6 +47,9 @@ impl Ui {
             Menu::with_recipes(self.size, self.settings.clone(), self.scope.recipe_panel);
         menu.set_audio_devices(self.audio_devices.clone());
         menu.set_audio_notice(self.audio_notice.clone());
+        menu.set_sound_catalog(self.sound_catalog.clone());
+        menu.set_recent_sounds(self.recent_sounds.clone());
+        menu.set_sound_mute_notice(self.sound_mute_notice.clone());
         menu.set_touch(self.touch);
         menu.set_scale(self.scale);
         menu.lab = self.lab.clone();

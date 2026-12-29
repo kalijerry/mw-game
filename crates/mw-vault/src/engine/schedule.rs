@@ -35,6 +35,15 @@ impl Schedule {
         self.ready.insert(id);
     }
 
+    /// 供料口下的可用机器名单变化时，唤醒在等这些编号的任务。
+    pub fn wake_waiting(&mut self, ids: impl IntoIterator<Item = MachineId>) {
+        for m in ids {
+            if let Some(jobs) = self.waiting.get(&m) {
+                self.ready.extend(jobs.iter().copied());
+            }
+        }
+    }
+
     /// 停机期间到期的批次不回流，恢复后重新排队。
     pub fn stall(&mut self, m: MachineId) {
         self.stalled.insert(m);

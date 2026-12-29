@@ -127,6 +127,7 @@ pub use warp_gate_aids::{
 };
 pub use warp_gate_cargo::WarpGateIds;
 pub use warp_gate_client::WarpMilestones;
+pub use warp_gate_reading::GateToolMove;
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {

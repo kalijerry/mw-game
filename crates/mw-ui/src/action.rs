@@ -20,6 +20,11 @@ pub enum UiAction {
     /// 有界面打开，客户端应释放鼠标。
     Opened,
     SettingsChanged(Box<Settings>),
+    /// 单独静音页请求试听一条声音（忽略单独静音与冷却，仍受总音量与分类音量控制）。
+    PreviewSound {
+        id: String,
+        channel: crate::settings::audio::SoundChannel,
+    },
     /// 实验页点了第几项，以及点完是开是关。
     ToggleLab(usize, bool),
     /// 实验页点了“跑性能测试”。

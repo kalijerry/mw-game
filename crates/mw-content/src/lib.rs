@@ -95,6 +95,7 @@ mod content_lines;
 mod content_recipes;
 mod content_shell;
 mod content_unmade;
+pub use content_unmade::quiet_unmade;
 pub mod cross_pack_synergy;
 mod data;
 mod defaults;

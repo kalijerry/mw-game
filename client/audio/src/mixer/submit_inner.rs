@@ -30,6 +30,10 @@ impl Mixer {
         if volume <= 0.001 {
             return None;
         }
+        self.record_recent(&id, channel);
+        if self.muted.contains(&id) {
+            return None;
+        }
         if self
             .last
             .get(&id)

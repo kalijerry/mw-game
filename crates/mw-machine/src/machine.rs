@@ -80,6 +80,10 @@ pub struct Machine {
     pub(crate) order: Option<Order>,
     /// Recipe id the player pinned; `None` lets the host pick by stock.
     pub(crate) choice: Option<u32>,
+    /// 本方块各配方的原料物品清单（不入档，由方块实体登记时挂接）。
+    pub(crate) recipe_inputs: std::sync::Arc<crate::recipe_filter::RecipeInputs>,
+    /// 当前 `choice` 对应的已排序去重原料缓存；`None` 表示不限进料。
+    pub(crate) allowed_inputs: Option<std::sync::Arc<[ItemId]>>,
     /// 每面两位，见 [`crate::FaceMode`]。
     pub(crate) faces: u16,
     pub(crate) batches: crate::batches::Batches,
@@ -167,6 +171,8 @@ impl Machine {
             gate: None,
             order: None,
             choice: None,
+            recipe_inputs: Default::default(),
+            allowed_inputs: None,
             faces: 0,
             batches: Default::default(),
             next_seq: 0,

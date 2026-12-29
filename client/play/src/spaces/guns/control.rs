@@ -126,6 +126,12 @@ impl VoxelGame {
         let target = aim(gun, pose.way_in(way.as_dvec3().to_array()));
         station.wait -= dt;
         if let Some(action) = station.action(gun, target, &keys, notes) {
+            if matches!(action, GunAction::Unload) {
+                self.dim
+                    .spaces
+                    .naval_fx
+                    .mark_unloading(station.space, station.ring);
+            }
             self.push_remote_use(RemoteCmd::Gun(GunOrder {
                 space: station.space,
                 ring: station.ring,

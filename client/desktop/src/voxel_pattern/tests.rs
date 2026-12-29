@@ -88,6 +88,7 @@ fn card_window_actions_become_gear_commands() {
         processing: false,
         inputs: cells.inputs.map(named),
         outputs: cells.outputs.map(named),
+        ..DraftNames::default()
     };
     let write = UiAction::PatternWrite(Box::new(cells));
 

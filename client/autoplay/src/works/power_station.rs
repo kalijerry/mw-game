@@ -205,18 +205,49 @@ impl Bot {
                 return Ok(());
             }
             if waited > PATIENCE || self.late() {
-                return Err(format!("等了 {waited:.0} 秒台子只出 {got}/{n} 件 {item}"));
+                let state = self.office_status(rig.home).unwrap_or_default();
+                return Err(format!(
+                    "等了 {waited:.0} 秒台子只出 {got}/{n} 件 {item}{state}"
+                ));
             }
             self.tend(rig, 8)?;
             self.wait(60.0);
             waited += 60.0;
             if waited % 600.0 == 0.0 {
+                let state = self.office_status(rig.home).unwrap_or_default();
                 self.note_station(format!(
-                    "等 {item} 已 {waited:.0} 秒（空 {} 格）",
+                    "等 {item} 已 {waited:.0} 秒（空 {} 格{state}）",
                     self.room()
                 ));
             }
         }
+    }
+
+    /// 读合同台或工地台页面的状态与检测台数，供长等时定位。
+    fn office_status(&mut self, at: mw_world::BlockPos) -> Option<String> {
+        self.await_server();
+        let pos = [at.x, at.y, at.z];
+        self.link.net.query_machine(pos);
+        for _ in 0..200 {
+            self.tick(mw_player::FrameInput::default());
+            if self.link.take_machine_failed(pos) {
+                return None;
+            }
+            if let Some(Some(data)) = self.link.take_machine_reply(pos) {
+                let (_, inner) = mw_play::LockWindow::window(&data).ok()?;
+                let page = mw_packs::SitePage::decode(inner).ok()?;
+                let pick = |k| {
+                    page.rows
+                        .iter()
+                        .find(|(l, _)| l == k)
+                        .map(|(_, v)| format!("{v:?}"))
+                        .unwrap_or_default()
+                };
+                let (st, bn) = (pick("contract_state"), pick("contract_benches"));
+                return Some(format!("，state={st} benches={bn}"));
+            }
+        }
+        None
     }
 
     /// 拿图纸造绕缆机，带上传动绕出第一批电缆。

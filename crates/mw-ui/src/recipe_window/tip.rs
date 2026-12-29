@@ -127,6 +127,14 @@ fn highlight_missing_slots(
 }
 
 fn plus_tip_lines(reg: &ItemRegistry, preview: &FillPreview) -> Vec<String> {
+    if let Some(selected) = preview.machine_selected {
+        let key = if selected {
+            "ui.lookup.selected_machine_recipe"
+        } else {
+            "ui.lookup.select_machine_recipe"
+        };
+        return vec![crate::i18n::tr(key)];
+    }
     let mut lines = Vec::new();
     match preview.state {
         FillState::NeedsBench => {

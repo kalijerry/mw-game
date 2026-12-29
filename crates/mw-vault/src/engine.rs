@@ -84,6 +84,8 @@ pub struct Engine {
     job_ops: BTreeMap<JobId, u64>,
     schedule: Schedule,
     stalls: BTreeMap<MachineId, Stall>,
+    /// 供料口编号映射到它旁边当前可分单的机器编号列表。
+    machine_pools: BTreeMap<MachineId, Vec<MachineId>>,
     /// 放不进网络的回流产物，留在这里，不销毁。
     pub overflow: BTreeMap<(Medium, u32), u64>,
     next_job: JobId,
@@ -113,6 +115,24 @@ impl Engine {
         if self.stalls.remove(&machine).is_some() {
             self.schedule.unstall(machine);
         }
+    }
+
+    /// 更新供料口到真实机器编号列表的映射；名单变化时唤醒正在等待的任务。
+    pub fn set_machine_pools(&mut self, pools: BTreeMap<MachineId, Vec<MachineId>>) {
+        if self.machine_pools == pools {
+            return;
+        }
+        let mut wake = Vec::new();
+        for (&k, v) in &self.machine_pools {
+            wake.push(k);
+            wake.extend_from_slice(v);
+        }
+        for (&k, v) in &pools {
+            wake.push(k);
+            wake.extend_from_slice(v);
+        }
+        self.machine_pools = pools;
+        self.schedule.wake_waiting(wake);
     }
 
     /// 预览：只读，不扣料、不占位。
