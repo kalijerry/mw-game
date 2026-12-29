@@ -1,0 +1,5 @@
+# 炼药：用途写在代码里的物品和接手它的文件。
+ember_wart crates/mw-sandbox/src/brewing_recipes/table.rs
+ferment_paste crates/mw-sandbox/src/brewing_recipes/table.rs
+frost_arrow network/src/authority/hand_use/cauldron.rs
+mist_essence crates/mw-sandbox/src/brewing_recipes/table.rs

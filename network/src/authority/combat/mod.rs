@@ -22,6 +22,9 @@ pub(super) fn is_hostile(kind: &str) -> bool {
     {
         return true;
     }
+    if crate::authority::wildlife::ecology::is_base_night_mob(kind) {
+        return true;
+    }
     matches!(
         kind,
         mw_mainline::ENTITY_RIFT_SENTINEL | mw_mainline::ENTITY_SANCTUM_WARDEN

@@ -89,6 +89,8 @@ pub struct HudInfo<'a> {
     /// 只读魔法玩法包进度与失稳预警视图（未同步时为 `None`）。
     pub magic: Option<mw_ui::magic_hud::MagicHudView>,
     pub bio: Option<mw_ui::bio_hud::BioHudView>,
+    /// 当前生效中的定时状态效果列表（空时不绘制）。
+    pub status_effects: Vec<mw_play::StatusEffectHud>,
     pub instruments: super::instruments::InstrumentView,
 }
 
@@ -145,12 +147,15 @@ impl Overlay {
         }
         if self.map.open {
             self.draw_full_map(ctx, &p, &pal, info);
-            let mut stage = super::stage::hud_stage(screen, default_hotbar(screen), info);
+            let mut stage =
+                super::stage::hud_stage(screen, super::effect_hud::default_hotbar(screen), info);
             self.draw_scene_hint(&p, &mut stage, &pal);
             self.draw_popups(ctx, &pal, (info.pos.x, info.pos.z));
             return;
         }
-        let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
+        let hotbar = info
+            .hotbar
+            .unwrap_or_else(|| super::effect_hud::default_hotbar(screen));
         let mut stage = super::stage::hud_stage(screen, hotbar, info);
         super::stage::reserve_look_card(&mut stage, info.look_rect);
         super::stage::reserve_touch(&mut stage, &info.touch_rects);
@@ -193,6 +198,7 @@ impl Overlay {
             }
             self.draw_goal(ctx, &p, &mut stage, &pal, info);
             self.draw_status(&p, &mut stage, &pal, info);
+            self.draw_status_effects(&p, &mut stage, &pal, info);
             self.draw_speed_dial(&p, &mut stage, &pal);
             if let Some(hint) = info.prompt_hint.as_deref() {
                 super::hud_style::draw_prompt_chip(
@@ -264,15 +270,6 @@ impl Overlay {
         self.draw_bio_victory(ctx, info);
         self.draw_combat_victory(ctx, info);
     }
-}
-
-fn default_hotbar(screen: Rect) -> Rect {
-    let h = mw_ui::hud::HOTBAR_SLOT;
-    let w = 9. * h;
-    Rect::from_min_size(
-        Pos2::new(screen.center().x - w / 2., screen.bottom() - h - 8.),
-        egui::vec2(w, h),
-    )
 }
 
 #[cfg(test)]

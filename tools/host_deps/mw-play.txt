@@ -38,7 +38,6 @@ mw-sandbox
 mw-save
 mw-scene
 mw-sculpt
-mw-sites
 mw-space
 mw-space-fall
 mw-space-mesh
