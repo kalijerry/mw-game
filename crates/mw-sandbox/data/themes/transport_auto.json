@@ -1,0 +1,133 @@
+{
+ "items": [
+  {
+   "key": "rail_detector",
+   "name": "探测铁轨",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11032645
+  },
+  {
+   "key": "rail_activator",
+   "name": "激活铁轨",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12800055
+  },
+  {
+   "key": "cart_chest",
+   "name": "运输箱矿车",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10058321
+  },
+  {
+   "key": "cart_hopper",
+   "name": "漏斗矿车",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 6710886
+  },
+  {
+   "key": "cart_furnace",
+   "name": "动力炉矿车",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 8944240
+  },
+  {
+   "key": "cart_tnt",
+   "name": "炸药矿车",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13382451
+  }
+ ],
+ "recipes": [
+  {
+   "id": "rail_detector",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "IPI",
+    "IWI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "P": "pressure_plate_wood",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "rail_detector",
+    "count": 6
+   }
+  },
+  {
+   "id": "rail_activator",
+   "station": "workbench",
+   "shape": [
+    "ISI",
+    "IWI",
+    "ISI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "S": "stick",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "rail_activator",
+    "count": 6
+   }
+  },
+  {
+   "id": "cart_chest",
+   "station": "workbench",
+   "shapeless": [
+    "cart",
+    "chest"
+   ],
+   "output": {
+    "item": "cart_chest",
+    "count": 1
+   }
+  },
+  {
+   "id": "cart_hopper",
+   "station": "workbench",
+   "shapeless": [
+    "cart",
+    "hopper"
+   ],
+   "output": {
+    "item": "cart_hopper",
+    "count": 1
+   }
+  },
+  {
+   "id": "cart_furnace",
+   "station": "workbench",
+   "shapeless": [
+    "cart",
+    "furnace"
+   ],
+   "output": {
+    "item": "cart_furnace",
+    "count": 1
+   }
+  },
+  {
+   "id": "cart_tnt",
+   "station": "workbench",
+   "shapeless": [
+    "cart",
+    "tnt"
+   ],
+   "output": {
+    "item": "cart_tnt",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

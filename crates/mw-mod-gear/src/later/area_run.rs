@@ -3,11 +3,14 @@
 //! 撤销记录里的“格子版本”取该格改动后的方块编号：现在的方块不等于它，说明别处动过，整条保留。
 
 use super::area_state::{AreaLater, Clip};
-use crate::host::{AreaHost, AreaOp, AreaReport, AreaRun, AreaStop, Cell, Pool};
+use crate::host::{AreaHost, AreaOp, AreaReport, AreaRun, AreaRunOutcome, AreaStop, Cell, Pool};
 use crate::system::GearSystem;
+use mw_gear::tools_area_builder_later::guard::{
+    decide_clear_cell, ClearDecision, ClearGuard, ClearSkipCount,
+};
 use mw_gear::tools_area_builder_later::modes::stake_selection;
 use mw_gear::tools_area_builder_later::undo::{Change, UndoError, UndoLog};
-use mw_gear::tools_area_builder_later::{Builder, Region};
+use mw_gear::tools_area_builder_later::{Builder, Op, Region};
 use mw_runtime::coord;
 use std::collections::BTreeMap;
 
@@ -23,11 +26,22 @@ struct Plan {
     takes: BTreeMap<u32, u64>,
     gives: BTreeMap<u32, u64>,
     report: AreaReport,
+    skipped: ClearSkipCount,
     clip: Option<Clip>,
 }
 
 fn usable(b: &Builder, p: Pool) -> u64 {
     b.usable(p.bag, p.net)
+}
+
+fn gear_op(op: AreaOp) -> Op {
+    match op {
+        AreaOp::Fill => Op::Fill,
+        AreaOp::Clear => Op::Clear,
+        AreaOp::Replace => Op::Replace,
+        AreaOp::Copy => Op::Copy,
+        AreaOp::Paste => Op::Paste,
+    }
 }
 
 /// 单格的目标方块；无需改动返回原方块。
@@ -46,6 +60,7 @@ fn plan(
     req: &AreaRun,
     r: &Region,
     clip: Option<&Clip>,
+    allow_protected: bool,
     h: &dyn AreaHost,
 ) -> Result<Plan, String> {
     let total = r.volume();
@@ -66,23 +81,36 @@ fn plan(
             takes: BTreeMap::new(),
             gives: BTreeMap::new(),
             report,
+            skipped: ClearSkipCount::default(),
             clip,
         });
     }
     let timed = (b.rate() * req.budget_ms / 1000).min(total);
     let per = b.energy_per_block();
+    let guard = ClearGuard { allow_protected };
+    let op = gear_op(req.op);
     let mut p = Plan {
         changes: Vec::new(),
         takes: BTreeMap::new(),
         gives: BTreeMap::new(),
         report: AreaReport::default(),
+        skipped: ClearSkipCount::default(),
         clip: None,
     };
     let mut energy = h.energy();
     for (i, c) in cells_of(r).enumerate().take(timed as usize) {
         let before = h.block(c).ok_or("区域含未加载的区块")?;
-        let k = clip.and_then(|k| k.blocks.get(i).copied());
-        let after = target(req.op, before, req.block, k);
+        let protected = (before != 0).then(|| h.protected_kind(c)).flatten();
+        let after = match decide_clear_cell(op, protected, guard) {
+            ClearDecision::SkipProtected(kind) => {
+                p.skipped.record(kind);
+                before
+            }
+            ClearDecision::Proceed => {
+                let k = clip.and_then(|k| k.blocks.get(i).copied());
+                target(req.op, before, req.block, k)
+            }
+        };
         if after != before {
             let left = total - i as u64;
             let stop =
@@ -141,7 +169,7 @@ pub(super) fn region_of(a: &AreaLater, corners: Option<[Cell; 2]>) -> Result<Reg
 }
 
 impl GearSystem {
-    /// 在宿主的世界里执行一次区域作业：按真实方块、背包与联网存储扣料退料，并扣能量。
+    /// 执行一次区域作业，默认保护容器与机器本体（`allow_protected = false`）。
     ///
     /// 出错时世界、背包与能量都不变。复制只更新复制记录；其余操作的实际改动入撤销记录。
     pub fn area_run(
@@ -149,6 +177,16 @@ impl GearSystem {
         req: &AreaRun,
         host: &mut dyn AreaHost,
     ) -> Result<AreaReport, String> {
+        self.area_run_checked(req, false, host).map(|o| o.report)
+    }
+
+    /// 执行一次区域作业并返回护箱跳过统计；仅在 `allow_protected` 为 `true` 时允许拆除或替换容器与机器。
+    pub fn area_run_checked(
+        &mut self,
+        req: &AreaRun,
+        allow_protected: bool,
+        host: &mut dyn AreaHost,
+    ) -> Result<AreaRunOutcome, String> {
         let a = &mut self.later.area;
         let b = a.builders.get(&req.id).ok_or("指定建造器不存在")?.clone();
         let mut r = region_of(a, req.corners)?;
@@ -170,7 +208,7 @@ impl GearSystem {
         if matches!(req.op, AreaOp::Fill | AreaOp::Replace) && req.block == 0 {
             return Err("放置的方块编号必须大于 0".into());
         }
-        let p = plan(&b, req, &r, a.clip.as_ref(), host)?;
+        let p = plan(&b, req, &r, a.clip.as_ref(), allow_protected, host)?;
         for c in &p.changes {
             host.set_block(c.cell, c.after);
         }
@@ -181,7 +219,11 @@ impl GearSystem {
         }
         a.undo.push(p.changes);
         self.dirty = true;
-        Ok(p.report)
+        Ok(AreaRunOutcome {
+            report: p.report,
+            skipped_containers: p.skipped.containers,
+            skipped_machines: p.skipped.machines,
+        })
     }
 
     /// 撤销最近一次区域作业：逐格复核方块仍是改动后的样子，并核对背包能退回与收回。

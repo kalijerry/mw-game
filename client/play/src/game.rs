@@ -64,6 +64,7 @@ pub struct VoxelGame {
     /// 镜头不随载具倾斜。
     pub(crate) level_view: bool,
     /// 关掉「看得见的生产」的新增画面，见 [`VoxelGame::set_visible_production`]。
+    #[cfg(feature = "factory")]
     pub(crate) hide_production: bool,
     pub(crate) hive_bees: crate::hive_bees::HiveBees,
     #[cfg(feature = "factory")]

@@ -55,6 +55,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "paper"
     "display_frame"
     "cartography"
+    "transport_auto"
     "mobility"
 };
 
@@ -156,6 +157,14 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "banner_green",
             "banner_blue",
             "banner_violet",
+        ]),
+        "transport_auto" => Some(&[
+            "rail_detector",
+            "rail_activator",
+            "cart_chest",
+            "cart_hopper",
+            "cart_furnace",
+            "cart_tnt",
         ]),
         "mobility" => Some(&["warp_pearl"]),
         _ => None,
