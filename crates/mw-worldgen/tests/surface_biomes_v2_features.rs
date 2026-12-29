@@ -181,6 +181,9 @@ fn eyebloom_pale_guard_and_bounce_fungus_rules_hold() {
     ));
 
     assert!(pale_guard_is_frozen([0, 0, 10], [1, 0, 10]));
+    assert!(pale_guard_is_frozen([i64::MAX, 0, 0], [i64::MAX, 0, 0]));
+    assert!(!pale_guard_is_frozen([i64::MIN, 0, 0], [i64::MAX, 0, 0]));
+    assert!(!pale_guard_is_frozen([0, 0, 0], [1, 0, 0]));
     assert!(!pale_guard_is_frozen([0, 0, 10], [0, 0, -10]));
     assert!(!pale_guard_is_frozen([0, 0, 10], [10, 0, 1]));
     assert_eq!(PALE_HEART_DROPS, [("resin_block", 2), ("pale_heart", 1)]);

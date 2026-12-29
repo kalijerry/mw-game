@@ -85,22 +85,26 @@ pub const fn should_spawn_pale_guard(
 /// 当玩家视线向量 `look_dir` 与从玩家指向守卫的向量 `to_guard` 夹角足够小时
 /// （`dot > 0` 且 `dot^2 >= 0.5 * |look|^2 * |to|^2`，约 ±45° 视锥），守卫保持静止。
 pub fn pale_guard_is_frozen(look_dir: [i64; 3], to_guard: [i64; 3]) -> bool {
-    let dot = i128::from(look_dir[0]) * i128::from(to_guard[0])
-        + i128::from(look_dir[1]) * i128::from(to_guard[1])
-        + i128::from(look_dir[2]) * i128::from(to_guard[2]);
+    let scale = |v: [i64; 3]| -> Option<[i128; 3]> {
+        let max_abs = v.into_iter().map(i64::unsigned_abs).max()?;
+        if max_abs == 0 {
+            return None;
+        }
+        // 将最大分量缩至 < 2^29，保证三项平方和 < 2^60，二次积 < 2^121，无 i128 溢出。
+        let shift = 35_u32.saturating_sub(max_abs.leading_zeros());
+        let denom = 1_i128 << shift;
+        Some(v.map(|c| i128::from(c) / denom))
+    };
+    let (Some(l), Some(g)) = (scale(look_dir), scale(to_guard)) else {
+        return false;
+    };
+    let dot = l[0] * g[0] + l[1] * g[1] + l[2] * g[2];
     if dot <= 0 {
         return false;
     }
-    let l2 = i128::from(look_dir[0]).pow(2)
-        + i128::from(look_dir[1]).pow(2)
-        + i128::from(look_dir[2]).pow(2);
-    let g2 = i128::from(to_guard[0]).pow(2)
-        + i128::from(to_guard[1]).pow(2)
-        + i128::from(to_guard[2]).pow(2);
-    if l2 == 0 || g2 == 0 {
-        return false;
-    }
-    dot * dot * 2 >= l2 * g2
+    let l2 = l[0] * l[0] + l[1] * l[1] + l[2] * l[2];
+    let g2 = g[0] * g[0] + g[1] * g[1] + g[2] * g[2];
+    l2 > 0 && g2 > 0 && dot * dot * 2 >= l2 * g2
 }
 
 /// 弹跳木耳大小两态（可由骨粉从小态放大为大态）。

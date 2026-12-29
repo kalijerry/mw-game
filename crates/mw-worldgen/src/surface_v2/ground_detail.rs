@@ -13,8 +13,8 @@ use crate::surface_v2::SURFACE_BIOME_VERSION;
 use crate::terrain::SEA_LEVEL;
 use mw_world::Coord;
 
-const SALT_BAMBOO: u32 = 0xF53;
-const SALT_GROUND_DETAIL: u32 = 0xF59;
+pub(crate) const SALT_BAMBOO: u32 = 0xF53;
+pub(crate) const SALT_GROUND_DETAIL: u32 = 0xF59;
 
 fn set_if(
     chunk: &mut dyn ChunkAccess,

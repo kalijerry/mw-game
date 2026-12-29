@@ -9,13 +9,13 @@ use crate::surface_v2::SURFACE_BIOME_VERSION;
 use crate::terrain::{HeightSource, SEA_LEVEL};
 use mw_world::{coord, set_column_climate, ChunkPos, Coord, WaterTones, CHUNK_SIZE};
 
-const SALT_TEMP: u32 = 0xF40;
-const SALT_HUMID: u32 = 0xF41;
-const SALT_OCEAN: u32 = 0xF42;
-const SALT_SPECIAL: u32 = 0xF43;
-const SALT_WARP_X: u32 = 0xF44;
-const SALT_WARP_Z: u32 = 0xF45;
-const SALT_SHORE: u32 = 0xF46;
+pub(crate) const SALT_TEMP: u32 = 0xF40;
+pub(crate) const SALT_HUMID: u32 = 0xF41;
+pub(crate) const SALT_OCEAN: u32 = 0xF42;
+pub(crate) const SALT_SPECIAL: u32 = 0xF43;
+pub(crate) const SALT_WARP_X: u32 = 0xF44;
+pub(crate) const SALT_WARP_Z: u32 = 0xF45;
+pub(crate) const SALT_SHORE: u32 = 0xF46;
 
 #[inline]
 fn q12_to_sub(v_q12: i64) -> i128 {

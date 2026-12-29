@@ -33,6 +33,16 @@ pub(crate) fn build_registry(packs: &[Box<dyn GameplayPack>]) -> Result<BuiltAct
         tile_block: crate::village::VILLAGER_TILE,
     });
     regs.push(ActorTypeReg {
+        kind: crate::village::WANDERING_TRADER_KIND,
+        spec: crate::village::WANDERING_SPEC,
+        tile_block: crate::village::WANDERING_TILE,
+    });
+    regs.push(ActorTypeReg {
+        kind: crate::village::PACK_BEAST_KIND,
+        spec: crate::village::PACK_BEAST_SPEC,
+        tile_block: crate::village::PACK_BEAST_TILE,
+    });
+    regs.push(ActorTypeReg {
         kind: crate::vehicles::MOUNT_KIND,
         spec: crate::vehicles::MOUNT_SPEC,
         tile_block: crate::vehicles::MOUNT_TILE,

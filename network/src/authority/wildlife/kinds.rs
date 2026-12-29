@@ -11,6 +11,7 @@ pub(super) fn with_base<'a>(extra: &[(&'a str, ActorSpec)]) -> Vec<(&'a str, Act
         (mw_crew::DRONE_KIND, crew::DRONE_SPEC),
         (mw_crew::TRUCK_KIND, crew::TRUCK_SPEC),
         (mw_transport::MOUNT_KIND, vehicles::MOUNT_SPEC),
+        (mw_village::PACK_BEAST_KIND, wandering::PACK_BEAST_SPEC),
         (
             mw_mainline::ENTITY_RIFT_SENTINEL,
             crate::authority::mainline::combat_boss::RIFT_SENTINEL_SPEC,
@@ -21,6 +22,7 @@ pub(super) fn with_base<'a>(extra: &[(&'a str, ActorSpec)]) -> Vec<(&'a str, Act
         ),
         (mw_village::VILLAGER_KIND, village::VILLAGER_SPEC),
         (WANDERER, WANDERER_SPEC),
+        (mw_village::WANDERING_TRADER_KIND, wandering::WANDERING_SPEC),
     ]
     .into_iter()
     .chain(extra.iter().copied())

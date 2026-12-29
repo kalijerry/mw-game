@@ -32,6 +32,8 @@ pub const SALT_PALE_OAK: u32 = 0xF56;
 pub const SALT_AUTUMN_POPLAR: u32 = 0xF57;
 /// 倒伏枯木放置盐值。
 pub const SALT_FALLEN_LOG: u32 = 0xF58;
+/// 苍白垂苔垂挂盐值。
+pub const SALT_PALE_HANGING_MOSS: u32 = 0xF5B;
 
 /// 跨区块特征最大水平半径（格）。
 pub const FEATURE_REACH: Coord = 4;
@@ -197,7 +199,7 @@ pub fn place_pale_oak(
             let dh = hash2_versioned(
                 SURFACE_BIOME_VERSION,
                 ctx.seed,
-                SALT_PALE_OAK + 1,
+                SALT_PALE_HANGING_MOSS,
                 x + dx,
                 z + dz,
             );

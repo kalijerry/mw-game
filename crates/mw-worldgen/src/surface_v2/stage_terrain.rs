@@ -16,13 +16,13 @@ use crate::terrain::SEA_LEVEL;
 use mw_world::Coord;
 
 /// 沙漠沙丘起伏盐值。
-const SALT_DUNE: u32 = 0xF47;
+pub(crate) const SALT_DUNE: u32 = 0xF47;
 /// 恶地陶瓦条带抖动盐值。
-const SALT_STRATA: u32 = 0xF48;
+pub(crate) const SALT_STRATA: u32 = 0xF48;
 /// 冰山单元网格盐值。
-const SALT_ICEBERG: u32 = 0xF50;
+pub(crate) const SALT_ICEBERG: u32 = 0xF50;
 /// 珊瑚底斑块盐值。
-const SALT_CORAL_BED: u32 = 0xF5A;
+pub(crate) const SALT_CORAL_BED: u32 = 0xF5A;
 
 /// 冰山单元边长（格）与扫描半径。
 const ICEBERG_CELL: Coord = 32;
