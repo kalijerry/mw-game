@@ -69,6 +69,7 @@ impl Settings {
                 | Field::Glow
                 | Field::DepthBlur
                 | Field::GlobalLight
+                | Field::ImprovedFog
                 | Field::Upscale
                 | Field::FrameGen
                 | Field::ShowFps
@@ -78,6 +79,7 @@ impl Settings {
                 | Field::DevTools
                 | Field::ThreadAuto
                 | Field::MuteUnfocused
+                | Field::Subtitles
                 | Field::SpatialAudio
                 | Field::Language
                 | Field::SneakMode
@@ -104,6 +106,7 @@ impl Settings {
             Field::Vsync => self.vsync = !self.vsync,
             Field::Glow => self.glow = !self.glow,
             Field::GlobalLight => self.global_light = !self.global_light,
+            Field::ImprovedFog => self.improved_fog = !self.improved_fog,
             Field::DepthBlur => self.depth_blur = !self.depth_blur,
             Field::Upscale => self.upscale.toggle(),
             Field::FrameGen => self.upscale.toggle_generate(),
@@ -114,6 +117,7 @@ impl Settings {
             Field::DevTools => self.dev_tools = !self.dev_tools,
             Field::ThreadAuto => self.thread_auto = !self.thread_auto,
             Field::MuteUnfocused => self.audio.mute_unfocused = !self.audio.mute_unfocused,
+            Field::Subtitles => self.audio.subtitles = !self.audio.subtitles,
             Field::SpatialAudio => self.audio.spatial_mode = self.audio.spatial_mode.next(),
             Field::Language => {
                 self.locale = if self.locale == crate::i18n::DEFAULT_LOCALE {
@@ -166,10 +170,19 @@ impl Settings {
             Field::GuiScale => self.gui_scale.round().clamp(0.0, 3.0) / 3.0,
             Field::Volume => self.master_volume,
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
+            Field::Subtitles => self.audio.subtitles as u8 as f32,
+            Field::MusicGap => {
+                (self
+                    .audio
+                    .music_gap_secs
+                    .min(super::audio::MAX_MUSIC_GAP_SECS) as f32)
+                    / super::audio::MAX_MUSIC_GAP_SECS as f32
+            }
             Field::SpatialAudio => self.audio.spatial_mode.fraction(),
             Field::Vsync => self.vsync as u8 as f32,
             Field::Glow => self.glow as u8 as f32,
             Field::GlobalLight => self.global_light as u8 as f32,
+            Field::ImprovedFog => self.improved_fog as u8 as f32,
             Field::DepthBlur => self.depth_blur as u8 as f32,
             Field::Shaders => self.shaders.fraction(),
             Field::GraphicsBackend => self.graphics_backend.fraction(),

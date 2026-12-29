@@ -225,46 +225,8 @@ impl LoadingScene {
 impl App {
     /// 将标题页的本地启动请求翻译为后台加载任务，分配全局单调 `job_id`。
     pub(in crate::voxel_app) fn start_loading_launch(&mut self, shell: Shell, launch: Launch) {
-        let job = match launch {
-            Launch::Local {
-                dir,
-                seed,
-                profile,
-                creative,
-                packs,
-                edition,
-                is_new,
-                preset,
-                gamerules,
-            } if is_new || dir.is_none() => WorkerJob::Create {
-                dir,
-                seed,
-                profile,
-                creative,
-                packs,
-                edition,
-                preset,
-                gamerules,
-            },
-            Launch::Local {
-                dir: Some(dir),
-                seed,
-                profile,
-                creative,
-                packs,
-                preset,
-                ..
-            } => WorkerJob::ExistingLocal {
-                dir,
-                seed,
-                profile,
-                creative,
-                packs,
-                preset,
-            },
-            Launch::OpenWorld { slug } => WorkerJob::OpenWorld { slug },
-            Launch::Continue => WorkerJob::Continue,
-            _ => return,
+        let Some(job) = WorkerJob::from_launch(launch) else {
+            return;
         };
         let job_id = self.next_job_id;
         self.next_job_id = self.next_job_id.saturating_add(1);

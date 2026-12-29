@@ -1,13 +1,13 @@
 //! 联机气动滑翔翼权威校验测试：防无翼加速、破损保护拒放宽、火箭窗口与撞墙伤害。
 
-use super::tests_scenarios::{rig_from_blocks, ME, TICKET};
-use super::*;
+use super::super::tests_scenarios::{rig_from_blocks, ME, TICKET};
+use super::super::*;
 use crate::dimension::DimScope;
 use mw_coord::Coord;
 use mw_items::ItemStack;
 use mw_sandbox::glide::{wear_aero_glider, AERO_GLIDER_KEY};
 
-fn setup_glider_rig(worn: bool, broken: bool) -> Result<super::tests_scenarios::Rig> {
+fn setup_glider_rig(worn: bool, broken: bool) -> Result<super::super::tests_scenarios::Rig> {
     let floor: Vec<[Coord; 3]> = (-2..=2)
         .flat_map(|x| (-20..=2).map(move |z| [x, 0, z]))
         .collect();
@@ -143,7 +143,7 @@ fn sudden_stop_while_gliding_deals_wall_impact_damage() -> Result<()> {
 
 #[test]
 fn boost_inactive_at_zero_and_zero_dt_skips_fake_impact() -> Result<()> {
-    let glide = super::glide::GlideAuthority::default();
+    let glide = super::GlideAuthority::default();
     assert!(!glide.boost_active(0), "未授权时 now_ms == 0 不得误判推进");
 
     let mut rig = setup_glider_rig(true, false)?;

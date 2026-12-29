@@ -121,8 +121,9 @@ impl AuthorityState {
         feet: [f64; 3],
         base_cap: f32,
         ms: u64,
-        gliding_pose: bool,
+        proposed: &super::PlayerPose,
     ) -> f32 {
+        let gliding_pose = proposed.prone && !proposed.crouching;
         if !gliding_pose
             || !self.wearing_usable_aero_glider(id)
             || !self.is_airborne_for_glide(ticket, feet)
@@ -212,7 +213,7 @@ impl AuthorityState {
             }
             dmg
         };
-        if damage == 0 || self.creative(id) || !self.server.srv_world.gamerules.fall_damage {
+        if damage == 0 || self.mode_flight(id) || !self.server.srv_world.gamerules.fall_damage {
             return;
         }
         if let Err(e) = self.hurt(id, damage, DamageSource::Fall) {
@@ -220,3 +221,6 @@ impl AuthorityState {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

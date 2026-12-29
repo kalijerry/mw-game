@@ -39,7 +39,7 @@ pub struct WorldSummary {
     pub backup_count: usize,
 }
 
-fn validate_slug(slug: &str) -> Result<(), SaveError> {
+pub(crate) fn validate_slug(slug: &str) -> Result<(), SaveError> {
     let invalid = |why: &str| SaveError::Corrupt(format!("世界标识不合法（{why}）：{slug:?}"));
     if slug.is_empty() {
         return Err(invalid("不能为空"));
@@ -63,7 +63,7 @@ fn validate_display_name(name: &str) -> Result<(), SaveError> {
     Ok(())
 }
 
-fn ensure_world_dir(dir: &Path, slug: &str) -> Result<(), SaveError> {
+pub(crate) fn ensure_world_dir(dir: &Path, slug: &str) -> Result<(), SaveError> {
     let meta = fs::symlink_metadata(dir)?;
     if !meta.file_type().is_dir() {
         return Err(SaveError::Corrupt(format!("目标不是普通目录：{slug}")));

@@ -102,6 +102,36 @@ impl TitleScene {
                         })
                 })
             }
+            TitleAction::ExportWorld { slug } => {
+                storage::world_location(&slug).and_then(|(parent, _dir)| {
+                    let export_root = parent.join(if slug == "exports" {
+                        "world-exports"
+                    } else {
+                        "exports"
+                    });
+                    let mut stamp = storage::unix_now();
+                    while export_root.join(format!("{slug}-export-{stamp}")).exists() {
+                        stamp = stamp.saturating_add(1);
+                    }
+                    mw_save::export::export_world(&parent, &slug, &export_root, stamp)
+                        .map(|path| {
+                            let name = path
+                                .file_name()
+                                .map(|n| n.to_string_lossy().into_owned())
+                                .unwrap_or_else(|| slug.clone());
+                            (
+                                mw_ui::i18n::tr_args("desk.title.exported", &[("name", &name)]),
+                                Some(slug),
+                            )
+                        })
+                        .map_err(|e| {
+                            mw_ui::i18n::tr_args(
+                                "desk.title.export_failed",
+                                &[("error", &e.to_string())],
+                            )
+                        })
+                })
+            }
             TitleAction::DeleteWorld { slug, confirm_slug } => storage::world_location(&slug)
                 .and_then(|(parent, _)| {
                     mw_save::manage::delete_world(&parent, &slug, &confirm_slug)

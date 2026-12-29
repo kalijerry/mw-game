@@ -16,6 +16,10 @@ pub enum Mode {
     Survival,
     /// 创造。能否进入由宿主授权，本域不判。
     Creative,
+    /// 冒险：默认禁止拆放方块，仅允许携带白名单标签的物品对目标操作。
+    Adventure,
+    /// 旁观：穿墙飞行、隐身、免伤、不可改世界或触发机关。
+    Spectator,
 }
 
 impl Mode {
@@ -24,6 +28,8 @@ impl Mode {
         match self {
             Mode::Survival => 0,
             Mode::Creative => 1,
+            Mode::Adventure => 2,
+            Mode::Spectator => 3,
         }
     }
 
@@ -32,8 +38,40 @@ impl Mode {
         match code {
             0 => Some(Mode::Survival),
             1 => Some(Mode::Creative),
+            2 => Some(Mode::Adventure),
+            3 => Some(Mode::Spectator),
             _ => None,
         }
+    }
+
+    /// 规范名称。
+    pub const fn word(self) -> &'static str {
+        match self {
+            Mode::Survival => "survival",
+            Mode::Creative => "creative",
+            Mode::Adventure => "adventure",
+            Mode::Spectator => "spectator",
+        }
+    }
+
+    /// 是否处于创造模式。
+    pub const fn is_creative(self) -> bool {
+        matches!(self, Mode::Creative)
+    }
+
+    /// 是否处于冒险模式。
+    pub const fn is_adventure(self) -> bool {
+        matches!(self, Mode::Adventure)
+    }
+
+    /// 是否处于旁观模式。
+    pub const fn is_spectator(self) -> bool {
+        matches!(self, Mode::Spectator)
+    }
+
+    /// 是否自带飞行能力（创造与旁观）。
+    pub const fn has_flight(self) -> bool {
+        matches!(self, Mode::Creative | Mode::Spectator)
     }
 }
 
@@ -97,19 +135,19 @@ impl PlayerCore {
         }
     }
 
-    /// 指定模式的背包。
+    /// 指定模式的背包。冒险与旁观共用生存背包以免丢失携带物品。
     pub fn inv(&self, mode: Mode) -> &PlayerInv {
         match mode {
-            Mode::Survival => &self.survival,
             Mode::Creative => &self.creative,
+            Mode::Survival | Mode::Adventure | Mode::Spectator => &self.survival,
         }
     }
 
     /// 指定模式的背包，可写。
     pub fn inv_mut(&mut self, mode: Mode) -> &mut PlayerInv {
         match mode {
-            Mode::Survival => &mut self.survival,
             Mode::Creative => &mut self.creative,
+            Mode::Survival | Mode::Adventure | Mode::Spectator => &mut self.survival,
         }
     }
 

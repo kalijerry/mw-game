@@ -252,15 +252,9 @@ impl AuthorityState {
         let way = std::array::from_fn(|i| (to[i] - from[i]) as f32);
         let sample = physics::sample_frame(self, None, ms);
         let passive = super::frame_drift::overworld_passive(p, &sample, from, mode, dt);
-        let (horiz_cap, creative) = self.run_limits(id, creative);
-        let horiz_cap = self.glide_horiz_cap(
-            id,
-            ticket,
-            from,
-            horiz_cap,
-            ms,
-            proposed.prone && !proposed.crouching,
-        );
+        let spectator = self.spectator(id);
+        let (horiz_cap, creative) = self.run_limits(id, creative || spectator);
+        let horiz_cap = self.glide_horiz_cap(id, ticket, from, horiz_cap, ms, &proposed);
         let try_lift = || {
             // 升降台穿层：不沿途查碰撞，只核对两端与落点。
             let hop = lift::lift_hop(self, from, to, proposed.lift)
@@ -280,7 +274,13 @@ impl AuthorityState {
         else {
             return try_lift().ok_or(RejectReason::Speed);
         };
-        if !(clear_with_height(self, ticket, from, to, height)
+        if spectator {
+            let auth_ok = self.grants.authorize(ticket, chunk(from)).is_some()
+                && self.grants.authorize(ticket, chunk(to)).is_some();
+            if !auth_ok {
+                return Err(RejectReason::Collision);
+            }
+        } else if !(clear_with_height(self, ticket, from, to, height)
             || stuck::gets_out(self, ticket, from, to, height)
             // 被埋住的人原地不动什么也没要，不算撞墙。
             || (from == to && tall <= height))

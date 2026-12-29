@@ -18,6 +18,9 @@ pub(super) fn apply_quality(
     } else {
         DepthBlur::Off
     });
+    if let Some((voxels, _)) = gpu.voxels() {
+        voxels.set_improved_fog(q.improved_fog);
+    }
     gpu.set_quality(Quality {
         scale: q.scale,
         temporal: q.temporal,

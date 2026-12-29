@@ -2,7 +2,6 @@
 
 use crate::session::Session;
 use crate::window::OpenWindow;
-use mw_play::Mode;
 use mw_world::{delta, BlockPos, BlockRegistry, Coord};
 use serde_json::{json, Value};
 mod find_ops;
@@ -57,10 +56,7 @@ pub fn state_json(s: &Session) -> Value {
         })
     });
     let screen = s.window.as_ref().map_or("playing", OpenWindow::screen_name);
-    let mode = match s.mode {
-        Mode::Survival => "survival",
-        Mode::Creative => "creative",
-    };
+    let mode = s.mode.key();
     let mut v = json!({
         "mode": mode,
         "screen": screen,
