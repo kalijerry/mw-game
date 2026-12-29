@@ -76,6 +76,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "jukebox"
     "portable_storage"
     "fishing_loot"
+    "copper_golem"
 };
 
 mod tool_group;

@@ -22,6 +22,14 @@ pub fn lock_slots(name: &str) -> Option<usize> {
     }
     Some(match name.strip_prefix("base:")? {
         "chest" | "trapped_chest" => 27,
+        "copper_chest"
+        | "copper_chest_exposed"
+        | "copper_chest_weathered"
+        | "copper_chest_oxidized"
+        | "waxed_copper_chest"
+        | "waxed_copper_chest_exposed"
+        | "waxed_copper_chest_weathered"
+        | "waxed_copper_chest_oxidized" => 27,
         "jukebox" => 1,
         "crafter" => 10,
         "dispenser" | "dispenser:east" | "dispenser:south" | "dispenser:west" | "dispenser:up"

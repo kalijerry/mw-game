@@ -169,6 +169,10 @@ const LOOT: [Table; 4] = [
         ("berry", 2, 5, 6000),
         ("copper_ingot", 1, 3, 4000),
         ("ruin_trace", 1, 1, 10000),
+        ("music_disc_hearth", 1, 1, 300),
+        ("music_disc_moss", 1, 1, 300),
+        ("music_disc_glacier", 1, 1, 300),
+        ("music_disc_aurora", 1, 1, 300),
     ],
     &[
         ("copper_ingot", 3, 8, 10000),
@@ -178,6 +182,10 @@ const LOOT: [Table; 4] = [
         ("copper_pick", 1, 1, 1500),
         ("ruin_scrap_gear", 1, 1, 10000),
         ("ruin_scrap_motor", 1, 1, 10000),
+        ("music_disc_stone", 1, 1, 300),
+        ("music_disc_archive", 1, 1, 300),
+        ("music_disc_anvil", 1, 1, 300),
+        ("music_disc_chamber", 1, 1, 300),
     ],
     &[
         ("iron_ingot", 2, 6, 10000),
@@ -188,6 +196,10 @@ const LOOT: [Table; 4] = [
         ("bucket", 1, 1, 2000),
         ("ruin_scrap_board", 1, 1, 10000),
         ("ruin_scrap_coil", 1, 1, 10000),
+        ("music_disc_sulfur", 1, 1, 300),
+        ("music_disc_cinder", 1, 1, 300),
+        ("music_disc_prism", 1, 1, 300),
+        ("music_disc_rime", 1, 1, 300),
     ],
     &[
         ("iron_ingot", 6, 12, 10000),
@@ -198,6 +210,9 @@ const LOOT: [Table; 4] = [
         ("roast_meat", 3, 6, 6000),
         ("ruin_scrap_valve", 1, 1, 10000),
         ("ruin_scrap_casing", 1, 1, 10000),
+        ("music_disc_tide", 1, 1, 300),
+        ("music_disc_warden", 1, 1, 300),
+        ("music_disc_crown", 1, 1, 300),
     ],
 ];
 

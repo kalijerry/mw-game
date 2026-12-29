@@ -12,6 +12,7 @@
 
 pub mod access_tags;
 pub mod armor;
+pub mod armor_dye;
 pub mod bom;
 pub mod bookmark;
 pub mod bookmark_preset;
@@ -56,6 +57,7 @@ pub use resource::{is_variant, resource_name_of, split_resource_name, MAX_RESOUR
 pub use saved_order::{decode_order, encode_order, ORDER_DOMAIN};
 /// 配方图鉴检索语法、实时可合成筛选、排序与变体折叠索引。
 pub mod search;
+pub mod smithing_trim;
 /// 背包整理：合并同种物品，按类别与标识排序。
 pub mod sort;
 pub mod source;
@@ -95,6 +97,9 @@ pub use access_tags::{
     CAN_PLACE_ON_KEY,
 };
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
+pub use armor_dye::{
+    mix_armor_dye, mix_standard_dyes, wash_armor_dye, RgbColor, StandardDye, ARMOR_DYE_KEY,
+};
 pub use bom::{
     BomNode, BomOptions, BomRules, BomSummary, BomTarget, Catalyst, ContainerRemainder,
     Craftability, CycleGuard, IngredientPool, Leftover, ProcessKind, RawMaterial, StockSource,
@@ -129,6 +134,10 @@ pub use recipe::{Kind, Recipe, RecipeRegistry};
 pub use search::{
     CatalogSlot, CatalogSort, CollapsibleGroup, CraftabilityCache, CraftableFilter, ItemSearchMeta,
     SearchQuery,
+};
+pub use smithing_trim::{
+    apply_smithing_upgrade, upgrade_durability_damage, ArmorTrim, GearSnapshot, SmithingError,
+    TrimMaterial, TrimPattern, UpgradeRecipe, ARMOR_TRIM_KEY,
 };
 pub use stations::{FluidRecipe, StationBook};
 pub use storage::{

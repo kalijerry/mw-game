@@ -1,0 +1,11 @@
+{
+  "base:copper_chest_weathered": {
+    "faces": {
+      "down": "dye_teal",
+      "front": "chest_copper_front",
+      "side": "lime_floor_tile",
+      "up": "dye_teal"
+    },
+    "model": "faces"
+  }
+}

@@ -1,5 +1,4 @@
 //! 崩溃后按序重放交接日志，在开放入场之前完成。
-//!
 //! 对 `applied_upto` 之后的每条 `Applied` 记录，逐域比较当前修订：全部等于“提交前修订”
 //! 则重做各域并把回执放回会话账本；全部等于“提交后修订”说明已含，跳过；其余情况停止
 //! 并报告，服务不启动，现场保留。被 `Fault` 作废的序号与 `Sealed` 的处理见各分支。
@@ -230,8 +229,7 @@ fn redo(
             let (_, dim) = split_qualified(&d.name)?;
             let stage =
                 ContainersStage::decode(&d.stage).map_err(|e| anyhow!("containers stage: {e}"))?;
-            // 记录里的时间是服务运行的墙钟毫秒，不是游戏时间；重放不补算熔炉，
-            // 燃烧状态从最近一次存档起算，槽位以日志里的绝对内容为准。
+            // 记录时间是墙钟毫秒：重放不补算熔炉，燃烧从存档起算，槽位以日志为准。
             let rev = st.in_dim(&dim, |st| {
                 let now = st.world.now_ms();
                 st.chests.commit(stage, now);
@@ -252,6 +250,8 @@ fn redo(
             super::factory::vault::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else if split_qualified(&d.name)?.0 == super::decks::DECKS_DOMAIN {
             super::decks::redo(st, &d.name, &d.stage, d.post_rev)?;
+        } else if split_qualified(&d.name)?.0 == super::copper_golem::DOMAIN {
+            super::copper_golem::journal::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else if split_qualified(&d.name)?.0 == FACTORY_ID {
             super::factory::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else {

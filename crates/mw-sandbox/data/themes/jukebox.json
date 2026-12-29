@@ -27,20 +27,20 @@
   }
  ],
  "sources": {
-  "music_disc_hearth": "探索地牢箱子与遗迹补给获取（比较器信号 1）。",
-  "music_disc_moss": "探索地牢箱子获取（比较器信号 2）。",
-  "music_disc_glacier": "探索雪屋地下室宝箱获取（比较器信号 3）。",
-  "music_disc_aurora": "探索雪屋地下室与雪岭宝箱获取（比较器信号 4）。",
-  "music_disc_stone": "探索古城遗址宝箱获取（比较器信号 5）。",
-  "music_disc_archive": "探索古城遗址宝箱获取（比较器信号 6）。",
-  "music_disc_anvil": "探索试炼密室宝箱获取（比较器信号 7）。",
-  "music_disc_chamber": "探索试炼密室宝箱获取（比较器信号 8）。",
-  "music_disc_sulfur": "探索硫磺生态地热宝箱获取（比较器信号 9）。",
-  "music_disc_cinder": "探索硫磺生态与地下矿窟宝箱获取（比较器信号 10）。",
-  "music_disc_prism": "探索冰晶生态宝箱获取（比较器信号 11）。",
-  "music_disc_rime": "探索冰晶生态宝箱获取（比较器信号 12）。",
-  "music_disc_tide": "探索深海遗迹与沉船宝箱获取（比较器信号 13）。",
-  "music_disc_warden": "击败特殊敌怪与守卫概率掉落（比较器信号 14）。",
-  "music_disc_crown": "击败特殊敌怪或通关试炼终局掉落（比较器信号 15）。"
+  "music_disc_hearth": "地下遗迹宝箱",
+  "music_disc_moss": "地下遗迹宝箱",
+  "music_disc_glacier": "地下遗迹宝箱",
+  "music_disc_aurora": "地下遗迹宝箱",
+  "music_disc_stone": "地下遗迹宝箱",
+  "music_disc_archive": "地下遗迹宝箱",
+  "music_disc_anvil": "地下遗迹宝箱",
+  "music_disc_chamber": "地下遗迹宝箱",
+  "music_disc_sulfur": "地下遗迹宝箱",
+  "music_disc_cinder": "地下遗迹宝箱",
+  "music_disc_prism": "地下遗迹宝箱",
+  "music_disc_rime": "地下遗迹宝箱",
+  "music_disc_tide": "地下遗迹宝箱",
+  "music_disc_warden": "地下遗迹宝箱",
+  "music_disc_crown": "地下遗迹宝箱"
  }
 }

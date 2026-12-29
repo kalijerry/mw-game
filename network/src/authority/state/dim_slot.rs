@@ -43,6 +43,8 @@ pub(in crate::authority) struct DimensionState {
     pub(in crate::authority) wildlife: crate::authority::wildlife::Wildlife,
     /// 该维度的信号电路。
     pub(in crate::authority) circuit: crate::authority::circuit::CircuitHost,
+    /// 该维度的铜箱氧化、铜傀儡与雕像姿势。
+    pub(in crate::authority) copper_golems: crate::authority::copper_golem::CopperGolemHost,
     /// 该维度的附着空间。
     pub(in crate::authority) decks: crate::authority::decks::Decks,
     /// 该维度的普通世界掉落碰撞场。
@@ -109,6 +111,10 @@ impl DimensionState {
             chests,
             wildlife,
             circuit,
+            copper_golems: crate::authority::copper_golem::CopperGolemHost {
+                next_id: 1,
+                ..Default::default()
+            },
             decks,
             drop_field,
             space_drops,

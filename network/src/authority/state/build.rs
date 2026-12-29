@@ -177,6 +177,7 @@ pub(in crate::authority) fn build_state(
             dim.farm = hosts.farm;
             dim.husbandry = hosts.husbandry;
             dim.combat = combat;
+            dim.copper_golems = crate::authority::copper_golem::CopperGolemHost::open(&mut store)?;
             dim
         },
         players: super::super::players::Players::for_world(item_reg, recipes, &save.meta.records),

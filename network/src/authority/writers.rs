@@ -54,6 +54,8 @@ pub(super) const ECOLOGY: u64 = u64::MAX - 22;
 pub(super) const JUKEBOX: u64 = u64::MAX - 23;
 /// 钓鱼空挥提竿钩拉掉落物。
 pub(super) const FISHING: u64 = u64::MAX - 24;
+/// 铜质自动分拣傀儡取放物品、氧化凝固与互动。
+pub(super) const COPPER_GOLEM: u64 = u64::MAX - 25;
 
 #[cfg(test)]
 mod tests {
@@ -85,6 +87,7 @@ mod tests {
             super::FISHING,
             super::GATES,
             super::ECOLOGY,
+            super::COPPER_GOLEM,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());
