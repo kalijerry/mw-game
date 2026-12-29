@@ -1,9 +1,18 @@
 {
   "given": [
+    ["produce_pumpkin", "Farm", "base_crop"],
     ["gold_ingot", "World", "copper_golem_gold"],
     ["honeycomb", "World", "copper_golem_wax"],
     ["copper_chest_exposed", "Interact", "copper_golem_oxidize"],
     ["copper_chest_weathered", "Interact", "copper_golem_oxidize"],
-    ["copper_chest_oxidized", "Interact", "copper_golem_oxidize"]
+    ["copper_chest_oxidized", "Interact", "copper_golem_oxidize"],
+    ["copper_golem_statue", "Interact", "copper_golem_scrape"],
+    ["copper_golem_statue_exposed", "Interact", "copper_golem_scrape"],
+    ["copper_golem_statue_weathered", "Interact", "copper_golem_scrape"],
+    ["copper_golem_statue_oxidized", "Interact", "copper_golem_freeze"],
+    ["waxed_copper_golem_statue", "Interact", "copper_golem_waxing"],
+    ["waxed_copper_golem_statue_exposed", "Interact", "copper_golem_waxing"],
+    ["waxed_copper_golem_statue_weathered", "Interact", "copper_golem_waxing"],
+    ["waxed_copper_golem_statue_oxidized", "Interact", "copper_golem_waxing"]
   ]
 }

@@ -23,6 +23,7 @@
   {"key": "waxed_copper_golem_statue_oxidized", "name": "涂蜡氧化铜傀儡雕像", "category": "device", "max_stack": 64, "color": 5416080}
  ],
  "recipes": [
+  {"id": "carved_pumpkin", "station": "hand", "shapeless": ["produce_pumpkin"], "output": {"item": "carved_pumpkin", "count": 1}},
   {"id": "gold_ingot_from_nuggets", "station": "workbench", "shape": ["NNN", "NNN", "NNN"], "key": {"N": "gold_nugget"}, "output": {"item": "gold_ingot", "count": 1}},
   {"id": "gold_nugget_from_ingot", "station": "hand", "shapeless": ["gold_ingot"], "output": {"item": "gold_nugget", "count": 9}},
   {"id": "gold_block", "station": "workbench", "shape": ["III", "III", "III"], "key": {"I": "gold_ingot"}, "output": {"item": "gold_block", "count": 1}},
@@ -33,5 +34,18 @@
   {"id": "waxed_copper_chest_weathered", "station": "hand", "shapeless": ["copper_chest_weathered", "honeycomb"], "output": {"item": "waxed_copper_chest_weathered", "count": 1}},
   {"id": "waxed_copper_chest_oxidized", "station": "hand", "shapeless": ["copper_chest_oxidized", "honeycomb"], "output": {"item": "waxed_copper_chest_oxidized", "count": 1}}
  ],
- "sources": {}
+ "sources": {
+  "honeycomb": "铜傀儡：涂蜡材料，野外采集与蜂箱产出尚未接线",
+  "copper_chest_exposed": "铜傀儡：未涂蜡铜箱随时间氧化",
+  "copper_chest_weathered": "铜傀儡：未涂蜡铜箱随时间氧化",
+  "copper_chest_oxidized": "铜傀儡：未涂蜡铜箱随时间氧化",
+  "copper_golem_statue": "铜傀儡：用斧刮掉雕像的氧化层",
+  "copper_golem_statue_exposed": "铜傀儡：用斧刮掉雕像的氧化层",
+  "copper_golem_statue_weathered": "铜傀儡：用斧刮掉雕像的氧化层",
+  "copper_golem_statue_oxidized": "铜傀儡：傀儡彻底氧化后凝固成雕像",
+  "waxed_copper_golem_statue": "铜傀儡：用蜂蜡给雕像涂蜡",
+  "waxed_copper_golem_statue_exposed": "铜傀儡：用蜂蜡给雕像涂蜡",
+  "waxed_copper_golem_statue_weathered": "铜傀儡：用蜂蜡给雕像涂蜡",
+  "waxed_copper_golem_statue_oxidized": "铜傀儡：用蜂蜡给雕像涂蜡"
+ }
 }

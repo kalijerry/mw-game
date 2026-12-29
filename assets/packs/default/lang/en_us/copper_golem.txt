@@ -23,3 +23,6 @@ ui.crafter.disabled_slots = {} empty slots disabled
 ui.source.copper_golem_gold = Smelted from gold ore or crafted from nuggets
 ui.source.copper_golem_wax = Gathered in the wild or from beehives
 ui.source.copper_golem_oxidize = Unwaxed copper chests oxidize over time
+ui.source.copper_golem_scrape = Scrape oxidation off a copper golem statue with an axe
+ui.source.copper_golem_freeze = A fully oxidized copper golem freezes into a statue
+ui.source.copper_golem_waxing = Wax a copper golem statue with honeycomb

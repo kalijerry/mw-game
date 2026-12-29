@@ -23,3 +23,6 @@ ui.crafter.disabled_slots = 已禁用 {} 个空槽位
 ui.source.copper_golem_gold = 金矿冶炼或金粒合成
 ui.source.copper_golem_wax = 野外采集或蜂箱获取
 ui.source.copper_golem_oxidize = 未涂蜡铜箱随时间自然氧化
+ui.source.copper_golem_scrape = 用斧刮掉铜傀儡雕像的氧化层
+ui.source.copper_golem_freeze = 铜傀儡彻底氧化后凝固成雕像
+ui.source.copper_golem_waxing = 用蜂蜡给铜傀儡雕像涂蜡
