@@ -19,7 +19,7 @@ def pillow_hint(version=None):
     if current == EXPECTED_PILLOW:
         return ""
     return (
-        f"Pillow {current} != {EXPECTED_PILLOW} (CI pack-art.yml "
+        f"Pillow {current} != {EXPECTED_PILLOW} (CI desktop.yml "
         f"pins pillow=={EXPECTED_PILLOW}; vector rasterization differs across versions)"
     )
 

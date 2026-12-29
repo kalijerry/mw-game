@@ -77,7 +77,7 @@ def may_yield(run, mine, heads, now):
 
 # 这些工作流已改到版本标签上跑。旧 PR 上被取消的运行不能再补触发或挪队重跑。
 RETIRED = {"client-check", "industrial", "network", "showcase", "android-check", "android-package",
-           "lab", "telemetry", "autoplay", "release", "save-perf"}
+           "lab", "telemetry", "autoplay", "release", "save-perf", "desktop"}
 
 
 def retired(run):

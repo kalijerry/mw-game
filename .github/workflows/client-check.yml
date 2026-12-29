@@ -1,10 +1,14 @@
-name: 客户端快检
-# 轻量：只在 Linux 上对客户端工作区做 clippy（含全部目标），再跑客户端各包的测试
-# 功能试玩场景（mw-trials）在 play-tests 里用优化配置跑，不在 clippy 任务里用调试配置重跑一遍。（mw-play 汇总所有接线 PR 的数量与顺序断言，
-# 以前只在“正式发版”里才跑，接线 PR 漏改断言没人发现）。全工作区测试与三平台打包仍在“正式发版”里。
+name: 每日检查
+# 每天 04:00 UTC 在主干跑一遍耗时检查，打 v* 标签时也跑；失败自动开 Issue。手动启动可只挑一项。
+# 客户端：clippy 加各包测试。网络：加密连接与服务端。工业：模拟器静态检查、测试与回放。命名：全仓库那遍。
 on:
-  # 耗时检查只在打 RC、正式版标签和每天一次的主干定时里跑；需要时也可手动启动。
   workflow_dispatch:
+    inputs:
+      what:
+        description: 跑哪一项
+        type: choice
+        default: 全部
+        options: [全部, 客户端, 网络, 工业, 命名]
   schedule:
     - cron: '5 4 * * *'
   push:
@@ -13,7 +17,7 @@ permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 env:
   CARGO_INCREMENTAL: 0
   CARGO_PROFILE_DEV_DEBUG: "0"
@@ -21,6 +25,7 @@ env:
 
 jobs:
   clippy:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '客户端' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -94,6 +99,7 @@ jobs:
           key: ${{ steps.deps.outputs.cache-primary-key }}
 
   play-tests:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '客户端' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -131,3 +137,147 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cache/sccache
           key: ${{ steps.deps.outputs.cache-primary-key }}
+
+  network:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '网络' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备快检工具链
+        run: bash tools/ci/rust.sh network rustfmt clippy >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        id: deps
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            network/target/debug
+          key: deps-v4-${{ runner.os }}-${{ runner.arch }}-network-${{ hashFiles('network/Cargo.lock', 'tools/ci/*.sh') }}
+          restore-keys: deps-v4-${{ runner.os }}-${{ runner.arch }}-network-
+      - run: bash network/check.sh x86_64-unknown-linux-gnu
+      - name: 首次写入前剔除本地包、测试和示例
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
+        run: bash tools/ci/deps.sh network
+      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            network/target/debug
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+  lint:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '工业' }}
+    name: 格式与静态检查
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备快检工具链
+        run: bash tools/ci/rust.sh root rustfmt clippy >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        id: deps
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+          key: deps-v4-${{ runner.os }}-${{ runner.arch }}-lint-${{ hashFiles('Cargo.lock', 'tools/ci/*.sh') }}
+          restore-keys: deps-v4-${{ runner.os }}-${{ runner.arch }}-lint-
+      - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu lint
+      - name: 首次写入前剔除本地包、测试和示例
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
+        run: bash tools/ci/deps.sh root
+      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+  test:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '工业' }}
+    name: 测试与回放
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备快检工具链
+        run: bash tools/ci/rust.sh root >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        id: deps
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+          key: deps-v4-${{ runner.os }}-${{ runner.arch }}-test-${{ hashFiles('Cargo.lock', 'tools/ci/*.sh') }}
+          restore-keys: deps-v4-${{ runner.os }}-${{ runner.arch }}-test-
+      - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu test
+        env:
+          MW_PARALLEL_TESTS: 4
+      - name: 首次写入前剔除本地包、测试和示例
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
+        run: bash tools/ci/deps.sh root
+      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+  names:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '命名' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 并行检查项目命名和本次公开文本
+        run: python3 -B tools/check_names.py --jobs "$(nproc)" --all
+      - name: 检查工具、语言包、单文件规模、模块边界与文档链接
+        run: bash tools/ci/structure.sh
+
+  report:
+    name: 主干变红提醒
+    needs: [clippy, play-tests, network, lint, test, names]
+    if: ${{ failure() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 开或追加 Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          NAME: ${{ github.workflow }}
+          KIND: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
+          OWNER: ${{ github.repository_owner }}
+        run: bash tools/ci/main_red.sh

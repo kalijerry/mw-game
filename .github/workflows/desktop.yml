@@ -1,17 +1,30 @@
-name: 四平台回归
+name: 发版前检查
+# 打 v* 标签（含 RC）时跑，也可手动启动挑一项：四平台回归、安卓能否编过并打测试包、材质包一致性。
+# 安卓主干或标签上打包通过后，手机用的那份发到预发布 android。
+# 材质包检查失败时，在仓库根目录依次运行 tools/gen_default_pack.py 和 tools/gen_modern_pack.py，提交结果。
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: 跑哪一项
+        type: choice
+        default: 全部
+        options: [全部, 四平台, 安卓, 材质包]
   push:
     tags: ['v*']
 permissions:
   contents: read
-
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 env:
   CARGO_INCREMENTAL: 0
   CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_TERM_COLOR: always
 
 jobs:
   debian:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '四平台' }}
     name: P0 · debian:13 · x86-64
     runs-on: ubuntu-24.04
     container: debian:13
@@ -34,6 +47,7 @@ jobs:
         run: bash network/check.sh x86_64-unknown-linux-gnu
 
   native:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '四平台' }}
     name: ${{ matrix.priority }} · ${{ matrix.os }} · ${{ matrix.arch }}
     strategy:
       fail-fast: false
@@ -57,3 +71,123 @@ jobs:
         run: bash tools/check_simulator.sh "${{ matrix.host }}"
       - name: 加密连接
         run: bash network/check.sh "${{ matrix.host }}"
+
+  check:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '安卓' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链与安卓目标
+        run: |
+          bash tools/ci/rust.sh client | tee -a "$GITHUB_ENV" > /tmp/toolchain
+          version=$(sed -n 's/^RUSTUP_TOOLCHAIN=//p' /tmp/toolchain)
+          rustup target add aarch64-linux-android --toolchain "$version"
+      - name: 类型检查
+        working-directory: client
+        run: >
+          cargo check --locked --target aarch64-linux-android
+          -p mw-graphics -p mw-uipaint -p mw-audio-out -p mw-play
+
+  package:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '安卓' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { abi: arm64-v8a, triple: aarch64-linux-android }
+          - { abi: x86_64, triple: x86_64-linux-android }
+    name: ${{ matrix.abi }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链
+        run: |
+          bash tools/ci/rust.sh client > /tmp/toolchain
+          version=$(sed -n 's/^RUSTUP_TOOLCHAIN=//p' /tmp/toolchain)
+          echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
+          rustup target add ${{ matrix.triple }} --toolchain "$version"
+      # 放在编译前面：模拟器起不来时几分钟就知道，不用白等一次完整编译。
+      - name: 开模拟器
+        if: ${{ matrix.abi == 'x86_64' }}
+        run: |
+          tools/android/emulator.sh
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: 打包
+        run: |
+          export MW_BUILD="android-$(date -u +%Y%m%d)-${GITHUB_SHA::8}"
+          export MW_VERSION_CODE="$(date -u +%y%m%d%H)"
+          tools/android/build.sh "mw-game-${{ matrix.abi }}.apk" ${{ matrix.abi }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mw-game-${{ matrix.abi }}
+          path: mw-game-${{ matrix.abi }}.apk
+          compression-level: 0
+          retention-days: 14
+      - name: 启动、切后台再回来
+        if: ${{ matrix.abi == 'x86_64' }}
+        run: tools/android/boot_check.sh mw-game-x86_64.apk shots
+      # 产物要登录网页才能下载，日志里留一份小图，只看日志也知道画面对不对。
+      - name: 缩略图
+        if: ${{ always() && matrix.abi == 'x86_64' }}
+        run: |
+          python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow
+          /tmp/pics/bin/python - <<'PY'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*.png")):
+              pic = Image.open(f).convert("RGB")
+              pic.thumbnail((800, 800))
+              out = io.BytesIO()
+              pic.save(out, "JPEG", quality=55)
+              print("== " + f)
+              print(base64.b64encode(out.getvalue()).decode())
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ always() && matrix.abi == 'x86_64' }}
+        with:
+          name: android-shots
+          path: |
+            shots
+            /tmp/emulator.log
+          retention-days: 14
+
+  publish:
+    name: 发布
+    needs: package
+    if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          gh run download ${{ github.run_id }} --repo "$GITHUB_REPOSITORY" -n mw-game-arm64-v8a
+          gh release delete android --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create android mw-game-arm64-v8a.apk --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "安卓测试版 ${GITHUB_SHA::8}" \
+            --notes "不稳定。需要 64 位安卓 9 或更新的手机。每次签名不同，换新版前要先卸载旧版，存档会一起删除。"
+
+  # 贴图脚本要用 Pillow 和 numpy，PR 检查没装，那里会跳过材质包测试。
+  passed:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what == '全部' || inputs.what == '材质包' }}
+    name: 材质包检查通过
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      # 固定 Pillow 版本以保持矢量栅格化像素一致；PNG 对比解码像素以兼容不同 zlib 实现。
+      - run: python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow==13.0.0 numpy==2.5.3
+      - run: |
+          /tmp/pics/bin/python -W ignore -B -m unittest discover -s tools -p 'test_*pack*.py'
+          PYTHONPATH=tools /tmp/pics/bin/python -W ignore -B -m unittest test_rigs test_camera_atlas

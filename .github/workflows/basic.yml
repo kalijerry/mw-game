@@ -1,9 +1,11 @@
-name: 基本检查
+name: PR 检查
 # PR：改到的包和直接依赖它们的包做格式、clippy、单元测试。合并队列：整体编译加秒级内容冒烟，不重跑单元测试。
 # 主干：依赖变了才整体编译一次写缓存。
+# names 是命名与结构，locked 是三个锁文件；只改 PR 标题或说明时不重跑编译。
 on:
   # 这是合并队列的必过检查，PR 上不能按路径过滤（没跑的必过检查会一直挂着）；没有要查的包时各步跳过。
   pull_request:
+    types: [opened, reopened, synchronize, edited]
   merge_group:
   push:
     branches: [main]
@@ -11,7 +13,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # 改标题或说明的运行单独成组，不取消正在编译的那一轮。
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.action == 'edited' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CARGO_INCREMENTAL: 0
@@ -22,46 +25,20 @@ jobs:
   # 分支规则直接认矩阵展开的六个名字，改名或增减时仓库的必过检查要一起改。
   # 不另加汇总任务：有依赖的任务要重新排一次队，并发占满时每个 PR 多等几分钟。
   basic:
+    if: ${{ github.event.action != 'edited' || github.event.changes.base }}
     name: 基本检查
     strategy:
       fail-fast: false
       matrix:
         workspace: [root, client, network]
         step: [lint, test]
-    # 哪些任务上自建机器只在这里定，只有 PR 上的首次运行会上：客户端单元测试派给仓库变量 CI_TEMP_RUNNER 填的临时机器
-    # （如 wsl-tmp，runner 只留软件渲染一个显卡驱动，否则会段错误；托管机器上这一项要五分多钟），根工作区 lint
-    # 派给标签 mw-game 的常驻机器。其余和合并队列全用托管机器：它们几秒就开跑，自建机器派多了反而要排队。变量填 off 全部用托管机器。
-    # 重跑一次（run_attempt 大于 1）回到托管机器，掉线或排得太久时由 runner-fallback.yml 自动重跑。
-    # 复刻仓库来的 PR 不上自建机器。任务名不随机器变，必过项不受影响。
-    runs-on: >-
-      ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && vars.CI_TEMP_RUNNER != 'off'
-      && github.event.pull_request.head.repo.full_name == github.repository
-      && ((matrix.workspace == 'client' && matrix.step == 'test' && vars.CI_TEMP_RUNNER) || (matrix.step == 'lint' && matrix.workspace == 'root' && 'mw-game')) || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
           fetch-depth: 2
-          # 自建机器上保留上次的编译产物。
-          clean: ${{ runner.environment != 'self-hosted' }}
-      - name: 清理自建机器的工作区
-        if: ${{ runner.environment == 'self-hosted' }}
-        run: |
-          git clean -ffdxq -e target
-          # 常驻机器每个 runner 限 6 核、5 GB，编译并行数照核数限制，免得按整机核数开。
-          case "$RUNNER_NAME" in 7735u*) echo "CARGO_BUILD_JOBS=6" >> "$GITHUB_ENV" ;; esac
-          # 临时文件放到工作盘上每个任务清一次的目录：系统的 /tmp 可能是很小的内存盘，两个 runner 一起编译会写满。
-          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-          # 每个 runner 用户同时只跑一个任务，开跑时自己名下的编译临时目录都是上次留下的。
-          find /tmp -maxdepth 1 -user "$(id -un)" -name 'rustc*' -exec rm -rf {} + 2>/dev/null || true
-          # 磁盘和别的项目共用：单个编译目录超过 15 GB，或工作盘剩余不到 10 GB，就清掉自己的重来。
-          free_mb() { df -Pm . | awk 'NR==2 {print $4}'; }
-          for dir in target client/target network/target; do
-            if [ -d "$dir" ] && { [ "$(du -sm "$dir" | cut -f1)" -gt 15360 ] || [ "$(free_mb)" -lt 10240 ]; }; then rm -rf "$dir"; fi
-          done
-          df -h . /tmp
-          if [ "$(free_mb)" -lt 5120 ]; then echo "::warning::$RUNNER_NAME 清掉编译目录后工作盘仍不到 5 GB"; fi
       - name: 看要查哪些包
         id: plan
         env:
@@ -87,7 +64,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
           fi
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        if: ${{ steps.plan.outputs.names != '' && runner.environment != 'self-hosted' }}
+        if: ${{ steps.plan.outputs.names != '' }}
         id: deps
         with:
           path: |
@@ -113,12 +90,6 @@ jobs:
           else
             python3 -B tools/ci/basic.py "$WORKSPACE" "$STEP" $QUEUE
           fi
-      - name: 报内存峰值
-        if: ${{ always() && runner.environment == 'self-hosted' }}
-        run: |
-          group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
-          if [ -r "$group/memory.peak" ]; then echo "runner 服务启动以来内存峰值 $(($(cat "$group/memory.peak") / 1048576)) MB"; fi
-          du -sh target client/target network/target 2>/dev/null || true
       - name: 写缓存前剔除本地包
         if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
         env:
@@ -136,3 +107,40 @@ jobs:
             client/target/debug
             network/target/debug
           key: ${{ steps.deps.outputs.cache-primary-key }}
+
+  names:
+    if: ${{ github.event_name != 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: 并行检查项目命名和本次公开文本
+        run: python3 -B tools/check_names.py --jobs "$(nproc)" --event "$GITHUB_EVENT_PATH" --base HEAD^1
+      - name: 检查工具、语言包、单文件规模、模块边界与文档链接
+        run: bash tools/ci/structure.sh
+
+  locked:
+    if: ${{ github.event_name != 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链
+        run: bash tools/ci/rust.sh client >> "$GITHUB_ENV"
+      - name: 根、客户端、网络三个锁文件与清单一致
+        run: |
+          # 锁文件仍按所有平台解析，仅限制元数据输出和源码下载范围。
+          host=$(rustc -vV | sed -n 's/^host: //p')
+          status=0
+          for manifest in Cargo.toml client/Cargo.toml network/Cargo.toml; do
+            cargo metadata --locked --format-version 1 --filter-platform "$host" --manifest-path "$manifest" > /dev/null || {
+              echo "::error::$manifest 的锁文件过期：去掉 --locked 重跑同一条命令并提交 Cargo.lock" >&2
+              status=1
+            }
+          done
+          exit "$status"

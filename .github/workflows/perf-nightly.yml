@@ -5,6 +5,11 @@ on:
   # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
   workflow_dispatch:
     inputs:
+      what:
+        description: 跑哪一项（存档只出数字，不判退化）
+        type: choice
+        default: 规模
+        options: [规模, 存档, 全部]
       full:
         description: 满档（追加更高规模档）
         type: boolean
@@ -28,6 +33,7 @@ env:
 
 jobs:
   scale:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.what != '存档' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -108,3 +114,28 @@ jobs:
             network/target/release
             client/target/release
           key: ${{ steps.deps.outputs.cache-primary-key }}
+
+  # 托管机器的磁盘与玩家机器不同，存档数字只用于前后对照。
+  save:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.what != '规模' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal
+          rustup default 1.92.0
+      - name: 编译
+        run: cargo build --locked --release -p mw-headless --example page_bench --example save_bench
+      - name: 整域与分页对照
+        run: |
+          target/release/examples/page_bench "$RUNNER_TEMP/pages" 100000
+          sync
+          echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
+          echo "清掉页缓存后重开："
+          target/release/examples/page_bench "$RUNNER_TEMP/pages" 100000 --read
+      - name: 区域写盘
+        run: target/release/examples/save_bench 512 20
