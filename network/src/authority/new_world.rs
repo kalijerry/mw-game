@@ -1,12 +1,10 @@
-//! 建新世界，独立服务端首次开服和单机新建世界共用：只写一份含方块表、出生点和生成器钉选的
-//! 空存档，地形在有人走到时现生成。[`NewWorldSpec`] 是新建时能选的全部内容。
+//! 建新世界（独立服务端开服与单机共建）：只写含方块表、出生点和生成器钉选的空存档，地形按需生成。
 
 use super::block_table;
 use anyhow::{anyhow, ensure, Context, Result};
 pub use mw_cheats::{Gamerules, WorldOptions};
 use mw_pack_host::{profile_packs, ACTIVE_KEY};
-use mw_packs::expedition::EXPEDITION_PRESET;
-use mw_packs::{BlockStage, Edition};
+use mw_packs::{expedition::EXPEDITION_PRESET, BlockStage, Edition};
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::{resolve_packs, PackPlan, SavedPacks, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY};
 use mw_sandbox::opening::{NEAR_ORES, STARTER_ORES};
