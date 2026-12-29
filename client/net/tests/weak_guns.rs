@@ -82,6 +82,15 @@ fn weak_guns_armored() {
     fire_at("base:steel_hull_welded", true);
 }
 
+// 换船和切换炮位时，上一份可见玩家列表可能早于本次操作。
+// 清掉观察端缓存，等服务端再次确认能看到炮手。按键只发一次。
+fn confirm_gunner(s: &mut Stage) {
+    s.all[1].others.clear();
+    s.run("观察端重新看见炮手", FrameInput::default(), |all| {
+        all[1].others.iter().any(|p| p.id == 1)
+    });
+}
+
 fn fire_at(stern: &str, armored: bool) {
     let line = netsim::Line {
         rtt_ms: 300,
@@ -110,6 +119,8 @@ fn fire_at(stern: &str, armored: bool) {
     );
     let idle = FrameInput::default();
     let click = press(0., false, true);
+    // 靶场用水平镜头，驾驶位随浪倾斜会把准星从尾墙带到船底。
+    s.all[0].game.set_vehicle_tilt(false);
     s.run("双方进场", idle, |all| {
         all.iter().all(|c| {
             c.ready
@@ -140,6 +151,7 @@ fn fire_at(stern: &str, armored: bool) {
     }
     let target_driver = armored.then_some(target_key);
     s.wait(idle, 1.0);
+    confirm_gunner(&mut s);
     s.all[0].look_at(Vec3::new(-1.5, 6.5, -1.5));
     s.run("两船出发，双方认出炮塔", click, |all| {
         all[0].game.driving().is_some()
@@ -171,21 +183,34 @@ fn fire_at(stern: &str, armored: bool) {
     s.wait(idle, 0.1);
     s.wait(click, 0.1);
     assert!(!s.all[0].game.vehicle_pieces(1).is_empty(), "未进入炮位");
-    // 向南微抬一度。相对俯仰随船身姿态而变，两端应看到同一炮位就绪。
+    // 向南微抬一度。两端都要看到炮管已经转向尾墙，不能只看装填完成。
     let look = &mut s.all[0].game.player_mut().look;
     look.yaw = std::f32::consts::PI;
     look.pitch = 1.0_f32.to_radians();
-    s.run("装填与俯仰", click, |all| {
+    let aimed = |all: &[Client; 2], breech| {
         all.iter().all(|c| {
             c.guns.turrets.iter().any(|t| {
                 t.space == gun.space
                     && t.ring == gun.ring
-                    && t.breech == 1
+                    && t.breech == breech
                     && t.left == 0
                     && t.pitch != 0
+                    && c.game
+                        .vehicle_pose(key)
+                        .and_then(|pose| t.launch(pose))
+                        .is_some_and(|flight| {
+                            let [x, y, z] = flight.velocity;
+                            z > 0. && x.abs() < 0.04 * z && (0.0..0.05).contains(&(y / z))
+                        })
             })
         })
+    };
+    s.run("双方看见空膛炮管瞄准尾墙", idle, |all| {
+        aimed(all, 0)
     });
+    confirm_gunner(&mut s);
+    s.run("装填与俯仰", click, |all| aimed(all, 1));
+    confirm_gunner(&mut s);
     let shoot = FrameInput {
         attack_held: true,
         ..idle
@@ -206,6 +231,7 @@ fn fire_at(stern: &str, armored: bool) {
         .find(|e| e.kind == 2 && e.space == target)
         .unwrap();
     assert!(s.all[1].guns.events.contains(&hit));
+    println!("命中事件 {hit:?}");
     for c in &s.all {
         let tally = c.session.traffic().unwrap().peek("guns");
         assert!(
