@@ -1,8 +1,5 @@
 item.dye_light_gray = Light Gray Dye
 item.dye_gray = Gray Dye
 item.dye_brown = Brown Dye
-item.dye_lime = Lime Dye
-item.dye_cyan = Cyan Dye
 item.dye_light_blue = Light Blue Dye
-item.dye_magenta = Magenta Dye
 item.dye_pink = Pink Dye

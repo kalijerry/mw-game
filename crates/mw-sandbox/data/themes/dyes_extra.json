@@ -22,32 +22,11 @@
    "color": 8606770
   },
   {
-   "key": "dye_lime",
-   "name": "黄绿色染料",
-   "category": "material",
-   "max_stack": 64,
-   "color": 8439583
-  },
-  {
-   "key": "dye_cyan",
-   "name": "青色染料",
-   "category": "material",
-   "max_stack": 64,
-   "color": 1481884
-  },
-  {
    "key": "dye_light_blue",
    "name": "淡蓝色染料",
    "category": "material",
    "max_stack": 64,
    "color": 3847130
-  },
-  {
-   "key": "dye_magenta",
-   "name": "品红色染料",
-   "category": "material",
-   "max_stack": 64,
-   "color": 13061821
   },
   {
    "key": "dye_pink",
@@ -89,18 +68,6 @@
    "output": { "item": "dye_brown", "count": 2 }
   },
   {
-   "id": "dye_lime",
-   "station": "hand",
-   "shapeless": ["dye_green", "dye_white"],
-   "output": { "item": "dye_lime", "count": 2 }
-  },
-  {
-   "id": "dye_cyan",
-   "station": "hand",
-   "shapeless": ["dye_blue", "dye_green"],
-   "output": { "item": "dye_cyan", "count": 2 }
-  },
-  {
    "id": "dye_light_blue",
    "station": "hand",
    "shapeless": ["dye_blue", "dye_white"],
@@ -111,18 +78,6 @@
    "station": "hand",
    "shapeless": ["dye_red", "dye_white"],
    "output": { "item": "dye_pink", "count": 2 }
-  },
-  {
-   "id": "dye_magenta",
-   "station": "hand",
-   "shapeless": ["dye_violet", "dye_pink"],
-   "output": { "item": "dye_magenta", "count": 2 }
-  },
-  {
-   "id": "dye_magenta_from_mix",
-   "station": "hand",
-   "shapeless": ["dye_blue", "dye_red", "dye_red", "dye_white"],
-   "output": { "item": "dye_magenta", "count": 4 }
   }
  ],
  "sources": {}

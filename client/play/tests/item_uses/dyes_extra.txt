@@ -1,7 +1,6 @@
 # 16 色染料补齐：当前已接入纯底座色板与规则，待后续切片补齐 16 色混凝土/陶瓦/羊毛/玻璃配方后移除。
+# 注：dye_lime/dye_cyan/dye_magenta 已由 mw-content bio-04.json 定义，不在此重复登记。
 dye_brown crates/mw-sandbox/src/building_palette.rs
-dye_cyan crates/mw-sandbox/src/building_palette.rs
 dye_light_blue crates/mw-sandbox/src/building_palette.rs
 dye_light_gray crates/mw-sandbox/src/building_palette.rs
-dye_lime crates/mw-sandbox/src/building_palette.rs
-dye_magenta crates/mw-sandbox/src/building_palette.rs
+dye_pink crates/mw-sandbox/src/building_palette.rs

@@ -7,23 +7,24 @@ use mw_sandbox::building_palette::{
 use mw_world::Coord;
 
 #[test]
-fn all_sixteen_dyes_exist_in_builtin_registry() {
+fn all_sixteen_palette_colors_and_sandbox_dyes_exist() {
     let (items, recipes) = mw_sandbox::builtin().unwrap();
     assert_eq!(DyeColor::ALL.len(), 16);
     for color in DyeColor::ALL {
+        assert_eq!(DyeColor::from_slug(color.slug()), Some(color));
+        // 黄绿/青/品红已在 mw-content bio-04.json 定义，避免全量物品表重复标识。
+        if matches!(color, DyeColor::Lime | DyeColor::Cyan | DyeColor::Magenta) {
+            continue;
+        }
         let key = color.dye_key();
         assert!(items.id(key).is_some(), "缺少染料物品：{key}");
-        assert_eq!(DyeColor::from_slug(color.slug()), Some(color));
     }
-    // 新增 8 色均可通过纯底座随身配方合成。
+    // 新增 5 色均可通过纯底座随身配方合成。
     for color in [
         DyeColor::LightGray,
         DyeColor::Gray,
         DyeColor::Brown,
-        DyeColor::Lime,
-        DyeColor::Cyan,
         DyeColor::LightBlue,
-        DyeColor::Magenta,
         DyeColor::Pink,
     ] {
         let key = color.dye_key();
