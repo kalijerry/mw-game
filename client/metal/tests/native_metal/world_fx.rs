@@ -180,6 +180,7 @@ fn test_fx_cracks_breach_particles_energy_plumes_monitors_and_attached() {
         sky_light: 15,
         spin: 0.0,
         uv: [0.0, 0.0, 1.0, 1.0],
+        flat: false,
     };
     r.set_particles(&[p]);
     r.set_energy(&[EnergyBeam {
