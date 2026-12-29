@@ -183,7 +183,7 @@ fn fog_target(world: vec3<f32>) -> vec3<f32> {
     var c = mix(g.horizon.rgb, g.zenith.rgb, pow(up, 0.55));
     let sun = max(dot(dir, g.sun.xyz), 0.);
     c += vec3(1., 0.85, 0.6) * (pow(sun, 12.) * 0.18 * g.sun.w);
-    return mix(c, g.fog.rgb, smoothstep(0., -0.15, dir.y));
+    return mix(c, g.fog.rgb, smoothstep(0., 0.15, -dir.y));
 }
 
 fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
