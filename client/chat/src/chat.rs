@@ -93,6 +93,14 @@ impl Chat {
         self.log.push(kind, text, now);
     }
 
+    /// Ctrl+A：选中整行输入。
+    pub fn select_all(&mut self) {
+        if self.open {
+            self.line.select_all();
+            self.cycle = None;
+        }
+    }
+
     /// 处理一个按键。回车提交时返回结果，并按类型写入记录。
     pub fn key(&mut self, key: ChatKey) -> Option<Submitted> {
         if !self.open {

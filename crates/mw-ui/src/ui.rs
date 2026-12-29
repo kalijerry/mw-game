@@ -57,6 +57,7 @@ pub enum Screen {
 }
 
 pub struct Ui {
+    pub(crate) text_sel: crate::text_select::TextSelect,
     pub screen: Screen,
     pub settings: Settings,
     pub(crate) size: (f32, f32),
@@ -131,6 +132,7 @@ impl Ui {
     pub fn new(size: (f32, f32), settings: Settings) -> Self {
         let bookmarks = mw_items::BookmarkStore::migrate_legacy_keys(&settings.bookmarks);
         Self {
+            text_sel: Default::default(),
             screen: Screen::Hud,
             settings,
             size,

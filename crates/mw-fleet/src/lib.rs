@@ -73,7 +73,7 @@ pub use gather::{Stop, MOST};
 pub use gauge::Gauge;
 pub use heading::Heading;
 pub use helm::{coarse, HelmAsk, HelmTell, MOST_TURNS};
-pub use hull::dry_cells;
+pub use hull::{dry_cells, DryMap};
 pub use lead::Scene;
 pub use loose::LOOSE_MOST;
 pub use mirror::Playback;

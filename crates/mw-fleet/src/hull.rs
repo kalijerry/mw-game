@@ -1,14 +1,18 @@
 //! 载具里水灌不进来的那些格子：画面和准星照它避开船外的水。
+mod map;
+
 use crate::ground::cell;
 use crate::Catalog;
 use mw_space_store::Space;
 use mw_vehicle::{rooms, Grid, DIRS};
 use std::collections::BTreeSet;
 
+pub use map::DryMap;
+
 /// 没进水时是干的格子，载具自己的坐标，升序。
 ///
 /// 包括水密舱室里的空格，以及舱里被这些空格和船壳围住的机器：它们的造型常常占不满一格。
-/// 碰得到船外的格子不算。用时和包围盒的体积成正比，方块没变就不用重算。
+/// 碰得到船外的格子不算。用时和包围盒的体积成正比；方块常变的地方用 [`DryMap`]。
 #[must_use]
 pub fn dry_cells(space: &Space, catalog: &Catalog) -> Vec<[i32; 3]> {
     let mut grid = Grid::new();

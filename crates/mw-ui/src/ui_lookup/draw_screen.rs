@@ -11,6 +11,18 @@ impl Ui {
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
     ) {
+        self.text_sel.begin(out);
+        self.paint_screen(data, player, machine, out);
+        self.text_sel.end(out);
+    }
+
+    fn paint_screen(
+        &self,
+        data: &Data,
+        player: &PlayerInv,
+        machine: Option<&dyn MachineModel>,
+        out: &mut DrawList,
+    ) {
         if let Some(flow) = &self.flow {
             out.set_look(self.settings.look());
             if let crate::ui::Screen::Vault(v) = &self.screen {

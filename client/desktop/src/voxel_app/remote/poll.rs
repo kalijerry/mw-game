@@ -86,8 +86,8 @@ impl Play {
                 self.remote_inv.chest_dirty |= self
                     .game
                     .remote_vacuum_publication(revision, self.vui.open_box_pos());
-                let ids = players.into_iter().map(|p| p.id.0).collect();
-                self.overlay.set_net_roster(revision, ids);
+                let rows = players.iter().map(|p| p.id.0).zip(names.iter().cloned());
+                self.overlay.set_net_roster(revision, rows.collect());
                 names.retain(|n| !n.is_empty());
                 crate::probe::bundle_players(&names);
                 self.overlay.chat.names.players = names;

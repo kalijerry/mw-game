@@ -1,9 +1,9 @@
 //! 停在或开在水里的船：哪些舱格是干的。主世界的水方块在船舱那里仍然在，
-//! 画水面、准星、舀水和水下的画面都要避开。规则在 [`mw_fleet::dry_cells`]。
+//! 画水面、准星、舀水和水下的画面都要避开。规则和增量算法在 [`mw_fleet::DryMap`]。
 use crate::game::VoxelGame;
 use crate::spaces::{draw::placement, SpaceHost};
 use glam::DVec3;
-use mw_fleet::dry_cells;
+use mw_fleet::DryMap;
 use mw_scene::voxel::{DryHull, PlacedHull};
 use mw_space_store::{Snapshot, SpaceKey};
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
@@ -11,12 +11,20 @@ use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 /// 进水超过这么多就不算干，舱里照常画水。
 const DAMP: f32 = 0.02;
 
-/// 算的时候方块是什么样，算出来的干格子；一格都没有时为 `None`。
-type Known = (Snapshot, Option<Arc<DryHull>>);
+/// 一辆载具上次看到的方块、增量维护的干格子，和交给画面的那份（一格都没有时为 `None`）。
+struct Known {
+    seen: Snapshot,
+    map: DryMap,
+    hull: Option<Arc<DryHull>>,
+}
 
-/// 每辆载具上次算好的干格子，方块动过才重算。
+/// 每辆载具的干格子，方块动过才更新。
 #[derive(Default)]
 pub(super) struct Hulls(RefCell<BTreeMap<SpaceKey, Known>>);
+
+fn shape(map: &DryMap) -> Option<Arc<DryHull>> {
+    DryHull::new(&map.cells()).map(Arc::new)
+}
 
 impl SpaceHost {
     fn dry_hulls(&self) -> Vec<PlacedHull> {
@@ -28,11 +36,23 @@ impl SpaceHost {
         let dry = yard.fleet.keys().filter_map(|key| {
             let (pose, space) = (yard.fleet.shown(key)?, self.spaces.get(key)?);
             let now = space.snapshot();
-            if known.get(&key).is_none_or(|(then, _)| !then.same(&now)) {
-                let hull = DryHull::new(&dry_cells(space, &yard.catalog)).map(Arc::new);
-                known.insert(key, (now, hull));
-            }
-            let hull = known.get(&key)?.1.clone()?;
+            let known = known
+                .entry(key)
+                .and_modify(|k| {
+                    if !k.seen.same(&now) {
+                        if k.map.update(space, &yard.catalog, &now.changed(&k.seen)) {
+                            k.hull = shape(&k.map);
+                        }
+                        k.seen = space.snapshot();
+                    }
+                })
+                .or_insert_with(|| {
+                    let map = DryMap::new(space, &yard.catalog);
+                    let hull = shape(&map);
+                    let seen = space.snapshot();
+                    Known { seen, map, hull }
+                });
+            let hull = known.hull.clone()?;
             // 联机时离得远的船还没有状态，按没进水算。
             let flood = yard.fleet.status(key).map_or(0., |s| s.flood);
             (flood <= DAMP).then(|| PlacedHull {
