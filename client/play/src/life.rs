@@ -24,6 +24,19 @@ pub struct Death {
     pub relic: Option<BlockPos>,
 }
 
+/// 单个状态效果的 HUD 只读条目。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StatusEffectHud {
+    /// 对应 `mw_vitals::StatusKind::code()`。
+    pub code: u8,
+    /// 等级增幅（0 为一级）。
+    pub amplifier: u8,
+    /// 剩余时长（毫秒）。
+    pub remaining_ms: u64,
+    /// 是否属于负面效果。
+    pub negative: bool,
+}
+
 /// 给界面画血条、氧气条与护甲条用的快照。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VitalsView {
@@ -124,6 +137,22 @@ impl VoxelGame {
             armor_toughness: self.life.armor.toughness,
             knockback_resistance_permille: self.life.armor.knockback_resistance_permille,
         }
+    }
+
+    /// 当前生效中的定时状态效果列表（供 HUD 图标与倒计时展示）。
+    pub fn status_effects_view(&self) -> Vec<StatusEffectHud> {
+        self.life
+            .dom
+            .rec()
+            .effects()
+            .iter()
+            .map(|e| StatusEffectHud {
+                code: e.kind.code(),
+                amplifier: e.amplifier,
+                remaining_ms: e.remaining_ms,
+                negative: e.kind.is_negative(),
+            })
+            .collect()
     }
 
     /// 伤害的统一入口：熔岩、战斗、命令都走这里。创造模式下只有 `Command` 生效。

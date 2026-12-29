@@ -88,7 +88,7 @@ fn the_same_hits_give_the_same_vitals_at_any_step_size() {
         // 20 - 6 - 5；末次受伤后只过去 3000 ms，仍不回复。
         assert_eq!(health(&st), 9, "{step}");
         seen.push((
-            *st.life.vitals.rec(P.0).unwrap(),
+            st.life.vitals.rec(P.0).unwrap().clone(),
             st.life.vitals.stable_rev(P.0),
         ));
     }

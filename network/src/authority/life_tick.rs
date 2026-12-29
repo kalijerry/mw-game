@@ -19,6 +19,7 @@ use std::collections::BTreeSet;
 
 mod nourish;
 mod pack;
+pub(in crate::authority) mod potion_cloud;
 mod splash;
 
 /// 推进的格长，游戏毫秒。小于体征域的单次上限，且是它 50 ms 步长的整数倍，所以不留残余。
@@ -48,6 +49,7 @@ impl AuthorityState {
     pub(super) fn tick_life(&mut self) -> Result<()> {
         self.wake_at_day();
         self.tick_fishing();
+        self.step_potion_clouds();
         let now = self.world.now_ms();
         let slot = now / QUANTUM_MS;
         let online = self.online_players();
@@ -94,7 +96,6 @@ impl AuthorityState {
         }
         let plan = self.plan_tick(player, QUANTUM_MS as u32, env, act)?;
         self.commit_hurt(plan, (player, OpId(0), now, Digest(0)), Ledger::Server, &[])?;
-        self.tick_status_effects(player, QUANTUM_MS, now)?;
         Ok(())
     }
 }

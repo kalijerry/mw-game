@@ -70,6 +70,7 @@ pub(in crate::authority) fn should_drown(air: u32, effects: &StatusEffects) -> b
 /// - 再生回复封顶到 `max_hp`（不压低已有超出上限的生命值）；
 /// - 中毒扣血对存活目标（`hp > 0`）最低保留 `1` HP，不直接致死；
 /// - `hp == 0` 时仍推进效果计时但不改变生命值。
+#[cfg(test)]
 pub(in crate::authority::life_env) fn apply_effect_tick_hp(
     hp: u32,
     max_hp: u32,

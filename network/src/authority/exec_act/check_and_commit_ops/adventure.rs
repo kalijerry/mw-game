@@ -82,7 +82,9 @@ pub(super) fn run_use_hooks(
     if let Some(done) = fishing::hook(st, views, player, (pos, face, look), expect_rev)? {
         // 有些右键会改到点中区块之外（区域封存盘），写到的区块都要有编辑权，冒险模式也须过白名单。
         let written = match &done {
-            fishing::Used::Commit(p) => Some(&p.outcome.stages.terrain),
+            fishing::Used::Commit(p) | fishing::Used::CommitThen(p, _) => {
+                Some(&p.outcome.stages.terrain)
+            }
             fishing::Used::Move(m) => Some(&m.0.outcome.stages.terrain),
             fishing::Used::Quiet(_) => None,
         };

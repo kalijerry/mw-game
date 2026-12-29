@@ -3,52 +3,100 @@
 
 use mw_world::Coord;
 
-pub const DEFAULT_MAX_SPAWN_SKY_LIGHT: u8 = 7;
-pub const DEFAULT_MAX_SPAWN_BLOCK_LIGHT: u8 = 7;
+/// 敌怪自然刷新允许的最高天空光（纯底座契约要求光照 0 且非和平难度）。
+pub const DEFAULT_MAX_SPAWN_SKY_LIGHT: u8 = 0;
+/// 敌怪自然刷新允许的最高方块光（纯底座契约要求光照 0 且非和平难度）。
+pub const DEFAULT_MAX_SPAWN_BLOCK_LIGHT: u8 = 0;
+/// 万分比满概率基数（100%）。
 pub const CHANCE_BPS_FULL: u16 = 10_000;
 
+/// 单条确定性掉落规则。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DropRule {
+    /// 掉落物稳定键名。
     pub item: &'static str,
+    /// 最少掉落数量。
     pub min_count: u16,
+    /// 最多掉落数量。
     pub max_count: u16,
+    /// 触发概率（万分比，0..=10000）。
     pub chance_bps: u16,
 }
+
+/// 掉落结算结果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RolledDrop {
+    /// 掉落物稳定键名。
     pub item: &'static str,
+    /// 实际掉落数量。
     pub count: u16,
 }
+
+/// 夜间敌怪攻击模式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NightMobAttack {
+    /// 近战贴身攻击。
     Melee,
-    Ranged { projectile_speed_mm_s: u32 },
-    Burst { blast_radius_mm: u32, fuse_ms: u64 },
+    /// 远程投射攻击。
+    Ranged {
+        /// 投射物速度（毫米/秒）。
+        projectile_speed_mm_s: u32,
+    },
+    /// 蓄力爆裂攻击。
+    Burst {
+        /// 爆裂半径（毫米）。
+        blast_radius_mm: u32,
+        /// 引信时长（毫秒）。
+        fuse_ms: u64,
+    },
 }
+
+/// 夜间敌怪静态规格。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NightMobSpec {
+    /// 稳定生物种类键名。
     pub kind: &'static str,
+    /// 最大生命值。
     pub max_hp: u32,
+    /// 移动速度（毫米/秒）。
     pub speed_mm_s: u32,
+    /// 攻击触发距离（毫米）。
     pub attack_range_mm: u32,
+    /// 单次基础伤害。
     pub damage: u32,
+    /// 攻击方式。
     pub attack: NightMobAttack,
+    /// 允许刷新的最高天空光。
     pub max_sky_light: u8,
+    /// 允许刷新的最高方块光。
     pub max_block_light: u8,
+    /// 掉落规则表。
     pub drops: &'static [DropRule],
 }
+
+/// 被动动物静态规格。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PassiveAnimalSpec {
+    /// 稳定生物种类键名。
     pub kind: &'static str,
+    /// 最大生命值。
     pub max_hp: u32,
+    /// 移动速度（毫米/秒）。
     pub speed_mm_s: u32,
+    /// 引诱与繁殖物品键名列表。
     pub attract_items: &'static [&'static str],
+    /// 繁殖冷却（毫秒）。
     pub breed_cooldown_ms: u64,
+    /// 幼体成长时长（毫秒）。
     pub growth_ms: u64,
+    /// 掉落规则表。
     pub drops: &'static [DropRule],
 }
+
 #[rustfmt::skip]
-const fn d(item: &'static str, min_count: u16, max_count: u16, chance_bps: u16) -> DropRule { DropRule { item, min_count, max_count, chance_bps } }
+const fn d(item: &'static str, min_count: u16, max_count: u16, chance_bps: u16) -> DropRule {
+    DropRule { item, min_count, max_count, chance_bps }
+}
 
 /// 纯底座 3 类夜间敌怪：暗夜行者（近战）、枯骨射手（远程）、爆裂萤体（爆裂）。
 #[rustfmt::skip]
@@ -75,24 +123,30 @@ pub const PASSIVE_ANIMALS: [PassiveAnimalSpec; 3] = [
         breed_cooldown_ms: 240_000, growth_ms: 900_000, drops: &[d("base:raw_poultry", 1, 1, 10_000), d("base:light_feather", 1, 2, 8_500), d("base:farm_egg", 1, 1, 5_000)] },
 ];
 
+/// 按种类键名查询夜间敌怪规格。
 pub fn night_mob_spec(kind: &str) -> Option<&'static NightMobSpec> {
     NIGHT_MOBS.iter().find(|s| s.kind == kind)
 }
 
+/// 按种类键名查询被动动物规格。
 pub fn passive_animal_spec(kind: &str) -> Option<&'static PassiveAnimalSpec> {
     PASSIVE_ANIMALS.iter().find(|s| s.kind == kind)
 }
 
+/// 检查物品是否直接属于该被动动物的繁殖引诱列表。
 pub fn accepts_breed_item(spec: &PassiveAnimalSpec, item: &str) -> bool {
     spec.attract_items.contains(&item)
 }
 
+/// 按默认光照阈值与和平难度判定夜间敌怪是否允许刷新。
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn can_spawn_night_mob(sky_light: u8, block_light: u8, peaceful: bool) -> bool {
     !peaceful
-        && sky_light <= DEFAULT_MAX_SPAWN_SKY_LIGHT
-        && block_light <= DEFAULT_MAX_SPAWN_BLOCK_LIGHT
+        && sky_light == DEFAULT_MAX_SPAWN_SKY_LIGHT
+        && block_light == DEFAULT_MAX_SPAWN_BLOCK_LIGHT
 }
 
+/// 按指定敌怪规格的光照阈值与和平难度判定是否允许刷新。
 pub fn can_spawn_mob_spec(
     spec: &NightMobSpec,
     sky_light: u8,
@@ -102,7 +156,7 @@ pub fn can_spawn_mob_spec(
     !peaceful && sky_light <= spec.max_sky_light && block_light <= spec.max_block_light
 }
 
-fn mix64(mut x: u64) -> u64 {
+pub(super) fn mix64(mut x: u64) -> u64 {
     x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
     x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
@@ -143,15 +197,22 @@ pub fn roll_drops_deterministic(seed: u64, pos: [Coord; 3], table: &[DropRule]) 
 /// 双亲喂食、繁殖冷却与幼体成熟判定状态（纯整数毫秒游戏时钟）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BreedPairState {
+    /// 亲本 A 最近一次喂食的游戏时刻（毫秒）。
     pub parent_a_fed_at_ms: Option<u64>,
+    /// 亲本 B 最近一次喂食的游戏时刻（毫秒）。
     pub parent_b_fed_at_ms: Option<u64>,
+    /// 最近一次完成繁殖的游戏时刻（毫秒）。
     pub last_bred_at_ms: Option<u64>,
+    /// 当前未成熟幼体的出生时刻（毫秒）。
     pub offspring_born_at_ms: Option<u64>,
+    /// 繁殖冷却时长（毫秒）。
     pub cooldown_ms: u64,
+    /// 幼体成长时长（毫秒）。
     pub growth_ms: u64,
 }
 
 impl BreedPairState {
+    /// 以指定冷却与成长时长创建配对状态。
     pub const fn new(cooldown_ms: u64, growth_ms: u64) -> Self {
         Self {
             parent_a_fed_at_ms: None,
@@ -162,9 +223,11 @@ impl BreedPairState {
             growth_ms,
         }
     }
+    /// 从被动动物规格创建配对状态。
     pub const fn from_spec(spec: &PassiveAnimalSpec) -> Self {
         Self::new(spec.breed_cooldown_ms, spec.growth_ms)
     }
+    /// 给定时刻是否仍处于繁殖冷却中。
     pub fn is_on_cooldown(&self, now_ms: u64) -> bool {
         self.last_bred_at_ms
             .is_some_and(|t| now_ms.saturating_sub(t) < self.cooldown_ms)
@@ -176,6 +239,7 @@ impl BreedPairState {
         *slot = Some(now_ms);
         true
     }
+    /// 记录亲本 A 喂食时刻。
     pub fn feed_parent_a(&mut self, now_ms: u64) -> bool {
         Self::feed_slot(
             self.is_on_cooldown(now_ms),
@@ -183,6 +247,7 @@ impl BreedPairState {
             now_ms,
         )
     }
+    /// 记录亲本 B 喂食时刻。
     pub fn feed_parent_b(&mut self, now_ms: u64) -> bool {
         Self::feed_slot(
             self.is_on_cooldown(now_ms),
@@ -190,6 +255,7 @@ impl BreedPairState {
             now_ms,
         )
     }
+    /// 当双亲均已喂食且不在冷却中时触发繁殖。
     pub fn try_breed(&mut self, now_ms: u64) -> bool {
         if self.is_on_cooldown(now_ms)
             || self.parent_a_fed_at_ms.is_none()
@@ -203,91 +269,19 @@ impl BreedPairState {
         self.offspring_born_at_ms = Some(now_ms);
         true
     }
+    /// 幼体在给定时刻是否已成熟。
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn is_offspring_mature(&self, now_ms: u64) -> bool {
         self.offspring_born_at_ms
             .is_some_and(|t| now_ms.saturating_sub(t) >= self.growth_ms)
     }
+    /// 若幼体已成熟则清除出生记录并返回 `true`。
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn consume_mature_offspring(&mut self, now_ms: u64) -> bool {
         if !self.is_offspring_mature(now_ms) {
             return false;
         }
         self.offspring_born_at_ms = None;
         true
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn specs_cover_all_roles_and_lookups() {
-        assert_eq!(NIGHT_MOBS.len(), 3);
-        let stalker = night_mob_spec("base:night_stalker").unwrap();
-        let archer = night_mob_spec("base:bone_archer").unwrap();
-        let burst = night_mob_spec("base:spark_burst").unwrap();
-        assert!(matches!(stalker.attack, NightMobAttack::Melee));
-        assert!(matches!(archer.attack, NightMobAttack::Ranged { .. }));
-        assert!(matches!(burst.attack, NightMobAttack::Burst { .. }));
-        assert!(NIGHT_MOBS
-            .iter()
-            .all(|m| m.max_hp > 0 && !m.drops.is_empty()));
-        assert_eq!(PASSIVE_ANIMALS.len(), 3);
-        let sheep = passive_animal_spec("base:meadow_sheep").unwrap();
-        assert!(accepts_breed_item(sheep, "base:wheat_bundle"));
-        assert!(!accepts_breed_item(sheep, "base:grain_seed"));
-        assert!(PASSIVE_ANIMALS
-            .iter()
-            .all(|a| a.breed_cooldown_ms > 0 && !a.drops.is_empty()));
-    }
-
-    #[test]
-    fn spawn_light_and_peaceful_gate() {
-        assert!(can_spawn_night_mob(0, 0, false));
-        assert!(can_spawn_night_mob(7, 7, false));
-        assert!(!can_spawn_night_mob(8, 0, false));
-        assert!(!can_spawn_night_mob(0, 8, false));
-        assert!(!can_spawn_night_mob(0, 0, true));
-        let spec = night_mob_spec("base:spark_burst").unwrap();
-        assert!(can_spawn_mob_spec(spec, 7, 7, false));
-        assert!(!can_spawn_mob_spec(spec, 8, 7, false));
-        assert!(!can_spawn_mob_spec(spec, 0, 0, true));
-    }
-
-    #[test]
-    fn drops_deterministic_and_coord_64() {
-        let table = [
-            d("base:guaranteed", 2, 4, CHANCE_BPS_FULL),
-            d("base:never", 1, 5, 0),
-        ];
-        let far: [Coord; 3] = [1_000_000_000_000, 64, -9_000_000_000_000];
-        let got = roll_drops_deterministic(42, far, &table);
-        assert_eq!(got, roll_drops_deterministic(42, far, &table));
-        assert!((2..=4).contains(
-            &got.iter()
-                .find(|r| r.item == "base:guaranteed")
-                .unwrap()
-                .count
-        ));
-        assert!(got.iter().all(|r| r.item != "base:never"));
-    }
-
-    #[test]
-    fn breed_pair_cooldown_and_maturity() {
-        let fowl = passive_animal_spec("base:farm_fowl").unwrap();
-        let mut p = BreedPairState::from_spec(fowl);
-        assert!(!p.try_breed(1_000));
-        assert!(p.feed_parent_a(1_000));
-        assert!(!p.try_breed(1_100));
-        assert!(p.feed_parent_b(1_200));
-        assert!(p.try_breed(1_500));
-        assert!(p.is_on_cooldown(1_500 + fowl.breed_cooldown_ms - 1));
-        assert!(!p.feed_parent_a(2_000));
-        assert!(!p.is_offspring_mature(1_500 + fowl.growth_ms - 1));
-        assert!(p.is_offspring_mature(1_500 + fowl.growth_ms));
-        assert!(p.consume_mature_offspring(1_500 + fowl.growth_ms));
-        assert!(!p.consume_mature_offspring(1_500 + fowl.growth_ms + 1));
-        let ready = 1_500 + fowl.breed_cooldown_ms;
-        assert!(p.feed_parent_a(ready) && p.feed_parent_b(ready) && p.try_breed(ready));
     }
 }

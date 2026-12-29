@@ -2,90 +2,10 @@
 //!
 //! 仅依赖整数毫秒游戏时钟，不读取墙钟、不使用线程或 `unsafe`。
 //! 宿主每拍调用 [`StatusEffects::tick`] 推进时长并按返回的 [`EffectTick`]
-//! 结算再生回复与中毒伤害；战斗、火焰与跌落路径可调用纯辅助方法查询修正。
+//! 结算再生、中毒、凋蚀、霜冻、饥饿与饱和；战斗、移速、挖掘、火焰与跌落路径可调用纯辅助方法查询修正。
 
+pub use crate::effects_kind::StatusKind;
 use std::collections::BTreeMap;
-
-/// 支持的基础状态效果种类。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum StatusKind {
-    /// 防火：免疫火焰与熔岩伤害。
-    FireResist,
-    /// 再生：按周期恢复生命。
-    Regeneration,
-    /// 夜视：提升暗处可见度。
-    NightVision,
-    /// 中毒：按周期造成持续伤害（宿主通常保留 1 点生命）。
-    Poison,
-    /// 力量：提升近战攻击伤害。
-    Strength,
-    /// 缓降：减缓下落并免除跌落伤害。
-    SlowFalling,
-    /// 迅捷：提升移动速度。
-    Speed,
-    /// 水下呼吸：水下不消耗氧气。
-    WaterBreathing,
-}
-
-impl StatusKind {
-    /// 全部状态效果的固定枚举顺序。
-    pub const ALL: [Self; 8] = [
-        Self::FireResist,
-        Self::Regeneration,
-        Self::NightVision,
-        Self::Poison,
-        Self::Strength,
-        Self::SlowFalling,
-        Self::Speed,
-        Self::WaterBreathing,
-    ];
-
-    /// 是否属于负面效果。
-    pub const fn is_negative(self) -> bool {
-        matches!(self, Self::Poison)
-    }
-
-    /// 网络与存档用的稳定编号。
-    pub const fn code(self) -> u8 {
-        match self {
-            Self::FireResist => 1,
-            Self::Regeneration => 2,
-            Self::NightVision => 3,
-            Self::Poison => 4,
-            Self::Strength => 5,
-            Self::SlowFalling => 6,
-            Self::Speed => 7,
-            Self::WaterBreathing => 8,
-        }
-    }
-
-    /// [`Self::code`] 的逆映射；未知编号返回 `None`。
-    pub const fn from_code(code: u8) -> Option<Self> {
-        Some(match code {
-            1 => Self::FireResist,
-            2 => Self::Regeneration,
-            3 => Self::NightVision,
-            4 => Self::Poison,
-            5 => Self::Strength,
-            6 => Self::SlowFalling,
-            7 => Self::Speed,
-            8 => Self::WaterBreathing,
-            _ => return None,
-        })
-    }
-
-    /// 周期性效果的触发间隔（毫秒）；非周期性效果返回 `None`。
-    pub const fn periodic_interval_ms(self, amplifier: u8) -> Option<u64> {
-        let shift = if amplifier > 5 { 5 } else { amplifier };
-        let base = match self {
-            Self::Regeneration => 2_500u64,
-            Self::Poison => 1_250u64,
-            _ => return None,
-        };
-        let interval = base >> shift;
-        Some(if interval < 50 { 50 } else { interval })
-    }
-}
 
 /// 单条生效中的状态效果记录。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -101,6 +21,16 @@ pub struct ActiveEffect {
 }
 
 impl ActiveEffect {
+    /// 从存档或网络恢复单条记录。
+    pub const fn new(kind: StatusKind, amplifier: u8, remaining_ms: u64, tick_acc_ms: u64) -> Self {
+        Self {
+            kind,
+            amplifier,
+            remaining_ms,
+            tick_acc_ms,
+        }
+    }
+
     /// 已累计的周期性触发毫秒数。
     pub const fn tick_acc_ms(&self) -> u64 {
         self.tick_acc_ms
@@ -112,8 +42,16 @@ impl ActiveEffect {
 pub struct EffectTick {
     /// 本拍再生建议回复的生命点数。
     pub heal: u32,
-    /// 本拍中毒建议扣除的生命点数。
+    /// 本拍中毒建议扣除的生命点数（通常保留 1 点生命）。
     pub poison_damage: u32,
+    /// 本拍凋蚀建议扣除的生命点数（可致死）。
+    pub wither_damage: u32,
+    /// 本拍霜冻建议扣除的寒伤点数。
+    pub frost_damage: u32,
+    /// 本拍饥饿效果触发的额外消耗次数。
+    pub hunger_drain: u32,
+    /// 本拍饱和效果建议回复的饱食点数。
+    pub saturation_gain: u32,
     /// 本拍到期并已移除的效果列表。
     pub expired: Vec<StatusKind>,
 }
@@ -130,14 +68,33 @@ impl StatusEffects {
         Self::default()
     }
 
+    /// 直接写入已解码的效果记录（忽略 `remaining_ms == 0` 或瞬间效果）。
+    pub fn insert_raw(&mut self, entry: ActiveEffect) -> bool {
+        if entry.remaining_ms == 0 || entry.kind.is_instant() {
+            return false;
+        }
+        self.active.insert(entry.kind, entry);
+        true
+    }
+
+    /// 计算瞬间效果（瞬间治疗 / 瞬间伤害）的整数生命变化量（正为回复，负为伤害）。
+    pub const fn instant_health_delta(kind: StatusKind, amplifier: u8) -> i32 {
+        let shift = if amplifier > 4 { 4 } else { amplifier };
+        match kind {
+            StatusKind::InstantHealth => (4i32) << shift,
+            StatusKind::InstantDamage => -((6i32) << shift),
+            _ => 0,
+        }
+    }
+
     /// 施加或刷新一种状态效果。
     ///
-    /// - 时长为 `0` 时不生效并返回 `false`。
+    /// - 瞬间效果或时长为 `0` 时不入持续槽并返回 `false`。
     /// - 新等级高于当前等级时覆盖等级与时长。
     /// - 等级相同时仅在时长更长时延长剩余时间，并保留周期累计进度。
     /// - 新等级低于当前等级时忽略并返回 `false`。
     pub fn apply(&mut self, kind: StatusKind, amplifier: u8, duration_ms: u64) -> bool {
-        if duration_ms == 0 {
+        if duration_ms == 0 || kind.is_instant() {
             return false;
         }
         match self.active.get_mut(&kind) {
@@ -167,7 +124,7 @@ impl StatusEffects {
         }
     }
 
-    /// 推进游戏时钟 `elapsed_ms` 毫秒，清理到期效果并返回再生/中毒跳变建议。
+    /// 推进游戏时钟 `elapsed_ms` 毫秒，清理到期效果并返回周期性跳变建议。
     pub fn tick(&mut self, elapsed_ms: u64) -> EffectTick {
         let mut out = EffectTick::default();
         if elapsed_ms == 0 {
@@ -183,6 +140,18 @@ impl StatusEffects {
                     StatusKind::Regeneration => out.heal = out.heal.saturating_add(triggers),
                     StatusKind::Poison => {
                         out.poison_damage = out.poison_damage.saturating_add(triggers);
+                    }
+                    StatusKind::Wither => {
+                        out.wither_damage = out.wither_damage.saturating_add(triggers);
+                    }
+                    StatusKind::Frostbite => {
+                        out.frost_damage = out.frost_damage.saturating_add(triggers);
+                    }
+                    StatusKind::Hunger => {
+                        out.hunger_drain = out.hunger_drain.saturating_add(triggers);
+                    }
+                    StatusKind::Saturation => {
+                        out.saturation_gain = out.saturation_gain.saturating_add(triggers);
                     }
                     _ => {}
                 }
@@ -243,32 +212,6 @@ impl StatusEffects {
     /// 按确定性顺序遍历全部生效效果。
     pub fn iter(&self) -> impl Iterator<Item = &ActiveEffect> {
         self.active.values()
-    }
-
-    /// 力量效果提供的近战额外伤害（一级 +3，二级 +6，依此类推）。
-    pub fn melee_bonus(&self) -> u32 {
-        self.amplifier(StatusKind::Strength)
-            .map_or(0, |amp| 3u32.saturating_mul(u32::from(amp) + 1))
-    }
-
-    /// 火焰/熔岩伤害倍率：防火生效时为 `0.0`，否则为 `1.0`。
-    pub fn fire_damage_multiplier(&self) -> f32 {
-        if self.has(StatusKind::FireResist) {
-            0.0
-        } else {
-            1.0
-        }
-    }
-
-    /// 是否因缓降效果而免除跌落伤害。
-    pub fn fall_damage_negated(&self) -> bool {
-        self.has(StatusKind::SlowFalling)
-    }
-
-    /// 迅捷效果提供的移速加成百分比（一级 +20%，二级 +40%，依此类推）。
-    pub fn speed_percent(&self) -> u32 {
-        self.amplifier(StatusKind::Speed)
-            .map_or(0, |amp| 20u32.saturating_mul(u32::from(amp) + 1))
     }
 }
 

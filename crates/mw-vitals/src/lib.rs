@@ -12,6 +12,8 @@
 
 mod config;
 mod effects;
+mod effects_kind;
+mod effects_mods;
 mod snapshot;
 mod source;
 mod state;

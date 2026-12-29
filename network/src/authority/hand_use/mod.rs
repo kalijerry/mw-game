@@ -3,10 +3,15 @@
 
 pub(super) mod assay;
 pub(super) mod base_farming;
+pub(super) mod brewing;
+mod brewing_save;
 pub(super) mod bucket;
 pub(super) mod campfire;
 pub(super) mod cartography;
 pub(super) mod casting;
+pub(super) mod cauldron;
+mod cauldron_drip;
+mod cauldron_save;
 pub(super) mod drawer;
 pub(super) mod fishing_save;
 pub(super) mod gate_book;
@@ -14,6 +19,7 @@ pub(super) mod gate_book;
 mod gate_book_tests;
 pub(super) mod grindstone;
 pub(super) mod omni;
+pub(super) mod post;
 pub(super) mod realm_map;
 #[cfg(test)]
 mod realm_map_tests;
