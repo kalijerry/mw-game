@@ -79,6 +79,7 @@ fn portable_box_place_comparator_bound_chest_isolation_and_bundle_atomic() {
     assert!(st
         .players
         .dirty()
+        .unwrap()
         .iter()
         .any(|(s, _)| s.player == p1 && !s.bound_chest.is_empty()));
 

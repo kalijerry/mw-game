@@ -1,0 +1,16 @@
+build_qol.pick.creative_only = 带数据选取仅在创造模式可用
+build_qol.pick.too_large = 目标数据过大，未复制载荷
+build_qol.pick.locked = 目标容器已上锁，无法复制载荷
+build_qol.pick.copied = 已复制 {name}（含容器数据）
+build_qol.preset.creative_only = 快捷栏预设仅在创造模式可用
+build_qol.preset.saved = 已保存快捷栏预设 {slot}
+build_qol.preset.loaded = 已切换到快捷栏预设 {slot}
+build_qol.preset.empty = 快捷栏预设 {slot} 为空
+build_qol.preset.save_failed = 保存快捷栏预设失败：{error}
+build_qol.ghost.on = 朝向虚影预览已开启
+build_qol.ghost.off = 朝向虚影预览已关闭
+build_qol.mirror.off = 水平镜像辅助已关闭
+build_qol.mirror.set = 水平镜像辅助：{axis} = {coord}
+build_qol.mirror.denied = 仅创造或授权建筑师可使用镜像与范围建构辅助
+build_qol.range.mode = 范围预览：{mode}
+settings.field.build_ghost_preview = 朝向虚影预览

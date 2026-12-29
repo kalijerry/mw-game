@@ -8,6 +8,8 @@ use mw_session::PlayerId;
 
 pub(crate) const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_DIET: usize = 64 * 1024;
+const MAX_STATS: usize = 512 * 1024;
+const MAX_ADVANCEMENTS: usize = 256 * 1024;
 /// 主维度标识，版本 1 的分片没有维度字段时读作它。
 pub(crate) const MAIN_DIMENSION: &str = "base:overworld";
 const MAX_DIM_NAME: usize = 128;
@@ -29,6 +31,12 @@ fn validate(state: &PlayerState) -> Result<(), String> {
     }
     if state.diet.len() > MAX_DIET {
         return Err("玩家饮食记录超限".into());
+    }
+    if state.stats.len() > MAX_STATS {
+        return Err("玩家统计账本超限".into());
+    }
+    if state.advancements.len() > MAX_ADVANCEMENTS {
+        return Err("玩家进度账本超限".into());
     }
     if state.dimension.is_empty()
         || state.dimension.len() > MAX_DIM_NAME
@@ -68,6 +76,11 @@ pub(crate) fn encode(
 ) -> Result<Vec<u8>, String> {
     validate(state)?;
     let version = if !bound_wire::is_empty(&state.bound_chest) {
+        8
+    } else if state.journal_rev.is_some()
+        || !state.stats.is_empty()
+        || !state.advancements.is_empty()
+    {
         7
     } else if !state.progress.is_default() {
         6
@@ -125,6 +138,11 @@ pub(crate) fn encode(
         out.u64(p.xp).u64(p.total_xp_earned).u64(p.ench_nonce);
     }
     if version >= 7 {
+        out.u64(state.journal_rev.unwrap_or(state.revision))
+            .bytes(&state.stats)
+            .bytes(&state.advancements);
+    }
+    if version >= 8 {
         bound_wire::write(&mut out, reg, &state.bound_chest, &mut remaining)?;
     }
     let bytes = out.finish();
@@ -144,7 +162,7 @@ pub(crate) fn decode(
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let version = r.u32()?;
-    if !matches!(version, 1..=7) || r.u64()? != generation {
+    if !matches!(version, 1..=8) || r.u64()? != generation {
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let player = PlayerId(r.u64()?);
@@ -189,6 +207,9 @@ pub(crate) fn decode(
         at: Vec::new(),
         progress: PlayerProgress::default(),
         bound_chest: BoundChest::default(),
+        stats: Vec::new(),
+        advancements: Vec::new(),
+        journal_rev: None,
     };
     let mut state = state;
     state.dimension = if version >= 2 {
@@ -222,6 +243,23 @@ pub(crate) fn decode(
         };
     }
     if version >= 7 {
+        let jr = r.u64()?;
+        if jr == 0 || jr > state.revision {
+            return Err("玩家日志修订无效".into());
+        }
+        let stats = r.bytes()?;
+        if stats.len() > MAX_STATS {
+            return Err("玩家统计账本超限".into());
+        }
+        let advancements = r.bytes()?;
+        if advancements.len() > MAX_ADVANCEMENTS {
+            return Err("玩家进度账本超限".into());
+        }
+        state.journal_rev = (jr != state.revision).then_some(jr);
+        state.stats = stats.to_owned();
+        state.advancements = advancements.to_owned();
+    }
+    if version >= 8 {
         bound_wire::read(&mut r, reg, &mut state.bound_chest)?;
     }
     if !r.is_empty() {

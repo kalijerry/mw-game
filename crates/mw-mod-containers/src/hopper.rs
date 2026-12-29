@@ -67,6 +67,7 @@ pub fn port(name: &str) -> Option<Port> {
         let holds = STORES.contains(&name)
             || crate::portable::is_portable_box_block(name)
             || HOPPER_BLOCKS.contains(&name)
+            || crate::dispenser::is_emitter(name)
             || dock(name).is_some();
         holds.then_some(Port::Store)
     }

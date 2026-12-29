@@ -75,6 +75,7 @@ impl Settings {
                 | Field::ShowFps
                 | Field::BushyLeaves
                 | Field::LookPanel
+                | Field::BuildGhostPreview
                 | Field::AdvancedTips
                 | Field::DevTools
                 | Field::ThreadAuto
@@ -94,6 +95,7 @@ impl Settings {
                 | Field::ToggleAttack
                 | Field::ToggleUse
                 | Field::PrivacyMode
+                | Field::ShowLocatorBar
                 | Field::KeepDeathHistory
                 | Field::MapMark(_)
                 | Field::MapInfo(_)
@@ -113,6 +115,7 @@ impl Settings {
             Field::ShowFps => self.show_fps = !self.show_fps,
             Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
             Field::LookPanel => self.look_panel = !self.look_panel,
+            Field::BuildGhostPreview => self.build_ghost_preview = !self.build_ghost_preview,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevTools => self.dev_tools = !self.dev_tools,
             Field::ThreadAuto => self.thread_auto = !self.thread_auto,
@@ -138,6 +141,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => self.flip_access(f),
             Field::PrivacyMode => self.privacy_mode = !self.privacy_mode,
+            Field::ShowLocatorBar => self.show_locator_bar = !self.show_locator_bar,
             Field::KeepDeathHistory => self.keep_death_history = !self.keep_death_history,
             Field::MapMark(m) => self.map_marks.flip(m),
             Field::Minimap(m) => self.minimap.toggle(m),
@@ -199,6 +203,7 @@ impl Settings {
             Field::ShowFps => self.show_fps as u8 as f32,
             Field::BushyLeaves => self.bushy_leaves as u8 as f32,
             Field::LookPanel => self.look_panel as u8 as f32,
+            Field::BuildGhostPreview => self.build_ghost_preview as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevTools => self.dev_tools as u8 as f32,
             Field::ThreadAuto => self.thread_auto as u8 as f32,
@@ -217,6 +222,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => (self.access_value(f) == Some(true)) as u8 as f32,
             Field::PrivacyMode => self.privacy_mode as u8 as f32,
+            Field::ShowLocatorBar => self.show_locator_bar as u8 as f32,
             Field::KeepDeathHistory => self.keep_death_history as u8 as f32,
             Field::MapMark(m) => self.map_marks.shows(m) as u8 as f32,
             Field::Minimap(m) => self.minimap.fraction(m),

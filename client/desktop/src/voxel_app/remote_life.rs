@@ -43,6 +43,7 @@ impl Play {
                     Transport::Tcp => "TCP",
                     Transport::Local => "LOCAL",
                 };
+                self.overlay.set_net_rtt(rtt_ms);
                 self.overlay.set_net_status(
                     NetBadgeKind::Connected,
                     tr_args(

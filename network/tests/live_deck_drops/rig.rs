@@ -80,6 +80,9 @@ pub fn seed_player(
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
         bound_chest: mw_items::BoundChest::new(),
+        stats: Vec::new(),
+        advancements: Vec::new(),
+        journal_rev: None,
     };
     if let Some(free) = fill_except {
         for slot in 0..state.survival.inv.len() {

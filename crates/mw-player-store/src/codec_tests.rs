@@ -31,6 +31,9 @@ fn state() -> PlayerState {
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
         bound_chest: mw_items::BoundChest::default(),
+        stats: Vec::new(),
+        advancements: Vec::new(),
+        journal_rev: None,
     }
 }
 
@@ -189,7 +192,7 @@ fn progress_shard_v6_and_inv_wire_with_ench_v1_round_trip() {
 }
 
 #[test]
-fn bound_chest_shard_v7_and_wire_round_trip_with_backward_compat() {
+fn bound_chest_shard_v8_and_wire_round_trip_with_backward_compat() {
     let reg = ItemRegistry::from_json(
         r#"{"items":[
             {"key":"stone","name":"石头","category":"block","max_stack":64},
@@ -217,9 +220,9 @@ fn bound_chest_shard_v7_and_wire_round_trip_with_backward_compat() {
     s.bound_chest.inventory_mut().set(0, Some(stone));
     s.bound_chest.inventory_mut().set(26, Some(packed));
 
-    let v7 = encode(&reg, 1, &s).unwrap();
-    assert_eq!(u32::from_le_bytes(v7[8..12].try_into().unwrap()), 7);
-    let back = decode(&reg, 1, &v7).unwrap();
+    let v8 = encode(&reg, 1, &s).unwrap();
+    assert_eq!(u32::from_le_bytes(v8[8..12].try_into().unwrap()), 8);
+    let back = decode(&reg, 1, &v8).unwrap();
     assert_eq!(back, s);
     let wire = crate::encode_bound_chest(&reg, &s.bound_chest).unwrap();
     assert_eq!(
@@ -232,5 +235,35 @@ fn bound_chest_shard_v7_and_wire_round_trip_with_backward_compat() {
     s.bound_chest
         .inventory_mut()
         .set(1, Some(ItemStack::new(reg.id("stone").unwrap(), 65)));
+    assert!(encode(&reg, 1, &s).is_err());
+}
+
+#[test]
+fn stats_and_advancements_shard_v7_round_trips_and_bounds_sizes() {
+    let reg = items();
+    let mut s = state();
+    let v3 = encode(&reg, 1, &s).unwrap();
+    assert_eq!(u32::from_le_bytes(v3[8..12].try_into().unwrap()), 3);
+    assert!(decode(&reg, 1, &v3).unwrap().stats.is_empty());
+    assert!(decode(&reg, 1, &v3).unwrap().advancements.is_empty());
+
+    s.stats = b"MWST\x01\x00\x00\x00{}".to_vec();
+    s.advancements = b"MWAV\x01\x00\x00\x00{}".to_vec();
+    s.journal_rev = Some(1);
+    let v7 = encode(&reg, 1, &s).unwrap();
+    assert_eq!(u32::from_le_bytes(v7[8..12].try_into().unwrap()), 7);
+    assert_eq!(decode(&reg, 1, &v7).unwrap(), s);
+
+    s.journal_rev = Some(99);
+    let mut bad_jr = s.clone();
+    bad_jr.revision = 2;
+    let raw_bad = encode(&reg, 1, &bad_jr).unwrap();
+    assert!(decode(&reg, 1, &raw_bad).is_err());
+    s.journal_rev = None;
+
+    s.stats = vec![0u8; 512 * 1024 + 1];
+    assert!(encode(&reg, 1, &s).is_err());
+    s.stats.clear();
+    s.advancements = vec![0u8; 256 * 1024 + 1];
     assert!(encode(&reg, 1, &s).is_err());
 }

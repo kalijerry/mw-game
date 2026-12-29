@@ -35,6 +35,7 @@ pub use crate::core::{Mode, PlayerCore, PlayersState, Pose, Respawn};
 pub use commit::commit;
 pub use domain::{scope, Plan, PlayerDomain};
 pub use intent::{Intent, InvKind, InvOp, Op};
+pub use palette_ops::{creative_pick_stage, survival_pick_stage};
 pub use read::PlayerRead;
 pub use rec::StackRec;
 pub use stage::PlayerStage;

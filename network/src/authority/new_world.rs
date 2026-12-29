@@ -14,10 +14,9 @@ use mw_save::{DirStore, WorldMeta};
 use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::guarantee::{GuaranteePreset, NearOre};
 use mw_worldgen::versioning::{write_pin, GeneratorPin, DEFAULT_PRESET};
-use mw_worldgen::StarterOre;
 use mw_worldgen::{
-    encode_overrides, new_world_with, Palette, SerialDispatch, SpawnPreset, FLAT_PRESET,
-    FLAT_SURFACE, SKYBLOCK_PRESET,
+    encode_overrides, new_world_with, Palette, SerialDispatch, SpawnPreset, StarterOre,
+    FLAT_PRESET, FLAT_SURFACE, SKYBLOCK_PRESET,
 };
 use std::path::Path;
 
@@ -147,7 +146,9 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut blocks)?;
     mw_sandbox::utility_blocks::register_utility_blocks(&mut blocks)?;
     mw_sandbox::omni::register_omni_block(&mut blocks)?;
-    mw_circuit::register_piston_blocks(&mut blocks)?;
+    mw_circuit::register_actuator_blocks(&mut blocks)?;
+    mw_sandbox::emitter::register_emitter_blocks(&mut blocks)?;
+    mw_circuit::register_observer_blocks(&mut blocks)?;
     mw_sandbox::storage_blocks::register_storage_blocks(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {

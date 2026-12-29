@@ -7,14 +7,14 @@ use mw_chat::Chat;
 use mw_map::MapCache;
 use mw_mod_waypoints::PlayerView;
 use mw_ui::i18n::tr_args;
-use std::cell::RefCell;
-use std::path::PathBuf;
+use std::{cell::RefCell, path::PathBuf};
 pub(crate) use {
     bio::bio_hud_view, exec_edit::sculpt_request, expedition::hud_view as expedition_hud_view,
     hud::facing, magic::hud_view as magic_hud_view, mainline::hud_view as mainline_hud_view,
     map_draw::mini_side, map_limits::MapLimits, peek::Peeker, remote_words::server_words,
 };
 
+mod advancement_toast;
 mod alert_hint;
 mod bio;
 mod chat_draw;
@@ -110,7 +110,7 @@ pub use death_draw::{DeathAction, DeathFocus};
 pub use hud::{HudInfo, ToastView};
 pub use keys::Press;
 pub(crate) use map_mobs::PlayerDot;
-pub use net_draw::{NetAction, NetBadgeKind, NetHudState};
+pub use net_draw::{NetAction, NetBadgeKind, NetHudState, SocialCmd};
 mod save;
 
 /// 小地图的像素边长（显示时放大两倍）。
@@ -249,6 +249,7 @@ pub struct Overlay {
     bio_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
     bio_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
     pub(crate) bio_victory_shown: bool,
+    advancement_toasts: RefCell<advancement_toast::AdvancementToastQueue>,
 }
 
 #[cfg(test)]

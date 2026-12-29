@@ -8,7 +8,7 @@
 use super::block_table::BlockTable;
 use super::chests_view::ChestSnap;
 use super::handoff_hook::Part;
-use anyhow::{anyhow, bail, Result};
+use anyhow::{anyhow, Result};
 use mw_coord::Coord;
 use mw_items::ItemRegistry;
 use mw_mod_containers::{
@@ -17,7 +17,7 @@ use mw_mod_containers::{
 };
 use mw_runtime::action::{Domain, Stage};
 use mw_save::paged::PageLedger;
-use mw_save::paged_entries::{read_records, write_records};
+use mw_save::paged_entries::read_records;
 use mw_save::StateStore;
 use mw_world::BlockId;
 use std::sync::Arc;
@@ -242,36 +242,35 @@ impl ChestHost {
 
     /// 在世界批次内预写。没有改动不写；返回要在批次成功后登记的修订。
     pub(super) fn stage_save(&mut self, store: &mut dyn StateStore) -> Result<Option<u64>> {
-        if self.rev == self.saved && !self.sim.dirty {
+        let Some((rev, deferred)) = self.stage_save_deferred() else {
             return Ok(None);
-        }
-        let Ok(chests) = self.containers.encode_records() else {
-            bail!("容器无法编码，保持脏状态");
         };
-        let furnaces = self
-            .containers
-            .encode_furnaces()
-            .map_err(|e| anyhow!("熔炉无法编码，保持脏状态：{e}"))?;
-        store.write_state(super::chests_furnace::FURNACES_STATE, &furnaces)?;
-        store.write_state(super::chests_furnace::KINDS_STATE, &self.encode_kinds())?;
-        let records = self
-            .containers
-            .disposals
-            .encode()
-            .map_err(anyhow::Error::msg)?;
-        store.write_state(mw_mod_containers::disposal::DISPOSAL_STATE, &records)?;
-        let locks = self.containers.locks.encode().map_err(|e| anyhow!(e))?;
-        store.write_state(mw_mod_containers::LOCKS_STATE, &locks)?;
-        let chests: Vec<_> = chests
-            .into_iter()
-            .map(|([x, y, z], bytes)| (mw_world::BlockPos::new(x, y, z), bytes))
-            .collect();
-        let version = mw_mod_containers::VERSION;
-        write_records(store, CHESTS_STATE, version, &chests, &mut self.pages)?;
-        store.write_state(CHESTS_REV_STATE, &self.rev.to_le_bytes())?;
+        let pages = deferred.write(store)?;
+        self.restore_pages(pages);
+        Ok(Some(rev))
+    }
+
+    /// 采集容器快照并交出页账本，供后台线程编码与分页写入。
+    pub(super) fn stage_save_deferred(
+        &mut self,
+    ) -> Option<(u64, super::boundary_bg::DeferredChests)> {
+        if self.rev == self.saved && !self.sim.dirty {
+            return None;
+        }
+        let deferred = super::boundary_bg::DeferredChests {
+            containers: self.containers.clone(),
+            kinds: self.encode_kinds(),
+            rev: self.rev,
+            pages: std::mem::take(&mut self.pages),
+        };
         // 写盘期间的补算会重新标上，所以在取状态时清，不等写完。
         self.sim.dirty = false;
-        Ok(Some(self.rev))
+        Some((self.rev, deferred))
+    }
+
+    /// 后台存档成功后收回容器分页账本。
+    pub(super) fn restore_pages(&mut self, pages: PageLedger) {
+        self.pages = pages;
     }
 
     /// 工厂线改过箱子内容（不经差量、不改域修订）：下次存档要写出。

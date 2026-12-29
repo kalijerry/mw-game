@@ -49,6 +49,9 @@ fn player(items: &ItemRegistry, id: u64, revision: u64, count: u32) -> PlayerSta
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
         bound_chest: mw_items::BoundChest::default(),
+        stats: Vec::new(),
+        advancements: Vec::new(),
+        journal_rev: None,
     }
 }
 

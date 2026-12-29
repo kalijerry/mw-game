@@ -74,6 +74,9 @@ pub fn seed_player(
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
         bound_chest: mw_items::BoundChest::new(),
+        stats: Vec::new(),
+        advancements: Vec::new(),
+        journal_rev: None,
     };
     tweak(&items, &mut state);
     let mut world = DirStore::open(dir, blocks)?;

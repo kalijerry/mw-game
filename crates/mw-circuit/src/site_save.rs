@@ -9,7 +9,7 @@ use mw_world::BlockPos;
 
 /// 存档域名，每个维度一份。没有电路的维度不写。
 pub const DOMAIN: &str = "signal-circuit";
-const VERSION: u8 = 3;
+const VERSION: u8 = 4;
 
 fn put_cells<'a>(w: &mut Writer, cells: impl ExactSizeIterator<Item = &'a Cell>) {
     w.u32(cells.len() as u32);
@@ -28,7 +28,7 @@ fn cells<C: FromIterator<Cell>>(r: &mut Reader<'_>) -> Result<C, String> {
 impl Site {
     /// 编码当前状态，没有任何电路时返回 `None`。对之后的推进没有影响。
     pub fn save(&mut self) -> Option<Vec<u8>> {
-        if self.circuit.is_empty() {
+        if self.circuit.is_empty() && self.observers.is_empty() {
             return None;
         }
         let mut w = Writer::new();
@@ -48,6 +48,7 @@ impl Site {
         w.bytes(&self.circuit.save());
         self.links.save(&mut w);
         self.chips.save(&mut w);
+        self.observers.save(&mut w);
         Some(w.finish())
     }
 
@@ -84,6 +85,10 @@ impl Site {
         // 第 2 版没有芯片。
         if version > 2 {
             site.chips = Chips::load(&mut r)?;
+        }
+        // 第 3 版没有侦测器与发射/投掷器游标。
+        if version > 3 {
+            site.observers = crate::site_observer::Observers::load(&mut r)?;
         }
         if !r.is_empty() {
             return Err("信号电路存档有多余字节".into());

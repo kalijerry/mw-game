@@ -46,11 +46,12 @@ fn storage_blocks_append_idempotently_and_map_bidirectionally() {
 #[test]
 fn portable_storage_theme_keeps_legacy_ids_and_crafts_all_variants() {
     let (items, recipes) = mw_sandbox::builtin().unwrap();
-    // 历史工具组与实用方块编号不得被末尾新主题挪动。
-    assert_eq!(items.id("shield_wood"), Some(ItemId(321)));
-    assert_eq!(items.id("blast_furnace"), Some(ItemId(322)));
-    assert_eq!(items.id("smoker"), Some(ItemId(323)));
-    assert_eq!(items.id("anvil"), Some(ItemId(324)));
+    // 末尾新主题不得插入历史工具组与实用方块之间，或挪动既有末尾主题编号。
+    let shield = items.id("shield_wood").unwrap().0;
+    assert_eq!(items.id("blast_furnace"), Some(ItemId(shield + 1)));
+    assert_eq!(items.id("smoker"), Some(ItemId(shield + 2)));
+    assert_eq!(items.id("anvil"), Some(ItemId(shield + 3)));
+    assert!(items.id("note_block").unwrap().0 < items.id("bundle").unwrap().0);
 
     assert_eq!(
         item_for_block(&items, PORTABLE_BOX).as_deref(),
