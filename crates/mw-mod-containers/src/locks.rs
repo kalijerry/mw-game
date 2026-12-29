@@ -16,6 +16,7 @@ pub fn lock_slots(name: &str) -> Option<usize> {
     }
     Some(match name.strip_prefix("base:")? {
         "chest" => 27,
+        "jukebox" => 1,
         "crafter" => 10,
         "dispenser" | "dispenser:east" | "dispenser:south" | "dispenser:west" | "dispenser:up"
         | "dispenser:down" | "dropper" | "dropper:east" | "dropper:south" | "dropper:west"

@@ -72,6 +72,7 @@ impl FactoryHost {
             blocks: &v.blocks,
             chests,
             items: &v.items,
+            playing_jukeboxes: &self.playing_jukeboxes,
         };
         let boxes = v.net.external_boxes(at, &mut world);
         let stock = mw_vault_host::box_stock(&mut world, &boxes, &v.items);

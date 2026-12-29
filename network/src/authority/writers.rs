@@ -46,6 +46,8 @@ pub(super) const CARTOGRAPHY: u64 = u64::MAX - 18;
 pub(super) const CARTS: u64 = u64::MAX - 19;
 /// 掉落物穿过维度门。
 pub(super) const PORTAL_DROPS: u64 = u64::MAX - 20;
+/// 唱片机播放与箱体联动轮播。
+pub(super) const JUKEBOX: u64 = u64::MAX - 21;
 
 #[cfg(test)]
 mod tests {
@@ -73,6 +75,7 @@ mod tests {
             super::CARTOGRAPHY,
             super::CARTS,
             super::PORTAL_DROPS,
+            super::JUKEBOX,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

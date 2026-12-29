@@ -61,6 +61,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "surface_biomes"
     "signal_extra"
     "camping"
+    "jukebox"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -227,6 +228,24 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "signal_resonance_crystal",
         ]),
         "camping" => Some(&["fire_starter", "hay_bale", "straw_bed", "cake"]),
+        "jukebox" => Some(&[
+            "jukebox",
+            "music_disc_hearth",
+            "music_disc_moss",
+            "music_disc_glacier",
+            "music_disc_aurora",
+            "music_disc_stone",
+            "music_disc_archive",
+            "music_disc_anvil",
+            "music_disc_chamber",
+            "music_disc_sulfur",
+            "music_disc_cinder",
+            "music_disc_prism",
+            "music_disc_rime",
+            "music_disc_tide",
+            "music_disc_warden",
+            "music_disc_crown",
+        ]),
         _ => None,
     }
 }

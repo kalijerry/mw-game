@@ -6,7 +6,7 @@ use crate::dock::step_docks;
 use crate::{Containers, ContainersStage, Memory, Write};
 use mw_items::{ItemId, ItemStack, RecipeRegistry};
 use mw_runtime::Coord;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 漏斗在单个周期内完成的一次搬运记录，仅用于画面展示。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,15 +21,16 @@ pub struct HopperMove {
     pub item: ItemId,
 }
 
-struct Overlay<'a, N, H> {
+struct Overlay<'a, 'b, N, H> {
     state: &'a Containers,
     name: N,
     halted: H,
+    playing_jukeboxes: &'b BTreeSet<[Coord; 3]>,
     changed: BTreeMap<[Coord; 3], Vec<Option<ItemStack>>>,
 }
 
 impl<'a, N: Fn([Coord; 3]) -> Option<&'a str>, H: Fn([Coord; 3]) -> bool> HopperWorld
-    for Overlay<'a, N, H>
+    for Overlay<'a, '_, N, H>
 {
     fn block_name(&self, pos: [Coord; 3]) -> Option<&str> {
         (self.name)(pos)
@@ -62,6 +63,10 @@ impl<'a, N: Fn([Coord; 3]) -> Option<&'a str>, H: Fn([Coord; 3]) -> bool> Hopper
 
     fn fuel_only(&self, item: &str) -> bool {
         self.state.fuel_only().contains(item)
+    }
+
+    fn jukebox_can_extract(&self, pos: [Coord; 3]) -> bool {
+        !self.playing_jukeboxes.contains(&pos)
     }
 }
 
@@ -97,6 +102,20 @@ pub fn hopper_stage_observed<'a>(
     recipes: Option<&RecipeRegistry>,
     take: &mut TakeOutput<'_>,
 ) -> (ContainersStage, Vec<HopperMove>) {
+    let empty = BTreeSet::new();
+    hopper_stage_observed_with_jukeboxes(state, name, halted, docks, recipes, &empty, take)
+}
+
+/// 同 [`hopper_stage_observed`]，但禁止漏斗从 `playing_jukeboxes` 中正在播放的唱片机抽走唱片。
+pub fn hopper_stage_observed_with_jukeboxes<'a>(
+    state: &'a Containers,
+    name: impl Fn([Coord; 3]) -> Option<&'a str>,
+    halted: impl Fn([Coord; 3]) -> bool,
+    docks: &[([Coord; 3], [Coord; 3])],
+    recipes: Option<&RecipeRegistry>,
+    playing_jukeboxes: &BTreeSet<[Coord; 3]>,
+    take: &mut TakeOutput<'_>,
+) -> (ContainersStage, Vec<HopperMove>) {
     let hoppers: Vec<[Coord; 3]> = state
         .iter()
         .filter(|(_, c)| c.slots().len() == HOPPER_SLOTS)
@@ -106,6 +125,7 @@ pub fn hopper_stage_observed<'a>(
         state,
         name,
         halted,
+        playing_jukeboxes,
         changed: BTreeMap::new(),
     };
     let mut moves = Vec::new();
@@ -138,10 +158,12 @@ pub fn craft_stage<'a>(
     cells: &[[Coord; 3]],
     recipes: &RecipeRegistry,
 ) -> ContainersStage {
+    let empty = BTreeSet::new();
     let mut world = Overlay {
         state,
         name,
         halted: |_| false,
+        playing_jukeboxes: &empty,
         changed: BTreeMap::new(),
     };
     let items = state.items().clone();
@@ -151,7 +173,7 @@ pub fn craft_stage<'a>(
     world.finish()
 }
 
-impl<N, H> Overlay<'_, N, H> {
+impl<N, H> Overlay<'_, '_, N, H> {
     fn finish(self) -> ContainersStage {
         let mut stage = ContainersStage::default();
         for (pos, slots) in self.changed {

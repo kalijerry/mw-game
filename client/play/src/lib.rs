@@ -132,6 +132,7 @@ mod hive_bees;
 #[cfg(feature = "vault")]
 mod hive_locator;
 mod instrument;
+mod jukebox_look;
 #[cfg(feature = "factory")]
 mod look_power;
 mod look_remote;

@@ -251,6 +251,7 @@ impl AuthorityState {
         // 先看过地形再登记端口：那一格可能刚从电路方块换成机器。
         self.hear_factory()?;
         self.hear_vault(now);
+        self.hear_jukeboxes(now);
         let senses = self.circuit_senses(&feet);
         let mut prev_feet = std::mem::take(&mut self.circuit.prev_feet);
         self.step_extra_circuit_inputs(&feet, &mut prev_feet)?;

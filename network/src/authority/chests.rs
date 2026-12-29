@@ -5,6 +5,8 @@
 //! “已含 / 未含”。两个域和玩家分片、世界批次同批提交，所以日志里 `applied_upto` 之后的
 //! 记录一定不在已存的容器里。损坏的域拒绝开服，不当作空处理。
 
+pub(in crate::authority) mod jukebox;
+
 use super::block_table::BlockTable;
 use super::chests_view::ChestSnap;
 use super::handoff_hook::Part;
@@ -43,6 +45,8 @@ pub(super) struct ChestHost {
         std::collections::BTreeMap<[Coord; 3], super::frontier_loot::FrontierChestKind>,
     /// 已完成首次战利品填充的宝箱坐标账本，确保重复打开不刷物。
     pub(super) loot_ledger: super::frontier_loot::LootChestLedger,
+    /// 当前维度的唱片机播放状态与信号记录。
+    pub(in crate::authority) jukebox: jukebox::JukeboxHost,
 }
 
 impl ChestHost {
@@ -57,6 +61,7 @@ impl ChestHost {
             pages: Default::default(),
             loot_chests: Default::default(),
             loot_ledger: Default::default(),
+            jukebox: Default::default(),
         }
     }
 
@@ -102,7 +107,9 @@ impl ChestHost {
             pages,
             loot_chests: Default::default(),
             loot_ledger: Default::default(),
+            jukebox: Default::default(),
         };
+        host.load_jukebox(store)?;
         if let Some(bytes) = kinds {
             host.load_kinds(&bytes)
                 .map_err(|e| anyhow!("furnace_kinds 存档域损坏：{e}"))?;
@@ -117,7 +124,7 @@ impl ChestHost {
     /// 没有待写回的内容（测试用）。
     #[cfg(test)]
     pub(super) fn clone_clean(&self) -> bool {
-        self.rev == self.saved && !self.sim.dirty
+        self.rev == self.saved && !self.sim.dirty && !self.jukebox.dirty
     }
 
     /// 本宿主的物品表。
@@ -246,13 +253,14 @@ impl ChestHost {
     pub(super) fn stage_save_deferred(
         &mut self,
     ) -> Option<(u64, super::boundary_bg::DeferredChests)> {
-        if self.rev == self.saved && !self.sim.dirty {
+        if self.rev == self.saved && !self.sim.dirty && !self.jukebox.dirty {
             return None;
         }
         let deferred = super::boundary_bg::DeferredChests {
             containers: self.containers.clone(),
             kinds: self.encode_kinds(),
             furnace_xp: self.encode_furnace_xp(),
+            jukebox: self.jukebox.take_save(),
             rev: self.rev,
             pages: std::mem::take(&mut self.pages),
         };

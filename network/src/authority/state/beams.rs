@@ -14,8 +14,12 @@ const BEAM_ID_BASE: u64 = 1 << 63;
 
 /// 当前维度里所有景象，按所属区块分组。
 pub(super) fn current(st: &AuthorityState) -> Beams {
-    let seen = st.factory.as_ref().map(|f| f.spectacles());
-    group(seen.unwrap_or_default())
+    let mut seen = st
+        .factory
+        .as_ref()
+        .map_or_else(Vec::new, |f| f.spectacles());
+    seen.extend(st.jukebox_spectacles());
+    group(seen)
 }
 
 fn group(mut seen: Vec<(BlockPos, Spectacle)>) -> Beams {

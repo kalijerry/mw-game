@@ -38,6 +38,7 @@ pub(super) fn step_dimension(st: &mut AuthorityState) -> Result<()> {
         .and_then(|_| st.step_factory())
         .and_then(|_| st.step_hoppers())
         .and_then(|_| st.step_emitters())
+        .and_then(|_| st.step_jukeboxes())
 }
 
 pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {

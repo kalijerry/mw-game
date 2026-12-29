@@ -1,6 +1,7 @@
 //! 桌面端粒子宿主：消费统一表现事件 `FxEvent`，推进纯 CPU 粒子模拟并上传渲染器。
 
 mod drops;
+mod jukebox;
 
 use mw_graphics::Renderer;
 use mw_play::{FxEvent, VoxelGame};
@@ -26,6 +27,8 @@ pub struct ParticleHost {
     dig_timer: f32,
     bubble_timer: f32,
     crumb_timer: f32,
+    note_timer: f32,
+    note_phase: u8,
     /// 爆炸另有画法，这里不画。
     pub skip_booms: bool,
 }
@@ -39,6 +42,8 @@ impl Default for ParticleHost {
             dig_timer: 0.0,
             bubble_timer: 0.0,
             crumb_timer: 0.0,
+            note_timer: 0.0,
+            note_phase: 0,
             skip_booms: false,
         }
     }
@@ -66,6 +71,8 @@ impl ParticleHost {
         self.dig_timer = 0.0;
         self.bubble_timer = 0.0;
         self.crumb_timer = 0.0;
+        self.note_timer = 0.0;
+        self.note_phase = 0;
     }
 
     /// 当前活动粒子数量。
@@ -89,6 +96,7 @@ impl ParticleHost {
         self.dig_timer = (self.dig_timer - dt).max(0.0);
         self.bubble_timer = (self.bubble_timer - dt).max(0.0);
         self.crumb_timer = (self.crumb_timer - dt).max(0.0);
+        self.step_jukebox_notes(game, dt);
 
         for ev in events {
             match ev {
