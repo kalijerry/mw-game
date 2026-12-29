@@ -206,7 +206,7 @@ pub fn payload_of_stack(reg: &ItemRegistry, stack: ItemStack) -> Option<Firework
     let tier = firework_flight_tier(&reg.get(stack.item).key)?;
     if let Some(raw) = reg.entry(stack, FIREWORK_DATA_KEY) {
         if let Some(mut parsed) = decode_firework(&raw) {
-            parsed.flight = parsed.flight.max(tier);
+            parsed.flight = tier;
             return Some(parsed);
         }
     }

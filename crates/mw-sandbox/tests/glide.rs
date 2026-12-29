@@ -94,6 +94,19 @@ fn firework_payload_supports_all_16_colors_and_4_shapes() {
         let encoded = with_firework_payload(&items, stack, custom);
         assert_eq!(payload_of_stack(&items, encoded), Some(custom));
     }
+    let low_key = items.id(FIREWORK_ROCKET_KEYS[0]).unwrap();
+    let spoofed = with_firework_payload(
+        &items,
+        ItemStack::new(low_key, 1),
+        FireworkPayload {
+            flight: 3,
+            color: FireworkColor::Sky,
+            shape: FireworkShape::Star,
+            trail: true,
+            twinkle: false,
+        },
+    );
+    assert_eq!(payload_of_stack(&items, spoofed).unwrap().flight, 1);
 }
 
 #[test]

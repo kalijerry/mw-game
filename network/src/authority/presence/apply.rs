@@ -230,7 +230,7 @@ impl AuthorityState {
         p.last_ms = now;
         match accepted {
             Ok(step) => {
-                self.adopt_with_impacts(id, ticket, step, proposed.feet, proposed.lift, ms);
+                self.adopt_with_impacts(id, ticket, step, proposed.lift, ms);
                 self.settle_in(id, now);
             }
             Err(reason) => self.presence.2.record(reason),

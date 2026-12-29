@@ -140,3 +140,98 @@ fn sudden_stop_while_gliding_deals_wall_impact_damage() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn boost_inactive_at_zero_and_zero_dt_skips_fake_impact() -> Result<()> {
+    let glide = super::glide::GlideAuthority::default();
+    assert!(!glide.boost_active(0), "未授权时 now_ms == 0 不得误判推进");
+
+    let mut rig = setup_glider_rig(true, false)?;
+    let hp_before = rig.st.life.vitals.rec(ME.0).unwrap().health();
+    rig.wait(100);
+    rig.st.update_presence(
+        &TICKET,
+        &DimScope::main(),
+        PlayerMove {
+            lease: rig.lease,
+            sequence: 1,
+            pose: Some(PlayerPose {
+                feet: [0.5, 10.0, -2.5],
+                prone: true,
+                ..Default::default()
+            }),
+        },
+    )?;
+    // dt_ms == 0 时不应误判为骤停扣血。
+    rig.st
+        .note_glide_wall_impact(ME, [0.5, 10.0, -2.5], [0.5, 10.0, -2.5], 0, 100);
+    let hp_after = rig.st.life.vitals.rec(ME.0).unwrap().health();
+    assert_eq!(hp_after, hp_before, "dt_ms == 0 不得触发假撞墙伤害");
+    Ok(())
+}
+
+#[test]
+fn vertical_dive_stop_hurts_and_ground_prone_stays_capped() -> Result<()> {
+    // 地面 y = 1（脚踩 y = 0 地板）：贴地报 prone 仍不得获得滑翔速度上限。
+    let mut ground = setup_glider_rig(true, false)?;
+    let ground_start = [0.5, 1.0, 0.5];
+    let entry = ground.st.presence.0.get_mut(&ME).unwrap();
+    entry.pose.feet = ground_start;
+    let _ = entry;
+    ground.wait(100);
+    ground.st.update_presence(
+        &TICKET,
+        &DimScope::main(),
+        PlayerMove {
+            lease: ground.lease,
+            sequence: 1,
+            pose: Some(PlayerPose {
+                feet: [0.5, 1.0, -5.5],
+                prone: true,
+                ..Default::default()
+            }),
+        },
+    )?;
+    assert_eq!(
+        ground.st.presence.0[&ME].pose.feet[2], 0.5,
+        "贴地 prone 不得绕过限速"
+    );
+
+    // 垂直高速俯冲后骤停撞地应按三维速度损失扣血。
+    let mut diver = setup_glider_rig(true, false)?;
+    let hp_before = diver.st.life.vitals.rec(ME.0).unwrap().health();
+    diver.wait(100);
+    diver.st.update_presence(
+        &TICKET,
+        &DimScope::main(),
+        PlayerMove {
+            lease: diver.lease,
+            sequence: 1,
+            pose: Some(PlayerPose {
+                feet: [0.5, 7.0, 0.5],
+                prone: true,
+                ..Default::default()
+            }),
+        },
+    )?;
+    diver.wait(100);
+    diver.st.update_presence(
+        &TICKET,
+        &DimScope::main(),
+        PlayerMove {
+            lease: diver.lease,
+            sequence: 2,
+            pose: Some(PlayerPose {
+                feet: [0.5, 7.0, 0.5],
+                prone: true,
+                ..Default::default()
+            }),
+        },
+    )?;
+    let hp_after = diver.st.life.vitals.rec(ME.0).unwrap().health();
+    assert!(
+        hp_after < hp_before,
+        "垂直俯冲撞地骤停应扣血: {hp_before} -> {hp_after}"
+    );
+    Ok(())
+}
