@@ -9,11 +9,14 @@ use mw_save::{Reader, Writer};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const META_DOMAIN: &str = "runtime-meta";
-const META_VERSION: u32 = 1;
+const META_VERSION_LEGACY: u32 = 1;
+const META_VERSION: u32 = 2;
 
 pub(super) struct NodeMeta {
     pub revision: u64,
     pub due: Option<u64>,
+    pub slot: u8,
+    pub checksum: Option<u64>,
 }
 
 pub(super) struct MetaSnapshot {
@@ -29,13 +32,31 @@ pub(super) fn domain_key(id: &str) -> String {
     id.replace(':', "-")
 }
 
+pub(super) fn slot_key(id: &str, slot: u8) -> String {
+    let base = domain_key(id);
+    if slot == 0 {
+        base
+    } else {
+        format!("{base}_alt")
+    }
+}
+
+pub(super) fn fnv64(bytes: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in bytes {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    h
+}
+
 pub(super) fn encode_domain(node: &Node) -> Vec<u8> {
     let mut w = Writer::new();
     w.u32(node.version).bytes(&node.system.save());
     w.finish()
 }
 
-pub(super) fn encode_meta(world: &World) -> Vec<u8> {
+pub(super) fn encode_meta(world: &World, slots: &BTreeMap<String, (u8, Option<u64>)>) -> Vec<u8> {
     let mut w = Writer::new();
     w.u32(META_VERSION)
         .u64(world.now_ms)
@@ -66,9 +87,15 @@ pub(super) fn encode_meta(world: &World) -> Vec<u8> {
     }
     w.u32(nodes.len() as u32);
     for (name, (revision, due)) in nodes {
+        let (slot, checksum) = slots.get(&name).copied().unwrap_or((0, None));
         w.str(&name).u64(revision);
         match due {
             Some(at) => w.u8(1).u64(at),
+            None => w.u8(0).u64(0),
+        };
+        w.u8(slot);
+        match checksum {
+            Some(sum) => w.u8(1).u64(sum),
             None => w.u8(0).u64(0),
         };
     }
@@ -88,6 +115,7 @@ pub(super) fn decode_meta(bytes: &[u8]) -> Result<MetaSnapshot, SaveError> {
     if version == 0 {
         return Err(SaveError::Format("运行时元数据版本不能为零".into()));
     }
+    let has_slots = version >= META_VERSION;
     let now_ms = r.u64().map_err(SaveError::Format)?;
     let dropped_events = r.u64().map_err(SaveError::Format)?;
     let kind_count = r.u32().map_err(SaveError::Format)? as usize;
@@ -121,7 +149,32 @@ pub(super) fn decode_meta(bytes: &[u8]) -> Result<MetaSnapshot, SaveError> {
             1 => Some(due_ms),
             _ => return Err(SaveError::Format("唤醒标记非法".into())),
         };
-        nodes.insert(name, NodeMeta { revision, due });
+        let (slot, checksum) = if has_slots {
+            let slot = r.u8().map_err(SaveError::Format)?;
+            if slot > 1 {
+                return Err(SaveError::Format("存档槽位标记非法".into()));
+            }
+            let has_sum = r.u8().map_err(SaveError::Format)?;
+            let sum = r.u64().map_err(SaveError::Format)?;
+            let checksum = match has_sum {
+                0 => None,
+                1 => Some(sum),
+                _ => return Err(SaveError::Format("校验标记非法".into())),
+            };
+            (slot, checksum)
+        } else {
+            let _ = META_VERSION_LEGACY;
+            (0, None)
+        };
+        nodes.insert(
+            name,
+            NodeMeta {
+                revision,
+                due,
+                slot,
+                checksum,
+            },
+        );
     }
     if !r.is_empty() {
         return Err(SaveError::Format("运行时元数据末尾有多余字节".into()));

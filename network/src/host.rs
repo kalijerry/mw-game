@@ -95,7 +95,7 @@ pub(super) fn registry<'a>(names: impl IntoIterator<Item = &'a str>) -> Result<R
 fn drops(dir: &Path) -> Result<DropsSnapshot> {
     let temp = tempfile::tempdir()?;
     let mut store = DirStore::create(temp.path(), &Registry::new(), WorldMeta::default())?;
-    for name in ["runtime-meta", "base-drops", "drops"] {
+    for name in ["runtime-meta", "base-drops", "base-drops_alt", "drops"] {
         let file = format!("state.{name}.mws");
         let src = dir.join(&file);
         if src.try_exists()? {

@@ -5,7 +5,7 @@ mod codec;
 use crate::registry::{NameTable, Registry};
 use crate::system::Node;
 use crate::world::World;
-use codec::{decode_meta, domain_key, encode_domain, encode_meta};
+use codec::{decode_meta, encode_domain, encode_meta, fnv64, slot_key};
 use mw_migrate::{Context as MigrateCtx, Payload, Registry as Migrations, Scope};
 use mw_save::{Reader, StateStore};
 use std::collections::{BTreeMap, BTreeSet};
@@ -120,12 +120,33 @@ fn restore_domain(
 }
 
 pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<(), SaveError> {
-    store.write_state(codec::META_DOMAIN, &encode_meta(world))?;
-    for batch in &world.batches {
-        for node in &batch.nodes {
-            store.write_state(&domain_key(node.name), &encode_domain(node))?;
+    let prev = match store.read_state(codec::META_DOMAIN)? {
+        Some(bytes) => Some(decode_meta(&bytes)?),
+        None => None,
+    };
+    let mut next_slots = BTreeMap::new();
+    if let Some(meta) = &prev {
+        for name in world.kept_domains.keys() {
+            if let Some(node_meta) = meta.nodes.get(name) {
+                next_slots.insert(name.clone(), (node_meta.slot, node_meta.checksum));
+            }
         }
     }
+    for batch in &world.batches {
+        for node in &batch.nodes {
+            let slot = match prev.as_ref().and_then(|m| m.nodes.get(node.name)) {
+                Some(nm) if nm.slot == 0 => 1,
+                Some(_) => 0,
+                None => 0,
+            };
+            let bytes = encode_domain(node);
+            let sum = fnv64(&bytes);
+            store.write_state(&slot_key(node.name, slot), &bytes)?;
+            next_slots.insert(node.name.to_owned(), (slot, Some(sum)));
+        }
+    }
+    // 所有活动域写入成功后才提交元数据，确保部分失败时上一代存档仍完整可读。
+    store.write_state(codec::META_DOMAIN, &encode_meta(world, &next_slots))?;
     Ok(())
 }
 
@@ -148,16 +169,24 @@ pub(crate) fn load_world(
             if !meta.known_domains.contains(node.name) {
                 continue;
             }
-            let key = domain_key(node.name);
-            let bytes = store.read_state(&key)?.ok_or_else(|| SaveError::Restore {
-                domain: node.name.into(),
-                reason: "元数据声明的存档域缺失".into(),
-            })?;
-            let restored = restore_domain(node, &bytes, &world.migrations)?;
             let node_meta = meta
                 .nodes
                 .get(node.name)
                 .ok_or_else(|| SaveError::Format(format!("缺少系统 {} 的调度记录", node.name)))?;
+            let key = slot_key(node.name, node_meta.slot);
+            let bytes = store.read_state(&key)?.ok_or_else(|| SaveError::Restore {
+                domain: node.name.into(),
+                reason: "元数据声明的存档域缺失".into(),
+            })?;
+            if let Some(expected) = node_meta.checksum {
+                if fnv64(&bytes) != expected {
+                    return Err(SaveError::Restore {
+                        domain: node.name.into(),
+                        reason: "存档域校验不符".into(),
+                    });
+                }
+            }
+            let restored = restore_domain(node, &bytes, &world.migrations)?;
             staged.push((b_idx, n_idx, restored, node_meta));
         }
     }
