@@ -75,8 +75,8 @@ fn settle_warden(
     let (mut terrain_payload, mut touched, mut trophy_stage) = (None, BTreeSet::new(), None);
     let mut added = 0u64;
     if hit.defeated {
-        let out = next_ledger.record_warden_defeat();
-        if out.grant_trophy && player.0 != 0 {
+        let out = next_ledger.record_warden_defeat_for(player.0 != 0);
+        if out.grant_trophy {
             trophy_stage = Some(st.players.plan_all(
                 player,
                 vec![give(ITEM_SANCTUM_TROPHY, 1), give("echo_shard", 2)],

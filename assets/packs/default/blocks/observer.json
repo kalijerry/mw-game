@@ -1,8 +1,9 @@
 {
   "base:observer": {
     "faces": {
-      "down": "signal_lamp",
+      "down": "plate",
       "front": "hull_iron_end",
+      "north": "signal_lamp",
       "side": "deco_aged_cobble",
       "up": "plate"
     },

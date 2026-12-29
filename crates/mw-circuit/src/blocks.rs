@@ -76,26 +76,17 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
     Ok(())
 }
 
-/// 单独在方块表末尾登记六向侦测器（常态与脉冲外观各 6 个朝向变体），避免扰动既有方块编号。
+/// 单独在方块表末尾登记六向侦测器（常态与脉冲外观各 6 个朝向变体，各自占独立贴图槽），避免扰动既有方块编号。
 pub fn register_observer_blocks(reg: &mut Registry) -> Result<(), String> {
     for on in [false, true] {
         let name = Piece::Observer { on, front: 0 }.name();
         if reg.lookup(&name).is_some() {
             continue;
         }
-        let base = Piece::Observer {
-            on: false,
-            front: 0,
-        }
-        .name();
-        let textures = match reg.lookup(&base).and_then(|id| reg.def(id)) {
-            Some(def) => def.textures,
-            None => {
-                reg.texture_slots()
-                    .solid(&name, TextureLayout::Faced)?
-                    .textures
-            }
-        };
+        let textures = reg
+            .texture_slots()
+            .solid(&name, TextureLayout::Faced)?
+            .textures;
         let mut def = BlockDef::solid(&name, textures[0]);
         def.textures = textures;
         def.break_ms = 900;

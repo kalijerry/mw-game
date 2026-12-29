@@ -183,10 +183,10 @@ impl AuthorityState {
             "cart" if on_rail(self, feet) => CART_KIND,
             _ => return Ok(false),
         };
-        let Some((_, stage)) = take_one_stage(&self.chests.containers, pos, slot) else {
+        let Some(pos_mm) = cell_mm(front, 10) else {
             return Ok(false);
         };
-        let Some(pos_mm) = cell_mm(front, 10) else {
+        let Some((_, stage)) = take_one_stage(&self.chests.containers, pos, slot) else {
             return Ok(false);
         };
         if self.wildlife.spawn_vehicle(kind, pos_mm, 0).is_none() {
