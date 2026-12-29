@@ -243,6 +243,14 @@ impl CableMap {
     pub(crate) fn is_converter(&self, block: BlockId) -> bool {
         self.converters.kinds.contains_key(&block)
     }
+
+    /// Whether `block` reads touching cables (cabinets and central inverters).
+    pub(super) fn is_converter_grid_side(&self, block: BlockId) -> bool {
+        matches!(
+            self.converters.kinds.get(&block),
+            Some(ConverterBlock::Cabinet(_) | ConverterBlock::Inverter(Inverter::Central))
+        )
+    }
 }
 
 impl Factory {

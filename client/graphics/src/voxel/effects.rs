@@ -28,9 +28,17 @@ impl Effects {
     pub const RAIN: Self = Self(512);
     /// 材质图的凹凸，标准档以上才有。
     pub const RELIEF: Self = Self(1024);
-    /// 全部常规效果打开，默认值。分段光束只供静态场景试验，另行开启。
+    /// 全部常规效果打开，默认值。分段光束与天际融合雾效按需显式开启。
     pub const ALL: Self = Self(2047);
     const SPLIT_BEAM: Self = Self(2048);
+    /// 天际融合雾效：将天空背景色自然混入地形视距边缘雾气。
+    pub const IMPROVED_FOG: Self = Self(4096);
+
+    /// 打开 `other` 里的效果。
+    #[must_use]
+    pub fn with(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
 
     /// 关掉 `other` 里的效果。
     #[must_use]
@@ -44,6 +52,20 @@ impl Effects {
 }
 
 impl super::VoxelRenderer {
+    /// 切换天际融合雾效：开启后地形视距边缘雾气按视线方向融合天空背景色。
+    pub fn set_improved_fog(&mut self, enabled: bool) {
+        self.effects = if enabled {
+            self.effects.with(Effects::IMPROVED_FOG)
+        } else {
+            self.effects.without(Effects::IMPROVED_FOG)
+        };
+    }
+
+    /// 当前是否开启天际融合雾效。
+    pub fn improved_fog(&self) -> bool {
+        self.effects.has(Effects::IMPROVED_FOG)
+    }
+
     /// 仅供静态场景对照。高和最高档侧看聚光灯时，分近、远两段查询方块遮挡。
     /// 默认关闭。调用方应同步写入沿途的区块（含空气），存在独立结构或运动模型时自动退回。
     pub fn set_split_beam_occlusion(&mut self, enabled: bool) {
@@ -95,10 +117,15 @@ mod tests {
             ("EXPOSURE", Effects::EXPOSURE),
             ("RAIN", Effects::RAIN),
             ("RELIEF", Effects::RELIEF),
+            ("IMPROVED_FOG", Effects::IMPROVED_FOG),
         ] {
             let line = format!("const FX_{name} = {}u;", e.0);
             assert!(source.contains(&line), "{line}");
-            assert!(Effects::ALL.has(e) && !Effects::ALL.without(e).has(e));
+            if e == Effects::IMPROVED_FOG {
+                assert!(!Effects::ALL.has(e) && Effects::ALL.with(e).has(e));
+            } else {
+                assert!(Effects::ALL.has(e) && !Effects::ALL.without(e).has(e));
+            }
         }
     }
 }

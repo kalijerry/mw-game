@@ -25,6 +25,7 @@ fn quality(temporal: bool, scale: f32) -> HostQuality {
         sharpness: 0.3,
         glow: false,
         depth_blur: false,
+        improved_fog: false,
     }
 }
 

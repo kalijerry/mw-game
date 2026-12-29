@@ -1,0 +1,8 @@
+{
+  "base:slime_block": {
+    "faces": {
+      "all": "cloth_green"
+    },
+    "model": "faces"
+  }
+}

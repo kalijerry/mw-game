@@ -196,6 +196,8 @@ pub(crate) struct HostQuality {
     pub glow: bool,
     /// 是否启用背景景深模糊。
     pub depth_blur: bool,
+    /// 是否启用天际融合雾效。
+    pub improved_fog: bool,
 }
 
 /// 应用 [`HostQuality`] 后的非致命反馈。

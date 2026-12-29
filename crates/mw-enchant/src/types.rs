@@ -89,8 +89,10 @@ impl Lineage {
 pub enum TargetKind {
     /// 采掘/施工工具（镐、斧、铲、剪刀）。
     Tool,
-    /// 武器（待底座 `WeaponSpec` 落地后接线）。
+    /// 武器（剑、弓、弩、三叉戟、重锤、长矛）。
     Weapon,
+    /// 兼具工具与武器属性的装备（如带 `WeaponSpec` 的斧、镐）。
+    ToolWeapon,
     /// 头盔。
     ArmorHead,
     /// 胸甲。
@@ -154,6 +156,7 @@ impl TargetMask {
         let bit = match target {
             TargetKind::Tool => Self::TOOL.0,
             TargetKind::Weapon => Self::WEAPON.0,
+            TargetKind::ToolWeapon => return (self.0 & (Self::TOOL.0 | Self::WEAPON.0)) != 0,
             TargetKind::ArmorHead => Self::HEAD.0,
             TargetKind::ArmorChest => Self::CHEST.0,
             TargetKind::ArmorLegs => Self::LEGS.0,
@@ -173,6 +176,14 @@ pub enum MutexGroup {
     MineShape,
     /// 禁忌上限：每件装备最多 1 条禁忌刻痕。
     CurseLimit,
+    /// 弩箭形态：`multi_volley` / `pierce_bolt` 二选一。
+    BoltShape,
+    /// 护甲专项防护：`fire_ward` / `blast_ward` / `projectile_ward` 三选一。
+    WardKind,
+    /// 三叉戟推进模式：`riptide_surge` / `loyalty_return` 二选一。
+    TridentMode,
+    /// 重锤打击模式：`heavy_density` / `armor_breach` 二选一。
+    MaceMode,
 }
 
 /// 单条铭刻词条记录，使用稳定字符串词条 ID。

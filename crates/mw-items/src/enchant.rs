@@ -6,17 +6,19 @@ use serde::{Deserialize, Serialize};
 
 pub use mw_enchant::{
     active_synergies, apply_feather_drop_damage, apply_magma_damage, area_work_offsets,
-    cost_reroll, decode_ench, effective_mine_speed_permille, encode_ench, find_enchant,
-    fortune_bonus_count, has_synergy, is_enchant_active, plan_cleanse, plan_extract, plan_imprint,
-    plan_transfer, plan_upgrade, stride_offsets, summarize_armor, summarize_tool,
-    thorn_shock_pulse_damage, unbreaking_skips_wear, validate_state, vein_chain_bfs,
+    cost_reroll, crossbow_reload_ms, decode_ench, effective_mine_speed_permille,
+    effective_mine_speed_with_aqua_dig, encode_ench, find_enchant, fortune_bonus_count,
+    has_synergy, is_enchant_active, plan_cleanse, plan_extract, plan_imprint, plan_transfer,
+    plan_upgrade, plunder_extra_drops, stride_offsets, summarize_armor, summarize_tool,
+    summarize_weapon, sweep_damage_permille, thorn_shock_pulse_damage, unbreaking_skips_wear,
+    validate_state, vein_chain_bfs, ward_damage_after, weapon_damage_with_enchants, xp_mend_repair,
     ArmorEnchantMod, ArmorRuntimeState, EnchantData, EnchantEntry, EnchantError, Lineage,
     RouteKind, SynergyId, TargetKind, TempBlockEntry, TempBlockTracker, ToolEnchantMod,
-    ToolRuntimeState, COUNT_CAP, ENCH_DATA_KEY, ENCH_VERSION, GREED_EXHAUST_COST, MAX_IMPRINTS,
-    MOLTEN_FREE_WEAR_INTERVAL, OVERHEAT_DURATION_MS, OVERHEAT_GAP_MS, OVERHEAT_SPEED_PERMILLE,
-    OVERHEAT_STREAK_LIMIT, SYNERGIES, TEMP_BLOCK_TTL_MS, THORN_COOLDOWN_MS,
-    THORN_SHOCK_DAMAGE_PERMILLE, THORN_SHOCK_RADIUS, WIND_GLIDE_FALL_CAP_MM_S,
-    WIND_GLIDE_SAFE_FALL_BONUS,
+    ToolRuntimeState, WardKind, WeaponEnchantMod, BASE_SWEEP_PERMILLE, COUNT_CAP, ENCH_DATA_KEY,
+    ENCH_VERSION, GREED_EXHAUST_COST, MAX_IMPRINTS, MOLTEN_FREE_WEAR_INTERVAL,
+    OVERHEAT_DURATION_MS, OVERHEAT_GAP_MS, OVERHEAT_SPEED_PERMILLE, OVERHEAT_STREAK_LIMIT,
+    SYNERGIES, TEMP_BLOCK_TTL_MS, THORN_COOLDOWN_MS, THORN_SHOCK_DAMAGE_PERMILLE,
+    THORN_SHOCK_RADIUS, WIND_GLIDE_FALL_CAP_MM_S, WIND_GLIDE_SAFE_FALL_BONUS,
 };
 
 /// 玩家历练与铭刻种子状态（单机与服务端共用，纯整数）。
@@ -74,8 +76,11 @@ impl ItemRegistry {
     /// 写入 `ench.v1` 前须由调用方先转为 `inscribed_scroll`（`max_stack == 1`）。
     pub fn enchant_target(&self, item: ItemId) -> Option<TargetKind> {
         let def = self.get(item);
-        if def.tool.is_some() {
-            return Some(TargetKind::Tool);
+        match (def.tool.is_some(), def.weapon.is_some()) {
+            (true, true) => return Some(TargetKind::ToolWeapon),
+            (false, true) => return Some(TargetKind::Weapon),
+            (true, false) => return Some(TargetKind::Tool),
+            (false, false) => {}
         }
         if let Some(armor) = def.armor {
             return Some(match armor.slot {

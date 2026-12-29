@@ -62,18 +62,27 @@ impl AuthorityState {
             return;
         }
         let now_ms = self.world.now_ms().max(hit.at_ms);
+        let scaled_dmg = self
+            .server
+            .srv_world
+            .difficulty_profile()
+            .scale_mob_damage(hit.damage);
+        if scaled_dmg == 0 {
+            return;
+        }
         let damage =
-            self.combat_shield_block(player, hit.damage, Some(hit.attacker_pos_mm), now_ms);
+            self.combat_shield_block(player, scaled_dmg, Some(hit.attacker_pos_mm), now_ms);
         if damage == 0 {
             return;
         }
+        let suspended = self.suspended_armor(player);
         let knockback_mm_s = self
             .players
             .state
             .core(player.0)
             .map_or(hit.knockback_mm_s, |core| {
                 core.active()
-                    .armor_stats(self.players.registry())
+                    .armor_stats_enchanted(self.players.registry(), suspended)
                     .reduce_knockback_mm_s(hit.knockback_mm_s)
             });
         let cause = DamageSource::Mob(u32::try_from(hit.mob).unwrap_or(u32::MAX));
