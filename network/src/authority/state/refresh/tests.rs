@@ -203,8 +203,14 @@ fn drop_lifecycle_updates_old_and_new_chunks_and_ignores_outside() {
 
     shared.lock().unwrap().drops[0].pos = [4.0, 1.0, 2.0];
     st.world.step().unwrap();
+    // 未休眠掉落物同块移动跳过地形 Publication 重编码。
+    assert_eq!(refresh_publications(&mut st).unwrap(), 0);
+
+    shared.lock().unwrap().drops[0].flags = mw_mod_drops::FLAG_SLEEPING;
+    st.world.step().unwrap();
     assert_eq!(refresh_publications(&mut st).unwrap(), 1);
 
+    shared.lock().unwrap().drops[0].flags = 0;
     shared.lock().unwrap().drops[0].pos = [18.0, 1.0, 2.0];
     st.world.step().unwrap();
     assert_eq!(refresh_publications(&mut st).unwrap(), 2);
@@ -259,4 +265,28 @@ fn encoding_failure_leaves_publications_and_revision_untouched() {
         st.publications.read().unwrap()[&p1].reply_for_test([0; 32]),
         before_p1
     );
+}
+
+#[test]
+fn partial_dirty_keeps_unflushed_awake_drop_until_settle() {
+    let p0 = ChunkPos::new(0, 0, 0);
+    let p1 = ChunkPos::new(1, 0, 0);
+    let (mut st, shared) = build_fixture(
+        &BTreeSet::from([p0, p1]),
+        vec![make_drop(1, [2.0, 2.0, 2.0], 0, 1)],
+    );
+    let initial_ent = st.published_drops[&p0][&1].clone();
+
+    // p0 掉落物未休眠移动，同时 p1 编辑方块；仅重编 p1，严禁覆写 p0 的 published_drops。
+    shared.lock().unwrap().drops[0].pos = [4.0, 1.0, 2.0];
+    place(&mut st, 17, 1, 1, 1);
+    st.world.step().unwrap();
+    assert_eq!(refresh_publications(&mut st).unwrap(), 1);
+    assert_eq!(st.published_drops[&p0][&1], initial_ent);
+
+    // 落稳瞬间（!sleeping -> sleeping）必须补发一次 p0。
+    shared.lock().unwrap().drops[0].flags = mw_mod_drops::FLAG_SLEEPING;
+    st.world.step().unwrap();
+    assert_eq!(refresh_publications(&mut st).unwrap(), 1);
+    assert_eq!(st.published_drops[&p0][&1].pos, [4000, 1000, 2000]);
 }

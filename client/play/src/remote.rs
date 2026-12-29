@@ -159,6 +159,7 @@ impl VoxelGame {
             life: Life::new(),
             omni_carried: false,
             omni_cushion: Default::default(),
+            cartography: Default::default(),
             env,
             times: Default::default(),
             attack_cooldown_ms: 0,

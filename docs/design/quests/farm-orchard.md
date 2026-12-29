@@ -22,4 +22,4 @@
 | farm:sawmill | 锯木台 | farm:fell | 放置 sawmill_t1 ×1 | 原木 ×8 |
 | farm:planks | 成批出板（可选） | farm:sawmill | 交付 木板 ×256 | 原木 ×16 |
 | farm:pulp | 锯末成浆 | farm:sawmill | 持有 wood_pulp ×8 | 原木 ×8 |
-| farm:paper | 晾出纸张 | farm:pulp | 交付 paper ×32 | 原木 ×16 |
+| farm:paper | 晾出纸张 | farm:pulp | 交付 纸张 ×32 | 原木 ×16 |

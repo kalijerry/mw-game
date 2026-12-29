@@ -87,6 +87,26 @@ impl Field for FlatField {
     }
 }
 
+fn merge_overrides(
+    mut base: Vec<mw_drops::MaterialPairOverride>,
+    extra: Vec<mw_drops::MaterialPairOverride>,
+) -> Vec<mw_drops::MaterialPairOverride> {
+    if extra.is_empty() {
+        return base;
+    }
+    for entry in extra {
+        if let Some(slot) = base.iter_mut().find(|b| {
+            (b.pair.0 == entry.pair.0 && b.pair.1 == entry.pair.1)
+                || (b.pair.0 == entry.pair.1 && b.pair.1 == entry.pair.0)
+        }) {
+            *slot = entry;
+        } else {
+            base.push(entry);
+        }
+    }
+    base
+}
+
 impl DropsSystem {
     /// 绑定外部共享的模拟距离门控；未绑定时推进全部掉落物。
     pub(crate) fn set_sim_gate(&mut self, gate: SimGate) {
@@ -106,6 +126,9 @@ impl DropsSystem {
         let frame = |ms| u128::from(ms) * 3 / 25;
         let (f0, f1) = (frame(from_ms), frame(to_ms));
         let steps = f1 - f0;
+        if steps == 0 {
+            return;
+        }
         let dt = 1.0 / 120.0;
         let flat = FlatField {
             ground_y: self.ground_y,
@@ -117,13 +140,14 @@ impl DropsSystem {
             _ => fallback,
         };
         let base_env = DropEnv::overworld(self.drops.params.gravity, self.drops.params.terminal);
-        let env = match self.space_resolver.as_ref().and_then(|r| r.world_gravity()) {
+        let mut env = match self.space_resolver.as_ref().and_then(|r| r.world_gravity()) {
             Some(g) => DropEnv {
                 frame: mw_drops::FrameSample::stationary(0, g),
                 ..base_env
             },
             None => base_env,
         };
+        env.overrides = merge_overrides(env.overrides, overworld_field.material_overrides());
         let locs: BTreeSet<DropLocation> = self
             .drops
             .iter()
@@ -164,11 +188,13 @@ impl DropsSystem {
                     } else {
                         &chunk_active
                     };
-                    if let Some((field, senv)) = self
+                    if let Some((field, mut senv)) = self
                         .space_resolver
                         .as_ref()
                         .and_then(|r| r.resolve(loc, step_ms))
                     {
+                        senv.overrides =
+                            merge_overrides(senv.overrides, field.material_overrides());
                         self.drops
                             .tick_in_chunks(loc, dt, &senv, field.as_ref(), &limit, filter);
                     } else {

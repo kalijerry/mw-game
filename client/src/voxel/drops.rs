@@ -10,9 +10,11 @@
 use crate::voxel::held::{self, GearKind};
 use crate::voxel::mesh::{ChunkMesh, MeshPart};
 use crate::voxel::vertex::{ChunkVertex, NORMALS};
+mod anim;
 mod gear;
 mod types;
 use crate::voxel::CHUNK;
+pub use anim::*;
 pub(super) use gear::push_quads;
 use std::collections::BTreeMap;
 pub use types::*;
@@ -196,5 +198,7 @@ pub fn drop_meshes(drops: &[DropInstance], revision: u64) -> Vec<ChunkMesh> {
     by_chunk.into_values().collect()
 }
 
+#[cfg(test)]
+mod anim_tests;
 #[cfg(test)]
 mod tests;

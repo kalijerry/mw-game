@@ -261,6 +261,7 @@ pub(crate) fn register_defaults(builder: &mut PhysicsRegistryBuilder) {
             source_pack: "base".to_owned(),
         });
     }
+    crate::registry_drop_defaults::register_drop_defaults(builder);
 }
 
 /// 底座自带的装甲材料；没有装配物理注册表的宿主按这张表查。

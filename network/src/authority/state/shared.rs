@@ -106,6 +106,7 @@ pub(in crate::authority) struct Interactions {
     pub(in crate::authority) sculpt: crate::authority::sculpt::SculptHost,
     pub(in crate::authority) angling: crate::authority::fishing::Angling,
     pub(in crate::authority) relink: crate::authority::hand_use::realm_relink::RelinkHost,
+    pub(in crate::authority) cartography: crate::authority::hand_use::cartography::CartographyHost,
 }
 
 /// 全服共用的方块与物品表和装配标记。
@@ -151,6 +152,28 @@ pub(in crate::authority) struct Progression {
     /// 底座四幕主线权威状态（全局单份，不随额外维度切换而换出）。
     pub(in crate::authority) mainline: crate::authority::mainline::MainlineHost,
     pub(in crate::authority) quest: crate::authority::quest::QuestHost,
+}
+
+impl Interactions {
+    /// 打开全服共用的物品交互与建造工具持久化状态。
+    pub(super) fn open(
+        store: &mut impl mw_save::StateStore,
+        seed: i64,
+        default_preset: bool,
+    ) -> anyhow::Result<Self> {
+        use crate::authority::hand_use::{cartography, casting, omni, realm_relink};
+        Ok(Self {
+            bells: Default::default(),
+            campfires: Default::default(),
+            casting: casting::CastingHost::open(store)?,
+            omni: omni::OmniHost::open(store)?,
+            area: crate::authority::area::AreaLog::open(store)?,
+            sculpt: Default::default(),
+            angling: crate::authority::fishing::Angling::open(seed, default_preset, store)?,
+            relink: realm_relink::RelinkHost::open(store)?,
+            cartography: cartography::CartographyHost::open(store)?,
+        })
+    }
 }
 
 impl Sessions {

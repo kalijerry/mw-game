@@ -48,6 +48,9 @@ CRATES = {
     "mw-crew": ("crates/mw-crew", {"glam", "mw-command", "mw-coord", "mw-pathfind"}),
     "mw-crops": ("crates/mw-crops", {"mw-coord", "mw-genome", "serde", "serde_json"}),
     "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
+    "mw-demo-scene": ("crates/mw-demo-scene", {
+        "mw-content", "mw-items", "mw-machine", "mw-power", "mw-world", "serde", "serde_json",
+    }),
     "mw-diet": ("crates/mw-diet", {"mw-coord", "serde", "serde_json"}),
     "mw-drops": ("crates/mw-drops", {"mw-coord", "mw-physics", "mw-space"}),
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),

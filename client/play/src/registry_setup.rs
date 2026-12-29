@@ -207,11 +207,12 @@ pub(crate) fn build_noting(
     if enable_factory {
         mw_voyage::blocks::register_blocks(&mut registry)?;
     }
-    // 铭刻附魔设施与典籍书架追加在末尾，不扰动既有方块编号。
+    // 铭刻附魔设施、典籍书架、万象仪、活塞/音符盒、发射/侦测器与制图方块统一追加在末尾，不扰动既有方块编号。
     mw_sandbox::enchant::register_enchant_blocks(&mut registry)?;
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut registry)?;
     mw_sandbox::utility_blocks::register_utility_blocks(&mut registry)?;
     crate::chests_kinds::register_tail_blocks(&mut registry)?;
+    mw_sandbox::cartography::register_cartography_blocks(&mut registry)?;
     mw_sandbox::deposit::register_placed_ores(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
