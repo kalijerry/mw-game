@@ -9,6 +9,7 @@ mod crowding;
 mod dig;
 mod fall;
 mod frame_drift;
+mod glide;
 mod held;
 mod lift;
 mod locator;
