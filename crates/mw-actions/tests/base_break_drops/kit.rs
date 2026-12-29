@@ -86,7 +86,7 @@ impl Rig {
             pitch: 0.0,
         });
         if let Some(key) = held {
-            core.survival
+            core.inv
                 .inv
                 .set(0, Some(mw_items::ItemStack::new(reg.id(key).unwrap(), 1)));
         }

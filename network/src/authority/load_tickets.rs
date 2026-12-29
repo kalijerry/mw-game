@@ -3,6 +3,12 @@
 //! 只按整数游戏毫秒清理过期票据，不读取墙钟；不改变决策 `0005-sandbox.md`
 //! 规定的工厂推进方式（工厂仍独立于可见性推进）。
 
+#[cfg_attr(not(test), allow(dead_code))]
+pub(in crate::authority) mod loader;
+pub(in crate::authority) mod portal;
+#[cfg(test)]
+mod portal_tests;
+
 use anyhow::{anyhow, Result};
 use mw_coord::{coord, Coord};
 use mw_save::StateStore;
@@ -154,13 +160,17 @@ impl TicketHost {
     }
 
     /// 续期既有加载票（`None` 转为永久票）。
-    #[allow(dead_code)]
     pub(in crate::authority) fn renew(
         &mut self,
         id: u64,
         expires_at_ms: Option<u64>,
     ) -> Result<LoadTicket> {
         Ok(self.tickets.renew(id, expires_at_ms)?)
+    }
+
+    /// 供同模块扩展访问内部票据集合（所有配额校验均在 `LoadTickets` 内执行）。
+    pub(in crate::authority) fn tickets_ref(&self) -> &LoadTickets {
+        &self.tickets
     }
 
     /// 按编号查询单条加载票。

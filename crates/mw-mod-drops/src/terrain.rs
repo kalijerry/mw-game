@@ -47,8 +47,26 @@ impl DropsSystem {
     pub fn throw(&mut self, eye: [f64; 3], forward: [f32; 3], item: u32, n: u32) {
         let mut start = std::array::from_fn(|i| eye[i] + f64::from(forward[i]) * 0.4);
         start[1] -= 0.2;
-        let mut vel = forward.map(|v| v * 5.);
-        vel[1] += 1.5;
+        let vel = jitter_throw_vel(forward, self.drops.next_id());
         self.spawn(start, vel, item, n, THROWN_DELAY);
     }
+}
+
+/// 为连续投掷施加极小的确定性微偏角；序号 0 保持主瞄准方向以兼容单次旧回放字节比对。
+fn jitter_throw_vel(forward: [f32; 3], seq: u64) -> [f32; 3] {
+    let mut vel = forward.map(|v| v * 5.);
+    vel[1] += 1.5;
+    if seq == 0 {
+        return vel;
+    }
+    let phase = (seq as f32) * 2.399_963;
+    let side = phase.sin() * 0.22;
+    let lift = (phase * 1.618_034).cos() * 0.14;
+    let h_len = forward[0].hypot(forward[2]);
+    let (rx, rz) = if h_len > 1e-4 {
+        (-forward[2] / h_len, forward[0] / h_len)
+    } else {
+        (1.0, 0.0)
+    };
+    [vel[0] + rx * side, vel[1] + lift, vel[2] + rz * side]
 }

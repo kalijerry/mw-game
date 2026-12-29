@@ -4,7 +4,7 @@ use crate::{Mode, Pose};
 use mw_runtime::Coord;
 use mw_runtime::ResKey;
 
-/// 背包槽位操作的种类。槽号都指当前模式背包的主背包格（前 9 格为快捷栏）。
+/// 背包槽位操作的种类。槽号都指玩家唯一背包的主背包格（前 9 格为快捷栏）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InvKind {
     /// 点选。`button` 0 左键、1 右键、2 双击（把同种物品凑到光标上）。

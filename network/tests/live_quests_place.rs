@@ -25,7 +25,7 @@ async fn placing_from_the_hand_counts_for_place_quests() -> Result<()> {
     let dir = home.path().join("save");
     let blocks = make_save(&dir)?;
     seed_player(&dir, &blocks, |reg, s| {
-        s.survival.inv.set(0, Some(stack(reg, "glass", 4)));
+        s.inv.inv.set(0, Some(stack(reg, "glass", 4)));
     })?;
     let u = start_with(&dir, &id, grants(false)?, |_| ()).await?.0;
 

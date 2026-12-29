@@ -112,6 +112,11 @@ pub(super) fn hook(
     {
         return Ok(Some(Used::Commit(Box::new(p))));
     }
+    if let Some(used) =
+        super::hand_use::spawn_egg::plan_use(st, views, player, (pos, face), expect_rev)?
+    {
+        return Ok(Some(used));
+    }
     // 普通放置带朝向，潜行贴着砂轮搭建时不能扣掉手上的方块。
     if look == mw_world::LOOK_NONE {
         if let Some(used) =

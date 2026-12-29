@@ -1,0 +1,6 @@
+item.rail_detector = 探测铁轨
+item.rail_activator = 激活铁轨
+item.cart_chest = 运输箱矿车
+item.cart_hopper = 漏斗矿车
+item.cart_furnace = 动力炉矿车
+item.cart_tnt = 炸药矿车

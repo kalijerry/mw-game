@@ -221,8 +221,8 @@ fn what_is_on_the_cursor_and_in_the_crafting_grid_goes_into_the_relic_too() {
     w.put_block([5, 5, 5], CHEST_IRON);
     w.join(ME, &[("stone", 4)]);
     let mut core = w.players.core(ME).unwrap().clone();
-    core.survival.cursor.0 = Some(w.stack("axe", 1));
-    core.survival.grid.set(0, Some(w.stack("bread", 2)));
+    core.inv.cursor.0 = Some(w.stack("axe", 1));
+    core.inv.grid.set(0, Some(w.stack("bread", 2)));
     w.players.insert(ME, core, 0);
     let seq = w.kill(ME);
 
