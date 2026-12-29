@@ -1,0 +1,4 @@
+item.piston = 活塞
+item.sticky_piston = 粘性活塞
+item.slime_block = 粘液块
+item.honey_block = 蜂蜜块

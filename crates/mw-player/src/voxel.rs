@@ -35,6 +35,10 @@ pub enum Surface {
     Road,
     /// 掺了塑料的改性沥青路面。
     PavedRoad,
+    /// 粘液块：落地高弹跳并免坠落伤害。
+    Slime,
+    /// 蜂蜜块：表面缓行，贴墙缓滑并免摔伤。
+    Honey,
 }
 
 impl Surface {
@@ -48,6 +52,7 @@ impl Surface {
             Self::Snow => "base:snow",
             Self::Road => "base:road",
             Self::PavedRoad => "base:paved_road",
+            Self::Slime | Self::Honey => "base:plain",
         };
         MaterialId(id.to_owned())
     }
