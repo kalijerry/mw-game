@@ -4,7 +4,7 @@ use super::{ServerCommandOutcome, ServerCommandReceipt};
 use crate::authority::srv_cmd_parse::ServerWorldState;
 use crate::authority::state::AuthorityState;
 use anyhow::{Context, Result};
-use mw_cheats::{Difficulty, LocateTarget};
+use mw_cheats::{Difficulty, LocateTarget, GAMERULES_DOMAIN};
 use mw_coord::Coord;
 use mw_hamlet::sites_in;
 use mw_mainline::{sanctum_anchor, sanctum_bearing};
@@ -14,30 +14,59 @@ use mw_worldgen::terrain::LayeredTerrain;
 
 const VILLAGE_SEARCH_RADIUS: Coord = 1280;
 
-/// 死亡不掉落的存档域：一个字节，0 关 1 开。
+/// 旧版死亡不掉落存档域（仅在缺少统一规则域时迁移读取）。
 const KEEP_INVENTORY_DOMAIN: &str = "authority-keep-inventory";
 
 impl ServerWorldState {
     pub(in crate::authority) fn keeps_inventory(&self) -> bool {
-        self.keep_inventory == Some(true)
+        self.gamerules.keep_inventory
     }
 
-    /// 开服时读回随存档保存的规则；内容认不得就拒绝开服，免得悄悄按默认掉落。
-    pub(in crate::authority) fn load_rules(mut self, store: &mut dyn StateStore) -> Result<Self> {
-        self.keep_inventory = match store.read_state(KEEP_INVENTORY_DOMAIN)?.as_deref() {
-            None => None,
-            Some([0]) => Some(false),
-            Some([1]) => Some(true),
-            Some(_) => anyhow::bail!("bad keep-inventory rule in save"),
+    /// 开服时读回随存档保存的规则；缺少规则域时使用安全默认值并兼容旧版 `authority-keep-inventory`。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(in crate::authority) fn load_rules(self, store: &mut dyn StateStore) -> Result<Self> {
+        self.load_rules_with_meta(store, None)
+    }
+
+    /// 同 [`Self::load_rules`]，缺少存档域时优先读建档元信息里的初始规则，再兼容旧版域。
+    pub(in crate::authority) fn load(
+        plan: &mw_runtime::PackPlan,
+        store: &mut dyn StateStore,
+        records: &std::collections::BTreeMap<String, String>,
+    ) -> Result<Self> {
+        let meta = records
+            .get(mw_cheats::GAMERULES_META_KEY)
+            .map(String::as_str);
+        Self::for_plan(plan).load_rules_with_meta(store, meta)
+    }
+
+    /// 同 [`Self::load_rules`]，缺少存档域时优先读建档元信息里的初始规则，再兼容旧版域。
+    pub(in crate::authority) fn load_rules_with_meta(
+        mut self,
+        store: &mut dyn StateStore,
+        meta_rules: Option<&str>,
+    ) -> Result<Self> {
+        if let Some(bytes) = store.read_state(GAMERULES_DOMAIN)? {
+            self.gamerules =
+                mw_cheats::Gamerules::from_bytes(&bytes).map_err(anyhow::Error::msg)?;
+            return Ok(self);
+        }
+        self.gamerules = match meta_rules {
+            Some(text) => mw_cheats::Gamerules::decode_text(text).map_err(anyhow::Error::msg)?,
+            None => mw_cheats::Gamerules::default(),
         };
+        match store.read_state(KEEP_INVENTORY_DOMAIN)?.as_deref() {
+            None => {}
+            Some([0]) => self.gamerules.keep_inventory = false,
+            Some([1]) => self.gamerules.keep_inventory = true,
+            Some(_) => anyhow::bail!("bad keep-inventory rule in save"),
+        }
         Ok(self)
     }
 
     /// 与世界同一批次写出。
     pub(in crate::authority) fn save_rules(&self, store: &mut dyn StateStore) -> Result<()> {
-        if let Some(on) = self.keep_inventory {
-            store.write_state(KEEP_INVENTORY_DOMAIN, &[u8::from(on)])?;
-        }
+        store.write_state(GAMERULES_DOMAIN, &self.gamerules.to_bytes())?;
         Ok(())
     }
 }

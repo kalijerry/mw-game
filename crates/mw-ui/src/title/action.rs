@@ -198,6 +198,8 @@ pub enum TitleAction {
         packs: PackSelection,
         /// 新建世界选定的版本。轻量版和空岛版一定启用工厂。
         edition: EditionChoice,
+        /// 新建世界选定的初始游戏规则。
+        gamerules: super::GameruleSelection,
     },
     /// 载入最近一次游玩的世界。
     Continue,

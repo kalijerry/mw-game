@@ -212,16 +212,19 @@ pub(in crate::authority) fn run(
         revision: kills,
         placements,
     };
-    if let Some(stage) = loot.filter(|s| !Stage::is_empty(s)) {
-        let parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
-        st.log_parts(
-            Ledger::Command,
-            who,
-            Handoff::None,
-            parts,
-            &receipt.encode(),
-        )?;
-        st.players.commit_stage(stage, world_now);
+    let mob_loot = st.server.srv_world.gamerules.do_mob_loot;
+    if mob_loot {
+        if let Some(stage) = loot.filter(|s| !Stage::is_empty(s)) {
+            let parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
+            st.log_parts(
+                Ledger::Command,
+                who,
+                Handoff::None,
+                parts,
+                &receipt.encode(),
+            )?;
+            st.players.commit_stage(stage, world_now);
+        }
     }
     if let Some(combat) = st.combat.as_mut() {
         combat.host = draft;
@@ -229,10 +232,12 @@ pub(in crate::authority) fn run(
     if let (Some(eco), Some(ledger)) = (st.packs.economy.as_mut(), eco_draft) {
         eco.host = ledger;
     }
-    let at = mob.pos_mm.map(|v| v.div_euclid(1_000));
-    for (key, count) in spill {
-        if let Some(item) = table_index(st, &key).filter(|_| count > 0) {
-            st.land_spoil(at, item, count)?;
+    if mob_loot {
+        let at = mob.pos_mm.map(|v| v.div_euclid(1_000));
+        for (key, count) in spill {
+            if let Some(item) = table_index(st, &key).filter(|_| count > 0) {
+                st.land_spoil(at, item, count)?;
+            }
         }
     }
     if let Strike::Killed { affixes, .. } = strike {
