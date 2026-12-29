@@ -1,6 +1,7 @@
 //! 世界掉落物运行时系统：物理沉降、堆叠合并、玩家拾取与拾取事件。
 use mw_runtime::Coord;
 
+use crate::events::DropEvents;
 use crate::motion::SimGate;
 use crate::space::SpaceResolver;
 use crate::{codec, commands, DropCollected, DropLocation, DropView, DropsSnapshot, DROPS_ID};
@@ -21,6 +22,7 @@ pub struct DropsSystem {
     pub(crate) dirty: bool,
     pub(crate) drops: Drops,
     pub(crate) queued: Vec<DropCollected>,
+    pub(crate) events: DropEvents,
     pub(crate) items: Option<Arc<ItemRegistry>>,
     pub(crate) field: Option<Arc<dyn Field + Send + Sync>>,
     pub(crate) space_resolver: Option<Arc<dyn SpaceResolver>>,
@@ -47,6 +49,7 @@ impl DropsSystem {
             dirty: false,
             drops: Drops::new(),
             queued: Vec::new(),
+            events: DropEvents::default(),
             items: None,
             field: None,
             space_resolver: None,
@@ -150,6 +153,7 @@ impl System for DropsSystem {
         let now = ctx.now_ms();
         self.motion(self.now_ms, now);
         self.now_ms = now;
+        self.events.prune(now);
         for ev in self.queued.drain(..) {
             ctx.emit(ev);
         }
@@ -214,7 +218,7 @@ impl System for DropsSystem {
         }
         let stage = <crate::DropsStage as mw_runtime::action::Stage>::decode(payload)?;
         commands::check_stage(self, &stage)?;
-        crate::commit(self, stage, now_ms);
+        crate::commit_as(self, player, stage, now_ms);
         Ok(self.rev.to_le_bytes().to_vec())
     }
 
@@ -222,15 +226,20 @@ impl System for DropsSystem {
         let mut drops: Vec<DropView> = self
             .drops
             .iter()
-            .map(|d| DropView {
-                id: d.id,
-                pos: d.pos,
-                vel: d.vel,
-                item: d.item,
-                data: self.drops.data_of(d.id),
-                count: d.count,
-                age: d.age,
-                delay: d.delay,
+            .map(|d| {
+                let m = self.drops.motion_state(d.id);
+                DropView {
+                    id: d.id,
+                    pos: d.pos,
+                    vel: d.vel,
+                    item: d.item,
+                    data: self.drops.data_of(d.id),
+                    count: d.count,
+                    age: d.age,
+                    delay: d.delay,
+                    flags: m.flags,
+                    impact_speed: m.impact_speed,
+                }
             })
             .collect();
         drops.sort_by_key(|d| d.id);
@@ -246,6 +255,9 @@ impl System for DropsSystem {
             total_picked: self.total_picked,
             drops,
             locs,
+            event_seq: self.events.seq(),
+            recent_collected: self.events.recent_collected(self.now_ms),
+            recent_merged: self.events.recent_merged(self.now_ms),
         }
     }
 

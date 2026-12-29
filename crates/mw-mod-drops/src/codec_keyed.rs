@@ -130,7 +130,13 @@ pub(crate) fn restore(
         let (item, _) = sys
             .stack_of(&ResKey::plain(name))
             .ok_or_else(|| format!("物品 {name} 未在物品表登记"))?;
-        sys.queued.push(DropCollected { item, count });
+        sys.queued.push(DropCollected {
+            drop_id: 0,
+            collector_id: 0,
+            from_pos: [0.0; 3],
+            item,
+            count,
+        });
     }
     if has_locs {
         let mut seen = std::collections::BTreeSet::new();
@@ -159,4 +165,54 @@ pub(crate) fn restore(
     }
     r.finish()?;
     Ok(sys)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_items::ItemRegistry;
+    use std::sync::Arc;
+
+    #[test]
+    fn keyed_v4_and_v5_backfill_collected_event_without_persisting_ring() {
+        let reg = ItemRegistry::from_json(
+            r#"{"items":[{"key":"stone","name":"石","category":"material","max_stack":64}]}"#,
+        )
+        .unwrap();
+        let base = DropsSystem::empty().with_items(Arc::new(reg));
+        let expected = vec![DropCollected {
+            drop_id: 0,
+            collector_id: 0,
+            from_pos: [0.0; 3],
+            item: 0,
+            count: 4,
+        }];
+        for has_locs in [false, true] {
+            let mut sys = base.clone_config();
+            if has_locs {
+                sys.spawn_in(
+                    DropLocation::in_space("base:overworld", 2),
+                    [1.0, 2.0, 3.0],
+                    [0.0; 3],
+                    0,
+                    1,
+                    0.0,
+                );
+            }
+            let ev = DropCollected {
+                drop_id: 11,
+                collector_id: 7,
+                from_pos: [2.0, 3.0, 4.0],
+                item: 0,
+                count: 4,
+            };
+            sys.queued.push(ev);
+            sys.events.push_collected(200, ev);
+            let bytes = save(&sys);
+            let restored = restore(&base, &bytes, has_locs).unwrap();
+            assert_eq!(restored.queued, expected);
+            assert_eq!(restored.events.seq(), 0);
+            assert_eq!(save(&restored), bytes);
+        }
+    }
 }
