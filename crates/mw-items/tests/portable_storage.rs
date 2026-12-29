@@ -250,10 +250,10 @@ fn bundle_rejects_overweight_count_and_stacked_mutation() {
 #[test]
 fn bound_chest_persists_in_player_file_with_backward_compatibility() {
     let r = reg();
-    let (survival, creative) = (PlayerInv::new(), PlayerInv::new());
-    let plain = player_file_to_json(&r, "survival", &survival, &creative);
+    let inv = PlayerInv::new();
+    let plain = player_file_to_json(&r, "survival", &inv);
     assert!(!plain.contains("bound_chest"));
-    let (_, _, _, _, empty_bound) = player_file_with_bound_from_json(&r, &plain).unwrap();
+    let (_, _, _, empty_bound) = player_file_with_bound_from_json(&r, &plain).unwrap();
     assert!(empty_bound.is_empty());
 
     let mut bound = BoundChest::new();
@@ -262,14 +262,8 @@ fn bound_chest_persists_in_player_file_with_backward_compatibility() {
         26,
         Some(r.damage_tool(stack(&r, "iron_pick", 1), 12).unwrap()),
     );
-    let saved = player_file_with_bound_to_json(
-        &r,
-        "survival",
-        &survival,
-        &creative,
-        PlayerProgress::default(),
-        &bound,
-    );
-    let (_, _, _, _, loaded) = player_file_with_bound_from_json(&r, &saved).unwrap();
+    let saved =
+        player_file_with_bound_to_json(&r, "survival", &inv, PlayerProgress::default(), &bound);
+    let (_, _, _, loaded) = player_file_with_bound_from_json(&r, &saved).unwrap();
     assert_eq!(loaded, bound);
 }

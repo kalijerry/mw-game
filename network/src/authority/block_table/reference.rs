@@ -40,6 +40,7 @@ pub(in crate::authority) fn build_reference() -> Result<Registry, String> {
     mw_circuit::register_actuator_blocks(&mut reg)?;
     mw_sandbox::emitter::register_emitter_blocks(&mut reg)?;
     mw_circuit::register_observer_blocks(&mut reg)?;
+    mw_sandbox::cartography::register_cartography_blocks(&mut reg)?;
     mw_sandbox::storage_blocks::register_storage_blocks(&mut reg)?;
     Ok(reg)
 }

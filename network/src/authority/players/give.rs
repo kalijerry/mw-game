@@ -19,8 +19,7 @@ pub(super) fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
             pos: r.position,
             bed: r.bed,
         }),
-        survival: s.survival,
-        creative: s.creative,
+        inv: s.inv,
         progress: s.progress,
     };
     let base_rev = s.revision.max(1);
@@ -83,8 +82,7 @@ pub(super) fn to_store(
             Mode::Adventure => StoreMode::Adventure,
             Mode::Spectator => StoreMode::Spectator,
         },
-        survival: core.survival.clone(),
-        creative: core.creative.clone(),
+        inv: core.inv.clone(),
         health: carry.health,
         air_ms: carry.air_ms,
         diet: carry.diet.clone(),

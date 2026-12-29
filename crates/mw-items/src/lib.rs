@@ -61,6 +61,7 @@ pub mod sort;
 pub mod source;
 pub mod stations;
 pub mod storage;
+pub mod survival_qol;
 pub mod tool;
 pub mod tools_animated_doors_later;
 pub mod tools_backpacks;

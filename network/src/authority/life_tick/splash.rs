@@ -10,7 +10,7 @@ use mw_session::{Digest, OpId, PlayerId};
 impl AuthorityState {
     /// 这条进食命令要喝的喷洒药剂；别的食物和命令为 `None`。要在扣物品前问。
     pub(in crate::authority) fn splash_in(&self, player: PlayerId, slot: u16) -> Option<String> {
-        let inv = &self.players.state.core(player.0)?.survival.inv;
+        let inv = &self.players.state.core(player.0)?.inv.inv;
         let item = inv.get(usize::from(slot))?.item;
         let key = &self.players.state.registry().get(item).key;
         mw_mod_diet::is_splash(key).then(|| key.clone())

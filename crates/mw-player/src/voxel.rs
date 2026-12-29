@@ -3,6 +3,7 @@
 
 use crate::cell::CellVec;
 use crate::collide::Aabb;
+use crate::mobility::{BubbleColumn, DragZone};
 use glam::{DVec3, Vec2, Vec3};
 use mw_physics::MaterialId;
 use mw_world::HarvestReq;
@@ -28,7 +29,13 @@ pub enum Surface {
     #[default]
     Plain,
     Ice,
+    /// 浮冰：比普通冰更滑。
+    PackedIce,
+    /// 蓝冰：极低摩擦高速干线表面。
+    BlueIce,
     Sand,
+    /// 魂沙：显著减速表面。
+    SoulSand,
     Mud,
     Snow,
     /// 沥青路面。
@@ -37,8 +44,12 @@ pub enum Surface {
     PavedRoad,
     /// 粘液块：落地高弹跳并免坠落伤害。
     Slime,
-    /// 蜂蜜块：表面缓行，贴墙缓滑并免摔伤。
+    /// 蜂蜜块：表面缓行，贴墙缓滑并限制跳跃高度。
     Honey,
+    /// 小型弹跳木耳（可选键钩子，不在此登记方块）。
+    BounceFungusSmall,
+    /// 大型弹跳木耳（可选键钩子，不在此登记方块）。
+    BounceFungusLarge,
 }
 
 impl Surface {
@@ -47,12 +58,16 @@ impl Surface {
         let id = match self {
             Self::Plain => "base:plain",
             Self::Ice => "base:ice",
-            Self::Sand => "base:sand",
+            Self::PackedIce => "base:pack_ice",
+            Self::BlueIce => "base:blue_ice",
+            Self::Sand | Self::SoulSand => "base:sand",
             Self::Mud => "base:mud",
             Self::Snow => "base:snow",
             Self::Road => "base:road",
             Self::PavedRoad => "base:paved_road",
-            Self::Slime | Self::Honey => "base:plain",
+            Self::Slime | Self::Honey | Self::BounceFungusSmall | Self::BounceFungusLarge => {
+                "base:plain"
+            }
         };
         MaterialId(id.to_owned())
     }
@@ -94,6 +109,16 @@ pub trait VoxelView {
     /// 液体格内的液面高度（0..=1），非液体或整格液体返回 `1.0`。
     fn fluid_height(&self, _cell: CellVec) -> f32 {
         1.0
+    }
+
+    /// 这一格的阻滞介质（如蛛网），默认无阻滞。
+    fn drag_zone(&self, _cell: CellVec) -> DragZone {
+        DragZone::None
+    }
+
+    /// 这一格的气泡柱方向，默认无气泡柱。
+    fn bubble_column(&self, _cell: CellVec) -> BubbleColumn {
+        BubbleColumn::None
     }
 
     /// 格子是弯的时返回形状。默认是直的，主世界不用管。

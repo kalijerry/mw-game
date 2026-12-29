@@ -36,9 +36,9 @@ fn still_takes_herbs_and_hands_out_extract() {
         .edit("store", &["herb_bundle", &(room + 1).to_string()])
         .is_err());
     still.edit("store", &["herb_bundle", "2"]).unwrap();
-    still.edit("water", &["100"]).unwrap();
-    still.edit("power", &["1"]).unwrap();
+    still.edit("pour", &["water", "100"]).unwrap();
     still.edit("start", &[]).unwrap();
+    still.edit("power", &["1"]).unwrap();
     still.advance(0, 30_000, 1);
     let made = still.view().stock()[0].1;
     assert!(made > 0);

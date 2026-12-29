@@ -1555,6 +1555,70 @@
     "item": "mine_probe",
     "count": 1
    }
+  },
+  {
+   "id": "gear_shaft",
+   "station": "workbench",
+   "shape": [
+    "S"
+   ],
+   "key": {
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "gear_shaft",
+    "count": 1
+   }
+  },
+  {
+   "id": "gear_small",
+   "station": "workbench",
+   "shape": [
+    " P ",
+    "PSP",
+    " P "
+   ],
+   "key": {
+    "P": "plank",
+    "S": "gear_shaft"
+   },
+   "output": {
+    "item": "gear_small",
+    "count": 2
+   }
+  },
+  {
+   "id": "gear_large",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "PGP",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank",
+    "G": "gear_small"
+   },
+   "output": {
+    "item": "gear_large",
+    "count": 1
+   }
+  },
+  {
+   "id": "gear_corner",
+   "station": "workbench",
+   "shape": [
+    "GG",
+    "S "
+   ],
+   "key": {
+    "G": "gear_small",
+    "S": "gear_shaft"
+   },
+   "output": {
+    "item": "gear_corner",
+    "count": 1
+   }
   }
  ]
 }

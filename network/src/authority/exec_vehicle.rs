@@ -1,5 +1,7 @@
 //! 载具命令：放置与上鞍扣手持物，收回放进背包，上下车只改内存里的乘坐关系。
 
+mod cart_ops;
+
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::state::AuthorityState;
@@ -12,7 +14,10 @@ use mw_journal::Handoff;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_transport::{flip_yaw, item_of, BOAT_KIND, CART_KIND, MOUNT_HOST_KIND, MOUNT_KIND};
+use mw_transport::{
+    cart_kind_of_item, flip_yaw, is_cart_kind, is_rideable_cart, item_of, BOAT_KIND, CART_KIND,
+    MOUNT_HOST_KIND, MOUNT_KIND,
+};
 use mw_world::{BlockPos, Coord};
 
 /// 触达余量：玩家与载具的位姿各有一刻的滞后，载具本身也有宽度。
@@ -46,11 +51,9 @@ pub(super) fn afloat(st: &AuthorityState, feet: [f64; 3]) -> bool {
 
 /// 这个车底位置是不是在铁轨上（上下坡时车底会比轨面高出不到一格）。
 pub(super) fn on_rail(st: &AuthorityState, feet: [f64; 3]) -> bool {
-    [0.0, 1.0].into_iter().any(|d| {
-        block_below(st, feet, d).is_some_and(|n| {
-            n == mw_sandbox::rail::RAIL_BLOCK || n == mw_sandbox::rail::BOOSTER_BLOCK
-        })
-    })
+    [0.0, 1.0]
+        .into_iter()
+        .any(|d| block_below(st, feet, d).is_some_and(mw_sandbox::rail::is_rail_block))
 }
 
 pub(super) fn run_vehicle(
@@ -79,7 +82,18 @@ fn apply(
     let feet = st.player_feet(player).context("not placed yet")?;
     let (kind, at) = match op {
         0 => (BOAT_KIND.to_owned(), pos_mm),
-        4 => (CART_KIND.to_owned(), pos_mm),
+        4 => {
+            let held = st
+                .players
+                .core(player)
+                .and_then(|c| c.active().held())
+                .map(|s| st.players.registry().get(s.item).key.clone());
+            let k = held
+                .as_deref()
+                .and_then(|key| cart_kind_of_item(key.strip_prefix("base:").unwrap_or(key)))
+                .unwrap_or(CART_KIND);
+            (k.to_owned(), pos_mm)
+        }
         5 => {
             let at = st.saddle_target(id).context("cannot saddle this animal")?;
             (MOUNT_KIND.to_owned(), at)
@@ -120,7 +134,7 @@ fn apply(
     match op {
         0 | 4 => {
             let spot = at.map(|v| v as f64 / 1000.0);
-            let fits = if kind == CART_KIND {
+            let fits = if is_cart_kind(&kind) {
                 on_rail(st, spot)
             } else {
                 super::presence::clear(st, ticket, spot, spot)
@@ -128,9 +142,14 @@ fn apply(
             ensure!(fits, "cannot place here");
             change_item(st, who, item, false, &receipt)?;
             let yaw = facing_mdeg(st, player);
-            st.wildlife
+            let spawned = st
+                .wildlife
                 .spawn_vehicle(&kind, at, yaw)
                 .context("spawn refused")?;
+            if is_cart_kind(&kind) {
+                let items = st.chests.items().clone();
+                st.wildlife.carts.ensure(spawned, &kind, &items);
+            }
         }
         5 => {
             change_item(st, who, item, false, &receipt)?;
@@ -142,6 +161,10 @@ fn apply(
         }
         1 => {
             ensure!(!taken, "vehicle is taken");
+            ensure!(
+                !is_cart_kind(&kind) || is_rideable_cart(&kind),
+                "cart is not rideable"
+            );
             // 会动甲板上的坐骑和船可以骑乘，矿车仍须停稳放回地面。
             ensure!(
                 mw_passengers::rideable_on_deck(&kind) || !st.wildlife.carried(id),
@@ -150,9 +173,60 @@ fn apply(
             st.wildlife.set_rider(player.0, Some(id));
         }
         2 => st.wildlife.leave_vehicle(player.0),
+        6..=8 => {
+            cart_ops::interact_cart(st, who, (op, id, &kind), &receipt)?;
+        }
         _ => {
             ensure!(!taken, "vehicle is taken");
-            change_item(st, who, item, true, &receipt)?;
+            let scatter = cart_ops::plan_cart_scatter(st, id, at)?;
+            let player_stage = stage_item(st, player, item, true)?;
+            let mut parts = Vec::new();
+            if let Some(stage) = player_stage.as_ref() {
+                parts.extend(st.player_part(player, stage));
+            }
+            let drops_cmd = match scatter {
+                Some(payload) => {
+                    let rev = st
+                        .world
+                        .revision(mw_mod_drops::DROPS_ID)
+                        .context("drops domain unavailable")?;
+                    let op_no = rev + 1;
+                    parts.push(st.world_part(
+                        mw_mod_drops::DROPS_ID,
+                        (super::writers::CARTS, op_no),
+                        &payload,
+                    ));
+                    Some((rev, op_no, payload))
+                }
+                None => None,
+            };
+            let logged = if parts.is_empty() {
+                st.empty_logged()
+            } else {
+                st.log_parts(
+                    Ledger::Command,
+                    who,
+                    Handoff::None,
+                    parts,
+                    &receipt.encode(),
+                )?
+            };
+            if let Some((expected_revision, op_no, payload)) = drops_cmd {
+                if let Err(e) = st.world.submit(mw_runtime::RawCmd {
+                    target: mw_mod_drops::DROPS_ID.into(),
+                    player: super::writers::CARTS,
+                    op: op_no,
+                    expected_revision,
+                    payload,
+                }) {
+                    st.void_logged(logged, who.0, who.1, now);
+                    return Err(anyhow::anyhow!("cart scatter failed: {e:?}"));
+                }
+            }
+            if let Some(stage) = player_stage {
+                st.players.commit_stage(stage, st.world.now_ms());
+            }
+            st.wildlife.carts.remove(id);
             st.wildlife.set_rider(player.0, None);
             st.wildlife.despawn(id);
             if kind == MOUNT_KIND {

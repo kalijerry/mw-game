@@ -38,7 +38,7 @@ mod textile;
 mod wand;
 
 pub use list::{all, categories, Group, GROUPS};
-pub use map::{raise, Step, Tour, Trip, MAP_ID};
+pub use map::{raise, Sign, Step, Tour, Trip, MAP_ID};
 pub use stage::build;
 
 use mw_worldgen::{vista::View, Vista};

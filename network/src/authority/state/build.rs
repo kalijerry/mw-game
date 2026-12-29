@@ -1,6 +1,5 @@
 //! 开服装配：读一致的存档，恢复各玩法宿主，重放交接日志，再开放入场。
 use super::{build_post, dim_build, AuthorityState, Built};
-use crate::authority::fishing::Angling;
 use crate::authority::{
     pack_wire::{content, Tables},
     packs::Resolved,
@@ -110,7 +109,7 @@ pub(in crate::authority) fn build_state(
         world.now_ms(),
     )?;
     content::learn_blocks(&mut block_table, &own_blocks, &item_reg);
-    let wildlife = Wildlife::open_with(
+    let mut wildlife = Wildlife::open_with(
         &mut store,
         save.meta.seed,
         world.now_ms(),
@@ -118,10 +117,14 @@ pub(in crate::authority) fn build_state(
         cfg.wildlife,
         &content::actor_kinds(&packs.plan, &custom),
     )?;
-    let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
-    let main = mw_worldgen::dimension::DimensionId::main();
-    let decks = crate::authority::decks::Decks::open_in(&mut store, &save.blocks, main.as_str())?;
-    let mainline = crate::authority::mainline::MainlineHost::open(&mut store, save.meta.seed)?;
+    let (circuit, decks, mainline, load_tickets) = build_post::open_main_wildlife_carts(
+        &mut store,
+        &mut wildlife,
+        &item_reg,
+        (&block_names, &save.blocks),
+        (save.meta.seed, save.meta.spawn, cfg.spawn_load_radius),
+        cfg.grants.positions(),
+    )?;
     let combat = crate::authority::combat::open(
         &packs.plan,
         &mut store,
@@ -135,12 +138,6 @@ pub(in crate::authority) fn build_state(
         (save.meta.seed, world.now_ms()),
         &tables,
         &mut store,
-    )?;
-    let load_tickets = crate::authority::load_tickets::TicketHost::open(
-        &mut store,
-        save.meta.spawn,
-        cfg.spawn_load_radius,
-        cfg.grants.positions(),
     )?;
     let legacy = order.is_empty().then_some(&save.drops);
     let names = content::item_names(&custom, &save.item_names)?;
@@ -172,41 +169,24 @@ pub(in crate::authority) fn build_state(
     let handoff = crate::authority::handoff::open_with(&cfg.save_dir, cfg.journal_retention)?;
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let (regional, initial_ms) = (cfg.grants.regional(), world.now_ms());
-    let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
-    let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
     let pin = read_pin(&save.meta.records).map_err(|e| anyhow!("generator pin: {e}"))?;
     let mut state = AuthorityState {
-        dim: super::dim_slot::DimensionState {
-            world,
-            resident: Default::default(),
-            evictable: Default::default(),
-            residency: Default::default(),
-            last_in_window: Default::default(),
-            force_loaded: Default::default(),
-            dirty_chunks: BTreeSet::new(),
-            load_tickets,
-            publish_dirty: BTreeSet::new(),
-            published_drops,
-            published_beams: Default::default(),
-            chunk_revs: BTreeMap::new(),
-            last_terrain_rev,
-            last_drops_rev,
-            encoded_chunks: 0,
-            publications,
-            chests,
-            wildlife,
-            circuit,
-            decks,
-            drop_field,
-            space_drops,
-            drop_sim_gate,
-            forced_sim_chunks: Default::default(),
-            sim_cache: Default::default(),
-            factory,
-            farm: hosts.farm,
-            husbandry: hosts.husbandry,
-            combat,
-            factory_lazy: None,
+        dim: {
+            let mut dim = super::dim_slot::DimensionState::new(
+                world,
+                publications,
+                chests,
+                wildlife,
+                (circuit, decks, load_tickets),
+                factory,
+                (drop_field, space_drops),
+            );
+            dim.published_drops = published_drops;
+            dim.drop_sim_gate = drop_sim_gate;
+            dim.farm = hosts.farm;
+            dim.husbandry = hosts.husbandry;
+            dim.combat = combat;
+            dim
         },
         players: super::super::players::Players::for_world(item_reg, recipes, &save.meta.records),
         grants: cfg.grants,
@@ -229,16 +209,11 @@ pub(in crate::authority) fn build_state(
         },
         storage: super::shared::persistence(cfg.save_dir.clone(), packs.history, handoff, &store),
         online,
-        tools: super::shared::Interactions {
-            bells: Default::default(),
-            campfires: Default::default(),
-            casting: crate::authority::hand_use::casting::CastingHost::open(&mut store)?,
-            omni: crate::authority::hand_use::omni::OmniHost::open(&mut store)?,
-            area: crate::authority::area::AreaLog::open(&mut store)?,
-            sculpt: Default::default(),
-            angling: Angling::open(save.meta.seed, pin.preset == DEFAULT_PRESET, &mut store)?,
-            relink: crate::authority::hand_use::realm_relink::RelinkHost::open(&mut store)?,
-        },
+        tools: super::shared::Interactions::open(
+            &mut store,
+            save.meta.seed,
+            pin.preset == DEFAULT_PRESET,
+        )?,
         server: super::shared::ServerWorld {
             spawn: save.meta.spawn,
             world_seed: save.meta.seed as u64,

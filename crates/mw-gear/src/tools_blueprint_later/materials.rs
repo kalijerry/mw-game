@@ -72,9 +72,11 @@ where
 pub fn purchase_list(rows: &[MaterialRow]) -> Vec<(String, u32)> {
     rows.iter()
         .filter_map(|r| {
-            let gap = r
-                .need
-                .saturating_sub(r.placed + r.in_backpack + r.in_warehouse);
+            let have = r
+                .placed
+                .saturating_add(r.in_backpack)
+                .saturating_add(r.in_warehouse);
+            let gap = r.need.saturating_sub(have);
             (gap > 0).then(|| (r.block.clone(), gap))
         })
         .collect()

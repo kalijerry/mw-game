@@ -12,12 +12,14 @@ use mw_crew::{DRONE_KIND, TRUCK_KIND};
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
 use mw_mod_husbandry::host::{float_draft_mm, walker};
 use mw_runtime::ActorPose;
-use mw_sandbox::rail::{BOOSTER_BLOCK, RAIL_BLOCK};
-use mw_transport::{BOAT_KIND, CART_KIND};
+use mw_sandbox::rail::is_rail_block;
+use mw_transport::{
+    BOAT_KIND, CART_CHEST_KIND, CART_FURNACE_KIND, CART_HOPPER_KIND, CART_KIND, CART_TNT_KIND,
+};
 use mw_world::{ChunkPos, Coord};
 
 pub(super) fn is_rail(name: &str) -> bool {
-    name == RAIL_BLOCK || name == BOOSTER_BLOCK
+    is_rail_block(name)
 }
 
 impl AuthorityState {
@@ -139,6 +141,10 @@ impl Wildlife {
             "base:shot_arrow",
             BOAT_KIND,
             CART_KIND,
+            CART_CHEST_KIND,
+            CART_HOPPER_KIND,
+            CART_FURNACE_KIND,
+            CART_TNT_KIND,
             // 首领自己飞，重力归它的招式管。
             mw_mainline::ENTITY_SANCTUM_WARDEN,
         ];

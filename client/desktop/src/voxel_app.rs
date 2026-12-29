@@ -151,5 +151,5 @@ pub(crate) struct Play {
 }
 pub use shell::run;
 pub(crate) use shell::run_with_backend;
-#[cfg(feature = "factory")]
+#[cfg(any(feature = "factory", test))]
 pub(crate) use status::hud_info;

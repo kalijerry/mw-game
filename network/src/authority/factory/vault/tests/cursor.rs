@@ -24,6 +24,6 @@ fn storing_the_held_stack_takes_it_from_the_cursor() {
     send(&mut st, 2, held).unwrap();
     assert_eq!(planks(&mut st), 10);
     let core = st.players.core(ME).unwrap();
-    let cursor = core.inv(mw_mod_player::Mode::Survival).cursor.0;
+    let cursor = core.active().cursor.0;
     assert_eq!(cursor.map(|s| s.count), Some(1));
 }

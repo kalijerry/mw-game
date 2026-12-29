@@ -153,27 +153,6 @@
    "category": "block",
    "max_stack": 64,
    "color": 13206600
-  },
-  {
-   "key": "observer",
-   "name": "侦测器",
-   "category": "block",
-   "max_stack": 64,
-   "color": 7895160
-  },
-  {
-   "key": "dispenser",
-   "name": "发射器",
-   "category": "block",
-   "max_stack": 64,
-   "color": 8553090
-  },
-  {
-   "key": "dropper",
-   "name": "投掷器",
-   "category": "block",
-   "max_stack": 64,
-   "color": 9079434
   }
  ],
  "recipes": [
@@ -549,59 +528,6 @@
    },
    "output": {
     "item": "target_block",
-    "count": 1
-   }
-  },
-  {
-   "id": "observer",
-   "station": "workbench",
-   "shape": [
-    "CCC",
-    "QWW",
-    "CCC"
-   ],
-   "key": {
-    "C": "cobble",
-    "Q": "quartz",
-    "W": "signal_wire"
-   },
-   "output": {
-    "item": "observer",
-    "count": 1
-   }
-  },
-  {
-   "id": "dispenser",
-   "station": "workbench",
-   "shape": [
-    "CCC",
-    "CBC",
-    "CWC"
-   ],
-   "key": {
-    "C": "cobble",
-    "B": "bow",
-    "W": "signal_wire"
-   },
-   "output": {
-    "item": "dispenser",
-    "count": 1
-   }
-  },
-  {
-   "id": "dropper",
-   "station": "workbench",
-   "shape": [
-    "CCC",
-    "C C",
-    "CWC"
-   ],
-   "key": {
-    "C": "cobble",
-    "W": "signal_wire"
-   },
-   "output": {
-    "item": "dropper",
     "count": 1
    }
   }

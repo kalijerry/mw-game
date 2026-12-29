@@ -76,9 +76,10 @@ impl AuthorityState {
                     return None;
                 };
                 let pile = (*count).min(PILE);
+                let [vx, vy, vz] = return_vel_mm(at, item, pile);
                 Some((
                     index,
-                    format!("spawn {x} {y} {z} 0 0 0 {item} {pile} 0").into_bytes(),
+                    format!("spawn {x} {y} {z} {vx} {vy} {vz} {item} {pile} 0").into_bytes(),
                 ))
             },
         );
@@ -165,3 +166,44 @@ impl AuthorityState {
 
 #[cfg(test)]
 mod tests;
+
+/// 基于 `(at, item, pile)` 的纯确定性温和退货初速（毫米/秒），满足 `|vh| <= 0.35` 且 `vy <= 1.2`。
+fn return_vel_mm(at: &[mw_world::Coord; 3], item: u32, pile: u32) -> [i64; 3] {
+    let mut h = (at[0] as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ (at[1] as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9)
+        ^ (at[2] as u64).wrapping_mul(0x94D0_49BB_1331_11EB)
+        ^ (u64::from(item) << 32)
+        ^ u64::from(pile);
+    h = (h ^ (h >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h = (h ^ (h >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    h ^= h >> 31;
+    let angle = ((h >> 40) as f64 / (1u32 << 24) as f64) * std::f64::consts::TAU;
+    let r = 0.16 + ((h & 0xFF) as f64 / 255.0) * 0.16;
+    let vy = 0.75 + (((h >> 8) & 0xFF) as f64 / 255.0) * 0.35;
+    [
+        (angle.cos() * r * 1000.0).round() as i64,
+        (vy * 1000.0).round() as i64,
+        (angle.sin() * r * 1000.0).round() as i64,
+    ]
+}
+
+#[cfg(test)]
+mod vel_tests {
+    use super::return_vel_mm;
+
+    #[test]
+    fn return_vel_is_deterministic_and_bounded() {
+        let a = return_vel_mm(&[3, 1, 1], 0, 64);
+        assert_eq!(a, return_vel_mm(&[3, 1, 1], 0, 64));
+        assert_ne!(a, return_vel_mm(&[4, 1, 1], 0, 64));
+        assert_ne!(a, [0, 0, 0]);
+        for x in -4..=4 {
+            for item in 0..8 {
+                let [vx, vy, vz] = return_vel_mm(&[x, 1, 2], item, 7);
+                let vh = ((vx * vx + vz * vz) as f64).sqrt();
+                assert!(vh <= 350.0, "horizontal too fast: {vh}");
+                assert!(vy > 0 && vy <= 1200, "vertical out of range: {vy}");
+            }
+        }
+    }
+}

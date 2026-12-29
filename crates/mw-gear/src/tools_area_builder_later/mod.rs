@@ -5,6 +5,7 @@
 
 use mw_coord::Coord;
 
+pub mod guard;
 pub mod modes;
 pub mod undo;
 

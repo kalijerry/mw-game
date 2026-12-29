@@ -20,18 +20,64 @@ pub(super) fn near_first(plan: &mut BatchPlan, distance_sq: impl Fn(u32) -> f32)
     }
     let mut pages = [(plan.runs[0], [0; 4]); MAX_PAGES];
     let pages = &mut pages[..n];
+    let (mut prev_hi, mut prev_page) = (0usize, None);
+    let (mut needs_reorder, mut has_empty, mut active) = (false, false, 0u8);
     for (dest, &page) in pages.iter_mut().zip(&plan.runs) {
         let start = page.first_cmd as usize;
         let cmds = &plan.cmds[start..start + page.cmd_count as usize];
-        *dest = (page, band_counts(cmds, &distance_sq));
-    }
-    plan.runs.clear();
-    for band in 0..=BOUNDS.len() {
-        for (page, counts) in &mut *pages {
-            append(&mut plan.runs, *page, counts[band]);
-            page.first_cmd += counts[band];
+        let counts = band_counts(cmds, &distance_sq);
+        *dest = (page, counts);
+        let (mut lo, mut hi) = (None, 0usize);
+        for (band, &count) in counts.iter().enumerate() {
+            if count > 0 {
+                lo.get_or_insert(band);
+                hi = band;
+                active |= 1 << band;
+            }
+        }
+        if let Some(lo) = lo {
+            needs_reorder |= lo < prev_hi || prev_page == Some(page.page);
+            prev_hi = hi;
+            prev_page = Some(page.page);
+        } else {
+            has_empty = true;
         }
     }
+    if !needs_reorder && !has_empty {
+        return;
+    }
+    let merged = merged_run_count(pages, active);
+    plan.runs.clear();
+    plan.runs.reserve(merged);
+    for band in 0..=BOUNDS.len() {
+        if active & (1 << band) == 0 {
+            continue;
+        }
+        for (page, counts) in &mut *pages {
+            let count = counts[band];
+            if count != 0 {
+                append(&mut plan.runs, *page, count);
+                page.first_cmd += count;
+            }
+        }
+    }
+}
+
+fn merged_run_count(pages: &[(PageRun, [u32; 4])], active: u8) -> usize {
+    let mut last_page = None;
+    let mut merged = 0usize;
+    for band in 0..=BOUNDS.len() {
+        if active & (1 << band) == 0 {
+            continue;
+        }
+        for (page, counts) in pages {
+            if counts[band] != 0 && last_page != Some(page.page) {
+                merged += 1;
+                last_page = Some(page.page);
+            }
+        }
+    }
+    merged
 }
 
 /// 每页已经由近到远排列。区间左闭右开，等于界限的命令留给更远一段。
@@ -40,55 +86,149 @@ fn band_counts(cmds: &[DrawIndexedIndirectArgs], distance_sq: &impl Fn(u32) -> f
     let (Some(first), Some(last)) = (cmds.first(), cmds.last()) else {
         return [0; 4];
     };
-    // 只查首尾之间的界限，等距、长面拆段均不分开。
-    let band = |slot| {
-        let d = distance_sq(slot);
+    let band_of = |d: f32| {
         BOUNDS
             .iter()
             .position(|&limit| d < limit)
             .unwrap_or(BOUNDS.len())
     };
-    let lo = band(first.first_instance);
-    if lo == BOUNDS.len() {
-        return [0, 0, 0, n];
+    // 只查首尾之间的界限，等距、长面拆段均不分开。
+    let first_slot = first.first_instance;
+    let lo = band_of(distance_sq(first_slot));
+    if lo == BOUNDS.len() || first_slot == last.first_instance {
+        let mut counts = [0; 4];
+        counts[lo] = n;
+        return counts;
     }
-    let hi = band(last.first_instance);
+    let hi = band_of(distance_sq(last.first_instance));
+    if lo == hi {
+        let mut counts = [0; 4];
+        counts[lo] = n;
+        return counts;
+    }
     let mut ends = [n; 3];
     ends[..lo].fill(0);
     match BOUNDS[lo..hi] {
-        [] => {}
+        [] => unreachable!(),
         [limit] => {
-            ends[lo] = cmds.partition_point(|cmd| distance_sq(cmd.first_instance) < limit) as u32;
+            ends[lo] = 1 + cmds[1..cmds.len() - 1]
+                .partition_point(|cmd| distance_sq(cmd.first_instance) < limit)
+                as u32;
         }
-        [a, b] => ends[lo..hi].copy_from_slice(&cuts(cmds, distance_sq, [a, b])),
-        _ => ends = cuts(cmds, distance_sq, BOUNDS),
+        [a, b] => ends[lo..hi].copy_from_slice(&cuts2(cmds, distance_sq, [a, b])),
+        _ => ends = cuts3(cmds, distance_sq, BOUNDS),
     }
     let [a, b, c] = ends;
     [a, b - a, c - b, n - c]
 }
 
-/// 页内多个界限共享首次查询，接着交错二分，使同一轮的距离读取互不依赖。
-fn cuts<const N: usize>(
+enum Narrow {
+    Split {
+        lo: usize,
+        hi: usize,
+        mid: usize,
+        pivot: f32,
+    },
+    At(u32),
+}
+
+/// 当所有界限仍在 pivot 同侧时先单次二分收窄区间，避免每轮重复探测同一中点。
+#[inline]
+fn narrow<const N: usize>(
     cmds: &[DrawIndexedIndirectArgs],
     distance_sq: &impl Fn(u32) -> f32,
     limits: [f32; N],
-) -> [u32; N] {
-    let mid = cmds.len() / 2;
-    let pivot = distance_sq(cmds[mid].first_instance);
-    let mut base = limits.map(|limit| if pivot < limit { mid } else { 0 });
-    // 每个 base 处的距离都严格小于对应界限。奇数长度保留较长的一半，不漏掉最后一项。
-    let mut len = cmds.len() - mid;
+) -> Narrow {
+    let (mut lo, mut hi) = (0usize, cmds.len() - 1);
+    loop {
+        if hi - lo <= 1 {
+            return Narrow::At(hi as u32);
+        }
+        let mid = lo + (hi - lo) / 2;
+        let pivot = distance_sq(cmds[mid].first_instance);
+        if pivot < limits[0] {
+            lo = mid;
+        } else if pivot >= limits[N - 1] || pivot.is_nan() {
+            hi = mid;
+        } else {
+            return Narrow::Split { lo, hi, mid, pivot };
+        }
+    }
+}
+
+/// 双界限交错二分；仅用下标比较复用 mid，不引入数据依赖分支以保持并发访存。
+fn cuts2(
+    cmds: &[DrawIndexedIndirectArgs],
+    distance_sq: &impl Fn(u32) -> f32,
+    limits: [f32; 2],
+) -> [u32; 2] {
+    let (lo, hi, mid, pivot) = match narrow(cmds, distance_sq, limits) {
+        Narrow::Split { lo, hi, mid, pivot } => (lo, hi, mid, pivot),
+        Narrow::At(at) => return [at; 2],
+    };
+    let (mut i0, mut i1, mut len) = (lo, mid, hi - mid);
     while len > 1 {
         let half = len / 2;
-        for (index, limit) in base.iter_mut().zip(limits) {
-            let probe = *index + half;
-            if distance_sq(cmds[probe].first_instance) < limit {
-                *index = probe;
-            }
+        let (p0, p1) = (i0 + half, i1 + half);
+        let d0 = if p0 == mid {
+            pivot
+        } else {
+            distance_sq(cmds[p0].first_instance)
+        };
+        let d1 = distance_sq(cmds[p1].first_instance);
+        if d0 < limits[0] {
+            i0 = p0;
+        }
+        if d1 < limits[1] {
+            i1 = p1;
         }
         len -= half;
     }
-    base.map(|i| i as u32 + 1)
+    [i0 as u32 + 1, i1 as u32 + 1]
+}
+
+/// 三界限交错二分；仅按下标复用同轮重复探测点与 mid，保留独立距离读取。
+fn cuts3(
+    cmds: &[DrawIndexedIndirectArgs],
+    distance_sq: &impl Fn(u32) -> f32,
+    limits: [f32; 3],
+) -> [u32; 3] {
+    let (lo, hi, mid, pivot) = match narrow(cmds, distance_sq, limits) {
+        Narrow::Split { lo, hi, mid, pivot } => (lo, hi, mid, pivot),
+        Narrow::At(at) => return [at; 3],
+    };
+    let (mut i0, mut i1, mut i2) = (lo, if pivot < limits[1] { mid } else { lo }, mid);
+    let mut len = hi - mid;
+    while len > 1 {
+        let half = len / 2;
+        let (p0, p1, p2) = (i0 + half, i1 + half, i2 + half);
+        let d0 = if p0 == mid {
+            pivot
+        } else {
+            distance_sq(cmds[p0].first_instance)
+        };
+        let d2 = distance_sq(cmds[p2].first_instance);
+        let d1 = if p1 == p0 {
+            d0
+        } else if p1 == p2 {
+            d2
+        } else if p1 == mid {
+            pivot
+        } else {
+            distance_sq(cmds[p1].first_instance)
+        };
+        if d0 < limits[0] {
+            i0 = p0;
+        }
+        if d1 < limits[1] {
+            i1 = p1;
+        }
+        if d2 < limits[2] {
+            i2 = p2;
+        }
+        len -= half;
+    }
+    [i0 as u32 + 1, i1 as u32 + 1, i2 as u32 + 1]
 }
 
 fn append(runs: &mut Vec<PageRun>, page: PageRun, count: u32) {

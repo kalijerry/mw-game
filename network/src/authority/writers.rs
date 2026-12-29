@@ -40,6 +40,12 @@ pub(super) const OMNI: u64 = u64::MAX - 15;
 pub(super) const SUPPLY: u64 = u64::MAX - 16;
 /// 发射器与投掷器动作。
 pub(super) const EMITTER: u64 = u64::MAX - 17;
+/// 制图台、编号地图与展示框墙面。
+pub(super) const CARTOGRAPHY: u64 = u64::MAX - 18;
+/// 漏斗矿车吸物与站台卸货。
+pub(super) const CARTS: u64 = u64::MAX - 19;
+/// 掉落物穿过维度门。
+pub(super) const PORTAL_DROPS: u64 = u64::MAX - 20;
 
 #[cfg(test)]
 mod tests {
@@ -64,6 +70,9 @@ mod tests {
             super::OMNI,
             super::SUPPLY,
             super::EMITTER,
+            super::CARTOGRAPHY,
+            super::CARTS,
+            super::PORTAL_DROPS,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

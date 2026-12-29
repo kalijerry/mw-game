@@ -141,19 +141,19 @@ fn server_and_shared_singleplayer_path_match_bit_for_bit_and_reject_duplicates()
         yaw: 0.0,
         pitch: 0.0,
     });
-    core.survival
+    core.inv
         .inv
         .set(0, Some(ItemStack::new(reg.id("iron_pick").unwrap(), 1)));
-    core.survival
+    core.inv
         .inv
         .set(1, Some(ItemStack::new(reg.id("fiber").unwrap(), 16)));
-    core.survival
+    core.inv
         .inv
         .set(2, Some(ItemStack::new(reg.id("quartz").unwrap(), 16)));
-    core.survival
+    core.inv
         .inv
         .set(3, Some(ItemStack::new(reg.id("coal").unwrap(), 16)));
-    core.survival
+    core.inv
         .inv
         .set(4, Some(ItemStack::new(reg.id("copper_ingot").unwrap(), 16)));
     core.progress.award_xp(200);

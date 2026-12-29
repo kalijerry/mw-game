@@ -29,9 +29,9 @@ fn items() -> ItemRegistry {
 }
 
 fn player(items: &ItemRegistry, id: u64, revision: u64, count: u32) -> PlayerState {
-    let mut survival = PlayerInv::new();
+    let mut inv = PlayerInv::new();
     let stone = items.id("base:stone").unwrap();
-    assert_eq!(survival.give(items, ItemStack::new(stone, count)), None);
+    assert_eq!(inv.give(items, ItemStack::new(stone, count)), None);
     PlayerState {
         player: PlayerId(id),
         revision,
@@ -40,8 +40,7 @@ fn player(items: &ItemRegistry, id: u64, revision: u64, count: u32) -> PlayerSta
         pitch: 0.0,
         respawn: None,
         mode: Mode::Survival,
-        survival,
-        creative: PlayerInv::new(),
+        inv,
         health: 7,
         air_ms: 30,
         diet: vec![1, 2],

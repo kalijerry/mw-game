@@ -16,6 +16,7 @@ fn category_badge_color(cat: Category) -> Color {
         Category::Block => Color::rgb(0x69a368),
         Category::Material => Color::rgb(0x9a7ad9),
         Category::Other => Color::rgb(0x8893a4),
+        Category::SpawnEgg => Color::rgb(0x56a37f),
     }
 }
 

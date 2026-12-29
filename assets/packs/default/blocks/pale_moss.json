@@ -1,0 +1,8 @@
+{
+  "base:pale_moss": {
+    "model": "faces",
+    "faces": {
+      "all": "biome_surface_snow_ridge"
+    }
+  }
+}

@@ -88,6 +88,7 @@ fn unknown(key: &str) -> ItemDef {
         max_stack: 999,
         color: 0x00ff_00ff,
         icon: None,
+        aliases: Vec::new(),
         expand: None,
         food: None,
         tool: None,

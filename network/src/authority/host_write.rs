@@ -68,9 +68,12 @@ impl AuthorityState {
         (item, count): (u32, u32),
     ) -> Result<bool> {
         let [x, y, z] = pos.map(|v| v * 1000 + 500);
+        let [vx, vy, vz] = scatter_in_vel_mm(space, pos, item, count);
         let loc = DropLocation::in_space(self.route.cur_dim.as_str(), space);
         let (dim, frame) = (&loc.dim, &loc.frame);
-        let line = format!("spawn_in {x} {y} {z} 0 0 0 {item} {count} 400 {dim} 1 {space} {frame}");
+        let line = format!(
+            "spawn_in {x} {y} {z} {vx} {vy} {vz} {item} {count} 400 {dim} 1 {space} {frame}"
+        );
         let payload = line.into_bytes();
         self.land_host(DROPS_ID, writer, payload, ContainersStage::default(), None)
     }
@@ -117,4 +120,25 @@ impl AuthorityState {
         }
         Ok(true)
     }
+}
+
+/// 载具/空间拆机掉落的温和确定性弹出初速（毫米/秒）。
+fn scatter_in_vel_mm(space: u32, pos: [Coord; 3], item: u32, count: u32) -> [i64; 3] {
+    let mut h = (pos[0] as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ (pos[1] as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9)
+        ^ (pos[2] as u64).wrapping_mul(0x94D0_49BB_1331_11EB)
+        ^ (u64::from(space) << 32)
+        ^ (u64::from(item) << 16)
+        ^ u64::from(count);
+    h = (h ^ (h >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h = (h ^ (h >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    h ^= h >> 31;
+    let angle = ((h >> 40) as f64 / (1u32 << 24) as f64) * std::f64::consts::TAU;
+    let r = 0.55 + ((h & 0xFF) as f64 / 255.0) * 0.35;
+    let vy = 1.9 + (((h >> 8) & 0xFF) as f64 / 255.0) * 0.6;
+    [
+        (angle.cos() * r * 1000.0).round() as i64,
+        (vy * 1000.0).round() as i64,
+        (angle.sin() * r * 1000.0).round() as i64,
+    ]
 }
