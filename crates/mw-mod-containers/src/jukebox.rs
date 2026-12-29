@@ -117,10 +117,10 @@ impl JukeboxState {
     }
 
     pub(super) fn flags(&self) -> u8 {
-        u8::from(self.playing) * FLAG_PLAYING
-            | u8::from(self.finished) * FLAG_FINISHED
-            | u8::from(self.playlist) * FLAG_PLAYLIST
-            | u8::from(self.manual_stop) * FLAG_MANUAL_STOP
+        (u8::from(self.playing) * FLAG_PLAYING)
+            | (u8::from(self.finished) * FLAG_FINISHED)
+            | (u8::from(self.playlist) * FLAG_PLAYLIST)
+            | (u8::from(self.manual_stop) * FLAG_MANUAL_STOP)
     }
 }
 
