@@ -3,7 +3,7 @@
 //! 演示用的快捷栏和方块放置仍由原界面负责。游玩时这里只响应 Esc、E、U，
 //! 打开界面后才接管鼠标和其余按键。
 
-use crate::survival::{self, Mode};
+use crate::survival::Mode;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_play::PlayerHost;
 use mw_ui::machine::MachineModel;
@@ -16,7 +16,7 @@ pub struct GameUi {
     items: Arc<ItemRegistry>,
     recipes: Arc<RecipeRegistry>,
     pub ui: Ui,
-    /// 模式与两套背包归宿主（见 `mw_play::PlayerHost`），界面只借用当前背包。
+    /// 模式与唯一背包归宿主（见 `mw_play::PlayerHost`），界面只借用它。
     host: PlayerHost,
     /// 只有在游玩面板里才响应输入。其他面板（订单台、帮助、原菜单）打开时为假。
     pub active: bool,
@@ -74,7 +74,7 @@ impl GameUi {
             Err(e) => eprintln!("配方查询缺少机器资料：{e}"),
         }
         Self {
-            host: PlayerHost::new(items.clone(), survival::creative_kit(&items)),
+            host: PlayerHost::new(items.clone()),
             items,
             recipes,
             translator: Translator::new(start_scale(settings.gui_scale)),

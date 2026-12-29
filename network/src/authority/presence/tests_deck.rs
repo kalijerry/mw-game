@@ -147,7 +147,7 @@ fn a_chest_on_the_ring_opens_only_for_those_beside_it() -> Result<()> {
     let bag = |site: &Site| {
         let (players, stone) = (&site.rig.st.players, "stone");
         let id = players.registry().id(stone).unwrap();
-        players.core(ME).unwrap().survival.inv.count(id)
+        players.core(ME).unwrap().inv.inv.count(id)
     };
     let shift = |kind, slot| AuthorityCommand::Container {
         pos: at,
@@ -252,7 +252,7 @@ fn a_full_bag_leaves_the_drop_aboard_until_there_is_room() -> Result<()> {
     let chests = |site: &Site| {
         let players = &site.rig.st.players;
         let id = players.registry().id("chest").unwrap();
-        players.core(ME).unwrap().survival.inv.count(id)
+        players.core(ME).unwrap().inv.inv.count(id)
     };
     let before = pile(&site);
     assert_eq!(before.len(), 1);

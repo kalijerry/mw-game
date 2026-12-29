@@ -248,12 +248,14 @@ impl CreativeScreen {
         actions
     }
 
-    /// 关闭时丢掉光标上的物品；“背包”标签里的合成格内容还给背包。
+    /// 关闭时丢掉光标上的物品并同步垃圾格操作；“背包”标签里的合成格内容还给背包。
     pub fn close(&mut self, data: &Data, player: &mut PlayerInv) -> Vec<UiAction> {
         if self.tab == self.bag() {
             return self.inner.close(data.items, player);
         }
-        player.cursor.0 = None;
+        if player.cursor.0.take().is_some() {
+            crate::slot_ops::record_palette(&mut self.ops, 0, crate::slot_ops::PALETTE_TRASH);
+        }
         Vec::new()
     }
 }

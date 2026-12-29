@@ -84,7 +84,7 @@ pub fn put_slot(
     count: u32,
 ) {
     let mut core = players.core(ME).unwrap().clone();
-    core.survival
+    core.inv
         .inv
         .set(slot, Some(ItemStack::new(reg.id(key).unwrap(), count)));
     players.insert(ME, core, 0);
@@ -104,6 +104,6 @@ pub fn put_enchanted(
     }
     stack = reg.with_enchant(stack, Some(data)).unwrap();
     let mut core = players.core(ME).unwrap().clone();
-    core.survival.inv.set(slot, Some(stack));
+    core.inv.inv.set(slot, Some(stack));
     players.insert(ME, core, 0);
 }

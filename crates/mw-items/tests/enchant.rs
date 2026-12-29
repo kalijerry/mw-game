@@ -64,35 +64,63 @@ fn ench_v1_rejects_stackables_and_deduplicates_unsorted_entries() {
 #[test]
 fn player_json_backward_compat_and_progress_round_trip() {
     let r = reg();
-    let mut survival = PlayerInv::new();
+    let mut inv = PlayerInv::new();
     let pick = ItemStack::new(r.id("iron_pick").unwrap(), 1);
     let data = EnchantData {
         imprints_used: 1,
         entries: vec![EnchantEntry::new("quick_hand", 3)],
         ..EnchantData::default()
     };
-    survival
-        .inv
+    inv.inv
         .set(0, Some(r.with_enchant(pick, Some(&data)).unwrap()));
-    let creative = PlayerInv::new();
 
-    // 默认进度时不写出 progress 字段，与旧格式逐字一致。
-    let legacy = player_file_to_json(&r, "survival", &survival, &creative);
-    let default_new = player_file_with_progress_to_json(
-        &r,
-        "survival",
-        &survival,
-        &creative,
-        PlayerProgress::default(),
-    );
-    assert_eq!(legacy, default_new);
-    assert!(!legacy.contains("\"progress\""));
-    let (_, s_back, _, prog_back) = player_file_with_progress_from_json(&r, &legacy).unwrap();
+    // 默认进度时不写出 progress 字段，写入单份 inv 的 v2 格式。
+    let v2_plain = player_file_to_json(&r, "survival", &inv);
+    let default_new =
+        player_file_with_progress_to_json(&r, "survival", &inv, PlayerProgress::default());
+    assert_eq!(v2_plain, default_new);
+    assert!(!v2_plain.contains("\"progress\":"));
+    assert!(!v2_plain.contains("\"survival\":"));
+    assert!(!v2_plain.contains("\"creative\":"));
+    let (_, back, prog_back) = player_file_with_progress_from_json(&r, &v2_plain).unwrap();
     assert_eq!(prog_back, PlayerProgress::default());
     assert_eq!(
-        r.enchant_data(s_back.inv.get(0).unwrap()).unwrap(),
+        r.enchant_data(back.inv.get(0).unwrap()).unwrap(),
         Some(data.clone())
     );
+
+    // 旧版 v1 双背包兼容：以生存那份为准，创造那份放得下的进空位，放不下的丢弃。
+    let mut creative = PlayerInv::new();
+    let extra = ItemStack::new(r.id("iron_pick").unwrap(), 1);
+    creative.inv.set(0, Some(extra));
+    let mut full = inv.clone();
+    for i in 1..full.inv.len() {
+        full.inv.set(i, Some(extra));
+    }
+    let legacy_fit = serde_json::json!({
+        "version": 1,
+        "mode": "creative",
+        "survival": mw_items::save::player_to_json(&r, &inv),
+        "creative": mw_items::save::player_to_json(&r, &creative),
+    })
+    .to_string();
+    let (m, merged) = player_file_from_json(&r, &legacy_fit).unwrap();
+    assert_eq!(m, "creative");
+    assert_eq!(
+        r.enchant_data(merged.inv.get(0).unwrap()).unwrap(),
+        Some(data)
+    );
+    assert_eq!(merged.inv.get(1), Some(extra));
+
+    let legacy_full = serde_json::json!({
+        "version": 1,
+        "mode": "survival",
+        "survival": mw_items::save::player_to_json(&r, &full),
+        "creative": mw_items::save::player_to_json(&r, &creative),
+    })
+    .to_string();
+    let (_, merged_full) = player_file_from_json(&r, &legacy_full).unwrap();
+    assert_eq!(merged_full.inv, full.inv);
 
     // 非零进度往返且旧接口仍可忽略新字段读取。
     let mut prog = PlayerProgress::default();
@@ -103,9 +131,9 @@ fn player_json_backward_compat_and_progress_round_trip() {
     assert!(!prog.spend_xp(200));
     assert!(prog.spend_xp(35));
     prog.bump_ench_nonce();
-    let encoded = player_file_with_progress_to_json(&r, "survival", &survival, &creative, prog);
+    let encoded = player_file_with_progress_to_json(&r, "survival", &inv, prog);
     assert!(encoded.contains("\"progress\""));
-    let (_, _, _, decoded_prog) = player_file_with_progress_from_json(&r, &encoded).unwrap();
+    let (_, _, decoded_prog) = player_file_with_progress_from_json(&r, &encoded).unwrap();
     assert_eq!(decoded_prog, prog);
     assert_eq!(
         decoded_prog,

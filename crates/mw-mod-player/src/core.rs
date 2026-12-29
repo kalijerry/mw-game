@@ -5,7 +5,7 @@ use mw_runtime::Coord;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-/// 玩家当前模式，两套背包不随切换交换。
+/// 玩家当前模式；所有模式共用同一份背包，模式只决定规则。
 ///
 /// 现有 `Mode` 在 `client/play`、`mw-player-store` 各有一份，#1204 的 `PlayerHost`
 /// 还会再带一份。本包先定义自己的一份，字段与取值与前者一致；
@@ -114,10 +114,8 @@ pub struct PlayerCore {
     pub pose: Pose,
     /// 个人重生点，无则用世界出生点。
     pub respawn: Option<Respawn>,
-    /// 生存背包，含光标物品与选中的快捷栏格。
-    pub survival: PlayerInv,
-    /// 创造背包。
-    pub creative: PlayerInv,
+    /// 玩家随身的唯一背包（所有模式共用），含光标物品与选中的快捷栏格。
+    pub inv: PlayerInv,
     /// 玩家历练与铭刻候选池推进序号（不占背包区域槽位）。
     pub progress: PlayerProgress,
 }
@@ -129,36 +127,19 @@ impl PlayerCore {
             mode: Mode::Survival,
             pose,
             respawn: None,
-            survival: PlayerInv::new(),
-            creative: PlayerInv::new(),
+            inv: PlayerInv::new(),
             progress: PlayerProgress::default(),
         }
     }
 
-    /// 指定模式的背包。冒险与旁观共用生存背包以免丢失携带物品。
-    pub fn inv(&self, mode: Mode) -> &PlayerInv {
-        match mode {
-            Mode::Creative => &self.creative,
-            Mode::Survival | Mode::Adventure | Mode::Spectator => &self.survival,
-        }
-    }
-
-    /// 指定模式的背包，可写。
-    pub fn inv_mut(&mut self, mode: Mode) -> &mut PlayerInv {
-        match mode {
-            Mode::Creative => &mut self.creative,
-            Mode::Survival | Mode::Adventure | Mode::Spectator => &mut self.survival,
-        }
-    }
-
-    /// 当前模式的背包。
+    /// 玩家唯一背包的只读引用（所有模式共用同一份背包）。
     pub fn active(&self) -> &PlayerInv {
-        self.inv(self.mode)
+        &self.inv
     }
 
-    /// 当前模式的背包，可写。
+    /// 玩家唯一背包的可写引用（所有模式共用同一份背包）。
     pub fn active_mut(&mut self) -> &mut PlayerInv {
-        self.inv_mut(self.mode)
+        &mut self.inv
     }
 }
 

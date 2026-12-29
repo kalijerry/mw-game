@@ -52,8 +52,8 @@ fn atomic_fill_across_inv_pack_and_unlocked_chest_is_strictly_conserved() {
     w.join(ME, &[("cobble", 1)]);
     // 行囊放 1 块泥土，光标拿着花（不能丢失或阻止填料）
     let mut core = w.players.core(ME).unwrap().clone();
-    core.survival.pack = Inventory::new(6);
-    core.survival.pack.set(0, Some(w.stack("dirt", 1)));
+    core.inv.pack = Inventory::new(6);
+    core.inv.pack.set(0, Some(w.stack("dirt", 1)));
     w.players.insert(ME, core, 0);
     w.set_cursor(ME, "flower", 3);
     // 可达邻近未上锁箱子放 3 块圆石 + 3 块泥土

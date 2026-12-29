@@ -68,7 +68,7 @@ impl World {
     pub fn join(&mut self, id: u64, held: &[(&str, u32)]) {
         let mut core = PlayerCore::new(pose());
         for (i, (item, n)) in held.iter().enumerate() {
-            core.survival.inv.set(i, Some(self.stack(item, *n)));
+            core.inv.inv.set(i, Some(self.stack(item, *n)));
         }
         self.players.insert(id, core, 0);
     }
@@ -76,7 +76,7 @@ impl World {
     /// 副手放入物品。
     pub fn set_off(&mut self, id: u64, item: &str, n: u32) {
         let mut core = self.players.core(id).unwrap().clone();
-        core.survival.off.set(0, Some(self.stack(item, n)));
+        core.inv.off.set(0, Some(self.stack(item, n)));
         self.players.insert(id, core, 0);
     }
 
@@ -85,7 +85,7 @@ impl World {
         let mut core = self.players.core(id).unwrap().clone();
         core.mode = mw_mod_player::Mode::Creative;
         for (i, (item, n)) in held.iter().enumerate() {
-            core.creative.inv.set(i, Some(self.stack(item, *n)));
+            core.inv.inv.set(i, Some(self.stack(item, *n)));
         }
         self.players.insert(id, core, 0);
     }
@@ -104,9 +104,9 @@ impl World {
     pub fn fill_inventory(&mut self, id: u64, from: usize, free: usize) {
         let stone = self.stack("stone", 64);
         let mut core = self.players.core(id).unwrap().clone();
-        let end = core.survival.inv.len() - free;
+        let end = core.inv.inv.len() - free;
         for i in from..end {
-            core.survival.inv.set(i, Some(stone));
+            core.inv.inv.set(i, Some(stone));
         }
         self.players.insert(id, core, 0);
     }

@@ -3,7 +3,6 @@
 
 use super::state::AuthorityState;
 use mw_coord::Coord;
-use mw_mod_player::Mode;
 use mw_session::PlayerId;
 use mw_vault_host::{in_reach_of_point, POCKET_ITEM};
 use mw_world::BlockPos;
@@ -40,10 +39,10 @@ fn has(st: &AuthorityState, player: PlayerId, key: &str) -> bool {
     let Some(core) = st.players.core(player) else {
         return false;
     };
-    st.players.registry().id(key).is_some_and(|id| {
-        let modes = [Mode::Survival, Mode::Creative];
-        modes.iter().any(|&m| core.inv(m).inv.count(id) > 0)
-    })
+    st.players
+        .registry()
+        .id(key)
+        .is_some_and(|id| core.inv.inv.count(id) > 0)
 }
 
 /// 带着插满核心的万象仪：亲自绑定过的那张网在哪儿都打得开，不耗电。

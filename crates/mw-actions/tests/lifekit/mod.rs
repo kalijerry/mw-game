@@ -78,7 +78,7 @@ impl World {
             pitch: 0.0,
         });
         for (i, (item, n)) in held.iter().enumerate() {
-            core.survival.inv.set(i, Some(self.stack(item, *n)));
+            core.inv.inv.set(i, Some(self.stack(item, *n)));
         }
         self.players.insert(id, core, 0);
         self.vitals
@@ -97,8 +97,8 @@ impl World {
     /// 把主背包从第 `from` 格起全部放同一种物品，每格 `n` 件。
     pub fn fill(&mut self, id: u64, from: usize, item: &str, n: u32) {
         let mut core = self.players.core(id).unwrap().clone();
-        for i in from..core.survival.inv.len() {
-            core.survival.inv.set(i, Some(self.stack(item, n)));
+        for i in from..core.inv.inv.len() {
+            core.inv.inv.set(i, Some(self.stack(item, n)));
         }
         self.players.insert(id, core, 0);
     }

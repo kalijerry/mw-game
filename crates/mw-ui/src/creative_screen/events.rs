@@ -61,7 +61,13 @@ impl CreativeScreen {
                 self.sounds.push(UiSound::Back);
             }
             UiEvent::Key(Key::Escape | Key::Inventory) => {
-                player.cursor.0 = None;
+                if player.cursor.0.take().is_some() {
+                    crate::slot_ops::record_palette(
+                        &mut self.ops,
+                        0,
+                        crate::slot_ops::PALETTE_TRASH,
+                    );
+                }
                 self.sounds.push(UiSound::Back);
                 return vec![UiAction::Closed];
             }
