@@ -19,6 +19,7 @@ mod hud_cmd;
 mod parse;
 mod scoreboard;
 mod selector;
+pub mod server_ops;
 mod teams;
 mod world_opts;
 #[cfg(test)]
