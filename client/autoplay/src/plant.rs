@@ -158,6 +158,14 @@ impl Bot {
         self.weed(at)?;
         self.hold(item)?;
         let old = self.game.block(at);
+        // 蹲下眼睛变低是慢慢过渡的：先蹲稳再选面、瞄准和做射线检测，免得蹲下后打偏。
+        if self.sneaking {
+            let mut crouch = FrameInput::default();
+            crouch.movement.sneak = true;
+            for _ in 0..6 {
+                self.tick(crouch);
+            }
+        }
         let mut faces = Vec::new();
         let eye = self.eye();
         for d in crate::sense::SIDES {
@@ -205,10 +213,10 @@ impl Bot {
                 let had_before = self.have(item);
                 let (mouse_delta, aimed) = self.turn_to(point);
                 if !aimed {
-                    self.tick(FrameInput {
-                        mouse_delta,
-                        ..FrameInput::default()
-                    });
+                    let mut turn = FrameInput::default();
+                    turn.movement.sneak = self.sneaking;
+                    turn.mouse_delta = mouse_delta;
+                    self.tick(turn);
                     continue;
                 }
                 let eye_now = self.eye();
@@ -216,12 +224,8 @@ impl Bot {
                 if self.game.pick_far(eye_now, dir_now, 5.0) != Some([base.x, base.y, base.z]) {
                     break;
                 }
-                // 蹲下眼睛变低是慢慢过渡的，先蹲稳再按。
                 let mut press = FrameInput::default();
                 press.movement.sneak = self.sneaking;
-                for _ in 0..if self.sneaking { 6 } else { 0 } {
-                    self.tick(press);
-                }
                 press.mouse_delta = mouse_delta;
                 press.use_pressed = true;
                 self.tick(press);

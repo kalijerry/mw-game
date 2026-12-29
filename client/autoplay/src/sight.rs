@@ -134,10 +134,12 @@ impl Bot {
     pub fn aim(&mut self, at: Vec3) {
         for _ in 0..40 {
             let (mouse_delta, done) = self.turn_to(at);
-            self.tick(FrameInput {
+            let mut input = FrameInput {
                 mouse_delta,
                 ..FrameInput::default()
-            });
+            };
+            input.movement.sneak = self.sneaking;
+            self.tick(input);
             if done {
                 return;
             }
