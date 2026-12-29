@@ -61,6 +61,7 @@ impl Settings {
             | Field::ShowFps
             | Field::BushyLeaves
             | Field::LookPanel
+            | Field::BuildGhostPreview
             | Field::AdvancedTips
             | Field::DevTools
             | Field::ThreadAuto

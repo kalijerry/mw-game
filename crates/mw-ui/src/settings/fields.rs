@@ -78,6 +78,8 @@ pub enum Field {
     ShowFps,
     /// 准星信息面板。
     LookPanel,
+    /// 朝向虚影预览。
+    BuildGhostPreview,
     UiStyle,
     UiBrightness,
     /// 切场景按键提示的档位。
@@ -181,6 +183,10 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),
     (Field::LookPanel, "settings.field.look_panel"),
+    (
+        Field::BuildGhostPreview,
+        "settings.field.build_ghost_preview",
+    ),
     (Field::SceneHints, "settings.field.scene_hints"),
     (Field::UiStyle, "settings.field.ui_style"),
     (Field::UiBrightness, "settings.field.ui_brightness"),

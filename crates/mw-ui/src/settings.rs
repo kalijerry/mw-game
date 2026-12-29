@@ -133,6 +133,9 @@ pub struct Settings {
     pub show_fps: bool,
     /// 准星信息面板：看着方块、机器或掉落物时在屏幕上方显示名称、id 等。
     pub look_panel: bool,
+    /// 实时朝向虚影预览：手持带朝向或状态方块时显示落格轮廓与正面指示箭头。
+    #[serde(default = "default_true")]
+    pub build_ghost_preview: bool,
     /// 地图上画哪几类生物和玩家。
     pub map_marks: MapMarks,
     /// 小地图下方信息栏的项。
@@ -225,6 +228,7 @@ impl Default for Settings {
             fps_cap: 0,
             show_fps: false,
             look_panel: true,
+            build_ghost_preview: true,
             map_marks: MapMarks::default(),
             map_info: MapInfo::default(),
             light_grid: LightGrid::default(),

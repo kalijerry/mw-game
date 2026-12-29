@@ -75,6 +75,7 @@ impl Settings {
                 | Field::ShowFps
                 | Field::BushyLeaves
                 | Field::LookPanel
+                | Field::BuildGhostPreview
                 | Field::AdvancedTips
                 | Field::DevTools
                 | Field::ThreadAuto
@@ -114,6 +115,7 @@ impl Settings {
             Field::ShowFps => self.show_fps = !self.show_fps,
             Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
             Field::LookPanel => self.look_panel = !self.look_panel,
+            Field::BuildGhostPreview => self.build_ghost_preview = !self.build_ghost_preview,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevTools => self.dev_tools = !self.dev_tools,
             Field::ThreadAuto => self.thread_auto = !self.thread_auto,
@@ -201,6 +203,7 @@ impl Settings {
             Field::ShowFps => self.show_fps as u8 as f32,
             Field::BushyLeaves => self.bushy_leaves as u8 as f32,
             Field::LookPanel => self.look_panel as u8 as f32,
+            Field::BuildGhostPreview => self.build_ghost_preview as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevTools => self.dev_tools as u8 as f32,
             Field::ThreadAuto => self.thread_auto as u8 as f32,
