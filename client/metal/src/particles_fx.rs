@@ -27,6 +27,10 @@ use mw_scene::voxel::plume::Plume;
 use crate::origin::RenderOrigin;
 use crate::Renderer;
 
+/// 粒子实例 `meta[2]` 中的水平贴地标志位（低 16 位保留给方块光与天空光）。
+#[cfg(any(target_os = "macos", test))]
+const META_FLAT_BIT: u32 = 1u32 << 16;
+
 /// 粒子实例 GPU 布局（64 字节）。
 #[cfg(any(target_os = "macos", test))]
 #[repr(C)]
@@ -48,7 +52,9 @@ pub(crate) fn pack_particles(particles: &[Particle], origin: RenderOrigin) -> Ve
             ParticleSource::BlockTile(slot) => (0u32, u32::from(slot)),
             ParticleSource::Sprite(sprite) => (2u32, u32::from(sprite.layer())),
         };
-        let packed_light = (u32::from(p.block_light) << 8) | u32::from(p.sky_light);
+        let packed_light = (u32::from(p.block_light) << 8)
+            | u32::from(p.sky_light)
+            | if p.flat { META_FLAT_BIT } else { 0 };
         out.push(ParticleGpuInst {
             pos_size: [local.x, local.y, local.z, p.current_size()],
             uv_rect: p.uv,
@@ -149,5 +155,24 @@ mod tests {
         assert!((packed[0].pos_size[0] - ((far - ox) as f32 + 1.5)).abs() < 1e-3);
         assert_eq!(packed[0].meta[0], 2);
         assert_eq!(packed[0].meta[2], (12 << 8) | 15);
+
+        let mut flat = p;
+        flat.flat = true;
+        flat.source = ParticleSource::Sprite(ParticleSprite::Shadow);
+        let packed_flat = pack_particles(&[flat], origin);
+        assert_eq!(packed_flat[0].meta[0], 2);
+        assert_eq!(
+            packed_flat[0].meta[1],
+            u32::from(ParticleSprite::Shadow.layer())
+        );
+        assert_eq!(packed_flat[0].meta[2], (1u32 << 16) | (12 << 8) | 15);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn particles_fx_wgsl_parses_flat_branch() {
+        let src = include_str!("shaders/particles_fx.wgsl");
+        assert!(src.contains("1u << 16u"));
+        naga::front::wgsl::parse_str(src).expect("particles_fx.wgsl should parse");
     }
 }

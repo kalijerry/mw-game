@@ -1,5 +1,7 @@
 //! 桌面端粒子宿主：消费统一表现事件 `FxEvent`，推进纯 CPU 粒子模拟并上传渲染器。
 
+mod drops;
+
 use mw_graphics::Renderer;
 use mw_play::{FxEvent, VoxelGame};
 use mw_scene::voxel::particles::{
@@ -20,6 +22,7 @@ const PARTICLE_SPOTS: usize = 4;
 pub struct ParticleHost {
     sys: ParticleSystem,
     scratch: Vec<Particle>,
+    drop_shadows: Vec<Particle>,
     dig_timer: f32,
     bubble_timer: f32,
     crumb_timer: f32,
@@ -32,6 +35,7 @@ impl Default for ParticleHost {
         Self {
             sys: ParticleSystem::default(),
             scratch: Vec::new(),
+            drop_shadows: Vec::new(),
             dig_timer: 0.0,
             bubble_timer: 0.0,
             crumb_timer: 0.0,
@@ -49,12 +53,16 @@ impl ParticleHost {
             ParticleDensity::Off => ParticleLevel::Off,
         };
         self.sys.set_level(level);
+        if level == ParticleLevel::Off {
+            self.drop_shadows.clear();
+        }
     }
 
     /// 立即清空所有粒子与计时器。
     pub fn clear(&mut self) {
         self.sys.clear();
         self.scratch.clear();
+        self.drop_shadows.clear();
         self.dig_timer = 0.0;
         self.bubble_timer = 0.0;
         self.crumb_timer = 0.0;
@@ -75,6 +83,7 @@ impl ParticleHost {
     pub fn ingest_and_step(&mut self, game: &VoxelGame, events: &[FxEvent], dt: f32) {
         if self.sys.level() == ParticleLevel::Off {
             self.scratch.clear();
+            self.drop_shadows.clear();
             return;
         }
         self.dig_timer = (self.dig_timer - dt).max(0.0);
@@ -218,6 +227,9 @@ impl ParticleHost {
             },
         );
         self.sys.collect_into(&mut self.scratch);
+        if !self.drop_shadows.is_empty() {
+            self.scratch.append(&mut self.drop_shadows);
+        }
     }
 
     /// 更新粒子并把本帧结果交给体素渲染器。
