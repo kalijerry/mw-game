@@ -1,5 +1,6 @@
 //! 用客户端帧输入操作炮位，验证发往权威端的命令、轨迹和延迟快照的显示。
 
+mod gun_salvo;
 mod kit;
 
 use mw_fleet::{BlockUpdate, Heading, VehicleBlocks, VehicleFrame, VehicleView, CORE};
@@ -170,9 +171,37 @@ fn late_shot_is_discarded_and_splash_then_hit_appear_once() {
     g.apply_guns(earlier);
     g.apply_guns(frame);
     let out = g.frame(&FrameInput::default(), 0.05);
+    let ear = [45., 16., 1.];
+    let heard: Vec<_> = g.take_naval_sounds(ear).map(|s| s.0).collect();
+    assert_eq!(heard, ["base:naval_splash", "base:naval_impact"]);
+    assert_eq!(g.take_naval_sounds(ear).count(), 0);
+    g.frame(&FrameInput::default(), 0.05);
+    assert_eq!(g.take_naval_sounds(ear).count(), 0);
     for text in ["炮弹落水", "命中船体"] {
         assert_eq!(out.notices.iter().filter(|n| n.contains(text)).count(), 1);
     }
+    // 远处听不到水花；下一次近距离落点按距离衰减，暂停时尚不发声。
+    let mut next = GunFrame {
+        step: 19,
+        dim: g.active_dimension().as_str().to_owned(),
+        ..Default::default()
+    };
+    next.events.push(Strike {
+        id: 4,
+        step: 19,
+        at: ear,
+        ..Strike::default()
+    });
+    g.apply_guns(next.clone());
+    g.frame(&FrameInput::default(), 0.05);
+    assert_eq!(g.take_naval_sounds([500.; 3]).count(), 0);
+    next.events[0].id += 1;
+    g.apply_guns(next);
+    g.frame(&FrameInput::default(), 0.);
+    assert_eq!(g.take_naval_sounds(ear).count(), 0);
+    g.frame(&FrameInput::default(), 0.05);
+    let half = g.take_naval_sounds([113., 16., 1.]).next().unwrap();
+    assert_eq!(half, ("base:naval_splash", ear, 0.5));
     let meshes = g.vehicle_pieces(2);
     assert!(!meshes.iter().any(|m| m.key[0] == 1));
     assert!(meshes.iter().any(|m| m.key[0] == 2));

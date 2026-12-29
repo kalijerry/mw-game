@@ -1,21 +1,26 @@
-//! 舰炮轨迹。瞄准时的虚线只画到地形或水面，飞弹和落点必须来自服务端。
+//! 舰炮轨迹和海战瞬时画面，按世界区块交给已有的动态网格通道。
 
-use super::caliber;
+mod combat;
+mod geometry;
+mod water;
+
+use super::{caliber, Effect, Kind};
 use crate::VoxelGame;
+use geometry::Draw;
 use glam::{DVec3, Quat, Vec3};
-use mw_gun_deck::{Land, Shot, Strike};
+use mw_gun_deck::{Land, Shot};
 use mw_gunnery::{Flight, Medium, Terrain, WorldPoint, STEP_HZ};
-use mw_scene::voxel::{held, vertex, ChunkMesh, ChunkVertex, CHUNK};
-use mw_world::Coord;
-use std::collections::BTreeMap;
+use mw_scene::voxel::ChunkMesh;
 
-/// 溅水和命中标记显示的秒数。
-pub(super) const DURATION: f32 = 0.85;
+/// 齐射时先保留进入画面的新效果。每种效果还有自己的几何数量上限。
+const MAX_DRAW_EFFECTS: usize = 40;
+const DETAIL_RANGE: f64 = 64.;
+const DRAW_RANGE: f64 = 320.;
 
 impl VoxelGame {
     pub(in crate::spaces) fn gun_meshes(&self, revision: u64) -> Vec<ChunkMesh> {
         let guns = &self.dim.spaces.guns;
-        if guns.station.is_none() && guns.frame.shells.is_empty() && guns.marks.is_empty() {
+        if guns.station.is_none() && guns.frame.shells.is_empty() && guns.effects.is_empty() {
             return Vec::new();
         }
         let blocks = self
@@ -27,15 +32,7 @@ impl VoxelGame {
                 .or_else(|| blocks.get("base:iron_block"))
                 .map_or(0, |t| t[0])
         };
-        let mut draw = Draw {
-            revision,
-            chunks: BTreeMap::new(),
-            cube: held::cube(),
-            guide: tile("base:iron_block"),
-            splash: tile("base:blue_ice"),
-            fire: tile("base:lava"),
-            shell: tile("base:gun_barrel"),
-        };
+        let mut draw = Draw::new(revision, tile);
         if let Some((gun, pose)) = guns.station.and_then(|s| self.at_gun(s)) {
             if let Some(flight) = gun.launch(pose) {
                 let land = Land {
@@ -48,25 +45,25 @@ impl VoxelGame {
         for shot in &guns.frame.shells {
             draw.shot(*shot, guns.elapsed);
         }
-        for &(strike, age) in &guns.marks {
-            draw.strike(strike, age / DURATION);
+        let (eye, _) = self.gaze();
+        for (effect, distance_sq) in guns
+            .effects
+            .iter()
+            .rev()
+            .filter_map(|effect| {
+                let distance_sq = effect.at.distance_squared(eye);
+                (distance_sq <= DRAW_RANGE * DRAW_RANGE).then_some((*effect, distance_sq))
+            })
+            .take(MAX_DRAW_EFFECTS)
+        {
+            draw.effect(effect, distance_sq <= DETAIL_RANGE * DETAIL_RANGE);
         }
-        draw.chunks.into_values().collect()
+        draw.meshes()
     }
 }
 
-struct Draw {
-    revision: u64,
-    chunks: BTreeMap<[Coord; 3], ChunkMesh>,
-    cube: Vec<held::Quad>,
-    guide: u16,
-    splash: u16,
-    fire: u16,
-    shell: u16,
-}
-
 impl Draw {
-    // 固定步长与实际开火相同。每隔三格左右留一个亮点，点的大小随距离略微增加。
+    // 固定步长与实际开火相同，虚线只画到地形或水面。
     fn preview(&mut self, mut flight: Flight, drag: f64, land: &impl Terrain) {
         for step in 0..3 * STEP_HZ {
             flight.step(drag);
@@ -78,7 +75,7 @@ impl Draw {
                     0.065 + step as f32 * 0.00055
                 };
                 let at = DVec3::from(flight.at.from_origin([0.; 3]));
-                self.block(at, Vec3::splat(size), Quat::IDENTITY, self.guide);
+                self.block(at, Vec3::splat(size), Quat::IDENTITY, self.tiles.guide);
             }
             if stop {
                 break;
@@ -87,7 +84,7 @@ impl Draw {
     }
 
     fn shot(&mut self, shot: Shot, elapsed: f32) {
-        // 短暂外推两份快照之间的位置；传输停顿时不能一直把炮弹画下去。
+        // 传输停顿时不能一直把炮弹画下去。
         if elapsed > 0.8 {
             return;
         }
@@ -106,64 +103,52 @@ impl Draw {
         let dir = velocity.try_normalize().unwrap_or(DVec3::Z);
         let turn = Quat::from_rotation_arc(Vec3::Z, dir.as_vec3());
         let size = if shot.heavy { 0.36 } else { 0.24 };
-        self.block(at, Vec3::new(size, size, 2. * size), turn, self.shell);
+        self.block(at, Vec3::new(size, size, 2. * size), turn, self.tiles.shell);
         for i in 1..=5 {
             let tail = at - dir * (f64::from(i) * 0.48);
             let w = size * (1. - 0.14 * i as f32);
-            self.block(tail, Vec3::new(w, w, 0.45), turn, self.fire);
+            self.block(tail, Vec3::new(w, w, 0.45), turn, self.tiles.fire);
         }
     }
 
-    fn strike(&mut self, strike: Strike, t: f32) {
-        let water = strike.kind == 0;
-        let center = DVec3::from(strike.at);
-        let radius = f64::from(t) * if water { 1.8 } else { 2.6 };
-        // 近水面的白沫和蓝色水柱；地面、船体用更低的橙色散点。
-        for i in 0..16 {
-            let angle = f64::from(i) * std::f64::consts::TAU / 16.;
-            let (x, z) = angle.sin_cos();
-            let outward = DVec3::new(x, 0., z);
-            let high = if water { 2.6 } else { 1.2 };
-            let y = high * 4. * t * (1. - t) * (1. - (i % 3) as f32 * 0.2);
-            let at = center + outward * radius + DVec3::Y * f64::from(y);
-            let tile = match (water, i % 2) {
-                (true, 0) => self.splash,
-                (true, _) => self.guide,
-                (false, _) => self.fire,
-            };
-            let size = Vec3::new(0.27, if water { 0.66 } else { 0.3 }, 0.27) * (1. - t);
-            self.block(at, size, Quat::IDENTITY, tile);
+    fn effect(&mut self, effect: Effect, near: bool) {
+        let dir = effect.dir.try_normalize().unwrap_or(Vec3::Y);
+        match effect.kind {
+            Kind::Muzzle => self.muzzle(effect, dir, near),
+            Kind::Splash => self.splash(effect, near),
+            Kind::Hit | Kind::Spark => self.impact(effect, dir, near),
+            Kind::Smoke => self.smoke(effect, dir, near, false),
+            Kind::Seam => self.seam(effect, dir, near),
+            Kind::Leak => self.leak(effect, dir, near),
         }
     }
+}
 
-    fn block(&mut self, at: DVec3, size: Vec3, turn: Quat, tile: u16) {
-        let key = (at / f64::from(CHUNK)).floor().as_i64vec3().to_array();
-        let mesh = self.chunks.entry(key).or_insert_with(|| ChunkMesh {
-            key,
-            revision: self.revision,
-            ..Default::default()
-        });
-        let center = (at - DVec3::from(mesh.origin())).as_vec3();
-        let part = &mut mesh.opaque;
-        for face in &self.cube {
-            let normal = vertex::turned_normal(turn * Vec3::from(face.normal));
-            let base = part.vertices.len() as u32;
-            for (p, [u, v]) in face.pos.into_iter().zip(face.uv) {
-                let local = Vec3::from(p) / held::CUBE_SIZE - Vec3::Y * 0.5;
-                part.vertices.push(ChunkVertex {
-                    pos: (center + turn * (local * size)).to_array(),
-                    normal,
-                    tile,
-                    u: u as u8,
-                    v: v as u8,
-                    block_light: 255,
-                    sky_light: 255,
-                    flags: vertex::flags::EMISSIVE,
-                    ao: 0,
-                });
-            }
-            part.indices
-                .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
-        }
-    }
+// 8 个离散方向让颗粒的外形偏向体素风格，远处只画一半方向。
+const DIAGONAL: f32 = std::f32::consts::FRAC_1_SQRT_2;
+const RADIAL: [[f32; 2]; 8] = [
+    [1., 0.],
+    [DIAGONAL, DIAGONAL],
+    [0., 1.],
+    [-DIAGONAL, DIAGONAL],
+    [-1., 0.],
+    [-DIAGONAL, -DIAGONAL],
+    [0., -1.],
+    [DIAGONAL, -DIAGONAL],
+];
+
+fn radial(near: bool) -> impl Iterator<Item = (usize, [f32; 2])> {
+    RADIAL
+        .into_iter()
+        .enumerate()
+        .step_by(if near { 1 } else { 2 })
+}
+
+fn plane(normal: Vec3) -> (Vec3, Vec3) {
+    let right = Vec3::Y.cross(normal).try_normalize().unwrap_or(Vec3::X);
+    (right, normal.cross(right))
+}
+
+fn scale(effect: Effect) -> f32 {
+    0.68 + 0.47 * effect.strength.clamp(0., 1.)
 }

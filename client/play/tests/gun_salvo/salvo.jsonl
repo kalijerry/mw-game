@@ -1,0 +1,115 @@
+# --flat --creative 新世界，浅水靶场与焊接铁板靶船。
+{"cmd":"agent.command","text":"/clear"}
+{"cmd":"agent.command","text":"/fly on"}
+{"cmd":"agent.command","text":"/tp 2.5 69 -20.5"}
+{"cmd":"agent.set_blocks","min":[-2,65,-24],"max":[2,65,-20],"block":"iron_block"}
+{"cmd":"agent.set_blocks","min":[-2,66,-24],"max":[2,66,-24],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-2,65,-20],"max":[2,66,-20],"block":"iron_hull_welded"}
+{"cmd":"agent.set_blocks","min":[-2,66,-23],"max":[-2,66,-21],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[2,66,-23],"max":[2,66,-21],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-2,67,-24],"max":[2,67,-20],"block":"planks"}
+{"cmd":"agent.command","text":"/setblock 0 68 -22 vehicle_core"}
+{"cmd":"agent.look","at":[0.5,68.5,-21.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.wait","seconds":0.8}
+{"cmd":"agent.act","sneak":true}
+{"cmd":"agent.wait","seconds":0.8}
+{"cmd":"agent.command","text":"/tp 2.5 69 -16"}
+{"cmd":"agent.set_blocks","min":[-2,65,-24],"max":[2,66,-16],"block":"water"}
+{"cmd":"agent.command","text":"/tp 2.25 68 0.1"}
+{"cmd":"agent.command","text":"/fly on"}
+{"cmd":"agent.set_blocks","min":[-1,65,-4],"max":[2,65,1],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[0,66,-4],"max":[0,67,-1],"block":"planks"}
+{"cmd":"agent.command","text":"/setblock 2 66 1 vehicle_core"}
+{"cmd":"agent.command","text":"/give gun_loader 1"}
+{"cmd":"agent.command","text":"/give gun_ring_heavy 1"}
+{"cmd":"agent.command","text":"/give gun_barrel 4"}
+{"cmd":"agent.command","text":"/give shell_heavy_ap 3"}
+{"cmd":"agent.inventory"}
+{"cmd":"agent.act","slot":0}
+{"cmd":"agent.look","at":[0.5,66,0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.act","slot":1}
+{"cmd":"agent.look","at":[0.5,67,0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.act","slot":2}
+{"cmd":"agent.look","at":[0.5,68,-3.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.look","at":[0.5,68,-2.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.look","at":[0.5,68,-1.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.look","at":[0.5,68,-0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.blocks","min":[0,66,-4],"max":[0,68,0]}
+# 预置第二门重炮。
+{"cmd":"agent.set_blocks","min":[3,65,-4],"max":[3,65,1],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[3,66,-4],"max":[3,67,-1],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[3,66,0],"max":[3,66,0],"block":"gun_loader"}
+{"cmd":"agent.set_blocks","min":[3,67,0],"max":[3,67,0],"block":"gun_ring_heavy"}
+{"cmd":"agent.set_blocks","min":[3,68,-4],"max":[3,68,-1],"block":"gun_barrel"}
+# 两层甲板和舱壁，船首中央留出两条射线。
+{"cmd":"agent.set_blocks","min":[-20,65,-18],"max":[-5,65,1],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[6,65,-18],"max":[21,65,1],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-20,65,2],"max":[21,65,13],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-20,65,14],"max":[21,65,25],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-20,65,26],"max":[21,65,30],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-20,67,-18],"max":[-5,67,1],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[6,67,-18],"max":[21,67,1],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-20,67,2],"max":[21,67,13],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-20,67,14],"max":[21,67,25],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-20,67,26],"max":[21,67,30],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-20,66,-18],"max":[-20,66,30],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[21,66,-18],"max":[21,66,30],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-19,66,-18],"max":[-5,66,-18],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[6,66,-18],"max":[20,66,-18],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-19,66,-6],"max":[-5,66,-6],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[6,66,-6],"max":[20,66,-6],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-19,66,2],"max":[20,66,2],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-19,66,16],"max":[20,66,16],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-19,66,30],"max":[20,66,30],"block":"planks"}
+{"cmd":"agent.set_blocks","min":[-6,68,15],"max":[7,68,16],"block":"planks"}
+# 启动后离开驾驶座。
+{"cmd":"agent.act","slot":8}
+{"cmd":"agent.look","at":[2.5,66.5,1.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.wait","seconds":1.0}
+{"cmd":"agent.act","sneak":true}
+{"cmd":"agent.wait","seconds":1.0}
+# 右键装填第一门炮。
+{"cmd":"agent.look","at":[0.5,67.5,0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.look","yaw":0.0,"pitch":-0.08726646259971647}
+{"cmd":"agent.wait","seconds":0.5}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.wait","seconds":0.2}
+{"cmd":"agent.act","sneak":true}
+# 切换炮位并装填第二门炮。
+{"cmd":"agent.look","at":[3.5,67.5,0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.look","yaw":-0.10220671810725354,"pitch":-0.08726646259971647}
+{"cmd":"agent.wait","seconds":0.5}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.wait","seconds":13.0}
+{"cmd":"agent.act","sneak":true}
+# 两炮就绪，重新进入第一门炮。
+{"cmd":"agent.look","at":[0.5,67.5,0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.look","yaw":0.0,"pitch":-0.08726646259971647}
+{"cmd":"agent.wait","seconds":0.5}
+{"cmd":"agent.inventory"}
+# 左键打第一发，潜行离开炮位。
+{"cmd":"agent.act","attack":true}
+{"cmd":"agent.wait","seconds":0.2}
+{"cmd":"agent.act","sneak":true}
+{"cmd":"agent.look","at":[3.5,67.5,0.5]}
+{"cmd":"agent.act","use":true}
+{"cmd":"agent.look","yaw":-0.10220671810725354,"pitch":-0.08726646259971647}
+# 瞄准相邻钢板，左键打第二发。检查两次落水和命中，库存应余一发。
+{"cmd":"agent.act","attack":true}
+{"cmd":"agent.wait","seconds":0.25}
+{"cmd":"agent.inventory"}
+{"cmd":"agent.wait","seconds":2.75}
+{"cmd":"agent.events"}
+{"cmd":"agent.act","sneak":true}
+{"cmd":"agent.quit"}

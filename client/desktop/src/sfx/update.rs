@@ -25,6 +25,9 @@ impl Sfx {
         self.mixer.set_surroundings(around);
         self.mixer
             .set_enclosure(surroundings::enclosure(eye, probe));
+        if dt > 0. {
+            self.naval(game, eye);
+        }
         // 雨雷是环境声，不分方位，不随位置衰减。
         let here = crate::voxel_view::precipitation_near(game, at);
         let raining = here == mw_world::Precipitation::Rain && out.environment.precipitation > 0;
@@ -135,6 +138,22 @@ impl Sfx {
                 mw_play::FxEvent::Death { .. } => self.emit(Cue::new(Sound::Death)),
                 _ => {}
             }
+        }
+    }
+
+    fn naval(&mut self, game: &VoxelGame, ear: [f64; 3]) {
+        for (id, at, gain) in game.take_naval_sounds(ear) {
+            let Some(mut play) =
+                self.mixer
+                    .submit_id(id, mw_audio::Channel::Blocks, Some(at), gain, 1.)
+            else {
+                continue;
+            };
+            // 保留资源包对舰炮音效的覆盖。默认音效单独存放，不参与通用音效表的整包重建。
+            if let Some(name) = id.strip_prefix("base:naval_") {
+                play.file.get_or_insert_with(|| format!("naval/{name}.wav"));
+            }
+            self.backend.play(&play);
         }
     }
 }

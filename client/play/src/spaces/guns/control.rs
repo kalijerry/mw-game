@@ -103,7 +103,7 @@ impl VoxelGame {
     pub(crate) fn gun_input(&mut self, input: &mut FrameInput, dt: f32, notes: &mut Vec<String>) {
         let dt = dt.max(0.);
         let guns = &mut self.dim.spaces.guns;
-        guns.tick(dt);
+        guns.tick(dt, self.dim.spaces.yard.as_ref());
         let Some(mut station) = guns.station.take() else {
             return;
         };
