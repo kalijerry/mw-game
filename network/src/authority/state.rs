@@ -57,6 +57,7 @@ mod refresh;
 mod residency;
 mod shared;
 mod sim_range;
+pub(super) mod warp_pearl;
 pub(super) use build::build_state;
 pub(super) use mount::Mount;
 mod bonus_chest;

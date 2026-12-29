@@ -63,6 +63,8 @@ pub(in crate::authority) struct DimensionState {
     pub(in crate::authority) husbandry: Option<crate::authority::husbandry::HusbandryServer>,
     /// 该维度的敌怪与工作犬：刷怪、命中各维度分开。
     pub(in crate::authority) combat: Option<crate::authority::combat::CombatServer>,
+    /// 该维度的跃迁珍珠飞行与静滞舱状态。
+    pub(in crate::authority) warp_pearls: super::warp_pearl::WarpPearlHost,
     /// 空维度延迟装配工厂线的参数，首次挂载区块或重放日志时才真正开厂。
     pub(super) factory_lazy: Option<super::dim_build::LazyFactory>,
 }
@@ -119,6 +121,7 @@ impl DimensionState {
             farm: None,
             husbandry: None,
             combat: None,
+            warp_pearls: Default::default(),
         }
     }
 }

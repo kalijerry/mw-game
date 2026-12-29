@@ -78,12 +78,25 @@ pub struct PlayerConfig {
     pub drive_grip: f32,
     pub ground_friction: f32,
     pub ice: SurfaceFeel,
+    pub pack_ice: SurfaceFeel,
+    pub blue_ice: SurfaceFeel,
     pub sand: SurfaceFeel,
+    pub soul_sand: SurfaceFeel,
     pub mud: SurfaceFeel,
     pub snow: SurfaceFeel,
     /// 两档路面：只走得快，起步刹车和平地一样。
     pub road: SurfaceFeel,
     pub paved_road: SurfaceFeel,
+    /// 蜂蜜块上起跳速度倍率（压低跳跃高度）。
+    pub honey_jump_scale: f32,
+    /// 蛛网内水平速度倍率及上下移动限速（格/秒）。
+    pub cobweb_horiz_scale: f32,
+    pub cobweb_sink_speed: f32,
+    pub cobweb_rise_speed: f32,
+    /// 气泡柱升降目标速度与加速度（格/秒、格/秒²）。
+    pub bubble_up_speed: f32,
+    pub bubble_down_speed: f32,
+    pub bubble_accel: f32,
     /// 玩家脚底与支撑面配对时的默认材质参数。
     pub player_material: MaterialDef,
     /// 启动时冻结的只读物理注册表（底座默认材质 + 玩法包声明）。
@@ -173,11 +186,21 @@ impl Default for PlayerConfig {
             drive_grip: 2.4,
             ground_friction: 24.0,
             ice: feel(0.25, 0.12, 1.0),
+            pack_ice: feel(0.16, 0.05, 1.0),
+            blue_ice: feel(0.10, 0.02, 1.0),
             sand: feel(0.8, 1.6, 0.85),
+            soul_sand: feel(0.65, 1.9, 0.40),
             mud: feel(0.7, 2.0, 0.75),
             snow: feel(0.85, 1.2, 0.9),
             road: feel(1.0, 1.0, 1.25),
             paved_road: feel(1.0, 1.0, 1.45),
+            honey_jump_scale: 0.48,
+            cobweb_horiz_scale: 0.25,
+            cobweb_sink_speed: 0.6,
+            cobweb_rise_speed: 0.8,
+            bubble_up_speed: 6.5,
+            bubble_down_speed: 4.5,
+            bubble_accel: 28.0,
             player_material: MaterialDef {
                 static_friction: 0.98,
                 kinetic_friction: 0.98,
@@ -235,12 +258,17 @@ impl PlayerConfig {
         match s {
             Surface::Plain => feel(1.0, 1.0, 1.0),
             Surface::Ice => self.ice,
+            Surface::PackedIce => self.pack_ice,
+            Surface::BlueIce => self.blue_ice,
             Surface::Sand => self.sand,
+            Surface::SoulSand => self.soul_sand,
             Surface::Mud => self.mud,
             Surface::Snow => self.snow,
             Surface::Road => self.road,
             Surface::PavedRoad => self.paved_road,
-            Surface::Slime => feel(0.9, 0.9, 0.8),
+            Surface::Slime | Surface::BounceFungusSmall | Surface::BounceFungusLarge => {
+                feel(0.9, 0.9, 0.8)
+            }
             Surface::Honey => feel(0.7, 1.4, 0.45),
         }
     }

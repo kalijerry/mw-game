@@ -74,7 +74,7 @@ impl Boat {
         self.vel = (flow + ahead * along + side * across).with_y(self.vel.y);
     }
 
-    /// 船底蹭着地面：用桨撑着慢慢挪，其余全靠摩擦停下。
+    /// 船体蹭着地面：冰面推桨进入高速滑行干线，松手或普通陆地统一走库仑摩擦。
     pub(super) fn scrape<V: VoxelView + ?Sized>(
         &mut self,
         v: &V,
@@ -84,6 +84,20 @@ impl Boat {
         load: f32,
         dt: f32,
     ) {
+        let body = self.aabb(p);
+        if throttle != 0.0 && load > 0.0 {
+            if let Some(ice_cap) =
+                crate::ground::under(v, &body).and_then(|mat| match mat.as_str() {
+                    "base:ice" => Some(p.ice_speed),
+                    "base:pack_ice" => Some(p.pack_ice_speed),
+                    "base:blue_ice" => Some(p.blue_ice_speed),
+                    _ => None,
+                })
+            {
+                self.skate(p, throttle, ice_cap, dt);
+                return;
+            }
+        }
         let flat = self.vel.with_y(0.0);
         let goal = self.heading() * (throttle * p.land_speed);
         let want = if throttle == 0.0 {
@@ -95,7 +109,39 @@ impl Boat {
             id: "base:boat_hull",
             def: p.hull,
         };
-        self.vel += grip(v, physics, &self.aabb(p), &sole, flat - want, load, dt);
+        self.vel += grip(v, physics, &body, &sole, flat - want, load, dt);
+    }
+
+    fn skate(&mut self, p: &BoatParams, throttle: f32, cap: f32, dt: f32) {
+        let ahead = self.heading();
+        let side = Vec3::new(-ahead.z, 0.0, ahead.x);
+        let flat = self.vel.with_y(0.0);
+        let mut along = flat.dot(ahead);
+        let push = if throttle >= 0.0 {
+            throttle * p.ice_accel
+        } else {
+            throttle * p.back_accel
+        };
+        let target = if throttle >= 0.0 {
+            throttle * cap
+        } else {
+            throttle * (cap * 0.3).max(p.reverse_speed)
+        };
+        let drag = p.ice_drag;
+        let next = (along + push * dt) / (1.0 + drag * dt);
+        along = if throttle >= 0.0 {
+            if along <= target {
+                next.min(target)
+            } else {
+                along / (1.0 + drag * dt)
+            }
+        } else if along >= target {
+            next.max(target)
+        } else {
+            along / (1.0 + drag * dt)
+        };
+        let across = flat.dot(side) / (1.0 + p.ice_side_grip * dt);
+        self.vel = (ahead * along + side * across).with_y(self.vel.y);
     }
 
     /// 船体碰撞盒。
