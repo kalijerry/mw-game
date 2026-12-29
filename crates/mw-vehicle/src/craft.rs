@@ -9,7 +9,7 @@ use crate::drive::{Controls, Works};
 use crate::flood::{build_holds, Hold};
 use crate::grid::{mid, Grid};
 use crate::hydro::{HydroCells, HydroStatus, Skin};
-use crate::hydro_geom::build_hydro_cells;
+use crate::hydro_geom::build_hydro_cells_in;
 use crate::mass_cache::CargoMassDelta;
 use crate::propulsion::gas_lift_per_cell;
 use crate::seal::rooms_in;
@@ -139,15 +139,15 @@ impl Craft {
         self.faces = Skin::new(faces(&self.grid, &dense, &rooms));
         let changed = self.dense.as_ref().map(|old| dense.changed(old));
         let old = std::mem::take(&mut self.holds);
-        self.holds = build_holds(rooms, &self.grid, &dense, old, changed.as_deref());
+        self.holds = build_holds(rooms, &dense, old, changed.as_deref());
         self.reshaped.extend(changed.into_iter().flatten());
-        self.dense = Some(dense);
         if let Some(a) = &self.armor {
             apply_armor_breaches(&mut self.holds, &a.topology, &a.state);
         }
-        self.hydro_cells = build_hydro_cells(&self.grid, &self.holds);
+        self.hydro_cells = build_hydro_cells_in(&self.grid, &dense, &self.holds);
+        self.bounds = Some(dense.bounds());
+        self.dense = Some(dense);
         self.sync_flood_cache();
-        self.bounds = self.grid.bounds();
         if let Some((lo, hi)) = self.bounds {
             let far = |i: usize| (hi[i] as f32 + 1.0 - m.center[i]).max(m.center[i] - lo[i] as f32);
             self.reach = Vector::new(far(0), far(1), far(2)).length();

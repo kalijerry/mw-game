@@ -5,6 +5,7 @@
 //! 合成器的数量取自分片 `endgame-cls-component-1`；分片没给的由本文件补，全部暂定：
 //! - 玄武岩粉（`basalt_dust`）原先没有物品，由本文件登记（见 [`basalt_item_rows`]），来源是
 //!   压碎机粉碎冷却玄武岩方块（`cooled_basalt`，熔岩遇水所成），暂定一块出两份、4 秒。
+//! - 冷却玄武岩（`cooled_basalt`）由二档熔炉重熔石头持续产出，暂定一块出一块、4 秒，并行熔炉共用此工位。
 //! - 合成器耗时分片写 `pending`，这里取 20 秒；功率档见 `balance`。机器的电口档位按五档（电网最高有电源的一档，
 //!   与洁净车间高档控制器同样的做法），分片写的六档没有同档电源。
 //!
@@ -34,6 +35,8 @@ fn stack(key: &str, n: u64) -> Value {
 const BASALT_DUST_PER_BLOCK: u64 = 2;
 /// 压碎机粉碎冷却玄武岩的工位名。
 const BASALT_STATION: &str = "crusher";
+/// 二档熔炉重熔石头制冷却玄武岩的工位名（并行熔炉共用此工位）。
+const COOLED_BASALT_STATION: &str = "furnace_t2";
 
 /// 玄武岩粉物品行（暂定新物品，由 [`append_endgame_recipes`] 追加）。
 pub fn basalt_item_rows() -> Vec<Value> {
@@ -118,6 +121,17 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
                 "energy": energy_for(b, UNSEAL_MS),
             }));
         }
+    }
+    // 冷却玄武岩的自动来源：二档熔炉重熔石头（暂定 1 块出 1 块、4 秒；并行熔炉共用此工位）。
+    if let Some(b) = station_balance(COOLED_BASALT_STATION) {
+        out.push(json!({
+            "id": format!("{PROVISIONAL_PREFIX}endgame_cooled_basalt"),
+            "station": COOLED_BASALT_STATION,
+            "output": stack("cooled_basalt", 1),
+            "inputs": [stack("stone", 1)],
+            "time_ms": b.default_ms,
+            "energy": energy_for(b, b.default_ms),
+        }));
     }
     // 玄武岩粉的来源：压碎机粉碎冷却玄武岩（暂定 1 块出 2 份、4 秒）。
     if let Some(b) = station_balance(BASALT_STATION) {

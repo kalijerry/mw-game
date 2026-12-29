@@ -9,7 +9,8 @@ use mw_armor::{CellInput, LocalCell, StripAxis};
 use mw_physics::{default_armor_material, MaterialId};
 use mw_vehicle::{Cell3, DIRS};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
-use std::collections::BTreeMap;
+
+type Plating = Option<(&'static str, StripAxis)>;
 
 /// 四种钢板的族名：铁、钢两种料，铆接、焊接两种接法。
 pub const HULL_PLATES: [&str; 4] = [
@@ -46,23 +47,36 @@ impl Catalog {
         cells: impl Iterator<Item = (BlockPos, BlockId)>,
         heading: Heading,
     ) -> Vec<CellInput> {
-        let mut filled = BTreeMap::new();
-        for (p, block) in cells {
-            if self.cell(block).is_some() {
+        let mut filled: Vec<(Cell3, Plating)> = cells
+            .filter_map(|(p, block)| {
+                self.cell(block)?;
                 let at = heading.turn(crate::ground::cell(p));
-                filled.insert(
+                Some((
                     at,
                     self.hull_plate(block).map(|(n, a)| (n, turn(a, heading))),
-                );
-            }
+                ))
+            })
+            .collect();
+        if !filled.iter().any(|(_, plate)| plate.is_some()) {
+            return Vec::new();
         }
-        let inputs = filled.iter().filter_map(|(&cell, plate)| {
-            let (name, axis) = (*plate)?;
+        // 相同坐标以最后一格为准。按坐标排序后，每个方向的邻格也按相同顺序出现。
+        filled.sort_by_key(|e| e.0);
+        filled.dedup_by(|later, first| {
+            if later.0 != first.0 {
+                return false;
+            }
+            first.1 = later.1;
+            true
+        });
+        let mut neighbors = [0; 6];
+        let inputs = filled.iter().filter_map(|&(cell, plate)| {
+            let (name, axis) = plate?;
             Some(CellInput {
                 cell,
                 material: MaterialId(name.to_owned()),
                 axis,
-                plate_normal: facing(&filled, cell, axis),
+                plate_normal: facing(&filled, &mut neighbors, cell, axis),
                 thickness: 1.0,
                 armor_def: default_armor_material(name)?,
             })
@@ -83,31 +97,39 @@ fn turn(axis: StripAxis, heading: Heading) -> StripAxis {
 
 /// 板面朝哪根轴。法线一律取正向：同一面墙上朝向相反的法线之间不会有接缝。
 fn facing(
-    filled: &BTreeMap<Cell3, Option<(&str, StripAxis)>>,
+    filled: &[(Cell3, Plating)],
+    neighbors: &mut [usize; 6],
     cell: LocalCell,
     axis: StripAxis,
 ) -> [i8; 3] {
-    let beside = |d: Cell3| [0, 1, 2].map(|i| cell[i] + d[i]);
-    let score = |normal: usize| {
-        let across = 3 - normal - axis.index();
-        let mut score = 0;
-        for d in DIRS {
-            let n = beside(d);
-            let joins = filled.get(&n).copied().flatten();
-            if d[across] != 0 && joins.is_some_and(|(_, a)| a == axis) {
-                score += 2;
-            }
-            if d[normal] != 0 && !filled.contains_key(&n) {
-                score += 1;
-            }
+    // 六个游标各自只向前走。沿条带方向的邻格对两种法线都不计分。
+    let mut scores = [0; 3];
+    for (d, cursor) in DIRS.into_iter().zip(neighbors) {
+        let dim = if d[0] != 0 {
+            0
+        } else if d[1] != 0 {
+            1
+        } else {
+            2
+        };
+        if dim == axis.index() {
+            continue;
         }
-        score
-    };
+        let n = std::array::from_fn(|i| cell[i] + d[i]);
+        while *cursor < filled.len() && filled[*cursor].0 < n {
+            *cursor += 1;
+        }
+        match filled.get(*cursor).filter(|e| e.0 == n) {
+            None => scores[dim] += 1,
+            Some((_, Some((_, a)))) if *a == axis => scores[3 - dim - axis.index()] += 2,
+            _ => {}
+        }
+    }
     // 分数一样时甲板优先，再是左右舷。
     let options = [1, 0, 2].into_iter().filter(|&n| n != axis.index());
     let mut best = (0, -1);
     for n in options {
-        let s = score(n);
+        let s = scores[n];
         if s > best.1 {
             best = (n, s);
         }

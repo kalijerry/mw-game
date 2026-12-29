@@ -113,6 +113,20 @@ fn can_edit(st: &AuthorityState, player: PlayerId) -> bool {
     st.grants.host().is_some_and(|(id, _)| id == player) || st.grants.is_admin(player)
 }
 
+/// 只读获取玩家当前所在队伍（未入队时为本人）的任务书与合并后进度，不改任何状态。
+pub(in crate::authority) fn peek_team(
+    st: &AuthorityState,
+    player: PlayerId,
+) -> (&Book, mw_packs::quests::Progress) {
+    let team = st.packs.claims.as_ref().and_then(|c| c.team_of(player));
+    let key = team.map_or(player.0, |t| TEAM_BIT | t);
+    let mut progress = st.story.quest.ledger.team(key);
+    if key != player.0 {
+        progress.merge(&st.story.quest.ledger.team(player.0));
+    }
+    (&st.story.quest.book, progress)
+}
+
 /// 玩家现在记进度用的键；刚入队时把单独做过的并进队伍。
 fn team_key(st: &mut AuthorityState, player: PlayerId) -> u64 {
     let team = st.packs.claims.as_ref().and_then(|c| c.team_of(player));
@@ -147,5 +161,21 @@ impl AuthorityState {
     pub(in crate::authority) fn quest_done_for_test(&mut self, id: &str) -> bool {
         let team = team_key(self, PlayerId(1));
         self.story.quest.ledger.team_mut(team).rounds(id) > 0
+    }
+
+    /// 测试用：替换为指定任务书。
+    pub(in crate::authority) fn set_quest_book_for_test(&mut self, book: Book) {
+        self.story.quest.book = book;
+    }
+
+    /// 测试用：直接访问玩家所属队伍的进度账本。
+    pub(in crate::authority) fn with_quest_team_for_test<R>(
+        &mut self,
+        player: PlayerId,
+        f: impl FnOnce(&Book, &mut mw_packs::quests::Progress) -> R,
+    ) -> R {
+        let team = team_key(self, player);
+        let progress = self.story.quest.ledger.team_mut(team);
+        f(&self.story.quest.book, progress)
     }
 }

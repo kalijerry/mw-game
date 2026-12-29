@@ -70,6 +70,12 @@ impl Play {
                         self.set_notice(text);
                     }
                 }
+                mw_trials::Step::Resetting(to) => {
+                    if state.shown.replace(to.id) != Some(to.id) {
+                        let args = [("name", &*name(to.id))];
+                        self.set_notice(mw_ui::i18n::tr_args("desk.trial.pad_again", &args));
+                    }
+                }
                 mw_trials::Step::Go(trip) if trip.raise => self.raise_zone(&mut state, trip),
                 mw_trials::Step::Go(trip) => self.depart(&state, trip),
             }

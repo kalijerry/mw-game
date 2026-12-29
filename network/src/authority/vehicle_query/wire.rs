@@ -1,7 +1,7 @@
 //! 载具查询的字节格式，全部小端。长度先于分配核对，多余的字节一律拒绝。
 mod blocks;
 mod falls;
-use super::armor::{encode_armor_deltas, read_armor_deltas};
+use super::armor::{encode_armor_deltas, read_armor_deltas, MAX_ARMOR_DELTA_BYTES};
 use super::forms::{count, end, flag, level, option, put_pose, read_level, read_pose};
 use super::telemetry::{put_telemetry, read_telemetry};
 use anyhow::{anyhow, ensure, Result};
@@ -72,7 +72,13 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
     option(&mut w, g.power, |w, p| {
         w.u8(p);
     });
-    option(&mut w, f.told.as_deref(), |w, v| {
+    let told = f.told.as_deref().or_else(|| {
+        f.armor_deltas
+            .iter()
+            .any(|d| d.payload.len() > MAX_ARMOR_DELTA_BYTES)
+            .then_some("部分装甲战损过多，未能同步")
+    });
+    option(&mut w, told, |w, v| {
         let mut end = v.len().min(MAX_TOLD);
         while !v.is_char_boundary(end) {
             end -= 1;

@@ -4,8 +4,8 @@
 
 use crate::game::VoxelGame;
 pub use mw_factory_host::{
-    item_color, CargoMark as PipeCargo, CartMark, FaceMark, FluidMark as PipeFlow, Loco,
-    RocketMark, ShipMark, TetherMark, TrainMark, Wagon, WireMark, WorkshopMarks,
+    item_color, CargoMark as PipeCargo, CartMark, FaceMark, FluidMark as PipeFlow, GateToolMark,
+    Loco, RocketMark, ShipMark, TetherMark, TrainMark, Wagon, WireMark, WorkshopMarks,
 };
 pub use mw_machine::{FaceMode, FACE_STEPS};
 use mw_player::cell_at;
@@ -106,6 +106,24 @@ impl VoxelGame {
             (None, Some(factory)) => {
                 let at = cell_at(self.player().body.pos);
                 factory.rocket_marks(at.to_array(), SHIP_RADIUS)
+            }
+            (None, None) => Vec::new(),
+        };
+        marks.into_iter().map(|m| m.after(ms)).collect()
+    }
+
+    /// 附近跃迁门工地轨道上离位开动的吊机与冷源车。总开关关着时为空。
+    pub fn gate_tools(&self) -> Vec<GateToolMark> {
+        if !self.visible_production() {
+            return Vec::new();
+        }
+        let ms = self.since_marks();
+        let factory = self.dim.simulation.state().factory.as_ref();
+        let marks = match (&self.remote_life, factory) {
+            (Some(life), _) => life.marks.gate_tools.clone(),
+            (None, Some(factory)) => {
+                let at = cell_at(self.player().body.pos);
+                factory.gate_tool_marks(at.to_array(), SHIP_RADIUS)
             }
             (None, None) => Vec::new(),
         };

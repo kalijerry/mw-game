@@ -8,3 +8,7 @@ ui.crafter.record = 照摆法记下
 ui.crafter.mode_auto = 料齐就做
 ui.crafter.mode_signal = 按信号做
 ui.crafter.clear = 清掉配方
+ui.crafter.copy = 复制配方
+ui.crafter.paste = 粘贴配方
+play.look.crafter.making = 在做 {name}
+play.look.crafter.missing = 缺 {list}

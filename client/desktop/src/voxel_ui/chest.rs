@@ -2,6 +2,7 @@
 //! 不依赖 `mw-machine-ui` 或工厂玩法包。
 
 mod crafter;
+pub(super) use crafter::Clip as CrafterClip;
 mod remote;
 
 use super::{title, VoxelUi};
@@ -176,7 +177,13 @@ impl VoxelUi {
             .crafter_options
             .get_or_insert_with(|| crafter::options(game).into());
         let memory = chest.memory().cloned();
-        Some(crafter::Panel::new(game, memory, options.clone()))
+        let options = options.clone();
+        Some(crafter::Panel::new(
+            game,
+            memory,
+            options,
+            self.crafter_clip,
+        ))
     }
 
     pub(super) fn open_chest(&mut self, game: &mut VoxelGame, pos: BlockPos) {
@@ -229,8 +236,11 @@ impl VoxelUi {
             self.lock.draw(c, game, ui, self.local.online, false);
             extra(c);
         });
-        if let Some(op) = adapter.crafter.as_mut().and_then(|c| c.cmd.take()) {
-            self.lock.queue(pos, op);
+        if let Some(panel) = adapter.crafter.as_mut() {
+            self.crafter_clip = panel.clip;
+            if let Some(op) = panel.cmd.take() {
+                self.lock.queue(pos, op);
+            }
         }
         let refund = adapter.finish();
         ui.with_survival(|s| s.give_all(refund));

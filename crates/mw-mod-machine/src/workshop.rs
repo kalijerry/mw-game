@@ -96,6 +96,7 @@ impl Workshop {
             &items,
             mw_content::precision::GRADED,
         ));
+        choices.install_recipe_inputs(&mut factory);
         let choices = share::shared(choices);
         let selector = researched::selector(&choices, &research);
         Ok(Self {

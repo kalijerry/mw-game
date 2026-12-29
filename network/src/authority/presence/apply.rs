@@ -178,6 +178,18 @@ impl AuthorityState {
         self.presence.3.remove(&id);
         let _ = self.motion.forces.register_target(id.0, 1.0, None);
         self.grants.track_position(id, pose.feet);
+        // 读回船上的玩家时，原落脚处可能离船很远。第一步上报之前就要能
+        // 查到身体周围的主世界碰撞，此时玩家还没接手驾驶，船体补载尚未开始。
+        if pose
+            .aboard
+            .is_some_and(|a| self.decks.seat(mw_space_store::SpaceKey(a.space)).is_some())
+        {
+            for pos in super::body_chunks(pose.feet) {
+                if self.grants.authorize(ticket, pos).is_some() {
+                    let _ = self.ensure_resident(pos);
+                }
+            }
+        }
         self.reconcile_residency();
         let out_meta = meta.map(|_| {
             let sp = pose.aboard.map(|a| a.space);

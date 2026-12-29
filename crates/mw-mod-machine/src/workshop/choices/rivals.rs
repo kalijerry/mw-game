@@ -88,4 +88,18 @@ impl Choices {
             || m.recipe_choice().is_some()
             || rank.is_some_and(|&r| s.ambiguous(m, r, open))
     }
+
+    /// 把各机器方块的配方原料清单装进 `factory.machines`，供进料口按选定配方过滤。
+    pub(crate) fn install_recipe_inputs(&self, factory: &mut mw_machine::Factory) {
+        for (&block, station) in &self.0 {
+            let mut map = mw_machine::RecipeInputs::new();
+            for recipe in &station.recipes {
+                let mut items: Vec<u32> = recipe.inputs.iter().map(|&(id, _)| id).collect();
+                items.sort_unstable();
+                items.dedup();
+                map.insert(recipe.id, items.into());
+            }
+            factory.machines.set_recipe_inputs(block, map);
+        }
+    }
 }

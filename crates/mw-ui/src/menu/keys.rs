@@ -18,6 +18,7 @@ impl Menu {
     pub fn typing(&self) -> bool {
         match self.page {
             Page::Keys => self.keys.typing(),
+            Page::SoundMute => self.sound_mute.typing(),
             Page::Lan => self.lan.as_ref().is_some_and(|l| l.typing()),
             _ => false,
         }

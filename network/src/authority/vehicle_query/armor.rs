@@ -18,6 +18,10 @@ pub(super) fn encode_armor_deltas(w: &mut Writer, deltas: &[ArmorDeltaView], bud
     let mut kept: Vec<&ArmorDeltaView> = Vec::with_capacity(deltas.len().min(MAX_ARMOR_DELTAS));
     let mut used = 4usize;
     for d in deltas.iter().take(MAX_ARMOR_DELTAS) {
+        // 单条超出接收上限时仍须交付船身、姿态和其他载具的装甲。
+        if d.payload.len() > MAX_ARMOR_DELTA_BYTES {
+            continue;
+        }
         let entry_len = 4 + 8 + 1 + 4 + d.payload.len();
         if used.saturating_add(entry_len) > budget_bytes {
             break;

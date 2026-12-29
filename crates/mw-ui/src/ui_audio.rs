@@ -88,6 +88,38 @@ impl Ui {
             m.set_audio_notice(notice);
         }
     }
+
+    /// 设置静音列表使用的完整内置声音清单。
+    pub fn set_sound_catalog(&mut self, catalog: Vec<crate::sound_mute_page::SoundCatalogItem>) {
+        self.sound_catalog = catalog.clone();
+        if let Screen::Menu(m) = &mut self.screen {
+            m.set_sound_catalog(catalog);
+        }
+    }
+
+    /// 同步最近听到的声音列表（最近排最前，包含已静音的）。
+    pub fn set_recent_sounds(
+        &mut self,
+        recent: Vec<(String, crate::settings::audio::SoundChannel)>,
+    ) {
+        self.recent_sounds = recent.clone();
+        if let Screen::Menu(m) = &mut self.screen {
+            m.set_recent_sounds(recent);
+        }
+    }
+
+    /// 设置或清除单独静音页底部的试听提示（如音量为 0）。
+    pub fn set_sound_mute_notice(&mut self, notice: Option<String>) {
+        self.sound_mute_notice = notice.clone();
+        if let Screen::Menu(m) = &mut self.screen {
+            m.set_sound_mute_notice(notice);
+        }
+    }
+
+    /// 当前暂停菜单是否停在“单独静音…”子页。
+    pub fn sound_mute_open(&self) -> bool {
+        matches!(&self.screen, Screen::Menu(m) if m.sound_mute_open())
+    }
 }
 
 #[cfg(test)]

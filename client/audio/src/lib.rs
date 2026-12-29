@@ -27,8 +27,8 @@ mod vary;
 mod wav;
 
 pub use backend::{Backend, Category, Play, Recorder};
-pub use cue::{surface_of, Cue, MachineNoise, Sound, Surface};
-pub use mixer::Mixer;
+pub use cue::{all_sounds, surface_of, Cue, MachineNoise, Sound, SoundInfo, Surface};
+pub use mixer::{Mixer, PreviewBlocked, MAX_RECENT_SOUNDS};
 pub use registry::{attenuation, is_valid_sound_id, Channel, SoundDef, SoundRegistry};
 pub use space::{Space, Surroundings};
 pub use spatial::{ListenerPose, SpatialMode};

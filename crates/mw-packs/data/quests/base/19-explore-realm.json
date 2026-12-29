@@ -185,8 +185,8 @@
     "en": "Ember hall"
    },
    "desc": {
-    "zh": "在横坐标 768 至 783 的赤砂厅内一次交齐60件钢板。随货交引路图。解封后挖南墙旁的晶簇。",
-    "en": "Submit the entire batch in the hall at x=776, y=25, z=8. Include the chart. Mine clusters along the south wall."
+    "zh": "在横坐标 768 至 783 的赤砂厅内一次交齐60件钢板。解封后挖南墙旁的晶簇。",
+    "en": "Submit the entire batch in the hall at x=776, y=25, z=8. Mine clusters along the south wall."
    },
    "pos": [
     4,
@@ -200,11 +200,6 @@
      "type": "submit",
      "item": "plate_steel",
      "count": 60
-    },
-    {
-     "type": "submit",
-     "item": "realm_map",
-     "count": 1
     }
    ],
    "rewards": [

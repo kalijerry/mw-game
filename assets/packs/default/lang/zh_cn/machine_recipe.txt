@@ -1,0 +1,2 @@
+ui.lookup.select_machine_recipe = 选为这台机器的配方
+ui.lookup.selected_machine_recipe = 当前已选此配方

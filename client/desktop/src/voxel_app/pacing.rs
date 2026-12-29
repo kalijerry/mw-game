@@ -27,6 +27,10 @@ impl Play {
             .ui
             .ui
             .set_audio_devices(crate::sfx::Sfx::list_output_devices());
+        self.vui
+            .ui
+            .ui
+            .set_sound_catalog(crate::sfx::Sfx::sound_catalog());
         self.apply_settings();
     }
 

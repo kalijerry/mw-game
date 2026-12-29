@@ -12,7 +12,7 @@ mod recipes;
 mod tanks;
 
 pub use layout::{fill, hide_power, layout, sized_layout, totals, TankCell, IN_SLOTS, OUT_SLOTS};
-pub use recipes::{recipe_pick, RecipeFluids, RecipeRow};
+pub use recipes::{input_ghost, recipe_allows, recipe_pick, RecipeFluids, RecipeRow};
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -201,6 +201,18 @@ impl MachineModel for MachineAdapter<'_> {
 
     fn accepts(&self, slot: usize, item: ItemId) -> bool {
         slot < IN_SLOTS && self.machine.input.space(item.0) > 0
+    }
+
+    fn quick_accepts(&self, slot: usize, item: ItemId) -> bool {
+        if !self.accepts(slot, item) {
+            return false;
+        }
+        recipe_allows(self.recipes().as_ref(), item)
+            .unwrap_or_else(|| self.machine.accepts_input(item.0))
+    }
+
+    fn ghost(&self, slot: usize) -> Option<ItemId> {
+        input_ghost(&self.slots, IN_SLOTS, self.recipes().as_ref(), slot)
     }
 
     fn recipes(&self) -> Option<RecipePick> {

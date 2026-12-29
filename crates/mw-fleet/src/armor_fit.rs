@@ -11,7 +11,7 @@ use mw_armor::{ArmorBudgetConfig, ArmorTuning};
 use mw_space_store::{SpaceKey, Spaces};
 use mw_world::BlockPos;
 
-/// 一辆船的装甲预算随钢板数放大，4096 格以内用原来的数。
+/// 一辆船的装甲预算至少容纳全部钢板及其接缝。
 #[must_use]
 pub fn armor_budget(plates: usize) -> ArmorBudgetConfig {
     let base = ArmorBudgetConfig::default();
