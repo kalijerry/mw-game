@@ -64,10 +64,12 @@ impl WorldManager {
 
         let has_world = self.current().is_some();
         let has_backup = self.current_backup().is_some();
-        let labels = ["open", "rename", "copy", "backup", "restore", "delete"]
-            .map(|k| crate::i18n::tr(&format!("ui.manage.action.{k}")));
+        let labels = [
+            "open", "rename", "copy", "backup", "restore", "export", "delete",
+        ]
+        .map(|k| crate::i18n::tr(&format!("ui.manage.action.{k}")));
         let enabled = [
-            has_world, has_world, has_world, has_world, has_backup, has_world,
+            has_world, has_world, has_world, has_world, has_backup, has_world, has_world,
         ];
         for (i, ((r, label), en)) in self
             .action_rects()
@@ -78,7 +80,7 @@ impl WorldManager {
         {
             let variant = match i {
                 0 => ButtonVariant::Primary,
-                5 => ButtonVariant::Danger,
+                6 => ButtonVariant::Danger,
                 _ => ButtonVariant::Secondary,
             };
             let opts = ButtonOptions {

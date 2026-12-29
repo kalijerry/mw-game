@@ -256,6 +256,11 @@ pub enum TitleAction {
         /// 要恢复的备份目录名。
         backup: String,
     },
+    /// 一键导出世界存档副本到导出目录。
+    ExportWorld {
+        /// 目标世界标识。
+        slug: String,
+    },
     /// 二次确认后删除世界存档。
     DeleteWorld {
         /// 目标世界标识。

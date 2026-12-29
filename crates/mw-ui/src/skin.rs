@@ -29,6 +29,8 @@ pub enum Look {
     Dark,
     /// 实验性深色磨砂玻璃：大圆角、细亮边。
     Glass,
+    /// 高对比度色盲友好深色主题。
+    HighContrast,
 }
 
 /// 一套外观的颜色。
@@ -54,7 +56,9 @@ pub struct Palette {
 }
 
 mod glass;
+mod high_contrast;
 use glass::GLASS;
+use high_contrast::HIGH_CONTRAST;
 
 const CLASSIC: Palette = Palette {
     panel: RAISED.fill,
@@ -123,6 +127,7 @@ impl Look {
             Look::Light => Some(LIGHT),
             Look::Dark => Some(DARK),
             Look::Glass => Some(GLASS),
+            Look::HighContrast => Some(HIGH_CONTRAST),
         }
     }
 
@@ -133,7 +138,10 @@ impl Look {
 
     /// 扁平外观：单色细边，不画斜面。
     pub fn flat(self) -> bool {
-        matches!(self, Look::Light | Look::Dark | Look::Glass)
+        matches!(
+            self,
+            Look::Light | Look::Dark | Look::Glass | Look::HighContrast
+        )
     }
 
     pub(crate) fn text(self, c: Color) -> Color {
@@ -257,7 +265,13 @@ mod tests {
 
     #[test]
     fn all_non_raw_palettes_have_readable_contrast() {
-        for look in [Look::Classic, Look::Light, Look::Dark, Look::Glass] {
+        for look in [
+            Look::Classic,
+            Look::Light,
+            Look::Dark,
+            Look::Glass,
+            Look::HighContrast,
+        ] {
             let p = look.palette().unwrap();
             assert!(contrast(p.ink, p.panel) >= 4.5, "{look:?} ink/panel");
             assert!(contrast(p.dim, p.panel) >= 4.0, "{look:?} dim/panel");

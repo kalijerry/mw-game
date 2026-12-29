@@ -97,7 +97,9 @@ fn player_json_backward_compat_and_progress_round_trip() {
     // 非零进度往返且旧接口仍可忽略新字段读取。
     let mut prog = PlayerProgress::default();
     prog.award_xp(120);
-    assert_eq!(prog.display_level(), 2);
+    // 120 点累计历练按分段曲线为 8 级（8²+6×8=112 <= 120 < 9²+6×9=135）。
+    assert_eq!(prog.display_level(), 8);
+    assert_eq!(prog.display_level(), mw_items::xp_level::level_from_xp(120));
     assert!(!prog.spend_xp(200));
     assert!(prog.spend_xp(35));
     prog.bump_ench_nonce();
