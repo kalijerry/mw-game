@@ -13,6 +13,7 @@ glider network/src/authority/presence/fall.rs
 key client/play/src/look_factory.rs
 labeler client/play/src/labeler_use.rs
 measure_tape client/play/src/measure.rs
+plot_door_relink network/src/authority/hand_use/realm_relink.rs
 realm_map network/src/authority/hand_use/realm_map.rs
 rocket_reusable client/play/src/rig_stands/rockets.rs
 rod_silicon crates/mw-machine/src/industry_materials_6.rs

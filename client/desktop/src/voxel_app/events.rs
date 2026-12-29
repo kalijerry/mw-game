@@ -47,7 +47,7 @@ impl Play {
     }
 
     pub(crate) fn mouse_wheel(&mut self, delta: winit::event::MouseScrollDelta) {
-        if self.overlay.wp_ui.is_open() {
+        if self.overlay.wp_ui.is_open() || self.overlay.realm_relink.is_open() {
             return;
         }
         if self.overlay.map.open {
