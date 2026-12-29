@@ -9,8 +9,10 @@ mod crowding;
 mod dig;
 mod fall;
 mod frame_drift;
+mod glide;
 mod held;
 mod lift;
+mod locator;
 mod logout;
 pub(super) mod motion;
 mod omni;
@@ -86,45 +88,13 @@ struct Entry {
     told: held::Told,
     told_armor: armor::Told,
     told_dig: dig::Told,
+    told_locator: locator::Told,
     dig: Option<dig::DigState>,
     walk: path::Walk,
     rel_vel: [f32; 3],
     last_time_ms: u64,
     version: u64,
     mode: MotionMode,
-}
-
-impl Players {
-    /// 读取累计的移动核对拒绝计数。
-    #[cfg(test)]
-    pub(in crate::authority) fn reject_counts(&self) -> MoveRejectCounts {
-        self.2.snapshot()
-    }
-
-    /// 持有位姿租约的玩家。
-    pub(in crate::authority) fn ids(&self) -> impl Iterator<Item = PlayerId> + '_ {
-        self.0.keys().copied()
-    }
-
-    /// 当前持有位姿租约的玩家数量。
-    pub(in crate::authority) fn len(&self) -> usize {
-        self.0.len()
-    }
-
-    /// 玩家是否已建立位姿租约。
-    pub(in crate::authority) fn has_lease(&self, id: PlayerId) -> bool {
-        self.0.contains_key(&id)
-    }
-
-    /// 供受力结算更新在线玩家相对速度与轨迹修订号。
-    pub(in crate::authority) fn add_rel_vel(&mut self, id: PlayerId, delta: [f64; 3]) {
-        if let Some(entry) = self.0.get_mut(&id) {
-            for (v, &dv) in entry.rel_vel.iter_mut().zip(&delta) {
-                *v = (*v + dv as f32).clamp(-mw_wire::MAX_REL_SPEED, mw_wire::MAX_REL_SPEED);
-            }
-            entry.version = entry.version.saturating_add(1);
-        }
-    }
 }
 
 impl AuthorityState {

@@ -18,9 +18,10 @@ pub fn ladder_at<V: VoxelView + ?Sized>(v: &V, body: &Aabb) -> bool {
         body.min.y,
         (body.min.z + body.max.z) / 2.0,
     );
-    let whole = [0.1, 1.0]
+    let top = (body.max.y - 0.1).max(body.min.y + 0.1);
+    let whole = [feet.y + 0.1, feet.y + 1.0, top]
         .iter()
-        .any(|&up| v.climbable(cell_at(feet + DVec3::Y * up)));
+        .any(|&y| v.climbable(cell_at(DVec3::new(feet.x, y, feet.z))));
     whole || touches(v, body)
 }
 

@@ -86,6 +86,10 @@ impl Wire<'_> {
         for pos in self.game.take_remote_queries() {
             self.session.query_machine(pos);
         }
+        #[cfg(feature = "factory")]
+        for pos in self.game.take_remote_chest_queries() {
+            self.session.query_chest(pos);
+        }
         // 同帧切换到名单卡并右键时，让服务端先看到正确的主手。
         cmds.extend(self.game.remote_select_cmd());
         cmds.extend(self.game.remote_use_cmds());

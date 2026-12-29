@@ -1,7 +1,6 @@
 item.bone_meal = Bone Meal
 item.bread = Bread
 item.composter = Composter
-item.glow_berry = Glow Berry
 item.kelp = Kelp
 item.melon = Melon Block
 item.moss_block = Moss Block

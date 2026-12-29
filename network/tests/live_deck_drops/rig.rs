@@ -71,31 +71,30 @@ pub fn seed_player(
         pitch: 0.0,
         respawn: None,
         mode: mw_player_store::Mode::Survival,
-        survival: mw_items::PlayerInv::new(),
-        creative: mw_items::PlayerInv::new(),
+        inv: mw_items::PlayerInv::new(),
         health: 20,
         air_ms: 10_000,
         diet: Vec::new(),
         dimension: mw_player_store::MAIN_DIMENSION.to_owned(),
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
+        stats: Vec::new(),
+        advancements: Vec::new(),
+        journal_rev: None,
     };
     if let Some(free) = fill_except {
-        for slot in 0..state.survival.inv.len() {
+        for slot in 0..state.inv.inv.len() {
             state
-                .survival
+                .inv
                 .inv
                 .set(slot, Some(ItemStack::new(stone, reg.max_stack(stone))));
         }
-        state.survival.inv.set(
+        state.inv.inv.set(
             0,
             Some(ItemStack::new(target, reg.max_stack(target) - free)),
         );
     } else if count > 0 {
-        state
-            .survival
-            .inv
-            .set(0, Some(ItemStack::new(target, count)));
+        state.inv.inv.set(0, Some(ItemStack::new(target, count)));
     }
     let mut store = DirStore::open(dir, blocks)?;
     let base = store

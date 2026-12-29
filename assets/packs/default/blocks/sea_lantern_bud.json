@@ -1,0 +1,11 @@
+{
+  "base:sea_lantern_bud": {
+    "model": "cross",
+    "render": "cutout",
+    "light": {
+      "color": "#99ffcc",
+      "level": 9
+    },
+    "texture": "glow_fern"
+  }
+}

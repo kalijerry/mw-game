@@ -41,3 +41,18 @@ fn zones_raise_into_one_open_world() {
         served.raise(id);
     }
 }
+
+/// 大厅里每个传送台上方都有写着去处的牌子，相邻两类台面不同色也不靠颜色认。
+#[test]
+fn every_hall_pad_has_a_sign() {
+    let tour = Tour::new();
+    let signs: Vec<_> = tour.signs(ground(0.5, -20.0)).collect();
+    let first = ground(-14.5, -3.5);
+    let sign = signs
+        .iter()
+        .find(|s| (s.at[0] - first[0]).abs() < 0.1 && (s.at[2] - first[2]).abs() < 0.1)
+        .expect("第一个台上方有牌子");
+    assert!(sign.at[1] > first[1] && !sign.again);
+    let naval = signs.iter().find(|s| s.to.id == "naval" && !s.again);
+    assert!(naval.is_some(), "海战台有牌子");
+}

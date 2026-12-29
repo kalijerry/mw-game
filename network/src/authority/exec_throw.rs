@@ -64,11 +64,20 @@ pub(super) fn payload(
     cmd: &super::AuthorityCommand,
     stage: &DropsStage,
 ) -> Result<Vec<u8>> {
+    let is_throw = matches!(cmd, super::AuthorityCommand::Throw { .. });
     let aboard_loc = st
         .aboard(player)
-        .filter(|_| matches!(cmd, super::AuthorityCommand::Throw { .. }))
+        .filter(|_| is_throw)
         .map(|a| mw_mod_drops::DropLocation::in_space(st.route.cur_dim.as_str(), a.space));
-    payload_in(st, aboard_loc.as_ref(), None, stage)
+    // 船舱内丢出时 `player_rel_vel` 与 `spawn.vel` 均在局部空间坐标下，直接叠加并保持 `spawn_in`；
+    // 脱离舱外时再由 `drop_space_exit` 换算至外层系。
+    let rel_vel = if is_throw {
+        st.player_rel_vel(player)
+            .map(|v| if v.is_finite() { v } else { 0.0 })
+    } else {
+        [0.0; 3]
+    };
+    payload_with_vel(st, aboard_loc.as_ref(), None, rel_vel, stage)
 }
 
 /// 同 [`payload`]，但可显式指定目标空间；给了 `at` 就全部落在那一点。
@@ -76,6 +85,16 @@ pub(super) fn payload_in(
     st: &AuthorityState,
     loc: Option<&mw_mod_drops::DropLocation>,
     at: Option<[f64; 3]>,
+    stage: &DropsStage,
+) -> Result<Vec<u8>> {
+    payload_with_vel(st, loc, at, [0.0; 3], stage)
+}
+
+fn payload_with_vel(
+    st: &AuthorityState,
+    loc: Option<&mw_mod_drops::DropLocation>,
+    at: Option<[f64; 3]>,
+    vel_add: [f32; 3],
     stage: &DropsStage,
 ) -> Result<Vec<u8>> {
     use mw_runtime::action::Stage;
@@ -92,10 +111,18 @@ pub(super) fn payload_in(
             bail!("unsupported drops stage");
         }
         let item = table_index(st, &spawn.key).ok_or_else(|| anyhow!("item not in world table"))?;
+        let vel = [0, 1, 2].map(|i| {
+            let sum = f64::from(spawn.vel[i]) + f64::from(vel_add[i]);
+            if sum.is_finite() {
+                sum
+            } else {
+                f64::from(spawn.vel[i])
+            }
+        });
         lines.push(spawn_line(
             st,
             loc,
-            (at.unwrap_or(spawn.pos), spawn.vel.map(f64::from)),
+            (at.unwrap_or(spawn.pos), vel),
             (item, spawn.count, spawn.delay_ms),
         ));
     }
@@ -125,5 +152,98 @@ pub(super) fn spawn_line(
             )
         }
         None => format!("spawn {head}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::authority::{pack_wire, AuthorityCommand};
+    use mw_mod_drops::{DropsDomain, Plan};
+    use mw_runtime::action::{Domain, ResKey};
+    use mw_runtime::{ModuleSet, PackPlan, WorldConfig};
+    use mw_world::NameTable;
+    use std::collections::BTreeMap;
+
+    fn minimal_state() -> AuthorityState {
+        let blocks = Arc::new(NameTable::from_names(Vec::new()));
+        let items = Arc::new(NameTable::from_names(vec!["base:stone".into()]));
+        let mut set = ModuleSet::new();
+        let plan = PackPlan {
+            ordered: Vec::new(),
+        };
+        pack_wire::add_drops(&mut set, Some(&plan), &blocks, None);
+        let world = set
+            .build(WorldConfig {
+                tick_ms: 50,
+                threads: 1,
+                ..Default::default()
+            })
+            .unwrap();
+        let pub_map = Arc::new(std::sync::RwLock::new(BTreeMap::new()));
+        let mut st = AuthorityState::for_test(world, blocks, items, pub_map, BTreeMap::new());
+        st.catalog.explicit_items = true;
+        st
+    }
+
+    fn one_spawn_stage(st: &AuthorityState, vel: [f32; 3]) -> DropsStage {
+        let mut s = DropsStage::default();
+        let view = SpawnView::new(st);
+        let plan = Plan::Spawn {
+            pos: [2.5, 2.0, 2.5],
+            vel,
+            key: ResKey::plain("base:stone"),
+            count: 1,
+            delay_ms: 1600,
+            scatter: false,
+            piles: 1,
+        };
+        DropsDomain::apply(&view, &mut s, &plan).unwrap();
+        s
+    }
+
+    #[test]
+    fn payload_adds_player_rel_vel_only_for_throw() {
+        let st = minimal_state();
+        let player = mw_session::PlayerId(1);
+        let stage = one_spawn_stage(&st, [0.0, 1.5, -5.0]);
+        let throw_cmd = AuthorityCommand::Throw {
+            from: 0,
+            count: 1,
+            aim: [0, 32768],
+        };
+        let break_cmd = AuthorityCommand::Break {
+            pos: [2, 1, 2],
+            face: 1,
+            expect_chunk_rev: 0,
+        };
+
+        let out =
+            String::from_utf8(payload_with_vel(&st, None, None, [2.0, 0.5, -1.0], &stage).unwrap())
+                .unwrap();
+        assert_eq!(out, "spawn 2500 2000 2500 2000 2000 -6000 0 1 1600");
+
+        let deck = mw_mod_drops::DropLocation::in_space("base:overworld", 9);
+        let aboard_out = String::from_utf8(
+            payload_with_vel(&st, Some(&deck), None, [1.2, 0.0, 0.4], &stage).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            aboard_out,
+            "spawn_in 2500 2000 2500 1200 1500 -4600 0 1 1600 base:overworld 1 9 space:9"
+        );
+
+        let throw_no_presence =
+            String::from_utf8(payload(&st, player, &throw_cmd, &stage).unwrap()).unwrap();
+        assert_eq!(
+            throw_no_presence,
+            "spawn 2500 2000 2500 0 1500 -5000 0 1 1600"
+        );
+        let break_no_presence =
+            String::from_utf8(payload(&st, player, &break_cmd, &stage).unwrap()).unwrap();
+        assert_eq!(
+            break_no_presence,
+            "spawn 2500 2000 2500 0 1500 -5000 0 1 1600"
+        );
     }
 }

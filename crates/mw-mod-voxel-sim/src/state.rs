@@ -1,5 +1,6 @@
 //! 物理域状态：两类待查队列、已走的步数与游戏毫秒时钟。
 
+use crate::cave_sim::{CaveSimOut, CaveSimState, DripFluid, DripleafTilt};
 use crate::cells::{bp, Cells, PhysicsRead, Pos};
 use crate::composter::ComposterMap;
 use crate::fall::{key_of, FallMode, FallQueue};
@@ -25,6 +26,7 @@ pub struct PhysicsState {
     pub(crate) fall: FallQueue,
     pub(crate) flood: Flood,
     pub(crate) leaves: LeafQueue,
+    pub(crate) cave: CaveSimState,
     pub(crate) random: RandomTickState,
     pub(crate) composters: ComposterMap,
     pub(crate) rev: u64,
@@ -218,72 +220,64 @@ impl PhysicsState {
         self.observe(&Cells::new(view), &[bp(pos)]);
     }
 
-    /// 设置随机刻速率（`randomTickSpeed`，夹紧到 `0..=MAX_RANDOM_TICK_SPEED`）。
-    pub fn set_random_tick_speed(&mut self, speed: u32) {
-        self.random.set_speed(speed);
+    /// 实体踩上垂滴叶时登记或刷新倾斜状态。
+    pub fn step_on_dripleaf(&mut self, pos: Pos, now_ms: u64) -> DripleafTilt {
+        self.cave.step_on_dripleaf(pos, now_ms)
     }
 
-    /// 当前随机刻速率（`randomTickSpeed`）。
-    pub fn random_tick_speed(&self) -> u32 {
-        self.random.speed()
+    /// 实体离开垂滴叶后开始自动复位计时。
+    pub fn leave_dripleaf(&mut self, pos: Pos, now_ms: u64) {
+        self.cave.leave_dripleaf(pos, now_ms);
     }
 
-    /// 设置随机刻世界种子。
-    pub fn set_random_seed(&mut self, seed: u64) {
-        self.random.set_seed(seed);
+    /// 查询指定位置垂滴叶的当前倾斜状态。
+    pub fn dripleaf_tilt(&self, pos: Pos) -> DripleafTilt {
+        self.cave.dripleaf_tilt(pos)
     }
 
-    /// 已推进的随机刻步数。
-    pub fn random_steps(&self) -> u64 {
-        self.random.steps()
+    /// 实体踩上脆冰时触发开裂（`immune == true` 如寒袭者免疫）。
+    pub fn step_on_brittle_ice(&mut self, pos: Pos, now_ms: u64, immune: bool) -> bool {
+        self.cave.step_on_brittle_ice(pos, now_ms, immune)
     }
 
-    /// 读取指定坐标的堆肥桶层数（`0..=8`）。
-    pub fn composter_level(&self, pos: Pos) -> u8 {
-        self.composters.level(pos)
+    /// 查询指定位置脆冰的当前开裂阶段（0 表示完整）。
+    pub fn brittle_ice_stage(&self, pos: Pos) -> u8 {
+        self.cave.brittle_ice_stage(pos)
     }
 
-    /// 读取指定坐标的堆肥桶比较器模拟信号强度（`0..=8`）。
-    pub fn composter_signal(&self, pos: Pos) -> u8 {
-        self.composters.signal(pos)
+    /// 登记待监测光照融落与暗处生长的冰锥顶端坐标。
+    pub fn track_icicle(&mut self, top_pos: Pos, now_ms: u64) {
+        self.cave.track_icicle(top_pos, now_ms);
     }
 
-    /// 可写访问堆肥桶状态表。
-    pub fn composters_mut(&mut self) -> &mut ComposterMap {
-        &mut self.composters
+    /// 登记待催熟四阶段晶簇的晶簇母岩坐标。
+    pub fn track_budding_crystal(&mut self, pos: Pos, now_ms: u64) {
+        self.cave.track_budding_crystal(pos, now_ms);
     }
 
-    /// 只读访问堆肥桶状态表。
-    pub fn composters(&self) -> &ComposterMap {
-        &self.composters
+    /// 显式将失支撑或触发融落的尖刺顶端排入坠落队列。
+    pub fn queue_spike_collapse(&mut self, top_pos: Pos) {
+        self.cave.queue_spike_collapse(top_pos);
     }
 
-    /// 推进确定性随机刻至 `until_ms`，仅采样 `loaded_chunks` 中属于 `active_chunks` 的区块。
-    ///
-    /// `skip_managed` 为真时跳过由 `farm` 可选包托管的耕地作物与树苗。
-    /// 返回本次拟议的格子变化（按位置升序）。
-    pub fn advance_random_ticks(
+    /// 查询滴水石锥上方是否存在水源或熔岩滴落源。
+    pub fn drip_fluid_above(view: &dyn PhysicsRead, pos: Pos) -> Option<DripFluid> {
+        CaveSimState::drip_fluid_above(view, pos)
+    }
+
+    /// 推进洞穴动态机制至 `now_ms`，返回拟议写入及坠落/碎冰/风铃事件。
+    pub fn advance_cave(
         &mut self,
         view: &dyn PhysicsRead,
-        until_ms: u64,
-        active_chunks: Option<&std::collections::BTreeSet<Pos>>,
-        loaded_chunks: &[Pos],
-        skip_managed: bool,
-    ) -> Vec<(Pos, mw_world::BlockId)> {
-        let mut cells = Cells::new(view);
-        let ran = crate::random_tick::run_random_ticks(
-            &mut self.random,
-            &mut cells,
-            until_ms,
-            active_chunks,
-            loaded_chunks,
-            |cells, pos, seed, step| {
-                crate::growth::random_tick_cell(cells, pos, seed, step, skip_managed);
-            },
-        );
-        if ran > 0 {
-            self.composters.settle_full(active_chunks);
-        }
-        cells.into_sets()
+        now_ms: u64,
+        light_at: impl Fn(Pos) -> u8,
+        in_cinder_rift: impl Fn(Pos) -> bool,
+    ) -> CaveSimOut {
+        self.cave.advance(view, now_ms, light_at, in_cinder_rift)
+    }
+
+    /// 返回当前待推进的洞穴动态机制条目总数。
+    pub fn cave_pending_count(&self) -> usize {
+        self.cave.pending_count()
     }
 }

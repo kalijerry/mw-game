@@ -1,4 +1,11 @@
-//! 联机叠加界面：右上角状态徽标、`Tab` 统一表格玩家列表、E4 断线/重连模态卡片（零裸 `egui::Window`）。
+//! 联机叠加界面：右上角状态徽标、`Tab` 统一表格玩家列表、方位指示条、好友邀请面板与断线弹窗。
+
+mod api;
+mod locator_bar;
+mod social_invites;
+mod social_panel;
+pub use social_panel::{SocialCmd, SocialState};
+use std::cell::RefCell;
 
 use super::stage::to_layout;
 use super::theme_bridge::{
@@ -36,6 +43,16 @@ pub struct NetHudState {
     pub players: Vec<(u64, String)>,
     pub revision: u64,
     pub show_modal: bool,
+    /// 本机最近一次测得的往返延迟（毫秒）。
+    pub self_rtt_ms: Option<u32>,
+    /// 服务端 `locatorBar` 游戏规则是否开启（默认开启）。
+    pub locator_enabled: bool,
+    /// 客户端设置里是否开启玩家方位指示条（默认开启）。
+    pub show_locator_bar: bool,
+    /// 同维度其他玩家的方位采样（含潜行与隐匿标志）。
+    pub locator_samples: Vec<mw_ui::locator_bar::LocatorSample>,
+    /// 好友列表与房主临时邀请码面板状态。
+    pub social: RefCell<SocialState>,
 }
 
 impl NetHudState {
@@ -47,6 +64,11 @@ impl NetHudState {
             players: Vec::new(),
             revision: 0,
             show_modal: false,
+            self_rtt_ms: None,
+            locator_enabled: true,
+            show_locator_bar: true,
+            locator_samples: Vec::new(),
+            social: RefCell::new(SocialState::default()),
         }
     }
 
@@ -153,8 +175,11 @@ impl Overlay {
         let Some(net) = &self.net else {
             return;
         };
-        if self.show_players && !net.show_modal {
+        if self.show_players && !net.show_modal && !net.social_open() {
             self.draw_players(p, pal, screen, net);
+        }
+        if net.social_open() && !net.show_modal {
+            net.social.borrow_mut().draw(ctx, pal, screen);
         }
         if net.show_modal {
             self.draw_net_modal(ctx, pal, screen, net);

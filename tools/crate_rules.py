@@ -48,6 +48,9 @@ CRATES = {
     "mw-crew": ("crates/mw-crew", {"glam", "mw-command", "mw-coord", "mw-pathfind"}),
     "mw-crops": ("crates/mw-crops", {"mw-coord", "mw-genome", "serde", "serde_json"}),
     "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
+    "mw-demo-scene": ("crates/mw-demo-scene", {
+        "mw-content", "mw-items", "mw-machine", "mw-power", "mw-world", "serde", "serde_json",
+    }),
     "mw-diet": ("crates/mw-diet", {"mw-coord", "serde", "serde_json"}),
     "mw-drops": ("crates/mw-drops", {"mw-coord", "mw-physics", "mw-space"}),
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
@@ -65,6 +68,7 @@ CRATES = {
     "mw-gates": ("crates/mw-gates", set()),
     "mw-forge-ring": ("crates/mw-forge-ring", {"mw-motion", "mw-physics", "mw-ring", "mw-space-store", "mw-space-walk", "mw-structure", "mw-world"}),
     "mw-gear": ("crates/mw-gear", {"mw-coord", "serde", "serde_json"}),
+    "mw-geartrain": ("crates/mw-geartrain", {"mw-coord"}),
     "mw-genome": ("crates/mw-genome", {"serde", "serde_json"}),
     "mw-gun-deck": ("crates/mw-gun-deck", {"mw-gunnery", "mw-motion", "mw-space-store", "mw-world"}),
     "mw-gunnery": ("crates/mw-gunnery", {"mw-armor", "mw-coord", "mw-motion"}),
@@ -83,7 +87,7 @@ CRATES = {
     "mw-mine": ("crates/mw-mine", set()),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
-        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-tolerance", "mw-power", "mw-sandbox", "mw-save", "mw-thermal",
+        "mw-core", "mw-geartrain", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-tolerance", "mw-power", "mw-sandbox", "mw-save", "mw-thermal",
         "mw-world", "serde", "serde_json",
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),

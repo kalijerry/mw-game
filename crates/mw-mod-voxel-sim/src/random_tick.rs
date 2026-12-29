@@ -19,7 +19,7 @@ pub const MAX_RANDOM_TICK_STEPS: u32 = 4;
 /// 每个随机刻步最多采样的活跃区块数（超过时按步号轮转）。
 pub const MAX_RANDOM_TICK_CHUNKS: usize = 64;
 /// 随机刻状态段的可选标记字节（与流体、树叶、堆肥桶标记互不冲突）。
-pub(crate) const RANDOM_TICK_TAG: u8 = 0xFC;
+pub(crate) const RANDOM_TICK_TAG: u8 = 0xFA;
 
 /// 确定性随机刻状态（步数、速率与世界种子）。
 #[derive(Clone, Debug, PartialEq, Eq)]

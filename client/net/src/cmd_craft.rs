@@ -55,6 +55,15 @@ impl SessionCmd {
             Self::Enchant(cmd) => AuthorityCommand::Enchant(cmd),
             Self::Throw { from, count, aim } => AuthorityCommand::Throw { from, count, aim },
             Self::Palette { item, button } => AuthorityCommand::Palette { item, button },
+            Self::PickBlock {
+                pos,
+                with_data,
+                slot,
+            } => AuthorityCommand::PickBlock {
+                pos,
+                with_data,
+                slot,
+            },
             // 区块修订 0 表示不核对。
             Self::UseBlock {
                 pos,

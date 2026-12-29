@@ -24,7 +24,12 @@ impl Play {
                 self.using = down && active;
                 self.use_pressed |= down && active;
             }
-            mw_ui::Action::PickBlock => self.pick |= down && active,
+            mw_ui::Action::PickBlock => {
+                if down && active {
+                    self.pick = true;
+                    self.pick_data |= self.input.ctrl();
+                }
+            }
             _ => {}
         }
     }

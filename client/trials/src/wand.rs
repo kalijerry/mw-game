@@ -2,8 +2,9 @@
 //! 组装机用板和控制板装端帽。
 
 use crate::hosted::{at, settle};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use mw_network::authority::Scene;
+use mw_world::BlockPos;
 
 /// 这一排离出生点几格。
 const Z: i32 = -4;
@@ -13,7 +14,8 @@ pub(crate) fn build(scene: &mut Scene<'_>) -> Result<()> {
     for x in [-1, 1] {
         scene.put(at(x, 1, Z), "essence_furnace")?;
     }
-    scene.put(at(2, 1, Z), "assembler")?;
+    let assembler = at(2, 1, Z);
+    scene.put(assembler, "assembler")?;
     for x in -2..=2 {
         scene.put(at(x, 1, Z - 1), "cable")?;
     }
@@ -22,6 +24,19 @@ pub(crate) fn build(scene: &mut Scene<'_>) -> Result<()> {
     scene.put(at(2, 1, Z - 2), "generator")?;
     scene.put(at(3, 1, Z), "chest")?;
     settle(scene, 10)?;
+    // 装配机需先选定配方才开工，布景时预选一级端帽方便进场即试。
+    let pos = BlockPos::new(assembler[0], assembler[1], assembler[2]);
+    let ind = &mut scene.factory()?.industry;
+    let out = ind.items().id("wand_cap_t1").context("缺少端帽物品")?.0;
+    let recipe = ind
+        .shop
+        .recipes_at(pos)
+        .into_iter()
+        .find(|r| r.outputs.first().is_some_and(|&(i, _)| i == out))
+        .context("装配机没有端帽配方")?
+        .id;
+    ind.set_machine_recipe(pos, Some(recipe))
+        .map_err(anyhow::Error::msg)?;
     for pos in [at(-2, 1, Z - 2), at(2, 1, Z - 2)] {
         scene.fuel(pos, "coal", 16)?;
     }

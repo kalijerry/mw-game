@@ -1,0 +1,1 @@
+item.warp_pearl = 跃迁珍珠

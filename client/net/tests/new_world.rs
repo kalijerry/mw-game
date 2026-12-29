@@ -22,8 +22,8 @@ impl ChunkSource for Pending {
     }
 }
 
-/// 联机客户端按这组玩法包认得的方块名。
-fn client_blocks(packs: PackConfig) -> BTreeSet<String> {
+/// 联机客户端按这组玩法包认得的方块名（保留登记顺序，供核对编号一致）。
+fn client_blocks(packs: PackConfig) -> Vec<String> {
     let game = VoxelGame::open_remote(
         &Default::default(),
         Arc::new(Pending),
@@ -34,7 +34,13 @@ fn client_blocks(packs: PackConfig) -> BTreeSet<String> {
     .unwrap();
     let registry = game.registry_arc();
     (0..registry.len() as u32)
-        .filter_map(|i| registry.def(BlockId(i)).map(|d| d.name.clone()))
+        .map(|i| {
+            registry
+                .def(BlockId(i))
+                .expect("client block id should exist")
+                .name
+                .clone()
+        })
         .collect()
 }
 
@@ -186,8 +192,19 @@ fn every_choice_writes_the_expected_world() {
             let world_kind = format!("{kind} sim={sim} packs={}", choice.profile_packs);
             assert_eq!(record("profile"), world_kind, "{case}");
             let saved: BTreeSet<String> = meta.names.names().iter().cloned().collect();
-            let lost: Vec<_> = known.difference(&saved).collect();
+            let lost: Vec<_> = known.iter().filter(|n| !saved.contains(*n)).collect();
             assert!(lost.is_empty(), "{case} missing {lost:?}");
+            // 全量默认包建出的新世界须与客户端方块编号逐项一致，进程内直传才可零拷贝共享。
+            if choice.flags == [true, true, true, true, true] {
+                let server = meta.names.names();
+                let diff = server.iter().zip(&known).position(|(s, c)| s != c);
+                assert!(
+                    diff.is_none() && server.len() == known.len(),
+                    "{case} block order mismatch at {diff:?}: srv_len={} cli_len={}",
+                    server.len(),
+                    known.len()
+                );
+            }
             serve(&dir, spawn);
         }
     }

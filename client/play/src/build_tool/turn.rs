@@ -115,43 +115,51 @@ impl VoxelGame {
         true
     }
 
-    /// 放一份手里的蓝图要用的料：每种写需要多少，生存模式再写背包里有多少。
+    /// 放一份手里的蓝图要用的料：每种写需要多少，生存模式结合已放方块显示背包与缺料清单。
     pub(super) fn list_materials(&self, survival: Option<&Survival<'_>>, notes: &mut Vec<String>) {
-        let Some(bp) = &self.build.blueprint else {
+        let Some(report) = self.blueprint_shortfall(survival, &BTreeMap::new()) else {
             return super::note(notes, "play.build.no_blueprint");
         };
-        let mut need = BTreeMap::new();
-        for &cell in bp.cells.iter().filter(|&&c| c > 0) {
-            *need.entry(cell).or_insert(0u32) += 1;
-        }
-        let survival = survival.filter(|s| s.mode == Mode::Survival);
-        let rows: Vec<String> = need
-            .into_iter()
-            .map(|(cell, count)| {
-                let name = &bp.palette[usize::from(cell) - 1];
-                let item = self
-                    .registry
-                    .lookup(name)
-                    .and_then(|id| self.bindings.item_of(id));
-                match (item, survival) {
-                    (Some(item), Some(s)) => format!(
-                        "{} {}/{count}",
-                        crate::i18n::item_def_name(s.items.get(item)),
-                        s.inv.inv.count(item)
-                    ),
-                    (Some(item), None) => {
-                        let items = &self.dim.simulation.state().base.items;
-                        format!("{} ×{count}", crate::i18n::item_def_name(items.get(item)))
-                    }
-                    (None, _) => format!("{name} ×{count}"),
+        let active = survival.filter(|s| s.mode == Mode::Survival).is_some();
+        let rows: Vec<String> = report
+            .rows
+            .iter()
+            .map(|r| {
+                if active {
+                    let rem = r.need.saturating_sub(r.placed);
+                    format!("{} {}/{rem}", r.label, r.in_backpack)
+                } else {
+                    format!("{} ×{}", r.label, r.need)
                 }
             })
             .collect();
-        let key = match survival {
-            Some(_) => "play.build.materials_have",
-            None => "play.build.materials",
+        let key = if active {
+            "play.build.materials_have"
+        } else {
+            "play.build.materials"
         };
         notes.push(crate::i18n::tr_args(key, &[("list", &rows.join(" · "))]));
+        if active {
+            let mut missing = BTreeMap::new();
+            for (item_key, gap) in &report.missing_items {
+                let label = report
+                    .rows
+                    .iter()
+                    .find(|r| r.item_key.as_deref() == Some(item_key.as_str()))
+                    .map_or(item_key.as_str(), |r| r.label.as_str());
+                *missing.entry(label.to_string()).or_insert(0) += gap;
+            }
+            for (block, gap) in &report.missing {
+                if let Some(row) = report
+                    .rows
+                    .iter()
+                    .find(|r| r.block == *block && r.item_key.is_none())
+                {
+                    *missing.entry(row.label.clone()).or_insert(0) += gap;
+                }
+            }
+            super::missing_note(&missing, notes);
+        }
     }
 }
 

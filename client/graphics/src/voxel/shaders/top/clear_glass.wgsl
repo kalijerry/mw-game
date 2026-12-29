@@ -28,7 +28,7 @@ fn lit_clear(i: Thick, world: vec3<f32>, needed: f32) -> Lit {
 
 // 不做折射：平的玻璃看出去几乎不变形，按画面去挪，后面的细框会撕开或变成两条。
 // `nearest`：最靠近眼睛的那块，只有它在画面里找倒影，后面的只映天。
-fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool) -> Slab {
+fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool, uv_x: vec2<f32>, uv_y: vec2<f32>) -> Slab {
     let far = length(i.near);
     let dir = i.near / far;
     let n = i.normal;
@@ -61,8 +61,8 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool) -> Slab
     let left = tinted * (1. - shine);
     var add = mirrored * shine;
     // 高光是一格格的反光，跟着天色走，叠在后面的东西上，不挡住它。远得一个像素盖住几格时淡掉。
-    let px = max(length(dpdx(i.uv)), length(dpdy(i.uv))) * 16.;
-    let glint = glass_texel(i.uv, i.tile) * (1. - smoothstep(0.8, 2.5, px));
+    let px = max(length(uv_x), length(uv_y)) * 16.;
+    let glint = tile_grad(i.uv, i.tile, uv_x, uv_y) * (1. - smoothstep(0.8, 2.5, px));
     // 染色玻璃贴图上淡淡的底色是给低档用的，这里的颜色按厚度算。
     add += albedo(glint.rgb) * light.around * 0.35 * smoothstep(0.5, 0.9, glint.a);
     add += min(light.sun * glare, vec3(20.));

@@ -34,6 +34,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::INV_REQUEST
         || tag == crate::authority::CHEST_REQUEST
         || tag == crate::authority::NEARBY_REQUEST
+        || tag == crate::authority::DROPS_REQUEST
         || tag == crate::authority::FACTORY_REQUEST
         || tag == crate::authority::VAULT_REQUEST
         || tag == crate::authority::CARGO_REQUEST
@@ -239,6 +240,7 @@ impl Handlers {
             a::INV_REQUEST => live()?.respond_inv(reader).await?,
             a::CHEST_REQUEST => live()?.respond_chest(reader).await?,
             a::NEARBY_REQUEST => live()?.respond_nearby(reader).await?,
+            a::DROPS_REQUEST => live()?.respond_drops(reader).await?,
             a::FACTORY_REQUEST => live()?.respond_factory(reader).await?,
             a::VAULT_REQUEST => live()?.respond_vault(reader).await?,
             a::CARGO_REQUEST => live()?.respond_cargo(reader).await?,

@@ -77,7 +77,7 @@ fn catalog_in_order(
                 mw_voyage::blocks::append_items(catalog)?;
             }
             mw_sandbox::append_tool_tail(catalog)?;
-            // 版本的配方差异打在全部内置内容之上，和服务端同一个位置。
+            mw_packs::spawn_eggs::append_for_ids(catalog, &enabled)?;
             cfg.edition.apply(catalog, |p| enabled.contains(&p))?;
             let mut late = packs.iter().filter(|p| last(p.as_ref()));
             late.try_for_each(|p| p.register_items(catalog))
@@ -204,10 +204,11 @@ pub(crate) fn build_noting(
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Tail, &mut registry)?;
     #[cfg(feature = "factory")]
     let tail_end = registry.len() as u32;
-    // 远行方块排在最后，前面的编号都不动。
+    // 远行方块、六厅纪念台与附魔/主线/活塞/制图等设施追加在最后，不扰动既有方块编号。
     #[cfg(feature = "factory")]
     if enable_factory {
         mw_voyage::blocks::register_blocks(&mut registry)?;
+        mw_packs::realm_trophy::register_blocks(&mut registry)?;
     }
     tail::register_tail(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {

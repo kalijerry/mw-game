@@ -157,6 +157,7 @@ impl PhysicsState {
             )
         });
         self.leaves.note_placed(cells, changed);
+        self.cave.observe_changed(cells, changed);
         let mut leaf_changed = Vec::new();
         for &p in changed {
             if !self.composters.is_empty()

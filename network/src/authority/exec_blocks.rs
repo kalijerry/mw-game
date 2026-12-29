@@ -130,6 +130,16 @@ fn commit(
         super::bell::ring(st, player, pos)?;
         return Ok(receipt);
     }
+    if name_at(at).is_some_and(|n| mw_sandbox::signal_names::is_note_block(&n)) {
+        ensure!(st.claims_allow_edit(player, pos), "claim permission denied");
+        let receipt = CommandReceipt {
+            chunk: chunk_of_block(&pos),
+            revision: st.world.revision(TERRAIN_ID).unwrap_or(0),
+            placements: terrain.placements,
+        };
+        st.tune_note_block(pos);
+        return Ok(receipt);
+    }
     let said = notice(&name_at, at, has_pickaxe);
     let circuit = name_at(at)
         .and_then(|n| mw_circuit::Piece::parse(&n))

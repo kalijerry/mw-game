@@ -39,6 +39,15 @@ const TERMINAL: f32 = 30.0;
 /// 泡在水里每秒被拖慢的比例。
 const WATER_DRAG: f32 = 3.0;
 
+/// 矿车在单步推进中发生的最大碰撞速度（格/秒），供炸药矿车判断是否起爆。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CartImpact {
+    /// 脱轨后垂直落地时的速度大小。
+    pub fell_speed: f32,
+    /// 水平撞墙或撞到轨道尽头挡块时的速度大小。
+    pub wall_speed: f32,
+}
+
 impl Wagon {
     /// 停在 `pos`、车头朝 `yaw` 的矿车：那里有铁轨就在轨上，没有就算脱了轨。
     pub fn at<R: RailView + ?Sized>(rails: &R, pos: DVec3, yaw: f32) -> Self {
@@ -49,6 +58,26 @@ impl Wagon {
                 vel: Vec3::ZERO,
                 yaw,
             }),
+        }
+    }
+
+    /// 当前是否仍在铁轨上。
+    pub fn is_railed(&self) -> bool {
+        matches!(self, Self::Railed(_))
+    }
+
+    /// 沿轨速度（脱轨时返回速度向量长度）。
+    pub fn speed(&self) -> f32 {
+        match self {
+            Self::Railed(c) => c.speed,
+            Self::Loose(l) => l.vel.length(),
+        }
+    }
+
+    /// 设置在轨速度（用于动力炉矿车推动前车），夹取到 `0..=max_speed`。
+    pub fn set_speed(&mut self, speed: f32, max_speed: f32) {
+        if let Self::Railed(c) = self {
+            c.speed = speed.clamp(0.0, max_speed);
         }
     }
 
@@ -86,6 +115,20 @@ impl Wagon {
         drive: CartDrive,
         dt: f32,
     ) {
+        let _ = self.step_with_impact(world, rails, p, physics, drive, dt);
+    }
+
+    /// 推进 `dt` 秒并返回本步记录的最高落地与撞墙速度。
+    pub fn step_with_impact<W: VoxelView + ?Sized, R: RailView + ?Sized>(
+        &mut self,
+        world: &W,
+        rails: &R,
+        p: &CartParams,
+        physics: &PhysicsRegistry,
+        drive: CartDrive,
+        dt: f32,
+    ) -> CartImpact {
+        let mut impact = CartImpact::default();
         if let Self::Railed(c) = self {
             if drive.flip && c.speed == 0.0 {
                 c.reverse();
@@ -98,22 +141,30 @@ impl Wagon {
                 Self::Railed(c) if rails.rail(c.cell).is_none() => {
                     if world.medium(c.cell) == Medium::Solid {
                         // 没载入，或者铁轨被方块换掉了。
+                        impact.wall_speed = impact.wall_speed.max(c.speed);
                         c.speed = 0.0;
-                        return;
+                        return impact;
                     }
                     *self = Self::Loose(c.let_go());
                     continue;
                 }
                 Self::Railed(c) => {
-                    if let Some(loose) = c.advance(rails, p, drive, h).filter(|l| {
+                    let before = c.speed;
+                    if let Some(loose) = c.advance(rails, p, drive, h) {
                         // 尽头顶着方块就是停车挡；没载入的地方也读作实心，原地等着。
-                        world.medium(cell_at(l.pos)) != Medium::Solid
-                    }) {
-                        *self = Self::Loose(loose);
+                        if world.medium(cell_at(loose.pos)) != Medium::Solid {
+                            *self = Self::Loose(loose);
+                        } else {
+                            impact.wall_speed = impact.wall_speed.max(before);
+                        }
+                    } else if c.t == 1.0 && c.speed == 0.0 && before > 0.0 {
+                        impact.wall_speed = impact.wall_speed.max(before);
                     }
                 }
                 Self::Loose(l) => {
-                    l.advance(world, p, physics, h);
+                    let step_hit = l.advance(world, p, physics, h);
+                    impact.fell_speed = impact.fell_speed.max(step_hit.fell_speed);
+                    impact.wall_speed = impact.wall_speed.max(step_hit.wall_speed);
                     if let Some(cart) = l.catch_rail(rails, p) {
                         *self = Self::Railed(cart);
                     }
@@ -121,6 +172,7 @@ impl Wagon {
             }
             left -= h;
         }
+        impact
     }
 }
 
@@ -137,7 +189,8 @@ impl LooseCart {
         p: &CartParams,
         physics: &PhysicsRegistry,
         dt: f32,
-    ) {
+    ) -> CartImpact {
+        let mut impact = CartImpact::default();
         if world.medium(cell_at(self.pos)) == Medium::Liquid {
             self.vel /= 1.0 + WATER_DRAG * dt;
         }
@@ -148,6 +201,9 @@ impl LooseCart {
         let got = sweep(world, &self.aabb(), 1, dy);
         self.pos.y += got;
         if (got - dy).abs() > 1e-6 {
+            if dy < 0.0 {
+                impact.fell_speed = (-self.vel.y).max(0.0);
+            }
             self.vel.y = 0.0;
             if dy < 0.0 {
                 let sole = Sole {
@@ -163,9 +219,11 @@ impl LooseCart {
             let got = sweep(world, &self.aabb(), axis, want);
             self.pos[axis] += got;
             if (got - want).abs() > 1e-5 {
+                impact.wall_speed = impact.wall_speed.max(self.vel[axis].abs());
                 self.vel[axis] = 0.0;
             }
         }
+        impact
     }
 
     /// 落到铁轨上就接着走，只留下顺着轨道的那部分速度。

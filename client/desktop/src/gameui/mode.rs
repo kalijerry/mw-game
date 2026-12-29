@@ -1,4 +1,4 @@
-//! 游戏模式与玩家物品的存取：生存和创造各有一份背包，切换时互换。
+//! 游戏模式与玩家物品的存取：所有模式共用同一份背包，模式只决定规则。
 
 use super::GameUi;
 use crate::survival::Mode;
@@ -6,7 +6,7 @@ use mw_items::PlayerInv;
 use mw_play::Survival;
 
 impl GameUi {
-    /// 切换模式，背包随之互换。界面打开时不切换，避免指针上的物品丢失。
+    /// 切换模式，背包内容和位置保持不变。界面打开时不切换，避免指针上的物品丢失。
     pub fn toggle_mode(&mut self) -> Result<Mode, String> {
         if self.ui.wants_pointer() {
             return Err(mw_ui::i18n::tr("desk.mode.close_ui_first"));
@@ -51,12 +51,12 @@ impl GameUi {
         self.actions.push(mw_ui::UiAction::Closed);
     }
 
-    /// 当前模式背包。
+    /// 玩家唯一背包。
     pub fn player(&self) -> &PlayerInv {
         self.host.inv()
     }
 
-    /// 当前模式背包，可写。测试里直接摆放物品用。
+    /// 玩家唯一背包，可写。测试里直接摆放物品用。
     #[cfg(test)]
     pub fn player_mut(&mut self) -> &mut PlayerInv {
         self.host.inv_mut()
@@ -87,11 +87,6 @@ impl GameUi {
         f(&mut self.host.survival())
     }
 
-    /// 换掉另一个模式的背包，体素世界用自己的方块表生成创造背包。
-    pub fn set_other_inventory(&mut self, kit: PlayerInv) {
-        self.host.set_other(kit);
-    }
-
     /// 切换触屏模式，让暂停菜单隐藏纯键盘提示并放大按钮。
     pub fn set_touch(&mut self, touch: bool) {
         self.ui.set_touch(touch);
@@ -105,6 +100,6 @@ impl GameUi {
     /// 新开一局：回到空背包的生存模式。
     #[cfg(test)]
     pub fn reset(&mut self) {
-        self.host.reset(crate::survival::creative_kit(&self.items));
+        self.host.reset();
     }
 }

@@ -63,14 +63,23 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
             .block(pos(c))
             .and_then(|id| self.registry.def(id));
         let name = def.map_or("", |d| d.name.as_str());
-        match name.strip_prefix("base:").unwrap_or(name) {
-            "ice" | "pack_ice" | "blue_ice" => Surface::Ice,
+        if let Some(kind) = crate::mobility::bounce_kind(name) {
+            return match kind {
+                crate::mobility::BounceKind::Slime => Surface::Slime,
+                crate::mobility::BounceKind::FungusSmall => Surface::BounceFungusSmall,
+                crate::mobility::BounceKind::FungusLarge => Surface::BounceFungusLarge,
+            };
+        }
+        match crate::mobility::bare_block_key(name) {
+            "ice" => Surface::Ice,
+            "pack_ice" => Surface::PackedIce,
+            "blue_ice" => Surface::BlueIce,
             "sand" | "red_sand" | "gravel" => Surface::Sand,
+            "soul_sand" => Surface::SoulSand,
             "clay" | "silt" => Surface::Mud,
             "snow" => Surface::Snow,
             "asphalt_road" => Surface::Road,
             "modified_road" => Surface::PavedRoad,
-            "slime_block" => Surface::Slime,
             "honey_block" => Surface::Honey,
             _ => Surface::Plain,
         }
@@ -105,6 +114,28 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         } else {
             mw_world::level_height(info.level)
         }
+    }
+
+    fn drag_zone(&self, c: CellVec) -> crate::mobility::DragZone {
+        let is_web = self
+            .world
+            .block(pos(c))
+            .and_then(|id| self.registry.def(id))
+            .is_some_and(|d| crate::mobility::is_cobweb(&d.name));
+        if is_web {
+            crate::mobility::DragZone::Cobweb
+        } else {
+            crate::mobility::DragZone::None
+        }
+    }
+
+    fn bubble_column(&self, c: CellVec) -> crate::mobility::BubbleColumn {
+        self.world
+            .block(pos(c))
+            .and_then(|id| self.registry.def(id))
+            .map_or(crate::mobility::BubbleColumn::None, |d| {
+                crate::mobility::bubble_column_kind(&d.name)
+            })
     }
 
     /// 看得见、不实心、不是液体本身的方块（植物、火把、水草）：准星能选中，也能挖。

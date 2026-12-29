@@ -32,11 +32,33 @@ impl VoxelGame {
         true
     }
 
+    /// 发一次容器查询（合成器读写配方）；这一格已经在查或在途太多时返回 `false`。
+    pub(super) fn ask_chest(&mut self, pos: BlockPos, ask: Ask) -> bool {
+        let Some(edits) = self.remote_edits.as_mut() else {
+            return false;
+        };
+        let sync = &mut edits.sync;
+        if sync.quick.len() >= QUERIES_IN_FLIGHT || sync.quick.contains_key(&pos) {
+            return false;
+        }
+        sync.quick.insert(pos, ask);
+        sync.chest_queries.push([pos.x, pos.y, pos.z]);
+        true
+    }
+
     /// 宿主取走要发的机器查询。
     pub fn take_remote_queries(&mut self) -> Vec<[Coord; 3]> {
         self.remote_edits
             .as_mut()
             .map(|e| std::mem::take(&mut e.sync.queries))
+            .unwrap_or_default()
+    }
+
+    /// 宿主取走要发的容器查询（自动合成器扳手复制粘贴与蓝图读写配方）。
+    pub fn take_remote_chest_queries(&mut self) -> Vec<[Coord; 3]> {
+        self.remote_edits
+            .as_mut()
+            .map(|e| std::mem::take(&mut e.sync.chest_queries))
             .unwrap_or_default()
     }
 

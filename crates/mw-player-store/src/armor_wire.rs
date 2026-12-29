@@ -13,11 +13,9 @@ use mw_save::{Reader, Writer};
 /// `inv_wire` 中护甲可选尾段的前导标记（与 `grid_wire` 长度低字节 `9` 区分）。
 pub(crate) const ARMOR_TAG: u8 = 0xA0;
 
-/// 两套背包的护甲槽是否都是空的。
-pub(crate) fn both_empty(survival: &PlayerInv, creative: &PlayerInv) -> bool {
-    [survival, creative]
-        .iter()
-        .all(|p| p.armor.slots().iter().all(Option::is_none))
+/// 护甲槽是否全部为空。
+pub(crate) fn is_empty(p: &PlayerInv) -> bool {
+    p.armor.slots().iter().all(Option::is_none)
 }
 
 /// 写一套背包的护甲槽。`remaining` 是整份分片剩余的物品数据额度。

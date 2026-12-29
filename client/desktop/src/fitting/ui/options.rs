@@ -27,6 +27,13 @@ impl Window {
         }
         let Some(room) = &mut self.room else { return };
         if !editing {
+            if let Some(root) = &room.catalog.root {
+                let pack_dir = root.join(super::super::model_pack::DIR_NAME);
+                ui.small(mw_ui::i18n::tr_args(
+                    "desk.model_pack.dir",
+                    &[("path", &pack_dir.display().to_string())],
+                ));
+            }
             for warning in &room.catalog.warnings {
                 ui.colored_label(ui.visuals().warn_fg_color, warning);
             }
@@ -97,14 +104,22 @@ impl Window {
                 || tr(&format!("desk.outfit.{id}")),
                 |look| look.name.clone(),
             );
+            let author = room.catalog.packs.get(id).map(|p| p.author.as_str());
             if !query.is_empty()
                 && !id.contains(&query)
                 && !label.to_ascii_lowercase().contains(&query)
+                && !author.is_some_and(|a| a.to_ascii_lowercase().contains(&query))
             {
                 continue;
             }
             found = true;
-            let line = format!("{label}  ·  {id}");
+            let line = match author {
+                Some(a) => {
+                    let who = mw_ui::i18n::tr_args("desk.model_pack.author", &[("author", a)]);
+                    format!("{label}  ·  {who}  ·  {id}")
+                }
+                None => format!("{label}  ·  {id}"),
+            };
             let b = egui::Button::selectable(id == room.selected(), &line).truncate();
             if ui
                 .add_sized([ui.available_width(), 36.], b)

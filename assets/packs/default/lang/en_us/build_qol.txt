@@ -1,0 +1,16 @@
+build_qol.pick.creative_only = Pick with data is only available in Creative mode
+build_qol.pick.too_large = Target data is too large to copy
+build_qol.pick.locked = Target container is locked and cannot be copied
+build_qol.pick.copied = Copied {name} with container data
+build_qol.preset.creative_only = Hotbar presets are only available in Creative mode
+build_qol.preset.saved = Saved hotbar preset {slot}
+build_qol.preset.loaded = Loaded hotbar preset {slot}
+build_qol.preset.empty = Hotbar preset {slot} is empty
+build_qol.preset.save_failed = Failed to save hotbar presets: {error}
+build_qol.ghost.on = Placement orientation preview enabled
+build_qol.ghost.off = Placement orientation preview disabled
+build_qol.mirror.off = Horizontal mirror guide disabled
+build_qol.mirror.set = Horizontal mirror guide: {axis} = {coord}
+build_qol.mirror.denied = Mirror and range build assists require Creative or builder permission
+build_qol.range.mode = Range preview: {mode}
+settings.field.build_ghost_preview = Placement orientation preview

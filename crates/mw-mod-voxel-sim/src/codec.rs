@@ -7,6 +7,7 @@
 //! 坐标按 `mw_coord` 的格式写：默认是 `i32`，开 `wide` 是 64 位。
 //! 欠时不单独存：流体欠时为现时毫秒减 50 倍流体步数，下落欠时同理。
 
+use crate::cave_sim_codec::CAVE_TAG;
 use crate::cells::Pos;
 use crate::composter::COMPOSTER_TAG;
 use crate::fall::{key_of, pos_of};
@@ -46,6 +47,7 @@ pub fn encode_v1(s: &PhysicsState) -> Vec<u8> {
     }
     s.flood.encode(&mut w);
     s.leaves.encode(&mut w);
+    s.cave.encode(&mut w);
     s.random.encode(&mut w);
     s.composters.encode(&mut w);
     w.finish()
@@ -98,6 +100,7 @@ pub fn decode_v1(bytes: &[u8]) -> Result<PhysicsState, String> {
         let tag = r.u8()?;
         match tag {
             LEAVES_TAG | PLACED_TAG => s.leaves.decode_section(tag, &mut r)?,
+            CAVE_TAG => s.cave.decode_section(&mut r)?,
             RANDOM_TICK_TAG if !seen_random => {
                 seen_random = true;
                 s.random.decode_section(&mut r)?;

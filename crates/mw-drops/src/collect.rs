@@ -90,34 +90,85 @@ impl Drops {
         can_accept: &dyn Fn(u32, u32, u32) -> bool,
     ) {
         let p = self.params;
-        let locs = &self.locs;
-        let data = &self.data;
-        let max_radius = f64::from(radius.max(p.attract_radius));
-        for d in &mut self.list {
-            let matches = match locs.get(&d.id) {
-                Some(l) => l.same_space(loc),
-                None => loc.is_overworld(),
-            };
-            if !matches || d.delay > 0.0 {
-                continue;
-            }
-            let to = [
-                player[0] - d.pos[0],
-                player[1] - d.pos[1],
-                player[2] - d.pos[2],
-            ];
-            let dist = (to[0] * to[0] + to[1] * to[1] + to[2] * to[2]).sqrt();
-            if dist <= f64::from(p.pickup_radius) || dist > max_radius {
-                continue;
-            }
-            let drop_data = data.get(&d.id).copied().unwrap_or(0);
-            if !can_accept(d.item, drop_data, d.count) {
-                continue;
-            }
+        let max_r = f64::from(radius.max(p.attract_radius));
+        self.pull_in(loc, player, max_r, can_accept, |d, to, dist| {
             let pull = (f64::from(p.attract_speed * dt) / dist).min(1.0);
             for (k, t) in to.iter().enumerate() {
                 d.pos[k] += t * pull;
                 d.vel[k] = 0.0;
+            }
+        });
+    }
+
+    /// 以速度牵引方式吸附 `loc` 空间内冷却已过、处于 `(pickup_radius, attract_radius]`
+    /// 且满足 `can_accept(item, data, count)` 的掉落物。
+    ///
+    /// 按距离近强远弱加速牵引并自动唤醒休眠态；满包时保持位置、速度与休眠态不变（#3232）。
+    pub fn attract_vel_in(
+        &mut self,
+        loc: &DropLocation,
+        player: [f64; 3],
+        dt: f32,
+        can_accept: &dyn Fn(u32, u32, u32) -> bool,
+    ) {
+        self.attract_vel_in_radius(loc, player, dt, self.params.attract_radius, can_accept);
+    }
+
+    /// 同 [`Drops::attract_vel_in`]，允许指定更大的吸附半径。
+    pub fn attract_vel_in_radius(
+        &mut self,
+        loc: &DropLocation,
+        player: [f64; 3],
+        dt: f32,
+        radius: f32,
+        can_accept: &dyn Fn(u32, u32, u32) -> bool,
+    ) {
+        if !dt.is_finite() || dt <= 0.0 {
+            return;
+        }
+        let p = self.params;
+        let max_r = f64::from(radius.max(p.attract_radius));
+        let mut wake_ids = Vec::new();
+        self.pull_in(loc, player, max_r, can_accept, |d, to, dist| {
+            let prox = (1.0 - dist / max_r).clamp(0.0, 1.0);
+            let speed = f64::from(p.attract_speed) * (0.35 + 0.65 * prox);
+            let blend = 1.0 - (-(8.0 + 18.0 * prox) * f64::from(dt)).exp();
+            for (k, t) in to.iter().enumerate() {
+                let cur = f64::from(d.vel[k]);
+                d.vel[k] = (cur + ((t / dist) * speed - cur) * blend) as f32;
+            }
+            wake_ids.push(d.id);
+        });
+        for id in wake_ids {
+            self.wake_drop(id);
+        }
+    }
+
+    fn pull_in(
+        &mut self,
+        loc: &DropLocation,
+        player: [f64; 3],
+        max_r: f64,
+        can_accept: &dyn Fn(u32, u32, u32) -> bool,
+        mut apply: impl FnMut(&mut crate::ItemDrop, [f64; 3], f64),
+    ) {
+        let min_r = f64::from(self.params.pickup_radius);
+        for d in &mut self.list {
+            let same = self
+                .locs
+                .get(&d.id)
+                .map_or_else(|| loc.is_overworld(), |l| l.same_space(loc));
+            if !same || d.delay > 0.0 {
+                continue;
+            }
+            let to = [0, 1, 2].map(|k| player[k] - d.pos[k]);
+            let dist = (to[0] * to[0] + to[1] * to[1] + to[2] * to[2]).sqrt();
+            if !dist.is_finite() || dist <= min_r || dist > max_r {
+                continue;
+            }
+            let data = self.data.get(&d.id).copied().unwrap_or(0);
+            if can_accept(d.item, data, d.count) {
+                apply(d, to, dist);
             }
         }
     }

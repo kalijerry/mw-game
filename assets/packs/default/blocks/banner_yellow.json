@@ -1,0 +1,9 @@
+{
+  "base:banner_yellow": {
+    "faces": {
+      "all": "cloth_yellow"
+    },
+    "model": "faces",
+    "soaks": "cloth"
+  }
+}

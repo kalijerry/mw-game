@@ -122,6 +122,7 @@ pub(super) fn hud_for(
         expedition: None,
         magic: None,
         bio: None,
+        instruments: Default::default(),
     }
 }
 

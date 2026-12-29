@@ -124,7 +124,7 @@ impl Screen {
         method: Method,
     ) -> Result<Self, String> {
         // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
-        // 一页最多 2048 层；再多的贴图放第二页（见 voxel::layers::PAGES）。
+        // 一页最多 2048 层；再多的贴图分页存放（见 voxel::layers::PAGES）。
         let desc = DeviceDescriptor {
             required_features: adapter.features() & OPTIONAL_FEATURES.union(UPSCALE),
             required_limits: Limits {
@@ -132,7 +132,8 @@ impl Screen {
                     .limits()
                     .max_texture_array_layers
                     .clamp(256, 2048),
-                // 最高档的水和冰一步要读 18 张贴图（含手画机器的图集和干舱格子），默认只许 16 张。
+                // 最高档三页贴图时，冰和玻璃一步最多读 21 张（水/打光/雾各 19 张，含图集和干舱格子），
+                // 默认只许 16 张；非延迟/普通档最多 12 张。
                 max_sampled_textures_per_shader_stage: adapter
                     .limits()
                     .max_sampled_textures_per_shader_stage

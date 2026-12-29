@@ -1,19 +1,6 @@
 {
  "items": [
   {
-   "key": "glow_berry",
-   "name": "发光浆果",
-   "category": "other",
-   "max_stack": 64,
-   "color": 16236644,
-   "food": {
-    "satiety": 2,
-    "groups": [
-     "fruit"
-    ]
-   }
-  },
-  {
    "key": "kelp",
    "name": "海带",
    "category": "material",
@@ -58,7 +45,6 @@
  ],
  "recipes": [],
  "sources": {
-  "glow_berry": "采摘发光浆果垂藤获得",
   "kelp": "水下采集海带获得",
   "moss_block": "洞穴与林地采集或骨粉扩散获得",
   "mycelium": "菌丝地表采集获得",

@@ -84,3 +84,55 @@ fn survival_players_and_bad_item_numbers_are_refused_without_a_trace() {
     assert!(c.exec(&req).is_err());
     assert_eq!(c.digest(), before);
 }
+
+#[test]
+fn switching_mode_keeps_positions_and_palette_items_persist_back_to_survival() {
+    use mw_mod_player::Mode;
+    let mut w = World::new();
+    w.join(ME, &[("dirt", 5)]);
+    // 把 dirt 放到快捷栏 2 号格并选中它。
+    let mut core = w.players.core(ME).unwrap().clone();
+    core.inv.inv.set(0, None);
+    core.inv.inv.set(2, Some(w.stack("dirt", 5)));
+    core.inv.inv.set(14, Some(w.stack("stone", 9)));
+    core.inv.off.set(0, Some(w.stack("cobble", 3)));
+    core.inv.select(2);
+    w.players.insert(ME, core, 0);
+
+    // 生存下不能取物。
+    let req = w.request(ME, palette("stone", &w, 2));
+    assert!(w.exec(&req).is_err());
+
+    // 切到创造：同一份背包，所有格位原样不动。
+    let mut core = w.players.core(ME).unwrap().clone();
+    core.mode = Mode::Creative;
+    w.players.insert(ME, core, 0);
+    let c = w.players.core(ME).unwrap();
+    assert_eq!(c.inv.inv.get(2), Some(w.stack("dirt", 5)));
+    assert_eq!(c.inv.inv.get(14), Some(w.stack("stone", 9)));
+    assert_eq!(c.inv.off.get(0), Some(w.stack("cobble", 3)));
+    assert_eq!(c.inv.selected, 2);
+
+    // 创造取物：拿一组 cobble 放进背包，再用垃圾格清掉光标。
+    let req = w.request(ME, palette("cobble", &w, 2));
+    w.exec(&req).unwrap();
+    let req = w.request(ME, palette("dirt", &w, 4));
+    w.exec(&req).unwrap();
+    assert_eq!(w.cursor(ME), Some(("dirt".into(), 64)));
+    let req = w.request(ME, palette("", &w, 3));
+    w.exec(&req).unwrap();
+    assert_eq!(w.cursor(ME), None);
+
+    // 切回生存：原物品位置不变且新取物保留，再次拒绝取物。
+    let mut core = w.players.core(ME).unwrap().clone();
+    core.mode = Mode::Survival;
+    w.players.insert(ME, core, 0);
+    let c = w.players.core(ME).unwrap();
+    assert_eq!(c.inv.inv.get(2), Some(w.stack("dirt", 5)));
+    assert_eq!(c.inv.inv.get(14), Some(w.stack("stone", 9)));
+    assert_eq!(c.inv.off.get(0), Some(w.stack("cobble", 3)));
+    assert_eq!(c.inv.selected, 2);
+    assert!(c.inv.inv.count(w.reg.id("cobble").unwrap()) >= 64);
+    let req = w.request(ME, palette("stone", &w, 2));
+    assert!(w.exec(&req).is_err());
+}

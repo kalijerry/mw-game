@@ -5,6 +5,7 @@
 mod blueprint_api;
 mod boxes;
 mod paste;
+mod shortfall;
 mod turn;
 
 use crate::game::VoxelGame;
@@ -15,6 +16,7 @@ use mw_player::FrameOutput;
 use mw_world::{BlockPos, Coord};
 use paste::PasteJob;
 pub use paste::PasteReport;
+pub use shortfall::{BlueprintMaterialRow, BlueprintShortfall};
 mod paste_here;
 
 /// 玩家按键发出的一条操作。

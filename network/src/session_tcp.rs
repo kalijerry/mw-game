@@ -68,6 +68,7 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
     }
     if query.starts_with(crate::authority::WILDLIFE_REQUEST)
         || query.starts_with(crate::authority::GUN_REQUEST)
+        || query.starts_with(crate::authority::DROPS_REQUEST)
         || query.starts_with(crate::sync::PARTITION_REQUEST)
     {
         return ACTORS;
@@ -260,8 +261,12 @@ mod tests {
             lane_of(REQUEST),
             lane_of(crate::authority::news::NEWS_REQUEST),
             lane_of(crate::authority::HELM_REQUEST),
+            lane_of(crate::authority::DROPS_REQUEST),
         ];
-        assert_eq!(lanes, [POLLS, BULK, MOVES, EDITS, PROBE, NEWS, HELM]);
+        assert_eq!(
+            lanes,
+            [POLLS, BULK, MOVES, EDITS, PROBE, NEWS, HELM, ACTORS]
+        );
     }
 
     #[test]

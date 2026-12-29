@@ -45,6 +45,8 @@ pub enum Category {
     Material,
     /// 其他。
     Other,
+    /// 生物召唤卵。
+    SpawnEgg,
 }
 
 fn default_stack() -> u32 {
@@ -60,6 +62,7 @@ impl Category {
             Category::Block => "block",
             Category::Material => "material",
             Category::Other => "other",
+            Category::SpawnEgg => "spawn_egg",
         }
     }
 }
@@ -82,6 +85,9 @@ pub struct ItemDef {
     /// 材质包 `textures/item/` 下的贴图名，缺省取物品标识。
     #[serde(default)]
     pub icon: Option<String>,
+    /// 搜索别名：仅用于检索（支持中文与拼音），不改变显示名。
+    #[serde(default)]
+    pub aliases: Vec<String>,
     /// 扩容部件：背带、增容核或收纳包。
     #[serde(default)]
     pub expand: Option<crate::expand::Expand>,

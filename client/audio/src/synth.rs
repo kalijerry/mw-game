@@ -7,6 +7,7 @@ pub use crate::synth_dsp::RATE;
 use crate::synth_dsp::{add_bubble, add_grains, add_modal, add_tone, finish, len_of, Biquad, Rng};
 use crate::synth_machine::machine;
 pub use crate::synth_machine::MACHINE_STEP_S;
+use crate::synth_note::note;
 use crate::synth_surface::surface_sound;
 use crate::synth_turbine::turbine;
 pub use crate::synth_turbine::TURBINE_STEP_S;
@@ -42,6 +43,7 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
         "horn" => horn(),
         "turbine" => turbine(seed_of("turbine")),
         "machine" => machine(tail, seed_of(key)),
+        "note" => note(tail),
         "bell" => bell(),
         "rain" => rain(&mut rng),
         "thunder" => thunder(&mut rng),

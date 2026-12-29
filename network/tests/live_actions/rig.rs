@@ -37,11 +37,11 @@ pub fn stored_count(dir: &Path, blocks: &Registry, player: u64, item: &str) -> R
         .id(item.trim_start_matches("base:"))
         .ok_or_else(|| anyhow::anyhow!("item"))?;
     Ok(state
-        .survival
+        .inv
         .inv
         .slots()
         .iter()
-        .chain(state.survival.pack.slots())
+        .chain(state.inv.pack.slots())
         .flatten()
         .filter(|s| s.item == id)
         .map(|s| s.count)

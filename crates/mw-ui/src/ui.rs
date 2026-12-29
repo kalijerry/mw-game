@@ -39,6 +39,8 @@ pub enum Screen {
     Site(Box<SiteScreen>),
     Disposal(Box<crate::disposal_screen::Screen>),
     Casting(Box<crate::casting_screen::CastingScreen>),
+    /// 制图台专用界面（放大比例 / 复制分身 / 锁定副本）。
+    Cartography(Box<crate::cartography_screen::CartographyScreen>),
     /// 铭刻附魔三页签界面（铭刻 / 重铸融合 / 祛魔解刻）。
     Enchant(Box<crate::enchant_screen::EnchantScreen>),
     /// 载具蓝图工坊与车队/停靠管理面板。
@@ -98,6 +100,12 @@ pub struct Ui {
     pub(crate) diet: Option<crate::diet_panel::DietView>,
     /// 服务端按触达范围与锁权限汇总的附近可用箱子物品总量（只读展示与规划预览用）。
     pub(crate) nearby_stock: std::collections::BTreeMap<mw_items::ItemId, u32>,
+    /// 纯底座进度里程碑树与单玩家进度/统计快照（零玩法包可用）。
+    pub(crate) adv_tree: mw_quest::AdvTree,
+    pub(crate) adv_progress: mw_quest::AdvProgress,
+    pub(crate) adv_loaded: bool,
+    pub(crate) player_stats: mw_quest::PlayerStats,
+    pub(crate) pending_adv_toasts: Vec<mw_quest::AdvNode>,
 }
 
 impl Ui {
@@ -174,6 +182,11 @@ impl Ui {
             scale: 1.0,
             diet: None,
             nearby_stock: Default::default(),
+            adv_tree: mw_quest::default_advancements(),
+            adv_progress: mw_quest::AdvProgress::default(),
+            adv_loaded: false,
+            player_stats: mw_quest::PlayerStats::default(),
+            pending_adv_toasts: Vec::new(),
         }
     }
 

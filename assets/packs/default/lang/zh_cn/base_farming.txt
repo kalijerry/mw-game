@@ -1,7 +1,6 @@
 item.bone_meal = 骨粉
 item.bread = 面包
 item.composter = 堆肥桶
-item.glow_berry = 发光浆果
 item.kelp = 海带
 item.melon = 甜瓜块
 item.moss_block = 苔藓块

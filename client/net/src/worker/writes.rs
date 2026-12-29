@@ -282,6 +282,7 @@ impl Worker {
                 | AuthorityCommand::GridClear
                 | AuthorityCommand::Throw { .. }
                 | AuthorityCommand::Palette { .. }
+                | AuthorityCommand::PickBlock { .. }
                 | AuthorityCommand::Intent { .. }
         ) || cmd.in_craft()
         {

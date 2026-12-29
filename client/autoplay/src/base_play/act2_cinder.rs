@@ -1,16 +1,17 @@
 //! 第二幕：搭建并点燃 4×5 裂隙门、进入 `base:cinder_rift`、搭桥探索裂隙堡垒、击杀炽隙守卫并安全返回主世界。
 
 use super::bridge::{bridge_toward, step_bridge, walk_into_portal};
+use super::cinder_chase::{
+    fight_sentinel, pick_sentinel, SentinelSkipList, BRIDGE_Y, SENTINEL_ATTACK_RANGE,
+};
 use super::common::{
-    clear_cell, eat_if_hurt, equip_best_weapon, find_loaded_blocks, in_dim, is_lava, nearest_actor,
-    refresh_mainline, reset_sense_after_dim_switch, safe_tidy, solid_block_under,
-    use_item_on_block, wait_mainline,
+    clear_cell, eat_if_hurt, find_loaded_blocks, in_dim, is_lava, refresh_mainline,
+    reset_sense_after_dim_switch, safe_tidy, solid_block_under, use_item_on_block, wait_mainline,
 };
 use super::BaseMemo;
 use crate::bot::{Bot, Stuck};
 use crate::path::mid;
 use glam::Vec3;
-use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 在身边清理出一块 `6×6×6` 空域，构筑 4×5（10 块 `rift_stone`）裂隙门并用 `rift_igniter` 点燃。
@@ -172,6 +173,7 @@ pub(crate) fn hunt_sentinels_and_return(bot: &mut Bot, memo: &mut BaseMemo) -> R
     const NEED: u32 = 5;
     let (mut dir_idx, mut explored, mut stalls) = (0usize, 0u32, 0u32);
     let mut cache = DeckCache::default();
+    let mut skip = SentinelSkipList::default();
     if memo.cinder_return.is_none() {
         enter_cinder_rift(bot, memo)?;
     }
@@ -189,11 +191,19 @@ pub(crate) fn hunt_sentinels_and_return(bot: &mut Bot, memo: &mut BaseMemo) -> R
         }
         safe_tidy(bot);
         eat_if_hurt(bot);
-        if let Some((pos, height, dist)) = nearest_actor(bot, "base:rift_sentinel") {
-            if dist > 4.8 {
-                let _ = step_bridge(bot, pos, 46, 6, &mut stalls, "追击守卫")?;
+        if let Some(cand) = pick_sentinel(bot, &mut skip, BRIDGE_Y) {
+            if cand.dist > SENTINEL_ATTACK_RANGE {
+                let target = cand.pos.as_vec3();
+                if !step_bridge(bot, target, BRIDGE_Y, 6, &mut stalls, "追击守卫")? {
+                    skip.mark(
+                        cand.id,
+                        cand.pos,
+                        bot.feet().as_dvec3(),
+                        bot.diary.all.total(),
+                    );
+                }
             } else {
-                fight_sentinel(bot, pos, height)?;
+                fight_sentinel(bot, cand.id, cand.pos.as_vec3(), cand.height)?;
                 stalls = 0;
                 eprintln!(
                     "    [炽隙守卫] shard={}/{NEED} dust={}/{NEED} hp={}",
@@ -205,7 +215,7 @@ pub(crate) fn hunt_sentinels_and_return(bot: &mut Bot, memo: &mut BaseMemo) -> R
             continue;
         }
         if let Some(deck) = cache.get(bot, home) {
-            if !step_bridge(bot, mid(deck), 46, 12, &mut stalls, "前往堡垒")? {
+            if !step_bridge(bot, mid(deck), BRIDGE_Y, 12, &mut stalls, "前往堡垒")? {
                 (cache.0, cache.2, dir_idx) = (None, DECK_COOLDOWN, dir_idx + 1);
             }
             continue;
@@ -217,14 +227,17 @@ pub(crate) fn hunt_sentinels_and_return(bot: &mut Bot, memo: &mut BaseMemo) -> R
             46.5,
             home.z as f32 + dz as f32 * span,
         );
-        let _ = step_bridge(bot, target, 46, 16, &mut stalls, "探测")?;
+        let _ = step_bridge(bot, target, BRIDGE_Y, 16, &mut stalls, "探测")?;
         (dir_idx, explored) = (dir_idx + 1, explored + 1);
         if explored > 24 {
-            return Err("在炽隙维度四向探测后未发现裂隙堡垒或守卫".into());
+            return Err(format!(
+                "在炽隙维度四向探测后未发现可达裂隙堡垒或守卫{}",
+                skip.summary(bot.feet())
+            ));
         }
     }
     let portal = memo.cinder_return.ok_or("丢失炽隙返程门记忆")?;
-    bridge_toward(bot, mid(portal), 46, 140)?;
+    bridge_toward(bot, mid(portal), BRIDGE_Y, 140)?;
     super::bridge::drop_to_portal(bot, portal, "overworld");
     walk_into_portal(bot, portal, "overworld")?;
     reset_sense_after_dim_switch(bot);
@@ -257,40 +270,4 @@ fn find_citadel_deck(bot: &Bot, origin: BlockPos) -> Option<BlockPos> {
         dz += 2;
     }
     best.map(|(_, p)| p)
-}
-
-fn fight_sentinel(bot: &mut Bot, pos: Vec3, height: f32) -> Result<(), Stuck> {
-    let prev = bot.in_fight;
-    bot.in_fight = true;
-    equip_best_weapon(bot);
-    for _ in 0..80 {
-        let Some((cur_pos, cur_h, dist)) = nearest_actor(bot, "base:rift_sentinel") else {
-            break;
-        };
-        if bot.health < 14 && bot.have("berry") > 0 {
-            eat_if_hurt(bot);
-            equip_best_weapon(bot);
-        }
-        let aim = cur_pos + Vec3::Y * (cur_h * 0.6).max(height * 0.5);
-        let mut inp = FrameInput {
-            mouse_delta: bot.turn_to(aim).0,
-            attack_held: dist < 4.8,
-            ..FrameInput::default()
-        };
-        inp.movement.forward = if dist > 4.2 {
-            0.8
-        } else if dist < 3.4 {
-            -0.8
-        } else {
-            0.0
-        };
-        inp.movement.sneak = true;
-        bot.tick(inp);
-        if dist > 6.0 && (cur_pos - pos).length() > 4.0 {
-            break;
-        }
-    }
-    bot.await_server();
-    bot.in_fight = prev;
-    Ok(())
 }
