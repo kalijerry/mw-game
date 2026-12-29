@@ -285,4 +285,14 @@ impl Factory {
     pub fn restore_panel_shade(&mut self, pos: BlockPos, mask: u64) {
         self.power.sky.restore(pos, mask);
     }
+
+    /// 常驻清单与光伏遮挡的变化序号。四项全未变时，[`Self::resident_cells`] 与遮挡结果不变。
+    pub fn resident_rev(&self) -> (u64, u64, u64, u64) {
+        (
+            self.machines.resident_rev,
+            self.power.resident_rev,
+            self.cables.resident_rev,
+            self.power.sky.rev,
+        )
+    }
 }

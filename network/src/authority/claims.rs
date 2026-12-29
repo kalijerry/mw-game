@@ -12,7 +12,7 @@
 //! - 存档：独占 `claims_state` 域，随权威安全边界批次一起写出，损坏时拒绝开服。
 
 mod team;
-pub(super) use team::parse_team;
+pub(super) use team::{parse_team, team_members};
 
 use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;

@@ -47,6 +47,9 @@ impl Play {
         match press {
             Press::CycleOutfit => self.cycle_outfit(),
             Press::Used(Some(sent)) => {
+                if self.try_build_qol_chat(&sent) {
+                    return;
+                }
                 if self.net.is_some() {
                     self.submit_remote(sent);
                 } else {

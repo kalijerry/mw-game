@@ -50,6 +50,13 @@ impl Play {
             Submitted::Invalid(err) => self.overlay.say(Kind::Error, err),
             Submitted::Command(cmd) => match cmd {
                 Command::Me(text) => session.send_chat_with_kind(ChatKind::Action, text),
+                Command::Msg { target, text } => {
+                    session.send_server_command(format!("/msg {target} {text}"));
+                }
+                Command::TeamMsg { text } => {
+                    session.send_server_command(format!("/teammsg {text}"));
+                }
+                Command::Friends => self.open_social_panel(),
                 Command::ClearChat => self.overlay.chat.log.clear(),
                 Command::Map => self.overlay.map.open = !self.overlay.map.open,
                 Command::Minimap(want) => {

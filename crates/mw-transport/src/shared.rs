@@ -15,6 +15,30 @@ pub const BOAT_SEAT_UP: f32 = 0.1;
 pub const CART_KIND: &str = "base:cart";
 /// 矿车的物品标识。
 pub const CART_ITEM: &str = "cart";
+/// 运输箱矿车的生物种类名。
+pub const CART_CHEST_KIND: &str = "base:cart_chest";
+/// 运输箱矿车的物品标识。
+pub const CART_CHEST_ITEM: &str = "cart_chest";
+/// 漏斗矿车的生物种类名。
+pub const CART_HOPPER_KIND: &str = "base:cart_hopper";
+/// 漏斗矿车的物品标识。
+pub const CART_HOPPER_ITEM: &str = "cart_hopper";
+/// 动力炉矿车的生物种类名。
+pub const CART_FURNACE_KIND: &str = "base:cart_furnace";
+/// 动力炉矿车的物品标识。
+pub const CART_FURNACE_ITEM: &str = "cart_furnace";
+/// 炸药矿车的生物种类名。
+pub const CART_TNT_KIND: &str = "base:cart_tnt";
+/// 炸药矿车的物品标识。
+pub const CART_TNT_ITEM: &str = "cart_tnt";
+/// 全部矿车生物种类。
+pub const ALL_CART_KINDS: [&str; 5] = [
+    CART_KIND,
+    CART_CHEST_KIND,
+    CART_HOPPER_KIND,
+    CART_FURNACE_KIND,
+    CART_TNT_KIND,
+];
 /// 矿车实体的半宽，毫米。
 pub const CART_HALF_WIDTH_MM: i32 = 450;
 /// 矿车实体的高度，毫米。
@@ -40,8 +64,48 @@ pub fn item_of(kind: &str) -> Option<&'static str> {
     match kind {
         BOAT_KIND => Some(BOAT_ITEM),
         CART_KIND => Some(CART_ITEM),
+        CART_CHEST_KIND => Some(CART_CHEST_ITEM),
+        CART_HOPPER_KIND => Some(CART_HOPPER_ITEM),
+        CART_FURNACE_KIND => Some(CART_FURNACE_ITEM),
+        CART_TNT_KIND => Some(CART_TNT_ITEM),
         MOUNT_KIND => Some(SADDLE_ITEM),
         _ => None,
+    }
+}
+
+/// 矿车物品标识对应的生物种类；不是矿车物品时返回 `None`。
+pub fn cart_kind_of_item(item: &str) -> Option<&'static str> {
+    match item {
+        CART_ITEM => Some(CART_KIND),
+        CART_CHEST_ITEM => Some(CART_CHEST_KIND),
+        CART_HOPPER_ITEM => Some(CART_HOPPER_KIND),
+        CART_FURNACE_ITEM => Some(CART_FURNACE_KIND),
+        CART_TNT_ITEM => Some(CART_TNT_KIND),
+        _ => None,
+    }
+}
+
+/// 是否属于矿车家族实体。
+pub fn is_cart_kind(kind: &str) -> bool {
+    ALL_CART_KINDS.contains(&kind)
+}
+
+/// 是否属于矿车家族物品。
+pub fn is_cart_item(item: &str) -> bool {
+    cart_kind_of_item(item).is_some()
+}
+
+/// 只有普通矿车允许玩家坐入驾驶。
+pub fn is_rideable_cart(kind: &str) -> bool {
+    kind == CART_KIND
+}
+
+/// 返回容器矿车的格数（运输箱 27 格、漏斗 5 格，其余为 0）。
+pub fn cart_container_slots(kind: &str) -> usize {
+    match kind {
+        CART_CHEST_KIND => 27,
+        CART_HOPPER_KIND => 5,
+        _ => 0,
     }
 }
 

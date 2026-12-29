@@ -150,21 +150,44 @@ fn settings_round_trip_and_broken_file_falls_back_with_a_message() {
 }
 
 #[test]
-fn modes_keep_separate_inventories_and_reset() {
+fn modes_share_one_inventory_and_keep_positions_and_reset() {
     use crate::survival::Mode;
     use mw_items::ItemStack;
     let mut ui = game_ui();
     let coal = ui.items.id("coal").unwrap();
-    let items = ui.items.clone();
-    ui.player_mut().give(&items, ItemStack::new(coal, 5));
+    let stone = ui.items.id("stone").unwrap();
+    let helm = ui
+        .items
+        .ids()
+        .find(|&id| {
+            ui.items
+                .get(id)
+                .armor
+                .as_ref()
+                .is_some_and(|a| a.slot == mw_items::armor::ArmorSlot::Head)
+        })
+        .unwrap();
+    ui.player_mut().inv.set(2, Some(ItemStack::new(coal, 5)));
+    ui.player_mut().inv.set(14, Some(ItemStack::new(stone, 12)));
+    ui.player_mut().armor.set(0, Some(ItemStack::new(helm, 1)));
+    ui.player_mut().off.set(0, Some(ItemStack::new(coal, 1)));
+    ui.player_mut().select(2);
     assert_eq!(ui.toggle_mode(), Ok(Mode::Creative));
-    assert_eq!(ui.player_mut().inv.count(coal), 0, "创造背包里没有生存的煤");
-    assert!(
-        ui.player_mut().held().is_none(),
-        "切换模式不往创造背包里塞东西"
-    );
+    assert_eq!(ui.player().inv.get(2), Some(ItemStack::new(coal, 5)));
+    assert_eq!(ui.player().inv.get(14), Some(ItemStack::new(stone, 12)));
+    assert_eq!(ui.player().armor.get(0), Some(ItemStack::new(helm, 1)));
+    assert_eq!(ui.player().off.get(0), Some(ItemStack::new(coal, 1)));
+    assert_eq!(ui.player().selected, 2);
+    let dirt = ui.items.id("dirt").unwrap();
+    let items = ui.items.clone();
+    ui.player_mut().give(&items, ItemStack::new(dirt, 64));
     assert_eq!(ui.toggle_mode(), Ok(Mode::Survival));
-    assert_eq!(ui.player_mut().inv.count(coal), 5);
+    assert_eq!(ui.player().inv.get(2), Some(ItemStack::new(coal, 5)));
+    assert_eq!(ui.player().inv.get(14), Some(ItemStack::new(stone, 12)));
+    assert_eq!(ui.player().armor.get(0), Some(ItemStack::new(helm, 1)));
+    assert_eq!(ui.player().off.get(0), Some(ItemStack::new(coal, 1)));
+    assert_eq!(ui.player().inv.count(dirt), 64);
+    assert_eq!(ui.player().selected, 2);
     ui.reset();
     assert_eq!(ui.mode(), Mode::Survival);
     assert_eq!(ui.player().inv.count(coal), 0);

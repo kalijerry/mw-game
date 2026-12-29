@@ -76,7 +76,7 @@ impl Kit {
         let entry = |binding, resource| BindGroupEntry { binding, resource };
         let group = device.create_bind_group(&BindGroupDescriptor {
             label: Some("hand"),
-            layout: &layered.model.get_bind_group_layout(0),
+            layout: &layered.models.layout,
             entries: &[
                 entry(0, self.uniform.as_entire_binding()),
                 entry(1, d.globals.as_entire_binding()),
@@ -107,9 +107,11 @@ impl Kit {
                 ),
                 ..Default::default()
             });
-            pass.set_pipeline(&layered.model);
             pass.set_bind_group(0, &group, &[]);
             pass.set_vertex_buffer(0, self.vertices.slice(..));
+            pass.set_pipeline(&layered.models.opaque);
+            pass.draw(0..d.count, 0..1);
+            pass.set_pipeline(&layered.models.translucent);
             pass.draw(0..d.count, 0..1);
         }
         let (target, generated) = d.targets;

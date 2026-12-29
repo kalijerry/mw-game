@@ -33,6 +33,7 @@ impl RemoteCmd {
             | Self::Bucket { .. }
             | Self::Interact { .. }
             | Self::Chip { .. }
+            | Self::PickBlock { .. }
             | Self::Casting { .. } => Tell::Fail,
             // 成不成服务端都发一条话，本机不再另提示。
             Self::Area(..) => Tell::Quiet,

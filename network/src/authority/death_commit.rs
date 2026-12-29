@@ -155,6 +155,7 @@ impl AuthorityState {
             if let Some(w) = self.packs.waypoints.as_mut() {
                 w.record_death(who.0 .0, &dim, at);
             }
+            self.tools.cartography.record_death(who.0 .0, &dim, at);
         }
         if died {
             if self.server.srv_world.world_options.hardcore {
@@ -162,6 +163,7 @@ impl AuthorityState {
             }
             self.announce_death(who.0, cause);
             self.story.mainline.note_death();
+            super::quest::advancements::record_death(self, who.0, cause);
             self.notify_players_changed();
         }
         if !hit_landed {

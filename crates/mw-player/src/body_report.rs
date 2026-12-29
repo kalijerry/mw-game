@@ -1,5 +1,6 @@
 //! 一个物理步的报告结构与速度逼近辅助。
 
+use crate::glide::WallImpact;
 use glam::Vec2;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -17,6 +18,10 @@ pub struct StepReport {
     pub entered_liquid: bool,
     pub left_liquid: bool,
     pub stepped_up: bool,
+    /// 滑翔撞墙或高速硬着陆的动能冲击事件。
+    pub wall_impact: Option<WallImpact>,
+    /// 本步是否切换了气动滑翔翼张翼状态。
+    pub glide_toggled: Option<bool>,
 }
 
 impl StepReport {
@@ -26,6 +31,8 @@ impl StepReport {
         self.entered_liquid |= o.entered_liquid;
         self.left_liquid |= o.left_liquid;
         self.stepped_up |= o.stepped_up;
+        self.wall_impact = o.wall_impact.or(self.wall_impact);
+        self.glide_toggled = o.glide_toggled.or(self.glide_toggled);
     }
 }
 

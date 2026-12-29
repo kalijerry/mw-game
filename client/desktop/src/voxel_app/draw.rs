@@ -18,6 +18,14 @@ impl Play {
         let was_open = self.vui.ui.open();
         self.poll_remote();
         let input = self.sample(dt);
+        let spy_key = self
+            .vui
+            .ui
+            .player()
+            .held()
+            .map(|s| self.vui.ui.items().get(s.item).key.as_str());
+        self.game
+            .step_spyglass(spy_key, input.use_held && !self.vui.ui.open(), dt);
         self.sweep(&input, dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.overlay.sync_permissions(&mut self.game, creative);
@@ -116,6 +124,9 @@ impl Play {
         );
         self.finish_hud(&mut hud, &out);
         hud.hurt_flash = self.hurt.flash();
+        hud.instruments.spyglass_zoom = self.game.spyglass_zoom();
+        hud.instruments.day_fraction = self.overlay.clock.fraction();
+        hud.phase_sec = seconds;
         let marks = self.frame_marks(&out, cargo);
         self.gpu.set_submerged(immersion);
         self.gpu.set_spectacles(&self.game, dt);
@@ -141,6 +152,7 @@ impl Play {
         let digs = self
             .peers
             .sync_dig(&self.game, self.net.as_ref(), cmd, &out);
+        let signs = self.tour_signs(at);
         let (others, avatars) = self.peers.visible(&self.game, at);
         people.seen.extend(others);
         self.moving.people = people;
@@ -166,6 +178,7 @@ impl Play {
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
+                mw_graphics::players::draw_signs(c, &frame, &signs);
                 overlay.draw(c, &hud);
                 #[cfg(feature = "factory")]
                 if menu {

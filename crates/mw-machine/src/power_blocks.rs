@@ -87,10 +87,12 @@ pub struct PowerBlocks {
     weather: free::Weather,
     /// 光伏板因逆变器多出的千分比。
     inverted: BTreeMap<BlockPos, u32>,
+    pub(crate) resident_rev: u64,
 }
 
 mod control;
 mod drive;
+mod drive_gears;
 mod free;
 mod fuel;
 mod harness;

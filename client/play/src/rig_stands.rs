@@ -5,8 +5,7 @@
 
 use crate::game::VoxelGame;
 use glam::Quat;
-use mw_scene::voxel::rig::crowd::{Crowd, Stand};
-use mw_scene::voxel::rig::{Look, Placed};
+use mw_scene::voxel::rig::{crowd::Crowd, crowd::Stand, Look, Placed};
 use mw_world::{coord, hash_bits, BlockId, BlockPos, Chunk, ChunkPos, Coord, World};
 use mw_world::{WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, HashMap};
@@ -30,10 +29,12 @@ mod rotors;
 #[cfg(feature = "factory")]
 mod ships;
 mod spectacles;
+#[cfg(feature = "factory")]
 mod tether;
 #[cfg(feature = "factory")]
 mod told;
 mod voices;
+#[cfg(feature = "factory")]
 mod wires;
 
 pub(crate) use kinds::hide_blocks;
@@ -147,8 +148,7 @@ impl RigStands {
             let same = was.get(&pos).filter(|s| s.kind == kind);
             Some((pos, same.copied().unwrap_or_else(|| Spot::new(kind))))
         });
-        let spots = spots.collect();
-        self.chunks.insert(at, spots);
+        self.chunks.insert(at, spots.collect());
     }
 
     fn forget(&mut self, pos: BlockPos) {
@@ -258,6 +258,7 @@ impl VoxelGame {
     }
 
     /// 画面时钟是否由出图工具钉着。
+    #[cfg(feature = "factory")]
     pub(crate) fn picture_clock_held(&self) -> bool {
         self.dim.rigs.held_ms.is_some()
     }

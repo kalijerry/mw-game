@@ -18,7 +18,7 @@ struct Standing { depth: f32, n: vec3<f32>, reeds: f32 }
 
 fn turf_pool(kind: u32, to: vec3<f32>, sky: f32) -> Standing {
     var o = Standing(0., vec3(0., 1., 0.), 0.);
-    let wet = g.far.w * smoothstep(0.93, 0.99, sky);
+    let wet = clamp(g.far.w, 0., 1.) * smoothstep(0.93, 0.99, sky);
     if kind != TURF || wet <= 0. { return o; }
     let eye = floor(g.eye_time.xz);
     let spot = Spot(vec2<i32>(eye) + g.origin.xz * 4096, to.xz + (g.eye_time.xz - eye));
@@ -101,20 +101,23 @@ fn among_reeds(seen: vec3<f32>, s: Skin, to: vec3<f32>, v: vec3<f32>, reeds: f32
 // 湿布的细丝挂着断断续续的水膜，迎着低太阳那一侧映出天边的亮光，越斜越亮。
 fn cloth_film(kind: u32, s: Skin, v: vec3<f32>, wet: f32) -> vec3<f32> {
     if kind != CLOTH || wet <= 0. { return vec3(0.); }
+    let damp = min(wet / 0.3, 1.);
     if layered_rain() {
-        // 薄膜跨过纤维，掠射角主要由布面决定。只补现有环境反射没算到的份额。
-        let edge = 1. - clamp(mix(v.y, facing_eye(s, v), 0.25), 0.02, 1.);
+        // 织物先在纤维内吸水，微湿时不起水膜；成膜后再按布面和纤维朝向补现有环境反射没算到的份额。
+        let film = smoothstep(0.2, 0.85, damp);
+        if film <= 0. { return vec3(0.); }
+        let edge = 1. - clamp(mix(max(v.y, 0.), facing_eye(s, v), 0.25), 0.02, 1.);
         let along = max(-dot(v.xz, g.sun.xz), 0.);
-        let facing = 0.25 + 0.75 * along * along * day.haze.w;
+        let facing = 0.25 + 0.75 * along * along * clamp(day.haze.w, 0., 1.);
         let water = 0.02 + 0.98 * edge * edge * edge * edge * edge;
         let extra = water * facing - glossiness(s, v).x;
         if extra <= 0. { return vec3(0.); }
-        return outside(reflect(-v, s.n), 0.4) * (FILM_SHINE * extra * min(wet / 0.3, 1.));
+        return outside(reflect(-v, s.n), 0.4) * (FILM_SHINE * extra * film);
     }
     let e = 1. - facing_eye(s, v);
     let flat = max(length(v.xz) * length(g.sun.xz), 1e-4);
     let sunward = 0.25 + 0.75 * smoothstep(-0.2, 1., -dot(v.xz, g.sun.xz) / flat);
-    return outside(reflect(-v, s.n), 0.4) * (FILM_SHINE * e * e * sunward * min(wet / 0.3, 1.));
+    return outside(reflect(-v, s.n), 0.4) * (FILM_SHINE * e * e * sunward * damp);
 }
 
 // 雨丝或水面效果关闭时沿用原来的湿润响应。
@@ -129,5 +132,8 @@ fn film_rough(rough: f32, limit: f32, damp: f32, pool: f32, layered: bool) -> f3
 
 fn wet_rough(rough: f32, wet: f32) -> f32 {
     if wet <= 0.3 { return rough; }
-    return film_rough(rough, 0.3, wet * 2., wet * 2. - 1., layered_rain());
+    let layered = layered_rain();
+    let pool = clamp(wet * 2. - 1., 0., 1.);
+    let film = film_rough(rough, 0.3, clamp(wet * 2., 0., 1.), pool, layered);
+    return select(film, mix(film, 0.06, pool), layered);
 }

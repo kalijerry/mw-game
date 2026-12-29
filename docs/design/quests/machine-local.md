@@ -12,7 +12,7 @@
 | machine:local_peat | 泥炭 |  | 持有 泥炭团 ×16 | powder_carbon ×8 |
 | machine:local_magnet | 磁砂草 |  | 持有 磁砂草 ×16 | iron_dust ×4 |
 | machine:local_insulate | 绝缘材料 |  | 持有 赤丹皮 或 桦皮卷 ×16 | insulator ×2 |
-| machine:local_colour | 石楠与纸 |  | 持有 石楠 或 水柳条 ×16 | paper ×8 |
+| machine:local_colour | 石楠与纸 |  | 持有 石楠 或 水柳条 ×16 | 纸张 ×8 |
 | machine:local_oil | 油与蜡 |  | 持有 油穗 或 蜡果 ×16 | candle ×4 |
 | machine:local_sugar | 糖与肥 |  | 持有 蜜盏花 或 金叶菌 ×16 | fertilizer ×4 |
 | machine:local_north | 寒地供货 | machine:local_resin、machine:local_salt | 交付 松脂瘤 或 雪盐花 或 霜苔 ×32 | glue ×8 |

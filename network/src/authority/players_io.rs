@@ -94,7 +94,10 @@ pub(super) fn stage_players(
     st: &AuthorityState,
     store: &mut DirStore,
 ) -> Result<Vec<(mw_player_store::PlayerState, u64)>> {
-    let dirty = st.players.dirty();
+    let dirty = st
+        .players
+        .dirty()
+        .map_err(|e| anyhow!("player shard encode: {e}"))?;
     if dirty.is_empty() {
         return Ok(dirty);
     }

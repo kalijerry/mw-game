@@ -19,30 +19,13 @@ pub(super) fn full(reg: &ItemRegistry, item: ItemId) -> ItemStack {
     ItemStack::new(item, reg.max_stack(item))
 }
 
-/// 快捷栏格的点击：光标空就拿起，光标有东西同类合并、否则互换；右键放一件或取一半。
+/// 快捷栏格的点击：直接复用 `mw_items::transfer` 的单套规则，与背包页及服务端一致。
 pub(super) fn click_hotbar(reg: &ItemRegistry, p: &mut PlayerInv, i: usize, b: Button) {
     debug_assert!(i < HOTBAR);
-    let (slot, cur) = (p.inv.get(i), p.cursor.0);
-    match (slot, cur, b) {
-        (Some(s), None, Button::Right) => {
-            let take = s.count.div_ceil(2);
-            p.cursor.0 = Some(s.with_count(take));
-            p.inv
-                .set(i, (s.count > take).then(|| s.with_count(s.count - take)));
-        }
-        (None, Some(c), Button::Right) => {
-            p.inv.set(i, Some(c.with_count(1)));
-            p.cursor.0 = (c.count > 1).then(|| c.with_count(c.count - 1));
-        }
-        (Some(s), Some(c), _) if s.same_kind(&c) => {
-            let room = reg.max_stack(s.item).saturating_sub(s.count).min(c.count);
-            p.inv.set(i, Some(s.with_count(s.count + room)));
-            p.cursor.0 = (c.count > room).then(|| c.with_count(c.count - room));
-        }
-        _ => {
-            p.inv.set(i, cur);
-            p.cursor.0 = slot;
-        }
+    let slot = p.inv.slot_mut(i);
+    match b {
+        Button::Right => mw_items::transfer::click_right(reg, slot, &mut p.cursor),
+        _ => mw_items::transfer::click_left(reg, slot, &mut p.cursor),
     }
 }
 

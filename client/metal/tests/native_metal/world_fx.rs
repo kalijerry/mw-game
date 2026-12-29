@@ -74,7 +74,7 @@ fn test_fx_hand_changes_pixels_and_updates_lamp() {
     let img = HandImage {
         width: 2,
         height: 2,
-        pixels: vec![240, 120, 40, 255].repeat(4),
+        pixels: [240, 120, 40, 255].repeat(4),
     };
     r.set_hand(Some(HandDraw {
         vertices: &verts,
@@ -108,7 +108,7 @@ fn test_fx_hand_changes_pixels_and_updates_lamp() {
 #[test]
 fn test_fx_cracks_breach_particles_energy_plumes_monitors_and_attached() {
     let mut r = Renderer::offscreen([128, 128]).expect("offscreen");
-    let tiles = TileSet::new(4, vec![vec![210, 210, 210, 255].repeat(16)]);
+    let tiles = TileSet::new(4, vec![[210, 210, 210, 255].repeat(16)]);
     r.set_tiles(&tiles).expect("set tiles");
 
     // 远坐标 64 位附着空间 + 静态区块
@@ -154,7 +154,7 @@ fn test_fx_cracks_breach_particles_energy_plumes_monitors_and_attached() {
 
     // 挖掘裂纹 + 漏风贴图
     assert!(!r.has_breach_texture());
-    r.set_breach_texture(4, &vec![255, 110, 40, 220].repeat(16))
+    r.set_breach_texture(4, &[255, 110, 40, 220].repeat(16))
         .expect("breach tex");
     assert!(r.has_breach_texture());
     r.set_breach(&[[far * 16, 1, -far * 16 - 4]]);
@@ -180,6 +180,7 @@ fn test_fx_cracks_breach_particles_energy_plumes_monitors_and_attached() {
         sky_light: 15,
         spin: 0.0,
         uv: [0.0, 0.0, 1.0, 1.0],
+        flat: false,
     };
     r.set_particles(&[p]);
     r.set_energy(&[EnergyBeam {
@@ -215,7 +216,7 @@ fn test_fx_cracks_breach_particles_energy_plumes_monitors_and_attached() {
         translucent: MeshPart::default(),
         lamps: Vec::new(),
     }]);
-    r.set_unseen_meshes(&[world_mesh.clone()]);
+    r.set_unseen_meshes(std::slice::from_ref(&world_mesh));
     r.set_part_shapes(&[solid_quad_part(0, 0.0)]);
     assert!(r.has_part_shapes());
     r.set_parts(&PartFrame {

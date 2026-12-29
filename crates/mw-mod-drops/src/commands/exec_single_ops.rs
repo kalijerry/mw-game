@@ -107,19 +107,48 @@ pub(super) fn exec_single(
             if max_take == 0 {
                 return Err("拾取上限必须大于 0".into());
             }
+            let pickup_r = f64::from(sys.drops.params.pickup_radius);
+            let mut preview_rem = max_take;
+            let mut collected = Vec::new();
+            for d in sys.drops.iter() {
+                if preview_rem == 0 {
+                    break;
+                }
+                if !sys.drops.is_overworld(d.id) || d.delay > 0.0 {
+                    continue;
+                }
+                let dx = pos[0] - d.pos[0];
+                let dy = pos[1] - d.pos[1];
+                let dz = pos[2] - d.pos[2];
+                if (dx * dx + dy * dy + dz * dz).sqrt() <= pickup_r {
+                    let take = d.count.min(preview_rem);
+                    if take > 0 {
+                        preview_rem -= take;
+                        collected.push(DropCollected {
+                            drop_id: d.id,
+                            collector_id: 0,
+                            from_pos: d.pos,
+                            item: d.item,
+                            count: take,
+                        });
+                    }
+                }
+            }
             let mut remaining = max_take;
             let picked = sys.drops.collect(pos, 0.05, &mut |_, count| {
                 let take = count.min(remaining);
                 remaining -= take;
                 count - take
             });
+            debug_assert_eq!(collected.len(), picked.len());
             let taken_total = max_take - remaining;
             if taken_total > 0 {
                 sys.total_picked += u64::from(taken_total);
                 sys.dirty = true;
             }
-            for (item, count) in picked {
-                sys.queued.push(DropCollected { item, count });
+            for ev in collected {
+                sys.events.push_collected(now_ms, ev);
+                sys.queued.push(ev);
             }
             Ok(taken_total.to_le_bytes().to_vec())
         }

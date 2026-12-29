@@ -65,6 +65,7 @@ pub fn click(b: &mut Stepper, sneak: bool) -> Option<BlockPos> {
                 }
             }
             QuickReply::Open => window = Some(at),
+            QuickReply::Container { .. } => {}
         }
     }
     b.settle().unwrap();

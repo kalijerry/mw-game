@@ -142,9 +142,10 @@ fn swap(
             .pos;
         let at = [feet[0], feet[1] + 0.5, feet[2]];
         let view = SpawnView::new(st);
+        let vel = spill_vel(player.0, feet, mw_mod_drops::DropsRead::rev(&view));
         let drop = DropIntent::Spawn {
             pos: at,
-            vel: [0.0, 2.0, 0.0],
+            vel,
             key: to,
             count: 1,
             delay_ms: 500,
@@ -154,4 +155,16 @@ fn swap(
             .map_err(|r| anyhow!("{r:?}"))?;
     }
     Ok(())
+}
+
+/// 桶溢出掉落的温和确定性弹出初速。
+fn spill_vel(player: u64, feet: [f64; 3], rev: u64) -> [f32; 3] {
+    let mut h = player.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ (feet[0].floor() as Coord as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9)
+        ^ (feet[2].floor() as Coord as u64).wrapping_mul(0x94D0_49BB_1331_11EB)
+        ^ rev;
+    h = (h ^ (h >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h ^= h >> 27;
+    let angle = ((h >> 40) as f32 / (1u32 << 24) as f32) * std::f32::consts::TAU;
+    [angle.cos() * 0.75, 2.35, angle.sin() * 0.75]
 }

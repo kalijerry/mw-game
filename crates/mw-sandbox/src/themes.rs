@@ -50,6 +50,14 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "hull"
     "pistons"
     "cave_biomes"
+    "note_block"
+    "glide"
+    "paper"
+    "display_frame"
+    "cartography"
+    "transport_auto"
+    "mobility"
+    "emitters"
     "surface_biomes"
 };
 
@@ -122,6 +130,46 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "brittle_ice",
             "swift_sneak_scroll",
         ]),
+        "note_block" => Some(&["note_block"]),
+        "glide" => Some(&[
+            "wing_membrane",
+            "aero_glider",
+            "gunpowder",
+            "firework_star",
+            "firework_rocket_1",
+            "firework_rocket_2",
+            "firework_rocket_3",
+        ]),
+        "paper" => Some(&["paper"]),
+        "display_frame" => Some(&["display_frame"]),
+        "cartography" => Some(&[
+            "cartography_table",
+            "lodestone",
+            "compass",
+            "recovery_compass",
+            "clock",
+            "spyglass",
+            "empty_map",
+            "filled_map",
+            "banner_white",
+            "banner_black",
+            "banner_red",
+            "banner_orange",
+            "banner_yellow",
+            "banner_green",
+            "banner_blue",
+            "banner_violet",
+        ]),
+        "transport_auto" => Some(&[
+            "rail_detector",
+            "rail_activator",
+            "cart_chest",
+            "cart_hopper",
+            "cart_furnace",
+            "cart_tnt",
+        ]),
+        "mobility" => Some(&["warp_pearl"]),
+        "emitters" => Some(&["observer", "dispenser", "dropper"]),
         "surface_biomes" => Some(&[
             "coral_block_live",
             "coral_block_dead",

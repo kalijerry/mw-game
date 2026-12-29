@@ -226,4 +226,58 @@ impl DirStore {
         tx.set_meta(text.into_bytes());
         tx.commit(0).map(|_| ())
     }
+
+    /// 当前缓存的代文件存储是否仍对应磁盘上同一目录、同一代清单。
+    ///
+    /// 只做元数据检查，避免每次自动存档重复扫描并校验全部状态域。
+    pub fn matches_dir_generation(&self, dir: &Path) -> bool {
+        if self.dir != dir || self.readonly || self.bg.is_some() {
+            return false;
+        }
+        let Some(g) = self.gens.as_ref().filter(|g| g.batch.is_none()) else {
+            return false;
+        };
+        let gen = g.store.generation();
+        if gen == 0 {
+            return false;
+        }
+        let cur = dir.join(crate::generation::manifest_name(gen));
+        let next = dir.join(crate::generation::manifest_name(g.store.next_generation()));
+        let cur_ok = std::fs::metadata(&cur).is_ok_and(|m| m.is_file());
+        let stub_ok = std::fs::metadata(dir.join("world.txt")).is_ok_and(|m| m.is_file());
+        let next_absent = matches!(
+            std::fs::symlink_metadata(&next),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound
+        );
+        cur_ok && stub_ok && next_absent
+    }
+
+    /// 从已校验的代文件存储克隆出一个可写实例，复用其清单视图以免首次自动存档重复扫描校验。
+    pub fn try_clone_writable(&self) -> Result<Self, SaveError> {
+        let Some(g) = self.gens.as_ref() else {
+            return Err(SaveError::Corrupt("非代文件布局".into()));
+        };
+        let io = crate::generation::DirIo::new(&self.dir)?;
+        let store = g.store.view_clone(io);
+        Ok(Self {
+            dir: self.dir.clone(),
+            meta: self.meta.clone(),
+            remap: self.remap.clone(),
+            to_saved: self.to_saved.clone(),
+            regions: std::collections::HashMap::new(),
+            staged: std::collections::HashMap::new(),
+            dirty: BTreeSet::new(),
+            dirty_chunks: std::collections::HashMap::new(),
+            meta_disk: None,
+            problems: Vec::new(),
+            gens: Some(Gens {
+                store,
+                batch: None,
+                patrol: None,
+            }),
+            bg: None,
+            readonly: false,
+            dimx: Default::default(),
+        })
+    }
 }
