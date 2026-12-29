@@ -92,6 +92,7 @@ impl AuthorityState {
         &mut self,
         out: &Outcome,
     ) -> (ContainersStage, Vec<Spilt>) {
+        self.follow_gun_splits(out);
         let (mut stage, mut spilt) = (ContainersStage::default(), Vec::new());
         if self.chests.containers.is_empty() || (out.lost.is_empty() && out.split.is_empty()) {
             return (stage, spilt);
@@ -241,7 +242,6 @@ impl AuthorityState {
         out: &Outcome,
         drops_payload: Option<Vec<u8>>,
     ) -> Result<()> {
-        self.follow_gun_splits(out);
         let held = self.works_after(out)?;
         let (boxes, mut spilt) = self.cargo_after(out);
         spilt.extend(held);

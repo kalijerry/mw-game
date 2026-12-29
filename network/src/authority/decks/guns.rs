@@ -74,7 +74,7 @@ impl AuthorityState {
         });
     }
 
-    pub(in crate::authority) fn strike_plate(
+    pub(in crate::authority) fn queue_plate(
         &mut self,
         fragments: &[SpaceKey],
         p: BlockPos,
@@ -91,10 +91,40 @@ impl AuthorityState {
         }) else {
             return;
         };
+        let Some(pose) = yard.fleet.pose(key) else {
+            return;
+        };
+        if gun_hit_point(&self.grants, &pose, p, player).is_some() {
+            self.decks.guns.salvo.queue(key, p, impact, player);
+        }
+    }
+
+    /// 在车队实际推进前重验目标和权限。两拍间增补的钢板也要计入传力范围。
+    pub(super) fn land_gun_hits(&mut self, now: u64) {
+        let step = now.saturating_mul(mw_fleet::PHYSICS_HZ) / 1000;
+        if self
+            .decks
+            .yard
+            .as_ref()
+            .is_none_or(|yard| step <= yard.fleet.steps())
+        {
+            return;
+        }
+        for (key, p, impact, player) in self.decks.guns.salvo.resume(step) {
+            self.strike_plate(key, p, impact, player);
+        }
+    }
+
+    fn strike_plate(&mut self, key: SpaceKey, p: BlockPos, impact: ShellImpact, player: PlayerId) {
+        let Some(yard) = &self.decks.yard else {
+            return;
+        };
         let (Some(pose), Some(space)) = (yard.fleet.pose(key), self.decks.spaces.get(key)) else {
             return;
         };
-        if gun_hit_point(&self.grants, &pose, p, player).is_none() {
+        if yard.catalog.hull_plate(space.get(p)).is_none()
+            || gun_hit_point(&self.grants, &pose, p, player).is_none()
+        {
             return;
         }
         let Some(bounds) = yard.fleet.bounds(key) else {
@@ -108,11 +138,7 @@ impl AuthorityState {
         }) {
             return;
         }
-        let decks = &mut self.dim.decks;
-        if let Some(yard) = &mut decks.yard {
-            if !decks.guns.salvo.ready(key, p, impact, player) {
-                return;
-            }
+        if let Some(yard) = &mut self.decks.yard {
             // 射线已在附着空间内，车头旋转只在车队做一次。冻结时也不直接挖掉钢板。
             yard.fleet.shell(key, impact);
         }

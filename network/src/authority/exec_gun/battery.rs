@@ -227,18 +227,12 @@ impl AuthorityState {
                 self.break_hull(fragments, &hit.cells, hit.player)?;
             }
         }
-        if let Some(yard) = &self.decks.yard {
-            let step = yard.fleet.steps();
-            for (key, p, load, player) in self.decks.guns.salvo.resume(step) {
-                self.strike_plate(&[key], p, load, player);
-            }
-        }
         for hit in hits {
             if let Some((p, load)) = hit.plate {
                 let fragments = pieces
                     .get(&hit.key)
                     .map_or(std::slice::from_ref(&hit.key), Vec::as_slice);
-                self.strike_plate(fragments, p, load, hit.player);
+                self.queue_plate(fragments, p, load, hit.player);
             }
         }
         Ok(())

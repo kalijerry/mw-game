@@ -140,6 +140,7 @@ impl AuthorityState {
         self.dim.decks.ready(&self.catalog.block_names)?;
         let now = self.world.now_ms();
         self.check_drivers(now);
+        self.land_gun_hits(now);
         let (_, terrain) = self
             .dim
             .world
