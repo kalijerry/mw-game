@@ -186,13 +186,6 @@ impl Plant {
     }
 
     pub(crate) fn raw_machine_state(&self, id: usize) -> crate::persist_snap::RawMachine {
-        if self.parallel.cells.len() == self.next_id {
-            let machine = read_lock(&self.parallel.cells[id]);
-            return match &self.parallel.dense {
-                Some(dense) => dense.capture_raw(id, &machine),
-                None => machine.capture_raw(),
-            };
-        }
         if let Some(dense) = &self.parallel.dense {
             let machine = read_lock(&self.parallel.cells[id]);
             return dense.capture_raw(id, &machine);
