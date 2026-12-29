@@ -64,6 +64,7 @@ pub mod disposal;
 pub mod docks;
 mod doors;
 mod drop_look;
+mod drop_smooth;
 mod dropped;
 mod environment;
 #[cfg(feature = "factory")]

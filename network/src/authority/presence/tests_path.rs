@@ -8,6 +8,7 @@ use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable};
 use std::sync::Arc;
 use std::time::Duration;
 mod a_teleport_discards_paths_already_on_the_way_ops;
+mod vertical_settle;
 
 const TICKET: [u8; 32] = [21; 32];
 pub(super) const ME: PlayerId = PlayerId(1);
