@@ -65,6 +65,13 @@ pub(in crate::authority) mod plan {
     }
 
     pub(in crate::authority) fn settle(_: &mut AuthorityState, _: Option<Broken>, _: u64) {}
+
+    pub(in crate::authority) fn adopt_saplings(
+        _: &mut AuthorityState,
+        _: &AuthorityCommand,
+        _: u64,
+    ) {
+    }
 }
 
 impl AuthorityState {

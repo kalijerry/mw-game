@@ -50,7 +50,7 @@ pub use gather::{
     broken_yield, dig_kind, dug_seed, gathered_block, FIBER_GRASS, FIBER_GRASS_CUT, RESIN_LOG,
     SCRAPER,
 };
-pub use kind::{use_kind, UseKind};
+pub use kind::{is_sapling_soil, use_kind, UseKind};
 pub use light::{has_adjacent_water, has_growth_light, has_water_within};
 pub use mw_crops::plant::{CompostResult, PlantBlock};
 pub use mw_crops::{mineral_fiber, PlotState};
