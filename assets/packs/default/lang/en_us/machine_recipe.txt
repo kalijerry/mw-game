@@ -1,0 +1,2 @@
+ui.lookup.select_machine_recipe = Select for this machine
+ui.lookup.selected_machine_recipe = Currently selected

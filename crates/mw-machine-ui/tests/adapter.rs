@@ -171,3 +171,37 @@ fn power_gauge_is_full_while_running_and_empty_when_idle() {
     let a = MachineAdapter::new(&mut m, &reg, "熔炉");
     assert_eq!(a.gauge(1), (10, 10), "批次在跑，需求全部满足");
 }
+
+#[test]
+fn empty_input_slots_show_ghosts_for_missing_recipe_ingredients() {
+    let (reg, _) = builtin().unwrap();
+    let ore = reg.id("copper_ore").unwrap();
+    let coal = reg.id("coal").unwrap();
+    let ingot = reg.id("copper_ingot").unwrap();
+    let row = (
+        7,
+        vec![(ore, 2), (coal, 1)],
+        vec![(ingot, 1)],
+        Default::default(),
+    );
+    let pick = mw_machine_ui::recipe_pick(&reg, [row], Some(7));
+    let mut m = machine(1000);
+    let a = MachineAdapter::new(&mut m, &reg, "熔炉").with_recipes(pick.clone());
+    assert_eq!(a.ghost(0), Some(ore));
+    assert_eq!(a.ghost(1), Some(coal));
+    assert_eq!(a.ghost(2), None);
+    assert!(a.quick_accepts(0, ore));
+    assert!(!a.quick_accepts(0, ingot));
+
+    // 第 0 格先放煤（与配方顺序相反），第 1 格应提示还缺铜矿。
+    m.input.insert(coal.0, 4);
+    let a = MachineAdapter::new(&mut m, &reg, "熔炉").with_recipes(pick);
+    assert_eq!(a.ghost(0), None);
+    assert_eq!(a.ghost(1), Some(ore));
+    assert_eq!(a.ghost(2), None);
+
+    // 取消配方选择后不再显示淡影。
+    let mut a = a;
+    a.choose_recipe(None);
+    assert_eq!(a.ghost(1), None);
+}

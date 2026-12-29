@@ -89,6 +89,7 @@ impl Machine {
         if self.choice != choice {
             self.choice = choice;
             self.order = None;
+            self.refresh_allowed_inputs();
         }
     }
 
@@ -157,6 +158,7 @@ impl Machine {
                 mode: o.mode,
             });
         self.choice = s.choice;
+        self.refresh_allowed_inputs();
         self.faces = s.faces;
         self.batches = crate::batches::Batches::General(s.batches);
         self.next_seq = s.next_seq;
