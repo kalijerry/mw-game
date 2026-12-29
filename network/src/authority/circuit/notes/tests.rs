@@ -12,7 +12,7 @@ use mw_session::PlayerId;
 use mw_world::{BlockId, Chunk, NameTable, Registry};
 use std::sync::Arc;
 
-fn build_names() -> Arc<NameTable> {
+pub(super) fn build_names() -> Arc<NameTable> {
     let mut reg = Registry::new();
     register_blocks(&mut reg).unwrap();
     register_note_block(&mut reg).unwrap();
@@ -46,7 +46,7 @@ fn id_of(names: &NameTable, target: &str) -> BlockId {
     BlockId(idx as u32)
 }
 
-fn host_with_names(names: Arc<NameTable>) -> AuthorityState {
+pub(super) fn host_with_names(names: Arc<NameTable>) -> AuthorityState {
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new(
         (*names).clone(),
@@ -62,7 +62,7 @@ fn host_with_names(names: Arc<NameTable>) -> AuthorityState {
     )
 }
 
-fn place(st: &mut AuthorityState, names: &NameTable, pairs: &[(Cell, &str)]) {
+pub(super) fn place(st: &mut AuthorityState, names: &NameTable, pairs: &[(Cell, &str)]) {
     let edits = pairs
         .iter()
         .map(|&([x, y, z], name)| (BlockPos::new(x, y, z), id_of(names, name)))
@@ -83,14 +83,14 @@ fn tune_cycles_25_semitones_strike_preserves_pitch_and_persistence_works() {
 
     let mut store = MemoryStore::default();
     for step in 1..=25u8 {
-        let (pitch, ev) = st.tune_note_block(nb);
+        let (pitch, ev) = st.tune_note_block(nb).expect("音符盒调音须成功");
         let expected = if step == 25 { 0 } else { step };
         assert_eq!(pitch.value(), expected);
         let ev = ev.expect("上方为空气时调音须发声");
         assert_eq!(ev.voice, NoteVoice::Instrument(NoteInstrument::Bell));
     }
-    st.tune_note_block(nb);
-    st.tune_note_block(nb);
+    st.tune_note_block(nb).unwrap();
+    st.tune_note_block(nb).unwrap();
     let struck = st.strike_note_block(nb).expect("左键敲击应发声");
     assert_eq!(struck.pitch.value(), 2, "敲击不应改变音高");
 

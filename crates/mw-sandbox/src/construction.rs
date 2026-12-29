@@ -4,8 +4,8 @@
 //! 形状先在这里给出，服务端直接使用；客户端的资源包可以给栅栏、门和地毯换更细的模型。
 
 use mw_world::{
-    Aabb, BlockDef, BlockId, BlockRegistry, HarvestReq, Registry, StateKind, TextureLayout,
-    ToolKind,
+    bars_shape, chain_boxes, fence_shape, wall_shape, Aabb, BlockDef, BlockId, BlockRegistry,
+    HarvestReq, Registry, Shape, StateKind, TextureLayout, ToolKind, FENCE_GROUP, WALL_GROUP,
 };
 
 /// 布块与地毯的颜色，顺序即登记顺序。
@@ -115,12 +115,14 @@ pub fn register_construction_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, 
 
     let mut fence = solid(reg, "base:fence_wood", None)?;
     wood(&mut fence);
-    boxed(reg, &mut fence, &[[[12, 0, 12], [20, 32, 20]]]);
+    fence.shape = Shape::Parts(std::sync::Arc::new(fence_shape(fence.textures)));
+    fence.opaque = false;
     reg.register(fence)?;
 
     let mut gate = solid(reg, "base:fence_gate_wood", None)?;
     wood(&mut gate);
     boxed(reg, &mut gate, &[[[0, 0, 12], [32, 32, 20]]]);
+    gate.link_groups |= (1 << FENCE_GROUP) | (1 << WALL_GROUP);
     gate.usable = true;
     let mut open = gate.clone();
     open.name = "base:fence_gate_wood_open".into();
@@ -193,5 +195,39 @@ pub fn register_construction_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, 
     crate::glass::register(reg)?;
     crate::ice::register(reg)?;
     crate::hull::register(reg)?;
+    register_connectors(reg)?;
     Ok((start..reg.len() as u32).map(BlockId).collect())
+}
+
+/// 在既有建筑方块末尾追加石墙、金属栏杆与三轴铁链，不改变此前任何方块编号。
+fn register_connectors(reg: &mut Registry) -> Result<(), String> {
+    let pick = Some(HarvestReq {
+        kind: ToolKind::Pickaxe,
+        min_tier: 1,
+    });
+    let mut wall = solid(reg, "base:stone_wall", Some("base:stone"))?;
+    wall.break_ms = 1500;
+    wall.harvest = pick;
+    wall.opaque = false;
+    wall.shape = Shape::Parts(std::sync::Arc::new(wall_shape(wall.textures)));
+    reg.register(wall)?;
+
+    let mut bars = solid(reg, "base:iron_bars", Some("base:iron_block"))?;
+    bars.break_ms = 2000;
+    bars.harvest = pick;
+    bars.opaque = false;
+    bars.shape = Shape::Parts(std::sync::Arc::new(bars_shape(bars.textures)));
+    reg.register(bars)?;
+
+    let mut chain = solid(reg, "base:chain", Some("base:iron_block"))?;
+    chain.break_ms = 2000;
+    chain.harvest = pick;
+    chain.opaque = false;
+    chain.shape = reg.intern_shape(chain_boxes(0));
+    let first = reg.register_stateful(chain, StateKind::Axis)?;
+    for axis in 1..3u8 {
+        let shape = reg.intern_shape(chain_boxes(axis));
+        reg.set_shape(BlockId(first.0 + u32::from(axis)), shape)?;
+    }
+    Ok(())
 }

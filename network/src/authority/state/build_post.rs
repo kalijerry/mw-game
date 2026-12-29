@@ -37,6 +37,7 @@ pub(super) fn attach_and_recover(
     state.enable_loose_bodies()?;
     let gamerules = state.server.srv_world.gamerules;
     state.wildlife.apply_gamerules(&gamerules)?;
+    super::bonus_chest::ensure_bonus_chest(state)?;
     for dim in state.extra_dims() {
         state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
     }

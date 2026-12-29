@@ -71,8 +71,7 @@ impl Cheat {
         let bare = |c: Self| args.is_empty().then_some(c);
         Some(match name {
             "gamemode" | "gm" => match args {
-                ["survival" | "s" | "0"] => Some(Self::Gamemode(GameMode::Survival)),
-                ["creative" | "c" | "1"] => Some(Self::Gamemode(GameMode::Creative)),
+                [word] => GameMode::from_word(word).map(Self::Gamemode),
                 _ => None,
             },
             "fly" => toggle(args).map(Self::Fly),
@@ -172,6 +171,8 @@ mod tests {
     fn every_line_reads_back() {
         let all = [
             Cheat::Gamemode(GameMode::Creative),
+            Cheat::Gamemode(GameMode::Adventure),
+            Cheat::Gamemode(GameMode::Spectator),
             Cheat::Fly(Some(true)),
             Cheat::Speed(2.5),
             Cheat::Gravity(Some(true)),

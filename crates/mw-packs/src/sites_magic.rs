@@ -191,4 +191,10 @@ pub(crate) fn bind(
         mw_mod_magic::PLANTER_ID,
         mw_runtime::sites::world_link::collect::<mw_mod_magic::PlanterView>,
     ));
+    modules.add(mw_mod_magic::AugmentPodModule);
+    sites.push(PackSite {
+        block: mw_mod_magic::AUGMENT_BLOCK,
+        target: mw_mod_magic::AUGMENT_ID,
+        place_args: "",
+    });
 }

@@ -49,7 +49,7 @@ impl VoxelGame {
                 hurts.push(parsed);
             } else if let Some(parsed) = parse_remote_note(line) {
                 notes.push(parsed);
-            } else if diet.is_empty() && !line.trim().is_empty() {
+            } else if diet.is_empty() && !line.trim().is_empty() && !line.starts_with("note ") {
                 diet = line;
             }
         }

@@ -3,6 +3,7 @@
 use super::NoteHost;
 use crate::authority::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
 use crate::authority::exec_blocks::reaches;
+use crate::authority::recovery::Refusal;
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_circuit::{Cell, NoteEvent};
@@ -61,6 +62,7 @@ fn parse_cell_arg(arg: &str) -> Result<Cell> {
 }
 
 /// 执行 `system == "note_block"` 的意图命令（`play` 左键敲击发声，`tune` 右键调音）。
+/// 失败路径按 `exec_intent` 惯例封存拒绝回执并收口断连状态，避免操作号停留在 `InFlight`。
 pub(in crate::authority) fn run_intent(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
@@ -68,7 +70,35 @@ pub(in crate::authority) fn run_intent(
     cmd: &AuthorityCommand,
     now: u64,
 ) -> Result<CommandReceipt> {
-    let (player, op, _) = who;
+    let (player, op, digest) = who;
+    match apply_intent(st, ticket, player, cmd, now) {
+        Ok(receipt) => {
+            let saved = st
+                .online
+                .sessions
+                .commit(player, op, receipt.encode().to_vec())
+                .map_err(|_| anyhow!("session commit failed"));
+            st.online.sessions.disconnected(player, now);
+            saved?;
+            Ok(receipt)
+        }
+        Err(why) => {
+            let refusal = Refusal::from_error(&why);
+            let saved = st.seal_not_executed(player, op, digest, refusal);
+            st.online.sessions.disconnected(player, now);
+            saved?;
+            Err(crate::RequestError::Rejected.into())
+        }
+    }
+}
+
+fn apply_intent(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    player: PlayerId,
+    cmd: &AuthorityCommand,
+    now: u64,
+) -> Result<CommandReceipt> {
     let AuthorityCommand::Intent { verb, arg, .. } = cmd else {
         bail!("not an intent command");
     };
@@ -79,30 +109,28 @@ pub(in crate::authority) fn run_intent(
     let posture = Posture::of(snap.crouching(player.0), snap.prone(player.0));
     let bonus = core.active().loadout(snap.registry()).reach_bonus();
     ensure!(reaches(core.pose.pos, posture, cell, bonus), "out of reach");
+    let chunk = chunk_of_block(&cell);
     match verb.as_str() {
         "play" => {
             st.strike_note_block(cell);
         }
         "tune" => {
+            st.grants
+                .can_edit(ticket, chunk)
+                .ok_or_else(|| anyhow!("chunk access denied"))?;
             ensure!(
                 st.claims_allow_edit(player, cell),
                 "claim permission denied"
             );
-            st.tune_note_block(cell);
+            ensure!(st.tune_note_block(cell).is_some(), "not a note block");
         }
         other => bail!("unknown note_block verb: {other}"),
     }
-    let receipt = CommandReceipt {
-        chunk: chunk_of_block(&cell),
+    Ok(CommandReceipt {
+        chunk,
         revision: 0,
         placements: 0,
-    };
-    st.online
-        .sessions
-        .commit(player, op, receipt.encode().to_vec())
-        .map_err(|_| anyhow!("session commit failed"))?;
-    st.online.sessions.disconnected(player, now);
-    Ok(receipt)
+    })
 }
 
 /// 将本维度内、该玩家听觉半径内的近期音符演奏事件编码进状态同步行。

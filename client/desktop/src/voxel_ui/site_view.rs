@@ -23,8 +23,10 @@ pub(super) fn classify(kind: &str, actions: &[SiteAction]) -> SiteLayout {
         | "apiary_industrial" | "pond" | "large_pond" | "trap" | "nursery" | "sap_tap"
         | "rain_catcher" | "planter" | "lab" => SiteLayout::BioFarm,
         "altar" | "infusion" | "furnace" | "essence_terminal" | "essence_tank" | "essence_port"
-        | "essence_bench" | "beam" | "charger" | "brew" | "distill" | "life_core" | "reactor"
-        | "lattice" | "research" | "industry_research" => SiteLayout::EssenceResearch,
+        | "essence_bench" | "beam" | "charger" | "augment_pod" | "brew" | "distill"
+        | "life_core" | "reactor" | "lattice" | "research" | "industry_research" => {
+            SiteLayout::EssenceResearch
+        }
         _ => SiteLayout::General,
     }
 }

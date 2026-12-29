@@ -23,7 +23,7 @@ impl WorldManager {
         Breakpoint::from_size(self.size.0, self.size.1)
     }
 
-    /// 窄屏（`Compact` 或面板宽度 `< 540pt`）时底部 6 项操作折为 2 行 × 3 列，防止文字截断。
+    /// 窄屏（`Compact` 或面板宽度 `< 540pt`）时底部 7 项操作折为 2 行 × 4 列，防止文字截断。
     pub(super) fn actions_wrapped(&self) -> bool {
         self.breakpoint() == Breakpoint::Compact || self.panel_rect().w < 540.0
     }
@@ -97,20 +97,20 @@ impl WorldManager {
         )
     }
 
-    pub(super) fn action_rects(&self) -> [Rect; 6] {
+    pub(super) fn action_rects(&self) -> [Rect; 7] {
         let p = self.panel_rect();
         let y = self.info_y() + 30.0;
         let gap = 6.0;
         if self.actions_wrapped() {
-            let w = ((p.w - 2.0 * PAD - gap * 2.0) / 3.0).max(56.0);
+            let w = ((p.w - 2.0 * PAD - gap * 3.0) / 4.0).max(52.0);
             let h = 30.0;
             std::array::from_fn(|i| {
-                let col = (i % 3) as f32;
-                let row = (i / 3) as f32;
+                let col = (i % 4) as f32;
+                let row = (i / 4) as f32;
                 Rect::new(p.x + PAD + col * (w + gap), y + row * (h + 6.0), w, h)
             })
         } else {
-            let w = ((p.w - 2.0 * PAD - gap * 5.0) / 6.0).max(56.0);
+            let w = ((p.w - 2.0 * PAD - gap * 6.0) / 7.0).max(56.0);
             std::array::from_fn(|i| Rect::new(p.x + PAD + i as f32 * (w + gap), y, w, 30.0))
         }
     }

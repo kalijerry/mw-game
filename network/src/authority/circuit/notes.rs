@@ -3,6 +3,8 @@
 mod sync;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_intent;
 
 pub(in crate::authority) use sync::{run_intent, status_lines, SYSTEM};
 
@@ -90,6 +92,11 @@ impl NoteHost {
     pub(in crate::authority) fn events(&self) -> &VecDeque<NoteEvent> {
         &self.events
     }
+
+    #[cfg(test)]
+    pub(in crate::authority) fn bank_is_empty(&self) -> bool {
+        self.bank.is_empty()
+    }
 }
 
 fn block_name_at<'a>(
@@ -147,20 +154,25 @@ impl AuthorityState {
         Ok(())
     }
 
-    /// 右键调音：将半音步进 +1（0..=24 回绕），并在上方为空气或生物头颅时立即发声。
+    /// 右键调音：先校验目标格确为音符盒，再将半音步进 +1（0..=24 回绕），并在上方为空气或生物头颅时立即发声。
     pub(in crate::authority) fn tune_note_block(
         &mut self,
         cell: Cell,
-    ) -> (NotePitch, Option<NoteEvent>) {
+    ) -> Option<(NotePitch, Option<NoteEvent>)> {
+        let voice = {
+            let (_, terrain) = self.dim.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
+            let pos = BlockPos::new(cell[0], cell[1], cell[2]);
+            if !block_name_at(&terrain.chunks, &self.catalog.block_names, pos)
+                .is_some_and(is_note_block)
+            {
+                return None;
+            }
+            resolve_at(&terrain.chunks, &self.catalog.block_names, cell)
+        };
         let pitch = self.dim.circuit.notes.tune(cell);
-        let voice = self
-            .dim
-            .world
-            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-            .and_then(|(_, t)| resolve_at(&t.chunks, &self.catalog.block_names, cell));
         let now_ms = self.dim.world.now_ms();
         let ev = voice.map(|v| self.dim.circuit.notes.record(now_ms, cell, pitch, v));
-        (pitch, ev)
+        Some((pitch, ev))
     }
 
     /// 左键敲击音符盒：不改变音高，直接按当前音高和周围材质触发演奏。

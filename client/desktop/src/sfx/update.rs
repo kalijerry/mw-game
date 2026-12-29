@@ -8,6 +8,8 @@ impl Sfx {
         self.poll_reconnect();
         let dt_ms = (dt * 1000.0) as u32;
         self.mixer.tick(dt_ms);
+        self.preview_cooldown_ms = self.preview_cooldown_ms.saturating_sub(dt_ms);
+        self.music.set_menu_mode(false);
         let body = &game.player().body;
         let at = body.pos;
         let eye = (at + DVec3::Y).to_array();
@@ -22,9 +24,39 @@ impl Sfx {
             )
         };
         let around: Surroundings = surroundings::around(eye, probe);
+        let enclosure = surroundings::enclosure(eye, probe);
         self.mixer.set_surroundings(around);
-        self.mixer
-            .set_enclosure(surroundings::enclosure(eye, probe));
+        self.mixer.set_enclosure(enclosure);
+        let biome = game.biome_name_at(mw_player::cell_at(at));
+        let dim = game.active_dimension_slug();
+        let boss_active = game.mainline_hud().boss_active;
+        let mood = mw_audio::MusicMood::resolve(
+            false,
+            around.underwater,
+            out.environment.is_night,
+            &dim,
+            biome,
+            boss_active,
+        );
+        self.music
+            .update(dt_ms, mood, &mut self.mixer, &mut self.backend);
+        let block_cell = |p| {
+            let b = game.block(p)?;
+            if b == mw_world::AIR {
+                return Some(None);
+            }
+            Some(game.registry().def(b).map(|d| d.name.as_str()))
+        };
+        self.ambient.update(
+            dt_ms,
+            eye,
+            biome,
+            around,
+            enclosure,
+            block_cell,
+            &mut self.mixer,
+            &mut self.backend,
+        );
         // 雨雷是环境声，不分方位，不随位置衰减。
         let here = crate::voxel_view::precipitation_near(game, at);
         let raining = here == mw_world::Precipitation::Rain && out.environment.precipitation > 0;
@@ -70,6 +102,7 @@ impl Sfx {
             .map_or(0.0, |p| (at.x - p.x).hypot(at.z - p.z) as f32);
         self.last_pos = Some(at);
         if moved > 4.0 {
+            self.flush_subtitles(dt_ms);
             return; // 传送，不算脚步
         }
         let under = BlockPos::new(
@@ -77,7 +110,11 @@ impl Sfx {
             (at.y - 0.1).floor() as Coord,
             at.z.floor() as Coord,
         );
-        let ground = surface_at(game, under);
+        let under_name = game
+            .block(under)
+            .and_then(|b| game.registry().def(b))
+            .map(|d| d.name.as_str());
+        let ground = under_name.map_or(Surface::Stone, surface_of);
         if !body.flying {
             if let Some(cue) = self.stepper.update(
                 moved,
@@ -86,7 +123,15 @@ impl Sfx {
                 body.crouching,
                 ground,
             ) {
-                self.emit(cue.at(at.to_array()));
+                materials::emit_step(
+                    under_name,
+                    ground,
+                    at.to_array(),
+                    cue.volume,
+                    cue.pitch,
+                    &mut self.mixer,
+                    &mut self.backend,
+                );
             }
         }
         if !body.on_ground {
@@ -113,10 +158,8 @@ impl Sfx {
             }
         }
         self.was_liquid = body.in_liquid;
-        self.mining.update(&out.fx_events, dt, &mut |cue| {
-            let played = self.mixer.emit(cue, &mut self.backend);
-            self.backend.note_cue(&self.mixer, cue, played);
-        });
+        self.mining
+            .update(&out.fx_events, dt, &mut self.mixer, &mut self.backend);
         self.naval
             .update(&out.fx_events, &mut self.mixer, &mut self.backend);
         self.notes
@@ -140,5 +183,6 @@ impl Sfx {
                 _ => {}
             }
         }
+        self.flush_subtitles(dt_ms);
     }
 }
