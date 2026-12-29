@@ -129,7 +129,7 @@ fn next_memory(
             }
             Ok((!(memory.is_free_mode() && memory.disabled == 0)).then_some(memory))
         }
-        _ => return Err(Reject::Invalid("未知的合成器指令")),
+        _ => Err(Reject::Invalid("未知的合成器指令")),
     }
 }
 
