@@ -7,6 +7,8 @@ pub(super) fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
         mode: match s.mode {
             StoreMode::Survival => Mode::Survival,
             StoreMode::Creative => Mode::Creative,
+            StoreMode::Adventure => Mode::Adventure,
+            StoreMode::Spectator => Mode::Spectator,
         },
         pose: Pose {
             pos: s.position,
@@ -77,6 +79,8 @@ pub(super) fn to_store(
         mode: match core.mode {
             Mode::Survival => StoreMode::Survival,
             Mode::Creative => StoreMode::Creative,
+            Mode::Adventure => StoreMode::Adventure,
+            Mode::Spectator => StoreMode::Spectator,
         },
         survival: core.survival.clone(),
         creative: core.creative.clone(),

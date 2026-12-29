@@ -27,6 +27,8 @@ mod tests;
 mod tests_fixtures;
 #[cfg(test)]
 mod tests_layouts;
+#[cfg(test)]
+mod tests_trade;
 
 pub use console_model::{Cell, ChoiceOption, ChoiceRow, ConsoleView, Meter};
 pub use model::{

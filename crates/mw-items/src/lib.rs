@@ -10,6 +10,7 @@
 //! 和 `mw-payload`（附加数据的载荷与键），以及 `serde`、`serde_json`（数据表解析与存档）。
 #![warn(missing_docs)]
 
+pub mod access_tags;
 pub mod armor;
 pub mod bom;
 pub mod bookmark;
@@ -84,6 +85,10 @@ pub mod weapon;
 mod work_modules;
 pub mod xp_level;
 
+pub use access_tags::{
+    allowlist_contains, decode_allowlist, encode_allowlist, normalize_block_id, CAN_DESTROY_KEY,
+    CAN_PLACE_ON_KEY,
+};
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
 pub use bom::{
     BomNode, BomOptions, BomRules, BomSummary, BomTarget, Catalyst, ContainerRemainder,

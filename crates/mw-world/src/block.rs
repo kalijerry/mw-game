@@ -253,4 +253,19 @@ pub trait BlockRegistry: Send + Sync {
     fn is_visible(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.visible)
     }
+    /// 是否默认允许作为含水方块与水源共存（半砖、楼梯、栅栏、墙、活板门、梯子等非满格方块）。
+    fn is_waterloggable(&self, id: BlockId) -> bool {
+        id != AIR
+            && self
+                .def(id)
+                .is_some_and(crate::waterlog::is_waterloggable_def)
+    }
+    /// 方块 `id` 能否容纳给定流体 `fluid`（仅允许水类源方块共存）。
+    fn can_waterlog(&self, id: BlockId, fluid: FluidInfo) -> bool {
+        fluid.is_source()
+            && self.is_waterloggable(id)
+            && self
+                .fluid_kind(fluid.kind)
+                .is_some_and(|k| k.class == FluidClass::Water)
+    }
 }

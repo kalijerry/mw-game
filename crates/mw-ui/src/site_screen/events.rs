@@ -111,8 +111,18 @@ impl SiteScreen {
                     return vec![];
                 }
                 let close_idx = self.buttons.len();
+                let quick_hit = match &self.view {
+                    SiteView::Trade(v) => v.offers.iter().find_map(|o| {
+                        let qi = o.quick_action_idx?;
+                        let r = self.button_rect(qi);
+                        (r.w > 0.0 && r.h > 0.0 && r.contains(x, y)).then_some(qi)
+                    }),
+                    _ => None,
+                };
                 let hit = if self.button_rect(close_idx).contains(x, y) {
                     Some(close_idx)
+                } else if quick_hit.is_some() {
+                    quick_hit
                 } else {
                     (0..close_idx).find(|&i| {
                         let r = self.button_rect(i);
