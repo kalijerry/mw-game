@@ -33,6 +33,8 @@ pub(super) enum Delta {
     Garden(SpaceKey, Vec<u8>),
     /// 机器、电力设备和储罐的内容搬到哪、倒掉哪些。
     Works(Vec<Work>),
+    /// 开战或结束，与同一批次的空间编号一并重放。
+    Voyage(Vec<u8>),
 }
 
 fn put_cells(w: &mut Writer, cells: &[(BlockPos, BlockId)]) {
@@ -74,6 +76,9 @@ pub(super) fn encode_deltas(deltas: &[Delta]) -> Vec<u8> {
             Delta::Garden(key, note) => {
                 w.u8(5).u32(key.0).bytes(note);
             }
+            Delta::Voyage(bytes) => {
+                w.u8(6).u32(0).bytes(bytes);
+            }
             Delta::Works(works) => {
                 w.u8(4).u32(works.len() as u32);
                 works.iter().for_each(|work| work.write(&mut w));
@@ -103,6 +108,7 @@ pub(super) fn decode_deltas(bytes: &[u8]) -> Result<Vec<Delta>, String> {
                     .collect::<Result<_, _>>()?,
             ),
             5 => Delta::Garden(key, r.bytes()?.to_vec()),
+            6 if n == 0 => Delta::Voyage(r.bytes()?.to_vec()),
             _ => return Err("载具变化的种类不认识".into()),
         });
     }
@@ -226,6 +232,10 @@ pub(in crate::authority) fn current_rev(st: &mut AuthorityState, name: &str) -> 
 }
 
 impl Decks {
+    pub(in crate::authority) fn record_voyage(&mut self) {
+        self.pending.push(Delta::Voyage(self.voyage.encode()));
+    }
+
     pub(super) fn apply(&mut self, deltas: Vec<Delta>, blocks: &dyn BlockRegistry) -> Result<()> {
         for d in deltas {
             if let Delta::Put(key, ..) | Delta::Remove(key) = &d {
@@ -250,6 +260,10 @@ impl Decks {
                 Delta::Garden(key, note) => self.replay_garden(key, note, blocks)?,
                 Delta::Ring(key, note) => self.replay_ring(key, note, blocks)?,
                 // 归工厂，`redo` 里已经搬过。
+                Delta::Voyage(bytes) => {
+                    self.voyage = crate::authority::naval::Voyage::decode(&bytes)
+                        .map_err(|e| anyhow!("海战重放: {e}"))?;
+                }
                 Delta::Works(_) => {}
             }
         }

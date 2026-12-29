@@ -1848,6 +1848,7 @@ dependencies = [
  "mw-play",
  "mw-player",
  "mw-playtest",
+ "mw-save",
  "mw-scene",
  "mw-stream",
  "mw-telemetry",
@@ -2258,6 +2259,14 @@ dependencies = [
  "mw-coord",
  "mw-endgame",
  "mw-power",
+]
+
+[[package]]
+name = "mw-enemy-ship"
+version = "0.2.0"
+dependencies = [
+ "mw-gunnery",
+ "mw-motion",
 ]
 
 [[package]]
@@ -3378,6 +3387,7 @@ dependencies = [
  "mw-core",
  "mw-crashdump",
  "mw-crew",
+ "mw-enemy-ship",
  "mw-factory-host",
  "mw-fleet",
  "mw-forge-ring",

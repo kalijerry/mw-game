@@ -1,5 +1,6 @@
 //! 一维度一份炮战状态。船仍在航时只为改过方块的船重新认炮，保留未改动的炮位。
 
+use super::captain::{can_damage, EnemyFire};
 use crate::authority::decks::{Decks, Land as Map};
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -16,6 +17,7 @@ mod salvo;
 pub(in crate::authority) struct Batteries {
     pub(super) rules: Gunnery,
     pub(super) shooters: BTreeMap<ShellId, PlayerId>,
+    pub(super) enemy: EnemyFire,
     pub(super) events: VecDeque<Strike>,
     pub(super) seats: BTreeMap<SpaceKey, Seats>,
     pub(in crate::authority) salvo: salvo::Salvo,
@@ -129,16 +131,21 @@ impl Batteries {
             let (shell, at, kind, space) = match event {
                 Event::Loaded { .. } => continue,
                 Event::Sunk { shell } | Event::Expired { shell } => {
+                    self.enemy.finish(shell, None, false);
                     self.shooters.remove(&shell);
                     continue;
                 }
                 Event::Ground { shell, at, .. } => {
+                    self.enemy.finish(shell, Some(at), false);
                     self.shooters.remove(&shell);
                     (shell, at, 1, 0)
                 }
                 Event::Splash { shell, at, round } => {
                     if round.ammo == Ammo::He {
+                        self.enemy.finish(shell, Some(at), false);
                         self.shooters.remove(&shell);
+                    } else {
+                        self.enemy.splash(shell, at);
                     }
                     (shell, at, 0, 0)
                 }
@@ -151,17 +158,24 @@ impl Batteries {
                     ..
                 } => {
                     let key = SpaceKey(hull.0 as u32);
-                    if let (Some(player), Some(target), Some(yard), Some((_, space))) = (
-                        self.shooters.remove(&shell),
-                        hulls.iter().find(|h| h.id() == hull),
-                        &st.decks.yard,
-                        st.decks.craft(key),
-                    ) {
+                    let target = hulls.iter().find(|h| h.id() == hull);
+                    let locked = self.enemy.target(shell);
+                    let player = self.shooters.remove(&shell).filter(|&player| {
+                        locked.is_none_or(|locked| {
+                            locked == key
+                                && target.is_some_and(|target| can_damage(st, player, target, step))
+                        })
+                    });
+                    self.enemy.finish(shell, Some(at), player.is_some());
+                    if let (Some(player), Some(target), Some(yard), Some((_, space))) =
+                        (player, target, &st.decks.yard, st.decks.craft(key))
+                    {
                         // 与车队装甲拓扑用同一张表，包含钢板铺设方向的所有状态。
                         let hit = hull_damage(target, cell, impact, |p| {
                             yard.catalog.hull_plate(space.get(target.cell(p))).is_some()
                         });
                         damage.push(Damage {
+                            enemy: locked.is_some(),
                             key,
                             plate: hit.plate.map(|(p, load)| (target.cell(p), load)),
                             cells: hit.debris.into_iter().map(|p| target.cell(p)).collect(),
@@ -187,11 +201,13 @@ impl Batteries {
         {
             self.events.pop_front();
         }
+        self.enemy.retain_falls(|key| st.decks.voyage.enemy(key));
         Ok(damage)
     }
 }
 
 struct Damage {
+    enemy: bool,
     key: SpaceKey,
     plate: Option<(BlockPos, ShellImpact)>,
     cells: Vec<BlockPos>,
@@ -199,6 +215,18 @@ struct Damage {
 }
 
 impl AuthorityState {
+    /// 落弹和承力可能隔好几拍。按钢板现在所属的船、目前的授权和领地再查。
+    pub(in crate::authority) fn recheck_enemy_hits(&mut self) {
+        let mut salvo = std::mem::take(&mut self.decks.guns.salvo);
+        let guns = &self.decks.guns;
+        let step = guns.rules.step();
+        salvo.recheck(|key, player| {
+            guns.hull(&self.decks, key, step)
+                .is_some_and(|hull| can_damage(self, player, &hull, step))
+        });
+        self.decks.guns.salvo = salvo;
+    }
+
     pub(in crate::authority) fn step_guns(&mut self) -> Result<()> {
         if self.decks.yard.is_none() {
             self.decks.guns.salvo = salvo::Salvo::default();
@@ -232,7 +260,11 @@ impl AuthorityState {
                 let fragments = pieces
                     .get(&hit.key)
                     .map_or(std::slice::from_ref(&hit.key), Vec::as_slice);
+                let from = self.decks.guns.salvo.count();
                 self.queue_plate(fragments, p, load, hit.player);
+                if hit.enemy {
+                    self.decks.guns.salvo.mark_enemy(from);
+                }
             }
         }
         Ok(())

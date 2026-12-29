@@ -30,3 +30,6 @@ mw-trials = { path = "../trials" }
 mw-world = { path = "../../crates/mw-world" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 serde_json.workspace = true
+
+[dev-dependencies]
+mw-save = { path = "../../crates/mw-save" }

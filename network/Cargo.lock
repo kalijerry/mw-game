@@ -1167,6 +1167,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-enemy-ship"
+version = "0.2.0"
+dependencies = [
+ "mw-gunnery",
+ "mw-motion",
+]
+
+[[package]]
 name = "mw-expedition"
 version = "0.2.0"
 dependencies = [
@@ -2071,6 +2079,7 @@ dependencies = [
  "mw-core",
  "mw-crashdump",
  "mw-crew",
+ "mw-enemy-ship",
  "mw-factory-host",
  "mw-fleet",
  "mw-forge-ring",

@@ -197,6 +197,7 @@ pub(crate) use presence::{PushReceiver, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST, P
 mod load_tickets;
 #[cfg(test)]
 mod load_tickets_tests;
+mod naval;
 mod queue;
 mod recovery;
 mod respond;
@@ -251,7 +252,6 @@ pub(crate) use decks_query::DECKS_REQUEST;
 pub use decks_query::{DeckChange, DeckList, DeckPatch, DeckRing, MAX_DECK_BYTES};
 mod exports;
 pub use exports::*;
-pub(crate) use factory_query::FACTORY_REQUEST;
 pub use grants::{
     hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_SIM_DISTANCE, DEFAULT_VIEW,
     MAX_OWNER_VIEW, MAX_VIEW, OWNER,

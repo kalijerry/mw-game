@@ -168,6 +168,7 @@ impl Decks {
             rev,
             stamp: 1,
             saved_players,
+            voyage: crate::authority::naval::Voyage::load(store)?,
             fall,
             ..Self::default()
         })
@@ -190,6 +191,7 @@ impl Decks {
         }
         crate::authority::presence::save_saved(store, &self.saved_players)?;
         self.fall.save(store, blocks, &self.spaces)?;
+        self.voyage.save(store)?;
         save_towers(&self.towers, store)?;
         Ok(())
     }

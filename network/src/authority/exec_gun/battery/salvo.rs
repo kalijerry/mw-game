@@ -12,7 +12,7 @@ type Hit = (SpaceKey, BlockPos, ShellImpact, PlayerId);
 #[derive(Default)]
 pub(in crate::authority) struct Salvo {
     step: Option<u64>,
-    waiting: Vec<Hit>,
+    waiting: Vec<(Hit, bool)>,
 }
 
 impl Salvo {
@@ -24,7 +24,23 @@ impl Salvo {
         load: ShellImpact,
         player: PlayerId,
     ) {
-        self.waiting.push((key, p, load, player));
+        self.waiting.push(((key, p, load, player), false));
+    }
+
+    pub(super) fn count(&self) -> usize {
+        self.waiting.len()
+    }
+
+    /// 仅给本次成功排队的命中打标。钢板随船体断开时标记跟随原板。
+    pub(super) fn mark_enemy(&mut self, from: usize) {
+        for (_, enemy) in &mut self.waiting[from..] {
+            *enemy = true;
+        }
+    }
+
+    pub(super) fn recheck(&mut self, permitted: impl Fn(SpaceKey, PlayerId) -> bool) {
+        self.waiting
+            .retain(|((key, _, _, player), enemy)| !enemy || permitted(*key, *player));
     }
 
     /// 新步先重验积压命中。不同船并行，同船按原顺序。
@@ -35,7 +51,7 @@ impl Salvo {
         self.step = Some(step);
         let mut picked = BTreeSet::new();
         let mut hits = Vec::new();
-        self.waiting.retain(|hit| {
+        self.waiting.retain(|(hit, _)| {
             if !picked.insert(hit.0) {
                 return true;
             }
@@ -51,7 +67,7 @@ impl Salvo {
         spaces: &Spaces,
         descends: impl Fn(SpaceKey, SpaceKey) -> bool,
     ) {
-        self.waiting.retain_mut(|(key, p, _, _)| {
+        self.waiting.retain_mut(|((key, p, _, _), _)| {
             let present = |k| spaces.get(k).is_some_and(|s| s.get(*p) != AIR);
             if present(*key) {
                 return true;
@@ -116,5 +132,18 @@ mod tests {
         salvo.follow(&out, &spaces, |k, child| out.split.contains(&(k, child)));
         assert_eq!(salvo.resume(9), [(new, p, shot, player)]);
         assert!(salvo.resume(10).is_empty(), "已碎的钢板应取消排队");
+
+        // 首炮出队后，余弹所在的分船进入了受保护海域。玩家弹仍走原有校验。
+        salvo.queue(old, p, shot, player);
+        salvo.queue(old, p, shot, player);
+        salvo.mark_enemy(0);
+        salvo.queue(old, p, shot, player);
+        salvo.recheck(|key, who| key == old && who == player);
+        assert_eq!(salvo.resume(11), [(old, p, shot, player)]);
+        salvo.follow(&out, &spaces, |k, child| out.split.contains(&(k, child)));
+        salvo.recheck(|key, who| key == old && who == player);
+        assert_eq!(salvo.count(), 1);
+        assert_eq!(salvo.resume(12), [(new, p, shot, player)]);
+        assert!(salvo.resume(13).is_empty());
     }
 }

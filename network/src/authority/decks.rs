@@ -67,6 +67,7 @@ const DECK: f64 = 3.0;
 #[derive(Default)]
 pub(super) struct Decks {
     spaces: Spaces,
+    pub(super) voyage: super::naval::Voyage,
     pub(super) guns: super::exec_gun::Batteries,
     rings: BTreeMap<SpaceKey, Ring>,
     /// 属于某座熔星炉的大环，值是控制器位置。

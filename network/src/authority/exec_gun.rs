@@ -1,6 +1,7 @@
 //! 舰炮命令。每次用权威炮位和当前背包复核，只有出膛才记一次扣弹。
 
 mod battery;
+mod captain;
 mod frame;
 pub(super) use battery::Batteries;
 
@@ -41,6 +42,7 @@ pub(super) fn run_gun(
 fn apply(st: &mut AuthorityState, who: Who, order: GunOrder) -> Result<CommandReceipt> {
     let player = who.0;
     let key = SpaceKey(order.space);
+    ensure!(!st.decks.voyage.enemy(key), "敌舰的炮位由敌舰舰长操作");
     st.step_guns()?;
     let guns = &st.decks.guns;
     let id = guns.find(key, order.ring).context("炮塔不完整")?;

@@ -59,6 +59,7 @@ fn apply(
             launch(st, who, BlockPos::new(pos[0], pos[1], pos[2]))
         }
         1 | 3 => {
+            ensure!(!st.decks.voyage.enemy(key), "敌舰仍在交战");
             let seat = st.decks.seat(key).context("没有这辆载具")?;
             let far = (0..3).map(|i| (seat[i] - eye[i]).powi(2)).sum::<f64>();
             ensure!(
@@ -212,6 +213,7 @@ fn park(
         .fleet
         .park(&mut world, spaces, &yard.catalog, key, &free)?;
     yard.drivers.remove(&key);
+    st.end_parked_battle(key);
     let core = parked.core;
     let receipt = receipt(st, [core.x, core.y, core.z]);
     let drops_payload = st.evacuate_spaces_payload(&[(key, pre_pose)]);

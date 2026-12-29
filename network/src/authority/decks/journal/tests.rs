@@ -8,6 +8,7 @@ fn deltas_survive_the_round_trip_and_bad_bytes_are_refused() {
         Delta::Put(SpaceKey(4), b"note".to_vec(), vec![(at, BlockId(9))]),
         Delta::Set(SpaceKey(4), vec![(at, BlockId(0))]),
         Delta::Remove(SpaceKey(2)),
+        Delta::Voyage(vec![1, 0, 0, 0, 0]),
         Delta::Ring(SpaceKey(7), b"ring".to_vec()),
         Delta::Garden(SpaceKey(8), b"ring".to_vec()),
         Delta::Works(vec![

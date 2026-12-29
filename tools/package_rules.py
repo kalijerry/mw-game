@@ -190,6 +190,7 @@ APPS = {
 PACKAGES = CRATES | WIRING | APPS
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
+    "mw-agent": {"mw-save"},
     "mw-actions": {"mw-worldgen"},
     "mw-android": {"tempfile"},
     "mw-autoplay": {"serde_json"},
