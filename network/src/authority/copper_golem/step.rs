@@ -1,8 +1,9 @@
 //! 铜质自动分拣傀儡每拍推进（取物、巡检投箱与闲置重试）；氧化与凝固见 `lifecycle`。
 
+use super::journal::{golem_part, next_host, WRITER};
 use super::rules::{
-    cell_of_mm, deposit_into_chest, dist_key, in_search_box, is_empty_chest, matches_with_space,
-    pick_target_chest, take_from_chest,
+    cell_base_mm, cell_of_mm, deposit_into_chest, dist_key, in_search_box, is_empty_chest,
+    matches_with_space, pick_target_chest, take_from_chest,
 };
 use super::{GolemRecord, HeldItem, IDLE_MS, MAX_CARRY, MAX_VISITS, OXIDATION_STEP_MS, STEP_MS};
 use crate::authority::handoff::Ledger;
@@ -12,8 +13,6 @@ use mw_coord::Coord;
 use mw_mod_containers::{ContainersStage, Write};
 use mw_sandbox::copper_golem::{is_copper_chest, is_sort_target_chest};
 use mw_session::{Digest, OpId, PlayerId};
-
-const WRITER: u64 = crate::authority::writers::COPPER_GOLEM;
 
 impl AuthorityState {
     /// 推进当前维度的未涂蜡铜箱氧化及全部活跃铜傀儡。
@@ -52,23 +51,26 @@ impl AuthorityState {
             }
         }
         if now >= rec.idle_until_ms {
-            if rec.held.is_none() {
-                self.golem_try_take(&mut rec, now)?;
+            let committed = if rec.held.is_none() {
+                self.golem_try_take(&mut rec, now)?
             } else {
-                self.golem_try_deposit(&mut rec, now)?;
+                self.golem_try_deposit(&mut rec, now)?
+            };
+            if committed {
+                return Ok(());
             }
         }
         self.copper_golems.golems.insert(rec.id, rec);
         Ok(())
     }
 
-    /// 从巡检范围内最近的非空铜箱取出至多 16 件同种物品。
-    fn golem_try_take(&mut self, rec: &mut GolemRecord, now: u64) -> Result<()> {
+    /// 从巡检范围内最近的非空铜箱取出至多 16 件同种物品（与铜傀儡状态同日志原子提交）。
+    fn golem_try_take(&mut self, rec: &mut GolemRecord, now: u64) -> Result<bool> {
         let center = cell_of_mm(rec.pos_mm);
         let picked = {
             let Ok(names) = self.block_names_near() else {
                 rec.idle_until_ms = now.saturating_add(IDLE_MS);
-                return Ok(());
+                return Ok(false);
             };
             self.chests
                 .containers
@@ -87,26 +89,28 @@ impl AuthorityState {
         };
         let Some((pos, image, key, taken)) = picked else {
             rec.idle_until_ms = now.saturating_add(IDLE_MS);
-            return Ok(());
+            return Ok(false);
         };
-        let mut stage = ContainersStage::default();
-        stage.put(pos, Write::Image(image));
-        self.commit_golem_container(stage, now)?;
         rec.held = Some(HeldItem::from_key(&key, taken));
         rec.visited.clear();
-        rec.pos_mm = [pos[0] * 1000 + 500, pos[1] * 1000, pos[2] * 1000 + 500];
-        Ok(())
+        rec.pos_mm = cell_base_mm(pos);
+        let mut stage = ContainersStage::default();
+        stage.put(pos, Write::Image(image));
+        let mut next = next_host(self)?;
+        next.golems.insert(rec.id, rec.clone());
+        self.commit_golem_container(stage, next, now)?;
+        Ok(true)
     }
 
     /// 向至多 10 只普通/陷阱箱投递手持物（优先同类有空位，其次空箱）；未投完则进入 7 秒闲置冷却。
-    fn golem_try_deposit(&mut self, rec: &mut GolemRecord, now: u64) -> Result<()> {
+    fn golem_try_deposit(&mut self, rec: &mut GolemRecord, now: u64) -> Result<bool> {
         let Some(held) = rec.held.clone() else {
-            return Ok(());
+            return Ok(false);
         };
         if rec.visited.len() >= MAX_VISITS {
             rec.visited.clear();
             rec.idle_until_ms = now.saturating_add(IDLE_MS);
-            return Ok(());
+            return Ok(false);
         }
         let center = cell_of_mm(rec.pos_mm);
         let key = held.res_key();
@@ -114,7 +118,7 @@ impl AuthorityState {
         let next_target = {
             let Ok(names) = self.block_names_near() else {
                 rec.idle_until_ms = now.saturating_add(IDLE_MS);
-                return Ok(());
+                return Ok(false);
             };
             let candidates: Vec<([Coord; 3], u8)> = self
                 .chests
@@ -143,14 +147,10 @@ impl AuthorityState {
         let Some((target, tier)) = next_target else {
             rec.visited.clear();
             rec.idle_until_ms = now.saturating_add(IDLE_MS);
-            return Ok(());
+            return Ok(false);
         };
         rec.visited.push(target);
-        rec.pos_mm = [
-            target[0] * 1000 + 500,
-            target[1] * 1000,
-            target[2] * 1000 + 500,
-        ];
+        rec.pos_mm = cell_base_mm(target);
         let deposited = if tier <= 1 {
             self.chests
                 .containers
@@ -160,39 +160,52 @@ impl AuthorityState {
             None
         };
         if let Some((image, placed)) = deposited {
-            let mut stage = ContainersStage::default();
-            stage.put(target, Write::Image(image));
-            self.commit_golem_container(stage, now)?;
             if placed >= held.count {
                 rec.held = None;
                 rec.visited.clear();
-                return Ok(());
+            } else {
+                rec.held = Some(HeldItem::from_key(&key, held.count - placed));
+                if rec.visited.len() >= MAX_VISITS {
+                    rec.visited.clear();
+                    rec.idle_until_ms = now.saturating_add(IDLE_MS);
+                }
             }
-            rec.held = Some(HeldItem::from_key(&key, held.count - placed));
+            let mut stage = ContainersStage::default();
+            stage.put(target, Write::Image(image));
+            let mut next = next_host(self)?;
+            next.golems.insert(rec.id, rec.clone());
+            self.commit_golem_container(stage, next, now)?;
+            return Ok(true);
         }
         if rec.visited.len() >= MAX_VISITS {
             rec.visited.clear();
             rec.idle_until_ms = now.saturating_add(IDLE_MS);
         }
-        Ok(())
+        Ok(false)
     }
 
-    /// 经交接日志原子提交铜傀儡的容器改动。
-    fn commit_golem_container(&mut self, stage: ContainersStage, now: u64) -> Result<()> {
-        let Some(part) = self.chest_part(&stage) else {
+    /// 经交接日志原子提交铜傀儡的容器改动与最新傀儡状态。
+    fn commit_golem_container(
+        &mut self,
+        stage: ContainersStage,
+        mut next: super::CopperGolemHost,
+        now: u64,
+    ) -> Result<()> {
+        let Some(chest_part) = self.chest_part(&stage) else {
             return Ok(());
         };
-        let rev = self.chests.rev();
-        let op = self.copper_golems.alloc_op(rev);
+        let op = next.alloc_op(self.chests.rev());
         let who = (PlayerId(WRITER), OpId(op), now, Digest(0));
+        let golem = golem_part(self, &next)?;
         self.log_parts(
             Ledger::Server,
             who,
             mw_journal::Handoff::None,
-            vec![part],
+            vec![chest_part, golem],
             &[],
         )?;
         self.chests.commit(stage, now);
+        self.copper_golems = next;
         Ok(())
     }
 }

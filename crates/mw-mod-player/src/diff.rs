@@ -7,7 +7,12 @@ use mw_items::{Inventory, ItemRegistry, PlayerInv};
 
 /// 区域数：0 主背包（含快捷栏）、1 升级槽、2 背部槽、3 收纳包、4 副手、5 合成格、6 饰品槽、7 护甲槽。
 pub(crate) const AREAS: u8 = 8;
-const MODES: [Mode; 2] = [Mode::Survival, Mode::Creative];
+const MODES: [Mode; 4] = [
+    Mode::Survival,
+    Mode::Creative,
+    Mode::Adventure,
+    Mode::Spectator,
+];
 
 fn area(p: &PlayerInv, a: u8) -> &Inventory {
     match a {

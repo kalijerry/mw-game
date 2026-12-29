@@ -51,6 +51,7 @@ mod tick;
 mod vehicles;
 pub(in crate::authority) use vehicles::{Footing, LATE};
 pub(super) mod village;
+pub(super) mod wandering;
 mod wire;
 
 use super::AuthorityGrants;

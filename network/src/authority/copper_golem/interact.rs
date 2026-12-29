@@ -1,16 +1,18 @@
-//! 铜块上放置雕瓜召唤铜傀儡、铜箱/雕像涂蜡与斧头刮除、雕像换姿势及铜傀儡实体交互。
+//! 铜块上放置雕瓜召唤铜傀儡、铜箱/雕像纯规划右键交互与铜傀儡实体原子交互。
 
+use super::journal::{build_drop_payload, commit_world_and_golem, next_host, terrain_payload};
 use crate::authority::exec_act::Planned;
 use crate::authority::fishing::Used;
 use crate::authority::state::AuthorityState;
-use crate::authority::terrain::bulk::group;
-use crate::authority::CommandReceipt;
+use crate::authority::terrain::TERRAIN_ID;
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::Outcome;
 use mw_coord::{coord, Coord};
 use mw_items::ToolKind;
+use mw_mod_drops::DROPS_ID;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
+use mw_mod_terrain::TerrainStage;
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_sandbox::copper_golem::{
     copper_chest_name, copper_chest_state, copper_statue_name, copper_statue_state, is_wax_item,
@@ -19,7 +21,14 @@ use mw_sandbox::copper_golem::{
 use mw_session::PlayerId;
 use mw_world::{ChunkPos, CHUNK_SIZE};
 
-/// 放置方块后检查是否构成“铜块上放雕瓜”，若成立则原子消去两格并召唤铜傀儡。
+/// 经编辑权校验及地形/扣蜂蜡提交后才生效的铜傀儡域副作用。
+pub(in crate::authority) enum CopperGolemEffect {
+    ClearChestOx([Coord; 3]),
+    ReviveStatue { pos: [Coord; 3], oxidation: u8 },
+    CycleStatue([Coord; 3]),
+}
+
+/// 放置方块后检查是否构成“铜块上放雕瓜”，若成立则将消块与生成铜傀儡放入同一日志原子提交。
 pub(in crate::authority) fn try_summon_on_place(
     st: &mut AuthorityState,
     pos: [Coord; 3],
@@ -28,7 +37,7 @@ pub(in crate::authority) fn try_summon_on_place(
     if block_name != CARVED_PUMPKIN_BLOCK {
         return Ok(None);
     }
-    let below = [pos[0], pos[1] - 1, pos[2]];
+    let below = [pos[0], pos[1].saturating_sub(1), pos[2]];
     let is_copper_base = st
         .block_names_near()
         .ok()
@@ -36,32 +45,28 @@ pub(in crate::authority) fn try_summon_on_place(
     if !is_copper_base {
         return Ok(None);
     }
-    let air = st
-        .catalog
-        .block_table
-        .id("base:air")
-        .unwrap_or(mw_world::AIR);
-    if !st.land_bulk(&group(&[(pos, air), (below, air)]))? {
-        return Ok(None);
-    }
     let now = st.world.now_ms();
-    let id = st.copper_golems.spawn_at(below, 0, now);
+    let mut next = next_host(st)?;
+    let id = next.spawn_at(below, 0, now)?;
+    let payload = terrain_payload(&[(pos, "base:air"), (below, "base:air")]);
+    commit_world_and_golem(st, now, vec![(TERRAIN_ID, payload)], next, &[pos, below])?;
     Ok(Some(id))
 }
 
-/// 玩家手持物品或空手右键铜箱（涂蜡/刮蜡/刮氧化）或铜傀儡雕像（换姿势/涂蜡/刮蜡/刮除氧化唤醒）。
+/// 纯规划：右键铜箱（涂蜡/刮蜡/刮氧化）或铜傀儡雕像（换姿势/涂蜡/刮蜡/刮除氧化唤醒）。
+/// 不直接改写地形或 `copper_golems`，统一经 `may_write` 与同日志事务提交。
 pub(in crate::authority) fn plan_block_use(
-    st: &mut AuthorityState,
+    st: &AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
     pos: [Coord; 3],
 ) -> Result<Option<Used>> {
-    let block_name = views
+    let Some(name) = views
         .terrain
         .block(pos)
         .and_then(|b| st.catalog.block_names.get(b.0 as usize))
-        .map(String::as_str);
-    let Some(name) = block_name else {
+        .map(String::as_str)
+    else {
         return Ok(None);
     };
     let chest_state = copper_chest_state(name);
@@ -86,23 +91,6 @@ pub(in crate::authority) fn plan_block_use(
         pos[1].div_euclid(coord(CHUNK_SIZE)),
         pos[2].div_euclid(coord(CHUNK_SIZE)),
     );
-    let quiet = |st: &AuthorityState| -> Result<Used> {
-        let rev = st
-            .world
-            .revision(crate::authority::terrain::TERRAIN_ID)
-            .unwrap_or(0);
-        let placements = st
-            .world
-            .snapshot_of::<crate::authority::terrain::TerrainSnapshot>(
-                crate::authority::terrain::TERRAIN_ID,
-            )
-            .map_or(0, |(_, s)| s.placements);
-        Ok(Used::Quiet(CommandReceipt {
-            chunk,
-            revision: rev,
-            placements,
-        }))
-    };
 
     if let Some((stage, waxed)) = chest_state {
         let target = if held_is_wax && !waxed {
@@ -120,113 +108,144 @@ pub(in crate::authority) fn plan_block_use(
         let Some(next_id) = st.catalog.block_table.id(next_name) else {
             return Ok(None);
         };
-        let staged = maybe_spend_wax(
+        let player_stage = stage_wax_spend(
             views,
             player,
             active.selected,
             held_key,
             spend_wax && !creative,
+        )?;
+        let mut terrain = TerrainStage::default();
+        terrain.set(pos, next_id);
+        return Ok(Some(wrap_used(
             chunk,
-        )
-        .transpose()?;
-        st.copper_golems.chest_ox.remove(&pos);
-        st.land_bulk(&group(&[(pos, next_id)]))?;
-        return staged.map_or_else(|| quiet(st), Ok).map(Some);
+            terrain,
+            player_stage,
+            CopperGolemEffect::ClearChestOx(pos),
+        )));
     }
 
     let (stage, waxed) = statue_state.unwrap();
     if held.is_none() {
-        st.copper_golems.cycle_statue_pose(pos);
-        return quiet(st).map(Some);
+        return Ok(Some(wrap_used(
+            chunk,
+            TerrainStage::default(),
+            PlayerStage::default(),
+            CopperGolemEffect::CycleStatue(pos),
+        )));
     }
     if held_is_wax && !waxed {
-        let next_name = copper_statue_name(stage, true);
-        if let Some(next_id) = st.catalog.block_table.id(next_name) {
-            let staged =
-                maybe_spend_wax(views, player, active.selected, held_key, !creative, chunk)
-                    .transpose()?;
-            st.land_bulk(&group(&[(pos, next_id)]))?;
-            return staged.map_or_else(|| quiet(st), Ok).map(Some);
-        }
-        return Ok(None);
+        let Some(next_id) = st.catalog.block_table.id(copper_statue_name(stage, true)) else {
+            return Ok(None);
+        };
+        let player_stage = stage_wax_spend(views, player, active.selected, held_key, !creative)?;
+        let mut terrain = TerrainStage::default();
+        terrain.set(pos, next_id);
+        return Ok(Some(wrap_used(
+            chunk,
+            terrain,
+            player_stage,
+            CopperGolemEffect::ClearChestOx(pos),
+        )));
     }
     if held_is_axe {
         if waxed {
-            let next_name = copper_statue_name(stage, false);
-            if let Some(next_id) = st.catalog.block_table.id(next_name) {
-                st.land_bulk(&group(&[(pos, next_id)]))?;
-                return quiet(st).map(Some);
+            if let Some(next_id) = st.catalog.block_table.id(copper_statue_name(stage, false)) {
+                let mut terrain = TerrainStage::default();
+                terrain.set(pos, next_id);
+                return Ok(Some(wrap_used(
+                    chunk,
+                    terrain,
+                    PlayerStage::default(),
+                    CopperGolemEffect::ClearChestOx(pos),
+                )));
             }
         } else if stage == 3 {
-            // 斧头刮除彻底氧化的雕像：原地重新唤醒为第 2 档（锈蚀）铜傀儡。
             let air = st
                 .catalog
                 .block_table
                 .id("base:air")
                 .unwrap_or(mw_world::AIR);
-            if st.land_bulk(&group(&[(pos, air)]))? {
-                st.copper_golems.statues.remove(&pos);
-                let now = st.world.now_ms();
-                st.copper_golems.spawn_at(pos, 2, now);
-                return quiet(st).map(Some);
-            }
+            let mut terrain = TerrainStage::default();
+            terrain.set(pos, air);
+            return Ok(Some(wrap_used(
+                chunk,
+                terrain,
+                PlayerStage::default(),
+                CopperGolemEffect::ReviveStatue { pos, oxidation: 2 },
+            )));
         } else if stage > 0 {
-            let next_name = copper_statue_name(stage - 1, false);
-            if let Some(next_id) = st.catalog.block_table.id(next_name) {
-                st.land_bulk(&group(&[(pos, next_id)]))?;
-                return quiet(st).map(Some);
+            if let Some(next_id) = st
+                .catalog
+                .block_table
+                .id(copper_statue_name(stage - 1, false))
+            {
+                let mut terrain = TerrainStage::default();
+                terrain.set(pos, next_id);
+                return Ok(Some(wrap_used(
+                    chunk,
+                    terrain,
+                    PlayerStage::default(),
+                    CopperGolemEffect::ClearChestOx(pos),
+                )));
             }
         }
     }
     Ok(None)
 }
 
-fn maybe_spend_wax(
+fn wrap_used(
+    chunk: ChunkPos,
+    terrain: TerrainStage,
+    player: PlayerStage,
+    effect: CopperGolemEffect,
+) -> Used {
+    let stages = BaseStages {
+        player,
+        terrain,
+        ..Default::default()
+    };
+    let planned = Planned {
+        outcome: Outcome {
+            stages,
+            ledger: Ledger::default(),
+            pins: Vec::new(),
+            touched: Vec::new(),
+            output: Vec::new(),
+            handoff: None,
+        },
+        chunk,
+    };
+    Used::Copper(Box::new((planned, effect)))
+}
+
+fn stage_wax_spend(
     views: &BaseViews<'_>,
     player: PlayerId,
     selected: usize,
     held_key: Option<&str>,
     spend: bool,
-    chunk: ChunkPos,
-) -> Option<Result<Used>> {
+) -> Result<PlayerStage> {
     if !spend {
-        return None;
+        return Ok(PlayerStage::default());
     }
-    let key = held_key?.to_owned();
-    let res = (|| -> Result<Used> {
-        let intent = Intent {
-            player: player.0,
-            expect_rev: None,
-            op: Op::TakeSlot {
-                slot: u16::try_from(selected).context("slot")?,
-                key: ResKey::plain(key),
-                count: 1,
-            },
-        };
-        let checked = PlayerDomain::check(views.player, &intent).map_err(|r| anyhow!("{r:?}"))?;
-        let mut stage = PlayerStage::default();
-        PlayerDomain::apply(views.player, &mut stage, &checked.plan)
-            .map_err(|r| anyhow!("{r:?}"))?;
-        let stages = BaseStages {
-            player: stage,
-            ..Default::default()
-        };
-        Ok(Used::Commit(Box::new(Planned {
-            outcome: Outcome {
-                stages,
-                ledger: Ledger::default(),
-                pins: Vec::new(),
-                touched: Vec::new(),
-                output: Vec::new(),
-                handoff: None,
-            },
-            chunk,
-        })))
-    })();
-    Some(res)
+    let key = held_key.context("wax item missing")?.to_owned();
+    let intent = Intent {
+        player: player.0,
+        expect_rev: None,
+        op: Op::TakeSlot {
+            slot: u16::try_from(selected).context("slot")?,
+            key: ResKey::plain(key),
+            count: 1,
+        },
+    };
+    let checked = PlayerDomain::check(views.player, &intent).map_err(|r| anyhow!("{r:?}"))?;
+    let mut stage = PlayerStage::default();
+    PlayerDomain::apply(views.player, &mut stage, &checked.plan).map_err(|r| anyhow!("{r:?}"))?;
+    Ok(stage)
 }
 
-/// 玩家与活跃铜傀儡交互：空手吐出携带物；蜂蜡涂蜡；斧头去蜡或刮除氧化。
+/// 玩家与活跃铜傀儡原子交互：空手吐出携带物（掉落与清空同日志）；蜂蜡涂蜡；斧头去蜡或刮除氧化。
 #[cfg_attr(not(test), allow(dead_code))]
 pub(in crate::authority) fn interact_golem(
     st: &mut AuthorityState,
@@ -239,38 +258,41 @@ pub(in crate::authority) fn interact_golem(
         return Ok(false);
     };
     let now = st.world.now_ms();
+    let _ = player;
     if held_key.is_none() {
         let Some(held) = rec.held.clone() else {
             return Ok(false);
         };
-        st.spawn_golem_drop(rec.pos_mm, &held, now)?;
-        if let Some(live) = st.copper_golems.golems.get_mut(&golem_id) {
+        let payload = build_drop_payload(st, rec.pos_mm, &held)?;
+        let mut next = next_host(st)?;
+        if let Some(live) = next.golems.get_mut(&golem_id) {
             live.held = None;
             live.visited.clear();
         }
-        let _ = player;
+        commit_world_and_golem(st, now, vec![(DROPS_ID, payload)], next, &[])?;
         return Ok(true);
     }
     if held_key.is_some_and(is_wax_item) && !rec.waxed {
-        if let Some(live) = st.copper_golems.golems.get_mut(&golem_id) {
+        let mut next = next_host(st)?;
+        if let Some(live) = next.golems.get_mut(&golem_id) {
             live.waxed = true;
             live.ox_timer_ms = 0;
         }
+        commit_world_and_golem(st, now, Vec::new(), next, &[])?;
         return Ok(true);
     }
-    if held_is_axe {
-        if let Some(live) = st.copper_golems.golems.get_mut(&golem_id) {
+    if held_is_axe && (rec.waxed || rec.oxidation > 0) {
+        let mut next = next_host(st)?;
+        if let Some(live) = next.golems.get_mut(&golem_id) {
             if live.waxed {
                 live.waxed = false;
-                live.ox_timer_ms = 0;
-                return Ok(true);
-            }
-            if live.oxidation > 0 {
+            } else {
                 live.oxidation -= 1;
-                live.ox_timer_ms = 0;
-                return Ok(true);
             }
+            live.ox_timer_ms = 0;
         }
+        commit_world_and_golem(st, now, Vec::new(), next, &[])?;
+        return Ok(true);
     }
     Ok(false)
 }

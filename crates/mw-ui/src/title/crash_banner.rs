@@ -31,6 +31,10 @@ pub(super) fn banner_palette(look: Look) -> (Color, Color, Color) {
             let p = look.palette().expect("classic palette");
             (BANNER_BG_CLASSIC, p.warn, p.ink)
         }
+        Look::HighContrast => {
+            let p = look.palette().expect("high contrast palette");
+            (Color(58, 28, 12, 245), p.warn, p.ink)
+        }
         Look::Dark | Look::Raw | Look::Glass => (BANNER_BG_DARK, WARN, TEXT),
     }
 }

@@ -35,20 +35,5 @@
   {"id": "waxed_copper_chest_weathered", "station": "hand", "shapeless": ["copper_chest_weathered", "honeycomb"], "output": {"item": "waxed_copper_chest_weathered", "count": 1}},
   {"id": "waxed_copper_chest_oxidized", "station": "hand", "shapeless": ["copper_chest_oxidized", "honeycomb"], "output": {"item": "waxed_copper_chest_oxidized", "count": 1}}
  ],
- "sources": {
-  "gold_nugget": "金锭拆解或探索获取",
-  "honeycomb": "野外采集或浆果熬制",
-  "carved_pumpkin": "野外南瓜雕刻获取",
-  "copper_chest_exposed": "铜箱自然氧化形成",
-  "copper_chest_weathered": "斑驳铜箱自然氧化形成",
-  "copper_chest_oxidized": "锈蚀铜箱自然氧化形成",
-  "copper_golem_statue": "铜傀儡雕像刮蜡或刮除氧化获得",
-  "copper_golem_statue_exposed": "铜傀儡雕像氧化形成",
-  "copper_golem_statue_weathered": "铜傀儡雕像氧化形成",
-  "copper_golem_statue_oxidized": "铜傀儡彻底氧化后凝固形成",
-  "waxed_copper_golem_statue": "对铜傀儡雕像涂蜡获得",
-  "waxed_copper_golem_statue_exposed": "对斑驳铜傀儡雕像涂蜡获得",
-  "waxed_copper_golem_statue_weathered": "对锈蚀铜傀儡雕像涂蜡获得",
-  "waxed_copper_golem_statue_oxidized": "对氧化铜傀儡雕像涂蜡获得"
- }
+ "sources": {}
 }

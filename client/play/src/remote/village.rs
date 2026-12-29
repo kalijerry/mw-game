@@ -1,8 +1,8 @@
-//! 联机村民：请来、买卖、送走只发命令，由服务端裁决；村庄记录由服务端发来。
+//! 联机村民与流浪商人：请来、单手/批量买卖、送走只限创造，由服务端原子裁决并下发状态。
 
 use super::RemoteCmd;
 use crate::survival::{Mode, Survival};
-use crate::village::{INVITE_ITEM, VILLAGER_KIND};
+use crate::village::{INVITE_ITEM, VILLAGER_KIND, WANDERING_TRADER_KIND};
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput, UseAction};
 use mw_world::Coord;
@@ -11,6 +11,7 @@ use mw_world::Coord;
 const INVITE: u8 = 0;
 const TRADE: u8 = 1;
 const DISMISS: u8 = 2;
+const TRADE_BATCH: u8 = 3;
 
 impl VoxelGame {
     fn push_village(&mut self, op: u8, id: u64, pos_mm: [Coord; 3], offer: &str) {
@@ -31,6 +32,15 @@ impl VoxelGame {
         true
     }
 
+    /// 联机时把多手快捷买卖发给服务端；单机返回假。
+    pub(crate) fn send_trade_batch(&mut self, id: u64, offer: &str, lots: u32) -> bool {
+        if self.remote_edits.is_none() {
+            return false;
+        }
+        self.push_village(TRADE_BATCH, id, [0; 3], &format!("{offer}:{lots}"));
+        true
+    }
+
     /// 收到服务端的村庄记录。读不出时保留原来的。
     pub fn adopt_village(&mut self, data: &[u8]) {
         match mw_village::VillageState::decode(data) {
@@ -39,7 +49,7 @@ impl VoxelGame {
         }
     }
 
-    /// 对着村民按键是交易或送走；手持邀请函右键普通方块（或潜行右键）是请来。返回这次按键是否已有去处。
+    /// 对着村民或流浪商人按键是交易（创造模式攻击可送走村民）；手持邀请函右键普通方块是请来。
     pub(crate) fn pick_remote_villager(
         &mut self,
         input: &FrameInput,
@@ -49,7 +59,7 @@ impl VoxelGame {
         let dir = self.player.look.direction().to_array();
         let aimed = self
             .hit_actor(out.camera.eye.to_array(), dir, self.player.cfg.reach)
-            .filter(|h| h.kind_name == VILLAGER_KIND)
+            .filter(|h| h.kind_name == VILLAGER_KIND || h.kind_name == WANDERING_TRADER_KIND)
             .filter(|h| out.target.is_none_or(|bt| bt.distance > h.distance));
         if let Some(hit) = aimed {
             if input.use_pressed {
@@ -57,7 +67,11 @@ impl VoxelGame {
                 return true;
             }
             let creative = survival.is_some_and(|s| s.mode == Mode::Creative);
-            if input.attack_held && creative && self.attack_cooldown_ms == 0 {
+            if hit.kind_name == VILLAGER_KIND
+                && input.attack_held
+                && creative
+                && self.attack_cooldown_ms == 0
+            {
                 self.push_village(DISMISS, hit.id, [0; 3], "");
                 self.attack_cooldown_ms = crate::remote::attack::MELEE_COOLDOWN_MS;
             }
@@ -68,8 +82,6 @@ impl VoxelGame {
                 .held()
                 .is_some_and(|h| s.items.get(h.item).key == INVITE_ITEM)
         });
-        // 指着能用的方块（机器、箱子）时右键归那个方块：请柬也是配方原料，要能放进组装机。
-        // 潜行右键仍然是请来。
         if matches!(out.action, Some(UseAction::Use(_))) {
             return false;
         }

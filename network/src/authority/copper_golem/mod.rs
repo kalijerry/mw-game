@@ -4,6 +4,7 @@
 //! 存档域名为 `authority-copper-golems`（按维度独立）。
 
 pub(in crate::authority) mod interact;
+pub(in crate::authority) mod journal;
 mod lifecycle;
 pub(in crate::authority) mod rules;
 pub(in crate::authority) mod step;
@@ -12,9 +13,11 @@ mod tests;
 #[cfg(test)]
 mod tests_golem;
 #[cfg(test)]
+mod tests_safety;
+#[cfg(test)]
 mod tests_sorter;
 
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, ensure, Result};
 use mw_coord::Coord;
 use mw_runtime::action::ResKey;
 use mw_runtime::StateStore;
@@ -100,9 +103,21 @@ mod coord_map {
     }
 }
 
+/// 存档与日志载荷字节上限（4 MiB）。
+const MAX_SAVE_BYTES: usize = 4 * 1024 * 1024;
+/// 单维度活跃铜傀儡上限。
+const MAX_GOLEMS: usize = 4096;
+/// 单维度雕像姿势记录上限。
+const MAX_STATUES: usize = 16_384;
+/// 单维度铜箱氧化计时记录上限。
+const MAX_CHEST_OX: usize = 16_384;
+
 /// 一个维度的铜箱氧化计时、铜傀儡与雕像姿势状态。
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(in crate::authority) struct CopperGolemHost {
+    /// 交接日志修订号；仅在日志提交的原子变更时递增。
+    #[serde(default)]
+    pub(in crate::authority) rev: u64,
     pub(in crate::authority) next_id: u64,
     pub(in crate::authority) golems: BTreeMap<u64, GolemRecord>,
     /// 铜傀儡雕像的姿势（`0..=3`，对应比较器读数 `1..=4`）。
@@ -125,17 +140,81 @@ impl CopperGolemHost {
         self.next_op = op;
         op
     }
-    /// 打开维度时读取铜傀儡存档域；损坏拒绝开服。
+    /// 编码为有界 JSON 字节供存档与交接日志复用。
+    pub(in crate::authority) fn encode(&self) -> Result<Vec<u8>> {
+        let bytes = serde_json::to_vec(self).map_err(|e| anyhow!("{DOMAIN} encode: {e}"))?;
+        ensure!(
+            bytes.len() <= MAX_SAVE_BYTES,
+            "{DOMAIN} exceeds size limit ({} > {MAX_SAVE_BYTES})",
+            bytes.len()
+        );
+        Ok(bytes)
+    }
+
+    /// 有界反序列化并校验条数、标识、氧化档位、雕像姿势与访问列表上限。
+    pub(in crate::authority) fn decode(bytes: &[u8]) -> Result<Self> {
+        ensure!(
+            bytes.len() <= MAX_SAVE_BYTES,
+            "{DOMAIN} exceeds size limit ({} > {MAX_SAVE_BYTES})",
+            bytes.len()
+        );
+        let mut host: Self = serde_json::from_slice(bytes).map_err(|e| anyhow!("{DOMAIN}: {e}"))?;
+        ensure!(
+            host.golems.len() <= MAX_GOLEMS,
+            "{DOMAIN} too many golems: {}",
+            host.golems.len()
+        );
+        ensure!(
+            host.statues.len() <= MAX_STATUES,
+            "{DOMAIN} too many statues: {}",
+            host.statues.len()
+        );
+        ensure!(
+            host.chest_ox.len() <= MAX_CHEST_OX,
+            "{DOMAIN} too many chest timers: {}",
+            host.chest_ox.len()
+        );
+        for (&id, rec) in &host.golems {
+            ensure!(
+                rec.id == id,
+                "{DOMAIN} golem id mismatch: {id} != {}",
+                rec.id
+            );
+            ensure!(
+                rec.oxidation <= 3,
+                "{DOMAIN} invalid oxidation {}",
+                rec.oxidation
+            );
+            ensure!(
+                rec.visited.len() <= MAX_VISITS,
+                "{DOMAIN} visited exceeds cap: {}",
+                rec.visited.len()
+            );
+            if let Some(held) = &rec.held {
+                ensure!(
+                    held.count > 0 && !held.item.is_empty(),
+                    "{DOMAIN} invalid held item for golem {id}"
+                );
+            }
+        }
+        for (&pos, &pose) in &host.statues {
+            ensure!(pose <= 3, "{DOMAIN} invalid statue pose {pose} at {pos:?}");
+        }
+        if host.next_id == 0 {
+            host.next_id = match host.golems.keys().next_back() {
+                Some(&k) => k
+                    .checked_add(1)
+                    .ok_or_else(|| anyhow!("{DOMAIN} next_id overflow"))?,
+                None => 1,
+            };
+        }
+        Ok(host)
+    }
+
+    /// 打开维度时读取铜傀儡存档域；损坏或越界拒绝开服。
     pub(super) fn open(store: &mut dyn StateStore) -> Result<Self> {
         match store.read_state(DOMAIN)? {
-            Some(bytes) => {
-                let mut host: Self =
-                    serde_json::from_slice(&bytes).map_err(|e| anyhow!("{DOMAIN}: {e}"))?;
-                if host.next_id == 0 {
-                    host.next_id = host.golems.keys().next_back().map_or(1, |k| k + 1);
-                }
-                Ok(host)
-            }
+            Some(bytes) => Self::decode(&bytes),
             None => Ok(Self {
                 next_id: 1,
                 ..Self::default()
@@ -143,29 +222,39 @@ impl CopperGolemHost {
         }
     }
 
-    /// 存档时写出；全空且无记录时清理域名。
+    /// 存档时写出；全空且修订为 0 时清理域名。
     pub(super) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
-        if self.golems.is_empty() && self.statues.is_empty() && self.chest_ox.is_empty() {
+        if self.rev == 0
+            && self.golems.is_empty()
+            && self.statues.is_empty()
+            && self.chest_ox.is_empty()
+        {
             store.remove_state(DOMAIN)?;
             return Ok(());
         }
-        let bytes = serde_json::to_vec(self).map_err(|e| anyhow!("{DOMAIN} encode: {e}"))?;
+        let bytes = self.encode()?;
         store.write_state(DOMAIN, &bytes)?;
         Ok(())
     }
 
-    /// 在 `cell` 处生成一只新铜傀儡并返回编号。
+    /// 在 `cell` 处生成一只新铜傀儡并返回编号；编号耗尽或超上限则返回错误。
     pub(in crate::authority) fn spawn_at(
         &mut self,
         cell: [Coord; 3],
         oxidation: u8,
         now_ms: u64,
-    ) -> u64 {
+    ) -> Result<u64> {
+        ensure!(
+            self.golems.len() < MAX_GOLEMS,
+            "{DOMAIN} golem capacity reached"
+        );
         let id = self.next_id.max(1);
-        self.next_id = id + 1;
+        self.next_id = id
+            .checked_add(1)
+            .ok_or_else(|| anyhow!("{DOMAIN} next_id overflow"))?;
         let rec = GolemRecord {
             id,
-            pos_mm: [cell[0] * 1000 + 500, cell[1] * 1000, cell[2] * 1000 + 500],
+            pos_mm: rules::cell_base_mm(cell),
             yaw_mdeg: 0,
             held: None,
             oxidation: oxidation.min(3),
@@ -176,7 +265,7 @@ impl CopperGolemHost {
             last_step_ms: now_ms,
         };
         self.golems.insert(id, rec);
-        id
+        Ok(id)
     }
 
     /// 读取雕像当前姿势对应的比较器强度（`1..=4`）。

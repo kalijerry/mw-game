@@ -117,6 +117,12 @@ impl AuthorityState {
             });
             let logged =
                 self.log_parts(Ledger::Server, who, mw_journal::Handoff::None, parts, &[])?;
+            if let Some(host) = self.factory.as_mut() {
+                if let Err(error) = host.commit(&output) {
+                    self.void_logged(logged, who.0, who.1, at);
+                    return Err(error);
+                }
+            }
             if let Some((expected_revision, payload)) = drops_commit {
                 if let Err(error) = self.world.submit(RawCmd {
                     target: DROPS_ID.into(),
@@ -130,12 +136,6 @@ impl AuthorityState {
                 }
                 if let Some(next_rev) = self.online.next_scene_rev.checked_add(1) {
                     self.online.next_scene_rev = next_rev;
-                }
-            }
-            if let Some(host) = self.factory.as_mut() {
-                if let Err(error) = host.commit(&output) {
-                    self.void_logged(logged, who.0, who.1, at);
-                    return Err(error);
                 }
             }
             self.chests.commit(stage, at);

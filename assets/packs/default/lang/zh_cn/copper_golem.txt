@@ -21,3 +21,6 @@ item.waxed_copper_golem_statue_exposed = 涂蜡斑驳铜傀儡雕像
 item.waxed_copper_golem_statue_weathered = 涂蜡锈蚀铜傀儡雕像
 item.waxed_copper_golem_statue_oxidized = 涂蜡氧化铜傀儡雕像
 ui.crafter.disabled_slots = 已禁用 {} 个空槽位
+ui.source.copper_golem_gold = 金矿冶炼或金粒合成
+ui.source.copper_golem_wax = 野外采集或蜂箱获取
+ui.source.copper_golem_oxidize = 未涂蜡铜箱随时间自然氧化

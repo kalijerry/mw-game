@@ -124,7 +124,7 @@ fn copper_golem_summon_sort_spit_oxidize_statue_revive_and_persist() {
     )]));
     st.copper_golems.statues.remove(&statue_pos);
     let now = st.world.now_ms();
-    let revived = st.copper_golems.spawn_at(statue_pos, 2, now);
+    let revived = st.copper_golems.spawn_at(statue_pos, 2, now).unwrap();
     assert_eq!(st.copper_golems.golems[&revived].oxidation, 2);
 }
 
@@ -182,7 +182,7 @@ fn copper_chest_oxidizes_while_waxed_stays_clean_and_golem_caps_visits_at_ten() 
         c.set_slot(0, Some(ItemStack::new(items.id("cobble").unwrap(), 1)));
         st.chests.containers.insert(p, c);
     }
-    let gid = st.copper_golems.spawn_at([0, 2, 2], 0, 0);
+    let gid = st.copper_golems.spawn_at([0, 2, 2], 0, 0).unwrap();
     st.copper_golems.golems.get_mut(&gid).unwrap().held = Some(super::HeldItem {
         item: "gold_ingot".into(),
         data: vec![],

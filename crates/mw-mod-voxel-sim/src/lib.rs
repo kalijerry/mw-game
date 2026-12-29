@@ -13,6 +13,10 @@
 #![forbid(unsafe_code)]
 
 mod advance;
+mod cave_sim;
+mod cave_sim_codec;
+mod cave_sim_step;
+mod cave_sim_types;
 mod cells;
 mod codec;
 mod domain;
@@ -34,6 +38,13 @@ mod weather_sim;
 mod tests;
 
 pub use advance::Proposed;
+pub use cave_sim::{
+    BrittleIceEntry, CaveHazard, CaveSimOut, CaveSimState, DripFluid, DripleafEntry, DripleafTilt,
+    BRITTLE_CRACK_STEP_MS, BRITTLE_ICE_BLOCK, BRITTLE_MAX_STAGE, BUDDING_CRYSTAL_BLOCK,
+    CRYSTAL_BUD_BLOCKS, CRYSTAL_GROW_STEP_MS, DRIPLEAF_BLOCK, DRIPLEAF_FULL_MS,
+    DRIPLEAF_PARTIAL_MS, DRIPLEAF_RESET_MS, DRIPSTONE_SPIKE_BLOCK, ICICLE_BLOCK,
+    ICICLE_GROW_STEP_MS, ICICLE_LIGHT_MELT, ICICLE_MAX_LEN, SPIKE_MAX_SCAN, SULFUR_SPIKE_BLOCK,
+};
 pub use cells::{PhysicsRead, Pos};
 pub use codec::{decode_v1, encode_v1, STATE_VERSION};
 pub use domain::{commit, Intent, PhysicsDomain, PhysicsPlan, PhysicsView};

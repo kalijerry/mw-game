@@ -144,33 +144,52 @@ pub(super) fn sample_essence() -> (Vec<String>, EssenceView) {
 }
 
 pub(super) fn sample_trade() -> (Vec<String>, TradeView) {
-    let offer =
-        |item, name: &str, count, coins, side, ready, sold_out, action_idx| TradeOfferView {
-            item,
-            color: [180, 175, 110],
-            name: name.into(),
-            count,
-            coins,
-            side,
-            ready,
-            sold_out,
-            action_idx,
-        };
+    let offer = |item,
+                 name: &str,
+                 count,
+                 coins,
+                 side,
+                 ready,
+                 sold_out,
+                 action_idx,
+                 quick_action_idx: Option<usize>| TradeOfferView {
+        item,
+        color: [180, 175, 110],
+        name: name.into(),
+        count,
+        coins,
+        side,
+        ready,
+        sold_out,
+        action_idx,
+        tier: 1,
+        remaining: if sold_out { 0 } else { 4 },
+        daily_limit: 4,
+        discount_permille: if ready { -200 } else { 0 },
+        predictable: true,
+        meta_label: None,
+        quick_lots: if quick_action_idx.is_some() { 2 } else { 0 },
+        quick_action_idx,
+    };
     let view = TradeView {
         villager_name: "Linsui".into(),
         profession: "Farmer".into(),
         coins_label: "120 pts".into(),
         coins_value: 120,
+        tier_label: "Novice · XP 4/10".into(),
+        cured_stacks: 1,
+        hero_active: true,
         offers: vec![
             offer(
                 Some(ItemId(2)),
-                "wheat",
+                "berry",
                 8,
                 12,
                 TradeSide::Sell,
                 true,
                 false,
                 0,
+                Some(3),
             ),
             offer(
                 Some(ItemId(3)),
@@ -181,12 +200,18 @@ pub(super) fn sample_trade() -> (Vec<String>, TradeView) {
                 false,
                 false,
                 1,
+                None,
             ),
-            offer(None, "pickaxe", 1, 80, TradeSide::Buy, false, true, 2),
+            offer(None, "pickaxe", 1, 80, TradeSide::Buy, false, true, 2, None),
         ],
     };
     (
-        vec!["sell_wheat".into(), "buy_iron".into(), "buy_pick".into()],
+        vec![
+            "sell_berry".into(),
+            "buy_iron".into(),
+            "buy_pick".into(),
+            "quick_sell_berry".into(),
+        ],
         view,
     )
 }

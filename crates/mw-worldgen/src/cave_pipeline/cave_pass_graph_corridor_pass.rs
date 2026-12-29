@@ -94,6 +94,19 @@ impl CaveStageV2 {
         }
     }
 
+    /// 以 `4a` 主干与 `6a` 六大特色洞穴生态构建 [`CaveStageV2`]。
+    pub fn standard_with_ecology(
+        blocks: CaveBlocksV2,
+        eco: crate::cave_ecology_blocks::CaveEcologyBlocks,
+        portals: Arc<dyn PortalSource>,
+    ) -> Self {
+        Self {
+            pipeline: CavePipelineSlots::standard_with_ecology(blocks, eco, Arc::clone(&portals))
+                .build(),
+            portals,
+        }
+    }
+
     /// 包装自定义槽位装配得到的 [`CavePipelineV2`]。
     pub fn new(pipeline: CavePipelineV2, portals: Arc<dyn PortalSource>) -> Self {
         Self { pipeline, portals }

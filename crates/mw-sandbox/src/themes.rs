@@ -49,6 +49,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "ruins"
     "hull"
     "pistons"
+    "cave_biomes"
     "copper_golem"
 };
 
@@ -91,6 +92,36 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "welding_torch",
         ]),
         "pistons" => Some(&["piston", "sticky_piston", "slime_block", "honey_block"]),
+        "cave_biomes" => Some(&[
+            "moss_layer",
+            "azalea_bush",
+            "spore_blossom",
+            "glow_vine",
+            "glow_berry",
+            "dripleaf",
+            "dripstone_block",
+            "dripstone_spike",
+            "smooth_basalt",
+            "calcite",
+            "budding_crystal",
+            "crystal_bud_1",
+            "crystal_bud_2",
+            "crystal_bud_3",
+            "crystal_bud_4",
+            "soul_shale",
+            "chiseled_soul_shale",
+            "echo_sensor",
+            "echo_shrieker",
+            "echo_catalyst",
+            "sulfur_rock",
+            "cinnabar",
+            "potent_sulfur",
+            "sulfur_spike",
+            "icicle",
+            "frost_cluster",
+            "brittle_ice",
+            "swift_sneak_scroll",
+        ]),
         "copper_golem" => Some(&[
             "gold_nugget",
             "gold_ingot",

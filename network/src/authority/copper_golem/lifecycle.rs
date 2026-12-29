@@ -1,19 +1,16 @@
 //! 铜箱自然氧化、雕像清理、铜傀儡彻底氧化凝固与手持物掉落事务；自 `step.rs` 拆出。
 
-use super::rules::{cell_of_mm, stack_from_key};
-use super::{GolemRecord, HeldItem, CHEST_OXIDATION_STEP_MS};
-use crate::authority::handoff::Ledger;
+use super::journal::{build_drop_payload, commit_world_and_golem, next_host, terrain_payload};
+use super::rules::cell_of_mm;
+use super::{GolemRecord, CHEST_OXIDATION_STEP_MS};
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::group;
-use anyhow::{anyhow, Result};
+use crate::authority::terrain::TERRAIN_ID;
+use anyhow::Result;
 use mw_coord::Coord;
 use mw_mod_drops::DROPS_ID;
-use mw_runtime::RawCmd;
 use mw_sandbox::copper_golem::{copper_chest_name, copper_chest_state, copper_statue_name};
-use mw_session::{Digest, OpId, PlayerId};
 use mw_world::BlockId;
-
-const WRITER: u64 = crate::authority::writers::COPPER_GOLEM;
 
 impl AuthorityState {
     /// 推进已加载未涂蜡铜箱的自然氧化（原地替换方块，容器内容与锁保持不变）。
@@ -83,27 +80,25 @@ impl AuthorityState {
         self.copper_golems.statues.retain(|p, _| keep.contains(p));
     }
 
-    /// 彻底氧化的未涂蜡铜傀儡凝固为雕像（姿势 0）；先放置雕像再落手持物，绝不丢物或重复。
+    /// 彻底氧化的未涂蜡铜傀儡凝固为雕像（姿势 0）；与手持物掉落及傀儡移除同组原子提交，绝不丢物或重复。
     pub(super) fn freeze_golem(&mut self, rec: &GolemRecord, now: u64) -> Result<bool> {
         let cell = cell_of_mm(rec.pos_mm);
-        let statue_pos = self.find_air_for_statue(cell)?;
-        let Some(pos) = statue_pos else {
+        let Some(pos) = self.find_air_for_statue(cell)? else {
             return Ok(false);
         };
         let statue_name = copper_statue_name(3, false);
-        let statue_id = self
-            .catalog
-            .block_table
-            .id(statue_name)
-            .ok_or_else(|| anyhow!("missing {statue_name}"))?;
-        if !self.land_bulk(&group(&[(pos, statue_id)]))? {
-            return Ok(false);
-        }
-        self.copper_golems.statues.insert(pos, 0);
-        self.copper_golems.golems.remove(&rec.id);
+        anyhow::ensure!(
+            self.catalog.block_table.id(statue_name).is_some(),
+            "missing {statue_name}"
+        );
+        let mut world_writes = vec![(TERRAIN_ID, terrain_payload(&[(pos, statue_name)]))];
         if let Some(held) = &rec.held {
-            self.spawn_golem_drop(rec.pos_mm, held, now)?;
+            world_writes.push((DROPS_ID, build_drop_payload(self, rec.pos_mm, held)?));
         }
+        let mut next = next_host(self)?;
+        next.statues.insert(pos, 0);
+        next.golems.remove(&rec.id);
+        commit_world_and_golem(self, now, world_writes, next, &[pos])?;
         Ok(true)
     }
 
@@ -118,86 +113,14 @@ impl AuthorityState {
             [0, 0, -1],
         ] {
             let p = [
-                cell[0] + offset[0],
-                cell[1] + offset[1],
-                cell[2] + offset[2],
+                cell[0].saturating_add(offset[0]),
+                cell[1].saturating_add(offset[1]),
+                cell[2].saturating_add(offset[2]),
             ];
             if names(p) == Some("base:air") {
                 return Ok(Some(p));
             }
         }
         Ok(None)
-    }
-
-    /// 将铜傀儡手持物原子生成到世界掉落物域（走服务端统一物品序号 `spawn` 载荷）。
-    pub(in crate::authority) fn spawn_golem_drop(
-        &mut self,
-        pos_mm: [Coord; 3],
-        held: &HeldItem,
-        now: u64,
-    ) -> Result<()> {
-        let items = self.chests.items().clone();
-        let key = held.res_key();
-        if stack_from_key(&items, &key, held.count).is_none() {
-            return Ok(());
-        }
-        let Some(item_idx) = self
-            .catalog
-            .items
-            .names()
-            .iter()
-            .position(|n| n == &key.item)
-            .and_then(|i| u32::try_from(i).ok())
-        else {
-            return Ok(());
-        };
-        let max_stack = items
-            .id(&key.item)
-            .map_or(1, |id| items.max_stack(id))
-            .max(1);
-        let pos = [
-            pos_mm[0] as f64 / 1000.0,
-            pos_mm[1] as f64 / 1000.0 + 0.5,
-            pos_mm[2] as f64 / 1000.0,
-        ];
-        let mut lines = Vec::new();
-        let mut left = held.count;
-        while left > 0 {
-            let take = left.min(max_stack);
-            lines.push(crate::authority::exec_throw::spawn_line(
-                self,
-                None,
-                (pos, [0.0; 3]),
-                (item_idx, take, 0),
-            ));
-            left -= take;
-        }
-        if lines.is_empty() {
-            return Ok(());
-        }
-        let payload = lines.join("\n").into_bytes();
-        let drops_rev = self.world.revision(DROPS_ID).unwrap_or(0);
-        let floor = self.chests.rev().max(drops_rev);
-        let op = self.copper_golems.alloc_op(floor);
-        let who = (PlayerId(WRITER), OpId(op), now, Digest(0));
-        let part = self.world_part(DROPS_ID, (WRITER, op), &payload);
-        let logged = self.log_parts(
-            Ledger::Server,
-            who,
-            mw_journal::Handoff::None,
-            vec![part],
-            &[],
-        )?;
-        if let Err(error) = self.world.submit(RawCmd {
-            target: DROPS_ID.into(),
-            player: WRITER,
-            op,
-            expected_revision: drops_rev,
-            payload,
-        }) {
-            self.void_logged(logged, who.0, who.1, now);
-            return Err(anyhow!("golem drop commit: {error:?}"));
-        }
-        Ok(())
     }
 }

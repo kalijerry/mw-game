@@ -37,7 +37,7 @@ impl AuthorityState {
         let Some(core) = self.players.state.core(player.0) else {
             return Ok(());
         };
-        if core.mode != Mode::Survival {
+        if !matches!(core.mode, Mode::Survival | Mode::Adventure) {
             return Ok(());
         }
         // 刚入场还没走过一步的人没有实时位置，用账上的。

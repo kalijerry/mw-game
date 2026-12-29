@@ -6,20 +6,35 @@ use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_containers::Chest;
 use mw_runtime::action::ResKey;
 
-/// 判断 `pos` 是否落在中心格 `center` 的巡检范围（水平 ±32、竖直 ±8）内。
+/// 判断 `pos` 是否落在中心格 `center` 的巡检范围（水平 ±32、竖直 ±8）内，防极端 `Coord` 溢出。
 pub(in crate::authority) fn in_search_box(center: [Coord; 3], pos: [Coord; 3]) -> bool {
-    let dx = (pos[0] - center[0]).abs();
-    let dy = (pos[1] - center[1]).abs();
-    let dz = (pos[2] - center[2]).abs();
-    dx <= SEARCH_RADIUS_XZ && dz <= SEARCH_RADIUS_XZ && dy <= SEARCH_RADIUS_Y
+    let dx = pos[0].abs_diff(center[0]);
+    let dy = pos[1].abs_diff(center[1]);
+    let dz = pos[2].abs_diff(center[2]);
+    dx <= SEARCH_RADIUS_XZ.unsigned_abs()
+        && dz <= SEARCH_RADIUS_XZ.unsigned_abs()
+        && dy <= SEARCH_RADIUS_Y.unsigned_abs()
 }
 
-/// 曼哈顿/切比雪夫确定性距离键，按距离平方再按坐标升序打破平局。
-pub(in crate::authority) fn dist_key(center: [Coord; 3], pos: [Coord; 3]) -> (i128, [Coord; 3]) {
-    let dx = i128::from(pos[0] - center[0]);
-    let dy = i128::from(pos[1] - center[1]);
-    let dz = i128::from(pos[2] - center[2]);
-    (dx * dx + dy * dy + dz * dz, pos)
+/// 确定性距离键：在 `i128` 域做差并以 `u128` 饱和平方求和，再按坐标升序打破平局。
+pub(in crate::authority) fn dist_key(center: [Coord; 3], pos: [Coord; 3]) -> (u128, [Coord; 3]) {
+    let sq = |a: Coord, b: Coord| {
+        let d = (i128::from(a) - i128::from(b)).unsigned_abs();
+        d.saturating_mul(d)
+    };
+    let d2 = sq(pos[0], center[0])
+        .saturating_add(sq(pos[1], center[1]))
+        .saturating_add(sq(pos[2], center[2]));
+    (d2, pos)
+}
+
+/// 方块格底面中心对应的毫米坐标（饱和防溢出）。
+pub(in crate::authority) fn cell_base_mm(cell: [Coord; 3]) -> [Coord; 3] {
+    [
+        cell[0].saturating_mul(1000).saturating_add(500),
+        cell[1].saturating_mul(1000),
+        cell[2].saturating_mul(1000).saturating_add(500),
+    ]
 }
 
 /// 将毫米坐标换算为所在方块格坐标。

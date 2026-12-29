@@ -80,9 +80,20 @@ pub(super) enum Used {
     Commit(Box<Planned>),
     /// 整体搬迁：背包、地形和工厂里停放的内容一起提交。
     Move(Box<(Planned, mw_mod_factory::FactoryStage)>),
+    /// 铜箱/雕像交互：地形、扣蜂蜡与铜傀儡域同日志提交。
+    Copper(Box<(Planned, super::copper_golem::interact::CopperGolemEffect)>),
 }
 
 impl Used {
+    pub(super) fn terrain(&self) -> Option<&mw_mod_terrain::TerrainStage> {
+        match self {
+            Used::Quiet(_) => None,
+            Used::Commit(p) => Some(&p.outcome.stages.terrain),
+            Used::Move(m) => Some(&m.0.outcome.stages.terrain),
+            Used::Copper(c) => Some(&c.0.outcome.stages.terrain),
+        }
+    }
+
     pub(super) fn finish(
         self,
         st: &mut AuthorityState,
@@ -93,6 +104,9 @@ impl Used {
             Used::Quiet(receipt) => Ok(receipt),
             Used::Commit(p) => super::exec_act_commit::commit(st, who, cmd, *p),
             Used::Move(m) => super::exec_act_commit::commit_move(st, who, cmd, m.0, m.1),
+            Used::Copper(c) => {
+                super::copper_golem::journal::commit_block_use(st, who, cmd, c.0, c.1)
+            }
         }
     }
 }
