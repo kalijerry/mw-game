@@ -166,6 +166,15 @@ impl AuthorityState {
         }
     }
 
+    pub(in crate::authority) fn set_loader_for_test(
+        &mut self,
+        loader: Arc<crate::authority::service::loader::Loader>,
+    ) {
+        self.route
+            .loaders
+            .insert(self.route.cur_dim.clone(), loader);
+    }
+
     pub(in crate::authority) fn add_extra_dim_for_test(
         &mut self,
         id: mw_worldgen::dimension::DimensionId,
