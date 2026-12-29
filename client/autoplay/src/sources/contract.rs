@@ -121,7 +121,11 @@ mod tests {
         );
         book.add(
             "cable",
-            Way::bare(How::Machine("cable_winder".into(), "shardm_cable".into()), 4, 2.0),
+            Way::bare(
+                How::Machine("cable_winder".into(), "shardm_cable".into()),
+                4,
+                2.0,
+            ),
         );
         book.add(
             "cable_t5",
