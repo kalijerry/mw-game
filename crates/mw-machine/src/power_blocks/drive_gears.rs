@@ -89,7 +89,17 @@ impl PowerBlocks {
 
     fn source_live(&self, pos: BlockPos) -> bool {
         match self.sky.mask(pos) {
-            Some(shade) => shade == 0,
+            Some(shade) => {
+                shade == 0
+                    && self
+                        .drive
+                        .last_sky
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .get(&pos)
+                        .copied()
+                        .unwrap_or(true)
+            }
             None => self.drive.natural.get(&pos).copied().unwrap_or(0) > 0,
         }
     }
@@ -138,10 +148,6 @@ impl PowerBlocks {
             let Some(&Terminal::Source(i, _)) = self.at.get(&src) else {
                 continue;
             };
-            let is_sky = self.sky.mask(src).is_some();
-            if is_sky && active {
-                continue;
-            }
             let out = if active && self.source_live(src) {
                 full
             } else {
@@ -170,6 +176,16 @@ impl PowerBlocks {
         sky_power: &BTreeMap<BlockPos, Power>,
         out: &mut Vec<(usize, Power)>,
     ) {
+        {
+            let mut last = self
+                .drive
+                .last_sky
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            for (&pos, &power) in sky_power {
+                last.insert(pos, power > 0);
+            }
+        }
         let mut set_out = |id: usize, want: Power| {
             out.retain(|&(seen, _)| seen != id);
             if grid.free_output(id) != want {

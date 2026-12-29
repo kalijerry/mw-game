@@ -3,7 +3,7 @@
 use super::{side_of_face, to_cell, to_pos, DrivenTrain, GearSolve, BASE_CAPACITY};
 use crate::cables::drive::{Drives, Part};
 use crate::cables::CableMap;
-use mw_geartrain::{Axis, Fault, Part as GearPart, Side, Train, Turning};
+use mw_geartrain::{Axis, Fault, Part as GearPart, Side, Train, Turning, RPM_EPS};
 use mw_world::{BlockId, BlockPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -123,11 +123,19 @@ impl Drives {
             if gear.faults[id].is_some() {
                 continue;
             }
-            let lit = gear.solved.trains[id]
-                .sources
-                .iter()
-                .any(|&c| active_sources.contains(&to_pos(c)));
-            if !lit {
+            let mut count = 0usize;
+            let mut active_cap = 0.0;
+            for &c in &gear.solved.trains[id].sources {
+                let pos = to_pos(c);
+                if active_sources.contains(&pos) {
+                    count += 1;
+                    active_cap += self
+                        .source_specs
+                        .get(&pos)
+                        .map_or(BASE_CAPACITY, |&(_, cap)| cap);
+                }
+            }
+            if count == 0 || active_cap + RPM_EPS < gear.solved.trains[id].demand {
                 continue;
             }
             for &(pos, part) in &gear.train_cells[id] {

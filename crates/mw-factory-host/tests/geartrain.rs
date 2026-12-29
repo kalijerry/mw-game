@@ -91,11 +91,27 @@ fn two_waterwheels_share_capacity_and_drying_one_stops_all() {
     y.put(w2_water, "base:air");
     y.step_ms(4500, 50);
     assert_eq!([y.dust(c1), y.dust(c2), y.dust(c3)], wet);
+    let factory = &y.state.industry.shop.factory;
+    let turned = factory
+        .cables
+        .turned_cells(|p| factory.power.is_turning(factory.plant.grid(), p));
+    assert!(
+        !turned.contains(&c1),
+        "dried under-capacity train must not turn"
+    );
 
     y.put(w2_water, "base:water");
     y.step_ms(4500, 50);
     let resumed = [y.dust(c1), y.dust(c2), y.dust(c3)];
     assert!(resumed.iter().zip(wet).all(|(&a, b)| a > b));
+    let factory = &y.state.industry.shop.factory;
+    let turned = factory
+        .cables
+        .turned_cells(|p| factory.power.is_turning(factory.plant.grid(), p));
+    assert!(
+        turned.contains(&c1),
+        "restored train should report turned cells"
+    );
 }
 
 #[test]

@@ -120,3 +120,85 @@ fn gear_train_runs_at_64_bit_coords_and_clears_turned_cells_on_fault() {
     assert_eq!(f.cables.gear_train_at(at(4, 0, 0)), None);
     assert_eq!(f.terminal_node(at(4, 0, 0)), f.terminal_node(at(4, 0, 2)));
 }
+
+#[test]
+fn mixed_sky_and_terrain_train_stays_consistent() {
+    use mw_world::BlockRegistry;
+    let (mut reg, mut world, mut f) = setup_factory();
+    let sky = reg.register(BlockDef::solid("base:sky_drive", 8)).unwrap();
+    let roof = reg.register(BlockDef::solid("base:roof", 9)).unwrap();
+    f.cables.register_direct_drive(sky);
+    f.power.register_generator(
+        sky,
+        GeneratorKind {
+            tier: 0,
+            width: 1,
+            max_output: 10,
+            priority: 1,
+            fuel: None,
+            free: Some(mw_machine::FreeModel::Sun),
+        },
+    );
+    let id = |name| reg.lookup(name).unwrap();
+    let origin = BlockPos::new(100_000_000 * 16 + 4, coord(4), -100_000_000 * 16 + 4);
+    let at = |dx, dy, dz| origin.offset([dx, dy, dz]);
+    // 3 台一级机器在 32 RPM 下总需求 768 > 单源 512，需要天空源与水车共同出力。
+    world.set_block(at(0, -1, 0), id("base:water"));
+    world.set_block(at(0, 0, 0), id("base:wheel"));
+    world.set_block(at(0, 0, 1), id("base:gear_large:z"));
+    world.set_block(at(1, 1, 1), id("base:gear_small:z"));
+    world.set_block(at(2, 1, 1), id("base:gear_small:z"));
+    world.set_block(at(2, 2, 1), id("base:gear_small:z"));
+    world.set_block(at(1, 1, 2), id("base:mill"));
+    world.set_block(at(2, 1, 2), id("base:mill"));
+    world.set_block(at(2, 2, 2), id("base:mill"));
+    world.set_block(at(0, 0, 2), sky);
+    let ev = world.drain_events();
+    f.on_events(&world, &ev);
+
+    let sky_idx = f.power.source_at(at(0, 0, 2)).unwrap();
+    let wheel_idx = f.power.source_at(at(0, 0, 0)).unwrap();
+    let apply_free = |f: &mut Factory, ms: u64| {
+        let changes = f.power.free_changes(f.plant.grid(), ms);
+        for (i, p) in changes {
+            f.plant.grid_mut().set_free_output(i, p);
+        }
+    };
+    // 白天：两源齐活，出力均非零。
+    apply_free(&mut f, 300_000);
+    assert!(f.plant.grid().free_output(sky_idx) > 0);
+    assert!(f.plant.grid().free_output(wheel_idx) > 0);
+
+    // 夜间：天空源归零后水车也被拉停；此时再触发水车地形事件也不得误重启。
+    apply_free(&mut f, mw_machine::DAYLIGHT_MS + 1_000);
+    assert_eq!(f.plant.grid().free_output(sky_idx), 0);
+    assert_eq!(f.plant.grid().free_output(wheel_idx), 0);
+    world.set_block(at(-1, -1, 0), id("base:water"));
+    let ev = world.drain_events();
+    f.on_events(&world, &ev);
+    assert_eq!(f.plant.grid().free_output(wheel_idx), 0);
+
+    // 回到白天：天空源与水车同步恢复。
+    apply_free(&mut f, 300_000);
+    assert!(f.plant.grid().free_output(sky_idx) > 0);
+    assert!(f.plant.grid().free_output(wheel_idx) > 0);
+
+    // 水车抽干再补回时，若天空仍开阔无遮挡，天空源应立即恢复。
+    world.set_block(at(0, -1, 0), AIR);
+    world.set_block(at(-1, -1, 0), AIR);
+    let ev = world.drain_events();
+    f.on_events(&world, &ev);
+    assert_eq!(f.plant.grid().free_output(sky_idx), 0);
+    world.set_block(at(0, -1, 0), id("base:water"));
+    let ev = world.drain_events();
+    f.on_events(&world, &ev);
+    assert!(f.plant.grid().free_output(sky_idx) > 0);
+
+    // 加顶遮挡后立即停转。
+    world.set_block(at(0, 1, 2), roof);
+    let ev = world.drain_events();
+    f.on_events(&world, &ev);
+    apply_free(&mut f, 300_000);
+    assert_eq!(f.plant.grid().free_output(sky_idx), 0);
+    assert_eq!(f.plant.grid().free_output(wheel_idx), 0);
+}

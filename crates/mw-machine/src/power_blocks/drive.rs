@@ -48,6 +48,8 @@ pub(super) struct Driven {
     pub(super) train_of: BTreeMap<BlockPos, usize>,
     /// Retired pooled virtual `Free` source indices reused across rebuilds.
     pub(super) pool: Vec<usize>,
+    /// Last wind/sky liveness observed by `free_changes` for gear-train sky sources.
+    pub(super) last_sky: std::sync::Mutex<BTreeMap<BlockPos, bool>>,
 }
 
 impl Driven {
@@ -160,6 +162,11 @@ impl PowerBlocks {
         }
         let at = &self.at;
         self.drive.natural.retain(|p, _| at.contains_key(p));
+        self.drive
+            .last_sky
+            .get_mut()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|p, _| at.contains_key(p));
         let touched: BTreeSet<BlockPos> =
             self.drive.at.keys().chain(next.keys()).copied().collect();
         self.drive.at = next;
