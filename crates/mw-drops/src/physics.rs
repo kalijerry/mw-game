@@ -5,12 +5,13 @@
 
 use crate::drops::ItemDrop;
 use crate::env::{DropEnv, DEFAULT_SURFACE_MATERIAL, DEFAULT_SURFACE_MATERIAL_ID};
+use crate::motion_state::DropMotionState;
 use crate::shape::{probe_hit, sweep_axis, CellBox};
 use mw_coord::Coord;
 use mw_physics::contact::{
     normal_load_from_accel, resolve_material_pair, solve_contact, ContactInput,
 };
-use mw_physics::{MaterialDef, MaterialId};
+use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride};
 
 /// 掉落物半径（格）。
 pub const RADIUS: f32 = 0.125;
@@ -44,6 +45,14 @@ pub trait Field {
     fn material(&self, _cell: [Coord; 3]) -> MaterialDef {
         DEFAULT_SURFACE_MATERIAL
     }
+    /// 该格顶层液面的世界 `y` 高度（格）；无液面或回退整格液体时返回 `None`。
+    fn fluid_surface_y(&self, _cell: [Coord; 3]) -> Option<f64> {
+        None
+    }
+    /// 宿主提供的材质配对覆盖表；默认为空。
+    fn material_overrides(&self) -> Vec<MaterialPairOverride> {
+        Vec::new()
+    }
 }
 
 fn cell_of(p: [f64; 3]) -> [Coord; 3] {
@@ -72,19 +81,15 @@ pub(crate) fn step_with_env(
     field: &dyn Field,
     env: &DropEnv,
     float_speed: f32,
+    state: &mut DropMotionState,
 ) {
     if !dt.is_finite() || dt <= 0.0 {
         return;
     }
+    let _ = crate::extrude::depenetrate(d, field);
     let here = cell_of(d.pos);
     if env.allow_medium && field.wet(here) {
-        let f = field.flow(here);
-        let rate = (3.0 * dt).min(1.0);
-        d.vel[0] += (f[0] - d.vel[0]) * rate;
-        d.vel[2] += (f[1] - d.vel[2]) * rate;
-        // 水里由显式浮力与水阻缓慢上浮。
-        d.vel[1] += (float_speed - d.vel[1]) * rate;
-        move_swept(d, dt, field, 0.0);
+        crate::fluid::step_fluid(d, dt, field, here, float_speed, state);
         return;
     }
 
@@ -239,7 +244,7 @@ fn find_compressed_contacts(
 }
 
 /// 沿三个坐标轴连续扫掠移动，碰撞后精确贴齐阻挡盒面并防止高速穿过薄台面或护栏。
-fn move_swept(d: &mut ItemDrop, dt: f32, field: &dyn Field, restitution: f32) {
+pub(crate) fn move_swept(d: &mut ItemDrop, dt: f32, field: &dyn Field, restitution: f32) {
     for axis in 0..3 {
         let delta = f64::from(d.vel[axis] * dt);
         if delta == 0.0 || !delta.is_finite() {

@@ -181,6 +181,7 @@ impl Drops {
             self.list.swap_remove(at);
             self.data.remove(&id);
             self.locs.remove(&id);
+            self.motion.remove(&id);
         }
         taken
     }
@@ -204,18 +205,21 @@ impl Drops {
             .map(|(d, v)| (d.id, *v))
             .collect();
         self.locs.clear();
+        self.motion.clear();
+        self.pending_merged.clear();
         self.list = entries.into_iter().map(|(d, _)| d).collect();
         self.next = next;
         Ok(())
     }
 
-    /// 清掉已不存在的掉落物留下的数据号与空间归属记录。
+    /// 清掉已不存在的掉落物留下的数据号、空间归属与运动状态记录。
     pub(crate) fn prune(&mut self) {
-        if self.data.is_empty() && self.locs.is_empty() {
+        if self.data.is_empty() && self.locs.is_empty() && self.motion.is_empty() {
             return;
         }
         let live: BTreeSet<u64> = self.list.iter().map(|d| d.id).collect();
         self.data.retain(|id, _| live.contains(id));
         self.locs.retain(|id, _| live.contains(id));
+        self.motion.retain(|id, _| live.contains(id));
     }
 }
