@@ -1,4 +1,0 @@
-# 滑翔翼烟花火箭推进：由 tick_firework_boost 在滑翔右键时读取载荷并推进。
-firework_rocket_1 client/play/src/glide.rs
-firework_rocket_2 client/play/src/glide.rs
-firework_rocket_3 client/play/src/glide.rs

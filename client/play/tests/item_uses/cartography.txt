@@ -1,5 +1,0 @@
-# 制图与随身探索仪表：由服务端右键制图或客户端随身仪表/望远镜逻辑消费。
-clock client/desktop/src/voxel_app/status.rs
-empty_map network/src/authority/hand_use/cartography/ops.rs
-recovery_compass client/desktop/src/voxel_app/status.rs
-spyglass client/play/src/cartography.rs
