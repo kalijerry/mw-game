@@ -23,6 +23,7 @@ pub(in crate::scheduled) struct GrantsScratch {
     ports: Ports,
     pub short: Vec<usize>,
     pub served: Vec<i64>,
+    pub all_ok: bool,
     headroom: Headroom,
 }
 
@@ -34,6 +35,7 @@ impl Default for GrantsScratch {
             ports: Ports::new(0),
             short: Vec::new(),
             served: Vec::new(),
+            all_ok: false,
             headroom: Headroom::default(),
         }
     }
@@ -83,6 +85,7 @@ impl Tree {
             ports,
             short,
             served,
+            all_ok,
             headroom,
         } = scratch;
         spare.clear();
@@ -90,6 +93,7 @@ impl Tree {
         trail.clear();
         ports.reset(branches.len());
         short.clear();
+        *all_ok = true;
         if served.len() != branches.len() {
             served.clear();
             served.resize(branches.len(), 0);
@@ -151,6 +155,9 @@ impl Tree {
             let node = if parallel_prep {
                 let res = &mut results[i];
                 if res.wait != Wait::None {
+                    if !matches!(res.wait, Wait::Status(_)) {
+                        *all_ok = false;
+                    }
                     continue;
                 }
                 let node = res.id;
@@ -203,6 +210,9 @@ impl Tree {
                 served[node] += load.demand as i64;
                 Wait::None
             };
+            if wait != Wait::None {
+                *all_ok = false;
+            }
             if parallel_prep {
                 if wait != Wait::None {
                     results[i].granted = 0;
@@ -216,6 +226,7 @@ impl Tree {
                 });
             }
         }
+        *all_ok &= !ports.conflict && short.is_empty();
         if sure == loads.len() {
             let mut surplus = Surplus {
                 branches,

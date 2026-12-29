@@ -73,7 +73,7 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
     feature = "husbandry",
     feature = "combat"
 ))]
-const ALL: [&str; 19] = [
+const ALL: [&str; 20] = [
     "blocks",
     "claims",
     "combat",
@@ -83,6 +83,7 @@ const ALL: [&str; 19] = [
     "endgame",
     "farm",
     "fluidfield",
+    "gates",
     "husbandry",
     "logistics",
     "machine",
@@ -167,6 +168,7 @@ fn profile_groups_factory_but_requirements_keep_all_manifests() {
             "economy",
             "factory",
             "farm",
+            "gates",
             "husbandry",
             "research",
             "survey",

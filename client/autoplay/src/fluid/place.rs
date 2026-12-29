@@ -209,7 +209,7 @@ impl Bot {
         })
     }
 
-    /// 身边一块地面齐整、没有水也没有自己东西的地方。
+    /// 身边一块地面齐整、没有水且与己方已有方块至少隔一格水平空隙的地方。
     fn flat_spot(&mut self, plan: &Layout) -> Result<BlockPos, Stuck> {
         let me = self.cell();
         let near = (-REACH..=REACH).flat_map(|x| (-REACH..=REACH).map(move |z| (x, z)));
@@ -218,7 +218,7 @@ impl Bot {
         let fits = |origin: BlockPos| {
             plan.cells().all(|d| {
                 let p = origin.offset(d);
-                let ours = self.mine.contains(&[p.x, p.y, p.z]);
+                let ours = !super::spacing::clear_of_mine(&self.mine, p);
                 let floor = d[1] > 0 || self.is_solid(p.offset([0, -1, 0]));
                 floor && !self.wet(p) && !ours && p != me
             })

@@ -41,3 +41,35 @@ pub(super) fn bulge(shapes: &[Vec<[i32; 3]>]) -> (i32, i32) {
     };
     (extent(0), extent(2))
 }
+
+/// 候选格 `p` 及其四向水平邻格都未占用己方方块时返回 `true`，避免新旧台位贴邻误接管道或传动。
+pub(super) fn clear_of_mine(
+    mine: &std::collections::BTreeSet<[mw_world::Coord; 3]>,
+    p: mw_world::BlockPos,
+) -> bool {
+    const DIRS: [[i32; 3]; 5] = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+    DIRS.into_iter().all(|d| {
+        let q = p.offset(d);
+        !mine.contains(&[q.x, q.y, q.z])
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::BlockPos;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn clear_of_mine_keeps_one_block_horizontal_gap() {
+        let mut mine = BTreeSet::new();
+        mine.insert([10, 64, 20]);
+        assert!(!clear_of_mine(&mine, BlockPos::new(10, 64, 20)));
+        assert!(!clear_of_mine(&mine, BlockPos::new(11, 64, 20)));
+        assert!(!clear_of_mine(&mine, BlockPos::new(9, 64, 20)));
+        assert!(!clear_of_mine(&mine, BlockPos::new(10, 64, 21)));
+        assert!(!clear_of_mine(&mine, BlockPos::new(10, 64, 19)));
+        assert!(clear_of_mine(&mine, BlockPos::new(12, 64, 20)));
+        assert!(clear_of_mine(&mine, BlockPos::new(11, 64, 21)));
+    }
+}

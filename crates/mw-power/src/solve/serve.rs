@@ -4,42 +4,77 @@ use crate::alloc::{AllocInput, LoadResult, Wait};
 use crate::types::*;
 use std::collections::BTreeMap;
 
+#[derive(Clone, Copy, Default)]
+struct Slot {
+    epoch: u32,
+    seq: u32,
+    left: Power,
+    cap: Power,
+}
+
 // The first port at a node is normally its only one. Put secondary ports
 // and very sparse requests in the ordered map, preserving (node, seq) keys.
 pub(crate) struct Ports {
-    first: Vec<Option<(u32, Power)>>,
-    other: BTreeMap<(usize, u32), Power>,
+    first: Vec<Slot>,
+    other: BTreeMap<(usize, u32), (Power, Power)>,
+    epoch: u32,
+    /// 同 `(node, seq)` 出现过不同端口容量，换序可能改变首次限额。
+    pub(crate) conflict: bool,
 }
 
 impl Ports {
     /// Expects nodes numbered below `slots`. Any other node still works, slower.
     pub(crate) fn new(slots: usize) -> Self {
         Self {
-            first: vec![None; slots],
+            first: vec![Slot::default(); slots],
             other: BTreeMap::new(),
+            epoch: 1,
+            conflict: false,
         }
     }
 
     /// Reuses existing capacity for a new batch covering `slots` nodes.
     pub(crate) fn reset(&mut self, slots: usize) {
         if self.first.len() < slots {
-            self.first.resize(slots, None);
+            self.first.resize(slots, Slot::default());
         }
-        self.first[..slots].fill(None);
+        self.epoch = self.epoch.wrapping_add(1);
+        if self.epoch == 0 {
+            self.first.fill(Slot::default());
+            self.epoch = 1;
+        }
         self.other.clear();
+        self.conflict = false;
     }
 
     /// What `port` on the node numbered `slot` can still take.
     pub(crate) fn left(&mut self, slot: usize, port: Port) -> &mut Power {
+        let cap = port.capacity();
         if let Some(first) = self.first.get_mut(slot) {
-            let (seq, remaining) = first.get_or_insert_with(|| (port.seq, port.capacity()));
-            if *seq == port.seq {
-                return remaining;
+            if first.epoch != self.epoch {
+                *first = Slot {
+                    epoch: self.epoch,
+                    seq: port.seq,
+                    left: cap,
+                    cap,
+                };
+                return &mut first.left;
+            }
+            if first.seq == port.seq {
+                if first.cap != cap {
+                    self.conflict = true;
+                }
+                return &mut first.left;
             }
         }
-        self.other
+        let entry = self
+            .other
             .entry((port.node, port.seq))
-            .or_insert_with(|| port.capacity())
+            .or_insert((cap, cap));
+        if entry.1 != cap {
+            self.conflict = true;
+        }
+        &mut entry.0
     }
 }
 

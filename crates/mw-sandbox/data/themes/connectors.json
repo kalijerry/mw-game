@@ -1,0 +1,31 @@
+{
+ "items": [
+  {
+   "key": "stone_wall",
+   "name": "石墙",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9080726
+  },
+  {
+   "key": "iron_bars",
+   "name": "金属栏杆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11580090
+  },
+  {
+   "key": "chain",
+   "name": "铁链",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7633536
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "stone_wall": "世界里开采或采集",
+  "iron_bars": "世界里开采或采集",
+  "chain": "世界里开采或采集"
+ }
+}
