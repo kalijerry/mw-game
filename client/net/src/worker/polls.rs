@@ -16,6 +16,7 @@ use std::sync::Arc;
 use tokio::task::JoinSet;
 
 mod mainline;
+mod nearby;
 mod news;
 
 /// 多久量一次往返。
@@ -32,6 +33,7 @@ pub(super) enum Kind {
     Death,
     Latency,
     Mainline,
+    Nearby,
     News,
 }
 
@@ -52,6 +54,7 @@ pub(super) enum Polled {
     Death(anyhow::Result<(DeathNotice, String)>),
     Latency(Option<(Transport, u32)>),
     Mainline(anyhow::Result<(MainlineHudSnapshot, Option<MainlineVictorySummary>)>),
+    Nearby(anyhow::Result<Vec<(String, u32)>>),
     News(anyhow::Result<News>),
 }
 
@@ -65,6 +68,7 @@ pub(super) struct Polls {
     pub(super) epoch: u64,
     last_latency: Option<Instant>,
     mainline: mainline::MainlineState,
+    nearby: nearby::NearbyState,
     news: news::NewsState,
     pub(super) wildlife_waiters: Vec<std::sync::mpsc::Sender<()>>,
     pub(super) wildlife_refresh_pending: bool,
@@ -76,6 +80,7 @@ impl Polls {
         self.epoch += 1;
         self.forgotten.clear();
         self.mainline.reset();
+        self.nearby.reset();
         self.news = Default::default();
         self.wildlife_refresh_pending = false;
         self.flush_wildlife_waiters();
@@ -167,6 +172,7 @@ impl Worker {
             });
         }
         self.ask_mainline(&client, mode);
+        self.ask_nearby(&client, mode);
         let due = self
             .polls
             .last_latency
@@ -270,6 +276,7 @@ impl Worker {
                 // 旧服务端或暂未就绪时静默退避，不断连、不闪烁。
                 self.polls.mainline.note_err();
             }
+            Polled::Nearby(result) => self.apply_nearby(result),
             Polled::News(news) => self.apply_news(news),
         }
     }

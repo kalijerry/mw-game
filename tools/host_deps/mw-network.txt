@@ -15,6 +15,7 @@ mw-coord
 mw-core
 mw-crashdump
 mw-crew
+mw-enemy-ship
 mw-factory-host
 mw-fleet
 mw-forge-ring

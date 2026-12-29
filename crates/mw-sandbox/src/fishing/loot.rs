@@ -78,8 +78,8 @@ pub const JUNK_TABLE: &[(&str, u32)] = &[
 ];
 
 const SCROLL_ENCHANTS: &[(&str, u8)] = &[
-    ("lure", 2),
-    ("luck_of_the_sea", 2),
+    ("angler_lure", 2),
+    ("tide_luck", 2),
     ("quick_hand", 2),
     ("unbreaking", 2),
     ("far_volley", 1),
@@ -87,11 +87,11 @@ const SCROLL_ENCHANTS: &[(&str, u8)] = &[
 ];
 const BOW_ENCHANTS: &[(&str, u8)] = &[("far_volley", 2), ("keen_pierce", 1), ("unbreaking", 2)];
 const ROD_ENCHANTS: &[(&str, u8)] = &[
-    ("lure", 2),
-    ("luck_of_the_sea", 2),
+    ("angler_lure", 2),
+    ("tide_luck", 2),
     ("unbreaking", 2),
-    ("lure", 3),
-    ("luck_of_the_sea", 3),
+    ("angler_lure", 3),
+    ("tide_luck", 3),
 ];
 
 fn is_water_name(name: Option<&str>) -> bool {

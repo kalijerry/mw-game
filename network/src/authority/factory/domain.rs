@@ -113,6 +113,12 @@ impl FactoryHost {
             || self.state.contract_site_view(at).is_some()
             || self.state.park_view(at).is_some();
         let desk = desk.then(|| self.plant_page(at)).flatten();
+        if self.state.process.is_unformed_empty(at) {
+            if let Some(plan) = self.state.structures.plan(at) {
+                let sheet = mw_factory_host::PlanSheet::new(&plan);
+                return Some(sheet.encode(|b| self.origin.block_name(b)));
+            }
+        }
         desk.map(|page| page.encode())
             .or_else(|| self.machine_page(at).map(|w| w.encode()))
             .or_else(|| self.state.pipe_window(at, self.rev).map(|w| w.encode()))
@@ -207,9 +213,14 @@ impl FactoryHost {
             .map(|w| w.encode())
     }
 
-    /// 管里所有在途货的画面位置。
+    /// 管里与传送带、机械臂上所有在途货的画面位置。
     pub(in crate::authority) fn pipe_cargo(&self) -> Vec<mw_factory_host::CargoMark> {
         self.state.industry.pipe_cargo_marks()
+    }
+
+    /// 漏斗最近一个周期搬动过的货的画面位置（不计入在途库存）。
+    pub(in crate::authority) fn hopper_cargo(&self) -> Vec<mw_factory_host::CargoMark> {
+        self.state.industry.hopper_cargo_marks()
     }
 
     /// 现在有液体的流体管格。

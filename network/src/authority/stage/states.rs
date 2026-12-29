@@ -60,6 +60,7 @@ impl Scene<'_> {
         st.tools.casting.save(store)?;
         st.tools.omni.save(store)?;
         st.tools.angling.save(store)?;
+        st.tools.relink.save(store)?;
         if let Some(farm) = &st.farm {
             farm.save(store)?;
         }

@@ -220,6 +220,8 @@ pub enum SessionEvent {
         /// 文本。
         text: String,
     },
+    /// 服务端按触达范围与锁权限汇总的附近可用箱子物品总量（稳定物品键升序）。
+    NearbyStock(Vec<(String, u32)>),
     /// 容器内容查询的结果。字节是 `chests` v3 编码，用 `mw_mod_containers::Containers::decode` 解码。
     ChestContents {
         /// 查询的容器方块坐标。

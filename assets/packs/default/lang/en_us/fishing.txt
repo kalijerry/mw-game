@@ -9,5 +9,3 @@ item.bowl = Wooden bowl
 item.ink_sac = Ink sac
 item.tripwire_hook = Tripwire hook
 item.water_bottle = Water bottle
-enchant.lure = Lure
-enchant.luck_of_the_sea = Luck of the Sea

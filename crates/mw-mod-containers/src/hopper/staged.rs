@@ -1,12 +1,25 @@
 //! 在 [`Containers`] 上跑一个漏斗周期或一批合成，结果写成暂存差量，供服务端记日志后提交。
 
-use super::{step_with_output, HopperWorld, TakeOutput, HOPPER_SLOTS};
+use super::{step_observed, HopperWorld, TakeOutput, HOPPER_SLOTS};
 use crate::crafter::craft_at;
 use crate::dock::step_docks;
 use crate::{Containers, ContainersStage, Memory, Write};
-use mw_items::{ItemStack, RecipeRegistry};
+use mw_items::{ItemId, ItemStack, RecipeRegistry};
 use mw_runtime::Coord;
 use std::collections::BTreeMap;
+
+/// 漏斗在单个周期内完成的一次搬运记录，仅用于画面展示。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HopperMove {
+    /// 搬运所在的漏斗格。
+    pub hopper: [Coord; 3],
+    /// 货的来源格。
+    pub from: [Coord; 3],
+    /// 货的去向格。
+    pub to: [Coord; 3],
+    /// 被搬运的物品。
+    pub item: ItemId,
+}
 
 struct Overlay<'a, N, H> {
     state: &'a Containers,
@@ -72,6 +85,18 @@ pub fn hopper_stage_with_output<'a>(
     recipes: Option<&RecipeRegistry>,
     take: &mut TakeOutput<'_>,
 ) -> ContainersStage {
+    hopper_stage_observed(state, name, halted, docks, recipes, take).0
+}
+
+/// 和 [`hopper_stage_with_output`] 相同，并附带本周期实际完成的漏斗搬运记录（仅用于画面）。
+pub fn hopper_stage_observed<'a>(
+    state: &'a Containers,
+    name: impl Fn([Coord; 3]) -> Option<&'a str>,
+    halted: impl Fn([Coord; 3]) -> bool,
+    docks: &[([Coord; 3], [Coord; 3])],
+    recipes: Option<&RecipeRegistry>,
+    take: &mut TakeOutput<'_>,
+) -> (ContainersStage, Vec<HopperMove>) {
     let hoppers: Vec<[Coord; 3]> = state
         .iter()
         .filter(|(_, c)| c.slots().len() == HOPPER_SLOTS)
@@ -83,8 +108,9 @@ pub fn hopper_stage_with_output<'a>(
         halted,
         changed: BTreeMap::new(),
     };
+    let mut moves = Vec::new();
     let items = state.items().clone();
-    step_with_output(&mut world, &hoppers, &items, take);
+    step_observed(&mut world, &hoppers, &items, take, &mut |m| moves.push(m));
     step_docks(&mut world, docks, &items);
     if let Some(recipes) = recipes {
         for pos in running_crafters(state) {
@@ -93,7 +119,7 @@ pub fn hopper_stage_with_output<'a>(
             }
         }
     }
-    world.finish()
+    (world.finish(), moves)
 }
 
 /// 记着配方、料齐就做（不等信号）的合成器。

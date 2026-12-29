@@ -17,8 +17,8 @@ impl Wildlife {
         for rec in self.actors.book().active() {
             let mut d2: i128 = 0;
             let mut within = true;
-            for i in 0..3 {
-                let d = i128::from(rec.pose.pos_mm[i]) - i128::from(bobber_mm[i]);
+            for (&p, &b) in rec.pose.pos_mm.iter().zip(&bobber_mm) {
+                let d = i128::from(p) - i128::from(b);
                 if d.abs() > i128::from(radius_mm) {
                     within = false;
                     break;

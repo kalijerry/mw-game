@@ -105,6 +105,46 @@ impl Vitals {
             false,
         );
         self.repeat_hit(&mut hits, DamageSource::Starvation, cfg.starve_damage, n);
+        // 冻伤：细雪内按整数毫秒蓄槽，轻皮甲/耐寒免疫，着火/熔岩快速解冻。
+        let mul = env.cold_sensitivity.damage_mul();
+        let immune = self.invulnerable || env.freeze_immune || mul == 0;
+        let mut freeze_dt = 0u32;
+        if self.invulnerable {
+            self.freeze_ms = 0;
+            self.freeze_tick_ms = 0;
+        } else if env.in_lava || self.burning() {
+            self.freeze_ms = self
+                .freeze_ms
+                .saturating_sub(dt_ms.saturating_mul(cfg.freeze_fire_thaw_rate));
+            self.freeze_tick_ms = 0;
+        } else if env.in_powder_snow && !immune {
+            let total = u64::from(self.freeze_ms) + u64::from(dt_ms);
+            let full = u64::from(cfg.freeze_full_ms);
+            self.freeze_ms = total.min(full) as u32;
+            freeze_dt = total.saturating_sub(full).min(u64::from(dt_ms)) as u32;
+        } else {
+            self.freeze_ms = self
+                .freeze_ms
+                .saturating_sub(dt_ms.saturating_mul(cfg.freeze_thaw_rate));
+        }
+        let freezing = !immune
+            && !env.in_lava
+            && !self.burning()
+            && self.freeze_ms >= cfg.freeze_full_ms
+            && cfg.freeze_full_ms > 0;
+        let n = due(
+            &mut self.freeze_tick_ms,
+            freezing,
+            freeze_dt,
+            cfg.freeze_interval_ms,
+            false,
+        );
+        self.repeat_hit(
+            &mut hits,
+            DamageSource::Freeze,
+            cfg.freeze_damage.saturating_mul(mul),
+            n,
+        );
         // 自然回复：受伤后过一阵才开始；满饱食且有饱和度走快速间隔。
         let mut healed = 0;
         let eligible = env.regen && !self.dead && self.health < cfg.max_health;

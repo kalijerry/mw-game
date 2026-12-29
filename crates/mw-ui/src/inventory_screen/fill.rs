@@ -113,11 +113,22 @@ impl InventoryScreen {
         player: &PlayerInv,
         recipe: &Recipe,
     ) -> Option<FillPreview> {
+        self.fill_preview_with(data, player, recipe, &[])
+    }
+
+    /// 同 [`Self::fill_preview`]，另纳入服务端同步的附近可用箱子快照。
+    pub(crate) fn fill_preview_with(
+        &self,
+        data: &Data,
+        player: &PlayerInv,
+        recipe: &Recipe,
+        extra: &[mw_items::fill_plan::ContainerSnap],
+    ) -> Option<FillPreview> {
         if !recipe.is_grid() {
             return None;
         }
         let dim = u8::try_from(self.dim).unwrap_or(2);
-        let snap = FillSnapshot::from_player(player, &[]);
+        let snap = FillSnapshot::from_player(player, extra);
         let batches = match max_batches(data.items, &snap, recipe, dim) {
             Ok(n) => n,
             Err(FillError::NeedsWorkbench) => {
@@ -182,11 +193,23 @@ impl InventoryScreen {
         recipe: &Recipe,
         mode: FillMode,
     ) -> Vec<UiAction> {
+        self.fill_with(data, player, recipe, mode, &[])
+    }
+
+    /// 同 [`Self::fill`]，另纳入服务端同步的附近可用箱子快照。
+    pub(crate) fn fill_with(
+        &mut self,
+        data: &Data,
+        player: &PlayerInv,
+        recipe: &Recipe,
+        mode: FillMode,
+        extra: &[mw_items::fill_plan::ContainerSnap],
+    ) -> Vec<UiAction> {
         if !recipe.is_grid() {
             return Vec::new();
         }
         let dim = u8::try_from(self.dim).unwrap_or(2);
-        let snap = FillSnapshot::from_player(player, &[]);
+        let snap = FillSnapshot::from_player(player, extra);
         match plan_fill(data.items, &snap, recipe, dim, mode) {
             Ok(plan) => {
                 self.ghost = GhostRecipe::from_deficits(recipe, self.dim, &plan.deficits);

@@ -79,9 +79,10 @@ impl TitleScene {
                             flat,
                             packs,
                             edition,
+                            gamerules,
                         } => {
                             match create::launch(
-                                &seed_text, profile, creative, flat, packs, edition,
+                                &seed_text, profile, creative, flat, packs, edition, gamerules,
                             ) {
                                 Some(new) => launch = Some(new),
                                 None => self.push_toast(

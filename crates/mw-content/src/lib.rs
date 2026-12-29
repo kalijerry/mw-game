@@ -82,6 +82,7 @@ whole_machine_topics! {
     driveline_items,
     board_items,
     retrofit_items,
+    process_sample_items,
 }
 
 pub mod catalog;

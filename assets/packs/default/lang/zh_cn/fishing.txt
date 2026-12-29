@@ -9,5 +9,3 @@ item.bowl = 木碗
 item.ink_sac = 墨囊
 item.tripwire_hook = 绊线钩
 item.water_bottle = 水瓶
-enchant.lure = 诱钓
-enchant.luck_of_the_sea = 海之眷顾

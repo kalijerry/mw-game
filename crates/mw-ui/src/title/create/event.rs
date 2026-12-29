@@ -5,13 +5,24 @@ use super::*;
 impl CreatePage {
     /// 返回 `(动作, 是否退出本页)`。
     pub(in super::super) fn event(&mut self, ev: &UiEvent) -> (Vec<TitleAction>, bool) {
+        if let UiEvent::Move { x, y } = *ev {
+            self.pointer = (x, y);
+            self.focus = None;
+            return (vec![], false);
+        }
+        if self.rules_modal.open {
+            self.rules_modal.event(
+                self.size,
+                self.pointer,
+                &mut self.gamerules,
+                ev,
+                &mut self.sounds,
+            );
+            return (vec![], false);
+        }
         let create_idx = 4 + self.available.indices().count();
         let count = create_idx + 2;
         match *ev {
-            UiEvent::Move { x, y } => {
-                self.pointer = (x, y);
-                self.focus = None;
-            }
             UiEvent::Scroll(d) => {
                 self.scroll_px = (self.scroll_px + d as f32 * 28.0).clamp(0.0, self.max_scroll());
             }
@@ -69,6 +80,12 @@ impl CreatePage {
                 if back.contains(x, y) {
                     self.sounds.push(UiSound::Back);
                     return (vec![], true);
+                }
+                let rules_btn = self.rules_button();
+                if rules_btn.w >= 48.0 && rules_btn.contains(x, y) {
+                    self.rules_modal.open = true;
+                    self.sounds.push(UiSound::Click);
+                    return (vec![], false);
                 }
                 if self.body_rect().contains(x, y) {
                     let edition = self.edition_segmented();

@@ -73,11 +73,11 @@ impl Wire<'_> {
                 self.inv.machine.dirty = true;
             }
         }
-        if cmds.iter().any(|c| match c {
-            RemoteCmd::Container { .. } => true,
-            RemoteCmd::FillGrid { containers, .. } => !containers.is_empty(),
-            RemoteCmd::ChainCraft(spec) => !spec.containers.is_empty(),
-            _ => false,
+        if cmds.iter().any(|c| {
+            matches!(
+                c,
+                RemoteCmd::Container { .. } | RemoteCmd::FillGrid { .. } | RemoteCmd::ChainCraft(_)
+            )
         }) {
             self.inv.chest_dirty = true;
         }

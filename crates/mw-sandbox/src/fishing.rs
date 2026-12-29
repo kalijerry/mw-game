@@ -25,10 +25,10 @@ pub const CATCH_ITEM: &str = "raw_fish";
 /// 抛竿状态的存档域键（单机用此名，服务端加 `authority-` 前缀）。
 pub const SAVE_DOMAIN: &str = "fishing";
 
-/// 诱钓词条的稳定标识。
-pub const ENCHANT_LURE: &str = "lure";
-/// 海之眷顾词条的稳定标识。
-pub const ENCHANT_LUCK: &str = "luck_of_the_sea";
+/// 诱钓词条的稳定标识（复用 `mw-enchant` 已有键）。
+pub const ENCHANT_LURE: &str = "angler_lure";
+/// 海之眷顾词条的稳定标识（复用 `mw-enchant` 已有键）。
+pub const ENCHANT_LUCK: &str = "tide_luck";
 
 const SAVE_MAGIC: &[u8; 4] = b"MWFS";
 const SAVE_VERSION: u8 = 1;

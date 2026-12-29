@@ -111,3 +111,20 @@ fn dead_player_gets_no_crosshair() {
     assert!(keys(false).contains(&"crosshair"));
     assert!(!keys(true).contains(&"crosshair"));
 }
+
+#[test]
+fn attack_cooldown_bar_shows_charging_and_hides_when_idle_or_ready() {
+    let mut out = DrawList::default();
+    assert!(draw_attack_cooldown(&mut out, (800.0, 600.0), None, false).is_none());
+    assert!(draw_attack_cooldown(&mut out, (800.0, 600.0), Some(1.0), false).is_none());
+    let charging = draw_attack_cooldown(&mut out, (800.0, 600.0), Some(0.5), false)
+        .expect("charging bar should render");
+    assert_eq!(charging.w, ATTACK_BAR_W);
+    assert_eq!(charging.h, ATTACK_BAR_H);
+    assert!(charging.y > 300.0);
+    let flash = draw_attack_cooldown(&mut out, (800.0, 600.0), Some(1.0), true)
+        .expect("full flash bar should render");
+    assert_eq!(flash.w, ATTACK_BAR_W);
+    assert!(out.skins.iter().any(|s| s.element == "bar_attack_bg"));
+    assert!(out.skins.iter().any(|s| s.element == "bar_attack_fill"));
+}

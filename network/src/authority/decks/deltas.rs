@@ -6,6 +6,7 @@ use mw_space_store::SpaceKey;
 impl Decks {
     /// 上次以来载具和大环的方块变化。
     pub(super) fn take_deltas(&mut self) -> Vec<Delta> {
+        self.prune_enemies();
         if let Some(yard) = &self.yard {
             yard.fleet.write_notes(&mut self.spaces);
         }

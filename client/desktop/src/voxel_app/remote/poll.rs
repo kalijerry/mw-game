@@ -167,6 +167,7 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::DimensionChanged { .. } => "dimension",
         SessionEvent::Roster { .. } => "roster",
         SessionEvent::Inventory { .. } => "inventory",
+        SessionEvent::NearbyStock(_) => "nearby",
         SessionEvent::Progress(_) => "progress",
         SessionEvent::Died { .. } => "died",
         SessionEvent::Vitals { .. } => "vitals",

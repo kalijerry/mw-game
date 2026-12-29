@@ -43,6 +43,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod arm_blocks;
 mod catalyst;
 mod catalyst_client;
 mod catalyst_row;
@@ -83,6 +84,7 @@ mod warp_gate_client;
 mod warp_gate_reading;
 mod warp_gate_save;
 
+pub use arm_blocks::{hatch_blocks, terminal_blocks};
 pub use catalyst::{CatalystReading, CatalystSite};
 pub use catalyst_row::{CatalystIds, CatalystWait, CATALYST_POWER};
 pub use catalyst_smelts::{CatalystSmelt, CATALYST_SMELTS};

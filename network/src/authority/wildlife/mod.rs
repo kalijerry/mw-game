@@ -87,6 +87,8 @@ const WANDERER_SPEC: ActorSpec = ActorSpec {
 pub(super) struct Wildlife {
     actors: ActorsState,
     env: EnvironmentState,
+    /// `doWeatherCycle` 开关；关闭时 `Advance` 仍推进 `sim_ms`，但天气保持不变。
+    weather_cycle: bool,
     /// 环境同步帧的镜像，修订恒为域修订加一（与旧实现从 1 起步一致），每次提交后经
     /// [`Self::refresh_environment`] 刷新。
     sync: EnvironmentSync,
@@ -196,6 +198,7 @@ impl Wildlife {
                 frozen: false,
             },
             env,
+            weather_cycle: true,
             streams,
             loaded: BTreeSet::new(),
             loaded_rev: 0,

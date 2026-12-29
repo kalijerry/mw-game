@@ -5,6 +5,13 @@
 
 #![allow(dead_code)]
 
+#[allow(unused_imports)]
+pub(in crate::authority) use super::base_combat_extra::{
+    attack_charge_permille, is_full_charge_permille, resolve_shield_hit_with_break,
+    scale_charged_damage, sweep_hit_targets, ShieldHitOutcome, DEFAULT_SWEEP_TARGETS,
+    FALL_CRIT_PARTICLE, SHIELD_DISABLE_MS, SWEEP_RADIUS_MM,
+};
+
 /// 盾牌正面格挡扇区半角余弦：120° 扇区即 `|θ| <= 60°`，`cos(60°) = 0.5`。
 const SHIELD_FRONT_COS: f64 = 0.5;
 /// 角度边界浮点容差，避免恰好 60° 时因三角函数舍入误差漏判。

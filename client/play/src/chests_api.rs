@@ -47,6 +47,8 @@ impl VoxelGame {
     }
 
     /// 收集当前打开及触达范围内未上锁的候选箱子坐标，按距离升序 + 坐标字典序排列，上限 8 个。
+    ///
+    /// 仅用于无远端会话的本机测试；走本地服务或远程联机时由服务端权威筛选可用箱子。
     pub fn nearby_fill_containers(&self, open: Option<BlockPos>) -> Vec<[mw_world::Coord; 3]> {
         let eye = [
             self.player.body.pos.x,
