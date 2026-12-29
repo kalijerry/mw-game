@@ -119,6 +119,7 @@ impl Region {
             world,
             catalog,
             origin: self.origin,
+            chunks: std::array::from_fn(|_| Default::default()),
         })
     }
 }

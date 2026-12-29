@@ -135,9 +135,15 @@ fn launch(
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("missing terrain snapshot")?;
     let cells = Fleet::reach(&Land(terrain), catalog, core, &holds)?;
+    let moved_chunks: BTreeSet<_> = cells.iter().map(|p| p.chunk()).collect();
+    ensure!(
+        moved_chunks
+            .iter()
+            .all(|&p| st.grants.can_edit_player(player, p)),
+        "这里不许改动"
+    );
     let mut around = BTreeSet::new();
     for p in &cells {
-        ensure!(st.grants.may_edit(player, p.chunk()), "这里不许改动");
         // 出发时还要看邻格是什么，邻格的区块也抄进来。
         around.extend((0..8).map(|i| p.offset([0, 1, 2].map(|k| (i >> k & 1) * 2 - 1)).chunk()));
     }
@@ -151,6 +157,8 @@ fn launch(
     yard.seat(key, player, now);
     let receipt = receipt(st, [core.x, core.y, core.z]);
     st.commit_landed(Some((who, &receipt.encode())), &world, &moved, 0)?;
+    // 大船归集和搬运期间模拟线程收不了驾驶员的心跳。
+    st.renew_lease(player);
     if let Some(note) = st.idle_note(&idle.into_inner(), &*blocks) {
         st.decks.tell(player, note);
     }
@@ -172,7 +180,7 @@ fn deploy(
     let blocks = st.deck_blocks()?;
     let kit = Kit::of_plan(plan, &*blocks).context("服务器没有这种载具的部件")?;
     let around: BTreeSet<_> = kit.footprint(at, heading).map(BlockPos::chunk).collect();
-    let mine = around.iter().all(|c| st.grants.may_edit(player, *c));
+    let mine = around.iter().all(|c| st.grants.can_edit_player(player, *c));
     ensure!(mine, "这里不许改动");
     let spent = super::exec_vehicle::stage_item(st, player, &item, false)?;
     let world = st.piece_of_world(&around)?;
@@ -201,7 +209,8 @@ fn park(
     key: SpaceKey,
 ) -> Result<CommandReceipt> {
     let mut around = st.decks.landing(key);
-    around.retain(|c| st.grants.may_edit(who.0, *c));
+    around.retain(|c| st.grants.can_edit_player(who.0, *c));
+    ensure!(!around.is_empty(), "这里不许改动");
     let mut world = st.piece_of_world(&around)?;
     let blocks = st.deck_blocks()?;
     let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);

@@ -3,6 +3,7 @@
 //! 发给客户端见 `decks_query`。载具的推进在 `yard`，方块变化怎样进交接日志在 `journal`，出发和停车的
 //! 命令在 `exec_fleet`。
 mod cargo;
+mod craft_terrain;
 mod current;
 mod deltas;
 mod fall;
@@ -94,6 +95,7 @@ pub(super) struct Decks {
     pub(super) travel: travel::Log,
     /// 车队；第一次用到时才建，见 [`Decks::ready`]。
     pub(super) yard: Option<yard::Yard>,
+    craft_terrain: craft_terrain::CraftTerrain,
     /// 每次方块变化加一，日志重放据此判断一条记录算没算进存档。
     rev: u64,
     /// 日志和客户端已经知道的载具，各自的方块修订和改过哪些格子。

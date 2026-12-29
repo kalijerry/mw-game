@@ -10,7 +10,7 @@ pub(crate) const HYDRO_TAG: &[u8] = b"mw:hydro\0";
 /// 水动力扩展块当前格式版本。
 const HYDRO_VERSION: u8 = 1;
 /// 单车最大允许保存的舱室数量（防坏档超限分配）。
-const MAX_HOLDS: usize = 4096;
+const MAX_HOLDS: usize = mw_vehicle::ROOMIEST as usize;
 
 /// 保存在扩展区（`mw:hydro\0`）中的水动力进水与平衡微调记录。
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -53,7 +53,7 @@ pub(crate) fn embed_hydro(ext: &mut Vec<u8>, hydro: &HydroNote) {
     for v in hydro.trim {
         payload.u32(v.to_bits());
     }
-    let vols = &hydro.hold_volumes[..hydro.hold_volumes.len().min(MAX_HOLDS)];
+    let vols = &hydro.hold_volumes;
     payload.u32(vols.len() as u32);
     for &v in vols {
         payload.u32(v.to_bits());
@@ -89,7 +89,8 @@ pub fn extract_hydro(ext: &[u8]) -> Result<Option<HydroNote>, String> {
         read_finite(&mut r, "配平微调")?,
     ];
     let n = r.u32()? as usize;
-    if n > MAX_HOLDS || n > body.len() / 4 {
+    // 一字节版本和七个四字节字段已读完，先核对余下的体积数组。
+    if n > MAX_HOLDS || body.len() - 29 != n * 4 {
         return Err("舱室进水体积条目超限".into());
     }
     let mut hold_volumes = Vec::with_capacity(n);

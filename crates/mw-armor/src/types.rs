@@ -5,7 +5,7 @@
 use mw_physics::{ArmorMaterialDef, MaterialId, PhysicsError};
 use std::fmt;
 
-/// 载具局部格子坐标 `[x, y, z]`（非世界坐标 `Coord`，单车格数上限 `4096`）。
+/// 载具局部格子坐标 `[x, y, z]`（非世界坐标 `Coord`）。
 pub type LocalCell = [i32; 3];
 
 /// 装甲条带主轴方向（板材面内纤维/轧制强化轴 `u`）。

@@ -87,7 +87,12 @@ fn apply(
     };
     let spot = spot.context("没有这辆载具")?;
     let chunk = BlockPos::new(spot[0], spot[1], spot[2]).chunk();
-    ensure!(st.grants.may_edit(player, chunk), "这里不许改动");
+    let editable = if ring {
+        st.grants.may_edit(player, chunk)
+    } else {
+        st.grants.can_edit_player(player, chunk)
+    };
+    ensure!(editable, "这里不许改动");
 
     if aboard.is_none() {
         in_sight(st, world, spot)?;
@@ -171,6 +176,13 @@ fn apply(
     );
     if ring {
         rings::check(st, key, &sets, put.is_some())?;
+    } else {
+        for (pos, _) in &sets {
+            let mid = pos.map(|v| v as f64 + 0.5);
+            let [x, y, z] = st.decks.craft_point(key, mid).context("没有这辆载具")?;
+            let chunk = BlockPos::new(x, y, z).chunk();
+            ensure!(st.grants.can_edit_player(player, chunk), "这里不许改动");
+        }
     }
     if put.is_some() {
         st.gate_charges(player, &sets)?;

@@ -10,9 +10,11 @@ use mw_vehicle::{BreachedHold, Memory, ROOMIEST};
 pub(crate) const STATE_TAG: &[u8] = b"mw:state\0";
 /// 载具状态扩展块当前格式版本。
 const STATE_VERSION: u8 = 1;
-/// 单车最大允许保存的破损舱数量（防坏档超限分配）。
-const MAX_BREACHED: usize = 1024;
-/// 单个破损舱最大允许保存的格数（与物理舱室搜索上限一致）。
+/// 每个破损舱至少一格，各舱互不重叠，总格数最多为物理包围盒体积。
+/// 包头为版本、气囊热量、舱数，每舱有进水量、格数和至少一组三轴坐标。
+const HEADER: usize = 9;
+const ENTRY: usize = 8;
+const CELL: usize = 12;
 const MAX_HOLD_CELLS: usize = ROOMIEST as usize;
 
 /// 将 `memory` 的气囊热量与破损舱写入扩展区；两者均为空时清除旧块并跳过写入。
@@ -28,7 +30,7 @@ pub(crate) fn embed_state(ext: &mut Vec<u8>, memory: &Memory) {
     }
     let mut payload = Writer::new();
     payload.u8(STATE_VERSION).u32(heat.to_bits());
-    let list = &memory.breached[..memory.breached.len().min(MAX_BREACHED)];
+    let list = &memory.breached;
     payload.u32(list.len() as u32);
     for h in list {
         let flood = if h.flood.is_finite() {
@@ -36,7 +38,7 @@ pub(crate) fn embed_state(ext: &mut Vec<u8>, memory: &Memory) {
         } else {
             0.0
         };
-        let cells = &h.cells[..h.cells.len().min(MAX_HOLD_CELLS)];
+        let cells = &h.cells;
         payload.u32(flood.to_bits()).u32(cells.len() as u32);
         for c in cells {
             for axis in *c {
@@ -68,19 +70,29 @@ pub(crate) fn extract_state(ext: &[u8]) -> Result<Option<(f32, Vec<BreachedHold>
     }
     let heat = read_unit(&mut r, "气囊热量")?;
     let breached_len = r.u32()? as usize;
-    if breached_len > MAX_BREACHED || breached_len > body.len() / 8 {
+    let bytes = body.len() - HEADER;
+    if breached_len > MAX_HOLD_CELLS || breached_len > bytes / (ENTRY + CELL) {
         return Err("载具破损舱条目超限".into());
     }
+    let mut remaining = ((bytes - breached_len * ENTRY) / CELL).min(MAX_HOLD_CELLS);
     let mut breached = Vec::with_capacity(breached_len);
     for _ in 0..breached_len {
         let flood = read_unit(&mut r, "破损舱进水")?;
         let cell_len = r.u32()? as usize;
-        if cell_len > MAX_HOLD_CELLS || cell_len > body.len() / 12 {
+        if cell_len == 0 || cell_len > remaining {
             return Err("载具破损舱格数超限".into());
         }
+        remaining -= cell_len;
         let mut cells = Vec::with_capacity(cell_len);
         for _ in 0..cell_len {
-            cells.push([r.i32()?, r.i32()?, r.i32()?]);
+            let cell = [r.i32()?, r.i32()?, r.i32()?];
+            if cell
+                .iter()
+                .any(|&v| v.unsigned_abs() > (4 * mw_vehicle::LONGEST) as u32)
+            {
+                return Err("载具破损舱格子越界".into());
+            }
+            cells.push(cell);
         }
         breached.push(BreachedHold { cells, flood });
     }
