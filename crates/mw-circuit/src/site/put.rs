@@ -48,8 +48,10 @@ impl Site {
             self.clocks.remove(&cell);
         }
         if let Some(Piece::Switch(..) | Piece::Sensor(_) | Piece::SignalBlock) = piece {
-            let fresh =
-                !matches!(old, Some(Piece::Switch(..) | Piece::Sensor(_) | Piece::SignalBlock));
+            let fresh = !matches!(
+                old,
+                Some(Piece::Switch(..) | Piece::Sensor(_) | Piece::SignalBlock)
+            );
             self.refresh_source(cell, fresh);
         }
         self.note_extra_put(cell, old, piece);

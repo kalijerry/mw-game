@@ -82,7 +82,8 @@
    "name": "铁门",
    "category": "block",
    "max_stack": 64,
-   "color": 12632256
+   "color": 12632256,
+   "icon": "ruin_door_t1"
   },
   {
    "key": "iron_trapdoor",

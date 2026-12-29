@@ -3,7 +3,9 @@
 //!
 //! 全部追加在注册表末尾（`register_piston_blocks` 之后），跳过已登记项，不扰动既有方块编号。
 
-use mw_world::{Aabb, BlockDef, BlockRegistry, HarvestReq, Registry, StateKind, TextureLayout, ToolKind};
+use mw_world::{
+    Aabb, BlockDef, BlockRegistry, HarvestReq, Registry, StateKind, TextureLayout, ToolKind,
+};
 
 /// 常亮信号块方块全名（恒定 15 强度实心块，可被活塞推动）。
 pub const SIGNAL_BLOCK: &str = "base:signal_block";
@@ -160,7 +162,11 @@ pub fn register_extra_signal_blocks(reg: &mut Registry) -> Result<(), String> {
     }
     let wire_shape = reg.intern_shape(vec![Aabb::new([0, 2, 14], [32, 4, 18])]);
     for on in [false, true] {
-        let name = if on { "base:tripwire_on" } else { "base:tripwire" };
+        let name = if on {
+            "base:tripwire_on"
+        } else {
+            "base:tripwire"
+        };
         if reg.lookup(name).is_some() {
             continue;
         }

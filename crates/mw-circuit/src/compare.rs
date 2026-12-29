@@ -201,16 +201,31 @@ mod tests {
         assert_eq!(crafter_level(4, 3), 7);
         assert_eq!(crafter_level(6, 6), 9);
 
-        assert_eq!(reading_level(CompareReading::Page { page: 1, pages: 15 }), 1);
-        assert_eq!(reading_level(CompareReading::Page { page: 8, pages: 15 }), 8);
-        assert_eq!(reading_level(CompareReading::Page { page: 15, pages: 15 }), 15);
+        assert_eq!(
+            reading_level(CompareReading::Page { page: 1, pages: 15 }),
+            1
+        );
+        assert_eq!(
+            reading_level(CompareReading::Page { page: 8, pages: 15 }),
+            8
+        );
+        assert_eq!(
+            reading_level(CompareReading::Page {
+                page: 15,
+                pages: 15
+            }),
+            15
+        );
         assert_eq!(reading_level(CompareReading::CopperBulb { lit: true }), 15);
         assert_eq!(reading_level(CompareReading::CopperBulb { lit: false }), 0);
         assert_eq!(reading_level(CompareReading::Rotation(0)), 1);
         assert_eq!(reading_level(CompareReading::Rotation(7)), 8);
         assert_eq!(reading_level(CompareReading::LastSlot(6)), 6);
         assert_eq!(reading_level(CompareReading::Disc(12)), 12);
-        assert_eq!(reading_level(CompareReading::Level { value: 3, max: 3 }), 15);
+        assert_eq!(
+            reading_level(CompareReading::Level { value: 3, max: 3 }),
+            15
+        );
         assert_eq!(reading_level(CompareReading::StatuePose(4)), 4);
     }
 }

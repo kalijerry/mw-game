@@ -21,11 +21,7 @@ pub(in crate::authority) fn is_wool_block(name: &str) -> bool {
     name.starts_with("base:cloth_") || name.starts_with("base:carpet_")
 }
 
-fn name_at(
-    chunks: &BTreeMap<ChunkPos, Chunk>,
-    names: &[String],
-    cell: Cell,
-) -> Option<String> {
+fn name_at(chunks: &BTreeMap<ChunkPos, Chunk>, names: &[String], cell: Cell) -> Option<String> {
     let pos = BlockPos::new(cell[0], cell[1], cell[2]);
     let chunk = chunks.get(&pos.chunk())?;
     let local = LocalPos::new(
@@ -95,9 +91,8 @@ impl AuthorityState {
         let stepped: Vec<Cell> = cur_feet.difference(prev_feet).copied().collect();
         *prev_feet = cur_feet.clone();
 
-        let is_wool = |cell: Cell| {
-            name_at(&chunks, &names, cell).is_some_and(|n| is_wool_block(&n))
-        };
+        let is_wool =
+            |cell: Cell| name_at(&chunks, &names, cell).is_some_and(|n| is_wool_block(&n));
         let site = self.dim.circuit.site_mut();
         site.update_comparators(is_solid_opaque, read_analog);
         site.update_extra_plates(feet, &[]);
@@ -167,9 +162,8 @@ impl AuthorityState {
             let _ = self.land_block_edits(edits);
         }
         if !vibrations.is_empty() {
-            let is_wool = |cell: Cell| {
-                name_at(&chunks, &names, cell).is_some_and(|n| is_wool_block(&n))
-            };
+            let is_wool =
+                |cell: Cell| name_at(&chunks, &names, cell).is_some_and(|n| is_wool_block(&n));
             let site = self.dim.circuit.site_mut();
             for (cell, freq) in vibrations {
                 site.emit_vibration(cell, freq, is_wool);

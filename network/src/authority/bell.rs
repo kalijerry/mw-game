@@ -93,7 +93,9 @@ pub(in crate::authority) fn ring_from_signal(
     let mut players = st.online_feet();
     players.retain(|(id, _)| st.route.dims.current(*id).dim == here);
     for id in hearers(pos, None, &players) {
-        st.online.chat.tell(id, "附近的铜钟被信号敲响：铛！".into())?;
+        st.online
+            .chat
+            .tell(id, "附近的铜钟被信号敲响：铛！".into())?;
     }
     Ok(true)
 }

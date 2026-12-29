@@ -86,13 +86,17 @@ pub(crate) fn probe_lines_for(id: &str) -> Vec<LookLine> {
             )));
         }
         Piece::TripwireHook { .. } | Piece::Tripwire { .. } => {
-            lines.push(LookLine::brief(crate::i18n::tr("play.signal.tripwire_span")));
+            lines.push(LookLine::brief(crate::i18n::tr(
+                "play.signal.tripwire_span",
+            )));
         }
         Piece::IronDoor { .. } | Piece::IronTrapdoor { .. } => {
             lines.push(LookLine::brief(crate::i18n::tr("play.signal.signal_only")));
         }
         Piece::TrappedChest => {
-            lines.push(LookLine::brief(crate::i18n::tr("play.signal.trapped_chest")));
+            lines.push(LookLine::brief(crate::i18n::tr(
+                "play.signal.trapped_chest",
+            )));
         }
         Piece::ResonanceCrystal => {
             lines.push(LookLine::brief(crate::i18n::tr(

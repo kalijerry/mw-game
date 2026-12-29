@@ -27,10 +27,7 @@ pub(crate) fn signal_item(name: &str) -> Option<&str> {
         .unwrap_or(name);
     if matches!(
         name,
-        "iron_door_lower_closed"
-            | "iron_door_upper_closed"
-            | "iron_door_lower"
-            | "iron_door_upper"
+        "iron_door_lower_closed" | "iron_door_upper_closed" | "iron_door_lower" | "iron_door_upper"
     ) {
         return Some("iron_door");
     }

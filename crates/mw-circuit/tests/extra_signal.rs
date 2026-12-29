@@ -51,9 +51,18 @@ fn extra_signal_blocks_register_at_tail_without_duplicating() {
 fn comparator_reads_behind_solid_block_and_copper_bulb_toggles_on_rising_edge() {
     let mut site = Site::new();
     // 比较元件在 (2,0,0) 正面朝西(3)，即背面朝西(-x)读取 (1,0,0) 实心块后的 (0,0,0) 铜灯。
-    site.edit([2, 0, 0], Some(Piece::Gate(Gate::Compare, mw_circuit::Look::Off, 3)));
+    site.edit(
+        [2, 0, 0],
+        Some(Piece::Gate(Gate::Compare, mw_circuit::Look::Off, 3)),
+    );
     site.edit([3, 0, 0], Some(Piece::Wire(0)));
-    site.edit([0, 0, 0], Some(Piece::CopperBulb { tier: 0, lit: false }));
+    site.edit(
+        [0, 0, 0],
+        Some(Piece::CopperBulb {
+            tier: 0,
+            lit: false,
+        }),
+    );
     site.edit([0, 0, -1], Some(Piece::Switch(Switch::Lever, false)));
     site.advance(0, &[]);
 
@@ -67,9 +76,7 @@ fn comparator_reads_behind_solid_block_and_copper_bulb_toggles_on_rising_edge() 
     advance(&mut site, 2, &[]);
     assert_eq!(site.signal_probe([0, 0, 0]).unwrap().bulb, Some((true, 15)));
     let bulb_lvl = site.signal_probe([0, 0, 0]).unwrap().bulb.unwrap().1;
-    site.update_comparators(|c| c == [1, 0, 0], |c| {
-        (c == [0, 0, 0]).then_some(bulb_lvl)
-    });
+    site.update_comparators(|c| c == [1, 0, 0], |c| (c == [0, 0, 0]).then_some(bulb_lvl));
     advance(&mut site, 3, &[]);
     assert_eq!(site.level([3, 0, 0]), 15);
 
@@ -90,7 +97,10 @@ fn tuned_vibration_sensor_wool_damping_and_resonance_crystal_forward() {
     // 调谐振动传感器在 (0,0,0) 朝北(0)，左侧 (-1,0,0) 输入频率 6 的信号源（通过陷阱箱人数=6）。
     site.edit(
         [0, 0, 0],
-        Some(Piece::TunedVibrationSensor { on: false, front: 0 }),
+        Some(Piece::TunedVibrationSensor {
+            on: false,
+            front: 0,
+        }),
     );
     site.edit([-1, 0, 0], Some(Piece::TrappedChest));
     site.set_trapped_chest_openers([-1, 0, 0], 6);
@@ -113,7 +123,9 @@ fn tuned_vibration_sensor_wool_damping_and_resonance_crystal_forward() {
     assert_eq!(site.level([0, 0, 0]), 0);
 
     // 移除羊毛隔音后，频率 6 命中调谐传感器并经共鸣晶块转发至 (0,1,6)。
-    site.emit_vibration([4, 0, 0], VibrationKind::ProjectileHit.frequency(), |_| false);
+    site.emit_vibration([4, 0, 0], VibrationKind::ProjectileHit.frequency(), |_| {
+        false
+    });
     advance(&mut site, 2, &[]);
     assert_eq!(site.level([0, 0, 0]), 6);
     assert_eq!(site.level([0, 1, 6]), 6);
@@ -121,16 +133,16 @@ fn tuned_vibration_sensor_wool_damping_and_resonance_crystal_forward() {
         site.signal_probe([0, 0, 0]).unwrap().vibration_freq,
         Some(6)
     );
-    assert_eq!(
-        site.signal_probe([0, 0, 0]).unwrap().tuned_filter,
-        Some(6)
-    );
+    assert_eq!(site.signal_probe([0, 0, 0]).unwrap().tuned_filter, Some(6));
 
     // 存档 v4 往返保留振动与陷阱箱状态。
     let bytes = site.save().expect("non-empty save");
     let loaded = Site::load(&bytes).unwrap();
     assert_eq!(loaded.level([0, 0, 0]), 6);
-    assert_eq!(loaded.signal_probe([0, 0, 0]).unwrap().vibration_freq, Some(6));
+    assert_eq!(
+        loaded.signal_probe([0, 0, 0]).unwrap().vibration_freq,
+        Some(6)
+    );
 }
 
 #[test]
@@ -170,10 +182,22 @@ fn weighted_plates_and_tripwire_output_expected_strengths() {
     assert_eq!(site.level([4, 0, 0]), 2);
 
     // 绊线钩配对触发。
-    site.edit([0, 0, 2], Some(Piece::TripwireHook { on: false, front: 1 }));
+    site.edit(
+        [0, 0, 2],
+        Some(Piece::TripwireHook {
+            on: false,
+            front: 1,
+        }),
+    );
     site.edit([1, 0, 2], Some(Piece::Tripwire { on: false }));
     site.edit([2, 0, 2], Some(Piece::Tripwire { on: false }));
-    site.edit([3, 0, 2], Some(Piece::TripwireHook { on: false, front: 3 }));
+    site.edit(
+        [3, 0, 2],
+        Some(Piece::TripwireHook {
+            on: false,
+            front: 3,
+        }),
+    );
     site.update_tripwires(&BTreeSet::from([[1, 0, 2]]));
     advance(&mut site, 2, &[]);
     assert_eq!(site.level([0, 0, 2]), 15);

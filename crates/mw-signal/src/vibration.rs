@@ -97,10 +97,7 @@ pub fn within_vibration_radius(origin: Cell, sensor: Cell, radius: i64) -> bool 
     let dz = i128::from(origin[2]) - i128::from(sensor[2]);
     let r = i128::from(radius);
     let max_sq = r.saturating_mul(r);
-    dx.abs() <= r
-        && dy.abs() <= r
-        && dz.abs() <= r
-        && dx * dx + dy * dy + dz * dz <= max_sq
+    dx.abs() <= r && dy.abs() <= r && dz.abs() <= r && dx * dx + dy * dy + dz * dz <= max_sq
 }
 
 /// 判断振动频率 `freq` 是否能通过侧向选频 `side_filter`（0 表示不限频，1–15 表示精确匹配）。
@@ -112,11 +109,7 @@ pub const fn sensor_accepts(freq: u8, side_filter: u8) -> bool {
 ///
 /// 忽略端点本身（传感器与振源所在格），仅检测严格位于线段内部的格子。
 /// 超过安全步数上限直接视为已隔音，防止异常调用拖慢单步。
-pub fn line_blocked_by_wool(
-    origin: Cell,
-    sensor: Cell,
-    is_wool: impl Fn(Cell) -> bool,
-) -> bool {
+pub fn line_blocked_by_wool(origin: Cell, sensor: Cell, is_wool: impl Fn(Cell) -> bool) -> bool {
     if origin == sensor {
         return false;
     }
@@ -132,9 +125,12 @@ pub fn line_blocked_by_wool(
     let samples = steps * 2;
     let mut last = origin;
     for i in 1..samples {
-        let px = origin[0].wrapping_add(((dx * i * 2 + steps_sign(dx) * samples) / (samples * 2)) as i64);
-        let py = origin[1].wrapping_add(((dy * i * 2 + steps_sign(dy) * samples) / (samples * 2)) as i64);
-        let pz = origin[2].wrapping_add(((dz * i * 2 + steps_sign(dz) * samples) / (samples * 2)) as i64);
+        let px = origin[0]
+            .wrapping_add(((dx * i * 2 + steps_sign(dx) * samples) / (samples * 2)) as i64);
+        let py = origin[1]
+            .wrapping_add(((dy * i * 2 + steps_sign(dy) * samples) / (samples * 2)) as i64);
+        let pz = origin[2]
+            .wrapping_add(((dz * i * 2 + steps_sign(dz) * samples) / (samples * 2)) as i64);
         let cell = [px, py, pz];
         if cell == origin || cell == sensor || cell == last {
             continue;
@@ -192,7 +188,10 @@ mod tests {
         assert!(!sensor_accepts(5, 6));
         assert!(!sensor_accepts(0, 0));
         assert!(!sensor_accepts(16, 0));
-        assert_eq!(VibrationKind::from_frequency(15), Some(VibrationKind::BellOrBlast));
+        assert_eq!(
+            VibrationKind::from_frequency(15),
+            Some(VibrationKind::BellOrBlast)
+        );
         assert_eq!(VibrationKind::from_frequency(0), None);
     }
 }

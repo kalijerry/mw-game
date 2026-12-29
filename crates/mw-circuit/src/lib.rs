@@ -56,4 +56,6 @@ pub use site_port::{PortInput, LINK_MS};
 pub use site_save::DOMAIN;
 pub use site_vibration::{SignalProbe, VIBRATION_PULSE_STEPS};
 pub use tone::Tone;
-pub use tripwire::{evaluate_tripwires, hook_face, opposite_front, scan_tripwire_line, MAX_TRIPWIRE_LEN};
+pub use tripwire::{
+    evaluate_tripwires, hook_face, opposite_front, scan_tripwire_line, MAX_TRIPWIRE_LEN,
+};

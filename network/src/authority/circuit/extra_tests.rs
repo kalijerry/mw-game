@@ -120,7 +120,10 @@ fn wool_block_dampens_signal_bell_vibration() {
     advance_steps(&mut st, 6);
     // (6,1,1) 被布块隔音不触发，(2,1,5) 无遮挡收到频率 15。
     assert_eq!(st.dim.circuit.level([6, 1, 1]), 0);
-    assert_eq!(block_name_at(&st, &names, [6, 1, 1]), "base:vibration_sensor");
+    assert_eq!(
+        block_name_at(&st, &names, [6, 1, 1]),
+        "base:vibration_sensor"
+    );
     assert_eq!(st.dim.circuit.level([2, 1, 5]), 15);
     assert_eq!(
         block_name_at(&st, &names, [2, 1, 5]),
@@ -129,5 +132,8 @@ fn wool_block_dampens_signal_bell_vibration() {
     // 脉冲持续 10 步后自动归零复位。
     advance_steps(&mut st, 12);
     assert_eq!(st.dim.circuit.level([2, 1, 5]), 0);
-    assert_eq!(block_name_at(&st, &names, [2, 1, 5]), "base:vibration_sensor");
+    assert_eq!(
+        block_name_at(&st, &names, [2, 1, 5]),
+        "base:vibration_sensor"
+    );
 }
