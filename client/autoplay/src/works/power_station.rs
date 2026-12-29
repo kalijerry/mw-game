@@ -205,7 +205,7 @@ impl Bot {
                 return Ok(());
             }
             if waited > PATIENCE || self.late() {
-                let state = self.office_status(rig.home).unwrap_or_default();
+                let state = self.office_status(rig.home).unwrap_or_else(|| self.rig_diag(rig));
                 return Err(format!(
                     "等了 {waited:.0} 秒台子只出 {got}/{n} 件 {item}{state}"
                 ));
@@ -214,7 +214,7 @@ impl Bot {
             self.wait(60.0);
             waited += 60.0;
             if waited % 600.0 == 0.0 {
-                let state = self.office_status(rig.home).unwrap_or_default();
+                let state = self.office_status(rig.home).unwrap_or_else(|| self.rig_diag(rig));
                 self.note_station(format!(
                     "等 {item} 已 {waited:.0} 秒（空 {} 格{state}）",
                     self.room()
