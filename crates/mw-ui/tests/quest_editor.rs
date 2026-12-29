@@ -24,6 +24,8 @@ fn snapshot(can_edit: bool) -> Snapshot {
         book: Some(Layer::from_json(BOOK).unwrap()),
         progress: Default::default(),
         can_edit,
+        advancements: None,
+        stats: None,
     }
 }
 

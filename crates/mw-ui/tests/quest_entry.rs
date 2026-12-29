@@ -26,6 +26,8 @@ fn ui(settings: Settings) -> Ui {
         book: Some(Layer::from_json(BOOK).unwrap()),
         progress: Progress::default(),
         can_edit: false,
+        advancements: None,
+        stats: None,
     });
     ui
 }
