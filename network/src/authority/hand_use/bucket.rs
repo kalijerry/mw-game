@@ -77,7 +77,13 @@ pub(in crate::authority) fn plan_use(
     stages.terrain.set(cell, id);
     if !st.creative(player) {
         let slot = u16::try_from(active.selected).context("slot")?;
-        swap(st, views, player, (slot, &key, swapped), &mut stages)?;
+        let held_data = held
+            .data
+            .and_then(|d| views.player.registry().try_item_data(d))
+            .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+            .unwrap_or_default();
+        let from = ResKey::new(key.clone(), held_data);
+        swap(st, views, player, (slot, from, swapped), &mut stages)?;
     }
     Ok(Some(Planned {
         outcome: Outcome {
@@ -98,10 +104,9 @@ fn swap(
     st: &AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    (slot, from, to): (u16, &str, &str),
+    (slot, from, to): (u16, ResKey, &str),
     stages: &mut BaseStages,
 ) -> Result<()> {
-    let from = ResKey::plain(from.to_owned());
     let to = ResKey::plain(to.to_owned());
     let intent = |op| Intent {
         player: player.0,
