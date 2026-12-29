@@ -67,6 +67,7 @@ pub(in crate::authority) fn open(
     if farm.is_some() {
         apply_specs(&mut table);
     }
+    crate::authority::hand_use::base_farming::specs::apply_base_specs(&mut table, farm.is_some());
     Ok((farm, table))
 }
 

@@ -231,6 +231,7 @@ mod vault_pocket;
 mod vault_port;
 #[cfg(feature = "vault")]
 mod vault_region;
+#[cfg(feature = "vault")]
 mod vault_tools;
 pub mod vehicles;
 mod view_distance;

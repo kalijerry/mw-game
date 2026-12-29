@@ -37,6 +37,7 @@ pub(in crate::authority) fn build_reference() -> Result<Registry, String> {
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut reg)?;
     mw_sandbox::utility_blocks::register_utility_blocks(&mut reg)?;
     mw_sandbox::omni::register_omni_block(&mut reg)?;
+    mw_sandbox::farming_blocks::register_farming_blocks(&mut reg)?;
     Ok(reg)
 }
 

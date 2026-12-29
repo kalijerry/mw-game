@@ -13,6 +13,7 @@ impl AuthorityState {
         let outdoors = self.route.cur_dim.is_main();
         let gravity = self.cur_dim_gravity_accel();
         let seed = self.wildlife.env.seed();
+        let skip_managed = self.dim.farm.is_some();
         let steps = snow_steps(self.wildlife.physics.state.now_ms(), now);
         let proposed = {
             let (_, terrain) = self
@@ -22,6 +23,7 @@ impl AuthorityState {
                 .context("missing terrain snapshot")?;
             self.dim.sim_cache.refresh_terrain(sim.as_ref(), terrain);
             let host = &mut self.dim.wildlife.physics;
+            host.state.set_random_seed(seed);
             let view = Cells {
                 terrain,
                 blocks: &blocks,
@@ -29,9 +31,21 @@ impl AuthorityState {
             host.observe(&view, &self.dim.chunk_revs);
             let picked = sim.as_ref().map(|_| self.dim.sim_cache.terrain_picked());
             let active_chunks = sim.as_ref().map(|_| self.dim.sim_cache.terrain_active());
+            let loaded_chunks: Vec<Pos> = match picked {
+                Some(list) => list.iter().copied().map(at).collect(),
+                None => terrain.chunks.keys().copied().map(at).collect(),
+            };
             let mut proposed = host
                 .state
                 .advance_with_gravity(&view, now, active_chunks, gravity);
+            let grown = host.state.advance_random_ticks(
+                &view,
+                now,
+                active_chunks,
+                &loaded_chunks,
+                skip_managed,
+            );
+            proposed.sets.extend(grown);
             if outdoors {
                 let kind = |x: Coord, z: Coord| precipitation_at(seed as i64, x, z);
                 let fallen: BTreeMap<Pos, BlockId> = steps
@@ -150,5 +164,68 @@ impl super::super::Wildlife {
         if !positions.is_empty() {
             self.physics.state.defer_loose(positions);
         }
+    }
+
+    /// 读取指定坐标的堆肥桶层数（`0..=8`）。
+    pub(in crate::authority) fn composter_level(&self, pos: Pos) -> u8 {
+        self.physics.state.composter_level(pos)
+    }
+
+    /// 读取指定坐标堆肥桶的比较器模拟信号强度（`0..=8`）。
+    pub(in crate::authority) fn composter_signal(&self, pos: Pos) -> u8 {
+        self.physics.state.composter_signal(pos)
+    }
+
+    /// 暂存一次堆肥桶操作，待原子提交成功后再落实。
+    pub(in crate::authority) fn set_pending_compost(
+        &mut self,
+        op: crate::authority::hand_use::base_farming::plan_use::PendingCompost,
+    ) {
+        self.physics.pending_compost = Some(op);
+    }
+
+    /// 清空上次命令遗留的待决堆肥操作。
+    pub(in crate::authority) fn clear_pending_compost(&mut self) {
+        self.physics.pending_compost = None;
+    }
+
+    /// 将已提交命令对应的堆肥操作落实到物理域状态。
+    pub(in crate::authority) fn commit_pending_compost(&mut self) {
+        use crate::authority::hand_use::base_farming::plan_use::PendingCompost;
+        let Some(op) = self.physics.pending_compost.take() else {
+            return;
+        };
+        let seed = self.env.seed();
+        match op {
+            PendingCompost::Add { pos, item, salt } => {
+                self.physics.compost_nonce = self.physics.compost_nonce.wrapping_add(1);
+                let mixed_salt = salt
+                    ^ self
+                        .physics
+                        .compost_nonce
+                        .wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                self.physics
+                    .state
+                    .composters_mut()
+                    .add_item(pos, &item, seed, mixed_salt);
+            }
+            PendingCompost::Harvest { pos } => {
+                self.physics.state.composters_mut().harvest(pos);
+            }
+        }
+    }
+}
+
+impl AuthorityState {
+    /// 读取指定坐标堆肥桶向比较器提供的模拟信号强度（`0..=8`）。
+    #[allow(dead_code)]
+    pub(in crate::authority) fn composter_signal(&self, pos: Pos) -> u8 {
+        self.dim.wildlife.composter_signal(pos)
+    }
+
+    /// 设置当前维度随机刻速率（`randomTickSpeed`）。
+    #[allow(dead_code)]
+    pub(in crate::authority) fn set_random_tick_speed(&mut self, speed: u32) {
+        self.dim.wildlife.physics.state.set_random_tick_speed(speed);
     }
 }

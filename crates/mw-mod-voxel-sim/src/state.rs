@@ -1,11 +1,13 @@
 //! 物理域状态：两类待查队列、已走的步数与游戏毫秒时钟。
 
 use crate::cells::{bp, Cells, PhysicsRead, Pos};
+use crate::composter::ComposterMap;
 use crate::fall::{key_of, FallMode, FallQueue};
 use crate::fall_cluster::GravityVec;
 use crate::flood::Flood;
 use crate::fluid::FluidQueue;
 use crate::leaves::LeafQueue;
+use crate::random_tick::RandomTickState;
 use crate::{FALL_STEP_MS, FLUID_STEP_MS};
 use mw_world::{coord, BlockPos, Coord, CHUNK_SIZE};
 mod notify_changed_many;
@@ -23,6 +25,8 @@ pub struct PhysicsState {
     pub(crate) fall: FallQueue,
     pub(crate) flood: Flood,
     pub(crate) leaves: LeafQueue,
+    pub(crate) random: RandomTickState,
+    pub(crate) composters: ComposterMap,
     pub(crate) rev: u64,
 }
 
@@ -39,6 +43,7 @@ impl PhysicsState {
             now_ms,
             fluid_steps: now_ms / FLUID_STEP_MS,
             fall_steps: now_ms / FALL_STEP_MS,
+            random: RandomTickState::at(now_ms),
             ..Self::default()
         }
     }
@@ -52,6 +57,7 @@ impl PhysicsState {
         self.now_ms = now_ms;
         self.fluid_steps = self.fluid_steps.max(now_ms / FLUID_STEP_MS);
         self.fall_steps = self.fall_steps.max(now_ms / FALL_STEP_MS);
+        self.random.skip_to(now_ms);
     }
 
     /// 放弃欠下的步数，从当下接着走，队列原样保留。
@@ -59,6 +65,7 @@ impl PhysicsState {
     pub fn drop_backlog(&mut self) {
         self.fluid_steps = self.fluid_steps.max(self.now_ms / FLUID_STEP_MS);
         self.fall_steps = self.fall_steps.max(self.now_ms / FALL_STEP_MS);
+        self.random.skip_to(self.now_ms);
     }
 
     /// 已收到的最晚游戏毫秒。
@@ -207,5 +214,74 @@ impl PhysicsState {
     /// 宿主改了某格（玩家挖放、地形提交）：本格和邻格排入待查。
     pub fn notify_changed(&mut self, view: &dyn PhysicsRead, pos: Pos) {
         self.observe(&Cells::new(view), &[bp(pos)]);
+    }
+
+    /// 设置随机刻速率（`randomTickSpeed`，夹紧到 `0..=MAX_RANDOM_TICK_SPEED`）。
+    pub fn set_random_tick_speed(&mut self, speed: u32) {
+        self.random.set_speed(speed);
+    }
+
+    /// 当前随机刻速率（`randomTickSpeed`）。
+    pub fn random_tick_speed(&self) -> u32 {
+        self.random.speed()
+    }
+
+    /// 设置随机刻世界种子。
+    pub fn set_random_seed(&mut self, seed: u64) {
+        self.random.set_seed(seed);
+    }
+
+    /// 已推进的随机刻步数。
+    pub fn random_steps(&self) -> u64 {
+        self.random.steps()
+    }
+
+    /// 读取指定坐标的堆肥桶层数（`0..=8`）。
+    pub fn composter_level(&self, pos: Pos) -> u8 {
+        self.composters.level(pos)
+    }
+
+    /// 读取指定坐标的堆肥桶比较器模拟信号强度（`0..=8`）。
+    pub fn composter_signal(&self, pos: Pos) -> u8 {
+        self.composters.signal(pos)
+    }
+
+    /// 可写访问堆肥桶状态表。
+    pub fn composters_mut(&mut self) -> &mut ComposterMap {
+        &mut self.composters
+    }
+
+    /// 只读访问堆肥桶状态表。
+    pub fn composters(&self) -> &ComposterMap {
+        &self.composters
+    }
+
+    /// 推进确定性随机刻至 `until_ms`，仅采样 `loaded_chunks` 中属于 `active_chunks` 的区块。
+    ///
+    /// `skip_managed` 为真时跳过由 `farm` 可选包托管的耕地作物与树苗。
+    /// 返回本次拟议的格子变化（按位置升序）。
+    pub fn advance_random_ticks(
+        &mut self,
+        view: &dyn PhysicsRead,
+        until_ms: u64,
+        active_chunks: Option<&std::collections::BTreeSet<Pos>>,
+        loaded_chunks: &[Pos],
+        skip_managed: bool,
+    ) -> Vec<(Pos, mw_world::BlockId)> {
+        let mut cells = Cells::new(view);
+        let ran = crate::random_tick::run_random_ticks(
+            &mut self.random,
+            &mut cells,
+            until_ms,
+            active_chunks,
+            loaded_chunks,
+            |cells, pos, seed, step| {
+                crate::growth::random_tick_cell(cells, pos, seed, step, skip_managed);
+            },
+        );
+        if ran > 0 {
+            self.composters.settle_full(active_chunks);
+        }
+        cells.into_sets()
     }
 }

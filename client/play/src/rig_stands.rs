@@ -29,10 +29,12 @@ mod rotors;
 #[cfg(feature = "factory")]
 mod ships;
 mod spectacles;
+#[cfg(feature = "factory")]
 mod tether;
 #[cfg(feature = "factory")]
 mod told;
 mod voices;
+#[cfg(feature = "factory")]
 mod wires;
 
 pub(crate) use kinds::hide_blocks;

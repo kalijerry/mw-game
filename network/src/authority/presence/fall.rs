@@ -105,12 +105,39 @@ impl AuthorityState {
         if let Some(fx) = self.status_effects(id) {
             amount = crate::authority::life_env::adjusted_fall_damage(amount, fx);
         }
+        if under == Under::Ground && fell >= 0.5 && !self.creative(id) {
+            self.trample_under_feet(pose.feet);
+        }
         if amount == 0 || self.creative(id) {
             return;
         }
         // 已经死了或刚进场还没有体征时不算。
         if let Err(e) = self.hurt(id, amount, DamageSource::Fall) {
             eprintln!("fall damage skipped: {e:#}");
+        }
+    }
+
+    fn trample_under_feet(&mut self, feet: [f64; 3]) {
+        let under = [
+            feet[0].floor() as Coord,
+            (feet[1] - 0.1).floor() as Coord,
+            feet[2].floor() as Coord,
+        ];
+        let edits = {
+            let (Ok(blocks), Ok(snap)) = (self.physics_blocks(), self.terrain_snapshot()) else {
+                return;
+            };
+            let view = crate::authority::wildlife::physics_view::Cells {
+                terrain: snap,
+                blocks: &blocks,
+            };
+            mw_mod_voxel_sim::trample_farmland(&view, under)
+        };
+        if let Some(sets) = edits {
+            let grouped = crate::authority::terrain::bulk::group(&sets);
+            if let Err(e) = self.land_bulk(&grouped) {
+                eprintln!("farmland trample skipped: {e:#}");
+            }
         }
     }
 

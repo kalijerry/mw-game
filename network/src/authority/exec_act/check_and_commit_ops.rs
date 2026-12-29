@@ -200,9 +200,9 @@ pub(super) fn check_and_commit(
             return Ok(receipt);
         }
         let now_ms = st.world.now_ms();
-        if let Some(p) =
-            super::super::farm::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)?
-        {
+        if let Some(p) = super::super::hand_use::base_farming::plan_use_any(
+            st, &views, player, pos, expect_rev, now_ms,
+        )? {
             let receipt = super::super::exec_act_commit::commit(st, who, cmd, p)?;
             if let Some(tx) = use_tx {
                 tx.commit();

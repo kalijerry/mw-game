@@ -15,15 +15,21 @@
 mod advance;
 mod cells;
 mod codec;
+mod composter;
 mod domain;
 mod fall;
 mod fall_cluster;
 mod flood;
 mod fluid;
+mod growth;
+mod growth_bonemeal;
+mod growth_trees;
+mod growth_wild;
 mod leaves;
 mod leaves_codec;
 mod module;
 mod notice;
+mod random_tick;
 mod stage;
 mod state;
 mod system;
@@ -35,15 +41,29 @@ mod tests;
 pub use advance::Proposed;
 pub use cells::{PhysicsRead, Pos};
 pub use codec::{decode_v1, encode_v1, STATE_VERSION};
+pub use composter::{
+    compost_chance_permille, CompostOutcome, ComposterMap, COMPOSTER_BLOCK, COMPOSTER_FULL,
+    COMPOSTER_READY,
+};
 pub use domain::{commit, Intent, PhysicsDomain, PhysicsPlan, PhysicsView};
 pub use fall::FallMode;
 pub use fall_cluster::{
     DEFAULT_GRAVITY, MAX_CLUSTER_CELLS, MAX_CLUSTER_SPAN, MAX_CLUSTER_VOLUME, MIN_GRAVITY,
 };
+pub use growth::{
+    is_farmland_hydrated, is_hydrated_in, parse_crop_stage, trample_farmland, HYDRATION_RADIUS,
+    MAX_BAMBOO_HEIGHT, MAX_GLOW_VINE_HEIGHT, MAX_KELP_HEIGHT, MAX_STACK_SHORT, MIN_GROWTH_LIGHT,
+};
+pub use growth_bonemeal::apply_bone_meal;
+pub use growth_trees::{sapling_spec, SAPLING_SPECS};
 pub use leaves::{
     LEAF_BUDGET, LEAF_DEFER_STEPS, LEAF_FIRST_DELAY_STEPS, LEAF_STAGGER_STEPS, MAX_LEAF_DIST,
 };
 pub use module::PhysicsModule;
+pub use random_tick::{
+    pick_step_chunks, sample_chunk_cells, RandomTickState, DEFAULT_RANDOM_TICK_SPEED,
+    MAX_RANDOM_TICK_CHUNKS, MAX_RANDOM_TICK_SPEED, MAX_RANDOM_TICK_STEPS, RANDOM_TICK_STEP_MS,
+};
 pub use stage::PhysicsStage;
 pub use state::{PhysicsState, MAX_LOOSE_DEFERS};
 pub use system::{PhysicsSnapshot, PhysicsSystem};

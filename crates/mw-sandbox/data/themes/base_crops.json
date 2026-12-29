@@ -1,0 +1,214 @@
+{
+ "items": [
+  {
+   "key": "seed_carrot",
+   "name": "胡萝卜种子",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14448932
+  },
+  {
+   "key": "produce_carrot",
+   "name": "胡萝卜",
+   "category": "other",
+   "max_stack": 64,
+   "color": 15299124,
+   "food": {
+    "satiety": 3,
+    "groups": [
+     "vegetable"
+    ]
+   }
+  },
+  {
+   "key": "seed_potato",
+   "name": "薯种子",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12296292
+  },
+  {
+   "key": "produce_potato",
+   "name": "薯",
+   "category": "other",
+   "max_stack": 64,
+   "color": 13677148,
+   "food": {
+    "satiety": 2,
+    "groups": [
+     "vegetable"
+    ]
+   }
+  },
+  {
+   "key": "seed_beet",
+   "name": "甜菜种子",
+   "category": "material",
+   "max_stack": 64,
+   "color": 9974098
+  },
+  {
+   "key": "produce_beet",
+   "name": "甜菜",
+   "category": "other",
+   "max_stack": 64,
+   "color": 11550526,
+   "food": {
+    "satiety": 2,
+    "groups": [
+     "vegetable"
+    ]
+   }
+  },
+  {
+   "key": "seed_pumpkin",
+   "name": "南瓜种子",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14734794
+  },
+  {
+   "key": "produce_pumpkin",
+   "name": "南瓜",
+   "category": "other",
+   "max_stack": 64,
+   "color": 14254624
+  },
+  {
+   "key": "seed_melon",
+   "name": "甜瓜种子",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12894112
+  },
+  {
+   "key": "produce_melon",
+   "name": "甜瓜",
+   "category": "other",
+   "max_stack": 64,
+   "color": 14311022,
+   "food": {
+    "satiety": 2,
+    "groups": [
+     "fruit"
+    ]
+   }
+  },
+  {
+   "key": "seed_cane",
+   "name": "甘蔗种子",
+   "category": "material",
+   "max_stack": 64,
+   "color": 9620046
+  },
+  {
+   "key": "produce_cane",
+   "name": "甘蔗",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10012752
+  },
+  {
+   "key": "seed_bamboo",
+   "name": "竹种子",
+   "category": "material",
+   "max_stack": 64,
+   "color": 7843652
+  },
+  {
+   "key": "produce_bamboo",
+   "name": "竹笋",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8436560
+  }
+ ],
+ "recipes": [
+  {
+   "id": "seed_carrot_from_produce",
+   "station": "hand",
+   "shapeless": [
+    "produce_carrot"
+   ],
+   "output": {
+    "item": "seed_carrot",
+    "count": 1
+   }
+  },
+  {
+   "id": "seed_potato_from_produce",
+   "station": "hand",
+   "shapeless": [
+    "produce_potato"
+   ],
+   "output": {
+    "item": "seed_potato",
+    "count": 1
+   }
+  },
+  {
+   "id": "seed_beet_from_produce",
+   "station": "hand",
+   "shapeless": [
+    "produce_beet"
+   ],
+   "output": {
+    "item": "seed_beet",
+    "count": 2
+   }
+  },
+  {
+   "id": "seed_pumpkin_from_produce",
+   "station": "hand",
+   "shapeless": [
+    "produce_pumpkin"
+   ],
+   "output": {
+    "item": "seed_pumpkin",
+    "count": 4
+   }
+  },
+  {
+   "id": "seed_melon_from_produce",
+   "station": "hand",
+   "shapeless": [
+    "produce_melon"
+   ],
+   "output": {
+    "item": "seed_melon",
+    "count": 2
+   }
+  },
+  {
+   "id": "seed_cane_from_produce",
+   "station": "hand",
+   "shapeless": [
+    "produce_cane"
+   ],
+   "output": {
+    "item": "seed_cane",
+    "count": 1
+   }
+  },
+  {
+   "id": "seed_bamboo_from_produce",
+   "station": "hand",
+   "shapeless": [
+    "produce_bamboo"
+   ],
+   "output": {
+    "item": "seed_bamboo",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {
+  "produce_carrot": "收获胡萝卜作物获得",
+  "produce_potato": "收获薯作物获得",
+  "produce_beet": "收获甜菜作物获得",
+  "produce_pumpkin": "收获南瓜块或南瓜藤获得",
+  "produce_melon": "收获甜瓜块或甜瓜藤获得",
+  "produce_cane": "收获甘蔗获得",
+  "produce_bamboo": "收获竹子获得"
+ }
+}

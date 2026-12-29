@@ -126,6 +126,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut blocks)?;
     mw_sandbox::utility_blocks::register_utility_blocks(&mut blocks)?;
     mw_sandbox::omni::register_omni_block(&mut blocks)?;
+    mw_sandbox::farming_blocks::register_farming_blocks(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {
         if let Some(def) = extra.def(BlockId(index as u32)) {

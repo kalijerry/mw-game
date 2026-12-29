@@ -14,6 +14,7 @@ pub mod crafter;
 pub mod deposit;
 pub mod doors;
 pub mod enchant;
+pub mod farming_blocks;
 pub mod fishing;
 mod glass;
 pub mod hopper;

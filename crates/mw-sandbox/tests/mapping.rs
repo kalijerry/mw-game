@@ -149,8 +149,10 @@ fn a_fraction_of_grass_hides_the_first_seed() {
         assert_eq!(bonus_drop(&items, block, [0, 70, 3]), None);
     }
     let bare = mw_sandbox::builtin().unwrap().0;
-    assert_eq!(bonus_drop(&bare, "base:grass_tuft", [6, 70, 3]), None);
-    assert_eq!(clear_drop(&bare, "base:grass_tuft"), Some("fiber"));
+    assert_eq!(
+        bonus_drop(&bare, "base:grass_tuft", [6, 70, 3]),
+        Some("seed_wheat")
+    );
 }
 
 #[test]

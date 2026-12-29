@@ -143,6 +143,15 @@ impl PhysicsState {
         self.leaves.note_placed(cells, changed);
         let mut leaf_changed = Vec::new();
         for &p in changed {
+            if !self.composters.is_empty()
+                && self.composters.level(arr(p)) > 0
+                && !cells
+                    .block(p)
+                    .and_then(|b| reg.def(b))
+                    .is_some_and(|d| d.name == crate::composter::COMPOSTER_BLOCK)
+            {
+                self.composters.remove(arr(p));
+            }
             if !self.fall.handed.is_empty()
                 || !self.fall.grid_only.is_empty()
                 || !self.fall.defer_counts.is_empty()

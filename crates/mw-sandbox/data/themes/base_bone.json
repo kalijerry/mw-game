@@ -1,0 +1,34 @@
+{
+ "items": [
+  {
+   "key": "bone",
+   "name": "骨",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15262416
+  },
+  {
+   "key": "bone_meal",
+   "name": "骨粉",
+   "category": "material",
+   "max_stack": 64,
+   "color": 16119022
+  }
+ ],
+ "recipes": [
+  {
+   "id": "bone_meal_from_bone",
+   "station": "hand",
+   "shapeless": [
+    "bone"
+   ],
+   "output": {
+    "item": "bone_meal",
+    "count": 3
+   }
+  }
+ ],
+ "sources": {
+  "bone": "击败夜间骸骨或探索遗迹获得"
+ }
+}
