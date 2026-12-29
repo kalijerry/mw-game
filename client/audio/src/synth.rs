@@ -7,6 +7,7 @@ pub use crate::synth_dsp::RATE;
 use crate::synth_dsp::{add_bubble, add_grains, add_modal, add_tone, finish, len_of, Biquad, Rng};
 use crate::synth_machine::machine;
 pub use crate::synth_machine::MACHINE_STEP_S;
+use crate::synth_note::note;
 use crate::synth_surface::surface_sound;
 use crate::synth_turbine::turbine;
 pub use crate::synth_turbine::TURBINE_STEP_S;
@@ -36,9 +37,13 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
     let mut rng = Rng::new(seed_of(key).wrapping_add(variant.wrapping_mul(0x9E37_79B9)));
     let (head, tail) = key.split_once('.').unwrap_or((key, ""));
     let samples = match head {
+        "music" => crate::synth_music::music(tail),
+        "horn_call" => crate::synth_horns::horn_call(tail, &mut rng),
+        "ambient" => crate::synth_ambient::ambient(tail, &mut rng),
         "horn" => horn(),
         "turbine" => turbine(seed_of("turbine")),
         "machine" => machine(tail, seed_of(key)),
+        "note" => note(tail),
         "bell" => bell(),
         "rain" => rain(&mut rng),
         "thunder" => thunder(&mut rng),
@@ -51,7 +56,13 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
         "death" => death(),
         "eat" => eat(&mut rng),
         "click" => ui_click(tail),
-        "step" | "dig" | "break" | "place" => surface_sound(head, tail, &mut rng),
+        "step" | "dig" | "break" | "place" => {
+            if crate::materials_extra::FINE_SURFACES.contains(&tail) {
+                crate::synth_ambient::fine_surface_sound(head, tail, &mut rng)
+            } else {
+                surface_sound(head, tail, &mut rng)
+            }
+        }
         _ => ui_click(""),
     };
     Clip {

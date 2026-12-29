@@ -19,6 +19,7 @@ impl PowerBlocks {
             };
             let saved = self.parked.remove(&pos);
             if let Some(t) = self.at.remove(&pos) {
+                self.resident_rev = self.resident_rev.wrapping_add(1);
                 self.sky.remove(pos);
                 self.tides.remove(&pos);
                 self.recovery.remove(&pos);
@@ -73,6 +74,7 @@ impl PowerBlocks {
                 }
                 g.free.inspect(|f| f.seed(grid, i, max_output));
                 self.at.insert(pos, Terminal::Source(i, new));
+                self.resident_rev = self.resident_rev.wrapping_add(1);
             } else if let Some(s) = self.storages.get(&new) {
                 let store = Store {
                     port: port(s.tier, s.width),
@@ -87,6 +89,7 @@ impl PowerBlocks {
                     grid.set_stored(i, e.min(s.capacity));
                 }
                 self.at.insert(pos, Terminal::Store(i, new));
+                self.resident_rev = self.resident_rev.wrapping_add(1);
             } else {
                 continue;
             }

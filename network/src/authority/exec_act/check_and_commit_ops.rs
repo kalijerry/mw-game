@@ -2,6 +2,9 @@
 
 use super::*;
 
+mod adventure;
+#[cfg(test)]
+pub(in crate::authority) use adventure::check_use_terrain;
 mod chain;
 pub(super) fn check_and_commit(
     st: &mut AuthorityState,
@@ -156,11 +159,11 @@ pub(super) fn check_and_commit(
         },
         gate: &rules.as_ref(),
     };
-    let use_tx = match hooks::on_use(st, &views, who, cmd)? {
+    let mut use_tx = match hooks::on_use(st, &views, who, cmd)? {
         hooks::UseHook::Done(done) => return Ok(done),
         hooks::UseHook::Continue(tx) => tx,
     };
-    // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
+    // 扩展右键钩子（水桶、工具、钓鱼、农耕、畜牧）在提交前须统一通过冒险模式白名单。
     if let Action::UseBlock {
         pos,
         face,
@@ -168,54 +171,9 @@ pub(super) fn check_and_commit(
         look,
     } = action
     {
-        let expect_rev = match *cmd {
-            AuthorityCommand::Use {
-                expect_chunk_rev, ..
-            } => expect_chunk_rev,
-            _ => 0,
-        };
-        if let Some(key) = super::super::factory::card::check(&views, player, pos, expect_rev)? {
-            let receipt = st.apply_card(who, pos, key)?;
-            if let Some(tx) = use_tx {
-                tx.commit();
-            }
-            return Ok(receipt);
-        }
-        if let Some(done) =
-            super::super::fishing::hook(st, &views, player, (pos, face, look), expect_rev)?
+        if let Some(receipt) =
+            adventure::run_use_hooks(st, &views, ticket, who, cmd, (pos, face, look), &mut use_tx)?
         {
-            // 有些右键会改到点中区块之外（区域封存盘），写到的区块都要有编辑权。
-            let written = match &done {
-                super::super::fishing::Used::Commit(p) => Some(&p.outcome.stages.terrain),
-                super::super::fishing::Used::Move(m) => Some(&m.0.outcome.stages.terrain),
-                super::super::fishing::Used::Quiet(_) => None,
-            };
-            if let Some(terrain) = written {
-                super::super::exec_act_commit::may_write(st, ticket, terrain)?;
-            }
-            let receipt = done.finish(st, who, cmd)?;
-            if let Some(tx) = use_tx {
-                tx.commit();
-            }
-            return Ok(receipt);
-        }
-        let now_ms = st.world.now_ms();
-        if let Some(p) =
-            super::super::farm::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)?
-        {
-            let receipt = super::super::exec_act_commit::commit(st, who, cmd, p)?;
-            if let Some(tx) = use_tx {
-                tx.commit();
-            }
-            return Ok(receipt);
-        }
-        if let Some(p) =
-            super::super::husbandry::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)?
-        {
-            let receipt = super::super::exec_act_commit::commit(st, who, cmd, p)?;
-            if let Some(tx) = use_tx {
-                tx.commit();
-            }
             return Ok(receipt);
         }
     }
@@ -274,6 +232,24 @@ pub(super) fn check_and_commit(
         let table = &st.catalog.block_table;
         st.chests
             .create_placed(table, &placed, &mut outcome.stages.containers)?;
+        let hand = match req.action {
+            Action::UseBlock { hand, .. } => hand & !mw_world::HAND_SNEAK,
+            _ => 0,
+        };
+        let held = st.players.core(player).and_then(|c| {
+            if hand == 1 {
+                c.active().off_held()
+            } else {
+                c.active().held()
+            }
+        });
+        super::super::exec_inv::pick::restore_picked_container(
+            st,
+            player,
+            held,
+            &placed,
+            &mut outcome.stages.containers,
+        )?;
     }
     let (extra, effects) = break_hook
         .taken

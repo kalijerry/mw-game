@@ -3,12 +3,14 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod action;
+pub mod advancements_screen;
 pub mod anim;
 mod bag_panel;
 pub mod bio_hud;
 pub mod bookmark_rail;
 pub mod cabinet_screen;
 mod card_stock;
+pub mod cartography_screen;
 mod casting_screen;
 pub mod combat_hud;
 pub(crate) mod console_frame;
@@ -36,6 +38,7 @@ pub mod label_screen;
 pub mod layout_3col;
 pub mod list_screen;
 pub mod loading_screen;
+pub mod locator_bar;
 pub mod look_card;
 pub mod lookup_dock;
 pub mod machine;
@@ -63,6 +66,7 @@ mod quest_entry;
 mod quest_screen;
 pub mod quick;
 pub mod recipe_card;
+pub mod recipe_planner;
 pub mod recipe_view;
 pub mod recipe_window;
 pub mod route_screen;
@@ -78,7 +82,9 @@ mod slot_click;
 pub mod slot_ops;
 pub mod slot_view;
 pub mod slots;
+pub mod social;
 pub mod sound_mute_page;
+pub mod stats_screen;
 mod tank_screen;
 mod text_select;
 pub mod theme;
@@ -121,6 +127,7 @@ pub mod casting {
     };
 }
 pub use cabinet_screen::{CabinetData, CabinetPart, CabinetScreen};
+pub use cartography_screen::{CartographyCmd, CartographyScreen, CartographyView};
 pub use diet_panel::{DietBuffsView, DietView};
 pub use draw::{
     Corners, DrawCmd, DrawList, FontStyle, GradientDir, IconKind, Painter, Rect, Shadow,
@@ -168,9 +175,10 @@ pub use sound_mute_page::SoundCatalogItem;
 pub use tank_screen::{TankRow, TankScreen};
 pub use title::LanEntry;
 pub use title::{
-    ConnectMode, CrashBanner, CreditsPage, EditionChoice, GameruleGroup, GameruleKind,
-    GameruleSelection, GameruleSpec, GameruleValue, PackSelection, Title, TitleAction, TrialGroup,
-    WorldEntry, WorldHealthBadge, WorldProfileKind, GAMERULE_SPECS,
+    ConnectMode, CrashBanner, CreateModeChoice, CreditsPage, DifficultyChoice, EditionChoice,
+    FlatLayersSelection, GameruleGroup, GameruleKind, GameruleSelection, GameruleSpec,
+    GameruleValue, PackSelection, Title, TitleAction, TrialGroup, WorldEntry, WorldHealthBadge,
+    WorldOptionsSelection, WorldPresetChoice, WorldProfileKind, BIOME_SLUGS, GAMERULE_SPECS,
 };
 pub use tokens::{
     Breakpoint, ColorToken, Elevation, Radius, SemanticColor, ThemeTokens, TypeScale,

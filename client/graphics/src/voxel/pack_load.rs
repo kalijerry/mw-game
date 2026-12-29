@@ -30,9 +30,32 @@ pub struct Pack {
 fn decode(path: &Path) -> Result<Image, String> {
     let err = |e: String| format!("{}：{e}", path.display());
     let file = fs::File::open(path).map_err(|e| err(e.to_string()))?;
-    let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
+    decode_reader(std::io::BufReader::new(file), None, &err)
+}
+
+/// 从内存字节解码 PNG 贴图；在分配像素缓冲前按 `max_side` 拦截异常尺寸。
+pub fn decode_png(bytes: &[u8], max_side: u32) -> Result<Image, String> {
+    let err = |e: String| e;
+    decode_reader(std::io::Cursor::new(bytes), Some(max_side), &err)
+}
+
+fn decode_reader(
+    reader: impl std::io::BufRead,
+    max_side: Option<u32>,
+    err: &dyn Fn(String) -> String,
+) -> Result<Image, String> {
+    let mut decoder = png::Decoder::new(reader);
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info().map_err(|e| err(e.to_string()))?;
+    let info = reader.info();
+    if let Some(limit) = max_side {
+        if info.width == 0 || info.height == 0 || info.width > limit || info.height > limit {
+            return Err(err(format!(
+                "图像尺寸 {}×{} 超出 1..={limit}",
+                info.width, info.height
+            )));
+        }
+    }
     let mut buf = vec![0; reader.output_buffer_size()];
     let info = reader
         .next_frame(&mut buf)

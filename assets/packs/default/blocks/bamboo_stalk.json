@@ -1,0 +1,8 @@
+{
+  "base:bamboo_stalk": {
+    "model": "cross",
+    "render": "cutout",
+    "sway": true,
+    "texture": "reed"
+  }
+}

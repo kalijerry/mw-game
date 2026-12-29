@@ -19,7 +19,7 @@ impl VoxelUi {
         self.finish_frame(game, out, input, dt)
     }
 
-    fn finish_frame(
+    pub(super) fn finish_frame(
         &mut self,
         game: &mut VoxelGame,
         mut out: FrameOutput,
@@ -51,9 +51,7 @@ impl VoxelUi {
         self.open_requested_terminal(game, out.opened_vault.take(), &mut out.notices);
         self.open_chest_or_bench(game, &mut out);
         if let Some((pos, station)) = out.enchant.take() {
-            if !self.local.online {
-                self.open_enchant(game, pos, station);
-            }
+            self.open_enchant(game, pos, station);
         }
         #[cfg(feature = "farm")]
         if let Some(slot) = out.basket.take() {

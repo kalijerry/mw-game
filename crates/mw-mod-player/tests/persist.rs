@@ -54,7 +54,7 @@ fn busy_state() -> PlayersState {
     run(&mut st, &intent(2, Op::SwitchMode(Mode::Creative))).unwrap();
     let core = st.remove(2).unwrap();
     let mut core = core;
-    core.creative.inv.set(3, Some::<ItemStack>(tagged));
+    core.inv.inv.set(3, Some::<ItemStack>(tagged));
     st.insert(2, core, 5);
     st
 }
@@ -63,8 +63,9 @@ fn busy_state() -> PlayersState {
 fn state_codec_roundtrips_and_rejects_damage() {
     let st = busy_state();
     let sys = PlayerSystem::with_state(st.clone());
+    assert_eq!(sys.version(), 2);
     let bytes = sys.save();
-    let back = sys.restore(1, &bytes).unwrap();
+    let back = sys.restore(2, &bytes).unwrap();
     assert_eq!(back.save(), bytes);
     assert_eq!(back.state().core(1), st.core(1));
     assert_eq!(back.state().core(2), st.core(2));
@@ -72,11 +73,11 @@ fn state_codec_roundtrips_and_rejects_damage() {
         (back.state().rev(1), back.state().updated_ms(2)),
         (st.rev(1), Some(5))
     );
-    assert!(sys.restore(2, &bytes).is_err());
-    assert!(sys.restore(1, &bytes[..bytes.len() - 1]).is_err());
+    assert!(sys.restore(3, &bytes).is_err());
+    assert!(sys.restore(2, &bytes[..bytes.len() - 1]).is_err());
     let mut extra = bytes.clone();
     extra.push(0);
-    assert!(sys.restore(1, &extra).is_err());
+    assert!(sys.restore(2, &extra).is_err());
 }
 
 #[test]
@@ -111,15 +112,12 @@ fn stage_codec_roundtrips_and_applies_identically() {
     assert!(PlayerStage::decode(&bytes[..bytes.len() - 2]).is_err());
     commit(&mut st, decoded, 7);
     assert_eq!(
-        st.core(1).unwrap().survival.locked,
+        st.core(1).unwrap().inv.locked,
         vec![4, 11],
         "锁定格表随差量写入并升序"
     );
     // 同一暂存里后一个 apply 看得到前一个的结果：点选拿起了刚放入的 5 件原木。
-    assert_eq!(
-        st.core(1).unwrap().survival.cursor.0.map(|s| s.count),
-        Some(5)
-    );
+    assert_eq!(st.core(1).unwrap().inv.cursor.0.map(|s| s.count), Some(5));
     assert_eq!(st.core(1).unwrap().mode, Mode::Creative);
     assert!(PlayerStage::default().is_empty());
 }
@@ -203,16 +201,70 @@ fn progress_ops_stage_roundtrip_and_state_codec_tail() {
     let sys = PlayerSystem::with_state(st.clone());
     let with_tail = sys.save();
     assert!(with_tail.len() > base_bytes.len());
-    let back = sys.restore(1, &with_tail).unwrap();
+    let back = sys.restore(2, &with_tail).unwrap();
     assert_eq!(back.state().core(1).unwrap().progress, p);
     assert_eq!(
         back.state().core(2).unwrap().progress,
         mw_items::PlayerProgress::default()
     );
     // 旧档（无 MWPG 尾段）读取为全零。
-    let legacy = sys.restore(1, &base_bytes).unwrap();
+    let legacy = sys.restore(2, &base_bytes).unwrap();
     assert_eq!(
         legacy.state().core(1).unwrap().progress,
         mw_items::PlayerProgress::default()
     );
+}
+
+#[test]
+fn legacy_v1_dual_bag_restore_keeps_survival_authoritative() {
+    use mw_runtime::{Reader, Writer};
+    let st = state_with(&[1]);
+    let sys = PlayerSystem::with_state(st.clone());
+    // 构造 v1 格式单玩家：survival 第 0 格放 stone×5（选中格 3），creative 第 0 格放 log×10（选中格 7）。
+    let mut survival = mw_items::PlayerInv::new();
+    survival.inv.set(0, Some(stack(st.registry(), "stone", 5)));
+    survival.select(3);
+    let mut creative = mw_items::PlayerInv::new();
+    creative.inv.set(0, Some(stack(st.registry(), "log", 10)));
+    creative.select(7);
+    let write_legacy_inv = |w: &mut Writer, p: &mw_items::PlayerInv| {
+        w.u32(p.selected as u32).u32(0).u8(0); // selected, locked=0, cursor=None
+        for inv in [
+            &p.inv,
+            &p.upgrades,
+            &p.back,
+            &p.pack,
+            &p.off,
+            &p.trinkets,
+            &p.armor,
+        ] {
+            w.u32(inv.len() as u32);
+            for s in inv.slots() {
+                match s {
+                    None => {
+                        w.u8(0);
+                    }
+                    Some(st) => {
+                        w.u8(1).str(&reg().get(st.item).key).u32(st.count).u32(0);
+                    }
+                }
+            }
+        }
+    };
+    let mut w = Writer::new();
+    w.u32(1).u64(1).u64(1).u64(0).u8(Mode::Creative.code());
+    for v in [0.0f64; 3] {
+        w.u64(v.to_bits());
+    }
+    w.u32(0).u32(0).u8(0);
+    write_legacy_inv(&mut w, &survival);
+    write_legacy_inv(&mut w, &creative);
+    let raw = w.finish();
+    assert!(Reader::new(&raw).u32().is_ok());
+    let migrated = sys.restore(1, &raw).unwrap();
+    let c = migrated.state().core(1).unwrap();
+    assert_eq!(c.mode, Mode::Creative);
+    assert_eq!(c.inv.selected, 3, "选中格以生存为准");
+    assert_eq!(c.inv.inv.get(0).map(|s| s.count), Some(5));
+    assert_eq!(total(migrated.state(), 1, "log"), 10);
 }

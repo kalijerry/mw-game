@@ -26,6 +26,10 @@ impl Settings {
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
             Field::GuiScale => self.gui_scale = (t * 3.0).round(), // 自动、1×、2×、3×
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
+            Field::MusicGap => {
+                let max = crate::settings::audio::MAX_MUSIC_GAP_SECS;
+                self.audio.music_gap_secs = ((t * max as f32 / 5.0).round() as u32 * 5).min(max);
+            }
             Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
                 self.graphics_backend = GraphicsBackend::at(t);
             }
@@ -52,14 +56,17 @@ impl Settings {
             | Field::Vsync
             | Field::Glow
             | Field::GlobalLight
+            | Field::ImprovedFog
             | Field::DepthBlur
             | Field::ShowFps
             | Field::BushyLeaves
             | Field::LookPanel
+            | Field::BuildGhostPreview
             | Field::AdvancedTips
             | Field::DevTools
             | Field::ThreadAuto
             | Field::MuteUnfocused
+            | Field::Subtitles
             | Field::SpatialAudio
             | Field::Language
             | Field::SneakMode
@@ -76,6 +83,7 @@ impl Settings {
             | Field::MapMark(_)
             | Field::MapInfo(_)
             | Field::PrivacyMode
+            | Field::ShowLocatorBar
             | Field::KeepDeathHistory => {}
             Field::Minimap(m) => self.minimap.set(m, t),
             Field::LightGrid(l) => self.light_grid.set(l, t),

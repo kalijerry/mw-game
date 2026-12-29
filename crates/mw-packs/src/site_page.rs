@@ -7,6 +7,8 @@ mod altar;
 mod antimatter;
 #[cfg(feature = "husbandry")]
 mod apiary;
+#[cfg(feature = "magic")]
+mod augment;
 #[cfg(feature = "plant")]
 mod bay;
 #[cfg(feature = "magic")]
@@ -238,6 +240,10 @@ pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = charger::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = augment::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

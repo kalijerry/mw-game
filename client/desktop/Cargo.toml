@@ -80,6 +80,7 @@ egui-winit = { version = "0.34.3", default-features = false, features = ["x11"] 
 winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "x11"] }
 glam.workspace = true
 serde_json.workspace = true
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 mw-mod-claims = { path = "../../crates/mw-mod-claims", optional = true }
 mw-mod-waypoints = { path = "../../crates/mw-mod-waypoints" }
 mw-save = { path = "../../crates/mw-save" }

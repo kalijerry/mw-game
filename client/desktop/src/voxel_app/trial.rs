@@ -12,6 +12,13 @@ mod tour;
 #[cfg(feature = "trials")]
 pub(super) use tour::TourState;
 
+#[cfg(not(feature = "trials"))]
+impl super::Play {
+    pub(super) fn tour_signs(&self, _: glam::DVec3) -> Vec<(glam::DVec3, String)> {
+        Vec::new()
+    }
+}
+
 /// 标题菜单里按类别列出的场景。
 pub(super) fn groups() -> Vec<mw_ui::TrialGroup> {
     #[cfg(feature = "trials")]
@@ -57,6 +64,7 @@ impl App {
                 is_new: false,
                 preset: None,
                 gamerules: None,
+                world_options: None,
             },
         );
         if let Some(Scene::Loading(loading)) = &mut self.scene {

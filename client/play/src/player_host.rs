@@ -1,8 +1,8 @@
-//! 单机玩家的模式与两套背包，由宿主持有。
+//! 玩家的模式与唯一背包，由宿主持有。
 //!
-//! 界面只借用当前背包来显示和操作；切换模式、读写 `player.json` v1 载荷和借给
-//! 体素世界的 [`Survival`] 都从这里走。联机服务端的同类状态在 `mw-player-store`，
-//! 两边共用物品表和 [`Mode`]，但存放位置与修订规则各自独立。
+//! 所有模式共用同一份 [`PlayerInv`]，切换模式只改规则不换背包。
+//! 读写 `player.json` v2（兼容旧版 v1 双背包，以生存那份为准）和借给体素世界的 [`Survival`] 都从这里走。
+//! 联机服务端的同类状态在 `mw-player-store`，两边共用物品表和 [`Mode`]。
 
 use crate::survival::{Mode, Survival};
 use mw_items::{save, ItemRegistry, PlayerInv, PlayerProgress};
@@ -21,22 +21,20 @@ pub enum PlayerLoadError {
     MissingItem(String),
 }
 
-/// 当前模式、当前背包和另一个模式的背包。
+/// 当前模式与唯一背包。
 pub struct PlayerHost {
     items: Arc<ItemRegistry>,
-    active: PlayerInv,
-    other: PlayerInv,
+    inv: PlayerInv,
     mode: Mode,
     progress: PlayerProgress,
 }
 
 impl PlayerHost {
-    /// 新玩家：空背包的生存模式，`creative` 是创造背包的初始内容。
-    pub fn new(items: Arc<ItemRegistry>, creative: PlayerInv) -> Self {
+    /// 新玩家：空背包的生存模式。
+    pub fn new(items: Arc<ItemRegistry>) -> Self {
         Self {
             items,
-            active: PlayerInv::new(),
-            other: creative,
+            inv: PlayerInv::new(),
             mode: Mode::Survival,
             progress: PlayerProgress::default(),
         }
@@ -67,81 +65,63 @@ impl PlayerHost {
         &self.items
     }
 
-    /// 当前模式的背包。
+    /// 玩家唯一背包。
     pub fn inv(&self) -> &PlayerInv {
-        &self.active
+        &self.inv
     }
 
-    /// 当前模式的背包，可写。
+    /// 玩家唯一背包，可写。
     pub fn inv_mut(&mut self) -> &mut PlayerInv {
-        &mut self.active
+        &mut self.inv
     }
 
-    /// 换掉另一个模式的背包，例如体素世界按自己的方块表生成创造背包。
-    pub fn set_other(&mut self, kit: PlayerInv) {
-        self.other = kit;
-    }
-
-    /// 联机：以服务端背包替换，模式也随服务端。另一个模式的背包保持不动。
+    /// 联机：以服务端背包与模式替换。
     pub fn adopt_server(&mut self, mode: Mode, inv: PlayerInv) {
-        if self.mode != mode {
-            std::mem::swap(&mut self.active, &mut self.other);
-            self.mode = mode;
-        }
-        self.active = inv;
-        self.active.sync(&self.items);
+        self.mode = mode;
+        self.inv = inv;
+        self.inv.sync(&self.items);
     }
 
-    /// 切换模式，两套背包互换。调用方负责先确认界面没有拿着指针上的物品。
+    /// 切换模式，背包内容和位置保持不变。调用方负责先确认界面没有拿着指针上的物品。
     pub fn toggle_mode(&mut self) -> Mode {
         self.mode = self.mode.other();
-        std::mem::swap(&mut self.active, &mut self.other);
-        self.active.sync(&self.items);
+        self.inv.sync(&self.items);
         self.mode
     }
 
     /// 借出背包与规则，交给体素世界按生存规则推进一帧。
     pub fn survival(&mut self) -> Survival<'_> {
         Survival {
-            inv: &mut self.active,
+            inv: &mut self.inv,
             items: &self.items,
             mode: self.mode,
         }
     }
 
     /// 回到空背包的生存模式。
-    pub fn reset(&mut self, creative: PlayerInv) {
-        *self = Self::new(self.items.clone(), creative);
-        self.active.sync(&self.items);
+    pub fn reset(&mut self) {
+        *self = Self::new(self.items.clone());
+        self.inv.sync(&self.items);
     }
 
-    /// 编码为 `player.json` v1 文本，并按需附加 `PlayerProgress`（全零时省略以兼容旧档）。
+    /// 编码为 `player.json` v2 文本（单份背包），并按需附加 `PlayerProgress`。
     pub fn encode(&self) -> String {
-        let (survival, creative) = match self.mode {
-            Mode::Survival => (&self.active, &self.other),
-            Mode::Creative => (&self.other, &self.active),
-        };
         save::player_file_with_progress_to_json(
             &self.items,
             self.mode.key(),
-            survival,
-            creative,
+            &self.inv,
             self.progress,
         )
     }
 
-    /// 读取 v1 文本（缺失 `progress` 字段读作全零）。失败时保持原状。
+    /// 读取 v2 或旧版 v1 文本（缺失 `progress` 字段读作全零；旧版双背包以生存为准）。失败时保持原状。
     pub fn decode(&mut self, text: &str) -> Result<(), PlayerLoadError> {
-        let (mode, survival, creative, progress) =
-            save::player_file_with_progress_from_json(&self.items, text)?;
+        let (mode, inv, progress) = save::player_file_with_progress_from_json(&self.items, text)?;
         let mode = Mode::from_key(&mode).ok_or(PlayerLoadError::UnknownMode)?;
-        (self.active, self.other) = match mode {
-            Mode::Survival => (survival, creative),
-            Mode::Creative => (creative, survival),
-        };
+        self.inv = inv;
         self.mode = mode;
         self.progress = progress;
-        self.active.sync(&self.items);
+        self.inv.sync(&self.items);
         Ok(())
     }
 }
@@ -162,32 +142,32 @@ mod tests {
 
     fn host() -> PlayerHost {
         let (items, _) = crate::default_items().unwrap();
-        let mut creative = PlayerInv::new();
-        creative.sync(&items);
-        PlayerHost::new(Arc::new(items), creative)
+        PlayerHost::new(Arc::new(items))
     }
 
     #[test]
-    fn toggling_swaps_bags_and_the_payload_round_trips() {
+    fn toggling_keeps_one_bag_and_payload_round_trips() {
         let mut a = host();
         let stone = a.items().id("stone").unwrap();
-        a.survival().give_all([mw_items::ItemStack::new(stone, 7)]);
+        let dirt = a.items().id("dirt").unwrap();
+        a.inv_mut()
+            .inv
+            .set(2, Some(mw_items::ItemStack::new(stone, 7)));
+        a.inv_mut().select(2);
         assert_eq!(a.toggle_mode(), Mode::Creative);
-        assert_eq!(a.inv().inv.count(stone), 0);
+        assert_eq!(a.inv().inv.get(2), Some(mw_items::ItemStack::new(stone, 7)));
+        assert_eq!(a.inv().selected, 2);
+        a.survival().give_all([mw_items::ItemStack::new(dirt, 4)]);
         let text = a.encode();
         let mut b = host();
         b.decode(&text).unwrap();
         assert_eq!(b.mode(), Mode::Creative);
+        assert_eq!(b.inv().inv.get(2), Some(mw_items::ItemStack::new(stone, 7)));
+        assert_eq!(b.inv().inv.count(dirt), 4);
         assert_eq!(b.toggle_mode(), Mode::Survival);
-        assert_eq!(b.inv().inv.count(stone), 7);
-        assert_eq!(b.encode(), a.toggle_encode());
-    }
-
-    impl PlayerHost {
-        fn toggle_encode(&mut self) -> String {
-            self.toggle_mode();
-            self.encode()
-        }
+        assert_eq!(b.inv().inv.get(2), Some(mw_items::ItemStack::new(stone, 7)));
+        assert_eq!(b.inv().inv.count(dirt), 4);
+        assert_eq!(b.inv().selected, 2);
     }
 
     #[test]

@@ -1,10 +1,9 @@
 //! 服务端权威执行 `AuthorityCommand::FillGrid`：同步复核 `locks.allows(pos, player)`、
 //! 按权威背包与可达容器经 `mw_actions::base::run_base` 原子规划并提交；失败零修改回滚。
 
-use super::reject;
+use super::{commit_planned, reject};
 use crate::authority::act_terrain::LocalTerrain;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
-use crate::authority::exec_act::Planned;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
@@ -14,7 +13,6 @@ use mw_items::fill_plan::FillMode;
 use mw_mod_containers::fill_pull::MAX_FILL_CONTAINERS;
 use mw_runtime::action::Stage;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::ChunkPos;
 
 pub(super) fn run_fill_grid(
     st: &mut AuthorityState,
@@ -35,23 +33,7 @@ pub(super) fn run_fill_grid(
             outcome.stages.player,
         );
     }
-    let planned = Planned {
-        outcome,
-        chunk: ChunkPos::new(0, 0, 0),
-    };
-    match crate::authority::exec_act_commit::commit(st, (player, op, now, digest), cmd, planned) {
-        Ok(receipt) => {
-            let saved = st
-                .online
-                .sessions
-                .commit(player, op, receipt.encode().to_vec())
-                .map_err(|_| anyhow!("session commit failed"));
-            st.online.sessions.disconnected(player, now);
-            saved?;
-            Ok(receipt)
-        }
-        Err(e) => reject(st, who, now, &e),
-    }
+    commit_planned(st, who, cmd, now, outcome)
 }
 
 fn plan_fill_grid(

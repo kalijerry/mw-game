@@ -17,14 +17,10 @@ fn menu() -> Menu {
 #[test]
 fn entry_appears_only_with_experiments_and_toggles() {
     let plain = Menu::new((800., 600.), Settings::default());
-    assert!(!plain.main_items().contains(&"ui.menu.lab"));
+    assert!(!plain.flat_main_keys().contains(&"ui.menu.lab"));
     let mut menu = menu();
-    let at = menu
-        .main_items()
-        .iter()
-        .position(|k| *k == "ui.menu.lab")
-        .unwrap();
-    assert!(menu.main_action(Some(at)).is_empty());
+    assert!(menu.flat_main_keys().contains(&"ui.menu.lab"));
+    assert!(menu.main_action(Some("ui.menu.lab")).is_empty());
     assert_eq!(menu.page, Page::Lab);
     menu.event(&UiEvent::Key(Key::Down));
     let actions = menu.event(&UiEvent::Key(Key::Enter));

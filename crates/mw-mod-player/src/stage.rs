@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 /// 差量条目数上限，防止损坏数据撑爆内存。
 const MAX_ENTRIES: usize = 8192;
 
-/// 格位地址：模式码、区域码、格序号。
-pub(crate) type SlotAddr = (u8, u8, u16);
+/// 格位地址：区域码、格序号（所有模式共用唯一背包）。
+pub(crate) type SlotAddr = (u8, u16);
 
 /// 对单个玩家的写入集合。每一项都是写入后的最终值。
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -21,10 +21,10 @@ pub(crate) struct PlayerWrite {
     /// 外层为是否写入，内层为写入的值（`None` 表示清除重生点）。
     pub(crate) respawn: Option<Option<Respawn>>,
     pub(crate) slots: BTreeMap<SlotAddr, Option<StackRec>>,
-    pub(crate) selected: BTreeMap<u8, u8>,
-    pub(crate) cursor: BTreeMap<u8, Option<StackRec>>,
-    /// 每个模式写入后的锁定格表（升序、无重复）。
-    pub(crate) locked: BTreeMap<u8, Vec<u16>>,
+    pub(crate) selected: Option<u8>,
+    pub(crate) cursor: Option<Option<StackRec>>,
+    /// 写入后的锁定格表（升序、无重复）。
+    pub(crate) locked: Option<Vec<u16>>,
     /// 写入后的玩家历练与铭刻种子状态。
     pub(crate) progress: Option<PlayerProgress>,
 }
@@ -35,9 +35,9 @@ impl PlayerWrite {
             && self.pose.is_none()
             && self.respawn.is_none()
             && self.slots.is_empty()
-            && self.selected.is_empty()
-            && self.cursor.is_empty()
-            && self.locked.is_empty()
+            && self.selected.is_none()
+            && self.cursor.is_none()
+            && self.locked.is_none()
             && self.progress.is_none()
     }
 }
@@ -136,24 +136,36 @@ impl PlayerWrite {
             }
         }
         w.u32(self.slots.len() as u32);
-        for (&(m, a, i), rec) in &self.slots {
-            w.u8(m).u8(a).u32(u32::from(i));
+        for (&(a, i), rec) in &self.slots {
+            w.u8(a).u32(u32::from(i));
             write_opt(w, rec.as_ref());
         }
-        w.u32(self.selected.len() as u32);
-        for (&m, &s) in &self.selected {
-            w.u8(m).u8(s);
+        match self.selected {
+            None => {
+                w.u8(0);
+            }
+            Some(s) => {
+                w.u8(1).u8(s);
+            }
         }
-        w.u32(self.cursor.len() as u32);
-        for (&m, rec) in &self.cursor {
-            w.u8(m);
-            write_opt(w, rec.as_ref());
+        match &self.cursor {
+            None => {
+                w.u8(0);
+            }
+            Some(rec) => {
+                w.u8(1);
+                write_opt(w, rec.as_ref());
+            }
         }
-        w.u32(self.locked.len() as u32);
-        for (&m, list) in &self.locked {
-            w.u8(m).u32(list.len() as u32);
-            for &i in list {
-                w.u32(u32::from(i));
+        match &self.locked {
+            None => {
+                w.u8(0);
+            }
+            Some(list) => {
+                w.u8(1).u32(list.len() as u32);
+                for &i in list {
+                    w.u32(u32::from(i));
+                }
             }
         }
         match self.progress {
@@ -189,41 +201,37 @@ impl PlayerWrite {
             ..Default::default()
         };
         for _ in 0..bounded(r.u32()?)? {
-            let (m, a) = (r.u8()?, r.u8()?);
+            let a = r.u8()?;
             let i = u16::try_from(r.u32()?).map_err(|_| "格序号越界")?;
-            if Mode::from_code(m).is_none() || a >= crate::diff::AREAS {
+            if a >= crate::diff::AREAS {
                 return Err("格位地址无效".into());
             }
-            out.slots.insert((m, a, i), read_opt(r)?);
+            out.slots.insert((a, i), read_opt(r)?);
         }
-        for _ in 0..bounded(r.u32()?)? {
-            let (m, s) = (r.u8()?, r.u8()?);
-            if Mode::from_code(m).is_none() {
-                return Err("模式码无效".into());
+        out.selected = match r.u8()? {
+            0 => None,
+            1 => Some(r.u8()?),
+            _ => return Err("选中格标记无效".into()),
+        };
+        out.cursor = match r.u8()? {
+            0 => None,
+            1 => Some(read_opt(r)?),
+            _ => return Err("光标标记无效".into()),
+        };
+        out.locked = match r.u8()? {
+            0 => None,
+            1 => {
+                let mut list = Vec::new();
+                for _ in 0..bounded(r.u32()?)? {
+                    list.push(u16::try_from(r.u32()?).map_err(|_| "锁定格序号越界")?);
+                }
+                if list.windows(2).any(|w| w[0] >= w[1]) {
+                    return Err("锁定格表须升序且不重复".into());
+                }
+                Some(list)
             }
-            out.selected.insert(m, s);
-        }
-        for _ in 0..bounded(r.u32()?)? {
-            let m = r.u8()?;
-            if Mode::from_code(m).is_none() {
-                return Err("模式码无效".into());
-            }
-            out.cursor.insert(m, read_opt(r)?);
-        }
-        for _ in 0..bounded(r.u32()?)? {
-            let m = r.u8()?;
-            if Mode::from_code(m).is_none() {
-                return Err("模式码无效".into());
-            }
-            let mut list = Vec::new();
-            for _ in 0..bounded(r.u32()?)? {
-                list.push(u16::try_from(r.u32()?).map_err(|_| "锁定格序号越界")?);
-            }
-            if list.windows(2).any(|w| w[0] >= w[1]) {
-                return Err("锁定格表须升序且不重复".into());
-            }
-            out.locked.insert(m, list);
-        }
+            _ => return Err("锁定格标记无效".into()),
+        };
         out.progress = match r.u8()? {
             0 => None,
             1 => Some(PlayerProgress {

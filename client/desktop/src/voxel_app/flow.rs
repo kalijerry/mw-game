@@ -8,7 +8,9 @@ use winit::keyboard::KeyCode as Key;
 fn mode_line(now: crate::survival::Mode) -> String {
     let next = match now {
         crate::survival::Mode::Creative => GameMode::Survival,
-        crate::survival::Mode::Survival => GameMode::Creative,
+        crate::survival::Mode::Survival
+        | crate::survival::Mode::Adventure
+        | crate::survival::Mode::Spectator => GameMode::Creative,
     };
     Cheat::Gamemode(next).line()
 }
@@ -151,6 +153,7 @@ impl Play {
         if let Some((min, max)) = self.game.build_outline() {
             marks.extend(super::view::outline_cubes(min, max));
         }
+        marks.extend(self.build_qol_marks(out));
         marks.extend(self.pinned_cubes());
         marks.extend(self.overlay.light_cubes());
         let player = self.game.player();

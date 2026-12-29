@@ -413,8 +413,8 @@
     "en": "Commemorate a hall"
    },
    "desc": {
-    "zh": "任一厅的合金配同厅岩石和玻璃做纪念台，交给勘探队留档。",
-    "en": "Combine any hall alloy with matching stone and glass. Send the memorial to the survey team."
+    "zh": "任一厅的合金配同厅岩石和玻璃做纪念台，摆在基地或厅口即可留档，右键查看解封记录。",
+    "en": "Combine any hall alloy with matching stone and glass. Place the memorial at your base or hall entrance; right-click to view the unseal record."
    },
    "pos": [
     5,
@@ -425,8 +425,8 @@
    ],
    "tasks": [
     {
-     "type": "submit",
-     "item": [
+     "type": "place",
+     "block": [
       "realm_trophy_1",
       "realm_trophy_2",
       "realm_trophy_3",

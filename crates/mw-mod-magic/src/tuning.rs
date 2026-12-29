@@ -92,6 +92,9 @@ pub const TRANSMUTE_OWED_CAP: u32 = 64;
 /// 充谐台每种基谐能存多少（暂定，待平衡）：够把一级谐导棒充满两次。
 pub const CHARGER_CAP: u32 = 100;
 
+/// 改装舱每种谐质的自动补给上限（暂定，待平衡）。
+pub const AUGMENT_ESSENCE_CAP: u32 = 100;
+
 /// 缝纫台最多存的布（暂定）。
 pub(crate) const SEWING_CAP: u32 = 64;
 

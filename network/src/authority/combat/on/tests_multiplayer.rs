@@ -211,3 +211,47 @@ fn revived_player_gets_shelter_without_disturbing_distant_player_combat() {
     );
     assert!(wildlife.actor_record(p_rev_mob).is_some());
 }
+
+#[test]
+fn spectator_is_ignored_by_regular_hostile_mob_step_combat() {
+    use mw_mod_player::Mode;
+
+    let (mut st, p_spec, t_spec, mob, _) = make_authority();
+    st.players.admit(p_spec, None, [2.0, 5.0, 2.0], 0);
+    st.ensure_player(p_spec, &t_spec, 0).unwrap();
+    if let Some(core) = st.players.state.core(p_spec.0).cloned() {
+        let mut spec = core;
+        spec.mode = Mode::Spectator;
+        st.players.state.insert(p_spec.0, spec, 1);
+    }
+    st.stand_for_test(p_spec, [2.0, 5.0, 2.0]);
+
+    let p_surv = PlayerId(99);
+    let t_surv = [99u8; 32];
+    st.grants
+        .grant(hash_ticket(&t_surv), p_surv, 1, ChunkPos::new(0, 0, 0))
+        .unwrap();
+    st.players.admit(p_surv, None, [2.5, 5.0, 2.0], 0);
+    st.ensure_player(p_surv, &t_surv, 0).unwrap();
+    st.stand_for_test(p_surv, [2.5, 5.0, 2.0]);
+    st.combat.as_mut().unwrap().host.player_struck(0, p_surv.0);
+    st.dim.wildlife.pack_set_pose(
+        mob,
+        mw_runtime::ActorPose {
+            pos_mm: [2_200, 5_000, 2_000],
+            ..st.dim.wildlife.actor_record(mob).unwrap().pose
+        },
+    );
+
+    let targetable = st.online_targetable_feet();
+    assert!(targetable.iter().all(|(id, _)| *id != p_spec));
+    assert!(targetable.iter().any(|(id, _)| *id == p_surv));
+
+    for _ in 0..30 {
+        st.world.step().unwrap();
+        st.step_combat().unwrap();
+    }
+    let hits = st.take_mob_hits();
+    assert!(hits.iter().all(|h| h.player != p_spec));
+    assert!(hits.iter().any(|h| h.player == p_surv));
+}

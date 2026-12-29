@@ -1,0 +1,7 @@
+item.wing_membrane = 翼膜片
+item.aero_glider = 气动滑翔翼
+item.gunpowder = 火药
+item.firework_star = 烟花之星
+item.firework_rocket_1 = 烟花火箭（一档）
+item.firework_rocket_2 = 烟花火箭（二档）
+item.firework_rocket_3 = 烟花火箭（三档）

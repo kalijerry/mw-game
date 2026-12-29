@@ -75,12 +75,7 @@ pub fn run(st: &mut PlayersState, i: &Intent) -> Result<Checked<mw_mod_player::P
 pub fn total(st: &PlayersState, player: u64, key: &str) -> u64 {
     let r = st.registry();
     let id = r.id(key).unwrap();
-    let c = st.core(player).unwrap();
-    [&c.survival, &c.creative]
-        .into_iter()
-        .map(|p| {
-            let held = p.cursor.0.filter(|s| s.item == id).map_or(0, |s| s.count);
-            u64::from(p.inv.count(id) + p.pack.count(id) + held)
-        })
-        .sum()
+    let p = &st.core(player).unwrap().inv;
+    let held = p.cursor.0.filter(|s| s.item == id).map_or(0, |s| s.count);
+    u64::from(p.inv.count(id) + p.pack.count(id) + held)
 }

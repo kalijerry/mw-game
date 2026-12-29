@@ -241,4 +241,15 @@ impl Wildlife {
     pub(in crate::authority) fn ecology_mut(&mut self) -> &mut EcologyHost {
         &mut self.ecology
     }
+
+    /// 按当前天气与昼夜给出天空光扣减值（纯底座生态光照采样复用）。
+    pub(in crate::authority) fn sky_light_penalty(&self) -> u8 {
+        use mw_mod_environment::EnvironmentRead;
+        let view = self.env.env().view(self.env.weather());
+        if view.is_night {
+            15
+        } else {
+            view.sky_light_penalty
+        }
+    }
 }

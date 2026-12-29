@@ -24,7 +24,6 @@ blade_mattock_steel crates/mw-gear/src/tools_modular_tools_2.rs
 blade_mattock_titanium crates/mw-gear/src/tools_modular_tools_2.rs
 blade_mattock_tungsten crates/mw-gear/src/tools_modular_tools_2.rs
 blade_mattock_wood crates/mw-gear/src/tools_modular_tools_2.rs
-blank_scroll crates/mw-items/src/enchant.rs
 charm_shield crates/mw-gear/src/tools_accessory_slots.rs
 drawer_depth_kit crates/mw-mod-containers/src/convert.rs
 fastener_bronze crates/mw-gear/src/tools_modular_armor_later/worn.rs

@@ -60,8 +60,9 @@ const TARGET_KINDS: [&str; 17] = [
 ];
 
 impl VoxelGame {
-    /// 每个远端帧调用：冷却走完且按住攻击时，记下视线上最近的敌怪。
+    /// 每个远端帧调用：处理音符盒左键按下沿敲击，以及冷却走完且按住攻击时的近战选目标。
     pub(crate) fn pick_remote_attack(&mut self, input: &FrameInput, out: &PlayerOutput, dt: f32) {
+        self.pick_remote_note_strike(input, out);
         let dt_ms = (dt.max(0.) * 1000.) as u64;
         self.attack_cooldown_ms = self.attack_cooldown_ms.saturating_sub(dt_ms);
         if !input.attack_held || self.attack_cooldown_ms > 0 {

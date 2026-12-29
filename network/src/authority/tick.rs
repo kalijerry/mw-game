@@ -20,6 +20,7 @@ pub(super) fn step_dimension(st: &mut AuthorityState) -> Result<()> {
     st.tick_load_tickets();
     st.step_world()
         .map(|_| st.reconcile_residency())
+        .and_then(|_| st.step_warp_pearls())
         .and_then(|_| st.step_wildlife())
         .and_then(|_| st.step_base_ecology())
         .and_then(|_| st.step_nature())
@@ -37,6 +38,7 @@ pub(super) fn step_dimension(st: &mut AuthorityState) -> Result<()> {
         .and_then(|_| st.step_packs())
         .and_then(|_| st.step_factory())
         .and_then(|_| st.step_hoppers())
+        .and_then(|_| st.step_emitters())
 }
 
 pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {

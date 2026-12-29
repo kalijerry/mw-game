@@ -145,6 +145,54 @@ fn bus_blocks_register_when_the_world_has_them() {
 }
 
 #[test]
+fn geartrain_blocks_register_when_the_world_has_them() {
+    use mw_machine::{Factory, Plant};
+    use mw_power::{FlowAllocator, Grid, GridSpec};
+    use mw_world::BlockRegistry;
+    let mut reg = Registry::new();
+    mw_machine::register_machine_blocks(&mut reg).unwrap();
+    let (items, recipes) = default_items().unwrap();
+    let content = Content::load_power_shard(&items, &recipes, &reg).unwrap();
+    let mut factory = Factory::new(Plant::new(
+        Grid::new(GridSpec::default()),
+        Box::new(FlowAllocator),
+    ));
+    content.install(&mut factory);
+    let mut count = 0;
+    for stem in ["gear_shaft", "gear_small", "gear_large"] {
+        for suffix in ["", ":x", ":z"] {
+            let name = format!("base:{stem}{suffix}");
+            assert!(
+                factory.cables.is_drive_part(reg.lookup(&name).unwrap()),
+                "{name}"
+            );
+            count += 1;
+        }
+    }
+    for name in [
+        "base:gear_corner",
+        "base:gear_corner_nx_ny",
+        "base:gear_corner_nx_py",
+        "base:gear_corner_nx_nz",
+        "base:gear_corner_nx_pz",
+        "base:gear_corner_px_ny",
+        "base:gear_corner_px_nz",
+        "base:gear_corner_px_pz",
+        "base:gear_corner_ny_nz",
+        "base:gear_corner_ny_pz",
+        "base:gear_corner_py_nz",
+        "base:gear_corner_py_pz",
+    ] {
+        assert!(
+            factory.cables.is_drive_part(reg.lookup(name).unwrap()),
+            "{name}"
+        );
+        count += 1;
+    }
+    assert_eq!(count, 21);
+}
+
+#[test]
 fn steam_boilers_close_the_loop_with_steam_engines_and_all_logs() {
     let d: serde_json::Value = serde_json::from_str(POWER_SHARD_JSON).unwrap();
     let recipes = d["fluid_recipes"].as_array().unwrap();

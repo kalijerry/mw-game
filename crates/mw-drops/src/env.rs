@@ -1,16 +1,13 @@
 //! 掉落物物理环境参数：参考系样本、材质默认配对与进出空间速度换算。
 
 use mw_physics::{
-    FrameSample, MaterialDef, MaterialId, MaterialPairOverride, DEFAULT_BASE_GRAVITY,
+    default_drop_pair_overrides, FrameSample, MaterialDef, MaterialId, MaterialPairOverride,
+    DEFAULT_BASE_GRAVITY, DROP_MATERIAL, DROP_MATERIAL_ID,
 };
 use mw_space::Grid;
 
-/// 掉落物默认材质参数（与普通固体默认一致）。
-pub const DEFAULT_DROP_MATERIAL: MaterialDef = MaterialDef {
-    static_friction: 0.90,
-    kinetic_friction: 0.75,
-    restitution: 0.0,
-};
+/// 掉落物默认材质参数（引用 `mw-physics` 唯一真源，带轻微弹性）。
+pub const DEFAULT_DROP_MATERIAL: MaterialDef = DROP_MATERIAL;
 
 /// 支撑面默认材质参数（当 [`crate::Field`] 未覆盖材质时使用）。
 pub const DEFAULT_SURFACE_MATERIAL: MaterialDef = MaterialDef {
@@ -20,7 +17,7 @@ pub const DEFAULT_SURFACE_MATERIAL: MaterialDef = MaterialDef {
 };
 
 /// 掉落物默认材质标识。
-pub const DEFAULT_DROP_MATERIAL_ID: &str = "base:drop";
+pub const DEFAULT_DROP_MATERIAL_ID: &str = DROP_MATERIAL_ID;
 
 /// 支撑面默认材质标识。
 pub const DEFAULT_SURFACE_MATERIAL_ID: &str = "base:plain";
@@ -49,7 +46,7 @@ pub struct DropEnv {
 }
 
 impl DropEnv {
-    /// 构造普通世界默认环境（静止系、`g = 20.0`、带水流介质）。
+    /// 构造普通世界默认环境（静止系、`g = 20.0`、带水流介质与掉落物默认弹性配对）。
     #[must_use]
     pub fn overworld(gravity: f32, terminal_speed: f32) -> Self {
         Self {
@@ -57,7 +54,7 @@ impl DropEnv {
             mass: 1.0,
             drop_material_id: MaterialId(DEFAULT_DROP_MATERIAL_ID.to_owned()),
             drop_material: DEFAULT_DROP_MATERIAL,
-            overrides: Vec::new(),
+            overrides: default_drop_pair_overrides(),
             terminal_speed: (terminal_speed.is_finite() && terminal_speed > 0.0)
                 .then_some(terminal_speed),
             allow_medium: true,

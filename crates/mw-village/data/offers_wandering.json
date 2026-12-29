@@ -1,0 +1,26 @@
+{
+ "offers": [
+  {"id": "wander_buy_cobble", "profession": "shepherd", "side": "sell", "item": "cobble", "count": 32, "price": 3, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 1, "predictable": true},
+  {"id": "wander_buy_plank", "profession": "shepherd", "side": "sell", "item": "plank", "count": 16, "price": 3, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 1, "predictable": true},
+  {"id": "wander_buy_stick", "profession": "shepherd", "side": "sell", "item": "stick", "count": 32, "price": 3, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 1, "predictable": true},
+  {"id": "wander_buy_fiber", "profession": "shepherd", "side": "sell", "item": "fiber", "count": 16, "price": 3, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 1, "predictable": true},
+  {"id": "wander_buy_coal", "profession": "shepherd", "side": "sell", "item": "coal", "count": 12, "price": 4, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 1, "predictable": true},
+  {"id": "wander_buy_clay", "profession": "shepherd", "side": "sell", "item": "clay", "count": 12, "price": 4, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 1, "predictable": true},
+  {"id": "wander_sell_coral", "profession": "shepherd", "side": "buy", "item": "bloom_pink", "count": 4, "price": 12, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_pine", "profession": "shepherd", "side": "buy", "item": "pine_sprout", "count": 4, "price": 10, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_cactus", "profession": "shepherd", "side": "buy", "item": "cactus", "count": 4, "price": 10, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_ice_bloom", "profession": "shepherd", "side": "buy", "item": "ice_bloom", "count": 2, "price": 14, "daily_limit": 3, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_glow_fern", "profession": "shepherd", "side": "buy", "item": "glow_fern", "count": 2, "price": 14, "daily_limit": 3, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_spore", "profession": "shepherd", "side": "buy", "item": "spore_bulb", "count": 2, "price": 16, "daily_limit": 3, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_moss", "profession": "shepherd", "side": "buy", "item": "specialty_frost_moss", "count": 2, "price": 12, "daily_limit": 3, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_fungus", "profession": "shepherd", "side": "buy", "item": "specialty_gilt_fungus", "count": 2, "price": 18, "daily_limit": 2, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_lavender", "profession": "shepherd", "side": "buy", "item": "lavender", "count": 4, "price": 8, "daily_limit": 4, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_dye_blue", "profession": "shepherd", "side": "buy", "item": "dye_blue", "count": 4, "price": 8, "daily_limit": 3, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_dye_red", "profession": "shepherd", "side": "buy", "item": "dye_red", "count": 4, "price": 8, "daily_limit": 3, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_dye_orange", "profession": "shepherd", "side": "buy", "item": "dye_orange", "count": 4, "price": 8, "daily_limit": 3, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_dye_yellow", "profession": "shepherd", "side": "buy", "item": "dye_yellow", "count": 4, "price": 8, "daily_limit": 3, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_dye_green", "profession": "shepherd", "side": "buy", "item": "dye_green", "count": 4, "price": 8, "daily_limit": 3, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_dye_violet", "profession": "shepherd", "side": "buy", "item": "dye_violet", "count": 4, "price": 8, "daily_limit": 3, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false},
+  {"id": "wander_sell_saddle", "profession": "shepherd", "side": "buy", "item": "saddle", "count": 1, "price": 28, "daily_limit": 1, "gate": {"from": 0}, "tier": 1, "xp": 2, "predictable": false}
+ ]
+}

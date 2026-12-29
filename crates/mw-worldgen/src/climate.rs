@@ -120,6 +120,16 @@ fn q12_to_sub(v_q12: i64) -> i128 {
 }
 
 impl LatticeClimate {
+    /// 大群系预设：将温湿度与变体格点间距放大 4 倍（边界抖动仍保持自然）。
+    pub fn large_biomes() -> Self {
+        let mut c = Self::default();
+        c.temperature.spacing = c.temperature.spacing.saturating_mul(4);
+        c.humidity.spacing = c.humidity.spacing.saturating_mul(4);
+        c.variety.spacing = c.variety.spacing.saturating_mul(4);
+        c.jitter.spacing = c.jitter.spacing.saturating_mul(4);
+        c
+    }
+
     /// 双倍频平滑域扭曲后的 Q4 亚格查询坐标（使用盐值 `0x204..=0x207`）。
     fn warped_subblock(&self, seed: i64, x: i64, z: i64) -> (i128, i128) {
         let l = self.jitter;

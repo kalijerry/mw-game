@@ -50,6 +50,11 @@ impl Settings {
             Field::GuiScale => format!("{}×", self.gui_scale),
             Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
             Field::MuteUnfocused => on_off(self.audio.mute_unfocused),
+            Field::Subtitles => on_off(self.audio.subtitles),
+            Field::MusicGap => crate::i18n::tr_args(
+                "settings.val.seconds",
+                &[("count", &self.audio.music_gap_secs.to_string())],
+            ),
             Field::SpatialAudio => crate::i18n::tr(self.audio.spatial_mode.label_key()),
             Field::FpsCap => match self.fps_cap {
                 0 => crate::i18n::tr("settings.val.unlimited"),
@@ -58,6 +63,7 @@ impl Settings {
             Field::Vsync => on_off(self.vsync),
             Field::Glow => on_off(self.glow),
             Field::GlobalLight => on_off(self.global_light),
+            Field::ImprovedFog => on_off(self.improved_fog),
             Field::DepthBlur => on_off(self.depth_blur),
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::GraphicsBackend => {
@@ -72,6 +78,7 @@ impl Settings {
             Field::BushyLeaves => on_off(self.bushy_leaves),
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
+            Field::BuildGhostPreview => on_off(self.build_ghost_preview),
             Field::DevTools => on_off(self.dev_tools),
             Field::ThreadAuto => crate::i18n::tr(if self.thread_auto {
                 "settings.val.auto"
@@ -97,6 +104,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => on_off(self.access_value(f) == Some(true)),
             Field::PrivacyMode => on_off(self.privacy_mode),
+            Field::ShowLocatorBar => on_off(self.show_locator_bar),
             Field::KeepDeathHistory => on_off(self.keep_death_history),
             Field::MapMark(m) => on_off(self.map_marks.shows(m)),
             Field::MapInfo(i) => on_off(self.map_info.on(i)),

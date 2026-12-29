@@ -1,10 +1,15 @@
-//! 玩家状态的二进制编码，存档域 `base:player` 版本 1。物品一律写稳定键名。
+//! 玩家状态的二进制编码，存档域 `base:player` 版本 2（单份背包）。
+//!
+//! 读入旧版版本 1（含 `survival` 与 `creative` 两份）时，**以生存那份为准**，
+//! 创造那份按生存堆叠上限尝试放入空位，放不下/多余物品丢弃。物品一律写稳定键名。
 
 use crate::core::Entry;
 use crate::rec::{from_rec, read_opt, to_rec, write_opt};
 use crate::stage::{read_pose, read_respawn, write_pose, write_respawn};
 use crate::{Mode, PlayerCore, PlayersState};
-use mw_items::{Cursor, Inventory, ItemRegistry, PlayerInv, PlayerProgress};
+use mw_items::{
+    save::merge_legacy_creative, Cursor, Inventory, ItemRegistry, PlayerInv, PlayerProgress,
+};
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -93,7 +98,7 @@ fn read_player_inv(r: &mut Reader<'_>, reg: &ItemRegistry) -> Result<PlayerInv, 
     })
 }
 
-/// 编码全体玩家，按玩家号升序，同一状态编码结果相同。
+/// 编码全体玩家（版本 2 单份背包），按玩家号升序，同一状态编码结果相同。
 pub(crate) fn save_state(st: &PlayersState) -> Vec<u8> {
     let reg = st.registry();
     let mut w = Writer::new();
@@ -113,8 +118,7 @@ pub(crate) fn save_state(st: &PlayersState) -> Vec<u8> {
                 write_respawn(&mut w, rp);
             }
         }
-        write_player_inv(&mut w, reg, &e.core.survival);
-        write_player_inv(&mut w, reg, &e.core.creative);
+        write_player_inv(&mut w, reg, &e.core.inv);
     }
     let with_progress: Vec<_> = st
         .entries
@@ -134,8 +138,12 @@ pub(crate) fn save_state(st: &PlayersState) -> Vec<u8> {
     w.finish()
 }
 
-/// 解码并全体校验，任何错误都不产生部分状态。
-pub(crate) fn restore_state(reg: Arc<ItemRegistry>, bytes: &[u8]) -> Result<PlayersState, String> {
+/// 解码并全体校验，任何错误都不产生部分状态。`legacy_dual` 为真时按旧版 v1 读取两份背包并合并。
+pub(crate) fn restore_state(
+    reg: Arc<ItemRegistry>,
+    bytes: &[u8],
+    legacy_dual: bool,
+) -> Result<PlayersState, String> {
     let mut r = Reader::new(bytes);
     let n = r.u32()? as usize;
     if n > MAX_PLAYERS {
@@ -152,14 +160,19 @@ pub(crate) fn restore_state(reg: Arc<ItemRegistry>, bytes: &[u8]) -> Result<Play
             1 => Some(read_respawn(&mut r)?),
             _ => return Err("重生点标记无效".into()),
         };
-        let survival = read_player_inv(&mut r, &reg)?;
-        let creative = read_player_inv(&mut r, &reg)?;
+        let inv = if legacy_dual {
+            // 旧版 v1 双背包：以生存那份为准，创造那份放不下/多余物品丢弃。
+            let survival = read_player_inv(&mut r, &reg)?;
+            let creative = read_player_inv(&mut r, &reg)?;
+            merge_legacy_creative(&reg, survival, &creative)
+        } else {
+            read_player_inv(&mut r, &reg)?
+        };
         let core = PlayerCore {
             mode,
             pose,
             respawn,
-            survival,
-            creative,
+            inv,
             progress: PlayerProgress::default(),
         };
         let entry = Entry {

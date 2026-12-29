@@ -4,6 +4,7 @@ mod adrift;
 pub mod base_ecology;
 mod blast;
 mod cadence;
+pub(super) mod carts;
 #[cfg(test)]
 pub(in crate::authority) use blast::fuses::pick_fuses;
 mod client;
@@ -51,6 +52,7 @@ mod tick;
 mod vehicles;
 pub(in crate::authority) use vehicles::{Footing, LATE};
 pub(super) mod village;
+pub(super) mod wandering;
 mod wire;
 
 use super::AuthorityGrants;
@@ -112,6 +114,8 @@ pub(super) struct Wildlife {
     deaths: deaths::RecentDeaths,
     pub(super) village: village::Village,
     pub(super) ecology: ecology::EcologyHost,
+    /// 功能矿车扩展状态（容器、锁定、燃煤与引信）。
+    pub(super) carts: carts::CartStore,
     /// 踏上会动的空间的那些；不进存档，重开后按位置重新认。
     passengers: mw_passengers::Passengers,
     adrift: adrift::Adrift,
@@ -212,6 +216,7 @@ impl Wildlife {
             deaths: Default::default(),
             village: village::Village::open(store)?,
             ecology: ecology::EcologyHost::open(store)?,
+            carts: carts::CartStore::default(),
             passengers: mw_passengers::Passengers::new(seed as u64),
             adrift: adrift::Adrift::default(),
             cadence,
@@ -229,6 +234,7 @@ impl Wildlife {
         store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
         self.village.save(store)?;
         self.ecology.save(store)?;
+        self.carts.save(store)?;
         self.physics.save(store)?;
         self.blast.save(store)?;
         self.crews.save(store)
@@ -250,17 +256,6 @@ impl Wildlife {
     pub(in crate::authority) fn is_night(&self) -> bool {
         use mw_mod_environment::EnvironmentRead;
         self.env.env().view(self.env.weather()).is_night
-    }
-
-    /// 按当前天气与昼夜给出天空光扣减值（纯底座生态光照采样复用）。
-    pub(in crate::authority) fn sky_light_penalty(&self) -> u8 {
-        use mw_mod_environment::EnvironmentRead;
-        let view = self.env.env().view(self.env.weather());
-        if view.is_night {
-            15
-        } else {
-            view.sky_light_penalty
-        }
     }
 
     /// 从环境域状态刷新同步帧镜像：修订取域修订加一。
