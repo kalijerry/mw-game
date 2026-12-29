@@ -149,7 +149,7 @@ fn salvage_conservation_and_anti_exploit_invariants() {
 fn batch_salvage_matches_repeated_single_salvage() {
     let e1 = ench_with(&[("quick_hand", 1)]);
     let single = SalvageSpec::single("iron_ingot", 5, 800, Rarity::Uncommon, &e1);
-    let one = plan_batch_salvage(&[single.clone()]);
+    let one = plan_batch_salvage(std::slice::from_ref(&single));
     let mut batch = single;
     batch.quantity = 7;
     let many = plan_batch_salvage(&[batch]);
