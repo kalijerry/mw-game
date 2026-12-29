@@ -80,6 +80,7 @@ pub const FACTORY_GOALS: &[Goal] = &[
     goal("蒸汽", "组装机", &[("assembler", 1)], 30),
     goal("蒸汽", "合金炉", &[("alloyer_t1", 1)], 60),
     goal("蒸汽", "黄铜锭", &[("ingot_brass", 4)], 60),
+    // 时代 5：电气
     goal("电气", "发电机", &[("generator", 1)], 60),
     goal("电气", "一档电缆", &[("cable_t1", 2)], 40),
     goal(
@@ -88,7 +89,6 @@ pub const FACTORY_GOALS: &[Goal] = &[
         &[("melter_t2", 1), ("caster_t2", 1)],
         90,
     ),
-    // 时代 5：电气
     goal("电气", "二级发电机", &[("generator_t2", 1)], 180),
     goal("电气", "二档机壳", &[("casing_t2", 1)], 180),
     goal("电气", "三档机壳", &[("casing_t3", 1)], 180),
@@ -115,7 +115,7 @@ pub const FACTORY_GOALS: &[Goal] = &[
         360,
     ),
     goal("智能", "星际微粒", &[("stellar_particle", 1)], 360),
-    // 时代 8：超越（致密核、星核燃料、跃迁门四分段与终局核心）
+    // 时代 8：超越（致密核、星核燃料、跃迁门扇区件、核心与点火；首航另需 plate_steel×64、profile_aluminum×32、star_core_fuel×1）
     goal("超越", "致密铁核", &[("dense_core_iron", 1)], 360),
     // 能源段吃 2 份、点火装 10 份。
     goal("超越", "星核燃料", &[("star_core_fuel", 12)], 360),
@@ -131,7 +131,7 @@ pub const FACTORY_GOALS: &[Goal] = &[
         360,
     ),
     goal("超越", "星熔合金", &[("stellar_alloy_ingot", 10)], 360),
-    // 各大厂的成品。代玩还不会建整座厂，走到这里会停；`--from 跃迁门四分段` 时直接发下。
+    // 各大厂的成品。代玩还不会建整座厂，走到这里会停；`--from 跃迁门扇区件` 时直接发下。
     goal(
         "超越",
         "各厂成品",
