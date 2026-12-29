@@ -67,7 +67,7 @@
 						16,
 						16
 					],
-					"texture": 1
+					"texture": 4
 				},
 				"west": {
 					"uv": [
@@ -739,7 +739,7 @@
 						16,
 						16
 					],
-					"texture": 1
+					"texture": 5
 				},
 				"west": {
 					"uv": [
@@ -1290,6 +1290,60 @@
 			"uuid": "5adaeca9-31f9-4ad5-877b-69da39c34c9b",
 			"relative_path": "",
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABDklEQVR4nK2TPWrDQBCFPwVBxrmAIZAiKfzTCLGFEFKTJqAijV2lcKfGuPJxRGBzgVwgF0ijQgh3apIiYNAJtJ1ShBXIDgGhTPXeMm/2zVvW2ez2LSPqYoz4Xwa4QwWmMR2WiQwfIBPp8fEZJLECIIkVSax6Fn91IIKIYHXOpVy1Wmek6RYArTPe3otOkMSq41YEkKZbtM5wvPC+rcqcuR8AUJU5WmdnjRbbmvsBVZnjbHb79lCUeMoH4PXl+c8V7EWe8jkU5U+Is+UC0xhMY7qGU4HFQRQSRCEiQhCF5884Wy563Dqz2Jh+yM7D6mnUX3BX60eup1OOdd0dDuEuwLGu+fj8AuDu9mYQH73CNwxYaslQ37KjAAAAAElFTkSuQmCC"
+		},
+		{
+			"path": "",
+			"name": "rig_nv_inner_weld_h_a_hit.png",
+			"folder": "",
+			"namespace": "",
+			"id": "4",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "ad4a7675-d1e4-460f-b136-85cb8bcc5b7b",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABL0lEQVR4nGPsnNr1n4FEcOr8LYaCBA+GhPxOBpZX7z4ykAOevfkCppkYKARM5GqUEuEB0yyEFH7//pOwF77jUAQCnJzsKPj30R0M4mICYDknnu8MLJ/2bGTY8vQPQ2CYD1iS1doDrBBmMIwN44PUMqzaAuaD2IySKhr/3z15xCAkIwdXCDMM3eD1q7YwgNSCAEg9iM3IzsH1f8+eRQwuLnFwA2CGoRsM4oPUggBIPYjNePjImv8b9p9nCHA0ZLg0sY2haPMNvIGaU13I8ODhS3hCYgJpBgEQfU/PE24DCCCzYXxYgMNigQU9BpZvOwHXCGODXAbjowNG55AgkvMCMmBxc7RgsNJXAjvp45vXDO9//ieJz7hyw4L/IMbOEzfBJob52IAliOUzKhubUuQFAGrpxk93oPo2AAAAAElFTkSuQmCC"
+		},
+		{
+			"path": "",
+			"name": "rig_nv_inner_weld_h_b_hit.png",
+			"folder": "",
+			"namespace": "",
+			"id": "5",
+			"width": 16,
+			"height": 16,
+			"uv_width": 16,
+			"uv_height": 16,
+			"particle": false,
+			"use_as_default": false,
+			"layers_enabled": false,
+			"sync_to_project": "",
+			"render_mode": "default",
+			"render_sides": "auto",
+			"frame_time": 1,
+			"frame_order_type": "loop",
+			"frame_order": "",
+			"frame_interpolate": false,
+			"visible": true,
+			"internal": true,
+			"saved": false,
+			"uuid": "abb36553-ea1a-4d0e-96fb-9be26e8d0f0d",
+			"relative_path": "",
+			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABHUlEQVR4nGPsnNr1n4ECwPLq3UdK9DMwUaSbGgawEFLw/ftPrOKcnOwIF3zHoQimEBn/ProDLvdpz0YGJhCxftUWsCEgNrJh6AaD+Fue/oGrB7EZJVU0/r978ohBSEYOrjAwzAdsE0gBjM1q7QHWCFILAiD1IDYjOwfX/z17FjG4uMTBDYAZhm4wiA9SCwIg9SA24+Eja/5v2H+eIcDRkOHSxDaGos038AZqTnUhmAapB+ljAhEgAKLv6XnCbQABZDaMD/I7CC/fdgIsxphVVYKRlCO9LMA0SBGIDXIZCFxVdcJwEaNzSBBlecHN0YLBSl+J4dmbLwwf37xmeP/zP0l8xpUbFvwHMXaeuAk2MczHBixBLJ9R2diUIi8AACLUvb1VWexBAAAAAElFTkSuQmCC"
 		}
 	],
 	"variable_placeholders": "",
