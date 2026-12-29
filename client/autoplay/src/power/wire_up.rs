@@ -156,6 +156,11 @@ impl Bot {
             }
         };
         let all = self.free(&key).clamp(1, FUEL);
-        self.feed(at, &key, all).map(drop)
+        match self.feed(at, &key, all) {
+            Ok(_) => Ok(()),
+            // 油箱里还有存料时添不进不算卡住，烧一会儿再添。
+            Err(_) if tank.fuel.0 > 0 => Ok(()),
+            Err(e) => Err(format!("{e}；油箱 {:?}，能烧 {burns:?}", tank.fuel)),
+        }
     }
 }
