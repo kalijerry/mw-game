@@ -35,6 +35,9 @@ pub mod vault;
 pub mod vault_blocks;
 mod vault_table;
 pub mod wireless;
+pub mod wireless_config;
+pub mod wireless_relay;
+pub mod wireless_terminal;
 
 pub use vault_blocks::{register_vault_blocks, vault_block_names};
 

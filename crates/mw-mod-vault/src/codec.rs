@@ -101,9 +101,10 @@ pub(crate) fn save_state(sys: &VaultSystem) -> Vec<u8> {
             .u32(ev.key)
             .u64(ev.delta as u64);
     }
-    // 旧档无尾段。存在待装盘或设备顺序不同于坐标顺序时，附加可选扩展。
+    // 旧档无尾段。存在待装盘、设备顺序不同于坐标顺序或有无线数据时，附加扩展段。
     let devices = sys.net.site.devices();
-    if sys.issued > 0 || !devices.windows(2).all(|w| w[0].1 < w[1].1) {
+    let has_wireless = sys.wireless.has_data();
+    if sys.issued > 0 || !devices.windows(2).all(|w| w[0].1 < w[1].1) || has_wireless {
         w.u64(sys.issued).u32(sys.detached.len() as u32);
         for (id, disk) in &sys.detached {
             w.u64(*id)
@@ -112,6 +113,12 @@ pub(crate) fn save_state(sys: &VaultSystem) -> Vec<u8> {
         w.u32(devices.len() as u32);
         for (_, p) in devices {
             w.pos(p);
+        }
+        if has_wireless {
+            let magic = u32::from_le_bytes(crate::wireless_codec::TAIL_MAGIC);
+            let encoded = crate::wireless_codec::encode_wireless(&sys.wireless)
+                .expect("库网无线状态序列化不应失败");
+            w.u32(magic).bytes(&encoded);
         }
     }
     w.finish()
@@ -208,6 +215,14 @@ pub(crate) fn restore_state(
         }
         site = ordered;
     }
+    let mut wireless = crate::wireless_codec::WirelessState::default();
+    if !r.is_empty() {
+        let magic = u32::from_le_bytes(crate::wireless_codec::TAIL_MAGIC);
+        if r.u32()? != magic {
+            return Err("库网无线存档标记非法".into());
+        }
+        wireless = crate::wireless_codec::decode_wireless(r.bytes()?)?;
+    }
     if racks
         .positions()
         .into_iter()
@@ -232,6 +247,7 @@ pub(crate) fn restore_state(
         total_extracted,
         dirty: dirty_flag == 1,
         queued,
+        wireless,
     })
 }
 
