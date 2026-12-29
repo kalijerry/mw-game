@@ -227,3 +227,60 @@ fn hidden_door_2x2_and_parallel_slime_honey_shuttle_20_cycles() {
     mw_save::StateStore::write_state(&mut store, super::rules::PISTON_DOMAIN, &[99]).unwrap();
     assert!(PistonHost::open(&mut store).is_err());
 }
+
+#[test]
+fn sticky_piston_empty_retracts_when_pull_target_is_extended_piston() {
+    let (_, names) = world_registry();
+    let mut st = host(base_chunks(), names.clone());
+    step(&mut st, 2);
+
+    let sticky_east = format!("{STICKY_PISTON_BLOCK}:east");
+    let plain_east = format!("{PISTON_BLOCK}:east");
+    let head_east = format!("{PISTON_HEAD_BLOCK}:east");
+    let on = Piece::Switch(Switch::Lever, true).name();
+    let off = Piece::Switch(Switch::Lever, false).name();
+
+    place(
+        &mut st,
+        &names,
+        &[([0, 4, 0], &sticky_east), ([2, 4, 0], &plain_east)],
+    );
+    step(&mut st, 2);
+    place(&mut st, &names, &[([-1, 4, 0], &on), ([2, 5, 0], &on)]);
+    step(&mut st, 4);
+    assert_eq!(name_at(&st, &names, [1, 4, 0]), head_east);
+    assert_eq!(name_at(&st, &names, [3, 4, 0]), head_east);
+
+    // 断电 A 时 B 仍处于伸出态：A 必须空收回，不得卡死在伸出态，且 B 原地不动。
+    place(&mut st, &names, &[([-1, 4, 0], &off)]);
+    step(&mut st, 4);
+    assert_eq!(name_at(&st, &names, [1, 4, 0]), "base:air");
+    assert!(!st.circuit.pistons.extended().contains(&[0, 4, 0]));
+    assert_eq!(name_at(&st, &names, [2, 4, 0]), plain_east);
+    assert_eq!(name_at(&st, &names, [3, 4, 0]), head_east);
+    assert!(st.circuit.pistons.extended().contains(&[2, 4, 0]));
+}
+
+#[test]
+fn non_piston_signal_and_edge_overflow_are_safe() {
+    let (_, names) = world_registry();
+    let mut st = host(base_chunks(), names.clone());
+    step(&mut st, 2);
+    place(
+        &mut st,
+        &names,
+        &[([0, 4, 0], &Piece::Switch(Switch::Lever, true).name())],
+    );
+    step(&mut st, 3);
+    assert!(st.circuit.pistons.motions().is_empty());
+
+    let max = Coord::MAX;
+    assert_eq!(
+        super::guards::step_cell_checked([max, 0, 0], [1, 0, 0]),
+        None
+    );
+    assert_eq!(
+        super::guards::step_cell_checked([max, 0, 0], [-1, 0, 0]),
+        Some([max - 1, 0, 0])
+    );
+}
