@@ -1,0 +1,3 @@
+item.stone_wall = 石墙
+item.iron_bars = 金属栏杆
+item.chain = 铁链

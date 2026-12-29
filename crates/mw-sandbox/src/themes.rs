@@ -60,6 +60,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "emitters"
     "surface_biomes"
     "signal_extra"
+    "connectors"
     "copper_golem"
 };
 
@@ -226,6 +227,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "tuned_vibration_sensor",
             "signal_resonance_crystal",
         ]),
+        "connectors" => Some(&["stone_wall", "iron_bars", "chain"]),
         "copper_golem" => Some(&[
             "gold_nugget",
             "gold_ingot",

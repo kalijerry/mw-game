@@ -32,6 +32,14 @@ pub mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
 mod gate;
+/// 门网络同源门面（转发自 `mw-mod-gates`，供 `mw-play` 与 `mw-network` 合规接入）。
+#[cfg(feature = "gates")]
+pub mod gates {
+    pub use mw_mod_gates::{
+        address_text, parse_address, Address, Ends, GateEvent, GatesModule, GatesSnapshot,
+        LinkPhase, GATES_ID, MANIFEST,
+    };
+}
 #[cfg(feature = "husbandry")]
 mod husbandry;
 #[cfg(feature = "diet")]

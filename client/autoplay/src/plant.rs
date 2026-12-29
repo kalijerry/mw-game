@@ -7,7 +7,7 @@ use crate::sources::good_tin;
 use glam::Vec3;
 use mw_play::casting::CastingEdit;
 use mw_player::FrameInput;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, BlockRegistry};
 mod weed;
 
 /// 设备离得比这近就走过去用，更远就在身边新摆一台。
@@ -193,10 +193,14 @@ impl Bot {
             if (hit - face_center).abs().max_element() > 0.45 {
                 continue;
             }
-            faces.push((dot, base, point));
+            let usable = self
+                .game
+                .block(base)
+                .is_some_and(|b| self.game.registry().is_usable(b));
+            faces.push((usable, dot, base, point));
         }
-        faces.sort_by(|a, b| b.0.total_cmp(&a.0));
-        for (_, base, point) in faces {
+        order_faces(&mut faces);
+        for (_, _, base, point) in faces {
             self.aim(point);
             let deaths = self.diary.all.deaths;
             for _ in 0..3 {
@@ -260,5 +264,30 @@ impl Bot {
             }
         }
         Err(format!("{item} 摆不到 {},{},{}", at.x, at.y, at.z))
+    }
+}
+
+/// 选面排序：优先点不可右键交互的支撑面，避免未蹲下时点开相邻机器窗口。
+fn order_faces(faces: &mut [(bool, f32, BlockPos, Vec3)]) {
+    faces.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.total_cmp(&a.1)));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn order_faces_prefers_non_usable_support_over_usable_machine() {
+        let machine = BlockPos::new(1, 70, 0);
+        let floor = BlockPos::new(0, 69, 0);
+        let side = BlockPos::new(-1, 70, 0);
+        let mut faces = vec![
+            (true, 0.95, machine, Vec3::ZERO),
+            (false, 0.50, floor, Vec3::ZERO),
+            (false, 0.80, side, Vec3::ZERO),
+        ];
+        order_faces(&mut faces);
+        let got: Vec<_> = faces.iter().map(|f| f.2).collect();
+        assert_eq!(got, vec![side, floor, machine]);
     }
 }

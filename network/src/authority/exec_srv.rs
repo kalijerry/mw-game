@@ -143,6 +143,9 @@ fn run_inner(
         ServerCommand::Waypoint(line) => super::waypoints::run(st, player, line),
         ServerCommand::Dock(pick) => super::docks::run(st, player, *pick),
         ServerCommand::Claim(line) => super::claims::run(st, player, line),
+        ServerCommand::Gate { line, write } => {
+            super::pack_wire::gates::run(st, player, line, *write)
+        }
         ServerCommand::WebPair => super::web_step::run_webpair(st, player),
         ServerCommand::Sculpt { args } => {
             super::sculpt::execute_sculpt(st, player, ticket, who, args)

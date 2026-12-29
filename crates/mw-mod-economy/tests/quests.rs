@@ -65,13 +65,13 @@ fn compare(commands: &[(u64, &str)], split: u64, end: u64) -> World {
 }
 
 #[test]
-fn team_rewards_with_personal_bags_and_daily_exchange() {
+fn bags_exchange_help_and_milestone_work_without_legacy_quests() {
     let mut w = compare(
         &[
-            (0, "observe 1 1 place base:crusher"),
-            (0, "observe 2 1 obtain base:torch"),
-            (1, "claim crusher"),
-            (1, "claim torch"),
+            (0, "milestone base:trophy_first_crusher 1 1"),
+            (0, "reward 1 1"),
+            (0, "stage_set 1 2"),
+            (0, "bag_issue 1 1 1"),
             (1, "open 1 0"),
             (1, "buy wire 1"),
             (1, "help base:crusher"),
@@ -80,7 +80,7 @@ fn team_rewards_with_personal_bags_and_daily_exchange() {
         1200000,
     );
     assert_eq!(snap(&w).trophies.len(), 1);
-    assert_eq!(snap(&w).goals["torch"], (1, Some(1), true));
+    assert!(snap(&w).goals.is_empty());
     assert_eq!(snap(&w).day, 1);
     let p = &snap(&w).players[&1];
     assert_eq!(p.coins, 2);
@@ -96,38 +96,34 @@ fn team_rewards_with_personal_bags_and_daily_exchange() {
     assert!(!run(&mut w, 2, 10, "claim torch"));
     assert!(!run(
         &mut w,
-        1,
+        0,
         11,
+        "observe 3 1 deliver base:steel_plate 100"
+    ));
+    assert!(!run(
+        &mut w,
+        1,
+        12,
         "observe 3 1 deliver base:steel_plate 100"
     ));
     assert_eq!(w.digest(), digest);
 }
 #[test]
-fn repeated_observations_and_claims_do_not_duplicate_rewards() {
-    let mut w = compare(
-        &[
-            (0, "observe 22 1 deliver base:steel_plate 40"),
-            (0, "observe 22 1 deliver base:steel_plate 40"),
-            (0, "observe 23 1 cancel"),
-            (0, "observe 24 1 obtain base:torch"),
-            (1, "claim torch"),
-        ],
-        100,
-        200,
-    );
-    assert_eq!(snap(&w).goals["plates"], (40, None, false));
-    assert!(!run(&mut w, 1, 6, "claim plates"));
-    assert!(run(
+fn legacy_observe_and_claim_are_refused() {
+    let mut w = world(1);
+    assert!(!run(
         &mut w,
         0,
-        7,
-        "observe 25 2 deliver base:steel_plate 60"
+        1,
+        "observe 22 1 deliver base:steel_plate 40"
     ));
-    assert!(run(&mut w, 1, 8, "claim plates"));
-    assert!(!run(&mut w, 2, 9, "claim plates"));
-    assert!(run(&mut w, 1, 10, "open 1 0"));
-    assert_eq!(snap(&w).players[&1].coins, 5);
-    assert_eq!(snap(&w).players[&1].inbox.len(), 1);
+    assert!(!run(&mut w, 0, 2, "observe 23 1 cancel"));
+    assert!(!run(&mut w, 0, 3, "observe 24 1 obtain base:torch"));
+    assert!(!run(&mut w, 1, 4, "claim torch"));
+    assert!(!run(&mut w, 1, 5, "claim plates"));
+    assert!(!run(&mut w, 1, 6, "claim crusher"));
+    assert!(!run(&mut w, 1, 7, "claim assembly"));
+    assert!(snap(&w).goals.is_empty());
 }
 #[test]
 fn permission_does_not_depend_on_payload() {
