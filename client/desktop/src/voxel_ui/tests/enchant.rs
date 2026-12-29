@@ -102,3 +102,19 @@ fn enchant_ui_opens_inscribes_and_cleanses_through_the_server() {
     b.until("祛魔结算", |b| !entries(b, pick).contains(&first))
         .unwrap();
 }
+
+#[test]
+fn online_frame_opens_enchant_station() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = bench(dir.path());
+    b.set([2, 0, 0], "base:inscription_table").unwrap();
+    b.beats(10).unwrap();
+    let pos: BlockPos = b.at(2, 0, 0);
+
+    let mut vui = VoxelUi::new(&b.game).unwrap();
+    vui.local.online = true;
+    let mut out = b.game.frame(&FrameInput::default(), 0.0);
+    out.enchant = Some((pos, EnchantStation::InscriptionTable));
+    vui.finish_frame(&mut b.game, out, &FrameInput::default(), 0.0);
+    assert!(vui.ui.ui.enchant_open(), "联机时右键铭刻台应正常打开界面");
+}

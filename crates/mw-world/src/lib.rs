@@ -23,6 +23,7 @@ mod bushy;
 pub mod chunk;
 mod chunk_ask;
 mod chunk_map;
+pub mod connectors;
 pub mod coords;
 mod cover;
 mod cross_mesh;
@@ -93,6 +94,8 @@ pub mod tint;
 pub mod tool;
 pub mod walk;
 mod water_tones;
+pub mod waterlog;
+mod waterlog_codec;
 pub mod world;
 mod world_event;
 mod world_light;
@@ -103,6 +106,10 @@ pub use body::Body;
 pub use chunk::Chunk;
 pub use chunk_ask::{chunk_may_have, chunk_slab};
 pub use chunk_map::PosMap;
+pub use connectors::{
+    bars_shape, chain_boxes, fence_shape, pane_shape, wall_has_post, wall_shape, BARS_GROUP,
+    FENCE_GROUP, PANE_GROUP, WALL_GROUP,
+};
 pub use coords::{
     clamp_horizontal_f32, coord, coord3, delta, delta3, floor_to_coord, from_i64, gap_sq,
     hash_bits, in_horizontal_bounds, in_horizontal_bounds_f64, pos_in_horizontal_f32, put_coord,
@@ -166,6 +173,7 @@ pub use snowfall::{
     snowmelt_with_light, stack_snow_block, unstack_snow_block, MAX_SNOW_LAYERS, SNOW_BLOCK,
     SNOW_LAYER, SNOW_LAYER_NAMES, SNOW_MELT_LIGHT, SNOW_STEP_MS,
 };
+pub use stair_boxes::{stair_boxes_at, stair_boxes_for, stair_shape, StairShape};
 pub use state::{
     merge_slab, placement_index, stack_states, Aabb, Placement, Shape, StateInfo, StateKind, UNITS,
 };
@@ -181,5 +189,8 @@ pub use tilt::Tilt;
 pub use tint::TintField;
 pub use tool::*;
 pub use water_tones::{column_precipitation, set_column_climate, water_tone_at, WaterTones};
+pub use waterlog::{
+    decode_chunk_waterlog, encode_chunk_waterlog, is_waterloggable_def, ChunkWaterlog,
+};
 pub use world::{BlockAccess, Light, LightData, World, WorldEvent};
 pub use world_share::SharedChunk;

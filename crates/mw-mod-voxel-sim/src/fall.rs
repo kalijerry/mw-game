@@ -257,7 +257,12 @@ impl FallQueue {
                 continue;
             };
             if !supports(reg, under) {
-                cells.set(pos, reg.submerged_in(block).unwrap_or(AIR));
+                let back = cells
+                    .waterlog(pos)
+                    .and_then(|f| reg.fluid_block(f.kind, f.level))
+                    .or_else(|| reg.submerged_in(block))
+                    .unwrap_or(AIR);
+                cells.set(pos, back);
                 out.changed.push(pos);
                 out.broke.push((arr(pos), block));
                 self.notice_support(pos);

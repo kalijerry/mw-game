@@ -130,22 +130,22 @@ impl Containers for Ctx<'_> {
             self.player.set_grid_view(&grid);
             return;
         }
-        let Some(out) = grid.preview(self.recipes) else {
+        let Some(out) = grid.preview_with(reg, self.recipes) else {
             return;
         };
         let cur = &mut self.player.cursor;
         let fits = match cur.0 {
             None => true,
-            Some(c) => c.item == out.item && c.count + out.count <= reg.max_stack(c.item),
+            Some(c) => c.same_kind(&out) && c.count + out.count <= reg.max_stack(c.item),
         };
         if fits {
             grid.craft_once(reg, self.recipes);
             self.player.set_grid_view(&grid);
             let cur = &mut self.player.cursor;
-            cur.0 = Some(ItemStack::new(
-                out.item,
-                cur.0.map_or(0, |c| c.count) + out.count,
-            ));
+            cur.0 = Some(ItemStack {
+                count: cur.0.map_or(0, |c| c.count) + out.count,
+                ..out
+            });
         }
     }
 }

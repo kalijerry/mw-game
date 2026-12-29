@@ -7,6 +7,58 @@ use mw_ui::loading_screen::LoadingPhase;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
+impl super::WorkerJob {
+    /// 将标题页启动请求转为后台加载任务。
+    pub(in crate::voxel_app::loading) fn from_launch(
+        launch: crate::voxel_app::shell::Launch,
+    ) -> Option<Self> {
+        use crate::voxel_app::shell::Launch;
+        Some(match launch {
+            Launch::Local {
+                dir,
+                seed,
+                profile,
+                creative,
+                packs,
+                edition,
+                is_new,
+                preset,
+                gamerules,
+                world_options,
+            } if is_new || dir.is_none() => Self::Create {
+                dir,
+                seed,
+                profile,
+                creative,
+                packs,
+                edition,
+                preset,
+                gamerules,
+                world_options,
+            },
+            Launch::Local {
+                dir: Some(dir),
+                seed,
+                profile,
+                creative,
+                packs,
+                preset,
+                ..
+            } => Self::ExistingLocal {
+                dir,
+                seed,
+                profile,
+                creative,
+                packs,
+                preset,
+            },
+            Launch::OpenWorld { slug } => Self::OpenWorld { slug },
+            Launch::Continue => Self::Continue,
+            _ => return None,
+        })
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(in crate::voxel_app::loading) fn prepare_one(
     prepare_grid: bool,
@@ -17,7 +69,10 @@ pub(in crate::voxel_app::loading) fn prepare_one(
     packs: Option<mw_ui::PackSelection>,
     edition: mw_play::Edition,
     preset: Option<&'static str>,
-    gamerules: Option<Box<mw_ui::GameruleSelection>>,
+    (gamerules, world_options): (
+        Option<Box<mw_ui::GameruleSelection>>,
+        Option<Box<mw_ui::WorldOptionsSelection>>,
+    ),
     cancel: &AtomicBool,
     on_phase: &mut dyn FnMut(LoadingPhase),
 ) -> Result<Option<PreparedWorld>, String> {
@@ -36,14 +91,14 @@ pub(in crate::voxel_app::loading) fn prepare_one(
     let route = hosting::plan(world.as_deref())?;
     if let Route::Create(dir) = &route {
         on_phase(LoadingPhase::LoadWorld);
-        hosting::create_with_rules(
+        hosting::create_with_options(
             dir,
             seed,
             profile.clone(),
             creative,
             packs,
             edition,
-            (preset, gamerules.as_deref()),
+            (preset, gamerules.as_deref(), world_options.as_deref()),
         )?;
     }
     let (game, hosted, notes) = hosting::open_existing(&route, &models, &view_cfg, budget)?;

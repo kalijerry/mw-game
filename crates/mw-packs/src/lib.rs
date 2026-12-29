@@ -119,6 +119,11 @@ pub use mw_mod_magic::{
     AltarView, BeamView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID,
     BEAM_ID, BREW_ID, DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
 };
+/// 改装舱。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{
+    AugmentPodView, AUGMENT_BLOCK, AUGMENT_ESSENCES, AUGMENT_ESSENCE_CAP, AUGMENT_ID, AUGMENT_SLOTS,
+};
 /// 充谐台。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{ChargerView, CHARGER_BLOCK, CHARGER_ID};

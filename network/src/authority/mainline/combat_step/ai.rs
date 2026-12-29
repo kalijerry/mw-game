@@ -22,7 +22,7 @@ pub(super) fn hostile_targets(st: &AuthorityState) -> Vec<(PlayerId, [f64; 3])> 
     if st.server.srv_world.peaceful() {
         return Vec::new();
     }
-    st.online_feet()
+    st.online_targetable_feet()
         .into_iter()
         .filter(|(id, _)| {
             st.route.dims.current(*id).dim == st.route.cur_dim && !is_creative(st, *id)

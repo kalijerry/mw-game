@@ -159,7 +159,12 @@ impl Play {
             | UiAction::DrivePartition { .. }
             | UiAction::DriveInsert { .. }
             | UiAction::CabinetClick { .. } => {}
-            UiAction::SettingsChanged(_) => self.apply_settings(),
+            UiAction::SettingsChanged(_) => {
+                self.apply_settings();
+                self.overlay
+                    .sfx
+                    .preview_slider_change(&self.vui.ui.ui.settings);
+            }
             UiAction::PreviewSound { id, channel } => {
                 let notice = self.overlay.sfx.preview_sound(&id, channel);
                 self.vui.ui.ui.set_sound_mute_notice(notice);

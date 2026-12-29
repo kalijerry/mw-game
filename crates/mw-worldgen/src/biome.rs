@@ -81,6 +81,37 @@ impl Biome {
         ]
     };
 
+    /// 稳定的英文短名（供存档预设与语言键使用）。
+    pub const fn slug(self) -> &'static str {
+        use Biome::*;
+        match self {
+            Tundra => "tundra",
+            Taiga => "taiga",
+            Scrub => "scrub",
+            Meadow => "meadow",
+            Highland => "highland",
+            Riverbank => "riverbank",
+            Wetland => "wetland",
+            RedSand => "red_sand",
+            SteamForest => "steam_forest",
+            SnowRidge => "snow_ridge",
+            GravelFlat => "gravel_flat",
+            LavenderHills => "lavender_hills",
+            FlowerPlain => "flower_plain",
+            Redwood => "redwood",
+            Rainforest => "rainforest",
+            Grove => "grove",
+            BirchForest => "birch_forest",
+            GoldenWood => "golden_wood",
+        }
+    }
+
+    /// 从 [`Self::slug`] 解析生态。
+    pub fn from_slug(slug: &str) -> Option<Self> {
+        let lower = slug.trim().to_ascii_lowercase();
+        Self::ALL.into_iter().find(|b| b.slug() == lower)
+    }
+
     /// 游戏里显示的中文名。
     pub fn name_zh(self) -> &'static str {
         use Biome::*;

@@ -200,6 +200,8 @@ pub enum TitleAction {
         edition: EditionChoice,
         /// 新建世界选定的初始游戏规则。
         gamerules: super::GameruleSelection,
+        /// 新建世界选定的模式、难度、极限、奖励箱与世界预设选项。
+        world_options: super::WorldOptionsSelection,
     },
     /// 载入最近一次游玩的世界。
     Continue,
@@ -255,6 +257,11 @@ pub enum TitleAction {
         slug: String,
         /// 要恢复的备份目录名。
         backup: String,
+    },
+    /// 一键导出世界存档副本到导出目录。
+    ExportWorld {
+        /// 目标世界标识。
+        slug: String,
     },
     /// 二次确认后删除世界存档。
     DeleteWorld {

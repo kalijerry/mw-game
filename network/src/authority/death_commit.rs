@@ -158,6 +158,9 @@ impl AuthorityState {
             self.tools.cartography.record_death(who.0 .0, &dim, at);
         }
         if died {
+            if self.server.srv_world.world_options.hardcore {
+                self.server.srv_world.hardcore_fallen.insert(who.0 .0);
+            }
             self.announce_death(who.0, cause);
             self.story.mainline.note_death();
             self.notify_players_changed();

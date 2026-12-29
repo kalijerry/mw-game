@@ -21,6 +21,8 @@ pub enum UiStyle {
     Classic,
     /// 实验性磨砂玻璃外观，只有深色。
     Glass,
+    /// 高对比度色盲友好深色主题。
+    HighContrast,
 }
 
 /// 界面明暗偏好（仅作用于「暮锻曜仪」现代外观）。
@@ -36,11 +38,12 @@ pub enum UiBrightness {
     Dark,
 }
 
-const STYLES: [UiStyle; 4] = [
+const STYLES: [UiStyle; 5] = [
     UiStyle::Auto,
     UiStyle::Modern,
     UiStyle::Classic,
     UiStyle::Glass,
+    UiStyle::HighContrast,
 ];
 const BRIGHTNESS: [UiBrightness; 3] = [
     UiBrightness::System,
@@ -68,7 +71,7 @@ impl Appearance {
     fn modern(self) -> bool {
         match self.style {
             UiStyle::Auto | UiStyle::Modern => true,
-            UiStyle::Classic | UiStyle::Glass => false,
+            UiStyle::Classic | UiStyle::Glass | UiStyle::HighContrast => false,
         }
     }
 
@@ -82,6 +85,7 @@ impl Appearance {
         match (self.style, dark) {
             (UiStyle::Classic, _) => Look::Classic,
             (UiStyle::Glass, _) => Look::Glass,
+            (UiStyle::HighContrast, _) => Look::HighContrast,
             (_, false) => Look::Light,
             (_, true) => Look::Dark,
         }
@@ -118,6 +122,7 @@ impl Appearance {
                 UiStyle::Modern => "settings.val.ui_modern",
                 UiStyle::Classic => "settings.val.ui_classic",
                 UiStyle::Glass => "settings.val.ui_glass",
+                UiStyle::HighContrast => "settings.val.ui_high_contrast",
             },
             Field::UiBrightness if !self.modern() => "settings.val.ui_fixed",
             Field::UiBrightness => match self.brightness {
@@ -156,6 +161,8 @@ mod tests {
         assert_eq!(a.look(), Look::Classic);
         a.style = UiStyle::Glass;
         assert_eq!(a.look(), Look::Glass);
+        a.style = UiStyle::HighContrast;
+        assert_eq!(a.look(), Look::HighContrast);
     }
 
     #[test]
