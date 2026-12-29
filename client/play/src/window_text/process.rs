@@ -42,7 +42,10 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
     }
     if p.supply_buf > 0 {
         let n = p.supply_buf.to_string();
-        lines.push(crate::i18n::tr_args("play.process.supply_buf", &[("n", &n)]));
+        lines.push(crate::i18n::tr_args(
+            "play.process.supply_buf",
+            &[("n", &n)],
+        ));
     }
     for issue in &p.issues {
         let [x, y, z] = issue.pos.map(|v| v.to_string());
