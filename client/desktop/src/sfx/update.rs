@@ -117,6 +117,8 @@ impl Sfx {
             let played = self.mixer.emit(cue, &mut self.backend);
             self.backend.note_cue(&self.mixer, cue, played);
         });
+        self.naval
+            .update(&out.fx_events, &mut self.mixer, &mut self.backend);
         for ev in &out.fx_events {
             match ev {
                 mw_play::FxEvent::WaterEnter { at, .. } => {
