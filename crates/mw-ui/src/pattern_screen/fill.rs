@@ -47,7 +47,9 @@ impl PatternScreen {
                 RecipeCell::Item { stack, .. } => {
                     push_item_input(&mut cells, stack.item.0, stack.count);
                 }
-                RecipeCell::Fluid { key, ml } if *ml > 0 => {
+                RecipeCell::Fluid { key, ml }
+                    if *ml > 0 && cells.fluid_inputs.len() < MAX_EXTRA_CELLS =>
+                {
                     cells.fluid_inputs.push((key.clone(), *ml));
                 }
                 RecipeCell::Fluid { .. } => {}
@@ -59,7 +61,9 @@ impl PatternScreen {
                 RecipeCell::Item { stack, .. } => {
                     push_item_output(&mut cells, stack.item.0, stack.count);
                 }
-                RecipeCell::Fluid { key, ml } if *ml > 0 => {
+                RecipeCell::Fluid { key, ml }
+                    if *ml > 0 && cells.fluid_outputs.len() < MAX_EXTRA_CELLS =>
+                {
                     cells.fluid_outputs.push((key.clone(), *ml));
                 }
                 RecipeCell::Fluid { .. } => {}

@@ -196,12 +196,13 @@ fn get_group(r: &mut Reader<'_>) -> Result<RemoteProvider, String> {
                 fluid_inputs: Vec::new(),
                 fluid_outputs: Vec::new(),
             }),
-            _ => Some(RemoteCard {
+            2 => Some(RemoteCard {
                 inputs: get_named(r)?,
                 outputs: get_named(r)?,
                 fluid_inputs: get_named(r)?,
                 fluid_outputs: get_named(r)?,
             }),
+            _ => return Err("供料卡片编码版本不认识".into()),
         });
     }
     Ok(RemoteProvider { pos, block, cards })

@@ -14,8 +14,8 @@ mod wire;
 
 /// 一份供料终端内容最多带的组数。
 const MAX_GROUPS: usize = 256;
-/// 一组或一张卡最多带的条目数。
-const MAX_PARTS: usize = 64;
+/// 一组或一张卡最多带的条目数（覆盖 9 格常规槽与 64 条扩展条目）。
+const MAX_PARTS: usize = 73;
 const BLANK: &str = "vault_rcard_blank";
 
 /// 盘架里的一张盘。

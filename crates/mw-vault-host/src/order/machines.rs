@@ -90,6 +90,17 @@ impl Endpoints for Machines<'_> {
     /// 按料自动做不出订单那条配方的机器，按这张卡的物品和流体输入及主产物点上配方。
     fn prepare(&mut self, machine: MachineId, card: &Card) -> Result<(), Stall> {
         let pos = self.place(machine).ok_or(Stall::Isolated)?;
+        if self.busy.contains(&machine) {
+            return Err(Stall::Busy);
+        }
+        if self
+            .factory
+            .as_ref()
+            .and_then(|f| f.industry.shop.factory.machines.machine_at(pos))
+            .is_some_and(|id| self.busy_machines.contains(&id))
+        {
+            return Err(Stall::Busy);
+        }
         let item_in = sum_amounts(
             card.inputs
                 .iter()
@@ -242,11 +253,19 @@ impl Endpoints for Machines<'_> {
         keep: &BTreeMap<(Medium, u32), u64>,
         vault: &mut dyn Stock,
     ) -> bool {
+        let (port_id, _) = split_machine_id(machine);
+        if self
+            .providers
+            .position(port_id)
+            .is_some_and(|port| self.world.block(port).is_none())
+        {
+            return true;
+        }
         let Some(pos) = self.place(machine) else {
             return false;
         };
         let Some(factory) = self.factory.as_deref_mut() else {
-            return false;
+            return true;
         };
         reclaim_machine(factory, pos, self.items, keep, vault)
     }
