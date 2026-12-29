@@ -75,6 +75,19 @@ impl Ui {
         self.quests.as_deref()
     }
 
+    /// 生成左上角任务书引导/追踪卡片的只读视图（未收到任务书或无待办时为 `None`）。
+    pub fn quest_goal(
+        &self,
+        items: &mw_items::ItemRegistry,
+    ) -> Option<super::tracker::QuestGoalView> {
+        self.quests.as_deref()?.hud_goal(items)
+    }
+
+    /// 宿主已在左上角展示任务书卡片时，关闭 `draw_hud_with_state` 中的重复追踪条。
+    pub fn set_quest_tracker_external(&mut self, external: bool) {
+        self.quest_tracker_external = external;
+    }
+
     /// 换世界时丢掉上一本任务书。
     pub fn clear_quests(&mut self) {
         self.quests = None;

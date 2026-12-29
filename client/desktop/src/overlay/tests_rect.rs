@@ -51,6 +51,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         skin: None,
         pure_base: false,
         mainline: None,
+        quest_goal: None,
         expedition: None,
         magic: None,
         bio: None,
