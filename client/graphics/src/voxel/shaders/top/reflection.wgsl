@@ -41,24 +41,30 @@ fn pixel_clamped(uv: vec2<f32>) -> vec2<i32> {
     return clamp(vec2<i32>(uv * vec2<f32>(size)), vec2(0), size - 1);
 }
 
-fn depth_at(uv: vec2<f32>) -> f32 {
-    let d = textureLoad(depth_map, pixel_clamped(uv), 0);
-    return lens.planes.x * lens.planes.y / (lens.planes.y - d * (lens.planes.y - lens.planes.x));
+// 朝向判断、会动的模型排除和打光共用同一个像素。位置用命中点的原始深度还原。
+struct ReflectedPixel {
+    p: vec2<i32>,
+    to: vec3<f32>,
+    lit: vec4<f32>,
+    shape: vec4<f32>,
 }
 
-// 画面里命中的像素是不是朝着反射射线：挡掉掠角自相交和细柱背面。叶片面片不挑朝向。
-fn faces_ray(uv: vec2<f32>, dir: vec3<f32>) -> bool {
+fn reflected_pixel(uv: vec2<f32>, depth: f32) -> ReflectedPixel {
     let p = pixel_clamped(uv);
-    if textureLoad(light_map, p, 0).w > 0. { return true; }
-    return dot(unfold(textureLoad(shape_map, p, 0).xy), dir) <= 0.2;
+    let lit = textureLoad(light_map, p, 0);
+    // 叶片不挑朝向，只有真正打光时才读它的法线和遮蔽。
+    var shape = vec4(0.);
+    if lit.w <= 0. { shape = textureLoad(shape_map, p, 0); }
+    return ReflectedPixel(p, from_eye(uv, depth), lit, shape);
 }
 
 // 画面里的一点照亮后有多亮，从 `start`（相对相机）看过去。不再算它自己的倒影；发光上限与体素光追一致，灯移出画面时不跳亮。
-fn lit_at(uv: vec2<f32>, start: vec3<f32>) -> vec3<f32> {
-    let p = pixel_clamped(uv);
-    let shape = textureLoad(shape_map, p, 0);
-    let lit = textureLoad(light_map, p, 0);
-    let to = from_eye(uv, textureLoad(depth_map, p, 0));
+fn lit_at(pixel: ReflectedPixel, start: vec3<f32>) -> vec3<f32> {
+    let p = pixel.p;
+    let lit = pixel.lit;
+    var shape = pixel.shape;
+    if lit.w > 0. { shape = textureLoad(shape_map, p, 0); }
+    let to = pixel.to;
     let world = to + g.eye_time.xyz;
     let c = albedo(textureLoad(albedo_map, p, 0).rgb);
     let n = unfold(shape.xy);
@@ -83,50 +89,61 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
     var high = 0.;
     var in_front = true; // 上一步还在东西前面
     var hiding = 1e6; // 上一步那里的东西有多远
-    var grazed = vec3(0.); // 擦过的东西在画面哪里，z 是把握
+    var grazed = vec4(0.); // 擦过的东西在画面哪里，z 是把握，w 是原始深度
     for (var k = 0; k < SEEK_STEPS; k++) {
         // 越远步子越大。
         let part = (f32(k) + 0.7) / f32(SEEK_STEPS);
         high = min(0.06 + SEEK_FAR * part * part, limit);
         let s = on_screen(from_here + dir * high);
         if s.z < lens.planes.x || any(s.xy <= vec2(0.)) || any(s.xy >= vec2(1.)) { break; }
-        let surface = depth_at(s.xy);
+        let depth = textureLoad(depth_map, pixel_clamped(s.xy), 0);
+        let surface = ahead_of(depth);
         let behind = s.z > surface;
         if behind && in_front {
             var near = low;
             var far = high;
+            // 远端始终是已经读过深度的点。即使六次都只移动近端，也要保留起初的远端。
+            var hit = vec4(s, depth);
             for (var j = 0; j < 6; j++) {
                 let half = (near + far) * 0.5;
                 let q = on_screen(from_here + dir * half);
-                if q.z > depth_at(q.xy) { far = half; } else { near = half; }
+                let d = textureLoad(depth_map, pixel_clamped(q.xy), 0);
+                if q.z > ahead_of(d) {
+                    far = half;
+                    hit = vec4(q, d);
+                } else {
+                    near = half;
+                }
             }
-            let hit = on_screen(from_here + dir * far);
             if any(hit.xy <= vec2(0.)) || any(hit.xy >= vec2(1.)) { break; }
             // 还差得远，说明是从它背后经过，接着找。
-            let past = hit.z - depth_at(hit.xy);
+            let past = hit.z - ahead_of(hit.w);
             let thick = 0.12 + (far - near) * 2. + hit.z * 0.006;
             let edge = min(min(hit.x, 1. - hit.x), min(hit.y, 1. - hit.y));
             let sure = smoothstep(0., 0.08, edge) * (1. - smoothstep(0.7, 1., far / SEEK_FAR));
             let close = sure * (1. - smoothstep(0., max(high - low - 0.6, 0.) * GRAZE + 1e-4, past - thick));
-            if (past < thick || close > grazed.z) && faces_ray(hit.xy, dir) {
-                // 画面里会动的模型不算：该不该映出它、映哪一面，由 mover_ahead 说了算。
-                let shown = from_eye(hit.xy, textureLoad(depth_map, pixel_clamped(hit.xy), 0));
-                if !any_movers() || !on_mover(shown) {
-                    if past < thick { return vec4(lit_at(hit.xy, from_here), sure); }
-                    grazed = vec3(hit.xy, close);
+            if past < thick || close > grazed.z {
+                let pixel = reflected_pixel(hit.xy, hit.w);
+                // 挡掉掠角自相交和细柱背面。会动的模型由 mover_ahead 单独判断。
+                let facing = pixel.lit.w > 0. || dot(unfold(pixel.shape.xy), dir) <= 0.2;
+                if facing && (!any_movers() || !on_mover(pixel.to)) {
+                    if past < thick { return vec4(lit_at(pixel, from_here), sure); }
+                    grazed = vec4(hit.xy, close, hit.w);
                 }
             }
         }
         if high >= limit { break; }
         // 贴着地的射线多半先从近处的花茎、草叶背后走，一直没露过面，后面那片草木就当没碰上，映出一块亮天空。
         // 挡着它的东西一下子退远了，就是换成了后面那片，记下来；一直没换，就先算映着挡它的那样东西。
-        if soaked_ground > 0. && behind && (surface > hiding + 1. || grazed.z <= 0.) { grazed = vec3(s.xy, max(grazed.z, 0.9)); }
+        if soaked_ground > 0. && behind && (surface > hiding + 1. || grazed.z <= 0.) {
+            grazed = vec4(s.xy, max(grazed.z, 0.9), depth);
+        }
         hiding = surface;
         in_front = !behind;
         low = high;
     }
     if grazed.z <= 0. { return vec4(0.); }
-    return vec4(lit_at(grazed.xy, from_here), grazed.z);
+    return vec4(lit_at(reflected_pixel(grazed.xy, grazed.w), from_here), grazed.z);
 }
 
 // 天空和地面在反射方向上的样子。越粗糙，天空和地平线都越模糊。
