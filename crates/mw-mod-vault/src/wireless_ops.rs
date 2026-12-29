@@ -28,6 +28,15 @@ pub(crate) fn check_actor(
     Ok(id)
 }
 
+fn need_perm(sys: &VaultSystem, player: Option<PlayerId>, need: Perm) -> Result<(), String> {
+    if let Some(p) = player {
+        if !sys.acl.perm(p).has(need) {
+            return Err("操作者缺少对应的库网权限".into());
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn need_manage(sys: &VaultSystem, player: Option<PlayerId>) -> Result<(), String> {
     if let Some(p) = player {
         if !sys.acl.perm(p).has(Perm::MANAGE) {
@@ -57,6 +66,16 @@ pub(crate) fn exec_wireless(
             let core_pos = parse_pos(parts)?;
             ensure_end(parts)?;
             check_pos(core_pos)?;
+            if let Some((_, old_by, _, _)) = sys
+                .wireless
+                .terminals
+                .get(&term_id)
+                .and_then(WirelessTerminal::bound_info)
+            {
+                if actor != old_by && !sys.acl.perm(actor).has(Perm::MANAGE) {
+                    return Err("不能覆盖他人已绑定的无线终端".into());
+                }
+            }
             let term = sys
                 .wireless
                 .terminals
@@ -75,6 +94,7 @@ pub(crate) fn exec_wireless(
             Vec::new()
         }
         "wt_upgrade" => {
+            need_manage(sys, player)?;
             let _ = check_actor(player, parts)?;
             let term_id: u64 = next_num(parts, "term_id")?;
             let raw = parts.next().ok_or("缺少档位")?;
@@ -90,6 +110,12 @@ pub(crate) fn exec_wireless(
             Vec::new()
         }
         "wt_recharge" | "wt_battery" => {
+            let need = if op == "wt_recharge" {
+                Perm::MANAGE
+            } else {
+                Perm::VIEW
+            };
+            need_perm(sys, player, need)?;
             let _ = check_actor(player, parts)?;
             let term_id: u64 = next_num(parts, "term_id")?;
             ensure_end(parts)?;
@@ -124,6 +150,7 @@ pub(crate) fn exec_wireless(
         "wt_query" | "wt_insert" | "wt_extract" => exec_stock_op(sys, player, op, parts, rules)?,
         "wt_order" => exec_order(sys, player, now_ms, parts, rules)?,
         "wt_job" => {
+            need_perm(sys, player, Perm::VIEW)?;
             let _ = check_actor(player, parts)?;
             let job_id: u64 = next_num(parts, "job_id")?;
             ensure_end(parts)?;

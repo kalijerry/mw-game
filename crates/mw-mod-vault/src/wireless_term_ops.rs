@@ -61,6 +61,9 @@ pub(crate) fn exec_stock_op(
         next_num(parts, "amount")?
     };
     ensure_end(parts)?;
+    if op != "wt_query" && amount == 0 {
+        return Err("存取数量必须大于 0".into());
+    }
     let core_at = sys
         .wireless
         .terminals
