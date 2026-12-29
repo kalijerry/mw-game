@@ -56,6 +56,7 @@ impl Stock {
 mod tests {
     use super::*;
 
+    #[cfg(feature = "factory")]
     #[test]
     fn shapes_built_in_the_background_match_those_built_on_the_spot() {
         let (models, _) = crate::voxel_pack::models();
