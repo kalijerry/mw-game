@@ -112,7 +112,7 @@ impl VoxelGame {
         true
     }
 
-    /// 手持遗迹指南针、便携存储盘或六厅引路图右键、点着的不是可交互方块：交给服务端。
+    /// 手持遗迹指南针、便携存储盘、六厅引路图或地址簿右键、点着的不是可交互方块：交给服务端。
     pub(crate) fn pick_remote_compass(
         &mut self,
         use_pressed: bool,
@@ -123,7 +123,10 @@ impl VoxelGame {
         if !use_pressed
             || matches!(action, Some(UseAction::Use(_)))
             || held.is_none_or(|d| {
-                d.key != "ruin_compass" && d.key != "vault_pocket_disk" && d.key != "realm_map"
+                !matches!(
+                    d.key.as_str(),
+                    "ruin_compass" | "vault_pocket_disk" | "realm_map" | "gate_address_book"
+                )
             })
         {
             return false;
@@ -228,6 +231,33 @@ mod tests {
         inv.sync(&items);
         let map = items.id("realm_map").unwrap();
         inv.inv.set(0, Some(ItemStack::new(map, 1)));
+        inv.select(0);
+        let s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        let use_block = Some(UseAction::Use(CellVec::new(4, 3, 3)));
+        assert!(!game.pick_remote_compass(true, use_block, Some(&s)));
+        assert!(!game.pick_remote_compass(false, None, Some(&s)));
+        assert!(game.pick_remote_compass(true, None, Some(&s)));
+        assert!(matches!(
+            game.remote_use_cmds().as_slice(),
+            [RemoteCmd::ToolUse { .. }]
+        ));
+    }
+
+    #[test]
+    fn gate_address_book_forwards_tool_use_unless_aimed_at_usable_block() {
+        let mut game = remote();
+        let items = ItemRegistry::from_json(
+            r#"{"items":[{"key":"gate_address_book","name":"地址簿","category":"other"}]}"#,
+        )
+        .unwrap();
+        let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        let book = items.id("gate_address_book").unwrap();
+        inv.inv.set(0, Some(ItemStack::new(book, 1)));
         inv.select(0);
         let s = Survival {
             inv: &mut inv,

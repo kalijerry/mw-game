@@ -4,7 +4,6 @@ use crate::authority::fishing::Angling;
 use crate::authority::{
     pack_wire::{content, Tables},
     packs::Resolved,
-    pool::prepare_world,
     publish::{build_items_with_catalog, build_publications},
     service::AuthorityConfig,
     srv_cmd_parse::ServerWorldState,
@@ -14,7 +13,7 @@ use crate::authority::{
 use crate::{save_read::load_consistent_save, sync::Publication};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
-use mw_runtime::{ModuleSet, WorldConfig};
+use mw_runtime::ModuleSet;
 use mw_save::{DirStore, StateStore};
 use mw_world::{ChunkPos, NameTable};
 use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
@@ -68,15 +67,7 @@ pub(in crate::authority) fn build_state(
             drop_sim_gate.clone(),
         );
     }
-    set.with_pack_plan(packs.plan.clone());
-    let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
-    let mut world = set
-        .build(WorldConfig {
-            tick_ms: cfg.tick_ms,
-            threads: world_threads,
-            ..Default::default()
-        })
-        .map_err(|e| anyhow!("authority world build {e:?}"))?;
+    let (mut world, budget) = build_post::build_world(set, &packs.plan, &save.meta, &cfg)?;
     let mut online = super::shared::Sessions::new(&ledger, cfg.initial_revision);
     if packs.load(&mut world, &mut store)? {
         online.restore(&mut store, ledger)?;

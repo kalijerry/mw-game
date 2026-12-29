@@ -3,6 +3,7 @@
 
 pub(super) mod actor_hooks;
 pub(super) mod content;
+pub(in crate::authority) mod gates;
 pub(super) mod hooks;
 mod view;
 

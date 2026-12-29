@@ -129,6 +129,9 @@ pub(super) fn hook(
     if let Some(used) = super::hand_use::realm_map::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
+    if let Some(used) = super::hand_use::gate_book::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
     if let Some(used) = super::factory::layout_card::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }

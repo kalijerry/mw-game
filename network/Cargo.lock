@@ -1772,6 +1772,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-gates"
+version = "0.2.0"
+dependencies = [
+ "mw-gates",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-gear"
 version = "0.2.0"
 dependencies = [
@@ -2231,6 +2239,7 @@ dependencies = [
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
+ "mw-mod-gates",
  "mw-mod-gear",
  "mw-mod-haul",
  "mw-mod-highbay",
