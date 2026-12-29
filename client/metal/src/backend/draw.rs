@@ -16,6 +16,9 @@ impl Backend {
             if let Some(next_origin) = self.origin.follow(frame.eye) {
                 self.origin = next_origin;
             }
+            // 原点更新后、阴影通道编码前按最新 `RenderOrigin` 合并并上传动态网格，避免滞后 1 帧。
+            self.attached
+                .prepare_dynamic(&self.device.raw, self.origin)?;
             let output_size = self.surface.size();
             let render_size = self.targets.render_size;
             let step = self.history.step(
@@ -47,6 +50,7 @@ impl Backend {
             let shadow_cubes = cubes
                 .as_ref()
                 .map(|(count, ibuf)| (unit_vb, unit_ib, ibuf.as_ref(), *count));
+            let dynamic_shadow = self.attached.dynamic_shadow();
             self.shadow.encode(
                 &self.device.raw,
                 &cmd,
@@ -55,6 +59,7 @@ impl Backend {
                 self.origin,
                 &self.world_voxels,
                 shadow_cubes,
+                dynamic_shadow,
             )?;
 
             let weather_params = self.weather.weather_params();
