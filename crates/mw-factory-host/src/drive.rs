@@ -82,7 +82,9 @@ impl FactoryState {
         events: &[WorldEvent],
     ) -> Vec<Dropped> {
         self.wire_structures(world, events);
-        self.thermal.take_dropped()
+        let mut out = self.thermal.take_dropped();
+        out.extend(self.process.take_dropped());
+        out
     }
 
     /// 同 [`Self::apply_structures`]，退出的货物留到下一次再取。

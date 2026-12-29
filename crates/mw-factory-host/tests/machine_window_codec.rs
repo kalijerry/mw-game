@@ -249,4 +249,47 @@ fn process_window_round_trips_and_rejects_bad_flags() {
     for cut in 0..bytes.len() {
         assert!(MachineWindow::decode(&bytes[..cut]).is_err(), "cut {cut}");
     }
+    // 非法枚举、标记及超上限数量都必须拒绝。
+    let p0 = MachineWindow {
+        process: None,
+        ..w.clone()
+    }
+    .encode()
+    .len()
+        - 1;
+    let mut bad_present = bytes.clone();
+    bad_present[p0] = 2;
+    assert!(MachineWindow::decode(&bad_present).is_err());
+    let mut bad_formed = bytes.clone();
+    bad_formed[p0 + 1] = 2;
+    assert!(MachineWindow::decode(&bad_formed).is_err());
+    let mut bad_stall = bytes.clone();
+    bad_stall[p0 + 10] = 4;
+    assert!(MachineWindow::decode(&bad_stall).is_err());
+    let mut bad_issues = bytes.clone();
+    bad_issues[p0 + 15] = 65;
+    assert!(MachineWindow::decode(&bad_issues).is_err());
+    let mut bad_fluid = bytes.clone();
+    let qty_at = bytes
+        .windows(4)
+        .rposition(|s| s == 500u32.to_le_bytes())
+        .unwrap();
+    bad_fluid[qty_at + 4] = 2;
+    assert!(MachineWindow::decode(&bad_fluid).is_err());
+    let port_n_at = MachineWindow {
+        process: Some(mw_factory_host::ProcessWindow {
+            ports: Vec::new(),
+            ..w.process.clone().unwrap()
+        }),
+        ..w.clone()
+    }
+    .encode()
+    .len()
+        - 1;
+    let mut bad_kind = bytes.clone();
+    bad_kind[port_n_at + 1] = 7;
+    assert!(MachineWindow::decode(&bad_kind).is_err());
+    let mut bad_ports = bytes.clone();
+    bad_ports[port_n_at] = 65;
+    assert!(MachineWindow::decode(&bad_ports).is_err());
 }

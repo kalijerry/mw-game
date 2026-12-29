@@ -73,7 +73,14 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
         let [x, y, z] = port.pos.map(|v| v.to_string());
         let index = port.index.to_string();
         let contents = if port.kind == 4 {
-            crate::i18n::tr("play.process.port.powered")
+            let key = if !p.formed {
+                "play.process.port.paused"
+            } else if p.stall == 3 {
+                "play.process.port.unlinked"
+            } else {
+                "play.process.port.powered"
+            };
+            crate::i18n::tr(key)
         } else if port.contents.is_empty() {
             crate::i18n::tr("play.process.port.empty")
         } else {
@@ -101,4 +108,64 @@ pub fn process_lines(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> Vec<St
         ));
     }
     lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_factory_host::{PowerFeed, ProcessPortRow, ProcessWindow, WindowState};
+
+    fn win(formed: bool, stall: u8) -> MachineWindow {
+        MachineWindow {
+            rev: 1,
+            state: WindowState::Idle,
+            reason: 0,
+            reason_item: String::new(),
+            missing: Vec::new(),
+            progress: (0, 0),
+            energy: 0,
+            inputs: Vec::new(),
+            outputs: Vec::new(),
+            generator: None,
+            recipes: Vec::new(),
+            choice: None,
+            must_pick: false,
+            valve: None,
+            meter: None,
+            outages: None,
+            pumped: None,
+            feed: PowerFeed::Unneeded,
+            faces: 0,
+            tanks: Vec::new(),
+            page: Vec::new(),
+            process: Some(ProcessWindow {
+                formed,
+                segments: 3,
+                slots: 1,
+                stall,
+                issues: Vec::new(),
+                ports: vec![ProcessPortRow {
+                    kind: 4,
+                    index: 0,
+                    pos: [0, 0, 1],
+                    contents: Vec::new(),
+                }],
+                supply_buf: 0,
+            }),
+        }
+    }
+
+    #[test]
+    fn energy_port_text_tracks_formed_and_stall_state() {
+        let ok = process_lines(&win(true, 0), &|k| k.to_owned());
+        assert!(ok.iter().any(|l| l.contains(&crate::i18n::tr("play.process.port.powered"))));
+        let unlinked = process_lines(&win(true, 3), &|k| k.to_owned());
+        assert!(unlinked
+            .iter()
+            .any(|l| l.contains(&crate::i18n::tr("play.process.port.unlinked"))));
+        let broken = process_lines(&win(false, 1), &|k| k.to_owned());
+        assert!(broken
+            .iter()
+            .any(|l| l.contains(&crate::i18n::tr("play.process.port.paused"))));
+    }
 }

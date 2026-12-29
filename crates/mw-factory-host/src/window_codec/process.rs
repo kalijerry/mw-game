@@ -59,6 +59,9 @@ impl Reader<'_> {
         let segments = self.u32()?;
         let slots = self.u32()?;
         let stall = self.u8()?;
+        if stall > 3 {
+            return Err("工艺结构停工原因无效".into());
+        }
         let supply_buf = self.u32()?;
         let issue_n = usize::from(self.u8()?);
         if issue_n > MAX_ISSUES {
@@ -82,6 +85,9 @@ impl Reader<'_> {
         let mut ports = Vec::with_capacity(port_n);
         for _ in 0..port_n {
             let kind = self.u8()?;
+            if kind > 6 {
+                return Err("工艺结构口位种类无效".into());
+            }
             let index = self.u8()?;
             let pos = take_pos(&mut self.0).map_err(|_| "长度")?;
             let content_n = usize::from(self.u8()?);

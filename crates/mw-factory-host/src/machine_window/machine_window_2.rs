@@ -219,7 +219,7 @@ impl FactoryState {
         let process = self.process_window(pos);
         let feed = match (&process, feed) {
             (Some(p), PowerFeed::Loose)
-                if p.ports.iter().any(|port| port.kind == 4) && p.stall != 3 =>
+                if p.formed && p.ports.iter().any(|port| port.kind == 4) && p.stall != 3 =>
             {
                 PowerFeed::Cable
             }

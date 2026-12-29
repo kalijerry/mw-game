@@ -100,7 +100,9 @@ impl ProcessSite {
                     }
                 }
             }
+            unit.settle_supply();
             unit.sync_stall();
+            unit.sync_budget();
             let hold = unit.should_hold();
             if let Some(ctrl_arc) = unit.ctrl_machine.as_ref().and_then(Weak::upgrade) {
                 ctrl_arc

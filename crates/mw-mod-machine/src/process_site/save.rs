@@ -61,6 +61,7 @@ impl ProcessSite {
                 .u8(facing_to_u8(u.facing))
                 .u32(u.segments)
                 .u32(u.supply_buf)
+                .u32(u.supply_owed)
                 .u64(u.last_seq)
                 .u32(u.ports.len() as u32);
             for p in &u.ports {
@@ -96,6 +97,7 @@ impl ProcessSite {
             let facing = facing_from_u8(r.u8()?)?;
             let segments = r.u32()?;
             let supply_buf = r.u32()?;
+            let supply_owed = r.u32()?;
             let last_seq = r.u64()?;
             let port_count = r.u32()? as usize;
             let mut ports = Vec::new();
@@ -131,6 +133,7 @@ impl ProcessSite {
                 supply_item: meta.supply_item,
                 supply_per_batch: spec.supply_per_batch,
                 supply_buf,
+                supply_owed,
                 last_seq,
                 accepted_inputs: meta.accepted_inputs.clone(),
                 stall: if formed {

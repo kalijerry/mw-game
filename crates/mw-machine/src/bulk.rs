@@ -36,6 +36,11 @@ impl Machine {
         self.next_seq
     }
 
+    /// 设置最多还能新开的批数（`None` 不限，`Some(n)` 由宿主按耗材余额核定；不入档）。
+    pub fn set_start_budget(&mut self, budget: Option<u64>) {
+        self.start_budget = budget;
+    }
+
     /// 这一批实际并几份：受上限、订单余量、进料和出料空位限制；调用方已确认至少一份能开工。
     pub(crate) fn bulk_runs(&self, order: &Order) -> u32 {
         let recipe = &order.recipe;

@@ -98,6 +98,7 @@ fn breaking_one_block_pauses_and_rebuilding_resumes_with_batches_kept() {
     let win = rig.state.machine_window(CTRL, 1).expect("broken window");
     assert_eq!(win.process.as_ref().unwrap().stall, 1);
     assert_eq!(win.process.as_ref().unwrap().issues.len(), 1);
+    assert_ne!(win.feed, mw_factory_host::PowerFeed::Cable);
     rig.state.advance(3_000).unwrap();
     let paused = rig
         .state

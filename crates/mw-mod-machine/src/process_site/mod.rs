@@ -15,7 +15,7 @@ pub use transfer::PROCESS_PERIOD_MS;
 pub use view::{ProcessIssue, ProcessPortView, ProcessView};
 
 use crate::Workshop;
-use mw_machine::{Factory, Machine};
+use mw_machine::{Dropped, Factory, Machine};
 use mw_structure::{Facing, Formed, PortKind, Report};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,6 +68,7 @@ pub(super) struct Unit {
     pub(super) supply_item: Option<u32>,
     pub(super) supply_per_batch: u32,
     pub(super) supply_buf: u32,
+    pub(super) supply_owed: u32,
     pub(super) last_seq: u64,
     pub(super) accepted_inputs: Vec<u32>,
     pub(super) stall: ProcessStall,
@@ -78,6 +79,7 @@ pub(super) struct Unit {
 pub(super) struct SharedState {
     pub(super) units: BTreeMap<BlockPos, Unit>,
     pub(super) last_transfer_ms: u64,
+    pub(super) dropped: Vec<Dropped>,
 }
 
 /// 全部工艺结构控制器的运行宿主。
@@ -116,6 +118,7 @@ impl ProcessSite {
         let shared = Arc::new(RwLock::new(SharedState {
             units: BTreeMap::new(),
             last_transfer_ms: u64::MAX,
+            dropped: Vec::new(),
         }));
         shop.factory
             .plant
@@ -131,6 +134,12 @@ impl ProcessSite {
     /// 这种方块是不是已登记工艺结构的控制器。
     pub fn is_controller(&self, block: BlockId) -> bool {
         self.by_block.contains_key(&block)
+    }
+
+    /// 取走拆除控制器时无法放回耗材口的残留耗材。
+    pub fn take_dropped(&mut self) -> Vec<Dropped> {
+        let mut state = self.shared.write().unwrap_or_else(|e| e.into_inner());
+        std::mem::take(&mut state.dropped)
     }
 
     /// 处理世界事件与结构检查结果；区块流出时保留已成形结构继续运转。
@@ -154,10 +163,11 @@ impl ProcessSite {
                             continue;
                         }
                         let (old, new) = (factory.base_block(old), factory.base_block(new));
-                        if old != new && state.units.contains_key(&pos) && !self.is_controller(new)
-                        {
-                            state.units.remove(&pos);
-                            touched = true;
+                        if old != new && !self.is_controller(new) {
+                            if let Some(removed) = state.units.remove(&pos) {
+                                transfer::refund_supply(pos, removed, &mut state.dropped);
+                                touched = true;
+                            }
                         }
                         if let Some(&spec_idx) = self.by_block.get(&new) {
                             self.insert_unit(&mut state, pos, spec_idx);
@@ -251,6 +261,7 @@ impl ProcessSite {
             supply_item: meta.supply_item,
             supply_per_batch: spec.supply_per_batch,
             supply_buf: 0,
+            supply_owed: 0,
             last_seq: 0,
             accepted_inputs: meta.accepted_inputs.clone(),
             stall: ProcessStall::Unformed,

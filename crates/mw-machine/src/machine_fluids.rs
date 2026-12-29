@@ -153,43 +153,49 @@ impl Machine {
 }
 
 /// Move as much fluid as fits from `src` to `dst` without spilling or mixing fluids.
+///
+/// Acquires both write locks in `Arc` pointer order so concurrent opposite-direction
+/// calls cannot deadlock or lose fluid between checking capacity and filling.
 pub fn transfer_tank(src: &Arc<RwLock<Tank>>, dst: &Arc<RwLock<Tank>>) -> u32 {
     if Arc::ptr_eq(src, dst) {
         return 0;
     }
-    let Some((fluid, avail)) = src.read().unwrap_or_else(|e| e.into_inner()).contents() else {
+    let src_addr = Arc::as_ptr(src) as usize;
+    let dst_addr = Arc::as_ptr(dst) as usize;
+    let (mut s, mut d);
+    if src_addr < dst_addr {
+        s = src.write().unwrap_or_else(|e| e.into_inner());
+        d = dst.write().unwrap_or_else(|e| e.into_inner());
+    } else {
+        d = dst.write().unwrap_or_else(|e| e.into_inner());
+        s = src.write().unwrap_or_else(|e| e.into_inner());
+    }
+    let Some((fluid, avail)) = s.contents() else {
         return 0;
     };
     if avail == 0 {
         return 0;
     }
-    let space = {
-        let d = dst.read().unwrap_or_else(|e| e.into_inner());
-        match d.contents() {
-            Some((f, _)) if f != fluid => 0,
-            _ => d.space(),
-        }
+    let space = match d.contents() {
+        Some((f, _)) if f != fluid => 0,
+        _ => d.space(),
     };
     let want = avail.min(space);
     if want == 0 {
         return 0;
     }
-    let Some((f, drained)) = src.write().unwrap_or_else(|e| e.into_inner()).drain(want) else {
+    let Some((f, drained)) = s.drain(want) else {
         return 0;
     };
     if drained == 0 {
         return 0;
     }
-    let mut d = dst.write().unwrap_or_else(|e| e.into_inner());
-    if d.fill(f, drained).is_err() {
-        drop(d);
-        let _ = src
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .fill(f, drained);
-        return 0;
+    let put = d.fill(f, drained).unwrap_or(0);
+    if put < drained {
+        let refunded = s.fill(f, drained - put).unwrap_or(0);
+        debug_assert_eq!(refunded, drained - put, "refund to locked source tank");
     }
-    drained
+    put
 }
 
 impl Machine {
