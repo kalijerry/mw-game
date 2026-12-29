@@ -1,0 +1,2 @@
+# 地表群系：当前双端方块表尚未接入 surface_v2 方块，接入后移除。
+resin_block crates/mw-worldgen/src/surface_v2/blocks.rs
