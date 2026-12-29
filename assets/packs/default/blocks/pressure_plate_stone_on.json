@@ -1,0 +1,28 @@
+{
+  "base:pressure_plate_stone_on": {
+    "faces": {
+      "all": "polished_stone"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "polished_stone"
+          },
+          "from": [
+            1,
+            0,
+            1
+          ],
+          "to": [
+            15,
+            0.5,
+            15
+          ]
+        }
+      ]
+    },
+    "render": "cutout"
+  }
+}

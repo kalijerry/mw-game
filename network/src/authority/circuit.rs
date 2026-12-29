@@ -3,6 +3,9 @@
 //! 写回与设备外观走同一条路（先写交接日志）。电路状态自己存一个域，与区块同一批次提交；
 //! 崩溃后从上个存档点的状态继续，并按重放后的方块对账。
 
+pub(in crate::authority) mod extra;
+#[cfg(test)]
+mod extra_tests;
 pub(in crate::authority) mod pistons;
 mod sense;
 
@@ -30,6 +33,8 @@ pub(super) struct CircuitHost {
     pub(super) chips: ChipLog,
     /// 当前维度的活塞伸出状态与动作记录。
     pub(in crate::authority) pistons: pistons::PistonHost,
+    /// 上一拍各在线实体脚下格，用于脚步振动边沿检测。
+    prev_feet: BTreeSet<Cell>,
 }
 
 fn corner(c: ChunkPos) -> Cell {
@@ -51,6 +56,7 @@ impl CircuitHost {
             link: Link::open(store)?,
             chips: ChipLog::open(store)?,
             pistons,
+            prev_feet: BTreeSet::new(),
         })
     }
 
@@ -172,11 +178,14 @@ impl AuthorityState {
         self.hear_factory()?;
         self.hear_vault(now);
         let senses = self.circuit_senses(&feet);
+        let mut prev_feet = std::mem::take(&mut self.circuit.prev_feet);
+        self.step_extra_circuit_inputs(&feet, &mut prev_feet)?;
+        self.circuit.prev_feet = prev_feet;
         let host = &mut self.circuit;
         host.site.sense(senses);
         let out = host.site.advance(now, &feet);
         self.tell_factory(&out.ports)?;
-        // 炸药从没信号变成有信号的那一刻点着；活塞接收全部边沿信号。
+        // 炸药从没信号变成有信号的那一刻点着；活塞与门/铃/铁活板门接收全部边沿信号。
         let lit: Vec<Cell> = out
             .signals
             .iter()
@@ -190,6 +199,7 @@ impl AuthorityState {
         }
         if !piston_signals.is_empty() {
             self.step_pistons(&piston_signals)?;
+            self.handle_extra_signals(&piston_signals)?;
         }
         if writes.is_empty() {
             return Ok(());

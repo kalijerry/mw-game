@@ -17,23 +17,35 @@
 #![deny(missing_docs)]
 
 mod blocks;
+mod compare;
+mod extra_blocks;
 mod piece;
 mod sensor;
 mod sheet;
 mod site;
 mod site_capture;
 mod site_chip;
+mod site_extra;
 mod site_hold;
 mod site_look;
 mod site_port;
 mod site_save;
 mod site_switch;
+mod site_vibration;
 mod tone;
+mod tripwire;
 
 pub use blocks::{register_blocks, register_piston_blocks, Pieces};
+pub use compare::{container_level, crafter_level, reading_level, CompareReading};
+pub use extra_blocks::{
+    register_extra_signal_blocks, PlateKind, COPPER_BULB_TIERS, IRON_DOORS, IRON_TRAPDOORS,
+    RESONANCE_CRYSTAL, SIGNAL_BLOCK, TRAPPED_CHEST,
+};
 pub use mw_signal::{
-    offset_cell_checked, piston_face_from_block_name, plan_sticky_piston_push, Cell, Change,
-    PistonAction, StickyKind, FACES,
+    line_blocked_by_wool, offset_cell_checked, piston_face_from_block_name,
+    plan_sticky_piston_push, sensor_accepts, within_vibration_radius, Cell, Change, PistonAction,
+    StickyKind, VibrationEvent, VibrationKind, FACES, MAX_RESONANCE_HOPS,
+    MAX_VIBRATION_EVENTS_PER_STEP, VIBRATION_RADIUS,
 };
 pub use piece::{activate, Gate, Look, Piece, Switch, COLORS, RECEIVERS};
 pub use sensor::{Senses, Sensor, MOB_RADIUS, PLAYER_RADIUS, PULSE_STEPS};
@@ -42,4 +54,6 @@ pub use site::{Output, Site, BUTTON_STEPS, LOOK_BUDGET, LOOK_STEPS, STEP_MS};
 pub use site_chip::{ChipSource, CHIP_RATE};
 pub use site_port::{PortInput, LINK_MS};
 pub use site_save::DOMAIN;
+pub use site_vibration::{SignalProbe, VIBRATION_PULSE_STEPS};
 pub use tone::Tone;
+pub use tripwire::{evaluate_tripwires, hook_face, opposite_front, scan_tripwire_line, MAX_TRIPWIRE_LEN};

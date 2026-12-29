@@ -29,7 +29,7 @@ impl Site {
                 set: self.chips.has(cell),
                 front,
             },
-            other => other,
+            other => self.extra_wanted(cell, other).unwrap_or(other),
         })
     }
 
@@ -60,6 +60,10 @@ impl Site {
             let piece = s.piece;
             if let Piece::Door { upper, .. } = piece {
                 left -= usize::from(self.swing(lower_half(cell, upper), writes));
+                continue;
+            }
+            if let Piece::IronDoor { upper, .. } = piece {
+                left -= usize::from(self.swing_iron_door(lower_half(cell, upper), writes));
                 continue;
             }
             match self.wanted(cell).filter(|w| *w != piece) {

@@ -49,6 +49,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "ruins"
     "hull"
     "pistons"
+    "signal_extra"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -90,6 +91,24 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "welding_torch",
         ]),
         "pistons" => Some(&["piston", "sticky_piston", "slime_block", "honey_block"]),
+        "signal_extra" => Some(&[
+            "signal_block",
+            "copper_bulb",
+            "copper_bulb_exposed",
+            "copper_bulb_weathered",
+            "copper_bulb_oxidized",
+            "pressure_plate_stone",
+            "pressure_plate_light",
+            "pressure_plate_heavy",
+            "tripwire_hook",
+            "tripwire",
+            "trapped_chest",
+            "iron_door",
+            "iron_trapdoor",
+            "vibration_sensor",
+            "tuned_vibration_sensor",
+            "signal_resonance_crystal",
+        ]),
         _ => None,
     }
 }

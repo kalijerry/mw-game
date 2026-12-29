@@ -1,0 +1,12 @@
+{
+  "base:copper_bulb_on": {
+    "faces": {
+      "all": "rig_lamp_amber"
+    },
+    "model": "faces",
+    "light": {
+      "color": "#ffc26a",
+      "level": 15
+    }
+  }
+}

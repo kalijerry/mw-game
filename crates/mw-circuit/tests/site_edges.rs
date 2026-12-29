@@ -265,12 +265,15 @@ fn a_save_from_before_ports_still_opens() {
     site.advance(0, &[]);
     site.advance(500, &[]);
     let mut old = site.save().unwrap();
-    // 第 1 版：外层与核心的版本号都是 1，末尾没有“还没生效的输出”、图纸和芯片三张空表。
-    old.truncate(old.len() - 3 * 4);
+    // 第 1 版：外层版本为 1（末尾没有 links/chips/extra 九张空表），核心版本为 1（末尾没有附加状态空表）。
+    old.truncate(old.len() - 9 * 4);
     old[0] = 1;
     let core = 1 + 8 + 3 * 4 + 4;
-    assert_eq!(old[core], 2);
+    let core_len = u32::from_le_bytes(old[core - 4..core].try_into().unwrap());
+    assert_eq!(old[core], 3);
     old[core] = 1;
+    old.truncate(core + core_len as usize - 4);
+    old[core - 4..core].copy_from_slice(&(core_len - 4).to_le_bytes());
     let mut back = Site::load(&old).unwrap();
     assert_eq!(back.level([1, 0, 0]), 15);
     assert_eq!(back.save(), site.save());

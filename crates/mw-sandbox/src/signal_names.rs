@@ -23,9 +23,27 @@ pub(crate) fn signal_item(name: &str) -> Option<&str> {
     let name = name
         .strip_suffix("_on")
         .or_else(|| name.strip_suffix("_busy"))
+        .or_else(|| name.strip_suffix("_open"))
         .unwrap_or(name);
+    if matches!(
+        name,
+        "iron_door_lower_closed"
+            | "iron_door_upper_closed"
+            | "iron_door_lower"
+            | "iron_door_upper"
+    ) {
+        return Some("iron_door");
+    }
     let mode = SIGNAL_MODES.iter().find(|(mode, _)| *mode == name);
     Some(mode.map_or(name, |(_, item)| item))
+}
+
+/// 扩展信号物品到默认放置方块的特殊映射（例如 `iron_door` -> 下半关门）。
+pub(crate) fn extra_block_for_item(item: &str) -> Option<&'static str> {
+    match item {
+        "iron_door" => Some("base:iron_door_lower_closed"),
+        _ => None,
+    }
 }
 
 /// 普通活塞标准键名。

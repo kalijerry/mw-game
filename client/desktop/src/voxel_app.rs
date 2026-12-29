@@ -57,6 +57,7 @@ mod seed;
 mod shaders;
 pub(crate) mod shell;
 mod shot;
+mod signal_probe;
 mod snapshot;
 mod speed_dial;
 mod status;
