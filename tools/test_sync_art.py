@@ -23,7 +23,7 @@ class SyncArtTest(unittest.TestCase):
 
     def test_only_affected_steps_run(self):
         self.assertEqual(self.scripts(), [])
-        self.assertEqual(self.scripts("art/README.md", "docs/x.md", "tools/test_rigs.py", sync_art.MARK), [])
+        self.assertEqual(self.scripts("art/README.md", "crates/x/data.json", "tools/test_rigs.py", sync_art.MARK), [])
         self.assertEqual(self.scripts("art/items/bow.bbmodel"), ["held_model.py"])
         self.assertEqual(self.scripts("art/blocks/a.json"), list(sync_art.PACKS))
         self.assertEqual(self.scripts("art/machines/a.bbmodel"), ["gen_bodies.py", *sync_art.PACKS])
