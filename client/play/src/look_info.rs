@@ -49,6 +49,7 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         rows.extend(self.factory_readout_line(pos));
         rows.extend(self.look_pack_block(pos, &id));
+        rows.extend(self.signal_look_lines(pos, &id));
         #[cfg(feature = "vault")]
         rows.extend(self.vault_look_lines(pos));
         #[cfg(all(feature = "factory", feature = "farm"))]

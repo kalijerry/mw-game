@@ -82,6 +82,8 @@ pub struct HudInfo<'a> {
     pub pure_base: bool,
     /// 只读底座四幕主线 HUD 视图（未同步时为 `None`）。
     pub mainline: Option<mw_ui::mainline::MainlineHudView>,
+    /// 只读任务书引导/追踪卡片视图（取代开局目标；未同步或无待办时为 `None`）。
+    pub quest_goal: Option<mw_ui::QuestGoalView>,
     /// 只读废城探险 HUD 视图（未同步时为 `None`）。
     pub expedition: Option<mw_ui::expedition::ExpeditionHudView>,
     /// 只读魔法玩法包进度与失稳预警视图（未同步时为 `None`）。

@@ -1,0 +1,11 @@
+{
+  "base:tuned_vibration_sensor": {
+    "faces": {
+      "down": "tech_stone_top",
+      "front": "tech_stone_shell_violet",
+      "side": "tech_stone_shell_violet",
+      "up": "tech_stone_carved_eye_crystal"
+    },
+    "model": "faces"
+  }
+}

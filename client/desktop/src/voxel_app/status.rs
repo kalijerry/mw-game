@@ -75,6 +75,7 @@ pub fn hud_info<'a>(
         skin: ui.skin(),
         pure_base: game.is_pure_base_mainline(),
         mainline: crate::overlay::mainline_hud_view(game.mainline_hud()),
+        quest_goal: ui.ui.quest_goal(ui.items()),
         expedition: crate::overlay::expedition_hud_view(game.expedition_hud()),
         magic: crate::overlay::magic_hud_view(game.magic_hud(), false),
         bio: crate::overlay::bio_hud_view(game.bio_hud(), false),

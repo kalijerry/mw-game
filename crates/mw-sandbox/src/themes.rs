@@ -59,6 +59,8 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "mobility"
     "emitters"
     "surface_biomes"
+    "signal_extra"
+    "connectors"
     "brewing"
 };
 
@@ -208,6 +210,25 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "wildflower_cluster",
             "tall_dry_grass",
         ]),
+        "signal_extra" => Some(&[
+            "signal_block",
+            "copper_bulb",
+            "copper_bulb_exposed",
+            "copper_bulb_weathered",
+            "copper_bulb_oxidized",
+            "pressure_plate_stone",
+            "pressure_plate_light",
+            "pressure_plate_heavy",
+            "tripwire_hook",
+            "tripwire",
+            "trapped_chest",
+            "iron_door",
+            "iron_trapdoor",
+            "vibration_sensor",
+            "tuned_vibration_sensor",
+            "signal_resonance_crystal",
+        ]),
+        "connectors" => Some(&["stone_wall", "iron_bars", "chain"]),
         _ => None,
     }
 }

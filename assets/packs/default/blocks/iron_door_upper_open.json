@@ -1,0 +1,28 @@
+{
+  "base:iron_door_upper_open": {
+    "faces": {
+      "all": "grate_iron"
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "grate_iron"
+          },
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            3,
+            16,
+            16
+          ]
+        }
+      ]
+    },
+    "render": "cutout"
+  }
+}

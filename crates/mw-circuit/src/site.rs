@@ -72,6 +72,11 @@ pub struct Site {
     pub(crate) senses: Senses,
     pub(crate) clocks: BTreeSet<Cell>,
     pub(crate) hits: BTreeMap<Cell, u32>,
+    /// 比较/相减元件坐标，供背面模拟读数刷新。
+    pub(crate) comparators: BTreeSet<Cell>,
+    /// 石/轻/重压力板坐标。
+    pub(crate) extra_plates: BTreeSet<Cell>,
+    pub(crate) extra: crate::site_extra::ExtraState,
     /// 六向侦测器状态与发射器/投掷器轮询游标。
     pub(crate) observers: crate::site_observer::Observers,
 }
@@ -153,9 +158,15 @@ impl Site {
     /// 这几格的外观没能写进世界，下次更新时再核对。
     pub fn recheck(&mut self, cells: impl IntoIterator<Item = Cell>) {
         for cell in cells {
-            if let Some(Piece::Door { upper, .. }) = self.shown.get(&cell).map(|s| s.piece) {
-                // 门平时只在信号变化时动作，没写成的要另外记下。
-                self.retry.insert(lower_half(cell, upper));
+            match self.shown.get(&cell).map(|s| s.piece) {
+                Some(Piece::Door { upper, .. }) => {
+                    // 门平时只在信号变化时动作，没写成的要另外记下。
+                    self.retry.insert(lower_half(cell, upper));
+                }
+                Some(Piece::IronDoor { upper, .. }) => {
+                    self.extra.iron_retry.insert(lower_half(cell, upper));
+                }
+                _ => {}
             }
             self.enqueue(cell);
         }

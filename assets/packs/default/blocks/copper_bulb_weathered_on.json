@@ -1,0 +1,12 @@
+{
+  "base:copper_bulb_weathered_on": {
+    "faces": {
+      "all": "tech_brass_port_heat_teal_t3"
+    },
+    "model": "faces",
+    "light": {
+      "color": "#8ee8d8",
+      "level": 8
+    }
+  }
+}

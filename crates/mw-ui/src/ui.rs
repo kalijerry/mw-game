@@ -85,6 +85,7 @@ pub struct Ui {
     pub(crate) bookmarks: mw_items::BookmarkStore,
     pub(crate) hud_tracker: crate::hud_tracker::HudTrackerConfig,
     pub(crate) hud_avoid: Vec<crate::draw::Rect>,
+    pub(crate) quest_tracker_external: bool,
     /// 玩家是否死亡：死亡时 HUD 不画准星（死亡界面盖在上面），由 voxel_app 每帧同步。
     pub dead: bool,
     pub(crate) col_nav: crate::pad_nav::ThreeColNav,
@@ -172,6 +173,7 @@ impl Ui {
             bookmarks,
             hud_tracker: Default::default(),
             hud_avoid: Vec::new(),
+            quest_tracker_external: false,
             dead: false,
             col_nav: Default::default(),
             overlay_hidden: false,
