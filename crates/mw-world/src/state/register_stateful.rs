@@ -62,13 +62,25 @@ impl Registry {
         base: BlockDef,
         kind: StateKind,
     ) -> Result<BlockId, String> {
+        let faces = base.textures;
+        self.register_stateful_textured(base, kind, |i| textures(kind, faces, i))
+    }
+
+    /// 同 [`Registry::register_stateful`]，但每个变体的六面纹理槽由 `faces(变体下标)` 给出。
+    /// 给贴图有走向的方块用：槽只换面不转图，转过的图案要占自己的槽。
+    pub fn register_stateful_textured(
+        &mut self,
+        base: BlockDef,
+        kind: StateKind,
+        faces: impl Fn(u8) -> [u32; 6],
+    ) -> Result<BlockId, String> {
         let first = BlockId(u32::try_from(self.len()).map_err(|_| "方块编号已用尽".to_string())?);
         for i in 0..kind.variants() {
             let mut def = base.clone();
             if i > 0 {
                 def.name = crate::mount::variant_name(kind, &base.name, kind.labels()[i as usize]);
             }
-            def.textures = textures(kind, base.textures, i);
+            def.textures = faces(i);
             match kind {
                 StateKind::Slab if i == 2 => def.shape = Shape::Full,
                 StateKind::Slab => {

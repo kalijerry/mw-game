@@ -270,6 +270,16 @@ pub fn parse(line: &str) -> Result<Command, String> {
         },
         "edit" => crate::edit::parse_edit_args(&args),
         "forceload" => crate::forceload::parse_forceload(&args).ok_or_else(bad),
+        "shell" => match args.as_slice() {
+            [] => Ok(Command::Shell(4)),
+            [n] => n
+                .parse()
+                .ok()
+                .filter(|n| (1..=10).contains(n))
+                .map(Command::Shell)
+                .ok_or_else(bad),
+            _ => Err(bad()),
+        },
         "heal" => match args.as_slice() {
             [] => Ok(Command::Heal(None)),
             [n] if n.parse::<u32>().is_ok() => heal(n),

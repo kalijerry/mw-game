@@ -1,0 +1,12 @@
+{
+  "base:iron_hull_riveted:z": {
+    "faces": {
+      "down": "hull_iron_riveted",
+      "north": "hull_iron_end",
+      "side": "hull_iron_riveted_flat",
+      "south": "hull_iron_end",
+      "up": "hull_iron_riveted"
+    },
+    "model": "faces"
+  }
+}

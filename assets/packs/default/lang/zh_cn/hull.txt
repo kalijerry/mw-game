@@ -4,3 +4,5 @@ item.steel_hull_riveted = 铆接钢船板
 item.steel_hull_welded = 焊接钢船板
 item.hull_hammer = 整形锤
 item.welding_torch = 补焊枪
+chat.cmd.shell.help = 朝视线打一发试射炮弹，打在载具钢板上（威力 1–10，默认 4）
+chat.arg.shell.power = 威力 1–10

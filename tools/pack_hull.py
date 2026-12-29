@@ -1,7 +1,6 @@
 """Steel plate blocks of ship hulls (riveted or welded, iron or steel) and the two tools that mend them.
 
-The `side` tile has its seams running along the block's axis, so the laying direction shows once the
-axis variants turn it. Placeholder art; the final look is the art owner's.
+Seams run along the block's axis on every face that shows them, so the laying direction is visible. Placeholder art; the final look is the art owner's.
 """
 from pack_canvas import Canvas
 from pack_hand_tools import hammer
@@ -11,20 +10,28 @@ METALS = (("iron", "steel"), ("steel", "slate"))
 JOINTS = ("riveted", "welded")
 
 
-def _face(size, ramp, joint):
+def _face(size, ramp, joint, flat=False):
+    """Seams run up the tile, or across it when `flat`."""
     c = Canvas(size)
+
+    def rect(x0, y0, x1, y1, color):
+        c.rect(*((y0, x0, y1, x1) if flat else (x0, y0, x1, y1)), color)
+
+    def dot(x, y, color):
+        c.pixel(*((y, x) if flat else (x, y)), color)
+
     c.rect(0, 0, 16, 16, ramp[2])
     for x in (0, 8):  # one seam every half block, along the laying direction
         if joint == "riveted":
-            c.rect(x, 0, x + 1, 16, ramp[0])
-            c.rect(x + 1, 0, x + 4, 16, ramp[3])  # the overlapping strake
+            rect(x, 0, x + 1, 16, ramp[0])
+            rect(x + 1, 0, x + 4, 16, ramp[3])  # the overlapping strake
             for y in (1, 5, 9, 13):
-                c.pixel(x + 2, y, ramp[4])
-                c.pixel(x + 2, y + 1, ramp[0])
+                dot(x + 2, y, ramp[4])
+                dot(x + 2, y + 1, ramp[0])
         else:
             for y in range(16):  # a continuous bead
-                c.pixel(x, y, ramp[3 if y % 3 else 4])
-                c.pixel(x + 1, y, ramp[1 if y % 3 else 3])
+                dot(x, y, ramp[3 if y % 3 else 4])
+                dot(x + 1, y, ramp[1 if y % 3 else 3])
     return c.image()
 
 
@@ -54,19 +61,29 @@ def hull_tiles(size=16):
         out[f"hull_{metal}_end"] = _end(size, RAMPS[ramp])
         for joint in JOINTS:
             out[f"hull_{metal}_{joint}"] = _face(size, RAMPS[ramp], joint)
+            out[f"hull_{metal}_{joint}_flat"] = _face(size, RAMPS[ramp], joint, flat=True)
     return out
 
 
 def hull_blocks():
-    """Entries without the base: prefix."""
-    return {
-        f"{metal}_hull_{joint}": {
-            "model": "faces",
-            "faces": {"down": f"hull_{metal}_end", "side": f"hull_{metal}_{joint}", "up": f"hull_{metal}_end"},
-        }
-        for metal, _ in METALS
-        for joint in JOINTS
-    }
+    """Entries without the base: prefix.
+
+    The `:x` and `:z` states move textures between faces without turning them, so each one names
+    its faces: the ends sit on the axis, and the seams run along it everywhere else.
+    """
+    out = {}
+    for metal, _ in METALS:
+        end = f"hull_{metal}_end"
+        for joint in JOINTS:
+            up, flat = f"hull_{metal}_{joint}", f"hull_{metal}_{joint}_flat"
+            name = f"{metal}_hull_{joint}"
+            for label, faces in (
+                ("", {"down": end, "up": end, "side": up}),
+                (":x", {"east": end, "west": end, "side": flat, "up": flat, "down": flat}),
+                (":z", {"north": end, "south": end, "side": flat, "up": up, "down": up}),
+            ):
+                out[name + label] = {"model": "faces", "faces": faces}
+    return out
 
 
 def hull_icons():

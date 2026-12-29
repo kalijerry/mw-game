@@ -87,6 +87,7 @@ pub(crate) fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String>
             Ok(vec![format!("重力已切换为 {} m/s²", if old { 32 } else { 20 })])
         }
         Command::Forceload(op) => Ok(vec![words(s.server_line(&op.line())?)]),
+        Command::Shell(power) => Ok(vec![words(s.server_line(&format!("/shell {power}"))?)]),
         Command::Kill => Ok(vec![words(s.server_line("/kill")?)]),
         other => match other.cheat() {
             Some(cheat) => Ok(vec![words(s.server_line(&cheat.line())?)]),

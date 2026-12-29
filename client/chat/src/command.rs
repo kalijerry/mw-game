@@ -133,6 +133,8 @@ pub enum Command {
     },
     /// 强制加载票据管理命令（`/forceload add|remove|list|query`）。
     Forceload(crate::forceload::ForceloadOp),
+    /// `/shell [1-10]`：朝视线打一发试射炮弹。
+    Shell(u8),
     /// 对指定玩家执行 `cmd`；只在联机（含单机的本地服务）里可用。
     For {
         who: String,
@@ -195,6 +197,7 @@ impl Command {
             Self::Vehicle(_) => "vehicle",
             Self::Edit(_) | Self::Boxlist { .. } => "edit",
             Self::Forceload(_) => "forceload",
+            Self::Shell(_) => "shell",
             Self::For { cmd, .. } => cmd.name(),
             Self::TpOther { .. } => "tp",
         }

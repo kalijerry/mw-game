@@ -159,6 +159,7 @@ impl Play {
                     session.send_server_command(format!("/dock{pick}"));
                 }
                 Command::Forceload(op) => session.send_server_command(op.line()),
+                Command::Shell(power) => session.send_server_command(format!("/shell {power}")),
                 Command::Edit(edit) => self.submit_remote_edit(edit),
                 Command::Boxlist { import, name } => {
                     self.overlay.boxlist_command(import, &name, &mut self.game);

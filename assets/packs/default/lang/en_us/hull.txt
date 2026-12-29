@@ -4,3 +4,5 @@ item.steel_hull_riveted = Riveted steel hull plate
 item.steel_hull_welded = Welded steel hull plate
 item.hull_hammer = Plate hammer
 item.welding_torch = Welding torch
+chat.cmd.shell.help = Fire a test shell along your view at a vehicle's plates (power 1-10, default 4)
+chat.arg.shell.power = Power, 1-10
