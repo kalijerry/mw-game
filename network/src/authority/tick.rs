@@ -21,6 +21,7 @@ pub(super) fn step_dimension(st: &mut AuthorityState) -> Result<()> {
     st.step_world()
         .map(|_| st.reconcile_residency())
         .and_then(|_| st.step_wildlife())
+        .and_then(|_| st.step_base_ecology())
         .and_then(|_| st.step_nature())
         .and_then(|_| st.step_fleet())
         .and_then(|_| st.step_guns())

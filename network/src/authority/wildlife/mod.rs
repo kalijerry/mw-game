@@ -1,7 +1,6 @@
 //! 实时服的底座生物与天气。仅模拟线程推进和存档，网络线程只递交授权请求。
 mod admin;
 mod adrift;
-#[allow(dead_code)]
 pub mod base_ecology;
 mod blast;
 mod cadence;
@@ -12,6 +11,7 @@ mod crew;
 mod deaths;
 mod domain;
 mod down;
+pub(in crate::authority) mod ecology;
 mod fall;
 mod feet;
 mod fetch;
@@ -109,6 +109,7 @@ pub(super) struct Wildlife {
     /// 近期击杀记录，经 `MWE1/D` 区分死亡与卸载。
     deaths: deaths::RecentDeaths,
     pub(super) village: village::Village,
+    pub(super) ecology: ecology::EcologyHost,
     /// 踏上会动的空间的那些；不进存档，重开后按位置重新认。
     passengers: mw_passengers::Passengers,
     adrift: adrift::Adrift,
@@ -207,6 +208,7 @@ impl Wildlife {
             down_actors: BTreeSet::new(),
             deaths: Default::default(),
             village: village::Village::open(store)?,
+            ecology: ecology::EcologyHost::open(store)?,
             passengers: mw_passengers::Passengers::new(seed as u64),
             adrift: adrift::Adrift::default(),
             cadence,
@@ -223,6 +225,7 @@ impl Wildlife {
         }
         store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
         self.village.save(store)?;
+        self.ecology.save(store)?;
         self.physics.save(store)?;
         self.blast.save(store)?;
         self.crews.save(store)
@@ -244,6 +247,17 @@ impl Wildlife {
     pub(in crate::authority) fn is_night(&self) -> bool {
         use mw_mod_environment::EnvironmentRead;
         self.env.env().view(self.env.weather()).is_night
+    }
+
+    /// 按当前天气与昼夜给出天空光扣减值（纯底座生态光照采样复用）。
+    pub(in crate::authority) fn sky_light_penalty(&self) -> u8 {
+        use mw_mod_environment::EnvironmentRead;
+        let view = self.env.env().view(self.env.weather());
+        if view.is_night {
+            15
+        } else {
+            view.sky_light_penalty
+        }
     }
 
     /// 从环境域状态刷新同步帧镜像：修订取域修订加一。

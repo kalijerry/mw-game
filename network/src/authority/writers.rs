@@ -38,6 +38,8 @@ pub(super) const MAINLINE: u64 = u64::MAX - 14;
 pub(super) const OMNI: u64 = u64::MAX - 15;
 /// 库网之间的物料胶囊。
 pub(super) const SUPPLY: u64 = u64::MAX - 16;
+/// 纯底座生物生态战利品掉落。
+pub(super) const ECOLOGY: u64 = u64::MAX - 17;
 
 #[cfg(test)]
 mod tests {
@@ -61,6 +63,7 @@ mod tests {
             super::MAINLINE,
             super::OMNI,
             super::SUPPLY,
+            super::ECOLOGY,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());
