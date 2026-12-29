@@ -58,6 +58,29 @@ impl Title {
         self.menu.set_audio_notice(notice);
     }
 
+    /// 设置标题设置静音子页使用的完整内置声音清单。
+    pub fn set_sound_catalog(&mut self, catalog: Vec<crate::sound_mute_page::SoundCatalogItem>) {
+        self.menu.set_sound_catalog(catalog);
+    }
+
+    /// 同步最近听到的声音列表给标题设置静音子页。
+    pub fn set_recent_sounds(
+        &mut self,
+        recent: Vec<(String, crate::settings::audio::SoundChannel)>,
+    ) {
+        self.menu.set_recent_sounds(recent);
+    }
+
+    /// 设置或清除标题设置静音子页底部的试听提示。
+    pub fn set_sound_mute_notice(&mut self, notice: Option<String>) {
+        self.menu.set_sound_mute_notice(notice);
+    }
+
+    /// 标题设置是否停在“单独静音…”子页。
+    pub fn sound_mute_open(&self) -> bool {
+        self.in_settings && self.menu.sound_mute_open()
+    }
+
     /// 按世界标识选中世界管理列表中的条目。
     pub fn set_selected_world(&mut self, slug: &str) {
         self.manage.select_slug(slug);

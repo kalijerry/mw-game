@@ -6,6 +6,8 @@ impl Menu {
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         if self.page == Page::Keys {
             return self.keys_event(ev);
+        } else if self.page == Page::SoundMute {
+            return self.sound_mute_event(ev);
         } else if self.page == Page::PadBinds {
             if let Some(actions) = self.pad_binds_nav_event(ev) {
                 return actions;

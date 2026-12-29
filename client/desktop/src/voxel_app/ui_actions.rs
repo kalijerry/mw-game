@@ -15,7 +15,13 @@ impl Play {
             }
         }
         match action {
-            UiAction::Opened => self.sync_cursor(),
+            UiAction::Opened => {
+                self.vui
+                    .ui
+                    .ui
+                    .set_recent_sounds(self.overlay.sfx.recent_sounds());
+                self.sync_cursor();
+            }
             UiAction::Closed => {
                 self.last = Instant::now();
                 self.sync_cursor();
@@ -140,6 +146,10 @@ impl Play {
             | UiAction::DriveInsert { .. }
             | UiAction::CabinetClick { .. } => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),
+            UiAction::PreviewSound { id, channel } => {
+                let notice = self.overlay.sfx.preview_sound(&id, channel);
+                self.vui.ui.ui.set_sound_mute_notice(notice);
+            }
             #[cfg(feature = "lab")]
             UiAction::ToggleLab(row, on) => {
                 if let Some(gpu) = self.gpu.as_wgpu_mut() {
