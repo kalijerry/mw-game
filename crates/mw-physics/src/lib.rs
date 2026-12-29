@@ -60,6 +60,7 @@ pub use medium::{
     DEFAULT_WATER_DENSITY,
 };
 pub use registry::{PhysicsRegistryBuilder, DEFAULT_MATERIAL_ID, PHYSICS_API_VERSION};
+pub use registry_defaults::default_armor_material;
 pub use registry_frozen::{OverrideRecord, PhysicsRegistry};
 pub use requests::{ForceAuthority, ForceQueue};
 pub use requests_support::{

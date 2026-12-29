@@ -130,7 +130,8 @@ impl VoxelGame {
                 let own = survival.as_deref_mut();
                 self.edit_space(key, &out, held, own, notices);
             } else {
-                self.edit_deck(key, &out, input, held, notices);
+                let tool = crate::spaces::fleet::online_edit::holds_plate_tool(survival.as_deref());
+                self.edit_deck(key, &out, input, held, tool, notices);
             }
             (out.target, out.action, out.mining) = (None, None, MiningEvent::Idle);
         }

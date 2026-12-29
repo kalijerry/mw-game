@@ -92,7 +92,6 @@ impl VoxelGame {
                 self.drive_vehicle(key);
             }
         }
-        self.dim.spaces.apply_remote_armor(frame, &self.registry);
         self.settle_on(frame);
         stirred.into_iter().collect()
     }

@@ -131,6 +131,8 @@ pub enum ServerCommand {
     Forceload(super::srv_cmd_forceload::ForceloadCmd),
     /// 生成一只生物。
     Summon(summon::SummonCmd),
+    /// 沿视线朝载具打一发穿甲弹，参数是威力 1–10。
+    Shell(u8),
     /// 停住、继续或单步推进整个世界。
     Tick(hold::TickOp),
     /// 重读或导出任务书。
@@ -192,6 +194,7 @@ impl ServerCommand {
             "tick" => hold::parse(&parts[1..]),
             "quests" => quests::parse(&parts[1..]),
             "summon" => summon::parse(&parts[1..]),
+            "shell" => extra::parse_shell(&parts[1..]),
             "locate" => parse_locate(&parts[1..]),
             "difficulty" => parse_difficulty(&parts[1..]),
             other => bail!("unknown server command: {other}"),
@@ -209,6 +212,7 @@ impl ServerCommand {
             Self::Cheat(_) | Self::Tick(_) | Self::Quests(_) => CommandPerm::Player,
             Self::Locate(_) | Self::Difficulty(None) => CommandPerm::Player,
             Self::Summon(_) | Self::Difficulty(Some(_)) => CommandPerm::Creative,
+            Self::Shell(_) => CommandPerm::Creative,
             Self::Waypoint(_) | Self::Dock(_) => CommandPerm::Waypoint,
             Self::Claim(_) => CommandPerm::Claim,
             Self::Time(_) => CommandPerm::Time,

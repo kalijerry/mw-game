@@ -47,6 +47,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "assay"
     "warden"
     "ruins"
+    "hull"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -79,6 +80,14 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
         ]),
         "assay" => Some(&["streak_plate"]),
         "warden" => Some(&["echo_shard", "echo_plate", "echo_pick", "echo_chestplate"]),
+        "hull" => Some(&[
+            "iron_hull_riveted",
+            "iron_hull_welded",
+            "steel_hull_riveted",
+            "steel_hull_welded",
+            "hull_hammer",
+            "welding_torch",
+        ]),
         _ => None,
     }
 }

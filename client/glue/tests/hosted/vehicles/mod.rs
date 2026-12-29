@@ -12,6 +12,7 @@ mod forge_ring;
 mod kept;
 mod kits;
 mod outings;
+mod plates;
 mod ride_cycle;
 mod rides;
 mod ring_cargo;

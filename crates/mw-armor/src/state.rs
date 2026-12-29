@@ -138,6 +138,14 @@ impl ArmorState {
         }
     }
 
+    /// 换一套格子坐标的副本，给按别的朝向读损伤的一方用（画面）。接缝编号不变。
+    #[must_use]
+    pub fn map_cells(&self, f: impl Fn(LocalCell, &CellDamage) -> (LocalCell, CellDamage)) -> Self {
+        let mut next = self.clone();
+        next.cells = self.cells.iter().map(|(&c, d)| f(c, d)).collect();
+        next
+    }
+
     /// 写入单格稀疏损伤；若全零则自动回收条目并标记为脏。
     pub fn set_cell_damage(&mut self, cell: LocalCell, damage: CellDamage) {
         if damage.is_zero() {

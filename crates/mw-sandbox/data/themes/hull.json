@@ -1,0 +1,19 @@
+{
+ "items": [
+  {"key": "iron_hull_riveted", "name": "铆接铁船板", "category": "block", "max_stack": 64, "color": 9080976},
+  {"key": "iron_hull_welded", "name": "焊接铁船板", "category": "block", "max_stack": 64, "color": 8884360},
+  {"key": "steel_hull_riveted", "name": "铆接钢船板", "category": "block", "max_stack": 64, "color": 8098212},
+  {"key": "steel_hull_welded", "name": "焊接钢船板", "category": "block", "max_stack": 64, "color": 7440280},
+  {"key": "hull_hammer", "name": "整形锤", "category": "tool", "max_stack": 1, "color": 11579568, "durability": 256},
+  {"key": "welding_torch", "name": "补焊枪", "category": "tool", "max_stack": 1, "color": 13141056, "durability": 256}
+ ],
+ "recipes": [
+  {"id": "iron_hull_riveted", "station": "workbench", "shape": ["ISI", "ISI"], "key": {"I": "iron_ingot", "S": "stick"}, "output": {"item": "iron_hull_riveted", "count": 4}},
+  {"id": "iron_hull_welded", "station": "workbench", "shape": ["ICI", "ICI"], "key": {"I": "iron_ingot", "C": "coal"}, "output": {"item": "iron_hull_welded", "count": 4}},
+  {"id": "steel_hull_riveted", "station": "workbench", "shape": ["CIC", "ISI"], "key": {"I": "iron_ingot", "S": "stick", "C": "coal"}, "output": {"item": "steel_hull_riveted", "count": 2}},
+  {"id": "steel_hull_welded", "station": "workbench", "shape": ["CIC", "ICI"], "key": {"I": "iron_ingot", "C": "coal"}, "output": {"item": "steel_hull_welded", "count": 2}},
+  {"id": "hull_hammer", "station": "workbench", "shape": ["III", " S ", " S "], "key": {"I": "iron_ingot", "S": "stick"}, "output": {"item": "hull_hammer", "count": 1}},
+  {"id": "welding_torch", "station": "workbench", "shape": ["I  ", " IC", " S "], "key": {"I": "iron_ingot", "C": "coal", "S": "stick"}, "output": {"item": "welding_torch", "count": 1}}
+ ],
+ "sources": {}
+}

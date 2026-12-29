@@ -151,7 +151,6 @@ impl Backend {
     pub(crate) fn set_armor_overlay(
         &mut self,
         _list: Option<&mw_scene::scene::armor_overlay::ArmorOverlayList>,
-        _origin_blocks: [i64; 2],
     ) {
         match *self {}
     }

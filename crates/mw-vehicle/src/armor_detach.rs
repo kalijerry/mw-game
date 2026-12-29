@@ -1,7 +1,9 @@
 //! 装甲脱离碎片拆分汇入 `World::settle` 与维修锤邻格法线刷新辅助。
+use crate::armor_carry::carry_state;
 use crate::armor_collider::ArmorColliderState;
+use crate::cell::DIRS;
 use crate::craft::CraftId;
-use crate::grid::Grid;
+use crate::grid::{step, Grid};
 use crate::world::{Event, World};
 use mw_armor::config::{ArmorBudgetConfig, ArmorTuning, DEFAULT_CELL_SIZE};
 use mw_armor::dent::compute_offset_normal;
@@ -97,6 +99,20 @@ pub(crate) fn apply_detached_fragments(
         };
         (pose, p, q)
     };
+    // 装甲条带之间断开不等于整块掉下来：还靠别的方块连着的留在车上。
+    let severed: BTreeSet<(LocalCell, LocalCell)> =
+        craft.armor.as_ref().map_or_else(BTreeSet::new, |a| {
+            let seams = a.state.severed_seams().iter();
+            let edges = seams.filter_map(|&id| a.topology.seam(id));
+            edges.map(|e| (e.cell_a, e.cell_b)).collect()
+        });
+    let fragments: Vec<_> = fragments
+        .into_iter()
+        .filter(|cells| !held_on(&craft.grid, cells, &severed))
+        .collect();
+    if fragments.is_empty() {
+        return;
+    }
     let mut detached_set = BTreeSet::new();
     let mut frag_grids = Vec::with_capacity(fragments.len());
     for cells in fragments {
@@ -134,6 +150,19 @@ pub(crate) fn apply_detached_fragments(
     }
 }
 
+/// 碎片里有没有哪一格还贴着碎片外的方块（裂开的接缝两侧不算）。
+fn held_on(grid: &Grid, cells: &[LocalCell], severed: &BTreeSet<(LocalCell, LocalCell)>) -> bool {
+    let inside: BTreeSet<LocalCell> = cells.iter().copied().collect();
+    cells.iter().any(|&c| {
+        DIRS.iter().any(|&d| {
+            let n = step(c, d);
+            !inside.contains(&n)
+                && grid.get(n).is_some()
+                && !severed.contains(&(c.min(n), c.max(n)))
+        })
+    })
+}
+
 fn prune_craft_armor(craft: &mut crate::craft::Craft, detached: &BTreeSet<LocalCell>) {
     let Some(armor) = craft.armor.as_mut() else {
         return;
@@ -150,27 +179,8 @@ fn prune_craft_armor(craft: &mut crate::craft::Craft, detached: &BTreeSet<LocalC
     }
     let budget: ArmorBudgetConfig = armor.budget;
     if let Ok(new_topo) = compile_topology(&surviving, &budget) {
-        let old_sev: BTreeSet<(LocalCell, LocalCell)> = armor
-            .state
-            .severed_seams()
-            .iter()
-            .filter_map(|&sid| armor.topology.seam(sid).map(|e| (e.cell_a, e.cell_b)))
-            .collect();
-        let old_state = std::mem::take(&mut armor.state);
-        let mut new_state = ArmorState::new();
-        for (&cell, &dmg) in old_state.cells() {
-            if new_topo.strip_at(cell).is_some() {
-                new_state.set_cell_damage(cell, dmg);
-            }
-        }
-        let mut sev_count = 0usize;
-        for edge in new_topo.seams() {
-            if old_sev.contains(&(edge.cell_a, edge.cell_b)) {
-                new_state.mark_seam_severed(edge.id);
-                sev_count += 1;
-            }
-        }
-        new_state.set_rev(old_state.rev().saturating_add(1));
+        let new_state = carry_state(&armor.topology, &armor.state, &new_topo);
+        let sev_count = new_state.severed_seam_count();
         if new_topo.strip_at(armor.root_cell).is_none() {
             armor.root_cell = surviving[0].cell;
         }

@@ -1,8 +1,10 @@
 //! 方块在载具上是什么：多重、多耐撞、是哪种部件，能不能被带走。
+mod hull;
 mod patch;
 mod physics;
 
 use crate::heading::Heading;
+pub use hull::HULL_PLATES;
 use mw_physics::PhysicsRegistry;
 use mw_vehicle::{Cell, Part};
 use mw_world::body::{fill_block, Body};
@@ -79,6 +81,8 @@ pub struct Catalog {
     /// 有朝向的方块各转几个直角以后是哪一种，次序同 [`Heading::ALL`]。
     turned: BTreeMap<BlockId, [BlockId; 4]>,
     ahead: BTreeMap<BlockId, Heading>,
+    /// 钢板的族名和铺设方向。
+    plates: BTreeMap<BlockId, (&'static str, mw_armor::StripAxis)>,
 }
 
 impl Catalog {
@@ -127,6 +131,9 @@ impl Catalog {
                 .filter(|id| is_core(*id))
                 .filter_map(|id| Some((id, ahead(registry, id)?)))
                 .collect(),
+            plates: ids()
+                .filter_map(|id| Some((id, hull::plate(registry, id)?)))
+                .collect(),
         }
     }
 
@@ -169,6 +176,11 @@ impl Catalog {
                 .ahead
                 .iter()
                 .filter_map(|(id, way)| Some((known(*id)?, *way)))
+                .collect(),
+            plates: self
+                .plates
+                .iter()
+                .filter_map(|(id, plate)| Some((known(*id)?, *plate)))
                 .collect(),
         }
     }

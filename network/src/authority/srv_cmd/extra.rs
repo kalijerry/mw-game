@@ -42,6 +42,17 @@ impl ServerWorldState {
     }
 }
 
+/// `/shell [威力]`。
+pub(super) fn parse_shell(args: &[&str]) -> Result<super::ServerCommand> {
+    let power = match args {
+        [] => crate::authority::exec_deck::plate::SHELL_POWER,
+        [n] => n.parse().context("usage: /shell [1-10]")?,
+        _ => anyhow::bail!("usage: /shell [1-10]"),
+    };
+    anyhow::ensure!((1..=10).contains(&power), "usage: /shell [1-10]");
+    Ok(super::ServerCommand::Shell(power))
+}
+
 pub(in crate::authority) fn run_locate(
     st: &AuthorityState,
     player: PlayerId,

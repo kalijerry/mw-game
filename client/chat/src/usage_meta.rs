@@ -141,6 +141,7 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
     su("dim", &[p("id", "[id]", "chat.arg.dim.id")]),
     su("spawnpoint", &[player("chat.arg.spawnpoint.player")]),
     su("edit", EDIT_PARAMS),
+    su("shell", &[p("power", "[1-10]", "chat.arg.shell.power")]),
 ];
 
 /// `/give` 带玩家与不带玩家的参数表。

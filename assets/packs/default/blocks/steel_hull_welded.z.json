@@ -1,0 +1,12 @@
+{
+  "base:steel_hull_welded:z": {
+    "faces": {
+      "down": "hull_steel_welded",
+      "north": "hull_steel_end",
+      "side": "hull_steel_welded_flat",
+      "south": "hull_steel_end",
+      "up": "hull_steel_welded"
+    },
+    "model": "faces"
+  }
+}

@@ -49,6 +49,8 @@ impl Fleet {
         let catch = (target - done).min(CATCH_UP);
         for i in 0..catch {
             self.settle(world, spaces, catalog);
+            self.fit_armor(spaces, catalog);
+            self.land_shells(spaces, catalog, &mut out);
             self.rehome();
             let poses: Vec<_> = self
                 .berths
@@ -167,6 +169,7 @@ impl Fleet {
         hit.sort_unstable();
         hit.dedup();
         for key in hit {
+            self.fitted.remove(&key);
             self.reconcile(spaces, catalog, key, out);
         }
     }

@@ -249,6 +249,13 @@ pub const SPECS: &[Spec] = &[
         help: "chat.cmd.forceload.help",
         privileged: true,
     },
+    Spec {
+        name: "shell",
+        aliases: &[],
+        usage: "/shell [1-10]",
+        help: "chat.cmd.shell.help",
+        privileged: true,
+    },
 ];
 
 /// 按名字或别名找命令。
