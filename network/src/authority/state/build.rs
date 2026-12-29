@@ -169,43 +169,24 @@ pub(in crate::authority) fn build_state(
     let handoff = crate::authority::handoff::open_with(&cfg.save_dir, cfg.journal_retention)?;
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let (regional, initial_ms) = (cfg.grants.regional(), world.now_ms());
-    let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
-    let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
     let pin = read_pin(&save.meta.records).map_err(|e| anyhow!("generator pin: {e}"))?;
     let mut state = AuthorityState {
-        dim: super::dim_slot::DimensionState {
-            world,
-            resident: Default::default(),
-            evictable: Default::default(),
-            residency: Default::default(),
-            last_in_window: Default::default(),
-            force_loaded: Default::default(),
-            dirty_chunks: BTreeSet::new(),
-            load_tickets,
-            publish_dirty: BTreeSet::new(),
-            published_drops,
-            published_sleeping: Default::default(),
-            published_beams: Default::default(),
-            chunk_revs: BTreeMap::new(),
-            last_terrain_rev,
-            last_drops_rev,
-            encoded_chunks: 0,
-            publications,
-            chests,
-            wildlife,
-            circuit,
-            decks,
-            drop_field,
-            space_drops,
-            drop_sim_gate,
-            drop_feed: Default::default(),
-            forced_sim_chunks: Default::default(),
-            sim_cache: Default::default(),
-            factory,
-            farm: hosts.farm,
-            husbandry: hosts.husbandry,
-            combat,
-            factory_lazy: None,
+        dim: {
+            let mut dim = super::dim_slot::DimensionState::new(
+                world,
+                publications,
+                chests,
+                wildlife,
+                (circuit, decks, load_tickets),
+                factory,
+                (drop_field, space_drops),
+            );
+            dim.published_drops = published_drops;
+            dim.drop_sim_gate = drop_sim_gate;
+            dim.farm = hosts.farm;
+            dim.husbandry = hosts.husbandry;
+            dim.combat = combat;
+            dim
         },
         players: super::super::players::Players::for_world(item_reg, recipes, &save.meta.records),
         grants: cfg.grants,

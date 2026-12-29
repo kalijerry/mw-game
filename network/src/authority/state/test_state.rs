@@ -64,6 +64,7 @@ impl AuthorityState {
             farm: None,
             husbandry: None,
             combat: None,
+            warp_pearls: Default::default(),
             factory_lazy: None,
         };
         Self {
