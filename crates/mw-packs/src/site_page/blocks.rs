@@ -41,7 +41,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if super::generator::is_block(b)
             || super::beam::is_block(b)
             || super::lattice::is_block(b)
-            || super::planter::is_block(b) =>
+            || super::planter::is_block(b)
+            || super::augment::is_block(b) =>
         {
             true
         }
