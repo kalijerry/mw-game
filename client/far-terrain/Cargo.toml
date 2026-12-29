@@ -1,0 +1,19 @@
+[package]
+name = "mw-far-terrain"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[package.metadata.code-map]
+domain = "画面"
+
+[dependencies]
+glam.workspace = true
+mw-hamlet = { path = "../../crates/mw-hamlet" }
+mw-landmark = { path = "../landmark" }
+mw-scene.workspace = true
+mw-sites = { path = "../../crates/mw-sites" }
+mw-stream = { path = "../stream" }
+mw-world = { path = "../../crates/mw-world" }
+mw-worldgen = { path = "../../crates/mw-worldgen" }

@@ -29,7 +29,8 @@ pub(in crate::authority) struct DimensionState {
     pub(in crate::authority) dirty_chunks: BTreeSet<ChunkPos>,
     pub(in crate::authority) load_tickets: crate::authority::load_tickets::TicketHost,
     pub(super) publish_dirty: BTreeSet<ChunkPos>,
-    pub(super) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
+    pub(in crate::authority) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
+    pub(in crate::authority) published_sleeping: BTreeMap<ChunkPos, BTreeMap<u64, bool>>,
     pub(super) published_beams: super::beams::Beams,
     pub(in crate::authority) chunk_revs: BTreeMap<[Coord; 3], u64>,
     pub(super) last_terrain_rev: u64,
@@ -52,6 +53,8 @@ pub(in crate::authority) struct DimensionState {
     pub(in crate::authority) space_drops: crate::authority::drop_space::ServerSpaceDrops,
     /// 该维度的掉落物模拟距离门控。
     pub(in crate::authority) drop_sim_gate: mw_mod_drops::SimGate,
+    /// 该维度的轻量掉落物同步增量追踪器（随 `in_dim` 切换防多维串状态）。
+    pub(in crate::authority) drop_feed: crate::authority::drops_query::DropFeedTracker,
     /// 该维度叠加的外部强制加载区块集合（加载票区块与手动叠加项并集）。
     pub(in crate::authority) forced_sim_chunks: super::sim_range::ForcedSim,
     pub(in crate::authority) sim_cache: super::sim_range::SimCache,
@@ -62,6 +65,8 @@ pub(in crate::authority) struct DimensionState {
     pub(in crate::authority) husbandry: Option<crate::authority::husbandry::HusbandryServer>,
     /// 该维度的敌怪与工作犬：刷怪、命中各维度分开。
     pub(in crate::authority) combat: Option<crate::authority::combat::CombatServer>,
+    /// 该维度的跃迁珍珠飞行与静滞舱状态。
+    pub(in crate::authority) warp_pearls: super::warp_pearl::WarpPearlHost,
     /// 空维度延迟装配工厂线的参数，首次挂载区块或重放日志时才真正开厂。
     pub(super) factory_lazy: Option<super::dim_build::LazyFactory>,
 }
@@ -98,6 +103,7 @@ impl DimensionState {
             load_tickets,
             publish_dirty: BTreeSet::new(),
             published_drops: BTreeMap::new(),
+            published_sleeping: BTreeMap::new(),
             published_beams: BTreeMap::new(),
             chunk_revs: BTreeMap::new(),
             encoded_chunks: 0,
@@ -113,6 +119,7 @@ impl DimensionState {
             drop_field,
             space_drops,
             drop_sim_gate: mw_mod_drops::SimGate::new(),
+            drop_feed: crate::authority::drops_query::DropFeedTracker::default(),
             forced_sim_chunks,
             sim_cache: Default::default(),
             factory,
@@ -120,6 +127,7 @@ impl DimensionState {
             farm: None,
             husbandry: None,
             combat: None,
+            warp_pearls: Default::default(),
         }
     }
 }

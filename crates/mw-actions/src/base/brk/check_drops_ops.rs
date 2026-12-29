@@ -55,12 +55,7 @@ pub(crate) fn check_drops(
     let center = pos.map(|v| v as f64 + 0.5);
     let (mut reads, mut writes, mut ledger) = (Vec::new(), Vec::new(), Ledger::default());
     for (idx, (key, count, moved)) in chunks.into_iter().enumerate() {
-        let vel = if total == 1 {
-            [0.0, 2.0, 0.0]
-        } else {
-            let angle = (idx as f32) * 2.399_963;
-            [angle.cos() * 0.6, 2.0, angle.sin() * 0.6]
-        };
+        let vel = break_vel(pos, idx, total);
         let intent = DropsIntent::Spawn {
             pos: center,
             vel,
@@ -97,4 +92,27 @@ pub(crate) fn check_drops(
         writes,
         ledger,
     })
+}
+
+/// 基于 64 位方块坐标的确定性哈希角度（输出 `[0, TAU)`）。
+fn cell_angle(pos: [Coord; 3]) -> f32 {
+    let mut h = (pos[0] as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ (pos[1] as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9)
+        ^ (pos[2] as u64).wrapping_mul(0x94D0_49BB_1331_11EB);
+    h = (h ^ (h >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h = (h ^ (h >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    h ^= h >> 31;
+    ((h >> 40) as f32 / (1u32 << 24) as f32) * std::f32::consts::TAU
+}
+
+/// 挖掘掉落初速：单堆带确定性微水平散射，多堆保持黄金角并微调竖直高度差异。
+fn break_vel(pos: [Coord; 3], idx: usize, total: usize) -> [f32; 3] {
+    let base = cell_angle(pos);
+    if total == 1 {
+        return [base.cos() * 0.85, 2.5, base.sin() * 0.85];
+    }
+    let angle = base + (idx as f32) * 2.399_963;
+    let r = 0.6 + ((idx % 3) as f32) * 0.12;
+    let vy = 2.1 + ((idx % 3) as f32) * 0.25;
+    [angle.cos() * r, vy, angle.sin() * r]
 }

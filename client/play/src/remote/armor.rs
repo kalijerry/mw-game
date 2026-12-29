@@ -14,6 +14,7 @@ impl VoxelGame {
         survival: Option<&Survival<'_>>,
     ) {
         self.pick_remote_bucket(input, out, survival);
+        self.pick_remote_spawn_egg(input, out, survival);
         self.pick_remote_rod(input, out, survival);
         self.pick_remote_armor(input, survival);
     }

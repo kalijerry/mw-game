@@ -3,6 +3,7 @@
 //! 本模块只定义接口，不依赖世界、背包或其他模块的类型；单机与服务端各写一层薄适配实现它们。
 //! 方块编号 0 表示空气；`block as item` 的对应（挖下什么、放置用什么）由宿主决定。
 
+pub use mw_gear::tools_area_builder_later::guard::ProtectedKind;
 pub use mw_gear::tools_area_builder_later::Cell;
 
 /// 某种方块在背包与联网存储里的数量或空位。
@@ -41,6 +42,10 @@ pub trait AreaHost {
     /// 把配置写到该格的机器上，只改配置，不动内部物品、进度和预留；该格不是机器返回 `false`。
     fn set_machine(&mut self, _cell: Cell, _settings: &MachineSettings) -> bool {
         false
+    }
+    /// 该格是否为默认受保护的容器或机器本体。默认返回 `None`，保持既有宿主兼容。
+    fn protected_kind(&self, _cell: Cell) -> Option<ProtectedKind> {
+        None
     }
 }
 
@@ -151,4 +156,22 @@ pub struct AreaReport {
     pub elapsed_ms: u64,
     /// 因资源停下的原因；因时间用尽而没做完时为 `None`。
     pub stop: Option<AreaStop>,
+}
+
+/// 带护箱跳过统计的区域作业结果。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AreaRunOutcome {
+    /// 作业执行与停机报告。
+    pub report: AreaReport,
+    /// 因默认护箱开关而跳过的受保护容器格数。
+    pub skipped_containers: u64,
+    /// 因默认护箱开关而跳过的受保护机器格数。
+    pub skipped_machines: u64,
+}
+
+impl AreaRunOutcome {
+    /// 因默认护箱开关跳过的受保护格总数。
+    pub fn skipped_protected(&self) -> u64 {
+        self.skipped_containers + self.skipped_machines
+    }
 }

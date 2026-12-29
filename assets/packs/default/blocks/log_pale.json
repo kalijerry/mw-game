@@ -1,0 +1,10 @@
+{
+  "base:log_pale": {
+    "model": "faces",
+    "faces": {
+      "up": "log_birch_top",
+      "down": "log_birch_top",
+      "side": "log_birch_side"
+    }
+  }
+}

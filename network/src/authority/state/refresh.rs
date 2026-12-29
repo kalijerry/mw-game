@@ -1,13 +1,17 @@
 //! 基于脏集与掉落物差量的两阶段发布刷新（短读锁取引用 → 无锁编码 → 短写锁替换）。
 
 use super::{beams, AuthorityState};
-use crate::authority::publish::group_drops_with_meta;
+use crate::authority::drops_query::{plan_drop_refresh, sync_drop_feed};
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
-use crate::sync::{Entity, Publication, Scene};
+use crate::sync::{Publication, Scene};
 use anyhow::{anyhow, Context, Result};
-use mw_mod_drops::{DropsSnapshot, DROPS_ID};
+#[cfg(test)]
+use mw_mod_drops::DropsSnapshot;
+use mw_mod_drops::DROPS_ID;
 use mw_world::{ChunkPos, NameTable};
-use std::collections::{BTreeMap, BTreeSet};
+#[cfg(test)]
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 /// 刷新所有受地形命令、掉落物或光束变更影响的区块发布；返回本次实际重编码的区块数。
@@ -45,6 +49,9 @@ where
     let beams = beams::current(st);
     let beams_changed = beams != st.published_beams;
     if !terrain_changed && !drops_changed && !beams_changed {
+        if st.catalog.drops_enabled && !st.drop_feed.is_synced() {
+            sync_drop_feed(st)?;
+        }
         return Ok(0);
     }
 
@@ -63,45 +70,14 @@ where
         }
     }
 
-    // 掉落物只是挪了位置时不通知，照旧由客户端复查；多了、少了才通知。
     let mut news = dirty.clone();
-    let new_drops: Option<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> = if drops_changed {
-        let grouped = if st.catalog.drops_enabled {
-            let now_ms = st.world.now_ms();
-            let dim = st.route.cur_dim.as_str();
-            let version = st.online.next_scene_rev;
-            match st.world.snapshot_of::<DropsSnapshot>(DROPS_ID) {
-                Some((_, snap)) => group_drops_with_meta(
-                    snap,
-                    &st.catalog.items,
-                    st.catalog.explicit_items,
-                    dim,
-                    &st.decks,
-                    now_ms,
-                    version,
-                    |pos| terrain.chunks.contains_key(pos),
-                )?,
-                None => BTreeMap::new(),
-            }
-        } else {
-            BTreeMap::new()
-        };
-        for (&pos, ents) in &grouped {
-            let old = st.published_drops.get(&pos);
-            if old != Some(ents) {
-                dirty.insert(pos);
-                if !old.is_some_and(|old| old.keys().eq(ents.keys())) {
-                    news.insert(pos);
-                }
-            }
-        }
-        for &pos in st.published_drops.keys() {
-            if !grouped.contains_key(&pos) && terrain.chunks.contains_key(&pos) {
-                dirty.insert(pos);
-                news.insert(pos);
-            }
-        }
-        Some(grouped)
+    let drop_plan = if drops_changed {
+        Some(plan_drop_refresh(
+            st,
+            &terrain.chunks,
+            &mut dirty,
+            &mut news,
+        )?)
     } else {
         None
     };
@@ -116,6 +92,12 @@ where
     }
 
     if dirty.is_empty() {
+        if let Some(plan) = drop_plan {
+            if st.catalog.drops_enabled {
+                sync_drop_feed(st)?;
+            }
+            plan.apply_sleep_notes(st);
+        }
         st.published_beams = beams;
         st.last_terrain_rev = cur_terrain;
         st.last_drops_rev = cur_drops;
@@ -153,8 +135,8 @@ where
             .chunks
             .get(&pos)
             .with_context(|| format!("missing chunk {pos:?}"))?;
-        let mut entities = match &new_drops {
-            Some(map) => map.get(&pos).cloned().unwrap_or_default(),
+        let mut entities = match &drop_plan {
+            Some(plan) => plan.entities_for(&pos),
             None => st.published_drops.get(&pos).cloned().unwrap_or_default(),
         };
         entities.extend(beams.get(&pos).cloned().unwrap_or_default());
@@ -179,6 +161,10 @@ where
             &st.catalog.items,
         )?;
         staged.push((pos, Arc::new(encoded)));
+    }
+
+    if drop_plan.is_some() && st.catalog.drops_enabled {
+        sync_drop_feed(st)?;
     }
 
     // 短写锁整体替换已编码好的发布对象。
@@ -209,8 +195,8 @@ where
     if terrain_changed {
         st.publish_dirty.clear();
     }
-    if let Some(map) = new_drops {
-        st.published_drops = map;
+    if let Some(plan) = drop_plan {
+        plan.commit(st, &dirty);
     }
     st.encoded_chunks += count as u64;
     Ok(count)

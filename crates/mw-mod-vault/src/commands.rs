@@ -9,7 +9,7 @@ use mw_vault::vault::Stock;
 use mw_vault_site::{role_of, Role, SLOTS};
 use mw_world::BlockPos;
 
-fn next_num<T: std::str::FromStr>(
+pub(crate) fn next_num<T: std::str::FromStr>(
     parts: &mut std::str::SplitAsciiWhitespace<'_>,
     name: &str,
 ) -> Result<T, String> {
@@ -19,14 +19,16 @@ fn next_num<T: std::str::FromStr>(
         .ok_or_else(|| format!("参数 {name} 缺失或非法"))
 }
 
-fn ensure_end(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<(), String> {
+pub(crate) fn ensure_end(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<(), String> {
     if parts.next().is_some() {
         return Err("命令包含多余参数".into());
     }
     Ok(())
 }
 
-fn parse_pos(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<BlockPos, String> {
+pub(crate) fn parse_pos(
+    parts: &mut std::str::SplitAsciiWhitespace<'_>,
+) -> Result<BlockPos, String> {
     let p = BlockPos::new(
         next_num(parts, "x")?,
         next_num(parts, "y")?,
@@ -46,7 +48,9 @@ pub(crate) fn check_pos(p: BlockPos) -> Result<(), String> {
     Ok(())
 }
 
-fn parse_medium(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<Medium, String> {
+pub(crate) fn parse_medium(
+    parts: &mut std::str::SplitAsciiWhitespace<'_>,
+) -> Result<Medium, String> {
     match parts.next().ok_or("缺少介质类型")? {
         "item" => Ok(Medium::Item),
         "fluid" => Ok(Medium::Fluid),
@@ -259,7 +263,10 @@ pub(crate) fn exec_cmd(
             }
             Ok(moved.to_le_bytes().to_vec())
         }
-        _ => Err(format!("未知库网命令：{op}")),
+        _ => match crate::wireless_ops::exec_wireless(sys, player, now_ms, op, &mut parts)? {
+            Some(bytes) => Ok(bytes),
+            None => Err(format!("未知库网命令：{op}")),
+        },
     }?;
     sys.now_ms = sys.now_ms.max(now_ms);
     Ok(result)

@@ -8,6 +8,7 @@ use mw_world::Coord;
 pub type LocalBox = ([f32; 3], [f32; 3]);
 
 const T: f32 = 0.012;
+const PAD: f32 = 0.003;
 const DARK: u32 = 0x0b0f13;
 
 /// 整格方块的盒子。
@@ -97,10 +98,10 @@ pub fn outline(cell: [Coord; 3], boxes: &[LocalBox], out: &mut Vec<Cube>) {
                         let (from, to) = (grid[axis][start], grid[axis][k]);
                         let mut center = [0.0; 3];
                         center[axis] = (from + to) / 2.0;
-                        center[a] = grid[a][i] + f32::from(dir[0]) * T / 2.0;
-                        center[b] = grid[b][j] + f32::from(dir[1]) * T / 2.0;
+                        center[a] = grid[a][i] + f32::from(dir[0]) * (T / 2.0 + PAD);
+                        center[b] = grid[b][j] + f32::from(dir[1]) * (T / 2.0 + PAD);
                         let mut size = [T; 3];
-                        size[axis] = to - from + T * 2.0;
+                        size[axis] = to - from + (T + PAD) * 2.0;
                         out.push(Cube {
                             center: std::array::from_fn(|c| cell[c] as f64 + f64::from(center[c])),
                             size,
@@ -172,5 +173,21 @@ mod tests {
         outline([0; 3], &stairs, &mut out);
         // 六边形截面的柱体：两端各 6 条，加 6 条沿 x 的棱。
         assert_eq!(out.len(), 18);
+    }
+
+    #[test]
+    fn outline_edges_stay_strictly_outside_the_block_faces() {
+        let mut out = Vec::new();
+        outline([0; 3], &[FULL], &mut out);
+        for c in &out {
+            let cleared = (0..3)
+                .filter(|&i| {
+                    let lo = c.center[i] as f32 - c.size[i] / 2.0;
+                    let hi = c.center[i] as f32 + c.size[i] / 2.0;
+                    hi <= -PAD + 1e-5 || lo >= 1.0 + PAD - 1e-5
+                })
+                .count();
+            assert_eq!(cleared, 2, "线框内面应与方块面保持 PAD 间距：{c:?}");
+        }
     }
 }

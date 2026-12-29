@@ -85,8 +85,11 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         } else if is_pick {
             assert!(old.tool.is_none());
             assert!(cur.tool.is_some(), "{}", old.key);
+            assert!(old.weapon.is_none());
+            assert!(cur.weapon.is_some(), "{}", old.key);
             let mut stripped = cur.clone();
             stripped.tool = None;
+            stripped.weapon = None;
             assert_eq!(&stripped, old, "物品 {id:?}");
         } else {
             assert_eq!(cur, old, "物品 {id:?}");
@@ -152,6 +155,13 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!(
         (wood.speed_pct, copper.speed_pct, iron.speed_pct),
         (200, 350, 550)
+    );
+    let wood_w = items.get(items.id("wooden_pick").unwrap()).weapon.unwrap();
+    let copper_w = items.get(items.id("copper_pick").unwrap()).weapon.unwrap();
+    let iron_w = items.get(items.id("iron_pick").unwrap()).weapon.unwrap();
+    assert_eq!(
+        (wood_w.base_damage, copper_w.base_damage, iron_w.base_damage),
+        (2, 3, 4)
     );
     let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");
     assert_eq!(door_recipe.station, "workbench");

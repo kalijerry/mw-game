@@ -41,7 +41,17 @@ impl Factory {
         all.dedup();
         self.cables.refresh_skeleton();
         self.cables.drives.feeds = self.power.feed_positions();
-        let (mut net, nodes) = self.cables.indexed_network(&all, &self.machines.bodies);
+        self.cables.drives.stores = self.power.store_positions();
+        self.cables.drives.source_specs = self.power.drive_source_specs();
+        self.cables.drives.load_impacts = self
+            .machines
+            .attachments()
+            .map(|(id, pos)| {
+                let tier = self.plant.machine(id).port.tier;
+                (pos, super::LOAD_IMPACT * f64::from(tier.max(1)))
+            })
+            .collect();
+        let (mut net, nodes, trains) = self.cables.indexed_network(&all, &self.machines.bodies);
         for (pos, node) in &mut self.cables.extra {
             *node = net.attach[pos];
         }
@@ -61,6 +71,7 @@ impl Factory {
         let grid = self.plant.grid_mut();
         grid.defer_topology();
         grid.set_network(net.nodes, std::mem::take(&mut net.links));
+        self.power.set_driven_trains(trains);
         self.power.bind(grid, &net, &tiers);
         grid.finish_topology();
         self.bind_motors(&nodes);

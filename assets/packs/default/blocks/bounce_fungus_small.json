@@ -1,0 +1,7 @@
+{
+  "base:bounce_fungus_small": {
+    "model": "cross",
+    "render": "cutout",
+    "texture": "shroom_brown"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "base:rail_detector": {
+    "faces": {
+      "all": "signal_lamp_on"
+    },
+    "model": "faces",
+    "parts": {
+      "arm": [
+        {
+          "faces": {
+            "all": "ladder_rail"
+          },
+          "from": [13, 0, 3],
+          "to": [16, 1, 13]
+        },
+        {
+          "faces": {
+            "all": "bar_iron"
+          },
+          "from": [8, 1, 5],
+          "to": [16, 2, 6]
+        },
+        {
+          "faces": {
+            "all": "bar_iron"
+          },
+          "from": [8, 1, 10],
+          "to": [16, 2, 11]
+        }
+      ],
+      "core": [
+        {
+          "faces": {
+            "all": "ladder_rail"
+          },
+          "from": [3, 0, 3],
+          "to": [13, 1, 13]
+        },
+        {
+          "faces": {
+            "all": "signal_lamp_on"
+          },
+          "from": [5, 1, 5],
+          "to": [11, 2, 11]
+        }
+      ]
+    }
+  }
+}

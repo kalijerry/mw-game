@@ -25,20 +25,35 @@ pub(crate) struct Changes {
 
 impl Changes {
     pub(crate) fn mark(&mut self, pos: [Coord; 3]) {
+        let _ = self.mark_seq(pos);
+    }
+
+    pub(crate) fn mark_seq(&mut self, pos: [Coord; 3]) -> u64 {
         self.last += 1;
         if let Some(old) = self.at.insert(pos, self.last) {
             self.order.remove(&old);
         }
         self.order.insert(self.last, pos);
+        self.last
     }
 
     pub(crate) fn since(&self, seen: &mut Seen) -> Option<Vec<[Coord; 3]>> {
+        self.since_stamped(seen)
+            .map(|list| list.into_iter().map(|(p, _)| p).collect())
+    }
+
+    pub(crate) fn since_stamped(&self, seen: &mut Seen) -> Option<Vec<([Coord; 3], u64)>> {
         let upto = std::mem::replace(&mut seen.upto, self.last);
         if !seen.of.as_ref().is_some_and(|of| Arc::ptr_eq(of, &self.me)) {
             seen.of = Some(self.me.clone());
             return None;
         }
-        Some(self.order.range(upto + 1..).map(|(_, p)| *p).collect())
+        Some(
+            self.order
+                .range(upto + 1..)
+                .map(|(&seq, &p)| (p, seq))
+                .collect(),
+        )
     }
 }
 
@@ -78,5 +93,30 @@ mod tests {
         assert_eq!(copy.changed_since(&mut a), None, "换了一份要全部核对");
         assert_eq!(copy.changed_since(&mut a), Some(vec![]));
         assert_eq!(all.changed_since(&mut a), None);
+    }
+
+    #[test]
+    fn stamped_changes_and_modify_slots_track_sequence_and_preserve_metadata() {
+        let items = Arc::new(
+            ItemRegistry::from_json(
+                r#"{"items":[{"key":"stone","name":"石","category":"material","max_stack":64}]}"#,
+            )
+            .unwrap(),
+        );
+        let stone = items.id("stone").unwrap();
+        let mut all = Containers::new(items.clone());
+        let mut seen = Seen::default();
+        all.insert(
+            [1, 0, 0],
+            Chest::new(2, items.clone()).with_slot_cap(Some(200)),
+        );
+        assert_eq!(all.changed_stamped(&mut seen), None);
+        let seq = all.modify_slots([1, 0, 0], 2, |chest, _, _| {
+            chest.slots_mut()[0] = Some(mw_items::ItemStack::new(stone, 150));
+        });
+        assert_eq!(all.changed_stamped(&mut seen), Some(vec![([1, 0, 0], seq)]));
+        assert_eq!(all.get([1, 0, 0]).unwrap().slot_cap(), Some(200));
+        assert_eq!(all.get([1, 0, 0]).unwrap().count_of(stone.0), 150);
+        assert_eq!(all.revision([1, 0, 0]), 1);
     }
 }

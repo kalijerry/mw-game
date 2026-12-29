@@ -1,0 +1,143 @@
+{
+  "base:realm_trophy_6": {
+    "faces": {
+      "down": "realm_seal_stone",
+      "side": "realm_ground_6",
+      "up": "gold_plaque"
+    },
+    "feature": "factory",
+    "light": {
+      "color": "#82d2d4",
+      "level": 4
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "realm_seal_stone"
+          },
+          "from": [
+            1,
+            0,
+            1
+          ],
+          "to": [
+            15,
+            2,
+            15
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_gate_frame"
+          },
+          "from": [
+            2.5,
+            2,
+            2.5
+          ],
+          "to": [
+            13.5,
+            3.5,
+            13.5
+          ]
+        },
+        {
+          "faces": {
+            "down": "realm_gate_frame",
+            "side": "realm_ground_6",
+            "up": "gold_plaque"
+          },
+          "from": [
+            4,
+            3.5,
+            4
+          ],
+          "to": [
+            12,
+            10,
+            12
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_gate_frame"
+          },
+          "from": [
+            2,
+            10,
+            2
+          ],
+          "to": [
+            14,
+            11.5,
+            14
+          ]
+        },
+        {
+          "faces": {
+            "all": "gold_plaque"
+          },
+          "from": [
+            2,
+            11.5,
+            6.5
+          ],
+          "to": [
+            4.5,
+            14.5,
+            9.5
+          ]
+        },
+        {
+          "faces": {
+            "all": "gold_plaque"
+          },
+          "from": [
+            11.5,
+            11.5,
+            6.5
+          ],
+          "to": [
+            14,
+            14.5,
+            9.5
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_ground_6"
+          },
+          "from": [
+            5,
+            11.5,
+            5
+          ],
+          "glow": true,
+          "to": [
+            11,
+            13.5,
+            11
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_ground_6"
+          },
+          "from": [
+            6.5,
+            13.5,
+            6.5
+          ],
+          "glow": true,
+          "to": [
+            9.5,
+            16,
+            9.5
+          ]
+        }
+      ]
+    }
+  }
+}

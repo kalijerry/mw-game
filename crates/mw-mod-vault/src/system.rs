@@ -70,6 +70,7 @@ pub struct VaultSystem {
     pub(crate) total_extracted: u64,
     pub(crate) dirty: bool,
     pub(crate) queued: Vec<VaultChanged>,
+    pub(crate) wireless: crate::wireless_codec::WirelessState,
 }
 
 impl Default for VaultSystem {
@@ -91,7 +92,18 @@ impl VaultSystem {
             total_extracted: 0,
             dirty: false,
             queued: Vec::new(),
+            wireless: crate::wireless_codec::WirelessState::default(),
         }
+    }
+
+    /// 同步指定区域的 `LoadTickets` 常驻区块镜像，供跨维度无线终端与中继复用。
+    pub fn set_area_tickets(
+        &mut self,
+        area: mw_vault::wireless::Area,
+        tickets: mw_world::load_tickets::LoadTickets,
+    ) {
+        self.wireless.area_tickets.insert(area, tickets);
+        self.dirty = true;
     }
 
     pub(crate) fn detach(&mut self, disk: Store) {
@@ -100,7 +112,7 @@ impl VaultSystem {
     }
 
     fn wake(&self) -> Wake {
-        if self.dirty || !self.queued.is_empty() {
+        if self.dirty || !self.queued.is_empty() || !self.wireless.active_jobs.is_empty() {
             Wake::EveryTick
         } else {
             Wake::Idle
@@ -125,6 +137,23 @@ impl System for VaultSystem {
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         self.now_ms = ctx.now_ms();
+        if !self.wireless.active_jobs.is_empty() {
+            if let Some(term) = self.wireless.order_term {
+                if let Some(mut stock) = self.net.stock(term) {
+                    self.wireless.engine.advance(self.now_ms, &mut stock);
+                    let before = self.wireless.active_jobs.len();
+                    self.wireless.active_jobs.retain(|&id| {
+                        self.wireless
+                            .engine
+                            .job(id)
+                            .is_some_and(|j| j.state == mw_vault::job::State::Running)
+                    });
+                    if self.wireless.active_jobs.len() != before {
+                        self.dirty = true;
+                    }
+                }
+            }
+        }
         for ev in self.queued.drain(..) {
             ctx.emit(ev);
         }

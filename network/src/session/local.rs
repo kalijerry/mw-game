@@ -51,6 +51,28 @@ impl Local {
         }
     }
 
+    /// 进程内直传掉落物同步帧：与远端共用鉴权、维度路由与超时归类，跳过线格式编解码。
+    pub(super) async fn fetch_drops(
+        &self,
+        ticket: [u8; 32],
+        ask: &crate::authority::DropAsk,
+    ) -> Result<crate::authority::DropFrame> {
+        let authority = self
+            .0
+            .authority
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("drops sync disabled"))?;
+        let work = authority.fetch_drops_local(ticket, *ask);
+        match timeout(REQUEST_DEADLINE, work).await {
+            Ok(Ok(frame)) => Ok(frame),
+            Ok(Err(error)) => {
+                let kind = RequestError::of(&error).unwrap_or(RequestError::Rejected);
+                Err(anyhow::Error::new(kind).context(format!("{error:#}")))
+            }
+            Err(_) => Err(RequestError::Timeout.into()),
+        }
+    }
+
     /// 进程内订阅远端玩家位姿主动推送通道。
     pub(super) async fn subscribe_players(
         &self,

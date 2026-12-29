@@ -265,8 +265,8 @@ fn a_save_from_before_ports_still_opens() {
     site.advance(0, &[]);
     site.advance(500, &[]);
     let mut old = site.save().unwrap();
-    // 第 1 版：外层与核心的版本号都是 1，末尾没有“还没生效的输出”、图纸和芯片三张空表。
-    old.truncate(old.len() - 3 * 4);
+    // 第 1 版：外层与核心版本号为 1，末尾无端口(1)、芯片(2)与侦测/发射器(3)共 6 个 u32 空表头。
+    old.truncate(old.len() - 6 * 4);
     old[0] = 1;
     let core = 1 + 8 + 3 * 4 + 4;
     assert_eq!(old[core], 2);

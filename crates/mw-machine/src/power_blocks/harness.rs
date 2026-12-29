@@ -33,10 +33,7 @@ impl PowerBlocks {
             changes.push((pos, i, if near { g.max_output } else { 0 }));
         }
         for (pos, i, natural) in changes {
-            let power = self.drive.note(pos, natural);
-            if grid.free_output(i) != power {
-                grid.set_free_output(i, power);
-            }
+            self.update_drive_output(grid, pos, i, natural);
         }
     }
 }

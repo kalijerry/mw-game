@@ -1,0 +1,7 @@
+{
+  "base:water_lily_pad": {
+    "model": "cross",
+    "render": "cutout",
+    "texture": "bog_flower"
+  }
+}

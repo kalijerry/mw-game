@@ -1,22 +1,24 @@
 //! Wheels that drive a machine directly. Mechanical drive only knows turning or
-//! not: a driven wheel with any output gives the one machine a full port of the
-//! machine's tier, up to what the wheel can carry.
+//! not: a driven wheel with any output gives each machine a full port of the
+//! machine's tier, up to what the wheel can carry. Running `mw-geartrain` trains
+//! allocate pooled virtual free sources for extra loads so one wheel can power
+//! multiple machines up to its torque capacity; any fault detaches the train.
 
 use super::{GeneratorKind, PowerBlocks, Terminal};
-use crate::cables::Network;
+use crate::cables::{DrivenTrain, Network, BASE_CAPACITY, BASE_RPM};
 use crate::solar::FreeModel;
 use mw_power::{rated_power, Grid, Power};
 use mw_world::{BlockId, BlockPos};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The tier of machine every wheel and wind hub can run directly.
-const DRIVE_TIER: u8 = 1;
+pub(super) const DRIVE_TIER: u8 = 1;
 /// The tier a metal water wheel reaches.
 const METAL_WHEEL_TIER: u8 = 2;
 
 /// The highest machine tier a source of this kind drives: water wheels above the
 /// wooden one reach further than wind hubs.
-fn drive_cap(g: &GeneratorKind) -> u8 {
+pub(super) fn drive_cap(g: &GeneratorKind) -> u8 {
     let water = matches!(g.free, Some(FreeModel::Flow { .. }));
     if water && g.tier >= DRIVE_TIER {
         METAL_WHEEL_TIER
@@ -25,12 +27,29 @@ fn drive_cap(g: &GeneratorKind) -> u8 {
     }
 }
 
+pub(super) struct ActiveTrain {
+    pub(super) sources: Vec<(BlockPos, f64)>,
+    pub(super) demand: f64,
+    pub(super) tier: u8,
+    pub(super) extras: Vec<usize>,
+}
+
 #[derive(Default)]
 pub(super) struct Driven {
     /// Driving sources, with the tier each one runs its machine at.
-    at: BTreeMap<BlockPos, u8>,
+    pub(super) at: BTreeMap<BlockPos, u8>,
     /// What terrain alone gives each water wheel, driven or not.
-    natural: BTreeMap<BlockPos, Power>,
+    pub(super) natural: BTreeMap<BlockPos, Power>,
+    /// Pending running gear trains handed in by `Factory::connect_cables`.
+    pub(super) pending: Vec<DrivenTrain>,
+    /// Active multi-load gear trains after `rebind_driven`.
+    pub(super) trains: Vec<ActiveTrain>,
+    /// Maps each real source in an active gear train to its index in `trains`.
+    pub(super) train_of: BTreeMap<BlockPos, usize>,
+    /// Retired pooled virtual `Free` source indices reused across rebuilds.
+    pub(super) pool: Vec<usize>,
+    /// Last wind/sky liveness observed by `free_changes` for gear-train sky sources.
+    pub(super) last_sky: std::sync::Mutex<BTreeMap<BlockPos, bool>>,
 }
 
 impl Driven {
@@ -40,12 +59,6 @@ impl Driven {
             Some(&tier) if natural > 0 => rated_power(tier),
             _ => natural,
         }
-    }
-
-    /// Remember a terrain-driven output and return what the grid should hold.
-    pub(super) fn note(&mut self, pos: BlockPos, natural: Power) -> Power {
-        self.natural.insert(pos, natural);
-        self.boost(pos, natural)
     }
 }
 
@@ -62,6 +75,40 @@ impl PowerBlocks {
         let sites = self.site.positions();
         let sites = sites.filter(|&p| self.site_source(p).is_some());
         blocks.map(|(&p, _)| p).chain(sites).collect()
+    }
+
+    /// Storage terminals (batteries and host stores): never boosted by drives.
+    pub(crate) fn store_positions(&self) -> BTreeSet<BlockPos> {
+        let blocks = self
+            .at
+            .iter()
+            .filter(|(_, t)| matches!(t, Terminal::Store(..)))
+            .map(|(&p, _)| p);
+        let sites = self
+            .site
+            .positions()
+            .filter(|&p| self.site_store(p).is_some());
+        blocks.chain(sites).collect()
+    }
+
+    /// `(rpm, capacity)` of every generator block for `mw-geartrain` solving.
+    pub(crate) fn drive_source_specs(&self) -> BTreeMap<BlockPos, (f64, f64)> {
+        self.at
+            .iter()
+            .filter_map(|(&pos, t)| {
+                let Terminal::Source(_, block) = *t else {
+                    return None;
+                };
+                let g = self.generators.get(&block)?;
+                let cap = BASE_CAPACITY * f64::from(g.tier.saturating_add(1));
+                Some((pos, (BASE_RPM, cap)))
+            })
+            .collect()
+    }
+
+    /// Hand the latest running gear trains from `Factory::connect_cables` to `bind`.
+    pub(crate) fn set_driven_trains(&mut self, trains: Vec<DrivenTrain>) {
+        self.drive.pending = trains;
     }
 
     /// Whether the source at `pos` turns: a wind hub under open sky, or a water
@@ -93,23 +140,33 @@ impl PowerBlocks {
             .filter(|(_, t)| matches!(t, Terminal::Store(..)))
             .filter_map(|(p, _)| net.attach.get(p).copied())
             .collect();
-        let next: BTreeMap<BlockPos, u8> = net
-            .driven
-            .iter()
-            .filter_map(|&p| {
-                let node = *net.attach.get(&p)?;
-                let &Terminal::Source(_, block) = self.at.get(&p)? else {
-                    return None;
-                };
-                let cap = drive_cap(self.generators.get(&block)?);
-                let machine = tiers.get(&node).copied().unwrap_or(DRIVE_TIER);
-                (!stores.contains(&node)).then_some((p, machine.clamp(DRIVE_TIER, cap)))
-            })
-            .collect();
+        let mut next = self.rebind_gear_trains(grid, &stores, tiers);
+        for &p in &net.driven {
+            if self.drive.train_of.contains_key(&p) {
+                continue;
+            }
+            let Some(&node) = net.attach.get(&p) else {
+                continue;
+            };
+            let Some(&Terminal::Source(_, block)) = self.at.get(&p) else {
+                continue;
+            };
+            let Some(g) = self.generators.get(&block) else {
+                continue;
+            };
+            if stores.contains(&node) {
+                continue;
+            }
+            let machine = tiers.get(&node).copied().unwrap_or(DRIVE_TIER);
+            next.insert(p, machine.clamp(DRIVE_TIER, drive_cap(g)));
+        }
         let at = &self.at;
         self.drive.natural.retain(|p, _| at.contains_key(p));
-        // Drives that stopped, plus every current one: a source added by the last
-        // sync still has its own rating.
+        self.drive
+            .last_sky
+            .get_mut()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|p, _| at.contains_key(p));
         let touched: BTreeSet<BlockPos> =
             self.drive.at.keys().chain(next.keys()).copied().collect();
         self.drive.at = next;
@@ -125,11 +182,14 @@ impl PowerBlocks {
                 None => (g.tier, g.max_output),
             };
             grid.set_source_rating(i, tier, max_output);
-            // Wind hubs are refreshed every second; water wheels only when the
-            // terrain changes, so reapply what they last read.
-            if let Some(&natural) = self.drive.natural.get(&pos) {
-                grid.set_free_output(i, self.drive.boost(pos, natural));
+            if !self.drive.train_of.contains_key(&pos) {
+                if let Some(&natural) = self.drive.natural.get(&pos) {
+                    grid.set_free_output(i, self.drive.boost(pos, natural));
+                }
             }
+        }
+        for idx in 0..self.drive.trains.len() {
+            self.sync_train_outputs(grid, idx);
         }
     }
 }

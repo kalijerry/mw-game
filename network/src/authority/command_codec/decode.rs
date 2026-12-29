@@ -114,7 +114,7 @@ impl AuthorityCommand {
             }
             21 => {
                 ensure!(
-                    input.len() == 9 + cells::BYTES && input[0] <= 5,
+                    input.len() == 9 + cells::BYTES && input[0] <= 8,
                     "bad boat command"
                 );
                 Ok(Self::Boat {

@@ -44,7 +44,7 @@ impl AuthorityState {
                 mode: MotionMode::Active,
             })
         };
-        if physics::verify_declared_motion(claimed, false, false, creative).is_err() {
+        if physics::verify_motion_cap(claimed, creative, horiz_cap).is_err() {
             return try_lift().ok_or(RejectReason::Speed);
         }
         let Some(budget) =

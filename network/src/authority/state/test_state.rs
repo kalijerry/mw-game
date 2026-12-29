@@ -30,6 +30,7 @@ impl AuthorityState {
             load_tickets: Default::default(),
             publish_dirty: BTreeSet::new(),
             published_drops,
+            published_sleeping: Default::default(),
             published_beams: Default::default(),
             chunk_revs: BTreeMap::new(),
             last_terrain_rev,
@@ -60,12 +61,14 @@ impl AuthorityState {
             drop_field: Default::default(),
             space_drops: Default::default(),
             drop_sim_gate: Default::default(),
+            drop_feed: Default::default(),
             forced_sim_chunks: Default::default(),
             sim_cache: Default::default(),
             factory: None,
             farm: None,
             husbandry: None,
             combat: None,
+            warp_pearls: Default::default(),
             factory_lazy: None,
         };
         Self {
@@ -129,6 +132,7 @@ impl AuthorityState {
                 sculpt: Default::default(),
                 angling: super::super::fishing::Angling::new(0, true),
                 relink: Default::default(),
+                cartography: Default::default(),
             },
             catalog: super::shared::Catalog {
                 block_table: Arc::new(
@@ -165,6 +169,15 @@ impl AuthorityState {
                 quest: Default::default(),
             },
         }
+    }
+
+    pub(in crate::authority) fn set_loader_for_test(
+        &mut self,
+        loader: Arc<crate::authority::service::loader::Loader>,
+    ) {
+        self.route
+            .loaders
+            .insert(self.route.cur_dim.clone(), loader);
     }
 
     pub(in crate::authority) fn add_extra_dim_for_test(
