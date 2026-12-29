@@ -6,8 +6,7 @@ use super::block_table;
 use anyhow::{anyhow, ensure, Context, Result};
 pub use mw_cheats::{Gamerules, WorldOptions};
 use mw_pack_host::{profile_packs, ACTIVE_KEY};
-use mw_packs::expedition::EXPEDITION_PRESET;
-use mw_packs::{BlockStage, Edition};
+use mw_packs::{expedition::EXPEDITION_PRESET, BlockStage, Edition};
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::{resolve_packs, PackPlan, SavedPacks, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY};
 use mw_save::{DirStore, WorldMeta};
@@ -137,6 +136,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     packs.register_blocks_at(plan, BlockStage::Tail, &mut blocks)?;
     if plan.contains("machine") {
         mw_voyage::blocks::register_blocks(&mut blocks)?;
+        mw_packs::realm_trophy::register_blocks(&mut blocks)?;
     }
     mw_sandbox::enchant::register_enchant_blocks(&mut blocks)?;
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut blocks)?;

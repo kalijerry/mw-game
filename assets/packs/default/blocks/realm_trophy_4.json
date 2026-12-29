@@ -1,0 +1,157 @@
+{
+  "base:realm_trophy_4": {
+    "faces": {
+      "down": "realm_seal_stone",
+      "side": "realm_ground_4",
+      "up": "gold_plaque"
+    },
+    "feature": "factory",
+    "light": {
+      "color": "#ec5a68",
+      "level": 4
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "realm_seal_stone"
+          },
+          "from": [
+            1,
+            0,
+            1
+          ],
+          "to": [
+            15,
+            2,
+            15
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_gate_frame"
+          },
+          "from": [
+            2.5,
+            2,
+            2.5
+          ],
+          "to": [
+            13.5,
+            3.5,
+            13.5
+          ]
+        },
+        {
+          "faces": {
+            "down": "realm_gate_frame",
+            "side": "realm_ground_4",
+            "up": "gold_plaque"
+          },
+          "from": [
+            4,
+            3.5,
+            4
+          ],
+          "to": [
+            12,
+            10,
+            12
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_gate_frame"
+          },
+          "from": [
+            2,
+            10,
+            2
+          ],
+          "to": [
+            14,
+            11.5,
+            14
+          ]
+        },
+        {
+          "faces": {
+            "all": "gold_plaque"
+          },
+          "from": [
+            2.5,
+            11.5,
+            2.5
+          ],
+          "to": [
+            4.5,
+            15,
+            4.5
+          ]
+        },
+        {
+          "faces": {
+            "all": "gold_plaque"
+          },
+          "from": [
+            11.5,
+            11.5,
+            2.5
+          ],
+          "to": [
+            13.5,
+            15,
+            4.5
+          ]
+        },
+        {
+          "faces": {
+            "all": "gold_plaque"
+          },
+          "from": [
+            2.5,
+            11.5,
+            11.5
+          ],
+          "to": [
+            4.5,
+            15,
+            13.5
+          ]
+        },
+        {
+          "faces": {
+            "all": "gold_plaque"
+          },
+          "from": [
+            11.5,
+            11.5,
+            11.5
+          ],
+          "to": [
+            13.5,
+            15,
+            13.5
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_ground_4"
+          },
+          "from": [
+            5.5,
+            11.5,
+            5.5
+          ],
+          "glow": true,
+          "to": [
+            10.5,
+            14.5,
+            10.5
+          ]
+        }
+      ]
+    }
+  }
+}

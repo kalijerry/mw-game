@@ -1,0 +1,112 @@
+{
+  "base:realm_trophy_5": {
+    "faces": {
+      "down": "realm_seal_stone",
+      "side": "realm_ground_5",
+      "up": "gold_plaque"
+    },
+    "feature": "factory",
+    "light": {
+      "color": "#99b552",
+      "level": 4
+    },
+    "model": "faces",
+    "parts": {
+      "boxes": [
+        {
+          "faces": {
+            "all": "realm_seal_stone"
+          },
+          "from": [
+            1,
+            0,
+            1
+          ],
+          "to": [
+            15,
+            2,
+            15
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_gate_frame"
+          },
+          "from": [
+            2.5,
+            2,
+            2.5
+          ],
+          "to": [
+            13.5,
+            3.5,
+            13.5
+          ]
+        },
+        {
+          "faces": {
+            "down": "realm_gate_frame",
+            "side": "realm_ground_5",
+            "up": "gold_plaque"
+          },
+          "from": [
+            4,
+            3.5,
+            4
+          ],
+          "to": [
+            12,
+            10,
+            12
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_gate_frame"
+          },
+          "from": [
+            3,
+            10,
+            3
+          ],
+          "to": [
+            13,
+            11.5,
+            13
+          ]
+        },
+        {
+          "faces": {
+            "all": "realm_ground_5"
+          },
+          "from": [
+            4.5,
+            11.5,
+            4.5
+          ],
+          "glow": true,
+          "to": [
+            11.5,
+            15,
+            11.5
+          ]
+        },
+        {
+          "faces": {
+            "all": "gold_plaque"
+          },
+          "from": [
+            3.5,
+            15,
+            3.5
+          ],
+          "to": [
+            12.5,
+            16,
+            12.5
+          ]
+        }
+      ]
+    }
+  }
+}

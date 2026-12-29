@@ -34,6 +34,8 @@ pub(crate) use open::WindowAsk;
 mod place;
 #[cfg(feature = "factory")]
 mod quick;
+#[cfg(all(test, feature = "factory"))]
+mod realm_trophy_tests;
 pub(crate) mod redo;
 mod respawn;
 mod spawn;
