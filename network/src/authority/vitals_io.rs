@@ -24,7 +24,10 @@ fn shard_domain(player: u64) -> String {
 }
 
 fn encode_shard(player: u64, rev: u64, host: &VitalsHost) -> Result<Vec<u8>> {
-    let rec = *host.rec(player).ok_or_else(|| anyhow!("vitals missing"))?;
+    let rec = host
+        .rec(player)
+        .cloned()
+        .ok_or_else(|| anyhow!("vitals missing"))?;
     let mut one = VitalsState::new(host.state.config().clone());
     one.insert(player, rec, 0);
     let body = VitalsSystem::with_state(one).save();
@@ -73,9 +76,10 @@ fn decode_shard(cfg: &VitalsConfig, player: u64, bytes: &[u8]) -> Result<Shard> 
         .restore(1, body)
         .map_err(|e| anyhow!("体征分片 {player} 损坏：{e}"))?;
     ensure!(sys.state().len() == 1, "体征分片 {player} 玩家数不符");
-    let rec = *sys
+    let rec = sys
         .state()
         .rec(player)
+        .cloned()
         .ok_or_else(|| anyhow!("体征分片 {player} 缺记录"))?;
     ensure!(
         notice.is_none_or(|n| n.seq <= rec.death_seq),

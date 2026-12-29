@@ -61,6 +61,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "surface_biomes"
     "signal_extra"
     "connectors"
+    "brewing"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -142,6 +143,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "firework_rocket_2",
             "firework_rocket_3",
         ]),
+        "brewing" => Some(&["brewing_stand", "cauldron", "glass_bottle", "water_bottle"]),
         "paper" => Some(&["paper"]),
         "display_frame" => Some(&["display_frame"]),
         "cartography" => Some(&[

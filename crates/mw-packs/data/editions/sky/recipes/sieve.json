@@ -358,6 +358,18 @@
     {
      "item": "specialty_wax_berry",
      "count": 1
+    },
+    {
+     "item": "glow_fern",
+     "count": 1
+    },
+    {
+     "item": "shroom_brown",
+     "count": 1
+    },
+    {
+     "item": "shroom_red",
+     "count": 1
     }
    ]
   },

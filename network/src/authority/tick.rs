@@ -55,6 +55,8 @@ pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
         .and_then(|()| st.step_forces())
         .and_then(|()| st.step_armor_enchants())
         .and_then(|()| st.tick_life())
+        .and_then(|()| st.step_brewing())
+        .and_then(|()| st.step_cauldrons())
         .and_then(|()| st.step_campfires())
         .and_then(|()| st.step_freight())
         .and_then(|()| st.step_supply())

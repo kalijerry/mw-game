@@ -17,7 +17,6 @@ use mw_session::PlayerId;
 use mw_world::BlockRegistry;
 
 mod hazard;
-use hazard::apply_effect_tick_hp;
 pub(super) use hazard::{adjusted_fall_damage, adjusted_fire_damage, should_drown};
 
 /// 脚低于此高度算掉进虚空，与单机相同。
@@ -164,69 +163,15 @@ pub(super) fn redo_environment(
 }
 
 impl AuthorityState {
-    /// 为玩家施加或刷新定时状态效果。
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(super) fn apply_status_effect(
+    /// 对玩家提交一条体征域状态效果操作（写入日志与分片，断线重连后不丢失）。
+    fn run_vitals_effect_op(
         &mut self,
         player: PlayerId,
-        kind: StatusKind,
-        amplifier: u8,
-        duration_ms: u64,
-    ) -> bool {
-        self.status_effects_mut(player)
-            .apply(kind, amplifier, duration_ms)
-    }
-
-    /// 只读查询玩家当前生效中的定时状态效果容器。
-    pub(super) fn status_effects(&self, player: PlayerId) -> Option<&StatusEffects> {
-        self.life.vitals.effects.get(&player.0)
-    }
-
-    /// 可变获取玩家定时状态效果容器（不存在时自动创建）。
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(super) fn status_effects_mut(&mut self, player: PlayerId) -> &mut StatusEffects {
-        self.life.vitals.effects.entry(player.0).or_default()
-    }
-
-    /// 按游戏时间推进玩家定时状态效果并结算再生/中毒生命变化。
-    pub(super) fn tick_status_effects(
-        &mut self,
-        player: PlayerId,
-        elapsed_ms: u64,
+        op: mw_mod_vitals::Op,
         now: u64,
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<mw_mod_vitals::Outcome> {
         use mw_runtime::action::Stage;
         use mw_runtime::Domain;
-        let Some(rec) = self.life.vitals.rec(player.0).copied() else {
-            return Ok(());
-        };
-        let max_hp = self.life.vitals.state.config().max_health;
-        let delta = {
-            let Some(fx) = self.life.vitals.effects.get_mut(&player.0) else {
-                return Ok(());
-            };
-            let (_, delta) = apply_effect_tick_hp(rec.health(), max_hp, elapsed_ms, fx);
-            if fx.is_empty() {
-                self.life.vitals.effects.remove(&player.0);
-            }
-            delta
-        };
-        if delta == 0 {
-            return Ok(());
-        }
-        let op = if delta > 0 {
-            mw_mod_vitals::Op::Heal {
-                amount: delta as u32,
-            }
-        } else {
-            if self.creative(player) {
-                return Ok(());
-            }
-            mw_mod_vitals::Op::Damage {
-                amount: (-delta) as u32,
-                cause: mw_mod_vitals::DamageSource::Command,
-            }
-        };
         let intent = mw_mod_vitals::Intent {
             player: player.0,
             expect_rev: None,
@@ -249,6 +194,73 @@ impl AuthorityState {
             )?;
             self.life.vitals.commit(player.0, stage, None, now);
         }
+        Ok(checked.plan.outcome)
+    }
+
+    /// 为玩家施加或刷新定时状态效果（或立即结算瞬间效果）。
+    pub(super) fn apply_status_effect(
+        &mut self,
+        player: PlayerId,
+        kind: StatusKind,
+        amplifier: u8,
+        duration_ms: u64,
+    ) -> bool {
+        let now = self.world.now_ms();
+        let before = self
+            .life
+            .vitals
+            .rec(player.0)
+            .map(|r| (r.health(), r.effects().clone()));
+        let ok = self
+            .run_vitals_effect_op(
+                player,
+                mw_mod_vitals::Op::ApplyEffect {
+                    kind,
+                    amplifier,
+                    duration_ms,
+                },
+                now,
+            )
+            .is_ok();
+        if !ok {
+            return false;
+        }
+        let after = self
+            .life
+            .vitals
+            .rec(player.0)
+            .map(|r| (r.health(), r.effects().clone()));
+        before != after
+    }
+
+    /// 清空玩家全部状态效果（例如饮用牛奶桶）。
+    pub(super) fn clear_status_effects(&mut self, player: PlayerId) -> anyhow::Result<()> {
+        let now = self.world.now_ms();
+        self.run_vitals_effect_op(player, mw_mod_vitals::Op::ClearEffects, now)?;
+        Ok(())
+    }
+
+    /// 只读查询玩家当前生效中的定时状态效果容器；空时返回 `None`。
+    pub(super) fn status_effects(&self, player: PlayerId) -> Option<&StatusEffects> {
+        self.life
+            .vitals
+            .rec(player.0)
+            .map(mw_mod_vitals::VitalsRec::effects)
+            .filter(|fx| !fx.is_empty())
+    }
+
+    /// 按游戏时间推进玩家定时状态效果并结算再生/中毒/凋蚀/霜冻生命变化。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn tick_status_effects(
+        &mut self,
+        player: PlayerId,
+        elapsed_ms: u64,
+        now: u64,
+    ) -> anyhow::Result<()> {
+        if self.status_effects(player).is_none() {
+            return Ok(());
+        }
+        self.run_vitals_effect_op(player, mw_mod_vitals::Op::TickEffects { elapsed_ms }, now)?;
         Ok(())
     }
 }
