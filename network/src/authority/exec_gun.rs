@@ -60,7 +60,7 @@ fn apply(st: &mut AuthorityState, who: Who, order: GunOrder) -> Result<CommandRe
     ensure!(distance <= reach * reach, "离炮位太远");
     let spot = pose.point_out(mid).map(|v| v.floor() as Coord);
     let chunk = BlockPos::new(spot[0], spot[1], spot[2]).chunk();
-    ensure!(st.grants.may_edit(player, chunk), "这里不许操作舰炮");
+    ensure!(st.grants.can_edit_player(player, chunk), "这里不许操作舰炮");
     let receipt = super::exec_fleet::receipt(st, spot);
     match order.action {
         GunAction::Aim { yaw, pitch } => st
