@@ -73,7 +73,7 @@ impl Looking {
             },
         ];
         entries.extend(v.heavens.entries());
-        entries.push(v.dry_hulls.entry());
+        entries.extend(v.dry_hulls.entries());
         let group = device.create_bind_group(&BindGroupDescriptor {
             label: Some("planar globals"),
             layout: &v.layouts.globals,

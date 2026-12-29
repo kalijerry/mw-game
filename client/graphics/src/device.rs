@@ -132,7 +132,7 @@ impl Screen {
                     .limits()
                     .max_texture_array_layers
                     .clamp(256, 2048),
-                // 最高档的水和冰一步要读 17 张贴图（含手画机器的图集），默认只许 16 张。
+                // 最高档的水和冰一步要读 18 张贴图（含手画机器的图集和干舱格子），默认只许 16 张。
                 max_sampled_textures_per_shader_stage: adapter
                     .limits()
                     .max_sampled_textures_per_shader_stage
