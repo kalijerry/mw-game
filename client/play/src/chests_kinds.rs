@@ -83,5 +83,5 @@ pub(crate) fn register_tail_blocks(registry: &mut mw_world::Registry) -> Result<
     mw_circuit::register_actuator_blocks(registry)?;
     mw_sandbox::emitter::register_emitter_blocks(registry)?;
     mw_circuit::register_observer_blocks(registry)?;
-    mw_sandbox::cartography::register_cartography_blocks(registry)
+    mw_sandbox::cartography::register_cartography_blocks(registry).map(|_| ())
 }

@@ -1,0 +1,15 @@
+{
+ "items": [
+  {
+   "key": "bone",
+   "name": "骨头",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15263960
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "bone": "钓鱼"
+ }
+}

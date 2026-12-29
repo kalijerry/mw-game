@@ -234,7 +234,7 @@ impl VoxelGame {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 mod aim_tests;

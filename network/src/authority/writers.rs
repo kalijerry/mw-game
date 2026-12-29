@@ -48,6 +48,8 @@ pub(super) const CARTS: u64 = u64::MAX - 19;
 pub(super) const PORTAL_DROPS: u64 = u64::MAX - 20;
 /// 唱片机播放与箱体联动轮播。
 pub(super) const JUKEBOX: u64 = u64::MAX - 21;
+/// 钓鱼空挥提竿钩拉掉落物。
+pub(super) const FISHING: u64 = u64::MAX - 22;
 
 #[cfg(test)]
 mod tests {
@@ -76,6 +78,7 @@ mod tests {
             super::CARTS,
             super::PORTAL_DROPS,
             super::JUKEBOX,
+            super::FISHING,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

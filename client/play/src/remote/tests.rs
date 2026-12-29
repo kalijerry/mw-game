@@ -19,7 +19,7 @@ impl ChunkSource for PendingSource {
     }
 }
 
-pub(super) fn remote() -> VoxelGame {
+pub(crate) fn remote() -> VoxelGame {
     VoxelGame::open_remote(
         &Models::default(),
         Arc::new(PendingSource),

@@ -35,7 +35,9 @@ impl Used {
         who: (PlayerId, OpId, u64, Digest),
         cmd: &AuthorityCommand,
     ) -> Result<CommandReceipt> {
-        match self {
+        // 提竿发奖只在提交成功后收线：背包满或校验失败时抛出的线还在。
+        let clear = st.tools.angling.pending_clear_cast.take();
+        let res = match self {
             Used::Quiet(receipt) => Ok(receipt),
             Used::Commit(p) => exec_act_commit::commit(st, who, cmd, *p),
             Used::Move(m) => exec_act_commit::commit_move(st, who, cmd, m.0, m.1),
@@ -44,6 +46,12 @@ impl Used {
                 crate::authority::hand_use::campfire_cook::apply_effect(st, effect);
                 Ok(receipt)
             }
+        };
+        if res.is_ok() {
+            if let Some(player) = clear {
+                st.tools.angling.casts.remove(&player.0);
+            }
         }
+        res
     }
 }

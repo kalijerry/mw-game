@@ -110,10 +110,13 @@ pub fn record_fx_events(t_ms: u64, events: &[FxEvent]) {
             FxEvent::DigProgress { .. }
             | FxEvent::UnderwaterBubble { .. }
             | FxEvent::EatingCrumb { .. }
+            | FxEvent::FishingTrail { .. }
             | FxEvent::FireworkTrail { .. } => continue,
             FxEvent::FireworkBurst { at, shape, .. } => {
                 format!("firework_burst shape={shape} @{at:?}")
             }
+            FxEvent::FishingSplash { at, .. } => format!("fishing_splash @{at:?}"),
+            FxEvent::FishingBite { at } => format!("fishing_bite @{at:?}"),
         };
         agent::record_event(t_ms, "fx", text);
     }

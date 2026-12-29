@@ -157,6 +157,7 @@ mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
 pub use mw_pack_view::packs;
+mod fishing_view;
 #[cfg(feature = "vault")]
 mod pattern_preview;
 mod physics_api;

@@ -178,6 +178,12 @@ impl Sfx {
                     self.swim_dist = 0.0;
                     self.emit(Cue::new(Sound::Splash).at(*at));
                 }
+                mw_play::FxEvent::FishingSplash { at, .. } => {
+                    self.emit(Cue::new(Sound::Splash).volume(0.55).pitch(1.15).at(*at));
+                }
+                mw_play::FxEvent::FishingBite { at } => {
+                    self.emit(Cue::new(Sound::Splash).volume(0.7).pitch(1.38).at(*at));
+                }
                 mw_play::FxEvent::EatFinish { .. } => self.emit(Cue::new(Sound::Eat)),
                 mw_play::FxEvent::Hurt { .. } => {
                     let s = if out.vitals.air_ms == 0 && body.head_in_liquid && !body.head_in_lava {

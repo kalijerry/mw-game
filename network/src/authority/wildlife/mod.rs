@@ -16,6 +16,8 @@ mod down;
 mod fall;
 mod feet;
 mod fetch;
+mod fishing_pull;
+pub(in crate::authority) use fishing_pull::within_range_mm;
 mod ground;
 mod hostile;
 mod hurt;

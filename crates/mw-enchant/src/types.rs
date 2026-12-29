@@ -101,6 +101,8 @@ pub enum TargetKind {
     ArmorLegs,
     /// 靴子。
     ArmorBoots,
+    /// 鱼竿（钓具专属词条如诱钓、海之眷顾）。
+    Rod,
     /// 铭文卷轴（可容纳任意词条）。
     Scroll,
 }
@@ -141,10 +143,12 @@ impl TargetMask {
     pub const LEGS: Self = Self(1 << 4);
     /// 靴子位。
     pub const BOOTS: Self = Self(1 << 5);
+    /// 鱼竿位。
+    pub const ROD: Self = Self(1 << 6);
     /// 全部四件护甲。
     pub const ALL_ARMOR: Self = Self(Self::HEAD.0 | Self::CHEST.0 | Self::LEGS.0 | Self::BOOTS.0);
     /// 全部装备类别。
-    pub const ALL: Self = Self(Self::TOOL.0 | Self::WEAPON.0 | Self::ALL_ARMOR.0);
+    pub const ALL: Self = Self(Self::TOOL.0 | Self::WEAPON.0 | Self::ALL_ARMOR.0 | Self::ROD.0);
 
     /// 按位并集。
     pub const fn union(self, other: Self) -> Self {
@@ -161,6 +165,7 @@ impl TargetMask {
             TargetKind::ArmorChest => Self::CHEST.0,
             TargetKind::ArmorLegs => Self::LEGS.0,
             TargetKind::ArmorBoots => Self::BOOTS.0,
+            TargetKind::Rod => Self::ROD.0,
             TargetKind::Scroll => return true,
         };
         (self.0 & bit) != 0

@@ -5,6 +5,8 @@ use mw_items::{ItemRegistry, ItemStack};
 use mw_runtime::action::ResKey;
 use std::sync::Arc;
 
+mod furnace_state;
+
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
 
@@ -147,32 +149,6 @@ impl Chest {
 
     fn limit_of(&self, item: mw_items::ItemId) -> u32 {
         limit_for(self.slot_cap, &self.items, item)
-    }
-
-    /// 是否熔炉：有燃烧状态的容器。
-    pub fn is_furnace(&self) -> bool {
-        self.burn.is_some()
-    }
-
-    /// 熔炉的燃烧状态，箱子为 `None`。
-    pub fn burn(&self) -> Option<&Burn> {
-        self.burn.as_ref()
-    }
-
-    /// 熔炉类型（非熔炉恒为 [`FurnaceKind::Standard`]）。
-    pub fn furnace_kind(&self) -> FurnaceKind {
-        self.furnace_kind
-    }
-
-    /// 设置熔炉类型，供宿主按方块类型同步输入过滤与速率。
-    pub fn set_furnace_kind(&mut self, kind: FurnaceKind) {
-        self.furnace_kind = kind;
-    }
-
-    /// 以指定熔炉类型返回本容器。
-    pub fn with_furnace_kind(mut self, kind: FurnaceKind) -> Self {
-        self.furnace_kind = kind;
-        self
     }
 
     /// 箱内物品总件数。
