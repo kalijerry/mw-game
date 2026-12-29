@@ -86,6 +86,12 @@ pub struct PlayerState {
     pub at: Vec<(String, [f64; 3])>,
     /// 玩家历练与铭刻候选池序号（非默认值时写入可选尾段，旧版分片读作全零）。
     pub progress: PlayerProgress,
+    /// 玩家行为统计确定性整数账本字节（由规则库解释，空时省略以兼容旧分片）。
+    pub stats: Vec<u8>,
+    /// 玩家进度里程碑账本字节（由规则库解释，空时省略以兼容旧分片）。
+    pub advancements: Vec<u8>,
+    /// 交接日志核对的玩家域稳定修订（仅与 `revision` 不同时于 v7 写入；`None` 表示等于 `revision`）。
+    pub journal_rev: Option<u64>,
 }
 
 /// 分片读写失败。不能把损坏、缺件或校验不通过当成首次登录。
