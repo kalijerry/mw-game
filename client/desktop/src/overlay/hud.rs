@@ -88,6 +88,7 @@ pub struct HudInfo<'a> {
     pub magic: Option<mw_ui::magic_hud::MagicHudView>,
     /// 只读农牧生态进度 HUD 视图（未同步时为 `None`）。
     pub bio: Option<mw_ui::bio_hud::BioHudView>,
+    pub instruments: super::instruments::InstrumentView,
 }
 
 impl HudInfo<'_> {
@@ -254,6 +255,7 @@ impl Overlay {
             self.draw_magic_warp_banner(ctx, &mut stage, info);
             self.draw_bio_hud(ctx, &mut stage, info);
             self.draw_tools(&p, &mut stage, &pal);
+            super::instruments::draw_instruments(&p, &mut stage, &pal, screen, info);
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info, self.window_open);
         }
         if info.vitals.is_some_and(|v| v.dead) {

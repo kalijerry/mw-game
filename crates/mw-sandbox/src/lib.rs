@@ -7,6 +7,7 @@ pub mod bed;
 pub mod blocks;
 pub mod bucket;
 pub mod campfire;
+pub mod cartography;
 pub mod casting_bed;
 pub mod charge;
 pub mod construction;

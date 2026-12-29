@@ -124,6 +124,7 @@ impl AuthorityState {
                 sculpt: Default::default(),
                 angling: super::super::fishing::Angling::new(0, true),
                 relink: Default::default(),
+                cartography: Default::default(),
             },
             catalog: super::shared::Catalog {
                 block_table: Arc::new(

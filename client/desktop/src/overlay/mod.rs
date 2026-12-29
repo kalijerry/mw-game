@@ -46,6 +46,7 @@ mod hud;
 mod hud_style;
 mod hurt_draw;
 mod init;
+pub mod instruments;
 mod keys;
 mod light_grid;
 mod magic;

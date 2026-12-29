@@ -38,6 +38,7 @@ pub(in crate::authority) fn build_reference() -> Result<Registry, String> {
     mw_sandbox::utility_blocks::register_utility_blocks(&mut reg)?;
     mw_sandbox::omni::register_omni_block(&mut reg)?;
     mw_circuit::register_piston_blocks(&mut reg)?;
+    mw_sandbox::cartography::register_cartography_blocks(&mut reg)?;
     Ok(reg)
 }
 

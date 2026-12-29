@@ -155,6 +155,7 @@ impl AuthorityState {
             if let Some(w) = self.packs.waypoints.as_mut() {
                 w.record_death(who.0 .0, &dim, at);
             }
+            self.tools.cartography.record_death(who.0 .0, &dim, at);
         }
         if died {
             self.announce_death(who.0, cause);
