@@ -60,14 +60,17 @@ impl VoxelGame {
         let mut diet = "";
         let mut hurts = Vec::new();
         let mut effects = mw_vitals::StatusEffects::new();
+        let mut notes = Vec::new();
         for line in lines {
             if let Some(parsed) = parse_remote_hurt(line) {
                 hurts.push(parsed);
             } else if let Some(eff) = parse_remote_effect(line) {
                 effects.insert_raw(eff);
+            } else if let Some(parsed) = parse_remote_note(line) {
+                notes.push(parsed);
             } else if line.starts_with("shield ") {
                 continue;
-            } else if diet.is_empty() && !line.trim().is_empty() {
+            } else if diet.is_empty() && !line.trim().is_empty() && !line.starts_with("note ") {
                 diet = line;
             }
         }
@@ -82,8 +85,28 @@ impl VoxelGame {
             if let Some(max_seq) = hurts.iter().map(|h| h.seq).max() {
                 self.fx.remote_hurt_seq = self.fx.remote_hurt_seq.max(max_seq);
             }
+            if let Some(max_note) = notes.iter().map(|n| n.seq).max() {
+                self.fx.remote_note_seq = self.fx.remote_note_seq.max(max_note);
+            }
             self.fx.last_health = Some(after);
             return;
+        }
+        for n in notes {
+            if n.seq <= self.fx.remote_note_seq {
+                continue;
+            }
+            self.fx.remote_note_seq = n.seq;
+            let color = mw_circuit::note_pitch_color(mw_circuit::NotePitch::from_clamped(n.pitch));
+            self.fx.push(crate::fx_events::FxEvent::NotePlay {
+                at: [
+                    n.cell[0] as f64 + 0.5,
+                    n.cell[1] as f64 + 0.5,
+                    n.cell[2] as f64 + 0.5,
+                ],
+                voice: n.voice.to_owned(),
+                pitch: n.pitch,
+                color,
+            });
         }
         let mut applied_new = false;
         for h in &hurts {
@@ -123,5 +146,102 @@ impl VoxelGame {
             source: cause,
             relic: relic.map(|p| BlockPos::new(p[0], p[1], p[2])),
         }
+    }
+
+    /// 左键按下沿敲击音符盒：发送 `play` 意图，仅发声不改音高。
+    pub(crate) fn pick_remote_note_strike(
+        &mut self,
+        input: &FrameInput,
+        out: &mw_player::FrameOutput,
+    ) {
+        let pressed = input.attack_held && !self.fx.note_attack_was_held;
+        self.fx.note_attack_was_held = input.attack_held;
+        if !pressed {
+            return;
+        }
+        let Some(hit) = out.target else {
+            return;
+        };
+        let pos = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+        let is_note = self
+            .block(pos)
+            .and_then(|id| self.registry.def(id))
+            .is_some_and(|d| mw_sandbox::signal_names::is_note_block(&d.name));
+        if is_note {
+            self.push_remote_use(RemoteCmd::Intent {
+                system: "note_block".into(),
+                verb: "play".into(),
+                arg: format!("{},{},{}", pos.x, pos.y, pos.z),
+            });
+        }
+    }
+}
+
+struct RemoteNote<'a> {
+    seq: u64,
+    voice: &'a str,
+    pitch: u8,
+    cell: [Coord; 3],
+}
+
+/// 解析 `note <seq> <voice> <semitone> <x> <y> <z>`。
+fn parse_remote_note(line: &str) -> Option<RemoteNote<'_>> {
+    let mut it = line.split_whitespace();
+    if it.next()? != "note" {
+        return None;
+    }
+    let seq = it.next()?.parse::<u64>().ok()?;
+    let voice = it.next()?;
+    mw_circuit::NoteVoice::from_key(voice)?;
+    let pitch = it.next()?.parse::<u8>().ok()?;
+    if pitch > mw_circuit::NotePitch::MAX {
+        return None;
+    }
+    let x = it.next()?.parse::<Coord>().ok()?;
+    let y = it.next()?.parse::<Coord>().ok()?;
+    let z = it.next()?.parse::<Coord>().ok()?;
+    if it.next().is_some() {
+        return None;
+    }
+    Some(RemoteNote {
+        seq,
+        voice,
+        pitch,
+        cell: [x, y, z],
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::tests::remote;
+    use crate::fx_events::FxEvent;
+
+    #[test]
+    fn remote_note_lines_skip_initial_replay_dedup_and_reject_invalid() {
+        let mut game = remote();
+        game.apply_remote_status(
+            "20 15000\nstandard 20\nnote 3 bell 12 4 5 6\nnote 4 unknown 12 4 5 6\nnote 5 bell 25 4 5 6",
+        );
+        assert!(
+            game.fx.queued_for_test().is_empty(),
+            "首次同步不应重放旧音符"
+        );
+        assert_eq!(game.fx.remote_note_seq, 3);
+
+        game.apply_remote_status(
+            "20 15000\nstandard 20\nnote 3 bell 12 4 5 6\nnote 6 copper_horn_3 24 8 64 -2\nnote 7 mob_warden 0 1 2 3",
+        );
+        let queued = game.fx.queued_for_test();
+        assert_eq!(queued.len(), 2);
+        assert!(matches!(
+            &queued[0],
+            FxEvent::NotePlay { at, voice, pitch, .. }
+                if *at == [8.5, 64.5, -1.5] && voice == "copper_horn_3" && *pitch == 24
+        ));
+        assert!(matches!(
+            &queued[1],
+            FxEvent::NotePlay { at, voice, pitch, .. }
+                if *at == [1.5, 2.5, 3.5] && voice == "mob_warden" && *pitch == 0
+        ));
     }
 }

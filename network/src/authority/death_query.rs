@@ -170,6 +170,7 @@ pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
             eff.remaining_ms
         );
     }
+    out.push_str(&super::circuit::notes::status_lines(st, player));
     out
 }
 

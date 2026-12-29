@@ -170,6 +170,15 @@ fn themes(b: &mut Book<'_>) {
             "轻量版世界里合成" => b.add(item, Way::Interact, &[], "light_craft"),
             "空岛版在工作台合成" => b.add(item, Way::Interact, &[], "sky_craft"),
             h if h.starts_with("铭刻台") => b.add(item, Way::Interact, &[], "inscribe"),
+            h if h.starts_with("在炼药台") => b.add(item, Way::Interact, &[], "brewing"),
+            "使用空桶从产奶家畜处获取" => b.add(item, Way::Interact, &[], "brewing_milk"),
+            "使用空桶从细雪方块舀取" => b.add(item, Way::Interact, &[], "brewing_snow"),
+            "使用玻璃瓶从水源或盛水炼药锅装取" => {
+                b.add(item, Way::Interact, &[], "brewing_water")
+            }
+            "将普通箭浸入盛有药水的炼药锅" => {
+                b.add(item, Way::Interact, &[], "brewing_arrow")
+            }
             // 剪刀采集和钓鱼在掉落表里登记过；作物类由种植表给出。
             // 合成方式还没定的件不算有来历。
             "地下遗迹宝箱" | "" | "世界里用剪刀采集" | "钓鱼" => {}
