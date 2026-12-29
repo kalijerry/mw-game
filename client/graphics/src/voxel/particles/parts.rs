@@ -64,6 +64,7 @@ impl Parts {
                 samp_entry(3),
                 tex_entry(4),
                 samp_entry(5),
+                tex_entry(6),
             ],
         });
         let sprites = atlas::create_sprite_array(device, queue);
@@ -102,6 +103,10 @@ impl Parts {
                 BindGroupEntry {
                     binding: 5,
                     resource: BindingResource::Sampler(&sprite_sampler),
+                },
+                BindGroupEntry {
+                    binding: 6,
+                    resource: BindingResource::TextureView(&tiles.views[2]),
                 },
             ],
         });
