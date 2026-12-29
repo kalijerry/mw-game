@@ -43,8 +43,12 @@ fn mode(word: &str) -> Option<GameMode> {
         Some(GameMode::Survival)
     } else if crate::i18n::matches_alias("chat.alias.creative", &w) {
         Some(GameMode::Creative)
+    } else if crate::i18n::matches_alias("chat.alias.adventure", &w) {
+        Some(GameMode::Adventure)
+    } else if crate::i18n::matches_alias("chat.alias.spectator", &w) {
+        Some(GameMode::Spectator)
     } else {
-        None
+        GameMode::from_word(&w)
     }
 }
 

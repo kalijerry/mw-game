@@ -3,7 +3,7 @@
 
 use super::block_table;
 use anyhow::{anyhow, ensure, Context, Result};
-pub use mw_cheats::Gamerules;
+pub use mw_cheats::{Gamerules, WorldOptions};
 use mw_pack_host::{profile_packs, ACTIVE_KEY};
 use mw_packs::expedition::EXPEDITION_PRESET;
 use mw_packs::{BlockStage, Edition};
@@ -43,6 +43,8 @@ pub struct NewWorldSpec {
     pub edition: Edition,
     /// 建档时选定的初始游戏规则；`None` 表示全部采用默认值。
     pub gamerules: Option<mw_cheats::Gamerules>,
+    /// 建档时选定的世界选项（初始模式、难度、极限、奖励箱、世界预设）。
+    pub world_options: Option<mw_cheats::WorldOptions>,
 }
 
 impl NewWorldSpec {
@@ -56,6 +58,7 @@ impl NewWorldSpec {
             creative: false,
             edition: Edition::Full,
             gamerules: None,
+            world_options: None,
         }
     }
 
@@ -69,12 +72,19 @@ impl NewWorldSpec {
             creative: false,
             edition: Edition::Full,
             gamerules: None,
+            world_options: None,
         }
     }
 
     /// 从规范文本解析并写入建档初始游戏规则。
     pub fn with_gamerules_text(mut self, text: &str) -> Result<Self, String> {
         self.gamerules = Some(Gamerules::decode_text(text)?);
+        Ok(self)
+    }
+
+    /// 从规范文本解析并写入建档世界选项。
+    pub fn with_world_options_text(mut self, text: &str) -> Result<Self, String> {
+        self.world_options = Some(WorldOptions::decode_text(text)?);
         Ok(self)
     }
 }
@@ -163,11 +173,19 @@ fn pick_spawn(seed: i64, preset: &str) -> Result<([i64; 3], String)> {
     let fixed = |y: i64| Ok(([0, y, 0], encode_overrides(&[])));
     match preset {
         FLAT_PRESET | EXPEDITION_PRESET | SKYBLOCK_PRESET => return fixed(FLAT_SURFACE),
-        DEFAULT_PRESET => {}
+        DEFAULT_PRESET | mw_worldgen::LARGE_BIOMES_PRESET | mw_worldgen::AMPLIFIED_PRESET => {}
         other => {
-            let vista = mw_worldgen::Vista::from_preset(other)
-                .with_context(|| format!("unsupported preset {other}"))?;
-            return fixed(vista.ground(0, 0));
+            if let Some(parsed) = mw_worldgen::parse_flat_preset(other) {
+                let layers = parsed.map_err(anyhow::Error::msg)?;
+                return fixed(mw_worldgen::flat_surface_y(&layers));
+            }
+            if let Some(parsed) = mw_worldgen::parse_single_biome(other) {
+                let _ = parsed.map_err(anyhow::Error::msg)?;
+            } else {
+                let vista = mw_worldgen::Vista::from_preset(other)
+                    .with_context(|| format!("unsupported preset {other}"))?;
+                return fixed(vista.ground(0, 0));
+            }
         }
     }
     let near = NEAR_ORES.map(|(block, radius)| NearOre {
@@ -247,7 +265,17 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
     meta.records
         .insert(SAVED_PACKS_RECORD_KEY.into(), packs.clone());
     meta.records.insert(ACTIVE_KEY.into(), packs);
-    if spec.creative {
+    let mode_opts = spec.world_options.as_ref();
+    if let Some(opts) = mode_opts {
+        let word = if opts.hardcore {
+            "survival"
+        } else {
+            opts.initial_mode.word()
+        };
+        meta.records.insert(GAMEMODE_KEY.into(), word.into());
+        meta.records
+            .insert(mw_cheats::WORLD_OPTIONS_META_KEY.into(), opts.encode_text());
+    } else if spec.creative {
         meta.records
             .insert(GAMEMODE_KEY.into(), CREATIVE_MODE.into());
     }

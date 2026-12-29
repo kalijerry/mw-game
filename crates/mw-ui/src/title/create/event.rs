@@ -20,6 +20,19 @@ impl CreatePage {
             );
             return (vec![], false);
         }
+        if self.options_modal.open {
+            self.options_modal.event(
+                self.size,
+                self.pointer,
+                &mut self.world_options,
+                ev,
+                &mut self.sounds,
+            );
+            self.creative = self.world_options.mode == crate::CreateModeChoice::Creative
+                && !self.world_options.hardcore;
+            self.flat = self.world_options.preset == crate::WorldPresetChoice::Flat;
+            return (vec![], false);
+        }
         let create_idx = 4 + self.available.indices().count();
         let count = create_idx + 2;
         match *ev {
@@ -39,8 +52,7 @@ impl CreatePage {
             UiEvent::Key(Key::Enter) => match self.focus {
                 Some(0) => self.click_edition_index((self.edition as usize + 1) % 3),
                 Some(1) => {
-                    self.creative = !self.creative;
-                    self.sounds.push(UiSound::Tab);
+                    self.click_mode_index(usize::from(!self.creative));
                 }
                 Some(2) => {
                     self.profile = self.profile.next();
@@ -84,6 +96,12 @@ impl CreatePage {
                 let rules_btn = self.rules_button();
                 if rules_btn.w >= 48.0 && rules_btn.contains(x, y) {
                     self.rules_modal.open = true;
+                    self.sounds.push(UiSound::Click);
+                    return (vec![], false);
+                }
+                let opts_btn = self.options_button();
+                if opts_btn.w >= 48.0 && opts_btn.contains(x, y) {
+                    self.options_modal.open = true;
                     self.sounds.push(UiSound::Click);
                     return (vec![], false);
                 }

@@ -34,6 +34,16 @@ pub trait BlockAccess {
         0
     }
 
+    /// 该格的含水伴生流体（不影响方块自身编号）。见 [`World::set_waterlog`]。
+    fn waterlog(&self, _pos: BlockPos) -> Option<crate::fluid_def::FluidInfo> {
+        None
+    }
+
+    /// 该区块的含水伴生流体表，没有含水格时返回 `None`。
+    fn waterlog_chunk(&self, _pos: ChunkPos) -> Option<&crate::waterlog::ChunkWaterlog> {
+        None
+    }
+
     /// 返回指定区块的只读引用（用于调色板剪枝与邻域批量拷贝）；未加载或不支持时返回 `None`。
     /// 覆写 [`BlockAccess::block`] 的实现必须一并覆写此方法与 [`BlockAccess::is_uniform_air`]，
     /// 避免快路径与 `block()` 语义不一致。
@@ -98,6 +108,7 @@ pub struct World {
     pub(crate) lit: ChunkMap<Arc<Chunk>>,
     pub(crate) modified: BTreeSet<ChunkPos>,
     pub(crate) cuts: ChunkMap<crate::links::ChunkCuts>,
+    pub(crate) waterlog: ChunkMap<crate::waterlog::ChunkWaterlog>,
     pub(crate) edit_check: Option<Box<dyn Fn(BlockPos) -> bool + Send + Sync>>,
     pub(crate) rev_counter: u64,
     /// 见 [`crate::World::set_annex`]。
@@ -107,6 +118,14 @@ pub struct World {
 impl BlockAccess for World {
     fn cut_faces(&self, pos: BlockPos) -> u8 {
         crate::links::lookup(self.cuts.get(&pos.chunk()), pos)
+    }
+
+    fn waterlog(&self, pos: BlockPos) -> Option<crate::fluid_def::FluidInfo> {
+        crate::waterlog::lookup(self.waterlog.get(&pos.chunk()), pos)
+    }
+
+    fn waterlog_chunk(&self, pos: ChunkPos) -> Option<&crate::waterlog::ChunkWaterlog> {
+        self.waterlog.get(&pos)
     }
 
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
@@ -187,6 +206,39 @@ impl World {
         self.edit_check.as_ref().is_none_or(|check| check(pos))
     }
 
+    pub(crate) fn write_block_keeping_waterlog(
+        &mut self,
+        pos: BlockPos,
+        id: BlockId,
+        mark_light: bool,
+    ) -> Option<BlockId> {
+        let prev = self.chunks.get(&pos.chunk())?.get(pos.local());
+        if prev != AIR && prev != id && !self.may_edit(pos) {
+            return None;
+        }
+        if prev == id {
+            self.mark_dirty_around(pos);
+            if mark_light {
+                self.light_dirty.insert(pos.chunk());
+                self.bump_light_revision(pos.chunk());
+            }
+            self.modified.insert(pos.chunk());
+            return Some(prev);
+        }
+        let chunk = self.chunks.get_mut(&pos.chunk())?;
+        let old = Arc::make_mut(chunk).set(pos.local(), id);
+        self.events
+            .push(WorldEvent::BlockChanged { pos, old, new: id });
+        self.set_cut(pos, 0);
+        self.mark_dirty_around(pos);
+        if mark_light {
+            self.light_dirty.insert(pos.chunk());
+            self.bump_light_revision(pos.chunk());
+        }
+        self.modified.insert(pos.chunk());
+        Some(old)
+    }
+
     fn write_block(
         &mut self,
         pos: BlockPos,
@@ -206,6 +258,7 @@ impl World {
         self.events
             .push(WorldEvent::BlockChanged { pos, old, new: id });
         self.set_cut(pos, 0);
+        self.clear_waterlog_raw(pos);
         self.mark_dirty_around(pos);
         if light_if(old, id) {
             self.light_dirty.insert(pos.chunk());

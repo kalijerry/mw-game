@@ -51,6 +51,7 @@ fn the_title_offers_every_entry_and_reports_choices() {
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
             gamerules: Default::default(),
+            world_options: Default::default(),
         }]
     );
 }
@@ -98,6 +99,7 @@ fn the_create_page_hands_over_the_typed_seed() {
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
             gamerules: Default::default(),
+            world_options: Default::default(),
         }]
     );
 }
@@ -120,6 +122,7 @@ fn escape_leaves_the_create_page_and_clears_the_input() {
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
             gamerules: Default::default(),
+            world_options: Default::default(),
         }],
         "再次打开时上次输入已清空"
     );
@@ -157,6 +160,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
             gamerules: Default::default(),
+            world_options: Default::default(),
         }]
     );
     t.event(&UiEvent::Key(Key::Escape));
@@ -171,6 +175,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
             gamerules: Default::default(),
+            world_options: Default::default(),
         }]
     );
 }
@@ -204,6 +209,7 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
             packs: PackSelection::sandbox_only(),
             edition: EditionChoice::Full,
             gamerules: Default::default(),
+            world_options: Default::default(),
         }]
     );
 
@@ -219,6 +225,7 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
             packs: PackSelection::default(),
             edition: EditionChoice::Full,
             gamerules: Default::default(),
+            world_options: Default::default(),
         }]
     );
 }
@@ -246,6 +253,7 @@ fn sandbox_host_has_no_pack_controls_or_hidden_focus_stops() {
             packs: PackSelection::sandbox_only(),
             edition: EditionChoice::Full,
             gamerules: Default::default(),
+            world_options: Default::default(),
         }]
     );
 }
