@@ -96,6 +96,8 @@ pub mod thunder;
 pub mod tilt;
 pub mod tint;
 pub mod tool;
+pub mod void_sanctum;
+pub mod void_sanctum_items;
 pub mod walk;
 mod water_tones;
 pub mod waterlog;
