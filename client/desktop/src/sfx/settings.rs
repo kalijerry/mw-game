@@ -144,5 +144,14 @@ mod tests {
         assert!(sfx
             .preview_sound("base:step.stone", SoundChannel::Movement)
             .is_some());
+
+        s.master_volume = 1.0;
+        s.audio.set_channel_volume(SoundChannel::Movement, 1.0);
+        s.audio.mute_unfocused = true;
+        sfx.apply_settings(&s);
+        sfx.set_focused(false);
+        assert!(sfx
+            .preview_sound("base:step.stone", SoundChannel::Movement)
+            .is_some());
     }
 }

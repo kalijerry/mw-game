@@ -102,6 +102,15 @@ impl Mixer {
         if clamp_unit(self.channel_volume(channel)) <= 0.001 {
             return Some(PreviewBlocked::ChannelZero(channel));
         }
+        if self.effective_gain(channel) <= 0.001 {
+            return Some(
+                if clamp_unit(self.master) <= clamp_unit(self.channel_volume(channel)) {
+                    PreviewBlocked::MasterZero
+                } else {
+                    PreviewBlocked::ChannelZero(channel)
+                },
+            );
+        }
         None
     }
 

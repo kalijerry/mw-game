@@ -39,6 +39,27 @@ fn parse_lang_map(text: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
+fn load_lang_map(lang_dir: &std::path::Path, locale: &str) -> BTreeMap<String, String> {
+    let mut map = BTreeMap::new();
+    let main_file = lang_dir.join(format!("{locale}.txt"));
+    if main_file.is_file() {
+        map.extend(parse_lang_map(&std::fs::read_to_string(main_file).unwrap()));
+    }
+    let topic_dir = lang_dir.join(locale);
+    if let Ok(entries) = std::fs::read_dir(topic_dir) {
+        let mut files: Vec<_> = entries
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("txt"))
+            .collect();
+        files.sort();
+        for path in files {
+            map.extend(parse_lang_map(&std::fs::read_to_string(path).unwrap()));
+        }
+    }
+    map
+}
+
 fn sound_variant_name(sound: Sound) -> &'static str {
     match sound {
         Sound::Step(_) => "Step",
@@ -97,8 +118,8 @@ fn all_sounds_covers_every_variant_with_unique_ids_and_names() {
 
     let root =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs/default/lang");
-    let zh = parse_lang_map(&std::fs::read_to_string(root.join("zh_cn.txt")).unwrap());
-    let en = parse_lang_map(&std::fs::read_to_string(root.join("en_us.txt")).unwrap());
+    let zh = load_lang_map(&root, "zh_cn");
+    let en = load_lang_map(&root, "en_us");
 
     let mut seen = BTreeSet::new();
     for info in &catalog {

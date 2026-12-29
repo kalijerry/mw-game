@@ -11,7 +11,7 @@ fn find_text(dl: &DrawList, target: &str) -> Option<(f32, f32)> {
     })
 }
 
-fn find_all_text<'a>(dl: &'a DrawList, target: &str) -> Vec<(f32, f32)> {
+fn find_all_text(dl: &DrawList, target: &str) -> Vec<(f32, f32)> {
     dl.cmds
         .iter()
         .filter_map(|c| match c {
