@@ -3,6 +3,7 @@
 avionics_bay
 bench_rack
 chrome_roll
+firework_star
 launch_slot
 nickel_plated_plate
 payload_fairing

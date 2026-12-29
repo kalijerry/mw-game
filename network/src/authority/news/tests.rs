@@ -17,6 +17,7 @@ fn seen_and_news_round_trip_and_reject_bad_bytes() {
             scenes: 5,
             waypoints: 6,
             fuses: Seen::fuses_of(&sample),
+            drops_rev: 8,
         };
         let raw = seen.encode();
         let back = rt.block_on(Seen::read_from(&mut raw.as_slice())).unwrap();
@@ -33,12 +34,18 @@ fn seen_and_news_round_trip_and_reject_bad_bytes() {
             chunks: vec![(ChunkPos::new(-3, 4, 1_000_000), 12)],
             waypoints: Some((3, vec![1, 2, 3])),
             fuses,
+            drops_rev: 42,
         };
         let raw = news.encode();
         assert_eq!(News::decode(&raw).unwrap(), news);
         assert!(News::decode(&raw[..raw.len() - 1]).is_err());
     }
+    assert!(News::decode(&[64, 0, 0, 0, 0, 0, 0, 0, 0]).is_err());
     assert!(News::decode(&[32, 0, 0, 0, 0, 0, 0, 0, 0]).is_err());
+    assert!(News::decode(&[32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).is_err());
+    let empty = News::none(9);
+    assert!(empty.is_empty());
+    assert_eq!(News::decode(&empty.encode()).unwrap(), empty);
     let mut bad_count = vec![16, 0, 0, 0, 0, 0, 0, 0, 0];
     bad_count.extend(((MAX_FUSES + 1) as u16).to_le_bytes());
     assert!(News::decode(&bad_count).is_err());
@@ -107,4 +114,79 @@ fn waypoint_book_wire_limit_allows_max_book_and_rejects_oversized() {
     too_big.extend(9u64.to_le_bytes());
     too_big.extend(((wire::MAX_BOOK + 1) as u32).to_le_bytes());
     assert!(News::decode(&too_big).is_err());
+}
+
+#[test]
+fn news_compare_stops_waking_once_client_echoes_drops_rev() {
+    let blocks = std::sync::Arc::new(mw_world::NameTable::from_names(vec!["base:air".into()]));
+    let items = std::sync::Arc::new(mw_world::NameTable::from_names(vec!["base:iron".into()]));
+    let world = mw_runtime::ModuleSet::new()
+        .build(mw_runtime::WorldConfig::default())
+        .unwrap();
+    let mut st = AuthorityState::for_test(
+        world,
+        blocks,
+        items.clone(),
+        Default::default(),
+        Default::default(),
+    );
+    let ticket = [7u8; 32];
+    let player = PlayerId(1);
+    st.grants
+        .grant(
+            crate::authority::hash_ticket(&ticket),
+            player,
+            1,
+            ChunkPos::new(0, 0, 0),
+        )
+        .unwrap();
+    let snap = mw_mod_drops::DropsSnapshot {
+        now_ms: 100,
+        drops: vec![mw_mod_drops::DropView {
+            id: 1,
+            pos: [1.0, 1.0, 1.0],
+            vel: [0.0; 3],
+            item: 0,
+            data: 0,
+            count: 1,
+            age: 0.0,
+            delay: 0.0,
+            flags: mw_mod_drops::FLAG_SLEEPING,
+            impact_speed: 0.0,
+        }],
+        ..Default::default()
+    };
+    st.dim
+        .drop_feed
+        .sync(&snap, &items, true, "base:overworld", &st.dim.decks, 100)
+        .unwrap();
+    let expected_rev = st.drop_feed.news_rev();
+    assert!(expected_rev > 0);
+
+    let (tx1, _rx1) = oneshot::channel();
+    let watch_initial = Watch {
+        ticket,
+        seen: Seen {
+            scenes: 1,
+            status: fingerprint(&crate::authority::death_query::status(&st, player)),
+            ..Seen::default()
+        },
+        reply: tx1,
+    };
+    let first = compare(&mut st, player, &watch_initial);
+    assert_eq!(first.drops_rev, expected_rev);
+    assert!(!first.is_empty());
+
+    let (tx2, _rx2) = oneshot::channel();
+    let watch_echoed = Watch {
+        ticket,
+        seen: Seen {
+            drops_rev: first.drops_rev,
+            ..watch_initial.seen
+        },
+        reply: tx2,
+    };
+    let second = compare(&mut st, player, &watch_echoed);
+    assert_eq!(second.drops_rev, 0);
+    assert!(second.is_empty());
 }
