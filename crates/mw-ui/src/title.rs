@@ -188,6 +188,14 @@ impl Title {
                 return vec![TitleAction::PerfTest];
             }
             self.sounds.extend(menu_sounds);
+            for a in &actions {
+                if let crate::UiAction::PreviewSound { id, channel } = a {
+                    out.push(TitleAction::PreviewSound {
+                        id: id.clone(),
+                        channel: *channel,
+                    });
+                }
+            }
             if actions
                 .iter()
                 .any(|a| matches!(a, crate::UiAction::SettingsChanged(_)))

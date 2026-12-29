@@ -78,6 +78,7 @@ mod slot_click;
 pub mod slot_ops;
 pub mod slot_view;
 pub mod slots;
+pub mod sound_mute_page;
 mod tank_screen;
 mod text_select;
 pub mod theme;
@@ -163,6 +164,7 @@ pub use route_screen::RouteChoice;
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
 pub use site_screen::{SiteLayout, SiteScreen, SiteView};
+pub use sound_mute_page::SoundCatalogItem;
 pub use tank_screen::{TankRow, TankScreen};
 pub use title::LanEntry;
 pub use title::{

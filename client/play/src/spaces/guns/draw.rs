@@ -3,7 +3,7 @@
 use super::caliber;
 use crate::VoxelGame;
 use glam::{DVec3, Quat, Vec3};
-use mw_gun_deck::{Land, Shot, Strike};
+use mw_gun_deck::{Land, Shot};
 use mw_gunnery::{Flight, Medium, Terrain, WorldPoint, STEP_HZ};
 use mw_scene::voxel::{held, vertex, ChunkMesh, ChunkVertex, CHUNK};
 use mw_world::Coord;
@@ -15,7 +15,7 @@ pub(super) const DURATION: f32 = 0.85;
 impl VoxelGame {
     pub(in crate::spaces) fn gun_meshes(&self, revision: u64) -> Vec<ChunkMesh> {
         let guns = &self.dim.spaces.guns;
-        if guns.station.is_none() && guns.frame.shells.is_empty() && guns.marks.is_empty() {
+        if guns.station.is_none() && guns.frame.shells.is_empty() {
             return Vec::new();
         }
         let blocks = self
@@ -32,7 +32,6 @@ impl VoxelGame {
             chunks: BTreeMap::new(),
             cube: held::cube(),
             guide: tile("base:iron_block"),
-            splash: tile("base:blue_ice"),
             fire: tile("base:lava"),
             shell: tile("base:gun_barrel"),
         };
@@ -48,9 +47,6 @@ impl VoxelGame {
         for shot in &guns.frame.shells {
             draw.shot(*shot, guns.elapsed);
         }
-        for &(strike, age) in &guns.marks {
-            draw.strike(strike, age / DURATION);
-        }
         draw.chunks.into_values().collect()
     }
 }
@@ -60,7 +56,6 @@ struct Draw {
     chunks: BTreeMap<[Coord; 3], ChunkMesh>,
     cube: Vec<held::Quad>,
     guide: u16,
-    splash: u16,
     fire: u16,
     shell: u16,
 }
@@ -111,28 +106,6 @@ impl Draw {
             let tail = at - dir * (f64::from(i) * 0.48);
             let w = size * (1. - 0.14 * i as f32);
             self.block(tail, Vec3::new(w, w, 0.45), turn, self.fire);
-        }
-    }
-
-    fn strike(&mut self, strike: Strike, t: f32) {
-        let water = strike.kind == 0;
-        let center = DVec3::from(strike.at);
-        let radius = f64::from(t) * if water { 1.8 } else { 2.6 };
-        // 近水面的白沫和蓝色水柱；地面、船体用更低的橙色散点。
-        for i in 0..16 {
-            let angle = f64::from(i) * std::f64::consts::TAU / 16.;
-            let (x, z) = angle.sin_cos();
-            let outward = DVec3::new(x, 0., z);
-            let high = if water { 2.6 } else { 1.2 };
-            let y = high * 4. * t * (1. - t) * (1. - (i % 3) as f32 * 0.2);
-            let at = center + outward * radius + DVec3::Y * f64::from(y);
-            let tile = match (water, i % 2) {
-                (true, 0) => self.splash,
-                (true, _) => self.guide,
-                (false, _) => self.fire,
-            };
-            let size = Vec3::new(0.27, if water { 0.66 } else { 0.3 }, 0.27) * (1. - t);
-            self.block(at, size, Quat::IDENTITY, tile);
         }
     }
 

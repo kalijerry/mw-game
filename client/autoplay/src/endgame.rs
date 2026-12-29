@@ -42,8 +42,12 @@ const TOOLS: [(&str, [[i32; 3]; 4]); 2] = [
     ),
 ];
 mod notice;
+mod voyage;
 use notice::victory_since;
 pub use notice::{parse_factory_victory_notice, FACTORY_VICTORY_PREFIX};
+pub use voyage::{
+    VOYAGE_CONTRACT_0, VOYAGE_DURATION_MS, VOYAGE_FUEL_REQUIRED, VOYAGE_QUEST, VOYAGE_SIGNAL,
+};
 
 /// 终局点火流程的阶段状态机。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

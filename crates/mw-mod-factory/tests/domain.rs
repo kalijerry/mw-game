@@ -75,6 +75,14 @@ fn stale_missing_full_and_empty_requests_are_rejected() {
         FactoryDomain::check(&Fake { rev: 0, room: 0 }, &intent(Kind::Insert, 1, None)),
         Err(Reject::NoSpace { short: 1, .. })
     ));
+    assert_eq!(
+        FactoryDomain::check(&Fake { rev: 0, room: 0 }, &intent(Kind::Take, 1, None)),
+        Err(Reject::Missing)
+    );
+    assert_eq!(
+        FactoryDomain::check(&Fake { rev: 0, room: 0 }, &intent(Kind::Withdraw, 1, None)),
+        Err(Reject::Missing)
+    );
     assert!(matches!(
         FactoryDomain::check(&view, &intent(Kind::Insert, 0, None)),
         Err(Reject::Invalid(_))

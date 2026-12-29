@@ -115,6 +115,8 @@ pub struct WorkshopMarks {
     pub ships: Vec<ShipMark>,
     /// 发射场上的火箭和转运车。
     pub rockets: Vec<crate::RocketMark>,
+    /// 跃迁门工地轨道上离位开动的吊机和冷源车。
+    pub gate_tools: Vec<crate::GateToolMark>,
     /// 放下来的缆绳和爬升器。
     pub tethers: Vec<crate::TetherMark>,
     /// 架空线路的导线跨段。

@@ -45,6 +45,11 @@ impl Workshop {
         Self::with_catalog(blocks, items, &recipes)
     }
 
+    /// 与 [`Self::new`] 相同，但不打印缺物品配方提示，供连接臂规则等只读接线查询使用。
+    pub fn new_quiet(blocks: &dyn BlockRegistry) -> Result<Self, String> {
+        mw_content::quiet_unmade(|| Self::new(blocks))
+    }
+
     /// 用调用方装配好的物品与配方表建立工场，避免强行拉入未启用的扩展表。
     pub fn with_catalog(
         blocks: &dyn BlockRegistry,
