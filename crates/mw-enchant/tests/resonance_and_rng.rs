@@ -4,10 +4,10 @@ use mw_enchant::*;
 use std::collections::BTreeMap;
 
 #[test]
-fn catalog_has_24_regular_and_5_curses_and_no_mutex_synergy_conflicts() {
-    assert_eq!(regular_count(), 24);
+fn catalog_has_50_regular_and_5_curses_and_no_mutex_synergy_conflicts() {
+    assert_eq!(regular_count(), 50);
     assert_eq!(curse_count(), 5);
-    assert_eq!(CATALOG.len(), 29);
+    assert_eq!(CATALOG.len(), 55);
 
     for syn in SYNERGIES {
         let a = find_enchant(syn.first).expect("synergy first exists");
@@ -182,4 +182,93 @@ fn preview_is_bitwise_deterministic_and_changes_with_nonce() {
     assert_eq!(c.len(), 3);
     // 至少有一条路线在 nonce 推进后应保持有效且与自身复现一致。
     assert_eq!(c, generate_preview(&seed2, &res, TargetKind::Tool));
+}
+
+#[test]
+fn weapon_and_tool_weapon_targets_mutex_and_runtime_helpers_work() {
+    let w_ok = EnchantData {
+        entries: vec![
+            EnchantEntry::new("arc_sweep", 2),
+            EnchantEntry::new("ember_edge", 1),
+            EnchantEntry::new("plunder_loot", 3),
+        ],
+        ..EnchantData::default()
+    };
+    let mut w_sorted = w_ok;
+    w_sorted.sort_entries();
+    assert!(validate_state(TargetKind::Weapon, &w_sorted).is_ok());
+    assert!(validate_state(TargetKind::ToolWeapon, &w_sorted).is_ok());
+
+    let wm = summarize_weapon(&w_sorted);
+    assert_eq!(
+        (
+            wm.sweep_targets,
+            wm.sweep_permille,
+            wm.ember_seconds,
+            wm.loot_level
+        ),
+        (3, 550, 3, 3)
+    );
+    assert_eq!(sweep_damage_permille(0), BASE_SWEEP_PERMILLE);
+    assert_eq!(sweep_damage_permille(wm.sweep_permille), 550);
+
+    // 互斥组校验：多重齐射 vs 贯矢穿刺、专项防护、三叉戟与重锤。
+    for (a, b, target, group) in [
+        (
+            "multi_volley",
+            "pierce_bolt",
+            TargetKind::Weapon,
+            MutexGroup::BoltShape,
+        ),
+        (
+            "fire_ward",
+            "blast_ward",
+            TargetKind::ArmorChest,
+            MutexGroup::WardKind,
+        ),
+        (
+            "riptide_surge",
+            "loyalty_return",
+            TargetKind::Weapon,
+            MutexGroup::TridentMode,
+        ),
+        (
+            "heavy_density",
+            "armor_breach",
+            TargetKind::Weapon,
+            MutexGroup::MaceMode,
+        ),
+    ] {
+        let mut d = EnchantData {
+            entries: vec![EnchantEntry::new(a, 1), EnchantEntry::new(b, 1)],
+            ..EnchantData::default()
+        };
+        d.sort_entries();
+        assert!(matches!(
+            validate_state(target, &d),
+            Err(EnchantError::MutexConflict { group: g, .. }) if g == group
+        ));
+    }
+
+    assert_eq!(ward_damage_after(10, 4, 0, 0, WardKind::Fire), 3);
+    assert_eq!(ward_damage_after(10, 4, 0, 0, WardKind::Blast), 10);
+    assert_eq!(
+        effective_mine_speed_with_aqua_dig(0, false, true, 0, true),
+        1_000
+    );
+    assert_eq!(crossbow_reload_ms(1_250, 3), 500);
+    assert_eq!(xp_mend_repair(5), 10);
+    assert!(plunder_extra_drops(42, 7, 3) <= 3);
+    let mut mace = EnchantData {
+        entries: vec![
+            EnchantEntry::new("heavy_density", 3),
+            EnchantEntry::new("tide_impale", 2),
+        ],
+        ..EnchantData::default()
+    };
+    mace.sort_entries();
+    let mm = summarize_weapon(&mace);
+    assert_eq!(weapon_damage_with_enchants(8, &mm, 4, true), 8 + 12 + 4);
+    assert_eq!(refund_cleanse(4), 38);
+    assert_eq!(refund_cleanse(5), 52);
 }

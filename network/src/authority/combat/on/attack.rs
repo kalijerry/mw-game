@@ -131,11 +131,18 @@ pub(in crate::authority) fn run(
         });
     };
     draft.player_struck(world_now, player.0);
-    let wear = super::wear::sword(held.as_deref());
     let last = core.active().held();
+    let weapon_spec = last.and_then(|s| snap.registry().weapon_spec(s));
+    let weapon_ench = last
+        .map(|s| mw_items::enchant_stats::weapon_enchant_state(snap.registry(), s, false).0)
+        .unwrap_or_default();
+    let since_last_ms = combat.host.since_player_attack(world_now, player.0);
+    let bonus = super::attack_sweep::effective_bonus_percent(bonus, &weapon_ench, false);
+    let wear = super::wear::sword(held.as_deref());
     let broken = wear
         .as_ref()
         .and_then(|_| super::wear::breaking(snap.registry(), last));
+    let nearby_mobs = st.wildlife.active_of_any(&MOB_KINDS);
     let (strike, pushed) = draft.melee_strike_boosted(
         world_now,
         actor_id,
@@ -143,6 +150,16 @@ pub(in crate::authority) fn run(
         held.as_deref(),
         attacker_pos_mm,
         mw_mod_combat::host::Swing::new(sprinting, bonus).early(early),
+    );
+    let sweep = super::attack_sweep::apply_full_charge_sweep(
+        &mut draft,
+        world_now,
+        since_last_ms,
+        weapon_spec,
+        &weapon_ench,
+        actor_id,
+        &mob,
+        &nearby_mobs,
     );
     let kills = draft.view().kills;
     // 战利品放不下就落在怪倒下的地方，不让满包的玩家打不死怪。
@@ -245,6 +262,17 @@ pub(in crate::authority) fn run(
         if let Some(pose) = pushed {
             st.wildlife.set_pose(actor_id, pose);
         }
+    }
+    for tid in sweep.hurt {
+        st.wildlife.mark_hurt(tid);
+    }
+    for k in sweep.killed {
+        let spoils = super::suffocate::spoils_of(&st.wildlife, k.id, k.loot);
+        st.wildlife.kill(k.id);
+        if k.affixes > 0 {
+            crate::authority::quest::watch::signal(st, player, "combat:elite_killed", 1);
+        }
+        let _ = st.land_mob_spoils(vec![(k.pos_mm, spoils)]);
     }
     if let Some(name) = broken {
         st.online.chat.tell(player, format!("{name}用坏了"))?;

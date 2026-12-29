@@ -14,7 +14,9 @@ use crate::tokens::{Radius, ThemeTokens, FONT_CAPTION, FONT_MICRO};
 use crate::widgets::durability_bar;
 use crate::Data;
 
+mod attack_bar;
 mod held_fade;
+pub use attack_bar::{draw_attack_cooldown, ATTACK_BAR_H, ATTACK_BAR_OFFSET_Y, ATTACK_BAR_W};
 pub use held_fade::{HeldFade, HELD_FADE_SECS, HELD_HOLD_SECS};
 
 pub use crate::pixel::ART;

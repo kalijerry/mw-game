@@ -37,9 +37,14 @@ pub(super) struct ServerWorldState {
 }
 
 impl ServerWorldState {
-    /// 所有维度共用本局的难度。其余难度沿用原有生成与战斗规则。
+    /// 所有维度共用本局的难度。
     pub(super) fn peaceful(&self) -> bool {
         self.difficulty == mw_cheats::Difficulty::Peaceful
+    }
+
+    /// 返回当前世界难度对应的整数参数表。
+    pub(super) fn difficulty_profile(&self) -> super::combat::difficulty::DifficultyProfile {
+        super::combat::difficulty::profile(self.difficulty)
     }
 
     /// 新开一局：版本带的规则开关按装配计划认。
