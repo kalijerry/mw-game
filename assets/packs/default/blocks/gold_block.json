@@ -1,0 +1,8 @@
+{
+  "base:gold_block": {
+    "faces": {
+      "all": "gold_bar"
+    },
+    "model": "faces"
+  }
+}

@@ -44,6 +44,7 @@ mod tests {
         crate::camping::register_camping_tail(&mut reg).unwrap();
         crate::jukebox::register_jukebox_block(&mut reg).unwrap();
         crate::storage_blocks::register_storage_blocks(&mut reg).unwrap();
+        crate::copper_golem::register_copper_golem_blocks(&mut reg).unwrap();
         reg
     }
 

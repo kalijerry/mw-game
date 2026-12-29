@@ -23,7 +23,7 @@ mod wrench;
 pub(super) use bodies::learn_bodies;
 pub(super) use packs::{learn_facings, packs, warm_packs};
 use physical::physical;
-pub(super) use reference::{build_reference, reference};
+pub(super) use reference::{build_reference, reference, register_tail_blocks};
 use shapes::partial_boxes;
 use sight::{is_selectable, unregistered_sight};
 pub(in crate::authority) use walk::{WalkBoxes, WalkDefs};

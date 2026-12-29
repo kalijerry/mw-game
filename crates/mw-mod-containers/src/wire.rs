@@ -48,6 +48,7 @@ pub(crate) fn memory(out: &mut Vec<u8>, m: &crate::Memory) -> Result<(), String>
     for cell in &m.cells {
         text(out, cell.as_deref().unwrap_or(""), "配方格")?;
     }
+    out.extend((m.disabled & crate::memory::GRID_MASK).to_le_bytes());
     Ok(())
 }
 
@@ -96,7 +97,10 @@ impl<'a> Reader<'a> {
         }
         Ok(Some((ResKey::new(key, data), count)))
     }
-    pub fn memory(&mut self) -> Result<crate::Memory, String> {
+    pub(crate) fn u16(&mut self) -> Result<u16, String> {
+        Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap()))
+    }
+    pub fn memory(&mut self, version: u8) -> Result<crate::Memory, String> {
         let recipe = self.text()?.to_owned();
         let pulse = match self.take(1)?[0] {
             0 => false,
@@ -108,10 +112,16 @@ impl<'a> Reader<'a> {
             let key = self.text()?;
             *cell = (!key.is_empty()).then(|| key.to_owned());
         }
+        let disabled = if version >= 5 {
+            self.u16()? & crate::memory::GRID_MASK
+        } else {
+            0
+        };
         Ok(crate::Memory {
             recipe,
             cells,
             pulse,
+            disabled,
         })
     }
     pub fn finish(self) -> Result<(), String> {

@@ -4,15 +4,16 @@
 //! 本周期刚到的那件要到下个周期才能再走，所以一件货一个周期最多走一格。
 //! 宿主经 [`HopperWorld`] 提供方块、槽位与归属，本模块不读地形、不记时间。
 
-use crate::crafter::CRAFTER_BLOCK;
-use crate::dock::dock;
 use crate::FURNACE_OUTPUT_SLOT;
 use crate::{crafter_gives, crafter_room, Memory};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_runtime::{shift, Coord};
 use std::collections::BTreeMap;
+
+mod ports;
 mod room;
 mod staged;
+pub use ports::{can_suck_drop_above, port, spout, Port, HOPPER_BLOCKS};
 pub use room::room;
 pub use staged::{
     craft_stage, hopper_stage, hopper_stage_observed, hopper_stage_observed_with_jukeboxes,
@@ -23,67 +24,6 @@ pub use staged::{
 pub const HOPPER_SLOTS: usize = 5;
 /// 两次搬运之间的游戏毫秒数。
 pub const HOPPER_PERIOD_MS: u64 = 400;
-
-/// 漏斗各朝向的方块名，顺序为北、东、南、西、下，与贴装族的变体一致。
-pub const HOPPER_BLOCKS: [&str; 5] = [
-    "base:hopper",
-    "base:hopper_east",
-    "base:hopper_south",
-    "base:hopper_west",
-    "base:hopper_floor",
-];
-
-/// 漏斗能对接的普通存储方块。抽屉柜、储罐等有自己的存取规则，不对接。
-const STORES: [&str; 11] = [
-    "base:chest",
-    "base:trapped_chest",
-    "base:chest_copper",
-    "base:chest_iron",
-    "base:chest_t1",
-    "base:chest_t2",
-    "base:chest_t3",
-    "base:warehouse",
-    "base:chest_display",
-    "base:chest_blast",
-    "base:chest_vacuum",
-];
-
-/// 方块作为搬运对象的种类。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Port {
-    /// 任意格可取可放（箱子、漏斗和对接口）。
-    Store,
-    /// 熔炉：只从输出槽取；朝下送进原料槽，横着送进燃料槽。
-    Furnace,
-    /// 自动合成器：按记住的配方补料（见 [`crate::crafter_room`]），取成品和放错的料。
-    Crafter,
-    /// 唱片机：只收单张音乐唱片，播放中禁止漏斗抽走。
-    Jukebox,
-}
-
-/// 方块名对应的搬运种类；不能对接返回 `None`。
-pub fn port(name: &str) -> Option<Port> {
-    if matches!(name, "base:furnace" | "base:blast_furnace" | "base:smoker") {
-        Some(Port::Furnace)
-    } else if name == CRAFTER_BLOCK {
-        Some(Port::Crafter)
-    } else if name == crate::jukebox::JUKEBOX_BLOCK {
-        Some(Port::Jukebox)
-    } else {
-        let holds = STORES.contains(&name)
-            || crate::portable::is_portable_box_block(name)
-            || HOPPER_BLOCKS.contains(&name)
-            || crate::dispenser::is_emitter(name)
-            || dock(name).is_some();
-        holds.then_some(Port::Store)
-    }
-}
-
-/// 漏斗出口指向的邻格偏移；不是漏斗返回 `None`。
-pub fn spout(name: &str) -> Option<[i32; 3]> {
-    let at = HOPPER_BLOCKS.iter().position(|n| *n == name)?;
-    Some([[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0]][at])
-}
 
 /// 宿主提供给漏斗的世界视图。
 pub trait HopperWorld {

@@ -30,6 +30,7 @@ pub(super) fn stage_extra_dims(
                 st.wildlife.save(s)?;
                 st.load_tickets.save(s)?;
                 st.circuit.save(s)?;
+                st.copper_golems.save(s)?;
                 st.decks.save(s, blocks)?;
                 if let Some(farm) = &st.farm {
                     farm.save(s)?;

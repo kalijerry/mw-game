@@ -215,6 +215,11 @@ impl CircuitHost {
         }
         self.seen = Some(end);
     }
+
+    /// 同步容器满度、合成器占/禁槽位数与雕像姿势的只读比较器读数。
+    pub(in crate::authority) fn sync_meters(&mut self, readings: &[(Cell, u8)]) {
+        self.site.sync_meters(readings);
+    }
 }
 
 impl AuthorityState {
@@ -251,6 +256,7 @@ impl AuthorityState {
         // 先看过地形再登记端口：那一格可能刚从电路方块换成机器。
         self.hear_factory()?;
         self.hear_vault(now);
+        self.sync_circuit_meters();
         self.hear_jukeboxes(now);
         let senses = self.circuit_senses(&feet);
         let mut prev_feet = std::mem::take(&mut self.circuit.prev_feet);

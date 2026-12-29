@@ -132,6 +132,7 @@ fn reprogram_round_trips_and_commits_slots_and_memory_atomically() {
         recipe: "old".into(),
         cells: Default::default(),
         pulse: false,
+        disabled: 0,
     };
     let mut setup = ContainersStage::default();
     setup.put(POS, Write::Program(10, Some(Box::new(old_mem))));
@@ -143,6 +144,7 @@ fn reprogram_round_trips_and_commits_slots_and_memory_atomically() {
         recipe: "new".into(),
         cells: new_cells,
         pulse: true,
+        disabled: 0,
     };
     let mut slots = vec![None; 10];
     slots[0] = Some((plain("stone"), 3));

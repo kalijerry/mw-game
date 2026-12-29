@@ -138,21 +138,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
         mw_voyage::blocks::register_blocks(&mut blocks)?;
         mw_packs::realm_trophy::register_blocks(&mut blocks)?;
     }
-    mw_sandbox::enchant::register_enchant_blocks(&mut blocks)?;
-    mw_sandbox::mainline_blocks::register_mainline_blocks(&mut blocks)?;
-    mw_sandbox::utility_blocks::register_utility_blocks(&mut blocks)?;
-    mw_sandbox::omni::register_omni_block(&mut blocks)?;
-    mw_circuit::register_actuator_blocks(&mut blocks)?;
-    mw_sandbox::emitter::register_emitter_blocks(&mut blocks)?;
-    mw_circuit::register_observer_blocks(&mut blocks)?;
-    mw_sandbox::cartography::register_cartography_blocks(&mut blocks)?;
-    mw_circuit::register_extra_signal_blocks(&mut blocks)?;
-    mw_sandbox::brewing::register_brewing_blocks(&mut blocks)?;
-    mw_sandbox::farming_blocks::register_farming_blocks(&mut blocks)?;
-    mw_sandbox::camping::register_camping_tail(&mut blocks)?;
-    mw_sandbox::jukebox::register_jukebox_block(&mut blocks)?;
-    mw_sandbox::storage_blocks::register_storage_blocks(&mut blocks)?;
-    mw_sandbox::building_ext::register_building_extensions(&mut blocks)?;
+    block_table::register_tail_blocks(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {
         if let Some(def) = extra.def(BlockId(index as u32)) {

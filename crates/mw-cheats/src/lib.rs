@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 
 mod coords;
+pub mod creator_blocks;
 pub mod datapack;
 mod done;
 /// `/execute` 逻辑链求值框架与预算保护。
@@ -18,6 +19,7 @@ mod hud_cmd;
 mod parse;
 mod scoreboard;
 mod selector;
+pub mod server_ops;
 mod teams;
 mod world_opts;
 #[cfg(test)]

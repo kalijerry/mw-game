@@ -106,12 +106,15 @@ impl Circuit {
         self.value[NONE as usize] = 0;
         let mut busy = 0;
         for i in 0..n {
-            let delay = t.delay[i];
+            let delay = self.drivers.delay[i];
             if delay == 0 {
                 continue;
             }
+            let input = self.drivers.input[i];
+            let [_, l, r] = input.map(|r| self.value[r as usize]);
+            let mut a = self.meter_back(i, input);
+            let t = &mut self.drivers;
             let op = t.op[i];
-            let [mut a, l, r] = t.input[i].map(|r| self.value[r as usize]);
             if matches!(op, Op::Compare | Op::Subtract) {
                 a = a.max(t.back_analog[i]);
             }

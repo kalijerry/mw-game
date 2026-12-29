@@ -16,6 +16,13 @@ pub(in crate::authority) enum Used {
     CommitThen(Box<Planned>, Box<PostUse>),
     /// 整体搬迁：背包、地形和工厂里停放的内容一起提交。
     Move(Box<(Planned, mw_mod_factory::FactoryStage)>),
+    /// 铜箱/雕像交互：地形、扣蜂蜡与铜傀儡域同日志提交。
+    Copper(
+        Box<(
+            Planned,
+            crate::authority::copper_golem::interact::CopperGolemEffect,
+        )>,
+    ),
     /// 提交成功后才更新内存态的篝火效果（避免校验/提交失败时刷物品或丢火色）。
     Campfire(
         Box<Planned>,
@@ -29,6 +36,7 @@ impl Used {
             Used::Commit(p) | Used::CommitThen(p, _) | Used::Campfire(p, _) => {
                 Some(&p.outcome.stages.terrain)
             }
+            Used::Copper(c) => Some(&c.0.outcome.stages.terrain),
             Used::Move(m) => Some(&m.0.outcome.stages.terrain),
             Used::Quiet(_) => None,
         }
@@ -51,6 +59,9 @@ impl Used {
                 Ok(receipt)
             }
             Used::Move(m) => exec_act_commit::commit_move(st, who, cmd, m.0, m.1),
+            Used::Copper(c) => {
+                crate::authority::copper_golem::journal::commit_block_use(st, who, cmd, c.0, c.1)
+            }
             Used::Campfire(p, effect) => {
                 let receipt = exec_act_commit::commit(st, who, cmd, *p)?;
                 crate::authority::hand_use::campfire_cook::apply_effect(st, effect);

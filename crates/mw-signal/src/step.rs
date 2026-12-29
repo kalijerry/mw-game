@@ -147,7 +147,10 @@ impl Circuit {
                 continue;
             }
             let op = self.drivers.op[i];
-            let [mut a, l, r] = self.drivers.input[i].map(|r| self.value[r as usize]);
+            let input = self.drivers.input[i];
+            let [_, l, r] = input.map(|r| self.value[r as usize]);
+            // 背面没接线时先取宿主同步的读数，再与站点扫描到的模拟强度取大。
+            let mut a = self.meter_back(i, input);
             if matches!(op, Op::Compare | Op::Subtract) {
                 a = a.max(self.drivers.back_analog[i]);
             }

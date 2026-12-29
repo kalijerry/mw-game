@@ -10,8 +10,8 @@ use crate::wire::{len, memory, slot, Reader};
 use crate::{Chest, Containers, MAX_SLOTS};
 use mw_runtime::{put3, Coord};
 
-/// 当前写出的版本。
-pub const VERSION: u8 = 4;
+/// 当前写出的版本（v5 在合成器配方记录末尾追加 `disabled: u16` 槽位禁用掩码；兼容读 v4）。
+pub const VERSION: u8 = 5;
 
 impl Containers {
     /// 编码全部容器。任何字段超限整批报错，不截断。
@@ -56,7 +56,7 @@ impl Containers {
     ) -> Result<Self, String> {
         let mut r = Reader(bytes);
         let v = r.take(1)?[0];
-        if v != VERSION {
+        if v != 4 && v != VERSION {
             return Err(format!("不支持的版本 {v}"));
         }
         let mut out = Containers::new(items);
@@ -81,7 +81,7 @@ impl Containers {
                 chest.slots[i] = Some(stack);
             }
             if cap & MEMORY_FLAG != 0 {
-                chest.memory = Some(Box::new(r.memory()?));
+                chest.memory = Some(Box::new(r.memory(v)?));
             }
             out.restore(pos, chest);
         }

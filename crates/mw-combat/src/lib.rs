@@ -7,6 +7,9 @@
 mod anger;
 pub mod beacon_conduit;
 mod damage;
+pub mod deep_warden;
+mod deep_warden_sonic;
+mod deep_warden_step;
 mod drops;
 mod elite;
 mod hound;
@@ -35,6 +38,7 @@ mod wither_boss_summon;
 pub use anger::*;
 pub use beacon_conduit::*;
 pub use damage::*;
+pub use deep_warden::*;
 pub use drops::*;
 pub use elite::*;
 pub use hound::*;

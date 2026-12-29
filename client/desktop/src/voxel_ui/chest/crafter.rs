@@ -99,6 +99,13 @@ impl Panel {
         let Some(memory) = &self.memory else {
             return (tr("ui.crafter.pick_first"), Tone::Blocked);
         };
+        if memory.is_free_mode() {
+            let count = memory.disabled.count_ones().to_string();
+            return (
+                tr("ui.crafter.disabled_slots").replace("{}", &count),
+                Tone::Quiet,
+            );
+        }
         let held: Vec<Option<ItemStack>> = (0..slots.len()).map(|i| slots.get(i)).collect();
         let stray = held.iter().take(OUTPUT).enumerate();
         let stray = stray
@@ -133,7 +140,11 @@ impl Panel {
     }
 
     fn index(&self) -> Option<u32> {
-        let id = &self.memory.as_ref()?.recipe;
+        let memory = self.memory.as_ref()?;
+        if memory.is_free_mode() {
+            return None;
+        }
+        let id = &memory.recipe;
         let at = self.recipes.all().iter().position(|r| &r.id == id);
         at.map(|i| i as u32)
     }
@@ -154,7 +165,7 @@ impl Panel {
     /// 记着配方时是复制、改做法、清掉；没记时是照摆法记下，复制过的话还能粘贴。
     pub(super) fn buttons(&self) -> Vec<String> {
         match &self.memory {
-            Some(memory) => vec![
+            Some(memory) if !memory.is_free_mode() => vec![
                 tr("ui.crafter.copy"),
                 tr(match memory.pulse {
                     true => "ui.crafter.mode_signal",
@@ -162,7 +173,7 @@ impl Panel {
                 }),
                 tr("ui.crafter.clear"),
             ],
-            None => {
+            _ => {
                 let paste = self.clip.map(|_| tr("ui.crafter.paste"));
                 std::iter::once(tr("ui.crafter.record"))
                     .chain(paste)
@@ -172,7 +183,7 @@ impl Panel {
     }
 
     pub(super) fn press(&mut self, index: usize) {
-        let Some(memory) = &self.memory else {
+        let Some(memory) = self.memory.as_ref().filter(|m| !m.is_free_mode()) else {
             self.cmd = match (index, self.clip) {
                 (0, _) => Some(op(recipe_memory::RECORD, 1)),
                 (1, Some((recipe, pulse))) => {

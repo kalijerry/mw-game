@@ -16,6 +16,7 @@ pub(super) fn register_tail(registry: &mut Registry) -> Result<(), String> {
     mw_sandbox::camping::register_camping_tail(registry)?;
     mw_sandbox::jukebox::register_jukebox_block(registry)?;
     mw_sandbox::storage_blocks::register_storage_blocks(registry)?;
+    mw_sandbox::copper_golem::register_copper_golem_blocks(registry)?;
     mw_sandbox::building_ext::register_building_extensions(registry)?;
     mw_sandbox::deposit::register_placed_ores(registry)?;
     Ok(())
