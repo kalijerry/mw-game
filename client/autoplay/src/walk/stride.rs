@@ -214,7 +214,7 @@ impl Bot {
     }
 
     /// 探身到边上，贴着脚下那块的侧面往外接一块。
-    pub(crate) fn bridge(&mut self, from: BlockPos, at: BlockPos) -> Result<(), Stuck> {
+    pub(super) fn bridge(&mut self, from: BlockPos, at: BlockPos) -> Result<(), Stuck> {
         let deaths = self.diary.all.deaths;
         self.ensure_filler()?;
         let d = Vec3::new((at.x - from.x) as f32, 0.0, (at.z - from.z) as f32);

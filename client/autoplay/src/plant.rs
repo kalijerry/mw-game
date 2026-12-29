@@ -82,7 +82,6 @@ impl Bot {
     /// 在身边找个空格把 `item` 摆下，返回位置。
     pub fn set_near(&mut self, item: &str) -> Result<BlockPos, Stuck> {
         let mut why = String::new();
-        self.step_onto_deck();
         for round in 0..4 {
             let me = self.cell();
             let mut spots = Vec::new();
@@ -95,7 +94,6 @@ impl Bot {
                         if x.abs().max(z.abs()) >= 1
                             && (item != "bed" || self.roomy(p, x, z))
                             && !self.shades(p)
-                            && !self.kept_for_trees(p)
                             && open
                             && dry
                             && self.is_solid(p.offset([0, -1, 0]))

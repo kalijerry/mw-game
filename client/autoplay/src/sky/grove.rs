@@ -17,13 +17,6 @@ impl Bot {
     pub(crate) fn fell(&mut self, n: u32) -> Result<(), Stuck> {
         while self.free("log") < n {
             if self.late() {
-                eprintln!(
-                    "DBG 苗 {:?} 原木 {:?} 叶 {} 手里苗 {}",
-                    self.growing("base:sapling_oak"),
-                    self.growing("base:log"),
-                    self.growing("base:leaves").len(),
-                    self.free("sapling_oak")
-                );
                 return Err(format!("超过时限还差 {} 根原木", n - self.free("log")));
             }
             let had = self.free("log");
@@ -82,11 +75,6 @@ impl Bot {
             return Ok(());
         }
         let need = (PLOTS - planted) as u32;
-        // 枯叶自己掉的苗躺在地上，先去捡。
-        if self.free("sapling_oak") < need {
-            let had = self.have("sapling_oak");
-            self.pick_up("sapling_oak", had);
-        }
         self.fetch("sapling_oak", need);
         if self.free("sapling_oak") < need {
             self.harvest("base:leaves", "sapling_oak", need);

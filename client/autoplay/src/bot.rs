@@ -69,8 +69,6 @@ pub struct Bot {
     pub(crate) stowing: bool,
     /// 空岛版：四周是虚空，不出岛去找东西。
     pub(crate) sky: bool,
-    /// 空岛版的台面接好了。
-    pub(crate) decked: bool,
     /// 空岛刷石机出货的箱子。
     pub(crate) tap: Option<mw_world::BlockPos>,
     /// 正在浮上去换气。
@@ -130,7 +128,6 @@ impl Bot {
             stowing: false,
             tap: None,
             sky: false,
-            decked: false,
             surfacing: false,
             sore: BTreeMap::new(),
             held_attack: false,

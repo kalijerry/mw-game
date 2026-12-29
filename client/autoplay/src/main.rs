@@ -144,10 +144,6 @@ fn run_attempt(
         if g.era == "电气" && !opts.light && !opts.sky {
             bot.first_cables()?;
         }
-        // 原来的岛摆不下这么多机器，有了刷石机就往外接一片台面，草地留给树。
-        if opts.sky && g.era != "起步" && !bot.decked() {
-            bot.widen_island()?;
-        }
         bot.deadline = bot.diary.all.total() + f64::from(g.minutes) * 60.0;
         let leg_clock = Instant::now();
         let mut stuck = None;

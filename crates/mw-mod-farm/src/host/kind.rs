@@ -117,6 +117,11 @@ pub fn use_kind(block: &str, held: Option<&str>) -> Option<UseKind> {
     }
 }
 
+/// 树苗能在上面长成树的土。
+pub fn is_sapling_soil(block: &str) -> bool {
+    matches!(block, "base:dirt" | "base:grass" | "base:topsoil_loam")
+}
+
 #[cfg(test)]
 mod hoe_tests {
     use super::*;
@@ -130,9 +135,4 @@ mod hoe_tests {
             assert_eq!(use_kind("base:dirt", Some(&key)), Some(UseKind::Till));
         }
     }
-}
-
-/// 树苗能在上面长成树的土。
-pub fn is_sapling_soil(block: &str) -> bool {
-    matches!(block, "base:dirt" | "base:grass" | "base:topsoil_loam")
 }
