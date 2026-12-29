@@ -11,7 +11,7 @@ use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::Outcome;
 use mw_coord::Coord;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
-use mw_runtime::action::{Domain, Ledger};
+use mw_runtime::action::{Domain, Ledger, Reject};
 use mw_sandbox::fishing::{
     is_open_water, roll_catch, step_bobber, BobberHit, BobberState, Line, HOOK_RADIUS_MM,
     MAX_BOBBER_RANGE_MM,
@@ -72,13 +72,19 @@ pub(super) fn reel_in(
     cast: Cast,
     now: u64,
 ) -> Result<Option<Used>> {
-    if !cast.line.biting(now) || cast.water.is_none() {
-        let (eye_mm, _) = aim_from_player(st, views, player, pos);
-        let pulled = pull_hooked_drop(st, cast.bobber_mm, eye_mm)
-            || st
-                .dim
-                .wildlife
-                .pull_actor_near(cast.bobber_mm, eye_mm, HOOK_RADIUS_MM);
+    if !cast.line.biting(now) || cast.phase == BobberState::Flying {
+        st.tools.angling.casts.remove(&player.0);
+        // v1 旧档无浮漂坐标，提前收竿不在世界原点 [0, 0, 0] 误触发钩拉。
+        let pulled = if cast.is_legacy() {
+            false
+        } else {
+            let (eye_mm, _) = aim_from_player(st, views, player, pos);
+            pull_hooked_drop(st, cast.bobber_mm, eye_mm)
+                || st
+                    .dim
+                    .wildlife
+                    .pull_actor_near(cast.bobber_mm, eye_mm, HOOK_RADIUS_MM)
+        };
         let msg = if pulled {
             "提竿钩拉到了附近目标！"
         } else {
@@ -94,14 +100,28 @@ pub(super) fn reel_in(
         now as i64,
         cast.trail_seed as i64,
     );
-    let catch = roll_catch(roll, cast.open_water, cast.luck);
+    let open_water = if cast.is_legacy() {
+        false
+    } else {
+        cast.open_water
+    };
+    let catch = roll_catch(roll, open_water, cast.luck);
     let key = build_catch_key(catch)?;
     let intent = Intent {
         player: player.0,
         expect_rev: None,
         op: Op::Give { key, count: 1 },
     };
-    let checked = PlayerDomain::check(views.player, &intent).map_err(|r| anyhow!("{r:?}"))?;
+    let checked = match PlayerDomain::check(views.player, &intent) {
+        Ok(checked) => checked,
+        Err(Reject::NoSpace { .. }) => {
+            st.online
+                .chat
+                .tell(player, "背包已满，无法收下渔获。".into())?;
+            return Ok(Some(quiet));
+        }
+        Err(r) => return Err(anyhow!("{r:?}")),
+    };
     let mut stage = PlayerStage::default();
     PlayerDomain::apply(views.player, &mut stage, &checked.plan).map_err(|r| anyhow!("{r:?}"))?;
     let stages = BaseStages {
@@ -109,6 +129,7 @@ pub(super) fn reel_in(
         ..BaseStages::default()
     };
     st.online.chat.tell(player, catch_notice(catch))?;
+    st.tools.angling.pending_clear_cast = Some(player);
     Ok(Some(Used::Commit(Box::new(
         super::super::exec_act::Planned {
             outcome: Outcome {
@@ -159,13 +180,15 @@ impl AuthorityState {
                     cast.bobber_mm,
                     cast.vel_mm_s,
                     dt_ms,
-                    |cell| snapshot_block_name(snap, names, cell) == Some("base:water"),
+                    |cell| {
+                        snapshot_block_name(snap, names, cell)
+                            .is_some_and(|n| n == "base:water" || n.starts_with("base:water:"))
+                    },
                     |cell| {
                         let name = snapshot_block_name(snap, names, cell);
-                        !matches!(
-                            name,
-                            None | Some("base:air") | Some("air") | Some("base:water")
-                        )
+                        !matches!(name, None | Some("base:air") | Some("air"))
+                            && !name
+                                .is_some_and(|n| n == "base:water" || n.starts_with("base:water:"))
                     },
                 );
                 cast.bobber_mm = pos;

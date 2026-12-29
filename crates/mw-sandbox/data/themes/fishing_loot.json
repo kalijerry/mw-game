@@ -3,6 +3,7 @@
   {
    "key": "raw_salmon",
    "name": "生鲑鱼",
+   "icon": "fish_raw",
    "category": "other",
    "max_stack": 64,
    "color": 13594726,
@@ -16,6 +17,7 @@
   {
    "key": "cooked_salmon",
    "name": "烤鲑鱼",
+   "icon": "smoked_fish",
    "category": "other",
    "max_stack": 64,
    "color": 11881548,
@@ -29,6 +31,7 @@
   {
    "key": "tropical_fish",
    "name": "热带鱼",
+   "icon": "raw_fish",
    "category": "other",
    "max_stack": 64,
    "color": 15435840,
@@ -42,6 +45,7 @@
   {
    "key": "pufferfish",
    "name": "毒河豚",
+   "icon": "salted_fish",
    "category": "other",
    "max_stack": 64,
    "color": 14925403,
@@ -55,6 +59,7 @@
   {
    "key": "name_tag",
    "name": "命名牌",
+   "icon": "label_plate",
    "category": "other",
    "max_stack": 64,
    "color": 13350819
@@ -62,6 +67,7 @@
   {
    "key": "nautilus_shell",
    "name": "鹦鹉螺壳",
+   "icon": "ceramic_shell",
    "category": "material",
    "max_stack": 64,
    "color": 14206644
@@ -76,6 +82,7 @@
   {
    "key": "bowl",
    "name": "木碗",
+   "icon": "specialty_nectar_cup",
    "category": "other",
    "max_stack": 64,
    "color": 9132352
@@ -83,6 +90,7 @@
   {
    "key": "ink_sac",
    "name": "墨囊",
+   "icon": "dye_black",
    "category": "material",
    "max_stack": 64,
    "color": 2765369
@@ -90,6 +98,7 @@
   {
    "key": "tripwire_hook",
    "name": "绊线钩",
+   "icon": "tool_carry_hook",
    "category": "other",
    "max_stack": 64,
    "color": 10724259
@@ -97,6 +106,7 @@
   {
    "key": "water_bottle",
    "name": "水瓶",
+   "icon": "potion_bottle",
    "category": "other",
    "max_stack": 1,
    "color": 5870566

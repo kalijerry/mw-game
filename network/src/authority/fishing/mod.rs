@@ -1,10 +1,12 @@
 //! 服务端的钓鱼：记着每个玩家抛出去的线与浮漂状态，分发右键钩子。
-//! 浮漂推进与提竿结算在 `fishing_step.rs`；规则在 `mw_sandbox::fishing`，与单机同一份。
+//! 浮漂推进与提竿结算在 `step.rs`；规则在 `mw_sandbox::fishing`，与单机同一份。
 
 mod loot;
 mod step;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_flow;
 
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec_act::Planned;
@@ -37,6 +39,11 @@ pub(in crate::authority) struct Cast {
 }
 
 impl Cast {
+    /// 是否为仅含咬钩时刻、无世界浮漂坐标的 v1 旧档。
+    pub(in crate::authority) fn is_legacy(&self) -> bool {
+        self.water.is_none() && self.phase != BobberState::Flying
+    }
+
     pub(in crate::authority) fn legacy(line: Line, told: bool) -> Self {
         Self {
             line,
@@ -78,6 +85,8 @@ pub(super) struct Angling {
     ruins: bool,
     pub(super) last_step_ms: u64,
     pub(super) casts: BTreeMap<u64, Cast>,
+    /// 本次右键 `Commit` 成功后才移除对应玩家的抛竿，确保校验或落盘失败不丢咬钩。
+    pub(super) pending_clear_cast: Option<PlayerId>,
 }
 
 impl Angling {
@@ -88,6 +97,7 @@ impl Angling {
             ruins,
             last_step_ms: 0,
             casts: BTreeMap::new(),
+            pending_clear_cast: None,
         }
     }
 
@@ -102,6 +112,7 @@ impl Angling {
             ruins,
             last_step_ms: 0,
             casts,
+            pending_clear_cast: None,
         })
     }
 
@@ -125,7 +136,7 @@ impl Angling {
     pub(in crate::authority) fn replicated_bobbers(&self) -> Vec<(u64, [Coord; 3], BobberPayload)> {
         self.casts
             .iter()
-            .filter(|(_, c)| c.water.is_some() || c.phase == BobberState::Flying)
+            .filter(|(_, c)| !c.is_legacy())
             .map(|(&owner, c)| (owner, c.bobber_mm, c.wire_payload(owner)))
             .collect()
     }
@@ -189,11 +200,18 @@ impl Used {
         who: (PlayerId, OpId, u64, Digest),
         cmd: &AuthorityCommand,
     ) -> Result<CommandReceipt> {
-        match self {
+        let clear = st.tools.angling.pending_clear_cast.take();
+        let res = match self {
             Used::Quiet(receipt) => Ok(receipt),
             Used::Commit(p) => super::exec_act_commit::commit(st, who, cmd, *p),
             Used::Move(m) => super::exec_act_commit::commit_move(st, who, cmd, m.0, m.1),
+        };
+        if res.is_ok() {
+            if let Some(player) = clear {
+                st.tools.angling.casts.remove(&player.0);
+            }
         }
+        res
     }
 }
 
@@ -205,6 +223,7 @@ pub(super) fn hook(
     (pos, face, look): ([Coord; 3], u8, u8),
     expect_rev: u64,
 ) -> Result<Option<Used>> {
+    st.tools.angling.pending_clear_cast = None;
     if let Some(used) = super::hand_use::wrench::plan_use(st, views, player, pos, expect_rev)? {
         return Ok(Some(used));
     }

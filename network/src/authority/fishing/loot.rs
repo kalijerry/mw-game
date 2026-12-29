@@ -8,7 +8,7 @@ use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::action::ResKey;
 use mw_sandbox::fishing::{
     is_open_water, BobberState, CatchRoll, Line, LootTier, ENCHANT_LUCK, ENCHANT_LURE,
-    HOOK_RADIUS_MM, ROD_ITEM,
+    HOOK_RADIUS_MM, MAX_BOBBER_RANGE_MM, ROD_ITEM,
 };
 use mw_session::PlayerId;
 use mw_world::{BlockPos, ChunkPos, LocalPos, CHUNK_SIZE};
@@ -25,6 +25,7 @@ pub(super) fn plan_use(
     player: PlayerId,
     pos: [Coord; 3],
 ) -> Result<Option<Used>> {
+    st.tools.angling.pending_clear_cast = None;
     let core = views.player.core(player.0).context("player missing")?;
     let holding = core
         .active()
@@ -37,7 +38,7 @@ pub(super) fn plan_use(
         .terrain
         .block(pos)
         .and_then(|b| st.catalog.block_names.get(b.0 as usize))
-        .is_some_and(|n| n == "base:water");
+        .is_some_and(|n| n == "base:water" || n.starts_with("base:water:"));
     let now = st.world.now_ms();
     let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     let chunk = ChunkPos::new(x, y, z);
@@ -53,7 +54,7 @@ pub(super) fn plan_use(
         revision,
         placements,
     });
-    let Some(cast) = st.tools.angling.casts.remove(&player.0) else {
+    let Some(cast) = st.tools.angling.casts.get(&player.0).copied() else {
         let (eye_mm, dir_milli) = super::step::aim_from_player(st, views, player, pos);
         let mods = read_rod_enchants(views, player);
         st.tools
@@ -226,36 +227,40 @@ pub(super) fn pull_hooked_drop(
     bobber_mm: [Coord; 3],
     target_mm: [Coord; 3],
 ) -> bool {
+    if super::super::wildlife::within_range_mm(bobber_mm, target_mm, MAX_BOBBER_RANGE_MM).is_none()
+    {
+        return false;
+    }
     let Some((_, snap)) = st.world.snapshot_of::<DropsSnapshot>(DROPS_ID) else {
         return false;
     };
     let cur_dim = st.route.cur_dim.as_str();
-    let max_d2 = (HOOK_RADIUS_MM as f64 / 1_000.0).powi(2);
-    let b = bobber_mm.map(|v| v as f64 / 1_000.0);
-    let mut best: Option<(f64, u64, [f64; 3], mw_mod_drops::DropLocation)> = None;
+    let mut best: Option<(i128, u64, [Coord; 3], mw_mod_drops::DropLocation)> = None;
     for d in &snap.drops {
         let loc = snap.location_of(d.id);
         if loc.space.is_some() || loc.dim != cur_dim {
             continue;
         }
-        let d2 = (0..3).map(|i| (d.pos[i] - b[i]).powi(2)).sum::<f64>();
-        if d2 <= max_d2 && best.as_ref().is_none_or(|(bd, ..)| d2 < *bd) {
-            best = Some((d2, d.id, d.pos, loc));
+        let pos_mm: [Coord; 3] = d.pos.map(|v| (v * 1_000.0).round() as Coord);
+        let Some(d2) = super::super::wildlife::within_range_mm(pos_mm, bobber_mm, HOOK_RADIUS_MM)
+        else {
+            continue;
+        };
+        if best.as_ref().is_none_or(|(bd, ..)| d2 < *bd) {
+            best = Some((d2, d.id, pos_mm, loc));
         }
     }
-    let Some((_, id, pos, loc)) = best else {
+    let Some((_, id, pos_mm, loc)) = best else {
         return false;
     };
-    let t = target_mm.map(|v| v as f64 / 1_000.0);
-    let dx = t[0] - pos[0];
-    let dy = t[1] + 0.8 - pos[1];
-    let dz = t[2] - pos[2];
-    let dist = (dx * dx + dy * dy + dz * dz).sqrt().max(0.2);
-    let speed = (dist * 1.4).clamp(3.0, 8.5);
-    let vx = ((dx / dist * speed) * 1_000.0).round() as i32;
-    let vy = ((dy / dist * speed).clamp(2.6, 6.0) * 1_000.0).round() as i32;
-    let vz = ((dz / dist * speed) * 1_000.0).round() as i32;
-    let pos_mm: [Coord; 3] = pos.map(|v| (v * 1_000.0).round() as Coord);
+    let dx = (i128::from(target_mm[0]) - i128::from(pos_mm[0])) as f64;
+    let dy = (i128::from(target_mm[1]).saturating_add(800) - i128::from(pos_mm[1])) as f64;
+    let dz = (i128::from(target_mm[2]) - i128::from(pos_mm[2])) as f64;
+    let dist = (dx * dx + dy * dy + dz * dz).sqrt().max(200.0);
+    let speed = (dist * 1.4).clamp(3_000.0, 8_500.0);
+    let vx = (dx / dist * speed).round() as i32;
+    let vy = (dy / dist * speed).clamp(2_600.0, 6_000.0).round() as i32;
+    let vz = (dz / dist * speed).round() as i32;
     let line = format!(
         "move_loc {id} {} {} {} {vx} {vy} {vz} {} 0 {}",
         pos_mm[0], pos_mm[1], pos_mm[2], loc.dim, loc.frame

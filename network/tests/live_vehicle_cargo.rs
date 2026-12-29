@@ -19,7 +19,8 @@ async fn inside(me: &Me, at: [Coord; 3]) -> Result<Option<u32>> {
     let Some(bytes) = snap.data else {
         return Ok(None);
     };
-    let all = Containers::decode(&bytes, support::chests::items()).map_err(|e| anyhow!(e))?;
+    let (_, bytes) = mw_mod_containers::Access::window(&bytes).map_err(|e| anyhow!(e))?;
+    let all = Containers::decode(bytes, support::chests::items()).map_err(|e| anyhow!(e))?;
     let slots = all.get(at).context("chest")?.keyed();
     Ok(Some(slots.iter().flatten().map(|(_, n)| n).sum()))
 }
