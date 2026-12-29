@@ -7,6 +7,7 @@ use crate::climb;
 use crate::collide::{body_liquid, liquid_at_medium, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
+use crate::glide::FireworkBoost;
 use crate::inertia::{horizontal, Footing, Walk};
 use crate::input::MoveInput;
 use crate::movement::{move_horizontal, stride};
@@ -38,6 +39,10 @@ pub struct Body {
     pub flying: bool,
     /// 当前模式允许飞行（创造模式）。关掉时立刻落下。
     pub can_fly: bool,
+    /// 正在用气动滑翔翼滑翔（胸甲槽装备，空中二次按跳切换）。
+    pub gliding: bool,
+    /// 当前生效的烟花火箭推进状态（非滑翔时为 `None`）。
+    pub glide_boost: Option<FireworkBoost>,
     /// 本帧飞行的速度指令，由 [`crate::Cruise`] 给出。
     pub drive: Drive,
     /// 最近一次地面接触与摩擦求解结果（非地面时为 `None`）。
@@ -70,6 +75,8 @@ impl Body {
             fov_boost: 0.0,
             flying: false,
             can_fly: false,
+            gliding: false,
+            glide_boost: None,
             drive: Drive::default(),
             contact: None,
             apex_y: pos.y,

@@ -48,6 +48,7 @@ impl Body {
             self.flying = false;
         }
         if self.flying {
+            self.stop_gliding();
             return self.fly_step(v, c, yaw, i, dt);
         }
         let down = v.down();
@@ -90,6 +91,16 @@ impl Body {
             base * amount * c.speed_scale * c.gear_scale * shallow_scale
         };
         let ladder = climb::ladder_at(v, &self.aabb(c));
+        let pressed = i.jump && !self.jump_down;
+        let airborne = !self.on_ground && self.coyote <= 0.0;
+        self.update_glide_toggle(c, i, airborne, pressed, ladder, &mut rep);
+        if self.gliding {
+            self.jump_down = i.jump;
+            self.buffer = 0.0;
+            self.coyote = 0.0;
+            self.glide_step(v, c, yaw, pitch, dt, &mut rep);
+            return rep;
+        }
         let footing = if let Some(f) = feel {
             let at = cell_at(self.pos + DVec3::Y * 0.4);
             Footing::Liquid {
@@ -126,7 +137,6 @@ impl Body {
         };
         self.vel.x = h.x + down.x * pull;
         self.vel.z = h.y + down.z * pull;
-        let pressed = i.jump && !self.jump_down;
         self.jump_down = i.jump;
         self.buffer = if pressed {
             c.jump_buffer

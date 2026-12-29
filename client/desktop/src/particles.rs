@@ -128,6 +128,24 @@ impl ParticleHost {
                 }
                 FxEvent::ActorHit { at } => self.sys.emit_hit_sparks(*at),
                 FxEvent::ActorDeath { at } => self.sys.emit_death_smoke(*at),
+                FxEvent::FireworkTrail { at, color } => {
+                    self.sys.emit_firework_trail(*at, *color);
+                }
+                FxEvent::FireworkBurst {
+                    at,
+                    color,
+                    shape,
+                    twinkle,
+                } => {
+                    use mw_scene::voxel::particles::FireworkBurstShape as S;
+                    let kind = match shape {
+                        1 => S::Star,
+                        2 => S::Burst,
+                        3 => S::Cluster,
+                        _ => S::Ball,
+                    };
+                    self.sys.emit_firework_burst(*at, *color, kind, *twinkle);
+                }
                 FxEvent::NotePlay { at, color, .. } => {
                     self.sys.push(Particle {
                         pos: [at[0], at[1] + 0.72, at[2]],
@@ -148,6 +166,7 @@ impl ParticleHost {
                         sky_light: 15,
                         spin: 0.0,
                         uv: [0.0, 0.0, 1.0, 1.0],
+                        flat: false,
                     });
                 }
                 FxEvent::Naval(cue) => {

@@ -22,7 +22,12 @@ struct Kit {
 
 fn kit() -> Kit {
     let mut reg = Registry::new();
-    let stone = reg.register(BlockDef::solid("base:stone", 1)).unwrap();
+    let stone = reg
+        .register(BlockDef {
+            link_groups: (1 << FENCE_GROUP) | (1 << PANE_GROUP),
+            ..BlockDef::solid("base:stone", 1)
+        })
+        .unwrap();
     let stairs = reg
         .register_stateful(BlockDef::solid("base:plank_stairs", 2), StateKind::Stairs)
         .unwrap();
@@ -262,4 +267,25 @@ fn fence_bars_pane_and_chain_connect_and_match_barriers() {
         .unwrap()
         .iter()
         .all(|b| b.max[1] == 48));
+}
+
+#[test]
+fn connectors_ignore_low_bits_and_require_matching_link_groups() {
+    let mut k = kit();
+    let unit = k
+        .reg
+        .register(BlockDef {
+            link_groups: 0x3ff,
+            ..BlockDef::solid("base:test_unit", 11)
+        })
+        .unwrap();
+    let c = BlockPos::new(5, 5, 5);
+    for own in [k.fence, k.wall, k.bars, k.pane] {
+        let mut w = world();
+        w.set_block(c, own);
+        w.set_block(c.offset([1, 0, 0]), unit);
+        assert_eq!(connection_mask(&w, &k.reg, c), 0);
+        w.set_block(c.offset([1, 0, 0]), k.stone);
+        assert_eq!(connection_mask(&w, &k.reg, c), 0b00_0001);
+    }
 }

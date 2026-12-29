@@ -64,6 +64,8 @@ pub(super) fn make_drop(id: u64, pos: [f64; 3], item: u32, count: u32) -> DropVi
         count,
         age: 0.0,
         delay: 0.0,
+        flags: 0,
+        impact_speed: 0.0,
     }
 }
 
@@ -88,6 +90,9 @@ pub(super) fn build_fixture(
         total_picked: 0,
         drops: initial_drops,
         locs: Default::default(),
+        event_seq: 0,
+        recent_collected: Vec::new(),
+        recent_merged: Vec::new(),
     };
     let shared = Arc::new(Mutex::new(snap.clone()));
     let mut set = ModuleSet::new();

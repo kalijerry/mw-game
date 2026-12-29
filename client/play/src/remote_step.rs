@@ -61,7 +61,7 @@ impl VoxelGame {
             input.movement.sprint = false;
             input.sprint_pressed = false;
         }
-        self.wear_effects(survival.as_deref());
+        self.wear_and_glide_effects(&mut input, survival.as_deref(), &mut notes);
         self.note_remote_magnet(survival.as_deref());
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
@@ -78,7 +78,7 @@ impl VoxelGame {
         }
         let held_by = survival.as_deref();
         let pre_break = self.remote_mine(&mut out.mining, out.target, &input, held_by, &mut notes);
-        self.tick_lift(&out.report); // 升降台与弹跳垫
+        self.tick_motion_events(&out.report, &mut notes); // 升降台、弹跳垫与滑翔撞墙
         if let Some(landing) = out.report.landed {
             self.bounce_on_pad(&landing);
         }
