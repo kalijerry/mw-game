@@ -66,5 +66,6 @@ pub fn player(id: u64, revision: u64) -> PlayerState {
         dimension: "base:overworld".into(),
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
+        bound_chest: mw_items::BoundChest::default(),
     }
 }

@@ -37,6 +37,7 @@ mod locks;
 mod memory;
 mod ops;
 mod plan_of;
+pub mod portable;
 pub use locks::{lock_slots, Access, Locks, LOCKS_STATE, MAX_PLAYERS};
 mod save;
 mod stage;
@@ -50,7 +51,7 @@ pub use chest::{Chest, ChestStack, CHEST_SLOTS};
 pub use convert::{
     cap_of_word, cycle_rank, deepen, drawer_spec, fit_large, large_room, pairs, rank_bits,
     rank_of_word, route_slot, shown, shown_cap, DrawerSpec, Pairs, CONVERT_FLAG, DEPTH_KIT_ITEM,
-    RANK_TOOL_ITEM, RATIO,
+    PORTABLE_FLAG, RANK_TOOL_ITEM, RATIO,
 };
 pub use domain::ContainersDomain;
 pub use furnace::{

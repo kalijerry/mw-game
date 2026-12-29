@@ -30,6 +30,7 @@ fn state() -> PlayerState {
         dimension: crate::MAIN_DIMENSION.to_owned(),
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
+        bound_chest: mw_items::BoundChest::default(),
     }
 }
 
@@ -185,4 +186,51 @@ fn progress_shard_v6_and_inv_wire_with_ench_v1_round_trip() {
         reg.enchant_data(back.survival.inv.get(0).unwrap()).unwrap(),
         Some(ench)
     );
+}
+
+#[test]
+fn bound_chest_shard_v7_and_wire_round_trip_with_backward_compat() {
+    let reg = ItemRegistry::from_json(
+        r#"{"items":[
+            {"key":"stone","name":"石头","category":"block","max_stack":64},
+            {"key":"portable_box","name":"便携折叠储物箱","category":"block","max_stack":1}
+        ]}"#,
+    )
+    .unwrap();
+    let mut s = state();
+    let v3 = encode(&reg, 1, &s).unwrap();
+    assert_eq!(u32::from_le_bytes(v3[8..12].try_into().unwrap()), 3);
+    assert!(decode(&reg, 1, &v3).unwrap().bound_chest.is_empty());
+
+    let stone = ItemStack::new(reg.id("stone").unwrap(), 32);
+    let mut inner = vec![None; mw_items::PORTABLE_BOX_SLOTS];
+    inner[0] = Some(ItemStack::new(reg.id("stone").unwrap(), 7));
+    let payload = mw_items::PortableBoxPayload::from_slots(&reg, &inner)
+        .unwrap()
+        .unwrap();
+    let packed = reg
+        .with_portable_box_contents(
+            ItemStack::new(reg.id("portable_box").unwrap(), 1),
+            Some(&payload),
+        )
+        .unwrap();
+    s.bound_chest.inventory_mut().set(0, Some(stone));
+    s.bound_chest.inventory_mut().set(26, Some(packed));
+
+    let v7 = encode(&reg, 1, &s).unwrap();
+    assert_eq!(u32::from_le_bytes(v7[8..12].try_into().unwrap()), 7);
+    let back = decode(&reg, 1, &v7).unwrap();
+    assert_eq!(back, s);
+    let wire = crate::encode_bound_chest(&reg, &s.bound_chest).unwrap();
+    assert_eq!(
+        crate::decode_bound_chest(&reg, &wire).unwrap(),
+        s.bound_chest
+    );
+    assert!(crate::decode_bound_chest(&reg, &wire[..wire.len() - 1]).is_err());
+    // 超出基础堆叠上限时拒绝写入个人绑定箱分片。
+    reg.set_stack_factor(2);
+    s.bound_chest
+        .inventory_mut()
+        .set(1, Some(ItemStack::new(reg.id("stone").unwrap(), 65)));
+    assert!(encode(&reg, 1, &s).is_err());
 }

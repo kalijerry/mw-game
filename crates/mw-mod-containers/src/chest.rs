@@ -24,6 +24,8 @@ pub struct Chest {
     slot_cap: Option<u32>,
     /// 换算抽屉。
     converting: bool,
+    /// 便携折叠储物箱（禁止嵌套放入任何便携箱）。
+    portable: bool,
     rank: i8,
     /// 合成器记住的配方。
     pub(crate) memory: Option<Box<crate::Memory>>,
@@ -38,6 +40,7 @@ impl Chest {
             burn: None,
             slot_cap: None,
             converting: false,
+            portable: false,
             rank: 0,
             memory: None,
             items,
@@ -52,6 +55,7 @@ impl Chest {
             burn: None,
             slot_cap: None,
             converting: false,
+            portable: false,
             rank: 0,
             memory: None,
             items,
@@ -65,6 +69,7 @@ impl Chest {
             burn: Some(burn),
             slot_cap: None,
             converting: false,
+            portable: false,
             rank: 0,
             memory: None,
             items,
@@ -77,17 +82,33 @@ impl Chest {
         self
     }
 
-    /// 存档与差量里的容量字：低位是每格容量（0 为没有），高位是收货顺序和换算抽屉标记。
+    /// 存档与差量里的容量字：低位是每格容量（0 为没有），高位是收货顺序、换算与便携箱标记。
     pub fn with_cap_word(mut self, word: u32) -> Self {
         self.converting = word & crate::CONVERT_FLAG != 0;
+        self.portable = word & crate::PORTABLE_FLAG != 0;
         self.rank = crate::rank_of_word(word);
         self.with_slot_cap(Some(crate::cap_of_word(word)))
+    }
+
+    /// 标记或清除便携折叠储物箱身份。
+    pub fn with_portable(mut self, portable: bool) -> Self {
+        self.portable = portable;
+        self
+    }
+
+    /// 是否便携折叠储物箱。
+    pub fn is_portable(&self) -> bool {
+        self.portable
     }
 
     /// 与 [`Chest::with_cap_word`] 相反。
     pub fn cap_word(&self) -> u32 {
         let flag = if self.converting {
             crate::CONVERT_FLAG
+        } else {
+            0
+        } | if self.portable {
+            crate::PORTABLE_FLAG
         } else {
             0
         };

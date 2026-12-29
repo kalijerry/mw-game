@@ -93,8 +93,12 @@ fn run(
             key,
         } => {
             let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
-            if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
+            let chest = view.chest(*pos);
+            if chest.is_some_and(|c| c.is_furnace()) {
                 furnace::admit(*slot, *dir, key, view.fuel_only(&key.item))?;
+            }
+            if *dir == Dir::FromPlayer && chest.is_some_and(crate::Chest::is_portable) {
+                reject_portable_nesting(key)?;
             }
             match (conv, cap) {
                 (Some(conv), Some(cap)) => {
@@ -123,9 +127,15 @@ fn run(
             to,
         } => {
             let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
-            if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
+            let chest = view.chest(*pos);
+            if chest.is_some_and(|c| c.is_furnace()) {
                 let fuel_only = to.as_ref().is_some_and(|(k, _)| view.fuel_only(&k.item));
                 furnace::admit_swap(*slot, from, to, fuel_only)?;
+            }
+            if chest.is_some_and(crate::Chest::is_portable) {
+                if let Some((key, _)) = to {
+                    reject_portable_nesting(key)?;
+                }
             }
             match (conv, cap) {
                 (Some(conv), Some(cap)) => {
@@ -156,8 +166,14 @@ fn run(
         }
         Plan::Put { pos, stacks } => {
             let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
-            if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
+            let chest = view.chest(*pos);
+            if chest.is_some_and(|c| c.is_furnace()) {
                 return Err(Reject::Invalid("熔炉不接收整批放入"));
+            }
+            if chest.is_some_and(crate::Chest::is_portable) {
+                for (key, _) in stacks {
+                    reject_portable_nesting(key)?;
+                }
             }
             // 换算抽屉里大件先折成小件再放。
             let folded: Vec<(ResKey, u32)> = stacks
@@ -173,6 +189,13 @@ fn run(
             Ok((Write::Image(img), rows.collect()))
         }
     }
+}
+
+fn reject_portable_nesting(key: &ResKey) -> Result<(), Reject> {
+    if mw_items::storage::is_portable_box_key(&key.item) {
+        return Err(Reject::Invalid("禁止将便携储物箱放入便携储物箱"));
+    }
+    Ok(())
 }
 
 /// 抽屉柜（有格容量覆盖值）一种物品只占一格；普通箱子不限。

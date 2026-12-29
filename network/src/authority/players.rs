@@ -30,6 +30,8 @@ struct Carry {
     at: BTreeMap<String, [f64; 3]>,
     /// 换维等不经过玩家域差量的变化次数，计入稳定修订与脏判定。
     extra_rev: u64,
+    /// 跨维个人绑定储物箱 27 格库存，与玩家分片同批持久化。
+    bound_chest: mw_items::BoundChest,
 }
 
 /// 全体在场玩家。
@@ -192,6 +194,21 @@ impl Players {
     /// 脏判定用的标记：玩家域修订加换维次数。
     fn mark(&self, id: u64) -> u64 {
         self.state.rev(id) + self.carry.get(&id).map_or(0, |c| c.extra_rev)
+    }
+
+    /// 落盘前或测试读取玩家个人绑定储物箱。
+    #[allow(dead_code)]
+    pub(super) fn bound_chest(&self, player: PlayerId) -> Option<&mw_items::BoundChest> {
+        Some(&self.carry.get(&player.0)?.bound_chest)
+    }
+
+    /// 替换玩家个人绑定储物箱并推进脏标记修订。
+    #[allow(dead_code)]
+    pub(super) fn set_bound_chest(&mut self, player: PlayerId, next: mw_items::BoundChest) {
+        if let Some(carry) = self.carry.get_mut(&player.0) {
+            carry.bound_chest = next;
+            carry.extra_rev = carry.extra_rev.saturating_add(1);
+        }
     }
 
     /// 发放物品的差量，不改状态。

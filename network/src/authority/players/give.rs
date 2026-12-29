@@ -29,6 +29,7 @@ pub(super) fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
         dimension: s.dimension,
         at: s.at.into_iter().collect(),
         extra_rev: 0,
+        bound_chest: s.bound_chest,
     };
     (core, carry)
 }
@@ -61,6 +62,7 @@ pub(super) fn to_store(id: u64, core: &PlayerCore, carry: &Carry, rev: u64) -> P
         },
         at: carry.at.iter().map(|(k, v)| (k.clone(), *v)).collect(),
         progress: core.progress,
+        bound_chest: carry.bound_chest.clone(),
     }
 }
 

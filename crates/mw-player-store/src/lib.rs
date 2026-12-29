@@ -7,6 +7,7 @@
 #![warn(missing_docs)]
 
 mod armor_wire;
+mod bound_wire;
 mod codec;
 #[cfg(test)]
 mod codec_tests;
@@ -20,10 +21,11 @@ pub const MAIN_DIMENSION: &str = codec::MAIN_DIMENSION;
 /// 每名玩家最多记住几个维度的离开位置。
 pub const MAX_REMEMBERED: usize = codec::MAX_AT;
 
+pub use bound_wire::{decode_bound_chest, encode_bound_chest, MAX_BOUND_BYTES};
 pub use inv_wire::{decode_inv, encode_inv, MAX_INV_BYTES};
 use mw_coord::Coord;
 
-use mw_items::{ItemRegistry, PlayerInv, PlayerProgress};
+use mw_items::{BoundChest, ItemRegistry, PlayerInv, PlayerProgress};
 use mw_save::generation::{DirIo, SaveIo};
 use mw_save::{DirStore, SaveError, StateStore};
 use mw_session::PlayerId;
@@ -82,6 +84,8 @@ pub struct PlayerState {
     pub at: Vec<(String, [f64; 3])>,
     /// 玩家历练与铭刻候选池序号（非默认值时写入可选尾段，旧版分片读作全零）。
     pub progress: PlayerProgress,
+    /// 跨维个人绑定储物箱 27 格库存（非空时写入版本 7 尾段，旧版分片读作空箱）。
+    pub bound_chest: BoundChest,
 }
 
 /// 分片读写失败。不能把损坏、缺件或校验不通过当成首次登录。

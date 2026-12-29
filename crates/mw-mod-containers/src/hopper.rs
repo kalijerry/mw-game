@@ -64,7 +64,10 @@ pub fn port(name: &str) -> Option<Port> {
     } else if name == CRAFTER_BLOCK {
         Some(Port::Crafter)
     } else {
-        let holds = STORES.contains(&name) || HOPPER_BLOCKS.contains(&name) || dock(name).is_some();
+        let holds = STORES.contains(&name)
+            || crate::portable::is_portable_box_block(name)
+            || HOPPER_BLOCKS.contains(&name)
+            || dock(name).is_some();
         holds.then_some(Port::Store)
     }
 }
@@ -224,6 +227,12 @@ fn transfer(
         }
         let Some(stack) = a[i] else { continue };
         if stack.count <= fresh.get(&(from, i)).copied().unwrap_or(0) {
+            continue;
+        }
+        let target_portable = world
+            .block_name(to)
+            .is_some_and(crate::portable::is_portable_box_block);
+        if target_portable && mw_items::storage::is_portable_box_key(&items.get(stack.item).key) {
             continue;
         }
         if target == Port::Furnace && down && world.fuel_only(&items.get(stack.item).key) {

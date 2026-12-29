@@ -22,6 +22,7 @@ fn player(id: u64, revision: u64) -> PlayerState {
         dimension: crate::MAIN_DIMENSION.into(),
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
+        bound_chest: mw_items::BoundChest::default(),
     }
 }
 

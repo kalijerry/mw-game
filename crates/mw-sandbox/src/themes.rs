@@ -49,6 +49,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "ruins"
     "hull"
     "pistons"
+    "portable_storage"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -90,6 +91,43 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "welding_torch",
         ]),
         "pistons" => Some(&["piston", "sticky_piston", "slime_block", "honey_block"]),
+        "portable_storage" => Some(&[
+            "bundle",
+            "bundle_white",
+            "bundle_light_gray",
+            "bundle_gray",
+            "bundle_black",
+            "bundle_brown",
+            "bundle_red",
+            "bundle_orange",
+            "bundle_yellow",
+            "bundle_lime",
+            "bundle_green",
+            "bundle_cyan",
+            "bundle_light_blue",
+            "bundle_blue",
+            "bundle_purple",
+            "bundle_magenta",
+            "bundle_pink",
+            "portable_box",
+            "portable_box_white",
+            "portable_box_light_gray",
+            "portable_box_gray",
+            "portable_box_black",
+            "portable_box_brown",
+            "portable_box_red",
+            "portable_box_orange",
+            "portable_box_yellow",
+            "portable_box_lime",
+            "portable_box_green",
+            "portable_box_cyan",
+            "portable_box_light_blue",
+            "portable_box_blue",
+            "portable_box_purple",
+            "portable_box_magenta",
+            "portable_box_pink",
+            "bound_chest",
+        ]),
         _ => None,
     }
 }

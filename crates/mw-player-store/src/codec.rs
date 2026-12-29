@@ -1,8 +1,8 @@
 //! 玩家分片的版本化小端编码。版本 2 追加所在维度，版本 3 追加各维度的上次离开位置，版本 4 追加两套背包的合成格（只在任一格非空时才写，见 `grid_wire`）；更早版本的分片读作主维度、空记录与空合成格。服内物品号、网络身份和权限都不写入。
 
-use crate::{armor_wire, grid_wire, inventory, Mode, PlayerState, Respawn};
+use crate::{armor_wire, bound_wire, grid_wire, inventory, Mode, PlayerState, Respawn};
 use mw_coord::Coord;
-use mw_items::{ItemRegistry, PlayerProgress};
+use mw_items::{BoundChest, ItemRegistry, PlayerProgress};
 use mw_save::{Reader, Writer};
 use mw_session::PlayerId;
 
@@ -67,7 +67,9 @@ pub(crate) fn encode(
     state: &PlayerState,
 ) -> Result<Vec<u8>, String> {
     validate(state)?;
-    let version = if !state.progress.is_default() {
+    let version = if !bound_wire::is_empty(&state.bound_chest) {
+        7
+    } else if !state.progress.is_default() {
         6
     } else if !armor_wire::both_empty(&state.survival, &state.creative) {
         5
@@ -120,6 +122,9 @@ pub(crate) fn encode(
         let p = state.progress;
         out.u64(p.xp).u64(p.total_xp_earned).u64(p.ench_nonce);
     }
+    if version >= 7 {
+        bound_wire::write(&mut out, reg, &state.bound_chest, &mut remaining)?;
+    }
     let bytes = out.finish();
     if bytes.len() > MAX_BYTES {
         return Err("玩家分片过大".into());
@@ -137,7 +142,7 @@ pub(crate) fn decode(
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let version = r.u32()?;
-    if !matches!(version, 1..=6) || r.u64()? != generation {
+    if !matches!(version, 1..=7) || r.u64()? != generation {
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let player = PlayerId(r.u64()?);
@@ -179,6 +184,7 @@ pub(crate) fn decode(
         dimension: String::new(),
         at: Vec::new(),
         progress: PlayerProgress::default(),
+        bound_chest: BoundChest::default(),
     };
     let mut state = state;
     state.dimension = if version >= 2 {
@@ -210,6 +216,9 @@ pub(crate) fn decode(
             total_xp_earned: r.u64()?,
             ench_nonce: r.u64()?,
         };
+    }
+    if version >= 7 {
+        bound_wire::read(&mut r, reg, &mut state.bound_chest)?;
     }
     if !r.is_empty() {
         return Err("玩家分片含多余字节".into());
