@@ -2,6 +2,7 @@
  "items": [
   {
    "key": "kelp",
+   "icon": "leaf_vine",
    "name": "海带",
    "category": "material",
    "max_stack": 64,
