@@ -14,6 +14,9 @@ pub(super) fn publish(events: &mpsc::Sender<SessionEvent>, reply: Presence) -> [
     if let Some(dig) = reply.dig {
         let _ = events.send(SessionEvent::Dig(dig));
     }
+    if let Some(locator) = reply.locator {
+        let _ = events.send(SessionEvent::Locator(locator));
+    }
     let _ = events.send(SessionEvent::Presence {
         settled: (reply.sequence, reply.turn),
         own: reply.pose,

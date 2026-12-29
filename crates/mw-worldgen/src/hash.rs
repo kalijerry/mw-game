@@ -7,6 +7,7 @@ pub const GENERATOR_VERSION: u32 = 1;
 // - `0xD00..=0xDFF`：地表地貌省与 3D 雕刻
 // - `0xE00..=0xEFF`：地下地质带与洞穴原型
 // - `0xF00..=0xF3F`：地表-地下耦合入口
+// - `0xF40..=0xF7F`：地表生物群系扩展（`surface_v2`）
 
 fn mix64(mut z: u64) -> u64 {
     z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);

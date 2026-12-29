@@ -43,6 +43,7 @@ mod diagnosis;
 mod dismantle;
 mod entities;
 mod face_mode;
+mod face_tools;
 mod faces;
 mod factory;
 mod fluid_codec;
@@ -85,6 +86,7 @@ mod persist_line;
 mod persist_paged;
 mod persist_power;
 mod persist_remote;
+mod persist_snap;
 mod plant;
 mod power_blocks;
 mod power_view;
@@ -115,6 +117,7 @@ pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use diagnosis::{Diagnosis, Resource, Shortfall};
 pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use face_mode::{face_toward, FaceMode, FACE_STEPS};
+pub use face_tools::{CopyError, FaceConfig, InputReject, MachineConfigCard};
 pub use faces::MachineFace;
 pub use factory::{Factory, ResidentKind};
 pub use fuel_feed::FluidFuel;
@@ -130,6 +133,10 @@ pub use machine_blocks::{
 };
 pub use machine_fluids::transfer_tank;
 pub use motors::{MotorsSave, MOTORS_DOMAIN};
+pub use mw_geartrain::{
+    Axis as GearAxis, Fault as GearFault, Part as GearPart, Side as GearSide, Train as GearTrain,
+    Turning as GearTurning,
+};
 pub use mw_millrace::Drought;
 pub use mw_plating::{Fault, Part, Rack};
 pub use persist::{MachinesSave, MACHINES_DOMAIN};
@@ -137,6 +144,7 @@ pub use persist_line::{LineStatesSave, LINE_STATES_DOMAIN};
 pub use persist_paged::BlockPages;
 pub use persist_power::{PowerSave, POWER_DOMAIN};
 pub use persist_remote::{RemoteLinksSave, REMOTE_LINKS_DOMAIN};
+pub use persist_snap::{MachinesSnapshot, PowerSnapshot};
 pub use plant::{
     DistrictStats, OrderSelector, ParallelStats, Plant, ProductionCursor, ProductionDelta,
     ProductionMirror, ProductionOverview, ProductionRow, RegionalFreight,

@@ -4,6 +4,10 @@
 //! CPU 侧保留双精度，仅在绘制编码前减去当前 [`RenderOrigin`] 转为 `f32`。
 
 #[cfg(target_os = "macos")]
+mod dynamic_ring;
+#[cfg(all(test, target_os = "macos"))]
+mod dynamic_ring_tests;
+#[cfg(target_os = "macos")]
 mod gpu;
 #[cfg(target_os = "macos")]
 mod mesh;

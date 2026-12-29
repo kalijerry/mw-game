@@ -51,6 +51,7 @@ pub struct VoxelGame {
     pub(crate) life: Life,
     pub(crate) omni_carried: bool,
     pub(crate) omni_cushion: mw_omni::Cushion,
+    pub(crate) cartography: crate::cartography::ClientCartography,
     pub(crate) utility: crate::utility::UtilityState, // 实用方块的本机临时状态
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
@@ -63,13 +64,17 @@ pub struct VoxelGame {
     /// 镜头不随载具倾斜。
     pub(crate) level_view: bool,
     /// 关掉「看得见的生产」的新增画面，见 [`VoxelGame::set_visible_production`]。
+    #[cfg(feature = "factory")]
     pub(crate) hide_production: bool,
     pub(crate) hive_bees: crate::hive_bees::HiveBees,
     #[cfg(feature = "factory")]
     pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
+    #[cfg(feature = "factory")]
+    pub(crate) copied_crafter: Option<(String, bool)>, // 扳手复制的合成器配方标识与按信号做法
     #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
     pub(crate) build: crate::build_tool::BuildTool,
+    pub(crate) build_assist: crate::build_qol::BuildAssist,
     pub(crate) sculpt: mw_sculpt::SculptSession,
     pub(crate) sculpt_allowed: bool,
     pub(crate) sculpt_attack_was_held: bool,

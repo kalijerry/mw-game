@@ -13,7 +13,8 @@ pub(crate) use place::Place;
 use crate::{
     armor,
     codec::{bytes, put, Input},
-    dig, held, open, pull, try_seal, ArmorList, DigList, HeldList, Kind, Pull, WireError,
+    dig, held, locator, open, pull, try_seal, ArmorList, DigList, HeldList, Kind, LocatorState,
+    Pull, WireError,
     WireError::BadRun,
     WIRE_VERSION,
 };
@@ -128,6 +129,8 @@ pub struct Presence {
     pub why: Option<Pull>,
     /// 他们正在挖掘的方块与裂纹阶段；没变化时为空（可选尾随扩展段 `0xA4`）。
     pub dig: Option<DigList>,
+    /// 方位指示条开关与服务端隐匿名单；没变化时为空（可选尾随扩展段 `0xA5`）。
+    pub locator: Option<LocatorState>,
 }
 
 /// 允许短的可打印姓名，拒绝空白、控制字符和双向文本覆盖。

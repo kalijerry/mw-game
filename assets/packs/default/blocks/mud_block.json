@@ -1,0 +1,8 @@
+{
+  "base:mud_block": {
+    "model": "faces",
+    "faces": {
+      "all": "silt"
+    }
+  }
+}

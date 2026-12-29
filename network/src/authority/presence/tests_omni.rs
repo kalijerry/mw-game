@@ -45,8 +45,8 @@ fn fall(carried: bool, drop_at: Option<f64>) -> Result<u32> {
         if drop_at == Some(y) {
             let item = rig.st.players.registry().id(mw_omni::ITEM).unwrap();
             let mut core = rig.st.players.state.core(ME.0).unwrap().clone();
-            assert_eq!(core.survival.inv.count(item), 1);
-            core.survival.inv.remove(item, 1);
+            assert_eq!(core.inv.inv.count(item), 1);
+            core.inv.inv.remove(item, 1);
             rig.st.players.state.insert(ME.0, core, 0);
         }
         go(&mut rig, sequence, [0.5, y, 0.5])?;

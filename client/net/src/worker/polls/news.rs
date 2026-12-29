@@ -32,6 +32,8 @@ pub(in crate::worker) struct NewsState {
     waypoints: u64,
     /// 上次收到的引信列表指纹；0 表示已知无引信。
     fuses: u64,
+    /// 上次收到的掉落物生命周期唤醒修订号；0 表示尚未同步。
+    drops_rev: u64,
     /// 服务端说变到了这个修订、还没取到的区块。
     changed: BTreeMap<ChunkPos, u64>,
 }
@@ -39,6 +41,12 @@ pub(in crate::worker) struct NewsState {
 impl NewsState {
     fn fresh(&self) -> bool {
         self.heard.is_some_and(|t| t.elapsed() < FRESH)
+    }
+
+    fn note_drops_rev(&mut self, rev: u64) {
+        if rev != 0 {
+            self.drops_rev = rev;
+        }
     }
 }
 
@@ -72,6 +80,7 @@ impl Worker {
             scenes: self.polls.news.scenes,
             waypoints: self.polls.news.waypoints,
             fuses: self.polls.news.fuses,
+            drops_rev: self.polls.news.drops_rev,
         };
         self.polls.news.asked = Some(Instant::now());
         let (client, mode) = (self.client.clone(), self.cfg.mode);
@@ -97,6 +106,7 @@ impl Worker {
         let state = &mut self.polls.news;
         state.heard = Some(now);
         state.scenes = news.scenes;
+        state.note_drops_rev(news.drops_rev);
         if let Some((stamp, book)) = news.waypoints.clone() {
             state.waypoints = stamp;
             self.emit(crate::SessionEvent::Waypoints(book));
@@ -185,5 +195,22 @@ impl Worker {
     /// 取失败了：状态还是旧的，隔一会儿再问，别空转。
     pub(super) fn delay_news(&mut self) {
         self.polls.news.not_before = Some(Instant::now() + RETRY);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn drops_rev_is_echoed_without_clearing_on_empty_news() {
+        let mut state = NewsState::default();
+        assert_eq!(state.drops_rev, 0);
+        state.note_drops_rev(3);
+        assert_eq!(state.drops_rev, 3);
+        state.note_drops_rev(0);
+        assert_eq!(state.drops_rev, 3);
+        state.note_drops_rev(4);
+        assert_eq!(state.drops_rev, 4);
     }
 }

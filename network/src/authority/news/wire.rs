@@ -3,14 +3,14 @@ use anyhow::{ensure, Context, Result};
 use mw_world::{ChunkPos, Coord};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
-const SEEN_LEN: usize = 57;
+const SEEN_LEN: usize = 65;
 /// 一份路标最多这么大；覆盖 `BOOK_MAX = 512` 条满长 UTF-8 名称/维度及 `HOME_MAX = 16` 个家的最坏情况（约 174 KiB）。
 pub(super) const MAX_BOOK: usize = 256 * 1024;
 const HEAD: usize = 9;
-/// 三个坐标加修订。
 const CHUNK: usize = 32;
-/// 三个 64 位坐标加剩余游戏毫秒。
 const FUSE: usize = 32;
+const MAX_NEWS_WIRE: usize =
+    HEAD + 8 + 12 + MAX_BOOK + 2 + super::MAX_FUSES * FUSE + super::MAX_CHUNKS * CHUNK + 1;
 
 /// 客户端已知的状态。默认值表示什么都还不知道。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -29,6 +29,8 @@ pub struct Seen {
     pub waypoints: u64,
     /// 上次收到的 [`News::fuses`] 指纹，见 [`Seen::fuses_of`]；0 表示已知无引信。
     pub fuses: u64,
+    /// 上次已知的掉落物生命周期唤醒修订号；0 表示尚未同步。
+    pub drops_rev: u64,
 }
 
 /// 哪几类和客户端已知的不一样了。
@@ -48,6 +50,8 @@ pub struct News {
     pub waypoints: Option<(u64, Vec<u8>)>,
     /// 附近已点燃炸药的引信列表变了：位置与剩余游戏毫秒（按先到期排序，带上限）。
     pub fuses: Option<Vec<([Coord; 3], u64)>>,
+    /// 掉落物生命周期唤醒修订号变化；0 表示无变化。
+    pub drops_rev: u64,
 }
 
 impl Seen {
@@ -80,16 +84,12 @@ impl Seen {
         let mut out = [0; SEEN_LEN];
         let (rev, creative) = self.inventory.unwrap_or_default();
         out[0] = u8::from(self.inventory.is_some()) | u8::from(creative) << 1;
-        let words = [
-            rev,
-            self.death,
-            self.status,
-            self.chat,
-            self.scenes,
-            self.waypoints,
-            self.fuses,
-        ];
-        for (to, word) in out[1..].chunks_exact_mut(8).zip(words) {
+        let words = [rev, self.death, self.status, self.chat];
+        let tail = [self.scenes, self.waypoints, self.fuses, self.drops_rev];
+        for (to, word) in out[1..]
+            .chunks_exact_mut(8)
+            .zip(words.into_iter().chain(tail))
+        {
             to.copy_from_slice(&word.to_le_bytes());
         }
         out
@@ -107,6 +107,7 @@ impl Seen {
             scenes: reader.read_u64_le().await?,
             waypoints: reader.read_u64_le().await?,
             fuses: reader.read_u64_le().await?,
+            drops_rev: reader.read_u64_le().await?,
         })
     }
 }
@@ -121,7 +122,7 @@ impl News {
 
     /// 什么都没变。
     pub fn is_empty(&self) -> bool {
-        let flags = self.inventory || self.life || self.chat;
+        let flags = self.inventory || self.life || self.chat || self.drops_rev != 0;
         !flags && self.chunks.is_empty() && self.waypoints.is_none() && self.fuses.is_none()
     }
 
@@ -131,16 +132,21 @@ impl News {
             .as_deref()
             .map(|list| &list[..list.len().min(super::MAX_FUSES)]);
         let fuses_len = fuses.map_or(0, |list| 2 + list.len() * FUSE);
-        let mut out = Vec::with_capacity(HEAD + fuses_len + self.chunks.len() * CHUNK);
+        let drops_len = if self.drops_rev != 0 { 8 } else { 0 };
+        let mut out = Vec::with_capacity(HEAD + drops_len + fuses_len + self.chunks.len() * CHUNK);
         let book = self.waypoints.as_ref().filter(|(_, b)| b.len() <= MAX_BOOK);
         out.push(
             u8::from(self.inventory)
                 | u8::from(self.life) << 1
                 | u8::from(self.chat) << 2
                 | u8::from(book.is_some()) << 3
-                | u8::from(fuses.is_some()) << 4,
+                | u8::from(fuses.is_some()) << 4
+                | u8::from(self.drops_rev != 0) << 5,
         );
         out.extend(self.scenes.to_le_bytes());
+        if self.drops_rev != 0 {
+            out.extend(self.drops_rev.to_le_bytes());
+        }
         if let Some((stamp, bytes)) = book {
             out.extend(stamp.to_le_bytes());
             out.extend((bytes.len() as u32).to_le_bytes());
@@ -167,9 +173,16 @@ impl News {
     /// 解码并拒绝未知标志、超量和截断。
     pub(super) fn decode(bytes: &[u8]) -> Result<Self> {
         let (head, rest) = bytes.split_at_checked(HEAD).context("truncated news")?;
-        ensure!(head[0] < 32, "invalid news flags");
+        ensure!(head[0] < 64, "invalid news flags");
         let word = |at: &[u8]| -> Result<[u8; 8]> { Ok(at.try_into()?) };
         let mut rest = rest;
+        let mut drops_rev = 0;
+        if head[0] & 32 != 0 {
+            let (raw, tail) = rest.split_at_checked(8).context("truncated news")?;
+            drops_rev = u64::from_le_bytes(word(raw)?);
+            ensure!(drops_rev > 0, "invalid news drops_rev");
+            rest = tail;
+        }
         let mut waypoints = None;
         if head[0] & 8 != 0 {
             let (top, tail) = rest.split_at_checked(12).context("truncated news")?;
@@ -216,15 +229,16 @@ impl News {
             chunks,
             waypoints,
             fuses,
+            drops_rev,
         })
     }
 
     pub(super) async fn read_from(reader: &mut (impl AsyncRead + Unpin)) -> Result<Self> {
         let mut bytes = Vec::new();
-        let most =
-            (HEAD + 12 + MAX_BOOK + 2 + super::MAX_FUSES * FUSE + super::MAX_CHUNKS * CHUNK + 1)
-                as u64;
-        reader.take(most).read_to_end(&mut bytes).await?;
+        reader
+            .take(MAX_NEWS_WIRE as u64)
+            .read_to_end(&mut bytes)
+            .await?;
         Self::decode(&bytes)
     }
 }

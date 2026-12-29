@@ -200,10 +200,17 @@ pub fn record_fx_events(s: &mut Session, events: &[FxEvent]) {
             FxEvent::Naval(cue) => {
                 format!("naval_{} heavy={} @{:?}", cue.kind.tag(), cue.heavy, cue.at)
             }
+            FxEvent::NotePlay {
+                voice, pitch, at, ..
+            } => format!("note_play {voice} pitch={pitch} @{at:?}"),
             FxEvent::DigProgress { .. }
             | FxEvent::UnderwaterBubble { .. }
             | FxEvent::EatingCrumb { .. }
-            | FxEvent::FishingTrail { .. } => continue,
+            | FxEvent::FishingTrail { .. }
+            | FxEvent::FireworkTrail { .. } => continue,
+            FxEvent::FireworkBurst { at, shape, .. } => {
+                format!("firework_burst shape={shape} @{at:?}")
+            }
             FxEvent::FishingSplash { at, .. } => format!("fishing_splash @{at:?}"),
             FxEvent::FishingBite { at } => format!("fishing_bite @{at:?}"),
         };

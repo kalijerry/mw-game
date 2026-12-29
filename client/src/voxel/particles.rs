@@ -2,11 +2,15 @@
 //!
 //! 只负责表现数据，不依赖窗口、显卡或游戏规则，不写回世界状态与存档。
 
+mod drops;
+mod firework;
 mod presets;
 mod spec;
 #[cfg(test)]
 mod tests;
 
+pub use drops::{drop_contact_shadow, drop_landing_dust, drop_merge_pop, drop_pickup_sparkle};
+pub use firework::{firework_burst, firework_trail, FireworkBurstShape};
 use mw_world::Coord;
 pub use presets::{
     block_break, block_dig, block_place, death_smoke, eating_crumb, explosion_debris,
@@ -88,6 +92,8 @@ pub struct Particle {
     pub spin: f32,
     /// 采样矩形 `[u0, v0, u1, v1]`。
     pub uv: [f32; 4],
+    /// 是否以水平 XZ 贴地圆盘绘制；`false` 表示面向相机的公告板。
+    pub flat: bool,
 }
 
 impl Particle {
@@ -109,6 +115,7 @@ impl Particle {
             sky_light: 15,
             spin: 0.0,
             uv: [0.0, 0.0, 1.0, 1.0],
+            flat: false,
         }
     }
 

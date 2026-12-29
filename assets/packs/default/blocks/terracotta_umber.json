@@ -1,0 +1,8 @@
+{
+  "base:terracotta_umber": {
+    "model": "faces",
+    "faces": {
+      "all": "dirt"
+    }
+  }
+}

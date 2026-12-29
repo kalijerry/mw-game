@@ -1,5 +1,7 @@
 //! 桌面端粒子宿主：消费统一表现事件 `FxEvent`，推进纯 CPU 粒子模拟并上传渲染器。
 
+mod drops;
+
 use mw_graphics::Renderer;
 use mw_play::{FxEvent, VoxelGame};
 use mw_scene::voxel::particles::{
@@ -20,6 +22,7 @@ const PARTICLE_SPOTS: usize = 4;
 pub struct ParticleHost {
     sys: ParticleSystem,
     scratch: Vec<Particle>,
+    drop_shadows: Vec<Particle>,
     dig_timer: f32,
     bubble_timer: f32,
     crumb_timer: f32,
@@ -32,6 +35,7 @@ impl Default for ParticleHost {
         Self {
             sys: ParticleSystem::default(),
             scratch: Vec::new(),
+            drop_shadows: Vec::new(),
             dig_timer: 0.0,
             bubble_timer: 0.0,
             crumb_timer: 0.0,
@@ -49,12 +53,16 @@ impl ParticleHost {
             ParticleDensity::Off => ParticleLevel::Off,
         };
         self.sys.set_level(level);
+        if level == ParticleLevel::Off {
+            self.drop_shadows.clear();
+        }
     }
 
     /// 立即清空所有粒子与计时器。
     pub fn clear(&mut self) {
         self.sys.clear();
         self.scratch.clear();
+        self.drop_shadows.clear();
         self.dig_timer = 0.0;
         self.bubble_timer = 0.0;
         self.crumb_timer = 0.0;
@@ -75,6 +83,7 @@ impl ParticleHost {
     pub fn ingest_and_step(&mut self, game: &VoxelGame, events: &[FxEvent], dt: f32) {
         if self.sys.level() == ParticleLevel::Off {
             self.scratch.clear();
+            self.drop_shadows.clear();
             return;
         }
         self.dig_timer = (self.dig_timer - dt).max(0.0);
@@ -138,6 +147,47 @@ impl ParticleHost {
                 }
                 FxEvent::ActorHit { at } => self.sys.emit_hit_sparks(*at),
                 FxEvent::ActorDeath { at } => self.sys.emit_death_smoke(*at),
+                FxEvent::FireworkTrail { at, color } => {
+                    self.sys.emit_firework_trail(*at, *color);
+                }
+                FxEvent::FireworkBurst {
+                    at,
+                    color,
+                    shape,
+                    twinkle,
+                } => {
+                    use mw_scene::voxel::particles::FireworkBurstShape as S;
+                    let kind = match shape {
+                        1 => S::Star,
+                        2 => S::Burst,
+                        3 => S::Cluster,
+                        _ => S::Ball,
+                    };
+                    self.sys.emit_firework_burst(*at, *color, kind, *twinkle);
+                }
+                FxEvent::NotePlay { at, color, .. } => {
+                    self.sys.push(Particle {
+                        pos: [at[0], at[1] + 0.72, at[2]],
+                        prev_pos: [at[0], at[1] + 0.72, at[2]],
+                        vel: [0.0, 1.35, 0.0],
+                        age: 0.0,
+                        max_life: 0.65,
+                        size: 0.14,
+                        end_size: 0.04,
+                        color: [color[0], color[1], color[2], 1.0],
+                        source: mw_scene::voxel::particles::ParticleSource::Sprite(
+                            mw_scene::voxel::particles::ParticleSprite::Spark,
+                        ),
+                        gravity: -0.05,
+                        drag: 1.5,
+                        collide: false,
+                        block_light: 15,
+                        sky_light: 15,
+                        spin: 0.0,
+                        uv: [0.0, 0.0, 1.0, 1.0],
+                        flat: false,
+                    });
+                }
                 FxEvent::Naval(cue) => {
                     use mw_play::NavalFxKind as K;
                     let s = if cue.heavy { 1.45 } else { 0.95 };
@@ -187,6 +237,9 @@ impl ParticleHost {
             },
         );
         self.sys.collect_into(&mut self.scratch);
+        if !self.drop_shadows.is_empty() {
+            self.scratch.append(&mut self.drop_shadows);
+        }
     }
 
     /// 更新粒子并把本帧结果交给体素渲染器。
@@ -220,5 +273,21 @@ mod tests {
         host.ingest_and_step(&game, &[break_ev], 1.0 / 60.0);
         assert_eq!(host.active_count(), 0);
         assert!(host.scratch.is_empty());
+    }
+
+    #[test]
+    fn note_play_event_spawns_pitch_colored_particle() {
+        let game = crate::test_game::blank(&Default::default());
+        let mut host = ParticleHost::default();
+        let note_ev = FxEvent::NotePlay {
+            at: [2.5, 5.5, 2.5],
+            voice: "harp".into(),
+            pitch: 12,
+            color: [0.2, 0.8, 0.4],
+        };
+        host.ingest_and_step(&game, &[note_ev], 1.0 / 60.0);
+        assert_eq!(host.active_count(), 1);
+        let p = &host.scratch[0];
+        assert_eq!([p.color[0], p.color[1], p.color[2]], [0.2, 0.8, 0.4]);
     }
 }

@@ -32,6 +32,23 @@ impl Choice {
         (style.unwrap_or_default(), None)
     }
 
+    pub fn apply_pack_tiles(
+        &self,
+        game: &VoxelGame,
+        draw: &mut mw_scene::voxel::figure::FigureDraw,
+    ) {
+        if (draw.person.id != 0 && !self.preview) || draw.outfit.is_none() {
+            return;
+        }
+        for (i, slot_name) in mw_scene::voxel::figure::TILE_NAMES.into_iter().enumerate() {
+            let key = format!("player_pack:{}:{slot_name}", self.id);
+            let slot = game.icon_slot(&key);
+            if slot != 0 {
+                draw.tiles[i] = slot;
+            }
+        }
+    }
+
     fn cycle(&mut self, book: &FigureBook) -> (String, String) {
         // 只在按键时拼一次列表，让内置项与当前包的标识使用同一借用范围。
         let mut ids: Vec<&str> = Vec::new();

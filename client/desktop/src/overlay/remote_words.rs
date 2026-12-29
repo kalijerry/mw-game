@@ -8,9 +8,39 @@ use mw_ui::i18n::{item_name, tr, tr_args};
 pub(crate) fn server_words(message: &str) -> Option<String> {
     missing(message)
         .or_else(|| refusal(message))
+        .or_else(|| whisper(message))
         .or_else(|| summary(message))
         .or_else(|| report(message))
         .or_else(|| team(message))
+}
+
+/// `/msg` 与 `/teammsg` 的私聊和队伍消息格式化。
+fn whisper(message: &str) -> Option<String> {
+    if let Some((name, text)) = message
+        .strip_prefix("msg from ")
+        .and_then(|s| s.split_once(": "))
+    {
+        return Some(tr_args(
+            "desk.net.whisper_in",
+            &[("name", name), ("text", text)],
+        ));
+    }
+    if let Some((name, text)) = message
+        .strip_prefix("msg to ")
+        .and_then(|s| s.split_once(": "))
+    {
+        return Some(tr_args(
+            "desk.net.whisper_out",
+            &[("name", name), ("text", text)],
+        ));
+    }
+    let rest = message.strip_prefix("teammsg ")?;
+    let (head, text) = rest.split_once(": ")?;
+    let (team, name) = head.split_once(' ')?;
+    Some(tr_args(
+        "desk.net.teammsg_line",
+        &[("team", team), ("name", name), ("text", text)],
+    ))
 }
 
 /// `/team` 的结果。
@@ -178,6 +208,9 @@ mod tests {
             "several players named bob, use #2, #3",
             "you are not in a team",
             "the team owner cannot leave",
+            "msg from alice: hi",
+            "msg to bob: hey",
+            "teammsg north alice: group up",
         ] {
             let words = server_words(said);
             assert!(words.is_some_and(|w| w != said), "{said}");

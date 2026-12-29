@@ -183,6 +183,7 @@ pub(super) fn quiet_presence(
         armor: None,
         why: None,
         dig: None,
+        locator: None,
     }
 }
 

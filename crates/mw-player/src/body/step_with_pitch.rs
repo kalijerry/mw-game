@@ -1,38 +1,11 @@
 //! 从 `body` 拆出：`step_with_pitch`。
 
+use super::mobility_hooks::{
+    bounce_under, bubble_at, in_cobweb, on_honey, touching_honey, HONEY_SLIDE_SPEED,
+};
 use super::*;
+use crate::mobility::{resolve_bounce, BubbleColumn};
 use crate::posture::Posture;
-use crate::voxel::Surface;
-
-/// 贴着蜂蜜块侧壁下滑时的最大下落速度（格每秒）。
-const HONEY_SLIDE_SPEED: f32 = 2.2;
-/// 粘液块落地反弹的垂直速度恢复比例。
-const SLIME_BOUNCE_RATIO: f32 = 0.85;
-/// 低于该速度落到粘液块上不再反复微弹。
-const SLIME_BOUNCE_MIN_SPEED: f32 = 1.0;
-
-fn touching_honey<V: VoxelView + ?Sized>(v: &V, pos: DVec3, radius: f32) -> bool {
-    let reach = f64::from(radius + 0.06);
-    for dy in [0.2, 1.0] {
-        for (dx, dz) in [(reach, 0.0), (-reach, 0.0), (0.0, reach), (0.0, -reach)] {
-            if v.surface(cell_at(pos + DVec3::new(dx, dy, dz))) == Surface::Honey {
-                return true;
-            }
-        }
-    }
-    false
-}
-
-fn on_slime<V: VoxelView + ?Sized>(v: &V, pos: DVec3, radius: f32) -> bool {
-    let r = f64::from(radius) * 0.95;
-    for (dx, dz) in [(0.0, 0.0), (r, r), (r, -r), (-r, r), (-r, -r)] {
-        let under = cell_at(pos + DVec3::new(dx, -0.05, dz));
-        if v.medium(under) == Medium::Solid && v.surface(under) == Surface::Slime {
-            return true;
-        }
-    }
-    false
-}
 
 impl Body {
     pub fn step_with_pitch<V: VoxelView + ?Sized>(
@@ -48,6 +21,7 @@ impl Body {
             self.flying = false;
         }
         if self.flying {
+            self.stop_gliding();
             return self.fly_step(v, c, yaw, i, dt);
         }
         let down = v.down();
@@ -64,17 +38,22 @@ impl Body {
         let swims = self.in_liquid && !self.in_lava;
         self.update_posture(v, c, i, swims, self.head_in_liquid);
 
+        let body_box = self.aabb(c);
+        let cobweb = in_cobweb(v, &body_box);
+        let bubble = bubble_at(v, &body_box);
+
         let (s, co) = yaw.sin_cos();
         let raw = Vec3::new(s, 0.0, -co) * i.forward + Vec3::new(co, 0.0, s) * i.right;
         let amount = raw.length().min(1.0);
         let wish = Vec2::new(raw.x, raw.z).normalize_or_zero();
         let moving = amount > 1e-3;
         let feel = body_med.map(|med| c.liquid_feel(med));
-        let allow_sprint = feel.is_none_or(|f| f.allow_sprint);
+        let allow_sprint = !cobweb && feel.is_none_or(|f| f.allow_sprint);
         let upright = !self.crouching && (!self.prone || self.in_liquid);
         self.sprinting = i.sprint && i.forward > 0.1 && upright && allow_sprint;
+        let web_scale = if cobweb { c.cobweb_horiz_scale } else { 1.0 };
         let speed = if let Some(f) = feel {
-            swim::horizontal_speed(c, f, self.sprinting, pitch, i, amount)
+            swim::horizontal_speed(c, f, self.sprinting, pitch, i, amount) * web_scale
         } else {
             let base = match (self.posture(), self.sprinting) {
                 (Posture::Prone, _) => c.crawl_speed,
@@ -87,9 +66,19 @@ impl Body {
             } else {
                 1.0
             };
-            base * amount * c.speed_scale * c.gear_scale * shallow_scale
+            base * amount * c.speed_scale * c.gear_scale * shallow_scale * web_scale
         };
-        let ladder = climb::ladder_at(v, &self.aabb(c));
+        let ladder = climb::ladder_at(v, &body_box);
+        let pressed = i.jump && !self.jump_down;
+        let airborne = !self.on_ground && self.coyote <= 0.0;
+        self.update_glide_toggle(c, i, airborne, pressed, ladder, &mut rep);
+        if self.gliding {
+            self.jump_down = i.jump;
+            self.buffer = 0.0;
+            self.coyote = 0.0;
+            self.glide_step(v, c, yaw, pitch, dt, &mut rep);
+            return rep;
+        }
         let footing = if let Some(f) = feel {
             let at = cell_at(self.pos + DVec3::Y * 0.4);
             Footing::Liquid {
@@ -126,7 +115,11 @@ impl Body {
         };
         self.vel.x = h.x + down.x * pull;
         self.vel.z = h.y + down.z * pull;
-        let pressed = i.jump && !self.jump_down;
+        if cobweb {
+            let cap = c.walk_speed * c.speed_scale * c.cobweb_horiz_scale;
+            let flat = Vec2::new(self.vel.x, self.vel.z).clamp_length_max(cap);
+            (self.vel.x, self.vel.z) = (flat.x, flat.y);
+        }
         self.jump_down = i.jump;
         self.buffer = if pressed {
             c.jump_buffer
@@ -139,7 +132,15 @@ impl Body {
             (self.coyote - dt).max(0.0)
         };
         self.repeat = (self.repeat - dt).max(0.0);
-        if let Some(f) = feel {
+        if bubble != BubbleColumn::None {
+            let target = match bubble {
+                BubbleColumn::Up => c.bubble_up_speed,
+                BubbleColumn::Down => -c.bubble_down_speed,
+                BubbleColumn::None => 0.0,
+            };
+            self.vel.y = toward_f(self.vel.y, target, c.bubble_accel * dt);
+            self.apex_y = self.pos.y;
+        } else if let Some(f) = feel {
             self.vel.y = swim::step_vertical(
                 self.vel.y,
                 c,
@@ -152,14 +153,18 @@ impl Body {
                 dt,
             );
         } else if ladder {
-            // 一把抓住：掉得再快也先收到下滑速度，然后再缓缓改变。
             let grabbed = self.vel.y.max(-c.climb_speed);
             let want = climb::speed(c, i, self.pushing);
             self.vel.y = toward_f(grabbed, want, c.climb_accel * dt);
         } else {
             let can = !self.prone && (self.on_ground || self.coyote > 0.0) && self.repeat == 0.0;
             if can && (self.buffer > 0.0 || (i.jump && self.on_ground)) {
-                self.vel.y = c.jump_speed;
+                let jump_scale = if on_honey(v, self.pos, c.radius) {
+                    c.honey_jump_scale
+                } else {
+                    1.0
+                };
+                self.vel.y = c.jump_speed * jump_scale;
                 self.buffer = 0.0;
                 self.coyote = 0.0;
                 self.repeat = c.jump_repeat;
@@ -169,6 +174,10 @@ impl Body {
                 self.vel.y = (self.vel.y + down.y * c.gravity * dt).max(-c.terminal_speed);
             }
         }
+        if cobweb {
+            self.vel.y = self.vel.y.clamp(-c.cobweb_sink_speed, c.cobweb_rise_speed);
+            self.apex_y = self.pos.y;
+        }
 
         // 滑翔：离地下落时限住下落速度、朝视线水平前进，坠落高度从当前位置重新算。
         if let Some((fall, forward)) = c.glide {
@@ -177,15 +186,12 @@ impl Body {
                 self.apex_y = self.pos.y;
             }
         }
-
         if let Some(max) = c.slow_fall {
             if !was_ground && !self.in_liquid && !ladder && self.vel.y < -max {
                 self.vel.y = -max;
                 self.apex_y = self.pos.y;
             }
         }
-
-        // 蜂蜜块侧壁缓滑并重置坠落高度。
         if !was_ground
             && !self.in_liquid
             && !ladder
@@ -202,20 +208,26 @@ impl Body {
         if (ay - f64::from(dy)).abs() > 1e-6 {
             if dy < 0.0 && !was_ground && !self.in_liquid {
                 let speed = -self.vel.y;
-                if !self.crouching && on_slime(v, self.pos, c.radius) {
-                    let bounce = if speed > SLIME_BOUNCE_MIN_SPEED {
-                        (speed * SLIME_BOUNCE_RATIO).min(c.terminal_speed)
-                    } else {
+                if let Some(kind) = bounce_under(v, self.pos, c.radius) {
+                    let (bounce, exempt) =
+                        resolve_bounce(kind, speed, self.crouching, c.terminal_speed);
+                    let fall = if exempt {
                         0.0
+                    } else {
+                        (self.apex_y - self.pos.y) as f32
                     };
                     self.vel.y = bounce;
-                    self.apex_y = self.pos.y;
-                    rep.landed = Some(Landing { fall: 0.0, speed });
+                    if exempt {
+                        self.apex_y = self.pos.y;
+                    }
+                    rep.landed = Some(Landing { fall, speed });
                 } else {
-                    rep.landed = Some(Landing {
-                        fall: (self.apex_y - self.pos.y) as f32,
-                        speed,
-                    });
+                    let fall = if cobweb || bubble != BubbleColumn::None {
+                        0.0
+                    } else {
+                        (self.apex_y - self.pos.y) as f32
+                    };
+                    rep.landed = Some(Landing { fall, speed });
                     self.vel.y = 0.0;
                 }
             } else {
@@ -244,7 +256,13 @@ impl Body {
         let landed = rep.landed.is_some();
         let can_probe = was_ground || self.in_liquid || ladder || self.vel.y == 0.0;
         self.on_ground = self.vel.y <= 0.0 && can_probe && supported(v, &self.aabb(c), 0.003);
-        let held = self.on_ground || landed || self.in_liquid || climb::ladder_at(v, &self.aabb(c));
+        let after = self.aabb(c);
+        let held = self.on_ground
+            || landed
+            || self.in_liquid
+            || cobweb
+            || bubble != BubbleColumn::None
+            || climb::ladder_at(v, &after);
         self.apex_y = if held {
             self.pos.y
         } else {

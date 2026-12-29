@@ -43,6 +43,8 @@ pub struct Headless {
     pub pending: BTreeMap<PredictionId, Tell>,
     /// 最近一次容器查询的回话，装进本机后取走。
     pub chest: Option<([Coord; 3], Vec<u8>)>,
+    /// 收到的容器查询回话队列（含空容器的 `None`），供合成器扳手/蓝图走查使用。
+    pub chest_replies: Vec<([Coord; 3], Option<Vec<u8>>)>,
     /// 最近一次机器查询的回话；里层 `None` 表示那里不是机器。
     pub machine: Option<([Coord; 3], Option<Vec<u8>>)>,
     /// 同一次收取里被后一份顶掉的机器内容。
@@ -97,9 +99,11 @@ impl Headless {
             match event {
                 SessionEvent::ChestContents { pos, data, .. } => {
                     self.chest_answered(pos);
+                    self.chest_replies.push((pos, data.clone()));
                     self.chest = data.map(|data| (pos, data));
                 }
                 SessionEvent::ChestQueryFailed { pos, .. } => {
+                    game.remote_quick_failed(BlockPos::new(pos[0], pos[1], pos[2]));
                     self.chest_answered(pos);
                 }
                 SessionEvent::MachineContents { pos, data, .. } => {
@@ -229,6 +233,9 @@ impl Headless {
         for pos in game.take_remote_queries() {
             self.machine_failed.remove(&pos);
             self.session.query_machine(pos);
+        }
+        for pos in game.take_remote_chest_queries() {
+            self.session.query_chest(pos);
         }
         let mut cmds: Vec<RemoteCmd> = game.remote_use_cmds();
         cmds.extend(game.remote_attack_cmd());

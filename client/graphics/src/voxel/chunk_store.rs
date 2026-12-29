@@ -32,7 +32,37 @@ pub(super) fn apply_shadow_invalidation(cache: &mut ShadowCache, change: ChunkCh
     }
 }
 
-/// 半透明部分，水排在最前面。
+/// 同一朝向的半透明面按法线轴从远到近排（`+` 轴升序、`-` 轴降序），水仍排最前。
+fn sort_translucent_quads(
+    faces: &mut [[u32; 4]],
+    part: &MeshPart,
+    liquids: &Liquids,
+    layers: &LayerTable,
+) {
+    let key = |q: &[u32; 4]| {
+        let v = &part.vertices[q[0] as usize];
+        let wet = liquids.is_wet(v, layers);
+        let (group, depth) = match v.normal {
+            0 => (0u8, v.pos[0]),
+            1 => (1, -v.pos[0]),
+            2 => (2, v.pos[1]),
+            3 => (3, -v.pos[1]),
+            4 => (4, v.pos[2]),
+            5 => (5, -v.pos[2]),
+            _ => (6, 0.0),
+        };
+        (!wet, group, depth)
+    };
+    faces.sort_by(|a, b| {
+        let (wa, ga, da) = key(a);
+        let (wb, gb, db) = key(b);
+        wa.cmp(&wb)
+            .then(ga.cmp(&gb))
+            .then_with(|| da.total_cmp(&db))
+    });
+}
+
+/// 半透明部分，水排在最前面，其余按法线轴由远到近排。
 fn upload_part(
     arena: &mut Arena,
     device: &Device,
@@ -43,10 +73,8 @@ fn upload_part(
     if part.is_empty() || !part.is_valid() {
         return None;
     }
-    // 一个区块里不再逐面排远近。人多半从水上往下看，水先画，冰和玻璃才不会被水盖住。
-    // 最高档另有通道，不受这里的先后影响。
     let mut faces: Vec<[u32; 4]> = quads(part).collect();
-    faces.sort_by_key(|q| !liquids.is_wet(&part.vertices[q[0] as usize], layers));
+    sort_translucent_quads(&mut faces, part, liquids, layers);
     let vertices = faces
         .as_flattened()
         .iter()

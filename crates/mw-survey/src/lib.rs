@@ -3,17 +3,23 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod layer;
+mod map_overlay;
+mod overlay_layer;
 mod persist;
 mod query;
 mod scan;
 mod seen;
 mod vein_meta;
+mod vein_waypoint;
 pub mod world_survey_map;
 pub mod world_survey_map_later;
 
 pub use layer::*;
+pub use map_overlay::*;
+pub use overlay_layer::*;
 pub use persist::{SurveySave, DOMAIN};
 pub use query::*;
 pub use scan::*;
 pub use seen::*;
 pub use vein_meta::*;
+pub use vein_waypoint::*;

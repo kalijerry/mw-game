@@ -5,7 +5,9 @@ use crate::remote::attack::MELEE_COOLDOWN_MS;
 use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
-use mw_transport::{item_of, BOAT_ITEM, CART_ITEM, MOUNT_HOST_KIND, SADDLE_ITEM};
+use mw_transport::{
+    is_cart_item, is_cart_kind, is_rideable_cart, item_of, BOAT_ITEM, MOUNT_HOST_KIND, SADDLE_ITEM,
+};
 use mw_world::Coord;
 
 /// 命令里的操作号，与服务端一致。
@@ -51,7 +53,9 @@ impl VoxelGame {
             return saddle;
         }
         if let Some(hit) = actor.filter(|h| item_of(&h.kind_name).is_some()) {
-            if input.use_pressed {
+            if input.use_pressed
+                && (!is_cart_kind(&hit.kind_name) || is_rideable_cart(&hit.kind_name))
+            {
                 self.board(hit.id);
                 return true;
             }
@@ -63,7 +67,7 @@ impl VoxelGame {
         }
         let held = survival.and_then(|s| {
             let key = s.items.get(s.inv.held()?.item).key.as_str();
-            [BOAT_ITEM, CART_ITEM].into_iter().find(|&k| k == key)
+            (key == BOAT_ITEM || is_cart_item(key)).then_some(key)
         });
         let Some(item) = held.filter(|_| input.use_pressed) else {
             return false;
@@ -73,7 +77,11 @@ impl VoxelGame {
         };
         let pos_mm = feet.to_array().map(|v| (v * 1000.0).round() as Coord);
         self.push_remote_use(RemoteCmd::Boat {
-            op: if item == CART_ITEM { PLACE_CART } else { PLACE },
+            op: if is_cart_item(item) {
+                PLACE_CART
+            } else {
+                PLACE
+            },
             id: 0,
             pos_mm,
         });

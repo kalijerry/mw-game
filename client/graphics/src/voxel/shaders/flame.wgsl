@@ -8,6 +8,7 @@ fn is_flame(flags: u32) -> bool {
 
 // 贴图最小一级就是整张的平均色。
 fn flame_tone(tile: u32) -> vec3<f32> {
+    if tile >= PAGE * 2u { return textureSampleLevel(tiles_third, tile_sampler, vec2(0.5), tile - PAGE * 2u, 16.).rgb; }
     if tile >= PAGE { return textureSampleLevel(tiles_more, tile_sampler, vec2(0.5), tile - PAGE, 16.).rgb; }
     return textureSampleLevel(tiles, tile_sampler, vec2(0.5), tile, 16.).rgb;
 }

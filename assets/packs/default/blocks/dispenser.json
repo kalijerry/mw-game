@@ -1,0 +1,11 @@
+{
+  "base:dispenser": {
+    "faces": {
+      "down": "hull_iron_end",
+      "front": "hearth_brick",
+      "side": "deco_aged_cobble",
+      "up": "plate"
+    },
+    "model": "faces"
+  }
+}

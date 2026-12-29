@@ -11,6 +11,10 @@ use std::collections::BTreeSet;
 
 use mw_coord::Coord;
 
+mod route;
+
+pub use route::{route_profile, BioRouteProfile};
+
 /// 方块坐标。
 pub type Pos = [Coord; 3];
 

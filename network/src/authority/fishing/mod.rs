@@ -1,6 +1,5 @@
 //! 服务端的钓鱼：记着每个玩家抛出去的线与浮漂状态，分发右键钩子。
 //! 浮漂推进与提竿结算在 `step.rs`；规则在 `mw_sandbox::fishing`，与单机同一份。
-
 mod loot;
 mod step;
 #[cfg(test)]
@@ -231,6 +230,12 @@ pub(super) fn hook(
     {
         return Ok(Some(Used::Commit(Box::new(p))));
     }
+    if let Some(used) =
+        super::hand_use::spawn_egg::plan_use(st, views, player, (pos, face), expect_rev)?
+    {
+        return Ok(Some(used));
+    }
+    // 普通放置带朝向，潜行贴着砂轮搭建时不能扣掉手上的方块。
     if look == mw_world::LOOK_NONE {
         if let Some(used) =
             super::hand_use::grindstone::plan_use(st, views, player, pos, expect_rev)?
@@ -247,8 +252,16 @@ pub(super) fn hook(
     if let Some(used) = super::hand_use::realm_map::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
+    if let Some(used) = super::hand_use::cartography::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
     if let Some(used) = super::hand_use::realm_relink::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
+    }
+    if look == mw_world::LOOK_NONE {
+        if let Some(used) = super::hand_use::realm_trophy::plan_use(st, views, player, pos)? {
+            return Ok(Some(used));
+        }
     }
     if let Some(used) = super::factory::layout_card::plan_use(st, views, player, pos)? {
         return Ok(Some(used));

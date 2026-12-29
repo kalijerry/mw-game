@@ -158,6 +158,7 @@ impl Play {
         if let Some((min, max)) = self.game.build_outline() {
             marks.extend(super::view::outline_cubes(min, max));
         }
+        marks.extend(self.build_qol_marks(out));
         marks.extend(self.pinned_cubes());
         marks.extend(self.overlay.light_cubes());
         let player = self.game.player();

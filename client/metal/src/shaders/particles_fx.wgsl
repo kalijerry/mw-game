@@ -75,7 +75,14 @@ fn vs_particle(@builtin(vertex_index) vid: u32, inst: ParticleInst) -> ParticleV
     let cs = cos(spin);
     let sn = sin(spin);
     let rc = vec2<f32>(c.x * cs - c.y * sn, c.x * sn + c.y * cs) * inst.pos_size.w;
-    let world = inst.pos_size.xyz + camera_right() * rc.x + camera_up() * rc.y;
+    let is_flat = (inst.packed_info.z & (1u << 16u)) != 0u;
+    var world: vec3<f32>;
+    if is_flat {
+        // packed_info.z 高位 1<<16 表示水平 XZ 平面贴地圆盘（低 16 位保留光照）。
+        world = inst.pos_size.xyz + vec3<f32>(rc.x, 0.0, rc.y);
+    } else {
+        world = inst.pos_size.xyz + camera_right() * rc.x + camera_up() * rc.y;
+    }
     let rel = vec4<f32>(world - u.eye_time.xyz, 1.0);
     let t = c * 0.5 + vec2<f32>(0.5, 0.5);
     let uv = mix(inst.uv_rect.xy, inst.uv_rect.zw, vec2<f32>(t.x, 1.0 - t.y));

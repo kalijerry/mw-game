@@ -34,9 +34,12 @@ pub(crate) use open::WindowAsk;
 mod place;
 #[cfg(feature = "factory")]
 mod quick;
+#[cfg(all(test, feature = "factory"))]
+mod realm_trophy_tests;
 pub(crate) mod redo;
 mod respawn;
 mod spawn;
+mod spawn_egg;
 mod tell;
 mod uses;
 mod village;
@@ -59,6 +62,8 @@ use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
+#[cfg(feature = "factory")]
+pub(crate) use quick::crafter_item;
 #[cfg(feature = "factory")]
 pub use quick::{QuickCmd, QuickReply};
 use std::sync::Arc;
@@ -158,16 +163,21 @@ impl VoxelGame {
             life: Life::new(),
             omni_carried: false,
             omni_cushion: Default::default(),
+            cartography: Default::default(),
             env,
             times: Default::default(),
             attack_cooldown_ms: 0,
             level_view: false,
             hive_bees: Default::default(),
+            #[cfg(feature = "factory")]
             hide_production: std::env::var_os("MW_VISIBLE").is_some_and(|v| v == "0"),
             #[cfg(feature = "factory")]
             copied_recipe: None,
+            #[cfg(feature = "factory")]
+            copied_crafter: None,
             swept: None,
             build: Default::default(),
+            build_assist: Default::default(),
             sculpt: Default::default(),
             sculpt_allowed: false,
             sculpt_attack_was_held: false,

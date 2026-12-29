@@ -1,10 +1,9 @@
 //! 服务端权威执行 `AuthorityCommand::ChainCraft`：同步复核 `locks.allows(pos, player)`、
 //! 经 `mw_actions::base::run_base` 重跑 `SpacePreflight` 与守恒校验，并合并首件合成经验。
 
-use super::reject;
+use super::{commit_planned, reject};
 use crate::authority::act_terrain::LocalTerrain;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
-use crate::authority::exec_act::Planned;
 use crate::authority::exec_xp;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -14,7 +13,6 @@ use mw_actions::{Action, Outcome, Request};
 use mw_items::craft_plan::{ChainCraftSpec, ChainStepSpec};
 use mw_runtime::action::Stage;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::ChunkPos;
 
 pub(super) fn run_chain_craft(
     st: &mut AuthorityState,
@@ -43,23 +41,7 @@ pub(super) fn run_chain_craft(
             outcome.stages.player,
         );
     }
-    let planned = Planned {
-        outcome,
-        chunk: ChunkPos::new(0, 0, 0),
-    };
-    match crate::authority::exec_act_commit::commit(st, (player, op, now, digest), cmd, planned) {
-        Ok(receipt) => {
-            let saved = st
-                .online
-                .sessions
-                .commit(player, op, receipt.encode().to_vec())
-                .map_err(|_| anyhow!("session commit failed"));
-            st.online.sessions.disconnected(player, now);
-            saved?;
-            Ok(receipt)
-        }
-        Err(e) => reject(st, who, now, &e),
-    }
+    commit_planned(st, who, cmd, now, outcome)
 }
 
 fn plan_chain_craft(

@@ -1,0 +1,11 @@
+{
+  "base:dropper": {
+    "faces": {
+      "down": "hull_iron_end",
+      "front": "hull_iron_riveted",
+      "side": "deco_aged_cobble",
+      "up": "plate"
+    },
+    "model": "faces"
+  }
+}

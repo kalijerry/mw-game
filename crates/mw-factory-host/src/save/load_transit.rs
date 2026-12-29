@@ -178,6 +178,29 @@ impl Industry {
             .collect()
     }
 
+    /// 采集机器与电力快照供后台编码，同时写出线路与井口等轻量域。
+    pub fn save_state_deferred(
+        &mut self,
+        store: &mut dyn StateStore,
+    ) -> (
+        Vec<String>,
+        mw_machine::MachinesSnapshot,
+        mw_machine::PowerSnapshot,
+        mw_machine::BlockPages,
+    ) {
+        let (mut failed, machines, power, pages) = self.shop.save_blocks_deferred(store);
+        if let Some(w) = &self.wells {
+            if let Err(e) = w.save(store) {
+                failed.push((DOMAIN.to_string(), e));
+            }
+        }
+        let failed = failed
+            .into_iter()
+            .map(|(d, e)| format!("{d}：{e}"))
+            .collect();
+        (failed, machines, power, pages)
+    }
+
     /// 从存储还原。没存过的域保持原样；读不出的域记在返回值里，工厂不受影响。
     pub fn load_state(&mut self, store: &mut dyn StateStore) -> Vec<String> {
         let mut problems = self.shop.load_blocks(store);

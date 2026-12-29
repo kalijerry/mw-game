@@ -116,8 +116,7 @@ impl PowerBlocks {
             self.tides.insert(pos, cap);
         }
         for (pos, i, out) in changes {
-            let out = self.drive.note(pos, out);
-            grid.set_free_output(i, out);
+            self.update_drive_output(grid, pos, i, out);
         }
     }
 }

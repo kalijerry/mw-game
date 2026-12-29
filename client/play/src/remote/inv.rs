@@ -74,6 +74,15 @@ pub enum RemoteCmd {
         /// 按键。
         button: u8,
     },
+    /// 中键选取方块（可请求创造模式带容器载荷复制）。
+    PickBlock {
+        /// 目标方块的世界坐标。
+        pos: [Coord; 3],
+        /// 是否请求复制容器载荷（服务端严格校验创造模式）。
+        with_data: bool,
+        /// 创造模式写入的快捷栏格号（`0..9`）。
+        slot: u8,
+    },
     /// 村民：请来（`op` 0）、按条目成交（1）、送走（2）。
     Village {
         /// 操作号。
@@ -239,6 +248,9 @@ pub(crate) struct Sync {
     /// 这一帧要发的机器查询。
     #[cfg(feature = "factory")]
     pub(super) queries: Vec<[Coord; 3]>,
+    /// 这一帧要发的容器查询（自动合成器扳手复制粘贴与蓝图读写配方）。
+    #[cfg(feature = "factory")]
+    pub(super) chest_queries: Vec<[Coord; 3]>,
     /// 服务端通知过的死亡与重生请求的进度。
     pub(super) death: super::respawn::Death,
 }

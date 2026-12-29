@@ -45,12 +45,20 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
         Ok(st.story.supply.rev)
     } else if name == super::quest::DOMAIN {
         Ok(super::quest::current_rev(st))
+    } else if name == super::quest::advancements::REWARD_DOMAIN {
+        st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
+        Ok(super::quest::advancements::current_rev(
+            st,
+            PlayerId(rec.player),
+        ))
     } else if name == super::mainline::ledger::DOMAIN {
         Ok(super::mainline::ledger::current_rev(st))
     } else if name == super::hand_use::casting::DOMAIN {
         Ok(st.tools.casting.rev)
     } else if name == super::hand_use::omni::DOMAIN {
         Ok(st.tools.omni.rev)
+    } else if name == super::hand_use::cartography::DOMAIN {
+        Ok(st.tools.cartography.rev)
     } else if name == ENV_JOURNAL_DOMAIN {
         // 环境域修订不跨重启，且时间与天气的管理命令不进日志：睡觉跳夜以太阳偏移（补码）作修订，
         // 等于提交后的值算已含，其余一律当作未含而重做（绝对写入），不因环境偏离而拒绝开服。

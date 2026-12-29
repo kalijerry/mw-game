@@ -101,6 +101,8 @@ fn spawn_fall_merge_collect_and_idle() {
     assert_eq!(settled.total_spawned, 25);
     assert_eq!(settled.drop_count, 1);
     assert_eq!(settled.drops[0].item, 7);
+    let settled_id = settled.drops[0].id;
+    let settled_pos = settled.drops[0].pos;
     assert_eq!(settled.drops[0].count, 25);
     assert!((settled.drops[0].pos[1] - 1.0).abs() < 0.25);
 
@@ -109,6 +111,7 @@ fn spawn_fall_merge_collect_and_idle() {
     assert_eq!(u32::from_le_bytes(c1.output.try_into().unwrap()), 12);
     w.step().unwrap();
     let mid = drops_snap(&w);
+    let mid_pos = mid.drops[0].pos;
     assert_eq!(mid.total_picked, 12);
     assert_eq!(mid.drop_count, 1);
     assert_eq!(mid.drops[0].count, 13);
@@ -125,10 +128,27 @@ fn spawn_fall_merge_collect_and_idle() {
     assert_eq!(
         *obs.0.lock().unwrap(),
         vec![
-            DropCollected { item: 7, count: 12 },
-            DropCollected { item: 7, count: 13 },
+            DropCollected {
+                drop_id: settled_id,
+                collector_id: 0,
+                from_pos: settled_pos,
+                item: 7,
+                count: 12,
+            },
+            DropCollected {
+                drop_id: settled_id,
+                collector_id: 0,
+                from_pos: mid_pos,
+                item: 7,
+                count: 13,
+            },
         ]
     );
+    // seq 1 为 advance(2_000) 中产生的合并事件（DropMerged），两次拾取依次为 seq 2、3。
+    assert_eq!(done.event_seq, 3);
+    assert_eq!(done.recent_collected.len(), 2);
+    assert_eq!(done.recent_collected[0].0, 2);
+    assert_eq!(done.recent_collected[1].0, 3);
 
     let mut plain = ModuleSet::new();
     plain.add(DropsModule);
