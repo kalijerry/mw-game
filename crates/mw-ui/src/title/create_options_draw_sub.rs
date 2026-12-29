@@ -14,9 +14,7 @@ impl OptionsModal {
         &self,
         out: &mut DrawList,
         size: (f32, f32),
-        p: Rect,
-        preset_w: f32,
-        card_r: Corners,
+        (p, preset_w, card_r): (Rect, f32, Corners),
         opts: &WorldOptionsSelection,
         btn: &ButtonOptions,
     ) {

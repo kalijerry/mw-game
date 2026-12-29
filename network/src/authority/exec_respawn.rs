@@ -39,6 +39,7 @@ struct Planned {
     diet: DietStage,
     player: PlayerStage,
     feet: [f64; 3],
+    hardcore_spectator: bool,
 }
 
 /// 已通过票据与会话准入的重生命令。拒绝时状态未变，结论封存为未执行。
@@ -108,7 +109,6 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
         ..core.pose
     };
     let player_stage = if hardcore_fallen {
-        st.presence.3.entry(player).or_default().fly = true;
         st.players.plan_all(
             player,
             vec![
@@ -124,6 +124,7 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
         diet,
         player: player_stage,
         feet,
+        hardcore_spectator: hardcore_fallen,
     })
 }
 

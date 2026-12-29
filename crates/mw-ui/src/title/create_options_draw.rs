@@ -147,7 +147,7 @@ impl OptionsModal {
             breakpoint: bp,
             ..ButtonOptions::default()
         };
-        self.draw_preset_detail(out, size, p, preset_r.w, card_r, opts, &btn);
+        self.draw_preset_detail(out, size, (p, preset_r.w, card_r), opts, &btn);
 
         let (reset, done) = self.footer_btns(size);
         let reset_opts = ButtonOptions {

@@ -48,8 +48,13 @@ fn flat_layers_reject_zero_overflow_and_bad_tokens() {
     assert!(FlatLayer::new("stone", 0).is_err());
     assert!(FlatLayer::new("stone", 257).is_err());
     assert!(decode_flat_layers("bedrock*200,stone*100").is_err());
+    assert!(decode_flat_layers(&vec!["stone*1"; 17].join(",")).is_err());
     assert!(decode_flat_layers("stone").is_err());
     assert!(encode_flat_layers(&[]).is_err());
+    assert!(
+        WorldOptions::from_bytes(&[b'M', b'W', b'W', b'O', 1, 0xff, 0xff, 0xff, 0xff]).is_err()
+    );
+    assert!(decode_fallen_players(&[b'M', b'W', b'H', b'F', 0xff, 0xff, 0xff, 0xff]).is_err());
     let ok = decode_flat_layers("bedrock*1,dirt*4,grass*1").unwrap();
     assert_eq!(encode_flat_layers(&ok).unwrap(), "bedrock*1,dirt*4,grass*1");
 }

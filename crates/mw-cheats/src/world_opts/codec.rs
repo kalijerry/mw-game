@@ -86,7 +86,10 @@ pub fn decode_flat_layers(raw: &str) -> Result<Vec<FlatLayer>, String> {
         return Err("flat layers must not be empty".to_owned());
     }
     let mut out = Vec::new();
-    for part in raw.split(',') {
+    for (i, part) in raw.split(',').enumerate() {
+        if i >= MAX_FLAT_LAYERS {
+            return Err(format!("too many flat layers (max {MAX_FLAT_LAYERS})"));
+        }
         let (block, thick) = part
             .split_once('*')
             .ok_or_else(|| format!("bad flat layer token: {part}"))?;
@@ -180,7 +183,10 @@ impl WorldOptions {
             return Err("bad world options header".to_owned());
         }
         let len = u32::from_le_bytes(bytes[5..9].try_into().unwrap()) as usize;
-        if bytes.len() != 9 + len {
+        let expected = 9usize
+            .checked_add(len)
+            .ok_or_else(|| "bad world options length".to_owned())?;
+        if bytes.len() != expected {
             return Err("bad world options length".to_owned());
         }
         let text = std::str::from_utf8(&bytes[9..]).map_err(|_| "bad world options utf8")?;
@@ -206,7 +212,11 @@ pub fn decode_fallen_players(bytes: &[u8]) -> Result<BTreeSet<u64>, String> {
         return Err("bad hardcore fallen header".to_owned());
     }
     let count = u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize;
-    if bytes.len() != 8 + count.saturating_mul(8) {
+    let expected = count
+        .checked_mul(8)
+        .and_then(|n| 8usize.checked_add(n))
+        .ok_or_else(|| "bad hardcore fallen length".to_owned())?;
+    if bytes.len() != expected {
         return Err("bad hardcore fallen length".to_owned());
     }
     let mut out = BTreeSet::new();

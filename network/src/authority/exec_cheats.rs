@@ -44,17 +44,15 @@ pub(super) fn run(
                 GameMode::Adventure => Mode::Adventure,
                 GameMode::Spectator => Mode::Spectator,
             };
-            if matches!(m, GameMode::Survival | GameMode::Adventure) {
-                st.presence.3.entry(player).or_default().fly = false;
-            } else if m == GameMode::Spectator {
-                st.presence.3.entry(player).or_default().fly = true;
+            let diet = (m == GameMode::Creative)
+                .then(|| refill(st, player))
+                .transpose()?
+                .unwrap_or_default();
+            let receipt = player_op(st, who, Op::SwitchMode(mode), &done, diet)?;
+            if m != GameMode::Creative {
+                st.presence.3.entry(player).or_default().fly = m == GameMode::Spectator;
             }
-            let diet = if m == GameMode::Creative {
-                refill(st, player)?
-            } else {
-                DietStage::default()
-            };
-            player_op(st, who, Op::SwitchMode(mode), &done, diet)
+            Ok(receipt)
         }
         Cheat::Clear => player_op(st, who, Op::Clear, &done, DietStage::default()),
         Cheat::Spawnpoint => {

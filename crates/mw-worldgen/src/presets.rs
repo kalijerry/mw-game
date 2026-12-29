@@ -235,8 +235,10 @@ impl WorldGen {
     pub fn large_biomes(seed: i64, palette: Palette) -> Self {
         let mut g = Self::standard(seed, palette);
         let climate = LatticeClimate::large_biomes();
-        let mut terrain = LayeredTerrain::default();
-        terrain.climate = climate.clone();
+        let terrain = LayeredTerrain {
+            climate: climate.clone(),
+            ..Default::default()
+        };
         g.climate = Box::new(climate);
         g.height = Box::new(terrain);
         g

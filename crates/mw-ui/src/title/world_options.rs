@@ -170,7 +170,12 @@ impl FlatLayersSelection {
         };
         let others = total.saturating_sub(*cur);
         let max_here = 256u16.saturating_sub(others).max(1);
-        *cur = (i32::from(*cur) + i32::from(delta)).clamp(1, i32::from(max_here)) as u16;
+        let step = delta.unsigned_abs();
+        *cur = if delta < 0 {
+            cur.saturating_sub(step).max(1)
+        } else {
+            cur.saturating_add(step).min(max_here)
+        };
     }
 
     /// 编码为 `mw_cheats::encode_flat_layers` 格式。

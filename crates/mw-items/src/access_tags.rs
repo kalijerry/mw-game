@@ -31,6 +31,7 @@ fn is_valid_block_id(id: &str) -> bool {
     };
     !ns.is_empty()
         && !path.is_empty()
+        && !path.contains(':')
         && id.len() <= MAX_ALLOWLIST_ID_LEN
         && id.bytes().all(|b| {
             b.is_ascii_lowercase()
@@ -64,7 +65,10 @@ pub fn decode_allowlist(bytes: &[u8]) -> Result<Vec<String>, String> {
     }
     let text = std::str::from_utf8(bytes).map_err(|_| "白名单编码非有效 UTF-8".to_owned())?;
     let mut out = Vec::new();
-    for line in text.split('\n') {
+    for (i, line) in text.split('\n').enumerate() {
+        if i >= MAX_ALLOWLIST_ENTRIES {
+            return Err(format!("白名单条目超限（最多 {MAX_ALLOWLIST_ENTRIES} 项）"));
+        }
         let id = normalize_block_id(line);
         if !is_valid_block_id(&id) {
             return Err(format!("白名单包含无效方块标识: {line}"));
@@ -159,6 +163,7 @@ mod tests {
     #[test]
     fn allowlist_rejects_invalid_and_oversized_entries() {
         assert!(encode_allowlist(&[""]).is_err());
+        assert!(encode_allowlist(&["base:stone:extra"]).is_err());
         assert!(encode_allowlist(&["bad block"]).is_err());
         assert!(encode_allowlist(&["base:stone\nbase:dirt"]).is_err());
         let too_many: Vec<String> = (0..=MAX_ALLOWLIST_ENTRIES)
@@ -166,6 +171,8 @@ mod tests {
             .collect();
         let refs: Vec<&str> = too_many.iter().map(String::as_str).collect();
         assert!(encode_allowlist(&refs).is_err());
+        let dup_lines = vec!["base:stone"; MAX_ALLOWLIST_ENTRIES + 1].join("\n");
+        assert!(decode_allowlist(dup_lines.as_bytes()).is_err());
         assert!(decode_allowlist(&[0xff]).is_err());
     }
 }
