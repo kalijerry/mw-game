@@ -102,7 +102,11 @@ impl Bot {
         let mut parts = Vec::new();
         if let Some(w) = self.window(rig.home) {
             parts.push(format_machine_diag(
-                "machine", w.reason, &w.inputs, &w.outputs, &[],
+                "machine",
+                w.reason,
+                &w.inputs,
+                &w.outputs,
+                &[],
             ));
         }
         if let Some(b) = self.window(rig.boiler) {
@@ -112,7 +116,11 @@ impl Bot {
                 .map(|t| (t.fluid.as_str(), t.amount))
                 .collect();
             parts.push(format_machine_diag(
-                "boiler", b.reason, &b.inputs, &[], &tanks,
+                "boiler",
+                b.reason,
+                &b.inputs,
+                &[],
+                &tanks,
             ));
         }
         if parts.is_empty() {
@@ -177,13 +185,7 @@ mod tests {
         assert!(m.contains("machine(reason=4"));
         assert!(m.contains("wire"));
         assert!(m.contains("out=[]"));
-        let b = format_machine_diag(
-            "boiler",
-            0,
-            &[("coal".into(), 15)],
-            &[],
-            &[("water", 1550)],
-        );
+        let b = format_machine_diag("boiler", 0, &[("coal".into(), 15)], &[], &[("water", 1550)]);
         assert!(b.contains("boiler(reason=0"));
         assert!(b.contains("(\"water\", 1550)"));
     }

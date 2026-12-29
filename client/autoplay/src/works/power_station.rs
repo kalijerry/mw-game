@@ -205,7 +205,7 @@ impl Bot {
                 return Ok(());
             }
             if waited > PATIENCE || self.late() {
-                let state = self.office_status(rig.home).unwrap_or_else(|| self.rig_diag(rig));
+                let state = self.office_status(rig);
                 return Err(format!(
                     "等了 {waited:.0} 秒台子只出 {got}/{n} 件 {item}{state}"
                 ));
@@ -214,7 +214,7 @@ impl Bot {
             self.wait(60.0);
             waited += 60.0;
             if waited % 600.0 == 0.0 {
-                let state = self.office_status(rig.home).unwrap_or_else(|| self.rig_diag(rig));
+                let state = self.office_status(rig);
                 self.note_station(format!(
                     "等 {item} 已 {waited:.0} 秒（空 {} 格{state}）",
                     self.room()
@@ -223,31 +223,31 @@ impl Bot {
         }
     }
 
-    /// 读合同台或工地台页面的状态与检测台数，供长等时定位。
-    fn office_status(&mut self, at: mw_world::BlockPos) -> Option<String> {
+    /// 读合同台或工地台页面的状态与检测台数；非合同台回退到 [`Self::rig_diag`]。
+    fn office_status(&mut self, rig: &Rig) -> String {
         self.await_server();
-        let pos = [at.x, at.y, at.z];
+        let pos = [rig.home.x, rig.home.y, rig.home.z];
         self.link.net.query_machine(pos);
         for _ in 0..200 {
             self.tick(mw_player::FrameInput::default());
             if self.link.take_machine_failed(pos) {
-                return None;
+                return String::new();
             }
             if let Some(Some(data)) = self.link.take_machine_reply(pos) {
-                let (_, inner) = mw_play::LockWindow::window(&data).ok()?;
-                let page = mw_packs::SitePage::decode(inner).ok()?;
-                let pick = |k| {
-                    page.rows
-                        .iter()
-                        .find(|(l, _)| l == k)
-                        .map(|(_, v)| format!("{v:?}"))
-                        .unwrap_or_default()
+                let page = mw_play::LockWindow::window(&data)
+                    .ok()
+                    .and_then(|(_, d)| mw_packs::SitePage::decode(d).ok());
+                return match page {
+                    None => self.rig_diag(rig),
+                    Some(p) => {
+                        let pick = |k| p.rows.iter().find(|(l, _)| l == k).map(|(_, v)| v);
+                        let (st, bn) = (pick("contract_state"), pick("contract_benches"));
+                        format!("，state={st:?} benches={bn:?}")
+                    }
                 };
-                let (st, bn) = (pick("contract_state"), pick("contract_benches"));
-                return Some(format!("，state={st} benches={bn}"));
             }
         }
-        None
+        String::new()
     }
 
     /// 拿图纸造绕缆机，带上传动绕出第一批电缆。
