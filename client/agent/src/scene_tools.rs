@@ -197,6 +197,9 @@ pub fn record_fx_events(s: &mut Session, events: &[FxEvent]) {
             FxEvent::Death { .. } => "death".to_owned(),
             FxEvent::ActorHit { at } => format!("actor_hit @{at:?}"),
             FxEvent::ActorDeath { at } => format!("actor_death @{at:?}"),
+            FxEvent::Naval(cue) => {
+                format!("naval_{} heavy={} @{:?}", cue.kind.tag(), cue.heavy, cue.at)
+            }
             FxEvent::DigProgress { .. }
             | FxEvent::UnderwaterBubble { .. }
             | FxEvent::EatingCrumb { .. } => continue,

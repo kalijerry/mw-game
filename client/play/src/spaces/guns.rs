@@ -113,15 +113,18 @@ impl VoxelGame {
     /// 装入本维度最新的舰炮快照。延迟到达的旧帧不能复活炮弹或重复显示落点。
     pub fn apply_guns(&mut self, frame: GunFrame) {
         if self.remote_life.is_some() && frame.dim == self.dims.active().as_str() {
-            self.dim
-                .spaces
-                .guns
-                .receive(frame, &mut self.life.pending_notices);
+            let spaces = &mut self.dim.spaces;
+            if frame.step < spaces.guns.frame.step {
+                return;
+            }
+            spaces.naval_fx.on_gun_frame(&frame, spaces.yard.as_ref());
+            spaces.guns.receive(frame, &mut self.life.pending_notices);
         }
     }
 
     pub(crate) fn forget_guns(&mut self) {
         self.dim.spaces.guns = Guns::default();
+        self.dim.spaces.naval_fx.reset();
     }
 
     pub(super) fn open_gun(&mut self, key: SpaceKey, at: BlockPos, block: BlockId) -> bool {

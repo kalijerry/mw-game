@@ -104,6 +104,22 @@ fn replay(plate: Option<&str>) {
         );
         last = event.seq;
     }
+    let has_fx = |tag: &str| {
+        events
+            .iter()
+            .any(|event| event.kind == "fx" && event.text.starts_with(tag))
+    };
+    assert!(
+        has_fx("naval_muzzle_heavy"),
+        "缺少重炮炮口火光事件：{events:?}"
+    );
+    assert!(has_fx("naval_water_column"), "缺少水柱事件：{events:?}");
+    assert!(has_fx("naval_hull_hit"), "缺少命中船体事件：{events:?}");
+    if plate.is_some() {
+        assert!(has_fx("naval_armor_spark"), "缺少装甲火花事件：{events:?}");
+    } else {
+        assert!(has_fx("naval_flood_rush"), "缺少舱室涌水事件：{events:?}");
+    }
     let key = fired_at.expect("脚本没有开火");
     let target = target(&session);
     let damage = session.game.hull_damage(key);

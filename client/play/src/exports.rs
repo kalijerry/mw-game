@@ -67,8 +67,8 @@ pub use crate::space_hud::{LaunchHudChip, SpaceDockBearing, SpaceHudMode, SpaceH
 pub use crate::spaces::{
     vehicle_blueprints, ArmorFxCue, ArmorFxKind, BlueprintKind, BlueprintPartView, BlueprintView,
     CenterKind, CenterPoint, Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose,
-    FleetEntryView, Gauge, RemoteDecks, RingPlan, RingSpinMode, SpaceBlockAction, SpaceBlockCue,
-    Stance, VehicleCenterMarks,
+    FleetEntryView, Gauge, NavalFxCue, NavalFxKind, RemoteDecks, RingPlan, RingSpinMode,
+    SpaceBlockAction, SpaceBlockCue, Stance, VehicleCenterMarks,
 };
 pub use crate::survey_client::SurveyClientState;
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
