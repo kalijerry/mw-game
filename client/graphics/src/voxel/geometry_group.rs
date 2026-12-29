@@ -7,8 +7,12 @@ use wgpu::*;
 /// 深度和间接受光的绑定编号，排在各层之后。
 const DEPTH_BINDING: u32 = super::deferred::LAYERS.len() as u32;
 const INDIRECT_BINDING: u32 = DEPTH_BINDING + 1;
-/// 步进参数、槽位、格子、材质，然后是两页颜色和采样器。
+/// 步进参数、槽位、格子、材质，然后是三页颜色、采样器、会动的模型和图集。
 const TRACED_BINDING: u32 = INDIRECT_BINDING + 1;
+/// `grid_tiles` 三页绑定号：第 3 页排在 `atlas`（15）之后，避免与 `movers`（13）冲突。
+const GRID_TILES: [u32; PAGES] = [10, 11, 16];
+const GRID_SAMPLER: u32 = 12;
+const GRID_ATLAS: u32 = 14;
 /// 不步进时绑的空缓冲有多大：放得下每种数组的一项。
 const EMPTY: u64 = 64;
 
@@ -46,12 +50,11 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
     entries.push(traced(0, buffer(BufferBindingType::Uniform)));
     let read = BufferBindingType::Storage { read_only: true };
     entries.extend((1..4).map(|i| traced(i, buffer(read))));
-    entries.extend((4..4 + PAGES as u32).map(|i| traced(i, color)));
+    entries.extend(GRID_TILES.map(|binding| traced(binding - TRACED_BINDING, color)));
     let sampler = BindingType::Sampler(SamplerBindingType::Filtering);
-    entries.push(traced(4 + PAGES as u32, sampler));
+    entries.push(traced(GRID_SAMPLER - TRACED_BINDING, sampler));
     entries.push(super::movers::entry());
-    // 图集排在会动的模型后面。
-    entries.push(traced(super::movers::BINDING + 1 - TRACED_BINDING, color));
+    entries.push(traced(GRID_ATLAS - TRACED_BINDING, color));
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("geometry layers"),
         entries: &entries,
@@ -125,22 +128,39 @@ pub(super) fn group(
 ) -> BindGroup {
     let dark = indirect.is_none().then(|| no_indirect(device));
     let nothing = traced.is_none().then(|| Traced::nothing(device));
-    let mut resources: Vec<_> = views
-        .iter()
-        .chain(indirect.or(dark.as_ref()))
-        .map(BindingResource::TextureView)
+    let mut entries: Vec<_> = (0..)
+        .zip(views.iter().chain(indirect.or(dark.as_ref())))
+        .map(|(binding, view)| BindGroupEntry {
+            binding,
+            resource: BindingResource::TextureView(view),
+        })
         .collect();
     if let Some(t) = traced.or(nothing.as_ref()) {
-        resources.extend(t.buffers.iter().map(Buffer::as_entire_binding));
-        resources.extend(t.pages.iter().map(BindingResource::TextureView));
-        resources.push(BindingResource::Sampler(&t.sampler));
-        resources.push(t.movers.as_entire_binding());
-        resources.push(BindingResource::TextureView(&t.atlas));
+        for (i, buf) in t.buffers.iter().enumerate() {
+            entries.push(BindGroupEntry {
+                binding: TRACED_BINDING + i as u32,
+                resource: buf.as_entire_binding(),
+            });
+        }
+        for (binding, view) in GRID_TILES.into_iter().zip(&t.pages) {
+            entries.push(BindGroupEntry {
+                binding,
+                resource: BindingResource::TextureView(view),
+            });
+        }
+        entries.push(BindGroupEntry {
+            binding: GRID_SAMPLER,
+            resource: BindingResource::Sampler(&t.sampler),
+        });
+        entries.push(BindGroupEntry {
+            binding: super::movers::BINDING,
+            resource: t.movers.as_entire_binding(),
+        });
+        entries.push(BindGroupEntry {
+            binding: GRID_ATLAS,
+            resource: BindingResource::TextureView(&t.atlas),
+        });
     }
-    let entries: Vec<_> = (0..)
-        .zip(resources)
-        .map(|(binding, resource)| BindGroupEntry { binding, resource })
-        .collect();
     device.create_bind_group(&BindGroupDescriptor {
         label: Some("geometry layers"),
         layout,

@@ -22,6 +22,8 @@ pub(super) mod quests;
 mod receipt;
 pub(super) mod summon;
 pub(super) mod target;
+#[cfg(test)]
+mod world_opts_tests;
 pub use receipt::{ServerCommandOutcome, ServerCommandReceipt};
 pub use target::{Destination, Target};
 pub(crate) const SERVER_CMD_REQUEST: &[u8; 4] = b"MWX1";

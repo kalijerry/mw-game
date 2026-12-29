@@ -115,3 +115,32 @@ fn painted_blocks_take_their_own_numbers_past_both_pages() {
     let layers: Vec<usize> = (0..6).map(|s| usize::from(table.layer(s))).collect();
     assert_eq!(layers, [0, 1, PAGE, ATLAS, ATLAS + 1, ATLAS]);
 }
+
+#[test]
+fn third_page_mapping_and_slice_split_cover_all_three_pages() {
+    assert_eq!((PAGES, ATLAS), (3, 6144));
+    let raw: Vec<u32> = (0..5).collect();
+    assert_eq!(pages(&raw, 2), [&[0, 1][..], &[2, 3][..], &[4][..]]);
+    assert_eq!(pages(&raw[..2], 2), [&[0, 1][..], &[][..], &[][..]]);
+    let table = LayerTable(vec![0, 1, 2, 3, 4, 5, 6, ATLAS as u16, (ATLAS + 1) as u16]).paged(2);
+    let mapped: Vec<usize> = (0..9).map(|s| usize::from(table.layer(s))).collect();
+    assert_eq!(
+        mapped,
+        [
+            0,
+            1,
+            PAGE,
+            PAGE + 1,
+            PAGE * 2,
+            PAGE * 2 + 1,
+            0,
+            ATLAS,
+            ATLAS + 1
+        ]
+    );
+    let empty_cap = LayerTable(vec![0, 1, ATLAS as u16]).paged(0);
+    assert_eq!(
+        (empty_cap.layer(0), empty_cap.layer(1), empty_cap.layer(2)),
+        (0, 0, ATLAS as u16)
+    );
+}

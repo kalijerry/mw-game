@@ -6,23 +6,64 @@ impl World {
     /// 按注册表光学属性精确标脏并写入方块，返回旧值。区块未加载时返回 `None` 且不改动。
     /// 内容变化时始终发出事件、标网格脏并记录修改；仅当 `(is_opaque, emission, light_filter)`
     /// 三者任一变化时，才标记光照脏并递增光照修订号。
+    ///
+    /// 自动含水约定：
+    /// - 在水类源方块上放置可含水方块时，自动写入伴生水源；
+    /// - 用 `AIR` 破坏含水方块时，恢复原伴生水源并清除伴生表；
+    /// - 替换为另一可含水方块时保留伴生水源，替换为非可含水方块或流体时清除。
     pub fn set_block_with(
         &mut self,
         pos: BlockPos,
         id: BlockId,
         registry: &dyn BlockRegistry,
     ) -> Option<BlockId> {
-        let old = self.write_block(pos, id, |old, new| {
-            let opt = |b| {
-                (
-                    registry.is_opaque(b),
-                    registry.emission(b),
-                    registry.light_filter(b),
-                )
-            };
-            opt(old) != opt(new)
-        })?;
-        if old != id && crate::bulk_edit::recoloured(registry, old, id) {
+        let prev = self.chunks.get(&pos.chunk())?.get(pos.local());
+        let prev_wl = crate::waterlog::lookup(self.waterlog.get(&pos.chunk()), pos);
+        let (target, next_wl) = if id == AIR {
+            match prev_wl.and_then(|f| registry.fluid_block(f.kind, f.level)) {
+                Some(water) => (water, None),
+                None => (AIR, None),
+            }
+        } else if prev != id && prev_wl.is_some() {
+            if let Some(f) = prev_wl.filter(|&f| registry.can_waterlog(id, f)) {
+                (id, Some(f))
+            } else {
+                (id, None)
+            }
+        } else if prev != id && prev_wl.is_none() {
+            let auto = crate::waterlog::water_source_of(registry, prev)
+                .filter(|&f| registry.can_waterlog(id, f));
+            (id, auto)
+        } else {
+            (id, prev_wl)
+        };
+        if prev != AIR && prev != target && !self.may_edit(pos) {
+            return None;
+        }
+        if prev == target && prev_wl == next_wl {
+            return Some(prev);
+        }
+        let opt = |b, wl: Option<crate::fluid_def::FluidInfo>| {
+            let (fe, ff) = wl
+                .and_then(|f| registry.fluid_kind(f.kind))
+                .map_or((0, 0), |k| (k.emission, k.light_filter));
+            (
+                registry.is_opaque(b),
+                registry.emission(b).max(fe),
+                registry.light_filter(b).max(ff),
+            )
+        };
+        let old = self.write_block_keeping_waterlog(
+            pos,
+            target,
+            opt(prev, prev_wl) != opt(target, next_wl),
+        )?;
+        match next_wl {
+            Some(f) if prev_wl != Some(f) => self.set_waterlog_raw(pos, f),
+            None if prev_wl.is_some() => self.clear_waterlog_raw(pos),
+            _ => {}
+        }
+        if old != target && crate::bulk_edit::recoloured(registry, old, target) {
             for n in pos.chunk().neighbors26() {
                 self.mark_mesh_dirty(n);
             }
@@ -81,6 +122,7 @@ impl World {
         self.light.remove(&pos);
         self.light_rev.remove(&pos);
         self.lit.remove(&pos);
+        self.waterlog.remove(&pos);
         let modified = self.modified.remove(&pos);
         self.light_dirty.remove(&pos);
         // 没有快照还抓着它就直接拿走，否则复制一份。

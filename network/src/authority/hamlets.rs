@@ -39,6 +39,7 @@ impl AuthorityState {
             return Ok(());
         }
         self.wildlife.village.checked_ms = now + EVERY_MS;
+        self.step_wandering()?;
         if self.server.world_info.2 == mw_sites::FRONTIER_PRESET {
             return super::frontier_villages::step_frontier_villages(self);
         }
