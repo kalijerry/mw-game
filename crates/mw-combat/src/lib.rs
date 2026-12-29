@@ -17,6 +17,8 @@ mod save;
 mod shield;
 mod suffocate;
 mod tactical_mace;
+mod tactical_polearm;
+mod tactical_proj;
 mod tactical_totem;
 pub mod tools_base_turrets_later;
 pub mod tools_hostile_fauna_later;
@@ -36,6 +38,8 @@ use mw_coord::Coord;
 pub use shield::*;
 pub use suffocate::*;
 pub use tactical_mace::*;
+pub use tactical_polearm::*;
+pub use tactical_proj::*;
 pub use tactical_totem::*;
 pub use turret::*;
 
