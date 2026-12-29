@@ -31,7 +31,11 @@ fn flora_def(id: &str) -> BlockDef {
 pub(crate) fn build_def(name: &str, id: &str) -> BlockDef {
     match name {
         "flora_cattail" | "flora_kelp" | "flora_leaf_pile" | "flora_water_lily"
-        | "flora_water_weed" => flora_def(id),
+        | "flora_water_weed" => {
+            let mut def = flora_def(id);
+            def.stacks = name == "flora_kelp";
+            def
+        }
         "cave_moss" => {
             let mut def = BlockDef::solid(id, 0);
             def.emission = 2;

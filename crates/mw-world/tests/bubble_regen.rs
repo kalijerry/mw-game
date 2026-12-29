@@ -51,6 +51,7 @@ fn solid_def(name: &str) -> BlockDef {
         state: None,
         falling: false,
         needs_support: false,
+        stacks: false,
         finish: Default::default(),
         body: None,
         hull: None,

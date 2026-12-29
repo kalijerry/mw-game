@@ -11,6 +11,7 @@ fn registry() -> Registry {
         opaque: false,
         solid: false,
         needs_support: true,
+        stacks: false,
         ..BlockDef::solid("base:flower", 2)
     })
     .unwrap();

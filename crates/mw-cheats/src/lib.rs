@@ -7,7 +7,12 @@
 #![deny(missing_docs)]
 
 mod coords;
+pub mod datapack;
 mod done;
+/// `/execute` 逻辑链求值框架与预算保护。
+pub mod exec_chain;
+/// `/function` 批量函数调度与 `/schedule` 游戏刻延迟队列。
+pub mod func_sched;
 mod gamerule;
 mod hud_cmd;
 mod parse;
