@@ -43,7 +43,7 @@
 | endgame:gate_chiller | 冷源车 | endgame:hoist | 放置 gate_chiller ×1 | 煤块 ×32 |
 | endgame:gate_checks | 单独试四段 | endgame:hoist、endgame:gate_chiller | gate:segment_checked ×4 | 铁锭 ×64 |
 | endgame:gate_trial | 试点火 | endgame:calibrate、endgame:fuel | gate:trial ×1 | 煤块 ×64 |
-| endgame:ignite | 点火 | endgame:gate_trial | 持有 medal_warp_gate ×1 |  |
+| endgame:ignite | 点火 | endgame:gate_trial | gate:ignited ×1 |  |
 | endgame:sector_low | 乙档扇区 | endgame:sector_mixed | 持有 warp_sector_control_b ×1 | 铜锭 ×32 |
 | endgame:surge_bank | 蓄能快充 | endgame:calibrate | 放置 gate_surge_bank ×1 | cable_t5 ×16 |
 | endgame:sector_whole_power | 整段供能段 | endgame:sector_whole | haul:delivered/warp_power ×1 | iron_plate ×32 |
