@@ -11,6 +11,8 @@ pub const BREWING_STAND: &str = "base:brewing_stand";
 pub const CAULDRON: &str = "base:cauldron";
 /// 炼药燃料物品短键。
 pub const BREW_FUEL_KEY: &str = "blaze_powder";
+/// 燃料槽最大堆叠数量。
+pub const MAX_FUEL_COUNT: u8 = 64;
 /// 每份炽核粉提供的酿造次数。
 pub const FUEL_CHARGES_PER_POWDER: u8 = 20;
 /// 完成一次酿造所需的游戏毫秒（20 秒）。
@@ -66,12 +68,18 @@ impl BrewingStand {
         Self::default()
     }
 
-    /// 放入炽核粉作为燃料；若当前燃料耗尽会自动补充 1 份为 20 次。
+    /// 放入炽核粉作为燃料；超过 [`MAX_FUEL_COUNT`] 时拒绝且不修改状态。
     pub fn add_fuel(&mut self, count: u8) -> bool {
         if count == 0 {
             return false;
         }
-        self.fuel_count = self.fuel_count.saturating_add(count);
+        let Some(next) = self.fuel_count.checked_add(count) else {
+            return false;
+        };
+        if next > MAX_FUEL_COUNT {
+            return false;
+        }
+        self.fuel_count = next;
         self.refill_charge_if_needed();
         true
     }

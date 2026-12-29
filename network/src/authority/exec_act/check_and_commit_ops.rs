@@ -1,6 +1,6 @@
 //! 从 `exec_act` 拆出：`check_and_commit`。
 
-use super::*;
+use super::{super::fishing::Used, *};
 
 mod chain;
 pub(super) fn check_and_commit(
@@ -186,9 +186,9 @@ pub(super) fn check_and_commit(
         {
             // 有些右键会改到点中区块之外（区域封存盘），写到的区块都要有编辑权。
             let written = match &done {
-                super::super::fishing::Used::Commit(p) => Some(&p.outcome.stages.terrain),
-                super::super::fishing::Used::Move(m) => Some(&m.0.outcome.stages.terrain),
-                super::super::fishing::Used::Quiet(_) => None,
+                Used::Commit(p) | Used::CommitThen(p, _) => Some(&p.outcome.stages.terrain),
+                Used::Move(m) => Some(&m.0.outcome.stages.terrain),
+                Used::Quiet(_) => None,
             };
             if let Some(terrain) = written {
                 super::super::exec_act_commit::may_write(st, ticket, terrain)?;

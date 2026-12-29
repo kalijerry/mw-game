@@ -74,10 +74,14 @@ impl Angling {
     }
 }
 
+pub(super) use super::hand_use::post::PostUse;
+
 /// 被这里接手的右键：只回个话，或要提交一份改动。
 pub(super) enum Used {
     Quiet(CommandReceipt),
     Commit(Box<Planned>),
+    /// 提交成功后才更新伴生工作站状态与聊天提示。
+    CommitThen(Box<Planned>, Box<PostUse>),
     /// 整体搬迁：背包、地形和工厂里停放的内容一起提交。
     Move(Box<(Planned, mw_mod_factory::FactoryStage)>),
 }
@@ -92,6 +96,11 @@ impl Used {
         match self {
             Used::Quiet(receipt) => Ok(receipt),
             Used::Commit(p) => super::exec_act_commit::commit(st, who, cmd, *p),
+            Used::CommitThen(p, post) => {
+                let receipt = super::exec_act_commit::commit(st, who, cmd, *p)?;
+                post.apply(st);
+                Ok(receipt)
+            }
             Used::Move(m) => super::exec_act_commit::commit_move(st, who, cmd, m.0, m.1),
         }
     }

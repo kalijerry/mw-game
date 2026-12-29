@@ -1,0 +1,10 @@
+{
+  "base:cauldron": {
+    "faces": {
+      "down": "metal_block",
+      "side": "iron_block",
+      "up": "hull_iron_end"
+    },
+    "model": "faces"
+  }
+}

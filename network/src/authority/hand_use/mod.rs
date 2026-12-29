@@ -14,6 +14,7 @@ pub(super) mod drawer;
 pub(super) mod fishing_save;
 pub(super) mod grindstone;
 pub(super) mod omni;
+pub(super) mod post;
 pub(super) mod realm_map;
 #[cfg(test)]
 mod realm_map_tests;

@@ -42,6 +42,9 @@ pub(super) fn parse_remote_effect(line: &str) -> Option<mw_vitals::ActiveEffect>
     let kind = mw_vitals::StatusKind::from_code(code)?;
     let amplifier = it.next()?.parse::<u8>().ok()?;
     let remaining_ms = it.next()?.parse::<u64>().ok()?;
+    if it.next().is_some() {
+        return None;
+    }
     (remaining_ms > 0).then(|| mw_vitals::ActiveEffect::new(kind, amplifier, remaining_ms, 0))
 }
 

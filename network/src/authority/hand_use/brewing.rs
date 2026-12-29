@@ -1,18 +1,22 @@
 //! 服务端炼药台（`base:brewing_stand`）状态托管、持久化与右键交互。
 //!
 //! 规则来自 `mw_sandbox::brewing`，与单机共用。按 `(维度, 64 位坐标)` 索引，
-//! 随世界安全边界存入 `authority-brewing` 状态域；拆除方块时自动清理。
+//! 随世界安全边界存入 `authority-brewing` 状态域；拆除方块时在提交后清理。
 
+use crate::authority::command::CommandReceipt;
 use crate::authority::exec_act::Planned;
-use crate::authority::fishing::Used;
+use crate::authority::fishing::{PostUse, Used};
 use crate::authority::state::AuthorityState;
+use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::Outcome;
 use mw_coord::Coord;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
-use mw_sandbox::brewing::{BrewingStand, BREWING_STAND, BREW_FUEL_KEY, FUEL_CHARGES_PER_POWDER};
+use mw_sandbox::brewing::{
+    BrewingStand, BREWING_STAND, BREW_FUEL_KEY, FUEL_CHARGES_PER_POWDER, MAX_FUEL_COUNT,
+};
 use mw_sandbox::brewing_recipes::{
     bottle_from_key, brew_step, BrewBottle, POTION_PAYLOAD_DOMAIN, POTION_PAYLOAD_VERSION,
 };
@@ -69,7 +73,21 @@ impl BrewingHost {
     }
 }
 
-/// 若右键命中 `base:brewing_stand`，执行装填燃料/药瓶/原料或取回成品药水。
+/// 构造含完整附加数据（如 `payload.base:potion`）的稳定 [`ResKey`]。
+pub(super) fn stack_res_key(
+    reg: &mw_items::ItemRegistry,
+    stack: mw_items::ItemStack,
+    key: &str,
+) -> ResKey {
+    let data = stack
+        .data
+        .and_then(|d| reg.try_item_data(d))
+        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+        .unwrap_or_default();
+    ResKey::new(key.to_owned(), data)
+}
+
+/// 若右键命中 `base:brewing_stand`，规划装填燃料/药瓶/原料或取回成品药水（提交后才写入状态）。
 pub(in crate::authority) fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
@@ -107,16 +125,25 @@ pub(in crate::authority) fn plan_use(
     if let Some(stack) = held {
         let key = reg.get(stack.item).key.clone();
         let short = key.strip_prefix("base:").unwrap_or(&key);
-        if short == BREW_FUEL_KEY {
-            stand.add_fuel(1);
-            take_one(views, player, slot_idx, &key, &mut stages)?;
+        let held_res = stack_res_key(reg, stack, &key);
+        let can_ing_blaze = short == BREW_FUEL_KEY
+            && stand.fuel_charges == FUEL_CHARGES_PER_POWDER
+            && stand
+                .ingredient
+                .as_ref()
+                .is_none_or(|(k, c)| k == BREW_FUEL_KEY && *c < 64);
+        if short == BREW_FUEL_KEY && !can_ing_blaze {
+            if !stand.add_fuel(1) {
+                bail!("brewing stand fuel slot full ({MAX_FUEL_COUNT})");
+            }
+            take_one(views, player, slot_idx, held_res, &mut stages)?;
             note = format!("已加入炽核粉（剩余燃料 {} 次）", stand.fuel_charges);
         } else if let Some(bottle) = decode_held_bottle(reg, stack, &key) {
             let Some(empty) = stand.bottles.iter().position(Option::is_none) else {
                 bail!("brewing stand bottle slots full");
             };
             stand.bottles[empty] = Some(bottle);
-            take_one(views, player, slot_idx, &key, &mut stages)?;
+            take_one(views, player, slot_idx, held_res, &mut stages)?;
             note = format!("已放入药瓶（比较器 {}）", stand.comparator_signal());
         } else if is_known_ingredient(short) {
             if let Some((cur, c)) = &mut stand.ingredient {
@@ -127,13 +154,15 @@ pub(in crate::authority) fn plan_use(
             } else {
                 stand.ingredient = Some((short.to_owned(), 1));
             }
-            take_one(views, player, slot_idx, &key, &mut stages)?;
+            take_one(views, player, slot_idx, held_res, &mut stages)?;
             note = format!("已放入原料 {short}（燃料 {}）", stand.fuel_charges);
         } else {
             return Ok(None);
         }
     } else if let Some(idx) = stand.bottles.iter().position(Option::is_some) {
-        let bottle = stand.bottles[idx].take().unwrap();
+        let Some(bottle) = stand.bottles[idx].take() else {
+            return Ok(None);
+        };
         let give_key = bottle.item_key();
         let intent = Intent {
             player: player.0,
@@ -151,28 +180,16 @@ pub(in crate::authority) fn plan_use(
         stages.player = pstage;
         note = format!("取出 {give_key}（比较器 {}）", stand.comparator_signal());
     } else {
-        note = format!(
+        let note = format!(
             "炼药台：燃料 {}/{} · 比较器 {}",
             stand.fuel_charges,
             FUEL_CHARGES_PER_POWDER,
             stand.comparator_signal()
         );
         let _ = st.online.chat.tell(player, note);
-        return Ok(Some(Used::Commit(Box::new(Planned {
-            outcome: Outcome {
-                stages,
-                ledger: Ledger::default(),
-                pins: Vec::new(),
-                touched: Vec::new(),
-                output: Vec::new(),
-                handoff: None,
-            },
-            chunk,
-        }))));
+        return Ok(Some(Used::Quiet(quiet_receipt(st, chunk))));
     }
-    st.tools.brewing.stands.insert((dim, pos), stand);
-    let _ = st.online.chat.tell(player, note);
-    Ok(Some(Used::Commit(Box::new(Planned {
+    let planned = Planned {
         outcome: Outcome {
             stages,
             ledger: Ledger::default(),
@@ -182,7 +199,27 @@ pub(in crate::authority) fn plan_use(
             handoff: None,
         },
         chunk,
-    }))))
+    };
+    let post = PostUse::Brewing {
+        dim,
+        pos,
+        stand,
+        player,
+        note,
+    };
+    Ok(Some(Used::CommitThen(Box::new(planned), Box::new(post))))
+}
+
+fn quiet_receipt(st: &AuthorityState, chunk: ChunkPos) -> CommandReceipt {
+    let (revision, placements) = st
+        .world
+        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+        .map_or((0, 0), |(rev, t)| (rev, t.placements));
+    CommandReceipt {
+        chunk,
+        revision,
+        placements,
+    }
 }
 
 fn decode_held_bottle(
@@ -225,7 +262,7 @@ fn take_one(
     views: &BaseViews<'_>,
     player: PlayerId,
     slot: u16,
-    key: &str,
+    key: ResKey,
     stages: &mut BaseStages,
 ) -> Result<()> {
     let intent = Intent {
@@ -233,7 +270,7 @@ fn take_one(
         expect_rev: None,
         op: Op::TakeSlot {
             slot,
-            key: ResKey::plain(key.to_owned()),
+            key,
             count: 1,
         },
     };

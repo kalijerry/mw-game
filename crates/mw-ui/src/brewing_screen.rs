@@ -102,7 +102,7 @@ pub fn draw_brewing_screen(
     out.styled_text(
         ox + 14.0,
         oy + 12.0,
-        "炼药台",
+        crate::i18n::tr("ui.brewing.title"),
         FONT_H2 - 2.0,
         FontStyle::Semibold,
         Some(160.0),
@@ -112,7 +112,10 @@ pub fn draw_brewing_screen(
     out.styled_text(
         ox + PANEL_W - 14.0,
         oy + 16.0,
-        format!("比较器 {}", view.comparator.min(15)),
+        crate::i18n::tr_args(
+            "ui.brewing.comparator",
+            &[("level", &view.comparator.min(15).to_string())],
+        ),
         FONT_MICRO,
         FontStyle::MonoNumeric,
         Some(80.0),
@@ -131,12 +134,12 @@ pub fn draw_brewing_screen(
         out.fill_rounded(rect, Radius::R1.corners(), fill);
         out.frame_rounded(rect, Radius::R1.corners(), tok.border_default, 1.0);
         let placeholder = match slot {
-            BrewingSlot::Fuel => "燃料",
-            BrewingSlot::Ingredient => "原料",
-            BrewingSlot::Bottle(_) => "瓶",
+            BrewingSlot::Fuel => crate::i18n::tr("ui.brewing.slot_fuel"),
+            BrewingSlot::Ingredient => crate::i18n::tr("ui.brewing.slot_ingredient"),
+            BrewingSlot::Bottle(_) => crate::i18n::tr("ui.brewing.slot_bottle"),
         };
         let text = if data.label.is_empty() {
-            placeholder
+            placeholder.as_str()
         } else {
             data.label.as_str()
         };
@@ -221,12 +224,12 @@ mod tests {
         let mut dl = DrawList::default();
         let view = BrewingScreenView {
             fuel: BrewingSlotView {
-                label: "炽核粉".into(),
+                label: "fuel".into(),
                 count: 3,
                 tint: None,
             },
             ingredient: BrewingSlotView {
-                label: "冰球".into(),
+                label: "ice_ball".into(),
                 count: 1,
                 tint: None,
             },
@@ -234,7 +237,7 @@ mod tests {
             fuel_ratio: 0.75,
             progress_ratio: 0.5,
             comparator: 7,
-            hint: "正在酿造霜冻药水".into(),
+            hint: "brewing".into(),
         };
         let panel = draw_brewing_screen(&mut dl, origin, &view);
         assert_eq!(panel.w, PANEL_W);

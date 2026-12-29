@@ -5,7 +5,7 @@
 pub struct StatusChip {
     /// 效果编号（对齐 `mw_vitals::StatusKind::code()`）。
     pub code: u8,
-    /// 中文短名。
+    /// 本地化短名。
     pub name: String,
     /// 等级增幅（0 为一级）。
     pub amplifier: u8,
@@ -33,51 +33,56 @@ pub fn format_effect_level(amplifier: u8) -> &'static str {
     }
 }
 
-/// 根据稳定状态编号（1..=40）返回紧凑中文短名。
-pub fn effect_short_name(code: u8) -> &'static str {
+/// 返回状态编号（1..=40）对应的语言表键。
+pub const fn effect_name_key(code: u8) -> &'static str {
     match code {
-        1 => "防火",
-        2 => "再生",
-        3 => "夜视",
-        4 => "中毒",
-        5 => "力量",
-        6 => "缓降",
-        7 => "迅捷",
-        8 => "水息",
-        9 => "缓慢",
-        10 => "急迫",
-        11 => "疲劳",
-        12 => "瞬疗",
-        13 => "瞬伤",
-        14 => "跳跃",
-        15 => "反胃",
-        16 => "抗性",
-        17 => "隐身",
-        18 => "失明",
-        19 => "黑暗",
-        20 => "饥饿",
-        21 => "虚弱",
-        22 => "凋蚀",
-        23 => "生命+",
-        24 => "吸收",
-        25 => "饱和",
-        26 => "发光",
-        27 => "飘浮",
-        28 => "幸运",
-        29 => "霉运",
-        30 => "潮涌",
-        31 => "助泳",
-        32 => "不祥",
-        33 => "劫掠",
-        34 => "试炼",
-        35 => "英雄",
-        36 => "风能",
-        37 => "蛛网",
-        38 => "渗液",
-        39 => "虫蚀",
-        40 => "霜冻",
-        _ => "效果",
+        1 => "ui.effect.1",
+        2 => "ui.effect.2",
+        3 => "ui.effect.3",
+        4 => "ui.effect.4",
+        5 => "ui.effect.5",
+        6 => "ui.effect.6",
+        7 => "ui.effect.7",
+        8 => "ui.effect.8",
+        9 => "ui.effect.9",
+        10 => "ui.effect.10",
+        11 => "ui.effect.11",
+        12 => "ui.effect.12",
+        13 => "ui.effect.13",
+        14 => "ui.effect.14",
+        15 => "ui.effect.15",
+        16 => "ui.effect.16",
+        17 => "ui.effect.17",
+        18 => "ui.effect.18",
+        19 => "ui.effect.19",
+        20 => "ui.effect.20",
+        21 => "ui.effect.21",
+        22 => "ui.effect.22",
+        23 => "ui.effect.23",
+        24 => "ui.effect.24",
+        25 => "ui.effect.25",
+        26 => "ui.effect.26",
+        27 => "ui.effect.27",
+        28 => "ui.effect.28",
+        29 => "ui.effect.29",
+        30 => "ui.effect.30",
+        31 => "ui.effect.31",
+        32 => "ui.effect.32",
+        33 => "ui.effect.33",
+        34 => "ui.effect.34",
+        35 => "ui.effect.35",
+        36 => "ui.effect.36",
+        37 => "ui.effect.37",
+        38 => "ui.effect.38",
+        39 => "ui.effect.39",
+        40 => "ui.effect.40",
+        _ => "ui.effect.default",
     }
+}
+
+/// 根据稳定状态编号（1..=40）经语言表返回紧凑短名。
+pub fn effect_short_name(code: u8) -> String {
+    crate::i18n::tr(effect_name_key(code))
 }
 
 #[cfg(test)]
@@ -85,13 +90,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn formats_timer_level_and_names() {
+    fn formats_timer_level_and_name_keys() {
         assert_eq!(format_effect_timer(1), "0:01");
         assert_eq!(format_effect_timer(15_000), "0:15");
         assert_eq!(format_effect_timer(180_000), "3:00");
         assert_eq!(format_effect_level(0), "I");
         assert_eq!(format_effect_level(1), "II");
-        assert_eq!(effect_short_name(40), "霜冻");
-        assert_eq!(effect_short_name(99), "效果");
+        assert_eq!(effect_name_key(40), "ui.effect.40");
+        assert_eq!(effect_name_key(99), "ui.effect.default");
+        assert!(!effect_short_name(40).is_empty());
     }
 }

@@ -1,7 +1,8 @@
 //! 服务端炼药锅（`base:cauldron`）状态托管、持久化、滴水石承接与右键交互。
 
 use crate::authority::exec_act::Planned;
-use crate::authority::fishing::Used;
+use crate::authority::fishing::{PostUse, Used};
+use crate::authority::hand_use::brewing::stack_res_key;
 use crate::authority::state::AuthorityState;
 use anyhow::{Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
@@ -97,6 +98,7 @@ pub(in crate::authority) fn plan_use(
     };
     let key = reg.get(stack.item).key.clone();
     let short = key.strip_prefix("base:").unwrap_or(&key);
+    let held_res = stack_res_key(reg, stack, &key);
     let mut cauldron = st
         .tools
         .cauldrons
@@ -111,7 +113,7 @@ pub(in crate::authority) fn plan_use(
             views,
             player,
             slot_idx,
-            &key,
+            held_res,
             ResKey::plain(to.to_owned()),
             &mut stages,
         )?;
@@ -121,7 +123,7 @@ pub(in crate::authority) fn plan_use(
             return Ok(None);
         };
         let to = bottle_res_key(bottle);
-        swap_one(views, player, slot_idx, &key, to, &mut stages)?;
+        swap_one(views, player, slot_idx, held_res, to, &mut stages)?;
         note = format!(
             "已盛取 {}（比较器 {}）",
             bottle.item_key(),
@@ -135,14 +137,14 @@ pub(in crate::authority) fn plan_use(
             views,
             player,
             slot_idx,
-            &key,
+            held_res,
             ResKey::plain("glass_bottle".to_owned()),
             &mut stages,
         )?;
         note = format!("已倒入炼药锅（比较器 {}）", cauldron.comparator_signal());
     } else if let Some((dipped, spec)) = cauldron.tip_arrows(short, 1) {
         let to = arrow_res_key(spec);
-        swap_one(views, player, slot_idx, &key, to, &mut stages)?;
+        swap_one(views, player, slot_idx, held_res, to, &mut stages)?;
         note = format!(
             "已浸渍 {dipped} 支药箭（比较器 {}）",
             cauldron.comparator_signal()
@@ -152,7 +154,7 @@ pub(in crate::authority) fn plan_use(
             views,
             player,
             slot_idx,
-            &key,
+            held_res,
             ResKey::plain(cleaned),
             &mut stages,
         )?;
@@ -160,14 +162,12 @@ pub(in crate::authority) fn plan_use(
     } else {
         return Ok(None);
     }
-    st.tools.cauldrons.cauldrons.insert((dim, pos), cauldron);
-    let _ = st.online.chat.tell(player, note);
     let chunk = ChunkPos::new(
         pos[0].div_euclid(i64::from(CHUNK_SIZE)),
         pos[1].div_euclid(i64::from(CHUNK_SIZE)),
         pos[2].div_euclid(i64::from(CHUNK_SIZE)),
     );
-    Ok(Some(Used::Commit(Box::new(Planned {
+    let planned = Planned {
         outcome: Outcome {
             stages,
             ledger: Ledger::default(),
@@ -177,7 +177,15 @@ pub(in crate::authority) fn plan_use(
             handoff: None,
         },
         chunk,
-    }))))
+    };
+    let post = PostUse::Cauldron {
+        dim,
+        pos,
+        cauldron,
+        player,
+        note,
+    };
+    Ok(Some(Used::CommitThen(Box::new(planned), Box::new(post))))
 }
 
 fn decode_bottle(
@@ -227,18 +235,14 @@ fn swap_one(
     views: &BaseViews<'_>,
     player: PlayerId,
     slot: u16,
-    from: &str,
+    from: ResKey,
     to: ResKey,
     stages: &mut BaseStages,
 ) -> Result<()> {
     let intent = Intent {
         player: player.0,
         expect_rev: None,
-        op: Op::SwapOne {
-            slot,
-            from: ResKey::plain(from.to_owned()),
-            to,
-        },
+        op: Op::SwapOne { slot, from, to },
     };
     let checked =
         PlayerDomain::check(views.player, &intent).map_err(|r| anyhow::anyhow!("{r:?}"))?;

@@ -1,10 +1,10 @@
 //! 喷溅药水、滞留药水云雾与牛奶桶清除状态效果的权威结算。
 //!
-//! 喷溅与滞留云雾同时作用于范围内的多玩家（写入持久化体征分片）与生物；
-//! 牛奶桶饮用后一键清除全部状态效果并返还空桶。
+//! 喷溅与滞留云雾严格按维度与半径作用于存活非创造玩家（写入持久化体征分片）；
+//! 牛奶桶饮用前先核验玩家存活与背包交换，通过后再一键清除全部状态效果并返还空桶。
 
 use super::super::state::AuthorityState;
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, ensure, Result};
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_mod_vitals::StatusKind;
 use mw_runtime::action::{Domain, ResKey};
@@ -19,6 +19,10 @@ pub(in crate::authority) const SPLASH_EFFECT_RADIUS: f64 = 4.0;
 pub(in crate::authority) const LINGERING_CLOUD_MS: u64 = 30_000;
 /// 滞留云雾脉冲间隔（毫秒）。
 pub(in crate::authority) const LINGERING_PULSE_MS: u64 = 500;
+/// 单服活跃滞留云雾数量上限（防止恶意堆积）。
+pub(in crate::authority) const MAX_LINGERING_CLOUDS: usize = 64;
+/// 单次推进允许的最大脉冲次数（防止大 `dt` 单刻叠加秒杀）。
+pub(in crate::authority) const MAX_PULSES_PER_TICK: u32 = 4;
 
 /// 单个活跃的滞留药水云雾。
 #[derive(Clone, Debug, PartialEq)]
@@ -43,9 +47,10 @@ pub(in crate::authority) struct PotionCloudHost {
 }
 
 impl AuthorityState {
-    /// 将喷溅药水效果施加给范围内所有在场存活玩家与符合条件的生物，返回受影响玩家数。
+    /// 将喷溅药水效果施加给 `dim` 维度内半径范围内的所有在场存活玩家，返回受影响玩家数。
     pub(in crate::authority) fn apply_splash_status_potion(
         &mut self,
+        dim: &str,
         center: [f64; 3],
         radius: f64,
         kind: StatusKind,
@@ -58,7 +63,8 @@ impl AuthorityState {
             .into_iter()
             .map(PlayerId)
             .filter(|&p| {
-                self.life.vitals.rec(p.0).is_some_and(|r| !r.is_dead())
+                self.route.dims.current(p).dim.as_str() == dim
+                    && self.life.vitals.rec(p.0).is_some_and(|r| !r.is_dead())
                     && !self.creative(p)
                     && self
                         .player_feet(p)
@@ -75,7 +81,7 @@ impl AuthorityState {
         hit_count
     }
 
-    /// 在指定位置生成滞留药水云雾（随游戏时间逐渐收缩并周期性施加效果）。
+    /// 在当前维度指定位置生成滞留药水云雾（达到 [`MAX_LINGERING_CLOUDS`] 时淘汰最早云雾）。
     #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn spawn_lingering_cloud(
         &mut self,
@@ -85,8 +91,12 @@ impl AuthorityState {
         amplifier: u8,
         effect_duration_ms: u64,
     ) {
+        let clouds = &mut self.tools.potion_clouds.clouds;
+        if clouds.len() >= MAX_LINGERING_CLOUDS {
+            clouds.remove(0);
+        }
         let dim = self.route.cur_dim.as_str().to_owned();
-        self.tools.potion_clouds.clouds.push(LingeringCloud {
+        clouds.push(LingeringCloud {
             dim,
             center,
             radius,
@@ -100,7 +110,7 @@ impl AuthorityState {
         });
     }
 
-    /// 推进全部活跃滞留药水云雾（每个模拟刻调用）。
+    /// 推进全部活跃滞留药水云雾（每个模拟刻调用，保留维度过滤与单刻脉冲上限）。
     pub(in crate::authority) fn step_potion_clouds(&mut self) {
         let now = self.world.now_ms();
         let dt = match self.tools.potion_clouds.last_ms {
@@ -119,15 +129,22 @@ impl AuthorityState {
             }
             let active_dt = dt.min(cloud.remaining_ms);
             cloud.pulse_acc_ms = cloud.pulse_acc_ms.saturating_add(active_dt);
-            while cloud.pulse_acc_ms >= LINGERING_PULSE_MS {
+            let mut fired = 0u32;
+            while cloud.pulse_acc_ms >= LINGERING_PULSE_MS && fired < MAX_PULSES_PER_TICK {
                 cloud.pulse_acc_ms -= LINGERING_PULSE_MS;
+                fired += 1;
                 pulses.push((
+                    cloud.dim.clone(),
                     cloud.center,
                     cloud.radius,
                     cloud.effect,
                     cloud.amplifier,
                     cloud.effect_duration_ms,
                 ));
+            }
+            // 超出单刻限流的积压脉冲丢弃，避免大卡顿后瞬时爆发叠加。
+            if fired == MAX_PULSES_PER_TICK {
+                cloud.pulse_acc_ms %= LINGERING_PULSE_MS;
             }
             cloud.remaining_ms = cloud.remaining_ms.saturating_sub(dt);
             if cloud.remaining_ms > 0 {
@@ -137,17 +154,19 @@ impl AuthorityState {
             }
         }
         self.tools.potion_clouds.clouds = kept;
-        for (center, radius, kind, amp, dur) in pulses {
-            self.apply_splash_status_potion(center, radius, kind, amp, dur);
+        for (dim, center, radius, kind, amp, dur) in pulses {
+            self.apply_splash_status_potion(&dim, center, radius, kind, amp, dur);
         }
     }
 
-    /// 饮用牛奶桶：清除玩家全部状态效果并将该格的牛奶桶换为空桶。
+    /// 饮用牛奶桶：先核验玩家存活与背包交换（非创造），通过后再清除状态并返还空桶。
     pub(in crate::authority) fn drink_milk_bucket(
         &mut self,
         player: PlayerId,
         slot: u16,
     ) -> Result<()> {
+        let alive = self.life.vitals.rec(player.0).is_some_and(|r| !r.is_dead());
+        ensure!(alive, "dead player cannot drink milk bucket");
         let key = self
             .players
             .state
@@ -155,11 +174,10 @@ impl AuthorityState {
             .and_then(|c| c.survival.inv.get(usize::from(slot)))
             .map(|s| self.players.registry().get(s.item).key.clone())
             .ok_or_else(|| anyhow!("missing milk bucket slot"))?;
-        if !is_milk_bucket(&key) {
-            anyhow::bail!("slot item is not a milk bucket");
-        }
-        self.clear_status_effects(player)?;
-        if !self.creative(player) {
+        ensure!(is_milk_bucket(&key), "slot item is not a milk bucket");
+        let staged = if self.creative(player) {
+            None
+        } else {
             let intent = Intent {
                 player: player.0,
                 expect_rev: None,
@@ -173,6 +191,10 @@ impl AuthorityState {
             let checked = PlayerDomain::check(&snap, &intent).map_err(|r| anyhow!("{r:?}"))?;
             let mut stage = PlayerStage::default();
             PlayerDomain::apply(&snap, &mut stage, &checked.plan).map_err(|r| anyhow!("{r:?}"))?;
+            Some(stage)
+        };
+        self.clear_status_effects(player)?;
+        if let Some(stage) = staged {
             self.players.commit_stage(stage, self.world.now_ms());
         }
         Ok(())

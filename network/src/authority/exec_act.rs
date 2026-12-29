@@ -51,6 +51,7 @@ pub(super) fn run_act(
     match done {
         Ok(receipt) => {
             if matches!(cmd, AuthorityCommand::Break { .. }) {
+                super::hand_use::post::on_break(st, cmd);
                 if let Err(e) = super::mainline::combat_boss::on_block_broken(st, cmd) {
                     eprintln!("mw-network: mainline crystal sync skipped: {e:#}");
                 }
