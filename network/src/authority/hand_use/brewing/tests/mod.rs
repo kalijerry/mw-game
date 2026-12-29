@@ -126,7 +126,7 @@ fn splash_and_lingering_respect_dim_caps_and_milk_validates_before_clear() {
     assert_eq!(st.tools.potion_clouds.clouds.len(), MAX_LINGERING_CLOUDS);
     st.tools.potion_clouds.clouds[0].pulse_acc_ms = 60_000;
     st.step_potion_clouds();
-    assert!(MAX_PULSES_PER_TICK <= 4);
+    const { assert!(MAX_PULSES_PER_TICK <= 4) };
 
     // 牛奶桶：死亡玩家不得喝牛奶清状态；未持桶拒绝不清除状态。
     let reg = st.players.registry();
