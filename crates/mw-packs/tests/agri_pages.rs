@@ -153,6 +153,15 @@ fn lab_shows_bank_loci_milestones_and_cross_preview_row() {
     let mut w = world();
     let t = mw_mod_culture::CULTURE_ID;
     run(&mut w, t, 1, "place 1 2 3");
+    w.advance(1).unwrap();
+    let mut names = mw_mod_culture::PART_BLOCKS.to_vec();
+    names.resize(24, "other");
+    run(
+        &mut w,
+        t,
+        100,
+        &format!("world 1 2 3 0 {}", names.join(" ")),
+    );
     let raw_queen = encode_bee_hex(("field", "field"), false);
     let raw_drone = encode_bee_hex(("field", "shade"), false);
     run(&mut w, t, 2, &format!("load 1 2 3 queen {raw_queen}"));

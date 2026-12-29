@@ -8,6 +8,19 @@ use super::{DieMode, LifeAction, LifePlans, LifeRequest};
 use crate::HandoffKind;
 use mw_runtime::put3;
 
+/// 开门回执首字节。
+pub const TAG_DOOR: u8 = 11;
+/// 睡觉回执首字节。
+pub const TAG_SLEEP: u8 = 12;
+/// 死亡遗物回执首字节。
+pub const TAG_DIE: u8 = 13;
+/// 进食回执首字节。
+pub const TAG_EAT: u8 = 14;
+/// 受伤回执首字节。
+pub const TAG_DAMAGE: u8 = 15;
+/// 推进回执首字节。
+pub const TAG_TICK: u8 = 16;
+
 fn death(plans: &LifePlans) -> (u8, u64) {
     let d = plans.vitals.iter().find_map(|p| p.outcome.death);
     (u8::from(d.is_some()), d.map_or(0, |d| d.seq))
@@ -17,15 +30,15 @@ pub(crate) fn output(req: &LifeRequest, plans: &LifePlans) -> Vec<u8> {
     let mut out = Vec::new();
     match req.action {
         LifeAction::Door { lower } => {
-            out.push(11);
+            out.push(TAG_DOOR);
             put3(&mut out, lower);
         }
         LifeAction::Sleep { .. } => {
-            out.push(12);
+            out.push(TAG_SLEEP);
             out.push(u8::from(!plans.env.is_empty()));
         }
         LifeAction::Die { .. } => {
-            out.push(13);
+            out.push(TAG_DIE);
             let relic = plans.relic();
             let state = match (plans.die.as_ref().map(|d| d.mode), relic) {
                 (Some(DieMode::Noop) | None, _) => 0,
@@ -37,13 +50,9 @@ pub(crate) fn output(req: &LifeRequest, plans: &LifePlans) -> Vec<u8> {
             put3(&mut out, pos);
             out.extend(relic.map_or(0, |r| r.total()).to_le_bytes());
         }
-        LifeAction::Eat { .. } => out.extend([14, 1]),
+        LifeAction::Eat { .. } => out.extend([TAG_EAT, 1]),
         LifeAction::Damage { .. } | LifeAction::Tick { .. } => {
-            let tag = if matches!(req.action, LifeAction::Damage { .. }) {
-                15
-            } else {
-                16
-            };
+            let tag = req.action.kind().tag();
             let (died, seq) = death(plans);
             out.extend([tag, died]);
             out.extend(seq.to_le_bytes());

@@ -4,6 +4,7 @@ mod controls;
 mod drag;
 mod editor;
 mod mannequin;
+mod model_pack;
 mod personal;
 mod raster;
 mod ui;
@@ -11,15 +12,55 @@ mod ui;
 use catalog::Catalog;
 use editor::Editor;
 use mannequin::Mannequin;
+use mw_graphics::voxel::compose::Image;
 use mw_scene::voxel::figure::{FigureBook, Style};
+use std::collections::HashMap;
 use std::path::PathBuf;
 pub use ui::Window;
 
-/// 只在读入局内模型时装入本机方案。
+/// 只在读入局内模型时装入本机方案与外部模型包。
 pub(crate) fn load_personal(book: &mut FigureBook, warnings: &mut Vec<String>) {
     if let Ok(root) = crate::storage::directory() {
         warnings.extend(personal::load(&root, book, |_, _| {}));
     }
+}
+
+/// 载入 `<存档目录>/player_models/*.zip` 的模型定义与自定义贴图槽位。
+pub(crate) fn load_model_packs(
+    models: &mut mw_scene::voxel::models::Models,
+    warnings: &mut Vec<String>,
+) {
+    let Ok(root) = crate::storage::directory() else {
+        return;
+    };
+    let (packs, pack_warnings) = model_pack::load_dir(&root, &mut models.figures);
+    warnings.extend(pack_warnings);
+    let mut icons = Vec::new();
+    for (id, info) in packs {
+        for slot in info.tiles.keys() {
+            icons.push(serde_json::json!({
+                "key": format!("player_pack:{id}:{slot}"),
+                "texture": format!("player_pack/{id}/{slot}"),
+            }));
+        }
+    }
+    if !icons.is_empty() {
+        let json = serde_json::json!({ "icons": icons }).to_string();
+        if let Err(err) = models.add_icons(&json) {
+            warnings.push(format!("player_models 图标登记失败：{err}"));
+        }
+    }
+}
+
+/// 按 `player_pack/<id>/<slot>` 槽位表从存档目录读取自定义贴图图像。
+pub(crate) fn player_pack_images(named: &[(u16, String)]) -> HashMap<u16, Image> {
+    if !named.iter().any(|(_, n)| n.starts_with("player_pack/")) {
+        return HashMap::new();
+    }
+    let Ok(root) = crate::storage::directory() else {
+        return HashMap::new();
+    };
+    model_pack::load_images_for(&root, named)
 }
 
 /// 预览动作只传给试衣间自己的样板人。
@@ -106,6 +147,16 @@ impl Room {
         &self.selected
     }
 
+    /// 读取目录时收集到的跳过/损坏/超限提示。
+    pub fn warnings(&self) -> &[String] {
+        &self.catalog.warnings
+    }
+
+    /// 外部模型包的作者（仅显示，不作验证）。
+    pub fn author(&self, id: &str) -> Option<&str> {
+        self.catalog.packs.get(id).map(|p| p.author.as_str())
+    }
+
     /// 仅成功找到的标识可试穿。
     pub fn select(&mut self, id: &str) -> bool {
         if self.editor.is_some() || !self.ids("").any(|key| key == id) {
@@ -144,6 +195,7 @@ impl Room {
             },
             |look| look.style,
         );
+        let tiles = self.catalog.tiles_for(id, style);
         let (mut meshes, rise) = self
             .actor
             .frame(&self.catalog.book, outfit, style, action, dt);
@@ -152,7 +204,7 @@ impl Room {
         }
         raster::draw(
             &meshes,
-            &self.catalog.tiles[style.key()],
+            &tiles,
             self.yaw,
             self.zoom,
             rise,

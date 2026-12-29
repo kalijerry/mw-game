@@ -29,15 +29,18 @@ pub(crate) fn apply_domain(
             if let Some(plan) = &plans.disposal {
                 stages.containers.set_disposal(plan.pos, plan.site.clone());
             }
-            if let Some((pos, slots, memory)) = &plans.memory {
-                let write = Write::Program(*slots, memory.clone());
-                stages.containers.put(*pos, write);
-            }
             if let Some((pos, row)) = &plans.access {
                 stages.containers.set_access(*pos, row.clone());
             }
             for plan in plans.containers.iter().chain(&plans.extra_containers) {
                 ContainersDomain::apply(views.containers, &mut stages.containers, plan)?;
+            }
+            if let Some((pos, slots, memory)) = &plans.memory {
+                let write = match stages.containers.write(*pos) {
+                    Some(Write::Image(img)) => Write::Reprogram(img.clone(), memory.clone()),
+                    _ => Write::Program(*slots, memory.clone()),
+                };
+                stages.containers.put(*pos, write);
             }
         }
         DROPS => {

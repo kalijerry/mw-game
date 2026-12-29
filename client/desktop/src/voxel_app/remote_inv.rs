@@ -97,6 +97,14 @@ impl RemoteInv {
         }
     }
 
+    /// 记下一条已发出的联机命令及其提示方式。
+    pub(super) fn note_sent(&mut self, key: PredictionId, tell: Tell) {
+        self.pending.insert(key);
+        if tell != Tell::Quiet {
+            self.tell.insert(key, Feedback::Normal(tell));
+        }
+    }
+
     /// 取走这条命令的提示方式；不需要提示的命令返回 `Tell::Quiet`。
     pub(super) fn take_tell(&mut self, prediction: PredictionId) -> Tell {
         match self.tell.remove(&prediction) {

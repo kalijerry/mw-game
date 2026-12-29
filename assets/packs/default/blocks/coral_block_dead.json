@@ -1,0 +1,8 @@
+{
+  "base:coral_block_dead": {
+    "model": "faces",
+    "faces": {
+      "all": "deep_stone"
+    }
+  }
+}

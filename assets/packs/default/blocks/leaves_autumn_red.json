@@ -1,0 +1,12 @@
+{
+  "base:leaves_autumn_red": {
+    "model": "faces",
+    "render": "cutout",
+    "faces": {
+      "all": "leaves_maple"
+    },
+    "bushy": {
+      "texture": "leaves_maple_clump"
+    }
+  }
+}
