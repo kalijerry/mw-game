@@ -8,7 +8,7 @@
 
 这里放建模软件的工程文件（`.bbmodel`）和以后的手绘原图。`assets/packs/default/` 是游戏读的成品，由脚本从原稿生成，不手改。
 
-**画师只需提交 `art/` 里的原件**，不用跑生成脚本，也不要提交 `assets/packs`。游戏成品由维护方每天在 02:00 UTC 打滚动版之前开同步 PR 生成（`python3 -B tools/sync_art.py`，`--check` 列出还没同步的文件），当天交得晚的进下一天的版本。下文的生成命令只用于想在本机游戏里先看效果时。
+**画师只需提交 `art/` 里的原件**，不用跑生成脚本，也不要提交 `assets/packs`。游戏成品由维护方每天在 02:00 UTC 打滚动版之前开同步 PR 生成（`python3 -B tools/sync_art.py --changed`，只跑改动波及的步骤；`--check` 整个试生成，列出还没同步的文件），当天交得晚的进下一天的版本。下文的生成命令只用于想在本机游戏里先看效果时。
 
 两种建模软件都能用，原件都是同一个 `.bbmodel`：用 Blender 的画师装插件后直接打开和保存它，见 [tools/blender/README.md](../tools/blender/README.md)。
 
