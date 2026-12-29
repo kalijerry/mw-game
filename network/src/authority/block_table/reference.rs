@@ -41,6 +41,7 @@ pub(in crate::authority) fn build_reference() -> Result<Registry, String> {
     mw_sandbox::emitter::register_emitter_blocks(&mut reg)?;
     mw_circuit::register_observer_blocks(&mut reg)?;
     mw_sandbox::cartography::register_cartography_blocks(&mut reg)?;
+    mw_circuit::register_extra_signal_blocks(&mut reg)?;
     mw_sandbox::camping::register_camping_tail(&mut reg)?;
     Ok(reg)
 }

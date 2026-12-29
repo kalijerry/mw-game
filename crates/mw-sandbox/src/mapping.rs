@@ -279,7 +279,8 @@ pub fn block_for_item(blocks: &dyn BlockRegistry, item: &str) -> Option<String> 
         .iter()
         .find(|(_, i, place)| *place && *i == item)
         .map(|(b, _, _)| (*b).to_owned())
-        .or_else(|| crate::mapping_ores::lookup_block(item).map(str::to_owned));
+        .or_else(|| crate::mapping_ores::lookup_block(item).map(str::to_owned))
+        .or_else(|| crate::signal_names::extra_block_for_item(item).map(str::to_owned));
     let own = format!("base:{item}");
     if RENAMED
         .iter()

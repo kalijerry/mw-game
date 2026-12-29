@@ -1,0 +1,12 @@
+{
+  "base:copper_bulb_oxidized_on": {
+    "faces": {
+      "all": "tech_hull_control_chip_teal"
+    },
+    "model": "faces",
+    "light": {
+      "color": "#7ce0dc",
+      "level": 4
+    }
+  }
+}

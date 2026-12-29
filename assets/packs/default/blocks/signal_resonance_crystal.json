@@ -1,0 +1,12 @@
+{
+  "base:signal_resonance_crystal": {
+    "faces": {
+      "all": "tech_hull_control_beam_crystal"
+    },
+    "model": "faces",
+    "light": {
+      "color": "#b880f8",
+      "level": 4
+    }
+  }
+}

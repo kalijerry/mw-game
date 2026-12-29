@@ -9,3 +9,5 @@ nickel_plated_plate
 payload_fairing
 proven_bay
 upper_turbopump
+# 地表群系炖菜还没有食用效果。
+bounce_fungus_stew

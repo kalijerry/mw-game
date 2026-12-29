@@ -2,6 +2,7 @@
 //!
 //! 名字由三段组成：本体与设置、外观后缀（`_on`、`_busy`）、朝向后缀（`:east` 等，朝北省略）。
 
+use crate::extra_blocks::{PlateKind, COPPER_BULB_TIERS, IRON_DOORS};
 use crate::sensor::Sensor;
 use crate::tone::Tone;
 use mw_sandbox::doors::{
@@ -17,7 +18,7 @@ pub const COLORS: [&str; 4] = ["", "_blue", "_green", "_yellow"];
 
 /// 自己不换外观、只等信号的方块。它们收到信号时出现在 [`crate::Output::signals`] 里，由各自的宿主处理。
 /// 新的受控方块在这里加一行即可，没登记的名字不起作用。
-pub const RECEIVERS: [&str; 33] = [
+pub const RECEIVERS: [&str; 37] = [
     "base:tnt",
     "base:hopper",
     "base:hopper_east",
@@ -39,6 +40,10 @@ pub const RECEIVERS: [&str; 33] = [
     "base:sticky_piston:up",
     "base:sticky_piston:down",
     "base:note_block",
+    "base:fence_gate_wood",
+    "base:fence_gate_wood_open",
+    "base:bronze_bell",
+    "base:desk_bell",
     "base:dispenser",
     "base:dispenser:east",
     "base:dispenser:south",
@@ -190,6 +195,62 @@ pub enum Piece {
         /// 正面朝向，同元件。
         front: u8,
     },
+    /// 常亮信号块：恒定输出 15，可推动。
+    SignalBlock,
+    /// 铜灯：4 档氧化亮度，上升沿翻转内置 T 触发器。
+    CopperBulb {
+        /// 氧化档位（0..4）。
+        tier: u8,
+        /// 当前点亮状态。
+        lit: bool,
+    },
+    /// 石/轻质测重/重质测重压力板。
+    ExtraPlate {
+        /// 压力板类型。
+        kind: PlateKind,
+        /// 是否处于按下外观。
+        on: bool,
+    },
+    /// 绊线钩。
+    TripwireHook {
+        /// 是否触发。
+        on: bool,
+        /// 正面朝向（0 北、1 东、2 南、3 西）。
+        front: u8,
+    },
+    /// 绊线。
+    Tripwire {
+        /// 是否被实体触发。
+        on: bool,
+    },
+    /// 陷阱箱：按开启人数输出 0–15。
+    TrappedChest,
+    /// 铁门：仅受信号控制。
+    IronDoor {
+        /// 是否为上半格。
+        upper: bool,
+        /// 是否打开。
+        open: bool,
+    },
+    /// 铁活板门：仅受信号控制。
+    IronTrapdoor {
+        /// 是否打开。
+        open: bool,
+    },
+    /// 振动传感器（8 格半径、布块/羊毛隔音）。
+    VibrationSensor {
+        /// 是否激活。
+        on: bool,
+    },
+    /// 调谐振动传感器（侧向 1–15 选频）。
+    TunedVibrationSensor {
+        /// 是否激活。
+        on: bool,
+        /// 正面朝向（0 北、1 东、2 南、3 西）。
+        front: u8,
+    },
+    /// 共鸣晶块：相邻转发同频振动。
+    ResonanceCrystal,
     /// 六向侦测器：正面监听相邻格变化，背面输出单步满强度脉冲。
     Observer {
         /// 当前是否处于输出脉冲外观。
@@ -234,5 +295,6 @@ impl Piece {
             .chain(receivers)
             .chain(chips)
             .chain(observers)
+            .chain(crate::extra_blocks::extra_pieces())
     }
 }

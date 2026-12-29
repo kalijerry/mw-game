@@ -199,6 +199,7 @@ pub(crate) fn build_noting(
     mw_sandbox::utility_blocks::register_utility_blocks(&mut registry)?;
     crate::chests_kinds::register_tail_blocks(&mut registry)?;
     mw_sandbox::cartography::register_cartography_blocks(&mut registry)?;
+    mw_circuit::register_extra_signal_blocks(&mut registry)?;
     mw_sandbox::camping::register_camping_tail(&mut registry)?;
     mw_sandbox::deposit::register_placed_ores(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
