@@ -31,6 +31,7 @@ pub fn grants(path: &Path) -> Result<AuthorityGrants> {
             })
     };
     let (driver, observer) = (hex(&DRIVER), hex(&OBSERVER));
+    // 旁观者只有出生区块的精确写权，船身其余区块只读。
     let mut access = format!(
         "revision 1\nregion 7 edit -3 -1 -8 3 3 8\nregion 8 read -3 -1 -8 3 3 8\n{observer} 8 1 0 2 0\n"
     );
@@ -111,7 +112,7 @@ pub fn shipyard(dir: &Path) -> Result<(Registry, usize)> {
     let [x, y, z] = HELM;
     put(x, y, z, helm);
     for x in -12..=13 {
-        for z in 50..=57 {
+        for z in 34..=57 {
             put(x, y, z, engine);
         }
     }

@@ -170,3 +170,23 @@ fn a_batch_may_exceed_the_limit_until_trimmed() -> Result<()> {
     assert_eq!(st.resident.len(), limit);
     Ok(())
 }
+
+#[test]
+fn overlapping_large_views_leave_room_for_craft_terrain() -> Result<()> {
+    let mut st = make_state_with_regional_players(&[(1, [1; 32]), (2, [2; 32])])?;
+    st.grants.set_view_radius([24, 8]);
+    st.grants.track_position(PlayerId(1), [8.0, 8.0, 8.0]);
+    st.grants.track_position(PlayerId(2), [24.0, 8.0, 8.0]);
+    let centers = st.grants.active_centers();
+    assert_eq!(st.resident_limit_for_test(&centers), 65_536);
+    assert!(st.craft_chunk_budget() >= 1296);
+    let edge = ChunkPos::new(26, 0, 0);
+    st.install_with_limit(
+        edge,
+        Chunk::default(),
+        st.resident_limit_for_test(&centers),
+        &centers,
+    )?;
+    assert!(st.is_resident(edge));
+    Ok(())
+}

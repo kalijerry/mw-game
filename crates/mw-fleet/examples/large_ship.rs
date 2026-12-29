@@ -20,19 +20,16 @@ const CELLS: usize = 104_176;
 const HOLD: usize = 164_472;
 const EDIT: BlockPos = BlockPos::new(LENGTH / 2, HEIGHT - 2, 0);
 
-struct Sea {
-    air: Chunk,
-    water: Chunk,
-    water_id: BlockId,
-}
+// 和独立服一样，经由按区块坐标排序的地形快照取格子。
+struct Sea(std::collections::BTreeMap<ChunkPos, Chunk>);
 
 impl BlockAccess for Sea {
     fn block(&self, at: BlockPos) -> Option<BlockId> {
-        Some(if at.y < 0 { self.water_id } else { AIR })
+        Some(self.chunk_ref(at.chunk())?.get(at.local()))
     }
 
     fn chunk_ref(&self, at: ChunkPos) -> Option<&Chunk> {
-        Some(if at.y < 0 { &self.water } else { &self.air })
+        self.0.get(&at)
     }
 }
 
@@ -73,12 +70,15 @@ impl Case {
         let physics = physics.freeze().unwrap();
         let catalog =
             Catalog::read_with_physics(&registry, registry.len(), |_| false, Some(&physics));
-        let sea = Sea {
-            air: Chunk::filled(AIR),
-            water: Chunk::filled(water_id),
-            water_id,
-        };
-
+        let mut sea = Sea(Default::default());
+        for x in -4..=16 {
+            for y in -6..=5 {
+                let chunk = Chunk::filled(if y < 0 { water_id } else { AIR });
+                for z in -4..=8 {
+                    sea.0.insert(ChunkPos::new(x, y, z), chunk.clone());
+                }
+            }
+        }
         let mut cells = Vec::with_capacity(CELLS);
         for x in 0..LENGTH {
             for y in 0..HEIGHT {

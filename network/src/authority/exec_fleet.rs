@@ -180,7 +180,7 @@ fn deploy(
     let blocks = st.deck_blocks()?;
     let kit = Kit::of_plan(plan, &*blocks).context("服务器没有这种载具的部件")?;
     let around: BTreeSet<_> = kit.footprint(at, heading).map(BlockPos::chunk).collect();
-    let mine = around.iter().all(|c| st.grants.may_edit(player, *c));
+    let mine = around.iter().all(|c| st.grants.can_edit_player(player, *c));
     ensure!(mine, "这里不许改动");
     let spent = super::exec_vehicle::stage_item(st, player, &item, false)?;
     let world = st.piece_of_world(&around)?;
@@ -209,7 +209,8 @@ fn park(
     key: SpaceKey,
 ) -> Result<CommandReceipt> {
     let mut around = st.decks.landing(key);
-    around.retain(|c| st.grants.may_edit(who.0, *c));
+    around.retain(|c| st.grants.can_edit_player(who.0, *c));
+    ensure!(!around.is_empty(), "这里不许改动");
     let mut world = st.piece_of_world(&around)?;
     let blocks = st.deck_blocks()?;
     let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);

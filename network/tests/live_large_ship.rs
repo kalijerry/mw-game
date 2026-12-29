@@ -177,8 +177,9 @@ async fn armored_ship_sails_and_synchronizes_over_delayed_quic() -> Result<()> {
     assert!(refused
         .told
         .is_some_and(|text| text.contains("这里不许改动")));
+    driver.check_read_only_park(&observer, first.key).await?;
     assert!(driver
-        .edit(4, first.key, [core[0], core[1] - 1, core[2] - 60], false)
+        .edit(6, first.key, [core[0], core[1] - 1, core[2] - 60], false)
         .await
         .is_err());
 
@@ -211,9 +212,11 @@ async fn armored_ship_sails_and_synchronizes_over_delayed_quic() -> Result<()> {
         latency = latency.max(timed.elapsed());
         let reply = reply.context("服务器丢了驾驶员")?;
         for _ in 0..12 {
+            let clock = Instant::now();
             auth.tick().context("推进海试")?;
+            eprintln!("海试推进一刻 {:?}", clock.elapsed());
+            tokio::try_join!(driver.keep_alive(), observer.keep_alive()).context("为双端续租")?;
         }
-        tokio::try_join!(driver.keep_alive(), observer.keep_alive()).context("为双端续租")?;
         let ((now, view), (other_now, other)) = tokio::try_join!(
             driver.poll(&registry, &catalog),
             observer.poll(&registry, &catalog),
@@ -235,7 +238,7 @@ async fn armored_ship_sails_and_synchronizes_over_delayed_quic() -> Result<()> {
         "外围区块未补齐或船未开动，前进 {sailed:.3} 格"
     );
 
-    for (op, target, put) in [(5, near, true), (6, top, false)] {
+    for (op, target, put) in [(7, near, true), (8, top, false)] {
         driver
             .edit(op, first.key, target, put)
             .await
@@ -261,6 +264,7 @@ async fn armored_ship_sails_and_synchronizes_over_delayed_quic() -> Result<()> {
     let expected = driver.spaces.get(key).unwrap().cells();
     assert_eq!(expected, initial);
     assert_eq!(observer.spaces.get(key).unwrap().cells(), expected);
+    eprintln!("铁甲船 {total} 格，双端 {pages}/{other_pages} 段，驾驶回包 {latency:?}，前进 {sailed:.3} 格");
     auth.save_at_boundary(&dir).context("保存已开过的铁甲船")?;
     task.abort();
     let _ = task.await;
@@ -268,13 +272,16 @@ async fn armored_ship_sails_and_synchronizes_over_delayed_quic() -> Result<()> {
     tokio::time::sleep(Duration::from_millis(300)).await;
 
     let (auth, addr, task) = start(&dir, &access, &id).await.context("打开海试服务端")?;
-    let mut again = Client::join(addr, &id, DRIVER).await?;
+    // 先让重启后的服务端从存档恢复车队，再让玩家加入。
     auth.tick()?;
-    let (_, restored) = again.complete(&registry, &catalog).await?;
+    let mut again = Client::join(addr, &id, DRIVER).await?;
+    let (_, restored) = again
+        .complete(&registry, &catalog)
+        .await
+        .context("重新接收已存档的船")?;
     assert_eq!(restored.key, key.0);
     assert!((restored.pose.at[2] - final_view.pose.at[2]).abs() < 0.1);
     assert_eq!(again.spaces.get(key).unwrap().cells(), expected);
-    eprintln!("铁甲船 {total} 格，双端 {pages}/{other_pages} 段，驾驶回包 {latency:?}，前进 {sailed:.3} 格");
     task.abort();
     Ok(())
 }

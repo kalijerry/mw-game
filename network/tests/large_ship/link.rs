@@ -134,6 +134,35 @@ impl Client {
         Ok(())
     }
 
+    pub(crate) async fn check_read_only_park(&self, observer: &Self, id: u32) -> Result<()> {
+        let action = |op| AuthorityCommand::Vehicle {
+            op,
+            id,
+            pos: super::HELM,
+        };
+        self.connection
+            .submit_command(MODE, OpId(4), &action(2))
+            .await?;
+        assert!(observer
+            .connection
+            .submit_command(MODE, OpId(3), &action(3))
+            .await
+            .is_err());
+        let refused = observer
+            .connection
+            .vehicles()
+            .fetch(MODE, &observer.playback.ask())
+            .await?;
+        // 停车只看有写权的区块。出生块以外不交给落地检查。
+        assert!(refused
+            .told
+            .is_some_and(|text| text.contains("周围还没加载")));
+        self.connection
+            .submit_command(MODE, OpId(5), &action(1))
+            .await?;
+        Ok(())
+    }
+
     pub(crate) async fn keep_alive(&self) -> Result<()> {
         keep_alive(&self.connection, self.lease).await
     }

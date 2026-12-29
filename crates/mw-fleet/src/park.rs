@@ -90,6 +90,10 @@ impl Fleet {
         let base: [Coord; 3] = std::array::from_fn(|i| mid[i].floor() as Coord - coord(moved[i]));
 
         let source = spaces.get(key).ok_or(Stuck::Missing)?.cells();
+        // 可用区块的总容量都不够时，不必摆正大船并逐个尝试偏移。
+        if source.len() > world.loaded_count().saturating_mul(mw_world::CHUNK_VOLUME) {
+            return Err(Stuck::Unloaded);
+        }
         let upright = spaces.create(None);
         if let Some(s) = spaces.get_mut(upright) {
             for (p, block) in &source {

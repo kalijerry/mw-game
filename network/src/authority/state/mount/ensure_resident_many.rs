@@ -91,9 +91,11 @@ impl AuthorityState {
                 .min(MAX_RESIDENT_HARD.saturating_sub(ordinary))
     }
 
-    /// 正常视野和现有加载票安排完后，船体物理还可以保留多少区块。
+    /// 只扣除必须常驻的加载票和工地，多个玩家的视野可能互相重叠。
+    /// 安装时由 resident_limit 按真实驻留量执行总上限，不提前扣掉理论视野。
     pub(in crate::authority) fn craft_chunk_budget(&self) -> usize {
-        MAX_RESIDENT_HARD.saturating_sub(self.ordinary_resident_limit(&self.active_centers()))
+        let held = self.load_tickets.world_chunk_count() + self.crew_held_count();
+        MAX_RESIDENT_HARD.saturating_sub(held)
     }
 
     fn ordinary_resident_limit(&self, centers: &[ChunkPos]) -> usize {
