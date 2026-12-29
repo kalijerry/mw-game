@@ -15,6 +15,8 @@ mod idle;
 mod mount;
 mod rail;
 mod shared;
+pub mod sky_aqua_mount;
+pub mod vessel_roster;
 mod wagon;
 
 /// 重力加速度（格/秒²），取底座统一物理的主世界基准，载具不另设数值。
