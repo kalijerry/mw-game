@@ -10,7 +10,9 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::save_read::block_registry;
 use anyhow::{anyhow, Context, Result};
 use mw_runtime::World;
-use mw_save::{ChunkStore, DirStore, StateStore};
+#[cfg(test)]
+use mw_save::ChunkStore;
+use mw_save::StateStore;
 use mw_session::Server as SessionServer;
 use mw_world::{Chunk, ChunkPos};
 use std::collections::BTreeSet;
@@ -35,38 +37,15 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         super::tick::tick(st)?;
     }
     let (batch, marks) = stage(st, dir)?;
-    settle(st, marks, batch.write())
+    let (written, reused) = batch.write();
+    settle(st, marks, written, reused)
 }
 
-/// 任一维度还有要等送达的世界通知，这时存不了。
-pub(super) fn awaiting(st: &mut AuthorityState) -> bool {
-    let waits = |st: &mut AuthorityState| st.world.awaited_events() > 0;
-    waits(st) || (st.extra_dims().iter()).any(|dim| st.in_dim(dim, waits).unwrap_or(false))
-}
+#[cfg(test)]
+use batch::put_all;
+pub(super) use batch::{Batch, Reused};
 
-/// 已编码的状态域加区块拷贝，提交时不再需要模拟状态。
-pub(super) struct Batch {
-    store: DirStore,
-    main: Arc<Copies>,
-    dims: Vec<(String, Arc<Copies>)>,
-}
-
-impl Batch {
-    /// 写出区块并提交成一代。失败时盘上仍是上一代。
-    pub(super) fn write(mut self) -> Result<()> {
-        for (slug, copies) in &self.dims {
-            self.store.in_dimension(slug, |s| put_all(s, copies));
-        }
-        put_all(&mut self.store, &self.main);
-        Ok(self.store.flush()?)
-    }
-}
-
-fn put_all(store: &mut impl ChunkStore, copies: &Copies) {
-    for (pos, chunk) in copies {
-        store.put(*pos, chunk);
-    }
-}
+mod batch;
 
 /// 提交成功后要登记的内容。
 pub(super) struct Marks {
@@ -95,12 +74,14 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     }
     let names = st.catalog.block_names.iter().skip(1).map(String::as_str);
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
-    let mut store = DirStore::open(dir, &reg)?;
+    let mut store = super::boundary_bg::open_or_reuse_store(st, dir, &reg)?;
     store.begin_batch();
     let players = super::players_io::stage_players(st, &mut store)?;
-    // 容器、体征、饮食分片与玩家分片、世界同一批次，只写有变化的。
     st.dim.chests.catch_up_all(st.dim.world.now_ms());
-    let chests = st.chests.stage_save(&mut store)?;
+    let (chests, deferred_chests) = match st.chests.stage_save_deferred() {
+        Some((rev, d)) => (Some(rev), Some(d)),
+        None => (None, None),
+    };
     let vitals = st.life.vitals.stage_save(&mut store)?;
     let diets = st.life.diets.stage_save(&mut store)?;
     st.server.srv_world.save_rules(&mut store)?;
@@ -141,9 +122,11 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     if let Some(claims) = &st.packs.claims {
         claims.save(&mut store)?;
     }
-    if let Some(factory) = &mut st.factory {
-        factory.save(&mut store)?;
-    }
+    let deferred = st
+        .factory
+        .as_mut()
+        .map(|factory| factory.save_deferred(&mut store))
+        .transpose()?;
     // 玩家分片与世界同一批次提交，所以本代已含日志里到当前最后一条为止的全部记录。
     if let Some(log) = &st.storage.handoff {
         store.write_state(super::handoff::JOURNAL_DOMAIN, &log.state_bytes())?;
@@ -168,6 +151,8 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
             .iter()
             .map(|d| (d.dim.file_slug(), Arc::clone(&d.chunks)))
             .collect(),
+        deferred,
+        deferred_chests,
     };
     let marks = Marks {
         dir: dir.to_path_buf(),
@@ -181,11 +166,34 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     Ok((batch, marks))
 }
 
+pub(super) fn awaiting(st: &mut AuthorityState) -> bool {
+    let waits = |st: &mut AuthorityState| st.world.awaited_events() > 0;
+    waits(st) || (st.extra_dims().iter()).any(|dim| st.in_dim(dim, waits).unwrap_or(false))
+}
+
 /// 按写盘结果收尾，并把结果原样交回。
-pub(super) fn settle(st: &mut AuthorityState, marks: Marks, written: Result<()>) -> Result<()> {
+pub(super) fn settle(
+    st: &mut AuthorityState,
+    marks: Marks,
+    written: Result<()>,
+    reused: Option<Reused>,
+) -> Result<()> {
     if written.is_err() {
         roll_back(st);
         return written;
+    }
+    if let Some(reused) = reused {
+        if let Some(pages) = reused.block_pages {
+            if let Some(factory) = &mut st.factory {
+                factory.restore_block_pages(pages);
+            }
+        }
+        if let Some(pages) = reused.chest_pages {
+            st.chests.restore_pages(pages);
+        }
+        if marks.dir == st.storage.save_dir {
+            st.storage.store = Some((marks.dir.clone(), reused.store));
+        }
     }
     st.players.mark_saved(&marks.players);
     st.life.vitals.mark_saved(&marks.vitals);

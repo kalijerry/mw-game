@@ -83,7 +83,7 @@ fn get_mode(r: &mut Reader) -> Result<Mode, String> {
     })
 }
 
-fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
+pub(crate) fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
     let mut w = Writer::new();
     w.u8(VERSION);
     put_slots(&mut w, names, &s.input);

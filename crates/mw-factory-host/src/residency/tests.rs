@@ -47,3 +47,53 @@ fn page_keys_of_the_three_kinds_never_meet() {
     assert_eq!(page_of(BlockPos::new(-1, -1, -1)) & WIRE_PAGES, 0);
     assert_eq!((u64::from(u32::MAX) / RUN) & (POWER_PAGES | WIRE_PAGES), 0);
 }
+
+#[test]
+fn cached_resident_revs_skip_reencode_and_recover_after_rollback() {
+    use mw_machine::Plant;
+    use mw_power::{FlowAllocator, Grid, GridSpec};
+    use mw_save::SaveError;
+    use std::collections::BTreeMap;
+
+    #[derive(Default)]
+    struct Mem {
+        map: BTreeMap<String, Vec<u8>>,
+        writes: usize,
+    }
+    impl StateStore for Mem {
+        fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
+            Ok(self.map.get(domain).cloned())
+        }
+        fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
+            self.writes += 1;
+            self.map.insert(domain.to_string(), bytes.to_vec());
+            Ok(())
+        }
+        fn immutable_generations(&self) -> bool {
+            true
+        }
+    }
+
+    let mut factory = Factory::new(Plant::new(
+        Grid::new(GridSpec::default()),
+        Box::new(FlowAllocator),
+    ));
+    let mut mem = Mem::default();
+    let mut state = SiteLedger::default();
+    save(&factory, &mut mem, &mut state).unwrap();
+    let first_writes = mem.writes;
+    assert_eq!(first_writes, 1);
+
+    // 布局未变、仅推进时钟：不重写任何页，仅更新根目录字节。
+    factory.plant.advance_to(100).unwrap();
+    save(&factory, &mut mem, &mut state).unwrap();
+    assert_eq!(mem.writes, first_writes + 1);
+
+    // 模拟回退/丢失目录：惰性回填仍能成功重写。
+    mem.map.clear();
+    save(&factory, &mut mem, &mut state).unwrap();
+    let dir = mem.map[DOMAIN].clone();
+    let parsed = read_paged_with(&mut |n| Ok(mem.map.get(n).cloned()), DOMAIN, &dir).unwrap();
+    let idx = Index::decode(&parsed.root, parsed.pages.iter().map(|p| p.2.as_slice())).unwrap();
+    assert_eq!(idx.at, 100);
+}

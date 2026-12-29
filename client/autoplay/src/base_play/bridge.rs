@@ -1,34 +1,15 @@
 //! 纯底座跨维度搭桥与传送门步入辅助（绝不调用传送或改世界命令）。
 
+use super::bridge_progress::{
+    advance_bridge_progress, classify_step_bridge, horiz_dist_from_cell, StepOutcome,
+    BRIDGE_ARRIVE_HORIZ, MAX_STALL_STEPS,
+};
 use super::common::{clear_cell, hold_bridge_block, in_dim, solid_block_under};
 use crate::bot::{Bot, Stuck};
 use crate::path::mid;
 use glam::Vec3;
 use mw_player::FrameInput;
 use mw_world::{BlockPos, Coord};
-
-/// 连续无进展的步数上限（防止卡在墙角、空隙或岩浆边缘无限重试）。
-pub(crate) const MAX_STALL_STEPS: u32 = 4;
-
-/// 判断当前距目标的水平距离是否相对历史最佳距离有实质缩短。
-pub(crate) fn made_horiz_progress(best_dist: f32, cur_dist: f32) -> bool {
-    cur_dist + 0.25 < best_dist
-}
-
-/// 更新水平进展跟踪：返回 `(new_best, new_stall_steps, stalled)`。
-pub(crate) fn advance_bridge_progress(
-    best_dist: f32,
-    cur_dist: f32,
-    stall_steps: u32,
-    max_stall: u32,
-) -> (f32, u32, bool) {
-    if made_horiz_progress(best_dist, cur_dist) {
-        (cur_dist, 0, false)
-    } else {
-        let next_stall = stall_steps.saturating_add(1);
-        (best_dist, next_stall, next_stall >= max_stall)
-    }
-}
 
 /// 沿安全高度 `bridge_y` 朝 `goal` 逐格搭桥或行走，最多走 `max_steps` 格。
 pub(crate) fn bridge_toward(
@@ -39,7 +20,7 @@ pub(crate) fn bridge_toward(
 ) -> Result<(), Stuck> {
     let start_dim = bot.game.active_dimension_slug().to_owned();
     let start = bot.cell();
-    let mut best_dist = (goal.x - (start.x as f32 + 0.5)).hypot(goal.z - (start.z as f32 + 0.5));
+    let mut best_dist = horiz_dist_from_cell(start, goal);
     let mut stall_steps = 0u32;
     let mut last_y = start.y;
     for _ in 0..max_steps {
@@ -53,15 +34,15 @@ pub(crate) fn bridge_toward(
         if bot.game.active_dimension_slug() != start_dim {
             return Ok(());
         }
+        let me = bot.cell();
+        if horiz_dist_from_cell(me, goal) < BRIDGE_ARRIVE_HORIZ {
+            return Ok(());
+        }
         if bot.health < 14 && bot.have("berry") > 0 {
             super::common::eat_if_hurt(bot);
         }
-        let me = bot.cell();
-        let dx = goal.x - (me.x as f32 + 0.5);
-        let dz = goal.z - (me.z as f32 + 0.5);
-        if dx.hypot(dz) < 2.2 {
-            return Ok(());
-        }
+        let dx = f64::from(goal.x) - (me.x as f64 + 0.5);
+        let dz = f64::from(goal.z) - (me.z as f64 + 0.5);
         let step_dir = if dx.abs() >= dz.abs() {
             [if dx > 0.0 { 1 } else { -1 }, 0]
         } else {
@@ -100,7 +81,7 @@ pub(crate) fn bridge_toward(
             return Ok(());
         }
         let after = bot.cell();
-        let after_dist = (goal.x - (after.x as f32 + 0.5)).hypot(goal.z - (after.z as f32 + 0.5));
+        let after_dist = horiz_dist_from_cell(after, goal);
         let (next_best, next_stall, stalled) =
             advance_bridge_progress(best_dist, after_dist, stall_steps, MAX_STALL_STEPS);
         best_dist = next_best;
@@ -247,7 +228,7 @@ pub(crate) fn walk_into_portal(
     Err(format!("未能通过传送门进入 {want_dim}"))
 }
 
-/// 包装 `bridge_toward`：超时立即返回错误；连续无进展达 `MAX_STALL_STEPS` 时报错。
+/// 包装 `bridge_toward`：超时立即返回错误；未推进帧或连续无进展达 `MAX_STALL_STEPS` 时报错。
 pub(crate) fn step_bridge(
     bot: &mut Bot,
     goal: Vec3,
@@ -256,41 +237,32 @@ pub(crate) fn step_bridge(
     stalls: &mut u32,
     label: &str,
 ) -> Result<bool, Stuck> {
-    match bridge_toward(bot, goal, bridge_y, steps) {
-        Ok(()) => {
+    let start_time = bot.diary.all.total();
+    let start_dim = bot.game.active_dimension_slug().to_owned();
+    let res = bridge_toward(bot, goal, bridge_y, steps);
+    let progressed =
+        bot.diary.all.total() > start_time || bot.game.active_dimension_slug() != start_dim;
+    match classify_step_bridge(
+        res,
+        progressed,
+        bot.late(),
+        *stalls,
+        label,
+        bot.feet(),
+        goal,
+    ) {
+        StepOutcome::Progressed => {
             *stalls = 0;
             Ok(true)
         }
-        Err(e) if bot.late() || *stalls + 1 >= MAX_STALL_STEPS => Err(e),
-        Err(e) => {
-            *stalls += 1;
-            eprintln!("    [搭桥] {label}无进展（{stalls}/{MAX_STALL_STEPS}）：{e}");
+        StepOutcome::Stalled {
+            next_stalls,
+            reason,
+        } => {
+            *stalls = next_stalls;
+            eprintln!("    [搭桥] {label}无进展（{stalls}/{MAX_STALL_STEPS}）：{reason}");
             Ok(false)
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{advance_bridge_progress, made_horiz_progress, MAX_STALL_STEPS};
-
-    #[test]
-    fn horiz_progress_requires_minimum_gain() {
-        assert!(made_horiz_progress(10.0, 9.7));
-        assert!(!made_horiz_progress(10.0, 9.8));
-        assert!(!made_horiz_progress(10.0, 10.5));
-    }
-
-    #[test]
-    fn bridge_progress_resets_and_stalls_at_cap() {
-        let (best, stall, stalled) = advance_bridge_progress(10.0, 9.0, 2, MAX_STALL_STEPS);
-        assert_eq!((best, stall, stalled), (9.0, 0, false));
-        let mut cur = (best, stall, stalled);
-        for step in 1..MAX_STALL_STEPS {
-            cur = advance_bridge_progress(cur.0, 9.0, cur.1, MAX_STALL_STEPS);
-            assert_eq!(cur, (9.0, step, false));
-        }
-        cur = advance_bridge_progress(cur.0, 9.0, cur.1, MAX_STALL_STEPS);
-        assert_eq!(cur, (9.0, MAX_STALL_STEPS, true));
+        StepOutcome::Failed(reason) => Err(reason),
     }
 }

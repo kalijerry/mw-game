@@ -48,6 +48,9 @@ fn player(items: &ItemRegistry, id: u64, revision: u64, count: u32) -> PlayerSta
         dimension: MAIN_DIMENSION.into(),
         at: Vec::new(),
         progress: mw_items::PlayerProgress::default(),
+        stats: Vec::new(),
+        advancements: Vec::new(),
+        journal_rev: None,
     }
 }
 

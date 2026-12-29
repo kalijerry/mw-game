@@ -209,7 +209,12 @@ fn commit(
         let skipped = !Stage::is_empty(&env);
         st.note_sleep(player, bed, skipped);
         if skipped {
-            let said = if is_bed_at(st, bed) {
+            let bed_name = bed_name_at(st, bed);
+            if let Some(name) = bed_name.as_deref() {
+                let straw = name.contains("straw") || name.contains("mat_bed");
+                super::quest::advancements::record_sleep(st, player, straw);
+            }
+            let said = if bed_name.is_some() {
                 "已入睡至黎明，并绑定床铺重生点"
             } else {
                 "靠着篝火睡到了天亮（没有床，重生点不变）"
@@ -225,15 +230,16 @@ fn commit(
     Ok(expected)
 }
 
-/// `at` 处是床，不是能靠着过夜的篝火。
-fn is_bed_at(st: &AuthorityState, at: [Coord; 3]) -> bool {
+/// 若 `at` 处是床（含普通床与草席床），返回其方块名；篝火等临时休息点返回 `None`。
+fn bed_name_at(st: &AuthorityState, at: [Coord; 3]) -> Option<String> {
     let block = st.terrain_snapshot().ok().and_then(|snapshot| {
         let terrain =
             LocalTerrain::gather(snapshot, &st.catalog.block_table, &st.chunk_revs, at, at);
         terrain.block(at)
     });
-    let name = block.and_then(|b| st.catalog.block_names.get(b.0 as usize));
-    name.is_some_and(|n| mw_sandbox::bed::is_bed(n))
+    let name = block.and_then(|b| st.catalog.block_names.get(b.0 as usize))?;
+    (mw_sandbox::bed::is_bed(name) || name.contains("straw_bed") || name.contains("mat_bed"))
+        .then(|| name.clone())
 }
 
 /// 环境差量的日志部分：修订取太阳偏移（补码按 `u64` 存），提交前后相同则没有。

@@ -168,6 +168,7 @@ impl VoxelGame {
             copied_recipe: None,
             swept: None,
             build: Default::default(),
+            build_assist: Default::default(),
             sculpt: Default::default(),
             sculpt_allowed: false,
             sculpt_attack_was_held: false,

@@ -37,9 +37,29 @@ fn crafter_layout(title: &str) -> MachineSpec {
     }
 }
 
-fn layout(title: &str, slots: usize) -> MachineSpec {
+/// 发射器与投掷器固定 3×3 九格窗口。
+fn emitter_layout(title: &str) -> MachineSpec {
+    let slots = (0..9)
+        .map(|i| SlotSpec {
+            x: (i % 3) as f32 * 39.0 + 3.0 * 39.0,
+            y: (i / 3) as f32 * 39.0,
+            role: SlotRole::Input,
+        })
+        .collect();
+    MachineSpec {
+        title: title.to_string(),
+        height: 3.0 * 39.0,
+        slots,
+        gauges: Vec::new(),
+    }
+}
+
+fn layout(title: &str, slots: usize, emitter: bool) -> MachineSpec {
     if slots == CRAFTER_SLOTS {
         return crafter_layout(title);
+    }
+    if emitter && slots == 9 {
+        return emitter_layout(title);
     }
     let rows = slots.div_ceil(CHEST_COLS);
     MachineSpec {
@@ -65,7 +85,7 @@ struct ChestAdapter<'a> {
 }
 
 impl<'a> ChestAdapter<'a> {
-    fn new(chest: &'a mut Chest, title: &str) -> Self {
+    fn new(chest: &'a mut Chest, title: &str, emitter: bool) -> Self {
         let view = chest.window_slots();
         let n = view.len();
         let mut slots = Inventory::new(n);
@@ -74,7 +94,7 @@ impl<'a> ChestAdapter<'a> {
         }
         Self {
             chest,
-            spec: layout(title, n),
+            spec: layout(title, n, emitter),
             slots,
             crafter: None,
         }
@@ -198,7 +218,7 @@ impl VoxelUi {
         let capacity = self.ui.player().inv.len();
         let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
         let panel = self.crafter_panel(game, &chest);
-        let mut adapter = ChestAdapter::new(&mut chest, &name);
+        let mut adapter = ChestAdapter::new(&mut chest, &name, game.is_emitter_at(pos));
         adapter.crafter = panel;
         self.ui.ui.open_machine(&adapter, capacity);
         self.chest = Some(pos);
@@ -227,8 +247,9 @@ impl VoxelUi {
         };
         let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
         let panel = self.crafter_panel(game, &chest);
+        let emitter = game.is_emitter_at(pos);
         let ui = &mut self.ui;
-        let mut adapter = ChestAdapter::new(&mut chest, &name);
+        let mut adapter = ChestAdapter::new(&mut chest, &name, emitter);
         adapter.crafter = panel;
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
@@ -257,12 +278,12 @@ fn chest_window_keeps_data_on_transfer_and_refunds_the_exact_excess() {
     let b = items.with_entry(pick, "tool.wear", Some(8u32.to_le_bytes().to_vec()));
     let mut chest = Chest::new(2, items);
     assert_eq!(chest.give(a), 1);
-    let mut adapter = ChestAdapter::new(&mut chest, "test");
+    let mut adapter = ChestAdapter::new(&mut chest, "test", false);
     assert_eq!(adapter.inv().get(0), Some(a));
     adapter.inv_mut().set(1, Some(b.with_count(2)));
     assert_eq!(adapter.finish(), vec![b]);
     assert_eq!(chest.slots(), &[Some(a), Some(b)]);
-    let mut adapter = ChestAdapter::new(&mut chest, "test");
+    let mut adapter = ChestAdapter::new(&mut chest, "test", false);
     assert_eq!(adapter.inv_mut().take_from(0, 1), Some(a));
     assert!(adapter.finish().is_empty());
     assert_eq!(chest.slots(), &[None, Some(b)]);

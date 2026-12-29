@@ -183,6 +183,7 @@ fn describe(cmd: &SessionCmd) -> (Action, Option<Button>, Option<[Coord; 3]>) {
         | C::GridClear
         | C::Throw { .. }
         | C::Palette { .. }
+        | C::PickBlock { .. }
         | C::Vault { .. }
         | C::Enchant(_) => (Action::Inventory, None, None),
         _ => (Action::Other, None, None),

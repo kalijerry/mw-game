@@ -36,18 +36,31 @@ fn dirty_tracks_saves_and_revision_never_regresses_after_reload() {
     let mut p = players();
     let id = PlayerId(1);
     p.admit(id, None, [0.0; 3], 0);
-    assert_eq!(p.dirty().len(), 1, "new player needs a first save");
+    assert_eq!(p.dirty().unwrap().len(), 1, "new player needs a first save");
     p.give(id, "stone", 1, 1).unwrap();
-    let dirty = p.dirty();
+    let dirty = p.dirty().unwrap();
     let saved_rev = dirty[0].0.revision;
     p.mark_saved(&dirty);
-    assert!(p.dirty().is_empty());
+    assert!(p.dirty().unwrap().is_empty());
 
     let mut q = players();
     q.admit(id, Some(dirty[0].0.clone()), [0.0; 3], 0);
-    assert!(q.dirty().is_empty(), "loaded shard is not dirty");
+    assert!(q.dirty().unwrap().is_empty(), "loaded shard is not dirty");
+    let stable_before = q.stable_rev(id);
+    q.with_stats_mut(id, true, |s| s.add_jump(3));
+    assert_eq!(
+        q.stable_rev(id),
+        stable_before,
+        "stats must not shift stable_rev"
+    );
+    let stats_dirty = q.dirty().unwrap();
+    assert_eq!(stats_dirty.len(), 1);
+    assert!(stats_dirty[0].0.revision > saved_rev);
+    assert_eq!(stats_dirty[0].0.journal_rev, Some(stable_before));
+    q.mark_saved(&stats_dirty);
+    assert!(q.dirty().unwrap().is_empty());
     q.give(id, "stone", 1, 2).unwrap();
-    assert!(q.dirty()[0].0.revision > saved_rev);
+    assert!(q.dirty().unwrap()[0].0.revision > stats_dirty[0].0.revision);
 }
 
 fn players_with(records: &[(&str, &str)]) -> Players {
@@ -83,7 +96,7 @@ fn stored_player_mode_overrides_creative_world_default() {
     let id = PlayerId(1);
     let mut survival_world = players_with(&[]);
     survival_world.admit(id, None, [0.0; 3], 0);
-    let saved = survival_world.dirty()[0].0.clone();
+    let saved = survival_world.dirty().unwrap()[0].0.clone();
     assert_eq!(saved.mode, StoreMode::Survival);
 
     let mut creative_world = players_with(&[(super::super::new_world::GAMEMODE_KEY, "creative")]);
