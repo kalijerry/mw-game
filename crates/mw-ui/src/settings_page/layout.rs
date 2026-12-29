@@ -78,6 +78,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::AudioMovement),
             Cell::Field(Field::AudioCreatures),
             Cell::Field(Field::AudioUi),
+            Cell::SoundMute,
         ],
     ),
     ("settings.tab.interface", INTERFACE),
@@ -101,6 +102,8 @@ pub enum Cell {
     Keys,
     /// 打开手柄按键设置。
     PadBinds,
+    /// 打开单独静音列表。
+    SoundMute,
     /// 打开性能测试页。
     PerfTest,
 }

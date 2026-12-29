@@ -183,6 +183,13 @@ impl Menu {
             Page::PadBinds => self
                 .pad_binds
                 .draw(self.size, self.pointer, &self.settings, out),
+            Page::SoundMute => self.sound_mute.draw(
+                self.size,
+                self.pointer,
+                &self.sound_mute_state,
+                &self.settings,
+                out,
+            ),
             Page::Lab => self.draw_lab(out),
             Page::Lan => self.draw_lan(out),
         }

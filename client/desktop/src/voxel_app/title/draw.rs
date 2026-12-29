@@ -112,6 +112,10 @@ impl TitleScene {
                                 self.save_title_settings();
                             }
                         }
+                        TitleAction::PreviewSound { id, channel } => {
+                            let notice = self.shell.sfx.preview_sound(&id, channel);
+                            self.title.set_sound_mute_notice(notice);
+                        }
                         TitleAction::DismissCrashBanner { file_name } => {
                             if let Err(e) = crate::diag::acknowledge_crash(&file_name) {
                                 let msg = mw_ui::i18n::tr_args(
@@ -129,6 +133,9 @@ impl TitleScene {
                 }
             }
             self.shell.sfx.play_ui_sounds(self.title.take_sounds());
+            if self.title.sound_mute_open() {
+                self.title.set_recent_sounds(self.shell.sfx.recent_sounds());
+            }
             self.serve_keymap_request();
             let keyboard = self.title.wants_keyboard();
             let tapped = input.iter().any(|e| {
