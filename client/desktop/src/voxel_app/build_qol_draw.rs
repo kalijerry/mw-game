@@ -123,13 +123,7 @@ fn push_arrow(out: &mut Vec<Cube>, origin: [f64; 3], dir: [i32; 3], color: u32) 
         });
     }
     // 箭头两翼：在垂直于朝向的水平或侧轴上展开。
-    let side = if dir[0] != 0 {
-        [0, 0, 1]
-    } else if dir[2] != 0 {
-        [1, 0, 0]
-    } else {
-        [1, 0, 0]
-    };
+    let side = if dir[0] != 0 { [0, 0, 1] } else { [1, 0, 0] };
     for sign in [-1.0, 1.0] {
         out.push(Cube {
             center: [0, 1, 2]

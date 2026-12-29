@@ -44,6 +44,13 @@ pub enum RangePreview {
     Replace { from: Option<String>, to: String },
 }
 
+/// 水平镜像预览返回值：`(对称轴, 源选区最小/最大角, 镜像选区最小/最大角)`。
+pub type MirrorOutline = (
+    MirrorAxis,
+    ([Coord; 3], [Coord; 3]),
+    ([Coord; 3], [Coord; 3]),
+);
+
 /// 客户端镜像对称线与范围建构预览状态。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BuildAssist {
@@ -199,13 +206,7 @@ impl VoxelGame {
     }
 
     /// 若当前已授权且同时设置了水平镜像平面与雕刻选区，返回 `(对称轴, 源框, 镜像框)`。
-    pub fn mirror_preview_outline(
-        &self,
-    ) -> Option<(
-        MirrorAxis,
-        ([Coord; 3], [Coord; 3]),
-        ([Coord; 3], [Coord; 3]),
-    )> {
+    pub fn mirror_preview_outline(&self) -> Option<MirrorOutline> {
         if !self.sculpt_allowed {
             return None;
         }
