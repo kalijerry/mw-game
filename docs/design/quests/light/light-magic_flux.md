@@ -34,6 +34,6 @@
 | light:f_depot | 集中供料 | light:a_plant | 放置 work_depot ×1；放置 area_placer 或 area_leveler ×1 | iron_plate ×16 |
 | light:a_plant_use | 区域种植开工 | light:a_plant、light:p_fields | 持有 小麦 ×128 | 小麦种子 ×4 |
 | light:a_place_use | 区域放置开工 | light:a_place、light:f_bank | 放置 石楼梯 ×32 | organic_waste ×8 |
-| light:f_estate | 自动庄园 | light:a_plant、light:p_green | 放置 area_planter ×1；放置 area_grower ×1；持有 小麦 或 produce_carrot 或 produce_potato 或 produce_rice ×128 | seed_rice ×4 |
+| light:f_estate | 自动庄园 | light:a_plant、light:p_green | 放置 area_planter ×1；放置 area_grower ×1；持有 小麦 或 胡萝卜 或 薯 或 produce_rice ×128 | seed_rice ×4 |
 | light:f_core3 | 三级核心 | light:f_core2、light:m_alloy_stock | 放置 life_altar_core_t3 ×1 | organic_waste ×8 |
 | light:f_portable | 便携祭坛 | light:f_core2、light:l_cloth | 持有 life_altar_portable ×1 | cloth ×16 |
