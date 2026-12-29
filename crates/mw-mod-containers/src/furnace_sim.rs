@@ -47,10 +47,7 @@ pub fn step_furnace_with_rate(
         let matched = match_recipe(slots, burn, items, recipes);
         let can_smelt = matched.is_some();
         if burn.fuel_left_ms < rate {
-            if burn.fuel_left_ms > 0 {
-                // 若存在低于单毫秒燃料消耗倍率的余量，直接归零以便一致衔接下一份燃料。
-                burn.fuel_left_ms = 0;
-            }
+            burn.fuel_left_ms = 0;
             if !can_smelt || !consume_one_fuel(slots, burn, items) {
                 // 燃料耗尽：保留当前配方与进度以便续烧。
                 if matched.is_none() && !active_still_valid(slots, burn, recipes) {
@@ -60,6 +57,9 @@ pub fn step_furnace_with_rate(
             }
         }
         let fuel_steps = burn.fuel_left_ms / rate;
+        if fuel_steps == 0 {
+            break;
+        }
         if let Some((recipe_id, duration_ms)) = matched {
             if burn.recipe.as_deref() != Some(recipe_id.as_str()) {
                 burn.recipe = Some(recipe_id);

@@ -147,3 +147,115 @@ fn cake_comparator_tracks_seven_bites_and_sleep_pct_gates_two_players() {
     st.set_players_sleeping_percentage(101);
     assert!(!st.all_asleep_with(p1));
 }
+
+#[test]
+fn campfire_cook_and_extinguish_defer_memory_mutation_until_commit() {
+    use crate::authority::act_terrain::LocalTerrain;
+    use crate::authority::act_views::DropsSnap;
+    use crate::authority::fishing::Used;
+    use crate::authority::hand_use::campfire_cook::{apply_effect, plan_cook_or_toggle};
+    use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
+    use mw_actions::base::BaseViews;
+    use mw_items::ItemStack;
+    use mw_mod_player::Mode;
+    use std::collections::VecDeque;
+
+    let (mut st, reg) = build_state();
+    let fire_id = reg.lookup(CAMPFIRE).unwrap();
+    let pos: [Coord; 3] = [4, 5, 4];
+    st.land_block_edits(vec![(BlockPos::new(pos[0], pos[1], pos[2]), fire_id)]);
+
+    let p = PlayerId(7);
+    let feet = [4.5, 5.0, 4.5];
+    st.players.admit(p, None, feet, 0);
+    let fish = st.players.reg.id("raw_fish").unwrap();
+    let shovel = st.players.reg.id("iron_shovel").unwrap();
+    let mut core = st.players.core(p).unwrap().clone();
+    core.mode = Mode::Survival;
+    core.survival.inv.set(0, Some(ItemStack::new(fish, 1)));
+    core.survival.inv.set(1, Some(ItemStack::new(shovel, 1)));
+    core.survival.selected = 0;
+    let mut pstate = mw_mod_player::PlayersState::new(st.players.reg.clone());
+    pstate.insert(p.0, core, 0);
+
+    // 预留一个变色篝火记录，验证熄灭计划失败/未提交前不会提前清空。
+    let dim = DimensionId::main();
+    st.tools.campfires.color.push(super::campfire::Burning {
+        dim: dim.clone(),
+        at: pos,
+        by: p,
+        until_ms: 9_999,
+        next: VecDeque::new(),
+        soil: false,
+    });
+
+    let tsnap = st
+        .world
+        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+        .unwrap()
+        .1;
+    let terrain = LocalTerrain::gather(
+        tsnap,
+        &st.catalog.block_table,
+        &st.chunk_revs,
+        [0, 0, 0],
+        [8, 8, 8],
+    );
+    let boxes = st.chests.snap(&[]);
+    let drops = DropsSnap::new(None, 0);
+    let views = BaseViews {
+        player: &pstate,
+        terrain: &terrain,
+        containers: &boxes,
+        drops: &drops,
+        gate: &mw_runtime::action::OpenGate,
+    };
+    let used = plan_cook_or_toggle(&mut st, &views, p, pos).unwrap();
+    assert!(matches!(used, Some(Used::Campfire(_, _))));
+    assert_eq!(
+        st.tools.campfires.cook_len(&dim, pos),
+        0,
+        "提交前不得写入挂烤"
+    );
+    assert_eq!(st.tools.campfires.color.len(), 1, "不得提前清掉变色");
+
+    // 模拟提交成功后执行 apply_effect。
+    if let Some(Used::Campfire(_, effect)) = used {
+        apply_effect(&mut st, effect);
+    }
+    assert_eq!(st.tools.campfires.cook_len(&dim, pos), 1);
+
+    // 切到铁铲熄灭：同样在提交前不清空 color，提交后才清空。
+    let mut core = pstate.core(p.0).unwrap().clone();
+    core.survival.selected = 1;
+    pstate.insert(p.0, core, 1);
+    let views = BaseViews {
+        player: &pstate,
+        terrain: &terrain,
+        containers: &boxes,
+        drops: &drops,
+        gate: &mw_runtime::action::OpenGate,
+    };
+    let used = plan_cook_or_toggle(&mut st, &views, p, pos).unwrap();
+    assert!(matches!(used, Some(Used::Campfire(_, _))));
+    assert_eq!(st.tools.campfires.color.len(), 1, "提交前不得清空火色");
+    if let Some(Used::Campfire(_, effect)) = used {
+        apply_effect(&mut st, effect);
+    }
+    assert!(st.tools.campfires.color.is_empty());
+
+    // 站远超出触达导致 check_aim 失败：零污染。
+    let mut core = pstate.core(p.0).unwrap().clone();
+    core.pose.pos = [40.0, 5.0, 40.0];
+    core.survival.selected = 0;
+    pstate.insert(p.0, core, 2);
+    let views = BaseViews {
+        player: &pstate,
+        terrain: &terrain,
+        containers: &boxes,
+        drops: &drops,
+        gate: &mw_runtime::action::OpenGate,
+    };
+    assert!(plan_cook_or_toggle(&mut st, &views, p, pos).is_err());
+    assert_eq!(st.tools.campfires.cook_len(&dim, pos), 1);
+}

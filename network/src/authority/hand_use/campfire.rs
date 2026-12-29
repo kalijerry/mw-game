@@ -27,12 +27,12 @@ use std::collections::{BTreeMap, VecDeque};
 pub(super) struct Burning {
     pub(super) dim: DimensionId,
     pub(super) at: [Coord; 3],
-    by: PlayerId,
+    pub(super) by: PlayerId,
     /// 当前颜色何时结束；0 表示第一种颜色还没点上。
-    until_ms: u64,
-    next: VecDeque<Flame>,
+    pub(super) until_ms: u64,
+    pub(super) next: VecDeque<Flame>,
     /// 提示用哪一句：认出手里的矿，还是探到地下的矿。
-    soil: bool,
+    pub(super) soil: bool,
 }
 
 /// 全部正在变色、挂烤或有人坐着的露营状态。

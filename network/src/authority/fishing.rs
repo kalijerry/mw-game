@@ -80,9 +80,19 @@ pub(super) enum Used {
     Commit(Box<Planned>),
     /// 整体搬迁：背包、地形和工厂里停放的内容一起提交。
     Move(Box<(Planned, mw_mod_factory::FactoryStage)>),
+    /// 提交成功后才更新内存态的篝火效果（避免校验/提交失败时刷物品或丢火色）。
+    Campfire(Box<Planned>, super::hand_use::campfire_cook::CampfireEffect),
 }
 
 impl Used {
+    pub(super) fn terrain(&self) -> Option<&mw_mod_terrain::TerrainStage> {
+        match self {
+            Used::Commit(p) | Used::Campfire(p, _) => Some(&p.outcome.stages.terrain),
+            Used::Move(m) => Some(&m.0.outcome.stages.terrain),
+            Used::Quiet(_) => None,
+        }
+    }
+
     pub(super) fn finish(
         self,
         st: &mut AuthorityState,
@@ -93,6 +103,11 @@ impl Used {
             Used::Quiet(receipt) => Ok(receipt),
             Used::Commit(p) => super::exec_act_commit::commit(st, who, cmd, *p),
             Used::Move(m) => super::exec_act_commit::commit_move(st, who, cmd, m.0, m.1),
+            Used::Campfire(p, effect) => {
+                let receipt = super::exec_act_commit::commit(st, who, cmd, *p)?;
+                super::hand_use::campfire_cook::apply_effect(st, effect);
+                Ok(receipt)
+            }
         }
     }
 }

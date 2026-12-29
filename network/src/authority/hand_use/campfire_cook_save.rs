@@ -104,3 +104,60 @@ impl Campfires {
             .map_or(0, |e| e.cook.len())
     }
 }
+
+/// 提交成功后才执行的篝火内存状态变更。
+pub(in crate::authority) enum CampfireEffect {
+    Extinguish {
+        dim: DimensionId,
+        pos: [Coord; 3],
+    },
+    PushCook {
+        dim: DimensionId,
+        pos: [Coord; 3],
+        key: String,
+        now_ms: u64,
+    },
+}
+
+/// 在事务提交成功后落账篝火熄灭清色或追加挂烤食物。
+pub(in crate::authority) fn apply_effect(
+    st: &mut crate::authority::state::AuthorityState,
+    effect: CampfireEffect,
+) {
+    match effect {
+        CampfireEffect::Extinguish { dim, pos } => {
+            st.tools
+                .campfires
+                .color
+                .retain(|b| b.dim != dim || b.at != pos);
+        }
+        CampfireEffect::PushCook {
+            dim,
+            pos,
+            key,
+            now_ms,
+        } => {
+            let popped = {
+                let entry = st
+                    .tools
+                    .campfires
+                    .cooking
+                    .entry((dim.clone(), pos))
+                    .or_insert_with(|| CookingFire {
+                        cook: CampfireCook::default(),
+                        last_ms: now_ms,
+                    });
+                let dt = now_ms.saturating_sub(entry.last_ms);
+                entry.last_ms = now_ms;
+                let popped = entry.cook.advance(dt);
+                let _ = entry.cook.push(&key);
+                popped
+            };
+            if !popped.is_empty() {
+                let _ = st.in_dim(&dim, |s| {
+                    super::campfire_cook::spawn_popped(s, pos, &popped)
+                });
+            }
+        }
+    }
+}

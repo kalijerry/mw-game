@@ -1,7 +1,10 @@
 //! 篝火直烤（最多 4 份、免燃料、烤熟自动弹出、拆毁弹出原料）、浇灭/复燃与信号炊烟高度。
 //!
 //! 可选存档域 `campfire_cook` 保存未烤完的挂位进度；旧存档缺省视为空。
+//! 挂烤写入与熄火清色一律延迟至事务提交成功后执行（见 [`apply_effect`]），防止校验失败或
+//! 回滚时产生免费挂烤食物或丢失变色状态。
 
+pub(in crate::authority) use super::campfire_cook_save::{apply_effect, CampfireEffect};
 use crate::authority::death_scatter::table_index;
 use crate::authority::exec_act::Planned;
 use crate::authority::exec_throw::spawn_line;
@@ -21,7 +24,7 @@ use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_runtime::RawCmd;
 use mw_sandbox::campfire::{is_any_campfire, is_campfire, CAMPFIRE, CAMPFIRE_UNLIT};
 use mw_sandbox::campfire_cook::{
-    cook_output, smoke_height, toggle_action, CampfireCook, CampfireToggle,
+    cook_output, smoke_height, toggle_action, CampfireCook, CampfireToggle, CAMPFIRE_COOK_SLOTS,
 };
 use mw_session::PlayerId;
 use mw_world::{ChunkPos, CHUNK_SIZE};
@@ -35,6 +38,20 @@ pub(super) struct CookingFire {
 }
 
 pub(super) type CookKey = (DimensionId, [Coord; 3]);
+
+fn planned(stages: BaseStages, chunk: ChunkPos) -> Box<Planned> {
+    Box::new(Planned {
+        outcome: Outcome {
+            stages,
+            ledger: Ledger::default(),
+            pins: Vec::new(),
+            touched: Vec::new(),
+            output: Vec::new(),
+            handoff: None,
+        },
+        chunk,
+    })
+}
 
 /// 接手篝火浇灭/复燃与免燃料直烤；不是这两种情形返回 `None`。
 pub(in crate::authority) fn plan_cook_or_toggle(
@@ -91,24 +108,14 @@ pub(in crate::authority) fn plan_cook_or_toggle(
                 .map_err(|r| anyhow!("{r:?}"))?;
             stages.player = stage;
         }
-        if matches!(toggle, CampfireToggle::Extinguish { .. }) {
-            let dim = st.route.dims.current(player).dim;
-            st.tools
-                .campfires
-                .color
-                .retain(|b| b.dim != dim || b.at != pos);
-        }
-        return Ok(Some(Used::Commit(Box::new(Planned {
-            outcome: Outcome {
-                stages,
-                ledger: Ledger::default(),
-                pins: Vec::new(),
-                touched: Vec::new(),
-                output: Vec::new(),
-                handoff: None,
-            },
-            chunk,
-        }))));
+        let dim = st.route.dims.current(player).dim;
+        return match toggle {
+            CampfireToggle::Extinguish { .. } => Ok(Some(Used::Campfire(
+                planned(stages, chunk),
+                CampfireEffect::Extinguish { dim, pos },
+            ))),
+            CampfireToggle::Relight => Ok(Some(Used::Commit(planned(stages, chunk)))),
+        };
     }
 
     if !is_lit || cook_output(&key).is_none() {
@@ -120,16 +127,13 @@ pub(in crate::authority) fn plan_cook_or_toggle(
     .map_err(|r| anyhow!("rejected: {r:?}"))?;
     let dim = st.route.dims.current(player).dim;
     let now_ms = st.world.now_ms();
-    let entry = st
+    let count = st
         .tools
         .campfires
         .cooking
-        .entry((dim, pos))
-        .or_insert_with(|| CookingFire {
-            cook: CampfireCook::default(),
-            last_ms: now_ms,
-        });
-    if !entry.cook.push(&key) {
+        .get(&(dim.clone(), pos))
+        .map_or(0, |e| e.cook.len());
+    if count >= CAMPFIRE_COOK_SLOTS {
         st.online
             .chat
             .tell(player, "篝火上的 4 个烤位已满".into())?;
@@ -143,8 +147,14 @@ pub(in crate::authority) fn plan_cook_or_toggle(
             placements: snap.placements,
         })));
     }
-    let mut stages = BaseStages::default();
+    let effect = CampfireEffect::PushCook {
+        dim,
+        pos,
+        key: key.clone(),
+        now_ms,
+    };
     if !st.creative(player) {
+        let mut stages = BaseStages::default();
         let intent = Intent {
             player: player.0,
             expect_rev: None,
@@ -159,18 +169,9 @@ pub(in crate::authority) fn plan_cook_or_toggle(
         PlayerDomain::apply(views.player, &mut stage, &checked.plan)
             .map_err(|r| anyhow!("{r:?}"))?;
         stages.player = stage;
-        return Ok(Some(Used::Commit(Box::new(Planned {
-            outcome: Outcome {
-                stages,
-                ledger: Ledger::default(),
-                pins: Vec::new(),
-                touched: Vec::new(),
-                output: Vec::new(),
-                handoff: None,
-            },
-            chunk,
-        }))));
+        return Ok(Some(Used::Campfire(planned(stages, chunk), effect)));
     }
+    apply_effect(st, effect);
     let (revision, snap) = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -198,37 +199,51 @@ impl AuthorityState {
         Some(smoke_height(below_name))
     }
 
-    /// 推进所有挂烤篝火；烤熟或篝火被拆时弹出物品掉落。
+    /// 推进所有挂烤篝火；烤熟或篝火被拆时弹出物品掉落。单处出错不丢弃其他篝火挂烤记录。
     pub(in crate::authority) fn step_campfire_cooking(&mut self) -> Result<()> {
         let now = self.world.now_ms();
         let entries = std::mem::take(&mut self.tools.campfires.cooking);
+        let mut first_err: Option<anyhow::Error> = None;
         for ((dim, pos), mut entry) in entries {
             let dt = now.saturating_sub(entry.last_ms);
-            entry.last_ms = now;
-            let (popped, keep) = self.in_dim(&dim, |st| {
+            let res = self.in_dim(&dim, |st| {
                 let name = block_at(terrain(st)?, pos)
                     .and_then(|b| st.catalog.block_names.get(b.0 as usize))
                     .map(String::as_str);
-                let items = match name {
+                let (popped, keep) = match name {
                     Some(n) if is_campfire(n) => (entry.cook.advance(dt), true),
                     Some(n) if is_any_campfire(n) => (Vec::new(), true),
                     _ => (entry.cook.take_all(), false),
                 };
-                if !items.0.is_empty() {
-                    spawn_popped(st, pos, &items.0)?;
+                if !popped.is_empty() {
+                    spawn_popped(st, pos, &popped)?;
                 }
-                Ok::<_, anyhow::Error>(items)
-            })??;
-            let _ = popped;
-            if keep && !entry.cook.is_empty() {
-                self.tools.campfires.cooking.insert((dim, pos), entry);
+                Ok::<_, anyhow::Error>(keep)
+            });
+            match res.and_then(|inner| inner) {
+                Ok(keep) => {
+                    entry.last_ms = now;
+                    if keep && !entry.cook.is_empty() {
+                        self.tools.campfires.cooking.insert((dim, pos), entry);
+                    }
+                }
+                Err(e) => {
+                    self.tools.campfires.cooking.insert((dim, pos), entry);
+                    if first_err.is_none() {
+                        first_err = Some(e);
+                    }
+                }
             }
         }
-        Ok(())
+        first_err.map_or(Ok(()), Err)
     }
 }
 
-fn spawn_popped(st: &mut AuthorityState, pos: [Coord; 3], items: &[String]) -> Result<()> {
+pub(super) fn spawn_popped(
+    st: &mut AuthorityState,
+    pos: [Coord; 3],
+    items: &[String],
+) -> Result<()> {
     let mut lines = Vec::new();
     for key in items {
         let Some(item_idx) = table_index(st, &ResKey::plain(key.clone())) else {
