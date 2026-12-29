@@ -71,13 +71,57 @@ impl Page {
                 self.waiting.push(index);
             }
         }
-        self.sealed &= !self.started;
+        if !self.can_keep_sealed() {
+            self.sealed &= !self.started;
+        }
+    }
+
+    fn can_keep_sealed(&self) -> bool {
+        self.sealed
+            && self.started
+            && !self.overflow
+            && !self.shared
+            && self.raw.count() == 0
+            && self.watched.count() == 0
+    }
+
+    fn finish_seal(&mut self, can_promote: bool) {
+        if !(self.sealed && self.started) {
+            return;
+        }
+        if !can_promote {
+            self.sealed = false;
+            return;
+        }
+        let mut next_running = std::mem::take(&mut self.promote_running);
+        let mut next_starts = std::mem::take(&mut self.promote_starts);
+        next_running.clear();
+        next_starts.clear();
+        for bid in &mut self.bids {
+            let r0 = next_running.len();
+            next_running.extend_from_slice(&self.running[bid.running.clone()]);
+            let s0 = next_starts.len();
+            if bid.count > 0 {
+                next_running.extend_from_slice(&self.starts[bid.starts.clone()]);
+                bid.left -= bid.count;
+                bid.count = 0;
+                self.requested.set(bid.row % super::super::ROWS, false);
+            } else if !bid.starts.is_empty() {
+                next_starts.extend_from_slice(&self.starts[bid.starts.clone()]);
+            }
+            bid.running = r0..next_running.len();
+            bid.starts = s0..next_starts.len();
+        }
+        self.promote_running = std::mem::replace(&mut self.running, next_running);
+        self.promote_starts = std::mem::replace(&mut self.starts, next_starts);
+        self.loads_dirty = true;
     }
 
     pub fn commit(&mut self, cells: &[Cell], now: u64) {
         if self.commits == 0 {
             return;
         }
+        let mut can_promote = self.can_keep_sealed();
         for bid in &mut self.bids {
             let turned = bid.waited != bid.turn.waited_ms;
             if bid.count != 0 || bid.wait != bid.previous || turned {
@@ -86,8 +130,13 @@ impl Page {
                     m.gate_clock(now);
                     m.start(bid.count);
                     let i = bid.row % super::super::ROWS;
-                    self.full.set(i, m.batches.len() >= m.slots);
+                    let is_full = m.batches.len() >= m.slots;
+                    self.full.set(i, is_full);
                     self.moved.set(i, true);
+                    can_promote &= bid.count as usize == bid.starts.len()
+                        && is_full
+                        && !m.is_cooling()
+                        && !m.is_blocked();
                 }
                 m.last_wait = bid.wait;
                 bid.previous = bid.wait;
@@ -95,6 +144,7 @@ impl Page {
                 m.turn = bid.turn;
             }
         }
+        self.finish_seal(can_promote);
     }
 
     /// 无跨页副作用时把提交与期限计算合并到单次加锁内，结果与依次调用 `commit` 和 `limits` 相同。
@@ -107,6 +157,7 @@ impl Page {
         self.timed = true;
         self.next = u64::MAX;
         self.safe = u64::MAX;
+        let mut can_promote = self.can_keep_sealed();
         let mut cursor = 0usize;
         for (idx, bid) in self.bids.iter_mut().enumerate() {
             let is_active = self.active.get(cursor) == Some(&idx);
@@ -120,8 +171,13 @@ impl Page {
                     m.gate_clock(now);
                     m.start(bid.count);
                     let i = bid.row % super::super::ROWS;
-                    self.full.set(i, m.batches.len() >= m.slots);
+                    let is_full = m.batches.len() >= m.slots;
+                    self.full.set(i, is_full);
                     self.moved.set(i, true);
+                    can_promote &= bid.count as usize == bid.starts.len()
+                        && is_full
+                        && !m.is_cooling()
+                        && !m.is_blocked();
                 }
                 m.last_wait = bid.wait;
                 bid.previous = bid.wait;
@@ -142,5 +198,6 @@ impl Page {
         for &row in self.unbid_cooling.iter().chain(&self.idle_cooling) {
             self.next = self.next.min(read_lock(&cells[row]).cool_limit());
         }
+        self.finish_seal(can_promote);
     }
 }

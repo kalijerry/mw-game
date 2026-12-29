@@ -10,14 +10,31 @@ use std::sync::{Mutex, PoisonError};
 pub(in crate::plant::live) struct Owed(Mutex<u64>);
 
 impl Page {
-    /// 这段时间能不能先攒着。有机器在降温、排队或被外面的句柄盯着时照常逐台记。
-    pub(super) fn defer(&mut self, dt: u64) -> bool {
-        let steady = dt < self.next
+    /// 这段时间能不能先攒着，不逐台加锁记进度。
+    pub(in crate::plant::live) fn can_defer(&self, dt: u64) -> bool {
+        dt < self.next
             && self.waiting.is_empty()
             && self.unbid_cooling.is_empty()
             && self.idle_cooling.is_empty()
             && self.raw.count() == 0
-            && self.watched.count() == 0;
+            && self.watched.count() == 0
+    }
+
+    /// 推进 `dt` 实际需要逐台加锁的工作量；可整页攒着时为 0。
+    pub(in crate::plant::live) fn advance_work(&self, dt: u64) -> usize {
+        if self.can_defer(dt) {
+            0
+        } else {
+            self.active.len()
+                + self.waiting.len()
+                + self.unbid_cooling.len()
+                + self.idle_cooling.len()
+        }
+    }
+
+    /// 这段时间能不能先攒着。有机器在降温、排队或被外面的句柄盯着时照常逐台记。
+    pub(super) fn defer(&mut self, dt: u64) -> bool {
+        let steady = self.can_defer(dt);
         if steady {
             *self
                 .owed
