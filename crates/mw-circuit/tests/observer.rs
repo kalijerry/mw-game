@@ -144,3 +144,18 @@ fn receivers_list_all_six_dispenser_and_dropper_facings_and_emit_rises() {
     site.advance(STEP_MS * 2, &[]);
     assert_eq!(site.rises(), vec![(STEP_MS * 2, drop)]);
 }
+
+#[test]
+fn observer_states_allocate_distinct_face_and_pulse_texture_slots() {
+    use mw_world::BlockRegistry;
+    let mut reg = mw_world::Registry::new();
+    mw_circuit::register_observer_blocks(&mut reg).unwrap();
+    let off = reg.def(reg.lookup("base:observer").unwrap()).unwrap();
+    let on = reg.def(reg.lookup("base:observer_on").unwrap()).unwrap();
+    // 面 5（north/-Z 侦测面）必须独立于 side（east=0），且常态/脉冲外观各自独立。
+    assert_ne!(off.textures[5], off.textures[0]);
+    assert_ne!(on.textures[5], on.textures[0]);
+    assert_ne!(off.textures[4], off.textures[5]);
+    assert_ne!(off.textures[4], on.textures[4]);
+    assert_ne!(off.textures[5], on.textures[5]);
+}

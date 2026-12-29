@@ -76,17 +76,21 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
     Ok(())
 }
 
-/// 单独在方块表末尾登记六向侦测器（常态与脉冲外观各 6 个朝向变体，各自占独立贴图槽），避免扰动既有方块编号。
+/// 单独在方块表末尾登记六向侦测器（常态与脉冲外观各 6 个朝向变体，各自占独立 4 槽贴图），避免扰动既有方块编号。
+///
+/// `StateKind::Facing6` 0 号变体侦测 `-Z`（`north`，面 5），从 `+Z`（`south`/`front`，面 4）输出脉冲；
+/// 额外为面 5 分配第 4 槽，避免与 `east`/`west` 共用 `side` 槽导致背面贴图失效。
 pub fn register_observer_blocks(reg: &mut Registry) -> Result<(), String> {
     for on in [false, true] {
         let name = Piece::Observer { on, front: 0 }.name();
         if reg.lookup(&name).is_some() {
             continue;
         }
-        let textures = reg
-            .texture_slots()
-            .solid(&name, TextureLayout::Faced)?
-            .textures;
+        let mut slots = reg.texture_slots();
+        let mut textures = slots.solid(&name, TextureLayout::Faced)?.textures;
+        textures[5] = slots
+            .solid(&format!("{name}_north"), TextureLayout::Cube)?
+            .textures[0];
         let mut def = BlockDef::solid(&name, textures[0]);
         def.textures = textures;
         def.break_ms = 900;
