@@ -47,6 +47,12 @@ impl Sfx {
     pub fn tick_ctx(&mut self, dt_ms: u32, context: AudioContext) {
         self.poll_reconnect();
         self.mixer.tick(dt_ms);
+        self.preview_cooldown_ms = self.preview_cooldown_ms.saturating_sub(dt_ms);
+        let in_menu = matches!(context, AudioContext::Title);
+        self.music.set_menu_mode(in_menu);
+        self.music
+            .update_menu(dt_ms, &mut self.mixer, &mut self.backend);
+        self.flush_subtitles(dt_ms);
         self.backend.set_context(context);
         self.backend.advance_ms(dt_ms, &self.mixer);
     }
