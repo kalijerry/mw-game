@@ -186,6 +186,7 @@ impl Factory {
                     return false;
                 }
                 self.cables.wires.set(pos, None);
+                self.cables.resident_rev = self.cables.resident_rev.wrapping_add(1);
                 layout.removed = Some((pos, old));
             }
             Some(gap) if old == AIR && gap == (pos, new) => {
@@ -193,6 +194,7 @@ impl Factory {
                     return false;
                 }
                 self.cables.wires.set(pos, Some(self.cables.kinds[&new]));
+                self.cables.resident_rev = self.cables.resident_rev.wrapping_add(1);
                 layout.removed = None;
             }
             _ => return false,

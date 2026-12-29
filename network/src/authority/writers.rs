@@ -38,10 +38,12 @@ pub(super) const MAINLINE: u64 = u64::MAX - 14;
 pub(super) const OMNI: u64 = u64::MAX - 15;
 /// 库网之间的物料胶囊。
 pub(super) const SUPPLY: u64 = u64::MAX - 16;
+/// 发射器与投掷器动作。
+pub(super) const EMITTER: u64 = u64::MAX - 17;
 /// 漏斗矿车吸物与站台卸货。
-pub(super) const CARTS: u64 = u64::MAX - 17;
+pub(super) const CARTS: u64 = u64::MAX - 18;
 /// 掉落物穿过维度门。
-pub(super) const PORTAL_DROPS: u64 = u64::MAX - 18;
+pub(super) const PORTAL_DROPS: u64 = u64::MAX - 19;
 
 #[cfg(test)]
 mod tests {
@@ -65,6 +67,7 @@ mod tests {
             super::MAINLINE,
             super::OMNI,
             super::SUPPLY,
+            super::EMITTER,
             super::CARTS,
             super::PORTAL_DROPS,
         ];

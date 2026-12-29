@@ -1,11 +1,17 @@
 //! 掉落物系统对外的事件与只读快照类型。
 
-use mw_drops::DropLocation;
+use mw_drops::{DropLocation, DropMerged};
 use std::collections::BTreeMap;
 
 /// 单次玩家靠近拾取掉落物后向同刻后续阶段发出的事件。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DropCollected {
+    /// 被拾取的掉落物稳定编号（旧存档回填为 `0`）。
+    pub drop_id: u64,
+    /// 拾取该掉落物的玩家编号（文本命令或旧存档回填为 `0`）。
+    pub collector_id: u64,
+    /// 拾取前掉落物所在位置，单位格（旧存档回填为 `[0.0; 3]`）。
+    pub from_pos: [f64; 3],
     /// 拾取到的物品编号。
     pub item: u32,
     /// 实际拾取的数量。
@@ -31,6 +37,10 @@ pub struct DropView {
     pub age: f32,
     /// 剩余拾取冷却时间，单位秒。
     pub delay: f32,
+    /// 运行期运动状态标志位（与 `mw_drops::FLAG_*` 逐位对齐）。
+    pub flags: u8,
+    /// 当前调度步累计的最大撞击法向速率，单位格每秒。
+    pub impact_speed: f32,
 }
 
 /// 世界掉落物系统可跨线程读取的只读快照。
@@ -48,6 +58,12 @@ pub struct DropsSnapshot {
     pub drops: Vec<DropView>,
     /// 非普通世界掉落物的空间归属表（稀疏：未列出的堆位于普通世界默认空间）。
     pub locs: BTreeMap<u64, DropLocation>,
+    /// 单调递增的瞬态事件序号（不落盘）。
+    pub event_seq: u64,
+    /// 近期滑动窗口内的拾取事件（`(event_seq, event)`，不落盘）。
+    pub recent_collected: Vec<(u64, DropCollected)>,
+    /// 近期滑动窗口内的合并事件（`(event_seq, event)`，不落盘）。
+    pub recent_merged: Vec<(u64, DropMerged)>,
 }
 
 impl DropsSnapshot {

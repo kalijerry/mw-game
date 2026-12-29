@@ -15,6 +15,7 @@ pub mod config;
 pub mod cruise;
 mod ease;
 pub mod flight;
+pub mod glide;
 mod gravity;
 pub mod hotbar;
 mod inertia;
@@ -39,6 +40,10 @@ pub use clock::FixedClock;
 pub use collide::Aabb;
 pub use config::{LiquidFeel, PlayerConfig, SurfaceFeel};
 pub use cruise::{Cruise, CruiseConfig, CruiseLimit, Drive};
+pub use glide::{
+    can_toggle_glide, step_aero_glide, wall_impact_damage, AeroGlideConfig, FireworkBoost,
+    WallImpact, MAX_AERO_BOOST_SPEED, MAX_AERO_GLIDE_SPEED,
+};
 pub use hotbar::Hotbar;
 pub use input::{FrameInput, MoveInput};
 pub use interact::{right_click, RepeatTimer, UseAction};
