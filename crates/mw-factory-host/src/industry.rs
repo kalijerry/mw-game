@@ -58,6 +58,13 @@ impl Industry {
         Ok(industry)
     }
 
+    /// 与 [`Self::new`] 相同，但不打印缺物品配方提示，供连接臂规则等只读接线查询使用。
+    pub(crate) fn new_quiet(blocks: &dyn BlockRegistry) -> Result<Self, String> {
+        let mut industry = Self::from_workshop(Workshop::new_quiet(blocks)?);
+        industry.bind_blocks(blocks);
+        Ok(industry)
+    }
+
     /// 从方块表认出各种搬运件与控制器。
     pub(crate) fn bind_blocks(&mut self, blocks: &dyn BlockRegistry) {
         self.inline.bind_blocks(blocks);

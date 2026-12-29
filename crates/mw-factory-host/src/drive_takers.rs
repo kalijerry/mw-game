@@ -28,7 +28,7 @@ pub struct ArmRules {
 
 /// 按工厂登记算出 `blocks` 的连接臂取舍。
 pub fn arm_rules(blocks: &dyn BlockRegistry) -> Result<ArmRules, String> {
-    let industry = Industry::new(blocks)?;
+    let industry = Industry::new_quiet(blocks)?;
     let factory = &industry.shop.factory;
     let mut rules = ArmRules {
         drive: drive_takers(&industry, blocks),
