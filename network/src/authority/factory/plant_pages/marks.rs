@@ -2,7 +2,7 @@
 
 use super::FactoryHost;
 use mw_coord::Coord;
-use mw_factory_host::{CartMark, RocketMark, ShipMark, TetherMark, TrainMark};
+use mw_factory_host::{CartMark, GateToolMark, RocketMark, ShipMark, TetherMark, TrainMark};
 
 impl FactoryHost {
     /// `center` 各轴 `radius` 格以内的搬运车。
@@ -39,6 +39,15 @@ impl FactoryHost {
         radius: i32,
     ) -> Vec<RocketMark> {
         self.state.rocket_marks(center, radius)
+    }
+
+    /// 门核心在 `center` 各轴 `radius` 格以内的离位轨道工装。
+    pub(in crate::authority) fn gate_tool_marks(
+        &self,
+        center: [Coord; 3],
+        radius: i32,
+    ) -> Vec<GateToolMark> {
+        self.state.gate_tool_marks(center, radius)
     }
 
     /// `center` 附近的缆绳和爬升器。

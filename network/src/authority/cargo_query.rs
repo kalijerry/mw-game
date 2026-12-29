@@ -8,6 +8,7 @@
 
 mod cargo_codec;
 mod flow_codec;
+mod gate_codec;
 mod rocket_codec;
 mod tether_codec;
 mod train_codec;
@@ -25,6 +26,7 @@ use crate::cells;
 use anyhow::{ensure, Context, Result};
 pub use cargo_codec::{decode_marks, encode_marks};
 use flow_codec::{decode_flows, encode_flows, MAX_FLOWS, MAX_FLOW_BYTES};
+use gate_codec::{decode_gate_tools, encode_gate_tools, MAX_GATE_BYTES, MAX_GATE_TOOLS};
 use mw_coord::{coord, Coord};
 use mw_factory_host::{CargoMark, ShipMark, WorkshopMarks};
 use rocket_codec::{decode_rockets, encode_rockets, MAX_ROCKETS, MAX_ROCKET_BYTES};
@@ -53,6 +55,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
                 + MAX_CART_BYTES
                 + MAX_SHIP_BYTES
                 + MAX_ROCKET_BYTES
+                + MAX_GATE_BYTES
                 + MAX_TETHER_BYTES
                 + MAX_TRAIN_BYTES
                 + MAX_WIRE_BYTES
@@ -72,6 +75,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
     let (carts, rest) = decode_carts(rest)?;
     let (ships, rest) = decode_ships(rest)?;
     let (rockets, rest) = decode_rockets(rest)?;
+    let (gate_tools, rest) = decode_gate_tools(rest)?;
     let (tethers, rest) = decode_tethers(rest)?;
     let (wires, rest) = decode_wires(rest)?;
     let (trains, rest) = decode_trains(rest)?;
@@ -84,6 +88,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
         docks,
         ships,
         rockets,
+        gate_tools,
         tethers,
         wires,
         trains,
@@ -148,6 +153,10 @@ pub(super) fn answer(
     rockets.retain(|m| seen(&m.pad));
     rockets.sort_by_key(|m| dist(m.pad));
     rockets.truncate(MAX_ROCKETS);
+    let mut gate_tools = host.gate_tool_marks(center, SHIP_RADIUS);
+    gate_tools.retain(|m| seen(&m.core));
+    gate_tools.sort_by_key(|m| dist(m.core));
+    gate_tools.truncate(MAX_GATE_TOOLS);
     let mut tethers = host.tether_marks(center, SHIP_RADIUS);
     tethers.retain(|m| seen(&visible_cell(m, center)));
     tethers.sort_by_key(|m| dist(m.base));
@@ -168,6 +177,7 @@ pub(super) fn answer(
         docks: host.dock_spots(),
         ships,
         rockets,
+        gate_tools,
         tethers,
         trains,
         wires: wire_codec::granted(st, ticket, host.wire_marks(center, SHIP_RADIUS)),
@@ -221,6 +231,7 @@ impl AuthorityService {
         out.extend(encode_carts(&marks.carts));
         out.extend(encode_ships(&marks.ships));
         out.extend(encode_rockets(&marks.rockets));
+        out.extend(encode_gate_tools(&marks.gate_tools));
         out.extend(encode_tethers(&marks.tethers));
         out.extend(encode_wires(&marks.wires));
         out.extend(encode_trains(&marks.trains));

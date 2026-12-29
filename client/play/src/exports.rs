@@ -116,8 +116,8 @@ pub use {
     crate::hall_print::parse_print,
     crate::labeler_use::{LabelRequest, LABELER_ITEM},
     crate::pipe_cargo::{
-        item_color, CartMark, FaceMark, FaceMode, Loco, PipeCargo, PipeFlow, TrainMark, Wagon,
-        WorkshopMarks, FACE_STEPS,
+        item_color, CartMark, FaceMark, FaceMode, GateToolMark, Loco, PipeCargo, PipeFlow,
+        TrainMark, Wagon, WorkshopMarks, FACE_STEPS,
     },
     crate::pipes::{FilterError, Pipes},
     crate::registry_setup::station_book,
