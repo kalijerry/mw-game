@@ -187,6 +187,18 @@ impl AuthorityState {
             .filter_map(Option::as_mut)
     }
 
+    /// 各维度的野生生物宿主：当前换入的这一份和停放着的。
+    pub(in crate::authority) fn wildlifes_mut(
+        &mut self,
+    ) -> impl Iterator<Item = &mut crate::authority::wildlife::Wildlife> {
+        let parked = self
+            .route
+            .parked
+            .values_mut()
+            .map(|slot| &mut slot.wildlife);
+        std::iter::once(&mut self.dim.wildlife).chain(parked)
+    }
+
     /// 在维度 `dim` 的模拟实例上运行 `f`。该维度没有实例时返回错误，`f` 不运行。
     pub(in crate::authority) fn in_dim<R>(
         &mut self,
