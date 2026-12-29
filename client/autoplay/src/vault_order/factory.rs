@@ -43,7 +43,7 @@ impl Bot {
                 };
                 match self.vault_order(term, take) {
                     Ok(()) if self.have(PRODUCT.0) >= had + want_qty => return Ok(()),
-                    Ok(()) => return Ok(()),
+                    Ok(()) => last_err = Some(format!("取回 {} 未满 {want_qty} 件", PRODUCT.0)),
                     Err(e) => last_err = Some(e),
                 }
             }
