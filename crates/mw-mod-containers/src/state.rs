@@ -112,8 +112,14 @@ impl Containers {
     pub fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>) {
         self.changes.mark(pos);
         let burn = self.chests.get(&pos).and_then(|c| c.burn.clone());
+        let kind = self
+            .chests
+            .get(&pos)
+            .map_or(crate::FurnaceKind::Standard, Chest::furnace_kind);
         let word = self.chests.get(&pos).map_or(0, Chest::cap_word);
-        let mut chest = Chest::from_slots(slots, self.items.clone()).with_cap_word(word);
+        let mut chest = Chest::from_slots(slots, self.items.clone())
+            .with_cap_word(word)
+            .with_furnace_kind(kind);
         chest.burn = burn;
         chest.memory = self.chests.get(&pos).and_then(|c| c.memory.clone());
         self.chests.insert(pos, chest);
@@ -258,9 +264,14 @@ fn restore_image(
     slots: Vec<crate::Slot>,
     memory: Option<Box<crate::Memory>>,
 ) {
-    // 转移只改槽位，燃烧状态与每格容量（抽屉柜）沿用原有的。
+    // 转移只改槽位，燃烧状态、炉型与每格容量（抽屉柜）沿用原有的。
     let word = old.as_ref().map_or(0, Chest::cap_word);
-    let mut chest = Chest::new(slots.len(), state.items.clone()).with_cap_word(word);
+    let kind = old
+        .as_ref()
+        .map_or(crate::FurnaceKind::Standard, Chest::furnace_kind);
+    let mut chest = Chest::new(slots.len(), state.items.clone())
+        .with_cap_word(word)
+        .with_furnace_kind(kind);
     chest.burn = old.as_ref().and_then(|o| o.burn.clone());
     chest.memory = memory;
     for (i, s) in slots.iter().enumerate() {

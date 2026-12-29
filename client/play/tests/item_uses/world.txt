@@ -15,6 +15,7 @@ empty_map network/src/authority/hand_use/cartography/world_use.rs
 firework_rocket_1 client/play/src/glide.rs
 firework_rocket_2 client/play/src/glide.rs
 firework_rocket_3 client/play/src/glide.rs
+fire_starter network/src/authority/hand_use/campfire_cook.rs
 flow_tool client/play/src/arrow_use.rs
 freq_pouch client/play/src/frequency.rs
 glider network/src/authority/presence/fall.rs

@@ -22,6 +22,7 @@ mod stepper;
 mod subtitles;
 pub mod synth;
 mod synth_ambient;
+pub mod synth_disc;
 mod synth_dsp;
 mod synth_horns;
 mod synth_machine;

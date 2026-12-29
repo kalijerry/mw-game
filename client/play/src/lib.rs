@@ -131,6 +131,7 @@ mod hive_bees;
 #[cfg(feature = "vault")]
 mod hive_locator;
 mod instrument;
+mod jukebox_look;
 #[cfg(feature = "factory")]
 mod look_power;
 mod look_remote;
@@ -155,6 +156,7 @@ mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
 pub use mw_pack_view::packs;
+mod fishing_view;
 #[cfg(feature = "vault")]
 mod pattern_preview;
 mod physics_api;

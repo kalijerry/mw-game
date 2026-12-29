@@ -13,6 +13,8 @@ use mw_world::{Aabb, BlockDef, BlockId, BlockRegistry, Registry, StateKind, Text
 pub const BED_BLOCK: &str = "base:bed";
 /// 床头方块名，朝北。
 pub const BED_HEAD_BLOCK: &str = "base:bed_head";
+/// 一次性露营草席床方块名（跳过夜晚不改重生点、用后销毁、不可被村民占用、异界爆裂）。
+pub const STRAW_BED: &str = "base:straw_bed";
 
 /// 变体名后缀，下标即朝向。
 const FACINGS: [&str; 4] = ["", ":east", ":south", ":west"];
@@ -49,9 +51,47 @@ pub fn half(name: &str) -> Option<Half> {
     })
 }
 
-/// 是不是床（任意一半、任意朝向）。
+/// 是不是普通床（任意一半、任意朝向）。
 pub fn is_bed(name: &str) -> bool {
     half(name).is_some()
+}
+
+/// 是不是一次性草席床。
+pub fn is_straw_bed(name: &str) -> bool {
+    name == STRAW_BED
+}
+
+/// 是不是任意可睡床具（普通床或草席床）。
+pub fn is_any_bed(name: &str) -> bool {
+    is_bed(name) || is_straw_bed(name)
+}
+
+/// 判断该床具是否允许被村民认领占用（草席床不可被村民占用）。
+pub fn is_villager_claimable_bed(name: &str) -> bool {
+    is_bed(name) && !is_straw_bed(name)
+}
+
+/// 在末尾追加登记一次性草席床方块（单格扁平草席），不扰动既有方块编号。
+pub fn register_straw_bed_block(reg: &mut Registry) -> Result<BlockId, String> {
+    if let Some(id) = reg.lookup(STRAW_BED) {
+        return Ok(id);
+    }
+    let textures = match reg.lookup("base:planks").and_then(|id| reg.def(id)) {
+        Some(def) => def.textures,
+        None => {
+            let mut slots = reg.texture_slots();
+            slots.solid(STRAW_BED, TextureLayout::Cube)?.textures
+        }
+    };
+    let shape = reg.intern_shape(vec![Aabb::new([0, 0, 0], [32, 4, 32])]);
+    let mut def = BlockDef::solid(STRAW_BED, textures[0]);
+    def.textures = textures;
+    def.opaque = false;
+    def.usable = true;
+    def.needs_support = true;
+    def.break_ms = 200;
+    def.shape = shape;
+    reg.register(def)
 }
 
 /// 全部八个床方块名。

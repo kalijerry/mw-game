@@ -7,6 +7,11 @@ pub(super) mod brewing;
 mod brewing_save;
 pub(super) mod bucket;
 pub(super) mod campfire;
+pub(super) mod campfire_cook;
+mod campfire_cook_save;
+pub(super) mod camping;
+#[cfg(test)]
+mod camping_tests;
 pub(super) mod cartography;
 pub(super) mod casting;
 pub(super) mod cauldron;

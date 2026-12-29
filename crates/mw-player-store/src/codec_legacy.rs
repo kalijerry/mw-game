@@ -99,6 +99,7 @@ pub(super) fn decode_legacy(
         stats,
         advancements,
         journal_rev,
+        bound_chest: Default::default(),
     };
     validate(&state)?;
     Ok(state)

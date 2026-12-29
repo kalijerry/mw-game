@@ -122,8 +122,8 @@ pub const CATALOG: &[EnchantDef] = &[
     r!("magnet_pull", "磁吸拾取", 2, 1, Crystal, TargetMask::TOOL.union(TargetMask::BOOTS)),
     r!("soul_anchor", "灵魂绑定", 1, 2, Abyssal, TargetMask::ALL),
     r!("mending_xp", "历练修补", 1, 2, Sylvan, TargetMask::ALL),
-    r!("angler_lure", "疾饵诱钓", 3, 1, Sylvan, TargetMask::TOOL),
-    r!("tide_luck", "潮汐眷顾", 3, 1, Crystal, TargetMask::TOOL),
+    r!("angler_lure", "疾饵诱钓", 3, 1, Sylvan, TargetMask::ROD),
+    r!("tide_luck", "潮汐眷顾", 3, 1, Crystal, TargetMask::ROD),
     // 禁忌刻痕（5 条）
     c!("curse_overheat", "炙脉狂涌", Hearth, TargetMask::TOOL),
     c!("curse_brittle", "裂甲强击", Abyssal, TargetMask::WEAPON),

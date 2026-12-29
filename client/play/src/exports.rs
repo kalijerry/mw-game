@@ -36,6 +36,7 @@ pub use crate::expedition_hud::{
     ExpeditionSnapshotInput, ExpeditionStopReason, ExpeditionVictorySummary,
 };
 pub use crate::far_terrain::{FarTerrain, HamletClearings};
+pub use crate::fishing_view::BobberView;
 pub use crate::furnaces::{
     fuel_burn_ms, is_fuel_only, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces,
     SharedFurnace, FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT,
@@ -73,6 +74,7 @@ pub use crate::spaces::{
     FleetEntryView, Gauge, NavalFxCue, NavalFxKind, RemoteDecks, RingPlan, RingSpinMode,
     SpaceBlockAction, SpaceBlockCue, Stance, VehicleCenterMarks,
 };
+pub use crate::spectacle_view::JukeboxView;
 pub use crate::survey_client::SurveyClientState;
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]

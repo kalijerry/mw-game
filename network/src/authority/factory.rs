@@ -13,7 +13,7 @@ use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
 use mw_save::StateStore;
 use mw_world::{BlockPos, ChunkPos, World};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 pub(super) mod magic_victory;
 mod star_forges;
 pub(super) mod victory;
@@ -51,6 +51,8 @@ pub(super) struct FactoryHost {
     /// 控制器接着的熔炉。
     furnaces: furnaces::Furnaces,
     changes: Vec<torn::Change>,
+    /// 本刻正在播放、禁止库网导入端口抽盘的唱片机坐标。
+    playing_jukeboxes: BTreeSet<[Coord; 3]>,
 }
 
 impl FactoryHost {

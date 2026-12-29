@@ -3,11 +3,11 @@ use super::{tables::Tables, take, wire, Publication, Scene};
 use crate::snapshot::Transfer;
 use anyhow::{bail, ensure, Context, Result};
 use mw_wire::{
-    apply_delta, decode_delta, decode_entities, decode_full, decode_item_table, decode_table, open,
-    ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, WireError, MAX_FRAME,
-    SPECTACLE_ENTITY_KIND,
+    apply_delta, decode_bobber, decode_delta, decode_entities, decode_full, decode_item_table,
+    decode_table, open, BobberPayload, ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate,
+    WireError, BOBBER_ENTITY_KIND, MAX_FRAME, SPECTACLE_ENTITY_KIND,
 };
-use mw_world::{BlockId, BlockRegistry, ChunkPos, IdRemap, WaterTones};
+use mw_world::{BlockId, BlockRegistry, ChunkPos, Coord, IdRemap, WaterTones};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Weak};
 
@@ -38,6 +38,15 @@ impl View {
             .values()
             .filter(|e| e.kind == SPECTACLE_ENTITY_KIND)
             .filter_map(|e| mw_wire::decode_spectacle(e.pos, &e.data))
+    }
+
+    /// 当前场景里的钓鱼浮漂实体 `(实体编号, 毫米坐标, 载荷)`，认不出的略过。
+    pub fn bobbers(&self) -> impl Iterator<Item = (u64, [Coord; 3], BobberPayload)> + '_ {
+        self.scene
+            .entities
+            .iter()
+            .filter(|(_, e)| e.kind == BOBBER_ENTITY_KIND)
+            .filter_map(|(&id, e)| Some((id, e.pos, decode_bobber(&e.data)?)))
     }
 
     /// 读取已重映射的场景。

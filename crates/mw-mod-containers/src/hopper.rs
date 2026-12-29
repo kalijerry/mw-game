@@ -6,16 +6,17 @@
 
 use crate::crafter::CRAFTER_BLOCK;
 use crate::dock::dock;
+use crate::FURNACE_OUTPUT_SLOT;
 use crate::{crafter_gives, crafter_room, Memory};
-use crate::{fuel_burn_ms, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_runtime::{shift, Coord};
 use std::collections::BTreeMap;
-
+mod room;
 mod staged;
+pub use room::room;
 pub use staged::{
-    craft_stage, hopper_stage, hopper_stage_observed, hopper_stage_with_output, running_crafters,
-    HopperMove,
+    craft_stage, hopper_stage, hopper_stage_observed, hopper_stage_observed_with_jukeboxes,
+    hopper_stage_with_output, running_crafters, HopperMove,
 };
 
 /// 漏斗的格数。
@@ -56,6 +57,8 @@ pub enum Port {
     Furnace,
     /// 自动合成器：按记住的配方补料（见 [`crate::crafter_room`]），取成品和放错的料。
     Crafter,
+    /// 唱片机：只收单张音乐唱片，播放中禁止漏斗抽走。
+    Jukebox,
 }
 
 /// 方块名对应的搬运种类；不能对接返回 `None`。
@@ -64,8 +67,11 @@ pub fn port(name: &str) -> Option<Port> {
         Some(Port::Furnace)
     } else if name == CRAFTER_BLOCK {
         Some(Port::Crafter)
+    } else if name == crate::jukebox::JUKEBOX_BLOCK {
+        Some(Port::Jukebox)
     } else {
         let holds = STORES.contains(&name)
+            || crate::portable::is_portable_box_block(name)
             || HOPPER_BLOCKS.contains(&name)
             || crate::dispenser::is_emitter(name)
             || dock(name).is_some();
@@ -100,6 +106,10 @@ pub trait HopperWorld {
     /// 这种物品是否只能当燃料：是的话从上方进不了熔炉原料槽，默认都不是。
     fn fuel_only(&self, _item: &str) -> bool {
         false
+    }
+    /// 唱片机里的唱片现在能否抽走（播放中不行）。
+    fn jukebox_can_extract(&self, _pos: [Coord; 3]) -> bool {
+        true
     }
 }
 
@@ -222,12 +232,19 @@ fn transfer(
             Port::Store => false,
             Port::Furnace => i != FURNACE_OUTPUT_SLOT as usize,
             Port::Crafter => !crafter_gives(source_memory.as_ref(), &a, i, items),
+            Port::Jukebox => !world.jukebox_can_extract(from),
         };
         if locked {
             continue;
         }
         let Some(stack) = a[i] else { continue };
         if stack.count <= fresh.get(&(from, i)).copied().unwrap_or(0) {
+            continue;
+        }
+        let target_portable = world
+            .block_name(to)
+            .is_some_and(crate::portable::is_portable_box_block);
+        if target_portable && mw_items::storage::is_portable_box_key(&items.get(stack.item).key) {
             continue;
         }
         if target == Port::Furnace && down && world.fuel_only(&items.get(stack.item).key) {
@@ -259,33 +276,6 @@ fn transfer(
     world.set_slots(from, a);
     world.set_slots(to, b);
     Some(stack.item)
-}
-
-/// `slots` 里能再收一件 `stack` 的格：先补同种，再用空格。`down` 只对熔炉有意义：
-/// 为真进原料槽，为假进燃料槽（不是燃料就没有格）。其他自动搬运件也按这条规则放。
-/// 合成器要看记住的配方，这里总是没有格，改用 [`crate::crafter_room`]。
-pub fn room(
-    slots: &[Option<ItemStack>],
-    kind: Port,
-    down: bool,
-    stack: &ItemStack,
-    items: &ItemRegistry,
-) -> Option<usize> {
-    let fuel = FURNACE_FUEL_SLOT as usize;
-    let range = match kind {
-        Port::Store => 0..slots.len(),
-        Port::Crafter => return None,
-        Port::Furnace if down => 0..fuel.min(slots.len()),
-        Port::Furnace => {
-            fuel_burn_ms(&items.get(stack.item).key)?;
-            fuel..(fuel + 1).min(slots.len())
-        }
-    };
-    let cap = items.max_stack(stack.item);
-    range
-        .clone()
-        .find(|&j| slots[j].is_some_and(|s| s.same_kind(stack) && s.count < cap))
-        .or_else(|| range.clone().find(|&j| slots[j].is_none()))
 }
 
 #[cfg(test)]

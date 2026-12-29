@@ -8,6 +8,10 @@ fn catalog_has_50_regular_and_5_curses_and_no_mutex_synergy_conflicts() {
     assert_eq!(regular_count(), 50);
     assert_eq!(curse_count(), 5);
     assert_eq!(CATALOG.len(), 55);
+    let lure = find_enchant("angler_lure").expect("angler_lure exists");
+    let luck = find_enchant("tide_luck").expect("tide_luck exists");
+    assert!(lure.targets.allows(TargetKind::Rod) && !lure.targets.allows(TargetKind::Tool));
+    assert!(luck.targets.allows(TargetKind::Rod) && !luck.targets.allows(TargetKind::Tool));
 
     for syn in SYNERGIES {
         let a = find_enchant(syn.first).expect("synergy first exists");
