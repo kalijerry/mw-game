@@ -80,6 +80,7 @@ impl AuthorityState {
         } else {
             self.under(id, ticket, &pose)
         };
+        let hay = self.on_hay_bale(pose.feet);
         let Some(p) = self.presence.0.get_mut(&id) else {
             return;
         };
@@ -105,6 +106,9 @@ impl AuthorityState {
         if let Some(fx) = self.status_effects(id) {
             amount = crate::authority::life_env::adjusted_fall_damage(amount, fx);
         }
+        if amount > 0 && hay {
+            amount = mw_sandbox::camping::hay_bale_fall_damage(amount);
+        }
         if amount == 0 || self.creative(id) {
             return;
         }
@@ -112,6 +116,29 @@ impl AuthorityState {
         if let Err(e) = self.hurt(id, amount, DamageSource::Fall) {
             eprintln!("fall damage skipped: {e:#}");
         }
+    }
+
+    fn on_hay_bale(&self, feet: [f64; 3]) -> bool {
+        let Ok(snap) = self.terrain_snapshot() else {
+            return false;
+        };
+        let cell = |y: f64| {
+            [
+                feet[0].floor() as Coord,
+                y.floor() as Coord,
+                feet[2].floor() as Coord,
+            ]
+        };
+        let lo = cell(feet[1] - 1.0);
+        let hi = cell(feet[1]);
+        let terrain =
+            LocalTerrain::gather(snap, &self.catalog.block_table, &self.chunk_revs, lo, hi);
+        [lo, hi].into_iter().any(|at| {
+            terrain
+                .block(at)
+                .and_then(|id| self.catalog.block_names.get(id.0 as usize))
+                .is_some_and(|n| n == mw_sandbox::camping::HAY_BALE)
+        })
     }
 
     fn under(&self, id: PlayerId, ticket: &[u8; 32], pose: &PlayerPose) -> Under {

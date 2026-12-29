@@ -77,9 +77,20 @@ impl VoxelGame {
             RemoteCmd::ToolUse {
                 pos: [at.x, at.y, at.z],
             }
-        } else if crate::beds::is_bed(&*self.registry, id) {
+        } else if crate::beds::is_bed(&*self.registry, id)
+            || self
+                .registry
+                .def(id)
+                .is_some_and(|d| mw_sandbox::bed::is_straw_bed(&d.name))
+        {
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],
+            }
+        } else if self.registry.def(id).is_some_and(|d| {
+            mw_sandbox::camping::is_cushion(&d.name) || mw_sandbox::camping::is_cake(&d.name)
+        }) {
+            RemoteCmd::ToolUse {
+                pos: [at.x, at.y, at.z],
             }
         } else if self.environment_view().is_night
             && self

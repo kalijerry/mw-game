@@ -100,3 +100,98 @@ fn no_fuel_means_no_progress_and_a_full_output_blocks_smelting() {
     ));
     assert_eq!(slots[0].map(|s| s.count), Some(1), "成品格满了不熔");
 }
+
+#[test]
+fn blast_and_smoker_reject_wrong_inputs_and_burn_fuel_twice_as_fast() {
+    use mw_mod_containers::{step_furnace_with_rate, Dir, FurnaceKind};
+    use mw_runtime::action::ResKey;
+
+    let rich_items = Arc::new(
+        ItemRegistry::from_json(
+            r#"{"items":[
+  {"key":"iron_ore","name":"铁矿","category":"material","max_stack":64},
+  {"key":"iron_ingot","name":"铁锭","category":"material","max_stack":64},
+  {"key":"raw_fish","name":"生鱼","category":"material","max_stack":64},
+  {"key":"cooked_fish","name":"熟鱼","category":"material","max_stack":64},
+  {"key":"raw_meat","name":"生肉","category":"material","max_stack":64},
+  {"key":"coal","name":"煤","category":"material","max_stack":64}
+]}"#,
+        )
+        .unwrap(),
+    );
+    let blast_recipes = RecipeRegistry::from_json(
+        &rich_items,
+        r#"{"recipes":[{"id":"smelt_iron","station":"furnace",
+  "inputs":[{"item":"iron_ore","count":1}],"time_ms":2000,"energy":0,
+  "output":{"item":"iron_ingot","count":1}}]}"#,
+    )
+    .unwrap();
+    let mut c = Containers::new(rich_items.clone());
+    let bp = [2, 3, 4];
+    let sp = [5, 6, 7];
+    c.insert(
+        bp,
+        mw_mod_containers::Chest::furnace(vec![None; 4], Burn::default(), rich_items.clone())
+            .with_furnace_kind(FurnaceKind::Blast),
+    );
+    c.insert(
+        sp,
+        mw_mod_containers::Chest::furnace(vec![None; 4], Burn::default(), rich_items.clone())
+            .with_furnace_kind(FurnaceKind::Smoker),
+    );
+
+    let put = |pos, key: &str| Intent::Transfer {
+        pos,
+        slot: 0,
+        count: 1,
+        dir: Dir::FromPlayer,
+        key: ResKey::plain(key.to_owned()),
+        expect: None,
+    };
+    assert!(ContainersDomain::check(&c, &put(bp, "iron_ore")).is_ok());
+    assert!(matches!(
+        ContainersDomain::check(&c, &put(bp, "raw_meat")),
+        Err(Reject::Invalid(_))
+    ));
+    assert!(ContainersDomain::check(&c, &put(sp, "raw_fish")).is_ok());
+    assert!(matches!(
+        ContainersDomain::check(&c, &put(sp, "iron_ore")),
+        Err(Reject::Invalid(_))
+    ));
+    let swap_bad = Intent::Swap {
+        pos: bp,
+        slot: 0,
+        from: None,
+        to: Some((ResKey::plain("raw_fish".to_owned()), 1)),
+        expect: None,
+    };
+    assert!(matches!(
+        ContainersDomain::check(&c, &swap_bad),
+        Err(Reject::Invalid(_))
+    ));
+
+    let run = |steps: &[u64]| {
+        let mut slots = [
+            Some(ItemStack::new(rich_items.id("iron_ore").unwrap(), 2)),
+            None,
+            Some(ItemStack::new(rich_items.id("coal").unwrap(), 1)),
+            None,
+        ];
+        let mut burn = Burn::default();
+        let mut made = Vec::new();
+        for &dt in steps {
+            let (_, out) =
+                step_furnace_with_rate(&mut slots, &mut burn, &rich_items, &blast_recipes, dt, 2);
+            made.extend(out);
+        }
+        (slots, burn, made)
+    };
+    let whole = run(&[2_000]);
+    let split = run(&[700, 1_300]);
+    assert_eq!(whole, split);
+    // 2 倍速 2 秒产出 1 铁锭，燃料同步消耗 4 秒（煤 32 秒余 28 秒）。
+    assert_eq!(whole.0[3].map(|s| s.count), Some(1));
+    assert_eq!(whole.1.fuel_left_ms, 28_000);
+    assert_eq!(whole.2.len(), 1);
+    assert_eq!(whole.2[0].count, 1);
+}

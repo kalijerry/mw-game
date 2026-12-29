@@ -5,11 +5,12 @@ use crate::game::VoxelGame;
 use crate::survival::Survival;
 use mw_player::UseAction;
 use mw_sandbox::assay::STREAK_PLATE;
-use mw_sandbox::campfire::{is_campfire, toss};
+use mw_sandbox::campfire::{is_campfire, is_unlit_campfire, toss};
+use mw_sandbox::campfire_cook::{cook_output, toggle_action};
 use mw_world::{BlockPos, BlockRegistry};
 
 impl VoxelGame {
-    /// 返回这次右键是否已经作为撒火发给服务端。
+    /// 返回这次右键是否已经作为撒火、直烤或浇灭/复燃发给服务端。
     pub(crate) fn pick_remote_fire(
         &mut self,
         action: Option<UseAction>,
@@ -18,19 +19,19 @@ impl VoxelGame {
         let Some(UseAction::Use(c)) = action else {
             return false;
         };
-        let thrown = survival.is_some_and(|s| {
-            let held = s.inv.held();
-            held.is_some_and(|h| toss(&s.items.get(h.item).key).is_some())
-        });
-        let lit = self
+        let block_name = self
             .block(BlockPos::new(c.x, c.y, c.z))
             .and_then(|id| self.registry.def(id))
-            .is_some_and(|d| is_campfire(&d.name));
-        let plate = survival.is_some_and(|s| {
-            let held = s.inv.held();
-            held.is_some_and(|h| s.items.get(h.item).key == STREAK_PLATE)
+            .map(|d| d.name.as_str());
+        let is_lit = block_name.is_some_and(is_campfire);
+        let is_unlit = block_name.is_some_and(is_unlit_campfire);
+        let held_key = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item).key.as_str()));
+        let fire_op = held_key.is_some_and(|key| {
+            (is_lit && (toss(key).is_some() || cook_output(key).is_some()))
+                || ((is_lit || is_unlit) && toggle_action(is_lit, key).is_some())
         });
-        if !(plate || thrown && lit) {
+        let plate = held_key == Some(STREAK_PLATE);
+        if !(plate || fire_op) {
             return false;
         }
         self.push_remote_use(RemoteCmd::ToolUse { pos: c.to_array() });

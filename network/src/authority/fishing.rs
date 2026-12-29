@@ -144,6 +144,9 @@ pub(super) fn hook(
     if let Some(used) = super::hand_use::campfire::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
+    if let Some(used) = super::hand_use::camping::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
     let creative = st.creative(player);
     if let Some((p, said)) =
         super::hand_use::drawer::plan_use(&st.catalog.block_names, views, player, creative, pos)?

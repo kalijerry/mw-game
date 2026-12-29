@@ -226,7 +226,7 @@ pub(in crate::authority) fn build_state(
             xp: Default::default(),
             dig: Default::default(),
             armor_ench: Default::default(),
-            sleepers: BTreeMap::new(),
+            sleepers: Default::default(),
         },
         storage: super::shared::Persistence {
             save_dir: cfg.save_dir.clone(),
@@ -238,7 +238,7 @@ pub(in crate::authority) fn build_state(
         online,
         tools: super::shared::Interactions {
             bells: Default::default(),
-            campfires: Default::default(),
+            campfires: crate::authority::hand_use::campfire::Campfires::open(&mut store)?,
             casting: crate::authority::hand_use::casting::CastingHost::open(&mut store)?,
             omni: crate::authority::hand_use::omni::OmniHost::open(&mut store)?,
             area: crate::authority::area::AreaLog::open(&mut store)?,

@@ -118,6 +118,7 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     st.story.mainline.save(&mut store)?;
     st.story.quest.save(&mut store)?;
     st.tools.casting.save(&mut store)?;
+    st.tools.campfires.save(&mut store)?;
     st.tools.omni.save(&mut store)?;
     st.tools.angling.save(&mut store)?;
     if let Some(farm) = &st.farm {

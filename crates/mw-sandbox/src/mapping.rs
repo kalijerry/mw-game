@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::{hash_bits, BlockRegistry, Coord};
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 42] = [
+pub const RENAMED: [(&str, &str, bool); 43] = [
     ("base:lantern_hanging", "lantern", false),
     // 空岛版合出来的入场方块，放下就是圣所门面。
     ("base:sanctum_portal", "sanctum_gate", true),
@@ -46,6 +46,7 @@ pub const RENAMED: [(&str, &str, bool); 42] = [
     ("base:campfire_zinc", "campfire", false),
     ("base:campfire_iron", "campfire", false),
     ("base:campfire_nickel", "campfire", false),
+    ("base:campfire_unlit", "campfire", false),
     ("base:shrub", "berry", false),
     ("base:fern", "fiber", false),
     ("base:dry_tuft", "fiber", false),
@@ -114,7 +115,7 @@ pub enum DropRule {
 
 /// 判断方块是否明确配置为破坏无掉落。
 pub fn is_no_drop(block: &str) -> bool {
-    NO_DROP_BLOCKS.contains(&block)
+    NO_DROP_BLOCKS.contains(&block) || crate::camping::is_cake(block)
 }
 
 pub use crate::mapping_trees::{

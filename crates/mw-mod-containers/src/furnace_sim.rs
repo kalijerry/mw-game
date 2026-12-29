@@ -12,8 +12,8 @@ use mw_runtime::Coord;
 
 type Slots = [Option<ItemStack>];
 
-/// 按游戏时间增量 `dt_ms` 推进熔炉：消耗燃料、推进熔炼、产出成品。返回状态是否变化。
-/// `slots` 至少四格（两输入、燃料、输出）。
+/// 按游戏时间增量 `dt_ms` 推进熔炉（1× 燃料消耗倍率）：消耗燃料、推进熔炼、产出成品。
+/// 返回状态是否变化。`slots` 至少四格（两输入、燃料、输出）。
 pub fn step_furnace(
     slots: &mut Slots,
     burn: &mut Burn,
@@ -21,21 +21,45 @@ pub fn step_furnace(
     recipes: &RecipeRegistry,
     dt_ms: u64,
 ) -> bool {
+    step_furnace_with_rate(slots, burn, items, recipes, dt_ms, 1).0
+}
+
+/// 按游戏时间增量 `dt_ms` 与燃料消耗倍率 `fuel_rate` 推进熔炉，返回 `(是否变化, 本次新产出的成品列表)`。
+///
+/// `fuel_rate` 为 `0` 时按 `1` 处理；专用炼矿炉/烤食炉在配合半耗时配方表时传 `2`，
+/// 保证 2× 速度与 2× 燃料消耗同步，且拆分任意整数步长结果一致。
+pub fn step_furnace_with_rate(
+    slots: &mut Slots,
+    burn: &mut Burn,
+    items: &ItemRegistry,
+    recipes: &RecipeRegistry,
+    dt_ms: u64,
+    fuel_rate: u64,
+) -> (bool, Vec<ItemStack>) {
+    let mut produced = Vec::new();
     if dt_ms == 0 || slots.len() < FURNACE_SLOTS {
-        return false;
+        return (false, produced);
     }
+    let rate = fuel_rate.max(1);
     let before = (slots[..FURNACE_SLOTS].to_vec(), burn.clone());
     let mut remaining = dt_ms;
     while remaining > 0 {
         let matched = match_recipe(slots, burn, items, recipes);
         let can_smelt = matched.is_some();
-        if burn.fuel_left_ms == 0 && (!can_smelt || !consume_one_fuel(slots, burn, items)) {
-            // 燃料耗尽：保留当前配方与进度以便续烧。
-            if matched.is_none() && !active_still_valid(slots, burn, recipes) {
-                clear_progress(burn);
+        if burn.fuel_left_ms < rate {
+            if burn.fuel_left_ms > 0 {
+                // 若存在低于单毫秒燃料消耗倍率的余量，直接归零以便一致衔接下一份燃料。
+                burn.fuel_left_ms = 0;
             }
-            break;
+            if !can_smelt || !consume_one_fuel(slots, burn, items) {
+                // 燃料耗尽：保留当前配方与进度以便续烧。
+                if matched.is_none() && !active_still_valid(slots, burn, recipes) {
+                    clear_progress(burn);
+                }
+                break;
+            }
         }
+        let fuel_steps = burn.fuel_left_ms / rate;
         if let Some((recipe_id, duration_ms)) = matched {
             if burn.recipe.as_deref() != Some(recipe_id.as_str()) {
                 burn.recipe = Some(recipe_id);
@@ -43,31 +67,38 @@ pub fn step_furnace(
             }
             burn.duration_ms = duration_ms;
             if burn.duration_ms == 0 {
-                complete_recipe(slots, burn, items, recipes);
+                if let Some(item) = complete_recipe(slots, burn, items, recipes) {
+                    produced.push(item);
+                }
                 continue;
             }
             let need = burn.duration_ms.saturating_sub(burn.progress_ms);
-            let step = remaining.min(burn.fuel_left_ms).min(need);
-            burn.fuel_left_ms -= step;
+            let step = remaining.min(fuel_steps).min(need);
+            burn.fuel_left_ms = burn.fuel_left_ms.saturating_sub(step.saturating_mul(rate));
             burn.progress_ms += step;
             remaining -= step;
             if burn.progress_ms >= burn.duration_ms {
-                complete_recipe(slots, burn, items, recipes);
+                if let Some(item) = complete_recipe(slots, burn, items, recipes) {
+                    produced.push(item);
+                }
             }
         } else {
             // 没有可熔炼配方，但已点燃的燃料继续烧尽。
             if !active_still_valid(slots, burn, recipes) {
                 clear_progress(burn);
             }
-            let step = remaining.min(burn.fuel_left_ms);
-            burn.fuel_left_ms -= step;
+            let step = remaining.min(fuel_steps);
+            burn.fuel_left_ms = burn.fuel_left_ms.saturating_sub(step.saturating_mul(rate));
             remaining -= step;
         }
     }
     if burn.fuel_left_ms == 0 && !active_still_valid(slots, burn, recipes) {
         clear_progress(burn);
     }
-    before != (slots[..FURNACE_SLOTS].to_vec(), burn.clone())
+    (
+        before != (slots[..FURNACE_SLOTS].to_vec(), burn.clone()),
+        produced,
+    )
 }
 
 fn clear_progress(burn: &mut Burn) {
@@ -141,7 +172,8 @@ fn complete_recipe(
     burn: &mut Burn,
     items: &ItemRegistry,
     recipes: &RecipeRegistry,
-) {
+) -> Option<ItemStack> {
+    let mut made = None;
     let recipe = burn.recipe.as_deref().and_then(|id| recipes.get(id));
     if let Some(r) = recipe {
         if let Kind::Process { inputs, .. } = &r.kind {
@@ -150,10 +182,12 @@ fn complete_recipe(
                 let out = FURNACE_OUTPUT_SLOT as usize;
                 let count = slots[out].map_or(0, |cur| cur.count) + r.output.count;
                 slots[out] = Some(r.output.with_count(count));
+                made = Some(r.output);
             }
         }
     }
     clear_progress(burn);
+    made
 }
 
 fn has_inputs(slots: &Slots, req: &[ItemStack]) -> bool {
@@ -203,18 +237,30 @@ fn recipe_fits(slots: &Slots, items: &ItemRegistry, r: &Recipe) -> bool {
 }
 
 impl Chest {
-    /// 熔炉推进 `dt_ms` 毫秒。箱子或没有变化返回假。
+    /// 熔炉按 1× 燃料消耗推进 `dt_ms` 毫秒。箱子或没有变化返回假。
     pub fn advance_furnace(&mut self, recipes: &RecipeRegistry, dt_ms: u64) -> bool {
+        self.advance_furnace_at_rate(recipes, dt_ms, 1).0
+    }
+
+    /// 熔炉按指定燃料消耗倍率推进 `dt_ms` 毫秒，返回 `(是否变化, 本次新产出的成品列表)`。
+    pub fn advance_furnace_at_rate(
+        &mut self,
+        recipes: &RecipeRegistry,
+        dt_ms: u64,
+        fuel_rate: u64,
+    ) -> (bool, Vec<ItemStack>) {
         let items = self.items().clone();
         match self.burn.as_mut() {
-            Some(burn) => step_furnace(&mut self.slots, burn, &items, recipes, dt_ms),
-            None => false,
+            Some(burn) => {
+                step_furnace_with_rate(&mut self.slots, burn, &items, recipes, dt_ms, fuel_rate)
+            }
+            None => (false, Vec::new()),
         }
     }
 }
 
 impl Containers {
-    /// 把 `pos` 处的熔炉推进 `dt_ms` 毫秒。该处不是熔炉或没有变化返回假。不改修订：
+    /// 把 `pos` 处的熔炉推进 `dt_ms` 毫秒（1× 燃料消耗）。该处不是熔炉或没有变化返回假。不改修订：
     /// 内容变化由读取方按内容核对，推进量由宿主按游戏时间补算。
     pub fn advance_furnace(
         &mut self,
@@ -225,5 +271,29 @@ impl Containers {
         self.chests
             .get_mut(&pos)
             .is_some_and(|c| c.advance_furnace(recipes, dt_ms))
+    }
+
+    /// 把 `pos` 处的熔炉按指定燃料消耗倍率推进 `dt_ms` 毫秒，返回 `(是否变化, 本次新产出的成品列表)`。
+    pub fn advance_furnace_at_rate(
+        &mut self,
+        pos: [Coord; 3],
+        recipes: &RecipeRegistry,
+        dt_ms: u64,
+        fuel_rate: u64,
+    ) -> (bool, Vec<ItemStack>) {
+        self.chests.get_mut(&pos).map_or((false, Vec::new()), |c| {
+            c.advance_furnace_at_rate(recipes, dt_ms, fuel_rate)
+        })
+    }
+
+    /// 同步 `pos` 处熔炉的炉型；不存在或不是熔炉返回假。
+    pub fn set_furnace_kind(&mut self, pos: [Coord; 3], kind: crate::FurnaceKind) -> bool {
+        match self.chests.get_mut(&pos) {
+            Some(c) if c.is_furnace() => {
+                c.set_furnace_kind(kind);
+                true
+            }
+            _ => false,
+        }
     }
 }

@@ -51,15 +51,25 @@ impl ChestSnap {
 }
 
 impl ChestSnap {
-    /// 副本里 `pos` 处的熔炉推进 `dt_ms` 毫秒；不是熔炉则什么也不做。
-    pub(super) fn advance(
+    /// 副本里 `pos` 处的熔炉按指定炉型同步输入过滤。
+    pub(super) fn set_kind(&mut self, pos: [Coord; 3], kind: mw_mod_containers::FurnaceKind) {
+        if let Some(chest) = self.chests.get_mut(&pos) {
+            if chest.is_furnace() {
+                chest.set_furnace_kind(kind);
+            }
+        }
+    }
+
+    /// 副本里 `pos` 处的熔炉按指定燃料倍率推进 `dt_ms` 毫秒；不是熔炉则什么也不做。
+    pub(super) fn advance_at_rate(
         &mut self,
         pos: [Coord; 3],
         recipes: &mw_items::RecipeRegistry,
         dt_ms: u64,
+        fuel_rate: u64,
     ) {
         if let Some(chest) = self.chests.get_mut(&pos) {
-            chest.advance_furnace(recipes, dt_ms);
+            let _ = chest.advance_furnace_at_rate(recipes, dt_ms, fuel_rate);
         }
     }
 }

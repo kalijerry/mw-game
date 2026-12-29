@@ -38,11 +38,7 @@ pub const BUILDING: BasicGroup = BasicGroup(&[
 /// 工作台、熔炉、普通箱子和储块。
 pub const FURNITURE: BasicGroup = BasicGroup(&[
     Entry(&["base:workbench"], Look::Capped, None),
-    Entry(
-        &["base:furnace"],
-        Look::Faced,
-        Some((8, [0xff, 0x9a, 0x4a])),
-    ),
+    Entry(&["base:furnace"], Look::Faced, None),
     Entry(&["base:chest"], Look::Faced, None),
     // 储块：9 个同种材料压成一块，可原样拆回。
     Entry(&["base:copper_block"], Look::Cube, None),

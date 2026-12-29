@@ -40,6 +40,11 @@ pub(super) fn run_life_cmd(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
+    if let AuthorityCommand::Sleep { bed } = *cmd {
+        if explode_straw_bed_if_foreign(st, player, bed)? {
+            return settle(st, who, now, Err(anyhow!("straw bed exploded")));
+        }
+    }
     let splash = match *cmd {
         AuthorityCommand::Eat { slot } => st.splash_in(player, slot),
         _ => None,
@@ -189,8 +194,9 @@ fn commit(
     }
     if let AuthorityCommand::Sleep { bed } = *cmd {
         let skipped = !Stage::is_empty(&env);
+        let is_straw = is_straw_bed_at(st, bed);
         st.note_sleep(player, bed, skipped);
-        if skipped {
+        if skipped && !is_straw {
             let said = if is_bed_at(st, bed) {
                 "已入睡至黎明，并绑定床铺重生点"
             } else {
@@ -216,6 +222,29 @@ fn is_bed_at(st: &AuthorityState, at: [Coord; 3]) -> bool {
     });
     let name = block.and_then(|b| st.catalog.block_names.get(b.0 as usize));
     name.is_some_and(|n| mw_sandbox::bed::is_bed(n))
+}
+
+fn is_straw_bed_at(st: &AuthorityState, at: [Coord; 3]) -> bool {
+    st.terrain_snapshot()
+        .ok()
+        .and_then(|s| super::hand_use::campfire::block_at(s, at))
+        .and_then(|b| st.catalog.block_names.get(b.0 as usize))
+        .is_some_and(|n| mw_sandbox::bed::is_straw_bed(n))
+}
+
+/// 非主世界使用一次性草席床会爆裂销毁并造成爆炸伤害，不跳过黑夜也不改重生点。
+fn explode_straw_bed_if_foreign(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    bed: [Coord; 3],
+) -> Result<bool> {
+    if st.route.dims.current(player).dim.is_main() || !is_straw_bed_at(st, bed) {
+        return Ok(false);
+    }
+    let _ = st.land_bulk(&super::terrain::bulk::group(&[(bed, mw_world::BlockId(0))]))?;
+    let _ = st.hurt(player, 4, mw_mod_vitals::DamageSource::Explosion);
+    let _ = st.online.chat.tell(player, "草席床在异界炸裂了！".into());
+    Ok(true)
 }
 
 /// 环境差量的日志部分：修订取太阳偏移（补码按 `u64` 存），提交前后相同则没有。

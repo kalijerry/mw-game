@@ -7,6 +7,8 @@ pub mod bed;
 pub mod blocks;
 pub mod bucket;
 pub mod campfire;
+pub mod campfire_cook;
+pub mod camping;
 pub mod casting_bed;
 pub mod charge;
 pub mod construction;

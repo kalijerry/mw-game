@@ -6,6 +6,8 @@ use mw_world::{BlockAccess, BlockDef, BlockId, BlockPos, BlockRegistry, Registry
 
 /// 平常燃着的篝火，也是物品对应的方块。
 pub const CAMPFIRE: &str = "base:campfire";
+/// 已浇灭的篝火方块（不发光、不认矿、不推进直烤，可用引燃器复燃）。
+pub const CAMPFIRE_UNLIT: &str = "base:campfire_unlit";
 
 /// 一种能把火染色的矿。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,9 +92,19 @@ pub const SURVEY_RADIUS: i32 = 16;
 /// 探查从篝火往下多少格。
 pub const SURVEY_DEPTH: i32 = 48;
 
-/// 这个方块是不是篝火，变了色的也算。
+/// 这个方块是不是点燃中的篝火，变了色的也算。
 pub fn is_campfire(name: &str) -> bool {
     name == CAMPFIRE || FLAMES.iter().any(|f| f.fire == name)
+}
+
+/// 这个方块是不是已浇灭的篝火。
+pub fn is_unlit_campfire(name: &str) -> bool {
+    name == CAMPFIRE_UNLIT
+}
+
+/// 这个方块是不是任意状态的篝火（点燃、变色或熄灭）。
+pub fn is_any_campfire(name: &str) -> bool {
+    is_campfire(name) || is_unlit_campfire(name)
 }
 
 /// 篝火脚下的矿对应的火色，多的在前，一样多按 [`FLAMES`] 的顺序。没加载的区块当作没有矿。
@@ -145,4 +157,27 @@ pub fn register_campfire_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Stri
             reg.register(def)
         })
         .collect()
+}
+
+/// 在末尾追加登记熄灭态篝火（`base:campfire_unlit`），不扰动既有方块编号。
+pub fn register_campfire_unlit_block(reg: &mut Registry) -> Result<BlockId, String> {
+    if let Some(id) = reg.lookup(CAMPFIRE_UNLIT) {
+        return Ok(id);
+    }
+    let textures = match reg.lookup(CAMPFIRE).and_then(|id| reg.def(id)) {
+        Some(def) => def.textures,
+        None => {
+            let mut slots = reg.texture_slots();
+            slots.solid(CAMPFIRE_UNLIT, TextureLayout::Cube)?.textures
+        }
+    };
+    let mut def = BlockDef::solid(CAMPFIRE_UNLIT, textures[0]);
+    def.textures = textures;
+    def.solid = false;
+    def.opaque = false;
+    def.needs_support = true;
+    def.usable = true;
+    def.break_ms = 400;
+    def.emission = 0;
+    reg.register(def)
 }

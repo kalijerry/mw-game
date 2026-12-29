@@ -26,6 +26,7 @@ pub mod dock;
 mod domain;
 pub mod fill_pull;
 mod furnace;
+mod furnace_kind;
 mod furnace_port;
 mod furnace_save;
 mod furnace_sim;
@@ -57,8 +58,9 @@ pub use furnace::{
     fuel_burn_ms, fuel_only_items, is_fuel_only, Burn, FURNACE_FUEL_SLOT, FURNACE_INPUTS,
     FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
+pub use furnace_kind::FurnaceKind;
 pub use furnace_save::FURNACES_VERSION;
-pub use furnace_sim::step_furnace;
+pub use furnace_sim::{step_furnace, step_furnace_with_rate};
 pub use intent::{Dir, Intent, Kind, Plan};
 pub use memory::{crafter_gives, crafter_room, Memory, GRID_CELLS};
 pub use save::VERSION;

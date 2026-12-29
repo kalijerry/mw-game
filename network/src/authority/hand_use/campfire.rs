@@ -21,12 +21,12 @@ use mw_sandbox::campfire::{
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
 use mw_worldgen::dimension::DimensionId;
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 /// 一堆正在变色的篝火。
-struct Burning {
-    dim: DimensionId,
-    at: [Coord; 3],
+pub(super) struct Burning {
+    pub(super) dim: DimensionId,
+    pub(super) at: [Coord; 3],
     by: PlayerId,
     /// 当前颜色何时结束；0 表示第一种颜色还没点上。
     until_ms: u64,
@@ -35,9 +35,13 @@ struct Burning {
     soil: bool,
 }
 
-/// 全部正在变色的篝火。
+/// 全部正在变色、挂烤或有人坐着的露营状态。
 #[derive(Default)]
-pub(in crate::authority) struct Campfires(Vec<Burning>);
+pub(in crate::authority) struct Campfires {
+    pub(super) color: Vec<Burning>,
+    pub(super) cooking: BTreeMap<super::campfire_cook::CookKey, super::campfire_cook::CookingFire>,
+    pub(in crate::authority) seated: BTreeMap<PlayerId, [Coord; 3]>,
+}
 
 fn note(flame: Flame, soil: bool) -> &'static str {
     match (flame.ore_item, soil) {
@@ -68,7 +72,7 @@ pub(in crate::authority) fn plan_use(
         .and_then(name)
         .is_some_and(is_campfire)
     {
-        return Ok(None);
+        return super::campfire_cook::plan_cook_or_toggle(st, views, player, pos);
     }
     let core = views.player.core(player.0).context("player missing")?;
     let active = core.active();
@@ -77,7 +81,7 @@ pub(in crate::authority) fn plan_use(
     };
     let key = views.player.registry().get(held.item).key.clone();
     let Some(thrown) = toss(&key) else {
-        return Ok(None);
+        return super::campfire_cook::plan_cook_or_toggle(st, views, player, pos);
     };
     let eye = views.eye(player.0).context("player missing")?;
     check_aim(eye, pos, Sight::Block, &|p| {
@@ -108,14 +112,17 @@ pub(in crate::authority) fn plan_use(
         stages.player = stage;
     }
     let dim = st.route.dims.current(player).dim;
-    st.tools.campfires.0.retain(|b| b.dim != dim || b.at != pos);
+    st.tools
+        .campfires
+        .color
+        .retain(|b| b.dim != dim || b.at != pos);
     if queue.is_empty() {
         st.online
             .chat
             .tell(player, "火焰没有变色：这下面没有能认出来的矿".into())?;
     }
     // 队列为空时下一刻直接变回平常的颜色。
-    st.tools.campfires.0.push(Burning {
+    st.tools.campfires.color.push(Burning {
         dim,
         at: pos,
         by: player,
@@ -209,13 +216,13 @@ impl AuthorityState {
         })
     }
 
-    /// 推进变色的篝火：颜色到时换下一种，全部烧完变回来。
+    /// 推进变色与挂烤的篝火：颜色到时换下一种，挂烤熟食到期弹出。
     pub(in crate::authority) fn step_campfires(&mut self) -> Result<()> {
         let now = self.world.now_ms();
-        for mut b in std::mem::take(&mut self.tools.campfires.0) {
+        for mut b in std::mem::take(&mut self.tools.campfires.color) {
             let near = self.tending(b.by, &b.dim, b.at);
             if near && now < b.until_ms {
-                self.tools.campfires.0.push(b);
+                self.tools.campfires.color.push(b);
                 continue;
             }
             let dim = b.dim.clone();
@@ -225,15 +232,15 @@ impl AuthorityState {
             if let Some(flame) = flame.filter(|_| lit) {
                 self.online.chat.tell(b.by, note(flame, b.soil).into())?;
                 b.until_ms = now + COLOR_MS;
-                self.tools.campfires.0.push(b);
+                self.tools.campfires.color.push(b);
             }
         }
-        Ok(())
+        self.step_campfire_cooking()
     }
 
     /// 全部篝火立刻变回平常的颜色。写存档前调用。
     pub(in crate::authority) fn settle_campfires(&mut self) -> Result<()> {
-        for b in std::mem::take(&mut self.tools.campfires.0) {
+        for b in std::mem::take(&mut self.tools.campfires.color) {
             self.in_dim(&b.dim.clone(), |st| st.recolor(b.at, CAMPFIRE))??;
         }
         Ok(())

@@ -1,6 +1,6 @@
 //! 单个箱子：固定格数，按物品表限制单格容量。自客户端箱子实现复制抽出。
 
-use crate::Burn;
+use crate::{Burn, FurnaceKind};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_runtime::action::ResKey;
 use std::sync::Arc;
@@ -20,6 +20,7 @@ fn limit_for(cap: Option<u32>, items: &ItemRegistry, item: mw_items::ItemId) -> 
 pub struct Chest {
     pub(crate) slots: Vec<Option<ChestStack>>,
     pub(crate) burn: Option<Burn>,
+    pub(crate) furnace_kind: FurnaceKind,
     /// 每格容量，覆盖物品的堆叠上限（抽屉柜）；`None` 按物品堆叠上限。
     slot_cap: Option<u32>,
     /// 换算抽屉。
@@ -36,6 +37,7 @@ impl Chest {
         Self {
             slots: vec![None; slots],
             burn: None,
+            furnace_kind: FurnaceKind::Standard,
             slot_cap: None,
             converting: false,
             rank: 0,
@@ -50,6 +52,7 @@ impl Chest {
         Self {
             slots,
             burn: None,
+            furnace_kind: FurnaceKind::Standard,
             slot_cap: None,
             converting: false,
             rank: 0,
@@ -63,6 +66,7 @@ impl Chest {
         Self {
             slots,
             burn: Some(burn),
+            furnace_kind: FurnaceKind::Standard,
             slot_cap: None,
             converting: false,
             rank: 0,
@@ -132,6 +136,22 @@ impl Chest {
     /// 熔炉的燃烧状态，箱子为 `None`。
     pub fn burn(&self) -> Option<&Burn> {
         self.burn.as_ref()
+    }
+
+    /// 熔炉类型（非熔炉恒为 [`FurnaceKind::Standard`]）。
+    pub fn furnace_kind(&self) -> FurnaceKind {
+        self.furnace_kind
+    }
+
+    /// 设置熔炉类型，供宿主按方块类型同步输入过滤与速率。
+    pub fn set_furnace_kind(&mut self, kind: FurnaceKind) {
+        self.furnace_kind = kind;
+    }
+
+    /// 以指定熔炉类型返回本容器。
+    pub fn with_furnace_kind(mut self, kind: FurnaceKind) -> Self {
+        self.furnace_kind = kind;
+        self
     }
 
     /// 箱内物品总件数。

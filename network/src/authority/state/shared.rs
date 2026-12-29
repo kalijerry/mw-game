@@ -37,7 +37,7 @@ pub(in crate::authority) struct PlayerLife {
     /// 各玩家挖掘时的铭刻状态。
     pub(in crate::authority) dig: BTreeMap<u64, mw_actions::enchant::DigState>,
     pub(in crate::authority) armor_ench: crate::authority::command_enchant::armor::ArmorHost,
-    pub(in crate::authority) sleepers: BTreeMap<PlayerId, crate::authority::life_sleep::Sleeper>,
+    pub(in crate::authority) sleepers: crate::authority::life_sleep::SleepHost,
 }
 
 /// 存档、交接日志和异步保存进度。

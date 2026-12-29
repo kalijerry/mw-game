@@ -84,6 +84,7 @@ impl ChestHost {
                 .map_err(|e| anyhow!("furnaces 存档域损坏：{e}"))?;
         }
         let kinds = store.read_state(super::chests_furnace::KINDS_STATE)?;
+        let furnace_xp = store.read_state(super::chests_furnace::XP_STATE)?;
         let rev = match store.read_state(CHESTS_REV_STATE)? {
             Some(bytes) => u64::from_le_bytes(
                 bytes
@@ -105,6 +106,10 @@ impl ChestHost {
         if let Some(bytes) = kinds {
             host.load_kinds(&bytes)
                 .map_err(|e| anyhow!("furnace_kinds 存档域损坏：{e}"))?;
+        }
+        if let Some(bytes) = furnace_xp {
+            host.load_furnace_xp(&bytes)
+                .map_err(|e| anyhow!("furnace_xp 存档域损坏：{e}"))?;
         }
         Ok(host)
     }
@@ -241,6 +246,7 @@ impl ChestHost {
             .map_err(|e| anyhow!("熔炉无法编码，保持脏状态：{e}"))?;
         store.write_state(super::chests_furnace::FURNACES_STATE, &furnaces)?;
         store.write_state(super::chests_furnace::KINDS_STATE, &self.encode_kinds())?;
+        store.write_state(super::chests_furnace::XP_STATE, &self.encode_furnace_xp())?;
         let records = self
             .containers
             .disposals
