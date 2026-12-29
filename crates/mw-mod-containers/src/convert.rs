@@ -20,8 +20,10 @@ pub const CONVERT_FLAG: u32 = 1 << 31;
 pub const RANK_TOOL_ITEM: &str = "labeler";
 /// 容量字里收货顺序占的两位：0 普通，1 优先，2 溢出。
 const RANK_SHIFT: u32 = 29;
+/// 存档记录里“后面带着记住的配方”的标记位。
+pub(crate) const MEMORY_FLAG: u32 = 1 << 28;
 /// 容量字里每格容量占的位。
-const CAP_BITS: u32 = (1 << RANK_SHIFT) - 1;
+const CAP_BITS: u32 = MEMORY_FLAG - 1;
 
 /// 容量字里的每格容量。
 pub fn cap_of_word(word: u32) -> u32 {

@@ -55,6 +55,16 @@ pub trait MachineModel {
     fn readout(&self) -> Option<String> {
         None
     }
+    /// 空着的这一格该放什么，窗口画一个淡影。
+    fn ghost(&self, _slot: usize) -> Option<ItemId> {
+        None
+    }
+    /// 配方按钮旁的小按钮（最多三个）的文字。
+    fn buttons(&self) -> Vec<String> {
+        Vec::new()
+    }
+    /// 玩家点了第几个小按钮。
+    fn press(&mut self, _index: usize) {}
     /// 这台机器的配方选项；没有可选配方的设备返回 `None`，窗口上就没有配方按钮。
     fn recipes(&self) -> Option<RecipePick> {
         None

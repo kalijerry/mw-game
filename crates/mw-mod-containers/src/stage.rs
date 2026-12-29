@@ -1,6 +1,6 @@
 //! 暂存差量：每个坐标一条绝对写入，同一操作组内后写覆盖前写。
 
-use crate::wire::{len, slot, Reader};
+use crate::wire::{len, memory, slot, Reader};
 use crate::MAX_SLOTS;
 use mw_runtime::action::{ResKey, Stage};
 use mw_runtime::{put, put3, Coord};
@@ -22,6 +22,8 @@ pub enum Write {
     Furnace(Vec<Slot>),
     /// 新建一座抽屉柜：容量字（见 [`crate::Chest::cap_word`]）加内容。只用于创建。
     Drawer(u32, Vec<Slot>),
+    /// 合成器记下或清掉配方，不动格子；还没有容器时按给定格数新建一个空的。
+    Program(u32, Option<Box<crate::Memory>>),
 }
 
 type AccessUpdate = ([Coord; 3], Option<std::sync::Arc<crate::Access>>);
@@ -131,6 +133,14 @@ fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String>
                 out.push(3);
                 site.encode(out)?;
             }
+            Write::Program(slots, m) => {
+                out.push(5);
+                out.extend(slots.to_le_bytes());
+                out.push(u8::from(m.is_some()));
+                if let Some(m) = m {
+                    memory(out, m)?;
+                }
+            }
             Write::Drawer(word, slots) => {
                 out.push(4);
                 out.extend(word.to_le_bytes());
@@ -212,6 +222,18 @@ impl Stage for ContainersStage {
                     } else {
                         Write::Image(slots?)
                     }
+                }
+                5 => {
+                    let n = r.word()?;
+                    if !(1..=MAX_SLOTS).contains(&n) {
+                        return Err(format!("{pos:?} 格数不合理"));
+                    }
+                    let m = match r.take(1)?[0] {
+                        0 => None,
+                        1 => Some(Box::new(r.memory()?)),
+                        _ => return Err("无效配方记录".into()),
+                    };
+                    Write::Program(n, m)
                 }
                 t => return Err(format!("未知写入类型 {t}")),
             };

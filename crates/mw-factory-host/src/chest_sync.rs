@@ -13,7 +13,7 @@
 //! 崩溃重放时由 [重算](../../../docs/design/foundation/tick-input-log.md) 再次发生，所以写回不改容器域修订。
 
 use mw_logistics::client::Shared;
-use mw_logistics::store::Chest;
+use mw_logistics::store::{Chest, Lane};
 use mw_logistics::Stack;
 use mw_mod_logistics::site::Containers;
 use mw_world::{BlockPos, Coord};
@@ -51,6 +51,11 @@ pub trait ChestSource {
 
     /// 换算抽屉的大件到小件对照；其他容器为 `None`。
     fn conversion(&self, _pos: [Coord; 3]) -> Option<Arc<BTreeMap<u32, u32>>> {
+        None
+    }
+
+    /// 合成器这类每格只收指定物品的容器的规则；别的容器为 `None`。
+    fn lanes(&self, _pos: [Coord; 3]) -> Option<Vec<Lane>> {
         None
     }
 
@@ -97,6 +102,15 @@ fn arr(pos: BlockPos) -> [Coord; 3] {
 
 fn stacks(chest: &Chest) -> Vec<Option<Stack>> {
     chest.slots().to_vec()
+}
+
+/// 什么都不收、只让取最后一格成品的规则。
+fn closed(slots: usize) -> Vec<Lane> {
+    let mut lanes = vec![Lane::default(); slots];
+    if let Some(out) = lanes.last_mut() {
+        out.gives = true;
+    }
+    lanes
 }
 
 fn read(handle: &Shared<Chest>) -> RwLockReadGuard<'_, Chest> {
@@ -158,17 +172,24 @@ impl ChestSync {
             };
             // 抽屉柜每格容量与普通箱不同，沿用句柄原有的格容量。
             let cap = source.slot_cap(arr(pos));
-            let (limit, drawer) = {
+            let (limit, drawer, ruled) = {
                 let c = read(&handle);
                 (
                     cap.unwrap_or(c.stack_limit()),
                     cap.is_some() || c.is_unique_kind(),
+                    c.has_lanes(),
                 )
             };
             let mut chest = Chest::new(slots.len(), limit)
                 .with_unique_kind(drawer)
                 .with_conversion(source.conversion(arr(pos)))
-                .with_rank(source.rank(arr(pos)));
+                .with_rank(source.rank(arr(pos)))
+                // 合成器清掉配方后仍然只让取成品。
+                .with_lanes(
+                    source
+                        .lanes(arr(pos))
+                        .or_else(|| ruled.then(|| closed(slots.len()))),
+                );
             for (i, slot) in slots.iter().enumerate() {
                 let stack = match slot {
                     None => continue,

@@ -91,6 +91,8 @@ pub struct VoxelUi {
     remote_machine: Option<machine::RemoteMachine>,
     /// 正在显示的箱子窗口对应的位置。
     chest: Option<BlockPos>,
+    /// 合成器的配方列表，第一次开合成器时建。
+    crafter_options: Option<std::rc::Rc<Vec<mw_ui::machine_recipe::RecipeOption>>>,
     /// 当前方块窗口是哪一格、开窗时眼睛在哪。
     opened_from: Option<(BlockPos, glam::DVec3)>,
     /// 正在显示的手提篮窗口对应的快捷栏格号。
@@ -155,6 +157,7 @@ impl VoxelUi {
             enchant: None,
             trading: None,
             chest: None,
+            crafter_options: None,
             opened_from: None,
             #[cfg(feature = "farm")]
             basket: None,

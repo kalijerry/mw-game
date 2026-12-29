@@ -110,6 +110,7 @@ impl Containers {
         let word = self.chests.get(&pos).map_or(0, Chest::cap_word);
         let mut chest = Chest::from_slots(slots, self.items.clone()).with_cap_word(word);
         chest.burn = burn;
+        chest.memory = self.chests.get(&pos).and_then(|c| c.memory.clone());
         self.chests.insert(pos, chest);
         let rev = self.revs.entry(pos).or_insert(0);
         *rev = rev.saturating_add(1);
@@ -171,12 +172,18 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
                 }
                 state.chests.insert(pos, chest);
             }
+            Write::Program(n, memory) => {
+                let items = state.items.clone();
+                let empty = || Chest::new(n as usize, items);
+                state.chests.entry(pos).or_insert_with(empty).memory = memory;
+            }
             Write::Image(slots) => {
                 let old = state.chests.remove(&pos);
                 // 转移只改槽位，燃烧状态与每格容量（抽屉柜）沿用原有的。
                 let word = old.as_ref().map_or(0, Chest::cap_word);
                 let mut chest = Chest::new(slots.len(), state.items.clone()).with_cap_word(word);
                 chest.burn = old.as_ref().and_then(|o| o.burn.clone());
+                chest.memory = old.as_ref().and_then(|o| o.memory.clone());
                 for (i, s) in slots.iter().enumerate() {
                     let Some((key, count)) = s else { continue };
                     let kept = state.stack_of(key, *count);
