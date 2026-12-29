@@ -173,8 +173,7 @@ impl Overlay {
                             )
                         } else {
                             (
-                                "点击已解封矿厅传送至走廊中央；潜行右键直接返回出发点。"
-                                    .to_owned(),
+                                "点击已解封矿厅传送至走廊中央；潜行右键直接返回出发点。".to_owned(),
                                 pal.text_secondary,
                             )
                         };
@@ -251,7 +250,11 @@ fn draw_hall_row(
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let btn = ui
                 .add_enabled(can_go, egui::Button::new("传送"))
-                .on_hover_text(if ready { tip } else { "冷却中，请稍后再试" });
+                .on_hover_text(if ready {
+                    tip
+                } else {
+                    "冷却中，请稍后再试"
+                });
             if btn.clicked() {
                 acts.push(Act::Go(hall.num));
             }

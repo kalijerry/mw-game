@@ -3,17 +3,17 @@
 //! 这里持有全部叠加状态，窗口循环只做三件事：把按键交给 [`Overlay::key`]、每帧调用
 //! [`Overlay::update`] 刷新、把 [`Overlay::draw`] 放进界面绘制。聊天命令经联机会话转发，不在这里执行。
 
-pub(crate) use {
-    bio::bio_hud_view, exec_edit::sculpt_request, expedition::hud_view as expedition_hud_view,
-    hud::facing, magic::hud_view as magic_hud_view, mainline::hud_view as mainline_hud_view,
-    map_draw::mini_side, map_limits::MapLimits, peek::Peeker, remote_words::server_words,
-};
 use mw_chat::Chat;
 use mw_map::MapCache;
 use mw_mod_waypoints::PlayerView;
 use mw_ui::i18n::tr_args;
 use std::cell::RefCell;
 use std::path::PathBuf;
+pub(crate) use {
+    bio::bio_hud_view, exec_edit::sculpt_request, expedition::hud_view as expedition_hud_view,
+    hud::facing, magic::hud_view as magic_hud_view, mainline::hud_view as mainline_hud_view,
+    map_draw::mini_side, map_limits::MapLimits, peek::Peeker, remote_words::server_words,
+};
 
 mod alert_hint;
 mod bio;
@@ -80,10 +80,10 @@ mod permissions;
 mod persist;
 mod pin;
 mod points_io;
+mod probe_panel;
 pub mod realm_relink;
 mod remote_done;
 mod remote_words;
-mod probe_panel;
 mod sampling;
 mod say;
 mod scene_hint_draw;
