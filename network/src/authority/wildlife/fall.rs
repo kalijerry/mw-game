@@ -10,7 +10,16 @@ use anyhow::{Context, Result};
 use mw_behavior::{fall, float, Cell};
 use mw_crew::{DRONE_KIND, TRUCK_KIND};
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
+#[cfg(feature = "husbandry")]
 use mw_mod_husbandry::host::{float_draft_mm, walker};
+#[cfg(not(feature = "husbandry"))]
+fn float_draft_mm(_: &str) -> Option<i32> {
+    None
+}
+#[cfg(not(feature = "husbandry"))]
+fn walker(_: &str) -> Option<()> {
+    None
+}
 use mw_runtime::ActorPose;
 use mw_sandbox::rail::is_rail_block;
 use mw_transport::{

@@ -37,6 +37,8 @@ pub(super) struct PhysicsHost {
     /// 上次见到的区块内容。
     seen: BTreeMap<ChunkPos, Chunk>,
     revs: BTreeMap<[Coord; 3], u64>,
+    pending_compost: Option<crate::authority::hand_use::base_farming::plan_use::PendingCompost>,
+    compost_nonce: u64,
 }
 
 fn at(c: ChunkPos) -> Pos {
@@ -52,6 +54,8 @@ impl PhysicsHost {
             terrain_cursor: None,
             seen: BTreeMap::new(),
             revs: BTreeMap::new(),
+            pending_compost: None,
+            compost_nonce: 0,
         };
         if let Some(bytes) = store.read_state(PHYSICS_DOMAIN)? {
             match decode_v1(&bytes) {

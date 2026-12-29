@@ -62,11 +62,18 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "signal_extra"
     "connectors"
     "brewing"
+    "composter"
+    "bone"
+    "bone_meal"
+    "base_wheat"
+    "base_crops"
+    "base_saplings_core"
+    "base_saplings_extra"
+    "base_world_flora"
     "camping"
     "jukebox"
     "portable_storage"
     "fishing_loot"
-    "fishing_bone"
 };
 
 mod tool_group;

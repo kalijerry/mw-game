@@ -2,6 +2,7 @@
 //! 规则都在共享包里，这里只做联机一侧的核对与提交。
 
 pub(super) mod assay;
+pub(super) mod base_farming;
 pub(super) mod brewing;
 mod brewing_save;
 pub(super) mod bucket;

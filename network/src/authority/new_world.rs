@@ -148,6 +148,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     mw_sandbox::cartography::register_cartography_blocks(&mut blocks)?;
     mw_circuit::register_extra_signal_blocks(&mut blocks)?;
     mw_sandbox::brewing::register_brewing_blocks(&mut blocks)?;
+    mw_sandbox::farming_blocks::register_farming_blocks(&mut blocks)?;
     mw_sandbox::camping::register_camping_tail(&mut blocks)?;
     mw_sandbox::jukebox::register_jukebox_block(&mut blocks)?;
     mw_sandbox::storage_blocks::register_storage_blocks(&mut blocks)?;
