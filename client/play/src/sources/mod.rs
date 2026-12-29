@@ -170,16 +170,6 @@ fn themes(b: &mut Book<'_>) {
             "轻量版世界里合成" => b.add(item, Way::Interact, &[], "light_craft"),
             "空岛版在工作台合成" => b.add(item, Way::Interact, &[], "sky_craft"),
             h if h.ends_with("氧化而成") => b.add(item, Way::Interact, &[], "oxidize"),
-            h if h.starts_with("收获") || h.ends_with("藤结果获得") => {
-                b.add(item, Way::Farm, &[], "crop_harvest")
-            }
-            h if h.ends_with("树叶掉落") => b.add(item, Way::Mine, &[], "leaf_drop"),
-            "清理草丛与高草时获得" => b.add(item, Way::Mine, &[], "grass_drop"),
-            "击败夜间骸骨或探索遗迹获得" => b.add(item, Way::Mob, &[], "bone_drop"),
-            "水下采集海带获得"
-            | "洞穴与林地采集或骨粉扩散获得"
-            | "菌丝地表采集获得"
-            | "树干采集获得" => b.add(item, Way::World, &[], "world"),
             h if h.starts_with("铭刻台") => b.add(item, Way::Interact, &[], "inscribe"),
             h if h.starts_with("在炼药台") => b.add(item, Way::Interact, &[], "brewing"),
             "使用空桶从产奶家畜处获取" => {
