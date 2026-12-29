@@ -178,3 +178,91 @@ fn continuous_art_is_marked_only_where_one_texel_is_one_pixel() {
     assert_eq!((mark(1, false), mark(1, true)), (0, 6));
     assert_eq!((mark(2, false), mark(2, true)), (1, 1));
 }
+
+#[test]
+fn alternating_heights_keep_their_spread_after_the_first_reduction() {
+    // 一像素斜纹：每个点的左右同高，上下同高，中心差分得出的法线全朝外。
+    let ridges = four(|x, y| [230, 255, 0, [200, 232][((x + y) % 2) as usize]]);
+    let made = mips(&Surface::new(Some(ridges), 1, 1, OPAQUE), &[255; 16], 4);
+    assert_eq!(texel(&made.material[0], 0), [25, 255, 0, 200]);
+    // 每个方向被抹掉的坡度为 (32 / 255) × 0.14 / (2 × 1/4)。
+    // 两方向平方和开四次方，感知粗糙度约为 57/255；往后不再重复补偿。
+    for level in 1..=2 {
+        assert_eq!(texel(&made.material[level], 0), [57, 255, 0, 216]);
+        assert_eq!(texel(&made.detail[level], 0)[..2], [128, 128]);
+    }
+}
+
+#[test]
+fn ridges_use_the_drawn_width_and_leave_enlarged_pixels_sharp() {
+    let stripes = |step: u32, blocks| {
+        let map = four(|x, _| [230, 0, 0, [200, 232][(x / step % 2) as usize]]);
+        let s = Surface::new(Some(map), step, blocks, OPAQUE);
+        let made = mips(&s, &[255; 16], 4);
+        made.material.iter().map(|m| m[0]).collect::<Vec<_>>()
+    };
+    // 原图放大两倍，或原图横跨两格，画上去的一笔同样宽。
+    assert_eq!(stripes(1, 1), [25, 48, 48]);
+    assert_eq!(stripes(1, 2), [25, 34, 34]);
+    assert_eq!(stripes(2, 1), [25, 25, 34]);
+}
+
+#[test]
+fn a_sharp_step_is_not_an_alternating_ridge() {
+    // 台阶落在缩小区域的正中。两点法线相同，台阶两侧都是平的。
+    let map = four(|x, _| [230, 255, 0, if x == 1 || x == 2 { 232 } else { 200 }]);
+    let made = mips(&Surface::new(Some(map), 1, 1, OPAQUE), &[255; 16], 4);
+    assert_eq!(made.material[1][0], 25);
+    assert_ne!(made.detail[1][0], 128);
+    assert!(made.material[2][0] > 25);
+}
+
+#[test]
+fn a_metal_or_cutout_boundary_is_not_a_polished_ridge() {
+    let edge = |metal, alpha| {
+        let map = four(|x, _| {
+            if x.is_multiple_of(2) {
+                [230, 255, 255, 200]
+            } else {
+                [230, metal, 0, 232]
+            }
+        });
+        let cover = [255, alpha].repeat(8);
+        let s = Surface::new(Some(map), 1, 1, OPAQUE);
+        texel(&mips(&s, &cover, 4).material[2], 0)
+    };
+    // 满亮遮罩的发光字节是 32，覆盖一半后的线性亮度重新开方得到 23。
+    assert_eq!(edge(255, 255), [48, 255, 23, 216]);
+    assert_eq!(edge(0, 255), [25, 128, 23, 216]);
+    assert_eq!(edge(255, 0), [25, 255, 32, 200]);
+    assert_eq!(edge(255, 128)[0], 25);
+}
+
+#[test]
+fn steep_ridges_are_bounded_and_skip_wettable_or_clear_surfaces() {
+    let rough = |soaks, medium| {
+        let map = four(|_, y| [255, 0, 0, if y.is_multiple_of(2) { 1 } else { 255 }]);
+        let mut surface = Surface::new(Some(map), 1, 1, Glow { soaks, ..OPAQUE });
+        surface.medium = medium;
+        mips(&surface, &[255; 16], 4).material[1][0]
+    };
+    // 即使相邻高度差接近整张图的范围，也只补到 0.01 的四次方根。
+    assert_eq!(rough(Soaks::No, 0), 81);
+    assert_eq!(rough(Soaks::Turf, 0), 0);
+    assert_eq!(rough(Soaks::No, 1), 0);
+}
+
+#[test]
+fn resolved_diagonal_slopes_do_not_count_twice() {
+    let rough = |heights: [u8; 4]| {
+        let map = four(|x, y| [230, 255, 0, heights[((x + y) % 4) as usize]]);
+        let made = mips(&Surface::new(Some(map), 1, 1, OPAQUE), &[255; 16], 4);
+        made.material[1]
+            .chunks_exact(4)
+            .map(|t| t[0])
+            .collect::<Vec<_>>()
+    };
+    // 奇数行斜纹同时抬高 12，隔一个点的高度差不变，法线仍相同。
+    // 第二张的逐点坡度反号，但整片已有的法线方差更大，不能再加一遍。
+    assert_eq!(rough([200, 200, 160, 190]), rough([200, 212, 160, 202]));
+}

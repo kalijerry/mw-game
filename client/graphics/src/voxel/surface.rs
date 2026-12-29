@@ -139,7 +139,16 @@ pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
         if side == 1 {
             return out;
         }
-        texels = halve(&texels, side);
+        // 只在首次合并画上去的像素时估算细纹。放大的同一像素、渗水面和介质沿用原值。
+        let scale = if side == size / surface.texel.max(1)
+            && surface.soaks == Soaks::No
+            && surface.medium == 0
+        {
+            DEPTH * side as f32 / surface.blocks.max(1) as f32
+        } else {
+            0.
+        };
+        texels = halve(&texels, side, scale);
         side /= 2;
     }
 }
@@ -175,7 +184,7 @@ fn texels(s: &Surface, cover: &[u8], size: u32) -> Vec<Texel> {
     (0..n * n)
         .map(|i| {
             let (x, y) = (i % n, i / n);
-            let here = index(x, y);
+            let here = i as usize * 4;
             let own = f32::from(s.map[here + 3]) / 255. * DEPTH;
             // 透明的邻居没有高度，当作和自己一样高。
             let height = |dx: i32, dy: i32| {
@@ -186,22 +195,25 @@ fn texels(s: &Surface, cover: &[u8], size: u32) -> Vec<Texel> {
                     f32::from(s.map[k + 3]) / 255. * DEPTH
                 }
             };
+            // 法线和遮蔽共用四个正邻的高度，每个邻居只读一次。
+            let (left, right) = (height(-1, 0), height(1, 0));
+            let (top, bottom) = (height(0, -1), height(0, 1));
             let slope = |a: f32, b: f32| (a - b) / (2. * width);
-            let normal = unit([
-                slope(height(-1, 0), height(1, 0)),
-                slope(height(0, -1), height(0, 1)),
-                1.,
-            ]);
+            let normal = unit([slope(left, right), slope(top, bottom), 1.]);
             // 周围八个像素各挡住多少天空：仰角正弦的平方。
-            let blocked: f32 = (0..9)
-                .filter(|&k| k != 4)
-                .map(|k| {
-                    let (dx, dy) = (k % 3 - 1, k / 3 - 1);
-                    let up = (height(dx, dy) - own).max(0.);
-                    let away = width * ((dx * dx + dy * dy) as f32).sqrt();
-                    up * up / (up * up + away * away)
-                })
-                .sum();
+            let blocked_by = |h: f32, away: f32| {
+                let up = (h - own).max(0.);
+                up * up / (up * up + away * away)
+            };
+            let corner = width * std::f32::consts::SQRT_2;
+            let blocked = blocked_by(height(-1, -1), corner)
+                + blocked_by(top, width)
+                + blocked_by(height(1, -1), corner)
+                + blocked_by(left, width)
+                + blocked_by(right, width)
+                + blocked_by(height(-1, 1), corner)
+                + blocked_by(bottom, width)
+                + blocked_by(height(1, 1), corner);
             let rough = 1. - f32::from(s.map[here]) / 255.;
             let glow = f32::from(s.map[here + 2]) / 255. * strength * strength;
             Texel {
