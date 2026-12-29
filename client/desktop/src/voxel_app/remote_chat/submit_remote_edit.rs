@@ -89,6 +89,16 @@ impl Play {
                     self.sync_cursor();
                     return;
                 }
+                if let Some((pos, view)) = parse_cartography_ui(&text) {
+                    self.game.set_cartography_table_pos(Some(pos));
+                    if self.vui.ui.ui.cartography_open() {
+                        self.vui.ui.ui.set_cartography_view(view);
+                    } else {
+                        self.vui.ui.ui.open_cartography(view);
+                        self.sync_cursor();
+                    }
+                    return;
+                }
                 if self.overlay.handle_factory_victory_notice(&text, logical)
                     || self.overlay.handle_edition_victory_notice(&text, logical)
                 {
@@ -103,4 +113,29 @@ impl Play {
             }
         }
     }
+}
+
+fn parse_cartography_ui(text: &str) -> Option<([mw_world::Coord; 3], mw_ui::CartographyView)> {
+    let raw = text.strip_prefix("cartography_ui:")?;
+    let parts: Vec<&str> = raw.split('|').collect();
+    if parts.len() != 11 {
+        return None;
+    }
+    let pos = [
+        parts[0].parse().ok()?,
+        parts[1].parse().ok()?,
+        parts[2].parse().ok()?,
+    ];
+    let map_id: u64 = parts[3].parse().ok()?;
+    let view = mw_ui::CartographyView {
+        map_id: (map_id > 0).then_some(map_id),
+        scale: parts[4].parse().ok()?,
+        locked: parts[5] == "1",
+        banner_count: parts[6].parse().ok()?,
+        explored_pixels: parts[7].parse().ok()?,
+        has_paper: parts[8] == "1",
+        has_empty_map: parts[9] == "1",
+        has_glass_pane: parts[10] == "1",
+    };
+    Some((pos, view))
 }

@@ -6,6 +6,7 @@
 //! 调用方每帧给一次视图空间里的三角形和贴图（[`HandFrame`]），不给就不画。
 mod direct;
 mod layer;
+mod model_pipe;
 mod pipelines;
 
 #[cfg(test)]
@@ -195,5 +196,17 @@ mod tests {
         gpu.set_hand(None);
         assert_eq!(gpu.hand.count, 0);
         assert!(gpu.hand.pending.is_none());
+    }
+
+    #[test]
+    fn viewmodel_shader_is_valid() {
+        let module = wgpu::naga::front::wgsl::parse_str(SOURCE)
+            .unwrap_or_else(|e| panic!("手部着色器解析失败：\n{}", e.emit_to_string(SOURCE)));
+        wgpu::naga::valid::Validator::new(
+            wgpu::naga::valid::ValidationFlags::all(),
+            wgpu::naga::valid::Capabilities::all(),
+        )
+        .validate(&module)
+        .unwrap_or_else(|e| panic!("手部着色器校验失败：\n{}", e.emit_to_string(SOURCE)));
     }
 }

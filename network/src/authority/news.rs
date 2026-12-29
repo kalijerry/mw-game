@@ -157,6 +157,13 @@ fn compare(st: &mut AuthorityState, player: PlayerId, watch: &Watch) -> News {
     });
     let lit = nearby_fuses(st, player, watch);
     let fuses = (Seen::fuses_of(&lit) != seen.fuses).then_some(lit);
+    let dim = super::dim_route::issuer_dim(st, &watch.ticket);
+    let cur_drops = st.in_dim(&dim, |st| st.drop_feed.news_rev()).unwrap_or(0);
+    let drops_rev = if cur_drops != 0 && cur_drops != seen.drops_rev {
+        cur_drops
+    } else {
+        0
+    };
     News {
         waypoints,
         fuses,
@@ -165,6 +172,7 @@ fn compare(st: &mut AuthorityState, player: PlayerId, watch: &Watch) -> News {
         chat: st.online.chat.has_since(player, seen.chat),
         scenes,
         chunks,
+        drops_rev,
     }
 }
 

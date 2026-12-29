@@ -28,6 +28,7 @@ mod bucket_use;
 pub mod build_qol;
 pub mod build_tool;
 mod camera_view;
+pub mod cartography;
 pub mod casting;
 #[cfg(feature = "factory")]
 mod charge_api;
@@ -63,6 +64,7 @@ pub mod disposal;
 pub mod docks;
 mod doors;
 mod drop_look;
+mod drop_smooth;
 mod dropped;
 mod environment;
 #[cfg(feature = "factory")]
@@ -87,6 +89,7 @@ mod game_edit;
 mod game_edit_finish;
 mod game_step;
 mod game_stream;
+mod glide;
 mod gravity;
 #[cfg(feature = "factory")]
 mod hall_print;

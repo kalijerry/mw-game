@@ -37,6 +37,7 @@ pub fn screen_name(ui: &GameUi, overlay: &Overlay) -> &'static str {
         (_, _, Screen::Site(_)) => "site",
         (_, _, Screen::Disposal(_)) => "disposal",
         (_, _, Screen::Casting(_)) => "casting",
+        (_, _, Screen::Cartography(_)) => "cartography",
         (_, _, Screen::Vault(_)) => "vault",
         (_, _, Screen::Drive(_)) => "drive",
         (_, _, Screen::Cabinet(_)) => "cabinet",

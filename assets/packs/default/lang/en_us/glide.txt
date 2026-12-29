@@ -1,0 +1,7 @@
+item.wing_membrane = Wing Membrane
+item.aero_glider = Aero Glider
+item.gunpowder = Gunpowder
+item.firework_star = Firework Star
+item.firework_rocket_1 = Firework Rocket (Tier 1)
+item.firework_rocket_2 = Firework Rocket (Tier 2)
+item.firework_rocket_3 = Firework Rocket (Tier 3)

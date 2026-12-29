@@ -41,6 +41,7 @@ impl Site {
             self.links.forget(cell);
         }
         let part = self.chips.seat(cell, piece);
+        self.observers.seat(cell, piece, old);
         self.circuit.place(cell, part);
         if matches!(piece, Some(Piece::Sensor(Sensor::Clock(_)))) {
             self.clocks.insert(cell);
@@ -93,6 +94,9 @@ impl Site {
             self.release(done);
             self.tick_clocks(done);
             self.deliver(done);
+            for cell in self.observers.tick(&mut self.circuit) {
+                self.enqueue(cell);
+            }
             let changes = self.circuit.step();
             if !self.receivers.is_empty() {
                 for c in changes.iter().filter(|c| self.receivers.contains(&c.cell)) {
@@ -138,6 +142,7 @@ impl Site {
             && self.clocks.is_empty()
             && self.links.is_quiet()
             && self.chips.is_quiet()
+            && self.observers.is_quiet()
             && !self.circuit.has_activity()
             && self.circuit.is_idle()
     }

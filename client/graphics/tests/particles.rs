@@ -44,6 +44,7 @@ fn particles(z: f64) -> [Particle; 2] {
         sky_light: 15,
         spin: 0.,
         uv: [0., 0., 1., 1.],
+        flat: false,
     };
     let chip = Particle {
         pos: [8.6, 8., z],

@@ -3,6 +3,9 @@
 //! 写回与设备外观走同一条路（先写交接日志）。电路状态自己存一个域，与区块同一批次提交；
 //! 崩溃后从上个存档点的状态继续，并按重放后的方块对账。
 
+mod emitters;
+#[cfg(test)]
+mod emitters_tests;
 pub(in crate::authority) mod notes;
 pub(in crate::authority) mod pistons;
 mod sense;
@@ -15,7 +18,7 @@ use anyhow::{anyhow, Result};
 use mw_circuit::{Cell, Piece, Pieces, Site, DOMAIN};
 use mw_coord::{coord, Coord};
 use mw_save::StateStore;
-use mw_world::{BlockPos, Chunk, ChunkPos, CHUNK_SIZE};
+use mw_world::{BlockPos, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 一个维度的信号电路。
@@ -37,6 +40,30 @@ pub(super) struct CircuitHost {
 
 fn corner(c: ChunkPos) -> Cell {
     [c.x, c.y, c.z].map(|v| v * coord(CHUNK_SIZE))
+}
+
+fn terrain_block_id(terrain: &TerrainSnapshot, [x, y, z]: Cell) -> Option<u32> {
+    let chunk = ChunkPos::new(
+        x.div_euclid(coord(CHUNK_SIZE)),
+        y.div_euclid(coord(CHUNK_SIZE)),
+        z.div_euclid(coord(CHUNK_SIZE)),
+    );
+    let local = LocalPos::new(
+        x.rem_euclid(coord(CHUNK_SIZE)) as u8,
+        y.rem_euclid(coord(CHUNK_SIZE)) as u8,
+        z.rem_euclid(coord(CHUNK_SIZE)) as u8,
+    );
+    Some(terrain.chunks.get(&chunk)?.get(local).0)
+}
+
+fn is_same_observer_facing(old: Option<Piece>, new: Option<Piece>) -> bool {
+    matches!(
+        (old, new),
+        (
+            Some(Piece::Observer { front: a, .. }),
+            Some(Piece::Observer { front: b, .. })
+        ) if a == b
+    )
 }
 
 impl CircuitHost {
@@ -85,11 +112,23 @@ impl CircuitHost {
         self.site.level(cell)
     }
 
+    pub(super) fn site(&self) -> &Site {
+        &self.site
+    }
+
     pub(super) fn site_mut(&mut self) -> &mut Site {
         &mut self.site
     }
 
-    fn mount(&mut self, at: ChunkPos, chunk: &Chunk) {
+    fn init_observer_at(&mut self, terrain: &TerrainSnapshot, cell: Cell) {
+        if let Some(front) = self.site.observer_front(cell) {
+            if let Some(block_id) = terrain_block_id(terrain, front) {
+                self.site.init_observer_front(cell, block_id);
+            }
+        }
+    }
+
+    fn mount(&mut self, at: ChunkPos, chunk: &Chunk, terrain: &TerrainSnapshot) {
         let any = chunk.present().any(|id| self.pieces.get(id).is_some());
         if !any && self.site.is_empty() {
             return;
@@ -105,6 +144,11 @@ impl CircuitHost {
             }
         }
         self.site.load_chunk(min, CHUNK_SIZE, &present);
+        for &(cell, piece) in &present {
+            if matches!(piece, Piece::Observer { .. }) {
+                self.init_observer_at(terrain, cell);
+            }
+        }
     }
 
     /// 补读上次以来的地形变化。
@@ -115,30 +159,39 @@ impl CircuitHost {
                 for e in events {
                     match e {
                         TerrainEvent::Edited { at, old, new } => {
-                            let old_note = matches!(
-                                self.pieces.get(old),
-                                Some(Piece::Receiver(i))
-                                    if mw_circuit::RECEIVERS.get(usize::from(i))
-                                        == Some(&mw_sandbox::signal_names::NOTE_BLOCK)
-                            );
-                            let new_note = matches!(
-                                self.pieces.get(new),
-                                Some(Piece::Receiver(i))
-                                    if mw_circuit::RECEIVERS.get(usize::from(i))
-                                        == Some(&mw_sandbox::signal_names::NOTE_BLOCK)
-                            );
-                            if old_note && !new_note {
-                                self.notes.remove([at.x, at.y, at.z]);
+                            let (old_piece, new_piece) =
+                                (self.pieces.get(old), self.pieces.get(new));
+                            let cell = [at.x, at.y, at.z];
+                            let is_note = |p| {
+                                matches!(
+                                    p,
+                                    Some(Piece::Receiver(i))
+                                        if mw_circuit::RECEIVERS.get(usize::from(i))
+                                            == Some(&mw_sandbox::signal_names::NOTE_BLOCK)
+                                )
+                            };
+                            if is_note(old_piece) && !is_note(new_piece) {
+                                self.notes.remove(cell);
                             }
-                            let (old, new) = (self.pieces.get(old), self.pieces.get(new));
-                            if old.is_some() || new.is_some() {
-                                self.site.edit([at.x, at.y, at.z], new);
+                            if old_piece.is_some() || new_piece.is_some() {
+                                self.site.edit(cell, new_piece);
+                                if matches!(new_piece, Some(Piece::Observer { .. }))
+                                    && !is_same_observer_facing(old_piece, new_piece)
+                                {
+                                    self.init_observer_at(terrain, cell);
+                                }
+                            }
+                            // 侦测器自身脉冲外观翻转已由逻辑脉冲位同步，避免按外观节流重复触发。
+                            if self.site.watches_cell(cell)
+                                && !is_same_observer_facing(old_piece, new_piece)
+                            {
+                                self.site.notify_block(cell, new.0);
                             }
                         }
                         // 装入后又移出的区块不在快照里，随后就有移出的那一条。
                         TerrainEvent::Mounted(at) => {
                             if let Some(chunk) = terrain.chunks.get(&at) {
-                                self.mount(at, chunk);
+                                self.mount(at, chunk, terrain);
                             }
                         }
                         TerrainEvent::Dropped(at) => {
@@ -150,7 +203,7 @@ impl CircuitHost {
             None => {
                 self.site.unload_all();
                 for (&at, chunk) in &terrain.chunks {
-                    self.mount(at, chunk);
+                    self.mount(at, chunk, terrain);
                 }
             }
         }

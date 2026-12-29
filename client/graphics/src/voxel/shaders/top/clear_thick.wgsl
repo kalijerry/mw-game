@@ -41,7 +41,9 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     let x = dpdx(i.near);
     let y = dpdy(i.near);
     let ahead = ahead_of(i.clip.z);
-    let wide = uv_step(dpdx(i.uv), dpdy(i.uv));
+    let ux = dpdx(i.uv);
+    let uy = dpdy(i.uv);
+    let wide = uv_step(ux, uy);
     let far_x = dpdx(ahead);
     let far_y = dpdy(ahead);
     // 先只读这一个像素，分到另一遍去画的不用再看四周。
@@ -49,14 +51,16 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     let slack = 0.01 + 0.002 * ahead;
     if (own_mark.g < 50000. && ahead < own_mark.g - slack) != before_water { discard; }
     let mark = mended(vec2<i32>(i.clip.xy), own_mark);
-    if (ahead < mark.r) != nearest { discard; }
+    // marks 为 Rg16Float（相对误差约 0.0005），异色玻璃贴面交界处须留容差，避免像素级翻转。
+    let r_slack = 0.0015 * ahead + 0.001;
+    if (ahead < mark.r - r_slack) != nearest { discard; }
     if medium > 0u && !front { discard; }
     // 边框已经当实心的画过了。
     if glass && frame_seen(i.uv, i.tile, wide).z > 0. { discard; }
 
     var s: Slab;
     if glass {
-        s = glass_body(i, media.items[medium].rgb, mark.x, nearest);
+        s = glass_body(i, media.items[medium].rgb, mark.x, nearest, ux, uy);
     } else if medium > 0u {
         s = ice_body(i, shown, media.items[medium], mark, vec4(x, far_x), vec4(y, far_y));
     } else {
