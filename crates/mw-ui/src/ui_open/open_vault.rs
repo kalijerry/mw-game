@@ -44,10 +44,20 @@ impl Ui {
         }
     }
 
-    /// 打开工艺卡编码终端。
+    /// 打开工艺卡编码终端，自动注入配方查询里已知的流体清单。
     pub fn open_pattern(&mut self, items: &mw_items::ItemRegistry, status: PatternStatus) {
         self.dock.window.close();
-        self.screen = Screen::Pattern(Box::new(PatternScreen::new(self.size, items, status)));
+        let mut screen = PatternScreen::new(self.size, items, status);
+        let fluids = self
+            .dock
+            .book
+            .fluids()
+            .iter()
+            .flat_map(|f| f.fluids_in.iter().chain(&f.fluids_out))
+            .map(|(k, _)| k.clone())
+            .collect();
+        screen.set_fluids(fluids);
+        self.screen = Screen::Pattern(Box::new(screen));
     }
 
     /// 换上成品预览、空白卡数量和提示。编码终端没开着时什么也不做。

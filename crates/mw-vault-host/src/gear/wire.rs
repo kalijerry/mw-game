@@ -94,10 +94,14 @@ impl GearOp {
                 w.u32(1).u32(u32::from(*bay));
             }
             Self::CardWrite { draft, blank } => {
-                w.u32(2).u32(u32::from(draft.processing));
-                put_cells(w, &draft.inputs);
-                put_cells(w, &draft.outputs);
-                w.u32(blank.map_or(u32::MAX, u32::from));
+                if draft.is_extended() {
+                    super::wire_draft::write_extended(w, draft, *blank, put_cells, put_str);
+                } else {
+                    w.u32(2).u32(u32::from(draft.processing));
+                    put_cells(w, &draft.inputs);
+                    put_cells(w, &draft.outputs);
+                    w.u32(blank.map_or(u32::MAX, u32::from));
+                }
             }
             Self::CardInsert {
                 provider,
@@ -187,7 +191,22 @@ impl GearOp {
                         processing,
                         inputs,
                         outputs,
+                        ..DraftNames::default()
                     }),
+                    blank,
+                }
+            }
+            17 => {
+                let processing = match r.u32()? {
+                    0 => false,
+                    1 => true,
+                    _ => return Err("加工标记无效".into()),
+                };
+                let (inputs, outputs) = (get_cells(r)?, get_cells(r)?);
+                let (draft, blank) =
+                    super::wire_draft::read_extended(r, inputs, outputs, processing, get_str)?;
+                Self::CardWrite {
+                    draft: Box::new(draft),
                     blank,
                 }
             }

@@ -5,11 +5,18 @@ fn every_window_survives_the_wire() {
     let card = RemoteCard {
         inputs: vec![("plank".into(), 2)],
         outputs: vec![("stick".into(), 4)],
+        ..RemoteCard::default()
+    };
+    let fluid_card = RemoteCard {
+        inputs: (0..10).map(|i| (format!("item_{i}"), 1)).collect(),
+        outputs: vec![("stick".into(), 2)],
+        fluid_inputs: vec![("water".into(), 1000)],
+        fluid_outputs: vec![("steam".into(), 500)],
     };
     let group = RemoteProvider {
         pos: [-1, 2, -3],
         block: "base:vault_assembler".into(),
-        cards: vec![Some(card), None],
+        cards: vec![Some(card), Some(fluid_card), None],
     };
     for page in [
         RemotePage::Drive(vec![None]),

@@ -1,6 +1,6 @@
 //! 界面用的订单接口：算计划、下单、看进度、撤单。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::fresh::Without;
 use super::{book, machines, processor, Order, JOB, MAX_ORDERS};
@@ -88,12 +88,15 @@ impl VaultNet {
                 .get(step.card)
                 .into_iter()
                 .flat_map(|c| &c.outputs)
+                .filter(|o| o.medium == Medium::Item)
             {
                 *made.entry(o.key).or_default() += o.qty.saturating_mul(step.batches);
             }
         }
-        for &(_, k) in plan.used.keys().chain(plan.missing.keys()) {
-            row(k);
+        for &(m, k) in plan.used.keys().chain(plan.missing.keys()) {
+            if m == Medium::Item {
+                row(k);
+            }
         }
         made.keys().for_each(|&k| row(k));
         for (k, r) in &mut rows {
@@ -131,6 +134,14 @@ impl VaultNet {
         }
         let mut engine = Engine::new(book);
         engine.wait_for_machines();
+        let occupied: BTreeSet<usize> = self
+            .orders
+            .list
+            .iter()
+            .flat_map(|o| o.dispatch.holding(&o.engine))
+            .filter_map(|m| machines::machine_id(&self.providers, factory, m))
+            .collect();
+        engine.set_machine_pools(machines::machine_pools(&self.providers, factory, &occupied));
         let Some(mut stock) = self.stock(term) else {
             return false;
         };
