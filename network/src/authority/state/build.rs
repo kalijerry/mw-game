@@ -161,6 +161,7 @@ pub(in crate::authority) fn build_state(
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let (regional, initial_ms) = (cfg.grants.regional(), world.now_ms());
     let pin = read_pin(&save.meta.records).map_err(|e| anyhow!("generator pin: {e}"))?;
+    let void_y = crate::save_read::parse_void_y(&save.meta.records)?;
     let mut state = AuthorityState {
         dim: {
             let mut dim = super::dim_slot::DimensionState::new(
@@ -207,6 +208,7 @@ pub(in crate::authority) fn build_state(
         )?,
         server: super::shared::ServerWorld {
             spawn: save.meta.spawn,
+            void_y,
             world_seed: save.meta.seed as u64,
             world_info: (save.meta.seed, pin.version, pin.preset),
             srv_world: ServerWorldState::load(&packs.plan, &mut store, &save.meta.records)?,

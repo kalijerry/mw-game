@@ -88,6 +88,8 @@ pub(in crate::authority) struct Sessions {
 /// 世界元数据、管理命令状态与开服时钟。
 pub(in crate::authority) struct ServerWorld {
     pub(in crate::authority) spawn: Option<[i64; 3]>,
+    /// 主世界虚空阈值（格）；圣所维度固定使用默认阈值。
+    pub(in crate::authority) void_y: f32,
     /// 权威世界种子（铭刻候选池唯一来源，不信任客户端传值）。
     pub(in crate::authority) world_seed: u64,
     /// 种子、生成器版本与预设，`/seed` 用。

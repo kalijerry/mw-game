@@ -3,7 +3,36 @@
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_save::WorldMeta;
 use mw_world::{BlockDef, BlockId, BlockRegistry, Registry};
+use std::collections::BTreeMap;
 use std::path::Path;
+
+/// 存档元数据中主世界虚空阈值（格）的记录键。
+pub const VOID_Y_RECORD_KEY: &str = "world.void_y";
+/// 默认主世界虚空阈值（格）；老存档缺省及圣所维度始终使用此值。
+pub const DEFAULT_VOID_Y: f32 = -32.0;
+/// 1:1 原始高度深层世界约定的主世界虚空阈值（格）。
+pub const DEEP_WORLD_VOID_Y: f32 = -128.0;
+
+const MIN_VOID_Y: f32 = -4096.0;
+const MAX_VOID_Y: f32 = 0.0;
+
+/// 从存档元数据记录表解析主世界虚空阈值；缺省回落至 [`DEFAULT_VOID_Y`]。
+///
+/// 显式存在时必须为处于 `[-4096.0, 0.0]` 的有限 `f32`，否则返回明确错误。
+pub fn parse_void_y(records: &BTreeMap<String, String>) -> Result<f32> {
+    let Some(raw) = records.get(VOID_Y_RECORD_KEY) else {
+        return Ok(DEFAULT_VOID_Y);
+    };
+    let value: f32 = raw
+        .trim()
+        .parse()
+        .with_context(|| format!("invalid {VOID_Y_RECORD_KEY} record: {raw}"))?;
+    ensure!(
+        value.is_finite() && (MIN_VOID_Y..=MAX_VOID_Y).contains(&value),
+        "{VOID_Y_RECORD_KEY} must be a finite number in [{MIN_VOID_Y}, {MAX_VOID_Y}]: {raw}"
+    );
+    Ok(if value == 0.0 { 0.0 } else { value })
+}
 
 /// 根据 `world.txt` 名称表顺序重建只读方块注册表，首项必须为 `base:air`。
 pub fn block_registry<'a>(names: impl IntoIterator<Item = &'a str>) -> Result<Registry> {
@@ -28,7 +57,7 @@ pub(crate) fn block_names(blocks: &Registry) -> Vec<String> {
     (0..blocks.len()).map(name).collect()
 }
 
-/// 校验存档元数据中的迁移日志与生成器版本钉扎记录。
+/// 校验存档元数据中的迁移日志、生成器版本钉扎与虚空阈值记录。
 pub fn validate_save_metadata(dir: &Path, meta: &WorldMeta) -> Result<()> {
     ensure!(
         !dir.join("migrate.journal").try_exists()?,
@@ -50,5 +79,6 @@ pub fn validate_save_metadata(dir: &Path, meta: &WorldMeta) -> Result<()> {
             "generator.preset must not be blank"
         );
     }
+    parse_void_y(&meta.records)?;
     Ok(())
 }
