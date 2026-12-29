@@ -766,7 +766,16 @@
       "role": "8 色，挂墙装饰；队伍旗也不做，装饰用染色地毯与展示框代替",
       "origin": "display-furniture",
       "phase": "skip",
-      "skip_reason": "cd5"
+      "skip_reason": "cd5",
+      "existing": [
+        "base:banner_white",
+        "base:banner_black",
+        "base:banner_red",
+        "base:banner_orange",
+        "base:banner_yellow",
+        "base:banner_green",
+        "base:banner_blue"
+      ]
     },
     {
       "file": "content-building",
