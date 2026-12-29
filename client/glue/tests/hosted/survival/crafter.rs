@@ -77,4 +77,12 @@ fn a_remembered_recipe_sorts_mixed_supplies_and_keeps_making() {
     b.set([2, 4, 0], "base:hopper_floor").unwrap();
     run_ms(b, 3_000);
     assert_eq!(held(b, crafter, "coal"), 0);
+
+    // 复制来的配方连做法一起套上。
+    let paste = torch | recipe_memory::PASTE_PULSE;
+    tell(b, crafter, recipe_memory::PASTE, paste).unwrap();
+    b.set([3, 3, 0], "base:air").unwrap();
+    run_ms(b, 3_000);
+    assert_eq!(held(b, crafter, "coal"), 1, "套上后重新收料");
+    assert_eq!(held(b, output, "torch"), 32, "按信号做，没信号不动");
 }

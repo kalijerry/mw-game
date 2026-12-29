@@ -6,7 +6,9 @@ mod size;
 use super::generator::layout as generator_layout;
 use look::{name_power, readout, readout_layout, tone};
 use mw_items::{Inventory, ItemId, ItemRegistry};
-use mw_machine_ui::{fill, recipe_pick, sized_layout, totals, IN_SLOTS, OUT_SLOTS};
+use mw_machine_ui::{
+    fill, input_ghost, recipe_allows, recipe_pick, sized_layout, totals, IN_SLOTS, OUT_SLOTS,
+};
 use mw_play::window_text::{meter_lines, outage_lines, process_lines, pumped_lines, status_text};
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};

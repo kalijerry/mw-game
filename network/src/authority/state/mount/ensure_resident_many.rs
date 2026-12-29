@@ -84,6 +84,21 @@ impl AuthorityState {
         if self.server.srv_world.staging {
             return usize::MAX;
         }
+        let ordinary = self.ordinary_resident_limit(centers);
+        ordinary
+            + self
+                .craft_held_count()
+                .min(MAX_RESIDENT_HARD.saturating_sub(ordinary))
+    }
+
+    /// 只扣除必须常驻的加载票和工地，多个玩家的视野可能互相重叠。
+    /// 安装时由 resident_limit 按真实驻留量执行总上限，不提前扣掉理论视野。
+    pub(in crate::authority) fn craft_chunk_budget(&self) -> usize {
+        let held = self.load_tickets.world_chunk_count() + self.crew_held_count();
+        MAX_RESIDENT_HARD.saturating_sub(held)
+    }
+
+    fn ordinary_resident_limit(&self, centers: &[ChunkPos]) -> usize {
         let active = centers.len().max(self.presence.len());
         // 每人一整个开放范围：少于这个数时范围内的块全在用，走满后远处只会回“忙”。
         let window = |view: [u8; 2]| {

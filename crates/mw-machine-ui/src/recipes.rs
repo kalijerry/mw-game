@@ -1,8 +1,44 @@
 //! 机器窗口的配方选项：把配方的输入输出摆成按钮上的短名与悬停说明。
 
-use mw_items::{ItemId, ItemRegistry};
+use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_ui::i18n::{item_def_name, tr};
 use mw_ui::machine_recipe::{RecipeOption, RecipePick};
+
+/// 当前选定配方是否接收 `item`；未选定配方时返回 `None`。
+pub fn recipe_allows(pick: Option<&RecipePick>, item: ItemId) -> Option<bool> {
+    let pick = pick?;
+    let opt = pick
+        .current
+        .and_then(|id| pick.options.iter().find(|o| o.id == id))?;
+    Some(opt.inputs.iter().any(|&(id, _)| id == item))
+}
+
+/// 选定配方后，空的第 `slot` 个输入格应画的淡影物品。
+///
+/// 按配方原料顺序跳过输入格里已有的物品，再依次摆进空着的输入格，避免放错格位时重复提示。
+pub fn input_ghost(
+    slots: &Inventory,
+    input_count: usize,
+    pick: Option<&RecipePick>,
+    slot: usize,
+) -> Option<ItemId> {
+    if slot >= input_count || slots.get(slot).is_some() {
+        return None;
+    }
+    let pick = pick?;
+    let opt = pick
+        .current
+        .and_then(|id| pick.options.iter().find(|o| o.id == id))?;
+    let mut missing: Vec<ItemId> = Vec::new();
+    for &(item, _) in &opt.inputs {
+        let already = (0..input_count).any(|i| slots.get(i).is_some_and(|s| s.item == item));
+        if !already && !missing.contains(&item) {
+            missing.push(item);
+        }
+    }
+    let empty_rank = (0..slot).filter(|&i| slots.get(i).is_none()).count();
+    missing.get(empty_rank).copied()
+}
 
 /// 一批的流体进出：(流体键, 毫升)。
 pub type RecipeFluids = (Vec<(String, u32)>, Vec<(String, u32)>);

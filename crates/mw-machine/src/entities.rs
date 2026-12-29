@@ -24,14 +24,6 @@ pub struct MachineKind {
     pub tanks_out: Vec<u32>,
 }
 
-impl Machine {
-    /// 方块机器查配方用的本局方块编号。由放置或加载事件绑定，独立机器没有此编号。
-    /// 该编号不跨存档，恢复库存和在制批次时仍沿用新世界注册表中的编号。
-    pub fn recipe_block(&self) -> Option<BlockId> {
-        self.recipe_block
-    }
-}
-
 /// Items returned to the player when a machine block is broken or replaced.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dropped {
@@ -66,6 +58,7 @@ pub struct BlockEntities {
     /// 机器方块里要拉开距离的配方。
     standoffs: BTreeMap<BlockId, std::sync::Arc<crate::Standoff>>,
     heat_links: BTreeMap<BlockId, std::sync::Arc<std::collections::BTreeSet<u32>>>,
+    pub(crate) recipe_inputs: BTreeMap<BlockId, Arc<crate::recipe_filter::RecipeInputs>>,
     pub(crate) bodies: crate::bodies::Bodies,
     /// 机器方块一批并几份配方；没登记的是一份。
     bulks: BTreeMap<BlockId, u32>,
@@ -271,6 +264,7 @@ impl BlockEntities {
                 .with_flush(self.flushes.get(&base).cloned().unwrap_or_default())
                 .with_standoff(self.standoffs.get(&base).cloned().unwrap_or_default())
                 .with_heat_links(self.heat_links.get(&base).cloned().unwrap_or_default())
+                .with_recipe_inputs(self.recipe_inputs.get(&base).cloned().unwrap_or_default())
                 .with_world_input(world_input)
                 .with_controlled(controlled);
                 machine.world_blocked = world_input.is_some();

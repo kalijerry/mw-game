@@ -249,3 +249,39 @@ fn armor_deltas_survive_round_trip_and_reject_tampered_meta() {
         .armor_deltas
         .is_empty());
 }
+
+#[test]
+fn oversized_armor_does_not_discard_the_vehicle_reply() {
+    use mw_fleet::{pack_armor_delta, ArmorState, ArmorSyncTracker, CellDamage, SpaceKey};
+
+    let mut state = ArmorState::new();
+    let mut frame = VehicleFrame {
+        now_ms: 123,
+        driving: Some(7),
+        ..Default::default()
+    };
+    for i in 0..7709 {
+        state.set_cell_damage(
+            [0, i / 100, i % 100],
+            CellDamage {
+                dent_q: -1,
+                strain_q: 1,
+                normal_offset: [0.0; 3],
+            },
+        );
+        if i >= 7707 {
+            let delta = ArmorSyncTracker::new().full_snapshot(&state).unwrap();
+            frame
+                .armor_deltas
+                .push(pack_armor_delta(SpaceKey(7709 - i as u32), &delta));
+        }
+    }
+    assert!(frame.armor_deltas[0].payload.len() <= MAX_ARMOR_DELTA_BYTES);
+    assert!(frame.armor_deltas[1].payload.len() > MAX_ARMOR_DELTA_BYTES);
+    frame.armor_deltas.reverse();
+    let got = decode_frame(&encode_frame(&frame)).unwrap();
+    assert_eq!(got.now_ms, frame.now_ms);
+    assert_eq!(got.driving, frame.driving);
+    assert_eq!(got.armor_deltas, frame.armor_deltas[1..]);
+    assert!(got.told.unwrap().contains("未能同步"));
+}

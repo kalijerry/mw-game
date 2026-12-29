@@ -9,6 +9,7 @@ use crate::hydro_geom::build_hydro_cells;
 use crate::world::World;
 use mw_armor::state::ArmorState;
 use mw_armor::topology::ArmorTopology;
+use std::collections::BTreeSet;
 
 /// `old` 拓扑上的损伤换到 `new` 拓扑上；两边没有的格子和接缝丢掉。
 pub(crate) fn carry_state(
@@ -22,11 +23,22 @@ pub(crate) fn carry_state(
             state.set_cell_damage(cell, damage);
         }
     }
-    for seam in new.seams() {
-        let mates = old.seams_touching_cell(seam.cell_a).iter();
-        let Some(before) = mates
-            .filter_map(|&id| old.seam(id))
-            .find(|e| (e.cell_a, e.cell_b) == (seam.cell_a, seam.cell_b))
+    let recorded: BTreeSet<_> = was
+        .seam_damages()
+        .keys()
+        .chain(was.severed_seams())
+        .chain(was.seam_efficiency_overrides().keys())
+        .chain(was.patch_anchors().keys())
+        .copied()
+        .collect();
+    for id in recorded {
+        let Some(before) = old.seam(id) else {
+            continue;
+        };
+        let mates = new.seams_touching_cell(before.cell_a).iter();
+        let Some(seam) = mates
+            .filter_map(|&id| new.seam(id))
+            .find(|e| (e.cell_a, e.cell_b) == (before.cell_a, before.cell_b))
         else {
             continue;
         };

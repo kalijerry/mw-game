@@ -112,7 +112,7 @@ impl VoxelGame {
         true
     }
 
-    /// 手持遗迹指南针或便携存储盘右键、点着的不是可交互方块：交给服务端。
+    /// 手持遗迹指南针、便携存储盘或六厅引路图右键、点着的不是可交互方块：交给服务端。
     pub(crate) fn pick_remote_compass(
         &mut self,
         use_pressed: bool,
@@ -122,7 +122,9 @@ impl VoxelGame {
         let held = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item)));
         if !use_pressed
             || matches!(action, Some(UseAction::Use(_)))
-            || held.is_none_or(|d| d.key != "ruin_compass" && d.key != "vault_pocket_disk")
+            || held.is_none_or(|d| {
+                d.key != "ruin_compass" && d.key != "vault_pocket_disk" && d.key != "realm_map"
+            })
         {
             return false;
         }
@@ -206,4 +208,39 @@ struct RemoteHurt<'a> {
     amount: u32,
     knockback_mm_s: [i32; 3],
     from: Option<[f64; 3]>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::remote;
+    use super::*;
+    use mw_items::{ItemRegistry, ItemStack, PlayerInv};
+    use mw_player::CellVec;
+
+    #[test]
+    fn realm_map_forwards_tool_use_unless_aimed_at_usable_block() {
+        let mut game = remote();
+        let items = ItemRegistry::from_json(
+            r#"{"items":[{"key":"realm_map","name":"六厅引路图","category":"other"}]}"#,
+        )
+        .unwrap();
+        let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        let map = items.id("realm_map").unwrap();
+        inv.inv.set(0, Some(ItemStack::new(map, 1)));
+        inv.select(0);
+        let s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        let use_block = Some(UseAction::Use(CellVec::new(4, 3, 3)));
+        assert!(!game.pick_remote_compass(true, use_block, Some(&s)));
+        assert!(!game.pick_remote_compass(false, None, Some(&s)));
+        assert!(game.pick_remote_compass(true, None, Some(&s)));
+        assert!(matches!(
+            game.remote_use_cmds().as_slice(),
+            [RemoteCmd::ToolUse { .. }]
+        ));
+    }
 }

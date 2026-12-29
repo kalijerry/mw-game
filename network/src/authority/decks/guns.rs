@@ -39,7 +39,7 @@ fn armor_allowed<I: IntoIterator<Item = BlockPos>>(
     for x in min[0]..=max[0] {
         for y in min[1]..=max[1] {
             for z in min[2]..=max[2] {
-                if budget == 0 || !grants.may_edit(player, ChunkPos::new(x, y, z)) {
+                if budget == 0 || !grants.can_edit_player(player, ChunkPos::new(x, y, z)) {
                     return plates()
                         .into_iter()
                         .all(|p| gun_hit_point(grants, pose, p, player).is_some());
@@ -61,7 +61,7 @@ fn gun_hit_point(
     let at = pose.point_out([p.x, p.y, p.z].map(|v| v as f64 + 0.5));
     let [x, y, z] = at.map(|v| v.floor() as Coord);
     grants
-        .may_edit(player, BlockPos::new(x, y, z).chunk())
+        .can_edit_player(player, BlockPos::new(x, y, z).chunk())
         .then_some(at)
 }
 
@@ -191,6 +191,42 @@ impl AuthorityState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn visible_read_only_plates_must_not_take_damage() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("access.txt");
+        let ticket = "12".repeat(32);
+        std::fs::write(
+            &path,
+            format!("revision 1\n{ticket} 7 1 0 0 0\nregion 7 read 1 0 0 1 0 0\n"),
+        )
+        .unwrap();
+        let (_, grants) = AuthorityGrants::from_access_file(&path).unwrap();
+        let player = PlayerId(7);
+        grants.set_view_radius([3, 2]);
+        grants.track_position(player, [0.; 3]);
+        let own = BlockPos::new(15, 0, 0);
+        let other = BlockPos::new(16, 0, 0);
+        assert!(grants.allowed(player, other.chunk()));
+        assert!(gun_hit_point(&grants, &Pose::REST, own, player).is_some());
+        assert!(gun_hit_point(&grants, &Pose::REST, other, player).is_none());
+        let bounds = ([15, 0, 0], [16, 0, 0]);
+        assert!(!armor_allowed(
+            &grants,
+            player,
+            &Pose::REST,
+            bounds,
+            || vec![own, other]
+        ));
+        assert!(armor_allowed(
+            &grants,
+            player,
+            &Pose::REST,
+            bounds,
+            || vec![own]
+        ));
+    }
 
     #[test]
     fn damage_may_not_travel_across_a_grant_boundary() {

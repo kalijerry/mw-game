@@ -4,7 +4,7 @@
 use super::Hold;
 use crate::cell::{Cell3, DIRS};
 use crate::dense::Dense;
-use crate::grid::{step, Grid};
+use crate::grid::step;
 use crate::seal::Room;
 use crate::skin::center;
 use rapier3d::prelude::Vector;
@@ -20,7 +20,6 @@ const NONE: u32 = u32::MAX;
 /// `changed` 是上次建 `old` 之后变过的格子；不知道时给 `None`，全部重算。
 pub(crate) fn build_holds(
     rooms: Vec<Room>,
-    grid: &Grid,
     dense: &Dense,
     mut old: Vec<Hold>,
     changed: Option<&[Cell3]>,
@@ -80,7 +79,7 @@ pub(crate) fn build_holds(
         };
         out.push(hold(raw_cells, cells, openings, r.gas, false, floods[i]));
     }
-    lost_holds(&mut out, grid, dense, &mut label, &old, &kept);
+    lost_holds(&mut out, dense, &mut label, &old, &kept);
     out
 }
 
@@ -123,17 +122,8 @@ fn unchanged(rooms: &[Room], old: &[Hold]) -> Vec<Option<usize>> {
 }
 
 /// 追踪因船壳破洞而不再被 `rooms_in` 识别为水密的旧舱室，以破损舱身份真实灌水。
-fn lost_holds(
-    out: &mut Vec<Hold>,
-    grid: &Grid,
-    dense: &Dense,
-    label: &mut [u32],
-    old: &[Hold],
-    kept: &[bool],
-) {
-    let Some((lo, hi)) = grid.bounds() else {
-        return;
-    };
+fn lost_holds(out: &mut Vec<Hold>, dense: &Dense, label: &mut [u32], old: &[Hold], kept: &[bool]) {
+    let (lo, hi) = dense.bounds();
     let rest = old.iter().zip(kept).filter(|(h, kept)| !**kept && !h.gas);
     for (o, _) in rest {
         let lost: Vec<Cell3> = o

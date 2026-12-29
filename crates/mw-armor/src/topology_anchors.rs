@@ -3,41 +3,34 @@ use crate::types::{
     AnchorId, AnchorKind, CellInput, CrossPlyAnchor, LocalCell, SeamEdge, SeamId, StripId,
     StripInfo,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{HashMap, HashSet};
 
 /// 编译同平面、同主轴且横向相邻条带之间的单格级接缝边。
 pub(crate) fn build_seams(
-    cells: &BTreeMap<LocalCell, CellInput>,
+    cells: &[&CellInput],
+    lookup: &HashMap<LocalCell, &CellInput>,
     strips: &[StripInfo],
-    cell_to_strip: &BTreeMap<LocalCell, StripId>,
-) -> (Vec<SeamEdge>, BTreeMap<LocalCell, Vec<SeamId>>) {
-    let mut pairs: BTreeSet<(LocalCell, LocalCell)> = BTreeSet::new();
-    for (&cell, input) in cells {
-        let dir = input.axis.transverse_offset(input.plate_normal);
-        for sign in [-1, 1] {
-            let nb = [
-                cell[0] + dir[0] * sign,
-                cell[1] + dir[1] * sign,
-                cell[2] + dir[2] * sign,
-            ];
-            let Some(other) = cells.get(&nb) else {
-                continue;
-            };
-            if other.plate_normal != input.plate_normal || other.axis != input.axis {
-                continue;
-            }
-            if cell_to_strip[&cell] == cell_to_strip[&nb] {
-                continue;
-            }
-            let pair = if cell < nb { (cell, nb) } else { (nb, cell) };
-            pairs.insert(pair);
+    cell_to_strip: &HashMap<LocalCell, StripId>,
+) -> (Vec<SeamEdge>, HashMap<LocalCell, Vec<SeamId>>) {
+    let mut seams = Vec::new();
+    let mut cell_to_seams: HashMap<LocalCell, Vec<SeamId>> = HashMap::new();
+    // 同一格至多有一个字典序更大的横向接缝邻格。两端的材料参数不同也能接缝。
+    for &input in cells {
+        let cell_a = input.cell;
+        let dir = input
+            .axis
+            .transverse_offset(input.plate_normal)
+            .map(i32::abs);
+        let Some(cell_b) = neighbor(cell_a, dir) else {
+            continue;
+        };
+        let Some(other) = lookup.get(&cell_b) else {
+            continue;
+        };
+        if other.plate_normal != input.plate_normal || other.axis != input.axis {
+            continue;
         }
-    }
-
-    let mut seams = Vec::with_capacity(pairs.len());
-    let mut cell_to_seams: BTreeMap<LocalCell, Vec<SeamId>> = BTreeMap::new();
-    for (idx, (cell_a, cell_b)) in pairs.into_iter().enumerate() {
-        let id = SeamId(idx as u32);
+        let id = SeamId(seams.len() as u32);
         let strip_a = cell_to_strip[&cell_a];
         let strip_b = cell_to_strip[&cell_b];
         let sa = &strips[strip_a.0 as usize];
@@ -64,19 +57,31 @@ pub(crate) fn build_seams(
     (seams, cell_to_seams)
 }
 
+fn neighbor(cell: LocalCell, dir: LocalCell) -> Option<LocalCell> {
+    Some([
+        cell[0].checked_add(dir[0])?,
+        cell[1].checked_add(dir[1])?,
+        cell[2].checked_add(dir[2])?,
+    ])
+}
+
 /// 扫描全部六向相邻接触面，自动生成正交叠层与相交板材止裂锚点并标记受拦截接缝。
 pub(crate) fn build_anchors(
-    cells: &BTreeMap<LocalCell, CellInput>,
+    cells: &[&CellInput],
+    lookup: &HashMap<LocalCell, &CellInput>,
     strips: &mut [StripInfo],
     seams: &mut [SeamEdge],
-    cell_to_strip: &BTreeMap<LocalCell, StripId>,
+    cell_to_strip: &HashMap<LocalCell, StripId>,
 ) -> Vec<CrossPlyAnchor> {
     const DIRS: [[i32; 3]; 3] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     let mut raw: Vec<(AnchorKind, LocalCell, LocalCell)> = Vec::new();
-    for (&cell_a, a) in cells {
+    for &a in cells {
+        let cell_a = a.cell;
         for d in DIRS {
-            let cell_b = [cell_a[0] + d[0], cell_a[1] + d[1], cell_a[2] + d[2]];
-            let Some(b) = cells.get(&cell_b) else {
+            let Some(cell_b) = neighbor(cell_a, d) else {
+                continue;
+            };
+            let Some(b) = lookup.get(&cell_b) else {
                 continue;
             };
             let normal_dot = i16::from(a.plate_normal[0]) * i16::from(b.plate_normal[0])
@@ -99,9 +104,9 @@ pub(crate) fn build_anchors(
             raw.push((kind, cell_a, cell_b));
         }
     }
-    raw.sort();
+    raw.sort_unstable();
 
-    let mut anchored_cells: BTreeSet<LocalCell> = BTreeSet::new();
+    let mut anchored_cells = HashSet::new();
     let mut anchors = Vec::with_capacity(raw.len());
     for (idx, (kind, cell_a, cell_b)) in raw.into_iter().enumerate() {
         let id = AnchorId(idx as u32);

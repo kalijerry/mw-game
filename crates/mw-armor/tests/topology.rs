@@ -205,3 +205,26 @@ fn sparse_state_dormancy_and_zero_reclamation() {
     assert!(state.dirty_cells().is_empty());
     assert!(state.dirty_seams().is_empty());
 }
+
+#[test]
+fn default_budget_accepts_large_plating_with_canonical_seam_order() {
+    let budget = ArmorBudgetConfig::default();
+    assert!(budget.max_vehicle_cells >= 100_000);
+    // 负向横轴也应只产生一条接缝，编号与字典序一致。
+    let mut input = Vec::new();
+    for x in (0..64).rev() {
+        for z in (0..65).rev() {
+            input.push(steel_cell([x, 0, z], StripAxis::X, [0, -1, 0], "steel"));
+        }
+    }
+    let topology = compile_topology(&input, &budget).unwrap();
+    assert_eq!(topology.cell_count(), 64 * 65);
+    assert_eq!(topology.seams().len(), 64 * 64);
+    for (id, seam) in topology.seams().iter().enumerate() {
+        let x = (id / 64) as i32;
+        let z = (id % 64) as i32;
+        assert_eq!(seam.id, SeamId(id as u32));
+        assert_eq!(seam.cell_a, [x, 0, z]);
+        assert_eq!(seam.cell_b, [x, 0, z + 1]);
+    }
+}

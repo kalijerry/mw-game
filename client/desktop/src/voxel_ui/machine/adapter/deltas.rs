@@ -87,8 +87,25 @@ impl MachineModel for Adapter {
         }
     }
     fn quick_accepts(&self, slot: usize, item: ItemId) -> bool {
-        let wanted = self.ingredients.is_empty() || self.ingredients.contains(&item.0);
-        self.accepts(slot, item) && (self.shape != Shape::Machine || wanted)
+        if !self.accepts(slot, item) {
+            return false;
+        }
+        if self.shape != Shape::Machine {
+            return true;
+        }
+        recipe_allows(self.recipes().as_ref(), item)
+            .unwrap_or_else(|| self.ingredients.is_empty() || self.ingredients.contains(&item.0))
+    }
+    fn ghost(&self, slot: usize) -> Option<ItemId> {
+        if self.shape != Shape::Machine {
+            return None;
+        }
+        input_ghost(
+            &self.slots,
+            self.cells.inputs,
+            self.recipes().as_ref(),
+            slot,
+        )
     }
     fn rows(&self) -> &[String] {
         &self.rows

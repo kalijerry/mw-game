@@ -7,8 +7,8 @@ use mw_world::{BlockAccess, BlockId, BlockPos};
 use std::collections::BTreeSet;
 use std::fmt;
 
-/// 一辆载具最多多少格。
-pub const MOST: usize = 4096;
+/// 一次从世界归集或按图纸建造的格数上限。单边长度和包围盒仍由物理另行校验。
+pub const MOST: usize = 131_072;
 
 /// 天然方块连成一片超过这么多格就是地面，不超过的算玩家搭上去的。
 const PATCH: usize = 256;
@@ -18,7 +18,7 @@ const PATCH: usize = 256;
 pub enum Stop {
     /// 这里不是载具核心。
     NoCore,
-    /// 超过 [`MOST`] 格，多半是和房子连在一起了。
+    /// 超过载具归集或单团下落的格数上限。
     TooMany,
     /// 有一格还没加载。
     Unloaded(BlockPos),

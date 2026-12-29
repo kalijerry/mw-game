@@ -1,0 +1,4 @@
+ui.trial.naval.name = Naval battle
+ui.trial.naval.desc = Sail an ironclad and shell two target ships
+ui.trial.naval.hint = Jump aboard from the gangway. Right-click the helm aft to sail: W/S ahead and astern, A/D turn, sneak to leave. Right-click a turret ring to man it: aim with the mouse, 1/2 for armour-piercing or explosive, right-click to load, left-click to fire, sneak to leave. Heavy gun forward, light gun aft. Holing a target below the waterline floods it. To see plate dents and cracks for now, aim at a target and type /shell 8. To start over, stand on the red pad on the pier.
+desk.trial.pad_again = Reset pad: {name} (stand still for a second to rebuild)
