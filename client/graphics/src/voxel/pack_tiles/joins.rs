@@ -16,17 +16,26 @@ pub(super) fn open_frame(color: &mut Vec<u8>, surface: &mut Surface, size: u32, 
     }
 }
 
-/// 最外圈一格的十六分之一是边框，画出来只留一半宽；让出来的像素取里面一圈的。
+/// 最外圈一格的十六分之一是边框，画出来只留一半宽；让出来的像素取里面一圈的，开口边再避开一圈内角斜边。
 fn reframed(px: &[u8], size: u32, open: u8) -> Vec<u8> {
     let (frame, line) = ((size / 16).max(1), (size / 32).max(1));
+    let deep = (frame * 2).min((size / 4).max(frame));
     let last = size - 1;
-    let shut = |bit: u8, away: u32| open >> bit & 1 == 0 && away < line;
+    let opened = |bit: u8| open >> bit & 1 == 1;
+    let shut = |bit: u8, away: u32| !opened(bit) && away < line;
+    let lo_x = if opened(0) { deep } else { frame };
+    let hi_x = last - if opened(1) { deep } else { frame };
+    let lo_y = if opened(2) { deep } else { frame };
+    let hi_y = last - if opened(3) { deep } else { frame };
     (0..size * size)
         .flat_map(|i| {
             let (x, y) = (i % size, i / size);
             let drawn = shut(0, x) || shut(1, last - x) || shut(2, y) || shut(3, last - y);
-            let inner = |v: u32| v.clamp(frame, last - frame);
-            let (x, y) = if drawn { (x, y) } else { (inner(x), inner(y)) };
+            let (x, y) = if drawn {
+                (x, y)
+            } else {
+                (x.clamp(lo_x, hi_x), y.clamp(lo_y, hi_y))
+            };
             let at = ((y * size + x) * 4) as usize;
             [px[at], px[at + 1], px[at + 2], px[at + 3]]
         })
@@ -72,5 +81,35 @@ mod tests {
     fn names_carry_the_open_edges_and_the_block() {
         assert_eq!(parse("joined:5:base:glass"), Some((5, "base:glass")));
         assert_eq!(parse("cover:base:grass"), None);
+    }
+
+    #[test]
+    fn vertical_open_seam_clears_inner_corner_bevel() {
+        let mut px = vec![0u8; 32 * 32 * 4];
+        for y in 0..32u32 {
+            for x in 0..32u32 {
+                let border = !(2..30).contains(&x) || !(2..30).contains(&y);
+                let bevel = (x == 2 || x == 3 || x == 28 || x == 29)
+                    && (y == 2 || y == 3 || y == 28 || y == 29);
+                let a = if border {
+                    255
+                } else if bevel {
+                    146
+                } else {
+                    88
+                };
+                let at = ((y * 32 + x) * 4) as usize;
+                px[at..at + 4].copy_from_slice(&[42, 42, 56, a]);
+            }
+        }
+        let out = reframed(&px, 32, 0b1100);
+        for y in [0u32, 1, 30, 31] {
+            let row = |x: u32| out[((y * 32 + x) * 4 + 3) as usize];
+            assert_eq!(row(0), 255, "左侧竖框应保持连续");
+            assert_eq!(row(31), 255, "右侧竖框应保持连续");
+            for x in 1..31 {
+                assert_eq!(row(x), 88, "上下开口处 ({x}, {y}) 不应残留内角斜边");
+            }
+        }
     }
 }

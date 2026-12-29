@@ -151,3 +151,37 @@ fn single_sample_hand_preserves_the_scene_and_has_its_own_depth() {
     assert_eq!(r.samples(), regular_samples);
     assert!(r.needs_unseen());
 }
+
+#[test]
+fn transparent_and_translucent_hand_blend_with_the_scene() {
+    let Ok(mut r) = Renderer::offscreen([128, 96], false) else {
+        return;
+    };
+    let mut tiles = TileSet::placeholder(2);
+    for p in tiles.layers[1].chunks_exact_mut(4) {
+        p.copy_from_slice(&[0, 0, 255, 255]);
+    }
+    let basic = ShaderPack::builtin();
+    let fast = ShaderPack::fast_raster();
+    r.enable_voxels(&tiles, &fast).unwrap();
+    let (v, device) = r.voxels().unwrap();
+    v.upload(device, &[wall()]);
+    let (wall_rgb, _, _) = shot(&mut r);
+    assert!(wall_rgb[2] > 80 && wall_rgb[0] == 0);
+
+    for (name, pack) in [("direct", &fast), ("layered", &basic)] {
+        r.set_shader_pack(pack).unwrap();
+        // 全透明黑色像素（如 glass.png 中心）应完全透出背景墙，不能变成纯黑。
+        hand(&mut r, 10, [0, 0, 0, 0]);
+        let (clear, _, _) = shot(&mut r);
+        assert_eq!(clear, wall_rgb, "{name}: 全透明手持像素不应盖成黑块");
+
+        // 半透明红色应与背景蓝墙混合，同时保留背景蓝色分量。
+        hand(&mut r, 11, [255, 0, 0, 128]);
+        let (tinted, _, _) = shot(&mut r);
+        assert!(
+            tinted[0] > 40 && tinted[2] > 40 && tinted[2] < wall_rgb[2],
+            "{name}: 半透明手持像素应与背景混合：wall={wall_rgb:?} tinted={tinted:?}"
+        );
+    }
+}

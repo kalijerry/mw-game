@@ -31,7 +31,7 @@ pub(super) struct Layer {
 }
 
 pub(super) struct Layered {
-    pub model: RenderPipeline,
+    pub models: super::model_pipe::ModelPipelines,
     pub composite: RenderPipeline,
     pub layer: Option<Layer>,
 }
@@ -73,59 +73,6 @@ pub(super) fn texture(
         .create_view(&Default::default())
 }
 
-pub(super) fn model(device: &Device, format: TextureFormat, samples: u32) -> RenderPipeline {
-    let module = device.create_shader_module(ShaderModuleDescriptor {
-        label: Some("hand"),
-        source: ShaderSource::Wgsl(SOURCE.into()),
-    });
-    let attributes =
-        vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Uint32];
-    device.create_render_pipeline(&RenderPipelineDescriptor {
-        label: Some("hand"),
-        layout: None,
-        vertex: VertexState {
-            module: &module,
-            entry_point: Some("vs"),
-            buffers: &[VertexBufferLayout {
-                array_stride: std::mem::size_of::<HandVertex>() as u64,
-                step_mode: VertexStepMode::Vertex,
-                attributes: &attributes,
-            }],
-            compilation_options: Default::default(),
-        },
-        primitive: PrimitiveState {
-            cull_mode: Some(Face::Back),
-            ..Default::default()
-        },
-        depth_stencil: Some(DepthStencilState {
-            format: TextureFormat::Depth32Float,
-            depth_write_enabled: Some(true),
-            depth_compare: Some(CompareFunction::Less),
-            stencil: Default::default(),
-            bias: Default::default(),
-        }),
-        multisample: MultisampleState {
-            count: samples,
-            ..Default::default()
-        },
-        fragment: Some(FragmentState {
-            module: &module,
-            entry_point: Some(if samples == 1 { "direct" } else { "fs" }),
-            targets: &[Some(format.into())],
-            compilation_options: PipelineCompilationOptions {
-                constants: if format.is_srgb() {
-                    &[("to_linear", 1.)]
-                } else {
-                    &[]
-                },
-                ..Default::default()
-            },
-        }),
-        cache: None,
-        multiview_mask: None,
-    })
-}
-
 impl Layered {
     pub(super) fn new(device: &Device, window: TextureFormat) -> Self {
         let composite = {
@@ -161,7 +108,7 @@ impl Layered {
             })
         };
         Self {
-            model: model(device, LAYER, SAMPLES),
+            models: super::model_pipe::model_pair(device, LAYER, SAMPLES),
             composite,
             layer: None,
         }

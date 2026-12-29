@@ -153,3 +153,38 @@ fn a_pane_against_whole_glass_leaves_that_face_to_the_glass() {
     let between = all.iter().filter(|f| f.0 == 0 && f.1[0] == 6);
     assert_eq!(between.count(), 0);
 }
+
+#[test]
+fn same_colored_glass_wall_culls_internal_faces_across_chunk_border() {
+    let mut cells = Vec::new();
+    for x in -2..=1 {
+        for y in 1..=3 {
+            for z in 4..=5 {
+                cells.push((x, y, z, 1));
+            }
+        }
+    }
+    let m = mesh(&cells);
+    // 区块 x=0 只含 x=0..=1、y=1..=3、z=4..=5 共 2×3×2=12 格：
+    // 朝 +X、±Y、±Z 的外表面保留，x=0 与 x=-1/x=1 之间的共享内面全部剔除。
+    let all = textures(&m.translucent);
+    let inner_x = all.iter().filter(|f| (f.0 == 0 || f.0 == 1) && f.1[0] == 0);
+    assert_eq!(inner_x.count(), 0, "同色玻璃内部或跨区块共享面不应输出");
+}
+
+#[test]
+fn different_seamless_glass_columns_keep_vertical_open_bits_on_retained_side_face() {
+    // x=2 为白（1），x=3 为黑（2），各 3 格高；黑朝白（NegX）侧面应按上下同色开口 4/12/8。
+    let mut cells = Vec::new();
+    for y in 1..=3 {
+        cells.push((2, y, 5, 1));
+        cells.push((3, y, 5, 2));
+    }
+    let m = mesh(&cells);
+    let black_west: Vec<(i32, u32)> = textures(&m.translucent)
+        .into_iter()
+        .filter(|f| f.0 == 1 && f.1[0] == 3)
+        .map(|f| (f.1[1], f.2))
+        .collect();
+    assert_eq!(black_west, [(1, 204), (2, 212), (3, 208)]);
+}
