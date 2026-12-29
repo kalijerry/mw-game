@@ -113,6 +113,13 @@ pub const fn opposite_face(face: usize) -> Option<usize> {
     }
 }
 
+/// 从带可选 `:朝向` 后缀的方块全名解析活塞 [`FACES`] 面索引（省略朝向后缀时为 `north`）。
+pub fn piston_face_from_block_name(name: &str) -> Option<usize> {
+    let stripped = name.strip_prefix("base:").unwrap_or(name);
+    let suffix = stripped.split_once(':').map_or("north", |(_, dir)| dir);
+    face_index_from_name(suffix)
+}
+
 /// 根据 [`FACES`] 面索引返回单格偏移向量；越界返回 `None`。
 pub const fn face_offset(face: usize) -> Option<Cell> {
     if face < FACES.len() {

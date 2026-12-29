@@ -2,6 +2,37 @@
 
 use super::*;
 use crate::posture::Posture;
+use crate::voxel::Surface;
+
+/// 贴着蜂蜜块侧壁下滑时的最大下落速度（格每秒）。
+const HONEY_SLIDE_SPEED: f32 = 2.2;
+/// 粘液块落地反弹的垂直速度恢复比例。
+const SLIME_BOUNCE_RATIO: f32 = 0.85;
+/// 低于该速度落到粘液块上不再反复微弹。
+const SLIME_BOUNCE_MIN_SPEED: f32 = 1.0;
+
+fn touching_honey<V: VoxelView + ?Sized>(v: &V, pos: DVec3, radius: f32) -> bool {
+    let reach = f64::from(radius + 0.06);
+    for dy in [0.2, 1.0] {
+        for (dx, dz) in [(reach, 0.0), (-reach, 0.0), (0.0, reach), (0.0, -reach)] {
+            if v.surface(cell_at(pos + DVec3::new(dx, dy, dz))) == Surface::Honey {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn on_slime<V: VoxelView + ?Sized>(v: &V, pos: DVec3, radius: f32) -> bool {
+    let r = f64::from(radius) * 0.95;
+    for (dx, dz) in [(0.0, 0.0), (r, r), (r, -r), (-r, r), (-r, -r)] {
+        let under = cell_at(pos + DVec3::new(dx, -0.05, dz));
+        if v.medium(under) == Medium::Solid && v.surface(under) == Surface::Slime {
+            return true;
+        }
+    }
+    false
+}
 
 impl Body {
     pub fn step_with_pitch<V: VoxelView + ?Sized>(
@@ -154,17 +185,42 @@ impl Body {
             }
         }
 
+        // 蜂蜜块侧壁缓滑并重置坠落高度。
+        if !was_ground
+            && !self.in_liquid
+            && !ladder
+            && self.vel.y < -HONEY_SLIDE_SPEED
+            && touching_honey(v, self.pos, c.radius)
+        {
+            self.vel.y = -HONEY_SLIDE_SPEED;
+            self.apex_y = self.pos.y;
+        }
+
         let dy = self.vel.y * dt;
         let ay = sweep(v, &self.aabb(c), 1, f64::from(dy));
         self.pos.y += ay;
         if (ay - f64::from(dy)).abs() > 1e-6 {
             if dy < 0.0 && !was_ground && !self.in_liquid {
-                rep.landed = Some(Landing {
-                    fall: (self.apex_y - self.pos.y) as f32,
-                    speed: -self.vel.y,
-                });
+                let speed = -self.vel.y;
+                if !self.crouching && on_slime(v, self.pos, c.radius) {
+                    let bounce = if speed > SLIME_BOUNCE_MIN_SPEED {
+                        (speed * SLIME_BOUNCE_RATIO).min(c.terminal_speed)
+                    } else {
+                        0.0
+                    };
+                    self.vel.y = bounce;
+                    self.apex_y = self.pos.y;
+                    rep.landed = Some(Landing { fall: 0.0, speed });
+                } else {
+                    rep.landed = Some(Landing {
+                        fall: (self.apex_y - self.pos.y) as f32,
+                        speed,
+                    });
+                    self.vel.y = 0.0;
+                }
+            } else {
+                self.vel.y = 0.0;
             }
-            self.vel.y = 0.0;
         }
 
         let h = c.height_of(self.posture());

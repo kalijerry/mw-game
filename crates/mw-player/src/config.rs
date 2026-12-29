@@ -233,6 +233,8 @@ impl PlayerConfig {
             Surface::Snow => self.snow,
             Surface::Road => self.road,
             Surface::PavedRoad => self.paved_road,
+            Surface::Slime => feel(0.9, 0.9, 0.8),
+            Surface::Honey => feel(0.7, 1.4, 0.45),
         }
     }
 

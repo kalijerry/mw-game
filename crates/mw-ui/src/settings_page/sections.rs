@@ -162,6 +162,9 @@ pub(super) fn describe_entry(
                 }
                 Field::UpscaleMethod => "settings.desc.upscale_method",
                 Field::ReducedMotion => "settings.desc.reduced_motion",
+                Field::Subtitles => "settings.desc.subtitles",
+                Field::MusicGap => "settings.desc.music_gap",
+                Field::ImprovedFog => "settings.desc.improved_fog",
                 Field::PrivacyMode => "settings.desc.privacy_mode",
                 Field::KeepDeathHistory => "settings.desc.keep_death_history",
                 Field::RenderDistance

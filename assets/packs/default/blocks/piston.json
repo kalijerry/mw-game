@@ -1,0 +1,11 @@
+{
+  "base:piston": {
+    "faces": {
+      "down": "hull_iron_end",
+      "front": "planks",
+      "side": "deco_aged_cobble",
+      "up": "hull_iron_riveted"
+    },
+    "model": "faces"
+  }
+}

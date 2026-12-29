@@ -8,6 +8,15 @@ pub use super::audio_spatial::SpatialAudioMode;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
+/// 默认配乐静音间隔（秒）。
+pub const DEFAULT_MUSIC_GAP_SECS: u32 = 20;
+/// 可配置的配乐静音间隔上限（秒）。
+pub const MAX_MUSIC_GAP_SECS: u32 = 180;
+
+fn default_music_gap_secs() -> u32 {
+    DEFAULT_MUSIC_GAP_SECS
+}
+
 /// 把浮点音量收敛到 `0.0..=1.0`。`NaN` 视为 `0.0`，避免异常值进入混音输出。
 fn clamp_unit(v: f32) -> f32 {
     if v.is_nan() {
@@ -95,6 +104,12 @@ pub struct AudioSettings {
     /// 单独静音的声音 ID 集合（如 `base:step.stone`），默认为空。
     #[serde(default)]
     pub muted_sounds: BTreeSet<String>,
+    /// 背景配乐曲间静音间隔（秒），范围 `0..=180`。
+    #[serde(default = "default_music_gap_secs")]
+    pub music_gap_secs: u32,
+    /// 无障碍实时音效字幕开关。
+    #[serde(default)]
+    pub subtitles: bool,
 }
 
 impl Default for AudioSettings {
@@ -109,6 +124,8 @@ impl Default for AudioSettings {
             mute_unfocused: false,
             spatial_mode: SpatialAudioMode::Auto,
             muted_sounds: BTreeSet::new(),
+            music_gap_secs: DEFAULT_MUSIC_GAP_SECS,
+            subtitles: false,
         }
     }
 }
@@ -132,6 +149,8 @@ impl AudioSettings {
             mute_unfocused: self.mute_unfocused,
             spatial_mode: self.spatial_mode,
             muted_sounds,
+            music_gap_secs: self.music_gap_secs.min(MAX_MUSIC_GAP_SECS),
+            subtitles: self.subtitles,
         }
     }
 

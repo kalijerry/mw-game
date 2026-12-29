@@ -76,9 +76,10 @@ pub(crate) fn resolve(registry: &dyn BlockRegistry) -> Vec<(BlockId, usize, Opti
         .collect()
 }
 
-/// 在既有方块表末尾追加万象仪、六向发射器/投掷器与六向侦测器，避免扰动旧编号。
+/// 在既有方块表末尾追加万象仪、活塞、六向发射器/投掷器与六向侦测器，避免扰动旧编号。
 pub(crate) fn register_tail_blocks(registry: &mut mw_world::Registry) -> Result<(), String> {
     mw_sandbox::omni::register_omni_block(registry)?;
+    mw_circuit::register_piston_blocks(registry)?;
     mw_sandbox::emitter::register_emitter_blocks(registry)?;
     mw_circuit::register_observer_blocks(registry)
 }
