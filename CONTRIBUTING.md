@@ -239,6 +239,7 @@ python3 -B -m unittest discover -s tools
 | `mw-audio` | 无，位于客户端工作区 |
 | `mw-audio-out` | `mw-audio`、`rodio`，位于客户端工作区；Linux 编译需要 `libasound2-dev` 与 `pkg-config` |
 | `mw-landmark` | `glam`、`mw-scene`、`mw-stream`、`mw-world`，位于客户端工作区 |
+| `mw-far-terrain` | 远处地表取样与远景地标（自然小村、前沿高塔与奇观）轮廓宿主适配：`glam`、`mw-hamlet`、`mw-landmark`、`mw-scene`、`mw-sites`、`mw-stream`、`mw-world`、`mw-worldgen`，不依赖游戏局、窗口或图形库，位于客户端工作区 |
 | `mw-space-mesh` | `glam`、`mw-ring`、`mw-scene`、`mw-space-store`、`mw-world`；出图示例另用 `egui`、`mw-graphics`，位于客户端工作区 |
 | `mw-stream` | `mw-trace`、`mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
 | `mw-pack-view` | 客户端玩法包适配。共用 `mw-core`、`mw-items`、`mw-packs`、`mw-runtime`、`mw-world`。`farm` 引用 `mw-crops`、`mw-mod-farm`，`husbandry` 引用 `mw-mod-husbandry`，`combat` 引用 `mw-mod-combat`、`mw-mod-economy`。不依赖游戏局、窗口或图形库。 |
