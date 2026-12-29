@@ -11,6 +11,8 @@ mod conveyor;
 mod covers;
 mod endpoint;
 mod feeder;
+#[cfg(test)]
+mod feeder_tests;
 mod fluid_pipes;
 mod inline;
 mod intact;

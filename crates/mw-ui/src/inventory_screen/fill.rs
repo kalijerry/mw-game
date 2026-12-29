@@ -243,5 +243,4 @@ impl InventoryScreen {
     }
 }
 
-mod dispatch;
-pub(crate) use dispatch::{fill_card_action, fill_previews_for};
+pub(crate) use super::fill_card::{fill_card_action, fill_previews_for};

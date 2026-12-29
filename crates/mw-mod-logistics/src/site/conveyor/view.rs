@@ -59,3 +59,67 @@ impl Conveyor {
         out
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_machine::Factory;
+
+    #[test]
+    fn arm_cargo_moves_across_its_cell_and_stalls_when_unpowered_or_blocked() {
+        use mw_machine::Plant;
+        use mw_power::{FlowAllocator, Grid, GridSpec};
+        let grid = Grid::new(GridSpec {
+            nodes: 0,
+            links: vec![],
+            sources: vec![],
+            stores: vec![],
+        });
+        let mut factory = Factory::new(Plant::new(grid, Box::new(FlowAllocator)));
+        let conv = Conveyor::new(&mut factory, 8);
+        let arm_pos = BlockPos::new(10, 2, -4);
+        let mut arm = Cell::new(true, [1, 0, 0]);
+        arm.slots[0] = Some(5);
+        {
+            let mut set = conv.write();
+            set.cells.insert(arm_pos, arm);
+            set.moving.insert(arm_pos);
+        }
+
+        let start = conv.cargo_places(PERIOD_MS);
+        assert_eq!(start.len(), 1);
+        assert_eq!(start[0].cell, [10, 2, -4]);
+        assert_eq!(start[0].from, Some([9, 2, -4]));
+        assert_eq!(start[0].to, Some([11, 2, -4]));
+        assert_eq!(start[0].permille, 0);
+        assert_eq!(start[0].rate, 2500);
+        assert_eq!(start[0].item, 5);
+        assert_eq!(start[0].count, 1);
+
+        let mid = conv.cargo_places(PERIOD_MS + PERIOD_MS / 2);
+        assert_eq!(mid[0].permille, 500);
+        let late = conv.cargo_places(PERIOD_MS + PERIOD_MS * 3 / 4);
+        assert_eq!(late[0].permille, 750);
+
+        conv.write().moving.clear();
+        let paused = conv.cargo_places(PERIOD_MS + PERIOD_MS / 4);
+        assert_eq!(paused[0].permille, 800);
+        assert_eq!(paused[0].rate, 0);
+
+        {
+            let mut set = conv.write();
+            set.moving.insert(arm_pos);
+            let mut belt = Cell::new(false, [1, 0, 0]);
+            belt.slots[0] = Some(3);
+            set.cells.insert(arm_pos.offset([1, 0, 0]), belt);
+        }
+        let blocked: Vec<_> = conv
+            .cargo_places(PERIOD_MS + 100)
+            .into_iter()
+            .filter(|p| p.cell == [10, 2, -4])
+            .collect();
+        assert_eq!(blocked.len(), 1);
+        assert_eq!(blocked[0].permille, 800);
+        assert_eq!(blocked[0].rate, 0);
+    }
+}

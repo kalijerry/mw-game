@@ -16,6 +16,8 @@ use std::time::Instant;
 mod beat;
 mod cranes;
 mod decks;
+#[cfg(feature = "factory")]
+mod gate_tools;
 mod kinds;
 mod lamps;
 #[cfg(feature = "factory")]

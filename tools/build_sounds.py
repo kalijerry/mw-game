@@ -12,6 +12,7 @@ import numpy as np
 
 from sound_dsp import RATE, level, rng_for, samples_of, unit, warm_shape, write_wav
 from sound_events import build_event_sounds
+from sound_naval import build_naval_sounds
 from sound_surfaces import build_surface_sounds
 
 HEADER = "# 音效名 = 文件（随机挑一个）。由 tools/build_sounds.py 程序合成，可整体替换。"
@@ -102,6 +103,7 @@ def all_sounds():
     raw = {}
     raw.update(build_surface_sounds())
     raw.update(build_event_sounds())
+    raw.update(build_naval_sounds())
     out = {key: [level(clip, db) for clip in clips] for key, (clips, db) in raw.items()}
     # 汽轮机已在周期体上定响度，避免二次压限破坏首尾线性叠接关系。
     out["turbine"] = [_turbine()]

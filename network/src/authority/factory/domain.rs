@@ -207,9 +207,14 @@ impl FactoryHost {
             .map(|w| w.encode())
     }
 
-    /// 管里所有在途货的画面位置。
+    /// 管里与传送带、机械臂上所有在途货的画面位置。
     pub(in crate::authority) fn pipe_cargo(&self) -> Vec<mw_factory_host::CargoMark> {
         self.state.industry.pipe_cargo_marks()
+    }
+
+    /// 漏斗最近一个周期搬动过的货的画面位置（不计入在途库存）。
+    pub(in crate::authority) fn hopper_cargo(&self) -> Vec<mw_factory_host::CargoMark> {
+        self.state.industry.hopper_cargo_marks()
     }
 
     /// 现在有液体的流体管格。

@@ -31,6 +31,14 @@ pub struct PatternDraft {
     pub inputs: [Cell; 9],
     /// 仅加工模式使用，第一项是主产物。
     pub outputs: [Cell; 3],
+    /// 加工模式下超过九格的额外物品输入：（物品编号，数量）。
+    pub extra_inputs: Vec<(u32, u32)>,
+    /// 加工模式下超过三格的额外物品输出：（物品编号，数量）。
+    pub extra_outputs: Vec<(u32, u32)>,
+    /// 加工模式的流体输入：（流体登记键，毫升）。
+    pub fluid_inputs: Vec<(String, u32)>,
+    /// 加工模式的流体输出：（流体登记键，毫升）。
+    pub fluid_outputs: Vec<(String, u32)>,
 }
 
 /// 写卡失败的原因。
@@ -42,6 +50,8 @@ pub enum PatternError {
     Incomplete,
     /// 背包和网络里都没有空白工艺卡。
     NoBlank,
+    /// 流体登记键不在当前工厂表里。
+    UnknownFluid,
 }
 
 /// 物品名互查。流体还没有进工艺卡界面，按编号原样记。
@@ -66,18 +76,43 @@ impl Names for ItemNames<'_> {
     }
 }
 
-fn merged(cells: &[Cell]) -> Vec<Amount> {
+fn merged_items(cells: &[Cell], extra: &[(u32, u32)]) -> Vec<Amount> {
     let mut out: Vec<Amount> = Vec::new();
-    for &(key, n) in cells.iter().flatten() {
+    let pairs = cells.iter().flatten().copied().chain(extra.iter().copied());
+    for (key, n) in pairs {
         if n == 0 {
             continue;
         }
-        match out.iter_mut().find(|a| a.key == key) {
+        match out
+            .iter_mut()
+            .find(|a| a.medium == Medium::Item && a.key == key)
+        {
             Some(a) => a.qty += u64::from(n),
             None => out.push(Amount::item(key, u64::from(n))),
         }
     }
     out
+}
+
+fn push_fluids(
+    out: &mut Vec<Amount>,
+    fluids: &[(String, u32)],
+    fluid_id: &dyn Fn(&str) -> Option<u32>,
+) -> Result<(), PatternError> {
+    for (key, ml) in fluids {
+        if *ml == 0 {
+            continue;
+        }
+        let id = fluid_id(key).ok_or(PatternError::UnknownFluid)?;
+        match out
+            .iter_mut()
+            .find(|a| a.medium == Medium::Fluid && a.key == id)
+        {
+            Some(a) => a.qty += u64::from(*ml),
+            None => out.push(Amount::fluid(id, u64::from(*ml))),
+        }
+    }
+    Ok(())
 }
 
 /// 合成模式的成品。
@@ -98,10 +133,22 @@ fn uses_grid_tool(items: &ItemRegistry, draft: &PatternDraft) -> bool {
     cells.any(|&(k, _)| (k as usize) < items.len() && items.is_grid_tool(ItemId(k)))
 }
 
-/// 编码终端摆好的内容对应的卡。
+/// 编码终端摆好的内容对应的卡（不支持流体键）。
 pub fn card_of(recipes: &RecipeRegistry, draft: &PatternDraft) -> Result<Card, PatternError> {
+    card_of_with(recipes, draft, &|_| None)
+}
+
+/// 编码终端摆好的内容对应的卡；`fluid_id` 把流体登记键换算成工厂流体编号。
+pub fn card_of_with(
+    recipes: &RecipeRegistry,
+    draft: &PatternDraft,
+    fluid_id: &dyn Fn(&str) -> Option<u32>,
+) -> Result<Card, PatternError> {
     let (kind, inputs, outputs) = if draft.processing {
-        let (i, o) = (merged(&draft.inputs), merged(&draft.outputs));
+        let mut i = merged_items(&draft.inputs, &draft.extra_inputs);
+        let mut o = merged_items(&draft.outputs, &draft.extra_outputs);
+        push_fluids(&mut i, &draft.fluid_inputs, fluid_id)?;
+        push_fluids(&mut o, &draft.fluid_outputs, fluid_id)?;
         if i.is_empty() || o.is_empty() {
             return Err(PatternError::Incomplete);
         }
@@ -110,7 +157,7 @@ pub fn card_of(recipes: &RecipeRegistry, draft: &PatternDraft) -> Result<Card, P
         let out = assembled(recipes, draft).ok_or(PatternError::NoRecipe)?;
         let ones = draft.inputs.map(|c| c.map(|(k, _)| (k, 1)));
         let made = Amount::item(out.item.0, u64::from(out.count));
-        (CardKind::Assembly, merged(&ones), vec![made])
+        (CardKind::Assembly, merged_items(&ones, &[]), vec![made])
     };
     Ok(Card {
         id: 0,
@@ -146,16 +193,26 @@ pub fn card_stack(items: &ItemRegistry, bytes: Vec<u8>) -> Option<ItemStack> {
     Some(items.with_entry(ItemStack::new(id, 1), CARD_ENTRY, Some(bytes)))
 }
 
-/// 按摆放直接写出一张卡物品；摆放不成立时为 `None`。空白卡由调用方扣。
+/// 按摆放直接写出一张卡物品（不支持流体键）；摆放不成立时为 `None`。空白卡由调用方扣。
 pub fn written_card(
     items: &ItemRegistry,
     recipes: &RecipeRegistry,
     draft: &PatternDraft,
 ) -> Option<ItemStack> {
+    written_card_with(items, recipes, draft, &|_| None)
+}
+
+/// 按摆放写出一张卡物品，支持用 `fluid_id` 把流体登记键换算成流体编号。
+pub fn written_card_with(
+    items: &ItemRegistry,
+    recipes: &RecipeRegistry,
+    draft: &PatternDraft,
+    fluid_id: &dyn Fn(&str) -> Option<u32>,
+) -> Option<ItemStack> {
     if !draft.processing && uses_grid_tool(items, draft) {
         return None;
     }
-    let card = card_of(recipes, draft).ok()?;
+    let card = card_of_with(recipes, draft, fluid_id).ok()?;
     card_stack(items, encode_card(&card, &ItemNames(items)).ok()?)
 }
 

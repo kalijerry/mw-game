@@ -269,6 +269,13 @@ pub enum TitleAction {
     FittingRoom,
     /// 设置改动，随时生效。
     SettingsChanged(Box<Settings>),
+    /// 单独静音页请求试听一条声音。
+    PreviewSound {
+        /// 声音 ID。
+        id: String,
+        /// 所属通道。
+        channel: crate::settings::audio::SoundChannel,
+    },
     /// 离开设置页，调用方应把设置落盘。
     SettingsDone(Box<Settings>),
     /// 玩家关闭标题页的新崩溃提示横幅，调用方应记录该文件已读。

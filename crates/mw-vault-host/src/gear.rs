@@ -7,11 +7,12 @@ mod cabinet;
 mod carried;
 mod draft;
 mod wire;
+mod wire_draft;
 
 pub use carried::Carried;
 pub use draft::DraftNames;
 
-use crate::{card_stack, disk_stack, read_card, stack_disk, written_card};
+use crate::{card_stack, disk_stack, read_card, stack_disk, written_card_with};
 use crate::{Role, VaultNet, CARD_ENTRY};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_vault::card::CardKind;
@@ -164,7 +165,12 @@ pub struct GearEnv<'a> {
     pub point: Option<BlockId>,
     /// 目标格是储罐时它现在的样子。
     pub tank: Option<crate::TankNow>,
+    /// 把流体登记键换算成工厂流体编号；缺失时含流体的工艺卡写不成。
+    pub fluid_id: Option<&'a FluidLookup<'a>>,
 }
+
+/// 按流体登记键查工厂流体编号。
+pub type FluidLookup<'a> = dyn Fn(&str) -> Option<u32> + 'a;
 
 fn at(p: [Coord; 3]) -> BlockPos {
     BlockPos::new(p[0], p[1], p[2])

@@ -189,7 +189,9 @@ pub(super) fn describe_entry(
         Entry::Cell(Cell::Keys | Cell::PadBinds) => {
             (crate::i18n::tr("settings.desc.controls"), None, false)
         }
-        Entry::Device(_) => (crate::i18n::tr("settings.desc.audio"), None, false),
+        Entry::Cell(Cell::SoundMute) | Entry::Device(_) => {
+            (crate::i18n::tr("settings.desc.audio"), None, false)
+        }
     }
 }
 

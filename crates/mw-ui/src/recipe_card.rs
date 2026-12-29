@@ -193,7 +193,7 @@ pub(crate) fn draw_avail_pill(
         ("ui.recipe.avail.ok", tokens.func_logistics)
     };
     let text = crate::i18n::tr(key);
-    let w = (crate::widgets::text_width_at(&text, FONT_MICRO) + 10.0).clamp(36.0, 108.0);
+    let w = (crate::widgets::text_width_at(&text, FONT_MICRO) + 10.0).clamp(36.0, 104.0);
     let pill = Rect::new(right - w, y, w, 15.0);
     let rad = if out.look == Look::Classic {
         Radius::R0.corners()

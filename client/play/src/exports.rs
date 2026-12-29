@@ -67,8 +67,8 @@ pub use crate::space_hud::{LaunchHudChip, SpaceDockBearing, SpaceHudMode, SpaceH
 pub use crate::spaces::{
     vehicle_blueprints, ArmorFxCue, ArmorFxKind, BlueprintKind, BlueprintPartView, BlueprintView,
     CenterKind, CenterPoint, Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose,
-    FleetEntryView, Gauge, RemoteDecks, RingPlan, RingSpinMode, SpaceBlockAction, SpaceBlockCue,
-    Stance, VehicleCenterMarks,
+    FleetEntryView, Gauge, NavalFxCue, NavalFxKind, RemoteDecks, RingPlan, RingSpinMode,
+    SpaceBlockAction, SpaceBlockCue, Stance, VehicleCenterMarks,
 };
 pub use crate::survey_client::SurveyClientState;
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
@@ -116,8 +116,8 @@ pub use {
     crate::hall_print::parse_print,
     crate::labeler_use::{LabelRequest, LABELER_ITEM},
     crate::pipe_cargo::{
-        item_color, CartMark, FaceMark, FaceMode, Loco, PipeCargo, PipeFlow, TrainMark, Wagon,
-        WorkshopMarks, FACE_STEPS,
+        item_color, CartMark, FaceMark, FaceMode, GateToolMark, Loco, PipeCargo, PipeFlow,
+        TrainMark, Wagon, WorkshopMarks, FACE_STEPS,
     },
     crate::pipes::{FilterError, Pipes},
     crate::registry_setup::station_book,

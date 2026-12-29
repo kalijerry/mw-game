@@ -1,6 +1,11 @@
-//! 从 `inventory_screen/fill.rs` 拆出：跨界面填料预览与 `+` 动作分发。
+//! 配方窗口卡片的填料预览与 `+` 点击分派（含编码终端、库网终端、背包与加工机器）。
 
-use super::*;
+use mw_items::fill_plan::FillMode;
+use mw_items::PlayerInv;
+
+use super::fill::FillPreview;
+use crate::action::UiAction;
+use crate::Data;
 
 /// 为当前界面计算配方页每张卡片的填料预览（兼容编码终端、库网终端、背包与加工机器）。
 pub(crate) fn fill_previews_for(
@@ -17,9 +22,12 @@ pub(crate) fn fill_previews_for(
             .cards
             .iter()
             .map(|c| {
-                data.recipes
-                    .get(c.recipe.as_ref()?)
-                    .map(|_| FillPreview::ready())
+                let has_item_recipe = c
+                    .recipe
+                    .as_ref()
+                    .is_some_and(|id| data.recipes.get(id).is_some());
+                (has_item_recipe || (!c.inputs.is_empty() && !c.outputs.is_empty()))
+                    .then(FillPreview::ready)
             })
             .collect(),
         crate::ui::Screen::Vault(s) => page
@@ -60,16 +68,22 @@ pub(crate) fn fill_card_action(
     player: &PlayerInv,
     extra: &[mw_items::fill_plan::ContainerSnap],
 ) -> (bool, Vec<UiAction>) {
-    let Some(recipe) = page
-        .cards
-        .get(i)
-        .and_then(|c| c.recipe.as_ref())
-        .and_then(|id| data.recipes.get(id))
-    else {
+    let Some(card) = page.cards.get(i) else {
+        return (false, Vec::new());
+    };
+    if let crate::ui::Screen::Pattern(s) = screen {
+        if let Some(recipe) = card.recipe.as_ref().and_then(|id| data.recipes.get(id)) {
+            return (true, s.fill_recipe(recipe));
+        }
+        if !card.inputs.is_empty() && !card.outputs.is_empty() {
+            return (true, s.fill_card(card));
+        }
+        return (false, Vec::new());
+    }
+    let Some(recipe) = card.recipe.as_ref().and_then(|id| data.recipes.get(id)) else {
         return (false, Vec::new());
     };
     match screen {
-        crate::ui::Screen::Pattern(s) => (true, s.fill_recipe(recipe)),
         crate::ui::Screen::Vault(s) => {
             let actions = s.fill_recipe(data, player, recipe, mode);
             (!actions.is_empty(), actions)

@@ -5,6 +5,7 @@
 //! 只跳过距离、权限和背包消耗。
 
 mod craft;
+mod enemy_ships;
 mod ring;
 mod states;
 

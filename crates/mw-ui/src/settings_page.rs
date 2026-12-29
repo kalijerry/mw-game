@@ -46,6 +46,8 @@ pub enum Outcome {
     OpenKeys,
     /// 点了“手柄按键…”。
     OpenPadBinds,
+    /// 点了“单独静音…”。
+    OpenSoundMute,
     /// 点了“性能测试…”。
     OpenPerf,
 }

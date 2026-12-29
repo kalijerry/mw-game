@@ -128,6 +128,35 @@ impl ParticleHost {
                 }
                 FxEvent::ActorHit { at } => self.sys.emit_hit_sparks(*at),
                 FxEvent::ActorDeath { at } => self.sys.emit_death_smoke(*at),
+                FxEvent::Naval(cue) => {
+                    use mw_play::NavalFxKind as K;
+                    let s = if cue.heavy { 1.45 } else { 0.95 };
+                    match cue.kind {
+                        K::MuzzleLight | K::MuzzleHeavy => {
+                            self.sys.emit(&explosion_smoke(cue.at, 0.75 * s));
+                            self.sys.emit_hit_sparks(cue.at);
+                        }
+                        K::ArmorSpark => self.sys.emit_hit_sparks(cue.at),
+                        K::ArmorSmoke => self.sys.emit(&explosion_smoke(cue.at, 0.7 * s)),
+                        K::SeamBurst | K::HullHit => {
+                            self.sys.emit_hit_sparks(cue.at);
+                            self.sys.emit(&explosion_debris(cue.at, 0.85 * s));
+                            self.sys.emit(&explosion_smoke(cue.at, 0.75 * s));
+                        }
+                        K::GroundHit => {
+                            self.sys.emit(&explosion_debris(cue.at, 0.75 * s));
+                            self.sys.emit(&explosion_smoke(cue.at, 0.7 * s));
+                        }
+                        K::WaterColumn => {
+                            self.sys.emit(&water_splash(cue.at, 6.5 * s));
+                        }
+                        K::FloodRush => {
+                            self.sys.emit(&water_splash(cue.at, 3.6));
+                            self.sys.emit(&underwater_bubble(cue.at));
+                        }
+                        K::FloodLap => self.sys.emit(&underwater_bubble(cue.at)),
+                    }
+                }
                 FxEvent::WaterExit { .. }
                 | FxEvent::EatFinish { .. }
                 | FxEvent::Hurt { .. }

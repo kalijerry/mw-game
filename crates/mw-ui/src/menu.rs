@@ -6,6 +6,7 @@ mod lab;
 mod lan;
 mod lan_draw;
 mod nav;
+mod sound_mute;
 
 use crate::action::UiAction;
 use crate::input::{is_left_press, Button, Key, UiEvent};
@@ -13,6 +14,7 @@ use crate::keys_page::KeysPage;
 use crate::pad_binds_page::PadBindsPage;
 use crate::settings::Settings;
 use crate::settings_page::{Outcome, SettingsPage};
+use crate::sound_mute_page::{SoundMutePage, SoundMuteState};
 use crate::ui_audio::UiSound;
 mod event;
 
@@ -22,6 +24,7 @@ pub enum Page {
     Settings,
     Keys,
     PadBinds,
+    SoundMute,
     Lab,
     Lan,
 }
@@ -49,6 +52,8 @@ pub struct Menu {
     settings_page: SettingsPage,
     keys: KeysPage,
     pad_binds: PadBindsPage,
+    sound_mute: SoundMutePage,
+    sound_mute_state: SoundMuteState,
     /// 实验项；为空时主菜单没有实验功能入口。
     pub lab: Vec<LabRow>,
     /// 局域网开放页；`None` 时主菜单没有这个入口。
@@ -79,6 +84,8 @@ impl Menu {
                 ..KeysPage::default()
             },
             pad_binds: PadBindsPage::default(),
+            sound_mute: SoundMutePage::default(),
+            sound_mute_state: SoundMuteState::default(),
             lab: Vec::new(),
             lan: None,
             prompt_mode: crate::keybinds::pad_adapter::InputPromptMode::KeyboardMouse,
@@ -150,6 +157,10 @@ impl Menu {
             Outcome::OpenPerf => vec![UiAction::OpenPerfTest],
             Outcome::OpenPadBinds => {
                 self.page = Page::PadBinds;
+                vec![]
+            }
+            Outcome::OpenSoundMute => {
+                self.page = Page::SoundMute;
                 vec![]
             }
         }
