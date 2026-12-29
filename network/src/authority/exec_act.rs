@@ -35,6 +35,14 @@ pub(super) fn run_act(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
+    if st.spectator(player) {
+        return super::exec_life::settle(
+            st,
+            who,
+            now,
+            Err(anyhow!(Refusal::of(RefuseRule::NoAccess))),
+        );
+    }
     super::farm::plan::begin(st);
     super::husbandry::plan::begin(st);
     let broken = super::farm::plan::peek_break(st, cmd);

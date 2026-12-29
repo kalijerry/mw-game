@@ -8,6 +8,7 @@ use mw_wire::{Pull, PullRule};
 impl AuthorityState {
     /// 这名玩家此刻的水平限速（格/秒），以及是否按创造身份的飞行上限算。
     pub(super) fn run_limits(&self, id: PlayerId, creative: bool) -> (f32, bool) {
+        let creative = creative || self.spectator(id);
         let allowance = self.allowance(id);
         // 饿着肚子跑不快，坐在船、矿车和坐骑上不靠腿。
         let on_foot = !self.wildlife.rides(id.0);

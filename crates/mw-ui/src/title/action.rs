@@ -200,6 +200,8 @@ pub enum TitleAction {
         edition: EditionChoice,
         /// 新建世界选定的初始游戏规则。
         gamerules: super::GameruleSelection,
+        /// 新建世界选定的模式、难度、极限、奖励箱与世界预设选项。
+        world_options: super::WorldOptionsSelection,
     },
     /// 载入最近一次游玩的世界。
     Continue,

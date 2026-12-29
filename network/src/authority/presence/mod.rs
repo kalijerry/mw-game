@@ -220,6 +220,7 @@ impl AuthorityState {
         };
         // 不同维度的玩家互不可见，同坐标也不会串。
         let here = self.route.dims.current(id).dim;
+        let i_am_spectator = self.spectator(id);
         self.presence
             .0
             .iter()
@@ -229,6 +230,7 @@ impl AuthorityState {
                     || !self.live(other, p)
                     || self.route.dims.current(other).dim != here
                     || self.life.vitals.rec(other.0).is_some_and(|r| r.is_dead())
+                    || (self.spectator(other) && !i_am_spectator)
                 {
                     return None;
                 }

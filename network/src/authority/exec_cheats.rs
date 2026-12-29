@@ -32,17 +32,27 @@ pub(super) fn run(
     let done = Done::Applied(cheat);
     match cheat {
         Cheat::Gamemode(m) => {
+            if st.server.srv_world.world_options.hardcore
+                && st.server.srv_world.hardcore_fallen.contains(&player.0)
+                && m != GameMode::Spectator
+            {
+                anyhow::bail!("hardcore fallen players must remain spectators");
+            }
             let mode = match m {
                 GameMode::Survival => Mode::Survival,
                 GameMode::Creative => Mode::Creative,
+                GameMode::Adventure => Mode::Adventure,
+                GameMode::Spectator => Mode::Spectator,
             };
-            if m == GameMode::Survival {
+            if matches!(m, GameMode::Survival | GameMode::Adventure) {
                 st.presence.3.entry(player).or_default().fly = false;
+            } else if m == GameMode::Spectator {
+                st.presence.3.entry(player).or_default().fly = true;
             }
-            // 切到创造时饱食补满，和单机一样。
-            let diet = match m {
-                GameMode::Creative => refill(st, player)?,
-                GameMode::Survival => DietStage::default(),
+            let diet = if m == GameMode::Creative {
+                refill(st, player)?
+            } else {
+                DietStage::default()
             };
             player_op(st, who, Op::SwitchMode(mode), &done, diet)
         }

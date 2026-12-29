@@ -90,7 +90,14 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
         st.joined_feet(player).is_some(),
         "respawn point unavailable"
     );
-    let feet = respawn_feet(st, ticket, player)?;
+    let hardcore_fallen = st.server.srv_world.world_options.hardcore
+        && st.server.srv_world.hardcore_fallen.contains(&player.0);
+    let feet = if hardcore_fallen {
+        st.joined_feet(player)
+            .ok_or_else(|| anyhow!("respawn point unavailable"))?
+    } else {
+        respawn_feet(st, ticket, player)?
+    };
     let core = st
         .players
         .state
@@ -100,7 +107,18 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
         pos: feet,
         ..core.pose
     };
-    let player_stage = st.players.plan(player, PlayerOp::SetPose(pose), None)?;
+    let player_stage = if hardcore_fallen {
+        st.presence.3.entry(player).or_default().fly = true;
+        st.players.plan_all(
+            player,
+            vec![
+                PlayerOp::SwitchMode(mw_mod_player::Mode::Spectator),
+                PlayerOp::SetPose(pose),
+            ],
+        )?
+    } else {
+        st.players.plan(player, PlayerOp::SetPose(pose), None)?
+    };
     Ok(Planned {
         vitals,
         diet,
@@ -171,9 +189,13 @@ pub(super) fn then_home<R>(
         .filter(|p| st.life.vitals.rec(p.0).is_some_and(|r| r.is_dead()));
     let out = run(st)?;
     if let Some(player) = dead {
+        let locked = st.server.srv_world.world_options.hardcore
+            && st.server.srv_world.hardcore_fallen.contains(&player.0);
         // 换不过去时人已经在本维度的出生点复活，不算命令失败。
-        if let Err(e) = go_home(st, ticket, player) {
-            eprintln!("mw-network: 重生后换回原来的维度失败：{e:#}");
+        if !locked {
+            if let Err(e) = go_home(st, ticket, player) {
+                eprintln!("mw-network: 重生后换回原来的维度失败：{e:#}");
+            }
         }
     }
     Ok(out)

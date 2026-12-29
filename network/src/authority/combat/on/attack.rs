@@ -97,7 +97,10 @@ pub(in crate::authority) fn run(
     let core = snap.core(player.0).context("player missing")?;
     let feet = core.pose.pos;
     let held = core.active().held().map(|s| snap.registry().weapon_key(s));
-    // 创造模式一下清除，不结算伤害和掉落。
+    // 旁观模式禁止攻击任何实体；创造模式一下清除，不结算伤害和掉落。
+    if core.mode == Mode::Spectator {
+        bail!(Refusal::of(RefuseRule::NoAccess));
+    }
     if core.mode == Mode::Creative {
         return clear(st, feet, actor_id, seen);
     }
