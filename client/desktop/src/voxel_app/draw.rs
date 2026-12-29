@@ -152,6 +152,7 @@ impl Play {
         let digs = self
             .peers
             .sync_dig(&self.game, self.net.as_ref(), cmd, &out);
+        let signs = self.tour_signs(at);
         let (others, avatars) = self.peers.visible(&self.game, at);
         people.seen.extend(others);
         self.moving.people = people;
@@ -177,6 +178,7 @@ impl Play {
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
+                mw_graphics::players::draw_signs(c, &frame, &signs);
                 overlay.draw(c, &hud);
                 #[cfg(feature = "factory")]
                 if menu {

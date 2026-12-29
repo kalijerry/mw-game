@@ -6,7 +6,7 @@
 mod layout;
 mod tour;
 
-pub use tour::{Step, Tour, Trip};
+pub use tour::{Sign, Step, Tour, Trip};
 
 use crate::{hosted, Scene, Trial};
 use anyhow::{Context, Result};
@@ -18,14 +18,15 @@ pub const MAP_ID: &str = "grand";
 
 /// 传送台离地的脚高。
 const FOOT: f64 = 0.05;
-/// 每一类在大厅里的台面颜色，按类别顺序轮着用。
-const COLORS: [&str; 6] = [
+/// 每一类在大厅里的台面颜色，按类别顺序轮着用；不少于类别数，两类才不撞色。
+const COLORS: [&str; 7] = [
     "cloth_red",
     "cloth_orange",
     "cloth_yellow",
     "cloth_green",
     "cloth_blue",
     "cloth_purple",
+    "cloth_black",
 ];
 
 /// 大厅里第 `index` 个传送台（水平格子坐标）：出生点北面，一类另起一行。
