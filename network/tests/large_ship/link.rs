@@ -14,6 +14,7 @@ use tokio::task::JoinHandle;
 pub(crate) struct Client {
     pub(crate) connection: Arc<LiveClient>,
     pub(crate) lease: u64,
+    pub(crate) joined_aboard: Option<u32>,
     fleet: Fleet,
     pub(crate) playback: Playback,
     pub(crate) spaces: Spaces,
@@ -50,7 +51,7 @@ impl Client {
             .update_presence(MODE, PlayerMove::default())
             .await?;
         assert_eq!(transport, Transport::Quic);
-        connection
+        let (_, landed) = connection
             .update_presence(
                 MODE,
                 PlayerMove {
@@ -60,6 +61,12 @@ impl Client {
                 },
             )
             .await?;
+        eprintln!(
+            "入场脚点 {:?}，附着空间 {:?}，首报回执 {:?}",
+            landed.pose.feet,
+            landed.pose.aboard.map(|a| a.space),
+            landed.why,
+        );
         let lease = init.lease;
         let keep_connection = Arc::clone(&connection);
         let keep = tokio::spawn(async move {
@@ -73,6 +80,7 @@ impl Client {
         Ok(Self {
             connection,
             lease,
+            joined_aboard: landed.pose.aboard.map(|a| a.space),
             playback: Playback::default(),
             fleet: Fleet::new(Tune::default()),
             spaces: Spaces::new(),

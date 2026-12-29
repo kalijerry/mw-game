@@ -275,6 +275,7 @@ async fn armored_ship_sails_and_synchronizes_over_delayed_quic() -> Result<()> {
     // 先让重启后的服务端从存档恢复车队，再让玩家加入。
     auth.tick()?;
     let mut again = Client::join(addr, &id, DRIVER).await?;
+    assert_eq!(again.joined_aboard, Some(key.0));
     let (_, restored) = again
         .complete(&registry, &catalog)
         .await
