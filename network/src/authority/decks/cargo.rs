@@ -241,6 +241,7 @@ impl AuthorityState {
         out: &Outcome,
         drops_payload: Option<Vec<u8>>,
     ) -> Result<()> {
+        self.follow_gun_splits(out);
         let held = self.works_after(out)?;
         let (boxes, mut spilt) = self.cargo_after(out);
         spilt.extend(held);

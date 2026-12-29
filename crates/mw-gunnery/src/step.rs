@@ -20,7 +20,8 @@ pub fn trace_impact(first: [i32; 3], impact: &ShellImpact, mut stop: impl FnMut(
     let dir = impact.ray_dir.map(f64::from);
     let start = [0, 1, 2].map(|i| {
         let lo = f64::from(first[i]);
-        (f64::from(impact.ray_origin[i]) + dir[i] * BACK_OFF).clamp(lo, (lo + 1.0).next_down())
+        let inside = lo + 1.0 - (lo.abs() + 1.0) * f64::EPSILON;
+        (f64::from(impact.ray_origin[i]) + dir[i] * BACK_OFF).clamp(lo, inside)
     });
     // 保持原有的 16 格船内射程上限，使用和飞行碰撞相同的过格顺序。
     march(start, dir.map(|v| v.clamp(-1.0, 1.0) * 16.0), |p| {

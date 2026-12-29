@@ -10,6 +10,7 @@ use mw_session::PlayerId;
 use mw_space_store::SpaceKey;
 use mw_world::{BlockPos, Coord};
 use std::collections::{BTreeMap, VecDeque};
+mod salvo;
 
 #[derive(Default)]
 pub(in crate::authority) struct Batteries {
@@ -17,6 +18,7 @@ pub(in crate::authority) struct Batteries {
     pub(super) shooters: BTreeMap<ShellId, PlayerId>,
     pub(super) events: VecDeque<Strike>,
     pub(super) seats: BTreeMap<SpaceKey, Seats>,
+    pub(in crate::authority) salvo: salvo::Salvo,
     next: u64,
     epoch: Option<u64>,
 }
@@ -198,6 +200,9 @@ struct Damage {
 
 impl AuthorityState {
     pub(in crate::authority) fn step_guns(&mut self) -> Result<()> {
+        if self.decks.yard.is_none() {
+            self.decks.guns.salvo = salvo::Salvo::default();
+        }
         if self.decks.yard.is_none()
             && self.decks.guns.seats.is_empty()
             && self.decks.guns.shooters.is_empty()
@@ -220,6 +225,12 @@ impl AuthorityState {
             if !hit.cells.is_empty() {
                 let fragments = pieces.entry(hit.key).or_insert_with(|| vec![hit.key]);
                 self.break_hull(fragments, &hit.cells, hit.player)?;
+            }
+        }
+        if let Some(yard) = &self.decks.yard {
+            let step = yard.fleet.steps();
+            for (key, p, load, player) in self.decks.guns.salvo.resume(step) {
+                self.strike_plate(&[key], p, load, player);
             }
         }
         for hit in hits {

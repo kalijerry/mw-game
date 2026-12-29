@@ -8,35 +8,47 @@ use anyhow::Result;
 use mw_fleet::{Lost, Outcome, ShellImpact, SpaceKey};
 use mw_gunnery::Pose;
 use mw_session::PlayerId;
-use mw_world::{BlockPos, Coord, AIR};
+use mw_world::{BlockPos, ChunkPos, Coord, AIR};
 
-/// 高爆的邻板载荷在车队内分配，那里没有玩家权限。爆圈碰到受保护的钢板时，
-/// 只把载荷交给已核准的直击板。普通碎块仍逐格授权，穿甲弹不查邻格。
-fn authorized_blast(
-    hit: BlockPos,
-    mut impact: ShellImpact,
-    allows: impl Fn(BlockPos) -> bool,
-) -> ShellImpact {
-    let radius = impact.blast_radius;
-    if radius <= 0.0 {
-        return impact;
+/// 穿甲和高爆的载荷都可能沿条带、接缝传遍整片装甲。车队解算时无法逐格鉴权，
+/// 因而必须在排队前保证这艘船上的所有钢板均可受损。
+fn armor_allowed<I: IntoIterator<Item = BlockPos>>(
+    grants: &AuthorityGrants,
+    player: PlayerId,
+    pose: &Pose,
+    (lo, hi): ([i32; 3], [i32; 3]),
+    plates: impl FnOnce() -> I,
+) -> bool {
+    // 先用车队的修订缓存。把局部包围盒八角转到世界坐标，连中间区块一起查。
+    let mut min = [Coord::MAX; 3];
+    let mut max = [Coord::MIN; 3];
+    for mask in 0..8 {
+        let corner = [0, 1, 2].map(|i| {
+            let cell = if mask & (1 << i) == 0 { lo[i] } else { hi[i] };
+            f64::from(cell) + 0.5
+        });
+        let [x, y, z] = pose.point_out(corner).map(|v| v.floor() as Coord);
+        let c = BlockPos::new(x, y, z).chunk();
+        for (i, v) in [c.x, c.y, c.z].into_iter().enumerate() {
+            min[i] = min[i].min(v);
+            max[i] = max[i].max(v);
+        }
     }
-    // 装甲解算会重新求交点。以邻板中心到受击格的最短距离覆盖格内所有可能的交点。
-    let reach = (radius + 0.5).floor() as i32;
-    for x in -reach..=reach {
-        for y in -reach..=reach {
-            for z in -reach..=reach {
-                let offset = [x, y, z];
-                let near = offset.map(|v| (v.abs() as f32 - 0.5).max(0.0));
-                let dist2: f32 = near.iter().map(|v| v * v).sum();
-                if offset != [0; 3] && dist2 < radius * radius && !allows(hit.offset(offset)) {
-                    impact.blast_radius = 0.0;
-                    return impact;
+    // 空间过于稀疏，或包围盒内有禁区时，只检查实际存在的钢板。
+    let mut budget = 512;
+    for x in min[0]..=max[0] {
+        for y in min[1]..=max[1] {
+            for z in min[2]..=max[2] {
+                if budget == 0 || !grants.may_edit(player, ChunkPos::new(x, y, z)) {
+                    return plates()
+                        .into_iter()
+                        .all(|p| gun_hit_point(grants, pose, p, player).is_some());
                 }
+                budget -= 1;
             }
         }
     }
-    impact
+    true
 }
 
 /// 按当前船姿把局部格中心换回世界区块，钢板和普通碎块使用同一份权限。
@@ -54,6 +66,14 @@ fn gun_hit_point(
 }
 
 impl AuthorityState {
+    /// 断开的格子保留局部坐标，齐射的后续命中只能随原船的碎片迁移。
+    pub(super) fn follow_gun_splits(&mut self, out: &Outcome) {
+        let decks = &mut self.dim.decks;
+        decks.guns.salvo.follow(out, &decks.spaces, |old, key| {
+            super::cargo::elders(&out.split, key).any(|k| k == old)
+        });
+    }
+
     pub(in crate::authority) fn strike_plate(
         &mut self,
         fragments: &[SpaceKey],
@@ -77,11 +97,22 @@ impl AuthorityState {
         if gun_hit_point(&self.grants, &pose, p, player).is_none() {
             return;
         }
-        let impact = authorized_blast(p, impact, |cell| {
-            yard.catalog.hull_plate(space.get(cell)).is_none()
-                || gun_hit_point(&self.grants, &pose, cell, player).is_some()
-        });
-        if let Some(yard) = &mut self.decks.yard {
+        let Some(bounds) = yard.fleet.bounds(key) else {
+            return;
+        };
+        if !armor_allowed(&self.grants, player, &pose, bounds, || {
+            space
+                .cells()
+                .into_iter()
+                .filter_map(|(p, b)| yard.catalog.hull_plate(b).map(|_| p))
+        }) {
+            return;
+        }
+        let decks = &mut self.dim.decks;
+        if let Some(yard) = &mut decks.yard {
+            if !decks.guns.salvo.ready(key, p, impact, player) {
+                return;
+            }
             // 射线已在附着空间内，车头旋转只在车队做一次。冻结时也不直接挖掉钢板。
             yard.fleet.shell(key, impact);
         }
@@ -134,65 +165,54 @@ impl AuthorityState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_fleet::ShellKind;
-
-    fn shell() -> ShellImpact {
-        ShellImpact {
-            kind: ShellKind::He,
-            ray_origin: [0.9, 0.5, -0.01],
-            ray_dir: [0., 0., 1.],
-            penetration: 0.2,
-            impulse_mag: 25.,
-            contact_duration_s: 0.02,
-            blast_radius: 1.5,
-        }
-    }
 
     #[test]
-    fn blast_cannot_spread_to_a_plate_across_the_grant_boundary() {
-        let hit = BlockPos::new(0, 0, 0);
-        let adjacent = hit.offset([1, 0, 0]);
-        // 两块板在船上同一区块，船驶到边界后分属世界区块 -1 和 0。
+    fn damage_may_not_travel_across_a_grant_boundary() {
         let pose = Pose {
             at: [-1., 0., 0.],
             ..Pose::REST
         };
-        let mut grants = AuthorityGrants::new();
+        let hit = BlockPos::new(0, 0, 0);
+        let neighbor = hit.offset([1, 0, 0]);
         let player = PlayerId(7);
+        let mut grants = AuthorityGrants::new();
         grants
             .grant([1; 32], player, 1, BlockPos::new(-1, 0, 0).chunk())
             .unwrap();
+        let bounds = ([0; 3], [1, 0, 0]);
         assert!(gun_hit_point(&grants, &pose, hit, player).is_some());
-        assert!(gun_hit_point(&grants, &pose, adjacent, player).is_none());
-        let load = |grants: &AuthorityGrants| {
-            authorized_blast(hit, shell(), |p| {
-                p != adjacent || gun_hit_point(grants, &pose, p, player).is_some()
-            })
-        };
-        let guarded = load(&grants);
-        assert_eq!(
-            guarded,
-            ShellImpact {
-                blast_radius: 0.,
-                ..shell()
-            }
-        );
+        assert!(gun_hit_point(&grants, &pose, neighbor, player).is_none());
+        assert!(!armor_allowed(&grants, player, &pose, bounds, || vec![
+            hit, neighbor
+        ]));
+        // 邻区只有木板时不应阻止装甲命中。木板破拆另行鉴权。
+        assert!(armor_allowed(&grants, player, &pose, bounds, || vec![hit]));
         grants.grant([1; 32], player, 1, hit.chunk()).unwrap();
-        assert_eq!(load(&grants), shell());
-
-        // 更远的板中心距受击格至少 1.5 格，不分担本发载荷。
-        let far = hit.offset([2, 0, 0]);
-        assert_eq!(authorized_blast(hit, shell(), |p| p != far), shell());
+        assert!(armor_allowed(
+            &grants,
+            player,
+            &pose,
+            bounds,
+            || -> Vec<BlockPos> { panic!("完整授权时不应扫船") }
+        ));
     }
 
     #[test]
-    fn armor_piercing_rounds_never_probe_adjacent_plates() {
-        let ap = ShellImpact {
-            kind: ShellKind::Ap,
-            blast_radius: 0.,
-            ..shell()
-        };
-        let hit = BlockPos::new(15, 0, 0);
-        assert_eq!(authorized_blast(hit, ap, |_| panic!("穿甲弹不应扩散")), ap);
+    fn grants_at_both_ends_do_not_authorize_the_middle() {
+        let mut grants = AuthorityGrants::new();
+        let player = PlayerId(7);
+        for x in [0, 2] {
+            grants
+                .grant([1; 32], player, 1, ChunkPos::new(x, 0, 0))
+                .unwrap();
+        }
+        let at = |x| BlockPos::new(x, 0, 0);
+        assert!(!armor_allowed(
+            &grants,
+            player,
+            &Pose::REST,
+            ([0; 3], [32, 0, 0]),
+            || vec![at(0), at(16), at(32)]
+        ));
     }
 }
