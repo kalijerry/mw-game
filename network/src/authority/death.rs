@@ -60,10 +60,11 @@ impl AuthorityState {
         cause: DamageSource,
     ) -> Result<HurtPlan> {
         ensure!(amount > 0, "damage must be positive");
-        let rec = *self
+        let rec = self
             .life
             .vitals
             .rec(player.0)
+            .cloned()
             .ok_or_else(|| anyhow!("player not present"))?;
         ensure!(!rec.is_dead(), "player already dead");
         let core = self
@@ -121,10 +122,11 @@ impl AuthorityState {
         action: LifeAction,
         wear_raw: Option<u32>,
     ) -> Result<HurtPlan> {
-        let rec = *self
+        let rec = self
             .life
             .vitals
             .rec(player.0)
+            .cloned()
             .ok_or_else(|| anyhow!("player not present"))?;
         let before_hp = rec.health();
         let core = self

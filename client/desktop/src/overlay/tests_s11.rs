@@ -144,6 +144,7 @@ fn full_map_claim_edit_toggles_claim_and_unclaim_on_clicked_chunk() {
         expedition: None,
         magic: None,
         bio: None,
+        status_effects: Vec::new(),
     };
     // 联机队列校验：未圈区块发 /claim，已圈区块发 /unclaim。
     overlay.net = Some(super::NetHudState::connecting());

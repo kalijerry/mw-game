@@ -23,7 +23,7 @@ impl Domain for VitalsDomain {
     type Stage = VitalsStage;
 
     fn check(view: &dyn VitalsRead, intent: &Intent) -> Result<Checked<Plan>, Reject> {
-        let mut trial = *view.rec(intent.player).ok_or(Reject::Missing)?;
+        let mut trial = view.rec(intent.player).ok_or(Reject::Missing)?.clone();
         let rev = view.rev(intent.player);
         if let Some(expected) = intent.expect_rev.filter(|&e| e != rev) {
             return Err(Reject::Stale {

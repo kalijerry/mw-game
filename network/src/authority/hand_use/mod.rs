@@ -2,9 +2,14 @@
 //! 规则都在共享包里，这里只做联机一侧的核对与提交。
 
 pub(super) mod assay;
+pub(super) mod brewing;
+mod brewing_save;
 pub(super) mod bucket;
 pub(super) mod campfire;
 pub(super) mod casting;
+pub(super) mod cauldron;
+mod cauldron_drip;
+mod cauldron_save;
 pub(super) mod drawer;
 pub(super) mod fishing_save;
 pub(super) mod grindstone;

@@ -124,6 +124,9 @@ impl AuthorityState {
                 sculpt: Default::default(),
                 angling: super::super::fishing::Angling::new(0, true),
                 relink: Default::default(),
+                brewing: Default::default(),
+                cauldrons: Default::default(),
+                potion_clouds: Default::default(),
             },
             catalog: super::shared::Catalog {
                 block_table: Arc::new(

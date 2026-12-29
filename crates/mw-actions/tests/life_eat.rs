@@ -108,7 +108,7 @@ fn tick_advances_vitals_and_diet_and_is_split_invariant() {
             w.exec(&req).unwrap();
         }
         (
-            *w.vitals.rec(ME).unwrap(),
+            w.vitals.rec(ME).unwrap().clone(),
             format!("{:?}", w.diet.diet(ME).unwrap()),
         )
     };

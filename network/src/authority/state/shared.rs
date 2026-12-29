@@ -84,6 +84,33 @@ pub(in crate::authority) struct Interactions {
     pub(in crate::authority) sculpt: crate::authority::sculpt::SculptHost,
     pub(in crate::authority) angling: crate::authority::fishing::Angling,
     pub(in crate::authority) relink: crate::authority::hand_use::realm_relink::RelinkHost,
+    pub(in crate::authority) brewing: crate::authority::hand_use::brewing::BrewingHost,
+    pub(in crate::authority) cauldrons: crate::authority::hand_use::cauldron::CauldronHost,
+    pub(in crate::authority) potion_clouds:
+        crate::authority::life_tick::potion_cloud::PotionCloudHost,
+}
+
+impl Interactions {
+    /// 打开全部跨维度工具与工作站持久状态域。
+    pub(super) fn open(
+        seed: i64,
+        ruins: bool,
+        store: &mut dyn mw_save::StateStore,
+    ) -> anyhow::Result<Self> {
+        Ok(Self {
+            bells: Default::default(),
+            campfires: Default::default(),
+            casting: crate::authority::hand_use::casting::CastingHost::open(store)?,
+            omni: crate::authority::hand_use::omni::OmniHost::open(store)?,
+            area: crate::authority::area::AreaLog::open(store)?,
+            sculpt: Default::default(),
+            angling: crate::authority::fishing::Angling::open(seed, ruins, store)?,
+            relink: crate::authority::hand_use::realm_relink::RelinkHost::open(store)?,
+            brewing: crate::authority::hand_use::brewing::BrewingHost::open(store)?,
+            cauldrons: crate::authority::hand_use::cauldron::CauldronHost::open(store)?,
+            potion_clouds: Default::default(),
+        })
+    }
 }
 
 /// 全服共用的方块与物品表和装配标记。

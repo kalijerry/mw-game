@@ -5,9 +5,12 @@
 pub mod assay;
 pub mod bed;
 pub mod blocks;
+pub mod brewing;
+pub mod brewing_recipes;
 pub mod bucket;
 pub mod campfire;
 pub mod casting_bed;
+pub mod cauldron;
 pub mod charge;
 pub mod construction;
 pub mod crafter;

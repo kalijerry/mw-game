@@ -232,7 +232,12 @@ fn player_op(
 
 fn heal(st: &mut AuthorityState, who: Who, n: Option<u32>) -> Result<ServerCommandReceipt> {
     let player = who.0;
-    let rec = *st.life.vitals.rec(player.0).context("vitals missing")?;
+    let rec = st
+        .life
+        .vitals
+        .rec(player.0)
+        .cloned()
+        .context("vitals missing")?;
     ensure!(!rec.is_dead(), "player already dead");
     let intent = VitalsIntent {
         player: player.0,

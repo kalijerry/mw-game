@@ -11,11 +11,11 @@ fn kind_code_roundtrip_and_negative_flags() {
     assert_eq!(StatusKind::from_code(0), None);
     assert_eq!(StatusKind::from_code(255), None);
     assert!(StatusKind::Poison.is_negative());
-    for kind in StatusKind::ALL {
-        if kind != StatusKind::Poison {
-            assert!(!kind.is_negative());
-        }
-    }
+    assert!(StatusKind::Wither.is_negative());
+    assert!(StatusKind::Frostbite.is_negative());
+    assert!(!StatusKind::FireResist.is_negative());
+    assert!(!StatusKind::ConduitPower.is_negative());
+    assert!(!StatusKind::HeroOfVillage.is_negative());
 }
 
 #[test]

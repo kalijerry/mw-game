@@ -59,6 +59,7 @@ pub(super) fn info_at(pos: DVec3) -> HudInfo<'static> {
         expedition: None,
         magic: None,
         bio: None,
+        status_effects: Vec::new(),
     }
 }
 
