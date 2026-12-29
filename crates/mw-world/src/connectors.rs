@@ -9,7 +9,7 @@ use crate::state::{Aabb, Shape, UNITS};
 use crate::tilt::Tilt;
 use crate::world::BlockAccess;
 
-/// 金属栏杆连接组（避开 `0..=9` 管线与库网、`23` 低温管、`24..=27` 信号线、`28` 直传轴、`29` 铁轨、`30` 栅栏、`31` 玻璃板）。
+/// 金属栏杆连接组（避开既有连接组 `0..=9` 与 `23..=31`）。
 pub const BARS_GROUP: u8 = 21;
 /// 石墙连接组（避开既有连接组 `0..=9` 与 `23..=31`）。
 pub const WALL_GROUP: u8 = 22;
