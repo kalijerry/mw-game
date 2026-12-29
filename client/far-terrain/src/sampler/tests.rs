@@ -1,4 +1,4 @@
-//! `far_terrain` 的测试。
+//! `sampler` 的测试：核对远处地表高度、超平坦、树冠与自然小村整平索引。
 
 use super::*;
 use mw_worldgen::terrain::{HeightSource, LayeredTerrain};

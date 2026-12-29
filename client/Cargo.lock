@@ -2345,6 +2345,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-far-terrain"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-hamlet",
+ "mw-landmark",
+ "mw-scene",
+ "mw-sites",
+ "mw-stream",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-fauna"
 version = "0.2.0"
 dependencies = [
@@ -3665,13 +3679,13 @@ dependencies = [
  "mw-crew",
  "mw-diet",
  "mw-factory-host",
+ "mw-far-terrain",
  "mw-fleet",
  "mw-fluidfield",
  "mw-forge-ring",
  "mw-gear",
  "mw-gun-deck",
  "mw-gunnery",
- "mw-hamlet",
  "mw-items",
  "mw-landmark",
  "mw-logistics",
