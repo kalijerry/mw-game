@@ -32,8 +32,8 @@ pub use actuators::{
     PistonPlan, PistonReject, OBSERVER_PULSE_TICKS, PISTON_PUSH_LIMIT,
 };
 pub use actuators_host::{
-    face_index_from_name, face_offset, offset_cell, offset_cell_checked, step_dispenser_slot,
-    step_observer_cell, ActuatorKind,
+    face_index_from_name, face_offset, facing6_to_face, offset_cell, offset_cell_checked,
+    opposite_face, step_dispenser_slot, step_dropper_slot, step_observer_cell, ActuatorKind,
 };
 pub use cells::FACES;
 pub use chip::{Chip, Design};

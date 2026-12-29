@@ -149,6 +149,31 @@ pub(in crate::authority) fn shoot(
 }
 
 impl AuthorityState {
+    /// 由发射器等方块射出一支箭（沿用满蓄力弓速与伤害，`owner = 0`）。
+    pub(in crate::authority) fn shoot_block_arrow(
+        &mut self,
+        tier: ArrowTier,
+        origin_mm: [Coord; 3],
+        dir: [i64; 3],
+    ) -> bool {
+        let Some(combat) = self.combat.as_mut() else {
+            return false;
+        };
+        let (arrow, pose) = combat.host.loose_from_block(tier, origin_mm, dir);
+        let Some(id) =
+            self.wildlife
+                .spawn_with(shot_kind(tier), pose.pos_mm, Residency::Ephemeral)
+        else {
+            return false;
+        };
+        self.wildlife.freeze(id);
+        self.wildlife.set_pose(id, pose);
+        if let Some(combat) = self.combat.as_mut() {
+            combat.host.track_arrow(id, arrow);
+        }
+        true
+    }
+
     /// 箭飞 `dt_ms`。没人认领的箭个体（开档时留下的）一并清掉。
     pub(super) fn step_arrows(&mut self, dt_ms: u64) -> Result<()> {
         let Some(combat) = self.combat.as_ref() else {

@@ -6,8 +6,20 @@ use mw_world::{BlockId, BlockRegistry};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 29] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 41] = [
     ("base:crafter", 10),
+    ("base:dispenser", 9),
+    ("base:dispenser:east", 9),
+    ("base:dispenser:south", 9),
+    ("base:dispenser:west", 9),
+    ("base:dispenser:up", 9),
+    ("base:dispenser:down", 9),
+    ("base:dropper", 9),
+    ("base:dropper:east", 9),
+    ("base:dropper:south", 9),
+    ("base:dropper:west", 9),
+    ("base:dropper:up", 9),
+    ("base:dropper:down", 9),
     ("base:chest", CHEST_SLOTS),
     ("base:work_depot", CHEST_SLOTS),
     ("base:hopper", 5),
@@ -62,4 +74,11 @@ pub(crate) fn resolve(registry: &dyn BlockRegistry) -> Vec<(BlockId, usize, Opti
         .chain(DRAWER_KINDS.iter().map(|&(name, n, c)| (name, n, Some(c))))
         .filter_map(|(name, n, cap)| registry.lookup(name).map(|b| (b, n, cap)))
         .collect()
+}
+
+/// 在既有方块表末尾追加万象仪、六向发射器/投掷器与六向侦测器，避免扰动旧编号。
+pub(crate) fn register_tail_blocks(registry: &mut mw_world::Registry) -> Result<(), String> {
+    mw_sandbox::omni::register_omni_block(registry)?;
+    mw_sandbox::emitter::register_emitter_blocks(registry)?;
+    mw_circuit::register_observer_blocks(registry)
 }

@@ -37,6 +37,14 @@ impl VoxelGame {
         None
     }
 
+    /// 该位置的方块是否为六向发射器或投掷器（3×3 容器窗口）。
+    pub fn is_emitter_at(&self, pos: BlockPos) -> bool {
+        use mw_world::BlockRegistry;
+        self.window_block(pos)
+            .and_then(|id| self.registry().def(id))
+            .is_some_and(|d| mw_mod_containers::dispenser::is_emitter(&d.name))
+    }
+
     /// 给指定位置的抽屉柜装一个加深件，成功返回真（由调用方扣手持物品）。
     pub fn install_depth_kit(&mut self, pos: BlockPos) -> bool {
         let Some(shared) = self.chest_at(pos) else {

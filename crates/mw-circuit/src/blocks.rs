@@ -14,9 +14,15 @@ const INDICATOR_LIGHT: u8 = 5;
 pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
     for piece in Piece::all() {
         let name = piece.name();
-        let turned =
-            matches!(piece, Piece::Gate(_, _, front) | Piece::Chip { front, .. } if front > 0);
-        let foreign = matches!(piece, Piece::Door { .. } | Piece::Receiver(_));
+        let turned = matches!(
+            piece,
+            Piece::Gate(_, _, front) | Piece::Chip { front, .. } | Piece::Observer { front, .. }
+            if front > 0
+        );
+        let foreign = matches!(
+            piece,
+            Piece::Door { .. } | Piece::Receiver(_) | Piece::Observer { .. }
+        );
         if turned || foreign || reg.lookup(&name).is_some() {
             continue;
         }
@@ -66,6 +72,35 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
             }
             _ => reg.register(def)?,
         };
+    }
+    Ok(())
+}
+
+/// 单独在方块表末尾登记六向侦测器（常态与脉冲外观各 6 个朝向变体），避免扰动既有方块编号。
+pub fn register_observer_blocks(reg: &mut Registry) -> Result<(), String> {
+    for on in [false, true] {
+        let name = Piece::Observer { on, front: 0 }.name();
+        if reg.lookup(&name).is_some() {
+            continue;
+        }
+        let base = Piece::Observer {
+            on: false,
+            front: 0,
+        }
+        .name();
+        let textures = match reg.lookup(&base).and_then(|id| reg.def(id)) {
+            Some(def) => def.textures,
+            None => {
+                reg.texture_slots()
+                    .solid(&name, TextureLayout::Faced)?
+                    .textures
+            }
+        };
+        let mut def = BlockDef::solid(&name, textures[0]);
+        def.textures = textures;
+        def.break_ms = 900;
+        def.usable = false;
+        reg.register_stateful(def, StateKind::Facing6)?;
     }
     Ok(())
 }

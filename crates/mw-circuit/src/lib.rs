@@ -25,12 +25,13 @@ mod site_capture;
 mod site_chip;
 mod site_hold;
 mod site_look;
+mod site_observer;
 mod site_port;
 mod site_save;
 mod site_switch;
 mod tone;
 
-pub use blocks::{register_blocks, Pieces};
+pub use blocks::{register_blocks, register_observer_blocks, Pieces};
 pub use mw_signal::{Cell, Change};
 pub use piece::{activate, Gate, Look, Piece, Switch, COLORS, RECEIVERS};
 pub use sensor::{Senses, Sensor, MOB_RADIUS, PLAYER_RADIUS, PULSE_STEPS};
