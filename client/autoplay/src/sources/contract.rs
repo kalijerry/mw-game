@@ -18,12 +18,29 @@ struct EraPlanPrint {
     inputs: &'static [(&'static str, u32)],
 }
 
-/// 由合同台发放的工艺图纸加印条目。
-const ERA_PLAN_PRINTS: [EraPlanPrint; 1] = [EraPlanPrint {
-    plan: "era_plan_electric",
-    id: "contract:era_plan_electric_print",
-    inputs: &[("paper", 16), ("coal", 4)],
-}];
+/// 由合同台发放的工艺图纸加印条目（与 `crates/mw-content/data/contracts/eras.json` 一致）。
+const ERA_PLAN_PRINTS: [EraPlanPrint; 4] = [
+    EraPlanPrint {
+        plan: "era_plan_electric",
+        id: "contract:era_plan_electric_print",
+        inputs: &[("paper", 16), ("coal", 4)],
+    },
+    EraPlanPrint {
+        plan: "era_plan_info",
+        id: "contract:era_plan_info_print",
+        inputs: &[("paper", 16), ("coal", 4)],
+    },
+    EraPlanPrint {
+        plan: "era_plan_smart",
+        id: "contract:era_plan_smart_print",
+        inputs: &[("paper", 16), ("coal", 4)],
+    },
+    EraPlanPrint {
+        plan: "era_plan_beyond",
+        id: "contract:era_plan_beyond_print",
+        inputs: &[("paper", 16), ("coal", 4)],
+    },
+];
 
 /// 将合同台发放的工艺图纸来源记入来源表（仅登记当前物品表中存在的条目）。
 pub(crate) fn contract_ways(items: &ItemRegistry, ways: &mut BTreeMap<String, Vec<Way>>) {
@@ -65,20 +82,32 @@ mod tests {
     }
 
     #[test]
-    fn registers_era_plan_electric_print_from_contract_desk() {
-        let items = make_items(&[DESK, "era_plan_electric", "paper", "coal"]);
+    fn registers_era_plan_prints_from_contract_desk() {
+        let items = make_items(&[
+            DESK,
+            "era_plan_electric",
+            "era_plan_info",
+            "era_plan_smart",
+            "era_plan_beyond",
+            "paper",
+            "coal",
+        ]);
         let mut ways = BTreeMap::new();
         contract_ways(&items, &mut ways);
-        let list = &ways["era_plan_electric"];
-        assert_eq!(list.len(), 1);
-        assert_eq!(
-            list[0].how,
-            How::Machine(DESK.into(), "contract:era_plan_electric_print".into())
-        );
-        assert_eq!(
-            list[0].inputs,
-            vec![("paper".into(), 16), ("coal".into(), 4)]
-        );
+        for (plan, id) in [
+            ("era_plan_electric", "contract:era_plan_electric_print"),
+            ("era_plan_info", "contract:era_plan_info_print"),
+            ("era_plan_smart", "contract:era_plan_smart_print"),
+            ("era_plan_beyond", "contract:era_plan_beyond_print"),
+        ] {
+            let list = &ways[plan];
+            assert_eq!(list.len(), 1);
+            assert_eq!(list[0].how, How::Machine(DESK.into(), id.into()));
+            assert_eq!(
+                list[0].inputs,
+                vec![("paper".into(), 16), ("coal".into(), 4)]
+            );
+        }
     }
 
     #[test]
