@@ -1,15 +1,23 @@
-//! 干船舱交给着色器的那一份，第 0 组的一项。布局与 `shaders/dry_hull.wgsl` 一致。
+//! 干船舱交给着色器的两份，第 0 组里的两项：一小块常量记每艘船摆在哪，
+//! 一张整数贴图记哪些格子是干的。布局与 `shaders/dry_hull.wgsl` 一致。
+//!
+//! 格子走贴图而不是常量缓冲：常量缓冲各种显卡只保证得了几十 KiB，一艘大船就装不下。
 use super::VoxelRenderer;
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec3, Mat4};
-use mw_scene::voxel::{PlacedHull, Placement};
+use mw_scene::voxel::{DryHull, PlacedHull, Placement};
+use std::sync::Arc;
 use wgpu::*;
 
 const BINDING: u32 = 5;
+const BITS_BINDING: u32 = 6;
 /// 最多几艘，再多只管离镜头近的。
-const MOST: usize = 4;
-/// 所有船合起来最多几个字，一个字 32 格。整块正好放进各种显卡都保证的 16 KiB。
-const WORDS: usize = 1003 * 4;
+const MOST: usize = 16;
+/// 贴图一行几个字，一个字 32 格。各种显卡都开得出这么宽。
+const ACROSS: u32 = 2048;
+const ROWS: u32 = 256;
+/// 所有船合起来最多几个字：一千六百多万格，贴图占 2 MiB。
+const WORDS: usize = (ACROSS * ROWS) as usize;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -20,66 +28,109 @@ struct Hull {
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct Block {
+struct Head {
     count: [u32; 4],
     all: [Hull; MOST],
-    bits: [u32; WORDS],
 }
 
 pub(super) struct DryHulls {
-    buffer: Buffer,
+    head: Buffer,
+    texture: Texture,
+    view: TextureView,
     /// 缓冲里现在有没有船。
     filled: bool,
+    /// 贴图里现在依次是哪几艘的格子；没换就不用重传。
+    held: Vec<Arc<DryHull>>,
 }
 
-pub(super) fn layout_entry() -> BindGroupLayoutEntry {
-    BindGroupLayoutEntry {
-        binding: BINDING,
+pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 2] {
+    let entry = |binding, ty| BindGroupLayoutEntry {
+        binding,
         visibility: ShaderStages::FRAGMENT,
-        ty: BindingType::Buffer {
-            ty: BufferBindingType::Uniform,
-            has_dynamic_offset: false,
-            min_binding_size: None,
-        },
+        ty,
         count: None,
-    }
+    };
+    [
+        entry(
+            BINDING,
+            BindingType::Buffer {
+                ty: BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: None,
+            },
+        ),
+        entry(
+            BITS_BINDING,
+            BindingType::Texture {
+                sample_type: TextureSampleType::Uint,
+                view_dimension: TextureViewDimension::D2,
+                multisampled: false,
+            },
+        ),
+    ]
 }
 
 impl DryHulls {
     pub fn new(device: &Device) -> Self {
+        // 新缓冲全是零，一艘也没有。
+        let head = device.create_buffer(&BufferDescriptor {
+            label: Some("dry hulls"),
+            size: std::mem::size_of::<Head>() as u64,
+            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let texture = device.create_texture(&TextureDescriptor {
+            label: Some("dry hull cells"),
+            size: Extent3d {
+                width: ACROSS,
+                height: ROWS,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: TextureFormat::R32Uint,
+            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&TextureViewDescriptor::default());
         Self {
-            // 新缓冲全是零，一艘也没有。
-            buffer: device.create_buffer(&BufferDescriptor {
-                label: Some("dry hulls"),
-                size: std::mem::size_of::<Block>() as u64,
-                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            }),
+            head,
+            texture,
+            view,
             filled: false,
+            held: Vec::new(),
         }
     }
 
-    pub fn entry(&self) -> BindGroupEntry<'_> {
-        BindGroupEntry {
-            binding: BINDING,
-            resource: self.buffer.as_entire_binding(),
-        }
+    pub fn entries(&self) -> [BindGroupEntry<'_>; 2] {
+        [
+            BindGroupEntry {
+                binding: BINDING,
+                resource: self.head.as_entire_binding(),
+            },
+            BindGroupEntry {
+                binding: BITS_BINDING,
+                resource: BindingResource::TextureView(&self.view),
+            },
+        ]
     }
 }
 
 /// 离 `eye` 近的先放，放不下的跳过。`origin` 是渲染原点。
-fn pack(hulls: &[PlacedHull], eye: DVec3, origin: DVec3) -> Block {
-    let mut block = Block::zeroed();
+/// 第二项是放进去的几艘，格子按这个次序一艘接一艘排。
+fn pack(hulls: &[PlacedHull], eye: DVec3, origin: DVec3) -> (Head, Vec<Arc<DryHull>>) {
+    let mut head = Head::zeroed();
     let mut near: Vec<_> = hulls.iter().collect();
     let away = |h: &PlacedHull| h.place.at.distance_squared(eye);
     near.sort_by(|a, b| away(a).total_cmp(&away(b)));
-    let (mut count, mut used) = (0, 0);
+    let (mut chosen, mut used) = (Vec::new(), 0);
     for h in near {
-        let bits = h.hull.bits();
-        if count == MOST {
+        let words = h.hull.bits().len();
+        if chosen.len() == MOST {
             break;
         }
-        if used + bits.len() > WORDS {
+        if used + words > WORDS {
             continue;
         }
         let place = Placement {
@@ -88,89 +139,59 @@ fn pack(hulls: &[PlacedHull], eye: DVec3, origin: DVec3) -> Block {
         };
         let corner = DVec3::from(h.hull.lo().map(f64::from)).as_vec3();
         let [x, y, z] = h.hull.size();
-        block.all[count] = Hull {
+        head.all[chosen.len()] = Hull {
             into: (Mat4::from_translation(-corner) * place.matrix().inverse()).to_cols_array(),
             size: [x, y, z, used as u32],
         };
-        block.bits[used..used + bits.len()].copy_from_slice(bits);
-        used += bits.len();
-        count += 1;
+        used += words;
+        chosen.push(h.hull.clone());
     }
-    block.count[0] = count as u32;
-    block
+    head.count[0] = chosen.len() as u32;
+    (head, chosen)
+}
+
+/// 要传的整行：几艘船的格子首尾相接，末行补零。
+fn rows(chosen: &[Arc<DryHull>]) -> Vec<u32> {
+    let mut words: Vec<u32> = chosen.iter().flat_map(|h| h.bits()).copied().collect();
+    words.resize(words.len().next_multiple_of(ACROSS as usize), 0);
+    words
 }
 
 impl VoxelRenderer {
     /// 这一帧有哪些干船舱，主世界的水不画进去。每帧在画之前给一次，`eye` 是镜头。
     pub fn set_dry_hulls(&mut self, hulls: &[PlacedHull], eye: DVec3) {
-        if hulls.is_empty() && !std::mem::take(&mut self.dry_hulls.filled) {
+        let dry = &mut self.dry_hulls;
+        if hulls.is_empty() && !std::mem::take(&mut dry.filled) {
             return;
         }
         let [x, z] = self.origin.blocks();
-        let block = pack(hulls, eye, DVec3::new(x as f64, 0., z as f64));
-        self.dry_hulls.filled = !hulls.is_empty();
+        let (head, chosen) = pack(hulls, eye, DVec3::new(x as f64, 0., z as f64));
+        dry.filled = !hulls.is_empty();
         self.queue
-            .write_buffer(&self.dry_hulls.buffer, 0, bytemuck::bytes_of(&block));
+            .write_buffer(&dry.head, 0, bytemuck::bytes_of(&head));
+        let same = dry.held.len() == chosen.len()
+            && dry.held.iter().zip(&chosen).all(|(a, b)| Arc::ptr_eq(a, b));
+        if same || chosen.is_empty() {
+            return;
+        }
+        let words = rows(&chosen);
+        self.queue.write_texture(
+            dry.texture.as_image_copy(),
+            bytemuck::cast_slice(&words),
+            TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(ACROSS * 4),
+                rows_per_image: None,
+            },
+            Extent3d {
+                width: ACROSS,
+                height: words.len() as u32 / ACROSS,
+                depth_or_array_layers: 1,
+            },
+        );
+        dry.held = chosen;
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use glam::DQuat;
-    use mw_scene::voxel::DryHull;
-    use std::sync::Arc;
-
-    /// 和着色器同样的查法。
-    fn dry(b: &Block, world: glam::Vec3) -> bool {
-        b.all[..b.count[0] as usize].iter().any(|h| {
-            let p = Mat4::from_cols_array(&h.into).transform_point3(world);
-            let [x, y, z, first] = h.size;
-            let inside =
-                p.min_element() >= 0. && p.cmplt(glam::UVec3::new(x, y, z).as_vec3()).all();
-            let c = p.as_uvec3();
-            let bit = c.x + x * (c.y + y * c.z);
-            inside && b.bits[(first + (bit >> 5)) as usize] >> (bit & 31) & 1 != 0
-        })
-    }
-
-    fn at(x: f64, cells: &[[i32; 3]]) -> PlacedHull {
-        PlacedHull {
-            place: Placement {
-                at: DVec3::new(x, 60., 8.),
-                turn: DQuat::from_rotation_x(0.4),
-            },
-            hull: Arc::new(DryHull::new(cells).unwrap()),
-        }
-    }
-
-    #[test]
-    fn the_block_fits_every_card_and_says_what_the_hull_says() {
-        assert!(std::mem::size_of::<Block>() <= 16 << 10);
-        let origin = DVec3::new(8192., 0., 0.);
-        let cells = [[-3, 0, 2], [5, 1, 2], [-3, 2, 40]];
-        let hulls = [at(8200., &cells), at(8300., &[[0, 0, 0]])];
-        let b = pack(&hulls, DVec3::new(8290., 60., 0.), origin);
-        assert_eq!(b.count[0], 2);
-        for h in &hulls {
-            for (x, y, z) in [(-3, 0, 2), (5, 1, 2), (-3, 2, 40), (0, 0, 0), (1, 1, 1)] {
-                let inside = DVec3::new(f64::from(x), f64::from(y), f64::from(z)) + 0.5;
-                let world = h.place.at + h.place.turn * inside;
-                let said = hulls.iter().any(|h| h.contains(world));
-                assert_eq!(dry(&b, (world - origin).as_vec3()), said, "{x} {y} {z}");
-            }
-        }
-    }
-
-    #[test]
-    fn the_nearest_hulls_win_and_a_huge_one_does_not_push_out_the_rest() {
-        let huge = at(0., &[[0; 3], [99, 99, 99]]);
-        let mut hulls = vec![huge];
-        hulls.extend((1..=6).map(|i| at(f64::from(i) * 50., &[[0; 3]])));
-        let b = pack(&hulls, DVec3::ZERO, DVec3::ZERO);
-        assert_eq!(b.count[0] as usize, MOST);
-        let middle = |h: &PlacedHull| (h.place.at + h.place.turn * DVec3::splat(0.5)).as_vec3();
-        assert!(dry(&b, middle(&hulls[1])));
-        assert!(!dry(&b, middle(&hulls[6])));
-    }
-}
+mod tests;
