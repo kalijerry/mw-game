@@ -4,8 +4,8 @@ use crate::authority::decks::{Decks, Land as Map};
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_gun_deck::{broken_cells, turrets, CraftHull, GunBlocks, Land, Strike};
-use mw_gunnery::{Ammo, Event, Gunnery, Hull, HullId, ShellId, TurretId, STEP_HZ};
+use mw_gun_deck::{hull_damage, turrets, CraftHull, GunBlocks, Land, Strike};
+use mw_gunnery::{Ammo, Event, Gunnery, Hull, HullId, ShellId, ShellImpact, TurretId, STEP_HZ};
 use mw_session::PlayerId;
 use mw_space_store::SpaceKey;
 use mw_world::{BlockPos, Coord};
@@ -149,15 +149,22 @@ impl Batteries {
                     ..
                 } => {
                     let key = SpaceKey(hull.0 as u32);
-                    if let (Some(player), Some(target)) = (
+                    if let (Some(player), Some(target), Some(yard), Some((_, space))) = (
                         self.shooters.remove(&shell),
                         hulls.iter().find(|h| h.id() == hull),
+                        &st.decks.yard,
+                        st.decks.craft(key),
                     ) {
-                        let cells = broken_cells(target, cell, &impact)
-                            .into_iter()
-                            .map(|c| target.cell(c))
-                            .collect();
-                        damage.push(Damage { key, cells, player });
+                        // 与车队装甲拓扑用同一张表，包含钢板铺设方向的所有状态。
+                        let hit = hull_damage(target, cell, impact, |p| {
+                            yard.catalog.hull_plate(space.get(target.cell(p))).is_some()
+                        });
+                        damage.push(Damage {
+                            key,
+                            plate: hit.plate.map(|(p, load)| (target.cell(p), load)),
+                            cells: hit.debris.into_iter().map(|p| target.cell(p)).collect(),
+                            player,
+                        });
                     }
                     (shell, at, 2, key.0)
                 }
@@ -184,6 +191,7 @@ impl Batteries {
 
 struct Damage {
     key: SpaceKey,
+    plate: Option<(BlockPos, ShellImpact)>,
     cells: Vec<BlockPos>,
     player: PlayerId,
 }
@@ -205,8 +213,22 @@ impl AuthorityState {
         guns.sync(&self.decks, &parts);
         let changes = guns.advance(self, &*blocks);
         self.decks.guns = guns;
-        for hit in changes? {
-            self.break_hull(hit.key, hit.cells, hit.player)?;
+        let hits = changes?;
+        // 这批命中查的是同一份船体。先处理所有碎块，避免后续穿孔把已排队的钢板拆到另一艘船。
+        let mut pieces = BTreeMap::new();
+        for hit in &hits {
+            if !hit.cells.is_empty() {
+                let fragments = pieces.entry(hit.key).or_insert_with(|| vec![hit.key]);
+                self.break_hull(fragments, &hit.cells, hit.player)?;
+            }
+        }
+        for hit in hits {
+            if let Some((p, load)) = hit.plate {
+                let fragments = pieces
+                    .get(&hit.key)
+                    .map_or(std::slice::from_ref(&hit.key), Vec::as_slice);
+                self.strike_plate(fragments, p, load, hit.player);
+            }
         }
         Ok(())
     }

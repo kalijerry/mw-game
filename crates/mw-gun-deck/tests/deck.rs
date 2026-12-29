@@ -214,3 +214,79 @@ fn underwater_ap_pierces_an_unarmored_wall_after_splash() {
     assert_eq!(broken_cells(&target, cell, &impact), vec![[0, 0, 0]]);
     assert_eq!(guns.tally(round).spent, 1);
 }
+
+#[test]
+fn armor_stops_direct_removal_even_when_the_shell_can_break_several_cells() {
+    let (_, [block, ..]) = table();
+    let mut wall = Space::default();
+    for x in 0..4 {
+        wall.set(at(x, 0, 0), block);
+    }
+    let target = CraftHull::new(2, &wall, at(0, 0, 0), Pose::REST, 0);
+    let shot = ShellImpact {
+        kind: ShellKind::Ap,
+        ray_origin: [-0.01, 0.5, 0.5],
+        ray_dir: [1.0, 0.0, 0.0],
+        impulse_mag: 70.0,
+        penetration: 2.4,
+        blast_radius: 0.0,
+        contact_duration_s: 0.01,
+    };
+    let plain = hull_damage(&target, [0; 3], shot, |_| false);
+    assert_eq!(plain.debris.len(), 4);
+    assert_eq!(plain.plate, None);
+
+    let mixed = hull_damage(&target, [0; 3], shot, |p| p[0] == 1);
+    assert_eq!(mixed.debris, [[0; 3]]);
+    let (cell, load) = mixed.plate.unwrap();
+    assert_eq!(cell, [1, 0, 0]);
+    assert!((load.penetration - 1.95).abs() < 1e-5);
+    assert_eq!(load.ray_origin, shot.ray_origin);
+    assert_eq!(load.ray_dir, shot.ray_dir);
+    let light = ShellImpact {
+        penetration: 0.8,
+        ..shot
+    };
+    let partial = hull_damage(&target, [0; 3], light, |p| p[0] == 1);
+    assert_eq!(partial.debris, [[0; 3]]);
+    assert!((partial.plate.unwrap().1.penetration - 0.35).abs() < 1e-5);
+    let spent = ShellImpact {
+        penetration: 0.45,
+        ..shot
+    };
+    assert!(hull_damage(&target, [0; 3], spent, |p| p[0] == 1)
+        .plate
+        .is_none());
+    let weak = ShellImpact {
+        penetration: 0.1,
+        ..shot
+    };
+    let direct = hull_damage(&target, [0; 3], weak, |_| true);
+    assert!(direct.debris.is_empty());
+    assert_eq!(direct.plate, Some(([0; 3], weak)));
+}
+
+#[test]
+fn blast_only_passes_the_struck_plate_to_armor_once() {
+    let (_, [block, ..]) = table();
+    let mut wall = Space::default();
+    for x in -1..=1 {
+        wall.set(at(x, 0, 0), block);
+    }
+    let target = CraftHull::new(2, &wall, at(0, 0, 0), Pose::REST, 0);
+    let shot = ShellImpact {
+        kind: ShellKind::He,
+        ray_origin: [0.5, 0.5, -0.01],
+        ray_dir: [0.0, 0.0, 1.0],
+        impulse_mag: 25.0,
+        penetration: 0.2,
+        blast_radius: 1.5,
+        contact_duration_s: 0.02,
+    };
+    let direct = hull_damage(&target, [0; 3], shot, |p| p[0] >= 0);
+    assert_eq!(direct.debris, [[-1, 0, 0]]);
+    assert_eq!(direct.plate, Some(([0; 3], shot)));
+    let adjacent = hull_damage(&target, [0; 3], shot, |p| p[0] != 0);
+    assert_eq!(adjacent.debris, [[0; 3]]);
+    assert_eq!(adjacent.plate, None);
+}

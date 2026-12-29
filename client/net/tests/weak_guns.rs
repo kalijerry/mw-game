@@ -1,4 +1,4 @@
-//! 两个客户端各登一条船，炮手操作真实输入，核对观察端收到的是同一发炮弹与破洞。
+//! 两个客户端各登一条船，炮手操作真实输入，核对两端收到同一命中及船体损伤。
 //! 在 client 工作区运行 cargo test --profile ci-test -p mw-net --test weak_guns -- --ignored --nocapture。
 #[allow(dead_code)]
 mod vehicle_rig;
@@ -7,12 +7,12 @@ use glam::Vec3;
 use mw_net::Mode;
 use mw_network::netsim;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
-use std::collections::{BTreeMap, BTreeSet};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
+use std::collections::BTreeMap;
 use vehicle_rig::{chunks, press, Client, Stage};
 
-/// 浅滩上两条搁底木船。炮塔对准靶船尾墙，炮手站在座圈东侧。
-fn range(blocks: &Registry) -> BTreeMap<ChunkPos, Chunk> {
+/// 浅滩上两条搁底船。炮塔对准靶船尾墙，炮手站在座圈东侧。
+fn range(blocks: &Registry, stern: &str) -> BTreeMap<ChunkPos, Chunk> {
     let mut map = BTreeMap::<ChunkPos, Chunk>::new();
     let mut put = |p: BlockPos, name: &str| {
         map.entry(p.chunk())
@@ -35,7 +35,7 @@ fn range(blocks: &Registry) -> BTreeMap<ChunkPos, Chunk> {
             put(BlockPos::new(x, 5, z), "base:planks");
         }
         for y in 6..=10 {
-            put(BlockPos::new(x, y, 34), "base:planks");
+            put(BlockPos::new(x, y, 34), stern);
         }
     }
     for z in [-2, 3] {
@@ -49,20 +49,20 @@ fn range(blocks: &Registry) -> BTreeMap<ChunkPos, Chunk> {
     map
 }
 
-fn target_cells(c: &Client, target: u32) -> BTreeSet<BlockPos> {
+fn target_cells(c: &Client, target: u32) -> BTreeMap<BlockPos, BlockId> {
     let key = c
         .game
         .vehicles()
         .into_iter()
         .find(|k| k.0 == target)
         .unwrap();
-    let mut cells = BTreeSet::new();
+    let mut cells = BTreeMap::new();
     for x in -6..=6 {
         for y in -2..=6 {
             for z in -36..=36 {
                 let at = BlockPos::new(x, y, z);
-                if c.game.space_block(key, at).is_some_and(|b| b != AIR) {
-                    cells.insert(at);
+                if let Some(block) = c.game.space_block(key, at).filter(|&b| b != AIR) {
+                    cells.insert(at, block);
                 }
             }
         }
@@ -73,6 +73,16 @@ fn target_cells(c: &Client, target: u32) -> BTreeSet<BlockPos> {
 #[test]
 #[ignore = "手动双端弱网验收"]
 fn weak_guns() {
+    fire_at("base:planks", false);
+}
+
+#[test]
+#[ignore = "手动双端弱网装甲验收"]
+fn weak_guns_armored() {
+    fire_at("base:steel_hull_welded", true);
+}
+
+fn fire_at(stern: &str, armored: bool) {
     let line = netsim::Line {
         rtt_ms: 300,
         loss: 0.,
@@ -90,7 +100,14 @@ fn weak_guns() {
     let mut packs = mw_play::pack_manifests_for(&Default::default()).unwrap();
     packs.retain(|m| wanted.contains(&m.id));
     assert_eq!(packs.len(), wanted.len());
-    let mut s = Stage::open_map(Mode::Quic, Some(line), None, range, packs, [0, 4, 0]);
+    let mut s = Stage::open_map(
+        Mode::Quic,
+        Some(line),
+        None,
+        |blocks| range(blocks, stern),
+        packs,
+        [0, 4, 0],
+    );
     let idle = FrameInput::default();
     let click = press(0., false, true);
     s.run("双方进场", idle, |all| {
@@ -115,13 +132,18 @@ fn weak_guns() {
     s.run("靶船出发", idle, |all| {
         all[1].game.driving().is_some() && all.iter().all(|c| c.game.vehicles().len() == 1)
     });
-    let target = s.all[1].game.driving().unwrap().0;
-    s.all[1].frame(&press(0., true, false), 0.016);
+    let target_key = s.all[1].game.driving().unwrap();
+    let target = target_key.0;
+    // 木靶沿用下舵流程。装甲靶让观察端留在驾驶位，炮手随后进入炮位。
+    if !armored {
+        s.all[1].frame(&press(0., true, false), 0.016);
+    }
+    let target_driver = armored.then_some(target_key);
     s.wait(idle, 1.0);
     s.all[0].look_at(Vec3::new(-1.5, 6.5, -1.5));
     s.run("两船出发，双方认出炮塔", click, |all| {
         all[0].game.driving().is_some()
-            && all[1].game.driving().is_none()
+            && all[1].game.driving() == target_driver
             && all
                 .iter()
                 .all(|c| c.game.vehicles().len() == 2 && c.guns.turrets.len() == 1)
@@ -129,6 +151,16 @@ fn weak_guns() {
     let before = target_cells(&s.all[1], target);
     assert_eq!(before.len(), 6 * 33 + 6 * 5 + 1);
     assert_eq!(target_cells(&s.all[0], target), before);
+    let damage = |c: &Client| c.game.hull_damage(target_key);
+    if armored {
+        let steel = s.all[1].game.registry().lookup(stern).unwrap();
+        assert_eq!(
+            before.values().filter(|&&block| block == steel).count(),
+            6 * 5
+        );
+        assert_eq!(damage(&s.all[0]), (0, 0));
+        assert_eq!(damage(&s.all[1]), (0, 0));
+    }
     let gun = s.all[0].guns.turrets[0];
     let key = s.all[0].game.driving().unwrap();
     assert_eq!(gun.space, key.0);
@@ -183,16 +215,38 @@ fn weak_guns() {
         assert!(c.shots.contains(&hit.id), "未收到在飞炮弹");
         assert_eq!(c.guns.turrets[0].breech, 0);
     }
-    s.run("两端均同步到破洞", idle, |all| {
-        all.iter()
-            .all(|c| target_cells(c, target).len() == before.len() - 1)
-    });
+    if armored {
+        s.run("两端均同步到同一装甲伤损", idle, |all| {
+            let gunner = damage(&all[0]);
+            gunner != (0, 0)
+                && gunner == damage(&all[1])
+                && target_cells(&all[0], target) == target_cells(&all[1], target)
+        });
+        assert_eq!(s.all[1].game.driving(), target_driver);
+        println!(
+            "往返 {} 毫秒，双方看到炮弹 {} 于第 {} 步命中 {:?}，装甲伤损（受损格数、断缝数）为 {:?}",
+            line.rtt_ms,
+            hit.id,
+            hit.step,
+            hit.at,
+            damage(&s.all[0])
+        );
+    } else {
+        s.run("两端均同步到破洞", idle, |all| {
+            all.iter()
+                .all(|c| target_cells(c, target).len() == before.len() - 1)
+        });
+    }
     let after = target_cells(&s.all[0], target);
     assert_eq!(after, target_cells(&s.all[1], target));
-    assert!(after.is_subset(&before));
-    let broken = before.difference(&after).next().unwrap();
-    println!(
-        "往返 {} 毫秒，双方看到炮弹 {} 于第 {} 步命中同一位置 {:?}，靶船从 {} 格减少一格，破洞在 {broken:?}",
-        line.rtt_ms, hit.id, hit.step, hit.at, before.len()
-    );
+    assert!(after
+        .iter()
+        .all(|(at, block)| before.get(at) == Some(block)));
+    if !armored {
+        let broken = before.keys().find(|&at| !after.contains_key(at)).unwrap();
+        println!(
+            "往返 {} 毫秒，双方看到炮弹 {} 于第 {} 步命中同一位置 {:?}，靶船从 {} 格减少一格，破洞在 {broken:?}",
+            line.rtt_ms, hit.id, hit.step, hit.at, before.len()
+        );
+    }
 }

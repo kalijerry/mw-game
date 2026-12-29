@@ -11,6 +11,23 @@ use mw_coord::{coord, Coord};
 /// 命中射线从命中点往回退多少，保证装甲规则打到同一格。
 const BACK_OFF: f64 = 0.01;
 
+/// 从已命中的格子沿弹道向船内逐格遍历。回调返回真时停止。
+/// 首格用碰撞结果，避免射线起点的回退量或坐标取整把船外一格算进去。
+pub fn trace_impact(first: [i32; 3], impact: &ShellImpact, mut stop: impl FnMut([i32; 3]) -> bool) {
+    if stop(first) {
+        return;
+    }
+    let dir = impact.ray_dir.map(f64::from);
+    let start = [0, 1, 2].map(|i| {
+        let lo = f64::from(first[i]);
+        (f64::from(impact.ray_origin[i]) + dir[i] * BACK_OFF).clamp(lo, (lo + 1.0).next_down())
+    });
+    // 保持原有的 16 格船内射程上限，使用和飞行碰撞相同的过格顺序。
+    march(start, dir.map(|v| v.clamp(-1.0, 1.0) * 16.0), |p| {
+        p != first && stop(p)
+    });
+}
+
 impl Gunnery {
     /// 推进到游戏时间 `ms`（本局起点为 0），返回期间发生的事。时间倒退时什么都不做。
     ///

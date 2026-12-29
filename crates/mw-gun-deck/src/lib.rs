@@ -10,7 +10,7 @@ mod frame;
 mod hull;
 mod turrets;
 
-pub use damage::broken_cells;
+pub use damage::{broken_cells, hull_damage, HullDamage};
 pub use frame::{GunAction, GunFrame, GunOrder, GunState, Shot, Strike};
 pub use hull::{CraftHull, Land};
 pub use turrets::{turrets, GunBlocks, GunSeat};
