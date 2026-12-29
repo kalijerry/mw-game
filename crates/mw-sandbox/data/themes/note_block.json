@@ -1,0 +1,31 @@
+{
+ "items": [
+  {
+   "key": "note_block",
+   "name": "音符盒",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10053171
+  }
+ ],
+ "recipes": [
+  {
+   "id": "note_block",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "PWP",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "note_block",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

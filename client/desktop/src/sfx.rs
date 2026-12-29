@@ -17,6 +17,7 @@ mod horn;
 mod machines;
 mod mining;
 mod naval;
+mod notes;
 mod settings;
 mod surroundings;
 pub mod tap;
@@ -46,6 +47,7 @@ pub struct Sfx {
     machines: machines::MachineSounds,
     blast: blast::BlastSound,
     naval: naval::NavalSound,
+    notes: notes::NoteSound,
     /// 已经响过的敲钟次数。
     rung: u32,
 }
@@ -136,6 +138,7 @@ impl Sfx {
     pub fn new(table: SoundTable, backend: Box<dyn Backend>) -> Self {
         let mut mixer = Mixer::new(table);
         naval::register(&mut mixer);
+        notes::register(&mut mixer);
         Self {
             mixer,
             backend: AudioBackend::custom(backend),
@@ -153,6 +156,7 @@ impl Sfx {
             machines: machines::MachineSounds::default(),
             blast: blast::BlastSound::default(),
             naval: naval::NavalSound,
+            notes: notes::NoteSound,
             rung: 0,
         }
     }
