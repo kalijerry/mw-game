@@ -75,6 +75,7 @@ fn settings_for(look: Look) -> Settings {
             s.appearance.brightness = UiBrightness::Dark;
         }
         Look::Glass => s.appearance.style = UiStyle::Glass,
+        Look::HighContrast => s.appearance.style = UiStyle::HighContrast,
     }
     s
 }
@@ -105,7 +106,7 @@ fn inventory_figure_avoids_pure_black_and_ghost_matches_slot_brightness() {
         let dark_ghost = Color(255, 255, 255, 64);
         let light_ghost = Color(0, 0, 0, 70);
         match look {
-            Look::Raw | Look::Dark | Look::Glass => {
+            Look::Raw | Look::Dark | Look::Glass | Look::HighContrast => {
                 assert!(
                     has_color(&out, dark_ghost),
                     "{look:?} 深色槽上空装备剪影应为浅色"

@@ -71,7 +71,7 @@ impl AuthorityState {
             .state
             .core(player.0)
             .ok_or_else(|| anyhow!("player not present"))?;
-        if (core.mode == Mode::Creative && cause != DamageSource::Command)
+        if (core.mode.has_flight() && cause != DamageSource::Command)
             || super::srv_cmd::gamerule::damage_blocked(self, cause)
         {
             return Ok(HurtPlan::default());
@@ -134,7 +134,7 @@ impl AuthorityState {
             .ok_or_else(|| anyhow!("player not present"))?;
         let mut plan = HurtPlan::default();
         let now = self.world.now_ms();
-        let diet = self.life.diets.view(player.0, core.mode == Mode::Creative);
+        let diet = self.life.diets.view(player.0, core.mode.has_flight());
         let env = env_stub()?;
         let mut scratch = VitalsState::new(self.life.vitals.state.config().clone());
         scratch.insert(player.0, rec, now);

@@ -12,7 +12,7 @@ pub(super) fn launch(
     flat: bool,
     packs: PackSelection,
     edition: EditionChoice,
-    gamerules: mw_ui::GameruleSelection,
+    (gamerules, world_options): (mw_ui::GameruleSelection, mw_ui::WorldOptionsSelection),
 ) -> Option<Launch> {
     let seed = seed_from_input(seed_text)?;
     let preset = preset(profile, flat);
@@ -34,6 +34,7 @@ pub(super) fn launch(
         is_new: true,
         preset,
         gamerules: Some(Box::new(gamerules)),
+        world_options: Some(Box::new(world_options)),
     })
 }
 
@@ -57,5 +58,26 @@ mod tests {
             .unwrap();
         let rules = spec.gamerules.unwrap();
         assert_eq!(rules.encode_text(), text);
+    }
+
+    #[test]
+    fn ui_world_options_match_authority_codec() {
+        let mut ui = mw_ui::WorldOptionsSelection::default();
+        ui.set_hardcore(true);
+        ui.bonus_chest = true;
+        ui.preset = mw_ui::WorldPresetChoice::Flat;
+        ui.flat_layers.adjust(1, -20);
+        let text = ui.encode_text();
+        let spec = mw_local_host::NewWorldSpec::new(0)
+            .with_world_options_text(&text)
+            .unwrap();
+        let opts = spec.world_options.unwrap();
+        assert!(opts.hardcore);
+        assert!(opts.bonus_chest);
+        assert_eq!(opts.effective_difficulty().word(), "hard");
+        assert_eq!(
+            opts.preset_string(),
+            "flat:bedrock*1,stone*40,dirt*3,grass*1"
+        );
     }
 }

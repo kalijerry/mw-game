@@ -1,0 +1,4 @@
+settings.val.ui_high_contrast = High Contrast
+ui.manage.action.export = Export
+desk.title.exported = Exported world: {name}
+desk.title.export_failed = Export failed: {error}

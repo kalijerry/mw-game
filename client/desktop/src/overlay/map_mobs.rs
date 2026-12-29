@@ -32,7 +32,7 @@ fn kind_of(name: &str) -> MapMark {
         MapMark::Other
     } else if n.starts_with("mob_") {
         MapMark::Hostile
-    } else if n == "villager" {
+    } else if matches!(n, "villager" | "wandering_trader") {
         MapMark::Villager
     } else {
         MapMark::Animal
@@ -193,6 +193,7 @@ mod tests {
         assert_eq!(kind_of("base:mob_crawler"), MapMark::Hostile);
         assert_eq!(kind_of("base:animal_dairy"), MapMark::Animal);
         assert_eq!(kind_of("base:villager"), MapMark::Villager);
+        assert_eq!(kind_of("base:wandering_trader"), MapMark::Villager);
         for name in [
             "base:boat",
             "base:cart",

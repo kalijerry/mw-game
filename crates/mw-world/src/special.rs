@@ -27,4 +27,16 @@ pub fn mesh_special(s: &Sampler, chunk: ChunkPos, out: &mut ChunkMesh) {
             mesh_boxes(s, pos, local, id, out);
         }
     }
+    // 伴生含水方块（含半砖、楼梯、栅栏、墙、活板门、树叶等）：叠加渲染共享水体网格。
+    if let Some(wl) = s.world.waterlog_chunk(chunk) {
+        for (&lin, &info) in wl.iter() {
+            let lp = crate::coords::LocalPos::from_index(usize::from(lin));
+            let local = [i32::from(lp.x), i32::from(lp.y), i32::from(lp.z)];
+            let pos = origin.offset(local);
+            let id = s.block(pos);
+            if s.registry.fluid(id).is_none() {
+                mesh_cell(s, pos, local, info, out);
+            }
+        }
+    }
 }
