@@ -1,7 +1,8 @@
 //! 舰炮无头验收。场地、背包和船身准备完后，拼装、启动、上炮位和射击全走键鼠。
 
 use mw_agent::{handle, OpenOptions, Session};
-use mw_play::i18n::tr;
+use mw_play::{i18n::tr, FleetEntryView};
+use mw_world::{BlockPos, BlockRegistry};
 use serde_json::{json, Value};
 
 fn shells(inv: &Value) -> u64 {
@@ -14,16 +15,29 @@ fn shells(inv: &Value) -> u64 {
         .sum()
 }
 
-fn flood(session: &Session) -> f32 {
+fn target(session: &Session) -> FleetEntryView {
     let ships = session.game.fleet_overview();
     let target = ships.iter().find(|v| v.pos[2] < -12.0);
     assert_eq!(ships.len(), 2, "两条船都要在场：{ships:?}");
-    target.expect("没找到北面的靶船").flood_pct
+    *target.expect("没找到北面的靶船")
 }
 
 #[test]
 fn heavy_round_breaks_a_dry_hold_and_is_spent_once_across_restart() {
-    let dir = std::env::temp_dir().join(format!("mw-agent-gun-{}", std::process::id()));
+    replay(None);
+}
+
+#[test]
+fn armored_target_records_armor_damage_after_a_key_mouse_shot() {
+    replay(Some("iron_hull_welded"));
+}
+
+fn replay(plate: Option<&str>) {
+    let dir = std::env::temp_dir().join(format!(
+        "mw-agent-gun-{}-{}",
+        std::process::id(),
+        plate.unwrap_or("planks")
+    ));
     std::fs::create_dir(&dir).unwrap();
     let opts = OpenOptions {
         creative: true,
@@ -33,15 +47,39 @@ fn heavy_round_breaks_a_dry_hold_and_is_spent_once_across_restart() {
     };
     let mut session = Session::open(&opts).unwrap();
     let mut inventory = Vec::new();
-    let mut fired = false;
+    let mut fired_at = None;
     for line in include_str!("gun_deck.jsonl").lines().map(str::trim) {
         if line.starts_with('#') || line.is_empty() {
             continue;
         }
-        let req = serde_json::from_str::<Value>(line).unwrap();
+        let mut req = serde_json::from_str::<Value>(line).unwrap();
+        let is_target_wall = req["cmd"] == "agent.set_blocks" && req["min"] == json!([-2, 66, -20]);
+        if let Some(plate) = plate.filter(|_| is_target_wall) {
+            // 连同迎弹面下方的一排底板一并装甲，仍沿用同一艘靶船的外形。
+            req["min"][1] = json!(65);
+            req["block"] = json!(plate);
+        }
         if req["attack"] == true {
-            assert_eq!(flood(&session), 0.0, "开炮前靶船应是干舱");
-            fired = true;
+            let target = target(&session);
+            assert_eq!(target.flood_pct, 0.0, "开炮前靶船应是干舱");
+            let key = session
+                .game
+                .vehicles()
+                .into_iter()
+                .find(|key| key.0 == target.id)
+                .expect("找不到靶船的附着空间");
+            if let Some(plate) = plate {
+                let plate = session
+                    .game
+                    .registry()
+                    .lookup(&format!("base:{plate}"))
+                    .expect("靶船装甲方块没有登记");
+                // 面中央的世界格是 (0, 66, -20)，核心在 (0, 68, -22)。
+                let face = BlockPos::new(0, -2, 2);
+                assert_eq!(session.game.space_block(key, face), Some(plate));
+                assert_eq!(session.game.hull_damage(key), (0, 0), "开炮前装甲应完好");
+            }
+            fired_at = Some(key);
         }
         let reply = handle(&mut session, &req);
         assert_eq!(reply["ok"], true, "请求 {line} 失败：{reply}");
@@ -66,13 +104,24 @@ fn heavy_round_breaks_a_dry_hold_and_is_spent_once_across_restart() {
         );
         last = event.seq;
     }
-    assert!(fired && flood(&session) > 0.0, "靶船没进水：{events:?}");
+    let key = fired_at.expect("脚本没有开火");
+    let target = target(&session);
+    let damage = session.game.hull_damage(key);
+    assert_eq!(target.id, key.0, "验收应检查同一艘靶船");
+    if plate.is_some() {
+        assert_ne!(damage, (0, 0), "北侧靶船没有收到装甲损伤：{events:?}");
+    } else {
+        assert!(target.flood_pct > 0.0, "靶船没进水：{events:?}");
+    }
     assert_eq!(inventory, [3, 3, 2], "装填不扣，开火扣一发：{events:?}");
     drop(session);
 
     let mut restored = Session::open(&opts).unwrap();
     let after = handle(&mut restored, &json!({"cmd":"agent.inventory"}));
     assert_eq!(shells(&after), 2, "重开世界后弹药数量不符：{after}");
+    if plate.is_some() {
+        assert_eq!(restored.game.hull_damage(key), damage, "装甲伤损应随船存档");
+    }
     drop(restored);
     std::fs::remove_dir_all(dir).unwrap();
 }

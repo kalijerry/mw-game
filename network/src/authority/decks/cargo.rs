@@ -92,6 +92,7 @@ impl AuthorityState {
         &mut self,
         out: &Outcome,
     ) -> (ContainersStage, Vec<Spilt>) {
+        self.follow_gun_splits(out);
         let (mut stage, mut spilt) = (ContainersStage::default(), Vec::new());
         if self.chests.containers.is_empty() || (out.lost.is_empty() && out.split.is_empty()) {
             return (stage, spilt);

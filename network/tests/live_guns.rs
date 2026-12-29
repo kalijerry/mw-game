@@ -2,14 +2,18 @@
 
 use anyhow::{Context, Result};
 use mw_gun_deck::{GunAction, GunOrder, GunState};
-use mw_network::{authority::AuthorityCommand, identity::Identity, Mode};
+use mw_network::{
+    authority::{AuthorityCommand, VehicleView},
+    identity::Identity,
+    Mode,
+};
 use mw_session::OpId;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 mod garage;
 #[allow(dead_code)]
 mod support;
-use garage::{held, make_save_with, Me, CORE};
+use garage::{blocks, car, held, loose, make_save_with, write_save, Me, CORE};
 use support::death::crash;
 
 const AP: &str = "shell_light_ap";
@@ -153,6 +157,125 @@ async fn an_edit_keeps_the_same_gun_loaded_but_removing_the_barrel_retires_it() 
     assert!(frame.turrets.is_empty() && frame.shells.is_empty());
     assert!(send(&mut me, t, load).await.is_err());
     assert_eq!(held(&me, AP).await?, 0);
+    me.up.handle.abort();
+    Ok(())
+}
+
+fn deck_cell(vehicle: &VehicleView, at: [Coord; 3]) -> Option<&str> {
+    let blocks = vehicle.blocks.as_ref()?.blocks();
+    let (_, name) = blocks.cells.iter().find(|(cell, _)| *cell == at)?;
+    blocks.names.get(usize::from(*name)).map(String::as_str)
+}
+
+#[tokio::test]
+async fn high_explosive_dents_a_steel_plate_and_breaks_the_next_plank() -> Result<()> {
+    const TARGET: [Coord; 3] = [9, 7, 1];
+    const PLATE: [Coord; 3] = [0, 2, 1];
+    const EXPOSED: [Coord; 3] = [1, 2, 1];
+    const SUPPORT: [Coord; 3] = [1, 1, 1];
+    const STEEL: &str = "base:steel_hull_welded";
+    const PLANK: &str = "base:planks";
+
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let target_cell = |offset: [Coord; 3], name| {
+        let [x, y, z] = [0, 1, 2].map(|i| TARGET[i] + offset[i]);
+        (BlockPos::new(x, y, z), name)
+    };
+    let mut extra = emplacement().to_vec();
+    extra.extend(car().into_iter().map(|(at, name)| {
+        let name = if at == [0; 3] {
+            "base:vehicle_core:south"
+        } else {
+            name
+        };
+        target_cell(at, name)
+    }));
+    // 炮口朝 -Z。命中上面的钢板时，相邻一格的木板在爆圈内，斜下方的支撑在爆圈外。
+    for (at, name) in [
+        (PLATE, STEEL),
+        ([0, 1, 1], STEEL),
+        ([0, 0, 1], PLANK),
+        (EXPOSED, PLANK),
+        (SUPPORT, PLANK),
+        ([1, 0, 1], PLANK),
+    ] {
+        extra.push(target_cell(at, name));
+    }
+    let mut blocks = blocks()?;
+    mw_sandbox::construction::register_construction_blocks(&mut blocks)
+        .map_err(anyhow::Error::msg)?;
+    write_save(&dir, &blocks, [11, 4, 5], &extra, None)?;
+    let mut me = Me::join(&dir, &id, 1).await?;
+    me.send(0, 0, TARGET).await?;
+    let target = me.look(None).await?.driving.context("目标载具未出发")?;
+    me.send(0, 0, CORE).await?;
+    me.ticks(3)?;
+    let gun = turret(&me).await?;
+    assert_ne!(gun.space, target);
+    assert_eq!(gun.facing, 270_000);
+    me.give("shell_light_he", 1).await?;
+    send(&mut me, gun, GunAction::Load { he: true }).await?;
+    me.ticks(90)?;
+
+    let before = me.look(None).await?;
+    let hull = before
+        .vehicles
+        .iter()
+        .find(|v| v.key == target)
+        .context("炮击前的目标")?;
+    assert_eq!(hull.heading, mw_fleet::Heading::North);
+    assert_eq!(deck_cell(hull, PLATE), Some(STEEL));
+    assert_eq!(deck_cell(hull, EXPOSED), Some(PLANK));
+    assert_eq!(deck_cell(hull, SUPPORT), Some(PLANK));
+    assert!(before.armor_deltas.is_empty(), "未开火时装甲应完好");
+
+    send(&mut me, gun, GunAction::Fire).await?;
+    let (_, fired) = me.up.client.fetch_guns(Mode::Tcp).await?;
+    let shell = fired.shells.first().context("实弹未出膛")?.id;
+    me.ticks(6)?;
+    let (_, landed) = me.up.client.fetch_guns(Mode::Tcp).await?;
+    let hit = landed
+        .events
+        .iter()
+        .find(|e| e.id == shell)
+        .context("没有这发弹的落点")?;
+    assert_eq!((hit.kind, hit.space), (2, target), "{hit:?}");
+
+    let after = me.look(None).await?;
+    let hull = after
+        .vehicles
+        .iter()
+        .find(|v| v.key == target)
+        .context("炮击后的目标")?;
+    assert_eq!(
+        deck_cell(hull, PLATE),
+        Some(STEEL),
+        "普通碎块结算不能挖掉钢板"
+    );
+    assert_eq!(deck_cell(hull, EXPOSED), None, "爆圈内的普通木板应碎掉");
+    assert_eq!(deck_cell(hull, SUPPORT), Some(PLANK), "爆圈外的支撑应保留");
+    let view = after
+        .armor_deltas
+        .iter()
+        .find(|d| d.key == target)
+        .context("未收到装甲损伤")?;
+    let damage = mw_fleet::unpack_armor_delta(view, &mw_fleet::armor_budget(2))?;
+    assert!(
+        damage
+            .cells
+            .iter()
+            .any(|&(cell, damage)| cell.map(Coord::from) == PLATE && damage.dent_q != 0),
+        "{damage:?}"
+    );
+    let drops = loose(&mut me, &blocks).await?;
+    let planks: u32 = drops
+        .iter()
+        .filter(|drop| drop.item == "base:plank")
+        .map(|drop| drop.count)
+        .sum();
+    assert_eq!(planks, 1, "{drops:?}");
     me.up.handle.abort();
     Ok(())
 }
