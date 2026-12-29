@@ -18,6 +18,8 @@ mod annex;
 pub mod block;
 pub mod body;
 pub mod boxlist;
+mod bubble_logistics;
+mod bubble_regen;
 mod bulk_edit;
 mod bushy;
 pub mod chunk;
@@ -103,6 +105,20 @@ mod world_share;
 
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};
 pub use body::Body;
+pub use bubble_logistics::{
+    bubble_column_at, bubble_contact_effect, bubble_step_velocity, geyser_erupting,
+    geyser_lift_height, geyser_state_at, is_dense_sulfur, is_magma_block, BubbleContact,
+    BubbleKind, GeyserMode, GeyserState, BUBBLE_DOWN_SPEED, BUBBLE_UP_SPEED, BUBBLE_VERTICAL_ACCEL,
+    DENSE_SULFUR_BLOCK, GEYSER_ERUPT_DURATION_MS, GEYSER_MAX_LIFT_HEIGHT, GEYSER_MAX_WATER_DEPTH,
+    GEYSER_PERIOD_MS, MAGMA_BLOCK, MAGMA_BURN_DAMAGE, MAX_BUBBLE_COLUMN_HEIGHT,
+};
+pub use bubble_regen::{
+    blocks_fluid_only, fluid_regen_outcome, ice_slip_drag, mud_dehydrates_to_clay,
+    step_ice_item_vel, RegenProduct, BASALT_BLOCK, BLUE_ICE_BLOCK, BLUE_ICE_SLIP_DRAG,
+    BRITTLE_ICE_BLOCK, CLAY_BLOCK, COBBLESTONE_BLOCK, DRIPSTONE_SPIKE_BLOCK, GROUND_SLIP_DRAG,
+    ICE_SLIP_DRAG, ITEM_FLOW_ACCEL, MUD_BLOCK, OBSIDIAN_BLOCK, PACKED_ICE_BLOCK,
+    PACKED_ICE_SLIP_DRAG, STONE_BLOCK,
+};
 pub use chunk::Chunk;
 pub use chunk_ask::{chunk_may_have, chunk_slab};
 pub use chunk_map::PosMap;
