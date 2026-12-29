@@ -10,9 +10,9 @@ use crate::{BlockAccess, BlockPos, BlockRegistry};
 /// 栅栏的挡人高度（1/32 格）：跳不过去。
 const BARRIER: u8 = UNITS + UNITS / 2;
 
-/// 挡人高度超过一格的方块：栅栏与关着的栅栏门。
+/// 挡人高度超过一格的方块：栅栏、关着的栅栏门与矮石墙。
 pub fn is_barrier(name: &str) -> bool {
-    name.starts_with("base:fence_") && !name.ends_with("_open")
+    crate::connectors::is_barrier_name(name)
 }
 
 /// 可以顺着爬的方块。

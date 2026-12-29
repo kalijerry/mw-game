@@ -32,19 +32,27 @@ pub(super) fn run(
     let done = Done::Applied(cheat);
     match cheat {
         Cheat::Gamemode(m) => {
+            if st.server.srv_world.world_options.hardcore
+                && st.server.srv_world.hardcore_fallen.contains(&player.0)
+                && m != GameMode::Spectator
+            {
+                anyhow::bail!("hardcore fallen players must remain spectators");
+            }
             let mode = match m {
                 GameMode::Survival => Mode::Survival,
                 GameMode::Creative => Mode::Creative,
+                GameMode::Adventure => Mode::Adventure,
+                GameMode::Spectator => Mode::Spectator,
             };
-            if m == GameMode::Survival {
-                st.presence.3.entry(player).or_default().fly = false;
+            let diet = (m == GameMode::Creative)
+                .then(|| refill(st, player))
+                .transpose()?
+                .unwrap_or_default();
+            let receipt = player_op(st, who, Op::SwitchMode(mode), &done, diet)?;
+            if m != GameMode::Creative {
+                st.presence.3.entry(player).or_default().fly = m == GameMode::Spectator;
             }
-            // 切到创造时饱食补满，和单机一样。
-            let diet = match m {
-                GameMode::Creative => refill(st, player)?,
-                GameMode::Survival => DietStage::default(),
-            };
-            player_op(st, who, Op::SwitchMode(mode), &done, diet)
+            Ok(receipt)
         }
         Cheat::Clear => player_op(st, who, Op::Clear, &done, DietStage::default()),
         Cheat::Spawnpoint => {
@@ -232,13 +240,9 @@ fn player_op(
 
 fn heal(st: &mut AuthorityState, who: Who, n: Option<u32>) -> Result<ServerCommandReceipt> {
     let player = who.0;
-    let rec = st
-        .life
-        .vitals
-        .rec(player.0)
-        .cloned()
-        .context("vitals missing")?;
+    let rec = st.life.vitals.rec(player.0).context("vitals missing")?;
     ensure!(!rec.is_dead(), "player already dead");
+    let old_hp = rec.health();
     let intent = VitalsIntent {
         player: player.0,
         expect_rev: None,
@@ -256,7 +260,7 @@ fn heal(st: &mut AuthorityState, who: Who, n: Option<u32>) -> Result<ServerComma
     mw_mod_vitals::commit(&mut after, stage.clone(), now);
     let healed = after
         .rec(player.0)
-        .map_or(0, |r| r.health().saturating_sub(rec.health()));
+        .map_or(0, |r| r.health().saturating_sub(old_hp));
     // 本来就是满的：没有变化，不写日志。
     let receipt = reply(&Done::Applied(Cheat::Heal(Some(healed))));
     if healed > 0 && !stage.is_empty() {

@@ -10,12 +10,36 @@ const SPRINT_SPEED: f32 = 4.9;
 const SPRINT_GRACE_MS: u64 = 250;
 
 impl AuthorityState {
+    /// 在线且位置已通过校验、非旁观模式的玩家与脚底位置（供机关与生物索敌排除旁观者）。
+    pub(in crate::authority) fn online_targetable_feet(&self) -> Vec<(PlayerId, [f64; 3])> {
+        self.online_feet()
+            .into_iter()
+            .filter(|(id, _)| !self.spectator(*id))
+            .collect()
+    }
+
     /// 身份取服务端的记录。
     pub(in crate::authority) fn creative(&self, id: PlayerId) -> bool {
         self.players
             .state
             .core(id.0)
             .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative)
+    }
+
+    /// 玩家是否处于旁观模式。
+    pub(in crate::authority) fn spectator(&self, id: PlayerId) -> bool {
+        self.players
+            .state
+            .core(id.0)
+            .is_some_and(|c| c.mode == mw_mod_player::Mode::Spectator)
+    }
+
+    /// 玩家是否具备模式自带飞行能力（创造或旁观）。
+    pub(in crate::authority) fn mode_flight(&self, id: PlayerId) -> bool {
+        self.players
+            .state
+            .core(id.0)
+            .is_some_and(|c| c.mode.has_flight())
     }
 
     /// 这名玩家被指令放宽了多少。
@@ -28,7 +52,7 @@ impl AuthorityState {
         let mut pose = step.pose;
         // 方向只用于核对本次移动，不留在位姿里转发给别人。
         pose.lift = None;
-        let creative = self.creative(id);
+        let creative = self.mode_flight(id);
         let in_water = self.surroundings(id).in_water;
         let mut act = mw_mod_diet::Activity::default();
         let prev_chunk = self.presence.0.get(&id).map(|p| super::chunk(p.pose.feet));
@@ -89,7 +113,7 @@ impl AuthorityState {
             || entry.pose.crouching
             || entry.pose.prone
             || entry.mode != MotionMode::Active
-            || self.creative(id)
+            || self.mode_flight(id)
             || self.life.diets.sprint_blocked(id.0)
             || self.wildlife.rides(id.0)
             || self.surroundings(id).in_water

@@ -11,6 +11,8 @@ pub mod bucket;
 pub mod campfire;
 pub mod casting_bed;
 pub mod cauldron;
+pub mod cave_biomes;
+mod cave_biomes_rules;
 pub mod charge;
 pub mod construction;
 pub mod crafter;

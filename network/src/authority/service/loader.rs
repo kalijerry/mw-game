@@ -193,16 +193,17 @@ impl Loader {
                     mw_worldgen::FLAT_PRESET => {
                         Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
                     }
+                    mw_worldgen::LARGE_BIOMES_PRESET => {
+                        Ok(mw_worldgen::WorldGen::large_biomes(seed, palette.clone()))
+                    }
+                    mw_worldgen::AMPLIFIED_PRESET => {
+                        Ok(mw_worldgen::WorldGen::amplified(seed, palette.clone()))
+                    }
                     mw_worldgen::SKYBLOCK_PRESET => {
                         Ok(mw_worldgen::WorldGen::skyblock(seed, palette.clone()))
                     }
                     mw_ruins::PLOT_PRESET => mw_ruins::plot_dim_world(seed, palette.clone()),
-                    _ => match mw_voyage::capsule::Ship::of_preset(preset) {
-                        Some(ship) => (ship.world)(seed, palette.clone()),
-                        None => mw_worldgen::Vista::from_preset(preset)
-                            .map(|v| v.generator(seed, palette.clone()))
-                            .ok_or_else(|| format!("unsupported preset {preset}")),
-                    },
+                    other => custom_or_vista(seed, palette.clone(), other),
                 }
             })
             .map_err(anyhow::Error::msg)?;
@@ -277,6 +278,21 @@ impl Loader {
         generated.remap_blocks(|b| self.remap[b.0 as usize]);
         generated.compact();
         Ok(generated)
+    }
+}
+
+fn custom_or_vista(seed: i64, palette: Palette, preset: &str) -> Result<WorldGen, String> {
+    if let Some(parsed) = mw_worldgen::parse_flat_preset(preset) {
+        return WorldGen::flat_custom(seed, palette, &parsed?);
+    }
+    if let Some(parsed) = mw_worldgen::parse_single_biome(preset) {
+        return Ok(WorldGen::single_biome(seed, palette, parsed?));
+    }
+    match mw_voyage::capsule::Ship::of_preset(preset) {
+        Some(ship) => (ship.world)(seed, palette),
+        None => mw_worldgen::Vista::from_preset(preset)
+            .map(|v| v.generator(seed, palette))
+            .ok_or_else(|| format!("unsupported preset {preset}")),
     }
 }
 

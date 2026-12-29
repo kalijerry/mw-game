@@ -3,8 +3,8 @@
 use crate::garden::GARDEN_ID;
 use crate::net_lab::ID;
 use crate::{
-    ALTAR_ID, ARM_ID, BREW_ID, CHARGER_ID, CORE_ID, DISTILL_ID, FURNACE_ID, GEAR_ID, MAGIC_ID,
-    REACTOR_ID, RESEARCH_ID, STORE_ID, TABLE_ID,
+    ALTAR_ID, ARM_ID, AUGMENT_ID, BREW_ID, CHARGER_ID, CORE_ID, DISTILL_ID, FURNACE_ID, GEAR_ID,
+    MAGIC_ID, REACTOR_ID, RESEARCH_ID, STORE_ID, TABLE_ID,
 };
 use crate::{BEAM_ID, DYE_ID, ENRICH_ID, GENERATOR_ID, LATTICE_ID, PLANTER_ID, SEWING_ID};
 
@@ -39,5 +39,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         LATTICE_ID,
         PLANTER_ID,
         GARDEN_ID,
+        AUGMENT_ID,
     ],
 };

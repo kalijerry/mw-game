@@ -108,16 +108,59 @@ impl Grid {
         self.find(recipes).map(|r| r.output)
     }
 
-    /// 取走一份成品：每个非空格减一件（合成手具改为扣耐久），返回成品。
+    /// 合成格双件同种损毁工具合修：恰有两件相同且仅含耐久数据的损毁工具时，
+    /// 合并剩余耐久并给予 +5% 最大耐久加成（封顶于最大耐久）。
+    pub fn repair_result(&self, reg: &ItemRegistry) -> Option<ItemStack> {
+        let mut non_empty = (0..self.cells.len()).filter_map(|i| self.cells.get(i));
+        let a = non_empty.next()?;
+        let b = non_empty.next()?;
+        if non_empty.next().is_some() || a.item != b.item || a.count != 1 || b.count != 1 {
+            return None;
+        }
+        if !only_wear_data(reg, a) || !only_wear_data(reg, b) {
+            return None;
+        }
+        let (da, max_a) = reg.tool_durability(a)?;
+        let (db, max_b) = reg.tool_durability(b)?;
+        let max = max_a.min(max_b);
+        if max == 0 || (da >= max && db >= max) {
+            return None;
+        }
+        let bonus = (u64::from(max) * 5 / 100) as u32;
+        let new_dur = da.saturating_add(db).saturating_add(bonus).min(max);
+        let new_wear = max.saturating_sub(new_dur);
+        let out = ItemStack::new(a.item, 1);
+        Some(reg.with_entry(
+            out,
+            crate::tool::TOOL_WEAR_KEY,
+            (new_wear > 0).then(|| new_wear.to_le_bytes().to_vec()),
+        ))
+    }
+
+    /// 当前摆放能做出的成品（优先匹配配方，否则尝试双件工具合修）。
+    pub fn preview_with(&self, reg: &ItemRegistry, recipes: &RecipeRegistry) -> Option<ItemStack> {
+        self.preview(recipes).or_else(|| self.repair_result(reg))
+    }
+
+    /// 取走一份成品：配方匹配时每个非空格减一件（合成手具改为扣耐久），
+    /// 否则执行双件工具合修并消耗两件源工具。
     pub fn craft_once(
         &mut self,
         reg: &ItemRegistry,
         recipes: &RecipeRegistry,
     ) -> Option<ItemStack> {
-        let out = self.find(recipes)?.output;
+        if let Some(out) = self.find(recipes).map(|r| r.output) {
+            for i in 0..self.cells.len() {
+                if let Some(s) = self.cells.get(i) {
+                    self.cells.set(i, reg.after_craft(s));
+                }
+            }
+            return Some(out);
+        }
+        let out = self.repair_result(reg)?;
         for i in 0..self.cells.len() {
-            if let Some(s) = self.cells.get(i) {
-                self.cells.set(i, reg.after_craft(s));
+            if self.cells.get(i).is_some() {
+                self.cells.set(i, None);
             }
         }
         Some(out)
@@ -131,7 +174,7 @@ impl Grid {
         inv: &mut Inventory,
     ) -> u32 {
         let mut n = 0;
-        while let Some(out) = self.preview(recipes) {
+        while let Some(out) = self.preview_with(reg, recipes) {
             if n >= 64 || !inv.can_fit(reg, out) {
                 break;
             }
@@ -141,6 +184,14 @@ impl Grid {
         }
         n
     }
+}
+
+fn only_wear_data(reg: &ItemRegistry, stack: ItemStack) -> bool {
+    stack.data.is_none_or(|id| {
+        reg.item_data(id)
+            .keys()
+            .all(|k| k == crate::tool::TOOL_WEAR_KEY)
+    })
 }
 
 fn mirror(w: usize, cells: &[Option<crate::ItemId>]) -> Vec<Option<crate::ItemId>> {
