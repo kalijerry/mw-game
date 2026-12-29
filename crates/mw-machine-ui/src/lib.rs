@@ -5,8 +5,12 @@
 //! 数值一致，两边都来自同一份注册表。
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub mod byproduct_atlas;
+mod byproduct_examples;
 pub mod chest;
 mod layout;
+pub mod multiblock_expand;
+pub mod overclock_hint;
 mod readout;
 mod recipes;
 mod tanks;

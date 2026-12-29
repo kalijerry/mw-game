@@ -1,4 +1,4 @@
-//! 从 `survival` 拆出：`drop_of`、`block_of`、`creative_kit` 等。
+//! 从 `survival` 拆出：`drop_of`、`block_of` 等。
 
 use super::*;
 
@@ -17,13 +17,6 @@ impl Bindings {
     /// 手持这个物品能放下的方块。
     pub fn block_of(&self, item: ItemId) -> Option<BlockId> {
         self.to_block.get(&item).copied()
-    }
-
-    /// 创造模式的初始背包：空的。方块从创造物品栏（按 E）里取，切换模式不会往背包里塞东西。
-    pub fn creative_kit(&self, items: &ItemRegistry, _blocks: &dyn BlockRegistry) -> PlayerInv {
-        let mut p = PlayerInv::new();
-        p.sync(items);
-        p
     }
 }
 

@@ -1,0 +1,6 @@
+item.rail_detector = Detector Rail
+item.rail_activator = Activator Rail
+item.cart_chest = Chest Cart
+item.cart_hopper = Hopper Cart
+item.cart_furnace = Furnace Cart
+item.cart_tnt = Explosive Cart

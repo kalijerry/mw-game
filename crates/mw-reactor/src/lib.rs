@@ -7,6 +7,7 @@
 pub mod basin;
 pub mod breeder;
 mod codec;
+pub mod control_safety;
 pub mod dry_store;
 pub mod enriched;
 pub mod fission;
@@ -18,6 +19,8 @@ pub mod power_fission_core_later;
 pub mod power_fusion;
 pub mod power_fusion_later;
 pub mod power_waste_to_power;
+pub mod turbine_tiers;
+pub mod waste_pipeline;
 
 pub use codec::DecodeError;
 pub type Units = u64;

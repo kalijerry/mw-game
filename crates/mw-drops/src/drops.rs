@@ -84,19 +84,15 @@ impl Drops {
     pub fn new() -> Self {
         Self::default()
     }
-
     pub fn len(&self) -> usize {
         self.list.len()
     }
-
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
     }
-
     pub fn iter(&self) -> impl Iterator<Item = &ItemDrop> {
         self.list.iter()
     }
-
     /// 在 `pos` 生成一个掉落物，带初速 `vel`，`delay` 秒内不能被拾取。返回它的编号。
     /// `count` 为零时什么也不生成，返回 `None`。不带附加数据。
     pub fn spawn(
@@ -109,13 +105,11 @@ impl Drops {
     ) -> Option<u64> {
         self.spawn_with(pos, vel, item, 0, count, delay)
     }
-
     /// 在方块中心附近落下一堆物品：按 `max_stack` 拆成几个掉落物，各带一点随机方向的小初速。
     /// 方向由 `id` 决定，同样的调用得到同样的结果，方便回放与测试。
     pub fn scatter(&mut self, pos: [f64; 3], item: u32, count: u32, max_stack: u32, delay: f32) {
         self.scatter_with(pos, item, 0, count, max_stack, delay);
     }
-
     /// 同 [`Drops::scatter`]，每堆带同一个数据号。
     pub fn scatter_with(
         &mut self,
@@ -126,16 +120,8 @@ impl Drops {
         max_stack: u32,
         delay: f32,
     ) {
-        let max = max_stack.max(1);
-        let mut left = count;
-        while left > 0 {
-            let n = left.min(max);
-            left -= n;
-            let id = self.next;
-            let a = (id as f32) * 2.399_963;
-            let v = [a.cos() * 1.2, 3.0, a.sin() * 1.2];
-            self.spawn_with(pos, v, item, data, n, delay);
-        }
+        let loc = DropLocation::overworld();
+        self.scatter_with_in(loc, pos, item, data, count, max_stack, delay);
     }
 
     /// 推进 `dt` 秒：运动、变老、合并、清掉过期的。`max_stack` 给出每种物品一堆最多多少。
@@ -151,31 +137,24 @@ impl Drops {
             !s.is_default()
         });
     }
-
     /// 取出并清空本调度步内累积的合并事件。
     pub fn drain_merged(&mut self) -> Vec<DropMerged> {
         std::mem::take(&mut self.pending_merged)
     }
-
     /// 唤醒指定掉落物（清除 `FLAG_SLEEPING` 并归零静止计数）。
     pub fn wake_drop(&mut self, id: u64) {
-        let remove = if let Some(s) = self.motion.get_mut(&id) {
+        if let Some(s) = self.motion.get_mut(&id) {
             s.flags &= !crate::motion_state::FLAG_SLEEPING;
             s.rest_steps = 0;
-            s.is_default()
-        } else {
-            false
-        };
-        if remove {
-            self.motion.remove(&id);
+            if s.is_default() {
+                self.motion.remove(&id);
+            }
         }
     }
-
     /// 只读查询指定掉落物的运行期运动状态；未记录时返回默认唤醒空态。
     pub fn motion_state(&self, id: u64) -> DropMotionState {
         self.motion.get(&id).copied().unwrap_or_default()
     }
-
     /// 以显式物理环境推进全部掉落物 `dt` 秒。
     pub fn tick_with_env(
         &mut self,
@@ -184,24 +163,8 @@ impl Drops {
         field: &dyn Field,
         max_stack: &dyn Fn(u32) -> u32,
     ) {
-        let p = self.params;
-        let motion = &mut self.motion;
-        for d in &mut self.list {
-            d.age += dt;
-            d.delay = (d.delay - dt).max(0.0);
-            let mut state = motion.get(&d.id).copied().unwrap_or_default();
-            step_with_env(d, dt, field, env, p.float_speed, &mut state);
-            if state.is_default() {
-                motion.remove(&d.id);
-            } else {
-                motion.insert(d.id, state);
-            }
-        }
-        self.list.retain(|d| d.age < p.lifetime);
-        self.merge(max_stack);
-        self.prune();
+        self.tick_filtered(dt, env, field, max_stack, None, &|_| true);
     }
-
     /// 仅推进指定空间/参考系内的掉落物（使用该空间的地形与参考系环境），不触碰其他空间。
     pub fn tick_in(
         &mut self,
@@ -211,9 +174,8 @@ impl Drops {
         field: &dyn Field,
         max_stack: &dyn Fn(u32) -> u32,
     ) {
-        self.tick_in_chunks(loc, dt, env, field, max_stack, &|_| true);
+        self.tick_filtered(dt, env, field, max_stack, Some(loc), &|_| true);
     }
-
     /// 仅推进指定空间且所在区块满足 `active` 的掉落物；范围外保持可见、不老化、不积分也不合并。
     pub fn tick_in_chunks(
         &mut self,
@@ -224,13 +186,23 @@ impl Drops {
         max_stack: &dyn Fn(u32) -> u32,
         active: &dyn Fn([Coord; 3]) -> bool,
     ) {
-        let p = self.params;
-        let locs = &self.locs;
-        let motion = &mut self.motion;
+        self.tick_filtered(dt, env, field, max_stack, Some(loc), active);
+    }
+    fn tick_filtered(
+        &mut self,
+        dt: f32,
+        env: &DropEnv,
+        field: &dyn Field,
+        max_stack: &dyn Fn(u32) -> u32,
+        loc: Option<&DropLocation>,
+        active: &dyn Fn([Coord; 3]) -> bool,
+    ) {
+        let (p, locs, motion) = (self.params, &self.locs, &mut self.motion);
         let is_target = |d: &ItemDrop| {
-            let in_space = match locs.get(&d.id) {
-                Some(l) => l.same_space(loc),
-                None => loc.is_overworld(),
+            let in_space = match (loc, locs.get(&d.id)) {
+                (None, _) => true,
+                (Some(want), Some(l)) => l.same_space(want),
+                (Some(want), None) => want.is_overworld(),
             };
             in_space && active(d.pos.map(|v| (v.floor() as Coord).div_euclid(16)))
         };
@@ -248,22 +220,16 @@ impl Drops {
             }
         }
         self.list.retain(|d| !is_target(d) || d.age < p.lifetime);
-        self.merge_if(max_stack, Some(loc), active);
+        self.merge_if(max_stack, loc, active);
         self.prune();
     }
-
     /// 存成字节。
     pub fn to_bytes(&self) -> Vec<u8> {
         encode(&self.list, self.next, &self.data, &self.locs)
     }
-
     /// 从字节还原，替换现有的掉落物，参数保持不变。
     pub fn restore(&mut self, bytes: &[u8]) -> Result<(), DecodeError> {
-        let (list, next, data, locs) = decode(bytes)?;
-        self.list = list;
-        self.next = next;
-        self.data = data;
-        self.locs = locs;
+        (self.list, self.next, self.data, self.locs) = decode(bytes)?;
         self.motion.clear();
         self.pending_merged.clear();
         Ok(())

@@ -55,6 +55,8 @@ impl RailView for Rails<'_> {
         match self.0.registry().def(id)?.name.as_str() {
             mw_sandbox::rail::RAIL_BLOCK => Some(Rail::Plain),
             mw_sandbox::rail::BOOSTER_BLOCK => Some(Rail::Booster),
+            mw_sandbox::rail::DETECTOR_BLOCK => Some(Rail::Detector),
+            mw_sandbox::rail::ACTIVATOR_BLOCK => Some(Rail::Activator),
             _ => None,
         }
     }

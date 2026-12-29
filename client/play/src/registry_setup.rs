@@ -75,7 +75,7 @@ fn catalog_in_order(
                 mw_voyage::blocks::append_items(catalog)?;
             }
             mw_sandbox::append_tool_tail(catalog)?;
-            // 版本的配方差异打在全部内置内容之上，和服务端同一个位置。
+            mw_packs::spawn_eggs::append_for_ids(catalog, &enabled)?;
             cfg.edition.apply(catalog, |p| enabled.contains(&p))?;
             let mut late = packs.iter().filter(|p| last(p.as_ref()));
             late.try_for_each(|p| p.register_items(catalog))

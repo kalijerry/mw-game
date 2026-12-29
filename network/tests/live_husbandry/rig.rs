@@ -266,11 +266,11 @@ impl Rig {
             let id = items.id(key).unwrap();
             state.as_ref().map_or(0, |state| {
                 state
-                    .survival
+                    .inv
                     .inv
                     .slots()
                     .iter()
-                    .chain(state.survival.pack.slots())
+                    .chain(state.inv.pack.slots())
                     .flatten()
                     .filter(|s| s.item == id)
                     .map(|s| s.count)

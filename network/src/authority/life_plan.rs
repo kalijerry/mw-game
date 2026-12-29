@@ -46,7 +46,7 @@ impl AuthorityState {
                     .players
                     .state
                     .core(player.0)
-                    .and_then(|c| c.survival.inv.get(usize::from(slot)))
+                    .and_then(|c| c.inv.inv.get(usize::from(slot)))
                     .map(|s| {
                         let key = &self.players.state.registry().get(s.item).key;
                         self.life.diets.food_eat_ms(key)

@@ -14,6 +14,7 @@ pub mod coords;
 pub mod follow;
 pub mod instruments;
 pub mod overlay;
+pub mod overlay_query;
 pub mod palette;
 pub mod region;
 pub mod render;
@@ -33,6 +34,10 @@ pub use instruments::{
     ClockPhase, SpyglassState, COMPASS_DIM_KEY, COMPASS_POS_KEY, MAP_ID_KEY, SPYGLASS_FOV_SCALE,
 };
 pub use overlay::{MarkerKind, OverlayMarker};
+pub use overlay_query::{
+    pick_badge_at, pick_marker_at, project_to_viewport, query_badges_in_bounds,
+    query_markers_in_bounds, MapBounds, MarkerBadge, MarkerStatus,
+};
 pub use palette::color_of;
 pub use region::{region_of, Region, RegionPos, REGION};
 pub use render::{render, Image, Relief};

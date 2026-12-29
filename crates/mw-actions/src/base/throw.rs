@@ -109,8 +109,10 @@ pub(crate) fn check_drops(
     let dir = throw_direction(aim);
     let mut pos: [f64; 3] = std::array::from_fn(|i| eye[i] + f64::from(dir[i]) * 0.4);
     pos[1] -= 0.2;
-    let mut vel = dir.map(|v| v * 5.0);
-    vel[1] += 1.5;
+    let seed = views.drops.rev().wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ player.wrapping_mul(0xBF58_476D_1CE4_E5B9)
+        ^ (u64::from(aim[0]) << 16 | u64::from(aim[1]));
+    let vel = jitter_throw_vel(dir, seed);
     let intent = DropsIntent::Spawn {
         pos,
         vel,
@@ -128,6 +130,26 @@ pub(crate) fn check_drops(
             .retain(|(_, place, _)| !matches!(place, Place::Mint(Reason::Spawn)));
     }
     Ok(part)
+}
+
+/// 为投掷初速叠加确定性微偏角与轻微竖直差异，不改变 `throw_direction` 的解码契约。
+fn jitter_throw_vel(dir: [f32; 3], seed: u64) -> [f32; 3] {
+    let mut h = (seed ^ (seed >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h = (h ^ (h >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    h ^= h >> 31;
+    let side = (((h & 0xFFFF) as f32 / 65535.0) * 2.0 - 1.0) * 0.22;
+    let lift = ((((h >> 16) & 0xFFFF) as f32 / 65535.0) * 2.0 - 1.0) * 0.14;
+    let h_len = dir[0].hypot(dir[2]);
+    let (rx, rz) = if h_len > 1e-4 {
+        (-dir[2] / h_len, dir[0] / h_len)
+    } else {
+        (1.0, 0.0)
+    };
+    [
+        dir[0] * 5.0 + rx * side,
+        dir[1] * 5.0 + 1.5 + lift,
+        dir[2] * 5.0 + rz * side,
+    ]
 }
 
 #[cfg(test)]
