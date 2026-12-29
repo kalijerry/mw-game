@@ -113,11 +113,22 @@ impl InventoryScreen {
         player: &PlayerInv,
         recipe: &Recipe,
     ) -> Option<FillPreview> {
+        self.fill_preview_with(data, player, recipe, &[])
+    }
+
+    /// 同 [`Self::fill_preview`]，另纳入服务端同步的附近可用箱子快照。
+    pub(crate) fn fill_preview_with(
+        &self,
+        data: &Data,
+        player: &PlayerInv,
+        recipe: &Recipe,
+        extra: &[mw_items::fill_plan::ContainerSnap],
+    ) -> Option<FillPreview> {
         if !recipe.is_grid() {
             return None;
         }
         let dim = u8::try_from(self.dim).unwrap_or(2);
-        let snap = FillSnapshot::from_player(player, &[]);
+        let snap = FillSnapshot::from_player(player, extra);
         let batches = match max_batches(data.items, &snap, recipe, dim) {
             Ok(n) => n,
             Err(FillError::NeedsWorkbench) => {
@@ -182,11 +193,23 @@ impl InventoryScreen {
         recipe: &Recipe,
         mode: FillMode,
     ) -> Vec<UiAction> {
+        self.fill_with(data, player, recipe, mode, &[])
+    }
+
+    /// 同 [`Self::fill`]，另纳入服务端同步的附近可用箱子快照。
+    pub(crate) fn fill_with(
+        &mut self,
+        data: &Data,
+        player: &PlayerInv,
+        recipe: &Recipe,
+        mode: FillMode,
+        extra: &[mw_items::fill_plan::ContainerSnap],
+    ) -> Vec<UiAction> {
         if !recipe.is_grid() {
             return Vec::new();
         }
         let dim = u8::try_from(self.dim).unwrap_or(2);
-        let snap = FillSnapshot::from_player(player, &[]);
+        let snap = FillSnapshot::from_player(player, extra);
         match plan_fill(data.items, &snap, recipe, dim, mode) {
             Ok(plan) => {
                 self.ghost = GhostRecipe::from_deficits(recipe, self.dim, &plan.deficits);
@@ -220,78 +243,4 @@ impl InventoryScreen {
     }
 }
 
-/// 为当前界面计算配方页每张卡片的填料预览（兼容编码终端、库网终端、背包与加工机器）。
-pub(crate) fn fill_previews_for(
-    screen: &crate::ui::Screen,
-    machine: Option<&dyn crate::machine::MachineModel>,
-    full_recipes: &mw_items::RecipeRegistry,
-    data: &Data,
-    player: &PlayerInv,
-    page: &crate::recipe_window::Page,
-) -> Vec<Option<FillPreview>> {
-    match screen {
-        crate::ui::Screen::Pattern(_) => page
-            .cards
-            .iter()
-            .map(|c| {
-                data.recipes
-                    .get(c.recipe.as_ref()?)
-                    .map(|_| FillPreview::ready())
-            })
-            .collect(),
-        crate::ui::Screen::Vault(s) => page
-            .cards
-            .iter()
-            .map(|c| s.fill_preview(data, player, data.recipes.get(c.recipe.as_ref()?)?))
-            .collect(),
-        crate::ui::Screen::Inventory(s) => page
-            .cards
-            .iter()
-            .map(|c| s.fill_preview(data, player, data.recipes.get(c.recipe.as_ref()?)?))
-            .collect(),
-        crate::ui::Screen::Machine(_) => {
-            let Some(pick) = machine.and_then(|m| m.recipes()) else {
-                return Vec::new();
-            };
-            page.cards
-                .iter()
-                .map(|c| {
-                    let id = crate::machine_recipe::match_card(full_recipes, c, &pick)?;
-                    Some(FillPreview::for_machine(pick.current == Some(id)))
-                })
-                .collect()
-        }
-        _ => Vec::new(),
-    }
-}
-
-/// 处理配方卡片 `+` 按钮点击：返回 `(是否关闭配方窗口, 产生的界面动作)`。
-pub(crate) fn fill_card_action(
-    screen: &mut crate::ui::Screen,
-    page: &crate::recipe_window::Page,
-    i: usize,
-    mode: FillMode,
-    data: &Data,
-    player: &PlayerInv,
-) -> (bool, Vec<UiAction>) {
-    let Some(recipe) = page
-        .cards
-        .get(i)
-        .and_then(|c| c.recipe.as_ref())
-        .and_then(|id| data.recipes.get(id))
-    else {
-        return (false, Vec::new());
-    };
-    match screen {
-        crate::ui::Screen::Pattern(s) => (true, s.fill_recipe(recipe)),
-        crate::ui::Screen::Vault(s) => {
-            let actions = s.fill_recipe(data, player, recipe, mode);
-            (!actions.is_empty(), actions)
-        }
-        crate::ui::Screen::Inventory(s) => {
-            let actions = s.fill(data, player, recipe, mode);
-            (!actions.is_empty() || s.ghost_recipe().is_some(), actions)
-        }
-        _ => (false, Vec::new()),
-    }
-}
+pub(crate) use super::fill_card::{fill_card_action, fill_previews_for};

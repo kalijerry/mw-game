@@ -2,7 +2,7 @@
 
 mod battery;
 mod frame;
-pub(super) use battery::Batteries;
+pub(super) use battery::{Batteries, Shooter};
 
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
@@ -113,7 +113,7 @@ fn apply(st: &mut AuthorityState, who: Who, order: GunOrder) -> Result<CommandRe
             st.players.commit_stage(stage, game_now);
             let guns = &mut st.decks.guns;
             guns.rules = next;
-            guns.shooters.insert(shell, player);
+            guns.shooters.insert(shell, Shooter::Player(player));
         }
     }
     Ok(receipt)

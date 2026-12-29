@@ -24,9 +24,7 @@ const ORIGIN_CHUNK: ChunkPos = ChunkPos::new(0, 0, 0);
 fn create_save(dir: &Path, registry: &Registry) {
     let mut store = DirStore::create(dir, registry, WorldMeta::default()).expect("create save");
     let mut chunk = Chunk::default();
-    let stone = registry
-        .lookup("base:stone")
-        .expect("base:stone registered");
+    let stone = registry.lookup("base:stone").unwrap();
     chunk.set(LocalPos::new(1, 1, 1), stone);
     store.put(ORIGIN_CHUNK, &chunk);
     store.flush().expect("flush save");
@@ -129,6 +127,7 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 SessionEvent::DeckBlocks { space, .. } => format!("DeckBlocks({space})"),
                 SessionEvent::Decks { list, .. } => format!("Decks({})", list.rings.len()),
                 SessionEvent::DimensionChanged { scope } => format!("DimensionChanged({scope:?})"),
+                SessionEvent::NearbyStock(v) => format!("NearbyStock({})", v.len()),
             });
             if matched {
                 return;

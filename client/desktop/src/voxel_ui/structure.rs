@@ -153,6 +153,25 @@ impl VoxelUi {
         self.ui.ui.open_site(name, rows, buttons);
         self.ui.ui.mark_site_rows(tones);
         let single_layer = !drawing.is_empty();
+        let mut notes = Vec::new();
+        for &(p, state) in sheet
+            .cells
+            .iter()
+            .filter(|(_, s)| *s != CellState::Present)
+            .take(16)
+        {
+            let key = match state {
+                CellState::Wrong => "desk.vui.structure.issue_wrong",
+                _ => "desk.vui.structure.issue_missing",
+            };
+            let [x, y, z] = [p.x, p.y, p.z].map(|v| v.to_string());
+            let tone = if state == CellState::Wrong {
+                Tone::Waiting
+            } else {
+                Tone::Blocked
+            };
+            notes.push((tr_args(key, &[("x", &x), ("y", &y), ("z", &z)]), tone));
+        }
         self.ui.ui.set_site_view(mw_ui::SiteView::Blueprint(
             mw_ui::site_screen::BlueprintView {
                 layers: drawing,
@@ -167,7 +186,7 @@ impl VoxelUi {
                 primary_action_idx: Some(0),
                 hall_action_idx: hall.then_some(1),
                 legend: super::site_view::default_legend(),
-                notes: Vec::new(),
+                notes,
             },
         ));
         self.ui.notify(mw_ui::UiAction::Opened);

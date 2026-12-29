@@ -32,6 +32,7 @@ mod layout;
 mod memory;
 mod plan;
 pub mod power_plants;
+pub mod process_sample_blueprint;
 pub mod resolver_blueprint;
 pub mod rotor;
 mod scan;

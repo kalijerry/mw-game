@@ -227,18 +227,6 @@ pub(crate) fn plan_for_recipe_with(
     )
 }
 
-/// 为单条配方卡片规划连锁合成计划。
-pub(crate) fn plan_for_recipe(
-    recipe: &Recipe,
-    store: &BookmarkStore,
-    data: &Data,
-    player: &PlayerInv,
-    tier: WorkstationTier,
-    mode: ChainModeKind,
-) -> Result<CraftPlan, PreflightError> {
-    plan_for_recipe_with(recipe, store, data, player, &[], tier, mode)
-}
-
 /// 绘制紧凑连锁合成按钮（遵循当前 `Look` 与主题语义色）。
 pub(crate) fn draw_chain_btn(out: &mut DrawList, r: Rect, hover: bool, ready: bool) {
     let st = ButtonState {

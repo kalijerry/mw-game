@@ -4,7 +4,7 @@
 use crate::bodies::Bodies;
 use mw_power::{Link, Power};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, World, WorldEvent};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod bus;
 mod bus_api;
@@ -69,8 +69,12 @@ pub struct CableMap {
     /// Grid nodes of paired remote stations, shared with the upkeep client.
     pub(crate) upkeep: bus_rules::Upkeep,
     layout: Option<local::Layout>,
-    /// 宿主登记的额外接线端子（如温控炉）及其当前节点。
+    /// 宿主登记的额外接线端子（如温控炉、工艺结构）及其当前节点。
     extra: BTreeMap<BlockPos, usize>,
+    /// 兼容旧入口 `set_extra_terminals` 的基础组。
+    extra_base: BTreeSet<BlockPos>,
+    /// 按宿主模块分组的额外端子，避免后写的站点覆盖先写的站点。
+    extra_groups: BTreeMap<&'static str, BTreeSet<BlockPos>>,
 }
 
 /// Keep global position order for deterministic node IDs. Per-chunk counts let

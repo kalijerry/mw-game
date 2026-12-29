@@ -58,10 +58,31 @@ fn blank_slot(game: &VoxelGame, inv: &PlayerInv) -> Option<usize> {
 
 fn names(game: &VoxelGame, cells: &PatternCells) -> DraftNames {
     let cell = |c: Option<(u32, u32)>| c.map(|(k, n)| (game.items().get(ItemId(k)).key.clone(), n));
+    let extra = |rows: &[(u32, u32)]| -> Vec<(String, u32)> {
+        rows.iter()
+            .map(|&(k, n)| (game.items().get(ItemId(k)).key.clone(), n))
+            .collect()
+    };
     DraftNames {
         processing: cells.processing,
         inputs: cells.inputs.map(cell),
         outputs: cells.outputs.map(cell),
+        extra_inputs: extra(&cells.extra_inputs),
+        extra_outputs: extra(&cells.extra_outputs),
+        fluid_inputs: cells.fluid_inputs.clone(),
+        fluid_outputs: cells.fluid_outputs.clone(),
+    }
+}
+
+fn draft_of(cells: &PatternCells) -> mw_play::PatternDraft {
+    mw_play::PatternDraft {
+        processing: cells.processing,
+        inputs: cells.inputs,
+        outputs: cells.outputs,
+        extra_inputs: cells.extra_inputs.clone(),
+        extra_outputs: cells.extra_outputs.clone(),
+        fluid_inputs: cells.fluid_inputs.clone(),
+        fluid_outputs: cells.fluid_outputs.clone(),
     }
 }
 
@@ -126,11 +147,7 @@ impl VoxelUi {
     }
 
     fn pattern_status(&mut self, game: &VoxelGame, cells: &PatternCells, message: &str) {
-        let draft = mw_play::PatternDraft {
-            processing: cells.processing,
-            inputs: cells.inputs,
-            outputs: cells.outputs,
-        };
+        let draft = draft_of(cells);
         let status = PatternStatus {
             result: game.pattern_preview(&draft),
             blanks: self.blanks(game),
@@ -146,14 +163,15 @@ impl VoxelUi {
 
     /// 写卡：本机能看出的问题直接提示，其余发给服务端。
     fn remote_write(&mut self, game: &VoxelGame, at: [Coord; 3], cells: &PatternCells) {
-        let filled = |c: &[Option<(u32, u32)>]| c.iter().any(Option::is_some);
-        let draft = mw_play::PatternDraft {
-            processing: cells.processing,
-            inputs: cells.inputs,
-            outputs: cells.outputs,
-        };
+        let draft = draft_of(cells);
+        let has_in = cells.inputs.iter().any(Option::is_some)
+            || !cells.extra_inputs.is_empty()
+            || !cells.fluid_inputs.is_empty();
+        let has_out = cells.outputs.iter().any(Option::is_some)
+            || !cells.extra_outputs.is_empty()
+            || !cells.fluid_outputs.is_empty();
         let problem = if cells.processing {
-            (!filled(&cells.inputs) || !filled(&cells.outputs)).then_some("ui.pattern.incomplete")
+            (!has_in || !has_out).then_some("ui.pattern.incomplete")
         } else {
             game.pattern_preview(&draft)
                 .is_none()

@@ -32,6 +32,8 @@ mod link;
 mod ops;
 mod parts;
 mod place;
+#[cfg(feature = "factory")]
+mod process_sample;
 mod scenes;
 mod tour;
 

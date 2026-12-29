@@ -4,29 +4,42 @@ use crate::authority::decks::{Decks, Land as Map};
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
+use mw_enemy_ship::Fall;
 use mw_gun_deck::{hull_damage, turrets, CraftHull, GunBlocks, Land, Strike};
-use mw_gunnery::{Ammo, Event, Gunnery, Hull, HullId, ShellId, ShellImpact, TurretId, STEP_HZ};
+use mw_gunnery::{
+    Ammo, Event, Gunnery, Hull, HullId, ShellId, ShellImpact, TurretId, WorldPoint, STEP_HZ,
+};
 use mw_session::PlayerId;
 use mw_space_store::SpaceKey;
 use mw_world::{BlockPos, Coord};
 use std::collections::{BTreeMap, VecDeque};
+mod enemy;
 mod salvo;
+
+/// 炮弹的发射方：玩家或敌舰。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::authority) enum Shooter {
+    Player(PlayerId),
+    Enemy(SpaceKey),
+}
 
 #[derive(Default)]
 pub(in crate::authority) struct Batteries {
-    pub(super) rules: Gunnery,
-    pub(super) shooters: BTreeMap<ShellId, PlayerId>,
+    pub(in crate::authority) rules: Gunnery,
+    pub(super) shooters: BTreeMap<ShellId, Shooter>,
     pub(super) events: VecDeque<Strike>,
-    pub(super) seats: BTreeMap<SpaceKey, Seats>,
+    pub(in crate::authority) seats: BTreeMap<SpaceKey, Seats>,
     pub(in crate::authority) salvo: salvo::Salvo,
+    ap_splashed: BTreeMap<ShellId, (SpaceKey, WorldPoint)>,
+    enemy_falls: Vec<(SpaceKey, Fall)>,
     next: u64,
     epoch: Option<u64>,
 }
 
 #[derive(Default)]
-pub(super) struct Seats {
+pub(in crate::authority) struct Seats {
     revision: u64,
-    pub(super) ids: BTreeMap<[Coord; 3], TurretId>,
+    pub(in crate::authority) ids: BTreeMap<[Coord; 3], TurretId>,
 }
 
 impl Batteries {
@@ -130,15 +143,26 @@ impl Batteries {
                 Event::Loaded { .. } => continue,
                 Event::Sunk { shell } | Event::Expired { shell } => {
                     self.shooters.remove(&shell);
+                    if let Some((owner, at)) = self.ap_splashed.remove(&shell) {
+                        self.enemy_falls.push((owner, Fall { at, hit: false }));
+                    }
                     continue;
                 }
                 Event::Ground { shell, at, .. } => {
-                    self.shooters.remove(&shell);
+                    self.ap_splashed.remove(&shell);
+                    if let Some(Shooter::Enemy(owner)) = self.shooters.remove(&shell) {
+                        self.enemy_falls.push((owner, Fall { at, hit: false }));
+                    }
                     (shell, at, 1, 0)
                 }
                 Event::Splash { shell, at, round } => {
                     if round.ammo == Ammo::He {
-                        self.shooters.remove(&shell);
+                        if let Some(Shooter::Enemy(owner)) = self.shooters.remove(&shell) {
+                            self.enemy_falls.push((owner, Fall { at, hit: false }));
+                        }
+                    } else if let Some(Shooter::Enemy(owner)) = self.shooters.get(&shell).copied() {
+                        // 穿甲弹入水后仍可能命中水下船壳，先暂存落水点以免过早误报脱靶。
+                        self.ap_splashed.entry(shell).or_insert((owner, at));
                     }
                     (shell, at, 0, 0)
                 }
@@ -151,22 +175,34 @@ impl Batteries {
                     ..
                 } => {
                     let key = SpaceKey(hull.0 as u32);
-                    if let (Some(player), Some(target), Some(yard), Some((_, space))) = (
+                    self.ap_splashed.remove(&shell);
+                    if let (Some(shooter), Some(target), Some(yard), Some((_, space))) = (
                         self.shooters.remove(&shell),
                         hulls.iter().find(|h| h.id() == hull),
                         &st.decks.yard,
                         st.decks.craft(key),
                     ) {
-                        // 与车队装甲拓扑用同一张表，包含钢板铺设方向的所有状态。
-                        let hit = hull_damage(target, cell, impact, |p| {
-                            yard.catalog.hull_plate(space.get(target.cell(p))).is_some()
-                        });
-                        damage.push(Damage {
-                            key,
-                            plate: hit.plate.map(|(p, load)| (target.cell(p), load)),
-                            cells: hit.debris.into_iter().map(|p| target.cell(p)).collect(),
-                            player,
-                        });
+                        if let Shooter::Enemy(owner) = shooter {
+                            self.enemy_falls.push((
+                                owner,
+                                Fall {
+                                    at,
+                                    hit: key != owner,
+                                },
+                            ));
+                        }
+                        if shooter != Shooter::Enemy(key) {
+                            // 与车队装甲拓扑用同一张表，包含钢板铺设方向的所有状态。
+                            let hit = hull_damage(target, cell, impact, |p| {
+                                yard.catalog.hull_plate(space.get(target.cell(p))).is_some()
+                            });
+                            damage.push(Damage {
+                                key,
+                                plate: hit.plate.map(|(p, load)| (target.cell(p), load)),
+                                cells: hit.debris.into_iter().map(|p| target.cell(p)).collect(),
+                                shooter,
+                            });
+                        }
                     }
                     (shell, at, 2, key.0)
                 }
@@ -195,11 +231,12 @@ struct Damage {
     key: SpaceKey,
     plate: Option<(BlockPos, ShellImpact)>,
     cells: Vec<BlockPos>,
-    player: PlayerId,
+    shooter: Shooter,
 }
 
 impl AuthorityState {
     pub(in crate::authority) fn step_guns(&mut self) -> Result<()> {
+        self.decks.prune_enemies();
         if self.decks.yard.is_none() {
             self.decks.guns.salvo = salvo::Salvo::default();
         }
@@ -224,7 +261,7 @@ impl AuthorityState {
         for hit in &hits {
             if !hit.cells.is_empty() {
                 let fragments = pieces.entry(hit.key).or_insert_with(|| vec![hit.key]);
-                self.break_hull(fragments, &hit.cells, hit.player)?;
+                self.break_hull(fragments, &hit.cells, hit.shooter)?;
             }
         }
         for hit in hits {
@@ -232,7 +269,7 @@ impl AuthorityState {
                 let fragments = pieces
                     .get(&hit.key)
                     .map_or(std::slice::from_ref(&hit.key), Vec::as_slice);
-                self.queue_plate(fragments, p, load, hit.player);
+                self.queue_plate(fragments, p, load, hit.shooter);
             }
         }
         Ok(())

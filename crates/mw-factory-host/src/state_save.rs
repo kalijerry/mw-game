@@ -83,7 +83,11 @@ impl FactoryState {
         load_domain(store, SMELTER_IO, "冶炼物料状态", |b| {
             self.thermal.load_io(b)
         });
+        load_domain(store, PROCESS_SITES, "工艺结构状态", |b| {
+            self.process.load(b)
+        });
         self.resume_structures();
+        self.process.relink(&mut self.industry.shop.factory);
         self.vacuum.restore(store)
     }
 
@@ -116,6 +120,9 @@ impl FactoryState {
         }
         if let Err(e) = store.write_state(SMELTER_IO, &self.thermal.save_io()) {
             failed.push(format!("{SMELTER_IO}：{e}"));
+        }
+        if let Err(e) = store.write_state(PROCESS_SITES, &self.process.save()) {
+            failed.push(format!("{PROCESS_SITES}：{e}"));
         }
         let plants = self.powerplants.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(POWERPLANTS, &plants) {

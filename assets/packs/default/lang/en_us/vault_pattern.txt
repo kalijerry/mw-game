@@ -1,0 +1,7 @@
+ui.pattern.pick.items = Items
+ui.pattern.pick.fluids = Fluids
+ui.pattern.extra_in = More
+ui.pattern.extra_out = Extra
+ui.pattern.fluid_in = F.In
+ui.pattern.fluid_out = F.Out
+ui.pattern.unknown_fluid = Unknown fluid

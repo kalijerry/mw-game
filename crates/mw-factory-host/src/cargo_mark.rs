@@ -60,25 +60,39 @@ pub fn item_color(key: &str) -> u32 {
     PALETTE[(h % PALETTE.len() as u32) as usize]
 }
 
+fn to_mark(items: &mw_items::ItemRegistry, p: mw_mod_logistics::site::CargoPlace) -> CargoMark {
+    CargoMark {
+        cell: p.cell,
+        from: p.from,
+        to: p.to,
+        permille: p.permille,
+        rate: p.rate,
+        count: p.count,
+        color: if (p.item as usize) < items.len() {
+            item_color(&items.get(mw_items::ItemId(p.item)).key)
+        } else {
+            PALETTE[6]
+        },
+    }
+}
+
 impl Industry {
-    /// 管里所有在途货现在的位置和颜色，画面读。
+    /// 管里与传送带、机械臂上所有在途货现在的位置和颜色，画面读。
     pub fn pipe_cargo_marks(&self) -> Vec<CargoMark> {
         let items = self.items();
         self.pipe_cargo()
             .into_iter()
-            .map(|p| CargoMark {
-                cell: p.cell,
-                from: p.from,
-                to: p.to,
-                permille: p.permille,
-                rate: p.rate,
-                count: p.count,
-                color: if (p.item as usize) < items.len() {
-                    item_color(&items.get(mw_items::ItemId(p.item)).key)
-                } else {
-                    PALETTE[6]
-                },
-            })
+            .map(|p| to_mark(items, p))
+            .collect()
+    }
+
+    /// 漏斗最近一个周期搬动过的货的位置和颜色，仅用于画面，不计入在途库存。
+    pub fn hopper_cargo_marks(&self) -> Vec<CargoMark> {
+        let items = self.items();
+        self.feeders
+            .cargo_places(self.now_ms())
+            .into_iter()
+            .map(|p| to_mark(items, p))
             .collect()
     }
 }

@@ -260,5 +260,6 @@ mod ctx;
 mod draw;
 mod figure;
 pub mod fill;
+mod fill_card;
 pub mod ghost;
 mod nav;

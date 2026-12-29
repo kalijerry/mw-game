@@ -67,7 +67,13 @@ impl VoxelGame {
         let candidate = self
             .pick_remote_window(Some(UseAction::Use(hit.cell)))
             .opened;
-        if candidate.is_none() || self.controller_here(pos) {
+        // 工艺结构控制器成形后直接打开机器窗口，允许手持原料右键投料或空手潜行取货；
+        // 未成形时服务端返回 PlanSheet，resolve 会退回正常开窗。
+        let is_process = self
+            .block(pos)
+            .and_then(|id| self.registry.def(id))
+            .is_some_and(|d| mw_factory_host::is_process_controller(&d.name));
+        if candidate.is_none() || (self.controller_here(pos) && !is_process) {
             return;
         }
         let want = if input.movement.sneak {

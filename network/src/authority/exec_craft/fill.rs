@@ -75,13 +75,20 @@ fn plan_fill_grid(
         bail!("too many containers");
     }
     st.ensure_player(player, ticket, now)?;
-    // 服务端权威层同步复核所有候选容器的锁权限，严禁越权取用他人已上锁箱子。
-    for &pos in containers {
-        if !st.chests.containers.locks.allows(pos, player.0) {
-            bail!("container locked");
+    // 未显式指定候选容器时，由服务端按触达范围与锁权限筛选可用箱子；显式名单仍严格复核锁权限。
+    let resolved;
+    let containers = if containers.is_empty() {
+        resolved = super::nearby::discover(st, player);
+        &resolved
+    } else {
+        for &pos in containers {
+            if !st.chests.containers.locks.allows(pos, player.0) {
+                bail!("container locked");
+            }
         }
-    }
-    let snap = st.players.snap(player, st.player_feet(player));
+        containers
+    };
+    let snap = st.players.snap_pose(player, st.player_pose(player));
     let terrain = LocalTerrain::gather(
         st.world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)

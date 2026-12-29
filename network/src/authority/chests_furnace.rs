@@ -26,6 +26,9 @@ use std::sync::{Arc, Mutex};
 /// 熔炉的存档域名，与客户端存档一致（`furnaces` v2）。
 pub(super) const FURNACES_STATE: &str = "furnaces";
 
+/// 一条漏斗搬运记录的键：（漏斗格，来源格，去向格）。
+pub(super) type HopperMoveKey = ([Coord; 3], [Coord; 3], [Coord; 3]);
+
 /// 熔炉补算的状态。没有配方表（测试里的空宿主）就不补算。
 #[derive(Default)]
 pub(super) struct FurnaceSim {
@@ -42,6 +45,8 @@ pub(super) struct FurnaceSim {
     epoch: u64,
     /// 漏斗已经跑到的周期号；装载后第一刻只记下，不补跑停服期间。
     pub(super) hopper_slot: Option<u64>,
+    /// 最近一个周期漏斗搬运记录（颜色，游戏毫秒），仅用于画面，不存档。
+    pub(super) hopper_moves: BTreeMap<HopperMoveKey, (u32, u64)>,
     /// 补算改过熔炉内容，下次存档要写。
     pub(super) dirty: bool,
 }

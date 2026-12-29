@@ -1,6 +1,6 @@
-//! 工艺卡编码终端的绘制：统一工控令牌、配方一键回填状态提示、空白卡余量高亮与写卡就绪态。
+//! 工艺卡编码终端的绘制：统一工控令牌、物品/流体双模式选择器、额外输入/副产物栏与流体栏。
 
-use mw_items::{ItemId, ItemRegistry, ItemStack};
+use mw_items::{ItemId, ItemRegistry};
 
 use super::*;
 use crate::draw::{Align, Color, DrawList, FontStyle, IconKind};
@@ -8,8 +8,10 @@ use crate::metal::{
     metal_badge, metal_button, metal_button_state, metal_button_variant, metal_panel, slot_radius,
     well,
 };
+use crate::recipe_card::draw_recipe_fluid_cell;
+use crate::recipe_window::fluid_color;
 use crate::tokens::FONT_MICRO;
-use crate::widgets::{text_field, tooltip_lines, ButtonState, ButtonVariant};
+use crate::widgets::{text_field, ButtonState, ButtonVariant};
 
 pub(crate) fn icon(out: &mut DrawList, items: &ItemRegistry, r: Rect, item: u32) {
     if (item as usize) < items.len() {
@@ -38,6 +40,20 @@ fn counted(out: &mut DrawList, items: &ItemRegistry, r: Rect, cell: PatternCell)
     }
 }
 
+fn strip_label(out: &mut DrawList, x: f32, y: f32, key: &str) {
+    let tokens = out.look.tokens();
+    out.styled_text(
+        x,
+        y + 12.0,
+        crate::i18n::tr(key),
+        FONT_MICRO,
+        FontStyle::Semibold,
+        Some(30.0),
+        tokens.text_secondary,
+        Align::Left,
+    );
+}
+
 impl PatternScreen {
     pub fn draw(&self, items: &ItemRegistry, out: &mut DrawList) {
         let tokens = out.look.tokens();
@@ -64,13 +80,34 @@ impl PatternScreen {
                 ..ButtonState::default()
             },
         );
+        let pmode = self.picker_mode_rect();
+        let pkey = if self.picker_fluid {
+            "ui.pattern.pick.fluids"
+        } else {
+            "ui.pattern.pick.items"
+        };
+        metal_button_state(
+            out,
+            pmode,
+            &crate::i18n::tr(pkey),
+            ButtonState {
+                hover: hover(pmode),
+                active: self.picker_fluid,
+                ..ButtonState::default()
+            },
+        );
         let sb = self.search_rect();
         let hint = crate::i18n::tr("ui.vault.search_hint");
         text_field(out, sb, &self.search, &hint, self.search_focused, hover(sb));
         for i in 0..COLS * PICK_ROWS {
             let r = self.pick_rect(i);
             well(out, r, hover(r));
-            if let Some(id) = self.found.get(self.first * COLS + i) {
+            let idx = self.first * COLS + i;
+            if self.picker_fluid {
+                if let Some(key) = self.found_fluids.get(idx) {
+                    draw_recipe_fluid_cell(out, r, fluid_color(key), 0, hover(r));
+                }
+            } else if let Some(id) = self.found.get(idx) {
                 icon(out, items, r, id.0);
             }
         }
@@ -95,6 +132,7 @@ impl PatternScreen {
                 }
                 counted(out, items, r, self.cells.outputs[i]);
             }
+            self.draw_strips(items, out, hover);
         } else {
             let r = self.output_rect(1);
             well(out, r, hover(r));
@@ -103,12 +141,68 @@ impl PatternScreen {
             }
             counted(out, items, r, self.status.result);
         }
+        self.draw_footer(out, hover, ready);
+        if let Some(g) = self.ghost {
+            icon(out, items, Rect::new(px + 2.0, py + 2.0, 28.0, 28.0), g);
+        } else if let Some(key) = &self.ghost_fluid {
+            let r = Rect::new(px + 2.0, py + 2.0, 28.0, 28.0);
+            draw_recipe_fluid_cell(out, r, fluid_color(key), 0, false);
+        }
+        self.draw_tip(items, out);
+    }
+
+    fn draw_strips(&self, items: &ItemRegistry, out: &mut DrawList, hover: impl Fn(Rect) -> bool) {
+        let ey = self.extra_strip_y();
+        strip_label(out, self.rect.x + PAD, ey, "ui.pattern.extra_in");
+        for i in 0..EXTRA_IN_VIS {
+            let r = self.extra_in_rect(i);
+            well(out, r, hover(r));
+            let cell = self
+                .cells
+                .extra_inputs
+                .get(self.extra_in_offset + i)
+                .copied();
+            counted(out, items, r, cell);
+        }
+        strip_label(out, self.rect.x + PAD + 268.0, ey, "ui.pattern.extra_out");
+        for i in 0..EXTRA_OUT_VIS {
+            let r = self.extra_out_rect(i);
+            well(out, r, hover(r));
+            let cell = self
+                .cells
+                .extra_outputs
+                .get(self.extra_out_offset + i)
+                .copied();
+            counted(out, items, r, cell);
+        }
+        let fy = self.fluid_strip_y();
+        strip_label(out, self.rect.x + PAD, fy, "ui.pattern.fluid_in");
+        for i in 0..FLUID_VIS {
+            let r = self.fluid_in_rect(i);
+            let h = hover(r);
+            well(out, r, h);
+            if let Some((key, ml)) = self.cells.fluid_inputs.get(self.fluid_in_offset + i) {
+                draw_recipe_fluid_cell(out, r, fluid_color(key), u64::from(*ml), h);
+            }
+        }
+        strip_label(out, self.rect.x + PAD + 218.0, fy, "ui.pattern.fluid_out");
+        for i in 0..FLUID_VIS {
+            let r = self.fluid_out_rect(i);
+            let h = hover(r);
+            well(out, r, h);
+            if let Some((key, ml)) = self.cells.fluid_outputs.get(self.fluid_out_offset + i) {
+                draw_recipe_fluid_cell(out, r, fluid_color(key), u64::from(*ml), h);
+            }
+        }
+    }
+
+    fn draw_footer(&self, out: &mut DrawList, hover: impl Fn(Rect) -> bool, ready: bool) {
+        let tokens = out.look.tokens();
         let write = self.write_rect();
-        let label = crate::i18n::tr("ui.pattern.write");
         metal_button_variant(
             out,
             write,
-            &label,
+            &crate::i18n::tr("ui.pattern.write"),
             if ready {
                 ButtonVariant::Primary
             } else {
@@ -165,31 +259,5 @@ impl PatternScreen {
                 Align::Right,
             );
         }
-        if let Some(g) = self.ghost {
-            icon(out, items, Rect::new(px + 2.0, py + 2.0, 28.0, 28.0), g);
-        }
-        self.draw_tip(items, out);
-    }
-
-    fn draw_tip(&self, items: &ItemRegistry, out: &mut DrawList) {
-        let (x, y) = self.pointer;
-        let item = if let Some(i) = self.hit(COLS * PICK_ROWS, |i| self.pick_rect(i)) {
-            self.found.get(self.first * COLS + i).map(|id| (id.0, 1))
-        } else if let Some(i) = self.hit(9, |i| self.input_rect(i)) {
-            self.cells.inputs[i]
-        } else if self.cells.processing {
-            self.hit(3, |i| self.output_rect(i))
-                .and_then(|i| self.cells.outputs[i])
-        } else if self.output_rect(1).contains(x, y) {
-            self.status.result
-        } else {
-            None
-        };
-        let Some((item, n)) = item.filter(|&(i, _)| (i as usize) < items.len()) else {
-            return;
-        };
-        let lines = crate::tips::stack_lines(items, ItemStack::new(ItemId(item), n));
-        let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
-        tooltip_lines(out, &refs, x, y, self.size);
     }
 }

@@ -94,6 +94,7 @@ impl Oracle {
                 self.now,
                 &exec.book,
                 &mut busy,
+                &BTreeMap::new(),
                 Some(&mut exec.claims),
                 &mut Vec::new(),
             );

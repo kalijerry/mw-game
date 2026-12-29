@@ -2,6 +2,7 @@
 //! 鼠标点击，命令经桌面端自己的转发发出。`rig` 是台架，其余模块按玩法分。
 
 mod auto_cards;
+mod batch_feed;
 mod cards;
 mod devices;
 mod gadgets;
