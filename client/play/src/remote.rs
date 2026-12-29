@@ -166,6 +166,7 @@ impl VoxelGame {
             attack_cooldown_ms: 0,
             level_view: false,
             hive_bees: Default::default(),
+            #[cfg(feature = "factory")]
             hide_production: std::env::var_os("MW_VISIBLE").is_some_and(|v| v == "0"),
             #[cfg(feature = "factory")]
             copied_recipe: None,

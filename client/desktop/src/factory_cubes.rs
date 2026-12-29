@@ -53,6 +53,6 @@ pub(crate) fn factory_cubes(game: &mut VoxelGame) -> Vec<Cube> {
 }
 
 #[cfg(not(feature = "factory"))]
-pub(crate) fn factory_cubes(game: &mut VoxelGame) -> Vec<Cube> {
-    crate::bee_cubes::nearby_bees(game)
+pub(crate) fn factory_cubes(_game: &mut VoxelGame) -> Vec<Cube> {
+    Vec::new()
 }
