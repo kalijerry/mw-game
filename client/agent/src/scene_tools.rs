@@ -202,7 +202,10 @@ pub fn record_fx_events(s: &mut Session, events: &[FxEvent]) {
             }
             FxEvent::DigProgress { .. }
             | FxEvent::UnderwaterBubble { .. }
-            | FxEvent::EatingCrumb { .. } => continue,
+            | FxEvent::EatingCrumb { .. }
+            | FxEvent::FishingTrail { .. } => continue,
+            FxEvent::FishingSplash { at, .. } => format!("fishing_splash @{at:?}"),
+            FxEvent::FishingBite { at } => format!("fishing_bite @{at:?}"),
         };
         s.events.push(t_ms, "fx", text);
     }

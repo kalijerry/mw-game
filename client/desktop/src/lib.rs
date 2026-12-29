@@ -22,6 +22,7 @@ mod extensions;
 mod factory_cubes;
 mod far_view;
 mod fast_raster;
+mod fishing_cubes;
 pub mod fitting;
 #[cfg(feature = "factory")]
 mod frame_bench;

@@ -15,6 +15,7 @@ mod down;
 mod fall;
 mod feet;
 mod fetch;
+mod fishing_pull;
 mod ground;
 mod hostile;
 mod hurt;

@@ -20,7 +20,7 @@ const LEASE: Duration = Duration::from_millis(3500);
 const SWING: Duration = Duration::from_millis(400);
 
 #[derive(Default)]
-pub(super) struct Peers {
+pub(crate) struct Peers {
     connected: bool,
     visible: BTreeMap<u64, Track>,
     /// 谁主手里拿着什么，物品键带 `base:`。
@@ -91,6 +91,24 @@ impl Peers {
 
     pub(super) fn off_holding(&self) -> &BTreeMap<u64, String> {
         &self.off
+    }
+
+    /// 返回其他可见玩家手部杆尖的世界坐标（米），供钓线端点连接使用。
+    pub(crate) fn rod_tip_of(&self, id: u64) -> Option<[f64; 3]> {
+        let t = self.visible.get(&id)?;
+        if t.received.elapsed() >= LEASE {
+            return None;
+        }
+        let f = t.current.feet;
+        let (sy, cy) = t.current.yaw.sin_cos();
+        let (sp, cp) = t.current.pitch.sin_cos();
+        let fwd = [f64::from(sy * cp), f64::from(sp), f64::from(-cy * cp)];
+        let right = [f64::from(cy), 0.0, f64::from(sy)];
+        Some([
+            f[0] + fwd[0] * 0.55 + right[0] * 0.25,
+            f[1] + 1.38 + fwd[1] * 0.35,
+            f[2] + fwd[2] * 0.55 + right[2] * 0.25,
+        ])
     }
 
     /// 换维度：旧维度里的玩家不再可见，等新维度的可见集合到达。

@@ -68,6 +68,19 @@ impl Worker {
         self.source.insert_cached(pos, &scene.chunk);
         self.chunk_update_seq = self.chunk_update_seq.wrapping_add(1);
         self.pending_installs.insert(pos, self.chunk_update_seq);
+        let bobbers: Vec<crate::SceneBobber> = view
+            .bobbers()
+            .map(|(id, pos_mm, p)| crate::SceneBobber {
+                id,
+                owner: p.owner,
+                pos_mm,
+                vel_mm_s: p.vel_mm_s,
+                state: p.state as u8,
+                bite_at_ms: p.bite_at_ms,
+                trail_seed: p.trail_seed,
+                open_water: p.open_water,
+            })
+            .collect();
         self.emit(SessionEvent::ChunkUpdated {
             pos,
             revision: scene.revision,
@@ -75,6 +88,12 @@ impl Worker {
             drops: view.drops().collect(),
             spectacles: view.spectacles().collect(),
         });
+        if !bobbers.is_empty() || self.bobber_chunks.remove(&pos) {
+            if !bobbers.is_empty() {
+                self.bobber_chunks.insert(pos);
+            }
+            self.emit(SessionEvent::Bobbers { pos, bobbers });
+        }
     }
 
     pub(super) fn apply_loaded_chunks(&mut self, chunks: Vec<ChunkPos>, ack_seq: u64) {

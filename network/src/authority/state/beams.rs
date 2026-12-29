@@ -2,20 +2,39 @@
 
 use super::AuthorityState;
 use crate::sync::Entity;
-use mw_wire::{encode_spectacle, SPECTACLE_ENTITY_KIND};
+use mw_wire::{encode_bobber, encode_spectacle, BOBBER_ENTITY_KIND, SPECTACLE_ENTITY_KIND};
 use mw_world::spectacle::Spectacle;
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
 
 pub(super) type Beams = BTreeMap<ChunkPos, BTreeMap<u64, Entity>>;
 
-/// 掉落编号从小往上发，最高位留给景象实体，避免撞号。
+/// 掉落编号从小往上发，最高位留给景象与浮漂实体，避免撞号。
 const BEAM_ID_BASE: u64 = 1 << 63;
+const BOBBER_ID_BASE: u64 = (1 << 63) | (1 << 62);
 
-/// 当前维度里所有景象，按所属区块分组。
+/// 当前维度里所有景象和浮漂，按所属区块分组。
 pub(super) fn current(st: &AuthorityState) -> Beams {
     let seen = st.factory.as_ref().map(|f| f.spectacles());
-    group(seen.unwrap_or_default())
+    let mut out = group(seen.unwrap_or_default());
+    let side = 1_000 * CHUNK_SIZE as i64;
+    for (owner, pos, payload) in st.tools.angling.replicated_bobbers() {
+        let cpos = ChunkPos::new(
+            pos[0].div_euclid(side),
+            pos[1].div_euclid(side),
+            pos[2].div_euclid(side),
+        );
+        let id = BOBBER_ID_BASE | (owner & ((1u64 << 62) - 1));
+        out.entry(cpos).or_default().insert(
+            id,
+            Entity {
+                kind: BOBBER_ENTITY_KIND,
+                pos,
+                data: encode_bobber(&payload),
+            },
+        );
+    }
+    out
 }
 
 fn group(mut seen: Vec<(BlockPos, Spectacle)>) -> Beams {

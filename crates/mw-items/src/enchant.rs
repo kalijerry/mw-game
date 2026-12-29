@@ -85,6 +85,12 @@ impl ItemRegistry {
                 ArmorSlot::Boots => TargetKind::ArmorBoots,
             });
         }
+        if def.key == "fishing_rod" {
+            return Some(TargetKind::Rod);
+        }
+        if matches!(def.key.as_str(), "bow" | "crossbow") {
+            return Some(TargetKind::Weapon);
+        }
         if matches!(def.key.as_str(), "blank_scroll" | "inscribed_scroll") {
             return Some(TargetKind::Scroll);
         }

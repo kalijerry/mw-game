@@ -4,10 +4,14 @@ use mw_enchant::*;
 use std::collections::BTreeMap;
 
 #[test]
-fn catalog_has_24_regular_and_5_curses_and_no_mutex_synergy_conflicts() {
-    assert_eq!(regular_count(), 24);
+fn catalog_has_26_regular_and_5_curses_and_no_mutex_synergy_conflicts() {
+    assert_eq!(regular_count(), 26);
     assert_eq!(curse_count(), 5);
-    assert_eq!(CATALOG.len(), 29);
+    assert_eq!(CATALOG.len(), 31);
+    let lure = find_enchant("lure").expect("lure exists");
+    let luck = find_enchant("luck_of_the_sea").expect("luck_of_the_sea exists");
+    assert!(lure.targets.allows(TargetKind::Rod) && !lure.targets.allows(TargetKind::Tool));
+    assert!(luck.targets.allows(TargetKind::Rod) && !luck.targets.allows(TargetKind::Tool));
 
     for syn in SYNERGIES {
         let a = find_enchant(syn.first).expect("synergy first exists");

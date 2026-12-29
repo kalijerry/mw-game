@@ -1,4 +1,4 @@
-//! 铭刻词条静态目录：24 条常规词条 + 5 条禁忌刻痕，共计 29 条。
+//! 铭刻词条静态目录：26 条常规词条 + 5 条禁忌刻痕，共计 31 条。
 
 use crate::types::{Lineage, MutexGroup, TargetMask};
 
@@ -65,7 +65,7 @@ macro_rules! c {
     };
 }
 
-/// 全部 29 条铭刻词条（24 条常规 + 5 条禁忌）。
+/// 全部 31 条铭刻词条（26 条常规 + 5 条禁忌）。
 pub const CATALOG: &[EnchantDef] = &[
     // 工具类（7 条常规）
     r!("quick_hand", "疾手", 3, 1, Archive, TargetMask::TOOL),
@@ -163,6 +163,16 @@ pub const CATALOG: &[EnchantDef] = &[
         TargetMask::TOOL.union(TargetMask::BOOTS)
     ),
     r!("soul_anchor", "灵魂绑定", 1, 2, Abyssal, TargetMask::ALL),
+    // 钓具类（2 条常规）
+    r!("lure", "诱钓", 3, 1, Abyssal, TargetMask::ROD),
+    r!(
+        "luck_of_the_sea",
+        "海之眷顾",
+        3,
+        1,
+        Abyssal,
+        TargetMask::ROD
+    ),
     // 禁忌刻痕（5 条）
     c!("curse_overheat", "炙脉狂涌", Hearth, TargetMask::TOOL),
     c!("curse_brittle", "裂甲强击", Abyssal, TargetMask::WEAPON),
@@ -181,7 +191,7 @@ pub fn is_curse(id: &str) -> bool {
     find_enchant(id).is_some_and(|d| d.is_curse)
 }
 
-/// 常规词条总数（固定为 24）。
+/// 常规词条总数（固定为 26）。
 pub fn regular_count() -> usize {
     CATALOG.iter().filter(|d| !d.is_curse).count()
 }

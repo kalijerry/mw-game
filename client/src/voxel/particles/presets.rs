@@ -1,4 +1,4 @@
-//! 常用粒子发射器预设：挖掘、破坏、爆炸、水花、气泡、进食、受击与死亡。
+//! 常用粒子发射器预设：挖掘、破坏、爆炸、水花、气泡、进食、受击、死亡与钓鱼水花轨迹。
 
 use super::{EmitterShape, EmitterSpec, ParticleSource, ParticleSprite};
 
@@ -205,6 +205,28 @@ pub fn death_smoke(origin: [f64; 3]) -> EmitterSpec {
         source: ParticleSource::Sprite(ParticleSprite::Smoke),
         gravity: -0.15,
         drag: 1.8,
+        collide: false,
+        uv_chip: false,
+    }
+}
+
+/// 咬钩前向浮漂汇聚的水花轨迹粒子。
+pub fn fishing_trail(origin: [f64; 3], vel: [f32; 3]) -> EmitterSpec {
+    EmitterSpec {
+        origin,
+        shape: EmitterShape::Sphere(0.08),
+        count: 3,
+        vel_min: [vel[0] - 0.15, vel[1] - 0.1, vel[2] - 0.15],
+        vel_max: [vel[0] + 0.15, vel[1] + 0.2, vel[2] + 0.15],
+        life_min: 0.22,
+        life_max: 0.42,
+        size_min: 0.045,
+        size_max: 0.085,
+        end_size_scale: 0.35,
+        color: [0.80, 0.94, 1.0, 0.92],
+        source: ParticleSource::Sprite(ParticleSprite::Splash),
+        gravity: 0.45,
+        drag: 1.4,
         collide: false,
         uv_chip: false,
     }

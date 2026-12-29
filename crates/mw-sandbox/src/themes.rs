@@ -48,6 +48,8 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "warden"
     "ruins"
     "hull"
+    "fishing_loot"
+    "fishing_bone"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -88,6 +90,20 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "hull_hammer",
             "welding_torch",
         ]),
+        "fishing_loot" => Some(&[
+            "raw_salmon",
+            "cooked_salmon",
+            "tropical_fish",
+            "pufferfish",
+            "name_tag",
+            "nautilus_shell",
+            "leather",
+            "bowl",
+            "ink_sac",
+            "tripwire_hook",
+            "water_bottle",
+        ]),
+        "fishing_bone" => Some(&["bone"]),
         _ => None,
     }
 }

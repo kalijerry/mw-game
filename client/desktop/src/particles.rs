@@ -4,7 +4,7 @@ use mw_graphics::Renderer;
 use mw_play::{FxEvent, VoxelGame};
 use mw_scene::voxel::particles::{
     block_break, block_dig, block_place, eating_crumb, explosion_debris, explosion_smoke,
-    underwater_bubble, water_splash, Particle, ParticleLevel, ParticleSystem,
+    fishing_trail, underwater_bubble, water_splash, Particle, ParticleLevel, ParticleSystem,
 };
 use mw_ui::settings::ParticleDensity;
 use mw_world::{BlockPos, BlockRegistry};
@@ -113,6 +113,16 @@ impl ParticleHost {
                 }
                 FxEvent::WaterEnter { at, speed } => {
                     self.sys.emit(&water_splash(*at, *speed));
+                }
+                FxEvent::FishingSplash { at, strength } => {
+                    self.sys.emit(&water_splash(*at, 3.2 * strength));
+                }
+                FxEvent::FishingTrail { at, vel } => {
+                    self.sys.emit(&fishing_trail(*at, *vel));
+                }
+                FxEvent::FishingBite { at } => {
+                    self.sys.emit(&water_splash(*at, 4.6));
+                    self.sys.emit(&underwater_bubble(*at));
                 }
                 FxEvent::UnderwaterBubble { at } => {
                     if self.bubble_timer == 0.0 {

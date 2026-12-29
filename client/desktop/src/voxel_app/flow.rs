@@ -143,6 +143,11 @@ impl Play {
             super::view::marks(out, &self.game)
         };
         marks.extend(cargo);
+        marks.extend(crate::fishing_cubes::fishing_cubes(
+            &self.game,
+            &self.peers,
+            out,
+        ));
         marks.extend(self.drone_cubes());
         #[cfg(feature = "factory")]
         if !self.gpu.has_breach_texture() {
