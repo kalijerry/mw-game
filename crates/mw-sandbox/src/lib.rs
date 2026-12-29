@@ -38,6 +38,7 @@ pub mod omni;
 pub mod opening;
 pub mod rail;
 pub mod signal_names;
+pub mod storage_blocks;
 mod themes;
 pub mod utility_blocks;
 pub mod wand;

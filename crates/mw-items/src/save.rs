@@ -6,6 +6,7 @@ use crate::item::{DataError, ItemRegistry, ItemStack};
 mod file;
 pub use file::{
     merge_legacy_creative, player_file_from_json, player_file_to_json,
+    player_file_with_bound_from_json, player_file_with_bound_to_json,
     player_file_with_progress_from_json, player_file_with_progress_to_json, PlayerFileError,
 };
 

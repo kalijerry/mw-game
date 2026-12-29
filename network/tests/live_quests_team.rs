@@ -77,6 +77,7 @@ fn seed_both(
         stats: Vec::new(),
         advancements: Vec::new(),
         journal_rev: None,
+        bound_chest: Default::default(),
     };
     let (mut a, mut b) = (blank(PLAYER_A), blank(PLAYER_B));
     tweak_a(&items, &mut a);

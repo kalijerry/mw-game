@@ -227,6 +227,8 @@ pub fn draw_item_tooltip(
         }
     }
 
+    crate::tips_storage::append_storage_rows(&mut rows, &mut need_div, reg, stack, tokens);
+
     if advanced() {
         if need_div {
             rows.push(RichTipRow::Divider);

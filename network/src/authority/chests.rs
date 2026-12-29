@@ -24,6 +24,8 @@ use mw_save::StateStore;
 use mw_world::BlockId;
 use std::sync::Arc;
 
+pub(in crate::authority) mod portable_storage;
+
 /// 容器内容的存档域名，与客户端存档一致。
 pub(super) const CHESTS_STATE: &str = "chests";
 /// 容器域修订的存档域名。
@@ -191,6 +193,17 @@ impl ChestHost {
             // 抽屉柜带上每格容量（换算抽屉再带换算标记）。
             if let Some(drawer) = drawer {
                 stage.create_drawer(pos, drawer);
+                continue;
+            }
+            // 便携折叠储物箱标记防套娃位，保持 27 格与普通单格堆叠上限。
+            if mw_mod_containers::portable::is_portable_box_block(&spec.name) {
+                stage.put(
+                    pos,
+                    mw_mod_containers::Write::Drawer(
+                        mw_mod_containers::PORTABLE_FLAG,
+                        vec![None; CHEST_SLOTS],
+                    ),
+                );
                 continue;
             }
             let furnace = table.spec(block).and_then(|s| s.container)

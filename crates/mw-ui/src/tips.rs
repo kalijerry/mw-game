@@ -237,5 +237,6 @@ pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
             lines.push(crate::i18n::tr_args("ui.tips.synergy", &[("name", &syn)]));
         }
     }
+    crate::tips_storage::append_storage_lines(&mut lines, reg, stack);
     lines
 }

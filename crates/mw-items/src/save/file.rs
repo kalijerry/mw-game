@@ -4,8 +4,8 @@
 //! **以生存那份为准**，保留其全部槽位、选中格、锁定格与光标；创造那份里的物品按生存背包自身
 //! 堆叠上限尝试放入剩余空位或同类未满堆，放不下或多余的物品直接丢弃。模式名是否合法由调用方判断。
 
-use super::{player_from_json, player_to_json};
-use crate::{Inventory, ItemRegistry, ItemStack, PlayerInv, PlayerProgress};
+use super::{from_json, player_from_json, player_to_json, to_json};
+use crate::{BoundChest, Inventory, ItemRegistry, ItemStack, PlayerInv, PlayerProgress};
 use serde_json::{json, Value};
 
 /// 外层读取失败的原因。
@@ -92,6 +92,17 @@ pub fn player_file_with_progress_to_json(
     inv: &PlayerInv,
     progress: PlayerProgress,
 ) -> String {
+    player_file_with_bound_to_json(reg, mode, inv, progress, &BoundChest::default())
+}
+
+/// 编码外层并按需写入可选的 [`PlayerProgress`] 与 [`BoundChest`]（默认空值时省略字段）。
+pub fn player_file_with_bound_to_json(
+    reg: &ItemRegistry,
+    mode: &str,
+    inv: &PlayerInv,
+    progress: PlayerProgress,
+    bound: &BoundChest,
+) -> String {
     let mut obj = json!({
         "version": 2,
         "mode": mode,
@@ -99,6 +110,9 @@ pub fn player_file_with_progress_to_json(
     });
     if !progress.is_default() {
         obj["progress"] = serde_json::to_value(progress).expect("玩家历练进度可序列化");
+    }
+    if !bound.is_empty() {
+        obj["bound_chest"] = Value::String(to_json(reg, bound.inventory()));
     }
     obj.to_string()
 }
@@ -118,6 +132,15 @@ pub fn player_file_with_progress_from_json(
     reg: &ItemRegistry,
     text: &str,
 ) -> Result<(String, PlayerInv, PlayerProgress), PlayerFileError> {
+    let (mode, inv, progress, _) = player_file_with_bound_from_json(reg, text)?;
+    Ok((mode, inv, progress))
+}
+
+/// 解码外层并返回可选的 [`PlayerProgress`] 与 [`BoundChest`]（旧档缺失时读作默认空值）。
+pub fn player_file_with_bound_from_json(
+    reg: &ItemRegistry,
+    text: &str,
+) -> Result<(String, PlayerInv, PlayerProgress, BoundChest), PlayerFileError> {
     let v: Value =
         serde_json::from_str(text).map_err(|e| PlayerFileError::Corrupt(e.to_string()))?;
     let field = |name: &str| {
@@ -152,7 +175,37 @@ pub fn player_file_with_progress_from_json(
         Some(raw) => serde_json::from_value(raw.clone())
             .map_err(|e| PlayerFileError::Corrupt(e.to_string()))?,
     };
-    Ok((mode, inv, progress))
+    let bound = match v.get("bound_chest") {
+        None | Some(Value::Null) => BoundChest::default(),
+        Some(raw) => {
+            let text = raw
+                .as_str()
+                .ok_or_else(|| PlayerFileError::Corrupt("bound_chest 字段不是文本".into()))?;
+            let inv = from_json(reg, text).map_err(|e| {
+                missing_inv_item(text, reg).map_or_else(
+                    || PlayerFileError::Corrupt(e.to_string()),
+                    PlayerFileError::MissingItem,
+                )
+            })?;
+            let bound = BoundChest(inv);
+            bound
+                .validate(reg)
+                .map_err(|e| PlayerFileError::Corrupt(e.to_string()))?;
+            bound
+        }
+    };
+    Ok((mode, inv, progress, bound))
+}
+
+fn missing_inv_item(raw: &str, items: &ItemRegistry) -> Option<String> {
+    let data: Value = serde_json::from_str(raw).ok()?;
+    let slots = data["slots"].as_array()?;
+    for key in slots.iter().filter_map(|slot| slot["item"].as_str()) {
+        if items.id(key).is_none() {
+            return Some(key.to_owned());
+        }
+    }
+    None
 }
 
 // 只在反序列化失败时检查实际槽位，避免解析或匹配底层错误文案。
