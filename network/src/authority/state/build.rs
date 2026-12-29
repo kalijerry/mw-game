@@ -158,9 +158,8 @@ pub(in crate::authority) fn build_state(
         &items,
         explicit_items,
     )?;
-    *publications
-        .write()
-        .map_err(|_| anyhow!("publications unavailable"))? = pubs;
+    let msg = "publications unavailable";
+    *publications.write().map_err(|_| anyhow!(msg))? = pubs;
     let handoff = crate::authority::handoff::open_with(&cfg.save_dir, cfg.journal_retention)?;
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let (regional, initial_ms) = (cfg.grants.regional(), world.now_ms());
@@ -235,12 +234,13 @@ pub(in crate::authority) fn build_state(
             area: crate::authority::area::AreaLog::open(&mut store)?,
             sculpt: Default::default(),
             angling: Angling::open(save.meta.seed, pin.preset == DEFAULT_PRESET, &mut store)?,
+            relink: crate::authority::hand_use::realm_relink::RelinkHost::open(&mut store)?,
         },
         server: super::shared::ServerWorld {
             spawn: save.meta.spawn,
             world_seed: save.meta.seed as u64,
             world_info: (save.meta.seed, pin.version, pin.preset),
-            srv_world: ServerWorldState::for_plan(&packs.plan).load_rules(&mut store)?,
+            srv_world: ServerWorldState::load(&packs.plan, &mut store, &save.meta.records)?,
             started: clock,
         },
         catalog: super::shared::Catalog {

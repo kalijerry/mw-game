@@ -22,4 +22,6 @@ pub use effects::{ActiveEffect, EffectTick, StatusEffects, StatusKind};
 pub use snapshot::Snapshot;
 pub use source::DamageSource;
 pub use state::Vitals;
-pub use types::{fall_damage, Hit, Surroundings};
+pub use types::{
+    fall_damage, is_light_leather_armor, is_light_leather_boots, ColdSensitivity, Hit, Surroundings,
+};

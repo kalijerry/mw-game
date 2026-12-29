@@ -26,6 +26,7 @@ fn only_ticketed_requests_expose_a_ticket() {
         crate::authority::ROSTER_REQUEST,
         crate::authority::INV_REQUEST,
         crate::authority::CHEST_REQUEST,
+        crate::authority::NEARBY_REQUEST,
         crate::authority::FACTORY_REQUEST,
         crate::authority::VAULT_REQUEST,
         crate::authority::CARGO_REQUEST,

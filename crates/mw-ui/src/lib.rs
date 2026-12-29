@@ -168,8 +168,9 @@ pub use sound_mute_page::SoundCatalogItem;
 pub use tank_screen::{TankRow, TankScreen};
 pub use title::LanEntry;
 pub use title::{
-    ConnectMode, CrashBanner, CreditsPage, EditionChoice, PackSelection, Title, TitleAction,
-    TrialGroup, WorldEntry, WorldHealthBadge, WorldProfileKind,
+    ConnectMode, CrashBanner, CreditsPage, EditionChoice, GameruleGroup, GameruleKind,
+    GameruleSelection, GameruleSpec, GameruleValue, PackSelection, Title, TitleAction, TrialGroup,
+    WorldEntry, WorldHealthBadge, WorldProfileKind, GAMERULE_SPECS,
 };
 pub use tokens::{
     Breakpoint, ColorToken, Elevation, Radius, SemanticColor, ThemeTokens, TypeScale,

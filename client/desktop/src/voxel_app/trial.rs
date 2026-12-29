@@ -56,6 +56,7 @@ impl App {
                 edition: Default::default(),
                 is_new: false,
                 preset: None,
+                gamerules: None,
             },
         );
         if let Some(Scene::Loading(loading)) = &mut self.scene {

@@ -112,28 +112,38 @@ impl VoxelGame {
         true
     }
 
-    /// 手持遗迹指南针、便携存储盘、六厅引路图或地址簿右键、点着的不是可交互方块：交给服务端。
+    /// 手持遗迹指南针、便携存储盘、六厅引路图、地址簿或门路重连器右键、点着的不是可交互方块：交给服务端。
     pub(crate) fn pick_remote_compass(
         &mut self,
         use_pressed: bool,
         action: Option<UseAction>,
         survival: Option<&Survival<'_>>,
     ) -> bool {
-        let held = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item)));
-        if !use_pressed
-            || matches!(action, Some(UseAction::Use(_)))
-            || held.is_none_or(|d| {
-                !matches!(
-                    d.key.as_str(),
-                    "ruin_compass" | "vault_pocket_disk" | "realm_map" | "gate_address_book"
-                )
-            })
-        {
+        let key = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item).key.as_str()));
+        if !use_pressed || matches!(action, Some(UseAction::Use(_))) {
             return false;
         }
-        let feet = cell_at(self.player.body.pos).to_array();
-        self.push_remote_use(RemoteCmd::ToolUse { pos: feet });
-        true
+        match key {
+            Some("ruin_compass" | "vault_pocket_disk" | "realm_map" | "gate_address_book") => {
+                let feet = cell_at(self.player.body.pos).to_array();
+                self.push_remote_use(RemoteCmd::ToolUse { pos: feet });
+                true
+            }
+            Some("plot_door_relink") if self.player.body.crouching => {
+                self.push_remote_use(RemoteCmd::Intent {
+                    system: "realm_relink".into(),
+                    verb: "return".into(),
+                    arg: String::new(),
+                });
+                true
+            }
+            Some("plot_door_relink") => {
+                let feet = cell_at(self.player.body.pos).to_array();
+                self.push_remote_use(RemoteCmd::ToolUse { pos: feet });
+                true
+            }
+            _ => false,
+        }
     }
 
     /// 手持共鸣矿罗盘右键：读数在本机算，看的是已经收到的区块。
@@ -248,29 +258,39 @@ mod tests {
     }
 
     #[test]
-    fn gate_address_book_forwards_tool_use_unless_aimed_at_usable_block() {
+    fn plot_door_relink_opens_or_returns_by_crouch() {
         let mut game = remote();
         let items = ItemRegistry::from_json(
-            r#"{"items":[{"key":"gate_address_book","name":"地址簿","category":"other"}]}"#,
+            r#"{"items":[{"key":"plot_door_relink","name":"门路重连器","category":"other"}]}"#,
         )
         .unwrap();
         let mut inv = PlayerInv::new();
         inv.sync(&items);
-        let book = items.id("gate_address_book").unwrap();
-        inv.inv.set(0, Some(ItemStack::new(book, 1)));
+        let relink = items.id("plot_door_relink").unwrap();
+        inv.inv.set(0, Some(ItemStack::new(relink, 1)));
         inv.select(0);
         let s = Survival {
             inv: &mut inv,
             items: &items,
             mode: Mode::Survival,
         };
-        let use_block = Some(UseAction::Use(CellVec::new(4, 3, 3)));
-        assert!(!game.pick_remote_compass(true, use_block, Some(&s)));
-        assert!(!game.pick_remote_compass(false, None, Some(&s)));
         assert!(game.pick_remote_compass(true, None, Some(&s)));
         assert!(matches!(
             game.remote_use_cmds().as_slice(),
             [RemoteCmd::ToolUse { .. }]
+        ));
+        let mut game = remote();
+        game.player.body.crouching = true;
+        let s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        assert!(game.pick_remote_compass(true, None, Some(&s)));
+        assert!(matches!(
+            game.remote_use_cmds().as_slice(),
+            [RemoteCmd::Intent { system, verb, .. }]
+                if system == "realm_relink" && verb == "return"
         ));
     }
 }

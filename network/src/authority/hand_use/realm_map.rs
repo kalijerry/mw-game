@@ -24,7 +24,7 @@ pub(super) fn trial_id(n: u8) -> String {
 }
 
 /// 第 `n` 厅（1..=6）的中心坐标，位于 `mw_worldgen::realm::zone` 范围内。
-fn hall_center(n: u8) -> [Coord; 3] {
+pub(super) fn hall_center(n: u8) -> [Coord; 3] {
     [760 + Coord::from(n) * 16, 25, 8]
 }
 
@@ -34,7 +34,7 @@ pub(super) fn altar_pos(n: u8) -> [Coord; 3] {
 }
 
 /// 判断第 `n` 厅是否存在：区块已加载时看祭坛方块，未加载时按标准地形预设判断。
-fn hall_available(st: &AuthorityState, n: u8) -> bool {
+pub(super) fn hall_available(st: &AuthorityState, n: u8) -> bool {
     match block_name_at(st, altar_pos(n)) {
         Some(name) => name == ALTAR_BLOCK,
         None => st.server.world_info.2 == DEFAULT_PRESET,

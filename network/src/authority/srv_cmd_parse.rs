@@ -30,16 +30,23 @@ pub(super) struct ServerWorldState {
     pub(super) difficulty: mw_cheats::Difficulty,
     /// 难度变更修订号。
     pub(super) difficulty_revision: u64,
-    /// 死亡不掉落（`/keepinventory`）；从没设过为 `None`，按关处理，也不写进存档。
-    pub(super) keep_inventory: Option<bool>,
+    /// 持久化游戏规则集合（统一管理 `keepInventory` 与全部 `/gamerule` 项）。
+    pub(super) gamerules: mw_cheats::Gamerules,
+    /// 游戏规则变更修订号。
+    pub(super) gamerules_revision: u64,
     /// 连锁挖掘规则：按本局版本开关，开服的一侧可以换。不进存档。
     pub(super) chain: mw_actions::chain::ChainRules,
 }
 
 impl ServerWorldState {
-    /// 所有维度共用本局的难度。其余难度沿用原有生成与战斗规则。
+    /// 所有维度共用本局的难度。
     pub(super) fn peaceful(&self) -> bool {
         self.difficulty == mw_cheats::Difficulty::Peaceful
+    }
+
+    /// 返回当前世界难度对应的整数参数表。
+    pub(super) fn difficulty_profile(&self) -> super::combat::difficulty::DifficultyProfile {
+        super::combat::difficulty::profile(self.difficulty)
     }
 
     /// 新开一局：版本带的规则开关按装配计划认。

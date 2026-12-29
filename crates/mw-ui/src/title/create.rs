@@ -29,6 +29,8 @@ pub(super) struct CreatePage {
     pub(super) creative: bool,
     pub(super) flat: bool,
     pub(super) edition: EditionChoice,
+    pub(super) gamerules: super::GameruleSelection,
+    pub(super) rules_modal: super::create_rules::RulesModal,
     pub(super) available: PackSelection,
     pub(super) packs: PackSelection,
     pub(super) size: (f32, f32),
@@ -46,6 +48,8 @@ impl CreatePage {
             creative: false,
             flat: false,
             edition: EditionChoice::Full,
+            gamerules: super::GameruleSelection::default(),
+            rules_modal: super::create_rules::RulesModal::default(),
             available: PackSelection::default(),
             packs: PackSelection::default(),
             size,
@@ -72,6 +76,8 @@ impl CreatePage {
         self.creative = false;
         self.flat = false;
         self.edition = EditionChoice::Full;
+        self.gamerules = super::GameruleSelection::default();
+        self.rules_modal.reset();
         self.packs = self.available;
         self.focus = None;
         self.scroll_px = 0.0;
@@ -223,6 +229,14 @@ impl CreatePage {
         (create, back)
     }
 
+    pub(super) fn rules_button(&self) -> Rect {
+        let p = self.panel_rect();
+        let (create, _) = self.buttons();
+        let x = p.x + PAD;
+        let w = (create.x - x - 8.0).clamp(0.0, 124.0);
+        Rect::new(x, create.y, w, 30.0)
+    }
+
     fn create(&self) -> Vec<TitleAction> {
         vec![TitleAction::CreateWorld {
             seed_text: self.buf.trim().to_owned(),
@@ -231,6 +245,7 @@ impl CreatePage {
             flat: self.flat && self.can_pick_terrain(),
             packs: self.packs,
             edition: self.edition,
+            gamerules: self.gamerules,
         }]
     }
 

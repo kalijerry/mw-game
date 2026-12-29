@@ -165,8 +165,7 @@ impl Overlay {
             self.draw_full_map(ctx, &p, &pal, info);
             let mut stage = super::stage::hud_stage(screen, default_hotbar(screen), info);
             self.draw_scene_hint(&p, &mut stage, &pal);
-            self.draw_waypoint_create(ctx, &pal);
-            self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));
+            self.draw_popups(ctx, &pal, (info.pos.x, info.pos.z));
             return;
         }
         let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
@@ -217,6 +216,7 @@ impl Overlay {
             if let Some(hint) = info.prompt_hint.as_deref() {
                 draw_prompt_chip(&p, &mut stage, &pal, info.skin.as_deref(), screen, hint);
             }
+            self.draw_subtitles(&p, &mut stage, &pal, screen, info);
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
                 let xp_ratio = info.xp_total.map(|_| info.xp_ratio.clamp(0.0, 1.0));
                 self.draw_vitals(
@@ -267,8 +267,7 @@ impl Overlay {
         };
         self.draw_chat(&chat, &mut stage, &pal, info.command_card_top);
         self.draw_net_overlays(ctx, &p, &pal, screen);
-        self.draw_waypoint_create(ctx, &pal);
-        self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));
+        self.draw_popups(ctx, &pal, (info.pos.x, info.pos.z));
         self.draw_mainline_victory(ctx, info);
         self.draw_magic_victory(ctx, info);
         self.draw_bio_victory(ctx, info);

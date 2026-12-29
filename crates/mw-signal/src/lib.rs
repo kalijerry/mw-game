@@ -28,12 +28,13 @@ mod topology;
 
 pub use activity::Activity;
 pub use actuators::{
-    plan_piston_push, DispenserState, NotePitch, ObserverState, PistonAction, PistonMove,
-    PistonPlan, PistonReject, OBSERVER_PULSE_TICKS, PISTON_PUSH_LIMIT,
+    plan_piston_push, plan_sticky_piston_push, DispenserState, NotePitch, ObserverState,
+    PistonAction, PistonMove, PistonPlan, PistonReject, StickyKind, OBSERVER_PULSE_TICKS,
+    PISTON_PUSH_LIMIT,
 };
 pub use actuators_host::{
-    face_index_from_name, face_offset, offset_cell, offset_cell_checked, step_dispenser_slot,
-    step_observer_cell, ActuatorKind,
+    face_index_from_name, face_offset, offset_cell, offset_cell_checked,
+    piston_face_from_block_name, step_dispenser_slot, step_observer_cell, ActuatorKind,
 };
 pub use cells::FACES;
 pub use chip::{Chip, Design};

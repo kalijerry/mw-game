@@ -5,6 +5,10 @@ use super::*;
 impl AuthorityState {
     /// 把各份爆炸推进到世界时钟：写地形、散掉落、结算伤害。
     pub(super) fn step_blast(&mut self) -> Result<()> {
+        if !self.server.srv_world.gamerules.tnt_explodes {
+            self.dim.wildlife.blast.groups.clear();
+            return Ok(());
+        }
         let now = self.world.now_ms();
         let (grants, access) = (&self.grants, self.grants.blast_access());
         let groups = &mut self.dim.wildlife.blast.groups;

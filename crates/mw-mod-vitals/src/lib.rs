@@ -33,8 +33,8 @@ pub use domain::{scope, VitalsDomain};
 pub use intent::{Death, Intent, Op, Outcome, Plan};
 pub use legacy::{parse_legacy, Legacy};
 pub use mw_vitals::{
-    fall_damage, ActiveEffect, DamageSource, EffectTick, Hit, StatusEffects, StatusKind,
-    Surroundings, VitalsConfig,
+    fall_damage, is_light_leather_armor, is_light_leather_boots, ActiveEffect, ColdSensitivity,
+    DamageSource, EffectTick, Hit, StatusEffects, StatusKind, Surroundings, VitalsConfig,
 };
 pub use rec::VitalsRec;
 pub use run::{MAX_TICK_MS, STEP_MS};

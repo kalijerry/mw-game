@@ -91,11 +91,22 @@ impl ThermalSite {
         }
     }
 
-    /// 从电网取电的炉子和能量口方块。
+    /// 从电网取电的炉子和能量口方块（含窑体能量口 `base:kiln_port`）。
     pub fn terminal_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
         let mut all = SmelterBlocks::new(blocks).port_blocks();
         all.extend(blocks.lookup(FURNACE));
+        all.extend(blocks.lookup("base:kiln_port"));
         all
+    }
+
+    /// 冶炼与工艺结构共用的物料/耗材/排放口方块（含运行期开容量的 `port_supply`）。
+    pub fn item_port_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
+        PortBlocks::new(blocks).item_blocks()
+    }
+
+    /// 冶炼与工艺结构共用的全部非供电口方块（只接管线，不接电缆）。
+    pub fn hatch_blocks(blocks: &dyn BlockRegistry) -> Vec<BlockId> {
+        PortBlocks::new(blocks).all_blocks()
     }
 
     /// 是不是这里管的方块（底座方块编号）。

@@ -39,6 +39,11 @@ impl Blocks {
         [self.gauge, self.wall, self.water, self.turbine].contains(&Some(b))
     }
 
+    /// 登记为电网端子的机组方块。
+    pub(super) fn turbine_blocks(&self) -> Vec<BlockId> {
+        self.turbine.into_iter().collect()
+    }
+
     /// 从 `from` 沿 `kind` 方块走到的所有格子（不含起点），最多 `most` 个。
     fn chain(&self, world: &World, from: BlockPos, kind: BlockId, most: usize) -> Vec<BlockPos> {
         let mut found = Vec::new();

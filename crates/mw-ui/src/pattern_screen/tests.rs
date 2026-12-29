@@ -243,6 +243,7 @@ fn fill_card_imports_fluid_recipe_with_over_nine_items() {
         shapeless: false,
         process: Some((1000, 10)),
         craftable: None,
+        from_nearby: false,
         min_tier: None,
         note: None,
         details: Vec::new(),

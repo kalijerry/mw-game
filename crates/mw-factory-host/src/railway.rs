@@ -15,6 +15,10 @@ use mw_world::{BlockPos, BlockRegistry, Coord, World, WorldEvent};
 use crate::camera_power::CameraLoads;
 use crate::{FactoryState, Industry};
 
+/// 铁路供电端与无供电车站方块名，不带 `base:`。
+pub(crate) const SUBSTATION: &str = "rail_substation";
+pub(crate) const STATION: &str = "rail_station";
+
 /// 用电登记的序号从这里起，与别的登记表错开。
 const SEQ_BASE: u32 = 1 << 25;
 
