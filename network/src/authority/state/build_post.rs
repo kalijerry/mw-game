@@ -24,7 +24,6 @@ pub(super) fn build_world(
             tick_ms: cfg.tick_ms,
             threads: world_threads,
             seed: meta.seed as u64,
-            ..Default::default()
         })
         .map_err(|e| anyhow!("authority world build {e:?}"))?;
     Ok((world, budget))
