@@ -92,12 +92,20 @@ pub fn decode_v1(bytes: &[u8]) -> Result<PhysicsState, String> {
     s.fall.support = read_keys(&mut r)?;
     // 灌水段在前（首字节是流体类别），后面是树叶、随机刻与堆肥桶的可选段。
     let mut first = true;
+    let mut seen_random = false;
+    let mut seen_composter = false;
     while !r.is_empty() {
         let tag = r.u8()?;
         match tag {
             LEAVES_TAG | PLACED_TAG => s.leaves.decode_section(tag, &mut r)?,
-            RANDOM_TICK_TAG => s.random.decode_section(&mut r)?,
-            COMPOSTER_TAG => s.composters.decode_section(&mut r)?,
+            RANDOM_TICK_TAG if !seen_random => {
+                seen_random = true;
+                s.random.decode_section(&mut r)?;
+            }
+            COMPOSTER_TAG if !seen_composter => {
+                seen_composter = true;
+                s.composters.decode_section(&mut r)?;
+            }
             _ if first => s.flood = Flood::decode_with_kind(tag, &mut r)?,
             _ => return Err("物理存档存在多余字节".into()),
         }

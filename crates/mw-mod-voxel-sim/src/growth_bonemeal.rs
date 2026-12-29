@@ -222,7 +222,7 @@ fn spread_moss(cells: &mut Cells<'_>, pos: BlockPos, roll: u64) -> bool {
     let mut grew = false;
     for dz in -2..=2i32 {
         for dx in -2..=2i32 {
-            let h = mix64(roll ^ ((dx + 3) as u64) * 17 ^ ((dz + 3) as u64) * 97);
+            let h = mix64(roll ^ (((dx + 3) as u64) * 17) ^ (((dz + 3) as u64) * 97));
             if dx.abs() + dz.abs() > 3 || (dx == 0 && dz == 0 && h % 2 == 0) {
                 continue;
             }

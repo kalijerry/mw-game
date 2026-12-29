@@ -145,10 +145,10 @@ impl PhysicsState {
         for &p in changed {
             if !self.composters.is_empty()
                 && self.composters.level(arr(p)) > 0
-                && !cells
+                && cells
                     .block(p)
                     .and_then(|b| reg.def(b))
-                    .is_some_and(|d| d.name == crate::composter::COMPOSTER_BLOCK)
+                    .is_none_or(|d| d.name != crate::composter::COMPOSTER_BLOCK)
             {
                 self.composters.remove(arr(p));
             }

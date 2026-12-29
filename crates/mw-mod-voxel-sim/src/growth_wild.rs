@@ -84,19 +84,21 @@ pub(crate) fn spread_surface(cells: &mut Cells<'_>, pos: BlockPos, name: &str, r
     }
 }
 
-/// 统计自 `pos` 向下连续匹配 `matches` 的柱高（含自身，上限 `cap`）。
-pub(crate) fn stack_height(
+/// 统计自 `pos` 沿垂直方向 `dir`（`-1` 向下 / `+1` 向上）连续匹配 `matches` 的长度（含自身，上限 `cap`）。
+fn column_length(
     cells: &Cells<'_>,
     pos: BlockPos,
+    dir: i32,
     matches: impl Fn(&str) -> bool,
     cap: i32,
 ) -> i32 {
     let reg = cells.reg();
     let mut h = 1;
     for dy in 1..cap {
-        let down = BlockPos::new(pos.x, pos.y.saturating_sub(coord(dy)), pos.z);
+        let step = coord(dy.saturating_mul(dir));
+        let neighbor = BlockPos::new(pos.x, pos.y.saturating_add(step), pos.z);
         let ok = cells
-            .block(down)
+            .block(neighbor)
             .and_then(|b| reg.def(b))
             .is_some_and(|d| matches(&d.name));
         if ok {
@@ -107,6 +109,19 @@ pub(crate) fn stack_height(
     }
     h
 }
+
+/// 统计自 `pos` 向下连续匹配 `matches` 的柱高（含自身，上限 `cap`）。
+pub(crate) fn stack_height(
+    cells: &Cells<'_>,
+    pos: BlockPos,
+    matches: impl Fn(&str) -> bool,
+    cap: i32,
+) -> i32 {
+    column_length(cells, pos, -1, matches, cap)
+}
+
+/// 洞穴晶簇最大自然向上增生高度。
+const MAX_CRYSTAL_HEIGHT: i32 = 3;
 
 /// 在随机刻中推进仙人掌、海带、甜浆果、发光浆果垂藤、晶簇与树干木耳。
 pub(crate) fn tick_wild_plant(cells: &mut Cells<'_>, pos: BlockPos, name: &str, roll: u64) {
@@ -156,9 +171,10 @@ pub(crate) fn tick_wild_plant(cells: &mut Cells<'_>, pos: BlockPos, name: &str, 
                     cells.set(pos, lit);
                 }
             } else if cells.block(below) == Some(AIR) {
-                let h = stack_height(
+                let h = column_length(
                     cells,
                     pos,
+                    1,
                     |n| n == "base:glow_berry_vine" || n == "base:glow_berry_vine_lit",
                     MAX_GLOW_VINE_HEIGHT,
                 );
@@ -170,7 +186,8 @@ pub(crate) fn tick_wild_plant(cells: &mut Cells<'_>, pos: BlockPos, name: &str, 
             }
         }
         "base:cave_crystal" if roll % 8 == 0 => {
-            if cells.block(above) == Some(AIR) {
+            let h = stack_height(cells, pos, |n| n == "base:cave_crystal", MAX_CRYSTAL_HEIGHT);
+            if h < MAX_CRYSTAL_HEIGHT && cells.block(above) == Some(AIR) {
                 if let Some(c) = reg.lookup("base:cave_crystal") {
                     cells.set(above, c);
                 }

@@ -173,6 +173,19 @@ fn themes(b: &mut Book<'_>) {
             // 剪刀采集和钓鱼在掉落表里登记过；作物类由种植表给出。
             // 合成方式还没定的件不算有来历。
             "地下遗迹宝箱" | "" | "世界里用剪刀采集" | "钓鱼" => {}
+            "清理草丛与高草时获得" | "收获成熟小麦获得" | "击败夜间骸骨或探索遗迹获得" =>
+                {}
+            h if h.starts_with("收获") => b.add(item, Way::Farm, &[], "base_crop"),
+            h if h.starts_with("清理") && h.contains("树叶") => {
+                b.add(item, Way::World, &[], "base_sapling")
+            }
+            "采摘发光浆果垂藤获得"
+            | "水下采集海带获得"
+            | "洞穴与林地采集或骨粉扩散获得"
+            | "菌丝地表采集获得"
+            | "树干采集获得"
+            | "甜瓜藤结果获得"
+            | "南瓜藤结果获得" => b.add(item, Way::World, &[], "base_flora"),
             h if h.contains("合成方式另定") => {}
             other if other.starts_with("农田与饲养") => {}
             // 没收进语言表的说明原样显示。

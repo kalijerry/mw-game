@@ -82,3 +82,16 @@ fn farming_items_and_recipes_exist_in_pure_base() {
         assert!(!recipes.makers(id).is_empty(), "missing recipe for {item}");
     }
 }
+
+#[test]
+fn combat_only_bone_does_not_collide_when_appending_bone_meal() {
+    let mut catalog = mw_items::Catalog::default();
+    mw_sandbox::append_items(&mut catalog).unwrap();
+    let combat_bone = r#"{"items":[{"key":"bone","name":"骨","category":"material","max_stack":64,"color":15262416}]}"#;
+    catalog.append(combat_bone, r#"{"recipes":[]}"#).unwrap();
+    mw_sandbox::append_tool_tail(&mut catalog).unwrap();
+    let (items, recipes) = catalog.build().unwrap();
+    assert!(items.id("bone").is_some());
+    assert!(items.id("bone_meal").is_some());
+    assert!(!recipes.makers(items.id("bone_meal").unwrap()).is_empty());
+}
