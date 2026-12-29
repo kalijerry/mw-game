@@ -28,6 +28,7 @@ impl PackConfig {
             (self.enable_claims, "claims"),
             (self.enable_diet, "diet"),
             (self.enable_survey, "survey"),
+            (self.enable_gates, "gates"),
         ] {
             if on {
                 ids.push(id);
@@ -66,6 +67,7 @@ impl PackConfig {
             enable_claims: false,
             enable_diet: false,
             enable_survey: false,
+            enable_gates: false,
             edition: Default::default(),
             packs: Vec::new(),
         }
