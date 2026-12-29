@@ -75,6 +75,9 @@ fn apply(
     if system == super::hand_use::omni::SYSTEM {
         return super::hand_use::omni::apply(st, player, verb, arg, now);
     }
+    if system == super::hand_use::cartography::SYSTEM {
+        return super::hand_use::cartography::apply(st, player, verb, arg, now);
+    }
     let core = st
         .players
         .state

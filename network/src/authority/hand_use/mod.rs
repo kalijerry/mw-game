@@ -4,6 +4,7 @@
 pub(super) mod assay;
 pub(super) mod bucket;
 pub(super) mod campfire;
+pub(super) mod cartography;
 pub(super) mod casting;
 pub(super) mod drawer;
 pub(super) mod fishing_save;

@@ -1,5 +1,4 @@
-//! 建新世界，独立服务端首次开服和单机新建世界共用：只写一份含方块表、出生点和生成器钉选的
-//! 空存档，地形在有人走到时现生成。[`NewWorldSpec`] 是新建时能选的全部内容。
+//! 建新世界，独立服务端首次开服和单机新建世界共用：只写一份含方块表、出生点和生成器钉选的空存档，地形在有人走到时现生成。[`NewWorldSpec`] 是新建时能选的全部内容。
 
 use super::block_table;
 use anyhow::{anyhow, ensure, Context, Result};
@@ -150,6 +149,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     mw_circuit::register_actuator_blocks(&mut blocks)?;
     mw_sandbox::emitter::register_emitter_blocks(&mut blocks)?;
     mw_circuit::register_observer_blocks(&mut blocks)?;
+    mw_sandbox::cartography::register_cartography_blocks(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {
         if let Some(def) = extra.def(BlockId(index as u32)) {

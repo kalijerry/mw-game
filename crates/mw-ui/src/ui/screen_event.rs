@@ -56,6 +56,7 @@ impl Ui {
             Screen::Site(s) => s.event_with_bag(&legacy, data.items, player),
             Screen::Disposal(s) => s.event(&legacy),
             Screen::Casting(s) => s.event(&legacy),
+            Screen::Cartography(s) => s.event(&legacy),
             Screen::Enchant(s) => s.event(&legacy),
             Screen::Fleet(s) => s.event(&legacy),
             Screen::Vault(s) => s.event(ev, data.items, player),
@@ -129,6 +130,7 @@ impl Screen {
                 | Screen::Form(_)
                 | Screen::Route(_)
                 | Screen::Fleet(_)
+                | Screen::Cartography(_)
         )
     }
 }

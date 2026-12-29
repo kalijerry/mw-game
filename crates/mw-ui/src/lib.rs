@@ -10,6 +10,7 @@ pub mod bio_hud;
 pub mod bookmark_rail;
 pub mod cabinet_screen;
 mod card_stock;
+pub mod cartography_screen;
 mod casting_screen;
 pub mod combat_hud;
 pub(crate) mod console_frame;
@@ -125,6 +126,7 @@ pub mod casting {
     };
 }
 pub use cabinet_screen::{CabinetData, CabinetPart, CabinetScreen};
+pub use cartography_screen::{CartographyCmd, CartographyScreen, CartographyView};
 pub use diet_panel::{DietBuffsView, DietView};
 pub use draw::{
     Corners, DrawCmd, DrawList, FontStyle, GradientDir, IconKind, Painter, Rect, Shadow,
