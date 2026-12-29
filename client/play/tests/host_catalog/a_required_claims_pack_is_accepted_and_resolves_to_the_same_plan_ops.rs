@@ -57,7 +57,9 @@ fn a_required_diet_pack_is_accepted_and_resolves_to_the_same_plan() {
     assert_eq!(resolve_pack_plan(&cfg).unwrap(), plan);
 
     let survey = builtin().get("survey").unwrap().manifest;
-    let all_plan = resolve_packs(ENGINE_VERSION, &[diet, claims, waypoints, survey]).unwrap();
+    let gates = builtin().get("gates").unwrap().manifest;
+    let all_plan =
+        resolve_packs(ENGINE_VERSION, &[diet, claims, waypoints, survey, gates]).unwrap();
     let all_req = PackRequirements::from_plan(ENGINE_VERSION, &all_plan);
     let all_cfg = pack_config_from_requirements(&all_req).unwrap();
     assert!(
@@ -65,13 +67,26 @@ fn a_required_diet_pack_is_accepted_and_resolves_to_the_same_plan() {
             && all_cfg.enable_claims
             && all_cfg.enable_waypoints
             && all_cfg.enable_survey
+            && all_cfg.enable_gates
     );
     assert_eq!(resolve_pack_plan(&all_cfg).unwrap(), all_plan);
 
     let saved = mw_runtime::SavedPacks::from_plan(&all_plan);
     let from_saved = mw_play::pack_config_from_saved(&saved);
-    assert!(from_saved.enable_diet && from_saved.enable_survey);
+    assert!(from_saved.enable_diet && from_saved.enable_survey && from_saved.enable_gates);
     assert_eq!(resolve_pack_plan(&from_saved).unwrap(), all_plan);
+
+    let bad_req = PackRequirements::from_entries(
+        ENGINE_VERSION,
+        vec![mw_runtime::RequiredPack::new(
+            "gates",
+            mw_runtime::SemVer::new(9, 0, 0),
+        )],
+    );
+    let err = pack_config_from_requirements(&bad_req)
+        .err()
+        .expect("应拒绝版本不匹配的门网络包");
+    assert!(err.contains("版本"), "{err}");
 
     let bad_req = PackRequirements::from_entries(
         ENGINE_VERSION,

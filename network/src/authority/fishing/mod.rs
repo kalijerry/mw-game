@@ -229,6 +229,9 @@ pub(super) fn hook(
     if let Some(used) = super::hand_use::realm_relink::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
+    if let Some(used) = super::hand_use::gate_book::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
     if look == mw_world::LOOK_NONE {
         if let Some(used) = super::hand_use::realm_trophy::plan_use(st, views, player, pos)? {
             return Ok(Some(used));

@@ -103,7 +103,7 @@ impl VoxelGame {
         true
     }
 
-    /// 手持遗迹指南针、便携存储盘、六厅引路图或门路重连器右键、点着的不是可交互方块：交给服务端。
+    /// 手持遗迹指南针、便携存储盘、六厅引路图、地址簿或门路重连器右键、点着的不是可交互方块：交给服务端。
     pub(crate) fn pick_remote_compass(
         &mut self,
         use_pressed: bool,
@@ -115,7 +115,7 @@ impl VoxelGame {
             return false;
         }
         match key {
-            Some("ruin_compass" | "vault_pocket_disk" | "realm_map") => {
+            Some("ruin_compass" | "vault_pocket_disk" | "realm_map" | "gate_address_book") => {
                 let feet = cell_at(self.player.body.pos).to_array();
                 self.push_remote_use(RemoteCmd::ToolUse { pos: feet });
                 true

@@ -70,6 +70,10 @@ fn dial_access_return_and_recovery_are_deterministic() {
         assert_eq!(snap(&w).ends.in_transit, 20);
         assert!(run(&mut w, 2, "pass 2").is_err());
         assert_eq!(run(&mut w, 2, "pass 3").unwrap(), address);
+        assert_eq!(
+            snap(&w).entries,
+            vec![(snap(&w).destinations[0].0, "deep".into())]
+        );
         let mut w = reload(&w, threads);
         for dt in steps {
             w.advance(*dt).unwrap();

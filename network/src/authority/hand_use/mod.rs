@@ -13,6 +13,9 @@ pub(super) mod cartography;
 pub(super) mod casting;
 pub(super) mod drawer;
 pub(super) mod fishing_save;
+pub(super) mod gate_book;
+#[cfg(test)]
+mod gate_book_tests;
 pub(super) mod grindstone;
 pub(super) mod omni;
 pub(super) mod realm_map;
